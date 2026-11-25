@@ -1226,6 +1226,19 @@ func (t *tree) write(n *node, parent *node) {
 	t.writeIn(n, parent, true)
 }
 
+// gridTracks are a grid container's tracks as laid out, nil for any
+// other box.
+func (n *node) gridTracks() *box.GridTracks {
+	g := n.grid
+	isGrid := n.st.Display == style.GridDisplay || n.st.Display == style.InlineGrid
+	if g == nil || !isGrid {
+		return nil
+	}
+	columns := g.columns.tracks()
+	rows := g.rows.tracks()
+	return &box.GridTracks{Columns: columns, Rows: rows}
+}
+
 // writeIn writes n's box and, when n is new or its layout ran in this one, rebuilds its
 // children and text; a kept node laid out from its cache keeps them. placed says n's
 // parent placed it this time: an atomic inline keeps its place in a kept span otherwise.
@@ -1269,6 +1282,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
 	b.Discarded = n.discarded
+	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {
 		n.writeColumns()
 		turnBroken(b, framed, in, outer)
