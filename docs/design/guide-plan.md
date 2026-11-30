@@ -31,7 +31,6 @@ Next: 2D only, as the user reviews the public API through the guide: 20-sprite-s
 | retarget | assets-and-animation | Retargeting | playing one rig's clips on another with `anim.Retarget` | planned |
 | root-motion | assets-and-animation | Root motion | locomotion clips with `Animator.RootMotion`, moving the entity by `Motion()` | planned |
 | crafting | open-world | Crafting | the craft registry, stacking inventories and recipes with typed errors | planned |
-| spatial-queries | open-world | Spatial queries | the spatial grid and indexer for proximity queries | planned |
 | terrain-streaming | open-world | Terrain streaming | `terrain`, biomes, the chunk streamer, scatter and noise | planned |
 | materials-and-lights | rendering | Materials and lights | textured, transparent, emissive and double-sided materials, a sun with shadows, two point lights, fog and bloom from `render.NewEnvironment` | planned; the 3D API will be redone, so its example was removed |
 | picking-gizmos | rendering | Picking and gizmos | `render.View` picking, world-to-screen, gizmos and billboards | planned |
