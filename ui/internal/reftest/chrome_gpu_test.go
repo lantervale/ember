@@ -32,7 +32,9 @@ const pageWatch = 5 * time.Minute
 // directories that ember draws instead, and fails for none. With
 // EMBER_REFTEST_CHROME naming a file it writes the comparisons there
 // after each test, for command run's -chrome, and a run that stopped
-// takes up where it did, past the tests the file has.
+// takes up where it did, past the tests the file has. Chrome's pictures
+// are kept in reftest.ShotsDir (EMBER_REFTEST_SHOTS), so a run with the
+// same Chrome, checkout and served pages draws only ember's side.
 func TestReftestsMatchChrome(t *testing.T) {
 	root := checkout(t)
 	only := expected
@@ -52,6 +54,11 @@ func TestReftestsMatchChrome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dir := os.Getenv("EMBER_REFTEST_SHOTS")
+	if dir == "" {
+		dir = reftest.ShotsDir
+	}
+	shots := reftest.Shots{Dir: dir, Key: reftest.ShotsKey(version, reftest.Commit(root), reftest.Served())}
 	path := os.Getenv("EMBER_REFTEST_CHROME")
 	out := reftest.ChromeResults{Chrome: version, Results: map[string]*reftest.ChromeResult{}}
 	if data, readErr := os.ReadFile(path); path != "" && readErr == nil {
@@ -64,7 +71,7 @@ func TestReftestsMatchChrome(t *testing.T) {
 			continue
 		}
 		t.Run(r.Path, func(t *testing.T) {
-			res := shoot(t, srv.URL, renderer, r.Path)
+			res := shoot(t, srv.URL, renderer, shots, r.Path)
 			out.Results[r.Path] = res
 			if only != "" && want[r.Path].Chrome && !res.OK {
 				t.Errorf("mean difference from Chrome %d %.4f, more than %.4f", version, res.Mean, res.Threshold)
@@ -76,8 +83,11 @@ func TestReftestsMatchChrome(t *testing.T) {
 	}
 }
 
-// shoot compares ember's picture of the test at p with Chrome's.
-func shoot(t *testing.T, server string, renderer *reftest.Renderer, p string) *reftest.ChromeResult {
+// shoot compares ember's picture of the test at p with Chrome's, the one
+// kept in shots, else shot and kept.
+func shoot(
+	t *testing.T, server string, renderer *reftest.Renderer, shots reftest.Shots, p string,
+) *reftest.ChromeResult {
 	t.Helper()
 	watch := time.AfterFunc(pageWatch, func() {
 		panic(fmt.Sprintf("%s: Chrome took over %s", p, pageWatch))
@@ -87,10 +97,17 @@ func shoot(t *testing.T, server string, renderer *reftest.Renderer, p string) *r
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := chrome.Open(t, server+"/"+p, geom.V2(reftest.Width, reftest.Height), 1, "--hide-scrollbars")
-	s.Eval(reftest.MonospaceFace, nil)
-	s.Eval(settle, nil)
-	d := chrome.Compare(ember, s.Shot())
+	shot, kept := shots.Get(p)
+	if !kept {
+		s := chrome.Open(t, server+"/"+p, geom.V2(reftest.Width, reftest.Height), 1, "--hide-scrollbars")
+		s.Eval(reftest.MonospaceFace, nil)
+		s.Eval(settle, nil)
+		shot = s.Shot()
+		if err = shots.Put(p, shot); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := chrome.Compare(ember, shot)
 	return &reftest.ChromeResult{Mean: d.Mean, Threshold: reftest.ChromeThreshold, Pixels: d.Pixels,
 		OK: d.Mean <= reftest.ChromeThreshold}
 }

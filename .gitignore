@@ -6,6 +6,8 @@
 /.hugo_build.lock
 /internal/wgpu/lib/
 /ui/internal/chrome/lib/
+# Chrome's pictures of the WPT reftests, kept between runs (task reftest:chrome:clean)
+/ui/internal/reftest/.chrome-shots/
 /dist/
 # tk generates these on demand (task golangci:boilerplate, golangci:ci, trufflehog:ci); they stay out of commits
 /.golangci.yaml

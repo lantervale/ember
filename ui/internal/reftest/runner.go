@@ -52,12 +52,15 @@ func (r *Runner) Run(ctx context.Context) ([]Result, []string, error) {
 	return Survey(ctx, r.Root, tests, &r.Renderer), missing, nil
 }
 
-// Commit is the commit the checkout at root is at, "unknown" when its
+// unknownCommit is Commit's answer for a checkout whose HEAD can't be read.
+const unknownCommit = "unknown"
+
+// Commit is the commit the checkout at root is at, unknownCommit when its
 // HEAD can't be read.
 func Commit(root string) string {
 	head, err := os.ReadFile(filepath.Join(root, ".git", "HEAD"))
 	if err != nil {
-		return "unknown"
+		return unknownCommit
 	}
 	ref, isRef := strings.CutPrefix(strings.TrimSpace(string(head)), "ref: ")
 	if !isRef {
@@ -65,7 +68,7 @@ func Commit(root string) string {
 	}
 	at, err := os.ReadFile(filepath.Join(root, ".git", filepath.FromSlash(ref))) //nolint:gosec // the checkout's own ref
 	if err != nil {
-		return "unknown"
+		return unknownCommit
 	}
 	return strings.TrimSpace(string(at))
 }

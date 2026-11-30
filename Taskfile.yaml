@@ -83,8 +83,12 @@ tasks:
     cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m ./ui/internal/reftest]
 
   reftest:chrome:
-    desc: "The WPT reftests marked chrome in the same list, ember's picture of each held to headless Chrome's (needs Chrome too); 1 to 2 seconds a test, about two hours for the whole list as Chrome starts once a page"
+    desc: "The WPT reftests marked chrome in the same list, ember's picture of each held to headless Chrome's (needs Chrome too); 1 to 2 seconds a test, about two hours for the whole list as Chrome starts once a page. Chrome's pictures are kept in ui/internal/reftest/.chrome-shots (EMBER_REFTEST_SHOTS) under a key of the Chrome version, the WPT commit and the fonts and scripts served with the pages: a run with them there redraws only ember's side, in minutes"
     cmds: [go test -tags 'chrome gpu' -run ReftestsMatchChrome -count=1 -timeout 0 ./ui/internal/reftest]
+
+  reftest:chrome:clean:
+    desc: "Empties the Chrome pictures task reftest:chrome keeps, so the next run shoots every test again"
+    cmds: [rm -rf ui/internal/reftest/.chrome-shots]
 
   reftest:survey:
     desc: "Every WPT reftest of the CSS directories drawn by ember and decided, a summary ranked by property in OUT (default the temp folder's ember-reftests): go run ./ui/internal/reftest/run -h for its flags"
