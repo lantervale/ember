@@ -194,8 +194,8 @@ func (w *World) AddSystemInterface(sys SystemAddByInterfacer, in interface{}, ex
 }
 
 // AddView registers a collector that is kept in sync with the World but is
-// never updated. Renderers, network replicators and debug tools use views to
-// observe entities without participating in the simulation.
+// never updated. Renderers and debug tools use views to observe entities
+// without participating in the simulation.
 func (w *World) AddView(view interface {
 	Collector
 	Matcher

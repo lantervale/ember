@@ -1,6 +1,6 @@
 # 0002. Fixed-step simulation with prediction
 
-- Status: Accepted
+- Status: Superseded by [0266](0266-ember-has-no-networking.md)
 - Date: 2026-10-26
 - Area: net
 - Owner: engine

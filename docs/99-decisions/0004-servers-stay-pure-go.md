@@ -1,6 +1,6 @@
 # 0004. Servers stay pure Go
 
-- Status: Accepted
+- Status: Superseded by [0266](0266-ember-has-no-networking.md)
 - Date: 2026-10-26
 - Area: core
 - Owner: architect

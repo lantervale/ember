@@ -1,6 +1,6 @@
 // Package spatial indexes entity positions on the ground plane for fast
-// proximity queries: targeting, aggro, harvesting and network interest
-// management all ask "what is near this point?".
+// proximity queries: targeting, aggro and harvesting all ask "what is
+// near this point?".
 package spatial
 
 import (

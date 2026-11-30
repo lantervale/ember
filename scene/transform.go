@@ -8,7 +8,7 @@
 //	}
 //
 // Transform is the authored, local pose. Its world matrix is derived every
-// frame in PostUpdate and is what renderers, physics and networking read.
+// frame in PostUpdate and is what renderers and physics read.
 package scene
 
 import (

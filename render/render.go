@@ -1,8 +1,8 @@
 // Package render describes what to draw, never how. It holds the
 // components entities embed (Model, PointLight, Camera), the Environment
 // resource (sun, sky, fog, post-processing) and immediate-mode buffers
-// (Gizmos, Billboards). It has no GPU dependency: dedicated servers link it,
-// and the gpu package turns it into pixels on clients.
+// (Gizmos, Billboards). It has no GPU dependency: the gpu package turns
+// it into pixels.
 //
 //	type Torch struct {
 //		*world.BasicEntity

@@ -11,8 +11,7 @@
 // New wires the desktop windows (a default one when the game adds none),
 // the GPU renderer, UI, transforms, cameras, skeletal
 // animation, sound (the device opens when the game adds an audio.Mixer) and
-// automation, and returns the World they set up. Dedicated servers build theirs from world.New and pure-Go
-// plugins instead.
+// automation, and returns the World they set up.
 package ember
 
 import (
