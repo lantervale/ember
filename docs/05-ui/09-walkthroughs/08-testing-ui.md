@@ -20,7 +20,7 @@ The second test asks automation instead. `automation.Recording()` records the Do
 
 [main_test.go](../../../examples/18-testing-ui/main_test.go)
 
-The same IDs drive a running game from outside: with `EMBER_AUTOMATION=127.0.0.1:50551` set, the automation server takes the same acts over gRPC ([Automation](../06-automation.md)).
+The IDs and acts are those of [Automation](../06-automation.md).
 
 ## Lining up
 

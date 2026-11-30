@@ -35,7 +35,7 @@ hands them to `ember.New` and to its own systems, and holds them.
 | `editor.Editor`                                  | games (panels), studio           | `ed := editor.New(opts…)` passed with `ember.WithEditor(ed)`; games call `ed.AddPanel`                                                          |
 | `paint.UI`, `paint.Canvas`, `paint.DebugOverlay` | ui system, gpu, editor           | internal to the ui plugin. Custom elements get `*paint.UI` in `Draw`, and overlays are custom elements                                          |
 | `gui.GUI`                                        | editor, studio                   | `gui.New(opts…)`, held by the editor and studio                                                                                                 |
-| `node.Tree`                                      | games, canvas, SceneService      | `tree := node.New(w)` as today, held by the game; `automation.Scenes(tree)` serves it                                                       |
+| `node.Tree`                                      | games, canvas                    | `tree := node.New(w)` as today, held by the game                                                                                                |
 | `canvas.Settings`                                | 2D games                         | tree options: `node.New(w, canvas.SnapTransforms(), canvas.SnapVertices())`                                                                     |
 | `ui.Theme`, `ui.TranslationServer`               | ui                               | gone with the old ember/ui ([0059](../99-decisions/0059-ember-ui-is-uiv2.md)): each ui Document takes `kit.Theme()` and `ui.WithTranslator(tr)` |
 | `spatial.Index`                                  | games                            | `idx := spatial.NewIndex(cell)` and `spatial.NewIndexer(idx)`, held by the game                                                                 |
@@ -152,7 +152,7 @@ a value its systems hold. The latter matches the examples.
 3. **Render.** The Environment as an entity, `Camera.Post`, `cam.View()`, and Gizmos and Billboards as entities. Update 90-pixel-isle, 91-character, 92-sword, the editor's lighting panel and Emberfall.
 4. **Net.** `net.NewServer` and `net.NewClient`, with Emberfall, nettest and node3d's replicator holding them.
 5. **Tools.** `automation.New` and `editor.New` with `ember.Automation` and `ember.WithEditor`; the theme and translator through `ember`; paint, gui and gpu become internal. Studio goes through game-supporting-tools-engineers.
-6. **Scenes and the rest.** `node.Tree` held by the game, served with `automation.Scenes`; canvas settings become tree options; `spatial.NewIndex`.
+6. **Scenes and the rest.** `node.Tree` held by the game; canvas settings become tree options; `spatial.NewIndex`.
 7. **The guard test** and the README, guide and CLAUDE.md pass.
 
 **What goes away:** every engine type from the inventory as a resource;
