@@ -165,11 +165,11 @@ A Tiled example (`29-tiled`) follows once 24–26 settle the API.
 
 ## What goes away
 
-Nothing yet. `spatial.Grid` (3D, the ground plane) stays for Emberfall's interest management. `collide`'s hash is its own, in 2D, with shapes.
+Nothing yet. `collide`'s hash is its own, in 2D, with shapes.
 
 ## Decided
 
-1. **`collide` is its own package,** separate from `spatial`, which it may use inside.
+1. **`collide` is its own package.**
 2. **Tiled JSON only:** `.tmj` and `.tsj`, no TMX.
 3. **No height offset** for isometric tall tiles for now.
 4. **Slopes and one-way platforms come later,** one-way platforms first, when a side-scroller example needs them.
