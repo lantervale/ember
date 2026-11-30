@@ -6,8 +6,8 @@
 // the average render time and draw counts. -scene wide spreads the horde to
 // three times the view's width, for culling; -scene crowd has about 5,000
 // entities, for headroom; -scene 20k is 20,000 enemies built and moved as
-// the demo does (chasing the hero as a soft crowd through a collide space,
-// y-sorted), about 2,000 of them in view; -scene 200k is 190,000 still
+// the demo does (chasing the hero through a collide space, stopping at each
+// other, y-sorted), about 2,000 of them in view; -scene 200k is 190,000 still
 // sprites over a wide world and 10,000 enemies moving and colliding round
 // the hero. A game measures its own scenes with a bench of its own. Every
 // scene prints its CPU tick, its render, the costs the World records

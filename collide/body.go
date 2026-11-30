@@ -45,23 +45,14 @@ type Body struct {
 	shape   Shape
 	offset  geom.Vec2
 	trigger bool
-	push    float32
 	group   uint32
 	meets   uint32
 	owner   Owner
 	// filed is the cells the body is filed in, with bounds box.
 	filed cellRange
 	box   geom.Rect
-	// listed is set while the space lists the body. A soft body is
-	// indexed once the crowd has filed it, with bounds box, as its entry,
-	// in cell slot (-1 off the crowd's grid), covering share of it; it is
-	// waiting while it is in the crowd's loose list.
-	listed  bool
-	indexed bool
-	waiting bool
-	slot    int32
-	entry   int32
-	share   float32
+	// listed is set while the space lists the body.
+	listed bool
 	// stepped is the space's step its move last filed it in.
 	stepped uint64
 }
@@ -87,15 +78,6 @@ func Offset(x, y float32) BodyOption { return func(b *Body) { b.offset = geom.V2
 // and leaves it.
 func Trigger() BodyOption { return func(b *Body) { b.trigger = true } }
 
-// Soft makes a body of a crowd: soft bodies never stop at each other, but
-// never step deeper into one they overlap, sliding along it instead, and
-// are pushed apart where they overlap, so a horde presses round its target
-// without jamming, piling or standing in rows. push, from 0 to 1, is how
-// fast they are pushed apart (0 is not soft). They still stop exactly at
-// solids and at bodies that aren't soft, such as the hero, which they
-// never push.
-func Soft(push float32) BodyOption { return func(b *Body) { b.SetSoft(push) } }
-
 // Group puts the body in group n, from 0 to 31: the player, enemies,
 // pickups.
 func Group(n int) BodyOption { return func(b *Body) { b.group = 1 << uint(n&31) } }
@@ -116,15 +98,6 @@ func (b *Body) GetCollider() *Body { return b }
 func (b *Body) Shape() Shape      { return b.shape }
 func (b *Body) Offset() geom.Vec2 { return b.offset }
 func (b *Body) Trigger() bool     { return b.trigger }
-
-// Soft is how fast the body spreads out of a crowded spot, 0 for a body
-// that isn't soft.
-func (b *Body) Soft() float32 { return b.push }
-
-// SetSoft makes the body soft with push, or not soft with 0.
-func (b *Body) SetSoft(push float32) { b.push = geom.Clamp01(push) }
-
-func (b *Body) soft() bool { return b.push > 0 && !b.trigger }
 
 // Group is the body's group.
 func (b *Body) Group() int { return bits.TrailingZeros32(b.group) }
@@ -154,14 +127,6 @@ func (b *Body) Bounds() geom.Rect {
 func (b *Body) boundsAt(at geom.Vec2) geom.Rect {
 	c := at.Add(b.offset)
 	return geom.Rect{X: c.X - b.shape.size.X/2, Y: c.Y - b.shape.size.Y/2, W: b.shape.size.X, H: b.shape.size.Y}
-}
-
-// area is how much of the plane the body covers.
-func (b *Body) area() float32 {
-	if b.shape.radius > 0 {
-		return geom.Pi * b.shape.radius * b.shape.radius
-	}
-	return b.shape.size.X * b.shape.size.Y
 }
 
 func (b *Body) circle() (geom.Circle, bool) {

@@ -61,25 +61,6 @@ When something enters the plate, the tracker emits a `collide.BodyEntered` event
 
 [door.go](../../examples/27-collision/door.go)
 
-## A crowd's bodies
-
-A horde of hundreds that all collide with each other jams: each blocks the next, and they pile up on one spot. `collide.Soft(push)` makes a body soft instead ([decision 0079](../99-decisions/0079-a-soft-crowd-presses-body-against-body.md)):
-
-- Soft bodies never stop at each other: `Move` reports no hit between two of them.
-- They still stop exactly at solid tiles and at bodies that aren't soft, such as the hero or a door, which they never push.
-- A soft body never walks into the soft bodies about it: the part of its move that would go into one is dropped and the rest kept, so it slides along the crowd and round it.
-- Once a fixed step, the tracker pushes apart bodies that overlap, as fast as `push` says, from 0 to 1, and spreads a pile packed past what touching bodies fill.
-
-A crowd chasing the hero presses round him, body against body, in no rows. It is deterministic: the same steps give the same positions.
-
-A few hundred soft bodies cost about 0.1 ms a step; twenty thousand about 6 ms spread out and 13 ms piled on one spot.
-
-```go
-enemy.Add(collide.NewBody(collide.Box(16, 10), collide.Group(foes), collide.CollidesWith(foes), collide.Soft(1)))
-```
-
-`body.Soft()` reads it, and `SetSoft(0)` makes a body solid again.
-
 ## Pathfinding
 
 `ember/nav` finds ways round the solid cells of a grid, such as a tile map, in pure Go for games and servers alike.

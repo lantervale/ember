@@ -1,6 +1,6 @@
 # 0079. A soft crowd presses body against body
 
-- Status: Accepted
+- Status: Superseded by [0264](0264-the-soft-crowd-is-removed.md)
 - Date: 2026-11-17
 - Area: core
 - Owner: engine

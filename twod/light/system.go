@@ -329,7 +329,7 @@ func (s *system) spaceOccluders(
 		}
 	}
 	for _, b := range space.Bodies(area) {
-		if !b.Trigger() && b.Soft() == 0 {
+		if !b.Trigger() {
 			quad(lighting.Occluders, s.blockedOf(win, r), view, b.Bounds(), r, 1, 0)
 		}
 	}

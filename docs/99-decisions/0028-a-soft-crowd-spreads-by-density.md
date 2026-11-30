@@ -1,6 +1,6 @@
 # 0028. A soft crowd spreads by density
 
-- Status: Superseded by [0074](0074-a-soft-crowd-never-stacks-on-one-point.md)
+- Status: Superseded by [0074](0074-a-soft-crowd-never-stacks-on-one-point.md), then [0264](0264-the-soft-crowd-is-removed.md)
 - Date: 2026-10-30
 - Area: core
 - Owner: architect

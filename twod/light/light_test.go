@@ -170,16 +170,14 @@ func TestATallTileOnALitLayerTakesItsLightJustInFrontOfItsFoot(t *testing.T) {
 	assert.NotEqual(t, vs[0].LightUV, vs[2].LightUV, "PerPixel on the map lights it at each pixel")
 }
 
-func TestHardBodiesBlockLightButTriggersAndSoftBodiesDont(t *testing.T) {
+func TestBodiesBlockLightButTriggersDont(t *testing.T) {
 	space := collide.NewSpace()
 	w, win, _ := scene(t, OccludersFrom(space))
 	pillar := twod.NewSprite(picture(4, 4), twod.At(-20, 0))
 	pillar.Add(collide.NewBody(collide.Box(10, 10)))
 	plate := twod.NewSprite(picture(4, 4), twod.At(20, 0))
 	plate.Add(collide.NewBody(collide.Box(10, 10), collide.Trigger()))
-	walker := twod.NewSprite(picture(4, 4), twod.At(40, 0))
-	walker.Add(collide.NewBody(collide.Box(10, 10), collide.Soft(1)))
-	layer := twod.NewLayer(0).Add(pillar, plate, walker, NewPoint(80, color.White))
+	layer := twod.NewLayer(0).Add(pillar, plate, NewPoint(80, color.White))
 	win.Add(layer)
 	w.AddSystems(collide.NewTracker(space))
 	w.AddEntities(layer)
@@ -187,7 +185,7 @@ func TestHardBodiesBlockLightButTriggersAndSoftBodiesDont(t *testing.T) {
 	l := draw.LightingFor(w, win)
 	require.NotNil(t, l)
 	vs := l.Occluders.Vertices
-	require.Len(t, vs, 4, "only the pillar's hard body")
+	require.Len(t, vs, 4, "only the pillar's body")
 	m := float32(draw.LightMargin)
 	g := float32(occluderGrow)
 	assert.Equal(t, geom.V2(400+(-25)*2+m-g, 300-5*2+m-g), vs[0].Pos, "its box round its owner, zoomed twice")
