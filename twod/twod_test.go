@@ -171,6 +171,33 @@ func TestCamerasSmoothAndSnap(t *testing.T) {
 	assert.Equal(t, lo.X, float32(math.Round(float64(lo.X))), "snapped to a whole pixel")
 }
 
+// A camera's snap rounds what it shows; a fixed layer and an overlay (a ui
+// Document) aren't drawn through it and keep their points: rounded to whole
+// points, a frame's half-point strip drew nothing and left a row of the
+// window bare under a pixel-art world's camera (ember#262).
+func TestACamerasSnapLeavesFixedLayersAndOverlaysAsTheyAre(t *testing.T) {
+	w, win, c := app()
+	world := NewSprite(atlas(4, 4), At(10.3, 10.3), Pivot(0, 0))
+	hud := NewLayer(1, Fixed())
+	hud.Add(NewSprite(atlas(4, 4), At(20.5, 332.5), Pivot(0, 0)))
+	overlay := NewSprite(atlas(4, 4), At(40.5, 332.5), Pivot(0, 0), Overlay())
+	win.AppendChild(world)
+	win.AppendChild(hud)
+	win.AppendChild(overlay)
+	win.AppendChild(NewCamera(SnapToPixels()))
+	w.AddEntities(world, hud, overlay)
+	w.RunFrames(1)
+	vs := c.Unindexed()
+	require.Len(t, vs, 18, "three quads")
+	at := func(q int) geom.Vec2 { lo, _ := corners(vs[6*q : 6*q+6]); return lo }
+	assert.Equal(t, float32(math.Round(float64(at(0).X))), at(0).X, "the world's sprite snapped by its camera")
+	got := map[float32]float32{}
+	for q := 1; q < 3; q++ {
+		got[at(q).X] = at(q).Y
+	}
+	assert.Equal(t, map[float32]float32{20.5: 332.5, 40.5: 332.5}, got, "the fixed layer's and the overlay's as placed")
+}
+
 func TestACameraShowsInTheWindowItIsUnder(t *testing.T) {
 	w, win, _ := app()
 	tool := platform.NewWindow(platform.Size(300, 200))
