@@ -1,6 +1,6 @@
 # 0065. 2D entities replicate on the ground plane
 
-- Status: Accepted
+- Status: Superseded by [0266](0266-ember-has-no-networking.md)
 - Date: 2026-11-09
 - Area: net
 - Owner: architect

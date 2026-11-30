@@ -53,8 +53,7 @@ Two extensions carry the rest:
 - **Phase 1 (3D):**
   - `node.Empty`, `node3d.Node`, `Mesh`, `Camera`, `Sun`, `PointLight`, `Environment` (render.Environment and render.Post);
   - `Skeleton`, `Socket` (anim.Socket), `Animator` (anim.Animator; `animation_finished`);
-  - `Marker`, `node.Timer` (`timeout`);
-  - `Replicator` (net.Network on its root_path; it syncs the pose and Stateful). Nodes placed by a level take their `net.ID`s from its scene IDs, and clients adopt them instead of spawning them.
+  - `Marker`, `node.Timer` (`timeout`).
 - **Phase 2 (UI, Control):**
   - Layout: anchors and offsets, size flags, custom_minimum_size, and a Theme resource stored in `EMBER_scene.resources`. Theme items are found by the control's own type (`Button`), through its theme, its ancestor controls' themes, the project theme and the default.
   - Containers: Row and Column, Grid, Margin, Center, Frame and Scroll.

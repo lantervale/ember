@@ -57,7 +57,7 @@ type Phase uint8
 
 const (
 	Startup     Phase = iota // runs once, before the first frame: LoadAssetsSystem
-	PreUpdate                // input, networking receive: NetworkSystem
+	PreUpdate                // input: InputSystem
 	FixedUpdate              // deterministic simulation at a fixed rate: PhysicsSystem
 	Update                   // gameplay: AISystem
 	PostUpdate               // derived state: TransformSystem, CameraSystem

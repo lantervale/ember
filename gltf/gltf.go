@@ -1,7 +1,6 @@
 // Package gltf loads glTF 2.0 models (.glb, or .gltf with embedded data)
 // into engine data: meshes, textured materials, a skeleton and animation
-// clips. It is pure Go, so dedicated servers can load the same skeletons
-// and clips as clients.
+// clips. It is pure Go.
 //
 //	model, err := gltf.Load("assets/hero.glb")
 //	hero := model.Spawn(world, scene.At(0, 0, 0))

@@ -16,7 +16,7 @@ Game worlds in plain&nbsp;Go
 {{< /hextra/hero-headline >}}
 
 {{< hextra/hero-subtitle >}}
-ember is a Go game engine. Sprites, text, tile maps, particles, windows and UI are entities you build with options, and the systems you write run on them, in a window or on a headless server.
+ember is a Go game engine. Sprites, text, tile maps, particles, windows and UI are entities you build with options, and the systems you write run on them, in a window or headless.
 {{< /hextra/hero-subtitle >}}
 
 <div class="ember-actions">
@@ -56,8 +56,8 @@ Sprites, tile maps, collision, cameras, shaders, particles and tweens.
 {{< ember/section eyebrow="Why ember" title="Plain code, all the way down" >}}
 
 {{< ember/grid class="ember-row ember-why" >}}
-{{< ember/feature title="Pure-Go servers" icon="server" >}}
-The World, 2D, UI and collision don't need cgo, so a game server builds with `CGO_ENABLED=0` and runs the same systems as the game.
+{{< ember/feature title="Pure Go" icon="code" >}}
+The World, 2D, UI and collision don't need cgo, so they build with `CGO_ENABLED=0`, for the browser among others.
 {{< /ember/feature >}}
 {{< ember/feature title="One kind of thing" icon="cube" >}}
 A sprite, a button, a window and a camera are all entities, built with options and changed with setters.

@@ -1,6 +1,6 @@
 # Getting started
 
-ember is a Go game engine for online, open-world games. A game is plain Go: entities are structs, systems are small objects, and the same World runs in a window or headless on a server.
+ember is a Go game engine. A game is plain Go: entities are structs, systems are small objects, and the same World runs in a window or headless.
 
 This page gets an example running, then shows how to ship a game and run it in the browser.
 

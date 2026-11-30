@@ -14,7 +14,7 @@ Status: the guide's own rules and plan, kept by the guide's writer; not an engin
 
 ## Plan
 
-Next: 2D only, as the user reviews the public API through the guide: 20-sprite-sheet, 21-lines-and-shapes, 23-2d-camera, then nine-patch, text, many sprites, bitmap font and clipping; tile maps, collision, y-sorting and Tiled maps. 3D and networking wait for their API reviews; the 3D API will be redone, so its examples (materials and lights, procedural meshes) were removed rather than kept for a page. The make-a-game tutorial and the showcases (90–93) were removed on 2026-10-30; the demo (`go run ./demo`) is the full game. The theme waits for the UI's step 5; translations are not planned.
+Next: 2D only, as the user reviews the public API through the guide: 20-sprite-sheet, 21-lines-and-shapes, 23-2d-camera, then nine-patch, text, many sprites, bitmap font and clipping; tile maps, collision, y-sorting and Tiled maps. 3D waits for its API review; the 3D API will be redone, so its examples (materials and lights, procedural meshes) were removed rather than kept for a page. The make-a-game tutorial and the showcases (90–93) were removed on 2026-10-30; the demo (`go run ./demo`) is the full game. The theme waits for the UI's step 5; translations are not planned.
 
 | Example | Section | Page | Shows | Status |
 |---|---|---|---|---|
@@ -30,10 +30,6 @@ Next: 2D only, as the user reviews the public API through the guide: 20-sprite-s
 | grips | assets-and-animation | Grips | rig profiles, a holder with a second hand by IK, reach and clipping checks | planned |
 | retarget | assets-and-animation | Retargeting | playing one rig's clips on another with `anim.Retarget` | planned |
 | root-motion | assets-and-animation | Root motion | locomotion clips with `Animator.RootMotion`, moving the entity by `Motion()` | planned |
-| dedicated-server | networking | A dedicated server | a headless, cgo-free server with a separate client | planned |
-| net-pipe | networking | Server and client in one process | `net.NewServer` and `net.NewClient` added as plugins the game keeps; `Replicated`, `Stateful` and `OwnerStateful`, intents and client prediction | planned |
-| net-quic | networking | QUIC | QUIC with a certificate pin, datagram snapshots and the TLS fallback | planned |
-| lockstep-tests | networking | Testing games | `RunFrames` and `net.Lag`: deterministic, GPU-free tests | planned |
 | crafting | open-world | Crafting | the craft registry, stacking inventories and recipes with typed errors | planned |
 | spatial-queries | open-world | Spatial queries | the spatial grid and indexer for proximity queries | planned |
 | terrain-streaming | open-world | Terrain streaming | `terrain`, biomes, the chunk streamer, scatter and noise | planned |
