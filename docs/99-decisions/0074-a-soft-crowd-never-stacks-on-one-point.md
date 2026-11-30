@@ -1,6 +1,6 @@
 # 0074. A soft crowd never stacks on one point
 
-- Status: Superseded by [0079](0079-a-soft-crowd-presses-body-against-body.md)
+- Status: Superseded by [0079](0079-a-soft-crowd-presses-body-against-body.md), then [0264](0264-the-soft-crowd-is-removed.md)
 - Date: 2026-11-16
 - Area: core
 - Owner: engine

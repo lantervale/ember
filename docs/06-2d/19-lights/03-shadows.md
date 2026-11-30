@@ -36,7 +36,7 @@ Light finds the tile maps of a window itself, hidden or not, and each casts ther
 
 - A tile blocks light with its collision and its `shadow` shapes, or its whole cell when it's solid with no shapes, unless its `shadow` is `none`.
 - A tile map in a collide space and in no window casts nothing.
-- `light.OccludersFrom(space)` adds a space's hard bodies and the game's own solids, never its tile maps, which already cast.
+- `light.OccludersFrom(space)` adds a space's bodies, triggers aside, and the game's own solids, never its tile maps, which already cast.
 - Changing a tile with `Set` costs light nothing until its next look at the map, which reads the map again whole: a `Set` then one light's reach on a 40 × 109 map, 81 µs.
 
 ```go

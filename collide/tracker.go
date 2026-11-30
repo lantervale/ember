@@ -18,10 +18,9 @@ type bodied interface {
 	GetCollider() *Body
 }
 
-// Tracker keeps a Space up to date with the World's bodies, spreads soft
-// bodies out of crowded spots, and reports triggers entered and left, late
-// in each fixed step, after the moves: in a stable order, so a fixed-step
-// simulation stays deterministic.
+// Tracker keeps a Space up to date with the World's bodies and reports
+// triggers entered and left, late in each fixed step, after the moves: in
+// a stable order, so a fixed-step simulation stays deterministic.
 type Tracker struct {
 	world.Group[bodied]
 	space  *Space
@@ -78,7 +77,7 @@ func (t *Tracker) track(b *Body) {
 }
 
 // Update files the bodies moved since the last step otherwise than by
-// Move, which files its own, spreads the crowd, and reports triggers.
+// Move, which files its own, and reports triggers.
 func (t *Tracker) Update(world.Frame) {
 	t.unowned = slices.DeleteFunc(t.unowned, func(b *Body) bool {
 		t.track(b)
@@ -90,14 +89,13 @@ func (t *Tracker) Update(world.Frame) {
 		}
 	}
 	t.space.step++
-	t.space.spread()
 	now := t.now
 	clear(now)
 	for _, trigger := range t.space.triggers {
 		if trigger.owner == nil {
 			continue
 		}
-		for _, b := range t.space.near(trigger.Bounds(), inAll) {
+		for _, b := range t.space.near(trigger.Bounds()) {
 			if b != trigger && !b.trigger && b.collides(trigger) && b.overlaps(trigger) {
 				now[[2]*Body{trigger, b}] = true
 			}

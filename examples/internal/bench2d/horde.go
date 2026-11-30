@@ -36,7 +36,7 @@ func (s *chase) Update(world.Frame) {
 }
 
 // step moves every foe through the collision space in fixed steps, as the
-// demo's Move does, the soft crowd spreading out.
+// demo's Move does, each stopping at the others.
 type step struct {
 	world.Group[*foe]
 	space *collide.Space
@@ -65,7 +65,7 @@ func (s *look) Update(world.Frame) {
 
 // horde adds n foes of the crypt's four breeds to crowd, spread evenly over
 // a disc of radius around the origin, and the systems that move them as
-// the demo does: chasing hero, a soft crowd spreading in a grid of 32.
+// the demo does: chasing hero, colliding with each other in a grid of 32.
 func horde(w *world.World, crowd *twod.Layer, hero *twod.Sprite, n int, radius float32, r *rand.Rand) {
 	space := collide.NewSpace(collide.Grid(32))
 	w.AddSystems(collide.NewTracker(space), &chase{hero: hero}, &step{space: space}, &look{})
@@ -92,7 +92,6 @@ func horde(w *world.World, crowd *twod.Layer, hero *twod.Sprite, n int, radius f
 					collide.Offset(0, -5),
 					collide.Group(foes),
 					collide.CollidesWith(foes),
-					collide.Soft(1),
 				),
 			)
 			crowd.Add(e)

@@ -38,10 +38,8 @@ type Hit struct {
 // one, keeps it, and adds NewTracker(space) to its World.
 type Space struct {
 	cell float32
-	// hard files the bodies that aren't soft, move by move, and crowd the
-	// soft ones, once a step: a soft body's move looks only at hard ones.
+	// hard files the bodies, move by move.
 	hard     hash
-	crowd    crowd
 	owners   map[uint64]*Body
 	solids   []Solid
 	bodies   []*Body
@@ -107,7 +105,6 @@ func (s *Space) cells(r geom.Rect) cellRange {
 func (s *Space) file(b *Body) {
 	if b.owner == nil {
 		s.unfile(b)
-		s.leaveCrowd(b)
 		return
 	}
 	if !b.listed {
@@ -119,20 +116,6 @@ func (s *Space) file(b *Body) {
 		}
 	}
 	box := b.Bounds()
-	if b.soft() {
-		if b.filed.ok {
-			s.unfile(b)
-		}
-		switch {
-		case b.indexed:
-			s.crowd.moved(b, box)
-		case !b.waiting:
-			b.waiting = true
-			s.crowd.loose = append(s.crowd.loose, b)
-		}
-		return
-	}
-	s.leaveCrowd(b)
 	if box == b.box && b.filed.ok {
 		return
 	}
@@ -157,14 +140,6 @@ func (s *Space) unfile(b *Body) {
 	b.filed, b.box = cellRange{}, geom.Rect{}
 }
 
-// leaveCrowd takes b out of the crowd until it is soft again.
-func (s *Space) leaveCrowd(b *Body) {
-	if b.indexed {
-		s.crowd.leave(b)
-		b.indexed = false
-	}
-}
-
 // grow doubles the hash's buckets and files its bodies again.
 func (s *Space) grow() {
 	s.hard = hash{buckets: make([][]entry, 2*len(s.hard.buckets))}
@@ -177,7 +152,6 @@ func (s *Space) grow() {
 
 func (s *Space) forget(b *Body) {
 	s.unfile(b)
-	s.leaveCrowd(b)
 	if b.owner != nil && s.owners[b.owner.ID()] == b {
 		delete(s.owners, b.owner.ID())
 	}
@@ -192,22 +166,12 @@ func (s *Space) forget(b *Body) {
 	}
 }
 
-// What near looks in: the bodies that aren't soft, the soft ones, or both.
-const (
-	inHard = 1 << iota
-	inSoft
-	inAll = inHard | inSoft
-)
-
-// near lists the bodies of in whose bounds, as last filed, touch area,
-// each once. The list is reused by the next call.
-func (s *Space) near(area geom.Rect, in int) []*Body {
+// near lists the bodies whose bounds, as last filed, touch area, each
+// once. The list is reused by the next call.
+func (s *Space) near(area geom.Rect) []*Body {
 	out := s.found[:0]
-	if in&inHard != 0 && s.hard.filed > 0 {
+	if s.hard.filed > 0 {
 		out = s.hard.collect(out, area, s.cells(area))
-	}
-	if in&inSoft != 0 {
-		out = s.crowd.collect(out, area)
 	}
 	s.found = out
 	return out
@@ -230,9 +194,6 @@ func (s *Space) Move(owner Owner, delta geom.Vec2) (geom.Vec2, []Hit) {
 		return delta, nil
 	}
 	b.owner = owner
-	if b.indexed {
-		delta = s.crowd.contact(b, delta)
-	}
 	at, hits := s.slide(b, start, delta, true)
 	owner.SetPosition(at)
 	s.file(b)
@@ -240,7 +201,7 @@ func (s *Space) Move(owner Owner, delta geom.Vec2) (geom.Vec2, []Hit) {
 	if len(s.triggers) == 0 {
 		return at.Sub(start), hits
 	}
-	for _, o := range s.near(b.Bounds(), inHard) {
+	for _, o := range s.near(b.Bounds()) {
 		if o != b && o.trigger && b.collides(o) && b.overlaps(o) {
 			hits = append(hits, Hit{Body: o, Rect: o.Bounds(), Trigger: true})
 		}
@@ -286,11 +247,7 @@ type obstacle struct {
 // gather lists in s.obstacles what can stop b within area.
 func (s *Space) gather(b *Body, area geom.Rect) {
 	s.obstacles = s.obstacles[:0]
-	in := inAll
-	if b.soft() {
-		in = inHard
-	}
-	for _, o := range s.near(area, in) {
+	for _, o := range s.near(area) {
 		if o != b && !o.trigger && b.collides(o) {
 			s.obstacles = append(s.obstacles, obstacle{o.Bounds(), o})
 		}
@@ -341,7 +298,7 @@ func (s *Space) first(b *Body, at, delta geom.Vec2) (Hit, bool) {
 // At lists the bodies covering p.
 func (s *Space) At(p geom.Vec2) []*Body {
 	var out []*Body
-	for _, b := range s.near(geom.Rect{X: p.X, Y: p.Y}, inAll) {
+	for _, b := range s.near(geom.Rect{X: p.X, Y: p.Y}) {
 		if c, ok := b.circle(); ok && c.Contains(p) || !ok && b.Bounds().Contains(p) {
 			out = append(out, b)
 		}
@@ -353,7 +310,7 @@ func (s *Space) At(p geom.Vec2) []*Body {
 func (s *Space) Overlapping(shape Shape, at geom.Vec2) []*Body {
 	probe := &Body{shape: shape, meets: ^uint32(0), group: ^uint32(0), owner: point(at)}
 	var out []*Body
-	for _, b := range s.near(probe.Bounds(), inAll) {
+	for _, b := range s.near(probe.Bounds()) {
 		if b.overlaps(probe) {
 			out = append(out, b)
 		}
@@ -379,10 +336,10 @@ func (s *Space) Solids(area geom.Rect) []geom.Rect {
 	return out
 }
 
-// Bodies are the bodies, hard, soft and triggers, whose bounds meet area.
+// Bodies are the bodies, triggers included, whose bounds meet area.
 func (s *Space) Bodies(area geom.Rect) []*Body {
 	var out []*Body
-	for _, b := range s.near(area, inAll) {
+	for _, b := range s.near(area) {
 		if touches(b.Bounds(), area) {
 			out = append(out, b)
 		}
