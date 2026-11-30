@@ -662,14 +662,14 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "07-text/bitmap-font.gif",
-		Run: "./examples/45-bitmap-font",
+		Run: "./examples/46-bitmap-font",
 		Env: map[string]string{
 			CaptureFrames: "60",
 		},
 	},
 	{
 		Out:   "07-text/emoji.png",
-		Run:   "./examples/46-emoji",
+		Run:   "./examples/47-emoji",
 		Frame: 140,
 		Env: map[string]string{
 			CaptureText: "gg 🎉 well played 👍🏽@10",
@@ -677,16 +677,16 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out:   "07-text/shortcodes.png",
-		Run:   "./examples/46-emoji",
+		Run:   "./examples/47-emoji",
 		Frame: 60,
 		Env: map[string]string{
 			CaptureText: "gg :fi@10",
 		},
 	},
-	{Out: "07-text/text.png", Run: "./examples/44-text", Frame: 120},
+	{Out: "07-text/text.png", Run: "./examples/45-text", Frame: 120},
 	{
 		Out: "08-input/actions.gif",
-		Run: "./examples/49-actions",
+		Run: "./examples/50-actions",
 		Env: map[string]string{
 			CaptureFrames: "125",
 			CaptureKeys:   "d:0-50;s:50-80;enter:205-207",
@@ -696,7 +696,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "08-input/gamepads.gif",
-		Run: "./examples/50-gamepads",
+		Run: "./examples/51-gamepads",
 		Env: map[string]string{
 			CaptureEvery:  "3",
 			CaptureFrames: "100",
@@ -712,7 +712,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "08-input/gestures.gif",
-		Run: "./examples/52-gestures",
+		Run: "./examples/53-gestures",
 		Env: map[string]string{
 			CaptureFrames: "90",
 			"EMBER_CAPTURE_TOUCH": "pinch:0.3@10-40;rotate:1.0@50-80;1:0.4,0.5@95;2:0.6,0.5@95;" +
@@ -721,7 +721,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "08-input/keyboard.gif",
-		Run: "./examples/47-keyboard",
+		Run: "./examples/48-keyboard",
 		Env: map[string]string{
 			CaptureFrames: "125",
 			CaptureKeys: "d:0-50;leftshift:60-95;a:60-95;enter:110-111;backspace:118-119;" +
@@ -732,7 +732,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "08-input/mouse.gif",
-		Run: "./examples/48-mouse",
+		Run: "./examples/49-mouse",
 		Env: map[string]string{
 			CaptureFrames: "145",
 			CaptureMouse: "300,300@0;200,180@20;left:25-70;200,180@28;200,290@65;440,180@90;" +
@@ -741,10 +741,10 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 				"wheel:3@275",
 		},
 	},
-	{Out: "08-input/move-cursor.png", Copy: "examples/48-mouse/move@2x.png"},
+	{Out: "08-input/move-cursor.png", Copy: "examples/49-mouse/move@2x.png"},
 	{
 		Out: "08-input/touch.gif",
-		Run: "./examples/51-touch",
+		Run: "./examples/52-touch",
 		Env: map[string]string{
 			CaptureFrames: "80",
 			"EMBER_CAPTURE_TOUCH": "1:0.3,0.6@10;1:0.45,0.4@50;1:0.45,0.4@70;2:0.7,0.5@40;2:0.6,0.7@90;" +
@@ -753,7 +753,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "09-audio/effects.gif",
-		Run: "./examples/55-audio-effects",
+		Run: "./examples/56-audio-effects",
 		Env: map[string]string{
 			CaptureEvery:  "3",
 			CaptureFrames: "100",
@@ -762,7 +762,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "09-audio/music-and-positional.gif",
-		Run: "./examples/54-music-and-positional",
+		Run: "./examples/55-music-and-positional",
 		Env: map[string]string{
 			CaptureFrames: "100",
 			CaptureKeys:   "e:0-120;d:125-200",
@@ -770,7 +770,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{
 		Out: "09-audio/play-a-sound.gif",
-		Run: "./examples/53-play-a-sound",
+		Run: "./examples/54-play-a-sound",
 		Env: map[string]string{
 			CaptureFrames: "75",
 			CaptureKeys:   "space:20-22;space:110-112",

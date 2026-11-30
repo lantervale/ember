@@ -4,7 +4,7 @@ A bitmap font draws text from a picture of its characters, pixel for pixel, for 
 
 The arcade font: 6 × 8 cells holding ` 0123456789SCOREHILV`, ten a row.
 
-![The arcade font's characters](../../examples/45-bitmap-font/arcade.png)
+![The arcade font's characters](../../examples/46-bitmap-font/arcade.png)
 
 ![A score counting up in the arcade font, under a line in the engine's font](bitmap-font.gif "ember · bitmap font")
 
@@ -15,14 +15,14 @@ The arcade font: 6 × 8 cells holding ` 0123456789SCOREHILV`, ten a row.
 - One font pixel is one point, so `Scale` enlarges it.
 - `twod.TextShadow` draws a copy in its colour, one font pixel down and right, behind it.
 
-[main.go](../../examples/45-bitmap-font/main.go)
+[main.go](../../examples/46-bitmap-font/main.go)
 
 ## Changing it
 
 `SetText` writes the new score every frame.
 
-[score.go](../../examples/45-bitmap-font/score.go)
+[score.go](../../examples/46-bitmap-font/score.go)
 
 ## Try it
 
-[45-bitmap-font](../../examples/45-bitmap-font)
+[46-bitmap-font](../../examples/46-bitmap-font)

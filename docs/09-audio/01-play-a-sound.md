@@ -16,7 +16,7 @@ Play a short sound when something happens, as many times at once as needed, high
 | `SampleRate(hz)` | 48000 | the output rate, from 8000 to 192000 |
 | `WithBus(name, volume, …)` | | a bus: see [Music and positional sound](02-music-and-positional.md) |
 
-[main.go](../../examples/53-play-a-sound/main.go)
+[main.go](../../examples/54-play-a-sound/main.go)
 
 ## Playing it
 
@@ -35,7 +35,7 @@ The options shape the voice:
 | `Priority(n)` | 0 | past `MaxVoices`, a new sound takes the place of the oldest of the lowest priority, or is dropped if every voice outranks it |
 | `Effects(…)` | | effects on this voice alone: see [Effects](03-effects.md) |
 
-[play.go](../../examples/53-play-a-sound/play.go)
+[play.go](../../examples/54-play-a-sound/play.go)
 
 ## Changing a voice while it plays
 
@@ -51,4 +51,4 @@ The World gets an `audio.VoiceFinished` event, read like any other. Its `Voice` 
 
 ## Try it
 
-[53-play-a-sound](../../examples/53-play-a-sound)
+[54-play-a-sound](../../examples/54-play-a-sound)

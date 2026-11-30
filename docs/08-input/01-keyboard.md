@@ -30,7 +30,7 @@ A modifier can be read two ways:
 - `KeyShift`, `KeyControl`, `KeyAlt` and `KeySuper` match the key on either side.
 - `KeyLeftShift`, `KeyRightShift`, `KeyLeftControl`… match one side only.
 
-[walk.go](../../examples/47-keyboard/walk.go)
+[walk.go](../../examples/48-keyboard/walk.go)
 
 ## Reading typed text
 
@@ -47,13 +47,13 @@ While the name is typed, walking stops, or every W in the name would walk the he
 - `KeyboardCaptured()` is true while a UI text input has the keyboard. Every key then reads as up.
 - `Captured(key)` is true for the keys a focused UI menu moves by. It takes only those; the others still reach the game. See the [Controls](../05-ui/09-walkthroughs/03-controls.md) page.
 
-[naming.go](../../examples/47-keyboard/naming.go)
+[naming.go](../../examples/48-keyboard/naming.go)
 
 ## The window
 
 The name tag is the hero's child, so it walks with him.
 
-[main.go](../../examples/47-keyboard/main.go)
+[main.go](../../examples/48-keyboard/main.go)
 
 ## Testing
 
@@ -61,4 +61,4 @@ The name tag is the hero's child, so it walks with him.
 
 ## Try it
 
-[47-keyboard](../../examples/47-keyboard)
+[48-keyboard](../../examples/48-keyboard)

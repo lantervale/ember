@@ -24,7 +24,7 @@ Colour emoji are pictures.
 - Adding `twod.Emoji(set)` to a face draws those as pictures, at the size of the text and in their own colours, untinted.
 - `set.Has("👍🏽")` says whether one is in the set.
 
-[main.go](../../examples/46-emoji/main.go)
+[main.go](../../examples/47-emoji/main.go)
 
 ## One emoji, one unit
 
@@ -46,7 +46,7 @@ The input is a ui Document's text field:
 - the system's emoji picker types into it too: Ctrl+Cmd+Space on macOS;
 - Cmd+V or Ctrl+V pastes, emoji whole and line breaks as spaces, and Cmd+C or Ctrl+C copies.
 
-[chat.go](../../examples/46-emoji/chat.go)
+[chat.go](../../examples/47-emoji/chat.go)
 
 ## Shortcodes
 
@@ -69,4 +69,4 @@ The list only offers emoji the input's face can draw whole. The example carries 
 
 ## Try it
 
-[46-emoji](../../examples/46-emoji)
+[47-emoji](../../examples/47-emoji)

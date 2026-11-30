@@ -96,7 +96,7 @@ func main() {
 }
 ```
 
-Examples: `examples/19-sprites`, `examples/21-lines-and-shapes`, `examples/22-nine-patch`, `examples/44-text`.
+Examples: `examples/19-sprites`, `examples/21-lines-and-shapes`, `examples/22-nine-patch`, `examples/45-text`.
 
 ## Animate a sprite sheet
 

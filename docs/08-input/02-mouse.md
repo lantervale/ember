@@ -24,7 +24,7 @@ Mouse buttons read like keys, with `Down`, `Pressed` and `Released`: `MouseLeft`
 - `CursorHidden` hides it, for a game that draws its own.
 - `CursorArrow` elsewhere. It also hands the cursor back to the UI, which shows a hand over buttons and a text cursor over inputs by itself.
 
-[drag.go](../../examples/48-mouse/drag.go)
+[drag.go](../../examples/49-mouse/drag.go)
 
 ## A cursor of your own
 
@@ -40,7 +40,7 @@ Mouse buttons read like keys, with `Down`, `Pressed` and `Released`: `MouseLeft`
 
 Here `moveCursor` reads the example's 24-pixel move cursor and its 48-pixel double, with the hot spot at 12, 12, the centre. The camera follows nothing, so it looks at the world's origin, and the crates are placed around it.
 
-[main.go](../../examples/48-mouse/main.go)
+[main.go](../../examples/49-mouse/main.go)
 
 ## The UI and dropped files
 
@@ -53,4 +53,4 @@ Here `moveCursor` reads the example's 24-pixel move cursor and its 48-pixel doub
 
 ## Try it
 
-[48-mouse](../../examples/48-mouse)
+[49-mouse](../../examples/49-mouse)

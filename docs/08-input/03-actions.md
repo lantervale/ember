@@ -13,7 +13,7 @@ The actions are values of the game's own type. `input.NewActions` takes one `inp
 - Each way a stick leans is a button too, such as `GamepadLeftStickLeft`.
 - The action type's `String` names each action when the bindings are saved.
 
-[controls.go](../../examples/49-actions/controls.go)
+[controls.go](../../examples/50-actions/controls.go)
 
 ## Reading actions
 
@@ -30,13 +30,13 @@ The map reads an `input.Reader`: a window's input, or one pad for one player ([G
 
 `Direction` gives keys a full step, and diagonals are no faster. A stick gives its lean, so half a push walks at half speed. The hero is the walker of [A 2D camera](../06-2d/05-a-2d-camera.md), with the sheet's rows facing up and down too.
 
-[walk.go](../../examples/49-actions/walk.go)
+[walk.go](../../examples/50-actions/walk.go)
 
 ## Planting under the pointer
 
 `Mouse()` is where the pointer is, in window points. The camera's `ScreenToWorld` turns it into the world under it, through the camera's follow and zoom, so the ghost tree stays under the pointer while the hero walks. `Wheel()` is in lines, up negative.
 
-[garden.go](../../examples/49-actions/garden.go)
+[garden.go](../../examples/50-actions/garden.go)
 
 ## Hints for the device in hand
 
@@ -69,7 +69,7 @@ The ghost tree stands for the pointer, so `SetCursor(platform.CursorHidden)` hid
 - the resize arrows `CursorResizeEW`, `CursorResizeNS` and `CursorResizeNWSE` (on the desktop, NWSE shows as a crosshair for now);
 - `CursorArrow`, which hands the cursor back to the UI: a hand over what clicks, a text cursor over inputs, the resize arrows over a resizable panel's edges.
 
-[main.go](../../examples/49-actions/main.go)
+[main.go](../../examples/50-actions/main.go)
 
 ## Saving and rebinding
 
@@ -80,4 +80,4 @@ The ghost tree stands for the pointer, so `SetCursor(platform.CursorHidden)` hid
 
 ## Try it
 
-[49-actions](../../examples/49-actions)
+[50-actions](../../examples/50-actions)

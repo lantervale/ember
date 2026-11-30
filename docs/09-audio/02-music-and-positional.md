@@ -19,13 +19,13 @@ The mixer is made with buses, `WithBus("music", 0.5)` and `WithBus("sfx", 1)`:
 
 A track needn't be music: here the day and night ambiences are tracks, since one plays at a time in the background. `mixer.Music()` is the track playing, and `mixer.StopMusic(audio.FadeOut(d))` stops it.
 
-[main.go](../../examples/54-music-and-positional/main.go)
+[main.go](../../examples/55-music-and-positional/main.go)
 
 ## The crossfade
 
 Playing another track with `Crossfade(d)` fades the one playing out while the new one fades in, at equal power, here over the same two seconds as the meadow's colour. Without it, the old track stops at once, over 10 ms so it doesn't click. Each track plays at its own `Volume`, to balance them.
 
-[music.go](../../examples/54-music-and-positional/music.go)
+[music.go](../../examples/55-music-and-positional/music.go)
 
 ## A listener and emitters
 
@@ -46,7 +46,7 @@ Here `Loop` keeps each sound going and `OnBus("sfx")` plays it on the sound effe
 
 An emitter's pan comes from where it is beside the listener. `Heard()` says how loud and from which side the listener hears it, which the HUD prints.
 
-[scene.go](../../examples/54-music-and-positional/scene.go)
+[scene.go](../../examples/55-music-and-positional/scene.go)
 
 ## Turning the listener
 
@@ -57,7 +57,7 @@ A listener hears from where its entity faces, so turning the hero turns his ears
 
 Q and E turn the hero, and walking turns him to face his way. A yellow arrow shows where he faces, and the HUD's pans change as he turns. `Face` turns the hero but keeps his sprite upright, mirrored to the side he faces, so only the ears and the arrow turn. The hero walks as on the [Keyboard](../08-input/01-keyboard.md) page, kept inside the window.
 
-[walk.go](../../examples/54-music-and-positional/walk.go)
+[walk.go](../../examples/55-music-and-positional/walk.go)
 
 ## Credits
 
@@ -70,4 +70,4 @@ The sounds are recordings from Freesound, all under CC0 1.0:
 
 ## Try it
 
-[54-music-and-positional](../../examples/54-music-and-positional)
+[55-music-and-positional](../../examples/55-music-and-positional)

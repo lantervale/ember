@@ -8,7 +8,7 @@ Text is a 2D entity: words drawn with a typeface, at a size and a colour. Here a
 
 `twod.NewText` makes white 16-point `twod.Regular` text. Here `Pivot(0, 0)` places each text by its top-left corner.
 
-[main.go](../../examples/44-text/main.go)
+[main.go](../../examples/45-text/main.go)
 
 ### Options
 
@@ -40,7 +40,7 @@ A space character a face lacks (an em space, a thin space…) takes the room a b
 - A colour font's glyphs (COLR layers and gradients, sbix and CBDT bitmaps, and SVG documents once `ui/svg` is imported) draw in colour, from its first palette, the text's colour standing for its foreground.
 - A font's licence travels with it. Silkscreen comes under the SIL Open Font Licence, so its licence file sits next to it.
 
-[font.go](../../examples/44-text/font.go)
+[font.go](../../examples/45-text/font.go)
 
 ### How glyphs are drawn
 
@@ -64,8 +64,8 @@ A face's OpenType features shape its text as a browser shapes it.
 
 `SetText` replaces the words while the game runs, here with the time since the start.
 
-[clock.go](../../examples/44-text/clock.go)
+[clock.go](../../examples/45-text/clock.go)
 
 ## Try it
 
-[44-text](../../examples/44-text)
+[45-text](../../examples/45-text)
