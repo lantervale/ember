@@ -501,7 +501,9 @@ func drawEntries(u *Canvas, entries []entry, cam *Camera) {
 			view = cam.transform(viewport, en.parallax)
 		}
 		listLight(u, en, view, lightMap)
-		drawEntry(u, en, view, cam != nil && cam.snap)
+		// The camera's snap rounds what it shows: a fixed layer or an
+		// overlay, a ui Document, is not drawn through it.
+		drawEntry(u, en, view, cam != nil && cam.snap && !en.fixed)
 	}
 }
 
