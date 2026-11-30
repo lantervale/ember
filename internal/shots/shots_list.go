@@ -610,6 +610,15 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 			TilesetDir:   settings,
 		},
 	},
+	{
+		Out:   "06-2d/crowds.gif",
+		Run:   "./examples/44-crowds",
+		Frame: 300,
+		Env: map[string]string{
+			CaptureEvery:  "4",
+			CaptureFrames: "90",
+		},
+	},
 	{Out: "06-2d/recolours-and-masks.png", Run: "./examples/43-recolours-and-masks"},
 	{
 		Out:   "06-2d/recolours-and-masks-tiled.png",

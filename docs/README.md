@@ -29,6 +29,7 @@ Read the sections in order: each one builds on the ones before.
    - Motion: [Easing and paths](06-2d/18-easing.md)
    - [Light](06-2d/19-lights/README.md): [Lit layers and ambient](06-2d/19-lights/01-lit-layers.md), [Point lights](06-2d/19-lights/02-point-lights.md), [Shadows](06-2d/19-lights/03-shadows.md), [Cone lights](06-2d/19-lights/04-cone-lights.md), [Directional lights](06-2d/19-lights/05-directional-lights.md), [Shape lights and Emissive](06-2d/19-lights/06-shape-lights.md), [Probes](06-2d/19-lights/07-probes.md), [Debugging and performance](06-2d/19-lights/08-debugging.md)
    - Pictures: [Tiled pictures](06-2d/20-tiled-pictures.md), [Recolours and masks](06-2d/21-recolours-and-masks.md)
+   - [Crowds](06-2d/22-crowds.md)
 6. [Text](07-text/README.md): fonts, bitmap fonts and emoji.
    - [Text](07-text/01-text.md)
    - [Bitmap font](07-text/02-bitmap-font.md)

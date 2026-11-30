@@ -50,5 +50,6 @@ They go from drawing one thing to whole levels:
 5. Motion: easing and paths.
 6. Light.
 7. Pictures the game paints a piece at a time, and variants of a picture, recoloured or masked, made at load.
+8. Crowds: many bodies pressing round what they chase without jamming.
 
 Text is a 2D entity too, but fonts have their own section: [Text](../07-text/README.md).

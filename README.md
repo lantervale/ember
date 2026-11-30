@@ -21,7 +21,7 @@
 - 🔥 **WebGPU renderer**: Metal, Vulkan, Direct3D 12, and the browser with the same code.
 - 💡 **2D lights**: point, cone, directional and shape lights, soft shadows.
 - ✨ **Effects**: particles, WGSL shaders, blend modes, render textures.
-- 🗺️ **Worlds**: sprites, animations, tile maps, Tiled levels, collision, pathfinding.
+- 🗺️ **Worlds**: sprites, animations, tile maps, Tiled levels, collision, crowds, pathfinding.
 - 🖼️ **UI in HTML + CSS**: flex, grid, the cascade, checked pixel for pixel against Chrome.
 - 🔤 **Text**: font files, bitmap fonts, colour emoji, `:shortcodes:`.
 - 🎮 **Input and sound**: keyboard, mouse, gamepads, touch, gestures; music, positional sound, reverb.
