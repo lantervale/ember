@@ -88,10 +88,9 @@ func TestWorldPositionsFollowTransforms(t *testing.T) {
 }
 
 func TestAutomationIsTheGamesOwn(t *testing.T) {
-	auto := automation.New(automation.Addr("127.0.0.1:0"))
-	server.New(server.Automation(auto))
-	defer auto.Stop()
-	if auto.Addr() == "" {
+	auto := automation.New()
+	server.New(server.Automation(auto)).RunFrames(2)
+	if frame, _ := auto.Snapshot("", ""); frame == 0 {
 		t.Fatal("the World never built the automation it was given")
 	}
 }

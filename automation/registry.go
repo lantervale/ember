@@ -1,13 +1,6 @@
-// Package automation makes a running ember app drivable from outside: every
-// UI element records itself here each frame under a stable ID, apps expose
-// named actions, and any live value can be read or written through a
-// reflection path. An Automation serves it all over gRPC (with server
-// reflection, so grpcurl and Postman discover the API by themselves). Run
-// a game that passes ember.Automation with EMBER_AUTOMATION set, then:
-//
-//	grpcurl -plaintext 127.0.0.1:50551 list
-//	grpcurl -plaintext -d '{"prefix":"menu"}' 127.0.0.1:50551 ember.automation.v1.Automation/GetUI
-//	grpcurl -plaintext -d '{"id":"menu/play","act":"press"}' 127.0.0.1:50551 ember.automation.v1.Automation/Act
+// Package automation makes a running ember app drivable from its own
+// process, by its tests and tools: every UI element records itself here
+// each frame under a stable ID, and apps expose named actions.
 //
 // UIs are immediate mode, so manipulation is too: an act is queued for an
 // element ID and delivered to the widget the next time it draws, which
@@ -97,8 +90,8 @@ var ErrNotFound = errors.New("automation: element not drawn")
 // actTimeout is how many frames an act waits for its element to be drawn.
 const actTimeout = 30
 
-// Registry is what widgets record into. While it isn't recording (no
-// automation server), recording is free. The zero value is ready to use.
+// Registry is what widgets record into. While it isn't recording,
+// recording is free. The zero value is ready to use.
 type Registry struct {
 	recording bool
 
@@ -110,11 +103,10 @@ type Registry struct {
 	pending   map[string][]*Act
 	taken     map[string]*Act
 	actions   map[string]Action
-	watchers  []chan struct{}
 }
 
-// Recording reports whether widgets record into r: on while the API is
-// served, or once SetRecording or the Recording option turned it on.
+// Recording reports whether widgets record into r: on once SetRecording
+// or the Recording option turned it on.
 func (r *Registry) Recording() bool { return r != nil && r.recording }
 
 // SetRecording turns recording on or off, for tests reading what was drawn.
@@ -183,9 +175,8 @@ func (r *Registry) Queue(id, kind string, value any) <-chan Result {
 	return a.done
 }
 
-// EndFrame publishes the elements recorded since the last call, fails acts
-// whose element never showed up, and wakes watchers. The plugin calls it
-// once per frame.
+// EndFrame publishes the elements recorded since the last call and fails
+// acts whose element never showed up. The plugin calls it once per frame.
 func (r *Registry) EndFrame(frame uint64) {
 	r.mu.Lock()
 	r.published, r.building = r.building, r.published[:0]
@@ -210,14 +201,7 @@ func (r *Registry) EndFrame(frame uint64) {
 			r.pending[id] = live
 		}
 	}
-	watchers := r.watchers
 	r.mu.Unlock()
-	for _, w := range watchers {
-		select {
-		case w <- struct{}{}:
-		default:
-		}
-	}
 }
 
 // Snapshot returns the last published frame, filtered by window title and

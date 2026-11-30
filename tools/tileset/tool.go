@@ -1339,10 +1339,6 @@ func (o *outlines) Draw(c *twod.Canvas) {
 	c.Circle(o.tool.lamp.Position(), 4, color.Hex("#ffd34a"))
 }
 
-// recorder is the automation the tool serves: on EMBER_AUTOMATION, a
-// client drives it by its panels' IDs.
-func recorder() *automation.Automation { return automation.New() }
-
 // shownValue is engine property d of tile as its pop-up shows it, and
 // whether the tile sets it; its default when not.
 func shownValue(tile Tile, d twod.Property) (string, bool) {

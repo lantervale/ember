@@ -27,8 +27,7 @@ type options struct {
 }
 
 // Automation records the World into auto, which the game keeps to define
-// its actions. Without it, New makes one, served only when
-// EMBER_AUTOMATION is set.
+// its actions. Without it, New makes one.
 func Automation(auto *automation.Automation) Option {
 	return func(o *options) { o.automation = auto }
 }

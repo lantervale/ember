@@ -80,7 +80,6 @@ Next: 2D only, as the user reviews the public API through the guide: 20-sprite-s
 | 15-themes | ui | Themes | one dialog in four looks: `NewTheme` with `For[T]` and box styles, `LoadTheme` from JSON (linking ui/testdata/theme.json), `SetTheme`, and a nine-patch skin | published |
 | ui-over-3d | ui | A HUD over 3D | a HUD over a 3D scene: a `ui.Progress` bound to game state and a label pinned to an entity with `ui.Follow` | planned |
 | scene-instances | scenes | Instances and inheritance | a prefab instanced twice with overrides, an inherited scene and `Library.Scene` | planned |
-| scene-live | scenes | Live editing | a running game's scene tree inspected and changed through `SceneService` on the automation server | planned |
 | scene-tree | scenes | The scene tree | a node tree built in code: names, paths, groups, `CallGroup`, the lifecycle order, process modes and `QueueFree` | planned |
 | signals-timer | scenes | Signals and timers | typed signals, `ConnectMethod`, the deferred and one-shot flags, `Timer` and a Go behaviour | planned |
 | automation | tools | Automation | `automation.New` passed with `ember.Automation`, game intents with `auto.Define`, recorded UI IDs and headless screenshots | planned |

@@ -1,6 +1,6 @@
 # 0013. Every RPC uses Connect
 
-- Status: Accepted
+- Status: Superseded by [0265](0265-automation-stays-in-the-games-process.md)
 - Date: 2026-10-27
 - Area: tools
 - Owner: user

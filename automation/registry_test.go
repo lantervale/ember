@@ -146,7 +146,7 @@ func TestZeroRegistryIsUsable(t *testing.T) {
 func TestRecordingIsOffUntilTurnedOn(t *testing.T) {
 	var none *Registry
 	if none.Recording() || New().Recording() {
-		t.Fatal("no server, no recording")
+		t.Fatal("no recording until it is turned on")
 	}
 	if !New(Recording()).Recording() {
 		t.Fatal("the Recording option records")

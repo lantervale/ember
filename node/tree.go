@@ -23,7 +23,7 @@ type root struct {
 // it are in the world.
 type Tree struct {
 	Paused bool
-	// Resolve finds scenes by ID for tools, such as SceneService snapshots.
+	// Resolve finds scenes by ID for tools, such as node3d.Snapshot.
 	Resolve Resolver
 
 	world    *world.World

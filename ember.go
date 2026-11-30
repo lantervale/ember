@@ -10,9 +10,8 @@
 //
 // New wires the desktop windows (a default one when the game adds none),
 // the GPU renderer, UI, transforms, cameras, skeletal
-// animation, sound (the device opens when the game adds an audio.Mixer) and the
-// automation gRPC API (off unless EMBER_AUTOMATION is set), and returns the
-// World they set up. Dedicated servers build theirs from world.New and pure-Go
+// animation, sound (the device opens when the game adds an audio.Mixer) and
+// automation, and returns the World they set up. Dedicated servers build theirs from world.New and pure-Go
 // plugins instead.
 package ember
 
@@ -42,8 +41,7 @@ type options struct {
 func Headless() Option { return func(c *options) { c.headless = true } }
 
 // Automation records the World into auto, which the game keeps to
-// define its actions. Without it, New makes one, served only when
-// EMBER_AUTOMATION is set.
+// define its actions. Without it, New makes one.
 func Automation(auto *automation.Automation) Option {
 	return func(c *options) { c.automation = auto }
 }

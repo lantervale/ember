@@ -1,6 +1,6 @@
 # Scenes and nodes
 
-Status: approved; phases 1 to 3 landed. It follows decisions 0011 (scenes are .glb files) and 0013 (every RPC uses Connect).
+Status: approved; phases 1 to 3 landed. It follows decision 0011 (scenes are .glb files).
 
 ## Model
 
@@ -68,19 +68,11 @@ Two extensions carry the rest:
   - polygon and polyline fills;
   - a modulate uniform.
 
-## Imports, Studio and live inspection
+## Imports, Studio and snapshots
 
 - **Imports.** A glTF or FBX import is already a scene: it gains `EMBER_node` IDs and types on save.
 - **Studio** opens and saves scenes as .glb files. The hierarchy panel becomes the node tree, where you can rename, reparent, add a typed node, instance a scene and toggle editable children. The inspector edits registered properties.
-- **SceneService** (Connect, `ember.scene.v1`) is served by any ember app, game or shard, when automation is on, on the same h2c server and token. It offers:
-  - `GetTree`: nodes with ID, name, path, type, behaviour, groups, process mode and instanced scene, to a depth;
-  - `WatchTree`: a stream of added, removed and changed nodes under a path, the first message listing them all;
-  - `GetNode`: properties by name, and signals;
-  - `SetProperty`;
-  - `Isolate`: pause everything but a subtree, for inspection; an empty path ends it;
-  - `Snapshot`: a subtree, or the nodes within a radius of a point, as .glb bytes streamed in chunks (`node3d.Snapshot`, through `node.Tree.Resolve`).
-
-  Studio reads a running game and a file the same way: a snapshot is just a scene.
+- **Snapshots.** `node3d.Snapshot` writes a subtree, or the nodes within a radius of a point, as a scene (through `node.Tree.Resolve`), so Studio reads a running game and a file the same way.
 
 ## Deferred
 

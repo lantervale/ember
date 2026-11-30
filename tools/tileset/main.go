@@ -23,6 +23,7 @@ import (
 	"os"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/automation"
 )
 
 func main() {
@@ -63,7 +64,7 @@ func main() {
 		os.Exit(2)
 	}
 	path := flag.Arg(0)
-	auto := recorder()
+	auto := automation.New()
 	w, tool, err := build(path, ember.Automation(auto))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "tileset:", err)

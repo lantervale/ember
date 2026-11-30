@@ -1,13 +1,13 @@
 # Automation
 
-Every element a Document shows is recorded for automation, under an ID made from its name. A test, or a tool outside the game, finds an element by that ID and acts on it: presses a button, types in a field, picks an option.
+Every element a Document shows is recorded for automation, under an ID made from its name. A test, or a tool in the game's own process, finds an element by that ID and acts on it: presses a button, types in a field, picks an option.
 
 ```go
 auto := automation.New(automation.Recording())
 ember.New(ember.Automation(auto)).AddEntities(win)
 ```
 
-`automation.Recording()` records without serving, for tests. Every ember app serves automation over Connect when `EMBER_AUTOMATION=host:port` is set.
+Elements are recorded once `automation.Recording()` turns recording on, as tests do; without it, recording costs nothing.
 
 ## An element's ID
 

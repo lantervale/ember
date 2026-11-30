@@ -103,7 +103,7 @@ w.RunFrames(3)
 _, elements := auto.Snapshot("", "settings")              // []automation.Element: ID, Label, Value, Role
 ```
 
-`EMBER_AUTOMATION=localhost:7777 go run ./path` serves the same over Connect for scripts (`grpcurl -plaintext localhost:7777 list`). See `examples/18-testing-ui`.
+See `examples/18-testing-ui`.
 
 ## Capture a screenshot or a GIF
 
