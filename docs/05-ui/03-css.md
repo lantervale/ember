@@ -150,6 +150,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `row-rule` and its `-width` `-style` `-color`, read and computed but not drawn
 - `rule`, `rule-width`, `rule-style`, `rule-color`: the column and the row rules at once
 - `column-rule-break`, `row-rule-break`, `rule-break`, `column-rule-visibility-items`, `row-rule-visibility-items`, `rule-visibility-items` and `rule-overlap`, read and computed but not drawn
+- the rules' insets, read and computed but not drawn: `column-rule-inset-cap-start`, `-cap-end`, `-junction-start` and `-junction-end` and the `row-rule-` ones, each a length, a percentage or `overlap-join`; `column-rule-inset` sets the caps, then the junctions after a slash (`10px 20px / 4px`), `-cap`, `-junction`, `-start` and `-end` part of them, and `rule-inset…` the column and the row rules' at once
 - `column-fill` (balance, auto)
 - `column-span` (none, all)
 - `break-inside` (auto, avoid; `page-break-inside` is read as it)

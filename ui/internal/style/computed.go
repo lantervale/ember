@@ -245,6 +245,10 @@ type Box struct {
 	// ColumnFillAuto is column-fill: auto: columns fill in turn, not
 	// balanced.
 	ColumnFillAuto bool
+	// ColumnRuleInsets and RowRuleInsets are how far the column and the
+	// row rules' ends are pulled in (CSS Gaps).
+	ColumnRuleInsets RuleInsets
+	RowRuleInsets    RuleInsets
 	// ColumnSpanAll is column-span: all: a block of a multi-column
 	// container shown across all its columns, cutting them in rows.
 	ColumnSpanAll bool
@@ -1209,6 +1213,20 @@ const (
 	RuleItemsAround
 	RuleItemsBetween
 )
+
+// RuleInset is how far one end of a gap rule is pulled in (CSS Gaps): a
+// length, or a percentage of the crossing gap, or overlap-join.
+type RuleInset struct {
+	Length      Length
+	OverlapJoin bool
+}
+
+// RuleInsets are the insets of a gap rule's ends: at the container's
+// edges (its caps) and where it meets a crossing gap (its junctions), at
+// its start and at its end.
+type RuleInsets struct {
+	CapStart, CapEnd, JunctionStart, JunctionEnd RuleInset
+}
 
 type BorderStyle uint8
 

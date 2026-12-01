@@ -110,3 +110,15 @@ func TestAStillColumnCountIsWrittenAsDeclared(t *testing.T) {
 
 	assert.Equal(t, "auto", value)
 }
+
+func TestARuleInsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("column-rule-inset-cap-start: 10px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("column-rule-inset-cap-start: 50%; transition: all 100s linear -50s")
+	value, _ := d.ComputedValue(box, "column-rule-inset-cap-start")
+
+	assert.Equal(t, "calc(25% + 5px)", value, "halfway from 10px to 50%")
+}

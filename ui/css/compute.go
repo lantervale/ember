@@ -2677,6 +2677,9 @@ var props = func() map[string]prop {
 		inherit: func(dst, src *style.Computed) { dst.Animations = src.Animations },
 		anim:    anim{kind: still},
 	}
+	for name, get := range insetLonghands {
+		m[name] = ruleInsetField(get)
+	}
 	return m
 }()
 
