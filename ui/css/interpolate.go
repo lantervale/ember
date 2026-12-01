@@ -753,6 +753,8 @@ var clipPaths = interp[style.ClipPath]{
 		switch {
 		case a.Shape == style.ShapePath && b.Shape == style.ShapePath:
 			return lerpPathShape(a, b, t)
+		case a.Shape == style.ShapeShape && b.Shape == style.ShapeShape:
+			return lerpShapeFunction(a, b, t)
 		case !shapesAlike(&a, &b):
 			return a, false
 		case a.Shape == style.ShapeNone:
@@ -776,7 +778,7 @@ func shapesAlike(a, b *style.ClipPath) bool {
 		}
 	case style.ShapePolygon:
 		return len(a.Points) == len(b.Points)
-	case style.ShapeNone, style.ShapePath:
+	case style.ShapeNone, style.ShapePath, style.ShapeShape:
 		return a.Equal(b)
 	case style.ShapeInset:
 	}
