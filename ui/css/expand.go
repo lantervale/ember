@@ -62,7 +62,7 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 	var err error
 	switch name {
 	case "margin", "padding", kwInset, "border-width", "border-style", propBorderColor, "border-radius",
-		"scroll-padding", "scroll-margin":
+		"scroll-padding", "scroll-margin", "corner-shape":
 		err = expandBox(long, v, out)
 	case "place-items", "place-content", "place-self":
 		err = expandPlace(long, v, out)
@@ -70,7 +70,8 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		shortPaddingInline, shortPaddingBlock, shortInsetInline, shortInsetBlock, "border-inline-width",
 		"border-inline-style", "border-inline-color", "border-block-width", "border-block-style", "border-block-color",
 		shortScrollPaddingInline, shortScrollPaddingBlock, shortScrollMarginInline, shortScrollMarginBlock,
-		"overscroll-behavior":
+		"overscroll-behavior", shortCornerTopShape, shortCornerRightShape, shortCornerBottomShape, shortCornerLeftShape,
+		shortCornerBlockStartShape, shortCornerBlockEndShape, shortCornerInlineStartShape, shortCornerInlineEndShape:
 		err = expandPair(long, v, out)
 	case kwFlex:
 		err = expandFlex(v, out)
