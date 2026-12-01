@@ -2474,7 +2474,7 @@ var props = func() map[string]prop {
 		},
 		"list-style-position": field(func(c *style.Computed) *bool { return &c.ListInside },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
-		"list-style-type": {
+		propListStyleType: {
 			set:     listStyle,
 			inherit: func(dst, src *style.Computed) { dst.ListStyle, dst.ListName = src.ListStyle, src.ListName },
 			anim:    anim{kind: discrete},

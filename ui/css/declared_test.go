@@ -1,6 +1,7 @@
 package css //nolint:testpackage // tests the unexported serialisation of a specified value
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -18,6 +19,14 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 		{"font-family", `"Go", Go  Mono, serif`, `Go, "Go Mono", serif`},
 		{"transition", "color  1s,opacity 2s", "color 1s, opacity 2s"},
 		{"content", `'a"b'`, `"a\"b"`},
+		{"content", `counter(\})`, `counter(\})`},
+		{"content", `counters(\}, ".") / "alt text"`, `counters(\}, ".") / "alt text"`},
+		{"width", `random(--\{ element-scoped, 0px, 100px, 3px)`, `random(--\{ element-scoped, 0px, 100px, 3px)`},
+		{"animation-name", `\31 a`, `\31 a`},
+		{"list-style-type", "CounterStyleName", "CounterStyleName"},
+		{"list-style-type", "counter-Style-Name", "counter-Style-Name"},
+		{"list-style-type", "Lower-Roman", "lower-roman"},
+		{"list-style-type", "NONE", "none"},
 	} {
 		assert.Equal(t, c.want, specified(c.name, componentsOf(c.src)), "%s: %s", c.name, c.src)
 	}
@@ -45,4 +54,17 @@ func TestALaterDeclarationTakesTheFirstOnesPlace(t *testing.T) {
 	}
 	assert.Equal(t, []Declared{{Name: "color", Value: "blue", Important: true},
 		{Name: "font-size", Value: "50%", Percent: true}}, got)
+}
+
+func TestASubstitutionFunctionKeepsItsEscapes(t *testing.T) {
+	for _, src := range []string{
+		`width: random(--\{ element-scoped, 0px, 100px, 3px)`,
+		`width: random(element-scoped ua-\{, 0px, 100px, 3px)`,
+		`--a: \}`,
+	} {
+		decls, _ := ParseInline(src, Browser())
+		_, value, _ := strings.Cut(src, ": ")
+
+		assert.Equal(t, value, decls[0].Specified(), src)
+	}
 }

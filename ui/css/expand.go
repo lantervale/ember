@@ -520,7 +520,7 @@ func expandListStyle(v []Component, out map[string][]Component) error {
 	if position == nil {
 		position = []Component{{Token: Token{Kind: Ident, Text: kwOutside}}}
 	}
-	out["list-style-type"], out["list-style-image"], out["list-style-position"] = typ, image, position
+	out[propListStyleType], out["list-style-image"], out["list-style-position"] = typ, image, position
 	return nil
 }
 

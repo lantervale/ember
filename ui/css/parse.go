@@ -38,7 +38,7 @@ func (c Component) String() string {
 }
 
 // asWritten writes cs as they were written: each run of whitespace whole,
-// where join writes one space.
+// where join writes one space, and each identifier escaped as needed.
 func asWritten(cs []Component) string {
 	var b strings.Builder
 	for _, c := range cs {
@@ -53,7 +53,9 @@ func asWritten(cs []Component) string {
 			b.WriteString("{" + asWritten(c.Args) + "}")
 		case Whitespace:
 			b.WriteString(cmp.Or(c.Text, " "))
-		case EOF, Ident, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
+		case Ident:
+			b.WriteString(identifier(c.Text))
+		case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
 			CDO, CDC, Colon, Semicolon, Comma, RBracket, RParen, RBrace:
 			b.WriteString(c.String())
 		}
