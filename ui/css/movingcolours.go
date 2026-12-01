@@ -8,51 +8,31 @@ import (
 )
 
 // The colour longhands are written from their style while they move, in
-// hexadecimal as a still colour is (computedColours).
+// hexadecimal as a still colour is (inSRGB).
 var (
-	_ = writes("color", colourOf(textColorOf), whileMoving)
-	_ = writes("background-color", colourOf(backgroundOf), whileMoving)
-	_ = writes("border-top-color", colourOf(borderTopOf), whileMoving)
-	_ = writes("border-right-color", colourOf(borderRightOf), whileMoving)
-	_ = writes("border-bottom-color", colourOf(borderBottomOf), whileMoving)
-	_ = writes("border-left-color", colourOf(borderLeftOf), whileMoving)
-	_ = writes("outline-color", colourOf(outlineOf), whileMoving)
-	_ = writes("text-decoration-color", colourOf(decorationOf), whileMoving)
-	_ = writes("column-rule-color", colourOf(columnRuleOf), whileMoving)
-	_ = writes("row-rule-color", colourOf(rowRuleOf), whileMoving)
-	_ = writes("caret-color", colourOf(caretOf), whileMoving)
-	_ = writes("accent-color", colourOf(accentOf), whileMoving)
-	_ = writes("-webkit-text-stroke-color", colourOf(strokeOf), whileMoving)
-	_ = writes("-webkit-text-fill-color", colourOf(textFillOf), whileMoving)
+	_ = writes("color", colourOf(func(s *style.Computed) color.Color { return s.Color }), whileMoving)
+	_ = writes("background-color", colourOf(func(s *style.Computed) color.Color { return s.Background }), whileMoving)
+	_ = writes("border-top-color", colourOf(func(s *style.Computed) color.Color { return s.BorderColor.Top }),
+		whileMoving)
+	_ = writes("border-right-color", colourOf(func(s *style.Computed) color.Color { return s.BorderColor.Right }),
+		whileMoving)
+	_ = writes("border-bottom-color", colourOf(func(s *style.Computed) color.Color { return s.BorderColor.Bottom }),
+		whileMoving)
+	_ = writes("border-left-color", colourOf(func(s *style.Computed) color.Color { return s.BorderColor.Left }),
+		whileMoving)
+	_ = writes("outline-color", colourOf(func(s *style.Computed) color.Color { return s.OutlineColor }), whileMoving)
+	_ = writes("text-decoration-color", colourOf(func(s *style.Computed) color.Color { return s.TextDecoration.Color }),
+		whileMoving)
+	_ = writes("column-rule-color", colourOf(func(s *style.Computed) color.Color { return s.ColumnRuleColor }),
+		whileMoving)
+	_ = writes("row-rule-color", colourOf(func(s *style.Computed) color.Color { return s.RowRuleColor }), whileMoving)
+	_ = writes("caret-color", colourOf(func(s *style.Computed) color.Color { return s.CaretColor }), whileMoving)
+	_ = writes("accent-color", colourOf(func(s *style.Computed) color.Color { return s.AccentColor }), whileMoving)
+	_ = writes("-webkit-text-stroke-color", colourOf(func(s *style.Computed) color.Color { return s.TextStroke.Color }),
+		whileMoving)
+	_ = writes("-webkit-text-fill-color", colourOf(func(s *style.Computed) color.Color { return s.Fill() }),
+		whileMoving)
 )
-
-func textColorOf(s *style.Computed) color.Color { return s.Color }
-
-func backgroundOf(s *style.Computed) color.Color { return s.Background }
-
-func borderTopOf(s *style.Computed) color.Color { return s.BorderColor.Top }
-
-func borderRightOf(s *style.Computed) color.Color { return s.BorderColor.Right }
-
-func borderBottomOf(s *style.Computed) color.Color { return s.BorderColor.Bottom }
-
-func borderLeftOf(s *style.Computed) color.Color { return s.BorderColor.Left }
-
-func outlineOf(s *style.Computed) color.Color { return s.OutlineColor }
-
-func decorationOf(s *style.Computed) color.Color { return s.TextDecoration.Color }
-
-func columnRuleOf(s *style.Computed) color.Color { return s.ColumnRuleColor }
-
-func rowRuleOf(s *style.Computed) color.Color { return s.RowRuleColor }
-
-func caretOf(s *style.Computed) color.Color { return s.CaretColor }
-
-func accentOf(s *style.Computed) color.Color { return s.AccentColor }
-
-func strokeOf(s *style.Computed) color.Color { return s.TextStroke.Color }
-
-func textFillOf(s *style.Computed) color.Color { return s.Fill() }
 
 // colourOf writes the colour get reads, in hexadecimal.
 func colourOf(get func(s *style.Computed) color.Color) func(s *style.Computed) string {
@@ -69,9 +49,9 @@ func colourOf(get func(s *style.Computed) color.Color) func(s *style.Computed) s
 	}
 }
 
-// snappedChannel is v to a thousandth of a step of 255, what float32
-// keeps of a channel gone to linear and back: halfway between 0 and 255
-// is 127.5, rounded up, not 127.49998.
+// snappedChannel is v to a thousandth of a step of 255, what float32 keeps of a
+// channel gone to linear and back: halfway between 0 and 255 is 127.5,
+// rounded up, not 127.49998.
 func snappedChannel(v float32) float64 {
 	steps := float64(v) * 255
 	kept := math.Round(steps*1000) / 1000

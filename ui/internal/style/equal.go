@@ -129,6 +129,7 @@ func (t *Text) equal(o *Text) bool {
 		t.FeatureSettings == o.FeatureSettings &&
 		t.Kerning == o.Kerning &&
 		t.WordSpacing == o.WordSpacing &&
+		t.SizeAdjust == o.SizeAdjust &&
 		t.Color == o.Color &&
 		t.TextAlign == o.TextAlign &&
 		t.Dir == o.Dir &&

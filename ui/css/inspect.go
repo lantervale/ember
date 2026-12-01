@@ -378,7 +378,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case name == propFlexLineCount:
 			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
 		case colored[name]:
-			resolved := computedColours(inScheme(v, c.Dark))
+			resolved := inSRGB(inScheme(v, c.Dark))
 			out[name] = cascadedValue{text: x.written(resolved), declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
@@ -452,38 +452,19 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 	return v, ""
 }
 
-// computedColours is v with each colour given as its computed value: one
-// of sRGB's legacy syntax (a named colour, transparent, rgb(), hsl() or
-// hwb()) in hexadecimal, one of another space (lab(), lch(), oklab(),
-// oklch(), color()) written in it. A legacy colour with a channel left
-// none, and a colour relative to another, stay as written.
-func computedColours(v []Component) []Component {
+// inSRGB is v with each colour of sRGB's legacy syntax (a named colour,
+// transparent, rgb(), hsl() or hwb()) given as its computed value, in
+// hexadecimal: a channel left none, or a colour relative to another,
+// stays as written.
+func inSRGB(v []Component) []Component {
 	out := make([]Component, len(v))
 	for i, c := range v {
 		out[i] = c
 		if hex, ok := legacyHex(c); ok {
 			out[i] = hex
 		}
-		if written, ok := ownSpace(c); ok {
-			out[i] = written
-		}
 	}
 	return out
-}
-
-func ownSpace(c Component) (Component, bool) {
-	if c.Kind != Function || !modernColorFunction(strings.ToLower(c.Text)) {
-		return Component{}, false
-	}
-	if hasWord(c.Args, "from") {
-		return Component{}, false
-	}
-	col, err := colourParser{}.read(c, false)
-	if err != nil {
-		return Component{}, false
-	}
-	written := Component{Token: Token{Kind: Ident, Text: col.computed()}}
-	return written, true
 }
 
 func legacyHex(c Component) (Component, bool) {

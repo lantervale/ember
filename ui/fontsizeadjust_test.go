@@ -1,0 +1,63 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func computedOf(t *testing.T, sheet, property string) string {
+	t.Helper()
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, property)
+
+	return value
+}
+
+func TestAFontSizeAdjustComputesAsChromeWritesIt(t *testing.T) {
+	for _, c := range []struct{ declared, want string }{
+		{"none", "none"},
+		{"0.5", "0.5"},
+		{"ex-height 0.5", "0.5"},
+		{"cap-height 0.8", "cap-height 0.8"},
+		{"ic-height calc(0.5 + 1)", "ic-height 1.5"},
+		{"cap-height calc(-0.5)", "cap-height 0"},
+		{"cap-height -1", "none"},
+		{"ex-height cap-height 1", "none"},
+	} {
+		sheet := "div { font-size-adjust: " + c.declared + " }"
+
+		got := computedOf(t, sheet, "font-size-adjust")
+
+		assert.Equal(t, c.want, got, c.declared)
+	}
+}
+
+func TestAFontSizeAdjustFromTheFontIsItsMetricOverItsSize(t *testing.T) {
+	sheet := "div { font-size: 20px; font-size-adjust: cap-height from-font }"
+
+	got := computedOf(t, sheet, "font-size-adjust")
+
+	assert.NotEqual(t, "cap-height 0", got)
+	assert.Contains(t, got, "cap-height 0.")
+}
+
+func TestAFontSizeAdjustInterpolatesAndAddsInOneMetric(t *testing.T) {
+	moving := "@keyframes adjust { from { font-size-adjust: 1 } to { font-size-adjust: 2 } }\n" +
+		"div { animation: adjust 100s linear -30s }"
+	added := "@keyframes more { to { font-size-adjust: 2; animation-composition: add } }\n" +
+		"div { font-size-adjust: 0.5; animation: more 100s linear -100s forwards }"
+	flipped := "@keyframes other { from { font-size-adjust: 1 } to { font-size-adjust: cap-height 2 } }\n" +
+		"div { animation: other 100s linear -30s }"
+
+	assert.Equal(t, "1.3", computedOf(t, moving, "font-size-adjust"), "30% of the way")
+	assert.Equal(t, "2.5", computedOf(t, added, "font-size-adjust"), "2 added to 0.5")
+	assert.Equal(t, "1", computedOf(t, flipped, "font-size-adjust"), "two metrics flip halfway")
+}

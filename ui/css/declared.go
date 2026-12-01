@@ -312,13 +312,3 @@ func isIdentifier(s string) bool {
 func legacyColorFunction(fn string) bool {
 	return strings.HasPrefix(fn, "rgb") || strings.HasPrefix(fn, "hsl") || strings.HasPrefix(fn, "hw")
 }
-
-// modernColorFunction reports a colour function written back in its own
-// space.
-func modernColorFunction(fn string) bool {
-	switch fn {
-	case fnColor, fnLab, fnLCH, fnOklab, fnOklch:
-		return true
-	}
-	return false
-}
