@@ -574,6 +574,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		casc = r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
 		r.m.bare = false
 	}
+	casc = r.baseSelect(x, n, casc, inline, parent)
 	r.overKeyframe(&casc)
 	if r.over != nil {
 		x.over = r.over(n)
@@ -624,6 +625,21 @@ func (x *ctx) appearance(casc cascaded) style.Appearance {
 	i := orderIndex["appearance"]
 	y.apply(&longhands[i], casc.longhands[i])
 	return c.Appearance
+}
+
+// baseSelect is casc, or for a select of appearance base-select the
+// cascade again with the rules of :-ember-base-select taken in.
+func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []Declaration,
+	parent *style.Computed) cascaded {
+	if n.Tag() != dom.Select || x.appearance(casc) != style.AppearanceBaseSelect {
+		return casc
+	}
+
+	r.m.baseSelect = true
+	defer func() { r.m.baseSelect = false }()
+
+	matched := r.m.matched(n, r.sheets, inline)
+	return r.m.cascade(matched, parent)
 }
 
 // transitOf has x tell r's transit of n's style.
