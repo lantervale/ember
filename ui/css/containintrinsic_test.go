@@ -72,3 +72,18 @@ div { animation: k 2s linear -1s paused }`)
 		assert.Equal(t, c.want, got, "%s to %s", c.from, c.to)
 	}
 }
+
+func TestContainIntrinsicSizeIsReadWholeFromItsLonghands(t *testing.T) {
+	for _, c := range []struct{ css, want string }{
+		{"contain-intrinsic-size: 10px 20px", "10px 20px"},
+		{"contain-intrinsic-size: auto 5px", "auto 5px"},
+		{"contain-intrinsic-size: auto 1px auto 1px", "auto 1px"},
+		{"contain-intrinsic-width: auto none", "auto none none"},
+	} {
+		tr, _, d, _ := animationPage(t, "div { "+c.css+" }")
+
+		got, _ := tr.ComputedValue(d, shortContainIntrinsic)
+
+		assert.Equal(t, c.want, got, c.css)
+	}
+}
