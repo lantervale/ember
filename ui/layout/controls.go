@@ -63,6 +63,51 @@ func controlOf(e *dom.Node) controlKind {
 // content: on one unwrapped line, except a textarea's, and never a select's options.
 func (t *tree) buildControl(n *node, kind controlKind) {
 	shadow := dom.Data(n.box.Node).Shadow
+	t.buildShadowText(n, shadow, kind)
+	n.control = kind
+}
+
+// buildSelectParts lays out a select of appearance base-select that has a ::before or an
+// ::after as Chrome's customizable select: its ::before, a box holding its label, its
+// ::after, placed by the select's own display; its options stay in its list.
+func (t *tree) buildSelectParts(n *node) {
+	d := dom.Data(n.box.Node)
+
+	var flow []item
+	if d.Before != nil {
+		flow = append(flow, t.flatten(n, []*dom.Node{d.Before})...)
+	}
+
+	st := style.Initial()
+	st.Display = style.Block
+	label := &node{
+		box:    &box.Box{Kind: box.AnonymousBlock, Style: &st},
+		st:     &st,
+		parent: n,
+		fresh:  true,
+	}
+	t.buildShadowText(label, d.Shadow, selectControl)
+	flow = append(flow, item{part: label})
+
+	if d.After != nil {
+		flow = append(flow, t.flatten(n, []*dom.Node{d.After})...)
+	}
+	t.buildItems(n, t.lift(n, flow))
+}
+
+// baseSelectParted reports a select of appearance base-select with a ::before or an
+// ::after, laid out round its label by buildSelectParts.
+func baseSelectParted(e *dom.Node, st *style.Computed) bool {
+	if e.Tag() != dom.Select || st.Appearance != style.AppearanceBaseSelect {
+		return false
+	}
+	d := dom.Data(e)
+	return d.Before != nil || d.After != nil
+}
+
+// buildShadowText gives n the text of a control's shadow as its only inline content: on
+// one unwrapped line, but a textarea's.
+func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	st := *styleOf(shadow)
 	if kind != textareaControl {
 		st.WhiteSpace = style.Pre
@@ -76,7 +121,6 @@ func (t *tree) buildControl(n *node, kind controlKind) {
 		unit: unitsPerPoint(t.fonts), height: none}
 	c.cut(t.fonts)
 	n.inline = c
-	n.control = kind
 }
 
 // caretWidth is the point a field's caret takes after its text.

@@ -205,6 +205,37 @@ select:-ember-native {
   background-position: right 6px center;
 }
 select:dir(rtl):-ember-native { padding-right: 2px; padding-left: 20px; background-position: left 6px center; }
+
+/* A select of appearance base-select (:-ember-base-select) is Chrome's customizable select: an element of the page's
+   font and colour, a thin border of its colour, no arrow. Its font is inherited longhand by longhand: a shorthand set
+   to inherit would have every change restyle the children. */
+select:-ember-base-select,
+select:dir(rtl):-ember-base-select {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-block-size: 24px;
+  padding-block: 0.25em;
+  padding-inline: 0.5em;
+  border: 1px solid currentColor;
+  background-color: transparent;
+  background-image: none;
+  color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  font-stretch: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  font-variant-caps: inherit;
+  font-variant-ligatures: inherit;
+  font-variant-numeric: inherit;
+  font-variant-east-asian: inherit;
+  font-variant-alternates: inherit;
+  font-variant-position: inherit;
+  font-feature-settings: inherit;
+  font-kerning: inherit;
+}
+
 /* A select with multiple or a size above 1 (:-ember-listbox) lays its options out as rows, as Chrome's listbox. */
 select:-ember-listbox, select:-ember-listbox:dir(rtl):-ember-native {
   padding: 0; border-radius: 0; background-image: none; overflow: hidden scroll; vertical-align: text-bottom;

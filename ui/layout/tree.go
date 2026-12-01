@@ -492,6 +492,10 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildParts(n, k)
 		return n
 	}
+	if baseSelectParted(e, n.box.Style) {
+		t.buildSelectParts(n)
+		return n
+	}
 	if k := controlOf(e); k != noControl {
 		t.buildControl(n, k)
 		return n
