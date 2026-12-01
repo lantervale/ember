@@ -2614,6 +2614,21 @@ var props = func() map[string]prop {
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBoxImage.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
+		propMaskBorderSource: field(func(c *style.Computed) *string { return &c.MaskBorder.Image.Source },
+			imageSource, flips[string]()),
+		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
+			func(c *style.Computed) *style.Sides[float32] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
+			imageSlices,
+		)),
+		propMaskBorderWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Width },
+			(*ctx).imageWidthsOf, imageWidths),
+		propMaskBorderOutset: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Outset },
+			(*ctx).imageWidthsOf, imageWidths),
+		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBorder.Repeat },
+			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
+		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.MaskBorderLuminance },
+			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.Shadows },
 			(*ctx).shadows, shadows).painted(),
 		"outline-width": field(func(c *style.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
@@ -2997,7 +3012,7 @@ var maskBoxes = map[string]style.BackgroundBox{
 
 //nolint:gochecknoglobals // lookup table
 var tilings = map[string]style.Tiling{
-	kwRepeat: style.TileRepeat, "no-repeat": style.TileNoRepeat, "space": style.TileSpace, "round": style.TileRound,
+	kwRepeat: style.TileRepeat, "no-repeat": style.TileNoRepeat, "space": style.TileSpace, kwRound: style.TileRound,
 }
 
 // tiling is a layer of background-repeat, or mask-repeat: how the

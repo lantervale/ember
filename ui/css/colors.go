@@ -262,7 +262,7 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 	alpha := 1.0
 	if origin != nil {
 		o := origin.to(sp)
-		names = map[string]float64{"alpha": o.alpha}
+		names = map[string]float64{kwAlpha: o.alpha}
 		for i, n := range info.names {
 			v := o.ch[i]
 			if o.missing[i] || math.IsNaN(v) {
