@@ -52,6 +52,18 @@ func TestASubgridsTracksAreItsGridsWithinItsEdges(t *testing.T) {
 		"its own gap, centred on the grid's")
 	assert.Equal(t, []float32{0, 0, 5, 30, 10, 60, 0}, sizes(subgridTracks(sub, span{45, 150}, 10)),
 		"padding past its first track leaves the second where the grid has it")
+
+	narrow := &subgridAxis{span: 3, tracks: []span{{0, 30}, {30, 60}, {60, 90}}}
+	wide := subgridTracks(narrow, span{0, 90}, 160)
+
+	assert.Equal(t, []float32{0, 0, 110, 0, 30, -50, 0}, sizes(wide),
+		"a gap wider than the tracks leaves them none, and the last one ends at its content box, as Chrome")
+
+	extent := float32(0)
+	for _, size := range sizes(wide) {
+		extent += size
+	}
+	assert.InDelta(t, 90, extent, 1e-3, "an item over all its tracks fills its content box, never past it")
 }
 
 // subgridPage is a grid of two auto columns and a fixed one, a subgrid over the first two

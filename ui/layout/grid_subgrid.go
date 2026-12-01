@@ -199,10 +199,10 @@ func subgridTracks(sub *subgridAxis, content span, gap float32) []gridTrack {
 		}
 		if i < last {
 			e -= shift
+			e = fmax(e, s)
 		} else {
 			e = fmin(e, content.end-content.start)
 		}
-		e = fmax(e, s)
 		out = append(out, fixed(trackGutter, s-prev), fixed(trackTrack, e-s))
 		prev = e
 	}
