@@ -300,6 +300,10 @@ type Tree struct {
 	// or refresh left them.
 	Live    []*Box
 	Applied [][2]geom.Vec2
+	// Remembering are the element boxes of contain-intrinsic-size: auto
+	// on an axis, whose content boxes a rendering keeps as their last
+	// remembered sizes.
+	Remembering []*Box
 	// Inked is set once paint has worked out every box's Ink and Loose
 	// for the tree as it stands. A layout's tree starts without; whatever
 	// else changes a box's size, its place or the style it is shown with,
