@@ -12,20 +12,43 @@ import (
 // a transition or an animation moves it, from the style its element
 // shows. A longhand whose field is a style.Length needs no entry: its
 // type says how to write it. An entry writes "" for a value it cannot
-// write, and the longhand's declared value is read instead.
+// write, and the longhand's declared value is read instead. Each family
+// of longhands adds its entries from its own file, through writes.
 //
 //nolint:gochecknoglobals // the longhands' writers
-var movingText = map[string]func(s *style.Computed) string{
-	propClipPath: func(s *style.Computed) string { return clipPathValue(s.ClipPath) },
-}
+var movingText = map[string]func(s *style.Computed) string{}
 
 // writtenFromStyle are the longhands written by their movingText entry
 // even while nothing moves them, as a browser writes them from their
 // computed value: their value moving and still then read alike.
 //
 //nolint:gochecknoglobals // the longhands' writers
-var writtenFromStyle = map[string]bool{
-	propClipPath: true,
+var writtenFromStyle = map[string]bool{}
+
+// writeHow says when a longhand is written from its style.
+type writeHow bool
+
+const (
+	// whileMoving writes it from its style while it moves, and as
+	// declared while it is still.
+	whileMoving writeHow = false
+	// always writes it from its style, moving or still.
+	always writeHow = true
+)
+
+// writes registers write as the longhand name's writer. A family's file
+// calls it in the declaration of a blank variable, which runs before the
+// package is used:
+//
+//	var _ = writes(propClipPath, clipPathText, always)
+//
+//nolint:unparam // the result lets a blank variable's declaration call it
+func writes(name string, write func(s *style.Computed) string, how writeHow) bool {
+	movingText[name] = write
+	if how == always {
+		writtenFromStyle[name] = true
+	}
+	return true
 }
 
 // fromStyle is the value v gives the longhand name, written from the
