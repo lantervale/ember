@@ -190,6 +190,30 @@ func contentShare(n *node) float32 {
 	return 0.5
 }
 
+// compressibleControl reports a form control whose percentage size counts as nothing at its
+// narrowest in a flex line, as Chrome sizes CSS Sizing 3's compressible elements there: a
+// select, a textarea, and an input but a button, a checkbox or a radio. A picture keeps its
+// percentage.
+func compressibleControl(n *node) bool {
+	e := n.box.Node
+	if e == nil {
+		return false
+	}
+
+	tag := e.Tag()
+	if tag == dom.Select || tag == dom.Textarea {
+		return true
+	}
+	if tag != dom.Input {
+		return false
+	}
+
+	typ, _ := e.Attr("type")
+	typ = strings.ToLower(strings.TrimSpace(typ))
+	ticked := typ == "checkbox" || typ == "radio"
+	return !isButtonInput(e) && !ticked
+}
+
 // isButtonInput reports an input that is a button, as wide as what it says.
 func isButtonInput(e *dom.Node) bool {
 	typ, _ := e.Attr("type")
