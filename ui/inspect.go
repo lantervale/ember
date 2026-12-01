@@ -46,7 +46,9 @@ func (d *Document) ComputedStyle(n *Node) []css.Property {
 // out are its tracks as the last layout sized them, implicit ones too, in
 // px with the names its track list gives their lines, as Chrome's
 // getComputedStyle resolves them; a laid out element's transform has its
-// percentages resolved against its border box.
+// percentages resolved against its border box; a positioned element's
+// top, right, bottom and left are in pixels as CSSOM resolves them
+// (resolvedInset).
 func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 	d.restyleFor(n)
 	if name == "grid-template-columns" || name == "grid-template-rows" {
@@ -58,6 +60,9 @@ func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 		if v, ok := d.resolvedTransform(n); ok {
 			return v, true
 		}
+	}
+	if v, ok := d.resolvedInset(n, name); ok {
+		return v, true
 	}
 	return d.trans.ComputedValue(n, name)
 }
