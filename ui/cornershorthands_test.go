@@ -19,3 +19,16 @@ func TestACornerShorthandComputes(t *testing.T) {
 
 	assert.Equal(t, "superellipse(0.4) 3% 80px", corner)
 }
+
+func TestACornerShorthandsRadiiComputeAsFewAsSayThem(t *testing.T) {
+	box := ui.Div(ui.Style("corner-top-left: 2% notch; corner-bottom-right: 0 bevel"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	topLeft, _ := d.ComputedValue(box, "corner-top-left")
+	bottomRight, _ := d.ComputedValue(box, "corner-bottom-right")
+
+	assert.Equal(t, "superellipse(-infinity) 2%", topLeft)
+	assert.Equal(t, "superellipse(0)", bottomRight)
+}

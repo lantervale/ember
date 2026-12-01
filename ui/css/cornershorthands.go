@@ -44,7 +44,7 @@ func expandCorner(long []string, v []Component, out map[string][]Component) erro
 
 	for i := range n {
 		out[long[n+i]] = []Component{word(kwRound)}
-		out[long[i]] = []Component{{Token: Token{Kind: Number, Text: "0"}}}
+		out[long[i]] = []Component{zeroLength(Component{Token: Token{Kind: Number, Text: "0"}})}
 	}
 	if len(shapes) > 0 {
 		picked, ok := spread(shapes, n)
@@ -127,9 +127,28 @@ func spreadRadii(radii []Component, long []string, out map[string][]Component) e
 		heights, _ = spread(parts[1], len(long))
 	}
 	for i, l := range long {
-		out[l] = []Component{widths[i], blank(), heights[i]}
+		out[l] = radiusOf(widths[i], heights[i])
 	}
 	return nil
+}
+
+// radiusOf is a corner's radius of width and height, one length where
+// they are the same, a bare zero as 0px.
+func radiusOf(width, height Component) []Component {
+	width = zeroLength(width)
+	height = zeroLength(height)
+	if width.String() == height.String() {
+		return []Component{width}
+	}
+	return []Component{width, blank(), height}
+}
+
+// zeroLength is c, a bare zero as 0px.
+func zeroLength(c Component) Component {
+	if c.Kind != Number || c.Num != 0 {
+		return c
+	}
+	return Component{Token: Token{Kind: Dimension, Text: "0", Num: 0, Unit: "px"}}
 }
 
 // cornerSpecified is a corner shorthand as written: its longhands'
