@@ -142,7 +142,6 @@ var (
 	marginLP      = dimTerm(allowPercent | allowAnchorSize)
 	anchorSizeLP  = dimTerm(allowPercent | nonNegative | allowAnchorSize)
 	number        = dimTerm(allowNumber | nonNegative | noLength)
-	intrinsic     = words("min-content", "max-content", "fit-content")
 	boxSizes      = words("min-content", "max-content", "fit-content", "stretch")
 	colorTerm     = term(func(c Component) error {
 		if isWord(c, "currentcolor") {
@@ -857,8 +856,11 @@ func allIdents(v []Component) bool {
 	return true
 }
 
+// trackBreadth is a track's size, or one end of its minmax(): fit-content
+// is a track only as fit-content(), with its limit.
+//
 //nolint:gochecknoglobals // a grammar term, built once
-var trackBreadth = either(sizeLP, dimTerm(allowFlex|nonNegative), words("auto"), intrinsic)
+var trackBreadth = either(sizeLP, dimTerm(allowFlex|nonNegative), words("auto", kwMinContent, kwMaxContent))
 
 func trackSize(c Component) error {
 	if c.Kind == Function {
@@ -987,8 +989,9 @@ func isAutoRepeat(c Component) bool {
 }
 
 // checkAutoRepeat enforces CSS's rule for a track list with
-// repeat(auto-fill|auto-fit, …): one such repeat, and only fixed sizes
-// everywhere in the list.
+// repeat(auto-fill|auto-fit, …): one such repeat, its tracks fixed or
+// intrinsic but never flexible, and only fixed sizes everywhere else in
+// the list.
 func checkAutoRepeat(v []Component) error {
 	autos := 0
 	for _, c := range v {
@@ -1009,13 +1012,38 @@ func checkAutoRepeat(v []Component) error {
 				tracks = a[2:]
 			}
 		}
+		sized := fixedSize
+		if isAutoRepeat(c) {
+			sized = intrinsicOrFixedSize
+		}
 		for _, t := range tracks {
-			if t.Kind != LBracket && !fixedSize(t) {
+			if t.Kind != LBracket && !sized(t) {
 				return fmt.Errorf("with repeat(auto-fill/auto-fit), every track needs a fixed size; %q is not", t.String())
 			}
 		}
 	}
 	return nil
+}
+
+// intrinsicOrFixedSize reports whether c is a track an auto repeat()
+// takes: a fixed size, or an intrinsic one that is never flexible.
+func intrinsicOrFixedSize(c Component) bool {
+	if fixedSize(c) {
+		return true
+	}
+	return trackSize(c) == nil && !flexibleTrack(c)
+}
+
+// flexibleTrack reports whether c is a fr, or a minmax() whose maximum
+// is one.
+func flexibleTrack(c Component) bool {
+	if c.Kind == Function && strings.EqualFold(c.Text, "minmax") {
+		args := splitOn(items(c.Args), isComma)
+		last := args[len(args)-1]
+		return len(last) == 1 && flexibleTrack(last[0])
+	}
+	d, err := parseDim(c)
+	return err == nil && d.IsFlex()
 }
 
 func fixedBreadth(c Component) bool { return sizeLP(c) == nil }
