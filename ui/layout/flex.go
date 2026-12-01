@@ -100,10 +100,13 @@ func (d flexDir) crossLength(s style.Size[style.Length]) style.Length {
 }
 
 type flexItem struct {
-	node                    *node
-	order                   uint32
-	size                    size
-	sizeStyle               style.Size[style.Length]
+	node      *node
+	order     uint32
+	size      size
+	sizeStyle style.Size[style.Length]
+	// compressed is the size of a compressible control with its percentages counted as nothing,
+	// what it shrinks to at its narrowest; none along an axis its size has no percentage on.
+	compressed              size
 	minSize, maxSize        size
 	aspectRatio             float32
 	alignSelf               style.Align
@@ -539,6 +542,7 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 			size: stretched(resolveSize(st.Size, percentBasis).withAspectRatio(ratio).mAdd(adj), st.Size, st,
 				percentBasis),
 			sizeStyle:      st.Size,
+			compressed:     compressedSize(k, adj),
 			minSize:        stretched(resolveSize(st.MinSize, percentBasis).mAdd(adj), st.MinSize, st, percentBasis),
 			maxSize:        stretched(resolveMax(st.MaxSize, percentBasis).mAdd(adj), st.MaxSize, st, percentBasis),
 			aspectRatio:    ratio,
@@ -692,13 +696,22 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 		it.flexBasis = fmax(it.flexBasis, pbMain)
 		it.innerFlexBasis = it.flexBasis - pbMain
 		pbSums := it.padding.add(it.border).sum()
+		explicitMin := it.minSize.get(d.main())
+		compressed := it.compressed.get(d.main())
 		styleMinMain := it.minSize.or(automaticMinSize(it.overflow)).get(d.main())
 		if c.webkitBox && !some(styleMinMain) {
 			styleMinMain = 0
 		}
-		if some(styleMinMain) {
+		switch {
+		case some(explicitMin):
+			it.resolvedMinimumMainSize = explicitMin
+		case some(compressed):
+			// CSS Sizing 3: a compressible control is as narrow as its size without its percentage.
+			narrowest := mMin(compressed, tMax.get(d.main()))
+			it.resolvedMinimumMainSize = mMax(narrowest, pbSums.get(d.main()))
+		case some(styleMinMain):
 			it.resolvedMinimumMainSize = styleMinMain
-		} else {
+		default:
 			childAvail := spaces{minContentSpace, minContentSpace}.with(d.cross(), crossAvail)
 			if room, ok := fillRoom(c, it); ok {
 				childAvail = childAvail.with(d.main(), room)
@@ -716,6 +729,27 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 		it.hypotheticalInnerSize.set(d.main(), hypInner)
 		it.hypotheticalOuterSize.set(d.main(), hypInner+d.mainSum(it.margin))
 	}
+}
+
+// compressedSize is n's size with its percentages resolved against nothing, box-sizing's
+// adjustment added, along each axis its size has a percentage on, when n is a compressible
+// control.
+func compressedSize(n *node, adj size) size {
+	out := noSize
+	if !compressibleControl(n) {
+		return out
+	}
+
+	nothing := size{0, 0}
+	resolved := resolveSize(n.st.Size, nothing).mAdd(adj)
+
+	if hasPercent(n.st.Size.Width) {
+		out.w = resolved.w
+	}
+	if hasPercent(n.st.Size.Height) {
+		out.h = resolved.h
+	}
+	return out
 }
 
 // replacedMain is the main size measured of a replaced item with proportions and no
