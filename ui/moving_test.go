@@ -188,3 +188,17 @@ func TestAStillGridTemplateIsWrittenAsDeclared(t *testing.T) {
 
 	assert.Equal(t, "[x] 1fr [y]", rows)
 }
+
+func TestAnOutlinesWidthAndOffsetAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("outline: solid 0px; outline-offset: -5px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("outline: solid 10px; outline-offset: 15px; transition: all 100s linear -30s")
+	width, _ := d.ComputedValue(box, "outline-width")
+	offset, _ := d.ComputedValue(box, "outline-offset")
+
+	assert.Equal(t, "3px", width, "30% of the way from 0px to 10px")
+	assert.Equal(t, "1px", offset, "30% of the way from -5px to 15px")
+}
