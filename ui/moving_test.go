@@ -339,3 +339,40 @@ func TestAComputedGradientWritesItsMethodAndPositionAsChromeDoes(t *testing.T) {
 
 	assert.Equal(t, "conic-gradient(at 10px 800px in lab, #ff0000, #0000ff)", value)
 }
+
+func TestABorderImageSliceKeepsItsPercentages(t *testing.T) {
+	cases := []struct{ declaration, want string }{
+		{"border-image-slice: 50% 10 fill", "50% 10 fill"},
+		{"border-image-slice: 100%", "100%"},
+		{"border-image-slice: 0", "0"},
+		{"border-style: solid", "100%"},
+	}
+	for _, c := range cases {
+		box := ui.Div(ui.Style(c.declaration))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		value, _ := d.ComputedValue(box, "border-image-slice")
+
+		assert.Equal(t, c.want, value, c.declaration)
+	}
+}
+
+func TestABorderImageSliceIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	cases := []struct{ from, to, want string }{
+		{"10%", "30%", "20%"},
+		{"0", "10", "5"},
+	}
+	for _, c := range cases {
+		box := ui.Div(ui.Style("border-image-slice: " + c.from))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		box.SetStyle("border-image-slice: " + c.to + "; transition: border-image-slice 100s linear -50s")
+		value, _ := d.ComputedValue(box, "border-image-slice")
+
+		assert.Equal(t, c.want, value, c.from+" to "+c.to)
+	}
+}

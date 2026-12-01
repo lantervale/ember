@@ -45,6 +45,7 @@ func initialStyle() style.Computed {
 	c.PerspectiveOrigin = c.TransformOrigin
 	c.AccentAuto, c.CaretAuto = true, true
 	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
+	c.CornerShapes = style.Corners[float32]{TopLeft: 1, TopRight: 1, BottomRight: 1, BottomLeft: 1}
 	noInset := style.RuleInset{Length: style.Px(0)}
 	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
@@ -2028,6 +2029,16 @@ var props = func() map[string]prop {
 				equal: func(a, b *style.Computed) bool {
 					return a.VerticalAlign == b.VerticalAlign && a.VerticalShift == b.VerticalShift
 				},
+				add: func(dst, a, b *style.Computed, _ bool) bool {
+					if a.VerticalAlign != style.AlignLength || b.VerticalAlign != style.AlignLength {
+						return false
+					}
+					l, ok := addLength(a.VerticalShift, b.VerticalShift)
+					if ok {
+						dst.VerticalAlign, dst.VerticalShift = style.AlignLength, l
+					}
+					return ok
+				},
 			},
 		},
 		"clear": field(func(c *style.Computed) *style.Clear { return &c.Clear },
@@ -2264,16 +2275,8 @@ var props = func() map[string]prop {
 		"font-style": field(func(c *style.Computed) *bool { return &c.Font.Italic }, func(_ *ctx, v []Component) bool {
 			return !isWord(v[0], "normal")
 		}, flips[bool]()),
-		"font-palette": field(func(c *style.Computed) *string { return &c.Font.Palette },
-			func(_ *ctx, v []Component) string {
-				if isWord(v[0], "normal") {
-					return ""
-				}
-				if strings.HasPrefix(v[0].Text, "--") {
-					return v[0].Text
-				}
-				return strings.ToLower(v[0].Text)
-			}, flips[string]()),
+		propFontPalette: field(func(c *style.Computed) *string { return &c.Font.Palette }, paletteOf,
+			palettesMoving),
 		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },
 			func(x *ctx, v []Component) float32 {
 				if v[0].Kind == Function {
@@ -2383,6 +2386,14 @@ var props = func() map[string]prop {
 		propTextAlignLast: field(func(c *style.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
 		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
+		propAlignmentBaseline: field(func(c *style.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
+			flips[string]()),
+		propDominantBaseline: field(func(c *style.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
+			flips[string]()),
+		propBaselineSource: field(func(c *style.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
+			flips[string]()),
+		propBaselineShift: field(func(c *style.Computed) *style.BaselineShift { return &c.Baseline.Shift },
+			baselineShiftOf, baselineShiftMoving),
 		propWhiteSpaceTrim: field(func(c *style.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
 			flips[string]()),
 		"text-align": keyword(func(c *style.Computed) *style.TextAlign { return &c.TextAlign },
@@ -2507,9 +2518,6 @@ var props = func() map[string]prop {
 			(*ctx).backgroundSize, repeatable(backgroundSizes, style.BackgroundSize{})),
 		"background-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.BackgroundRepeats },
 			tiling, flips[[]style.BackgroundRepeat]()),
-		"background-position": layered(
-			func(c *style.Computed) *[]style.BackgroundPosition { return &c.BackgroundPositions }, (*ctx).position,
-			repeatable(positions, style.TopLeft)),
 		"background-attachment": layered(
 			func(c *style.Computed) *[]style.BackgroundAttachment { return &c.BackgroundAttachments },
 			wordOf(map[string]style.BackgroundAttachment{
@@ -2532,12 +2540,12 @@ var props = func() map[string]prop {
 			tiling, flips[[]style.BackgroundRepeat]()),
 		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsX },
 			func(x *ctx, v []Component) style.BackgroundPosition {
-				at, end := x.maskAxis(v)
+				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{X: at, FromRight: end}
 			}, repeatable(positions, style.TopLeft)),
 		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsY },
 			func(x *ctx, v []Component) style.BackgroundPosition {
-				at, end := x.maskAxis(v)
+				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{Y: at, FromBottom: end}
 			}, repeatable(positions, style.TopLeft)),
 		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskOrigins },
@@ -2603,7 +2611,7 @@ var props = func() map[string]prop {
 		"border-image-source": field(func(c *style.Computed) *string { return &c.BorderImage.Source },
 			imageSource, flips[string]()),
 		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
-			func(c *style.Computed) *style.Sides[float32] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
 		)),
 		"border-image-width": field(
 			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageWidth },
@@ -2616,7 +2624,7 @@ var props = func() map[string]prop {
 		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
 		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBoxImage.Image }, field(
-			func(c *style.Computed) *style.Sides[float32] { return &c.MaskBoxImage.Image.Slice }, imageSlicesOf,
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBoxImage.Image.Slice }, imageSlicesOf,
 			imageSlices,
 		)),
 		propMaskBoxWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBoxImage.Width },
@@ -2628,7 +2636,7 @@ var props = func() map[string]prop {
 		propMaskBorderSource: field(func(c *style.Computed) *string { return &c.MaskBorder.Image.Source },
 			imageSource, flips[string]()),
 		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
-			func(c *style.Computed) *style.Sides[float32] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
 			imageSlices,
 		)),
 		propMaskBorderWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Width },
@@ -2724,6 +2732,7 @@ var props = func() map[string]prop {
 	m["border-image-outset"] = noop
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
+	maps.Copy(m, backgroundPositionProps())
 	m[propContain] = containProp()
 	m[propContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())
@@ -2751,6 +2760,7 @@ var props = func() map[string]prop {
 	for name, get := range insetLonghands {
 		m[name] = ruleInsetField(get)
 	}
+	maps.Copy(m, cornerShapeProps())
 	return m
 }()
 
@@ -2891,18 +2901,17 @@ func filled(get func(*style.Computed) *style.Image, p prop) prop {
 
 // imageSlicesOf is a border image's slice, side by side; 100% alone is
 // the whole picture, none cut.
-func imageSlicesOf(_ *ctx, v []Component) style.Sides[float32] {
-	if len(v) == 1 && v[0].Kind == Percentage && v[0].Num == 100 {
-		return style.Sides[float32]{}
-	}
-	var n []float32
+func imageSlicesOf(_ *ctx, v []Component) style.Sides[style.ImageSlice] {
+	var n []style.ImageSlice
 	for _, c := range v {
-		if !isWord(c, "fill") {
-			n = append(n, float32(c.Num))
+		if isWord(c, "fill") {
+			continue
 		}
+		slice := style.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage}
+		n = append(n, slice)
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
-	return style.Sides[float32]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
+	return style.Sides[style.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 }
 
 // imageWidthsOf is a border image's width or outset, side by side.

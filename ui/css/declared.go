@@ -157,6 +157,9 @@ func trimSpace(v []Component) []Component {
 // specified writes v, the value of the property name, as Chrome
 // serialises a specified value.
 func specified(name string, v []Component) string {
+	if len(v) == 1 && v[0].Kind == Ident && cssWide(v[0].Text) {
+		return strings.ToLower(v[0].Text)
+	}
 	if form, ok := specifiedForms[name]; ok {
 		return form(v)
 	}

@@ -43,6 +43,7 @@ func (b *Box) equal(o *Box) bool {
 		b.WhiteSpaceTrim == o.WhiteSpaceTrim &&
 		b.VerticalAlign == o.VerticalAlign &&
 		b.VerticalShift == o.VerticalShift &&
+		b.Baseline == o.Baseline &&
 		b.Inset == o.Inset &&
 		b.Anchoring.equal(&o.Anchoring) &&
 		b.Size == o.Size &&
@@ -143,6 +144,7 @@ func (t *Text) equal(o *Text) bool {
 		t.TextAlign == o.TextAlign &&
 		t.AlignLast == o.AlignLast &&
 		t.Justify == o.Justify &&
+		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
 		t.Mode == o.Mode &&
@@ -241,7 +243,8 @@ func (l *Look) equal(o *Look) bool {
 		sameSliceFunc(l.BackgroundImages, o.BackgroundImages, (*Image).equal) &&
 		sameSlice(l.BackgroundSizes, o.BackgroundSizes) &&
 		sameSlice(l.BackgroundRepeats, o.BackgroundRepeats) &&
-		sameSlice(l.BackgroundPositions, o.BackgroundPositions) &&
+		sameSlice(l.BackgroundPositionsX, o.BackgroundPositionsX) &&
+		sameSlice(l.BackgroundPositionsY, o.BackgroundPositionsY) &&
 		sameSlice(l.BackgroundAttachments, o.BackgroundAttachments) &&
 		sameSlice(l.BackgroundOrigins, o.BackgroundOrigins) &&
 		sameSlice(l.BackgroundClips, o.BackgroundClips) &&
@@ -283,6 +286,7 @@ func (l *Look) equal(o *Look) bool {
 		l.BorderImageRepeat == o.BorderImageRepeat &&
 		l.BorderImageWidth == o.BorderImageWidth &&
 		l.Radius == o.Radius &&
+		l.CornerShapes == o.CornerShapes &&
 		sameSlice(l.Shadows, o.Shadows) &&
 		l.OutlineWidth == o.OutlineWidth &&
 		l.OutlineStyle == o.OutlineStyle &&
