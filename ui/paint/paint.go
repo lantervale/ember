@@ -1030,6 +1030,9 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	if b.Cut {
 		o = style.Size[style.Overflow]{Width: style.Clip, Height: style.Clip}
 	}
+	if paintContained(b) {
+		o = clipVisible(o)
+	}
 	if b.Kind != box.Element && b.Kind != box.Viewport || o.Width == style.Visible && o.Height == style.Visible ||
 		paintsCells(shown(b)) {
 		return geom.Rect{}, false
@@ -1056,6 +1059,31 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 		r.Y, r.H = -unbounded, 2*unbounded
 	}
 	return r, true
+}
+
+// paintContained reports an element whose paint containment clips what
+// it holds to its padding box: contain: paint, or a content-visibility
+// other than visible. An inline box and a table's parts take none.
+func paintContained(b *box.Box) bool {
+	if b.Kind != box.Element {
+		return false
+	}
+	st := shown(b)
+	if st == nil || st.Display == style.Inline || st.TablePart != style.NoTablePart {
+		return false
+	}
+	return st.Contain&style.ContainPaint != 0 || st.ContentVisibility != style.ContentVisible
+}
+
+// clipVisible is o with each visible axis clipped.
+func clipVisible(o style.Size[style.Overflow]) style.Size[style.Overflow] {
+	if o.Width == style.Visible {
+		o.Width = style.Clip
+	}
+	if o.Height == style.Visible {
+		o.Height = style.Clip
+	}
+	return o
 }
 
 // clipRound is the curve b's clip also cuts to, when its overflow clips
