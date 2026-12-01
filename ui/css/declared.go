@@ -193,6 +193,9 @@ func specifiedComponent(name string, c Component) string {
 		if keepsCase(name) {
 			return c.Text
 		}
+		if strings.EqualFold(c.Text, kwNaN) {
+			return kwNaN
+		}
 		return strings.ToLower(c.Text)
 	case Hash:
 		if col, err := parseHex(c.Text); err == nil {
@@ -224,6 +227,9 @@ func specifiedComponent(name string, c Component) string {
 	}
 	return c.String()
 }
+
+// kwNaN is the one math constant a specified value writes in its own case.
+const kwNaN = "NaN"
 
 // specifiedNumber writes v as Chrome does, at most six significant digits.
 func specifiedNumber(v float64) string {
