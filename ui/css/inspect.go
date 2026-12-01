@@ -456,11 +456,15 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 // of sRGB's legacy syntax (a named colour, transparent, rgb(), hsl() or
 // hwb()) in hexadecimal, one of another space (lab(), lch(), oklab(),
 // oklch(), color()) written in it. A legacy colour with a channel left
-// none, and a colour relative to another, stay as written.
+// none, and a colour relative to another, stay as written. The colours
+// in a gap rule's repeat() are computed alike.
 func computedColours(v []Component) []Component {
 	out := make([]Component, len(v))
 	for i, c := range v {
 		out[i] = c
+		if isRepeat(c) {
+			out[i].Args = computedColours(c.Args)
+		}
 		if hex, ok := legacyHex(c); ok {
 			out[i] = hex
 		}
