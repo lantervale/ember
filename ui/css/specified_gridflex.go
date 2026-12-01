@@ -184,9 +184,13 @@ func autoFlowSpecified(v []Component) string {
 }
 
 // tracksSpecified is a track list without its empty names, in a
-// repeat() too, its parts one space apart and a bare zero 0px.
+// repeat() too, its parts one space apart and a bare zero 0px. A
+// subgrid's names keep their empty brackets: each names a line.
 func tracksSpecified(v []Component) string {
-	kept := withoutEmptyNames(items(v))
+	kept := items(v)
+	if len(kept) == 0 || !isWord(kept[0], kwSubgrid) {
+		kept = withoutEmptyNames(kept)
+	}
 	words := make([]string, len(kept))
 	for i, c := range kept {
 		words[i] = trackSpecified(c)
