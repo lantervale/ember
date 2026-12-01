@@ -381,13 +381,13 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(x, v)], declared: true}
 		case name == propFlexLineCount:
 			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
+		case writtenFromStyle[name]:
+			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		case colored[name]:
 			resolved := computedColours(inScheme(v, c.Dark))
 			out[name] = cascadedValue{text: x.written(resolved), declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
-		case writtenFromStyle[name]:
-			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		default:
 			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		}
