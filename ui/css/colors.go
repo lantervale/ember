@@ -485,72 +485,113 @@ func commasBetweenItems(toks []Component) bool {
 //nolint:gochecknoglobals // lookup table
 var hueMethods = []string{"shorter", "longer", "increasing", "decreasing"}
 
-// mix reads color-mix(): in a space and a way round the hue for a polar
-// one, then two colours, each with a percentage or not.
+// mix reads color-mix(): an interpolation method, in oklab when it is
+// left out, then one colour or more, each with a percentage or not.
 func (p colourParser) mix(args []Component) (colour, error) {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	if len(parts) != 3 {
-		return colour{}, fmt.Errorf("color-mix() takes a space and two colours")
-	}
+	sp, method := spaceOklab, 0
 	head := items(parts[0])
-	if len(head) < 2 || !isWord(head[0], "in") || head[1].Kind != Ident {
-		return colour{}, fmt.Errorf("color-mix() begins with in and a colour space")
+	if len(head) > 0 && isWord(head[0], "in") {
+		var err error
+		sp, method, err = mixMethod(head)
+		if err != nil {
+			return colour{}, err
+		}
+		parts = parts[1:]
+	}
+	if len(parts) == 0 || len(items(parts[0])) == 0 {
+		return colour{}, fmt.Errorf("color-mix() takes one colour or more")
+	}
+	cols := make([]colour, len(parts))
+	pcts := make([]float64, len(parts))
+	given := make([]bool, len(parts))
+	for i, part := range parts {
+		col, pct, has, err := p.mixed(part)
+		if err != nil {
+			return colour{}, fmt.Errorf("color-mix(): %w", err)
+		}
+		cols[i], pcts[i], given[i] = col, pct, has
+	}
+	pcts = mixPercents(pcts, given)
+	return mixColours(cols, pcts, sp, method), nil
+}
+
+// mixMethod reads color-mix()'s interpolation method: in, a colour space
+// and, for a polar one, a hue interpolation method.
+func mixMethod(head []Component) (space, int, error) {
+	if len(head) < 2 || head[1].Kind != Ident {
+		return 0, 0, fmt.Errorf("color-mix(): in takes a colour space")
 	}
 	name := strings.ToLower(head[1].Text)
 	sp, ok := predefinedSpaces[name]
 	if !ok {
 		sp, ok = functionSpaces[name]
 		if !ok || name == "rgb" || name == "rgba" || name == "hsla" {
-			return colour{}, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
+			return 0, 0, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
 		}
+	}
+	if len(head) == 2 {
+		return sp, 0, nil
+	}
+	probe := colour{sp: sp}
+	if len(head) != 4 || probe.polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods...) {
+		return 0, 0, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(head), name)
 	}
 	method := 0
-	if len(head) > 2 {
-		probe := colour{sp: sp}
-		if len(head) != 4 || probe.polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods...) {
-			return colour{}, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(parts[0]), name)
-		}
-		for i, m := range hueMethods {
-			if isWord(head[2], m) {
-				method = i
-			}
+	for i, m := range hueMethods {
+		if isWord(head[2], m) {
+			method = i
 		}
 	}
-	var cols [2]colour
-	var pcts [2]float64
-	var given [2]bool
-	for i, part := range parts[1:] {
-		toks := items(part)
-		var err error
-		switch {
-		case len(toks) == 1:
-			cols[i], err = p.read(toks[0], true)
-		case len(toks) == 2:
-			c, pc := toks[0], toks[1]
-			if isPercentage(c) {
-				c, pc = pc, c
-			}
-			cols[i], err = p.read(c, true)
-			if err == nil {
-				pcts[i], err = mixPercent(pc)
-				given[i] = true
-			}
-		default:
-			err = fmt.Errorf("expected a colour and a percentage, found %q", join(part))
+	return sp, method, nil
+}
+
+// mixed reads one colour of color-mix() and its percentage, given or not.
+func (p colourParser) mixed(part []Component) (colour, float64, bool, error) {
+	toks := items(part)
+	switch len(toks) {
+	case 1:
+		col, err := p.read(toks[0], true)
+		return col, 0, false, err
+	case 2:
+		c, pc := toks[0], toks[1]
+		if isPercentage(c) {
+			c, pc = pc, c
 		}
+		col, err := p.read(c, true)
 		if err != nil {
-			return colour{}, fmt.Errorf("color-mix(): %w", err)
+			return colour{}, 0, false, err
+		}
+		pct, err := mixPercent(pc)
+		return col, pct, true, err
+	}
+	return colour{}, 0, false, fmt.Errorf("expected a colour and a percentage, found %q", join(part))
+}
+
+// mixPercents gives each colour left without a percentage an equal share
+// of what the given ones leave of 100%, none below 0.
+func mixPercents(pcts []float64, given []bool) []float64 {
+	sum := 0.0
+	missing := 0
+	for i, pct := range pcts {
+		if given[i] {
+			sum += pct
+		} else {
+			missing++
 		}
 	}
-	switch {
-	case !given[0] && !given[1]:
-		pcts = [2]float64{50, 50}
-	case !given[1]:
-		pcts[1] = 100 - pcts[0]
-	case !given[0]:
-		pcts[0] = 100 - pcts[1]
+	if missing == 0 {
+		return pcts
 	}
-	return mixColours(cols, pcts, sp, method), nil
+	share := max(100-sum, 0) / float64(missing)
+	out := make([]float64, len(pcts))
+	for i, pct := range pcts {
+		out[i] = pct
+		if !given[i] {
+			out[i] = share
+		}
+	}
+	return out
 }
 
 func isPercentage(c Component) bool {
@@ -577,16 +618,34 @@ func mixPercent(c Component) (float64, error) {
 	return min(max(v, 0), 100), nil
 }
 
-// mixColours mixes cols in sp, pcts of each, round the hue by method
-// (hueMethods): premultiplied by alpha, a missing component taking the
-// other colour's, and alpha scaled down where pcts sum under 100.
-func mixColours(cols [2]colour, pcts [2]float64, sp space, method int) colour {
-	sum := pcts[0] + pcts[1]
+// mixColours mixes cols in sp, each by its percentage of their sum: the
+// colours in turn into what the ones before make. A sum under 100% leaves
+// the mix that much transparent.
+func mixColours(cols []colour, pcts []float64, sp space, method int) colour {
+	sum := 0.0
+	for _, pct := range pcts {
+		sum += pct
+	}
 	if sum == 0 {
 		return colour{sp: sp}
 	}
-	t := pcts[1] / sum
-	a, b := cols[0].to(sp), cols[1].to(sp)
+	out := cols[0].to(sp)
+	weight := pcts[0]
+	for i := 1; i < len(cols); i++ {
+		weight += pcts[i]
+		if weight == 0 {
+			continue
+		}
+		t := pcts[i] / weight
+		out = mixPair(out, cols[i], t, sp, method)
+	}
+	out.alpha *= min(sum, 100) / 100
+	return out
+}
+
+// mixPair mixes a and b in sp, t of the way from a to b.
+func mixPair(a, b colour, t float64, sp space, method int) colour {
+	a, b = a.to(sp), b.to(sp)
 	for i := range 4 {
 		switch {
 		case a.missing[i] && !b.missing[i]:
@@ -614,7 +673,6 @@ func mixColours(cols [2]colour, pcts [2]float64, sp space, method int) colour {
 			out.ch[i] /= out.alpha
 		}
 	}
-	out.alpha *= min(sum, 100) / 100
 	if hue >= 0 {
 		out.ch[hue] = normalHue(out.ch[hue])
 	}
