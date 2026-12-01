@@ -12,8 +12,10 @@ import (
 )
 
 // ShotsDir is where Chrome's pictures are kept between runs, from the
-// package's folder, unless EMBER_REFTEST_SHOTS names another; git ignores
-// it, and task reftest:chrome:clean empties it.
+// package's folder, unless EMBER_REFTEST_SHOTS names another, which several
+// worktrees can share: a picture is written whole under its key, so runs at
+// once don't read a half one. Git ignores it, and task reftest:chrome:clean
+// empties it.
 const ShotsDir = ".chrome-shots"
 
 // servedVersion is counted in Served: raise it when Handler changes what
