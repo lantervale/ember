@@ -250,6 +250,18 @@ func (b *Box) Append(children ...*Box) {
 	b.Children = append(b.Children, children...)
 }
 
+// Transformable reports whether a transform turns b, as CSS Transforms
+// says: an element's box, but not an inline element's, which lies on
+// its lines in Fragments.
+func (b *Box) Transformable() bool {
+	if b.Kind != Element {
+		return false
+	}
+	inline := len(b.Fragments) > 0 && !b.Broken
+
+	return !inline
+}
+
 // Rect is the border box in the root's space, scrolling applied.
 func (b *Box) Rect() geom.Rect {
 	p := b.Pos
