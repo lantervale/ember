@@ -3,6 +3,8 @@ package css
 import (
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // pseudoStatus is what ui does with a pseudo-element Chrome knows.
@@ -286,6 +288,69 @@ func partStatesOf(cs []Component) ([]Component, partState) {
 		return cs, 0
 	}
 	return cs[:n], want
+}
+
+// partElements are the pseudo-elements a ::part() may have.
+//
+//nolint:gochecknoglobals // lookup table
+var partElements = strings.Fields("before after placeholder first-line first-letter file-selector-button marker " +
+	"selection backdrop")
+
+// partTailOf is cs without what follows its ::part(), and that as
+// written: the pseudo-classes a part may have, those of user action and
+// state but none that reads the tree, then one pseudo-element it may
+// have. cs is as it is, and "", when it holds no ::part() or anything
+// else follows it, which parseComplex refuses.
+func partTailOf(cs []Component) ([]Component, string) {
+	at := slices.IndexFunc(cs, func(c Component) bool { return c.Kind == Function && strings.EqualFold(c.Text, "part") })
+	if at < 2 || cs[at-1].Kind != Colon || cs[at-2].Kind != Colon || at == len(cs)-1 {
+		return cs, ""
+	}
+	tail := cs[at+1:]
+	i := 0
+	for i < len(tail) {
+		if i+1 >= len(tail) || tail[i].Kind != Colon {
+			return cs, ""
+		}
+		if tail[i+1].Kind == Colon {
+			last := i+3 == len(tail)
+			if !last || tail[i+2].Kind != Ident || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
+				return cs, ""
+			}
+			break
+		}
+		if !partClass(tail[i+1]) {
+			return cs, ""
+		}
+		i += 2
+	}
+	return cs[:at+1], join(tail)
+}
+
+// partClass reports whether a ::part() may have the pseudo-class t names:
+// one ui reads that does not read the tree.
+func partClass(t Component) bool {
+	read := pseudoClass
+	if t.Kind == Function {
+		read = pseudoFunction
+	} else if t.Kind != Ident {
+		return false
+	}
+	p, _, err := read(t)
+	if err != nil {
+		return false
+	}
+	switch p.kind {
+	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoOnlyChild, pseudoNthLastChild,
+		pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas,
+		pseudoScope:
+		return false
+	case pseudoState:
+		return p.state != dom.Empty
+	case pseudoNot, pseudoLink, pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoLang, pseudoReadOnly,
+		pseudoReadWrite, pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
+	}
+	return true
 }
 
 // nativeClass is the user agent's pseudo-class of the rules that draw a

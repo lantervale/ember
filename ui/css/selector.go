@@ -181,6 +181,9 @@ type Selector struct {
 	PseudoElement string
 	// pseudoArgs is what a functional pseudo-element was given, as written.
 	pseudoArgs string
+	// partTail is what follows a ::part(), as written: the pseudo-classes
+	// and the pseudo-element a part may have.
+	partTail string
 	// inactive is a ::selection's :window-inactive: it matches only while
 	// the Document's window is not the active one.
 	inactive bool
@@ -204,6 +207,7 @@ func (s Selector) String() string {
 		if s.pseudoArgs != "" {
 			b.WriteString("(" + s.pseudoArgs + ")")
 		}
+		b.WriteString(s.partTail)
 	}
 	if s.inactive {
 		b.WriteString(":window-inactive")
@@ -895,6 +899,7 @@ func matched(cs []Component) []Component {
 func parseComplex(cs []Component) (Selector, *SelectorError) {
 	var s Selector
 	cs, s.native = nativeOf(cs)
+	cs, s.partTail = partTailOf(cs)
 	cs, s.part = partStatesOf(cs)
 	cs, s.inactive = windowInactive(cs)
 	s.part, s.inactive = s.part&^partWindowInactive, s.inactive || s.part&partWindowInactive != 0
