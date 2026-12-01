@@ -99,3 +99,39 @@ func listText(v []Component) string {
 	}
 	return b.String()
 }
+
+func TestWhereARuleIsCutAndBesideWhichItemsItShows(t *testing.T) {
+	for name, values := range map[string][]string{
+		"rule-break":            {"none", "normal", "intersection"},
+		"row-rule-break":        {"intersection"},
+		"rule-visibility-items": {"all", "around", "between", "normal"},
+		"rule-overlap":          {"row-over-column", "column-over-row"},
+	} {
+		for _, value := range values {
+			assert.NoError(t, validate(name, componentsOf(value)), "%s: %s", name, value)
+		}
+	}
+	for name, values := range map[string][]string{
+		"rule-break":                   {"auto", "true", "10px", "default"},
+		"column-rule-visibility-items": {"none", "all around"},
+		"rule-overlap":                 {"auto", "none", "10px"},
+	} {
+		for _, value := range values {
+			assert.Error(t, validate(name, componentsOf(value)), "%s: %s", name, value)
+		}
+	}
+
+	d := el(dom.Div, "d")
+	root := page(d)
+	Compute(root, []*Sheet{sheet(t, `#d {
+  rule-break: intersection; row-rule-break: none;
+  rule-visibility-items: around; column-rule-visibility-items: between;
+  rule-overlap: column-over-row;
+}`)})
+	s := styleOf(d)
+	assert.Equal(t, style.RuleBreakIntersection, s.ColumnRuleBreak)
+	assert.Equal(t, style.RuleBreakNone, s.RowRuleBreak)
+	assert.Equal(t, style.RuleItemsBetween, s.ColumnRuleItems)
+	assert.Equal(t, style.RuleItemsAround, s.RowRuleItems)
+	assert.True(t, s.ColumnOverRow)
+}

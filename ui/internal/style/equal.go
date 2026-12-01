@@ -267,6 +267,11 @@ func (l *Look) equal(o *Look) bool {
 		l.RowRuleWidth == o.RowRuleWidth &&
 		l.RowRuleStyle == o.RowRuleStyle &&
 		l.RowRuleColor == o.RowRuleColor &&
+		l.ColumnRuleBreak == o.ColumnRuleBreak &&
+		l.RowRuleBreak == o.RowRuleBreak &&
+		l.ColumnRuleItems == o.ColumnRuleItems &&
+		l.RowRuleItems == o.RowRuleItems &&
+		l.ColumnOverRow == o.ColumnOverRow &&
 		l.Opacity == o.Opacity &&
 		l.Visible == o.Visible &&
 		l.Collapse == o.Collapse &&

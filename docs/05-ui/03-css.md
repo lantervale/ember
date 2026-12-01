@@ -149,6 +149,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `column-rule` and its `-width` `-style` `-color`
 - `row-rule` and its `-width` `-style` `-color`, read and computed but not drawn
 - `rule`, `rule-width`, `rule-style`, `rule-color`: the column and the row rules at once
+- `column-rule-break`, `row-rule-break`, `rule-break`, `column-rule-visibility-items`, `row-rule-visibility-items`, `rule-visibility-items` and `rule-overlap`, read and computed but not drawn
 - `column-fill` (balance, auto)
 - `column-span` (none, all)
 - `break-inside` (auto, avoid; `page-break-inside` is read as it)

@@ -94,7 +94,7 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandGapRule([]string{rowSide}, v, out)
 	case "rule":
 		err = expandGapRule([]string{columnSide, rowSide}, v, out)
-	case "rule-width", "rule-style", "rule-color":
+	case "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items":
 		err = expandRuleSides(long, v, out)
 	case "columns":
 		err = expandColumns(v, out)

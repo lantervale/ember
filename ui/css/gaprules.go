@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // The gap rules (CSS Gaps) are the lines drawn in the gaps between a
@@ -91,6 +93,19 @@ func ruleList(t term) check {
 const (
 	columnSide = "column"
 	rowSide    = "row"
+)
+
+// ruleBreakWords and ruleItemsWords are where a gap rule is cut and
+// beside which items it shows.
+//
+//nolint:gochecknoglobals // the keywords of the gap rules
+var (
+	ruleBreakWords = []string{kwNormal, kwNone, "intersection"}
+	ruleItemsWords = []string{kwNormal, kwAll, "around", "between"}
+	ruleBreaks     = map[string]style.RuleBreak{kwNormal: style.RuleBreakNormal, kwNone: style.RuleBreakNone,
+		"intersection": style.RuleBreakIntersection}
+	ruleItems = map[string]style.RuleItems{kwNormal: style.RuleItemsNormal, kwAll: style.RuleItemsAll,
+		"around": style.RuleItemsAround, "between": style.RuleItemsBetween}
 )
 
 // ruleLonghands are the width, style and colour of the gap rules a
@@ -196,7 +211,7 @@ func repeatedRuleParts(c Component) [3][]Component {
 }
 
 // expandRuleSides gives one value to the column and the row longhand of
-// rule-width, rule-style or rule-color.
+// rule-width, rule-style, rule-color, rule-break or rule-visibility-items.
 func expandRuleSides(long []string, v []Component, out map[string][]Component) error {
 	if err := checks[long[0]](v); err != nil {
 		return err
