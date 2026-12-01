@@ -316,6 +316,20 @@ func (t *Transitions) Computed(n *dom.Node) []Property {
 	return out
 }
 
+// plainName is the plain property a vendor's name stands for where the
+// vendor reads it so (-webkit-appearance), name as it is otherwise.
+func plainName(name string) string {
+	v, rest := vendorOf(name)
+	if v == nil {
+		return name
+	}
+	plain, _ := v.property(rest)
+	if plain == "" {
+		return name
+	}
+	return plain
+}
+
 // ComputedValue is the one property name of Computed, a longhand or a
 // custom property; false for another name and where Computed is empty.
 // It costs the cascade of n alone unless the property is inherited.
@@ -330,6 +344,7 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 	if _, ok := shorthandText[name]; ok {
 		return t.shorthandValue(n, name)
 	}
+	name = plainName(name)
 	if _, ok := properties[name]; !ok {
 		return "", false
 	}

@@ -193,6 +193,21 @@ func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestAVendorsNameOfAPropertyReadsThePlainOnesComputedValue(t *testing.T) {
+	box := ui.Div(ui.Style("appearance: none"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	plain, _ := d.ComputedValue(box, "appearance")
+	prefixed, ok := d.ComputedValue(box, "-webkit-appearance")
+
+	assert.True(t, ok)
+	assert.Equal(t, plain, prefixed)
+	_, ok = d.ComputedValue(box, "-webkit-no-such-property")
+	assert.False(t, ok)
+}
+
 func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 	doc, one, _ := inspected(t)
 	boxes, ok := doc.BoxesOf(one)
