@@ -166,7 +166,7 @@ func TestValidate(t *testing.T) {
 		"color":         {"reddish", "#12"},
 		"font-weight":   {"1001", "heavy"},
 		"font-family":   {"12px"},
-		"border-radius": {"1px / 2px"},
+		"border-radius": {"1px / 2px / 3px"},
 	}
 	for name, vals := range bad {
 		for _, v := range vals {

@@ -1917,8 +1917,13 @@ func firstRule(p prop) prop {
 }
 
 func cornerOf(x *ctx, v []Component) style.Size[style.Length] {
-	l := x.length(v[0])
-	return style.Size[style.Length]{Width: l, Height: l}
+	parts := items(v)
+	width := x.length(parts[0])
+	height := width
+	if len(parts) == 2 {
+		height = x.length(parts[1])
+	}
+	return style.Size[style.Length]{Width: width, Height: height}
 }
 
 func inheritDisplay(dst, src *style.Computed) {
