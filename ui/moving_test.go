@@ -67,3 +67,46 @@ func TestAComputedValueIsTheDeclaredOneOnceNothingMovesIt(t *testing.T) {
 
 	assert.Equal(t, "100px", value)
 }
+
+func TestAFlexItemsNumbersAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("flex-grow: 1; flex-shrink: 1; order: 10"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("flex-grow: 2; flex-shrink: 3; order: 20; transition: all 100s linear -30s")
+	grow, _ := d.ComputedValue(box, "flex-grow")
+	shrink, _ := d.ComputedValue(box, "flex-shrink")
+	order, _ := d.ComputedValue(box, "order")
+
+	assert.Equal(t, "1.3", grow, "30% of the way from 1 to 2")
+	assert.Equal(t, "1.6", shrink, "30% of the way from 1 to 3")
+	assert.Equal(t, "13", order, "30% of the way from 10 to 20")
+}
+
+func TestAColumnCountAndRuleWidthAreTheAnimationsValuesWhileItRuns(t *testing.T) {
+	sheet := "@keyframes more { from { column-count: 2; column-rule-width: 10px } " +
+		"to { column-count: 6; column-rule-width: 20px } }\n" +
+		"div { column-rule-style: solid; animation: more 100s linear -50s }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	count, _ := d.ComputedValue(box, "column-count")
+	width, _ := d.ComputedValue(box, "column-rule-width")
+
+	assert.Equal(t, "4", count, "halfway from 2 to 6")
+	assert.Equal(t, "15px", width, "halfway from 10px to 20px")
+}
+
+func TestAStillColumnCountIsWrittenAsDeclared(t *testing.T) {
+	box := ui.Div(ui.Style("column-count: auto"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "column-count")
+
+	assert.Equal(t, "auto", value)
+}
