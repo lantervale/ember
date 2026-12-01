@@ -1052,6 +1052,9 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	if shown(b).Dir == style.RTL {
 		r.X += bar.X
 	}
+	if !b.Cut {
+		r = withClipMargin(b, r)
+	}
 	if o.Width == style.Visible {
 		r.X, r.W = -unbounded, 2*unbounded
 	}
@@ -1073,6 +1076,39 @@ func paintContained(b *box.Box) bool {
 		return false
 	}
 	return st.Contain&style.ContainPaint != 0 || st.ContentVisibility != style.ContentVisible
+}
+
+// withClipMargin is r, b's padding box clip, moved on each axis b's own
+// style clips (overflow: clip, or a visible axis under paint
+// containment) to the box overflow-clip-margin names, out by its length.
+// A clip that scrolls takes no margin.
+func withClipMargin(b *box.Box, r geom.Rect) geom.Rect {
+	st := shown(b)
+	margin := st.ClipMargin
+	if margin == (style.ClipMargin{}) {
+		return r
+	}
+
+	from := r
+	switch margin.Box {
+	case style.ClipFromContent:
+		from = geom.Rect{X: r.X + b.Padding.Left, Y: r.Y + b.Padding.Top,
+			W: r.W - b.Padding.Horizontal(), H: r.H - b.Padding.Vertical()}
+	case style.ClipFromBorder:
+		from = geom.Rect{X: r.X - b.Border.Left, Y: r.Y - b.Border.Top,
+			W: r.W + b.Border.Horizontal(), H: r.H + b.Border.Vertical()}
+	case style.ClipFromPadding:
+	}
+
+	contained := paintContained(b)
+	clips := func(o style.Overflow) bool { return o == style.Clip || contained && o == style.Visible }
+	if clips(st.Overflow.Width) {
+		r.X, r.W = from.X-margin.Px, max(from.W+2*margin.Px, 0)
+	}
+	if clips(st.Overflow.Height) {
+		r.Y, r.H = from.Y-margin.Px, max(from.H+2*margin.Px, 0)
+	}
+	return r
 }
 
 // clipVisible is o with each visible axis clipped.

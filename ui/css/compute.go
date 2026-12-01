@@ -2734,6 +2734,7 @@ var props = func() map[string]prop {
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, backgroundPositionProps())
 	m[propContain] = containProp()
+	m[propClipMargin] = clipMarginProp()
 	m[propContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())

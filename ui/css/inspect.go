@@ -712,7 +712,7 @@ func (x *ctx) computedText(name string, v []Component) string {
 func initialText(name string) string {
 	initial := properties[name].initial
 	if initial == "0" && takesLength(name) {
-		return "0px"
+		return zeroPx
 	}
 	return initial
 }
