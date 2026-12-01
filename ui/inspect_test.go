@@ -193,6 +193,29 @@ func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestALogicalPropertysComputedValueIsItsPhysicalOnes(t *testing.T) {
+	doc, one, _ := inspected(t)
+	vertical := ui.Div(ui.Style("writing-mode: vertical-rl; direction: rtl; margin-top: 6px; width: 30px"))
+	doc.Body().Append(vertical)
+
+	cases := []struct {
+		node        *ui.Node
+		name, value string
+	}{
+		{one, "inline-size", "100px"},
+		{one, "padding-inline-start", "3px"},
+		{one, "margin-block-start", "4px"},
+		{one, "border-block-start-color", "red"},
+		{vertical, "margin-inline-end", "6px"},
+		{vertical, "block-size", "30px"},
+	}
+	for _, c := range cases {
+		got, ok := doc.ComputedValue(c.node, c.name)
+		assert.True(t, ok, c.name)
+		assert.Equal(t, c.value, got, c.name)
+	}
+}
+
 func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 	doc, one, _ := inspected(t)
 	boxes, ok := doc.BoxesOf(one)
