@@ -90,11 +90,11 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandGridTemplate(v, out)
 	case "border-top", "border-right", "border-bottom", "border-left", "outline", shortStroke:
 		err = expandAnyOrder(long, v, out)
-	case "column-rule":
+	case shortColumnRule:
 		err = expandGapRule([]string{columnSide}, v, out)
-	case "row-rule":
+	case shortRowRule:
 		err = expandGapRule([]string{rowSide}, v, out)
-	case "rule":
+	case shortRule:
 		err = expandGapRule([]string{columnSide, rowSide}, v, out)
 	case "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items":
 		err = expandRuleSides(long, v, out)

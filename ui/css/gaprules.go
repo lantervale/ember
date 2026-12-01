@@ -108,6 +108,13 @@ var (
 		"around": style.RuleItemsAround, "between": style.RuleItemsBetween}
 )
 
+// The gap rule shorthands: the column rules', the row rules' and both.
+const (
+	shortColumnRule = "column-rule"
+	shortRowRule    = "row-rule"
+	shortRule       = "rule"
+)
+
 // ruleLonghands are the width, style and colour of the gap rules a
 // column-rule, row-rule or rule sets.
 //
