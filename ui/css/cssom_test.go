@@ -86,3 +86,25 @@ func TestADeclarationIsSerializedAsTheCSSOMReadsIt(t *testing.T) {
 		assert.Equal(t, want, decls[0].Specified(), declaration)
 	}
 }
+
+func TestASpecifiedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
+	cases := map[string]string{
+		"color: color(srgb 20% 0 50%/50%)":            "color(srgb 0.2 0 0.5 / 0.5)",
+		"color: color(srgb 0 0 0 / 110%)":             "color(srgb 0 0 0)",
+		"color: color(xyz 0.1 0.2 0.3)":               "color(xyz-d65 0.1 0.2 0.3)",
+		"color: LAB(400 0 10 / 1)":                    "lab(100 0 10)",
+		"color: oklch(none 0.2 -20deg)":               "oklch(none 0.2 340)",
+		"background-color: lch(10 20 1.28rad)":        "lch(10 20 73.3386)",
+		"color: lab(from red l a b)":                  "lab(from red l a b)",
+		"border-color: color(srgb 1 0 0) lab(50 0 0)": "color(srgb 1 0 0) lab(50 0 0)",
+	}
+	for declaration, want := range cases {
+		decls, warns := css.ParseInline(declaration, css.Browser())
+		require.Empty(t, warns, declaration)
+		require.Len(t, decls, 1, declaration)
+
+		got := decls[0].Specified()
+
+		assert.Equal(t, want, got, declaration)
+	}
+}
