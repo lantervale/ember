@@ -26,6 +26,7 @@ func TestAComputedFontSaysWhatIsNotNormal(t *testing.T) {
 		{"font: 20px serif", "20px serif"},
 		{"font: normal normal 10px/normal monospace", "10px monospace"},
 		{"font: italic small-caps condensed 12px/1.5 cursive", "italic small-caps condensed 12px / 1.5 cursive"},
+		{"font: 12px serif; font-stretch: 80%", ""},
 		{"font: 12px serif; font-kerning: none", ""},
 		{"font: 12px serif; font-variant-caps: all-small-caps", ""},
 	} {
