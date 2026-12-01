@@ -15,7 +15,27 @@ import (
 // write, and the longhand's declared value is read instead.
 //
 //nolint:gochecknoglobals // the longhands' writers
-var movingText = map[string]func(s *style.Computed) string{}
+var movingText = map[string]func(s *style.Computed) string{
+	propClipPath: func(s *style.Computed) string { return clipPathValue(s.ClipPath) },
+}
+
+// writtenFromStyle are the longhands written by their movingText entry
+// even while nothing moves them, as a browser writes them from their
+// computed value: their value moving and still then read alike.
+//
+//nolint:gochecknoglobals // the longhands' writers
+var writtenFromStyle = map[string]bool{
+	propClipPath: true,
+}
+
+// fromStyle is the value v gives the longhand name, written from the
+// style it computes to.
+func (x *ctx) fromStyle(name string, v []Component) string {
+	i := orderIndex[name]
+	longhands[i].prop.set(x, v)
+	write := movingText[name]
+	return write(x.c)
+}
 
 // textOf is how to write the field get reads, nil where its type alone
 // does not say.

@@ -9,6 +9,12 @@ import (
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
+const (
+	propClipPath   = "clip-path"
+	kwClosestSide  = "closest-side"
+	kwFarthestSide = "farthest-side"
+)
+
 //nolint:gochecknoglobals // lookup table
 var shapeBoxes = map[string]style.ShapeBox{
 	kwBorderBox: style.ShapeBorderBox, kwPaddingBox: style.ShapePaddingBox, kwContentBox: style.ShapeContentBox,
@@ -287,9 +293,9 @@ func (r shapeReader) ellipse(c *style.ClipPath, args []Component, radii int) err
 	}
 	for i, a := range given {
 		switch {
-		case isWord(a, "closest-side"):
+		case isWord(a, kwClosestSide):
 			c.Radius[i] = style.ShapeRadius{Side: style.RadiusClosest}
-		case isWord(a, "farthest-side"):
+		case isWord(a, kwFarthestSide):
 			c.Radius[i] = style.ShapeRadius{Side: style.RadiusFarthest}
 		default:
 			l, err := r.length(a, sizeLP)
@@ -377,7 +383,7 @@ func lerpClip(a, b *style.ClipPath, t float32) style.ClipPath {
 	}
 	for i := range out.Radius {
 		if a.Radius[i].Side == style.RadiusLength {
-			out.Radius[i].Length = lerpLength(a.Radius[i].Length, b.Radius[i].Length, t)
+			out.Radius[i].Length = lerpRadius(a.Radius[i].Length, b.Radius[i].Length, t)
 		}
 	}
 	out.At = [2]style.Length{lerpLength(a.At[0], b.At[0], t), lerpLength(a.At[1], b.At[1], t)}
@@ -390,4 +396,162 @@ func lerpClip(a, b *style.ClipPath, t float32) style.ClipPath {
 		}
 	}
 	return out
+}
+
+// lerpRadius is a radius t of the way from a to b, never below zero.
+func lerpRadius(a, b style.Length, t float32) style.Length {
+	l, _ := lerpLength(a, b, t, true)
+	return l
+}
+
+//nolint:gochecknoglobals // lookup table
+var shapeNames = map[style.ShapeKind]string{
+	style.ShapeNone:    "",
+	style.ShapeInset:   kwInset,
+	style.ShapeCircle:  kwCircle,
+	style.ShapeEllipse: "ellipse",
+	style.ShapePolygon: "polygon",
+	style.ShapePath:    "path",
+}
+
+// clipPathValue is c as getComputedStyle writes it: its shape, then its
+// box when one is written.
+func clipPathValue(c style.ClipPath) string {
+	if c.None() {
+		return kwNone
+	}
+	box := shapeBoxName(c.Box)
+	if c.Shape == style.ShapeNone {
+		return box
+	}
+
+	args := shapeArgs(&c)
+	shape := shapeNames[c.Shape] + "(" + args + ")"
+	if c.Box == style.ShapeBoxUnset {
+		return shape
+	}
+	return shape + " " + box
+}
+
+func shapeBoxName(b style.ShapeBox) string {
+	for name, box := range shapeBoxes {
+		if box == b {
+			return name
+		}
+	}
+	return ""
+}
+
+func shapeArgs(c *style.ClipPath) string {
+	switch c.Shape {
+	case style.ShapeInset:
+		return insetArgs(c)
+	case style.ShapeCircle:
+		return ellipseArgs(c, 1)
+	case style.ShapeEllipse:
+		return ellipseArgs(c, 2)
+	case style.ShapePolygon:
+		return polygonArgs(c)
+	case style.ShapePath:
+		return pathArgs(c)
+	case style.ShapeNone:
+	}
+	return ""
+}
+
+// insetArgs are inset()'s sides, then its corners after round unless
+// every one is square.
+func insetArgs(c *style.ClipPath) string {
+	sides := sidesValue(c.Inset.Top, c.Inset.Right, c.Inset.Bottom, c.Inset.Left)
+	r := c.Round
+	square := style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
+	if r.TopLeft == square && r.TopRight == square && r.BottomRight == square && r.BottomLeft == square {
+		return sides
+	}
+
+	widths := sidesValue(r.TopLeft.Width, r.TopRight.Width, r.BottomRight.Width, r.BottomLeft.Width)
+	heights := sidesValue(r.TopLeft.Height, r.TopRight.Height, r.BottomRight.Height, r.BottomLeft.Height)
+	round := sides + " round " + widths
+	if heights == widths {
+		return round
+	}
+	return round + " / " + heights
+}
+
+// sidesValue is four sides written as CSS shortens them: a side left out
+// is the one across from it, or the first.
+func sidesValue(top, right, bottom, left style.Length) string {
+	sides := []style.Length{top, right, bottom, left}
+	switch {
+	case left != right:
+	case bottom != top:
+		sides = sides[:3]
+	case right != top:
+		sides = sides[:2]
+	default:
+		sides = sides[:1]
+	}
+
+	out := make([]string, len(sides))
+	for i, side := range sides {
+		out[i] = lengthValue(side)
+	}
+	return strings.Join(out, " ")
+}
+
+// ellipseArgs are a circle()'s radius or an ellipse()'s two, left out when
+// each is closest-side, then the centre when it was written.
+func ellipseArgs(c *style.ClipPath, radii int) string {
+	var args []string
+	given := c.Radius[:radii]
+	closest := func(r style.ShapeRadius) bool { return r.Side == style.RadiusClosest }
+	if !allOf(given, closest) {
+		for _, r := range given {
+			args = append(args, radiusValue(r))
+		}
+	}
+	if c.AtSet {
+		args = append(args, "at", lengthValue(c.At[0]), lengthValue(c.At[1]))
+	}
+	return strings.Join(args, " ")
+}
+
+func allOf[T any](list []T, ok func(T) bool) bool {
+	for _, v := range list {
+		if !ok(v) {
+			return false
+		}
+	}
+	return true
+}
+
+func radiusValue(r style.ShapeRadius) string {
+	switch r.Side {
+	case style.RadiusClosest:
+		return kwClosestSide
+	case style.RadiusFarthest:
+		return kwFarthestSide
+	case style.RadiusLength:
+	}
+	return lengthValue(r.Length)
+}
+
+func polygonArgs(c *style.ClipPath) string {
+	var points []string
+	if c.EvenOdd {
+		points = append(points, "evenodd")
+	}
+	for _, p := range c.Points {
+		point := lengthValue(p[0]) + " " + lengthValue(p[1])
+		points = append(points, point)
+	}
+	return strings.Join(points, ", ")
+}
+
+func pathArgs(c *style.ClipPath) string {
+	data := `"` + c.Path + `"`
+	if c.EvenOdd {
+		return "evenodd, " + data
+	}
+	return data
 }
