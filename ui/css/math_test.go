@@ -114,7 +114,8 @@ func TestMathFunctionsKeepNaNInfinitiesAndSignedZeros(t *testing.T) {
 	}
 	for _, src := range []string{"calc(NaN * 1px)", "calc(1px * nan)", "round(5px, 0px)", "mod(5px, 0px)",
 		"rem(infinity * 1px, 5px)", "calc(1px * mod(-5, infinity))", "min(NaN * 1px, 5px)",
-		"calc(1px * sqrt(-1))", "calc(1px * asin(2) / 1deg)", "round(infinity * 1px, infinity * 1px)"} {
+		"calc(1px * sqrt(-1))", "calc(1px * asin(2) / 1deg)", "round(infinity * 1px, infinity * 1px)",
+		"calc(1px * (0 / 0))", "calc(0px / 0)", "calc(0px * infinity)", "calc(1px * 0 * NaN)"} {
 		got := resolved(t, src)
 		assert.True(t, math.IsNaN(got), "%s is %v", src, got)
 	}
