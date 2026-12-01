@@ -178,6 +178,14 @@ var (
 		}
 		return fmt.Errorf("expected an integer of 1 or more, found %q", c.String())
 	})
+	// positiveWhole is an integer of 1 or more, or a math function of
+	// numbers, which computes rounded to the nearest integer, 1 at least.
+	positiveWhole = term(func(c Component) error {
+		if c.Kind == Function {
+			return wholeNumber(c)
+		}
+		return positiveInteger(c)
+	})
 	// breakWords are break-before's and break-after's: only avoid, avoid-column and column
 	// act, between columns.
 	breakWords  = []string{"auto", "avoid", "avoid-column", "avoid-page", "column", "page", "left", "right", "always"}
@@ -479,7 +487,7 @@ var checks = map[string]check{
 	"break-inside":                     single(words("auto", "avoid", "avoid-column", "avoid-page")),
 	"break-before":                     single(words(breakWords...)),
 	"break-after":                      single(words(breakWords...)),
-	"orphans":                          single(positiveInteger),
+	"orphans":                          single(positiveWhole),
 	"line-clamp":                       checkLineClamp,
 	"-webkit-line-clamp":               single(either(positiveInteger, words("none"))),
 	"-webkit-box-orient":               single(words("horizontal", "vertical", "inline-axis", "block-axis")),
@@ -488,7 +496,7 @@ var checks = map[string]check{
 	"-webkit-box-direction":            single(words("normal", "reverse")),
 	"-webkit-box-flex":                 single(number),
 	"-webkit-box-ordinal-group":        single(positiveInteger),
-	"widows":                           single(positiveInteger),
+	"widows":                           single(positiveWhole),
 	"aspect-ratio":                     checkAspectRatio,
 	"overflow-x":                       single(words("visible", "hidden", "clip", "auto", "scroll")),
 	"overflow-y":                       single(words("visible", "hidden", "clip", "auto", "scroll")),

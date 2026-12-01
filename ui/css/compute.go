@@ -2196,9 +2196,9 @@ var props = func() map[string]prop {
 		"-webkit-box-ordinal-group": field(func(c *style.Computed) *int { return &c.BoxOrdinal },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
 		"orphans": field(func(c *style.Computed) *int { return &c.Orphans },
-			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
+			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 		"widows": field(func(c *style.Computed) *int { return &c.Widows },
-			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
+			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
 			return &c.Columns, &c.Subgrid.Width
