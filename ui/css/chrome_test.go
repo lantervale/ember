@@ -678,15 +678,15 @@ var everything = func() map[string]func(s *style.Computed) string {
 			b := s.BorderImage.Slice
 			switch {
 			case b.Left != b.Right:
-				return fmt.Sprintf("%s %s %s %s", num(b.Top), num(b.Right), num(b.Bottom), num(b.Left))
+				return fmt.Sprintf("%s %s %s %s", slice(b.Top), slice(b.Right), slice(b.Bottom), slice(b.Left))
 			case b.Bottom != b.Top:
-				return fmt.Sprintf("%s %s %s", num(b.Top), num(b.Right), num(b.Bottom))
+				return fmt.Sprintf("%s %s %s", slice(b.Top), slice(b.Right), slice(b.Bottom))
 			case b.Right != b.Top:
-				return fmt.Sprintf("%s %s", num(b.Top), num(b.Right))
-			case b.Top == 0:
+				return fmt.Sprintf("%s %s", slice(b.Top), slice(b.Right))
+			case b.Top == style.ImageSlice{}:
 				return "100%"
 			}
-			return num(b.Top)
+			return slice(b.Top)
 		},
 		"border-image-repeat": func(s *style.Computed) string {
 			words := map[style.ImageRepeat]string{style.RepeatStretch: "stretch", style.RepeatTile: "repeat",
@@ -790,11 +790,19 @@ func gapCSS(l style.Length) string {
 	return lengthCSS(l)
 }
 
-func aspect(r float32) string {
-	if r == 0 {
+func aspect(r style.Ratio) string {
+	if r.Value() == 0 {
 		return "auto"
 	}
-	return num(r)
+	return num(r.Value())
+}
+
+// slice writes one side of a border image slice, a percentage with its %.
+func slice(s style.ImageSlice) string {
+	if s.Pct {
+		return num(s.V) + "%"
+	}
+	return num(s.V)
 }
 
 func image(src string) string {
