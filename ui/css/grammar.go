@@ -1206,7 +1206,10 @@ var transformArity = map[string][2]int{
 	"translate": {1, 2}, "translatex": {1, 1}, "translatey": {1, 1},
 	"scale": {1, 2}, "scalex": {1, 1}, "scaley": {1, 1},
 	"rotate": {1, 1}, "skew": {1, 2}, "skewx": {1, 1}, "skewy": {1, 1},
-	"matrix": {6, 6},
+	"matrix":     {6, 6},
+	fnTranslateZ: {1, 1}, fnTranslate3D: {3, 3}, fnScaleZ: {1, 1}, fnScale3D: {3, 3},
+	fnRotateX: {1, 1}, fnRotateY: {1, 1}, fnRotateZ: {1, 1}, fnRotate3D: {4, 4},
+	fnPerspective: {1, 1}, fnMatrix3D: {16, 16},
 }
 
 func checkTransform(v []Component) error {
@@ -1220,42 +1223,23 @@ func checkTransform(v []Component) error {
 		name := strings.ToLower(c.Text)
 		ar, ok := transformArity[name]
 		if !ok {
-			return fmt.Errorf("%s() is not a 2D transform", c.Text)
+			return fmt.Errorf("%s() is not a transform function", c.Text)
 		}
 		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 		if len(args) < ar[0] || len(args) > ar[1] {
 			return fmt.Errorf("%s() takes %d to %d arguments", c.Text, ar[0], ar[1])
 		}
-		var arg term
-		switch {
-		case strings.HasPrefix(name, "translate"):
-			arg = lengthPercent
-		case strings.HasPrefix(name, "scale"):
-			arg = dimTerm(allowNumber | allowPercent | noLength)
-		case name == fnMatrix:
-			arg = dimTerm(allowNumber | noLength)
-		default:
-			arg = func(c Component) error { _, err := angle(c); return err }
-		}
-		for _, a := range args {
+		for i, a := range args {
 			if len(a) != 1 {
 				return fmt.Errorf("%s() arguments are separated by commas", c.Text)
 			}
+			arg := transformArg(name, i)
 			if err := arg(a[0]); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
-}
-
-// errThreeD refuses what moves a box along the z axis or turns it out of
-// the page, which ui doesn't draw, as it refuses the 3D transform
-// functions.
-var errThreeD = errors.New("a 3D transform is not drawn")
-
-func zeroLiteral(c Component) bool {
-	return (c.Kind == Number || c.Kind == Dimension) && c.Num == 0
 }
 
 func checkTranslate(v []Component) error {
@@ -1275,16 +1259,13 @@ func checkTranslate(v []Component) error {
 		if err := length(c); err != nil {
 			return err
 		}
-		if !zeroLiteral(c) {
-			return errThreeD
-		}
 	}
 	return nil
 }
 
-// rotation is rotate's angle and the sign its axis gives it, -1 about
-// 0 0 -1; errThreeD about an axis other than z.
-func rotation(v []Component) (Component, float32, error) {
+// rotation is rotate's angle and its axis, z when none is written.
+func rotation(v []Component) (Component, [3]float32, error) {
+	aboutZ := [3]float32{0, 0, 1}
 	isAngle := func(c Component) bool {
 		_, err := angle(c)
 		return err == nil && c.Kind != Number
@@ -1299,28 +1280,33 @@ func rotation(v []Component) (Component, float32, error) {
 		}
 	}
 	if deg.Kind == 0 {
-		return deg, 0, fmt.Errorf("rotate takes an angle, an axis or none")
+		return deg, aboutZ, fmt.Errorf("rotate takes an angle, an axis or none")
 	}
 	switch {
-	case len(axis) == 0 || len(axis) == 1 && isWord(axis[0], "z"):
-		return deg, 1, nil
-	case len(axis) == 1 && isWord(axis[0], "x", "y"):
-		return deg, 0, errThreeD
+	case len(axis) == 0:
+		return deg, aboutZ, nil
 	case len(axis) == 1:
-		return deg, 0, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
-	}
-	for _, c := range axis {
-		if c.Kind != Number {
-			return deg, 0, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", c.String())
+		named, ok := namedAxes[strings.ToLower(axis[0].Text)]
+		if axis[0].Kind != Ident || !ok {
+			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
 		}
+		return deg, named, nil
 	}
-	if axis[0].Num != 0 || axis[1].Num != 0 || axis[2].Num == 0 {
-		return deg, 0, errThreeD
+	var out [3]float32
+	for i, c := range axis {
+		if c.Kind != Number {
+			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", c.String())
+		}
+		out[i] = float32(c.Num)
 	}
-	if axis[2].Num < 0 {
-		return deg, -1, nil
-	}
-	return deg, 1, nil
+	return deg, out, nil
+}
+
+//nolint:gochecknoglobals // lookup table
+var namedAxes = map[string][3]float32{
+	"x": {1, 0, 0},
+	"y": {0, 1, 0},
+	"z": {0, 0, 1},
 }
 
 func checkRotate(v []Component) error {
@@ -1338,12 +1324,9 @@ func checkScale(v []Component) error {
 	if len(v) > 3 {
 		return fmt.Errorf("scale takes up to three numbers")
 	}
-	for i, c := range v {
+	for _, c := range v {
 		if err := dimTerm(allowNumber | allowPercent | noLength)(c); err != nil {
 			return err
-		}
-		if i == 2 && !(c.Kind == Number && c.Num == 1 || c.Kind == Percentage && c.Num == 100) {
-			return errThreeD
 		}
 	}
 	return nil

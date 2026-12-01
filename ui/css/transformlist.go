@@ -3,36 +3,37 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
 var _ = writes("transform", transformText, always)
 
 // transformText is transform as getComputedStyle writes it: its functions
-// made one matrix(); "" while a translation holds a percentage, which
-// only the box's size resolves.
+// made one matrix(), or matrix3d() when it moves the box out of the
+// page; "" while a translation holds a percentage, which only the box's
+// size resolves.
 func transformText(s *style.Computed) string {
 	if len(s.Transform) == 0 {
 		return kwNone
 	}
-	for _, op := range s.Transform {
-		if op.Kind == style.Translate && (op.X.IsPercent || op.Y.IsPercent) {
-			return ""
-		}
+	m, ok := listMatrix(s.Transform)
+	if !ok {
+		return ""
 	}
 
-	m := geom.Identity2D()
-	for _, op := range s.Transform {
-		m = m.Mul(op.At(geom.Vec2{}))
+	if m.Is2D() {
+		entries := []float64{m[0], m[1], m[4], m[5], m[12], m[13]}
+		return "matrix(" + matrixEntries(entries) + ")"
 	}
+	return "matrix3d(" + matrixEntries(m[:]) + ")"
+}
 
-	entries := []float32{m.X.X, m.X.Y, m.Y.X, m.Y.Y, m.Origin.X, m.Origin.Y}
+func matrixEntries(entries []float64) string {
 	written := make([]string, len(entries))
 	for i, v := range entries {
-		written[i] = decimal(snapped(v))
+		written[i] = decimal(snapped(float32(v)))
 	}
-	return "matrix(" + strings.Join(written, ", ") + ")"
+	return strings.Join(written, ", ")
 }
 
 // snapped is v with the float noise round zero taken off, as a turn by

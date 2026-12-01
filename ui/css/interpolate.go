@@ -6,6 +6,7 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -473,7 +474,8 @@ var translations = interp[style.Translation]{
 		a, b = translation(a), translation(b)
 		x, okX := lerpLength(a.X, b.X, t, false)
 		y, okY := lerpLength(a.Y, b.Y, t, false)
-		return style.Translation{X: x, Y: y, Set: true}, okX && okY
+		z := lerpf(a.Z, b.Z, t)
+		return style.Translation{X: x, Y: y, Z: z, Set: true}, okX && okY
 	},
 	equal: same[style.Translation],
 	add: func(a, b style.Translation, _ bool) (style.Translation, bool) {
@@ -485,7 +487,7 @@ var translations = interp[style.Translation]{
 		}
 		x, okX := addLength(a.X, b.X)
 		y, okY := addLength(a.Y, b.Y)
-		return style.Translation{X: x, Y: y, Set: true}, okX && okY
+		return style.Translation{X: x, Y: y, Z: a.Z + b.Z, Set: true}, okX && okY
 	},
 }
 
@@ -496,21 +498,15 @@ func translation(t style.Translation) style.Translation {
 	return style.Translation{X: style.Px(0), Y: style.Px(0), Set: true}
 }
 
-// rotations interpolate rotate's angle, none as 0deg, and add it up
-// either way.
+// rotations interpolate rotate's angle about one axis, none as 0deg, and
+// turn between two axes by the shortest way (rotate3d.go); added, they
+// sum about one axis and follow each other about two.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var rotations = interp[style.Rotation]{
-	lerp: func(a, b style.Rotation, t float32) (style.Rotation, bool) {
-		if !a.Set && !b.Set {
-			return a, true
-		}
-		return style.Rotation{Deg: lerpf(a.Deg, b.Deg, t), Set: true}, true
-	},
+	lerp:  lerpRotation,
 	equal: same[style.Rotation],
-	add: func(a, b style.Rotation, _ bool) (style.Rotation, bool) {
-		return style.Rotation{Deg: a.Deg + b.Deg, Set: a.Set || b.Set}, true
-	},
+	add:   addRotation,
 }
 
 // scalings interpolate scale's factors, none as 1 1; added or accumulated
@@ -523,7 +519,10 @@ var scalings = interp[style.Scaling]{
 			return a, true
 		}
 		a, b = scaling(a), scaling(b)
-		return style.Scaling{X: lerpf(a.X, b.X, t), Y: lerpf(a.Y, b.Y, t), Set: true}, true
+		x := lerpf(a.X, b.X, t)
+		y := lerpf(a.Y, b.Y, t)
+		z := lerpf(a.Z, b.Z, t)
+		return style.Scaling{X: x, Y: y, Z: z, Set: true}, true
 	},
 	equal: same[style.Scaling],
 	add: func(a, b style.Scaling, _ bool) (style.Scaling, bool) {
@@ -531,7 +530,7 @@ var scalings = interp[style.Scaling]{
 			return a, true
 		}
 		a, b = scaling(a), scaling(b)
-		return style.Scaling{X: a.X * b.X, Y: a.Y * b.Y, Set: true}, true
+		return style.Scaling{X: a.X * b.X, Y: a.Y * b.Y, Z: a.Z * b.Z, Set: true}, true
 	},
 }
 
@@ -539,7 +538,7 @@ func scaling(s style.Scaling) style.Scaling {
 	if s.Set {
 		return s
 	}
-	return style.Scaling{X: 1, Y: 1, Set: true}
+	return style.Scaling{X: 1, Y: 1, Z: 1, Set: true}
 }
 
 // addTransforms puts b's functions after a's; accumulated, two lists of
@@ -559,16 +558,26 @@ func addTransforms(a, b []style.TransformOp, accumulate bool) ([]style.Transform
 func accumulateOp(a, b style.TransformOp) style.TransformOp {
 	switch a.Kind {
 	case style.Translate:
-		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y)}
+		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y), Depth: a.Depth + b.Depth}
 	case style.ScaleOp:
-		return style.TransformOp{Kind: style.ScaleOp, A: [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}}
+		factors := [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}
+		return style.TransformOp{Kind: style.ScaleOp, A: factors, Depth: a.Depth + b.Depth}
+	case style.Rotate:
+		turn, _ := addRotation(turnOfOp(a), turnOfOp(b), true)
+		return style.TransformOp{Kind: style.Rotate, A: [6]float32{turn.Deg * math.Pi / 180}, Axis: turn.Axis}
+	case style.Matrix3D:
+		ma, _ := a.Matrix4(geom.Vec2{}, true)
+		mb, _ := b.Matrix4(geom.Vec2{}, true)
+		return matrix3DOp(ma.Times(mb))
+	case style.Perspective:
+		return b
 	case style.Matrix:
 		x, y := decompose(a.A), decompose(b.A)
 		return style.TransformOp{Kind: style.Matrix, A: recompose(decomposed{
 			tx: x.tx + y.tx, ty: x.ty + y.ty, angle: x.angle + y.angle, sx: x.sx + y.sx - 1, sy: x.sy + y.sy - 1,
 			k: x.k + y.k,
 		})}
-	case style.Rotate, style.Skew:
+	case style.Skew:
 		// angle by angle, as below
 	}
 	out := style.TransformOp{Kind: a.Kind}
