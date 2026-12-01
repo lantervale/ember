@@ -48,6 +48,7 @@ func TestOffsetPropertiesRefuseWhatChromeDoes(t *testing.T) {
 		"offset-path: ray(0deg 1px)", "offset-path: ray(closest-side)", "offset-path: ray(0deg) ray(1deg)",
 		"offset-path: url(#p)", "offset-position: 1px 2px 3px", "offset-anchor: normal",
 		"offset-rotate: auto reverse", "offset-rotate: 10px",
+		`offset-path: path(nonzero, "M 0 0 H 100")`, `offset-path: path(evenodd, "M 0 0 H 100")`,
 	} {
 		_, warns := Parse("t.css", "div { "+decl+" }")
 		if len(warns) != 1 {
