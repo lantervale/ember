@@ -684,37 +684,22 @@ var imageWidths = sides(interp[style.ImageWidth]{
 })
 
 // trackLists interpolates grid-template-columns and -rows: two lists of
-// the same repeats of as many tracks, size by size; their line names
-// flip halfway.
+// the same repeats of as many tracks, track by track (lerpTrack); their
+// line names flip halfway. Two such lists add up track by track too.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var trackLists = interp[[]style.TrackRepeat]{
 	lerp: func(a, b []style.TrackRepeat, t float32) ([]style.TrackRepeat, bool) {
-		if len(a) != len(b) || len(a) == 0 {
-			return a, false
-		}
 		names := a
 		if t >= 0.5 {
 			names = b
 		}
-		out := make([]style.TrackRepeat, len(a))
-		for i := range a {
-			x, y := a[i], b[i]
-			if x.Count != y.Count || len(x.Tracks) != len(y.Tracks) {
-				return a, false
-			}
-			out[i] = style.TrackRepeat{Count: x.Count, Tracks: make([]style.Track, len(x.Tracks)),
-				Names: names[i].Names, Before: names[i].Before, After: names[i].After}
-			for k := range x.Tracks {
-				lo, okLo := lerpLength(x.Tracks[k].Min, y.Tracks[k].Min, t, true)
-				hi, okHi := lerpLength(x.Tracks[k].Max, y.Tracks[k].Max, t, true)
-				if !okLo || !okHi {
-					return a, false
-				}
-				out[i].Tracks[k] = style.Track{Min: lo, Max: hi}
-			}
-		}
-		return out, true
+		return pairTrackLists(a, b, names, func(x, y style.Track) (style.Track, bool) {
+			return lerpTrack(x, y, t)
+		})
+	},
+	add: func(a, b []style.TrackRepeat, _ bool) ([]style.TrackRepeat, bool) {
+		return pairTrackLists(a, b, b, addTrack)
 	},
 	equal: func(a, b []style.TrackRepeat) bool {
 		return slices.EqualFunc(a, b, func(x, y style.TrackRepeat) bool {
@@ -723,6 +708,92 @@ var trackLists = interp[[]style.TrackRepeat]{
 				slices.Equal(x.Before, y.Before) && slices.Equal(x.After, y.After)
 		})
 	},
+}
+
+// pairTrackLists combines a's tracks with b's, one by one, the line
+// names names has: false where the two lists have not the same repeats
+// of as many tracks, or where two tracks don't combine.
+func pairTrackLists(
+	a, b, names []style.TrackRepeat,
+	combine func(x, y style.Track) (style.Track, bool),
+) ([]style.TrackRepeat, bool) {
+	if len(a) != len(b) || len(a) == 0 {
+		return a, false
+	}
+	out := make([]style.TrackRepeat, len(a))
+	for i := range a {
+		x, y := a[i], b[i]
+		if x.Count != y.Count || len(x.Tracks) != len(y.Tracks) {
+			return a, false
+		}
+		out[i] = style.TrackRepeat{
+			Count:  x.Count,
+			Tracks: make([]style.Track, len(x.Tracks)),
+			Names:  names[i].Names,
+			Before: names[i].Before,
+			After:  names[i].After,
+		}
+		for k := range x.Tracks {
+			track, ok := combine(x.Tracks[k], y.Tracks[k])
+			if !ok {
+				return a, false
+			}
+			out[i].Tracks[k] = track
+		}
+	}
+	return out, true
+}
+
+// lerpTrack interpolates two tracks of one kind, two sizes or two
+// minmax(), as Chrome does: each breadth by lerpBreadth. A size and a
+// minmax() don't interpolate.
+func lerpTrack(a, b style.Track, t float32) (style.Track, bool) {
+	if isMinmax(a) != isMinmax(b) {
+		return a, false
+	}
+	lo := lerpBreadth(a.Min, b.Min, t)
+	hi := lerpBreadth(a.Max, b.Max, t)
+	return style.Track{Min: lo, Max: hi}, true
+}
+
+// addTrack adds two tracks of one kind breadth by breadth; keywords
+// don't add up.
+func addTrack(a, b style.Track) (style.Track, bool) {
+	if isMinmax(a) != isMinmax(b) {
+		return a, false
+	}
+	lo, loOK := addLength(a.Min, b.Min)
+	hi, hiOK := addLength(a.Max, b.Max)
+	return style.Track{Min: lo, Max: hi}, loOK && hiOK
+}
+
+// isMinmax reports whether the track is a minmax(): a size is its own
+// minimum and maximum.
+func isMinmax(track style.Track) bool { return track.Min != track.Max }
+
+// lerpBreadth interpolates two breadths of a track: lengths and
+// percentages together, flexible ones together, fit-content() by its
+// limit. Two others flip halfway, alone, the rest of the list moving.
+func lerpBreadth(a, b style.Length, t float32) style.Length {
+	if a.Kind == style.FitContent && b.Kind == style.FitContent {
+		return lerpFitContent(a, b, t)
+	}
+	if l, ok := lerpLength(a, b, t, true); ok {
+		return l
+	}
+	if t < 0.5 {
+		return a
+	}
+	return b
+}
+
+// lerpFitContent interpolates the limits of two fit-content().
+func lerpFitContent(a, b style.Length, t float32) style.Length {
+	a.Kind = style.Fixed
+	b.Kind = style.Fixed
+	limit, _ := lerpLength(a, b, t, true)
+	limit.Kind = style.FitContent
+	return limit
 }
 
 // visibility flips as CSS has it: visible all along the interval while

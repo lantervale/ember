@@ -3212,8 +3212,8 @@ func (x *ctx) track(c Component) style.Track {
 }
 
 // templateTracks is grid-template-columns or -rows, whether subgrid
-// beside its tracks: two track lists interpolate as trackLists, a
-// subgrid flips.
+// beside its tracks: two track lists interpolate and add up as
+// trackLists, a subgrid flips.
 func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
@@ -3248,6 +3248,19 @@ func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) pro
 				at, as := get(a)
 				bt, bs := get(b)
 				return *as == *bs && trackLists.equal(*at, *bt)
+			},
+			add: func(dst, a, b *style.Computed, accumulate bool) bool {
+				at, as := get(a)
+				bt, bs := get(b)
+				if *as || *bs {
+					return false
+				}
+				v, ok := trackLists.add(*at, *bt, accumulate)
+				if ok {
+					dt, ds := get(dst)
+					*dt, *ds = v, false
+				}
+				return ok
 			},
 		},
 	}
