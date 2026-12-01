@@ -235,17 +235,18 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 
 func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 	cases := map[string]string{
-		"lab(20 0 10/50%)":              "lab(20 0 10 / 0.5)",
-		"lab(400 0 10 / 1)":             "lab(100 0 10)",
-		"LCH(10 20 1.28rad)":            "lch(10 20 73.3386)",
-		"lch(20 -20 -340deg / 110%)":    "lch(20 0 20)",
-		"oklab(0.5 -0.1 0.1 / -10%)":    "oklab(0.5 -0.1 0.1 / 0)",
-		"oklch(none 0.2 none / none)":   "oklch(none 0.2 none / none)",
-		"color(srgb 10% .2 25%)":        "color(srgb 0.1 0.2 0.25)",
-		"color(xyz 0.1 0.2 0.3 / 0.25)": "color(xyz-d65 0.1 0.2 0.3 / 0.25)",
-		"color(display-p3 1.5 0 none)":  "color(display-p3 1.5 0 none)",
-		"color(srgb 400% 0 10 / 50%)":   "color(srgb 4 0 10 / 0.5)",
-		"lab(from red l a b)":           "lab(from red l a b)",
+		"lab(20 0 10/50%)":                     "lab(20 0 10 / 0.5)",
+		"lab(400 0 10 / 1)":                    "lab(100 0 10)",
+		"LCH(10 20 1.28rad)":                   "lch(10 20 73.3386)",
+		"lch(20 -20 -340deg / 110%)":           "lch(20 0 20)",
+		"oklab(0.5 -0.1 0.1 / -10%)":           "oklab(0.5 -0.1 0.1 / 0)",
+		"oklch(none 0.2 none / none)":          "oklch(none 0.2 none / none)",
+		"color(srgb 10% .2 25%)":               "color(srgb 0.1 0.2 0.25)",
+		"color(xyz 0.1 0.2 0.3 / 0.25)":        "color(xyz-d65 0.1 0.2 0.3 / 0.25)",
+		"color(display-p3 1.5 0 none)":         "color(display-p3 1.5 0 none)",
+		"color(display-p3-linear 0.3 0.5 0.7)": "color(display-p3-linear 0.3 0.5 0.7)",
+		"color(srgb 400% 0 10 / 50%)":          "color(srgb 4 0 10 / 0.5)",
+		"lab(from red l a b)":                  "lab(from red l a b)",
 	}
 	for written, want := range cases {
 		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))

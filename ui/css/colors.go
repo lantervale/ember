@@ -14,6 +14,7 @@ const (
 	spaceSRGB space = iota
 	spaceSRGBLinear
 	spaceDisplayP3
+	spaceDisplayP3Linear
 	spaceA98
 	spaceProPhoto
 	spaceRec2020
@@ -59,7 +60,8 @@ var (
 	xyzInfo = spaceInfo{names: [3]string{"x", "y", "z"}, pct: [3]float64{1, 1, 1},
 		kind: [3]channelKind{chanRed, chanGreen, chanBlue}}
 	spaces = [...]spaceInfo{
-		spaceSRGB: rgbInfo, spaceSRGBLinear: rgbInfo, spaceDisplayP3: rgbInfo, spaceA98: rgbInfo,
+		spaceSRGB: rgbInfo, spaceSRGBLinear: rgbInfo, spaceDisplayP3: rgbInfo, spaceDisplayP3Linear: rgbInfo,
+		spaceA98:      rgbInfo,
 		spaceProPhoto: rgbInfo, spaceRec2020: rgbInfo, spaceXYZD50: xyzInfo, spaceXYZD65: xyzInfo,
 		spaceLab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{100, 125, 125}, fn: fnLab,
 			kind: [3]channelKind{chanLightness, chanOpposingA, chanOpposingB}},
@@ -77,8 +79,10 @@ var (
 	// predefinedSpaces are color()'s spaces by name, and the spaces color-mix()
 	// interpolates in besides the functions' own.
 	predefinedSpaces = map[string]space{
-		"srgb": spaceSRGB, "srgb-linear": spaceSRGBLinear, "display-p3": spaceDisplayP3, "a98-rgb": spaceA98,
-		"prophoto-rgb": spaceProPhoto, "rec2020": spaceRec2020, "xyz": spaceXYZD65, "xyz-d50": spaceXYZD50,
+		"srgb": spaceSRGB, "srgb-linear": spaceSRGBLinear, "display-p3": spaceDisplayP3,
+		"display-p3-linear": spaceDisplayP3Linear,
+		"a98-rgb":           spaceA98,
+		"prophoto-rgb":      spaceProPhoto, "rec2020": spaceRec2020, "xyz": spaceXYZD65, "xyz-d50": spaceXYZD50,
 		"xyz-d65": spaceXYZD65,
 	}
 	functionSpaces = map[string]space{
@@ -114,7 +118,8 @@ func (c colour) polar() int {
 		return 2
 	case spaceHSL, spaceHWB:
 		return 0
-	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65,
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceDisplayP3Linear, spaceA98, spaceProPhoto, spaceRec2020,
+		spaceXYZD50, spaceXYZD65,
 		spaceLab, spaceOklab:
 	}
 	return -1
@@ -331,7 +336,8 @@ func (c *colour) clampChannels() {
 		c.ch[1] = max(c.ch[1], 0)
 	case spaceHSL:
 		c.ch[1] = max(c.ch[1], 0)
-	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65,
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceDisplayP3Linear, spaceA98, spaceProPhoto, spaceRec2020,
+		spaceXYZD50, spaceXYZD65,
 		spaceHWB:
 	}
 	if c.polar() >= 0 {
@@ -701,7 +707,8 @@ func (c colour) powerless() bool {
 		return math.Abs(c.ch[1]) <= eps
 	case spaceHWB:
 		return c.ch[1]+c.ch[2] >= 100-eps
-	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65,
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceDisplayP3Linear, spaceA98, spaceProPhoto, spaceRec2020,
+		spaceXYZD50, spaceXYZD65,
 		spaceLab, spaceOklab:
 	}
 	return false
@@ -832,6 +839,8 @@ func (c colour) xyz() [3]float64 {
 		return srgbToXYZ.apply(v)
 	case spaceDisplayP3:
 		return p3ToXYZ.apply(each(v, srgbToLinear))
+	case spaceDisplayP3Linear:
+		return p3ToXYZ.apply(v)
 	case spaceA98:
 		return a98ToXYZ.apply(each(v, func(x float64) float64 {
 			return signed(x, func(a float64) float64 { return math.Pow(a, 563.0/256) })
@@ -883,6 +892,8 @@ func fromXYZ(sp space, v [3]float64) [3]float64 {
 		return xyzToSRGB.apply(v)
 	case spaceDisplayP3:
 		return each(xyzToP3.apply(v), linearToSRGB)
+	case spaceDisplayP3Linear:
+		return xyzToP3.apply(v)
 	case spaceA98:
 		return each(xyzToA98.apply(v), func(x float64) float64 {
 			return signed(x, func(a float64) float64 { return math.Pow(a, 256.0/563) })
@@ -1027,8 +1038,10 @@ func srgbToHWB(v [3]float64) [3]float64 {
 
 //nolint:gochecknoglobals // color()'s spaces by their canonical names
 var colorSpaceNames = [...]string{
-	spaceSRGB: "srgb", spaceSRGBLinear: "srgb-linear", spaceDisplayP3: "display-p3", spaceA98: "a98-rgb",
-	spaceProPhoto: "prophoto-rgb", spaceRec2020: "rec2020", spaceXYZD50: "xyz-d50", spaceXYZD65: "xyz-d65",
+	spaceSRGB: "srgb", spaceSRGBLinear: "srgb-linear", spaceDisplayP3: "display-p3",
+	spaceDisplayP3Linear: "display-p3-linear",
+	spaceA98:             "a98-rgb",
+	spaceProPhoto:        "prophoto-rgb", spaceRec2020: "rec2020", spaceXYZD50: "xyz-d50", spaceXYZD65: "xyz-d65",
 }
 
 // computed writes c as its space's function does a computed colour: its
