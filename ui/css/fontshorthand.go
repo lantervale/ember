@@ -15,6 +15,9 @@ var (
 // in that order, the size, the line height after " / " unless normal,
 // and the family list.
 func fontForm(v []Component) string {
+	if keyword, ok := systemFontForm(v); ok {
+		return keyword
+	}
 	given := items(v)
 	long := map[string][]Component{}
 	if err := expandFont(given, long); err != nil {

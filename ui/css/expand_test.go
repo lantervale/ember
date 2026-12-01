@@ -142,7 +142,7 @@ func TestValidate(t *testing.T) {
 		}
 	}
 	bad := map[string][]string{
-		"font": {"georgia", "12px", "italic georgia", "12px/ georgia", "small-caps small-caps 12px georgia", "caption"},
+		"font": {"georgia", "12px", "italic georgia", "12px/ georgia", "small-caps small-caps 12px georgia", "tooltip"},
 		"font-variant": {"small-caps petite-caps", "none common-ligatures", "tabular-nums proportional-nums",
 			"sub-pixel"},
 		"background-repeat": {"repeat-z", "repeat repeat repeat"},
