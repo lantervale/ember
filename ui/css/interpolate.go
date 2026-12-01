@@ -33,13 +33,15 @@ const (
 // compares the two values. add writes into dst a's value with b's added
 // to it, or accumulated, as animation-composition has them, and reports
 // false where they don't add up: b's then replaces a's. current is the
-// CurrentColorFields bit of a colour that may be currentColor.
+// CurrentColorFields bit of a colour that may be currentColor. text writes
+// its value as getComputedStyle reads it while it moves (moving.go).
 type anim struct {
 	kind    animKind
 	lerp    func(dst, a, b *style.Computed, t float32) bool
 	equal   func(a, b *style.Computed) bool
 	add     func(dst, a, b *style.Computed, accumulate bool) bool
 	current style.CurrentColorFields
+	text    func(s *style.Computed) string
 }
 
 // moves reports whether the longhand interpolates.
@@ -74,10 +76,11 @@ func flips[T any]() interp[T] { return interp[T]{} }
 // on is h for the field get reads.
 func (h interp[T]) on(get func(*style.Computed) *T) anim {
 	if h.lerp == nil {
-		return anim{kind: discrete}
+		return anim{kind: discrete, text: textOf(get)}
 	}
 	return anim{
 		kind: interpolated,
+		text: textOf(get),
 		lerp: func(dst, a, b *style.Computed, t float32) bool {
 			v, ok := h.lerp(*get(a), *get(b), t)
 			if ok {

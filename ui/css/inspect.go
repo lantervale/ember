@@ -395,6 +395,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 			out[name] = from[name]
 		}
 	}
+	t.moved(n, names, out)
 	return out
 }
 
