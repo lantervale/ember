@@ -358,6 +358,10 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		known = known.withAspectRatio(stretchRatio).mClamp(minSize, maxSize)
 	}
 	final := t.oofMeasured(n, known, area, availSpace, minSize, maxSize)
+	if st.Size.Width.Sized {
+		sizedW := sizedLength(st.Size.Width, final.w, adj.w, area.w)
+		final.w = mClamp(sizedW, minSize.w, maxSize.w)
+	}
 
 	out := t.computeChild(n, input{
 		run:             performLayout,
