@@ -548,6 +548,8 @@ var checks = map[string]check{
 	"empty-cells":     single(words("show", "hide")),
 	"table-layout":    single(words("auto", "fixed")),
 	"text-align":      single(textAlign),
+	propTextAlignLast: single(words(alignLastWords...)),
+	propTextJustify:   single(words(justifyWords...)),
 	"direction":       single(words("ltr", "rtl")),
 	propWritingMode: single(words("horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr",
 		"lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl")),

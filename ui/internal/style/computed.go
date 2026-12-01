@@ -1000,7 +1000,11 @@ type Text struct {
 	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
-	WhiteSpace      WhiteSpace
+	// AlignLast is text-align-last and Justify text-justify, each its
+	// computed keyword; nothing lays them out yet.
+	AlignLast  string
+	Justify    string
+	WhiteSpace WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.
