@@ -1189,6 +1189,27 @@ func (t *Text) WrapsAnywhere() bool { return t.BreakWord || t.WordBreak == WordB
 // widths: overflow-wrap: anywhere, word-break: break-word.
 func (t *Text) MinAnywhere() bool { return t.BreakAnywhere || t.WordBreak == WordBreakBreakWord }
 
+// RuleBreak is where a gap rule is cut (CSS Gaps): normal, none or
+// intersection.
+type RuleBreak uint8
+
+const (
+	RuleBreakNormal RuleBreak = iota
+	RuleBreakNone
+	RuleBreakIntersection
+)
+
+// RuleItems is beside which items a gap rule shows (CSS Gaps): normal,
+// all, around or between.
+type RuleItems uint8
+
+const (
+	RuleItemsNormal RuleItems = iota
+	RuleItemsAll
+	RuleItemsAround
+	RuleItemsBetween
+)
+
 type BorderStyle uint8
 
 const (
@@ -1433,7 +1454,18 @@ type Look struct {
 	RowRuleWidth float32
 	RowRuleStyle BorderStyle
 	RowRuleColor color.Color
-	Opacity      float32
+	// ColumnRuleBreak and RowRuleBreak are column-rule-break and
+	// row-rule-break: where a gap rule is cut.
+	ColumnRuleBreak RuleBreak
+	RowRuleBreak    RuleBreak
+	// ColumnRuleItems and RowRuleItems are column-rule-visibility-items and
+	// row-rule-visibility-items: beside which items a gap rule shows.
+	ColumnRuleItems RuleItems
+	RowRuleItems    RuleItems
+	// ColumnOverRow is rule-overlap: column-over-row, the column rules
+	// drawn over the row rules where they cross.
+	ColumnOverRow bool
+	Opacity       float32
 	// Visible is visibility: visible, and Collapse visibility: collapse,
 	// which takes a table's row or column out with its room.
 	Visible  bool
