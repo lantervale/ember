@@ -27,6 +27,8 @@ var logical = func() map[string]string {
 		"overscroll-behavior-inline":    propOverscrollX, "overscroll-behavior-block": propOverscrollY,
 		"border-start-start-radius": "border-top-left-radius", "border-start-end-radius": "border-top-right-radius",
 		"border-end-start-radius": "border-bottom-left-radius", "border-end-end-radius": "border-bottom-right-radius",
+		"corner-start-start-shape": "corner-top-left-shape", "corner-start-end-shape": "corner-top-right-shape",
+		"corner-end-start-shape": "corner-bottom-left-shape", "corner-end-end-shape": "corner-bottom-right-shape",
 	}
 	for side, physical := range map[string]string{
 		"block-start": "top", "block-end": "bottom", "inline-start": "left", "inline-end": "right",
@@ -52,7 +54,8 @@ var flowShorthands = func() map[string]bool {
 		shortScrollPaddingInline: true, shortScrollMarginInline: true, shortPaddingBlock: true, shortMarginBlock: true,
 		shortInsetBlock: true, shortScrollPaddingBlock: true, shortScrollMarginBlock: true}
 	for name := range shorthands {
-		if strings.HasPrefix(name, "border-inline") || strings.HasPrefix(name, "border-block") {
+		logicalCorners := strings.HasPrefix(name, "corner-block") || strings.HasPrefix(name, "corner-inline")
+		if strings.HasPrefix(name, "border-inline") || strings.HasPrefix(name, "border-block") || logicalCorners {
 			m[name] = true
 		}
 	}

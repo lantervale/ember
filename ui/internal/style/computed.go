@@ -1635,7 +1635,10 @@ type Look struct {
 	// edges are drawn, side by side.
 	BorderImageWidth Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
-	Radius        Corners[Size[Length]]
+	Radius Corners[Size[Length]]
+	// CornerShapes are corner-shape: each corner's superellipse exponent,
+	// 1 a round corner, infinite a square one.
+	CornerShapes  Corners[float32]
 	Shadows       []Shadow
 	OutlineWidth  float32
 	OutlineStyle  BorderStyle

@@ -45,6 +45,7 @@ func initialStyle() style.Computed {
 	c.PerspectiveOrigin = c.TransformOrigin
 	c.AccentAuto, c.CaretAuto = true, true
 	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
+	c.CornerShapes = style.Corners[float32]{TopLeft: 1, TopRight: 1, BottomRight: 1, BottomLeft: 1}
 	noInset := style.RuleInset{Length: style.Px(0)}
 	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
@@ -2749,6 +2750,7 @@ var props = func() map[string]prop {
 	for name, get := range insetLonghands {
 		m[name] = ruleInsetField(get)
 	}
+	maps.Copy(m, cornerShapeProps())
 	return m
 }()
 

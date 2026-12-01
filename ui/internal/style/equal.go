@@ -282,6 +282,7 @@ func (l *Look) equal(o *Look) bool {
 		l.BorderImageRepeat == o.BorderImageRepeat &&
 		l.BorderImageWidth == o.BorderImageWidth &&
 		l.Radius == o.Radius &&
+		l.CornerShapes == o.CornerShapes &&
 		sameSlice(l.Shadows, o.Shadows) &&
 		l.OutlineWidth == o.OutlineWidth &&
 		l.OutlineStyle == o.OutlineStyle &&
