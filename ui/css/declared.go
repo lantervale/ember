@@ -220,6 +220,9 @@ func specifiedComponent(name string, c Component) string {
 		if written, ok := ownSpace(c); ok {
 			return written.Text
 		}
+		if fn == fnURL {
+			return urlSpecified(name, c)
+		}
 		args := c.Args
 		if fn == fnAnchor || fn == fnAnchorSize {
 			args = nameFirst(args)

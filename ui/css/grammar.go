@@ -151,8 +151,11 @@ var (
 		return err
 	})
 	urlTerm = term(func(c Component) error {
-		if c.Kind == URL || c.Kind == Function && strings.EqualFold(c.Text, "url") {
+		if c.Kind == URL {
 			return nil
+		}
+		if c.Kind == Function && strings.EqualFold(c.Text, "url") {
+			return checkURLParams(c)
 		}
 		return fmt.Errorf("expected url(), found %q", c.String())
 	})

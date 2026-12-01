@@ -74,3 +74,23 @@ func TestASubstitutionFunctionKeepsItsEscapes(t *testing.T) {
 		assert.Equal(t, value, decls[0].Specified(), src)
 	}
 }
+
+// A url()'s param() modifier is written as Chrome writes it: its type as
+// <type>, type() kept only round more than one, and a type CSS does not
+// know refused. From WPT's url-modifier-param-typed.
+func TestAURLParamIsWrittenAsChromeWritesIt(t *testing.T) {
+	for src, want := range map[string]string{
+		`url("icon.svg" param(--c <color>: green))`:       `url("icon.svg" param(--c <color>: green))`,
+		`url("icon.svg" param(--c type(<color>): green))`: `url("icon.svg" param(--c <color>: green))`,
+		`url("icon.svg" param(--c: green))`:               `url("icon.svg" param(--c: green))`,
+		`url("icon.svg" param(--c type(<color> | <length>): green))`: `url("icon.svg" ` +
+			`param(--c type(<color> | <length>): green))`,
+	} {
+		decls, warns := ParseInline("background-image: "+src, Browser())
+		if assert.Len(t, decls, 1, src) && assert.Empty(t, warns, src) {
+			assert.Equal(t, want, decls[0].Specified(), src)
+		}
+	}
+	_, warns := ParseInline(`background-image: url("icon.svg" param(--c <notatype>: green))`, Browser())
+	assert.NotEmpty(t, warns, "an unknown type")
+}
