@@ -18,3 +18,20 @@ func borderImageSliceText(s *style.Computed) string { return imageSliceText(s.Bo
 func borderImageWidthText(s *style.Computed) string { return imageWidthsText(s.BorderImageWidth) }
 
 func borderImageRepeatText(s *style.Computed) string { return imageRepeatText(s.BorderImageRepeat) }
+
+// borderImageSource is border-image-source: a picture by its address, or
+// a gradient, kept as a background image's is (backgroundImage).
+func borderImageSource() prop {
+	return prop{
+		set: func(x *ctx, v []Component) {
+			img := backgroundImage(x, v)
+			x.c.BorderImage.Source = img.Source
+			x.c.BorderImage.Gradient = img.Gradient
+		},
+		inherit: func(dst, src *style.Computed) {
+			dst.BorderImage.Source = src.BorderImage.Source
+			dst.BorderImage.Gradient = src.BorderImage.Gradient
+		},
+		anim: anim{kind: discrete},
+	}
+}
