@@ -2394,6 +2394,8 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineShift: field(func(c *style.Computed) *style.BaselineShift { return &c.Baseline.Shift },
 			baselineShiftOf, baselineShiftMoving),
+		propWhiteSpaceTrim: field(func(c *style.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
+			flips[string]()),
 		"text-align": keyword(func(c *style.Computed) *style.TextAlign { return &c.TextAlign },
 			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
 				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,

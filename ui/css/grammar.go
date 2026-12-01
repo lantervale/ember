@@ -566,6 +566,7 @@ var checks = map[string]check{
 	propBaselineSource:    single(words(baselineSourceWords...)),
 	propBaselineShift:     single(either(lengthPercent, words(baselineShiftWords...))),
 	"direction":           single(words("ltr", "rtl")),
+	propWhiteSpaceTrim:    checkWhiteSpaceTrim,
 	propWritingMode: single(words("horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr",
 		"lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl")),
 	"text-orientation":     single(words("mixed", "upright", "sideways", "sideways-right")),
