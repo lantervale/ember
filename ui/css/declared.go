@@ -217,7 +217,11 @@ func specifiedComponent(name string, c Component) string {
 		if written, ok := ownSpace(c); ok {
 			return written.Text
 		}
-		return fn + "(" + specified(name, c.Args) + ")"
+		args := c.Args
+		if fn == fnAnchor || fn == fnAnchorSize {
+			args = nameFirst(args)
+		}
+		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
 		// as written
