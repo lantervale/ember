@@ -217,6 +217,9 @@ func specifiedComponent(name string, c Component) string {
 		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) {
 			return col.String()
 		}
+		if written, ok := specifiedColour(c); ok {
+			return written
+		}
 		if written, ok := ownSpace(c); ok {
 			return written.Text
 		}

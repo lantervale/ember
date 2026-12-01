@@ -109,6 +109,49 @@ func TestASpecifiedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 	}
 }
 
+func TestASpecifiedColourKeepsEachMathChannelSimplified(t *testing.T) {
+	cases := []struct{ colour, want string }{
+		{
+			colour: "lab(calc(50 * 3) calc(0.5 - 1) calc(1.5) / calc(-0.5 + 1))",
+			want:   "lab(calc(150) calc(-0.5) calc(1.5) / calc(0.5))",
+		},
+		{
+			colour: "lab(calc(NaN) 0 0)",
+			want:   "lab(calc(NaN) 0 0)",
+		},
+		{
+			colour: "lab(calc(50%) 50% 0.5)",
+			want:   "lab(calc(50%) 62.5 0.5)",
+		},
+		{
+			colour: "lch(calc(-50 * 3) calc(0.5 + 1) calc(-20deg * 2) / calc(-0.5 * 2))",
+			want:   "lch(calc(-150) calc(1.5) calc(-40deg) / calc(-1))",
+		},
+		{
+			colour: "color(srgb calc(50% * 3) 0 calc(infinity))",
+			want:   "color(srgb calc(150%) 0 calc(infinity))",
+		},
+		{
+			colour: "oklab(0.5 calc(-infinity) 0)",
+			want:   "oklab(0.5 calc(-infinity) 0)",
+		},
+		{
+			colour: "oklch(200 calc(0.1) 30)",
+			want:   "oklch(1 calc(0.1) 30)",
+		},
+	}
+	for _, c := range cases {
+		declaration := "color: " + c.colour
+		decls, warns := css.ParseInline(declaration, css.Browser())
+		require.Empty(t, warns, declaration)
+		require.Len(t, decls, 1, declaration)
+
+		got := decls[0].Specified()
+
+		assert.Equal(t, c.want, got, declaration)
+	}
+}
+
 func TestNaNKeepsItsCaseInASpecifiedValue(t *testing.T) {
 	cases := map[string]string{
 		"opacity: calc(nan)":          "calc(NaN)",
