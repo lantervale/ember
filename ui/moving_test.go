@@ -266,3 +266,37 @@ func TestAMovingTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
 
 	assert.Equal(t, "matrix(1, 0, 0, 1, 0, 75)", value, "a quarter of the way from 70% to 90% of 100px")
 }
+
+func TestABorderImageWidthIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-width: 10px 2"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("border-image-width: 20px 4; transition: border-image-width 100s linear -50s")
+	value, _ := d.ComputedValue(box, "border-image-width")
+
+	assert.Equal(t, "15px 3", value, "halfway from 10px 2 to 20px 4")
+}
+
+func TestABorderImageRepeatIsWrittenAsFewAsSayIt(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-repeat: round round"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-repeat")
+
+	assert.Equal(t, "round", value)
+}
+
+func TestAStillBorderImageWidthKeepsItsPercentage(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-width: calc(20% + 10px)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-width")
+
+	assert.Equal(t, "calc(20% + 10px)", value)
+}
