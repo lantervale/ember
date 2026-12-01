@@ -521,8 +521,34 @@ func computedColours(v []Component) []Component {
 		if written, ok := ownSpace(c); ok {
 			out[i] = written
 		}
+		if mixed, ok := mixedColour(c); ok {
+			out[i] = mixed
+		}
 	}
 	return out
+}
+
+// mixedColour is a color-mix() as its colour computes: in color(srgb)
+// when mixed in sRGB, hsl or hwb, else in the function of the space it is
+// mixed in. A mix of currentcolor stays as written, as the element's
+// colour is not known here.
+func mixedColour(c Component) (Component, bool) {
+	if c.Kind != Function || !strings.EqualFold(c.Text, "color-mix") {
+		return Component{}, false
+	}
+	written := strings.ToLower(c.String())
+	if strings.Contains(written, kwCurrentColor) {
+		return Component{}, false
+	}
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return Component{}, false
+	}
+	if col.sp == spaceHSL || col.sp == spaceHWB {
+		col = col.to(spaceSRGB)
+	}
+	mixed := Component{Token: Token{Kind: Ident, Text: col.computed()}}
+	return mixed, true
 }
 
 func ownSpace(c Component) (Component, bool) {

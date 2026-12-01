@@ -295,3 +295,25 @@ func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
 		assert.Equal(t, c.want, got, c.declaration)
 	}
 }
+
+func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
+	cases := []struct{ mix, want string }{
+		{"color-mix(in srgb, red, blue)", "color(srgb 0.5 0 0.5)"},
+		{"color-mix(in hsl, red, transparent)", "color(srgb 1 0 0 / 0.5)"},
+		{"color-mix(in lab, lab(10 20 30), 25% lab(50 60 70))", "lab(20 30 40)"},
+		{"color-mix(in lab, lab(10 20 30), lab(50 60 none))", "lab(30 40 30)"},
+		{"color-mix(in oklch longer hue, oklch(1 0 20deg), oklch(1 0 320deg))", "oklch(1 0 170)"},
+		{"color-mix(in srgb, red calc(60%), green, white, blue 50%)", "color(srgb 0.545455 0 0.454545)"},
+		{"color-mix(in xyz, color(xyz 0.1 0.2 0.3), color(xyz 0.3 0.4 0.5))", "color(xyz-d65 0.2 0.3 0.4)"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + c.mix + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, c.want, got, c.mix)
+	}
+}
