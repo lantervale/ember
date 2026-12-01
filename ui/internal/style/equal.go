@@ -75,6 +75,7 @@ func (b *Box) equal(o *Box) bool {
 		b.BreakAfter == o.BreakAfter &&
 		b.ContainerType == o.ContainerType &&
 		b.Contain == o.Contain &&
+		b.ContentVisibility == o.ContentVisibility &&
 		b.ContainerScrollState == o.ContainerScrollState &&
 		b.Snap == o.Snap &&
 		sameSlice(b.ContainerNames, o.ContainerNames) &&

@@ -2710,6 +2710,7 @@ var props = func() map[string]prop {
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	m[propContain] = containProp()
+	m[propContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())
 	maps.Copy(m, textWrapProps())

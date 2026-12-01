@@ -163,3 +163,21 @@ func TestAnEmptyGridsTracksFillAndFitAsWithoutItems(t *testing.T) {
 	assert.InDelta(t, 100, emptyTracks(between, style.Px(0), false), 0)
 	assert.InDelta(t, 50, emptyTracks(between, style.Px(0), true), 0)
 }
+
+func TestContentVisibilityHiddenSizesTheBoxAsContainSizeDoes(t *testing.T) {
+	child := el(dom.Div, func(st *style.Computed) { st.Display = style.Block; st.Size = sizeOf(120, 30) })
+	item := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.Block
+		st.ContentVisibility = style.ContentHidden
+		st.ContainIntrinsic.Height = style.IntrinsicSize{Fixed: true, Px: 20}
+	}, child)
+	row := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.FlexDisplay
+		st.AlignItems = style.AlignFlexStart
+	}, item)
+
+	tr := lay(el(dom.Div, block, row), 400)
+
+	assert.Equal(t, geom.V2(0, 20), tr.Of[item].Size)
+	assert.Equal(t, geom.V2(120, 30), tr.Of[child].Size, "its contents laid out, for scripts that read them")
+}

@@ -731,6 +731,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 			own.scrollers = append(own.scrollers, e)
 		}
 	}
+	if skipsContents(b) {
+		return
+	}
 	origin := e.at.Sub(b.Scroll)
 	run, extra := p.reachable(b, origin, inner)
 	if extra != nil {
@@ -755,6 +758,17 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		}
 		p.sortChild(ce, st, b, items, own, outer)
 	}
+}
+
+// skipsContents reports an element whose contents are never drawn nor
+// hit, as content-visibility: hidden has them, though laid out; it skips
+// nothing in an inline box, which size containment leaves out.
+func skipsContents(b *box.Box) bool {
+	if b.Kind != box.Element {
+		return false
+	}
+	st := shown(b)
+	return st != nil && st.ContentVisibility == style.ContentHidden && st.Display != style.Inline
 }
 
 // sortChild puts ce, a box under b with style st, into the layer of own or
