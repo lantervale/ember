@@ -889,6 +889,38 @@ type TextBoxEdge struct {
 // inherits as a percentage of its own.
 type Spacing struct{ Px, Percent float32 }
 
+// HyphenLimit is one of hyphenate-limit-chars' numbers: auto, or a
+// count of characters.
+type HyphenLimit struct {
+	Auto bool
+	N    int
+}
+
+// HyphenChars is hyphenate-limit-chars: the word, before and after
+// limits, of which Count are said, the others following from them.
+type HyphenChars struct {
+	Limits [3]HyphenLimit
+	Count  int
+}
+
+// HyphenLines is hyphenate-limit-lines: N lines in a row at most end
+// with a hyphen, none at all for NoLimit.
+type HyphenLines struct {
+	N       int
+	NoLimit bool
+}
+
+// Hyphenation is how words break with hyphens: hyphens, and
+// hyphenate-character as getComputedStyle writes it, then the limits of
+// hyphenate-limit-chars and hyphenate-limit-lines. Nothing hyphenates
+// yet.
+type Hyphenation struct {
+	Hyphens   string
+	Character string
+	Chars     HyphenChars
+	Lines     HyphenLines
+}
+
 // FontMetric is the measure of a font font-size-adjust keeps in
 // proportion to its size.
 type FontMetric uint8
@@ -1017,6 +1049,7 @@ type Text struct {
 	LineHeight      LineHeight
 	LetterSpacing   Spacing
 	WordSpacing     Spacing
+	Hyphenation     Hyphenation
 	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
