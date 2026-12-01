@@ -176,15 +176,22 @@ func checkMaskAxis(edge func(Component) bool) func([]Component) error {
 
 // expandMaskPosition splits mask-position's layers by axis.
 func expandMaskPosition(v []Component, out map[string][]Component) error {
+	return expandPositionAxes(v, out, checkMaskPosition, propMaskPositionX, propMaskPositionY)
+}
+
+// expandPositionAxes splits the layers of a position shorthand, each
+// taken by check, into its longhands xName and yName.
+func expandPositionAxes(v []Component, out map[string][]Component, check func([]Component) error,
+	xName, yName string) error {
 	for i, layer := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-		if err := checkMaskPosition(layer); err != nil {
+		if err := check(layer); err != nil {
 			return err
 		}
-		x, y := maskAxes(layer)
+		x, y := positionAxes(layer)
 		for _, axis := range []struct {
 			name  string
 			value []Component
-		}{{propMaskPositionX, x}, {propMaskPositionY, y}} {
+		}{{xName, x}, {yName, y}} {
 			if i > 0 {
 				out[axis.name] = append(out[axis.name], Component{Token: Token{Kind: Comma, Text: ","}})
 			}
@@ -194,10 +201,10 @@ func expandMaskPosition(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-// maskAxes is a checked position's value along each axis, as
-// -webkit-mask-position-x and -y read it: an end edge and its offset, or
-// the offset from the start.
-func maskAxes(v []Component) ([]Component, []Component) {
+// positionAxes is a checked position's value along each axis, as
+// background-position-x and -y and -webkit-mask-position-x and -y read
+// it: an end edge and its offset, or the offset from the start.
+func positionAxes(v []Component) ([]Component, []Component) {
 	p, _ := parsePosition(v)
 	x, y := []Component{p.x}, []Component{p.y}
 	if p.right {
@@ -209,18 +216,19 @@ func maskAxes(v []Component) ([]Component, []Component) {
 	return x, y
 }
 
-// maskAxis is one layer of -webkit-mask-position-x or -y: an offset from
-// the axis's start, or from its end.
-func (x *ctx) maskAxis(v []Component) (style.Length, bool) {
+// positionAxis is one layer of background-position-x or -y, or of
+// -webkit-mask-position-x or -y: an offset from the axis's start, or from
+// its end.
+func (x *ctx) positionAxis(v []Component) (style.Length, bool) {
 	v = items(v)
 	switch {
 	case len(v) == 2:
-		return x.length(v[1]), isWord(v[0], kwRight, kwBottom)
+		return x.length(v[1]), isWord(v[0], kwRight, kwBottom, kwXEnd, kwYEnd)
 	case isWord(v[0], kwCenter):
 		return x.length(fifty), false
-	case isWord(v[0], kwRight, kwBottom):
+	case isWord(v[0], kwRight, kwBottom, kwXEnd, kwYEnd):
 		return x.length(hundredPct), false
-	case isWord(v[0], kwLeft, kwTop):
+	case isWord(v[0], kwLeft, kwTop, kwXStart, kwYStart):
 		return x.length(zeroPct), false
 	}
 	return x.length(v[0]), false

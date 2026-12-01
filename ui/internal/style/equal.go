@@ -240,7 +240,8 @@ func (l *Look) equal(o *Look) bool {
 		sameSliceFunc(l.BackgroundImages, o.BackgroundImages, (*Image).equal) &&
 		sameSlice(l.BackgroundSizes, o.BackgroundSizes) &&
 		sameSlice(l.BackgroundRepeats, o.BackgroundRepeats) &&
-		sameSlice(l.BackgroundPositions, o.BackgroundPositions) &&
+		sameSlice(l.BackgroundPositionsX, o.BackgroundPositionsX) &&
+		sameSlice(l.BackgroundPositionsY, o.BackgroundPositionsY) &&
 		sameSlice(l.BackgroundAttachments, o.BackgroundAttachments) &&
 		sameSlice(l.BackgroundOrigins, o.BackgroundOrigins) &&
 		sameSlice(l.BackgroundClips, o.BackgroundClips) &&

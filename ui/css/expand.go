@@ -115,6 +115,8 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandContainer(v, out)
 	case shortBackground:
 		err = expandBackground(v, out)
+	case shortBackgroundPosition:
+		err = expandPositionAxes(v, out, checkPosition, propBackgroundPositionX, propBackgroundPositionY)
 	case propMaskPosition:
 		err = expandMaskPosition(v, out)
 	case shortMask:
@@ -678,7 +680,8 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 		if err := checkPosition(pos); err != nil {
 			return err
 		}
-		out["background-position"] = pos
+		x, y := positionAxes(pos)
+		out[propBackgroundPositionX], out[propBackgroundPositionY] = x, y
 	}
 	return backgroundBoxes(boxes, out)
 }
@@ -788,7 +791,7 @@ func maskLayer(v []Component, out map[string][]Component) error {
 		if err := checkMaskPosition(pos); err != nil {
 			return err
 		}
-		out[propMaskPositionX], out[propMaskPositionY] = maskAxes(pos)
+		out[propMaskPositionX], out[propMaskPositionY] = positionAxes(pos)
 	}
 	return maskOriginAndClip(boxes, out)
 }

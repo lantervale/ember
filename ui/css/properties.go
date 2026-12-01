@@ -185,11 +185,12 @@ var properties = map[string]property{
 	propOverscrollX:    {initial: "auto"},
 	propOverscrollY:    {initial: "auto"},
 
-	"background-color":    {initial: "transparent"},
-	"background-image":    {initial: "none"}, // layers of url() or gradients, no repeating ones
-	"background-repeat":   {initial: "repeat"},
-	"background-size":     {initial: "auto"},
-	"background-position": {initial: "0% 0%"},
+	"background-color":      {initial: "transparent"},
+	"background-image":      {initial: "none"}, // layers of url() or gradients, no repeating ones
+	"background-repeat":     {initial: "repeat"},
+	"background-size":       {initial: "auto"},
+	propBackgroundPositionX: {initial: "0%"},
+	propBackgroundPositionY: {initial: "0%"},
 	// fixed is placed in the Document's viewport, an iframe's own
 	"background-attachment": {initial: "scroll"},
 	"background-origin":     {initial: "padding-box"},
@@ -344,7 +345,9 @@ var shorthands = map[string][]string{
 	shortStroke:             {"-webkit-text-stroke-width", "-webkit-text-stroke-color"},
 	"grid": {"grid-template-rows", "grid-template-columns", "grid-template-areas", "grid-auto-rows", "grid-auto-columns",
 		"grid-auto-flow"},
-	"background": {"background-color", "background-image", "background-repeat", "background-position",
+	shortBackgroundPosition: {propBackgroundPositionX, propBackgroundPositionY},
+	"background": {"background-color", "background-image", "background-repeat", propBackgroundPositionX,
+		propBackgroundPositionY,
 		"background-size", "background-attachment", "background-origin", "background-clip"},
 	propMaskPosition: {propMaskPositionX, propMaskPositionY},
 	shortMaskBox:     {propMaskBoxSource, propMaskBoxSlice, propMaskBoxWidth, propMaskBoxOutset, propMaskBoxRepeat},
