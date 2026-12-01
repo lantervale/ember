@@ -398,17 +398,26 @@ func channelValue(c Component, pct float64, names map[string]float64) (float64, 
 		v, ok := d.constant()
 		switch {
 		case d.typ == typePercent && pct != 0:
-			return d.Resolve(100) / 100 * pct, false, nil
+			return notNaN(d.Resolve(100) / 100 * pct), false, nil
 		case d.typ == typeNumber && !d.pct:
-			return v, false, okErr(ok, c)
+			return notNaN(v), false, okErr(ok, c)
 		case d.typ == typeAngle && pct == 0 && !d.pct:
-			return v, false, okErr(ok, c)
+			return notNaN(v), false, okErr(ok, c)
 		}
 	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma,
 		LBracket, RBracket, LParen, RParen, LBrace, RBrace:
 		// nothing special for these tokens
 	}
 	return 0, false, fmt.Errorf("bad colour channel %q", c.String())
+}
+
+// notNaN is v, 0 where a math function made it NaN, as a colour's
+// channel takes it.
+func notNaN(v float64) float64 {
+	if math.IsNaN(v) {
+		return 0
+	}
+	return v
 }
 
 func okErr(ok bool, c Component) error {
