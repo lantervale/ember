@@ -91,8 +91,8 @@ func ruleList(t term) check {
 
 // The sides of the gap rules: between columns, between rows.
 const (
-	columnSide = "column"
-	rowSide    = "row"
+	columnSide = kwColumn
+	rowSide    = kwRow
 )
 
 // ruleBreakWords and ruleItemsWords are where a gap rule is cut and

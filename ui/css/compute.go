@@ -34,6 +34,8 @@ func initialStyle() style.Computed {
 	c.OutlineWidth = 3
 	c.ColumnRuleWidth = 3
 	c.RowRuleWidth = 3
+	c.Lanes.Normal = true
+	c.FitTolerance.Normal = true
 	zero := style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
 	c.Radius = style.Corners[style.Size[style.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
 		BottomLeft: zero}
@@ -2194,6 +2196,12 @@ var props = func() map[string]prop {
 			(*ctx).autoTracks, flips[[]style.Track]()),
 		"grid-auto-rows": field(func(c *style.Computed) *[]style.Track { return &c.AutoRows },
 			(*ctx).autoTracks, flips[[]style.Track]()),
+		"grid-lanes-direction": field(func(c *style.Computed) *style.LanesDirection { return &c.Lanes },
+			lanesDirectionOf, flips[style.LanesDirection]()),
+		"grid-lanes-pack": field(func(c *style.Computed) *bool { return &c.LanesDense },
+			func(_ *ctx, v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
+		"fit-tolerance": field(func(c *style.Computed) *style.FitTolerance { return &c.FitTolerance },
+			fitToleranceOf, tolerances),
 		"grid-auto-flow": field(
 			func(c *style.Computed) *style.GridFlow { return &c.Flow },
 			func(_ *ctx, v []Component) style.GridFlow {

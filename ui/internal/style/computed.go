@@ -495,6 +495,23 @@ type GridArea struct {
 	Row, Column [2]int
 }
 
+// LanesDirection is grid-lanes-direction: normal, or the axis a
+// grid-lanes container's lanes run along, with its tracks and its fill
+// each reversed or not.
+type LanesDirection struct {
+	Normal       bool
+	Row          bool
+	TrackReverse bool
+	FillReverse  bool
+}
+
+// FitTolerance is fit-tolerance: normal, infinite, or a length.
+type FitTolerance struct {
+	Normal   bool
+	Infinite bool
+	Length   Length
+}
+
 type GridFlow uint8
 
 const (
@@ -512,6 +529,11 @@ type Grid struct {
 	AutoColumns []Track
 	AutoRows    []Track
 	Flow        GridFlow
+	// Lanes is grid-lanes-direction, LanesDense grid-lanes-pack: dense,
+	// and FitTolerance fit-tolerance, for a grid-lanes container.
+	Lanes        LanesDirection
+	LanesDense   bool
+	FitTolerance FitTolerance
 	// Subgrid is grid-template-columns (Width) and grid-template-rows
 	// (Height) being subgrid: that axis's entries are then the names of its
 	// lines, each a bracket or a repeat() of them (Count, AutoFill), Names
