@@ -67,6 +67,8 @@ func (b *Box) equal(o *Box) bool {
 		b.ColumnWidth == o.ColumnWidth &&
 		b.ColumnFillAuto == o.ColumnFillAuto &&
 		b.ColumnSpanAll == o.ColumnSpanAll &&
+		b.ColumnRuleInsets == o.ColumnRuleInsets &&
+		b.RowRuleInsets == o.RowRuleInsets &&
 		b.BreakInsideAvoid == o.BreakInsideAvoid &&
 		b.BreakBefore == o.BreakBefore &&
 		b.BreakAfter == o.BreakAfter &&
