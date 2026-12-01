@@ -244,6 +244,7 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		"color(srgb 10% .2 25%)":        "color(srgb 0.1 0.2 0.25)",
 		"color(xyz 0.1 0.2 0.3 / 0.25)": "color(xyz-d65 0.1 0.2 0.3 / 0.25)",
 		"color(display-p3 1.5 0 none)":  "color(display-p3 1.5 0 none)",
+		"color(srgb 400% 0 10 / 50%)":   "color(srgb 4 0 10 / 0.5)",
 		"lab(from red l a b)":           "lab(from red l a b)",
 	}
 	for written, want := range cases {
