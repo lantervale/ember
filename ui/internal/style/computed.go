@@ -66,6 +66,12 @@ func Initial() Computed {
 					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
 				},
 			},
+			MaskBorder: MaskBoxImage{
+				Width: Sides[ImageWidth]{
+					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+				},
+			},
 		},
 	}
 }
@@ -1490,6 +1496,11 @@ type Look struct {
 	// border image is, over the border box grown by its outset, whose
 	// alpha the element shows through with its mask's layers.
 	MaskBoxImage MaskBoxImage
+	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
+	// slice without fill by default, and MaskBorderLuminance its mode:
+	// computed and animated, not yet drawn.
+	MaskBorder          MaskBoxImage
+	MaskBorderLuminance bool
 	// ClipPath is clip-path: the shape the element and all it holds are
 	// painted and hit in (decision 0119).
 	ClipPath ClipPath

@@ -285,6 +285,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
+| an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |
 | a 3D `translate`, `rotate` or `scale` (a z other than 0 or 1, an axis other than z) | refused with a warning, as the 3D functions of `transform` are ([decision 0214](../99-decisions/0214-translate-rotate-and-scale-are-their-own-values-before-transform.md)) |
