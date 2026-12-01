@@ -33,7 +33,7 @@ const pageWatch = 5 * time.Minute
 // EMBER_REFTEST_CHROME naming a file it writes the comparisons there
 // after each test, for command run's -chrome, and a run that stopped
 // takes up where it did, past the tests the file has. Chrome's pictures
-// are kept in reftest.ShotsDir (EMBER_REFTEST_SHOTS), so a run with the
+// are kept in reftest.ShotsDir at ember's root (EMBER_REFTEST_SHOTS), so a run with the
 // same Chrome, checkout and served pages draws only ember's side.
 func TestReftestsMatchChrome(t *testing.T) {
 	root := checkout(t)
@@ -54,9 +54,9 @@ func TestReftestsMatchChrome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := os.Getenv("EMBER_REFTEST_SHOTS")
-	if dir == "" {
-		dir = reftest.ShotsDir
+	dir, err := reftest.ShotsFolder(os.Getenv("EMBER_REFTEST_SHOTS"), ".")
+	if err != nil {
+		t.Fatal(err)
 	}
 	shots := reftest.Shots{Dir: dir, Key: reftest.ShotsKey(version, reftest.Commit(root), reftest.Served())}
 	path := os.Getenv("EMBER_REFTEST_CHROME")
