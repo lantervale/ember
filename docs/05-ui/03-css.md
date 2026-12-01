@@ -547,10 +547,10 @@ A background has as many layers as `background-image` has pictures, comma-separa
 
 `clip-path` cuts an element and everything it holds to a shape: what falls outside is neither drawn nor hit, and the element starts a stacking context (decision [0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)).
 
-- It takes `inset()` (with `round` and its corners' radii, a slash before the vertical ones), `xywh()` and `rect()` (computed as the `inset()` they leave), `circle()` and `ellipse()` (lengths, percentages, `closest-side`, `farthest-side`, and `at` a position of one, two or four values), `polygon()` and `path()` (each after an optional `nonzero` or `evenodd`), placed in `border-box` (the default), `padding-box`, `content-box` or `margin-box` (`fill-box` is the content box, `stroke-box` and `view-box` the border box).
+- It takes `inset()` (with `round` and its corners' radii, a slash before the vertical ones), `xywh()` and `rect()` (computed as the `inset()` they leave), `circle()` and `ellipse()` (lengths, percentages, `closest-side`, `farthest-side`, and `at` a position of one, two or four values), `polygon()`, `path()` and `shape()` (each after an optional `nonzero` or `evenodd`; `shape()`'s commands `move`, `line`, `hline`, `vline`, `curve`, `smooth`, `arc` and `close`, `to` a position or `by` an offset, in lengths and percentages of the box), placed in `border-box` (the default), `padding-box`, `content-box` or `margin-box` (`fill-box` is the content box, `stroke-box` and `view-box` the border box).
 - A box alone cuts to that box with its rounded corners.
 - Its shape is drawn once into a mask the GPU cuts by, and the pointer is tested against the outline itself, as Chrome does: on a rectangle's left and top edges and not its right and bottom ones, on any other outline.
-- Two shapes of a kind in the same box transition and animate between each other (a polygon with as many points and the same fill rule; a `path()` only flips); any other pair flips, as Chrome does.
+- Two shapes of a kind in the same box transition and animate between each other (a polygon with as many points and the same fill rule; two `path()`s or two `shape()`s of the same commands, value by value); any other pair flips, as Chrome does.
 
 A `url()` whose address is a `data:` one, base64 or percent-encoded, is read from the address itself, in a sheet as in an `img`'s `src`.
 
