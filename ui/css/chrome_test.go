@@ -790,11 +790,12 @@ func gapCSS(l style.Length) string {
 	return lengthCSS(l)
 }
 
-func aspect(r float32) string {
-	if r == 0 {
+func aspect(r style.Ratio) string {
+	value := r.Value()
+	if value == 0 {
 		return "auto"
 	}
-	return num(r)
+	return num(value)
 }
 
 func image(src string) string {
