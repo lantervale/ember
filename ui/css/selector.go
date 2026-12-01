@@ -96,6 +96,9 @@ const (
 	// pseudoListBox is ui's own :-ember-listbox, a select shown as a
 	// listbox, as Chrome's :-internal-list-box.
 	pseudoListBox
+	// pseudoHeading is :heading, an h1 to h6, and :heading() one of the
+	// levels it was given.
+	pseudoHeading
 )
 
 type pseudo struct {
@@ -109,6 +112,8 @@ type pseudo struct {
 	// lang is the range :lang() was given, dir the direction :dir()
 	// was, in lower case.
 	lang, dir string
+	// levels are the heading levels :heading() was given.
+	levels []int
 	// named is a :scope as written, which weighs as a class; the one
 	// leading :has()'s selectors weighs nothing.
 	named bool
@@ -424,6 +429,8 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 		return directionOf(e) == p.dir
 	case pseudoListBox:
 		return dom.ListBox(e)
+	case pseudoHeading:
+		return headingMatches(e, p.levels)
 	case pseudoScope:
 		if scope == nil {
 			return e.Parent() == nil
@@ -533,6 +540,69 @@ func strongDirection(s string) string {
 		}
 	}
 	return ""
+}
+
+const (
+	headingOffsetChanged = "[headingoffset"
+	headingResetChanged  = "[headingreset"
+	deepestHeading       = 9
+)
+
+// headingTags are the headings, h1 first: a heading's level is its place
+// in them, from 1.
+//
+//nolint:gochecknoglobals // lookup table
+var headingTags = []dom.Tag{dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6}
+
+// headingMatches reports whether e is a heading of one of levels, of any
+// level for none.
+func headingMatches(e *dom.Node, levels []int) bool {
+	if !slices.Contains(headingTags, e.Tag()) {
+		return false
+	}
+	if len(levels) == 0 {
+		return true
+	}
+	return slices.Contains(levels, headingLevel(e))
+}
+
+// headingLevel is the level of the heading e, as HTML has it: its tag's,
+// plus the headingoffset of e and of each element above it up to the
+// nearest one with headingreset, that one included, at most 9.
+func headingLevel(e *dom.Node) int {
+	level := slices.Index(headingTags, e.Tag()) + 1
+	for p := e; p != nil; p = p.Parent() {
+		level += headingOffset(p)
+		if hasAttr(p, "headingreset") {
+			break
+		}
+	}
+	return min(level, deepestHeading)
+}
+
+// headingOffset is e's headingoffset attribute as a number from 0 to 9,
+// 0 without one or for one that is no integer.
+func headingOffset(e *dom.Node) int {
+	v, _ := e.Attr("headingoffset")
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil {
+		return 0
+	}
+	return max(0, min(n, deepestHeading))
+}
+
+// headingLevels reads the levels :heading() was given: integers,
+// separated by commas.
+func headingLevels(args []Component) ([]int, bool) {
+	var levels []int
+	for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
+		part = trim(part)
+		if len(part) != 1 || part[0].Kind != Number || !part[0].Int {
+			return nil, false
+		}
+		levels = append(levels, int(part[0].Num))
+	}
+	return levels, len(levels) > 0
 }
 
 // language is e's language: the lang attribute of e or of the nearest
@@ -960,7 +1030,7 @@ func (c *Compound) specificity() Specificity {
 		case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
 			pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 			pseudoNthOfType, pseudoNthLastOfType, pseudoLang, pseudoReadOnly, pseudoReadWrite, pseudoIndeterminate,
-			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox:
+			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
 			sp[1]++
 		}
 	}
@@ -1101,6 +1171,8 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{kind: pseudoOptional}, 2, nil
 	case listBoxClass:
 		return pseudo{kind: pseudoListBox}, 2, nil
+	case "heading":
+		return pseudo{kind: pseudoHeading}, 2, nil
 	case "autofill", "-webkit-autofill", "window-inactive":
 		// matching nothing: no field is filled in, and an element is never
 		// inactive, only its ::selection
@@ -1137,6 +1209,12 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 			return pseudo{kind: pseudoDir, dir: asciiLower(v[0].Text)}, 2, nil
 		}
 		return pseudo{}, 0, selErr(t, ":dir() takes ltr or rtl")
+	case "heading":
+		levels, ok := headingLevels(t.Args)
+		if !ok {
+			return pseudo{}, 0, selErr(t, ":heading() takes integers, separated by commas")
+		}
+		return pseudo{kind: pseudoHeading, levels: levels}, 2, nil
 	case "not":
 	default:
 		return pseudo{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)
@@ -1223,7 +1301,7 @@ func dropHas(s Selector, at Component) *SelectorError {
 			case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
 				pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 				pseudoNthOfType, pseudoNthLastOfType, pseudoScope, pseudoLang, pseudoReadOnly, pseudoReadWrite,
-				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox:
+				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
 			}
 		}
 	}
@@ -1369,7 +1447,7 @@ func (p *pseudo) reads() dom.State {
 	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited, pseudoIs,
 		pseudoWhere, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 		pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope, pseudoLang, pseudoRequired, pseudoOptional,
-		pseudoDir, pseudoListBox:
+		pseudoDir, pseudoListBox, pseudoHeading:
 	}
 	return 0
 }
@@ -1481,6 +1559,8 @@ func (p *pseudo) attrs() []string {
 		return []string{"[dir"}
 	case pseudoListBox:
 		return []string{"[multiple", "[size"}
+	case pseudoHeading:
+		return []string{headingOffsetChanged, headingResetChanged}
 	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink,
 		pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType,
 		pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope:
