@@ -33,6 +33,7 @@ func initialStyle() style.Computed {
 	c.BorderWidth = c.Border
 	c.OutlineWidth = 3
 	c.ColumnRuleWidth = 3
+	c.RowRuleWidth = 3
 	zero := style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
 	c.Radius = style.Corners[style.Size[style.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
 		BottomLeft: zero}
@@ -485,8 +486,9 @@ var leading = []string{
 var colored = map[string]bool{
 	"color": true, "background-color": true, "background-image": true, "border-top-color": true,
 	"border-right-color": true, "border-bottom-color": true, "border-left-color": true, "border-image-source": true,
-	"outline-color": true, "text-decoration-color": true, "column-rule-color": true, "accent-color": true,
-	"caret-color": true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
+	"outline-color": true, "text-decoration-color": true, "column-rule-color": true, "row-rule-color": true,
+	"accent-color": true,
+	"caret-color":  true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
 	"backdrop-filter": true, "-webkit-text-stroke-color": true, "-webkit-text-fill-color": true,
 }
 
@@ -1344,6 +1346,7 @@ func (x *ctx) snapWidths() {
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)
 	c.ColumnRuleWidth = x.env.snap(c.ColumnRuleWidth, true)
+	c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
 	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
 	c.BorderSpacing = [2]float32{x.env.snap(c.BorderSpacing[0], false), x.env.snap(c.BorderSpacing[1], false)}
 }
@@ -1877,6 +1880,17 @@ func borderWidthOf(x *ctx, v []Component) float32 {
 	return x.px(v[0])
 }
 
+// firstRule has p set from the first value of a gap rule list: the one
+// a rule is drawn with.
+func firstRule(p prop) prop {
+	set := p.set
+	p.set = func(x *ctx, v []Component) {
+		first := []Component{firstRuleValue(v)}
+		set(x, first)
+	}
+	return p
+}
+
 func cornerOf(x *ctx, v []Component) style.Size[style.Length] {
 	l := x.length(v[0])
 	return style.Size[style.Length]{Width: l, Height: l}
@@ -2104,10 +2118,18 @@ var props = func() map[string]prop {
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
 		"column-span": field(func(c *style.Computed) *bool { return &c.ColumnSpanAll },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
-		"column-rule-width": field(func(c *style.Computed) *float32 { return &c.ColumnRuleWidth }, borderWidthOf, widths),
-		"column-rule-style": keyword(func(c *style.Computed) *style.BorderStyle { return &c.ColumnRuleStyle }, borderStyles),
-		"column-rule-color": currentField(style.ColumnRuleCurrent,
-			func(c *style.Computed) *color.Color { return &c.ColumnRuleColor }),
+		"column-rule-width": firstRule(field(func(c *style.Computed) *float32 { return &c.ColumnRuleWidth },
+			borderWidthOf, widths)),
+		"column-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.ColumnRuleStyle },
+			borderStyles)),
+		"column-rule-color": firstRule(currentField(style.ColumnRuleCurrent,
+			func(c *style.Computed) *color.Color { return &c.ColumnRuleColor })),
+		"row-rule-width": firstRule(field(func(c *style.Computed) *float32 { return &c.RowRuleWidth },
+			borderWidthOf, widths)),
+		"row-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.RowRuleStyle },
+			borderStyles)),
+		"row-rule-color": firstRule(currentField(style.RowRuleCurrent,
+			func(c *style.Computed) *color.Color { return &c.RowRuleColor })),
 		"break-inside": field(func(c *style.Computed) *bool { return &c.BreakInsideAvoid },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
 		"break-before": keyword(func(c *style.Computed) *style.Break { return &c.BreakBefore }, breaks),

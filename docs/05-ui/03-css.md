@@ -147,6 +147,8 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `columns`
 - `column-gap` (normal is 1em)
 - `column-rule` and its `-width` `-style` `-color`
+- `row-rule` and its `-width` `-style` `-color`, read and computed but not drawn
+- `rule`, `rule-width`, `rule-style`, `rule-color`: the column and the row rules at once
 - `column-fill` (balance, auto)
 - `column-span` (none, all)
 - `break-inside` (auto, avoid; `page-break-inside` is read as it)
@@ -334,6 +336,7 @@ A block with a `column-count` or a `column-width` lays its content out in column
 - Without a height the columns are balanced: as short as they can be made, all the same height.
 - With a `height` or a `max-height` the columns are still balanced when the content fits (`column-fill: balance`), or filled one after the other (`column-fill: auto`); what doesn't fit goes on in more columns of the same width, past the container's end.
 - `column-rule` draws a line in the middle of each gap between two columns that have content, as high as the columns; it takes no room.
+- A rule's width, style and colour are lists, as CSS Gaps writes them: `column-rule: 2px solid red, repeat(auto, 1px dotted gray)`, or each longhand alone, `column-rule-width: 4px, repeat(3, 1px)`. The lists are read and computed as written; every gap is drawn with the first value of each.
 - A child with `column-span: all` spans the columns ([decision 0129](../99-decisions/0129-spanners-cut-the-flow-in-parts-each-laid-out-alone.md)): it is as wide as the container, and cuts the columns in rows, each balanced on its own and ruled only as high as it goes; with `column-fill: auto` and a height only the last row fills in turn.
 - Its margins don't collapse with the columns', only with an adjacent spanner's.
 - A spanner deeper down spans the columns too when the blocks round it start no formatting context: those blocks show on either side of it, as Chrome's ([decision 0170](../99-decisions/0170-what-columns-cut-and-a-line-clamp-hides-follow-chromes-ends.md)), their margins, borders and padding at the top of their part above it and at the bottom of their part below ([decision 0185](../99-decisions/0185-boxes-side-by-side-are-lanes-and-a-framed-wrapper-is-laid-out-per-part.md)).
