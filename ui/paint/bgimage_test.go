@@ -37,13 +37,15 @@ func withImage(w, h float32, edit func(s *style.Computed, l *style.BackgroundLay
 
 // stacked gives s's background these layers, the first on top.
 func stacked(s *style.Computed, layers ...style.BackgroundLayer) {
-	s.BackgroundImages, s.BackgroundSizes, s.BackgroundRepeats, s.BackgroundPositions = nil, nil, nil, nil
+	s.BackgroundImages, s.BackgroundSizes, s.BackgroundRepeats = nil, nil, nil
+	s.BackgroundPositionsX, s.BackgroundPositionsY = nil, nil
 	s.BackgroundAttachments, s.BackgroundOrigins, s.BackgroundClips = nil, nil, nil
 	for _, l := range layers {
 		s.BackgroundImages = append(s.BackgroundImages, l.Image)
 		s.BackgroundSizes = append(s.BackgroundSizes, l.Size)
 		s.BackgroundRepeats = append(s.BackgroundRepeats, l.Repeat)
-		s.BackgroundPositions = append(s.BackgroundPositions, l.Position)
+		s.BackgroundPositionsX = append(s.BackgroundPositionsX, l.Position)
+		s.BackgroundPositionsY = append(s.BackgroundPositionsY, l.Position)
 		s.BackgroundAttachments = append(s.BackgroundAttachments, l.Attachment)
 		s.BackgroundOrigins = append(s.BackgroundOrigins, l.Origin)
 		s.BackgroundClips = append(s.BackgroundClips, l.Clip)

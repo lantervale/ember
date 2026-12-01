@@ -139,11 +139,11 @@ func hints(n *dom.Node) []Declaration {
 	case dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
 		add("text-align", hintedAlign(attr("align")))
 	case dom.Ol:
-		add("list-style-type", hintedListType(attr("type"), true, false))
+		add(propListStyleType, hintedListType(attr("type"), true, false))
 	case dom.Ul:
-		add("list-style-type", hintedListType(attr("type"), false, true))
+		add(propListStyleType, hintedListType(attr("type"), false, true))
 	case dom.Li:
-		add("list-style-type", hintedListType(attr("type"), true, true))
+		add(propListStyleType, hintedListType(attr("type"), true, true))
 	case dom.TextTag, dom.HTML, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside, dom.Article,
 		dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button, dom.Input, dom.Select, dom.Option, dom.Textarea,
 		dom.Details, dom.Summary, dom.Dialog, dom.Progress, dom.Meter, dom.Canvas, dom.Kbd, dom.Samp, dom.Pre,

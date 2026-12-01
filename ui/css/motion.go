@@ -37,6 +37,21 @@ func checkOffsetPath(v []Component) error {
 	return err
 }
 
+// filledPath reports a path() in v given a fill rule, which clip-path
+// takes and offset-path does not: a path to move along has no inside.
+func filledPath(v []Component) bool {
+	for _, part := range v {
+		if part.Kind != Function || !strings.EqualFold(part.Text, "path") {
+			continue
+		}
+		args := items(part.Args)
+		if len(args) > 0 && isWord(args[0], "nonzero", "evenodd") {
+			return true
+		}
+	}
+	return false
+}
+
 func offsetPath(x *ctx, v []Component) style.OffsetPath {
 	p, _ := readOffsetPath(x, v)
 	return p
@@ -53,6 +68,9 @@ func readOffsetPath(x *ctx, v []Component) (style.OffsetPath, error) {
 		}
 	}
 	if rayAt < 0 {
+		if filledPath(v) {
+			return p, errors.New("offset-path: path() takes no fill rule here")
+		}
 		shape, err := readClipPath(x, v)
 		if err != nil {
 			return p, fmt.Errorf("offset-path: %w", err)

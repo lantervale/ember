@@ -231,6 +231,10 @@ func FieldCaretRect(d *Document, n *Node) geom.Rect {
 // TransformedBox is the rect round n's border box as its transforms and
 // its ancestors' turn it, as getBoundingClientRect has it on a page that
 // doesn't scroll; false while n has no box.
+// Rendered ends a rendering of d as Draw does, for what it keeps once one
+// ends.
+func Rendered(d *Document) { d.remember() }
+
 func TransformedBox(d *Document, n *Node) (geom.Rect, bool) {
 	b := d.tree.Of[n]
 	if b == nil {

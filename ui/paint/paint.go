@@ -140,7 +140,7 @@ type Selected struct {
 // by, in the root's space, false when it has none.
 func TransformOf(b *box.Box) (geom.Transform2D, bool) {
 	st := shown(b)
-	if b.Kind != box.Element || st == nil || !st.Transformed() {
+	if !b.Transformable() || st == nil || !st.Transformed() {
 		return geom.Transform2D{}, false
 	}
 	r := b.Rect()
@@ -654,7 +654,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 		p.s.Rect(p.viewport, fade(st.Backdrop, alpha))
 	}
 	saved, around := p.s.Transform(), e.clip
-	if b.Kind == box.Element && st.Transformed() {
+	if b.Transformable() && st.Transformed() {
 		p.s.SetTransform(saved.Mul(st.TransformAt(e.at, b.Size)))
 	}
 	e, shows := p.shaped(e, st)

@@ -9,8 +9,8 @@ import (
 
 // BoxOf is n's content box in its window's points (the Document's, times its zoom), for a
 // Document drawn in a window, where a game places what it draws itself
-// over an element that only reserves room; false while n isn't laid out
-// or isn't shown. It is the last layout's: a resize reaches it the frame
+// over an element that only reserves room; false while n isn't laid out,
+// isn't shown or isn't in the Document. It is the last layout's: a resize reaches it the frame
 // after.
 func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	if d.tree == nil || n == nil {
@@ -24,6 +24,9 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 		if st := dom.Data(p).Style; st != nil && st.Display == style.DisplayNone {
 			return geom.Rect{}, false
 		}
+	}
+	if !d.holds(n) {
+		return geom.Rect{}, false
 	}
 	r := n.Box()
 	l, t := b.Border.Left+b.Padding.Left, b.Border.Top+b.Padding.Top

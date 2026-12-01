@@ -150,7 +150,9 @@ func TestChromesMaskPositionAxesAreTheLonghandsOfMaskPosition(t *testing.T) {
 func TestChromesMaskBoxImageIsABorderImageThatMasks(t *testing.T) {
 	mb := computed(t, "-webkit-mask-box-image: url(m.png) 8 4 / 12px 2 / 3px round stretch").MaskBoxImage
 	assert.Equal(t, "m.png", mb.Image.Source)
-	assert.Equal(t, style.Sides[float32]{Top: 8, Right: 4, Bottom: 8, Left: 4}, mb.Image.Slice)
+	eight := style.ImageSlice{V: 8}
+	four := style.ImageSlice{V: 4}
+	assert.Equal(t, style.Sides[style.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four}, mb.Image.Slice)
 	assert.True(t, mb.Image.Fill, "the shorthand fills the middle, as Chrome's does")
 	assert.Equal(t, style.ImageWidth{Kind: style.WidthLength, V: 12}, mb.Width.Top)
 	assert.Equal(t, style.ImageWidth{Kind: style.WidthTimes, V: 2}, mb.Width.Left)

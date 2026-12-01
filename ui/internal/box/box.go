@@ -250,6 +250,18 @@ func (b *Box) Append(children ...*Box) {
 	b.Children = append(b.Children, children...)
 }
 
+// Transformable reports whether a transform turns b, as CSS Transforms
+// says: an element's box, but not an inline element's, which lies on
+// its lines in Fragments.
+func (b *Box) Transformable() bool {
+	if b.Kind != Element {
+		return false
+	}
+	inline := len(b.Fragments) > 0 && !b.Broken
+
+	return !inline
+}
+
 // Rect is the border box in the root's space, scrolling applied.
 func (b *Box) Rect() geom.Rect {
 	p := b.Pos
@@ -288,6 +300,10 @@ type Tree struct {
 	// or refresh left them.
 	Live    []*Box
 	Applied [][2]geom.Vec2
+	// Remembering are the element boxes of contain-intrinsic-size: auto
+	// on an axis, whose content boxes a rendering keeps as their last
+	// remembered sizes.
+	Remembering []*Box
 	// Inked is set once paint has worked out every box's Ink and Loose
 	// for the tree as it stands. A layout's tree starts without; whatever
 	// else changes a box's size, its place or the style it is shown with,

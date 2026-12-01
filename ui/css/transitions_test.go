@@ -398,3 +398,26 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 		t.Errorf("an attribute no selector reads: %d restyled, want the panel alone", got)
 	}
 }
+
+// A starting style that shows no box is none: the element starts where
+// its style is, transitioning nothing. From WPT's
+// starting-style-rule-none.
+func TestAStartingStyleOfDisplayNoneStartsNothing(t *testing.T) {
+	tr, _, b, _ := transitionPage(t, `button {
+	background-color: #008000;
+	transition: background-color 100s steps(2, start);
+}
+
+@starting-style {
+	button {
+		display: none;
+		background-color: #ff0000;
+	}
+}`)
+
+	tr.Step(0.01)
+
+	if got, want := shown(b).Background, styleOf(b).Background; got != want {
+		t.Errorf("shown %v, want %v at once", got, want)
+	}
+}

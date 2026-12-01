@@ -157,6 +157,9 @@ func trimSpace(v []Component) []Component {
 // specified writes v, the value of the property name, as Chrome
 // serialises a specified value.
 func specified(name string, v []Component) string {
+	if len(v) == 1 && v[0].Kind == Ident && cssWide(v[0].Text) {
+		return strings.ToLower(v[0].Text)
+	}
 	if form, ok := specifiedForms[name]; ok {
 		return form(v)
 	}
@@ -190,13 +193,7 @@ func specified(name string, v []Component) string {
 func specifiedComponent(name string, c Component) string {
 	switch c.Kind {
 	case Ident:
-		if keepsCase(name) {
-			return c.Text
-		}
-		if strings.EqualFold(c.Text, kwNaN) {
-			return kwNaN
-		}
-		return strings.ToLower(c.Text)
+		return identifier(identCase(name, c.Text))
 	case Hash:
 		if col, err := parseHex(c.Text); err == nil {
 			return col.String()
@@ -214,7 +211,7 @@ func specifiedComponent(name string, c Component) string {
 		return c.String()
 	case Function:
 		fn := strings.ToLower(c.Text)
-		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) {
+		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) && !fromCurrentColor(c) {
 			return col.String()
 		}
 		if written, ok := specifiedColour(c); ok {
@@ -233,6 +230,65 @@ func specifiedComponent(name string, c Component) string {
 		// as written
 	}
 	return c.String()
+}
+
+// identCase is the identifier text of the property name in the case its
+// specified value writes it: a name's as given, a predefined counter
+// style's in lower case, any other in lower case.
+func identCase(name, text string) string {
+	switch {
+	case keepsCase(name):
+		return text
+	case strings.EqualFold(text, kwNaN):
+		return kwNaN
+	case name == propListStyleType && !predefinedNames()[strings.ToLower(text)] && !strings.EqualFold(text, kwNone):
+		return text
+	}
+	return strings.ToLower(text)
+}
+
+// identifier writes text as an identifier, escaping what would read as
+// something else, as CSSOM serializes one.
+func identifier(text string) string {
+	var b strings.Builder
+	runes := []rune(text)
+	for i, r := range runes {
+		digit := r >= '0' && r <= '9'
+		switch {
+		case r == 0:
+			b.WriteRune('\uFFFD')
+		case r < 0x20 || r == 0x7f:
+			b.WriteString(hexEscape(r))
+		case digit && (i == 0 || i == 1 && runes[0] == '-'):
+			b.WriteString(hexEscape(r))
+		case i == 0 && r == '-' && len(runes) == 1:
+			b.WriteString(`\-`)
+		case r >= 0x80 || r == '-' || r == '_' || digit || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z':
+			b.WriteRune(r)
+		default:
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// hexEscape is r escaped as its code point in hex, then a space.
+func hexEscape(r rune) string {
+	return `\` + strconv.FormatInt(int64(r), 16) + " "
+}
+
+// fromCurrentColor reports a relative colour made from currentcolor,
+// which is known only once computed: its specified value stays as
+// written.
+func fromCurrentColor(c Component) bool {
+	args := items(c.Args)
+	for i, a := range args {
+		if isWord(a, "from") && i+1 < len(args) && isWord(args[i+1], kwCurrentColor) {
+			return true
+		}
+	}
+	return false
 }
 
 // kwNaN is the one math constant a specified value writes in its own case.
@@ -258,9 +314,13 @@ func keepsCase(name string) bool {
 	return false
 }
 
-// takesLength reports a property a bare 0 is a length of.
+// takesLength reports a property a bare 0 is a length of: not an image's
+// border width, where a number is that many border widths.
 func takesLength(name string) bool {
 	if strings.HasSuffix(name, "-style") || strings.HasSuffix(name, "-color") || strings.HasPrefix(name, "line-") {
+		return false
+	}
+	if name == propBorderImageWidth || name == "mask-border-width" {
 		return false
 	}
 	if strings.Contains(name, "rule-inset") {

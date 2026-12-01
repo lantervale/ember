@@ -1288,6 +1288,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 		turnBroken(b, framed, in, outer)
 	}
 	n.final = turnPlaced(n.final, outer, frameOf(n))
+	t.remember(n)
 	if !rewrite {
 		for _, c := range n.kids {
 			t.writeIn(c, n, false)

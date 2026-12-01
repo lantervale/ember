@@ -250,6 +250,7 @@ func (x *ctx) gradient(c Component) *style.Gradient {
 			g.Stops = append(g.Stops, style.Stop{Color: col, At: x.stopAt(kind, at), Placed: true})
 		}
 	}
+	g.Stops = mixedStops(g.Stops, method, legacyStops(parts))
 	return g
 }
 

@@ -49,14 +49,15 @@ var (
 	fontProps = []string{"font", "font-family", "font-size", "font-style", "font-weight", "font-stretch",
 		propFontVariations, "line-height"}
 	markerProps = append([]string{"color", "content", "cursor", "letter-spacing", "overflow-wrap", "quotes",
-		"text-shadow", "text-transform", shortWhiteSpace, propCollapse, propTextWrapMode, "transition", "transition-property",
-		"transition-duration",
+		"text-shadow", "text-transform", "unicode-bidi", shortWhiteSpace, propCollapse, propTextWrapMode,
+		"transition", "transition-property", "transition-duration",
 		"transition-timing-function", "transition-delay", "-webkit-font-smoothing", "word-spacing"}, fontProps...)
 	// Longhands only: a shorthand is taken where one of its longhands is.
 	firstLineProps = append([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
 		"-webkit-font-smoothing", "text-shadow", "text-transform", "letter-spacing", "word-spacing",
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
-		"background-color", "background-image", "background-repeat", "background-size", "background-position",
+		"background-color", "background-image", "background-repeat", "background-size", propBackgroundPositionX,
+		propBackgroundPositionY,
 		"background-attachment", "background-origin", "background-clip"}, fontProps...)
 	firstLetterProps = append([]string{"float", propInitialLetter, "margin-top", "margin-right", "margin-bottom",
 		"margin-left",
