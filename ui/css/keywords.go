@@ -53,6 +53,7 @@ const (
 	zeroPx          = "0px"
 	kwAllowDiscrete = "allow-discrete"
 	kwCircle        = "circle"
+	kwEllipse       = "ellipse"
 	kwDisc          = "disc"
 	kwSquare        = "square"
 	kwDecimal       = "decimal"

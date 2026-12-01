@@ -97,7 +97,7 @@ func (r shapeReader) shape(c *style.ClipPath, f Component) error {
 	case kwCircle:
 		c.Shape = style.ShapeCircle
 		return r.ellipse(c, args, 1)
-	case "ellipse":
+	case kwEllipse:
 		c.Shape = style.ShapeEllipse
 		return r.ellipse(c, args, 2)
 	case "polygon":
@@ -416,7 +416,7 @@ var shapeNames = map[style.ShapeKind]string{
 	style.ShapeNone:    "",
 	style.ShapeInset:   kwInset,
 	style.ShapeCircle:  kwCircle,
-	style.ShapeEllipse: "ellipse",
+	style.ShapeEllipse: kwEllipse,
 	style.ShapePolygon: "polygon",
 	style.ShapePath:    "path",
 	style.ShapeShape:   "shape",

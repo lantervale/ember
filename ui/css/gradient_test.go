@@ -62,6 +62,11 @@ func TestABadLinearGradientIsDropped(t *testing.T) {
 		"#g { background-image: conic-gradient(red 10px, blue) }",
 		"#g { background-image: radial-gradient(square, red, blue) }",
 		"#g { background-image: radial-gradient(circle at, red, blue) }",
+		"#g { background-image: radial-gradient(circle 10%, red, blue) }",
+		"#g { background-image: radial-gradient(circle 10px 10px, red, blue) }",
+		"#g { background-image: radial-gradient(ellipse 10px, red, blue) }",
+		"#g { background-image: radial-gradient(ellipse 10%, red, blue) }",
+		"#g { background-image: radial-gradient(10%, red, blue) }",
 		"#g { background-image: repeating-linear-gradient(red, blue) }",
 	} {
 		_, warns := Parse("t.css", src)
@@ -100,4 +105,18 @@ func TestARadialGradientReadsItsShapeSizeAndCentre(t *testing.T) {
 	assert.Equal(t, style.ClosestSide, g.Size)
 	assert.Equal(t, float32(20), g.At.X.Px)
 	assert.Equal(t, float32(12), g.Stops[1].At.Px)
+}
+
+func TestARadialGradientTakesTheSizesItsShapeTakes(t *testing.T) {
+	for _, src := range []string{
+		"#g { background-image: radial-gradient(circle 10px, red, blue) }",
+		"#g { background-image: radial-gradient(10px, red, blue) }",
+		"#g { background-image: radial-gradient(ellipse 10px 20%, red, blue) }",
+		"#g { background-image: radial-gradient(10% 20px, red, blue) }",
+		"#g { background-image: radial-gradient(10px circle, red, blue) }",
+		"#g { background-image: radial-gradient(circle closest-side, red, blue) }",
+	} {
+		_, warns := Parse("t.css", src)
+		assert.Empty(t, warns, src)
+	}
 }

@@ -96,7 +96,7 @@ func legacyRadial(parts [][]Component) ([]Component, int) {
 	isShape := func(p []Component) bool {
 		toks := items(p)
 		for _, t := range toks {
-			if !isWord(t, "circle", "ellipse", "closest-side", "closest-corner", "farthest-side",
+			if !isWord(t, "circle", kwEllipse, "closest-side", "closest-corner", "farthest-side",
 				"farthest-corner", "contain", "cover") {
 				return false
 			}
