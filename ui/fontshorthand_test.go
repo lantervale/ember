@@ -1,0 +1,36 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func computedFont(t *testing.T, declarations string) string {
+	t.Helper()
+	box := ui.Div(ui.Style(declarations))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "font")
+
+	return value
+}
+
+func TestAComputedFontSaysWhatIsNotNormal(t *testing.T) {
+	for _, c := range []struct{ declared, want string }{
+		{"font: 20px serif", "20px serif"},
+		{"font: normal normal 10px/normal monospace", "10px monospace"},
+		{"font: italic small-caps condensed 12px/1.5 cursive", "italic small-caps condensed 12px / 1.5 cursive"},
+		{"font: 12px serif; font-kerning: none", ""},
+		{"font: 12px serif; font-variant-caps: all-small-caps", ""},
+	} {
+		got := computedFont(t, c.declared)
+
+		assert.Equal(t, c.want, got, c.declared)
+	}
+}
