@@ -376,27 +376,35 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 			out[name] = cascadedValue{text: x.written(inScheme(v, c.Dark)), declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
+		case writtenFromStyle[name]:
+			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		default:
 			out[name] = cascadedValue{text: x.written(v), declared: true}
 		}
 	}
+	t.inherit(above, inherited, out)
+	t.moved(n, names, out)
+	return out
+}
+
+// inherit writes into out the value of each of names on above, the
+// element they inherit from: their initial values where there is none.
+func (t *Transitions) inherit(above *dom.Node, names []string, out map[string]cascadedValue) {
 	switch {
-	case len(inherited) == 0:
+	case len(names) == 0:
 	case above == nil:
-		for _, name := range inherited {
+		for _, name := range names {
 			out[name] = cascadedValue{text: properties[name].initial}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 			}
 		}
 	default:
-		from := t.cascaded(above, inherited)
-		for _, name := range inherited {
+		from := t.cascaded(above, names)
+		for _, name := range names {
 			out[name] = from[name]
 		}
 	}
-	t.moved(n, names, out)
-	return out
 }
 
 // declaredValue is the value d gives the longhand name, as ctx.apply
