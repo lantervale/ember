@@ -3425,6 +3425,9 @@ func (x *ctx) translate(v []Component) style.Translation {
 	if len(v) > 1 {
 		t.Y = x.length(v[1])
 	}
+	if len(v) > 2 {
+		t.Z = x.px(v[2])
+	}
 	return t
 }
 
@@ -3432,18 +3435,21 @@ func (x *ctx) rotate(v []Component) style.Rotation {
 	if isWord(v[0], kwNone) {
 		return style.Rotation{}
 	}
-	deg, sign, _ := rotation(v)
-	return style.Rotation{Deg: sign * float32(x.angle(deg)), Set: true}
+	deg, axis, _ := rotation(v)
+	return style.Rotation{Deg: float32(x.angle(deg)), Axis: axis, Set: true}
 }
 
 func (x *ctx) scale(v []Component) style.Scaling {
 	if isWord(v[0], kwNone) {
 		return style.Scaling{}
 	}
-	s := style.Scaling{X: x.num(v[0]), Set: true}
+	s := style.Scaling{X: x.num(v[0]), Z: 1, Set: true}
 	s.Y = s.X
 	if len(v) > 1 {
 		s.Y = x.num(v[1])
+	}
+	if len(v) > 2 {
+		s.Z = x.num(v[2])
 	}
 	return s
 }

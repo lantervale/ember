@@ -1,8 +1,6 @@
 package style
 
 import (
-	"math"
-
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/shape"
@@ -1550,23 +1548,40 @@ type TransformOp struct {
 	A    [6]float32
 }
 
-// Translation is translate: X and Y, lengths of the border box; none
-// unless Set.
+// Translation is translate: X and Y, lengths of the border box, and Z
+// in pixels, which moves the box towards the viewer and so draws
+// nothing; none unless Set.
 type Translation struct {
 	X, Y Length
+	Z    float32
 	Set  bool
 }
 
-// Rotation is rotate about the z axis by Deg degrees; none unless Set.
+// Rotation is rotate by Deg degrees about Axis, as written: (0, 0, 1) for
+// z, the one turn drawn as such; about another axis the box is drawn
+// flattened onto the page, as seen without perspective. None unless Set.
 type Rotation struct {
-	Deg float32
-	Set bool
+	Deg  float32
+	Axis [3]float32
+	Set  bool
 }
 
-// Scaling is scale: X and Y factors; none unless Set.
+// AboutZ is a rotation of deg degrees about the z axis.
+func AboutZ(deg float32) Rotation {
+	return Rotation{Deg: deg, Axis: [3]float32{0, 0, 1}, Set: true}
+}
+
+// Flat is r drawn on the page: its turn about its axis seen along z,
+// what is left of the box in x and y.
+func (r Rotation) Flat() geom.Transform2D {
+	return flatRotation(r.Axis, r.Deg)
+}
+
+// Scaling is scale: X, Y and Z factors, Z drawing nothing; none unless
+// Set.
 type Scaling struct {
-	X, Y float32
-	Set  bool
+	X, Y, Z float32
+	Set     bool
 }
 
 // Transformed reports whether transform, translate, rotate or scale is
@@ -1592,7 +1607,7 @@ func (s *Computed) TransformAt(at, size geom.Vec2) geom.Transform2D {
 		m = m.Mul(TransformOp{Kind: Translate, X: t.X, Y: t.Y}.At(size))
 	}
 	if r := s.Rotate; r.Set {
-		m = m.Mul(TransformOp{Kind: Rotate, A: [6]float32{r.Deg * math.Pi / 180}}.At(size))
+		m = m.Mul(r.Flat())
 	}
 	if k := s.Scale; k.Set {
 		m = m.Mul(TransformOp{Kind: ScaleOp, A: [6]float32{k.X, k.Y}}.At(size))

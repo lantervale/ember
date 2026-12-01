@@ -1245,15 +1245,6 @@ func checkTransform(v []Component) error {
 	return nil
 }
 
-// errThreeD refuses what moves a box along the z axis or turns it out of
-// the page, which ui doesn't draw, as it refuses the 3D transform
-// functions.
-var errThreeD = errors.New("a 3D transform is not drawn")
-
-func zeroLiteral(c Component) bool {
-	return (c.Kind == Number || c.Kind == Dimension) && c.Num == 0
-}
-
 func checkTranslate(v []Component) error {
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return nil
@@ -1271,16 +1262,13 @@ func checkTranslate(v []Component) error {
 		if err := length(c); err != nil {
 			return err
 		}
-		if !zeroLiteral(c) {
-			return errThreeD
-		}
 	}
 	return nil
 }
 
-// rotation is rotate's angle and the sign its axis gives it, -1 about
-// 0 0 -1; errThreeD about an axis other than z.
-func rotation(v []Component) (Component, float32, error) {
+// rotation is rotate's angle and its axis, z when none is written.
+func rotation(v []Component) (Component, [3]float32, error) {
+	aboutZ := [3]float32{0, 0, 1}
 	isAngle := func(c Component) bool {
 		_, err := angle(c)
 		return err == nil && c.Kind != Number
@@ -1295,28 +1283,33 @@ func rotation(v []Component) (Component, float32, error) {
 		}
 	}
 	if deg.Kind == 0 {
-		return deg, 0, fmt.Errorf("rotate takes an angle, an axis or none")
+		return deg, aboutZ, fmt.Errorf("rotate takes an angle, an axis or none")
 	}
 	switch {
-	case len(axis) == 0 || len(axis) == 1 && isWord(axis[0], "z"):
-		return deg, 1, nil
-	case len(axis) == 1 && isWord(axis[0], "x", "y"):
-		return deg, 0, errThreeD
+	case len(axis) == 0:
+		return deg, aboutZ, nil
 	case len(axis) == 1:
-		return deg, 0, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
-	}
-	for _, c := range axis {
-		if c.Kind != Number {
-			return deg, 0, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", c.String())
+		named, ok := namedAxes[strings.ToLower(axis[0].Text)]
+		if axis[0].Kind != Ident || !ok {
+			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
 		}
+		return deg, named, nil
 	}
-	if axis[0].Num != 0 || axis[1].Num != 0 || axis[2].Num == 0 {
-		return deg, 0, errThreeD
+	var out [3]float32
+	for i, c := range axis {
+		if c.Kind != Number {
+			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", c.String())
+		}
+		out[i] = float32(c.Num)
 	}
-	if axis[2].Num < 0 {
-		return deg, -1, nil
-	}
-	return deg, 1, nil
+	return deg, out, nil
+}
+
+//nolint:gochecknoglobals // lookup table
+var namedAxes = map[string][3]float32{
+	"x": {1, 0, 0},
+	"y": {0, 1, 0},
+	"z": {0, 0, 1},
 }
 
 func checkRotate(v []Component) error {
@@ -1334,12 +1327,9 @@ func checkScale(v []Component) error {
 	if len(v) > 3 {
 		return fmt.Errorf("scale takes up to three numbers")
 	}
-	for i, c := range v {
+	for _, c := range v {
 		if err := dimTerm(allowNumber | allowPercent | noLength)(c); err != nil {
 			return err
-		}
-		if i == 2 && !(c.Kind == Number && c.Num == 1 || c.Kind == Percentage && c.Num == 100) {
-			return errThreeD
 		}
 	}
 	return nil

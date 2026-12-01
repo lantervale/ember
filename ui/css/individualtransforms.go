@@ -1,6 +1,10 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/style"
+)
 
 var (
 	_ = writes("translate", translateText, always)
@@ -8,39 +12,68 @@ var (
 	_ = writes("scale", scaleText, always)
 )
 
-// translateText is translate as getComputedStyle writes it: its y left
-// out when it is none.
+// translateText is translate as getComputedStyle writes it: its z left
+// out when it is none, then its y too.
 func translateText(s *style.Computed) string {
 	t := s.Translate
 	if !t.Set {
 		return kwNone
 	}
 	x := lengthValue(t.X)
-	if t.Y == style.Px(0) {
+	y := lengthValue(t.Y)
+	switch {
+	case t.Z != 0:
+		return x + " " + y + " " + decimal(t.Z) + "px"
+	case t.Y == style.Px(0):
 		return x
 	}
-	return x + " " + lengthValue(t.Y)
+	return x + " " + y
 }
 
-// rotateText is rotate as getComputedStyle writes it, about z in degrees.
+// rotateText is rotate as getComputedStyle writes it: an axis along x, y
+// or z named, z left out, a negative one turning the angle the other
+// way; any other axis as written.
 func rotateText(s *style.Computed) string {
 	r := s.Rotate
 	if !r.Set {
 		return kwNone
 	}
-	return decimal(r.Deg) + "deg"
+	x, y, z := r.Axis[0], r.Axis[1], r.Axis[2]
+	switch {
+	case x == 0 && y == 0 && z != 0:
+		return degrees(sign(z) * r.Deg)
+	case y == 0 && z == 0 && x != 0:
+		return "x " + degrees(sign(x)*r.Deg)
+	case x == 0 && z == 0 && y != 0:
+		return "y " + degrees(sign(y)*r.Deg)
+	}
+	axis := []string{decimal(x), decimal(y), decimal(z), degrees(r.Deg)}
+	return strings.Join(axis, " ")
 }
 
-// scaleText is scale as getComputedStyle writes it: one factor when both
-// are alike.
+func degrees(v float32) string { return decimal(v) + "deg" }
+
+func sign(v float32) float32 {
+	if v < 0 {
+		return -1
+	}
+	return 1
+}
+
+// scaleText is scale as getComputedStyle writes it: its z left out when
+// it is one, then its y too when it is x's.
 func scaleText(s *style.Computed) string {
 	sc := s.Scale
 	if !sc.Set {
 		return kwNone
 	}
 	x := decimal(sc.X)
-	if sc.Y == sc.X {
+	y := decimal(sc.Y)
+	switch {
+	case sc.Z != 1:
+		return x + " " + y + " " + decimal(sc.Z)
+	case sc.Y == sc.X:
 		return x
 	}
-	return x + " " + decimal(sc.Y)
+	return x + " " + y
 }

@@ -239,6 +239,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0264 | [The soft crowd is removed](0264-the-soft-crowd-is-removed.md) | core |
 | 0265 | [Automation stays in the game's process](0265-automation-stays-in-the-games-process.md) | tools |
 | 0266 | [ember has no networking](0266-ember-has-no-networking.md) | core |
+| 0267 | [3D transform values are kept and drawn flattened](0267-3d-transform-values-are-kept-and-drawn-flattened.md) | rendering |
 
 ## Writing one
 
