@@ -1501,6 +1501,14 @@ type Look struct {
 	ShapeOutside        ClipPath
 	ShapeMargin         Length
 	ShapeImageThreshold float32
+	// OffsetPath, OffsetDistance, OffsetPosition, OffsetAnchor and
+	// OffsetRotate are Motion Path's offset-*: computed and animated,
+	// but the box is not yet moved along its path.
+	OffsetPath     OffsetPath
+	OffsetDistance Length
+	OffsetPosition OffsetPlace
+	OffsetAnchor   OffsetPlace
+	OffsetRotate   OffsetRotation
 	// Clip is clip, read on absolutely and fixed positioned boxes alone.
 	Clip ClipRect
 	// ObjectFit and ObjectPosition place a replaced element's picture

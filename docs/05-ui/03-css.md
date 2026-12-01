@@ -237,6 +237,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`; `mix-blend-mode` also `plus-lighter`, the element's colours and alpha added to its backdrop's up to white, as Chrome adds them)
 - `isolation` (decision 0130)
 - `clip-path` (basic shapes and reference boxes, below)
+- `offset-path`, `offset-distance`, `offset-position`, `offset-anchor` and `offset-rotate` (a `ray()`, a basic shape, a box or a `path()`, positions and angles; computed and animated as Chrome's, two `path()`s of the same commands number by number, but the box is not yet moved along its path: [What is missing](10-missing.md#clips-masks-and-transforms))
 - `shape-outside`, `shape-margin` and `shape-image-threshold` (a basic shape and a box, `margin-box` by default, or an image; computed and animated as Chrome's, but lines still go round a float's margin box: [What is missing](10-missing.md#line-boxes-and-boxes-of-text))
 - `clip` (`rect()` of four lengths or `auto`s, by commas or by spaces, on an absolutely or fixed positioned box: it and all it holds, its fixed boxes too, are drawn and hit only inside, `auto` the border box's edge; [decision 0246](../99-decisions/0246-clip-cuts-a-positioned-box-to-its-rect-as-an-overflow-clip-its-fixed-boxes-keep.md))
 - `transition` (every property that interpolates, below)

@@ -255,6 +255,11 @@ func (l *Look) equal(o *Look) bool {
 		l.ShapeOutside.Equal(&o.ShapeOutside) &&
 		l.ShapeMargin == o.ShapeMargin &&
 		l.ShapeImageThreshold == o.ShapeImageThreshold &&
+		l.OffsetPath.Equal(&o.OffsetPath) &&
+		l.OffsetDistance == o.OffsetDistance &&
+		l.OffsetPosition == o.OffsetPosition &&
+		l.OffsetAnchor == o.OffsetAnchor &&
+		l.OffsetRotate == o.OffsetRotate &&
 		l.Clip == o.Clip &&
 		l.ImageRendering == o.ImageRendering &&
 		l.ObjectFit == o.ObjectFit &&
