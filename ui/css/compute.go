@@ -3116,6 +3116,9 @@ func (x *ctx) fontWeight(v []Component) float32 {
 		}
 		return 700
 	}
+	if v[0].Kind == Function {
+		return clampf(x.num(v[0]), 1, 1000)
+	}
 	return float32(math.Round(v[0].Num))
 }
 
