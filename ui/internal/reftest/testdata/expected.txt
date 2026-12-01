@@ -6169,7 +6169,7 @@ css/css-flexbox/flexbox-basic-fieldset-vert-001.xhtml ref chrome
 css/css-flexbox/flexbox-basic-img-horiz-001.xhtml ref
 css/css-flexbox/flexbox-basic-img-vert-001.xhtml ref
 css/css-flexbox/flexbox-basic-textarea-horiz-001.xhtml ref chrome
-css/css-flexbox/flexbox-basic-textarea-vert-001.xhtml chrome
+css/css-flexbox/flexbox-basic-textarea-vert-001.xhtml ref chrome
 css/css-flexbox/flexbox-break-request-horiz-001a.html ref chrome
 css/css-flexbox/flexbox-break-request-horiz-001b.html ref chrome
 css/css-flexbox/flexbox-break-request-horiz-002a.html ref chrome
