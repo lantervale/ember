@@ -751,9 +751,11 @@ var visibility = interp[bool]{
 var clipPaths = interp[style.ClipPath]{
 	lerp: func(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
 		switch {
+		case a.Shape == style.ShapePath && b.Shape == style.ShapePath:
+			return lerpPathShape(a, b, t)
 		case !shapesAlike(&a, &b):
 			return a, false
-		case a.Shape == style.ShapeNone || a.Shape == style.ShapePath:
+		case a.Shape == style.ShapeNone:
 			return a, true
 		}
 		return lerpClip(&a, &b, t), true
