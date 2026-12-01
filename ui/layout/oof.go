@@ -313,10 +313,6 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		t: resolve(st.Inset.Top, area.h), b: resolve(st.Inset.Bottom, area.h),
 	}
 	styleSize := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj)
-	minSize := stretched(resolveSize(st.MinSize, area).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, area).
-		or(pbSum).mMax(pbSum)
-	maxSize := stretched(resolveMax(st.MaxSize, area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, area)
-	known := styleSize.mClamp(minSize, maxSize)
 
 	justifySelf, alignSelf := sided(st.JustifySelf, n, c.cb, horizontal), sided(st.AlignSelf, n, c.cb, vertical)
 	h := oofAxis{
@@ -336,6 +332,10 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		scrollAxis: scrollContainer(containerOverflow.Height), outer: p.outerSpan(false),
 	}
 	stretchFit := size{h.stretchFitSize(), v.stretchFitSize()}
+	minSize := stretchedTo(resolveSize(st.MinSize, area).withAspectRatio(ratio).mAdd(adj), st.MinSize, stretchFit).
+		or(pbSum).mMax(pbSum)
+	maxSize := stretchedTo(resolveMax(st.MaxSize, area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, stretchFit)
+	known := styleSize.mClamp(minSize, maxSize)
 	avail := stretchFit.mClamp(minSize, maxSize)
 	availSpace := spaces{def(avail.w), def(avail.h)}
 

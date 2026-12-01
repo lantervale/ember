@@ -191,6 +191,19 @@ func stretched(sz size, s style.Size[style.Length], st *style.Computed, cb size)
 	return sz
 }
 
+// stretchedTo is sz with each axis whose length in s is stretch fit, the
+// border-box size an absolutely positioned box stretches to between its
+// insets, or from its static position where they are auto.
+func stretchedTo(sz size, s style.Size[style.Length], fit size) size {
+	if s.Width.Kind == style.Stretch {
+		sz.w = fit.w
+	}
+	if s.Height.Kind == style.Stretch {
+		sz.h = fit.h
+	}
+	return sz
+}
+
 // stretches reports a size of stretch on either axis.
 func stretches(s style.Size[style.Length]) bool {
 	return s.Width.Kind == style.Stretch || s.Height.Kind == style.Stretch
