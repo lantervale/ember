@@ -142,12 +142,13 @@ func checkCounters(v []Component) error {
 	}
 	named := false
 	for i, c := range v {
+		counted := i > 0 && v[i-1].Kind == Ident
 		switch {
 		case c.Kind == Ident && !isWord(c, kwNone, "inherit", "initial", kwUnset):
 			named = true
-		case c.Kind == Number && c.Num == float64(int(c.Num)) && i > 0 && v[i-1].Kind == Ident:
 		case c.Kind == Function && strings.EqualFold(c.Text, "reversed"):
 			return fmt.Errorf("reversed() is not supported, as in Chrome; an ol counts down with its reversed attribute")
+		case counted && wholeNumber(c) == nil:
 		default:
 			return fmt.Errorf("expected none, or a counter's name and a whole number, found %q", c.String())
 		}
@@ -227,8 +228,8 @@ func counterItem(c Component) style.ContentItem {
 }
 
 // counters computes a counter property's list; a name without a number
-// gets missing.
-func counters(v []Component, missing int) []style.Counter {
+// gets missing, and a math function counts rounded to the nearest integer.
+func (x *ctx) counters(v []Component, missing int) []style.Counter {
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return nil
 	}
@@ -237,7 +238,7 @@ func counters(v []Component, missing int) []style.Counter {
 		if c.Kind == Ident {
 			out = append(out, style.Counter{Name: c.Text, Value: missing})
 		} else if len(out) > 0 {
-			out[len(out)-1].Value = int(c.Num)
+			out[len(out)-1].Value = x.whole(c)
 		}
 	}
 	return out
@@ -245,7 +246,7 @@ func counters(v []Component, missing int) []style.Counter {
 
 func contentProps() map[string]prop {
 	list := func(get func(*style.Computed) *[]style.Counter, missing int) prop {
-		return field(get, func(_ *ctx, v []Component) []style.Counter { return counters(v, missing) },
+		return field(get, func(x *ctx, v []Component) []style.Counter { return x.counters(v, missing) },
 			flips[[]style.Counter]())
 	}
 	//nolint:goconst // the content properties' table
