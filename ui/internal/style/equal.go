@@ -136,6 +136,8 @@ func (t *Text) equal(o *Text) bool {
 		t.SizeAdjust == o.SizeAdjust &&
 		t.Color == o.Color &&
 		t.TextAlign == o.TextAlign &&
+		t.AlignLast == o.AlignLast &&
+		t.Justify == o.Justify &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
 		t.Mode == o.Mode &&

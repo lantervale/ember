@@ -114,6 +114,8 @@ var properties = map[string]property{
 	"empty-cells":               {inherited: true, initial: "show"},
 	"table-layout":              {initial: "auto"},
 	"text-align":                {inherited: true, initial: "start"},
+	propTextAlignLast:           {inherited: true, initial: kwAuto},
+	propTextJustify:             {inherited: true, initial: kwAuto},
 	"direction":                 {inherited: true, initial: "ltr"},
 	"unicode-bidi":              {initial: "normal"},
 	propWritingMode:             {inherited: true, initial: "horizontal-tb"},
