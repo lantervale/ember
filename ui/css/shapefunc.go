@@ -187,11 +187,15 @@ func (r shapeReader) curve(cmd *style.ShapeCommand, v []Component) error {
 }
 
 // control reads a control point: an offset from start, end or origin, or
-// a position from the box's top-left; the command's own anchor is kept
-// as its default.
+// a position from the box's top-left; the command's own anchor, start
+// for one by an offset and origin for one to a point, is its default.
 func (r shapeReader) control(v []Component, by bool) (style.ShapeControl, error) {
 	var control style.ShapeControl
-	anchor := style.ControlFromOrigin
+	ownAnchor := style.ControlFromOrigin
+	if by {
+		ownAnchor = style.ControlFromStart
+	}
+	anchor := ownAnchor
 	if n := len(v); n >= 2 && isWord(v[n-2], "from") {
 		named, ok := controlAnchors[strings.ToLower(v[n-1].Text)]
 		if !ok {
@@ -209,10 +213,6 @@ func (r shapeReader) control(v []Component, by bool) (style.ShapeControl, error)
 		anchor = style.ControlFromOrigin
 	}
 
-	ownAnchor := style.ControlFromOrigin
-	if by {
-		ownAnchor = style.ControlFromStart
-	}
 	if anchor != ownAnchor {
 		control.From = anchor
 	}
@@ -374,8 +374,7 @@ func arcText(cmd style.ShapeCommand) string {
 }
 
 // lerpShapeFunction moves two shape()s of the same commands value by
-// value, an arc's direction and size those of the nearer end; any other
-// two flip.
+// value, an arc's direction and size by arcFlag; any other two flip.
 func lerpShapeFunction(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
 	if a.Box != b.Box || a.EvenOdd != b.EvenOdd || len(a.Commands) != len(b.Commands) {
 		return a, false
@@ -404,9 +403,8 @@ func lerpShapeCommand(a, b style.ShapeCommand, t float32) (style.ShapeCommand, b
 	}
 
 	out := a
-	if t >= 0.5 {
-		out.CW, out.Large = b.CW, b.Large
-	}
+	out.CW = arcFlag(a.CW, b.CW, t)
+	out.Large = arcFlag(a.Large, b.Large, t)
 	out.To = lerpPair(a.To, b.To, t)
 	for i := range out.Controls {
 		out.Control[i].At = lerpPair(a.Control[i].At, b.Control[i].At, t)
@@ -414,6 +412,19 @@ func lerpShapeCommand(a, b style.ShapeCommand, t float32) (style.ShapeCommand, b
 	out.Radius = lerpPair(a.Radius, b.Radius, t)
 	out.Rotate = lerpf(a.Rotate, b.Rotate, t)
 	return out, true
+}
+
+// arcFlag is an arc's direction or size t of the way from a to b, as
+// Chrome blends them: an end's own at or past it, set between the two
+// where either is.
+func arcFlag(a, b bool, t float32) bool {
+	switch {
+	case t <= 0:
+		return a
+	case t >= 1:
+		return b
+	}
+	return a || b
 }
 
 func lerpPair(a, b [2]style.Length, t float32) [2]style.Length {
