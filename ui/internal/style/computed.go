@@ -847,6 +847,27 @@ type TextBoxEdge struct {
 // inherits as a percentage of its own.
 type Spacing struct{ Px, Percent float32 }
 
+// FontMetric is the measure of a font font-size-adjust keeps in
+// proportion to its size.
+type FontMetric uint8
+
+const (
+	ExHeight FontMetric = iota
+	CapHeight
+	ChWidth
+	IcWidth
+	IcHeight
+)
+
+// FontSizeAdjust is font-size-adjust: none while !Set, else Value is the
+// ratio of Metric to the font size, a from-font worked out of the
+// element's font.
+type FontSizeAdjust struct {
+	Set    bool
+	Metric FontMetric
+	Value  float32
+}
+
 // WordSeparator reports whether word-spacing follows r: a space or a
 // no-break space, the two Chrome widens.
 func WordSeparator(r rune) bool { return r == ' ' || r == '\u00a0' }
@@ -954,6 +975,7 @@ type Text struct {
 	LineHeight      LineHeight
 	LetterSpacing   Spacing
 	WordSpacing     Spacing
+	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
 	WhiteSpace      WhiteSpace

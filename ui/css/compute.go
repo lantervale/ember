@@ -2314,6 +2314,8 @@ var props = func() map[string]prop {
 		propFeatures: field(func(c *style.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
 		propKerning: keyword(func(c *style.Computed) *style.FontKerning { return &c.Kerning }, kerningWords),
+		propFontSizeAdjust: field(func(c *style.Computed) *style.FontSizeAdjust { return &c.SizeAdjust },
+			(*ctx).fontSizeAdjust, sizeAdjusts),
 		"letter-spacing": field(func(c *style.Computed) *style.Spacing { return &c.LetterSpacing },
 			(*ctx).spacing, textSpacings),
 		"word-spacing": field(func(c *style.Computed) *style.Spacing { return &c.WordSpacing },

@@ -22,6 +22,8 @@ var specifiedForms = map[string]func(v []Component) string{}
 
 // specifiedForm registers the form a property's specified value is
 // serialized in; a package-level variable of its family's file calls it.
+//
+//nolint:unparam // the result lets a blank variable's declaration call it
 func specifiedForm(property string, form func(v []Component) string) bool {
 	specifiedForms[property] = form
 
