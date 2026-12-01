@@ -6,6 +6,7 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -557,16 +558,26 @@ func addTransforms(a, b []style.TransformOp, accumulate bool) ([]style.Transform
 func accumulateOp(a, b style.TransformOp) style.TransformOp {
 	switch a.Kind {
 	case style.Translate:
-		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y)}
+		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y), Depth: a.Depth + b.Depth}
 	case style.ScaleOp:
-		return style.TransformOp{Kind: style.ScaleOp, A: [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}}
+		factors := [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}
+		return style.TransformOp{Kind: style.ScaleOp, A: factors, Depth: a.Depth + b.Depth}
+	case style.Rotate:
+		turn, _ := addRotation(turnOfOp(a), turnOfOp(b), true)
+		return style.TransformOp{Kind: style.Rotate, A: [6]float32{turn.Deg * math.Pi / 180}, Axis: turn.Axis}
+	case style.Matrix3D:
+		ma, _ := a.Matrix4(geom.Vec2{}, true)
+		mb, _ := b.Matrix4(geom.Vec2{}, true)
+		return matrix3DOp(ma.Times(mb))
+	case style.Perspective:
+		return b
 	case style.Matrix:
 		x, y := decompose(a.A), decompose(b.A)
 		return style.TransformOp{Kind: style.Matrix, A: recompose(decomposed{
 			tx: x.tx + y.tx, ty: x.ty + y.ty, angle: x.angle + y.angle, sx: x.sx + y.sx - 1, sy: x.sy + y.sy - 1,
 			k: x.k + y.k,
 		})}
-	case style.Rotate, style.Skew:
+	case style.Skew:
 		// angle by angle, as below
 	}
 	out := style.TransformOp{Kind: a.Kind}

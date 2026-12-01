@@ -3413,6 +3413,8 @@ func (x *ctx) transformOp(name string, a []Component) style.TransformOp {
 		for i := range 6 {
 			op.A[i] = float32(a[i].Num)
 		}
+	default:
+		return x.transformOp3D(name, a)
 	}
 	return op
 }

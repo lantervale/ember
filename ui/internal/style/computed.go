@@ -1,6 +1,8 @@
 package style
 
 import (
+	"math"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/shape"
@@ -1537,15 +1539,26 @@ const (
 	Rotate
 	Skew
 	Matrix
+	// Perspective is perspective(A[0] pixels), none at zero, and
+	// Matrix3D matrix3d(M…).
+	Perspective
+	Matrix3D
 )
 
 // TransformOp is one transform function: translate(X, Y) with lengths of
-// the border box, scale(A[0], A[1]), rotate(A[0] radians), skew(A[0],
-// A[1] radians) or matrix(A…).
+// the border box, scale(A[0], A[1]), rotate(A[0] radians) about Axis,
+// skew(A[0], A[1] radians), matrix(A…), perspective(A[0]) or
+// matrix3d(M…). Depth is a translation's z in pixels, or a scale's z
+// factor less one, so that the zero value moves and scales nothing along
+// z; an Axis of zero is z. What moves the box out of the page is drawn
+// flattened onto it, perspective left out (decision 0267).
 type TransformOp struct {
-	Kind TransformKind
-	X, Y Length
-	A    [6]float32
+	Kind  TransformKind
+	X, Y  Length
+	A     [6]float32
+	Depth float32
+	Axis  [3]float32
+	M     [16]float32
 }
 
 // Translation is translate: X and Y, lengths of the border box, and Z
@@ -1629,11 +1642,18 @@ func (op TransformOp) At(size geom.Vec2) geom.Transform2D {
 	case ScaleOp:
 		return geom.Transform2D{X: geom.V2(a[0], 0), Y: geom.V2(0, a[1])}
 	case Rotate:
-		return geom.Transform2DFrom(geom.Vec2{}, a[0], 0, geom.V2(1, 1))
+		if op.Axis == ([3]float32{}) {
+			return geom.Transform2DFrom(geom.Vec2{}, a[0], 0, geom.V2(1, 1))
+		}
+		return flatRotation(op.Axis, a[0]*180/math.Pi)
 	case Skew:
 		return geom.Transform2D{X: geom.V2(1, geom.Tan(a[1])), Y: geom.V2(geom.Tan(a[0]), 1)}
 	case Matrix:
 		return geom.Transform2D{X: geom.V2(a[0], a[1]), Y: geom.V2(a[2], a[3]), Origin: geom.V2(a[4], a[5])}
+	case Matrix3D:
+		m := op.M
+		return geom.Transform2D{X: geom.V2(m[0], m[1]), Y: geom.V2(m[4], m[5]), Origin: geom.V2(m[12], m[13])}
+	case Perspective:
 	}
 	return geom.Identity2D()
 }

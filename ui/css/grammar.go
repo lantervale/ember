@@ -1202,7 +1202,10 @@ var transformArity = map[string][2]int{
 	"translate": {1, 2}, "translatex": {1, 1}, "translatey": {1, 1},
 	"scale": {1, 2}, "scalex": {1, 1}, "scaley": {1, 1},
 	"rotate": {1, 1}, "skew": {1, 2}, "skewx": {1, 1}, "skewy": {1, 1},
-	"matrix": {6, 6},
+	"matrix":     {6, 6},
+	fnTranslateZ: {1, 1}, fnTranslate3D: {3, 3}, fnScaleZ: {1, 1}, fnScale3D: {3, 3},
+	fnRotateX: {1, 1}, fnRotateY: {1, 1}, fnRotateZ: {1, 1}, fnRotate3D: {4, 4},
+	fnPerspective: {1, 1}, fnMatrix3D: {16, 16},
 }
 
 func checkTransform(v []Component) error {
@@ -1216,27 +1219,17 @@ func checkTransform(v []Component) error {
 		name := strings.ToLower(c.Text)
 		ar, ok := transformArity[name]
 		if !ok {
-			return fmt.Errorf("%s() is not a 2D transform", c.Text)
+			return fmt.Errorf("%s() is not a transform function", c.Text)
 		}
 		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 		if len(args) < ar[0] || len(args) > ar[1] {
 			return fmt.Errorf("%s() takes %d to %d arguments", c.Text, ar[0], ar[1])
 		}
-		var arg term
-		switch {
-		case strings.HasPrefix(name, "translate"):
-			arg = lengthPercent
-		case strings.HasPrefix(name, "scale"):
-			arg = dimTerm(allowNumber | allowPercent | noLength)
-		case name == fnMatrix:
-			arg = dimTerm(allowNumber | noLength)
-		default:
-			arg = func(c Component) error { _, err := angle(c); return err }
-		}
-		for _, a := range args {
+		for i, a := range args {
 			if len(a) != 1 {
 				return fmt.Errorf("%s() arguments are separated by commas", c.Text)
 			}
+			arg := transformArg(name, i)
 			if err := arg(a[0]); err != nil {
 				return err
 			}

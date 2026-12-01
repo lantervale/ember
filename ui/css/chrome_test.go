@@ -969,6 +969,8 @@ func matrixCSS(ops []style.TransformOp) string {
 			mul([6]float64{1, math.Tan(a(1)), math.Tan(a(0)), 1, 0, 0})
 		case style.Matrix:
 			mul([6]float64{a(0), a(1), a(2), a(3), a(4), a(5)})
+		case style.Perspective, style.Matrix3D:
+			// the pages compared with Chrome here are 2D
 		}
 	}
 	parts := make([]string, 6)
