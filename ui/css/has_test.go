@@ -59,7 +59,7 @@ func TestHasMatchesByWhatIsBelowOrAfter(t *testing.T) {
 func TestHasRefusesWhatChromeRefuses(t *testing.T) {
 	for _, src := range []string{":has()", ":has(:has(img))", ":has(::before)", ":has(> )", ":has(img,)", ":has(> > img)",
 		":not(:has(:not(:has(p))))", "::before:has(img)", ":lang()", ":lang(en, fr)", `:lang("en")`, ":lang(12)",
-		`[x=y s]`} {
+		`[x=y t]`} {
 		if _, err := ParseSelectors(src); err == nil {
 			t.Errorf("%q: no error", src)
 		}
