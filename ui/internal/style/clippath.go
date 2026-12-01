@@ -14,6 +14,8 @@ const (
 	ShapeEllipse
 	ShapePolygon
 	ShapePath
+	// ShapeShape is shape(): Commands from Start.
+	ShapeShape
 )
 
 // ShapeBox is the reference box a clip-path's shape is placed in.
@@ -72,6 +74,9 @@ type ClipPath struct {
 	// Path is path()'s data, every command absolute.
 	Path    string
 	EvenOdd bool
+	// Start and Commands are shape()'s, Start from the box's top-left.
+	Start    [2]Length
+	Commands []ShapeCommand
 }
 
 // None reports whether c clips nothing.
@@ -81,7 +86,7 @@ func (c *ClipPath) None() bool { return c.Shape == ShapeNone && c.Box == ShapeBo
 func (c *ClipPath) Equal(o *ClipPath) bool {
 	return c.Shape == o.Shape && c.Box == o.Box && c.Inset == o.Inset && c.Round == o.Round &&
 		c.Radius == o.Radius && c.At == o.At && c.AtSet == o.AtSet && sameSlice(c.Points, o.Points) &&
-		c.Path == o.Path && c.EvenOdd == o.EvenOdd
+		c.Path == o.Path && c.EvenOdd == o.EvenOdd && c.Start == o.Start && sameSlice(c.Commands, o.Commands)
 }
 
 // ClipRect is clip: the rectangle an absolutely positioned box and all

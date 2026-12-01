@@ -106,6 +106,9 @@ func (r shapeReader) shape(c *style.ClipPath, f Component) error {
 	case "path":
 		c.Shape = style.ShapePath
 		return r.path(c, args)
+	case "shape":
+		c.Shape = style.ShapeShape
+		return r.shapeFunction(c, args)
 	}
 	return errors.New("not a basic shape")
 }
@@ -416,6 +419,7 @@ var shapeNames = map[style.ShapeKind]string{
 	style.ShapeEllipse: "ellipse",
 	style.ShapePolygon: "polygon",
 	style.ShapePath:    "path",
+	style.ShapeShape:   "shape",
 }
 
 // clipPathValue is c as getComputedStyle writes it: its shape, then its
@@ -458,6 +462,8 @@ func shapeArgs(c *style.ClipPath) string {
 		return polygonArgs(c)
 	case style.ShapePath:
 		return pathArgs(c)
+	case style.ShapeShape:
+		return shapeFunctionArgs(c)
 	case style.ShapeNone:
 	}
 	return ""
