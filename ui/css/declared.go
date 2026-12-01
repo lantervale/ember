@@ -157,8 +157,8 @@ func trimSpace(v []Component) []Component {
 // specified writes v, the value of the property name, as Chrome
 // serialises a specified value.
 func specified(name string, v []Component) string {
-	if name == propFontFamily {
-		return familyList(v)
+	if form, ok := specifiedForms[name]; ok {
+		return form(v)
 	}
 	if name == propPositionArea {
 		return areaText(v, false)
