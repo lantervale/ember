@@ -301,9 +301,13 @@ func keepsCase(name string) bool {
 	return false
 }
 
-// takesLength reports a property a bare 0 is a length of.
+// takesLength reports a property a bare 0 is a length of: not an image's
+// border width, where a number is that many border widths.
 func takesLength(name string) bool {
 	if strings.HasSuffix(name, "-style") || strings.HasSuffix(name, "-color") || strings.HasPrefix(name, "line-") {
+		return false
+	}
+	if name == propBorderImageWidth || name == "mask-border-width" {
 		return false
 	}
 	if strings.Contains(name, "rule-inset") {
