@@ -693,6 +693,11 @@ func fontWeightNumber(c Component) error {
 	if c.Kind == Number && c.Num >= 1 && c.Num <= 1000 {
 		return nil
 	}
+	if c.Kind == Function {
+		if d, err := parseDim(c); err == nil && d.IsNumber() {
+			return nil
+		}
+	}
 	return fmt.Errorf("font-weight is 1 to 1000, found %q", c.String())
 }
 
