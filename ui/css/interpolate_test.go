@@ -189,11 +189,13 @@ func TestKindsThatOnlyMatchTheirOwn(t *testing.T) {
 		0.5); ok {
 		t.Error("a number and a length flip")
 	}
-	if v, ok := imageSlices.lerp(style.All[float32](10), style.All[float32](30), 0.35); !ok || !nearf(v.Top, 17) {
+	ten := style.All(style.ImageSlice{V: 10})
+	thirty := style.All(style.ImageSlice{V: 30})
+	if v, ok := imageSlices.lerp(ten, thirty, 0.35); !ok || !nearf(v.Top.V, 17) {
 		t.Errorf("slices: %+v", v)
 	}
-	if _, ok := imageSlices.lerp(style.Sides[float32]{}, style.All[float32](30), 0.35); ok {
-		t.Error("100% flips against numbers")
+	if _, ok := imageSlices.lerp(style.WholeSlice(), thirty, 0.35); ok {
+		t.Error("a percentage flips against a number")
 	}
 }
 

@@ -2609,7 +2609,7 @@ var props = func() map[string]prop {
 		"border-image-source": field(func(c *style.Computed) *string { return &c.BorderImage.Source },
 			imageSource, flips[string]()),
 		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
-			func(c *style.Computed) *style.Sides[float32] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
 		)),
 		"border-image-width": field(
 			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageWidth },
@@ -2622,7 +2622,7 @@ var props = func() map[string]prop {
 		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
 		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBoxImage.Image }, field(
-			func(c *style.Computed) *style.Sides[float32] { return &c.MaskBoxImage.Image.Slice }, imageSlicesOf,
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBoxImage.Image.Slice }, imageSlicesOf,
 			imageSlices,
 		)),
 		propMaskBoxWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBoxImage.Width },
@@ -2634,7 +2634,7 @@ var props = func() map[string]prop {
 		propMaskBorderSource: field(func(c *style.Computed) *string { return &c.MaskBorder.Image.Source },
 			imageSource, flips[string]()),
 		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
-			func(c *style.Computed) *style.Sides[float32] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
 			imageSlices,
 		)),
 		propMaskBorderWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Width },
@@ -2899,18 +2899,17 @@ func filled(get func(*style.Computed) *style.Image, p prop) prop {
 
 // imageSlicesOf is a border image's slice, side by side; 100% alone is
 // the whole picture, none cut.
-func imageSlicesOf(_ *ctx, v []Component) style.Sides[float32] {
-	if len(v) == 1 && v[0].Kind == Percentage && v[0].Num == 100 {
-		return style.Sides[float32]{}
-	}
-	var n []float32
+func imageSlicesOf(_ *ctx, v []Component) style.Sides[style.ImageSlice] {
+	var n []style.ImageSlice
 	for _, c := range v {
-		if !isWord(c, "fill") {
-			n = append(n, float32(c.Num))
+		if isWord(c, "fill") {
+			continue
 		}
+		slice := style.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage}
+		n = append(n, slice)
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
-	return style.Sides[float32]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
+	return style.Sides[style.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 }
 
 // imageWidthsOf is a border image's width or outset, side by side.

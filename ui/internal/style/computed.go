@@ -56,6 +56,7 @@ func Initial() Computed {
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
+			BorderImage:       Image{Slice: WholeSlice()},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
 				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
@@ -1426,12 +1427,26 @@ type Shadow struct {
 	CurrentColor bool
 }
 
+// ImageSlice is one side of a border image's slice: a number of the
+// picture's pixels, or, Pct, a percentage of its size.
+type ImageSlice struct {
+	V   float32
+	Pct bool
+}
+
+// WholeSlice is a slice of 100% all round: the whole picture, as
+// border-image-slice is at first.
+func WholeSlice() Sides[ImageSlice] {
+	whole := ImageSlice{V: 100, Pct: true}
+	return All(whole)
+}
+
 // Image is a background-image or border-image source by name, with
 // border-image's slice for nine-patches, or a background's
 // linear-gradient().
 type Image struct {
 	Source string
-	Slice  Sides[float32]
+	Slice  Sides[ImageSlice]
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
