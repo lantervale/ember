@@ -26,7 +26,8 @@ var (
 // initialStyle is style.Initial with the initial values it leaves out:
 // border widths are medium, used only under a border-style (finish),
 // outline-width is medium whatever outline-style says, as in Chrome,
-// corners are 0, and the transform and object origins are percentages.
+// corners are 0, the transform and object origins are percentages, and
+// the gap rules' insets 0px.
 func initialStyle() style.Computed {
 	c := style.Initial()
 	c.Border = style.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}
@@ -43,6 +44,10 @@ func initialStyle() style.Computed {
 	c.TransformOrigin = style.Size[style.Length]{Width: half, Height: half}
 	c.AccentAuto, c.CaretAuto = true, true
 	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
+	noInset := style.RuleInset{Length: style.Px(0)}
+	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
+	c.ColumnRuleInsets = insets
+	c.RowRuleInsets = insets
 	return c
 }
 
