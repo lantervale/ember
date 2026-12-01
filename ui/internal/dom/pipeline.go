@@ -59,6 +59,12 @@ type Pipeline struct {
 	// Scroll is a scroll container's offset, kept across layouts, which
 	// clamp it to the scrollable overflow and copy it to the Box.
 	Scroll geom.Vec2
+	// Remembered is the element's last remembered size, its content box
+	// inline then block as a rendering last showed it with
+	// contain-intrinsic-size: auto and its contents not skipped; Remembers
+	// says it has one.
+	Remembered geom.Vec2
+	Remembers  bool
 	// BarHover and BarPressed are the part of a scroll container's bars
 	// under the pointer and the one the left button holds, which its
 	// styled parts' :hover and :active read: the viewport's on the root.

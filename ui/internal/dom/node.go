@@ -419,6 +419,16 @@ func (n *Node) changed(keys ...string) {
 	}
 }
 
+// Forget drops n's last remembered size, and lays n out again where it
+// had one, which may have sized it.
+func (n *Node) Forget() {
+	if !n.pipe.Remembers {
+		return
+	}
+	n.pipe.Remembers = false
+	n.mark(DirtyLayout)
+}
+
 // mark flags the node and tells its ancestors a descendant changed.
 func (n *Node) mark(d Dirty) {
 	n.pipe.Dirty |= d
