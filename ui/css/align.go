@@ -12,9 +12,11 @@ import (
 // alignGrammar is what one of the alignment properties takes, as Chrome reads it: words
 // alone, positions an overflow position (safe or unsafe) may lead, and a baseline, first or
 // last where last is taken.
+// legacy takes legacy beside left, right or center, in either order.
 type alignGrammar struct {
 	alone, positions []string
 	baseline, last   bool
+	legacy           bool
 }
 
 //nolint:gochecknoglobals // the grammars
@@ -27,7 +29,7 @@ var (
 	alignSelf = alignGrammar{alone: []string{kwAuto, kwNormal, kwStretch},
 		positions: append([]string{kwAnchorCenter}, selfPositions...), baseline: true, last: true}
 	justifyItems = alignGrammar{alone: []string{kwNormal, kwStretch, kwLegacy},
-		positions: append([]string{kwLeft, kwRight}, selfPositions...), baseline: true, last: true}
+		positions: append([]string{kwLeft, kwRight}, selfPositions...), baseline: true, last: true, legacy: true}
 	justifySelf = alignGrammar{alone: []string{kwAuto, kwNormal, kwStretch},
 		positions: append([]string{kwLeft, kwRight, kwAnchorCenter}, selfPositions...), baseline: true, last: true}
 	alignContent = alignGrammar{alone: append([]string{kwNormal}, distributions...), positions: contentPositions,
@@ -57,6 +59,8 @@ func (g alignGrammar) check(v []Component) error {
 	case g.baseline && len(v) == 2 && isWord(v[1], kwBaseline) &&
 		(isWord(v[0], "first") || g.last && isWord(v[0], "last")):
 		return nil
+	case g.legacy && legacySide(v) != "":
+		return nil
 	case len(v) == 2 && isWord(v[0], "safe", "unsafe"):
 		v = v[1:]
 	}
@@ -72,6 +76,9 @@ func (g alignGrammar) check(v []Component) error {
 // alignOf is the alignment a value of a checked grammar computes to: first baseline is
 // baseline, and anchor-center drops its overflow position.
 func alignOf(v []Component) style.Align {
+	if side := legacySide(v); side != "" {
+		return alignWords4[side]
+	}
 	if len(v) == 2 && isWord(v[1], "baseline") {
 		if isWord(v[0], "last") {
 			return style.AlignLastBaseline
@@ -173,6 +180,8 @@ func alignComputed(written string) string {
 		return kwAnchorCenter
 	case len(words) == 1 && words[0] == kwLegacy:
 		return kwNormal
+	case len(words) == 2 && words[1] == kwLegacy:
+		return kwLegacy + " " + words[0]
 	}
 	for i, w := range words {
 		switch w {
@@ -183,6 +192,22 @@ func alignComputed(written string) string {
 		}
 	}
 	return strings.Join(words, " ")
+}
+
+// legacySide is the side of a legacy alignment, legacy beside left,
+// right or center in either order; "" for another value.
+func legacySide(v []Component) string {
+	if len(v) != 2 {
+		return ""
+	}
+	sides := []string{kwLeft, kwRight, kwCenter}
+	switch {
+	case isWord(v[0], kwLegacy) && isWord(v[1], sides...):
+		return strings.ToLower(v[1].Text)
+	case isWord(v[1], kwLegacy) && isWord(v[0], sides...):
+		return strings.ToLower(v[0].Text)
+	}
+	return ""
 }
 
 func spelled(v []Component) string {
