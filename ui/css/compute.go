@@ -26,7 +26,8 @@ var (
 // initialStyle is style.Initial with the initial values it leaves out:
 // border widths are medium, used only under a border-style (finish),
 // outline-width is medium whatever outline-style says, as in Chrome,
-// corners are 0, and the transform and object origins are percentages.
+// corners are 0, the transform and object origins are percentages, and
+// the gap rules' insets 0px.
 func initialStyle() style.Computed {
 	c := style.Initial()
 	c.Border = style.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}
@@ -41,8 +42,13 @@ func initialStyle() style.Computed {
 		BottomLeft: zero}
 	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
 	c.TransformOrigin = style.Size[style.Length]{Width: half, Height: half}
+	c.PerspectiveOrigin = c.TransformOrigin
 	c.AccentAuto, c.CaretAuto = true, true
 	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
+	noInset := style.RuleInset{Length: style.Px(0)}
+	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
+	c.ColumnRuleInsets = insets
+	c.RowRuleInsets = insets
 	return c
 }
 
@@ -2136,18 +2142,18 @@ var props = func() map[string]prop {
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
 		"column-span": field(func(c *style.Computed) *bool { return &c.ColumnSpanAll },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
-		"column-rule-width": firstRule(field(func(c *style.Computed) *float32 { return &c.ColumnRuleWidth },
-			borderWidthOf, widths)),
+		"column-rule-width": movingRuleList(firstRule(field(columnRuleWidth, borderWidthOf, widths)),
+			columnRuleWidths, columnRuleWidth, ruleWidthOf, widths),
 		"column-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.ColumnRuleStyle },
 			borderStyles)),
-		"column-rule-color": firstRule(currentField(style.ColumnRuleCurrent,
-			func(c *style.Computed) *color.Color { return &c.ColumnRuleColor })),
-		"row-rule-width": firstRule(field(func(c *style.Computed) *float32 { return &c.RowRuleWidth },
-			borderWidthOf, widths)),
+		"column-rule-color": movingRuleList(firstRule(currentField(style.ColumnRuleCurrent, columnRuleColor)),
+			columnRuleColors, columnRuleColor, ruleColorOf, colors),
+		"row-rule-width": movingRuleList(firstRule(field(rowRuleWidth, borderWidthOf, widths)),
+			rowRuleWidths, rowRuleWidth, ruleWidthOf, widths),
 		"row-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.RowRuleStyle },
 			borderStyles)),
-		"row-rule-color": firstRule(currentField(style.RowRuleCurrent,
-			func(c *style.Computed) *color.Color { return &c.RowRuleColor })),
+		"row-rule-color": movingRuleList(firstRule(currentField(style.RowRuleCurrent, rowRuleColor)),
+			rowRuleColors, rowRuleColor, ruleColorOf, colors),
 		"column-rule-break": keyword(func(c *style.Computed) *style.RuleBreak { return &c.ColumnRuleBreak },
 			ruleBreaks),
 		"row-rule-break": keyword(func(c *style.Computed) *style.RuleBreak { return &c.RowRuleBreak }, ruleBreaks),
@@ -2659,8 +2665,12 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"background-blend-mode": layered(func(c *style.Computed) *[]style.BlendMode { return &c.BackgroundBlends },
 			wordOf(blendModes), flips[[]style.BlendMode]()),
-		"transform-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
-			(*ctx).origin, pairs(anyLength)),
+		"transform-origin": withDepth(field(
+			func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
+			(*ctx).origin, pairs(anyLength))),
+		"perspective": lengthField(func(c *style.Computed) *style.Length { return &c.Perspective }, sizeLength),
+		"perspective-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.PerspectiveOrigin },
+			perspectiveOrigin, pairs(anyLength)),
 		"translate": field(func(c *style.Computed) *style.Translation { return &c.Translate },
 			(*ctx).translate, translations).painted(),
 		"rotate": field(func(c *style.Computed) *style.Rotation { return &c.Rotate },
@@ -3207,8 +3217,8 @@ func (x *ctx) track(c Component) style.Track {
 }
 
 // templateTracks is grid-template-columns or -rows, whether subgrid
-// beside its tracks: two track lists interpolate as trackLists, a
-// subgrid flips.
+// beside its tracks: two track lists interpolate and add up as
+// trackLists, a subgrid flips.
 func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
@@ -3243,6 +3253,19 @@ func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) pro
 				at, as := get(a)
 				bt, bs := get(b)
 				return *as == *bs && trackLists.equal(*at, *bt)
+			},
+			add: func(dst, a, b *style.Computed, accumulate bool) bool {
+				at, as := get(a)
+				bt, bs := get(b)
+				if *as || *bs {
+					return false
+				}
+				v, ok := trackLists.add(*at, *bt, accumulate)
+				if ok {
+					dt, ds := get(dst)
+					*dt, *ds = v, false
+				}
+				return ok
 			},
 		},
 	}

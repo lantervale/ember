@@ -42,7 +42,7 @@ func Specified(property string, value []Component) string {
 // holding var(), which is read only once substituted.
 func (d Declaration) Specified() string {
 	if strings.HasPrefix(d.Name, "--") || hasVar(d.Value) {
-		return join(trimSpace(d.Value))
+		return asWritten(trimSpace(d.Value))
 	}
 
 	return Specified(d.written(), d.Value)

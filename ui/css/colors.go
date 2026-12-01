@@ -1125,7 +1125,8 @@ func (c colour) computed() string {
 }
 
 // computedChannel writes v with at most six significant digits, none
-// when missing, 0 for NaN and for -0, calc() of an infinity.
+// when missing, 0 for NaN, for -0 and for what float arithmetic leaves
+// of a 0 (below a millionth), calc() of an infinity.
 func computedChannel(v float64, missing bool) string {
 	if missing {
 		return kwNone
@@ -1133,7 +1134,7 @@ func computedChannel(v float64, missing bool) string {
 	if math.IsInf(v, 0) {
 		return "calc(" + calcNumber(v) + ")"
 	}
-	if math.IsNaN(v) || v == 0 {
+	if math.IsNaN(v) || math.Abs(v) < 1e-6 {
 		v = 0
 	}
 	return strconv.FormatFloat(v, 'g', 6, 64)

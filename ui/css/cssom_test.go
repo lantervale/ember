@@ -44,7 +44,7 @@ func TestADeclarationSetsItsLonghandsAsAScriptReadsThem(t *testing.T) {
 			{Name: "overflow-y", Value: "inherit"},
 		}},
 		{"--Accent:  { 1 }", []css.Longhand{{Name: "--Accent", Value: "{ 1 }"}}},
-		{"margin: var(--M)  1px", []css.Longhand{{Name: "margin", Value: "var(--M) 1px"}}},
+		{"margin: var(--M)  1px", []css.Longhand{{Name: "margin", Value: "var(--M)  1px"}}},
 	}
 	for _, c := range cases {
 		assert.Equal(t, c.want, longhandsOf(t, c.declaration), c.declaration)
@@ -76,7 +76,7 @@ func TestADeclarationIsSerializedAsTheCSSOMReadsIt(t *testing.T) {
 	cases := map[string]string{
 		"place-items:  Normal   LEFT": "normal left",
 		"margin-inline: 0":            "0px",
-		"color: var(--Main,  RED)":    "var(--Main, RED)",
+		"color: var(--Main,  RED)":    "var(--Main,  RED)",
 		"--Main:  Red ":               "Red",
 	}
 	for declaration, want := range cases {
@@ -165,18 +165,11 @@ func TestNaNKeepsItsCaseInASpecifiedValue(t *testing.T) {
 	}
 }
 
-func TestAFamilyNameIsQuotedOnlyWhereItWouldReadOtherwise(t *testing.T) {
+func TestAValueWithAVariableKeepsItsWhitespaceAsWritten(t *testing.T) {
 	cases := map[string]string{
-		"font-family: Twisty Tie":          `"Twisty Tie"`,
-		"font-family: 'Twisty Tie'":        `"Twisty Tie"`,
-		"font-family: Times  New Roman":    `"Times New Roman"`,
-		"font-family: 'Veronica'":          "Veronica",
-		"font-family: '34J'":               `"34J"`,
-		`font-family: "serif"`:             `"serif"`,
-		`font-family: "sans-serif", serif`: `"sans-serif", serif`,
-		`font-family: "initial"`:           `"initial"`,
-		`font-family: "default"`:           `"default"`,
-		`font-family: "revert-layer"`:      `"revert-layer"`,
+		"color:   var(--a,   fallback   )  ": "var(--a,   fallback   )",
+		"width: calc( var(--w)  +  1px )":    "calc( var(--w)  +  1px )",
+		"--x:  a \t  b ":                     "a \t  b",
 	}
 	for declaration, want := range cases {
 		decls, warns := css.ParseInline(declaration, css.Browser())

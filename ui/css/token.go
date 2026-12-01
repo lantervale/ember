@@ -182,6 +182,16 @@ func (z *tokenizer) next() Token {
 	return tok
 }
 
+// whitespace is the run of whitespace at z, its text as written.
+func (z *tokenizer) whitespace() Token {
+	start := z.i
+	for isSpace(z.peek()) {
+		z.read()
+	}
+
+	return Token{Kind: Whitespace, Text: z.src[start:z.i]}
+}
+
 func (z *tokenizer) consume() Token {
 	r := z.peek()
 	if k := punctuation(r); k != Delim {
@@ -192,10 +202,7 @@ func (z *tokenizer) consume() Token {
 	case r == eof:
 		return Token{Kind: EOF}
 	case isSpace(r):
-		for isSpace(z.peek()) {
-			z.read()
-		}
-		return Token{Kind: Whitespace}
+		return z.whitespace()
 	case r == '"' || r == '\'':
 		z.read()
 		return z.string(r)

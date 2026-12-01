@@ -266,3 +266,65 @@ func TestAMovingTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
 
 	assert.Equal(t, "matrix(1, 0, 0, 1, 0, 75)", value, "a quarter of the way from 70% to 90% of 100px")
 }
+
+func TestABorderImageWidthIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-width: 10px 2"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("border-image-width: 20px 4; transition: border-image-width 100s linear -50s")
+	value, _ := d.ComputedValue(box, "border-image-width")
+
+	assert.Equal(t, "15px 3", value, "halfway from 10px 2 to 20px 4")
+}
+
+func TestABorderImageRepeatIsWrittenAsFewAsSayIt(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-repeat: round round"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-repeat")
+
+	assert.Equal(t, "round", value)
+}
+
+func TestAStillBorderImageWidthKeepsItsPercentage(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-width: calc(20% + 10px)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-width")
+
+	assert.Equal(t, "calc(20% + 10px)", value)
+}
+
+func TestALaidOutOriginIsInPixelsOfItsBox(t *testing.T) {
+	origins := "transform-origin: right 40% 6px; perspective-origin: right 10% bottom 20px"
+	box := ui.Div(ui.Style("width: 200px; height: 300px; " + origins))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	transform, _ := d.ComputedValue(box, "transform-origin")
+	perspective, _ := d.ComputedValue(box, "perspective-origin")
+
+	assert.Equal(t, "200px 120px 6px", transform)
+	assert.Equal(t, "180px 280px", perspective)
+}
+
+func TestPerspectiveIsNoneOrADistance(t *testing.T) {
+	near := ui.Div(ui.Style("perspective: 1em; font-size: 10px"))
+	flat := ui.Div()
+	d := ui.NewDocument()
+	d.Body().Append(near, flat)
+	d.Layout(geom.V2(800, 600))
+
+	distance, _ := d.ComputedValue(near, "perspective")
+	none, _ := d.ComputedValue(flat, "perspective")
+
+	assert.Equal(t, "10px", distance)
+	assert.Equal(t, "none", none)
+}

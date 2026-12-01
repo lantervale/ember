@@ -2,8 +2,6 @@ package css
 
 import (
 	"maps"
-	"strconv"
-	"strings"
 
 	"github.com/lantervale/ember/ui/internal/style"
 )
@@ -114,21 +112,7 @@ func PseudoElements() []PseudoElement {
 func ClipPathCSS(c style.ClipPath) string { return clipPathValue(c) }
 
 // ClipCSS is c as Chrome's getComputedStyle writes clip.
-func ClipCSS(c style.ClipRect) string {
-	if !c.Set {
-		return "auto"
-	}
-	edge := func(v float32, auto bool) string {
-		if auto {
-			return "auto"
-		}
-		return strconv.FormatFloat(float64(v), 'f', -1, 32) + "px"
-	}
-	return "rect(" + strings.Join([]string{
-		edge(c.Edges.Top, c.Auto.Top), edge(c.Edges.Right, c.Auto.Right),
-		edge(c.Edges.Bottom, c.Auto.Bottom), edge(c.Edges.Left, c.Auto.Left),
-	}, ", ") + ")"
-}
+func ClipCSS(c style.ClipRect) string { return clipRectValue(c) }
 
 // Represent is n written in the predefined counter style name, or in
 // its fallback.

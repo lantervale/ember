@@ -55,6 +55,7 @@ func Initial() Computed {
 		},
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
+			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
 				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
@@ -1344,6 +1345,33 @@ type RuleInsets struct {
 	CapStart, CapEnd, JunctionStart, JunctionEnd RuleInset
 }
 
+// RuleList is a gap rule list's values (CSS Gaps): those before its
+// repeat(auto, …), the auto repeat's own, and those after it, each
+// repeat() of a number of times written out. A list without an auto
+// repeat has all its values in Leading.
+type RuleList[T comparable] struct {
+	Leading, Auto, Trailing []T
+}
+
+// Empty reports whether l holds no value.
+func (l RuleList[T]) Empty() bool {
+	return len(l.Leading) == 0 && len(l.Auto) == 0 && len(l.Trailing) == 0
+}
+
+// First is the value the first rule is drawn with.
+func (l RuleList[T]) First() T {
+	if len(l.Leading) > 0 {
+		return l.Leading[0]
+	}
+	return l.Auto[0]
+}
+
+func (l RuleList[T]) Equal(o RuleList[T]) bool {
+	return sameSlice(l.Leading, o.Leading) &&
+		sameSlice(l.Auto, o.Auto) &&
+		sameSlice(l.Trailing, o.Trailing)
+}
+
 type BorderStyle uint8
 
 const (
@@ -1609,6 +1637,14 @@ type Look struct {
 	RowRuleWidth float32
 	RowRuleStyle BorderStyle
 	RowRuleColor color.Color
+	// ColumnRuleWidths, RowRuleWidths, ColumnRuleColors and
+	// RowRuleColors are the whole lists of the gap rules' widths and
+	// colours, as transitions and animations move them; empty where a
+	// list is its first value alone.
+	ColumnRuleWidths RuleList[float32]
+	RowRuleWidths    RuleList[float32]
+	ColumnRuleColors RuleList[color.Color]
+	RowRuleColors    RuleList[color.Color]
 	// ColumnRuleBreak and RowRuleBreak are column-rule-break and
 	// row-rule-break: where a gap rule is cut.
 	ColumnRuleBreak RuleBreak
@@ -1640,6 +1676,13 @@ type Look struct {
 	// TransformOrigin (percentages of the border box).
 	Transform       []TransformOp
 	TransformOrigin Size[Length]
+	// TransformOriginZ is transform-origin's z in pixels, Perspective
+	// perspective (none when auto) and PerspectiveOrigin
+	// perspective-origin: computed and animated, drawing nothing, as ui
+	// draws no depth (decision 0267).
+	TransformOriginZ  float32
+	Perspective       Length
+	PerspectiveOrigin Size[Length]
 	// Translate, Rotate and Scale are the individual transform
 	// properties, applied in that order before Transform.
 	Translate Translation
