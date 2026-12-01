@@ -144,7 +144,8 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 - `column-count`
 - `column-width`
-- `columns`
+- `columns`, a `column-height` after a slash (`10px 2 / 100px`), resetting `column-wrap`
+- `column-height` (interpolated as a length) and `column-wrap` (CSS Multi-column 2), read and computed but not laid out yet
 - `column-gap` (normal is 1em)
 - `column-rule` and its `-width` `-style` `-color`
 - `row-rule` and its `-width` `-style` `-color`, read and computed but not drawn

@@ -66,6 +66,8 @@ func (b *Box) equal(o *Box) bool {
 		b.ZAuto == o.ZAuto &&
 		b.ColumnCount == o.ColumnCount &&
 		b.ColumnWidth == o.ColumnWidth &&
+		b.ColumnHeight == o.ColumnHeight &&
+		b.ColumnWrap == o.ColumnWrap &&
 		b.ColumnFillAuto == o.ColumnFillAuto &&
 		b.ColumnSpanAll == o.ColumnSpanAll &&
 		b.ColumnRuleInsets == o.ColumnRuleInsets &&

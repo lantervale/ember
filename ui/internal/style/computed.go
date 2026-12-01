@@ -251,6 +251,11 @@ type Box struct {
 	// column-gap is Gap.Width.
 	ColumnCount int
 	ColumnWidth Length
+	// ColumnHeight is column-height: auto, or how tall each row of
+	// columns is; ColumnWrap is column-wrap: whether the columns that
+	// don't fit go on to a new row of them.
+	ColumnHeight Length
+	ColumnWrap   ColumnWrap
 	// ColumnFillAuto is column-fill: auto: columns fill in turn, not
 	// balanced.
 	ColumnFillAuto bool
@@ -1371,6 +1376,15 @@ func (l RuleList[T]) Equal(o RuleList[T]) bool {
 		sameSlice(l.Auto, o.Auto) &&
 		sameSlice(l.Trailing, o.Trailing)
 }
+
+// ColumnWrap is column-wrap: auto, nowrap, or wrap.
+type ColumnWrap uint8
+
+const (
+	ColumnWrapAuto ColumnWrap = iota
+	ColumnWrapNowrap
+	ColumnWrapWrap
+)
 
 type BorderStyle uint8
 

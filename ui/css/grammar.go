@@ -464,6 +464,8 @@ var checks = map[string]check{
 	"order":                            single(wholeNumber),
 	"column-count":                     single(either(positiveInteger, words("auto"))),
 	"column-width":                     single(either(dimTerm(nonNegative), words("auto"))),
+	"column-height":                    single(either(dimTerm(nonNegative), words("auto"))),
+	"column-wrap":                      single(words("auto", kwNowrap, kwWrap)),
 	"column-fill":                      single(words("balance", "auto")),
 	"column-span":                      single(words("none", kwAll)),
 	"column-rule-inset-cap-start":      single(ruleInset),
