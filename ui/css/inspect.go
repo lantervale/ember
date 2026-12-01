@@ -1,6 +1,8 @@
 package css
 
 import (
+	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -373,7 +375,8 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case name == propFlexLineCount:
 			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
 		case colored[name]:
-			out[name] = cascadedValue{text: x.written(inScheme(v, c.Dark)), declared: true}
+			resolved := inSRGB(inScheme(v, c.Dark))
+			out[name] = cascadedValue{text: x.written(resolved), declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
 		default:
@@ -435,6 +438,71 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 		}
 	}
 	return v, ""
+}
+
+// inSRGB is v with each colour of sRGB's legacy syntax (a named colour,
+// transparent, rgb(), hsl() or hwb()) given as its computed value, in
+// hexadecimal: a channel left none, or a colour relative to another,
+// stays as written.
+func inSRGB(v []Component) []Component {
+	out := make([]Component, len(v))
+	for i, c := range v {
+		out[i] = c
+		if hex, ok := legacyHex(c); ok {
+			out[i] = hex
+		}
+	}
+	return out
+}
+
+func legacyHex(c Component) (Component, bool) {
+	switch {
+	case c.Kind == Ident && !isNamedColour(c.Text):
+		return Component{}, false
+	case c.Kind == Function && !legacyColorFunction(strings.ToLower(c.Text)):
+		return Component{}, false
+	case c.Kind == Function && hasWord(c.Args, "none", "from"):
+		return Component{}, false
+	case c.Kind != Ident && c.Kind != Function:
+		return Component{}, false
+	}
+	col, err := parseColor(c)
+	if err != nil {
+		return Component{}, false
+	}
+	hex := Component{Token: Token{Kind: Hash, Text: hexDigits(col)}}
+	return hex, true
+}
+
+func isNamedColour(name string) bool {
+	lower := strings.ToLower(name)
+	if lower == "transparent" {
+		return true
+	}
+	_, ok := named[lower]
+	return ok
+}
+
+func hasWord(args []Component, words ...string) bool {
+	for _, a := range args {
+		if isWord(a, words...) {
+			return true
+		}
+	}
+	return false
+}
+
+// hexDigits is col in hexadecimal, its alpha only when it is not opaque.
+func hexDigits(col Color) string {
+	channel := func(v float64) int {
+		clamped := math.Min(1, math.Max(0, v))
+		return int(math.Round(clamped * 255))
+	}
+	rgb := fmt.Sprintf("%02x%02x%02x", channel(col.R), channel(col.G), channel(col.B))
+	if col.A >= 1 {
+		return rgb
+	}
+	return rgb + fmt.Sprintf("%02x", channel(col.A))
 }
 
 // written is v as CSS, its lengths in px.

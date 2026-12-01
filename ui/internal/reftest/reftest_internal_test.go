@@ -27,7 +27,7 @@ func TestDocumentBuildsThePageWithItsSheets(t *testing.T) {
 	if !ok || box != (geom.Rect{X: 8, Y: 8, W: 100, H: 100}) {
 		t.Errorf("the div's box %v (%v)", box, ok)
 	}
-	if v, _ := d.ComputedValue(d.ByID("t"), "background-color"); v != "green" {
+	if v, _ := d.ComputedValue(d.ByID("t"), "background-color"); v != "#008000" {
 		t.Errorf("background-color %q", v)
 	}
 	if v, _ := d.ComputedValue(d.ByID("t"), "-webkit-font-smoothing"); v != "antialiased" {
