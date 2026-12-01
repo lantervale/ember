@@ -5,7 +5,38 @@ import (
 	"strings"
 )
 
-var _ = writesShorthand("font", fontText)
+var (
+	_ = writesShorthand(shortFont, fontText)
+	_ = specifiedForm(shortFont, fontForm)
+)
+
+// fontForm is a specified font shorthand as Chrome serializes it, from
+// the longhands it sets: the style, caps, weight and stretch it gives,
+// in that order, the size, the line height after " / " unless normal,
+// and the family list.
+func fontForm(v []Component) string {
+	given := items(v)
+	long := map[string][]Component{}
+	if err := expandFont(given, long); err != nil {
+		return specified("", v)
+	}
+
+	var parts []string
+	for _, name := range []string{propFontStyle, propCaps, propFontWeight, propFontStretch} {
+		if value, ok := long[name]; ok {
+			parts = append(parts, specified(name, value))
+		}
+	}
+	size := specified(propFontSize, long[propFontSize])
+	lineHeight, ok := long[propLineHeight]
+	if ok && !isWord(lineHeight[0], kwNormal) {
+		size += " / " + specified(propLineHeight, lineHeight)
+	}
+	parts = append(parts, size)
+	parts = append(parts, familyList(long[propFontFamily]))
+
+	return strings.Join(parts, " ")
+}
 
 // fontText is the font shorthand as getComputedStyle writes it, from its
 // longhands in shorthands' order: the style, caps, weight and stretch
