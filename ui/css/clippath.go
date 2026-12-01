@@ -404,6 +404,10 @@ func lerpRadius(a, b style.Length, t float32) style.Length {
 	return l
 }
 
+var _ = writes(propClipPath, clipPathText, always)
+
+func clipPathText(s *style.Computed) string { return clipPathValue(s.ClipPath) }
+
 //nolint:gochecknoglobals // lookup table
 var shapeNames = map[style.ShapeKind]string{
 	style.ShapeNone:    "",
