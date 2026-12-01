@@ -2666,6 +2666,7 @@ var props = func() map[string]prop {
 	m["border-image-outset"] = noop
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
+	m[propContain] = containProp()
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())
 	maps.Copy(m, textWrapProps())

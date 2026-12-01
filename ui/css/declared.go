@@ -163,6 +163,9 @@ func specified(name string, v []Component) string {
 	if name == propPositionArea {
 		return areaText(v, false)
 	}
+	if name == propContain {
+		return specifiedContain(v)
+	}
 	var b strings.Builder
 	space := false
 	for _, c := range v {

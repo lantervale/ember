@@ -375,6 +375,7 @@ var checks = map[string]check{
 	"anchor-scope":             checkDashedList(true),
 	"position-anchor":          checkPositionAnchor,
 	"position-area":            checkPositionArea,
+	propContain:                checkContain,
 	propContainIntrinsicWidth:  checkIntrinsicSize,
 	propContainIntrinsicHeight: checkIntrinsicSize,
 	"position-try-order":       checkTryOrder,
