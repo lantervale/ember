@@ -98,6 +98,9 @@ func (g *Grid) equal(o *Grid) bool {
 		sameSlice(g.AutoColumns, o.AutoColumns) &&
 		sameSlice(g.AutoRows, o.AutoRows) &&
 		g.Flow == o.Flow &&
+		g.Lanes == o.Lanes &&
+		g.LanesDense == o.LanesDense &&
+		g.FitTolerance == o.FitTolerance &&
 		g.Subgrid == o.Subgrid &&
 		g.Column == o.Column &&
 		g.Row == o.Row

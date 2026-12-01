@@ -152,3 +152,15 @@ func TestAComputedColourIsTheTransitionsColourWhileItRuns(t *testing.T) {
 		assert.Equal(t, "#800080", value, name+" halfway from red to blue")
 	}
 }
+
+func TestAFitToleranceIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("fit-tolerance: 10px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("fit-tolerance: 50px; transition: all 100s linear -25s")
+	value, _ := d.ComputedValue(box, "fit-tolerance")
+
+	assert.Equal(t, "20px", value, "a quarter of the way from 10px to 50px")
+}

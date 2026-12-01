@@ -42,6 +42,8 @@ const (
 	kwRepeat        = "repeat"
 	kwSubgrid       = "subgrid"
 	kwInfinite      = "infinite"
+	kwRow           = "row"
+	kwColumn        = "column"
 	kwRunning       = "running"
 	kwPaused        = "paused"
 	kwNormal        = "normal"
