@@ -621,7 +621,7 @@ var checks = map[string]check{
 	propScrollBehavior:      single(words(kwAuto, "smooth")),
 	propOverscrollX:         single(words(kwAuto, kwContain, kwNone)),
 	propOverscrollY:         single(words(kwAuto, kwContain, kwNone)),
-	"list-style-type":       checkListStyle,
+	propListStyleType:       checkListStyle,
 	"list-style-image":      checkListImage,
 	"content":               checkContent,
 	"counter-reset":         checkCounters,
