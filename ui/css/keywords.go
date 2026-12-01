@@ -84,6 +84,7 @@ const (
 	propBorderImageOutset    = "border-image-outset"
 	propBorderImageWidth     = "border-image-width"
 	propFontFamily           = "font-family"
+	propListStyleType        = "list-style-type"
 	propFontWeight           = "font-weight"
 	propFontStyle            = "font-style"
 	propFontStretch          = "font-stretch"

@@ -19,9 +19,9 @@ func TestABackgroundHasALayerAPicture(t *testing.T) {
 
 func TestALayerTakesItsLonghandsRepeated(t *testing.T) {
 	l := style.Look{
-		BackgroundImages:    []style.Image{{Source: "a.png"}, {Source: "b.png"}, {Source: "c.png"}},
-		BackgroundPositions: []style.BackgroundPosition{{X: style.Px(1)}, {X: style.Px(2)}},
-		BackgroundRepeats:   []style.BackgroundRepeat{{X: style.TileNoRepeat, Y: style.TileSpace}},
+		BackgroundImages:     []style.Image{{Source: "a.png"}, {Source: "b.png"}, {Source: "c.png"}},
+		BackgroundPositionsX: []style.BackgroundPosition{{X: style.Px(1)}, {X: style.Px(2)}},
+		BackgroundRepeats:    []style.BackgroundRepeat{{X: style.TileNoRepeat, Y: style.TileSpace}},
 		BackgroundClips: []style.BackgroundBox{
 			style.UnderPadding, style.UnderContent, style.UnderBorder, style.UnderPadding,
 		},

@@ -380,7 +380,8 @@ func applyFixtureStyle(st *style.Computed, k, v string) error {
 	case "max-height":
 		length(&st.MaxSize.Height)
 	case "aspect-ratio":
-		number(&st.AspectRatio)
+		number(&st.AspectRatio.W)
+		st.AspectRatio.H = 1
 	case "top":
 		length(&st.Inset.Top)
 	case "right":

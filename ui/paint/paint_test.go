@@ -443,7 +443,7 @@ func TestImagesAreDrawnByNameAndBorderImagesAsSlices(t *testing.T) {
 	b := el(0, 0, 64, 32, func(s *style.Computed) {
 		s.BackgroundImages = []style.Image{{Source: "bg.png"}}
 		s.BackgroundOrigins = []style.BackgroundBox{style.UnderBorder}
-		s.BorderImage = style.Image{Source: "frame.png", Slice: style.All[float32](2), Fill: true}
+		s.BorderImage = style.Image{Source: "frame.png", Slice: style.All(style.ImageSlice{V: 2}), Fill: true}
 		s.Border = style.All[float32](2)
 	})
 	r := newRecorder()

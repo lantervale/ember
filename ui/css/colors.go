@@ -86,13 +86,14 @@ var (
 		"xyz-d65": spaceXYZD65,
 	}
 	functionSpaces = map[string]space{
-		"rgb": spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, fnLab: spaceLab,
+		fnRGB: spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, fnLab: spaceLab,
 		fnLCH: spaceLCH, fnOklab: spaceOklab, fnOklch: spaceOklch,
 	}
 )
 
 const (
 	fnColor = "color"
+	fnRGB   = "rgb"
 	fnLab   = "lab"
 	fnLCH   = "lch"
 	fnOklab = "oklab"
@@ -259,16 +260,19 @@ func (p colourParser) colorFunction(args []Component) (colour, error) {
 func (p colourParser) channels(sp space, scale float64, toks []Component, origin *colour) (colour, error) {
 	info := spaces[sp]
 	var names map[string]float64
+	nones := map[string]bool{}
 	alpha := 1.0
 	if origin != nil {
 		o := origin.to(sp)
 		names = map[string]float64{kwAlpha: o.alpha}
+		nones[kwAlpha] = o.missing[3]
 		for i, n := range info.names {
 			v := o.ch[i]
 			if o.missing[i] || math.IsNaN(v) {
 				v = 0
 			}
 			names[n] = v * scale
+			nones[n] = o.missing[i]
 		}
 		alpha = o.alpha
 	}
@@ -286,14 +290,14 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 		if err != nil {
 			return colour{}, err
 		}
-		col.ch[i], col.missing[i] = v/scale, none
+		col.ch[i], col.missing[i] = v/scale, none || namesNone(t, nones)
 	}
 	if alphaTok != nil {
 		v, none, err := channelValue(*alphaTok, 1, names)
 		if err != nil {
 			return colour{}, err
 		}
-		col.alpha, col.missing[3] = v, none
+		col.alpha, col.missing[3] = v, none || namesNone(*alphaTok, nones)
 	}
 	col.alpha = clamp01(col.alpha)
 	col.clampChannels()
@@ -301,6 +305,17 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 		col.clampGamut()
 	}
 	return col, nil
+}
+
+// namesNone reports t a channel's name alone whose origin channel is
+// none: the relative colour's channel is none too. In a math function the
+// name stands for 0.
+func namesNone(t Component, nones map[string]bool) bool {
+	if t.Kind != Ident {
+		return false
+	}
+	name := strings.ToLower(t.Text)
+	return nones[name]
 }
 
 // channelScale is how many times the space's own its function writes the
@@ -526,7 +541,7 @@ func mixMethod(head []Component) (space, int, error) {
 	sp, ok := predefinedSpaces[name]
 	if !ok {
 		sp, ok = functionSpaces[name]
-		if !ok || name == "rgb" || name == "rgba" || name == "hsla" {
+		if !ok || name == fnRGB || name == "rgba" || name == "hsla" {
 			return 0, 0, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
 		}
 	}
@@ -1138,4 +1153,45 @@ func computedChannel(v float64, missing bool) string {
 		v = 0
 	}
 	return strconv.FormatFloat(v, 'g', 6, 64)
+}
+
+// legacyComputed writes a colour of rgb(), hsl() or hwb() as it computes:
+// in color(srgb), or in its own function when a channel is none, which
+// sRGB cannot say.
+func (c colour) legacyComputed() string {
+	missing := c.missing[0] || c.missing[1] || c.missing[2]
+	if !missing {
+		srgb := c.to(spaceSRGB)
+		return srgb.computed()
+	}
+	fn := spaces[c.sp].fn
+	if c.sp == spaceSRGB {
+		fn = fnRGB
+	}
+	parts := make([]string, 0, 5)
+	for i, v := range c.ch {
+		parts = append(parts, legacyChannel(c.sp, i, v, c.missing[i]))
+	}
+	switch {
+	case c.missing[3]:
+		parts = append(parts, "/", kwNone)
+	case c.alpha < 1:
+		parts = append(parts, "/", computedChannel(c.alpha, false))
+	}
+	return fn + "(" + strings.Join(parts, " ") + ")"
+}
+
+// legacyChannel writes channel i of a legacy function: rgb()'s 0-255,
+// hsl()'s and hwb()'s hue, then percentages.
+func legacyChannel(sp space, i int, v float64, missing bool) string {
+	if missing {
+		return kwNone
+	}
+	if sp == spaceSRGB {
+		return computedChannel(v*rgbScale, false)
+	}
+	if i == 0 {
+		return computedChannel(v, false)
+	}
+	return computedChannel(v, false) + "%"
 }

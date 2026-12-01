@@ -148,7 +148,7 @@ func TestNumbersAndIntegers(t *testing.T) {
 	if _, ok := counts.lerp(0, 5, 0.5); ok {
 		t.Error("column-count auto flips")
 	}
-	if v, _ := ratios.lerp(1, 4, 0.35); !nearf(v, 1.6245) {
+	if v, _ := ratios.lerp(style.Ratio{W: 1, H: 1}, style.Ratio{W: 4, H: 1}, 0.35); !nearf(v.Value(), 1.6245) {
 		t.Errorf("aspect-ratio by its logarithm: %v", v)
 	}
 	if v, _ := widths.lerp(10, 0, 1.5); v != 0 {
@@ -189,11 +189,13 @@ func TestKindsThatOnlyMatchTheirOwn(t *testing.T) {
 		0.5); ok {
 		t.Error("a number and a length flip")
 	}
-	if v, ok := imageSlices.lerp(style.All[float32](10), style.All[float32](30), 0.35); !ok || !nearf(v.Top, 17) {
+	ten := style.All(style.ImageSlice{V: 10})
+	thirty := style.All(style.ImageSlice{V: 30})
+	if v, ok := imageSlices.lerp(ten, thirty, 0.35); !ok || !nearf(v.Top.V, 17) {
 		t.Errorf("slices: %+v", v)
 	}
-	if _, ok := imageSlices.lerp(style.Sides[float32]{}, style.All[float32](30), 0.35); ok {
-		t.Error("100% flips against numbers")
+	if _, ok := imageSlices.lerp(style.WholeSlice(), thirty, 0.35); ok {
+		t.Error("a percentage flips against a number")
 	}
 }
 

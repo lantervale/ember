@@ -336,6 +336,20 @@ func (t *Transitions) restyled(n *dom.Node, old, next *style.Computed) {
 	}
 }
 
+// starting is the style n, which showed no box, starts from: its
+// starting style. It transitions nothing without one, nor from one that
+// shows no box either.
+func (t *Transitions) starting(n *dom.Node, next *style.Computed) (*style.Computed, bool) {
+	if !t.starts || next.Display == style.DisplayNone || !anyTransition(next.Transitions) {
+		return nil, false
+	}
+	start := t.probeIn(n, nil, t.startOff)
+	if start.Display == style.DisplayNone {
+		return nil, false
+	}
+	return start, true
+}
+
 // transition starts, retargets or cancels n's transitions as its style
 // goes to next, worked out with its animations and without its
 // transitions, and returns what those running on Style set on it now.
@@ -343,16 +357,13 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 	old := dom.Data(n).Style
 	a := t.nodes[n]
 	if old == nil || old.Display == style.DisplayNone {
-		// An element that showed no box starts from its starting style,
-		// and transitions nothing without one.
-		if a != nil {
-			delete(t.nodes, n)
-			a = nil
-		}
-		if !t.starts || next.Display == style.DisplayNone || !anyTransition(next.Transitions) {
+		delete(t.nodes, n)
+		a = nil
+		starting, ok := t.starting(n, next)
+		if !ok {
 			return nil
 		}
-		old = t.probeIn(n, nil, t.startOff)
+		old = starting
 	}
 	if a == nil && !anyTransition(next.Transitions) {
 		return nil

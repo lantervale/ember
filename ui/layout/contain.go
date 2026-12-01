@@ -1,6 +1,11 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/style"
+import (
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
+)
 
 // containedAxes are the axes n's size containment frees from its content:
 // both for contain: size, a size container or content-visibility: hidden,
@@ -31,7 +36,61 @@ func (n *node) intrinsicContent(avail spaces) size {
 	if h := n.st.ContainIntrinsic.Height; h.Fixed {
 		content.h = h.Px
 	}
+	remembered, ok := n.remembered()
+	if !ok || n.st.ContentVisibility != style.ContentHidden {
+		return content
+	}
+	if n.st.ContainIntrinsic.Width.Auto {
+		content.w = remembered.X
+	}
+	if n.st.ContainIntrinsic.Height.Auto {
+		content.h = remembered.Y
+	}
 	return content
+}
+
+// remembered is n's last remembered size, inline then block, false for
+// none. CSS Sizing sizes by it only while n skips its contents.
+func (n *node) remembered() (geom.Vec2, bool) {
+	node := n.box.Node
+	if node == nil {
+		return geom.Vec2{}, false
+	}
+	data := dom.Data(node)
+
+	return data.Remembered, data.Remembers
+}
+
+// remember lists n's box for a rendering to keep its content box as its
+// last remembered size, when n is shown with contain-intrinsic-size:
+// auto on an axis. One with auto on neither axis forgets it now, as CSS
+// Sizing does once a box is made without it.
+func (t *tree) remember(n *node) {
+	node := n.box.Node
+	st := n.st
+	if node == nil || n.box.Kind != box.Element || st.Display == style.DisplayNone {
+		return
+	}
+	if !n.rendered() {
+		return
+	}
+	auto := st.ContainIntrinsic.Width.Auto || st.ContainIntrinsic.Height.Auto
+	if !auto {
+		dom.Data(node).Remembers = false
+		return
+	}
+	t.out.Remembering = append(t.out.Remembering, n.box)
+}
+
+// rendered reports whether n and every box round it are shown: one under
+// display: none is laid out without being rendered.
+func (n *node) rendered() bool {
+	for a := n; a != nil; a = a.parent {
+		if a.st.Display == style.DisplayNone {
+			return false
+		}
+	}
+	return true
 }
 
 // contain is in with the size n would have without content on each axis

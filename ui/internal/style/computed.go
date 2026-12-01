@@ -56,6 +56,7 @@ func Initial() Computed {
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
+			BorderImage:       Image{Slice: WholeSlice()},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
 				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
@@ -191,11 +192,17 @@ type Box struct {
 	// tall its capitals stand (0 for normal), and how many it sinks.
 	InitialLetter InitialLetter
 	Clear         Clear
+	// WhiteSpaceTrim is white-space-trim, its discard keywords in order,
+	// "" for none; nothing trims by it yet.
+	WhiteSpaceTrim string
 	// VerticalAlign is vertical-align: where an inline-level box stands on its line, or
 	// a table cell's content in the cell. VerticalShift is how far up an AlignLength
 	// raises it, its percentage of the box's own line height.
 	VerticalAlign VerticalAlign
 	VerticalShift Length
+	// Baseline is alignment-baseline, baseline-source and baseline-shift;
+	// nothing lays them out yet beside vertical-align.
+	Baseline Baseline
 	// Inset is top, right, bottom, left; Auto where unset.
 	Inset Sides[Length]
 	// Anchoring is the anchor positioning properties.
@@ -203,8 +210,8 @@ type Box struct {
 	Size      Size[Length]
 	MinSize   Size[Length]
 	MaxSize   Size[Length]
-	// AspectRatio is width over height, 0 for auto.
-	AspectRatio float32
+	// AspectRatio is aspect-ratio.
+	AspectRatio Ratio
 	// ContainIntrinsic is contain-intrinsic-width and -height.
 	ContainIntrinsic Size[IntrinsicSize]
 	Margin           Sides[Length]
@@ -251,6 +258,11 @@ type Box struct {
 	// column-gap is Gap.Width.
 	ColumnCount int
 	ColumnWidth Length
+	// ColumnHeight is column-height: auto, or how tall each row of
+	// columns is; ColumnWrap is column-wrap: whether the columns that
+	// don't fit go on to a new row of them.
+	ColumnHeight Length
+	ColumnWrap   ColumnWrap
 	// ColumnFillAuto is column-fill: auto: columns fill in turn, not
 	// balanced.
 	ColumnFillAuto bool
@@ -1069,9 +1081,12 @@ type Text struct {
 	TextAlign       TextAlign
 	// AlignLast is text-align-last and Justify text-justify, each its
 	// computed keyword; nothing lays them out yet.
-	AlignLast  string
-	Justify    string
-	WhiteSpace WhiteSpace
+	AlignLast string
+	Justify   string
+	// DominantBaseline is dominant-baseline, its computed keyword; nothing
+	// lays it out yet.
+	DominantBaseline string
+	WhiteSpace       WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.
@@ -1372,6 +1387,15 @@ func (l RuleList[T]) Equal(o RuleList[T]) bool {
 		sameSlice(l.Trailing, o.Trailing)
 }
 
+// ColumnWrap is column-wrap: auto, nowrap, or wrap.
+type ColumnWrap uint8
+
+const (
+	ColumnWrapAuto ColumnWrap = iota
+	ColumnWrapNowrap
+	ColumnWrapWrap
+)
+
 type BorderStyle uint8
 
 const (
@@ -1406,12 +1430,26 @@ type Shadow struct {
 	CurrentColor bool
 }
 
+// ImageSlice is one side of a border image's slice: a number of the
+// picture's pixels, or, Pct, a percentage of its size.
+type ImageSlice struct {
+	V   float32
+	Pct bool
+}
+
+// WholeSlice is a slice of 100% all round: the whole picture, as
+// border-image-slice is at first.
+func WholeSlice() Sides[ImageSlice] {
+	whole := ImageSlice{V: 100, Pct: true}
+	return All(whole)
+}
+
 // Image is a background-image or border-image source by name, with
 // border-image's slice for nine-patches, or a background's
 // linear-gradient().
 type Image struct {
 	Source string
-	Slice  Sides[float32]
+	Slice  Sides[ImageSlice]
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
@@ -1543,10 +1581,14 @@ type Look struct {
 	// and the other lists their longhands' as written: layer i takes item
 	// i of each, a list shorter than the pictures starting again and a
 	// longer one cut; nil is the initial value alone (BackgroundLayer).
-	BackgroundImages      []Image
-	BackgroundSizes       []BackgroundSize
-	BackgroundRepeats     []BackgroundRepeat
-	BackgroundPositions   []BackgroundPosition
+	BackgroundImages  []Image
+	BackgroundSizes   []BackgroundSize
+	BackgroundRepeats []BackgroundRepeat
+	// BackgroundPositionsX and BackgroundPositionsY are
+	// background-position's longhands: their layers' X and FromRight, Y
+	// and FromBottom.
+	BackgroundPositionsX  []BackgroundPosition
+	BackgroundPositionsY  []BackgroundPosition
 	BackgroundAttachments []BackgroundAttachment
 	// BackgroundOrigins are background-origin's boxes, the box a picture
 	// is placed in (the padding box when InitialBox), and BackgroundClips
@@ -1621,7 +1663,10 @@ type Look struct {
 	// edges are drawn, side by side.
 	BorderImageWidth Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
-	Radius        Corners[Size[Length]]
+	Radius Corners[Size[Length]]
+	// CornerShapes are corner-shape: each corner's superellipse exponent,
+	// 1 a round corner, infinite a square one.
+	CornerShapes  Corners[float32]
 	Shadows       []Shadow
 	OutlineWidth  float32
 	OutlineStyle  BorderStyle
@@ -2177,7 +2222,7 @@ func (l *Look) BackgroundLayer(i int) BackgroundLayer {
 		Image:      layerItem(l.BackgroundImages, i, Image{}),
 		Size:       layerItem(l.BackgroundSizes, i, BackgroundSize{}),
 		Repeat:     layerItem(l.BackgroundRepeats, i, BackgroundRepeat{}),
-		Position:   layerItem(l.BackgroundPositions, i, TopLeft),
+		Position:   l.backgroundPosition(i),
 		Attachment: layerItem(l.BackgroundAttachments, i, AttachScroll),
 		Origin:     layerItem(l.BackgroundOrigins, i, InitialBox),
 		Clip:       layerItem(l.BackgroundClips, i, InitialBox),
@@ -2216,7 +2261,18 @@ func (l *Look) MaskLayer(i int) MaskLayer {
 // maskPosition is layer i's position: its X of one longhand's list, its
 // Y of the other's.
 func (l *Look) maskPosition(i int) BackgroundPosition {
-	x, y := layerItem(l.MaskPositionsX, i, TopLeft), layerItem(l.MaskPositionsY, i, TopLeft)
+	return joinAxes(l.MaskPositionsX, l.MaskPositionsY, i)
+}
+
+// backgroundPosition is the background's layer i's position, its axes
+// from background-position-x and -y.
+func (l *Look) backgroundPosition(i int) BackgroundPosition {
+	return joinAxes(l.BackgroundPositionsX, l.BackgroundPositionsY, i)
+}
+
+// joinAxes is layer i's position, its X from xs and its Y from ys.
+func joinAxes(xs, ys []BackgroundPosition, i int) BackgroundPosition {
+	x, y := layerItem(xs, i, TopLeft), layerItem(ys, i, TopLeft)
 	return BackgroundPosition{X: x.X, FromRight: x.FromRight, Y: y.Y, FromBottom: y.FromBottom}
 }
 
@@ -2387,3 +2443,18 @@ func (r Resize) Physical(m WritingMode) Resize {
 // Width and Height report whether r lets the user drag that size.
 func (r Resize) Width() bool  { return r == ResizeBoth || r == ResizeHorizontal }
 func (r Resize) Height() bool { return r == ResizeBoth || r == ResizeVertical }
+
+// Baseline is how an inline-level box lines up on its parent's
+// baselines: alignment-baseline and baseline-source, their computed
+// keywords, and baseline-shift.
+type Baseline struct {
+	Alignment string
+	Source    string
+	Shift     BaselineShift
+}
+
+// BaselineShift is baseline-shift: a keyword, or "" and a length.
+type BaselineShift struct {
+	Word   string
+	Length Length
+}

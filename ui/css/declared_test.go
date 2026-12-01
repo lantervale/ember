@@ -1,6 +1,7 @@
 package css //nolint:testpackage // tests the unexported serialisation of a specified value
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,14 +11,28 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 	for _, c := range []struct{ name, src, want string }{
 		{"margin-inline", "0", "0px"},
 		{"line-height", "0", "0"},
+		{"border-image-width", "0", "0"},
+		{"border-image-width", "0 1 2px", "0 1 2px"},
+		{"mask-border-width", "0", "0"},
 		{"color", "LinkText", "linktext"},
 		{"color", "#ffe", "rgb(255, 255, 238)"},
 		{"color", "rgba(0,0,0,.5)", "rgba(0, 0, 0, 0.5)"},
+		{"color", "rgb(from currentcolor r g b / 1)", "rgb(from currentcolor r g b / 1)"},
+		{"color", "hsl(from currentcolor h s l / 1)", "hsl(from currentcolor h s l / 1)"},
+		{"color", "hwb(from currentcolor h w b / 1)", "hwb(from currentcolor h w b / 1)"},
 		{"font-size", "0.81250EM", "0.8125em"},
 		{"font-family", `"Go Mono" ,monospace`, `"Go Mono", monospace`},
 		{"font-family", `"Go", Go  Mono, serif`, `Go, "Go Mono", serif`},
 		{"transition", "color  1s,opacity 2s", "color 1s, opacity 2s"},
 		{"content", `'a"b'`, `"a\"b"`},
+		{"content", `counter(\})`, `counter(\})`},
+		{"content", `counters(\}, ".") / "alt text"`, `counters(\}, ".") / "alt text"`},
+		{"width", `random(--\{ element-scoped, 0px, 100px, 3px)`, `random(--\{ element-scoped, 0px, 100px, 3px)`},
+		{"animation-name", `\31 a`, `\31 a`},
+		{"list-style-type", "CounterStyleName", "CounterStyleName"},
+		{"list-style-type", "counter-Style-Name", "counter-Style-Name"},
+		{"list-style-type", "Lower-Roman", "lower-roman"},
+		{"list-style-type", "NONE", "none"},
 	} {
 		assert.Equal(t, c.want, specified(c.name, componentsOf(c.src)), "%s: %s", c.name, c.src)
 	}
@@ -45,4 +60,17 @@ func TestALaterDeclarationTakesTheFirstOnesPlace(t *testing.T) {
 	}
 	assert.Equal(t, []Declared{{Name: "color", Value: "blue", Important: true},
 		{Name: "font-size", Value: "50%", Percent: true}}, got)
+}
+
+func TestASubstitutionFunctionKeepsItsEscapes(t *testing.T) {
+	for _, src := range []string{
+		`width: random(--\{ element-scoped, 0px, 100px, 3px)`,
+		`width: random(element-scoped ua-\{, 0px, 100px, 3px)`,
+		`--a: \}`,
+	} {
+		decls, _ := ParseInline(src, Browser())
+		_, value, _ := strings.Cut(src, ": ")
+
+		assert.Equal(t, value, decls[0].Specified(), src)
+	}
 }

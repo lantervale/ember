@@ -1,0 +1,50 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
+	item := ui.Li(ui.ID("item"), ui.Text("item"))
+	list := ui.Ul(item)
+	win := platform.NewWindow(platform.Size(640, 360))
+	doc := ui.NewDocument(ui.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase; }
+#item::marker { font-size: 25px; color: rgb(0, 100, 200); display: none; position: absolute; }
+#item::first-line { background-color: rgb(10, 20, 30); letter-spacing: 12px; margin-left: 9px; }
+#item::before { content: "a"; padding-left: 3px; }`))
+	doc.Body().Append(list)
+	win.Add(doc)
+	ember.New().AddEntities(win).RunFrames(2)
+	weight, _ := doc.ComputedValue(item, "font-weight")
+
+	for _, c := range []struct{ pseudo, name, want string }{
+		{"marker", "font-size", "25px"},
+		{"marker", "color", "#0064c8"},
+		{"marker", "position", "static"},
+		{"marker", "font-weight", weight},
+		{"marker", "unicode-bidi", "isolate"},
+		{"marker", "text-transform", "none"},
+		{"first-line", "background-color", "#0a141e"},
+		{"first-line", "letter-spacing", "12px"},
+		{"first-line", "margin-left", "0px"},
+		{"first-line", "color", "#010203"},
+		{"before", "padding-left", "3px"},
+		{"before", "content", `"a"`},
+		{"after", "color", "#010203"},
+	} {
+		got, ok := doc.ComputedPseudoValue(item, c.pseudo, c.name)
+		assert.True(t, ok, c.pseudo+" "+c.name)
+		assert.Equal(t, c.want, got, c.pseudo+" "+c.name)
+	}
+
+	_, ok := doc.ComputedPseudoValue(item, "no-such-pseudo", "color")
+	assert.False(t, ok, "a pseudo-element ui does not know")
+	_, ok = doc.ComputedPseudoValue(item, "marker", "no-such-property")
+	assert.False(t, ok, "a property ui does not know")
+}

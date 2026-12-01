@@ -40,7 +40,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 			nodeSize = n.naturalIn(room, pbSum).add(pbSum)
 		}
 	} else {
-		ratio := aspectRatio(st)
+		ratio := n.styledRatio()
 		styleSize := resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj)
 		minSize = stretched(resolveSize(st.MinSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
 		maxSize = stretched(resolveMax(st.MaxSize, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
@@ -134,7 +134,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	}
 	clamped := in.known.or(nodeSize).or(content).mClamp(minSize, maxSize)
 	s := clamped
-	if r := aspectRatio(st); in.sizing == inherentSize && some(r) {
+	if r := n.styledRatio(); in.sizing == inherentSize && some(r) {
 		s.h = fmax(clamped.h, ratioHeight(clamped.w, r))
 	}
 	s = s.mMax(pbSum)

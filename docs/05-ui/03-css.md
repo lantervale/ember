@@ -104,8 +104,8 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | hex, named colours, `transparent`, `currentColor`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` (`srgb`, `srgb-linear`, `display-p3`, `a98-rgb`, `prophoto-rgb`, `rec2020`, `xyz`, `xyz-d50`, `xyz-d65`) | colours, their channels numbers, percentages, `none` or math (`rgb(calc(255 / 2) 0 0)`); `rgb()` and `hsl()` take the legacy commas too. Whatever the space, a colour is drawn in sRGB, clipped to it as Chrome clips ([decision 0139](../99-decisions/0139-colours-in-any-space-are-worked-out-in-srgb-as-the-cascade-reads-them.md)) |
 | `rgb(from <colour> r g b / alpha)` and the other functions' (`hsl(from teal calc(h + 120) s l)`, `color(from red srgb r g b)`) | a relative colour: each channel's name is the origin's channel in the function's space, a number, in math too |
 | `color-mix(in <space> [shorter, longer, increasing or decreasing hue], <colour> [<%>], <colour> [<%>])` | the two mixed in any space above, premultiplied, a missing channel taking the other's; percentages under 100% in all fade the mix. `currentColor` in a mix or an origin is the element's colour |
-| `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's |
-| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius |
+| `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's; a transition hint between two stops is read and computed; a colour interpolation method (`in lab`, `in hsl longer hue`, before or after the direction) is drawn, colours given without one in a non-legacy syntax mixing in Oklab, as CSS says |
+| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size is read and computed, but drawn as the farthest corner |
 | `conic-gradient([from <angle>] [at <position>], <colour> [<angle or %> [<angle or %>]], …)` | stops at angles or percentages of a turn, two positions a hard stop: a cooldown sweep is `conic-gradient(transparent 0 70%, rgba(0,0,0,.72) 70% 100%)` |
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
 
@@ -144,7 +144,9 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 - `column-count`
 - `column-width`
-- `columns`
+- `columns`, a `column-height` after a slash (`10px 2 / 100px`), resetting `column-wrap`
+- `column-height` (interpolated as a length) and `column-wrap` (CSS Multi-column 2), read and computed but not laid out yet
+- `corner-shape`, its corners (`corner-top-left-shape`…, the logical `corner-start-start-shape`…) and the shorthands of two corners (`corner-top-shape`…, `corner-block-start-shape`…): a keyword or `superellipse()`, computed as `superellipse(K)` and interpolated by the half corners as Chrome does, but not drawn yet
 - `column-gap` (normal is 1em)
 - `column-rule` and its `-width` `-style` `-color`
 - `row-rule` and its `-width` `-style` `-color`, read and computed but not drawn

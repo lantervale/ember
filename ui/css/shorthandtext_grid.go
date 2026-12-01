@@ -89,16 +89,25 @@ func bothSidesText(write func(v []string) string) func(v []string) string {
 func flexText(v []string) string { return strings.Join(v, " ") }
 
 // columnsText is columns' width and count, an auto left out unless both
-// are.
+// are, then its height after a slash but for auto; "" where column-wrap,
+// which columns can only reset, is not auto.
 func columnsText(v []string) string {
-	width, count := v[0], v[1]
+	width, count, height, wrap := v[0], v[1], v[2], v[3]
+	if wrap != kwAuto {
+		return ""
+	}
+
+	across := width + " " + count
 	switch {
 	case width == kwAuto:
-		return count
+		across = count
 	case count == kwAuto:
-		return width
+		across = width
 	}
-	return width + " " + count
+	if height == kwAuto {
+		return across
+	}
+	return across + " / " + height
 }
 
 // gridLineText is grid-row or grid-column, its end left out when its

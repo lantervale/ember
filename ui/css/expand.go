@@ -62,7 +62,7 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 	var err error
 	switch name {
 	case "margin", "padding", kwInset, "border-width", "border-style", propBorderColor, "border-radius",
-		"scroll-padding", "scroll-margin":
+		"scroll-padding", "scroll-margin", "corner-shape":
 		err = expandBox(long, v, out)
 	case "place-items", "place-content", "place-self":
 		err = expandPlace(long, v, out)
@@ -70,7 +70,8 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		shortPaddingInline, shortPaddingBlock, shortInsetInline, shortInsetBlock, "border-inline-width",
 		"border-inline-style", "border-inline-color", "border-block-width", "border-block-style", "border-block-color",
 		shortScrollPaddingInline, shortScrollPaddingBlock, shortScrollMarginInline, shortScrollMarginBlock,
-		"overscroll-behavior":
+		"overscroll-behavior", shortCornerTopShape, shortCornerRightShape, shortCornerBottomShape, shortCornerLeftShape,
+		shortCornerBlockStartShape, shortCornerBlockEndShape, shortCornerInlineStartShape, shortCornerInlineEndShape:
 		err = expandPair(long, v, out)
 	case kwFlex:
 		err = expandFlex(v, out)
@@ -115,6 +116,8 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandContainer(v, out)
 	case shortBackground:
 		err = expandBackground(v, out)
+	case shortBackgroundPosition:
+		err = expandPositionAxes(v, out, checkPosition, propBackgroundPositionX, propBackgroundPositionY)
 	case propMaskPosition:
 		err = expandMaskPosition(v, out)
 	case shortMask:
@@ -242,9 +245,22 @@ next:
 	return nil
 }
 
-// expandColumns takes a column-width and a column-count in either order; auto stands for
-// whichever is left.
+// expandColumns takes a column-width and a column-count in either order, auto standing
+// for whichever is left, then a column-height after a slash; column-wrap goes back to
+// auto.
 func expandColumns(v []Component, out map[string][]Component) error {
+	parts := splitOn(v, isSlash)
+	if len(parts) > 2 {
+		return fmt.Errorf("columns takes a width and a count, then a height after a slash")
+	}
+	if len(parts) == 2 {
+		height := parts[1]
+		if len(height) != 1 || checks["column-height"](height) != nil {
+			return fmt.Errorf("columns takes one height after its slash")
+		}
+		out["column-height"] = height
+		v = parts[0]
+	}
 	if len(v) < 1 || len(v) > 2 {
 		return fmt.Errorf("columns takes a width and a count, found %d values", len(v))
 	}
@@ -504,7 +520,7 @@ func expandListStyle(v []Component, out map[string][]Component) error {
 	if position == nil {
 		position = []Component{{Token: Token{Kind: Ident, Text: kwOutside}}}
 	}
-	out["list-style-type"], out["list-style-image"], out["list-style-position"] = typ, image, position
+	out[propListStyleType], out["list-style-image"], out["list-style-position"] = typ, image, position
 	return nil
 }
 
@@ -665,7 +681,8 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 		if err := checkPosition(pos); err != nil {
 			return err
 		}
-		out["background-position"] = pos
+		x, y := positionAxes(pos)
+		out[propBackgroundPositionX], out[propBackgroundPositionY] = x, y
 	}
 	return backgroundBoxes(boxes, out)
 }
@@ -775,7 +792,7 @@ func maskLayer(v []Component, out map[string][]Component) error {
 		if err := checkMaskPosition(pos); err != nil {
 			return err
 		}
-		out[propMaskPositionX], out[propMaskPositionY] = maskAxes(pos)
+		out[propMaskPositionX], out[propMaskPositionY] = positionAxes(pos)
 	}
 	return maskOriginAndClip(boxes, out)
 }

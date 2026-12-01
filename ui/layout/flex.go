@@ -531,7 +531,7 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 		if outOfFlow(st.Position) || st.Display == style.DisplayNone {
 			continue
 		}
-		ratio := aspectRatio(st)
+		ratio := k.styledRatio()
 		padding := edges(st.Padding, c.nodeInnerSize.w)
 		border := k.borders()
 		adj := boxSizingAdjustment(st, padding.add(border).sum())
@@ -1654,7 +1654,11 @@ func alignLines(lines []*flexLine, c *flexConstants, totalCross float32) {
 	}
 }
 
-func (t *tree) flexItemLayout(it *flexItem, totalMain *float32, totalCross,
+// flexItemLayout lays it out and places it, totalMain along its line and totalCross
+// across the lines before it: both sums run in float64, rounded once into each place,
+// so a line's last item ends on the float32 its container ends on, as Chrome's layout
+// units keep them.
+func (t *tree) flexItemLayout(it *flexItem, totalMain *float64, totalCross float64,
 	lineCross float32, overflow *rect, container overflowContainer, c *flexConstants) {
 	d := c.dir
 	out := t.computeChild(it.node, input{
@@ -1668,8 +1672,10 @@ func (t *tree) flexItemLayout(it *flexItem, totalMain *float32, totalCross,
 			def(fmax(c.containerSize.h-it.margin.vertical(), 0))},
 	})
 	s := out.size
-	offsetMain := *totalMain + it.offsetMain + d.mainStart(it.margin) + it.relativeInset.get(d.main())
-	offsetCross := totalCross + it.offsetCross + lineCross + d.crossStart(it.margin) + it.relativeInset.get(d.cross())
+	mainStart := *totalMain + float64(it.offsetMain) + float64(d.mainStart(it.margin))
+	crossStart := totalCross + float64(it.offsetCross) + float64(lineCross) + float64(d.crossStart(it.margin))
+	offsetMain := float32(mainStart + float64(it.relativeInset.get(d.main())))
+	offsetCross := float32(crossStart + float64(it.relativeInset.get(d.cross())))
 	own := childFirstBaseline(out.firstBaseline, s.h, it.overflow.Height)
 	inner := or(own, s.h)
 	it.synthetic = 0
@@ -1681,8 +1687,8 @@ func (t *tree) flexItemLayout(it *flexItem, totalMain *float32, totalCross,
 		it.baseline = offsetCross - it.relativeInset.get(d.cross()) + inner
 		it.lastBaseline = offsetCross - it.relativeInset.get(d.cross()) + last
 	} else {
-		it.baseline = *totalMain + it.offsetMain + d.mainStart(it.margin) + inner
-		it.lastBaseline = *totalMain + it.offsetMain + d.mainStart(it.margin) + last
+		it.baseline = float32(mainStart) + inner
+		it.lastBaseline = float32(mainStart) + last
 	}
 	loc := point{offsetCross, offsetMain}
 	if d.isRow() {
@@ -1703,7 +1709,7 @@ func (t *tree) flexItemLayout(it *flexItem, totalMain *float32, totalCross,
 	if len(out.oof) > 0 {
 		it.oof = translateCandidates(out.oof, loc)
 	}
-	*totalMain += it.offsetMain + d.mainSum(it.margin) + s.get(d.main())
+	*totalMain += float64(it.offsetMain) + float64(d.mainSum(it.margin)) + float64(s.get(d.main()))
 	contributionLoc := point{loc.x - c.paddingBoxInset.l, loc.y - c.paddingBoxInset.t}
 	*overflow = overflow.union(overflowContribution(contributionLoc, s,
 		out.overflow.rect, it.border, it.overflow, it.node, container, it.margin))
@@ -1717,10 +1723,10 @@ func (t *tree) flexFinalPass(lines []*flexLine, c *flexConstants) rect {
 		reversed: c.scrollOriginReversed(),
 		padding:  c.padding,
 	}
-	totalCross := d.crossStart(c.contentBoxInset)
+	totalCross := float64(d.crossStart(c.contentBoxInset))
 	var overflow rect
 	layoutLine := func(l *flexLine) {
-		totalMain := d.mainStart(c.contentBoxInset)
+		totalMain := float64(d.mainStart(c.contentBoxInset))
 		if d.isReverse() {
 			for i := len(l.items) - 1; i >= 0; i-- {
 				t.flexItemLayout(l.items[i], &totalMain, totalCross, l.offsetCross, &overflow, container, c)
@@ -1730,7 +1736,7 @@ func (t *tree) flexFinalPass(lines []*flexLine, c *flexConstants) rect {
 				t.flexItemLayout(it, &totalMain, totalCross, l.offsetCross, &overflow, container, c)
 			}
 		}
-		totalCross += l.offsetCross + l.crossSize
+		totalCross += float64(l.offsetCross) + float64(l.crossSize)
 	}
 	if c.isWrapReverse {
 		for i := len(lines) - 1; i >= 0; i-- {

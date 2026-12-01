@@ -527,7 +527,7 @@ func (t *tree) inFlowRoot(n *node, avail spaces) (placed, []oofCandidate) {
 	rootAvail := avail.mSub(margin.sum()).mMax(size{})
 	parent := avail.values()
 	if n.context() == contextBlock || n.isBlockLeaf() {
-		ratio := aspectRatio(st)
+		ratio := n.styledRatio()
 		padding := edges(st.Padding, parent.w)
 		pb := padding.add(n.borders()).sum()
 		adj := boxSizingAdjustment(st, pb)

@@ -627,20 +627,6 @@ var textSpacings = interp[style.Spacing]{
 	equal: same[style.Spacing],
 }
 
-// ratios interpolates aspect-ratio by its logarithm, as Chrome does; auto
-// (0) flips.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var ratios = interp[float32]{
-	lerp: func(a, b, t float32) (float32, bool) {
-		if a == 0 || b == 0 {
-			return a, a == b
-		}
-		return float32(math.Exp(float64(lerpf(float32(math.Log(float64(a))), float32(math.Log(float64(b))), t)))), true
-	},
-	equal: same[float32],
-}
-
 // spacings is border-spacing.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
@@ -653,20 +639,21 @@ var spacings = interp[[2]float32]{
 	equal: same[[2]float32],
 }
 
-// imageSlices interpolates border-image-slice side by side; its 100%, kept as
-// none, flips against numbers.
+// imageSlices interpolates border-image-slice side by side, a number with
+// a number and a percentage with a percentage; a number against a
+// percentage flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var imageSlices = interp[style.Sides[float32]]{
-	lerp: func(a, b style.Sides[float32], t float32) (style.Sides[float32], bool) {
-		var whole style.Sides[float32]
-		if (a == whole) != (b == whole) {
+var imageSlices = sides(interp[style.ImageSlice]{
+	lerp: func(a, b style.ImageSlice, t float32) (style.ImageSlice, bool) {
+		if a.Pct != b.Pct {
 			return a, false
 		}
-		return sides(numbers(0, math.MaxFloat32)).lerp(a, b, t)
+		v, ok := numbers(0, math.MaxFloat32).lerp(a.V, b.V, t)
+		return style.ImageSlice{V: v, Pct: a.Pct}, ok
 	},
-	equal: same[style.Sides[float32]],
-}
+	equal: same[style.ImageSlice],
+})
 
 // imageWidths interpolates border-image-width side by side, a number with
 // a number and a length with a length or a percentage with a percentage;

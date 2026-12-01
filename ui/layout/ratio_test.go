@@ -29,7 +29,11 @@ func TestAnAspectRatioItemsCrossSizeFollowsItsFlexedMainSize(t *testing.T) {
 			func(st *style.Computed) { st.Direction = style.Column; st.Size.Height = style.Px(32) }, geom.V2(32, 32)},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			item := el(dom.Div, func(st *style.Computed) { st.Display = style.Block; st.AspectRatio = 1; c.item(st) })
+			item := el(dom.Div, func(st *style.Computed) {
+				st.Display = style.Block
+				st.AspectRatio = style.Ratio{W: 1, H: 1}
+				c.item(st)
+			})
 			row := el(dom.Div, func(st *style.Computed) {
 				st.Display = style.FlexDisplay
 				st.AlignItems = style.AlignFlexStart

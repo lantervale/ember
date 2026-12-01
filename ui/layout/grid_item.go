@@ -223,7 +223,7 @@ func sameSize(a, b size) bool {
 func (it *gridItem) computeKnownDimensions(area size) size {
 	st := it.st
 	margins := it.marginSums(area.w)
-	ratio := aspectRatio(st)
+	ratio := ratioOf(it.node, st)
 	pbSize := it.paddingBorderSize(area.w)
 	adj := boxSizingAdjustment(st, pbSize)
 	inherent := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj)
@@ -407,7 +407,7 @@ func (t *tree) maxContentContributionCached(it *gridItem, a axis, area, avail si
 // minimum_contribution.
 func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, area, inner size) float32 {
 	st := it.st
-	ratio := aspectRatio(st)
+	ratio := ratioOf(it.node, st)
 	pbSize := it.paddingBorderSize(area.w)
 	adj := boxSizingAdjustment(st, pbSize)
 	sizeStyle, minStyle, maxStyle := st.Size.Width, st.MinSize.Width, st.MaxSize.Width

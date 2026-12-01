@@ -51,19 +51,6 @@ func checkTextBoxEdge(v []Component) error {
 	return fmt.Errorf("expected auto, text, or an edge over the text and one under it")
 }
 
-// expandWhiteSpace reads white-space: one of CSS 2's keywords, or a
-// white-space-collapse and a text-wrap-mode in either order.
-func expandWhiteSpace(v []Component, out map[string][]Component) error {
-	if len(v) == 1 && v[0].Kind == Ident {
-		if ws, ok := whiteSpaces[strings.ToLower(v[0].Text)]; ok {
-			out[propCollapse] = []Component{word(collapseWord(ws.Collapse()))}
-			out[propTextWrapMode] = []Component{word(map[bool]string{true: kwWrap, false: "nowrap"}[ws.Wraps()])}
-			return nil
-		}
-	}
-	return expandAnyOrder(shorthands[shortWhiteSpace], v, out)
-}
-
 func collapseWord(c style.Collapse) string {
 	for w, k := range collapses {
 		if k == c {

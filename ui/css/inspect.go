@@ -378,6 +378,59 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	x.customs(casc)
 	x.em, x.sized, x.lined = c.Font.Size, true, true
 
+	out, inherited := valuesOf(x, casc, names)
+	t.inherit(above, inherited, out)
+	t.moved(n, names, out)
+	return out
+}
+
+// PseudoValue is ComputedValue for n's pseudo-element pseudo, named
+// without its colons: what its own rules give the longhands it takes,
+// the others n's where they inherit, initial otherwise. False for a
+// pseudo-element ui does not know, a shorthand and a custom property.
+func (t *Transitions) PseudoValue(n *dom.Node, pseudo, name string) (string, bool) {
+	if _, known := pseudoElements[pseudo]; !known || !t.ready(n) {
+		return "", false
+	}
+	name = plainName(name)
+	if _, ok := properties[name]; !ok {
+		return "", false
+	}
+	return t.pseudoCascaded(n, pseudo, []string{name})[name].text, true
+}
+
+// pseudoCascaded is cascaded for n's pseudo-element pseudo, whose
+// parent is n.
+func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string) map[string]cascadedValue {
+	in := t.inspect(n)
+	parent := dom.Data(n).Style
+	root := n
+	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
+		root = root.Parent()
+	}
+	rem := dom.Data(root).Style.Font.Size
+
+	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: &t.env, sized: true, lined: true}
+	own, styled := of.pseudo(&in.m, n, t.all, pseudo)
+	if !styled {
+		own = parent
+	}
+	c := *own
+
+	casc := in.m.cascadeFor(in.m.matchedFor(n, t.all, nil, pseudo), pseudo, parent)
+	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: rem, env: &t.env, node: n, flow: casc.flow}
+	x.customs(casc)
+	x.em, x.sized, x.lined = c.Font.Size, true, true
+
+	out, inherited := valuesOf(x, casc, names)
+	t.inherit(n, inherited, out)
+	return out
+}
+
+// valuesOf is the value of each of names that casc's declarations give
+// the style x computes, and the names of those that inherit instead.
+func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, []string) {
+	c := x.c
 	out := make(map[string]cascadedValue, len(names))
 	var inherited []string
 	for _, name := range names {
@@ -389,7 +442,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
-			out[name] = cascadedValue{text: elementColour(&c)}
+			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: initialText(name)}
 		case name == propFontSize:
@@ -401,19 +454,21 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case writtenFromStyle[name]:
 			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		case colored[name]:
-			current := currentColourOf(&c)
+			current := currentColourOf(c)
 			inItsScheme := inScheme(v, c.Dark)
 			resolved := computedColours(withCurrentColour(inItsScheme, current))
-			out[name] = cascadedValue{text: x.written(resolved), declared: true}
+			text := x.written(resolved)
+			if name == propBackgroundImage || name == propMaskImage {
+				text = x.computedImages(resolved)
+			}
+			out[name] = cascadedValue{text: text, declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
 		default:
 			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		}
 	}
-	t.inherit(above, inherited, out)
-	t.moved(n, names, out)
-	return out
+	return out, inherited
 }
 
 // inherit writes into out the value of each of names on above, the
@@ -524,6 +579,9 @@ func computedColours(v []Component) []Component {
 		if mixed, ok := mixedColour(c); ok {
 			out[i] = mixed
 		}
+		if made, ok := relativeColour(c); ok {
+			out[i] = made
+		}
 	}
 	return out
 }
@@ -549,6 +607,30 @@ func mixedColour(c Component) (Component, bool) {
 	}
 	mixed := Component{Token: Token{Kind: Ident, Text: col.computed()}}
 	return mixed, true
+}
+
+// relativeColour is a relative colour (a function's from) as the colour
+// it makes computes: one of rgb(), hsl() or hwb() in color(srgb), or in
+// its own function when a channel is none; one of another space in its
+// function. A colour made from currentcolor stays as written.
+func relativeColour(c Component) (Component, bool) {
+	if c.Kind != Function || !hasWord(c.Args, "from") {
+		return Component{}, false
+	}
+	written := strings.ToLower(c.String())
+	if strings.Contains(written, kwCurrentColor) {
+		return Component{}, false
+	}
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return Component{}, false
+	}
+	text := col.computed()
+	if col.sp == spaceSRGB || col.sp == spaceHSL || col.sp == spaceHWB {
+		text = col.legacyComputed()
+	}
+	made := Component{Token: Token{Kind: Ident, Text: text}}
+	return made, true
 }
 
 func ownSpace(c Component) (Component, bool) {
