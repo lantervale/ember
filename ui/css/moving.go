@@ -52,12 +52,16 @@ func writes(name string, write func(s *style.Computed) string, how writeHow) boo
 }
 
 // fromStyle is the value v gives the longhand name, written from the
-// style it computes to.
+// style it computes to, or as declared where its writer cannot write it.
 func (x *ctx) fromStyle(name string, v []Component) string {
 	i := orderIndex[name]
 	longhands[i].prop.set(x, v)
 	write := movingText[name]
-	return write(x.c)
+	text := write(x.c)
+	if text == "" {
+		return x.written(v)
+	}
+	return text
 }
 
 // textOf is how to write the field get reads, nil where its type alone

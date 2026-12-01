@@ -8,7 +8,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 47 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 29 |
+| [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 5 |
 | [Styles](#styles) | 88 |
 | [Windows](#windows) | 7 |
@@ -172,6 +172,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
 | a `br` with nothing but white space and floats after it | has no box (`Box()` is empty), where Chrome gives it one on its line |
 | a line of `sans-serif`, `serif` or `monospace` text in the Chrome suites | drawn with Go and Go Mono, where Chrome on macOS draws the machine's Helvetica, Times and Courier, its ascent widened by 15%: a baseline a point below Chrome's at 16, 20 or 24 px, alike at 12 and 32; a line of a face both draw matches Chrome's to the layout unit (decision 0217) |
 | a line of the machine's Courier on macOS (`ui.SystemFonts()`) | as tall as Chrome makes it on a page of it alone; on a page holding other faces Chrome's is a device pixel taller or shorter at some sizes |

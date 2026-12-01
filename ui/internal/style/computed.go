@@ -1415,6 +1415,14 @@ type Look struct {
 	// ClipPath is clip-path: the shape the element and all it holds are
 	// painted and hit in (decision 0119).
 	ClipPath ClipPath
+	// ShapeOutside is shape-outside: the shape a float's neighbours
+	// wrap round, in its margin box when Box is unset; none for an
+	// image. It is computed and animated, but lines still wrap round a
+	// float's margin box. ShapeMargin and ShapeImageThreshold are
+	// shape-margin and shape-image-threshold.
+	ShapeOutside        ClipPath
+	ShapeMargin         Length
+	ShapeImageThreshold float32
 	// Clip is clip, read on absolutely and fixed positioned boxes alone.
 	Clip ClipRect
 	// ObjectFit and ObjectPosition place a replaced element's picture

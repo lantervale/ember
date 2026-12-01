@@ -193,6 +193,8 @@ var properties = map[string]property{
 	"mask-mode":             {initial: "match-source"},
 	"mask-composite":        {initial: "add"},
 	"clip-path":             {initial: "none"},
+	"shape-outside":         {initial: "none"}, "shape-margin": {initial: zeroPx},
+	"shape-image-threshold": {initial: "0"},
 	"clip":                  {initial: "auto"},
 	"object-fit":            {initial: "fill"},
 	"object-position":       {initial: "50% 50%"},

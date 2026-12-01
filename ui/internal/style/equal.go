@@ -244,6 +244,9 @@ func (l *Look) equal(o *Look) bool {
 		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
 		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
 		l.ClipPath.Equal(&o.ClipPath) &&
+		l.ShapeOutside.Equal(&o.ShapeOutside) &&
+		l.ShapeMargin == o.ShapeMargin &&
+		l.ShapeImageThreshold == o.ShapeImageThreshold &&
 		l.Clip == o.Clip &&
 		l.ImageRendering == o.ImageRendering &&
 		l.ObjectFit == o.ObjectFit &&

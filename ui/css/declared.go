@@ -197,7 +197,7 @@ func specifiedComponent(name string, c Component) string {
 		}
 	case Number:
 		if c.Num == 0 && takesLength(name) {
-			return "0px"
+			return zeroPx
 		}
 		return specifiedNumber(c.Num)
 	case Percentage:
