@@ -146,7 +146,7 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 		}
 	}
 	want := map[string]string{
-		"color":            "green",
+		"color":            "#008000",
 		"display":          "flex",
 		"width":            "100px",
 		"padding-left":     "3px",
@@ -154,7 +154,7 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 		"margin-top":       "4px",
 		"margin-right":     "8px",
 		"border-top-width": "2px",
-		"border-top-color": "red",
+		"border-top-color": "#ff0000",
 		"font-size":        "20px",
 		"position":         "static",
 		"--accent":         "#336699",
@@ -171,7 +171,7 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 
 	child := doc.ComputedStyle(inner)
 	colour, _ := valueOf(child, "color")
-	assert.Equal(t, "green", colour.Value, "inherited")
+	assert.Equal(t, "#008000", colour.Value, "inherited")
 	padding, _ := valueOf(child, "padding-left")
 	assert.Equal(t, "0", padding.Value, "padding is not")
 
@@ -206,4 +206,29 @@ func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 
 	_, ok = doc.BoxesOf(ui.Div())
 	assert.False(t, ok, "an element outside the Document has no box")
+}
+
+func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
+	cases := map[string]string{
+		"hsl(120 30% 50%)":             "#59a659",
+		"hsla(-300, 100%, 37.5%, 0.2)": "#bfbf0033",
+		"hwb(120 20% 30%)":             "#33b333",
+		"rgb(300 -10 128 / 50%)":       "#ff008080",
+		"RED":                          "#ff0000",
+		"transparent":                  "#00000000",
+		"#336699":                      "#336699",
+		"hsl(none none none)":          "hsl(none none none)",
+		"rgb(from red r g b)":          "rgb(from red r g b)",
+		"lab(50 20 30)":                "lab(50 20 30)",
+	}
+	for written, want := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, want, got, written)
+	}
 }
