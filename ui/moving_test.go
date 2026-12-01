@@ -164,3 +164,27 @@ func TestAFitToleranceIsTheTransitionsValueWhileItRuns(t *testing.T) {
 
 	assert.Equal(t, "20px", value, "a quarter of the way from 10px to 50px")
 }
+
+func TestGridTracksAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("display: grid; grid-template-columns: [a] 10px repeat(2, [b] 1fr minmax(10px, 2fr))"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("display: grid; grid-template-columns: [a] 30px repeat(2, [b] 3fr minmax(30px, 4fr)); " +
+		"grid-template-rows: 10px; transition: all 100s linear -50s")
+	columns, _ := d.ComputedValue(box, "grid-template-columns")
+
+	assert.Equal(t, "[a] 20px repeat(2, [b] 2fr minmax(20px, 3fr))", columns, "halfway, names flipping")
+}
+
+func TestAStillGridTemplateIsWrittenAsDeclared(t *testing.T) {
+	box := ui.Div(ui.Style("display: grid; grid-template-rows: [x] 1fr [y]"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	rows, _ := d.ComputedValue(box, "grid-template-rows")
+
+	assert.Equal(t, "[x] 1fr [y]", rows)
+}
