@@ -28,3 +28,16 @@ func TestClipPathIsWrittenFromItsStyleAlways(t *testing.T) {
 		t.Error("clip-path's writer is not registered to write it always")
 	}
 }
+
+func TestARadiusIsWrittenOnceWhenRoundAndAsAPairWhenNot(t *testing.T) {
+	var s style.Computed
+	s.Radius.TopLeft = style.Size[style.Length]{Width: style.Px(3), Height: style.Px(3)}
+	s.Radius.BottomLeft = style.Size[style.Length]{Width: style.Px(3), Height: style.Px(9)}
+
+	round := radiusText(topLeftOf)(&s)
+	elliptic := radiusText(bottomLeftOf)(&s)
+
+	if round != "3px" || elliptic != "3px 9px" {
+		t.Errorf("the radii are written %q and %q, want 3px and 3px 9px", round, elliptic)
+	}
+}
