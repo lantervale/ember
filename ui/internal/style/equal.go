@@ -42,6 +42,7 @@ func (b *Box) equal(o *Box) bool {
 		b.Clear == o.Clear &&
 		b.VerticalAlign == o.VerticalAlign &&
 		b.VerticalShift == o.VerticalShift &&
+		b.Baseline == o.Baseline &&
 		b.Inset == o.Inset &&
 		b.Anchoring.equal(&o.Anchoring) &&
 		b.Size == o.Size &&
@@ -142,6 +143,7 @@ func (t *Text) equal(o *Text) bool {
 		t.TextAlign == o.TextAlign &&
 		t.AlignLast == o.AlignLast &&
 		t.Justify == o.Justify &&
+		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
 		t.Mode == o.Mode &&
