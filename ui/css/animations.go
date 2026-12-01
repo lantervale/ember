@@ -34,6 +34,8 @@ type AnimationEvent struct {
 // nodeAnims is one element's animations, in its animation list's order.
 type nodeAnims struct {
 	list []*animation
+	// scripted are the animations scripts run on it, after list.
+	scripted []*animation
 	// paints are the values they show through Shown, over sets on Style.
 	paints []paintValue
 	over   []override
@@ -52,6 +54,11 @@ type animation struct {
 	// events: none before the first.
 	phase     phase
 	iteration float64
+	// effect is what a script's animation passes its iteration progress
+	// through, nil for a CSS one; scripted marks a script's, which only
+	// Seek moves and which tells of nothing, and off one with no effect.
+	effect        ease.Func
+	scripted, off bool
 }
 
 type phase int8
@@ -242,7 +249,7 @@ func (t *Transitions) animate() bool {
 		if a.restyled || t.rekey || hidden != a.hidden {
 			t.matchAnimations(n, a, hidden)
 		}
-		if len(a.list) == 0 && dom.Data(n).Style.Animations == nil {
+		if len(a.list) == 0 && len(a.scripted) == 0 && dom.Data(n).Style.Animations == nil {
 			delete(t.anims, n)
 			if len(a.over) > 0 {
 				restyle(n)
@@ -284,6 +291,9 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	t.cancel(n, old)
 	a.list = next
 	for _, an := range next {
+		t.resolve(n, an)
+	}
+	for _, an := range a.scripted {
 		t.resolve(n, an)
 	}
 }
@@ -431,9 +441,12 @@ func (t *Transitions) rem() float32 { return dom.Data(t.root).Style.Font.Size }
 func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	a.paints = a.paints[:0]
 	over := make([]override, 0, len(a.over))
-	for _, an := range a.list {
+	all := slices.Concat(a.list, a.scripted)
+	for _, an := range all {
 		p, ok := an.progress()
-		t.events = an.advance(n, t.events)
+		if !an.scripted {
+			t.events = an.advance(n, t.events)
+		}
 		if !ok {
 			continue
 		}
@@ -532,6 +545,9 @@ func (an *animation) phaseNow() phase {
 // works it out; false where it has no effect: in its delay or after its
 // end without a fill.
 func (an *animation) progress() (float32, bool) {
+	if an.off {
+		return 0, false
+	}
 	local := float64(an.elapsed - an.Delay)
 	var overall float64
 	switch an.phaseNow() {
@@ -566,7 +582,12 @@ func (an *animation) progress() (float32, bool) {
 		}
 	case style.AnimateNormal:
 	}
-	return float32(simple), true
+	directed := float32(simple)
+	if an.effect != nil {
+		return an.effect(directed), true
+	}
+
+	return directed, true
 }
 
 // advance appends the events of an's move to where it is now.
