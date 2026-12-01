@@ -1428,7 +1428,12 @@ type Look struct {
 	ColumnRuleWidth float32
 	ColumnRuleStyle BorderStyle
 	ColumnRuleColor color.Color
-	Opacity         float32
+	// RowRule* are row-rule: the line drawn between the rows of a
+	// container. Each is the first value of its list, as ColumnRule*.
+	RowRuleWidth float32
+	RowRuleStyle BorderStyle
+	RowRuleColor color.Color
+	Opacity      float32
 	// Visible is visibility: visible, and Collapse visibility: collapse,
 	// which takes a table's row or column out with its room.
 	Visible  bool
@@ -1639,6 +1644,7 @@ const (
 	DecorationCurrent
 	ColumnRuleCurrent
 	StrokeCurrent
+	RowRuleCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -1649,6 +1655,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		BorderBottomCurrent: &s.BorderColor.Bottom, BorderLeftCurrent: &s.BorderColor.Left,
 		OutlineCurrent: &s.OutlineColor, DecorationCurrent: &s.TextDecoration.Color,
 		ColumnRuleCurrent: &s.ColumnRuleColor, StrokeCurrent: &s.TextStroke.Color,
+		RowRuleCurrent: &s.RowRuleColor,
 	} {
 		if s.CurrentColor&f != 0 {
 			*p = c
