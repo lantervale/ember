@@ -16,9 +16,9 @@ var _ = func() bool {
 	writesShorthand("grid-row", gridLineText)
 	writesShorthand("grid-column", gridLineText)
 	writesShorthand("grid-area", gridAreaText)
-	writesShorthand("column-rule", gapRuleText)
-	writesShorthand("row-rule", gapRuleText)
-	writesShorthand("rule", bothSidesText(gapRuleText))
+	writesShorthand(shortColumnRule, gapRuleText)
+	writesShorthand(shortRowRule, gapRuleText)
+	writesShorthand(shortRule, bothSidesText(gapRuleText))
 	for name, long := range shorthands {
 		write := familyText(name, len(long))
 		if write != nil {

@@ -260,6 +260,9 @@ func takesLength(name string) bool {
 	if strings.HasSuffix(name, "-style") || strings.HasSuffix(name, "-color") || strings.HasPrefix(name, "line-") {
 		return false
 	}
+	if strings.Contains(name, "rule-inset") {
+		return true
+	}
 	for _, end := range []string{propWidth, propHeight, "-radius", "-offset", "spacing", "gap", "-thickness",
 		"-indent", "-basis"} {
 		if strings.HasSuffix(name, end) {
