@@ -1,0 +1,97 @@
+package css
+
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/dom"
+)
+
+// shorthandText writes a shorthand's value as getComputedStyle reads it,
+// from the computed values of its longhands, in shorthands' order; "" for
+// values it cannot write as one. A shorthand without an entry is not
+// read. Each family of shorthands adds its entries from its own file,
+// through writesShorthand.
+//
+//nolint:gochecknoglobals // the shorthands' writers
+var shorthandText = map[string]func(values []string) string{}
+
+// writesShorthand registers write as the shorthand name's writer. A
+// family's file calls it in the declaration of a blank variable:
+//
+//	var _ = writesShorthand("margin", fourSidesText)
+//
+//nolint:unparam // the result lets a blank variable's declaration call it
+func writesShorthand(name string, write func(values []string) string) bool {
+	shorthandText[name] = write
+	return true
+}
+
+// shorthandValue is the shorthand name of n written from its longhands'
+// computed values, false for a shorthand without a writer. A shorthand of
+// logical sides reads the physical longhands n's flow puts them on.
+func (t *Transitions) shorthandValue(n *dom.Node, name string) (string, bool) {
+	write, ok := shorthandText[name]
+	if !ok {
+		return "", false
+	}
+
+	long := shorthands[name]
+	if flowShorthands[name] {
+		f := flowOf(dom.Data(n).Style)
+		long = make([]string, len(shorthands[name]))
+		for i, l := range shorthands[name] {
+			long[i] = f.physical(l)
+		}
+	}
+
+	values := t.cascaded(n, long)
+	texts := make([]string, len(long))
+	for i, l := range long {
+		texts[i] = values[l].text
+	}
+	return write(texts), true
+}
+
+// fourSidesText is top, right, bottom and left as few as say them: left
+// left out when it is right, bottom when it is top too, right when all
+// four are one.
+func fourSidesText(v []string) string {
+	top, right, bottom, left := v[0], v[1], v[2], v[3]
+	switch {
+	case top == right && right == bottom && bottom == left:
+		return top
+	case top == bottom && right == left:
+		return top + " " + right
+	case right == left:
+		return top + " " + right + " " + bottom
+	}
+	return strings.Join(v, " ")
+}
+
+// pairText is two values, one when both are the same.
+func pairText(v []string) string {
+	if v[0] == v[1] {
+		return v[0]
+	}
+	return v[0] + " " + v[1]
+}
+
+const (
+	shortScrollPadding = "scroll-padding"
+	shortScrollMargin  = "scroll-margin"
+	shortOverflow      = "overflow"
+	shortOverscroll    = "overscroll-behavior"
+)
+
+var _ = func() bool {
+	for _, name := range []string{shortMargin, shortPadding, kwInset, shortScrollPadding, shortScrollMargin,
+		shortBorderWidth, shortBorderStyle, propBorderColor} {
+		writesShorthand(name, fourSidesText)
+	}
+	for _, name := range []string{shortMarginInline, shortMarginBlock, shortPaddingInline, shortPaddingBlock,
+		shortInsetInline, shortInsetBlock, shortScrollPaddingInline, shortScrollPaddingBlock, shortScrollMarginInline,
+		shortScrollMarginBlock, shortOverflow, shortOverscroll} {
+		writesShorthand(name, pairText)
+	}
+	return true
+}()

@@ -173,7 +173,7 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 	colour, _ := valueOf(child, "color")
 	assert.Equal(t, "#008000", colour.Value, "inherited")
 	padding, _ := valueOf(child, "padding-left")
-	assert.Equal(t, "0", padding.Value, "padding is not")
+	assert.Equal(t, "0px", padding.Value, "padding is not")
 
 	assert.Empty(t, doc.ComputedStyle(ui.Div()), "an element outside the Document has none")
 }

@@ -323,6 +323,9 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 		v, ok := dom.Data(n).Style.Vars[name]
 		return v, ok
 	}
+	if _, ok := shorthandText[name]; ok {
+		return t.shorthandValue(n, name)
+	}
 	if _, ok := properties[name]; !ok {
 		return "", false
 	}
@@ -367,7 +370,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 		case kw != "":
-			out[name] = cascadedValue{text: properties[name].initial}
+			out[name] = cascadedValue{text: initialText(name)}
 		case name == propFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == propFlexWrap:
@@ -397,7 +400,7 @@ func (t *Transitions) inherit(above *dom.Node, names []string, out map[string]ca
 	case len(names) == 0:
 	case above == nil:
 		for _, name := range names {
-			out[name] = cascadedValue{text: properties[name].initial}
+			out[name] = cascadedValue{text: initialText(name)}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 			}
@@ -520,7 +523,27 @@ func (x *ctx) computedText(name string, v []Component) string {
 	if name == propPositionArea {
 		return areaText(v, true)
 	}
-	return x.written(v)
+	return x.written(zeroAsLength(name, v))
+}
+
+// initialText is the longhand name's initial value as getComputedStyle
+// writes it.
+func initialText(name string) string {
+	initial := properties[name].initial
+	if initial == "0" && takesLength(name) {
+		return "0px"
+	}
+	return initial
+}
+
+// zeroAsLength is v with a bare 0 given as 0px where the longhand name
+// takes a length, as a computed length is written.
+func zeroAsLength(name string, v []Component) []Component {
+	if len(v) != 1 || v[0].Kind != Number || v[0].Num != 0 || !takesLength(name) {
+		return v
+	}
+	zero := Component{Token: Token{Kind: Dimension, Text: "0", Num: 0, Unit: "px"}}
+	return []Component{zero}
 }
 
 // written is v as CSS, its lengths in px.
