@@ -627,20 +627,6 @@ var textSpacings = interp[style.Spacing]{
 	equal: same[style.Spacing],
 }
 
-// ratios interpolates aspect-ratio by its logarithm, as Chrome does; auto
-// (0) flips.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var ratios = interp[float32]{
-	lerp: func(a, b, t float32) (float32, bool) {
-		if a == 0 || b == 0 {
-			return a, a == b
-		}
-		return float32(math.Exp(float64(lerpf(float32(math.Log(float64(a))), float32(math.Log(float64(b))), t)))), true
-	},
-	equal: same[float32],
-}
-
 // spacings is border-spacing.
 //
 //nolint:gochecknoglobals // an interpolation, fixed

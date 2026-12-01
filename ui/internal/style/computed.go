@@ -203,8 +203,8 @@ type Box struct {
 	Size      Size[Length]
 	MinSize   Size[Length]
 	MaxSize   Size[Length]
-	// AspectRatio is width over height, 0 for auto.
-	AspectRatio float32
+	// AspectRatio is aspect-ratio.
+	AspectRatio Ratio
 	// ContainIntrinsic is contain-intrinsic-width and -height.
 	ContainIntrinsic Size[IntrinsicSize]
 	Margin           Sides[Length]

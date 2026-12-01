@@ -166,7 +166,7 @@ func TestAPositionedPictureTransfersItsMinAndMaxSizesThroughItsRatio(t *testing.
 }
 
 func TestAnAspectRatioAloneSetsAPicturesBlockSize(t *testing.T) {
-	square := func(st *style.Computed) { st.AspectRatio = 1 }
+	square := func(st *style.Computed) { st.AspectRatio = style.Ratio{W: 1, H: 1} }
 	inline := img("tile.png", square)
 	positioned := img("tile.png", func(st *style.Computed) { square(st); st.Position = style.Absolute })
 	vertical := img("tile.png", func(st *style.Computed) { square(st); st.Mode = style.VerticalRL })
@@ -174,4 +174,19 @@ func TestAnAspectRatioAloneSetsAPicturesBlockSize(t *testing.T) {
 	assert.Equal(t, geom.V2(40, 40), sizes[inline])
 	assert.Equal(t, geom.V2(40, 40), sizes[positioned])
 	assert.Equal(t, geom.V2(20, 20), sizes[vertical])
+}
+
+func TestAnAutoAspectRatioYieldsToAPicturesNaturalRatio(t *testing.T) {
+	auto := func(st *style.Computed) { st.AspectRatio = style.Ratio{W: 1, H: 1, Auto: true} }
+	natural := img("tile.png", auto)
+	positioned := img("tile.png", func(st *style.Computed) { auto(st); st.Position = style.Absolute })
+	blockWide := img("tile.png", func(st *style.Computed) {
+		auto(st)
+		st.Display = style.Block
+		st.Size.Width = style.Px(100)
+	})
+	sizes := layImages(el(dom.P, block, natural, positioned, blockWide))
+	assert.Equal(t, geom.V2(40, 20), sizes[natural], "the picture's own 2 / 1")
+	assert.Equal(t, geom.V2(40, 20), sizes[positioned])
+	assert.Equal(t, geom.V2(100, 50), sizes[blockWide], "a block as wide as it is set")
 }

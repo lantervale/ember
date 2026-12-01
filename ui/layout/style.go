@@ -87,8 +87,8 @@ func autoMargins(s *style.Computed) autoEdges {
 }
 
 func aspectRatio(s *style.Computed) float32 {
-	if s.AspectRatio > 0 {
-		return s.AspectRatio
+	if ratio := s.AspectRatio.Value(); ratio > 0 {
+		return ratio
 	}
 	return none
 }
