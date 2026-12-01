@@ -242,9 +242,22 @@ next:
 	return nil
 }
 
-// expandColumns takes a column-width and a column-count in either order; auto stands for
-// whichever is left.
+// expandColumns takes a column-width and a column-count in either order, auto standing
+// for whichever is left, then a column-height after a slash; column-wrap goes back to
+// auto.
 func expandColumns(v []Component, out map[string][]Component) error {
+	parts := splitOn(v, isSlash)
+	if len(parts) > 2 {
+		return fmt.Errorf("columns takes a width and a count, then a height after a slash")
+	}
+	if len(parts) == 2 {
+		height := parts[1]
+		if len(height) != 1 || checks["column-height"](height) != nil {
+			return fmt.Errorf("columns takes one height after its slash")
+		}
+		out["column-height"] = height
+		v = parts[0]
+	}
 	if len(v) < 1 || len(v) > 2 {
 		return fmt.Errorf("columns takes a width and a count, found %d values", len(v))
 	}
