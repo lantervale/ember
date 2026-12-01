@@ -52,6 +52,8 @@ func turnStyle(st *style.Computed, mode style.WritingMode) *style.Computed {
 	c.Size = style.Size[style.Length]{Width: st.Size.Height, Height: st.Size.Width}
 	c.MinSize = style.Size[style.Length]{Width: st.MinSize.Height, Height: st.MinSize.Width}
 	c.MaxSize = style.Size[style.Length]{Width: st.MaxSize.Height, Height: st.MaxSize.Width}
+	c.ContainIntrinsic = style.Size[style.IntrinsicSize]{Width: st.ContainIntrinsic.Height,
+		Height: st.ContainIntrinsic.Width}
 	c.Overflow = style.Size[style.Overflow]{Width: st.Overflow.Height, Height: st.Overflow.Width}
 	c.ScrollbarWidth, c.ScrollbarHeight = st.ScrollbarHeight, st.ScrollbarWidth
 	c.BorderSpacing = [2]float32{st.BorderSpacing[1], st.BorderSpacing[0]}

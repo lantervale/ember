@@ -265,6 +265,8 @@ type Box struct {
 	ContainerType        ContainerType
 	ContainerNames       []string
 	ContainerScrollState bool
+	// Contain is contain: the containments the element takes.
+	Contain Containment
 	// Snap is the scroll-snap properties, scroll-padding, scroll-margin,
 	// scroll-behavior and overscroll-behavior.
 	Snap Snap
@@ -329,6 +331,18 @@ const (
 	ContainerNormal ContainerType = iota
 	ContainerInlineSize
 	ContainerSize
+)
+
+// Containment is contain's set: size or inline-size, layout, style and
+// paint.
+type Containment uint8
+
+const (
+	ContainSize Containment = 1 << iota
+	ContainInlineSize
+	ContainLayout
+	ContainStyle
+	ContainPaint
 )
 
 // Multicol reports a multi-column container.
