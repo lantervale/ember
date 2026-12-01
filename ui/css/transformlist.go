@@ -3,6 +3,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -20,7 +21,23 @@ func transformText(s *style.Computed) string {
 	if !ok {
 		return ""
 	}
+	return matrixText(m)
+}
 
+// TransformAt is transform as getComputedStyle writes it for an element
+// laid out with a border box of size: its percentages resolved against
+// it, as Chrome resolves them.
+func TransformAt(s *style.Computed, size geom.Vec2) string {
+	if len(s.Transform) == 0 {
+		return kwNone
+	}
+	m, _ := listMatrixAt(s.Transform, size, true)
+	return matrixText(m)
+}
+
+// matrixText is m as matrix(), or matrix3d() when it moves the box out of
+// the page.
+func matrixText(m style.Matrix4) string {
 	if m.Is2D() {
 		entries := []float64{m[0], m[1], m[4], m[5], m[12], m[13]}
 		return "matrix(" + matrixEntries(entries) + ")"

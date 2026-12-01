@@ -243,3 +243,26 @@ func TestACaretColourMovesFromCurrentColor(t *testing.T) {
 
 	assert.Equal(t, "#001e00", value, "30% of the way from black to rgb(0, 100, 0)")
 }
+
+func TestALaidOutTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
+	box := ui.Div(ui.Style("width: 200px; height: 100px; transform: translate(50%, 10%) rotate(0deg)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "transform")
+
+	assert.Equal(t, "matrix(1, 0, 0, 1, 100, 10)", value)
+}
+
+func TestAMovingTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
+	box := ui.Div(ui.Style("width: 100px; height: 100px; transform: translateY(70%)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("width: 100px; height: 100px; transform: translateY(90%); transition: transform 100s linear -25s")
+	value, _ := d.ComputedValue(box, "transform")
+
+	assert.Equal(t, "matrix(1, 0, 0, 1, 0, 75)", value, "a quarter of the way from 70% to 90% of 100px")
+}

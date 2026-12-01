@@ -45,7 +45,8 @@ func (d *Document) ComputedStyle(n *Node) []css.Property {
 // grid-template-columns and grid-template-rows of a grid container laid
 // out are its tracks as the last layout sized them, implicit ones too, in
 // px with the names its track list gives their lines, as Chrome's
-// getComputedStyle resolves them.
+// getComputedStyle resolves them; a laid out element's transform has its
+// percentages resolved against its border box.
 func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 	d.restyleFor(n)
 	if name == "grid-template-columns" || name == "grid-template-rows" {
@@ -53,7 +54,31 @@ func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 			return v, true
 		}
 	}
+	if name == "transform" {
+		if v, ok := d.resolvedTransform(n); ok {
+			return v, true
+		}
+	}
 	return d.trans.ComputedValue(n, name)
+}
+
+// resolvedTransform is a laid out element's transform with its
+// percentages resolved against its border box, as Chrome's
+// getComputedStyle resolves them; false for an element without a box.
+func (d *Document) resolvedTransform(n *Node) (string, bool) {
+	if d.tree == nil || d.tree.Of[n] == nil {
+		return "", false
+	}
+	shown := dom.Data(n).Shown
+	if shown == nil {
+		shown = dom.Data(n).Style
+	}
+	if shown == nil {
+		return "", false
+	}
+	border := n.Box()
+	size := geom.V2(border.W, border.H)
+	return css.TransformAt(shown, size), true
 }
 
 // resolvedTracks is the used value of a laid out grid container's columns or rows; false
