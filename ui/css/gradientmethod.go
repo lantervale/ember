@@ -101,14 +101,15 @@ func (m *interpolation) text(legacy bool) string {
 }
 
 // legacyStops reports whether every colour of a gradient's stops is
-// written in a legacy syntax: a name, a hex, rgb() or hsl().
+// written in a legacy syntax: a name, a hex, rgb() or hsl() with no
+// component none.
 func legacyStops(parts [][]Component) bool {
 	for _, p := range parts {
 		if len(p) == 0 || colorTerm(p[0]) != nil {
 			continue
 		}
 		c := p[0]
-		if c.Kind == Function && !isLegacyColourFunction(c.Text) {
+		if c.Kind == Function && (!isLegacyColourFunction(c.Text) || holdsNone(c.Args)) {
 			return false
 		}
 	}
@@ -249,4 +250,13 @@ func (x *ctx) computedWords(v []Component) string {
 		return position
 	}
 	return words + " " + position
+}
+
+func holdsNone(args []Component) bool {
+	for _, a := range args {
+		if isWord(a, kwNone) {
+			return true
+		}
+	}
+	return false
 }
