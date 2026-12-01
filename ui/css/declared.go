@@ -154,11 +154,20 @@ func trimSpace(v []Component) []Component {
 	return v
 }
 
+// specifiedForms write the specified values of the properties whose
+// canonical form is their own, as Chrome serialises them; specified
+// writes the others. A property's own form goes here.
+//
+//nolint:gochecknoglobals // the properties' forms
+var specifiedForms = map[string]func(v []Component) string{
+	propFontFamily: familyList,
+}
+
 // specified writes v, the value of the property name, as Chrome
 // serialises a specified value.
 func specified(name string, v []Component) string {
-	if name == propFontFamily {
-		return familyList(v)
+	if form, ok := specifiedForms[name]; ok {
+		return form(v)
 	}
 	if name == propPositionArea {
 		return areaText(v, false)
