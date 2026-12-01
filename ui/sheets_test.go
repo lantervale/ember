@@ -105,6 +105,14 @@ func TestRulesAreInsertedAndDeletedOneAtATime(t *testing.T) {
 	assert.Equal(t, ".box { width: 220px; height: 30px }\n@media (min-width: 1px) { .box { height: 20px; } }", s.Text())
 }
 
+func TestARuleWhoseSelectorIsNoneIsNotListed(t *testing.T) {
+	d, _ := sheetsDoc()
+	s := d.AddSheet(`p:no-such-class { color: red } .box { width: 200px; } [foo='bar' j] { color: red }
+		no-such-element { color: red } @media (min-width: 1px) { p:no-such-class { color: red } }`)
+	assert.Equal(t, []string{`.box { width: 200px; }`, `no-such-element { color: red }`,
+		`@media (min-width: 1px) { p:no-such-class { color: red } }`}, s.Rules())
+}
+
 func TestARuleWhoseSelectorIsNoneIsNotInserted(t *testing.T) {
 	d, _ := sheetsDoc()
 	s := d.AddSheet(`.box { width: 200px; }`)

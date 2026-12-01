@@ -192,12 +192,14 @@ func (s *Sheet) DeleteRule(i int) error {
 	return nil
 }
 
-// byRule reads the sheet rule by rule, the first time one is asked for.
+// byRule reads the sheet rule by rule, the first time one is asked for,
+// leaving out a rule a browser refuses whole.
 func (s *Sheet) byRule() {
 	if s.split {
 		return
 	}
-	s.rules, _ = css.ParseRules(s.name, s.src, s.parsing()...)
+	parts, _ := css.ParseRules(s.name, s.src, s.parsing()...)
+	s.rules = slices.DeleteFunc(parts, (*css.Sheet).Refused)
 	s.split, s.whole = true, nil
 	s.read = nil
 }
