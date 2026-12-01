@@ -653,6 +653,12 @@ var imageSlices = sides(interp[style.ImageSlice]{
 		return style.ImageSlice{V: v, Pct: a.Pct}, ok
 	},
 	equal: same[style.ImageSlice],
+	add: func(a, b style.ImageSlice, _ bool) (style.ImageSlice, bool) {
+		if a.Pct != b.Pct {
+			return a, false
+		}
+		return style.ImageSlice{V: a.V + b.V, Pct: a.Pct}, true
+	},
 })
 
 // imageWidths interpolates border-image-width side by side, a number with
@@ -668,6 +674,12 @@ var imageWidths = sides(interp[style.ImageWidth]{
 		return style.ImageWidth{Kind: a.Kind, V: max(lerpf(a.V, b.V, t), 0)}, true
 	},
 	equal: same[style.ImageWidth],
+	add: func(a, b style.ImageWidth, _ bool) (style.ImageWidth, bool) {
+		if a.Kind != b.Kind || a.Kind == style.WidthAuto {
+			return a, false
+		}
+		return style.ImageWidth{Kind: a.Kind, V: a.V + b.V}, true
+	},
 })
 
 // trackLists interpolates grid-template-columns and -rows: two lists of
@@ -848,6 +860,7 @@ var clipPaths = interp[style.ClipPath]{
 		return lerpClip(&a, &b, t), true
 	},
 	equal: func(a, b style.ClipPath) bool { return a.Equal(&b) },
+	add:   addClip,
 }
 
 func shapesAlike(a, b *style.ClipPath) bool {
