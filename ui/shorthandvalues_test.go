@@ -61,8 +61,15 @@ func TestTheGridLineShorthandsLeaveOutWhatTheirStartSays(t *testing.T) {
 	}
 }
 
-func TestTheGapRuleShorthandsAreWrittenShortest(t *testing.T) {
+func TestTheGapRuleShorthandsJoinTheirListsRuleByRule(t *testing.T) {
 	cases := []struct{ style, name, want string }{
+		{"column-rule: 5px solid rgb(0, 0, 255)", "column-rule", "5px solid #0000ff"},
+		{"column-rule: 0px none rgb(255, 0, 255)", "column-rule", "0px #ff00ff"},
+		{"row-rule: repeat(auto, 5px solid rgb(255, 255, 0), 10px dotted rgb(0, 128, 0))", "row-rule",
+			"repeat(auto, 5px solid #ffff00, 10px dotted #008000)"},
+		{"column-rule-width: 1px, 2px; column-rule-style: solid; column-rule-color: red", "column-rule", ""},
+		{"rule: 2px solid rgb(0, 255, 0)", "rule", "2px solid #00ff00"},
+		{"rule: 2px solid red; row-rule-width: 4px", "rule", ""},
 		{"rule-break: intersection", "rule-break", "intersection"},
 		{"rule-break: intersection; row-rule-break: none", "rule-break", ""},
 		{"column-rule-inset: 10px", "column-rule-inset", "10px"},

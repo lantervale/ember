@@ -5,7 +5,7 @@ import (
 )
 
 // The computed values of the shorthands of gaps, alignment, flex items,
-// grid lines, columns and gap rules' break, visibility and insets, written from their longhands' as
+// grid lines, columns and gap rules, written from their longhands' as
 // getComputedStyle reads them: as few values as say them, "" where they
 // cannot be said as one.
 
@@ -16,6 +16,9 @@ var _ = func() bool {
 	writesShorthand("grid-row", gridLineText)
 	writesShorthand("grid-column", gridLineText)
 	writesShorthand("grid-area", gridAreaText)
+	writesShorthand("column-rule", gapRuleText)
+	writesShorthand("row-rule", gapRuleText)
+	writesShorthand("rule", bothSidesText(gapRuleText))
 	for name, long := range shorthands {
 		write := familyText(name, len(long))
 		if write != nil {
@@ -143,6 +146,88 @@ func isLineName(line string) bool {
 	}
 	c := componentsOf(line)
 	return len(c) == 1 && c[0].Kind == Ident
+}
+
+// gapRuleText is column-rule or row-rule from its width, style and
+// colour lists: rule by rule where the three lists line up, a style of
+// none left out; "" where they don't.
+func gapRuleText(v []string) string {
+	widths := splitTopLevel(v[0])
+	styles := splitTopLevel(v[1])
+	colors := splitTopLevel(v[2])
+	if len(widths) != len(styles) || len(widths) != len(colors) {
+		return ""
+	}
+	rules := make([]string, 0, len(widths))
+	for i := range widths {
+		rule, ok := gapRuleItem(widths[i], styles[i], colors[i])
+		if !ok {
+			return ""
+		}
+		rules = append(rules, rule)
+	}
+	return strings.Join(rules, ", ")
+}
+
+// gapRuleItem is one entry of the three lists as one rule, or one
+// repeat() of rules when the three repeat alike.
+func gapRuleItem(width, style, color string) (string, bool) {
+	wCount, wArgs, wRepeat := repeatParts(width)
+	sCount, sArgs, sRepeat := repeatParts(style)
+	cCount, cArgs, cRepeat := repeatParts(color)
+	if !wRepeat && !sRepeat && !cRepeat {
+		return oneRule(width, style, color), true
+	}
+	sameRepeat := wRepeat && sRepeat && cRepeat && wCount == sCount && wCount == cCount
+	if !sameRepeat || len(wArgs) != len(sArgs) || len(wArgs) != len(cArgs) {
+		return "", false
+	}
+	rules := make([]string, 0, len(wArgs))
+	for i := range wArgs {
+		rules = append(rules, oneRule(wArgs[i], sArgs[i], cArgs[i]))
+	}
+	return "repeat(" + wCount + ", " + strings.Join(rules, ", ") + ")", true
+}
+
+// oneRule is a width, a style and a colour, a style of none left out.
+func oneRule(width, style, color string) string {
+	if style == kwNone {
+		return width + " " + color
+	}
+	return width + " " + style + " " + color
+}
+
+// repeatParts splits "repeat(count, a, b)" into its count and entries;
+// false for a value that is no repeat().
+func repeatParts(value string) (string, []string, bool) {
+	inner, ok := strings.CutPrefix(value, kwRepeat+"(")
+	if !ok {
+		return "", nil, false
+	}
+	inner = strings.TrimSuffix(inner, ")")
+	parts := splitTopLevel(inner)
+	return parts[0], parts[1:], true
+}
+
+// splitTopLevel splits a list at its commas outside parentheses, each
+// part trimmed.
+func splitTopLevel(list string) []string {
+	var parts []string
+	depth, start := 0, 0
+	for i, r := range list {
+		switch r {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case ',':
+			if depth == 0 {
+				parts = append(parts, strings.TrimSpace(list[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	return append(parts, strings.TrimSpace(list[start:]))
 }
 
 // ruleInsetsText is a side's four insets, caps then junctions: one when
