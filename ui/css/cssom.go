@@ -12,6 +12,22 @@ type Longhand struct {
 	Value string
 }
 
+// specifiedForms write the specified values of the properties whose
+// canonical form is their own, as Chrome serializes them; specified
+// writes the others. Each family of properties registers its forms from
+// a file of its own, specified_<family>.go, through specifiedForm.
+//
+//nolint:gochecknoglobals // the properties' forms, filled as the package starts
+var specifiedForms = map[string]func(v []Component) string{}
+
+// specifiedForm registers the form a property's specified value is
+// serialized in; a package-level variable of its family's file calls it.
+func specifiedForm(property string, form func(v []Component) string) bool {
+	specifiedForms[property] = form
+
+	return true
+}
+
 // Specified is a specified value of the property as the CSSOM serializes
 // it, as Chrome does: el.style's getPropertyValue reads it. A property
 // with a canonical form of its own has it in specifiedForms.
