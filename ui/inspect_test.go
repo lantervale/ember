@@ -223,6 +223,27 @@ func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 	assert.False(t, ok, "an element outside the Document has no box")
 }
 
+func TestBoxesOfTellWhatScrollsInThePaddingBox(t *testing.T) {
+	inner := ui.Div(ui.Style("margin: -100px; width: 300px; height: 300px"))
+	framed := "width: 80px; height: 80px; padding: 1px 4px 8px 16px; " +
+		"border: solid; border-width: 1px 50px 40px 4px; overflow: hidden"
+	wrapper := ui.Div(ui.Style(framed), inner)
+	scrolled := ui.Div(ui.Style("width: 80px; height: 80px; overflow: scroll"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(wrapper, scrolled)
+	d.Layout(geom.V2(800, 600))
+
+	boxes, ok := d.BoxesOf(wrapper)
+	require.True(t, ok)
+	assert.Equal(t, geom.V2(216, 201), boxes.Scrollable, "the child's end past its padding box, and the end padding")
+	assert.Equal(t, geom.Vec2{}, boxes.Scrollbar, "overflow: hidden has no scrollbar")
+
+	boxes, ok = d.BoxesOf(scrolled)
+	require.True(t, ok)
+	assert.Positive(t, boxes.Scrollbar.X, "overflow: scroll's vertical scrollbar")
+	assert.Positive(t, boxes.Scrollbar.Y, "overflow: scroll's horizontal scrollbar")
+}
+
 func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 	cases := map[string]string{
 		"hsl(120 30% 50%)":             "#59a659",
