@@ -23,7 +23,7 @@ type alignGrammar struct {
 var (
 	contentPositions = []string{kwCenter, kwStart, kwEnd, kwFlexStart, kwFlexEnd, kwFlowStart, kwFlowEnd}
 	selfPositions    = append([]string{kwSelfStart, kwSelfEnd}, contentPositions...)
-	distributions    = []string{"space-between", "space-around", "space-evenly", kwStretch}
+	distributions    = []string{kwSpaceBetween, kwSpaceAround, kwSpaceEvenly, kwStretch}
 	alignItems       = alignGrammar{alone: []string{kwNormal, kwStretch}, positions: selfPositions, baseline: true,
 		last: true}
 	alignSelf = alignGrammar{alone: []string{kwAuto, kwNormal, kwStretch},
