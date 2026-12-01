@@ -300,9 +300,9 @@ func vendorValues(value []Component) bool {
 
 // vendorSelectors reads the vendor pseudo-elements and pseudo-classes of
 // a selector list as their plain ones and takes out the selectors that
-// match nothing in ui. It reports false when Chrome drops the rule, or
-// no selector is left.
-func vendorSelectors(prelude []Component) ([]Component, bool) {
+// match nothing in ui. It reports dropped when Chrome drops the rule,
+// unmatched when no selector is left, warned when some are.
+func vendorSelectors(prelude []Component) ([]Component, treatment) {
 	var out []Component
 	kept, start := 0, 0
 	for i := 0; i <= len(prelude); i++ {
@@ -312,7 +312,7 @@ func vendorSelectors(prelude []Component) ([]Component, bool) {
 		sel := prelude[start:i]
 		switch vendorSelector(sel) {
 		case dropped:
-			return nil, false
+			return nil, dropped
 		case unmatched:
 		case warned:
 			if kept > 0 {
@@ -323,7 +323,10 @@ func vendorSelectors(prelude []Component) ([]Component, bool) {
 		}
 		start = i + 1
 	}
-	return out, kept > 0
+	if kept == 0 {
+		return nil, unmatched
+	}
+	return out, warned
 }
 
 func vendorSelector(sel []Component) treatment {

@@ -169,6 +169,9 @@ func (s *Sheet) InsertRule(i int, text string) error {
 		(!strings.HasPrefix(trimmed, "@") || !strings.HasSuffix(trimmed, ";")) {
 		return fmt.Errorf("ui: %q is not one rule", text)
 	}
+	if parts[0].Refused() {
+		return fmt.Errorf("ui: the selector of %q is none", text)
+	}
 	for _, w := range warns {
 		s.doc.warn(w)
 	}

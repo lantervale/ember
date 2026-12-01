@@ -105,6 +105,22 @@ func TestRulesAreInsertedAndDeletedOneAtATime(t *testing.T) {
 	assert.Equal(t, ".box { width: 220px; height: 30px }\n@media (min-width: 1px) { .box { height: 20px; } }", s.Text())
 }
 
+func TestARuleWhoseSelectorIsNoneIsNotInserted(t *testing.T) {
+	d, _ := sheetsDoc()
+	s := d.AddSheet(`.box { width: 200px; }`)
+	for _, rule := range []string{`p:no-such-class { color: red }`, `::before::after { color: red }`,
+		`::slotted() { color: red }`, `p, :no-such-class { color: red }`} {
+		assert.Error(t, s.InsertRule(0, rule), rule)
+	}
+	for _, rule := range []string{`no-such-element { color: red }`, `:is(p, :no-such-class) { color: red }`,
+		`@media (min-width: 1px) { p:no-such-class { color: red } }`, `.box { p:no-such-class { color: red } }`,
+		`@supports (color: red) { p:no-such-class { color: red } }`, `@container (width > 0) { p:no-such-class { } }`,
+		`@layer base { p:no-such-class { color: red } }`} {
+		assert.NoError(t, s.InsertRule(0, rule), rule)
+	}
+	assert.Len(t, s.Rules(), 8)
+}
+
 func TestANestedRuleIsInsertedAndDeletedWhole(t *testing.T) {
 	d, box := sheetsDoc()
 	inner := ui.Div(ui.Class("in"))
