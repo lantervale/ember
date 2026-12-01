@@ -7829,6 +7829,7 @@ css/css-grid/subgrid/line-names-parent-auto-repeat-001.html ref chrome
 css/css-grid/subgrid/orthogonal-writing-mode-001.html ref
 css/css-grid/subgrid/orthogonal-writing-mode-003.html ref
 css/css-grid/subgrid/orthogonal-writing-mode-004.html ref
+css/css-grid/subgrid/orthogonal-writing-mode-005.html ref
 css/css-grid/subgrid/orthogonal-writing-mode-006.html ref chrome
 css/css-grid/subgrid/overflow-hidden-does-not-prohibit-subgrid.html ref chrome
 css/css-grid/subgrid/percentage-track-sizing.html ref chrome
