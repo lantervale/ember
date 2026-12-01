@@ -3,6 +3,8 @@ package reftest
 import (
 	"image"
 	"image/color"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -64,5 +66,39 @@ func TestShotsWithoutAKeyKeepNothing(t *testing.T) {
 	}
 	if _, ok := shots.Get("a.html"); ok {
 		t.Error("a shot kept without a key")
+	}
+}
+
+// Chrome's pictures are kept in .chrome/shots at ember's root, whichever
+// folder of it the test runs from, unless EMBER_REFTEST_SHOTS names
+// another folder; a folder of another module has no such root.
+func TestTheShotsAreKeptAtEmbersRoot(t *testing.T) {
+	root := t.TempDir()
+	mod := []byte("module github.com/lantervale/ember\n\ngo 1.27.0\n")
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), mod, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	deep := filepath.Join(root, "ui", "internal", "reftest")
+	if err := os.MkdirAll(deep, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	want := filepath.Join(root, ShotsDir)
+
+	for _, from := range []string{root, deep} {
+		got, err := ShotsFolder("", from)
+		if err != nil || got != want {
+			t.Errorf("from %s: %q, %v; want %q", from, got, err, want)
+		}
+	}
+	if got, err := ShotsFolder("/elsewhere/shots", deep); err != nil || got != "/elsewhere/shots" {
+		t.Errorf("EMBER_REFTEST_SHOTS set: %q, %v", got, err)
+	}
+	other := t.TempDir()
+	otherMod := []byte("module example.com/other\n")
+	if err := os.WriteFile(filepath.Join(other, "go.mod"), otherMod, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ShotsFolder("", other); err == nil {
+		t.Errorf("a folder of another module found ember's root: %q", got)
 	}
 }

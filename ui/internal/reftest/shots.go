@@ -9,14 +9,56 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 )
 
-// ShotsDir is where Chrome's pictures are kept between runs, from the
-// package's folder, unless EMBER_REFTEST_SHOTS names another, which several
+// ShotsDir is the folder at ember's root where Chrome's pictures are kept
+// between runs, unless EMBER_REFTEST_SHOTS names another, which several
 // worktrees can share: a picture is written whole under its key, so runs at
 // once don't read a half one. Git ignores it, and task reftest:chrome:clean
 // empties it.
-const ShotsDir = ".chrome-shots"
+const ShotsDir = ".chrome/shots"
+
+// emberModule is the module line of ember's go.mod.
+const emberModule = "module github.com/lantervale/ember"
+
+// ShotsFolder is where Chrome's pictures are kept: named, from
+// EMBER_REFTEST_SHOTS, when it is set, else ShotsDir at the root of the
+// module from is in, the nearest folder up with a go.mod, which must be
+// ember's.
+func ShotsFolder(named, from string) (string, error) {
+	if named != "" {
+		return named, nil
+	}
+	dir, err := filepath.Abs(from)
+	if err != nil {
+		return "", err
+	}
+	for {
+		mod, readErr := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if readErr == nil && isEmberModule(mod) {
+			return filepath.Join(dir, ShotsDir), nil
+		}
+		if readErr == nil {
+			return "", fmt.Errorf("%s is in another module than ember's", from)
+		}
+		up := filepath.Dir(dir)
+		if up == dir {
+			return "", fmt.Errorf("no module holds %s", from)
+		}
+		dir = up
+	}
+}
+
+// isEmberModule reports a go.mod that declares ember's module.
+func isEmberModule(mod []byte) bool {
+	for line := range strings.SplitSeq(string(mod), "\n") {
+		if strings.TrimSpace(line) == emberModule {
+			return true
+		}
+	}
+	return false
+}
 
 // servedVersion is counted in Served: raise it when Handler changes what
 // it does to the pages in a way Served doesn't see (Inject, Generics).
