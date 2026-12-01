@@ -328,3 +328,14 @@ func TestPerspectiveIsNoneOrADistance(t *testing.T) {
 	assert.Equal(t, "10px", distance)
 	assert.Equal(t, "none", none)
 }
+
+func TestAComputedGradientWritesItsMethodAndPositionAsChromeDoes(t *testing.T) {
+	box := ui.Div(ui.Style("font-size: 16px; background-image: conic-gradient(in lab at left 10px top 50em, red, blue)"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "background-image")
+
+	assert.Equal(t, "conic-gradient(at 10px 800px in lab, #ff0000, #0000ff)", value)
+}
