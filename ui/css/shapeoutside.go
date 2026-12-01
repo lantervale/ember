@@ -11,7 +11,6 @@ import (
 const (
 	propShapeOutside = "shape-outside"
 	kwMarginBox      = "margin-box"
-	zeroPx           = "0px"
 )
 
 var (
