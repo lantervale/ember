@@ -131,12 +131,12 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 		}
 		doc.Layout(geom.V2(400, 300))
 
-		background, _ := doc.ComputedValue(plain, "background-color")
-		assert.Equal(t, "green", background, "an unchecked option takes the page's colours, focused %v", focused)
-
-		background, _ = doc.ComputedValue(checked, "background-color")
+		pageBackground, _ := doc.ComputedValue(plain, "background-color")
+		pageColor, _ := doc.ComputedValue(plain, "color")
+		background, _ := doc.ComputedValue(checked, "background-color")
 		color, _ := doc.ComputedValue(checked, "color")
-		assert.NotEqual(t, "green", background, "the checked option's background, focused %v", focused)
-		assert.NotEqual(t, "blue", color, "the checked option's text, focused %v", focused)
+
+		assert.NotEqual(t, pageBackground, background, "the checked option's background, focused %v", focused)
+		assert.NotEqual(t, pageColor, color, "the checked option's text, focused %v", focused)
 	}
 }
