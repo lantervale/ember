@@ -98,6 +98,11 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandRuleSides(long, v, out)
 	case "columns":
 		err = expandColumns(v, out)
+	case "column-rule-inset", "column-rule-inset-cap", "column-rule-inset-junction", "column-rule-inset-start",
+		"column-rule-inset-end", "row-rule-inset", "row-rule-inset-cap", "row-rule-inset-junction",
+		"row-rule-inset-start", "row-rule-inset-end", "rule-inset", "rule-inset-cap", "rule-inset-junction",
+		"rule-inset-start", "rule-inset-end":
+		err = expandRuleInset(name, long, v, out)
 	case shortWhiteSpace:
 		err = expandWhiteSpace(v, out)
 	case "text-wrap":

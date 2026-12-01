@@ -45,6 +45,7 @@ const (
 	kwRunning       = "running"
 	kwPaused        = "paused"
 	kwNormal        = "normal"
+	zeroPx          = "0px"
 	kwAllowDiscrete = "allow-discrete"
 	kwCircle        = "circle"
 	kwDisc          = "disc"
