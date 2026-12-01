@@ -2028,6 +2028,16 @@ var props = func() map[string]prop {
 				equal: func(a, b *style.Computed) bool {
 					return a.VerticalAlign == b.VerticalAlign && a.VerticalShift == b.VerticalShift
 				},
+				add: func(dst, a, b *style.Computed, _ bool) bool {
+					if a.VerticalAlign != style.AlignLength || b.VerticalAlign != style.AlignLength {
+						return false
+					}
+					l, ok := addLength(a.VerticalShift, b.VerticalShift)
+					if ok {
+						dst.VerticalAlign, dst.VerticalShift = style.AlignLength, l
+					}
+					return ok
+				},
 			},
 		},
 		"clear": field(func(c *style.Computed) *style.Clear { return &c.Clear },
