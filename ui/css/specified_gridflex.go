@@ -184,10 +184,25 @@ func autoFlowSpecified(v []Component) string {
 }
 
 // tracksSpecified is a track list without its empty names, in a
-// repeat() too.
+// repeat() too, its parts one space apart and a bare zero 0px.
 func tracksSpecified(v []Component) string {
-	kept := withoutEmptyNames(trimSpace(v))
-	return specified("", kept)
+	kept := withoutEmptyNames(items(v))
+	words := make([]string, len(kept))
+	for i, c := range kept {
+		words[i] = trackSpecified(c)
+	}
+	return strings.Join(words, " ")
+}
+
+// trackSpecified is one part of a track list: a size, names or a repeat().
+func trackSpecified(c Component) string {
+	switch {
+	case c.Kind == Number && c.Num == 0:
+		return zeroPx
+	case c.Kind == LBracket:
+		return "[" + spelled(items(c.Args)) + "]"
+	}
+	return specified("", []Component{c})
 }
 
 // withoutEmptyNames is v without its empty brackets, nor the space
@@ -218,14 +233,20 @@ func areasSpecified(v []Component) string {
 	}
 	quoted := make([]string, len(rows))
 	for i, row := range rows {
-		cells := make([]string, len(row))
-		for k, name := range row {
-			cells[k] = name
-			if name == "" {
-				cells[k] = "."
-			}
-		}
-		quoted[i] = strconv.Quote(strings.Join(cells, " "))
+		quoted[i] = quotedRow(row)
 	}
 	return strings.Join(quoted, " ")
+}
+
+// quotedRow is a row of grid-template-areas, its cells one space apart
+// and an empty cell a dot.
+func quotedRow(row []string) string {
+	cells := make([]string, len(row))
+	for k, name := range row {
+		cells[k] = name
+		if name == "" {
+			cells[k] = "."
+		}
+	}
+	return strconv.Quote(strings.Join(cells, " "))
 }
