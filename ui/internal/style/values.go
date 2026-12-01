@@ -27,6 +27,14 @@ const (
 	Stretch
 )
 
+// IntrinsicSize is one axis of contain-intrinsic-size: none, or a length
+// when Fixed, which auto prefixes when Auto.
+type IntrinsicSize struct {
+	Auto  bool
+	Fixed bool
+	Px    float32
+}
+
 // Length is a computed length-percentage or sizing keyword.
 type Length struct {
 	Kind    LengthKind

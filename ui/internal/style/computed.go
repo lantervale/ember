@@ -198,8 +198,10 @@ type Box struct {
 	MaxSize   Size[Length]
 	// AspectRatio is width over height, 0 for auto.
 	AspectRatio float32
-	Margin      Sides[Length]
-	Padding     Sides[Length]
+	// ContainIntrinsic is contain-intrinsic-width and -height.
+	ContainIntrinsic Size[IntrinsicSize]
+	Margin           Sides[Length]
+	Padding          Sides[Length]
 	// Border is the used border widths: 0 where border-style is none.
 	Border   Sides[float32]
 	Overflow Size[Overflow]
