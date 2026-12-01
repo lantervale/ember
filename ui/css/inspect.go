@@ -373,6 +373,8 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 			inherited = append(inherited, name)
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
+		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
+			out[name] = cascadedValue{text: elementColour(&c)}
 		case kw != "":
 			out[name] = cascadedValue{text: initialText(name)}
 		case name == propFontSize:
@@ -384,7 +386,9 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case writtenFromStyle[name]:
 			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		case colored[name]:
-			resolved := computedColours(inScheme(v, c.Dark))
+			current := currentColourOf(&c)
+			inItsScheme := inScheme(v, c.Dark)
+			resolved := computedColours(withCurrentColour(inItsScheme, current))
 			out[name] = cascadedValue{text: x.written(resolved), declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
@@ -454,6 +458,33 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 		}
 	}
 	return v, ""
+}
+
+// elementColour is the colour of the element whose style s is, in
+// hexadecimal: what currentcolor computes to.
+func elementColour(s *style.Computed) string {
+	write := colourOf(textColorOf)
+	return write(s)
+}
+
+// currentColourOf is elementColour as a hash component.
+func currentColourOf(s *style.Computed) Component {
+	written := elementColour(s)
+	digits := strings.TrimPrefix(written, "#")
+	return Component{Token: Token{Kind: Hash, Text: digits}}
+}
+
+// withCurrentColour is v with current, the element's colour, in place of
+// each currentcolor among its components.
+func withCurrentColour(v []Component, current Component) []Component {
+	out := make([]Component, len(v))
+	for i, c := range v {
+		out[i] = c
+		if isWord(c, kwCurrentColor) {
+			out[i] = current
+		}
+	}
+	return out
 }
 
 // computedColours is v with each colour given as its computed value: one
