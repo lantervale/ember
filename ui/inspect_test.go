@@ -254,7 +254,7 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 		"transparent":                  "#00000000",
 		"#336699":                      "#336699",
 		"hsl(none none none)":          "hsl(none none none)",
-		"rgb(from red r g b)":          "rgb(from red r g b)",
+		"rgb(from red r g b)":          "color(srgb 1 0 0)",
 		"lab(50 20 30)":                "lab(50 20 30)",
 	}
 	for written, want := range cases {
@@ -282,7 +282,7 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		"color(display-p3 1.5 0 none)":         "color(display-p3 1.5 0 none)",
 		"color(display-p3-linear 0.3 0.5 0.7)": "color(display-p3-linear 0.3 0.5 0.7)",
 		"color(srgb 400% 0 10 / 50%)":          "color(srgb 4 0 10 / 0.5)",
-		"lab(from red l a b)":                  "lab(from red l a b)",
+		"lab(from red l a b)":                  "lab(54.2905 80.8049 69.891)",
 	}
 	for written, want := range cases {
 		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))
@@ -336,5 +336,28 @@ func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
 		got, _ := doc.ComputedValue(target, "color")
 
 		assert.Equal(t, c.want, got, c.mix)
+	}
+}
+
+func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
+	cases := []struct{ relative, want string }{
+		{"rgb(from rebeccapurple r g b)", "color(srgb 0.4 0.2 0.6)"},
+		{"rgb(from rgb(20%, 40%, 60%, 80%) r g b / alpha)", "color(srgb 0.2 0.4 0.6 / 0.8)"},
+		{"rgb(from rebeccapurple 0 0 0)", "color(srgb 0 0 0)"},
+		{"hsl(from hsl(0 50% 50%) h s l)", "color(srgb 0.75 0.25 0.25)"},
+		{"hsl(from hsl(none 50% 50%) h s l)", "hsl(none 50% 50%)"},
+		{"lab(from lab(10 20 30) l a b)", "lab(10 20 30)"},
+		{"color(from color(srgb 0.1 0.2 0.3) srgb r g b)", "color(srgb 0.1 0.2 0.3)"},
+		{"oklch(from oklch(0.5 0.1 30) l c calc(h + 10))", "oklch(0.5 0.1 40)"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + c.relative + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, c.want, got, c.relative)
 	}
 }

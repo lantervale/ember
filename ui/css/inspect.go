@@ -524,6 +524,9 @@ func computedColours(v []Component) []Component {
 		if mixed, ok := mixedColour(c); ok {
 			out[i] = mixed
 		}
+		if made, ok := relativeColour(c); ok {
+			out[i] = made
+		}
 	}
 	return out
 }
@@ -549,6 +552,30 @@ func mixedColour(c Component) (Component, bool) {
 	}
 	mixed := Component{Token: Token{Kind: Ident, Text: col.computed()}}
 	return mixed, true
+}
+
+// relativeColour is a relative colour (a function's from) as the colour
+// it makes computes: one of rgb(), hsl() or hwb() in color(srgb), or in
+// its own function when a channel is none; one of another space in its
+// function. A colour made from currentcolor stays as written.
+func relativeColour(c Component) (Component, bool) {
+	if c.Kind != Function || !hasWord(c.Args, "from") {
+		return Component{}, false
+	}
+	written := strings.ToLower(c.String())
+	if strings.Contains(written, kwCurrentColor) {
+		return Component{}, false
+	}
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return Component{}, false
+	}
+	text := col.computed()
+	if col.sp == spaceSRGB || col.sp == spaceHSL || col.sp == spaceHWB {
+		text = col.legacyComputed()
+	}
+	made := Component{Token: Token{Kind: Ident, Text: text}}
+	return made, true
 }
 
 func ownSpace(c Component) (Component, bool) {
