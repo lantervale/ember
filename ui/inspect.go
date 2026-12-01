@@ -158,9 +158,13 @@ func (d *Document) restyleFor(n *Node) {
 	}
 }
 
-// Boxes are the four boxes of an element, each inside the one before.
+// Boxes are the four boxes of an element, each inside the one before,
+// and what scrolls in its padding box: the size of its scrollable
+// overflow, what overflows its start included, and the room its
+// scrollbars take along its right and bottom padding edges.
 type Boxes struct {
 	Margin, Border, Padding, Content geom.Rect
+	Scrollable, Scrollbar            geom.Vec2
 }
 
 // BoxesOf is n's margin, border, padding and content boxes in the space
@@ -177,6 +181,8 @@ func (d *Document) BoxesOf(n *Node) (Boxes, bool) {
 		W: border.W - b.Border.Horizontal(), H: border.H - b.Border.Vertical()}
 	margin := geom.Rect{X: border.X - b.Margin.Left, Y: border.Y - b.Margin.Top,
 		W: border.W + b.Margin.Horizontal(), H: border.H + b.Margin.Vertical()}
+	zoom := d.Zoom()
+
 	return Boxes{Margin: d.toWindow(margin), Border: d.toWindow(border), Padding: d.toWindow(padding),
-		Content: content}, true
+		Content: content, Scrollable: b.Content.Scale(zoom), Scrollbar: b.Scrollbar.Scale(zoom)}, true
 }
