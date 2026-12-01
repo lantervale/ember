@@ -45,6 +45,8 @@ type Document struct {
 	fresh      bool
 	html, body *Node
 	tree       *box.Tree
+	// remembered are the elements a rendering gave a last remembered size.
+	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
 	faces      map[faceKey]*twod.Face
 	// fallbackGen is the fonts' SystemGen the faces were made for.
@@ -698,6 +700,7 @@ func (d *Document) Draw(c *twod.Canvas) {
 	} else {
 		d.showLists()
 	}
+	d.remember()
 }
 
 // window takes the scale, the focus and the selection colours of the

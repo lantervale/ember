@@ -1,6 +1,10 @@
 package ui
 
 import (
+	"math"
+	"strconv"
+	"strings"
+
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -25,21 +29,130 @@ func (d *Document) MatchedRules(n *Node) []css.Match {
 // declaration gives it with var() replaced and lengths in px, its
 // parent's where it inherits, the initial value otherwise. Keywords,
 // colours and percentages stay as written: what layout made of them is
-// in BoxesOf. As MatchedRules, it is for tools, and costs the cascade
+// in BoxesOf, but for the values layout resolves, as ComputedValue
+// gives them. As MatchedRules, it is for tools, and costs the cascade
 // of n and of its ancestors. A change of n or of an element above it
 // since the last frame, a class on the root redefining a custom
 // property, is seen at once, as a browser's getComputedStyle sees it.
 func (d *Document) ComputedStyle(n *Node) []css.Property {
 	d.restyleFor(n)
-	return d.trans.Computed(n)
+	props := d.trans.Computed(n)
+	for i, p := range props {
+		if v, ok := d.resolvedValue(n, p.Name); ok {
+			props[i].Value = v
+		}
+	}
+	return props
 }
 
 // ComputedValue is one property of ComputedStyle, false for a name that
 // is no longhand of the subset or custom property of n. A property that
 // does not inherit costs the cascade of n alone.
+//
+// grid-template-columns and grid-template-rows of a grid container laid
+// out are its tracks as the last layout sized them, implicit ones too, in
+// px with the names its track list gives their lines, as Chrome's
+// getComputedStyle resolves them; a laid out element's transform has its
+// percentages resolved against its border box; a positioned element's
+// top, right, bottom and left are in pixels as CSSOM resolves them
+// (resolvedInset).
 func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 	d.restyleFor(n)
+	if v, ok := d.resolvedValue(n, name); ok {
+		return v, true
+	}
 	return d.trans.ComputedValue(n, name)
+}
+
+// resolvedValue is the property name of n as layout resolves it, false
+// where its computed value stands: the grid tracks, transform, insets
+// and origins of an element laid out.
+func (d *Document) resolvedValue(n *Node, name string) (string, bool) {
+	switch name {
+	case "grid-template-columns", "grid-template-rows":
+		return d.resolvedTracks(n, name == "grid-template-columns")
+	case "transform":
+		return d.resolvedTransform(n)
+	case propTransformOrigin, propPerspectiveOrigin:
+		return d.resolvedOrigin(n, name)
+	}
+	return d.resolvedInset(n, name)
+}
+
+// resolvedTransform is a laid out element's transform with its
+// percentages resolved against its border box, as Chrome's
+// getComputedStyle resolves them; false for an element without a box.
+func (d *Document) resolvedTransform(n *Node) (string, bool) {
+	if d.tree == nil || d.tree.Of[n] == nil {
+		return "", false
+	}
+	shown := dom.Data(n).Shown
+	if shown == nil {
+		shown = dom.Data(n).Style
+	}
+	if shown == nil {
+		return "", false
+	}
+	border := n.Box()
+	size := geom.V2(border.W, border.H)
+	return css.TransformAt(shown, size), true
+}
+
+// ComputedPseudoValue is ComputedValue for the pseudo-element pseudo of
+// the element n, named without its colons, as getComputedStyle(n,
+// "::marker") reads it: what its own rules give the longhands it takes,
+// the others n's where they inherit, initial otherwise. False for a
+// pseudo-element ui does not know, a shorthand and a custom property.
+func (d *Document) ComputedPseudoValue(n *Node, pseudo, name string) (string, bool) {
+	d.restyleFor(n)
+	return d.trans.PseudoValue(n, pseudo, name)
+}
+
+// resolvedTracks is the used value of a laid out grid container's columns or rows; false
+// for any other element, and for a subgrid's axis.
+func (d *Document) resolvedTracks(n *Node, columns bool) (string, bool) {
+	if d.tree == nil {
+		return "", false
+	}
+	b := d.tree.Of[n]
+	if b == nil || b.Grid == nil || b.Style == nil {
+		return "", false
+	}
+	axis := b.Grid.Rows
+	if columns {
+		if b.Style.Subgrid.Width {
+			return "", false
+		}
+		axis = b.Grid.Columns
+	} else if b.Style.Subgrid.Height {
+		return "", false
+	}
+	if len(axis.Sizes) == 0 {
+		return "none", true
+	}
+	var parts []string
+	names := func(line int) {
+		if i := line - axis.Implicit; i >= 0 && i < len(axis.Names) && len(axis.Names[i]) > 0 {
+			parts = append(parts, "["+strings.Join(axis.Names[i], " ")+"]")
+		}
+	}
+	for i, size := range axis.Sizes {
+		names(i)
+		parts = append(parts, trackPixels(size))
+	}
+	names(len(axis.Sizes))
+	return strings.Join(parts, " "), true
+}
+
+// trackPixels writes a track's size as Chrome does: in its 1/64 px layout units, to six
+// significant digits.
+func trackPixels(size float32) string {
+	v := math.Floor(float64(size)*64+0.01) / 64
+	s := strconv.FormatFloat(v, 'g', 6, 64)
+	if strings.Contains(s, "e") {
+		s = strconv.FormatFloat(v, 'f', -1, 64)
+	}
+	return s + "px"
 }
 
 // restyleFor works the styles out again before the frame does when n,
@@ -55,9 +168,13 @@ func (d *Document) restyleFor(n *Node) {
 	}
 }
 
-// Boxes are the four boxes of an element, each inside the one before.
+// Boxes are the four boxes of an element, each inside the one before,
+// and what scrolls in its padding box: the size of its scrollable
+// overflow, what overflows its start included, and the room its
+// scrollbars take along its right and bottom padding edges.
 type Boxes struct {
 	Margin, Border, Padding, Content geom.Rect
+	Scrollable, Scrollbar            geom.Vec2
 }
 
 // BoxesOf is n's margin, border, padding and content boxes in the space
@@ -74,6 +191,8 @@ func (d *Document) BoxesOf(n *Node) (Boxes, bool) {
 		W: border.W - b.Border.Horizontal(), H: border.H - b.Border.Vertical()}
 	margin := geom.Rect{X: border.X - b.Margin.Left, Y: border.Y - b.Margin.Top,
 		W: border.W + b.Margin.Horizontal(), H: border.H + b.Margin.Vertical()}
+	zoom := d.Zoom()
+
 	return Boxes{Margin: d.toWindow(margin), Border: d.toWindow(border), Padding: d.toWindow(padding),
-		Content: content}, true
+		Content: content, Scrollable: b.Content.Scale(zoom), Scrollbar: b.Scrollbar.Scale(zoom)}, true
 }

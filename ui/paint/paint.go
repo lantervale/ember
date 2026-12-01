@@ -140,7 +140,7 @@ type Selected struct {
 // by, in the root's space, false when it has none.
 func TransformOf(b *box.Box) (geom.Transform2D, bool) {
 	st := shown(b)
-	if b.Kind != box.Element || st == nil || !st.Transformed() {
+	if !b.Transformable() || st == nil || !st.Transformed() {
 		return geom.Transform2D{}, false
 	}
 	r := b.Rect()
@@ -654,7 +654,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 		p.s.Rect(p.viewport, fade(st.Backdrop, alpha))
 	}
 	saved, around := p.s.Transform(), e.clip
-	if b.Kind == box.Element && st.Transformed() {
+	if b.Transformable() && st.Transformed() {
 		p.s.SetTransform(saved.Mul(st.TransformAt(e.at, b.Size)))
 	}
 	e, shows := p.shaped(e, st)
@@ -731,6 +731,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 			own.scrollers = append(own.scrollers, e)
 		}
 	}
+	if skipsContents(b) {
+		return
+	}
 	origin := e.at.Sub(b.Scroll)
 	run, extra := p.reachable(b, origin, inner)
 	if extra != nil {
@@ -755,6 +758,17 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		}
 		p.sortChild(ce, st, b, items, own, outer)
 	}
+}
+
+// skipsContents reports an element whose contents are never drawn nor
+// hit, as content-visibility: hidden has them, though laid out; it skips
+// nothing in an inline box, which size containment leaves out.
+func skipsContents(b *box.Box) bool {
+	if b.Kind != box.Element {
+		return false
+	}
+	st := shown(b)
+	return st != nil && st.ContentVisibility == style.ContentHidden && st.Display != style.Inline
 }
 
 // sortChild puts ce, a box under b with style st, into the layer of own or
@@ -1016,6 +1030,9 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	if b.Cut {
 		o = style.Size[style.Overflow]{Width: style.Clip, Height: style.Clip}
 	}
+	if paintContained(b) {
+		o = clipVisible(o)
+	}
 	if b.Kind != box.Element && b.Kind != box.Viewport || o.Width == style.Visible && o.Height == style.Visible ||
 		paintsCells(shown(b)) {
 		return geom.Rect{}, false
@@ -1042,6 +1059,31 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 		r.Y, r.H = -unbounded, 2*unbounded
 	}
 	return r, true
+}
+
+// paintContained reports an element whose paint containment clips what
+// it holds to its padding box: contain: paint, or a content-visibility
+// other than visible. An inline box and a table's parts take none.
+func paintContained(b *box.Box) bool {
+	if b.Kind != box.Element {
+		return false
+	}
+	st := shown(b)
+	if st == nil || st.Display == style.Inline || st.TablePart != style.NoTablePart {
+		return false
+	}
+	return st.Contain&style.ContainPaint != 0 || st.ContentVisibility != style.ContentVisible
+}
+
+// clipVisible is o with each visible axis clipped.
+func clipVisible(o style.Size[style.Overflow]) style.Size[style.Overflow] {
+	if o.Width == style.Visible {
+		o.Width = style.Clip
+	}
+	if o.Height == style.Visible {
+		o.Height = style.Clip
+	}
+	return o
 }
 
 // clipRound is the curve b's clip also cuts to, when its overflow clips

@@ -345,7 +345,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		if st.Display == style.DisplayNone {
 			continue
 		}
-		ratio := aspectRatio(st)
+		ratio := k.styledRatio()
 		padding := edges(st.Padding, inner.w)
 		border := k.borders()
 		pbSum := padding.add(border).sum()

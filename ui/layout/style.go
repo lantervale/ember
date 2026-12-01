@@ -87,8 +87,8 @@ func autoMargins(s *style.Computed) autoEdges {
 }
 
 func aspectRatio(s *style.Computed) float32 {
-	if s.AspectRatio > 0 {
-		return s.AspectRatio
+	if ratio := s.AspectRatio.Value(); ratio > 0 {
+		return ratio
 	}
 	return none
 }
@@ -187,6 +187,19 @@ func stretched(sz size, s style.Size[style.Length], st *style.Computed, cb size)
 	if s.Height.Kind == style.Stretch {
 		m := resolveOrZero(st.Margin.Top, cb.w) + resolveOrZero(st.Margin.Bottom, cb.w)
 		sz.h = mMax(mSub(cb.h, m), 0)
+	}
+	return sz
+}
+
+// stretchedTo is sz with each axis whose length in s is stretch fit, the
+// border-box size an absolutely positioned box stretches to between its
+// insets, or from its static position where they are auto.
+func stretchedTo(sz size, s style.Size[style.Length], fit size) size {
+	if s.Width.Kind == style.Stretch {
+		sz.w = fit.w
+	}
+	if s.Height.Kind == style.Stretch {
+		sz.h = fit.h
 	}
 	return sz
 }

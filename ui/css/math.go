@@ -58,7 +58,7 @@ func parseMath(name string, args []Component) (Dim, error) {
 		return parseProgress(parts)
 	case name == fnRandom:
 		return parseRandom(parts)
-	case name == "round":
+	case name == kwRound:
 		op = style.CalcRoundNearest
 		if len(parts) > 0 {
 			if p := trim(parts[0]); len(p) == 1 && p[0].Kind == Ident {

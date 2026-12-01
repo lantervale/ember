@@ -40,14 +40,17 @@ func (b *Box) equal(o *Box) bool {
 		b.StaticInline == o.StaticInline &&
 		b.Float == o.Float && b.InitialLetter == o.InitialLetter &&
 		b.Clear == o.Clear &&
+		b.WhiteSpaceTrim == o.WhiteSpaceTrim &&
 		b.VerticalAlign == o.VerticalAlign &&
 		b.VerticalShift == o.VerticalShift &&
+		b.Baseline == o.Baseline &&
 		b.Inset == o.Inset &&
 		b.Anchoring.equal(&o.Anchoring) &&
 		b.Size == o.Size &&
 		b.MinSize == o.MinSize &&
 		b.MaxSize == o.MaxSize &&
 		b.AspectRatio == o.AspectRatio &&
+		b.ContainIntrinsic == o.ContainIntrinsic &&
 		b.Margin == o.Margin &&
 		b.Padding == o.Padding &&
 		b.Border == o.Border &&
@@ -65,12 +68,18 @@ func (b *Box) equal(o *Box) bool {
 		b.ZAuto == o.ZAuto &&
 		b.ColumnCount == o.ColumnCount &&
 		b.ColumnWidth == o.ColumnWidth &&
+		b.ColumnHeight == o.ColumnHeight &&
+		b.ColumnWrap == o.ColumnWrap &&
 		b.ColumnFillAuto == o.ColumnFillAuto &&
 		b.ColumnSpanAll == o.ColumnSpanAll &&
+		b.ColumnRuleInsets == o.ColumnRuleInsets &&
+		b.RowRuleInsets == o.RowRuleInsets &&
 		b.BreakInsideAvoid == o.BreakInsideAvoid &&
 		b.BreakBefore == o.BreakBefore &&
 		b.BreakAfter == o.BreakAfter &&
 		b.ContainerType == o.ContainerType &&
+		b.Contain == o.Contain &&
+		b.ContentVisibility == o.ContentVisibility &&
 		b.ContainerScrollState == o.ContainerScrollState &&
 		b.Snap == o.Snap &&
 		sameSlice(b.ContainerNames, o.ContainerNames) &&
@@ -95,6 +104,9 @@ func (g *Grid) equal(o *Grid) bool {
 		sameSlice(g.AutoColumns, o.AutoColumns) &&
 		sameSlice(g.AutoRows, o.AutoRows) &&
 		g.Flow == o.Flow &&
+		g.Lanes == o.Lanes &&
+		g.LanesDense == o.LanesDense &&
+		g.FitTolerance == o.FitTolerance &&
 		g.Subgrid == o.Subgrid &&
 		g.Column == o.Column &&
 		g.Row == o.Row
@@ -126,8 +138,13 @@ func (t *Text) equal(o *Text) bool {
 		t.FeatureSettings == o.FeatureSettings &&
 		t.Kerning == o.Kerning &&
 		t.WordSpacing == o.WordSpacing &&
+		t.Hyphenation == o.Hyphenation &&
+		t.SizeAdjust == o.SizeAdjust &&
 		t.Color == o.Color &&
 		t.TextAlign == o.TextAlign &&
+		t.AlignLast == o.AlignLast &&
+		t.Justify == o.Justify &&
+		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
 		t.Mode == o.Mode &&
@@ -226,7 +243,8 @@ func (l *Look) equal(o *Look) bool {
 		sameSliceFunc(l.BackgroundImages, o.BackgroundImages, (*Image).equal) &&
 		sameSlice(l.BackgroundSizes, o.BackgroundSizes) &&
 		sameSlice(l.BackgroundRepeats, o.BackgroundRepeats) &&
-		sameSlice(l.BackgroundPositions, o.BackgroundPositions) &&
+		sameSlice(l.BackgroundPositionsX, o.BackgroundPositionsX) &&
+		sameSlice(l.BackgroundPositionsY, o.BackgroundPositionsY) &&
 		sameSlice(l.BackgroundAttachments, o.BackgroundAttachments) &&
 		sameSlice(l.BackgroundOrigins, o.BackgroundOrigins) &&
 		sameSlice(l.BackgroundClips, o.BackgroundClips) &&
@@ -243,7 +261,19 @@ func (l *Look) equal(o *Look) bool {
 		l.MaskBoxImage.Image.equal(&o.MaskBoxImage.Image) &&
 		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
 		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
+		l.MaskBorder.Image.equal(&o.MaskBorder.Image) &&
+		l.MaskBorder.Width == o.MaskBorder.Width && l.MaskBorder.Outset == o.MaskBorder.Outset &&
+		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
+		l.MaskBorderLuminance == o.MaskBorderLuminance &&
 		l.ClipPath.Equal(&o.ClipPath) &&
+		l.ShapeOutside.Equal(&o.ShapeOutside) &&
+		l.ShapeMargin == o.ShapeMargin &&
+		l.ShapeImageThreshold == o.ShapeImageThreshold &&
+		l.OffsetPath.Equal(&o.OffsetPath) &&
+		l.OffsetDistance == o.OffsetDistance &&
+		l.OffsetPosition == o.OffsetPosition &&
+		l.OffsetAnchor == o.OffsetAnchor &&
+		l.OffsetRotate == o.OffsetRotate &&
 		l.Clip == o.Clip &&
 		l.ImageRendering == o.ImageRendering &&
 		l.ObjectFit == o.ObjectFit &&
@@ -256,6 +286,7 @@ func (l *Look) equal(o *Look) bool {
 		l.BorderImageRepeat == o.BorderImageRepeat &&
 		l.BorderImageWidth == o.BorderImageWidth &&
 		l.Radius == o.Radius &&
+		l.CornerShapes == o.CornerShapes &&
 		sameSlice(l.Shadows, o.Shadows) &&
 		l.OutlineWidth == o.OutlineWidth &&
 		l.OutlineStyle == o.OutlineStyle &&
@@ -264,6 +295,18 @@ func (l *Look) equal(o *Look) bool {
 		l.ColumnRuleWidth == o.ColumnRuleWidth &&
 		l.ColumnRuleStyle == o.ColumnRuleStyle &&
 		l.ColumnRuleColor == o.ColumnRuleColor &&
+		l.RowRuleWidth == o.RowRuleWidth &&
+		l.RowRuleStyle == o.RowRuleStyle &&
+		l.RowRuleColor == o.RowRuleColor &&
+		l.ColumnRuleWidths.Equal(o.ColumnRuleWidths) &&
+		l.RowRuleWidths.Equal(o.RowRuleWidths) &&
+		l.ColumnRuleColors.Equal(o.ColumnRuleColors) &&
+		l.RowRuleColors.Equal(o.RowRuleColors) &&
+		l.ColumnRuleBreak == o.ColumnRuleBreak &&
+		l.RowRuleBreak == o.RowRuleBreak &&
+		l.ColumnRuleItems == o.ColumnRuleItems &&
+		l.RowRuleItems == o.RowRuleItems &&
+		l.ColumnOverRow == o.ColumnOverRow &&
 		l.Opacity == o.Opacity &&
 		l.Visible == o.Visible &&
 		l.Collapse == o.Collapse &&
@@ -273,6 +316,9 @@ func (l *Look) equal(o *Look) bool {
 		l.UserSelect == o.UserSelect &&
 		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
+		l.TransformOriginZ == o.TransformOriginZ &&
+		l.Perspective == o.Perspective &&
+		l.PerspectiveOrigin == o.PerspectiveOrigin &&
 		l.Translate == o.Translate &&
 		l.Rotate == o.Rotate &&
 		l.Scale == o.Scale &&

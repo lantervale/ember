@@ -284,7 +284,7 @@ func TestCurrentColorFollowsTheTransition(t *testing.T) {
 	srgbNear(t, "outline", s.OutlineColor, [4]float32{0.5, 0.5, 0.5, 1})
 	srgbNear(t, "border left keeps its own colour", s.BorderColor.Left, [4]float32{1, 0, 0, 1})
 	marks := style.BorderTopCurrent | style.BorderRightCurrent | style.BorderBottomCurrent | style.OutlineCurrent |
-		style.DecorationCurrent | style.ColumnRuleCurrent | style.StrokeCurrent
+		style.DecorationCurrent | style.ColumnRuleCurrent | style.StrokeCurrent | style.RowRuleCurrent
 	if styleOf(b).CurrentColor != marks {
 		t.Errorf("marks: %b", styleOf(b).CurrentColor)
 	}
@@ -396,5 +396,28 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 	}
 	if got := count(func() { panel.SetAttr("data-side", "left") }); got != 1 {
 		t.Errorf("an attribute no selector reads: %d restyled, want the panel alone", got)
+	}
+}
+
+// A starting style that shows no box is none: the element starts where
+// its style is, transitioning nothing. From WPT's
+// starting-style-rule-none.
+func TestAStartingStyleOfDisplayNoneStartsNothing(t *testing.T) {
+	tr, _, b, _ := transitionPage(t, `button {
+	background-color: #008000;
+	transition: background-color 100s steps(2, start);
+}
+
+@starting-style {
+	button {
+		display: none;
+		background-color: #ff0000;
+	}
+}`)
+
+	tr.Step(0.01)
+
+	if got, want := shown(b).Background, styleOf(b).Background; got != want {
+		t.Errorf("shown %v, want %v at once", got, want)
 	}
 }

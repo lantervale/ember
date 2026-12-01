@@ -3,6 +3,7 @@ package css
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -13,6 +14,7 @@ const (
 	spaceSRGB space = iota
 	spaceSRGBLinear
 	spaceDisplayP3
+	spaceDisplayP3Linear
 	spaceA98
 	spaceProPhoto
 	spaceRec2020
@@ -58,15 +60,16 @@ var (
 	xyzInfo = spaceInfo{names: [3]string{"x", "y", "z"}, pct: [3]float64{1, 1, 1},
 		kind: [3]channelKind{chanRed, chanGreen, chanBlue}}
 	spaces = [...]spaceInfo{
-		spaceSRGB: rgbInfo, spaceSRGBLinear: rgbInfo, spaceDisplayP3: rgbInfo, spaceA98: rgbInfo,
+		spaceSRGB: rgbInfo, spaceSRGBLinear: rgbInfo, spaceDisplayP3: rgbInfo, spaceDisplayP3Linear: rgbInfo,
+		spaceA98:      rgbInfo,
 		spaceProPhoto: rgbInfo, spaceRec2020: rgbInfo, spaceXYZD50: xyzInfo, spaceXYZD65: xyzInfo,
-		spaceLab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{100, 125, 125}, fn: "lab",
+		spaceLab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{100, 125, 125}, fn: fnLab,
 			kind: [3]channelKind{chanLightness, chanOpposingA, chanOpposingB}},
-		spaceLCH: {names: [3]string{"l", "c", "h"}, pct: [3]float64{100, 150, 0}, fn: "lch",
+		spaceLCH: {names: [3]string{"l", "c", "h"}, pct: [3]float64{100, 150, 0}, fn: fnLCH,
 			kind: [3]channelKind{chanLightness, chanColorfulness, chanHue}},
-		spaceOklab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{1, 0.4, 0.4}, fn: "oklab",
+		spaceOklab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{1, 0.4, 0.4}, fn: fnOklab,
 			kind: [3]channelKind{chanLightness, chanOpposingA, chanOpposingB}},
-		spaceOklch: {names: [3]string{"l", "c", "h"}, pct: [3]float64{1, 0.4, 0}, fn: "oklch",
+		spaceOklch: {names: [3]string{"l", "c", "h"}, pct: [3]float64{1, 0.4, 0}, fn: fnOklch,
 			kind: [3]channelKind{chanLightness, chanColorfulness, chanHue}},
 		spaceHSL: {names: [3]string{"h", "s", "l"}, pct: [3]float64{0, 100, 100}, fn: "hsl",
 			kind: [3]channelKind{chanHue, chanColorfulness, chanLightness}},
@@ -76,17 +79,26 @@ var (
 	// predefinedSpaces are color()'s spaces by name, and the spaces color-mix()
 	// interpolates in besides the functions' own.
 	predefinedSpaces = map[string]space{
-		"srgb": spaceSRGB, "srgb-linear": spaceSRGBLinear, "display-p3": spaceDisplayP3, "a98-rgb": spaceA98,
-		"prophoto-rgb": spaceProPhoto, "rec2020": spaceRec2020, "xyz": spaceXYZD65, "xyz-d50": spaceXYZD50,
+		"srgb": spaceSRGB, "srgb-linear": spaceSRGBLinear, "display-p3": spaceDisplayP3,
+		"display-p3-linear": spaceDisplayP3Linear,
+		"a98-rgb":           spaceA98,
+		"prophoto-rgb":      spaceProPhoto, "rec2020": spaceRec2020, "xyz": spaceXYZD65, "xyz-d50": spaceXYZD50,
 		"xyz-d65": spaceXYZD65,
 	}
 	functionSpaces = map[string]space{
-		"rgb": spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, "lab": spaceLab,
-		"lch": spaceLCH, "oklab": spaceOklab, "oklch": spaceOklch,
+		fnRGB: spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, fnLab: spaceLab,
+		fnLCH: spaceLCH, fnOklab: spaceOklab, fnOklch: spaceOklch,
 	}
 )
 
-const fnColor = "color"
+const (
+	fnColor = "color"
+	fnRGB   = "rgb"
+	fnLab   = "lab"
+	fnLCH   = "lch"
+	fnOklab = "oklab"
+	fnOklch = "oklch"
+)
 
 // rgb() and rgba() write their channels from 0 to 255, where color()'s
 // sRGB is 0 to 1.
@@ -107,7 +119,8 @@ func (c colour) polar() int {
 		return 2
 	case spaceHSL, spaceHWB:
 		return 0
-	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65,
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceDisplayP3Linear, spaceA98, spaceProPhoto, spaceRec2020,
+		spaceXYZD50, spaceXYZD65,
 		spaceLab, spaceOklab:
 	}
 	return -1
@@ -247,16 +260,19 @@ func (p colourParser) colorFunction(args []Component) (colour, error) {
 func (p colourParser) channels(sp space, scale float64, toks []Component, origin *colour) (colour, error) {
 	info := spaces[sp]
 	var names map[string]float64
+	nones := map[string]bool{}
 	alpha := 1.0
 	if origin != nil {
 		o := origin.to(sp)
-		names = map[string]float64{"alpha": o.alpha}
+		names = map[string]float64{kwAlpha: o.alpha}
+		nones[kwAlpha] = o.missing[3]
 		for i, n := range info.names {
 			v := o.ch[i]
 			if o.missing[i] || math.IsNaN(v) {
 				v = 0
 			}
 			names[n] = v * scale
+			nones[n] = o.missing[i]
 		}
 		alpha = o.alpha
 	}
@@ -274,18 +290,32 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 		if err != nil {
 			return colour{}, err
 		}
-		col.ch[i], col.missing[i] = v/scale, none
+		col.ch[i], col.missing[i] = v/scale, none || namesNone(t, nones)
 	}
 	if alphaTok != nil {
 		v, none, err := channelValue(*alphaTok, 1, names)
 		if err != nil {
 			return colour{}, err
 		}
-		col.alpha, col.missing[3] = v, none
+		col.alpha, col.missing[3] = v, none || namesNone(*alphaTok, nones)
 	}
 	col.alpha = clamp01(col.alpha)
 	col.clampChannels()
+	if scale == rgbScale {
+		col.clampGamut()
+	}
 	return col, nil
+}
+
+// namesNone reports t a channel's name alone whose origin channel is
+// none: the relative colour's channel is none too. In a math function the
+// name stands for 0.
+func namesNone(t Component, nones map[string]bool) bool {
+	if t.Kind != Ident {
+		return false
+	}
+	name := strings.ToLower(t.Text)
+	return nones[name]
 }
 
 // channelScale is how many times the space's own its function writes the
@@ -295,6 +325,14 @@ func channelScale(sp space) float64 {
 		return rgbScale
 	}
 	return 1
+}
+
+// clampGamut clamps the channels of rgb(), which writes only colours of
+// sRGB's gamut, where color(srgb) writes any.
+func (c *colour) clampGamut() {
+	for i := range c.ch {
+		c.ch[i] = clamp01(c.ch[i])
+	}
 }
 
 // clampChannels clamps what the space's function clamps when it reads
@@ -313,11 +351,9 @@ func (c *colour) clampChannels() {
 		c.ch[1] = max(c.ch[1], 0)
 	case spaceHSL:
 		c.ch[1] = max(c.ch[1], 0)
-	case spaceSRGB:
-		for i := range c.ch {
-			c.ch[i] = clamp01(c.ch[i])
-		}
-	case spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65, spaceHWB:
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceDisplayP3Linear, spaceA98, spaceProPhoto, spaceRec2020,
+		spaceXYZD50, spaceXYZD65,
+		spaceHWB:
 	}
 	if c.polar() >= 0 {
 		c.ch[c.polar()] = normalHue(c.ch[c.polar()])
@@ -444,6 +480,9 @@ func (p colourParser) legacy(sp space, toks []Component) (colour, error) {
 	}
 	col.alpha = clamp01(col.alpha)
 	col.clampChannels()
+	if sp == spaceSRGB {
+		col.clampGamut()
+	}
 	return col, nil
 }
 
@@ -461,72 +500,113 @@ func commasBetweenItems(toks []Component) bool {
 //nolint:gochecknoglobals // lookup table
 var hueMethods = []string{"shorter", "longer", "increasing", "decreasing"}
 
-// mix reads color-mix(): in a space and a way round the hue for a polar
-// one, then two colours, each with a percentage or not.
+// mix reads color-mix(): an interpolation method, in oklab when it is
+// left out, then one colour or more, each with a percentage or not.
 func (p colourParser) mix(args []Component) (colour, error) {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	if len(parts) != 3 {
-		return colour{}, fmt.Errorf("color-mix() takes a space and two colours")
-	}
+	sp, method := spaceOklab, 0
 	head := items(parts[0])
-	if len(head) < 2 || !isWord(head[0], "in") || head[1].Kind != Ident {
-		return colour{}, fmt.Errorf("color-mix() begins with in and a colour space")
+	if len(head) > 0 && isWord(head[0], "in") {
+		var err error
+		sp, method, err = mixMethod(head)
+		if err != nil {
+			return colour{}, err
+		}
+		parts = parts[1:]
+	}
+	if len(parts) == 0 || len(items(parts[0])) == 0 {
+		return colour{}, fmt.Errorf("color-mix() takes one colour or more")
+	}
+	cols := make([]colour, len(parts))
+	pcts := make([]float64, len(parts))
+	given := make([]bool, len(parts))
+	for i, part := range parts {
+		col, pct, has, err := p.mixed(part)
+		if err != nil {
+			return colour{}, fmt.Errorf("color-mix(): %w", err)
+		}
+		cols[i], pcts[i], given[i] = col, pct, has
+	}
+	pcts = mixPercents(pcts, given)
+	return mixColours(cols, pcts, sp, method), nil
+}
+
+// mixMethod reads color-mix()'s interpolation method: in, a colour space
+// and, for a polar one, a hue interpolation method.
+func mixMethod(head []Component) (space, int, error) {
+	if len(head) < 2 || head[1].Kind != Ident {
+		return 0, 0, fmt.Errorf("color-mix(): in takes a colour space")
 	}
 	name := strings.ToLower(head[1].Text)
 	sp, ok := predefinedSpaces[name]
 	if !ok {
 		sp, ok = functionSpaces[name]
-		if !ok || name == "rgb" || name == "rgba" || name == "hsla" {
-			return colour{}, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
+		if !ok || name == fnRGB || name == "rgba" || name == "hsla" {
+			return 0, 0, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
 		}
+	}
+	if len(head) == 2 {
+		return sp, 0, nil
+	}
+	probe := colour{sp: sp}
+	if len(head) != 4 || probe.polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods...) {
+		return 0, 0, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(head), name)
 	}
 	method := 0
-	if len(head) > 2 {
-		probe := colour{sp: sp}
-		if len(head) != 4 || probe.polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods...) {
-			return colour{}, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(parts[0]), name)
-		}
-		for i, m := range hueMethods {
-			if isWord(head[2], m) {
-				method = i
-			}
+	for i, m := range hueMethods {
+		if isWord(head[2], m) {
+			method = i
 		}
 	}
-	var cols [2]colour
-	var pcts [2]float64
-	var given [2]bool
-	for i, part := range parts[1:] {
-		toks := items(part)
-		var err error
-		switch {
-		case len(toks) == 1:
-			cols[i], err = p.read(toks[0], true)
-		case len(toks) == 2:
-			c, pc := toks[0], toks[1]
-			if isPercentage(c) {
-				c, pc = pc, c
-			}
-			cols[i], err = p.read(c, true)
-			if err == nil {
-				pcts[i], err = mixPercent(pc)
-				given[i] = true
-			}
-		default:
-			err = fmt.Errorf("expected a colour and a percentage, found %q", join(part))
+	return sp, method, nil
+}
+
+// mixed reads one colour of color-mix() and its percentage, given or not.
+func (p colourParser) mixed(part []Component) (colour, float64, bool, error) {
+	toks := items(part)
+	switch len(toks) {
+	case 1:
+		col, err := p.read(toks[0], true)
+		return col, 0, false, err
+	case 2:
+		c, pc := toks[0], toks[1]
+		if isPercentage(c) {
+			c, pc = pc, c
 		}
+		col, err := p.read(c, true)
 		if err != nil {
-			return colour{}, fmt.Errorf("color-mix(): %w", err)
+			return colour{}, 0, false, err
+		}
+		pct, err := mixPercent(pc)
+		return col, pct, true, err
+	}
+	return colour{}, 0, false, fmt.Errorf("expected a colour and a percentage, found %q", join(part))
+}
+
+// mixPercents gives each colour left without a percentage an equal share
+// of what the given ones leave of 100%, none below 0.
+func mixPercents(pcts []float64, given []bool) []float64 {
+	sum := 0.0
+	missing := 0
+	for i, pct := range pcts {
+		if given[i] {
+			sum += pct
+		} else {
+			missing++
 		}
 	}
-	switch {
-	case !given[0] && !given[1]:
-		pcts = [2]float64{50, 50}
-	case !given[1]:
-		pcts[1] = 100 - pcts[0]
-	case !given[0]:
-		pcts[0] = 100 - pcts[1]
+	if missing == 0 {
+		return pcts
 	}
-	return mixColours(cols, pcts, sp, method), nil
+	share := max(100-sum, 0) / float64(missing)
+	out := make([]float64, len(pcts))
+	for i, pct := range pcts {
+		out[i] = pct
+		if !given[i] {
+			out[i] = share
+		}
+	}
+	return out
 }
 
 func isPercentage(c Component) bool {
@@ -553,16 +633,34 @@ func mixPercent(c Component) (float64, error) {
 	return min(max(v, 0), 100), nil
 }
 
-// mixColours mixes cols in sp, pcts of each, round the hue by method
-// (hueMethods): premultiplied by alpha, a missing component taking the
-// other colour's, and alpha scaled down where pcts sum under 100.
-func mixColours(cols [2]colour, pcts [2]float64, sp space, method int) colour {
-	sum := pcts[0] + pcts[1]
+// mixColours mixes cols in sp, each by its percentage of their sum: the
+// colours in turn into what the ones before make. A sum under 100% leaves
+// the mix that much transparent.
+func mixColours(cols []colour, pcts []float64, sp space, method int) colour {
+	sum := 0.0
+	for _, pct := range pcts {
+		sum += pct
+	}
 	if sum == 0 {
 		return colour{sp: sp}
 	}
-	t := pcts[1] / sum
-	a, b := cols[0].to(sp), cols[1].to(sp)
+	out := cols[0].to(sp)
+	weight := pcts[0]
+	for i := 1; i < len(cols); i++ {
+		weight += pcts[i]
+		if weight == 0 {
+			continue
+		}
+		t := pcts[i] / weight
+		out = mixPair(out, cols[i], t, sp, method)
+	}
+	out.alpha *= min(sum, 100) / 100
+	return out
+}
+
+// mixPair mixes a and b in sp, t of the way from a to b.
+func mixPair(a, b colour, t float64, sp space, method int) colour {
+	a, b = a.to(sp), b.to(sp)
 	for i := range 4 {
 		switch {
 		case a.missing[i] && !b.missing[i]:
@@ -590,7 +688,6 @@ func mixColours(cols [2]colour, pcts [2]float64, sp space, method int) colour {
 			out.ch[i] /= out.alpha
 		}
 	}
-	out.alpha *= min(sum, 100) / 100
 	if hue >= 0 {
 		out.ch[hue] = normalHue(out.ch[hue])
 	}
@@ -683,7 +780,8 @@ func (c colour) powerless() bool {
 		return math.Abs(c.ch[1]) <= eps
 	case spaceHWB:
 		return c.ch[1]+c.ch[2] >= 100-eps
-	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65,
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceDisplayP3Linear, spaceA98, spaceProPhoto, spaceRec2020,
+		spaceXYZD50, spaceXYZD65,
 		spaceLab, spaceOklab:
 	}
 	return false
@@ -814,6 +912,8 @@ func (c colour) xyz() [3]float64 {
 		return srgbToXYZ.apply(v)
 	case spaceDisplayP3:
 		return p3ToXYZ.apply(each(v, srgbToLinear))
+	case spaceDisplayP3Linear:
+		return p3ToXYZ.apply(v)
 	case spaceA98:
 		return a98ToXYZ.apply(each(v, func(x float64) float64 {
 			return signed(x, func(a float64) float64 { return math.Pow(a, 563.0/256) })
@@ -865,6 +965,8 @@ func fromXYZ(sp space, v [3]float64) [3]float64 {
 		return xyzToSRGB.apply(v)
 	case spaceDisplayP3:
 		return each(xyzToP3.apply(v), linearToSRGB)
+	case spaceDisplayP3Linear:
+		return xyzToP3.apply(v)
 	case spaceA98:
 		return each(xyzToA98.apply(v), func(x float64) float64 {
 			return signed(x, func(a float64) float64 { return math.Pow(a, 256.0/563) })
@@ -1005,4 +1107,91 @@ func srgbToHSL(v [3]float64) [3]float64 {
 func srgbToHWB(v [3]float64) [3]float64 {
 	h := srgbToHSL(v)[0]
 	return [3]float64{h, min(v[0], v[1], v[2]) * 100, (1 - max(v[0], v[1], v[2])) * 100}
+}
+
+//nolint:gochecknoglobals // color()'s spaces by their canonical names
+var colorSpaceNames = [...]string{
+	spaceSRGB: "srgb", spaceSRGBLinear: "srgb-linear", spaceDisplayP3: "display-p3",
+	spaceDisplayP3Linear: "display-p3-linear",
+	spaceA98:             "a98-rgb",
+	spaceProPhoto:        "prophoto-rgb", spaceRec2020: "rec2020", spaceXYZD50: "xyz-d50", spaceXYZD65: "xyz-d65",
+}
+
+// computed writes c as its space's function does a computed colour: its
+// channels as numbers, none where missing, its alpha only when it is not
+// 1. A space of color() is written in color().
+func (c colour) computed() string {
+	parts := make([]string, 0, 5)
+	fn := spaces[c.sp].fn
+	if fn == "" {
+		fn = fnColor
+		parts = append(parts, colorSpaceNames[c.sp])
+	}
+	for i, v := range c.ch {
+		parts = append(parts, computedChannel(v, c.missing[i]))
+	}
+	switch {
+	case c.missing[3]:
+		parts = append(parts, "/", kwNone)
+	case c.alpha < 1:
+		parts = append(parts, "/", computedChannel(c.alpha, false))
+	}
+	return fn + "(" + strings.Join(parts, " ") + ")"
+}
+
+// computedChannel writes v with at most six significant digits, none
+// when missing, 0 for NaN, for -0 and for what float arithmetic leaves
+// of a 0 (below a millionth), calc() of an infinity.
+func computedChannel(v float64, missing bool) string {
+	if missing {
+		return kwNone
+	}
+	if math.IsInf(v, 0) {
+		return "calc(" + calcNumber(v) + ")"
+	}
+	if math.IsNaN(v) || math.Abs(v) < 1e-6 {
+		v = 0
+	}
+	return strconv.FormatFloat(v, 'g', 6, 64)
+}
+
+// legacyComputed writes a colour of rgb(), hsl() or hwb() as it computes:
+// in color(srgb), or in its own function when a channel is none, which
+// sRGB cannot say.
+func (c colour) legacyComputed() string {
+	missing := c.missing[0] || c.missing[1] || c.missing[2]
+	if !missing {
+		srgb := c.to(spaceSRGB)
+		return srgb.computed()
+	}
+	fn := spaces[c.sp].fn
+	if c.sp == spaceSRGB {
+		fn = fnRGB
+	}
+	parts := make([]string, 0, 5)
+	for i, v := range c.ch {
+		parts = append(parts, legacyChannel(c.sp, i, v, c.missing[i]))
+	}
+	switch {
+	case c.missing[3]:
+		parts = append(parts, "/", kwNone)
+	case c.alpha < 1:
+		parts = append(parts, "/", computedChannel(c.alpha, false))
+	}
+	return fn + "(" + strings.Join(parts, " ") + ")"
+}
+
+// legacyChannel writes channel i of a legacy function: rgb()'s 0-255,
+// hsl()'s and hwb()'s hue, then percentages.
+func legacyChannel(sp space, i int, v float64, missing bool) string {
+	if missing {
+		return kwNone
+	}
+	if sp == spaceSRGB {
+		return computedChannel(v*rgbScale, false)
+	}
+	if i == 0 {
+		return computedChannel(v, false)
+	}
+	return computedChannel(v, false) + "%"
 }

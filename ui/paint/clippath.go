@@ -79,6 +79,9 @@ func clipShapeOf(b *box.Box, at geom.Vec2, st *style.Computed) (clipShape, bool)
 	case style.ShapePath:
 		p, _, _ := outline.Parse(c.Path)
 		s.path = p.Translate(geom.V2(ref.X, ref.Y))
+	case style.ShapeShape:
+		p, _, _ := outline.Parse(c.ShapeData(w, h))
+		s.path = p.Translate(geom.V2(ref.X, ref.Y))
 	}
 	s.bounds, _ = s.path.Bounds()
 	return s, true

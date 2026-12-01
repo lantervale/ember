@@ -27,6 +27,30 @@ const (
 	Stretch
 )
 
+// Ratio is aspect-ratio: W / H as written, after auto when Auto; the
+// zero Ratio is auto alone.
+type Ratio struct {
+	W, H float32
+	Auto bool
+}
+
+// Value is the ratio's width over its height, 0 for auto alone and for a
+// ratio with a side of 0.
+func (r Ratio) Value() float32 {
+	if r.W == 0 || r.H == 0 {
+		return 0
+	}
+	return r.W / r.H
+}
+
+// IntrinsicSize is one axis of contain-intrinsic-size: none, or a length
+// when Fixed, which auto prefixes when Auto.
+type IntrinsicSize struct {
+	Auto  bool
+	Fixed bool
+	Px    float32
+}
+
 // Length is a computed length-percentage or sizing keyword.
 type Length struct {
 	Kind    LengthKind

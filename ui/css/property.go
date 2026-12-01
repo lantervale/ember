@@ -459,7 +459,7 @@ func (x *ctx) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bool
 	case synLength, synNumber, synPercentage, synLengthPercentage, synInteger, synAngle, synTime, synTransformList:
 	}
 	if kind == synLength && c.Kind == Number && c.Num == 0 {
-		return "0px", true
+		return zeroPx, true
 	}
 	if c.Kind != Number && c.Kind != Percentage && c.Kind != Dimension && c.Kind != Function {
 		return "", false

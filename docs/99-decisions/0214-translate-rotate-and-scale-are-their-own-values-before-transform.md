@@ -1,6 +1,6 @@
 # 0214. translate, rotate and scale are their own values before transform
 
-- Status: Accepted
+- Status: Accepted; its third bullet superseded by [0267](0267-3d-transform-values-are-kept-and-drawn-flattened.md)
 - Date: 2026-11-23
 - Area: rendering
 - Owner: engine

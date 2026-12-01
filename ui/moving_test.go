@@ -1,0 +1,378 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestAComputedValueIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("width: 100px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("width: 200px; transition: width 100s linear -50s")
+	value, _ := d.ComputedValue(box, "width")
+
+	assert.Equal(t, "150px", value, "halfway from 100px to 200px")
+}
+
+func TestAComputedValueIsTheAnimationsValueWhileItRuns(t *testing.T) {
+	sheet := "@keyframes grow { from { margin-left: 10px } to { margin-left: 30% } }\n" +
+		"div { animation: grow 100s linear -25s }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "margin-left")
+
+	assert.Equal(t, "calc(7.5% + 7.5px)", value, "a quarter of the way from 10px to 30%")
+}
+
+func TestAComputedClipPathIsTheShapeWhileItMoves(t *testing.T) {
+	box := ui.Div(ui.Style("clip-path: circle(10px at 25px 75%)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("clip-path: circle(50px at 50px center); transition: clip-path 100s linear -30s")
+	value, _ := d.ComputedValue(box, "clip-path")
+
+	assert.Equal(t, "circle(22px at 32.5px 67.5%)", value, "30% of the way")
+}
+
+func TestAComputedClipPathIsWrittenAsItMovesWhenStill(t *testing.T) {
+	box := ui.Div(ui.Style("clip-path: ellipse(closest-side farthest-side at 50px center)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "clip-path")
+
+	assert.Equal(t, "ellipse(closest-side farthest-side at 50px 50%)", value)
+}
+
+func TestAComputedValueIsTheDeclaredOneOnceNothingMovesIt(t *testing.T) {
+	box := ui.Div(ui.Style("width: 10em; font-size: 10px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "width")
+
+	assert.Equal(t, "100px", value)
+}
+
+func TestAFlexItemsNumbersAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("flex-grow: 1; flex-shrink: 1; order: 10"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("flex-grow: 2; flex-shrink: 3; order: 20; transition: all 100s linear -30s")
+	grow, _ := d.ComputedValue(box, "flex-grow")
+	shrink, _ := d.ComputedValue(box, "flex-shrink")
+	order, _ := d.ComputedValue(box, "order")
+
+	assert.Equal(t, "1.3", grow, "30% of the way from 1 to 2")
+	assert.Equal(t, "1.6", shrink, "30% of the way from 1 to 3")
+	assert.Equal(t, "13", order, "30% of the way from 10 to 20")
+}
+
+func TestAColumnCountAndRuleWidthAreTheAnimationsValuesWhileItRuns(t *testing.T) {
+	sheet := "@keyframes more { from { column-count: 2; column-rule-width: 10px } " +
+		"to { column-count: 6; column-rule-width: 20px } }\n" +
+		"div { column-rule-style: solid; animation: more 100s linear -50s }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	count, _ := d.ComputedValue(box, "column-count")
+	width, _ := d.ComputedValue(box, "column-rule-width")
+
+	assert.Equal(t, "4", count, "halfway from 2 to 6")
+	assert.Equal(t, "15px", width, "halfway from 10px to 20px")
+}
+
+func TestAStillColumnCountIsWrittenAsDeclared(t *testing.T) {
+	box := ui.Div(ui.Style("column-count: auto"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "column-count")
+
+	assert.Equal(t, "auto", value)
+}
+
+func TestARuleInsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("column-rule-inset-cap-start: 10px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("column-rule-inset-cap-start: 50%; transition: all 100s linear -50s")
+	value, _ := d.ComputedValue(box, "column-rule-inset-cap-start")
+
+	assert.Equal(t, "calc(25% + 5px)", value, "halfway from 10px to 50%")
+}
+
+func TestAComputedColourIsTheTransitionsColourWhileItRuns(t *testing.T) {
+	longhands := []string{
+		"color",
+		"background-color",
+		"border-top-color",
+		"border-right-color",
+		"border-bottom-color",
+		"border-left-color",
+		"outline-color",
+		"text-decoration-color",
+		"column-rule-color",
+		"row-rule-color",
+		"caret-color",
+		"accent-color",
+		"-webkit-text-stroke-color",
+		"-webkit-text-fill-color",
+	}
+	for _, name := range longhands {
+		box := ui.Div(ui.Style(name + ": red"))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		box.SetStyle(name + ": blue; transition: " + name + " 100s linear -50s")
+		value, _ := d.ComputedValue(box, name)
+
+		assert.Equal(t, "#800080", value, name+" halfway from red to blue")
+	}
+}
+
+func TestAFitToleranceIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("fit-tolerance: 10px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("fit-tolerance: 50px; transition: all 100s linear -25s")
+	value, _ := d.ComputedValue(box, "fit-tolerance")
+
+	assert.Equal(t, "20px", value, "a quarter of the way from 10px to 50px")
+}
+
+// A box that is no grid container reads its template; a grid reads its
+// tracks as laid out.
+func TestGridTracksAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("grid-template-columns: [a] 10px repeat(2, [b] 1fr minmax(10px, 2fr))"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("grid-template-columns: [a] 30px repeat(2, [b] 3fr minmax(30px, 4fr)); " +
+		"grid-template-rows: 10px; transition: all 100s linear -50s")
+	columns, _ := d.ComputedValue(box, "grid-template-columns")
+
+	assert.Equal(t, "[a] 20px repeat(2, [b] 2fr minmax(20px, 3fr))", columns, "halfway, names flipping")
+}
+
+func TestAStillGridTemplateIsWrittenAsDeclared(t *testing.T) {
+	box := ui.Div(ui.Style("grid-template-rows: [x] 1fr [y]"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	rows, _ := d.ComputedValue(box, "grid-template-rows")
+
+	assert.Equal(t, "[x] 1fr [y]", rows)
+}
+
+func TestAnOutlinesWidthAndOffsetAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("outline: solid 0px; outline-offset: -5px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("outline: solid 10px; outline-offset: 15px; transition: all 100s linear -30s")
+	width, _ := d.ComputedValue(box, "outline-width")
+	offset, _ := d.ComputedValue(box, "outline-offset")
+
+	assert.Equal(t, "3px", width, "30% of the way from 0px to 10px")
+	assert.Equal(t, "1px", offset, "30% of the way from -5px to 15px")
+}
+
+func TestACaretOrAccentColourMovingFromAutoIsReadAuto(t *testing.T) {
+	box := ui.Div(ui.Style("caret-color: auto; accent-color: auto"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("caret-color: green; accent-color: green; transition: all 100s linear -30s allow-discrete")
+	caret, _ := d.ComputedValue(box, "caret-color")
+	accent, _ := d.ComputedValue(box, "accent-color")
+
+	assert.Equal(t, "auto", caret, "auto flips to green halfway")
+	assert.Equal(t, "auto", accent, "auto flips to green halfway")
+}
+
+func TestACaretColourAnimationAddsToTheUnderlyingColour(t *testing.T) {
+	sheet := "@keyframes tint { from { caret-color: rgb(100, 100, 100) } to { caret-color: rgb(200, 200, 200) } }\n" +
+		"div { caret-color: rgb(50, 50, 50); animation: tint 100s linear -50s; animation-composition: add }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "caret-color")
+
+	assert.Equal(t, "#c8c8c8", value, "50 added to halfway from 100 to 200")
+}
+
+func TestACaretColourMovesFromCurrentColor(t *testing.T) {
+	box := ui.Div(ui.Style("color: black; caret-color: currentColor"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("color: black; caret-color: rgb(0, 100, 0); transition: caret-color 100s linear -30s")
+	value, _ := d.ComputedValue(box, "caret-color")
+
+	assert.Equal(t, "#001e00", value, "30% of the way from black to rgb(0, 100, 0)")
+}
+
+func TestALaidOutTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
+	box := ui.Div(ui.Style("width: 200px; height: 100px; transform: translate(50%, 10%) rotate(0deg)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "transform")
+
+	assert.Equal(t, "matrix(1, 0, 0, 1, 100, 10)", value)
+}
+
+func TestAMovingTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
+	box := ui.Div(ui.Style("width: 100px; height: 100px; transform: translateY(70%)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("width: 100px; height: 100px; transform: translateY(90%); transition: transform 100s linear -25s")
+	value, _ := d.ComputedValue(box, "transform")
+
+	assert.Equal(t, "matrix(1, 0, 0, 1, 0, 75)", value, "a quarter of the way from 70% to 90% of 100px")
+}
+
+func TestABorderImageWidthIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-width: 10px 2"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("border-image-width: 20px 4; transition: border-image-width 100s linear -50s")
+	value, _ := d.ComputedValue(box, "border-image-width")
+
+	assert.Equal(t, "15px 3", value, "halfway from 10px 2 to 20px 4")
+}
+
+func TestABorderImageRepeatIsWrittenAsFewAsSayIt(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-repeat: round round"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-repeat")
+
+	assert.Equal(t, "round", value)
+}
+
+func TestAStillBorderImageWidthKeepsItsPercentage(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-width: calc(20% + 10px)"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-width")
+
+	assert.Equal(t, "calc(20% + 10px)", value)
+}
+
+func TestALaidOutOriginIsInPixelsOfItsBox(t *testing.T) {
+	origins := "transform-origin: right 40% 6px; perspective-origin: right 10% bottom 20px"
+	box := ui.Div(ui.Style("width: 200px; height: 300px; " + origins))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	transform, _ := d.ComputedValue(box, "transform-origin")
+	perspective, _ := d.ComputedValue(box, "perspective-origin")
+
+	assert.Equal(t, "200px 120px 6px", transform)
+	assert.Equal(t, "180px 280px", perspective)
+}
+
+func TestPerspectiveIsNoneOrADistance(t *testing.T) {
+	near := ui.Div(ui.Style("perspective: 1em; font-size: 10px"))
+	flat := ui.Div()
+	d := ui.NewDocument()
+	d.Body().Append(near, flat)
+	d.Layout(geom.V2(800, 600))
+
+	distance, _ := d.ComputedValue(near, "perspective")
+	none, _ := d.ComputedValue(flat, "perspective")
+
+	assert.Equal(t, "10px", distance)
+	assert.Equal(t, "none", none)
+}
+
+func TestAComputedGradientWritesItsMethodAndPositionAsChromeDoes(t *testing.T) {
+	box := ui.Div(ui.Style("font-size: 16px; background-image: conic-gradient(in lab at left 10px top 50em, red, blue)"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "background-image")
+
+	assert.Equal(t, "conic-gradient(at 10px 800px in lab, #ff0000, #0000ff)", value)
+}
+
+func TestABorderImageSliceKeepsItsPercentages(t *testing.T) {
+	cases := []struct{ declaration, want string }{
+		{"border-image-slice: 50% 10 fill", "50% 10 fill"},
+		{"border-image-slice: 100%", "100%"},
+		{"border-image-slice: 0", "0"},
+		{"border-style: solid", "100%"},
+	}
+	for _, c := range cases {
+		box := ui.Div(ui.Style(c.declaration))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		value, _ := d.ComputedValue(box, "border-image-slice")
+
+		assert.Equal(t, c.want, value, c.declaration)
+	}
+}
+
+func TestABorderImageSliceIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	cases := []struct{ from, to, want string }{
+		{"10%", "30%", "20%"},
+		{"0", "10", "5"},
+	}
+	for _, c := range cases {
+		box := ui.Div(ui.Style("border-image-slice: " + c.from))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		box.SetStyle("border-image-slice: " + c.to + "; transition: border-image-slice 100s linear -50s")
+		value, _ := d.ComputedValue(box, "border-image-slice")
+
+		assert.Equal(t, c.want, value, c.from+" to "+c.to)
+	}
+}

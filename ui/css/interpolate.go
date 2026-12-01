@@ -6,6 +6,7 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -33,13 +34,15 @@ const (
 // compares the two values. add writes into dst a's value with b's added
 // to it, or accumulated, as animation-composition has them, and reports
 // false where they don't add up: b's then replaces a's. current is the
-// CurrentColorFields bit of a colour that may be currentColor.
+// CurrentColorFields bit of a colour that may be currentColor. text writes
+// its value as getComputedStyle reads it while it moves (moving.go).
 type anim struct {
 	kind    animKind
 	lerp    func(dst, a, b *style.Computed, t float32) bool
 	equal   func(a, b *style.Computed) bool
 	add     func(dst, a, b *style.Computed, accumulate bool) bool
 	current style.CurrentColorFields
+	text    func(s *style.Computed) string
 }
 
 // moves reports whether the longhand interpolates.
@@ -74,10 +77,11 @@ func flips[T any]() interp[T] { return interp[T]{} }
 // on is h for the field get reads.
 func (h interp[T]) on(get func(*style.Computed) *T) anim {
 	if h.lerp == nil {
-		return anim{kind: discrete}
+		return anim{kind: discrete, text: textOf(get)}
 	}
 	return anim{
 		kind: interpolated,
+		text: textOf(get),
 		lerp: func(dst, a, b *style.Computed, t float32) bool {
 			v, ok := h.lerp(*get(a), *get(b), t)
 			if ok {
@@ -470,7 +474,8 @@ var translations = interp[style.Translation]{
 		a, b = translation(a), translation(b)
 		x, okX := lerpLength(a.X, b.X, t, false)
 		y, okY := lerpLength(a.Y, b.Y, t, false)
-		return style.Translation{X: x, Y: y, Set: true}, okX && okY
+		z := lerpf(a.Z, b.Z, t)
+		return style.Translation{X: x, Y: y, Z: z, Set: true}, okX && okY
 	},
 	equal: same[style.Translation],
 	add: func(a, b style.Translation, _ bool) (style.Translation, bool) {
@@ -482,7 +487,7 @@ var translations = interp[style.Translation]{
 		}
 		x, okX := addLength(a.X, b.X)
 		y, okY := addLength(a.Y, b.Y)
-		return style.Translation{X: x, Y: y, Set: true}, okX && okY
+		return style.Translation{X: x, Y: y, Z: a.Z + b.Z, Set: true}, okX && okY
 	},
 }
 
@@ -493,21 +498,15 @@ func translation(t style.Translation) style.Translation {
 	return style.Translation{X: style.Px(0), Y: style.Px(0), Set: true}
 }
 
-// rotations interpolate rotate's angle, none as 0deg, and add it up
-// either way.
+// rotations interpolate rotate's angle about one axis, none as 0deg, and
+// turn between two axes by the shortest way (rotate3d.go); added, they
+// sum about one axis and follow each other about two.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var rotations = interp[style.Rotation]{
-	lerp: func(a, b style.Rotation, t float32) (style.Rotation, bool) {
-		if !a.Set && !b.Set {
-			return a, true
-		}
-		return style.Rotation{Deg: lerpf(a.Deg, b.Deg, t), Set: true}, true
-	},
+	lerp:  lerpRotation,
 	equal: same[style.Rotation],
-	add: func(a, b style.Rotation, _ bool) (style.Rotation, bool) {
-		return style.Rotation{Deg: a.Deg + b.Deg, Set: a.Set || b.Set}, true
-	},
+	add:   addRotation,
 }
 
 // scalings interpolate scale's factors, none as 1 1; added or accumulated
@@ -520,7 +519,10 @@ var scalings = interp[style.Scaling]{
 			return a, true
 		}
 		a, b = scaling(a), scaling(b)
-		return style.Scaling{X: lerpf(a.X, b.X, t), Y: lerpf(a.Y, b.Y, t), Set: true}, true
+		x := lerpf(a.X, b.X, t)
+		y := lerpf(a.Y, b.Y, t)
+		z := lerpf(a.Z, b.Z, t)
+		return style.Scaling{X: x, Y: y, Z: z, Set: true}, true
 	},
 	equal: same[style.Scaling],
 	add: func(a, b style.Scaling, _ bool) (style.Scaling, bool) {
@@ -528,7 +530,7 @@ var scalings = interp[style.Scaling]{
 			return a, true
 		}
 		a, b = scaling(a), scaling(b)
-		return style.Scaling{X: a.X * b.X, Y: a.Y * b.Y, Set: true}, true
+		return style.Scaling{X: a.X * b.X, Y: a.Y * b.Y, Z: a.Z * b.Z, Set: true}, true
 	},
 }
 
@@ -536,7 +538,7 @@ func scaling(s style.Scaling) style.Scaling {
 	if s.Set {
 		return s
 	}
-	return style.Scaling{X: 1, Y: 1, Set: true}
+	return style.Scaling{X: 1, Y: 1, Z: 1, Set: true}
 }
 
 // addTransforms puts b's functions after a's; accumulated, two lists of
@@ -556,16 +558,26 @@ func addTransforms(a, b []style.TransformOp, accumulate bool) ([]style.Transform
 func accumulateOp(a, b style.TransformOp) style.TransformOp {
 	switch a.Kind {
 	case style.Translate:
-		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y)}
+		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y), Depth: a.Depth + b.Depth}
 	case style.ScaleOp:
-		return style.TransformOp{Kind: style.ScaleOp, A: [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}}
+		factors := [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}
+		return style.TransformOp{Kind: style.ScaleOp, A: factors, Depth: a.Depth + b.Depth}
+	case style.Rotate:
+		turn, _ := addRotation(turnOfOp(a), turnOfOp(b), true)
+		return style.TransformOp{Kind: style.Rotate, A: [6]float32{turn.Deg * math.Pi / 180}, Axis: turn.Axis}
+	case style.Matrix3D:
+		ma, _ := a.Matrix4(geom.Vec2{}, true)
+		mb, _ := b.Matrix4(geom.Vec2{}, true)
+		return matrix3DOp(ma.Times(mb))
+	case style.Perspective:
+		return b
 	case style.Matrix:
 		x, y := decompose(a.A), decompose(b.A)
 		return style.TransformOp{Kind: style.Matrix, A: recompose(decomposed{
 			tx: x.tx + y.tx, ty: x.ty + y.ty, angle: x.angle + y.angle, sx: x.sx + y.sx - 1, sy: x.sy + y.sy - 1,
 			k: x.k + y.k,
 		})}
-	case style.Rotate, style.Skew:
+	case style.Skew:
 		// angle by angle, as below
 	}
 	out := style.TransformOp{Kind: a.Kind}
@@ -615,20 +627,6 @@ var textSpacings = interp[style.Spacing]{
 	equal: same[style.Spacing],
 }
 
-// ratios interpolates aspect-ratio by its logarithm, as Chrome does; auto
-// (0) flips.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var ratios = interp[float32]{
-	lerp: func(a, b, t float32) (float32, bool) {
-		if a == 0 || b == 0 {
-			return a, a == b
-		}
-		return float32(math.Exp(float64(lerpf(float32(math.Log(float64(a))), float32(math.Log(float64(b))), t)))), true
-	},
-	equal: same[float32],
-}
-
 // spacings is border-spacing.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
@@ -641,20 +639,21 @@ var spacings = interp[[2]float32]{
 	equal: same[[2]float32],
 }
 
-// imageSlices interpolates border-image-slice side by side; its 100%, kept as
-// none, flips against numbers.
+// imageSlices interpolates border-image-slice side by side, a number with
+// a number and a percentage with a percentage; a number against a
+// percentage flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var imageSlices = interp[style.Sides[float32]]{
-	lerp: func(a, b style.Sides[float32], t float32) (style.Sides[float32], bool) {
-		var whole style.Sides[float32]
-		if (a == whole) != (b == whole) {
+var imageSlices = sides(interp[style.ImageSlice]{
+	lerp: func(a, b style.ImageSlice, t float32) (style.ImageSlice, bool) {
+		if a.Pct != b.Pct {
 			return a, false
 		}
-		return sides(numbers(0, math.MaxFloat32)).lerp(a, b, t)
+		v, ok := numbers(0, math.MaxFloat32).lerp(a.V, b.V, t)
+		return style.ImageSlice{V: v, Pct: a.Pct}, ok
 	},
-	equal: same[style.Sides[float32]],
-}
+	equal: same[style.ImageSlice],
+})
 
 // imageWidths interpolates border-image-width side by side, a number with
 // a number and a length with a length or a percentage with a percentage;
@@ -672,37 +671,35 @@ var imageWidths = sides(interp[style.ImageWidth]{
 })
 
 // trackLists interpolates grid-template-columns and -rows: two lists of
-// the same repeats of as many tracks, size by size; their line names
-// flip halfway.
+// the same repeats of as many tracks, track by track (lerpTrack); their
+// line names flip halfway. Where a track is a size and the other's a
+// minmax(), the whole list steps halfway, the transition running; a list
+// with a repeat(auto-fill) or repeat(auto-fit) doesn't interpolate. Two
+// lists of the same repeats add up track by track too.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var trackLists = interp[[]style.TrackRepeat]{
 	lerp: func(a, b []style.TrackRepeat, t float32) ([]style.TrackRepeat, bool) {
-		if len(a) != len(b) || len(a) == 0 {
+		if repeatsAuto(a) || repeatsAuto(b) {
 			return a, false
 		}
 		names := a
 		if t >= 0.5 {
 			names = b
 		}
-		out := make([]style.TrackRepeat, len(a))
-		for i := range a {
-			x, y := a[i], b[i]
-			if x.Count != y.Count || len(x.Tracks) != len(y.Tracks) {
-				return a, false
-			}
-			out[i] = style.TrackRepeat{Count: x.Count, Tracks: make([]style.Track, len(x.Tracks)),
-				Names: names[i].Names, Before: names[i].Before, After: names[i].After}
-			for k := range x.Tracks {
-				lo, okLo := lerpLength(x.Tracks[k].Min, y.Tracks[k].Min, t, true)
-				hi, okHi := lerpLength(x.Tracks[k].Max, y.Tracks[k].Max, t, true)
-				if !okLo || !okHi {
-					return a, false
-				}
-				out[i].Tracks[k] = style.Track{Min: lo, Max: hi}
-			}
+		out, ok := pairTrackLists(a, b, names, func(x, y style.Track) (style.Track, bool) {
+			return lerpTrack(x, y, t)
+		})
+		if ok || !sameRepeats(a, b) {
+			return out, ok
 		}
-		return out, true
+		if t < 0.5 {
+			return a, true
+		}
+		return b, true
+	},
+	add: func(a, b []style.TrackRepeat, _ bool) ([]style.TrackRepeat, bool) {
+		return pairTrackLists(a, b, b, addTrack)
 	},
 	equal: func(a, b []style.TrackRepeat) bool {
 		return slices.EqualFunc(a, b, func(x, y style.TrackRepeat) bool {
@@ -711,6 +708,106 @@ var trackLists = interp[[]style.TrackRepeat]{
 				slices.Equal(x.Before, y.Before) && slices.Equal(x.After, y.After)
 		})
 	},
+}
+
+// repeatsAuto reports whether the list has a repeat(auto-fill) or a
+// repeat(auto-fit).
+func repeatsAuto(list []style.TrackRepeat) bool {
+	return slices.ContainsFunc(list, func(r style.TrackRepeat) bool { return r.Count < 0 })
+}
+
+// sameRepeats reports whether a and b have the same repeats of as many
+// tracks, whatever the tracks.
+func sameRepeats(a, b []style.TrackRepeat) bool {
+	return slices.EqualFunc(a, b, func(x, y style.TrackRepeat) bool {
+		return x.Count == y.Count && len(x.Tracks) == len(y.Tracks)
+	})
+}
+
+// pairTrackLists combines a's tracks with b's, one by one, the line
+// names names has: false where the two lists have not the same repeats
+// of as many tracks, or where two tracks don't combine.
+func pairTrackLists(
+	a, b, names []style.TrackRepeat,
+	combine func(x, y style.Track) (style.Track, bool),
+) ([]style.TrackRepeat, bool) {
+	if len(a) != len(b) || len(a) == 0 {
+		return a, false
+	}
+	out := make([]style.TrackRepeat, len(a))
+	for i := range a {
+		x, y := a[i], b[i]
+		if x.Count != y.Count || len(x.Tracks) != len(y.Tracks) {
+			return a, false
+		}
+		out[i] = style.TrackRepeat{
+			Count:  x.Count,
+			Tracks: make([]style.Track, len(x.Tracks)),
+			Names:  names[i].Names,
+			Before: names[i].Before,
+			After:  names[i].After,
+		}
+		for k := range x.Tracks {
+			track, ok := combine(x.Tracks[k], y.Tracks[k])
+			if !ok {
+				return a, false
+			}
+			out[i].Tracks[k] = track
+		}
+	}
+	return out, true
+}
+
+// lerpTrack interpolates two tracks of one kind, two sizes or two
+// minmax(), as Chrome does: each breadth by lerpBreadth. A size and a
+// minmax() don't interpolate.
+func lerpTrack(a, b style.Track, t float32) (style.Track, bool) {
+	if isMinmax(a) != isMinmax(b) {
+		return a, false
+	}
+	lo := lerpBreadth(a.Min, b.Min, t)
+	hi := lerpBreadth(a.Max, b.Max, t)
+	return style.Track{Min: lo, Max: hi}, true
+}
+
+// addTrack adds two tracks of one kind breadth by breadth; keywords
+// don't add up.
+func addTrack(a, b style.Track) (style.Track, bool) {
+	if isMinmax(a) != isMinmax(b) {
+		return a, false
+	}
+	lo, loOK := addLength(a.Min, b.Min)
+	hi, hiOK := addLength(a.Max, b.Max)
+	return style.Track{Min: lo, Max: hi}, loOK && hiOK
+}
+
+// isMinmax reports whether the track is a minmax(): a size is its own
+// minimum and maximum.
+func isMinmax(track style.Track) bool { return track.Min != track.Max }
+
+// lerpBreadth interpolates two breadths of a track: lengths and
+// percentages together, flexible ones together, fit-content() by its
+// limit. Two others flip halfway, alone, the rest of the list moving.
+func lerpBreadth(a, b style.Length, t float32) style.Length {
+	if a.Kind == style.FitContent && b.Kind == style.FitContent {
+		return lerpFitContent(a, b, t)
+	}
+	if l, ok := lerpLength(a, b, t, true); ok {
+		return l
+	}
+	if t < 0.5 {
+		return a
+	}
+	return b
+}
+
+// lerpFitContent interpolates the limits of two fit-content().
+func lerpFitContent(a, b style.Length, t float32) style.Length {
+	a.Kind = style.Fixed
+	b.Kind = style.Fixed
+	limit, _ := lerpLength(a, b, t, true)
+	limit.Kind = style.FitContent
+	return limit
 }
 
 // visibility flips as CSS has it: visible all along the interval while
@@ -739,9 +836,13 @@ var visibility = interp[bool]{
 var clipPaths = interp[style.ClipPath]{
 	lerp: func(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
 		switch {
+		case a.Shape == style.ShapePath && b.Shape == style.ShapePath:
+			return lerpPathShape(a, b, t)
+		case a.Shape == style.ShapeShape && b.Shape == style.ShapeShape:
+			return lerpShapeFunction(a, b, t)
 		case !shapesAlike(&a, &b):
 			return a, false
-		case a.Shape == style.ShapeNone || a.Shape == style.ShapePath:
+		case a.Shape == style.ShapeNone:
 			return a, true
 		}
 		return lerpClip(&a, &b, t), true
@@ -762,7 +863,7 @@ func shapesAlike(a, b *style.ClipPath) bool {
 		}
 	case style.ShapePolygon:
 		return len(a.Points) == len(b.Points)
-	case style.ShapeNone, style.ShapePath:
+	case style.ShapeNone, style.ShapePath, style.ShapeShape:
 		return a.Equal(b)
 	case style.ShapeInset:
 	}

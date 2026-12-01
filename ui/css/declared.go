@@ -157,8 +157,17 @@ func trimSpace(v []Component) []Component {
 // specified writes v, the value of the property name, as Chrome
 // serialises a specified value.
 func specified(name string, v []Component) string {
-	if name == propFontFamily {
-		return familyList(v)
+	if len(v) == 1 && v[0].Kind == Ident && cssWide(v[0].Text) {
+		return strings.ToLower(v[0].Text)
+	}
+	if form, ok := specifiedForms[name]; ok {
+		return form(v)
+	}
+	if name == propPositionArea {
+		return areaText(v, false)
+	}
+	if name == propContain {
+		return specifiedContain(v)
 	}
 	var b strings.Builder
 	space := false
@@ -184,17 +193,14 @@ func specified(name string, v []Component) string {
 func specifiedComponent(name string, c Component) string {
 	switch c.Kind {
 	case Ident:
-		if keepsCase(name) {
-			return c.Text
-		}
-		return strings.ToLower(c.Text)
+		return identifier(identCase(name, c.Text))
 	case Hash:
 		if col, err := parseHex(c.Text); err == nil {
 			return col.String()
 		}
 	case Number:
 		if c.Num == 0 && takesLength(name) {
-			return "0px"
+			return zeroPx
 		}
 		return specifiedNumber(c.Num)
 	case Percentage:
@@ -205,16 +211,88 @@ func specifiedComponent(name string, c Component) string {
 		return c.String()
 	case Function:
 		fn := strings.ToLower(c.Text)
-		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) {
+		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) && !fromCurrentColor(c) {
 			return col.String()
 		}
-		return fn + "(" + specified(name, c.Args) + ")"
+		if written, ok := specifiedColour(c); ok {
+			return written
+		}
+		if written, ok := ownSpace(c); ok {
+			return written.Text
+		}
+		args := c.Args
+		if fn == fnAnchor || fn == fnAnchorSize {
+			args = nameFirst(args)
+		}
+		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
 		// as written
 	}
 	return c.String()
 }
+
+// identCase is the identifier text of the property name in the case its
+// specified value writes it: a name's as given, a predefined counter
+// style's in lower case, any other in lower case.
+func identCase(name, text string) string {
+	switch {
+	case keepsCase(name):
+		return text
+	case strings.EqualFold(text, kwNaN):
+		return kwNaN
+	case name == propListStyleType && !predefinedNames()[strings.ToLower(text)] && !strings.EqualFold(text, kwNone):
+		return text
+	}
+	return strings.ToLower(text)
+}
+
+// identifier writes text as an identifier, escaping what would read as
+// something else, as CSSOM serializes one.
+func identifier(text string) string {
+	var b strings.Builder
+	runes := []rune(text)
+	for i, r := range runes {
+		digit := r >= '0' && r <= '9'
+		switch {
+		case r == 0:
+			b.WriteRune('\uFFFD')
+		case r < 0x20 || r == 0x7f:
+			b.WriteString(hexEscape(r))
+		case digit && (i == 0 || i == 1 && runes[0] == '-'):
+			b.WriteString(hexEscape(r))
+		case i == 0 && r == '-' && len(runes) == 1:
+			b.WriteString(`\-`)
+		case r >= 0x80 || r == '-' || r == '_' || digit || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z':
+			b.WriteRune(r)
+		default:
+			b.WriteByte('\\')
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// hexEscape is r escaped as its code point in hex, then a space.
+func hexEscape(r rune) string {
+	return `\` + strconv.FormatInt(int64(r), 16) + " "
+}
+
+// fromCurrentColor reports a relative colour made from currentcolor,
+// which is known only once computed: its specified value stays as
+// written.
+func fromCurrentColor(c Component) bool {
+	args := items(c.Args)
+	for i, a := range args {
+		if isWord(a, "from") && i+1 < len(args) && isWord(args[i+1], kwCurrentColor) {
+			return true
+		}
+	}
+	return false
+}
+
+// kwNaN is the one math constant a specified value writes in its own case.
+const kwNaN = "NaN"
 
 // specifiedNumber writes v as Chrome does, at most six significant digits.
 func specifiedNumber(v float64) string {
@@ -236,10 +314,17 @@ func keepsCase(name string) bool {
 	return false
 }
 
-// takesLength reports a property a bare 0 is a length of.
+// takesLength reports a property a bare 0 is a length of: not an image's
+// border width, where a number is that many border widths.
 func takesLength(name string) bool {
 	if strings.HasSuffix(name, "-style") || strings.HasSuffix(name, "-color") || strings.HasPrefix(name, "line-") {
 		return false
+	}
+	if name == propBorderImageWidth || name == "mask-border-width" {
+		return false
+	}
+	if strings.Contains(name, "rule-inset") {
+		return true
 	}
 	for _, end := range []string{propWidth, propHeight, "-radius", "-offset", "spacing", "gap", "-thickness",
 		"-indent", "-basis"} {
@@ -259,29 +344,57 @@ func takesLength(name string) bool {
 // familyList writes a font-family value as Chrome serialises it: its
 // names one by one, each quoted only where it is not one identifier.
 func familyList(v []Component) string {
-	var names []string
-	var cur []string
-	flush := func() {
-		if cur != nil {
-			names = append(names, strings.Join(cur, " "))
-			cur = nil
-		}
+	parts := splitOn(v, func(c Component) bool { return c.Kind == Comma })
+	names := make([]string, 0, len(parts))
+	for _, part := range parts {
+		names = append(names, listedFamily(part))
 	}
-	for _, c := range v {
+
+	return strings.Join(names, ", ")
+}
+
+// listedFamily writes one family of a font-family list as Chrome does:
+// a name of one identifier as it is, any other quoted.
+func listedFamily(part []Component) string {
+	var words []string
+	for _, c := range part {
 		switch c.Kind {
-		case Comma:
-			flush()
-		case Ident:
-			cur = append(cur, c.Text)
 		case String:
-			cur = append(cur, c.Text)
+			return quotedFamily(c.Text)
+		case Ident:
+			words = append(words, c.Text)
 		case EOF, AtKeyword, Hash, BadString, URL, BadURL, Delim, Number, Percentage, Dimension, Whitespace, CDO, CDC,
-			Colon, Semicolon, LBracket, RBracket, LParen, RParen, LBrace, RBrace, Function:
-			// between the names
+			Colon, Semicolon, Comma, LBracket, RBracket, LParen, RParen, LBrace, RBrace, Function:
+			// between the words
 		}
 	}
-	flush()
-	return FontFamily(names)
+	if len(words) == 1 {
+		return words[0]
+	}
+
+	return Token{Kind: String, Text: strings.Join(words, " ")}.String()
+}
+
+// quotedFamily is a quoted family name as Chrome writes it: bare when it
+// is one identifier that reads back as a name, not a generic family nor
+// a CSS-wide keyword.
+func quotedFamily(name string) string {
+	if isIdentifier(name) && !genericFamily(name) && !cssWide(name) {
+		return name
+	}
+
+	return Token{Kind: String, Text: name}.String()
+}
+
+// genericFamily reports a generic font family's keyword.
+func genericFamily(s string) bool {
+	switch strings.ToLower(s) {
+	case "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "math", "emoji", "fangsong",
+		"ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded":
+		return true
+	}
+
+	return false
 }
 
 // FontFamily writes a list of font families as Chrome serialises one:
@@ -308,4 +421,14 @@ func isIdentifier(s string) bool {
 // rgb().
 func legacyColorFunction(fn string) bool {
 	return strings.HasPrefix(fn, "rgb") || strings.HasPrefix(fn, "hsl") || strings.HasPrefix(fn, "hw")
+}
+
+// modernColorFunction reports a colour function written back in its own
+// space.
+func modernColorFunction(fn string) bool {
+	switch fn {
+	case fnColor, fnLab, fnLCH, fnOklab, fnOklch:
+		return true
+	}
+	return false
 }

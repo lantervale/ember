@@ -16,7 +16,8 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 		!data.HasMarkerText {
 		return
 	}
-	shows := data.Style.Display != style.DisplayNone && generates(n)
+	baseSelect := n.Tag() == dom.Select && data.Style.Appearance == style.AppearanceBaseSelect
+	shows := data.Style.Display != style.DisplayNone && (generates(n) || baseSelect)
 	var before, after *style.Computed
 	if r.before && shows && r.may(n, "before") {
 		before = r.generated(n, data.Style, rem, "before")

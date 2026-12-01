@@ -232,6 +232,24 @@ func (p ozLines) noNegative() ozLines {
 	return p
 }
 
+// within takes a definite placement past a subgrid's n tracks into them before the items are
+// placed, as Chrome does, so the auto-placement finds the edge track taken by another.
+func (p ozLines) within(n int) ozLines {
+	if !p.isDefinite() {
+		return p
+	}
+
+	l := p.resolveDefinite()
+	if l.end <= n {
+		return p
+	}
+
+	clamped := clampToSubgrid(l, n)
+	start := ozPlacement{placeLine, clamped.start}
+	end := ozPlacement{placeLine, clamped.end}
+	return ozLines{start, end}
+}
+
 func edgesAlong(r rect, a axis) span {
 	if a == horizontal {
 		return span{r.l, r.r}
@@ -304,11 +322,11 @@ func (t *tree) planGrid(n *node, autoFit, strategies size) *gridPlan {
 			continue
 		}
 		at := itemPlacement{h: p.lines[horizontal].placement(k.st.Column), v: p.lines[vertical].placement(k.st.Row)}
-		if sub[horizontal] != nil {
-			at.h = at.h.noNegative()
+		if s := sub[horizontal]; s != nil {
+			at.h = at.h.noNegative().within(s.span)
 		}
-		if sub[vertical] != nil {
-			at.v = at.v.noNegative()
+		if s := sub[vertical]; s != nil {
+			at.v = at.v.noNegative().within(s.span)
 		}
 		placements = append(placements, at)
 		it := newGridItem(k, st.AlignItems, st.JustifyItems, i)

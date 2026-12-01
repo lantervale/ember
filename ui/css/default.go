@@ -62,6 +62,11 @@ html, body, div, section, header, footer, nav, main, aside, article, p, h1, h2, 
 details, summary, dialog, hr, pre, ul, ol, menu, dl, dt, dd, h5, h6, blockquote, figure, figcaption, form, address,
 hgroup, search, center, fieldset, legend { display: block; }
 li { display: list-item; }
+li::marker,
+summary::marker {
+  unicode-bidi: isolate;
+  text-transform: none;
+}
 [hidden] { display: none; }
 [dir]:dir(ltr), bdi:dir(ltr) { direction: ltr; }
 [dir]:dir(rtl), bdi:dir(rtl) { direction: rtl; }
@@ -205,31 +210,76 @@ select:-ember-native {
   background-position: right 6px center;
 }
 select:dir(rtl):-ember-native { padding-right: 2px; padding-left: 20px; background-position: left 6px center; }
+
+/* A select of appearance base-select (:-ember-base-select) is Chrome's customizable select: an element of the page's
+   font and colour, a thin border of its colour, no arrow. Its font is inherited longhand by longhand: a shorthand set
+   to inherit would have every change restyle the children. */
+select:-ember-base-select,
+select:dir(rtl):-ember-base-select {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-block-size: 24px;
+  padding-block: 0.25em;
+  padding-inline: 0.5em;
+  border: 1px solid currentColor;
+  background-color: transparent;
+  background-image: none;
+  color: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  font-stretch: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-family: inherit;
+  font-variant-caps: inherit;
+  font-variant-ligatures: inherit;
+  font-variant-numeric: inherit;
+  font-variant-east-asian: inherit;
+  font-variant-alternates: inherit;
+  font-variant-position: inherit;
+  font-feature-settings: inherit;
+  font-kerning: inherit;
+}
+
 /* A select with multiple or a size above 1 (:-ember-listbox) lays its options out as rows, as Chrome's listbox. */
 select:-ember-listbox, select:-ember-listbox:dir(rtl):-ember-native {
   padding: 0; border-radius: 0; background-image: none; overflow: hidden scroll; vertical-align: text-bottom;
 }
 select:-ember-listbox option, select:-ember-listbox optgroup { line-height: normal; }
 select:-ember-listbox optgroup > option { padding-inline-start: 20px; }
+/* A checked option wears the selection's colours over a page's own, important as in Chrome's sheet. */
 select:-ember-listbox option:checked {
-  background-color: light-dark(#cecece, #545454); color: light-dark(#101010, white);
+  background-color: light-dark(#cecece, #545454) !important;
+  color: light-dark(#101010, white) !important;
 }
+
 select:-ember-listbox:focus option:checked {
-  background-color: light-dark(#b3d7ff, #99c8ff); color: light-dark(black, #3b3b3b);
+  background-color: light-dark(#b3d7ff, #99c8ff) !important;
+  color: light-dark(black, #3b3b3b) !important;
 }
-select:-ember-listbox option:checked:disabled, select:-ember-listbox:disabled option:checked {
-  color: light-dark(gray, #aaa);
+
+select:-ember-listbox option:checked:disabled,
+select:-ember-listbox:disabled option:checked {
+  color: light-dark(gray, #aaa) !important;
 }
+
 select:-ember-listbox:focus option:checked:disabled {
-  background-color: light-dark(#dcdcdc, rgba(59, 59, 59, 0.3)); color: light-dark(black, #3b3b3b);
+  background-color: light-dark(#dcdcdc, rgba(59, 59, 59, 0.3)) !important;
+  color: light-dark(black, #3b3b3b) !important;
 }
+
 @media (forced-colors: active) {
-  select:-ember-listbox option:checked, select:-ember-listbox:focus option:checked {
-    background-color: Highlight; color: HighlightText;
+  select:-ember-listbox option:checked,
+  select:-ember-listbox:focus option:checked {
+    background-color: Highlight !important;
+    color: HighlightText !important;
   }
-  select:-ember-listbox option:checked:disabled, select:-ember-listbox:disabled option:checked,
+
+  select:-ember-listbox option:checked:disabled,
+  select:-ember-listbox:disabled option:checked,
   select:-ember-listbox:focus option:checked:disabled {
-    background-color: GrayText; color: Canvas;
+    background-color: GrayText !important;
+    color: Canvas !important;
   }
 }
 input[type="checkbox"], input[type="radio"] { padding: 0; }

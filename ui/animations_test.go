@@ -75,3 +75,34 @@ func TestADocumentAnswersReducedMotion(t *testing.T) {
 	doc.Layout(geom.V2(320, 200))
 	assert.InDelta(t, 0, ui.ShownOpacity(card), 0.001, "no preference: the fade runs")
 }
+
+func TestAProgramsAnimationShowsWhereItSeeksIt(t *testing.T) {
+	win := platform.NewWindow(platform.Size(320, 200))
+	doc := ui.NewDocument(ui.CSS(`.card { width: 80px; height: 20px; opacity: 0.8 }`))
+	card := ui.Div(ui.Class("card"))
+	doc.Body().Append(card)
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(1)
+	frames := []ui.Keyframe{
+		{Offset: 0, Declarations: "opacity: 0; width: 0px"},
+		{Offset: 1, Declarations: "opacity: 1; width: 200px"},
+	}
+	timing := ui.Timing{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
+
+	fade := doc.Animate(card, frames, timing)
+	w.RunFrames(1)
+	before := ui.ShownOpacity(card)
+	fade.Seek(25, true)
+	w.RunFrames(1)
+	quarter := ui.ShownOpacity(card)
+	w.RunFrames(30)
+	still := ui.ShownOpacity(card)
+
+	computed, _ := doc.ComputedValue(card, "width")
+
+	assert.InDelta(t, 0.8, before, 0.001, "no effect before a seek")
+	assert.InDelta(t, 0.25, quarter, 0.001, "a quarter of the way the next frame")
+	assert.InDelta(t, 0.25, still, 0.001, "where it was put, frames later")
+	assert.Equal(t, "50px", computed, "its computed value too")
+}

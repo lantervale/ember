@@ -138,21 +138,23 @@ func listOf(n *Node) ([]control.Option, []control.Group, []int) {
 			selected = append(selected, len(opts)-1)
 		}
 	}
-	for _, c := range n.Children() {
-		if c.Tag() == dom.Option {
-			add(c, 0, false)
-		}
-		if c.Tag() != dom.Optgroup {
-			continue
-		}
-		label, _ := c.Attr("label")
-		groups = append(groups, control.Group{Label: label, Disabled: has(c, "disabled"), At: len(opts)})
-		for _, o := range c.Children() {
-			if o.Tag() == dom.Option {
-				add(o, len(groups), has(c, "disabled"))
+	dom.WalkOptions(n, func(o, group *Node) {
+		if o == nil {
+			label, _ := group.Attr("label")
+			opened := control.Group{
+				Label:    label,
+				Disabled: has(group, "disabled"),
+				At:       len(opts),
 			}
+			groups = append(groups, opened)
+			return
 		}
-	}
+		if group == nil {
+			add(o, 0, false)
+			return
+		}
+		add(o, len(groups), has(group, "disabled"))
+	})
 	return opts, groups, selected
 }
 
@@ -472,33 +474,42 @@ func (d *Document) Values(n *Node) []string {
 // them, which its list shows and typing matches, and a listbox's
 // optgroups their label rows.
 func (d *Document) showOptions(n *Node, m *control.Select) {
-	for i, c := range dom.Options(n) {
-		if i >= len(m.Options) {
-			break
+	option, group := 0, 0
+	dom.WalkOptions(n, func(c, g *Node) {
+		if c == nil {
+			d.showGroup(g, m, group)
+			group++
+			return
 		}
-		m.Options[i].Shown = ""
+		if option >= len(m.Options) {
+			return
+		}
+
+		m.Options[option].Shown = ""
 		if d.translator != nil {
-			m.Options[i].Shown = say(c, d.shown)
+			m.Options[option].Shown = say(c, d.shown)
 		}
-		g := c.Parent()
-		c.SetState(dom.Checked, m.Picked(i))
+		groupOff := g != nil && has(g, "disabled")
+		c.SetState(dom.Checked, m.Picked(option))
 		c.SetState(dom.Default, has(c, "selected"))
-		c.SetState(dom.Disabled, has(c, "disabled") || g.Tag() == dom.Optgroup && has(g, "disabled"))
+		c.SetState(dom.Disabled, has(c, "disabled") || groupOff)
+		option++
+	})
+}
+
+// showGroup gives the select's optgroup g, its i-th, the label it shows and its
+// disabled state, and a listbox's its label row.
+func (d *Document) showGroup(g *Node, m *control.Select, i int) {
+	if i >= len(m.Groups) {
+		return
 	}
-	i := 0
-	for _, g := range n.Children() {
-		if g.Tag() != dom.Optgroup || i >= len(m.Groups) {
-			continue
-		}
-		label, _ := g.Attr("label")
-		m.Groups[i].Shown = ""
-		if d.translator != nil {
-			m.Groups[i].Shown = layout.TranslatedAt(g, label, d.tr())
-		}
-		g.SetState(dom.Disabled, has(g, "disabled"))
-		if m.ListBox {
-			g.SetShadow(label, false)
-		}
-		i++
+	label, _ := g.Attr("label")
+	m.Groups[i].Shown = ""
+	if d.translator != nil {
+		m.Groups[i].Shown = layout.TranslatedAt(g, label, d.tr())
+	}
+	g.SetState(dom.Disabled, has(g, "disabled"))
+	if m.ListBox {
+		g.SetShadow(label, false)
 	}
 }

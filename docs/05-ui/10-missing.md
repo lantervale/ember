@@ -8,9 +8,9 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 47 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 29 |
+| [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 5 |
-| [Styles](#styles) | 88 |
+| [Styles](#styles) | 90 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -172,6 +172,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
 | a `br` with nothing but white space and floats after it | has no box (`Box()` is empty), where Chrome gives it one on its line |
 | a line of `sans-serif`, `serif` or `monospace` text in the Chrome suites | drawn with Go and Go Mono, where Chrome on macOS draws the machine's Helvetica, Times and Courier, its ascent widened by 15%: a baseline a point below Chrome's at 16, 20 or 24 px, alike at 12 and 32; a line of a face both draw matches Chrome's to the layout unit (decision 0217) |
 | a line of the machine's Courier on macOS (`ui.SystemFonts()`) | as tall as Chrome makes it on a page of it alone; on a page holding other faces Chrome's is a device pixel taller or shorter at some sizes |
@@ -284,7 +285,10 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
+| a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
+| an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
+| a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |
 | a 3D `translate`, `rotate` or `scale` (a z other than 0 or 1, an axis other than z) | refused with a warning, as the 3D functions of `transform` are ([decision 0214](../99-decisions/0214-translate-rotate-and-scale-are-their-own-values-before-transform.md)) |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
 | the seams between tiles of a repeated picture, and a gradient tiled by `background-size`'s hard stops and tile edges, under a rotation or a skew | drawn each tile alone, stepped from pixel to pixel where Chrome draws one tile picture repeated and filtered across its seams; a turned or skewed picture's, border's and border-image's own edges are anti-aliased as Chrome's ([decision 0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md)), a dashed or dotted side's and a border-image's inner edges, without `fill`, still stepped |

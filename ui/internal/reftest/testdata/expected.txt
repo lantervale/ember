@@ -6169,7 +6169,7 @@ css/css-flexbox/flexbox-basic-fieldset-vert-001.xhtml ref chrome
 css/css-flexbox/flexbox-basic-img-horiz-001.xhtml ref
 css/css-flexbox/flexbox-basic-img-vert-001.xhtml ref
 css/css-flexbox/flexbox-basic-textarea-horiz-001.xhtml ref chrome
-css/css-flexbox/flexbox-basic-textarea-vert-001.xhtml chrome
+css/css-flexbox/flexbox-basic-textarea-vert-001.xhtml ref chrome
 css/css-flexbox/flexbox-break-request-horiz-001a.html ref chrome
 css/css-flexbox/flexbox-break-request-horiz-001b.html ref chrome
 css/css-flexbox/flexbox-break-request-horiz-002a.html ref chrome
@@ -7829,6 +7829,7 @@ css/css-grid/subgrid/line-names-parent-auto-repeat-001.html ref chrome
 css/css-grid/subgrid/orthogonal-writing-mode-001.html ref
 css/css-grid/subgrid/orthogonal-writing-mode-003.html ref
 css/css-grid/subgrid/orthogonal-writing-mode-004.html ref
+css/css-grid/subgrid/orthogonal-writing-mode-005.html ref
 css/css-grid/subgrid/orthogonal-writing-mode-006.html ref chrome
 css/css-grid/subgrid/overflow-hidden-does-not-prohibit-subgrid.html ref chrome
 css/css-grid/subgrid/percentage-track-sizing.html ref chrome

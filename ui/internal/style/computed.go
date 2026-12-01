@@ -55,12 +55,20 @@ func Initial() Computed {
 		},
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
+			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
+			BorderImage:       Image{Slice: WholeSlice()},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
 				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
 			},
 			MaskBoxImage: MaskBoxImage{
 				Image: Image{Fill: true},
+				Width: Sides[ImageWidth]{
+					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+				},
+			},
+			MaskBorder: MaskBoxImage{
 				Width: Sides[ImageWidth]{
 					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
 					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
@@ -184,11 +192,17 @@ type Box struct {
 	// tall its capitals stand (0 for normal), and how many it sinks.
 	InitialLetter InitialLetter
 	Clear         Clear
+	// WhiteSpaceTrim is white-space-trim, its discard keywords in order,
+	// "" for none; nothing trims by it yet.
+	WhiteSpaceTrim string
 	// VerticalAlign is vertical-align: where an inline-level box stands on its line, or
 	// a table cell's content in the cell. VerticalShift is how far up an AlignLength
 	// raises it, its percentage of the box's own line height.
 	VerticalAlign VerticalAlign
 	VerticalShift Length
+	// Baseline is alignment-baseline, baseline-source and baseline-shift;
+	// nothing lays them out yet beside vertical-align.
+	Baseline Baseline
 	// Inset is top, right, bottom, left; Auto where unset.
 	Inset Sides[Length]
 	// Anchoring is the anchor positioning properties.
@@ -196,10 +210,12 @@ type Box struct {
 	Size      Size[Length]
 	MinSize   Size[Length]
 	MaxSize   Size[Length]
-	// AspectRatio is width over height, 0 for auto.
-	AspectRatio float32
-	Margin      Sides[Length]
-	Padding     Sides[Length]
+	// AspectRatio is aspect-ratio.
+	AspectRatio Ratio
+	// ContainIntrinsic is contain-intrinsic-width and -height.
+	ContainIntrinsic Size[IntrinsicSize]
+	Margin           Sides[Length]
+	Padding          Sides[Length]
 	// Border is the used border widths: 0 where border-style is none.
 	Border   Sides[float32]
 	Overflow Size[Overflow]
@@ -242,9 +258,18 @@ type Box struct {
 	// column-gap is Gap.Width.
 	ColumnCount int
 	ColumnWidth Length
+	// ColumnHeight is column-height: auto, or how tall each row of
+	// columns is; ColumnWrap is column-wrap: whether the columns that
+	// don't fit go on to a new row of them.
+	ColumnHeight Length
+	ColumnWrap   ColumnWrap
 	// ColumnFillAuto is column-fill: auto: columns fill in turn, not
 	// balanced.
 	ColumnFillAuto bool
+	// ColumnRuleInsets and RowRuleInsets are how far the column and the
+	// row rules' ends are pulled in (CSS Gaps).
+	ColumnRuleInsets RuleInsets
+	RowRuleInsets    RuleInsets
 	// ColumnSpanAll is column-span: all: a block of a multi-column
 	// container shown across all its columns, cutting them in rows.
 	ColumnSpanAll bool
@@ -259,6 +284,11 @@ type Box struct {
 	ContainerType        ContainerType
 	ContainerNames       []string
 	ContainerScrollState bool
+	// Contain is contain: the containments the element takes.
+	Contain Containment
+	// ContentVisibility is content-visibility: whether the element's
+	// contents are laid out and drawn.
+	ContentVisibility ContentVisibility
 	// Snap is the scroll-snap properties, scroll-padding, scroll-margin,
 	// scroll-behavior and overscroll-behavior.
 	Snap Snap
@@ -323,6 +353,28 @@ const (
 	ContainerNormal ContainerType = iota
 	ContainerInlineSize
 	ContainerSize
+)
+
+// Containment is contain's set: size or inline-size, layout, style and
+// paint.
+type Containment uint8
+
+const (
+	ContainSize Containment = 1 << iota
+	ContainInlineSize
+	ContainLayout
+	ContainStyle
+	ContainPaint
+)
+
+// ContentVisibility is content-visibility. Hidden skips the element's
+// contents, the element then sized as with contain: size.
+type ContentVisibility uint8
+
+const (
+	ContentVisible ContentVisibility = iota
+	ContentAuto
+	ContentHidden
 )
 
 // Multicol reports a multi-column container.
@@ -489,6 +541,23 @@ type GridArea struct {
 	Row, Column [2]int
 }
 
+// LanesDirection is grid-lanes-direction: normal, or the axis a
+// grid-lanes container's lanes run along, with its tracks and its fill
+// each reversed or not.
+type LanesDirection struct {
+	Normal       bool
+	Row          bool
+	TrackReverse bool
+	FillReverse  bool
+}
+
+// FitTolerance is fit-tolerance: normal, infinite, or a length.
+type FitTolerance struct {
+	Normal   bool
+	Infinite bool
+	Length   Length
+}
+
 type GridFlow uint8
 
 const (
@@ -506,6 +575,11 @@ type Grid struct {
 	AutoColumns []Track
 	AutoRows    []Track
 	Flow        GridFlow
+	// Lanes is grid-lanes-direction, LanesDense grid-lanes-pack: dense,
+	// and FitTolerance fit-tolerance, for a grid-lanes container.
+	Lanes        LanesDirection
+	LanesDense   bool
+	FitTolerance FitTolerance
 	// Subgrid is grid-template-columns (Width) and grid-template-rows
 	// (Height) being subgrid: that axis's entries are then the names of its
 	// lines, each a bracket or a repeat() of them (Count, AutoFill), Names
@@ -841,6 +915,59 @@ type TextBoxEdge struct {
 // inherits as a percentage of its own.
 type Spacing struct{ Px, Percent float32 }
 
+// HyphenLimit is one of hyphenate-limit-chars' numbers: auto, or a
+// count of characters.
+type HyphenLimit struct {
+	Auto bool
+	N    int
+}
+
+// HyphenChars is hyphenate-limit-chars: the word, before and after
+// limits, of which Count are said, the others following from them.
+type HyphenChars struct {
+	Limits [3]HyphenLimit
+	Count  int
+}
+
+// HyphenLines is hyphenate-limit-lines: N lines in a row at most end
+// with a hyphen, none at all for NoLimit.
+type HyphenLines struct {
+	N       int
+	NoLimit bool
+}
+
+// Hyphenation is how words break with hyphens: hyphens, and
+// hyphenate-character as getComputedStyle writes it, then the limits of
+// hyphenate-limit-chars and hyphenate-limit-lines. Nothing hyphenates
+// yet.
+type Hyphenation struct {
+	Hyphens   string
+	Character string
+	Chars     HyphenChars
+	Lines     HyphenLines
+}
+
+// FontMetric is the measure of a font font-size-adjust keeps in
+// proportion to its size.
+type FontMetric uint8
+
+const (
+	ExHeight FontMetric = iota
+	CapHeight
+	ChWidth
+	IcWidth
+	IcHeight
+)
+
+// FontSizeAdjust is font-size-adjust: none while !Set, else Value is the
+// ratio of Metric to the font size, a from-font worked out of the
+// element's font.
+type FontSizeAdjust struct {
+	Set    bool
+	Metric FontMetric
+	Value  float32
+}
+
 // WordSeparator reports whether word-spacing follows r: a space or a
 // no-break space, the two Chrome widens.
 func WordSeparator(r rune) bool { return r == ' ' || r == '\u00a0' }
@@ -948,9 +1075,18 @@ type Text struct {
 	LineHeight      LineHeight
 	LetterSpacing   Spacing
 	WordSpacing     Spacing
+	Hyphenation     Hyphenation
+	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
-	WhiteSpace      WhiteSpace
+	// AlignLast is text-align-last and Justify text-justify, each its
+	// computed keyword; nothing lays them out yet.
+	AlignLast string
+	Justify   string
+	// DominantBaseline is dominant-baseline, its computed keyword; nothing
+	// lays it out yet.
+	DominantBaseline string
+	WhiteSpace       WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.
@@ -1189,6 +1325,77 @@ func (t *Text) WrapsAnywhere() bool { return t.BreakWord || t.WordBreak == WordB
 // widths: overflow-wrap: anywhere, word-break: break-word.
 func (t *Text) MinAnywhere() bool { return t.BreakAnywhere || t.WordBreak == WordBreakBreakWord }
 
+// RuleBreak is where a gap rule is cut (CSS Gaps): normal, none or
+// intersection.
+type RuleBreak uint8
+
+const (
+	RuleBreakNormal RuleBreak = iota
+	RuleBreakNone
+	RuleBreakIntersection
+)
+
+// RuleItems is beside which items a gap rule shows (CSS Gaps): normal,
+// all, around or between.
+type RuleItems uint8
+
+const (
+	RuleItemsNormal RuleItems = iota
+	RuleItemsAll
+	RuleItemsAround
+	RuleItemsBetween
+)
+
+// RuleInset is how far one end of a gap rule is pulled in (CSS Gaps): a
+// length, or a percentage of the crossing gap, or overlap-join.
+type RuleInset struct {
+	Length      Length
+	OverlapJoin bool
+}
+
+// RuleInsets are the insets of a gap rule's ends: at the container's
+// edges (its caps) and where it meets a crossing gap (its junctions), at
+// its start and at its end.
+type RuleInsets struct {
+	CapStart, CapEnd, JunctionStart, JunctionEnd RuleInset
+}
+
+// RuleList is a gap rule list's values (CSS Gaps): those before its
+// repeat(auto, …), the auto repeat's own, and those after it, each
+// repeat() of a number of times written out. A list without an auto
+// repeat has all its values in Leading.
+type RuleList[T comparable] struct {
+	Leading, Auto, Trailing []T
+}
+
+// Empty reports whether l holds no value.
+func (l RuleList[T]) Empty() bool {
+	return len(l.Leading) == 0 && len(l.Auto) == 0 && len(l.Trailing) == 0
+}
+
+// First is the value the first rule is drawn with.
+func (l RuleList[T]) First() T {
+	if len(l.Leading) > 0 {
+		return l.Leading[0]
+	}
+	return l.Auto[0]
+}
+
+func (l RuleList[T]) Equal(o RuleList[T]) bool {
+	return sameSlice(l.Leading, o.Leading) &&
+		sameSlice(l.Auto, o.Auto) &&
+		sameSlice(l.Trailing, o.Trailing)
+}
+
+// ColumnWrap is column-wrap: auto, nowrap, or wrap.
+type ColumnWrap uint8
+
+const (
+	ColumnWrapAuto ColumnWrap = iota
+	ColumnWrapNowrap
+	ColumnWrapWrap
+)
+
 type BorderStyle uint8
 
 const (
@@ -1223,12 +1430,26 @@ type Shadow struct {
 	CurrentColor bool
 }
 
+// ImageSlice is one side of a border image's slice: a number of the
+// picture's pixels, or, Pct, a percentage of its size.
+type ImageSlice struct {
+	V   float32
+	Pct bool
+}
+
+// WholeSlice is a slice of 100% all round: the whole picture, as
+// border-image-slice is at first.
+func WholeSlice() Sides[ImageSlice] {
+	whole := ImageSlice{V: 100, Pct: true}
+	return All(whole)
+}
+
 // Image is a background-image or border-image source by name, with
 // border-image's slice for nine-patches, or a background's
 // linear-gradient().
 type Image struct {
 	Source string
-	Slice  Sides[float32]
+	Slice  Sides[ImageSlice]
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
@@ -1360,10 +1581,14 @@ type Look struct {
 	// and the other lists their longhands' as written: layer i takes item
 	// i of each, a list shorter than the pictures starting again and a
 	// longer one cut; nil is the initial value alone (BackgroundLayer).
-	BackgroundImages      []Image
-	BackgroundSizes       []BackgroundSize
-	BackgroundRepeats     []BackgroundRepeat
-	BackgroundPositions   []BackgroundPosition
+	BackgroundImages  []Image
+	BackgroundSizes   []BackgroundSize
+	BackgroundRepeats []BackgroundRepeat
+	// BackgroundPositionsX and BackgroundPositionsY are
+	// background-position's longhands: their layers' X and FromRight, Y
+	// and FromBottom.
+	BackgroundPositionsX  []BackgroundPosition
+	BackgroundPositionsY  []BackgroundPosition
 	BackgroundAttachments []BackgroundAttachment
 	// BackgroundOrigins are background-origin's boxes, the box a picture
 	// is placed in (the padding box when InitialBox), and BackgroundClips
@@ -1391,9 +1616,30 @@ type Look struct {
 	// border image is, over the border box grown by its outset, whose
 	// alpha the element shows through with its mask's layers.
 	MaskBoxImage MaskBoxImage
+	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
+	// slice without fill by default, and MaskBorderLuminance its mode:
+	// computed and animated, not yet drawn.
+	MaskBorder          MaskBoxImage
+	MaskBorderLuminance bool
 	// ClipPath is clip-path: the shape the element and all it holds are
 	// painted and hit in (decision 0119).
 	ClipPath ClipPath
+	// ShapeOutside is shape-outside: the shape a float's neighbours
+	// wrap round, in its margin box when Box is unset; none for an
+	// image. It is computed and animated, but lines still wrap round a
+	// float's margin box. ShapeMargin and ShapeImageThreshold are
+	// shape-margin and shape-image-threshold.
+	ShapeOutside        ClipPath
+	ShapeMargin         Length
+	ShapeImageThreshold float32
+	// OffsetPath, OffsetDistance, OffsetPosition, OffsetAnchor and
+	// OffsetRotate are Motion Path's offset-*: computed and animated,
+	// but the box is not yet moved along its path.
+	OffsetPath     OffsetPath
+	OffsetDistance Length
+	OffsetPosition OffsetPlace
+	OffsetAnchor   OffsetPlace
+	OffsetRotate   OffsetRotation
 	// Clip is clip, read on absolutely and fixed positioned boxes alone.
 	Clip ClipRect
 	// ObjectFit and ObjectPosition place a replaced element's picture
@@ -1417,7 +1663,10 @@ type Look struct {
 	// edges are drawn, side by side.
 	BorderImageWidth Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
-	Radius        Corners[Size[Length]]
+	Radius Corners[Size[Length]]
+	// CornerShapes are corner-shape: each corner's superellipse exponent,
+	// 1 a round corner, infinite a square one.
+	CornerShapes  Corners[float32]
 	Shadows       []Shadow
 	OutlineWidth  float32
 	OutlineStyle  BorderStyle
@@ -1428,7 +1677,31 @@ type Look struct {
 	ColumnRuleWidth float32
 	ColumnRuleStyle BorderStyle
 	ColumnRuleColor color.Color
-	Opacity         float32
+	// RowRule* are row-rule: the line drawn between the rows of a
+	// container. Each is the first value of its list, as ColumnRule*.
+	RowRuleWidth float32
+	RowRuleStyle BorderStyle
+	RowRuleColor color.Color
+	// ColumnRuleWidths, RowRuleWidths, ColumnRuleColors and
+	// RowRuleColors are the whole lists of the gap rules' widths and
+	// colours, as transitions and animations move them; empty where a
+	// list is its first value alone.
+	ColumnRuleWidths RuleList[float32]
+	RowRuleWidths    RuleList[float32]
+	ColumnRuleColors RuleList[color.Color]
+	RowRuleColors    RuleList[color.Color]
+	// ColumnRuleBreak and RowRuleBreak are column-rule-break and
+	// row-rule-break: where a gap rule is cut.
+	ColumnRuleBreak RuleBreak
+	RowRuleBreak    RuleBreak
+	// ColumnRuleItems and RowRuleItems are column-rule-visibility-items and
+	// row-rule-visibility-items: beside which items a gap rule shows.
+	ColumnRuleItems RuleItems
+	RowRuleItems    RuleItems
+	// ColumnOverRow is rule-overlap: column-over-row, the column rules
+	// drawn over the row rules where they cross.
+	ColumnOverRow bool
+	Opacity       float32
 	// Visible is visibility: visible, and Collapse visibility: collapse,
 	// which takes a table's row or column out with its room.
 	Visible  bool
@@ -1448,6 +1721,13 @@ type Look struct {
 	// TransformOrigin (percentages of the border box).
 	Transform       []TransformOp
 	TransformOrigin Size[Length]
+	// TransformOriginZ is transform-origin's z in pixels, Perspective
+	// perspective (none when auto) and PerspectiveOrigin
+	// perspective-origin: computed and animated, drawing nothing, as ui
+	// draws no depth (decision 0267).
+	TransformOriginZ  float32
+	Perspective       Length
+	PerspectiveOrigin Size[Length]
 	// Translate, Rotate and Scale are the individual transform
 	// properties, applied in that order before Transform.
 	Translate Translation
@@ -1474,34 +1754,62 @@ const (
 	Rotate
 	Skew
 	Matrix
+	// Perspective is perspective(A[0] pixels), none at zero, and
+	// Matrix3D matrix3d(M…).
+	Perspective
+	Matrix3D
 )
 
 // TransformOp is one transform function: translate(X, Y) with lengths of
-// the border box, scale(A[0], A[1]), rotate(A[0] radians), skew(A[0],
-// A[1] radians) or matrix(A…).
+// the border box, scale(A[0], A[1]), rotate(A[0] radians) about Axis,
+// skew(A[0], A[1] radians), matrix(A…), perspective(A[0]) or
+// matrix3d(M…). Depth is a translation's z in pixels, or a scale's z
+// factor less one, so that the zero value moves and scales nothing along
+// z; an Axis of zero is z. What moves the box out of the page is drawn
+// flattened onto it, perspective left out (decision 0267).
 type TransformOp struct {
-	Kind TransformKind
-	X, Y Length
-	A    [6]float32
+	Kind  TransformKind
+	X, Y  Length
+	A     [6]float32
+	Depth float32
+	Axis  [3]float32
+	M     [16]float32
 }
 
-// Translation is translate: X and Y, lengths of the border box; none
-// unless Set.
+// Translation is translate: X and Y, lengths of the border box, and Z
+// in pixels, which moves the box towards the viewer and so draws
+// nothing; none unless Set.
 type Translation struct {
 	X, Y Length
+	Z    float32
 	Set  bool
 }
 
-// Rotation is rotate about the z axis by Deg degrees; none unless Set.
+// Rotation is rotate by Deg degrees about Axis, as written: (0, 0, 1) for
+// z, the one turn drawn as such; about another axis the box is drawn
+// flattened onto the page, as seen without perspective. None unless Set.
 type Rotation struct {
-	Deg float32
-	Set bool
+	Deg  float32
+	Axis [3]float32
+	Set  bool
 }
 
-// Scaling is scale: X and Y factors; none unless Set.
+// AboutZ is a rotation of deg degrees about the z axis.
+func AboutZ(deg float32) Rotation {
+	return Rotation{Deg: deg, Axis: [3]float32{0, 0, 1}, Set: true}
+}
+
+// Flat is r drawn on the page: its turn about its axis seen along z,
+// what is left of the box in x and y.
+func (r Rotation) Flat() geom.Transform2D {
+	return flatRotation(r.Axis, r.Deg)
+}
+
+// Scaling is scale: X, Y and Z factors, Z drawing nothing; none unless
+// Set.
 type Scaling struct {
-	X, Y float32
-	Set  bool
+	X, Y, Z float32
+	Set     bool
 }
 
 // Transformed reports whether transform, translate, rotate or scale is
@@ -1527,7 +1835,7 @@ func (s *Computed) TransformAt(at, size geom.Vec2) geom.Transform2D {
 		m = m.Mul(TransformOp{Kind: Translate, X: t.X, Y: t.Y}.At(size))
 	}
 	if r := s.Rotate; r.Set {
-		m = m.Mul(TransformOp{Kind: Rotate, A: [6]float32{r.Deg * math.Pi / 180}}.At(size))
+		m = m.Mul(r.Flat())
 	}
 	if k := s.Scale; k.Set {
 		m = m.Mul(TransformOp{Kind: ScaleOp, A: [6]float32{k.X, k.Y}}.At(size))
@@ -1549,11 +1857,18 @@ func (op TransformOp) At(size geom.Vec2) geom.Transform2D {
 	case ScaleOp:
 		return geom.Transform2D{X: geom.V2(a[0], 0), Y: geom.V2(0, a[1])}
 	case Rotate:
-		return geom.Transform2DFrom(geom.Vec2{}, a[0], 0, geom.V2(1, 1))
+		if op.Axis == ([3]float32{}) {
+			return geom.Transform2DFrom(geom.Vec2{}, a[0], 0, geom.V2(1, 1))
+		}
+		return flatRotation(op.Axis, a[0]*180/math.Pi)
 	case Skew:
 		return geom.Transform2D{X: geom.V2(1, geom.Tan(a[1])), Y: geom.V2(geom.Tan(a[0]), 1)}
 	case Matrix:
 		return geom.Transform2D{X: geom.V2(a[0], a[1]), Y: geom.V2(a[2], a[3]), Origin: geom.V2(a[4], a[5])}
+	case Matrix3D:
+		m := op.M
+		return geom.Transform2D{X: geom.V2(m[0], m[1]), Y: geom.V2(m[4], m[5]), Origin: geom.V2(m[12], m[13])}
+	case Perspective:
 	}
 	return geom.Identity2D()
 }
@@ -1639,6 +1954,7 @@ const (
 	DecorationCurrent
 	ColumnRuleCurrent
 	StrokeCurrent
+	RowRuleCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -1649,6 +1965,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		BorderBottomCurrent: &s.BorderColor.Bottom, BorderLeftCurrent: &s.BorderColor.Left,
 		OutlineCurrent: &s.OutlineColor, DecorationCurrent: &s.TextDecoration.Color,
 		ColumnRuleCurrent: &s.ColumnRuleColor, StrokeCurrent: &s.TextStroke.Color,
+		RowRuleCurrent: &s.RowRuleColor,
 	} {
 		if s.CurrentColor&f != 0 {
 			*p = c
@@ -1905,7 +2222,7 @@ func (l *Look) BackgroundLayer(i int) BackgroundLayer {
 		Image:      layerItem(l.BackgroundImages, i, Image{}),
 		Size:       layerItem(l.BackgroundSizes, i, BackgroundSize{}),
 		Repeat:     layerItem(l.BackgroundRepeats, i, BackgroundRepeat{}),
-		Position:   layerItem(l.BackgroundPositions, i, TopLeft),
+		Position:   l.backgroundPosition(i),
 		Attachment: layerItem(l.BackgroundAttachments, i, AttachScroll),
 		Origin:     layerItem(l.BackgroundOrigins, i, InitialBox),
 		Clip:       layerItem(l.BackgroundClips, i, InitialBox),
@@ -1944,7 +2261,18 @@ func (l *Look) MaskLayer(i int) MaskLayer {
 // maskPosition is layer i's position: its X of one longhand's list, its
 // Y of the other's.
 func (l *Look) maskPosition(i int) BackgroundPosition {
-	x, y := layerItem(l.MaskPositionsX, i, TopLeft), layerItem(l.MaskPositionsY, i, TopLeft)
+	return joinAxes(l.MaskPositionsX, l.MaskPositionsY, i)
+}
+
+// backgroundPosition is the background's layer i's position, its axes
+// from background-position-x and -y.
+func (l *Look) backgroundPosition(i int) BackgroundPosition {
+	return joinAxes(l.BackgroundPositionsX, l.BackgroundPositionsY, i)
+}
+
+// joinAxes is layer i's position, its X from xs and its Y from ys.
+func joinAxes(xs, ys []BackgroundPosition, i int) BackgroundPosition {
+	x, y := layerItem(xs, i, TopLeft), layerItem(ys, i, TopLeft)
 	return BackgroundPosition{X: x.X, FromRight: x.FromRight, Y: y.Y, FromBottom: y.FromBottom}
 }
 
@@ -2115,3 +2443,18 @@ func (r Resize) Physical(m WritingMode) Resize {
 // Width and Height report whether r lets the user drag that size.
 func (r Resize) Width() bool  { return r == ResizeBoth || r == ResizeHorizontal }
 func (r Resize) Height() bool { return r == ResizeBoth || r == ResizeVertical }
+
+// Baseline is how an inline-level box lines up on its parent's
+// baselines: alignment-baseline and baseline-source, their computed
+// keywords, and baseline-shift.
+type Baseline struct {
+	Alignment string
+	Source    string
+	Shift     BaselineShift
+}
+
+// BaselineShift is baseline-shift: a keyword, or "" and a length.
+type BaselineShift struct {
+	Word   string
+	Length Length
+}

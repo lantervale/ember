@@ -1,0 +1,43 @@
+package layout_test
+
+import (
+	"testing"
+	"testing/fstest"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+// TestPhysicalAnchorInsetsIgnoreTheBoxsWritingMode checks that left, top,
+// right and bottom set by anchor() place a box the same whatever its own
+// writing mode and direction, as Chrome does.
+func TestPhysicalAnchorInsetsIgnoreTheBoxsWritingMode(t *testing.T) {
+	const page = `body { margin: 0 }
+.c { position: relative; width: 600px; height: 400px }
+.a1 { anchor-name: --a1; margin: 100px 0 0 100px; width: 100px; height: 100px }
+.a2 { anchor-name: --a2; margin: 100px 0 0 500px; width: 100px; height: 100px }
+.t { position: absolute; left: anchor(--a1 right); top: anchor(--a1 bottom);
+  right: anchor(--a2 left); bottom: anchor(--a2 top) }`
+	for _, mode := range []string{
+		"horizontal-tb; direction: ltr",
+		"horizontal-tb; direction: rtl",
+		"vertical-lr; direction: ltr",
+		"vertical-lr; direction: rtl",
+		"vertical-rl; direction: ltr",
+		"vertical-rl; direction: rtl",
+	} {
+		target := ui.Div(ui.Class("t"), ui.Style("writing-mode: "+mode))
+		container := ui.Div(ui.Class("c"),
+			ui.Div(ui.Class("a1")),
+			ui.Div(ui.Class("a2")),
+			target)
+		d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+		d.Body().Append(container)
+
+		d.Layout(geom.V2(800, 600))
+
+		assert.Equal(t, geom.Rect{X: 200, Y: 200, W: 300, H: 100}, target.Box(), mode)
+	}
+}

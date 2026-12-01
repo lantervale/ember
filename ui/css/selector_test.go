@@ -1,6 +1,8 @@
 package css //nolint:testpackage // holds the unexported el helper the other tests use
 
 import (
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -132,8 +134,8 @@ func TestMatches(t *testing.T) {
 }
 
 func TestParseSelectorsErrors(t *testing.T) {
-	for _, src := range []string{"", "p,", ".", "p span > ", "p ~ ", "+ p", "[x^y]", "[x=y z]", "[x=y s]", "[x^=]", "[=y]",
-		"[x=]", "p|span",
+	for _, src := range []string{"", "p,", ".", "p span > ", "p ~ ", "+ p", "[x^y]", "[x=y z]", "[x=y s i]", "[x^=]",
+		"[=y]", "[x=]", "p|span",
 		":hover()", ":not()", "p::nope", "p::before:hover", "p::before span", "p::after::before", "p:: before", "p.b#1x",
 		"blink"} {
 		if _, err := ParseSelectors(src); err == nil {
@@ -206,5 +208,125 @@ func TestLinkMatchesWhatHasAnHrefAndVisitedNothing(t *testing.T) {
 	sels, err := ParseSelectors("footer a:link, footer a:visited")
 	if err != nil || len(sels) != 2 {
 		t.Fatalf("a rule naming :visited is kept: %v", err)
+	}
+}
+
+func TestHeadingMatchesAHeadingByItsLevel(t *testing.T) {
+	h1 := el(dom.H1, "h1")
+	h3 := el(dom.H3, "h3")
+	p := el(dom.P, "p")
+	p.SetAttr("role", "heading")
+	shifted := el(dom.H2, "shifted")
+	reset := el(dom.H1, "reset")
+	reset.SetAttr("headingoffset", "1")
+	reset.SetAttr("headingreset", "")
+	inReset := with(el(dom.Div, ""), reset)
+	inReset.SetAttr("headingoffset", "3")
+	clamped := el(dom.H6, "clamped")
+	outer := with(el(dom.Div, ""), shifted, inReset)
+	outer.SetAttr("headingoffset", "2")
+	big := with(el(dom.Div, ""), clamped)
+	big.SetAttr("headingoffset", "8")
+	negative := with(el(dom.Div, ""), h3)
+	negative.SetAttr("headingoffset", "-3")
+	with(el(dom.Div, ""), h1, p, outer, big, negative)
+
+	for _, c := range []struct {
+		sel  string
+		e    *dom.Node
+		want bool
+	}{
+		{":heading", h1, true},
+		{":heading", p, false},
+		{":heading(1)", h1, true},
+		{":heading(2)", h1, false},
+		{":heading(0, 1, 2)", h1, true},
+		{":heading(3)", h3, true},
+		{":heading(4)", shifted, true},
+		{":heading(2)", reset, true},
+		{":heading(9)", clamped, true},
+		{"h1:heading(1)", h1, true},
+	} {
+		if got := mustSelector(t, c.sel).Matches(c.e); got != c.want {
+			t.Errorf("%s on #%s: %v, want %v", c.sel, c.e.ID(), got, c.want)
+		}
+	}
+}
+
+func TestHeadingTakesLevelsAsIntegers(t *testing.T) {
+	for _, src := range []string{":heading", ":heading(2)", ":heading(99999)", ":heading(0, 1, 2)", ":heading(-1)"} {
+		if got := mustSelector(t, src).String(); got != src {
+			t.Errorf("%s reads back as %s", src, got)
+		}
+	}
+	for _, src := range []string{":heading()", ":heading(1.0)", ":heading(n)", ":heading(odd)", ":heading(2n+1)",
+		":heading(2, 3n)", ":heading(2 of .foo)", ":heading(calc(1))", ":heading(1 2)", ":heading(1,)"} {
+		if _, err := ParseSelectors(src); err == nil {
+			t.Errorf("%s is read, want it refused", src)
+		}
+	}
+	if got := mustSelector(t, ":heading(1)").Specificity; got != (Specificity{0, 1, 0}) {
+		t.Errorf(":heading(1) weighs %v, want a class", got)
+	}
+}
+
+func TestAPartTakesTheClassesAndElementsItMayHave(t *testing.T) {
+	for _, src := range []string{"::part(foo):focus", "::part(foo):hover", "::part(foo)::before",
+		"::part(foo)::first-letter", "::part(foo)::file-selector-button", "::part(foo):is(:focus)",
+		"::part(foo):lang(en)", "::part(foo):dir(ltr)", "::part(foo):disabled", "::part(foo):checked",
+		"::part(foo):is(ul)", "::part(foo):where(nav ul)", "div::part(foo):hover::after"} {
+		s := mustSelector(t, src)
+		if got := s.String(); !strings.HasSuffix(got, src) {
+			t.Errorf("%s reads back as %s", src, got)
+		}
+		if s.PseudoElement != "part" {
+			t.Errorf("%s is of ::%s, want ::part", src, s.PseudoElement)
+		}
+	}
+	for _, src := range []string{"::part(foo):has(li)", "::part(foo) + ::part(bar)", "::part(foo):first-child",
+		"::part(foo):nth-child(2)", "::part(foo).a", "::part(foo)[a]", "::part(foo) div", "::part(foo):empty",
+		"::part(foo)::before:hover", "::part(foo):no-such-class"} {
+		if _, err := ParseSelectors(src); err == nil {
+			t.Errorf("%s is read, want it refused", src)
+		}
+	}
+}
+
+func TestAnAttributeSelectorTakesANamespaceAndTheSFlag(t *testing.T) {
+	e := el(dom.Div, "")
+	e.SetAttr("foo", "BAR")
+	e.SetAttr("align", "LEFT")
+	e.SetAttr("lang", "en-GB")
+	for _, c := range []struct {
+		sel  string
+		want bool
+	}{
+		{"[*|foo='bar' i]", true},
+		{"[*|foo='BAR' s]", true},
+		{"[|foo='BAR']", true},
+		{"[foo='bar' s]", false},
+		{"[align='left']", true},
+		{"[align='left' s]", false},
+		{"[align='LEFT' S]", true},
+		{"[lang|='en']", true},
+		{"[*|lang|='en']", true},
+		{"*|div[foo]", true},
+		{"*|*[foo]", true},
+	} {
+		if got := mustSelector(t, c.sel).Matches(e); got != c.want {
+			t.Errorf("%s: %v, want %v", c.sel, got, c.want)
+		}
+	}
+	for _, src := range []string{"[x|foo]", "[x|foo='bar' i]", "x|div", "|div", "x|*"} {
+		_, err := ParseSelectors(src)
+		var unread *SelectorError
+		if !errors.As(err, &unread) || !unread.unmatched {
+			t.Errorf("%s: %v, want it read as matching nothing", src, err)
+		}
+	}
+	for _, src := range []string{"[foo='bar' j]", "[foo='bar' i s]", "[*foo]", "[*|]", "[|]", "[foo|]"} {
+		if _, err := ParseSelectors(src); err == nil {
+			t.Errorf("%s is read, want it refused", src)
+		}
 	}
 }

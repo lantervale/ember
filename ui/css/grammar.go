@@ -142,7 +142,6 @@ var (
 	marginLP      = dimTerm(allowPercent | allowAnchorSize)
 	anchorSizeLP  = dimTerm(allowPercent | nonNegative | allowAnchorSize)
 	number        = dimTerm(allowNumber | nonNegative | noLength)
-	intrinsic     = words("min-content", "max-content", "fit-content")
 	boxSizes      = words("min-content", "max-content", "fit-content", "stretch")
 	colorTerm     = term(func(c Component) error {
 		if isWord(c, "currentcolor") {
@@ -178,6 +177,14 @@ var (
 			return nil
 		}
 		return fmt.Errorf("expected an integer of 1 or more, found %q", c.String())
+	})
+	// positiveWhole is an integer of 1 or more, or a math function of
+	// numbers, which computes rounded to the nearest integer, 1 at least.
+	positiveWhole = term(func(c Component) error {
+		if c.Kind == Function {
+			return wholeNumber(c)
+		}
+		return positiveInteger(c)
 	})
 	// breakWords are break-before's and break-after's: only avoid, avoid-column and column
 	// act, between columns.
@@ -370,15 +377,19 @@ func splitOn(v []Component, sep func(Component) bool) [][]Component {
 
 //nolint:gochecknoglobals,goconst // the properties' grammar
 var checks = map[string]check{
-	"container-type":         checkContainerType,
-	"container-name":         checkContainerName,
-	"anchor-name":            checkDashedList(false),
-	"anchor-scope":           checkDashedList(true),
-	"position-anchor":        checkPositionAnchor,
-	"position-area":          checkPositionArea,
-	"position-try-order":     checkTryOrder,
-	"position-try-fallbacks": checkTryFallbacks,
-	"position-visibility":    checkPositionVisibility,
+	"container-type":           checkContainerType,
+	"container-name":           checkContainerName,
+	"anchor-name":              checkDashedList(false),
+	"anchor-scope":             checkDashedList(true),
+	"position-anchor":          checkPositionAnchor,
+	"position-area":            checkPositionArea,
+	propContain:                checkContain,
+	propContentVisibility:      single(words(kwVisible, kwAuto, kwHidden)),
+	propContainIntrinsicWidth:  checkIntrinsicSize,
+	propContainIntrinsicHeight: checkIntrinsicSize,
+	"position-try-order":       checkTryOrder,
+	"position-try-fallbacks":   checkTryFallbacks,
+	"position-visibility":      checkPositionVisibility,
 	"display": single(words("block", "inline", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "none",
 		"contents", "list-item", "flow-root", "table", "inline-table", "table-row", "table-cell", "table-row-group",
 		"table-header-group", "table-footer-group", "table-column", "table-column-group", "table-caption",
@@ -413,6 +424,10 @@ var checks = map[string]check{
 	"border-bottom-color":        single(colorTerm),
 	"border-left-color":          single(colorTerm),
 	"border-top-left-radius":     single(sizeLP),
+	"corner-top-left-shape":      single(term(cornerShape)),
+	"corner-top-right-shape":     single(term(cornerShape)),
+	"corner-bottom-right-shape":  single(term(cornerShape)),
+	"corner-bottom-left-shape":   single(term(cornerShape)),
 	"border-top-right-radius":    single(sizeLP),
 	"border-bottom-right-radius": single(sizeLP),
 	"border-bottom-left-radius":  single(sizeLP),
@@ -437,43 +452,64 @@ var checks = map[string]check{
 	"justify-items":   justifyItems.check,
 	"justify-self":    justifySelf.check,
 
-	"grid-template-columns":     checkTracks,
-	"grid-template-rows":        checkTracks,
-	"grid-template-areas":       checkTemplateAreas,
-	"grid-column-start":         checkGridLine,
-	"grid-column-end":           checkGridLine,
-	"grid-row-start":            checkGridLine,
-	"grid-row-end":              checkGridLine,
-	"grid-auto-columns":         repeated(trackSize, 64),
-	"grid-auto-rows":            repeated(trackSize, 64),
-	"grid-auto-flow":            checkAutoFlow,
-	"order":                     single(wholeNumber),
-	"column-count":              single(either(positiveInteger, words("auto"))),
-	"column-width":              single(either(dimTerm(nonNegative), words("auto"))),
-	"column-fill":               single(words("balance", "auto")),
-	"column-span":               single(words("none", kwAll)),
-	"column-rule-width":         single(borderWidth),
-	"column-rule-style":         single(borderStyle),
-	"column-rule-color":         single(colorTerm),
-	"break-inside":              single(words("auto", "avoid", "avoid-column", "avoid-page")),
-	"break-before":              single(words(breakWords...)),
-	"break-after":               single(words(breakWords...)),
-	"orphans":                   single(positiveInteger),
-	"line-clamp":                checkLineClamp,
-	"-webkit-line-clamp":        single(either(positiveInteger, words("none"))),
-	"-webkit-box-orient":        single(words("horizontal", "vertical", "inline-axis", "block-axis")),
-	"-webkit-box-pack":          single(words("start", "end", "center", kwJustify)),
-	"-webkit-box-align":         single(words("start", "end", "center", "baseline", "stretch")),
-	"-webkit-box-direction":     single(words("normal", "reverse")),
-	"-webkit-box-flex":          single(number),
-	"-webkit-box-ordinal-group": single(positiveInteger),
-	"widows":                    single(positiveInteger),
-	"aspect-ratio":              checkAspectRatio,
-	"overflow-x":                single(words("visible", "hidden", "clip", "auto", "scroll")),
-	"overflow-y":                single(words("visible", "hidden", "clip", "auto", "scroll")),
-	"position":                  single(words("static", "relative", "absolute", "fixed", "sticky")),
-	"float":                     single(words("none", "left", "right", "inline-start", "inline-end")),
-	propInitialLetter:           checkInitialLetter,
+	"grid-template-columns":            checkTracks,
+	"grid-template-rows":               checkTracks,
+	"grid-template-areas":              checkTemplateAreas,
+	"grid-column-start":                checkGridLine,
+	"grid-column-end":                  checkGridLine,
+	"grid-row-start":                   checkGridLine,
+	"grid-row-end":                     checkGridLine,
+	"grid-auto-columns":                repeated(trackSize, 64),
+	"grid-auto-rows":                   repeated(trackSize, 64),
+	"grid-auto-flow":                   checkAutoFlow,
+	"grid-lanes-direction":             checkLanesDirection,
+	"grid-lanes-pack":                  single(words(kwNormal, "dense")),
+	"fit-tolerance":                    single(fitTolerance),
+	"order":                            single(wholeNumber),
+	"column-count":                     single(either(positiveInteger, words("auto"))),
+	"column-width":                     single(either(dimTerm(nonNegative), words("auto"))),
+	"column-height":                    single(either(dimTerm(nonNegative), words("auto"))),
+	"column-wrap":                      single(words("auto", kwNowrap, kwWrap)),
+	"column-fill":                      single(words("balance", "auto")),
+	"column-span":                      single(words("none", kwAll)),
+	"column-rule-inset-cap-start":      single(ruleInset),
+	"column-rule-inset-cap-end":        single(ruleInset),
+	"column-rule-inset-junction-start": single(ruleInset),
+	"column-rule-inset-junction-end":   single(ruleInset),
+	"row-rule-inset-cap-start":         single(ruleInset),
+	"row-rule-inset-cap-end":           single(ruleInset),
+	"row-rule-inset-junction-start":    single(ruleInset),
+	"row-rule-inset-junction-end":      single(ruleInset),
+	"column-rule-width":                ruleList(borderWidth),
+	"column-rule-style":                ruleList(borderStyle),
+	"column-rule-color":                ruleList(colorTerm),
+	"row-rule-width":                   ruleList(borderWidth),
+	"row-rule-style":                   ruleList(borderStyle),
+	"row-rule-color":                   ruleList(colorTerm),
+	"column-rule-break":                single(words(ruleBreakWords...)),
+	"row-rule-break":                   single(words(ruleBreakWords...)),
+	"column-rule-visibility-items":     single(words(ruleItemsWords...)),
+	"row-rule-visibility-items":        single(words(ruleItemsWords...)),
+	"rule-overlap":                     single(words("row-over-column", "column-over-row")),
+	"break-inside":                     single(words("auto", "avoid", "avoid-column", "avoid-page")),
+	"break-before":                     single(words(breakWords...)),
+	"break-after":                      single(words(breakWords...)),
+	"orphans":                          single(positiveWhole),
+	"line-clamp":                       checkLineClamp,
+	"-webkit-line-clamp":               single(either(positiveInteger, words("none"))),
+	"-webkit-box-orient":               single(words("horizontal", "vertical", "inline-axis", "block-axis")),
+	"-webkit-box-pack":                 single(words("start", "end", "center", kwJustify)),
+	"-webkit-box-align":                single(words("start", "end", "center", "baseline", "stretch")),
+	"-webkit-box-direction":            single(words("normal", "reverse")),
+	"-webkit-box-flex":                 single(number),
+	"-webkit-box-ordinal-group":        single(positiveInteger),
+	"widows":                           single(positiveWhole),
+	"aspect-ratio":                     checkAspectRatio,
+	"overflow-x":                       single(words("visible", "hidden", "clip", "auto", "scroll")),
+	"overflow-y":                       single(words("visible", "hidden", "clip", "auto", "scroll")),
+	"position":                         single(words("static", "relative", "absolute", "fixed", "sticky")),
+	"float":                            single(words("none", "left", "right", "inline-start", "inline-end")),
+	propInitialLetter:                  checkInitialLetter,
 	"vertical-align": single(either(lengthPercent,
 		words("baseline", "sub", "super", "text-top", "text-bottom", "middle", "top", "bottom",
 			"-webkit-baseline-middle"))),
@@ -501,33 +537,36 @@ var checks = map[string]check{
 	"font-size": single(either(sizeLP,
 		words("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large", "smaller",
 			"larger"))),
-	"font-style": single(words("normal", "italic", "oblique")),
-	"font-palette": single(either(words("normal", "light", "dark"), func(c Component) error {
-		if c.Kind == Ident && strings.HasPrefix(c.Text, "--") {
-			return nil
-		}
-		return fmt.Errorf("expected normal, light, dark or a --name, found %q", c.String())
-	})),
-	"font-weight":    single(either(fontWeightNumber, words("normal", "bold", "bolder", "lighter"))),
-	"line-height":    single(either(dimTerm(allowPercent|allowNumber|nonNegative), words("normal"))),
-	"letter-spacing": single(either(lengthPercent, words("normal"))),
+	"font-style":       single(words("normal", "italic", "oblique")),
+	propFontSizeAdjust: checkFontSizeAdjust,
+	propFontPalette:    single(checkPalette),
+	"font-weight":      single(either(fontWeightNumber, words("normal", "bold", "bolder", "lighter"))),
+	"line-height":      single(either(dimTerm(allowPercent|allowNumber|nonNegative), words("normal"))),
+	"letter-spacing":   single(either(lengthPercent, words("normal"))),
 	propCaps: single(words("normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps",
 		"unicase", "titling-caps")),
-	propLigatures:     checkVariant(propLigatures),
-	propNumeric:       checkVariant(propNumeric),
-	propEastAsian:     checkVariant(propEastAsian),
-	propAlternates:    checkVariant(propAlternates),
-	propPosition:      checkVariant(propPosition),
-	propFeatures:      checkFeatures,
-	propKerning:       single(words("auto", "normal", "none")),
-	"word-spacing":    single(either(lengthPercent, words("normal"))),
-	"border-spacing":  repeated(length, 2),
-	"border-collapse": single(words("separate", "collapse")),
-	"caption-side":    single(words("top", "bottom")),
-	"empty-cells":     single(words("show", "hide")),
-	"table-layout":    single(words("auto", "fixed")),
-	"text-align":      single(textAlign),
-	"direction":       single(words("ltr", "rtl")),
+	propLigatures:         checkVariant(propLigatures),
+	propNumeric:           checkVariant(propNumeric),
+	propEastAsian:         checkVariant(propEastAsian),
+	propAlternates:        checkVariant(propAlternates),
+	propPosition:          checkVariant(propPosition),
+	propFeatures:          checkFeatures,
+	propKerning:           single(words("auto", "normal", "none")),
+	"word-spacing":        single(either(lengthPercent, words("normal"))),
+	"border-spacing":      repeated(length, 2),
+	"border-collapse":     single(words("separate", "collapse")),
+	"caption-side":        single(words("top", "bottom")),
+	"empty-cells":         single(words("show", "hide")),
+	"table-layout":        single(words("auto", "fixed")),
+	"text-align":          single(textAlign),
+	propTextAlignLast:     single(words(alignLastWords...)),
+	propTextJustify:       single(words(justifyWords...)),
+	propAlignmentBaseline: single(words(alignmentBaselineWords...)),
+	propDominantBaseline:  single(words(dominantBaselineWords...)),
+	propBaselineSource:    single(words(baselineSourceWords...)),
+	propBaselineShift:     single(either(lengthPercent, words(baselineShiftWords...))),
+	"direction":           single(words("ltr", "rtl")),
+	propWhiteSpaceTrim:    checkWhiteSpaceTrim,
 	propWritingMode: single(words("horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr",
 		"lr", "lr-tb", "rl", "rl-tb", "tb", "tb-rl")),
 	"text-orientation":     single(words("mixed", "upright", "sideways", "sideways-right")),
@@ -544,8 +583,10 @@ var checks = map[string]check{
 	"white-space-collapse":      single(words("collapse", "preserve", "preserve-breaks", "break-spaces")),
 	"text-wrap-mode":            single(words("wrap", "nowrap")),
 	"text-wrap-style":           single(words("auto", "balance", "pretty", "stable")),
-	"hyphens":                   single(words("manual", "none", "auto")),
-	"hyphenate-character":       single(either(words("auto"), quoted)),
+	propHyphens:                 single(words("manual", "none", "auto")),
+	propHyphenateCharacter:      single(either(words("auto"), quoted)),
+	propHyphenateChars:          checkHyphenateChars,
+	propHyphenateLines:          single(either(words(kwNoLimit), nonNegativeInteger)),
 	"text-box-trim":             single(words("none", "trim-start", "trim-end", "trim-both")),
 	"text-box-edge":             checkTextBoxEdge,
 	"text-spacing-trim":         single(words("normal", "space-all", "space-first", "trim-start")),
@@ -580,7 +621,7 @@ var checks = map[string]check{
 	propScrollBehavior:      single(words(kwAuto, "smooth")),
 	propOverscrollX:         single(words(kwAuto, kwContain, kwNone)),
 	propOverscrollY:         single(words(kwAuto, kwContain, kwNone)),
-	"list-style-type":       checkListStyle,
+	propListStyleType:       checkListStyle,
 	"list-style-image":      checkListImage,
 	"content":               checkContent,
 	"counter-reset":         checkCounters,
@@ -600,7 +641,8 @@ var checks = map[string]check{
 	"background-origin":     commaList(single(backgroundBox)),
 	"background-clip":       commaList(single(either(words("text"), backgroundBox))),
 	"background-size":       commaList(checkBackgroundSize),
-	"background-position":   commaList(checkPosition),
+	propBackgroundPositionX: commaList(checkMaskAxis(isXSide)),
+	propBackgroundPositionY: commaList(checkMaskAxis(isYSide)),
 	"mask-image":            commaList(single(either(words("none"), imageTerm))),
 	"mask-repeat":           commaList(checkTiling),
 	"mask-size":             commaList(checkBackgroundSize),
@@ -609,6 +651,12 @@ var checks = map[string]check{
 	propMaskBoxWidth:        repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
 	propMaskBoxOutset:       repeated(dimTerm(allowNumber|nonNegative), 4),
 	propMaskBoxRepeat:       repeated(words("stretch", "repeat", "round", "space"), 2),
+	propMaskBorderSource:    single(either(words("none"), imageTerm)),
+	propMaskBorderSlice:     checkImageSlice,
+	propMaskBorderWidth:     repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
+	propMaskBorderOutset:    repeated(dimTerm(allowNumber|nonNegative), 4),
+	propMaskBorderRepeat:    repeated(words("stretch", "repeat", "round", "space"), 2),
+	propMaskBorderMode:      single(words("alpha", "luminance")),
 	propMaskPositionX:       commaList(checkMaskAxis(isXEdge)),
 	propMaskPositionY:       commaList(checkMaskAxis(isYEdge)),
 	"mask-origin":           commaList(single(maskBox)),
@@ -616,6 +664,14 @@ var checks = map[string]check{
 	"mask-mode":             commaList(single(words("alpha", "luminance", "match-source"))),
 	"mask-composite":        commaList(single(checkMaskComposite)),
 	"clip-path":             checkClipPath,
+	"shape-outside":         checkShapeOutside,
+	"offset-path":           checkOffsetPath,
+	"offset-distance":       single(lengthPercent),
+	"offset-position":       checkOffsetPlace(kwAuto, kwNormal),
+	"offset-anchor":         checkOffsetPlace(kwAuto),
+	"offset-rotate":         checkOffsetRotate,
+	"shape-margin":          single(sizeLP),
+	"shape-image-threshold": single(dimTerm(allowNumber | allowPercent | noLength)),
 	"clip":                  checkClip,
 	"text-shadow":           checkTextShadow,
 	"image-rendering":       single(words("auto", "pixelated")),
@@ -636,6 +692,8 @@ var checks = map[string]check{
 	"isolation":             single(words("auto", "isolate")),
 	"background-blend-mode": commaList(single(blendMode)),
 	"transform-origin":      checkTransformOrigin,
+	"perspective":           single(either(words(kwNone), dimTerm(nonNegative))),
+	"perspective-origin":    checkOffsetPlace(),
 	"translate":             checkTranslate,
 	"rotate":                checkRotate,
 	"scale":                 checkScale,
@@ -667,6 +725,11 @@ var checks = map[string]check{
 func fontWeightNumber(c Component) error {
 	if c.Kind == Number && c.Num >= 1 && c.Num <= 1000 {
 		return nil
+	}
+	if c.Kind == Function {
+		if d, err := parseDim(c); err == nil && d.IsNumber() {
+			return nil
+		}
 	}
 	return fmt.Errorf("font-weight is 1 to 1000, found %q", c.String())
 }
@@ -803,18 +866,6 @@ func gridIdent(c Component) bool {
 	return c.Kind == Ident && !isWord(c, "auto", "span", "inherit", "initial", kwUnset, "default")
 }
 
-func checkAspectRatio(v []Component) error {
-	switch {
-	case len(v) == 1 && isWord(v[0], "auto"):
-		return nil
-	case len(v) == 1 && v[0].Kind == Number && v[0].Num >= 0:
-		return nil
-	case len(v) == 3 && v[0].Kind == Number && isSlash(v[1]) && v[2].Kind == Number && v[0].Num >= 0 && v[2].Num >= 0:
-		return nil
-	}
-	return fmt.Errorf("expected auto, a number or a ratio w / h")
-}
-
 func checkFontFamily(v []Component) error {
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		switch {
@@ -836,8 +887,11 @@ func allIdents(v []Component) bool {
 	return true
 }
 
+// trackBreadth is a track's size, or one end of its minmax(): fit-content
+// is a track only as fit-content(), with its limit.
+//
 //nolint:gochecknoglobals // a grammar term, built once
-var trackBreadth = either(sizeLP, dimTerm(allowFlex|nonNegative), words("auto"), intrinsic)
+var trackBreadth = either(sizeLP, dimTerm(allowFlex|nonNegative), words("auto", kwMinContent, kwMaxContent))
 
 func trackSize(c Component) error {
 	if c.Kind == Function {
@@ -966,8 +1020,9 @@ func isAutoRepeat(c Component) bool {
 }
 
 // checkAutoRepeat enforces CSS's rule for a track list with
-// repeat(auto-fill|auto-fit, …): one such repeat, and only fixed sizes
-// everywhere in the list.
+// repeat(auto-fill|auto-fit, …): one such repeat, its tracks fixed or
+// intrinsic but never flexible, and only fixed sizes everywhere else in
+// the list.
 func checkAutoRepeat(v []Component) error {
 	autos := 0
 	for _, c := range v {
@@ -988,13 +1043,38 @@ func checkAutoRepeat(v []Component) error {
 				tracks = a[2:]
 			}
 		}
+		sized := fixedSize
+		if isAutoRepeat(c) {
+			sized = intrinsicOrFixedSize
+		}
 		for _, t := range tracks {
-			if t.Kind != LBracket && !fixedSize(t) {
+			if t.Kind != LBracket && !sized(t) {
 				return fmt.Errorf("with repeat(auto-fill/auto-fit), every track needs a fixed size; %q is not", t.String())
 			}
 		}
 	}
 	return nil
+}
+
+// intrinsicOrFixedSize reports whether c is a track an auto repeat()
+// takes: a fixed size, or an intrinsic one that is never flexible.
+func intrinsicOrFixedSize(c Component) bool {
+	if fixedSize(c) {
+		return true
+	}
+	return trackSize(c) == nil && !flexibleTrack(c)
+}
+
+// flexibleTrack reports whether c is a fr, or a minmax() whose maximum
+// is one.
+func flexibleTrack(c Component) bool {
+	if c.Kind == Function && strings.EqualFold(c.Text, "minmax") {
+		args := splitOn(items(c.Args), isComma)
+		last := args[len(args)-1]
+		return len(last) == 1 && flexibleTrack(last[0])
+	}
+	d, err := parseDim(c)
+	return err == nil && d.IsFlex()
 }
 
 func fixedBreadth(c Component) bool { return sizeLP(c) == nil }
@@ -1153,7 +1233,10 @@ var transformArity = map[string][2]int{
 	"translate": {1, 2}, "translatex": {1, 1}, "translatey": {1, 1},
 	"scale": {1, 2}, "scalex": {1, 1}, "scaley": {1, 1},
 	"rotate": {1, 1}, "skew": {1, 2}, "skewx": {1, 1}, "skewy": {1, 1},
-	"matrix": {6, 6},
+	"matrix":     {6, 6},
+	fnTranslateZ: {1, 1}, fnTranslate3D: {3, 3}, fnScaleZ: {1, 1}, fnScale3D: {3, 3},
+	fnRotateX: {1, 1}, fnRotateY: {1, 1}, fnRotateZ: {1, 1}, fnRotate3D: {4, 4},
+	fnPerspective: {1, 1}, fnMatrix3D: {16, 16},
 }
 
 func checkTransform(v []Component) error {
@@ -1167,42 +1250,23 @@ func checkTransform(v []Component) error {
 		name := strings.ToLower(c.Text)
 		ar, ok := transformArity[name]
 		if !ok {
-			return fmt.Errorf("%s() is not a 2D transform", c.Text)
+			return fmt.Errorf("%s() is not a transform function", c.Text)
 		}
 		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 		if len(args) < ar[0] || len(args) > ar[1] {
 			return fmt.Errorf("%s() takes %d to %d arguments", c.Text, ar[0], ar[1])
 		}
-		var arg term
-		switch {
-		case strings.HasPrefix(name, "translate"):
-			arg = lengthPercent
-		case strings.HasPrefix(name, "scale"):
-			arg = dimTerm(allowNumber | allowPercent | noLength)
-		case name == fnMatrix:
-			arg = dimTerm(allowNumber | noLength)
-		default:
-			arg = func(c Component) error { _, err := angle(c); return err }
-		}
-		for _, a := range args {
+		for i, a := range args {
 			if len(a) != 1 {
 				return fmt.Errorf("%s() arguments are separated by commas", c.Text)
 			}
+			arg := transformArg(name, i)
 			if err := arg(a[0]); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
-}
-
-// errThreeD refuses what moves a box along the z axis or turns it out of
-// the page, which ui doesn't draw, as it refuses the 3D transform
-// functions.
-var errThreeD = errors.New("a 3D transform is not drawn")
-
-func zeroLiteral(c Component) bool {
-	return (c.Kind == Number || c.Kind == Dimension) && c.Num == 0
 }
 
 func checkTranslate(v []Component) error {
@@ -1222,16 +1286,13 @@ func checkTranslate(v []Component) error {
 		if err := length(c); err != nil {
 			return err
 		}
-		if !zeroLiteral(c) {
-			return errThreeD
-		}
 	}
 	return nil
 }
 
-// rotation is rotate's angle and the sign its axis gives it, -1 about
-// 0 0 -1; errThreeD about an axis other than z.
-func rotation(v []Component) (Component, float32, error) {
+// rotation is rotate's angle and its axis, z when none is written.
+func rotation(v []Component) (Component, [3]float32, error) {
+	aboutZ := [3]float32{0, 0, 1}
 	isAngle := func(c Component) bool {
 		_, err := angle(c)
 		return err == nil && c.Kind != Number
@@ -1246,28 +1307,33 @@ func rotation(v []Component) (Component, float32, error) {
 		}
 	}
 	if deg.Kind == 0 {
-		return deg, 0, fmt.Errorf("rotate takes an angle, an axis or none")
+		return deg, aboutZ, fmt.Errorf("rotate takes an angle, an axis or none")
 	}
 	switch {
-	case len(axis) == 0 || len(axis) == 1 && isWord(axis[0], "z"):
-		return deg, 1, nil
-	case len(axis) == 1 && isWord(axis[0], "x", "y"):
-		return deg, 0, errThreeD
+	case len(axis) == 0:
+		return deg, aboutZ, nil
 	case len(axis) == 1:
-		return deg, 0, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
-	}
-	for _, c := range axis {
-		if c.Kind != Number {
-			return deg, 0, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", c.String())
+		named, ok := namedAxes[strings.ToLower(axis[0].Text)]
+		if axis[0].Kind != Ident || !ok {
+			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
 		}
+		return deg, named, nil
 	}
-	if axis[0].Num != 0 || axis[1].Num != 0 || axis[2].Num == 0 {
-		return deg, 0, errThreeD
+	var out [3]float32
+	for i, c := range axis {
+		if c.Kind != Number {
+			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", c.String())
+		}
+		out[i] = float32(c.Num)
 	}
-	if axis[2].Num < 0 {
-		return deg, -1, nil
-	}
-	return deg, 1, nil
+	return deg, out, nil
+}
+
+//nolint:gochecknoglobals // lookup table
+var namedAxes = map[string][3]float32{
+	"x": {1, 0, 0},
+	"y": {0, 1, 0},
+	"z": {0, 0, 1},
 }
 
 func checkRotate(v []Component) error {
@@ -1285,12 +1351,9 @@ func checkScale(v []Component) error {
 	if len(v) > 3 {
 		return fmt.Errorf("scale takes up to three numbers")
 	}
-	for i, c := range v {
+	for _, c := range v {
 		if err := dimTerm(allowNumber | allowPercent | noLength)(c); err != nil {
 			return err
-		}
-		if i == 2 && !(c.Kind == Number && c.Num == 1 || c.Kind == Percentage && c.Num == 100) {
-			return errThreeD
 		}
 	}
 	return nil
@@ -1318,8 +1381,18 @@ func checkAutoFlow(v []Component) error {
 }
 
 func checkTransformOrigin(v []Component) error {
+	if len(v) == 3 {
+		if err := length(v[2]); err != nil {
+			return fmt.Errorf("transform-origin's third value is a length: %w", err)
+		}
+		v = v[:2]
+	}
+	return checkOriginXY(v)
+}
+
+func checkOriginXY(v []Component) error {
 	if len(v) < 1 || len(v) > 2 {
-		return fmt.Errorf("transform-origin takes one or two positions")
+		return fmt.Errorf("an origin takes one or two positions")
 	}
 	for _, c := range v {
 		if err := either(lengthPercent, words(kwLeft, kwCenter, kwRight, kwTop, kwBottom))(c); err != nil {

@@ -226,9 +226,13 @@ func (d Dim) add(o Dim, sign float64) (Dim, error) {
 	return sum, nil
 }
 
-// scale is d times f. A part d doesn't have stays 0 when f is infinite.
+// scale is d times f. A part d doesn't have stays 0 when f is infinite,
+// but a d that is 0 throughout is NaN times infinity or NaN.
 func (d Dim) scale(f float64) Dim {
 	finite := !math.IsInf(f, 0) && !math.IsNaN(f)
+	if v, known := d.constant(); known && v == 0 && !finite {
+		return dimValue(d.typ, math.NaN())
+	}
 	mul := func(v float64) float64 {
 		if v == 0 && !finite {
 			return v

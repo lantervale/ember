@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Origin is where the declarations of a Match come from.
@@ -105,6 +106,9 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		in.inline, _ = p.inline()
 	}
 	in.m.hints = hints(n)
+	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
+		in.m.baseSelect = st.Appearance == style.AppearanceBaseSelect
+	}
 	return in
 }
 
@@ -312,6 +316,20 @@ func (t *Transitions) Computed(n *dom.Node) []Property {
 	return out
 }
 
+// plainName is the plain property a vendor's name stands for where the
+// vendor reads it so (-webkit-appearance), name as it is otherwise.
+func plainName(name string) string {
+	v, rest := vendorOf(name)
+	if v == nil {
+		return name
+	}
+	plain, _ := v.property(rest)
+	if plain == "" {
+		return name
+	}
+	return plain
+}
+
 // ComputedValue is the one property name of Computed, a longhand or a
 // custom property, a logical longhand being the physical one it stands
 // for on n; false for another name and where Computed is empty.
@@ -324,6 +342,10 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 		v, ok := dom.Data(n).Style.Vars[name]
 		return v, ok
 	}
+	if _, ok := shorthandText[name]; ok {
+		return t.shorthandValue(n, name)
+	}
+	name = plainName(name)
 	if _, ok := logical[name]; ok {
 		f := flowOf(dom.Data(n).Style)
 		name = physical(name, f)
@@ -361,6 +383,59 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	x.customs(casc)
 	x.em, x.sized, x.lined = c.Font.Size, true, true
 
+	out, inherited := valuesOf(x, casc, names)
+	t.inherit(above, inherited, out)
+	t.moved(n, names, out)
+	return out
+}
+
+// PseudoValue is ComputedValue for n's pseudo-element pseudo, named
+// without its colons: what its own rules give the longhands it takes,
+// the others n's where they inherit, initial otherwise. False for a
+// pseudo-element ui does not know, a shorthand and a custom property.
+func (t *Transitions) PseudoValue(n *dom.Node, pseudo, name string) (string, bool) {
+	if _, known := pseudoElements[pseudo]; !known || !t.ready(n) {
+		return "", false
+	}
+	name = plainName(name)
+	if _, ok := properties[name]; !ok {
+		return "", false
+	}
+	return t.pseudoCascaded(n, pseudo, []string{name})[name].text, true
+}
+
+// pseudoCascaded is cascaded for n's pseudo-element pseudo, whose
+// parent is n.
+func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string) map[string]cascadedValue {
+	in := t.inspect(n)
+	parent := dom.Data(n).Style
+	root := n
+	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
+		root = root.Parent()
+	}
+	rem := dom.Data(root).Style.Font.Size
+
+	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: &t.env, sized: true, lined: true}
+	own, styled := of.pseudo(&in.m, n, t.all, pseudo)
+	if !styled {
+		own = parent
+	}
+	c := *own
+
+	casc := in.m.cascadeFor(in.m.matchedFor(n, t.all, nil, pseudo), pseudo, parent)
+	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: rem, env: &t.env, node: n, flow: casc.flow}
+	x.customs(casc)
+	x.em, x.sized, x.lined = c.Font.Size, true, true
+
+	out, inherited := valuesOf(x, casc, names)
+	t.inherit(n, inherited, out)
+	return out
+}
+
+// valuesOf is the value of each of names that casc's declarations give
+// the style x computes, and the names of those that inherit instead.
+func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, []string) {
+	c := x.c
 	out := make(map[string]cascadedValue, len(names))
 	var inherited []string
 	for _, name := range names {
@@ -371,39 +446,54 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 			inherited = append(inherited, name)
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
+		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
+			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
-			out[name] = cascadedValue{text: properties[name].initial}
+			out[name] = cascadedValue{text: initialText(name)}
 		case name == propFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == propFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(x, v)], declared: true}
 		case name == propFlexLineCount:
 			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
+		case writtenFromStyle[name]:
+			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		case colored[name]:
-			resolved := inSRGB(inScheme(v, c.Dark))
-			out[name] = cascadedValue{text: x.written(resolved), declared: true}
+			current := currentColourOf(c)
+			inItsScheme := inScheme(v, c.Dark)
+			resolved := computedColours(withCurrentColour(inItsScheme, current))
+			text := x.written(resolved)
+			if name == propBackgroundImage || name == propMaskImage {
+				text = x.computedImages(resolved)
+			}
+			out[name] = cascadedValue{text: text, declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
 		default:
-			out[name] = cascadedValue{text: x.written(v), declared: true}
+			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		}
 	}
+	return out, inherited
+}
+
+// inherit writes into out the value of each of names on above, the
+// element they inherit from: their initial values where there is none.
+func (t *Transitions) inherit(above *dom.Node, names []string, out map[string]cascadedValue) {
 	switch {
-	case len(inherited) == 0:
+	case len(names) == 0:
 	case above == nil:
-		for _, name := range inherited {
-			out[name] = cascadedValue{text: properties[name].initial}
+		for _, name := range names {
+			out[name] = cascadedValue{text: initialText(name)}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 			}
 		}
 	default:
-		from := t.cascaded(above, inherited)
-		for _, name := range inherited {
+		from := t.cascaded(above, names)
+		for _, name := range names {
 			out[name] = from[name]
 		}
 	}
-	return out
 }
 
 // declaredValue is the value d gives the longhand name, as ctx.apply
@@ -445,19 +535,122 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 	return v, ""
 }
 
-// inSRGB is v with each colour of sRGB's legacy syntax (a named colour,
-// transparent, rgb(), hsl() or hwb()) given as its computed value, in
-// hexadecimal: a channel left none, or a colour relative to another,
-// stays as written.
-func inSRGB(v []Component) []Component {
+// elementColour is the colour of the element whose style s is, in
+// hexadecimal: what currentcolor computes to.
+func elementColour(s *style.Computed) string {
+	write := colourOf(textColorOf)
+	return write(s)
+}
+
+// currentColourOf is elementColour as a hash component.
+func currentColourOf(s *style.Computed) Component {
+	written := elementColour(s)
+	digits := strings.TrimPrefix(written, "#")
+	return Component{Token: Token{Kind: Hash, Text: digits}}
+}
+
+// withCurrentColour is v with current, the element's colour, in place of
+// each currentcolor among its components.
+func withCurrentColour(v []Component, current Component) []Component {
 	out := make([]Component, len(v))
 	for i, c := range v {
 		out[i] = c
-		if hex, ok := legacyHex(c); ok {
-			out[i] = hex
+		if isWord(c, kwCurrentColor) {
+			out[i] = current
 		}
 	}
 	return out
+}
+
+// computedColours is v with each colour given as its computed value: one
+// of sRGB's legacy syntax (a named colour, transparent, rgb(), hsl() or
+// hwb()) in hexadecimal, one of another space (lab(), lch(), oklab(),
+// oklch(), color()) written in it. A legacy colour with a channel left
+// none, and a colour relative to another, stay as written. The colours
+// in a gap rule's repeat() are computed alike.
+func computedColours(v []Component) []Component {
+	out := make([]Component, len(v))
+	for i, c := range v {
+		out[i] = c
+		if isRepeat(c) {
+			out[i].Args = computedColours(c.Args)
+		}
+		if hex, ok := legacyHex(c); ok {
+			out[i] = hex
+		}
+		if written, ok := ownSpace(c); ok {
+			out[i] = written
+		}
+		if mixed, ok := mixedColour(c); ok {
+			out[i] = mixed
+		}
+		if made, ok := relativeColour(c); ok {
+			out[i] = made
+		}
+	}
+	return out
+}
+
+// mixedColour is a color-mix() as its colour computes: in color(srgb)
+// when mixed in sRGB, hsl or hwb, else in the function of the space it is
+// mixed in. A mix of currentcolor stays as written, as the element's
+// colour is not known here.
+func mixedColour(c Component) (Component, bool) {
+	if c.Kind != Function || !strings.EqualFold(c.Text, "color-mix") {
+		return Component{}, false
+	}
+	written := strings.ToLower(c.String())
+	if strings.Contains(written, kwCurrentColor) {
+		return Component{}, false
+	}
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return Component{}, false
+	}
+	if col.sp == spaceHSL || col.sp == spaceHWB {
+		col = col.to(spaceSRGB)
+	}
+	mixed := Component{Token: Token{Kind: Ident, Text: col.computed()}}
+	return mixed, true
+}
+
+// relativeColour is a relative colour (a function's from) as the colour
+// it makes computes: one of rgb(), hsl() or hwb() in color(srgb), or in
+// its own function when a channel is none; one of another space in its
+// function. A colour made from currentcolor stays as written.
+func relativeColour(c Component) (Component, bool) {
+	if c.Kind != Function || !hasWord(c.Args, "from") {
+		return Component{}, false
+	}
+	written := strings.ToLower(c.String())
+	if strings.Contains(written, kwCurrentColor) {
+		return Component{}, false
+	}
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return Component{}, false
+	}
+	text := col.computed()
+	if col.sp == spaceSRGB || col.sp == spaceHSL || col.sp == spaceHWB {
+		text = col.legacyComputed()
+	}
+	made := Component{Token: Token{Kind: Ident, Text: text}}
+	return made, true
+}
+
+func ownSpace(c Component) (Component, bool) {
+	if c.Kind != Function || !modernColorFunction(strings.ToLower(c.Text)) {
+		return Component{}, false
+	}
+	if hasWord(c.Args, "from") {
+		return Component{}, false
+	}
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return Component{}, false
+	}
+	written := Component{Token: Token{Kind: Ident, Text: col.computed()}}
+	return written, true
 }
 
 func legacyHex(c Component) (Component, bool) {
@@ -508,6 +701,35 @@ func hexDigits(col Color) string {
 		return rgb
 	}
 	return rgb + fmt.Sprintf("%02x", channel(col.A))
+}
+
+// computedText is v, the value of the property name, as getComputedStyle
+// writes it.
+func (x *ctx) computedText(name string, v []Component) string {
+	if name == propPositionArea {
+		return areaText(v, true)
+	}
+	return x.written(zeroAsLength(name, v))
+}
+
+// initialText is the longhand name's initial value as getComputedStyle
+// writes it.
+func initialText(name string) string {
+	initial := properties[name].initial
+	if initial == "0" && takesLength(name) {
+		return "0px"
+	}
+	return initial
+}
+
+// zeroAsLength is v with a bare 0 given as 0px where the longhand name
+// takes a length, as a computed length is written.
+func zeroAsLength(name string, v []Component) []Component {
+	if len(v) != 1 || v[0].Kind != Number || v[0].Num != 0 || !takesLength(name) {
+		return v
+	}
+	zero := Component{Token: Token{Kind: Dimension, Text: "0", Num: 0, Unit: "px"}}
+	return []Component{zero}
 }
 
 // written is v as CSS, its lengths in px.

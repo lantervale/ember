@@ -102,6 +102,19 @@ func TestClipPathTransitionsBetweenShapesOfAKind(t *testing.T) {
 	}
 }
 
+func TestAClipPathRadiusStopsAtZeroPastTheStart(t *testing.T) {
+	from := style.ClipPath{Shape: style.ShapeCircle,
+		Radius: [2]style.ShapeRadius{{Side: style.RadiusLength, Length: style.Px(10)}}}
+	to := from
+	to.Radius[0].Length = style.Px(50)
+
+	before := lerpClip(&from, &to, -0.3)
+
+	if got := ClipPathCSS(before); got != "circle(0px)" {
+		t.Errorf("before the start: %s, want circle(0px)", got)
+	}
+}
+
 func TestClipPathKeyframesRunOnTheShape(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `@keyframes reveal { from { clip-path: circle(0px) } to { clip-path: circle(40px) } }
 div { animation: reveal 1s linear }`)

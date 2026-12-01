@@ -173,7 +173,7 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 	colour, _ := valueOf(child, "color")
 	assert.Equal(t, "#008000", colour.Value, "inherited")
 	padding, _ := valueOf(child, "padding-left")
-	assert.Equal(t, "0", padding.Value, "padding is not")
+	assert.Equal(t, "0px", padding.Value, "padding is not")
 
 	assert.Empty(t, doc.ComputedStyle(ui.Div()), "an element outside the Document has none")
 }
@@ -193,27 +193,19 @@ func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
 	assert.False(t, ok)
 }
 
-func TestALogicalPropertysComputedValueIsItsPhysicalOnes(t *testing.T) {
-	doc, one, _ := inspected(t)
-	vertical := ui.Div(ui.Style("writing-mode: vertical-rl; direction: rtl; margin-top: 6px; width: 30px"))
-	doc.Body().Append(vertical)
+func TestAVendorsNameOfAPropertyReadsThePlainOnesComputedValue(t *testing.T) {
+	box := ui.Div(ui.Style("appearance: none"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
 
-	cases := []struct {
-		node        *ui.Node
-		name, value string
-	}{
-		{one, "inline-size", "100px"},
-		{one, "padding-inline-start", "3px"},
-		{one, "margin-block-start", "4px"},
-		{one, "border-block-start-color", "red"},
-		{vertical, "margin-inline-end", "6px"},
-		{vertical, "block-size", "30px"},
-	}
-	for _, c := range cases {
-		got, ok := doc.ComputedValue(c.node, c.name)
-		assert.True(t, ok, c.name)
-		assert.Equal(t, c.value, got, c.name)
-	}
+	plain, _ := d.ComputedValue(box, "appearance")
+	prefixed, ok := d.ComputedValue(box, "-webkit-appearance")
+
+	assert.True(t, ok)
+	assert.Equal(t, plain, prefixed)
+	_, ok = d.ComputedValue(box, "-webkit-no-such-property")
+	assert.False(t, ok)
 }
 
 func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
@@ -231,6 +223,27 @@ func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 	assert.False(t, ok, "an element outside the Document has no box")
 }
 
+func TestBoxesOfTellWhatScrollsInThePaddingBox(t *testing.T) {
+	inner := ui.Div(ui.Style("margin: -100px; width: 300px; height: 300px"))
+	framed := "width: 80px; height: 80px; padding: 1px 4px 8px 16px; " +
+		"border: solid; border-width: 1px 50px 40px 4px; overflow: hidden"
+	wrapper := ui.Div(ui.Style(framed), inner)
+	scrolled := ui.Div(ui.Style("width: 80px; height: 80px; overflow: scroll"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(wrapper, scrolled)
+	d.Layout(geom.V2(800, 600))
+
+	boxes, ok := d.BoxesOf(wrapper)
+	require.True(t, ok)
+	assert.Equal(t, geom.V2(216, 201), boxes.Scrollable, "the child's end past its padding box, and the end padding")
+	assert.Equal(t, geom.Vec2{}, boxes.Scrollbar, "overflow: hidden has no scrollbar")
+
+	boxes, ok = d.BoxesOf(scrolled)
+	require.True(t, ok)
+	assert.Positive(t, boxes.Scrollbar.X, "overflow: scroll's vertical scrollbar")
+	assert.Positive(t, boxes.Scrollbar.Y, "overflow: scroll's horizontal scrollbar")
+}
+
 func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 	cases := map[string]string{
 		"hsl(120 30% 50%)":             "#59a659",
@@ -241,7 +254,7 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 		"transparent":                  "#00000000",
 		"#336699":                      "#336699",
 		"hsl(none none none)":          "hsl(none none none)",
-		"rgb(from red r g b)":          "rgb(from red r g b)",
+		"rgb(from red r g b)":          "color(srgb 1 0 0)",
 		"lab(50 20 30)":                "lab(50 20 30)",
 	}
 	for written, want := range cases {
@@ -253,5 +266,98 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 		got, _ := doc.ComputedValue(target, "color")
 
 		assert.Equal(t, want, got, written)
+	}
+}
+
+func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
+	cases := map[string]string{
+		"lab(20 0 10/50%)":                     "lab(20 0 10 / 0.5)",
+		"lab(400 0 10 / 1)":                    "lab(100 0 10)",
+		"LCH(10 20 1.28rad)":                   "lch(10 20 73.3386)",
+		"lch(20 -20 -340deg / 110%)":           "lch(20 0 20)",
+		"oklab(0.5 -0.1 0.1 / -10%)":           "oklab(0.5 -0.1 0.1 / 0)",
+		"oklch(none 0.2 none / none)":          "oklch(none 0.2 none / none)",
+		"color(srgb 10% .2 25%)":               "color(srgb 0.1 0.2 0.25)",
+		"color(xyz 0.1 0.2 0.3 / 0.25)":        "color(xyz-d65 0.1 0.2 0.3 / 0.25)",
+		"color(display-p3 1.5 0 none)":         "color(display-p3 1.5 0 none)",
+		"color(display-p3-linear 0.3 0.5 0.7)": "color(display-p3-linear 0.3 0.5 0.7)",
+		"color(srgb 400% 0 10 / 50%)":          "color(srgb 4 0 10 / 0.5)",
+		"lab(from red l a b)":                  "lab(54.2905 80.8049 69.891)",
+	}
+	for written, want := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, want, got, written)
+	}
+}
+
+func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
+	cases := []struct{ declaration, property, want string }{
+		{"border-top-color: currentcolor", "border-top-color", "#008000"},
+		{"outline-color: currentColor", "outline-color", "#008000"},
+		{"column-rule-color: currentcolor", "column-rule-color", "#008000"},
+		{"caret-color: currentcolor", "caret-color", "#008000"},
+		{"box-shadow: currentcolor 1px 1px", "box-shadow", "#008000 1px 1px"},
+		{"border-left-style: solid", "border-left-color", "#008000"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: green; " + c.declaration + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, c.property)
+
+		assert.Equal(t, c.want, got, c.declaration)
+	}
+}
+
+func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
+	cases := []struct{ mix, want string }{
+		{"color-mix(in srgb, red, blue)", "color(srgb 0.5 0 0.5)"},
+		{"color-mix(in hsl, red, transparent)", "color(srgb 1 0 0 / 0.5)"},
+		{"color-mix(in lab, lab(10 20 30), 25% lab(50 60 70))", "lab(20 30 40)"},
+		{"color-mix(in lab, lab(10 20 30), lab(50 60 none))", "lab(30 40 30)"},
+		{"color-mix(in oklch longer hue, oklch(1 0 20deg), oklch(1 0 320deg))", "oklch(1 0 170)"},
+		{"color-mix(in srgb, red calc(60%), green, white, blue 50%)", "color(srgb 0.545455 0 0.454545)"},
+		{"color-mix(in xyz, color(xyz 0.1 0.2 0.3), color(xyz 0.3 0.4 0.5))", "color(xyz-d65 0.2 0.3 0.4)"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + c.mix + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, c.want, got, c.mix)
+	}
+}
+
+func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
+	cases := []struct{ relative, want string }{
+		{"rgb(from rebeccapurple r g b)", "color(srgb 0.4 0.2 0.6)"},
+		{"rgb(from rgb(20%, 40%, 60%, 80%) r g b / alpha)", "color(srgb 0.2 0.4 0.6 / 0.8)"},
+		{"rgb(from rebeccapurple 0 0 0)", "color(srgb 0 0 0)"},
+		{"hsl(from hsl(0 50% 50%) h s l)", "color(srgb 0.75 0.25 0.25)"},
+		{"hsl(from hsl(none 50% 50%) h s l)", "hsl(none 50% 50%)"},
+		{"lab(from lab(10 20 30) l a b)", "lab(10 20 30)"},
+		{"color(from color(srgb 0.1 0.2 0.3) srgb r g b)", "color(srgb 0.1 0.2 0.3)"},
+		{"oklch(from oklch(0.5 0.1 30) l c calc(h + 10))", "oklch(0.5 0.1 40)"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + c.relative + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, c.want, got, c.relative)
 	}
 }

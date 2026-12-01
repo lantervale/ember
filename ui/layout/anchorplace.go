@@ -52,9 +52,10 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	base := n.st
 	defer func() { n.st = base }()
 	options := append([]*style.Computed{base}, base.Anchoring.Tries...)
+	frame := frameOf(c.cb)
 	placed := make([]placedStyle, len(options))
 	for i, o := range options {
-		placed[i] = env.place(o, area, offset)
+		placed[i] = env.place(o, area, offset, frame)
 	}
 	order := make([]int, len(options))
 	for i := range order {
@@ -123,14 +124,14 @@ func (a *anchorsOf) defaultFor(st *style.Computed) (rect, bool) {
 	return rect{}, false
 }
 
-// place is the position option st of an element in a containing block of
-// padding box area at offset in its border box, with a's anchors: its
-// position-area's cell of the grid the default anchor cuts the
-// containing block into, its anchor functions worked out against that,
-// a length whose anchor is missing and has no fallback its property's
-// initial value, and anchor-center the largest span centred on the
-// anchor.
-func (a *anchorsOf) place(st *style.Computed, area size, offset point) placedStyle {
+// place is the position option st, in the containing block's frame, of
+// an element in a containing block of padding box area at offset in its
+// border box, with a's anchors: its position-area's cell of the grid the
+// default anchor cuts the containing block into, its anchor functions
+// worked out against that, a length whose anchor is missing and has no
+// fallback its property's initial value, and anchor-center the largest
+// span centred on the anchor.
+func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame style.WritingMode) placedStyle {
 	s := *st
 	def, hasDef := a.defaultFor(st)
 	var outer rect
@@ -158,7 +159,7 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point) placedSty
 			if !found {
 				return 0, false
 			}
-			fn.Side = frameSide(fn.Side, st.Mode)
+			fn.Side = frameSide(fn.Side, frame)
 			return anchorValue(fn, r, kind, area, rtl)
 		})
 		if ok {

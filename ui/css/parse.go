@@ -1,6 +1,7 @@
 package css
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"net/url"
@@ -34,6 +35,32 @@ func (c Component) String() string {
 		// nothing special for these tokens
 	}
 	return c.Token.String()
+}
+
+// asWritten writes cs as they were written: each run of whitespace whole,
+// where join writes one space, and each identifier escaped as needed.
+func asWritten(cs []Component) string {
+	var b strings.Builder
+	for _, c := range cs {
+		switch c.Kind {
+		case Function:
+			b.WriteString(c.Text + "(" + asWritten(c.Args) + ")")
+		case LParen:
+			b.WriteString("(" + asWritten(c.Args) + ")")
+		case LBracket:
+			b.WriteString("[" + asWritten(c.Args) + "]")
+		case LBrace:
+			b.WriteString("{" + asWritten(c.Args) + "}")
+		case Whitespace:
+			b.WriteString(cmp.Or(c.Text, " "))
+		case Ident:
+			b.WriteString(identifier(c.Text))
+		case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
+			CDO, CDC, Colon, Semicolon, Comma, RBracket, RParen, RBrace:
+			b.WriteString(c.String())
+		}
+	}
+	return b.String()
 }
 
 func join(cs []Component) string {
@@ -190,6 +217,9 @@ type Sheet struct {
 	src     string
 	from    string
 	origin  *origin
+	// refused is set for a sheet ParseRules read whose rule is a style
+	// rule a browser refuses whole, its selector being none.
+	refused bool
 	// text is the text of a sheet ParseRules read, joined the sheets a
 	// sheet Join made stands for, and within the media query list Join
 	// put them all in.
@@ -560,12 +590,18 @@ func (p *parser) selectorPrelude() ([]Component, bool) {
 
 // selectors reads a style rule's selector list, a nested rule's relative
 // to the rule it stands in; written is the list as read, which an & of
-// the rules nested in it stands for.
+// the rules nested in it stands for. A rule a browser refuses whole, at
+// the top of the sheet, marks it refused.
 func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Component, bool) {
 	prelude = n.resolve(prelude)
+	top := n == nil && p.holding == 0 && p.depth == 0
 	if p.browser {
-		var kept bool
-		if prelude, kept = vendorSelectors(prelude); !kept {
+		var kept treatment
+		prelude, kept = vendorSelectors(prelude)
+		if kept == dropped && top {
+			p.sheet.refused = true
+		}
+		if kept != warned {
 			return nil, nil, false
 		}
 		if prelude = matched(prelude); prelude == nil {
@@ -576,10 +612,16 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 	sels, err := parseSelectors(prelude)
 	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
+		p.sheet.refused = p.sheet.refused || top && !err.unmatched
 		return nil, nil, false
 	}
 	return sels, trim(prelude), true
 }
+
+// Refused reports whether the one rule of a sheet ParseRules read is a
+// style rule a browser refuses whole, its selector being none: a
+// selector naming an element ui has none of is no reason.
+func (s *Sheet) Refused() bool { return s.refused }
 
 // nestedRules reads the block of a style rule, or of a group rule in
 // one, up to its end. lead, the style rule, takes the declarations
@@ -990,8 +1032,8 @@ func supportedIn(c Component) bool {
 	switch {
 	case c.Kind == Function && strings.EqualFold(c.Text, "selector"):
 		var outside *nesting
-		sels, ok := vendorSelectors(outside.resolve(slices.Clone(c.Args)))
-		if !ok {
+		sels, kept := vendorSelectors(outside.resolve(slices.Clone(c.Args)))
+		if kept != warned {
 			return false
 		}
 		_, err := parseSelectors(sels)

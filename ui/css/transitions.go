@@ -336,6 +336,20 @@ func (t *Transitions) restyled(n *dom.Node, old, next *style.Computed) {
 	}
 }
 
+// starting is the style n, which showed no box, starts from: its
+// starting style. It transitions nothing without one, nor from one that
+// shows no box either.
+func (t *Transitions) starting(n *dom.Node, next *style.Computed) (*style.Computed, bool) {
+	if !t.starts || next.Display == style.DisplayNone || !anyTransition(next.Transitions) {
+		return nil, false
+	}
+	start := t.probeIn(n, nil, t.startOff)
+	if start.Display == style.DisplayNone {
+		return nil, false
+	}
+	return start, true
+}
+
 // transition starts, retargets or cancels n's transitions as its style
 // goes to next, worked out with its animations and without its
 // transitions, and returns what those running on Style set on it now.
@@ -343,16 +357,13 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 	old := dom.Data(n).Style
 	a := t.nodes[n]
 	if old == nil || old.Display == style.DisplayNone {
-		// An element that showed no box starts from its starting style,
-		// and transitions nothing without one.
-		if a != nil {
-			delete(t.nodes, n)
-			a = nil
-		}
-		if !t.starts || next.Display == style.DisplayNone || !anyTransition(next.Transitions) {
+		delete(t.nodes, n)
+		a = nil
+		starting, ok := t.starting(n, next)
+		if !ok {
 			return nil
 		}
-		old = t.probeIn(n, nil, t.startOff)
+		old = starting
 	}
 	if a == nil && !anyTransition(next.Transitions) {
 		return nil
@@ -773,8 +784,12 @@ func identity(op style.TransformOp) style.TransformOp {
 		return style.TransformOp{Kind: style.ScaleOp, A: [6]float32{1, 1}}
 	case style.Matrix:
 		return style.TransformOp{Kind: style.Matrix, A: [6]float32{1, 0, 0, 1, 0, 0}}
-	case style.Rotate, style.Skew:
-		// zero angles, as below
+	case style.Rotate:
+		return style.TransformOp{Kind: style.Rotate, Axis: op.Axis}
+	case style.Matrix3D:
+		return style.TransformOp{Kind: style.Matrix3D, M: [16]float32{0: 1, 5: 1, 10: 1, 15: 1}}
+	case style.Skew, style.Perspective:
+		// zero angles and no perspective, as below
 	}
 	return style.TransformOp{Kind: op.Kind}
 }
@@ -800,6 +815,9 @@ func lerpTransform(a, b []style.TransformOp, t float32) []style.TransformOp {
 	}
 	if same == len(pa) {
 		return out
+	}
+	if !flatLists(pa[same:], pb[same:]) {
+		return append(out, lerpLists3D(pa, pb, same, t)...)
 	}
 	ma, okA := toMatrix(pa[same:])
 	mb, okB := toMatrix(pb[same:])
@@ -846,13 +864,20 @@ func lerpOp(a, b style.TransformOp, t float32) style.TransformOp {
 	case style.Translate:
 		x, _ := lerpLength(a.X, b.X, t, false)
 		y, _ := lerpLength(a.Y, b.Y, t, false)
-		return style.TransformOp{Kind: style.Translate, X: x, Y: y}
+		depth := lerpf(a.Depth, b.Depth, t)
+		return style.TransformOp{Kind: style.Translate, X: x, Y: y, Depth: depth}
 	case style.Matrix:
 		return style.TransformOp{Kind: style.Matrix, A: recompose(decompose(a.A).lerp(decompose(b.A), t))}
-	case style.ScaleOp, style.Rotate, style.Skew:
+	case style.Rotate:
+		return lerpTurn(a, b, t)
+	case style.Perspective:
+		return lerpPerspective(a, b, t)
+	case style.Matrix3D:
+		return lerpMatrix3D(a, b, t)
+	case style.ScaleOp, style.Skew:
 		// argument by argument, as below
 	}
-	out := style.TransformOp{Kind: a.Kind}
+	out := style.TransformOp{Kind: a.Kind, Depth: lerpf(a.Depth, b.Depth, t)}
 	for i := range out.A {
 		out.A[i] = lerpf(a.A[i], b.A[i], t)
 	}
@@ -862,36 +887,16 @@ func lerpOp(a, b style.TransformOp, t float32) style.TransformOp {
 // toMatrix multiplies a list into one matrix(a, b, c, d, e, f), false
 // when a translation has a percentage.
 func toMatrix(ops []style.TransformOp) ([6]float32, bool) {
-	m := [6]float64{1, 0, 0, 1, 0, 0}
-	for _, op := range ops {
-		a := func(i int) float64 { return float64(op.A[i]) }
-		var n [6]float64
-		switch op.Kind {
-		case style.Translate:
-			if op.X.Percent != 0 || op.Y.Percent != 0 {
-				return [6]float32{}, false
-			}
-			n = [6]float64{1, 0, 0, 1, float64(op.X.Px), float64(op.Y.Px)}
-		case style.ScaleOp:
-			n = [6]float64{a(0), 0, 0, a(1), 0, 0}
-		case style.Rotate:
-			n = [6]float64{math.Cos(a(0)), math.Sin(a(0)), -math.Sin(a(0)), math.Cos(a(0)), 0, 0}
-		case style.Skew:
-			n = [6]float64{1, math.Tan(a(1)), math.Tan(a(0)), 1, 0, 0}
-		case style.Matrix:
-			n = [6]float64{a(0), a(1), a(2), a(3), a(4), a(5)}
-		}
-		m = [6]float64{
-			m[0]*n[0] + m[2]*n[1], m[1]*n[0] + m[3]*n[1],
-			m[0]*n[2] + m[2]*n[3], m[1]*n[2] + m[3]*n[3],
-			m[0]*n[4] + m[2]*n[5] + m[4], m[1]*n[4] + m[3]*n[5] + m[5],
-		}
+	m, ok := listMatrix(ops)
+	if !ok {
+		return [6]float32{}, false
 	}
-	var out [6]float32
-	for i, v := range m {
-		out[i] = float32(v)
+	entries := [6]float32{
+		float32(m[0]), float32(m[1]),
+		float32(m[4]), float32(m[5]),
+		float32(m[12]), float32(m[13]),
 	}
-	return out, true
+	return entries, true
 }
 
 // decomposed is a 2D matrix as Chrome decomposes it: translate · rotate

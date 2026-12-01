@@ -1,6 +1,7 @@
 package css
 
 import (
+	"cmp"
 	"fmt"
 	"math/bits"
 	"slices"
@@ -96,6 +97,9 @@ const (
 	// pseudoListBox is ui's own :-ember-listbox, a select shown as a
 	// listbox, as Chrome's :-internal-list-box.
 	pseudoListBox
+	// pseudoHeading is :heading, an h1 to h6, and :heading() one of the
+	// levels it was given.
+	pseudoHeading
 )
 
 type pseudo struct {
@@ -109,6 +113,8 @@ type pseudo struct {
 	// lang is the range :lang() was given, dir the direction :dir()
 	// was, in lower case.
 	lang, dir string
+	// levels are the heading levels :heading() was given.
+	levels []int
 	// named is a :scope as written, which weighs as a class; the one
 	// leading :has()'s selectors weighs nothing.
 	named bool
@@ -176,6 +182,9 @@ type Selector struct {
 	PseudoElement string
 	// pseudoArgs is what a functional pseudo-element was given, as written.
 	pseudoArgs string
+	// partTail is what follows a ::part(), as written: the pseudo-classes
+	// and the pseudo-element a part may have.
+	partTail string
 	// inactive is a ::selection's :window-inactive: it matches only while
 	// the Document's window is not the active one.
 	inactive bool
@@ -184,6 +193,9 @@ type Selector struct {
 	// native is the user agent's :-ember-native: the rule draws a
 	// control's own look, and holds only while its appearance isn't none.
 	native bool
+	// baseSelect is the user agent's :-ember-base-select: the rule holds
+	// only for a select of appearance base-select.
+	baseSelect bool
 }
 
 func (s Selector) String() string {
@@ -199,6 +211,7 @@ func (s Selector) String() string {
 		if s.pseudoArgs != "" {
 			b.WriteString("(" + s.pseudoArgs + ")")
 		}
+		b.WriteString(s.partTail)
 	}
 	if s.inactive {
 		b.WriteString(":window-inactive")
@@ -206,6 +219,9 @@ func (s Selector) String() string {
 	b.WriteString(s.part.String())
 	if s.native {
 		b.WriteString(":" + nativeClass)
+	}
+	if s.baseSelect {
+		b.WriteString(":" + baseSelectClass)
 	}
 	return b.String()
 }
@@ -424,6 +440,8 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 		return directionOf(e) == p.dir
 	case pseudoListBox:
 		return dom.ListBox(e)
+	case pseudoHeading:
+		return headingMatches(e, p.levels)
 	case pseudoScope:
 		if scope == nil {
 			return e.Parent() == nil
@@ -434,6 +452,31 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 }
 
 func hasAttr(e *dom.Node, name string) bool { _, ok := e.Attr(name); return ok }
+
+// typeNamespace is how many components of cs the namespace before a type
+// selector takes: *| names any namespace, and | none, which no element of
+// ui is of; a prefix ui reads no @namespace for. The error, unmatched,
+// is for a selector matching nothing.
+func typeNamespace(cs []Component) (int, *SelectorError) {
+	bar := func(i int) bool { return i < len(cs) && cs[i].Kind == Delim && cs[i].Text == "|" }
+	named := func(i int) bool {
+		return i < len(cs) && (cs[i].Kind == Ident || cs[i].Kind == Delim && cs[i].Text == "*")
+	}
+	nothing := func(at Component, why string) *SelectorError {
+		err := selErr(at, "%s", why)
+		err.unmatched = true
+		return err
+	}
+	switch {
+	case len(cs) > 0 && cs[0].Kind == Delim && cs[0].Text == "*" && bar(1) && named(2):
+		return 2, nil
+	case bar(0) && named(1):
+		return 1, nothing(cs[0], "no element of ui is of no namespace")
+	case len(cs) > 0 && cs[0].Kind == Ident && bar(1) && named(2):
+		return 2, nothing(cs[0], "ui reads no @namespace: "+cs[0].Text+"| matches nothing")
+	}
+	return 0, nil
+}
 
 // fields are the elements :optional is about.
 //
@@ -533,6 +576,69 @@ func strongDirection(s string) string {
 		}
 	}
 	return ""
+}
+
+const (
+	headingOffsetChanged = "[headingoffset"
+	headingResetChanged  = "[headingreset"
+	deepestHeading       = 9
+)
+
+// headingTags are the headings, h1 first: a heading's level is its place
+// in them, from 1.
+//
+//nolint:gochecknoglobals // lookup table
+var headingTags = []dom.Tag{dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6}
+
+// headingMatches reports whether e is a heading of one of levels, of any
+// level for none.
+func headingMatches(e *dom.Node, levels []int) bool {
+	if !slices.Contains(headingTags, e.Tag()) {
+		return false
+	}
+	if len(levels) == 0 {
+		return true
+	}
+	return slices.Contains(levels, headingLevel(e))
+}
+
+// headingLevel is the level of the heading e, as HTML has it: its tag's,
+// plus the headingoffset of e and of each element above it up to the
+// nearest one with headingreset, that one included, at most 9.
+func headingLevel(e *dom.Node) int {
+	level := slices.Index(headingTags, e.Tag()) + 1
+	for p := e; p != nil; p = p.Parent() {
+		level += headingOffset(p)
+		if hasAttr(p, "headingreset") {
+			break
+		}
+	}
+	return min(level, deepestHeading)
+}
+
+// headingOffset is e's headingoffset attribute as a number from 0 to 9,
+// 0 without one or for one that is no integer.
+func headingOffset(e *dom.Node) int {
+	v, _ := e.Attr("headingoffset")
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil {
+		return 0
+	}
+	return max(0, min(n, deepestHeading))
+}
+
+// headingLevels reads the levels :heading() was given: integers,
+// separated by commas.
+func headingLevels(args []Component) ([]int, bool) {
+	var levels []int
+	for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
+		part = trim(part)
+		if len(part) != 1 || part[0].Kind != Number || !part[0].Int {
+			return nil, false
+		}
+		levels = append(levels, int(part[0].Num))
+	}
+	return levels, len(levels) > 0
 }
 
 // language is e's language: the lang attribute of e or of the nearest
@@ -825,6 +931,8 @@ func matched(cs []Component) []Component {
 func parseComplex(cs []Component) (Selector, *SelectorError) {
 	var s Selector
 	cs, s.native = nativeOf(cs)
+	cs, s.baseSelect = baseSelectOf(cs)
+	cs, s.partTail = partTailOf(cs)
 	cs, s.part = partStatesOf(cs)
 	cs, s.inactive = windowInactive(cs)
 	s.part, s.inactive = s.part&^partWindowInactive, s.inactive || s.part&partWindowInactive != 0
@@ -920,6 +1028,9 @@ func (s *Selector) specificity() Specificity {
 	if s.native {
 		sp[1]++
 	}
+	if s.baseSelect {
+		sp[1]++
+	}
 	if s.PseudoElement == beforeMarker || s.PseudoElement == afterMarker {
 		sp[2]++
 	}
@@ -960,7 +1071,7 @@ func (c *Compound) specificity() Specificity {
 		case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
 			pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 			pseudoNthOfType, pseudoNthLastOfType, pseudoLang, pseudoReadOnly, pseudoReadWrite, pseudoIndeterminate,
-			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox:
+			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
 			sp[1]++
 		}
 	}
@@ -973,8 +1084,7 @@ func (c *Compound) specificity() Specificity {
 // is the error.
 func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	var c Compound
-	var unknown *SelectorError
-	i := 0
+	i, unknown := typeNamespace(cs)
 	if i < len(cs) {
 		switch t := cs[i]; {
 		case t.Kind == Ident:
@@ -988,7 +1098,7 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 		case t.Kind == Delim && t.Text == "*":
 			i++
 		case t.Kind == Delim && t.Text == "|":
-			return c, 0, selErr(t, "namespaces are not supported")
+			return c, 0, selErr(t, "a namespace without a name after it")
 		}
 	}
 	for i < len(cs) {
@@ -1012,9 +1122,10 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			i += n
 		case t.Kind == LBracket:
 			a, err := parseAttr(t)
-			if err != nil {
+			if err != nil && !err.unmatched {
 				return c, 0, err
 			}
+			unknown = cmp.Or(unknown, err)
 			c.Attrs = append(c.Attrs, a)
 			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
@@ -1101,6 +1212,8 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{kind: pseudoOptional}, 2, nil
 	case listBoxClass:
 		return pseudo{kind: pseudoListBox}, 2, nil
+	case "heading":
+		return pseudo{kind: pseudoHeading}, 2, nil
 	case "autofill", "-webkit-autofill", "window-inactive":
 		// matching nothing: no field is filled in, and an element is never
 		// inactive, only its ::selection
@@ -1137,6 +1250,12 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 			return pseudo{kind: pseudoDir, dir: asciiLower(v[0].Text)}, 2, nil
 		}
 		return pseudo{}, 0, selErr(t, ":dir() takes ltr or rtl")
+	case "heading":
+		levels, ok := headingLevels(t.Args)
+		if !ok {
+			return pseudo{}, 0, selErr(t, ":heading() takes integers, separated by commas")
+		}
+		return pseudo{kind: pseudoHeading, levels: levels}, 2, nil
 	case "not":
 	default:
 		return pseudo{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)
@@ -1223,7 +1342,7 @@ func dropHas(s Selector, at Component) *SelectorError {
 			case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
 				pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 				pseudoNthOfType, pseudoNthLastOfType, pseudoScope, pseudoLang, pseudoReadOnly, pseudoReadWrite,
-				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox:
+				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
 			}
 		}
 	}
@@ -1268,9 +1387,37 @@ func forgiving(args []Component) []Selector {
 }
 
 // parseAttr reads [name], [name="value"] and the other matchers (~=, |=,
-// ^=, $=, *=), with the i flag; Chrome reads no s flag.
+// ^=, $=, *=), with the i flag or the s flag, which compares an
+// attribute HTML compares whatever the case with it, as CSS has it.
 func parseAttr(b Component) (Attr, *SelectorError) {
-	v := items(b.Args)
+	v, prefixed := withoutNamespace(items(b.Args))
+	a, err := parseAttrName(b, v)
+	if err == nil && prefixed {
+		err = selErr(b, "ui reads no @namespace: %s matches nothing", b.String())
+		err.unmatched = true
+	}
+	return a, err
+}
+
+// withoutNamespace is the components of an attribute selector without
+// the namespace before its name: none for *| and |, which name an
+// attribute of any namespace and of none, all ui's being of none; true
+// for a prefix, which ui reads no @namespace for.
+func withoutNamespace(v []Component) ([]Component, bool) {
+	bar := func(i int) bool { return i < len(v) && v[i].Kind == Delim && v[i].Text == "|" }
+	name := func(i int) bool { return i < len(v) && v[i].Kind == Ident }
+	switch {
+	case len(v) > 0 && v[0].Kind == Delim && v[0].Text == "*" && bar(1) && name(2):
+		return v[2:], false
+	case bar(0) && name(1):
+		return v[1:], false
+	case name(0) && bar(1) && name(2):
+		return v[2:], true
+	}
+	return v, false
+}
+
+func parseAttrName(b Component, v []Component) (Attr, *SelectorError) {
 	if len(v) == 0 || v[0].Kind != Ident {
 		return Attr{}, selErr(b, "expected an attribute name in [ ]")
 	}
@@ -1297,6 +1444,8 @@ func parseAttr(b Component) (Attr, *SelectorError) {
 	case len(rest) == 0:
 	case len(rest) == 1 && isWord(rest[0], "i"):
 		a.Fold = true
+	case len(rest) == 1 && isWord(rest[0], "s"):
+		a.caseless = false
 	default:
 		return Attr{}, selErr(rest[0], "unexpected %q in [ ]", rest[0].String())
 	}
@@ -1369,7 +1518,7 @@ func (p *pseudo) reads() dom.State {
 	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited, pseudoIs,
 		pseudoWhere, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 		pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope, pseudoLang, pseudoRequired, pseudoOptional,
-		pseudoDir, pseudoListBox:
+		pseudoDir, pseudoListBox, pseudoHeading:
 	}
 	return 0
 }
@@ -1481,6 +1630,8 @@ func (p *pseudo) attrs() []string {
 		return []string{"[dir"}
 	case pseudoListBox:
 		return []string{"[multiple", "[size"}
+	case pseudoHeading:
+		return []string{headingOffsetChanged, headingResetChanged}
 	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink,
 		pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType,
 		pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope:

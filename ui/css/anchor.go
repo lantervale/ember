@@ -8,6 +8,7 @@ import (
 )
 
 const (
+	fnAnchor     = "anchor"
 	fnAnchorSize = "anchor-size"
 	kwOutside    = "outside"
 )
@@ -38,10 +39,11 @@ func anchorFn(name string, size bool, v []Component) (style.AnchorFn, error) {
 			fn.Name = c.Text
 		case !size && !sided && (c.Kind == Percentage || c.Kind == Function):
 			d, err := dimOf(c)
-			if err != nil || d.typ != typePercent || len(d.terms) > 0 {
+			if err != nil || d.typ != typePercent {
 				return fn, fmt.Errorf("anchor() takes a side, found %q", c.String())
 			}
-			fn.Side, fn.Percent, sided = style.AnchorPercent, float32(d.Pct), true
+			// a math function of percentages alone is one against 100%
+			fn.Side, fn.Percent, sided = style.AnchorPercent, float32(d.Resolve(100)), true
 		case c.Kind == Ident && !sided:
 			side, ok := anchorSides[strings.ToLower(c.Text)]
 			if size {
@@ -65,7 +67,7 @@ func anchorFn(name string, size bool, v []Component) (style.AnchorFn, error) {
 // or anchor-size(), a name and a size, either or both, each with a
 // length-percentage after a comma for when the anchor is missing.
 func parseAnchor(size bool, args []Component) (Dim, error) {
-	name := "anchor"
+	name := fnAnchor
 	if size {
 		name = fnAnchorSize
 	}

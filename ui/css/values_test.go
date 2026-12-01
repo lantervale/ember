@@ -90,12 +90,20 @@ func TestParseColor(t *testing.T) {
 		{"lab(50 40 -20)", "rgb(171, 90, 154)"},
 		{"color(srgb 0.2 0.4 0.6)", "rgb(51, 102, 153)"},
 		{"color(display-p3 0.3 0.5 0.7)", "rgb(57, 129, 183)"},
+		{"color(display-p3-linear 1 1 1)", "rgb(255, 255, 255)"},
+		{"color(display-p3-linear 0.2 0.2 0.2)", "rgb(124, 124, 124)"},
 		{"rgb(calc(255 / 2) calc(10 + 20) 0)", "rgb(128, 30, 0)"},
 		{"rgb(from #336699 b g r / 0.5)", "rgba(153, 102, 51, 0.5)"},
 		{"hsl(from blue calc(h + 120) s l)", "rgb(255, 0, 0)"},
 		{"color-mix(in srgb, red 30%, blue)", "rgb(77, 0, 179)"},
 		{"color-mix(in oklch longer hue, red, blue)", "rgb(0, 147, 0)"},
 		{"color-mix(in srgb, red 10%, blue 30%)", "rgba(64, 0, 191, 0.4)"},
+		{"color-mix(red, red)", "rgb(255, 0, 0)"},
+		{"color-mix(in srgb, red)", "rgb(255, 0, 0)"},
+		{"color-mix(in srgb, red, blue, lime)", "rgb(85, 85, 85)"},
+		{"color-mix(in srgb, red 50%, blue 50%, lime 50%)", "rgb(85, 85, 85)"},
+		{"color-mix(in srgb, red 50%, blue, lime)", "rgb(128, 64, 64)"},
+		{"color-mix(in srgb, red 20%, blue 20%)", "rgba(128, 0, 128, 0.4)"},
 	}
 	for _, c := range cases {
 		got, err := parseColor(valueOf(t, c.src))
@@ -108,7 +116,7 @@ func TestParseColor(t *testing.T) {
 func TestParseColorErrors(t *testing.T) {
 	for _, src := range []string{"reddish", "#12", "#ggg", "rgb(1, 2)", "rgb(1 2 3 4)", "rgb(1, 2%, 3)", "rgb(1 2, 3)",
 		"oklch(1, 0, 0)", "hsl(0, 0, 0)", "hwb(0, 0%, 0%)", "rgb(from red r g)", "color(foo 1 1 1)",
-		"color-mix(in srgb, red)", "color-mix(in srgb longer hue, red, blue)", "12px"} {
+		"color-mix(in srgb)", "color-mix()", "color-mix(in srgb longer hue, red, blue)", "12px"} {
 		if _, err := parseColor(valueOf(t, src)); err == nil {
 			t.Errorf("%q: no error", src)
 		}

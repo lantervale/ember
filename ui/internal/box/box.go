@@ -177,6 +177,8 @@ type Box struct {
 	Hidden int
 	// Columns is a multi-column container's columns, nil for any other box.
 	Columns *Columns
+	// Grid is a grid container's tracks, nil for any other box.
+	Grid *GridTracks
 	// Baseline is the first baseline's y, for alignment.
 	Baseline float32
 	// Wrap is the room a table's captions take inside its box, above and below
@@ -200,6 +202,20 @@ type Box struct {
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.
 	Collapsed []Edge
+}
+
+// GridTracks are a grid container's columns and rows as laid out.
+type GridTracks struct {
+	Columns, Rows GridAxis
+}
+
+// GridAxis is one axis of a grid's tracks: each track's size from the first, Implicit of
+// them before the explicit grid, and the names its track list gives each line of the
+// explicit grid from its first.
+type GridAxis struct {
+	Sizes    []float32
+	Implicit int
+	Names    [][]string
 }
 
 // Columns are a multi-column container's columns, side by side from its
@@ -232,6 +248,18 @@ func (b *Box) Append(children ...*Box) {
 		c.Parent = b
 	}
 	b.Children = append(b.Children, children...)
+}
+
+// Transformable reports whether a transform turns b, as CSS Transforms
+// says: an element's box, but not an inline element's, which lies on
+// its lines in Fragments.
+func (b *Box) Transformable() bool {
+	if b.Kind != Element {
+		return false
+	}
+	inline := len(b.Fragments) > 0 && !b.Broken
+
+	return !inline
 }
 
 // Rect is the border box in the root's space, scrolling applied.
@@ -272,6 +300,10 @@ type Tree struct {
 	// or refresh left them.
 	Live    []*Box
 	Applied [][2]geom.Vec2
+	// Remembering are the element boxes of contain-intrinsic-size: auto
+	// on an axis, whose content boxes a rendering keeps as their last
+	// remembered sizes.
+	Remembering []*Box
 	// Inked is set once paint has worked out every box's Ink and Loose
 	// for the tree as it stands. A layout's tree starts without; whatever
 	// else changes a box's size, its place or the style it is shown with,

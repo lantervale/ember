@@ -3,6 +3,8 @@ package css
 import (
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // pseudoStatus is what ui does with a pseudo-element Chrome knows.
@@ -47,14 +49,15 @@ var (
 	fontProps = []string{"font", "font-family", "font-size", "font-style", "font-weight", "font-stretch",
 		propFontVariations, "line-height"}
 	markerProps = append([]string{"color", "content", "cursor", "letter-spacing", "overflow-wrap", "quotes",
-		"text-shadow", "text-transform", shortWhiteSpace, propCollapse, propTextWrapMode, "transition", "transition-property",
-		"transition-duration",
+		"text-shadow", "text-transform", "unicode-bidi", shortWhiteSpace, propCollapse, propTextWrapMode,
+		"transition", "transition-property", "transition-duration",
 		"transition-timing-function", "transition-delay", "-webkit-font-smoothing", "word-spacing"}, fontProps...)
 	// Longhands only: a shorthand is taken where one of its longhands is.
 	firstLineProps = append([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
 		"-webkit-font-smoothing", "text-shadow", "text-transform", "letter-spacing", "word-spacing",
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
-		"background-color", "background-image", "background-repeat", "background-size", "background-position",
+		"background-color", "background-image", "background-repeat", "background-size", propBackgroundPositionX,
+		propBackgroundPositionY,
 		"background-attachment", "background-origin", "background-clip"}, fontProps...)
 	firstLetterProps = append([]string{"float", propInitialLetter, "margin-top", "margin-right", "margin-bottom",
 		"margin-left",
@@ -288,6 +291,69 @@ func partStatesOf(cs []Component) ([]Component, partState) {
 	return cs[:n], want
 }
 
+// partElements are the pseudo-elements a ::part() may have.
+//
+//nolint:gochecknoglobals // lookup table
+var partElements = strings.Fields("before after placeholder first-line first-letter file-selector-button marker " +
+	"selection backdrop")
+
+// partTailOf is cs without what follows its ::part(), and that as
+// written: the pseudo-classes a part may have, those of user action and
+// state but none that reads the tree, then one pseudo-element it may
+// have. cs is as it is, and "", when it holds no ::part() or anything
+// else follows it, which parseComplex refuses.
+func partTailOf(cs []Component) ([]Component, string) {
+	at := slices.IndexFunc(cs, func(c Component) bool { return c.Kind == Function && strings.EqualFold(c.Text, "part") })
+	if at < 2 || cs[at-1].Kind != Colon || cs[at-2].Kind != Colon || at == len(cs)-1 {
+		return cs, ""
+	}
+	tail := cs[at+1:]
+	i := 0
+	for i < len(tail) {
+		if i+1 >= len(tail) || tail[i].Kind != Colon {
+			return cs, ""
+		}
+		if tail[i+1].Kind == Colon {
+			last := i+3 == len(tail)
+			if !last || tail[i+2].Kind != Ident || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
+				return cs, ""
+			}
+			break
+		}
+		if !partClass(tail[i+1]) {
+			return cs, ""
+		}
+		i += 2
+	}
+	return cs[:at+1], join(tail)
+}
+
+// partClass reports whether a ::part() may have the pseudo-class t names:
+// one ui reads that does not read the tree.
+func partClass(t Component) bool {
+	read := pseudoClass
+	if t.Kind == Function {
+		read = pseudoFunction
+	} else if t.Kind != Ident {
+		return false
+	}
+	p, _, err := read(t)
+	if err != nil {
+		return false
+	}
+	switch p.kind {
+	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoOnlyChild, pseudoNthLastChild,
+		pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas,
+		pseudoScope:
+		return false
+	case pseudoState:
+		return p.state != dom.Empty
+	case pseudoNot, pseudoLink, pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoLang, pseudoReadOnly,
+		pseudoReadWrite, pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
+	}
+	return true
+}
+
 // nativeClass is the user agent's pseudo-class of the rules that draw a
 // control's own look, which hold while its appearance isn't none: Export
 // writes it as an attribute only the controls of appearance: none lack.
@@ -297,12 +363,28 @@ const nativeClass = "-ember-native"
 // listbox, Chrome's :-internal-list-box.
 const listBoxClass = "-ember-listbox"
 
+// baseSelectClass is the user agent's pseudo-class of the rules of a
+// select of appearance base-select, which hold only while it is one.
+const baseSelectClass = "-ember-base-select"
+
 // nativeOf is cs without its :-ember-native, and whether it had one.
 func nativeOf(cs []Component) ([]Component, bool) {
+	return withoutClass(cs, nativeClass)
+}
+
+// baseSelectOf is cs without its :-ember-base-select, and whether it had one.
+func baseSelectOf(cs []Component) ([]Component, bool) {
+	return withoutClass(cs, baseSelectClass)
+}
+
+// withoutClass is cs without its pseudo-class name, and whether it had it.
+func withoutClass(cs []Component, name string) ([]Component, bool) {
 	for i := 1; i < len(cs); i++ {
-		if cs[i].Kind == Ident && cs[i-1].Kind == Colon && (i < 2 || cs[i-2].Kind != Colon) &&
-			strings.EqualFold(cs[i].Text, nativeClass) {
-			return append(slices.Clip(cs[:i-1]), cs[i+1:]...), true
+		named := cs[i].Kind == Ident && strings.EqualFold(cs[i].Text, name)
+		single := cs[i-1].Kind == Colon && (i < 2 || cs[i-2].Kind != Colon)
+		if named && single {
+			kept := append(slices.Clip(cs[:i-1]), cs[i+1:]...)
+			return kept, true
 		}
 	}
 	return cs, false
