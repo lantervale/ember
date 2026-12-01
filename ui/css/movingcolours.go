@@ -18,8 +18,6 @@ var (
 	_ = writes("border-left-color", colourOf(borderLeftOf), whileMoving)
 	_ = writes("outline-color", colourOf(outlineOf), whileMoving)
 	_ = writes("text-decoration-color", colourOf(decorationOf), whileMoving)
-	_ = writes("column-rule-color", colourOf(columnRuleOf), whileMoving)
-	_ = writes("row-rule-color", colourOf(rowRuleOf), whileMoving)
 	_ = writes("caret-color", autoColourOf(caretOf, caretAuto), whileMoving)
 	_ = writes("accent-color", autoColourOf(accentOf, accentAuto), whileMoving)
 	_ = writes("-webkit-text-stroke-color", colourOf(strokeOf), whileMoving)
@@ -41,10 +39,6 @@ func borderLeftOf(s *style.Computed) color.Color { return s.BorderColor.Left }
 func outlineOf(s *style.Computed) color.Color { return s.OutlineColor }
 
 func decorationOf(s *style.Computed) color.Color { return s.TextDecoration.Color }
-
-func columnRuleOf(s *style.Computed) color.Color { return s.ColumnRuleColor }
-
-func rowRuleOf(s *style.Computed) color.Color { return s.RowRuleColor }
 
 func caretOf(s *style.Computed) color.Color { return s.CaretColor }
 

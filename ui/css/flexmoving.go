@@ -14,7 +14,6 @@ var (
 	_ = writes("flex-shrink", flexShrinkText, whileMoving)
 	_ = writes("order", orderText, whileMoving)
 	_ = writes("column-count", columnCountText, whileMoving)
-	_ = writes("column-rule-width", columnRuleWidthText, whileMoving)
 )
 
 func flexGrowText(s *style.Computed) string { return decimal(s.Grow) }
@@ -30,5 +29,3 @@ func columnCountText(s *style.Computed) string {
 	}
 	return strconv.Itoa(s.ColumnCount)
 }
-
-func columnRuleWidthText(s *style.Computed) string { return decimal(s.ColumnRuleWidth) + "px" }
