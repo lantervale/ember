@@ -309,6 +309,9 @@ func (l *Look) equal(o *Look) bool {
 		l.UserSelect == o.UserSelect &&
 		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
+		l.TransformOriginZ == o.TransformOriginZ &&
+		l.Perspective == o.Perspective &&
+		l.PerspectiveOrigin == o.PerspectiveOrigin &&
 		l.Translate == o.Translate &&
 		l.Rotate == o.Rotate &&
 		l.Scale == o.Scale &&

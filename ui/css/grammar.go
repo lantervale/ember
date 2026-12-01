@@ -685,6 +685,8 @@ var checks = map[string]check{
 	"isolation":             single(words("auto", "isolate")),
 	"background-blend-mode": commaList(single(blendMode)),
 	"transform-origin":      checkTransformOrigin,
+	"perspective":           single(either(words(kwNone), dimTerm(nonNegative))),
+	"perspective-origin":    checkOffsetPlace(),
 	"translate":             checkTranslate,
 	"rotate":                checkRotate,
 	"scale":                 checkScale,
@@ -1384,8 +1386,18 @@ func checkAutoFlow(v []Component) error {
 }
 
 func checkTransformOrigin(v []Component) error {
+	if len(v) == 3 {
+		if err := length(v[2]); err != nil {
+			return fmt.Errorf("transform-origin's third value is a length: %w", err)
+		}
+		v = v[:2]
+	}
+	return checkOriginXY(v)
+}
+
+func checkOriginXY(v []Component) error {
 	if len(v) < 1 || len(v) > 2 {
-		return fmt.Errorf("transform-origin takes one or two positions")
+		return fmt.Errorf("an origin takes one or two positions")
 	}
 	for _, c := range v {
 		if err := either(lengthPercent, words(kwLeft, kwCenter, kwRight, kwTop, kwBottom))(c); err != nil {

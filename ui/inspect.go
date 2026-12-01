@@ -29,13 +29,20 @@ func (d *Document) MatchedRules(n *Node) []css.Match {
 // declaration gives it with var() replaced and lengths in px, its
 // parent's where it inherits, the initial value otherwise. Keywords,
 // colours and percentages stay as written: what layout made of them is
-// in BoxesOf. As MatchedRules, it is for tools, and costs the cascade
+// in BoxesOf, but for the values layout resolves, as ComputedValue
+// gives them. As MatchedRules, it is for tools, and costs the cascade
 // of n and of its ancestors. A change of n or of an element above it
 // since the last frame, a class on the root redefining a custom
 // property, is seen at once, as a browser's getComputedStyle sees it.
 func (d *Document) ComputedStyle(n *Node) []css.Property {
 	d.restyleFor(n)
-	return d.trans.Computed(n)
+	props := d.trans.Computed(n)
+	for i, p := range props {
+		if v, ok := d.resolvedValue(n, p.Name); ok {
+			props[i].Value = v
+		}
+	}
+	return props
 }
 
 // ComputedValue is one property of ComputedStyle, false for a name that
@@ -51,20 +58,25 @@ func (d *Document) ComputedStyle(n *Node) []css.Property {
 // (resolvedInset).
 func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 	d.restyleFor(n)
-	if name == "grid-template-columns" || name == "grid-template-rows" {
-		if v, ok := d.resolvedTracks(n, name == "grid-template-columns"); ok {
-			return v, true
-		}
-	}
-	if name == "transform" {
-		if v, ok := d.resolvedTransform(n); ok {
-			return v, true
-		}
-	}
-	if v, ok := d.resolvedInset(n, name); ok {
+	if v, ok := d.resolvedValue(n, name); ok {
 		return v, true
 	}
 	return d.trans.ComputedValue(n, name)
+}
+
+// resolvedValue is the property name of n as layout resolves it, false
+// where its computed value stands: the grid tracks, transform, insets
+// and origins of an element laid out.
+func (d *Document) resolvedValue(n *Node, name string) (string, bool) {
+	switch name {
+	case "grid-template-columns", "grid-template-rows":
+		return d.resolvedTracks(n, name == "grid-template-columns")
+	case "transform":
+		return d.resolvedTransform(n)
+	case propTransformOrigin, propPerspectiveOrigin:
+		return d.resolvedOrigin(n, name)
+	}
+	return d.resolvedInset(n, name)
 }
 
 // resolvedTransform is a laid out element's transform with its
