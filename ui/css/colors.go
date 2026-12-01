@@ -3,6 +3,7 @@ package css
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -60,13 +61,13 @@ var (
 	spaces = [...]spaceInfo{
 		spaceSRGB: rgbInfo, spaceSRGBLinear: rgbInfo, spaceDisplayP3: rgbInfo, spaceA98: rgbInfo,
 		spaceProPhoto: rgbInfo, spaceRec2020: rgbInfo, spaceXYZD50: xyzInfo, spaceXYZD65: xyzInfo,
-		spaceLab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{100, 125, 125}, fn: "lab",
+		spaceLab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{100, 125, 125}, fn: fnLab,
 			kind: [3]channelKind{chanLightness, chanOpposingA, chanOpposingB}},
-		spaceLCH: {names: [3]string{"l", "c", "h"}, pct: [3]float64{100, 150, 0}, fn: "lch",
+		spaceLCH: {names: [3]string{"l", "c", "h"}, pct: [3]float64{100, 150, 0}, fn: fnLCH,
 			kind: [3]channelKind{chanLightness, chanColorfulness, chanHue}},
-		spaceOklab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{1, 0.4, 0.4}, fn: "oklab",
+		spaceOklab: {names: [3]string{"l", "a", "b"}, pct: [3]float64{1, 0.4, 0.4}, fn: fnOklab,
 			kind: [3]channelKind{chanLightness, chanOpposingA, chanOpposingB}},
-		spaceOklch: {names: [3]string{"l", "c", "h"}, pct: [3]float64{1, 0.4, 0}, fn: "oklch",
+		spaceOklch: {names: [3]string{"l", "c", "h"}, pct: [3]float64{1, 0.4, 0}, fn: fnOklch,
 			kind: [3]channelKind{chanLightness, chanColorfulness, chanHue}},
 		spaceHSL: {names: [3]string{"h", "s", "l"}, pct: [3]float64{0, 100, 100}, fn: "hsl",
 			kind: [3]channelKind{chanHue, chanColorfulness, chanLightness}},
@@ -81,12 +82,18 @@ var (
 		"xyz-d65": spaceXYZD65,
 	}
 	functionSpaces = map[string]space{
-		"rgb": spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, "lab": spaceLab,
-		"lch": spaceLCH, "oklab": spaceOklab, "oklch": spaceOklch,
+		"rgb": spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, fnLab: spaceLab,
+		fnLCH: spaceLCH, fnOklab: spaceOklab, fnOklch: spaceOklch,
 	}
 )
 
-const fnColor = "color"
+const (
+	fnColor = "color"
+	fnLab   = "lab"
+	fnLCH   = "lch"
+	fnOklab = "oklab"
+	fnOklch = "oklch"
+)
 
 // rgb() and rgba() write their channels from 0 to 255, where color()'s
 // sRGB is 0 to 1.
@@ -1005,4 +1012,44 @@ func srgbToHSL(v [3]float64) [3]float64 {
 func srgbToHWB(v [3]float64) [3]float64 {
 	h := srgbToHSL(v)[0]
 	return [3]float64{h, min(v[0], v[1], v[2]) * 100, (1 - max(v[0], v[1], v[2])) * 100}
+}
+
+//nolint:gochecknoglobals // color()'s spaces by their canonical names
+var colorSpaceNames = [...]string{
+	spaceSRGB: "srgb", spaceSRGBLinear: "srgb-linear", spaceDisplayP3: "display-p3", spaceA98: "a98-rgb",
+	spaceProPhoto: "prophoto-rgb", spaceRec2020: "rec2020", spaceXYZD50: "xyz-d50", spaceXYZD65: "xyz-d65",
+}
+
+// computed writes c as its space's function does a computed colour: its
+// channels as numbers, none where missing, its alpha only when it is not
+// 1. A space of color() is written in color().
+func (c colour) computed() string {
+	parts := make([]string, 0, 5)
+	fn := spaces[c.sp].fn
+	if fn == "" {
+		fn = fnColor
+		parts = append(parts, colorSpaceNames[c.sp])
+	}
+	for i, v := range c.ch {
+		parts = append(parts, computedChannel(v, c.missing[i]))
+	}
+	switch {
+	case c.missing[3]:
+		parts = append(parts, "/", kwNone)
+	case c.alpha < 1:
+		parts = append(parts, "/", computedChannel(c.alpha, false))
+	}
+	return fn + "(" + strings.Join(parts, " ") + ")"
+}
+
+// computedChannel writes v with at most six significant digits, none
+// when missing, 0 for NaN and for -0.
+func computedChannel(v float64, missing bool) string {
+	if missing {
+		return kwNone
+	}
+	if math.IsNaN(v) || v == 0 {
+		v = 0
+	}
+	return strconv.FormatFloat(v, 'g', 6, 64)
 }
