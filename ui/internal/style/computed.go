@@ -196,6 +196,9 @@ type Box struct {
 	// raises it, its percentage of the box's own line height.
 	VerticalAlign VerticalAlign
 	VerticalShift Length
+	// Baseline is alignment-baseline, baseline-source and baseline-shift;
+	// nothing lays them out yet beside vertical-align.
+	Baseline Baseline
 	// Inset is top, right, bottom, left; Auto where unset.
 	Inset Sides[Length]
 	// Anchoring is the anchor positioning properties.
@@ -1069,9 +1072,12 @@ type Text struct {
 	TextAlign       TextAlign
 	// AlignLast is text-align-last and Justify text-justify, each its
 	// computed keyword; nothing lays them out yet.
-	AlignLast  string
-	Justify    string
-	WhiteSpace WhiteSpace
+	AlignLast string
+	Justify   string
+	// DominantBaseline is dominant-baseline, its computed keyword; nothing
+	// lays it out yet.
+	DominantBaseline string
+	WhiteSpace       WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.
@@ -2387,3 +2393,18 @@ func (r Resize) Physical(m WritingMode) Resize {
 // Width and Height report whether r lets the user drag that size.
 func (r Resize) Width() bool  { return r == ResizeBoth || r == ResizeHorizontal }
 func (r Resize) Height() bool { return r == ResizeBoth || r == ResizeVertical }
+
+// Baseline is how an inline-level box lines up on its parent's
+// baselines: alignment-baseline and baseline-source, their computed
+// keywords, and baseline-shift.
+type Baseline struct {
+	Alignment string
+	Source    string
+	Shift     BaselineShift
+}
+
+// BaselineShift is baseline-shift: a keyword, or "" and a length.
+type BaselineShift struct {
+	Word   string
+	Length Length
+}
