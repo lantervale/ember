@@ -121,5 +121,5 @@ func fitToleranceText(s *style.Computed) string {
 	case f.Infinite:
 		return kwInfinite
 	}
-	return lengthValue(f.Length)
+	return gridLengthText(f.Length)
 }

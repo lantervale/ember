@@ -2,6 +2,7 @@ package css
 
 import (
 	"strings"
+	"unique"
 
 	"github.com/lantervale/ember/ui/internal/style"
 )
@@ -96,13 +97,32 @@ func trackText(t style.Track) string {
 }
 
 // trackSizeText is one size of a track, fit-content() always with its
-// limit.
+// limit, lengths and percentages as gridLengthText.
 func trackSizeText(l style.Length) string {
 	if l.Kind == style.FitContent {
-		limit := lengthPercentValue(l.Px, l.Percent, l.IsPercent)
+		limit := gridLengthPercent(l.Px, l.Percent, l.IsPercent)
 		return kwFitContent + "(" + limit + ")"
 	}
-	return lengthValue(l)
+	return gridLengthText(l)
+}
+
+// gridLengthText is a length of a grid, a track's or fit-tolerance, as
+// Chrome writes it: a length and a percentage by gridLengthPercent.
+func gridLengthText(l style.Length) string {
+	plain := l.Kind == style.Fixed && l.Calc == (unique.Handle[style.Calc]{}) && !l.Sized
+	if !plain {
+		return lengthValue(l)
+	}
+	return gridLengthPercent(l.Px, l.Percent, l.IsPercent)
+}
+
+// gridLengthPercent is px plus percent% as Chrome writes them in a grid:
+// in calc(), the length first, each part added with its own sign.
+func gridLengthPercent(px, percent float32, isPercent bool) string {
+	if !isPercent || px == 0 {
+		return lengthPercentValue(px, percent, isPercent)
+	}
+	return "calc(" + decimal(px) + "px + " + decimal(percent) + "%)"
 }
 
 // appendNames appends the names of a line, in brackets, when it has any.
