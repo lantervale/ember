@@ -147,6 +147,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `columns`, a `column-height` after a slash (`10px 2 / 100px`), resetting `column-wrap`
 - `column-height` (interpolated as a length) and `column-wrap` (CSS Multi-column 2), read and computed but not laid out yet
 - `corner-shape`, its corners (`corner-top-left-shape`…, the logical `corner-start-start-shape`…) and the shorthands of two corners (`corner-top-shape`…, `corner-block-start-shape`…): a keyword or `superellipse()`, computed as `superellipse(K)` and interpolated by the half corners as Chrome does, but not drawn yet
+- the corner shorthands `corner`, a corner's (`corner-top-left`…) and a side's (`corner-top`…, `corner-block-start`…): its corners' shapes and radii in either order (`bevel 10px 20px / 5px`)
 - `column-gap` (normal is 1em)
 - `column-rule` and its `-width` `-style` `-color`
 - `row-rule` and its `-width` `-style` `-color`, read and computed but not drawn

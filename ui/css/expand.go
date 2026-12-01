@@ -143,7 +143,11 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 	case "list-style":
 		err = expandListStyle(v, out)
 	default:
-		err = fmt.Errorf("%s can't be expanded", name)
+		if _, ok := cornerShorthands[name]; !ok {
+			err = fmt.Errorf("%s can't be expanded", name)
+			break
+		}
+		err = expandCorner(long, v, out)
 	}
 	if err != nil {
 		return nil, err
