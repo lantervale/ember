@@ -3424,8 +3424,7 @@ func (x *ctx) filters(v []Component) []style.Filter {
 			if len(args) > 0 && f.Kind == style.Blur {
 				f.Amount = x.px(args[0])
 			} else if len(args) > 0 {
-				d, _ := angle(args[0])
-				f.Amount = float32(d)
+				f.Amount = float32(x.angle(args[0]))
 			}
 		case style.DropShadow:
 			f.Amount = 0
