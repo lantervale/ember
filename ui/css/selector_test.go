@@ -1,6 +1,7 @@
 package css //nolint:testpackage // holds the unexported el helper the other tests use
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -265,5 +266,27 @@ func TestHeadingTakesLevelsAsIntegers(t *testing.T) {
 	}
 	if got := mustSelector(t, ":heading(1)").Specificity; got != (Specificity{0, 1, 0}) {
 		t.Errorf(":heading(1) weighs %v, want a class", got)
+	}
+}
+
+func TestAPartTakesTheClassesAndElementsItMayHave(t *testing.T) {
+	for _, src := range []string{"::part(foo):focus", "::part(foo):hover", "::part(foo)::before",
+		"::part(foo)::first-letter", "::part(foo)::file-selector-button", "::part(foo):is(:focus)",
+		"::part(foo):lang(en)", "::part(foo):dir(ltr)", "::part(foo):disabled", "::part(foo):checked",
+		"::part(foo):is(ul)", "::part(foo):where(nav ul)", "div::part(foo):hover::after"} {
+		s := mustSelector(t, src)
+		if got := s.String(); !strings.HasSuffix(got, src) {
+			t.Errorf("%s reads back as %s", src, got)
+		}
+		if s.PseudoElement != "part" {
+			t.Errorf("%s is of ::%s, want ::part", src, s.PseudoElement)
+		}
+	}
+	for _, src := range []string{"::part(foo):has(li)", "::part(foo) + ::part(bar)", "::part(foo):first-child",
+		"::part(foo):nth-child(2)", "::part(foo).a", "::part(foo)[a]", "::part(foo) div", "::part(foo):empty",
+		"::part(foo)::before:hover", "::part(foo):no-such-class"} {
+		if _, err := ParseSelectors(src); err == nil {
+			t.Errorf("%s is read, want it refused", src)
+		}
 	}
 }
