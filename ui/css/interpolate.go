@@ -685,18 +685,31 @@ var imageWidths = sides(interp[style.ImageWidth]{
 
 // trackLists interpolates grid-template-columns and -rows: two lists of
 // the same repeats of as many tracks, track by track (lerpTrack); their
-// line names flip halfway. Two such lists add up track by track too.
+// line names flip halfway. Where a track is a size and the other's a
+// minmax(), the whole list steps halfway, the transition running; a list
+// with a repeat(auto-fill) or repeat(auto-fit) doesn't interpolate. Two
+// lists of the same repeats add up track by track too.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var trackLists = interp[[]style.TrackRepeat]{
 	lerp: func(a, b []style.TrackRepeat, t float32) ([]style.TrackRepeat, bool) {
+		if repeatsAuto(a) || repeatsAuto(b) {
+			return a, false
+		}
 		names := a
 		if t >= 0.5 {
 			names = b
 		}
-		return pairTrackLists(a, b, names, func(x, y style.Track) (style.Track, bool) {
+		out, ok := pairTrackLists(a, b, names, func(x, y style.Track) (style.Track, bool) {
 			return lerpTrack(x, y, t)
 		})
+		if ok || !sameRepeats(a, b) {
+			return out, ok
+		}
+		if t < 0.5 {
+			return a, true
+		}
+		return b, true
 	},
 	add: func(a, b []style.TrackRepeat, _ bool) ([]style.TrackRepeat, bool) {
 		return pairTrackLists(a, b, b, addTrack)
@@ -708,6 +721,20 @@ var trackLists = interp[[]style.TrackRepeat]{
 				slices.Equal(x.Before, y.Before) && slices.Equal(x.After, y.After)
 		})
 	},
+}
+
+// repeatsAuto reports whether the list has a repeat(auto-fill) or a
+// repeat(auto-fit).
+func repeatsAuto(list []style.TrackRepeat) bool {
+	return slices.ContainsFunc(list, func(r style.TrackRepeat) bool { return r.Count < 0 })
+}
+
+// sameRepeats reports whether a and b have the same repeats of as many
+// tracks, whatever the tracks.
+func sameRepeats(a, b []style.TrackRepeat) bool {
+	return slices.EqualFunc(a, b, func(x, y style.TrackRepeat) bool {
+		return x.Count == y.Count && len(x.Tracks) == len(y.Tracks)
+	})
 }
 
 // pairTrackLists combines a's tracks with b's, one by one, the line
