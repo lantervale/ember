@@ -208,3 +208,62 @@ func TestLinkMatchesWhatHasAnHrefAndVisitedNothing(t *testing.T) {
 		t.Fatalf("a rule naming :visited is kept: %v", err)
 	}
 }
+
+func TestHeadingMatchesAHeadingByItsLevel(t *testing.T) {
+	h1 := el(dom.H1, "h1")
+	h3 := el(dom.H3, "h3")
+	p := el(dom.P, "p")
+	p.SetAttr("role", "heading")
+	shifted := el(dom.H2, "shifted")
+	reset := el(dom.H1, "reset")
+	reset.SetAttr("headingoffset", "1")
+	reset.SetAttr("headingreset", "")
+	inReset := with(el(dom.Div, ""), reset)
+	inReset.SetAttr("headingoffset", "3")
+	clamped := el(dom.H6, "clamped")
+	outer := with(el(dom.Div, ""), shifted, inReset)
+	outer.SetAttr("headingoffset", "2")
+	big := with(el(dom.Div, ""), clamped)
+	big.SetAttr("headingoffset", "8")
+	negative := with(el(dom.Div, ""), h3)
+	negative.SetAttr("headingoffset", "-3")
+	with(el(dom.Div, ""), h1, p, outer, big, negative)
+
+	for _, c := range []struct {
+		sel  string
+		e    *dom.Node
+		want bool
+	}{
+		{":heading", h1, true},
+		{":heading", p, false},
+		{":heading(1)", h1, true},
+		{":heading(2)", h1, false},
+		{":heading(0, 1, 2)", h1, true},
+		{":heading(3)", h3, true},
+		{":heading(4)", shifted, true},
+		{":heading(2)", reset, true},
+		{":heading(9)", clamped, true},
+		{"h1:heading(1)", h1, true},
+	} {
+		if got := mustSelector(t, c.sel).Matches(c.e); got != c.want {
+			t.Errorf("%s on #%s: %v, want %v", c.sel, c.e.ID(), got, c.want)
+		}
+	}
+}
+
+func TestHeadingTakesLevelsAsIntegers(t *testing.T) {
+	for _, src := range []string{":heading", ":heading(2)", ":heading(99999)", ":heading(0, 1, 2)", ":heading(-1)"} {
+		if got := mustSelector(t, src).String(); got != src {
+			t.Errorf("%s reads back as %s", src, got)
+		}
+	}
+	for _, src := range []string{":heading()", ":heading(1.0)", ":heading(n)", ":heading(odd)", ":heading(2n+1)",
+		":heading(2, 3n)", ":heading(2 of .foo)", ":heading(calc(1))", ":heading(1 2)", ":heading(1,)"} {
+		if _, err := ParseSelectors(src); err == nil {
+			t.Errorf("%s is read, want it refused", src)
+		}
+	}
+	if got := mustSelector(t, ":heading(1)").Specificity; got != (Specificity{0, 1, 0}) {
+		t.Errorf(":heading(1) weighs %v, want a class", got)
+	}
+}

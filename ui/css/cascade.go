@@ -118,7 +118,13 @@ func (r *hasRead) names(e *dom.Node) bool {
 // them read them above their subject.
 //
 //nolint:gochecknoglobals // lookup table
-var inheritedAttrs = map[string]bool{langChanged: true, "[contenteditable": true, "[dir": true}
+var inheritedAttrs = map[string]bool{
+	langChanged:          true,
+	"[contenteditable":   true,
+	"[dir":               true,
+	headingOffsetChanged: true,
+	headingResetChanged:  true,
+}
 
 // indexHas notes in x what the :has() pseudo-classes of sel, a selector of
 // the rule ri, read, and what its other pseudo-classes read away from the
