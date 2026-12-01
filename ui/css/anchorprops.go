@@ -224,19 +224,13 @@ func (w areaWord) placed(a areaAxis, f flow) style.AreaSpan {
 // axis stands for both, and two of either axis are the block axis's then the
 // inline axis's.
 func positionArea(v []Component, f flow) (style.PositionArea, error) {
-	bad := fmt.Errorf("position-area takes none or one or two area keywords, found %q", join(v))
-	if len(v) < 1 || len(v) > 2 {
-		return style.PositionArea{}, bad
+	words, _, err := areaKeywords(v)
+	if err != nil {
+		return style.PositionArea{}, err
 	}
 	var ws []areaWord
-	for _, c := range v {
-		if c.Kind != Ident {
-			return style.PositionArea{}, bad
-		}
-		w, ok := areaWordOf(c.Text)
-		if !ok {
-			return style.PositionArea{}, bad
-		}
+	for _, word := range words {
+		w, _ := areaWordOf(word)
 		ws = append(ws, w.onPage(f))
 	}
 	inlineX := !f.mode.Vertical()
@@ -271,8 +265,6 @@ func positionArea(v []Component, f flow) (style.PositionArea, error) {
 	}
 	first, second := ws[0], ws[1]
 	switch {
-	case first.axis != anyAxis && second.axis != anyAxis && first.axis == second.axis:
-		return style.PositionArea{}, bad
 	case first.axis == anyAxis && second.axis == anyAxis:
 		set(block, first)
 		set(inline, second)
@@ -373,7 +365,7 @@ func anchorProps() map[string]prop {
 				a.Anchor, a.AnchorName = style.AnchorNamed, v[0].Text
 			}
 		}, func(dst, src *style.Anchoring) { dst.Anchor, dst.AnchorName = src.Anchor, src.AnchorName }),
-		"position-area": anchorProp(func(x *ctx, v []Component) {
+		propPositionArea: anchorProp(func(x *ctx, v []Component) {
 			x.c.Anchoring.Area = style.PositionArea{}
 			if !isWord(v[0], kwNone) {
 				x.c.Anchoring.Area, _ = positionArea(v, x.flow)

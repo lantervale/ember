@@ -160,6 +160,9 @@ func specified(name string, v []Component) string {
 	if name == propFontFamily {
 		return familyList(v)
 	}
+	if name == propPositionArea {
+		return areaText(v, false)
+	}
 	var b strings.Builder
 	space := false
 	for _, c := range v {

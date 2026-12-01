@@ -382,7 +382,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 		case writtenFromStyle[name]:
 			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
 		default:
-			out[name] = cascadedValue{text: x.written(v), declared: true}
+			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		}
 	}
 	t.inherit(above, inherited, out)
@@ -512,6 +512,15 @@ func hexDigits(col Color) string {
 		return rgb
 	}
 	return rgb + fmt.Sprintf("%02x", channel(col.A))
+}
+
+// computedText is v, the value of the property name, as getComputedStyle
+// writes it.
+func (x *ctx) computedText(name string, v []Component) string {
+	if name == propPositionArea {
+		return areaText(v, true)
+	}
+	return x.written(v)
 }
 
 // written is v as CSS, its lengths in px.
