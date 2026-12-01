@@ -236,6 +236,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`; `mix-blend-mode` also `plus-lighter`, the element's colours and alpha added to its backdrop's up to white, as Chrome adds them)
 - `isolation` (decision 0130)
 - `clip-path` (basic shapes and reference boxes, below)
+- `shape-outside`, `shape-margin` and `shape-image-threshold` (a basic shape and a box, `margin-box` by default, or an image; computed and animated as Chrome's, but lines still go round a float's margin box: [What is missing](10-missing.md#line-boxes-and-boxes-of-text))
 - `clip` (`rect()` of four lengths or `auto`s, by commas or by spaces, on an absolutely or fixed positioned box: it and all it holds, its fixed boxes too, are drawn and hit only inside, `auto` the border box's edge; [decision 0246](../99-decisions/0246-clip-cuts-a-positioned-box-to-its-rect-as-an-overflow-clip-its-fixed-boxes-keep.md))
 - `transition` (every property that interpolates, below)
 - `animation` and `@keyframes` (below)
@@ -316,7 +317,7 @@ A float leaves the flow for the left or right edge of its container, and the lin
 - Floats paint over the backgrounds of the blocks after them and under their text.
 - A float is a block whatever its `display`, and one in a flex or grid container is an item like the others.
 - A float written inside a paragraph's text, after some of it, stands on the line it is written in when it fits beside what comes before it there, the rest of the line going round it, and below that line otherwise, as in Chrome ([decision 0194](../99-decisions/0194-a-float-after-text-is-placed-as-its-lines-are-broken.md)).
-- There is no `shape-outside`.
+- A float's `shape-outside` is computed but not wrapped round yet: lines go round its margin box.
 
 ### Columns
 

@@ -18,7 +18,7 @@ const (
 //nolint:gochecknoglobals // lookup table
 var shapeBoxes = map[string]style.ShapeBox{
 	kwBorderBox: style.ShapeBorderBox, kwPaddingBox: style.ShapePaddingBox, kwContentBox: style.ShapeContentBox,
-	"margin-box": style.ShapeMarginBox, "fill-box": style.ShapeFillBox, "stroke-box": style.ShapeStrokeBox,
+	kwMarginBox: style.ShapeMarginBox, "fill-box": style.ShapeFillBox, "stroke-box": style.ShapeStrokeBox,
 	"view-box": style.ShapeViewBox,
 }
 

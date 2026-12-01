@@ -86,7 +86,7 @@ var zeroEnv = map[string]bool{
 // are case-sensitive, as custom properties.
 func (m *measures) variable(name string) ([]Component, bool) {
 	if zeroEnv[name] {
-		return parsedVar("0px"), true
+		return parsedVar(zeroPx), true
 	}
 	at, ok := strings.CutPrefix(name, "titlebar-area-")
 	if !ok || m == nil {
