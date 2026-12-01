@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -99,4 +100,43 @@ func TestALineOfOptionsLeavesUpAndDownToTheFocus(t *testing.T) {
 	assert.Equal(t, 1, l.doc.Selected(lb), "and leaves the selection")
 	l.key(input.KeyUp)
 	assert.True(t, l.doc.Focused(lb), "and Up comes back")
+}
+
+// A checked option of a listbox wears the selection's colours over a page's
+// own option colours, focused or not, as Chrome's sheet sets them important
+// (WPT's list-box-important-colors).
+func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
+	sheet := ui.CSS(`option {
+	background-color: green;
+	color: blue;
+}`)
+	doc := ui.NewDocument(sheet)
+
+	plain := ui.Option(ui.Text("option"))
+	checked := ui.Option(
+		ui.Text("focused and checked"),
+		ui.Attr("selected", ""),
+	)
+	lb := ui.Select(
+		ui.Attr("multiple", ""),
+		ui.Attr("size", "4"),
+		plain,
+		checked,
+	)
+	doc.Body().Append(lb)
+
+	for _, focused := range []bool{false, true} {
+		if focused {
+			doc.Focus(lb)
+		}
+		doc.Layout(geom.V2(400, 300))
+
+		pageBackground, _ := doc.ComputedValue(plain, "background-color")
+		pageColor, _ := doc.ComputedValue(plain, "color")
+		background, _ := doc.ComputedValue(checked, "background-color")
+		color, _ := doc.ComputedValue(checked, "color")
+
+		assert.NotEqual(t, pageBackground, background, "the checked option's background, focused %v", focused)
+		assert.NotEqual(t, pageColor, color, "the checked option's text, focused %v", focused)
+	}
 }
