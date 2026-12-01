@@ -65,3 +65,23 @@ func TestThreeDIndividualTransformsAreRefused(t *testing.T) {
 		t.Errorf("%+v %+v %+v", s.Translate, s.Rotate, s.Scale)
 	}
 }
+
+func TestIndividualTransformsAreWrittenAsChromeWritesThem(t *testing.T) {
+	for decl, want := range map[string][3]string{
+		"translate: none; rotate: none; scale: none":                {"none", "none", "none"},
+		"translate: 10px; rotate: 0.25turn; scale: 2":               {"10px", "90deg", "2"},
+		"translate: 10px 0; rotate: -45deg; scale: 2 2":             {"10px", "-45deg", "2"},
+		"translate: 50% 2em; rotate: 0 0 -3 10deg; scale: 150% 0.5": {"50% 20px", "-10deg", "1.5 0.5"},
+	} {
+		d := el(dom.Div, "d")
+		d.SetStyle("font-size: 10px; " + decl)
+		Compute(page(d), nil)
+		s := styleOf(d)
+
+		got := [3]string{translateText(s), rotateText(s), scaleText(s)}
+
+		if got != want {
+			t.Errorf("%s: %q, want %q", decl, got, want)
+		}
+	}
+}
