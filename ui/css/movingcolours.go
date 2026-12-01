@@ -20,8 +20,8 @@ var (
 	_ = writes("text-decoration-color", colourOf(decorationOf), whileMoving)
 	_ = writes("column-rule-color", colourOf(columnRuleOf), whileMoving)
 	_ = writes("row-rule-color", colourOf(rowRuleOf), whileMoving)
-	_ = writes("caret-color", colourOf(caretOf), whileMoving)
-	_ = writes("accent-color", colourOf(accentOf), whileMoving)
+	_ = writes("caret-color", autoColourOf(caretOf, caretAuto), whileMoving)
+	_ = writes("accent-color", autoColourOf(accentOf, accentAuto), whileMoving)
 	_ = writes("-webkit-text-stroke-color", colourOf(strokeOf), whileMoving)
 	_ = writes("-webkit-text-fill-color", colourOf(textFillOf), whileMoving)
 )
@@ -48,6 +48,10 @@ func rowRuleOf(s *style.Computed) color.Color { return s.RowRuleColor }
 
 func caretOf(s *style.Computed) color.Color { return s.CaretColor }
 
+func caretAuto(s *style.Computed) bool { return s.CaretAuto }
+
+func accentAuto(s *style.Computed) bool { return s.AccentAuto }
+
 func accentOf(s *style.Computed) color.Color { return s.AccentColor }
 
 func strokeOf(s *style.Computed) color.Color { return s.TextStroke.Color }
@@ -55,6 +59,19 @@ func strokeOf(s *style.Computed) color.Color { return s.TextStroke.Color }
 func textFillOf(s *style.Computed) color.Color { return s.Fill() }
 
 // colourOf writes the colour get reads, in hexadecimal.
+// autoColourOf is colourOf for a colour that may be auto, written so.
+func autoColourOf(get func(s *style.Computed) color.Color, auto func(s *style.Computed) bool) func(
+	s *style.Computed,
+) string {
+	written := colourOf(get)
+	return func(s *style.Computed) string {
+		if auto(s) {
+			return kwAuto
+		}
+		return written(s)
+	}
+}
+
 func colourOf(get func(s *style.Computed) color.Color) func(s *style.Computed) string {
 	return func(s *style.Computed) string {
 		linear := get(s)

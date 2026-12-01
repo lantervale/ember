@@ -2780,8 +2780,12 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			c, auto := get(x.c)
-			*auto = isWord(v[0], "auto", kwCurrentColor)
-			if !*auto {
+			*auto = isWord(v[0], "auto")
+			switch {
+			case *auto:
+			case isWord(v[0], kwCurrentColor):
+				*c = x.c.Color
+			default:
 				*c = linear(v[0], x.c.Color)
 			}
 		},
@@ -2805,6 +2809,16 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 				ca, aa := get(a)
 				cb, ab := get(b)
 				return *aa == *ab && (*aa || *ca == *cb)
+			},
+			add: func(dst, a, b *style.Computed, _ bool) bool {
+				ca, aa := get(a)
+				cb, ab := get(b)
+				if *aa || *ab {
+					return false
+				}
+				dc, da := get(dst)
+				*dc, *da = addColor(*ca, *cb), false
+				return true
 			},
 		},
 	}

@@ -188,3 +188,42 @@ func TestAStillGridTemplateIsWrittenAsDeclared(t *testing.T) {
 
 	assert.Equal(t, "[x] 1fr [y]", rows)
 }
+
+func TestACaretOrAccentColourMovingFromAutoIsReadAuto(t *testing.T) {
+	box := ui.Div(ui.Style("caret-color: auto; accent-color: auto"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("caret-color: green; accent-color: green; transition: all 100s linear -30s allow-discrete")
+	caret, _ := d.ComputedValue(box, "caret-color")
+	accent, _ := d.ComputedValue(box, "accent-color")
+
+	assert.Equal(t, "auto", caret, "auto flips to green halfway")
+	assert.Equal(t, "auto", accent, "auto flips to green halfway")
+}
+
+func TestACaretColourAnimationAddsToTheUnderlyingColour(t *testing.T) {
+	sheet := "@keyframes tint { from { caret-color: rgb(100, 100, 100) } to { caret-color: rgb(200, 200, 200) } }\n" +
+		"div { caret-color: rgb(50, 50, 50); animation: tint 100s linear -50s; animation-composition: add }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "caret-color")
+
+	assert.Equal(t, "#c8c8c8", value, "50 added to halfway from 100 to 200")
+}
+
+func TestACaretColourMovesFromCurrentColor(t *testing.T) {
+	box := ui.Div(ui.Style("color: black; caret-color: currentColor"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("color: black; caret-color: rgb(0, 100, 0); transition: caret-color 100s linear -30s")
+	value, _ := d.ComputedValue(box, "caret-color")
+
+	assert.Equal(t, "#001e00", value, "30% of the way from black to rgb(0, 100, 0)")
+}
