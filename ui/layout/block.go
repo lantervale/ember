@@ -37,6 +37,15 @@ func blockEstablishesBFC(st *style.Computed) bool {
 		st.ContainerType != style.ContainerNormal || st.LineClamp > 0 || st.ClampAuto
 }
 
+// ratioGrows reports a block whose height its aspect-ratio gives, its
+// height and min-height auto, and which is no scroll container: the
+// ratio's height is definite for what it holds, and its content may grow
+// it past it, its automatic minimum size, as CSS Sizing says.
+func ratioGrows(st *style.Computed, ratio float32) bool {
+	autoHeight := st.Size.Height.Kind == style.Auto && st.MinSize.Height.Kind == style.Auto
+	return some(ratio) && autoHeight && !isScrollContainer(st)
+}
+
 // standsBesideFloats reports a block-level box the floats never overlap though it is no
 // block container: a replaced element, a control, a table.
 func standsBesideFloats(n *node) bool {
@@ -51,11 +60,15 @@ func (t *tree) block(n *node, in input, ctx *blockContext) output {
 	border := n.borders()
 	pbSize := padding.add(border).sum()
 	adj := boxSizingAdjustment(st, pbSize)
-	minSize := stretched(resolveSize(st.MinSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
-	maxSize := stretched(resolveMax(st.MaxSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, in.parent)
+	through := ratioInset(st, pbSize)
+	styledMinSize := ratioThrough(resolveSize(st.MinSize, in.parent).mAdd(adj), ratio, through)
+	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
+	styledMaxSize := ratioThrough(resolveMax(st.MaxSize, in.parent).mAdd(adj), ratio, through)
+	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
 	clamped := noSize
 	if in.sizing == inherentSize {
-		clamped = resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj).mClamp(minSize, maxSize)
+		sized := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
+		clamped = sized.mClamp(minSize, maxSize)
 	}
 	minMax := size{definiteMinMax(minSize.w, maxSize.w), definiteMinMax(minSize.h, maxSize.h)}
 	styled := in.known.or(minMax).or(clamped).mMax(pbSize)
@@ -89,10 +102,13 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	inset := pb.add(gutter)
 	ctx.setContentInset(inset.l, inset.r)
 	adj := boxSizingAdjustment(st, pbSize)
-	sz := resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj)
-	minSize := stretched(resolveSize(st.MinSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
-	maxSize := stretched(resolveMax(st.MaxSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, in.parent)
-	derived := in.known.withAspectRatio(ratio).mClamp(minSize, maxSize)
+	through := ratioInset(st, pbSize)
+	sz := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
+	styledMinSize := ratioThrough(resolveSize(st.MinSize, in.parent).mAdd(adj), ratio, through)
+	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
+	styledMaxSize := ratioThrough(resolveMax(st.MaxSize, in.parent).mAdd(adj), ratio, through)
+	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
+	derived := ratioThrough(in.known, ratio, through).mClamp(minSize, maxSize)
 	known := in.known.or(derived)
 	percentBasis := size{known.w, none}
 	if in.knownIsDefinite.h {
@@ -161,8 +177,11 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			n.captionRoom[0] = fmax(0, (legend.final.size.h-rBorder.t)/2)
 		}
 	}
-	outerH := mMax(or(known.h, mClamp(sizedHeight(st, res.height, adj.h, in.parent.h), minSize.h, maxSize.h)),
-		pbSize.h)
+	content := mClamp(sizedHeight(st, res.height, adj.h, in.parent.h), minSize.h, maxSize.h)
+	outerH := mMax(or(known.h, content), pbSize.h)
+	if ratioGrows(st, ratio) {
+		outerH = fmax(outerH, content)
+	}
 	final := size{outerW, outerH}
 	constrainedByMin := some(minSize.h) && minSize.h > 0 && minSize.h >= outerH
 	// a max-height that cuts the content short keeps its last margin in, as Chrome's
@@ -350,6 +369,10 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		border := k.borders()
 		pbSum := padding.add(border).sum()
 		adj := boxSizingAdjustment(st, pbSum)
+		through := ratioInset(st, pbSum)
+		styledSize := ratioThrough(resolveSize(st.Size, inner).mAdd(adj), ratio, through)
+		styledMin := ratioThrough(resolveSize(st.MinSize, inner).mAdd(adj), ratio, through)
+		styledMax := ratioThrough(resolveMax(st.MaxSize, inner).mAdd(adj), ratio, through)
 		same := st.Display == style.Block && !outOfFlow(st.Position) && st.Float == style.FloatNone &&
 			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
 		items = append(items, &blockItem{
@@ -359,9 +382,9 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 			float:       st.Float,
 			clear:       st.Clear,
 			sizeStyle:   st.Size,
-			size:        resolveSize(st.Size, inner).withAspectRatio(ratio).mAdd(adj),
-			minSize:     stretched(resolveSize(st.MinSize, inner).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, inner),
-			maxSize:     stretched(resolveMax(st.MaxSize, inner).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, inner),
+			size:        styledSize,
+			minSize:     stretched(styledMin, st.MinSize, st, inner),
+			maxSize:     stretched(styledMax, st.MaxSize, st, inner),
 			overflow:    st.Overflow,
 			position:    st.Position,
 			alignSelf:   st.AlignSelf,
