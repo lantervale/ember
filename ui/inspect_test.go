@@ -259,3 +259,24 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		assert.Equal(t, want, got, written)
 	}
 }
+
+func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
+	cases := []struct{ declaration, property, want string }{
+		{"border-top-color: currentcolor", "border-top-color", "#008000"},
+		{"outline-color: currentColor", "outline-color", "#008000"},
+		{"column-rule-color: currentcolor", "column-rule-color", "#008000"},
+		{"caret-color: currentcolor", "caret-color", "#008000"},
+		{"box-shadow: currentcolor 1px 1px", "box-shadow", "#008000 1px 1px"},
+		{"border-left-style: solid", "border-left-color", "#008000"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: green; " + c.declaration + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, c.property)
+
+		assert.Equal(t, c.want, got, c.declaration)
+	}
+}

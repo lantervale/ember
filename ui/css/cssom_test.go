@@ -151,3 +151,16 @@ func TestASpecifiedColourKeepsEachMathChannelSimplified(t *testing.T) {
 		assert.Equal(t, c.want, got, declaration)
 	}
 }
+
+func TestNaNKeepsItsCaseInASpecifiedValue(t *testing.T) {
+	cases := map[string]string{
+		"opacity: calc(nan)":          "calc(NaN)",
+		"opacity: calc(NAN)":          "calc(NaN)",
+		"width: calc(1px * InFiNiTy)": "calc(1px * infinity)",
+	}
+	for declaration, want := range cases {
+		longhands := longhandsOf(t, declaration)
+		require.Len(t, longhands, 1, declaration)
+		assert.Equal(t, want, longhands[0].Value, declaration)
+	}
+}
