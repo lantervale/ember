@@ -42,6 +42,7 @@ func initialStyle() style.Computed {
 		BottomLeft: zero}
 	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
 	c.TransformOrigin = style.Size[style.Length]{Width: half, Height: half}
+	c.PerspectiveOrigin = c.TransformOrigin
 	c.AccentAuto, c.CaretAuto = true, true
 	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
 	noInset := style.RuleInset{Length: style.Px(0)}
@@ -2070,26 +2071,15 @@ var props = func() map[string]prop {
 			"static": style.Static, "relative": style.Relative, "absolute": style.Absolute,
 			"fixed": style.FixedPosition, "sticky": style.Sticky,
 		}),
-		"width":      lengthField(func(c *style.Computed) *style.Length { return &c.Size.Width }, sizeLength),
-		"height":     sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
-		"min-width":  lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
-		"min-height": lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
-		"max-width":  lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }, sizeLength),
-		"max-height": lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }, sizeLength),
-		"aspect-ratio": field(
-			func(c *style.Computed) *float32 { return &c.AspectRatio },
-			func(_ *ctx, v []Component) float32 {
-				switch {
-				case len(v) == 3 && v[2].Num != 0:
-					return float32(v[0].Num / v[2].Num)
-				case len(v) == 1 && v[0].Kind == Number:
-					return float32(v[0].Num)
-				}
-				return 0
-			}, ratios,
-		),
-		"overflow-x": keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
-		"overflow-y": keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
+		"width":         lengthField(func(c *style.Computed) *style.Length { return &c.Size.Width }, sizeLength),
+		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
+		"min-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
+		"min-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
+		"max-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }, sizeLength),
+		"max-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }, sizeLength),
+		propAspectRatio: aspectRatioProp(),
+		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
+		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
 		"z-index": {
 			set: func(x *ctx, v []Component) {
 				x.c.ZAuto = isWord(v[0], "auto")
@@ -2137,6 +2127,9 @@ var props = func() map[string]prop {
 		"column-count": field(func(c *style.Computed) *int { return &c.ColumnCount },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, counts),
 		"column-width": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnWidth }, sizeLength),
+		"column-height": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnHeight },
+			sizeLength),
+		"column-wrap": keyword(func(c *style.Computed) *style.ColumnWrap { return &c.ColumnWrap }, columnWraps),
 		"column-fill": field(func(c *style.Computed) *bool { return &c.ColumnFillAuto },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
 		"column-span": field(func(c *style.Computed) *bool { return &c.ColumnSpanAll },
@@ -2282,7 +2275,10 @@ var props = func() map[string]prop {
 				return strings.ToLower(v[0].Text)
 			}, flips[string]()),
 		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },
-			func(_ *ctx, v []Component) float32 {
+			func(x *ctx, v []Component) float32 {
+				if v[0].Kind == Function {
+					return x.stretchOf(v[0])
+				}
 				if w, ok := fontStretch(v[0]); ok {
 					return w
 				}
@@ -2307,7 +2303,7 @@ var props = func() map[string]prop {
 			func(_ *ctx, v []Component) []style.FontVariation {
 				out, _ := fontVariations(v)
 				return out
-			}, flips[[]style.FontVariation]()),
+			}, fontVariationsMoving),
 		"line-height": field(
 			func(c *style.Computed) *style.LineHeight { return &c.LineHeight },
 			func(x *ctx, v []Component) style.LineHeight {
@@ -2664,8 +2660,12 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"background-blend-mode": layered(func(c *style.Computed) *[]style.BlendMode { return &c.BackgroundBlends },
 			wordOf(blendModes), flips[[]style.BlendMode]()),
-		"transform-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
-			(*ctx).origin, pairs(anyLength)),
+		"transform-origin": withDepth(field(
+			func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
+			(*ctx).origin, pairs(anyLength))),
+		"perspective": lengthField(func(c *style.Computed) *style.Length { return &c.Perspective }, sizeLength),
+		"perspective-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.PerspectiveOrigin },
+			perspectiveOrigin, pairs(anyLength)),
 		"translate": field(func(c *style.Computed) *style.Translation { return &c.Translate },
 			(*ctx).translate, translations).painted(),
 		"rotate": field(func(c *style.Computed) *style.Rotation { return &c.Rotate },

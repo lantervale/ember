@@ -66,6 +66,8 @@ func (b *Box) equal(o *Box) bool {
 		b.ZAuto == o.ZAuto &&
 		b.ColumnCount == o.ColumnCount &&
 		b.ColumnWidth == o.ColumnWidth &&
+		b.ColumnHeight == o.ColumnHeight &&
+		b.ColumnWrap == o.ColumnWrap &&
 		b.ColumnFillAuto == o.ColumnFillAuto &&
 		b.ColumnSpanAll == o.ColumnSpanAll &&
 		b.ColumnRuleInsets == o.ColumnRuleInsets &&
@@ -309,6 +311,9 @@ func (l *Look) equal(o *Look) bool {
 		l.UserSelect == o.UserSelect &&
 		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
+		l.TransformOriginZ == o.TransformOriginZ &&
+		l.Perspective == o.Perspective &&
+		l.PerspectiveOrigin == o.PerspectiveOrigin &&
 		l.Translate == o.Translate &&
 		l.Rotate == o.Rotate &&
 		l.Scale == o.Scale &&

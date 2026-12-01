@@ -55,6 +55,7 @@ func Initial() Computed {
 		},
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
+			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
 				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
@@ -202,8 +203,8 @@ type Box struct {
 	Size      Size[Length]
 	MinSize   Size[Length]
 	MaxSize   Size[Length]
-	// AspectRatio is width over height, 0 for auto.
-	AspectRatio float32
+	// AspectRatio is aspect-ratio.
+	AspectRatio Ratio
 	// ContainIntrinsic is contain-intrinsic-width and -height.
 	ContainIntrinsic Size[IntrinsicSize]
 	Margin           Sides[Length]
@@ -250,6 +251,11 @@ type Box struct {
 	// column-gap is Gap.Width.
 	ColumnCount int
 	ColumnWidth Length
+	// ColumnHeight is column-height: auto, or how tall each row of
+	// columns is; ColumnWrap is column-wrap: whether the columns that
+	// don't fit go on to a new row of them.
+	ColumnHeight Length
+	ColumnWrap   ColumnWrap
 	// ColumnFillAuto is column-fill: auto: columns fill in turn, not
 	// balanced.
 	ColumnFillAuto bool
@@ -1371,6 +1377,15 @@ func (l RuleList[T]) Equal(o RuleList[T]) bool {
 		sameSlice(l.Trailing, o.Trailing)
 }
 
+// ColumnWrap is column-wrap: auto, nowrap, or wrap.
+type ColumnWrap uint8
+
+const (
+	ColumnWrapAuto ColumnWrap = iota
+	ColumnWrapNowrap
+	ColumnWrapWrap
+)
+
 type BorderStyle uint8
 
 const (
@@ -1675,6 +1690,13 @@ type Look struct {
 	// TransformOrigin (percentages of the border box).
 	Transform       []TransformOp
 	TransformOrigin Size[Length]
+	// TransformOriginZ is transform-origin's z in pixels, Perspective
+	// perspective (none when auto) and PerspectiveOrigin
+	// perspective-origin: computed and animated, drawing nothing, as ui
+	// draws no depth (decision 0267).
+	TransformOriginZ  float32
+	Perspective       Length
+	PerspectiveOrigin Size[Length]
 	// Translate, Rotate and Scale are the individual transform
 	// properties, applied in that order before Transform.
 	Translate Translation

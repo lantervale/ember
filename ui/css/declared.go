@@ -284,29 +284,57 @@ func takesLength(name string) bool {
 // familyList writes a font-family value as Chrome serialises it: its
 // names one by one, each quoted only where it is not one identifier.
 func familyList(v []Component) string {
-	var names []string
-	var cur []string
-	flush := func() {
-		if cur != nil {
-			names = append(names, strings.Join(cur, " "))
-			cur = nil
-		}
+	parts := splitOn(v, func(c Component) bool { return c.Kind == Comma })
+	names := make([]string, 0, len(parts))
+	for _, part := range parts {
+		names = append(names, listedFamily(part))
 	}
-	for _, c := range v {
+
+	return strings.Join(names, ", ")
+}
+
+// listedFamily writes one family of a font-family list as Chrome does:
+// a name of one identifier as it is, any other quoted.
+func listedFamily(part []Component) string {
+	var words []string
+	for _, c := range part {
 		switch c.Kind {
-		case Comma:
-			flush()
-		case Ident:
-			cur = append(cur, c.Text)
 		case String:
-			cur = append(cur, c.Text)
+			return quotedFamily(c.Text)
+		case Ident:
+			words = append(words, c.Text)
 		case EOF, AtKeyword, Hash, BadString, URL, BadURL, Delim, Number, Percentage, Dimension, Whitespace, CDO, CDC,
-			Colon, Semicolon, LBracket, RBracket, LParen, RParen, LBrace, RBrace, Function:
-			// between the names
+			Colon, Semicolon, Comma, LBracket, RBracket, LParen, RParen, LBrace, RBrace, Function:
+			// between the words
 		}
 	}
-	flush()
-	return FontFamily(names)
+	if len(words) == 1 {
+		return words[0]
+	}
+
+	return Token{Kind: String, Text: strings.Join(words, " ")}.String()
+}
+
+// quotedFamily is a quoted family name as Chrome writes it: bare when it
+// is one identifier that reads back as a name, not a generic family nor
+// a CSS-wide keyword.
+func quotedFamily(name string) string {
+	if isIdentifier(name) && !genericFamily(name) && !cssWide(name) {
+		return name
+	}
+
+	return Token{Kind: String, Text: name}.String()
+}
+
+// genericFamily reports a generic font family's keyword.
+func genericFamily(s string) bool {
+	switch strings.ToLower(s) {
+	case "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "math", "emoji", "fangsong",
+		"ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded":
+		return true
+	}
+
+	return false
 }
 
 // FontFamily writes a list of font families as Chrome serialises one:

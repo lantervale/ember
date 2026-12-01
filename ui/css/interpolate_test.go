@@ -148,7 +148,7 @@ func TestNumbersAndIntegers(t *testing.T) {
 	if _, ok := counts.lerp(0, 5, 0.5); ok {
 		t.Error("column-count auto flips")
 	}
-	if v, _ := ratios.lerp(1, 4, 0.35); !nearf(v, 1.6245) {
+	if v, _ := ratios.lerp(style.Ratio{W: 1, H: 1}, style.Ratio{W: 4, H: 1}, 0.35); !nearf(v.Value(), 1.6245) {
 		t.Errorf("aspect-ratio by its logarithm: %v", v)
 	}
 	if v, _ := widths.lerp(10, 0, 1.5); v != 0 {

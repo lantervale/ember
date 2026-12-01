@@ -531,7 +531,7 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 		if outOfFlow(st.Position) || st.Display == style.DisplayNone {
 			continue
 		}
-		ratio := aspectRatio(st)
+		ratio := k.styledRatio()
 		padding := edges(st.Padding, c.nodeInnerSize.w)
 		border := k.borders()
 		adj := boxSizingAdjustment(st, padding.add(border).sum())

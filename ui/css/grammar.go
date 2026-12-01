@@ -464,6 +464,8 @@ var checks = map[string]check{
 	"order":                            single(wholeNumber),
 	"column-count":                     single(either(positiveInteger, words("auto"))),
 	"column-width":                     single(either(dimTerm(nonNegative), words("auto"))),
+	"column-height":                    single(either(dimTerm(nonNegative), words("auto"))),
+	"column-wrap":                      single(words("auto", kwNowrap, kwWrap)),
 	"column-fill":                      single(words("balance", "auto")),
 	"column-span":                      single(words("none", kwAll)),
 	"column-rule-inset-cap-start":      single(ruleInset),
@@ -685,6 +687,8 @@ var checks = map[string]check{
 	"isolation":             single(words("auto", "isolate")),
 	"background-blend-mode": commaList(single(blendMode)),
 	"transform-origin":      checkTransformOrigin,
+	"perspective":           single(either(words(kwNone), dimTerm(nonNegative))),
+	"perspective-origin":    checkOffsetPlace(),
 	"translate":             checkTranslate,
 	"rotate":                checkRotate,
 	"scale":                 checkScale,
@@ -855,18 +859,6 @@ func checkGridLine(v []Component) error {
 // gridIdent reports a name a grid line or area may take.
 func gridIdent(c Component) bool {
 	return c.Kind == Ident && !isWord(c, "auto", "span", "inherit", "initial", kwUnset, "default")
-}
-
-func checkAspectRatio(v []Component) error {
-	switch {
-	case len(v) == 1 && isWord(v[0], "auto"):
-		return nil
-	case len(v) == 1 && v[0].Kind == Number && v[0].Num >= 0:
-		return nil
-	case len(v) == 3 && v[0].Kind == Number && isSlash(v[1]) && v[2].Kind == Number && v[0].Num >= 0 && v[2].Num >= 0:
-		return nil
-	}
-	return fmt.Errorf("expected auto, a number or a ratio w / h")
 }
 
 func checkFontFamily(v []Component) error {
@@ -1384,8 +1376,18 @@ func checkAutoFlow(v []Component) error {
 }
 
 func checkTransformOrigin(v []Component) error {
+	if len(v) == 3 {
+		if err := length(v[2]); err != nil {
+			return fmt.Errorf("transform-origin's third value is a length: %w", err)
+		}
+		v = v[:2]
+	}
+	return checkOriginXY(v)
+}
+
+func checkOriginXY(v []Component) error {
 	if len(v) < 1 || len(v) > 2 {
-		return fmt.Errorf("transform-origin takes one or two positions")
+		return fmt.Errorf("an origin takes one or two positions")
 	}
 	for _, c := range v {
 		if err := either(lengthPercent, words(kwLeft, kwCenter, kwRight, kwTop, kwBottom))(c); err != nil {

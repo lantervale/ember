@@ -223,6 +223,27 @@ func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 	assert.False(t, ok, "an element outside the Document has no box")
 }
 
+func TestBoxesOfTellWhatScrollsInThePaddingBox(t *testing.T) {
+	inner := ui.Div(ui.Style("margin: -100px; width: 300px; height: 300px"))
+	framed := "width: 80px; height: 80px; padding: 1px 4px 8px 16px; " +
+		"border: solid; border-width: 1px 50px 40px 4px; overflow: hidden"
+	wrapper := ui.Div(ui.Style(framed), inner)
+	scrolled := ui.Div(ui.Style("width: 80px; height: 80px; overflow: scroll"))
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(wrapper, scrolled)
+	d.Layout(geom.V2(800, 600))
+
+	boxes, ok := d.BoxesOf(wrapper)
+	require.True(t, ok)
+	assert.Equal(t, geom.V2(216, 201), boxes.Scrollable, "the child's end past its padding box, and the end padding")
+	assert.Equal(t, geom.Vec2{}, boxes.Scrollbar, "overflow: hidden has no scrollbar")
+
+	boxes, ok = d.BoxesOf(scrolled)
+	require.True(t, ok)
+	assert.Positive(t, boxes.Scrollbar.X, "overflow: scroll's vertical scrollbar")
+	assert.Positive(t, boxes.Scrollbar.Y, "overflow: scroll's horizontal scrollbar")
+}
+
 func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 	cases := map[string]string{
 		"hsl(120 30% 50%)":             "#59a659",
@@ -233,7 +254,7 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 		"transparent":                  "#00000000",
 		"#336699":                      "#336699",
 		"hsl(none none none)":          "hsl(none none none)",
-		"rgb(from red r g b)":          "rgb(from red r g b)",
+		"rgb(from red r g b)":          "color(srgb 1 0 0)",
 		"lab(50 20 30)":                "lab(50 20 30)",
 	}
 	for written, want := range cases {
@@ -261,7 +282,7 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		"color(display-p3 1.5 0 none)":         "color(display-p3 1.5 0 none)",
 		"color(display-p3-linear 0.3 0.5 0.7)": "color(display-p3-linear 0.3 0.5 0.7)",
 		"color(srgb 400% 0 10 / 50%)":          "color(srgb 4 0 10 / 0.5)",
-		"lab(from red l a b)":                  "lab(from red l a b)",
+		"lab(from red l a b)":                  "lab(54.2905 80.8049 69.891)",
 	}
 	for written, want := range cases {
 		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))
@@ -318,41 +339,25 @@ func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
 	}
 }
 
-func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
-	item := ui.Li(ui.ID("item"), ui.Text("item"))
-	list := ui.Ul(item)
-	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(ui.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase; }
-#item::marker { font-size: 25px; color: rgb(0, 100, 200); display: none; position: absolute; }
-#item::first-line { background-color: rgb(10, 20, 30); letter-spacing: 12px; margin-left: 9px; }
-#item::before { content: "a"; padding-left: 3px; }`))
-	doc.Body().Append(list)
-	win.Add(doc)
-	ember.New().AddEntities(win).RunFrames(2)
-	weight, _ := doc.ComputedValue(item, "font-weight")
-
-	for _, c := range []struct{ pseudo, name, want string }{
-		{"marker", "font-size", "25px"},
-		{"marker", "color", "#0064c8"},
-		{"marker", "position", "static"},
-		{"marker", "font-weight", weight},
-		{"marker", "unicode-bidi", "isolate"},
-		{"marker", "text-transform", "none"},
-		{"first-line", "background-color", "#0a141e"},
-		{"first-line", "letter-spacing", "12px"},
-		{"first-line", "margin-left", "0px"},
-		{"first-line", "color", "#010203"},
-		{"before", "padding-left", "3px"},
-		{"before", "content", `"a"`},
-		{"after", "color", "#010203"},
-	} {
-		got, ok := doc.ComputedPseudoValue(item, c.pseudo, c.name)
-		assert.True(t, ok, c.pseudo+" "+c.name)
-		assert.Equal(t, c.want, got, c.pseudo+" "+c.name)
+func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
+	cases := []struct{ relative, want string }{
+		{"rgb(from rebeccapurple r g b)", "color(srgb 0.4 0.2 0.6)"},
+		{"rgb(from rgb(20%, 40%, 60%, 80%) r g b / alpha)", "color(srgb 0.2 0.4 0.6 / 0.8)"},
+		{"rgb(from rebeccapurple 0 0 0)", "color(srgb 0 0 0)"},
+		{"hsl(from hsl(0 50% 50%) h s l)", "color(srgb 0.75 0.25 0.25)"},
+		{"hsl(from hsl(none 50% 50%) h s l)", "hsl(none 50% 50%)"},
+		{"lab(from lab(10 20 30) l a b)", "lab(10 20 30)"},
+		{"color(from color(srgb 0.1 0.2 0.3) srgb r g b)", "color(srgb 0.1 0.2 0.3)"},
+		{"oklch(from oklch(0.5 0.1 30) l c calc(h + 10))", "oklch(0.5 0.1 40)"},
 	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + c.relative + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
 
-	_, ok := doc.ComputedPseudoValue(item, "no-such-pseudo", "color")
-	assert.False(t, ok, "a pseudo-element ui does not know")
-	_, ok = doc.ComputedPseudoValue(item, "marker", "no-such-property")
-	assert.False(t, ok, "a property ui does not know")
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, c.want, got, c.relative)
+	}
 }

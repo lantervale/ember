@@ -44,7 +44,7 @@ func TestADeclarationSetsItsLonghandsAsAScriptReadsThem(t *testing.T) {
 			{Name: "overflow-y", Value: "inherit"},
 		}},
 		{"--Accent:  { 1 }", []css.Longhand{{Name: "--Accent", Value: "{ 1 }"}}},
-		{"margin: var(--M)  1px", []css.Longhand{{Name: "margin", Value: "var(--M) 1px"}}},
+		{"margin: var(--M)  1px", []css.Longhand{{Name: "margin", Value: "var(--M)  1px"}}},
 	}
 	for _, c := range cases {
 		assert.Equal(t, c.want, longhandsOf(t, c.declaration), c.declaration)
@@ -76,7 +76,7 @@ func TestADeclarationIsSerializedAsTheCSSOMReadsIt(t *testing.T) {
 	cases := map[string]string{
 		"place-items:  Normal   LEFT": "normal left",
 		"margin-inline: 0":            "0px",
-		"color: var(--Main,  RED)":    "var(--Main, RED)",
+		"color: var(--Main,  RED)":    "var(--Main,  RED)",
 		"--Main:  Red ":               "Red",
 	}
 	for declaration, want := range cases {
@@ -162,5 +162,19 @@ func TestNaNKeepsItsCaseInASpecifiedValue(t *testing.T) {
 		longhands := longhandsOf(t, declaration)
 		require.Len(t, longhands, 1, declaration)
 		assert.Equal(t, want, longhands[0].Value, declaration)
+	}
+}
+
+func TestAValueWithAVariableKeepsItsWhitespaceAsWritten(t *testing.T) {
+	cases := map[string]string{
+		"color:   var(--a,   fallback   )  ": "var(--a,   fallback   )",
+		"width: calc( var(--w)  +  1px )":    "calc( var(--w)  +  1px )",
+		"--x:  a \t  b ":                     "a \t  b",
+	}
+	for declaration, want := range cases {
+		decls, warns := css.ParseInline(declaration, css.Browser())
+		require.Empty(t, warns, declaration)
+		require.Len(t, decls, 1, declaration)
+		assert.Equal(t, want, decls[0].Specified(), declaration)
 	}
 }

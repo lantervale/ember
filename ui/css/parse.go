@@ -1,6 +1,7 @@
 package css
 
 import (
+	"cmp"
 	"fmt"
 	"io/fs"
 	"net/url"
@@ -34,6 +35,30 @@ func (c Component) String() string {
 		// nothing special for these tokens
 	}
 	return c.Token.String()
+}
+
+// asWritten writes cs as they were written: each run of whitespace whole,
+// where join writes one space.
+func asWritten(cs []Component) string {
+	var b strings.Builder
+	for _, c := range cs {
+		switch c.Kind {
+		case Function:
+			b.WriteString(c.Text + "(" + asWritten(c.Args) + ")")
+		case LParen:
+			b.WriteString("(" + asWritten(c.Args) + ")")
+		case LBracket:
+			b.WriteString("[" + asWritten(c.Args) + "]")
+		case LBrace:
+			b.WriteString("{" + asWritten(c.Args) + "}")
+		case Whitespace:
+			b.WriteString(cmp.Or(c.Text, " "))
+		case EOF, Ident, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
+			CDO, CDC, Colon, Semicolon, Comma, RBracket, RParen, RBrace:
+			b.WriteString(c.String())
+		}
+	}
+	return b.String()
 }
 
 func join(cs []Component) string {
