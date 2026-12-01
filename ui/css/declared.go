@@ -211,7 +211,7 @@ func specifiedComponent(name string, c Component) string {
 		return c.String()
 	case Function:
 		fn := strings.ToLower(c.Text)
-		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) {
+		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) && !fromCurrentColor(c) {
 			return col.String()
 		}
 		if written, ok := specifiedColour(c); ok {
@@ -276,6 +276,19 @@ func identifier(text string) string {
 // hexEscape is r escaped as its code point in hex, then a space.
 func hexEscape(r rune) string {
 	return `\` + strconv.FormatInt(int64(r), 16) + " "
+}
+
+// fromCurrentColor reports a relative colour made from currentcolor,
+// which is known only once computed: its specified value stays as
+// written.
+func fromCurrentColor(c Component) bool {
+	args := items(c.Args)
+	for i, a := range args {
+		if isWord(a, "from") && i+1 < len(args) && isWord(args[i+1], kwCurrentColor) {
+			return true
+		}
+	}
+	return false
 }
 
 // kwNaN is the one math constant a specified value writes in its own case.
