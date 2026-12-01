@@ -1,6 +1,7 @@
 package css //nolint:testpackage // holds the unexported el helper the other tests use
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -133,8 +134,8 @@ func TestMatches(t *testing.T) {
 }
 
 func TestParseSelectorsErrors(t *testing.T) {
-	for _, src := range []string{"", "p,", ".", "p span > ", "p ~ ", "+ p", "[x^y]", "[x=y z]", "[x=y s]", "[x^=]", "[=y]",
-		"[x=]", "p|span",
+	for _, src := range []string{"", "p,", ".", "p span > ", "p ~ ", "+ p", "[x^y]", "[x=y z]", "[x=y s i]", "[x^=]",
+		"[=y]", "[x=]", "p|span",
 		":hover()", ":not()", "p::nope", "p::before:hover", "p::before span", "p::after::before", "p:: before", "p.b#1x",
 		"blink"} {
 		if _, err := ParseSelectors(src); err == nil {
@@ -285,6 +286,45 @@ func TestAPartTakesTheClassesAndElementsItMayHave(t *testing.T) {
 	for _, src := range []string{"::part(foo):has(li)", "::part(foo) + ::part(bar)", "::part(foo):first-child",
 		"::part(foo):nth-child(2)", "::part(foo).a", "::part(foo)[a]", "::part(foo) div", "::part(foo):empty",
 		"::part(foo)::before:hover", "::part(foo):no-such-class"} {
+		if _, err := ParseSelectors(src); err == nil {
+			t.Errorf("%s is read, want it refused", src)
+		}
+	}
+}
+
+func TestAnAttributeSelectorTakesANamespaceAndTheSFlag(t *testing.T) {
+	e := el(dom.Div, "")
+	e.SetAttr("foo", "BAR")
+	e.SetAttr("align", "LEFT")
+	e.SetAttr("lang", "en-GB")
+	for _, c := range []struct {
+		sel  string
+		want bool
+	}{
+		{"[*|foo='bar' i]", true},
+		{"[*|foo='BAR' s]", true},
+		{"[|foo='BAR']", true},
+		{"[foo='bar' s]", false},
+		{"[align='left']", true},
+		{"[align='left' s]", false},
+		{"[align='LEFT' S]", true},
+		{"[lang|='en']", true},
+		{"[*|lang|='en']", true},
+		{"*|div[foo]", true},
+		{"*|*[foo]", true},
+	} {
+		if got := mustSelector(t, c.sel).Matches(e); got != c.want {
+			t.Errorf("%s: %v, want %v", c.sel, got, c.want)
+		}
+	}
+	for _, src := range []string{"[x|foo]", "[x|foo='bar' i]", "x|div", "|div", "x|*"} {
+		_, err := ParseSelectors(src)
+		var unread *SelectorError
+		if !errors.As(err, &unread) || !unread.unmatched {
+			t.Errorf("%s: %v, want it read as matching nothing", src, err)
+		}
+	}
+	for _, src := range []string{"[foo='bar' j]", "[foo='bar' i s]", "[*foo]", "[*|]", "[|]", "[foo|]"} {
 		if _, err := ParseSelectors(src); err == nil {
 			t.Errorf("%s is read, want it refused", src)
 		}

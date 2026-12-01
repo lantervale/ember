@@ -1,6 +1,7 @@
 package css
 
 import (
+	"cmp"
 	"fmt"
 	"math/bits"
 	"slices"
@@ -445,6 +446,31 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 }
 
 func hasAttr(e *dom.Node, name string) bool { _, ok := e.Attr(name); return ok }
+
+// typeNamespace is how many components of cs the namespace before a type
+// selector takes: *| names any namespace, and | none, which no element of
+// ui is of; a prefix ui reads no @namespace for. The error, unmatched,
+// is for a selector matching nothing.
+func typeNamespace(cs []Component) (int, *SelectorError) {
+	bar := func(i int) bool { return i < len(cs) && cs[i].Kind == Delim && cs[i].Text == "|" }
+	named := func(i int) bool {
+		return i < len(cs) && (cs[i].Kind == Ident || cs[i].Kind == Delim && cs[i].Text == "*")
+	}
+	nothing := func(at Component, why string) *SelectorError {
+		err := selErr(at, "%s", why)
+		err.unmatched = true
+		return err
+	}
+	switch {
+	case len(cs) > 0 && cs[0].Kind == Delim && cs[0].Text == "*" && bar(1) && named(2):
+		return 2, nil
+	case bar(0) && named(1):
+		return 1, nothing(cs[0], "no element of ui is of no namespace")
+	case len(cs) > 0 && cs[0].Kind == Ident && bar(1) && named(2):
+		return 2, nothing(cs[0], "ui reads no @namespace: "+cs[0].Text+"| matches nothing")
+	}
+	return 0, nil
+}
 
 // fields are the elements :optional is about.
 //
@@ -1048,8 +1074,7 @@ func (c *Compound) specificity() Specificity {
 // is the error.
 func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	var c Compound
-	var unknown *SelectorError
-	i := 0
+	i, unknown := typeNamespace(cs)
 	if i < len(cs) {
 		switch t := cs[i]; {
 		case t.Kind == Ident:
@@ -1063,7 +1088,7 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 		case t.Kind == Delim && t.Text == "*":
 			i++
 		case t.Kind == Delim && t.Text == "|":
-			return c, 0, selErr(t, "namespaces are not supported")
+			return c, 0, selErr(t, "a namespace without a name after it")
 		}
 	}
 	for i < len(cs) {
@@ -1087,9 +1112,10 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			i += n
 		case t.Kind == LBracket:
 			a, err := parseAttr(t)
-			if err != nil {
+			if err != nil && !err.unmatched {
 				return c, 0, err
 			}
+			unknown = cmp.Or(unknown, err)
 			c.Attrs = append(c.Attrs, a)
 			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
@@ -1351,9 +1377,37 @@ func forgiving(args []Component) []Selector {
 }
 
 // parseAttr reads [name], [name="value"] and the other matchers (~=, |=,
-// ^=, $=, *=), with the i flag; Chrome reads no s flag.
+// ^=, $=, *=), with the i flag or the s flag, which compares an
+// attribute HTML compares whatever the case with it, as CSS has it.
 func parseAttr(b Component) (Attr, *SelectorError) {
-	v := items(b.Args)
+	v, prefixed := withoutNamespace(items(b.Args))
+	a, err := parseAttrName(b, v)
+	if err == nil && prefixed {
+		err = selErr(b, "ui reads no @namespace: %s matches nothing", b.String())
+		err.unmatched = true
+	}
+	return a, err
+}
+
+// withoutNamespace is the components of an attribute selector without
+// the namespace before its name: none for *| and |, which name an
+// attribute of any namespace and of none, all ui's being of none; true
+// for a prefix, which ui reads no @namespace for.
+func withoutNamespace(v []Component) ([]Component, bool) {
+	bar := func(i int) bool { return i < len(v) && v[i].Kind == Delim && v[i].Text == "|" }
+	name := func(i int) bool { return i < len(v) && v[i].Kind == Ident }
+	switch {
+	case len(v) > 0 && v[0].Kind == Delim && v[0].Text == "*" && bar(1) && name(2):
+		return v[2:], false
+	case bar(0) && name(1):
+		return v[1:], false
+	case name(0) && bar(1) && name(2):
+		return v[2:], true
+	}
+	return v, false
+}
+
+func parseAttrName(b Component, v []Component) (Attr, *SelectorError) {
 	if len(v) == 0 || v[0].Kind != Ident {
 		return Attr{}, selErr(b, "expected an attribute name in [ ]")
 	}
@@ -1380,6 +1434,8 @@ func parseAttr(b Component) (Attr, *SelectorError) {
 	case len(rest) == 0:
 	case len(rest) == 1 && isWord(rest[0], "i"):
 		a.Fold = true
+	case len(rest) == 1 && isWord(rest[0], "s"):
+		a.caseless = false
 	default:
 		return Attr{}, selErr(rest[0], "unexpected %q in [ ]", rest[0].String())
 	}
