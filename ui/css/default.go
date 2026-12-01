@@ -62,6 +62,11 @@ html, body, div, section, header, footer, nav, main, aside, article, p, h1, h2, 
 details, summary, dialog, hr, pre, ul, ol, menu, dl, dt, dd, h5, h6, blockquote, figure, figcaption, form, address,
 hgroup, search, center, fieldset, legend { display: block; }
 li { display: list-item; }
+li::marker,
+summary::marker {
+  unicode-bidi: isolate;
+  text-transform: none;
+}
 [hidden] { display: none; }
 [dir]:dir(ltr), bdi:dir(ltr) { direction: ltr; }
 [dir]:dir(rtl), bdi:dir(rtl) { direction: rtl; }

@@ -86,6 +86,16 @@ func (d *Document) resolvedTransform(n *Node) (string, bool) {
 	return css.TransformAt(shown, size), true
 }
 
+// ComputedPseudoValue is ComputedValue for the pseudo-element pseudo of
+// the element n, named without its colons, as getComputedStyle(n,
+// "::marker") reads it: what its own rules give the longhands it takes,
+// the others n's where they inherit, initial otherwise. False for a
+// pseudo-element ui does not know, a shorthand and a custom property.
+func (d *Document) ComputedPseudoValue(n *Node, pseudo, name string) (string, bool) {
+	d.restyleFor(n)
+	return d.trans.PseudoValue(n, pseudo, name)
+}
+
 // resolvedTracks is the used value of a laid out grid container's columns or rows; false
 // for any other element, and for a subgrid's axis.
 func (d *Document) resolvedTracks(n *Node, columns bool) (string, bool) {
