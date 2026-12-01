@@ -292,6 +292,9 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 	}
 	col.alpha = clamp01(col.alpha)
 	col.clampChannels()
+	if scale == rgbScale {
+		col.clampGamut()
+	}
 	return col, nil
 }
 
@@ -302,6 +305,14 @@ func channelScale(sp space) float64 {
 		return rgbScale
 	}
 	return 1
+}
+
+// clampGamut clamps the channels of rgb(), which writes only colours of
+// sRGB's gamut, where color(srgb) writes any.
+func (c *colour) clampGamut() {
+	for i := range c.ch {
+		c.ch[i] = clamp01(c.ch[i])
+	}
 }
 
 // clampChannels clamps what the space's function clamps when it reads
@@ -320,11 +331,8 @@ func (c *colour) clampChannels() {
 		c.ch[1] = max(c.ch[1], 0)
 	case spaceHSL:
 		c.ch[1] = max(c.ch[1], 0)
-	case spaceSRGB:
-		for i := range c.ch {
-			c.ch[i] = clamp01(c.ch[i])
-		}
-	case spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65, spaceHWB:
+	case spaceSRGB, spaceSRGBLinear, spaceDisplayP3, spaceA98, spaceProPhoto, spaceRec2020, spaceXYZD50, spaceXYZD65,
+		spaceHWB:
 	}
 	if c.polar() >= 0 {
 		c.ch[c.polar()] = normalHue(c.ch[c.polar()])
@@ -451,6 +459,9 @@ func (p colourParser) legacy(sp space, toks []Component) (colour, error) {
 	}
 	col.alpha = clamp01(col.alpha)
 	col.clampChannels()
+	if sp == spaceSRGB {
+		col.clampGamut()
+	}
 	return col, nil
 }
 
