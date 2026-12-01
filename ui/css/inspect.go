@@ -404,7 +404,11 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 			current := currentColourOf(&c)
 			inItsScheme := inScheme(v, c.Dark)
 			resolved := computedColours(withCurrentColour(inItsScheme, current))
-			out[name] = cascadedValue{text: x.written(resolved), declared: true}
+			text := x.written(resolved)
+			if name == propBackgroundImage || name == propMaskImage {
+				text = x.computedImages(resolved)
+			}
+			out[name] = cascadedValue{text: text, declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
 		default:

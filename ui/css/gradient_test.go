@@ -58,7 +58,7 @@ func TestABadLinearGradientIsDropped(t *testing.T) {
 	for _, src := range []string{
 		"#g { background-image: linear-gradient(red) }",
 		"#g { background-image: linear-gradient(to middle, red, blue) }",
-		"#g { background-image: linear-gradient(red, 10%, blue) }",
+		"#g { background-image: linear-gradient(red, 10%, 20%, blue) }",
 		"#g { background-image: conic-gradient(red 10px, blue) }",
 		"#g { background-image: radial-gradient(square, red, blue) }",
 		"#g { background-image: radial-gradient(circle at, red, blue) }",

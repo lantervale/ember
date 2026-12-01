@@ -40,20 +40,47 @@ var gradientTerm = term(func(c Component) error {
 		return fmt.Errorf("expected a linear, conic or radial gradient, found %q", c.String())
 	}
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-	if len(parts) > 0 && prelude(kind, parts[0]) == nil {
+	if len(parts) == 0 {
+		return fmt.Errorf("%s() needs two colour stops", c.Text)
+	}
+	own, method, err := splitMethod(parts[0])
+	switch {
+	case err != nil:
+		return err
+	case method != nil && len(own) == 0:
+		parts = parts[1:]
+	case method != nil:
+		if preludeErr := prelude(kind, own); preludeErr != nil {
+			return preludeErr
+		}
+		parts = parts[1:]
+	case prelude(kind, parts[0]) == nil:
 		parts = parts[1:]
 	}
+	return checkStops(kind, c, parts)
+})
+
+// checkStops checks a gradient's colour stops: two or more, each a colour
+// with up to two positions, a lone position between two of them a
+// transition hint.
+func checkStops(kind style.GradientKind, c Component, parts [][]Component) error {
 	stops := 0
-	for _, p := range parts {
-		stops += max(len(p)-1, 1)
-	}
-	if stops < 2 {
-		return fmt.Errorf("%s() needs two colour stops, found %d", c.Text, stops)
-	}
-	for _, p := range parts {
+	hinted := true
+	for i, p := range parts {
 		if len(p) == 0 || len(p) > 3 {
 			return fmt.Errorf("bad colour stop in %q", c.String())
 		}
+		if len(p) == 1 && colorTerm(p[0]) != nil {
+			if hinted || i == len(parts)-1 {
+				return fmt.Errorf("a transition hint stands between two colour stops in %q", c.String())
+			}
+			hinted = true
+			if err := stopPosition(kind, p[0]); err != nil {
+				return err
+			}
+			continue
+		}
+		hinted = false
 		if err := colorTerm(p[0]); err != nil {
 			return err
 		}
@@ -62,9 +89,13 @@ var gradientTerm = term(func(c Component) error {
 				return err
 			}
 		}
+		stops += max(len(p)-1, 1)
+	}
+	if stops < 2 {
+		return fmt.Errorf("%s() needs two colour stops, found %d", c.Text, stops)
 	}
 	return nil
-})
+}
 
 // stopPosition checks a stop's position: a conic gradient's angle or
 // percentage, another's length or percentage.
@@ -120,14 +151,27 @@ func radialPrelude(v []Component) error {
 		switch {
 		case !shape && isWord(v[0], "circle", "ellipse"):
 			shape = true
+			v = v[1:]
 		case !size && isWord(v[0], "closest-side", "closest-corner", "farthest-side", "farthest-corner"):
 			size = true
+			v = v[1:]
+		case !size && sizeLP(v[0]) == nil:
+			size = true
+			v = v[radialSizes(v):]
 		default:
-			return fmt.Errorf("expected a shape or a size keyword, found %q", v[0].String())
+			return fmt.Errorf("expected a shape or a size, found %q", v[0].String())
 		}
-		v = v[1:]
 	}
 	return atPosition(v)
+}
+
+// radialSizes is how many sizes a radial gradient's explicit size takes
+// at the start of v: two lengths or percentages, else one length.
+func radialSizes(v []Component) int {
+	if len(v) >= 2 && sizeLP(v[1]) == nil {
+		return 2
+	}
+	return 1
 }
 
 // atPosition checks what may end a prelude: nothing, or "at" and a
@@ -186,11 +230,18 @@ func (x *ctx) gradient(c Component) *style.Gradient {
 		g.Angle = 180
 	}
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-	if len(parts) > 0 && prelude(kind, parts[0]) == nil {
-		x.prelude(g, parts[0])
+	own, method, _ := splitMethod(parts[0])
+	switch {
+	case method != nil && len(own) == 0:
+		parts = parts[1:]
+	case prelude(kind, own) == nil:
+		x.prelude(g, own)
 		parts = parts[1:]
 	}
 	for _, p := range parts {
+		if len(p) == 1 && colorTerm(p[0]) != nil {
+			continue
+		}
 		col := x.color(p[0])
 		if len(p) == 1 {
 			g.Stops = append(g.Stops, style.Stop{Color: col})
@@ -228,6 +279,10 @@ func (x *ctx) prelude(g *style.Gradient, d []Component) {
 				g.Size = style.ClosestCorner
 			case "farthest-side":
 				g.Size = style.FarthestSide
+			}
+			if sizeLP(d[0]) == nil {
+				d = d[radialSizes(d):]
+				continue
 			}
 			d = d[1:]
 		}
