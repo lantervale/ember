@@ -22,7 +22,9 @@ var logical = func() map[string]string {
 		"inset-block-start": "top", "inset-block-end": "bottom",
 		"inset-inline-start": "left", "inset-inline-end": "right",
 		"overflow-inline": "overflow-x", "overflow-block": "overflow-y",
-		"overscroll-behavior-inline": propOverscrollX, "overscroll-behavior-block": propOverscrollY,
+		"contain-intrinsic-inline-size": propContainIntrinsicWidth,
+		"contain-intrinsic-block-size":  propContainIntrinsicHeight,
+		"overscroll-behavior-inline":    propOverscrollX, "overscroll-behavior-block": propOverscrollY,
 		"border-start-start-radius": "border-top-left-radius", "border-start-end-radius": "border-top-right-radius",
 		"border-end-start-radius": "border-bottom-left-radius", "border-end-end-radius": "border-bottom-right-radius",
 	}

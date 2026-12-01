@@ -78,6 +78,8 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandFlexFlow(v, out)
 	case propPositionTry:
 		err = expandPositionTry(v, out)
+	case shortContainIntrinsic:
+		err = expandContainIntrinsic(v, out)
 	case "grid-column", "grid-row":
 		err = expandGridLines(long, v, out)
 	case "grid-area":

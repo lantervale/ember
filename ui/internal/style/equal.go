@@ -48,6 +48,7 @@ func (b *Box) equal(o *Box) bool {
 		b.MinSize == o.MinSize &&
 		b.MaxSize == o.MaxSize &&
 		b.AspectRatio == o.AspectRatio &&
+		b.ContainIntrinsic == o.ContainIntrinsic &&
 		b.Margin == o.Margin &&
 		b.Padding == o.Padding &&
 		b.Border == o.Border &&
