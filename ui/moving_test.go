@@ -300,3 +300,31 @@ func TestAStillBorderImageWidthKeepsItsPercentage(t *testing.T) {
 
 	assert.Equal(t, "calc(20% + 10px)", value)
 }
+
+func TestALaidOutOriginIsInPixelsOfItsBox(t *testing.T) {
+	origins := "transform-origin: right 40% 6px; perspective-origin: right 10% bottom 20px"
+	box := ui.Div(ui.Style("width: 200px; height: 300px; " + origins))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	transform, _ := d.ComputedValue(box, "transform-origin")
+	perspective, _ := d.ComputedValue(box, "perspective-origin")
+
+	assert.Equal(t, "200px 120px 6px", transform)
+	assert.Equal(t, "180px 280px", perspective)
+}
+
+func TestPerspectiveIsNoneOrADistance(t *testing.T) {
+	near := ui.Div(ui.Style("perspective: 1em; font-size: 10px"))
+	flat := ui.Div()
+	d := ui.NewDocument()
+	d.Body().Append(near, flat)
+	d.Layout(geom.V2(800, 600))
+
+	distance, _ := d.ComputedValue(near, "perspective")
+	none, _ := d.ComputedValue(flat, "perspective")
+
+	assert.Equal(t, "10px", distance)
+	assert.Equal(t, "none", none)
+}

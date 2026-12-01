@@ -41,6 +41,7 @@ func initialStyle() style.Computed {
 		BottomLeft: zero}
 	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
 	c.TransformOrigin = style.Size[style.Length]{Width: half, Height: half}
+	c.PerspectiveOrigin = c.TransformOrigin
 	c.AccentAuto, c.CaretAuto = true, true
 	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
 	return c
@@ -2659,8 +2660,12 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"background-blend-mode": layered(func(c *style.Computed) *[]style.BlendMode { return &c.BackgroundBlends },
 			wordOf(blendModes), flips[[]style.BlendMode]()),
-		"transform-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
-			(*ctx).origin, pairs(anyLength)),
+		"transform-origin": withDepth(field(
+			func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
+			(*ctx).origin, pairs(anyLength))),
+		"perspective": lengthField(func(c *style.Computed) *style.Length { return &c.Perspective }, sizeLength),
+		"perspective-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.PerspectiveOrigin },
+			perspectiveOrigin, pairs(anyLength)),
 		"translate": field(func(c *style.Computed) *style.Translation { return &c.Translate },
 			(*ctx).translate, translations).painted(),
 		"rotate": field(func(c *style.Computed) *style.Rotation { return &c.Rotate },

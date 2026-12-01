@@ -55,6 +55,7 @@ func Initial() Computed {
 		},
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
+			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
 				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
@@ -1675,6 +1676,13 @@ type Look struct {
 	// TransformOrigin (percentages of the border box).
 	Transform       []TransformOp
 	TransformOrigin Size[Length]
+	// TransformOriginZ is transform-origin's z in pixels, Perspective
+	// perspective (none when auto) and PerspectiveOrigin
+	// perspective-origin: computed and animated, drawing nothing, as ui
+	// draws no depth (decision 0267).
+	TransformOriginZ  float32
+	Perspective       Length
+	PerspectiveOrigin Size[Length]
 	// Translate, Rotate and Scale are the individual transform
 	// properties, applied in that order before Transform.
 	Translate Translation
