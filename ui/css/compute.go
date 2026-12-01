@@ -2515,9 +2515,6 @@ var props = func() map[string]prop {
 			(*ctx).backgroundSize, repeatable(backgroundSizes, style.BackgroundSize{})),
 		"background-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.BackgroundRepeats },
 			tiling, flips[[]style.BackgroundRepeat]()),
-		"background-position": layered(
-			func(c *style.Computed) *[]style.BackgroundPosition { return &c.BackgroundPositions }, (*ctx).position,
-			repeatable(positions, style.TopLeft)),
 		"background-attachment": layered(
 			func(c *style.Computed) *[]style.BackgroundAttachment { return &c.BackgroundAttachments },
 			wordOf(map[string]style.BackgroundAttachment{
@@ -2540,12 +2537,12 @@ var props = func() map[string]prop {
 			tiling, flips[[]style.BackgroundRepeat]()),
 		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsX },
 			func(x *ctx, v []Component) style.BackgroundPosition {
-				at, end := x.maskAxis(v)
+				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{X: at, FromRight: end}
 			}, repeatable(positions, style.TopLeft)),
 		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsY },
 			func(x *ctx, v []Component) style.BackgroundPosition {
-				at, end := x.maskAxis(v)
+				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{Y: at, FromBottom: end}
 			}, repeatable(positions, style.TopLeft)),
 		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskOrigins },
@@ -2732,6 +2729,7 @@ var props = func() map[string]prop {
 	m["border-image-outset"] = noop
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
+	maps.Copy(m, backgroundPositionProps())
 	m[propContain] = containProp()
 	m[propContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())

@@ -56,7 +56,8 @@ var (
 	firstLineProps = append([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
 		"-webkit-font-smoothing", "text-shadow", "text-transform", "letter-spacing", "word-spacing",
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
-		"background-color", "background-image", "background-repeat", "background-size", "background-position",
+		"background-color", "background-image", "background-repeat", "background-size", propBackgroundPositionX,
+		propBackgroundPositionY,
 		"background-attachment", "background-origin", "background-clip"}, fontProps...)
 	firstLetterProps = append([]string{"float", propInitialLetter, "margin-top", "margin-right", "margin-bottom",
 		"margin-left",

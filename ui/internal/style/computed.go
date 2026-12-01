@@ -1563,10 +1563,14 @@ type Look struct {
 	// and the other lists their longhands' as written: layer i takes item
 	// i of each, a list shorter than the pictures starting again and a
 	// longer one cut; nil is the initial value alone (BackgroundLayer).
-	BackgroundImages      []Image
-	BackgroundSizes       []BackgroundSize
-	BackgroundRepeats     []BackgroundRepeat
-	BackgroundPositions   []BackgroundPosition
+	BackgroundImages  []Image
+	BackgroundSizes   []BackgroundSize
+	BackgroundRepeats []BackgroundRepeat
+	// BackgroundPositionsX and BackgroundPositionsY are
+	// background-position's longhands: their layers' X and FromRight, Y
+	// and FromBottom.
+	BackgroundPositionsX  []BackgroundPosition
+	BackgroundPositionsY  []BackgroundPosition
 	BackgroundAttachments []BackgroundAttachment
 	// BackgroundOrigins are background-origin's boxes, the box a picture
 	// is placed in (the padding box when InitialBox), and BackgroundClips
@@ -2197,7 +2201,7 @@ func (l *Look) BackgroundLayer(i int) BackgroundLayer {
 		Image:      layerItem(l.BackgroundImages, i, Image{}),
 		Size:       layerItem(l.BackgroundSizes, i, BackgroundSize{}),
 		Repeat:     layerItem(l.BackgroundRepeats, i, BackgroundRepeat{}),
-		Position:   layerItem(l.BackgroundPositions, i, TopLeft),
+		Position:   l.backgroundPosition(i),
 		Attachment: layerItem(l.BackgroundAttachments, i, AttachScroll),
 		Origin:     layerItem(l.BackgroundOrigins, i, InitialBox),
 		Clip:       layerItem(l.BackgroundClips, i, InitialBox),
@@ -2236,7 +2240,18 @@ func (l *Look) MaskLayer(i int) MaskLayer {
 // maskPosition is layer i's position: its X of one longhand's list, its
 // Y of the other's.
 func (l *Look) maskPosition(i int) BackgroundPosition {
-	x, y := layerItem(l.MaskPositionsX, i, TopLeft), layerItem(l.MaskPositionsY, i, TopLeft)
+	return joinAxes(l.MaskPositionsX, l.MaskPositionsY, i)
+}
+
+// backgroundPosition is the background's layer i's position, its axes
+// from background-position-x and -y.
+func (l *Look) backgroundPosition(i int) BackgroundPosition {
+	return joinAxes(l.BackgroundPositionsX, l.BackgroundPositionsY, i)
+}
+
+// joinAxes is layer i's position, its X from xs and its Y from ys.
+func joinAxes(xs, ys []BackgroundPosition, i int) BackgroundPosition {
+	x, y := layerItem(xs, i, TopLeft), layerItem(ys, i, TopLeft)
 	return BackgroundPosition{X: x.X, FromRight: x.FromRight, Y: y.Y, FromBottom: y.FromBottom}
 }
 
