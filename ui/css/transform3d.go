@@ -169,9 +169,15 @@ func flatLists(lists ...[]style.TransformOp) bool {
 // listMatrix is ops made one matrix, false while a percentage needs the
 // box's size, which the style alone does not know.
 func listMatrix(ops []style.TransformOp) (style.Matrix4, bool) {
+	return listMatrixAt(ops, geom.Vec2{}, false)
+}
+
+// listMatrixAt is ops made one matrix on a border box of size, which
+// resolves percentages when known.
+func listMatrixAt(ops []style.TransformOp, size geom.Vec2, known bool) (style.Matrix4, bool) {
 	m := style.Identity4()
 	for _, op := range ops {
-		n, ok := op.Matrix4(geom.Vec2{}, false)
+		n, ok := op.Matrix4(size, known)
 		if !ok {
 			return m, false
 		}
