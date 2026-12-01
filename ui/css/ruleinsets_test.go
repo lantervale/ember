@@ -60,5 +60,7 @@ func TestARuleInsetComputesToALengthOrOverlapJoin(t *testing.T) {
 	assert.Equal(t, style.Px(20), s.ColumnRuleInsets.CapStart.Length)
 	assert.Equal(t, "30%", ruleInsetText(s.ColumnRuleInsets.CapEnd))
 	assert.True(t, s.ColumnRuleInsets.JunctionEnd.OverlapJoin)
-	assert.Equal(t, style.RuleInsets{}, s.RowRuleInsets, "the row rules keep theirs")
+	noInset := style.RuleInset{Length: style.Px(0)}
+	initial := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
+	assert.Equal(t, initial, s.RowRuleInsets, "the row rules keep their initial 0px")
 }
