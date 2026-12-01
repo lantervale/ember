@@ -191,6 +191,9 @@ type Box struct {
 	// tall its capitals stand (0 for normal), and how many it sinks.
 	InitialLetter InitialLetter
 	Clear         Clear
+	// WhiteSpaceTrim is white-space-trim, its discard keywords in order,
+	// "" for none; nothing trims by it yet.
+	WhiteSpaceTrim string
 	// VerticalAlign is vertical-align: where an inline-level box stands on its line, or
 	// a table cell's content in the cell. VerticalShift is how far up an AlignLength
 	// raises it, its percentage of the box's own line height.

@@ -2383,6 +2383,8 @@ var props = func() map[string]prop {
 		propTextAlignLast: field(func(c *style.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
 		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
+		propWhiteSpaceTrim: field(func(c *style.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
+			flips[string]()),
 		"text-align": keyword(func(c *style.Computed) *style.TextAlign { return &c.TextAlign },
 			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
 				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,
