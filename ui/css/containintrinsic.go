@@ -141,3 +141,5 @@ var _ = writes(propContainIntrinsicWidth, func(s *style.Computed) string {
 var _ = writes(propContainIntrinsicHeight, func(s *style.Computed) string {
 	return intrinsicSizeText(s.ContainIntrinsic.Height)
 }, always)
+
+var _ = writesShorthand(shortContainIntrinsic, pairText)
