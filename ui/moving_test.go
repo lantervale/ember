@@ -122,3 +122,33 @@ func TestARuleInsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
 
 	assert.Equal(t, "calc(25% + 5px)", value, "halfway from 10px to 50%")
 }
+
+func TestAComputedColourIsTheTransitionsColourWhileItRuns(t *testing.T) {
+	longhands := []string{
+		"color",
+		"background-color",
+		"border-top-color",
+		"border-right-color",
+		"border-bottom-color",
+		"border-left-color",
+		"outline-color",
+		"text-decoration-color",
+		"column-rule-color",
+		"row-rule-color",
+		"caret-color",
+		"accent-color",
+		"-webkit-text-stroke-color",
+		"-webkit-text-fill-color",
+	}
+	for _, name := range longhands {
+		box := ui.Div(ui.Style(name + ": red"))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		box.SetStyle(name + ": blue; transition: " + name + " 100s linear -50s")
+		value, _ := d.ComputedValue(box, name)
+
+		assert.Equal(t, "#800080", value, name+" halfway from red to blue")
+	}
+}
