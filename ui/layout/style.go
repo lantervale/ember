@@ -95,6 +95,26 @@ func aspectRatio(s *style.Computed) float32 {
 
 func contentBox(s *style.Computed) bool { return s.BoxSizing == style.ContentBox }
 
+// ratioInset is what lies between a border box and the box an
+// aspect-ratio sizes: its padding and border, pb, round the content box
+// box-sizing: content-box names, and always under auto; none for a
+// border box.
+func ratioInset(s *style.Computed, pb size) size {
+	if contentBox(s) || s.AspectRatio.Auto {
+		return pb
+	}
+	return size{}
+}
+
+// ratioThrough is the border box known with the side it leaves open
+// given by ratio, held on the box inside inset.
+func ratioThrough(known size, ratio float32, inset size) size {
+	inner := known.mSub(inset)
+	sized := inner.withAspectRatio(ratio)
+
+	return sized.mAdd(inset)
+}
+
 func boxSizingAdjustment(s *style.Computed, paddingBorder size) size {
 	if contentBox(s) {
 		return paddingBorder

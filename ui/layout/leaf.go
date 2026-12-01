@@ -41,8 +41,10 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		}
 	} else {
 		ratio := n.styledRatio()
-		styleSize := resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj)
-		minSize = stretched(resolveSize(st.MinSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
+		through := ratioInset(st, pbSum)
+		styleSize := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
+		styledMin := ratioThrough(resolveSize(st.MinSize, in.parent).mAdd(adj), ratio, through)
+		minSize = stretched(styledMin, st.MinSize, st, in.parent)
 		maxSize = stretched(resolveMax(st.MaxSize, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
 		if !some(ratio) {
 			// A natural ratio holds between content boxes, whatever box-sizing.
@@ -135,7 +137,8 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	clamped := in.known.or(nodeSize).or(content).mClamp(minSize, maxSize)
 	s := clamped
 	if r := n.styledRatio(); in.sizing == inherentSize && some(r) {
-		s.h = fmax(clamped.h, ratioHeight(clamped.w, r))
+		ratioed := ratioThrough(size{clamped.w, none}, r, ratioInset(st, pbSum))
+		s.h = fmax(clamped.h, ratioed.h)
 	}
 	s = s.mMax(pbSum)
 	if in.run == performLayout && n.control == textareaControl {
@@ -263,13 +266,6 @@ func (n *node) room(in input) space {
 		return def(in.parent.w)
 	}
 	return in.avail.w
-}
-
-func ratioHeight(w, ratio float32) float32 {
-	if some(ratio) {
-		return w / ratio
-	}
-	return 0
 }
 
 // measureContent is the size of a leaf's content: its text, or nothing. basis is the
