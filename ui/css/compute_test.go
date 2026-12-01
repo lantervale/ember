@@ -355,8 +355,10 @@ func lookOf(t *testing.T, s *style.Computed) {
 	if s.Radius.TopRight.Width != pct(50) || s.OutlineWidth != 2 || s.OutlineStyle != style.BorderDashed {
 		t.Errorf("look: %v %v %v", s.Radius, s.OutlineWidth, s.OutlineStyle)
 	}
-	if s.BorderImage.Source != "p.png" ||
-		s.BorderImage.Slice != (style.Sides[float32]{Top: 8, Right: 4, Bottom: 8, Left: 4}) {
+	eight := style.ImageSlice{V: 8}
+	four := style.ImageSlice{V: 4}
+	slice := style.Sides[style.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four}
+	if s.BorderImage.Source != "p.png" || s.BorderImage.Slice != slice {
 		t.Errorf("border-image: %+v", s.BorderImage)
 	}
 	if s.BorderImageRepeat != [2]style.ImageRepeat{style.RepeatRound, style.RepeatTile} {

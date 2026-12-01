@@ -446,9 +446,9 @@ func (p *painter) decorate(e entry, alpha float32) {
 			}
 		}
 		if tex, k := p.borderImage(st.BorderImage, st); tex != nil {
-			s := st.BorderImage.Slice
-			p.picture(r, tex, style.Sides[float32]{Top: s.Top * k, Right: s.Right * k, Bottom: s.Bottom * k, Left: s.Left * k},
-				imageWidths(r, st.BorderImageWidth, st.Border, s), st.BorderImageRepeat, st.BorderImage.Fill, alpha)
+			slice := slicePixels(st.BorderImage.Slice, tex, k)
+			widths := imageWidths(r, st.BorderImageWidth, st.Border, slicePoints(slice, k))
+			p.picture(r, tex, slice, widths, st.BorderImageRepeat, st.BorderImage.Fill, alpha)
 		} else if gap, ok := legendGap(b, e.at); ok {
 			for _, clip := range around(r, p.snap(gap)) {
 				p.s.PushClip(clip)
@@ -822,6 +822,37 @@ func place(l style.Length, fromEnd bool, origin, extent, img float32) float32 {
 		return origin + extent - img - off
 	}
 	return origin + off
+}
+
+// slicePixels is a border image's slice in tex's pixels: a percentage of
+// the picture's height or width, a number k pixels. A slice of 100% all
+// round is the whole picture, said as no slice (picture).
+func slicePixels(s style.Sides[style.ImageSlice], tex *twod.Texture, k float32) style.Sides[float32] {
+	if s == style.WholeSlice() {
+		return style.Sides[float32]{}
+	}
+	size := tex.Size()
+	side := func(sl style.ImageSlice, extent float32) float32 {
+		if sl.Pct {
+			return sl.V * extent / 100
+		}
+		return sl.V * k
+	}
+	return style.Sides[float32]{
+		Top:    side(s.Top, size.Y),
+		Right:  side(s.Right, size.X),
+		Bottom: side(s.Bottom, size.Y),
+		Left:   side(s.Left, size.X),
+	}
+}
+
+// slicePoints is a slice in a picture's pixels in points, k pixels a
+// point: what border-image-width auto takes.
+func slicePoints(px style.Sides[float32], k float32) style.Sides[float32] {
+	if k <= 0 {
+		return px
+	}
+	return style.Sides[float32]{Top: px.Top / k, Right: px.Right / k, Bottom: px.Bottom / k, Left: px.Left / k}
 }
 
 // picture stretches tex over r, or when slice is set draws it cut by

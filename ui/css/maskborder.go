@@ -46,11 +46,19 @@ func maskBorderModeText(s *style.Computed) string {
 // it: its sides as few as say them, then fill.
 func imageSliceText(img style.Image) string {
 	sl := img.Slice
-	sides := shortSides([4]string{decimal(sl.Top), decimal(sl.Right), decimal(sl.Bottom), decimal(sl.Left)})
+	sides := shortSides([4]string{sliceText(sl.Top), sliceText(sl.Right), sliceText(sl.Bottom), sliceText(sl.Left)})
 	if img.Fill {
 		return sides + " fill"
 	}
 	return sides
+}
+
+// sliceText is one side of a slice: its number, or its percentage.
+func sliceText(s style.ImageSlice) string {
+	if s.Pct {
+		return decimal(s.V) + "%"
+	}
+	return decimal(s.V)
 }
 
 // imageWidthsText is a border image's width or outset as getComputedStyle

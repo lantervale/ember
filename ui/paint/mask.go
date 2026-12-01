@@ -273,16 +273,18 @@ func (p *painter) maskBoxImage(e entry, st *style.Computed) {
 	if tex == nil {
 		return
 	}
-	s := mb.Image.Slice
-	if s == (style.Sides[float32]{}) && !mb.Image.Fill {
+	slice := slicePixels(mb.Image.Slice, tex, k)
+	whole := mb.Image.Slice == style.WholeSlice()
+	if slice == (style.Sides[float32]{}) && !whole && !mb.Image.Fill {
 		return
 	}
-	slice := style.Sides[float32]{Top: s.Top * k, Right: s.Right * k, Bottom: s.Bottom * k, Left: s.Left * k}
+	auto := slicePoints(slice, k)
 	for _, pc := range p.pieces(e.b, e.at) {
 		out := outsets(mb.Outset, st.Border)
 		r := p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
 			H: pc.rect.H + out.Top + out.Bottom})
-		p.picture(r, tex, slice, imageWidths(r, mb.Width, st.Border, s), mb.Repeat, mb.Image.Fill, 1)
+		widths := imageWidths(r, mb.Width, st.Border, auto)
+		p.picture(r, tex, slice, widths, mb.Repeat, mb.Image.Fill, 1)
 	}
 }
 
