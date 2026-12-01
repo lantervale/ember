@@ -140,3 +140,37 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 		assert.NotEqual(t, pageColor, color, "the checked option's text, focused %v", focused)
 	}
 }
+
+// A select's options are its option descendants, in wrappers and optgroups at any
+// depth, as a customizable select reads them: a listbox selects each by its place
+// (WPT's select-options-id, options re-parsed into a multiple select).
+func TestAListboxCountsTheOptionsInItsWrappers(t *testing.T) {
+	doc := ui.NewDocument()
+
+	group := ui.Optgroup(
+		"group",
+		ui.Option(ui.Text("five")),
+	)
+	lb := ui.Select(
+		ui.Attr("multiple", ""),
+		ui.Option(ui.Text("one")),
+		ui.Div(
+			ui.Option(ui.Text("two")),
+			ui.Div(ui.Option(ui.Text("three"))),
+			ui.Option(ui.Text("four")),
+		),
+		ui.Div(group),
+	)
+	doc.Body().Append(lb)
+	doc.Layout(geom.V2(400, 300))
+
+	for i := range 5 {
+		doc.SetSelected(lb, i)
+
+		assert.Equal(t, i, doc.Selected(lb), "option %d selected by its place", i)
+	}
+
+	doc.SetSelectedOptions(lb, 1, 4)
+
+	assert.Equal(t, []int{1, 4}, doc.SelectedOptions(lb), "two options, one in a wrapper, one in its optgroup")
+}

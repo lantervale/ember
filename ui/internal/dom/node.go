@@ -146,24 +146,41 @@ func listSize(n *Node) int {
 	return size
 }
 
-// Options are the select n's options in order, as the DOM's options:
-// its option children and those of its optgroup children.
+// Options are the select n's options in tree order, as the DOM's options of a
+// customizable select: its option descendants, in optgroups and wrapper elements
+// at any depth, but not those of a select inside it.
 func Options(n *Node) []*Node {
 	var out []*Node
-	for _, c := range n.children {
-		if c.tag == Option {
-			out = append(out, c)
+	WalkOptions(n, func(o, _ *Node) {
+		if o != nil {
+			out = append(out, o)
 		}
-		if c.tag != Optgroup {
-			continue
-		}
-		for _, o := range c.children {
-			if o.tag == Option {
-				out = append(out, o)
+	})
+	return out
+}
+
+// WalkOptions calls fn with each of the select n's options, in tree order, and the
+// optgroup it is in, nil for none; and with each optgroup as it opens, o nil.
+func WalkOptions(n *Node, fn func(o, group *Node)) {
+	var group *Node
+	var visit func(d *Node)
+	visit = func(d *Node) {
+		for _, c := range d.children {
+			switch {
+			case c.tag == Select:
+			case c.tag == Option:
+				fn(c, group)
+			case c.tag == Optgroup && group == nil:
+				group = c
+				fn(nil, c)
+				visit(c)
+				group = nil
+			default:
+				visit(c)
 			}
 		}
 	}
-	return out
+	visit(n)
 }
 
 // Walk visits n and its descendants depth first, in document order,
