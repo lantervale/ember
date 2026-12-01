@@ -384,6 +384,7 @@ var checks = map[string]check{
 	"position-anchor":          checkPositionAnchor,
 	"position-area":            checkPositionArea,
 	propContain:                checkContain,
+	propContentVisibility:      single(words(kwVisible, kwAuto, kwHidden)),
 	propContainIntrinsicWidth:  checkIntrinsicSize,
 	propContainIntrinsicHeight: checkIntrinsicSize,
 	"position-try-order":       checkTryOrder,

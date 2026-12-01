@@ -273,6 +273,9 @@ type Box struct {
 	ContainerScrollState bool
 	// Contain is contain: the containments the element takes.
 	Contain Containment
+	// ContentVisibility is content-visibility: whether the element's
+	// contents are laid out and drawn.
+	ContentVisibility ContentVisibility
 	// Snap is the scroll-snap properties, scroll-padding, scroll-margin,
 	// scroll-behavior and overscroll-behavior.
 	Snap Snap
@@ -349,6 +352,16 @@ const (
 	ContainLayout
 	ContainStyle
 	ContainPaint
+)
+
+// ContentVisibility is content-visibility. Hidden skips the element's
+// contents, the element then sized as with contain: size.
+type ContentVisibility uint8
+
+const (
+	ContentVisible ContentVisibility = iota
+	ContentAuto
+	ContentHidden
 )
 
 // Multicol reports a multi-column container.

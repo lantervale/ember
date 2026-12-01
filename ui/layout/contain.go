@@ -3,14 +3,16 @@ package layout
 import "github.com/lantervale/ember/ui/internal/style"
 
 // containedAxes are the axes n's size containment frees from its content:
-// both for contain: size or a size container, the width for inline-size.
+// both for contain: size, a size container or content-visibility: hidden,
+// the width for inline-size.
 // Containment skips non-atomic inline boxes, tables and their parts.
 func (n *node) containedAxes() bools {
 	st := n.st
 	switch {
 	case st.Display == style.Inline && !n.replaced, st.Table, st.TablePart != style.NoTablePart:
 		return bools{}
-	case st.ContainerType == style.ContainerSize, st.Contain&style.ContainSize != 0:
+	case st.ContainerType == style.ContainerSize, st.Contain&style.ContainSize != 0,
+		st.ContentVisibility == style.ContentHidden:
 		return bools{w: true, h: true}
 	case st.ContainerType == style.ContainerInlineSize, st.Contain&style.ContainInlineSize != 0:
 		return bools{w: true}
