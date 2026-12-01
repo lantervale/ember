@@ -340,11 +340,14 @@ func (p *painter) bars(l Bars, alpha float32) {
 // grip draws Chrome's own resizer in the corner r, as Chrome on macOS
 // draws it whatever the corner's size: two diagonal strokes a point wide
 // near its bottom-right corner, dark over light a point below, to show on
-// any background; mirrored in the bottom-left corner.
+// any background; mirrored in the bottom-left corner. The strokes stand on
+// the corner's device pixels, as Chrome draws them in the box's snapped
+// rectangle: a corner a fraction off draws the same grip.
 func (p *painter) grip(r geom.Rect, left bool, alpha float32) {
 	if p.probing {
 		return
 	}
+	r = p.snap(r)
 	at := func(dx, dy float32) geom.Vec2 {
 		if left {
 			return geom.V2(r.X-dx, r.Y+r.H+dy)
