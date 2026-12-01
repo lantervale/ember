@@ -2283,7 +2283,10 @@ var props = func() map[string]prop {
 				return strings.ToLower(v[0].Text)
 			}, flips[string]()),
 		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },
-			func(_ *ctx, v []Component) float32 {
+			func(x *ctx, v []Component) float32 {
+				if v[0].Kind == Function {
+					return x.stretchOf(v[0])
+				}
 				if w, ok := fontStretch(v[0]); ok {
 					return w
 				}
@@ -2308,7 +2311,7 @@ var props = func() map[string]prop {
 			func(_ *ctx, v []Component) []style.FontVariation {
 				out, _ := fontVariations(v)
 				return out
-			}, flips[[]style.FontVariation]()),
+			}, fontVariationsMoving),
 		"line-height": field(
 			func(c *style.Computed) *style.LineHeight { return &c.LineHeight },
 			func(x *ctx, v []Component) style.LineHeight {
