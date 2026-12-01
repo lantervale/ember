@@ -302,7 +302,7 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		r := gridOwner.grid.absoluteArea(st, rect{l: offset.x, r: offset.x + area.w, t: offset.y, b: offset.y + area.h})
 		area, offset = size{r.r - r.l, r.b - r.t}, point{r.l, r.t}
 	}
-	ratio := aspectRatio(st)
+	ratio := n.styledRatio()
 	margin := optionalEdges(st.Margin, area.w)
 	padding := edges(st.Padding, area.w)
 	border := borders(st)

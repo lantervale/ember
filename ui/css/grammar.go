@@ -861,18 +861,6 @@ func gridIdent(c Component) bool {
 	return c.Kind == Ident && !isWord(c, "auto", "span", "inherit", "initial", kwUnset, "default")
 }
 
-func checkAspectRatio(v []Component) error {
-	switch {
-	case len(v) == 1 && isWord(v[0], "auto"):
-		return nil
-	case len(v) == 1 && v[0].Kind == Number && v[0].Num >= 0:
-		return nil
-	case len(v) == 3 && v[0].Kind == Number && isSlash(v[1]) && v[2].Kind == Number && v[0].Num >= 0 && v[2].Num >= 0:
-		return nil
-	}
-	return fmt.Errorf("expected auto, a number or a ratio w / h")
-}
-
 func checkFontFamily(v []Component) error {
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		switch {

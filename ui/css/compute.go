@@ -2071,26 +2071,15 @@ var props = func() map[string]prop {
 			"static": style.Static, "relative": style.Relative, "absolute": style.Absolute,
 			"fixed": style.FixedPosition, "sticky": style.Sticky,
 		}),
-		"width":      lengthField(func(c *style.Computed) *style.Length { return &c.Size.Width }, sizeLength),
-		"height":     sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
-		"min-width":  lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
-		"min-height": lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
-		"max-width":  lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }, sizeLength),
-		"max-height": lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }, sizeLength),
-		"aspect-ratio": field(
-			func(c *style.Computed) *float32 { return &c.AspectRatio },
-			func(_ *ctx, v []Component) float32 {
-				switch {
-				case len(v) == 3 && v[2].Num != 0:
-					return float32(v[0].Num / v[2].Num)
-				case len(v) == 1 && v[0].Kind == Number:
-					return float32(v[0].Num)
-				}
-				return 0
-			}, ratios,
-		),
-		"overflow-x": keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
-		"overflow-y": keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
+		"width":         lengthField(func(c *style.Computed) *style.Length { return &c.Size.Width }, sizeLength),
+		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
+		"min-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
+		"min-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
+		"max-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }, sizeLength),
+		"max-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }, sizeLength),
+		propAspectRatio: aspectRatioProp(),
+		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
+		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
 		"z-index": {
 			set: func(x *ctx, v []Component) {
 				x.c.ZAuto = isWord(v[0], "auto")

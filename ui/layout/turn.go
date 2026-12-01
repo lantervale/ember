@@ -57,9 +57,7 @@ func turnStyle(st *style.Computed, mode style.WritingMode) *style.Computed {
 	c.Overflow = style.Size[style.Overflow]{Width: st.Overflow.Height, Height: st.Overflow.Width}
 	c.ScrollbarWidth, c.ScrollbarHeight = st.ScrollbarHeight, st.ScrollbarWidth
 	c.BorderSpacing = [2]float32{st.BorderSpacing[1], st.BorderSpacing[0]}
-	if st.AspectRatio > 0 {
-		c.AspectRatio = 1 / st.AspectRatio
-	}
+	c.AspectRatio.W, c.AspectRatio.H = st.AspectRatio.H, st.AspectRatio.W
 	c.Anchoring.Area = turnArea(st.Anchoring.Area, mode)
 	if len(st.Anchoring.Tries) > 0 {
 		c.Anchoring.Tries = make([]*style.Computed, len(st.Anchoring.Tries))

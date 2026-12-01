@@ -207,6 +207,19 @@ func (n *node) naturalRatio() float32 {
 	return n.natural.w / n.natural.h
 }
 
+// styledRatio is the aspect-ratio n's style gives it.
+func (n *node) styledRatio() float32 { return ratioOf(n, n.st) }
+
+// ratioOf is the aspect-ratio st gives the box of n, which may be none:
+// none for a replaced box under aspect-ratio: auto with a ratio, which
+// keeps the proportions of its picture.
+func ratioOf(n *node, st *style.Computed) float32 {
+	if n != nil && st.AspectRatio.Auto && n.replaced {
+		return none
+	}
+	return aspectRatio(st)
+}
+
 // fills reports an img whose picture has proportions and asks for no
 // size: it is as wide as the room it is given, as Chrome lays it out,
 // and adds nothing to its block's own width.
@@ -214,7 +227,7 @@ func (n *node) fills() bool { return n.sized && fillsRoom(n.shape) }
 
 // framed reports a replaced box of no natural size whose proportions are its
 // aspect-ratio's: they hold between the boxes box-sizing names.
-func (n *node) framed() bool { return n.fills() && aspectRatio(n.st) == n.shape.Ratio }
+func (n *node) framed() bool { return n.fills() && n.styledRatio() == n.shape.Ratio }
 
 // fillsRoom reports a picture that has proportions and asks for no size.
 func fillsRoom(in box.Intrinsic) bool { return in.Ratio > 0 && in.Width <= 0 && in.Height <= 0 }
@@ -247,7 +260,7 @@ func (n *node) filled(avail space, pb size) size {
 // through its aspect-ratio where one is set, as Chrome's.
 func (n *node) preferredIn(avail space, pb size, st *style.Computed) size {
 	s := n.naturalIn(avail, pb)
-	r := aspectRatio(st)
+	r := n.styledRatio()
 	if !some(r) || s.w <= 0 || n.framed() {
 		return s.add(pb)
 	}
@@ -286,7 +299,7 @@ func measureReplaced(n *node, known size, room space) size {
 	if n.fills() {
 		s = n.filled(room, size{})
 	}
-	r := aspectRatio(n.st)
+	r := n.styledRatio()
 	if !some(r) {
 		r = n.naturalRatio()
 	}

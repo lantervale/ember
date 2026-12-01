@@ -326,7 +326,7 @@ func TestComputedValues(t *testing.T) {
 	if s.Overflow != (style.Size[style.Overflow]{Width: style.Hidden, Height: style.OverflowAuto}) {
 		t.Errorf("overflow: %v", s.Overflow)
 	}
-	if s.AspectRatio != 16.0/9 || s.Font.Weight != 700 || !s.Font.Italic || !s.Ellipsis ||
+	if s.AspectRatio != (style.Ratio{W: 16, H: 9}) || s.Font.Weight != 700 || !s.Font.Italic || !s.Ellipsis ||
 		s.WhiteSpace != style.NoWrapSpace {
 		t.Errorf("misc: %v %v %v %v %v", s.AspectRatio, s.Font.Weight, s.Font.Italic, s.Ellipsis, s.WhiteSpace)
 	}

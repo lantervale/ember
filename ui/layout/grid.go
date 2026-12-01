@@ -405,7 +405,7 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 	n := it.node
 	st := n.st
 	areaSize := size{area.r - area.l, area.b - area.t}
-	ratio := aspectRatio(st)
+	ratio := n.styledRatio()
 	justify, self := it.justifySelf, it.alignSelf
 	pos := st.Position
 	insetH := span{resolve(st.Inset.Left, cb.w), resolve(st.Inset.Right, cb.w)}
