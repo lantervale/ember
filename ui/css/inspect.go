@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Origin is where the declarations of a Match come from.
@@ -105,6 +106,9 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		in.inline, _ = p.inline()
 	}
 	in.m.hints = hints(n)
+	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
+		in.m.baseSelect = st.Appearance == style.AppearanceBaseSelect
+	}
 	return in
 }
 

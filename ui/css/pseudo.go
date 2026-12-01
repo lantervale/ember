@@ -362,12 +362,28 @@ const nativeClass = "-ember-native"
 // listbox, Chrome's :-internal-list-box.
 const listBoxClass = "-ember-listbox"
 
+// baseSelectClass is the user agent's pseudo-class of the rules of a
+// select of appearance base-select, which hold only while it is one.
+const baseSelectClass = "-ember-base-select"
+
 // nativeOf is cs without its :-ember-native, and whether it had one.
 func nativeOf(cs []Component) ([]Component, bool) {
+	return withoutClass(cs, nativeClass)
+}
+
+// baseSelectOf is cs without its :-ember-base-select, and whether it had one.
+func baseSelectOf(cs []Component) ([]Component, bool) {
+	return withoutClass(cs, baseSelectClass)
+}
+
+// withoutClass is cs without its pseudo-class name, and whether it had it.
+func withoutClass(cs []Component, name string) ([]Component, bool) {
 	for i := 1; i < len(cs); i++ {
-		if cs[i].Kind == Ident && cs[i-1].Kind == Colon && (i < 2 || cs[i-2].Kind != Colon) &&
-			strings.EqualFold(cs[i].Text, nativeClass) {
-			return append(slices.Clip(cs[:i-1]), cs[i+1:]...), true
+		named := cs[i].Kind == Ident && strings.EqualFold(cs[i].Text, name)
+		single := cs[i-1].Kind == Colon && (i < 2 || cs[i-2].Kind != Colon)
+		if named && single {
+			kept := append(slices.Clip(cs[:i-1]), cs[i+1:]...)
+			return kept, true
 		}
 	}
 	return cs, false

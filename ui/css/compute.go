@@ -574,6 +574,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		casc = r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
 		r.m.bare = false
 	}
+	casc = r.baseSelect(x, n, casc, inline, parent)
 	r.overKeyframe(&casc)
 	if r.over != nil {
 		x.over = r.over(n)
@@ -624,6 +625,21 @@ func (x *ctx) appearance(casc cascaded) style.Appearance {
 	i := orderIndex["appearance"]
 	y.apply(&longhands[i], casc.longhands[i])
 	return c.Appearance
+}
+
+// baseSelect is casc, or for a select of appearance base-select the
+// cascade again with the rules of :-ember-base-select taken in.
+func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []Declaration,
+	parent *style.Computed) cascaded {
+	if n.Tag() != dom.Select || x.appearance(casc) != style.AppearanceBaseSelect {
+		return casc
+	}
+
+	r.m.baseSelect = true
+	defer func() { r.m.baseSelect = false }()
+
+	matched := r.m.matched(n, r.sheets, inline)
+	return r.m.cascade(matched, parent)
 }
 
 // transitOf has x tell r's transit of n's style.
@@ -2355,6 +2371,9 @@ var props = func() map[string]prop {
 		"text-transform": keyword(func(c *style.Computed) *style.TextTransform { return &c.TextTransform },
 			map[string]style.TextTransform{"none": style.NoTransform, "uppercase": style.Uppercase,
 				"lowercase": style.Lowercase, "capitalize": style.Capitalize}),
+		propTextAlignLast: field(func(c *style.Computed) *string { return &c.AlignLast }, lowerKeyword,
+			flips[string]()),
+		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
 		"text-align": keyword(func(c *style.Computed) *style.TextAlign { return &c.TextAlign },
 			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
 				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,
@@ -2595,6 +2614,21 @@ var props = func() map[string]prop {
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBoxImage.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
+		propMaskBorderSource: field(func(c *style.Computed) *string { return &c.MaskBorder.Image.Source },
+			imageSource, flips[string]()),
+		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
+			func(c *style.Computed) *style.Sides[float32] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
+			imageSlices,
+		)),
+		propMaskBorderWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Width },
+			(*ctx).imageWidthsOf, imageWidths),
+		propMaskBorderOutset: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Outset },
+			(*ctx).imageWidthsOf, imageWidths),
+		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBorder.Repeat },
+			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
+		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.MaskBorderLuminance },
+			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.Shadows },
 			(*ctx).shadows, shadows).painted(),
 		"outline-width": field(func(c *style.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
@@ -2992,7 +3026,7 @@ var maskBoxes = map[string]style.BackgroundBox{
 
 //nolint:gochecknoglobals // lookup table
 var tilings = map[string]style.Tiling{
-	kwRepeat: style.TileRepeat, "no-repeat": style.TileNoRepeat, "space": style.TileSpace, "round": style.TileRound,
+	kwRepeat: style.TileRepeat, "no-repeat": style.TileNoRepeat, "space": style.TileSpace, kwRound: style.TileRound,
 }
 
 // tiling is a layer of background-repeat, or mask-repeat: how the

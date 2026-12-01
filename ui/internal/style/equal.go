@@ -136,6 +136,8 @@ func (t *Text) equal(o *Text) bool {
 		t.SizeAdjust == o.SizeAdjust &&
 		t.Color == o.Color &&
 		t.TextAlign == o.TextAlign &&
+		t.AlignLast == o.AlignLast &&
+		t.Justify == o.Justify &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
 		t.Mode == o.Mode &&
@@ -251,6 +253,10 @@ func (l *Look) equal(o *Look) bool {
 		l.MaskBoxImage.Image.equal(&o.MaskBoxImage.Image) &&
 		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
 		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
+		l.MaskBorder.Image.equal(&o.MaskBorder.Image) &&
+		l.MaskBorder.Width == o.MaskBorder.Width && l.MaskBorder.Outset == o.MaskBorder.Outset &&
+		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
+		l.MaskBorderLuminance == o.MaskBorderLuminance &&
 		l.ClipPath.Equal(&o.ClipPath) &&
 		l.ShapeOutside.Equal(&o.ShapeOutside) &&
 		l.ShapeMargin == o.ShapeMargin &&

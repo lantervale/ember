@@ -336,6 +336,9 @@ type matcher struct {
 	// bare leaves out the rules of a control's own look, for one whose
 	// appearance is none; native is set once such a rule matched.
 	bare, native bool
+	// baseSelect takes in the rules of a select of appearance base-select,
+	// left out otherwise.
+	baseSelect bool
 }
 
 // matched lists the declarations that apply to e, least important first.
@@ -452,6 +455,9 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 // :window-inactive only while it is inactive, which the cascade then reads.
 func (m *matcher) active(sel Selector) bool {
 	if sel.part&^m.part != 0 || sel.native && m.bare {
+		return false
+	}
+	if sel.baseSelect && !m.baseSelect {
 		return false
 	}
 	if !sel.inactive {

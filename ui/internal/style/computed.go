@@ -66,6 +66,12 @@ func Initial() Computed {
 					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
 				},
 			},
+			MaskBorder: MaskBoxImage{
+				Width: Sides[ImageWidth]{
+					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+				},
+			},
 		},
 	}
 }
@@ -1014,7 +1020,11 @@ type Text struct {
 	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
-	WhiteSpace      WhiteSpace
+	// AlignLast is text-align-last and Justify text-justify, each its
+	// computed keyword; nothing lays them out yet.
+	AlignLast  string
+	Justify    string
+	WhiteSpace WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.
@@ -1490,6 +1500,11 @@ type Look struct {
 	// border image is, over the border box grown by its outset, whose
 	// alpha the element shows through with its mask's layers.
 	MaskBoxImage MaskBoxImage
+	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
+	// slice without fill by default, and MaskBorderLuminance its mode:
+	// computed and animated, not yet drawn.
+	MaskBorder          MaskBoxImage
+	MaskBorderLuminance bool
 	// ClipPath is clip-path: the shape the element and all it holds are
 	// painted and hit in (decision 0119).
 	ClipPath ClipPath

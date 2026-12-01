@@ -193,6 +193,9 @@ type Selector struct {
 	// native is the user agent's :-ember-native: the rule draws a
 	// control's own look, and holds only while its appearance isn't none.
 	native bool
+	// baseSelect is the user agent's :-ember-base-select: the rule holds
+	// only for a select of appearance base-select.
+	baseSelect bool
 }
 
 func (s Selector) String() string {
@@ -216,6 +219,9 @@ func (s Selector) String() string {
 	b.WriteString(s.part.String())
 	if s.native {
 		b.WriteString(":" + nativeClass)
+	}
+	if s.baseSelect {
+		b.WriteString(":" + baseSelectClass)
 	}
 	return b.String()
 }
@@ -925,6 +931,7 @@ func matched(cs []Component) []Component {
 func parseComplex(cs []Component) (Selector, *SelectorError) {
 	var s Selector
 	cs, s.native = nativeOf(cs)
+	cs, s.baseSelect = baseSelectOf(cs)
 	cs, s.partTail = partTailOf(cs)
 	cs, s.part = partStatesOf(cs)
 	cs, s.inactive = windowInactive(cs)
@@ -1019,6 +1026,9 @@ func (s *Selector) specificity() Specificity {
 	}
 	sp[1] += bits.OnesCount16(uint16(s.part))
 	if s.native {
+		sp[1]++
+	}
+	if s.baseSelect {
 		sp[1]++
 	}
 	if s.PseudoElement == beforeMarker || s.PseudoElement == afterMarker {
