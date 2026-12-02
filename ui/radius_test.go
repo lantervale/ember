@@ -1,0 +1,23 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestAnEllipticalRadiusComputes(t *testing.T) {
+	box := ui.Div(ui.Style("font-size: 40px; border-radius: 5em / 1px 2% 3px 4%"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	radius, _ := d.ComputedValue(box, "border-radius")
+	corner, _ := d.ComputedValue(box, "border-top-right-radius")
+
+	assert.Equal(t, "200px / 1px 2% 3px 4%", radius)
+	assert.Equal(t, "200px 2%", corner)
+}
