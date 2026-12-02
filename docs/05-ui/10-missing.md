@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 47 |
+| [Text](#text) | 48 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 8 |
@@ -56,6 +56,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| emphasis marks (`text-emphasis`, `text-emphasis-style`, `text-emphasis-color`, `text-emphasis-position`) | computed and read back; no mark is drawn over or under the text |
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
