@@ -941,8 +941,26 @@ func lerpFilters(a, b []style.Filter, t float32) ([]style.Filter, bool) {
 				Blur: lerpf(x.Shadow.Blur, y.Shadow.Blur, t), Color: lerpColor(x.Shadow.Color, y.Shadow.Color, t),
 			}
 		}
+		out[i] = clampedFilter(out[i])
 	}
 	return out, true
+}
+
+// clampedFilter is f in its function's range, as Chrome keeps a filter
+// blended past it (a sum is kept whole, to blend from): a grayscale, an invert, an opacity or a
+// sepia between 0 and 1, a brightness, a contrast, a saturate, a blur and
+// a shadow's blur no less than 0.
+func clampedFilter(f style.Filter) style.Filter {
+	switch f.Kind {
+	case style.Grayscale, style.Invert, style.OpacityFilter, style.Sepia:
+		f.Amount = min(max(f.Amount, 0), 1)
+	case style.Brightness, style.Contrast, style.Saturate, style.Blur:
+		f.Amount = max(f.Amount, 0)
+	case style.DropShadow:
+		f.Shadow.Blur = max(f.Shadow.Blur, 0)
+	case style.HueRotate, style.FilterURL:
+	}
+	return f
 }
 
 // neutralFilter is the function of kind that changes nothing.
