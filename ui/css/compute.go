@@ -2163,7 +2163,7 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
 		"flex-shrink": field(func(c *style.Computed) *float32 { return &c.Shrink },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-basis":      lengthField(func(c *style.Computed) *style.Length { return &c.Basis }, sizeLength),
+		"flex-basis":      sizeProp(func(c *style.Computed) *style.Length { return &c.Basis }),
 		"row-gap":         lengthField(func(c *style.Computed) *style.Length { return &c.Gap.Height }, sizeLength),
 		"column-gap":      lengthField(func(c *style.Computed) *style.Length { return &c.Gap.Width }, sizeLength),
 		"align-items":     selfAlignField(func(c *style.Computed) *style.Align { return &c.AlignItems }),
