@@ -623,13 +623,32 @@ func pathArgs(c *style.ClipPath) string {
 	return data
 }
 
+// hasRadiusKeyword reports whether c is a circle or an ellipse with a
+// radius closest-side or farthest-side, which Chrome neither moves nor
+// adds.
+func hasRadiusKeyword(c *style.ClipPath) bool {
+	if c.Shape != style.ShapeCircle && c.Shape != style.ShapeEllipse {
+		return false
+	}
+	radii := c.Radius[:1]
+	if c.Shape == style.ShapeEllipse {
+		radii = c.Radius[:]
+	}
+	for _, r := range radii {
+		if r.Side != style.RadiusLength {
+			return true
+		}
+	}
+	return false
+}
+
 // addClip is b added to a, two basic shapes alike, value by value: a
 // circle's or an ellipse's radii and centre, an inset's sides and
 // corners, a polygon's points. Any other two do not add, and b replaces a.
 func addClip(a, b style.ClipPath, _ bool) (style.ClipPath, bool) {
 	addable := a.Shape == style.ShapeInset || a.Shape == style.ShapeCircle ||
 		a.Shape == style.ShapeEllipse || a.Shape == style.ShapePolygon
-	if !addable || !shapesAlike(&a, &b) {
+	if !addable || hasRadiusKeyword(&a) || hasRadiusKeyword(&b) || !shapesAlike(&a, &b) {
 		return b, false
 	}
 	sum := lerpClip(&a, &b, 1)
