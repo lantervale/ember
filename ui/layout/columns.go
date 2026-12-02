@@ -89,6 +89,25 @@ type columnRow struct {
 
 func (c *columnSet) pitch() float32 { return c.width + c.gap }
 
+// lower moves every column and spanner down by offset, as align-content places them in
+// their container.
+func (c *columnSet) lower(offset float32) {
+	c.top += offset
+	for i := range c.places {
+		c.places[i].top += offset
+		c.places[i].bottom += offset
+	}
+}
+
+// alignContentOffset is how far down align-content puts content with free room below
+// it, safe where it says nothing, as a block container's.
+func alignContentOffset(a style.Align, free float32) float32 {
+	alignment := align(a)
+	alignment.safe = !alignment.unsafe
+	k := applyAlignmentFallback(free, 1, alignment)
+	return computeAlignmentOffset(free, 1, 0, k, false, true)
+}
+
 // at is the column showing the flow at y.
 func (c *columnSet) at(y float32) int {
 	k := 0
@@ -357,6 +376,15 @@ func (t *tree) columns(n *node, in input) output {
 	placeWrappers(n, point{}, frags)
 
 	final := size{outerW, mMax(or(styled.h, mClamp(cs.height+inset.vertical(), minSize.h, maxSize.h)), pbSize.h)}
+	if st.AlignContent != style.AlignNormal {
+		free := final.h - inset.vertical() - cs.height
+		offset := alignContentOffset(st.AlignContent, free)
+		cs.lower(offset)
+		oof = translateCandidates(oof, point{0, offset})
+		if some(firstBaseline) {
+			firstBaseline += offset
+		}
+	}
 	scroll := isScrollContainer(st)
 	reach := cs.reach(padding, scroll, content, len(parts) > 1, st.Dir == style.RTL)
 	areaInset := border.add(gutter)

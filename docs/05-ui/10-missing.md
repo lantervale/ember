@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 52 |
+| [Text](#text) | 51 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 30 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 6 |
-| [Styles](#styles) | 90 |
+| [Layout](#layout) | 32 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 8 |
+| [Styles](#styles) | 91 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -147,6 +147,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
 | past a `line-clamp`'s last line, a float inside its lines, an inline block | still drawn, where Chrome hides them |
+| `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid
 
@@ -154,12 +155,12 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 |---|---|
 | a picture of `height: 100%` in a grid item of `height: 100%` in an auto row | the item's row grows with the picture its own stretched height resolves, 3px past Chrome's row for a square picture (and its bottom margin's worth more with one), where Chrome keeps the row it sized (WPT css/css-grid/grid-items/replaced-element-015.html, which matches its reference all the same) |
 | a subgrid of columns alone aligned on its baseline in its grid's row | stands where Chrome's does, but the row is a point taller than Chrome's, which keeps the row a point short of the subgrid's bottom |
-| `justify-items: legacy left`, `legacy right`, `legacy center` | refused, where Chrome reads them; `legacy` alone computes to `normal`, as Chrome's |
 | baseline alignment across a column right to left, or of a `vertical-rl` item in a horizontal grid | made up from the item's left border edge, a `vertical-rl` item's baseline measured as a `vertical-lr` one's: not checked against Chrome |
 | a subgrid's own `repeat(auto-fill, …)` of names beside a grid's names on its lines | the grid's names stay on its lines, where Chrome drops some of them |
 | the height of a subgrid's item sizing the grid's columns, in a subgrid of columns alone whose rows are not of fixed sizes | measured against the subgrid's rows of its last layout, on no row the first time: a percentage height or an aspect ratio there counts for nothing; on rows of fixed sizes it is as Chrome's |
 | a nested subgrid of another direction or writing mode in a subgrid of columns or rows alone, its items on the outer subgrid's own tracks | their lines on those tracks are counted in the inner subgrid's frame |
-| `first baseline`, `last baseline`, `safe` and `unsafe` in `align-self`, `align-items`, `justify-self`, `justify-items` and `align-content` | the declaration dropped: an item aligns by `auto`, where Chrome reads them (an absolutely positioned box's static place in a grid, which Chrome puts at the start for `last baseline`, lands there all the same) |
+| a container laid out in lanes (CSS Grid 3: `grid-lanes-direction`, `grid-lanes-pack`, `fit-tolerance`) | the properties read, computed and `fit-tolerance` interpolated, but no container is laid out in lanes |
+| rules in the gaps of grids and flex containers (CSS Gaps: `row-rule`, `rule`, `column-rule` there, their lists and `repeat()`, `rule-break`, `rule-visibility-items`, `rule-overlap`, the rules' insets) | read, computed and interpolated as Chrome's, but only a multi-column container's column rules are drawn, by their first width, style and colour |
 
 ### Vertical writing modes
 
@@ -202,6 +203,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
+| `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
+| `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
 
 ## Styles
 
@@ -237,7 +240,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
-| what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, `font-optical-sizing` (`opsz`), and `ital`/`slnt` from `font-style` are not read, nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
+| what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, the `opsz` axis `font-optical-sizing: auto` sets (the property is computed and read back, but draws nothing), and `ital`/`slnt` from `font-style` are not read, nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
 | a text shadow of a colour glyph | the glyph's picture cast in its own colours, where Chrome casts its shape in the shadow's colour ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)) |
 | the machine's emoji font as a fallback | `ui.SystemFonts()` draws Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji where a page names them, but an emoji in text of another family is not looked for there as Chrome does; Apple's pictures are not checked against Chrome, which draws them about a tenth of an em lower than their strike says |
 | `COLR` variations, a palette `palette-mix()` mixes | a variable colour font's paints are drawn at its default instance; a `palette-mix()` is computed and read back, and `font-palette` moves through one in transitions and animations, but the mixed palette is drawn as the normal one |
