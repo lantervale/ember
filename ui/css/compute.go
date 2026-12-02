@@ -872,6 +872,7 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string) (*st
 		}
 	}
 	px.transitions()
+	usedBorders(&ps)
 	ps.FollowColor(ps.Color)
 	ps.TextShadows = followColor(ps.TextShadows, ps.Color)
 	return &ps, true
@@ -1295,12 +1296,11 @@ func (x *ctx) propagateOverflow(root bool) {
 	}
 }
 
-// finish applies what depends on several properties.
-func (x *ctx) finish(root bool) {
-	c := x.c
+// usedBorders gives c the border widths layout uses: the computed ones,
+// 0 on a side whose border-style is none.
+func usedBorders(c *style.Computed) {
+	c.Border = c.BorderWidth
 	none := func(s style.BorderStyle) bool { return s == style.BorderNone }
-	x.snapWidths()
-	c.BorderWidth = c.Border
 	if none(c.BorderStyle.Top) {
 		c.Border.Top = 0
 	}
@@ -1313,6 +1313,13 @@ func (x *ctx) finish(root bool) {
 	if none(c.BorderStyle.Left) {
 		c.Border.Left = 0
 	}
+}
+
+// finish applies what depends on several properties.
+func (x *ctx) finish(root bool) {
+	c := x.c
+	x.snapWidths()
+	usedBorders(c)
 	ox, oy := c.Overflow.Width, c.Overflow.Height
 	scrolls := func(o style.Overflow) bool {
 		return o == style.Hidden || o == style.Scroll || o == style.OverflowAuto
@@ -1366,7 +1373,7 @@ func (x *ctx) finish(root bool) {
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
-		w := sideOf(&c.Border, i)
+		w := sideOf(&c.BorderWidth, i)
 		*w = x.env.snap(*w, true)
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)
@@ -2716,8 +2723,7 @@ var props = func() map[string]prop {
 		maps.Copy(m, sideProps(prefix, "", how[prefix], get))
 	}
 	for i, side := range []string{"top", "right", "bottom", "left"} {
-		width := field(func(c *style.Computed) *float32 { return sideOf(&c.Border, i) }, borderWidthOf, widths)
-		width.inherit = func(dst, src *style.Computed) { *sideOf(&dst.Border, i) = *sideOf(&src.BorderWidth, i) }
+		width := field(func(c *style.Computed) *float32 { return sideOf(&c.BorderWidth, i) }, borderWidthOf, widths)
 		m["border-"+side+"-width"] = width
 		m["border-"+side+"-style"] = prop{
 			set: func(x *ctx, v []Component) {

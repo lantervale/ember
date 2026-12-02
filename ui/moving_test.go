@@ -205,6 +205,38 @@ func TestAnOutlinesWidthAndOffsetAreTheTransitionsValuesWhileItRuns(t *testing.T
 	assert.Equal(t, "1px", offset, "30% of the way from -5px to 15px")
 }
 
+func TestABordersWidthsAndRadiiAreTheTransitionsValuesWhileItRuns(t *testing.T) {
+	box := ui.Div(ui.Style("border: solid 0px; border-radius: 0px"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	box.SetStyle("border: solid 10px; border-left-width: 20px; " +
+		"border-radius: 10px 20px; transition: all 100s linear -30s")
+	top, _ := d.ComputedValue(box, "border-top-width")
+	left, _ := d.ComputedValue(box, "border-left-width")
+	corner, _ := d.ComputedValue(box, "border-top-left-radius")
+	other, _ := d.ComputedValue(box, "border-top-right-radius")
+
+	assert.Equal(t, "3px", top, "30% of the way from 0px to 10px")
+	assert.Equal(t, "6px", left, "30% of the way from 0px to 20px")
+	assert.Equal(t, "3px", corner, "30% of the way from 0px to 10px, one radius for both")
+	assert.Equal(t, "6px", other, "30% of the way from 0px to 20px")
+}
+
+func TestABorderWidthAnimationAddsToTheUnderlyingWidth(t *testing.T) {
+	sheet := "@keyframes widen { from { border-top-width: 100px } to { border-top-width: 200px } }\n" +
+		"div { border-top-width: 50px; animation: widen 100s linear -50s; animation-composition: add }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-top-width")
+
+	assert.Equal(t, "200px", value, "50px added to halfway from 100px to 200px, with no border-style")
+}
+
 func TestACaretOrAccentColourMovingFromAutoIsReadAuto(t *testing.T) {
 	box := ui.Div(ui.Style("caret-color: auto; accent-color: auto"))
 	d := ui.NewDocument()
