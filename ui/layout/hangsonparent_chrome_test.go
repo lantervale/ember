@@ -1,0 +1,34 @@
+//go:build chrome
+
+package layout_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+func TestAShrinkToFitBoxHoldingAPercentageInlineBlockShrinksAsChrome(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+.float { float: left; clear: left; }
+.inline { display: inline-block; }
+.abs { position: absolute; top: 300px; left: 8px; }
+.shrink { background: #ddd; margin: 2px 0; }
+.half { display: inline-block; width: 50%; background: #bbb; }
+.sized { display: inline-block; width: calc-size(auto, size * 0.5); background: #bbb; }
+`))
+	for _, kind := range []string{"float", "inline", "abs"} {
+		for _, inner := range []string{"half", "sized"} {
+			box := ui.Div(ui.Class("shrink", kind),
+				ui.Text("Some text "),
+				ui.Span(ui.Class(inner), ui.Text("Two words")),
+				ui.Text(" after"),
+			)
+			d.Body().Append(ui.Div(box))
+		}
+	}
+	r := chrome.Match(t, d, geom.V2(800, 600))
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}

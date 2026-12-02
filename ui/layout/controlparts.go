@@ -110,8 +110,8 @@ func (n *node) sliderRow(in input) input {
 		if styled := resolveSize(st.Size, in.parent).mAdd(adj); some(styled.w) {
 			return in
 		}
-		minSize := resolveSize(st.MinSize, in.parent).mAdd(adj)
-		maxSize := resolveMax(st.MaxSize, in.parent).mAdd(adj)
+		minSize := resolveMinSize(st, in.parent).mAdd(adj)
+		maxSize := resolveMaxSize(st, in.parent).mAdd(adj)
 		w = mClamp(w, minSize.w, maxSize.w)
 	}
 	in.known.w = w
