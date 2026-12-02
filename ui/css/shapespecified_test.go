@@ -42,3 +42,23 @@ func TestAValueWithoutAShapeIsSpecifiedAsWritten(t *testing.T) {
 		t.Errorf("%q, want %q", got, value)
 	}
 }
+
+func TestACircleAnEllipseAndAnInsetAreSpecifiedInTheirCanonicalForm(t *testing.T) {
+	for value, want := range map[string]string{
+		"circle(at 50cm)":                         "circle(at 50cm center)",
+		"circle(10px at top 50% left 50cm)":       "circle(10px at left 50cm top 50%)",
+		"ellipse(1px 2px at bottom 7% right 8cm)": "ellipse(1px 2px at right 8cm bottom 7%)",
+		"circle(at left 5px top 5px)":             "circle(at left 5px top 5px)",
+		"inset(10cm round 10cm 20cm / 10cm 20cm)": "inset(10cm round 10cm 20cm)",
+		"inset(10cm round 10cm 20cm / 10cm 30cm)": "inset(10cm round 10cm 20cm / 10cm 30cm)",
+	} {
+		declarations, _ := ParseInline("shape-outside: " + value)
+		if len(declarations) != 1 {
+			t.Fatalf("%s: %d declarations", value, len(declarations))
+		}
+
+		if got := declarations[0].Specified(); got != want {
+			t.Errorf("%s:\n got %q\nwant %q", value, got, want)
+		}
+	}
+}

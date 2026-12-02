@@ -14,27 +14,81 @@ var (
 )
 
 // shapesSpecified is a property holding basic shapes as the CSSOM
-// serializes it, as Chrome does: each shape() canonical, the rest as
-// written.
+// serializes it, as Chrome does: each shape(), circle(), ellipse() and
+// inset() canonical, the rest as written.
 func shapesSpecified(property string) func(v []Component) string {
 	return func(v []Component) string {
-		if !slices.ContainsFunc(v, isShapeFunction) {
+		if !slices.ContainsFunc(v, isCanonicalShape) {
 			return specifiedText(property, v)
 		}
 		words := make([]string, 0, len(v))
 		for _, c := range items(v) {
-			if isShapeFunction(c) {
-				words = append(words, shapeSpecified(property, c.Args))
-				continue
-			}
-			words = append(words, specifiedComponent(property, c))
+			words = append(words, basicShapeSpecified(property, c))
 		}
 		return strings.Join(words, " ")
 	}
 }
 
-func isShapeFunction(c Component) bool {
-	return c.Kind == Function && strings.EqualFold(c.Text, fnShape)
+func isCanonicalShape(c Component) bool {
+	canonical := []string{fnShape, kwCircle, kwEllipse, kwInset}
+	return c.Kind == Function && slices.Contains(canonical, strings.ToLower(c.Text))
+}
+
+// basicShapeSpecified is c, a basic shape or a box, in its canonical form.
+func basicShapeSpecified(property string, c Component) string {
+	if !isCanonicalShape(c) {
+		return specifiedComponent(property, c)
+	}
+	w := shapeWriter{property: property}
+	name := strings.ToLower(c.Text)
+	args := items(c.Args)
+	switch name {
+	case fnShape:
+		return shapeSpecified(property, c.Args)
+	case kwInset:
+		return name + "(" + w.inset(args) + ")"
+	}
+	return name + "(" + w.centred(args) + ")"
+}
+
+// centred is a circle's or an ellipse's arguments: its radii as written,
+// then its centre after at, a length alone given center below it and
+// four values written across then down.
+func (w shapeWriter) centred(v []Component) string {
+	at := indexOfWord(v, "at")
+	if at < 0 {
+		return w.words(v)
+	}
+	text := "at " + w.centre(v[at+1:])
+	if at == 0 {
+		return text
+	}
+	return w.words(v[:at]) + " " + text
+}
+
+func (w shapeWriter) centre(v []Component) string {
+	switch {
+	case len(v) == 1 && v[0].Kind != Ident:
+		return w.word(v[0]) + " " + kwCenter
+	case len(v) == 4 && isWord(v[0], kwTop, kwBottom):
+		return w.words(v[2:]) + " " + w.words(v[:2])
+	}
+	return w.position(v)
+}
+
+// inset is an inset's arguments, its corners' vertical radii left out
+// where they are their horizontal ones.
+func (w shapeWriter) inset(v []Component) string {
+	round := indexOfWord(v, "round")
+	if round < 0 {
+		return w.words(v)
+	}
+	radii := splitOn(v[round+1:], isSlash)
+	text := w.words(v[:round+1]) + " " + w.words(radii[0])
+	if len(radii) == 2 && w.words(radii[1]) != w.words(radii[0]) {
+		text += " / " + w.words(radii[1])
+	}
+	return text
 }
 
 // shapeSpecified is shape()'s arguments in their canonical form: nonzero
