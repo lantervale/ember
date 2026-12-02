@@ -227,7 +227,10 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	if c.scroll && (unreachableX || unreachableY) {
 		return rect{}
 	}
-	if !c.scroll {
+	// a transformed box overflows where its transform draws it, its margins left where
+	// it was laid out
+	transformed := n != nil && n.st.Transformed()
+	if !c.scroll || transformed {
 		return r
 	}
 	if c.reversed[0] {
