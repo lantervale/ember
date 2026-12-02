@@ -16,3 +16,7 @@ func TestASpecifiedFontSaysWhatItSetsInOrder(t *testing.T) {
 		assert.Equal(t, want, Specified("font", componentsOf(value)), "font: %s", value)
 	}
 }
+
+func TestASpecifiedSystemFontIsItsKeyword(t *testing.T) {
+	assert.Equal(t, "message-box", Specified("font", componentsOf("Message-Box")))
+}

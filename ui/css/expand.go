@@ -817,6 +817,12 @@ func maskOriginAndClip(boxes []Component, out map[string][]Component) error {
 // size, a line height after a slash, then the families. What it leaves
 // out is reset, as CSS says.
 func expandFont(v []Component, out map[string][]Component) error {
+	if len(v) == 1 && v[0].Kind == Ident {
+		if size, ok := systemFontSizes[lowerWord(v[0])]; ok {
+			expandSystemFont(size, out)
+			return nil
+		}
+	}
 	i := 0
 	for ; i < len(v); i++ {
 		one := []Component{v[i]}
@@ -838,9 +844,6 @@ func expandFont(v []Component, out map[string][]Component) error {
 	}
 size:
 	if i >= len(v) || checks["font-size"]([]Component{v[i]}) != nil {
-		if len(v) == 1 && v[0].Kind == Ident {
-			return fmt.Errorf("font takes a size and a family; system fonts such as %s are not supported", v[0].Text)
-		}
 		return fmt.Errorf("font takes a size then a family, such as 12px/1.5 Georgia")
 	}
 	out["font-size"] = []Component{v[i]}
