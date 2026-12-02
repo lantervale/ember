@@ -873,6 +873,8 @@ var clipPaths = interp[style.ClipPath]{
 			return lerpShapeFunction(pathAsShape(a, b), b, t)
 		case a.Shape == style.ShapeShape && b.Shape == style.ShapePath:
 			return lerpShapeFunction(a, pathAsShape(b, a), t)
+		case hasRadiusKeyword(&a) || hasRadiusKeyword(&b):
+			return a, false
 		case !shapesAlike(&a, &b):
 			return a, false
 		case a.Shape == style.ShapeNone:
