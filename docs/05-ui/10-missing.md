@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 5 |
-| [Styles](#styles) | 90 |
+| [Styles](#styles) | 91 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -285,6 +285,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
+| a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
 | a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
