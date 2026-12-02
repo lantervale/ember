@@ -8,9 +8,9 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 50 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 33 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 9 |
-| [Styles](#styles) | 92 |
+| [Layout](#layout) | 38 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 10 |
+| [Styles](#styles) | 94 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -193,6 +193,16 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a selector naming an element ui has none of inside `:not()` under `ui.BrowserSheets()` | its rule is dropped with a warning, where Chrome's matches every element |
 | the presentational attributes but those [read](03-css.md): `link`, `vlink` and `alink` on `body` | read, and they do nothing |
 
+### Containment and sizes
+
+| Missing | Today |
+|---|---|
+| `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed, and applied to nothing: no formatting context, containing block or stacking context of their own, counters and quotes not kept in |
+| the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
+| `content-visibility: auto` | read, and skips nothing: every box is laid out and drawn, none size-contained for being far from the viewport |
+| `overflow-clip-margin` on a box with rounded corners | the widened clip is a rectangle, where Chrome rounds it by the box's radii |
+| `aspect-ratio: auto` with a ratio on a replaced box of no natural ratio (an `iframe`) | the ratio left out, where Chrome uses it |
+
 ## Backgrounds and borders
 
 | Missing | Today |
@@ -204,6 +214,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
 | a `border-image-width` of a `calc()` of a length and a percentage | read back as written, drawn as the length alone: its percentage is dropped |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
+| `background-position-x: x-start` and `x-end`, `background-position-y: y-start` and `y-end` | taken as left and right, top and bottom, whatever the writing mode and direction, and read back as percentages, where Chrome keeps the keywords |
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
 | `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
 
@@ -230,7 +241,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | an animated `border-image-width` from a length to a percentage | flips, where Chrome makes a `calc()` |
 | an animated `background-image`, `mask-image` or `border-image-source` between two pictures | flips halfway, where Chrome cross-fades them |
-| `content-visibility` and `overlay`, in a transition or anywhere | not read |
+| `overlay`, in a transition or anywhere | not read |
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks, `clip-path`…) | replaces, where Chrome adds |
@@ -330,6 +341,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a box anchored to a scrolled anchor | laid out again on the frame the scroll moves its anchor: right, but a layout where Chrome moves it by the scroll |
 | `interestfor`, popover `beforetoggle` that a callback cancels, `showPopover()` and `hidePopover()` as DOM events | not read: no interest invokers, and `Toggled` is told after the change |
 | a popover shown under a transformed or filtered element | laid out in that element as its containing block, where Chrome's top layer lays it out in the viewport |
+| a `position-try-fallbacks` holding a `position-area`, while a transition or an animation moves it | read back as declared, where Chrome writes the value it moves through |
 
 ### Scrolling
 
@@ -341,6 +353,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | the arrows and Space with nothing focused on a Document without `ScrollingViewport()` | left to the game, where Chrome scrolls ([decision 0169](../99-decisions/0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md)) |
 | `overscroll-behavior` on a touch's scroll, `overscroll-behavior: none`'s bounce | ui scrolls by no touch and bounces nothing: `contain` and `none` stop the chain alike |
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
+| an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
 
 ### Custom properties, functions and queries
 
