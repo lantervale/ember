@@ -2913,7 +2913,31 @@ func filled(get func(*style.Computed) *style.Image, p prop) prop {
 		inherit(dst, src)
 		get(dst).Fill = get(src).Fill
 	}
+	p.anim.lerp = withFill(get, p.anim.lerp)
+	if p.anim.add != nil {
+		add := p.anim.add
+		p.anim.add = func(dst, a, b *style.Computed, accumulate bool) bool {
+			keep := func(dst, a, b *style.Computed, _ float32) bool { return add(dst, a, b, accumulate) }
+			return withFill(get, keep)(dst, a, b, 0)
+		}
+	}
 	return p
+}
+
+// withFill is lerp for a slice that is fill or not: two of one fill
+// move, keeping it, and two that differ flip whole.
+func withFill(
+	get func(*style.Computed) *style.Image,
+	lerp func(dst, a, b *style.Computed, t float32) bool,
+) func(dst, a, b *style.Computed, t float32) bool {
+	return func(dst, a, b *style.Computed, t float32) bool {
+		fill := get(a).Fill
+		if fill != get(b).Fill || !lerp(dst, a, b, t) {
+			return false
+		}
+		get(dst).Fill = fill
+		return true
+	}
 }
 
 // imageSlicesOf is a border image's slice, side by side; 100% alone is
