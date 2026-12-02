@@ -500,6 +500,9 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 			s.h = inner.h
 		}
 	}
+	if !outOfFlow(pos) {
+		s = t.sizedGridItem(n, s, inner, cb, adj, kh == keywordMeasure)
+	}
 	s = s.withAspectRatio(ratio).mClamp(minSize, maxSize)
 	innerSpaces := spaces{def(inner.w), def(inner.h)}
 	if outOfFlow(pos) && !s.both() {
@@ -779,4 +782,24 @@ func (g *gridInfo) absoluteArea(st *style.Computed, paddingBox rect) rect {
 	}
 	r := g.rows.resolve(st.Row, paddingBox.t, paddingBox.b)
 	return rect{l: c.start, r: c.end, t: r.start, b: r.end}
+}
+
+// sizedGridItem is s, the size a grid item's basis keywords give it in an
+// area of inner, with each calc-size() of its width and height worked on
+// that basis: a width measured first where the basis leaves it to the
+// content, a height so left, or measured, to the item's own layout, which
+// works it.
+func (t *tree) sizedGridItem(n *node, s, inner, cb, adj size, heightMeasured bool) size {
+	st := n.st
+	if st.Size.Width.Sized {
+		if !some(s.w) {
+			s.w = t.measureChildSize(n, noSize, cb, spaces{def(inner.w), def(inner.h)},
+				inherentSize, horizontal, [2]bool{})
+		}
+		s.w = sizedLength(st.Size.Width, s.w, adj.w, cb.w)
+	}
+	if st.Size.Height.Sized && some(s.h) && !heightMeasured {
+		s.h = sizedLength(st.Size.Height, s.h, adj.h, cb.h)
+	}
+	return s
 }
