@@ -1642,13 +1642,7 @@ func (t *tree) sizeAtomics(c *inlineContent, avail space, parent size) {
 			known.w = sp.v
 		case keywordNone:
 		}
-		a.width = t.measureChildSize(a.node, known, parent,
-			spaces{inner, maxContentSpace}, inherentSize, horizontal, [2]bool{})
-		if st.Size.Width.Sized {
-			sized := size{w: sizedAtomicWidth(a.node, a.width, parent.w), h: none}
-			a.width = t.measureChildSize(a.node, sized, parent,
-				spaces{inner, maxContentSpace}, inherentSize, horizontal, [2]bool{})
-		}
+		a.width = t.atomicWidth(a.node, known, parent, inner)
 		out := t.performChildLayout(a.node, size{a.width, none}, parent,
 			spaces{def(a.width), maxContentSpace}, inherentSize)
 		a.height = out.size.h
@@ -4150,6 +4144,19 @@ func wholeOf(pieces []piece) int32 {
 		}
 	}
 	return 0
+}
+
+// atomicWidth is the width of n, an inline-level box, measured in inner:
+// a calc-size() width worked on the width its basis gives it.
+func (t *tree) atomicWidth(n *node, known, parent size, inner space) float32 {
+	avail := spaces{inner, maxContentSpace}
+	width := t.measureChildSize(n, known, parent, avail, inherentSize, horizontal, [2]bool{})
+	if !n.st.Size.Width.Sized {
+		return width
+	}
+	sized := size{w: sizedAtomicWidth(n, width, parent.w), h: none}
+
+	return t.measureChildSize(n, sized, parent, avail, inherentSize, horizontal, [2]bool{})
 }
 
 // sizedAtomicWidth is the width of an inline-level box whose width is
