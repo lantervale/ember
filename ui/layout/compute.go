@@ -357,7 +357,7 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if in.run == performLayout {
 		n.performed = t.gen
 	}
-	out := t.dispatch(n, in, ctx)
+	out := t.dispatchLimited(n, in, ctx)
 	for range 2 {
 		if in.run != performLayout || !n.fitGutter(out) {
 			break
