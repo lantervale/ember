@@ -1,0 +1,31 @@
+//go:build chrome
+
+package layout_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+func TestCalcSizeItemsSizeIntrinsicGridTracksAsChrome(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+.grid { display: grid; margin: 2px 0; justify-items: start; }
+.auto { grid-template-columns: auto auto; }
+span { background: #ddd; }
+.pad { padding: 5px; border: 2px solid; }
+`))
+	for _, s := range []string{"calc-size(fit-content, size + 30px)", "calc-size(max-content, size * 2)",
+		"calc-size(min-content, size + 10px)"} {
+		for _, tracks := range []string{"auto"} {
+			d.Body().Append(ui.Div(ui.Class("grid", tracks),
+				ui.Span(ui.Style("width: "+s), ui.Text("Two words")),
+				ui.Span(ui.Class("pad"), ui.Style("width: "+s), ui.Text("Two words")),
+			))
+		}
+	}
+	r := chrome.Match(t, d, geom.V2(800, 800))
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}
