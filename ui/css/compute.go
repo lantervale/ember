@@ -1368,8 +1368,9 @@ func (x *ctx) finish(root bool) {
 	}
 }
 
-// snapWidths snaps the widths of borders, the outline and column rules,
-// outline-offset and border-spacing to device pixels, as Chrome does.
+// snapWidths snaps the widths of borders, the outline and the gap rules
+// that have a style, outline-offset and border-spacing to device pixels,
+// as Chrome does.
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
@@ -1377,8 +1378,12 @@ func (x *ctx) snapWidths() {
 		*w = x.env.snap(*w, true)
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)
-	c.ColumnRuleWidth = x.env.snap(c.ColumnRuleWidth, true)
-	c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
+	if c.ColumnRuleStyle != style.BorderNone {
+		c.ColumnRuleWidth = x.env.snap(c.ColumnRuleWidth, true)
+	}
+	if c.RowRuleStyle != style.BorderNone {
+		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
+	}
 	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
 	c.BorderSpacing = [2]float32{x.env.snap(c.BorderSpacing[0], false), x.env.snap(c.BorderSpacing[1], false)}
 }
@@ -2572,6 +2577,8 @@ var props = func() map[string]prop {
 			wordOf(maskComposites), flips[[]style.MaskComposite]()),
 		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.ClipPath }, clipPath,
 			clipPaths).painted(),
+		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.BorderShape }, borderShapeOf,
+			borderShapes),
 		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.ShapeOutside }, shapeOutside,
 			clipPaths),
 		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.ShapeMargin }, sizeLength),
@@ -2620,8 +2627,7 @@ var props = func() map[string]prop {
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),
-		"border-image-source": field(func(c *style.Computed) *string { return &c.BorderImage.Source },
-			imageSource, flips[string]()),
+		"border-image-source": borderImageSource(),
 		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
 			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
 		)),
@@ -2909,7 +2915,31 @@ func filled(get func(*style.Computed) *style.Image, p prop) prop {
 		inherit(dst, src)
 		get(dst).Fill = get(src).Fill
 	}
+	p.anim.lerp = withFill(get, p.anim.lerp)
+	if p.anim.add != nil {
+		add := p.anim.add
+		p.anim.add = func(dst, a, b *style.Computed, accumulate bool) bool {
+			keep := func(dst, a, b *style.Computed, _ float32) bool { return add(dst, a, b, accumulate) }
+			return withFill(get, keep)(dst, a, b, 0)
+		}
+	}
 	return p
+}
+
+// withFill is lerp for a slice that is fill or not: two of one fill
+// move, keeping it, and two that differ flip whole.
+func withFill(
+	get func(*style.Computed) *style.Image,
+	lerp func(dst, a, b *style.Computed, t float32) bool,
+) func(dst, a, b *style.Computed, t float32) bool {
+	return func(dst, a, b *style.Computed, t float32) bool {
+		fill := get(a).Fill
+		if fill != get(b).Fill || !lerp(dst, a, b, t) {
+			return false
+		}
+		get(dst).Fill = fill
+		return true
+	}
 }
 
 // imageSlicesOf is a border image's slice, side by side; 100% alone is

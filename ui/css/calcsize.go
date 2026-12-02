@@ -122,9 +122,10 @@ func (x *ctx) calcSize(c Component) style.Length {
 		b = x.length(basis)
 	}
 	if !b.Sized {
-		// a length-percentage basis is that size
-		return style.Length{Kind: style.Fixed, Px: scale*b.Px + rest.Px, Percent: scale*b.Percent + rest.Percent,
-			IsPercent: b.IsPercent || rest.IsPercent}
+		// a length-percentage basis is that size, worked out, and keeps
+		// its kind: it interpolates with lengths alone
+		return style.Length{Kind: style.Fixed, Sized: true, Px: scale*b.Px + rest.Px,
+			Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
 	}
 	return style.Length{Kind: b.Kind, Sized: true, Scale: scale * b.Scale, Px: scale*b.Px + rest.Px,
 		Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
@@ -176,7 +177,7 @@ func lerpSizes(a, b style.Length, t float32, keywords bool) (style.Length, bool)
 	if !oka || !okb || !sa.Sized && !sb.Sized {
 		return a, false
 	}
-	return style.Length{Kind: basis, Sized: true, Scale: max(lerpf(sa.Scale, sb.Scale, t), 0),
+	return style.Length{Kind: basis, Sized: true, Scale: lerpf(sa.Scale, sb.Scale, t),
 		Px: lerpf(sa.Px, sb.Px, t), Percent: lerpf(sa.Percent, sb.Percent, t),
 		IsPercent: sa.IsPercent || sb.IsPercent}, true
 }

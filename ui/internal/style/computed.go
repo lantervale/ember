@@ -1643,6 +1643,9 @@ type Look struct {
 	// ClipPath is clip-path: the shape the element and all it holds are
 	// painted and hit in (decision 0119).
 	ClipPath ClipPath
+	// BorderShape is border-shape: the shapes a border runs between, not
+	// drawn yet.
+	BorderShape BorderShape
 	// ShapeOutside is shape-outside: the shape a float's neighbours
 	// wrap round, in its margin box when Box is unset; none for an
 	// image. It is computed and animated, but lines still wrap round a

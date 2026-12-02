@@ -1,0 +1,110 @@
+package css
+
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+const (
+	kwMostWidth  = "most-width"
+	kwMostHeight = "most-height"
+)
+
+// namesText is a list of anchor names a comma apart, none for none.
+func namesText(names []string) string {
+	if len(names) == 0 {
+		return kwNone
+	}
+	return strings.Join(names, ", ")
+}
+
+func anchorNameText(s *style.Computed) string { return namesText(s.Anchoring.Names) }
+
+func anchorScopeText(s *style.Computed) string {
+	switch s.Anchoring.Scope {
+	case style.ScopeAll:
+		return kwAll
+	case style.ScopeNames:
+		return namesText(s.Anchoring.ScopeNames)
+	case style.ScopeNone:
+	}
+	return kwNone
+}
+
+func positionAnchorText(s *style.Computed) string {
+	switch s.Anchoring.Anchor {
+	case style.AnchorNone:
+		return kwNone
+	case style.AnchorAuto:
+		return kwAuto
+	case style.AnchorNamed:
+		return s.Anchoring.AnchorName
+	case style.AnchorNormal:
+	}
+	return kwNormal
+}
+
+func tryOrderText(s *style.Computed) string {
+	switch s.Anchoring.Order {
+	case style.TryMostWidth:
+		return kwMostWidth
+	case style.TryMostHeight:
+		return kwMostHeight
+	case style.TryNormal:
+	}
+	return kwNormal
+}
+
+func positionVisibilityText(s *style.Computed) string {
+	visibility := s.Anchoring.Visibility
+	var words []string
+	if visibility&style.AnchorsVisible != 0 {
+		words = append(words, "anchors-visible")
+	}
+	if visibility&style.NoOverflow != 0 {
+		words = append(words, "no-overflow")
+	}
+	if len(words) == 0 {
+		return "always"
+	}
+	return strings.Join(words, " ")
+}
+
+//nolint:gochecknoglobals // the try tactics' words
+var tacticWords = map[style.Flip]string{
+	style.FlipBlock: "flip-block", style.FlipInline: "flip-inline", style.FlipStart: "flip-start",
+}
+
+// tryFallbacksText is position-try-fallbacks, "" where a fallback is a
+// position-area, which it cannot write back.
+func tryFallbacksText(s *style.Computed) string {
+	fallbacks := s.Anchoring.Fallbacks
+	if len(fallbacks) == 0 {
+		return kwNone
+	}
+	parts := make([]string, len(fallbacks))
+	for i, try := range fallbacks {
+		if try.Area.Set {
+			return ""
+		}
+		var words []string
+		if try.Name != "" {
+			words = append(words, try.Name)
+		}
+		for _, flip := range try.Flips {
+			words = append(words, tacticWords[flip])
+		}
+		parts[i] = strings.Join(words, " ")
+	}
+	return strings.Join(parts, ", ")
+}
+
+var (
+	_ = writes("anchor-name", anchorNameText, whileMoving)
+	_ = writes("anchor-scope", anchorScopeText, whileMoving)
+	_ = writes("position-anchor", positionAnchorText, whileMoving)
+	_ = writes("position-try-order", tryOrderText, whileMoving)
+	_ = writes("position-visibility", positionVisibilityText, whileMoving)
+	_ = writes("position-try-fallbacks", tryFallbacksText, whileMoving)
+)

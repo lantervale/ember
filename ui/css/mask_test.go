@@ -178,3 +178,16 @@ func computed(t *testing.T, decls string) *style.Computed {
 	Compute(page(d), []*Sheet{sh})
 	return styleOf(d)
 }
+
+func TestABorderImageSourceIsAPictureOrAGradient(t *testing.T) {
+	_, warns := ParseInline("border-image-source: linear-gradient(45deg, blue, orange)", Browser())
+	assert.Empty(t, warns, "a gradient is an image")
+
+	gradient := computed(t, "border-image-source: linear-gradient(45deg, blue, orange)")
+	assert.Empty(t, gradient.BorderImage.Source, "no picture named after the gradient's first argument")
+	assert.NotNil(t, gradient.BorderImage.Gradient)
+
+	picture := computed(t, "border-image-source: url(frame.png)")
+	assert.Equal(t, "frame.png", picture.BorderImage.Source)
+	assert.Nil(t, picture.BorderImage.Gradient)
+}

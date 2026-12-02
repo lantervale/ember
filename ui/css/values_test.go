@@ -121,7 +121,7 @@ func TestParseColor(t *testing.T) {
 func TestParseColorErrors(t *testing.T) {
 	for _, src := range []string{"reddish", "#12", "#ggg", "rgb(1, 2)", "rgb(1 2 3 4)", "rgb(1, 2%, 3)", "rgb(1 2, 3)",
 		"oklch(1, 0, 0)", "hsl(0, 0, 0)", "hwb(0, 0%, 0%)", "rgb(from red r g)", "color(foo 1 1 1)",
-		"color-mix(in srgb)", "color-mix()", "color-mix(in srgb longer hue, red, blue)", "12px"} {
+		"color-mix(in srgb)", "color-mix()", "alpha(from red)", "color-mix(in srgb longer hue, red, blue)", "12px"} {
 		if _, err := parseColor(valueOf(t, src)); err == nil {
 			t.Errorf("%q: no error", src)
 		}
@@ -151,5 +151,39 @@ func TestAngleAndDuration(t *testing.T) {
 	}
 	if _, err := duration(valueOf(t, "3")); err == nil {
 		t.Error("unitless duration accepted")
+	}
+}
+
+func TestColorLayersBlendsItsColoursTheFirstOnTop(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"color-layers(red)", "rgb(255, 0, 0)"},
+		{"color-layers(rgba(255, 0, 0, 0.5), blue)", "rgb(128, 0, 128)"},
+		{"color-layers(normal, rgba(255, 0, 0, 0.5), blue)", "rgb(128, 0, 128)"},
+		{"color-layers(multiply, red, rgb(128, 128, 128))", "rgb(128, 0, 0)"},
+		{"color-layers(screen, rgba(0, 0, 0, 0), white)", "rgb(255, 255, 255)"},
+	}
+	for _, c := range cases {
+		got, err := parseColor(valueOf(t, c.src))
+		if err != nil || got.String() != c.want {
+			t.Errorf("%q: got %v, %v; want %s", c.src, got, err, c.want)
+		}
+	}
+}
+
+func TestColorLayersIsWrittenWithoutItsNormalMode(t *testing.T) {
+	cases := map[string]string{
+		"color: color-layers(normal, red, blue)":   "color-layers(red, blue)",
+		"color: color-layers(multiply, red, blue)": "color-layers(multiply, red, blue)",
+		"color: color-layers(red)":                 "color-layers(red)",
+	}
+	for declaration, want := range cases {
+		decls, warns := ParseInline(declaration, Browser())
+		if len(warns) > 0 || len(decls) != 1 {
+			t.Errorf("%s: %v", declaration, warns)
+			continue
+		}
+		if got := decls[0].Specified(); got != want {
+			t.Errorf("%s: got %q, want %q", declaration, got, want)
+		}
 	}
 }
