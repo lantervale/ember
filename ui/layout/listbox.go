@@ -95,8 +95,8 @@ func (t *tree) listBox(n *node, in input) input {
 	h := float32(dom.ListBoxRows(e))*row + inset.h
 	if in.sizing == inherentSize {
 		adj := boxSizingAdjustment(st, pb.sum())
-		lo := stretched(resolveSize(st.MinSize, in.parent).mAdd(adj), st.MinSize, st, in.parent)
-		hi := stretched(resolveMax(st.MaxSize, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
+		lo := stretched(resolveMinSize(st, in.parent).mAdd(adj), st.MinSize, st, in.parent)
+		hi := stretched(resolveMaxSize(st, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
 		if styled := resolveSize(st.Size, in.parent).mAdd(adj); some(styled.h) {
 			h = styled.h
 		}

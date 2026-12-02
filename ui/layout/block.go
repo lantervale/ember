@@ -61,9 +61,9 @@ func (t *tree) block(n *node, in input, ctx *blockContext) output {
 	pbSize := padding.add(border).sum()
 	adj := boxSizingAdjustment(st, pbSize)
 	through := ratioInset(st, pbSize)
-	styledMinSize := ratioThrough(resolveSize(st.MinSize, in.parent).mAdd(adj), ratio, through)
+	styledMinSize := ratioThrough(resolveMinSize(st, in.parent).mAdd(adj), ratio, through)
 	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
-	styledMaxSize := ratioThrough(resolveMax(st.MaxSize, in.parent).mAdd(adj), ratio, through)
+	styledMaxSize := ratioThrough(resolveMaxSize(st, in.parent).mAdd(adj), ratio, through)
 	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
 	clamped := noSize
 	if in.sizing == inherentSize {
@@ -104,9 +104,9 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	adj := boxSizingAdjustment(st, pbSize)
 	through := ratioInset(st, pbSize)
 	sz := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
-	styledMinSize := ratioThrough(resolveSize(st.MinSize, in.parent).mAdd(adj), ratio, through)
+	styledMinSize := ratioThrough(resolveMinSize(st, in.parent).mAdd(adj), ratio, through)
 	minSize := stretched(styledMinSize, st.MinSize, st, in.parent)
-	styledMaxSize := ratioThrough(resolveMax(st.MaxSize, in.parent).mAdd(adj), ratio, through)
+	styledMaxSize := ratioThrough(resolveMaxSize(st, in.parent).mAdd(adj), ratio, through)
 	maxSize := stretched(styledMaxSize, st.MaxSize, st, in.parent)
 	derived := ratioThrough(in.known, ratio, through).mClamp(minSize, maxSize)
 	known := in.known.or(derived)
@@ -394,8 +394,8 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		adj := boxSizingAdjustment(st, pbSum)
 		through := ratioInset(st, pbSum)
 		styledSize := ratioThrough(resolveSize(st.Size, inner).mAdd(adj), ratio, through)
-		styledMin := ratioThrough(resolveSize(st.MinSize, inner).mAdd(adj), ratio, through)
-		styledMax := ratioThrough(resolveMax(st.MaxSize, inner).mAdd(adj), ratio, through)
+		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
+		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
 		same := st.Display == style.Block && !outOfFlow(st.Position) && st.Float == style.FloatNone &&
 			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
 		items = append(items, &blockItem{
