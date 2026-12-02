@@ -24,3 +24,14 @@ func TestASubgridOutsideAGridComputesToNone(t *testing.T) {
 	assert.Equal(t, "none", outside)
 	assert.Equal(t, "subgrid [a]", within)
 }
+
+func TestASubgridOfNoGridContainerKeepsItsValue(t *testing.T) {
+	box := ui.Div(ui.Style("grid-template-columns: subgrid [a]"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "grid-template-columns")
+
+	assert.Equal(t, "subgrid [a]", value)
+}

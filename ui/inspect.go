@@ -79,11 +79,11 @@ func (d *Document) resolvedValue(n *Node, name string) (string, bool) {
 	return d.resolvedInset(n, name)
 }
 
-// inGrid reports whether n, a grid container where isGrid, is laid out in its parent's
-// grid: a subgrid only there.
-func (d *Document) inGrid(n *Node, isGrid bool) bool {
+// inGrid reports whether n is laid out in its parent's grid: a grid container is a
+// subgrid only there.
+func (d *Document) inGrid(n *Node) bool {
 	parent := n.Parent()
-	if !isGrid || parent == nil {
+	if parent == nil {
 		return false
 	}
 	outer := d.tree.Of[parent]
@@ -120,8 +120,8 @@ func (d *Document) ComputedPseudoValue(n *Node, pseudo, name string) (string, bo
 }
 
 // resolvedTracks is the used value of a laid out grid container's columns or rows; false
-// for any other element, and for a subgrid's axis. A subgrid axis of a box no grid lays out
-// as a grid item is none, its used value.
+// for any other element, and for a subgrid's axis. A grid container's subgrid axis is none,
+// its used value, where its parent is no grid; an element that is no grid keeps its own.
 func (d *Document) resolvedTracks(n *Node, columns bool) (string, bool) {
 	if d.tree == nil {
 		return "", false
@@ -134,7 +134,7 @@ func (d *Document) resolvedTracks(n *Node, columns bool) (string, bool) {
 	if columns {
 		subgrid = b.Style.Subgrid.Width
 	}
-	if subgrid && !d.inGrid(n, b.Grid != nil) {
+	if subgrid && b.Grid != nil && !d.inGrid(n) {
 		return cssNone, true
 	}
 	if b.Grid == nil {
