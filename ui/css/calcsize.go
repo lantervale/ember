@@ -207,5 +207,32 @@ func sizeProp(get func(*style.Computed) *style.Length) prop {
 		}
 		return ok
 	}
+	p.anim.add = func(dst, a, b *style.Computed, _ bool) bool {
+		v, ok := addSizes(*get(a), *get(b))
+		if ok {
+			*get(dst) = v
+		}
+		return ok
+	}
 	return p
+}
+
+// addSizes sums two sizes, through calc-size() where either is one or a
+// sizing keyword: both of one basis, or one a length-percentage.
+func addSizes(a, b style.Length) (style.Length, bool) {
+	if !a.Sized && !b.Sized && !sizingKeyword(a) && !sizingKeyword(b) {
+		return addLength(a, b)
+	}
+	basis := a.Kind
+	if !a.Sized && !sizingKeyword(a) {
+		basis = b.Kind
+	}
+	sa, oka := asSized(a, basis, true)
+	sb, okb := asSized(b, basis, true)
+	if !oka || !okb {
+		return a, false
+	}
+
+	return style.Length{Kind: basis, Sized: true, Scale: sa.Scale + sb.Scale, Px: sa.Px + sb.Px,
+		Percent: sa.Percent + sb.Percent, IsPercent: sa.IsPercent || sb.IsPercent}, true
 }
