@@ -161,7 +161,15 @@ func textWrapProps() map[string]prop {
 				"space-first": style.SpaceFirst, "trim-start": style.TrimStartSpacing}),
 		"text-autospace": keyword(func(c *style.Computed) *bool { return &c.Autospace },
 			map[string]bool{"normal": true, "no-autospace": false}),
-		"interpolate-size": keyword(func(c *style.Computed) *bool { return &c.KeywordSizes },
-			map[string]bool{"numeric-only": false, "allow-keywords": true}),
+		"interpolate-size": unanimated(keyword(func(c *style.Computed) *bool { return &c.KeywordSizes },
+			map[string]bool{"numeric-only": false, "allow-keywords": true})),
 	}
+}
+
+// unanimated is p taking no part in transitions and animations, as a
+// property CSS calls not animatable.
+func unanimated(p prop) prop {
+	p.anim = anim{kind: still}
+
+	return p
 }
