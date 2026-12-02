@@ -182,11 +182,12 @@ func lerpSizes(a, b style.Length, t float32, keywords bool) (style.Length, bool)
 		IsPercent: sa.IsPercent || sb.IsPercent}, true
 }
 
-// sizeProp is a size longhand that interpolates through calc-size().
+// sizeProp is a size longhand that interpolates through calc-size(), a
+// keyword as the interpolate-size of the style it moves to allows.
 func sizeProp(get func(*style.Computed) *style.Length) prop {
 	p := lengthField(get, sizeLength)
 	p.anim.lerp = func(dst, a, b *style.Computed, t float32) bool {
-		v, ok := lerpSizes(*get(a), *get(b), t, a.KeywordSizes || b.KeywordSizes)
+		v, ok := lerpSizes(*get(a), *get(b), t, b.KeywordSizes)
 		if ok {
 			*get(dst) = v
 		}

@@ -368,6 +368,7 @@ func paintOnly(c *style.Computed) {
 	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
 	c.TextShadows, c.CurrentColor, c.Vars, c.Backdrop = nil, 0, nil, color.Color{}
 	c.TextDecoration, c.Decorations = style.TextDecoration{}, nil
+	c.EmphasisColor = zero
 	c.ColorScheme, c.Dark = 0, false
 }
 
@@ -496,8 +497,8 @@ var colored = map[string]bool{
 	"color": true, "background-color": true, "background-image": true, "border-top-color": true,
 	"border-right-color": true, "border-bottom-color": true, "border-left-color": true, "border-image-source": true,
 	"outline-color": true, "text-decoration-color": true, "column-rule-color": true, "row-rule-color": true,
-	"accent-color": true,
-	"caret-color":  true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
+	"accent-color": true, propEmphasisColor: true,
+	"caret-color": true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
 	"backdrop-filter": true, "-webkit-text-stroke-color": true, "-webkit-text-fill-color": true,
 }
 
@@ -1595,8 +1596,30 @@ func field[T any](get func(*style.Computed) *T, set func(x *ctx, v []Component) 
 	}
 }
 
-func keyword[T any](get func(*style.Computed) *T, m map[string]T) prop {
-	return field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+func keyword[T comparable](get func(*style.Computed) *T, m map[string]T) prop {
+	p := field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+	p.anim.text = keywordText(get, m)
+	return p
+}
+
+// keywordText writes a keyword longhand while an animation or a
+// transition moves it: the one keyword of m its value is, "" where none
+// or several are, the declared value then read.
+func keywordText[T comparable](get func(*style.Computed) *T, m map[string]T) func(s *style.Computed) string {
+	return func(s *style.Computed) string {
+		value := *get(s)
+		found := ""
+		for word, v := range m {
+			if v != value {
+				continue
+			}
+			if found != "" {
+				return ""
+			}
+			found = word
+		}
+		return found
+	}
 }
 
 func lengthField(get func(*style.Computed) *style.Length, how interp[style.Length]) prop {
@@ -2101,10 +2124,10 @@ var props = func() map[string]prop {
 		}),
 		"width":         sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Width }),
 		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
-		"min-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
-		"min-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
-		"max-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }, sizeLength),
-		"max-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }, sizeLength),
+		"min-width":     sizeProp(func(c *style.Computed) *style.Length { return &c.MinSize.Width }),
+		"min-height":    sizeProp(func(c *style.Computed) *style.Length { return &c.MinSize.Height }),
+		"max-width":     sizeProp(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }),
+		"max-height":    sizeProp(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }),
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
@@ -2358,6 +2381,8 @@ var props = func() map[string]prop {
 			variantField(propPosition), flips[string]()),
 		propFeatures: field(func(c *style.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
+		propOpticalSizing: keyword(func(c *style.Computed) *bool { return &c.NoOpticalSizing },
+			map[string]bool{kwAuto: false, kwNone: true}),
 		propKerning: keyword(func(c *style.Computed) *style.FontKerning { return &c.Kerning }, kerningWords),
 		propFontSizeAdjust: field(func(c *style.Computed) *style.FontSizeAdjust { return &c.SizeAdjust },
 			(*ctx).fontSizeAdjust, sizeAdjusts),
@@ -2417,7 +2442,7 @@ var props = func() map[string]prop {
 			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
 				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,
 				"-webkit-right": style.BlockRight, "-webkit-center": style.BlockCenter}),
-		"text-indent": lengthField(func(c *style.Computed) *style.Length { return &c.TextIndent }, anyLength),
+		"text-indent": textIndentProp(),
 		"caption-side": keyword(func(c *style.Computed) *style.CaptionSide { return &c.CaptionSide },
 			map[string]style.CaptionSide{"top": style.CaptionTop, "bottom": style.CaptionBottom}),
 		"empty-cells": field(func(c *style.Computed) *bool { return &c.EmptyCellsHide },
@@ -2577,6 +2602,8 @@ var props = func() map[string]prop {
 			wordOf(maskComposites), flips[[]style.MaskComposite]()),
 		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.ClipPath }, clipPath,
 			clipPaths).painted(),
+		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.BorderShape }, borderShapeOf,
+			borderShapes),
 		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.ShapeOutside }, shapeOutside,
 			clipPaths),
 		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.ShapeMargin }, sizeLength),
@@ -2606,6 +2633,12 @@ var props = func() map[string]prop {
 			decorationStyles),
 		"text-decoration-color": currentField(style.DecorationCurrent,
 			func(c *style.Computed) *color.Color { return &c.TextDecoration.Color }),
+		propEmphasisColor: currentField(style.EmphasisCurrent,
+			func(c *style.Computed) *color.Color { return &c.EmphasisColor }),
+		propEmphasisStyle: field(func(c *style.Computed) *string { return &c.EmphasisStyle }, emphasisStyleOf,
+			flips[string]()),
+		propEmphasisPosition: field(func(c *style.Computed) *string { return &c.EmphasisPosition },
+			emphasisPositionOf, flips[string]()),
 		"text-decoration-thickness": field(func(c *style.Computed) *style.Length { return &c.TextDecoration.Thickness },
 			decorationThicknessOf, anyLength),
 		"text-underline-offset": lengthField(func(c *style.Computed) *style.Length { return &c.UnderlineOffset },
@@ -2649,8 +2682,7 @@ var props = func() map[string]prop {
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBoxImage.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderSource: field(func(c *style.Computed) *string { return &c.MaskBorder.Image.Source },
-			imageSource, flips[string]()),
+		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }),
 		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
 			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
 			imageSlices,
@@ -3051,6 +3083,25 @@ func imageSource(x *ctx, v []Component) string {
 	return x.base.resolve(src)
 }
 
+// imageSourceField is border-image-source or mask-border-source: the
+// source of the image get reads, and its text, flipping halfway.
+func imageSourceField(get func(*style.Computed) *style.Image) prop {
+	return prop{
+		set: func(x *ctx, v []Component) {
+			img := get(x.c)
+			img.Source = imageSource(x, v)
+			img.Text = x.imageText(v)
+		},
+		inherit: func(dst, src *style.Computed) {
+			from := get(src)
+			to := get(dst)
+			to.Source = from.Source
+			to.Text = from.Text
+		},
+		anim: anim{kind: discrete},
+	}
+}
+
 func (x *ctx) backgroundSize(v []Component) style.BackgroundSize {
 	v = items(v)
 	switch {
@@ -3359,7 +3410,7 @@ func (x *ctx) tracks(v []Component) []style.TrackRepeat {
 			continue
 		}
 		args := items(c.Args)
-		r := style.TrackRepeat{Count: int(args[0].Num), Before: before}
+		r := style.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
 		before = nil
 		switch {
 		case isWord(args[0], "auto-fill"):

@@ -1711,8 +1711,10 @@ func (t *tree) flexItemLayout(it *flexItem, totalMain *float64, totalCross float
 	}
 	*totalMain += float64(it.offsetMain) + float64(d.mainSum(it.margin)) + float64(s.get(d.main()))
 	contributionLoc := point{loc.x - c.paddingBoxInset.l, loc.y - c.paddingBoxInset.t}
-	*overflow = overflow.union(overflowContribution(contributionLoc, s,
-		out.overflow.rect, it.border, it.overflow, it.node, container, it.margin))
+	contribution := overflowContribution(contributionLoc, s,
+		out.overflow.rect, it.border, it.overflow, it.node, container, it.margin)
+	bounds := inFlowBounds(it.node, contributionLoc, s, container, it.margin)
+	*overflow = overflow.union(contribution.union(bounds))
 }
 
 func (t *tree) flexFinalPass(lines []*flexLine, c *flexConstants) rect {

@@ -56,6 +56,8 @@ func Initial() Computed {
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
+			OffsetDistance:    Px(0),
+			OffsetRotate:      OffsetRotation{Auto: true},
 			BorderImage:       Image{Slice: WholeSlice()},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
@@ -534,7 +536,9 @@ const (
 // names any, are the names of the lines round its Tracks, one more than
 // them, its last and first meeting on one line between two repetitions.
 type TrackRepeat struct {
-	Count         int
+	Count int
+	// Repeated is an entry written as a repeat(), one of a count of 1 too.
+	Repeated      bool
 	Tracks        []Track
 	Names         [][]string
 	Before, After []string
@@ -1105,7 +1109,10 @@ type Text struct {
 	// DominantBaseline is dominant-baseline, its computed keyword; nothing
 	// lays it out yet.
 	DominantBaseline string
-	WhiteSpace       WhiteSpace
+	// NoOpticalSizing is font-optical-sizing: none; nothing draws by it
+	// yet.
+	NoOpticalSizing bool
+	WhiteSpace      WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.
@@ -1117,10 +1124,19 @@ type Text struct {
 	Mode        WritingMode
 	Orientation TextOrientation
 	Combine     bool
+	// EmphasisStyle and EmphasisPosition are text-emphasis-style and
+	// text-emphasis-position as computed, and EmphasisColor
+	// text-emphasis-color; nothing draws emphasis marks yet.
+	EmphasisStyle    string
+	EmphasisPosition string
+	EmphasisColor    color.Color
 	// TextIndent is text-indent: how far the first line of a block's text
 	// starts in from its edge, out when negative; a percentage is of the
 	// block's width.
 	TextIndent Length
+	// IndentHanging and IndentEachLine are text-indent's hanging and
+	// each-line; nothing lays them out yet.
+	IndentHanging, IndentEachLine bool
 	// PlaceholderColor is the color of the element's ::placeholder, set
 	// when HasPlaceholder is (a ::placeholder rule matched).
 	PlaceholderColor color.Color
@@ -1472,6 +1488,9 @@ type Image struct {
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
+	// Text is the source as getComputedStyle writes it, "" where no
+	// cascade wrote it.
+	Text string
 }
 
 // Gradient is a linear-gradient(), a conic-gradient() or a
@@ -1643,6 +1662,9 @@ type Look struct {
 	// ClipPath is clip-path: the shape the element and all it holds are
 	// painted and hit in (decision 0119).
 	ClipPath ClipPath
+	// BorderShape is border-shape: the shapes a border runs between, not
+	// drawn yet.
+	BorderShape BorderShape
 	// ShapeOutside is shape-outside: the shape a float's neighbours
 	// wrap round, in its margin box when Box is unset; none for an
 	// image. It is computed and animated, but lines still wrap round a
@@ -1981,6 +2003,7 @@ const (
 	ColumnRuleCurrent
 	StrokeCurrent
 	RowRuleCurrent
+	EmphasisCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -1991,7 +2014,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		BorderBottomCurrent: &s.BorderColor.Bottom, BorderLeftCurrent: &s.BorderColor.Left,
 		OutlineCurrent: &s.OutlineColor, DecorationCurrent: &s.TextDecoration.Color,
 		ColumnRuleCurrent: &s.ColumnRuleColor, StrokeCurrent: &s.TextStroke.Color,
-		RowRuleCurrent: &s.RowRuleColor,
+		RowRuleCurrent: &s.RowRuleColor, EmphasisCurrent: &s.EmphasisColor,
 	} {
 		if s.CurrentColor&f != 0 {
 			*p = c

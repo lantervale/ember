@@ -32,6 +32,7 @@ var properties = map[string]property{
 	"border-top-color": {initial: "currentcolor"}, "border-right-color": {initial: "currentcolor"},
 	"border-bottom-color": {initial: "currentcolor"}, "border-left-color": {initial: "currentcolor"},
 	"border-top-left-radius": {initial: "0"}, "border-top-right-radius": {initial: "0"},
+	"border-shape":          {initial: kwNone},
 	"corner-top-left-shape": {initial: "round"}, "corner-top-right-shape": {initial: "round"},
 	"corner-bottom-right-shape": {initial: "round"}, "corner-bottom-left-shape": {initial: "round"},
 	"border-bottom-right-radius": {initial: "0"}, "border-bottom-left-radius": {initial: "0"},
@@ -112,6 +113,7 @@ var properties = map[string]property{
 	propPosition:                {inherited: true, initial: "normal"},
 	propFeatures:                {inherited: true, initial: "normal"},
 	propKerning:                 {inherited: true, initial: "auto"},
+	propOpticalSizing:           {inherited: true, initial: kwAuto},
 	"word-spacing":              {inherited: true, initial: "normal"},
 	"border-spacing":            {inherited: true, initial: "0"},
 	"border-collapse":           {inherited: true, initial: "separate"},
@@ -263,6 +265,9 @@ var properties = map[string]property{
 	"text-decoration-line":      {initial: "none"},
 	"text-decoration-style":     {initial: "solid"},
 	"text-decoration-color":     {initial: "currentcolor"},
+	propEmphasisStyle:           {inherited: true, initial: kwNone},
+	propEmphasisColor:           {inherited: true, initial: "currentcolor"},
+	propEmphasisPosition:        {inherited: true, initial: kwOver},
 	"text-decoration-thickness": {initial: "auto"},
 }
 
@@ -424,13 +429,15 @@ var shorthands = map[string][]string{
 	"overscroll-behavior":    {propOverscrollX, propOverscrollY},
 	shortContainIntrinsic:    {propContainIntrinsicWidth, propContainIntrinsicHeight},
 	"font": {"font-style", "font-weight", "font-stretch", "font-size", "line-height", "font-family", propCaps,
-		propLigatures, propNumeric, propEastAsian, propAlternates, propPosition, propFeatures, propKerning},
+		propLigatures, propNumeric, propEastAsian, propAlternates, propPosition, propFeatures, propKerning,
+		propOpticalSizing},
 	shortVariant: variantLonghands,
 	"transition": {"transition-property", "transition-duration", "transition-timing-function", "transition-delay",
 		"transition-behavior"},
 	"animation": {"animation-duration", "animation-timing-function", "animation-delay", "animation-iteration-count",
 		"animation-direction", "animation-fill-mode", "animation-play-state", "animation-name"},
 
+	shortEmphasis: {propEmphasisStyle, propEmphasisColor},
 	"text-decoration": {"text-decoration-line", "text-decoration-style", "text-decoration-color",
 		"text-decoration-thickness"},
 }
