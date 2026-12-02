@@ -108,3 +108,39 @@ var (
 	_ = writes("position-visibility", positionVisibilityText, whileMoving)
 	_ = writes("position-try-fallbacks", tryFallbacksText, whileMoving)
 )
+
+// spanWords are the keywords of an axis's spans, as position-area writes a
+// physical value.
+//
+//nolint:gochecknoglobals // a fixed table
+var spanWords = map[style.AreaSpan][2]string{
+	startTrack:  {kwLeft, kwTop},
+	centerTrack: {kwCenter, kwCenter},
+	endTrack:    {kwRight, kwBottom},
+	spanStart:   {"span-left", "span-top"},
+	spanEnd:     {"span-right", "span-bottom"},
+	spanAll:     {kwSpanAll, kwSpanAll},
+}
+
+// positionAreaText is position-area as getComputedStyle writes the value
+// a transition or an animation gives it: physical keywords, which is what
+// the style keeps, horizontal first, written short as Chrome writes them.
+func positionAreaText(s *style.Computed) string {
+	area := s.Anchoring.Area
+	if !area.Set {
+		return kwNone
+	}
+	x := spanWords[area.X][0]
+	y := spanWords[area.Y][1]
+	switch {
+	case x == y:
+		return x
+	case y == kwSpanAll:
+		return x
+	case x == kwSpanAll:
+		return y
+	}
+	return x + " " + y
+}
+
+var _ = writes(propPositionArea, positionAreaText, whileMoving)

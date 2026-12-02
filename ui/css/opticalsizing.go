@@ -1,0 +1,15 @@
+package css
+
+import "github.com/lantervale/ember/ui/internal/style"
+
+const propOpticalSizing = "font-optical-sizing"
+
+var _ = writes(propOpticalSizing, opticalSizingText, always)
+
+func opticalSizingText(s *style.Computed) string {
+	if s.NoOpticalSizing {
+		return kwNone
+	}
+
+	return kwAuto
+}
