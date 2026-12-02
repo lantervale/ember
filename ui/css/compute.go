@@ -1368,8 +1368,9 @@ func (x *ctx) finish(root bool) {
 	}
 }
 
-// snapWidths snaps the widths of borders, the outline and column rules,
-// outline-offset and border-spacing to device pixels, as Chrome does.
+// snapWidths snaps the widths of borders, the outline and the gap rules
+// that have a style, outline-offset and border-spacing to device pixels,
+// as Chrome does.
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
@@ -1377,8 +1378,12 @@ func (x *ctx) snapWidths() {
 		*w = x.env.snap(*w, true)
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)
-	c.ColumnRuleWidth = x.env.snap(c.ColumnRuleWidth, true)
-	c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
+	if c.ColumnRuleStyle != style.BorderNone {
+		c.ColumnRuleWidth = x.env.snap(c.ColumnRuleWidth, true)
+	}
+	if c.RowRuleStyle != style.BorderNone {
+		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
+	}
 	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
 	c.BorderSpacing = [2]float32{x.env.snap(c.BorderSpacing[0], false), x.env.snap(c.BorderSpacing[1], false)}
 }
@@ -2622,8 +2627,7 @@ var props = func() map[string]prop {
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),
-		"border-image-source": field(func(c *style.Computed) *string { return &c.BorderImage.Source },
-			imageSource, flips[string]()),
+		"border-image-source": borderImageSource(),
 		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
 			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
 		)),

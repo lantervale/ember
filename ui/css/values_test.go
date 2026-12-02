@@ -121,7 +121,7 @@ func TestParseColor(t *testing.T) {
 func TestParseColorErrors(t *testing.T) {
 	for _, src := range []string{"reddish", "#12", "#ggg", "rgb(1, 2)", "rgb(1 2 3 4)", "rgb(1, 2%, 3)", "rgb(1 2, 3)",
 		"oklch(1, 0, 0)", "hsl(0, 0, 0)", "hwb(0, 0%, 0%)", "rgb(from red r g)", "color(foo 1 1 1)",
-		"color-mix(in srgb)", "color-mix()", "color-mix(in srgb longer hue, red, blue)", "12px"} {
+		"color-mix(in srgb)", "color-mix()", "alpha(from red)", "color-mix(in srgb longer hue, red, blue)", "12px"} {
 		if _, err := parseColor(valueOf(t, src)); err == nil {
 			t.Errorf("%q: no error", src)
 		}

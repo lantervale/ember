@@ -331,7 +331,8 @@ func plainName(name string) string {
 }
 
 // ComputedValue is the one property name of Computed, a longhand or a
-// custom property; false for another name and where Computed is empty.
+// custom property, a logical longhand being the physical one it stands
+// for on n; false for another name and where Computed is empty.
 // It costs the cascade of n alone unless the property is inherited.
 func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 	if !t.ready(n) {
@@ -345,6 +346,10 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 		return t.shorthandValue(n, name)
 	}
 	name = plainName(name)
+	if _, ok := logical[name]; ok {
+		f := flowOf(dom.Data(n).Style)
+		name = physical(name, f)
+	}
 	if _, ok := properties[name]; !ok {
 		return "", false
 	}
@@ -706,6 +711,9 @@ func hexDigits(col Color) string {
 func (x *ctx) computedText(name string, v []Component) string {
 	if name == propPositionArea {
 		return areaText(v, true)
+	}
+	if name == propTemplateAreas {
+		return areasSpecified(v)
 	}
 	if len(v) == 1 && v[0].Kind == Ident {
 		if width, ok := keywordWidth(name, v[0].Text); ok {

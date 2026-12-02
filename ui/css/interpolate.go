@@ -782,15 +782,32 @@ func lerpTrack(a, b style.Track, t float32) (style.Track, bool) {
 	return style.Track{Min: lo, Max: hi}, true
 }
 
-// addTrack adds two tracks of one kind breadth by breadth; keywords
-// don't add up.
+// addTrack adds two tracks of one kind breadth by breadth (addBreadth);
+// a size and a minmax() don't add up.
 func addTrack(a, b style.Track) (style.Track, bool) {
 	if isMinmax(a) != isMinmax(b) {
 		return a, false
 	}
-	lo, loOK := addLength(a.Min, b.Min)
-	hi, hiOK := addLength(a.Max, b.Max)
-	return style.Track{Min: lo, Max: hi}, loOK && hiOK
+	lo := addBreadth(a.Min, b.Min)
+	hi := addBreadth(a.Max, b.Max)
+	return style.Track{Min: lo, Max: hi}, true
+}
+
+// addBreadth is b added to a, as Chrome adds two track breadths: lengths
+// and percentages together, flexible ones together, fit-content() by its
+// limit; b alone where the two don't add up, a keyword's place.
+func addBreadth(a, b style.Length) style.Length {
+	if a.Kind == style.FitContent && b.Kind == style.FitContent {
+		a.Kind = style.Fixed
+		b.Kind = style.Fixed
+		limit, _ := addLength(a, b)
+		limit.Kind = style.FitContent
+		return limit
+	}
+	if sum, ok := addLength(a, b); ok {
+		return sum
+	}
+	return b
 }
 
 // isMinmax reports whether the track is a minmax(): a size is its own
@@ -945,8 +962,26 @@ func lerpFilters(a, b []style.Filter, t float32) ([]style.Filter, bool) {
 				Blur: lerpf(x.Shadow.Blur, y.Shadow.Blur, t), Color: lerpColor(x.Shadow.Color, y.Shadow.Color, t),
 			}
 		}
+		out[i] = clampedFilter(out[i])
 	}
 	return out, true
+}
+
+// clampedFilter is f in its function's range, as Chrome keeps a filter
+// blended past it (a sum is kept whole, to blend from): a grayscale, an invert, an opacity or a
+// sepia between 0 and 1, a brightness, a contrast, a saturate, a blur and
+// a shadow's blur no less than 0.
+func clampedFilter(f style.Filter) style.Filter {
+	switch f.Kind {
+	case style.Grayscale, style.Invert, style.OpacityFilter, style.Sepia:
+		f.Amount = min(max(f.Amount, 0), 1)
+	case style.Brightness, style.Contrast, style.Saturate, style.Blur:
+		f.Amount = max(f.Amount, 0)
+	case style.DropShadow:
+		f.Shadow.Blur = max(f.Shadow.Blur, 0)
+	case style.HueRotate, style.FilterURL:
+	}
+	return f
 }
 
 // neutralFilter is the function of kind that changes nothing.
