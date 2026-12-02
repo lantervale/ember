@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 38 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 10 |
-| [Styles](#styles) | 100 |
+| [Styles](#styles) | 99 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -369,7 +369,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | a `style()` query compared with a custom property whose value differs only in its white space (`--d: 1px  2px`) | equal, where Chrome compares the text as written |
 | a `calc-size()` min or max size of a content keyword (`min-content`, `max-content`, `fit-content`) | a size keyword flips halfway there; such a height or width is laid out as its keyword, a width worked only in an in-flow block, a float, an inline block, a grid item, a positioned box and a flex item's main and cross sizes ([decision 0268](../99-decisions/0268-calc-size-widths-are-worked-after-their-basis.md)); a min or max size of a content keyword is laid out as none, `calc-size()` or not |
-| the row height of a grid item whose width is `calc-size()` in a `min-content` or `max-content` column | measured at the column's width before the calculation, so its text may wrap where Chrome's doesn't; its width's contribution to the column is worked through the calculation |
 | a `calc-size()` whose calculation isn't a multiple of `size` plus a length-percentage (`min(size, 100px)`) | read as the line through its values where `size` is 0 and 1 |
 | a registered `<transform-list>` interpolated between lists of other functions, a `<length-percentage>` or `<transform-function>` holding `min()` or another function over a percentage | flips halfway, and the value is unset, where Chrome interpolates the matrices and keeps the function |
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
