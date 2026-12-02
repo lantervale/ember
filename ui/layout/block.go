@@ -327,8 +327,12 @@ func (t *tree) sizedFloatWidth(it *blockItem, basisW float32, avail space, paren
 // sizedHeight is the height of a block whose content takes h, its padding and
 // border included: a calc-size() height worked on that size, in the box its
 // box-sizing names (adj being the padding and border outside it), and h itself
-// for any other.
+// for any other and for a table cell, whose calc-size() height Chrome lays out
+// as its keyword.
 func sizedHeight(st *style.Computed, h, adj, parent float32) float32 {
+	if st.TablePart == style.TableCell {
+		return h
+	}
 	return sizedLength(st.Size.Height, h, adj, parent)
 }
 

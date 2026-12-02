@@ -1,0 +1,28 @@
+//go:build chrome
+
+package layout_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+func TestCalcSizeSizesOfTablePartsLayOutAsChrome(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+table { margin: 2px 0; border-spacing: 0; }
+td { background: #ddd; padding: 3px; }
+`))
+	for _, s := range []string{"height: calc-size(auto, size + 20px)", "height: calc-size(auto, size * 2)",
+		"width: calc-size(auto, size + 30px)", "width: calc-size(fit-content, size * 2)"} {
+		d.Body().Append(
+			ui.Table(ui.Tr(ui.Td(ui.Style(s), ui.Text("Two words")), ui.Td(ui.Text("Other")))),
+			ui.Table(ui.Tr(ui.Style(s), ui.Td(ui.Text("Two words")), ui.Td(ui.Text("Other")))),
+			ui.Table(ui.Style(s), ui.Tr(ui.Td(ui.Text("Two words")), ui.Td(ui.Text("Other")))),
+		)
+	}
+	r := chrome.Match(t, d, geom.V2(800, 1000))
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}

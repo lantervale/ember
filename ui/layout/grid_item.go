@@ -378,7 +378,13 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 	if it.frame != nil {
 		defer t.reframe(it.node, *it.frame)()
 	}
-	return t.measureChildSize(it.node, known, area, it.keywordAdjustedSpace(area, space), inherentSize, a, [2]bool{})
+	measured := t.measureChildSize(it.node, known, area, it.keywordAdjustedSpace(area, space), inherentSize, a, [2]bool{})
+	if a != horizontal || !it.st.Size.Width.Sized {
+		return measured
+	}
+	adj := boxSizingAdjustment(it.st, it.paddingBorderSize(area.w))
+
+	return sizedLength(it.st.Size.Width, measured, adj.w, area.w)
 }
 
 func (t *tree) minContentContribution(it *gridItem, a axis, area, avail size) float32 {

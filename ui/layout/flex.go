@@ -152,6 +152,41 @@ func (it *flexItem) isStretched(d flexDir) bool {
 		it.alignSelf == style.AlignStretch && d.crossLength(it.sizeStyle).Kind == style.Auto
 }
 
+// sizedCrossKnown is the cross size an item of a calc-size() cross size is
+// measured at for its flex base size: the size an auto basis stretches
+// to, else its content's min-content or max-content size, no more than avail but for
+// max-content, worked through the calculation.
+func (t *tree) sizedCrossKnown(it *flexItem, cross float32, avail space, parent size, c *flexConstants) float32 {
+	d := c.dir
+	if !some(cross) || d.crossLength(it.sizeStyle).Kind != style.Auto {
+		content := maxContentSpace
+		if d.crossLength(it.sizeStyle).Kind == style.MinContent {
+			content = minContentSpace
+		}
+		spaces := maxContentSpaces.with(d.cross(), content)
+		measured := t.measureChildSize(it.node, noSize, parent, spaces, contentSize, d.cross(), [2]bool{})
+		cross = measured
+		if d.crossLength(it.sizeStyle).Kind != style.MaxContent && avail.kind == definite {
+			cross = fmin(measured, avail.v)
+		}
+	}
+
+	return it.sizedCross(d, cross, c)
+}
+
+// sizedCross is cross, the cross size an item's content gives it, worked
+// through its calc-size() cross size; a stretch basis is worked where the
+// item stretches, and any other size is cross itself.
+func (it *flexItem) sizedCross(d flexDir, cross float32, c *flexConstants) float32 {
+	l := d.crossLength(it.sizeStyle)
+	if l.Kind == style.Stretch {
+		return cross
+	}
+	adj := it.boxSizingAdjustment().get(d.cross())
+
+	return sizedLength(l, cross, adj, c.nodeInnerSize.get(d.cross()))
+}
+
 func (it *flexItem) baselineAligned(d flexDir) bool {
 	return it.alignSelf.Baseline() && !d.autoCrossStart(it.marginIsAuto) && !d.autoCrossEnd(it.marginIsAuto)
 }
@@ -633,6 +668,9 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			!d.autoCrossEnd(it.marginIsAuto) && !some(ckd.get(d.cross())) {
 			ckd.set(d.cross(), crossAvail.value())
 			crossIsDefinite = !c.isWrap && c.hasDefiniteCrossSize && some(crossParent)
+		}
+		if l := d.crossLength(it.sizeStyle); l.Sized && l.Kind != style.Stretch && l.Kind != style.Fixed {
+			ckd.set(d.cross(), t.sizedCrossKnown(it, ckd.get(d.cross()), crossAvail, childParent, c))
 		}
 		adjMain := it.boxSizingAdjustment().get(d.main())
 		percentMain := none
@@ -1504,10 +1542,13 @@ func determineUsedCrossSize(lines []*flexLine, c *flexConstants) {
 		for _, it := range l.items {
 			if it.isStretched(d) {
 				maxIgnoringRatio := resolveMax(it.node.st.MaxSize, c.nodeInnerSize).mAdd(it.boxSizingAdjustment())
+				stretched := fmax(l.crossSize-d.crossSum(it.margin), 0)
+				cross := sizedLength(d.crossLength(it.sizeStyle), stretched,
+					it.boxSizingAdjustment().get(d.cross()), c.nodeInnerSize.get(d.cross()))
 				it.targetSize.set(d.cross(),
-					mClamp(fmax(l.crossSize-d.crossSum(it.margin), 0), it.minSize.get(d.cross()), maxIgnoringRatio.get(d.cross())))
+					mClamp(cross, it.minSize.get(d.cross()), maxIgnoringRatio.get(d.cross())))
 			} else {
-				it.targetSize.set(d.cross(), it.hypotheticalInnerSize.get(d.cross()))
+				it.targetSize.set(d.cross(), it.sizedCross(d, it.hypotheticalInnerSize.get(d.cross()), c))
 			}
 			it.outerTargetSize.set(d.cross(), it.targetSize.get(d.cross())+d.crossSum(it.margin))
 		}
