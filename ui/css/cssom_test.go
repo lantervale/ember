@@ -178,3 +178,26 @@ func TestAValueWithAVariableKeepsItsWhitespaceAsWritten(t *testing.T) {
 		assert.Equal(t, want, decls[0].Specified(), declaration)
 	}
 }
+
+func TestASpecifiedColourMixPutsEachPercentageAfterItsColour(t *testing.T) {
+	cases := []struct{ mix, want string }{
+		{"color-mix(in srgb, 70% red, 50% blue)", "color-mix(in srgb, red 70%, blue 50%)"},
+		{"color-mix(in hsl, red 50%, blue)", "color-mix(in hsl, red, blue)"},
+		{"color-mix(in hsl, red, 50% blue)", "color-mix(in hsl, red, blue)"},
+		{"color-mix(in hsl, 25% red, blue)", "color-mix(in hsl, red 25%, blue 75%)"},
+		{"color-mix(in hsl, red, blue 25%)", "color-mix(in hsl, red 75%, blue 25%)"},
+		{"color-mix(in hsl, red 0%, blue)", "color-mix(in hsl, red 0%, blue 100%)"},
+		{"color-mix(in srgb, red 50%, blue 50%)", "color-mix(in srgb, red, blue)"},
+		{"color-mix(in srgb, red, blue, 20% lime)", "color-mix(in srgb, red, blue, lime 20%)"},
+	}
+	for _, c := range cases {
+		declaration := "color: " + c.mix
+		decls, warns := css.ParseInline(declaration, css.Browser())
+		require.Empty(t, warns, declaration)
+		require.Len(t, decls, 1, declaration)
+
+		got := decls[0].Specified()
+
+		assert.Equal(t, c.want, got, declaration)
+	}
+}
