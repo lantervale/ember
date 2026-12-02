@@ -465,11 +465,7 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 			current := currentColourOf(c)
 			inItsScheme := inScheme(v, c.Dark)
 			resolved := computedColours(withCurrentColour(inItsScheme, current))
-			text := x.written(resolved)
-			if name == propBackgroundImage || name == propMaskImage {
-				text = x.computedImages(resolved)
-			}
-			out[name] = cascadedValue{text: text, declared: true}
+			out[name] = cascadedValue{text: x.written(resolved), declared: true}
 		case isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(x.written(v)), declared: true}
 		default:

@@ -121,14 +121,15 @@ func TestAPolygonsFillRuleCutsItsHole(t *testing.T) {
 func TestAClipPathIsPlacedInItsReferenceBox(t *testing.T) {
 	inset := style.ClipPath{Shape: style.ShapeInset}
 	for which, want := range map[style.ShapeBox]geom.Rect{
-		style.ShapeBoxUnset:   {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapeBorderBox:  {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapePaddingBox: {X: 14, Y: 14, W: 92, H: 72},
-		style.ShapeContentBox: {X: 20, Y: 20, W: 80, H: 60},
-		style.ShapeMarginBox:  {X: 5, Y: 5, W: 110, H: 90},
-		style.ShapeFillBox:    {X: 20, Y: 20, W: 80, H: 60},
-		style.ShapeStrokeBox:  {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapeViewBox:    {X: 10, Y: 10, W: 100, H: 80},
+		style.ShapeBoxUnset:      {X: 10, Y: 10, W: 100, H: 80},
+		style.ShapeBorderBox:     {X: 10, Y: 10, W: 100, H: 80},
+		style.ShapePaddingBox:    {X: 14, Y: 14, W: 92, H: 72},
+		style.ShapeContentBox:    {X: 20, Y: 20, W: 80, H: 60},
+		style.ShapeMarginBox:     {X: 5, Y: 5, W: 110, H: 90},
+		style.ShapeFillBox:       {X: 20, Y: 20, W: 80, H: 60},
+		style.ShapeStrokeBox:     {X: 10, Y: 10, W: 100, H: 80},
+		style.ShapeViewBox:       {X: 10, Y: 10, W: 100, H: 80},
+		style.ShapeHalfBorderBox: {X: 12, Y: 12, W: 96, H: 76},
 	} {
 		inset.Box = which
 		b := el(10, 10, 100, 80, clipped(inset))

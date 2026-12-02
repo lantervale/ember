@@ -226,8 +226,10 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 				}
 				l := it.final
 				loc := point{l.location.x - rBorder.l - gutter.l, l.location.y - rBorder.t}
-				res.overflow = res.overflow.union(overflowContribution(loc, l.size,
-					l.overflow.rect, l.border, it.overflow, it.node, container, negativeEdges(l.margin)))
+				contribution := overflowContribution(loc, l.size,
+					l.overflow.rect, l.border, it.overflow, it.node, container, negativeEdges(l.margin))
+				bounds := inFlowBounds(it.node, loc, l.size, container, negativeEdges(l.margin))
+				res.overflow = res.overflow.union(contribution.union(bounds))
 			}
 		}
 	}
@@ -653,8 +655,10 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 				margin:    nonAuto,
 			}
 			contributionLoc := point{loc.x - rInset.l + rPadding.l, loc.y - rBorder.t}
-			overflow = overflow.union(overflowContribution(contributionLoc, lo.size,
-				lo.overflow.rect, it.border, it.overflow, it.node, container, negativeEdges(nonAuto)))
+			contribution := overflowContribution(contributionLoc, lo.size,
+				lo.overflow.rect, it.border, it.overflow, it.node, container, negativeEdges(nonAuto))
+			bounds := inFlowBounds(it.node, contributionLoc, lo.size, container, negativeEdges(nonAuto))
+			overflow = overflow.union(contribution.union(bounds))
 			floats++
 			continue
 		}
@@ -899,8 +903,11 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			margin:    resolved,
 		}
 		contributionLoc := point{loc.x - rInset.l + rPadding.l, loc.y - rBorder.t}
-		overflow = overflow.union(overflowContribution(contributionLoc, finalSize,
-			lo.overflow.rect, it.border, it.overflow, it.node, container, negativeEdges(resolved)))
+		contribution := overflowContribution(contributionLoc, finalSize,
+			lo.overflow.rect, it.border, it.overflow, it.node, container, negativeEdges(resolved))
+		flowLoc := point{contributionLoc.x - insetOffset.x, contributionLoc.y - insetOffset.y}
+		contribution = contribution.union(inFlowBounds(it.node, flowLoc, finalSize, container, resolved))
+		overflow = overflow.union(contribution)
 		if run == performLayout && floats > 0 {
 			t.raiseFloats(items[:i], floats, it.node, finalSize.w)
 		}
