@@ -336,10 +336,17 @@ func toward(v []Component) ([2]int8, float32) {
 
 // backgroundImage is background-image's url() or gradient.
 func backgroundImage(x *ctx, v []Component) style.Image {
+	var img style.Image
 	if len(v) > 0 {
 		if _, ok := gradientKind(v[0]); ok {
-			return style.Image{Gradient: x.gradient(v[0])}
+			img.Gradient = x.gradient(v[0])
 		}
 	}
-	return style.Image{Source: imageSource(x, v)}
+	if img.Gradient == nil {
+		img.Source = imageSource(x, v)
+	}
+	if x != nil {
+		img.Text = x.imageText(v)
+	}
+	return img
 }
