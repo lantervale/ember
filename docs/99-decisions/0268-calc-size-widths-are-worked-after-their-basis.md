@@ -1,6 +1,6 @@
 # 0268. calc-size() widths are worked after their basis
 
-- Status: Accepted
+- Status: Superseded by [0269](0269-calc-size-is-worked-in-every-place-a-size-is-chosen.md)
 - Date: 2026-12-02
 - Area: api
 - Owner: engine
