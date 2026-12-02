@@ -505,23 +505,7 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 	if d == nil {
 		return nil, kwUnset
 	}
-	var v []Component
-	ok := true
-	key := x.keyOf(name, d)
-	switch {
-	case d.longhands != nil:
-		v = d.longhands[key]
-	case d.Name != key:
-		var long map[string][]Component
-		if sub, subOK := x.substitute(d.Value); subOK {
-			long, _ = expand(d.Name, items(sub))
-		}
-		v, ok = long[key], long != nil
-	case d.vals != nil:
-		v = d.vals
-	default:
-		v, ok = x.substitute(d.Value)
-	}
+	v, ok := x.valueOf(name, d)
 	if !ok || len(items(v)) == 0 {
 		return nil, kwUnset
 	}
