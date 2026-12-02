@@ -131,6 +131,19 @@ func (s size) withAspectRatio(ratio float32) size {
 	return s
 }
 
+// transferredUnder is s, minimums, with each side own leaves unset, so one
+// a ratio carried over from the other axis, held under that side's max:
+// a constraint of the axis itself takes precedence over a carried one.
+func (s size) transferredUnder(own, maxSize size) size {
+	if !some(own.w) && some(s.w) && some(maxSize.w) {
+		s.w = min(s.w, maxSize.w)
+	}
+	if !some(own.h) && some(s.h) && some(maxSize.h) {
+		s.h = min(s.h, maxSize.h)
+	}
+	return s
+}
+
 // oneSided reports a size with one side set and the other not, which a ratio fills in.
 func (s size) oneSided() bool { return some(s.w) != some(s.h) }
 

@@ -2738,8 +2738,9 @@ var props = func() map[string]prop {
 		m["border-"+side+"-color"] = currentField(style.BorderTopCurrent<<i,
 			func(c *style.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
-	noop := prop{set: func(*ctx, []Component) {}, inherit: func(_, _ *style.Computed) {}, anim: anim{kind: discrete}}
-	m["border-image-outset"] = noop
+	m[propBorderImageOutset] = field(
+		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageOutset },
+		(*ctx).imageWidthsOf, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, backgroundPositionProps())
