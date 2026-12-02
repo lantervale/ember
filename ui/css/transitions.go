@@ -410,6 +410,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 		}
 		over = append(over, r.override(i))
 		if r.over() {
+			t.advanced(n, longhands[i].name, r)
 			delete(a.runs, i)
 		}
 	}

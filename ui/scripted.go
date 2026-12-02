@@ -21,3 +21,19 @@ type ScriptAnimation = css.Scripted
 func (d *Document) Animate(n *Node, frames []Keyframe, timing Timing) *ScriptAnimation {
 	return d.trans.Animate(n, frames, timing)
 }
+
+// RunningTransition is a transition of an element's longhand as scripts
+// list it: its times in seconds.
+type RunningTransition = css.RunningTransition
+
+// TransitionsOf are n's transitions not yet over, by their longhand's
+// name, as getAnimations() lists them.
+func (d *Document) TransitionsOf(n *Node) []RunningTransition {
+	return d.trans.TransitionsOf(n)
+}
+
+// SeekTransition puts n's transition of property at elapsed seconds from
+// its making, as a script setting its currentTime; false when none runs.
+func (d *Document) SeekTransition(n *Node, property string, elapsed float32) bool {
+	return d.trans.SeekTransition(n, property, elapsed)
+}
