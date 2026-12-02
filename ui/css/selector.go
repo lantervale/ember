@@ -1079,9 +1079,7 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			if err != nil {
 				return c, 0, err
 			}
-			if isNth(p.kind) {
-				written[i+1] = nthWritten(cs[i+1], p)
-			}
+			written[i+1] = pseudoWritten(cs[i+1], p)
 			c.pseudos = append(c.pseudos, p)
 			i += n
 		case t.Kind == LBracket:
@@ -1114,6 +1112,16 @@ func isNth(kind pseudoKind) bool {
 		}
 	}
 	return false
+}
+
+// pseudoWritten is what follows the colon of the pseudo-class p, read
+// from after, as a selector is written back: as written but for
+// :nth-child() and its kin.
+func pseudoWritten(after Component, p pseudo) Component {
+	if !isNth(p.kind) {
+		return after
+	}
+	return nthWritten(after, p)
 }
 
 // nthWritten is the function fn of :nth-child() or its kin as a selector

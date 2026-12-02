@@ -1,4 +1,4 @@
-package css
+package css //nolint:testpackage // reads the unexported An+B reader and writer
 
 import "testing"
 
