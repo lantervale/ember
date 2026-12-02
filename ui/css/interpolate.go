@@ -852,6 +852,10 @@ var clipPaths = interp[style.ClipPath]{
 			return lerpPathShape(a, b, t)
 		case a.Shape == style.ShapeShape && b.Shape == style.ShapeShape:
 			return lerpShapeFunction(a, b, t)
+		case a.Shape == style.ShapePath && b.Shape == style.ShapeShape:
+			return lerpShapeFunction(pathAsShape(a, b), b, t)
+		case a.Shape == style.ShapeShape && b.Shape == style.ShapePath:
+			return lerpShapeFunction(a, pathAsShape(b, a), t)
 		case !shapesAlike(&a, &b):
 			return a, false
 		case a.Shape == style.ShapeNone:
