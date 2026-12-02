@@ -123,6 +123,7 @@ var properties = map[string]property{
 	"text-align":                {inherited: true, initial: "start"},
 	propTextAlignLast:           {inherited: true, initial: kwAuto},
 	propTextJustify:             {inherited: true, initial: kwAuto},
+	propInteractivity:           {inherited: true, initial: kwAuto},
 	propAlignmentBaseline:       {initial: "baseline"},
 	propDominantBaseline:        {inherited: true, initial: kwAuto},
 	propBaselineSource:          {initial: kwAuto},

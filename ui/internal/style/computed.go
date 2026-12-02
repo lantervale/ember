@@ -1106,6 +1106,9 @@ type Text struct {
 	// computed keyword; nothing lays them out yet.
 	AlignLast string
 	Justify   string
+	// Interactivity is interactivity, its computed keyword, "" for auto;
+	// nothing makes an inert subtree of it yet.
+	Interactivity string
 	// DominantBaseline is dominant-baseline, its computed keyword; nothing
 	// lays it out yet.
 	DominantBaseline string
