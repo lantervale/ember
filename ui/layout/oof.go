@@ -211,11 +211,6 @@ func (a *oofAxis) position(s float32, margin span) float32 {
 	switch {
 	case a.unsafe:
 		start = alignInLine(r, marginBox, edge)
-	case a.safe:
-		if marginBox > size {
-			edge = a.startEdge()
-		}
-		start = alignInLine(r, marginBox, edge)
 	default:
 		if marginBox <= size || a.alignment == oofNormal {
 			start = alignInLine(r, marginBox, edge)

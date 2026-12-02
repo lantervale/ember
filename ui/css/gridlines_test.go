@@ -19,13 +19,14 @@ func TestTrackListsNameTheirLines(t *testing.T) {
 
 	s = gridOf(t, "grid-template-rows: [a] repeat(2, [col] 40px 50px [gap]) [Z] 60px")
 	assert.Equal(t, []style.TrackRepeat{
-		{Count: 2, Tracks: []style.Track{px(40), px(50)}, Names: [][]string{{"col"}, nil, {"gap"}}, Before: []string{"a"}},
+		{Count: 2, Repeated: true, Tracks: []style.Track{px(40), px(50)}, Names: [][]string{{"col"}, nil, {"gap"}},
+			Before: []string{"a"}},
 		{Count: 1, Tracks: []style.Track{px(60)}, Before: []string{"Z"}},
 	}, s.Rows)
 
 	s = gridOf(t, "grid-template-columns: repeat(auto-fill, [c] 80px) [last] 10px")
 	assert.Equal(t, []style.TrackRepeat{
-		{Count: style.AutoFill, Tracks: []style.Track{px(80)}, Names: [][]string{{"c"}, nil}},
+		{Count: style.AutoFill, Repeated: true, Tracks: []style.Track{px(80)}, Names: [][]string{{"c"}, nil}},
 		{Count: 1, Tracks: []style.Track{px(10)}, Before: []string{"last"}},
 	}, s.Columns)
 
