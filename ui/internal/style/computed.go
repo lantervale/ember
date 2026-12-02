@@ -1763,10 +1763,13 @@ type Look struct {
 	// BlendMode is mix-blend-mode: how the element and its content, as one
 	// picture, mix with what is under them in the group they stack in, and
 	// Isolate is isolation: isolate, the element such a group.
-	BlendMode   BlendMode
-	Isolate     bool
-	Transitions []Transition
-	Animations  []Animation
+	BlendMode BlendMode
+	Isolate   bool
+	// BackfaceHidden is backface-visibility: hidden, computed and never
+	// drawn: ember draws 3D transforms flattened.
+	BackfaceHidden bool
+	Transitions    []Transition
+	Animations     []Animation
 }
 
 type TransformKind uint8

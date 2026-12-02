@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 6 |
-| [Styles](#styles) | 90 |
+| [Styles](#styles) | 91 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -291,6 +291,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |
 | a 3D `translate`, `rotate` or `scale` (a z other than 0 or 1, an axis other than z) | refused with a warning, as the 3D functions of `transform` are ([decision 0214](../99-decisions/0214-translate-rotate-and-scale-are-their-own-values-before-transform.md)) |
+| `backface-visibility: hidden` | computed, never drawn: a box turned away is drawn as its front, where Chrome hides it; 3D transforms are drawn flattened ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
 | the seams between tiles of a repeated picture, and a gradient tiled by `background-size`'s hard stops and tile edges, under a rotation or a skew | drawn each tile alone, stepped from pixel to pixel where Chrome draws one tile picture repeated and filtered across its seams; a turned or skewed picture's, border's and border-image's own edges are anti-aliased as Chrome's ([decision 0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md)), a dashed or dotted side's and a border-image's inner edges, without `fill`, still stepped |
 | a square clip inside a rounded one, both under a rotation or a skew (an `overflow: hidden` box with a `border-radius` holding a scroller, under `rotate`) | cuts as the rect round it on the screen, where Chrome cuts it turned |
