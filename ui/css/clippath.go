@@ -324,7 +324,16 @@ func (r shapeReader) polygon(c *style.ClipPath, args []Component) error {
 	if len(args) == 0 {
 		return errors.New("a polygon needs a point")
 	}
-	parts := fillRule(c, splitOn(args, func(c Component) bool { return c.Kind == Comma }))
+	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
+	first, roundErr := r.polygonRound(c, parts[0])
+	if roundErr != nil {
+		return roundErr
+	}
+	parts = append([][]Component{first}, parts[1:]...)
+	if len(first) == 0 {
+		parts = parts[1:]
+	}
+	parts = fillRule(c, parts)
 	if len(parts) == 0 {
 		return errors.New("a polygon needs a point")
 	}
@@ -345,6 +354,38 @@ func (r shapeReader) polygon(c *style.ClipPath, args []Component) error {
 		}
 	}
 	return nil
+}
+
+// polygonRound reads a polygon's first part's round and its length,
+// at its end after any fill rule, and returns what is left of the part.
+func (r shapeReader) polygonRound(c *style.ClipPath, part []Component) ([]Component, error) {
+	at := -1
+	for i, word := range part {
+		if isWord(word, "round") {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return part, nil
+	}
+	if at != len(part)-2 || at > 1 {
+		return nil, errors.New("round is a polygon's first, after its fill rule, with one length")
+	}
+	if part[at+1].Kind == Percentage {
+		return nil, errors.New("a polygon is rounded by a length, never a percentage")
+	}
+	if part[at+1].Num < 0 {
+		return nil, errors.New("a polygon's rounding is never negative")
+	}
+	radius, err := r.length(part[at+1], lengthPercent)
+	if err != nil {
+		return nil, err
+	}
+	if r.x != nil {
+		c.PolygonRound = radius
+	}
+	return part[:at], nil
 }
 
 func (r shapeReader) path(c *style.ClipPath, args []Component) error {
@@ -391,6 +432,7 @@ func lerpClip(a, b *style.ClipPath, t float32) style.ClipPath {
 	}
 	out.At = [2]style.Length{lerpLength(a.At[0], b.At[0], t), lerpLength(a.At[1], b.At[1], t)}
 	out.AtSet = a.AtSet || b.AtSet
+	out.PolygonRound = lerpRadius(rounding(a.PolygonRound), rounding(b.PolygonRound), t)
 	if len(b.Points) > 0 {
 		out.Points = make([][2]style.Length, len(b.Points))
 		for i := range out.Points {
@@ -399,6 +441,14 @@ func lerpClip(a, b *style.ClipPath, t float32) style.ClipPath {
 		}
 	}
 	return out
+}
+
+// rounding is a polygon's rounding, a length of 0 where it has none.
+func rounding(l style.Length) style.Length {
+	if l == (style.Length{}) {
+		l.Kind = style.Fixed
+	}
+	return l
 }
 
 // lerpRadius is a radius t of the way from a to b, never below zero.
@@ -548,8 +598,15 @@ func radiusValue(r style.ShapeRadius) string {
 
 func polygonArgs(c *style.ClipPath) string {
 	var points []string
+	var first []string
 	if c.EvenOdd {
-		points = append(points, "evenodd")
+		first = append(first, "evenodd")
+	}
+	if c.PolygonRound.Px != 0 {
+		first = append(first, "round "+lengthValue(c.PolygonRound))
+	}
+	if len(first) > 0 {
+		points = append(points, strings.Join(first, " "))
 	}
 	for _, p := range c.Points {
 		point := lengthValue(p[0]) + " " + lengthValue(p[1])
@@ -594,6 +651,7 @@ func addClip(a, b style.ClipPath, _ bool) (style.ClipPath, bool) {
 		}
 	}
 	sum.At = [2]style.Length{plus(a.At[0], b.At[0]), plus(a.At[1], b.At[1])}
+	sum.PolygonRound = plus(rounding(a.PolygonRound), rounding(b.PolygonRound))
 	for i := range sum.Points {
 		sum.Points[i] = [2]style.Length{plus(a.Points[i][0], b.Points[i][0]), plus(a.Points[i][1], b.Points[i][1])}
 	}
