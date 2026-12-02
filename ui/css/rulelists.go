@@ -42,7 +42,14 @@ func ruleWidthOf(x *ctx, c Component) float32 { return borderWidthOf(x, []Compon
 
 func ruleColorOf(x *ctx, c Component) color.Color { return x.color(c) }
 
-func widthText(w float32) string { return decimal(w) + "px" }
+// widthText is a rule's width as Chrome writes it while it moves:
+// snapped as a border width is, to whole points, a width under one point
+// one, as on a display of a pixel a point.
+func widthText(w float32) string {
+	var points *measures
+	snapped := points.snap(w, true)
+	return decimal(snapped) + "px"
+}
 
 func colourText(c color.Color) string {
 	write := colourOf(func(*style.Computed) color.Color { return c })
