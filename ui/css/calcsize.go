@@ -101,6 +101,20 @@ func calcSizeTerm(c Component) error {
 	return lengthPercent(withSize(calc, 1))
 }
 
+// contentCalcSize checks a flex-basis's calc-size() of content, the one
+// property that takes content as its basis.
+func contentCalcSize(c Component) error {
+	if !isCalcSize(c) {
+		return fmt.Errorf("expected calc-size(), found %q", c.String())
+	}
+	basis, calc, ok := calcSizeArgs(c)
+	if !ok || !isWord(basis, kwContent) {
+		return fmt.Errorf("calc-size() takes a basis and a calculation")
+	}
+
+	return lengthPercent(withSize(calc, 1))
+}
+
 // calcSize is calc-size()'s value: its calculation's multiple of size and the
 // rest, from the calculation worked with size 0 and 1.
 func (x *ctx) calcSize(c Component) style.Length {
