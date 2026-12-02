@@ -216,6 +216,17 @@ func stretched(sz size, s style.Size[style.Length], st *style.Computed, cb size)
 	return sz
 }
 
+// resolveMinSize is st's min-width and min-height against basis.
+func resolveMinSize(st *style.Computed, basis size) size {
+	return resolveSize(minMaxLengths(st.MinSize, st, basis), basis)
+}
+
+// resolveMaxSize is st's max-width and max-height against basis, none
+// where there is no limit.
+func resolveMaxSize(st *style.Computed, basis size) size {
+	return resolveMax(minMaxLengths(st.MaxSize, st, basis), basis)
+}
+
 // minMaxLengths is a min or max size as layout resolves it against basis:
 // a calc-size() of auto worked on the smallest box st can have, its
 // padding and border, as an auto minimum is nothing.

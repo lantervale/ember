@@ -24,8 +24,8 @@ func (t *tree) grid(n *node, in input) output {
 	border := n.borders()
 	pbSize := padding.add(border).sum()
 	adj := boxSizingAdjustment(st, pbSize)
-	minSize := stretched(resolveSize(minMaxLengths(st.MinSize, st, in.parent), in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
-	maxSize := stretched(resolveMax(minMaxLengths(st.MaxSize, st, in.parent), in.parent).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, in.parent)
+	minSize := stretched(resolveMinSize(st, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
+	maxSize := stretched(resolveMaxSize(st, in.parent).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, in.parent)
 	preferred := noSize
 	if in.sizing == inherentSize {
 		preferred = resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj)
@@ -415,9 +415,9 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 	pbSize := padding.add(border).sum()
 	adj := boxSizingAdjustment(st, pbSize)
 	inherent := resolveSize(st.Size, cb).withAspectRatio(ratio).mAdd(adj)
-	minSize := stretched(resolveSize(minMaxLengths(st.MinSize, st, cb), cb).mAdd(adj), st.MinSize, st, cb).or(pbSize).mMax(pbSize).
+	minSize := stretched(resolveMinSize(st, cb).mAdd(adj), st.MinSize, st, cb).or(pbSize).mMax(pbSize).
 		withAspectRatio(ratio)
-	maxSize := stretched(resolveMax(minMaxLengths(st.MaxSize, st, cb), cb).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, cb)
+	maxSize := stretched(resolveMaxSize(st, cb).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, cb)
 	if it.subgrid[horizontal] {
 		justify, inherent.w, minSize.w, maxSize.w = style.AlignStretch, none, none, none
 	}

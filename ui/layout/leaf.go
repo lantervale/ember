@@ -43,10 +43,10 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		ratio := n.styledRatio()
 		through := ratioInset(st, pbSum)
 		styleSize := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
-		ownMin := resolveSize(minMaxLengths(st.MinSize, st, in.parent), in.parent).mAdd(adj)
+		ownMin := resolveMinSize(st, in.parent).mAdd(adj)
 		styledMin := ratioThrough(ownMin, ratio, through)
 		minSize = stretched(styledMin, st.MinSize, st, in.parent)
-		maxSize = stretched(resolveMax(minMaxLengths(st.MaxSize, st, in.parent), in.parent).mAdd(adj), st.MaxSize, st, in.parent)
+		maxSize = stretched(resolveMaxSize(st, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
 		minSize = minSize.transferredUnder(ownMin, maxSize)
 		if !some(ratio) {
 			// A natural ratio holds between content boxes, whatever box-sizing.

@@ -1472,7 +1472,7 @@ func tableLimits(st *style.Computed, in input, inset rect) (size, size) {
 	if in.sizing == contentSize {
 		return noSize, noSize
 	}
-	lo, hi := resolveSize(minMaxLengths(st.MinSize, st, in.parent), in.parent), resolveSize(st.MaxSize, in.parent)
+	lo, hi := resolveMinSize(st, in.parent), resolveSize(st.MaxSize, in.parent)
 	if contentBox(st) {
 		around := size{inset.horizontal(), inset.vertical()}
 		lo, hi = lo.mAdd(around), hi.mAdd(around)

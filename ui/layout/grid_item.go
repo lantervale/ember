@@ -227,9 +227,9 @@ func (it *gridItem) computeKnownDimensions(area size) size {
 	pbSize := it.paddingBorderSize(area.w)
 	adj := boxSizingAdjustment(st, pbSize)
 	inherent := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj)
-	minSize := stretched(resolveSize(minMaxLengths(st.MinSize, st, area), area).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, area).
+	minSize := stretched(resolveMinSize(st, area).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, area).
 		or(pbSize).mMax(pbSize)
-	maxSize := stretched(resolveMax(minMaxLengths(st.MaxSize, st, area), area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, area)
+	maxSize := stretched(resolveMaxSize(st, area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, area)
 	inner := area.mSub(margins).mMax(size{})
 	w := inherent.w
 	if !some(w) {
@@ -426,7 +426,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	if isSizingKeyword(sizeStyle) {
 		return t.minContentContributionCached(it, a, area, area)
 	}
-	if v := resolveSize(minMaxLengths(st.MinSize, st, area.or(size{})), area.or(size{})).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
+	if v := resolveMinSize(st, area.or(size{})).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
 		return v
 	}
 	if v := automaticMinSize(st.Overflow).get(a); some(v) {
