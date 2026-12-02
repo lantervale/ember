@@ -55,7 +55,7 @@ var (
 		"font-variant-emoji", "font-optical-sizing", "font-palette", "font-language-override"}
 	// The animation longhands, which css-pseudo lets the tree-abiding
 	// pseudo-elements take.
-	animationProps = []string{"animation", "animation-name", "animation-duration", "animation-timing-function",
+	animationProps = []string{shortAnimation, "animation-name", "animation-duration", "animation-timing-function",
 		"animation-delay", "animation-iteration-count", "animation-direction", "animation-fill-mode",
 		"animation-play-state", "animation-composition"}
 	markerProps = slices.Concat([]string{"color", "content", "cursor", "letter-spacing", "overflow-wrap", "quotes",
