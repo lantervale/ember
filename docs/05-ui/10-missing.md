@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 8 |
-| [Styles](#styles) | 90 |
+| [Styles](#styles) | 91 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -309,6 +309,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a `pattern` of a property of strings (`\p{RGI_Emoji}`), an emoji or case-mapping property (`\p{Emoji}`, `\p{Cased}`), a script's short name (`\p{sc=Grek}`) or `Script_Extensions`, or a group name used twice | constrains nothing, where Chrome reads it ([decision 0159](../99-decisions/0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md)) |
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |
 | a form's submission | Chrome's validation bubble is not shown, and nothing is sent: `action`, `method`, `formaction`, `target` are the program's to read |
+| `interactivity: inert` | computed and inherited, as `getComputedStyle` reads it, but the subtree stays focusable, clickable and found by a search, where Chrome makes it inert as the `inert` attribute does |
 
 ### Anchors and popovers
 

@@ -2403,6 +2403,8 @@ var props = func() map[string]prop {
 		propTextAlignLast: field(func(c *style.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
 		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
+		propInteractivity: field(func(c *style.Computed) *string { return &c.Interactivity }, lowerKeyword,
+			flips[string]()),
 		propAlignmentBaseline: field(func(c *style.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
 		propDominantBaseline: field(func(c *style.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
