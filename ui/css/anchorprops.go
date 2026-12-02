@@ -91,7 +91,7 @@ func expandPositionTry(v []Component, out map[string][]Component) error {
 const propPositionTry = "position-try"
 
 //nolint:gochecknoglobals // position-try-order's keywords
-var tryOrders = []string{kwNormal, "most-width", "most-height", "most-block-size", "most-inline-size"}
+var tryOrders = []string{kwNormal, kwMostWidth, kwMostHeight, "most-block-size", "most-inline-size"}
 
 // areaWord is one keyword of a position-area: the span it gives its axis,
 // which axis that is, and whether it counts from the start of that axis in
@@ -379,9 +379,9 @@ func anchorProps() map[string]prop {
 		}, func(dst, src *style.Anchoring) { dst.Fallbacks = src.Fallbacks }),
 		"position-try-order": anchorProp(func(x *ctx, v []Component) {
 			switch strings.ToLower(v[0].Text) {
-			case "most-width", "most-inline-size":
+			case kwMostWidth, "most-inline-size":
 				x.c.Anchoring.Order = style.TryMostWidth
-			case "most-height", "most-block-size":
+			case kwMostHeight, "most-block-size":
 				x.c.Anchoring.Order = style.TryMostHeight
 			default:
 				x.c.Anchoring.Order = style.TryNormal
