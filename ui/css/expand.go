@@ -61,9 +61,11 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 	}
 	var err error
 	switch name {
-	case "margin", "padding", kwInset, "border-width", "border-style", propBorderColor, "border-radius",
+	case "margin", "padding", kwInset, "border-width", "border-style", propBorderColor,
 		"scroll-padding", "scroll-margin", "corner-shape":
 		err = expandBox(long, v, out)
+	case shortBorderRadius:
+		err = expandRadius(long, v, out)
 	case "place-items", "place-content", "place-self":
 		err = expandPlace(long, v, out)
 	case shortGap, "overflow", shortMarginInline, shortMarginBlock,
@@ -141,7 +143,11 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 	case "list-style":
 		err = expandListStyle(v, out)
 	default:
-		err = fmt.Errorf("%s can't be expanded", name)
+		if _, ok := cornerShorthands[name]; !ok {
+			err = fmt.Errorf("%s can't be expanded", name)
+			break
+		}
+		err = expandCorner(long, v, out)
 	}
 	if err != nil {
 		return nil, err
@@ -297,14 +303,17 @@ func expandFlex(v []Component, out map[string][]Component) error {
 	}
 	var factors []Component
 	var basis []Component
+	lastWasFactor := false
 	for _, c := range v {
-		if c.Kind == Number && len(factors) < 2 && (len(factors) == 0 || basis == nil) {
+		if c.Kind == Number && len(factors) < 2 && (len(factors) == 0 || lastWasFactor) {
 			if c.Num < 0 {
 				return fmt.Errorf("flex factors can't be negative")
 			}
 			factors = append(factors, c)
+			lastWasFactor = true
 			continue
 		}
+		lastWasFactor = false
 		if basis != nil || checks["flex-basis"]([]Component{c}) != nil {
 			return fmt.Errorf("bad flex value %q", c.String())
 		}
@@ -817,6 +826,12 @@ func maskOriginAndClip(boxes []Component, out map[string][]Component) error {
 // size, a line height after a slash, then the families. What it leaves
 // out is reset, as CSS says.
 func expandFont(v []Component, out map[string][]Component) error {
+	if len(v) == 1 && v[0].Kind == Ident {
+		if size, ok := systemFontSizes[lowerWord(v[0])]; ok {
+			expandSystemFont(size, out)
+			return nil
+		}
+	}
 	i := 0
 	for ; i < len(v); i++ {
 		one := []Component{v[i]}
@@ -838,9 +853,6 @@ func expandFont(v []Component, out map[string][]Component) error {
 	}
 size:
 	if i >= len(v) || checks["font-size"]([]Component{v[i]}) != nil {
-		if len(v) == 1 && v[0].Kind == Ident {
-			return fmt.Errorf("font takes a size and a family; system fonts such as %s are not supported", v[0].Text)
-		}
 		return fmt.Errorf("font takes a size then a family, such as 12px/1.5 Georgia")
 	}
 	out["font-size"] = []Component{v[i]}
@@ -857,6 +869,9 @@ size:
 	}
 	if err := checkFontFamily(v[i:]); err != nil {
 		return err
+	}
+	if reservedFamily(v[i:]) {
+		return fmt.Errorf("font: %s names no face; quote it", v[i].String())
 	}
 	out["font-family"] = v[i:]
 	return nil

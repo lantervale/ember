@@ -43,9 +43,11 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		ratio := n.styledRatio()
 		through := ratioInset(st, pbSum)
 		styleSize := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
-		styledMin := ratioThrough(resolveSize(st.MinSize, in.parent).mAdd(adj), ratio, through)
+		ownMin := resolveSize(st.MinSize, in.parent).mAdd(adj)
+		styledMin := ratioThrough(ownMin, ratio, through)
 		minSize = stretched(styledMin, st.MinSize, st, in.parent)
 		maxSize = stretched(resolveMax(st.MaxSize, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
+		minSize = minSize.transferredUnder(ownMin, maxSize)
 		if !some(ratio) {
 			// A natural ratio holds between content boxes, whatever box-sizing.
 			ratio = n.naturalRatio()
@@ -138,6 +140,10 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	s := clamped
 	if r := n.styledRatio(); in.sizing == inherentSize && some(r) {
 		ratioed := ratioThrough(size{clamped.w, none}, r, ratioInset(st, pbSum))
+		// the height its own max sets holds against the ratio's
+		if some(maxSize.h) {
+			ratioed.h = min(ratioed.h, maxSize.h)
+		}
 		s.h = fmax(clamped.h, ratioed.h)
 	}
 	s = s.mMax(pbSum)

@@ -93,6 +93,11 @@ func TestParseColor(t *testing.T) {
 		{"color(display-p3-linear 1 1 1)", "rgb(255, 255, 255)"},
 		{"color(display-p3-linear 0.2 0.2 0.2)", "rgb(124, 124, 124)"},
 		{"rgb(calc(255 / 2) calc(10 + 20) 0)", "rgb(128, 30, 0)"},
+		{"hsl(calc(0 / 0) 100% 50%)", "rgb(255, 0, 0)"},
+		{"hsl(90 50% 50% / calc(0 / 0))", "rgba(128, 191, 64, 0)"},
+		{"hwb(calc(0 / 0) 20% 10%)", "rgb(230, 51, 51)"},
+		{"hwb(90 20% 10% / calc(0 / 0))", "rgba(140, 230, 51, 0)"},
+		{"rgba(0, 0, 0, calc(0 / 0))", "rgba(0, 0, 0, 0)"},
 		{"rgb(from #336699 b g r / 0.5)", "rgba(153, 102, 51, 0.5)"},
 		{"hsl(from blue calc(h + 120) s l)", "rgb(255, 0, 0)"},
 		{"color-mix(in srgb, red 30%, blue)", "rgb(77, 0, 179)"},
@@ -116,7 +121,7 @@ func TestParseColor(t *testing.T) {
 func TestParseColorErrors(t *testing.T) {
 	for _, src := range []string{"reddish", "#12", "#ggg", "rgb(1, 2)", "rgb(1 2 3 4)", "rgb(1, 2%, 3)", "rgb(1 2, 3)",
 		"oklch(1, 0, 0)", "hsl(0, 0, 0)", "hwb(0, 0%, 0%)", "rgb(from red r g)", "color(foo 1 1 1)",
-		"color-mix(in srgb)", "color-mix()", "color-mix(in srgb longer hue, red, blue)", "12px"} {
+		"color-mix(in srgb)", "color-mix()", "alpha(from red)", "color-mix(in srgb longer hue, red, blue)", "12px"} {
 		if _, err := parseColor(valueOf(t, src)); err == nil {
 			t.Errorf("%q: no error", src)
 		}

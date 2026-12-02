@@ -313,11 +313,17 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 // box-sizing names (adj being the padding and border outside it), and h itself
 // for any other.
 func sizedHeight(st *style.Computed, h, adj, parent float32) float32 {
-	l := st.Size.Height
+	return sizedLength(st.Size.Height, h, adj, parent)
+}
+
+// sizedLength is a size of v, its padding and border included, worked
+// through l when l is calc-size() (adj being the padding and border
+// outside the box its box-sizing names), v itself otherwise.
+func sizedLength(l style.Length, v, adj, parent float32) float32 {
 	if !l.Sized {
-		return h
+		return v
 	}
-	return l.Scale*(h-adj) + l.Px + l.Percent*or(parent, 0)/100 + adj
+	return l.Scale*(v-adj) + l.Px + l.Percent*or(parent, 0)/100 + adj
 }
 
 func renderedLegend(n *node, items []*blockItem) *blockItem {
@@ -686,7 +692,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
 			it.node.ranged()
 		if shrinks && widthStyle.Kind == style.Auto {
-			widthStyle = style.Length{Kind: style.FitContent}
+			widthStyle = style.Length{Kind: style.FitContent, Sized: widthStyle.Sized}
 		}
 		keywordW := none
 		availH := maxContentSpace
@@ -706,7 +712,10 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if it.sizeStyle.Height.Kind == style.Stretch && some(percentH) {
 			known.h = fmax(percentH-nonAuto.vertical(), 0)
 		}
-		known.w = mClamp(or(or(known.w, keywordW), stretchW), it.minSize.w, it.maxSize.w)
+		basisW := or(or(known.w, keywordW), stretchW)
+		widthAdj := boxSizingAdjustment(it.node.st, it.pbSum)
+		sizedW := sizedLength(it.sizeStyle.Width, basisW, widthAdj.w, innerW)
+		known.w = mClamp(sizedW, it.minSize.w, it.maxSize.w)
 		known = known.mClamp(it.minSize, it.maxSize)
 		in := input{
 			run:             run,

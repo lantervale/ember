@@ -331,7 +331,8 @@ func plainName(name string) string {
 }
 
 // ComputedValue is the one property name of Computed, a longhand or a
-// custom property; false for another name and where Computed is empty.
+// custom property, a logical longhand being the physical one it stands
+// for on n; false for another name and where Computed is empty.
 // It costs the cascade of n alone unless the property is inherited.
 func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 	if !t.ready(n) {
@@ -345,6 +346,10 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 		return t.shorthandValue(n, name)
 	}
 	name = plainName(name)
+	if _, ok := logical[name]; ok {
+		f := flowOf(dom.Data(n).Style)
+		name = physical(name, f)
+	}
 	if _, ok := properties[name]; !ok {
 		return "", false
 	}
@@ -439,6 +444,9 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 		switch {
 		case kw == kwInherit, kw == kwUnset && properties[name].inherited:
 			inherited = append(inherited, name)
+		case borderSides[name] != nil:
+			width := borderSides[name](c)
+			out[name] = cascadedValue{text: pixels(float64(width)), declared: kw == ""}
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
@@ -700,6 +708,14 @@ func (x *ctx) computedText(name string, v []Component) string {
 	if name == propPositionArea {
 		return areaText(v, true)
 	}
+	if name == propTemplateAreas {
+		return areasSpecified(v)
+	}
+	if len(v) == 1 && v[0].Kind == Ident {
+		if width, ok := keywordWidth(name, v[0].Text); ok {
+			return width
+		}
+	}
 	return x.written(zeroAsLength(name, v))
 }
 
@@ -708,9 +724,52 @@ func (x *ctx) computedText(name string, v []Component) string {
 func initialText(name string) string {
 	initial := properties[name].initial
 	if initial == "0" && takesLength(name) {
-		return "0px"
+		return zeroPx
+	}
+	if width, ok := keywordWidth(name, initial); ok {
+		return width
 	}
 	return initial
+}
+
+// borderSides read each physical border width, top, right, bottom and
+// left as border-width names them, as used: 0 where its style is none,
+// as Chrome computes it.
+//
+//nolint:gochecknoglobals // lookup table
+var borderSides = func() map[string]func(*style.Computed) float32 {
+	sides := []func(*style.Computed) float32{
+		func(c *style.Computed) float32 { return c.Border.Top },
+		func(c *style.Computed) float32 { return c.Border.Right },
+		func(c *style.Computed) float32 { return c.Border.Bottom },
+		func(c *style.Computed) float32 { return c.Border.Left },
+	}
+	out := map[string]func(*style.Computed) float32{}
+	for i, name := range shorthands["border-width"] {
+		out[name] = sides[i]
+	}
+	return out
+}()
+
+// widthKeywords are the lengths thin, medium and thick compute to.
+//
+//nolint:gochecknoglobals // lookup table
+var widthKeywords = map[string]string{"thin": "1px", kwMedium: "3px", "thick": "5px"}
+
+// ruleWidths are the line widths besides a border's.
+//
+//nolint:gochecknoglobals // lookup table
+var ruleWidths = map[string]bool{propOutlineWidth: true, propColumnRuleWidth: true, propRowRuleWidth: true}
+
+// keywordWidth is the length a width keyword word computes to for the
+// line width longhand name, false for another word or longhand.
+func keywordWidth(name, word string) (string, bool) {
+	border := strings.HasPrefix(name, "border-") && strings.HasSuffix(name, "-width") && name != propBorderImageWidth
+	if !border && !ruleWidths[name] {
+		return "", false
+	}
+	width, ok := widthKeywords[strings.ToLower(word)]
+	return width, ok
 }
 
 // zeroAsLength is v with a bare 0 given as 0px where the longhand name

@@ -176,7 +176,7 @@ func lerpSizes(a, b style.Length, t float32, keywords bool) (style.Length, bool)
 	if !oka || !okb || !sa.Sized && !sb.Sized {
 		return a, false
 	}
-	return style.Length{Kind: basis, Sized: true, Scale: max(lerpf(sa.Scale, sb.Scale, t), 0),
+	return style.Length{Kind: basis, Sized: true, Scale: lerpf(sa.Scale, sb.Scale, t),
 		Px: lerpf(sa.Px, sb.Px, t), Percent: lerpf(sa.Percent, sb.Percent, t),
 		IsPercent: sa.IsPercent || sb.IsPercent}, true
 }

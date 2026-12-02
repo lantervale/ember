@@ -160,6 +160,8 @@ func (p colourParser) read(c Component, inner bool) (colour, error) {
 			return p.colorFunction(c.Args)
 		case "color-mix":
 			return p.mix(c.Args)
+		case kwAlpha:
+			return p.alphaFunction(c.Args)
 		case "light-dark":
 			light, dark, ok := lightDark(c.Args)
 			if !ok {
@@ -318,6 +320,34 @@ func namesNone(t Component, nones map[string]bool) bool {
 	return nones[name]
 }
 
+// alphaFunction reads alpha(): a colour after from, in its own space,
+// with the alpha after the slash, which it must have, where alpha names
+// the colour's own.
+func (p colourParser) alphaFunction(args []Component) (colour, error) {
+	toks := items(args)
+	if len(toks) < 2 || !isWord(toks[0], "from") {
+		return colour{}, fmt.Errorf("alpha() takes from and a colour")
+	}
+	origin, err := p.read(toks[1], true)
+	if err != nil {
+		return colour{}, fmt.Errorf("alpha(): %w", err)
+	}
+	rest := toks[2:]
+	if len(rest) != 2 || !isSlash(rest[0]) {
+		return colour{}, fmt.Errorf("alpha() takes a slash and an alpha after its colour")
+	}
+	names := map[string]float64{kwAlpha: origin.alpha}
+	nones := map[string]bool{kwAlpha: origin.missing[3]}
+	v, none, err := channelValue(rest[1], 1, names)
+	if err != nil {
+		return colour{}, fmt.Errorf("alpha(): %w", err)
+	}
+	col := origin
+	col.alpha = clamp01(v)
+	col.missing[3] = none || namesNone(rest[1], nones)
+	return col, nil
+}
+
 // channelScale is how many times the space's own its function writes the
 // channels: rgb()'s 0–255.
 func channelScale(sp space) float64 {
@@ -398,17 +428,26 @@ func channelValue(c Component, pct float64, names map[string]float64) (float64, 
 		v, ok := d.constant()
 		switch {
 		case d.typ == typePercent && pct != 0:
-			return d.Resolve(100) / 100 * pct, false, nil
+			return notNaN(d.Resolve(100) / 100 * pct), false, nil
 		case d.typ == typeNumber && !d.pct:
-			return v, false, okErr(ok, c)
+			return notNaN(v), false, okErr(ok, c)
 		case d.typ == typeAngle && pct == 0 && !d.pct:
-			return v, false, okErr(ok, c)
+			return notNaN(v), false, okErr(ok, c)
 		}
 	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma,
 		LBracket, RBracket, LParen, RParen, LBrace, RBrace:
 		// nothing special for these tokens
 	}
 	return 0, false, fmt.Errorf("bad colour channel %q", c.String())
+}
+
+// notNaN is v, 0 where a math function made it NaN, as a colour's
+// channel takes it.
+func notNaN(v float64) float64 {
+	if math.IsNaN(v) {
+		return 0
+	}
+	return v
 }
 
 func okErr(ok bool, c Component) error {

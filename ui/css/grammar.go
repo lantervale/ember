@@ -384,6 +384,7 @@ var checks = map[string]check{
 	"position-anchor":          checkPositionAnchor,
 	"position-area":            checkPositionArea,
 	propContain:                checkContain,
+	propClipMargin:             checkClipMargin,
 	propContentVisibility:      single(words(kwVisible, kwAuto, kwHidden)),
 	propContainIntrinsicWidth:  checkIntrinsicSize,
 	propContainIntrinsicHeight: checkIntrinsicSize,
@@ -395,7 +396,7 @@ var checks = map[string]check{
 		"table-header-group", "table-footer-group", "table-column", "table-column-group", "table-caption",
 		"-webkit-box", "-webkit-inline-box")),
 	"box-sizing": single(words("content-box", "border-box")),
-	"width":      single(either(anchorSizeLP, words("auto"), boxSizes)),
+	"width":      single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"height":     single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-width":  single(either(anchorSizeLP, words("auto"), boxSizes)),
 	"min-height": single(either(anchorSizeLP, words("auto"), boxSizes)),
@@ -423,15 +424,15 @@ var checks = map[string]check{
 	"border-right-color":         single(colorTerm),
 	"border-bottom-color":        single(colorTerm),
 	"border-left-color":          single(colorTerm),
-	"border-top-left-radius":     single(sizeLP),
+	"border-top-left-radius":     repeated(sizeLP, 2),
 	"corner-top-left-shape":      single(term(cornerShape)),
 	"corner-top-right-shape":     single(term(cornerShape)),
 	"corner-bottom-right-shape":  single(term(cornerShape)),
 	"corner-bottom-left-shape":   single(term(cornerShape)),
-	"border-top-right-radius":    single(sizeLP),
-	"border-bottom-right-radius": single(sizeLP),
-	"border-bottom-left-radius":  single(sizeLP),
-	"border-image-source":        single(either(words("none"), urlTerm)),
+	"border-top-right-radius":    repeated(sizeLP, 2),
+	"border-bottom-right-radius": repeated(sizeLP, 2),
+	"border-bottom-left-radius":  repeated(sizeLP, 2),
+	"border-image-source":        single(either(words("none"), imageTerm)),
 	"border-image-slice":         checkImageSlice,
 	"border-image-width":         repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
 	"border-image-outset":        repeated(dimTerm(allowNumber|nonNegative), 4),
@@ -480,10 +481,10 @@ var checks = map[string]check{
 	"row-rule-inset-cap-end":           single(ruleInset),
 	"row-rule-inset-junction-start":    single(ruleInset),
 	"row-rule-inset-junction-end":      single(ruleInset),
-	"column-rule-width":                ruleList(borderWidth),
+	propColumnRuleWidth:                ruleList(borderWidth),
 	"column-rule-style":                ruleList(borderStyle),
 	"column-rule-color":                ruleList(colorTerm),
-	"row-rule-width":                   ruleList(borderWidth),
+	propRowRuleWidth:                   ruleList(borderWidth),
 	"row-rule-style":                   ruleList(borderStyle),
 	"row-rule-color":                   ruleList(colorTerm),
 	"column-rule-break":                single(words(ruleBreakWords...)),
@@ -680,7 +681,7 @@ var checks = map[string]check{
 	"object-fit":            single(words("fill", "contain", "cover", "none", "scale-down")),
 	"object-position":       checkPosition,
 	"box-shadow":            checkBoxShadow,
-	"outline-width":         single(borderWidth),
+	propOutlineWidth:        single(borderWidth),
 	"outline-style":         single(either(borderStyle, words("auto"))),
 	"outline-color":         single(colorTerm),
 	"outline-offset":        single(length),
@@ -867,15 +868,28 @@ func gridIdent(c Component) bool {
 }
 
 func checkFontFamily(v []Component) error {
-	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
+	parts := splitOn(v, func(c Component) bool { return c.Kind == Comma })
+	for _, part := range parts {
 		switch {
 		case len(part) == 1 && part[0].Kind == String:
+		case len(parts) > 1 && reservedFamily(part):
+			return fmt.Errorf("font-family: %s names no face in a list; quote it", join(part))
 		case len(part) > 0 && allIdents(part):
 		default:
 			return fmt.Errorf("font-family names a face, a quoted file, or a list of them")
 		}
 	}
 	return nil
+}
+
+// reservedFamily reports a family of one bare word a family list can't
+// name: default, or a CSS-wide keyword.
+func reservedFamily(part []Component) bool {
+	if len(part) != 1 || part[0].Kind != Ident {
+		return false
+	}
+
+	return cssWide(part[0].Text)
 }
 
 func allIdents(v []Component) bool {

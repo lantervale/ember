@@ -61,7 +61,7 @@ func stillImage(t *testing.T, property, value string) string {
 
 func TestAnAnimatedGradientReadsAsTheSameGradientStill(t *testing.T) {
 	const gradient = "linear-gradient(red, currentcolor)"
-	for _, property := range []string{"background-image", "mask-image", "mask-border-source"} {
+	for _, property := range []string{"background-image", "mask-image", "border-image-source", "mask-border-source"} {
 		late := imageAt(t, property, gradient, 70)
 		still := stillImage(t, property, gradient)
 

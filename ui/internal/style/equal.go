@@ -79,6 +79,7 @@ func (b *Box) equal(o *Box) bool {
 		b.BreakAfter == o.BreakAfter &&
 		b.ContainerType == o.ContainerType &&
 		b.Contain == o.Contain &&
+		b.ClipMargin == o.ClipMargin &&
 		b.ContentVisibility == o.ContentVisibility &&
 		b.ContainerScrollState == o.ContainerScrollState &&
 		b.Snap == o.Snap &&
@@ -285,6 +286,7 @@ func (l *Look) equal(o *Look) bool {
 		l.BorderImage.equal(&o.BorderImage) &&
 		l.BorderImageRepeat == o.BorderImageRepeat &&
 		l.BorderImageWidth == o.BorderImageWidth &&
+		l.BorderImageOutset == o.BorderImageOutset &&
 		l.Radius == o.Radius &&
 		l.CornerShapes == o.CornerShapes &&
 		sameSlice(l.Shadows, o.Shadows) &&
