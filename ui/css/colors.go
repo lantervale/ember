@@ -160,6 +160,8 @@ func (p colourParser) read(c Component, inner bool) (colour, error) {
 			return p.colorFunction(c.Args)
 		case "color-mix":
 			return p.mix(c.Args)
+		case fnContrastColor:
+			return p.contrast(c.Args)
 		case kwAlpha:
 			return p.alphaFunction(c.Args)
 		case fnColorLayers:

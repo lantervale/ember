@@ -536,7 +536,9 @@ const (
 // names any, are the names of the lines round its Tracks, one more than
 // them, its last and first meeting on one line between two repetitions.
 type TrackRepeat struct {
-	Count         int
+	Count int
+	// Repeated is an entry written as a repeat(), one of a count of 1 too.
+	Repeated      bool
 	Tracks        []Track
 	Names         [][]string
 	Before, After []string
@@ -1126,6 +1128,9 @@ type Text struct {
 	// starts in from its edge, out when negative; a percentage is of the
 	// block's width.
 	TextIndent Length
+	// IndentHanging and IndentEachLine are text-indent's hanging and
+	// each-line; nothing lays them out yet.
+	IndentHanging, IndentEachLine bool
 	// PlaceholderColor is the color of the element's ::placeholder, set
 	// when HasPlaceholder is (a ::placeholder rule matched).
 	PlaceholderColor color.Color

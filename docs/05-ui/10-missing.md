@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 51 |
+| [Text](#text) | 50 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 32 |
+| [Layout](#layout) | 33 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 8 |
-| [Styles](#styles) | 91 |
+| [Styles](#styles) | 92 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -49,7 +49,6 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `text-spacing-trim` and `text-autospace` in an open select's list | spaced as the select's text, not compared: Chrome on macOS shows it as a native menu no screenshot takes ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
 | a closing bracket a line would overflow by, in an element of its own or before the text of another element | drawn whole and the line broken before its word, where Chrome 158 trims it to fit and breaks after it (measured in Chrome 158 alone; 158 also trims one at the content's end, which ui does, [decision 0187](../99-decisions/0187-han-punctuation-is-trimmed-by-halt-and-autospace-is-room-after-a-character.md)) |
 | a face with `chws` and a pair of punctuation in two faces or two sizes | spaced by Chrome's rules and `halt`, where Chrome shapes each face's run apart; no machine face here has `chws` (Hiragino, PingFang UI), so the face's own spacing is compared in a stand-in alone ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
-| a closing bracket a line would overflow by, in an element of its own or before the text of another element | drawn whole and the line broken before its word, where Chrome 158 trims it to fit and breaks after it (measured in Chrome 158 alone; 158 also trims one at the content's end, which ui does, [decision 0187](../99-decisions/0187-han-punctuation-is-trimmed-by-halt-and-autospace-is-room-after-a-character.md)) |
 | `line-break: loose` in Chinese, Japanese and Korean, round prefixes and postfixes beyond those measured | `＄` `￥` `€` and `％` `°` `℃` `‰` `′` `″` `￠` break as Chrome breaks them; ICU's other full-width prefixes and postfixes (`￡`, `￦`…) break as under `normal` |
 | a `word-spacing` or `letter-spacing` so far below zero that a run of text ends left of its start | the run's box is empty at its start, as Chrome's, but what follows on the line starts where the run's glyphs end, left of it, where Chrome starts it at the run's start; a block sized by such text can differ from Chrome's by a glyph |
 | a line that fits only broken inside a ligature of an element's text that doesn't start it (`o<span>ffi</span>` or `بلا<span>لا</span>` under `word-break: break-all` or `overflow-wrap: anywhere`) | the ligature kept whole and the line overflowing, where Chrome breaks inside it and reshapes the line's end ([decision 0197](../99-decisions/0197-text-right-to-left-and-sideways-is-shaped-as-one-and-a-reshaped-end-keeps-its-joins.md)) |
@@ -178,6 +177,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | Missing | Today |
 |---|---|
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
+| `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
 | lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
 | a `br` with nothing but white space and floats after it | has no box (`Box()` is empty), where Chrome gives it one on its line |
 | a line of `sans-serif`, `serif` or `monospace` text in the Chrome suites | drawn with Go and Go Mono, where Chrome on macOS draws the machine's Helvetica, Times and Courier, its ascent widened by 15%: a baseline a point below Chrome's at 16, 20 or 24 px, alike at 12 and 32; a line of a face both draw matches Chrome's to the layout unit (decision 0217) |
@@ -294,6 +294,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
+| a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
 | a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
