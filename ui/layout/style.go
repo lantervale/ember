@@ -247,6 +247,9 @@ func minMaxLength(l style.Length, smallest float32) style.Length {
 	if !l.Sized || l.Kind != style.Auto {
 		return l
 	}
+	if l.Calc != (style.Length{}).Calc {
+		return style.Length{Kind: style.Fixed, Px: calcOfSize(l, smallest, none)}
+	}
 	px := l.Px + l.Scale*smallest
 
 	return style.Length{Kind: style.Fixed, Px: px, Percent: l.Percent, IsPercent: l.IsPercent}

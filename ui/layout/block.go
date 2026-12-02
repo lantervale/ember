@@ -344,7 +344,21 @@ func sizedLength(l style.Length, v, adj, parent float32) float32 {
 	if !l.Sized || l.Kind == style.Fixed {
 		return v
 	}
+	if l.Calc != (style.Length{}).Calc {
+		return calcOfSize(l, v-adj, parent) + adj
+	}
 	return l.Scale*(v-adj) + l.Px + l.Percent*or(parent, 0)/100 + adj
+}
+
+// calcOfSize is the calculation a calc-size() keeps, worked with size, its
+// basis's size in the box its box-sizing names, and percentages of parent.
+func calcOfSize(l style.Length, size, parent float32) float32 {
+	c := l.Calc.Value()
+	v, _ := c.AtAnchors(or(parent, 0), func(fn style.AnchorFn) (float32, bool) {
+		return size, fn.Name == style.CalcSizeName
+	})
+
+	return v
 }
 
 func renderedLegend(n *node, items []*blockItem) *blockItem {

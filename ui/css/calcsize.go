@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unique"
 
 	"github.com/lantervale/ember/ui/internal/style"
 )
@@ -61,6 +62,45 @@ func substituteSize(cs []Component, px float64) []Component {
 		}
 	}
 	return out
+}
+
+// bentOnSize reports a calculation that is no line through size: size in
+// a math function but calc(), which only a calculation layout works out
+// whole reads right.
+func bentOnSize(cs []Component) bool {
+	for _, c := range cs {
+		if c.Kind == Function && !strings.EqualFold(c.Text, fnCalc) && mentionsSize(c.Args) {
+			return true
+		}
+		if bentOnSize(c.Args) {
+			return true
+		}
+	}
+	return false
+}
+
+// sizeAsTerm is a calculation with size the anchor-size() of
+// style.CalcSizeName, which layout answers with the basis's size.
+func sizeAsTerm(cs []Component) []Component {
+	out := make([]Component, len(cs))
+	for i, c := range cs {
+		switch {
+		case isWord(c, "size"):
+			out[i] = Component{Token: Token{Kind: Function, Text: style.CalcSizeName}}
+		case len(c.Args) > 0:
+			c.Args = sizeAsTerm(c.Args)
+			out[i] = c
+		default:
+			out[i] = c
+		}
+	}
+	return out
+}
+
+// sizeTerm is the size of a calc-size() as a term of its calculation.
+func sizeTerm() Dim {
+	t := mathTerm{factor: 1, op: style.CalcAnchorSize, anchor: style.AnchorFn{Size: true, Name: style.CalcSizeName}}
+	return Dim{typ: typeLength, pct: true, terms: []mathTerm{t}}
 }
 
 func mentionsSize(cs []Component) bool {
@@ -122,6 +162,11 @@ func (x *ctx) calcSize(c Component) style.Length {
 	if !ok {
 		return style.Length{}
 	}
+	if bentOnSize(calc) && basis.Kind == Ident && !isWord(basis, "any") {
+		b := x.length(basis)
+		kept := x.length(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: sizeAsTerm(calc)})
+		return style.Length{Kind: b.Kind, Sized: true, Calc: kept.Calc}
+	}
 	zero, one := x.length(withSize(calc, 0)), x.length(withSize(calc, 1))
 	scale := one.Px - zero.Px
 	rest := style.Length{Kind: style.Fixed, Px: zero.Px, Percent: zero.Percent, IsPercent: zero.IsPercent}
@@ -140,6 +185,10 @@ func (x *ctx) calcSize(c Component) style.Length {
 		// its kind: it interpolates with lengths alone
 		return style.Length{Kind: style.Fixed, Sized: true, Px: scale*b.Px + rest.Px,
 			Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
+	}
+	if keepsCalc(b) {
+		line := style.Length{Sized: true, Px: rest.Px, Percent: rest.Percent}
+		return summedSizes(b.Kind, b, line, float64(scale), 1)
 	}
 	return style.Length{Kind: b.Kind, Sized: true, Scale: scale * b.Scale, Px: scale*b.Px + rest.Px,
 		Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
@@ -191,6 +240,9 @@ func lerpSizes(a, b style.Length, t float32, keywords bool) (style.Length, bool)
 	if !oka || !okb || !sa.Sized && !sb.Sized {
 		return a, false
 	}
+	if keepsCalc(sa) || keepsCalc(sb) {
+		return summedSizes(basis, sa, sb, float64(1-t), float64(t)), true
+	}
 	return style.Length{Kind: basis, Sized: true, Scale: lerpf(sa.Scale, sb.Scale, t),
 		Px: lerpf(sa.Px, sb.Px, t), Percent: lerpf(sa.Percent, sb.Percent, t),
 		IsPercent: sa.IsPercent || sb.IsPercent}, true
@@ -217,6 +269,33 @@ func sizeProp(get func(*style.Computed) *style.Length) prop {
 	return p
 }
 
+// keepsCalc reports a calc-size() that keeps its calculation whole.
+func keepsCalc(l style.Length) bool { return l.Sized && l.Calc != (style.Length{}).Calc }
+
+// sizeCalc is a calc-size()'s calculation as a Calc of its size: the one it
+// keeps, or its line's terms.
+func sizeCalc(l style.Length) style.Calc {
+	if keepsCalc(l) {
+		return l.Calc.Value()
+	}
+	size := style.AnchorFn{Size: true, Name: style.CalcSizeName}
+
+	return style.NewCalc([]style.CalcStep{
+		{Op: style.CalcPush, Px: float64(l.Px), Percent: float64(l.Percent)},
+		{Op: style.CalcAnchorSize, Anchor: size},
+		{Op: style.CalcScale, Px: float64(l.Scale)},
+		{Op: style.CalcSum, N: 2},
+	})
+}
+
+// summedSizes is fa times a and fb times b, calc-size()s of basis, one
+// keeping its calculation: a calc-size() keeping their sum.
+func summedSizes(basis style.LengthKind, a, b style.Length, fa, fb float64) style.Length {
+	sum := style.SumCalcs([]style.Calc{sizeCalc(a), sizeCalc(b)}, []float64{fa, fb})
+
+	return style.Length{Kind: basis, Sized: true, Calc: unique.Make(sum)}
+}
+
 // addSizes sums two sizes, through calc-size() where either is one or a
 // sizing keyword: both of one basis, or one a length-percentage.
 func addSizes(a, b style.Length) (style.Length, bool) {
@@ -231,6 +310,9 @@ func addSizes(a, b style.Length) (style.Length, bool) {
 	sb, okb := asSized(b, basis, true)
 	if !oka || !okb {
 		return a, false
+	}
+	if keepsCalc(sa) || keepsCalc(sb) {
+		return summedSizes(basis, sa, sb, 1, 1), true
 	}
 
 	return style.Length{Kind: basis, Sized: true, Scale: sa.Scale + sb.Scale, Px: sa.Px + sb.Px,
