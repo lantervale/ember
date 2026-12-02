@@ -113,8 +113,8 @@ func (n *node) contain(in input) input {
 		ratio := n.containedRatio()
 		adj := boxSizingAdjustment(st, pb.sum())
 		styled = resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj)
-		minSize = stretched(resolveSize(st.MinSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
-		maxSize = stretched(resolveMax(st.MaxSize, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
+		minSize = stretched(resolveMinSize(st, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
+		maxSize = stretched(resolveMaxSize(st, in.parent).mAdd(adj), st.MaxSize, st, in.parent)
 	}
 	empty := in.known.or(styled).or(intrinsic).mClamp(minSize, maxSize).mMax(inset)
 	if axes.w && !some(in.known.w) {

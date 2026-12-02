@@ -199,16 +199,57 @@ func outOfFlow(p style.Position) bool { return p == style.Absolute || p == style
 
 // stretched is sz with each axis whose length in s is stretch the room cb leaves less
 // st's margins, a border-box size whatever box-sizing says: none where cb's is unknown.
+// A calc-size() of stretch is worked on that room.
 func stretched(sz size, s style.Size[style.Length], st *style.Computed, cb size) size {
+	pb := edges(st.Padding, cb.w).add(borders(st)).sum()
+	adj := boxSizingAdjustment(st, pb)
 	if s.Width.Kind == style.Stretch {
 		m := resolveOrZero(st.Margin.Left, cb.w) + resolveOrZero(st.Margin.Right, cb.w)
-		sz.w = mMax(mSub(cb.w, m), 0)
+		room := mMax(mSub(cb.w, m), 0)
+		sz.w = sizedLength(s.Width, room, adj.w, cb.w)
 	}
 	if s.Height.Kind == style.Stretch {
 		m := resolveOrZero(st.Margin.Top, cb.w) + resolveOrZero(st.Margin.Bottom, cb.w)
-		sz.h = mMax(mSub(cb.h, m), 0)
+		room := mMax(mSub(cb.h, m), 0)
+		sz.h = sizedLength(s.Height, room, adj.h, cb.h)
 	}
 	return sz
+}
+
+// resolveMinSize is st's min-width and min-height against basis.
+func resolveMinSize(st *style.Computed, basis size) size {
+	return resolveSize(minMaxLengths(st.MinSize, st, basis), basis)
+}
+
+// resolveMaxSize is st's max-width and max-height against basis, none
+// where there is no limit.
+func resolveMaxSize(st *style.Computed, basis size) size {
+	return resolveMax(minMaxLengths(st.MaxSize, st, basis), basis)
+}
+
+// minMaxLengths is a min or max size as layout resolves it against basis:
+// a calc-size() of auto worked on the smallest box st can have, its
+// padding and border, as an auto minimum is nothing.
+func minMaxLengths(s style.Size[style.Length], st *style.Computed, basis size) style.Size[style.Length] {
+	pb := edges(st.Padding, basis.w).add(borders(st)).sum()
+	adj := boxSizingAdjustment(st, pb)
+	smallest := pb.mSub(adj)
+
+	return style.Size[style.Length]{
+		Width:  minMaxLength(s.Width, smallest.w),
+		Height: minMaxLength(s.Height, smallest.h),
+	}
+}
+
+// minMaxLength is l with a calc-size() of auto worked on smallest, the
+// size its box has with no content, in the box box-sizing names.
+func minMaxLength(l style.Length, smallest float32) style.Length {
+	if !l.Sized || l.Kind != style.Auto {
+		return l
+	}
+	px := l.Px + l.Scale*smallest
+
+	return style.Length{Kind: style.Fixed, Px: px, Percent: l.Percent, IsPercent: l.IsPercent}
 }
 
 // stretchedTo is sz with each axis whose length in s is stretch fit, the
