@@ -1,0 +1,41 @@
+//go:build chrome
+
+package layout_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+func TestContentKeywordMinAndMaxSizesOfEveryBoxLayOutAsChrome(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+.box { background: #ddd; }
+.float { float: left; clear: left; }
+.inline { display: inline-block; }
+.flex { display: flex; }
+.grid { display: grid; grid-template-columns: 300px; }
+.cb { position: relative; height: 60px; }
+.abs { position: absolute; top: 0; left: 0; }
+`))
+	limits := []string{"width: 20px; min-width: max-content", "max-width: min-content",
+		"width: 20px; min-width: calc-size(max-content, size + 10px)", "height: 4px; min-height: max-content",
+		"height: 4px; min-height: calc-size(min-content, size + 6px)"}
+	for _, s := range limits {
+		item := func() *ui.Node { return ui.Div(ui.Class("box"), ui.Style(s), ui.Text("Two words here")) }
+		floated := item()
+		floated.Append()
+		d.Body().Append(
+			ui.Div(ui.Div(ui.Class("box", "float"), ui.Style(s), ui.Text("Two words here"))),
+			ui.Div(ui.Span(ui.Class("box", "inline"), ui.Style(s), ui.Text("Two words here"))),
+			ui.Div(ui.Class("flex"), item()),
+			ui.Div(ui.Class("grid"), ui.Div(ui.Class("box"), ui.Style(s+"; justify-self: start"), ui.Text("Two words here"))),
+			ui.Div(ui.Class("cb"), ui.Div(ui.Class("box", "abs"), ui.Style(s), ui.Text("Two words here"))),
+			ui.Div(item()),
+		)
+	}
+	r := chrome.Match(t, d, geom.V2(800, 1600))
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}
