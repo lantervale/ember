@@ -1596,8 +1596,30 @@ func field[T any](get func(*style.Computed) *T, set func(x *ctx, v []Component) 
 	}
 }
 
-func keyword[T any](get func(*style.Computed) *T, m map[string]T) prop {
-	return field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+func keyword[T comparable](get func(*style.Computed) *T, m map[string]T) prop {
+	p := field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+	p.anim.text = keywordText(get, m)
+	return p
+}
+
+// keywordText writes a keyword longhand while an animation or a
+// transition moves it: the one keyword of m its value is, "" where none
+// or several are, the declared value then read.
+func keywordText[T comparable](get func(*style.Computed) *T, m map[string]T) func(s *style.Computed) string {
+	return func(s *style.Computed) string {
+		value := *get(s)
+		found := ""
+		for word, v := range m {
+			if v != value {
+				continue
+			}
+			if found != "" {
+				return ""
+			}
+			found = word
+		}
+		return found
+	}
 }
 
 func lengthField(get func(*style.Computed) *style.Length, how interp[style.Length]) prop {
