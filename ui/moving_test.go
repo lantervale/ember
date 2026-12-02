@@ -408,3 +408,32 @@ func TestABorderImageSliceIsTheTransitionsValueWhileItRuns(t *testing.T) {
 		assert.Equal(t, c.want, value, c.from+" to "+c.to)
 	}
 }
+
+func TestABorderImageOutsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
+	cases := []struct{ from, to, want string }{
+		{"0", "4", "2"},
+		{"10px 2", "20px 4", "15px 3"},
+	}
+	for _, c := range cases {
+		box := ui.Div(ui.Style("border-image-outset: " + c.from))
+		d := ui.NewDocument()
+		d.Body().Append(box)
+		d.Layout(geom.V2(800, 600))
+
+		box.SetStyle("border-image-outset: " + c.to + "; transition: border-image-outset 100s linear -50s")
+		value, _ := d.ComputedValue(box, "border-image-outset")
+
+		assert.Equal(t, c.want, value, c.from+" to "+c.to)
+	}
+}
+
+func TestAStillBorderImageOutsetIsItsLengthsAndNumbers(t *testing.T) {
+	box := ui.Div(ui.Style("border-image-outset: 1em 2 2"))
+	d := ui.NewDocument()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "border-image-outset")
+
+	assert.Equal(t, "16px 2 2", value)
+}

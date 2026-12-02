@@ -446,9 +446,12 @@ func (p *painter) decorate(e entry, alpha float32) {
 			}
 		}
 		if tex, k := p.borderImage(st.BorderImage, st); tex != nil {
+			out := outsets(st.BorderImageOutset, st.Border)
+			grown := p.snap(geom.Rect{X: r.X - out.Left, Y: r.Y - out.Top, W: r.W + out.Left + out.Right,
+				H: r.H + out.Top + out.Bottom})
 			slice := slicePixels(st.BorderImage.Slice, tex, k)
-			widths := imageWidths(r, st.BorderImageWidth, st.Border, slicePoints(slice, k))
-			p.picture(r, tex, slice, widths, st.BorderImageRepeat, st.BorderImage.Fill, alpha)
+			widths := imageWidths(grown, st.BorderImageWidth, st.Border, slicePoints(slice, k))
+			p.picture(grown, tex, slice, widths, st.BorderImageRepeat, st.BorderImage.Fill, alpha)
 		} else if gap, ok := legendGap(b, e.at); ok {
 			for _, clip := range around(r, p.snap(gap)) {
 				p.s.PushClip(clip)

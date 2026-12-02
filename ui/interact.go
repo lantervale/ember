@@ -540,6 +540,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	d.states()
 	d.syncControls()
 	d.animationEvents()
+	d.transitionEvents()
 	changed := dom.Data(d.html).Dirty != 0
 	if w := c.World(); w != nil {
 		// A callback may raise events of its own (a back closing a
@@ -618,6 +619,21 @@ func emitPointer(w *world.World, e any) {
 	case PointerMoved:
 		world.Emit(w, e)
 	case PointerReleased:
+		world.Emit(w, e)
+	default:
+		emitTransition(w, e)
+	}
+}
+
+func emitTransition(w *world.World, e any) {
+	switch e := e.(type) {
+	case TransitionRan:
+		world.Emit(w, e)
+	case TransitionStarted:
+		world.Emit(w, e)
+	case TransitionEnded:
+		world.Emit(w, e)
+	case TransitionCanceled:
 		world.Emit(w, e)
 	}
 }

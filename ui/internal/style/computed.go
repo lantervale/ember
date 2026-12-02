@@ -1681,6 +1681,10 @@ type Look struct {
 	// BorderImageWidth is border-image-width: how thick the border image's
 	// edges are drawn, side by side.
 	BorderImageWidth Sides[ImageWidth]
+	// BorderImageOutset is border-image-outset: how far past the border box
+	// the border image is drawn, side by side, lengths or times the border's
+	// width.
+	BorderImageOutset Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
 	Radius Corners[Size[Length]]
 	// CornerShapes are corner-shape: each corner's superellipse exponent,

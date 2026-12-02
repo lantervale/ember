@@ -54,3 +54,56 @@ func (d *Document) animationEvents() {
 		d.events = append(d.events, ev)
 	}
 }
+
+// TransitionRan is a transition of Node's longhand Property made, as the
+// DOM's transitionrun: Elapsed is how far into it a negative delay puts
+// it.
+type TransitionRan struct {
+	Node     *Node
+	Property string
+	Elapsed  float32
+}
+
+// TransitionStarted is a transition of Node past its delay, as
+// transitionstart.
+type TransitionStarted struct {
+	Node     *Node
+	Property string
+	Elapsed  float32
+}
+
+// TransitionEnded is a transition of Node over, as transitionend:
+// Elapsed is its duration.
+type TransitionEnded struct {
+	Node     *Node
+	Property string
+	Elapsed  float32
+}
+
+// TransitionCanceled is a transition of Node stopped before its end, as
+// transitioncancel: replaced by another, its value back, the element
+// display: none or taken out.
+type TransitionCanceled struct {
+	Node     *Node
+	Property string
+	Elapsed  float32
+}
+
+// transitionEvents queues what the transitions did since the last frame,
+// to be emitted with the Document's other events.
+func (d *Document) transitionEvents() {
+	for _, e := range d.trans.TransitionEvents() {
+		var ev any
+		switch e.Kind {
+		case css.TransitionRun:
+			ev = TransitionRan{e.Node, e.Property, e.Elapsed}
+		case css.TransitionStart:
+			ev = TransitionStarted{e.Node, e.Property, e.Elapsed}
+		case css.TransitionEnd:
+			ev = TransitionEnded{e.Node, e.Property, e.Elapsed}
+		case css.TransitionCancel:
+			ev = TransitionCanceled{e.Node, e.Property, e.Elapsed}
+		}
+		d.events = append(d.events, ev)
+	}
+}
