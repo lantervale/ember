@@ -169,6 +169,9 @@ func specified(name string, v []Component) string {
 	if name == propContain {
 		return specifiedContain(v)
 	}
+	if name == propClipMargin {
+		return specifiedClipMargin(v)
+	}
 	var b strings.Builder
 	space := false
 	for _, c := range v {

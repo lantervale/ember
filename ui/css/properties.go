@@ -80,6 +80,7 @@ var properties = map[string]property{
 	"-webkit-box-flex": {initial: "0"}, "-webkit-box-ordinal-group": {initial: "1"},
 	"overflow-x": {initial: "visible"}, "overflow-y": {initial: "visible"},
 	propContain:           {initial: "none"},
+	propClipMargin:        {initial: "0px"},
 	propContentVisibility: {initial: "visible"},
 	"position":            {initial: "static"},
 	"float":               {initial: "none"}, "clear": {initial: "none"}, propInitialLetter: {initial: "normal"},
