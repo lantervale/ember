@@ -227,6 +227,9 @@ func specifiedComponent(name string, c Component) string {
 		if fn == fnAnchor || fn == fnAnchorSize {
 			args = nameFirst(args)
 		}
+		if fn == fnColorLayers {
+			args = withoutNormalMode(args)
+		}
 		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
