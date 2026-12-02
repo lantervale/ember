@@ -233,6 +233,9 @@ func specifiedComponent(name string, c Component) string {
 		if fn == fnAnchor || fn == fnAnchorSize {
 			args = nameFirst(args)
 		}
+		if fn == fnColorMix {
+			args = mixArgsWritten(args)
+		}
 		if fn == fnColorLayers {
 			args = withoutNormalMode(args)
 		}
