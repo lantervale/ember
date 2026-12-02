@@ -535,8 +535,10 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 		border:    border,
 		margin:    resolvedMargin,
 	}
-	contribution := overflowContribution(point{x - paddingBoxInset.l, y - paddingBoxInset.t},
-		final, out.overflow.rect, border, st.Overflow, n, container, resolvedMargin)
+	at := point{x - paddingBoxInset.l, y - paddingBoxInset.t}
+	contribution := overflowContribution(at, final, out.overflow.rect, border, st.Overflow, n, container,
+		resolvedMargin)
+	contribution = contribution.union(inFlowBounds(n, at, final, container, resolvedMargin))
 	return contribution, yWithout, final.h, childFirstBaseline(out.firstBaseline, final.h, st.Overflow.Height),
 		childLastAlignedBaseline(out, final.h, st.Overflow.Height)
 }
