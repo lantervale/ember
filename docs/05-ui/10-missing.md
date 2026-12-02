@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 47 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
+| [Text](#text) | 48 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 30 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 6 |
-| [Styles](#styles) | 90 |
+| [Styles](#styles) | 91 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -56,6 +56,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| `background-blend-mode`, `text-justify` and `text-underline-position` of a `::first-line` or a `::first-letter` | computed, as `getComputedStyle` reads them; the line or the letter not drawn by them, nor compared with Chrome's |
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
@@ -126,6 +127,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | `counter(list-item)` in a reversed `ol` with no `start`, or on an item with a `value`, once Chrome counts again | as Chrome first counts: from 1 down, the value numbering the marker alone; Chrome counting again (its comparison harness naming each `::before`, a `@counter-style` in use, at times a font landing) resets the counter to one over the number of items and an item's value as a counter of the item's own, so a page shows either |
 | a list item holding only blocks without a line, an empty `p` say | no outside marker and no line, where Chrome gives the item the marker's line, as it does an empty item, and puts room under it |
 | a list item's inside marker at its min-content width | kept on one line with what follows it, where Chrome breaks after the marker's trailing space (a shrunk flex item of a list) |
+| a `::marker`'s `direction`, `unicode-bidi`, `text-combine-upright`, `hyphens`, `line-break`, `word-break` and `tab-size` | computed, as `getComputedStyle` reads them; the marker's text is not laid out by them, nor compared with Chrome's |
 | a counter style's text in a font of its own, and its glyphs a face lacks | the complex predefined styles write their CJK, Korean and Ethiopic characters through the face's fallbacks, which ui has none of unless `ui.SystemFonts()` finds them |
 
 ## Layout
@@ -225,7 +227,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks, `clip-path`…) | replaces, where Chrome adds |
-| `animation-timeline`, `animation-range`, animations of `::marker` and `::placeholder`, the animation objects of a page's script | not read |
+| `animation-timeline`, `animation-range`, animations of `::placeholder`, the animation objects of a page's script | not read |
+| animations of `::marker`, `::first-line` and `::first-letter` | their `animation-*` properties computed, as `getComputedStyle` reads them, but no animation runs on a pseudo-element: what it would move keeps its value |
 | `path()` transitioning to another `path()` with the same commands | flips half way; Chrome moves each point |
 
 ### Fonts
