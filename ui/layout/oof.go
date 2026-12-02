@@ -357,6 +357,10 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		sizedW := sizedLength(st.Size.Width, final.w, adj.w, area.w)
 		final.w = mClamp(sizedW, minSize.w, maxSize.w)
 	}
+	if st.Size.Height.Sized {
+		sizedH := sizedLength(st.Size.Height, final.h, adj.h, area.h)
+		final.h = mClamp(sizedH, minSize.h, maxSize.h)
+	}
 
 	out := t.computeChild(n, input{
 		run:             performLayout,

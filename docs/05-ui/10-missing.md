@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 38 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 10 |
-| [Styles](#styles) | 101 |
+| [Styles](#styles) | 100 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -368,9 +368,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | Missing | Today |
 |---|---|
 | a `style()` query compared with a custom property whose value differs only in its white space (`--d: 1px  2px`) | equal, where Chrome compares the text as written |
-| `calc-size(content, …)` in `flex-basis`; a `calc-size()` cross size of a flex item; a `calc-size()` height of a table part or an absolutely positioned box; a min or max width of a content keyword (`min-content`, `max-content`, `fit-content`, or `calc-size()` of one) outside an in-flow block, and such a min or max height | `calc-size(content, …)` refused with a warning in `flex-basis`, where Chrome takes the item's content size as its basis, and a size keyword flips halfway there; such a height or width is laid out as its keyword, a width worked only in an in-flow block, a float, an inline block, a grid item, a positioned box and a flex item's main size ([decision 0268](../99-decisions/0268-calc-size-widths-are-worked-after-their-basis.md)); such a min or max size is laid out as none there |
-| a min or max size composed with `add` onto a size keyword (`max-width` underlying `100px`, from `add 100px` to `add fit-content`) | the two composed into a length, where Chrome replaces them with the keyword |
-| the contribution of a grid item whose size is `calc-size()` to an intrinsic track (`auto`, `min-content`, `max-content`) | its basis keyword's, where Chrome contributes the size worked through the calculation |
+| a min or max width of a content keyword (`min-content`, `max-content`, `fit-content`, or `calc-size()` of one) outside an in-flow block, and such a min or max height | a size keyword flips halfway there; such a height or width is laid out as its keyword, a width worked only in an in-flow block, a float, an inline block, a grid item, a positioned box and a flex item's main and cross sizes ([decision 0268](../99-decisions/0268-calc-size-widths-are-worked-after-their-basis.md)); such a min or max size is laid out as none there |
+| the row height of a grid item whose width is `calc-size()` in a `min-content` or `max-content` column | measured at the column's width before the calculation, so its text may wrap where Chrome's doesn't; its width's contribution to the column is worked through the calculation |
 | a `calc-size()` whose calculation isn't a multiple of `size` plus a length-percentage (`min(size, 100px)`) | read as the line through its values where `size` is 0 and 1 |
 | a registered `<transform-list>` interpolated between lists of other functions, a `<length-percentage>` or `<transform-function>` holding `min()` or another function over a percentage | flips halfway, and the value is unset, where Chrome interpolates the matrices and keeps the function |
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
