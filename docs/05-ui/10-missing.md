@@ -8,7 +8,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 47 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 30 |
+| [Layout](#layout) | 31 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 8 |
 | [Styles](#styles) | 90 |
 | [Windows](#windows) | 7 |
@@ -143,6 +143,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
 | past a `line-clamp`'s last line, a float inside its lines, an inline block | still drawn, where Chrome hides them |
+| `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid
 
@@ -150,12 +151,12 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 |---|---|
 | a picture of `height: 100%` in a grid item of `height: 100%` in an auto row | the item's row grows with the picture its own stretched height resolves, 3px past Chrome's row for a square picture (and its bottom margin's worth more with one), where Chrome keeps the row it sized (WPT css/css-grid/grid-items/replaced-element-015.html, which matches its reference all the same) |
 | a subgrid of columns alone aligned on its baseline in its grid's row | stands where Chrome's does, but the row is a point taller than Chrome's, which keeps the row a point short of the subgrid's bottom |
-| `justify-items: legacy left`, `legacy right`, `legacy center` | refused, where Chrome reads them; `legacy` alone computes to `normal`, as Chrome's |
 | baseline alignment across a column right to left, or of a `vertical-rl` item in a horizontal grid | made up from the item's left border edge, a `vertical-rl` item's baseline measured as a `vertical-lr` one's: not checked against Chrome |
 | a subgrid's own `repeat(auto-fill, …)` of names beside a grid's names on its lines | the grid's names stay on its lines, where Chrome drops some of them |
 | the height of a subgrid's item sizing the grid's columns, in a subgrid of columns alone whose rows are not of fixed sizes | measured against the subgrid's rows of its last layout, on no row the first time: a percentage height or an aspect ratio there counts for nothing; on rows of fixed sizes it is as Chrome's |
 | a nested subgrid of another direction or writing mode in a subgrid of columns or rows alone, its items on the outer subgrid's own tracks | their lines on those tracks are counted in the inner subgrid's frame |
-| `first baseline`, `last baseline`, `safe` and `unsafe` in `align-self`, `align-items`, `justify-self`, `justify-items` and `align-content` | the declaration dropped: an item aligns by `auto`, where Chrome reads them (an absolutely positioned box's static place in a grid, which Chrome puts at the start for `last baseline`, lands there all the same) |
+| a container laid out in lanes (CSS Grid 3: `grid-lanes-direction`, `grid-lanes-pack`, `fit-tolerance`) | the properties read, computed and `fit-tolerance` interpolated, but no container is laid out in lanes |
+| rules in the gaps of grids and flex containers (CSS Gaps: `row-rule`, `rule`, `column-rule` there, their lists and `repeat()`, `rule-break`, `rule-visibility-items`, `rule-overlap`, the rules' insets) | read, computed and interpolated as Chrome's, but only a multi-column container's column rules are drawn, by their first width, style and colour |
 
 ### Vertical writing modes
 
