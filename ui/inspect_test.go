@@ -382,3 +382,23 @@ func TestAComputedAlphaFunctionIsItsColourWithThatAlpha(t *testing.T) {
 		assert.Equal(t, c.want, got, c.written)
 	}
 }
+
+func TestAComputedContrastColourIsBlackOrWhite(t *testing.T) {
+	cases := []struct{ written, want string }{
+		{"contrast-color(white)", "#000000"},
+		{"contrast-color(black)", "#ffffff"},
+		{"contrast-color(pink)", "#000000"},
+		{"contrast-color(navy)", "#ffffff"},
+		{"contrast-color(contrast-color(white))", "#ffffff"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { background-color: " + c.written + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "background-color")
+
+		assert.Equal(t, c.want, got, c.written)
+	}
+}

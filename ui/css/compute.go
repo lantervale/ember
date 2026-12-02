@@ -2358,6 +2358,8 @@ var props = func() map[string]prop {
 			variantField(propPosition), flips[string]()),
 		propFeatures: field(func(c *style.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
+		propOpticalSizing: keyword(func(c *style.Computed) *bool { return &c.NoOpticalSizing },
+			map[string]bool{kwAuto: false, kwNone: true}),
 		propKerning: keyword(func(c *style.Computed) *style.FontKerning { return &c.Kerning }, kerningWords),
 		propFontSizeAdjust: field(func(c *style.Computed) *style.FontSizeAdjust { return &c.SizeAdjust },
 			(*ctx).fontSizeAdjust, sizeAdjusts),
@@ -2417,7 +2419,7 @@ var props = func() map[string]prop {
 			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
 				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,
 				"-webkit-right": style.BlockRight, "-webkit-center": style.BlockCenter}),
-		"text-indent": lengthField(func(c *style.Computed) *style.Length { return &c.TextIndent }, anyLength),
+		"text-indent": textIndentProp(),
 		"caption-side": keyword(func(c *style.Computed) *style.CaptionSide { return &c.CaptionSide },
 			map[string]style.CaptionSide{"top": style.CaptionTop, "bottom": style.CaptionBottom}),
 		"empty-cells": field(func(c *style.Computed) *bool { return &c.EmptyCellsHide },
@@ -2577,6 +2579,8 @@ var props = func() map[string]prop {
 			wordOf(maskComposites), flips[[]style.MaskComposite]()),
 		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.ClipPath }, clipPath,
 			clipPaths).painted(),
+		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.BorderShape }, borderShapeOf,
+			borderShapes),
 		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.ShapeOutside }, shapeOutside,
 			clipPaths),
 		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.ShapeMargin }, sizeLength),
@@ -2649,8 +2653,7 @@ var props = func() map[string]prop {
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBoxImage.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderSource: field(func(c *style.Computed) *string { return &c.MaskBorder.Image.Source },
-			imageSource, flips[string]()),
+		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }),
 		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
 			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
 			imageSlices,
@@ -3049,6 +3052,25 @@ func imageSource(x *ctx, v []Component) string {
 	return x.base.resolve(src)
 }
 
+// imageSourceField is border-image-source or mask-border-source: the
+// source of the image get reads, and its text, flipping halfway.
+func imageSourceField(get func(*style.Computed) *style.Image) prop {
+	return prop{
+		set: func(x *ctx, v []Component) {
+			img := get(x.c)
+			img.Source = imageSource(x, v)
+			img.Text = x.imageText(v)
+		},
+		inherit: func(dst, src *style.Computed) {
+			from := get(src)
+			to := get(dst)
+			to.Source = from.Source
+			to.Text = from.Text
+		},
+		anim: anim{kind: discrete},
+	}
+}
+
 func (x *ctx) backgroundSize(v []Component) style.BackgroundSize {
 	v = items(v)
 	switch {
@@ -3357,7 +3379,7 @@ func (x *ctx) tracks(v []Component) []style.TrackRepeat {
 			continue
 		}
 		args := items(c.Args)
-		r := style.TrackRepeat{Count: int(args[0].Num), Before: before}
+		r := style.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
 		before = nil
 		switch {
 		case isWord(args[0], "auto-fill"):
