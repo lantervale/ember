@@ -565,3 +565,46 @@ func pathArgs(c *style.ClipPath) string {
 	}
 	return data
 }
+
+// addClip is b added to a, two basic shapes alike, value by value: a
+// circle's or an ellipse's radii and centre, an inset's sides and
+// corners, a polygon's points. Any other two do not add, and b replaces a.
+func addClip(a, b style.ClipPath, _ bool) (style.ClipPath, bool) {
+	addable := a.Shape == style.ShapeInset || a.Shape == style.ShapeCircle ||
+		a.Shape == style.ShapeEllipse || a.Shape == style.ShapePolygon
+	if !addable || !shapesAlike(&a, &b) {
+		return b, false
+	}
+	sum := lerpClip(&a, &b, 1)
+	sum.Inset = style.Sides[style.Length]{
+		Top:    plus(a.Inset.Top, b.Inset.Top),
+		Right:  plus(a.Inset.Right, b.Inset.Right),
+		Bottom: plus(a.Inset.Bottom, b.Inset.Bottom),
+		Left:   plus(a.Inset.Left, b.Inset.Left),
+	}
+	sum.Round = style.Corners[style.Size[style.Length]]{
+		TopLeft:     plusSize(a.Round.TopLeft, b.Round.TopLeft),
+		TopRight:    plusSize(a.Round.TopRight, b.Round.TopRight),
+		BottomRight: plusSize(a.Round.BottomRight, b.Round.BottomRight),
+		BottomLeft:  plusSize(a.Round.BottomLeft, b.Round.BottomLeft),
+	}
+	for i := range sum.Radius {
+		if a.Radius[i].Side == style.RadiusLength {
+			sum.Radius[i].Length = plus(a.Radius[i].Length, b.Radius[i].Length)
+		}
+	}
+	sum.At = [2]style.Length{plus(a.At[0], b.At[0]), plus(a.At[1], b.At[1])}
+	for i := range sum.Points {
+		sum.Points[i] = [2]style.Length{plus(a.Points[i][0], b.Points[i][0]), plus(a.Points[i][1], b.Points[i][1])}
+	}
+	return sum, true
+}
+
+func plus(a, b style.Length) style.Length {
+	sum, _ := addLength(a, b)
+	return sum
+}
+
+func plusSize(a, b style.Size[style.Length]) style.Size[style.Length] {
+	return style.Size[style.Length]{Width: plus(a.Width, b.Width), Height: plus(a.Height, b.Height)}
+}
