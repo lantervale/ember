@@ -367,6 +367,10 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		parent:          area,
 		avail:           availSpace,
 	})
+	if hasContentLimit(st) {
+		// its content-keyword min and max sizes are kept by its own layout
+		final = out.size
+	}
 	hm := h.resolveMargins(final.w)
 	vm := v.resolveMargins(final.h)
 	gutter := scrollbarGutter(st)

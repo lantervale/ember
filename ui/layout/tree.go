@@ -279,7 +279,10 @@ type node struct {
 	// inline is the text the node lays out in lines, when its content is inline.
 	inline *inlineContent
 
-	cache     cache
+	cache cache
+	// limiting is set while the node's content-keyword min and max sizes
+	// are measured, which lays it out without them.
+	limiting  bool
 	unrounded placed
 	final     placed
 	absolute  point

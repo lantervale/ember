@@ -535,6 +535,9 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 		padding := edges(st.Padding, c.nodeInnerSize.w)
 		border := k.borders()
 		adj := boxSizingAdjustment(st, padding.add(border).sum())
+		minSize := stretched(resolveMinSize(st, percentBasis).mAdd(adj), st.MinSize, st, percentBasis)
+		maxSize := stretched(resolveMaxSize(st, percentBasis).mAdd(adj), st.MaxSize, st, percentBasis)
+		minSize, maxSize = t.withContentLimits(k, minSize, maxSize, percentBasis)
 		it := &all[i]
 		*it = flexItem{
 			node:  k,
@@ -543,8 +546,8 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 				percentBasis),
 			sizeStyle:      st.Size,
 			compressed:     compressedSize(k, adj),
-			minSize:        stretched(resolveMinSize(st, percentBasis).mAdd(adj), st.MinSize, st, percentBasis),
-			maxSize:        stretched(resolveMaxSize(st, percentBasis).mAdd(adj), st.MaxSize, st, percentBasis),
+			minSize:        minSize,
+			maxSize:        maxSize,
 			aspectRatio:    ratio,
 			margin:         edges(st.Margin, c.nodeInnerSize.w),
 			marginIsAuto:   autoMargins(st),
