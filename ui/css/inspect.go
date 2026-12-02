@@ -439,6 +439,9 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 		switch {
 		case kw == kwInherit, kw == kwUnset && properties[name].inherited:
 			inherited = append(inherited, name)
+		case borderSides[name] != nil:
+			width := borderSides[name](c)
+			out[name] = cascadedValue{text: pixels(float64(width)), declared: kw == ""}
 		case kw != "" && isAlignLonghand(name):
 			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
@@ -704,6 +707,11 @@ func (x *ctx) computedText(name string, v []Component) string {
 	if name == propPositionArea {
 		return areaText(v, true)
 	}
+	if len(v) == 1 && v[0].Kind == Ident {
+		if width, ok := keywordWidth(name, v[0].Text); ok {
+			return width
+		}
+	}
 	return x.written(zeroAsLength(name, v))
 }
 
@@ -714,7 +722,50 @@ func initialText(name string) string {
 	if initial == "0" && takesLength(name) {
 		return "0px"
 	}
+	if width, ok := keywordWidth(name, initial); ok {
+		return width
+	}
 	return initial
+}
+
+// borderSides read each physical border width, top, right, bottom and
+// left as border-width names them, as used: 0 where its style is none,
+// as Chrome computes it.
+//
+//nolint:gochecknoglobals // lookup table
+var borderSides = func() map[string]func(*style.Computed) float32 {
+	sides := []func(*style.Computed) float32{
+		func(c *style.Computed) float32 { return c.Border.Top },
+		func(c *style.Computed) float32 { return c.Border.Right },
+		func(c *style.Computed) float32 { return c.Border.Bottom },
+		func(c *style.Computed) float32 { return c.Border.Left },
+	}
+	out := map[string]func(*style.Computed) float32{}
+	for i, name := range shorthands["border-width"] {
+		out[name] = sides[i]
+	}
+	return out
+}()
+
+// widthKeywords are the lengths thin, medium and thick compute to.
+//
+//nolint:gochecknoglobals // lookup table
+var widthKeywords = map[string]string{"thin": "1px", kwMedium: "3px", "thick": "5px"}
+
+// ruleWidths are the line widths besides a border's.
+//
+//nolint:gochecknoglobals // lookup table
+var ruleWidths = map[string]bool{propOutlineWidth: true, propColumnRuleWidth: true, propRowRuleWidth: true}
+
+// keywordWidth is the length a width keyword word computes to for the
+// line width longhand name, false for another word or longhand.
+func keywordWidth(name, word string) (string, bool) {
+	border := strings.HasPrefix(name, "border-") && strings.HasSuffix(name, "-width") && name != propBorderImageWidth
+	if !border && !ruleWidths[name] {
+		return "", false
+	}
+	width, ok := widthKeywords[strings.ToLower(word)]
+	return width, ok
 }
 
 // zeroAsLength is v with a bare 0 given as 0px where the longhand name
