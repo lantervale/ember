@@ -361,3 +361,24 @@ func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
 		assert.Equal(t, c.want, got, c.relative)
 	}
 }
+
+func TestAComputedAlphaFunctionIsItsColourWithThatAlpha(t *testing.T) {
+	cases := []struct{ written, want string }{
+		{"alpha(from red / 0.5)", "color(srgb 1 0 0 / 0.5)"},
+		{"alpha(from rebeccapurple / 1)", "color(srgb 0.4 0.2 0.6)"},
+		{"alpha(from red / 50%)", "color(srgb 1 0 0 / 0.5)"},
+		{"alpha(from rgba(0, 0, 255, 0.5) / calc(alpha * 0.5))", "color(srgb 0 0 1 / 0.25)"},
+		{"alpha(from color(display-p3 1 0 0) / 0.5)", "color(display-p3 1 0 0 / 0.5)"},
+		{"alpha(from lab(50 20 30) / none)", "lab(50 20 30 / none)"},
+	}
+	for _, c := range cases {
+		doc := ui.NewDocument(ui.CSS("#t { color: " + c.written + " }"))
+		target := ui.Div(ui.ID("t"))
+		doc.Body().Append(target)
+		doc.Layout(geom.V2(320, 200))
+
+		got, _ := doc.ComputedValue(target, "color")
+
+		assert.Equal(t, c.want, got, c.written)
+	}
+}
