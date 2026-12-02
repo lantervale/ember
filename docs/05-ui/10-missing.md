@@ -9,7 +9,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 47 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 30 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 5 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 6 |
 | [Styles](#styles) | 90 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
@@ -195,6 +195,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `-webkit-text-stroke` | refused |
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
+| a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
 
 ## Styles
@@ -295,7 +296,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a square clip inside a rounded one, both under a rotation or a skew (an `overflow: hidden` box with a `border-radius` holding a scroller, under `rotate`) | cuts as the rect round it on the screen, where Chrome cuts it turned |
 | a mask inside an element's `clip-path` | the mask cuts, the clip-path only by its bounds ([decision 0133](../99-decisions/0133-a-masked-element-is-a-picture-cut-by-the-picture-of-its-mask.md)) |
 | `mask-image: url(#id)`, an SVG `mask` element | drawn as a picture that is not there: nothing of the element shows |
-| a gradient as `-webkit-mask-box-image`'s source | refused with a warning, as `border-image-source` refuses one: only a picture's `url()` is cut in nine |
+| a gradient as `-webkit-mask-box-image`'s source | refused with a warning: only a picture's `url()` is cut in nine |
 | a masked element under a rotation or a skew | hit in its border box, where Chrome reaches about half a pixel further |
 | a masked element on a surface other than `twod.Canvas` | drawn unmasked, but for the one-colour icon |
 
