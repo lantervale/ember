@@ -1,0 +1,37 @@
+package css
+
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+var (
+	_ = writes(propBackgroundImage, func(s *style.Computed) string { return imagesText(s.BackgroundImages) }, always)
+	_ = writes(propMaskImage, func(s *style.Computed) string { return imagesText(s.MaskImages) }, always)
+	_ = writes("border-image-source", func(s *style.Computed) string { return s.BorderImage.Text }, always)
+	_ = writes(propMaskBorderSource, func(s *style.Computed) string { return s.MaskBorder.Image.Text }, always)
+)
+
+// imageText is an image or a list of them as getComputedStyle writes
+// it: its colours computed in the element's scheme, currentColor its
+// colour, then its gradients written as computedImages does.
+func (x *ctx) imageText(v []Component) string {
+	current := currentColourOf(x.c)
+	inItsScheme := inScheme(v, x.c.Dark)
+	resolved := computedColours(withCurrentColour(inItsScheme, current))
+	return x.computedImages(resolved)
+}
+
+// imagesText is background-image's or mask-image's layers as their
+// cascade wrote them, "" where one has no text.
+func imagesText(images []style.Image) string {
+	texts := make([]string, len(images))
+	for i, img := range images {
+		if img.Text == "" {
+			return ""
+		}
+		texts[i] = img.Text
+	}
+	return strings.Join(texts, ", ")
+}

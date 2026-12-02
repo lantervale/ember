@@ -31,10 +31,12 @@ func borderImageSource() prop {
 			img := backgroundImage(x, v)
 			x.c.BorderImage.Source = img.Source
 			x.c.BorderImage.Gradient = img.Gradient
+			x.c.BorderImage.Text = img.Text
 		},
 		inherit: func(dst, src *style.Computed) {
 			dst.BorderImage.Source = src.BorderImage.Source
 			dst.BorderImage.Gradient = src.BorderImage.Gradient
+			dst.BorderImage.Text = src.BorderImage.Text
 		},
 		anim: anim{kind: discrete},
 	}

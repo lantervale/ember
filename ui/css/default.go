@@ -65,6 +65,7 @@ li { display: list-item; }
 li::marker,
 summary::marker {
   unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
   text-transform: none;
 }
 [hidden] { display: none; }

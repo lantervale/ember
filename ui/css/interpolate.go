@@ -753,11 +753,12 @@ func pairTrackLists(
 			return a, false
 		}
 		out[i] = style.TrackRepeat{
-			Count:  x.Count,
-			Tracks: make([]style.Track, len(x.Tracks)),
-			Names:  names[i].Names,
-			Before: names[i].Before,
-			After:  names[i].After,
+			Count:    x.Count,
+			Repeated: x.Repeated,
+			Tracks:   make([]style.Track, len(x.Tracks)),
+			Names:    names[i].Names,
+			Before:   names[i].Before,
+			After:    names[i].After,
 		}
 		for k := range x.Tracks {
 			track, ok := combine(x.Tracks[k], y.Tracks[k])
@@ -873,6 +874,8 @@ var clipPaths = interp[style.ClipPath]{
 			return lerpShapeFunction(pathAsShape(a, b), b, t)
 		case a.Shape == style.ShapeShape && b.Shape == style.ShapePath:
 			return lerpShapeFunction(a, pathAsShape(b, a), t)
+		case hasRadiusKeyword(&a) || hasRadiusKeyword(&b):
+			return a, false
 		case !shapesAlike(&a, &b):
 			return a, false
 		case a.Shape == style.ShapeNone:
