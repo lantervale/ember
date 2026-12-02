@@ -587,6 +587,9 @@ func computedColours(v []Component) []Component {
 		if mixed, ok := mixedColour(c); ok {
 			out[i] = mixed
 		}
+		if hex, ok := contrastHex(c); ok {
+			out[i] = hex
+		}
 		if made, ok := relativeColour(c); ok {
 			out[i] = made
 		}
