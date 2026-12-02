@@ -303,14 +303,17 @@ func expandFlex(v []Component, out map[string][]Component) error {
 	}
 	var factors []Component
 	var basis []Component
+	lastWasFactor := false
 	for _, c := range v {
-		if c.Kind == Number && len(factors) < 2 && (len(factors) == 0 || basis == nil) {
+		if c.Kind == Number && len(factors) < 2 && (len(factors) == 0 || lastWasFactor) {
 			if c.Num < 0 {
 				return fmt.Errorf("flex factors can't be negative")
 			}
 			factors = append(factors, c)
+			lastWasFactor = true
 			continue
 		}
+		lastWasFactor = false
 		if basis != nil || checks["flex-basis"]([]Component{c}) != nil {
 			return fmt.Errorf("bad flex value %q", c.String())
 		}

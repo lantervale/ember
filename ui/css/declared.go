@@ -172,6 +172,12 @@ func specified(name string, v []Component) string {
 	if name == propClipMargin {
 		return specifiedClipMargin(v)
 	}
+	return specifiedText(name, v)
+}
+
+// specifiedText writes v word by word, a space between two and a comma
+// followed by one, each component as Chrome serialises it.
+func specifiedText(name string, v []Component) string {
 	var b strings.Builder
 	space := false
 	for _, c := range v {
