@@ -536,7 +536,9 @@ const (
 // names any, are the names of the lines round its Tracks, one more than
 // them, its last and first meeting on one line between two repetitions.
 type TrackRepeat struct {
-	Count         int
+	Count int
+	// Repeated is an entry written as a repeat(), one of a count of 1 too.
+	Repeated      bool
 	Tracks        []Track
 	Names         [][]string
 	Before, After []string
