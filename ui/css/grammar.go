@@ -445,7 +445,7 @@ var checks = map[string]check{
 	"column-gap":      single(either(sizeLP, words("normal"))),
 	"flex-grow":       single(number),
 	"flex-shrink":     single(number),
-	"flex-basis":      single(either(sizeLP, words("auto", "content"), boxSizes, calcSizeTerm)),
+	"flex-basis":      single(either(sizeLP, words("auto", "content"), boxSizes, calcSizeTerm, contentCalcSize)),
 	propFlexWrap:      checkFlexWrap,
 	propFlexLineCount: single(lineCount),
 	"flex-direction":  single(words("row", "row-reverse", "column", "column-reverse")),
