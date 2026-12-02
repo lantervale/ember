@@ -867,6 +867,9 @@ size:
 	if err := checkFontFamily(v[i:]); err != nil {
 		return err
 	}
+	if reservedFamily(v[i:]) {
+		return fmt.Errorf("font: %s names no face; quote it", v[i].String())
+	}
 	out["font-family"] = v[i:]
 	return nil
 }

@@ -868,15 +868,28 @@ func gridIdent(c Component) bool {
 }
 
 func checkFontFamily(v []Component) error {
-	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
+	parts := splitOn(v, func(c Component) bool { return c.Kind == Comma })
+	for _, part := range parts {
 		switch {
 		case len(part) == 1 && part[0].Kind == String:
+		case len(parts) > 1 && reservedFamily(part):
+			return fmt.Errorf("font-family: %s names no face in a list; quote it", join(part))
 		case len(part) > 0 && allIdents(part):
 		default:
 			return fmt.Errorf("font-family names a face, a quoted file, or a list of them")
 		}
 	}
 	return nil
+}
+
+// reservedFamily reports a family of one bare word a family list can't
+// name: default, or a CSS-wide keyword.
+func reservedFamily(part []Component) bool {
+	if len(part) != 1 || part[0].Kind != Ident {
+		return false
+	}
+
+	return cssWide(part[0].Text)
 }
 
 func allIdents(v []Component) bool {
