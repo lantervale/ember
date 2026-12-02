@@ -48,6 +48,8 @@ func parseMath(name string, args []Component) (Dim, error) {
 		return parseCalc(args)
 	case "anchor", fnAnchorSize:
 		return parseAnchor(name == fnAnchorSize, args)
+	case style.CalcSizeName:
+		return sizeTerm(), nil
 	}
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
 	op, ok := mathOps[name]

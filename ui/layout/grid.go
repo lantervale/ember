@@ -510,6 +510,10 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 	}
 	out := t.performChildLayout(n, s, cb, innerSpaces, inherentSize)
 	final := s.or(out.size).mClamp(minSize, maxSize)
+	if hasContentLimit(st) {
+		// its content-keyword min and max sizes are kept by its own layout
+		final = out.size
+	}
 	if n.role == roleTable {
 		// A table is as big as it lays itself out: narrowed by its collapsed columns, shortened
 		// by its collapsed rows.

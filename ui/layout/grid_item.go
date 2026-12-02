@@ -360,6 +360,10 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 		return 0
 	}
 	known := it.knownDimensions(area)
+	if hasContentLimit(it.st) {
+		lo, hi := t.withContentLimits(it.node, noSize, noSize, area)
+		known = known.mClamp(lo, hi)
+	}
 	if v := known.get(a); some(v) {
 		return v
 	}

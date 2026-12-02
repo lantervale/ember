@@ -84,6 +84,18 @@ func NewCalc(steps []CalcStep) Calc {
 	return Calc{code: string(b)}
 }
 
+// SumCalcs is the sum of each of parts times its factor, as one Calc.
+func SumCalcs(parts []Calc, factors []float64) Calc {
+	code := ""
+	for i, c := range parts {
+		scale := NewCalc([]CalcStep{{Op: CalcScale, Px: factors[i]}})
+		code += c.code + scale.code
+	}
+	sum := NewCalc([]CalcStep{{Op: CalcSum, N: len(parts)}})
+
+	return Calc{code: code + sum.code}
+}
+
 // At is the value against ref, the length 100% stands for: NaN is 0 and
 // an infinity the longest length, as at the top of a calc(). An anchor()
 // or anchor-size() is its fallback, 0 without one.

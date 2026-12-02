@@ -1,0 +1,33 @@
+//go:build chrome
+
+package layout_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+func TestCalcSizeOfMathFunctionsOfSizeLaysOutAsChrome(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+div { margin: 2px 0; background: #ddd; }
+.float { float: left; clear: left; }
+.pad { padding: 5px; border: 2px solid; }
+`))
+	calculations := []string{"min(size, 100px)", "max(size, 300px)", "clamp(50px, size * 0.5, 200px)",
+		"calc(min(size, 150px) + 10px)", "max(size - 600px, 40px)", "min(size * 2, 80%)"}
+	for _, c := range calculations {
+		for _, s := range []string{"width: calc-size(auto, " + c + ")", "width: calc-size(fit-content, " + c + ")",
+			"height: calc-size(auto, " + c + ")"} {
+			d.Body().Append(
+				ui.Div(ui.Style(s), ui.Text("Two words and some more of them")),
+				ui.Div(ui.Class("pad"), ui.Style(s), ui.Text("Two words and some more of them")),
+				ui.Div(ui.Class("float"), ui.Style(s), ui.Text("Two words")),
+			)
+		}
+	}
+	r := chrome.Match(t, d, geom.V2(800, 3000))
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}
