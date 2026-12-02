@@ -1121,6 +1121,9 @@ type Text struct {
 	// starts in from its edge, out when negative; a percentage is of the
 	// block's width.
 	TextIndent Length
+	// IndentHanging and IndentEachLine are text-indent's hanging and
+	// each-line; nothing lays them out yet.
+	IndentHanging, IndentEachLine bool
 	// PlaceholderColor is the color of the element's ::placeholder, set
 	// when HasPlaceholder is (a ::placeholder rule matched).
 	PlaceholderColor color.Color

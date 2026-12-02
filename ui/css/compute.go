@@ -2417,7 +2417,7 @@ var props = func() map[string]prop {
 			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
 				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,
 				"-webkit-right": style.BlockRight, "-webkit-center": style.BlockCenter}),
-		"text-indent": lengthField(func(c *style.Computed) *style.Length { return &c.TextIndent }, anyLength),
+		"text-indent": textIndentProp(),
 		"caption-side": keyword(func(c *style.Computed) *style.CaptionSide { return &c.CaptionSide },
 			map[string]style.CaptionSide{"top": style.CaptionTop, "bottom": style.CaptionBottom}),
 		"empty-cells": field(func(c *style.Computed) *bool { return &c.EmptyCellsHide },
