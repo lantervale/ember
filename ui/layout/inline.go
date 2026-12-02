@@ -1644,6 +1644,11 @@ func (t *tree) sizeAtomics(c *inlineContent, avail space, parent size) {
 		}
 		a.width = t.measureChildSize(a.node, known, parent,
 			spaces{inner, maxContentSpace}, inherentSize, horizontal, [2]bool{})
+		if st.Size.Width.Sized {
+			sized := size{w: sizedAtomicWidth(a.node, a.width, parent.w), h: none}
+			a.width = t.measureChildSize(a.node, sized, parent,
+				spaces{inner, maxContentSpace}, inherentSize, horizontal, [2]bool{})
+		}
 		out := t.performChildLayout(a.node, size{a.width, none}, parent,
 			spaces{def(a.width), maxContentSpace}, inherentSize)
 		a.height = out.size.h
@@ -1709,6 +1714,23 @@ func (c *inlineContent) compress() {
 			c.resize(i, a.margin.horizontal())
 		}
 	}
+}
+
+// hangsOnParent reports content holding an inline-level box whose width
+// is a percentage or a calc-size(): its max-content width, found with no
+// width to take a percentage of, is no width to lay its lines out in.
+func (c *inlineContent) hangsOnParent() bool {
+	for i := range c.pieces {
+		p := &c.pieces[i]
+		if p.kind != atomic {
+			continue
+		}
+		width := c.runs[p.run].atomic.node.st.Size.Width
+		if width.IsPercent || width.Sized {
+			return true
+		}
+	}
+	return false
 }
 
 // contentWidths is the min-content width (the widest unbreakable segment, or the widest
@@ -3123,6 +3145,9 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 			lineW = maxW
 		case definite:
 			lineW = min(avail.w.v, maxW)
+			if some(parent.w) && c.hangsOnParent() {
+				lineW = avail.w.v
+			}
 		}
 		w = max(lineW, minW)
 	}
@@ -4125,4 +4150,16 @@ func wholeOf(pieces []piece) int32 {
 		}
 	}
 	return 0
+}
+
+// sizedAtomicWidth is the width of an inline-level box whose width is
+// calc-size(), basisW being the width its basis gives it: the calculation
+// worked on it, its min and max widths clamping it once it is laid out.
+func sizedAtomicWidth(n *node, basisW, parentW float32) float32 {
+	st := n.st
+	padding := edges(st.Padding, parentW)
+	pbSum := padding.add(n.borders()).sum()
+	adj := boxSizingAdjustment(st, pbSum)
+
+	return sizedLength(st.Size.Width, basisW, adj.w, parentW)
 }
