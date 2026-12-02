@@ -432,7 +432,7 @@ var checks = map[string]check{
 	"border-top-right-radius":    repeated(sizeLP, 2),
 	"border-bottom-right-radius": repeated(sizeLP, 2),
 	"border-bottom-left-radius":  repeated(sizeLP, 2),
-	"border-image-source":        single(either(words("none"), urlTerm)),
+	"border-image-source":        single(either(words("none"), imageTerm)),
 	"border-image-slice":         checkImageSlice,
 	"border-image-width":         repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
 	"border-image-outset":        repeated(dimTerm(allowNumber|nonNegative), 4),

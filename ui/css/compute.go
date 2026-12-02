@@ -2620,8 +2620,7 @@ var props = func() map[string]prop {
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),
-		"border-image-source": field(func(c *style.Computed) *string { return &c.BorderImage.Source },
-			imageSource, flips[string]()),
+		"border-image-source": borderImageSource(),
 		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
 			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
 		)),
