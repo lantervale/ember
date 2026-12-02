@@ -302,7 +302,7 @@ func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
 		{"outline-color: currentColor", "outline-color", "#008000"},
 		{"column-rule-color: currentcolor", "column-rule-color", "#008000"},
 		{"caret-color: currentcolor", "caret-color", "#008000"},
-		{"box-shadow: currentcolor 1px 1px", "box-shadow", "#008000 1px 1px"},
+		{"box-shadow: currentcolor 1px 1px", "box-shadow", "#008000 1px 1px 0px 0px"},
 		{"border-left-style: solid", "border-left-color", "#008000"},
 	}
 	for _, c := range cases {
