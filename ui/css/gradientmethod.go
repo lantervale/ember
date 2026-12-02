@@ -199,7 +199,7 @@ func isPrelude(c Component, v []Component) bool {
 // withoutImpliedEllipse is a radial gradient's own words without ellipse
 // when two sizes follow it, which say it alone.
 func withoutImpliedEllipse(v []Component) []Component {
-	if len(v) >= 3 && isWord(v[0], "ellipse") && lengthPercent(v[1]) == nil && lengthPercent(v[2]) == nil {
+	if len(v) >= 3 && isWord(v[0], kwEllipse) && lengthPercent(v[1]) == nil && lengthPercent(v[2]) == nil {
 		return v[1:]
 	}
 	return v

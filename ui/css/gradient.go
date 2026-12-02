@@ -141,28 +141,59 @@ func conicPrelude(v []Component) error {
 }
 
 // radialPrelude checks a shape, circle or ellipse, a size keyword and
-// "at <position>", in that order, any of them.
+// "at <position>", in that order, any of them. An explicit size is one
+// length, for a circle, or two lengths or percentages, for an ellipse.
 func radialPrelude(v []Component) error {
 	if len(v) == 0 {
 		return fmt.Errorf("empty")
 	}
-	shape, size := false, false
+	shape, size := "", false
+	var sizes []Component
 	for len(v) > 0 && !isWord(v[0], "at") {
 		switch {
-		case !shape && isWord(v[0], "circle", "ellipse"):
-			shape = true
+		case shape == "" && isWord(v[0], "circle", kwEllipse):
+			shape = strings.ToLower(v[0].Text)
 			v = v[1:]
 		case !size && isWord(v[0], "closest-side", "closest-corner", "farthest-side", "farthest-corner"):
 			size = true
 			v = v[1:]
 		case !size && sizeLP(v[0]) == nil:
 			size = true
-			v = v[radialSizes(v):]
+			n := radialSizes(v)
+			sizes = v[:n]
+			v = v[n:]
 		default:
 			return fmt.Errorf("expected a shape or a size, found %q", v[0].String())
 		}
 	}
+	if err := radialSizeFits(shape, sizes); err != nil {
+		return err
+	}
 	return atPosition(v)
+}
+
+// radialSizeFits checks an explicit size against the shape it sizes: one
+// length makes a circle, two lengths or percentages an ellipse.
+func radialSizeFits(shape string, sizes []Component) error {
+	switch {
+	case len(sizes) == 1 && shape == kwEllipse:
+		return fmt.Errorf("an ellipse takes two sizes")
+	case len(sizes) == 1 && isPercentSize(sizes[0]):
+		return fmt.Errorf("a circle's size is a length, not a percentage")
+	case len(sizes) == 2 && shape == kwCircle:
+		return fmt.Errorf("a circle takes one size")
+	}
+	return nil
+}
+
+// isPercentSize reports a size given as a percentage, alone or in a math
+// function.
+func isPercentSize(c Component) bool {
+	if c.Kind == Percentage {
+		return true
+	}
+	d, err := dimOf(c)
+	return err == nil && (d.typ == typePercent || d.pct)
 }
 
 // radialSizes is how many sizes a radial gradient's explicit size takes
