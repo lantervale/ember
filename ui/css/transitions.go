@@ -61,7 +61,9 @@ type Transitions struct {
 	anims  map[*dom.Node]*nodeAnims
 	events []AnimationEvent
 	frames map[string]*Keyframes
-	rekey  bool
+	// told are what the transitions did since TransitionEvents.
+	told  []TransitionEvent
+	rekey bool
 	// km and kpm match the elements whose keyframes are worked out,
 	// probed counting them.
 	km, kpm matcher
@@ -96,6 +98,8 @@ type run struct {
 	elapsed                float32
 	delay, length          float32
 	easing                 ease.Func
+	// started and ended are set once its events told of them.
+	started, ended bool
 }
 
 func NewTransitions() *Transitions {
@@ -291,11 +295,13 @@ func (t *Transitions) Step(dt float32) bool {
 	}
 	for n, a := range t.nodes {
 		if !t.attached(n) {
+			t.cancelAll(n, a)
 			delete(t.nodes, n)
 			continue
 		}
 		for i, r := range a.runs {
 			r.elapsed += dt
+			t.advanced(n, longhands[i].name, r)
 			switch {
 			case longhands[i].prop.anim.kind != painted:
 				restyle(n)
@@ -356,7 +362,11 @@ func (t *Transitions) starting(n *dom.Node, next *style.Computed) (*style.Comput
 func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 	old := dom.Data(n).Style
 	a := t.nodes[n]
+	if t.vanishes(n, a, next) {
+		return nil
+	}
 	if old == nil || old.Display == style.DisplayNone {
+		t.cancelAll(n, a)
 		delete(t.nodes, n)
 		a = nil
 		starting, ok := t.starting(n, next)
@@ -384,14 +394,8 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 		nr, keep := t.retarget(i, r, shown, next, &to)
 		switch {
 		case keep:
-		case nr == nil:
-			delete(a.runs, i)
 		default:
-			if a == nil {
-				a = &nodeAnim{runs: map[int]*run{}}
-				t.nodes[n] = a
-			}
-			a.runs[i] = nr
+			a = t.replace(n, a, i, r, nr)
 		}
 	}
 	a = t.customTransitions(n, a, old, next)
@@ -419,6 +423,43 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 		a.after = *next
 	}
 	return over
+}
+
+// replace puts nr in r's place as the transition of the longhand at
+// place i of longhands, r canceled and nr told of; nil nr stops it. It
+// returns a, made when nr is n's first.
+func (t *Transitions) replace(n *dom.Node, a *nodeAnim, i int, r, nr *run) *nodeAnim {
+	name := longhands[i].name
+	t.canceled(n, name, r)
+	if nr == nil {
+		delete(a.runs, i)
+		return a
+	}
+	if a == nil {
+		a = &nodeAnim{runs: map[int]*run{}}
+		t.nodes[n] = a
+	}
+	a.runs[i] = nr
+	t.tell(n, name, nr, TransitionRun)
+
+	return a
+}
+
+// vanishes reports n made display: none by next, its transitions then
+// canceled, unless display itself moves under allow-discrete, which
+// keeps the box to the end.
+func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *style.Computed) bool {
+	if next.Display != style.DisplayNone {
+		return false
+	}
+	tr, ok := transitionFor(next.Transitions, "display", flowOf(next))
+	if ok && tr.Discrete {
+		return false
+	}
+	t.cancelAll(n, a)
+	delete(t.nodes, n)
+
+	return true
 }
 
 // customTransitions starts, retargets or cancels the transitions of
