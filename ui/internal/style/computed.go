@@ -1124,6 +1124,12 @@ type Text struct {
 	Mode        WritingMode
 	Orientation TextOrientation
 	Combine     bool
+	// EmphasisStyle and EmphasisPosition are text-emphasis-style and
+	// text-emphasis-position as computed, and EmphasisColor
+	// text-emphasis-color; nothing draws emphasis marks yet.
+	EmphasisStyle    string
+	EmphasisPosition string
+	EmphasisColor    color.Color
 	// TextIndent is text-indent: how far the first line of a block's text
 	// starts in from its edge, out when negative; a percentage is of the
 	// block's width.
@@ -1994,6 +2000,7 @@ const (
 	ColumnRuleCurrent
 	StrokeCurrent
 	RowRuleCurrent
+	EmphasisCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -2004,7 +2011,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		BorderBottomCurrent: &s.BorderColor.Bottom, BorderLeftCurrent: &s.BorderColor.Left,
 		OutlineCurrent: &s.OutlineColor, DecorationCurrent: &s.TextDecoration.Color,
 		ColumnRuleCurrent: &s.ColumnRuleColor, StrokeCurrent: &s.TextStroke.Color,
-		RowRuleCurrent: &s.RowRuleColor,
+		RowRuleCurrent: &s.RowRuleColor, EmphasisCurrent: &s.EmphasisColor,
 	} {
 		if s.CurrentColor&f != 0 {
 			*p = c

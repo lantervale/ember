@@ -264,6 +264,9 @@ var properties = map[string]property{
 	"text-decoration-line":      {initial: "none"},
 	"text-decoration-style":     {initial: "solid"},
 	"text-decoration-color":     {initial: "currentcolor"},
+	propEmphasisStyle:           {inherited: true, initial: kwNone},
+	propEmphasisColor:           {inherited: true, initial: "currentcolor"},
+	propEmphasisPosition:        {inherited: true, initial: kwOver},
 	"text-decoration-thickness": {initial: "auto"},
 }
 
@@ -433,6 +436,7 @@ var shorthands = map[string][]string{
 	"animation": {"animation-duration", "animation-timing-function", "animation-delay", "animation-iteration-count",
 		"animation-direction", "animation-fill-mode", "animation-play-state", "animation-name"},
 
+	shortEmphasis: {propEmphasisStyle, propEmphasisColor},
 	"text-decoration": {"text-decoration-line", "text-decoration-style", "text-decoration-color",
 		"text-decoration-thickness"},
 }

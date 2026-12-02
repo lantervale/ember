@@ -722,6 +722,9 @@ var checks = map[string]check{
 	"text-decoration-line":      checkDecorationLine,
 	"text-decoration-style":     single(decorationStyle),
 	"text-decoration-color":     single(colorTerm),
+	propEmphasisStyle:           checkEmphasisStyle,
+	propEmphasisColor:           single(colorTerm),
+	propEmphasisPosition:        checkEmphasisPosition,
 	"text-decoration-thickness": single(decorationThickness),
 }
 
