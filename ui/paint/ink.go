@@ -30,15 +30,21 @@ func bound(b *box.Box) (bool, bool) {
 	cuts := st.Overflow.Width != style.Visible && st.Overflow.Height != style.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
 	canvas := b.Kind == box.Element && b.Node != nil && (b.Node.Tag() == dom.Canvas || b.Node.Tag() == dom.Iframe)
+	// a clip widened by overflow-clip-margin shows its children up to it
+	margin, widened := clipRect(b, geom.Vec2{})
+	widened = cuts && widened && st.ClipMargin != (style.ClipMargin{})
 	for _, c := range b.Children {
 		bl, bd := bound(c)
 		blends, backdrops = blends || bl, backdrops || bd
 		canvas = canvas || c.Canvas
+		child := geom.Rect{X: c.Ink.X + c.Pos.X, Y: c.Ink.Y + c.Pos.Y, W: c.Ink.W, H: c.Ink.H}
 		switch {
 		case c.Loose:
 			loose = true
 		case !cuts:
-			r = union(r, geom.Rect{X: c.Ink.X + c.Pos.X, Y: c.Ink.Y + c.Pos.Y, W: c.Ink.W, H: c.Ink.H})
+			r = union(r, child)
+		case widened:
+			r = union(r, intersect(child, margin))
 		}
 	}
 	if b.Kind == box.Element && len(st.Filters) > 0 {

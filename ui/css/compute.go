@@ -872,6 +872,7 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string) (*st
 		}
 	}
 	px.transitions()
+	usedBorders(&ps)
 	ps.FollowColor(ps.Color)
 	ps.TextShadows = followColor(ps.TextShadows, ps.Color)
 	return &ps, true
@@ -1295,12 +1296,11 @@ func (x *ctx) propagateOverflow(root bool) {
 	}
 }
 
-// finish applies what depends on several properties.
-func (x *ctx) finish(root bool) {
-	c := x.c
+// usedBorders gives c the border widths layout uses: the computed ones,
+// 0 on a side whose border-style is none.
+func usedBorders(c *style.Computed) {
+	c.Border = c.BorderWidth
 	none := func(s style.BorderStyle) bool { return s == style.BorderNone }
-	x.snapWidths()
-	c.BorderWidth = c.Border
 	if none(c.BorderStyle.Top) {
 		c.Border.Top = 0
 	}
@@ -1313,6 +1313,13 @@ func (x *ctx) finish(root bool) {
 	if none(c.BorderStyle.Left) {
 		c.Border.Left = 0
 	}
+}
+
+// finish applies what depends on several properties.
+func (x *ctx) finish(root bool) {
+	c := x.c
+	x.snapWidths()
+	usedBorders(c)
 	ox, oy := c.Overflow.Width, c.Overflow.Height
 	scrolls := func(o style.Overflow) bool {
 		return o == style.Hidden || o == style.Scroll || o == style.OverflowAuto
@@ -1366,7 +1373,7 @@ func (x *ctx) finish(root bool) {
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
-		w := sideOf(&c.Border, i)
+		w := sideOf(&c.BorderWidth, i)
 		*w = x.env.snap(*w, true)
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)
@@ -1917,8 +1924,13 @@ func firstRule(p prop) prop {
 }
 
 func cornerOf(x *ctx, v []Component) style.Size[style.Length] {
-	l := x.length(v[0])
-	return style.Size[style.Length]{Width: l, Height: l}
+	parts := items(v)
+	width := x.length(parts[0])
+	height := width
+	if len(parts) == 2 {
+		height = x.length(parts[1])
+	}
+	return style.Size[style.Length]{Width: width, Height: height}
 }
 
 func inheritDisplay(dst, src *style.Computed) {
@@ -2082,7 +2094,7 @@ var props = func() map[string]prop {
 			"static": style.Static, "relative": style.Relative, "absolute": style.Absolute,
 			"fixed": style.FixedPosition, "sticky": style.Sticky,
 		}),
-		"width":         lengthField(func(c *style.Computed) *style.Length { return &c.Size.Width }, sizeLength),
+		"width":         sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Width }),
 		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
 		"min-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
 		"min-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
@@ -2145,13 +2157,13 @@ var props = func() map[string]prop {
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
 		"column-span": field(func(c *style.Computed) *bool { return &c.ColumnSpanAll },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
-		"column-rule-width": movingRuleList(firstRule(field(columnRuleWidth, borderWidthOf, widths)),
+		propColumnRuleWidth: movingRuleList(firstRule(field(columnRuleWidth, borderWidthOf, widths)),
 			columnRuleWidths, columnRuleWidth, ruleWidthOf, widths),
 		"column-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.ColumnRuleStyle },
 			borderStyles)),
 		"column-rule-color": movingRuleList(firstRule(currentField(style.ColumnRuleCurrent, columnRuleColor)),
 			columnRuleColors, columnRuleColor, ruleColorOf, colors),
-		"row-rule-width": movingRuleList(firstRule(field(rowRuleWidth, borderWidthOf, widths)),
+		propRowRuleWidth: movingRuleList(firstRule(field(rowRuleWidth, borderWidthOf, widths)),
 			rowRuleWidths, rowRuleWidth, ruleWidthOf, widths),
 		"row-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.RowRuleStyle },
 			borderStyles)),
@@ -2652,8 +2664,8 @@ var props = func() map[string]prop {
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.Shadows },
 			(*ctx).shadows, shadows).painted(),
-		"outline-width": field(func(c *style.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
-		"outline-style": keyword(func(c *style.Computed) *style.BorderStyle { return &c.OutlineStyle }, outlineStyles),
+		propOutlineWidth: field(func(c *style.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
+		"outline-style":  keyword(func(c *style.Computed) *style.BorderStyle { return &c.OutlineStyle }, outlineStyles),
 		"outline-color": currentField(style.OutlineCurrent,
 			func(c *style.Computed) *color.Color { return &c.OutlineColor }).painted(),
 		"outline-offset": field(func(c *style.Computed) *float32 { return &c.OutlineOffset },
@@ -2713,8 +2725,7 @@ var props = func() map[string]prop {
 		maps.Copy(m, sideProps(prefix, "", how[prefix], get))
 	}
 	for i, side := range []string{"top", "right", "bottom", "left"} {
-		width := field(func(c *style.Computed) *float32 { return sideOf(&c.Border, i) }, borderWidthOf, widths)
-		width.inherit = func(dst, src *style.Computed) { *sideOf(&dst.Border, i) = *sideOf(&src.BorderWidth, i) }
+		width := field(func(c *style.Computed) *float32 { return sideOf(&c.BorderWidth, i) }, borderWidthOf, widths)
 		m["border-"+side+"-width"] = width
 		m["border-"+side+"-style"] = prop{
 			set: func(x *ctx, v []Component) {
@@ -2730,12 +2741,14 @@ var props = func() map[string]prop {
 		m["border-"+side+"-color"] = currentField(style.BorderTopCurrent<<i,
 			func(c *style.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
-	noop := prop{set: func(*ctx, []Component) {}, inherit: func(_, _ *style.Computed) {}, anim: anim{kind: discrete}}
-	m["border-image-outset"] = noop
+	m[propBorderImageOutset] = field(
+		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageOutset },
+		(*ctx).imageWidthsOf, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, backgroundPositionProps())
 	m[propContain] = containProp()
+	m[propClipMargin] = clipMarginProp()
 	m[propContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())

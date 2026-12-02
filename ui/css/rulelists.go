@@ -16,8 +16,8 @@ import (
 // and a list without flip halfway.
 
 var (
-	_ = writes("column-rule-width", ruleListText(columnRuleWidths, columnRuleWidth, widthText), whileMoving)
-	_ = writes("row-rule-width", ruleListText(rowRuleWidths, rowRuleWidth, widthText), whileMoving)
+	_ = writes(propColumnRuleWidth, ruleListText(columnRuleWidths, columnRuleWidth, widthText), whileMoving)
+	_ = writes(propRowRuleWidth, ruleListText(rowRuleWidths, rowRuleWidth, widthText), whileMoving)
 	_ = writes("column-rule-color", ruleListText(columnRuleColors, columnRuleColor, colourText), whileMoving)
 	_ = writes("row-rule-color", ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
 )

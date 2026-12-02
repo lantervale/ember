@@ -286,6 +286,9 @@ type Box struct {
 	ContainerScrollState bool
 	// Contain is contain: the containments the element takes.
 	Contain Containment
+	// ClipMargin is overflow-clip-margin: how far past its box an
+	// overflow clip cuts.
+	ClipMargin ClipMargin
 	// ContentVisibility is content-visibility: whether the element's
 	// contents are laid out and drawn.
 	ContentVisibility ContentVisibility
@@ -353,6 +356,22 @@ const (
 	ContainerNormal ContainerType = iota
 	ContainerInlineSize
 	ContainerSize
+)
+
+// ClipMargin is overflow-clip-margin: the box an overflow clip starts
+// from, and how far out from it the clip cuts.
+type ClipMargin struct {
+	Box ClipBox
+	Px  float32
+}
+
+// ClipBox is the box overflow-clip-margin counts from.
+type ClipBox uint8
+
+const (
+	ClipFromPadding ClipBox = iota
+	ClipFromContent
+	ClipFromBorder
 )
 
 // Containment is contain's set: size or inline-size, layout, style and
@@ -1665,6 +1684,10 @@ type Look struct {
 	// BorderImageWidth is border-image-width: how thick the border image's
 	// edges are drawn, side by side.
 	BorderImageWidth Sides[ImageWidth]
+	// BorderImageOutset is border-image-outset: how far past the border box
+	// the border image is drawn, side by side, lengths or times the border's
+	// width.
+	BorderImageOutset Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
 	Radius Corners[Size[Length]]
 	// CornerShapes are corner-shape: each corner's superellipse exponent,

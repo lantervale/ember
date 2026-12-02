@@ -9,9 +9,9 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// scripted is v as a page's script reads it: light hands each float32
+// asScriptReads is v as a page's script reads it: light hands each float32
 // over as its shortest decimal.
-func scripted(v float32) float64 {
+func asScriptReads(v float32) float64 {
 	written := strconv.FormatFloat(float64(v), 'g', -1, 32)
 	read, _ := strconv.ParseFloat(written, 64)
 
@@ -22,9 +22,9 @@ func scripted(v float32) float64 {
 // added as a script adds them, in a JavaScript number.
 func flexEnd(b geom.Rect, row bool) float64 {
 	if row {
-		return scripted(b.X) + scripted(b.W)
+		return asScriptReads(b.X) + asScriptReads(b.W)
 	}
-	return scripted(b.Y) + scripted(b.H)
+	return asScriptReads(b.Y) + asScriptReads(b.H)
 }
 
 // The last item of a flex container whose free space is shared out

@@ -190,3 +190,20 @@ func TestAnAutoAspectRatioYieldsToAPicturesNaturalRatio(t *testing.T) {
 	assert.Equal(t, geom.V2(40, 20), sizes[positioned])
 	assert.Equal(t, geom.V2(100, 50), sizes[blockWide], "a block as wide as it is set")
 }
+
+func TestAMinimumThroughTheRatioYieldsToTheOtherAxissOwnMaximum(t *testing.T) {
+	ratio := func(edit func(st *style.Computed)) func(st *style.Computed) {
+		return func(st *style.Computed) {
+			st.AspectRatio = style.Ratio{W: 2, H: 1}
+			edit(st)
+		}
+	}
+	capped := img("tile.png", ratio(func(st *style.Computed) {
+		st.MinSize.Width = style.Px(30)
+		st.MaxSize.Height = style.Px(5)
+	}))
+	free := img("tile.png", ratio(func(st *style.Computed) { st.MinSize.Width = style.Px(60) }))
+	sizes := layImages(el(dom.P, block, capped, free))
+	assert.Equal(t, geom.V2(30, 5), sizes[capped], "min-width 30 brings min-height 15, held under max-height 5")
+	assert.Equal(t, geom.V2(60, 30), sizes[free])
+}

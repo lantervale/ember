@@ -296,8 +296,11 @@ const (
 )
 
 // resolveSizingKeyword is what a min-content, max-content or fit-content size means: a
-// space to measure in.
+// space to measure in. A calc-size() is its basis keyword's, worked out afterwards.
 func resolveSizingKeyword(l style.Length, stretch, basis float32) (keywordKind, space) {
+	if l.Sized {
+		l = style.Length{Kind: l.Kind}
+	}
 	switch l.Kind {
 	case style.MinContent:
 		return keywordMeasure, minContentSpace

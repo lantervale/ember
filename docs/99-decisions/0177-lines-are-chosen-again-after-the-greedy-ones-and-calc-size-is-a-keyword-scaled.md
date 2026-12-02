@@ -1,6 +1,6 @@
 # 0177. Lines are chosen again after the greedy ones, and calc-size() is a keyword scaled
 
-- Status: Accepted
+- Status: Accepted; calc-size() widths superseded by [0268](0268-calc-size-widths-are-worked-after-their-basis.md)
 - Date: 2026-11-23
 - Area: api
 - Owner: engine

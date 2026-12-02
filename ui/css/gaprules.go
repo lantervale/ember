@@ -120,8 +120,8 @@ const (
 //
 //nolint:gochecknoglobals,goconst // the longhands of a gap rule, by side
 var ruleLonghands = map[string][3]string{
-	columnSide: {"column-rule-width", "column-rule-style", "column-rule-color"},
-	rowSide:    {"row-rule-width", "row-rule-style", "row-rule-color"},
+	columnSide: {propColumnRuleWidth, "column-rule-style", "column-rule-color"},
+	rowSide:    {propRowRuleWidth, "row-rule-style", "row-rule-color"},
 }
 
 // checkGapRule takes one gap rule: a width, a style and a colour, each
