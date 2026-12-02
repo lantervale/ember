@@ -23,3 +23,20 @@ div { animation: k 2s linear -1.5s paused }`)
 		assert.Equal(t, c.want, got, c.name)
 	}
 }
+
+func TestPositionAreaReadsItsPhysicalValueWhileItMoves(t *testing.T) {
+	for _, c := range []struct{ to, want string }{
+		{"right", "right"},
+		{"center", "center"},
+		{"span-left top", "span-left top"},
+		{"left span-all", "left"},
+		{"bottom center", "center bottom"},
+	} {
+		tr, _, d, _ := animationPage(t, `@keyframes k { from { position-area: none } to { position-area: `+c.to+` } }
+div { animation: k 2s linear -1.5s paused }`)
+
+		got, _ := tr.ComputedValue(d, propPositionArea)
+
+		assert.Equal(t, c.want, got, c.to)
+	}
+}
