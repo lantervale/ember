@@ -697,6 +697,7 @@ var checks = map[string]check{
 	"backdrop-filter":       checkFilter,
 	"mix-blend-mode":        single(either(blendMode, words("plus-lighter"))),
 	"isolation":             single(words("auto", "isolate")),
+	"backface-visibility":   single(words("visible", "hidden")),
 	"background-blend-mode": commaList(single(blendMode)),
 	"transform-origin":      checkTransformOrigin,
 	"perspective":           single(either(words(kwNone), dimTerm(nonNegative))),

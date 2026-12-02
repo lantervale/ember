@@ -240,6 +240,7 @@ var properties = map[string]property{
 	"backdrop-filter":       {initial: "none"},
 	"mix-blend-mode":        {initial: "normal"},
 	"isolation":             {initial: "auto"},
+	"backface-visibility":   {initial: "visible"},
 	"background-blend-mode": {initial: "normal"},
 	propOutlineWidth:        {initial: "medium"}, "outline-style": {initial: "none"},
 	"outline-color": {initial: "currentcolor"}, "outline-offset": {initial: "0"},

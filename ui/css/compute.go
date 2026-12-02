@@ -2718,6 +2718,8 @@ var props = func() map[string]prop {
 		"mix-blend-mode": keyword(func(c *style.Computed) *style.BlendMode { return &c.BlendMode }, blendModes),
 		"isolation": keyword(func(c *style.Computed) *bool { return &c.Isolate },
 			map[string]bool{"auto": false, "isolate": true}),
+		"backface-visibility": keyword(func(c *style.Computed) *bool { return &c.BackfaceHidden },
+			map[string]bool{"visible": false, "hidden": true}),
 		"background-blend-mode": layered(func(c *style.Computed) *[]style.BlendMode { return &c.BackgroundBlends },
 			wordOf(blendModes), flips[[]style.BlendMode]()),
 		"transform-origin": withDepth(field(

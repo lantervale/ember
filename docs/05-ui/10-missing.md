@@ -316,6 +316,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |
 | a 3D transform: `transform`'s 3D functions, `perspective`, `perspective-origin`, a 3D `translate`, `rotate` or `scale` | kept, computed, interpolated and read back as Chrome's, drawn flattened: no depth and no perspective ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
+| `backface-visibility: hidden` | computed, never drawn: a box turned away is drawn as its front, where Chrome hides it; 3D transforms are drawn flattened ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
 | a gradient's transition hint (a lone position between two colour stops) | read and kept, drawn as if it were not there: the colours mix evenly between the stops |
 | `clip-path: url(#id)` naming an SVG `clipPath` of the page | refused: the element is drawn unclipped |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
