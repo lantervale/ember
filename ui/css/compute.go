@@ -2094,7 +2094,7 @@ var props = func() map[string]prop {
 			"static": style.Static, "relative": style.Relative, "absolute": style.Absolute,
 			"fixed": style.FixedPosition, "sticky": style.Sticky,
 		}),
-		"width":         lengthField(func(c *style.Computed) *style.Length { return &c.Size.Width }, sizeLength),
+		"width":         sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Width }),
 		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
 		"min-width":     lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Width }, sizeLength),
 		"min-height":    lengthField(func(c *style.Computed) *style.Length { return &c.MinSize.Height }, sizeLength),
