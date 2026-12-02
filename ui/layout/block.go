@@ -398,6 +398,8 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
 		same := st.Display == style.Block && !outOfFlow(st.Position) && st.Float == style.FloatNone &&
 			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
+		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
+		stretchedMax := stretched(styledMax, st.MaxSize, st, inner)
 		items = append(items, &blockItem{
 			node:        k,
 			order:       order,
@@ -406,8 +408,8 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 			clear:       st.Clear,
 			sizeStyle:   st.Size,
 			size:        styledSize,
-			minSize:     stretched(styledMin, st.MinSize, st, inner),
-			maxSize:     stretched(styledMax, st.MaxSize, st, inner),
+			minSize:     t.contentLimited(k, stretchedMin, st.MinSize, inner, adj),
+			maxSize:     t.contentLimited(k, stretchedMax, st.MaxSize, inner, adj),
 			overflow:    st.Overflow,
 			position:    st.Position,
 			alignSelf:   st.AlignSelf,
@@ -419,6 +421,37 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		order++
 	}
 	return items
+}
+
+// contentLimited is limit, a block's min or max size, with its width taken
+// from its content where s names a content keyword (min-content,
+// max-content, fit-content, or calc-size() of one), in a container of inner.
+func (t *tree) contentLimited(n *node, limit size, s style.Size[style.Length], inner, adj size) size {
+	l := s.Width
+	switch l.Kind {
+	case style.MinContent, style.MaxContent, style.FitContent:
+	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch:
+		return limit
+	}
+	if l.Kind == style.FitContent && !l.Sized && (l.Px != 0 || hasPercent(l)) {
+		return limit
+	}
+	measure := func(width space) float32 {
+		return t.measureChildSize(n, noSize, inner, spaces{width, maxContentSpace}, contentSize, horizontal, [2]bool{})
+	}
+	minW := measure(minContentSpace)
+	maxW := measure(maxContentSpace)
+	width := maxW
+	switch l.Kind {
+	case style.MinContent:
+		width = minW
+	case style.FitContent:
+		width = fmax(minW, mMin(maxW, inner.w))
+	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch, style.MaxContent:
+	}
+	limit.w = sizedLength(l, width, adj.w, inner.w)
+
+	return limit
 }
 
 func relativeOffset(it *blockItem, parent size) point {
