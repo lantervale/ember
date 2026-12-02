@@ -310,6 +310,20 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 
 // renderedLegend is the legend a fieldset sets on its top border: its first box, when
 // that is a legend in the flow.
+// sizedFloatWidth is the width of a float whose width is calc-size(): the
+// width its basis gives it, measured where the basis doesn't say it,
+// worked through the calculation.
+func (t *tree) sizedFloatWidth(it *blockItem, basisW float32, avail space, parent size, innerW float32) float32 {
+	if !some(basisW) {
+		basisW = t.measureChildSize(it.node, noSize, parent, spaces{avail, maxContentSpace},
+			inherentSize, horizontal, [2]bool{})
+	}
+	adj := boxSizingAdjustment(it.node.st, it.pbSum)
+	sized := sizedLength(it.sizeStyle.Width, basisW, adj.w, innerW)
+
+	return mClamp(sized, it.minSize.w, it.maxSize.w)
+}
+
 // sizedHeight is the height of a block whose content takes h, its padding and
 // border included: a calc-size() height worked on that size, in the box its
 // box-sizing names (adj being the padding and border outside it), and h itself
@@ -612,6 +626,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			case keywordExact:
 				floatKnown.w = mClamp(s.v, it.minSize.w, it.maxSize.w)
 			case keywordNone:
+			}
+			if it.sizeStyle.Width.Sized {
+				floatKnown.w = t.sizedFloatWidth(it, floatKnown.w, itemAvail, parent, innerW)
 			}
 			lo := t.computeChild(it.node, input{
 				run:             run,
