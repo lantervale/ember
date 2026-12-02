@@ -16,8 +16,8 @@ import (
 // and a list without flip halfway.
 
 var (
-	_ = writes(propColumnRuleWidth, ruleListText(columnRuleWidths, columnRuleWidth, widthText), whileMoving)
-	_ = writes(propRowRuleWidth, ruleListText(rowRuleWidths, rowRuleWidth, widthText), whileMoving)
+	_ = writes(propColumnRuleWidth, ruleWidthsText(columnRuleWidths, columnRuleWidth, columnRuleStyle), whileMoving)
+	_ = writes(propRowRuleWidth, ruleWidthsText(rowRuleWidths, rowRuleWidth, rowRuleStyle), whileMoving)
 	_ = writes("column-rule-color", ruleListText(columnRuleColors, columnRuleColor, colourText), whileMoving)
 	_ = writes("row-rule-color", ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
 )
@@ -42,13 +42,37 @@ func ruleWidthOf(x *ctx, c Component) float32 { return borderWidthOf(x, []Compon
 
 func ruleColorOf(x *ctx, c Component) color.Color { return x.color(c) }
 
-// widthText is a rule's width as Chrome writes it while it moves:
-// snapped as a border width is, to whole points, a width under one point
-// one, as on a display of a pixel a point.
-func widthText(w float32) string {
+func columnRuleStyle(c *style.Computed) style.BorderStyle { return c.ColumnRuleStyle }
+
+func rowRuleStyle(c *style.Computed) style.BorderStyle { return c.RowRuleStyle }
+
+func widthText(w float32) string { return decimal(w) + "px" }
+
+// snappedWidthText is a rule's width snapped as Chrome snaps a border's:
+// towards zero to a whole point, a width under one point one, as on a
+// display of a pixel a point.
+func snappedWidthText(w float32) string {
 	var points *measures
 	snapped := points.snap(w, true)
-	return decimal(snapped) + "px"
+	return widthText(snapped)
+}
+
+// ruleWidthsText writes the rules' widths list reads, snapped where the
+// rules have a style, as Chrome snaps them, and as they move where they
+// have none.
+func ruleWidthsText(
+	list func(*style.Computed) *style.RuleList[float32],
+	firstOf func(*style.Computed) *float32,
+	styleOf func(*style.Computed) style.BorderStyle,
+) func(s *style.Computed) string {
+	snapped := ruleListText(list, firstOf, snappedWidthText)
+	moving := ruleListText(list, firstOf, widthText)
+	return func(s *style.Computed) string {
+		if styleOf(s) == style.BorderNone {
+			return moving(s)
+		}
+		return snapped(s)
+	}
 }
 
 func colourText(c color.Color) string {

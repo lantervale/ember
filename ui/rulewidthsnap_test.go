@@ -29,3 +29,16 @@ func TestAMovingRuleWidthSnapsAsABorderWidth(t *testing.T) {
 	assert.Equal(t, "1px", ruleWidthAt(t, "0px", "1px"), "a width under one is one")
 	assert.Equal(t, "1px, 7px", ruleWidthAt(t, "0px, 5px", "1px, 10px"), "each of a list")
 }
+
+func TestAMovingRuleWidthOfNoStyleIsNotSnapped(t *testing.T) {
+	sheet := "@keyframes widen { from { column-rule-width: 5px } to { column-rule-width: 10px } }\n" +
+		"div { animation: widen 100s linear -50s }"
+	box := ui.Div()
+	d := ui.NewDocument(ui.CSS(sheet))
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	value, _ := d.ComputedValue(box, "column-rule-width")
+
+	assert.Equal(t, "7.5px", value)
+}
