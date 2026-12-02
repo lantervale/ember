@@ -1693,9 +1693,10 @@ func (c *inlineContent) measured() []line {
 	return b.breakAll(unbounded)
 }
 
-// compress takes the pictures whose width or max-width is a percentage down to their
-// margins: such a picture asks its container for no width at its narrowest, as in CSS
-// Sizing 3 (compressible replaced elements).
+// compress takes the pictures and the compressible controls (a select, a textarea, a text
+// input) whose width or max-width is a percentage down to their margins: such a box asks
+// its container for no width at its narrowest, as in CSS Sizing 3 (compressible replaced
+// elements).
 func (c *inlineContent) compress() {
 	for i := range c.pieces {
 		p := &c.pieces[i]
@@ -1703,7 +1704,8 @@ func (c *inlineContent) compress() {
 			continue
 		}
 		a := c.runs[p.run].atomic
-		if st := a.node.st; a.node.replaced && (st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
+		compressible := a.node.replaced || compressibleControl(a.node)
+		if st := a.node.st; compressible && (st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
 			c.resize(i, a.margin.horizontal())
 		}
 	}
