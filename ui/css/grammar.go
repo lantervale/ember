@@ -665,6 +665,7 @@ var checks = map[string]check{
 	"mask-mode":             commaList(single(words("alpha", "luminance", "match-source"))),
 	"mask-composite":        commaList(single(checkMaskComposite)),
 	"clip-path":             checkClipPath,
+	"border-shape":          checkBorderShape,
 	"shape-outside":         checkShapeOutside,
 	"offset-path":           checkOffsetPath,
 	"offset-distance":       single(lengthPercent),

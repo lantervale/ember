@@ -9,7 +9,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 47 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 30 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 6 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 8 |
 | [Styles](#styles) | 90 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
@@ -197,6 +197,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
+| `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
+| `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
 
 ## Styles
 

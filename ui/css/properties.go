@@ -32,6 +32,7 @@ var properties = map[string]property{
 	"border-top-color": {initial: "currentcolor"}, "border-right-color": {initial: "currentcolor"},
 	"border-bottom-color": {initial: "currentcolor"}, "border-left-color": {initial: "currentcolor"},
 	"border-top-left-radius": {initial: "0"}, "border-top-right-radius": {initial: "0"},
+	"border-shape":          {initial: kwNone},
 	"corner-top-left-shape": {initial: "round"}, "corner-top-right-shape": {initial: "round"},
 	"corner-bottom-right-shape": {initial: "round"}, "corner-bottom-left-shape": {initial: "round"},
 	"border-bottom-right-radius": {initial: "0"}, "border-bottom-left-radius": {initial: "0"},
