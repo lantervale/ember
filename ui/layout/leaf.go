@@ -250,11 +250,11 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 	out.area = &oofArea{size: out.size.sub(inset.sum()), offset: point{inset.l, inset.t}}
 }
 
-// reachLeft is reach for n's text under direction rtl, measured wide and laid out from
-// the right of a padding box port wide: lines too long overflow its left, past its left
-// padding where it scrolls. A control's is reach.
+// reachLeft is reach for n's text when its lines are set from the right (setFromRight),
+// measured wide in a padding box port wide: lines too long overflow its left, past its
+// left padding where it scrolls. A control's is reach.
 func reachLeft(n *node, reach rect, port, measured float32, padding rect, scroll bool) rect {
-	if n.st.Dir != style.RTL || n.control != noControl {
+	if !n.setFromRight() || n.control != noControl {
 		return reach
 	}
 	reach.r = port - padding.r
@@ -263,6 +263,16 @@ func reachLeft(n *node, reach rect, port, measured float32, padding rect, scroll
 		reach.l -= padding.l
 	}
 	return reach
+}
+
+// setFromRight reports a box whose lines start at its right: a right-to-left one, or one of
+// unicode-bidi: plaintext whose paragraph its text makes right-to-left.
+func (n *node) setFromRight() bool {
+	if n.st.Dir == style.RTL {
+		return true
+	}
+	plaintext := n.st.Bidi == style.BidiPlaintext && n.inline != nil
+	return plaintext && n.inline.base%2 == 1
 }
 
 // room is the width a replaced box that fills takes: the room it is given, or with no
