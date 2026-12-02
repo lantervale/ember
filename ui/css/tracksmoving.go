@@ -54,7 +54,7 @@ func trackListText(list []style.TrackRepeat) string {
 // trackRepeatText is one entry of a track list: a track alone, or a
 // repeat() of tracks with the names of the lines between them.
 func trackRepeatText(r style.TrackRepeat) string {
-	alone := r.Count == 1 && len(r.Tracks) == 1 && r.Names == nil
+	alone := r.Count == 1 && len(r.Tracks) == 1 && r.Names == nil && !r.Repeated
 	if alone {
 		return trackText(r.Tracks[0])
 	}
@@ -117,9 +117,13 @@ func gridLengthText(l style.Length) string {
 }
 
 // gridLengthPercent is px plus percent% as Chrome writes them in a grid:
-// in calc(), the length first, each part added with its own sign.
+// in calc(), the length first, each part added with its own sign; a
+// length alone never below zero, as a track's size is.
 func gridLengthPercent(px, percent float32, isPercent bool) string {
-	if !isPercent || px == 0 {
+	if !isPercent {
+		return lengthPercentValue(max(px, 0), percent, isPercent)
+	}
+	if px == 0 {
 		return lengthPercentValue(px, percent, isPercent)
 	}
 	return "calc(" + decimal(px) + "px + " + decimal(percent) + "%)"

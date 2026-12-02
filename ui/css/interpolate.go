@@ -753,11 +753,12 @@ func pairTrackLists(
 			return a, false
 		}
 		out[i] = style.TrackRepeat{
-			Count:  x.Count,
-			Tracks: make([]style.Track, len(x.Tracks)),
-			Names:  names[i].Names,
-			Before: names[i].Before,
-			After:  names[i].After,
+			Count:    x.Count,
+			Repeated: x.Repeated,
+			Tracks:   make([]style.Track, len(x.Tracks)),
+			Names:    names[i].Names,
+			Before:   names[i].Before,
+			After:    names[i].After,
 		}
 		for k := range x.Tracks {
 			track, ok := combine(x.Tracks[k], y.Tracks[k])

@@ -3359,7 +3359,7 @@ func (x *ctx) tracks(v []Component) []style.TrackRepeat {
 			continue
 		}
 		args := items(c.Args)
-		r := style.TrackRepeat{Count: int(args[0].Num), Before: before}
+		r := style.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
 		before = nil
 		switch {
 		case isWord(args[0], "auto-fill"):
