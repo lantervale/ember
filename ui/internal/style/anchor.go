@@ -6,14 +6,14 @@ import (
 	"unique"
 )
 
-// AnchorFn is an anchor() or anchor-size() in a length: the anchor it
-// names, "" for the element's default anchor, and the side or the size of
-// it the length stands for.
 // CalcSizeName is the name of the anchor-size() a calc-size() keeps for
 // its size where its calculation is no line through size: a name the
 // tokenizer never makes, so no page can write it.
 const CalcSizeName = "calc size"
 
+// AnchorFn is an anchor() or anchor-size() in a length: the anchor it
+// names, "" for the element's default anchor, and the side or the size of
+// it the length stands for.
 type AnchorFn struct {
 	Size bool
 	Name string
