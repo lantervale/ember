@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 38 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 10 |
-| [Styles](#styles) | 95 |
+| [Styles](#styles) | 96 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -363,7 +363,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | Missing | Today |
 |---|---|
 | a `style()` query compared with a custom property whose value differs only in its white space (`--d: 1px  2px`) | equal, where Chrome compares the text as written |
-| `calc-size()` in `width`, the `min-` and `max-` sizes, `block-size`, `inline-size` and `flex-basis`, and a `calc-size()` height of a flex or grid item, a table part or an absolutely positioned box | refused with a warning outside `height`, and a size keyword flips halfway there; such a height is laid out as its keyword ([decision 0177](../99-decisions/0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md)) |
+| `calc-size()` in `block-size`, `inline-size` and `flex-basis`; a `calc-size()` height of a flex or grid item, a table part or an absolutely positioned box; a `calc-size()` width of a float, a flex or grid item or an inline block; a `calc-size()` min or max size in layout | refused with a warning in `block-size`, `inline-size` and `flex-basis`, and a size keyword flips halfway there; such a height or width is laid out as its keyword, a width worked only in an in-flow block and a positioned box ([decision 0268](../99-decisions/0268-calc-size-widths-are-worked-after-their-basis.md)); a min or max size takes `calc-size()` and interpolates through it, but is laid out as its keyword |
+| a min or max size composed with `add` onto a size keyword (`max-width` underlying `100px`, from `add 100px` to `add fit-content`) | the two composed into a length, where Chrome replaces them with the keyword |
 | a `calc-size()` whose calculation isn't a multiple of `size` plus a length-percentage (`min(size, 100px)`) | read as the line through its values where `size` is 0 and 1 |
 | a registered `<transform-list>` interpolated between lists of other functions, a `<length-percentage>` or `<transform-function>` holding `min()` or another function over a percentage | flips halfway, and the value is unset, where Chrome interpolates the matrices and keeps the function |
 | a registered `<color>` in a space other than sRGB (`oklch(…)`), `<image>` and `<url>` values | computed as `rgb()`, and written as given, where Chrome keeps the colour's space and makes the url absolute |
