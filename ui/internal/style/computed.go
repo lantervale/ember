@@ -1105,7 +1105,10 @@ type Text struct {
 	// DominantBaseline is dominant-baseline, its computed keyword; nothing
 	// lays it out yet.
 	DominantBaseline string
-	WhiteSpace       WhiteSpace
+	// NoOpticalSizing is font-optical-sizing: none; nothing draws by it
+	// yet.
+	NoOpticalSizing bool
+	WhiteSpace      WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
 	// each start and end stands on. Bidi is unicode-bidi, how the element
 	// takes part in the bidi algorithm of the text round it.

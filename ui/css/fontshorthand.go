@@ -45,7 +45,8 @@ func fontForm(v []Component) string {
 // longhands in shorthands' order: the style, caps, weight and stretch
 // that are not normal, the size, the line height after a slash when it
 // is not normal, and the family. A variant other than small-caps, or
-// a stretch no keyword names, or another longhand off its initial value,
+// a stretch no keyword names, or another longhand off its initial value
+// (font-kerning and font-optical-sizing auto, the others normal),
 // cannot be said by it: "".
 func fontText(v []string) string {
 	style, weight, stretch, size, lineHeight, family := v[0], v[1], v[2], v[3], v[4], v[5]
@@ -54,9 +55,10 @@ func fontText(v []string) string {
 	if caps != kwNormal && caps != "small-caps" {
 		return ""
 	}
+	autoFrom := len(others) - 2
 	for i, other := range others {
 		initial := kwNormal
-		if i == len(others)-1 {
+		if i >= autoFrom {
 			initial = kwAuto
 		}
 		if other != initial {

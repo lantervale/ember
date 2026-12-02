@@ -2353,6 +2353,8 @@ var props = func() map[string]prop {
 			variantField(propPosition), flips[string]()),
 		propFeatures: field(func(c *style.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
+		propOpticalSizing: keyword(func(c *style.Computed) *bool { return &c.NoOpticalSizing },
+			map[string]bool{kwAuto: false, kwNone: true}),
 		propKerning: keyword(func(c *style.Computed) *style.FontKerning { return &c.Kerning }, kerningWords),
 		propFontSizeAdjust: field(func(c *style.Computed) *style.FontSizeAdjust { return &c.SizeAdjust },
 			(*ctx).fontSizeAdjust, sizeAdjusts),

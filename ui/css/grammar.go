@@ -552,6 +552,7 @@ var checks = map[string]check{
 	propAlternates:        checkVariant(propAlternates),
 	propPosition:          checkVariant(propPosition),
 	propFeatures:          checkFeatures,
+	propOpticalSizing:     single(words(kwAuto, kwNone)),
 	propKerning:           single(words("auto", "normal", "none")),
 	"word-spacing":        single(either(lengthPercent, words("normal"))),
 	"border-spacing":      repeated(length, 2),
