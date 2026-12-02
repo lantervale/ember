@@ -318,9 +318,10 @@ func sizedHeight(st *style.Computed, h, adj, parent float32) float32 {
 
 // sizedLength is a size of v, its padding and border included, worked
 // through l when l is calc-size() (adj being the padding and border
-// outside the box its box-sizing names), v itself otherwise.
+// outside the box its box-sizing names), v itself otherwise, a
+// calc-size() of a length basis resolved as that length.
 func sizedLength(l style.Length, v, adj, parent float32) float32 {
-	if !l.Sized {
+	if !l.Sized || l.Kind == style.Fixed {
 		return v
 	}
 	return l.Scale*(v-adj) + l.Px + l.Percent*or(parent, 0)/100 + adj
