@@ -367,6 +367,9 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 	if v := known.get(a); some(v) {
 		return v
 	}
+	if a == vertical && it.st.Size.Width.Sized && !some(known.w) && some(area.w) {
+		known.w = t.sizedWidthIn(it, area)
+	}
 	if st := it.st; a == horizontal && fallback.kind == minContent && it.node.replaced &&
 		(st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
 		// A picture as wide as a share of its track asks it for no width at its narrowest,
@@ -385,6 +388,18 @@ func (t *tree) gridContribution(it *gridItem, a axis, area, avail size, fallback
 	adj := boxSizingAdjustment(it.st, it.paddingBorderSize(area.w))
 
 	return sizedLength(it.st.Size.Width, measured, adj.w, area.w)
+}
+
+// sizedWidthIn is the width a grid item of a calc-size() width has in an
+// area: its basis's width there, worked through the calculation, the
+// width its height is measured at.
+func (t *tree) sizedWidthIn(it *gridItem, area size) float32 {
+	room := mMax(mSub(area.w, it.marginSums(area.w).w), 0)
+	avail := it.keywordAdjustedSpace(area, spaces{def(room), maxContentSpace})
+	basis := t.measureChildSize(it.node, noSize, area, avail, inherentSize, horizontal, [2]bool{})
+	adj := boxSizingAdjustment(it.st, it.paddingBorderSize(area.w))
+
+	return sizedLength(it.st.Size.Width, basis, adj.w, area.w)
 }
 
 func (t *tree) minContentContribution(it *gridItem, a axis, area, avail size) float32 {
