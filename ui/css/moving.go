@@ -122,9 +122,9 @@ func (t *Transitions) moving(n *dom.Node, i int) bool {
 }
 
 // lengthValue is l as getComputedStyle writes it, "" for a math
-// function over percentages and a calc-size().
+// function over percentages and a calc-size() of a keyword.
 func lengthValue(l style.Length) string {
-	if l.Calc != (unique.Handle[style.Calc]{}) || l.Sized {
+	if l.Calc != (unique.Handle[style.Calc]{}) || l.Sized && l.Kind != style.Fixed {
 		return ""
 	}
 	switch l.Kind {
