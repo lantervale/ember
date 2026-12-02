@@ -368,6 +368,7 @@ func paintOnly(c *style.Computed) {
 	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
 	c.TextShadows, c.CurrentColor, c.Vars, c.Backdrop = nil, 0, nil, color.Color{}
 	c.TextDecoration, c.Decorations = style.TextDecoration{}, nil
+	c.EmphasisColor = zero
 	c.ColorScheme, c.Dark = 0, false
 }
 
@@ -496,8 +497,8 @@ var colored = map[string]bool{
 	"color": true, "background-color": true, "background-image": true, "border-top-color": true,
 	"border-right-color": true, "border-bottom-color": true, "border-left-color": true, "border-image-source": true,
 	"outline-color": true, "text-decoration-color": true, "column-rule-color": true, "row-rule-color": true,
-	"accent-color": true,
-	"caret-color":  true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
+	"accent-color": true, propEmphasisColor: true,
+	"caret-color": true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
 	"backdrop-filter": true, "-webkit-text-stroke-color": true, "-webkit-text-fill-color": true,
 }
 
@@ -2608,6 +2609,12 @@ var props = func() map[string]prop {
 			decorationStyles),
 		"text-decoration-color": currentField(style.DecorationCurrent,
 			func(c *style.Computed) *color.Color { return &c.TextDecoration.Color }),
+		propEmphasisColor: currentField(style.EmphasisCurrent,
+			func(c *style.Computed) *color.Color { return &c.EmphasisColor }),
+		propEmphasisStyle: field(func(c *style.Computed) *string { return &c.EmphasisStyle }, emphasisStyleOf,
+			flips[string]()),
+		propEmphasisPosition: field(func(c *style.Computed) *string { return &c.EmphasisPosition },
+			emphasisPositionOf, flips[string]()),
 		"text-decoration-thickness": field(func(c *style.Computed) *style.Length { return &c.TextDecoration.Thickness },
 			decorationThicknessOf, anyLength),
 		"text-underline-offset": lengthField(func(c *style.Computed) *style.Length { return &c.UnderlineOffset },
