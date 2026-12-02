@@ -145,6 +145,7 @@ func (t *Text) equal(o *Text) bool {
 		t.TextAlign == o.TextAlign &&
 		t.AlignLast == o.AlignLast &&
 		t.Justify == o.Justify &&
+		t.NoOpticalSizing == o.NoOpticalSizing &&
 		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
@@ -267,6 +268,7 @@ func (l *Look) equal(o *Look) bool {
 		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
 		l.MaskBorderLuminance == o.MaskBorderLuminance &&
 		l.ClipPath.Equal(&o.ClipPath) &&
+		l.BorderShape.Equal(&o.BorderShape) &&
 		l.ShapeOutside.Equal(&o.ShapeOutside) &&
 		l.ShapeMargin == o.ShapeMargin &&
 		l.ShapeImageThreshold == o.ShapeImageThreshold &&
@@ -333,7 +335,8 @@ func (l *Look) equal(o *Look) bool {
 }
 
 func (i *Image) equal(o *Image) bool {
-	return i.Source == o.Source && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient)
+	sameSource := i.Source == o.Source && i.Text == o.Text
+	return sameSource && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient)
 }
 
 func (g *Gradient) equal(o *Gradient) bool {

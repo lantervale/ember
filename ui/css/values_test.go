@@ -153,3 +153,37 @@ func TestAngleAndDuration(t *testing.T) {
 		t.Error("unitless duration accepted")
 	}
 }
+
+func TestColorLayersBlendsItsColoursTheFirstOnTop(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"color-layers(red)", "rgb(255, 0, 0)"},
+		{"color-layers(rgba(255, 0, 0, 0.5), blue)", "rgb(128, 0, 128)"},
+		{"color-layers(normal, rgba(255, 0, 0, 0.5), blue)", "rgb(128, 0, 128)"},
+		{"color-layers(multiply, red, rgb(128, 128, 128))", "rgb(128, 0, 0)"},
+		{"color-layers(screen, rgba(0, 0, 0, 0), white)", "rgb(255, 255, 255)"},
+	}
+	for _, c := range cases {
+		got, err := parseColor(valueOf(t, c.src))
+		if err != nil || got.String() != c.want {
+			t.Errorf("%q: got %v, %v; want %s", c.src, got, err, c.want)
+		}
+	}
+}
+
+func TestColorLayersIsWrittenWithoutItsNormalMode(t *testing.T) {
+	cases := map[string]string{
+		"color: color-layers(normal, red, blue)":   "color-layers(red, blue)",
+		"color: color-layers(multiply, red, blue)": "color-layers(multiply, red, blue)",
+		"color: color-layers(red)":                 "color-layers(red)",
+	}
+	for declaration, want := range cases {
+		decls, warns := ParseInline(declaration, Browser())
+		if len(warns) > 0 || len(decls) != 1 {
+			t.Errorf("%s: %v", declaration, warns)
+			continue
+		}
+		if got := decls[0].Specified(); got != want {
+			t.Errorf("%s: got %q, want %q", declaration, got, want)
+		}
+	}
+}

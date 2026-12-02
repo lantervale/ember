@@ -29,6 +29,7 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 		{"marker", "position", "static"},
 		{"marker", "font-weight", weight},
 		{"marker", "unicode-bidi", "isolate"},
+		{"marker", "font-variant-numeric", "tabular-nums"},
 		{"marker", "text-transform", "none"},
 		{"first-line", "background-color", "#0a141e"},
 		{"first-line", "letter-spacing", "12px"},
@@ -47,4 +48,35 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 	assert.False(t, ok, "a pseudo-element ui does not know")
 	_, ok = doc.ComputedPseudoValue(item, "marker", "no-such-property")
 	assert.False(t, ok, "a property ui does not know")
+}
+
+func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
+	item := ui.Li(ui.ID("item"), ui.Text("item"))
+	list := ui.Ul(item)
+	win := platform.NewWindow(platform.Size(640, 360))
+	doc := ui.NewDocument(ui.CSS(`#item::marker { font-kerning: none; font-variant-caps: small-caps;
+  direction: rtl; hyphens: none; word-break: break-all; tab-size: 10; animation-duration: 2s; }
+#item::first-line { background-blend-mode: hue; font-feature-settings: "smcp"; text-underline-position: under; }
+#item::first-letter { font-size-adjust: 0.5; animation-name: foo; }`))
+	doc.Body().Append(list)
+	win.Add(doc)
+	ember.New().AddEntities(win).RunFrames(2)
+
+	for _, c := range []struct{ pseudo, name, want string }{
+		{"marker", "font-kerning", "none"},
+		{"marker", "font-variant-caps", "small-caps"},
+		{"marker", "direction", "rtl"},
+		{"marker", "hyphens", "none"},
+		{"marker", "word-break", "break-all"},
+		{"marker", "tab-size", "10"},
+		{"marker", "animation-duration", "2s"},
+		{"first-line", "background-blend-mode", "hue"},
+		{"first-line", "font-feature-settings", `"smcp"`},
+		{"first-line", "text-underline-position", "under"},
+		{"first-letter", "font-size-adjust", "0.5"},
+		{"first-letter", "animation-name", "foo"},
+	} {
+		got, _ := doc.ComputedPseudoValue(item, c.pseudo, c.name)
+		assert.Equal(t, c.want, got, c.pseudo+" "+c.name)
+	}
 }

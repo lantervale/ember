@@ -243,6 +243,52 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	return r
 }
 
+// inFlowBounds is what an in-flow child n of border box s, which the flow
+// put at flow before any relative offset, holds open in a scroller c: its
+// margin box there with the scroller's end padding past it, whatever its
+// offset moves or its own size shows, cut at the scroller's start. A
+// transformed child holds only what it shows, and a child before the
+// scroller's start nothing.
+func inFlowBounds(n *node, flow point, s size, c overflowContainer, margin rect) rect {
+	if !c.scroll || n != nil && n.st.Transformed() {
+		return rect{}
+	}
+	box := rect{l: flow.x, r: flow.x + s.w, t: flow.y, b: flow.y + s.h}
+	if !c.reaches(box) {
+		return rect{}
+	}
+
+	if c.reversed[0] {
+		box.l = fmin(box.l, flow.x-fmax(0, c.padding.l+margin.l))
+		box.r = fmin(box.r, c.size.w)
+	} else {
+		box.r = fmax(box.r, flow.x+s.w+fmax(0, c.padding.r+margin.r))
+		box.l = fmax(box.l, 0)
+	}
+	if c.reversed[1] {
+		box.t = fmin(box.t, flow.y-fmax(0, c.padding.t+margin.t))
+		box.b = fmin(box.b, c.size.h)
+	} else {
+		box.b = fmax(box.b, flow.y+s.h+fmax(0, c.padding.b+margin.b))
+		box.t = fmax(box.t, 0)
+	}
+	return box
+}
+
+// reaches reports a box that reaches a scroller's start on both axes, its
+// edges included, so that one of no size there counts.
+func (c overflowContainer) reaches(r rect) bool {
+	x := r.r >= 0
+	if c.reversed[0] {
+		x = r.l <= c.size.w
+	}
+	y := r.b >= 0
+	if c.reversed[1] {
+		y = r.t <= c.size.h
+	}
+	return x && y
+}
+
 // transformedBounds is the rect round r, in the space of a border box of
 // size s in the frame of mode, once st's transforms turn it on the page.
 func transformedBounds(st *style.Computed, mode style.WritingMode, r rect, s size) rect {
