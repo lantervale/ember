@@ -2560,6 +2560,8 @@ var props = func() map[string]prop {
 			wordOf(maskComposites), flips[[]style.MaskComposite]()),
 		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.ClipPath }, clipPath,
 			clipPaths).painted(),
+		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.BorderShape }, borderShapeOf,
+			borderShapes),
 		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.ShapeOutside }, shapeOutside,
 			clipPaths),
 		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.ShapeMargin }, sizeLength),

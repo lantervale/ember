@@ -266,6 +266,7 @@ func (l *Look) equal(o *Look) bool {
 		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
 		l.MaskBorderLuminance == o.MaskBorderLuminance &&
 		l.ClipPath.Equal(&o.ClipPath) &&
+		l.BorderShape.Equal(&o.BorderShape) &&
 		l.ShapeOutside.Equal(&o.ShapeOutside) &&
 		l.ShapeMargin == o.ShapeMargin &&
 		l.ShapeImageThreshold == o.ShapeImageThreshold &&

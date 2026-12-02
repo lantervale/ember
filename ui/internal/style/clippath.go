@@ -33,6 +33,9 @@ const (
 	ShapeFillBox
 	ShapeStrokeBox
 	ShapeViewBox
+	// ShapeHalfBorderBox is border-shape's box halfway through the
+	// border, between its border box and its padding box.
+	ShapeHalfBorderBox
 )
 
 // RadiusSide is how a circle() or ellipse() radius is measured.
@@ -112,4 +115,19 @@ func (r ClipRect) In(w, h float32) geom.Rect {
 	x, y := pick(r.Auto.Left, r.Edges.Left, 0), pick(r.Auto.Top, r.Edges.Top, 0)
 	right, bottom := pick(r.Auto.Right, r.Edges.Right, w), pick(r.Auto.Bottom, r.Edges.Bottom, h)
 	return geom.Rect{X: x, Y: y, W: max(right-x, 0), H: max(bottom-y, 0)}
+}
+
+// BorderShape is border-shape (CSS Borders 4): none, or the shape the
+// border runs along outside, Outer, and inside, Inner where HasInner.
+type BorderShape struct {
+	Outer, Inner ClipPath
+	HasInner     bool
+}
+
+// None reports border-shape: none.
+func (b *BorderShape) None() bool { return b.Outer.None() }
+
+// Equal reports whether b and o are the same border-shape.
+func (b *BorderShape) Equal(o *BorderShape) bool {
+	return b.HasInner == o.HasInner && b.Outer.Equal(&o.Outer) && b.Inner.Equal(&o.Inner)
 }
