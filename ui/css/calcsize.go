@@ -122,9 +122,10 @@ func (x *ctx) calcSize(c Component) style.Length {
 		b = x.length(basis)
 	}
 	if !b.Sized {
-		// a length-percentage basis is that size
-		return style.Length{Kind: style.Fixed, Px: scale*b.Px + rest.Px, Percent: scale*b.Percent + rest.Percent,
-			IsPercent: b.IsPercent || rest.IsPercent}
+		// a length-percentage basis is that size, worked out, and keeps
+		// its kind: it interpolates with lengths alone
+		return style.Length{Kind: style.Fixed, Sized: true, Px: scale*b.Px + rest.Px,
+			Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
 	}
 	return style.Length{Kind: b.Kind, Sized: true, Scale: scale * b.Scale, Px: scale*b.Px + rest.Px,
 		Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}

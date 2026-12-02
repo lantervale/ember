@@ -109,7 +109,7 @@ func trackSizeText(l style.Length) string {
 // gridLengthText is a length of a grid, a track's or fit-tolerance, as
 // Chrome writes it: a length and a percentage by gridLengthPercent.
 func gridLengthText(l style.Length) string {
-	plain := l.Kind == style.Fixed && l.Calc == (unique.Handle[style.Calc]{}) && !l.Sized
+	plain := l.Kind == style.Fixed && l.Calc == (unique.Handle[style.Calc]{})
 	if !plain {
 		return lengthValue(l)
 	}
