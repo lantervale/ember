@@ -46,19 +46,33 @@ type pseudoElement struct {
 
 //nolint:gochecknoglobals,goconst // the properties each pseudo-element takes
 var (
+	// Every font longhand, and line-height, which font sets.
 	fontProps = []string{"font", "font-family", "font-size", "font-style", "font-weight", "font-stretch",
-		propFontVariations, "line-height"}
-	markerProps = append([]string{"color", "content", "cursor", "letter-spacing", "overflow-wrap", "quotes",
-		"text-shadow", "text-transform", "unicode-bidi", shortWhiteSpace, propCollapse, propTextWrapMode,
-		"transition", "transition-property", "transition-duration",
-		"transition-timing-function", "transition-delay", "-webkit-font-smoothing", "word-spacing"}, fontProps...)
+		propFontVariations, "line-height", "font-feature-settings", "font-kerning", "font-size-adjust",
+		"font-synthesis", "font-synthesis-weight", "font-synthesis-style", "font-synthesis-small-caps",
+		"font-synthesis-position", "font-variant", "font-variant-caps", "font-variant-east-asian",
+		"font-variant-ligatures", "font-variant-numeric", "font-variant-position", "font-variant-alternates",
+		"font-variant-emoji", "font-optical-sizing", "font-palette", "font-language-override"}
+	// The animation longhands, which css-pseudo lets the tree-abiding
+	// pseudo-elements take.
+	animationProps = []string{"animation", "animation-name", "animation-duration", "animation-timing-function",
+		"animation-delay", "animation-iteration-count", "animation-direction", "animation-fill-mode",
+		"animation-play-state", "animation-composition"}
+	markerProps = slices.Concat([]string{"color", "content", "cursor", "letter-spacing", "overflow-wrap", "quotes",
+		"text-shadow", "text-transform", "unicode-bidi", "direction", "text-combine-upright", shortWhiteSpace,
+		propCollapse, propTextWrapMode, "hyphens", "line-break", "word-break", "tab-size",
+		"text-decoration-skip-ink", "text-emphasis", "text-emphasis-color", "text-emphasis-style",
+		"text-emphasis-position", "transition", "transition-property", "transition-duration",
+		"transition-timing-function", "transition-delay", "transition-behavior", "-webkit-font-smoothing",
+		"word-spacing"}, fontProps, animationProps)
 	// Longhands only: a shorthand is taken where one of its longhands is.
-	firstLineProps = append([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
+	firstLineProps = slices.Concat([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
 		"-webkit-font-smoothing", "text-shadow", "text-transform", "letter-spacing", "word-spacing",
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
 		"background-color", "background-image", "background-repeat", "background-size", propBackgroundPositionX,
 		propBackgroundPositionY,
-		"background-attachment", "background-origin", "background-clip"}, fontProps...)
+		"background-attachment", "background-origin", "background-clip", "background-blend-mode",
+		"text-justify", "text-underline-position", "text-decoration-skip-ink"}, fontProps, animationProps)
 	firstLetterProps = append([]string{"float", propInitialLetter, "margin-top", "margin-right", "margin-bottom",
 		"margin-left",
 		"padding-top", "padding-right", "padding-bottom", "padding-left", "border-top-width", "border-right-width",
