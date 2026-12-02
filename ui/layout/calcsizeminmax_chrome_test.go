@@ -23,6 +23,8 @@ div { margin: 2px 0; background: #ddd; }
 		"max-width: calc-size(stretch, size - 40px)",
 		"width: 50px; min-width: calc-size(stretch, size * 0.5)",
 		"height: 10px; min-height: calc-size(auto, size + 40px)",
+		"inline-size: 100px; min-inline-size: calc-size(auto, size + 150px)",
+		"max-inline-size: calc-size(stretch, size * 0.5)",
 	} {
 		d.Body().Append(
 			ui.Div(ui.Style(s), ui.Text("Two words")),
