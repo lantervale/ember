@@ -114,7 +114,7 @@ func (g *Grid) equal(o *Grid) bool {
 }
 
 func (r *TrackRepeat) equal(o *TrackRepeat) bool {
-	return r.Count == o.Count && sameSlice(r.Tracks, o.Tracks) &&
+	return r.Count == o.Count && r.Repeated == o.Repeated && sameSlice(r.Tracks, o.Tracks) &&
 		sameSliceFunc(r.Names, o.Names, func(a, b *[]string) bool { return sameSlice(*a, *b) }) &&
 		sameSlice(r.Before, o.Before) && sameSlice(r.After, o.After)
 }
@@ -145,6 +145,7 @@ func (t *Text) equal(o *Text) bool {
 		t.TextAlign == o.TextAlign &&
 		t.AlignLast == o.AlignLast &&
 		t.Justify == o.Justify &&
+		t.NoOpticalSizing == o.NoOpticalSizing &&
 		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&
 		t.Bidi == o.Bidi &&
@@ -153,6 +154,8 @@ func (t *Text) equal(o *Text) bool {
 		t.Combine == o.Combine &&
 		t.WhiteSpace == o.WhiteSpace &&
 		t.TextIndent == o.TextIndent &&
+		t.IndentHanging == o.IndentHanging &&
+		t.IndentEachLine == o.IndentEachLine &&
 		t.PlaceholderColor == o.PlaceholderColor &&
 		t.HasPlaceholder == o.HasPlaceholder &&
 		t.Backdrop == o.Backdrop &&
@@ -334,7 +337,8 @@ func (l *Look) equal(o *Look) bool {
 }
 
 func (i *Image) equal(o *Image) bool {
-	return i.Source == o.Source && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient)
+	sameSource := i.Source == o.Source && i.Text == o.Text
+	return sameSource && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient)
 }
 
 func (g *Gradient) equal(o *Gradient) bool {

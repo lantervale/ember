@@ -758,46 +758,6 @@ func placeAmong(e *dom.Node, dir int, sameType bool) int {
 	return 0
 }
 
-// parseNth reads :nth-child()'s argument, odd, even or An+B, as a and b.
-func parseNth(src string) (int, int, bool) {
-	s := asciiLower(strings.Join(strings.Fields(src), ""))
-	switch s {
-	case "odd":
-		return 2, 1, true
-	case "even":
-		return 2, 0, true
-	}
-	i := strings.IndexByte(s, 'n')
-	if i < 0 {
-		n, err := strconv.Atoi(s)
-		return 0, n, err == nil
-	}
-	var a, b int
-	switch an := s[:i]; an {
-	case "", "+":
-		a = 1
-	case "-":
-		a = -1
-	default:
-		v, err := strconv.Atoi(an)
-		if err != nil {
-			return 0, 0, false
-		}
-		a = v
-	}
-	if rest := s[i+1:]; rest != "" {
-		if rest[0] != '+' && rest[0] != '-' {
-			return 0, 0, false
-		}
-		v, err := strconv.Atoi(rest)
-		if err != nil {
-			return 0, 0, false
-		}
-		b = v
-	}
-	return a, b, true
-}
-
 // nth reports whether the element child at place i, from 1, is a·n+b for
 // some n ≥ 0.
 func nth(a, b, i int) bool {
@@ -1084,6 +1044,7 @@ func (c *Compound) specificity() Specificity {
 // is the error.
 func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	var c Compound
+	written := slices.Clone(cs)
 	i, unknown := typeNamespace(cs)
 	if i < len(cs) {
 		switch t := cs[i]; {
@@ -1118,6 +1079,7 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			if err != nil {
 				return c, 0, err
 			}
+			written[i+1] = pseudoWritten(cs[i+1], p)
 			c.pseudos = append(c.pseudos, p)
 			i += n
 		case t.Kind == LBracket:
@@ -1134,12 +1096,42 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			if i == 0 {
 				return c, 0, selErr(t, "unexpected %q in selector", t.String())
 			}
-			c.text = join(cs[:i])
+			c.text = join(written[:i])
 			return c, i, unknown
 		}
 	}
-	c.text = join(cs[:i])
+	c.text = join(written[:i])
 	return c, i, unknown
+}
+
+// isNth reports whether kind is :nth-child() or one of its kin.
+func isNth(kind pseudoKind) bool {
+	for _, k := range nthKinds {
+		if k == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// pseudoWritten is what follows the colon of the pseudo-class p, read
+// from after, as a selector is written back: as written but for
+// :nth-child() and its kin.
+func pseudoWritten(after Component, p pseudo) Component {
+	if !isNth(p.kind) {
+		return after
+	}
+	return nthWritten(after, p)
+}
+
+// nthWritten is the function fn of :nth-child() or its kin as a selector
+// is written back: its name in lower case, its argument in the shortest
+// form of p's A and B.
+func nthWritten(fn Component, p pseudo) Component {
+	argument := Component{Token: Token{Kind: Ident, Text: anPlusBText(p.a, p.b)}}
+	fn.Text = asciiLower(fn.Text)
+	fn.Args = []Component{argument}
+	return fn
 }
 
 func parsePseudo(cs []Component) (pseudo, int, *SelectorError) {
@@ -1226,7 +1218,7 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 	name := asciiLower(t.Text)
 	if kind, counts := nthKinds[name]; counts {
-		a, b, ok := parseNth(join(t.Args))
+		a, b, ok := anPlusB(t.Args)
 		if !ok {
 			return pseudo{}, 0, selErr(t, ":%s() takes odd, even or An+B", name)
 		}
