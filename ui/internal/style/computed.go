@@ -1472,6 +1472,9 @@ type Image struct {
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
+	// Text is the source as getComputedStyle writes it, "" where no
+	// cascade wrote it.
+	Text string
 }
 
 // Gradient is a linear-gradient(), a conic-gradient() or a
