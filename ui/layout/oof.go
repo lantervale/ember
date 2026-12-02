@@ -352,15 +352,8 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		known.h = stretchFit.h
 		known = known.withAspectRatio(stretchRatio).mClamp(minSize, maxSize)
 	}
-	final := t.oofMeasured(n, known, area, availSpace, minSize, maxSize)
-	if st.Size.Width.Sized {
-		sizedW := sizedLength(st.Size.Width, final.w, adj.w, area.w)
-		final.w = mClamp(sizedW, minSize.w, maxSize.w)
-	}
-	if st.Size.Height.Sized {
-		sizedH := sizedLength(st.Size.Height, final.h, adj.h, area.h)
-		final.h = mClamp(sizedH, minSize.h, maxSize.h)
-	}
+	measured := t.oofMeasured(n, known, area, availSpace, minSize, maxSize)
+	final := sizedOOF(st, measured, adj, area, minSize, maxSize)
 
 	out := t.computeChild(n, input{
 		run:             performLayout,
@@ -390,6 +383,21 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 	}
 	n.unrounded = layout
 	return oofBoxLayout{layout: layout, surfaced: out.oof, overflow: st.Overflow}, p.fits(layout, offset)
+}
+
+// sizedOOF is measured, a positioned box's size, with each calc-size() of
+// its width and height worked on it, its min and max sizes clamping them.
+func sizedOOF(st *style.Computed, measured, adj, area, minSize, maxSize size) size {
+	final := measured
+	if st.Size.Width.Sized {
+		sizedW := sizedLength(st.Size.Width, measured.w, adj.w, area.w)
+		final.w = mClamp(sizedW, minSize.w, maxSize.w)
+	}
+	if st.Size.Height.Sized {
+		sizedH := sizedLength(st.Size.Height, measured.h, adj.h, area.h)
+		final.h = mClamp(sizedH, minSize.h, maxSize.h)
+	}
+	return final
 }
 
 // oofMeasured is the size of n, an absolutely positioned box of the sizes known, where

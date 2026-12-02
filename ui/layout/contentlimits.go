@@ -93,7 +93,7 @@ func (t *tree) contentWidth(n *node, l style.Length, in input, adjW float32) flo
 	case style.MinContent:
 		width = minW
 	case style.FitContent:
-		width = fmax(minW, mMin(maxW, in.avail.w.value()))
+		width = fmax(minW, mMin(maxW, stretchRoom(n, in)))
 	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch, style.MaxContent:
 	}
 	return sizedLength(l, width, adjW, in.parent.w)
@@ -129,4 +129,13 @@ func (t *tree) withContentLimits(n *node, lo, hi, parent size) (size, size) {
 	contentLo, contentHi := t.contentLimits(n, in, none)
 
 	return contentLo.or(lo), contentHi.or(hi)
+}
+
+// stretchRoom is the width n stretches to in the layout in asks of it: its
+// containing block's less its margins, none where that is unknown.
+func stretchRoom(n *node, in input) float32 {
+	m := n.st.Margin
+	margins := resolveOrZero(m.Left, in.parent.w) + resolveOrZero(m.Right, in.parent.w)
+
+	return mMax(mSub(in.parent.w, margins), 0)
 }
