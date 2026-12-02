@@ -79,6 +79,17 @@ func (d *Document) resolvedValue(n *Node, name string) (string, bool) {
 	return d.resolvedInset(n, name)
 }
 
+// inGrid reports whether n, a grid container where isGrid, is laid out in its parent's
+// grid: a subgrid only there.
+func (d *Document) inGrid(n *Node, isGrid bool) bool {
+	parent := n.Parent()
+	if !isGrid || parent == nil {
+		return false
+	}
+	outer := d.tree.Of[parent]
+	return outer != nil && outer.Grid != nil
+}
+
 // resolvedTransform is a laid out element's transform with its
 // percentages resolved against its border box, as Chrome's
 // getComputedStyle resolves them; false for an element without a box.
@@ -109,13 +120,24 @@ func (d *Document) ComputedPseudoValue(n *Node, pseudo, name string) (string, bo
 }
 
 // resolvedTracks is the used value of a laid out grid container's columns or rows; false
-// for any other element, and for a subgrid's axis.
+// for any other element, and for a subgrid's axis. A subgrid axis of a box no grid lays out
+// as a grid item is none, its used value.
 func (d *Document) resolvedTracks(n *Node, columns bool) (string, bool) {
 	if d.tree == nil {
 		return "", false
 	}
 	b := d.tree.Of[n]
-	if b == nil || b.Grid == nil || b.Style == nil {
+	if b == nil || b.Style == nil {
+		return "", false
+	}
+	subgrid := b.Style.Subgrid.Height
+	if columns {
+		subgrid = b.Style.Subgrid.Width
+	}
+	if subgrid && !d.inGrid(n, b.Grid != nil) {
+		return cssNone, true
+	}
+	if b.Grid == nil {
 		return "", false
 	}
 	axis := b.Grid.Rows
@@ -128,7 +150,7 @@ func (d *Document) resolvedTracks(n *Node, columns bool) (string, bool) {
 		return "", false
 	}
 	if len(axis.Sizes) == 0 {
-		return "none", true
+		return cssNone, true
 	}
 	var parts []string
 	names := func(line int) {
