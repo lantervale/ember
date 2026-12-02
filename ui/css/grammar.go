@@ -575,7 +575,7 @@ var checks = map[string]check{
 	"text-combine-upright": single(words("none", "all")),
 	"unicode-bidi": single(words("normal", "embed", "isolate", "bidi-override", "isolate-override",
 		"plaintext")),
-	"text-indent":               single(lengthPercent),
+	"text-indent":               checkTextIndent,
 	"text-transform":            single(words("none", "uppercase", "lowercase", "capitalize")),
 	"-webkit-font-smoothing":    single(words("auto", "none", "antialiased", "subpixel-antialiased")),
 	"text-rendering":            single(words("auto", "optimizespeed", "optimizelegibility", "geometricprecision")),

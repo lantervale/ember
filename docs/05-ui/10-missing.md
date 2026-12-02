@@ -6,11 +6,11 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 47 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
-| [Layout](#layout) | 31 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 8 |
-| [Styles](#styles) | 90 |
+| [Text](#text) | 51 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
+| [Layout](#layout) | 38 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 10 |
+| [Styles](#styles) | 95 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -39,6 +39,9 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| `text-align-last` and `text-justify` | computed and read back; a paragraph's last line aligns by `text-align`, and justified text spreads its spaces alone |
+| `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
+| `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
 | `word-break: break-all` after a letter carrying two combining marks | a break after the marked letter, where Chrome keeps it with the next ([decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) |
 | `hyphens: auto` | read, and words break at their soft hyphens alone, as `manual`: Chrome on macOS hyphenates through the system's dictionaries, which no pattern file ui could embed reproduces ([decision 0177](../99-decisions/0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md)) |
 | a space after a tab under `white-space: break-spaces` that ends past the line by less than a layout unit | goes to the next line, where Chrome keeps it at the end of its own |
@@ -46,7 +49,6 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `text-spacing-trim` and `text-autospace` in an open select's list | spaced as the select's text, not compared: Chrome on macOS shows it as a native menu no screenshot takes ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
 | a closing bracket a line would overflow by, in an element of its own or before the text of another element | drawn whole and the line broken before its word, where Chrome 158 trims it to fit and breaks after it (measured in Chrome 158 alone; 158 also trims one at the content's end, which ui does, [decision 0187](../99-decisions/0187-han-punctuation-is-trimmed-by-halt-and-autospace-is-room-after-a-character.md)) |
 | a face with `chws` and a pair of punctuation in two faces or two sizes | spaced by Chrome's rules and `halt`, where Chrome shapes each face's run apart; no machine face here has `chws` (Hiragino, PingFang UI), so the face's own spacing is compared in a stand-in alone ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
-| a closing bracket a line would overflow by, in an element of its own or before the text of another element | drawn whole and the line broken before its word, where Chrome 158 trims it to fit and breaks after it (measured in Chrome 158 alone; 158 also trims one at the content's end, which ui does, [decision 0187](../99-decisions/0187-han-punctuation-is-trimmed-by-halt-and-autospace-is-room-after-a-character.md)) |
 | `line-break: loose` in Chinese, Japanese and Korean, round prefixes and postfixes beyond those measured | `＄` `￥` `€` and `％` `°` `℃` `‰` `′` `″` `￠` break as Chrome breaks them; ICU's other full-width prefixes and postfixes (`￡`, `￦`…) break as under `normal` |
 | a `word-spacing` or `letter-spacing` so far below zero that a run of text ends left of its start | the run's box is empty at its start, as Chrome's, but what follows on the line starts where the run's glyphs end, left of it, where Chrome starts it at the run's start; a block sized by such text can differ from Chrome's by a glyph |
 | a line that fits only broken inside a ligature of an element's text that doesn't start it (`o<span>ffi</span>` or `بلا<span>لا</span>` under `word-break: break-all` or `overflow-wrap: anywhere`) | the ligature kept whole and the line overflowing, where Chrome breaks inside it and reshapes the line's end ([decision 0197](../99-decisions/0197-text-right-to-left-and-sideways-is-shaped-as-one-and-a-reshaped-end-keeps-its-joins.md)) |
@@ -56,6 +58,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| `background-blend-mode`, `text-justify` and `text-underline-position` of a `::first-line` or a `::first-letter` | computed, as `getComputedStyle` reads them; the line or the letter not drawn by them, nor compared with Chrome's |
 | a `text-shadow` on stroked text whose fill is transparent | the shadow of the glyphs filled, where Chrome's is the shadow of their stroke |
 | a stroke's mitre at a sharp corner between two short curves of a glyph | the curves are stroked as straight pieces, and the mitre can reach a little further than Chrome's |
 | a fractional `initial-letter` beside a Chrome older than 158 | sunk by its size rounded down, as Chrome 158, where 157 and older round it up: the comparison of fractional sizes is skipped below 158 ([decision 0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md)) |
@@ -68,6 +71,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| `font-size-adjust` | computed, animated and read back; text keeps the size `font-size` gives, not scaled to the face's x-height or the metric named |
 | fonts a script loads (Typekit…) | ui runs no script: a sheet a browser's script adds gives its `@font-face` rules as any other, but a `FontFace` a script makes itself is not known, and the next family of the list is used |
 | some installed fonts | `ui.SystemFonts()` skips a file it cannot read; nothing waits for the scan in the public API |
 | PingFang, Heiti and Songti TC as a fallback on macOS | passed over: PingFang's outlines are Apple's `hvgl`, which no reader but CoreText's draws, and `sfnt` refuses Heiti's and Songti TC's cmaps; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph, and Traditional Chinese in `serif` to Songti SC ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
@@ -126,6 +130,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | `counter(list-item)` in a reversed `ol` with no `start`, or on an item with a `value`, once Chrome counts again | as Chrome first counts: from 1 down, the value numbering the marker alone; Chrome counting again (its comparison harness naming each `::before`, a `@counter-style` in use, at times a font landing) resets the counter to one over the number of items and an item's value as a counter of the item's own, so a page shows either |
 | a list item holding only blocks without a line, an empty `p` say | no outside marker and no line, where Chrome gives the item the marker's line, as it does an empty item, and puts room under it |
 | a list item's inside marker at its min-content width | kept on one line with what follows it, where Chrome breaks after the marker's trailing space (a shrunk flex item of a list) |
+| a `::marker`'s `direction`, `unicode-bidi`, `text-combine-upright`, `hyphens`, `line-break`, `word-break` and `tab-size` | computed, as `getComputedStyle` reads them; the marker's text is not laid out by them, nor compared with Chrome's |
 | a counter style's text in a font of its own, and its glyphs a face lacks | the complex predefined styles write their CJK, Korean and Ethiopic characters through the face's fallbacks, which ui has none of unless `ui.SystemFonts()` finds them |
 
 ## Layout
@@ -173,6 +178,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
+| `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
 | lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
 | a `br` with nothing but white space and floats after it | has no box (`Box()` is empty), where Chrome gives it one on its line |
 | a line of `sans-serif`, `serif` or `monospace` text in the Chrome suites | drawn with Go and Go Mono, where Chrome on macOS draws the machine's Helvetica, Times and Courier, its ascent widened by 15%: a baseline a point below Chrome's at 16, 20 or 24 px, alike at 12 and 32; a line of a face both draw matches Chrome's to the layout unit (decision 0217) |
@@ -188,6 +195,16 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a selector naming an element ui has none of inside `:not()` under `ui.BrowserSheets()` | its rule is dropped with a warning, where Chrome's matches every element |
 | the presentational attributes but those [read](03-css.md): `link`, `vlink` and `alink` on `body` | read, and they do nothing |
 
+### Containment and sizes
+
+| Missing | Today |
+|---|---|
+| `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed, and applied to nothing: no formatting context, containing block or stacking context of their own, counters and quotes not kept in |
+| the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
+| `content-visibility: auto` | read, and skips nothing: every box is laid out and drawn, none size-contained for being far from the viewport |
+| `overflow-clip-margin` on a box with rounded corners | the widened clip is a rectangle, where Chrome rounds it by the box's radii |
+| `aspect-ratio: auto` with a ratio on a replaced box of no natural ratio (an `iframe`) | the ratio left out, where Chrome uses it |
+
 ## Backgrounds and borders
 
 | Missing | Today |
@@ -197,7 +214,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
+| a `border-image-width` of a `calc()` of a length and a percentage | read back as written, drawn as the length alone: its percentage is dropped |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
+| `background-position-x: x-start` and `x-end`, `background-position-y: y-start` and `y-end` | taken as left and right, top and bottom, whatever the writing mode and direction, and read back as percentages, where Chrome keeps the keywords |
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
 | `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
 
@@ -222,23 +241,24 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
-| an animated `border-image-slice` from a percentage to a number, `border-image-width` from a length to a percentage | interpolates the numbers and flips, where Chrome flips and makes a `calc()` |
+| an animated `border-image-width` from a length to a percentage | flips, where Chrome makes a `calc()` |
 | an animated `background-image`, `mask-image` or `border-image-source` between two pictures | flips halfway, where Chrome cross-fades them |
-| `content-visibility` and `overlay`, in a transition or anywhere | not read |
+| `overlay`, in a transition or anywhere | not read |
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks, `clip-path`…) | replaces, where Chrome adds |
-| `animation-timeline`, `animation-range`, animations of `::marker` and `::placeholder`, the animation objects of a page's script | not read |
+| `animation-timeline`, `animation-range`, animations of `::placeholder`, the animation objects of a page's script | not read |
+| animations of `::marker`, `::first-line` and `::first-letter` | their `animation-*` properties computed, as `getComputedStyle` reads them, but no animation runs on a pseudo-element: what it would move keeps its value |
 | `path()` transitioning to another `path()` with the same commands | flips half way; Chrome moves each point |
 
 ### Fonts
 
 | Missing | Today |
 |---|---|
-| what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, the `opsz` axis `font-optical-sizing: auto` sets (the property is computed and read back, but draws nothing), and `ital`/`slnt` from `font-style` are not read, nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); `font-variation-settings` jumps where Chrome interpolates it in transitions and animations; a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
+| what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, the `opsz` axis `font-optical-sizing: auto` sets (the property is computed and read back, but draws nothing), and `ital`/`slnt` from `font-style` are not read, nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
 | a text shadow of a colour glyph | the glyph's picture cast in its own colours, where Chrome casts its shape in the shadow's colour ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)) |
 | the machine's emoji font as a fallback | `ui.SystemFonts()` draws Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji where a page names them, but an emoji in text of another family is not looked for there as Chrome does; Apple's pictures are not checked against Chrome, which draws them about a tenth of an em lower than their strike says |
-| `COLR` variations, `palette-mix()` | a variable colour font's paints are drawn at its default instance, and `font-palette` jumps in transitions and animations where Chrome mixes palettes |
+| `COLR` variations, a palette `palette-mix()` mixes | a variable colour font's paints are drawn at its default instance; a `palette-mix()` is computed and read back, and `font-palette` moves through one in transitions and animations, but the mixed palette is drawn as the normal one |
 | made-up faces | a bold or italic is made up from an `@font-face` family's face as Chrome does, but not from ember's faces nor the machine's (`ui.SystemFonts()`), which draw their closest face as it is; `font-synthesis: position` is read and does nothing (`small-caps` left out draws the letters as they are, [decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)) |
 | `font-stretch` | chooses among a family's `@font-face` faces; the machine's families are not chosen among by width, and no face is stretched |
 | a bitmap colour font's advances on Windows | its outlines' advances, as Chrome on macOS and Linux takes them, where Chrome on Windows gives a font with `sbix` or `CBDT` strikes whole-pixel advances (its "ABC abc" at 30px: 147 points, not 146.72); ui lays out alike everywhere |
@@ -289,6 +309,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
+| a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
 | a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
@@ -323,6 +344,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a box anchored to a scrolled anchor | laid out again on the frame the scroll moves its anchor: right, but a layout where Chrome moves it by the scroll |
 | `interestfor`, popover `beforetoggle` that a callback cancels, `showPopover()` and `hidePopover()` as DOM events | not read: no interest invokers, and `Toggled` is told after the change |
 | a popover shown under a transformed or filtered element | laid out in that element as its containing block, where Chrome's top layer lays it out in the viewport |
+| a `position-try-fallbacks` holding a `position-area`, while a transition or an animation moves it | read back as declared, where Chrome writes the value it moves through |
 
 ### Scrolling
 
@@ -334,6 +356,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | the arrows and Space with nothing focused on a Document without `ScrollingViewport()` | left to the game, where Chrome scrolls ([decision 0169](../99-decisions/0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md)) |
 | `overscroll-behavior` on a touch's scroll, `overscroll-behavior: none`'s bounce | ui scrolls by no touch and bounces nothing: `contain` and `none` stop the chain alike |
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
+| an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
 
 ### Custom properties, functions and queries
 

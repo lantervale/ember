@@ -114,7 +114,7 @@ func (g *Grid) equal(o *Grid) bool {
 }
 
 func (r *TrackRepeat) equal(o *TrackRepeat) bool {
-	return r.Count == o.Count && sameSlice(r.Tracks, o.Tracks) &&
+	return r.Count == o.Count && r.Repeated == o.Repeated && sameSlice(r.Tracks, o.Tracks) &&
 		sameSliceFunc(r.Names, o.Names, func(a, b *[]string) bool { return sameSlice(*a, *b) }) &&
 		sameSlice(r.Before, o.Before) && sameSlice(r.After, o.After)
 }
@@ -154,6 +154,8 @@ func (t *Text) equal(o *Text) bool {
 		t.Combine == o.Combine &&
 		t.WhiteSpace == o.WhiteSpace &&
 		t.TextIndent == o.TextIndent &&
+		t.IndentHanging == o.IndentHanging &&
+		t.IndentEachLine == o.IndentEachLine &&
 		t.PlaceholderColor == o.PlaceholderColor &&
 		t.HasPlaceholder == o.HasPlaceholder &&
 		t.Backdrop == o.Backdrop &&
