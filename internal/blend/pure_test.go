@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// blend is the one package of ember's svg depends on: it imports the
-// standard library alone and no cgo, so svg stays pure.
+// blend imports the standard library alone and no cgo, as the svg copy
+// of its maths does.
 func TestBlendImportsTheStandardLibraryAlone(t *testing.T) {
 	out, err := exec.Command("go", "list", "-deps", ".").CombinedOutput()
 	if err != nil {

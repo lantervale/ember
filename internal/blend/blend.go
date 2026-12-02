@@ -1,5 +1,6 @@
-// Package blend is CSS compositing's blend modes on one colour, shared by
-// the svg package and ui's colours.
+// Package blend is CSS compositing's blend modes on one colour, for ui's
+// colours. The svg package has its own copy (svg/blend.go), as svg
+// imports nothing of ember.
 package blend
 
 import "math"
