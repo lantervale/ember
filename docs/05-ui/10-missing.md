@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 47 |
+| [Text](#text) | 48 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 16 |
 | [Layout](#layout) | 31 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 8 |
@@ -173,6 +173,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
 | lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
 | a `br` with nothing but white space and floats after it | has no box (`Box()` is empty), where Chrome gives it one on its line |
 | a line of `sans-serif`, `serif` or `monospace` text in the Chrome suites | drawn with Go and Go Mono, where Chrome on macOS draws the machine's Helvetica, Times and Courier, its ascent widened by 15%: a baseline a point below Chrome's at 16, 20 or 24 px, alike at 12 and 32; a line of a face both draw matches Chrome's to the layout unit (decision 0217) |

@@ -154,6 +154,8 @@ func (t *Text) equal(o *Text) bool {
 		t.Combine == o.Combine &&
 		t.WhiteSpace == o.WhiteSpace &&
 		t.TextIndent == o.TextIndent &&
+		t.IndentHanging == o.IndentHanging &&
+		t.IndentEachLine == o.IndentEachLine &&
 		t.PlaceholderColor == o.PlaceholderColor &&
 		t.HasPlaceholder == o.HasPlaceholder &&
 		t.Backdrop == o.Backdrop &&
