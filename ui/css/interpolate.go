@@ -782,15 +782,32 @@ func lerpTrack(a, b style.Track, t float32) (style.Track, bool) {
 	return style.Track{Min: lo, Max: hi}, true
 }
 
-// addTrack adds two tracks of one kind breadth by breadth; keywords
-// don't add up.
+// addTrack adds two tracks of one kind breadth by breadth (addBreadth);
+// a size and a minmax() don't add up.
 func addTrack(a, b style.Track) (style.Track, bool) {
 	if isMinmax(a) != isMinmax(b) {
 		return a, false
 	}
-	lo, loOK := addLength(a.Min, b.Min)
-	hi, hiOK := addLength(a.Max, b.Max)
-	return style.Track{Min: lo, Max: hi}, loOK && hiOK
+	lo := addBreadth(a.Min, b.Min)
+	hi := addBreadth(a.Max, b.Max)
+	return style.Track{Min: lo, Max: hi}, true
+}
+
+// addBreadth is b added to a, as Chrome adds two track breadths: lengths
+// and percentages together, flexible ones together, fit-content() by its
+// limit; b alone where the two don't add up, a keyword's place.
+func addBreadth(a, b style.Length) style.Length {
+	if a.Kind == style.FitContent && b.Kind == style.FitContent {
+		a.Kind = style.Fixed
+		b.Kind = style.Fixed
+		limit, _ := addLength(a, b)
+		limit.Kind = style.FitContent
+		return limit
+	}
+	if sum, ok := addLength(a, b); ok {
+		return sum
+	}
+	return b
 }
 
 // isMinmax reports whether the track is a minmax(): a size is its own
