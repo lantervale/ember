@@ -56,6 +56,8 @@ func Initial() Computed {
 		Look: Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
+			OffsetDistance:    Px(0),
+			OffsetRotate:      OffsetRotation{Auto: true},
 			BorderImage:       Image{Slice: WholeSlice()},
 			BorderImageWidth: Sides[ImageWidth]{
 				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
