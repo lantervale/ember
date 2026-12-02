@@ -132,6 +132,10 @@ func referenceBox(b *box.Box, at geom.Vec2, st *style.Computed, which style.Shap
 	switch which {
 	case style.ShapePaddingBox:
 		in(b.Border)
+	case style.ShapeHalfBorderBox:
+		half := box.Edges{Top: b.Border.Top / 2, Right: b.Border.Right / 2, Bottom: b.Border.Bottom / 2,
+			Left: b.Border.Left / 2}
+		in(half)
 	case style.ShapeContentBox, style.ShapeFillBox:
 		in(b.Border)
 		in(b.Padding)
