@@ -327,9 +327,9 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		scrollAxis: scrollContainer(containerOverflow.Height), outer: p.outerSpan(false),
 	}
 	stretchFit := size{h.stretchFitSize(), v.stretchFitSize()}
-	minSize := stretchedTo(resolveSize(st.MinSize, area).withAspectRatio(ratio).mAdd(adj), st.MinSize, stretchFit).
+	minSize := stretchedTo(resolveSize(minMaxLengths(st.MinSize, st, area), area).withAspectRatio(ratio).mAdd(adj), st.MinSize, stretchFit).
 		or(pbSum).mMax(pbSum)
-	maxSize := stretchedTo(resolveMax(st.MaxSize, area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, stretchFit)
+	maxSize := stretchedTo(resolveMax(minMaxLengths(st.MaxSize, st, area), area).withAspectRatio(ratio).mAdd(adj), st.MaxSize, stretchFit)
 	known := styleSize.mClamp(minSize, maxSize)
 	avail := stretchFit.mClamp(minSize, maxSize)
 	availSpace := spaces{def(avail.w), def(avail.h)}

@@ -258,8 +258,8 @@ func (t *tree) flex(n *node, in input) output {
 	border := n.borders()
 	pbSum := padding.sum().add(border.sum())
 	adj := boxSizingAdjustment(st, pbSum)
-	minSize := stretched(resolveSize(st.MinSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
-	maxSize := stretched(resolveMax(st.MaxSize, in.parent).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, in.parent)
+	minSize := stretched(resolveSize(minMaxLengths(st.MinSize, st, in.parent), in.parent).withAspectRatio(ratio).mAdd(adj), st.MinSize, st, in.parent)
+	maxSize := stretched(resolveMax(minMaxLengths(st.MaxSize, st, in.parent), in.parent).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, in.parent)
 	clamped := noSize
 	if in.sizing == inherentSize {
 		clamped = resolveSize(st.Size, in.parent).withAspectRatio(ratio).mAdd(adj).mClamp(minSize, maxSize)
@@ -477,8 +477,8 @@ func (t *tree) flexConstants(n *node, known size, knownIsDefinite bools, parent 
 		isWrapReverse:           st.Wrap.Reverse(),
 		balance:                 st.Wrap.Balance(),
 		lineCount:               max(st.LineCount, 1),
-		minSize:                 transferred(resolveSize(st.MinSize, parent), ratio, known).mAdd(adj),
-		maxSize:                 transferred(resolveMax(st.MaxSize, parent), ratio, known).mAdd(adj),
+		minSize:                 transferred(resolveSize(minMaxLengths(st.MinSize, st, parent), parent), ratio, known).mAdd(adj),
+		maxSize:                 transferred(resolveMax(minMaxLengths(st.MaxSize, st, parent), parent), ratio, known).mAdd(adj),
 		border:                  border,
 		contentBoxInset:         inset,
 		paddingBoxInset:         paddingBoxInset,
@@ -543,8 +543,8 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 				percentBasis),
 			sizeStyle:      st.Size,
 			compressed:     compressedSize(k, adj),
-			minSize:        stretched(resolveSize(st.MinSize, percentBasis).mAdd(adj), st.MinSize, st, percentBasis),
-			maxSize:        stretched(resolveMax(st.MaxSize, percentBasis).mAdd(adj), st.MaxSize, st, percentBasis),
+			minSize:        stretched(resolveSize(minMaxLengths(st.MinSize, st, percentBasis), percentBasis).mAdd(adj), st.MinSize, st, percentBasis),
+			maxSize:        stretched(resolveMax(minMaxLengths(st.MaxSize, st, percentBasis), percentBasis).mAdd(adj), st.MaxSize, st, percentBasis),
 			aspectRatio:    ratio,
 			margin:         edges(st.Margin, c.nodeInnerSize.w),
 			marginIsAuto:   autoMargins(st),
