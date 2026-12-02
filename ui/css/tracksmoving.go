@@ -13,8 +13,8 @@ import (
 // subgrid, and a track a length cannot be written of, read as declared.
 
 var (
-	_ = writes("grid-template-columns", columnTracksText, whileMoving)
-	_ = writes("grid-template-rows", rowTracksText, whileMoving)
+	_ = writes("grid-template-columns", columnTracksText, always)
+	_ = writes("grid-template-rows", rowTracksText, always)
 )
 
 func columnTracksText(s *style.Computed) string {
