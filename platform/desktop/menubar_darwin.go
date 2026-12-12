@@ -1,0 +1,319 @@
+//go:build darwin
+
+package desktop
+
+/*
+#cgo CFLAGS: -x objective-c
+#cgo LDFLAGS: -framework Cocoa
+#import <Cocoa/Cocoa.h>
+#include <stdlib.h>
+
+// The tags of the items chosen since ember last took them: by a click in
+// the bar or by a shortcut, which AppKit matches before GLFW sees the key.
+static long emberChosenTags[64];
+static int emberChosenCount;
+
+@interface EmberMenuTarget : NSObject
+- (void)emberChosen:(NSMenuItem *)sender;
+@end
+
+@implementation EmberMenuTarget
+- (void)emberChosen:(NSMenuItem *)sender {
+	if (emberChosenCount < 64) {
+		emberChosenTags[emberChosenCount++] = [sender tag];
+	}
+}
+@end
+
+static EmberMenuTarget *emberTarget;
+
+static void *emberMenuNew(const char *title) {
+	@autoreleasepool {
+		NSMenu *m = [[NSMenu alloc] initWithTitle:[NSString stringWithUTF8String:title]];
+		[m setAutoenablesItems:NO];
+		return m;
+	}
+}
+
+static void emberMenuAddSeparator(void *menu) {
+	@autoreleasepool {
+		[(NSMenu *)menu addItem:[NSMenuItem separatorItem]];
+	}
+}
+
+// emberMenuAddItem adds an item to menu: AppKit's selector when given,
+// else ember's target with tag, unless it opens submenu, which it takes.
+static void emberMenuAddItem(void *menu, const char *title, const char *key, unsigned long mods,
+		long tag, const char *selector, int disabled, int checked, void *submenu) {
+	@autoreleasepool {
+		if (!emberTarget) {
+			emberTarget = [[EmberMenuTarget alloc] init];
+		}
+		NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:[NSString stringWithUTF8String:title]
+			action:nil keyEquivalent:[NSString stringWithUTF8String:key]];
+		[it setKeyEquivalentModifierMask:mods];
+		if (submenu) {
+			[it setSubmenu:(NSMenu *)submenu];
+			[(NSMenu *)submenu release];
+		} else if (selector[0]) {
+			[it setAction:NSSelectorFromString([NSString stringWithUTF8String:selector])];
+		} else {
+			[it setTarget:emberTarget];
+			[it setAction:@selector(emberChosen:)];
+			[it setTag:tag];
+		}
+		[it setEnabled:!disabled];
+		[it setState:checked ? NSControlStateValueOn : NSControlStateValueOff];
+		[(NSMenu *)menu addItem:it];
+		[it release];
+	}
+}
+
+// emberMenuSetMain makes menu the program's menu bar, which takes it, and
+// windows the menu where AppKit lists the windows.
+static void emberMenuSetMain(void *menu, void *windows) {
+	@autoreleasepool {
+		[NSApp setMainMenu:(NSMenu *)menu];
+		[(NSMenu *)menu release];
+		if (windows) {
+			[NSApp setWindowsMenu:(NSMenu *)windows];
+		}
+	}
+}
+
+static long emberTakeChosen(void) {
+	if (emberChosenCount == 0) {
+		return -1;
+	}
+	long tag = emberChosenTags[0];
+	memmove(emberChosenTags, emberChosenTags + 1, sizeof(long) * (emberChosenCount - 1));
+	emberChosenCount--;
+	return tag;
+}
+
+// emberRegularApp makes the program a regular app, which owns the menu bar
+// while in front and shows in the Dock: what GLFW does only when it builds
+// its own bar, which ember turns off.
+static void emberRegularApp(void) {
+	@autoreleasepool {
+		[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+	}
+}
+
+// emberAppName is the program's name, as the Dock shows it, for the
+// program's menu; the caller frees it.
+static char *emberAppName(void) {
+	@autoreleasepool {
+		NSString *name = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleName"];
+		if (![name length]) {
+			name = [[NSProcessInfo processInfo] processName];
+		}
+		return strdup([name UTF8String]);
+	}
+}
+
+// The C side ends here.
+*/
+import "C"
+
+import (
+	"unsafe"
+
+	"github.com/go-gl/glfw/v3.3/glfw"
+
+	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/wm"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/platform/menu"
+)
+
+// macMenus is the menu bar as last built: the menus it shows, at what
+// version, and what each of ember's own items does, by its tag.
+type macMenus struct {
+	built   bool
+	shown   *menu.Menu
+	version uint64
+	tags    []chosen
+}
+
+// bar is the program's menu bar: macOS has one for the program.
+//
+//nolint:gochecknoglobals // the program's one menu bar
+var bar macMenus
+
+// menusBeforeInit turns off the menu bar GLFW builds with its first
+// window: ember builds the bar itself.
+func menusBeforeInit() {
+	glfw.InitHint(glfw.CocoaMenubar, glfw.False)
+}
+
+// menusAfterInit makes the program the regular app GLFW makes it when it
+// builds its bar: one that owns the menu bar while in front, with its
+// icon in the Dock.
+func menusAfterInit() {
+	C.emberRegularApp()
+}
+
+// showMenus shows the menus of the window in front, else the primary's,
+// in the menu bar, building it again when they changed, then runs what
+// was chosen there since the last frame. A hidden run leaves the bar be.
+func (d *driver) showMenus() {
+	if d.hidden {
+		return
+	}
+	front := d.frontWindow()
+	var program *menu.Menu
+	if front != nil {
+		program = front.Menus()
+	}
+	if !bar.built || program != bar.shown || program != nil && program.Version() != bar.version {
+		bar.build(program)
+	}
+	for tag := C.emberTakeChosen(); tag >= 0; tag = C.emberTakeChosen() {
+		bar.choose(int(tag), front)
+	}
+}
+
+// frontWindow is the window whose menus the bar shows: the focused one
+// with menus, else the primary.
+func (d *driver) frontWindow() *platform.Window {
+	for win, n := range d.natives {
+		if n.focused && win.Menus() != nil {
+			return win
+		}
+	}
+	return wm.Primary(d.world)
+}
+
+// build makes the menu bar of program anew.
+func (b *macMenus) build(program *menu.Menu) {
+	name := C.emberAppName()
+	app := C.GoString(name)
+	C.free(unsafe.Pointer(name))
+
+	b.tags = b.tags[:0]
+	root := newMenu("")
+	var windows unsafe.Pointer
+	for _, top := range macBar(app, program) {
+		sub := b.menuOf(top.title, top.submenu)
+		if top.windows {
+			windows = sub
+		}
+		b.add(root, barEntry{title: top.title}, sub)
+	}
+	C.emberMenuSetMain(root, windows)
+
+	b.built = true
+	b.shown = program
+	b.version = 0
+	if program != nil {
+		b.version = program.Version()
+	}
+}
+
+// menuOf is an NSMenu of entries, titled title.
+func (b *macMenus) menuOf(title string, entries []barEntry) unsafe.Pointer {
+	m := newMenu(title)
+	for _, e := range entries {
+		if e.separator {
+			C.emberMenuAddSeparator(m)
+			continue
+		}
+		var sub unsafe.Pointer
+		if e.submenu != nil {
+			sub = b.menuOf(e.title, e.submenu)
+		}
+		b.add(m, e, sub)
+	}
+	return m
+}
+
+// add adds e to the NSMenu m, opening sub when it is not nil; an entry of
+// ember's own gets the next tag.
+func (b *macMenus) add(m unsafe.Pointer, e barEntry, sub unsafe.Pointer) {
+	tag := -1
+	if sub == nil && e.selector == "" {
+		tag = len(b.tags)
+		b.tags = append(b.tags, e.chosen)
+	}
+	title := C.CString(e.title)
+	key := C.CString(e.key)
+	selector := C.CString(e.selector)
+	C.emberMenuAddItem(
+		m,
+		title,
+		key,
+		C.ulong(e.mods),
+		C.long(tag),
+		selector,
+		cBool(e.disabled),
+		cBool(e.checked),
+		sub,
+	)
+	C.free(unsafe.Pointer(title))
+	C.free(unsafe.Pointer(key))
+	C.free(unsafe.Pointer(selector))
+}
+
+// choose does what the entry of tag does: runs its item, or presses its
+// chord into front.
+func (b *macMenus) choose(tag int, front *platform.Window) {
+	if tag >= len(b.tags) {
+		return
+	}
+	c := b.tags[tag]
+	switch {
+	case c.item != nil:
+		c.item.Activate()
+	case c.press && front != nil:
+		press(front.Input(), c.chord)
+	}
+}
+
+// modifierKeys are the keys a chord's modifiers stand for on macOS.
+//
+//nolint:gochecknoglobals // lookup table
+var modifierKeys = []struct {
+	mod menu.Mods
+	key input.Key
+}{
+	{menu.Primary, input.KeyLeftSuper},
+	{menu.Control, input.KeyLeftControl},
+	{menu.Alt, input.KeyLeftAlt},
+	{menu.Shift, input.KeyLeftShift},
+}
+
+// press presses chord into in and lets it go, as the keys typed would: the
+// input shows the press one frame and the release the next.
+func press(in *input.State, chord menu.Chord) {
+	var held []input.Key
+	for _, m := range modifierKeys {
+		if chord.Mods&m.mod != 0 {
+			held = append(held, m.key)
+		}
+	}
+	for _, k := range held {
+		in.SetKey(k, true)
+	}
+	in.SetKey(chord.Key, true)
+	in.SetKey(chord.Key, false)
+	for _, k := range held {
+		in.SetKey(k, false)
+	}
+}
+
+// newMenu is an empty NSMenu titled title, which the caller hands on.
+func newMenu(title string) unsafe.Pointer {
+	t := C.CString(title)
+	m := C.emberMenuNew(t)
+	C.free(unsafe.Pointer(t))
+
+	return m
+}
+
+func cBool(b bool) C.int {
+	if b {
+		return 1
+	}
+	return 0
+}

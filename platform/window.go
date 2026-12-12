@@ -21,6 +21,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/platform/menu"
 	"github.com/lantervale/ember/world"
 )
 
@@ -39,6 +40,7 @@ type options struct {
 	icon                       []image.Image
 	ownTitleBar                bool
 	closeRule                  CloseRule
+	menus                      *menu.Menu
 }
 
 func Title(title string) Option { return func(o *options) { o.title = title } }
