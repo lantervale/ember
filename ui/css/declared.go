@@ -220,8 +220,10 @@ func specifiedComponent(name string, c Component) string {
 		return c.String()
 	case Function:
 		fn := strings.ToLower(c.Text)
-		if col, err := parseColor(c); err == nil && legacyColorFunction(fn) && !fromCurrentColor(c) {
-			return col.String()
+		if legacyColorFunction(fn) && !fromCurrentColor(c) {
+			if written, ok := specifiedLegacy(c); ok {
+				return written
+			}
 		}
 		if written, ok := specifiedColour(c); ok {
 			return written

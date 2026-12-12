@@ -1207,6 +1207,31 @@ func (c colour) legacyComputed() string {
 		srgb := c.to(spaceSRGB)
 		return srgb.computed()
 	}
+	return c.ownFunction()
+}
+
+// specifiedLegacy writes c, a colour of rgb(), hsl() or hwb(), as the
+// CSSOM serializes it specified: in rgb() with its channels in 0-255,
+// unless a channel or the alpha is none, which hsl() and hwb() say in
+// their own function and rgb() in color(srgb).
+func specifiedLegacy(c Component) (string, bool) {
+	col, err := colourParser{}.read(c, false)
+	if err != nil {
+		return "", false
+	}
+	none := col.missing[0] || col.missing[1] || col.missing[2] || col.missing[3]
+	switch {
+	case !none:
+		return col.sRGB().String(), true
+	case col.sp == spaceSRGB:
+		return col.computed(), true
+	}
+	return col.ownFunction(), true
+}
+
+// ownFunction writes c in its legacy function, rgb(), hsl() or hwb(),
+// none where a channel is missing.
+func (c colour) ownFunction() string {
 	fn := spaces[c.sp].fn
 	if c.sp == spaceSRGB {
 		fn = fnRGB
