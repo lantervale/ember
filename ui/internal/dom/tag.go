@@ -101,6 +101,9 @@ const (
 	PictureElement
 	Source
 	Optgroup
+	// Unknown is an element of a tag ui has none for, a page's unknown or
+	// custom element, which carries its own name (NewNamedElement).
+	Unknown
 	tagCount
 )
 
@@ -114,10 +117,11 @@ var tagNames = [tagCount]string{ //nolint:gochecknoglobals // a lookup table by 
 	"hgroup", "menu", "search", "a", "b", "i", "u", "s", "small", "abbr", "cite", "mark", "time", "var", "del",
 	"ins", "dfn", "bdi", "bdo", "data", "br",
 	"center", "big", "font", "sub", "sup", "q", "fieldset", "legend", "svg", "iframe",
-	"col", "colgroup", "picture", "source", "optgroup",
+	"col", "colgroup", "picture", "source", "optgroup", "",
 }
 
-// String is the tag's HTML name, "#text" for text nodes.
+// String is the tag's HTML name, "#text" for text nodes and "" for
+// Unknown, whose node carries its name (Node.TagName).
 func (t Tag) String() string {
 	if t >= tagCount {
 		return "unknown"
@@ -125,9 +129,10 @@ func (t Tag) String() string {
 	return tagNames[t]
 }
 
-// TagNamed is the tag of an HTML name, false for names ui does not have.
+// TagNamed is the tag of an HTML name, false for names ui does not have,
+// which an element carries itself (Unknown).
 func TagNamed(name string) (Tag, bool) {
-	for i, n := range tagNames {
+	for i, n := range tagNames[:Unknown] {
 		if i > 0 && n == name {
 			return Tag(i), true
 		}

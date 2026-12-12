@@ -136,7 +136,7 @@ func hints(n *dom.Node) []Declaration {
 		add("font-size", hintedFontSize(attr("size")))
 		add("font-family", hintedFamily(attr("face")))
 		add("color", hintedColor(attr("color")))
-	case dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
+	case dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
 		add("text-align", hintedAlign(attr("align")))
 	case dom.Ol:
 		add(propListStyleType, hintedListType(attr("type"), true, false))

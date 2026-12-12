@@ -706,6 +706,11 @@ func (x *ctx) computedText(name string, v []Component) string {
 			return width
 		}
 	}
+	if len(v) == 1 {
+		if text, ok := x.mathValueText(name, v[0]); ok {
+			return text
+		}
+	}
 	return x.written(zeroAsLength(name, v))
 }
 
