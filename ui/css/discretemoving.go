@@ -144,10 +144,14 @@ func columnSpanText(s *style.Computed) string {
 	return kwNone
 }
 
-// autoTracksText writes the implicit tracks get reads, one by one.
+// autoTracksText writes the implicit tracks get reads, one by one, auto for none.
 func autoTracksText(get func(s *style.Computed) []style.Track) func(s *style.Computed) string {
 	return func(s *style.Computed) string {
 		tracks := get(s)
+		if len(tracks) == 0 {
+			return kwAuto
+		}
+
 		words := make([]string, len(tracks))
 		for i, track := range tracks {
 			words[i] = trackText(track)
