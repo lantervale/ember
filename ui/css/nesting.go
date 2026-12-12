@@ -32,6 +32,13 @@ func (n *nesting) resolve(prelude []Component) []Component {
 	if n == nil && !holdsAmpersand(prelude) {
 		return prelude
 	}
+	return n.substitute(n.relative(prelude))
+}
+
+// relative is prelude as a nested rule's selector list is read: an &
+// and a space before each selector without an & (one naming :scope in
+// an @scope rule apart), as CSSOM writes it.
+func (n *nesting) relative(prelude []Component) []Component {
 	var out []Component
 	for i, part := range splitOn(prelude, func(c Component) bool { return c.Kind == Comma }) {
 		if i > 0 {
@@ -42,7 +49,7 @@ func (n *nesting) resolve(prelude []Component) []Component {
 			lead := Component{Token: Token{Kind: Delim, Text: "&", Pos: part[0].Pos}}
 			part = append([]Component{lead, {Token: Token{Kind: Whitespace, Text: " "}}}, part...)
 		}
-		out = append(out, n.substitute(part)...)
+		out = append(out, part...)
 	}
 	return out
 }
