@@ -5,7 +5,7 @@
 // action map. South rumbles the pad that pressed it, and its triggers
 // drive its two motors.
 //
-//	go run ./examples/54-gamepads
+//	go run ./examples/55-gamepads
 package main
 
 import (

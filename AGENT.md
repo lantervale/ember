@@ -22,6 +22,7 @@ go run ./examples/10-multi-window   # windows are entities, each with its own ca
 go run ./examples/11-files          # a note opened and saved through the system's Open and Save dialogs; bundled as an app, the files and links macOS hands it
 go run ./examples/12-menus          # a program's own menus from platform/menu: the macOS top bar, kit.MenuBarOf in the window elsewhere; Edit merged, Save greyed, Wrap checked
 go run ./examples/13-notifications  # a notification of the system and the click on it, in an app bundle on macOS (task package); go run says it cannot notify
+go run ./examples/14-tray-and-dock  # a tray icon and its menu, the Dock icon's badge, bounce and menu, one menu model (macOS)
 go run ./examples/15-ui-elements    # UI elements as entities: a panel, labels, buttons and their clicks
 go run ./examples/16-layout         # a fluid menu: Fill, Expand, Padding and Gap
 go run ./examples/17-controls       # checks, sliders, progress bars and text inputs, and their events
@@ -60,13 +61,13 @@ go run ./examples/49-bitmap-font    # bitmap texts: the engine's font and an arc
 go run ./examples/50-emoji          # a chat in monochrome and colour emoji: fallback faces, LoadEmoji, :shortcodes: with suggestions, whole emoji per backspace
 go run ./examples/51-keyboard      # keys as places, Down/Pressed/Released, Direction, typed text with Text(), paste from the clipboard
 go run ./examples/52-mouse         # the pointer through ScreenToWorld, dragging crates, wheel zoom, cursor shapes, back/forward
-go run ./examples/53-actions        # an action map walks the hero, a click plants a tree under the pointer, the wheel zooms
-go run ./examples/54-gamepads      # a pad visualiser (buttons, triggers, sticks, two pads) and a hero walking by stick; try a real PS4/Xbox pad
-go run ./examples/55-touch         # each trackpad finger drawn where it is on the pad, with its ID and phase
-go run ./examples/56-gestures      # a crate you pinch to zoom, turn and pan with two fingers; a swipe resets it
-go run ./examples/57-play-a-sound  # Space or a click plays a WAV, with pitch and pan
-go run ./examples/58-music-and-positional  # Ogg music crossfade (M), and 2D emitters heard from the hero
-go run ./examples/59-audio-effects  # sfx bus reverb grows from corridor to hall; a door's low-pass opens on E
+go run ./examples/54-actions        # an action map walks the hero, a click plants a tree under the pointer, the wheel zooms
+go run ./examples/55-gamepads      # a pad visualiser (buttons, triggers, sticks, two pads) and a hero walking by stick; try a real PS4/Xbox pad
+go run ./examples/56-touch         # each trackpad finger drawn where it is on the pad, with its ID and phase
+go run ./examples/57-gestures      # a crate you pinch to zoom, turn and pan with two fingers; a swipe resets it
+go run ./examples/58-play-a-sound  # Space or a click plays a WAV, with pitch and pan
+go run ./examples/59-music-and-positional  # Ogg music crossfade (M), and 2D emitters heard from the hero
+go run ./examples/60-audio-effects  # sfx bus reverb grows from corridor to hall; a door's low-pass opens on E
 go run ./games/tetris                # small whole games: a twod board entity and a ui HUD beside it (games/internal/look), rules in plain Go
 go run ./games/2048
 go run ./games/snake

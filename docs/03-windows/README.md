@@ -11,6 +11,7 @@ This chapter goes from the window to what the system gives around it:
 | [Dialogs and files](03-dialogs-and-files.md) | the system's Open and Save dialogs, and the files and links it hands the program |
 | [Menus](04-menus.md) | one description of the menus, shown by each system |
 | [Notifications](05-notifications.md) | notifications of the system |
+| [The tray and the Dock](06-tray-and-dock.md) | an icon near the clock, and the program's icon in the Dock |
 | [What each system gives](07-what-each-system-gives.md) | every feature of the chapter, by macOS, Windows and Linux |
 
 ## How windows behave
