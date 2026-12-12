@@ -119,28 +119,29 @@ func Generics(css string) string {
 // pseudo-elements' set as Chrome computed them, the generic's own sizes
 // (13px for medium) and its scaling going in and out of it included
 // (decision 0263), then the family of those in monospace alone swapped.
+// Each element is named by a data-ember-font attribute and set by a sheet
+// of the script's own, never by its inline style: a style attribute would
+// match a page's [style] selectors, and an element of no HTML or SVG
+// namespace, in an XHTML or XML page, has none.
 const MonospaceFace = `(() => {
   const els = [...document.querySelectorAll('*')];
-  const pseudos = ['::before', '::after', '::marker', '::first-letter', '::first-line'];
-  const seen = els.map(e => [getComputedStyle(e), ...pseudos.map(p => getComputedStyle(e, p))]
+  const pseudos = ['', '::before', '::after', '::marker', '::first-letter', '::first-line'];
+  const seen = els.map(e => pseudos.map(p => getComputedStyle(e, p || null))
     .map(c => [c.fontFamily, c.fontSize]));
   const rules = [];
   els.forEach((e, i) => {
-    const [own, ...rest] = seen[i];
-    if (own[0] === 'monospace') e.style.setProperty('font-family', '"` + monoFamily + `"', 'important');
-    e.style.setProperty('font-size', own[1], 'important');
-    rest.forEach(([family, size], k) => {
-      if (family !== 'monospace') return;
-      e.setAttribute('data-ember-mono-' + i, '');
-      rules.push('[data-ember-mono-' + i + ']' + pseudos[k] +
-        ' { font-family: "` + monoFamily + `" !important; font-size: ' + size + ' !important; }');
+    e.setAttribute('data-ember-font', i);
+    seen[i].forEach(([family, size], k) => {
+      const own = k === 0;
+      if (!own && family !== 'monospace') return;
+      const face = family === 'monospace' ? 'font-family: "` + monoFamily + `" !important; ' : '';
+      rules.push('[data-ember-font="' + i + '"]' + pseudos[k] +
+        ' { ' + face + 'font-size: ' + size + ' !important; }');
     });
   });
-  if (rules.length) {
-    const s = document.createElement('style');
-    s.textContent = rules.join('\n');
-    (document.head || document.documentElement).appendChild(s);
-  }
+  const s = document.createElementNS('http://www.w3.org/1999/xhtml', 'style');
+  s.textContent = rules.join('\n');
+  (document.head || document.documentElement).appendChild(s);
 })()`
 
 // Handler serves the checkout at root to Chrome: its pages with the
