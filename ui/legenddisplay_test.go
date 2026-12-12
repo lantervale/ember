@@ -1,0 +1,25 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestALegendsStartingStyleIsBlockifiedSoItsDisplayDoesNotMove(t *testing.T) {
+	win := platform.NewWindow(platform.Size(320, 200))
+	doc := ui.NewDocument(ui.CSS("legend { transition: display 1s step-end allow-discrete }" +
+		" @starting-style { legend { display: inline } }"))
+	legend := ui.Legend()
+	doc.Body().Append(legend)
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+
+	w.RunFrames(2)
+
+	assert.Empty(t, doc.TransitionsOf(legend))
+}
