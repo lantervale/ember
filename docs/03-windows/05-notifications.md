@@ -26,9 +26,18 @@ The World emits `platform.NotifyPermissionChanged` once per change, the first an
 
 A test stands for the system with `notes.SyncPermission(platform.NotifyAllowed)` and `notes.SyncClicked("sword-1")`, and reads what the program asked with `notes.TakeNotifications()`.
 
-## On macOS
+## Where it works
 
-macOS shows a program's notifications only when it runs from an app bundle with an identifier. Run by `go run`, the program says `NotifyUnavailable` and runs on; `task package` makes the bundle:
+| System | Notifications |
+|---|---|
+| macOS | shown from an app bundle with an identifier |
+| Windows, Linux | not yet: the notifier says `NotifyUnavailable` and the program runs on |
+
+A capture or a hidden run shows none either. Every feature by system is in [What each system gives](07-what-each-system-gives.md).
+
+### On macOS
+
+Run by `go run`, the program says `NotifyUnavailable` and runs on; `task package` makes the bundle:
 
 ```bash
 task package PKG=./examples/13-notifications NAME=notifications

@@ -96,6 +96,7 @@ The log lands in the player's config folder, under the primary window's title ma
 |---|---|
 | macOS | `~/Library/Application Support/ember-quest/crash.log` |
 | Windows | `%AppData%\ember-quest\crash.log`; a message box also gives the reason and the log's path, so a game built without a console never fails in silence |
+| Linux | `$XDG_CONFIG_HOME/ember-quest/crash.log`, or `~/.config/ember-quest/crash.log` without it; the reason is also printed to the terminal that started the game |
 
 With no config folder, it goes to the temporary folder. `ember.CrashLog(path)` writes it elsewhere.
 
