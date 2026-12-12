@@ -193,7 +193,6 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a selector naming an element ui has none of inside `:not()` under `ui.BrowserSheets()` | its rule is dropped with a warning, where Chrome's matches every element |
 | the presentational attributes but those [read](03-css.md): `link`, `vlink` and `alink` on `body` | read, and they do nothing |
 
 ### Containment and sizes
@@ -336,6 +335,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |
 | a form's submission | Chrome's validation bubble is not shown, and nothing is sent: `action`, `method`, `formaction`, `target` are the program's to read |
 | `interactivity: inert` | computed and inherited, as `getComputedStyle` reads it, but the subtree stays focusable, clickable and found by a search, where Chrome makes it inert as the `inert` attribute does |
+| the images of a `cursor` (`url()`, `image-set()`, `light-dark()` of those, with their hot spots) | read and kept, and the list's keyword is the cursor shown, where Chrome shows the first image it can load |
 
 ### Anchors and popovers
 

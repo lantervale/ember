@@ -66,7 +66,7 @@ var (
 		"transition-timing-function", "transition-delay", "transition-behavior", "-webkit-font-smoothing",
 		"word-spacing"}, fontProps, animationProps)
 	// Longhands only: a shorthand is taken where one of its longhands is.
-	firstLineProps = slices.Concat([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
+	firstLineProps = slices.Concat([]string{"color", propOpacity, "visibility", "vertical-align", "box-shadow",
 		"-webkit-font-smoothing", "text-shadow", "text-transform", "letter-spacing", "word-spacing",
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
 		"background-color", "background-image", "background-repeat", "background-size", propBackgroundPositionX,
@@ -81,11 +81,11 @@ var (
 		"border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius",
 		"border-image-source", "border-image-slice", "border-image-width", "border-image-outset",
 		"border-image-repeat"}, firstLineProps...)
-	placeholderProps = []string{"color", "opacity"}
+	placeholderProps = []string{"color", propOpacity}
 	selectionProps   = []string{"color", "background-color", "background", "text-shadow", shortDecoration,
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
 		"-webkit-text-fill-color", shortStroke, "-webkit-text-stroke-width", "-webkit-text-stroke-color"}
-	backdropProps = []string{"background-color", "background", "opacity"}
+	backdropProps = []string{"background-color", "background", propOpacity}
 )
 
 // pseudoElements are the pseudo-elements Chrome 157 reads
@@ -309,7 +309,7 @@ func partStatesOf(cs []Component) ([]Component, partState) {
 //
 //nolint:gochecknoglobals // lookup table
 var partElements = strings.Fields("before after placeholder first-line first-letter file-selector-button marker " +
-	"selection backdrop")
+	"selection backdrop highlight spelling-error grammar-error target-text search-text")
 
 // partTailOf is cs without what follows its ::part(), and that as
 // written: the pseudo-classes a part may have, those of user action and
@@ -329,7 +329,9 @@ func partTailOf(cs []Component) ([]Component, string) {
 		}
 		if tail[i+1].Kind == Colon {
 			last := i+3 == len(tail)
-			if !last || tail[i+2].Kind != Ident || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
+			named := strings.EqualFold(tail[i+2].Text, "highlight")
+			element := tail[i+2].Kind == Ident && !named || tail[i+2].Kind == Function && named
+			if !last || !element || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
 				return cs, ""
 			}
 			break
@@ -339,7 +341,7 @@ func partTailOf(cs []Component) ([]Component, string) {
 		}
 		i += 2
 	}
-	return cs[:at+1], join(tail)
+	return cs[:at+1], selectorText(tail)
 }
 
 // partClass reports whether a ::part() may have the pseudo-class t names:
@@ -362,6 +364,9 @@ func partClass(t Component) bool {
 		return false
 	case pseudoState:
 		return p.state != dom.Empty
+	case pseudoShadow:
+		// a part has no host and no slot of its own: Chrome refuses them
+		return false
 	case pseudoNot, pseudoLink, pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoLang, pseudoReadOnly,
 		pseudoReadWrite, pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
 	}
