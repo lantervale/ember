@@ -7,9 +7,19 @@ import (
 	"github.com/lantervale/ember/ui/internal/dom"
 )
 
+// hasEvaluated is how many answers has() has worked out so far.
+func hasEvaluated() int {
+	hasPass.Lock()
+	defer hasPass.Unlock()
+
+	return hasPass.evaluated
+}
+
 // A rule's :has() on an ancestor is asked of it once through a pass,
 // whatever the number of subjects under it: css/selectors/invalidation/
-// has-complexity restyles 25,000 spans under one main.
+// has-complexity restyles 25,000 spans under one main with its eight
+// rules, each :has() worked out once for the one anchor; the wall bound
+// is a backstop, the count holds under any load.
 func TestHasOnAnAncestorIsAskedOncePerPass(t *testing.T) {
 	main := el(dom.Div, "main")
 	container := el(dom.Div, "container")
@@ -28,15 +38,21 @@ div, span { color: #808080 }
 #main:has(nonexistent) span { color: #000 }
 #main:has(div div span) .subject { color: #800080 }
 `)}
+	const hasRules = 7
 
 	compute := func(step string, want string) {
+		before := hasEvaluated()
 		start := time.Now()
 		Compute(root, sheets)
 		took := time.Since(start)
+		evaluated := hasEvaluated() - before
 
-		t.Logf("%s in %s", step, took)
-		if took > 3*time.Second {
-			t.Errorf("%s in %s, more than 3 s", step, took)
+		t.Logf("%s in %s, has() worked out %d times", step, took, evaluated)
+		if evaluated > hasRules {
+			t.Errorf("%s: has() worked out %d times, more than its %d rules", step, evaluated, hasRules)
+		}
+		if took > 30*time.Second {
+			t.Errorf("%s in %s, more than 30 s", step, took)
 		}
 		if got := styleOf(subject).Color; got != hex(want) {
 			t.Errorf("%s: the subject is %v, not %s", step, got, want)

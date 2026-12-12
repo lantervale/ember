@@ -309,6 +309,9 @@ var hasPass = struct {
 	sync.Mutex
 	depth   int
 	answers map[hasKey]bool
+	// evaluated counts the answers has() worked out, for the tests of
+	// the memo.
+	evaluated int
 }{}
 
 // hasKey names a question to has(): its anchor and its relative selectors.
@@ -354,13 +357,12 @@ func hasOnce(rels []Selector, a *dom.Node) bool {
 
 	answered = has(rels, a)
 
-	if remembering {
-		hasPass.Lock()
-		if hasPass.answers != nil {
-			hasPass.answers[key] = answered
-		}
-		hasPass.Unlock()
+	hasPass.Lock()
+	hasPass.evaluated++
+	if remembering && hasPass.answers != nil {
+		hasPass.answers[key] = answered
 	}
+	hasPass.Unlock()
 	return answered
 }
 
