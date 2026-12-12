@@ -622,7 +622,7 @@ func frameTime(last *time.Time, fixed bool) float32 {
 }
 
 func (d *driver) run() error {
-	if err := glfw.Init(); err != nil {
+	if err := initGLFW(); err != nil {
 		return fmt.Errorf("desktop: init glfw: %w", err)
 	}
 	defer glfw.Terminate()
@@ -649,6 +649,7 @@ func (d *driver) run() error {
 		d.runBetween()
 		d.poll()
 		d.closeRequested()
+		d.showMenus()
 		if d.world.ShouldQuit() {
 			break
 		}
