@@ -594,10 +594,7 @@ func (p *parser) selectorPrelude() ([]Component, bool) {
 // selectors reads a style rule's selector list, a nested rule's relative
 // to the rule it stands in; written is the list as read, which an & of
 // the rules nested in it stands for. A rule a browser refuses whole, at
-// the top of the sheet, marks it refused. A browser's sheet keeps a
-// selector naming an element ui has none of, dead: it matches nothing,
-// and a :not() of it everything; a screen's sheet drops the rule with a
-// warning, a typo there.
+// the top of the sheet, marks it refused.
 func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Component, bool) {
 	prelude = n.resolve(prelude)
 	top := n == nil && p.holding == 0 && p.depth == 0
@@ -610,9 +607,13 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 		if kept != warned {
 			return nil, nil, false
 		}
+		if prelude = matched(prelude); prelude == nil {
+			p.begun = true
+			return nil, nil, false
+		}
 	}
 	sels, err := parseSelectors(prelude)
-	if err != nil && (!err.unmatched || !p.browser) {
+	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
 		p.sheet.refused = p.sheet.refused || top && !err.unmatched
 		return nil, nil, false
