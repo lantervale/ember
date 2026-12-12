@@ -889,8 +889,8 @@ func TestTextTransform(t *testing.T) {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
 	Compute(page(up, low, capd, none), []*Sheet{s})
-	for n, want := range map[*dom.Node]style.TextTransform{up: style.Uppercase, low: style.Lowercase,
-		capd: style.Capitalize, none: style.NoTransform, kid: style.Uppercase} {
+	for n, want := range map[*dom.Node]style.TextTransform{up: style.TextTransform{Case: style.Uppercase}, low: style.TextTransform{Case: style.Lowercase},
+		capd: style.TextTransform{Case: style.Capitalize}, none: style.TextTransform{Case: style.NoTransform}, kid: style.TextTransform{Case: style.Uppercase}} {
 		if got := styleOf(n).TextTransform; got != want {
 			t.Errorf("%s: %v, want %v", describe(n), got, want)
 		}

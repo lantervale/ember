@@ -500,19 +500,19 @@ func transform(tt style.TextTransform) func(*style.Computed) {
 }
 
 func TestTextTransformShowsCasedText(t *testing.T) {
-	up := el(dom.P, transform(style.Uppercase), text("straße"))
+	up := el(dom.P, transform(style.TextTransform{Case: style.Uppercase}), text("straße"))
 	tr := lay(el(dom.Div, block, up), 400)
 	frag := tr.Of[up].Children[0].Lines[0]
 	assert.Equal(t, "STRASSE", frag.Text, "ß becomes SS")
 	assert.Equal(t, float32(70), frag.Rect.W, "measured as shown")
 	assert.Equal(t, "straße", up.Children()[0].Text(), "the node keeps its text")
 
-	low := el(dom.P, transform(style.Lowercase), text("ÉCOLE"))
+	low := el(dom.P, transform(style.TextTransform{Case: style.Lowercase}), text("ÉCOLE"))
 	tr = lay(el(dom.Div, block, low), 400)
 	assert.Equal(t, "école", tr.Of[low].Children[0].Lines[0].Text)
 
-	span := el(dom.Span, func(st *style.Computed) { st.TextTransform = style.Capitalize }, text("lo wörld"))
-	capd := el(dom.P, transform(style.Capitalize), text("(hel"), span, text(" o'neil 3rd-rate"))
+	span := el(dom.Span, func(st *style.Computed) { st.TextTransform = style.TextTransform{Case: style.Capitalize} }, text("lo wörld"))
+	capd := el(dom.P, transform(style.TextTransform{Case: style.Capitalize}), text("(hel"), span, text(" o'neil 3rd-rate"))
 	tr = lay(el(dom.Div, block, capd), 400)
 	var got string
 	for _, b := range []*box.Box{tr.Of[capd].Children[0], tr.Of[span].Children[0], tr.Of[capd].Children[2]} {
@@ -523,7 +523,7 @@ func TestTextTransformShowsCasedText(t *testing.T) {
 }
 
 func TestAnEditableFieldShowsItsTextAsTyped(t *testing.T) {
-	in, _ := control(dom.Input, "straße", func(st *style.Computed) { st.TextTransform = style.Uppercase })
+	in, _ := control(dom.Input, "straße", func(st *style.Computed) { st.TextTransform = style.TextTransform{Case: style.Uppercase} })
 	tr := lay(el(dom.Div, block, in), 400)
 	assert.Equal(t, "straße", tr.Of[in].Children[0].Lines[0].Text, "edit fields stay untransformed for now")
 }

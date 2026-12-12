@@ -61,17 +61,21 @@ func shownText(text string, st *style.Computed, owner *dom.Node, inWord *bool) s
 		*inWord = endsInWord(text, *inWord)
 		return text
 	}
-	switch st.TextTransform {
+	tt := st.TextTransform
+	switch tt.Case {
 	case style.Uppercase:
 		text = cases.Upper(language.Und).String(text)
 	case style.Lowercase:
 		text = cases.Lower(language.Und).String(text)
 	case style.Capitalize:
-		return capitalize(text, inWord)
+		text = capitalize(text, inWord)
+		return MapCharacters(text, tt)
+	case style.MathAuto:
+		text = mathItalic(text)
 	case style.NoTransform:
 	}
 	*inWord = endsInWord(text, *inWord)
-	return text
+	return MapCharacters(text, tt)
 }
 
 // capitalize titles the first letter of each word, as Chrome does: words
