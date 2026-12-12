@@ -1491,6 +1491,9 @@ type Image struct {
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
+	// Fades are a cross-fade()'s pictures, in order, none for any other
+	// image.
+	Fades []Fade
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
@@ -2345,11 +2348,17 @@ func (l *Look) Masked() bool {
 // HasBackgroundImage reports whether a layer has a picture.
 func (l *Look) HasBackgroundImage() bool {
 	for i := range l.BackgroundImages {
-		if img := &l.BackgroundImages[i]; img.Source != "" || img.Gradient != nil {
+		if l.BackgroundImages[i].Drawn() {
 			return true
 		}
 	}
 	return false
+}
+
+// Drawn reports whether i is a picture to draw: a source, a gradient or a
+// cross-fade.
+func (i *Image) Drawn() bool {
+	return i.Source != "" || i.Gradient != nil || len(i.Fades) > 0
 }
 
 func layerItem[T any](list []T, i int, initial T) T {

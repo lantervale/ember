@@ -91,6 +91,8 @@ const (
 	mediaUnknown
 	// mediaStyle is a container's custom property, asked in style().
 	mediaStyle
+	// mediaStyleRange compares values in style(): rng holds the query.
+	mediaStyleRange
 	// mediaScrollState is a feature of a container's scroll state, asked
 	// in scroll-state().
 	mediaScrollState
@@ -108,6 +110,7 @@ type mediaCond struct {
 	word   string
 	name   string
 	valued bool
+	rng    *rangeQuery
 }
 
 // mediaBound is one side of a range: the feature compared with a value.
@@ -305,6 +308,8 @@ func (c *mediaCond) eval(s *subject) tri {
 	case mediaStyle:
 		v, has := s.vars[c.name]
 		return triOf(has && (!c.valued || v == c.word))
+	case mediaStyleRange:
+		return triOf(c.rng.holds(s.rangeSide))
 	case mediaScrollState:
 		return c.scrollEval(s)
 	case mediaFeature:

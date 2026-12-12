@@ -3086,6 +3086,9 @@ func (x *ctx) position(v []Component) style.BackgroundPosition {
 }
 
 func imageSource(x *ctx, v []Component) string {
+	if x != nil && isCrossFade(v[0]) {
+		return FadeSource(x.fades(v[0]))
+	}
 	src := ""
 	if v[0].Kind == URL {
 		src = v[0].Text
