@@ -79,6 +79,7 @@ func TestASelectorIsWrittenAsCSSOMWritesIt(t *testing.T) {
 		"a[hreflang|='en']":            `a[hreflang|="en"]`,
 		"[att~=val][x^=y][z$=w][q*=r]": `[att~="val"][x^="y"][z$="w"][q*="r"]`,
 		"[|att]":                       "[att]",
+		"[*|att=x]":                    `[*|att="x"]`,
 		`[A="x" I]`:                    `[a="x" i]`,
 		`[data-x="a\"b\\c"]`:           `[data-x="a\"b\\c"]`,
 	} {
