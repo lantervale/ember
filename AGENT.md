@@ -22,6 +22,7 @@ go run ./examples/10-multi-window   # windows are entities, each with its own ca
 go run ./examples/11-files          # a note opened and saved through the system's Open and Save dialogs; bundled as an app, the files and links macOS hands it
 go run ./examples/12-menus          # a program's own menus from platform/menu: the macOS top bar, kit.MenuBarOf in the window elsewhere; Edit merged, Save greyed, Wrap checked
 go run ./examples/13-notifications  # a notification of the system and the click on it, in an app bundle on macOS (task package); go run says it cannot notify
+go run ./examples/14-tray-and-dock  # a tray icon and its menu, the Dock icon's badge, bounce and menu, one menu model (macOS)
 go run ./examples/15-ui-elements    # UI elements as entities: a panel, labels, buttons and their clicks
 go run ./examples/16-layout         # a fluid menu: Fill, Expand, Padding and Gap
 go run ./examples/17-controls       # checks, sliders, progress bars and text inputs, and their events
