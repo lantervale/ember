@@ -773,6 +773,9 @@ func (x *ctx) computedText(name string, v []Component) string {
 	if name == kwContent {
 		v = x.attrStrings(v)
 	}
+	if name == propColumnRuleWidth || name == propRowRuleWidth {
+		return x.writtenWidths(name, v)
+	}
 	if len(v) == 1 {
 		if text, ok := x.mathValueText(name, v[0]); ok {
 			return text
@@ -862,6 +865,44 @@ func zeroAsLength(name string, v []Component) []Component {
 	}
 	zero := Component{Token: Token{Kind: Dimension, Text: "0", Num: 0, Unit: "px"}}
 	return []Component{zero}
+}
+
+// writtenWidths is written for the longhand name's list of widths, as a
+// gap rule's: a keyword or a calculation of lengths in it is its px as
+// well, never under 0, inside a repeat() too, as Chrome computes it.
+func (x *ctx) writtenWidths(name string, v []Component) string {
+	resolved := make([]Component, len(v))
+	for i, c := range v {
+		resolved[i] = x.resolvedWidth(name, c)
+	}
+
+	return x.written(resolved)
+}
+
+// resolvedWidth is c with a keyword or a calculation of lengths worked out
+// to its px, never under 0, itself or in its repeat().
+func (x *ctx) resolvedWidth(name string, c Component) Component {
+	if c.Kind == Ident {
+		if width, ok := keywordWidth(name, c.Text); ok {
+			c.Text = width
+		}
+		return c
+	}
+	if c.Kind != Function {
+		return c
+	}
+	if strings.EqualFold(c.Text, kwRepeat) {
+		c.Text = kwRepeat + "(" + x.writtenWidths(name, items(c.Args)) + ")"
+		c.Kind = Ident
+		return c
+	}
+	d, err := parseDim(c)
+	if err != nil || d.typ != typeLength || d.HasPercent() {
+		return c
+	}
+	px := max(d.Absolute(x.units(&d)).Px, 0)
+
+	return Component{Token: Token{Kind: Dimension, Text: decimal(float32(px)), Num: px, Unit: "px"}}
 }
 
 // written is v as CSS, its lengths in px.
