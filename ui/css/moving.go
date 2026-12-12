@@ -1,6 +1,7 @@
 package css
 
 import (
+	"math"
 	"strconv"
 	"unique"
 
@@ -170,5 +171,22 @@ func lengthPercentValue(px, percent float32, isPercent bool) string {
 }
 
 func decimal(v float32) string {
-	return strconv.FormatFloat(float64(v), 'f', -1, 32)
+	settled := sixDigits(float64(v))
+	if settled == 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(settled, 'f', -1, 64)
+}
+
+// sixDigits is v rounded to six significant digits, as Chrome writes a
+// number: what float arithmetic leaves of an interpolation, 3.9999998
+// for 4, settles.
+func sixDigits(v float64) float64 {
+	if v == 0 || math.IsInf(v, 0) || math.IsNaN(v) {
+		return v
+	}
+	magnitude := math.Floor(math.Log10(math.Abs(v)))
+	scale := math.Pow(10, 5-magnitude)
+
+	return math.Round(v*scale) / scale
 }
