@@ -17,7 +17,9 @@ type Attr struct{ Name, Value string }
 
 // Node is an element or a text node.
 type Node struct {
-	tag      Tag
+	tag Tag
+	// name is an Unknown element's own tag name, in lower case.
+	name     string
 	text     string
 	id       string
 	classes  []string
@@ -34,6 +36,24 @@ type Node struct {
 // NewElement is an element of tag with no attributes or children.
 func NewElement(tag Tag) *Node {
 	return &Node{tag: tag, state: Empty, pipe: Pipeline{Dirty: DirtyStyle}}
+}
+
+// NewNamedElement is an element of a tag ui has none for, as a page's
+// unknown or custom element: of tag Unknown, carrying name in lower
+// case, matched by a type selector of that name.
+func NewNamedElement(name string) *Node {
+	n := NewElement(Unknown)
+	n.name = strings.ToLower(name)
+	return n
+}
+
+// TagName is the element's tag name as HTML writes it: its tag's, or an
+// Unknown element's own; "#text" for a text node.
+func (n *Node) TagName() string {
+	if n.tag == Unknown {
+		return n.name
+	}
+	return n.tag.String()
 }
 
 // NewText is a text node.

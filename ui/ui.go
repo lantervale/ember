@@ -36,6 +36,18 @@ func Header(args ...Arg) *Node  { return element(dom.Header, args) }
 func Footer(args ...Arg) *Node  { return element(dom.Footer, args) }
 func Nav(args ...Arg) *Node     { return element(dom.Nav, args) }
 func Main(args ...Arg) *Node    { return element(dom.Main, args) }
+
+// Element is an element of a tag ui has none for, name, as a page's
+// unknown or custom element (final, x-card): inline by default, with no
+// look of its own, matched by a type selector of its name whatever the
+// case, and written back by that name (decision 0278).
+func Element(name string, args ...Arg) *Node {
+	n := dom.NewNamedElement(name)
+	for _, a := range args {
+		a.Apply(n)
+	}
+	return n
+}
 func Aside(args ...Arg) *Node   { return element(dom.Aside, args) }
 func Article(args ...Arg) *Node { return element(dom.Article, args) }
 func P(args ...Arg) *Node       { return element(dom.P, args) }
