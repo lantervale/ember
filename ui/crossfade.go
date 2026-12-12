@@ -108,17 +108,19 @@ func addPicture(acc []float32, img image.Image, w, h int, share float32) {
 }
 
 // pictureImage is the pixels of the picture url names: a texture's, or
-// a picture of shapes drawn at its natural size; nil while it is on its
-// way or when there is none.
+// a picture of shapes drawn now at its natural size; nil while it is on
+// its way or when there is none.
 func (d *Document) pictureImage(url string) image.Image {
 	tex := d.image(url)
 	if v, ok := d.vectors[url]; ok {
 		size := v.Intrinsic().Natural(geom.V2(defaultPictureWidth, defaultPictureHeight))
-		drawn := v.Texture(max(int(size.X), 1), max(int(size.Y), 1), 1)
-		if drawn == nil {
+		at := vectorFit(max(int(size.X), 1), max(int(size.Y), 1), 1)
+		img, err := v.rasterise(at)
+		if err != nil {
+			d.warn(fmt.Errorf("ui: %s: %w", url, err))
 			return nil
 		}
-		return drawn.Image
+		return img
 	}
 	if tex == nil {
 		return nil

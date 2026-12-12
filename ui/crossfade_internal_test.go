@@ -58,3 +58,18 @@ func TestAComposedCrossFadeLandsAsAPictureDoes(t *testing.T) {
 	d.landImages()
 	assert.Empty(t, d.composedNew, "landed")
 }
+
+func TestACrossFadeOfAPictureOfShapesIsComposedAtOnce(t *testing.T) {
+	d := NewDocument()
+	shapes := "data:image/x-shapes,SHAPES w=40 h=20"
+
+	tex := d.image(`cross-fade(url("` + shapes + `") 75%, #ff0000 25%)`)
+
+	require.NotNil(t, tex, "the shapes are drawn now, not off the frame")
+	assert.Equal(t, image.Pt(40, 20), tex.Image.Bounds().Size(), "sized as the one picture with a size")
+	got, ok := color.RGBAModel.Convert(tex.Image.At(10, 10)).(color.RGBA)
+	require.True(t, ok)
+	assert.InDelta(t, 64, int(got.R), 1, "a quarter red over the clear shapes")
+	assert.InDelta(t, 64, int(got.A), 1)
+	assert.Empty(t, d.Warnings())
+}
