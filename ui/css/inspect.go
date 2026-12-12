@@ -818,6 +818,8 @@ func (x *ctx) written(v []Component) string {
 	return b.String()
 }
 
+// pixels writes a computed length in px as Chrome does, six significant
+// digits.
 func pixels(px float64) string {
-	return strconv.FormatFloat(float64(float32(px*1000))/1000, 'f', -1, 32) + "px"
+	return decimal(float32(px)) + "px"
 }
