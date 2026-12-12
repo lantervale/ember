@@ -162,7 +162,17 @@ func specifiedImageFunction(c Component) (string, bool) {
 		parts = append(parts, fn.tagged("url("+strconv.Quote(src)+")"))
 	}
 	if fn.hasFill {
-		parts = append(parts, specifiedComponent(propBackgroundImage, *fn.colour))
+		parts = append(parts, specifiedFill(*fn.colour))
 	}
 	return fnImage + "(" + strings.Join(parts, ", ") + ")", true
+}
+
+// specifiedFill writes image()'s colour as the CSSOM serializes it: a
+// relative colour as written, where Chrome keeps it unresolved inside an
+// image, any other as a colour.
+func specifiedFill(c Component) string {
+	if c.Kind == Function && hasWord(c.Args, "from") {
+		return strings.ToLower(c.Text) + "(" + specified(propBackgroundImage, c.Args) + ")"
+	}
+	return specifiedComponent(propBackgroundImage, c)
 }

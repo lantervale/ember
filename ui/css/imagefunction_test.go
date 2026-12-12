@@ -34,6 +34,7 @@ func TestAnImageFunctionIsWrittenSpecifiedAsChromeWritesIt(t *testing.T) {
 		{"image(red)", "image(red)"},
 		{"image(rgb(0 128 255))", "image(rgb(0, 128, 255))"},
 		{"image( ltr 'a.png' , red )", `image(ltr url("a.png"), red)`},
+		{"image(rgb(from red r g b))", "image(rgb(from red r g b))"},
 	} {
 		assert.Equal(t, c.want, specified(propBackgroundImage, componentsOf(c.src)), c.src)
 	}
