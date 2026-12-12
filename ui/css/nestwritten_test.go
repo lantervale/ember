@@ -19,7 +19,10 @@ func TestARuleHoldingRulesIsWrittenAsCSSOMWritesIt(t *testing.T) {
 		".a { & { --x:1; } --x:2; }":                      ".a {\n  & { --x: 1; }\n  --x: 2;\n}",
 		".a { color: red; @media screen { & div { font-size: 10px; } } }": ".a {\n  color: red;\n  @media screen {\n" +
 			"  & div { font-size: 10px; }\n}\n}",
-		".a { .b { .c { color: red } } }": ".a {\n  & .b {\n  & .c { color: red; }\n}\n}",
+		".a { .b { .c { color: red } } }":    ".a {\n  & .b {\n  & .c { color: red; }\n}\n}",
+		".foo { > & .bar { color: green } }": ".foo {\n  & > & .bar { color: green; }\n}",
+		".foo { + .bar & { color: green } }": ".foo {\n  & + .bar & { color: green; }\n}",
+		"div { @media screen { } }":          "div {\n  @media screen {\n}\n}",
 	} {
 		parts, _ := ParseRules("t.css", src, Browser())
 		if len(parts) != 1 {

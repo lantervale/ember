@@ -37,7 +37,8 @@ func (n *nesting) resolve(prelude []Component) []Component {
 
 // relative is prelude as a nested rule's selector list is read: an &
 // and a space before each selector without an & (one naming :scope in
-// an @scope rule apart), as CSSOM writes it.
+// an @scope rule apart) and before each that begins with a combinator,
+// as CSSOM writes it.
 func (n *nesting) relative(prelude []Component) []Component {
 	var out []Component
 	for i, part := range splitOn(prelude, func(c Component) bool { return c.Kind == Comma }) {
@@ -45,7 +46,8 @@ func (n *nesting) relative(prelude []Component) []Component {
 			out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		}
 		part = trim(part)
-		if n != nil && len(part) > 0 && !holdsAmpersand(part) && (!n.scoped || !holdsScope(part)) {
+		implicit := len(part) > 0 && (!holdsAmpersand(part) && (!n.scoped || !holdsScope(part)) || combinatorStarts(part[0]))
+		if n != nil && implicit {
 			lead := Component{Token: Token{Kind: Delim, Text: "&", Pos: part[0].Pos}}
 			part = append([]Component{lead, {Token: Token{Kind: Whitespace, Text: " "}}}, part...)
 		}
@@ -107,6 +109,11 @@ func (n *nesting) inline(first bool) bool {
 func scopeClass(pos Pos) []Component {
 	return []Component{{Token: Token{Kind: Colon, Text: ":", Pos: pos}},
 		{Token: Token{Kind: Ident, Text: kwScope, Pos: pos}}}
+}
+
+// combinatorStarts reports whether c is a combinator: >, + or ~.
+func combinatorStarts(c Component) bool {
+	return c.Kind == Delim && (c.Text == ">" || c.Text == "+" || c.Text == "~")
 }
 
 // compoundStarts reports whether a compound begins after c: c is white

@@ -179,11 +179,18 @@ type nest struct {
 type nestText struct {
 	head  string
 	parts []string
+	// group is set for a group rule, whose empty block CSSOM writes on
+	// two lines, where a style rule's is one.
+	group bool
 }
 
 // String is the text as CSSOM writes a rule holding rules: each part on
-// a line of its own, two spaces in; a rule holding none in one line.
+// a line of its own, two spaces in; a rule holding none in one line, a
+// group rule holding none on two.
 func (n *nestText) String() string {
+	if len(n.parts) == 0 && n.group {
+		return n.head + " {\n}"
+	}
 	if len(n.parts) == 0 {
 		return n.head + " { }"
 	}
@@ -770,7 +777,7 @@ func (p *parser) nestedRules(in scope, lead *Rule) bool {
 			}
 			flush()
 			nested = true
-			text := &nestText{head: p.atHead(t)}
+			text := &nestText{head: p.atHead(t), group: true}
 			p.texts = append(p.texts, text)
 			p.atRule(t, in)
 			p.texts = p.texts[:len(p.texts)-1]
