@@ -1491,9 +1491,25 @@ type Image struct {
 	// Fill is border-image-slice's fill: the middle drawn too.
 	Fill     bool
 	Gradient *Gradient
+	// Fades are a cross-fade()'s pictures, in order, none for any other
+	// image.
+	Fades []Fade
+	// Fallback is the colour an image() shows while its picture is not
+	// there, as a gradient of that one colour; nil for none.
+	Fallback *Gradient
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
+}
+
+// Solid is a picture of one colour: a linear gradient from c to c, drawn
+// and tiled as any gradient, with no size of its own.
+func Solid(c color.Color) *Gradient {
+	return &Gradient{
+		Kind:  LinearGradient,
+		Angle: 180,
+		Stops: []Stop{{Color: c}, {Color: c}},
+	}
 }
 
 // Gradient is a linear-gradient(), a conic-gradient() or a
@@ -2345,11 +2361,17 @@ func (l *Look) Masked() bool {
 // HasBackgroundImage reports whether a layer has a picture.
 func (l *Look) HasBackgroundImage() bool {
 	for i := range l.BackgroundImages {
-		if img := &l.BackgroundImages[i]; img.Source != "" || img.Gradient != nil {
+		if l.BackgroundImages[i].Drawn() {
 			return true
 		}
 	}
 	return false
+}
+
+// Drawn reports whether i is a picture to draw: a source, a gradient or a
+// cross-fade.
+func (i *Image) Drawn() bool {
+	return i.Source != "" || i.Gradient != nil || len(i.Fades) > 0
 }
 
 func layerItem[T any](list []T, i int, initial T) T {

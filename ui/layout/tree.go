@@ -1340,6 +1340,9 @@ func scrollRange(st *style.Computed, f placed) (geom.Vec2, geom.Vec2) {
 	o := f.overflow.rect
 	content := geom.Vec2{X: o.r - o.l, Y: o.b - o.t}
 	start := geom.Vec2{X: fmin(o.l, 0), Y: fmin(o.t, 0)}
+	if isScrollContainer(st) && flatScrollArea(f, content) {
+		return geom.Vec2{}, geom.Vec2{}
+	}
 	if !st.GutterStable || !scrollContainer(st.Overflow.Height) || st.Overflow.Width == style.Hidden {
 		return content, start
 	}
@@ -1364,6 +1367,16 @@ func scrollRange(st *style.Computed, f placed) (geom.Vec2, geom.Vec2) {
 		lo, hi = -(shift + over), -shift
 	}
 	return geom.Vec2{X: hi - lo + port, Y: content.Y}, geom.Vec2{X: lo, Y: start.Y}
+}
+
+// flatScrollArea reports a scroller's content area that, with its
+// padding box, has no width or no height: Chrome counts such an area as
+// nothing, the scroll size falling back to the padding box.
+func flatScrollArea(f placed, content geom.Vec2) bool {
+	portW := f.size.w - f.border.l - f.border.r
+	portH := f.size.h - f.border.t - f.border.b
+
+	return fmax(content.X, portW) <= 0 || fmax(content.Y, portH) <= 0
 }
 
 // verticalScrollRange is scrollRange for a box of a vertical writing mode:

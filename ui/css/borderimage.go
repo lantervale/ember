@@ -29,6 +29,11 @@ func borderImageSource() prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			img := backgroundImage(x, v)
+			if isImageFunction(v[0]) {
+				// A border image is cut from a picture: an image() of a
+				// colour is the composed picture of that colour.
+				img.Source, img.Gradient = x.imageFunctionSource(v[0]), nil
+			}
 			x.c.BorderImage.Source = img.Source
 			x.c.BorderImage.Gradient = img.Gradient
 			x.c.BorderImage.Text = img.Text
