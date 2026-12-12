@@ -616,6 +616,19 @@ func frameTime(last *time.Time, fixed bool) float32 {
 	return dt
 }
 
+// drawFrame draws the frame when the run's settings or a light read-back
+// ask for it, recording it into an animated capture when one is due, and
+// reports whether it is the last frame a still capture saves.
+func (d *driver) drawFrame(set runSettings, frame int) bool {
+	final := set.capturePath != "" && !set.animated && frame == set.captureFrame
+	sinceFirst := frame - set.captureFrame
+	d.recording = set.animated && frame >= set.captureFrame && sinceFirst%set.gifEvery == 0
+	if set.draws(frame) || d.readsBack() {
+		d.drawAll(final, set.capturePath)
+	}
+	return final
+}
+
 func (d *driver) run() error {
 	if err := initGLFW(); err != nil {
 		return fmt.Errorf("desktop: init glfw: %w", err)
@@ -663,11 +676,7 @@ func (d *driver) run() error {
 		if err = d.afterTick(in); err != nil {
 			return err
 		}
-		final := set.capturePath != "" && !set.animated && frame == set.captureFrame
-		d.recording = set.animated && frame >= set.captureFrame && (frame-set.captureFrame)%set.gifEvery == 0
-		if set.draws(frame) || d.readsBack() {
-			d.drawAll(final, set.capturePath)
-		}
+		final := d.drawFrame(set, frame)
 
 		d.world.EndFrame()
 		d.framing = false
