@@ -452,29 +452,10 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 // from its content where s names a content keyword (min-content,
 // max-content, fit-content, or calc-size() of one), in a container of inner.
 func (t *tree) contentLimited(n *node, limit size, s style.Size[style.Length], inner, adj size) size {
-	l := s.Width
-	switch l.Kind {
-	case style.MinContent, style.MaxContent, style.FitContent:
-	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch:
-		return limit
+	width := t.contentWidth(n, s.Width, inner, adj, inner.w)
+	if some(width) {
+		limit.w = width
 	}
-	if l.Kind == style.FitContent && !l.Sized && (l.Px != 0 || hasPercent(l)) {
-		return limit
-	}
-	measure := func(width space) float32 {
-		return t.measureChildSize(n, noSize, inner, spaces{width, maxContentSpace}, contentSize, horizontal, [2]bool{})
-	}
-	minW := measure(minContentSpace)
-	maxW := measure(maxContentSpace)
-	width := maxW
-	switch l.Kind {
-	case style.MinContent:
-		width = minW
-	case style.FitContent:
-		width = fmax(minW, mMin(maxW, inner.w))
-	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch, style.MaxContent:
-	}
-	limit.w = sizedLength(l, width, adj.w, inner.w)
 
 	return limit
 }
