@@ -136,3 +136,19 @@ func TestTheFormPseudoClassesWeighAsAClass(t *testing.T) {
 		}
 	}
 }
+
+func TestATelephoneFieldWithoutADirIsLTR(t *testing.T) {
+	tel := el(dom.Input, "tel")
+	tel.SetAttr("type", "tel")
+	text := el(dom.Input, "text")
+	block := el(dom.Div, "block")
+	block.SetAttr("dir", "rtl")
+	page(with(block, tel, text))
+
+	if !mustSelector(t, ":dir(ltr)").Matches(tel) || mustSelector(t, ":dir(rtl)").Matches(tel) {
+		t.Error("a tel field in a rtl block is ltr")
+	}
+	if mustSelector(t, ":dir(ltr)").Matches(text) {
+		t.Error("a text field in a rtl block is rtl")
+	}
+}

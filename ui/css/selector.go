@@ -531,7 +531,8 @@ const (
 
 // directionOf is e's direction, ltr or rtl: its dir attribute's or that
 // of the nearest element above it with one, auto (and a bdi without one)
-// read from its text.
+// read from its text; a telephone field without one is ltr, as HTML's
+// bidi rendering has it.
 func directionOf(e *dom.Node) string {
 	for p := e; p != nil; p = p.Parent() {
 		v, _ := p.Attr("dir")
@@ -540,6 +541,9 @@ func directionOf(e *dom.Node) string {
 		}
 		if dir := autoDirection(p); dir != "" {
 			return dir
+		}
+		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && asciiLower(kind) == "tel" {
+			return dirLTR
 		}
 	}
 	return dirLTR
