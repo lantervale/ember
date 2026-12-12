@@ -42,7 +42,8 @@ func TestItemsPastASubgridInBothAxesShareItsLastCell(t *testing.T) {
 	sheet := ui.CSS(`.g { display: inline-grid; grid-template-columns: 10px 10px; grid-template-rows: 10px 10px }
 .s { display: grid; grid: subgrid / subgrid; grid-column: 1 / -1; grid-row: 1 / -1 }`)
 	x := func(style string) *ui.Node { return ui.Div(ui.Style(style)) }
-	items := []*ui.Node{x("grid-column: 5; grid-row: 5"), x("grid-column: 5; grid-row: 5"), x("grid-column: 5"), x(""), x("")}
+	past := "grid-column: 5; grid-row: 5"
+	items := []*ui.Node{x(past), x(past), x("grid-column: 5"), x(""), x("")}
 	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
 	d := ui.NewDocument(sheet)
 	d.Body().Append(ui.Div(ui.Class("g"), subgrid))

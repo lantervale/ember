@@ -370,16 +370,21 @@ func indefiniteSpan(position, s int) lineSpan { return lineSpan{position, positi
 
 // placeGridItems runs the CSS Grid auto-placement algorithm, Taffy's place_grid_items.
 // placeGridItems places items where placements say, the auto ones walking the grid: within
-// are the tracks a subgrid has in each axis, 0 for a grid of its own. In a subgrid, every item
-// takes the cells within its tracks, where one placed past them is taken into the last, as
-// Chrome has it, while the walk goes on from where the item was written.
+// are the tracks a subgrid has in each axis, 0 for a grid of its own. In a subgrid, an item
+// with a definite line takes the cells within its tracks, one placed past them taken into the
+// last, while the walk goes on from where it was written; an item placed by the walk alone
+// takes the cell it walked to, past the tracks too, and is taken into them after, as Chrome
+// places them.
 func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacement, flow style.GridFlow,
 	within [2]int) {
 	primary := flowPrimary(flow)
 	secondary := primary.other()
 	dense := flowDense(flow)
-	record := func(it *gridItem, primarySpan, secondarySpan lineSpan, state cellState) {
-		primarySpan, secondarySpan = takenArea(within, primary, clampSpan(primarySpan), clampSpan(secondarySpan))
+	record := func(it *gridItem, primarySpan, secondarySpan lineSpan, state cellState, taken bool) {
+		primarySpan, secondarySpan = clampSpan(primarySpan), clampSpan(secondarySpan)
+		if taken {
+			primarySpan, secondarySpan = takenArea(within, primary, primarySpan, secondarySpan)
+		}
 		m.markArea(primary, primarySpan, secondarySpan, state)
 		if primary == horizontal {
 			it.column, it.row = primarySpan, secondarySpan
@@ -392,7 +397,7 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 		if !p.h.isDefinite() || !p.v.isDefinite() {
 			continue
 		}
-		record(it, p.get(primary).resolveDefinite(), p.get(secondary).resolveDefinite(), definitelyPlaced)
+		record(it, p.get(primary).resolveDefinite(), p.get(secondary).resolveDefinite(), definitelyPlaced, true)
 	}
 	for i, it := range items {
 		p := placements[i]
@@ -412,7 +417,7 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 			taken, takenAcross := takenArea(within, primary, primarySpan, secondarySpan)
 			next, collides := m.collisionJump(primary, taken, takenAcross)
 			if !collides || pinned(within[primary], primarySpan, span) {
-				record(it, primarySpan, secondarySpan, autoPlaced)
+				record(it, primarySpan, secondarySpan, autoPlaced, true)
 				break
 			}
 			position = max(next, position+1)
@@ -426,7 +431,7 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 			continue
 		}
 		primarySpan, secondarySpan := placeIndefinite(m, p, flow, pos, within)
-		record(it, primarySpan, secondarySpan, autoPlaced)
+		record(it, primarySpan, secondarySpan, autoPlaced, p.get(primary).isDefinite())
 		if dense {
 			pos = start
 		} else {
@@ -497,8 +502,8 @@ func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos
 		primarySpan := indefiniteSpan(primaryIdx, primarySpanLen)
 		secondarySpan := indefiniteSpan(secondaryIdx, secondarySpanLen)
 		if primarySpan.end > primaryEnd {
-			if primaryIdx == primaryStart || pinned(within[secondary], secondarySpan, secondarySpanLen) {
-				return indefiniteSpan(primaryStart, primarySpanLen), secondarySpan
+			if primaryIdx == primaryStart {
+				return primarySpan, secondarySpan
 			}
 			secondaryIdx++
 			primaryIdx = primaryStart
@@ -512,9 +517,8 @@ func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos
 			}
 			return primarySpan, secondarySpan
 		}
-		taken, takenAcross := takenArea(within, primary, primarySpan, secondarySpan)
-		if next, collides := m.collisionJump(primary, taken, takenAcross); collides {
-			primaryIdx = max(next, primaryIdx+1)
+		if next, collides := m.collisionJump(primary, primarySpan, secondarySpan); collides {
+			primaryIdx = next
 			continue
 		}
 		return primarySpan, secondarySpan
