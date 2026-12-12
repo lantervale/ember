@@ -133,6 +133,8 @@ func (p Plugin) Build(w *world.World) {
 	w.AddView(&d.preferences)
 	d.notes.system = systemNotifications()
 	w.AddView(&d.notes.notifiers)
+	d.awake.system = systemDisplay()
+	w.AddView(&d.awake.requests)
 	w.AddView(&d.windows).SetRunner(func(*world.World) error { return d.guard(d.run) })
 }
 
@@ -415,6 +417,9 @@ type driver struct {
 
 	// notes shows the World's notifiers' notifications in the system's.
 	notes notifications
+
+	// awake keeps the display awake while the World holds a KeepAwake.
+	awake wakefulness
 }
 
 // scripts are the EMBER_CAPTURE_* scripts a run plays into its primary
