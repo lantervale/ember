@@ -8,8 +8,8 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 52 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
-| [Layout](#layout) | 38 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 12 |
+| [Layout](#layout) | 37 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 14 |
 | [Styles](#styles) | 101 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
@@ -217,6 +217,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a gradient in a `cross-fade()` anywhere but a background | left out of the picture composed on the CPU (a border image, a mask, `content`, a list marker), with a warning; a background draws it on the GPU |
 | a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
 | a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |
+| `image()`'s `ltr` and `rtl` tags | read and written back, the picture never mirrored for `rtl` |
+| `image()` with several pictures, `image("a.svg", "a.png", "a.gif")`, the first that loads shown | refused: one picture, with a colour or not |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
 | `background-position-x: x-start` and `x-end`, `background-position-y: y-start` and `y-end` | taken as left and right, top and bottom, whatever the writing mode and direction, and read back as percentages, where Chrome keeps the keywords |
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
@@ -258,7 +260,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
-| what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, the `opsz` axis `font-optical-sizing: auto` sets (the property is computed and read back, but draws nothing), and `ital`/`slnt` from `font-style` are not read, nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
+| what is left of `@font-face` and variable fonts | A variable font's `MVAR` (its metrics stay the default instance's), `font-named-instance`, the `opsz` axis `font-optical-sizing: auto` sets (the property is computed and read back, but draws nothing), and `ital`/`slnt` from `font-style` are not read (an `oblique` angle is computed, animated and read back, but any angle other than 0 draws as `italic`), nor variations of `CFF2` outlines or of the machine's fonts (`ui.SystemFonts()`); a page's text in its block period is checked against ember's own clock, Chrome's timing of it only at its end (which font a late file leaves); `CFF2` outlines are not read, nor a WOFF or WOFF2 packing a collection. Done already: fetched with `ui.FetchFonts` ([decision 0099](../99-decisions/0099-a-pages-fonts-are-fetched-and-woff2-is-read-in-pure-go.md)), its widths, size, metrics and kerning read ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)), variable fonts drawn at their instance and `font-display` timed ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)). |
 | a text shadow of a colour glyph | the glyph's picture cast in its own colours, where Chrome casts its shape in the shadow's colour ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)) |
 | the machine's emoji font as a fallback | `ui.SystemFonts()` draws Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji where a page names them, but an emoji in text of another family is not looked for there as Chrome does; Apple's pictures are not checked against Chrome, which draws them about a tenth of an em lower than their strike says |
 | `COLR` variations, a palette `palette-mix()` mixes | a variable colour font's paints are drawn at its default instance; a `palette-mix()` is computed and read back, and `font-palette` moves through one in transitions and animations, but the mixed palette is drawn as the normal one |

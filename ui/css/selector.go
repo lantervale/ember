@@ -179,6 +179,10 @@ type Compound struct {
 	// name is the element name a type selector of dom.Unknown matches: one
 	// ui has no tag for, in lower case.
 	name string
+	// nesting is set when & stands in the compound: the nesting selector,
+	// read to write a nested rule's selectors as CSSOM does; the rule
+	// matches by its resolved selectors, this compound nothing.
+	nesting bool
 }
 
 // written is the compound as CSSOM writes it: as its parts were written,
@@ -483,7 +487,7 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 // names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func (c *Compound) names(e *dom.Node) bool {
-	if c.Tag != dom.TextTag && c.Tag != e.Tag() {
+	if c.nesting || c.Tag != dom.TextTag && c.Tag != e.Tag() {
 		return false
 	}
 	if c.Tag == dom.Unknown && c.name != e.TagName() {
@@ -1225,6 +1229,9 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			unknown = cmp.Or(unknown, err)
 			c.Attrs = append(c.Attrs, a)
 			written[i] = attrWritten(t, a)
+			i++
+		case t.Kind == Delim && t.Text == "&":
+			c.nesting = true
 			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
 			return c, 0, selErr(t, "a type selector must come first in a compound")

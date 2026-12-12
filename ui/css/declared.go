@@ -222,6 +222,9 @@ func specifiedComponent(name string, c Component) string {
 	case Function:
 		fn := strings.ToLower(c.Text)
 		if legacyColorFunction(fn) && !fromCurrentColor(c) {
+			if written, ok := specifiedDeferred(c); ok {
+				return written
+			}
 			if written, ok := specifiedLegacy(c); ok {
 				return written
 			}
@@ -244,6 +247,11 @@ func specifiedComponent(name string, c Component) string {
 		}
 		if fn == fnColorLayers {
 			args = withoutNormalMode(args)
+		}
+		if fn == fnImage {
+			if written, ok := specifiedImageFunction(c); ok {
+				return written
+			}
 		}
 		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,

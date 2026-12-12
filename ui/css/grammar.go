@@ -541,7 +541,7 @@ var checks = map[string]check{
 	"font-size": single(either(sizeLP,
 		words("xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large", "smaller",
 			"larger"))),
-	"font-style":       single(words("normal", "italic", "oblique")),
+	"font-style":       checkFontStyle,
 	propFontSizeAdjust: checkFontSizeAdjust,
 	propFontPalette:    single(checkPalette),
 	"font-weight":      single(either(fontWeightNumber, words("normal", "bold", "bolder", "lighter"))),

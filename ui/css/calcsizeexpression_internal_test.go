@@ -41,7 +41,7 @@ func TestAKeptCalculationInterpolatesAndAdds(t *testing.T) {
 	require.True(t, ok)
 	assert.InDelta(t, 200, atSize(t, half, 300), 0.001, "half of 100px and half of 300px")
 
-	sum, ok := addSizes(bent, style.Px(20))
+	sum, ok := addSizes(bent, style.Px(20), true)
 	require.True(t, ok)
 	assert.InDelta(t, 120, atSize(t, sum, 300), 0.001, "100px and 20px")
 }
