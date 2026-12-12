@@ -106,3 +106,13 @@ func TestAScrollerWithoutBarsReservesNothing(t *testing.T) {
 	assert.Zero(t, tr.Of[sc].Scrollbar)
 	assert.Equal(t, float32(100), tr.Of[p].Size.X)
 }
+
+func TestAClippedAxisDoesNotScroll(t *testing.T) {
+	b, _ := scroller(geom.V2(50, 60))
+	dom.Data(b).Style.Overflow.Width = style.Clip
+
+	tr := lay(el(dom.Div, block, b), 400)
+
+	assert.Equal(t, geom.V2(0, 60), dom.Data(b).Scroll, "kept offset")
+	assert.Equal(t, geom.V2(0, 60), tr.Of[b].Scroll, "box offset")
+}
