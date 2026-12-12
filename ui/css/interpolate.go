@@ -662,12 +662,17 @@ var imageSlices = sides(interp[style.ImageSlice]{
 })
 
 // imageWidths interpolates border-image-width side by side, a number with
-// a number and a length with a length or a percentage with a percentage;
-// auto flips.
+// a number, and lengths, percentages and their mixes with one another,
+// their points and their percents each; auto flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var imageWidths = sides(interp[style.ImageWidth]{
 	lerp: func(a, b style.ImageWidth, t float32) (style.ImageWidth, bool) {
+		if mixes(a, b) {
+			px := lerpf(a.Points(), b.Points(), t)
+			pct := lerpf(a.Percent(), b.Percent(), t)
+			return style.ImageWidth{Kind: style.WidthMixed, V: px, Pct: pct}, true
+		}
 		if a.Kind != b.Kind || a.Kind == style.WidthAuto {
 			return a, a == b
 		}
@@ -675,12 +680,32 @@ var imageWidths = sides(interp[style.ImageWidth]{
 	},
 	equal: same[style.ImageWidth],
 	add: func(a, b style.ImageWidth, _ bool) (style.ImageWidth, bool) {
+		if mixes(a, b) {
+			px := a.Points() + b.Points()
+			pct := a.Percent() + b.Percent()
+			return style.ImageWidth{Kind: style.WidthMixed, V: px, Pct: pct}, true
+		}
 		if a.Kind != b.Kind || a.Kind == style.WidthAuto {
 			return a, false
 		}
 		return style.ImageWidth{Kind: a.Kind, V: a.V + b.V}, true
 	},
 })
+
+// mixes reports whether a and b interpolate into a length and a
+// percentage together: both sized, and not two of one kind, which keep
+// it.
+func mixes(a, b style.ImageWidth) bool {
+	if !sized(a) || !sized(b) {
+		return false
+	}
+	return a.Kind != b.Kind || a.Kind == style.WidthMixed
+}
+
+// sized reports whether w is a length, a percentage or both.
+func sized(w style.ImageWidth) bool {
+	return w.Kind == style.WidthLength || w.Kind == style.WidthPercent || w.Kind == style.WidthMixed
+}
 
 // trackLists interpolates grid-template-columns and -rows: two lists of
 // the same repeats of as many tracks, track by track (lerpTrack); their

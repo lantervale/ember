@@ -60,8 +60,8 @@ func Initial() Computed {
 			OffsetRotate:      OffsetRotation{Auto: true},
 			BorderImage:       Image{Slice: WholeSlice()},
 			BorderImageWidth: Sides[ImageWidth]{
-				Top: ImageWidth{WidthTimes, 1}, Right: ImageWidth{WidthTimes, 1},
-				Bottom: ImageWidth{WidthTimes, 1}, Left: ImageWidth{WidthTimes, 1},
+				Top: ImageWidth{Kind: WidthTimes, V: 1}, Right: ImageWidth{Kind: WidthTimes, V: 1},
+				Bottom: ImageWidth{Kind: WidthTimes, V: 1}, Left: ImageWidth{Kind: WidthTimes, V: 1},
 			},
 			MaskBoxImage: MaskBoxImage{
 				Image: Image{Fill: true},
@@ -2381,10 +2381,12 @@ const (
 )
 
 // ImageWidth is one side of border-image-width: V times the border's
-// width, V points, V percent of the box's side, or the slice's own size.
+// width, V points, V percent of the box's side, V points and Pct percent
+// of it together, or the slice's own size.
 type ImageWidth struct {
 	Kind ImageWidthKind
 	V    float32
+	Pct  float32
 }
 
 // InitialLetter is a drop cap's size, in lines from the cap height of the
@@ -2419,6 +2421,10 @@ const (
 	WidthPercent
 	// WidthAuto is the slice's own size.
 	WidthAuto
+	// WidthMixed is V points and Pct percent of the box's side together,
+	// as a calc() of both or an interpolation between a length and a
+	// percentage leaves it.
+	WidthMixed
 )
 
 // TextRendering is text-rendering.
@@ -2509,4 +2515,21 @@ type Baseline struct {
 type BaselineShift struct {
 	Word   string
 	Length Length
+}
+
+// Points is the length part of w: its points, 0 for a percentage alone.
+func (w ImageWidth) Points() float32 {
+	if w.Kind == WidthPercent {
+		return 0
+	}
+	return w.V
+}
+
+// Percent is the percentage part of w: its percent of the box's side, 0
+// for a length alone.
+func (w ImageWidth) Percent() float32 {
+	if w.Kind == WidthPercent {
+		return w.V
+	}
+	return w.Pct
 }

@@ -886,6 +886,8 @@ func imageWidths(
 			return iw.V
 		case style.WidthPercent:
 			return iw.V * extent / 100
+		case style.WidthMixed:
+			return iw.V + iw.Pct*extent/100
 		case style.WidthAuto:
 			return s
 		case style.WidthTimes:

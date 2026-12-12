@@ -2986,6 +2986,19 @@ func imageSlicesOf(_ *ctx, v []Component) style.Sides[style.ImageSlice] {
 	return style.Sides[style.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 }
 
+// imageWidthOf is one side of a border image's width written as a
+// length or a math function: a length, a percentage, or both together.
+func (x *ctx) imageWidthOf(c Component) style.ImageWidth {
+	l := x.length(c)
+	switch {
+	case l.IsPercent && l.Px != 0:
+		return style.ImageWidth{Kind: style.WidthMixed, V: l.Px, Pct: l.Percent}
+	case l.IsPercent:
+		return style.ImageWidth{Kind: style.WidthPercent, V: l.Percent}
+	}
+	return style.ImageWidth{Kind: style.WidthLength, V: l.Px}
+}
+
 // imageWidthsOf is a border image's width or outset, side by side.
 func (x *ctx) imageWidthsOf(v []Component) style.Sides[style.ImageWidth] {
 	var w []style.ImageWidth
@@ -2998,7 +3011,7 @@ func (x *ctx) imageWidthsOf(v []Component) style.Sides[style.ImageWidth] {
 		case c.Kind == Percentage:
 			w = append(w, style.ImageWidth{Kind: style.WidthPercent, V: float32(c.Num)})
 		default:
-			w = append(w, style.ImageWidth{Kind: style.WidthLength, V: x.px(c)})
+			w = append(w, x.imageWidthOf(c))
 		}
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(w)-1]

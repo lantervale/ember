@@ -77,9 +77,21 @@ func imageWidthText(w style.ImageWidth) string {
 		return decimal(w.V) + "px"
 	case style.WidthPercent:
 		return decimal(w.V) + "%"
+	case style.WidthMixed:
+		return mixedWidthText(w)
 	case style.WidthTimes:
 	}
 	return decimal(w.V)
+}
+
+// mixedWidthText writes a length and a percentage together as Chrome
+// does, the percentage first: calc(7% + 6px), calc(0% + 20px); one
+// whose length is 0 is its percentage alone.
+func mixedWidthText(w style.ImageWidth) string {
+	if w.V == 0 {
+		return decimal(w.Pct) + "%"
+	}
+	return "calc(" + decimal(w.Pct) + "% + " + decimal(w.V) + "px)"
 }
 
 //nolint:gochecknoglobals // lookup table
