@@ -184,7 +184,9 @@ type overflowContainer struct {
 
 // overflowContribution is what a child n of border box s at loc adds to
 // its container's scrollable overflow: its box and, where it lets it
-// show, its own overflow, turned by its transforms.
+// show, its own overflow, turned by its transforms. A box left flat by
+// that, with no width or no height, adds its own box alone outside a
+// scroller, whose in-flow bounds count it.
 func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	overflow style.Size[style.Overflow], n *node, c overflowContainer, margin rect) rect {
 	childOverflow = rect{
@@ -202,7 +204,10 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		endH = fmax(s.h, childOverflow.b)
 	}
 	if endW <= 0 || endH <= 0 {
-		return rect{}
+		if c.scroll {
+			return rect{}
+		}
+		return flatContribution(loc, s)
 	}
 	startX, startY := float32(0), float32(0)
 	if propX {
@@ -244,6 +249,17 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		r.b = fmax(r.b, loc.y+s.h+fmax(0, c.padding.b+margin.b))
 	}
 	return r
+}
+
+// flatContribution is what a flat box, with no width or no height, adds
+// to its container's scrollable overflow: as far as it reaches, as
+// Chrome counts it, nothing for a box with neither.
+func flatContribution(loc point, s size) rect {
+	if s.w <= 0 && s.h <= 0 {
+		return rect{}
+	}
+
+	return rect{l: loc.x, r: loc.x + fmax(s.w, 0), t: loc.y, b: loc.y + fmax(s.h, 0)}
 }
 
 // inFlowBounds is what an in-flow child n of border box s, which the flow

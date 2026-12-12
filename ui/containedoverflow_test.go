@@ -1,0 +1,27 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestABoxWithNoWidthStillOverflowsItsParentDown(t *testing.T) {
+	for _, overflow := range []string{"visible", "hidden"} {
+		for _, display := range []string{"block", "flex", "flow-root", "grid"} {
+			child := ui.Div(ui.Style("height: 2000px"))
+			box := ui.Div(ui.Style("contain: layout; height: 0; width: 0; display: " + display + "; overflow: " + overflow))
+			box.Append(child)
+			d := ui.NewDocument(ui.BrowserSheets())
+			d.Body().Append(box)
+			d.Layout(geom.V2(800, 600))
+
+			boxes, _ := d.BoxesOf(box)
+
+			assert.InDelta(t, 2000, boxes.Scrollable.Y, 0.5, display+", overflow: "+overflow)
+		}
+	}
+}
