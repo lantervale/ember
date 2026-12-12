@@ -283,7 +283,7 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 		}
 	}
 	for i := n - 1; i >= 0; i-- {
-		if l := st.BackgroundLayer(i); l.Image.Source != "" || l.Image.Gradient != nil {
+		if l := st.BackgroundLayer(i); l.Image.Drawn() {
 			layer := func() { p.backgroundLayer(b, r, strip, edges, radius, &l, st, alpha) }
 			if paintsCells(st) && !tracked(b) {
 				mixing.layer(l.Blend, func() {
@@ -584,6 +584,10 @@ const maxTiles = 4096
 // the canvas.
 func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *style.BackgroundLayer, st *style.Computed,
 	alpha float32) {
+	if len(l.Image.Fades) > 0 {
+		p.crossFade(view, area, radius, l, st, alpha)
+		return
+	}
 	p.tiled(view, area, radius, l, st, alpha, fade(color.White, alpha), false)
 }
 
