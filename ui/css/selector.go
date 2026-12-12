@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"golang.org/x/text/unicode/bidi"
@@ -297,6 +298,72 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 	return false
 }
 
+// hasPass remembers through one restyle pass what has() answered for an
+// anchor: a rule's :has() on an ancestor is asked once per subject under
+// it, 25,000 times for 25,000 spans, and the tree stands still through
+// the pass, so the first answer serves them all. Outside a pass (a
+// script's query between two changes) has() is asked afresh.
+//
+//nolint:gochecknoglobals // one restyle pass runs at a time
+var hasPass = struct {
+	sync.Mutex
+	depth   int
+	answers map[hasKey]bool
+}{}
+
+// hasKey names a question to has(): its anchor and its relative selectors.
+type hasKey struct {
+	anchor *dom.Node
+	rels   *Selector
+}
+
+// beginHasPass opens a restyle pass, through which has() remembers its
+// answers; endHasPass closes it and forgets them.
+func beginHasPass() {
+	hasPass.Lock()
+	defer hasPass.Unlock()
+
+	if hasPass.depth == 0 {
+		hasPass.answers = map[hasKey]bool{}
+	}
+	hasPass.depth++
+}
+
+func endHasPass() {
+	hasPass.Lock()
+	defer hasPass.Unlock()
+
+	hasPass.depth--
+	if hasPass.depth == 0 {
+		hasPass.answers = nil
+	}
+}
+
+// hasOnce is has(rels, a), answered from the pass's memory when it was
+// asked before in this restyle pass.
+func hasOnce(rels []Selector, a *dom.Node) bool {
+	key := hasKey{anchor: a, rels: &rels[0]}
+
+	hasPass.Lock()
+	answered, known := hasPass.answers[key]
+	remembering := hasPass.depth > 0
+	hasPass.Unlock()
+	if known {
+		return answered
+	}
+
+	answered = has(rels, a)
+
+	if remembering {
+		hasPass.Lock()
+		if hasPass.answers != nil {
+			hasPass.answers[key] = answered
+		}
+		hasPass.Unlock()
+	}
+	return answered
+}
+
 // has reports whether one of rels, relative selectors, matches an element
 // below or after a.
 func has(rels []Selector, a *dom.Node) bool {
@@ -446,7 +513,7 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 	case pseudoNthLastOfType:
 		return nth(p.a, p.b, placeAmong(e, -1, true))
 	case pseudoHas:
-		return has(p.sels, e)
+		return hasOnce(p.sels, e)
 	case pseudoLang:
 		return langMatches(language(e), p.lang)
 	case pseudoReadOnly:
