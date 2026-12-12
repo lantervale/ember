@@ -146,8 +146,9 @@ func TestANestedRuleIsInsertedAndDeletedWhole(t *testing.T) {
 	assert.Equal(t, []string{"(.box)"}, matched[1].Scopes, "a tool sees the scope a rule stands in")
 	assert.Equal(t, []string{"(min-width: 1px)"}, matched[2].Media)
 	assert.Equal(t, []string{`@scope (.box) { :scope { width: 240px; } .in { height: 3px; } }`,
-		`.box { width: 200px; .in { height: 2px; } }`,
-		`.box { @media (min-width: 1px) { width: 230px; } &.box { height: 40px; } }`}, s.Rules())
+		".box {\n  width: 200px;\n  & .in { height: 2px; }\n}",
+		".box {\n  @media (min-width: 1px) {\n  width: 230px;\n}\n  &.box { height: 40px; }\n}"}, s.Rules(),
+		"a rule holding rules as CSSOM writes it")
 
 	require.NoError(t, s.DeleteRule(0))
 	assert.InDelta(t, 230, width(d, box), 0.01, "the nested @media's declarations stand after the rule's own")
