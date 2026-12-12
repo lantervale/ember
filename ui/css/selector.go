@@ -1087,6 +1087,7 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			}
 			unknown = cmp.Or(unknown, err)
 			c.Attrs = append(c.Attrs, a)
+			written[i] = attrWritten(t, a)
 			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
 			return c, 0, selErr(t, "a type selector must come first in a compound")
@@ -1126,6 +1127,32 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 		return 0, false, selErr(t, "a namespace without a name after it")
 	}
 	return i, false, unknown
+}
+
+// attrWritten is the attribute selector b, read as a, as CSSOM writes
+// it: its name, its matcher and its value in double quotes, then its
+// flag; one of no namespace, [|att], is written without the bar.
+func attrWritten(b Component, a Attr) Component {
+	text := a.Name
+	if a.HasValue {
+		op := string(a.Op) + "="
+		if a.Op == '=' {
+			op = "="
+		}
+		text += op + inQuotes(a.Value)
+	}
+	if a.Fold {
+		text += " i"
+	}
+	b.Args = []Component{{Token: Token{Kind: Ident, Text: text}}}
+	return b
+}
+
+// inQuotes is s as a CSS string in double quotes, its quotes and
+// backslashes escaped.
+func inQuotes(s string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s)
+	return `"` + escaped + `"`
 }
 
 // compoundText is a compound as CSSOM writes it from its parts, written,
