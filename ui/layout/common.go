@@ -231,15 +231,7 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		r = transformedBounds(n.st, standsIn(n), r, s)
 	}
 	r = rect{l: loc.x + r.l, r: loc.x + r.r, t: loc.y + r.t, b: loc.y + r.b}
-	unreachableX := r.r < 0 || r.r == 0 && r.l < 0
-	if c.reversed[0] {
-		unreachableX = r.l > c.size.w || r.l == c.size.w && r.r > c.size.w
-	}
-	unreachableY := r.b < 0 || r.b == 0 && r.t < 0
-	if c.reversed[1] {
-		unreachableY = r.t > c.size.h || r.t == c.size.h && r.b > c.size.h
-	}
-	if c.scroll && (unreachableX || unreachableY) {
+	if c.scroll && c.unreachable(r) {
 		return rect{}
 	}
 	// a transformed box overflows where its transform draws it, its margins left where
@@ -259,6 +251,22 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		r.b = fmax(r.b, loc.y+s.h+fmax(0, c.padding.b+margin.b))
 	}
 	return r
+}
+
+// unreachable reports a child's rect r that lies wholly before the
+// scroller c's start, where nothing scrolls to; a rect of no extent on
+// the start edge is reached.
+func (c overflowContainer) unreachable(r rect) bool {
+	beforeX := r.r < 0 || r.r == 0 && r.l < 0
+	if c.reversed[0] {
+		beforeX = r.l > c.size.w || r.l == c.size.w && r.r > c.size.w
+	}
+	beforeY := r.b < 0 || r.b == 0 && r.t < 0
+	if c.reversed[1] {
+		beforeY = r.t > c.size.h || r.t == c.size.h && r.b > c.size.h
+	}
+
+	return beforeX || beforeY
 }
 
 // flatFor reports a child of border box s that adds nothing to c's

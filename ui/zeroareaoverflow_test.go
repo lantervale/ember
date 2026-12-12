@@ -9,14 +9,19 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// zeroAreaCases are boxes with a child of no width or no height, and the
-// scroll sizes headless Chrome 157 reads of them.
-var zeroAreaCases = []struct {
+// zeroAreaCase is a box with a child of no width or no height, and the
+// scroll sizes headless Chrome 157 reads of it.
+type zeroAreaCase struct {
 	box, child       string
 	scrollW, scrollH float32
-}{
-	{"width: 100px; height: 100px; overflow: hidden; padding: 10px 5px", "width: 0; height: 200px; margin-bottom: 50px", 110, 270},
-	{"width: 100px; height: 100px; overflow: visible; padding: 10px 5px", "width: 0; height: 200px; margin-bottom: 50px", 110, 120},
+}
+
+func zeroAreaCases() []zeroAreaCase {
+	return []zeroAreaCase{
+	{"width: 100px; height: 100px; overflow: hidden; padding: 10px 5px",
+		"width: 0; height: 200px; margin-bottom: 50px", 110, 270},
+	{"width: 100px; height: 100px; overflow: visible; padding: 10px 5px",
+		"width: 0; height: 200px; margin-bottom: 50px", 110, 120},
 	{"width: 100px; height: 0; overflow: visible", "width: 0; height: 2000px", 100, 0},
 	{"width: 100px; height: 0; overflow: hidden", "width: 0; height: 2000px", 100, 2000},
 	{"width: 0; height: 0; overflow: hidden", "width: 0; height: 2000px", 0, 0},
@@ -30,6 +35,7 @@ var zeroAreaCases = []struct {
 	{"contain: layout; width: 0; height: 0; overflow: visible", "height: 2000px", 0, 0},
 	{"contain: layout; width: 0; height: 0; overflow: hidden", "height: 2000px", 0, 0},
 	{"contain: layout; width: 100px; height: 0; overflow: visible", "height: 2000px", 100, 2000},
+	}
 }
 
 // scrollSizeOf is the scroll size light reads of n: its scrollable
@@ -42,7 +48,7 @@ func scrollSizeOf(d *ui.Document, n *ui.Node) geom.Vec2 {
 }
 
 func TestAZeroAreaBoxCountsInScrollableOverflowAsChromeCountsIt(t *testing.T) {
-	for _, c := range zeroAreaCases {
+	for _, c := range zeroAreaCases() {
 		box := ui.Div(ui.Style(c.box), ui.Div(ui.Style(c.child)))
 		d := ui.NewDocument(ui.BrowserSheets(), ui.OverlayScrollbars(), ui.CSS("body { margin: 0 } div { line-height: 0 }"))
 		d.Body().Append(box)

@@ -15,7 +15,7 @@ import (
 )
 
 func TestChromeCountsZeroAreaBoxesAsTheTableSays(t *testing.T) {
-	for _, c := range zeroAreaCases {
+	for _, c := range zeroAreaCases() {
 		box := ui.Div(ui.ID("t"), ui.Style(c.box), ui.Div(ui.Style(c.child)))
 		d := ui.NewDocument(ui.BrowserSheets(), ui.OverlayScrollbars(), ui.CSS("body { margin: 0 } div { line-height: 0 }"))
 		d.Body().Append(box)
