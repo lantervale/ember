@@ -30,4 +30,6 @@ func TestAnInsertedRuleIsWrittenAsCSSOMWritesIt(t *testing.T) {
 	require.NoError(t, s.InsertRule(1, `.box:nth-last-child( 2n + 0 ){}`))
 
 	assert.Equal(t, `.box:nth-last-child(2n) {}`, s.Rules()[1])
+	assert.Equal(t, s.Rules()[1], s.Rule(1), "one rule reads as in the list")
+	assert.Empty(t, s.Rule(2), "a place past the rules")
 }

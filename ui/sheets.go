@@ -148,6 +148,16 @@ func (s *Sheet) Rules() []string {
 	return out
 }
 
+// Rule is the one rule i of Rules, as Rules writes it; "" for an i out
+// of range. It costs that rule alone, where Rules costs them all.
+func (s *Sheet) Rule(i int) string {
+	s.byRule()
+	if i < 0 || i >= len(s.rules) {
+		return ""
+	}
+	return s.rules[i].Written()
+}
+
 // ErrNoRule is the error of InsertRule and DeleteRule for a place that
 // is out of the sheet's rules.
 var ErrNoRule = errors.New("ui: no such place among the sheet's rules")
