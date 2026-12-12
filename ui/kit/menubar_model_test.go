@@ -168,3 +168,37 @@ func TestAChordIsWrittenAsAShortcut(t *testing.T) {
 	assert.Equal(t, "Cmd+Shift+Z", kit.ShortcutOf(chord))
 	assert.Equal(t, "F5", kit.ShortcutOf(plain))
 }
+
+// A standard Edit item clicked edits the text field the menus took the
+// focus from; one the program gave an action runs that instead.
+func TestAModelEditItemEditsTheFieldTheMenusTookTheFocusFrom(t *testing.T) {
+	var pasted int
+	ownPaste := menu.NewItem("Paste",
+		menu.WithRole(menu.Paste),
+		menu.Action(func() { pasted++ }),
+	)
+	model := menu.New("",
+		menu.Submenu("Edit",
+			ownPaste,
+		),
+	)
+	bar := kit.MenuBarFor(model, false)
+	field := ui.Input(ui.Style("display: block; margin-top: 200px"))
+	s := show(t, bar.Node(), field)
+	s.w.AddSystems(bar)
+	body := s.doc.Body()
+	s.doc.Focus(field)
+	s.doc.SetValue(field, "hello")
+	s.doc.SetSelectionRange(field, 0, 5)
+	s.frames(1)
+
+	s.click(barItem(t, s, "Edit"))
+	s.click(titled(t, body, "Copy"))
+	assert.Equal(t, "hello", s.win.Clipboard())
+	assert.True(t, s.doc.Focused(field), "the field has the focus back")
+
+	s.click(barItem(t, s, "Edit"))
+	s.click(titled(t, body, "Paste"))
+	assert.Equal(t, 1, pasted, "the program's Paste runs")
+	assert.Equal(t, "hello", s.doc.Value(field), "and the field is left as it was")
+}

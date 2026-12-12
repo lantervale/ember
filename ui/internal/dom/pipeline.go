@@ -157,6 +157,9 @@ type Pipeline struct {
 	Handlers any
 	// Follow is the entity the node follows on screen, kept by ui.
 	Follow any
+	// Edit is the edit a menu item makes to the text field the menus took
+	// the focus from, kept by ui (Edits); 0 for none.
+	Edit int
 }
 
 // Data is the pipeline data of n.
