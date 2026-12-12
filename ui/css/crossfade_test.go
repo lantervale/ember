@@ -101,3 +101,14 @@ func TestAListMarkerAndABorderImageTakeACrossFade(t *testing.T) {
 	assert.True(t, IsFadeSource(s.ListImage), s.ListImage)
 	assert.True(t, IsFadeSource(s.BorderImage.Source), s.BorderImage.Source)
 }
+
+func TestACrossFadeRefusesAPlainShareOutsideTheWhole(t *testing.T) {
+	for _, src := range []string{"cross-fade(-1% red, green)", "cross-fade(101% red, green)", "cross-fade(red 100.5%, green)"} {
+		img := imageOf(t, src)
+
+		assert.Empty(t, img.Fades, src)
+	}
+	kept := imageOf(t, "cross-fade(0% red, 100% green)")
+
+	assert.Equal(t, "cross-fade(#ff0000 0%, #008000 100%)", kept.Text)
+}
