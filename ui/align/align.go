@@ -137,7 +137,7 @@ func (c *checker) name(n *dom.Node) string {
 	if p := assets.Path(c.d, n); p != "" {
 		return p
 	}
-	s := n.Tag().String()
+	s := n.TagName()
 	for _, cl := range n.Classes() {
 		s += "." + cl
 	}

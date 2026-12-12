@@ -144,7 +144,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		return
 	}
 	b.WriteByte('<')
-	b.WriteString(n.Tag().String())
+	b.WriteString(n.TagName())
 	attrs(b, d, n)
 	if n.Tag() == dom.Canvas && p.snapshot != nil {
 		if data, ok := p.snapshot(n); ok {
@@ -177,7 +177,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString("</bdi>")
 	}
 	b.WriteString("</")
-	b.WriteString(n.Tag().String())
+	b.WriteString(n.TagName())
 	b.WriteByte('>')
 }
 

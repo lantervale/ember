@@ -546,7 +546,7 @@ func (s *Set) chain(f style.Font) *Chain {
 	var plain []string
 	for _, entry := range f.Family {
 		name, _ := style.FamilyName(entry)
-		if !s.hasWeb(name) {
+		if !style.NamesFamily(entry) || !s.hasWeb(name) {
 			plain = append(plain, entry)
 		}
 	}
@@ -560,7 +560,7 @@ func (s *Set) chain(f style.Font) *Chain {
 	based := false
 	for _, entry := range f.Family {
 		name, _ := style.FamilyName(entry)
-		if s.hasWeb(name) {
+		if style.NamesFamily(entry) && s.hasWeb(name) {
 			ch.entries = append(ch.entries, s.webFaces(name, f)...)
 			continue
 		}
