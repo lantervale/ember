@@ -394,7 +394,7 @@ func backgroundImage(x *ctx, v []Component) style.Image {
 			img.Fades = x.fades(v[0])
 		}
 	}
-	if img.Gradient == nil && img.Fades == nil {
+	if img.Gradient == nil {
 		img.Source = imageSource(x, v)
 	}
 	if x != nil {

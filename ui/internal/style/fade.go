@@ -8,15 +8,18 @@ import "github.com/lantervale/ember/color"
 type Fade struct {
 	Source   string
 	Gradient *Gradient
-	Color    color.Color
-	Colored  bool
-	Share    float32
-	Shared   bool
+	// Text is a gradient's, as computed, which names it in the
+	// cross-fade's own address.
+	Text    string
+	Color   color.Color
+	Colored bool
+	Share   float32
+	Shared  bool
 }
 
 func (f Fade) equal(o Fade) bool {
-	return f.Source == o.Source && f.Gradient.equal(o.Gradient) && f.Color == o.Color && f.Colored == o.Colored &&
-		f.Share == o.Share && f.Shared == o.Shared
+	return f.Source == o.Source && f.Gradient.equal(o.Gradient) && f.Text == o.Text && f.Color == o.Color &&
+		f.Colored == o.Colored && f.Share == o.Share && f.Shared == o.Shared
 }
 
 // Shares are the shares of fades as CSS sets them: those not given

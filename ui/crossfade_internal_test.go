@@ -1,0 +1,50 @@
+package ui
+
+import (
+	"bytes"
+	"encoding/base64"
+	"image"
+	"image/color"
+	"image/png"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestACrossFadeComposesItsPicturesAtTheirShares(t *testing.T) {
+	green := image.NewRGBA(image.Rect(0, 0, 4, 2))
+	for i := range green.Pix {
+		green.Pix[i] = 0
+	}
+	for p := 0; p < 4*2; p++ {
+		green.Pix[p*4+1], green.Pix[p*4+3] = 255, 255
+	}
+	var file bytes.Buffer
+	require.NoError(t, png.Encode(&file, green))
+	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
+	d := NewDocument()
+
+	tex := d.image(`cross-fade(url("` + url + `") 50%, #ff0000 50%)`)
+
+	require.NotNil(t, tex)
+	assert.Equal(t, image.Pt(4, 2), tex.Image.Bounds().Size(), "sized as the one picture with a size")
+	got, ok := color.RGBAModel.Convert(tex.Image.At(1, 1)).(color.RGBA)
+	require.True(t, ok)
+	assert.InDelta(t, 128, int(got.R), 1, "half the red")
+	assert.InDelta(t, 128, int(got.G), 1, "half the green")
+	assert.Equal(t, uint8(255), got.A, "the two halves make a whole")
+	assert.Empty(t, d.Warnings())
+}
+
+func TestACrossFadeOfColoursAloneHasTheDefaultSize(t *testing.T) {
+	d := NewDocument()
+
+	tex := d.image("cross-fade(#ff0000 20%, #0000ff 20%)")
+
+	require.NotNil(t, tex)
+	assert.Equal(t, image.Pt(300, 150), tex.Image.Bounds().Size())
+	got, ok := color.RGBAModel.Convert(tex.Image.At(0, 0)).(color.RGBA)
+	require.True(t, ok)
+	assert.InDelta(t, 102, int(got.A), 1, "two fifths of a whole, the rest clear")
+}

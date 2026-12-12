@@ -102,7 +102,7 @@ func (x *ctx) shareOf(c Component) float32 {
 // colour.
 func (x *ctx) fadeOf(c Component) style.Fade {
 	if _, ok := gradientKind(c); ok {
-		return style.Fade{Gradient: x.gradient(c)}
+		return style.Fade{Gradient: x.gradient(c), Text: canonicalGradient(c, x.computedWords)}
 	}
 	if urlTerm(c) == nil {
 		return style.Fade{Source: imageSource(x, []Component{c})}

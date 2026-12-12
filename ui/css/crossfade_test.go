@@ -77,3 +77,27 @@ func TestACrossFadeShareOfMathOnTheElementResolvesThere(t *testing.T) {
 	assert.Equal(t, "cross-fade(#ff0000 49%, #008000)", img.Text)
 	assert.InDelta(t, 0.49, img.Fades[0].Share, 1e-6)
 }
+
+func TestACrossFadeIsItsOwnAddressAndReadsBack(t *testing.T) {
+	img := imageOf(t, "cross-fade(30% url(a.png), white, 50% linear-gradient(red, blue))")
+
+	assert.Equal(t, `cross-fade(url("a.png") 30%, #ffffff, linear-gradient(#ff0000, #0000ff) 50%)`, img.Source)
+	fades, ok := ParseFades(img.Source)
+	assert.True(t, ok)
+	assert.Len(t, fades, 3)
+	assert.Equal(t, "a.png", fades[0].Source)
+	assert.True(t, fades[1].Colored)
+	assert.NotNil(t, fades[2].Gradient)
+	assert.InDelta(t, 0.5, fades[2].Share, 1e-6)
+}
+
+func TestAListMarkerAndABorderImageTakeACrossFade(t *testing.T) {
+	d := el(dom.Div, "d")
+	d.SetStyle("list-style-image: cross-fade(red, blue); border-image-source: cross-fade(50% url(a.png), white)")
+	Compute(page(d), nil)
+
+	s := styleOf(d)
+
+	assert.True(t, IsFadeSource(s.ListImage), s.ListImage)
+	assert.True(t, IsFadeSource(s.BorderImage.Source), s.BorderImage.Source)
+}
