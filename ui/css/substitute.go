@@ -204,7 +204,8 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 }
 
 // attrTyped is the element's attribute name as kind reads it: a string
-// without one, else parsed as type(<syntax>) or a number in a unit.
+// without one, else parsed as type(<syntax>), a number in a unit, a
+// percentage with %, or a plain number with `number`.
 func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 	if x.node == nil {
 		return nil, false
@@ -240,8 +241,11 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 		return nil, false
 	}
 	n := v[0]
-	if unit == "%" {
+	switch unit {
+	case "%":
 		n.Kind = Percentage
+		return []Component{n}, true
+	case kwNumber:
 		return []Component{n}, true
 	}
 	if _, err := dimOf(Component{Token: Token{Kind: Dimension, Num: 1, Unit: unit}}); err != nil {

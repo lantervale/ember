@@ -90,6 +90,7 @@ const (
 	propBorderImageWidth     = "border-image-width"
 	propFontFamily           = "font-family"
 	propColumnRuleWidth      = "column-rule-width"
+	kwNumber                 = "number"
 	propColumnCount          = "column-count"
 	propOrder                = "order"
 	propOrphans              = "orphans"
