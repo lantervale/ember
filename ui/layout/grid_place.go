@@ -411,7 +411,7 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 			primarySpan := indefiniteSpan(position, span)
 			taken, takenAcross := takenArea(within, primary, primarySpan, secondarySpan)
 			next, collides := m.collisionJump(primary, taken, takenAcross)
-			if !collides {
+			if !collides || pinned(within[primary], primarySpan, span) {
 				record(it, primarySpan, secondarySpan, autoPlaced)
 				break
 			}
@@ -448,6 +448,15 @@ func takenWithin(l lineSpan, n int) lineSpan {
 	return clampToSubgrid(l, n)
 }
 
+// pinned reports a span of length length, past a subgrid's n tracks, that moving on a line
+// would still take into the last: the item overlaps what is there, as Chrome's does.
+func pinned(n int, l lineSpan, length int) bool {
+	if n == 0 {
+		return false
+	}
+	return takenWithin(l, n) == takenWithin(indefiniteSpan(l.start+1, length), n)
+}
+
 func clampSpan(s lineSpan) lineSpan {
 	start := min(max(s.start, minOZLine), maxOZLine-1)
 	end := min(max(s.end, start+1), maxOZLine)
@@ -474,7 +483,8 @@ func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos
 		for {
 			secondarySpan := indefiniteSpan(secondaryIdx, secondarySpanLen)
 			taken, takenAcross := takenArea(within, primary, primarySpan, secondarySpan)
-			if next, collides := m.collisionJump(secondary, takenAcross, taken); collides {
+			next, collides := m.collisionJump(secondary, takenAcross, taken)
+			if collides && !pinned(within[secondary], secondarySpan, secondarySpanLen) {
 				secondaryIdx = max(next, secondaryIdx+1)
 				continue
 			}
@@ -487,8 +497,8 @@ func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos
 		primarySpan := indefiniteSpan(primaryIdx, primarySpanLen)
 		secondarySpan := indefiniteSpan(secondaryIdx, secondarySpanLen)
 		if primarySpan.end > primaryEnd {
-			if primaryIdx == primaryStart {
-				return primarySpan, secondarySpan
+			if primaryIdx == primaryStart || pinned(within[secondary], secondarySpan, secondarySpanLen) {
+				return indefiniteSpan(primaryStart, primarySpanLen), secondarySpan
 			}
 			secondaryIdx++
 			primaryIdx = primaryStart
