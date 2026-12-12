@@ -162,17 +162,19 @@ func stilled(off, start geom.Vec2, st *style.Computed) geom.Vec2 {
 	return off
 }
 
-// flowAt is a box's border box top-left in the root's space as the flow placed it, before
-// scrolling and sticky offsets.
-func flowAt(b *box.Box) geom.Vec2 {
+// placedAt is a box's border box top-left in the root's space before scrolling, under
+// the boxes above it as they stand, stuck ones moved: a sticky box's own move counts
+// from there.
+func placedAt(b *box.Box) geom.Vec2 {
 	var p geom.Vec2
 	for x := b; x != nil; x = x.Parent {
-		p = p.Add(x.Pos.Sub(x.Sticky))
+		p = p.Add(x.Pos)
 	}
 	return p
 }
 
-// stickyOffset is how far a sticky box moves from its place in the flow to keep its insets
+// stickyOffset is how far a sticky box moves from its place under its ancestors, stuck
+// ones moved, to keep its insets
 // from the edges of its nearest scroll container's scrollport, found along each axis (the
 // root's box when there is none, and a container that clips an axis counts for the other
 // alone), without leaving its parent's content box; a table cell's, the table's, its row
@@ -187,7 +189,7 @@ func stickyOffset(b *box.Box) geom.Vec2 {
 			parent = parent.Parent
 		}
 	}
-	at := flowAt(b)
+	at := placedAt(b).Sub(b.Sticky)
 	m := b.Margin
 	inset := b.Style.Inset
 
@@ -229,7 +231,7 @@ func nearestScroller(b *box.Box, overflow func(*style.Computed) style.Overflow) 
 
 // stickyPort is sc's scrollport along one axis, scrolled where it is.
 func stickyPort(sc *box.Box, horizontal bool) span {
-	at := flowAt(sc)
+	at := placedAt(sc)
 	p := scrollport(sc)
 	if horizontal {
 		start := at.X + p.X + sc.Scroll.X
@@ -242,7 +244,7 @@ func stickyPort(sc *box.Box, horizontal bool) span {
 // stickyBlock is parent's content box along one axis, the box a sticky child stays in;
 // when parent is the scroll container sc it sticks to, it reaches over all it scrolls.
 func stickyBlock(parent, sc *box.Box, horizontal bool) span {
-	at := flowAt(parent)
+	at := placedAt(parent)
 	p := scrollport(sc)
 	own := parent == sc && sc.Parent != nil
 	if horizontal {
