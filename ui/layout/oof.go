@@ -418,6 +418,21 @@ func (t *tree) oofMeasured(n *node, known, area size, avail spaces, minSize, max
 	return final.mClamp(minSize, maxSize)
 }
 
+// unshifted is loc less the shift n's anchors carry: an anchored box
+// counts in scrollable overflow where its layout stands with its anchor
+// unstuck, as Chrome's, so a scroll never grows the overflow it scrolls
+// through by moving a sticky anchor.
+func (t *tree) unshifted(n *node, loc point) point {
+	if t.anchors == nil || n.box.Node == nil {
+		return loc
+	}
+	a := t.anchors.of[n.box.Node]
+	if a == nil {
+		return loc
+	}
+	return point{loc.x - a.shift.X, loc.y - a.shift.Y}
+}
+
 // performOOF lays out the candidates this containing block claims, and the ones they
 // surface in turn; it returns the boxes it hoisted, the ones it left for an ancestor, and
 // their scrollable overflow.
@@ -463,6 +478,7 @@ func (t *tree) performOOF(n *node, candidates []oofCandidate, area size, offset 
 			}
 		}
 		loc := point{lb.layout.location.x - offset.x, lb.layout.location.y - offset.y}
+		loc = t.unshifted(c.node, loc)
 		overflow = overflow.union(overflowContribution(loc, lb.layout.size,
 			lb.layout.overflow.rect, lb.layout.border, lb.overflow, c.node, container, rect{}))
 	}
