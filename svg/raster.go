@@ -2,6 +2,7 @@ package svg
 
 import (
 	"image"
+	imagedraw "image/draw"
 	"math"
 )
 
@@ -40,6 +41,9 @@ func (p *Picture) draw(dst *image.RGBA, r image.Rectangle, unit float64) {
 	}
 	if p.hasWidth && p.width == 0 || p.hasHeight && p.height == 0 {
 		return
+	}
+	if p.hasBackground {
+		imagedraw.Draw(dst, clip, image.NewUniform(p.background), image.Point{}, imagedraw.Over)
 	}
 	view := translate(float64(r.Min.X), float64(r.Min.Y)).Mul(p.viewTransform(float64(r.Dx()), float64(r.Dy()), unit))
 	d := &drawer{view: view, unit: unit}

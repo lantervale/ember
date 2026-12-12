@@ -56,7 +56,7 @@ func TestA3DTransformIsWrittenAsOneMatrix3D(t *testing.T) {
 }
 
 func TestA3DTransformInterpolatesFunctionByFunction(t *testing.T) {
-	eighthAboutX := "matrix3d(1, 0, 0, 0, 0, 0.70710677, 0.70710677, 0, 0, -0.70710677, 0.70710677, 0, 0, 0, 0, 1)"
+	eighthAboutX := "matrix3d(1, 0, 0, 0, 0, 0.707107, 0.707107, 0, 0, -0.707107, 0.707107, 0, 0, 0, 0, 1)"
 	for from, c := range map[string]struct{ to, half string }{
 		"rotateX(0deg)":          {"rotateX(90deg)", eighthAboutX},
 		"translateZ(0)":          {"translateZ(20px)", "matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 10, 1)"},

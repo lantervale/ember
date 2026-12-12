@@ -44,7 +44,7 @@ func TestABaseSelectTakesThePagesFont(t *testing.T) {
 	assert.Equal(t, "inline-flex", display)
 
 	classicSize, _ := doc.ComputedValue(classic, "font-size")
-	assert.Equal(t, "13.333333px", classicSize, "a classic select keeps the controls' font")
+	assert.Equal(t, "13.3333px", classicSize, "a classic select keeps the controls' font")
 }
 
 // A base-select's ::before and ::after are laid out inside it, round its

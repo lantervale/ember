@@ -18,6 +18,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // imageBytes is the file url names: one of css.DefaultImages, else a path
@@ -226,6 +227,13 @@ func (d *Document) landImages() {
 		}
 		shown[got.url] = true
 	}
+	for _, url := range d.composedNew {
+		if shown == nil {
+			shown = map[string]bool{}
+		}
+		shown[url] = true
+	}
+	d.composedNew = nil
 	if shown != nil {
 		d.replay.repaint = true
 		d.kept.Landed(func(url string) bool { return shown[url] }, d, d.fonts)
@@ -244,6 +252,9 @@ func (d *Document) image(url string) *twod.Texture {
 	if t, ok := d.images[url]; ok {
 		return t
 	}
+	if fades, ok := css.ParseFades(url); ok {
+		return d.composed(url, fades)
+	}
 	var tex *twod.Texture
 	b, ok := dataURL(url)
 	if !ok {
@@ -261,6 +272,22 @@ func (d *Document) image(url string) *twod.Texture {
 		d.images = map[string]*twod.Texture{}
 	}
 	d.images[url] = tex
+	return tex
+}
+
+// composed is the cross-fade() url names, composed once its pictures
+// are in and kept; nil, and asked again, while one is on its way.
+func (d *Document) composed(url string, fades []style.Fade) *twod.Texture {
+	tex := d.crossFade(url, fades)
+	if tex == nil {
+		return nil
+	}
+	if d.images == nil {
+		d.images = map[string]*twod.Texture{}
+	}
+	d.images[url] = tex
+	d.composedNew = append(d.composedNew, url)
+	d.replay.repaint = true
 	return tex
 }
 

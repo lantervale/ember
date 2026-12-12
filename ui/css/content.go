@@ -94,6 +94,10 @@ func checkContent(v []Component) error {
 			}
 		case alt:
 			return fmt.Errorf("expected a string, attr() or counter() after /, found %q", c.String())
+		case isCrossFade(c):
+			if err := crossFadeTerm(c); err != nil {
+				return err
+			}
 		case c.Kind == URL || c.Kind == Function && strings.EqualFold(c.Text, "url"):
 			if err := urlTerm(c); err != nil {
 				return err
@@ -200,7 +204,7 @@ func (x *ctx) content(v []Component) style.Content {
 			text(c.Text)
 		case c.Kind == Ident:
 			out.Items = append(out.Items, style.ContentItem{Kind: quoteWords[strings.ToLower(c.Text)]})
-		case c.Kind == URL || strings.EqualFold(c.Text, "url"):
+		case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c):
 			out.Items = append(out.Items, style.ContentItem{Kind: style.ContentImage, Text: imageSource(x, []Component{c})})
 		case strings.EqualFold(c.Text, "attr"):
 			if x.node != nil {
@@ -285,7 +289,7 @@ func generates(n *dom.Node) bool {
 	case dom.Img, dom.Svg, dom.Br, dom.Textarea, dom.Select, dom.Canvas, dom.Iframe, dom.Col,
 		dom.Colgroup, dom.Source, dom.TextTag:
 		return false
-	case dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
+	case dom.Unknown, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
 		dom.Option, dom.Optgroup, dom.Details, dom.Summary, dom.Dialog, dom.Th, dom.Td, dom.Hr, dom.Kbd, dom.Samp, dom.Pre,
 		dom.Caption,

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"golang.org/x/text/unicode/bidi"
@@ -68,6 +69,10 @@ const (
 	// fills fields itself (:autofill).
 	pseudoLink
 	pseudoVisited
+	// pseudoShadow is :host, :host(), :host-context() and :has-slotted(),
+	// the pseudo-classes of shadow trees, which ui has none of: nothing
+	// matches them, and a ::part() may not have them.
+	pseudoShadow
 	// pseudoIs is :is(), and pseudoWhere :where(), which weighs nothing.
 	pseudoIs
 	pseudoWhere
@@ -129,6 +134,9 @@ type Attr struct {
 	HasValue    bool
 	Op          byte
 	Fold        bool
+	// Strict is the s flag, written back: the value compared by case on
+	// an attribute HTML compares without it.
+	Strict bool
 	// caseless is set for the attributes whose values HTML compares
 	// whatever the case on its elements.
 	caseless bool
@@ -168,9 +176,13 @@ type Compound struct {
 	Attrs   []Attr
 	pseudos []pseudo
 	text    string
-	// unknownTag is a type selector naming an element ui has none of: it
-	// weighs as an element, and its selector is dead.
-	unknownTag bool
+	// name is the element name a type selector of dom.Unknown matches: one
+	// ui has no tag for, in lower case.
+	name string
+	// nesting is set when & stands in the compound: the nesting selector,
+	// read to write a nested rule's selectors as CSSOM does; the rule
+	// matches by its resolved selectors, this compound nothing.
+	nesting bool
 }
 
 // written is the compound as CSSOM writes it: as its parts were written,
@@ -189,10 +201,6 @@ type Selector struct {
 	Compounds   []Compound
 	Combinators []Combinator
 	Specificity Specificity
-	// dead is a selector naming an element ui has none of, or a
-	// namespace it reads no @namespace for: valid, kept and written as a
-	// browser does, it matches nothing.
-	dead bool
 	// PseudoElement is the selector's pseudo-element, without its colons
 	// ("before" for ::before and :before, "part" for ::part(x)); Matches
 	// then tests the element it belongs to.
@@ -260,7 +268,7 @@ func (s Selector) MatchesIn(e, root *dom.Node) bool {
 // higher than top, a relative selector's scope's parent, under which
 // all it matches lies.
 func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
-	if s.dead || !s.Compounds[i].matches(e, scope) {
+	if !s.Compounds[i].matches(e, scope) {
 		return false
 	}
 	if i == 0 {
@@ -292,6 +300,106 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 		}
 	}
 	return false
+}
+
+// pass remembers through one restyle pass what the tree, which stands
+// still through it, answers: what has() answered for an anchor, as a
+// rule's :has() on an ancestor is asked once per subject under it,
+// 25,000 times for 25,000 spans; and an element's place among its
+// siblings, which a sibling combinator asks of each of them, found once
+// for them all. Outside a pass (a script's query between two changes)
+// the tree is asked afresh.
+//
+//nolint:gochecknoglobals // one restyle pass runs at a time
+var pass = struct {
+	sync.Mutex
+	depth   int
+	answers map[hasKey]bool
+	places  map[*dom.Node]int
+	// evaluated counts the answers has() worked out, for the tests of
+	// the memo.
+	evaluated int
+}{}
+
+// hasKey names a question to has(): its anchor and its relative selectors.
+type hasKey struct {
+	anchor *dom.Node
+	rels   *Selector
+}
+
+// beginPass opens a restyle pass, through which the tree's answers are
+// remembered; endPass closes it and forgets them.
+func beginPass() {
+	pass.Lock()
+	defer pass.Unlock()
+
+	if pass.depth == 0 {
+		pass.answers = map[hasKey]bool{}
+		pass.places = map[*dom.Node]int{}
+	}
+	pass.depth++
+}
+
+func endPass() {
+	pass.Lock()
+	defer pass.Unlock()
+
+	pass.depth--
+	if pass.depth == 0 {
+		pass.answers = nil
+		pass.places = nil
+	}
+}
+
+// fewSiblings is the family size up to which an element's place is
+// looked for among its siblings each time, cheaper than remembering it.
+const fewSiblings = 8
+
+// placeOf is e's place among kids, its parent's children: during a pass,
+// once e's family is large, the places of them all are worked out at
+// once and remembered.
+func placeOf(kids []*dom.Node, e *dom.Node) int {
+	if len(kids) <= fewSiblings {
+		return slices.Index(kids, e)
+	}
+
+	pass.Lock()
+	defer pass.Unlock()
+
+	if pass.depth == 0 {
+		return slices.Index(kids, e)
+	}
+	if place, known := pass.places[e]; known {
+		return place
+	}
+	for i, k := range kids {
+		pass.places[k] = i
+	}
+	return pass.places[e]
+}
+
+// hasOnce is has(rels, a), answered from the pass's memory when it was
+// asked before in this restyle pass.
+func hasOnce(rels []Selector, a *dom.Node) bool {
+	key := hasKey{anchor: a, rels: &rels[0]}
+
+	pass.Lock()
+	answered, known := pass.answers[key]
+	remembering := pass.depth > 0
+	pass.Unlock()
+	if known {
+		return answered
+	}
+
+	answered = has(rels, a)
+
+	pass.Lock()
+	pass.evaluated++
+	if remembering && pass.answers != nil {
+		pass.answers[key] = answered
+	}
+	pass.Unlock()
+	return answered
 }
 
 // has reports whether one of rels, relative selectors, matches an element
@@ -326,7 +434,7 @@ func has(rels []Selector, a *dom.Node) bool {
 		}
 		deep := k < len(r.Combinators)
 		n := 0
-		for _, c := range p.Children()[a.Index()+1:] {
+		for _, c := range p.Children()[placeOf(p.Children(), a)+1:] {
 			if c.IsText() {
 				continue
 			}
@@ -361,7 +469,7 @@ func elementsBefore(e *dom.Node) []*dom.Node {
 		return nil
 	}
 	kids := p.Children()
-	return kids[:max(slices.Index(kids, e), 0)]
+	return kids[:max(placeOf(kids, e), 0)]
 }
 
 func (c *Compound) matches(e, scope *dom.Node) bool {
@@ -379,7 +487,10 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 // names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func (c *Compound) names(e *dom.Node) bool {
-	if c.Tag != dom.TextTag && c.Tag != e.Tag() {
+	if c.nesting || c.Tag != dom.TextTag && c.Tag != e.Tag() {
+		return false
+	}
+	if c.Tag == dom.Unknown && c.name != e.TagName() {
 		return false
 	}
 	for _, id := range c.IDs {
@@ -415,7 +526,7 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 	case pseudoLink:
 		_, ok := e.Attr("href")
 		return ok
-	case pseudoVisited:
+	case pseudoVisited, pseudoShadow:
 		return false
 	case pseudoNthChild:
 		return nth(p.a, p.b, childIndex(e))
@@ -440,7 +551,7 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 	case pseudoNthLastOfType:
 		return nth(p.a, p.b, placeAmong(e, -1, true))
 	case pseudoHas:
-		return has(p.sels, e)
+		return hasOnce(p.sels, e)
 	case pseudoLang:
 		return langMatches(language(e), p.lang)
 	case pseudoReadOnly:
@@ -525,7 +636,8 @@ const (
 
 // directionOf is e's direction, ltr or rtl: its dir attribute's or that
 // of the nearest element above it with one, auto (and a bdi without one)
-// read from its text.
+// read from its text; a telephone field without one is ltr, as HTML's
+// bidi rendering has it.
 func directionOf(e *dom.Node) string {
 	for p := e; p != nil; p = p.Parent() {
 		v, _ := p.Attr("dir")
@@ -534,6 +646,9 @@ func directionOf(e *dom.Node) string {
 		}
 		if dir := autoDirection(p); dir != "" {
 			return dir
+		}
+		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && asciiLower(kind) == kindTel {
+			return dirLTR
 		}
 	}
 	return dirLTR
@@ -557,7 +672,7 @@ func autoDirection(e *dom.Node) string {
 // dir), a field's that of its value; "" without one.
 func textDirection(e *dom.Node) string {
 	if e.Tag() == dom.Input || e.Tag() == dom.Textarea {
-		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder {
+		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder && textualField(e) {
 			return strongDirection(data.Shadow.Text())
 		}
 		return ""
@@ -580,6 +695,24 @@ func textDirection(e *dom.Node) string {
 	}
 	return ""
 }
+
+// textualField reports whether a field's value is text with a direction
+// of its own: a textarea's, and an input's of the text kinds, the
+// buttons and hidden; not a date's, a number's, a checkbox's.
+func textualField(e *dom.Node) bool {
+	if e.Tag() == dom.Textarea {
+		return true
+	}
+	kind, _ := e.Attr("type")
+	switch asciiLower(kind) {
+	case "", kwText, "search", kindTel, fnURL, "email", "password", "submit", "reset", "button", kwHidden:
+		return true
+	}
+	return false
+}
+
+// kindTel is the type of a telephone field.
+const kindTel = "tel"
 
 // strongDirection is the direction of the first letter of s that has
 // one, "" for none.
@@ -860,7 +993,6 @@ func selErr(c Component, format string, args ...any) *SelectorError {
 
 func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 	var out []Selector
-	var unmatched *SelectorError
 	start := 0
 	for i := 0; i <= len(cs); i++ {
 		if i < len(cs) && cs[i].Kind != Comma {
@@ -878,16 +1010,32 @@ func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 			return nil, selErr(at, "empty selector")
 		}
 		s, err := parseComplex(part)
-		switch {
-		case err != nil && !err.unmatched:
+		if err != nil {
 			return nil, err
-		case err != nil && unmatched == nil:
-			unmatched = err
 		}
 		out = append(out, s)
 		start = i + 1
 	}
-	return out, unmatched
+	return out, nil
+}
+
+// matched are the selectors of a list a browser's sheet keeps: those
+// naming a namespace ui reads no @namespace for match nothing and go
+// without a word, as the vendors' parts do.
+func matched(cs []Component) []Component {
+	var out []Component
+	for _, part := range splitOn(cs, func(c Component) bool { return c.Kind == Comma }) {
+		if sel := trim(part); len(sel) > 0 {
+			if _, err := parseComplex(sel); err != nil && err.unmatched {
+				continue
+			}
+		}
+		if out != nil {
+			out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
+		}
+		out = append(slices.Grow(out, len(part)), part...)
+	}
+	return out
 }
 
 func parseComplex(cs []Component) (Selector, *SelectorError) {
@@ -947,9 +1095,11 @@ func parseComplex(cs []Component) (Selector, *SelectorError) {
 		}
 		s.Combinators = append(s.Combinators, comb)
 	}
-	s.dead = unknown != nil
+	if unknown != nil {
+		return Selector{}, unknown
+	}
 	s.Specificity = s.specificity()
-	return s, unknown
+	return s, nil
 }
 
 // takePseudoElement moves a trailing pseudo-element of cs onto s and
@@ -962,7 +1112,7 @@ func (s *Selector) takePseudoElement(cs []Component) ([]Component, *SelectorErro
 	}
 	s.PseudoElement = name
 	if last := cs[len(cs)-1]; last.Kind == Function {
-		s.pseudoArgs = join(last.Args)
+		s.pseudoArgs = selectorText(trim(last.Args))
 	}
 	cs = cs[:len(cs)-n]
 	if len(cs) == 0 || cs[len(cs)-1].Kind == Whitespace || cs[len(cs)-1].Kind == Delim && cs[len(cs)-1].Text != "*" {
@@ -1010,7 +1160,7 @@ func (s Specificity) add(o Specificity) Specificity {
 
 func (c *Compound) specificity() Specificity {
 	sp := Specificity{len(c.IDs), len(c.Classes) + len(c.Attrs), 0}
-	if c.Tag != dom.TextTag || c.unknownTag {
+	if c.Tag != dom.TextTag {
 		sp[2]++
 	}
 	for _, p := range c.pseudos {
@@ -1029,6 +1179,7 @@ func (c *Compound) specificity() Specificity {
 			}
 			sp = sp.add(most)
 		case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
+			pseudoShadow,
 			pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 			pseudoNthOfType, pseudoNthLastOfType, pseudoLang, pseudoReadOnly, pseudoReadWrite, pseudoIndeterminate,
 			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
@@ -1079,6 +1230,9 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			c.Attrs = append(c.Attrs, a)
 			written[i] = attrWritten(t, a)
 			i++
+		case t.Kind == Delim && t.Text == "&":
+			c.nesting = true
+			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
 			return c, 0, selErr(t, "a type selector must come first in a compound")
 		default:
@@ -1105,11 +1259,10 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 	switch t := cs[i]; {
 	case t.Kind == Ident:
 		tag, ok := dom.TagNamed(asciiLower(t.Text))
-		c.Tag, c.unknownTag = tag, !ok
 		if !ok {
-			unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
-			unknown.unmatched = true
+			tag, c.name = dom.Unknown, asciiLower(t.Text)
 		}
+		c.Tag = tag
 		return i + 1, false, unknown
 	case t.Kind == Delim && t.Text == "*":
 		return i + 1, true, unknown
@@ -1124,7 +1277,7 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 // flag; one of no namespace, [|att], is written without the bar, one of
 // any namespace, [*|att], with its star.
 func attrWritten(b Component, a Attr) Component {
-	text := a.Name
+	text := identifier(a.Name)
 	if anyNamespace(trim(b.Args)) {
 		text = "*|" + text
 	}
@@ -1135,10 +1288,13 @@ func attrWritten(b Component, a Attr) Component {
 		}
 		text += op + inQuotes(a.Value)
 	}
-	if a.Fold {
+	switch {
+	case a.Fold:
 		text += " i"
+	case a.Strict:
+		text += " s"
 	}
-	b.Args = []Component{{Token: Token{Kind: Ident, Text: text}}}
+	b.Args = []Component{{Token: Token{Kind: Delim, Text: text}}}
 	return b
 }
 
@@ -1165,9 +1321,34 @@ func inQuotes(s string) string {
 // before other simple selectors, *|* and * alike.
 func compoundText(written []Component, typeEnd int, universal bool) string {
 	if universal && typeEnd < len(written) {
-		return join(written[typeEnd:])
+		return selectorText(written[typeEnd:])
 	}
-	return join(written)
+	return selectorText(written)
+}
+
+// selectorText writes the parts of a selector as CSSOM serializes them:
+// each identifier escaped as needed, a function's or a bracket's
+// arguments without the spaces around them, one space for a run of them.
+func selectorText(cs []Component) string {
+	var b strings.Builder
+	for _, c := range cs {
+		switch c.Kind {
+		case Ident:
+			b.WriteString(identifier(c.Text))
+		case Hash:
+			b.WriteString("#" + identifier(c.Text))
+		case Function:
+			b.WriteString(c.Text + "(" + selectorText(trim(c.Args)) + ")")
+		case LBracket:
+			b.WriteString("[" + selectorText(trim(c.Args)) + "]")
+		case LParen:
+			b.WriteString("(" + selectorText(trim(c.Args)) + ")")
+		case EOF, AtKeyword, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension, Whitespace,
+			CDO, CDC, Colon, Semicolon, Comma, LBrace, RBracket, RParen, RBrace:
+			b.WriteString(c.String())
+		}
+	}
+	return b.String()
 }
 
 // isNth reports whether kind is :nth-child() or one of its kin.
@@ -1187,7 +1368,7 @@ func pseudoWritten(after Component, p pseudo) Component {
 	switch {
 	case isNth(p.kind):
 		return nthWritten(after, p)
-	case after.Kind == Function && p.sels != nil && listsSelectors(p.kind):
+	case after.Kind == Function && listsSelectors(p.kind):
 		return listWritten(after, p)
 	}
 	return after
@@ -1203,6 +1384,7 @@ func listsSelectors(kind pseudoKind) bool {
 // written back: its name in lower case, its selectors each written and
 // joined by ", "; :has()'s relative selectors without their scope.
 func listWritten(fn Component, p pseudo) Component {
+	forgiving := p.kind == pseudoIs || p.kind == pseudoWhere
 	written := make([]string, len(p.sels))
 	for i, sel := range p.sels {
 		if p.kind == pseudoHas {
@@ -1211,10 +1393,30 @@ func listWritten(fn Component, p pseudo) Component {
 			written[i] = sel.String()
 		}
 	}
-	argument := Component{Token: Token{Kind: Ident, Text: strings.Join(written, ", ")}}
+	if forgiving {
+		written = forgivingText(fn.Args)
+	}
+	argument := Component{Token: Token{Kind: Delim, Text: strings.Join(written, ", ")}}
 	fn.Text = asciiLower(fn.Text)
 	fn.Args = []Component{argument}
 	return fn
+}
+
+// forgivingText writes each argument of a forgiving :is() or :where(): a
+// selector ui reads as it writes itself, one it does not as it was
+// written, as Chrome keeps it.
+func forgivingText(args []Component) []string {
+	var written []string
+	for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
+		part = trim(part)
+		s, err := parseComplex(part)
+		if err == nil && s.PseudoElement == "" {
+			written = append(written, s.String())
+		} else {
+			written = append(written, selectorText(part))
+		}
+	}
+	return written
 }
 
 // relativeText is a relative selector of :has() as CSSOM writes it: its
@@ -1233,7 +1435,7 @@ func relativeText(sel Selector) string {
 // is written back: its name in lower case, its argument in the shortest
 // form of p's A and B.
 func nthWritten(fn Component, p pseudo) Component {
-	argument := Component{Token: Token{Kind: Ident, Text: anPlusBText(p.a, p.b)}}
+	argument := Component{Token: Token{Kind: Delim, Text: anPlusBText(p.a, p.b)}}
 	fn.Text = asciiLower(fn.Text)
 	fn.Args = []Component{argument}
 	return fn
@@ -1317,7 +1519,7 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{kind: pseudoVisited}, 2, nil
 	case hostClass, hasSlottedClass:
 		// matching nothing: ui has no shadow trees, so no host and no slot
-		return pseudo{kind: pseudoVisited}, 2, nil
+		return pseudo{kind: pseudoShadow}, 2, nil
 	}
 	return pseudo{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
 }
@@ -1360,7 +1562,7 @@ func shadowPseudo(t Component, name string) (pseudo, int, *SelectorError) {
 			return pseudo{}, 0, selErr(t, ":%s() takes compound selectors", name)
 		}
 	}
-	return pseudo{kind: pseudoVisited}, 2, nil
+	return pseudo{kind: pseudoShadow}, 2, nil
 }
 
 // compoundWithin reports whether the pseudo-classes of c hold compound
@@ -1424,8 +1626,14 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{}, 0, selErr(t, ":not() is empty")
 	}
 	sels, err := parseSelectors(t.Args)
-	if err != nil && !err.unmatched {
+	if err != nil {
+		err.unmatched = false
 		return pseudo{}, 0, err
+	}
+	for _, s := range sels {
+		if s.PseudoElement != "" {
+			return pseudo{}, 0, selErr(t, "::%s in :not()", s.PseudoElement)
+		}
 	}
 	return pseudo{kind: pseudoNot, sels: sels}, 2, nil
 }
@@ -1462,7 +1670,9 @@ func relatives(t Component) ([]Selector, *SelectorError) {
 		}
 		s, err := parseComplex(part)
 		switch {
-		case err != nil && !err.unmatched:
+		case err != nil && err.unmatched:
+			continue
+		case err != nil:
 			return nil, err
 		case s.PseudoElement != "":
 			return nil, selErr(t, "::%s in :has()", s.PseudoElement)
@@ -1497,6 +1707,7 @@ func dropHas(s Selector, at Component) *SelectorError {
 					}
 				}
 			case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
+				pseudoShadow,
 				pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 				pseudoNthOfType, pseudoNthLastOfType, pseudoScope, pseudoLang, pseudoReadOnly, pseudoReadWrite,
 				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
@@ -1536,7 +1747,7 @@ func forgiving(args []Component) []Selector {
 		if part = trim(part); len(part) == 0 {
 			continue
 		}
-		if s, err := parseComplex(part); (err == nil || err.unmatched) && s.PseudoElement == "" {
+		if s, err := parseComplex(part); err == nil && s.PseudoElement == "" {
 			out = append(out, s)
 		}
 	}
@@ -1602,7 +1813,7 @@ func parseAttrName(b Component, v []Component) (Attr, *SelectorError) {
 	case len(rest) == 1 && isWord(rest[0], "i"):
 		a.Fold = true
 	case len(rest) == 1 && isWord(rest[0], "s"):
-		a.caseless = false
+		a.caseless, a.Strict = false, true
 	default:
 		return Attr{}, selErr(rest[0], "unexpected %q in [ ]", rest[0].String())
 	}
@@ -1672,7 +1883,8 @@ func (p *pseudo) reads() dom.State {
 		return dom.Disabled
 	case pseudoIndeterminate:
 		return dom.Indeterminate
-	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited, pseudoIs,
+	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited,
+		pseudoShadow, pseudoIs,
 		pseudoWhere, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 		pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope, pseudoLang, pseudoRequired, pseudoOptional,
 		pseudoDir, pseudoListBox, pseudoHeading:
@@ -1789,7 +2001,7 @@ func (p *pseudo) attrs() []string {
 		return []string{"[multiple", "[size"}
 	case pseudoHeading:
 		return []string{headingOffsetChanged, headingResetChanged}
-	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink,
+	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoShadow,
 		pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType,
 		pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope:
 	}

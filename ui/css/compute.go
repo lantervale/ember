@@ -179,6 +179,9 @@ func (r *restyler) counterStyles() *counterStyles {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
+	beginPass()
+	defer endPass()
+
 	for _, s := range r.sheets {
 		x := s.indexed()
 		r.before = r.before || x.pseudos["before"] != nil
@@ -882,7 +885,7 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string) (*st
 }
 
 func describe(n *dom.Node) string {
-	s := "<" + n.Tag().String()
+	s := "<" + n.TagName()
 	if id := n.ID(); id != "" {
 		s += "#" + id
 	}
@@ -1816,15 +1819,31 @@ func (x *ctx) color(c Component) color.Color {
 	if isWord(c, kwCurrentColor) {
 		return x.c.Color
 	}
-	return linear(c, x.c.Color)
+	return x.linear(c, x.c.Color)
+}
+
+// linear is the colour c on the element, currentcolor in it standing for
+// cur, a channel's math worked out with the element's units.
+func (x *ctx) linear(c Component, cur color.Color) color.Color {
+	return linearWith(c, cur, x.absolute)
+}
+
+// absolute is d with the element's font-relative units worked out.
+func (x *ctx) absolute(d Dim) Dim {
+	return d.Absolute(x.units(&d))
 }
 
 // linear is the colour c, currentcolor in it standing for cur.
 func linear(c Component, cur color.Color) color.Color {
+	return linearWith(c, cur, nil)
+}
+
+// linearWith is linear, a channel's math resolved by resolve when given.
+func linearWith(c Component, cur color.Color, resolve func(Dim) Dim) color.Color {
 	var s Color
 	if c.Kind == Function {
 		in := cur.SRGB()
-		s, _ = colorIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)})
+		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, resolve)
 	} else {
 		s, _ = parseColor(c)
 	}
@@ -2136,7 +2155,7 @@ var props = func() map[string]prop {
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
-		"z-index": {
+		propZIndex: {
 			set: func(x *ctx, v []Component) {
 				x.c.ZAuto = isWord(v[0], "auto")
 				x.c.ZIndex = 0
@@ -2177,10 +2196,10 @@ var props = func() map[string]prop {
 		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.JustifyContent }),
 		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifyItems }),
 		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifySelf }),
-		"order": field(func(c *style.Computed) *int { return &c.Order },
+		propOrder: field(func(c *style.Computed) *int { return &c.Order },
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
-		"column-count": field(func(c *style.Computed) *int { return &c.ColumnCount },
+		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, counts),
 		"column-width": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnWidth }, sizeLength),
 		"column-height": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnHeight },
@@ -2249,9 +2268,9 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
 		"-webkit-box-ordinal-group": field(func(c *style.Computed) *int { return &c.BoxOrdinal },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
-		"orphans": field(func(c *style.Computed) *int { return &c.Orphans },
+		propOrphans: field(func(c *style.Computed) *int { return &c.Orphans },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
-		"widows": field(func(c *style.Computed) *int { return &c.Widows },
+		propWidows: field(func(c *style.Computed) *int { return &c.Widows },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
@@ -2307,9 +2326,7 @@ var props = func() map[string]prop {
 		"font-size": field(func(c *style.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": field(func(c *style.Computed) *float32 { return &c.Font.Weight }, (*ctx).fontWeight, weights),
-		"font-style": field(func(c *style.Computed) *bool { return &c.Font.Italic }, func(_ *ctx, v []Component) bool {
-			return !isWord(v[0], "normal")
-		}, flips[bool]()),
+		propFontStyle: fontStyleProp(),
 		propFontPalette: field(func(c *style.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },
@@ -2399,7 +2416,7 @@ var props = func() map[string]prop {
 				if isWord(v[0], "currentcolor") {
 					return x.parent.Color
 				}
-				return linear(v[0], x.parent.Color)
+				return x.linear(v[0], x.parent.Color)
 			}, colors,
 		).painted(),
 		propColorScheme: field(func(c *style.Computed) *style.ColorScheme { return &c.ColorScheme },
@@ -2544,10 +2561,12 @@ var props = func() map[string]prop {
 				return style.SelectText
 			}, flips[style.UserSelect]()),
 		"cursor": field(func(c *style.Computed) *string { return &c.Cursor }, func(_ *ctx, v []Component) string {
-			if isWord(v[0], "auto") {
+			// the keyword ends the list; its images ui does not draw
+			keyword := v[len(v)-1]
+			if isWord(keyword, "auto") {
 				return ""
 			}
-			return strings.ToLower(v[0].Text)
+			return strings.ToLower(keyword.Text)
 		}, flips[string]()),
 
 		"background-color": colorField(func(c *style.Computed) *color.Color { return &c.Background }, colors).painted(),
@@ -2701,7 +2720,7 @@ var props = func() map[string]prop {
 			func(c *style.Computed) *color.Color { return &c.OutlineColor }).painted(),
 		"outline-offset": field(func(c *style.Computed) *float32 { return &c.OutlineOffset },
 			func(x *ctx, v []Component) float32 { return x.px(v[0]) }, numbers(-math.MaxFloat32, math.MaxFloat32)),
-		"opacity": field(func(c *style.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
+		propOpacity: field(func(c *style.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
 			return float32(clamp01(float64(x.num(v[0]))))
 		}, numbers(0, 1)).painted(),
 		"transform": field(func(c *style.Computed) *[]style.TransformOp { return &c.Transform },
@@ -2873,7 +2892,7 @@ func scrollbarColor() prop {
 			c.ScrollbarColored = len(v) == 2
 			c.ScrollbarThumb, c.ScrollbarTrack = color.Color{}, color.Color{}
 			if c.ScrollbarColored {
-				c.ScrollbarThumb, c.ScrollbarTrack = linear(v[0], c.Color), linear(v[1], c.Color)
+				c.ScrollbarThumb, c.ScrollbarTrack = x.linear(v[0], c.Color), x.linear(v[1], c.Color)
 			}
 		},
 		inherit: func(dst, src *style.Computed) {
@@ -2894,7 +2913,7 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 			case isWord(v[0], kwCurrentColor):
 				*c = x.c.Color
 			default:
-				*c = linear(v[0], x.c.Color)
+				*c = x.linear(v[0], x.c.Color)
 			}
 		},
 		inherit: func(dst, src *style.Computed) {
@@ -3045,7 +3064,7 @@ func textFill() prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			if x.c.TextFilled = !isWord(v[0], kwCurrentColor); x.c.TextFilled {
-				x.c.TextFill = linear(v[0], x.c.Color)
+				x.c.TextFill = x.linear(v[0], x.c.Color)
 			}
 		},
 		inherit: func(dst, src *style.Computed) { dst.TextFill, dst.TextFilled = src.TextFill, src.TextFilled },
@@ -3081,6 +3100,12 @@ func (x *ctx) position(v []Component) style.BackgroundPosition {
 }
 
 func imageSource(x *ctx, v []Component) string {
+	if x != nil && isCrossFade(v[0]) {
+		return FadeSource(x.fades(v[0]))
+	}
+	if x != nil && isImageFunction(v[0]) {
+		return x.imageFunctionSource(v[0])
+	}
 	src := ""
 	if v[0].Kind == URL {
 		src = v[0].Text
@@ -3504,7 +3529,7 @@ var blendModes = map[string]style.BlendMode{
 //nolint:gochecknoglobals // lookup table
 var filterKinds = map[string]style.FilterKind{
 	"blur": style.Blur, "brightness": style.Brightness, "contrast": style.Contrast, "grayscale": style.Grayscale,
-	"hue-rotate": style.HueRotate, "invert": style.Invert, "opacity": style.OpacityFilter, "saturate": style.Saturate,
+	"hue-rotate": style.HueRotate, "invert": style.Invert, propOpacity: style.OpacityFilter, "saturate": style.Saturate,
 	"sepia": style.Sepia, "drop-shadow": style.DropShadow,
 }
 

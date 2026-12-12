@@ -222,6 +222,9 @@ func specifiedComponent(name string, c Component) string {
 	case Function:
 		fn := strings.ToLower(c.Text)
 		if legacyColorFunction(fn) && !fromCurrentColor(c) {
+			if written, ok := specifiedDeferred(c); ok {
+				return written
+			}
 			if written, ok := specifiedLegacy(c); ok {
 				return written
 			}
@@ -244,6 +247,11 @@ func specifiedComponent(name string, c Component) string {
 		}
 		if fn == fnColorLayers {
 			args = withoutNormalMode(args)
+		}
+		if fn == fnImage {
+			if written, ok := specifiedImageFunction(c); ok {
+				return written
+			}
 		}
 		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
@@ -409,13 +417,7 @@ func quotedFamily(name string) string {
 
 // genericFamily reports a generic font family's keyword.
 func genericFamily(s string) bool {
-	switch strings.ToLower(s) {
-	case "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "math", "emoji", "fangsong",
-		"ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded":
-		return true
-	}
-
-	return false
+	return style.GenericFamily(s)
 }
 
 // FontFamily writes a list of font families as Chrome serialises one:

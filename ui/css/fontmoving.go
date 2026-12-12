@@ -6,7 +6,6 @@ import (
 
 var (
 	_ = writes(propFontSize, fontSizeText, whileMoving)
-	_ = writes(propFontStyle, fontStyleText, whileMoving)
 	_ = writes(propLineHeight, lineHeightText, whileMoving)
 	_ = writes(propFontFamily, fontFamilyText, whileMoving)
 	_ = writes(propCaps, fontCapsText, whileMoving)
@@ -14,16 +13,6 @@ var (
 
 func fontSizeText(s *style.Computed) string {
 	return decimal(s.Font.Size) + "px"
-}
-
-// fontStyleText is font-style while it moves: italic or normal, the two
-// a flip between them shows.
-func fontStyleText(s *style.Computed) string {
-	if s.Font.Italic {
-		return "italic"
-	}
-
-	return kwNormal
 }
 
 // lineHeightText is line-height while it moves: normal, a number, or

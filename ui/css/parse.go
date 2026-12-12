@@ -168,6 +168,57 @@ type nest struct {
 	media, containers int
 	starting          bool
 	scopes            int
+	// cssom is the nest as CSSOM writes a rule holding rules: Written.
+	cssom string
+}
+
+// nestText is the CSSOM text of a rule holding rules, built as the rule
+// is read: its head (a style rule's selectors as CSSOM writes them, a
+// group rule's name and prelude as written) and its parts, each a run
+// of declarations or a rule, in order.
+type nestText struct {
+	head  string
+	parts []string
+	// group is set for a group rule, whose empty block CSSOM writes on
+	// two lines, where a style rule's is one.
+	group bool
+}
+
+// String is the text as CSSOM writes a rule holding rules: each part on
+// a line of its own, two spaces in; a rule holding none in one line, a
+// group rule holding none on two.
+func (n *nestText) String() string {
+	if len(n.parts) == 0 && n.group {
+		return n.head + " {\n}"
+	}
+	if len(n.parts) == 0 {
+		return n.head + " { }"
+	}
+	var b strings.Builder
+	b.WriteString(n.head + " {\n")
+	for _, part := range n.parts {
+		b.WriteString("  " + part + "\n")
+	}
+	b.WriteString("}")
+	return b.String()
+}
+
+// line is the text as CSSOM writes a style rule holding no rule: its
+// declarations in one line.
+func (n *nestText) line() string {
+	if len(n.parts) == 0 {
+		return n.head + " { }"
+	}
+	return n.head + " { " + strings.Join(n.parts, " ") + " }"
+}
+
+// declsText is decls as CSSOM writes a run of them.
+func declsText(decls []Declaration) string {
+	written := make([]string, len(decls))
+	for i, d := range decls {
+		written[i] = d.String() + ";"
+	}
+	return strings.Join(written, " ")
 }
 
 // Keyframes is an @keyframes rule: what the animations naming it run
@@ -476,6 +527,48 @@ type parser struct {
 	// holding counts the rules holding others being read, one inside the
 	// other: style rules, and @scope rules out of any.
 	holding int
+	// texts are the CSSOM texts of the rules holding rules being read,
+	// the outermost first: what is read in one is a part of it.
+	texts []*nestText
+}
+
+// part gives the rule holding rules being read a part: a run of
+// declarations or a rule read in it.
+func (p *parser) part(text string) {
+	if len(p.texts) == 0 {
+		return
+	}
+	top := p.texts[len(p.texts)-1]
+	top.parts = append(top.parts, text)
+}
+
+// atHead is the head of the at-rule t that is about to be read, as
+// written: its name and its prelude up to its block.
+func (p *parser) atHead(t Token) string {
+	var b strings.Builder
+	for _, tok := range p.toks[p.i:] {
+		if tok.Kind == LBrace || tok.Kind == Semicolon || tok.Kind == EOF {
+			break
+		}
+		b.WriteString(tok.String())
+	}
+	return strings.TrimSpace("@" + t.Text + " " + strings.TrimSpace(b.String()))
+}
+
+// nestedHead is a style rule's selectors as CSSOM writes them: the
+// outermost rule's as read, a nested rule's in their relative form, an
+// & before each that had none.
+func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
+	if n != nil {
+		if relative, err := parseSelectors(n.relative(prelude)); err == nil {
+			sels = relative
+		}
+	}
+	written := make([]string, len(sels))
+	for i, sel := range sels {
+		written[i] = sel.String()
+	}
+	return strings.Join(written, ", ")
 }
 
 // scope is the @media, @container and @scope rules and the @layer a
@@ -543,19 +636,27 @@ func (p *parser) styleRule(in scope) {
 	from, outer := len(p.sheet.Rules), p.holding == 0
 	inner := in
 	inner.nest = &nesting{sels: sels, written: written}
+	text := &nestText{head: nestedHead(prelude, in.nest, sels)}
+	p.texts = append(p.texts, text)
 	p.depth++
 	p.holding++
 	nested := p.nestedRules(inner, &Rule{Selectors: sels, Pos: pos})
 	p.holding--
 	p.depth--
+	p.texts = p.texts[:len(p.texts)-1]
+	if nested {
+		p.part(text.String())
+	} else {
+		p.part(text.line())
+	}
 	if outer && nested {
-		p.written(start, from, in)
+		p.written(start, from, in, text.String())
 	}
 }
 
 // written keeps the text of the tokens from start on as the nest of the
-// rules from from on, read in in.
-func (p *parser) written(start, from int, in scope) {
+// rules from from on, read in in, and cssom as CSSOM writes the nest.
+func (p *parser) written(start, from int, in scope, cssom string) {
 	if from == len(p.sheet.Rules) {
 		return
 	}
@@ -566,7 +667,7 @@ func (p *parser) written(start, from int, in scope) {
 	first := p.sheet.Rules[from]
 	n := nest{text: strings.TrimSpace(text.String()), media: len(first.media) - len(in.media),
 		containers: len(first.containers) - len(in.containers), starting: first.starting && !in.starting,
-		scopes: len(first.scoped.chain()) - len(in.scoped.chain())}
+		scopes: len(first.scoped.chain()) - len(in.scoped.chain()), cssom: cssom}
 	p.sheet.nests = append(p.sheet.nests, n)
 	for i := from; i < len(p.sheet.Rules); i++ {
 		p.sheet.Rules[i].nest = len(p.sheet.nests)
@@ -594,10 +695,7 @@ func (p *parser) selectorPrelude() ([]Component, bool) {
 // selectors reads a style rule's selector list, a nested rule's relative
 // to the rule it stands in; written is the list as read, which an & of
 // the rules nested in it stands for. A rule a browser refuses whole, at
-// the top of the sheet, marks it refused. A browser's sheet keeps a
-// selector naming an element ui has none of, dead: it matches nothing,
-// and a :not() of it everything; a screen's sheet drops the rule with a
-// warning, a typo there.
+// the top of the sheet, marks it refused.
 func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Component, bool) {
 	prelude = n.resolve(prelude)
 	top := n == nil && p.holding == 0 && p.depth == 0
@@ -610,9 +708,13 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 		if kept != warned {
 			return nil, nil, false
 		}
+		if prelude = matched(prelude); prelude == nil {
+			p.begun = true
+			return nil, nil, false
+		}
 	}
 	sels, err := parseSelectors(prelude)
-	if err != nil && (!err.unmatched || !p.browser) {
+	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
 		p.sheet.refused = p.sheet.refused || top && !err.unmatched
 		return nil, nil, false
@@ -639,9 +741,16 @@ func (p *parser) nestedRules(in scope, lead *Rule) bool {
 		case lead != nil:
 			lead.Decls = p.taken(lead.Selectors, decls)
 			p.add(*lead, in)
+			if len(lead.Decls) > 0 {
+				p.part(declsText(lead.Decls))
+			}
 			lead = nil
 		case len(decls) > 0:
-			p.add(Rule{Selectors: in.nest.sels, Decls: p.taken(in.nest.sels, decls), Pos: decls[0].Pos}, in)
+			r := Rule{Selectors: in.nest.sels, Decls: p.taken(in.nest.sels, decls), Pos: decls[0].Pos}
+			p.add(r, in)
+			if len(r.Decls) > 0 {
+				p.part(declsText(r.Decls))
+			}
 		}
 		decls = nil
 	}
@@ -668,7 +777,11 @@ func (p *parser) nestedRules(in scope, lead *Rule) bool {
 			}
 			flush()
 			nested = true
+			text := &nestText{head: p.atHead(t), group: true}
+			p.texts = append(p.texts, text)
 			p.atRule(t, in)
+			p.texts = p.texts[:len(p.texts)-1]
+			p.part(text.String())
 		case Ident, Function, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension, Colon, Comma,
 			LBracket, RBracket, LParen, RParen, LBrace:
 			if d, ok := p.nestedDeclaration(); ok {
