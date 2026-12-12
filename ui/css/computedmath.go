@@ -1,6 +1,7 @@
 package css
 
 import (
+	"math"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/style"
@@ -11,7 +12,7 @@ import (
 // a value worked out to a number, a length or a percentage sum, the
 // functions that wait for a percentage kept with their arguments worked
 // out. false where c is no math function this writes.
-func (x *ctx) mathValueText(c Component) (string, bool) {
+func (x *ctx) mathValueText(name string, c Component) (string, bool) {
 	if c.Kind != Function || !computedMath(c.Text) {
 		return "", false
 	}
@@ -20,12 +21,12 @@ func (x *ctx) mathValueText(c Component) (string, bool) {
 		return "", false
 	}
 	d = d.Absolute(x.units(&d))
-	if anchored, _ := d.anchors(); anchored || d.IsFlex() {
+	if anchored, _ := d.anchors(); anchored || d.IsFlex() || arithmetic(d) {
 		return "", false
 	}
 	switch d.typ {
 	case typeNumber:
-		return dimText(d, ""), true
+		return numberText(name, folded(d))
 	case typeLength, typePercent:
 		return dimText(d, "px"), true
 	case typeAngle:
@@ -33,6 +34,65 @@ func (x *ctx) mathValueText(c Component) (string, bool) {
 	}
 	return "", false
 }
+
+// arithmetic reports a calculation that keeps a product or a quotient
+// of values that do not fold, a percentage divided by one among them:
+// typed arithmetic this does not write.
+func arithmetic(d Dim) bool {
+	for _, t := range d.terms {
+		if mathName(t.op) == "calc(" {
+			return true
+		}
+		for _, a := range t.args {
+			if arithmetic(a) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+// numberText writes d, a number, as the computed value of the property
+// name: rounded where the property takes an integer, clamped to 0..1
+// where it takes a unit range, NaN being 0 there; false where it is not
+// a number after all, for the value to be written as given.
+func numberText(name string, d Dim) (string, bool) {
+	if len(d.terms) > 0 {
+		return dimText(d, ""), true
+	}
+	v := d.value()
+	switch {
+	case unitRanged[name]:
+		if math.IsNaN(v) {
+			v = 0
+		}
+		v = min(max(v, 0), 1)
+	case wholeNumbered[name]:
+		v = math.Floor(v + 0.5)
+	}
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return "", false
+	}
+	if v == 0 {
+		v = 0 // never -0
+	}
+
+	return decimal(float32(v)), true
+}
+
+// unitRanged are the properties whose number is clamped to 0..1 as it
+// computes, and wholeNumbered those rounded to an integer.
+//
+//nolint:gochecknoglobals // constant sets
+var (
+	unitRanged = map[string]bool{
+		"opacity": true, "fill-opacity": true, "stroke-opacity": true, "flood-opacity": true, "stop-opacity": true,
+	}
+	wholeNumbered = map[string]bool{
+		"z-index": true, "order": true, "orphans": true, "widows": true, "column-count": true,
+	}
+)
 
 // computedMath reports a math function whose computed value is simplified.
 func computedMath(name string) bool {
@@ -55,6 +115,9 @@ func dimText(d Dim, unit string) string {
 		parts = append(parts, decimal(float32(d.Pct))+"%")
 	}
 	value := d.value()
+	if value == 0 {
+		value = 0 // never -0
+	}
 	if value != 0 || len(parts)+len(d.terms) == 0 {
 		parts = append(parts, decimal(float32(value))+unit)
 	}
@@ -97,6 +160,11 @@ func folded(d Dim) Dim {
 			kept = append(kept, only.terms...)
 			continue
 		}
+		if percents, pure := percentArgs(t); pure && (t.op == style.CalcMin || t.op == style.CalcMax) {
+			d.Pct += t.factor * t.op.Apply(percents)
+			d.pct = true
+			continue
+		}
 		values, known := knownArgs(t)
 		if !known || !foldable(t.op) {
 			kept = append(kept, t)
@@ -122,6 +190,22 @@ func knownArgs(t mathTerm) ([]float64, bool) {
 	}
 
 	return values, true
+}
+
+// percentArgs are the percentages of a function's arguments, pure when
+// every argument is a percentage and nothing else, as Chrome works
+// min(10%, 20%) out to 10%: the least or the most of percentages of one
+// thing is known, where abs(10%) or sign(10%) waits for the thing.
+func percentArgs(t mathTerm) ([]float64, bool) {
+	percents := make([]float64, len(t.args))
+	for i, a := range t.args {
+		if len(a.terms) > 0 || a.Pct == 0 || a.value() != 0 {
+			return nil, false
+		}
+		percents[i] = a.Pct
+	}
+
+	return percents, true
 }
 
 // foldable reports a function worked out on its arguments' values as they

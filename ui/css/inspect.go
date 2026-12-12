@@ -707,7 +707,7 @@ func (x *ctx) computedText(name string, v []Component) string {
 		}
 	}
 	if len(v) == 1 {
-		if text, ok := x.mathValueText(v[0]); ok {
+		if text, ok := x.mathValueText(name, v[0]); ok {
 			return text
 		}
 	}

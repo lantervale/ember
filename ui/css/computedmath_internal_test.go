@@ -25,6 +25,15 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		{"flex-grow: calc(1.5 + 1)", "2.5"},
 		{"flex-basis: 10%", "10%"},
 		{"flex-basis: calc(0px)", "0px"},
+		{"z-index: calc(2.5 / 2)", "1"},
+		{"z-index: calc(-3 / 2)", "-1"},
+		{"order: min(0.6)", "1"},
+		{"opacity: calc(log(0))", "0"},
+		{"opacity: calc(round(1, 0))", "0"},
+		{"flex-grow: calc(sign(-0))", "0"},
+		{"flex-grow: calc(round(1, 0))", "calc(round(1, 0))"},
+		{"flex-basis: calc(min(10%, 20%) * 2)", "20%"},
+		{"flex-basis: calc(sign(10%) * 100px)", "calc(sign(10%) * 100px)"},
 	} {
 		decls, warns := ParseInline(c.declaration, Browser())
 		require.Empty(t, warns, c.declaration)
