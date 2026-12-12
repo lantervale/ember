@@ -394,7 +394,12 @@ func (c *colour) clampChannels() {
 	}
 }
 
+// normalHue is h in 0-360; an infinite hue, or one a math function left
+// NaN, is 0, as CSS reads it.
 func normalHue(h float64) float64 {
+	if math.IsInf(h, 0) || math.IsNaN(h) {
+		return 0
+	}
 	h = math.Mod(h, 360)
 	if h < 0 {
 		h += 360
