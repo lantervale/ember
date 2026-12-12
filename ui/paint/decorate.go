@@ -1845,6 +1845,11 @@ func radiiOf(st *style.Computed, size geom.Vec2) radii {
 	for i := range r {
 		r[i] *= f
 	}
+	for i, square := range squareCorners(st) {
+		if square {
+			r[i] = 0
+		}
+	}
 	return r
 }
 
@@ -1885,6 +1890,19 @@ func spreadRadius(r, spread, coverage float32) float32 {
 	cubed := float64(near) * float64(near) * float64(near)
 	covered := 1 - float64(coverage)*float64(coverage)*float64(coverage)
 	return r + spread*float32(1-cubed*covered)
+}
+
+// squareCorners reports which corners, top-left, top-right, bottom-right,
+// bottom-left, corner-shape makes square: drawn unrounded whatever their
+// radius, which still scales the others down.
+func squareCorners(st *style.Computed) [4]bool {
+	shapes := st.CornerShapes
+	exponents := [4]float32{shapes.TopLeft, shapes.TopRight, shapes.BottomRight, shapes.BottomLeft}
+	var square [4]bool
+	for i, k := range exponents {
+		square[i] = math.IsInf(float64(k), 1)
+	}
+	return square
 }
 
 func (r radii) zero() bool    { return r == radii{} }

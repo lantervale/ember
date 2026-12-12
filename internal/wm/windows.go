@@ -150,10 +150,16 @@ func Input(w *world.World) *input.State {
 // input frame before any other system runs, so a World run by RunFrames
 // or Tick sees what tests and backends set, and emits the pads that
 // connected and disconnected, the touches that began, moved and lifted,
-// and the system's preferences that changed.
+// the system's preferences that changed, and what the system said of the
+// notifiers.
 type Plugin struct{}
 
-func (Plugin) Build(w *world.World) { w.AddSystems(&inputFrames{}) }
+func (Plugin) Build(w *world.World) {
+	w.AddSystems(
+		&inputFrames{},
+		&notices{},
+	)
+}
 
 type inputFrames struct {
 	preferences world.Group[platform.Preferred]
@@ -164,6 +170,7 @@ func (*inputFrames) Priority() int      { return math.MaxInt }
 
 func (s *inputFrames) Update(f world.Frame) {
 	Closing(f.World)
+	answers(f.World)
 	for e := range s.preferences.All() {
 		p := e.GetPreferences()
 		if a, changed := p.TakeAppearance(); changed {
