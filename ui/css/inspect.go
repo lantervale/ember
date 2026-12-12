@@ -706,7 +706,30 @@ func (x *ctx) computedText(name string, v []Component) string {
 			return width
 		}
 	}
+	if name == kwContent {
+		v = x.attrStrings(v)
+	}
 	return x.written(zeroAsLength(name, v))
+}
+
+// attrStrings is content's value v with each attr() of a name alone,
+// which content reads itself as it is generated, written as the string
+// of the element's attribute, as Chrome's computed value has it.
+func (x *ctx) attrStrings(v []Component) []Component {
+	if x.node == nil {
+		return v
+	}
+	out := make([]Component, len(v))
+	for i, c := range v {
+		out[i] = c
+		args := trim(c.Args)
+		if c.Kind != Function || !strings.EqualFold(c.Text, "attr") || len(args) != 1 || args[0].Kind != Ident {
+			continue
+		}
+		text, _ := x.node.Attr(args[0].Text)
+		out[i] = Component{Token: Token{Kind: String, Text: text}}
+	}
+	return out
 }
 
 // initialText is the longhand name's initial value as getComputedStyle
