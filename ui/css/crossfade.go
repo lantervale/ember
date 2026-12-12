@@ -46,7 +46,8 @@ func fadePart(part []Component) (Component, *Component, error) {
 		switch {
 		case isShare(t) && share == nil:
 			share = &toks[i]
-		case !found && (urlTerm(t) == nil || gradientTerm(t) == nil || isCrossFade(t) || colorTerm(t) == nil):
+		case !found && (urlTerm(t) == nil || gradientTerm(t) == nil || isCrossFade(t) || isImageFunction(t) ||
+			colorTerm(t) == nil):
 			picture, found = t, true
 		default:
 			return Component{}, nil, fmt.Errorf("cross-fade(): unexpected %q", t.String())
@@ -101,6 +102,16 @@ func (x *ctx) shareOf(c Component) float32 {
 // fadeOf is the picture c of a cross-fade(): a gradient, a url() or a
 // colour.
 func (x *ctx) fadeOf(c Component) style.Fade {
+	if isImageFunction(c) {
+		var img style.Image
+		x.imageOf(c, &img)
+		if img.Source != "" {
+			return style.Fade{Source: img.Source}
+		}
+		if img.Gradient != nil {
+			return style.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
+		}
+	}
 	if _, ok := gradientKind(c); ok {
 		return style.Fade{Gradient: x.gradient(c), Text: canonicalGradient(c, x.computedWords)}
 	}
@@ -136,6 +147,8 @@ func (x *ctx) computedPicture(c Component) string {
 	switch {
 	case isCrossFade(c):
 		return x.canonicalCrossFade(c)
+	case isImageFunction(c):
+		return x.canonicalImageFunction(c)
 	case urlTerm(c) == nil:
 		return x.written([]Component{c})
 	}

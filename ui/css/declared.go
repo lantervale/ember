@@ -248,6 +248,11 @@ func specifiedComponent(name string, c Component) string {
 		if fn == fnColorLayers {
 			args = withoutNormalMode(args)
 		}
+		if fn == fnImage {
+			if written, ok := specifiedImageFunction(c); ok {
+				return written
+			}
+		}
 		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
