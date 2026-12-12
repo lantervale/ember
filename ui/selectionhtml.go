@@ -174,7 +174,7 @@ func (s *serializer) endTag(n *Node) {
 	if s.dry || n.IsText() || n.Tag().Void() {
 		return
 	}
-	s.out.WriteString("</" + n.Tag().String() + ">")
+	s.out.WriteString("</" + n.TagName() + ">")
 }
 
 // wrap puts e's tags round what is written so far.
@@ -188,13 +188,13 @@ func (s *serializer) wrap(e *Node, st block) {
 	s.out.Reset()
 	s.out.WriteString(open.String() + written)
 	if !e.Tag().Void() {
-		s.out.WriteString("</" + e.Tag().String() + ">")
+		s.out.WriteString("</" + e.TagName() + ">")
 	}
 }
 
 func (s *serializer) openTag(out *strings.Builder, e *Node, st block) {
 	out.WriteByte('<')
-	out.WriteString(e.Tag().String())
+	out.WriteString(e.TagName())
 	write := func(name, value string) {
 		out.WriteString(" " + name + `="` + escapeHTML(value, true) + `"`)
 	}

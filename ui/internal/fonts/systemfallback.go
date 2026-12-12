@@ -197,6 +197,9 @@ func (s *Set) contextOf(f style.Font) fallbackContext {
 		case "sans-serif", "system-ui":
 			return cx
 		}
+		if !style.NamesFamily(entry) {
+			continue
+		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
 			return cx
 		}
