@@ -31,13 +31,7 @@ func pixelated(tex *twod.Texture) *twod.Texture {
 		c.Repeat = tex.Repeat
 		sharp.put(tex, c)
 	}
-	if c.Image != tex.Image {
-		c.Image = tex.Image
-		c.Touch()
-	}
-	for c.Version() < tex.Version() {
-		c.Touch()
-	}
+	follow(c, tex)
 	return c
 }
 
