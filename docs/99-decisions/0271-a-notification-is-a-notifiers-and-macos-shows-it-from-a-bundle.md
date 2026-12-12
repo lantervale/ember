@@ -1,4 +1,4 @@
-# 0270. A notification is a notifier's, and macOS shows it from a bundle
+# 0271. A notification is a notifier's, and macOS shows it from a bundle
 
 - Status: Accepted
 - Date: 2026-12-12

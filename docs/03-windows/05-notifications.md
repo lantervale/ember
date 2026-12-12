@@ -22,7 +22,7 @@ The first notification asks the user's permission; `notes.Ask()` asks sooner, at
 | `platform.NotifyDenied` | the user refused; the program's notifications are dropped |
 | `platform.NotifyUnavailable` | the program cannot notify: on macOS outside an app bundle, and on Windows, Linux and the web for now |
 
-The World emits `platform.NotifyPermissionChanged` once per change, the first answer included, and `platform.NotificationClicked` with the ID of each notification the user clicks. Both are emitted as a frame begins ([decision 0270](../99-decisions/0270-a-notification-is-a-notifiers-and-macos-shows-it-from-a-bundle.md)).
+The World emits `platform.NotifyPermissionChanged` once per change, the first answer included, and `platform.NotificationClicked` with the ID of each notification the user clicks. Both are emitted as a frame begins ([decision 0271](../99-decisions/0271-a-notification-is-a-notifiers-and-macos-shows-it-from-a-bundle.md)).
 
 A test stands for the system with `notes.SyncPermission(platform.NotifyAllowed)` and `notes.SyncClicked("sword-1")`, and reads what the program asked with `notes.TakeNotifications()`.
 
