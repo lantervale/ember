@@ -2326,9 +2326,7 @@ var props = func() map[string]prop {
 		"font-size": field(func(c *style.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": field(func(c *style.Computed) *float32 { return &c.Font.Weight }, (*ctx).fontWeight, weights),
-		"font-style": field(func(c *style.Computed) *bool { return &c.Font.Italic }, func(_ *ctx, v []Component) bool {
-			return !isWord(v[0], "normal")
-		}, flips[bool]()),
+		propFontStyle: fontStyleProp(),
 		propFontPalette: field(func(c *style.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },

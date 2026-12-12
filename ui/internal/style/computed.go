@@ -628,6 +628,9 @@ type Font struct {
 	Absolute bool
 	Weight   float32
 	Italic   bool
+	// Slant is font-style's oblique, Italic set with it so a slanted face
+	// is matched; nothing draws the angle yet.
+	Slant FontSlant
 	// Stretch is font-stretch as a percentage of the normal width, 0
 	// standing for 100.
 	Stretch float32
@@ -652,6 +655,14 @@ type Font struct {
 	// description holds it: the lang attribute of the element or of the
 	// nearest above it that has one, else the Document's; "" for none.
 	Lang string
+}
+
+// FontSlant is font-style's oblique: Oblique set for one, Angle its
+// degrees, 14 unless the sheet gave them, which Given says.
+type FontSlant struct {
+	Oblique bool
+	Angle   float32
+	Given   bool
 }
 
 // FontVariation is a place on one axis of a variable font: a tag, such
