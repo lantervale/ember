@@ -525,7 +525,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	if in := c.Input(); in != nil {
 		dom.SetSelectorAttr(d.html, "data-input-device", in.LastDevice().String())
 		d.notePointer(in)
-		if d.shield {
+		if d.shield || in.PointerLocked() {
 			d.pointer(c, d.idleInput())
 		} else {
 			d.touchSelection(c, in)

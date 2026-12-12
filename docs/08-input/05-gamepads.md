@@ -67,7 +67,7 @@ A stick at rest is never exactly centred. So a small lean, under 0.2, reads as n
 
 ## Binding a pad in an action map
 
-A pad binds in an [action map](03-actions.md) like any key. Here the arrows, the left stick and the cross all walk the hero:
+A pad binds in an [action map](04-actions.md) like any key. Here the arrows, the left stick and the cross all walk the hero:
 
 ```go
 input.Bind(Left, input.KeyLeft, input.GamepadLeftStickLeft, input.GamepadLeft)

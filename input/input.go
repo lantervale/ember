@@ -52,6 +52,7 @@ type State struct {
 	rumbles                     *RumbleRecorder
 
 	pointerCaptured, nextPointer   bool
+	pointerLocked, rebase          bool
 	keyboardCaptured, nextKeyboard bool
 	capturedKeys, nextKeys         [keyCount]bool
 	capturedPad, nextPadButtons    [gamepadButtonCount]bool
@@ -138,6 +139,10 @@ func (s *State) padLevel(b GamepadButton, before bool) float32 {
 // captures as it draws, late in a frame, and the capture holds through the
 // next one, so every system sees it.
 func (s *State) PointerCaptured() bool { return s.pointerCaptured }
+
+// PointerLocked reports whether the window has locked the pointer: hidden,
+// held in the window, its Mouse past any edge, read by MouseDelta.
+func (s *State) PointerLocked() bool { return s.pointerLocked }
 
 // KeyboardCaptured reports whether the UI has the whole keyboard, as a
 // text field does: keys then read as up, so typing triggers no shortcuts.
@@ -319,6 +324,10 @@ func (f feed) BeginFrame() {
 	applyEdges(s.liveKeys[:], &s.keyEdges)
 	applyEdges(s.liveButtons[:], &s.buttonEdges)
 	s.prevMouse, s.mouse = s.mouse, s.liveMouse
+	if s.rebase {
+		s.prevMouse = s.mouse
+		s.rebase = false
+	}
 	s.pointerCaptured, s.nextPointer = s.nextPointer, false
 	s.keyboardCaptured, s.nextKeyboard = s.nextKeyboard, false
 	s.capturedKeys, s.nextKeys = s.nextKeys, [keyCount]bool{}
@@ -399,7 +408,15 @@ func (f feed) AdoptGamepads(from any) {
 		f.s.pads[i].state = f.s
 	}
 }
-func (f feed) CapturePointer()  { f.s.pointerCaptured, f.s.nextPointer = true, true }
+func (f feed) CapturePointer() { f.s.pointerCaptured, f.s.nextPointer = true, true }
+
+func (f feed) SetPointerLocked(on bool) {
+	if f.s.pointerLocked == on {
+		return
+	}
+	f.s.pointerLocked = on
+	f.s.rebase = true
+}
 func (f feed) CaptureKeyboard() { f.s.keyboardCaptured, f.s.nextKeyboard = true, true }
 
 func (f feed) CaptureKeys(keys ...int) {

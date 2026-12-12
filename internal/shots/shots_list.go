@@ -744,6 +744,16 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	},
 	{Out: "08-input/move-cursor.png", Copy: "examples/52-mouse/move@2x.png"},
 	{
+		Out:   "08-input/pointer-lock.gif",
+		Run:   "./examples/53-pointer-lock",
+		Frame: 10,
+		Env: map[string]string{
+			CaptureEvery:  "3",
+			CaptureFrames: "90",
+			CaptureMouse:  "400,300@0;left:4-6;400,300@10;-1600,300@100",
+		},
+	},
+	{
 		Out: "08-input/touch.gif",
 		Run: "./examples/56-touch",
 		Env: map[string]string{

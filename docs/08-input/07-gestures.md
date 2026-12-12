@@ -32,7 +32,7 @@ A two-finger slide also scrolls: it arrives as `Wheel()` too, so a page that scr
 
 ## Testing
 
-A test makes gestures without a trackpad: `in.AddPinch(0.1)`, `in.AddRotation(0.2)` and `in.AddSwipe(geom.V2(-1, 0))`. A pan comes from two touches moved together with `AddTouch` and `MoveTouch`, as on the [Touch](05-touch.md) page. The next frame sees them.
+A test makes gestures without a trackpad: `in.AddPinch(0.1)`, `in.AddRotation(0.2)` and `in.AddSwipe(geom.V2(-1, 0))`. A pan comes from two touches moved together with `AddTouch` and `MoveTouch`, as on the [Touch](06-touch.md) page. The next frame sees them.
 
 ## What isn't supported
 
