@@ -136,3 +136,34 @@ func TestTheFormPseudoClassesWeighAsAClass(t *testing.T) {
 		}
 	}
 }
+
+func TestAFieldWhoseValueIsNoTextTakesNoDirectionFromIt(t *testing.T) {
+	date := attrs(el(dom.Input, "date"), "type", "date", "dir", "auto")
+	dom.Data(date).Shadow = dom.NewText("שלום")
+	text := attrs(el(dom.Input, "text"), "dir", "auto")
+	dom.Data(text).Shadow = dom.NewText("שלום")
+	page(date, text)
+
+	if mustSelector(t, ":dir(rtl)").Matches(date) {
+		t.Error("a date field reads a direction from its value")
+	}
+	if !mustSelector(t, ":dir(rtl)").Matches(text) {
+		t.Error("a text field does not read its value's direction")
+	}
+}
+
+func TestATelephoneFieldWithoutADirIsLTR(t *testing.T) {
+	tel := el(dom.Input, "tel")
+	tel.SetAttr("type", "tel")
+	text := el(dom.Input, "text")
+	block := el(dom.Div, "block")
+	block.SetAttr("dir", "rtl")
+	page(with(block, tel, text))
+
+	if !mustSelector(t, ":dir(ltr)").Matches(tel) || mustSelector(t, ":dir(rtl)").Matches(tel) {
+		t.Error("a tel field in a rtl block is ltr")
+	}
+	if mustSelector(t, ":dir(ltr)").Matches(text) {
+		t.Error("a text field in a rtl block is rtl")
+	}
+}

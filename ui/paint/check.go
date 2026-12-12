@@ -45,7 +45,7 @@ func named(b *box.Box) string {
 	}
 	tag := "an anonymous box"
 	if b.Node != nil {
-		tag = b.Node.Tag().String()
+		tag = b.Node.TagName()
 	}
 	return fmt.Sprintf("%s at %v", tag, b.Rect())
 }

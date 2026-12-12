@@ -9,7 +9,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 52 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 38 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 10 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 12 |
 | [Styles](#styles) | 97 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
@@ -193,7 +193,6 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a selector naming an element ui has none of inside `:not()` under `ui.BrowserSheets()` | its rule is dropped with a warning, where Chrome's matches every element |
 | the presentational attributes but those [read](03-css.md): `link`, `vlink` and `alink` on `body` | read, and they do nothing |
 
 ### Containment and sizes
@@ -215,7 +214,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
-| a `border-image-width` of a `calc()` of a length and a percentage | read back as written, drawn as the length alone: its percentage is dropped |
+| a gradient in a `cross-fade()` anywhere but a background | left out of the picture composed on the CPU (a border image, a mask, `content`, a list marker), with a warning; a background draws it on the GPU |
+| a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
+| a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
 | `background-position-x: x-start` and `x-end`, `background-position-y: y-start` and `y-end` | taken as left and right, top and bottom, whatever the writing mode and direction, and read back as percentages, where Chrome keeps the keywords |
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
@@ -336,6 +337,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |
 | a form's submission | Chrome's validation bubble is not shown, and nothing is sent: `action`, `method`, `formaction`, `target` are the program's to read |
 | `interactivity: inert` | computed and inherited, as `getComputedStyle` reads it, but the subtree stays focusable, clickable and found by a search, where Chrome makes it inert as the `inert` attribute does |
+| the images of a `cursor` (`url()`, `image-set()`, `light-dark()` of those, with their hot spots) | read and kept, and the list's keyword is the cursor shown, where Chrome shows the first image it can load |
 
 ### Anchors and popovers
 

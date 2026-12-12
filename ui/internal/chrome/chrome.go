@@ -590,7 +590,7 @@ func cutParts(n *dom.Node, at geom.Rect) []geom.Rect {
 func abs(v float32) float32 { return float32(math.Abs(float64(v))) }
 
 func path(n *dom.Node) string {
-	s := n.Tag().String()
+	s := n.TagName()
 	if n.ID() != "" {
 		s += "#" + n.ID()
 	}
