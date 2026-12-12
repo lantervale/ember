@@ -75,6 +75,13 @@ func TestASelectorIsWrittenAsCSSOMWritesIt(t *testing.T) {
 		":where(:hover,:focus)":       ":where(:hover, :focus)",
 		"button:not( :disabled,.x )":  "button:not(:disabled, .x)",
 		".a.b ~ .c.d:is(span.e + .f, .g.h > .i.j .k)": ".a.b ~ .c.d:is(span.e + .f, .g.h > .i.j .k)",
+		"[att=val]":                    `[att="val"]`,
+		"a[hreflang|='en']":            `a[hreflang|="en"]`,
+		"[att~=val][x^=y][z$=w][q*=r]": `[att~="val"][x^="y"][z$="w"][q*="r"]`,
+		"[|att]":                       "[att]",
+		"[*|att=x]":                    `[*|att="x"]`,
+		`[A="x" I]`:                    `[a="x" i]`,
+		`[data-x="a\"b\\c"]`:           `[data-x="a\"b\\c"]`,
 	} {
 		sels, err := ParseSelectors(src)
 		if err != nil || len(sels) != 1 {
