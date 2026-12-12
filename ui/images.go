@@ -227,6 +227,13 @@ func (d *Document) landImages() {
 		}
 		shown[got.url] = true
 	}
+	for _, url := range d.composedNew {
+		if shown == nil {
+			shown = map[string]bool{}
+		}
+		shown[url] = true
+	}
+	d.composedNew = nil
 	if shown != nil {
 		d.replay.repaint = true
 		d.kept.Landed(func(url string) bool { return shown[url] }, d, d.fonts)
@@ -279,6 +286,8 @@ func (d *Document) composed(url string, fades []style.Fade) *twod.Texture {
 		d.images = map[string]*twod.Texture{}
 	}
 	d.images[url] = tex
+	d.composedNew = append(d.composedNew, url)
+	d.replay.repaint = true
 	return tex
 }
 

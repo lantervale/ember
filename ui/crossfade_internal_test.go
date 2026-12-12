@@ -48,3 +48,13 @@ func TestACrossFadeOfColoursAloneHasTheDefaultSize(t *testing.T) {
 	require.True(t, ok)
 	assert.InDelta(t, 102, int(got.A), 1, "two fifths of a whole, the rest clear")
 }
+
+func TestAComposedCrossFadeLandsAsAPictureDoes(t *testing.T) {
+	d := NewDocument()
+
+	d.image("cross-fade(#ff0000 50%, #0000ff 50%)")
+
+	assert.Equal(t, []string{"cross-fade(#ff0000 50%, #0000ff 50%)"}, d.composedNew, "noted for the next landing")
+	d.landImages()
+	assert.Empty(t, d.composedNew, "landed")
+}
