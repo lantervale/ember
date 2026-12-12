@@ -211,18 +211,27 @@ func (t *tree) resolveItemBaselines(a axis, items []*gridItem, tracks, other []g
 
 // itemInlineReach is how far the baseline of the item across its column lies from its
 // margin box's left, or from its right for its last baseline: an orthogonal flow's own,
-// any other's synthesized from its line-left border edge.
+// any other's synthesized from its border edge on the line-under side of lines running
+// across the grid's, as Chrome's: its line-left in a horizontal grid, its line-right in
+// one whose lines run down.
 func (t *tree) itemInlineReach(it *gridItem, last bool, inner size) float32 {
 	m := it.st.Margin
 	w, b := it.knownDimensions(noSize).w, float32(0)
+	grid := it.node.parent.st.Mode
+	underRight := grid.Vertical() && !grid.Upward()
 	if it.node.across {
 		out := t.probeChildLayout(it.node, size{w, none}, inner, maxContentSpaces)
 		w, b = out.size.w, or(out.across[0], 0)
 		if last {
 			b = or(out.across[1], b)
 		}
-	} else if last && !some(w) {
-		w = t.measureChildSize(it.node, noSize, inner, maxContentSpaces, inherentSize, horizontal, [2]bool{})
+	} else {
+		if (last || underRight) && !some(w) {
+			w = t.measureChildSize(it.node, noSize, inner, maxContentSpaces, inherentSize, horizontal, [2]bool{})
+		}
+		if underRight {
+			b = w
+		}
 	}
 	if !last {
 		return resolveOrZero(m.Left, inner.w) + it.extra[horizontal].start + b
