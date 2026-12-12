@@ -221,6 +221,7 @@ func (t *tree) grid(n *node, in input) output {
 	paddingBoxInset := border.add(ge)
 	container := overflowContainer{
 		scroll:  isScrollContainer(st),
+		padded:  paddedOverflow(st),
 		size:    size{borderBox.w - paddingBoxInset.horizontal(), 0},
 		padding: padding,
 	}
@@ -291,7 +292,7 @@ func (t *tree) grid(n *node, in input) output {
 		n.grid.mirror = borderBox.w
 	}
 	area := oofArea{size: borderBox.sub(paddingBoxInset.sum()), offset: point{paddingBoxInset.l, paddingBoxInset.t}}
-	if isScrollContainer(st) {
+	if paddedOverflow(st) {
 		overflow = overflow.union(rect{r: padding.r, b: padding.b})
 	}
 	port := borderBox.sub(border.sum()).sub(size{g.x, g.y})
