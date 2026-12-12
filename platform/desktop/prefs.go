@@ -1,12 +1,15 @@
 package desktop
 
 // syncSystem records what the system decides as a frame begins: each
-// window's title bar, and the user's preferences.
+// window's title bar, the user's preferences, what the system's
+// notifications say, and whether the display is kept awake.
 func (d *driver) syncSystem() {
 	for _, n := range d.natives {
 		n.syncTitleBar()
 	}
 	d.syncPreferences()
+	d.notes.sync(d.scripted)
+	d.awake.sync(d.scripted, len(d.natives) > 0)
 }
 
 // syncPreferences keeps the World's preferences as the system has them,

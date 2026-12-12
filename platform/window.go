@@ -201,6 +201,7 @@ type Window struct {
 	capture     string
 	closing     bool
 	titleBar    TitleBarArea
+	dialogs     []*FileDialog
 }
 
 // TitleBarArea is what the system keeps of a window's title bar once the

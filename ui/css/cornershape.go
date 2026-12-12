@@ -13,7 +13,7 @@ import (
 // infinity, bevel 0, scoop -1, notch -infinity). A corner computes to
 // superellipse(K), and moves as Chrome moves it: by the point where the
 // curve meets the corner's diagonal, half of the corner's size at K = 0.
-// Nothing draws the shapes yet.
+// Only square is drawn: a corner of no radius. The others are drawn round.
 
 const (
 	kwSuperellipse = "superellipse"

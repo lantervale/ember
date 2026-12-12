@@ -18,6 +18,7 @@ const (
 // keeps the list; the format is Shot's.
 var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 	{Out: "01-getting-started/hello-cube.png", Run: "./examples/01-hello-cube", Frame: 60},
+	{Out: "03-windows/files.png", Run: "./examples/11-files"},
 	{Out: "03-windows/map.png", Run: "./examples/10-multi-window", Window: 2},
 	{Out: "03-windows/scene.png", Run: "./examples/10-multi-window"},
 	{Out: "03-windows/window.png", Run: "./examples/09-window"},
