@@ -479,6 +479,14 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	if isSizingKeyword(sizeStyle) {
 		return t.minContentContributionCached(it, a, area, area)
 	}
+	// a keyword minimum is the content size it names, whatever tracks the item spans
+	switch minStyle.Kind {
+	case style.MinContent, style.FitContent:
+		return t.minContentContributionCached(it, a, area, area)
+	case style.MaxContent:
+		return t.maxContentContributionCached(it, a, area, area)
+	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch:
+	}
 	if v := resolveMinSize(st, area.or(size{})).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
 		return v
 	}
