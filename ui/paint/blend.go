@@ -175,6 +175,11 @@ func ellipticRadii(st *style.Computed, size geom.Vec2) [4]geom.Vec2 {
 	for i := range r {
 		r[i] = r[i].Scale(f)
 	}
+	for i, square := range squareCorners(st) {
+		if square {
+			r[i] = geom.Vec2{}
+		}
+	}
 	return r
 }
 
