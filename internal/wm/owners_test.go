@@ -100,3 +100,32 @@ func TestAClosedWindowOrAHiddenOwnerOwnsNothing(t *testing.T) {
 		t.Fatal("a closed window's owners are dropped")
 	}
 }
+
+func TestAnOwnerSparingTheKeysLeavesThemToTheProgram(t *testing.T) {
+	w := world.New().AddPlugins(Plugin{})
+	main := platform.NewWindow()
+	a, page := world.NewBasic(), world.NewBasic()
+	w.AddEntities(main, a, page)
+
+	OwnSparingKeys(w, main, page)
+	w.RunFrames(1)
+
+	in := main.Input()
+	if !in.PointerCaptured() || in.KeyboardCaptured() {
+		t.Fatal("the pointer is captured, the keyboard left to the program")
+	}
+	if Takes(w, main, a) || !Takes(w, main, page) {
+		t.Fatal("the owner still takes the input among the UI layers")
+	}
+	Own(w, main, a)
+	if !in.KeyboardCaptured() {
+		t.Fatal("an owner on top that keeps the keys captures them")
+	}
+	Release(w, main, a)
+	Release(w, main, page)
+	Own(w, main, page)
+	w.RunFrames(2)
+	if !in.KeyboardCaptured() {
+		t.Fatal("owning again without sparing captures the keys")
+	}
+}

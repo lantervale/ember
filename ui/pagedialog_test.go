@@ -107,3 +107,31 @@ func TestCallerClosesHoldsForOneShowing(t *testing.T) {
 
 	assert.False(t, l.doc.Open(dlg))
 }
+
+// A modal its caller closes leaves the window's keys to the program,
+// which reads them to hand them to the page's scripts; a modal of ui's
+// own captures them.
+func TestAModalTheCallerClosesLeavesTheKeysToTheProgram(t *testing.T) {
+	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	l := liveDoc(t, dlg)
+	in := l.win.Input()
+	l.doc.ShowModal(dlg, ui.CallerCloses())
+	l.frames(2)
+
+	in.SetKey(input.KeyA, true)
+	l.w.RunFrames(1)
+	heard := in.Pressed(input.KeyA)
+	captured := in.KeyboardCaptured()
+	in.SetKey(input.KeyA, false)
+	l.frames(1)
+
+	assert.True(t, heard, "the program reads the key")
+	assert.False(t, captured)
+	assert.True(t, in.PointerCaptured(), "the dialog still owns the pointer")
+
+	l.doc.Close(dlg, "")
+	l.doc.ShowModal(dlg)
+	l.frames(2)
+
+	assert.True(t, in.KeyboardCaptured(), "shown for ui to close, it takes the keys")
+}
