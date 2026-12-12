@@ -112,6 +112,38 @@ func TestStickySkipsTheAxesAScrollerClips(t *testing.T) {
 	assert.Equal(t, float32(10), at.Y-from.Y, "top from the outer scroller, past the clipped inner one")
 }
 
+// TestStickyBottomHoldsInAReversedScroller scrolls a column-reverse flex scroller
+// to its start, above its scrollport: the sticky box with bottom: 0 stays at the
+// bottom of the scrollport, its containing block reaching up to the scroll start.
+func TestStickyBottomHoldsInAReversedScroller(t *testing.T) {
+	sticky := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.Block
+		st.Position = style.Sticky
+		st.Inset.Bottom = style.Px(0)
+		st.Size.Width = style.Px(50)
+		st.MinSize.Height = style.Px(50)
+	})
+	tall := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.Block
+		st.MinSize.Height = style.Px(400)
+	})
+	sc := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.FlexDisplay
+		st.Direction = style.ColumnReverse
+		st.Position = style.Relative
+		st.Size = style.Size[style.Length]{Width: style.Px(100), Height: style.Px(100)}
+		st.Overflow = style.Size[style.Overflow]{Width: style.Visible, Height: style.Scroll}
+		st.ScrollbarNone = true
+		st.ScrollbarWidth = 0
+	}, sticky, tall)
+	dom.Data(sc).Scroll = geom.V2(0, -400)
+
+	tr := lay(el(dom.Div, block, sc), 400)
+
+	assert.Equal(t, geom.V2(0, -350), tr.Of[sc].Scroll, "clamped to the scroll start")
+	assert.Equal(t, geom.Rect{X: 0, Y: 50, W: 50, H: 50}, tr.Of[sticky].Rect(), "at the bottom of the scrollport")
+}
+
 // TestAStickyBoxTooTallForItsInsetsKeepsTheStartOne holds a 200px sticky box with
 // top: 20px and bottom: 0 in a 100px scroller: both insets cannot hold, and the top
 // one wins at every scroll offset, as Chrome.

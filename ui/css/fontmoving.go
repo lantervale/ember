@@ -1,8 +1,6 @@
 package css
 
 import (
-	"strings"
-
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -45,15 +43,7 @@ func lineHeightText(s *style.Computed) string {
 // fontFamilyText is font-family while it moves: each name bare where it
 // is one identifier, quoted otherwise.
 func fontFamilyText(s *style.Computed) string {
-	names := make([]string, len(s.Font.Family))
-	for i, name := range s.Font.Family {
-		names[i] = name
-		if !isIdentifier(name) {
-			names[i] = Token{Kind: String, Text: name}.String()
-		}
-	}
-
-	return strings.Join(names, ", ")
+	return FontFamily(s.Font.Family)
 }
 
 // fontCapsText is font-variant-caps while it moves: its keyword.

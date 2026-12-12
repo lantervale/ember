@@ -367,12 +367,13 @@ func fontShorthand(f style.Font) string {
 		b.WriteString("italic ")
 	}
 	fmt.Fprintf(&b, "%g %s", f.Weight, px(f.Size))
-	for i, family := range f.Family {
+	for i, entry := range f.Family {
 		sep := ", "
 		if i == 0 {
 			sep = " "
 		}
-		if !genericFamily(family) {
+		family, quoted := style.FamilyName(entry)
+		if quoted || !genericFamily(family) {
 			family = strconv.Quote(family)
 		}
 		b.WriteString(sep + family)

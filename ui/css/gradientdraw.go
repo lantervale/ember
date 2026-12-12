@@ -7,16 +7,23 @@ import (
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
-// mixedSteps is how many stops are put between two stops of a gradient
-// interpolating in a space of its own, so that the blend in sRGB between
-// them stays close to the space's.
-const mixedSteps = 16
+// mixedSteps is how many even stretches the line of a gradient
+// interpolating in a space of its own is cut into: a stop mixed in that
+// space at each cut, the GPU blending the rest in sRGB. The cuts fall on
+// the whole line, not between each two stops, so a stop added on the
+// gradient's path leaves the others' colours as they were, as Chrome's
+// own blend does.
+const mixedSteps = 64
 
-// mixedStops are stops as a gradient interpolating by method draws them:
-// stops mixed in its space put between each two, the GPU blending the
-// rest in sRGB. With no method, legacy colours blend in sRGB and stops
-// left as they are; others mix in Oklab, CSS's default for them.
-func mixedStops(stops []style.Stop, method *interpolation, legacy bool) []style.Stop {
+// pairSteps is how many stops are put between two stops whose positions
+// are not of one unit, where the line has no single length to cut.
+const pairSteps = 16
+
+// mixedStops are stops as a gradient interpolating by method draws them,
+// written their colours as written, one a stop, mixed unclipped. With no
+// method, legacy colours blend in sRGB and stops are left as they are;
+// others mix in Oklab, CSS's default for them.
+func mixedStops(stops []style.Stop, written []colour, method *interpolation, legacy bool) []style.Stop {
 	if method == nil && !legacy {
 		method = &interpolation{space: fnOklab}
 	}
@@ -24,21 +31,109 @@ func mixedStops(stops []style.Stop, method *interpolation, legacy bool) []style.
 	if !ok || len(stops) < 2 {
 		return stops
 	}
-	placed := placeStops(stops)
-	hue := max(slices.Index(hueMethods, method.hue), 0)
 
-	out := []style.Stop{placed[0]}
-	for i := 1; i < len(placed); i++ {
-		from, to := placed[i-1], placed[i]
-		for step := 1; step < mixedSteps; step++ {
-			t := float64(step) / mixedSteps
-			mixed := mixPair(colourOfLinear(from.Color), colourOfLinear(to.Color), t, sp, hue)
-			at := lerpStopAt(from.At, to.At, float32(t))
-			out = append(out, style.Stop{Color: linearOf(mixed), At: at, Placed: true})
-		}
-		out = append(out, to)
+	m := stopMixer{
+		placed:  placeStops(stops),
+		written: written,
+		sp:      sp,
+		hue:     max(slices.Index(hueMethods, method.hue), 0),
 	}
+	if !oneUnit(m.placed) {
+		return m.betweenPairs()
+	}
+	return m.onGrid()
+}
+
+// stopMixer mixes the colours of placed stops, as written, in a space by
+// a hue method.
+type stopMixer struct {
+	placed  []style.Stop
+	written []colour
+	sp      space
+	hue     int
+}
+
+// at is the colour t of the way from stop i to stop j, mixed in the space.
+func (m stopMixer) at(i, j int, t float32) style.Stop {
+	a := m.placed[i]
+	b := m.placed[j]
+	mixed := mixPair(m.written[i], m.written[j], float64(t), m.sp, m.hue)
+
+	return style.Stop{
+		Color:  linearOf(mixed),
+		At:     lerpStopAt(a.At, b.At, t),
+		Placed: true,
+	}
+}
+
+// onGrid is the stops with the line's mixedSteps cuts put between them,
+// each cut that falls on no stop mixed from the two stops round it.
+func (m stopMixer) onGrid() []style.Stop {
+	first := m.placed[0]
+	last := m.placed[len(m.placed)-1]
+	start := scalar(first.At)
+	end := scalar(last.At)
+	if end <= start {
+		return m.placed
+	}
+
+	out := make([]style.Stop, 0, len(m.placed)+mixedSteps)
+	next := 0
+	for step := 1; step < mixedSteps; step++ {
+		u := float32(step) / mixedSteps
+		pos := start + (end-start)*u
+		for next < len(m.placed) && scalar(m.placed[next].At) <= pos {
+			out = append(out, m.placed[next])
+			next++
+		}
+		if scalar(m.placed[next-1].At) == pos {
+			continue
+		}
+		a := scalar(m.placed[next-1].At)
+		b := scalar(m.placed[next].At)
+		t := (pos - a) / (b - a)
+		out = append(out, m.at(next-1, next, t))
+	}
+	out = append(out, m.placed[next:]...)
+
 	return out
+}
+
+// betweenPairs is the stops with pairSteps stops mixed between each two.
+func (m stopMixer) betweenPairs() []style.Stop {
+	out := []style.Stop{m.placed[0]}
+	for i := 1; i < len(m.placed); i++ {
+		for step := 1; step < pairSteps; step++ {
+			t := float32(step) / pairSteps
+			out = append(out, m.at(i-1, i, t))
+		}
+		out = append(out, m.placed[i])
+	}
+
+	return out
+}
+
+// oneUnit reports whether every stop is placed in percentages alone or
+// in pixels alone, so that their positions compare.
+func oneUnit(stops []style.Stop) bool {
+	percentages := stops[0].At.IsPercent
+	for _, s := range stops {
+		if s.At.IsPercent != percentages {
+			return false
+		}
+		if percentages && s.At.Px != 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// scalar is a stop's position in its one unit.
+func scalar(at style.Length) float32 {
+	if at.IsPercent {
+		return at.Percent
+	}
+	return at.Px
 }
 
 // methodSpace is the space a method mixes in, false for none and for

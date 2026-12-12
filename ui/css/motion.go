@@ -3,6 +3,7 @@ package css
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/style"
@@ -58,7 +59,7 @@ func offsetPath(x *ctx, v []Component) style.OffsetPath {
 }
 
 // readOffsetPath reads none, a ray() and a box in either order, or
-// what clip-path takes; a url() is refused, as clip-path refuses one.
+// what clip-path takes but a url(), which is refused.
 func readOffsetPath(x *ctx, v []Component) (style.OffsetPath, error) {
 	var p style.OffsetPath
 	rayAt := -1
@@ -70,6 +71,9 @@ func readOffsetPath(x *ctx, v []Component) (style.OffsetPath, error) {
 	if rayAt < 0 {
 		if filledPath(v) {
 			return p, errors.New("offset-path: path() takes no fill rule here")
+		}
+		if slices.ContainsFunc(v, func(c Component) bool { return urlTerm(c) == nil }) {
+			return p, errors.New("offset-path: url() is not supported; use a basic shape")
 		}
 		shape, err := readClipPath(x, v)
 		if err != nil {

@@ -10,6 +10,9 @@ type Dialog struct {
 	// Layer orders modal dialogs in the top layer: the one shown modal
 	// last is the highest.
 	Layer uint64
+	// CallerCloses leaves its closing to whoever showed it: Back is not
+	// the dialog's.
+	CallerCloses bool
 }
 
 var layers atomic.Uint64 //nolint:gochecknoglobals // the one count that orders every dialog shown
@@ -31,7 +34,7 @@ func (d *Dialog) Close(value string) Events {
 	return Closed
 }
 
-func (d *Dialog) Handles(i Intent) bool { return i == Back && d.Open && d.Modal }
+func (d *Dialog) Handles(i Intent) bool { return i == Back && d.Open && d.Modal && !d.CallerCloses }
 
 func (d *Dialog) Do(i Intent) Events {
 	if !d.Handles(i) {

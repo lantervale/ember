@@ -47,34 +47,26 @@ type barEntry struct {
 	windows bool
 }
 
-// chosen is what choosing an entry does: run a model item, or press a
-// chord into the window in front.
+// chosen is what choosing an entry does: run a model item, or, for an
+// item with a role and no action of its own, press its chord into the
+// window in front.
 type chosen struct {
 	item  *menu.Item
 	chord menu.Chord
 	press bool
 }
 
-// editTitle is the title of a program's Edit menu.
-const editTitle = "Edit"
-
 // macBar is the macOS menu bar of a program named app showing program, its
-// menus or nil: the program's menu, the program's menus, a standard Edit
-// menu when it has none of its own, and the Window menu.
+// menus or nil: the program's menu, the menus of menu.Bar, the standard
+// Edit menu among them, and the Window menu.
 func macBar(app string, program *menu.Menu) []barEntry {
 	bar := []barEntry{appMenu(app)}
-	hasEdit := false
-	if program != nil {
-		for _, it := range program.Items() {
-			if it.Submenu() == nil {
-				continue
-			}
-			hasEdit = hasEdit || it.Title() == editTitle
-			bar = append(bar, barEntry{title: it.Title(), submenu: entriesOf(it.Submenu().Items())})
+	for _, it := range menu.Bar(program) {
+		entry := barEntry{
+			title:   it.Title(),
+			submenu: entriesOf(it.Submenu().Items()),
 		}
-	}
-	if !hasEdit {
-		bar = append(bar, editMenu())
+		bar = append(bar, entry)
 	}
 	window := barEntry{
 		title:   "Window",
@@ -104,34 +96,9 @@ func appMenu(app string) barEntry {
 	return barEntry{title: app, submenu: items}
 }
 
-// editMenu is the standard Edit menu, its items pressing their chords into
-// the window in front, so ember's text fields do what they do for the keys.
-func editMenu() barEntry {
-	items := []barEntry{
-		pressing("Undo", input.KeyZ, menu.Primary),
-		pressing("Redo", input.KeyZ, menu.Primary|menu.Shift),
-		{separator: true},
-		pressing("Cut", input.KeyX, menu.Primary),
-		pressing("Copy", input.KeyC, menu.Primary),
-		pressing("Paste", input.KeyV, menu.Primary),
-		pressing("Select All", input.KeyA, menu.Primary),
-	}
-
-	return barEntry{title: editTitle, submenu: items}
-}
-
 // standard is an entry sending selector, AppKit's own action.
 func standard(title, selector, key string, mods uint) barEntry {
 	return barEntry{title: title, selector: selector, key: key, mods: mods}
-}
-
-// pressing is an entry pressing key with mods into the window in front.
-func pressing(title string, key input.Key, mods menu.Mods) barEntry {
-	chord := menu.Chord{Key: key, Mods: mods}
-	entry := barEntry{title: title, chosen: chosen{chord: chord, press: true}}
-	entry.key, entry.mods = equivalentOf(chord)
-
-	return entry
 }
 
 // entriesOf are the entries of a menu's items, its submenus within.
@@ -150,6 +117,8 @@ func entriesOf(items []*menu.Item) []barEntry {
 		}
 		if chord, ok := it.Shortcut(); ok {
 			entry.key, entry.mods = equivalentOf(chord)
+			entry.chosen.chord = chord
+			entry.chosen.press = it.Role() != menu.NoRole
 		}
 		if sub := it.Submenu(); sub != nil {
 			entry.submenu = entriesOf(sub.Items())
