@@ -27,6 +27,10 @@ type Feed interface {
 	// keyboard as the UI's for the rest of this frame and all of the next.
 	CapturePointer()
 	CaptureKeyboard()
+	// SetPointerLocked records whether the window locks the pointer. The
+	// frame after a change reads no movement, whatever jump the pointer
+	// made as it was locked or given back.
+	SetPointerLocked(on bool)
 	// CaptureKeys and CaptureGamepadButtons mark only these keys
 	// (input.Key) or pad buttons (input.GamepadButton) as the UI's, for
 	// the rest of this frame and all of the next: a focused menu takes

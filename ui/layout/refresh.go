@@ -240,7 +240,9 @@ func stickyPort(sc *box.Box, horizontal bool) span {
 }
 
 // stickyBlock is parent's content box along one axis, the box a sticky child stays in;
-// when parent is the scroll container sc it sticks to, it reaches over all it scrolls.
+// when parent is the scroll container sc it sticks to, it reaches over all it scrolls,
+// from its scroll start: a column-reverse flex scroller's content begins above its
+// scrollport.
 func stickyBlock(parent, sc *box.Box, horizontal bool) span {
 	at := flowAt(parent)
 	p := scrollport(sc)
@@ -251,6 +253,7 @@ func stickyBlock(parent, sc *box.Box, horizontal bool) span {
 			at.X + parent.Size.X - parent.Border.Right - parent.Padding.Right,
 		}
 		if own {
+			s.start = at.X + p.X + sc.ScrollStart.X + parent.Padding.Left
 			s.end = at.X + p.X + max(sc.Content.X, p.W) - parent.Padding.Right
 		}
 		return s
@@ -260,6 +263,7 @@ func stickyBlock(parent, sc *box.Box, horizontal bool) span {
 		at.Y + parent.Size.Y - parent.Border.Bottom - parent.Padding.Bottom,
 	}
 	if own {
+		s.start = at.Y + p.Y + sc.ScrollStart.Y + parent.Padding.Top
 		s.end = at.Y + p.Y + max(sc.Content.Y, p.H) - parent.Padding.Bottom
 	}
 	return s

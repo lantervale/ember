@@ -181,8 +181,13 @@ func rangesOf(runes []rune) []Range {
 // sans-serif when none does.
 func (s *Set) contextOf(f style.Font) fallbackContext {
 	cx := fallbackContext{locale: localeOf(f.Lang), bold: f.Weight >= 600, italic: f.Italic}
-	for _, name := range f.Family {
-		switch strings.ToLower(name) {
+	for _, entry := range f.Family {
+		name, quoted := style.FamilyName(entry)
+		generic := strings.ToLower(name)
+		if quoted {
+			generic = ""
+		}
+		switch generic {
 		case "serif":
 			cx.class = classSerif
 			return cx

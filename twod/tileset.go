@@ -267,10 +267,10 @@ func (t *Tileset) draw(
 	at = at.Add(t.offset.Scale(k))
 	dst, uv := geom.Rect{X: at.X, Y: at.Y, W: r.W * k, H: r.H * k}, tex.uv(r)
 	if f != 0 {
-		c.list.ImageCorners(dst, &tex.Texture, flipped(uv, f), tint)
+		c.list.RegionImageCorners(dst, &tex.Texture, flipped(uv, f), tint)
 		return
 	}
-	c.Image(dst, tex, uv, tint)
+	c.list.RegionImage(dst, &tex.Texture, uv, tint)
 }
 
 // sprite is tile id standing on the cell at origin, of size cell, as a

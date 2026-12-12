@@ -1,6 +1,18 @@
 # Windows
 
-A window is an entity like any other, made with `platform.NewWindow`. A game can open as many as it needs, each with its own cameras and UI, and can follow what the user chose on their system: light or dark, reduced motion, contrast, languages. It can ask the user for files through the system's dialogs, and receive the files and links the system hands it ([Dialogs and files](03-dialogs-and-files.md)). It can show the user notifications of the system, too ([Notifications](05-notifications.md)).
+A window is an entity like any other, made with `platform.NewWindow`. A game can open as many as it needs, each with its own cameras and UI, and can follow what the user chose on their system: light or dark, reduced motion, contrast, languages.
+
+This chapter goes from the window to what the system gives around it:
+
+| Page | What it covers |
+|---|---|
+| [A window](01-a-window.md) | one window: size, fullscreen, its own title bar, keeping the display awake, what a crash leaves |
+| [Multiple windows](02-multiple-windows.md) | several windows, each with its cameras and UI |
+| [Dialogs and files](03-dialogs-and-files.md) | the system's Open and Save dialogs, and the files and links it hands the program |
+| [Menus](04-menus.md) | one description of the menus, shown by each system |
+| [Notifications](05-notifications.md) | notifications of the system |
+| [The tray and the Dock](06-tray-and-dock.md) | an icon near the clock, and the program's icon in the Dock |
+| [What each system gives](07-what-each-system-gives.md) | every feature of the chapter, by macOS, Windows and Linux |
 
 ## How windows behave
 

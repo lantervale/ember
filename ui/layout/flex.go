@@ -218,6 +218,7 @@ type flexConstants struct {
 	scrollbarGutter         point
 	gutter                  rect
 	isScrollContainer       bool
+	paddedOverflow          bool
 	gap                     size
 	alignItems              style.Align
 	alignContent            alignment
@@ -521,6 +522,7 @@ func (t *tree) flexConstants(n *node, known size, knownIsDefinite bools, parent 
 		scrollbarGutter:         gutter,
 		gutter:                  ge,
 		isScrollContainer:       isScrollContainer(st),
+		paddedOverflow:          paddedOverflow(st),
 		gap:                     size{resolveOrZero(st.Gap.Width, gapBasis.w), resolveOrZero(st.Gap.Height, gapBasis.h)},
 		alignItems:              normalToStretch(st.AlignItems),
 		alignContent:            alignContent,
@@ -1770,6 +1772,7 @@ func (t *tree) flexFinalPass(lines []*flexLine, c *flexConstants) rect {
 	d := c.dir
 	container := overflowContainer{
 		scroll:   c.isScrollContainer,
+		padded:   c.paddedOverflow,
 		size:     c.containerSize.sub(c.border.sum()).sub(size{c.scrollbarGutter.x, c.scrollbarGutter.y}),
 		reversed: c.scrollOriginReversed(),
 		padding:  c.padding,

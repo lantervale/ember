@@ -40,8 +40,12 @@ func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 			return parts, p.warns
 		}
 		start := at.offset(p.peek().Pos)
+		first := p.i
 		p.sheet = &Sheet{Name: name, browser: p.browser, from: from, origin: p.origin}
 		p.item(scope{})
+		if brace, opens := blockOf(p.toks[first:p.i]); opens {
+			p.sheet.block = at.offset(brace.Pos) - start
+		}
 		p.sheet.text = strings.TrimSpace(at.src[start:at.offset(p.peek().Pos)])
 		parts = append(parts, p.sheet)
 	}
@@ -68,9 +72,47 @@ func (c *cursor) offset(pos Pos) int {
 	return c.i
 }
 
+// blockOf is the token opening the block of a rule's tokens toks: the
+// first { outside any parentheses or brackets. False for a rule
+// without a block.
+func blockOf(toks []Token) (Token, bool) {
+	depth := 0
+	for _, t := range toks {
+		opens := t.Kind == Function || t.Kind == LParen || t.Kind == LBracket
+		closes := t.Kind == RParen || t.Kind == RBracket
+		if opens {
+			depth++
+		}
+		if closes {
+			depth--
+		}
+		if t.Kind == LBrace && depth == 0 {
+			return t, true
+		}
+	}
+	return Token{}, false
+}
+
 // Text is the text of a sheet ParseRules read: its one rule, as it was
 // written.
 func (s *Sheet) Text() string { return s.text }
+
+// Written is Text with the rule's selectors as CSSOM writes them, each
+// Selector's String joined by ", ": what a script reads as the rule's
+// selectorText. An at-rule, and a rule with rules nested in it, are
+// written as they were.
+func (s *Sheet) Written() string {
+	plain := len(s.Rules) == 1 && s.block > 0 && !strings.HasPrefix(s.text, "@")
+	if !plain {
+		return s.text
+	}
+	written := make([]string, len(s.Rules[0].Selectors))
+	for i, sel := range s.Rules[0].Selectors {
+		written[i] = sel.String()
+	}
+
+	return strings.Join(written, ", ") + " " + s.text[s.block:]
+}
 
 // nestedFrom is r in a sheet that holds its sheet's nests base places
 // further on.

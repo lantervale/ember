@@ -1,7 +1,6 @@
 package css //nolint:testpackage // reads computed styles off dom with the package's test helpers
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/style"
@@ -71,8 +70,8 @@ func TestClipPathRefusesWhatChromeDoes(t *testing.T) {
 		}
 	}
 	_, warns := Parse("t.css", "div { clip-path: url(#clip) }")
-	if len(warns) != 1 || !strings.Contains(warns[0].Error(), "url() is not supported") {
-		t.Errorf("url(): %v", warns)
+	if len(warns) != 0 {
+		t.Errorf("url(): %v, want it taken", warns)
 	}
 }
 

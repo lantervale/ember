@@ -170,6 +170,16 @@ type Compound struct {
 	text    string
 }
 
+// written is the compound as CSSOM writes it: as its parts were written,
+// but for a universal selector alone before a pseudo-element, which is
+// left out, as the one before another simple selector is.
+func (c Compound) written(beforePseudoElement bool) string {
+	if beforePseudoElement && c.text == "*" {
+		return ""
+	}
+	return c.text
+}
+
 // Selector is a complex selector: compounds joined by combinators, read
 // left to right; Combinators[i] joins Compounds[i] and Compounds[i+1].
 type Selector struct {
@@ -204,7 +214,7 @@ func (s Selector) String() string {
 		if i > 0 {
 			b.WriteString(s.Combinators[i-1].String())
 		}
-		b.WriteString(c.text)
+		b.WriteString(c.written(i == len(s.Compounds)-1 && s.PseudoElement != ""))
 	}
 	if s.PseudoElement != "" {
 		b.WriteString("::" + s.PseudoElement)
@@ -1045,23 +1055,11 @@ func (c *Compound) specificity() Specificity {
 func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	var c Compound
 	written := slices.Clone(cs)
-	i, unknown := typeNamespace(cs)
-	if i < len(cs) {
-		switch t := cs[i]; {
-		case t.Kind == Ident:
-			tag, ok := dom.TagNamed(asciiLower(t.Text))
-			if !ok {
-				unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
-				unknown.unmatched = true
-			}
-			c.Tag = tag
-			i++
-		case t.Kind == Delim && t.Text == "*":
-			i++
-		case t.Kind == Delim && t.Text == "|":
-			return c, 0, selErr(t, "a namespace without a name after it")
-		}
+	typeEnd, universal, unknown := c.typeSelector(cs)
+	if unknown != nil && !unknown.unmatched {
+		return c, 0, unknown
 	}
+	i := typeEnd
 	for i < len(cs) {
 		t := cs[i]
 		switch {
@@ -1089,6 +1087,7 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			}
 			unknown = cmp.Or(unknown, err)
 			c.Attrs = append(c.Attrs, a)
+			written[i] = attrWritten(t, a)
 			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
 			return c, 0, selErr(t, "a type selector must come first in a compound")
@@ -1096,12 +1095,89 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			if i == 0 {
 				return c, 0, selErr(t, "unexpected %q in selector", t.String())
 			}
-			c.text = join(written[:i])
+			c.text = compoundText(written[:i], typeEnd, universal)
 			return c, i, unknown
 		}
 	}
-	c.text = join(written[:i])
+	c.text = compoundText(written[:i], typeEnd, universal)
 	return c, i, unknown
+}
+
+// typeSelector reads the type selector cs starts with, its namespace
+// too, into c: where it ends, whether it is the universal selector, and
+// the error for an element ui has none of, unmatched, or a namespace
+// without a name after it.
+func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
+	i, unknown := typeNamespace(cs)
+	if i >= len(cs) {
+		return i, false, unknown
+	}
+	switch t := cs[i]; {
+	case t.Kind == Ident:
+		tag, ok := dom.TagNamed(asciiLower(t.Text))
+		if !ok {
+			unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
+			unknown.unmatched = true
+		}
+		c.Tag = tag
+		return i + 1, false, unknown
+	case t.Kind == Delim && t.Text == "*":
+		return i + 1, true, unknown
+	case t.Kind == Delim && t.Text == "|":
+		return 0, false, selErr(t, "a namespace without a name after it")
+	}
+	return i, false, unknown
+}
+
+// attrWritten is the attribute selector b, read as a, as CSSOM writes
+// it: its name, its matcher and its value in double quotes, then its
+// flag; one of no namespace, [|att], is written without the bar, one of
+// any namespace, [*|att], with its star.
+func attrWritten(b Component, a Attr) Component {
+	text := a.Name
+	if anyNamespace(trim(b.Args)) {
+		text = "*|" + text
+	}
+	if a.HasValue {
+		op := string(a.Op) + "="
+		if a.Op == '=' {
+			op = "="
+		}
+		text += op + inQuotes(a.Value)
+	}
+	if a.Fold {
+		text += " i"
+	}
+	b.Args = []Component{{Token: Token{Kind: Ident, Text: text}}}
+	return b
+}
+
+// anyNamespace reports whether the attribute selector's parts v start
+// with *|, the namespace prefix matching any.
+func anyNamespace(v []Component) bool {
+	if len(v) < 3 {
+		return false
+	}
+	star := v[0].Kind == Delim && v[0].Text == "*"
+	bar := v[1].Kind == Delim && v[1].Text == "|"
+	return star && bar
+}
+
+// inQuotes is s as a CSS string in double quotes, its quotes and
+// backslashes escaped.
+func inQuotes(s string) string {
+	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s)
+	return `"` + escaped + `"`
+}
+
+// compoundText is a compound as CSSOM writes it from its parts, written,
+// whose type selector ends at typeEnd: a universal one is left out
+// before other simple selectors, *|* and * alike.
+func compoundText(written []Component, typeEnd int, universal bool) string {
+	if universal && typeEnd < len(written) {
+		return join(written[typeEnd:])
+	}
+	return join(written)
 }
 
 // isNth reports whether kind is :nth-child() or one of its kin.
@@ -1118,10 +1194,49 @@ func isNth(kind pseudoKind) bool {
 // from after, as a selector is written back: as written but for
 // :nth-child() and its kin.
 func pseudoWritten(after Component, p pseudo) Component {
-	if !isNth(p.kind) {
-		return after
+	switch {
+	case isNth(p.kind):
+		return nthWritten(after, p)
+	case after.Kind == Function && p.sels != nil && listsSelectors(p.kind):
+		return listWritten(after, p)
 	}
-	return nthWritten(after, p)
+	return after
+}
+
+// listsSelectors reports whether kind is a pseudo-class given selectors,
+// which CSSOM writes from them: :is(), :where(), :not() and :has().
+func listsSelectors(kind pseudoKind) bool {
+	return kind == pseudoIs || kind == pseudoWhere || kind == pseudoNot || kind == pseudoHas
+}
+
+// listWritten is the function fn of :is() or its kin as a selector is
+// written back: its name in lower case, its selectors each written and
+// joined by ", "; :has()'s relative selectors without their scope.
+func listWritten(fn Component, p pseudo) Component {
+	written := make([]string, len(p.sels))
+	for i, sel := range p.sels {
+		if p.kind == pseudoHas {
+			written[i] = relativeText(sel)
+		} else {
+			written[i] = sel.String()
+		}
+	}
+	argument := Component{Token: Token{Kind: Ident, Text: strings.Join(written, ", ")}}
+	fn.Text = asciiLower(fn.Text)
+	fn.Args = []Component{argument}
+	return fn
+}
+
+// relativeText is a relative selector of :has() as CSSOM writes it: its
+// leading combinator, then the selector after its scope, "> a" for
+// "> a" and "a" for a descendant.
+func relativeText(sel Selector) string {
+	rest := Selector{Compounds: sel.Compounds[1:], Combinators: sel.Combinators[1:], PseudoElement: sel.PseudoElement}
+	lead := strings.TrimSpace(sel.Combinators[0].String())
+	if lead == "" {
+		return rest.String()
+	}
+	return lead + " " + rest.String()
 }
 
 // nthWritten is the function fn of :nth-child() or its kin as a selector
@@ -1210,8 +1325,69 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		// matching nothing: no field is filled in, and an element is never
 		// inactive, only its ::selection
 		return pseudo{kind: pseudoVisited}, 2, nil
+	case hostClass, hasSlottedClass:
+		// matching nothing: ui has no shadow trees, so no host and no slot
+		return pseudo{kind: pseudoVisited}, 2, nil
 	}
 	return pseudo{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
+}
+
+// The pseudo-classes of custom states and shadow trees.
+const (
+	stateClass       = "state"
+	hostClass        = "host"
+	hostContextClass = "host-context"
+	hasSlottedClass  = "has-slotted"
+)
+
+// shadowPseudo reads :state(), :host(), :host-context() and
+// :has-slotted(), the pseudo-classes of custom states and shadow trees:
+// read as a browser reads them, since a page's sheet names them, they
+// match nothing, ui having neither. :state() takes one identifier,
+// :host() and :host-context() one compound selector, :has-slotted() a
+// list of them.
+func shadowPseudo(t Component, name string) (pseudo, int, *SelectorError) {
+	args := trim(t.Args)
+	if len(args) == 0 {
+		return pseudo{}, 0, selErr(t, ":%s() is empty", name)
+	}
+	if name == stateClass {
+		if len(args) != 1 || args[0].Kind != Ident {
+			return pseudo{}, 0, selErr(t, ":state() takes one identifier")
+		}
+		return pseudo{kind: pseudoVisited}, 2, nil
+	}
+	sels, err := parseSelectors(args)
+	if err != nil && !err.unmatched {
+		return pseudo{}, 0, err
+	}
+	single := name != hasSlottedClass
+	if single && len(sels) != 1 {
+		return pseudo{}, 0, selErr(t, ":%s() takes one compound selector", name)
+	}
+	for _, sel := range sels {
+		if sel.PseudoElement != "" || len(sel.Compounds) != 1 || single && !compoundWithin(sel.Compounds[0]) {
+			return pseudo{}, 0, selErr(t, ":%s() takes compound selectors", name)
+		}
+	}
+	return pseudo{kind: pseudoVisited}, 2, nil
+}
+
+// compoundWithin reports whether the pseudo-classes of c hold compound
+// selectors alone, as :host()'s argument must: a forgiving :is() or
+// :where() may hold a complex one, which it drops, a :not() may not.
+func compoundWithin(c Compound) bool {
+	for _, p := range c.pseudos {
+		if p.kind == pseudoIs || p.kind == pseudoWhere {
+			continue
+		}
+		for _, sel := range p.sels {
+			if len(sel.Compounds) != 1 || !compoundWithin(sel.Compounds[0]) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // pseudoFunction reads the pseudo-class a function after ':' is.
@@ -1248,6 +1424,8 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 			return pseudo{}, 0, selErr(t, ":heading() takes integers, separated by commas")
 		}
 		return pseudo{kind: pseudoHeading, levels: levels}, 2, nil
+	case stateClass, hostClass, hostContextClass, hasSlottedClass:
+		return shadowPseudo(t, name)
 	case "not":
 	default:
 		return pseudo{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)

@@ -61,3 +61,35 @@ func TestAnNthSelectorIsWrittenWithItsArgumentInItsShortestForm(t *testing.T) {
 		t.Error("li:nth-child(+ 1n) is read")
 	}
 }
+
+func TestASelectorIsWrittenAsCSSOMWritesIt(t *testing.T) {
+	for src, want := range map[string]string{
+		"*::part(foo):hover":          "::part(foo):hover",
+		"*|*:has(*)":                  ":has(*)",
+		"*:has( > a , ~ b.c )":        ":has(> a, ~ b.c)",
+		"*.a":                         ".a",
+		"*":                           "*",
+		"* > *":                       "* > *",
+		":is(div )":                   ":is(div)",
+		":IS(ul,ol,.list) > [hidden]": ":is(ul, ol, .list) > [hidden]",
+		":where(:hover,:focus)":       ":where(:hover, :focus)",
+		"button:not( :disabled,.x )":  "button:not(:disabled, .x)",
+		".a.b ~ .c.d:is(span.e + .f, .g.h > .i.j .k)": ".a.b ~ .c.d:is(span.e + .f, .g.h > .i.j .k)",
+		"[att=val]":                    `[att="val"]`,
+		"a[hreflang|='en']":            `a[hreflang|="en"]`,
+		"[att~=val][x^=y][z$=w][q*=r]": `[att~="val"][x^="y"][z$="w"][q*="r"]`,
+		"[|att]":                       "[att]",
+		"[*|att=x]":                    `[*|att="x"]`,
+		`[A="x" I]`:                    `[a="x" i]`,
+		`[data-x="a\"b\\c"]`:           `[data-x="a\"b\\c"]`,
+	} {
+		sels, err := ParseSelectors(src)
+		if err != nil || len(sels) != 1 {
+			t.Errorf("%q: %v", src, err)
+			continue
+		}
+		if got := sels[0].String(); got != want {
+			t.Errorf("%q is written %q, want %q", src, got, want)
+		}
+	}
+}

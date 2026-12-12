@@ -136,14 +136,26 @@ func (s *Sheet) Text() string {
 }
 
 // Rules are the sheet's top-level rules as CSS, in order: each style
-// rule, and each at-rule with what it holds.
+// rule, its selectors written as CSSOM writes them (what a script reads
+// as selectorText) and its block as written, and each at-rule with what
+// it holds, as written.
 func (s *Sheet) Rules() []string {
 	s.byRule()
 	out := make([]string, len(s.rules))
 	for i, r := range s.rules {
-		out[i] = r.Text()
+		out[i] = r.Written()
 	}
 	return out
+}
+
+// Rule is the one rule i of Rules, as Rules writes it; "" for an i out
+// of range. It costs that rule alone, where Rules costs them all.
+func (s *Sheet) Rule(i int) string {
+	s.byRule()
+	if i < 0 || i >= len(s.rules) {
+		return ""
+	}
+	return s.rules[i].Written()
 }
 
 // ErrNoRule is the error of InsertRule and DeleteRule for a place that
