@@ -90,7 +90,7 @@ var (
 		propOpacity: true, "fill-opacity": true, "stroke-opacity": true, "flood-opacity": true, "stop-opacity": true,
 	}
 	wholeNumbered = map[string]bool{
-		"z-index": true, propOrder: true, "orphans": true, "widows": true, propColumnCount: true,
+		propZIndex: true, propOrder: true, propOrphans: true, propWidows: true, propColumnCount: true,
 	}
 )
 

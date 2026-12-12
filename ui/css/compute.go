@@ -2136,7 +2136,7 @@ var props = func() map[string]prop {
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
-		"z-index": {
+		propZIndex: {
 			set: func(x *ctx, v []Component) {
 				x.c.ZAuto = isWord(v[0], "auto")
 				x.c.ZIndex = 0
@@ -2249,9 +2249,9 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
 		"-webkit-box-ordinal-group": field(func(c *style.Computed) *int { return &c.BoxOrdinal },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
-		"orphans": field(func(c *style.Computed) *int { return &c.Orphans },
+		propOrphans: field(func(c *style.Computed) *int { return &c.Orphans },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
-		"widows": field(func(c *style.Computed) *int { return &c.Widows },
+		propWidows: field(func(c *style.Computed) *int { return &c.Widows },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
