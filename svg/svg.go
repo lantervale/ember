@@ -117,6 +117,11 @@ type Picture struct {
 
 	width, height       float64
 	hasWidth, hasHeight bool
+	// background is the root's background colour, painted under the
+	// picture over its whole viewport, as a browser paints a standalone
+	// document's; hasBackground when the root gives one.
+	background    color.NRGBA
+	hasBackground bool
 	unsupported         []string
 	currentColor        color.NRGBA
 	// transform is the root's, about the viewport's centre in CSS pixels.
