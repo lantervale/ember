@@ -105,9 +105,15 @@ func compares(op string, a, b float64) bool {
 	return a == b
 }
 
-// sideDim is a side's value with its custom properties replaced: a
-// calculation of one type with nothing left to resolve, in the units u.
+// sideDim is a side's value with its custom properties replaced: one
+// value of one type, a number, a dimension, a percentage or a math
+// function, with nothing left to resolve, in the units u. A sum outside
+// calc() is none, `--x + 1` with --x: 5 being `5 + 1`.
 func sideDim(side []Component, u *Units) (Dim, bool) {
+	side = trim(side)
+	if len(side) != 1 {
+		return Dim{}, false
+	}
 	d, err := dimOf(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: side})
 	if err != nil {
 		return Dim{}, false
@@ -125,7 +131,8 @@ func sideDim(side []Component, u *Units) (Dim, bool) {
 }
 
 // withCustomProperties is side with each --name replaced by what lookup
-// gives it, false where one is unknown or a CSS-wide keyword stands alone.
+// gives it, in a math function's arguments too, false where one is
+// unknown or a CSS-wide keyword stands alone.
 func withCustomProperties(side []Component, lookup func(string) ([]Component, bool)) ([]Component, bool) {
 	side = trim(side)
 	if len(side) == 1 && side[0].Kind == Ident && cssWide(side[0].Text) {
@@ -150,6 +157,13 @@ func withCustomProperties(side []Component, lookup func(string) ([]Component, bo
 				return nil, false
 			}
 			out = append(out, v...)
+		case c.Kind == Function:
+			args, ok := withCustomProperties(c.Args, lookup)
+			if !ok {
+				return nil, false
+			}
+			c.Args = args
+			out = append(out, c)
 		default:
 			out = append(out, c)
 		}
