@@ -17,7 +17,8 @@ type gridItem struct {
 	rowIndexes, columnIndexes lineSpan
 
 	// turnedBaseline is set on an orthogonal item whose blocks flow against its column:
-	// its justify-self's first baseline is its column's last, and its last the first.
+	// aligned with others, its justify-self's first baseline is its column's last, and its
+	// last the first.
 	turnedBaseline bool
 
 	crossesFlexibleRow, crossesFlexibleColumn   bool
@@ -69,14 +70,20 @@ func newGridItem(n *node, alignItems, justifyItems style.Align, order int) *grid
 	if n.across && justify.Baseline() {
 		_, turned = frameOfGrid(n).from(frameOfGrid(n.parent), horizontal)
 	}
-	if turned {
-		justify = oppositeBaseline(justify)
-	}
 
 	return &gridItem{
 		node: n, st: st, sourceOrder: order, alignSelf: self, justifySelf: justify, turnedBaseline: turned,
 		baseline: none, lastBaseline: none, minContentCache: noSize, minimumCache: noSize, maxContentCache: noSize,
 	}
+}
+
+// justifyAligned is the item's justify-self, the other baseline when it shares one
+// turned against its column.
+func (it *gridItem) justifyAligned() style.Align {
+	if it.turnedBaseline && it.baselineAlignedIn(horizontal) {
+		return oppositeBaseline(it.justifySelf)
+	}
+	return it.justifySelf
 }
 
 // oppositeBaseline is the last baseline for the first, and the first for the last.
@@ -117,7 +124,8 @@ func (it *gridItem) baselineAligned() bool { return it.baselineAlignedIn(vertica
 func (it *gridItem) baselineAlignedIn(a axis) bool {
 	if a == horizontal {
 		m := it.st.Margin
-		return it.justifySelf.Baseline() && m.Left.Kind != style.Auto && m.Right.Kind != style.Auto
+		cyclic := hasPercent(it.st.Size.Width) && (it.crossesIntrinsicColumn || it.crossesFlexibleColumn)
+		return it.justifySelf.Baseline() && m.Left.Kind != style.Auto && m.Right.Kind != style.Auto && !cyclic
 	}
 	cyclic := hasPercent(it.st.Size.Height) && (it.crossesIntrinsicRow || it.crossesFlexibleRow)
 	return it.alignSelf.Baseline() && !it.hasAutoBlockMargin() && !cyclic && !it.subgrid[vertical]
@@ -133,7 +141,7 @@ func (it *gridItem) sharesItsGrids() bool {
 // lastIn reports whether the item aligns on its last baseline in a.
 func (it *gridItem) lastIn(a axis) bool {
 	if a == horizontal {
-		return it.justifySelf == style.AlignLastBaseline
+		return it.justifySelf == style.AlignLastBaseline != it.turnedBaseline
 	}
 	return it.alignSelf == style.AlignLastBaseline
 }

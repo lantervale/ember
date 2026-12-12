@@ -38,3 +38,26 @@ func TestAVerticalRLItemAlignsItsFirstBaselineAsItsColumnsLast(t *testing.T) {
 	assert.InDelta(t, 0, w.Border.X-g.Border.X, 0.01)
 	assert.InDelta(t, g.Border.X+g.Border.W, r.Border.X+r.Border.W, 0.01)
 }
+
+// An item whose percentage width its intrinsic column depends on aligns on no baseline
+// there, as Chrome's in WPT's grid-self-baseline-not-applied-if-sizing-cyclic-dependency-001:
+// turned or not, it falls back to its column's start.
+func TestACyclicWidthItemAlignsOnNoBaselineInItsColumn(t *testing.T) {
+	sized := ui.Div(ui.Style("writing-mode: vertical-rl; width: 50px; grid-row: 1"))
+	cyclic := ui.Div(ui.Style("writing-mode: vertical-rl; width: 200%; grid-row: 2"))
+	grid := ui.Div(
+		ui.Style("display: grid; float: left; grid-template-rows: 100px 100px; justify-items: baseline"),
+		sized,
+		cyclic,
+	)
+	d := ui.NewDocument(ui.BrowserSheets())
+	d.Body().Append(grid)
+	d.Layout(geom.V2(800, 600))
+
+	g, ok := d.BoxesOf(grid)
+	require.True(t, ok)
+	c, ok := d.BoxesOf(cyclic)
+	require.True(t, ok)
+	assert.InDelta(t, 0, c.Border.X-g.Border.X, 0.01)
+	assert.InDelta(t, 100, c.Border.W, 0.01)
+}
