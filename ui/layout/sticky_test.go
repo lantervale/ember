@@ -194,3 +194,17 @@ func TestAStickyBoxTooWideForItsInsetsKeepsItsContainersStartOne(t *testing.T) {
 	assert.Equal(t, float32(200), tr.Of[wide].Pos.X-tr.Of[wide].Sticky.X, "between the pads, from the right")
 	assert.Equal(t, float32(80), tr.Of[wide].Pos.X, "held by its right inset")
 }
+
+// TestNestedStickyBoxesCountTheOuterOnesMove sticks a box inside a sticky box: once
+// both stick, the inner one stands 10px below the outer one's top, its insets' difference,
+// not its own full move again, and it never leaves the stuck outer box.
+func TestNestedStickyBoxesCountTheOuterOnesMove(t *testing.T) {
+	inner := blockOf(50, stickyTop(60))
+	outer := blockOf(100, stickyTop(50), inner)
+	sc := scrollBox(400, blockOf(300, nil), outer, blockOf(600, nil))
+
+	tr := lay(el(dom.Div, block, sc), 400)
+
+	assert.Equal(t, float32(450), tr.Of[outer].Pos.Y, "stuck 50px under the scrollport's top")
+	assert.Equal(t, float32(10), tr.Of[inner].Pos.Y, "stuck 60px under it: 10px into the outer box")
+}
