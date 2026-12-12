@@ -139,13 +139,27 @@ func scrollport(b *box.Box) geom.Rect {
 }
 
 // clampScroll is a scroll container's kept offset within its scrollable overflow beyond
-// the scrollport; anything else does not scroll.
+// the scrollport; anything else does not scroll, nor does an axis the container clips.
 func clampScroll(b *box.Box) geom.Vec2 {
 	if b.Style == nil || !isScrollContainer(b.Style) || b.Style.Display == style.DisplayNone {
 		return geom.Vec2{}
 	}
 	port := scrollport(b)
-	return box.ClampScroll(dom.Data(b.Node).Scroll, b.ScrollStart, b.Content, geom.V2(port.W, port.H))
+	off := box.ClampScroll(dom.Data(b.Node).Scroll, b.ScrollStart, b.Content, geom.V2(port.W, port.H))
+
+	return stilled(off, b.ScrollStart, b.Style)
+}
+
+// stilled is off with each axis st does not scroll along held at its start: a scroll
+// container with overflow: clip on one axis scrolls nothing there, as Chrome.
+func stilled(off, start geom.Vec2, st *style.Computed) geom.Vec2 {
+	if !scrollContainer(st.Overflow.Width) {
+		off.X = start.X
+	}
+	if !scrollContainer(st.Overflow.Height) {
+		off.Y = start.Y
+	}
+	return off
 }
 
 // flowAt is a box's border box top-left in the root's space as the flow placed it, before
@@ -159,56 +173,107 @@ func flowAt(b *box.Box) geom.Vec2 {
 }
 
 // stickyOffset is how far a sticky box moves from its place in the flow to keep its insets
-// from the edges of its nearest scroll container's scrollport (the root's box when there
-// is none), without leaving its parent's content box; a table cell's, the table's, its
-// row and row group being no containing block.
+// from the edges of its nearest scroll container's scrollport, found along each axis (the
+// root's box when there is none, and a container that clips an axis counts for the other
+// alone), without leaving its parent's content box; a table cell's, the table's, its row
+// and row group being no containing block.
 func stickyOffset(b *box.Box) geom.Vec2 {
 	parent := b.Parent
 	if parent == nil {
 		return geom.Vec2{}
 	}
-	sc := parent
-	for sc.Parent != nil && (sc.Style == nil || !isScrollContainer(sc.Style)) {
-		sc = sc.Parent
-	}
-	scAt := flowAt(sc)
-	p := scrollport(sc)
-	port := rect{l: scAt.X + p.X + sc.Scroll.X, t: scAt.Y + p.Y + sc.Scroll.Y}
-	port.r, port.b = port.l+p.W, port.t+p.H
-
 	if b.Style != nil && b.Style.TablePart == style.TableCell {
 		for parent.Parent != nil && (parent.Style == nil || !parent.Style.Table) {
 			parent = parent.Parent
 		}
 	}
-	pAt := flowAt(parent)
-	cb := rect{
-		l: pAt.X + parent.Border.Left + parent.Padding.Left,
-		t: pAt.Y + parent.Border.Top + parent.Padding.Top,
-		r: pAt.X + parent.Size.X - parent.Border.Right - parent.Padding.Right,
-		b: pAt.Y + parent.Size.Y - parent.Border.Bottom - parent.Padding.Bottom,
-	}
-	if parent == sc && sc.Parent != nil {
-		cb.r = pAt.X + p.X + max(sc.Content.X, p.W) - parent.Padding.Right
-		cb.b = pAt.Y + p.Y + max(sc.Content.Y, p.H) - parent.Padding.Bottom
-	}
 	at := flowAt(b)
-	el := rect{l: at.X, t: at.Y, r: at.X + b.Size.X, b: at.Y + b.Size.Y}
 	m := b.Margin
 	inset := b.Style.Inset
-	axis := func(start, end, cbStart, cbEnd, marginStart, marginEnd, portStart,
-		portEnd, portLen float32, insetStart, insetEnd style.Length) float32 {
-		d := float32(0)
-		if v := resolve(insetStart, portLen); some(v) && start < portStart+v {
-			d = min(portStart+v-start, max(cbEnd-marginEnd-end, 0))
-		}
-		if v := resolve(insetEnd, portLen); some(v) && end+d > portEnd-v {
-			d = max(portEnd-v-end, min(cbStart+marginStart-start, 0))
-		}
-		return d
+
+	across := nearestScroller(b.Parent, overflowAcross)
+	x := stickyAxis(
+		span{at.X, at.X + b.Size.X},
+		stickyBlock(parent, across, true),
+		stickyPort(across, true),
+		m.Left, m.Right,
+		inset.Left, inset.Right,
+	)
+	down := nearestScroller(b.Parent, overflowDown)
+	y := stickyAxis(
+		span{at.Y, at.Y + b.Size.Y},
+		stickyBlock(parent, down, false),
+		stickyPort(down, false),
+		m.Top, m.Bottom,
+		inset.Top, inset.Bottom,
+	)
+
+	return geom.Vec2{X: x, Y: y}
+}
+
+func overflowAcross(st *style.Computed) style.Overflow { return st.Overflow.Width }
+
+func overflowDown(st *style.Computed) style.Overflow { return st.Overflow.Height }
+
+// nearestScroller is the nearest box, from b up, that scrolls along the axis overflow
+// reads, the root's when none does.
+func nearestScroller(b *box.Box, overflow func(*style.Computed) style.Overflow) *box.Box {
+	sc := b
+	for sc.Parent != nil && (sc.Style == nil || !scrollContainer(overflow(sc.Style))) {
+		sc = sc.Parent
 	}
-	return geom.Vec2{
-		X: axis(el.l, el.r, cb.l, cb.r, m.Left, m.Right, port.l, port.r, p.W, inset.Left, inset.Right),
-		Y: axis(el.t, el.b, cb.t, cb.b, m.Top, m.Bottom, port.t, port.b, p.H, inset.Top, inset.Bottom),
+	return sc
+}
+
+// stickyPort is sc's scrollport along one axis, scrolled where it is.
+func stickyPort(sc *box.Box, horizontal bool) span {
+	at := flowAt(sc)
+	p := scrollport(sc)
+	if horizontal {
+		start := at.X + p.X + sc.Scroll.X
+		return span{start, start + p.W}
 	}
+	start := at.Y + p.Y + sc.Scroll.Y
+	return span{start, start + p.H}
+}
+
+// stickyBlock is parent's content box along one axis, the box a sticky child stays in;
+// when parent is the scroll container sc it sticks to, it reaches over all it scrolls.
+func stickyBlock(parent, sc *box.Box, horizontal bool) span {
+	at := flowAt(parent)
+	p := scrollport(sc)
+	own := parent == sc && sc.Parent != nil
+	if horizontal {
+		s := span{
+			at.X + parent.Border.Left + parent.Padding.Left,
+			at.X + parent.Size.X - parent.Border.Right - parent.Padding.Right,
+		}
+		if own {
+			s.end = at.X + p.X + max(sc.Content.X, p.W) - parent.Padding.Right
+		}
+		return s
+	}
+	s := span{
+		at.Y + parent.Border.Top + parent.Padding.Top,
+		at.Y + parent.Size.Y - parent.Border.Bottom - parent.Padding.Bottom,
+	}
+	if own {
+		s.end = at.Y + p.Y + max(sc.Content.Y, p.H) - parent.Padding.Bottom
+	}
+	return s
+}
+
+// stickyAxis is how far a sticky box moves along one axis: el is its border box, cb its
+// containing block and port the scrollport it sticks to, with its margins and insets on
+// that axis.
+func stickyAxis(el, cb, port span, marginStart, marginEnd float32, insetStart, insetEnd style.Length) float32 {
+	length := port.end - port.start
+	d := float32(0)
+	if v := resolve(insetStart, length); some(v) && el.start < port.start+v {
+		d = min(port.start+v-el.start, max(cb.end-marginEnd-el.end, 0))
+	}
+	if v := resolve(insetEnd, length); some(v) && el.end+d > port.end-v {
+		d = max(port.end-v-el.end, min(cb.start+marginStart-el.start, 0))
+	}
+	return d
 }
