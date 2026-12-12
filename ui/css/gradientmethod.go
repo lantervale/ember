@@ -223,6 +223,9 @@ func (x *ctx) computedImages(v []Component) string {
 		if isCrossFade(layer[0]) {
 			written[i] = x.canonicalCrossFade(layer[0])
 		}
+		if isImageFunction(layer[0]) {
+			written[i] = x.canonicalImageFunction(layer[0])
+		}
 	}
 	return strings.Join(written, ", ")
 }

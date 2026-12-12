@@ -1494,9 +1494,22 @@ type Image struct {
 	// Fades are a cross-fade()'s pictures, in order, none for any other
 	// image.
 	Fades []Fade
+	// Fallback is the colour an image() shows while its picture is not
+	// there, as a gradient of that one colour; nil for none.
+	Fallback *Gradient
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
+}
+
+// Solid is a picture of one colour: a linear gradient from c to c, drawn
+// and tiled as any gradient, with no size of its own.
+func Solid(c color.Color) *Gradient {
+	return &Gradient{
+		Kind:  LinearGradient,
+		Angle: 180,
+		Stops: []Stop{{Color: c}, {Color: c}},
+	}
 }
 
 // Gradient is a linear-gradient(), a conic-gradient() or a
