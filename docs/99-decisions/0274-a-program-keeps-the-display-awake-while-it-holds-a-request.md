@@ -1,4 +1,4 @@
-# 0273. A program keeps the display awake while it holds a request
+# 0274. A program keeps the display awake while it holds a request
 
 - Status: Accepted
 - Date: 2026-12-12

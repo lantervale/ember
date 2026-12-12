@@ -68,7 +68,7 @@ w.AddEntity(awake)
 awake.SetHeld(false) // the menu: the display may sleep again
 ```
 
-The reason is what the system shows a user who asks why the display stays on (`pmset -g assertions` on macOS). Letting it go, removing it, closing the last window and the program ending each give the display back. Only macOS keeps it awake for now; elsewhere, and in a test, a hidden run or a capture, a `KeepAwake` changes nothing ([decision 0273](../99-decisions/0273-a-program-keeps-the-display-awake-while-it-holds-a-request.md)).
+The reason is what the system shows a user who asks why the display stays on (`pmset -g assertions` on macOS). Letting it go, removing it, closing the last window and the program ending each give the display back. Only macOS keeps it awake for now; elsewhere, and in a test, a hidden run or a capture, a `KeepAwake` changes nothing ([decision 0274](../99-decisions/0274-a-program-keeps-the-display-awake-while-it-holds-a-request.md)).
 
 ## When it fails
 
