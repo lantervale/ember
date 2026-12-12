@@ -69,7 +69,7 @@ summary::marker {
   text-transform: none;
 }
 [hidden] { display: none; }
-[dir]:dir(ltr), bdi:dir(ltr) { direction: ltr; }
+[dir]:dir(ltr), bdi:dir(ltr), input[type=tel i]:dir(ltr) { direction: ltr; }
 [dir]:dir(rtl), bdi:dir(rtl) { direction: rtl; }
 address, blockquote, center, div, figure, figcaption, footer, form, header, hr, legend, main, p, pre, search,
 article, aside, nav, section, hgroup, h1, h2, h3, h4, h5, h6, summary, ul, ol, menu, li, dl, dt, dd, table, caption,
