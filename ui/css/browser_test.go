@@ -31,7 +31,7 @@ func TestSupportsAppliesWhereUISupportsWhatItAsks(t *testing.T) {
 		"(display: grid) and (not (display: inline-grid))": false,
 		"selector(a > b)":                                  true,
 		"selector(a:has(b))":                               true,
-		"selector(a:state(open))":                          false,
+		"selector(a:state(open))":                          true,
 		"selector(::-moz-x)":                               false,
 		"selector(::-webkit-foo)":                          false,
 		"font-tech(color-COLRv1)":                          true,

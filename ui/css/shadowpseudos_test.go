@@ -1,0 +1,38 @@
+package css_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/css"
+)
+
+// The pseudo-classes of shadow trees and custom states, which ui has
+// none of, are read as a browser reads them, and match nothing.
+func TestShadowTreePseudoClassesAreReadAndMatchNothing(t *testing.T) {
+	for src, want := range map[string]string{
+		":state(--foo)":                         ":state(--foo)",
+		"input[type=\"foo\"]:state(checked)":    "input[type=\"foo\"]:state(checked)",
+		"p::part(inner):state(bar)::before":     "p::part(inner):state(bar)::before",
+		":has-slotted":                          ":has-slotted",
+		":has-slotted(bar)":                     ":has-slotted(bar)",
+		":has-slotted(.class, :not(.x))":        ":has-slotted(.class, :not(.x))",
+		":has-slotted(foo) + :has-slotted(bar)": ":has-slotted(foo) + :has-slotted(bar)",
+		":not(:has-slotted(foo))":               ":not(:has-slotted(foo))",
+		":host(:is(.a, .b+.c, .d))":             ":host(:is(.a, .b+.c, .d))",
+		":host-context(.dark) p":                ":host-context(.dark) p",
+	} {
+		sels, err := css.ParseSelectors(src)
+		require.NoError(t, err, src)
+		require.Len(t, sels, 1, src)
+		assert.Equal(t, want, sels[0].String(), src)
+	}
+	for _, src := range []string{":state(", ":state()", ":state(a b)", ":state(0)", ":has-slotted()", ":has-slotted(0)",
+		":has-slotted(div > span)", ":host(.a, .b)", ":host(div .a)", ":host(:not(.a .b))", "my-input::after:state(foo)"} {
+		if _, err := css.ParseSelectors(src); err == nil {
+			t.Errorf("%q is read", src)
+		}
+	}
+}
