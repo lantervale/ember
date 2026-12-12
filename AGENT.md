@@ -19,6 +19,7 @@ go run ./examples/07-fixed-step     # fixed step: FixedUpdate runs at the same r
 go run ./examples/08-time           # the World's clock: time scale, pause, and Alpha to draw between fixed steps
 go run ./examples/09-window         # one window: options for its title, size, resizing and fullscreen
 go run ./examples/10-multi-window   # windows are entities, each with its own camera and UI
+go run ./examples/12-menus          # a program's own menus from platform/menu: the macOS top bar, kit.MenuBarOf in the window elsewhere; Edit merged, Save greyed, Wrap checked
 go run ./examples/15-ui-elements    # UI elements as entities: a panel, labels, buttons and their clicks
 go run ./examples/16-layout         # a fluid menu: Fill, Expand, Padding and Gap
 go run ./examples/17-controls       # checks, sliders, progress bars and text inputs, and their events
