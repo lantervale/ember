@@ -292,7 +292,7 @@ func (p *painter) maskBoxImage(e entry, st *style.Computed) {
 // border box, the border's widths b times its numbers.
 func outsets(w style.Sides[style.ImageWidth], b style.Sides[float32]) style.Sides[float32] {
 	side := func(iw style.ImageWidth, border float32) float32 {
-		if iw.Kind == style.WidthLength {
+		if iw.Kind == style.WidthLength || iw.Kind == style.WidthMixed {
 			return iw.V
 		}
 		return iw.V * border
