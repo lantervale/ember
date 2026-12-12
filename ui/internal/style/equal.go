@@ -344,7 +344,7 @@ func (l *Look) equal(o *Look) bool {
 func (i *Image) equal(o *Image) bool {
 	sameSource := i.Source == o.Source && i.Text == o.Text
 	return sameSource && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
-		slices.EqualFunc(i.Fades, o.Fades, Fade.equal)
+		sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
 }
 
 func (g *Gradient) equal(o *Gradient) bool {

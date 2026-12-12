@@ -17,7 +17,7 @@ type Fade struct {
 	Shared  bool
 }
 
-func (f Fade) equal(o Fade) bool {
+func (f *Fade) equal(o *Fade) bool {
 	return f.Source == o.Source && f.Gradient.equal(o.Gradient) && f.Text == o.Text && f.Color == o.Color &&
 		f.Colored == o.Colored && f.Share == o.Share && f.Shared == o.Shared
 }
