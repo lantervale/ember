@@ -339,7 +339,7 @@ func partTailOf(cs []Component) ([]Component, string) {
 		}
 		i += 2
 	}
-	return cs[:at+1], join(tail)
+	return cs[:at+1], selectorText(tail)
 }
 
 // partClass reports whether a ::part() may have the pseudo-class t names:
