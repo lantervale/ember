@@ -131,6 +131,8 @@ func (p Plugin) Build(w *world.World) {
 	}
 	w.AddView(d.sound)
 	w.AddView(&d.preferences)
+	d.awake.system = systemDisplay()
+	w.AddView(&d.awake.requests)
 	w.AddView(&d.windows).SetRunner(func(*world.World) error { return d.guard(d.run) })
 }
 
@@ -410,6 +412,9 @@ type driver struct {
 	waiting []waiting
 	gifFPS  int
 	gifs    map[*native]*capture.GIF
+
+	// awake keeps the display awake while the World holds a KeepAwake.
+	awake wakefulness
 }
 
 // scripts are the EMBER_CAPTURE_* scripts a run plays into its primary

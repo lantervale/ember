@@ -57,6 +57,19 @@ A ui screen calls neither method: it marks its header `app-region: drag` in its 
 
 Only macOS does this. Windows and Linux keep their title bar above the content, and a page in a browser has none: there the area is zero and the two methods do nothing, so the same header works everywhere without a branch. A hidden run reports zero too; a test sets an area with `win.SyncTitleBar(area)`. [light](https://github.com/lantervale/light), a small web browser built on ember, draws its tabs this way.
 
+## Keeping the display awake
+
+A game played with a gamepad touches neither keyboard nor mouse, so the display would dim and sleep in the middle of play. A `platform.KeepAwake` keeps it on while it is in the World, held, and the program has a window:
+
+```go
+awake := platform.NewKeepAwake("Playing")
+w.AddEntity(awake)
+
+awake.SetHeld(false) // the menu: the display may sleep again
+```
+
+The reason is what the system shows a user who asks why the display stays on (`pmset -g assertions` on macOS). Letting it go, removing it, closing the last window and the program ending each give the display back. Only macOS keeps it awake for now; elsewhere, and in a test, a hidden run or a capture, a `KeepAwake` changes nothing ([decision 0273](../99-decisions/0273-a-program-keeps-the-display-awake-while-it-holds-a-request.md)).
+
 ## When it fails
 
 If the window can't open, or a panic escapes a frame, ember writes a `crash.log`. A player who reports a crash or a wrong picture sends it, with the `errors.log` beside it.
