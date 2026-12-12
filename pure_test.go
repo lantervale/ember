@@ -11,7 +11,7 @@ import (
 // others, as AGENT.md lists them.
 var pure = []string{ //nolint:gochecknoglobals // the guarded list
 	"./render", "./scene", "./world", "./ui", "./twod", "./twod/light", "./camera", "./automation",
-	"./collide", "./nav", "./ease", "./audio", "./anim", "./gltf", "./svg",
+	"./collide", "./nav", "./ease", "./audio", "./anim", "./gltf", "./svg", "./platform/menu",
 }
 
 func TestThePurePackagesStayPureGo(t *testing.T) {
