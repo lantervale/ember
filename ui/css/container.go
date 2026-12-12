@@ -200,6 +200,9 @@ func (p *mediaParser) styleQuery(fn Component) mediaCond {
 // styleFeature reads --name or --name: value.
 func (p *mediaParser) styleFeature(at Component, args []Component) mediaCond {
 	toks := trim(args)
+	if q, ok := parseRangeQuery(toks); ok {
+		return mediaCond{op: mediaStyleRange, rng: q}
+	}
 	if len(toks) == 0 || toks[0].Kind != Ident || !strings.HasPrefix(toks[0].Text, "--") {
 		p.standardStyle = true
 		p.warn(at.Pos, "@container: style() reads custom properties alone, not %s; the condition never holds",
