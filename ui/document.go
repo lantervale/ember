@@ -589,6 +589,7 @@ func (d *Document) style() {
 			}
 			if m := d.machine(n); m != nil {
 				d.controls = append(d.controls, n)
+				d.followOpen(n, m)
 				d.sync(n, m)
 			}
 			if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {

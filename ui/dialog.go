@@ -22,17 +22,33 @@ func (d *Document) Show(n *Node) {
 	}
 }
 
+// ModalOption is an option of ShowModal.
+type ModalOption struct {
+	callerCloses bool
+}
+
+// CallerCloses leaves the dialog's closing to the caller, as a page's
+// script holds it: Escape and the pad's east button reach the page as
+// they do with no dialog open (BackPressed, or a focused field's OnKey),
+// and the dialog closes only by Close or its open attribute removed.
+func CallerCloses() ModalOption { return ModalOption{callerCloses: true} }
+
 // ShowModal opens the dialog n modal, as HTML's showModal: above the
 // page, which a backdrop covers and which takes neither the pointer nor
 // the focus, the focus moving to the dialog's element with autofocus,
 // else its first control, until it closes. A button with
-// formmethod="dialog" closes it with its value.
-func (d *Document) ShowModal(n *Node) {
+// formmethod="dialog" closes it with its value, and Escape or the pad's
+// east button with none, unless opts say CallerCloses.
+func (d *Document) ShowModal(n *Node, opts ...ModalOption) {
 	m, ok := d.machine(n).(*control.Dialog)
 	if !ok || m.Open && m.Modal {
 		return
 	}
 	m.ShowModal()
+	m.CallerCloses = false
+	for _, o := range opts {
+		m.CallerCloses = m.CallerCloses || o.callerCloses
+	}
 	d.modals = append(d.modals, n)
 	d.own()
 	d.focusing = n
@@ -67,6 +83,23 @@ func (d *Document) SetOpen(n *Node, on bool) {
 		m.SetOpen(on)
 		d.sync(n, m)
 	}
+}
+
+// followOpen follows a change a page's script made to the open attribute
+// of the dialog n since it was last synced: set, it opens n, not modal;
+// removed, it closes n without Closed, as HTML does.
+func (d *Document) followOpen(n *Node, m any) {
+	dialog, ok := m.(*control.Dialog)
+	if !ok || has(n, "open") == dialog.Open {
+		return
+	}
+	if !dialog.Open {
+		d.Show(n)
+		return
+	}
+	dialog.Open = false
+	dialog.Modal = false
+	d.closed(n, dialog)
 }
 
 // closed is the dialog n closed, by Close or Back: its focus trap ends.
