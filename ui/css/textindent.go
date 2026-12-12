@@ -91,8 +91,8 @@ func textIndentText(s *style.Computed) string {
 	return length + indentWords(s.IndentHanging, s.IndentEachLine)
 }
 
-// textIndentProp is text-indent: its length moves as lengths do when both
-// ends take the same keywords, and flips otherwise.
+// textIndentProp is text-indent: its length moves and adds as lengths do
+// when both ends take the same keywords, and flips otherwise.
 func textIndentProp() prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
@@ -122,6 +122,19 @@ func textIndentProp() prop {
 			equal: func(a, b *style.Computed) bool {
 				return a.TextIndent == b.TextIndent && a.IndentHanging == b.IndentHanging &&
 					a.IndentEachLine == b.IndentEachLine
+			},
+			add: func(dst, a, b *style.Computed, accumulate bool) bool {
+				if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
+					return false
+				}
+				sum, ok := anyLength.add(a.TextIndent, b.TextIndent, accumulate)
+				if !ok {
+					return false
+				}
+				dst.TextIndent = sum
+				dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
+
+				return true
 			},
 		},
 	}
