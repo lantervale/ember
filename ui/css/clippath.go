@@ -22,8 +22,14 @@ var shapeBoxes = map[string]style.ShapeBox{
 	"view-box": style.ShapeViewBox,
 }
 
+// The basic shapes of a path and of a polygon, as SVG names its shapes too.
+const (
+	fnPath    = "path"
+	fnPolygon = "polygon"
+)
+
 // checkClipPath takes none, a basic shape, a reference box, or a shape
-// and a box in either order. A url() to an SVG clipPath is refused.
+// and a box in either order, or a url() to an SVG clipPath.
 func checkClipPath(v []Component) error {
 	_, err := readClipPath(nil, v)
 	return err
@@ -66,8 +72,8 @@ func readClipPath(x *ctx, v []Component) (style.ClipPath, error) {
 				return c, fmt.Errorf("clip-path: unknown box %q", part.Text)
 			}
 			c.Box = b
-		case urlTerm(part) == nil:
-			return c, errors.New("clip-path: url() is not supported; use a basic shape")
+		case urlTerm(part) == nil && len(v) == 1:
+			return r.reference(part), nil
 		case part.Kind == Function && c.Shape == style.ShapeNone:
 			if err := r.shape(&c, part); err != nil {
 				return c, fmt.Errorf("clip-path: %s(): %w", strings.ToLower(part.Text), err)
@@ -100,10 +106,10 @@ func (r shapeReader) shape(c *style.ClipPath, f Component) error {
 	case kwEllipse:
 		c.Shape = style.ShapeEllipse
 		return r.ellipse(c, args, 2)
-	case "polygon":
+	case fnPolygon:
 		c.Shape = style.ShapePolygon
 		return r.polygon(c, args)
-	case "path":
+	case fnPath:
 		c.Shape = style.ShapePath
 		return r.path(c, args)
 	case "shape":
@@ -475,6 +481,9 @@ var shapeNames = map[style.ShapeKind]string{
 // clipPathValue is c as getComputedStyle writes it: its shape, then its
 // box when one is written.
 func clipPathValue(c style.ClipPath) string {
+	if c.Ref != "" {
+		return `url("` + c.Ref + `")`
+	}
 	if c.None() {
 		return kwNone
 	}
