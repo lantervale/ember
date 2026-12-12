@@ -1131,9 +1131,13 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 
 // attrWritten is the attribute selector b, read as a, as CSSOM writes
 // it: its name, its matcher and its value in double quotes, then its
-// flag; one of no namespace, [|att], is written without the bar.
+// flag; one of no namespace, [|att], is written without the bar, one of
+// any namespace, [*|att], with its star.
 func attrWritten(b Component, a Attr) Component {
 	text := a.Name
+	if anyNamespace(trim(b.Args)) {
+		text = "*|" + text
+	}
 	if a.HasValue {
 		op := string(a.Op) + "="
 		if a.Op == '=' {
@@ -1146,6 +1150,17 @@ func attrWritten(b Component, a Attr) Component {
 	}
 	b.Args = []Component{{Token: Token{Kind: Ident, Text: text}}}
 	return b
+}
+
+// anyNamespace reports whether the attribute selector's parts v start
+// with *|, the namespace prefix matching any.
+func anyNamespace(v []Component) bool {
+	if len(v) < 3 {
+		return false
+	}
+	star := v[0].Kind == Delim && v[0].Text == "*"
+	bar := v[1].Kind == Delim && v[1].Text == "|"
+	return star && bar
 }
 
 // inQuotes is s as a CSS string in double quotes, its quotes and
