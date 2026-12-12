@@ -242,6 +242,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0267 | [3D transform values are kept and drawn flattened](0267-3d-transform-values-are-kept-and-drawn-flattened.md) | rendering |
 | 0268 | [calc-size() widths are worked after their basis](0268-calc-size-widths-are-worked-after-their-basis.md) | api |
 | 0269 | [calc-size() is worked in every place a size is chosen](0269-calc-size-is-worked-in-every-place-a-size-is-chosen.md) | api |
+| 0270 | [A tile or a sheet frame is sampled inside itself](0270-a-tile-or-a-sheet-frame-is-sampled-inside-itself.md) | rendering |
 
 ## Writing one
 

@@ -108,7 +108,7 @@ clips := twod.NewAnimations().
 hero := twod.NewSprite(sheet, twod.Animate(clips), twod.Playing("walk"))
 hero.Play("hit") // a finished Once clip emits twod.AnimationFinished
 ```
-Still frames: `twod.Still(frames[3])` or `SetStill(f)`; part of a texture: `twod.Region(geom.Rect{...})`. `examples/20-sprite-sheet`.
+Still frames: `twod.Still(frames[3])` or `SetStill(f)`; part of a texture: `twod.Region(geom.Rect{...})`. `examples/20-sprite-sheet`. A frame or a region is sampled only inside itself, half a texel in, so at any sub-pixel position or zoom it shows nothing of its neighbours in the sheet (decision 0270); tiles too.
 
 ## Order, layers, a fixed HUD and a camera
 
