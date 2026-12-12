@@ -136,7 +136,8 @@ func TestMatches(t *testing.T) {
 func TestParseSelectorsErrors(t *testing.T) {
 	for _, src := range []string{"", "p,", ".", "p span > ", "p ~ ", "+ p", "[x^y]", "[x=y z]", "[x=y s i]", "[x^=]",
 		"[=y]", "[x=]", "p|span",
-		":hover()", ":not()", "p::nope", "p::before:hover", "p::before span", "p::after::before", "p:: before", "p.b#1x"} {
+		":hover()", ":not()", "p::nope", "p::before:hover", "p::before span", "p::after::before", "p:: before", "p.b#1x",
+		":not(::before)", "p:not(::highlight(foo))", ":not(.a, ::after)"} {
 		if _, err := ParseSelectors(src); err == nil {
 			t.Errorf("%q: no error", src)
 		}

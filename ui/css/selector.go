@@ -1500,6 +1500,11 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 		err.unmatched = false
 		return pseudo{}, 0, err
 	}
+	for _, s := range sels {
+		if s.PseudoElement != "" {
+			return pseudo{}, 0, selErr(t, "::%s in :not()", s.PseudoElement)
+		}
+	}
 	return pseudo{kind: pseudoNot, sels: sels}, 2, nil
 }
 
