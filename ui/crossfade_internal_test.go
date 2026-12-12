@@ -86,7 +86,8 @@ func TestAGeneratedCrossFadeOfShapesIsSizedAtItsFirstLayout(t *testing.T) {
 
 	before := dom.Data(box).Before
 	require.NotNil(t, before, "a ::before")
-	got := before.Box()
+	require.Len(t, before.Children(), 1, "its picture")
+	got := before.Children()[0].Box()
 
 	assert.Equal(t, geom.V2(375, 350), geom.V2(got.W, got.H), "the pictures' sizes weighted by their shares")
 	assert.Empty(t, d.Warnings())
