@@ -429,8 +429,10 @@ func (t *tree) performOOF(n *node, candidates []oofCandidate, area size, offset 
 	if len(candidates) == 0 {
 		return nil, nil, overflow
 	}
+	scrolls := scrollContainer(containerOverflow.Width) || scrollContainer(containerOverflow.Height)
 	container := overflowContainer{
-		scroll:   scrollContainer(containerOverflow.Width) || scrollContainer(containerOverflow.Height),
+		scroll:   scrolls,
+		padded:   scrolls,
 		size:     area,
 		reversed: reversed,
 	}

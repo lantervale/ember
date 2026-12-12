@@ -176,10 +176,21 @@ func computeAlignmentOffset(free float32, items int, gap float32, k style.Align,
 
 // overflowContainer is what a child's scrollable overflow contributes to.
 type overflowContainer struct {
-	scroll   bool
+	scroll bool
+	// padded is set for a scroller and for a box of layout containment:
+	// what its in-flow children hold open reaches past them by its end
+	// padding.
+	padded   bool
 	size     size
 	reversed [2]bool
 	padding  rect
+}
+
+// paddedOverflow reports a box whose scrollable overflow takes its end
+// padding past its in-flow content: a scroller, or one of layout
+// containment, as Chrome counts it.
+func paddedOverflow(st *style.Computed) bool {
+	return isScrollContainer(st) || st.Contain&style.ContainLayout != 0
 }
 
 // overflowContribution is what a child n of border box s at loc adds to
@@ -235,7 +246,7 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	// a transformed box overflows where its transform draws it, its margins left where
 	// it was laid out
 	transformed := n != nil && n.st.Transformed()
-	if !c.scroll || transformed {
+	if !c.padded || transformed {
 		return r
 	}
 	if c.reversed[0] {
@@ -269,7 +280,7 @@ func flatContribution(loc point, s size) rect {
 // transformed child holds only what it shows, and a child before the
 // scroller's start nothing.
 func inFlowBounds(n *node, flow point, s size, c overflowContainer, margin rect) rect {
-	if !c.scroll || n != nil && n.st.Transformed() {
+	if !c.padded || n != nil && n.st.Transformed() {
 		return rect{}
 	}
 	box := rect{l: flow.x, r: flow.x + s.w, t: flow.y, b: flow.y + s.h}

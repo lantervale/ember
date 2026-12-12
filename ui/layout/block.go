@@ -216,6 +216,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			res.overflow = rect{}
 			container := overflowContainer{
 				scroll:   isScrollContainer(st),
+				padded:   paddedOverflow(st),
 				size:     final.sub(rBorder.sum()).sub(gutter.sum()),
 				padding:  rPadding,
 				reversed: fromEnd(st),
@@ -294,7 +295,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	areaInset := rBorder.add(gutter)
 	out.oof = candidates
 	out.area = &oofArea{size: final.sub(areaInset.sum()), offset: point{areaInset.l, areaInset.t}}
-	if isScrollContainer(st) {
+	if paddedOverflow(st) {
 		res.overflow = res.overflow.union(rect{r: rPadding.r, b: rPadding.b})
 	}
 	out.overflow = finalizeOverflow(res.overflow,
@@ -609,8 +610,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	rInset, rBorder, rPadding rect, st *style.Computed, ownCollapse [2]bool, scroll bool,
 	ctx *blockContext, clamp clampIn) blockResult {
 	innerW := fmax(outerW-rInset.horizontal(), 0)
-	container := overflowContainer{scroll: scroll, size: size{innerW + rPadding.horizontal(), 0}, padding: rPadding,
-		reversed: fromEnd(st)}
+	container := overflowContainer{scroll: scroll, padded: scroll || paddedOverflow(st),
+		size: size{innerW + rPadding.horizontal(), 0}, padding: rPadding, reversed: fromEnd(st)}
 	percentH = mSub(percentH, rInset.vertical())
 	parent := size{innerW, percentH}
 	if ctx.root {
