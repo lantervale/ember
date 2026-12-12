@@ -176,15 +176,28 @@ func computeAlignmentOffset(free float32, items int, gap float32, k style.Align,
 
 // overflowContainer is what a child's scrollable overflow contributes to.
 type overflowContainer struct {
-	scroll   bool
+	scroll bool
+	// padded is set for a scroller and for a box of layout containment:
+	// what its in-flow children hold open reaches past them by its end
+	// padding.
+	padded   bool
 	size     size
 	reversed [2]bool
 	padding  rect
 }
 
+// paddedOverflow reports a box whose scrollable overflow takes its end
+// padding past its in-flow content: a scroller, or one of layout
+// containment, as Chrome counts it.
+func paddedOverflow(st *style.Computed) bool {
+	return isScrollContainer(st) || st.Contain&style.ContainLayout != 0
+}
+
 // overflowContribution is what a child n of border box s at loc adds to
 // its container's scrollable overflow: its box and, where it lets it
-// show, its own overflow, turned by its transforms.
+// show, its own overflow, turned by its transforms. A box left flat by
+// that, with no width or no height, adds its own box alone outside a
+// scroller, whose in-flow bounds count it.
 func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	overflow style.Size[style.Overflow], n *node, c overflowContainer, margin rect) rect {
 	childOverflow = rect{
@@ -202,7 +215,10 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		endH = fmax(s.h, childOverflow.b)
 	}
 	if endW <= 0 || endH <= 0 {
-		return rect{}
+		if c.scroll {
+			return rect{}
+		}
+		return flatContribution(loc, s)
 	}
 	startX, startY := float32(0), float32(0)
 	if propX {
@@ -230,7 +246,7 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	// a transformed box overflows where its transform draws it, its margins left where
 	// it was laid out
 	transformed := n != nil && n.st.Transformed()
-	if !c.scroll || transformed {
+	if !c.padded || transformed {
 		return r
 	}
 	if c.reversed[0] {
@@ -246,6 +262,17 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	return r
 }
 
+// flatContribution is what a flat box, with no width or no height, adds
+// to its container's scrollable overflow: as far as it reaches, as
+// Chrome counts it, nothing for a box with neither.
+func flatContribution(loc point, s size) rect {
+	if s.w <= 0 && s.h <= 0 {
+		return rect{}
+	}
+
+	return rect{l: loc.x, r: loc.x + fmax(s.w, 0), t: loc.y, b: loc.y + fmax(s.h, 0)}
+}
+
 // inFlowBounds is what an in-flow child n of border box s, which the flow
 // put at flow before any relative offset, holds open in a scroller c: its
 // margin box there with the scroller's end padding past it, whatever its
@@ -253,7 +280,7 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 // transformed child holds only what it shows, and a child before the
 // scroller's start nothing.
 func inFlowBounds(n *node, flow point, s size, c overflowContainer, margin rect) rect {
-	if !c.scroll || n != nil && n.st.Transformed() {
+	if !c.padded || n != nil && n.st.Transformed() {
 		return rect{}
 	}
 	box := rect{l: flow.x, r: flow.x + s.w, t: flow.y, b: flow.y + s.h}

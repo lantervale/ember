@@ -36,6 +36,13 @@ type anchorsOf struct {
 	// hidden is set when the default anchor is clipped out of sight by
 	// what scrolls or clips it below the containing block.
 	hidden bool
+	// shift is how far the default anchor's drawn box stands from where
+	// the flow put it by the sticky offsets of it and its ancestors below
+	// the containing block. The anchored box is drawn that far from where
+	// its layout counts in scrollable overflow; the scroll an anchor
+	// followed counts, as Chrome lays the box out again once a scroll
+	// ends.
+	shift geom.Vec2
 }
 
 func (a *anchorsOf) equal(o *anchorsOf) bool {
@@ -43,7 +50,7 @@ func (a *anchorsOf) equal(o *anchorsOf) bool {
 		return a == o
 	}
 	return maps.Equal(a.named, o.named) && a.def == o.def && a.hasDef == o.hasDef && a.hidden == o.hidden &&
-		a.implicit == o.implicit && a.hasImplicit == o.hasImplicit
+		a.implicit == o.implicit && a.hasImplicit == o.hasImplicit && a.shift == o.shift
 }
 
 // anchorUser reports whether a positioned element of style st reads
@@ -92,14 +99,18 @@ func names(st *style.Computed) []string {
 
 // anchorsFor works out, from the laid-out tree out, the anchors of the
 // positioned element whose box is b: for each name it reads, the last
-// acceptable anchor of that name in tree order.
+// acceptable anchor of that name in tree order, where the scroll b
+// follows put it.
 func (t *tree) anchorsFor(out *box.Tree, b *box.Box, idx *anchorIndex) *anchorsOf {
 	st := b.Style
 	cb := containingBox(b)
 	origin := cbOrigin(cb, st.Position)
+	implicit := t.implicitAnchor(out, b, cb, idx)
+	def := defaultAnchor(b, cb, implicit, idx)
 	at := func(a *box.Box) rect {
 		r := a.Rect()
-		r.X, r.Y = r.X-origin.X, r.Y-origin.Y
+		back := scrollBack(a, def, cb, st.Position)
+		r.X, r.Y = r.X-origin.X+back.X, r.Y-origin.Y+back.Y
 		if cb != nil && cb.Style != nil && cb.Style.Mode.Vertical() {
 			// the containing block lays its boxes out in its own frame
 			r = unturnRect(r, size{cb.Size.X, cb.Size.Y}, cb.Style.Mode)
@@ -112,28 +123,112 @@ func (t *tree) anchorsFor(out *box.Tree, b *box.Box, idx *anchorIndex) *anchorsO
 			res.named[name] = at(a)
 		}
 	}
-	if t.implicit != nil {
-		if e := t.implicit(b.Node); e != nil {
-			if a := out.Of[e]; a != nil && acceptable(b, cb, a, idx.order) {
-				res.implicit, res.hasImplicit = at(a), true
-			}
-		}
-	}
-	var def *box.Box
-	switch st.Anchoring.Anchor {
-	case style.AnchorNamed:
-		def = idx.last(b, cb, st.Anchoring.AnchorName)
-	case style.AnchorAuto, style.AnchorNormal:
-		if res.hasImplicit && (st.Anchoring.Anchor == style.AnchorAuto || st.Anchoring.Area.Set) {
-			def = out.Of[t.implicit(b.Node)]
-		}
-	case style.AnchorNone:
+	if implicit != nil {
+		res.implicit, res.hasImplicit = at(implicit), true
 	}
 	if def != nil {
 		res.def, res.hasDef = at(def), true
 		res.hidden = clippedAway(def, cb)
+		res.shift = anchorShift(def, cb)
 	}
 	return res
+}
+
+// anchorShift is how far def's drawn box stands from where the flow put
+// it under cb by the sticky offsets of it and its ancestors below cb.
+func anchorShift(def, cb *box.Box) geom.Vec2 {
+	var stuck geom.Vec2
+	for x := def; x != nil && x != cb; x = x.Parent {
+		if isSticky(x) {
+			stuck = stuck.Add(x.Sticky)
+		}
+	}
+	return stuck
+}
+
+// implicitAnchor is the box of b's implicit anchor element, nil without
+// one b, positioned in cb, may be anchored to.
+func (t *tree) implicitAnchor(out *box.Tree, b, cb *box.Box, idx *anchorIndex) *box.Box {
+	if t.implicit == nil {
+		return nil
+	}
+	e := t.implicit(b.Node)
+	if e == nil {
+		return nil
+	}
+	a := out.Of[e]
+	if a == nil || !acceptable(b, cb, a, idx.order) {
+		return nil
+	}
+	return a
+}
+
+// defaultAnchor is the box of b's default anchor, positioned in cb: the
+// one position-anchor names, or the implicit anchor under
+// position-anchor: auto, or under a position-area with no name.
+func defaultAnchor(b, cb, implicit *box.Box, idx *anchorIndex) *box.Box {
+	a := &b.Style.Anchoring
+	switch a.Anchor {
+	case style.AnchorNamed:
+		return idx.last(b, cb, a.AnchorName)
+	case style.AnchorAuto:
+		return implicit
+	case style.AnchorNormal:
+		if a.Area.Set {
+			return implicit
+		}
+	case style.AnchorNone:
+	}
+	return nil
+}
+
+// scrollBack is how far anchor a's drawn box moves back, along each axis,
+// to undo the scroll a positioned element in cb does not follow, as CSS
+// Anchor Positioning compensates for scroll and Chrome 158 does: the
+// element follows the scroll containers of its default anchor def, so an
+// anchor sharing def's nearest one along an axis stays where it is
+// drawn, and any other, or every anchor without a default, stands
+// where the flow put it.
+func scrollBack(a, def, cb *box.Box, p style.Position) geom.Vec2 {
+	if a == def {
+		return geom.Vec2{}
+	}
+	scrolled := scrolledBetween(a, cb, p)
+	var back geom.Vec2
+	if def == nil || scrollerBelow(a, cb, overflowAcross) != scrollerBelow(def, cb, overflowAcross) {
+		back.X = scrolled.X
+	}
+	if def == nil || scrollerBelow(a, cb, overflowDown) != scrollerBelow(def, cb, overflowDown) {
+		back.Y = scrolled.Y
+	}
+	return back
+}
+
+// scrollerBelow is the nearest box above a and below cb that scrolls
+// along the axis overflow reads, nil when none does.
+func scrollerBelow(a, cb *box.Box, overflow func(*style.Computed) style.Overflow) *box.Box {
+	for x := a.Parent; x != nil && x != cb; x = x.Parent {
+		if x.Style != nil && scrollContainer(overflow(x.Style)) {
+			return x
+		}
+	}
+	return nil
+}
+
+// scrolledBetween is how far the scroll containers above a and below cb
+// scrolled, with cb's own when it is the viewport holding a fixed box
+// in place.
+func scrolledBetween(a, cb *box.Box, p style.Position) geom.Vec2 {
+	var by geom.Vec2
+	for x := a.Parent; x != nil && x != cb; x = x.Parent {
+		if x.Style != nil && isScrollContainer(x.Style) {
+			by = by.Add(x.Scroll)
+		}
+	}
+	if cb != nil && cb.Kind == box.Viewport && p == style.FixedPosition {
+		by = by.Add(cb.Scroll)
+	}
+	return by
 }
 
 // anchorIndex is a laid-out tree's boxes in tree order, and those of

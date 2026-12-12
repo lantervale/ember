@@ -43,6 +43,9 @@ const (
 	// KindSmoothImage is an image whose edges, the bounds of its UV in
 	// Shape.Y, Z, W and Extra, are anti-aliased (SmoothImage).
 	KindSmoothImage = 8
+	// KindRegionImage is an image sampled only inside the bounds of its UV
+	// in Shape.Y, Z, W and Extra, half a texel in (RegionImage).
+	KindRegionImage = 9
 )
 
 // Vertex is the presenter-facing layout: 16 floats.
@@ -775,6 +778,69 @@ func (c *List) SmoothImage(r geom.Rect, tex *render.Texture, uv geom.Rect, tint 
 		c.Vertices[i].Extra = max(v0, v1)
 	}
 	c.batchImage(nil, tex, 4, 6)
+}
+
+// RegionImage draws as Image, but its sampling never reaches past uv:
+// at any sub-pixel offset or scale, a tile or a frame cut from a sheet
+// shows nothing of its neighbours in the picture. A repeating picture
+// wraps, so it is drawn as Image.
+func (c *List) RegionImage(r geom.Rect, tex *render.Texture, uv geom.Rect, tint color.Color) {
+	c.Image(r, tex, uv, tint)
+
+	corners := []geom.Vec2{
+		{X: uv.X, Y: uv.Y},
+		{X: uv.X + uv.W, Y: uv.Y + uv.H},
+	}
+	c.holdIn(tex, corners)
+}
+
+// RegionImageCorners draws as ImageCorners, its sampling held inside the
+// box of its four texture points as RegionImage's is.
+func (c *List) RegionImageCorners(r geom.Rect, tex *render.Texture, uv [4]geom.Vec2, tint color.Color) {
+	c.ImageCorners(r, tex, uv, tint)
+	c.holdIn(tex, uv[:])
+}
+
+// holdIn makes the last quad a KindRegionImage held half a texel inside
+// the box of points, or at its middle on an axis narrower than a texel.
+func (c *List) holdIn(tex *render.Texture, points []geom.Vec2) {
+	if tex == nil || tex.Image == nil || tex.Repeat {
+		return
+	}
+
+	size := tex.Image.Bounds().Size()
+	if size.X == 0 || size.Y == 0 {
+		return
+	}
+
+	lo, hi := points[0], points[0]
+	for _, p := range points[1:] {
+		lo = geom.V2(min(lo.X, p.X), min(lo.Y, p.Y))
+		hi = geom.V2(max(hi.X, p.X), max(hi.Y, p.Y))
+	}
+
+	half := geom.V2(0.5/float32(size.X), 0.5/float32(size.Y))
+	loX, hiX := inset(lo.X, hi.X, half.X)
+	loY, hiY := inset(lo.Y, hi.Y, half.Y)
+
+	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
+		v := &c.Vertices[i]
+		slot := Slot(v.Shape.X)
+		v.Shape = geom.Vec4{X: float32(KindRegionImage + 16*slot), Y: loX, Z: loY, W: hiX}
+		v.Extra = hiY
+	}
+}
+
+// inset is lo to hi brought in by half on each side, or their middle when
+// they are closer than two halves.
+func inset(lo, hi, half float32) (float32, float32) {
+	if hi-lo < 2*half {
+		mid := (lo + hi) / 2
+
+		return mid, mid
+	}
+
+	return lo + half, hi - half
 }
 
 // ImageCorners draws tex over r with each corner's texture point given:

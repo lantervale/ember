@@ -11,7 +11,7 @@ Drawn for ember in this repository, with no outside source, and given to the pub
 - the ui pages' pictures: `panel.png` in `ui/internal/pages/kit-04-image`, `kit-26-thumbnails`, `nine-patch` and `pixelated`, and `beach.png` in the four `ui/internal/pages/kit-32*` pages;
 - the ui kit's pictures and test icons: `ui/kit/images/*.png`, `ui/css/images/select-arrow.png`, `ui/kit/testdata/icons/icons.ttf` and `ui/internal/pages/kit-03-icons/icons.ttf`;
 - the site's brand: the favicons, `site.webmanifest` and `images/logo.svg` in `.hugo/static`;
-- the sounds synthesised by the `sounds_gen.go` programs in `examples/57-play-a-sound`, `examples/59-audio-effects` and `examples/internal/crypt`, and `audio/vorbis/testdata/tone.ogg`;
+- the sounds synthesised by the `sounds_gen.go` programs in `examples/58-play-a-sound`, `examples/60-audio-effects` and `examples/internal/crypt`, and `audio/vorbis/testdata/tone.ogg`;
 - the guide's and the golden tests' pictures, captures of ember drawing the above.
 
 ## From others
@@ -23,7 +23,7 @@ Drawn for ember in this repository, with no outside source, and given to the pub
 Each beside the files it covers:
 
 - [examples/internal/crypt/CREDITS.md](examples/internal/crypt/CREDITS.md): 0x72's 16x16 DungeonTileset II (CC0) and HydroGene's music (CC0); `tools/tileset/testdata` holds a copy of the same tilesets.
-- [examples/58-music-and-positional/CREDITS.md](examples/58-music-and-positional/CREDITS.md): four Freesound recordings (CC0), cut into loops.
+- [examples/59-music-and-positional/CREDITS.md](examples/59-music-and-positional/CREDITS.md): four Freesound recordings (CC0), cut into loops.
 - [examples/50-emoji/CREDITS.md](examples/50-emoji/CREDITS.md): Twemoji pictures (CC-BY 4.0) and Noto Emoji (SIL OFL 1.1); [ui/internal/pages/kit-14b-shortcodes/CREDITS.md](ui/internal/pages/kit-14b-shortcodes/CREDITS.md) for four of the same pictures.
 - [games/internal/look/adventure/CREDITS.md](games/internal/look/adventure/CREDITS.md): the games' HUD, four tiles of Kenney's UI Pack - Pixel Adventure (CC0), and Silkscreen (SIL OFL 1.1).
 - [games/tetris/art/CREDITS.md](games/tetris/art/CREDITS.md): a block of Kenney's Pixel Platformer Blocks (CC0).

@@ -309,11 +309,12 @@ func buildGuide(t *testing.T) string {
 // components reference, whose section page shows the gallery example they
 // come from, a page of the ui section, whose pictures come from the kit's
 // own kit pages, Classes and properties, the Light pages on lit layers and on
-// debugging, or a game's page, which shows the game itself.
+// debugging, the table of what each system gives, or a game's page, which shows the game itself.
 func reference(source string) bool {
 	return strings.HasPrefix(source, filepath.Join("docs", "05-ui")+string(filepath.Separator)) ||
 		strings.HasPrefix(source, filepath.Join("docs", "10-games")+string(filepath.Separator)) ||
 		slices.Contains([]string{
+			filepath.Join("docs", "03-windows", "07-what-each-system-gives.md"),
 			filepath.Join("docs", "06-2d", "12-classes-and-properties.md"),
 			filepath.Join("docs", "06-2d", "19-lights", "01-lit-layers.md"),
 			filepath.Join("docs", "06-2d", "19-lights", "08-debugging.md"),

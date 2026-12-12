@@ -202,6 +202,9 @@ type Window struct {
 	closing     bool
 	titleBar    TitleBarArea
 	dialogs     []*FileDialog
+	// pointerLocked is whether the window holds the pointer, pointerLost
+	// whether the system took it back since the World last asked.
+	pointerLocked, pointerLost bool
 }
 
 // TitleBarArea is what the system keeps of a window's title bar once the
@@ -495,7 +498,10 @@ func (w *Window) Focused() bool { return w.focused }
 
 // SetFocused has the window focused or not, as its system would, for a
 // test or a capture; a backend's next Sync says again what it is.
-func (w *Window) SetFocused(on bool) { w.focused = on }
+func (w *Window) SetFocused(on bool) {
+	w.focused = on
+	w.keepPointer()
+}
 
 func (w *Window) Title() string { return w.opts.title }
 
@@ -627,6 +633,7 @@ func (w *Window) Attach(b Backend) {
 // Sync updates sizes and focus. Called by platform implementations.
 func (w *Window) Sync(size, framebuffer geom.Vec2, focused bool) {
 	w.size, w.framebuffer, w.focused = size, framebuffer, focused
+	w.keepPointer()
 }
 
 // TakeCapture returns and clears a pending capture request.

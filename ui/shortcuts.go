@@ -246,7 +246,9 @@ func (d *Document) choose(n *Node) {
 		d.SetChecked(n, true)
 	}
 	d.fire(n, control.Clicked)
+	field := d.menuField
 	d.closeAll(n, d.focused() != nil && menuBoxOf(d.focused()) != nil)
+	d.editField(n, field)
 }
 
 // menuGroup is the radio items n checks among: those of its role=group,

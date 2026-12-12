@@ -76,8 +76,10 @@ type ClipPath struct {
 	// PolygonRound.
 	Points       [][2]Length
 	PolygonRound Length
-	// Path is path()'s data, every command absolute.
+	// Path is path()'s data, every command absolute, and that of the
+	// shapes of the SVG clipPath a url() names, its address in Ref.
 	Path    string
+	Ref     string
 	EvenOdd bool
 	// Start and Commands are shape()'s, Start from the box's top-left.
 	Start    [2]Length
@@ -91,7 +93,8 @@ func (c *ClipPath) None() bool { return c.Shape == ShapeNone && c.Box == ShapeBo
 func (c *ClipPath) Equal(o *ClipPath) bool {
 	return c.Shape == o.Shape && c.Box == o.Box && c.Inset == o.Inset && c.Round == o.Round &&
 		c.Radius == o.Radius && c.At == o.At && c.AtSet == o.AtSet && sameSlice(c.Points, o.Points) &&
-		c.PolygonRound == o.PolygonRound && c.Path == o.Path && c.EvenOdd == o.EvenOdd && c.Start == o.Start &&
+		c.PolygonRound == o.PolygonRound && c.Path == o.Path && c.Ref == o.Ref && c.EvenOdd == o.EvenOdd &&
+		c.Start == o.Start &&
 		sameSlice(c.Commands, o.Commands)
 }
 

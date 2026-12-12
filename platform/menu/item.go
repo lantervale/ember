@@ -11,6 +11,7 @@ type Item struct {
 	checked   bool
 	separator bool
 	submenu   *Menu
+	role      Role
 	version   uint64
 }
 
@@ -114,6 +115,10 @@ func (it *Item) Separator() bool { return it.separator }
 
 // Submenu is the menu the item opens, nil for none.
 func (it *Item) Submenu() *Menu { return it.submenu }
+
+// HasAction reports whether the item has an action of its own: one with a
+// role and none does what its platform does for the role.
+func (it *Item) HasAction() bool { return it.action != nil }
 
 // Activate runs the item's action, as choosing it in a menu or pressing
 // its shortcut does, and reports whether it ran: a disabled item, a

@@ -544,9 +544,10 @@ func (s *Set) Chain(f style.Font) *Chain {
 func (s *Set) chain(f style.Font) *Chain {
 	ch := &Chain{family: slices.Clone(f.Family), font: f}
 	var plain []string
-	for _, name := range f.Family {
+	for _, entry := range f.Family {
+		name, _ := style.FamilyName(entry)
 		if !s.hasWeb(name) {
-			plain = append(plain, name)
+			plain = append(plain, entry)
 		}
 	}
 	ch.web = len(plain) < len(f.Family)
@@ -557,7 +558,8 @@ func (s *Set) chain(f style.Font) *Chain {
 	rest.Family = plain
 	ch.base = s.plainFace(rest)
 	based := false
-	for _, name := range f.Family {
+	for _, entry := range f.Family {
+		name, _ := style.FamilyName(entry)
 		if s.hasWeb(name) {
 			ch.entries = append(ch.entries, s.webFaces(name, f)...)
 			continue

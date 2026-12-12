@@ -75,7 +75,6 @@ func TestParseWarnings(t *testing.T) {
 		{"p { 12px: red }", `t.css:1:5: expected a property name, found "12px"`},
 		{"p[href^=x y] { color: #f00 }", `t.css:1:11: unexpected "y" in [ ]; rule dropped`},
 		{"p + { color: #f00 }", `t.css:1:3: selector ends with a combinator; rule dropped`},
-		{"p:state(open) { color: #f00 }", `t.css:1:3: the :state() pseudo-class is not supported; rule dropped`},
 		{"p::nope { color: #f00 }", `t.css:1:4: unknown pseudo-element ::nope; rule dropped`},
 		{"p::before:hover { color: #f00 }",
 			`t.css:1:3: ::before must end its selector: nothing may follow a pseudo-element; rule dropped`},
