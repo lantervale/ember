@@ -212,9 +212,13 @@ func (p *parser) fontFaceBlock(pos Pos) ([]Component, bool) {
 func (p *parser) fontFaceDescriptor(f *FontFace, name Component, raw, v []Component) {
 	switch descriptor := strings.ToLower(name.Text); descriptor {
 	case propFontFamily:
-		if fam := familyName(v); fam != "" {
+		fam := familyName(v)
+		switch {
+		case len(v) == 1 && v[0].Kind == Ident && (genericFamily(fam) || cssWide(fam)):
+			p.warnf(v[0].Pos, "font-family: %s is a keyword; quote it to name a family", fam)
+		case fam != "":
 			f.Family = fam
-		} else {
+		default:
 			p.warnf(v[0].Pos, "font-family: expected one family name")
 		}
 	case "src":
