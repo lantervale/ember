@@ -36,6 +36,13 @@ type anchorsOf struct {
 	// hidden is set when the default anchor is clipped out of sight by
 	// what scrolls or clips it below the containing block.
 	hidden bool
+	// shift is how far the default anchor's drawn box stands from where
+	// the flow put it by the sticky offsets of it and its ancestors below
+	// the containing block. The anchored box is drawn that far from where
+	// its layout counts in scrollable overflow; the scroll an anchor
+	// followed counts, as Chrome lays the box out again once a scroll
+	// ends.
+	shift geom.Vec2
 }
 
 func (a *anchorsOf) equal(o *anchorsOf) bool {
@@ -43,7 +50,7 @@ func (a *anchorsOf) equal(o *anchorsOf) bool {
 		return a == o
 	}
 	return maps.Equal(a.named, o.named) && a.def == o.def && a.hasDef == o.hasDef && a.hidden == o.hidden &&
-		a.implicit == o.implicit && a.hasImplicit == o.hasImplicit
+		a.implicit == o.implicit && a.hasImplicit == o.hasImplicit && a.shift == o.shift
 }
 
 // anchorUser reports whether a positioned element of style st reads
@@ -122,8 +129,21 @@ func (t *tree) anchorsFor(out *box.Tree, b *box.Box, idx *anchorIndex) *anchorsO
 	if def != nil {
 		res.def, res.hasDef = at(def), true
 		res.hidden = clippedAway(def, cb)
+		res.shift = anchorShift(def, cb)
 	}
 	return res
+}
+
+// anchorShift is how far def's drawn box stands from where the flow put
+// it under cb by the sticky offsets of it and its ancestors below cb.
+func anchorShift(def, cb *box.Box) geom.Vec2 {
+	var stuck geom.Vec2
+	for x := def; x != nil && x != cb; x = x.Parent {
+		if isSticky(x) {
+			stuck = stuck.Add(x.Sticky)
+		}
+	}
+	return stuck
 }
 
 // implicitAnchor is the box of b's implicit anchor element, nil without

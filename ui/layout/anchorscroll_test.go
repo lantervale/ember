@@ -123,3 +123,34 @@ func TestAnchorsFollowTheScrollTheDefaultAnchorShares(t *testing.T) {
 	assert.Equal(t, geom.V2(50, 100), at(other), "across, the inner one clips: both anchors share the outer one")
 	assert.Equal(t, geom.V2(50, 45), at(mixed))
 }
+
+// TestAScrollNeverGrowsTheOverflowItScrollsThrough anchors a tall box to a
+// sticky anchor in a scroller: the anchored box follows the anchor stuck to
+// the top as the scroller scrolls, but counts in the scrollable overflow
+// where its layout stood before, as Chrome, so the scroll height stays.
+func TestAScrollNeverGrowsTheOverflowItScrollsThrough(t *testing.T) {
+	const page = `body { margin: 0 }
+.sc { position: relative; width: 300px; height: 200px; overflow-y: auto }
+.a { position: sticky; top: 0; width: 10px; height: 10px; anchor-name: --foo }
+.p { position: absolute; position-anchor: --foo; position-area: bottom right; width: 16px; height: 300px }`
+	el := func(class string, kids ...ui.Arg) *ui.Node {
+		return ui.Div(append([]ui.Arg{ui.Class(class)}, kids...)...)
+	}
+	size := geom.V2(800, 600)
+	tall := el("p")
+	sc := el("sc", el("a"), tall)
+	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+	d.Body().Append(sc)
+	d.Layout(size)
+	before, _ := d.BoxesOf(sc)
+	assert.Equal(t, float32(310), before.Scrollable.Y, "the anchor and the box below it")
+
+	d.SetScroll(sc, geom.V2(0, 110))
+	d.Layout(size)
+	d.SetScroll(sc, geom.V2(0, 110))
+	d.Layout(size)
+
+	after, _ := d.BoxesOf(sc)
+	assert.Equal(t, float32(310), after.Scrollable.Y, "the scroll height stays")
+	assert.Equal(t, float32(10), tall.Box().Y, "the box follows its anchor stuck to the top of the scroller")
+}
