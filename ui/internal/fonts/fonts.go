@@ -211,6 +211,8 @@ func (s *Set) pick(f style.Font) *Face {
 		name, quoted := style.FamilyName(entry)
 		if g, ok := genericFace(name); ok && !quoted {
 			name = g
+		} else if !style.NamesFamily(entry) {
+			continue
 		}
 		if s.has(name) {
 			family = name

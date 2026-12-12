@@ -69,7 +69,7 @@ func TestTextIsTheSubtreesText(t *testing.T) {
 }
 
 func TestTagNames(t *testing.T) {
-	for tag := HTML; tag < tagCount; tag++ {
+	for tag := HTML; tag < Unknown; tag++ {
 		got, ok := TagNamed(tag.String())
 		assert.True(t, ok)
 		assert.Equal(t, tag, got)
@@ -77,6 +77,18 @@ func TestTagNames(t *testing.T) {
 	_, ok := TagNamed("marquee")
 	assert.False(t, ok)
 	assert.True(t, Input.Void())
+}
+
+func TestANamedElementIsOfTheUnknownTagAndCarriesItsName(t *testing.T) {
+	marquee := NewNamedElement("MARQUEE")
+	div := NewElement(Div)
+
+	assert.Equal(t, Unknown, marquee.Tag())
+	assert.Equal(t, "marquee", marquee.TagName(), "its own name, in lower case")
+	assert.Equal(t, "div", div.TagName(), "a tag's name")
+	assert.Equal(t, "", Unknown.String(), "the tag alone has no name")
+	_, ok := TagNamed("")
+	assert.False(t, ok)
 }
 
 func TestAShadowIsOutsideTheChildren(t *testing.T) {
