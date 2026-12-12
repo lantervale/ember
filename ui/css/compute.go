@@ -2302,17 +2302,7 @@ var props = func() map[string]prop {
 
 		"font-family": field(
 			func(c *style.Computed) *[]string { return &c.Font.Family },
-			func(_ *ctx, v []Component) []string {
-				var out []string
-				for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-					var names []string
-					for _, c := range part {
-						names = append(names, c.Text)
-					}
-					out = append(out, strings.Join(names, " "))
-				}
-				return out
-			}, flips[[]string](),
+			familiesOf, flips[[]string](),
 		),
 		"font-size": field(func(c *style.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
