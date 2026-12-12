@@ -1210,8 +1210,69 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		// matching nothing: no field is filled in, and an element is never
 		// inactive, only its ::selection
 		return pseudo{kind: pseudoVisited}, 2, nil
+	case hostClass, hasSlottedClass:
+		// matching nothing: ui has no shadow trees, so no host and no slot
+		return pseudo{kind: pseudoVisited}, 2, nil
 	}
 	return pseudo{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
+}
+
+// The pseudo-classes of custom states and shadow trees.
+const (
+	stateClass       = "state"
+	hostClass        = "host"
+	hostContextClass = "host-context"
+	hasSlottedClass  = "has-slotted"
+)
+
+// shadowPseudo reads :state(), :host(), :host-context() and
+// :has-slotted(), the pseudo-classes of custom states and shadow trees:
+// read as a browser reads them, since a page's sheet names them, they
+// match nothing, ui having neither. :state() takes one identifier,
+// :host() and :host-context() one compound selector, :has-slotted() a
+// list of them.
+func shadowPseudo(t Component, name string) (pseudo, int, *SelectorError) {
+	args := trim(t.Args)
+	if len(args) == 0 {
+		return pseudo{}, 0, selErr(t, ":%s() is empty", name)
+	}
+	if name == stateClass {
+		if len(args) != 1 || args[0].Kind != Ident {
+			return pseudo{}, 0, selErr(t, ":state() takes one identifier")
+		}
+		return pseudo{kind: pseudoVisited}, 2, nil
+	}
+	sels, err := parseSelectors(args)
+	if err != nil && !err.unmatched {
+		return pseudo{}, 0, err
+	}
+	single := name != hasSlottedClass
+	if single && len(sels) != 1 {
+		return pseudo{}, 0, selErr(t, ":%s() takes one compound selector", name)
+	}
+	for _, sel := range sels {
+		if sel.PseudoElement != "" || len(sel.Compounds) != 1 || single && !compoundWithin(sel.Compounds[0]) {
+			return pseudo{}, 0, selErr(t, ":%s() takes compound selectors", name)
+		}
+	}
+	return pseudo{kind: pseudoVisited}, 2, nil
+}
+
+// compoundWithin reports whether the pseudo-classes of c hold compound
+// selectors alone, as :host()'s argument must: a forgiving :is() or
+// :where() may hold a complex one, which it drops, a :not() may not.
+func compoundWithin(c Compound) bool {
+	for _, p := range c.pseudos {
+		if p.kind == pseudoIs || p.kind == pseudoWhere {
+			continue
+		}
+		for _, sel := range p.sels {
+			if len(sel.Compounds) != 1 || !compoundWithin(sel.Compounds[0]) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // pseudoFunction reads the pseudo-class a function after ':' is.
@@ -1248,6 +1309,8 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 			return pseudo{}, 0, selErr(t, ":heading() takes integers, separated by commas")
 		}
 		return pseudo{kind: pseudoHeading, levels: levels}, 2, nil
+	case stateClass, hostClass, hostContextClass, hasSlottedClass:
+		return shadowPseudo(t, name)
 	case "not":
 	default:
 		return pseudo{}, 0, selErr(t, "the :%s() pseudo-class is not supported", name)
