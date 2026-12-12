@@ -855,9 +855,13 @@ func checkGridLine(v []Component) error {
 	var n float64
 	// a math function's number is known when it computes, where a span under 1 is 1
 	computed := false
-	for _, c := range v {
+	for i, c := range v {
 		switch {
 		case isWord(c, "span"):
+			// span and the number with the name stand apart: span is first or last
+			if i != 0 && i != len(v)-1 {
+				return fmt.Errorf("span goes before or after a line's number and name, not between them")
+			}
 			spans++
 		case integer(c) == nil:
 			numbers++
