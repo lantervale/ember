@@ -34,9 +34,9 @@ macOS asks menu bar icons to be templates: drawn in black with alpha, as the anv
 
 Removing it takes away the badge and the menu ([decision 0275](../99-decisions/0275-the-tray-and-the-dock-show-the-menu-model.md)).
 
-## Where they show
+## Where it works
 
-Only macOS shows a tray and a Dock icon's badge, bounce and menu for now; elsewhere they show nothing. A hidden run or a capture shows nothing either, and a test reads what the program asked from the entities: `tray.Title()`, `icon.Badge()`, `icon.TakeAttention()`.
+Only macOS shows a tray and a Dock icon's badge, bounce and menu for now; elsewhere they show nothing. A hidden run or a capture shows nothing either, and a test reads what the program asked from the entities: `tray.Title()`, `icon.Badge()`, `icon.TakeAttention()`. Every feature by system is in [What each system gives](07-what-each-system-gives.md).
 
 ## The World
 

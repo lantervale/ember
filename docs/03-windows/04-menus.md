@@ -23,7 +23,7 @@ Every program gets the standard Edit menu: Undo, Redo, Cut, Copy, Paste and Sele
 - With one, the program's items come after the standard ones, past a line. Here that is Find.
 - An item of the program's titled like a standard one, such as Undo, takes that one's place.
 
-## Where the menus show
+## Where it works
 
 The window gets its menus with `platform.Menus(m)`. `win.SetMenus` changes them while it runs.
 
@@ -32,7 +32,9 @@ The window gets its menus with `platform.Menus(m)`. `win.SetMenus` changes them 
 | macOS | the top bar, between the program's own menu (About, Hide, Quit) and Window, which lists the windows. It shows the menus of the window in front, or else of the primary window. |
 | Windows, Linux | the bar `kit.MenuBarOf(m)` draws: its `Node()` goes at the top of the page, and the bar is added to the World as a system so it follows the menus. On macOS it is empty and hidden. |
 
-A shortcut runs its item once, whichever bar shows it: on macOS the system takes the keys before the window sees them.
+A shortcut runs its item once, whichever bar shows it: on macOS the system takes the keys before the window sees them. Every feature by system is in [What each system gives](07-what-each-system-gives.md).
+
+## The World
 
 [main.go](../../examples/12-menus/main.go)
 

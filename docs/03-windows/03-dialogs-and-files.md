@@ -41,8 +41,6 @@ The system only hands a program what it says it opens. On macOS that is the app'
 
 A program run with `go run` is no app and has no `Info.plist`, so it receives neither; bundled as an app, it does.
 
-[main.go](../../examples/11-files/main.go)
-
 ## Where it works
 
 | | Dialogs | Files and links opened by the system |
@@ -53,6 +51,12 @@ A program run with `go run` is no app and has no `Info.plist`, so it receives ne
 A capture or a hidden run shows no dialog and answers each with no path at once, as there is nobody to answer it.
 
 A test answers in the user's place: `dialog.Answer(paths...)` once the program has asked it, or `dialog.Answer()` for a cancel, then a frame; for files and links, it emits `platform.FilesOpened` or `platform.LinkOpened` itself.
+
+Every feature by system is in [What each system gives](07-what-each-system-gives.md).
+
+## The World
+
+[main.go](../../examples/11-files/main.go)
 
 ## Try it
 

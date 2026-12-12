@@ -111,8 +111,14 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	derived := ratioThrough(in.known, ratio, through).mClamp(minSize, maxSize)
 	known := in.known.or(derived)
 	percentBasis := size{known.w, none}
-	if in.knownIsDefinite.h {
+	switch {
+	case in.knownIsDefinite.h && some(known.h):
 		percentBasis.h = known.h
+	case some(sz.h) && !inFlexColumn(n):
+		// its own definite height is what its content's percentages resolve against while
+		// its width is measured; a column flex item's height is the main size its
+		// container gives it, never definite before
+		percentBasis.h = mMax(sz.h, minSize.h)
 	}
 	contentBoxSize := percentBasis.mSub(inset.sum())
 	newBFC := blockEstablishesBFC(st)

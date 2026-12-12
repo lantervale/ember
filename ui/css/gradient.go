@@ -269,20 +269,38 @@ func (x *ctx) gradient(c Component) *style.Gradient {
 		x.prelude(g, own)
 		parts = parts[1:]
 	}
+	var written []colour
 	for _, p := range parts {
 		if len(p) == 1 && colorTerm(p[0]) != nil {
 			continue
 		}
 		col := x.color(p[0])
+		own := x.colour(p[0])
 		if len(p) == 1 {
 			g.Stops = append(g.Stops, style.Stop{Color: col})
+			written = append(written, own)
 		}
 		for _, at := range p[1:] {
 			g.Stops = append(g.Stops, style.Stop{Color: col, At: x.stopAt(kind, at), Placed: true})
+			written = append(written, own)
 		}
 	}
-	g.Stops = mixedStops(g.Stops, method, legacyStops(parts))
+	g.Stops = mixedStops(g.Stops, written, method, legacyStops(parts))
 	return g
+}
+
+// colour is the colour c as written, in its own space and unclipped, for
+// mixing; currentcolor and what does not read are the colour as drawn.
+func (x *ctx) colour(c Component) colour {
+	if isWord(c, kwCurrentColor) {
+		return colourOfLinear(x.c.Color)
+	}
+	cur := colourOfLinear(x.c.Color).sRGB()
+	own, err := colourParser{cur: &cur}.read(c, false)
+	if err != nil {
+		return colourOfLinear(x.color(c))
+	}
+	return own
 }
 
 // prelude reads a gradient's first part into g.

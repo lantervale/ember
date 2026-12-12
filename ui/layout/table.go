@@ -1231,6 +1231,13 @@ func inFlexRow(n *node) bool {
 		flexDir(n.parent.st.Direction).isRow()
 }
 
+// inFlexColumn reports whether n is an item of a flex column, its height the main size its
+// container gives it.
+func inFlexColumn(n *node) bool {
+	return n.parent != nil && (n.parent.st.Display == style.FlexDisplay || n.parent.st.Display == style.InlineFlex) &&
+		!flexDir(n.parent.st.Direction).isRow()
+}
+
 // collapsedTracks marks the columns of a table with cols of them that tracks collapse,
 // nil when none does.
 func collapsedTracks(tracks []track, cols int) []bool {

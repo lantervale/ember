@@ -234,7 +234,7 @@ func (s *Sprite) Draw(c *Canvas) {
 				m = draw.LitAround
 			}
 			c.list.SetLightBox(face.box, m)
-			c.Image(s.Rect(), tex, uv, color.White)
+			c.list.RegionImage(s.Rect(), &tex.Texture, uv, color.White)
 			c.list.RestoreLight(saved)
 			return
 		}
@@ -247,9 +247,9 @@ func (s *Sprite) Draw(c *Canvas) {
 			geom.Rect{X: r.X - baseFront/k, Y: r.Y - baseFront/k, W: r.W + 2*baseFront/k, H: r.H + 2*baseFront/k},
 			draw.LitFacing,
 		)
-		c.Image(r, tex, uv, color.White)
+		c.list.RegionImage(r, &tex.Texture, uv, color.White)
 		c.list.RestoreLight(saved)
 		return
 	}
-	c.Image(s.Rect(), tex, uv, color.White)
+	c.list.RegionImage(s.Rect(), &tex.Texture, uv, color.White)
 }
