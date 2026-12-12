@@ -10,13 +10,14 @@ quit := ui.Dialog(ui.ID("quit"),
 )
 doc.Show(quit)      // the page stays live round it
 doc.ShowModal(quit) // above a backdrop; the page takes neither pointer nor focus
+doc.ShowModal(quit, ui.CallerCloses()) // modal, but only its caller closes it
 doc.Close(quit, "stay")
 doc.Open(quit)
 ```
 
 | Attribute | |
 |---|---|
-| `open` | set while it shows, by `Show` and `ShowModal`, removed by `Close` |
+| `open` | set while it shows, by `Show` and `ShowModal`, removed by `Close`; set by the program, it opens the dialog, not modal, and removed, closes it without `Closed` |
 | a button's `formmethod="dialog"` and `value` | the button closes it, its value the return value |
 | `autofocus` on a child | where the focus goes when it opens; a modal's first control otherwise |
 
@@ -30,6 +31,8 @@ doc.Open(quit)
 | Event | When |
 |---|---|
 | `ui.Closed{Node, Value}` | closed by `Close` or a `formmethod="dialog"` button, or by Escape or the pad's East while modal (`Value` empty) |
+
+With `ui.CallerCloses()`, as a page's script holds its dialog, Escape and the pad's East close nothing: they reach the page as with no dialog open, `ui.BackPressed` on the focused element or the key to a focused field's `OnKey`. The dialog stays modal until `Close` or its `open` removed.
 
 A modal ignores keys and pad buttons still held from before it opened, until they're released: the Enter that opened it doesn't press its first button.
 
