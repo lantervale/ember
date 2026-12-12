@@ -208,3 +208,26 @@ func TestNestedStickyBoxesCountTheOuterOnesMove(t *testing.T) {
 	assert.Equal(t, float32(450), tr.Of[outer].Pos.Y, "stuck 50px under the scrollport's top")
 	assert.Equal(t, float32(10), tr.Of[inner].Pos.Y, "stuck 60px under it: 10px into the outer box")
 }
+
+// TestAStickyBoxStaysInsideItsScrollersPadding scrolls a scroller with 20px of
+// padding above and below: the sticky box with top: 0 sticks 20px under the
+// scrollport's top, in the content area, and never past its container's end.
+func TestAStickyBoxStaysInsideItsScrollersPadding(t *testing.T) {
+	sticky := blockOf(100, stickyTop(0))
+	container := blockOf(300, nil, blockOf(100, nil), sticky)
+	contents := blockOf(500, nil, blockOf(100, nil), container)
+	sc := blockOf(200, func(st *style.Computed) {
+		st.Position = style.Relative
+		st.Size.Width = style.Px(100)
+		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		st.Padding.Top, st.Padding.Bottom = style.Px(20), style.Px(20)
+	}, contents)
+
+	dom.Data(sc).Scroll = geom.V2(0, 250)
+	tr := lay(el(dom.Div, block, sc), 400)
+	assert.Equal(t, float32(150), tr.Of[sticky].Pos.Y, "stuck 20px under the scrolled top: 270 in the scroller")
+
+	dom.Data(sc).Scroll = geom.V2(0, 315)
+	tr = lay(el(dom.Div, block, sc), 400)
+	assert.Equal(t, float32(200), tr.Of[sticky].Pos.Y, "held at its container's end")
+}
