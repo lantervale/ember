@@ -66,8 +66,8 @@ func (t *tree) contentLimits(n *node, in input, w float32) (size, size) {
 	adj := boxSizingAdjustment(st, pb)
 	lo, hi := noSize, noSize
 	if contentKeyword(st.MinSize.Width) || contentKeyword(st.MaxSize.Width) {
-		lo.w = t.contentWidth(n, st.MinSize.Width, in, adj.w)
-		hi.w = t.contentWidth(n, st.MaxSize.Width, in, adj.w)
+		lo.w = t.contentWidth(n, st.MinSize.Width, in.parent, adj, stretchRoom(n, in))
+		hi.w = t.contentWidth(n, st.MaxSize.Width, in.parent, adj, stretchRoom(n, in))
 	}
 	if contentKeyword(st.MinSize.Height) || contentKeyword(st.MaxSize.Height) {
 		lo.h = t.contentHeight(n, st.MinSize.Height, in, w, adj.h)
@@ -76,15 +76,26 @@ func (t *tree) contentLimits(n *node, in input, w float32) (size, size) {
 	return lo, hi
 }
 
-// contentWidth is the width l, a content keyword, gives n, worked through
-// its calc-size(); none for any other l.
-func (t *tree) contentWidth(n *node, l style.Length, in input, adjW float32) float32 {
+// contentWidth is the width l, a content keyword, gives n in a container
+// of parent, worked through its calc-size(): its own height transferred
+// through its aspect ratio where it has both, else its content's measured
+// at its own height, fit-content within stretch. None for any other l.
+func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch float32) float32 {
 	if !contentKeyword(l) {
 		return none
 	}
+	st := n.st
+	own := resolveSize(st.Size, parent).mAdd(adj)
+	own.w = none
+	pb := edges(st.Padding, parent.w).add(n.borders()).sum()
+	transferred := ratioThrough(own, aspectRatio(st), ratioInset(st, pb)).w
+	if some(transferred) {
+		return sizedLength(l, transferred, adj.w, parent.w)
+	}
+
 	measure := func(width space) float32 {
-		return t.measureChildSize(n, noSize, in.parent, spaces{width, maxContentSpace}, contentSize, horizontal,
-			[2]bool{})
+		return t.measureChildSize(n, size{none, own.h}, parent, spaces{width, maxContentSpace}, contentSize,
+			horizontal, [2]bool{})
 	}
 	minW := measure(minContentSpace)
 	maxW := measure(maxContentSpace)
@@ -93,10 +104,11 @@ func (t *tree) contentWidth(n *node, l style.Length, in input, adjW float32) flo
 	case style.MinContent:
 		width = minW
 	case style.FitContent:
-		width = fmax(minW, mMin(maxW, stretchRoom(n, in)))
+		width = fmax(minW, mMin(maxW, stretch))
 	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch, style.MaxContent:
 	}
-	return sizedLength(l, width, adjW, in.parent.w)
+
+	return sizedLength(l, width, adj.w, parent.w)
 }
 
 // contentHeight is the height l, a content keyword, gives n at a width of
