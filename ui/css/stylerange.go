@@ -131,34 +131,40 @@ func sideDim(side []Component, u *Units) (Dim, bool) {
 }
 
 // withCustomProperties is side with each --name replaced by what lookup
-// gives it, in a math function's arguments too, false where one is
-// unknown or a CSS-wide keyword stands alone.
+// gives it, and each var() in it or in a function's arguments, false
+// where one is unknown or a CSS-wide keyword stands alone. A bare name
+// stands for its value on the side alone: in calc(--x + 1) it is no
+// value, and the side none.
 func withCustomProperties(side []Component, lookup func(string) ([]Component, bool)) ([]Component, bool) {
 	side = trim(side)
 	if len(side) == 1 && side[0].Kind == Ident && cssWide(side[0].Text) {
 		return nil, false
 	}
+	return substituted(side, lookup, true)
+}
+
+func substituted(v []Component, lookup func(string) ([]Component, bool), top bool) ([]Component, bool) {
 	var out []Component
-	for _, c := range side {
+	for _, c := range v {
 		switch {
-		case c.Kind == Ident && strings.HasPrefix(c.Text, "--"):
-			v, ok := lookup(c.Text)
+		case top && c.Kind == Ident && strings.HasPrefix(c.Text, "--"):
+			value, ok := lookup(c.Text)
 			if !ok {
 				return nil, false
 			}
-			out = append(out, v...)
+			out = append(out, value...)
 		case c.Kind == Function && strings.EqualFold(c.Text, "var"):
 			args := trim(c.Args)
 			if len(args) == 0 {
 				return nil, false
 			}
-			v, ok := lookup(args[0].Text)
+			value, ok := lookup(args[0].Text)
 			if !ok {
 				return nil, false
 			}
-			out = append(out, v...)
+			out = append(out, value...)
 		case c.Kind == Function:
-			args, ok := withCustomProperties(c.Args, lookup)
+			args, ok := substituted(c.Args, lookup, false)
 			if !ok {
 				return nil, false
 			}

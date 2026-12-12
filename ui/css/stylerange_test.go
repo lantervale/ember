@@ -20,7 +20,8 @@ func TestAStyleQueryComparesValues(t *testing.T) {
 		{"3turn <= 3deg", false}, {"3% >= 3%", true}, {"3s > 3ms", true}, {"5 >= calc(3 + 1)", true},
 		{"--x <= 3", true}, {"--x >= --y", true}, {"--len > 3px", true}, {"--x > 3px", false},
 		{"--pct > 3%", true}, {"--ang < 1turn", true}, {"--t <= 1000ms", true}, {"var(--t) <= 1000ms", true},
-		{"--x + 1 >= --y", false}, {"calc(--x + 1) >= --y", true}, {"1 < --x < 5", true}, {"1 < --x > 5", false},
+		{"--x + 1 >= --y", false}, {"calc(--x + 1) >= --y", false}, {"calc(var(--x) + 1) >= --y", true},
+		{"1 < --x < 5", true}, {"1 < --x > 5", false},
 		{"--x = initial", false},
 		{"--none > 1", false}, {"color: green", false}, {"--x!", false},
 	}
@@ -55,7 +56,7 @@ p { width: 1px; }
 @container style(3 <= --x) { .rc { width: 13px; } }
 @container style(--x > 3px) { .rd { width: 14px; } }
 @container style(1em > 1px) { .re { width: 15px; } }
-@container style(calc(--x + 1) >= --y) { .rf { width: 16px; } }
+@container style(calc(var(--x) + 1) >= --y) { .rf { width: 16px; } }
 `)}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
