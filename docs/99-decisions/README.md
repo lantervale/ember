@@ -245,6 +245,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0270 | [A file dialog answers in a later frame](0270-a-file-dialog-answers-in-a-later-frame.md) | core |
 | 0271 | [A notification is a notifier's, and macOS shows it from a bundle](0271-a-notification-is-a-notifiers-and-macos-shows-it-from-a-bundle.md) | api |
 | 0272 | [A tile or a sheet frame is sampled inside itself](0272-a-tile-or-a-sheet-frame-is-sampled-inside-itself.md) | rendering |
+| 0273 | [A program's menus are one model each platform shows](0273-a-programs-menus-are-one-model-each-platform-shows.md) | api |
 | 0274 | [A program keeps the display awake while it holds a request](0274-a-program-keeps-the-display-awake-while-it-holds-a-request.md) | api |
 
 ## Writing one
