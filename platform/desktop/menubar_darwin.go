@@ -255,19 +255,17 @@ func (b *macMenus) add(m unsafe.Pointer, e barEntry, sub unsafe.Pointer) {
 	C.free(unsafe.Pointer(selector))
 }
 
-// choose does what the entry of tag does: runs its item, or presses its
-// chord into front.
+// choose does what the entry of tag does: runs its item, or, for a role
+// without an action, presses its chord into front.
 func (b *macMenus) choose(tag int, front *platform.Window) {
 	if tag >= len(b.tags) {
 		return
 	}
 	c := b.tags[tag]
-	switch {
-	case c.item != nil:
-		c.item.Activate()
-	case c.press && front != nil:
-		press(front.Input(), c.chord)
+	if c.item.Activate() || !c.press || c.item.Disabled() || front == nil {
+		return
 	}
+	press(front.Input(), c.chord)
 }
 
 // modifierKeys are the keys a chord's modifiers stand for on macOS.

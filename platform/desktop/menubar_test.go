@@ -22,8 +22,8 @@ func titles(entries []barEntry) []string {
 	return out
 }
 
-// The bar is the program's own menu first, its menus, an Edit menu when it
-// has none, and the Window menu last, as a Mac user expects.
+// The bar is the program's own menu first, its menus with Edit after File,
+// and the Window menu last, as a Mac user expects.
 func TestTheMacBarHasTheMenusAMacUserExpects(t *testing.T) {
 	open := menu.NewItem("Open…",
 		menu.Shortcut(input.KeyO, menu.Primary),
@@ -37,7 +37,7 @@ func TestTheMacBarHasTheMenusAMacUserExpects(t *testing.T) {
 
 	bar := macBar("Light", program)
 
-	assert.Equal(t, []string{"Light", "File", "View", "Edit", "Window"}, titles(bar))
+	assert.Equal(t, []string{"Light", "File", "Edit", "View", "Window"}, titles(bar))
 	app := bar[0].submenu
 	assert.Equal(t, []string{"About Light", "-", "Hide Light", "Hide Others", "Show All", "-", "Quit Light"}, titles(app))
 	assert.Equal(t, "terminate:", app[6].selector)
@@ -53,10 +53,12 @@ func TestTheMacBarHasTheMenusAMacUserExpects(t *testing.T) {
 	assert.Equal(t, commandMask, file[0].mods)
 }
 
-// A program with its own Edit menu keeps it, and gets no second one; a
-// program without menus gets the program's menu, Edit and Window.
-func TestTheEditMenuIsTheProgramsWhenItHasOne(t *testing.T) {
+// The bar shows menu.Bar: a program's Edit menu holds the standard items
+// and its own; a program without menus gets the program's menu, Edit and
+// Window.
+func TestTheEditMenuIsTheModelsStandardOne(t *testing.T) {
 	program := menu.New("",
+		menu.Submenu("File"),
 		menu.Submenu("Edit",
 			menu.NewItem("Find"),
 		),
@@ -65,18 +67,24 @@ func TestTheEditMenuIsTheProgramsWhenItHasOne(t *testing.T) {
 	withEdit := macBar("Light", program)
 	without := macBar("Light", nil)
 
-	assert.Equal(t, []string{"Light", "Edit", "Window"}, titles(withEdit))
-	assert.Equal(t, []string{"Find"}, titles(withEdit[1].submenu))
+	assert.Equal(t, []string{"Light", "File", "Edit", "Window"}, titles(withEdit))
+	want := []string{"Undo", "Redo", "-", "Cut", "Copy", "Paste", "Select All", "-", "Find"}
+	assert.Equal(t, want, titles(withEdit[2].submenu))
 	assert.Equal(t, []string{"Light", "Edit", "Window"}, titles(without))
 }
 
-// The standard Edit menu's items press their chord into the window in
-// front, so ember's text fields do what they do for the keys.
+// A standard Edit item presses its chord into the window in front, so
+// ember's text fields do what they do for the keys; an item of the
+// program's runs its own action.
 func TestTheStandardEditItemsPressTheirChords(t *testing.T) {
-	edit := macBar("Light", nil)[1].submenu
+	program := menu.New("",
+		menu.Submenu("Edit",
+			menu.NewItem("Find", menu.Shortcut(input.KeyF, menu.Primary)),
+		),
+	)
 
-	want := []string{"Undo", "Redo", "-", "Cut", "Copy", "Paste", "Select All"}
-	assert.Equal(t, want, titles(edit))
+	edit := macBar("Light", program)[1].submenu
+
 	copyItem := edit[4]
 	assert.True(t, copyItem.chosen.press)
 	assert.Equal(t, menu.Chord{Key: input.KeyC, Mods: menu.Primary}, copyItem.chosen.chord)
@@ -84,6 +92,8 @@ func TestTheStandardEditItemsPressTheirChords(t *testing.T) {
 	redo := edit[1]
 	assert.Equal(t, menu.Chord{Key: input.KeyZ, Mods: menu.Primary | menu.Shift}, redo.chosen.chord)
 	assert.Equal(t, commandMask|shiftMask, redo.mods)
+	find := edit[8]
+	assert.False(t, find.chosen.press, "Find is the program's")
 }
 
 // An item's state, a submenu and a separator come through as they are.
@@ -101,7 +111,7 @@ func TestAnItemsStateComesThrough(t *testing.T) {
 		),
 	)
 
-	view := macBar("Light", program)[1].submenu
+	view := macBar("Light", program)[2].submenu
 
 	assert.Equal(t, []string{"Grid", "-", "Zoom", "Save"}, titles(view))
 	assert.True(t, view[0].checked)
