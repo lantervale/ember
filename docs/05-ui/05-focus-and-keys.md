@@ -37,6 +37,7 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 A key nothing takes is a `KeyPressed` on the focused element. With nothing focused and no modal dialog, the keys are the game's.
 
 - In a focused text field, `OnKey` hears each key pressed or repeated before the field acts on it, as a page's keydown. `e.PreventDefault()` keeps the field from it: a console walks its history on Up, or takes Shift+Enter for a new line.
+- A Document made with `ui.KeysFirst()`, as a browser's page, has `OnKey` hear every key that way, on the focused element, else the open modal, else the body, before ui moves the focus, presses or goes Back. `e.PreventDefault()` keeps ui from it ([decision 0277](../99-decisions/0277-a-page-document-hears-its-keys-before-ui-acts.md)).
 - The event says which modifiers were held, `e.Shift`, `e.Alt`, `e.Control`, `e.Super`, and `e.Command` the shortcut one (Super on macOS, Control elsewhere), even while the field has the keyboard and `win.Input()` reads them up.
 - A callback of the field's own events sets its value with `doc.SetValue` at once, the caret at the end. The game's other `SetValue`s wait while the player types ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)).
 

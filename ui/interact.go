@@ -1407,6 +1407,12 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	}
 	var taken keySet
 	defer d.keysLeft(in, n, &taken)
+	prevented := d.heardFirst(c, f, in, n, &taken)
+	pressed = func(k input.Key) bool {
+		return !prevented.has(k) && (f.RawPressed(int(k)) || f.RawRepeated(int(k)))
+	}
+	n = d.focused()
+	m = d.machine(n)
 	if d.selectionKeys(c, in, &taken) {
 		return
 	}

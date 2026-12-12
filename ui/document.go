@@ -109,6 +109,9 @@ type Document struct {
 	contrast  platform.Contrast
 	forced    platform.ForcedColors
 	touchOnly bool
+	// keysFirst is whether OnKey hears every key before ui acts on it
+	// (keysfirst.go).
+	keysFirst bool
 	// inactive is the window the Document shows in not being focused, and
 	// highlight the system's selection colours, as last drawn.
 	inactive  bool
