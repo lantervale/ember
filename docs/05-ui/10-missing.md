@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 38 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 10 |
-| [Styles](#styles) | 97 |
+| [Styles](#styles) | 100 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -242,6 +242,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | Missing | Today |
 |---|---|
 | an animated `border-image-width` from a length to a percentage | flips, where Chrome makes a `calc()` |
+| the translation of an interpolated transform's matrix to Chrome's digits (`matrix(1, 0, -4.45, 1, -377.91, 85)`) | worked in single precision, so its fifth digit may differ (`-377.9`) once the computed number is written with six |
 | an animated `background-image`, `mask-image` or `border-image-source` between two pictures | flips halfway, where Chrome cross-fades them |
 | `overlay`, in a transition or anywhere | not read |
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
@@ -283,6 +284,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| a computed angle or length read through Typed OM at its full precision (`offset-rotate: 3.14rad` → 179.9087476710785) | read from the computed text, six significant digits (179.909) |
 | `ex`, `ch` and the font's other units in a media query's length | measured in ui's initial font (Go, 16px), where Chrome measures in its default font (Times on macOS): a bound between the two is answered otherwise |
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
