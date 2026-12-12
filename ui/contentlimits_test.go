@@ -54,7 +54,9 @@ func TestAContentKeywordLimitIsMeasuredAtTheBoxsOwnHeight(t *testing.T) {
 // box-sizing: border-box is 500px wide, as Chrome lays out WPT's
 // border-box-and-max-content-002.
 func TestAContentKeywordLimitTakesTheTransferredSize(t *testing.T) {
-	item := ui.Div(ui.Style("max-width: max-content; height: 500px; aspect-ratio: 1; padding: 10px 20px; box-sizing: border-box"))
+	item := ui.Div(
+		ui.Style("max-width: max-content; height: 500px; aspect-ratio: 1; padding: 10px 20px; box-sizing: border-box"),
+	)
 	wrapper := ui.Div(ui.Style("width: max-content"), item)
 	d := ui.NewDocument(ui.BrowserSheets())
 	d.Body().Append(wrapper)
