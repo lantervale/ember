@@ -220,6 +220,9 @@ func (x *ctx) computedImages(v []Component) string {
 		if _, ok := gradientKind(layer[0]); ok {
 			written[i] = canonicalGradient(layer[0], x.computedWords)
 		}
+		if isCrossFade(layer[0]) {
+			written[i] = x.canonicalCrossFade(layer[0])
+		}
 	}
 	return strings.Join(written, ", ")
 }
