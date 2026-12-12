@@ -12,13 +12,19 @@ func TestSizesAddUpThroughCalcSize(t *testing.T) {
 	fit := style.Length{Kind: style.FitContent}
 	hundred := style.Px(100)
 
-	got, ok := addSizes(fit, hundred)
-	assert.True(t, ok)
-	assert.Equal(t, style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 100}, got, "fit-content and 100px")
+	sized := style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 10}
+	summed := style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 110}
 
-	got, ok = addSizes(hundred, fit)
+	got, ok := addSizes(sized, hundred)
 	assert.True(t, ok)
-	assert.Equal(t, style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 100}, got, "100px and fit-content")
+	assert.Equal(t, summed, got, "calc-size(fit-content, size + 10px) and 100px")
+
+	got, ok = addSizes(hundred, sized)
+	assert.True(t, ok)
+	assert.Equal(t, summed, got, "100px and calc-size(fit-content, size + 10px)")
+
+	_, ok = addSizes(fit, hundred)
+	assert.False(t, ok, "a keyword and a length don't add up")
 
 	got, ok = addSizes(hundred, style.Px(20))
 	assert.True(t, ok)

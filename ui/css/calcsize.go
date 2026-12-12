@@ -296,10 +296,11 @@ func summedSizes(basis style.LengthKind, a, b style.Length, fa, fb float64) styl
 	return style.Length{Kind: basis, Sized: true, Calc: unique.Make(sum)}
 }
 
-// addSizes sums two sizes, through calc-size() where either is one or a
-// sizing keyword: both of one basis, or one a length-percentage.
+// addSizes sums two sizes, through calc-size() where either is one: both
+// of one basis, or one a length-percentage. A sizing keyword adds up
+// with nothing, as Chrome has it: the keyframe's value replaces.
 func addSizes(a, b style.Length) (style.Length, bool) {
-	if !a.Sized && !b.Sized && !sizingKeyword(a) && !sizingKeyword(b) {
+	if !a.Sized && !b.Sized {
 		return addLength(a, b)
 	}
 	basis := a.Kind
