@@ -470,7 +470,7 @@ var checks = map[string]check{
 	"grid-lanes-pack":                  single(words(kwNormal, "dense")),
 	"fit-tolerance":                    single(fitTolerance),
 	"order":                            single(wholeNumber),
-	"column-count":                     single(either(positiveInteger, words("auto"))),
+	"column-count":                     single(either(positiveWhole, words("auto"))),
 	"column-width":                     single(either(dimTerm(nonNegative), words("auto"))),
 	"column-height":                    single(either(dimTerm(nonNegative), words("auto"))),
 	"column-wrap":                      single(words("auto", kwNowrap, kwWrap)),
@@ -852,6 +852,8 @@ func checkGridLine(v []Component) error {
 	}
 	spans, numbers, names := 0, 0, 0
 	var n float64
+	// a math function's number is known when it computes, where a span under 1 is 1
+	computed := false
 	for _, c := range v {
 		switch {
 		case isWord(c, "span"):
@@ -859,6 +861,9 @@ func checkGridLine(v []Component) error {
 		case integer(c) == nil:
 			numbers++
 			n = c.Num
+		case wholeNumber(c) == nil:
+			numbers++
+			computed = true
 		case gridIdent(c):
 			names++
 		default:
@@ -866,7 +871,7 @@ func checkGridLine(v []Component) error {
 		}
 	}
 	if spans > 1 || numbers > 1 || names > 1 || numbers+names == 0 ||
-		numbers == 1 && (n == 0 || spans == 1 && n < 0) {
+		numbers == 1 && !computed && (n == 0 || spans == 1 && n < 0) {
 		return fmt.Errorf("expected auto, a line number, a line's name or span n, or a name with a number or span")
 	}
 	return nil

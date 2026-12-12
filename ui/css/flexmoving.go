@@ -13,7 +13,7 @@ var (
 	_ = writes("flex-grow", flexGrowText, whileMoving)
 	_ = writes("flex-shrink", flexShrinkText, whileMoving)
 	_ = writes("order", orderText, whileMoving)
-	_ = writes("column-count", columnCountText, whileMoving)
+	_ = writes("column-count", columnCountText, always)
 )
 
 func flexGrowText(s *style.Computed) string { return decimal(s.Grow) }
