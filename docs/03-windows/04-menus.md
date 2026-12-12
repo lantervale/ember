@@ -17,7 +17,7 @@ The program changes an item while it runs with `SetDisabled`, `SetChecked` and `
 
 ## The Edit menu
 
-Every program gets the standard Edit menu: Undo, Redo, Cut, Copy, Paste and Select All, which edit the focused text field.
+Every program gets the standard Edit menu: Undo, Redo, Cut, Copy, Paste and Select All, which edit the focused text field. Chosen in the window's bar, they edit the field the menu took the focus from, and give it the focus back.
 
 - Without an Edit menu of its own, the program gets it right after File, as on a Mac.
 - With one, the program's items come after the standard ones, past a line. Here that is Find.

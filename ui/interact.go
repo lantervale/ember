@@ -162,6 +162,9 @@ type interaction struct {
 	// menuFocusLast) takes the focus once it is laid out.
 	menuFocus     *Node
 	menuFocusLast bool
+	// menuField is the text field the focus left for the menus it is in,
+	// which their edit items edit (Edits).
+	menuField *Node
 	// suggests are the shortcode fields' offers.
 	suggests map[*Node]*suggestions
 	// revealing is a grid row the game selected, scrolled into view once
@@ -692,6 +695,7 @@ func (d *Document) moveFocus(move func() bool) bool {
 	before := d.focused()
 	moved := move()
 	if after := d.focused(); after != before {
+		d.keepMenuField(before, after)
 		if before != nil {
 			d.left(before)
 		}

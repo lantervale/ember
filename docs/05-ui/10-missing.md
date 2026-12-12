@@ -11,7 +11,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Layout](#layout) | 38 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 10 |
 | [Styles](#styles) | 97 |
-| [Windows](#windows) | 8 |
+| [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
 | [SVG pictures](#svg-pictures) | 15 |
@@ -388,7 +388,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a key's repeats told apart, and `keyup` | `OnKey` hears repeats as presses in a text field, and no release |
 | the title tooltip's own delay and look per system | Chrome's on Windows and Linux everywhere (half a second, 10 and 15 points from the pointer); macOS's native tip shows later |
 | a `role="menu"` shown without an opener closing on a choice | stays open: its item's callback removes `open` |
-| a standard Edit item (Undo, Cut, Copy…) clicked in `kit.MenuBarOf`'s bar | edits nothing: the menu has taken the focus from the text field; its shortcut edits the field as ever, and macOS's bar edits too |
 
 ## Frames
 

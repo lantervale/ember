@@ -23,7 +23,9 @@ type ModelMenuBar struct {
 // standard Edit menu among them. Its Node goes in the Document; added to
 // the World as a system, it is drawn again whenever model's Version
 // changes, so an item the program greys out or checks shows so. Choosing
-// an item, or pressing its shortcut, runs it through Item.Activate. On
+// an item, or pressing its shortcut, runs it through Item.Activate; a
+// standard Edit item without an action edits the text field the menus
+// took the focus from (ui.Edits), its shortcut the focused field. On
 // macOS, where the window's menus show in the system's bar, the bar is
 // empty and hidden, so a shortcut runs once.
 func MenuBarOf(model *menu.Menu) *ModelMenuBar {
@@ -94,6 +96,9 @@ func modelItem(it *menu.Item) *ui.Node {
 	if chord, ok := it.Shortcut(); ok {
 		args = append(args, Shortcut(shortcutOf(chord)))
 	}
+	if edit, ok := fieldEdits[it.Role()]; ok && !it.HasAction() {
+		args = append(args, ui.Edits(edit))
+	}
 	if it.Disabled() {
 		args = append(args, ui.Attr("aria-disabled", "true"))
 	}
@@ -101,6 +106,19 @@ func modelItem(it *menu.Item) *ui.Node {
 		return CheckMenuItem(it.Title(), true, args...)
 	}
 	return MenuItem(it.Title(), args...)
+}
+
+// fieldEdits are the edits the standard Edit menu's roles make to the
+// text field the menus took the focus from.
+//
+//nolint:gochecknoglobals,exhaustive // lookup table of the edit roles, NoRole none
+var fieldEdits = map[menu.Role]ui.FieldEdit{
+	menu.Undo:      ui.EditUndo,
+	menu.Redo:      ui.EditRedo,
+	menu.Cut:       ui.EditCut,
+	menu.Copy:      ui.EditCopy,
+	menu.Paste:     ui.EditPaste,
+	menu.SelectAll: ui.EditSelectAll,
 }
 
 // shortcutOf is chord as Shortcut writes it, such as "Cmd+Shift+Z".
