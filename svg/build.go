@@ -421,6 +421,7 @@ func build(doc *document, p *Picture) error {
 	p.height, p.hasHeight = rootSize(props["height"])
 	p.ViewBox = viewBox(props["viewBox"])
 	p.Aspect = parseAspect(props["preserveAspectRatio"])
+	p.background, p.hasBackground = rootBackground(props)
 	b.vw, b.vh = p.ViewBox.W, p.ViewBox.H
 	if p.ViewBox.Empty() {
 		b.vw, b.vh = p.Size()
@@ -954,4 +955,21 @@ func (b *builder) paint(spec paintSpec, opacity float64, st *style, bounds Box) 
 		}
 	}
 	return Paint{}
+}
+
+// rootBackground is the root's background colour, from its
+// background-color or a background of a colour alone; false for none
+// or for one that is not a colour.
+func rootBackground(props map[string]string) (color.NRGBA, bool) {
+	for _, name := range []string{"background-color", "background"} {
+		value, ok := props[name]
+		if !ok {
+			continue
+		}
+		c, isColour := parseColor(strings.TrimSpace(value))
+		if isColour {
+			return c, true
+		}
+	}
+	return color.NRGBA{}, false
 }

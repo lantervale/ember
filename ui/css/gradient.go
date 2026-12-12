@@ -217,10 +217,10 @@ func atPosition(v []Component) error {
 	return checkPosition(v[1:])
 }
 
-// imageTerm is a url() or a gradient.
+// imageTerm is a url(), a gradient or a cross-fade().
 //
 //nolint:gochecknoglobals // a grammar term, built once
-var imageTerm = either(urlTerm, gradientTerm)
+var imageTerm = either(urlTerm, gradientTerm, crossFadeTerm)
 
 // direction checks a gradient's direction: an angle, or "to" with a side
 // or a corner.
@@ -389,6 +389,9 @@ func backgroundImage(x *ctx, v []Component) style.Image {
 	if len(v) > 0 {
 		if _, ok := gradientKind(v[0]); ok {
 			img.Gradient = x.gradient(v[0])
+		}
+		if x != nil && isCrossFade(v[0]) {
+			img.Fades = x.fades(v[0])
 		}
 	}
 	if img.Gradient == nil {
