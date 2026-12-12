@@ -469,8 +469,8 @@ var checks = map[string]check{
 	"grid-lanes-direction":             checkLanesDirection,
 	"grid-lanes-pack":                  single(words(kwNormal, "dense")),
 	"fit-tolerance":                    single(fitTolerance),
-	"order":                            single(wholeNumber),
-	"column-count":                     single(either(positiveInteger, words("auto"))),
+	propOrder:                          single(wholeNumber),
+	propColumnCount:                    single(either(positiveInteger, words("auto"))),
 	"column-width":                     single(either(dimTerm(nonNegative), words("auto"))),
 	"column-height":                    single(either(dimTerm(nonNegative), words("auto"))),
 	"column-wrap":                      single(words("auto", kwNowrap, kwWrap)),
@@ -691,7 +691,7 @@ var checks = map[string]check{
 	"outline-style":         single(either(borderStyle, words("auto"))),
 	"outline-color":         single(colorTerm),
 	"outline-offset":        single(length),
-	"opacity":               single(dimTerm(allowNumber | allowPercent | noLength)),
+	propOpacity:             single(dimTerm(allowNumber | allowPercent | noLength)),
 	"transform":             checkTransform,
 	"filter":                checkFilter,
 	"backdrop-filter":       checkFilter,
@@ -1165,7 +1165,7 @@ func checkBoxShadow(v []Component) error {
 //
 //nolint:gochecknoglobals // lookup table
 var filterAmounts = map[string]bool{
-	"brightness": true, "contrast": true, "grayscale": true, "invert": true, "opacity": true, "saturate": true,
+	"brightness": true, "contrast": true, "grayscale": true, "invert": true, propOpacity: true, "saturate": true,
 	"sepia": true,
 }
 

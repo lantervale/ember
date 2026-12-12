@@ -66,7 +66,7 @@ var (
 		"transition-timing-function", "transition-delay", "transition-behavior", "-webkit-font-smoothing",
 		"word-spacing"}, fontProps, animationProps)
 	// Longhands only: a shorthand is taken where one of its longhands is.
-	firstLineProps = slices.Concat([]string{"color", "opacity", "visibility", "vertical-align", "box-shadow",
+	firstLineProps = slices.Concat([]string{"color", propOpacity, "visibility", "vertical-align", "box-shadow",
 		"-webkit-font-smoothing", "text-shadow", "text-transform", "letter-spacing", "word-spacing",
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
 		"background-color", "background-image", "background-repeat", "background-size", propBackgroundPositionX,
@@ -81,11 +81,11 @@ var (
 		"border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius",
 		"border-image-source", "border-image-slice", "border-image-width", "border-image-outset",
 		"border-image-repeat"}, firstLineProps...)
-	placeholderProps = []string{"color", "opacity"}
+	placeholderProps = []string{"color", propOpacity}
 	selectionProps   = []string{"color", "background-color", "background", "text-shadow", shortDecoration,
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
 		"-webkit-text-fill-color", shortStroke, "-webkit-text-stroke-width", "-webkit-text-stroke-color"}
-	backdropProps = []string{"background-color", "background", "opacity"}
+	backdropProps = []string{"background-color", "background", propOpacity}
 )
 
 // pseudoElements are the pseudo-elements Chrome 157 reads

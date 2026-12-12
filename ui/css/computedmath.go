@@ -87,10 +87,10 @@ func numberText(name string, d Dim) (string, bool) {
 //nolint:gochecknoglobals // constant sets
 var (
 	unitRanged = map[string]bool{
-		"opacity": true, "fill-opacity": true, "stroke-opacity": true, "flood-opacity": true, "stop-opacity": true,
+		propOpacity: true, "fill-opacity": true, "stroke-opacity": true, "flood-opacity": true, "stop-opacity": true,
 	}
 	wholeNumbered = map[string]bool{
-		"z-index": true, "order": true, "orphans": true, "widows": true, "column-count": true,
+		"z-index": true, propOrder: true, "orphans": true, "widows": true, propColumnCount: true,
 	}
 )
 
