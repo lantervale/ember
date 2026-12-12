@@ -37,6 +37,28 @@ func TestShadowTreePseudoClassesAreReadAndMatchNothing(t *testing.T) {
 	}
 }
 
+func TestAPartMayEndWithAHighlight(t *testing.T) {
+	for src, want := range map[string]string{
+		"p::part(x)::highlight(foo)": "p::part(x)::highlight(foo)",
+		"::part(x)::spelling-error":  "::part(x)::spelling-error",
+	} {
+		sels, err := css.ParseSelectors(src)
+		if err != nil || len(sels) != 1 {
+			t.Errorf("%q: %v", src, err)
+			continue
+		}
+		if got := sels[0].String(); got != want {
+			t.Errorf("%q is written %q, want %q", src, got, want)
+		}
+	}
+	for _, src := range []string{"::part(x)::highlight(foo):hover", "::part(x)::highlight(foo)::before",
+		"::part(x)::highlight"} {
+		if _, err := css.ParseSelectors(src); err == nil {
+			t.Errorf("%q is read", src)
+		}
+	}
+}
+
 func TestAPartHasNoHostOrSlotOfItsOwn(t *testing.T) {
 	for _, src := range []string{"::part(mypart):host", "::part(mypart):host-context(:hover)",
 		"::part(mypart):has-slotted"} {

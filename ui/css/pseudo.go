@@ -309,7 +309,7 @@ func partStatesOf(cs []Component) ([]Component, partState) {
 //
 //nolint:gochecknoglobals // lookup table
 var partElements = strings.Fields("before after placeholder first-line first-letter file-selector-button marker " +
-	"selection backdrop")
+	"selection backdrop highlight spelling-error grammar-error target-text search-text")
 
 // partTailOf is cs without what follows its ::part(), and that as
 // written: the pseudo-classes a part may have, those of user action and
@@ -329,7 +329,9 @@ func partTailOf(cs []Component) ([]Component, string) {
 		}
 		if tail[i+1].Kind == Colon {
 			last := i+3 == len(tail)
-			if !last || tail[i+2].Kind != Ident || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
+			named := strings.EqualFold(tail[i+2].Text, "highlight")
+			element := tail[i+2].Kind == Ident && !named || tail[i+2].Kind == Function && named
+			if !last || !element || !slices.Contains(partElements, asciiLower(tail[i+2].Text)) {
 				return cs, ""
 			}
 			break
