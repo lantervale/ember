@@ -136,12 +136,14 @@ func (s *Sheet) Text() string {
 }
 
 // Rules are the sheet's top-level rules as CSS, in order: each style
-// rule, and each at-rule with what it holds.
+// rule, its selectors written as CSSOM writes them (what a script reads
+// as selectorText) and its block as written, and each at-rule with what
+// it holds, as written.
 func (s *Sheet) Rules() []string {
 	s.byRule()
 	out := make([]string, len(s.rules))
 	for i, r := range s.rules {
-		out[i] = r.Text()
+		out[i] = r.Written()
 	}
 	return out
 }

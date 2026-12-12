@@ -1,0 +1,33 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestARulesSelectorsAreWrittenAsCSSOMWritesThem(t *testing.T) {
+	d, _ := sheetsDoc()
+	s := d.AddSheet(`li:nth-child( +n + 7 )   >   .x , p::before { color: red }
+@media (min-width: 1px) { li:nth-child( +n + 7 ) { color: red } }
+.a { & .b { color: red } }
+[data-x="{"]:NTH-OF-TYPE(odd) { color: red }`)
+
+	rules := s.Rules()
+
+	require.Len(t, rules, 4)
+	assert.Equal(t, `li:nth-child(n+7) > .x, p::before { color: red }`, rules[0], "a style rule's selectors")
+	assert.Equal(t, `@media (min-width: 1px) { li:nth-child( +n + 7 ) { color: red } }`, rules[1], "an at-rule as written")
+	assert.Equal(t, `.a { & .b { color: red } }`, rules[2], "a rule with nested rules as written")
+	assert.Equal(t, `[data-x="{"]:nth-of-type(2n+1) { color: red }`, rules[3], "a brace in a string is no block")
+}
+
+func TestAnInsertedRuleIsWrittenAsCSSOMWritesIt(t *testing.T) {
+	d, _ := sheetsDoc()
+	s := d.AddSheet(`.box { width: 200px; }`)
+
+	require.NoError(t, s.InsertRule(1, `.box:nth-last-child( 2n + 0 ){}`))
+
+	assert.Equal(t, `.box:nth-last-child(2n) {}`, s.Rules()[1])
+}
