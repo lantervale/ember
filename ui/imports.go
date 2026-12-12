@@ -179,13 +179,16 @@ func (d *Document) fetchSheet(address, from, encoding string) {
 }
 
 // landSheets takes the sheets fetched since the last frame: the
-// Document's sheets take them in their places, once for them all.
+// Document's sheets take them in their places, once for them all. One
+// bringing @font-face rules has the text laid out again, so text that
+// names their families asks for them.
 func (d *Document) landSheets() {
 	p := &d.pageSheets
 	p.mu.Lock()
 	landed := p.landed
 	p.landed = nil
 	p.mu.Unlock()
+	faces := 0
 	for _, got := range landed {
 		p.loading--
 		if got.err != nil {
@@ -195,7 +198,7 @@ func (d *Document) landSheets() {
 		for _, w := range got.warns {
 			d.warn(w)
 		}
-		d.addFontFaces(got.sheet.FontFaces(), nil)
+		faces += len(d.addFontFaces(got.sheet.FontFaces(), nil))
 		p.sheets[got.url] = got.sheet
 		d.decodedIn(got.url, got.encoding)
 	}
@@ -206,6 +209,10 @@ func (d *Document) landSheets() {
 		s.read = nil
 	}
 	d.resheet = true
+	if faces > 0 {
+		d.relayout = true
+		d.remeasureFields()
+	}
 }
 
 // SheetsLoading is how many of the sheets the Document's @import rules
