@@ -260,7 +260,7 @@ func sizeProp(get func(*style.Computed) *style.Length) prop {
 		return ok
 	}
 	p.anim.add = func(dst, a, b *style.Computed, _ bool) bool {
-		v, ok := addSizes(*get(a), *get(b), a.KeywordSizes)
+		v, ok := addSizes(*get(a), *get(b), a.KeywordSizes || b.KeywordSizes)
 		if ok {
 			*get(dst) = v
 		}
