@@ -11,6 +11,7 @@ type Item struct {
 	checked   bool
 	separator bool
 	submenu   *Menu
+	role      Role
 	version   uint64
 }
 
