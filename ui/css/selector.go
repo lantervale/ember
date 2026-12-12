@@ -312,6 +312,9 @@ var pass = struct {
 	depth   int
 	answers map[hasKey]bool
 	places  map[*dom.Node]int
+	// evaluated counts the answers has() worked out, for the tests of
+	// the memo.
+	evaluated int
 }{}
 
 // hasKey names a question to has(): its anchor and its relative selectors.
@@ -386,13 +389,12 @@ func hasOnce(rels []Selector, a *dom.Node) bool {
 
 	answered = has(rels, a)
 
-	if remembering {
-		pass.Lock()
-		if pass.answers != nil {
-			pass.answers[key] = answered
-		}
-		pass.Unlock()
+	pass.Lock()
+	pass.evaluated++
+	if remembering && pass.answers != nil {
+		pass.answers[key] = answered
 	}
+	pass.Unlock()
 	return answered
 }
 
