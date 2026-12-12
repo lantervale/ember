@@ -183,7 +183,7 @@ func channelDim(c Component) (Dim, bool) {
 func mathText(d Dim) string {
 	parts := constantTexts(d)
 	for _, t := range d.terms {
-		parts = append(parts, termText(t))
+		parts = append(parts, deferredTermText(t))
 	}
 	if len(parts) == 0 {
 		return "0"
@@ -230,10 +230,10 @@ func constantTexts(d Dim) []string {
 	return parts
 }
 
-// termText writes one term of a calc(): a product in parentheses, its
-// constant first; a function by its name, times its factor in
-// parentheses where that is not 1.
-func termText(t mathTerm) string {
+// deferredTermText writes one term of a calc() that waits for the
+// element: a product in parentheses, its constant first; a function by
+// its name, times its factor in parentheses where that is not 1.
+func deferredTermText(t mathTerm) string {
 	if t.op == style.CalcMul {
 		args := make([]string, 0, len(t.args))
 		for _, a := range sortedFactors(t.args) {
