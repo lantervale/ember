@@ -276,8 +276,8 @@ func expandColumns(v []Component, out map[string][]Component) error {
 		one := []Component{c}
 		switch {
 		case isWord(c, "auto"):
-		case out["column-count"] == nil && checks["column-count"](one) == nil:
-			out["column-count"] = one
+		case out[propColumnCount] == nil && checks[propColumnCount](one) == nil:
+			out[propColumnCount] = one
 		case out["column-width"] == nil && checks["column-width"](one) == nil:
 			out["column-width"] = one
 		default:
