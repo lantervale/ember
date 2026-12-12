@@ -14,17 +14,17 @@ const edges3D = 0.006
 
 //nolint:gochecknoglobals // the goldens' list, shared by the native and browser tests
 var goldenScenes = []golden.Scene{
-	{Name: "15-themes", Pkg: "examples/15-themes", Frame: 30},
-	{Name: "19-sprites", Pkg: "examples/19-sprites", Frame: 30},
-	{Name: "21-lines-and-shapes", Pkg: "examples/21-lines-and-shapes", Frame: 30},
-	{Name: "31-blend-modes", Pkg: "examples/31-blend-modes", Frame: 30},
+	{Name: "19-themes", Pkg: "examples/19-themes", Frame: 30},
+	{Name: "23-sprites", Pkg: "examples/23-sprites", Frame: 30},
+	{Name: "25-lines-and-shapes", Pkg: "examples/25-lines-and-shapes", Frame: 30},
+	{Name: "35-blend-modes", Pkg: "examples/35-blend-modes", Frame: 30},
 	{
-		Name:  "33-2d-shader",
-		Pkg:   "examples/33-2d-shader",
+		Name:  "37-2d-shader",
+		Pkg:   "examples/37-2d-shader",
 		Frame: 45,
 		Env:   []string{"EMBER_CAPTURE_MOUSE=320,192@0;160,250@20;left:10-12;left:22-24"},
 	},
-	{Name: "44-text", Pkg: "examples/44-text", Frame: 30},
+	{Name: "48-text", Pkg: "examples/48-text", Frame: 30},
 	{Name: "01-hello-cube", Pkg: "examples/01-hello-cube", Frame: 30, Edges: edges3D},
 	{Name: "09-window", Pkg: "examples/09-window", Frame: 30, Edges: edges3D},
 	{Name: "10-multi-window", Pkg: "examples/10-multi-window", Frame: 30, Edges: edges3D},

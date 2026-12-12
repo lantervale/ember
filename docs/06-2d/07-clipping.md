@@ -11,14 +11,14 @@ A layer can show its items only inside a rectangle, like a window into it. Here 
 - Each ticker is a text placed by its left edge with `Pivot(0, 0.5)`.
 - The blue frame is a closed line around the strip, drawn on its own so it isn't clipped.
 
-[main.go](../../examples/25-clipping/main.go)
+[main.go](../../examples/29-clipping/main.go)
 
 ## Scrolling
 
 `Scroll` moves both texts left every frame. Once a text's whole width, from `Measure`, has gone by, it starts again from the right.
 
-[scroll.go](../../examples/25-clipping/scroll.go)
+[scroll.go](../../examples/29-clipping/scroll.go)
 
 ## Try it
 
-[25-clipping](../../examples/25-clipping)
+[29-clipping](../../examples/29-clipping)

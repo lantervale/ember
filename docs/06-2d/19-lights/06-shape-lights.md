@@ -57,14 +57,14 @@ light.SetEmissive(flask, 0) // stops the glow
 
 A lava pool, a neon line, a crystal circle with shadows and a polygon rune, and the hero walking past them unlit by any lamp. Keys: arrows walk, X the crystal's shadows.
 
-[main.go](../../../examples/40-shape-lights/main.go)
+[main.go](../../../examples/44-shape-lights/main.go)
 
-[shape.go](../../../examples/40-shape-lights/shape.go)
+[shape.go](../../../examples/44-shape-lights/shape.go)
 
-[keys.go](../../../examples/40-shape-lights/keys.go)
+[keys.go](../../../examples/44-shape-lights/keys.go)
 
-Unchanged from [36-point-lights](../../../examples/36-point-lights): garden.go, hero.go, walk.go.
+Unchanged from [40-point-lights](../../../examples/40-point-lights): garden.go, hero.go, walk.go.
 
 ## Try it
 
-[40-shape-lights](../../../examples/40-shape-lights)
+[44-shape-lights](../../../examples/44-shape-lights)

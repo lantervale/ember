@@ -17,7 +17,7 @@ The help text is on a fixed layer of its own, so the ripples leave it alone: an 
 
 On a layer, an effect made with `render.Screen()` is drawn like any other: that option only means something in a camera's post chain.
 
-[main.go](../../examples/33-2d-shader/main.go)
+[main.go](../../examples/37-2d-shader/main.go)
 
 ## The shader
 
@@ -38,7 +38,7 @@ For each live ripple, the shader pushes the pixels in a ring outwards and lights
 
 A source that doesn't compile is reported by `Err()`, and the layer isn't drawn.
 
-[shader.go](../../examples/33-2d-shader/shader.go)
+[shader.go](../../examples/37-2d-shader/shader.go)
 
 ## Driving it from Go
 
@@ -46,14 +46,14 @@ A source that doesn't compile is reported by `Err()`, and the layer isn't drawn.
 
 The effect has a setter for each kind of uniform: `SetFloat`, `SetVec2`, `SetVec3`, `SetVec4` and `SetColor`, and the slice setters `SetFloats`, `SetVec2s`, `SetVec3s` and `SetVec4s`. They can be called at any time, and the shader reads them on the next frame.
 
-[ripples.go](../../examples/33-2d-shader/ripples.go)
+[ripples.go](../../examples/37-2d-shader/ripples.go)
 
 ## As before
 
 The meadow's level, as in [Tile maps](08-tile-maps.md).
 
-[level.go](../../examples/33-2d-shader/level.go)
+[level.go](../../examples/37-2d-shader/level.go)
 
 ## Try it
 
-[33-2d-shader](../../examples/33-2d-shader)
+[37-2d-shader](../../examples/37-2d-shader)

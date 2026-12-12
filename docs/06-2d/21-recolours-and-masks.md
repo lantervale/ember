@@ -66,7 +66,7 @@ A recolour or a mask runs once, on the CPU, and is cached by its source and its 
 
 They compose in one order: the recolour, then the mask, then the draw's `Tint`.
 
-[main.go](../../examples/43-recolours-and-masks/main.go)
+[main.go](../../examples/47-recolours-and-masks/main.go)
 
 ## In Tiled
 
@@ -137,4 +137,4 @@ Every variant is made once, at load: a frame costs nothing more. A frame's draw 
 
 ## Try it
 
-[43-recolours-and-masks](../../examples/43-recolours-and-masks)
+[47-recolours-and-masks](../../examples/47-recolours-and-masks)

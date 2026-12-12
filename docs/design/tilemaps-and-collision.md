@@ -157,11 +157,11 @@ Numbered after the doc writer's 19–23.
 
 | # | Example | Shows |
 |---|---|---|
-| 24 | `26-tilemap` | a tileset from an atlas, a map drawn from an `ASCII` picture, an animated water tile, culling a large map |
-| 25 | `27-collision` | the walker of 20-sprite-sheet in a walled room: `collide.NewBody`, `space.Move`, the tile map as a solid, a trigger that opens a door |
-| 26 | `28-y-sort` | a top-down scene of trees and pillars pivoted at their feet, from a map's tall tiles, with the hero passing in front of and behind them and blocked by their trunks |
+| 24 | `30-tilemap` | a tileset from an atlas, a map drawn from an `ASCII` picture, an animated water tile, culling a large map |
+| 25 | `31-collision` | the walker of 24-sprite-sheet in a walled room: `collide.NewBody`, `space.Move`, the tile map as a solid, a trigger that opens a door |
+| 26 | `32-y-sort` | a top-down scene of trees and pillars pivoted at their feet, from a map's tall tiles, with the hero passing in front of and behind them and blocked by their trunks |
 
-A Tiled example (`29-tiled`) follows once 24–26 settle the API.
+A Tiled example (`33-tiled`) follows once 24–26 settle the API.
 
 ## What goes away
 

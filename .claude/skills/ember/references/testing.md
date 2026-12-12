@@ -103,7 +103,7 @@ w.RunFrames(3)
 _, elements := auto.Snapshot("", "settings")              // []automation.Element: ID, Label, Value, Role
 ```
 
-See `examples/18-testing-ui`.
+See `examples/22-testing-ui`.
 
 ## Capture a screenshot or a GIF
 

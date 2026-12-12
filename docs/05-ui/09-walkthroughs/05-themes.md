@@ -8,32 +8,32 @@ The same dialog in four looks, switched with T: the kit's own, a warm one writte
 
 `content` is what the dialog says and asks, in a `kit.Panel`. Nothing in it says how it looks.
 
-[main.go](../../../examples/15-themes/main.go)
+[main.go](../../../examples/19-themes/main.go)
 
 ## A look written in Go
 
 A look is a rule for a class. The kit draws from custom properties, `--panel-color`, `--border-color`, `--button-color`, `--hover-color`, `--accent-color` and the rest of its palette ([Kit](../07-kit/README.md)), so setting them on `.ember` recolours every kit control inside, as CSS variables inherit. The sheet goes in with `ui.CSS(emberLook)`.
 
-[themes.go](../../../examples/15-themes/themes.go)
+[themes.go](../../../examples/19-themes/themes.go)
 
 ## A look from a file
 
 `ui.Stylesheet(files, "frost.css")` reads the same from a file, so the look changes without a rebuild. One rule reaches further in: `.frost .kit-button` rounds the kit's buttons ([CSS](../03-css.md) has the selectors).
 
-[frost.css](../../../examples/15-themes/frost.css)
+[frost.css](../../../examples/19-themes/frost.css)
 
 ## A skin
 
 `border-image` draws the box as a nine-patch of game art, the wooden frame of [Nine-patch](../../06-2d/04-nine-patch.md), its 8-pixel borders unstretched, and `image-rendering: pixelated` keeps its pixels sharp. `@font-face` names a font file next to the sheet, and `font-family` gives it to everything in the dialog.
 
-[wood.css](../../../examples/15-themes/wood.css)
+[wood.css](../../../examples/19-themes/wood.css)
 
 ## Switching looks
 
 `Switch` takes the last look's class off the dialog and puts the next one's on, each time T is pressed. The next frame restyles only what changed.
 
-[switch.go](../../../examples/15-themes/switch.go)
+[switch.go](../../../examples/19-themes/switch.go)
 
 ## Try it
 
-[15-themes](../../../examples/15-themes)
+[19-themes](../../../examples/19-themes)

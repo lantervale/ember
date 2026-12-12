@@ -4,7 +4,7 @@ A nine-patch stretches a small framed picture to any size without stretching its
 
 The panel, with its 8-pixel frame:
 
-![The 24 × 24 panel](../../examples/22-nine-patch/panel.png)
+![The 24 × 24 panel](../../examples/26-nine-patch/panel.png)
 
 ![Four panels of different sizes from the same picture](nine-patch.png "ember · nine-patch")
 
@@ -20,8 +20,8 @@ The panel, with its 8-pixel frame:
 
 As with sprites, `Scale` enlarges the whole of it, here three times. With pixel-art frames, keep the scale a whole number, so every corner pixel stays whole.
 
-[main.go](../../examples/22-nine-patch/main.go)
+[main.go](../../examples/26-nine-patch/main.go)
 
 ## Try it
 
-[22-nine-patch](../../examples/22-nine-patch)
+[26-nine-patch](../../examples/26-nine-patch)

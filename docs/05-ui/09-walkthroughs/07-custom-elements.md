@@ -8,7 +8,7 @@ A game can make its own UI elements and draw them itself. Here a red health orb 
 
 `Orb` holds a `ui.Canvas`, so the layout places it like any element and the page's sheet sizes it. Its draw function paints on a `twod.Canvas`, the same canvas 2D games draw on, in the element's own space: `c.Size()` is the size the layout gave it. A canvas keeps its last drawing, so `SetHealth` asks for a new one with `doc.Invalidate`. Its `role="meter"` and `aria-valuenow`, kept current, tell automation what it shows ([Automation](../06-automation.md)).
 
-[orb.go](../../../examples/17-custom-elements/orb.go)
+[orb.go](../../../examples/21-custom-elements/orb.go)
 
 ## Drawing on the canvas
 
@@ -41,14 +41,14 @@ c.TrianglesColored(points, colours, indices)
 
 `Health`'s `Hurt` and `Heal` are the buttons' `ui.OnClick` callbacks: they set the orb and the label.
 
-[health.go](../../../examples/17-custom-elements/health.go)
+[health.go](../../../examples/21-custom-elements/health.go)
 
 ## With built-in elements
 
 The orb goes in a row with a column of kit elements, inside a panel, and they lay out together.
 
-[main.go](../../../examples/17-custom-elements/main.go)
+[main.go](../../../examples/21-custom-elements/main.go)
 
 ## Try it
 
-[17-custom-elements](../../../examples/17-custom-elements)
+[21-custom-elements](../../../examples/21-custom-elements)

@@ -1,6 +1,6 @@
 # ui: screens of HTML elements and CSS
 
-A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subset checked against Chrome, added to a window as an entity. `ui/kit` builds ember's components on it. Guide: `docs/05-ui`; examples `examples/11-ui-elements` to `examples/18-testing-ui`, every kit component alone in `examples/92-ui-kit -element <name>`.
+A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subset checked against Chrome, added to a window as an entity. `ui/kit` builds ember's components on it. Guide: `docs/05-ui`; examples `examples/15-ui-elements` to `examples/22-testing-ui`, every kit component alone in `examples/92-ui-kit -element <name>`.
 
 ## Make a screen
 
@@ -122,11 +122,11 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | add, remove | `n.Append(children...)`, `n.Remove(child)` |
 | dialogs | `doc.ShowModal(d)`, `doc.Show(d)`, `doc.Close(d, value)`, `doc.Open(d)`: a `kit.Alert` or `ui.Dialog` appended to the body first; a modal ignores keys and pad buttons still held from before it opened, until they're released |
 | redraw a canvas | `doc.Invalidate(canvas)` |
-| a tag that follows a 2D entity | `ui.Follow(target twod.Entity, offset geom.Vec2) ui.Arg`, `ui.SetFollow(n, target, offset)` (`examples/16-hud-over-world`) |
+| a tag that follows a 2D entity | `ui.Follow(target twod.Entity, offset geom.Vec2) ui.Arg`, `ui.SetFollow(n, target, offset)` (`examples/20-hud-over-world`) |
 
 ## Draw your own: ui.Canvas
 
-`ui.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/17-custom-elements`).
+`ui.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/21-custom-elements`).
 
 - For HUD widgets only (an orb, a minimap); a game's play area is twod entities (SKILL.md), so effects, particles and lights can go on it.
 
@@ -163,7 +163,7 @@ Escape and the pad's East are Back. Enter, Space and the pad's South press the f
 
 ## Test a screen
 
-See [testing.md](testing.md): `doc.ByID`, `doc.BoxOf`, simulated clicks, `align.Check(doc)` and `doc.Warnings()`, which every screen's test runs. Automation names an element by the path of its ancestors' IDs, `settings/save` (`examples/18-testing-ui`).
+See [testing.md](testing.md): `doc.ByID`, `doc.BoxOf`, simulated clicks, `align.Check(doc)` and `doc.Warnings()`, which every screen's test runs. Automation names an element by the path of its ancestors' IDs, `settings/save` (`examples/22-testing-ui`).
 
 ## A HUD over a 2D board
 

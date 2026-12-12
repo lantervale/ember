@@ -17,7 +17,7 @@ A camera into a texture:
 - leaves out fixed layers and the UI;
 - draws a layer shown as one picture (a blend, an effect, `AsMask`, `MaskedBy`) as one there too, at the texture's size, through passes of its own: a disc `AsMask` layer leaves the texture's corners clear.
 
-[main.go](../../examples/32-render-to-texture/main.go)
+[main.go](../../examples/36-render-to-texture/main.go)
 
 A texture shown much smaller than its own size, such as a minimap drawn at a third of the world's scale, looks better with the default smooth filter than with `Pixelated()`, which shimmers as things move.
 
@@ -31,10 +31,10 @@ Give a minimap's camera a layer of markers, and the main camera the world's laye
 
 The meadow and the walking hero of [Pixel-perfect](13-pixel-perfect.md).
 
-[level.go](../../examples/32-render-to-texture/level.go)
+[level.go](../../examples/36-render-to-texture/level.go)
 
-[walk.go](../../examples/32-render-to-texture/walk.go)
+[walk.go](../../examples/36-render-to-texture/walk.go)
 
 ## Try it
 
-[32-render-to-texture](../../examples/32-render-to-texture)
+[36-render-to-texture](../../examples/36-render-to-texture)

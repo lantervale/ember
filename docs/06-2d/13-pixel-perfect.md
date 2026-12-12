@@ -20,20 +20,20 @@ Fixed layers and the UI, such as the hint at the top, draw at the window's own r
 
 The scaled world is drawn as one picture at its first layer. So a fixed layer numbered between two world layers ends up beneath it.
 
-[main.go](../../examples/30-pixel-perfect/main.go)
+[main.go](../../examples/34-pixel-perfect/main.go)
 
 ## The level
 
 A tile map from a picture in text, with tiles at their own 16 pixels: the camera does the scaling.
 
-[level.go](../../examples/30-pixel-perfect/level.go)
+[level.go](../../examples/34-pixel-perfect/level.go)
 
 ## As before
 
 The hero walks as in [Sprite sheets](02-sprite-sheets.md). With a camera's resolution, a unit of the world is one art pixel, so he walks 60 of them a second.
 
-[walk.go](../../examples/30-pixel-perfect/walk.go)
+[walk.go](../../examples/34-pixel-perfect/walk.go)
 
 ## Try it
 
-[30-pixel-perfect](../../examples/30-pixel-perfect)
+[34-pixel-perfect](../../examples/34-pixel-perfect)

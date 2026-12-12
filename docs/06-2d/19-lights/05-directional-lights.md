@@ -46,12 +46,12 @@ light.SetAmbient(camera, moonlight.Lerp(daylight, high))
 
 A day of 12 seconds, then 4 of night, looping. Keys: Space stops the clock.
 
-[main.go](../../../examples/39-directional-lights/main.go)
+[main.go](../../../examples/43-directional-lights/main.go)
 
-[directional.go](../../../examples/39-directional-lights/directional.go)
+[directional.go](../../../examples/43-directional-lights/directional.go)
 
-Unchanged from [28-y-sort](../../../examples/28-y-sort): garden.go.
+Unchanged from [32-y-sort](../../../examples/32-y-sort): garden.go.
 
 ## Try it
 
-[39-directional-lights](../../../examples/39-directional-lights)
+[43-directional-lights](../../../examples/43-directional-lights)
