@@ -683,7 +683,7 @@ func hasWord(args []Component, words ...string) bool {
 func hexDigits(col Color) string {
 	channel := func(v float64) int {
 		clamped := math.Min(1, math.Max(0, v))
-		return int(math.Round(clamped * 255))
+		return eightBit(clamped)
 	}
 	rgb := fmt.Sprintf("%02x%02x%02x", channel(col.R), channel(col.G), channel(col.B))
 	if col.A >= 1 {

@@ -2,7 +2,6 @@ package css
 
 import (
 	"fmt"
-	"math"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/style"
@@ -143,7 +142,7 @@ func schemeResolved(c Component, dark bool) (Component, bool) {
 		if !ok {
 			return c, false
 		}
-		ch := func(v float64) int { return int(math.Round(v * 255)) }
+		ch := eightBit
 		text := fmt.Sprintf("%02x%02x%02x", ch(col.R), ch(col.G), ch(col.B))
 		if col.A < 1 {
 			text += fmt.Sprintf("%02x", ch(col.A))
