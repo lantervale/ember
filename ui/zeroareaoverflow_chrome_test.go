@@ -1,0 +1,29 @@
+//go:build chrome
+
+package ui_test
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+func TestChromeCountsZeroAreaBoxesAsTheTableSays(t *testing.T) {
+	for _, c := range zeroAreaCases {
+		box := ui.Div(ui.ID("t"), ui.Style(c.box), ui.Div(ui.Style(c.child)))
+		d := ui.NewDocument(ui.BrowserSheets(), ui.OverlayScrollbars(), ui.CSS("body { margin: 0 } div { line-height: 0 }"))
+		d.Body().Append(box)
+
+		got, err := chrome.Eval(d, geom.V2(800, 600),
+			`const t = document.getElementById("t"); return [t.scrollWidth, t.scrollHeight].join()`)
+		require.NoError(t, err)
+
+		assert.Equal(t, fmt.Sprintf(`"%g,%g"`, c.scrollW, c.scrollH), string(got), c.box+" | "+c.child)
+	}
+}

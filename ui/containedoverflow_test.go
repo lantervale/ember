@@ -9,7 +9,7 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-func TestABoxWithNoWidthStillOverflowsItsParentDown(t *testing.T) {
+func TestAZeroAreaBoxAddsNothingToItsParentsScrollableOverflow(t *testing.T) {
 	for _, overflow := range []string{"visible", "hidden"} {
 		for _, display := range []string{"block", "flex", "flow-root", "grid"} {
 			child := ui.Div(ui.Style("height: 2000px"))
@@ -21,7 +21,7 @@ func TestABoxWithNoWidthStillOverflowsItsParentDown(t *testing.T) {
 
 			boxes, _ := d.BoxesOf(box)
 
-			assert.InDelta(t, 2000, boxes.Scrollable.Y, 0.5, display+", overflow: "+overflow)
+			assert.InDelta(t, 0, boxes.Scrollable.Y, 0.5, display+", overflow: "+overflow)
 		}
 	}
 }
@@ -30,7 +30,7 @@ func TestALayoutContainedBoxOverflowsByItsEndPaddingAsAScrollerDoes(t *testing.T
 	for _, display := range []string{"block", "flex", "flow-root", "grid", "inline-flex", "inline-grid"} {
 		var heights []float32
 		for _, overflow := range []string{"visible", "hidden"} {
-			child := ui.Div(ui.Style("height: 2000px"))
+			child := ui.Div(ui.Style("width: 1px; min-width: 1px; height: 2000px"))
 			box := ui.Div(ui.Style("contain: layout; height: 0; width: 0; padding: 2px; display: " + display +
 				"; overflow: " + overflow))
 			box.Append(child)

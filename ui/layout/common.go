@@ -195,9 +195,9 @@ func paddedOverflow(st *style.Computed) bool {
 
 // overflowContribution is what a child n of border box s at loc adds to
 // its container's scrollable overflow: its box and, where it lets it
-// show, its own overflow, turned by its transforms. A box left flat by
-// that, with no width or no height, adds its own box alone outside a
-// scroller, whose in-flow bounds count it.
+// show, its own overflow, turned by its transforms. A box left with no
+// width or no height adds nothing outside a scroller; in one it adds
+// its reach unless it has neither, as Chrome counts them.
 func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	overflow style.Size[style.Overflow], n *node, c overflowContainer, margin rect) rect {
 	childOverflow = rect{
@@ -215,10 +215,9 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		endH = fmax(s.h, childOverflow.b)
 	}
 	if endW <= 0 || endH <= 0 {
-		if c.scroll {
+		if !c.scroll || endW <= 0 && endH <= 0 {
 			return rect{}
 		}
-		return flatContribution(loc, s)
 	}
 	startX, startY := float32(0), float32(0)
 	if propX {
@@ -232,13 +231,13 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 		r = transformedBounds(n.st, standsIn(n), r, s)
 	}
 	r = rect{l: loc.x + r.l, r: loc.x + r.r, t: loc.y + r.t, b: loc.y + r.b}
-	unreachableX := r.r <= 0
+	unreachableX := r.r < 0 || r.r == 0 && r.l < 0
 	if c.reversed[0] {
-		unreachableX = r.l >= c.size.w
+		unreachableX = r.l > c.size.w || r.l == c.size.w && r.r > c.size.w
 	}
-	unreachableY := r.b <= 0
+	unreachableY := r.b < 0 || r.b == 0 && r.t < 0
 	if c.reversed[1] {
-		unreachableY = r.t >= c.size.h
+		unreachableY = r.t > c.size.h || r.t == c.size.h && r.b > c.size.h
 	}
 	if c.scroll && (unreachableX || unreachableY) {
 		return rect{}
@@ -262,15 +261,15 @@ func overflowContribution(loc point, s size, childOverflow rect, border rect,
 	return r
 }
 
-// flatContribution is what a flat box, with no width or no height, adds
-// to its container's scrollable overflow: as far as it reaches, as
-// Chrome counts it, nothing for a box with neither.
-func flatContribution(loc point, s size) rect {
-	if s.w <= 0 && s.h <= 0 {
-		return rect{}
+// flatFor reports a child of border box s that adds nothing to c's
+// scrollable overflow for its size: one with neither width nor height,
+// or with no width or no height outside a scroller.
+func flatFor(c overflowContainer, s size) bool {
+	if c.scroll {
+		return s.w <= 0 && s.h <= 0
 	}
 
-	return rect{l: loc.x, r: loc.x + fmax(s.w, 0), t: loc.y, b: loc.y + fmax(s.h, 0)}
+	return s.w <= 0 || s.h <= 0
 }
 
 // inFlowBounds is what an in-flow child n of border box s, which the flow
@@ -278,9 +277,10 @@ func flatContribution(loc point, s size) rect {
 // margin box there with the scroller's end padding past it, whatever its
 // offset moves or its own size shows, cut at the scroller's start. A
 // transformed child holds only what it shows, and a child before the
-// scroller's start nothing.
+// scroller's start nothing, nor one with neither width nor height, or
+// with no width or no height outside a scroller, as Chrome counts them.
 func inFlowBounds(n *node, flow point, s size, c overflowContainer, margin rect) rect {
-	if !c.padded || n != nil && n.st.Transformed() {
+	if !c.padded || n != nil && n.st.Transformed() || flatFor(c, s) {
 		return rect{}
 	}
 	box := rect{l: flow.x, r: flow.x + s.w, t: flow.y, b: flow.y + s.h}
