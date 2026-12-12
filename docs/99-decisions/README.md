@@ -243,6 +243,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0268 | [calc-size() widths are worked after their basis](0268-calc-size-widths-are-worked-after-their-basis.md) | api |
 | 0269 | [calc-size() is worked in every place a size is chosen](0269-calc-size-is-worked-in-every-place-a-size-is-chosen.md) | api |
 | 0270 | [A file dialog answers in a later frame](0270-a-file-dialog-answers-in-a-later-frame.md) | core |
+| 0271 | [A notification is a notifier's, and macOS shows it from a bundle](0271-a-notification-is-a-notifiers-and-macos-shows-it-from-a-bundle.md) | api |
 
 ## Writing one
 
