@@ -42,3 +42,14 @@ func TestABorderImageWidthOfALengthAndAPercentageKeepsBoth(t *testing.T) {
 
 	assert.Equal(t, style.ImageWidth{Kind: style.WidthMixed, V: 10, Pct: 20}, got)
 }
+
+func TestAColourChannelOfMathInEmResolvesOnTheElement(t *testing.T) {
+	d := el(dom.Div, "d")
+	d.SetStyle("font-size: 16px; color: rgb(calc(50% + (sign(1em - 10px) * 10%)) 0 0 / 0.5)")
+	Compute(page(d), nil)
+
+	got := styleOf(d).Color.SRGB()
+
+	assert.InDelta(t, 0.6, got[0], 1e-3, "sign(16px - 10px) is 1: 60%")
+	assert.InDelta(t, 0.5, styleOf(d).Color.A, 1e-3)
+}

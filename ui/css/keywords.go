@@ -68,6 +68,10 @@ const (
 	nameVmin = "vmin"
 	nameVmax = "vmax"
 	fnCalc   = "calc"
+	fnRGBA   = "rgba"
+	fnHSL    = "hsl"
+	fnHSLA   = "hsla"
+	fnHWB    = "hwb"
 
 	fnTranslate  = "translate"
 	fnTranslateX = "translatex"

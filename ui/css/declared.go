@@ -222,6 +222,9 @@ func specifiedComponent(name string, c Component) string {
 	case Function:
 		fn := strings.ToLower(c.Text)
 		if legacyColorFunction(fn) && !fromCurrentColor(c) {
+			if written, ok := specifiedDeferred(c); ok {
+				return written
+			}
 			if written, ok := specifiedLegacy(c); ok {
 				return written
 			}

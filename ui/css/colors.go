@@ -71,9 +71,9 @@ var (
 			kind: [3]channelKind{chanLightness, chanOpposingA, chanOpposingB}},
 		spaceOklch: {names: [3]string{"l", "c", "h"}, pct: [3]float64{1, 0.4, 0}, fn: fnOklch,
 			kind: [3]channelKind{chanLightness, chanColorfulness, chanHue}},
-		spaceHSL: {names: [3]string{"h", "s", "l"}, pct: [3]float64{0, 100, 100}, fn: "hsl",
+		spaceHSL: {names: [3]string{"h", "s", "l"}, pct: [3]float64{0, 100, 100}, fn: fnHSL,
 			kind: [3]channelKind{chanHue, chanColorfulness, chanLightness}},
-		spaceHWB: {names: [3]string{"h", "w", "b"}, pct: [3]float64{0, 100, 100}, fn: "hwb",
+		spaceHWB: {names: [3]string{"h", "w", "b"}, pct: [3]float64{0, 100, 100}, fn: fnHWB,
 			kind: [3]channelKind{chanHue, 0, 0}},
 	}
 	// predefinedSpaces are color()'s spaces by name, and the spaces color-mix()
@@ -86,7 +86,7 @@ var (
 		"xyz-d65": spaceXYZD65,
 	}
 	functionSpaces = map[string]space{
-		fnRGB: spaceSRGB, "rgba": spaceSRGB, "hsl": spaceHSL, "hsla": spaceHSL, "hwb": spaceHWB, fnLab: spaceLab,
+		fnRGB: spaceSRGB, fnRGBA: spaceSRGB, fnHSL: spaceHSL, fnHSLA: spaceHSL, fnHWB: spaceHWB, fnLab: spaceLab,
 		fnLCH: spaceLCH, fnOklab: spaceOklab, fnOklch: spaceOklch,
 	}
 )
@@ -130,12 +130,21 @@ func (c colour) polar() int {
 // stands for, nil where it is not known yet, and taken as black.
 type colourParser struct {
 	cur *Color
+	// resolve works out a channel's math on the element, its font-relative
+	// units known; nil where nothing is known yet, which leaves such a
+	// channel 0 and the colour valid.
+	resolve func(Dim) Dim
 }
 
 // colorIn is parseColor with currentcolor standing for cur inside the
 // colour functions, nil for black where it is not known yet.
 func colorIn(c Component, cur *Color) (Color, error) {
-	col, err := colourParser{cur: cur}.read(c, false)
+	return colourIn(c, cur, nil)
+}
+
+// colourIn is colorIn with the element's resolve for a channel's math.
+func colourIn(c Component, cur *Color, resolve func(Dim) Dim) (Color, error) {
+	col, err := colourParser{cur: cur, resolve: resolve}.read(c, false)
 	if err != nil {
 		return Color{}, err
 	}
@@ -292,14 +301,14 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 	}
 	col := colour{sp: sp, alpha: alpha}
 	for i, t := range toks {
-		v, none, err := channelValue(t, info.pct[i]*scale, names)
+		v, none, err := channelValue(t, info.pct[i]*scale, names, p.resolve)
 		if err != nil {
 			return colour{}, err
 		}
 		col.ch[i], col.missing[i] = v/scale, none || namesNone(t, nones)
 	}
 	if alphaTok != nil {
-		v, none, err := channelValue(*alphaTok, 1, names)
+		v, none, err := channelValue(*alphaTok, 1, names, p.resolve)
 		if err != nil {
 			return colour{}, err
 		}
@@ -342,7 +351,7 @@ func (p colourParser) alphaFunction(args []Component) (colour, error) {
 	}
 	names := map[string]float64{kwAlpha: origin.alpha}
 	nones := map[string]bool{kwAlpha: origin.missing[3]}
-	v, none, err := channelValue(rest[1], 1, names)
+	v, none, err := channelValue(rest[1], 1, names, p.resolve)
 	if err != nil {
 		return colour{}, fmt.Errorf("alpha(): %w", err)
 	}
@@ -409,8 +418,9 @@ func normalHue(h float64) float64 {
 
 // channelValue reads one channel: a number, a percentage of pct, a hue
 // (pct 0) in degrees, none, a channel's name where names has it, or a
-// math function of them.
-func channelValue(c Component, pct float64, names map[string]float64) (float64, bool, error) {
+// math function of them, resolved on the element by resolve where it
+// holds font-relative units; with no resolve such a channel is 0.
+func channelValue(c Component, pct float64, names map[string]float64, resolve func(Dim) Dim) (float64, bool, error) {
 	switch c.Kind {
 	case Number:
 		return c.Num, false, nil
@@ -433,6 +443,12 @@ func channelValue(c Component, pct float64, names map[string]float64) (float64, 
 		d, err := dimOf(c)
 		if err != nil {
 			return 0, false, fmt.Errorf("bad colour channel %q", c.String())
+		}
+		if resolve != nil {
+			d = resolve(d)
+		}
+		if deferred(d) {
+			return 0, false, nil
 		}
 		v, ok := d.constant()
 		switch {
@@ -503,7 +519,7 @@ func (p colourParser) legacy(sp space, toks []Component) (colour, error) {
 		if isWord(t, kwNone) {
 			return colour{}, fmt.Errorf("none can't be used with commas")
 		}
-		v, _, err := channelValue(t, info.pct[i]*channelScale(sp), nil)
+		v, _, err := channelValue(t, info.pct[i]*channelScale(sp), nil, p.resolve)
 		if err != nil {
 			return colour{}, err
 		}
@@ -520,7 +536,7 @@ func (p colourParser) legacy(sp space, toks []Component) (colour, error) {
 		return colour{}, fmt.Errorf("legacy saturation and lightness are percentages")
 	}
 	if len(toks) == 7 {
-		v, none, err := channelValue(toks[6], 1, nil)
+		v, none, err := channelValue(toks[6], 1, nil, p.resolve)
 		if err != nil || none {
 			return colour{}, fmt.Errorf("bad alpha %q", toks[6].String())
 		}
@@ -589,7 +605,7 @@ func mixMethod(head []Component) (space, int, error) {
 	sp, ok := predefinedSpaces[name]
 	if !ok {
 		sp, ok = functionSpaces[name]
-		if !ok || name == fnRGB || name == "rgba" || name == "hsla" {
+		if !ok || name == fnRGB || name == fnRGBA || name == "hsla" {
 			return 0, 0, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
 		}
 	}
