@@ -37,6 +37,12 @@ div { min-width: min-content; animation: w 1s linear; animation-composition: add
 			func(c *style.Computed) style.Length { return c.MinSize.Width }, style.Length{Kind: style.MaxContent},
 		},
 		{
+			"a length to auto, allow-keywords", `@keyframes w { from { width: 100px } to { width: auto } }
+div { width: 100px; interpolate-size: allow-keywords; animation: w 1s linear; animation-composition: add }`, 0.5,
+			func(c *style.Computed) style.Length { return c.Size.Width },
+			style.Length{Kind: style.Auto, Sized: true, Scale: 0.5, Px: 150},
+		},
+		{
 			"a length added to a calc-size()", `@keyframes w { from { width: 20px } to { width: 20px } }
 div { width: calc-size(auto, size + 10px); animation: w 1s linear; animation-composition: add }`, 0.5,
 			func(c *style.Computed) style.Length { return c.Size.Width },
