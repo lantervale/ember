@@ -23,3 +23,16 @@ func TestAQuotedGenericKeywordNamesAFamilyNotTheGeneric(t *testing.T) {
 	assert.Equal(t, "serif", quoted.Family)
 	assert.Equal(t, "Go", generic.Family)
 }
+
+func TestABareGenericKeywordNeverFindsAFamilyOfItsName(t *testing.T) {
+	ttf, err := os.ReadFile(filepath.Join("..", "..", "..", "internal", "shape", "testdata", "go-han.ttf"))
+	require.NoError(t, err)
+	s := Builtin()
+	require.NoError(t, s.Add("cursive", 400, false, ttf))
+
+	bare := s.Face(style.Font{Family: []string{"cursive"}, Size: 20, Weight: 400})
+	quoted := s.Face(style.Font{Family: []string{style.QuotedFamily("cursive")}, Size: 20, Weight: 400})
+
+	assert.Equal(t, "Go", bare.Family)
+	assert.Equal(t, "cursive", quoted.Family)
+}
