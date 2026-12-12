@@ -542,7 +542,7 @@ func directionOf(e *dom.Node) string {
 		if dir := autoDirection(p); dir != "" {
 			return dir
 		}
-		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && asciiLower(kind) == "tel" {
+		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && asciiLower(kind) == kindTel {
 			return dirLTR
 		}
 	}
@@ -567,7 +567,7 @@ func autoDirection(e *dom.Node) string {
 // dir), a field's that of its value; "" without one.
 func textDirection(e *dom.Node) string {
 	if e.Tag() == dom.Input || e.Tag() == dom.Textarea {
-		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder {
+		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder && textualField(e) {
 			return strongDirection(data.Shadow.Text())
 		}
 		return ""
@@ -590,6 +590,24 @@ func textDirection(e *dom.Node) string {
 	}
 	return ""
 }
+
+// textualField reports whether a field's value is text with a direction
+// of its own: a textarea's, and an input's of the text kinds, the
+// buttons and hidden; not a date's, a number's, a checkbox's.
+func textualField(e *dom.Node) bool {
+	if e.Tag() == dom.Textarea {
+		return true
+	}
+	kind, _ := e.Attr("type")
+	switch asciiLower(kind) {
+	case "", kwText, "search", kindTel, fnURL, "email", "password", "submit", "reset", "button", kwHidden:
+		return true
+	}
+	return false
+}
+
+// kindTel is the type of a telephone field.
+const kindTel = "tel"
 
 // strongDirection is the direction of the first letter of s that has
 // one, "" for none.
