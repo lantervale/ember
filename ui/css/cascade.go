@@ -18,7 +18,12 @@ type buckets struct {
 	any           []entry
 }
 
+// add puts e in the bucket of sel's last compound; a dead selector, which
+// matches nothing, goes in none.
 func (b *buckets) add(sel Selector, e entry) {
+	if sel.dead {
+		return
+	}
 	last := sel.Compounds[len(sel.Compounds)-1]
 	switch {
 	case len(last.IDs) > 0:

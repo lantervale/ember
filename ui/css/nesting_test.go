@@ -250,7 +250,8 @@ func TestABrowsersNestedRulesAreReadAsChromes(t *testing.T) {
 		{".a { @supports (display: grid) { color: red } @supports (display: nope) { color: blue } }",
 			".a {} | .a {color: red}", ""},
 		{"@supports selector(&:hover) { .a { color: red } }", ".a {color: red}", ""},
-		{".a { blink & { color: red } & blink, & > .k { color: blue } }", ".a {} | .a > .k {color: blue}", ""},
+		{".a { blink & { color: red } & blink, & > .k { color: blue } }",
+			".a {} | blink .a {color: red} | .a blink, .a > .k {color: blue}", ""},
 		{".a { @-webkit-keyframes x { from { color: red } } color: blue }", ".a {color: blue}",
 			"t.css:1:6: @-webkit-keyframes is not supported inside a style rule"},
 	}
