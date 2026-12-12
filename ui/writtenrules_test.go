@@ -19,7 +19,7 @@ func TestARulesSelectorsAreWrittenAsCSSOMWritesThem(t *testing.T) {
 	require.Len(t, rules, 4)
 	assert.Equal(t, `li:nth-child(n+7) > .x, p::before { color: red }`, rules[0], "a style rule's selectors")
 	assert.Equal(t, `@media (min-width: 1px) { li:nth-child( +n + 7 ) { color: red } }`, rules[1], "an at-rule as written")
-	assert.Equal(t, `.a { & .b { color: red } }`, rules[2], "a rule with nested rules as written")
+	assert.Equal(t, ".a {\n  & .b { color: red; }\n}", rules[2], "a rule with nested rules as CSSOM writes it")
 	assert.Equal(t, `[data-x="{"]:nth-of-type(2n+1) { color: red }`, rules[3], "a brace in a string is no block")
 }
 

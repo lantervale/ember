@@ -179,6 +179,10 @@ type Compound struct {
 	// name is the element name a type selector of dom.Unknown matches: one
 	// ui has no tag for, in lower case.
 	name string
+	// nesting is set when & stands in the compound: the nesting selector,
+	// read to write a nested rule's selectors as CSSOM does; the rule
+	// matches by its resolved selectors, this compound nothing.
+	nesting bool
 }
 
 // written is the compound as CSSOM writes it: as its parts were written,
@@ -298,17 +302,23 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 	return false
 }
 
-// hasPass remembers through one restyle pass what has() answered for an
-// anchor: a rule's :has() on an ancestor is asked once per subject under
-// it, 25,000 times for 25,000 spans, and the tree stands still through
-// the pass, so the first answer serves them all. Outside a pass (a
-// script's query between two changes) has() is asked afresh.
+// pass remembers through one restyle pass what the tree, which stands
+// still through it, answers: what has() answered for an anchor, as a
+// rule's :has() on an ancestor is asked once per subject under it,
+// 25,000 times for 25,000 spans; and an element's place among its
+// siblings, which a sibling combinator asks of each of them, found once
+// for them all. Outside a pass (a script's query between two changes)
+// the tree is asked afresh.
 //
 //nolint:gochecknoglobals // one restyle pass runs at a time
-var hasPass = struct {
+var pass = struct {
 	sync.Mutex
 	depth   int
 	answers map[hasKey]bool
+	places  map[*dom.Node]int
+	// evaluated counts the answers has() worked out, for the tests of
+	// the memo.
+	evaluated int
 }{}
 
 // hasKey names a question to has(): its anchor and its relative selectors.
@@ -317,26 +327,55 @@ type hasKey struct {
 	rels   *Selector
 }
 
-// beginHasPass opens a restyle pass, through which has() remembers its
-// answers; endHasPass closes it and forgets them.
-func beginHasPass() {
-	hasPass.Lock()
-	defer hasPass.Unlock()
+// beginPass opens a restyle pass, through which the tree's answers are
+// remembered; endPass closes it and forgets them.
+func beginPass() {
+	pass.Lock()
+	defer pass.Unlock()
 
-	if hasPass.depth == 0 {
-		hasPass.answers = map[hasKey]bool{}
+	if pass.depth == 0 {
+		pass.answers = map[hasKey]bool{}
+		pass.places = map[*dom.Node]int{}
 	}
-	hasPass.depth++
+	pass.depth++
 }
 
-func endHasPass() {
-	hasPass.Lock()
-	defer hasPass.Unlock()
+func endPass() {
+	pass.Lock()
+	defer pass.Unlock()
 
-	hasPass.depth--
-	if hasPass.depth == 0 {
-		hasPass.answers = nil
+	pass.depth--
+	if pass.depth == 0 {
+		pass.answers = nil
+		pass.places = nil
 	}
+}
+
+// fewSiblings is the family size up to which an element's place is
+// looked for among its siblings each time, cheaper than remembering it.
+const fewSiblings = 8
+
+// placeOf is e's place among kids, its parent's children: during a pass,
+// once e's family is large, the places of them all are worked out at
+// once and remembered.
+func placeOf(kids []*dom.Node, e *dom.Node) int {
+	if len(kids) <= fewSiblings {
+		return slices.Index(kids, e)
+	}
+
+	pass.Lock()
+	defer pass.Unlock()
+
+	if pass.depth == 0 {
+		return slices.Index(kids, e)
+	}
+	if place, known := pass.places[e]; known {
+		return place
+	}
+	for i, k := range kids {
+		pass.places[k] = i
+	}
+	return pass.places[e]
 }
 
 // hasOnce is has(rels, a), answered from the pass's memory when it was
@@ -344,23 +383,22 @@ func endHasPass() {
 func hasOnce(rels []Selector, a *dom.Node) bool {
 	key := hasKey{anchor: a, rels: &rels[0]}
 
-	hasPass.Lock()
-	answered, known := hasPass.answers[key]
-	remembering := hasPass.depth > 0
-	hasPass.Unlock()
+	pass.Lock()
+	answered, known := pass.answers[key]
+	remembering := pass.depth > 0
+	pass.Unlock()
 	if known {
 		return answered
 	}
 
 	answered = has(rels, a)
 
-	if remembering {
-		hasPass.Lock()
-		if hasPass.answers != nil {
-			hasPass.answers[key] = answered
-		}
-		hasPass.Unlock()
+	pass.Lock()
+	pass.evaluated++
+	if remembering && pass.answers != nil {
+		pass.answers[key] = answered
 	}
+	pass.Unlock()
 	return answered
 }
 
@@ -396,7 +434,7 @@ func has(rels []Selector, a *dom.Node) bool {
 		}
 		deep := k < len(r.Combinators)
 		n := 0
-		for _, c := range p.Children()[a.Index()+1:] {
+		for _, c := range p.Children()[placeOf(p.Children(), a)+1:] {
 			if c.IsText() {
 				continue
 			}
@@ -431,7 +469,7 @@ func elementsBefore(e *dom.Node) []*dom.Node {
 		return nil
 	}
 	kids := p.Children()
-	return kids[:max(slices.Index(kids, e), 0)]
+	return kids[:max(placeOf(kids, e), 0)]
 }
 
 func (c *Compound) matches(e, scope *dom.Node) bool {
@@ -449,7 +487,7 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 // names reports whether e has c's type, ids, classes and attributes: all
 // of c but its pseudo-classes, so what no state of e changes.
 func (c *Compound) names(e *dom.Node) bool {
-	if c.Tag != dom.TextTag && c.Tag != e.Tag() {
+	if c.nesting || c.Tag != dom.TextTag && c.Tag != e.Tag() {
 		return false
 	}
 	if c.Tag == dom.Unknown && c.name != e.TagName() {
@@ -609,7 +647,7 @@ func directionOf(e *dom.Node) string {
 		if dir := autoDirection(p); dir != "" {
 			return dir
 		}
-		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && asciiLower(kind) == "tel" {
+		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && asciiLower(kind) == kindTel {
 			return dirLTR
 		}
 	}
@@ -634,7 +672,7 @@ func autoDirection(e *dom.Node) string {
 // dir), a field's that of its value; "" without one.
 func textDirection(e *dom.Node) string {
 	if e.Tag() == dom.Input || e.Tag() == dom.Textarea {
-		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder {
+		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder && textualField(e) {
 			return strongDirection(data.Shadow.Text())
 		}
 		return ""
@@ -657,6 +695,24 @@ func textDirection(e *dom.Node) string {
 	}
 	return ""
 }
+
+// textualField reports whether a field's value is text with a direction
+// of its own: a textarea's, and an input's of the text kinds, the
+// buttons and hidden; not a date's, a number's, a checkbox's.
+func textualField(e *dom.Node) bool {
+	if e.Tag() == dom.Textarea {
+		return true
+	}
+	kind, _ := e.Attr("type")
+	switch asciiLower(kind) {
+	case "", kwText, "search", kindTel, fnURL, "email", "password", "submit", "reset", "button", kwHidden:
+		return true
+	}
+	return false
+}
+
+// kindTel is the type of a telephone field.
+const kindTel = "tel"
 
 // strongDirection is the direction of the first letter of s that has
 // one, "" for none.
@@ -1173,6 +1229,9 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			unknown = cmp.Or(unknown, err)
 			c.Attrs = append(c.Attrs, a)
 			written[i] = attrWritten(t, a)
+			i++
+		case t.Kind == Delim && t.Text == "&":
+			c.nesting = true
 			i++
 		case t.Kind == Ident || t.Kind == Delim && t.Text == "*":
 			return c, 0, selErr(t, "a type selector must come first in a compound")

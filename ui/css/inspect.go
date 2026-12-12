@@ -706,7 +706,35 @@ func (x *ctx) computedText(name string, v []Component) string {
 			return width
 		}
 	}
+	if name == kwContent {
+		v = x.attrStrings(v)
+	}
+	if len(v) == 1 {
+		if text, ok := x.mathValueText(name, v[0]); ok {
+			return text
+		}
+	}
 	return x.written(zeroAsLength(name, v))
+}
+
+// attrStrings is content's value v with each attr() of a name alone,
+// which content reads itself as it is generated, written as the string
+// of the element's attribute, as Chrome's computed value has it.
+func (x *ctx) attrStrings(v []Component) []Component {
+	if x.node == nil {
+		return v
+	}
+	out := make([]Component, len(v))
+	for i, c := range v {
+		out[i] = c
+		args := trim(c.Args)
+		if c.Kind != Function || !strings.EqualFold(c.Text, "attr") || len(args) != 1 || args[0].Kind != Ident {
+			continue
+		}
+		text, _ := x.node.Attr(args[0].Text)
+		out[i] = Component{Token: Token{Kind: String, Text: text}}
+	}
+	return out
 }
 
 // initialText is the longhand name's initial value as getComputedStyle
@@ -790,6 +818,8 @@ func (x *ctx) written(v []Component) string {
 	return b.String()
 }
 
+// pixels writes a computed length in px as Chrome does, six significant
+// digits.
 func pixels(px float64) string {
-	return strconv.FormatFloat(float64(float32(px*1000))/1000, 'f', -1, 32) + "px"
+	return decimal(float32(px)) + "px"
 }

@@ -137,8 +137,12 @@ func feature(cs []Component) bool {
 // has a value other than its initial one.
 func (x *ctx) styleQuery(args []Component) (bool, bool) {
 	args = trim(args)
+	if q, ok := parseRangeQuery(args); ok {
+		return q.holds(x.rangeSide), true
+	}
 	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
-		return false, false
+		// a query that isn't one of a custom property is false, not an error
+		return false, true
 	}
 	name := args[0].Text
 	own, has := x.lookup(name)
@@ -151,7 +155,7 @@ func (x *ctx) styleQuery(args []Component) (bool, bool) {
 		return has, true
 	}
 	if rest[0].Kind != Colon {
-		return false, false
+		return false, true
 	}
 	want, ok := x.substitute(trim(rest[1:]))
 	if !ok {
@@ -204,7 +208,8 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 }
 
 // attrTyped is the element's attribute name as kind reads it: a string
-// without one, else parsed as type(<syntax>) or a number in a unit.
+// without one, else parsed as type(<syntax>), a number in a unit, a
+// percentage with %, or a plain number with `number`.
 func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 	if x.node == nil {
 		return nil, false
@@ -240,8 +245,11 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 		return nil, false
 	}
 	n := v[0]
-	if unit == "%" {
+	switch unit {
+	case "%":
 		n.Kind = Percentage
+		return []Component{n}, true
+	case kwNumber:
 		return []Component{n}, true
 	}
 	if _, err := dimOf(Component{Token: Token{Kind: Dimension, Num: 1, Unit: unit}}); err != nil {

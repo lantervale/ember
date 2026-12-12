@@ -63,6 +63,10 @@ type Document struct {
 	// images the textures decoded from them.
 	files  []fs.FS
 	images map[string]*twod.Texture
+	// composedNew are the cross-fade() pictures composed since the last
+	// landing, whose boxes are laid out and painted again as a landed
+	// picture's are.
+	composedNew []string
 	// vectors are the pictures drawn from shapes among them (vector),
 	// painted counts the paints, which they age their sizes by, and
 	// unsettled is whether one asked the last paint for a size it waits

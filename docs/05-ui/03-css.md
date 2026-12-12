@@ -1145,7 +1145,7 @@ A style rule holds rules as Chrome reads CSS Nesting ([decision 0168](../99-deci
 
 An `@scope` rule's rules apply from each element its start matches, the root, down to the elements its end (after `to`) matches, which it leaves out with all under them: its selectors are relative to `:where(:scope)`, so `img` there is an `img` under the root weighing as `img` alone, and `:scope` (a class's weight) or `&` (no weight) is the root itself, with which a selector may reach above it (`body :scope .x`). Its start is relative to the rule it stands in (`.card { @scope (.slot) { … } }` roots at `.card .slot`, and an `@scope` in another at an element in that one's scope), its end to its own root. Where two declarations weigh the same, the one whose root is nearer the element wins, before the order: a theme scoped to the nearest panel wins over one scoped to the page. An `@scope` of no start is rooted at the root element, as a sheet of no `style` element.
 
-A sheet holding nested rules is written back as it was written (`Sheet.Rules`, an exported page); a run-time sheet inserts and deletes a whole top-level rule, with all it holds ([sheets changed while a Document shows](#sheets-changed-while-a-document-shows)). `TestNestedRulesStyleAsChromes`, `TestScopeRulesStyleAsChromes` and `TestScopesAndNestedRulesRestyleAsChromes` compare their styles with Chrome's.
+A style rule holding rules is written back (`Sheet.Rules`, an exported page) as CSSOM writes it: its selectors, then on a line of its own, two spaces in, each run of its declarations and each rule nested in it, a nested rule's selectors relative to it with their `&` (`> .b` as `& > .b`), a nested group rule by its name and prelude as written, a nested rule ui refused left out; `String()` keeps the sheet's text as written. A run-time sheet inserts and deletes a whole top-level rule, with all it holds ([sheets changed while a Document shows](#sheets-changed-while-a-document-shows)). `TestNestedRulesStyleAsChromes`, `TestScopeRulesStyleAsChromes` and `TestScopesAndNestedRulesRestyleAsChromes` compare their styles with Chrome's.
 
 ## Where a sheet came from
 
@@ -1212,7 +1212,7 @@ reset.Remove()
 | `sheet.Remove()` | out of the Document, which looks as it did without it |
 | `sheet.Media()`, `sheet.SetMedia(query)` | the media query list its rules apply under, as a `style` element's `media`; `""` for always |
 | `sheet.Disabled()`, `sheet.SetDisabled(off)` | its rules left out of the cascade, its place kept |
-| `sheet.Rules()` | its top-level rules as CSS: each style rule, each at-rule with what it holds |
+| `sheet.Rules()` | its top-level rules as CSS: each style rule, one holding rules with its declarations and each rule on a line of their own as CSSOM writes it, each at-rule with what it holds as written |
 | `sheet.InsertRule(i, text)`, `sheet.DeleteRule(i)` | one rule put before rule `i`, or taken out. Only the new rule is read. A rule ui reads part of is taken, what it drops a warning; the error is for a text that is no one rule, `ui.ErrNoRule` for an `i` out of range |
 
 - However many sheets change between two frames, and however often, the Document works its cascade out once, at the next frame, and lays out only what the new styles move. A thousand rules inserted one by one cost about 5 ms to read.
