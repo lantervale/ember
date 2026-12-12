@@ -16,6 +16,10 @@ type gridItem struct {
 	shim                      [2]float32
 	rowIndexes, columnIndexes lineSpan
 
+	// turnedBaseline is set on an orthogonal item whose blocks flow against its column:
+	// its justify-self's first baseline is its column's last, and its last the first.
+	turnedBaseline bool
+
 	crossesFlexibleRow, crossesFlexibleColumn   bool
 	crossesIntrinsicRow, crossesIntrinsicColumn bool
 
@@ -61,10 +65,26 @@ func newGridItem(n *node, alignItems, justifyItems style.Align, order int) *grid
 		// Alignment §6.1.
 		self, justify = normalAsStart(self), normalAsStart(justify)
 	}
+	turned := false
+	if n.across && justify.Baseline() {
+		_, turned = frameOfGrid(n).from(frameOfGrid(n.parent), horizontal)
+	}
+	if turned {
+		justify = oppositeBaseline(justify)
+	}
+
 	return &gridItem{
-		node: n, st: st, sourceOrder: order, alignSelf: self, justifySelf: justify,
+		node: n, st: st, sourceOrder: order, alignSelf: self, justifySelf: justify, turnedBaseline: turned,
 		baseline: none, lastBaseline: none, minContentCache: noSize, minimumCache: noSize, maxContentCache: noSize,
 	}
+}
+
+// oppositeBaseline is the last baseline for the first, and the first for the last.
+func oppositeBaseline(a style.Align) style.Align {
+	if a == style.AlignLastBaseline {
+		return style.AlignBaseline
+	}
+	return style.AlignLastBaseline
 }
 
 // baselineFallback is a, or where a is a baseline the alignment it falls back to: start
