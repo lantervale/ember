@@ -68,6 +68,10 @@ const (
 	// fills fields itself (:autofill).
 	pseudoLink
 	pseudoVisited
+	// pseudoShadow is :host, :host(), :host-context() and :has-slotted(),
+	// the pseudo-classes of shadow trees, which ui has none of: nothing
+	// matches them, and a ::part() may not have them.
+	pseudoShadow
 	// pseudoIs is :is(), and pseudoWhere :where(), which weighs nothing.
 	pseudoIs
 	pseudoWhere
@@ -129,6 +133,9 @@ type Attr struct {
 	HasValue    bool
 	Op          byte
 	Fold        bool
+	// Strict is the s flag, written back: the value compared by case on
+	// an attribute HTML compares without it.
+	Strict bool
 	// caseless is set for the attributes whose values HTML compares
 	// whatever the case on its elements.
 	caseless bool
@@ -414,7 +421,7 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 	case pseudoLink:
 		_, ok := e.Attr("href")
 		return ok
-	case pseudoVisited:
+	case pseudoVisited, pseudoShadow:
 		return false
 	case pseudoNthChild:
 		return nth(p.a, p.b, childIndex(e))
@@ -978,7 +985,7 @@ func (s *Selector) takePseudoElement(cs []Component) ([]Component, *SelectorErro
 	}
 	s.PseudoElement = name
 	if last := cs[len(cs)-1]; last.Kind == Function {
-		s.pseudoArgs = join(last.Args)
+		s.pseudoArgs = selectorText(trim(last.Args))
 	}
 	cs = cs[:len(cs)-n]
 	if len(cs) == 0 || cs[len(cs)-1].Kind == Whitespace || cs[len(cs)-1].Kind == Delim && cs[len(cs)-1].Text != "*" {
@@ -1045,6 +1052,7 @@ func (c *Compound) specificity() Specificity {
 			}
 			sp = sp.add(most)
 		case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
+			pseudoShadow,
 			pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 			pseudoNthOfType, pseudoNthLastOfType, pseudoLang, pseudoReadOnly, pseudoReadWrite, pseudoIndeterminate,
 			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
@@ -1139,7 +1147,7 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 // flag; one of no namespace, [|att], is written without the bar, one of
 // any namespace, [*|att], with its star.
 func attrWritten(b Component, a Attr) Component {
-	text := a.Name
+	text := identifier(a.Name)
 	if anyNamespace(trim(b.Args)) {
 		text = "*|" + text
 	}
@@ -1150,10 +1158,13 @@ func attrWritten(b Component, a Attr) Component {
 		}
 		text += op + inQuotes(a.Value)
 	}
-	if a.Fold {
+	switch {
+	case a.Fold:
 		text += " i"
+	case a.Strict:
+		text += " s"
 	}
-	b.Args = []Component{{Token: Token{Kind: Ident, Text: text}}}
+	b.Args = []Component{{Token: Token{Kind: Delim, Text: text}}}
 	return b
 }
 
@@ -1180,9 +1191,34 @@ func inQuotes(s string) string {
 // before other simple selectors, *|* and * alike.
 func compoundText(written []Component, typeEnd int, universal bool) string {
 	if universal && typeEnd < len(written) {
-		return join(written[typeEnd:])
+		return selectorText(written[typeEnd:])
 	}
-	return join(written)
+	return selectorText(written)
+}
+
+// selectorText writes the parts of a selector as CSSOM serializes them:
+// each identifier escaped as needed, a function's or a bracket's
+// arguments without the spaces around them, one space for a run of them.
+func selectorText(cs []Component) string {
+	var b strings.Builder
+	for _, c := range cs {
+		switch c.Kind {
+		case Ident:
+			b.WriteString(identifier(c.Text))
+		case Hash:
+			b.WriteString("#" + identifier(c.Text))
+		case Function:
+			b.WriteString(c.Text + "(" + selectorText(trim(c.Args)) + ")")
+		case LBracket:
+			b.WriteString("[" + selectorText(trim(c.Args)) + "]")
+		case LParen:
+			b.WriteString("(" + selectorText(trim(c.Args)) + ")")
+		case EOF, AtKeyword, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension, Whitespace,
+			CDO, CDC, Colon, Semicolon, Comma, LBrace, RBracket, RParen, RBrace:
+			b.WriteString(c.String())
+		}
+	}
+	return b.String()
 }
 
 // isNth reports whether kind is :nth-child() or one of its kin.
@@ -1202,7 +1238,7 @@ func pseudoWritten(after Component, p pseudo) Component {
 	switch {
 	case isNth(p.kind):
 		return nthWritten(after, p)
-	case after.Kind == Function && p.sels != nil && listsSelectors(p.kind):
+	case after.Kind == Function && listsSelectors(p.kind):
 		return listWritten(after, p)
 	}
 	return after
@@ -1218,6 +1254,7 @@ func listsSelectors(kind pseudoKind) bool {
 // written back: its name in lower case, its selectors each written and
 // joined by ", "; :has()'s relative selectors without their scope.
 func listWritten(fn Component, p pseudo) Component {
+	forgiving := p.kind == pseudoIs || p.kind == pseudoWhere
 	written := make([]string, len(p.sels))
 	for i, sel := range p.sels {
 		if p.kind == pseudoHas {
@@ -1226,10 +1263,30 @@ func listWritten(fn Component, p pseudo) Component {
 			written[i] = sel.String()
 		}
 	}
-	argument := Component{Token: Token{Kind: Ident, Text: strings.Join(written, ", ")}}
+	if forgiving {
+		written = forgivingText(fn.Args)
+	}
+	argument := Component{Token: Token{Kind: Delim, Text: strings.Join(written, ", ")}}
 	fn.Text = asciiLower(fn.Text)
 	fn.Args = []Component{argument}
 	return fn
+}
+
+// forgivingText writes each argument of a forgiving :is() or :where(): a
+// selector ui reads as it writes itself, one it does not as it was
+// written, as Chrome keeps it.
+func forgivingText(args []Component) []string {
+	var written []string
+	for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
+		part = trim(part)
+		s, err := parseComplex(part)
+		if err == nil && s.PseudoElement == "" {
+			written = append(written, s.String())
+		} else {
+			written = append(written, selectorText(part))
+		}
+	}
+	return written
 }
 
 // relativeText is a relative selector of :has() as CSSOM writes it: its
@@ -1248,7 +1305,7 @@ func relativeText(sel Selector) string {
 // is written back: its name in lower case, its argument in the shortest
 // form of p's A and B.
 func nthWritten(fn Component, p pseudo) Component {
-	argument := Component{Token: Token{Kind: Ident, Text: anPlusBText(p.a, p.b)}}
+	argument := Component{Token: Token{Kind: Delim, Text: anPlusBText(p.a, p.b)}}
 	fn.Text = asciiLower(fn.Text)
 	fn.Args = []Component{argument}
 	return fn
@@ -1332,7 +1389,7 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{kind: pseudoVisited}, 2, nil
 	case hostClass, hasSlottedClass:
 		// matching nothing: ui has no shadow trees, so no host and no slot
-		return pseudo{kind: pseudoVisited}, 2, nil
+		return pseudo{kind: pseudoShadow}, 2, nil
 	}
 	return pseudo{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
 }
@@ -1375,7 +1432,7 @@ func shadowPseudo(t Component, name string) (pseudo, int, *SelectorError) {
 			return pseudo{}, 0, selErr(t, ":%s() takes compound selectors", name)
 		}
 	}
-	return pseudo{kind: pseudoVisited}, 2, nil
+	return pseudo{kind: pseudoShadow}, 2, nil
 }
 
 // compoundWithin reports whether the pseudo-classes of c hold compound
@@ -1520,6 +1577,7 @@ func dropHas(s Selector, at Component) *SelectorError {
 					}
 				}
 			case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
+				pseudoShadow,
 				pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 				pseudoNthOfType, pseudoNthLastOfType, pseudoScope, pseudoLang, pseudoReadOnly, pseudoReadWrite,
 				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
@@ -1625,7 +1683,7 @@ func parseAttrName(b Component, v []Component) (Attr, *SelectorError) {
 	case len(rest) == 1 && isWord(rest[0], "i"):
 		a.Fold = true
 	case len(rest) == 1 && isWord(rest[0], "s"):
-		a.caseless = false
+		a.caseless, a.Strict = false, true
 	default:
 		return Attr{}, selErr(rest[0], "unexpected %q in [ ]", rest[0].String())
 	}
@@ -1695,7 +1753,8 @@ func (p *pseudo) reads() dom.State {
 		return dom.Disabled
 	case pseudoIndeterminate:
 		return dom.Indeterminate
-	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited, pseudoIs,
+	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited,
+		pseudoShadow, pseudoIs,
 		pseudoWhere, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 		pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope, pseudoLang, pseudoRequired, pseudoOptional,
 		pseudoDir, pseudoListBox, pseudoHeading:
@@ -1812,7 +1871,7 @@ func (p *pseudo) attrs() []string {
 		return []string{"[multiple", "[size"}
 	case pseudoHeading:
 		return []string{headingOffsetChanged, headingResetChanged}
-	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink,
+	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoShadow,
 		pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType,
 		pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope:
 	}
