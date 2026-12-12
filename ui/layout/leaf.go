@@ -192,7 +192,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout && len(n.kids) > 0 {
 		t.leafChildren(n, &out, pb, border, gutter)
-		container := overflowContainer{scroll: scroll, size: port, padding: padding, reversed: fromEnd(st)}
+		container := overflowContainer{scroll: scroll, padded: scroll, size: port, padding: padding, reversed: fromEnd(st)}
 		out.overflow = finalizeOverflow(atomicsOverflow(n, out.overflow.rect, border, ge, container),
 			port, fromEnd(st), scroll)
 	}

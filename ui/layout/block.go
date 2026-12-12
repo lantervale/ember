@@ -111,8 +111,14 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	derived := ratioThrough(in.known, ratio, through).mClamp(minSize, maxSize)
 	known := in.known.or(derived)
 	percentBasis := size{known.w, none}
-	if in.knownIsDefinite.h {
+	switch {
+	case in.knownIsDefinite.h && some(known.h):
 		percentBasis.h = known.h
+	case some(sz.h) && !inFlexColumn(n):
+		// its own definite height is what its content's percentages resolve against while
+		// its width is measured; a column flex item's height is the main size its
+		// container gives it, never definite before
+		percentBasis.h = mMax(sz.h, minSize.h)
 	}
 	contentBoxSize := percentBasis.mSub(inset.sum())
 	newBFC := blockEstablishesBFC(st)
@@ -179,7 +185,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	}
 	content := mClamp(sizedHeight(st, res.height, adj.h, in.parent.h), minSize.h, maxSize.h)
 	outerH := mMax(or(known.h, content), pbSize.h)
-	if ratioGrows(st, ratio) {
+	if ratioGrows(st, ratio) && !n.containedAxes().h {
 		outerH = fmax(outerH, content)
 	}
 	final := size{outerW, outerH}
@@ -216,6 +222,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			res.overflow = rect{}
 			container := overflowContainer{
 				scroll:   isScrollContainer(st),
+				padded:   paddedOverflow(st),
 				size:     final.sub(rBorder.sum()).sub(gutter.sum()),
 				padding:  rPadding,
 				reversed: fromEnd(st),
@@ -294,7 +301,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	areaInset := rBorder.add(gutter)
 	out.oof = candidates
 	out.area = &oofArea{size: final.sub(areaInset.sum()), offset: point{areaInset.l, areaInset.t}}
-	if isScrollContainer(st) {
+	if paddedOverflow(st) {
 		res.overflow = res.overflow.union(rect{r: rPadding.r, b: rPadding.b})
 	}
 	out.overflow = finalizeOverflow(res.overflow,
@@ -609,8 +616,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	rInset, rBorder, rPadding rect, st *style.Computed, ownCollapse [2]bool, scroll bool,
 	ctx *blockContext, clamp clampIn) blockResult {
 	innerW := fmax(outerW-rInset.horizontal(), 0)
-	container := overflowContainer{scroll: scroll, size: size{innerW + rPadding.horizontal(), 0}, padding: rPadding,
-		reversed: fromEnd(st)}
+	container := overflowContainer{scroll: scroll, padded: scroll || paddedOverflow(st),
+		size: size{innerW + rPadding.horizontal(), 0}, padding: rPadding, reversed: fromEnd(st)}
 	percentH = mSub(percentH, rInset.vertical())
 	parent := size{innerW, percentH}
 	if ctx.root {

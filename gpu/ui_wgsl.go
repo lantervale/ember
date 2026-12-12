@@ -366,10 +366,14 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 	} else if (kind == 4u) {
 		let t = in.shape.w;
 		c.a *= cover(abs(length(in.uv) - (hs.x - t * 0.5)) - t * 0.5);
-	} else if (kind == 6u || kind == 8u) {
+	} else if (kind == 6u || kind == 8u || kind == 9u) {
 		var uv = in.uv;
 		var edge = 1.0;
-		if (kind == 8u) {
+		if (kind == 9u) {
+			// a region of its picture, a tile or a frame of a sheet: read
+			// only half a texel inside its bounds, never its neighbours
+			uv = clamp(uv, in.shape.yz, vec2f(in.shape.w, in.extra));
+		} else if (kind == 8u) {
 			// a smooth image: each pixel covered by its distance, in pixels,
 			// to the four edges of its UV's bounds, read at the nearest point
 			// inside them

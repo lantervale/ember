@@ -17,6 +17,7 @@ Read the sections in order: each one builds on the ones before.
 3. [Windows](03-windows/README.md): one window or several, each with its own camera and UI.
    - [A window](03-windows/01-a-window.md)
    - [Multiple windows](03-windows/02-multiple-windows.md)
+   - [Dialogs and files](03-windows/03-dialogs-and-files.md)
 4. [UI](05-ui/README.md): HTML elements styled with CSS.
    - Reference: [Document](05-ui/01-document.md), [Elements](05-ui/02-elements/README.md), [CSS](05-ui/03-css.md), [Events](05-ui/04-events.md), [Focus and keys](05-ui/05-focus-and-keys.md), [Automation](05-ui/06-automation.md)
    - [Kit](05-ui/07-kit/README.md), [Matches Chrome](05-ui/08-chrome.md), [What is missing](05-ui/10-missing.md)
@@ -36,10 +37,11 @@ Read the sections in order: each one builds on the ones before.
 7. [Input](08-input/README.md): keyboard, mouse, gamepads, touch and action maps.
    - [Keyboard](08-input/01-keyboard.md)
    - [Mouse](08-input/02-mouse.md)
-   - [Actions](08-input/03-actions.md)
-   - [Gamepads](08-input/04-gamepads.md)
-   - [Touch](08-input/05-touch.md)
-   - [Gestures](08-input/06-gestures.md)
+   - [Pointer lock](08-input/03-pointer-lock.md)
+   - [Actions](08-input/04-actions.md)
+   - [Gamepads](08-input/05-gamepads.md)
+   - [Touch](08-input/06-touch.md)
+   - [Gestures](08-input/07-gestures.md)
 8. [Audio](09-audio/README.md): sounds, music, positional sound and effects.
    - [Play a sound](09-audio/01-play-a-sound.md)
    - [Music and positional sound](09-audio/02-music-and-positional.md)

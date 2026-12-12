@@ -24,8 +24,12 @@ func (x *ctx) imageText(v []Component) string {
 }
 
 // imagesText is background-image's or mask-image's layers as their
-// cascade wrote them, "" where one has no text.
+// cascade wrote them: none with no layer, the initial value, and ""
+// where one has no text.
 func imagesText(images []style.Image) string {
+	if len(images) == 0 {
+		return kwNone
+	}
 	texts := make([]string, len(images))
 	for i, img := range images {
 		if img.Text == "" {

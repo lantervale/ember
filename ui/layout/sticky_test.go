@@ -81,3 +81,65 @@ func TestAStickyTableHeaderSticksWithinTheTable(t *testing.T) {
 	assert.InDelta(t, tr.Of[sc].Rect().Y, tr.Of[th].Rect().Y, 0.01,
 		"a header cell sticks to the scrollport, not held in its row")
 }
+
+// TestStickySkipsTheAxesAScrollerClips lays two single-axis scrollers one in the
+// other: the sticky box keeps its left from the inner one, which scrolls across,
+// and its top from the outer one, the inner one clipping that axis, as Chrome.
+func TestStickySkipsTheAxesAScrollerClips(t *testing.T) {
+	sticky := blockOf(10, func(st *style.Computed) {
+		st.Position = style.Sticky
+		st.Size.Width = style.Px(10)
+		st.Inset.Top = style.Px(10)
+		st.Inset.Left = style.Px(20)
+	})
+	spacer := blockOf(400, func(st *style.Computed) { st.Size.Width = style.Px(400) })
+	inner := blockOf(200, func(st *style.Computed) {
+		st.Size.Width = style.Px(100)
+		st.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Clip}
+	}, sticky, spacer)
+	dom.Data(inner).Scroll = geom.V2(50, 0)
+	outer := blockOf(100, func(st *style.Computed) {
+		st.Size.Width = style.Px(100)
+		st.Overflow = style.Size[style.Overflow]{Width: style.Clip, Height: style.Scroll}
+	}, inner)
+	dom.Data(outer).Scroll = geom.V2(0, 60)
+
+	tr := lay(el(dom.Div, block, outer), 400)
+
+	from := tr.Of[outer].Rect()
+	at := tr.Of[sticky].Rect()
+	assert.Equal(t, float32(20), at.X-from.X, "left from the inner scroller")
+	assert.Equal(t, float32(10), at.Y-from.Y, "top from the outer scroller, past the clipped inner one")
+}
+
+// TestStickyBottomHoldsInAReversedScroller scrolls a column-reverse flex scroller
+// to its start, above its scrollport: the sticky box with bottom: 0 stays at the
+// bottom of the scrollport, its containing block reaching up to the scroll start.
+func TestStickyBottomHoldsInAReversedScroller(t *testing.T) {
+	sticky := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.Block
+		st.Position = style.Sticky
+		st.Inset.Bottom = style.Px(0)
+		st.Size.Width = style.Px(50)
+		st.MinSize.Height = style.Px(50)
+	})
+	tall := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.Block
+		st.MinSize.Height = style.Px(400)
+	})
+	sc := el(dom.Div, func(st *style.Computed) {
+		st.Display = style.FlexDisplay
+		st.Direction = style.ColumnReverse
+		st.Position = style.Relative
+		st.Size = style.Size[style.Length]{Width: style.Px(100), Height: style.Px(100)}
+		st.Overflow = style.Size[style.Overflow]{Width: style.Visible, Height: style.Scroll}
+		st.ScrollbarNone = true
+		st.ScrollbarWidth = 0
+	}, sticky, tall)
+	dom.Data(sc).Scroll = geom.V2(0, -400)
+
+	tr := lay(el(dom.Div, block, sc), 400)
+
+	assert.Equal(t, geom.V2(0, -350), tr.Of[sc].Scroll, "clamped to the scroll start")
+	assert.Equal(t, geom.Rect{X: 0, Y: 50, W: 50, H: 50}, tr.Of[sticky].Rect(), "at the bottom of the scrollport")
+}

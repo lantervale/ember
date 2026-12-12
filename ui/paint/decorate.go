@@ -429,7 +429,8 @@ func (p *painter) decorate(e entry, alpha float32) {
 		r := p.snap(pc.rect)
 		for i := len(st.Shadows) - 1; i >= 0; i-- {
 			if sh := st.Shadows[i]; !sh.Inset {
-				p.shadow(r, radius, sh, alpha)
+				grown := shadowRadii(st, framed(b), radius, sh.Spread)
+				p.shadow(r, radius, grown, sh, alpha)
 			}
 		}
 		if b != p.canvas {
@@ -926,13 +927,12 @@ func (p *painter) fill(r geom.Rect, radius radii, c color.Color) {
 // sigma half the blur on a mesh three sigmas round it; either way
 // clipped to outside the border box r, as CSS draws it, so a
 // translucent box never shows its own shadow.
-func (p *painter) shadow(r geom.Rect, radius radii, sh style.Shadow, alpha float32) {
+func (p *painter) shadow(r geom.Rect, radius, grown radii, sh style.Shadow, alpha float32) {
 	c := fade(sh.Color, alpha)
 	if c.A <= 0 {
 		return
 	}
 	s := geom.Rect{X: r.X + sh.X - sh.Spread, Y: r.Y + sh.Y - sh.Spread, W: r.W + 2*sh.Spread, H: r.H + 2*sh.Spread}
-	grown := radius.grown(sh.Spread)
 	if sh.Blur <= 0 {
 		if radius.zero() {
 			for _, part := range outside(s, r) {
@@ -1845,7 +1845,64 @@ func radiiOf(st *style.Computed, size geom.Vec2) radii {
 	for i := range r {
 		r[i] *= f
 	}
+	for i, square := range squareCorners(st) {
+		if square {
+			r[i] = 0
+		}
+	}
 	return r
+}
+
+// shadowRadii are the corners of a shadow of spread round a box of size
+// and radius: grown as CSS grows them where it spreads, shrunk by it
+// otherwise.
+func shadowRadii(st *style.Computed, size geom.Vec2, radius radii, spread float32) radii {
+	if radius.zero() || spread <= 0 {
+		return radius.grown(spread)
+	}
+	return spreadRadii(st, size, spread)
+}
+
+// spreadRadii are the corners of a box of size's shadow grown by spread,
+// as CSS grows them: each radius, across and down, by the spread where it
+// is past it or the corners cover the box, by less the smaller it is
+// otherwise, so a sharp corner stays nearly sharp. Each corner is then
+// drawn round by the smaller of the two, as radii are.
+func spreadRadii(st *style.Computed, size geom.Vec2, spread float32) radii {
+	var out radii
+	for i, r := range ellipticRadii(st, size) {
+		if r.X <= 0 || r.Y <= 0 {
+			continue
+		}
+		coverage := min(2*r.X/size.X, 2*r.Y/size.Y)
+		across := spreadRadius(r.X, spread, coverage)
+		down := spreadRadius(r.Y, spread, coverage)
+		out[i] = min(across, down)
+	}
+	return out
+}
+
+func spreadRadius(r, spread, coverage float32) float32 {
+	if r > spread || coverage > 1 {
+		return r + spread
+	}
+	near := 1 - r/spread
+	cubed := float64(near) * float64(near) * float64(near)
+	covered := 1 - float64(coverage)*float64(coverage)*float64(coverage)
+	return r + spread*float32(1-cubed*covered)
+}
+
+// squareCorners reports which corners, top-left, top-right, bottom-right,
+// bottom-left, corner-shape makes square: drawn unrounded whatever their
+// radius, which still scales the others down.
+func squareCorners(st *style.Computed) [4]bool {
+	shapes := st.CornerShapes
+	exponents := [4]float32{shapes.TopLeft, shapes.TopRight, shapes.BottomRight, shapes.BottomLeft}
+	var square [4]bool
+	for i, k := range exponents {
+		square[i] = math.IsInf(float64(k), 1)
+	}
+	return square
 }
 
 func (r radii) zero() bool    { return r == radii{} }
