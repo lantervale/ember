@@ -1055,26 +1055,11 @@ func (c *Compound) specificity() Specificity {
 func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	var c Compound
 	written := slices.Clone(cs)
-	i, unknown := typeNamespace(cs)
-	universal := false
-	if i < len(cs) {
-		switch t := cs[i]; {
-		case t.Kind == Ident:
-			tag, ok := dom.TagNamed(asciiLower(t.Text))
-			if !ok {
-				unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
-				unknown.unmatched = true
-			}
-			c.Tag = tag
-			i++
-		case t.Kind == Delim && t.Text == "*":
-			universal = true
-			i++
-		case t.Kind == Delim && t.Text == "|":
-			return c, 0, selErr(t, "a namespace without a name after it")
-		}
+	typeEnd, universal, unknown := c.typeSelector(cs)
+	if unknown != nil && !unknown.unmatched {
+		return c, 0, unknown
 	}
-	typeEnd := i
+	i := typeEnd
 	for i < len(cs) {
 		t := cs[i]
 		switch {
@@ -1115,6 +1100,32 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	}
 	c.text = compoundText(written[:i], typeEnd, universal)
 	return c, i, unknown
+}
+
+// typeSelector reads the type selector cs starts with, its namespace
+// too, into c: where it ends, whether it is the universal selector, and
+// the error for an element ui has none of, unmatched, or a namespace
+// without a name after it.
+func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
+	i, unknown := typeNamespace(cs)
+	if i >= len(cs) {
+		return i, false, unknown
+	}
+	switch t := cs[i]; {
+	case t.Kind == Ident:
+		tag, ok := dom.TagNamed(asciiLower(t.Text))
+		if !ok {
+			unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
+			unknown.unmatched = true
+		}
+		c.Tag = tag
+		return i + 1, false, unknown
+	case t.Kind == Delim && t.Text == "*":
+		return i + 1, true, unknown
+	case t.Kind == Delim && t.Text == "|":
+		return 0, false, selErr(t, "a namespace without a name after it")
+	}
+	return i, false, unknown
 }
 
 // compoundText is a compound as CSSOM writes it from its parts, written,

@@ -78,15 +78,16 @@ func (c *cursor) offset(pos Pos) int {
 func blockOf(toks []Token) (Token, bool) {
 	depth := 0
 	for _, t := range toks {
-		switch t.Kind {
-		case Function, LParen, LBracket:
+		opens := t.Kind == Function || t.Kind == LParen || t.Kind == LBracket
+		closes := t.Kind == RParen || t.Kind == RBracket
+		if opens {
 			depth++
-		case RParen, RBracket:
+		}
+		if closes {
 			depth--
-		case LBrace:
-			if depth == 0 {
-				return t, true
-			}
+		}
+		if t.Kind == LBrace && depth == 0 {
+			return t, true
 		}
 	}
 	return Token{}, false
