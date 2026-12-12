@@ -168,9 +168,9 @@ type Compound struct {
 	Attrs   []Attr
 	pseudos []pseudo
 	text    string
-	// unknownTag is a type selector naming an element ui has none of: it
-	// weighs as an element, and its selector is dead.
-	unknownTag bool
+	// name is the element name a type selector of dom.Unknown matches: one
+	// ui has no tag for, in lower case.
+	name string
 }
 
 // written is the compound as CSSOM writes it: as its parts were written,
@@ -380,6 +380,9 @@ func (c *Compound) matches(e, scope *dom.Node) bool {
 // of c but its pseudo-classes, so what no state of e changes.
 func (c *Compound) names(e *dom.Node) bool {
 	if c.Tag != dom.TextTag && c.Tag != e.Tag() {
+		return false
+	}
+	if c.Tag == dom.Unknown && c.name != e.TagName() {
 		return false
 	}
 	for _, id := range c.IDs {
@@ -1010,7 +1013,7 @@ func (s Specificity) add(o Specificity) Specificity {
 
 func (c *Compound) specificity() Specificity {
 	sp := Specificity{len(c.IDs), len(c.Classes) + len(c.Attrs), 0}
-	if c.Tag != dom.TextTag || c.unknownTag {
+	if c.Tag != dom.TextTag {
 		sp[2]++
 	}
 	for _, p := range c.pseudos {
@@ -1105,11 +1108,10 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 	switch t := cs[i]; {
 	case t.Kind == Ident:
 		tag, ok := dom.TagNamed(asciiLower(t.Text))
-		c.Tag, c.unknownTag = tag, !ok
 		if !ok {
-			unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
-			unknown.unmatched = true
+			tag, c.name = dom.Unknown, asciiLower(t.Text)
 		}
+		c.Tag = tag
 		return i + 1, false, unknown
 	case t.Kind == Delim && t.Text == "*":
 		return i + 1, true, unknown

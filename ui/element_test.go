@@ -1,0 +1,39 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+// An element of a tag ui has none for, as a page's unknown or custom
+// element, is matched by a type selector of its name and is inline by
+// default, as HTML's HTMLUnknownElement and custom elements are.
+func TestAnElementOfATagUIHasNotIsMatchedByItsNameAndInline(t *testing.T) {
+	final := ui.Element("FINAL", ui.ID("final"), ui.Text("fin"))
+	card := ui.Element("x-card", ui.ID("card"), ui.Text("card"))
+	div := ui.Div(ui.ID("div"))
+	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`final, x-card { color: rgb(1, 2, 3) }
+div { color: rgb(4, 5, 6) }
+main:has(span + final) .subject { color: rgb(7, 8, 9) }`))
+	subject := ui.Span(ui.ID("subject"), ui.Class("subject"))
+	d.Body().Append(ui.Main(subject, ui.Span(), final), card, div)
+	d.Layout(geom.V2(800, 600))
+
+	finalColour, _ := d.ComputedValue(final, "color")
+	cardColour, _ := d.ComputedValue(card, "color")
+	divColour, _ := d.ComputedValue(div, "color")
+	subjectColour, _ := d.ComputedValue(subject, "color")
+	display, _ := d.ComputedValue(final, "display")
+
+	assert.Equal(t, "#010203", finalColour, "a type selector of its name, case-insensitively")
+	assert.Equal(t, "#010203", cardColour, "a custom element's name too")
+	assert.Equal(t, "#040506", divColour, "a div is no final")
+	assert.Equal(t, "#070809", subjectColour, ":has() finds it")
+	assert.Equal(t, "inline", display, "inline by default")
+	assert.Equal(t, "final", final.TagName())
+	assert.Equal(t, "div", div.TagName())
+}

@@ -882,7 +882,7 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string) (*st
 }
 
 func describe(n *dom.Node) string {
-	s := "<" + n.Tag().String()
+	s := "<" + n.TagName()
 	if id := n.ID(); id != "" {
 		s += "#" + id
 	}
