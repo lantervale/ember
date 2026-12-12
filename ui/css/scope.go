@@ -64,16 +64,14 @@ func (p *parser) scope(t Token, in scope) {
 }
 
 // scopeSelectors reads the selector list of an @scope's start or end,
-// relative to n; a browser's sheet drops a list naming only elements ui
-// has none of without a word.
+// relative to n; a browser's sheet keeps a selector naming an element ui
+// has none of, dead.
 func (p *parser) scopeSelectors(c Component, n *nesting) ([]Selector, bool) {
 	list := n.resolve(trim(c.Args))
-	if p.browser {
-		if list = matched(list); list == nil {
-			return nil, false
-		}
-	}
 	sels, err := parseSelectors(list)
+	if err != nil && err.unmatched && p.browser {
+		err = nil
+	}
 	if err == nil {
 		for _, s := range sels {
 			if s.PseudoElement != "" {
