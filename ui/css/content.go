@@ -94,6 +94,10 @@ func checkContent(v []Component) error {
 			}
 		case alt:
 			return fmt.Errorf("expected a string, attr() or counter() after /, found %q", c.String())
+		case isCrossFade(c):
+			if err := crossFadeTerm(c); err != nil {
+				return err
+			}
 		case c.Kind == URL || c.Kind == Function && strings.EqualFold(c.Text, "url"):
 			if err := urlTerm(c); err != nil {
 				return err

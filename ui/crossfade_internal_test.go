@@ -9,6 +9,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/stretchr/testify/require"
 )
 
@@ -71,5 +74,20 @@ func TestACrossFadeOfAPictureOfShapesIsComposedAtOnce(t *testing.T) {
 	require.True(t, ok)
 	assert.InDelta(t, 64, int(got.R), 1, "a quarter red over the clear shapes")
 	assert.InDelta(t, 64, int(got.A), 1)
+	assert.Empty(t, d.Warnings())
+}
+
+func TestAGeneratedCrossFadeOfShapesIsSizedAtItsFirstLayout(t *testing.T) {
+	d := shapesDoc(`div::before { content: cross-fade(url("a.shapes") 75%, url("b.shapes") 25%) }`,
+		map[string][]byte{"a.shapes": []byte("w=400 h=400"), "b.shapes": []byte("w=300 h=200")})
+	box := Div()
+	d.Body().Append(box)
+	d.Layout(geom.V2(800, 600))
+
+	before := dom.Data(box).Before
+	require.NotNil(t, before, "a ::before")
+	got := before.Box()
+
+	assert.Equal(t, geom.V2(375, 350), geom.V2(got.W, got.H), "the pictures' sizes weighted by their shares")
 	assert.Empty(t, d.Warnings())
 }
