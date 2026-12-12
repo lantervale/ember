@@ -422,3 +422,44 @@ func TestAStartingStyleOfDisplayNoneStartsNothing(t *testing.T) {
 		t.Errorf("shown %v, want %v at once", got, want)
 	}
 }
+
+func TestABorderImageFromInitialIsNoneUntilHalfway(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t,
+		`button { border-image-source: initial; mask-border-source: unset; `+
+			`transition: all 1s linear allow-discrete } `+
+			`button.on { border-image-source: url(a.png); mask-border-source: url(b.png) }`)
+	tr.Compute(root, sheets)
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.2)
+
+	border, borderMoving := tr.movingValue(b, "border-image-source")
+	mask, maskMoving := tr.movingValue(b, propMaskBorderSource)
+
+	if !borderMoving || border != "none" {
+		t.Errorf("border-image-source before halfway: %q, %v; want none, moving", border, borderMoving)
+	}
+	if !maskMoving || mask != "none" {
+		t.Errorf("mask-border-source before halfway: %q, %v; want none, moving", mask, maskMoving)
+	}
+}
+
+func TestABackgroundImageFromInitialIsNoneUntilHalfway(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t,
+		`button { background-image: initial; mask-image: unset; transition: all 1s linear allow-discrete } `+
+			`button.on { background-image: url(a.png); mask-image: url(b.png) }`)
+	tr.Compute(root, sheets)
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.2)
+
+	background, backgroundMoving := tr.movingValue(b, propBackgroundImage)
+	mask, maskMoving := tr.movingValue(b, propMaskImage)
+
+	if !backgroundMoving || background != "none" {
+		t.Errorf("background-image before halfway: %q, %v; want none, moving", background, backgroundMoving)
+	}
+	if !maskMoving || mask != "none" {
+		t.Errorf("mask-image before halfway: %q, %v; want none, moving", mask, maskMoving)
+	}
+}
