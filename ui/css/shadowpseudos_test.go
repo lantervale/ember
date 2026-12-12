@@ -36,3 +36,15 @@ func TestShadowTreePseudoClassesAreReadAndMatchNothing(t *testing.T) {
 		}
 	}
 }
+
+func TestAPartHasNoHostOrSlotOfItsOwn(t *testing.T) {
+	for _, src := range []string{"::part(mypart):host", "::part(mypart):host-context(:hover)",
+		"::part(mypart):has-slotted"} {
+		if _, err := css.ParseSelectors(src); err == nil {
+			t.Errorf("%q is read", src)
+		}
+	}
+	if _, err := css.ParseSelectors("p::part(inner):state(--open)"); err != nil {
+		t.Errorf("a part keeps its custom states: %v", err)
+	}
+}
