@@ -68,6 +68,10 @@ const (
 	// fills fields itself (:autofill).
 	pseudoLink
 	pseudoVisited
+	// pseudoShadow is :host, :host(), :host-context() and :has-slotted(),
+	// the pseudo-classes of shadow trees, which ui has none of: nothing
+	// matches them, and a ::part() may not have them.
+	pseudoShadow
 	// pseudoIs is :is(), and pseudoWhere :where(), which weighs nothing.
 	pseudoIs
 	pseudoWhere
@@ -415,7 +419,7 @@ func (p *pseudo) matches(e, scope *dom.Node) bool {
 	case pseudoLink:
 		_, ok := e.Attr("href")
 		return ok
-	case pseudoVisited:
+	case pseudoVisited, pseudoShadow:
 		return false
 	case pseudoNthChild:
 		return nth(p.a, p.b, childIndex(e))
@@ -1029,6 +1033,7 @@ func (c *Compound) specificity() Specificity {
 			}
 			sp = sp.add(most)
 		case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
+			pseudoShadow,
 			pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 			pseudoNthOfType, pseudoNthLastOfType, pseudoLang, pseudoReadOnly, pseudoReadWrite, pseudoIndeterminate,
 			pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
@@ -1317,7 +1322,7 @@ func pseudoClass(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{kind: pseudoVisited}, 2, nil
 	case hostClass, hasSlottedClass:
 		// matching nothing: ui has no shadow trees, so no host and no slot
-		return pseudo{kind: pseudoVisited}, 2, nil
+		return pseudo{kind: pseudoShadow}, 2, nil
 	}
 	return pseudo{}, 0, selErr(t, "the :%s pseudo-class is not supported", name)
 }
@@ -1360,7 +1365,7 @@ func shadowPseudo(t Component, name string) (pseudo, int, *SelectorError) {
 			return pseudo{}, 0, selErr(t, ":%s() takes compound selectors", name)
 		}
 	}
-	return pseudo{kind: pseudoVisited}, 2, nil
+	return pseudo{kind: pseudoShadow}, 2, nil
 }
 
 // compoundWithin reports whether the pseudo-classes of c hold compound
@@ -1497,6 +1502,7 @@ func dropHas(s Selector, at Component) *SelectorError {
 					}
 				}
 			case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoLink, pseudoVisited,
+				pseudoShadow,
 				pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 				pseudoNthOfType, pseudoNthLastOfType, pseudoScope, pseudoLang, pseudoReadOnly, pseudoReadWrite,
 				pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
@@ -1672,7 +1678,8 @@ func (p *pseudo) reads() dom.State {
 		return dom.Disabled
 	case pseudoIndeterminate:
 		return dom.Indeterminate
-	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited, pseudoIs,
+	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoVisited,
+		pseudoShadow, pseudoIs,
 		pseudoWhere, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType,
 		pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope, pseudoLang, pseudoRequired, pseudoOptional,
 		pseudoDir, pseudoListBox, pseudoHeading:
@@ -1789,7 +1796,7 @@ func (p *pseudo) attrs() []string {
 		return []string{"[multiple", "[size"}
 	case pseudoHeading:
 		return []string{headingOffsetChanged, headingResetChanged}
-	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink,
+	case pseudoState, pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNot, pseudoNthChild, pseudoLink, pseudoShadow,
 		pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoOnlyChild, pseudoNthLastChild, pseudoFirstOfType,
 		pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas, pseudoScope:
 	}

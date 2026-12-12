@@ -362,6 +362,9 @@ func partClass(t Component) bool {
 		return false
 	case pseudoState:
 		return p.state != dom.Empty
+	case pseudoShadow:
+		// a part has no host and no slot of its own: Chrome refuses them
+		return false
 	case pseudoNot, pseudoLink, pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoLang, pseudoReadOnly,
 		pseudoReadWrite, pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
 	}
