@@ -591,11 +591,23 @@ func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *style.B
 	p.tiled(view, area, radius, l, st, alpha, fade(color.White, alpha), false)
 }
 
+// layerGradient is the gradient l draws: its own, or an image()'s
+// fallback colour while its picture is not there; nil for a picture.
+func (p *painter) layerGradient(l *style.BackgroundLayer, st *style.Computed) *style.Gradient {
+	if l.Image.Gradient != nil {
+		return l.Image.Gradient
+	}
+	if l.Image.Fallback == nil || p.shapes(l.Image.Source) != nil || p.find(l.Image, st) != nil {
+		return nil
+	}
+	return l.Image.Fallback
+}
+
 // tiled draws l's picture tinted by tint, as its shape alone when shape
 // is set: its alpha, whatever its colours. st is its element's style.
 func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundLayer, st *style.Computed,
 	alpha float32, tint color.Color, shape bool) {
-	g := l.Image.Gradient
+	g := p.layerGradient(l, st)
 	var tex *twod.Texture
 	var natural box.Intrinsic
 	vec := p.shapes(l.Image.Source)

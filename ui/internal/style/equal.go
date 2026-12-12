@@ -125,7 +125,7 @@ func (f Font) Equal(o Font) bool {
 	return sameSlice(f.Family, o.Family) &&
 		f.Size == o.Size && f.Keyword == o.Keyword && f.Absolute == o.Absolute &&
 		f.Weight == o.Weight &&
-		f.Italic == o.Italic && f.Stretch == o.Stretch && f.Synthesis == o.Synthesis &&
+		f.Italic == o.Italic && f.Slant == o.Slant && f.Stretch == o.Stretch && f.Synthesis == o.Synthesis &&
 		f.Caps == o.Caps && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
 		f.Palette == o.Palette && f.Lang == o.Lang
 }
@@ -344,7 +344,7 @@ func (l *Look) equal(o *Look) bool {
 func (i *Image) equal(o *Image) bool {
 	sameSource := i.Source == o.Source && i.Text == o.Text
 	return sameSource && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
-		sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
+		i.Fallback.equal(o.Fallback) && sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
 }
 
 func (g *Gradient) equal(o *Gradient) bool {

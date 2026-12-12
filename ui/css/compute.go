@@ -1819,15 +1819,31 @@ func (x *ctx) color(c Component) color.Color {
 	if isWord(c, kwCurrentColor) {
 		return x.c.Color
 	}
-	return linear(c, x.c.Color)
+	return x.linear(c, x.c.Color)
+}
+
+// linear is the colour c on the element, currentcolor in it standing for
+// cur, a channel's math worked out with the element's units.
+func (x *ctx) linear(c Component, cur color.Color) color.Color {
+	return linearWith(c, cur, x.absolute)
+}
+
+// absolute is d with the element's font-relative units worked out.
+func (x *ctx) absolute(d Dim) Dim {
+	return d.Absolute(x.units(&d))
 }
 
 // linear is the colour c, currentcolor in it standing for cur.
 func linear(c Component, cur color.Color) color.Color {
+	return linearWith(c, cur, nil)
+}
+
+// linearWith is linear, a channel's math resolved by resolve when given.
+func linearWith(c Component, cur color.Color, resolve func(Dim) Dim) color.Color {
 	var s Color
 	if c.Kind == Function {
 		in := cur.SRGB()
-		s, _ = colorIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)})
+		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, resolve)
 	} else {
 		s, _ = parseColor(c)
 	}
@@ -2310,9 +2326,7 @@ var props = func() map[string]prop {
 		"font-size": field(func(c *style.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": field(func(c *style.Computed) *float32 { return &c.Font.Weight }, (*ctx).fontWeight, weights),
-		"font-style": field(func(c *style.Computed) *bool { return &c.Font.Italic }, func(_ *ctx, v []Component) bool {
-			return !isWord(v[0], "normal")
-		}, flips[bool]()),
+		propFontStyle: fontStyleProp(),
 		propFontPalette: field(func(c *style.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },
@@ -2402,7 +2416,7 @@ var props = func() map[string]prop {
 				if isWord(v[0], "currentcolor") {
 					return x.parent.Color
 				}
-				return linear(v[0], x.parent.Color)
+				return x.linear(v[0], x.parent.Color)
 			}, colors,
 		).painted(),
 		propColorScheme: field(func(c *style.Computed) *style.ColorScheme { return &c.ColorScheme },
@@ -2878,7 +2892,7 @@ func scrollbarColor() prop {
 			c.ScrollbarColored = len(v) == 2
 			c.ScrollbarThumb, c.ScrollbarTrack = color.Color{}, color.Color{}
 			if c.ScrollbarColored {
-				c.ScrollbarThumb, c.ScrollbarTrack = linear(v[0], c.Color), linear(v[1], c.Color)
+				c.ScrollbarThumb, c.ScrollbarTrack = x.linear(v[0], c.Color), x.linear(v[1], c.Color)
 			}
 		},
 		inherit: func(dst, src *style.Computed) {
@@ -2899,7 +2913,7 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 			case isWord(v[0], kwCurrentColor):
 				*c = x.c.Color
 			default:
-				*c = linear(v[0], x.c.Color)
+				*c = x.linear(v[0], x.c.Color)
 			}
 		},
 		inherit: func(dst, src *style.Computed) {
@@ -3050,7 +3064,7 @@ func textFill() prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			if x.c.TextFilled = !isWord(v[0], kwCurrentColor); x.c.TextFilled {
-				x.c.TextFill = linear(v[0], x.c.Color)
+				x.c.TextFill = x.linear(v[0], x.c.Color)
 			}
 		},
 		inherit: func(dst, src *style.Computed) { dst.TextFill, dst.TextFilled = src.TextFill, src.TextFilled },
@@ -3088,6 +3102,9 @@ func (x *ctx) position(v []Component) style.BackgroundPosition {
 func imageSource(x *ctx, v []Component) string {
 	if x != nil && isCrossFade(v[0]) {
 		return FadeSource(x.fades(v[0]))
+	}
+	if x != nil && isImageFunction(v[0]) {
+		return x.imageFunctionSource(v[0])
 	}
 	src := ""
 	if v[0].Kind == URL {

@@ -38,21 +38,19 @@ func (p *painter) crossFade(view, area geom.Rect, radius radii, l *style.Backgro
 	group.end()
 }
 
-// fadeLayer draws one picture of a cross-fade() at alpha: a colour fills
-// the layer's box, a picture tiles as the layer does, at the
+// fadeLayer draws one picture of a cross-fade() at alpha, tiled as the
+// layer is: a colour as a picture of that one colour, a picture at the
 // cross-fade's natural size where it has one.
 func (p *painter) fadeLayer(view, area geom.Rect, radius radii, l *style.BackgroundLayer, st *style.Computed,
 	f style.Fade, alpha float32, natural box.Intrinsic) {
 	if alpha <= 0 {
 		return
 	}
-	if f.Colored {
-		p.fill(view, radius, fade(f.Color, alpha))
-		return
-	}
-
 	sub := *l
 	sub.Image = style.Image{Source: f.Source, Gradient: f.Gradient}
+	if f.Colored {
+		sub.Image = style.Image{Gradient: style.Solid(f.Color)}
+	}
 	if natural.Ratio > 0 {
 		size := tileSize(l.Size, natural, geom.V2(area.W, area.H), p.snapScale())
 		sub.Size = style.BackgroundSize{Width: style.Px(size.X), Height: style.Px(size.Y)}

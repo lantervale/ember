@@ -68,6 +68,10 @@ const (
 	nameVmin = "vmin"
 	nameVmax = "vmax"
 	fnCalc   = "calc"
+	fnRGBA   = "rgba"
+	fnHSL    = "hsl"
+	fnHSLA   = "hsla"
+	fnHWB    = "hwb"
 
 	fnTranslate  = "translate"
 	fnTranslateX = "translatex"
@@ -86,6 +90,7 @@ const (
 	propBorderImageWidth     = "border-image-width"
 	propFontFamily           = "font-family"
 	propColumnRuleWidth      = "column-rule-width"
+	kwNumber                 = "number"
 	propColumnCount          = "column-count"
 	propOrder                = "order"
 	propOrphans              = "orphans"
