@@ -29,3 +29,10 @@ func TestTextIndentMovesItsLengthWhenBothEndsTakeTheSameKeywords(t *testing.T) {
 	assert.Equal(t, "20px hanging", computedFontPart(t, same, "text-indent"))
 	assert.Equal(t, "0px each-line", computedFontPart(t, other, "text-indent"))
 }
+
+func TestTextIndentAddsItsLengthUnderAddComposition(t *testing.T) {
+	sheet := "@keyframes a { from { text-indent: 10px hanging } to { text-indent: 30px hanging } }\n" +
+		"div { text-indent: 5px hanging; animation: a 100s linear -50s; animation-composition: add }"
+
+	assert.Equal(t, "25px hanging", computedFontPart(t, sheet, "text-indent"))
+}
