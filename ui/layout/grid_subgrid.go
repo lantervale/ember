@@ -316,24 +316,8 @@ func (t *tree) planGrid(n *node, autoFit, strategies size) *gridPlan {
 		explicit[a] = max(explicit[a], templateAreaTracks(st.Areas, ax))
 		p.lines[a] = newGridLines(st, ax, p.reps[a], explicit[a])
 	}
-	var placements []itemPlacement
-	for i, k := range n.kids {
-		if k.st.Display == style.DisplayNone || outOfFlow(k.st.Position) {
-			continue
-		}
-		at := itemPlacement{h: p.lines[horizontal].placement(k.st.Column), v: p.lines[vertical].placement(k.st.Row)}
-		if s := sub[horizontal]; s != nil {
-			at.h = at.h.noNegative().within(s.span)
-		}
-		if s := sub[vertical]; s != nil {
-			at.v = at.v.noNegative().within(s.span)
-		}
-		placements = append(placements, at)
-		it := newGridItem(k, st.AlignItems, st.JustifyItems, i)
-		it.subgrid = k.subgridAxes()
-		p.items = append(p.items, it)
-	}
-	estCols, estRows := gridSizeEstimate(explicit[horizontal], explicit[vertical], placements)
+	placements, reaches := p.placeItems(n, sub)
+	estCols, estRows := gridSizeEstimate(explicit[horizontal], explicit[vertical], reaches)
 	p.occupancy = newCellOccupancy(estCols, estRows)
 	byOrder := make([]int, len(p.items))
 	for i := range byOrder {
@@ -359,6 +343,36 @@ func (t *tree) planGrid(n *node, autoFit, strategies size) *gridPlan {
 	hand(p.items, horizontal, p.lines[horizontal])
 	hand(p.items, vertical, p.lines[vertical])
 	return p
+}
+
+// placeItems makes p's items of n's children in the flow, and says where each is placed, a
+// definite placement past a subgrid's tracks taken into them, and where each was written,
+// which sizes the grid the auto-placement walks, as Chrome does: auto items go on past the
+// subgrid's tracks there and are taken into them after.
+func (p *gridPlan) placeItems(n *node, sub [2]*subgridAxis) ([]itemPlacement, []itemPlacement) {
+	st := n.st
+	var placements, reaches []itemPlacement
+	for i, k := range n.kids {
+		if k.st.Display == style.DisplayNone || outOfFlow(k.st.Position) {
+			continue
+		}
+		at := itemPlacement{h: p.lines[horizontal].placement(k.st.Column), v: p.lines[vertical].placement(k.st.Row)}
+		reach := at
+		if s := sub[horizontal]; s != nil {
+			reach.h = at.h.noNegative()
+			at.h = reach.h.within(s.span)
+		}
+		if s := sub[vertical]; s != nil {
+			reach.v = at.v.noNegative()
+			at.v = reach.v.within(s.span)
+		}
+		placements = append(placements, at)
+		reaches = append(reaches, reach)
+		it := newGridItem(k, st.AlignItems, st.JustifyItems, i)
+		it.subgrid = k.subgridAxes()
+		p.items = append(p.items, it)
+	}
+	return placements, reaches
 }
 
 // tracks are n's tracks in a: those its grid handed it where it is a subgrid, else its own.
