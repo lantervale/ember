@@ -229,16 +229,18 @@ func nearestScroller(b *box.Box, overflow func(*style.Computed) style.Overflow) 
 	return sc
 }
 
-// stickyPort is sc's scrollport along one axis, scrolled where it is.
+// stickyPort is the sticky view rectangle along one axis: sc's scrollport, scrolled where
+// it is and inset by sc's padding, as CSS Positioned Layout keeps a stuck box in the
+// scroll container's content area.
 func stickyPort(sc *box.Box, horizontal bool) span {
 	at := placedAt(sc)
 	p := scrollport(sc)
 	if horizontal {
 		start := at.X + p.X + sc.Scroll.X
-		return span{start, start + p.W}
+		return span{start + sc.Padding.Left, start + p.W - sc.Padding.Right}
 	}
 	start := at.Y + p.Y + sc.Scroll.Y
-	return span{start, start + p.H}
+	return span{start + sc.Padding.Top, start + p.H - sc.Padding.Bottom}
 }
 
 // stickyBlock is parent's content box along one axis, the box a sticky child stays in;
