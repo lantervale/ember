@@ -111,3 +111,54 @@ func TestStickySkipsTheAxesAScrollerClips(t *testing.T) {
 	assert.Equal(t, float32(20), at.X-from.X, "left from the inner scroller")
 	assert.Equal(t, float32(10), at.Y-from.Y, "top from the outer scroller, past the clipped inner one")
 }
+
+// TestAStickyBoxTooTallForItsInsetsKeepsTheStartOne holds a 200px sticky box with
+// top: 20px and bottom: 0 in a 100px scroller: both insets cannot hold, and the top
+// one wins at every scroll offset, as Chrome.
+func TestAStickyBoxTooTallForItsInsetsKeepsTheStartOne(t *testing.T) {
+	for _, c := range []struct{ scroll, want float32 }{
+		{0, 20},
+		{160, 180},
+		{220, 240},
+		{500, 400},
+	} {
+		tall := blockOf(200, func(st *style.Computed) {
+			st.Position = style.Sticky
+			st.Inset.Top = style.Px(20)
+			st.Inset.Bottom = style.Px(0)
+		})
+		sc := scrollBox(c.scroll, blockOf(200, nil), tall, blockOf(200, nil))
+
+		tr := lay(el(dom.Div, block, sc), 400)
+
+		assert.Equal(t, c.want, tr.Of[tall].Pos.Y, "scrolled by %v", c.scroll)
+	}
+}
+
+// TestAStickyBoxTooWideForItsInsetsKeepsItsContainersStartOne lays a 200px sticky box
+// with left: 0 and right: 0 in a right-to-left flex row of 600px, in a 100px scroller: the
+// right inset, the container's inline start, wins, as Chrome.
+func TestAStickyBoxTooWideForItsInsetsKeepsItsContainersStartOne(t *testing.T) {
+	pad := func() *dom.Node {
+		return blockOf(100, func(st *style.Computed) { st.Size.Width = style.Px(200) })
+	}
+	wide := blockOf(100, func(st *style.Computed) {
+		st.Position = style.Sticky
+		st.Size.Width = style.Px(200)
+		st.Inset.Left = style.Px(0)
+		st.Inset.Right = style.Px(0)
+	})
+	row := blockOf(100, func(st *style.Computed) {
+		st.Display = style.FlexDisplay
+		st.Position = style.Relative
+		st.Size.Width = style.Px(600)
+		st.Dir = style.RTL
+	}, pad(), wide, pad())
+	sc := scrollBox(0, row)
+	dom.Data(sc).Scroll = geom.V2(180, 0)
+
+	tr := lay(el(dom.Div, block, sc), 400)
+
+	assert.Equal(t, float32(200), tr.Of[wide].Pos.X-tr.Of[wide].Sticky.X, "between the pads, from the right")
+	assert.Equal(t, float32(80), tr.Of[wide].Pos.X, "held by its right inset")
+}
