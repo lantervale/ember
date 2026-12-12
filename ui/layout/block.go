@@ -179,7 +179,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	}
 	content := mClamp(sizedHeight(st, res.height, adj.h, in.parent.h), minSize.h, maxSize.h)
 	outerH := mMax(or(known.h, content), pbSize.h)
-	if ratioGrows(st, ratio) {
+	if ratioGrows(st, ratio) && !n.containedAxes().h {
 		outerH = fmax(outerH, content)
 	}
 	final := size{outerW, outerH}
