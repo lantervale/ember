@@ -173,6 +173,16 @@ type Compound struct {
 	unknownTag bool
 }
 
+// written is the compound as CSSOM writes it: as its parts were written,
+// but for a universal selector alone before a pseudo-element, which is
+// left out, as the one before another simple selector is.
+func (c Compound) written(beforePseudoElement bool) string {
+	if beforePseudoElement && c.text == "*" {
+		return ""
+	}
+	return c.text
+}
+
 // Selector is a complex selector: compounds joined by combinators, read
 // left to right; Combinators[i] joins Compounds[i] and Compounds[i+1].
 type Selector struct {
@@ -211,7 +221,7 @@ func (s Selector) String() string {
 		if i > 0 {
 			b.WriteString(s.Combinators[i-1].String())
 		}
-		b.WriteString(c.text)
+		b.WriteString(c.written(i == len(s.Compounds)-1 && s.PseudoElement != ""))
 	}
 	if s.PseudoElement != "" {
 		b.WriteString("::" + s.PseudoElement)
@@ -1035,23 +1045,11 @@ func (c *Compound) specificity() Specificity {
 func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 	var c Compound
 	written := slices.Clone(cs)
-	i, unknown := typeNamespace(cs)
-	if i < len(cs) {
-		switch t := cs[i]; {
-		case t.Kind == Ident:
-			tag, ok := dom.TagNamed(asciiLower(t.Text))
-			c.Tag, c.unknownTag = tag, !ok
-			if !ok {
-				unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
-				unknown.unmatched = true
-			}
-			i++
-		case t.Kind == Delim && t.Text == "*":
-			i++
-		case t.Kind == Delim && t.Text == "|":
-			return c, 0, selErr(t, "a namespace without a name after it")
-		}
+	typeEnd, universal, unknown := c.typeSelector(cs)
+	if unknown != nil && !unknown.unmatched {
+		return c, 0, unknown
 	}
+	i := typeEnd
 	for i < len(cs) {
 		t := cs[i]
 		switch {
@@ -1086,12 +1084,48 @@ func parseCompound(cs []Component) (Compound, int, *SelectorError) {
 			if i == 0 {
 				return c, 0, selErr(t, "unexpected %q in selector", t.String())
 			}
-			c.text = join(written[:i])
+			c.text = compoundText(written[:i], typeEnd, universal)
 			return c, i, unknown
 		}
 	}
-	c.text = join(written[:i])
+	c.text = compoundText(written[:i], typeEnd, universal)
 	return c, i, unknown
+}
+
+// typeSelector reads the type selector cs starts with, its namespace
+// too, into c: where it ends, whether it is the universal selector, and
+// the error for an element ui has none of, unmatched, or a namespace
+// without a name after it.
+func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
+	i, unknown := typeNamespace(cs)
+	if i >= len(cs) {
+		return i, false, unknown
+	}
+	switch t := cs[i]; {
+	case t.Kind == Ident:
+		tag, ok := dom.TagNamed(asciiLower(t.Text))
+		c.Tag, c.unknownTag = tag, !ok
+		if !ok {
+			unknown = selErr(t, "ui has no <%s> element", asciiLower(t.Text))
+			unknown.unmatched = true
+		}
+		return i + 1, false, unknown
+	case t.Kind == Delim && t.Text == "*":
+		return i + 1, true, unknown
+	case t.Kind == Delim && t.Text == "|":
+		return 0, false, selErr(t, "a namespace without a name after it")
+	}
+	return i, false, unknown
+}
+
+// compoundText is a compound as CSSOM writes it from its parts, written,
+// whose type selector ends at typeEnd: a universal one is left out
+// before other simple selectors, *|* and * alike.
+func compoundText(written []Component, typeEnd int, universal bool) string {
+	if universal && typeEnd < len(written) {
+		return join(written[typeEnd:])
+	}
+	return join(written)
 }
 
 // isNth reports whether kind is :nth-child() or one of its kin.
@@ -1108,10 +1142,49 @@ func isNth(kind pseudoKind) bool {
 // from after, as a selector is written back: as written but for
 // :nth-child() and its kin.
 func pseudoWritten(after Component, p pseudo) Component {
-	if !isNth(p.kind) {
-		return after
+	switch {
+	case isNth(p.kind):
+		return nthWritten(after, p)
+	case after.Kind == Function && p.sels != nil && listsSelectors(p.kind):
+		return listWritten(after, p)
 	}
-	return nthWritten(after, p)
+	return after
+}
+
+// listsSelectors reports whether kind is a pseudo-class given selectors,
+// which CSSOM writes from them: :is(), :where(), :not() and :has().
+func listsSelectors(kind pseudoKind) bool {
+	return kind == pseudoIs || kind == pseudoWhere || kind == pseudoNot || kind == pseudoHas
+}
+
+// listWritten is the function fn of :is() or its kin as a selector is
+// written back: its name in lower case, its selectors each written and
+// joined by ", "; :has()'s relative selectors without their scope.
+func listWritten(fn Component, p pseudo) Component {
+	written := make([]string, len(p.sels))
+	for i, sel := range p.sels {
+		if p.kind == pseudoHas {
+			written[i] = relativeText(sel)
+		} else {
+			written[i] = sel.String()
+		}
+	}
+	argument := Component{Token: Token{Kind: Ident, Text: strings.Join(written, ", ")}}
+	fn.Text = asciiLower(fn.Text)
+	fn.Args = []Component{argument}
+	return fn
+}
+
+// relativeText is a relative selector of :has() as CSSOM writes it: its
+// leading combinator, then the selector after its scope, "> a" for
+// "> a" and "a" for a descendant.
+func relativeText(sel Selector) string {
+	rest := Selector{Compounds: sel.Compounds[1:], Combinators: sel.Combinators[1:], PseudoElement: sel.PseudoElement}
+	lead := strings.TrimSpace(sel.Combinators[0].String())
+	if lead == "" {
+		return rest.String()
+	}
+	return lead + " " + rest.String()
 }
 
 // nthWritten is the function fn of :nth-child() or its kin as a selector

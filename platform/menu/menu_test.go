@@ -74,6 +74,16 @@ func TestAnItemsActionRunsOnceAndNotWhileDisabled(t *testing.T) {
 	assert.False(t, menu.Separator().Activate())
 }
 
+func TestAnItemTellsWhetherItHasAnAction(t *testing.T) {
+	var opened int
+	_, open, save := fileMenu(&opened)
+
+	assert.True(t, open.HasAction())
+	open.SetDisabled(true)
+	assert.True(t, open.HasAction(), "a disabled item keeps its action")
+	assert.False(t, save.HasAction())
+}
+
 func TestTheVersionRisesWithAnyChangeInTheTree(t *testing.T) {
 	var opened int
 	bar, open, save := fileMenu(&opened)

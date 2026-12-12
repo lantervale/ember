@@ -37,10 +37,11 @@ Read the sections in order: each one builds on the ones before.
 7. [Input](08-input/README.md): keyboard, mouse, gamepads, touch and action maps.
    - [Keyboard](08-input/01-keyboard.md)
    - [Mouse](08-input/02-mouse.md)
-   - [Actions](08-input/03-actions.md)
-   - [Gamepads](08-input/04-gamepads.md)
-   - [Touch](08-input/05-touch.md)
-   - [Gestures](08-input/06-gestures.md)
+   - [Pointer lock](08-input/03-pointer-lock.md)
+   - [Actions](08-input/04-actions.md)
+   - [Gamepads](08-input/05-gamepads.md)
+   - [Touch](08-input/06-touch.md)
+   - [Gestures](08-input/07-gestures.md)
 8. [Audio](09-audio/README.md): sounds, music, positional sound and effects.
    - [Play a sound](09-audio/01-play-a-sound.md)
    - [Music and positional sound](09-audio/02-music-and-positional.md)

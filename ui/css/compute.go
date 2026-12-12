@@ -50,6 +50,8 @@ func initialStyle() style.Computed {
 	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
 	c.RowRuleInsets = insets
+	c.BorderImage.Text = kwNone
+	c.MaskBorder.Image.Text = kwNone
 	return c
 }
 

@@ -553,11 +553,20 @@ type Color struct {
 }
 
 func (c Color) String() string {
-	ch := func(v float64) int { return int(math.Round(v * 255)) }
 	if c.A >= 1 {
-		return fmt.Sprintf("rgb(%d, %d, %d)", ch(c.R), ch(c.G), ch(c.B))
+		return fmt.Sprintf("rgb(%d, %d, %d)", eightBit(c.R), eightBit(c.G), eightBit(c.B))
 	}
-	return fmt.Sprintf("rgba(%d, %d, %d, %s)", ch(c.R), ch(c.G), ch(c.B), trimFloat(c.A))
+	return fmt.Sprintf("rgba(%d, %d, %d, %s)", eightBit(c.R), eightBit(c.G), eightBit(c.B), trimFloat(c.A))
+}
+
+// eightBit is the channel v, 0 to 1, in 0 to 255, a half rounded up as
+// Chrome rounds it, even when float arithmetic left it a hair under: a
+// turn through hsl() or hwb() leaves 127.5 at 127.4999999.
+func eightBit(v float64) int {
+	scaled := v * 255
+	settled := math.Round(scaled*1e6) / 1e6
+
+	return int(math.Round(settled))
 }
 
 func trimFloat(v float64) string {

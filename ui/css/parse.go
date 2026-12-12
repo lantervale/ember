@@ -211,6 +211,9 @@ type Sheet struct {
 	// nests are its style rules with rules nested in them, and its
 	// @scope rules, which it writes back as they were written.
 	nests []nest
+	// block is where the rule's { stands in text, for a sheet ParseRules
+	// read holding one rule with a block; 0 for none.
+	block int
 	// browser is whether it was read as a browser reads it (Browser), src
 	// its text then, and from the address it came from (From).
 	browser bool

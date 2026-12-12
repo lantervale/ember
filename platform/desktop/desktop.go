@@ -135,6 +135,9 @@ func (p Plugin) Build(w *world.World) {
 	w.AddView(&d.notes.notifiers)
 	d.awake.system = systemDisplay()
 	w.AddView(&d.awake.requests)
+	d.shell.system = systemShell()
+	w.AddView(&d.shell.trays)
+	w.AddView(&d.shell.icons)
 	w.AddView(&d.windows).SetRunner(func(*world.World) error { return d.guard(d.run) })
 }
 
@@ -250,7 +253,16 @@ func standardCursor(c platform.Cursor) glfw.StandardCursor {
 	return glfw.ArrowCursor
 }
 
+// SetCursor shows c over the window, unless the window holds the pointer,
+// which shows none until it is given back.
 func (n *native) SetCursor(c platform.Cursor) {
+	if n.window.PointerLocked() {
+		return
+	}
+	n.showCursor(c)
+}
+
+func (n *native) showCursor(c platform.Cursor) {
 	if c == platform.CursorHidden {
 		n.h.SetInputMode(glfw.CursorMode, glfw.CursorHidden)
 		return
@@ -420,6 +432,9 @@ type driver struct {
 
 	// awake keeps the display awake while the World holds a KeepAwake.
 	awake wakefulness
+
+	// shell shows the World's trays and the program's icon.
+	shell shell
 }
 
 // scripts are the EMBER_CAPTURE_* scripts a run plays into its primary

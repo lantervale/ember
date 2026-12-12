@@ -25,4 +25,4 @@ A program needs menus of its own (#498): a Mac user looks for them in the top ba
 
 ## Consequences
 
-One model, shown by the macOS bar and the bar in the window, and next by the tray and the Dock (#502). With GLFW's bar off, ember makes the program a regular app itself. In the window's bar, a standard Edit item clicked edits nothing yet (docs/05-ui/10-missing.md).
+One model, shown by the macOS bar and the bar in the window, and next by the tray and the Dock (#502). With GLFW's bar off, ember makes the program a regular app itself. In the window's bar, a standard Edit item clicked edits the text field the menu took the focus from (#519).
