@@ -8,7 +8,7 @@ A bunnymark: hundreds of bunnies falling and bouncing around the window, and a h
 
 The bunnies are drawn on one layer and the counter on a layer above it, so the counter stays readable. All the bunnies share one texture.
 
-[main.go](../../examples/24-many-sprites/main.go)
+[main.go](../../examples/28-many-sprites/main.go)
 
 ## Bunnies
 
@@ -22,7 +22,7 @@ Every frame, each bunny:
 
 `f.World.Stats().FPS` is the frame rate.
 
-[bunnies.go](../../examples/24-many-sprites/bunnies.go)
+[bunnies.go](../../examples/28-many-sprites/bunnies.go)
 
 ## Measuring a frame with the profiler
 
@@ -80,4 +80,4 @@ Tile maps cut their own cells to the view.
 
 ## Try it
 
-[24-many-sprites](../../examples/24-many-sprites)
+[28-many-sprites](../../examples/28-many-sprites)

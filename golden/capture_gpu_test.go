@@ -15,12 +15,12 @@ import (
 // TestACaptureIsTheSamePictureWithOnlyItsFrameDrawn holds decision 0072:
 // a hidden still capture ticks the frames before the captured one without
 // drawing them, and the picture is byte for byte the one every frame
-// drawn gives; 41-probes' slimes wait on their light probes, answered
+// drawn gives; 45-probes' slimes wait on their light probes, answered
 // from the frames drawn.
 func TestACaptureIsTheSamePictureWithOnlyItsFrameDrawn(t *testing.T) {
 	for _, s := range []Scene{
 		{Name: "lights2d", Pkg: "examples/internal/lights2d", Frame: 12},
-		{Name: "41-probes", Pkg: "examples/41-probes", Frame: 8},
+		{Name: "45-probes", Pkg: "examples/45-probes", Frame: 8},
 		{Name: "look3d", Pkg: "examples/internal/look3d", Frame: 6},
 		{Name: "10-multi-window", Pkg: "examples/10-multi-window", Frame: 6},
 	} {

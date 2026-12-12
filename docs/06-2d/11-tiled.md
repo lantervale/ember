@@ -17,7 +17,7 @@ In `tiles.tsj`, the wall tile has a `solid` property and the water an animation,
 
 The pillars are tile objects, placed from `objects.tsj`, whose object alignment is `bottom`: an object stands on its bottom centre.
 
-[level.tmj](../../examples/29-tiled/level.tmj)
+[level.tmj](../../examples/33-tiled/level.tmj)
 
 ## Loading it
 
@@ -87,7 +87,7 @@ Only the tilesets the map places a tile from are loaded, pictures and all ([0067
 - `ImageFile(id)` names a tile's picture file.
 - To draw a tile from a tileset the map never places, load that tileset with `twod.LoadTiledTileset`.
 
-[main.go](../../examples/29-tiled/main.go)
+[main.go](../../examples/33-tiled/main.go)
 
 ## What the map says of itself
 
@@ -199,16 +199,16 @@ Cells flipped or rotated in Tiled show as they look there. A tile map's `Flip(x,
 
 A tall tile takes the first two, not the diagonal.
 
-[things.go](../../examples/29-tiled/things.go)
+[things.go](../../examples/33-tiled/things.go)
 
 ## As before
 
 The hero and walking are those of [Collision](09-collision.md).
 
-[hero.go](../../examples/29-tiled/hero.go)
+[hero.go](../../examples/33-tiled/hero.go)
 
-[walk.go](../../examples/29-tiled/walk.go)
+[walk.go](../../examples/33-tiled/walk.go)
 
 ## Try it
 
-[29-tiled](../../examples/29-tiled)
+[33-tiled](../../examples/33-tiled)

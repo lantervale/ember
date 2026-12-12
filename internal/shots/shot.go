@@ -9,7 +9,7 @@ type Shot struct {
 	// Out is the picture's path under docs/: a .png or a .gif.
 	Out string `json:"out"`
 	// Run is the package captured, from ember's root, such as
-	// "./examples/20-sprite-sheet", with Args on its command line.
+	// "./examples/24-sprite-sheet", with Args on its command line.
 	Run  string   `json:"run"`
 	Args []string `json:"args"`
 	// Env is added to the run's environment: the EMBER_CAPTURE_* scripts

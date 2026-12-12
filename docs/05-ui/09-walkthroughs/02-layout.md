@@ -22,7 +22,7 @@ A height in percent needs its parents' heights. So the page's sheet, written in 
 
 One padded column holds the title, the grid and the footer. Two empty `ui.Div(kit.Expand())` share the height between them, so the grid stays in the middle; `kit.Grid(4, …)` lays the levels out in rows of four. The footer fills the width, and its label expands, pushing the buttons to the ends.
 
-[main.go](../../../examples/12-layout/main.go)
+[main.go](../../../examples/16-layout/main.go)
 
 ## Dividers, text, bigger windows
 
@@ -34,4 +34,4 @@ One padded column holds the title, the grid and the footer. Two empty `ui.Div(ki
 
 ## Try it
 
-[12-layout](../../../examples/12-layout)
+[16-layout](../../../examples/16-layout)

@@ -4,7 +4,7 @@ A sprite sheet holds every frame of a character in one picture. Here a little he
 
 The sheet has four frames a row: walking down, up and to the side.
 
-![The walker's sprite sheet: rows for down, up and side](../../examples/20-sprite-sheet/walker.png)
+![The walker's sprite sheet: rows for down, up and side](../../examples/24-sprite-sheet/walker.png)
 
 ![The hero walking right, then left](walk.gif "ember · sprite sheet")
 
@@ -16,7 +16,7 @@ The sheet has four frames a row: walking down, up and to the side.
 
 Each clip here repeats with `Loop()`. `PingPong()` and `Once()` are the other ways a clip can repeat.
 
-[main.go](../../examples/20-sprite-sheet/main.go)
+[main.go](../../examples/24-sprite-sheet/main.go)
 
 ## Walking
 
@@ -29,14 +29,14 @@ Each clip here repeats with `Loop()`. `PingPong()` and `Once()` are the other wa
 
 `Picture()` is what the sprite shows now: its texture and the region in pixels, the clip's current frame or else its still picture. With `Flip()` and `Rotation()`, it redraws the sprite's current look elsewhere, such as a silhouette or an outline drawn on a canvas.
 
-[walk.go](../../examples/20-sprite-sheet/walk.go)
+[walk.go](../../examples/24-sprite-sheet/walk.go)
 
 ## The ground
 
 The hero walks on grass: a tile map of the first tile of the meadow from [Tile maps](08-tile-maps.md). It is added to the window before the hero, so it draws behind him.
 
-[ground.go](../../examples/20-sprite-sheet/ground.go)
+[ground.go](../../examples/24-sprite-sheet/ground.go)
 
 ## Try it
 
-[20-sprite-sheet](../../examples/20-sprite-sheet)
+[24-sprite-sheet](../../examples/24-sprite-sheet)

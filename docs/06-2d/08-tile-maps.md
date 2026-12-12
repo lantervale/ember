@@ -4,7 +4,7 @@ A tile map builds a level from small square tiles laid out on a grid. Here a mea
 
 The tiles, numbered from 1, left to right then top to bottom:
 
-![The tile sheet: grass, wall, water, ripple, tree, pillar, sand and floor](../../examples/26-tilemap/tiles.png)
+![The tile sheet: grass, wall, water, ripple, tree, pillar, sand and floor](../../examples/30-tilemap/tiles.png)
 
 ![A meadow with a rippling pond, a sand path and a walled yard](tilemap.gif "ember · tile map")
 
@@ -12,7 +12,7 @@ The tiles, numbered from 1, left to right then top to bottom:
 
 The level is a picture in text, one character a cell, and a legend that says which tile each character stands for. Naming the tiles with constants keeps the numbers readable.
 
-[level.go](../../examples/26-tilemap/level.go)
+[level.go](../../examples/30-tilemap/level.go)
 
 ## The map
 
@@ -25,7 +25,7 @@ A map's position is the top-left corner of its first cell, so `Pivot` doesn't ap
 
 A map draws only the cells in view: a map a thousand cells wide costs no more than one screen. Isometric maps are the exception: they draw every cell and have no collision.
 
-[main.go](../../examples/26-tilemap/main.go)
+[main.go](../../examples/30-tilemap/main.go)
 
 ## How a tile is drawn
 
@@ -97,4 +97,4 @@ floor := twod.NewInfiniteMap(tiles, twod.CellSize(32, 32), twod.Generator(func(c
 
 ## Try it
 
-[26-tilemap](../../examples/26-tilemap)
+[30-tilemap](../../examples/30-tilemap)

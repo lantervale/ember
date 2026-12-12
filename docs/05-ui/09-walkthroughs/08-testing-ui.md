@@ -8,9 +8,9 @@ A settings form that saves when Save is clicked, and the tests that fill it in. 
 
 `newForm` builds a `kit.Panel` with the `id` `settings`, a `kit.Form` of the fields, Save and the status. Every control a test drives has an `id`, so its automation ID is a plain path, `settings/name`, `settings/volume`, `settings/save`, whatever its text. Save's `ui.OnClick` reads the controls with `doc.Value` and `doc.Checked` into the game's `Settings`, and says so in the status.
 
-[form.go](../../../examples/18-testing-ui/form.go)
+[form.go](../../../examples/22-testing-ui/form.go)
 
-[main.go](../../../examples/18-testing-ui/main.go)
+[main.go](../../../examples/22-testing-ui/main.go)
 
 ## The tests
 
@@ -18,7 +18,7 @@ A settings form that saves when Save is clicked, and the tests that fill it in. 
 
 The second test asks automation instead. `automation.Recording()` records the Document each frame, and `Queue` hands an element an act: `ActType` types into a field, `ActSet` sets a slider or a check, `ActPress` presses a button. `Snapshot` lists what was drawn, each element with its ID, role, label and value.
 
-[main_test.go](../../../examples/18-testing-ui/main_test.go)
+[main_test.go](../../../examples/22-testing-ui/main_test.go)
 
 The IDs and acts are those of [Automation](../06-automation.md).
 
@@ -55,9 +55,9 @@ Two packages test the rest of a game the same way:
 | `golden` | a game's screens against reference pictures on a GPU machine: `golden.Run(t, ".", "testdata/golden", []golden.Scene{{Name: "title", Pkg: ".", Frame: 60}})` captures each scene hidden, with scripted input, and compares it within one level a channel; `-update` rewrites the references |
 
 ```sh
-go test ./examples/18-testing-ui
+go test ./examples/22-testing-ui
 ```
 
 ## Try it
 
-[18-testing-ui](../../../examples/18-testing-ui)
+[22-testing-ui](../../../examples/22-testing-ui)

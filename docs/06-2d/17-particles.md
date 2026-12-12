@@ -24,13 +24,13 @@ The smoke is drawn normally. The flames and the sparks `Blend(Add)`, so where th
 
 While the game runs, `Emit(n)` throws n particles and `SetEmitting` starts or stops the flow.
 
-[main.go](../../examples/34-particles/main.go)
+[main.go](../../examples/38-particles/main.go)
 
 ## The puff
 
 The smoke and the flames share a soft disc made in code, as in [Blend modes and masks](14-blend-modes.md).
 
-[glow.go](../../examples/34-particles/glow.go)
+[glow.go](../../examples/38-particles/glow.go)
 
 ## Bursts
 
@@ -41,8 +41,8 @@ A click adds an emitter where the mouse is:
 
 When its last particle is gone, the World sends a `twod.ParticlesFinished` event, and `Bursts` removes the emitter.
 
-[bursts.go](../../examples/34-particles/bursts.go)
+[bursts.go](../../examples/38-particles/bursts.go)
 
 ## Try it
 
-[34-particles](../../examples/34-particles)
+[38-particles](../../examples/38-particles)

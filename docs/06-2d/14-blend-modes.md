@@ -14,7 +14,7 @@ From the bottom up:
 - the lantern, a layer `AsMask()` holding one soft disc, which is never shown itself;
 - the fireflies, small discs that each `Blend(Add)` and light up what is under them.
 
-[main.go](../../examples/31-blend-modes/main.go)
+[main.go](../../examples/35-blend-modes/main.go)
 
 ## The blend modes
 
@@ -57,14 +57,14 @@ twod.NewLayer(4, twod.Blend(twod.Multiply), twod.PassScale(0.5))
 
 `glow` draws the soft disc in code, white and opaque in the middle, fading to nothing at its edge, and makes a texture of it. The lantern and the fireflies share it. `Lantern` moves the lantern's disc to the mouse whenever the mouse moves.
 
-[glow.go](../../examples/31-blend-modes/glow.go)
+[glow.go](../../examples/35-blend-modes/glow.go)
 
 ## As before
 
 The meadow of [Tile maps](08-tile-maps.md).
 
-[level.go](../../examples/31-blend-modes/level.go)
+[level.go](../../examples/35-blend-modes/level.go)
 
 ## Try it
 
-[31-blend-modes](../../examples/31-blend-modes)
+[35-blend-modes](../../examples/35-blend-modes)

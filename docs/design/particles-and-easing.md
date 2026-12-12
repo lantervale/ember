@@ -109,5 +109,5 @@ box.Add(slide)
 
 | # | Example | Shows |
 |---|---|---|
-| 32 | `34-particles` | a campfire with Add sparks and Alpha smoke, and a one-shot burst where you click |
-| 33 | `35-easing` | a row of sprites, one per easing, sliding with ping-pong tweens, and one following a Catmull-Rom path |
+| 32 | `38-particles` | a campfire with Add sparks and Alpha smoke, and a one-shot burst where you click |
+| 33 | `39-easing` | a row of sprites, one per easing, sliding with ping-pong tweens, and one following a Catmull-Rom path |

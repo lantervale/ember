@@ -27,8 +27,8 @@ func TestExamplesRunInFirefox(t *testing.T) {
 	}
 	defer b.Close()
 	for _, run := range []struct{ pkg, args string }{
-		{"./examples/19-sprites", ""},
-		{"./examples/36-point-lights", ""},
+		{"./examples/23-sprites", ""},
+		{"./examples/40-point-lights", ""},
 		{"./examples/92-ui-kit", "&arg=-element&arg=file-dialog"},
 	} {
 		t.Run(run.pkg, func(t *testing.T) {

@@ -38,7 +38,7 @@ Start with [Hello cube](01-hello-cube.md), then [The World](../02-world/README.m
 `task package` builds a game into `dist/` with its WebGPU library beside it:
 
 ```sh
-task package PKG=./examples/19-sprites NAME=sprites
+task package PKG=./examples/23-sprites NAME=sprites
 ```
 
 Set `GOOS` and `GOARCH` to build for another system.
@@ -81,7 +81,7 @@ WebGPU is also off when the browser blocks the graphics driver, or when hardware
 
 ### Build an example for the browser
 
-`task web PKG=./examples/19-sprites` builds one into `dist/web`, with its page. Serve that folder from localhost and open it:
+`task web PKG=./examples/23-sprites` builds one into `dist/web`, with its page. Serve that folder from localhost and open it:
 
 ```sh
 python3 -m http.server -d dist/web

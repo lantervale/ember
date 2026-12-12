@@ -71,16 +71,16 @@ torch.SetHidden(true) // puts it out
 
 The hero carries a flickering torch through the garden at night; a lantern that casts no shadows glows by the gate. Keys: arrows walk, R the torch's radius, X its shadows.
 
-[main.go](../../../examples/36-point-lights/main.go)
+[main.go](../../../examples/40-point-lights/main.go)
 
-[point.go](../../../examples/36-point-lights/point.go)
+[point.go](../../../examples/40-point-lights/point.go)
 
-[keys.go](../../../examples/36-point-lights/keys.go)
+[keys.go](../../../examples/40-point-lights/keys.go)
 
-[hero.go](../../../examples/36-point-lights/hero.go)
+[hero.go](../../../examples/40-point-lights/hero.go)
 
-Unchanged from [28-y-sort](../../../examples/28-y-sort): garden.go, walk.go.
+Unchanged from [32-y-sort](../../../examples/32-y-sort): garden.go, walk.go.
 
 ## Try it
 
-[36-point-lights](../../../examples/36-point-lights)
+[40-point-lights](../../../examples/40-point-lights)

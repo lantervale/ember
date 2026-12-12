@@ -17,7 +17,7 @@ Each sprite is made with options:
 
 The sprites are the window's children, so they show in it.
 
-[main.go](../../examples/19-sprites/main.go)
+[main.go](../../examples/23-sprites/main.go)
 
 ## Hiding a sprite
 
@@ -30,4 +30,4 @@ The same picture in other colours, or cut to a shape, is a new texture made at l
 
 ## Try it
 
-[19-sprites](../../examples/19-sprites)
+[23-sprites](../../examples/23-sprites)

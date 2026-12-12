@@ -120,9 +120,9 @@ tasks:
         exit $status
 
   web:
-    desc: 'Build a game for the browser into dist/web (js/wasm, wasm_exec.js and its page); PKG=./examples/19-sprites. Serve the folder with any static server and open it in Chrome'
+    desc: 'Build a game for the browser into dist/web (js/wasm, wasm_exec.js and its page); PKG=./examples/23-sprites. Serve the folder with any static server and open it in Chrome'
     vars:
-      PKG: '{{.PKG | default "./examples/19-sprites"}}'
+      PKG: '{{.PKG | default "./examples/23-sprites"}}'
       OUT: '{{.OUT | default "dist/web"}}'
     cmds:
       - mkdir -p {{.OUT}}
