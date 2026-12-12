@@ -189,10 +189,6 @@ type Selector struct {
 	Compounds   []Compound
 	Combinators []Combinator
 	Specificity Specificity
-	// dead is a selector naming an element ui has none of, or a
-	// namespace it reads no @namespace for: valid, kept and written as a
-	// browser does, it matches nothing.
-	dead bool
 	// PseudoElement is the selector's pseudo-element, without its colons
 	// ("before" for ::before and :before, "part" for ::part(x)); Matches
 	// then tests the element it belongs to.
@@ -260,7 +256,7 @@ func (s Selector) MatchesIn(e, root *dom.Node) bool {
 // higher than top, a relative selector's scope's parent, under which
 // all it matches lies.
 func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
-	if s.dead || !s.Compounds[i].matches(e, scope) {
+	if !s.Compounds[i].matches(e, scope) {
 		return false
 	}
 	if i == 0 {
@@ -863,7 +859,6 @@ func selErr(c Component, format string, args ...any) *SelectorError {
 
 func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 	var out []Selector
-	var unmatched *SelectorError
 	start := 0
 	for i := 0; i <= len(cs); i++ {
 		if i < len(cs) && cs[i].Kind != Comma {
@@ -881,16 +876,32 @@ func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 			return nil, selErr(at, "empty selector")
 		}
 		s, err := parseComplex(part)
-		switch {
-		case err != nil && !err.unmatched:
+		if err != nil {
 			return nil, err
-		case err != nil && unmatched == nil:
-			unmatched = err
 		}
 		out = append(out, s)
 		start = i + 1
 	}
-	return out, unmatched
+	return out, nil
+}
+
+// matched are the selectors of a list a browser's sheet keeps: those
+// naming a namespace ui reads no @namespace for match nothing and go
+// without a word, as the vendors' parts do.
+func matched(cs []Component) []Component {
+	var out []Component
+	for _, part := range splitOn(cs, func(c Component) bool { return c.Kind == Comma }) {
+		if sel := trim(part); len(sel) > 0 {
+			if _, err := parseComplex(sel); err != nil && err.unmatched {
+				continue
+			}
+		}
+		if out != nil {
+			out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
+		}
+		out = append(slices.Grow(out, len(part)), part...)
+	}
+	return out
 }
 
 func parseComplex(cs []Component) (Selector, *SelectorError) {
@@ -950,9 +961,11 @@ func parseComplex(cs []Component) (Selector, *SelectorError) {
 		}
 		s.Combinators = append(s.Combinators, comb)
 	}
-	s.dead = unknown != nil
+	if unknown != nil {
+		return Selector{}, unknown
+	}
 	s.Specificity = s.specificity()
-	return s, unknown
+	return s, nil
 }
 
 // takePseudoElement moves a trailing pseudo-element of cs onto s and
@@ -1426,7 +1439,8 @@ func pseudoFunction(t Component) (pseudo, int, *SelectorError) {
 		return pseudo{}, 0, selErr(t, ":not() is empty")
 	}
 	sels, err := parseSelectors(t.Args)
-	if err != nil && !err.unmatched {
+	if err != nil {
+		err.unmatched = false
 		return pseudo{}, 0, err
 	}
 	return pseudo{kind: pseudoNot, sels: sels}, 2, nil
@@ -1464,7 +1478,9 @@ func relatives(t Component) ([]Selector, *SelectorError) {
 		}
 		s, err := parseComplex(part)
 		switch {
-		case err != nil && !err.unmatched:
+		case err != nil && err.unmatched:
+			continue
+		case err != nil:
 			return nil, err
 		case s.PseudoElement != "":
 			return nil, selErr(t, "::%s in :has()", s.PseudoElement)
@@ -1538,7 +1554,7 @@ func forgiving(args []Component) []Selector {
 		if part = trim(part); len(part) == 0 {
 			continue
 		}
-		if s, err := parseComplex(part); (err == nil || err.unmatched) && s.PseudoElement == "" {
+		if s, err := parseComplex(part); err == nil && s.PseudoElement == "" {
 			out = append(out, s)
 		}
 	}
