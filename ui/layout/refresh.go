@@ -198,6 +198,7 @@ func stickyOffset(b *box.Box) geom.Vec2 {
 		stickyPort(across, true),
 		m.Left, m.Right,
 		inset.Left, inset.Right,
+		parent.Style != nil && parent.Style.Dir == style.RTL,
 	)
 	down := nearestScroller(b.Parent, overflowDown)
 	y := stickyAxis(
@@ -206,6 +207,7 @@ func stickyOffset(b *box.Box) geom.Vec2 {
 		stickyPort(down, false),
 		m.Top, m.Bottom,
 		inset.Top, inset.Bottom,
+		false,
 	)
 
 	return geom.Vec2{X: x, Y: y}
@@ -269,15 +271,28 @@ func stickyBlock(parent, sc *box.Box, horizontal bool) span {
 
 // stickyAxis is how far a sticky box moves along one axis: el is its border box, cb its
 // containing block and port the scrollport it sticks to, with its margins and insets on
-// that axis.
-func stickyAxis(el, cb, port span, marginStart, marginEnd float32, insetStart, insetEnd style.Length) float32 {
+// that axis. The inset that holds last wins where the box is too large for both: the
+// start one, or the end one where endWins, the containing block's inline-start being
+// its right side, as CSS Positioned Layout says.
+func stickyAxis(el, cb, port span, marginStart, marginEnd float32, insetStart, insetEnd style.Length,
+	endWins bool) float32 {
 	length := port.end - port.start
-	d := float32(0)
-	if v := resolve(insetStart, length); some(v) && el.start < port.start+v {
-		d = min(port.start+v-el.start, max(cb.end-marginEnd-el.end, 0))
+	toStart := func(d float32) float32 {
+		v := resolve(insetStart, length)
+		if !some(v) || el.start+d >= port.start+v {
+			return d
+		}
+		return min(port.start+v-el.start, max(cb.end-marginEnd-el.end, 0))
 	}
-	if v := resolve(insetEnd, length); some(v) && el.end+d > port.end-v {
-		d = max(port.end-v-el.end, min(cb.start+marginStart-el.start, 0))
+	toEnd := func(d float32) float32 {
+		v := resolve(insetEnd, length)
+		if !some(v) || el.end+d <= port.end-v {
+			return d
+		}
+		return max(port.end-v-el.end, min(cb.start+marginStart-el.start, 0))
 	}
-	return d
+	if endWins {
+		return toEnd(toStart(0))
+	}
+	return toStart(toEnd(0))
 }
