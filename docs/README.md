@@ -17,6 +17,7 @@ Read the sections in order: each one builds on the ones before.
 3. [Windows](03-windows/README.md): one window or several, each with its own camera and UI.
    - [A window](03-windows/01-a-window.md)
    - [Multiple windows](03-windows/02-multiple-windows.md)
+   - [Dialogs and files](03-windows/03-dialogs-and-files.md)
 4. [UI](05-ui/README.md): HTML elements styled with CSS.
    - Reference: [Document](05-ui/01-document.md), [Elements](05-ui/02-elements/README.md), [CSS](05-ui/03-css.md), [Events](05-ui/04-events.md), [Focus and keys](05-ui/05-focus-and-keys.md), [Automation](05-ui/06-automation.md)
    - [Kit](05-ui/07-kit/README.md), [Matches Chrome](05-ui/08-chrome.md), [What is missing](05-ui/10-missing.md)

@@ -621,6 +621,7 @@ func (d *driver) run() error {
 		return fmt.Errorf("desktop: init glfw: %w", err)
 	}
 	defer glfw.Terminate()
+	watchOpened()
 	stop, err := d.start()
 	defer stop()
 	if err != nil {
@@ -917,6 +918,7 @@ func (d *driver) closeRequested() {
 	if appReopened() {
 		world.Emit(d.world, platform.ProgramReopened{})
 	}
+	systemOpens.emit(d.world)
 	wm.Closing(d.world)
 }
 

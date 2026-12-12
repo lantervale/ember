@@ -1,6 +1,6 @@
 # Windows
 
-A window is an entity like any other, made with `platform.NewWindow`. A game can open as many as it needs, each with its own cameras and UI, and can follow what the user chose on their system: light or dark, reduced motion, contrast, languages.
+A window is an entity like any other, made with `platform.NewWindow`. A game can open as many as it needs, each with its own cameras and UI, and can follow what the user chose on their system: light or dark, reduced motion, contrast, languages. It can ask the user for files through the system's dialogs, and receive the files and links the system hands it ([Dialogs and files](03-dialogs-and-files.md)).
 
 ## How windows behave
 
