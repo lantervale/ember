@@ -253,7 +253,16 @@ func standardCursor(c platform.Cursor) glfw.StandardCursor {
 	return glfw.ArrowCursor
 }
 
+// SetCursor shows c over the window, unless the window holds the pointer,
+// which shows none until it is given back.
 func (n *native) SetCursor(c platform.Cursor) {
+	if n.window.PointerLocked() {
+		return
+	}
+	n.showCursor(c)
+}
+
+func (n *native) showCursor(c platform.Cursor) {
 	if c == platform.CursorHidden {
 		n.h.SetInputMode(glfw.CursorMode, glfw.CursorHidden)
 		return

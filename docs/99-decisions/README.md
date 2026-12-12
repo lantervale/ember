@@ -248,6 +248,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0273 | [A program's menus are one model each platform shows](0273-a-programs-menus-are-one-model-each-platform-shows.md) | api |
 | 0274 | [A program keeps the display awake while it holds a request](0274-a-program-keeps-the-display-awake-while-it-holds-a-request.md) | api |
 | 0275 | [The tray and the Dock show the menu model](0275-the-tray-and-the-dock-show-the-menu-model.md) | api |
+| 0276 | [A locked pointer is the window's and reads by deltas](0276-a-locked-pointer-is-the-windows-and-reads-by-deltas.md) | api |
 
 ## Writing one
 

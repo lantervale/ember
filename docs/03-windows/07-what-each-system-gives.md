@@ -19,9 +19,10 @@ What a program gets from macOS, Windows and Linux, in one table: **yes** where t
 | Keyboard, mouse, text and the cursors, picture cursors too ([Input](../08-input/README.md)) | yes | yes | yes |
 | A wheel told from a trackpad's smooth scroll ([Document](../05-ui/01-document.md)) | yes | yes | partly: Wayland tells, X11's wheel is always notches |
 | Text inserted whole, from the emoji picker | yes | partly: typed characters | partly: typed characters |
-| Gamepads ([Gamepads](../08-input/04-gamepads.md)) | yes | yes | yes |
+| A locked pointer: hidden, held in the window, read by deltas with no edge ([Pointer lock](../08-input/03-pointer-lock.md)) | yes | no: the pointer stays free | no: the same |
+| Gamepads ([Gamepads](../08-input/05-gamepads.md)) | yes | yes | yes |
 | Rumble | yes, macOS 11 and later | no | no |
-| Trackpad touches and gestures ([Touch](../08-input/05-touch.md), [Gestures](../08-input/06-gestures.md)) | yes | no | no |
+| Trackpad touches and gestures ([Touch](../08-input/06-touch.md), [Gestures](../08-input/07-gestures.md)) | yes | no | no |
 | The clipboard's text | yes | yes | yes |
 | The clipboard's HTML, a rich copy of a selection ([Document](../05-ui/01-document.md)) | yes | yes | no: the text alone |
 

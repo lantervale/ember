@@ -17,7 +17,7 @@ The actions are values of the game's own type. `input.NewActions` takes one `inp
 
 ## Reading actions
 
-The map reads an `input.Reader`: a window's input, or one pad for one player ([Gamepads](04-gamepads.md)). It has the same reads as the input itself:
+The map reads an `input.Reader`: a window's input, or one pad for one player ([Gamepads](05-gamepads.md)). It has the same reads as the input itself:
 
 | Method | Gives |
 |---|---|
