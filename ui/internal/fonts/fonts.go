@@ -207,8 +207,9 @@ func (s *Set) plainFace(f style.Font) *Face {
 
 func (s *Set) pick(f style.Font) *Face {
 	family := "Go"
-	for _, name := range f.Family {
-		if g, ok := genericFace(name); ok {
+	for _, entry := range f.Family {
+		name, quoted := style.FamilyName(entry)
+		if g, ok := genericFace(name); ok && !quoted {
 			name = g
 		}
 		if s.has(name) {
