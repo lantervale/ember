@@ -13,6 +13,7 @@ A program on ember could not tell the user something while it was in the backgro
 
 - `platform.Notifier` is an entity, plain Go: `Notify(platform.Notification{ID, Title, Text})` shows one as the next frame begins, and the first asks the user's permission (`Ask` asks earlier). The World emits `platform.NotifyPermissionChanged` and `platform.NotificationClicked` as a frame begins, as the preferences' events (decision 0108).
 - macOS shows them through UserNotifications, in front of the program too. Without a bundle identifier the platform never touches it and answers `platform.NotifyUnavailable`; a refusal is `NotifyDenied`. A notification the system won't show is dropped.
+- The system answers on the main queue, which GLFW's polling never drains: while a notifier is in the World, the platform turns the main run loop once a frame, or no banner shows in front and no click is heard.
 - Other systems answer `NotifyUnavailable` until each has a backend. A test, a hidden run and a capture ask and show nothing.
 
 ## Alternatives

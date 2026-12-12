@@ -121,6 +121,15 @@ static void emberNotifyPost(const char *ident, const char *title, const char *te
 	}
 }
 
+// The system calls the delegate on the main queue, which GLFW's polling
+// never drains: without a turn of the run loop here the program shows no
+// banner in front and never hears a click.
+static void emberNotifyDrain(void) {
+	@autoreleasepool {
+		CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
+	}
+}
+
 // emberNotifyTakeClick is the ID of the oldest click not taken yet, to be
 // freed, or NULL when there is none.
 static char *emberNotifyTakeClick(void) {
@@ -175,6 +184,8 @@ func (darwinNotifications) answer() platform.NotifyPermission {
 }
 
 func (darwinNotifications) takeClicks() []string {
+	C.emberNotifyDrain()
+
 	var clicks []string
 
 	for {
