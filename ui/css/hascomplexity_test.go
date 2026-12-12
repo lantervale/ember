@@ -9,10 +9,10 @@ import (
 
 // hasEvaluated is how many answers has() has worked out so far.
 func hasEvaluated() int {
-	hasPass.Lock()
-	defer hasPass.Unlock()
+	pass.Lock()
+	defer pass.Unlock()
 
-	return hasPass.evaluated
+	return pass.evaluated
 }
 
 // A rule's :has() on an ancestor is asked of it once through a pass,

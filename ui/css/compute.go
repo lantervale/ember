@@ -179,8 +179,8 @@ func (r *restyler) counterStyles() *counterStyles {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
-	beginHasPass()
-	defer endHasPass()
+	beginPass()
+	defer endPass()
 
 	for _, s := range r.sheets {
 		x := s.indexed()
@@ -2139,7 +2139,7 @@ var props = func() map[string]prop {
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
-		"z-index": {
+		propZIndex: {
 			set: func(x *ctx, v []Component) {
 				x.c.ZAuto = isWord(v[0], "auto")
 				x.c.ZIndex = 0
@@ -2180,10 +2180,10 @@ var props = func() map[string]prop {
 		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.JustifyContent }),
 		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifyItems }),
 		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifySelf }),
-		"order": field(func(c *style.Computed) *int { return &c.Order },
+		propOrder: field(func(c *style.Computed) *int { return &c.Order },
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
-		"column-count": field(func(c *style.Computed) *int { return &c.ColumnCount },
+		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, counts),
 		"column-width": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnWidth }, sizeLength),
 		"column-height": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnHeight },
@@ -2252,9 +2252,9 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
 		"-webkit-box-ordinal-group": field(func(c *style.Computed) *int { return &c.BoxOrdinal },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
-		"orphans": field(func(c *style.Computed) *int { return &c.Orphans },
+		propOrphans: field(func(c *style.Computed) *int { return &c.Orphans },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
-		"widows": field(func(c *style.Computed) *int { return &c.Widows },
+		propWidows: field(func(c *style.Computed) *int { return &c.Widows },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
@@ -2706,7 +2706,7 @@ var props = func() map[string]prop {
 			func(c *style.Computed) *color.Color { return &c.OutlineColor }).painted(),
 		"outline-offset": field(func(c *style.Computed) *float32 { return &c.OutlineOffset },
 			func(x *ctx, v []Component) float32 { return x.px(v[0]) }, numbers(-math.MaxFloat32, math.MaxFloat32)),
-		"opacity": field(func(c *style.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
+		propOpacity: field(func(c *style.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
 			return float32(clamp01(float64(x.num(v[0]))))
 		}, numbers(0, 1)).painted(),
 		"transform": field(func(c *style.Computed) *[]style.TransformOp { return &c.Transform },
@@ -3509,7 +3509,7 @@ var blendModes = map[string]style.BlendMode{
 //nolint:gochecknoglobals // lookup table
 var filterKinds = map[string]style.FilterKind{
 	"blur": style.Blur, "brightness": style.Brightness, "contrast": style.Contrast, "grayscale": style.Grayscale,
-	"hue-rotate": style.HueRotate, "invert": style.Invert, "opacity": style.OpacityFilter, "saturate": style.Saturate,
+	"hue-rotate": style.HueRotate, "invert": style.Invert, propOpacity: style.OpacityFilter, "saturate": style.Saturate,
 	"sepia": style.Sepia, "drop-shadow": style.DropShadow,
 }
 
