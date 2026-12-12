@@ -137,8 +137,12 @@ func feature(cs []Component) bool {
 // has a value other than its initial one.
 func (x *ctx) styleQuery(args []Component) (bool, bool) {
 	args = trim(args)
+	if q, ok := parseRangeQuery(args); ok {
+		return q.holds(x.rangeSide), true
+	}
 	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
-		return false, false
+		// a query that isn't one of a custom property is false, not an error
+		return false, true
 	}
 	name := args[0].Text
 	own, has := x.lookup(name)
@@ -151,7 +155,7 @@ func (x *ctx) styleQuery(args []Component) (bool, bool) {
 		return has, true
 	}
 	if rest[0].Kind != Colon {
-		return false, false
+		return false, true
 	}
 	want, ok := x.substitute(trim(rest[1:]))
 	if !ok {
