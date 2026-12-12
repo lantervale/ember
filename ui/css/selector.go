@@ -298,17 +298,20 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 	return false
 }
 
-// hasPass remembers through one restyle pass what has() answered for an
-// anchor: a rule's :has() on an ancestor is asked once per subject under
-// it, 25,000 times for 25,000 spans, and the tree stands still through
-// the pass, so the first answer serves them all. Outside a pass (a
-// script's query between two changes) has() is asked afresh.
+// pass remembers through one restyle pass what the tree, which stands
+// still through it, answers: what has() answered for an anchor, as a
+// rule's :has() on an ancestor is asked once per subject under it,
+// 25,000 times for 25,000 spans; and an element's place among its
+// siblings, which a sibling combinator asks of each of them, found once
+// for them all. Outside a pass (a script's query between two changes)
+// the tree is asked afresh.
 //
 //nolint:gochecknoglobals // one restyle pass runs at a time
-var hasPass = struct {
+var pass = struct {
 	sync.Mutex
 	depth   int
 	answers map[hasKey]bool
+	places  map[*dom.Node]int
 }{}
 
 // hasKey names a question to has(): its anchor and its relative selectors.
@@ -317,26 +320,55 @@ type hasKey struct {
 	rels   *Selector
 }
 
-// beginHasPass opens a restyle pass, through which has() remembers its
-// answers; endHasPass closes it and forgets them.
-func beginHasPass() {
-	hasPass.Lock()
-	defer hasPass.Unlock()
+// beginPass opens a restyle pass, through which the tree's answers are
+// remembered; endPass closes it and forgets them.
+func beginPass() {
+	pass.Lock()
+	defer pass.Unlock()
 
-	if hasPass.depth == 0 {
-		hasPass.answers = map[hasKey]bool{}
+	if pass.depth == 0 {
+		pass.answers = map[hasKey]bool{}
+		pass.places = map[*dom.Node]int{}
 	}
-	hasPass.depth++
+	pass.depth++
 }
 
-func endHasPass() {
-	hasPass.Lock()
-	defer hasPass.Unlock()
+func endPass() {
+	pass.Lock()
+	defer pass.Unlock()
 
-	hasPass.depth--
-	if hasPass.depth == 0 {
-		hasPass.answers = nil
+	pass.depth--
+	if pass.depth == 0 {
+		pass.answers = nil
+		pass.places = nil
 	}
+}
+
+// fewSiblings is the family size up to which an element's place is
+// looked for among its siblings each time, cheaper than remembering it.
+const fewSiblings = 8
+
+// placeOf is e's place among kids, its parent's children: during a pass,
+// once e's family is large, the places of them all are worked out at
+// once and remembered.
+func placeOf(kids []*dom.Node, e *dom.Node) int {
+	if len(kids) <= fewSiblings {
+		return slices.Index(kids, e)
+	}
+
+	pass.Lock()
+	defer pass.Unlock()
+
+	if pass.depth == 0 {
+		return slices.Index(kids, e)
+	}
+	if place, known := pass.places[e]; known {
+		return place
+	}
+	for i, k := range kids {
+		pass.places[k] = i
+	}
+	return pass.places[e]
 }
 
 // hasOnce is has(rels, a), answered from the pass's memory when it was
@@ -344,10 +376,10 @@ func endHasPass() {
 func hasOnce(rels []Selector, a *dom.Node) bool {
 	key := hasKey{anchor: a, rels: &rels[0]}
 
-	hasPass.Lock()
-	answered, known := hasPass.answers[key]
-	remembering := hasPass.depth > 0
-	hasPass.Unlock()
+	pass.Lock()
+	answered, known := pass.answers[key]
+	remembering := pass.depth > 0
+	pass.Unlock()
 	if known {
 		return answered
 	}
@@ -355,11 +387,11 @@ func hasOnce(rels []Selector, a *dom.Node) bool {
 	answered = has(rels, a)
 
 	if remembering {
-		hasPass.Lock()
-		if hasPass.answers != nil {
-			hasPass.answers[key] = answered
+		pass.Lock()
+		if pass.answers != nil {
+			pass.answers[key] = answered
 		}
-		hasPass.Unlock()
+		pass.Unlock()
 	}
 	return answered
 }
@@ -396,7 +428,7 @@ func has(rels []Selector, a *dom.Node) bool {
 		}
 		deep := k < len(r.Combinators)
 		n := 0
-		for _, c := range p.Children()[a.Index()+1:] {
+		for _, c := range p.Children()[placeOf(p.Children(), a)+1:] {
 			if c.IsText() {
 				continue
 			}
@@ -431,7 +463,7 @@ func elementsBefore(e *dom.Node) []*dom.Node {
 		return nil
 	}
 	kids := p.Children()
-	return kids[:max(slices.Index(kids, e), 0)]
+	return kids[:max(placeOf(kids, e), 0)]
 }
 
 func (c *Compound) matches(e, scope *dom.Node) bool {

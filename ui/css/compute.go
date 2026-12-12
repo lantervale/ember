@@ -179,8 +179,8 @@ func (r *restyler) counterStyles() *counterStyles {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
-	beginHasPass()
-	defer endHasPass()
+	beginPass()
+	defer endPass()
 
 	for _, s := range r.sheets {
 		x := s.indexed()
