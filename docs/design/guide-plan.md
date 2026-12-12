@@ -37,6 +37,7 @@ Next: 2D only, as the user reviews the public API through the guide: 24-sprite-s
 | procedural-meshes | rendering | Procedural meshes | primitives chained with `Translate`, `Rotation`, `Scale` and `Tint`, joined with `Merge`, faceted with `Flat`, built once and shared | planned; the 3D API will be redone, so its example was removed |
 | 09-window | windows | A window | `platform.NewWindow` with its options, a label as the window's child | published |
 | 10-multi-window | windows | Multiple windows | windows as entities; an orbit camera, a fixed camera and labels as windows' children, each reading and drawing in its own window | published |
+| 11-files | windows | Dialogs and files | `platform.NewOpenDialog`/`NewSaveDialog` asked with `win.Ask`, answered by `DialogAnswered`; `FilesOpened` and `LinkOpened` from the system; the app's Info.plist | published |
 | 23-sprites | 2d | Sprites | `twod.LoadTexture` with `Pixelated`, sprites made with `At`, `Scale`, `Rotation`, `Flip` and `Tint` | published |
 | 24-sprite-sheet | 2d | Sprite sheets | a sheet cut with `Strip`, clips from `NewAnimations` given with `Animate`; a hero walking with the arrow keys: `Move`, `Play`, `SetFlip`, `Stop` | published |
 | 25-lines-and-shapes | 2d | Lines and shapes | `NewLine` with `Width`, `Joints` (`Miter`/`Bevel`/`RoundJoint`), `Caps` (`Flat`/`Square`/`RoundCap`) and `Closed`; a concave `NewPolygon` | published |

@@ -170,6 +170,7 @@ func (*inputFrames) Priority() int      { return math.MaxInt }
 
 func (s *inputFrames) Update(f world.Frame) {
 	Closing(f.World)
+	answers(f.World)
 	for e := range s.preferences.All() {
 		p := e.GetPreferences()
 		if a, changed := p.TakeAppearance(); changed {
