@@ -2220,7 +2220,12 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
 		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
-			func(_ *ctx, v []Component) int { return int(v[0].Num) }, counts),
+			func(x *ctx, v []Component) int {
+				if isWord(v[0], kwAuto) {
+					return 0
+				}
+				return max(x.whole(v[0]), 1)
+			}, counts),
 		"column-width": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnWidth }, sizeLength),
 		"column-height": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnHeight },
 			sizeLength),
@@ -3240,7 +3245,7 @@ func tiling(_ *ctx, v []Component) style.BackgroundRepeat {
 	return style.BackgroundRepeat{X: t, Y: t}
 }
 
-func gridLine(_ *ctx, v []Component) style.GridLine {
+func gridLine(x *ctx, v []Component) style.GridLine {
 	var g style.GridLine
 	span, n := false, 0
 	for _, c := range v {
@@ -3251,7 +3256,7 @@ func gridLine(_ *ctx, v []Component) style.GridLine {
 		case c.Kind == Ident:
 			g.Name = c.Text
 		default:
-			n = int(c.Num)
+			n = x.whole(c)
 		}
 	}
 	if span {

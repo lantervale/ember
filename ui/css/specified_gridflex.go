@@ -72,7 +72,8 @@ func gridPlacementSpecified(name string) func(v []Component) string {
 }
 
 // gridLineSpecified is one grid line: auto, or span, its number and its
-// name in that order, a span of 1 with a name written without its 1.
+// name in that order, a span of 1 with a name written without its 1, a
+// math function as calc() of its number where that is known.
 func gridLineSpecified(v []Component) string {
 	var span bool
 	var number, name string
@@ -84,6 +85,11 @@ func gridLineSpecified(v []Component) string {
 			span = true
 		case c.Kind == Number:
 			number = strconv.FormatFloat(c.Num, 'f', -1, 64)
+		case c.Kind == Function:
+			number = c.String()
+			if calc, ok := mathChannel(c); ok {
+				number = calc
+			}
 		default:
 			name = c.Text
 		}
