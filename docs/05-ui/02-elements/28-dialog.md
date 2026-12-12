@@ -32,7 +32,7 @@ doc.Open(quit)
 |---|---|
 | `ui.Closed{Node, Value}` | closed by `Close` or a `formmethod="dialog"` button, or by Escape or the pad's East while modal (`Value` empty) |
 
-With `ui.CallerCloses()`, as a page's script holds its dialog, Escape and the pad's East close nothing: they reach the page as with no dialog open, `ui.BackPressed` on the focused element or the key to a focused field's `OnKey`. The dialog stays modal until `Close` or its `open` removed.
+With `ui.CallerCloses()`, as a page's script holds its dialog, Escape and the pad's East close nothing: they reach the page as with no dialog open, `ui.BackPressed` on the focused element or the key to a focused field's `OnKey`. The dialog stays modal until `Close` or its `open` removed. Its Document owns the window's pointer and focus but leaves the keyboard uncaptured, so the program still reads the window's keys (`Input().Pressed`, `Text`) to hand them to the page's scripts.
 
 A modal ignores keys and pad buttons still held from before it opened, until they're released: the Enter that opened it doesn't press its first button.
 

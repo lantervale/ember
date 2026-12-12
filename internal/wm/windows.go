@@ -21,6 +21,7 @@ type registry struct {
 	gone    []func(*platform.Window)
 	current *platform.Window
 	owners  map[*platform.Window][]Entity
+	sparing map[Entity]bool
 	covers  map[*platform.Window]cover
 }
 
@@ -61,6 +62,9 @@ func (r *registry) Remove(o world.Identifier) {
 	}
 	if r.current == win {
 		r.current = nil
+	}
+	for _, owner := range r.owners[win] {
+		delete(r.sparing, owner)
 	}
 	delete(r.owners, win)
 	delete(r.covers, win)

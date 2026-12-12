@@ -20,13 +20,27 @@ type Entity = interface{ GetBasicEntity() *world.BasicEntity }
 // parent, owns nothing from the next frame; one that only stops drawing
 // keeps the window until it releases it.
 func Own(w *world.World, win *platform.Window, owner Entity) {
+	own(w, win, owner, false)
+}
+
+// OwnSparingKeys owns win as Own does, but while owner is on top the
+// window's keyboard is not captured: its keys still reach the program,
+// which handles them for owner, as a browser hands a page's keys to its
+// scripts while a dialog they opened is modal.
+func OwnSparingKeys(w *world.World, win *platform.Window, owner Entity) {
+	own(w, win, owner, true)
+}
+
+func own(w *world.World, win *platform.Window, owner Entity, spareKeys bool) {
 	r := of(w)
 	if r.owners == nil {
 		r.owners = map[*platform.Window][]Entity{}
+		r.sparing = map[Entity]bool{}
 	}
 	s := slices.DeleteFunc(r.owners[win], func(e Entity) bool { return e == owner })
 	r.owners[win] = append(s, owner)
-	capture(win)
+	r.sparing[owner] = spareKeys
+	r.capture(win)
 }
 
 // Release takes owner out of win's owners, wherever it stands: the one
@@ -34,6 +48,7 @@ func Own(w *world.World, win *platform.Window, owner Entity) {
 func Release(w *world.World, win *platform.Window, owner Entity) {
 	r := of(w)
 	s := slices.DeleteFunc(r.owners[win], func(e Entity) bool { return e == owner })
+	delete(r.sparing, owner)
 	if len(s) == 0 {
 		delete(r.owners, win)
 		return
@@ -80,10 +95,16 @@ func under(e, top Entity) bool {
 	return false
 }
 
-func capture(win *platform.Window) {
+// capture captures win's pointer, and its keyboard unless its top owner
+// spares it.
+func (r *registry) capture(win *platform.Window) {
+	s := r.owners[win]
+	top := s[len(s)-1]
 	f := inputfeed.Of(win.Input())
 	f.CapturePointer()
-	f.CaptureKeyboard()
+	if !r.sparing[top] {
+		f.CaptureKeyboard()
+	}
 }
 
 // owned drops the windows closed, their owners and covers, the covers
@@ -100,14 +121,24 @@ func (r *registry) owned(w *world.World) {
 			delete(r.owners, win)
 			continue
 		}
-		s = slices.DeleteFunc(s, func(e Entity) bool { return !shown(w, e) })
+		s = slices.DeleteFunc(s, func(e Entity) bool { return r.drops(w, e) })
 		if len(s) == 0 {
 			delete(r.owners, win)
 			continue
 		}
 		r.owners[win] = s
-		capture(win)
+		r.capture(win)
 	}
+}
+
+// drops reports whether the owner e is dropped, gone or hidden, and
+// forgets whether it spared the keys.
+func (r *registry) drops(w *world.World, e Entity) bool {
+	if shown(w, e) {
+		return false
+	}
+	delete(r.sparing, e)
+	return true
 }
 
 func (r *registry) has(win *platform.Window) bool {

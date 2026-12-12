@@ -34,6 +34,10 @@ layers under it.
   Document, or the element hosting it. It owns on `ShowModal` and
   releases on close, without waiting for a frame. Shown again after
   being hidden with its modal open, it owns again.
+- An owner can own sparing the keys (`OwnSparingKeys`): the pointer is
+  captured, the keyboard left to the program. A Document does so while
+  its top modal is one its caller closes (`ui.CallerCloses`, #556), as
+  a browser hands a page's keys to its scripts.
 
 ## Alternatives
 
