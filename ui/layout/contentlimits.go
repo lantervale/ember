@@ -33,15 +33,45 @@ func (t *tree) dispatchLimited(n *node, in input, ctx *blockContext) output {
 	return t.dispatch(n, limited, ctx)
 }
 
-// hasContentLimit reports a style whose min or max width or height is a
-// content keyword.
+// hasContentLimit reports a style whose min or max size is a content
+// keyword that limits it: any in the inline axis, a calc-size() of one in
+// the block axis, where a bare keyword is the property's initial value, as
+// CSS Sizing has it.
 func hasContentLimit(st *style.Computed) bool {
-	for _, l := range []style.Length{st.MinSize.Width, st.MinSize.Height, st.MaxSize.Width, st.MaxSize.Height} {
-		if contentKeyword(l) {
+	for _, l := range inlineLimits(st) {
+		if limitsContent(l, false) {
+			return true
+		}
+	}
+	for _, l := range blockLimits(st) {
+		if limitsContent(l, true) {
 			return true
 		}
 	}
 	return false
+}
+
+// inlineLimits are the min and max sizes along st's inline axis: its
+// widths, or its heights where its lines run down.
+func inlineLimits(st *style.Computed) []style.Length {
+	if st.Mode.Vertical() {
+		return []style.Length{st.MinSize.Height, st.MaxSize.Height}
+	}
+	return []style.Length{st.MinSize.Width, st.MaxSize.Width}
+}
+
+// blockLimits are the min and max sizes along st's block axis.
+func blockLimits(st *style.Computed) []style.Length {
+	if st.Mode.Vertical() {
+		return []style.Length{st.MinSize.Width, st.MaxSize.Width}
+	}
+	return []style.Length{st.MinSize.Height, st.MaxSize.Height}
+}
+
+// limitsContent reports a min or max size l, along the block axis when
+// block, that a content keyword limits.
+func limitsContent(l style.Length, block bool) bool {
+	return contentKeyword(l) && (!block || l.Sized)
 }
 
 // contentKeyword reports a length that is min-content, max-content,
@@ -64,14 +94,15 @@ func (t *tree) contentLimits(n *node, in input, w float32) (size, size) {
 	st := n.st
 	pb := edges(st.Padding, in.parent.w).add(n.borders()).sum()
 	adj := boxSizingAdjustment(st, pb)
+	vertical := st.Mode.Vertical()
 	lo, hi := noSize, noSize
-	if contentKeyword(st.MinSize.Width) || contentKeyword(st.MaxSize.Width) {
-		lo.w = t.contentWidth(n, st.MinSize.Width, in.parent, adj, stretchRoom(n, in))
-		hi.w = t.contentWidth(n, st.MaxSize.Width, in.parent, adj, stretchRoom(n, in))
+	if limitsContent(st.MinSize.Width, vertical) || limitsContent(st.MaxSize.Width, vertical) {
+		lo.w = t.contentWidth(n, st.MinSize.Width, in.parent, adj, stretchRoom(n, in), vertical)
+		hi.w = t.contentWidth(n, st.MaxSize.Width, in.parent, adj, stretchRoom(n, in), vertical)
 	}
-	if contentKeyword(st.MinSize.Height) || contentKeyword(st.MaxSize.Height) {
-		lo.h = t.contentHeight(n, st.MinSize.Height, in, w, adj.h)
-		hi.h = t.contentHeight(n, st.MaxSize.Height, in, w, adj.h)
+	if limitsContent(st.MinSize.Height, !vertical) || limitsContent(st.MaxSize.Height, !vertical) {
+		lo.h = t.contentHeight(n, st.MinSize.Height, in, w, adj.h, !vertical)
+		hi.h = t.contentHeight(n, st.MaxSize.Height, in, w, adj.h, !vertical)
 	}
 	return lo, hi
 }
@@ -79,9 +110,11 @@ func (t *tree) contentLimits(n *node, in input, w float32) (size, size) {
 // contentWidth is the width l, a content keyword, gives n in a container
 // of parent, worked through its calc-size(): its own height transferred
 // through its aspect ratio where it has both, else its content's measured
-// at its own height, fit-content within stretch. None for any other l.
-func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch float32) float32 {
-	if !contentKeyword(l) {
+// at its own height, fit-content within stretch. None for any other l,
+// and for a bare keyword along the block axis, which is the property's
+// initial value.
+func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch float32, block bool) float32 {
+	if !limitsContent(l, block) {
 		return none
 	}
 	st := n.st
@@ -112,9 +145,11 @@ func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch f
 }
 
 // contentHeight is the height l, a content keyword, gives n at a width of
-// w: its content's, worked through its calc-size(); none for any other l.
-func (t *tree) contentHeight(n *node, l style.Length, in input, w, adjH float32) float32 {
-	if !contentKeyword(l) {
+// w: its content's, worked through its calc-size(); none for any other l,
+// and for a bare keyword along the block axis, which is the property's
+// initial value.
+func (t *tree) contentHeight(n *node, l style.Length, in input, w, adjH float32, block bool) float32 {
+	if !limitsContent(l, block) {
 		return none
 	}
 	width := def(w)

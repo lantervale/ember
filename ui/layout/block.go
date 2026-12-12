@@ -452,7 +452,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 // from its content where s names a content keyword (min-content,
 // max-content, fit-content, or calc-size() of one), in a container of inner.
 func (t *tree) contentLimited(n *node, limit size, s style.Size[style.Length], inner, adj size) size {
-	width := t.contentWidth(n, s.Width, inner, adj, inner.w)
+	width := t.contentWidth(n, s.Width, inner, adj, inner.w, n.st.Mode.Vertical())
 	if some(width) {
 		limit.w = width
 	}
