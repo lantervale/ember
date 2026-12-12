@@ -96,7 +96,7 @@ func main() {
 }
 ```
 
-Examples: `examples/19-sprites`, `examples/21-lines-and-shapes`, `examples/22-nine-patch`, `examples/44-text`.
+Examples: `examples/23-sprites`, `examples/25-lines-and-shapes`, `examples/26-nine-patch`, `examples/48-text`.
 
 ## Animate a sprite sheet
 
@@ -108,7 +108,7 @@ clips := twod.NewAnimations().
 hero := twod.NewSprite(sheet, twod.Animate(clips), twod.Playing("walk"))
 hero.Play("hit") // a finished Once clip emits twod.AnimationFinished
 ```
-Still frames: `twod.Still(frames[3])` or `SetStill(f)`; part of a texture: `twod.Region(geom.Rect{...})`. `examples/20-sprite-sheet`.
+Still frames: `twod.Still(frames[3])` or `SetStill(f)`; part of a texture: `twod.Region(geom.Rect{...})`. `examples/24-sprite-sheet`.
 
 ## Order, layers, a fixed HUD and a camera
 
@@ -155,7 +155,7 @@ func main() {
 	ember.New().AddEntities(win).AddSystems(&Aim{cam: cam, marker: marker, in: win.Input()}).MustRun()
 }
 ```
-Examples: `examples/23-2d-camera`, `examples/28-y-sort`, `examples/30-pixel-perfect`.
+Examples: `examples/27-2d-camera`, `examples/32-y-sort`, `examples/34-pixel-perfect`.
 
 ## Draw a game's board: a custom entity on the canvas
 
@@ -216,7 +216,7 @@ func main() {
 	ember.New().AddEntities(win).AddSystems(&Drain{bar: bar}).MustRun()
 }
 ```
-A HUD widget on the same canvas: `examples/17-custom-elements`.
+A HUD widget on the same canvas: `examples/21-custom-elements`.
 
 ## Colours
 
@@ -281,7 +281,7 @@ func main() {
 	ember.New().AddEntities(win).AddSystems(&Dig{room: room, in: win.Input()}).MustRun()
 }
 ```
-Examples: `examples/26-tilemap`, `examples/27-collision`, `examples/29-tiled`.
+Examples: `examples/30-tilemap`, `examples/31-collision`, `examples/33-tiled`.
 
 ## Particles, blend modes, effects (briefly)
 
@@ -292,7 +292,7 @@ sparks := twod.NewParticles(nil, twod.At(x, y), twod.Burst(80), twod.OneShot(), 
 night := twod.NewLayer(1, twod.Blend(twod.Multiply))   // Alpha, Add, Multiply, Screen, Lighten
 ripples := twod.NewLayer(0, twod.WithEffect(render.NewEffect(wgsl))) // fn effect(vUV: vec2f) -> vec4f
 ```
-A `nil` texture draws round dots; `Emit(n)`/`SetEmitting(bool)` at run time; a finished one-shot emits `twod.ParticlesFinished`. `examples/34-particles`, `examples/31-blend-modes`, `examples/33-2d-shader`.
+A `nil` texture draws round dots; `Emit(n)`/`SetEmitting(bool)` at run time; a finished one-shot emits `twod.ParticlesFinished`. `examples/38-particles`, `examples/35-blend-modes`, `examples/37-2d-shader`.
 - Gotcha: an emitter emits 10 a second by default; one meant only for `Emit(n)` needs `twod.Rate(0)`, or it leaves dots where it stands.
 - Gotcha: an emitter moved with `SetPosition` just before `Emit` needs `Snap()` too, or it draws from where it was.
 
@@ -306,4 +306,4 @@ crate := twod.NewSprite(tex, light.Occluder())                        // casts a
 floor.Add(crate, torch)
 torch.SetRadius(180) // setters apply the next frame: SetColor, SetIntensity, SetShadows(false)…
 ```
-Also `light.NewCone(radius, c, angle, spread, opts...)`, `NewDirectional(c, angle, opts...)`, `NewShape(shape, c, reach, opts...)`, `light.Unlit()` for a sprite that ignores light; `examples/36-point-lights` to `examples/42-tiled-pictures`.
+Also `light.NewCone(radius, c, angle, spread, opts...)`, `NewDirectional(c, angle, opts...)`, `NewShape(shape, c, reach, opts...)`, `light.Unlit()` for a sprite that ignores light; `examples/40-point-lights` to `examples/46-tiled-pictures`.

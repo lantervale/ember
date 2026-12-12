@@ -18,8 +18,8 @@ From left to right, the zigzags are `Miter` with `Flat` caps, `Bevel` with `Squa
 
 For both, points are relative to the entity's `At`, and `Color` paints it.
 
-[main.go](../../examples/21-lines-and-shapes/main.go)
+[main.go](../../examples/25-lines-and-shapes/main.go)
 
 ## Try it
 
-[21-lines-and-shapes](../../examples/21-lines-and-shapes)
+[25-lines-and-shapes](../../examples/25-lines-and-shapes)

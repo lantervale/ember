@@ -5,7 +5,7 @@ cascade:
   type: docs
 ---
 
-{{< ember/hero image="06-2d/19-lights/point.gif" alt="A night garden lit by a flickering torch: trees and pillars cast soft shadows, a hero walks between them" caption="go run ./examples/36-point-lights" >}}
+{{< ember/hero image="06-2d/19-lights/point.gif" alt="A night garden lit by a flickering torch: trees and pillars cast soft shadows, a hero walks between them" caption="go run ./examples/40-point-lights" >}}
 
 {{< hextra/hero-badge link="https://github.com/lantervale/ember" >}}
 Pure Go · 2D · UI · ECS
@@ -29,10 +29,10 @@ ember is a Go game engine. Sprites, text, tile maps, particles, windows and UI a
 {{< ember/section eyebrow="A first program" title="A window, a panel and a system" lead="A whole game: the window and its UI are entities made with options, and `Counter` reads the buttons' `Clicked` events to change the count." >}}
 
 {{< ember/code >}}
-{{< ember/labelled label="The whole `main`" >}}{{< file "11-ui-elements/main.go" >}}{{< /ember/labelled >}}
+{{< ember/labelled label="The whole `main`" >}}{{< file "15-ui-elements/main.go" >}}{{< /ember/labelled >}}
 <div class="ember-stack">
-{{< ember/labelled label="The system that counts" >}}{{< file "11-ui-elements/counter.go" >}}{{< /ember/labelled >}}
-{{< ember/window image="05-ui/09-walkthroughs/counter.png" alt="The counter: a panel with a title, the count and two buttons" caption="go run ./examples/11-ui-elements" >}}
+{{< ember/labelled label="The system that counts" >}}{{< file "15-ui-elements/counter.go" >}}{{< /ember/labelled >}}
+{{< ember/window image="05-ui/09-walkthroughs/counter.png" alt="The counter: a panel with a title, the count and two buttons" caption="go run ./examples/15-ui-elements" >}}
 </div>
 {{< /ember/code >}}
 

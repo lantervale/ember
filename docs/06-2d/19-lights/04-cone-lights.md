@@ -45,12 +45,12 @@ light.NewCone(220, warm, -0.3, 0.6, light.Size(32))
 
 A flashlight in the hero's hand points at the mouse. Keys: arrows walk, F switches it, S its spread, K its size.
 
-[main.go](../../../examples/38-cone-lights/main.go)
+[main.go](../../../examples/42-cone-lights/main.go)
 
-[cone.go](../../../examples/38-cone-lights/cone.go)
+[cone.go](../../../examples/42-cone-lights/cone.go)
 
-Unchanged from [36-point-lights](../../../examples/36-point-lights): garden.go, hero.go, walk.go.
+Unchanged from [40-point-lights](../../../examples/40-point-lights): garden.go, hero.go, walk.go.
 
 ## Try it
 
-[38-cone-lights](../../../examples/38-cone-lights)
+[42-cone-lights](../../../examples/42-cone-lights)

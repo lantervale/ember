@@ -60,7 +60,7 @@ const (
 )
 
 // Scene is one picture to hold: the package Pkg run from the module's root
-// (a path such as "examples/19-sprites", or "." for the root's own),
+// (a path such as "examples/23-sprites", or "." for the root's own),
 // captured at Frame with Env added (EMBER_CAPTURE_KEYS and the like), its
 // references Name.png, then Name-2.png and on for more windows. Edges is
 // the share of its pixels that may be over the levels, for multisampled

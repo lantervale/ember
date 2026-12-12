@@ -23,12 +23,12 @@ Switch at two levels a little apart (here 25% and 27%), or a flickering torch ma
 
 Each slime is a lit body, unlit eyes and a probe, side by side, since hiding an entity hides its children. Keys: arrows walk.
 
-[main.go](../../../examples/41-probes/main.go)
+[main.go](../../../examples/45-probes/main.go)
 
-[slime.go](../../../examples/41-probes/slime.go)
+[slime.go](../../../examples/45-probes/slime.go)
 
-Unchanged from [36-point-lights](../../../examples/36-point-lights): garden.go, hero.go, point.go, walk.go.
+Unchanged from [40-point-lights](../../../examples/40-point-lights): garden.go, hero.go, point.go, walk.go.
 
 ## Try it
 
-[41-probes](../../../examples/41-probes)
+[45-probes](../../../examples/45-probes)

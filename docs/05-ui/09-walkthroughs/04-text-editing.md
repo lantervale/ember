@@ -13,13 +13,13 @@ A notes app: a title and a note that edit the way any desktop app does. You sele
 - The note's `ui.OnInput` updates the count at each key, and the Wrap check's `ui.OnChange` calls `kit.SetNoWrap`: unchecked, the note's lines stay whole and scroll sideways.
 - Their other options, `MaxLength`, `ReadOnly` and `Password`, are on the [Text input](../07-kit/14-text-input.md) and [Text area](../07-kit/15-text-area.md) pages.
 
-[main.go](../../../examples/14-text-editing/main.go)
+[main.go](../../../examples/18-text-editing/main.go)
 
 ![Wrap unchecked: the note's lines stay whole, with a scrollbar along the bottom](no-wrap.png "ember · text editing")
 
 `countOf` counts the words and characters the count shows.
 
-[count.go](../../../examples/14-text-editing/count.go)
+[count.go](../../../examples/18-text-editing/count.go)
 
 ## Keys
 
@@ -51,4 +51,4 @@ A click places the caret, and dragging selects. A double click takes a word and 
 
 ## Try it
 
-[14-text-editing](../../../examples/14-text-editing)
+[18-text-editing](../../../examples/18-text-editing)

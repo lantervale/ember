@@ -8,7 +8,7 @@ In a top-down scene, what stands lower on the screen is nearer, so it draws in f
 
 The grass is one tile map, and the trees and pillars another, from a picture in text like any level.
 
-[garden.go](../../examples/28-y-sort/garden.go)
+[garden.go](../../examples/32-y-sort/garden.go)
 
 ## Tall tiles
 
@@ -23,16 +23,16 @@ A tall tile sorts at the foot of its art, the bottom of its visible pixels, not 
 
 A tile that isn't `Tall` draws whole too, never resized or cut: its bottom-left on its cell's, rising above the cell or spreading to its right, drawn with the map rather than sorted with the hero. So art meant to lie flat is cut to the cell's size in its sheet ([decision 0034](../99-decisions/0034-every-tile-draws-whole.md)).
 
-[main.go](../../examples/28-y-sort/main.go)
+[main.go](../../examples/32-y-sort/main.go)
 
 ## As before
 
 The hero, pivoted at its feet with a body there, and walking, are those of [Collision](09-collision.md).
 
-[hero.go](../../examples/28-y-sort/hero.go)
+[hero.go](../../examples/32-y-sort/hero.go)
 
-[walk.go](../../examples/28-y-sort/walk.go)
+[walk.go](../../examples/32-y-sort/walk.go)
 
 ## Try it
 
-[28-y-sort](../../examples/28-y-sort)
+[32-y-sort](../../examples/32-y-sort)

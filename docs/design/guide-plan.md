@@ -14,7 +14,7 @@ Status: the guide's own rules and plan, kept by the guide's writer; not an engin
 
 ## Plan
 
-Next: 2D only, as the user reviews the public API through the guide: 20-sprite-sheet, 21-lines-and-shapes, 23-2d-camera, then nine-patch, text, many sprites, bitmap font and clipping; tile maps, collision, y-sorting and Tiled maps. 3D waits for its API review; the 3D API will be redone, so its examples (materials and lights, procedural meshes) were removed rather than kept for a page. The make-a-game tutorial and the showcases (90–93) were removed on 2026-10-30; the demo (`go run ./demo`) is the full game. The theme waits for the UI's step 5; translations are not planned.
+Next: 2D only, as the user reviews the public API through the guide: 24-sprite-sheet, 25-lines-and-shapes, 27-2d-camera, then nine-patch, text, many sprites, bitmap font and clipping; tile maps, collision, y-sorting and Tiled maps. 3D waits for its API review; the 3D API will be redone, so its examples (materials and lights, procedural meshes) were removed rather than kept for a page. The make-a-game tutorial and the showcases (90–93) were removed on 2026-10-30; the demo (`go run ./demo`) is the full game. The theme waits for the UI's step 5; translations are not planned.
 
 | Example | Section | Page | Shows | Status |
 |---|---|---|---|---|
@@ -37,47 +37,47 @@ Next: 2D only, as the user reviews the public API through the guide: 20-sprite-s
 | procedural-meshes | rendering | Procedural meshes | primitives chained with `Translate`, `Rotation`, `Scale` and `Tint`, joined with `Merge`, faceted with `Flat`, built once and shared | planned; the 3D API will be redone, so its example was removed |
 | 09-window | windows | A window | `platform.NewWindow` with its options, a label as the window's child | published |
 | 10-multi-window | windows | Multiple windows | windows as entities; an orbit camera, a fixed camera and labels as windows' children, each reading and drawing in its own window | published |
-| 19-sprites | 2d | Sprites | `twod.LoadTexture` with `Pixelated`, sprites made with `At`, `Scale`, `Rotation`, `Flip` and `Tint` | published |
-| 20-sprite-sheet | 2d | Sprite sheets | a sheet cut with `Strip`, clips from `NewAnimations` given with `Animate`; a hero walking with the arrow keys: `Move`, `Play`, `SetFlip`, `Stop` | published |
-| 21-lines-and-shapes | 2d | Lines and shapes | `NewLine` with `Width`, `Joints` (`Miter`/`Bevel`/`RoundJoint`), `Caps` (`Flat`/`Square`/`RoundCap`) and `Closed`; a concave `NewPolygon` | published |
-| 23-2d-camera | 2d | A 2D camera | a side-scroller: `NewCamera` with `Follow`, `Smoothing` and `Bounds`; layers in order, a `Parallax` layer, a `Fixed` HUD layer | published |
-| 47-keyboard | input | Keyboard | keys as places (WASD on any layout), `Direction`, Shift either side to run, `Text()` for a typed name, Backspace, paste from the clipboard | published |
-| 48-mouse | input | Mouse | `Mouse()` through `ScreenToWorld`, dragging crates, the wheel zooming, `SetCursor`, Back and Forward undoing moves | published |
-| 49-actions | input | Actions | an action map (`input.NewActions`, `Bind`, `Direction`, `Pressed`) over keys, mouse and a pad (position-named buttons, sticks as analog buttons, `Gamepad(id)` per player, connect events) walking the hero and planting with a click or Enter, saved as JSON; the pointer through `ScreenToWorld`, the wheel zooming, a hidden cursor; text, clipboard, drops, UI capture and simulated input in prose | published |
-| 50-gamepads | input | Gamepads | a pad visualiser drawn from the window's input (buttons by position with a PlayStation/Xbox/Nintendo table, analog triggers and sticks, the deadzone), the hero walked by stick or cross through an action map, `Gamepads()`/`Gamepad(id)` and connection events; GIF from `EMBER_CAPTURE_PAD` | published |
-| 51-touch | input | Touch | trackpad fingers drawn on a pad: `Touches()` with ID, Source, At (0–1 on the pad, not window points) and Phase, `TouchStarted`/`TouchEnded`; macOS only | published |
-| 52-gestures | input | Gestures | a crate pinched (`Pinch`), turned (`Rotation`), panned (`Pan`) and reset by `Swipe`; scroll still as `Wheel`; GIF without a swipe until it's verified on hardware | published |
-| 53-play-a-sound | audio | Play a sound | `audio.Load` a WAV clip, `audio.NewMixer` as an entity, `Play` with `Pitch` and `Pan`, `Voices`, `VoiceFinished`; the silent output and `audio.NewRecorder` in the section page | published |
-| 54-music-and-positional | audio | Music and positional sound | `audio.Open` Ogg streams, buses (`WithBus`, `OnBus`), `PlayMusic` with `FadeIn` and `Crossfade`, an `audio.Listener` on the hero and `audio.Emitter`s with `Distance`/`Rolloff`, `Heard()` on a HUD | published |
-| 55-audio-effects | audio | Effects | a reverb on the sfx bus blended from corridor to hall, a low-pass on an emitter swept open by a tween; effects on buses or voices, chain order, setters that glide | published |
-| 22-nine-patch | 2d | Nine-patch | `NewNinePatch` with `Margins` and `Size`, placed by a `Pivot(0, 0)` corner and scaled as pixel art | published |
-| 44-text | text | Text | `NewText` with `Typeface` (the engine's faces and `NewFace`/`LoadFace` from a TTF), `FontSize`, `Color` and `Wrap`; `SetText` every frame | published |
-| 45-bitmap-font | text | Bitmap font | `LoadBitmapFont` from a PNG with `Cell` and `Charset`, `NewBitmapText` with `Glyphs`, `Scale` and `Shadow`, the default font; `SetText` every frame | published |
-| 46-emoji | text | Emoji | fallback faces (`With(Fallback(…))`), colour pictures from `LoadEmoji` with `Emoji(set)`, grapheme clusters measured, wrapped and deleted as one, an emoji-capable text input; what monochrome can't do and the licences | published |
-| 25-clipping | 2d | Clipping | a layer clipped with `ClipTo(rect)`: the same scrolling ticker free and clipped to a framed strip | published |
-| 24-many-sprites | 2d | Many sprites | a bunnymark: sprites added at runtime to a layer, moved every frame, a counter on a layer above, `Stats().FPS` | published |
-| 26-tilemap | 2d | Tile maps | `NewTileset` with `TileAnimation`, `NewTileMap` with `ASCII(level, legend)` and `CellSize`; only the cells in view are drawn | published |
-| 27-collision | 2d | Collision | `Solid` tiles, `collide.NewSpace`/`AddSolid`, bodies as children (`Box`, `Offset`, `Trigger`), `space.Move` stopping and sliding, `collide.BodyEntered` opening a door with `Set` | published |
-| 28-y-sort | 2d | Y-sorting | tall tiles (`Tall`, `TallIn`) in a `SortByY` layer with the hero, solid trunks | published |
-| 29-tiled | 2d | Tiled maps | `LoadTiled` of a .tmj and its .tsj: `Layers()` as tile maps and solids, `Objects(layer)` turned into the hero and pillars by `Type` | published |
-| 30-pixel-perfect | 2d | Pixel-perfect | a camera's `Resolution(320, 180)` scaled up by a whole factor with bars, `Upscale`, `FitWindow`, fixed layers at window resolution, `ScreenToWorld` | published |
-| 31-blend-modes | 2d | Blend modes and masks | `Blend(Multiply)` night layer, `MaskedBy`/`AsMask` lantern light, `Blend(Add)` fireflies, a glow texture made in code | published |
-| 32-render-to-texture | 2d | Render to texture | `NewRenderTexture`, a camera `Into` it at `Zoom(0.5)` for a minimap shown as a sprite on a fixed layer; `SnapToPixels` | published |
-| 33-2d-shader | 2d | 2D shaders | ripples where you click: `render.NewEffect` on the meadow's layer with `twod.WithEffect`, its `uRipples` set with `SetVec4s` from Go every frame; a fixed help layer stays undistorted | published |
-| 34-particles | 2d | Particles | a campfire of `NewParticles` emitters (`Rate`, ranges, `Direction`, `ColorOverLife`/`SizeOverLife`, `Blend(Add)`) and click bursts (`Burst`, `OneShot`, `Drag`) removed on `ParticlesFinished` | published |
-| 35-easing | 2d | Easing and paths | the `ease` families side by side, one lane each, through `ease.NewTween` (`PingPong()`, `Loop()`), and a walker on `geom.ClosedCatmullRom` | published |
+| 23-sprites | 2d | Sprites | `twod.LoadTexture` with `Pixelated`, sprites made with `At`, `Scale`, `Rotation`, `Flip` and `Tint` | published |
+| 24-sprite-sheet | 2d | Sprite sheets | a sheet cut with `Strip`, clips from `NewAnimations` given with `Animate`; a hero walking with the arrow keys: `Move`, `Play`, `SetFlip`, `Stop` | published |
+| 25-lines-and-shapes | 2d | Lines and shapes | `NewLine` with `Width`, `Joints` (`Miter`/`Bevel`/`RoundJoint`), `Caps` (`Flat`/`Square`/`RoundCap`) and `Closed`; a concave `NewPolygon` | published |
+| 27-2d-camera | 2d | A 2D camera | a side-scroller: `NewCamera` with `Follow`, `Smoothing` and `Bounds`; layers in order, a `Parallax` layer, a `Fixed` HUD layer | published |
+| 51-keyboard | input | Keyboard | keys as places (WASD on any layout), `Direction`, Shift either side to run, `Text()` for a typed name, Backspace, paste from the clipboard | published |
+| 52-mouse | input | Mouse | `Mouse()` through `ScreenToWorld`, dragging crates, the wheel zooming, `SetCursor`, Back and Forward undoing moves | published |
+| 53-actions | input | Actions | an action map (`input.NewActions`, `Bind`, `Direction`, `Pressed`) over keys, mouse and a pad (position-named buttons, sticks as analog buttons, `Gamepad(id)` per player, connect events) walking the hero and planting with a click or Enter, saved as JSON; the pointer through `ScreenToWorld`, the wheel zooming, a hidden cursor; text, clipboard, drops, UI capture and simulated input in prose | published |
+| 54-gamepads | input | Gamepads | a pad visualiser drawn from the window's input (buttons by position with a PlayStation/Xbox/Nintendo table, analog triggers and sticks, the deadzone), the hero walked by stick or cross through an action map, `Gamepads()`/`Gamepad(id)` and connection events; GIF from `EMBER_CAPTURE_PAD` | published |
+| 55-touch | input | Touch | trackpad fingers drawn on a pad: `Touches()` with ID, Source, At (0–1 on the pad, not window points) and Phase, `TouchStarted`/`TouchEnded`; macOS only | published |
+| 56-gestures | input | Gestures | a crate pinched (`Pinch`), turned (`Rotation`), panned (`Pan`) and reset by `Swipe`; scroll still as `Wheel`; GIF without a swipe until it's verified on hardware | published |
+| 57-play-a-sound | audio | Play a sound | `audio.Load` a WAV clip, `audio.NewMixer` as an entity, `Play` with `Pitch` and `Pan`, `Voices`, `VoiceFinished`; the silent output and `audio.NewRecorder` in the section page | published |
+| 58-music-and-positional | audio | Music and positional sound | `audio.Open` Ogg streams, buses (`WithBus`, `OnBus`), `PlayMusic` with `FadeIn` and `Crossfade`, an `audio.Listener` on the hero and `audio.Emitter`s with `Distance`/`Rolloff`, `Heard()` on a HUD | published |
+| 59-audio-effects | audio | Effects | a reverb on the sfx bus blended from corridor to hall, a low-pass on an emitter swept open by a tween; effects on buses or voices, chain order, setters that glide | published |
+| 26-nine-patch | 2d | Nine-patch | `NewNinePatch` with `Margins` and `Size`, placed by a `Pivot(0, 0)` corner and scaled as pixel art | published |
+| 48-text | text | Text | `NewText` with `Typeface` (the engine's faces and `NewFace`/`LoadFace` from a TTF), `FontSize`, `Color` and `Wrap`; `SetText` every frame | published |
+| 49-bitmap-font | text | Bitmap font | `LoadBitmapFont` from a PNG with `Cell` and `Charset`, `NewBitmapText` with `Glyphs`, `Scale` and `Shadow`, the default font; `SetText` every frame | published |
+| 50-emoji | text | Emoji | fallback faces (`With(Fallback(…))`), colour pictures from `LoadEmoji` with `Emoji(set)`, grapheme clusters measured, wrapped and deleted as one, an emoji-capable text input; what monochrome can't do and the licences | published |
+| 29-clipping | 2d | Clipping | a layer clipped with `ClipTo(rect)`: the same scrolling ticker free and clipped to a framed strip | published |
+| 28-many-sprites | 2d | Many sprites | a bunnymark: sprites added at runtime to a layer, moved every frame, a counter on a layer above, `Stats().FPS` | published |
+| 30-tilemap | 2d | Tile maps | `NewTileset` with `TileAnimation`, `NewTileMap` with `ASCII(level, legend)` and `CellSize`; only the cells in view are drawn | published |
+| 31-collision | 2d | Collision | `Solid` tiles, `collide.NewSpace`/`AddSolid`, bodies as children (`Box`, `Offset`, `Trigger`), `space.Move` stopping and sliding, `collide.BodyEntered` opening a door with `Set` | published |
+| 32-y-sort | 2d | Y-sorting | tall tiles (`Tall`, `TallIn`) in a `SortByY` layer with the hero, solid trunks | published |
+| 33-tiled | 2d | Tiled maps | `LoadTiled` of a .tmj and its .tsj: `Layers()` as tile maps and solids, `Objects(layer)` turned into the hero and pillars by `Type` | published |
+| 34-pixel-perfect | 2d | Pixel-perfect | a camera's `Resolution(320, 180)` scaled up by a whole factor with bars, `Upscale`, `FitWindow`, fixed layers at window resolution, `ScreenToWorld` | published |
+| 35-blend-modes | 2d | Blend modes and masks | `Blend(Multiply)` night layer, `MaskedBy`/`AsMask` lantern light, `Blend(Add)` fireflies, a glow texture made in code | published |
+| 36-render-to-texture | 2d | Render to texture | `NewRenderTexture`, a camera `Into` it at `Zoom(0.5)` for a minimap shown as a sprite on a fixed layer; `SnapToPixels` | published |
+| 37-2d-shader | 2d | 2D shaders | ripples where you click: `render.NewEffect` on the meadow's layer with `twod.WithEffect`, its `uRipples` set with `SetVec4s` from Go every frame; a fixed help layer stays undistorted | published |
+| 38-particles | 2d | Particles | a campfire of `NewParticles` emitters (`Rate`, ranges, `Direction`, `ColorOverLife`/`SizeOverLife`, `Blend(Add)`) and click bursts (`Burst`, `OneShot`, `Drag`) removed on `ParticlesFinished` | published |
+| 39-easing | 2d | Easing and paths | the `ease` families side by side, one lane each, through `ease.NewTween` (`PingPong()`, `Loop()`), and a walker on `geom.ClosedCatmullRom` | published |
 | scene-3d | scenes | 3D scenes | a 3D level saved to `.glb` and reloaded: `node3d.Mesh`, `Camera`, `PointLight`, `Sun`, `Environment` and `Marker` | planned |
 | scene-character | scenes | Animated characters | `node3d.Skeleton`, `Animator` and its signals, a `Socket` holding a sword | planned |
-| 11-ui-elements | ui | UI elements | `ui` elements as entities built with options (`NewLabel`, `NewButton`, `NewRow`, `NewColumn`, `NewPanel`), `Add`, and the `Clicked` event changing a label | published |
-| 12-layout | ui | Layout | a main menu filling a resizable window: a padded `Column` with `Expand` spacers, a `Grid`, a footer `Row` that `Fill`s, `Anchor` as the pivot | published |
-| 13-controls | ui | Controls | a settings panel: `TextInput`, `Slider`, `Check`, `Progress`, `Scroll`; their events `Toggled`, `ValueChanged`, `TextChanged`, `Submitted` in a table; a value set from Go | published |
-| 14-text-editing | ui | Text editing | a notes app: `TextInput` and `TextArea` with selection, word and line moves, clipboard, undo, scrolling; their options; a key table for macOS and Windows/Linux; `TextChanged` with `Area`; IME not yet | published |
-| 15-themes | ui | Themes | one dialog in four looks: `NewTheme` with `For[T]` and box styles, `LoadTheme` from JSON (linking ui/testdata/theme.json), `SetTheme`, and a nine-patch skin | published |
+| 15-ui-elements | ui | UI elements | `ui` elements as entities built with options (`NewLabel`, `NewButton`, `NewRow`, `NewColumn`, `NewPanel`), `Add`, and the `Clicked` event changing a label | published |
+| 16-layout | ui | Layout | a main menu filling a resizable window: a padded `Column` with `Expand` spacers, a `Grid`, a footer `Row` that `Fill`s, `Anchor` as the pivot | published |
+| 17-controls | ui | Controls | a settings panel: `TextInput`, `Slider`, `Check`, `Progress`, `Scroll`; their events `Toggled`, `ValueChanged`, `TextChanged`, `Submitted` in a table; a value set from Go | published |
+| 18-text-editing | ui | Text editing | a notes app: `TextInput` and `TextArea` with selection, word and line moves, clipboard, undo, scrolling; their options; a key table for macOS and Windows/Linux; `TextChanged` with `Area`; IME not yet | published |
+| 19-themes | ui | Themes | one dialog in four looks: `NewTheme` with `For[T]` and box styles, `LoadTheme` from JSON (linking ui/testdata/theme.json), `SetTheme`, and a nine-patch skin | published |
 | ui-over-3d | ui | A HUD over 3D | a HUD over a 3D scene: a `ui.Progress` bound to game state and a label pinned to an entity with `ui.Follow` | planned |
 | scene-instances | scenes | Instances and inheritance | a prefab instanced twice with overrides, an inherited scene and `Library.Scene` | planned |
 | scene-tree | scenes | The scene tree | a node tree built in code: names, paths, groups, `CallGroup`, the lifecycle order, process modes and `QueueFree` | planned |
 | signals-timer | scenes | Signals and timers | typed signals, `ConnectMethod`, the deferred and one-shot flags, `Timer` and a Go behaviour | planned |
 | automation | tools | Automation | `automation.New` passed with `ember.Automation`, game intents with `auto.Define`, recorded UI IDs and headless screenshots | planned |
-| 17-custom-elements | ui | Custom elements | a game's own element: `ui.Base`, `ui.Build`, `Draw` on a `twod.Canvas` in the element's own rectangle, `Record` for automation, laid out with built-in elements | published |
-| 18-testing-ui | ui | Testing UI | a settings form filled by `go test`: input simulated between `RunFrames`, then automation acts (`Recording`, `Queue`, `ActType`/`ActSet`/`ActPress`) by `Path()` IDs, and `Snapshot`; the test file shown | published |
+| 21-custom-elements | ui | Custom elements | a game's own element: `ui.Base`, `ui.Build`, `Draw` on a `twod.Canvas` in the element's own rectangle, `Record` for automation, laid out with built-in elements | published |
+| 22-testing-ui | ui | Testing UI | a settings form filled by `go test`: input simulated between `RunFrames`, then automation acts (`Recording`, `Queue`, `ActType`/`ActSet`/`ActPress`) by `Path()` IDs, and `Snapshot`; the test file shown | published |
 | input-cameras | ui-and-input | 3D cameras and gamepads | gamepads, sticks with deadzones; `camera.NewOrbit`, and the Follow and Fly cameras (keys and mouse are in the Input section) | planned |

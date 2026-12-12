@@ -197,12 +197,12 @@ On the command line, `-props props.json` adds the game's own tile properties to 
 
 A lamp at the mouse over 64-point trees and pillars and 24-point crates. Keys: up/down or the wheel elevation, S size, F fade curve.
 
-[main.go](../../../examples/37-shadows/main.go)
+[main.go](../../../examples/41-shadows/main.go)
 
-[lamp.go](../../../examples/37-shadows/lamp.go)
+[lamp.go](../../../examples/41-shadows/lamp.go)
 
-Unchanged from [36-point-lights](../../../examples/36-point-lights): garden.go.
+Unchanged from [40-point-lights](../../../examples/40-point-lights): garden.go.
 
 ## Try it
 
-[37-shadows](../../../examples/37-shadows)
+[41-shadows](../../../examples/41-shadows)

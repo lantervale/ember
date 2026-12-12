@@ -11,7 +11,7 @@ The garden of [Point lights](19-lights/02-point-lights.md), with the hero and hi
 - The fog is on a layer of its own above the world, not lit, so it covers everything under it and no light brightens it. `light.Unlit()` on the picture in a lit layer would do too.
 - The camera takes its ambient light from the second picture.
 
-[main.go](../../examples/42-tiled-pictures/main.go)
+[main.go](../../examples/46-tiled-pictures/main.go)
 
 ## Fog of war
 
@@ -32,7 +32,7 @@ To paint again:
 - `MarkDirty(rect)` paints again just the texels under `rect`, in the picture's space, when they're next drawn. As the hero walks, `Reveal` marks the cells round him seen and calls it.
 - `Forget()` paints everything again.
 
-[fog.go](../../examples/42-tiled-pictures/fog.go)
+[fog.go](../../examples/46-tiled-pictures/fog.go)
 
 ## An ambient map
 
@@ -47,9 +47,9 @@ A tiled picture blends between texels by default, for light and gradients. `twod
 
 `light.SetAmbientMap(camera, pic)` changes it while the game runs, nil for none, and `light.AmbientMapOf(camera)` reads it. To light a room as it opens, paint its cells again with `MarkDirty`.
 
-[shade.go](../../examples/42-tiled-pictures/shade.go)
+[shade.go](../../examples/46-tiled-pictures/shade.go)
 
-Unchanged from [36-point-lights](../../examples/36-point-lights): garden.go, hero.go, point.go, walk.go.
+Unchanged from [40-point-lights](../../examples/40-point-lights): garden.go, hero.go, point.go, walk.go.
 
 ## What it costs
 
@@ -66,4 +66,4 @@ Unchanged from [36-point-lights](../../examples/36-point-lights): garden.go, her
 
 ## Try it
 
-[42-tiled-pictures](../../examples/42-tiled-pictures)
+[46-tiled-pictures](../../examples/46-tiled-pictures)

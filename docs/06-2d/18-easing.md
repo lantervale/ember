@@ -12,7 +12,7 @@ Easing shapes how a move speeds up and slows down; a path is the curve it follow
 - `In` starts slow, `Out` ends slow, and `InOut` does both. The lanes show the `InOut` of each family.
 - `Back` and `Elastic` go past 0 and 1 on purpose, for an overshoot.
 
-[easings.go](../../examples/35-easing/easings.go)
+[easings.go](../../examples/39-easing/easings.go)
 
 ## Tweens
 
@@ -38,7 +38,7 @@ A tween that doesn't repeat sends `ease.TweenFinished` when it ends, then leaves
 - What it moved stays: a fade-out that should take its entity away removes it on `TweenFinished`.
 - To play a finished tween again, `Restart` it and add it again.
 
-[main.go](../../examples/35-easing/main.go)
+[main.go](../../examples/39-easing/main.go)
 
 ## A path
 
@@ -46,8 +46,8 @@ A tween that doesn't repeat sends `ease.TweenFinished` when it ends, then leaves
 
 `geom` also has `CatmullRom` for an open curve through every point, and `QuadBezier` and `CubicBezier`. They work on both 2D and 3D points, with no path type of their own.
 
-[path.go](../../examples/35-easing/path.go)
+[path.go](../../examples/39-easing/path.go)
 
 ## Try it
 
-[35-easing](../../examples/35-easing)
+[39-easing](../../examples/39-easing)

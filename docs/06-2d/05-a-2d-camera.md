@@ -22,7 +22,7 @@ The level stands on three layers:
 
 The camera follows where the hero is drawn. When he moves in fixed steps, that is up to a step behind his `Position`, so a test that reads both sees a small gap.
 
-[main.go](../../examples/23-2d-camera/main.go)
+[main.go](../../examples/27-2d-camera/main.go)
 
 ## The level
 
@@ -30,13 +30,13 @@ The ground is a polygon the whole level wide, and the hero stands on it.
 
 Parallax works on both axes. A layer at half speed also shows lower than the rest when the view is centred below its origin, so the hills are drawn that much higher to sit on the horizon.
 
-[level.go](../../examples/23-2d-camera/level.go)
+[level.go](../../examples/27-2d-camera/level.go)
 
 ## As before
 
 The hero walks as in [Sprite sheets](02-sprite-sheets.md).
 
-[walk.go](../../examples/23-2d-camera/walk.go)
+[walk.go](../../examples/27-2d-camera/walk.go)
 
 ## When the window resizes
 
@@ -60,4 +60,4 @@ A camera shake is game code built on it: when the hero is hurt, a system sets a 
 
 ## Try it
 
-[23-2d-camera](../../examples/23-2d-camera)
+[27-2d-camera](../../examples/27-2d-camera)

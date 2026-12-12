@@ -95,10 +95,10 @@ As built:
 
 | # | Example | Shows |
 |---|---|---|
-| 28 | `30-pixel-perfect` | the walker in a 320×180 world scaled sharply to any window size, letterboxed, with a HUD drawn sharp at the window's resolution |
-| 29 | `31-blend-modes` | glowing sprites with Add, a Multiply shadow, and a dark scene seen through a lantern mask that follows the mouse |
-| 30 | `32-render-to-texture` | a minimap: a second camera into a render texture shown by a HUD sprite |
-| 31 | `33-2d-shader` | a water layer drawn through a wave shader |
+| 28 | `34-pixel-perfect` | the walker in a 320×180 world scaled sharply to any window size, letterboxed, with a HUD drawn sharp at the window's resolution |
+| 29 | `35-blend-modes` | glowing sprites with Add, a Multiply shadow, and a dark scene seen through a lantern mask that follows the mouse |
+| 30 | `36-render-to-texture` | a minimap: a second camera into a render texture shown by a HUD sprite |
+| 31 | `37-2d-shader` | a water layer drawn through a wave shader |
 
 ## Decided
 

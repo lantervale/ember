@@ -134,10 +134,10 @@ func main() {
 
 ```sh
 task wgpu                                  # once: the WebGPU library the renderer loads
-go run ./examples/19-sprites               # any example
+go run ./examples/23-sprites               # any example
 go test ./...                              # GPU-free tests
 task docs                                  # the guide on http://localhost:1313/ember/
-task web PKG=./examples/19-sprites         # the same program in the browser (dist/web)
+task web PKG=./examples/23-sprites         # the same program in the browser (dist/web)
 ```
 
 The engine's design rules and why they hold are in `AGENT.md` and `docs/99-decisions/`.

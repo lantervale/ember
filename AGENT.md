@@ -19,51 +19,51 @@ go run ./examples/07-fixed-step     # fixed step: FixedUpdate runs at the same r
 go run ./examples/08-time           # the World's clock: time scale, pause, and Alpha to draw between fixed steps
 go run ./examples/09-window         # one window: options for its title, size, resizing and fullscreen
 go run ./examples/10-multi-window   # windows are entities, each with its own camera and UI
-go run ./examples/11-ui-elements    # UI elements as entities: a panel, labels, buttons and their clicks
-go run ./examples/12-layout         # a fluid menu: Fill, Expand, Padding and Gap
-go run ./examples/13-controls       # checks, sliders, progress bars and text inputs, and their events
-go run ./examples/14-text-editing   # a notes app: a title input and a text area, selection, words, clipboard, undo, word count
-go run ./examples/15-themes         # themes: For[...] styles, LoadTheme, a skinned panel
-go run ./examples/16-hud-over-world # UI over a 2D world: tags that follow entities, next to a fixed score
-go run ./examples/17-custom-elements  # an element of the game's own: a health orb drawn on a twod.Canvas
-go test ./examples/18-testing-ui     # UI tested headless: clicks and typing over RunFrames, and automation by Path()
-go run ./examples/19-sprites        # sprites from an embedded PNG: placed, turned, scaled, mirrored, tinted
-go run ./examples/20-sprite-sheet   # a walker from a sprite sheet: Strip, Animations, Play, SetFlip, Stop
-go run ./examples/21-lines-and-shapes  # lines with joints and caps, a closed star, a concave polygon
-go run ./examples/22-nine-patch     # one small panel image stretched into a dialog, a button, a pillar, a bar
-go run ./examples/23-2d-camera      # a side-scroller camera: follow, smoothing, bounds, parallax, a fixed HUD
-go run ./examples/24-many-sprites   # a bunnymark: hold Space or the mouse to add a hundred bunnies a frame
-go run ./examples/25-clipping       # a layer clipped to a rectangle: a news ticker free and clipped
-go run ./examples/26-tilemap        # a tile map drawn from a picture of the level, with animated water
-go run ./examples/27-collision      # the walker blocked by solid tiles; a trigger plate opens a door
-go run ./examples/28-y-sort         # trees and pillars from tall tiles, sorted with the hero by their feet
-go run ./examples/29-tiled          # a level made in Tiled: layers, solid tiles, objects spawning things
-go run ./examples/30-pixel-perfect  # a 320×180 world scaled up by whole factors, letterboxed, a sharp HUD
-go run ./examples/31-blend-modes    # Multiply night, a lantern mask following the mouse, Add fireflies
-go run ./examples/32-render-to-texture  # a minimap: a camera Into a render texture shown by a HUD sprite
-go run ./examples/33-2d-shader      # ripples where you click: a WGSL effect on the world layer
-go run ./examples/34-particles      # a campfire: Add flames and sparks, smoke, a one-shot burst on click
-go run ./examples/35-easing         # a walker per easing on a ping-pong tween, one round a Catmull-Rom loop
-go run ./examples/36-point-lights    # a flickering torch, soft shadows from trees and pillars, a lantern with Shadows(false); R radius, X shadows
-go run ./examples/37-shadows        # a lamp at the mouse: heights end shadows, Elevation (up/down), Size (S), ShadowFade (F)
-go run ./examples/38-cone-lights     # a flashlight cone aimed at the mouse; F switches it, S spread, K size
-go run ./examples/39-directional-lights # a sun crossing the sky, shadows long at dawn and short at noon, then night; Space pauses the day
-go run ./examples/40-shape-lights    # lit only by what glows: emissive lava, a neon line, a crystal with shadows, a rune; X shadows
-go run ./examples/41-probes          # slimes in the dark: a probe reads the light where each stands, eyes only below 25%
-go run ./examples/42-tiled-pictures  # fog of war lifting cell by cell as the hero walks, and an ambient map lighting a clearing
-go run ./examples/43-recolours-and-masks  # a crate in three palettes (code, a swatch picture), an orb and its glow swapped together and apart (SwapAt), a wall tile cut by a disc mask and by it inverted
-go run ./examples/44-text           # text: the engine's faces, a font file, a wrapped paragraph, a clock
-go run ./examples/45-bitmap-font    # bitmap texts: the engine's font and an arcade font from a PNG
-go run ./examples/46-emoji          # a chat in monochrome and colour emoji: fallback faces, LoadEmoji, :shortcodes: with suggestions, whole emoji per backspace
-go run ./examples/47-keyboard      # keys as places, Down/Pressed/Released, Direction, typed text with Text(), paste from the clipboard
-go run ./examples/48-mouse         # the pointer through ScreenToWorld, dragging crates, wheel zoom, cursor shapes, back/forward
-go run ./examples/49-actions        # an action map walks the hero, a click plants a tree under the pointer, the wheel zooms
-go run ./examples/50-gamepads      # a pad visualiser (buttons, triggers, sticks, two pads) and a hero walking by stick; try a real PS4/Xbox pad
-go run ./examples/51-touch         # each trackpad finger drawn where it is on the pad, with its ID and phase
-go run ./examples/52-gestures      # a crate you pinch to zoom, turn and pan with two fingers; a swipe resets it
-go run ./examples/53-play-a-sound  # Space or a click plays a WAV, with pitch and pan
-go run ./examples/54-music-and-positional  # Ogg music crossfade (M), and 2D emitters heard from the hero
-go run ./examples/55-audio-effects  # sfx bus reverb grows from corridor to hall; a door's low-pass opens on E
+go run ./examples/15-ui-elements    # UI elements as entities: a panel, labels, buttons and their clicks
+go run ./examples/16-layout         # a fluid menu: Fill, Expand, Padding and Gap
+go run ./examples/17-controls       # checks, sliders, progress bars and text inputs, and their events
+go run ./examples/18-text-editing   # a notes app: a title input and a text area, selection, words, clipboard, undo, word count
+go run ./examples/19-themes         # themes: For[...] styles, LoadTheme, a skinned panel
+go run ./examples/20-hud-over-world # UI over a 2D world: tags that follow entities, next to a fixed score
+go run ./examples/21-custom-elements  # an element of the game's own: a health orb drawn on a twod.Canvas
+go test ./examples/22-testing-ui     # UI tested headless: clicks and typing over RunFrames, and automation by Path()
+go run ./examples/23-sprites        # sprites from an embedded PNG: placed, turned, scaled, mirrored, tinted
+go run ./examples/24-sprite-sheet   # a walker from a sprite sheet: Strip, Animations, Play, SetFlip, Stop
+go run ./examples/25-lines-and-shapes  # lines with joints and caps, a closed star, a concave polygon
+go run ./examples/26-nine-patch     # one small panel image stretched into a dialog, a button, a pillar, a bar
+go run ./examples/27-2d-camera      # a side-scroller camera: follow, smoothing, bounds, parallax, a fixed HUD
+go run ./examples/28-many-sprites   # a bunnymark: hold Space or the mouse to add a hundred bunnies a frame
+go run ./examples/29-clipping       # a layer clipped to a rectangle: a news ticker free and clipped
+go run ./examples/30-tilemap        # a tile map drawn from a picture of the level, with animated water
+go run ./examples/31-collision      # the walker blocked by solid tiles; a trigger plate opens a door
+go run ./examples/32-y-sort         # trees and pillars from tall tiles, sorted with the hero by their feet
+go run ./examples/33-tiled          # a level made in Tiled: layers, solid tiles, objects spawning things
+go run ./examples/34-pixel-perfect  # a 320×180 world scaled up by whole factors, letterboxed, a sharp HUD
+go run ./examples/35-blend-modes    # Multiply night, a lantern mask following the mouse, Add fireflies
+go run ./examples/36-render-to-texture  # a minimap: a camera Into a render texture shown by a HUD sprite
+go run ./examples/37-2d-shader      # ripples where you click: a WGSL effect on the world layer
+go run ./examples/38-particles      # a campfire: Add flames and sparks, smoke, a one-shot burst on click
+go run ./examples/39-easing         # a walker per easing on a ping-pong tween, one round a Catmull-Rom loop
+go run ./examples/40-point-lights    # a flickering torch, soft shadows from trees and pillars, a lantern with Shadows(false); R radius, X shadows
+go run ./examples/41-shadows        # a lamp at the mouse: heights end shadows, Elevation (up/down), Size (S), ShadowFade (F)
+go run ./examples/42-cone-lights     # a flashlight cone aimed at the mouse; F switches it, S spread, K size
+go run ./examples/43-directional-lights # a sun crossing the sky, shadows long at dawn and short at noon, then night; Space pauses the day
+go run ./examples/44-shape-lights    # lit only by what glows: emissive lava, a neon line, a crystal with shadows, a rune; X shadows
+go run ./examples/45-probes          # slimes in the dark: a probe reads the light where each stands, eyes only below 25%
+go run ./examples/46-tiled-pictures  # fog of war lifting cell by cell as the hero walks, and an ambient map lighting a clearing
+go run ./examples/47-recolours-and-masks  # a crate in three palettes (code, a swatch picture), an orb and its glow swapped together and apart (SwapAt), a wall tile cut by a disc mask and by it inverted
+go run ./examples/48-text           # text: the engine's faces, a font file, a wrapped paragraph, a clock
+go run ./examples/49-bitmap-font    # bitmap texts: the engine's font and an arcade font from a PNG
+go run ./examples/50-emoji          # a chat in monochrome and colour emoji: fallback faces, LoadEmoji, :shortcodes: with suggestions, whole emoji per backspace
+go run ./examples/51-keyboard      # keys as places, Down/Pressed/Released, Direction, typed text with Text(), paste from the clipboard
+go run ./examples/52-mouse         # the pointer through ScreenToWorld, dragging crates, wheel zoom, cursor shapes, back/forward
+go run ./examples/53-actions        # an action map walks the hero, a click plants a tree under the pointer, the wheel zooms
+go run ./examples/54-gamepads      # a pad visualiser (buttons, triggers, sticks, two pads) and a hero walking by stick; try a real PS4/Xbox pad
+go run ./examples/55-touch         # each trackpad finger drawn where it is on the pad, with its ID and phase
+go run ./examples/56-gestures      # a crate you pinch to zoom, turn and pan with two fingers; a swipe resets it
+go run ./examples/57-play-a-sound  # Space or a click plays a WAV, with pitch and pan
+go run ./examples/58-music-and-positional  # Ogg music crossfade (M), and 2D emitters heard from the hero
+go run ./examples/59-audio-effects  # sfx bus reverb grows from corridor to hall; a door's low-pass opens on E
 go run ./games/tetris                # small whole games: a twod board entity and a ui HUD beside it (games/internal/look), rules in plain Go
 go run ./games/2048
 go run ./games/snake
@@ -76,9 +76,9 @@ task test:chrome SHARDS=5 ONLY=0    # one of five shards of the ui Chrome tests,
 task test:ember-diff BASE=wip        # ember against itself: every kit page, 92 page and the tileset start card at BASE vs the working tree, exact pixels; run it on any ui/kit refactor meant to change nothing
 task reftest                        # WPT CSS reftests (light's checkout or EMBER_WPT) drawn by ember beside their references, those of ui/internal/reftest/testdata/expected.txt held (decision 0229); task reftest:chrome holds them to Chrome (its pictures kept between runs in .chrome/shots at ember's root, wherever it runs from, keyed by Chrome, WPT commit and served fonts; EMBER_REFTEST_SHOTS names another folder, which several worktrees can share; task reftest:chrome:clean empties them), task reftest:survey ranks what fails by property
 go run ./tools/tileset -props props.json path/to/walls.tsj   # tile objects: collision and light-only shapes, lit preview, collision walker; saves back to the .tsj (engine tile properties only, a game passes its own -props)
-task web PKG=./examples/19-sprites  # the example built for the browser (js/wasm + WebGPU, decision 0054), page in dist/web
+task web PKG=./examples/23-sprites  # the example built for the browser (js/wasm + WebGPU, decision 0054), page in dist/web
 EMBER_HIDDEN=1 EMBER_CAPTURE=docs/NN-section/name.png EMBER_CAPTURE_FRAME=30 go run ./examples/NN-name   # guide screenshot (extra windows: name-2.png…); halve to points, title it ![…](name.png "window title") for the framed look (docs/design/guide-plan.md)
-EMBER_HIDDEN=1 EMBER_CAPTURE=walk.gif EMBER_CAPTURE_FRAMES=75 EMBER_CAPTURE_KEYS="right:0-75;left:75-150" go run ./examples/20-sprite-sheet   # animated GIF capture (EMBER_CAPTURE_EVERY, default 2 = 30 fps; keys held in the primary window; every EMBER_CAPTURE_* script separates entries by ;)
+EMBER_HIDDEN=1 EMBER_CAPTURE=walk.gif EMBER_CAPTURE_FRAMES=75 EMBER_CAPTURE_KEYS="right:0-75;left:75-150" go run ./examples/24-sprite-sheet   # animated GIF capture (EMBER_CAPTURE_EVERY, default 2 = 30 fps; keys held in the primary window; every EMBER_CAPTURE_* script separates entries by ;)
 EMBER_CAPTURE_MOUSE="320,192@0;140,120@40;left:30-40"   # scripted cursor (window points, at steps, straight lines) and mouse buttons in captures
 EMBER_CAPTURE_TEXT="Heron@150"   # typed text in captures, one character every four steps (EMBER_CAPTURE_MOUSE also takes back/forward)
 EMBER_CAPTURE_PAD=...   # scripted gamepad buttons and sticks in captures (see docs/design/guide-plan.md)

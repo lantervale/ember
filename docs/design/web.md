@@ -4,7 +4,7 @@ Status: **accepted, [decision 0054](../99-decisions/0054-ember-runs-in-the-brows
 
 ## Building
 
-`GOOS=js GOARCH=wasm go build ./examples/19-sprites` builds a game for the browser, and `task web PKG=…` puts it beside `wasm_exec.js` and the page. Go turns cgo off by itself for js; a shell that exports `CGO_ENABLED=1` overrides that and fails with "cgo: unknown ptrSize for wasm", so unset it there or prefix `CGO_ENABLED=0` (`task web` does).
+`GOOS=js GOARCH=wasm go build ./examples/23-sprites` builds a game for the browser, and `task web PKG=…` puts it beside `wasm_exec.js` and the page. Go turns cgo off by itself for js; a shell that exports `CGO_ENABLED=1` overrides that and fails with "cgo: unknown ptrSize for wasm", so unset it there or prefix `CGO_ENABLED=0` (`task web` does).
 
 To check by hand: a real pad (PS4, Xbox, Switch Pro) in Chrome with example 49. DevTools can't fake the Gamepad API, so the standard mapping is checked by reading only.
 
@@ -17,7 +17,7 @@ Every example built for the browser (`-trimpath -ldflags "-s -w"`), 56 of them (
 | automation's Connect server linked | 1.6 GB | 340 MB | 2.6–38.9 MB raw; ui ones about 37 MB |
 | server left out of js builds (`automation/server_js.go`) | 515 MB | 145 MB | 2.6–16.1 MB raw, mean 9.2; 16 over 10 MB, all ui ones (11–16 MB raw, 3.5–4.5 MB gzipped) |
 
-What's left in a ui example (13-controls, 13.8 MB raw, 3.7 MB gzipped): 7.7 MB of code, mostly the engine's own (ui/css, layout, paint, gpu, twod; the Go runtime 1.2 MB), and 6.1 MB of data, mostly the runtime's tables; embedded fonts are about 0.76 MB, uniseg's tables 0.27 MB, emoji names 0.08 MB. The guide builds every example, gzipped, and loads one on click (architect, 2026-11-03). Later, if size matters more: binaryen's `wasm-opt -Oz` usually saves 10–20% of a Go wasm, at the cost of one more build tool; not used for now.
+What's left in a ui example (17-controls, 13.8 MB raw, 3.7 MB gzipped): 7.7 MB of code, mostly the engine's own (ui/css, layout, paint, gpu, twod; the Go runtime 1.2 MB), and 6.1 MB of data, mostly the runtime's tables; embedded fonts are about 0.76 MB, uniseg's tables 0.27 MB, emoji names 0.08 MB. The guide builds every example, gzipped, and loads one on click (architect, 2026-11-03). Later, if size matters more: binaryen's `wasm-opt -Oz` usually saves 10–20% of a Go wasm, at the cost of one more build tool; not used for now.
 
 ## Goal
 

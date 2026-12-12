@@ -11,7 +11,7 @@ The room is a tile map like any other, from a picture in text. What stops bodies
 - `tiles.Solid(wall)` on the tileset makes every wall tile stop things, each blocking its whole cell.
 - In Tiled, it is the `solid` [tile property](12-classes-and-properties.md).
 
-[room.go](../../examples/27-collision/room.go)
+[room.go](../../examples/31-collision/room.go)
 
 ## Tiles that collide by their own shapes
 
@@ -37,13 +37,13 @@ It lists only the solids that touch the area asked, a flipped tile's shape spill
 
 The plate is an invisible sprite with a body that is a `Trigger`: it stops nothing, but tells when something enters it. `collide.NewTracker` is the system that notices those entries every frame.
 
-[main.go](../../examples/27-collision/main.go)
+[main.go](../../examples/31-collision/main.go)
 
 ## The hero's body
 
 A body is a child of what it belongs to. The hero's is a box at its feet, as wide as its legs and a little deep, so it bumps into a wall with its feet and can still pass in front of it.
 
-[hero.go](../../examples/27-collision/hero.go)
+[hero.go](../../examples/31-collision/hero.go)
 
 ## Moving
 
@@ -53,13 +53,13 @@ A body put down overlapping a solid, spawned or teleported into one, can slide a
 
 `space.Clear(from, to)` asks whether a straight line between two points crosses no solid, bodies aside: whether a wall stands between an enemy and the hero it means to hit, for instance.
 
-[walk.go](../../examples/27-collision/walk.go)
+[walk.go](../../examples/31-collision/walk.go)
 
 ## The door
 
 When something enters the plate, the tracker emits a `collide.BodyEntered` event, read like any other. `Door` then turns the door's wall tile into floor with `Set`, and since floor isn't solid, the way is open.
 
-[door.go](../../examples/27-collision/door.go)
+[door.go](../../examples/31-collision/door.go)
 
 ## Pathfinding
 
@@ -141,4 +141,4 @@ field := nav.NewFlowField(nil, nav.Around(tiles.Of(things).AreaAround, 128, 128)
 
 ## Try it
 
-[27-collision](../../examples/27-collision)
+[31-collision](../../examples/31-collision)
