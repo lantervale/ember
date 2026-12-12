@@ -222,7 +222,7 @@ func (t *tree) itemInlineReach(it *gridItem, last bool, inner size) float32 {
 	if it.node.across {
 		out := t.probeChildLayout(it.node, size{w, none}, inner, maxContentSpaces)
 		w, b = out.size.w, or(out.across[0], 0)
-		if last {
+		if last != it.turnedBaseline {
 			b = or(out.across[1], b)
 		}
 	} else {
