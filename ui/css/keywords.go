@@ -86,6 +86,7 @@ const (
 	propBorderImageWidth     = "border-image-width"
 	propFontFamily           = "font-family"
 	propColumnRuleWidth      = "column-rule-width"
+	kwNumber                 = "number"
 	propOutlineWidth         = "outline-width"
 	propRowRuleWidth         = "row-rule-width"
 	propListStyleType        = "list-style-type"
