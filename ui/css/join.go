@@ -99,9 +99,14 @@ func (s *Sheet) Text() string { return s.text }
 
 // Written is Text with the rule's selectors as CSSOM writes them, each
 // Selector's String joined by ", ": what a script reads as the rule's
-// selectorText. An at-rule, and a rule with rules nested in it, are
-// written as they were.
+// selectorText. A style rule holding rules is written as CSSOM writes
+// it, its declarations and each rule in it on a line of their own, the
+// nested rules' selectors relative to it with their &; an at-rule is
+// written as it was.
 func (s *Sheet) Written() string {
+	if len(s.nests) == 1 && len(s.Rules) > 0 && s.Rules[0].nest == 1 && !strings.HasPrefix(s.text, "@") {
+		return s.nests[0].cssom
+	}
 	plain := len(s.Rules) == 1 && s.block > 0 && !strings.HasPrefix(s.text, "@")
 	if !plain {
 		return s.text

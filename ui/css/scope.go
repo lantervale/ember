@@ -60,7 +60,7 @@ func (p *parser) scope(t Token, in scope) {
 	p.holding++
 	p.block(in)
 	p.holding--
-	p.written(start, from, outer)
+	p.written(start, from, outer, "")
 }
 
 // scopeSelectors reads the selector list of an @scope's start or end,
