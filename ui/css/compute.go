@@ -2544,10 +2544,12 @@ var props = func() map[string]prop {
 				return style.SelectText
 			}, flips[style.UserSelect]()),
 		"cursor": field(func(c *style.Computed) *string { return &c.Cursor }, func(_ *ctx, v []Component) string {
-			if isWord(v[0], "auto") {
+			// the keyword ends the list; its images ui does not draw
+			keyword := v[len(v)-1]
+			if isWord(keyword, "auto") {
 				return ""
 			}
-			return strings.ToLower(v[0].Text)
+			return strings.ToLower(keyword.Text)
 		}, flips[string]()),
 
 		"background-color": colorField(func(c *style.Computed) *color.Color { return &c.Background }, colors).painted(),
