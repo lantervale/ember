@@ -135,6 +135,9 @@ func (p Plugin) Build(w *world.World) {
 	w.AddView(&d.notes.notifiers)
 	d.awake.system = systemDisplay()
 	w.AddView(&d.awake.requests)
+	d.shell.system = systemShell()
+	w.AddView(&d.shell.trays)
+	w.AddView(&d.shell.icons)
 	w.AddView(&d.windows).SetRunner(func(*world.World) error { return d.guard(d.run) })
 }
 
@@ -420,6 +423,9 @@ type driver struct {
 
 	// awake keeps the display awake while the World holds a KeepAwake.
 	awake wakefulness
+
+	// shell shows the World's trays and the program's icon.
+	shell shell
 }
 
 // scripts are the EMBER_CAPTURE_* scripts a run plays into its primary
