@@ -76,3 +76,50 @@ func TestPositionVisibilityHidesTheBox(t *testing.T) {
 	assert.True(t, hidden(visible), "anchors-visible, its anchor scrolled away")
 	assert.False(t, hidden(always))
 }
+
+// TestAnchorsFollowTheScrollTheDefaultAnchorShares scrolls two scrollers one in
+// the other, the default anchor in the inner one and the anchor the insets read
+// in the outer one: an inset follows a scroll along an axis only where its
+// anchor and the default anchor have the same nearest scroll container there,
+// and no scroll at all without a default anchor, as Chrome 158 and CSS Anchor
+// Positioning's scroll compensation.
+func TestAnchorsFollowTheScrollTheDefaultAnchorShares(t *testing.T) {
+	const page = `body { margin: 0 }
+.sc { position: relative; width: 200px; height: 200px; overflow: scroll }
+.sp { width: 500px; height: 500px }
+.a, .p { width: 10px; height: 10px }
+.a { position: absolute; top: 100px; left: 100px }
+.p { position: fixed }`
+	el := func(class, style string, kids ...ui.Arg) *ui.Node {
+		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), ui.Style(style)}, kids...)...)
+	}
+	size := geom.V2(800, 600)
+	at := func(n *ui.Node) geom.Vec2 {
+		b := n.Box()
+		return geom.V2(b.X, b.Y)
+	}
+	scrolled := func(inner string, popups ...*ui.Node) {
+		in := el("sc", inner, el("sp", ""), el("a", "anchor-name: --default"))
+		out := el("sc", "", in, el("sp", ""), el("a", "anchor-name: --target"))
+		d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+		d.Body().Append(append([]*ui.Node{out}, popups...)...)
+		d.Layout(size)
+		d.SetScroll(out, geom.V2(50, 50))
+		d.SetScroll(in, geom.V2(5, 5))
+		d.Layout(size)
+	}
+	other := el("p", "position-anchor: --default; top: anchor(--target top); left: anchor(--target left)")
+	mixed := el("p", "position-anchor: --default; top: anchor(top); left: anchor(--target left)")
+	alone := el("p", "top: anchor(--target top); left: anchor(--target left)")
+	own := el("p", "position-anchor: --default; top: anchor(top); left: anchor(left)")
+
+	scrolled("", other, mixed, alone, own)
+	assert.Equal(t, geom.V2(100, 100), at(other), "the anchors' nearest scrollers differ: no scroll followed")
+	assert.Equal(t, geom.V2(100, 45), at(mixed), "the default anchor's own inset follows both scrollers")
+	assert.Equal(t, geom.V2(100, 100), at(alone), "no default anchor: no scroll followed")
+	assert.Equal(t, geom.V2(45, 45), at(own), "the default anchor follows both scrollers")
+
+	scrolled("overflow-x: clip", other, mixed)
+	assert.Equal(t, geom.V2(50, 100), at(other), "across, the inner one clips: both anchors share the outer one")
+	assert.Equal(t, geom.V2(50, 45), at(mixed))
+}
