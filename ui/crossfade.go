@@ -21,7 +21,6 @@ import (
 // in it is left out, with a warning: the CPU draws none.
 func (d *Document) crossFade(url string, fades []style.Fade) *twod.Texture {
 	shares := style.Shares(fades)
-	pictures := make([]image.Image, len(fades))
 	var sum geom.Vec2
 	weight := float32(0)
 	for i, f := range fades {
@@ -32,13 +31,11 @@ func (d *Document) crossFade(url string, fades []style.Fade) *twod.Texture {
 			d.warn(fmt.Errorf("ui: %s: a gradient in a cross-fade() is drawn in a background alone", url))
 			continue
 		}
-		img := d.pictureImage(f.Source)
-		if img == nil {
+		size, ok := d.pictureSize(f.Source)
+		if !ok {
 			return nil
 		}
-		pictures[i] = img
-		size := img.Bounds().Size()
-		sum = sum.Add(geom.V2(float32(size.X), float32(size.Y)).Scale(shares[i]))
+		sum = sum.Add(size.Scale(shares[i]))
 		weight += shares[i]
 	}
 
@@ -46,6 +43,16 @@ func (d *Document) crossFade(url string, fades []style.Fade) *twod.Texture {
 	if weight > 0 {
 		w = max(int(math.Round(float64(sum.X/weight))), 1)
 		h = max(int(math.Round(float64(sum.Y/weight))), 1)
+	}
+	pictures := make([]image.Image, len(fades))
+	for i, f := range fades {
+		if f.Colored || f.Gradient != nil {
+			continue
+		}
+		pictures[i] = d.pictureImage(f.Source, w, h)
+		if pictures[i] == nil {
+			return nil
+		}
 	}
 	out := compose(fades, shares, pictures, w, h)
 
@@ -107,15 +114,27 @@ func addPicture(acc []float32, img image.Image, w, h int, share float32) {
 	}
 }
 
-// pictureImage is the pixels of the picture url names: a texture's, or
-// a picture of shapes drawn now at its natural size; nil while it is on
-// its way or when there is none.
-func (d *Document) pictureImage(url string) image.Image {
+// pictureSize is the natural size of the picture url names, false while
+// it is on its way or when there is none.
+func (d *Document) pictureSize(url string) (geom.Vec2, bool) {
 	tex := d.image(url)
 	if v, ok := d.vectors[url]; ok {
-		size := v.Intrinsic().Natural(geom.V2(defaultPictureWidth, defaultPictureHeight))
-		at := vectorFit(max(int(size.X), 1), max(int(size.Y), 1), 1)
-		img, err := v.rasterise(at)
+		return v.Intrinsic().Natural(geom.V2(defaultPictureWidth, defaultPictureHeight)), true
+	}
+	if tex == nil {
+		return geom.Vec2{}, false
+	}
+	return tex.Size(), true
+}
+
+// pictureImage is the pixels of the picture url names: a texture's, or
+// a picture of shapes drawn now at w by h, the composite's own size, so
+// its edges are as sharp as its lines; nil while it is on its way or
+// when there is none.
+func (d *Document) pictureImage(url string, w, h int) image.Image {
+	tex := d.image(url)
+	if v, ok := d.vectors[url]; ok {
+		img, err := v.rasterise(vectorFit(w, h, 1))
 		if err != nil {
 			d.warn(fmt.Errorf("ui: %s: %w", url, err))
 			return nil
