@@ -93,7 +93,7 @@ func bled(img *image.RGBA) (image.Point, bool) {
 }
 
 // offsets are the sub-pixel shifts each case is drawn at, in pixels.
-var offsets = []float32{0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9}
+func offsets() []float32 { return []float32{0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9} }
 
 func TestAClearTileShowsNothingOfTheTileAboveIt(t *testing.T) {
 	filters := map[string][]twod.TextureOption{
@@ -103,16 +103,16 @@ func TestAClearTileShowsNothingOfTheTileAboveIt(t *testing.T) {
 
 	for name, opts := range filters {
 		for _, zoom := range []float32{1, 3, 2.5} {
-			for _, f := range offsets {
+			for _, f := range offsets() {
 				t.Run(fmt.Sprintf("%s/zoom %g/offset %g", name, zoom, f), func(t *testing.T) {
 					tiles := twod.NewTileset(sheet(opts...), twod.Cell(8, 8))
-					clear := twod.NewTileMap(
+					empty := twod.NewTileMap(
 						tiles,
 						twod.Cells([][]int{{2, 2}, {2, 2}}),
 						twod.At(92+f/zoom, 42+f/zoom),
 					)
 
-					img := zoomed(t, zoom, clear)
+					img := zoomed(t, zoom, empty)
 
 					if at, ok := bled(img); ok {
 						t.Errorf("pixel %v is %v: the white tile bled in", at, img.RGBAAt(at.X, at.Y))
@@ -131,16 +131,16 @@ func TestAClearSheetSpriteShowsNothingOfTheFrameAboveIt(t *testing.T) {
 
 	for name, opts := range filters {
 		for _, zoom := range []float32{1, 3, 2.5} {
-			for _, f := range offsets {
+			for _, f := range offsets() {
 				t.Run(fmt.Sprintf("%s/zoom %g/offset %g", name, zoom, f), func(t *testing.T) {
 					frames := twod.Strip(sheet(opts...), twod.Cell(8, 8))
-					clear := twod.NewSprite(
+					empty := twod.NewSprite(
 						nil,
 						twod.Still(frames[1]),
 						twod.At(100+f/zoom, 50+f/zoom),
 					)
 
-					img := zoomed(t, zoom, clear)
+					img := zoomed(t, zoom, empty)
 
 					if at, ok := bled(img); ok {
 						t.Errorf("pixel %v is %v: the white frame bled in", at, img.RGBAAt(at.X, at.Y))
@@ -152,7 +152,7 @@ func TestAClearSheetSpriteShowsNothingOfTheFrameAboveIt(t *testing.T) {
 }
 
 func TestATileKeepsItsOwnEdgesAtAnyOffset(t *testing.T) {
-	for _, f := range offsets {
+	for _, f := range offsets() {
 		t.Run(fmt.Sprintf("offset %g", f), func(t *testing.T) {
 			tiles := twod.NewTileset(sheet(twod.Pixelated()), twod.Cell(8, 8))
 			white := twod.NewTileMap(
