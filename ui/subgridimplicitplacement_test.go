@@ -1,0 +1,36 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+// Items of a subgrid placed past its tracks hold the cells they were written in while the
+// auto-placement walks: an auto item after three in column 5 of a subgrid of four columns
+// starts a new row in the first column, and the next item in column 5 joins that row, in the
+// last track, as Chrome places WPT's placement-implicit-001.
+func TestAnAutoItemOfASubgridWalksPastItsDefiniteItems(t *testing.T) {
+	sheet := ui.CSS(`.g { display: inline-grid; grid-auto-columns: 15px }
+.s { display: grid; grid-template-columns: subgrid; grid-column: 3 / span 4; grid-auto-rows: 8px }`)
+	x := func(style string) *ui.Node { return ui.Div(ui.Style(style)) }
+	items := []*ui.Node{x("grid-column: 5"), x("grid-column: 5"), x("grid-column: 5"), x(""), x("grid-column: 5")}
+	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
+	d := ui.NewDocument(sheet)
+	d.Body().Append(ui.Div(ui.Class("g"), subgrid))
+	d.Layout(geom.V2(800, 600))
+
+	want := []geom.Vec2{geom.V2(45, 0), geom.V2(45, 8), geom.V2(45, 16), geom.V2(0, 24), geom.V2(45, 24)}
+	top, ok := d.BoxesOf(subgrid)
+	require.True(t, ok)
+	for i, item := range items {
+		got, _ := d.BoxesOf(item)
+		at := geom.V2(got.Border.X-top.Border.X, got.Border.Y-top.Border.Y)
+		assert.Equal(t, want[i], at, "item %d", i)
+	}
+	assert.InDelta(t, 32, top.Border.H, 0.01, "four rows")
+}
