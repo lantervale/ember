@@ -122,8 +122,8 @@ type Picture struct {
 	// document's; hasBackground when the root gives one.
 	background    color.NRGBA
 	hasBackground bool
-	unsupported         []string
-	currentColor        color.NRGBA
+	unsupported   []string
+	currentColor  color.NRGBA
 	// transform is the root's, about the viewport's centre in CSS pixels.
 	transform Matrix
 	nesting   int
