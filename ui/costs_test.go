@@ -1,10 +1,16 @@
 package ui_test
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
+	"image"
+	"image/png"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/platform"
@@ -42,4 +48,61 @@ func TestTheCostsAreThoseOfTheLastFrameAlone(t *testing.T) {
 	still := doc.Costs()
 	assert.Less(t, still.Style, first.Style, "a frame where nothing changed styles nothing again")
 	assert.Less(t, still.Layout, first.Layout, "and lays nothing out again")
+}
+
+func TestAFrameCountsTheElementsItRestyledAndTheBoxesItLaidOut(t *testing.T) {
+	w, doc := costedPage()
+	w.RunFrames(1)
+	first := doc.Costs()
+	assert.GreaterOrEqual(t, first.Restyled, 300, "every line, styled the first time")
+	assert.GreaterOrEqual(t, first.LaidOut, 300)
+
+	w.RunFrames(2)
+	still := doc.Costs()
+	assert.Zero(t, still.Restyled, "a frame where nothing changed restyles nothing")
+	assert.Zero(t, still.LaidOut)
+
+	doc.Body().Children()[0].SetStyle("color: red")
+	w.RunFrames(1)
+	changed := doc.Costs()
+	assert.Positive(t, changed.Restyled)
+	assert.Less(t, changed.Restyled, 300, "the line changed and what inherits from it, not the page")
+}
+
+func TestAFrameCountsThePicturesThatArrivedInIt(t *testing.T) {
+	var file bytes.Buffer
+	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 4, 4))))
+	win := platform.NewWindow(platform.Size(400, 300))
+	doc := ui.NewDocument(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
+	doc.Body().Append(ui.Img(ui.Attr("src", "dot.png")))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+
+	arrived := 0
+	until := time.Now().Add(5 * time.Second)
+	for arrived == 0 && time.Now().Before(until) {
+		w.RunFrames(1)
+		arrived += doc.Costs().Pictures
+	}
+	assert.Equal(t, 1, arrived)
+	w.RunFrames(2)
+	assert.Zero(t, doc.Costs().Pictures, "and none after")
+}
+
+func TestAPictureDecodedOnTheFrameCountsItsTime(t *testing.T) {
+	var file bytes.Buffer
+	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 256, 256))))
+	address := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
+	win := platform.NewWindow(platform.Size(400, 300))
+	doc := ui.NewDocument()
+	doc.Body().Append(ui.Img(ui.Attr("src", address)))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+
+	w.RunFrames(1)
+	costs := doc.Costs()
+	assert.Equal(t, 1, costs.Pictures)
+	assert.Positive(t, costs.Decode, "a data: picture is decoded on the frame")
+	w.RunFrames(1)
+	assert.Zero(t, doc.Costs().Decode, "once")
 }

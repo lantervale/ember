@@ -477,6 +477,7 @@ func (d *Document) Layout(size geom.Vec2) {
 func (d *Document) lay(size geom.Vec2) {
 	d.tree = layout.Layout(d.html, size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
 		layout.ImplicitAnchors(d.implicitAnchor))
+	d.costs.now.LaidOut += len(d.tree.Written)
 	d.landFonts()
 	for _, n := range d.tree.Dropped {
 		if d.inDocument(n) {
