@@ -224,6 +224,9 @@ func fetched(url string, fetch ImageFetcher) fetchedImage {
 	}
 	format, shapes := vectorFormatOf(url, data)
 	if !shapes {
+		if got.err = oversized(data); got.err != nil {
+			return got
+		}
 		if got.anim, got.err = animated.Decode(data); got.anim == nil && got.err == nil {
 			got.img, _, got.err = image.Decode(bytes.NewReader(data))
 		}
@@ -345,6 +348,10 @@ func (d *Document) decoded(url string, b []byte) *twod.Texture {
 			return nil
 		}
 		d.keepVector(url, pic, format.undrawn(url, pic), false)
+		return nil
+	}
+	if err := oversized(b); err != nil {
+		d.warn(fmt.Errorf("ui: image %s: %w", url, err))
 		return nil
 	}
 	anim, err := animated.Decode(b)
