@@ -745,6 +745,11 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 		it.flexBasis = fmax(it.flexBasis, pbMain)
 		it.innerFlexBasis = it.flexBasis - pbMain
 		pbSums := it.padding.add(it.border).sum()
+		if crossIsDefinite && d.main() == vertical {
+			it.minSize, it.maxSize = t.heightLimitsAt(it.node, it.minSize, it.maxSize, childParent, ckd.w)
+			tMin = it.minSize.withAspectRatio(it.aspectRatio)
+			tMax = it.maxSize.withAspectRatio(it.aspectRatio)
+		}
 		explicitMin := it.minSize.get(d.main())
 		compressed := it.compressed.get(d.main())
 		styleMinMain := it.minSize.or(automaticMinSize(it.overflow)).get(d.main())
