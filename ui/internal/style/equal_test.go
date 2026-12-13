@@ -32,7 +32,6 @@ func TestEveryFieldOfAStyleCounts(t *testing.T) {
 			n := 0
 			change(t, reflect.ValueOf(b).Elem(), "Computed", func(path string) {
 				n++
-				require.False(t, reflect.DeepEqual(a, b), "%s: not a change", path)
 				assert.False(t, a.Equal(b), "%s is not compared", path)
 				assert.False(t, b.Equal(a), "%s is not compared, the other way", path)
 			})
@@ -182,6 +181,7 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 	old := reflect.New(v.Type()).Elem()
 	old.Set(v)
 	try := func(what string, to reflect.Value) {
+		require.False(t, reflect.DeepEqual(old.Interface(), to.Interface()), "%s%s: not a change", path, what)
 		v.Set(to)
 		changed(path + what)
 		v.Set(old)
