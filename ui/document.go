@@ -475,7 +475,7 @@ func (d *Document) Layout(size geom.Vec2) {
 // showing. A node moved to another Document is that one's to place.
 func (d *Document) lay(size geom.Vec2) {
 	d.tree = layout.Layout(d.html, size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
-		layout.ImplicitAnchors(d.implicitAnchor))
+		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
 	d.costs.now.LaidOut += len(d.tree.Written)
 	d.landFonts()
 	for _, n := range d.tree.Dropped {
