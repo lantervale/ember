@@ -123,6 +123,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | a scrollbar button without `display: block` | no button, as Chrome on macOS, where Chrome on Linux and Windows shows a back button at the start and a forward one at the end |
 | `scrollbar-color`'s bars at rest, their track, and Chrome's classic system bars | ui draws its overlay thumbs in the first colour whether or not the box scrolls, and no track, where Chrome on macOS shows its overlay bars only while the box scrolls, its track on hover, and Chrome on Linux and Windows (whose overlay bars the comparisons turn on) its classic bars in a gutter |
 | a block `::before` or `::after` in a checkbox or a radio | centred in the box with its other content, where Chrome starts it at the top |
+| `::checkmark` of a checkbox or a radio, `::scroll-marker` and `::scroll-marker-group` of a scroll container | not styled: `getComputedStyle(el, "::checkmark")` reads nothing, where Chrome styles and animates the mark, and lays out a marker for each scroll target |
 
 ### Lists and counters
 
@@ -289,11 +290,13 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | Missing | Today |
 |---|---|
 | a computed angle or length read through Typed OM at its full precision (`offset-rotate: 3.14rad` → 179.9087476710785) | read from the computed text, six significant digits (179.909) |
+| a computed value before `getComputedStyle` resolves it (`transform: translate(50%, 50%)`, an inset `auto` under `position-area`, a one-value `background-size`) | not given: ui hands a page the resolved value only, so light's `computedStyleMap()` reads a matrix, pixels and two values, where Chrome's reads the computed value |
 | `ex`, `ch` and the font's other units in a media query's length | measured in ui's initial font (Go, 16px), where Chrome measures in its default font (Times on macOS): a bound between the two is answered otherwise |
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
+| `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |
 
 ### Filters, blending and opacity
 
@@ -322,6 +325,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |
 | a 3D transform: `transform`'s 3D functions, `perspective`, `perspective-origin`, a 3D `translate`, `rotate` or `scale` | kept, computed, interpolated and read back as Chrome's, drawn flattened: no depth and no perspective ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
 | `backface-visibility: hidden` | computed, never drawn: a box turned away is drawn as its front, where Chrome hides it; 3D transforms are drawn flattened ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md)) |
+| `transform-style` | not a property ui knows: absent from `style` and from `CSS.supports`, where Chrome computes `flat` or `preserve-3d`; 3D transforms are drawn flattened either way |
 | a gradient's transition hint (a lone position between two colour stops) | read and kept, drawn as if it were not there: the colours mix evenly between the stops |
 | `clip-path: url(#id)` naming an SVG `clipPath` of `clipPathUnits="objectBoundingBox"`, a `transform` in or on the `clipPath`, children other than `path`, `rect`, `circle`, `ellipse` and `polygon` (`text`, `use`, a `g`'s own transform), or a `clipPath` a script changes after the clipped element was styled | the first clips nothing, transforms are ignored, the other children are left out, and a change is seen only when the clipped element is styled again; a `clipPath` of user-space units clips by its paths, rects, circles, ellipses and polygons as Chrome's |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
@@ -368,6 +372,10 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | the arrows and Space with nothing focused on a Document without `ScrollingViewport()` | left to the game, where Chrome scrolls ([decision 0169](../99-decisions/0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md)) |
 | `overscroll-behavior` on a touch's scroll, `overscroll-behavior: none`'s bounce | ui scrolls by no touch and bounces nothing: `contain` and `none` stop the chain alike |
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
+| a snap area under a `transform` | snapped to where layout put it, where Chrome snaps to the box as transformed |
+| a snap container laid out again | stays at its offset, where Chrome snaps again to its focused area, else to its `:target` one, where the new layout put it |
+| the snap events `scrollsnapchanging` and `scrollsnapchange` (CSS Scroll Snap 2) | not fired, and `onscrollsnapchanging` not an attribute of an element |
+| a positioned box in an `opacity` group (a stacking context that is not its containing block) inside a scroller | drawn over the scroller's bars, where Chrome draws the bars over it |
 | an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
 
 ### Custom properties, functions and queries
@@ -382,7 +390,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
-| the attr() taint of a value: a `url()` chosen by an `if()` or `@container` condition that reads a custom property set from `attr()`, or animated from one, is invalid in Chrome (CSS Values 5, attr() security) | fetched, as any other; a `style()` range query holds or not on the value, taint unseen |
+| the attr() taint of a value (CSS Values 5, attr() security): a `url()` or `image()` substituted from `attr()` (`background-image: attr(data-foo type(<url>))`, `image(attr(data-foo))`, `attr(data-foo type(*))` holding one), through a custom property's `var()` too, or chosen by an `if()` or `@container` condition that reads such a property, or animated from one, is invalid in Chrome | fetched, as any other; a `style()` range query holds or not on the value, taint unseen |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
 ## Windows
