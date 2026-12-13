@@ -58,7 +58,7 @@ The GPU is timed only while the profiler shows, one frame in 30, and its times a
 - `Stats().Record(name, d)` records a span of the game's own, smoothed like the rest; `Recorded()` lists them.
 - `Stats().Count(name)` adds one to a running counter; `Counted()` lists them, and the profiler shows them under `counted`.
 - `Stats().TimeGPU(true)` times the GPU's passes every frame, as `EMBER_STATS` does, until `TimeGPU(false)`: a profiler turns it on while it records and reads them back from `Recorded()`, named `gpu` and the pass.
-- A ui `Document`'s `Costs()` is what its last frame spent of the CPU styling, laying out and painting it, replays included; what a host made it do between two frames, a layout a script asked for, counts in the frame after.
+- A ui `Document`'s `Costs()` is what its last frame spent of the CPU styling, laying out and painting it, replays included; what a host made it do between two frames, a layout a script asked for, counts in the frame after. It counts the elements the frame restyled (`Restyled`), the boxes it laid out anew (`LaidOut`) and the pictures that arrived (`Pictures`), and the time it decoded pictures itself (`Decode`: a `data:` address or the Document's own files; a fetched picture is decoded beside the frames).
 
 ## How sprites share draw calls
 
