@@ -180,3 +180,44 @@ func TestAFormatCharacterTheFaceLacksDrawsAsNothingInNoRoom(t *testing.T) {
 		assert.Empty(t, rects, "U+%04X draws nothing, where a '?' stood", r)
 	}
 }
+
+// turnedQuad is the one glyph quad of "l" drawn on a line turned a
+// quarter clockwise, as a vertical-rl line is, its frame's origin at
+// origin on the page: the quad's left and right edges on the page, and
+// its atlas UVs.
+func turnedQuad(t *testing.T, origin geom.Vec2) (float32, float32, geom.Vec4) {
+	t.Helper()
+	var c List
+	c.SetTransform(geom.Transform2D{X: geom.V2(0, 1), Y: geom.V2(-1, 0), Origin: origin})
+	c.Text(geom.V2(0, 0), "l", Style{Size: 16, Baseline: true})
+	require.Len(t, c.Vertices, 4)
+
+	left, right := c.Vertices[0].Pos.X, c.Vertices[0].Pos.X
+	for _, v := range c.Vertices[1:] {
+		left = min(left, v.Pos.X)
+		right = max(right, v.Pos.X)
+	}
+	_, uvs := quads(&c)
+
+	return left, right, uvs[0]
+}
+
+func TestATurnedGlyphSitsOnTheDeviceGridAcrossItsLine(t *testing.T) {
+	for _, x := range []float32{100, 100.3, 100.125, 217.4} {
+		left, right, _ := turnedQuad(t, geom.V2(x, 20))
+
+		assert.InDelta(t, math.Round(float64(left*oversample)), left*oversample, 1e-3, "left at %v", x)
+		assert.InDelta(t, math.Round(float64(right*oversample)), right*oversample, 1e-3, "right at %v", x)
+	}
+}
+
+func TestATurnedGlyphIsRasterizedAtThePhaseAcrossItsLine(t *testing.T) {
+	left0, _, uv0 := turnedQuad(t, geom.V2(100, 20))
+	leftq, _, uvq := turnedQuad(t, geom.V2(100.125, 20))
+	left1, _, uv1 := turnedQuad(t, geom.V2(100.5, 20))
+
+	assert.NotEqual(t, uv0, uvq, "a quarter of an atlas pixel across: its own raster")
+	assert.Equal(t, uv0, uv1, "a whole device pixel across: the same raster")
+	assert.InDelta(t, left0+0.5, left1, 1e-4, "moved by that pixel")
+	assert.True(t, leftq == left0 || leftq == left1, "the phase is in the raster, the quad stays on the grid")
+}
