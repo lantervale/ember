@@ -308,23 +308,26 @@ func (d *Document) ScrollBy(n *Node, by geom.Vec2) {
 }
 
 func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
+	var b *box.Box
 	if d.tree != nil {
 		layout.Refresh(d.tree, d.html)
-		if b := d.scroller(n); b != nil {
-			if !scrollsByScript(b) {
-				return
-			}
-			kind := snapEnd
-			if relative {
-				kind = snapAhead
-			}
-			d.scrollBoxTo(b, off, kind, snapStyle(b).Snap.Smooth, relative)
-			layout.Refresh(d.tree, d.html)
-			return
-		}
+		b = d.scroller(n)
 	}
-	dom.Data(n).Scroll = off
-	d.scrolled = true
+	if b == nil {
+		dom.Data(n).Scroll = off
+		d.scrolled = true
+		return
+	}
+	if !scrollsByScript(b) {
+		return
+	}
+
+	kind := snapEnd
+	if relative {
+		kind = snapAhead
+	}
+	d.scrollBoxTo(b, off, kind, snapStyle(b).Snap.Smooth, relative)
+	layout.Refresh(d.tree, d.html)
 }
 
 // scrollsByScript reports whether a script's scrollTo moves b: a
