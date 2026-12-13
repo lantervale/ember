@@ -381,12 +381,41 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: &t.env,
 		root: root == n, node: n, flow: casc.flow}
 	x.customs(casc)
+	if over := shownCustoms(x.c, dom.Data(n).Shown); len(over) > 0 {
+		x.over = over
+		x.customs(casc)
+	}
 	x.em, x.sized, x.lined = c.Font.Size, true, true
 
 	out, inherited := valuesOf(x, casc, names)
 	t.inherit(above, inherited, out)
 	t.moved(n, names, out)
 	return out
+}
+
+// shownCustoms are the custom properties shown, the style n shows,
+// holds otherwise than c, its declarations' style: as its animations
+// and transitions move them, so the longhands reading them read what is
+// shown.
+func shownCustoms(c, shown *style.Computed) []override {
+	if shown == nil {
+		return nil
+	}
+	var over []override
+	for name, text := range shown.Vars {
+		tainted := shown.Tainted[name]
+		have, ok := c.Vars[name]
+		if ok && have == text && c.Tainted[name] == tainted {
+			continue
+		}
+		over = append(over, override{index: -1, custom: name, text: text, tainted: tainted})
+	}
+	for name := range c.Vars {
+		if _, ok := shown.Vars[name]; !ok {
+			over = append(over, override{index: -1, custom: name, unset: true})
+		}
+	}
+	return over
 }
 
 // PseudoValue is ComputedValue for n's pseudo-element pseudo, named

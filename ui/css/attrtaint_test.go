@@ -178,3 +178,36 @@ button.on.tainted { --n: min(attr(data-secret type(<number>)), 4096) }`)
 	assert.Equal(t, "4096", shown(b).Vars["--n"], "the same number")
 	assert.Equal(t, 0, images(b), "now tainted")
 }
+
+func TestAttrTaintLeavesContainerQueriesAlone(t *testing.T) {
+	s := sheet(t, `
+.c { container-type: normal; --state: attr(data-state); --len: attr(data-len type(<length>)) }
+@container style(--state: "good") { .a { background-image: url(a.png) } }
+@container style(--len >= 40px) { .b { background-image: url(b.png) } }`)
+	a, b := el(dom.Div, "", "a"), el(dom.Div, "", "b")
+	c := el(dom.Div, "", "c")
+	c.SetAttr("data-state", "good")
+	c.SetAttr("data-len", "42px")
+	c.Append(a, b)
+	Compute(page(c), []*Sheet{s})
+
+	assert.Equal(t, 1, images(a), "a rule a tainted condition picks is no substitution: Chrome fetches its url")
+	assert.Equal(t, 1, images(b), "a range query alike")
+}
+
+func TestAttrTaintHoldsThroughADiscreteTransition(t *testing.T) {
+	b := el(dom.Button, "b")
+	b.SetAttr("data-leak", `url("private")`)
+	root := page(b)
+	sheets := []*Sheet{sheet(t, `
+button { --w: attr(data-leak type(<url>)); background-image: var(--w); transition: --w 100s allow-discrete }
+button.go { --w: url("data:,harmless") }`)}
+	tr := NewTransitions()
+	tr.Compute(root, sheets)
+	b.AddClass("go")
+	tr.Compute(root, sheets)
+
+	assert.Equal(t, 0, images(b), "the first half shows the tainted start")
+	text, _ := tr.ComputedValue(b, "background-image")
+	assert.Equal(t, "none", text, "and reads so")
+}
