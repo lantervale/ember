@@ -73,3 +73,23 @@ func TestAFetchedPictureIsTurnedByItsExifOrientation(t *testing.T) {
 
 	assert.Equal(t, geom.V2(30, 40), geom.V2(photo.Box().W, photo.Box().H), "laid out upright once it lands")
 }
+
+func TestImageOrientationNoneShowsAPictureAsStored(t *testing.T) {
+	files := fstest.MapFS{
+		"s.css":     {Data: []byte("img.stored { image-orientation: none }")},
+		"photo.png": {Data: turnedPNG(t, 40, 30)},
+	}
+	upright := Img(Attr("src", "photo.png"))
+	stored := Img(Attr("src", "photo.png"), Class("stored"))
+	d := NewDocument(Stylesheet(files, "s.css"))
+	d.Body().Append(upright, stored)
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(d)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+
+	assert.Equal(t, geom.V2(30, 40), geom.V2(upright.Box().W, upright.Box().H), "from-image, the default")
+	assert.Equal(t, geom.V2(40, 30), geom.V2(stored.Box().W, stored.Box().H), "none: as its pixels are stored")
+	assert.Equal(t, 6, d.ImageOrientation("photo.png"))
+	assert.Equal(t, 1, d.ImageOrientation("missing.png"))
+}

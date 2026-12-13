@@ -172,3 +172,17 @@ func TestAQuarterTurnSwapsThePicturesSides(t *testing.T) {
 		}
 	}
 }
+
+func TestStoredTurnsAnUprightPictureBack(t *testing.T) {
+	img := quad()
+	for o := 1; o <= 8; o++ {
+		back := exif.Turn(exif.Turn(img, o), exif.Stored(o))
+		assert.Equal(t, img.Bounds(), back.Bounds(), "orientation %d", o)
+		for _, at := range []image.Point{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
+			r, g, b, a := back.At(at.X, at.Y).RGBA()
+			want := img.NRGBAAt(at.X, at.Y)
+			got := color.NRGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(b >> 8), A: uint8(a >> 8)}
+			assert.Equal(t, want, got, "orientation %d at %v", o, at)
+		}
+	}
+}

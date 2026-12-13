@@ -527,6 +527,13 @@ func (i Intrinsic) Natural(area geom.Vec2) geom.Vec2 {
 	return area
 }
 
+// OrientedImages is Images that know the EXIF orientation each picture
+// of pixels was turned upright by, 1 for none: a picture shown with
+// image-orientation: none is laid out as its pixels are stored.
+type OrientedImages interface {
+	ImageOrientation(url string) int
+}
+
 // IntrinsicImages is Images some of whose pictures don't ask for a size
 // of pixels: ok is false for a picture that does, sized by ImageSize.
 type IntrinsicImages interface {

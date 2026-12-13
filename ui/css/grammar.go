@@ -681,6 +681,7 @@ var checks = map[string]check{
 	"clip":                  checkClip,
 	"text-shadow":           checkTextShadow,
 	"image-rendering":       single(words("auto", "pixelated")),
+	"image-orientation":     single(words("from-image", "none")),
 	"accent-color":          single(either(words("auto"), colorTerm)),
 	"caret-color":           single(either(words("auto"), colorTerm)),
 	"object-fit":            single(words("fill", "contain", "cover", "none", "scale-down")),

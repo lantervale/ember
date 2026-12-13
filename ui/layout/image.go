@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/exif"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -66,6 +67,9 @@ func pictureOf(e *dom.Node, st *style.Computed, images box.Images, fonts box.Fon
 		}
 	}
 	if s, found := images.ImageSize(src); found {
+		if asStored(images, src, st) {
+			s.X, s.Y = s.Y, s.X
+		}
 		return size{s.X / density, s.Y / density}, box.Intrinsic{}, false
 	}
 	shape := box.Intrinsic{Ratio: attributeRatio(e)}
@@ -82,6 +86,18 @@ func pictureOf(e *dom.Node, st *style.Computed, images box.Images, fonts box.Fon
 		return size{w, max(brokenIcon, m.Ascent+m.Descent+m.LineGap)}, shape, false
 	}
 	return size{}, shape, false
+}
+
+// asStored reports a picture shown as its pixels are stored, st's
+// image-orientation none, whose sides its EXIF orientation swapped when
+// Images turned it upright.
+func asStored(images box.Images, src string, st *style.Computed) bool {
+	oriented, ok := images.(box.OrientedImages)
+	if !ok || st.ImageOrientation != style.OrientNone {
+		return false
+	}
+
+	return exif.Swaps(oriented.ImageOrientation(src))
 }
 
 // attributeRatio is the proportions the width and height attributes of an img give it

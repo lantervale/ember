@@ -285,6 +285,7 @@ func (l *Look) equal(o *Look) bool {
 		l.OffsetRotate == o.OffsetRotate &&
 		l.Clip == o.Clip &&
 		l.ImageRendering == o.ImageRendering &&
+		l.ImageOrientation == o.ImageOrientation &&
 		l.ObjectFit == o.ObjectFit &&
 		l.ObjectPosition == o.ObjectPosition &&
 		l.BorderColor == o.BorderColor &&

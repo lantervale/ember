@@ -2662,6 +2662,8 @@ var props = func() map[string]prop {
 		"text-underline-position": field(
 			func(c *style.Computed) *style.UnderlinePosition { return &c.UnderlinePosition }, underlinePosition,
 			flips[style.UnderlinePosition]()),
+		"image-orientation": keyword(func(c *style.Computed) *style.ImageOrientation { return &c.ImageOrientation },
+			map[string]style.ImageOrientation{"from-image": style.OrientFromImage, "none": style.OrientNone}),
 		"image-rendering": keyword(func(c *style.Computed) *style.ImageRendering { return &c.ImageRendering },
 			map[string]style.ImageRendering{"auto": style.RenderAuto, "pixelated": style.RenderPixelated}),
 		"accent-color": autoColor(func(c *style.Computed) (*color.Color, *bool) { return &c.AccentColor, &c.AccentAuto }),

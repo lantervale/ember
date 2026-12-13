@@ -166,6 +166,20 @@ func orientationIn(tiff []byte) int {
 	return Upright
 }
 
+// Stored is the orientation that turns a picture shown upright by
+// orientation back to its pixels as stored: a quarter turn the other way,
+// any other its own.
+func Stored(orientation int) int {
+	switch orientation {
+	case 6:
+		return 8
+	case 8:
+		return 6
+	}
+
+	return orientation
+}
+
 // Swaps reports an orientation shown with the picture's width and height
 // swapped: a quarter turn, or a transposition.
 func Swaps(orientation int) bool { return orientation >= 5 && orientation <= 8 }
