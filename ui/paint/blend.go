@@ -122,7 +122,10 @@ func (p *painter) endGroup(g *grouping, c *clip) {
 
 // backdropFilter shows back, what e's group drew under it, through st's
 // backdrop filters in e's border box, rounded as its background is: its
-// edges mirrored where a blur reaches past the box, as Chrome's are.
+// edges mirrored where a blur reaches past the box, as Chrome's are. The
+// part under the box is cut out of back first, so the filters cost what
+// the box covers; a url() filter's graph may read further and keeps it
+// whole.
 func (p *painter) backdropFilter(on Pictures, e entry, st *style.Computed, back *twod.Picture) {
 	if back == nil {
 		return
@@ -130,6 +133,14 @@ func (p *painter) backdropFilter(on Pictures, e entry, st *style.Computed, back 
 	xf := p.s.Transform()
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	box := boundsIn(xf, r)
+	if !urlFilters(st.BackdropFilters) {
+		// The filters read inside the box alone, a blur mirrored at its
+		// edges: they run over the part of the backdrop under it, not
+		// over the whole window (#637).
+		if back = on.CropPicture(back, box); back == nil {
+			return
+		}
+	}
 	at := back.Rect()
 	at.W, at.H = max(at.W, 1e-3), max(at.H, 1e-3)
 	edges := geom.Vec4{
