@@ -2686,8 +2686,14 @@ var props = func() map[string]prop {
 			map[string]style.ImageOrientation{"from-image": style.OrientFromImage, "none": style.OrientNone}),
 		"image-rendering": keyword(func(c *style.Computed) *style.ImageRendering { return &c.ImageRendering },
 			map[string]style.ImageRendering{"auto": style.RenderAuto, "pixelated": style.RenderPixelated}),
-		"accent-color": autoColor(func(c *style.Computed) (*color.Color, *bool) { return &c.AccentColor, &c.AccentAuto }),
-		"caret-color":  autoColor(func(c *style.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto }),
+		"accent-color": autoColor(
+			style.AccentCurrent,
+			func(c *style.Computed) (*color.Color, *bool) { return &c.AccentColor, &c.AccentAuto },
+		),
+		"caret-color": autoColor(
+			style.CaretCurrent,
+			func(c *style.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
+		),
 
 		"-webkit-text-fill-color": textFill(),
 
@@ -2891,8 +2897,6 @@ func followFilterColor(filters []style.Filter, c color.Color) []style.Filter {
 	return out
 }
 
-// autoColor is a colour whose auto (and currentColor) follow the element's own
-// color, inherited as the keyword.
 // scrollbarGutter is scrollbar-gutter: stable, and both-edges beside it.
 func scrollbarGutter() prop {
 	return prop{
@@ -2927,15 +2931,20 @@ func scrollbarColor() prop {
 	}
 }
 
-func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
+// autoColor is a colour whose auto and currentColor, marked by f, follow
+// the element's own color, each inherited as the keyword; currentColor
+// interpolates, auto doesn't.
+func autoColor(f style.CurrentColorFields, get func(*style.Computed) (*color.Color, *bool)) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			c, auto := get(x.c)
 			*auto = isWord(v[0], "auto")
+			x.c.CurrentColor &^= f
 			switch {
 			case *auto:
 			case isWord(v[0], kwCurrentColor):
 				*c = x.c.Color
+				x.c.CurrentColor |= f
 			default:
 				*c = x.linear(v[0], x.c.Color)
 			}
@@ -2944,8 +2953,9 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 			dc, da := get(dst)
 			sc, sa := get(src)
 			*dc, *da = *sc, *sa
+			dst.CurrentColor = dst.CurrentColor&^f | src.CurrentColor&f
 		},
-		anim: anim{kind: interpolated,
+		anim: anim{kind: interpolated, current: f,
 			lerp: func(dst, a, b *style.Computed, t float32) bool {
 				ca, aa := get(a)
 				cb, ab := get(b)
@@ -2954,12 +2964,18 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 				}
 				dc, da := get(dst)
 				*dc, *da = lerpColor(*ca, *cb, t), false
+				dst.CurrentColor &^= f
 				return true
 			},
 			equal: func(a, b *style.Computed) bool {
 				ca, aa := get(a)
 				cb, ab := get(b)
-				return *aa == *ab && (*aa || *ca == *cb)
+				currentA := a.CurrentColor&f != 0
+				currentB := b.CurrentColor&f != 0
+				if *aa != *ab || currentA != currentB {
+					return false
+				}
+				return *aa || currentA || *ca == *cb
 			},
 			add: func(dst, a, b *style.Computed, _ bool) bool {
 				ca, aa := get(a)
@@ -2969,6 +2985,7 @@ func autoColor(get func(*style.Computed) (*color.Color, *bool)) prop {
 				}
 				dc, da := get(dst)
 				*dc, *da = addColor(*ca, *cb), false
+				dst.CurrentColor &^= f
 				return true
 			},
 		},

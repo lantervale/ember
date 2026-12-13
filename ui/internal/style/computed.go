@@ -2043,6 +2043,8 @@ const (
 	StrokeCurrent
 	RowRuleCurrent
 	EmphasisCurrent
+	CaretCurrent
+	AccentCurrent
 )
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
@@ -2054,6 +2056,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		OutlineCurrent: &s.OutlineColor, DecorationCurrent: &s.TextDecoration.Color,
 		ColumnRuleCurrent: &s.ColumnRuleColor, StrokeCurrent: &s.TextStroke.Color,
 		RowRuleCurrent: &s.RowRuleColor, EmphasisCurrent: &s.EmphasisColor,
+		CaretCurrent: &s.CaretColor, AccentCurrent: &s.AccentColor,
 	} {
 		if s.CurrentColor&f != 0 {
 			*p = c

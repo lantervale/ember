@@ -726,6 +726,29 @@ func TestTextShadowRenderingAccentCaretSelection(t *testing.T) {
 	}
 }
 
+func TestAnInheritedCurrentColorCaretOrAccentFollowsTheChildsColor(t *testing.T) {
+	parent := el(dom.Div, "p")
+	kid := el(dom.Span, "kid")
+	parent.Append(kid)
+	Compute(page(parent), []*Sheet{sheet(t, `
+#p { color: #f00; caret-color: currentColor; accent-color: currentColor; }
+#kid { color: #0f0; }
+`)})
+
+	p := styleOf(parent)
+	k := styleOf(kid)
+
+	if p.CaretColor != hex("#f00") || p.AccentColor != hex("#f00") {
+		t.Errorf("own colour: caret %v, accent %v", p.CaretColor, p.AccentColor)
+	}
+	if k.CaretColor != hex("#0f0") || k.AccentColor != hex("#0f0") {
+		t.Errorf("currentColor is inherited as the keyword, as Chrome: caret %v, accent %v", k.CaretColor, k.AccentColor)
+	}
+	if k.CaretAuto || k.AccentAuto {
+		t.Error("currentColor is no auto: it interpolates")
+	}
+}
+
 // A ::selection takes color and background-color, each inherited from the
 // parent's ::selection on its own, as Chrome's highlight pseudo-elements.
 func TestSelectionTakesColorAndInheritsFromTheParentsSelection(t *testing.T) {
