@@ -128,8 +128,14 @@ func (fx *webgpuEffect) release() {
 }
 
 // runEffect draws eff from src into into, with depth (none for a 2D
-// layer) and sc, and reports whether it ran.
-func (r *webgpu2D) runEffect(e *wgpu.Encoder, eff *render.Effect, src, into, depth *wgpu.Texture, sc effectScene) bool {
+// layer) and sc, timed by span when given, and reports whether it ran.
+func (r *webgpu2D) runEffect(
+	e *wgpu.Encoder,
+	eff *render.Effect,
+	src, into, depth *wgpu.Texture,
+	sc effectScene,
+	span ...wgpu.Span,
+) bool {
 	fx := r.effect(eff)
 	if fx == nil {
 		return false
@@ -154,7 +160,7 @@ func (r *webgpu2D) runEffect(e *wgpu.Encoder, eff *render.Effect, src, into, dep
 		wgpu.BindEntry{Binding: 3, View: depth.View()},
 		wgpu.BindEntry{Binding: 4, Sampler: r.samplers[1][0]},
 		wgpu.BindEntry{Binding: 5, Buffer: fx.buffer, Offset: effectParams, Size: fx.size})
-	pass := e.BeginPass(into.View(), &wgpu.Color{})
+	pass := e.BeginPass(into.View(), &wgpu.Color{}, span...)
 	pass.SetPipeline(pl)
 	pass.SetBindGroup(0, g)
 	pass.Draw(3, 0)
@@ -164,8 +170,9 @@ func (r *webgpu2D) runEffect(e *wgpu.Encoder, eff *render.Effect, src, into, dep
 }
 
 // affect runs p's effects on what t holds, each from one of its textures
-// into the other, leaving the result in t.gpu.
-func (r *webgpu2D) affect(e *wgpu.Encoder, t *passTarget, p *draw.Pass) {
+// into the other, leaving the result in t.gpu, each timed as "effects"
+// and p's name.
+func (r *webgpu2D) affect(e *wgpu.Encoder, t *passTarget, p *draw.Pass, timers *wgpu.Timers) {
 	size := [2]float32{float32(p.Width), float32(p.Height)}
 	for _, eff := range p.Effects {
 		if eff == nil || !eff.Enabled() {
@@ -179,7 +186,8 @@ func (r *webgpu2D) affect(e *wgpu.Encoder, t *passTarget, p *draw.Pass) {
 				wgpu.UsageRenderAttachment|wgpu.UsageTextureBinding|wgpu.UsageCopySrc,
 			)
 		}
-		if r.runEffect(e, eff, t.gpu, t.spare, nil, effectScene{size: size, out: size, time: p.List.Time()}) {
+		scene := effectScene{size: size, out: size, time: p.List.Time()}
+		if r.runEffect(e, eff, t.gpu, t.spare, nil, scene, timers.Span("effects "+p.Name)) {
 			t.gpu, t.spare = t.spare, t.gpu
 		}
 	}

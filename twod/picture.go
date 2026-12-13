@@ -1,6 +1,7 @@
 package twod
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/lantervale/ember/geom"
@@ -68,7 +69,7 @@ func (u *Canvas) BeginPicture() {
 	p.Width, p.Height, p.Screen = max(int(fb.X+0.5), 1), max(int(fb.Y+0.5), 1), screen
 	p.Effects = p.Effects[:0]
 	p.Target.Filter = Linear
-	p.Name = "picture"
+	p.Name = cmp.Or(u.pictureName, "picture")
 	p.List.Reset(u.list.Time())
 	p.List.SnapVertices = u.list.SnapVertices
 	p.List.SetTransform(u.list.Transform())
@@ -77,6 +78,16 @@ func (u *Canvas) BeginPicture() {
 	k.pic = Picture{pass: p, outer: u.list}
 	u.open = append(u.open, &k.pic)
 	u.list = p.List
+}
+
+// NamePictures names the pictures begun from now on, until it is called
+// again, and gives the name there was before, to put back: the name of
+// their passes, under which the GPU's time for each is recorded (as
+// "gpu pass <name>"). "" names them "picture", as at first.
+func (u *Canvas) NamePictures(name string) string {
+	before := u.pictureName
+	u.pictureName = name
+	return before
 }
 
 // EndPicture ends the picture the last BeginPicture began, cut to what was
@@ -98,7 +109,9 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 }
 
 // showing is the pass that shows pic through effects: its own the first
-// time, another drawing its list after.
+// time, another drawing its list after. Through effects, it is named as
+// the pictures are now (NamePictures): what asked for the effects pays
+// for them, as a backdrop filter for the picture under it.
 func (u *Canvas) showing(pic *Picture, effects []*render.Effect) *draw.Pass {
 	p := pic.pass
 	if pic.shown > 0 {
@@ -111,6 +124,9 @@ func (u *Canvas) showing(pic *Picture, effects []*render.Effect) *draw.Pass {
 	}
 	pic.shown++
 	p.Effects = append(p.Effects[:0], effects...)
+	if len(effects) > 0 && u.pictureName != "" {
+		p.Name = u.pictureName
+	}
 	return p
 }
 
