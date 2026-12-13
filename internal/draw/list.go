@@ -1311,11 +1311,19 @@ func (c *List) textScale() float32 {
 // the screen, its glyphs scaled onto it by a hair.
 func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col color.Color, pictures bool, s Style) {
 	px := oversample * grid
+	on := c.lineGrid(px)
 	top := p.Y
 	if s.Baseline {
 		top -= f.ascent / k
 	}
-	y := float32(math.Round(float64((top+f.ascent/k)*px))) / px
+	baseline := float64((top + f.ascent/k) * px)
+	y := float32(math.Round(baseline)) / px
+	across := 0
+	if on.turned {
+		var whole float64
+		whole, across = phased(baseline - on.across)
+		y = float32(whole+on.across) / px
+	}
 	x := p.X
 	shape := geom.Vec4{X: KindText}
 	f.items(text, s.Features, s.RightToLeft, s.round(), func(it item) {
@@ -1337,12 +1345,9 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 			x += f.size/k + s.Tracking
 			return
 		}
-		at := float64((x + it.offset.X/k) * px)
-		whole := math.Floor(at)
-		phase := int(math.Round((at - whole) * phases))
-		if phase == phases {
-			whole, phase = whole+1, 0
-		}
+		at := float64((x+it.offset.X/k)*px) - on.along
+		whole, phase := phased(at)
+		whole += on.along
 		if cg := f.colourItem(it, col); cg.tex != nil {
 			if pictures && s.Stroke == 0 {
 				over := oversample * k
@@ -1361,7 +1366,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 			x += it.advance/k + s.Tracking*float32(it.spaced)
 			return
 		}
-		if gp := f.drawn(it, phase); gp.size.X > 0 {
+		if gp := f.drawn(it, phaseOf(phase, across)); gp.size.X > 0 {
 			c.quad(
 				geom.Rect{
 					X: float32(whole)/px + gp.offset.X/k,
@@ -1377,6 +1382,55 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 		}
 		x += it.advance/k + s.Tracking*float32(it.spaced)
 	})
+}
+
+// phased is at, a position in pixels of the grid, as the pixel a glyph's
+// quad starts on and the phase within it its raster takes, in
+// 1/phases of a pixel.
+func phased(at float64) (float64, int) {
+	whole := math.Floor(at)
+	phase := int(math.Round((at - whole) * phases))
+	if phase == phases {
+		return whole + 1, 0
+	}
+
+	return whole, phase
+}
+
+// lineGrid is where the device grid lies in the frame of a line drawn
+// under c's transform, in pixels of the glyphs' grid: the offset of its
+// pixels along the line and across it from the frame's origin. turned is
+// a frame turned a quarter onto the page, a vertical line's, whose glyphs
+// are rasterized at a phase across the line too, as they are along it,
+// so they stand where a horizontal line's would. Any other frame keeps
+// the grid on its origin.
+type lineGrid struct {
+	along, across float64
+	turned        bool
+}
+
+func (c *List) lineGrid(px float32) lineGrid {
+	t := c.Transform()
+	if t.X.X != 0 || t.Y.Y != 0 || t.Y.X == 0 {
+		return lineGrid{}
+	}
+	perPoint := float64(px / t.Y.Len())
+	along := -sign(t.X.Y) * float64(t.Origin.Y) * perPoint
+	across := -sign(t.Y.X) * float64(t.Origin.X) * perPoint
+
+	return lineGrid{
+		along:  along - math.Floor(along),
+		across: across - math.Floor(across),
+		turned: true,
+	}
+}
+
+func sign(v float32) float64 {
+	if v < 0 {
+		return -1
+	}
+
+	return 1
 }
 
 // Extent is the rectangle around everything drawn on c, false when

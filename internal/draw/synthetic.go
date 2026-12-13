@@ -29,11 +29,16 @@ func fakeBold(size float32) float32 {
 // round its outline, to grow it on every side.
 const boldRing = 16
 
-// synthetic rasterizes glyph idx of source face at x, a fraction of a
-// pixel to the right, at l's instance of a variable font, slanted and
-// grown as l has it: the glyph's rectangle about the origin and its
-// coverage from (0, 0).
-func (f *Font) synthetic(face int, idx sfnt.GlyphIndex, x fixed.Int26_6, l Look) (image.Rectangle, *image.Alpha, bool) {
+// synthetic rasterizes glyph idx of source face at dot, a fraction of a
+// pixel to the right and down, at l's instance of a variable font,
+// slanted and grown as l has it: the glyph's rectangle about the origin
+// and its coverage from (0, 0).
+func (f *Font) synthetic(
+	face int,
+	idx sfnt.GlyphIndex,
+	dot fixed.Point26_6,
+	l Look,
+) (image.Rectangle, *image.Alpha, bool) {
 	size := f.size * l.scale()
 	ppem := fixed.Int26_6(math.Round(float64(size * oversample * 64)))
 	var segs sfnt.Segments
@@ -47,11 +52,11 @@ func (f *Font) synthetic(face int, idx sfnt.GlyphIndex, x fixed.Int26_6, l Look)
 		return image.Rectangle{}, nil, false
 	}
 	pt := func(p fixed.Point26_6) [2]float32 {
-		px, py := float32(p.X+x)/64, float32(p.Y)/64
+		px, py := float32(p.X+dot.X)/64, float32(p.Y)/64
 		if l.Oblique {
 			px -= obliqueSkew * py
 		}
-		return [2]float32{px, py}
+		return [2]float32{px, py + float32(dot.Y)/64}
 	}
 	var r, half float32
 	switch {

@@ -350,8 +350,16 @@ type glyph struct {
 
 // phases is how many horizontal positions within an atlas pixel a glyph
 // is rasterized at, so text keeps its exact advances yet each glyph is
-// drawn 1:1 on whole pixels.
+// drawn 1:1 on whole pixels. A glyph turned onto a vertical line is
+// rasterized at as many positions across it too: a phase is the one
+// along, plus phases times the one across (phaseOf).
 const phases = 4
+
+// phaseOf is the phase of a raster along and across its line, each in
+// 1/phases of an atlas pixel.
+func phaseOf(along, across int) int {
+	return along + phases*across
+}
 
 // glyphKey is a rune rasterized at a phase, in 1/phases of a pixel.
 type glyphKey struct {
@@ -527,24 +535,28 @@ func (f *Font) ownAdvance(r rune) (float32, bool) {
 // glyph is r's glyph at phase 0: its advance and face.
 func (f *Font) glyph(r rune) glyph { return f.glyphAt(r, 0) }
 
-// glyphAt is r's glyph rasterized phase/phases of a pixel to the right,
-// from the first face that has it, the first time it is asked for; '?'
-// when none has it. Its advance is the font's, unrounded.
+// glyphAt is r's glyph rasterized at phase (phaseOf) of a pixel to the
+// right and down, from the first face that has it, the first time it is
+// asked for; '?' when none has it. Its advance is the font's, unrounded.
+// An ASCII glyph on a horizontal line is kept outside the map.
 func (f *Font) glyphAt(r rune, phase int) glyph {
-	if r >= 0 && r < 128 {
+	listed := r >= 0 && r < 128 && phase < phases
+	if listed {
 		if g := f.ascii[int(r)*phases+phase]; g.ready {
 			return g
 		}
 	} else if g, ok := f.glyphs[glyphKey{r, phase}]; ok {
 		return g
 	}
+
 	g := f.raster(r, phase)
 	g.ready = true
-	if r >= 0 && r < 128 {
+	if listed {
 		f.ascii[int(r)*phases+phase] = g
 	} else {
 		f.glyphs[glyphKey{r, phase}] = g
 	}
+
 	return g
 }
 
@@ -581,15 +593,18 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 	if len(f.hidden) > 0 && Covers(f.hidden, r) {
 		return g
 	}
-	x := fixed.Int26_6(phase * 64 / phases) //nolint:gosec // phase < phases, so at most 64
+	dot := fixed.Point26_6{
+		X: fixed.Int26_6(phase % phases * 64 / phases),
+		Y: fixed.Int26_6(phase / phases * 64 / phases), //nolint:gosec // under 64
+	}
 	var dr image.Rectangle
 	var mask image.Image
 	var mp image.Point
 	var ok bool
 	if l := f.looks[face]; l.Bold || l.Oblique || l.varied() != nil || r < 0 || f.stroke > 0 {
-		dr, mask, ok = f.synthetic(face, idx, x, l)
+		dr, mask, ok = f.synthetic(face, idx, dot, l)
 	} else {
-		dr, mask, mp, _, ok = f.faces[face].Glyph(fixed.Point26_6{X: x}, r)
+		dr, mask, mp, _, ok = f.faces[face].Glyph(dot, r)
 	}
 	if ok && !dr.Empty() {
 		dst, room := f.place(dr.Dx()+2, dr.Dy()+2)
