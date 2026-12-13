@@ -47,6 +47,7 @@ func TestNestedRulesAreReadRelativeToTheirRule(t *testing.T) {
 		{".a { span:first-child { color: blue } }", []string{".a {}", ".a span:first-child {color: blue}"}},
 		{".a { --x: { b: c }; color: red }", []string{".a {--x: { b: c }; color: red}"}},
 		{"& .j { color: red }", []string{":scope .j {color: red}"}},
+		{"& .j, .k { color: red }", []string{":scope .j, .k {color: red}"}},
 		{".a { &::before { content: 'x' } }", []string{".a {}", ".a::before {content: \"x\"}"}},
 	}
 	for _, c := range cases {
@@ -54,6 +55,19 @@ func TestNestedRulesAreReadRelativeToTheirRule(t *testing.T) {
 		if got := selectorsOf(s); strings.Join(got, " | ") != strings.Join(c.want, " | ") {
 			t.Errorf("%s\n got %s\nwant %s", c.src, strings.Join(got, " | "), strings.Join(c.want, " | "))
 		}
+	}
+}
+
+func TestATopLevelRuleOfJunkWithAnAmpersandIsDroppedNotACrash(t *testing.T) {
+	// The second sheet of WPT's css/CSS2/syntax/matching-brackets-003.xht,
+	// reduced: a prelude of stray tokens, an & among them.
+	s, warns := Parse("t.css", "div { color: green }\n] ) ~ ! @ & * - , . [ ']' ] div { color: red }\n"+
+		"div { background: white }")
+	if len(warns) == 0 {
+		t.Error("the junk rule is dropped with a warning")
+	}
+	if got := strings.Join(selectorsOf(s), " | "); got != "div {color: green} | div {background: white}" {
+		t.Errorf("read %s", got)
 	}
 }
 

@@ -46,8 +46,11 @@ func (n *nesting) relative(prelude []Component) []Component {
 			out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		}
 		part = trim(part)
-		implicit := len(part) > 0 && (!holdsAmpersand(part) && (!n.scoped || !holdsScope(part)) || combinatorStarts(part[0]))
-		if n != nil && implicit {
+		// Outside any rule (n nil) a part gets no &: one without stays as
+		// it is, beside one with & as :scope.
+		implicit := n != nil && len(part) > 0 &&
+			(!holdsAmpersand(part) && (!n.scoped || !holdsScope(part)) || combinatorStarts(part[0]))
+		if implicit {
 			lead := Component{Token: Token{Kind: Delim, Text: "&", Pos: part[0].Pos}}
 			part = append([]Component{lead, {Token: Token{Kind: Whitespace, Text: " "}}}, part...)
 		}
