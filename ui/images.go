@@ -268,6 +268,7 @@ func (d *Document) landImages() {
 			d.images[got.url] = twod.NewTexture(got.img, twod.Encoded())
 			d.orient(got.url, got.orientation)
 		}
+		d.costs.now.Pictures++
 		if shown == nil {
 			shown = map[string]bool{}
 		}
@@ -308,7 +309,7 @@ func (d *Document) image(url string) *twod.Texture {
 	}
 	switch {
 	case ok:
-		tex = d.decoded(url, b)
+		tex = d.decodedNow(url, b)
 	case d.fetch != nil:
 		d.fetchImage(url)
 	default:
