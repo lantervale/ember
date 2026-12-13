@@ -106,3 +106,33 @@ func TestAPictureDecodedOnTheFrameCountsItsTime(t *testing.T) {
 	w.RunFrames(1)
 	assert.Zero(t, doc.Costs().Decode, "once")
 }
+
+func TestAFramesRunsTellWhenEachPartRanAndForHowLong(t *testing.T) {
+	w, doc := costedPage()
+	w.RunFrames(1)
+	spans := doc.Costs().Runs
+	var kinds []string
+	for i, s := range spans {
+		kinds = append(kinds, s.Kind)
+		assert.Positive(t, s.Took, "%s", s.Kind)
+		if i > 0 {
+			assert.False(t, s.Began.Before(spans[i-1].Began), "%s begins after %s", s.Kind, spans[i-1].Kind)
+		}
+	}
+	require.NotEmpty(t, kinds)
+	assert.Contains(t, kinds, "style")
+	assert.Contains(t, kinds, "layout")
+	assert.Equal(t, "paint", kinds[len(kinds)-1], "the frame ends painting")
+	for _, s := range spans {
+		if s.Kind != "style" || s.Parent == 0 {
+			continue
+		}
+		parent := spans[s.Parent-1]
+		assert.Equal(t, "layout", parent.Kind, "a style worked out for a layout is within it")
+		assert.False(t, s.Began.Before(parent.Began))
+		assert.LessOrEqual(t, s.Took, parent.Took)
+	}
+
+	w.RunFrames(1)
+	assert.NotEqual(t, spans[0].Began, doc.Costs().Runs[0].Began, "each frame its own")
+}

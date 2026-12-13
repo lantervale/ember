@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
@@ -404,7 +403,7 @@ func (d *Document) Body() *Node { return d.body }
 // show their state before styling, so their pseudo-classes restyle them
 // the same frame.
 func (d *Document) Layout(size geom.Vec2) {
-	defer d.laidOut(time.Now(), d.costs.now.Style)
+	defer d.laidOut(d.begin("layout", ""), d.costs.now.Style)
 	d.fetching.mu.Lock()
 	d.fetching.holding = true
 	d.fetching.mu.Unlock()
@@ -588,7 +587,7 @@ func dropNode(s []*Node, n *Node) []*Node {
 // style shows the controls' state, then computes the styles of what
 // changed, a Shadow text's from its element's.
 func (d *Document) style() {
-	defer d.styled(time.Now())
+	defer d.styled(d.begin("style", ""))
 	d.take()
 	d.pin()
 	if dom.Data(d.html).Dirty == 0 {
@@ -754,7 +753,7 @@ func (d *Document) draw(c *twod.Canvas) {
 		d.Layout(size)
 	}
 	d.followCaret(size)
-	defer d.frameDrawn(time.Now())
+	defer d.frameDrawn(d.begin("paint", ""))
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
 	d.replay.animating = animating
