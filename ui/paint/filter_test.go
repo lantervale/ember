@@ -25,10 +25,12 @@ type picturing struct {
 	*recorder
 	effects  []*render.Effect
 	pictures []*twod.Picture
-	// name is what the pictures begun now are named, and begun the names
-	// of those begun, in order.
+	// name is what the pictures begun now are named, begun the names of
+	// those begun, in order, and shown what the canvas was named when a
+	// picture was shown through effects.
 	name  string
 	begun []string
+	shown []string
 }
 
 func (r *picturing) NamePictures(name string) string {
@@ -67,6 +69,9 @@ func (r *picturing) PushClipPicture(pic *twod.Picture, opts ...twod.MaskOption) 
 }
 
 func (r *picturing) DrawPicture(_ *twod.Picture, effects ...*render.Effect) {
+	if len(effects) > 0 {
+		r.shown = append(r.shown, r.name)
+	}
 	var names []string
 	for _, e := range effects {
 		names = append(names, shaderName(e.Shader()))
