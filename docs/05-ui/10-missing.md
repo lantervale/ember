@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 18 |
 | [Layout](#layout) | 37 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 15 |
-| [Styles](#styles) | 109 |
+| [Styles](#styles) | 110 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 14 |
@@ -392,6 +392,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
+| `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
 ## Windows
