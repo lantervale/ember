@@ -6,7 +6,6 @@ import (
 	imagedraw "image/draw"
 	"math"
 	"slices"
-	"time"
 	"unsafe"
 
 	"github.com/lantervale/ember/geom"
@@ -49,8 +48,10 @@ type webgpu2D struct {
 	scene *scene3D
 	// timers time each window's passes while F3 or EMBER_STATS asks.
 	timers map[*platform.Window]*wgpu.Timers
-	blank  *wgpu.Texture
-	alpha  *wgpu.Texture
+	// spans add up the GPU's spans of the frame read back, by name.
+	spans spanTotals
+	blank *wgpu.Texture
+	alpha *wgpu.Texture
 	// farDepth is the depth an effect without a scene reads: far, 1.
 	farDepth *wgpu.Texture
 	lights   lighting
@@ -725,7 +726,8 @@ func (r *webgpu2D) Present(w *world.World, _ float32) {
 	}
 	r.count(w)
 	t := r.timer(w, win)
-	t.Frame(func(name string, d time.Duration) { w.Stats().Record("gpu "+name, d) })
+	t.Frame(r.spans.add)
+	r.spans.record(w.Stats())
 	r.window(w, win, target, t, draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
 	if err := wgpu.TakeError(); err != nil {
 		r.fail(err)
@@ -830,7 +832,7 @@ func (r *webgpu2D) drawPasses(
 			)
 		}
 		pass.End()
-		r.affect(e, r.targets[p.Target], p)
+		r.affect(e, r.targets[p.Target], p, timers)
 		if r.stats != nil {
 			r.stats.Passes2D++
 		}
