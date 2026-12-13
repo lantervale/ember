@@ -97,7 +97,7 @@ func (r shapeReader) shape(c *style.ClipPath, f Component) error {
 	case "xywh":
 		c.Shape = style.ShapeInset
 		return r.xywh(c, args)
-	case "rect":
+	case kwRect:
 		c.Shape = style.ShapeInset
 		return r.rect(c, args)
 	case kwCircle:

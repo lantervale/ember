@@ -29,7 +29,7 @@ func readClipRect(x *ctx, v []Component) (style.ClipRect, error) {
 	switch {
 	case len(v) == 1 && isWord(v[0], "auto"):
 		return r, nil
-	case len(v) != 1 || v[0].Kind != Function || !strings.EqualFold(v[0].Text, "rect"):
+	case len(v) != 1 || v[0].Kind != Function || !strings.EqualFold(v[0].Text, kwRect):
 		return r, errors.New("clip takes auto or rect()")
 	}
 	edges, err := rectEdges(v[0].Args)

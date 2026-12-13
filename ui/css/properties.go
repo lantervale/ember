@@ -236,6 +236,7 @@ var properties = map[string]property{
 	"clip":                  {initial: "auto"},
 	"object-fit":            {initial: "fill"},
 	"object-position":       {initial: "50% 50%"},
+	"object-view-box":       {initial: "none"},
 	"box-shadow":            {initial: "none"},
 	"filter":                {initial: "none"},
 	"backdrop-filter":       {initial: "none"},

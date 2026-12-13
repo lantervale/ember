@@ -173,7 +173,7 @@ func shapeData(e xml.StartElement) string {
 	switch e.Name.Local {
 	case fnPath:
 		return attrOf(e, "d")
-	case "rect":
+	case kwRect:
 		x, y, w, h := num("x"), num("y"), num("width"), num("height")
 		if w <= 0 || h <= 0 {
 			return ""

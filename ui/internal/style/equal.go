@@ -288,6 +288,7 @@ func (l *Look) equal(o *Look) bool {
 		l.ImageOrientation == o.ImageOrientation &&
 		l.ObjectFit == o.ObjectFit &&
 		l.ObjectPosition == o.ObjectPosition &&
+		l.ObjectViewBox == o.ObjectViewBox &&
 		l.BorderColor == o.BorderColor &&
 		l.BorderStyle == o.BorderStyle &&
 		l.BorderHidden == o.BorderHidden &&

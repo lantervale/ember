@@ -353,7 +353,8 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // in colours, backgrounds, borders' looks, shadows or opacity, which
 // paint reads through Shown. Transforms are read by both: their own
 // values grow a scroller's overflow, and their animations repaint. So is
-// image-orientation: none swaps a turned picture's sides.
+// image-orientation: none swaps a turned picture's sides, and
+// object-view-box is a picture's natural size.
 func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 	r.la, r.lb = *a, *b
 	paintOnly(&r.la)
@@ -363,7 +364,7 @@ func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 
 func paintOnly(c *style.Computed) {
 	c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale, ImageOrientation: c.ImageOrientation}
+		Rotate: c.Rotate, Scale: c.Scale, ImageOrientation: c.ImageOrientation, ObjectViewBox: c.ObjectViewBox}
 	var zero color.Color
 	c.Color, c.PlaceholderColor, c.SelectionColor, c.AccentColor, c.CaretColor = zero, zero, zero, zero, zero
 	c.HasPlaceholder, c.HasSelection, c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false, false, false
@@ -2674,6 +2675,8 @@ var props = func() map[string]prop {
 
 		"object-position": field(func(c *style.Computed) *style.BackgroundPosition { return &c.ObjectPosition },
 			(*ctx).position, positions),
+		"object-view-box": field(func(c *style.Computed) *style.ObjectViewBox { return &c.ObjectViewBox }, objectViewBox,
+			viewBoxes),
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),

@@ -824,18 +824,56 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 		return
 	}
 	if p.record(livePart{kind: liveCanvas, e: e, rect: c, timed: m.Live}, c) {
-		p.drawCanvas(m, c)
+		p.drawCanvas(m, p.canvasPlacement(e, c))
 		p.endGap()
 	}
 }
 
-func (p *painter) drawCanvas(m *control.Canvas, c geom.Rect) {
+// canvasPlacement is where the drawing of e, a canvas or an iframe of
+// content box c, goes: over c, but where a canvas's object-fit or
+// object-view-box place it elsewhere, cut to its place; an iframe fills
+// its box whatever they say, as Chrome's.
+func (p *painter) canvasPlacement(e entry, c geom.Rect) placement {
+	st := shown(e.b)
+	placedByStyle := st.ObjectFit != style.FitFill || st.ObjectViewBox.Kind != style.ViewBoxNone
+	if e.b.Node.Tag() != dom.Canvas || !placedByStyle {
+		return placement{whole: c, clip: c}
+	}
+	place := p.placed(c, canvasSize(e.b.Node), st)
+	if !place.clipped {
+		place.clip = c
+	}
+
+	return place
+}
+
+// canvasSize is the natural size of the canvas n, its width and height
+// attributes, 300 by 150 where one isn't a number of 0 or more, as
+// layout sizes it.
+func canvasSize(n *dom.Node) geom.Vec2 {
+	side := func(name string, or float32) float32 {
+		s, _ := n.Attr(name)
+		v, err := strconv.ParseFloat(s, 32)
+		if err != nil || v < 0 {
+			return or
+		}
+		return float32(v)
+	}
+
+	return geom.V2(side("width", defaultWidth), side("height", defaultHeight))
+}
+
+// drawCanvas has m draw over place.whole, its origin there and its size
+// that, clipped to place.clip: the content box but where object-fit or
+// object-view-box place the drawing elsewhere.
+func (p *painter) drawCanvas(m *control.Canvas, place placement) {
 	tc, onto := p.s.(*twod.Canvas)
 	if !onto {
 		return
 	}
+	c := place.whole
 	xf, size := tc.Transform(), tc.Size()
-	tc.PushClip(c)
+	tc.PushClip(place.clip)
 	tc.SetTransform(xf.Mul(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(c.X, c.Y)}))
 	k := &m.Kept
 	moved := k.Version != m.Version || k.At != c || k.Transform != xf || k.Scale != p.scale

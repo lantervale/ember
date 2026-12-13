@@ -14,6 +14,7 @@ const (
 	kwBottom        = "bottom"
 	kwCenter        = "center"
 	kwInset         = "inset"
+	kwRect          = "rect"
 	kwStart         = "start"
 	kwEnd           = "end"
 	kwAll           = "all"

@@ -1722,8 +1722,11 @@ type Look struct {
 	ImageOrientation ImageOrientation
 	ObjectFit        ObjectFit
 	ObjectPosition   BackgroundPosition
-	BorderColor      Sides[color.Color]
-	BorderStyle      Sides[BorderStyle]
+	// ObjectViewBox is object-view-box: the part of a replaced element's
+	// picture shown as its picture.
+	ObjectViewBox ObjectViewBox
+	BorderColor   Sides[color.Color]
+	BorderStyle   Sides[BorderStyle]
 	// BorderHidden marks the sides whose border-style is hidden: none, and
 	// in a table of collapsed borders no border at all on that edge.
 	BorderHidden Sides[bool]
