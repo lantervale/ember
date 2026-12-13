@@ -572,8 +572,9 @@ func inside(r geom.Rect, e box.Edges) geom.Rect {
 	return geom.Rect{X: r.X + e.Left, Y: r.Y + e.Top, W: r.W - e.Horizontal(), H: r.H - e.Vertical()}
 }
 
-// maxTiles bounds how many copies of a repeated background image are
-// drawn, so a tiny image over a big box can't flood the draw list.
+// maxTiles bounds how many copies of a repeated image are drawn one by
+// one, so a tiny image over a big box can't flood the draw list: a
+// picture with more is drawn once, repeating (repeated).
 const maxTiles = 4096
 
 // backgroundImage draws l's picture, a picture or a gradient, at its
@@ -645,23 +646,8 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundL
 		p.gradient(area, radius, g, alpha)
 		return
 	}
-	// Along an axis it doesn't repeat on, Chrome starts an image placed at
-	// or after the area's start on a device pixel; one that doesn't repeat
-	// at all also ends on the pixel nearest its length from there. One
-	// starting before the area, or repeating, keeps its place.
-	at := p.snap(first)
+	first = p.snapped(first, area, rep)
 	alone := rep == style.NoRepeat
-	if alone {
-		at = p.snap(geom.Rect{X: at.X, Y: at.Y, W: first.W, H: first.H})
-	} else {
-		at.W, at.H = first.W, first.H
-	}
-	if rep.X == style.TileNoRepeat && first.X >= area.X {
-		first.X, first.W = at.X, at.W
-	}
-	if rep.Y == style.TileNoRepeat && first.Y >= area.Y {
-		first.Y, first.H = at.Y, at.H
-	}
 	if vec != nil {
 		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
 			return
@@ -678,7 +664,12 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundL
 	}
 	// Turned or skewed, tiles reach a point past the view for its clip to
 	// anti-alias their edges; a picture alone smooths its own.
-	backgroundTiles(grow(view, p.slant()), first, rep, gap, func(tile geom.Rect) {
+	grid := tilesOver(grow(view, p.slant()), first, rep, gap)
+	if g == nil && gap == (geom.Vec2{}) && grid.count() > maxTiles {
+		p.repeated(grid, tex, tint)
+		return
+	}
+	grid.each(func(tile geom.Rect) {
 		switch {
 		case g != nil:
 			p.gradientIn(tile, radii{}, g, alpha, 0)
@@ -688,6 +679,41 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundL
 			p.s.Image(tile, tex, texels(tex), tint)
 		}
 	})
+}
+
+// repeated draws every copy of tex over grid in one draw: a copy of tex
+// that repeats, read once a tile over the span of the copies, so a
+// picture of a pixel fills a box of any size.
+func (p *painter) repeated(grid tiling, tex *twod.Texture, tint color.Color) {
+	wrap := repeating(tex)
+	nudge := texels(wrap)
+	uv := grid.uv()
+	uv.X += nudge.X
+	uv.Y += nudge.Y
+
+	p.s.Image(grid.span(), wrap, uv, tint)
+}
+
+// snapped is first, the placed copy of a background image in area, on the
+// device pixels Chrome puts it on: along an axis it doesn't repeat on,
+// one placed at or after the area's start starts on a pixel; one that
+// doesn't repeat at all also ends on the pixel nearest its length from
+// there. One starting before the area, or repeating, keeps its place.
+func (p *painter) snapped(first, area geom.Rect, rep style.BackgroundRepeat) geom.Rect {
+	at := p.snap(first)
+	if rep == style.NoRepeat {
+		at = p.snap(geom.Rect{X: at.X, Y: at.Y, W: first.W, H: first.H})
+	} else {
+		at.W, at.H = first.W, first.H
+	}
+	if rep.X == style.TileNoRepeat && first.X >= area.X {
+		first.X, first.W = at.X, at.W
+	}
+	if rep.Y == style.TileNoRepeat && first.Y >= area.Y {
+		first.Y, first.H = at.Y, at.H
+	}
+
+	return first
 }
 
 // roundTile is size made a whole number of copies of the area along each
@@ -799,33 +825,87 @@ func corners(r geom.Rect) []geom.Vec2 {
 	return []geom.Vec2{{X: r.X, Y: r.Y}, {X: r.X + r.W, Y: r.Y}, {X: r.X + r.W, Y: r.Y + r.H}, {X: r.X, Y: r.Y + r.H}}
 }
 
-// backgroundTiles calls draw with each copy of a background image over
-// view: first alone when rep doesn't repeat, else it and its copies
-// before and after, gap apart, along the axes rep repeats, up to
-// maxTiles.
-func backgroundTiles(view, first geom.Rect, rep style.BackgroundRepeat, gap geom.Vec2, draw func(tile geom.Rect)) {
-	if rep == style.NoRepeat {
-		draw(first)
-		return
+// tiling is where the copies of a background image go over a view: the
+// first and its copies before and after, step apart, along the axes it
+// repeats on, from x0, y0 to x1, y1.
+type tiling struct {
+	first          geom.Rect
+	step           geom.Vec2
+	x0, y0, x1, y1 float32
+}
+
+// tilesOver is how the background image first tiles view: alone when rep
+// doesn't repeat, else it and its copies before and after, gap apart,
+// along the axes rep repeats.
+func tilesOver(view, first geom.Rect, rep style.BackgroundRepeat, gap geom.Vec2) tiling {
+	t := tiling{
+		first: first,
+		step:  geom.V2(first.W+gap.X, first.H+gap.Y),
+		x0:    first.X,
+		y0:    first.Y,
+		x1:    first.X + first.W,
+		y1:    first.Y + first.H,
 	}
-	stepX, stepY := first.W+gap.X, first.H+gap.Y
-	x0 := first.X - float32(math.Ceil(float64((first.X-view.X-seam)/stepX)))*stepX
-	y0 := first.Y - float32(math.Ceil(float64((first.Y-view.Y-seam)/stepY)))*stepY
-	x1, y1 := view.X+view.W, view.Y+view.H
-	if rep.X == style.TileNoRepeat {
-		x0, x1 = first.X, first.X+first.W
+	if rep.X != style.TileNoRepeat {
+		t.x0 = first.X - float32(math.Ceil(float64((first.X-view.X-seam)/t.step.X)))*t.step.X
+		t.x1 = view.X + view.W
 	}
-	if rep.Y == style.TileNoRepeat {
-		y0, y1 = first.Y, first.Y+first.H
+	if rep.Y != style.TileNoRepeat {
+		t.y0 = first.Y - float32(math.Ceil(float64((first.Y-view.Y-seam)/t.step.Y)))*t.step.Y
+		t.y1 = view.Y + view.H
 	}
+
+	return t
+}
+
+// across and down are how many copies the tiling has along each axis.
+func (t tiling) across() int { return copies(t.x0, t.x1, t.step.X) }
+func (t tiling) down() int   { return copies(t.y0, t.y1, t.step.Y) }
+
+// copies is how many copies step apart start from at before end, less
+// seam.
+func copies(at, end, step float32) int {
+	if end-seam <= at || step <= 0 {
+		return 0
+	}
+
+	return int(math.Ceil(float64((end - seam - at) / step)))
+}
+
+// count is how many copies the tiling draws.
+func (t tiling) count() int { return t.across() * t.down() }
+
+// each calls draw with each copy, across then down, up to maxTiles.
+func (t tiling) each(draw func(tile geom.Rect)) {
 	n := 0
-	for j := float32(0); y0+j*stepY < y1-seam; j++ {
-		for i := float32(0); x0+i*stepX < x1-seam; i++ {
+	for j := range t.down() {
+		for i := range t.across() {
 			if n++; n > maxTiles {
 				return
 			}
-			draw(geom.Rect{X: x0 + i*stepX, Y: y0 + j*stepY, W: first.W, H: first.H})
+			draw(geom.Rect{
+				X: t.x0 + float32(i)*t.step.X,
+				Y: t.y0 + float32(j)*t.step.Y,
+				W: t.first.W,
+				H: t.first.H,
+			})
 		}
+	}
+}
+
+// span is the rectangle the copies cover.
+func (t tiling) span() geom.Rect {
+	return geom.Rect{X: t.x0, Y: t.y0, W: t.x1 - t.x0, H: t.y1 - t.y0}
+}
+
+// uv is the part of a repeating picture seen over span, in copies: one
+// copy a tile, the first at 0..1.
+func (t tiling) uv() geom.Rect {
+	return geom.Rect{
+		X: (t.x0 - t.first.X) / t.first.W,
+		Y: (t.y0 - t.first.Y) / t.first.H,
+		W: (t.x1 - t.x0) / t.first.W,
+		H: (t.y1 - t.y0) / t.first.H,
 	}
 }
 
