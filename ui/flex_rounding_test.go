@@ -31,7 +31,7 @@ func flexEnd(b geom.Rect, row bool) float64 {
 // ends where the container ends at every tenth of a pixel, as Chrome's
 // layout units keep them: float32 sums of the shares drifted a hair
 // past it. From WPT's align-content-rounding, justify-content-rounding
-// and main-axis-margin-rounding.
+// main-axis-margin-rounding and align-content-stretch-rounding.
 func TestTheLastFlexItemEndsWhereItsContainerEnds(t *testing.T) {
 	cases := map[string]struct {
 		sheet string
@@ -49,6 +49,20 @@ func TestTheLastFlexItemEndsWhereItsContainerEnds(t *testing.T) {
 #flex > div {
 	width: 10px;
 	height: 5px;
+}`,
+			side: "height",
+		},
+		"align-content: stretch": {
+			sheet: `#flex {
+	display: flex;
+	flex-wrap: wrap;
+	width: 10px;
+	align-content: stretch;
+}
+
+#flex > div {
+	width: 10px;
+	min-height: 5px;
 }`,
 			side: "height",
 		},
