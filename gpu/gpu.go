@@ -85,9 +85,12 @@ func (r *webgpu2D) forget(win *platform.Window) {
 // timing is whether the GPU's passes are timed this frame: one frame in
 // gpuSample while w's F3 profiler shows, since timer queries stall the
 // driver and F3 would show their cost as the game's, or every frame under
-// EMBER_STATS (but EMBER_STATS=cpu).
+// EMBER_STATS (but EMBER_STATS=cpu) and while w's Stats.TimeGPU is on.
 func timing(w *world.World) bool {
-	return statsRun() || twod.ProfilerShown(w) && w.Time().Frame%gpuSample == 0
+	if statsRun() || w.Stats().GPUTimed() {
+		return true
+	}
+	return twod.ProfilerShown(w) && w.Time().Frame%gpuSample == 0
 }
 
 // gpuSample is how many frames apart F3 times the GPU.
