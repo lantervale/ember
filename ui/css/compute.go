@@ -352,7 +352,8 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // layoutChanged reports whether a and b differ in what layout reads: not
 // in colours, backgrounds, borders' looks, shadows or opacity, which
 // paint reads through Shown. Transforms are read by both: their own
-// values grow a scroller's overflow, and their animations repaint.
+// values grow a scroller's overflow, and their animations repaint. So is
+// image-orientation: none swaps a turned picture's sides.
 func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 	r.la, r.lb = *a, *b
 	paintOnly(&r.la)
@@ -362,7 +363,7 @@ func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 
 func paintOnly(c *style.Computed) {
 	c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale}
+		Rotate: c.Rotate, Scale: c.Scale, ImageOrientation: c.ImageOrientation}
 	var zero color.Color
 	c.Color, c.PlaceholderColor, c.SelectionColor, c.AccentColor, c.CaretColor = zero, zero, zero, zero, zero
 	c.HasPlaceholder, c.HasSelection, c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false, false, false
