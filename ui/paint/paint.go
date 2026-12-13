@@ -174,6 +174,13 @@ func Images(image func(name string) *twod.Texture) Option {
 	return func(p *painter) { p.image = image }
 }
 
+// Orientations gives the EXIF orientation each picture Images finds was
+// turned upright by, so that an image-orientation of none shows it as
+// stored; without it every picture is shown as Images gives it.
+func Orientations(orientation func(name string) int) Option {
+	return func(p *painter) { p.orientation = orientation }
+}
+
 // Vector is a picture drawn from shapes, with no pixels of its own: what
 // it asks to be sized by, and its texture drawn at a size.
 type Vector interface {
@@ -200,15 +207,17 @@ func Vectors(vector func(name string) Vector) Option {
 }
 
 type painter struct {
-	s       Surface
-	keep    *box.Box
-	face    func(style.Font) *twod.Face
-	fonts   box.Fonts
-	image   func(string) *twod.Texture
-	vector  func(string) Vector
-	graph   func(id string, size geom.Vec2) *fx.Graph
-	control func(*dom.Node) any
-	sel     Selection
+	s     Surface
+	keep  *box.Box
+	face  func(style.Font) *twod.Face
+	fonts box.Fonts
+	image func(string) *twod.Texture
+	// orientation is Orientations', nil without it.
+	orientation func(string) int
+	vector      func(string) Vector
+	graph       func(id string, size geom.Vec2) *fx.Graph
+	control     func(*dom.Node) any
+	sel         Selection
 	// around is the text round the fragment drawn, which its words are
 	// shaped between (box.Fragment's Before and After), and amid the text
 	// beside it they are shaped as one with (its Lead and Trail).

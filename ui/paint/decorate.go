@@ -514,6 +514,9 @@ func (p *painter) find(img style.Image, st *style.Computed) *twod.Texture {
 		return nil
 	}
 	tex := p.image(img.Source)
+	if tex != nil && st.ImageOrientation == style.OrientNone && p.orientation != nil {
+		tex = stored(tex, p.orientation(img.Source))
+	}
 	if tex == nil || st.ImageRendering != style.RenderPixelated {
 		return tex
 	}

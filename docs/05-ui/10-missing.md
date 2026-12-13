@@ -13,8 +13,8 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Styles](#styles) | 109 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 10 |
-| [SVG pictures](#svg-pictures) | 15 |
+| [Pictures](#pictures) | 12 |
+| [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
 ## Text
@@ -424,6 +424,8 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | an animated picture out of view under a transform, or in a box paint can't bound (`Box.Loose`), or with `EMBER_UI_CULL=off` | plays on, as paint draws it, where Chrome stands it still when none of it shows; one scrolled out of the viewport or of a scroll container stands still as in Chrome ([decision 0167](../99-decisions/0167-pictures-load-play-and-choose-again-when-a-desktop-chrome-does.md)) |
 | an animation out of view for more than one play of a picture played a number of times | counts the plays it missed as one, as Chrome is assumed to; only one played for ever is compared |
+| `image-orientation: none` on a picture of another origin than the page's | shown as stored, where Chrome keeps it upright: ui knows no origins |
+| `image-orientation: none` on the pictures of a `cross-fade()` | composed upright: the composed picture is one per address, whatever the element says |
 | AVIF | no picture, and a warning; `web.Images` does not ask for it: no reader in pure Go ([decision 0138](../99-decisions/0138-animated-pictures-play-as-one-texture-per-address.md)) |
 | a `source` of AVIF (`type="image/avif"`) | passed over, where Chrome takes it: the next source, or the `img`'s own pictures |
 | `loading="lazy"` on a slow network | asked for within Chrome's margins on a fast one, 1250 points along the page and 625 across, where Chrome widens them on 3G and slower |
@@ -447,6 +449,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a gradient mask's colours between stops of different alpha, under `mask-mode: luminance` | mixed with alpha not premultiplied, where CSS mixes them premultiplied |
 | the letters of `text` | Go's faces, the monospace one for a family naming one, whatever font the file asks for (Chrome's sans-serif differs by a few levels on average); no `textLength`, `dominant-baseline`, vertical text, ligatures or shaping of complex scripts; `text-decoration` at the Go face's own place and thickness, thinner than Chrome's |
 | text after a `textPath` in the same `text` | set from the path's end point |
+| a JPEG, PNG or WebP of a `data:` address in an `image` or an `feImage`, turned by its EXIF orientation | drawn as its pixels are stored: the `svg` package imports nothing of ui, which reads the orientation ([ember#473](https://github.com/lantervale/ember/issues/473)) |
 | an `image` or an `feImage` of a file | not fetched, and named in a warning: only `data:` addresses are drawn |
 | an SVG `image` sized by its own `width` and `height` with no `viewBox`, under a `preserveAspectRatio` other than the default | fitted from its own size as if it had a view box of it |
 | hairline strokes, dashes along curves | differ a little from Chrome's |

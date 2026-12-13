@@ -18,6 +18,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/exif"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -61,6 +62,8 @@ const fetchesAtOnce = 6
 type fetchedImage struct {
 	url string
 	img image.Image
+	// orientation is the EXIF orientation img was turned upright by.
+	orientation int
 	// anim is the picture when it moves.
 	anim *animated.Picture
 	// vec is the picture when it is one of shapes, warning what of it
@@ -224,6 +227,10 @@ func fetched(url string, fetch ImageFetcher) fetchedImage {
 		if got.anim, got.err = animated.Decode(data); got.anim == nil && got.err == nil {
 			got.img, _, got.err = image.Decode(bytes.NewReader(data))
 		}
+		if got.img != nil {
+			got.orientation = exif.Orientation(data)
+			got.img = exif.Turn(got.img, got.orientation)
+		}
 		return got
 	}
 	if got.vec, got.err = format.parse(data); got.err == nil {
@@ -256,6 +263,7 @@ func (d *Document) landImages() {
 			d.images[got.url] = twod.NewTexture(got.anim.Frames[0], twod.Encoded())
 		default:
 			d.images[got.url] = twod.NewTexture(got.img, twod.Encoded())
+			d.orient(got.url, got.orientation)
 		}
 		if shown == nil {
 			shown = map[string]bool{}
@@ -355,8 +363,36 @@ func (d *Document) decoded(url string, b []byte) *twod.Texture {
 		d.warn(err)
 		return nil
 	}
-	return twod.NewTexture(img, twod.Encoded())
+	orientation := exif.Orientation(b)
+	upright := exif.Turn(img, orientation)
+	d.orient(url, orientation)
+
+	return twod.NewTexture(upright, twod.Encoded())
 }
+
+// orient keeps the EXIF orientation the picture of url was turned
+// upright by, for those an image-orientation of none shows as stored.
+func (d *Document) orient(url string, orientation int) {
+	if orientation == exif.Upright {
+		return
+	}
+	if d.orientations == nil {
+		d.orientations = map[string]int{}
+	}
+	d.orientations[url] = orientation
+}
+
+// ImageOrientation is the EXIF orientation the picture of url was
+// turned upright by, exif.Upright for none.
+func (d *Document) ImageOrientation(url string) int {
+	if o, ok := d.orientations[url]; ok {
+		return o
+	}
+
+	return exif.Upright
+}
+
+var _ box.OrientedImages = (*Document)(nil)
 
 // playing is an animated picture on show: one texture every element
 // showing its url draws, whose image is the frame of the moment, as
