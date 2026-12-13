@@ -57,7 +57,7 @@ The GPU is timed only while the profiler shows, one frame in 30, and its times a
 
 - `Stats().Record(name, d)` records a span of the game's own, smoothed like the rest; `Recorded()` lists them.
 - `Stats().Count(name)` adds one to a running counter; `Counted()` lists them, and the profiler shows them under `counted`.
-- `Stats().TimeGPU(true)` times the GPU's passes every frame, as `EMBER_STATS` does, until `TimeGPU(false)`: a profiler turns it on while it records and reads them back from `Recorded()`, named `gpu` and the pass.
+- `Stats().TimeGPU(true)` times the GPU's passes every frame, as `EMBER_STATS` does, until `TimeGPU(false)`: a profiler turns it on while it records and reads them back from `Recorded()`, named `gpu` and the pass. A picture's pass is named as the canvas was told with `NamePictures` when it began (`picture` by default), and its effects are timed apart as `gpu effects` and that name; a ui Document names them after the element, such as `gpu effects div#hero` for a backdrop filter. Passes of one name add up in their frame. On a tiled GPU the passes overlap, so their sum can pass `gpu frame`.
 - A ui `Document`'s `Costs()` is what its last frame spent of the CPU styling, laying out and painting it, replays included; what a host made it do between two frames, a layout a script asked for, counts in the frame after.
 
 ## How sprites share draw calls

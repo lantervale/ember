@@ -671,6 +671,8 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 		p.s.SetTransform(saved)
 		return
 	}
+	unname := p.namePictures(b, st)
+	defer unname()
 	group := p.beginGroup(e, st, &alpha)
 	var mask *masking
 	var filters *filtering

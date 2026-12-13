@@ -72,6 +72,9 @@ type Canvas struct {
 	keptUsed int
 	open     []*Picture
 	effects  map[string]*effects
+	// pictureName names the passes of the pictures begun now
+	// (NamePictures), "" for picture.
+	pictureName string
 	// ended are the passes of the pictures ended, in the order the GPU
 	// draws them, until placed among passes.
 	ended []*draw.Pass

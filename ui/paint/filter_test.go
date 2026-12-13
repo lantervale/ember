@@ -25,11 +25,24 @@ type picturing struct {
 	*recorder
 	effects  []*render.Effect
 	pictures []*twod.Picture
+	// name is what the pictures begun now are named, and begun the names
+	// of those begun, in order.
+	name  string
+	begun []string
+}
+
+func (r *picturing) NamePictures(name string) string {
+	before := r.name
+	r.name = name
+	return before
 }
 
 func newPicturing() *picturing { return &picturing{recorder: newRecorder()} }
 
-func (r *picturing) BeginPicture() { r.add(op{Kind: "begin"}) }
+func (r *picturing) BeginPicture() {
+	r.begun = append(r.begun, r.name)
+	r.add(op{Kind: "begin"})
+}
 func (r *picturing) EndPicture(margin float32) *twod.Picture {
 	r.add(op{Kind: "end", Width: margin})
 	pic := &twod.Picture{}
