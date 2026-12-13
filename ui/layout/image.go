@@ -58,19 +58,16 @@ func pictureOf(e *dom.Node, st *style.Computed, images box.Images, fonts box.Fon
 	density := dom.Density(e)
 	if shapes, has := images.(box.IntrinsicImages); has {
 		if in, found := shapes.ImageIntrinsic(src); found {
-			in.Width, in.Height = in.Width/density, in.Height/density
-			if fillsRoom(in) {
-				return size{}, in, true
-			}
-			s := in.Natural(geom.V2(defaultWidth, defaultHeight))
-			return size{s.X, s.Y}, in, true
+			natural, shape := vectorPicture(in, density, st)
+			return natural, shape, true
 		}
 	}
 	if s, found := images.ImageSize(src); found {
 		if asStored(images, src, st) {
 			s.X, s.Y = s.Y, s.X
 		}
-		return size{s.X / density, s.Y / density}, box.Intrinsic{}, false
+		natural := size{s.X / density, s.Y / density}
+		return viewBoxed(natural, st), box.Intrinsic{}, false
 	}
 	shape := box.Intrinsic{Ratio: attributeRatio(e)}
 	if shape.Ratio == 0 {
@@ -86,6 +83,24 @@ func pictureOf(e *dom.Node, st *style.Computed, images box.Images, fonts box.Fon
 		return size{w, max(brokenIcon, m.Ascent+m.Descent+m.LineGap)}, shape, false
 	}
 	return size{}, shape, false
+}
+
+// vectorPicture is what a picture drawn from shapes, asking for in at
+// density, gives its box: what it asks for, cut by st's view box only
+// where it has a natural size of its own.
+func vectorPicture(in box.Intrinsic, density float32, st *style.Computed) (size, box.Intrinsic) {
+	in.Width /= density
+	in.Height /= density
+	if fillsRoom(in) {
+		return size{}, in
+	}
+	s := in.Natural(geom.V2(defaultWidth, defaultHeight))
+	if in.Width <= 0 || in.Height <= 0 {
+		return size{s.X, s.Y}, in
+	}
+	natural := viewBoxed(size{s.X, s.Y}, st)
+
+	return natural, box.Sized(geom.V2(natural.w, natural.h))
 }
 
 // asStored reports a picture shown as its pixels are stored, st's
@@ -174,10 +189,24 @@ func relay(e *dom.Node) {
 }
 
 // buildCanvas makes a canvas a replaced box of its width and height
-// attributes, 300 by 150 where one isn't a number of 0 or more, as in HTML.
+// attributes, 300 by 150 where one isn't a number of 0 or more, as in HTML,
+// cut by its object-view-box.
 func buildCanvas(n *node, e *dom.Node) {
 	n.replaced = true
-	n.natural = size{attrSize(e, "width", 300), attrSize(e, "height", 150)}
+	natural := size{attrSize(e, "width", defaultWidth), attrSize(e, "height", defaultHeight)}
+	n.natural = viewBoxed(natural, n.st)
+}
+
+// viewBoxed is the natural size of a picture of natural size as st's
+// object-view-box cuts it: the part it keeps, laid out and placed as the
+// whole picture; the picture's own size under none, or a box of no area.
+func viewBoxed(natural size, st *style.Computed) size {
+	kept, ok := st.ObjectViewBox.In(geom.V2(natural.w, natural.h))
+	if !ok {
+		return natural
+	}
+
+	return size{kept.W, kept.H}
 }
 
 // buildFrame makes an iframe a replaced box of 300 by 150 whose sides

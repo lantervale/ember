@@ -32,13 +32,45 @@ func (p *painter) img(e entry, alpha float32) {
 		return
 	}
 	box := p.snap(content(e))
-	at, overflows := objectFit(st.ObjectFit, box, size, st.ObjectPosition)
-	at = p.snap(at)
-	if overflows {
-		p.s.PushClip(box)
+	place := p.placed(box, size, st)
+	if place.clipped {
+		p.s.PushClip(place.clip)
 		defer p.s.PopClip()
 	}
-	p.s.SmoothImage(at, tex, texels(tex), fade(color.White, alpha))
+	p.s.SmoothImage(place.whole, tex, texels(tex), fade(color.White, alpha))
+}
+
+// placement is where a replaced element's picture is drawn: whole, the
+// picture's own rectangle, cut to clip where clipped.
+type placement struct {
+	whole   geom.Rect
+	clip    geom.Rect
+	clipped bool
+}
+
+// placed is where a picture of natural size goes in box, the content box
+// of an element of style st: its object-view-box placed by object-fit and
+// object-position as the whole picture is without one, the picture drawn
+// round it at the scale it lands at and cut to it; cut to box where it
+// overflows.
+func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *style.Computed) placement {
+	kept, cropped := st.ObjectViewBox.In(natural)
+	if !cropped {
+		at, overflows := objectFit(st.ObjectFit, box, natural, st.ObjectPosition)
+		return placement{whole: p.snap(at), clip: box, clipped: overflows}
+	}
+	at, _ := objectFit(st.ObjectFit, box, geom.V2(kept.W, kept.H), st.ObjectPosition)
+	at = p.snap(at)
+	scaleX := at.W / kept.W
+	scaleY := at.H / kept.H
+	drawn := geom.Rect{
+		X: at.X - kept.X*scaleX,
+		Y: at.Y - kept.Y*scaleY,
+		W: natural.X * scaleX,
+		H: natural.Y * scaleY,
+	}
+
+	return placement{whole: drawn, clip: intersect(at, box), clipped: true}
 }
 
 // shapesImg draws an img whose picture is drawn from shapes: placed as
@@ -51,19 +83,36 @@ func (p *painter) shapesImg(e entry, v Vector, st *style.Computed, alpha float32
 	}
 	in, density := v.Intrinsic(), dom.Density(e.b.Node)
 	in.Width, in.Height = in.Width/density, in.Height/density
-	at, overflows := objectFit(st.ObjectFit, area, in.Natural(geom.V2(area.W, area.H)), st.ObjectPosition)
-	if at = p.snap(at); at.W <= 0 || at.H <= 0 {
+	natural := in.Natural(geom.V2(area.W, area.H))
+	if in.Width <= 0 || in.Height <= 0 {
+		// no natural size of its own: no view box cuts it
+		st = withoutViewBox(st)
+	}
+	place := p.placed(area, natural, st)
+	at := place.whole
+	if at.W <= 0 || at.H <= 0 {
 		return
 	}
 	tex := p.drawn(v, geom.V2(at.W, at.H))
 	if tex == nil {
 		return
 	}
-	if overflows {
-		p.s.PushClip(area)
+	if place.clipped {
+		p.s.PushClip(place.clip)
 		defer p.s.PopClip()
 	}
 	p.s.SmoothImage(at, tex, whole, fade(color.White, alpha))
+}
+
+// withoutViewBox is st with no object-view-box, a copy where it has one.
+func withoutViewBox(st *style.Computed) *style.Computed {
+	if st.ObjectViewBox.Kind == style.ViewBoxNone {
+		return st
+	}
+	plain := *st
+	plain.ObjectViewBox = style.ObjectViewBox{}
+
+	return &plain
 }
 
 // objectFit is where a picture of natural size goes in box by fit, placed

@@ -283,7 +283,7 @@ func (p *painter) drawPart(part livePart) {
 	case liveCanvas:
 		p.use(part.e.clip)
 		if m, ok := p.machine(part.e.b.Node).(*control.Canvas); ok {
-			p.drawCanvas(m, part.rect)
+			p.drawCanvas(m, p.canvasPlacement(part.e, part.rect))
 		}
 	case liveStack:
 		p.use(part.e.clip)

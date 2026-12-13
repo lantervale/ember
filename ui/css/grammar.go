@@ -686,6 +686,7 @@ var checks = map[string]check{
 	"caret-color":           single(either(words("auto"), colorTerm)),
 	"object-fit":            single(words("fill", "contain", "cover", "none", "scale-down")),
 	"object-position":       checkPosition,
+	"object-view-box":       checkObjectViewBox,
 	"box-shadow":            checkBoxShadow,
 	propOutlineWidth:        single(borderWidth),
 	"outline-style":         single(either(borderStyle, words("auto"))),

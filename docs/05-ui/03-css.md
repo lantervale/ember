@@ -252,7 +252,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `app-region` (drag, no-drag, none, which set computes no-drag as in Chrome; inherited: a left press in a drag region moves the system's window and a double press is a double click on its title bar, for a header in a window with `platform.OwnTitleBar()`; what clicks is never part of the region)
 - `image-rendering` (pixelated)
 - `image-orientation` (from-image, the default: a picture turned upright by its EXIF orientation; none)
-- `object-fit` `object-position`
+- `object-fit` `object-position` `object-view-box`
 - `accent-color`
 - `caret-color`
 - `scrollbar-width`
