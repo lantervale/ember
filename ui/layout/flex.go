@@ -1529,8 +1529,10 @@ func calculateCrossSize(lines []*flexLine, nodeSize size, c *flexConstants) {
 // taking what the others leave of the length as written (40.1, not the
 // float32 40.099998): the lines end where a script reads the container
 // end, where eight float32 shares of 0.0125 drifted a hair short of it.
+// A container with no line, its children all out of flow, has none to
+// share among.
 func alignContentStretch(lines []*flexLine, nodeSize size, c *flexConstants) {
-	if c.alignContent.keyword != style.AlignStretch || c.alignContent.safe || c.alignContent.unsafe {
+	if len(lines) == 0 || c.alignContent.keyword != style.AlignStretch || c.alignContent.safe || c.alignContent.unsafe {
 		return
 	}
 	d := c.dir
