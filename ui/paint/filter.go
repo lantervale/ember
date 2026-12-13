@@ -96,6 +96,8 @@ func (p *painter) beginFilters(e entry, st *style.Computed) *filtering {
 	if !ok || len(st.Filters) == 0 || p.probing {
 		return nil
 	}
+	unname := p.because("filter")
+	defer unname()
 	f := &filtering{on: on, filters: st.Filters, floor: p.floor, spread: p.spread}
 	if urlFilters(st.Filters) {
 		graphs, found := p.graphs(e, st)
@@ -130,6 +132,8 @@ func (p *painter) endFilters(f *filtering, c *clip) {
 	if f == nil {
 		return
 	}
+	unname := p.because("filter")
+	defer unname()
 	p.use(nil)
 	p.floor, p.spread = f.floor, f.spread
 	p.pictures -= f.open + 1

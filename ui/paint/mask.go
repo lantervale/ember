@@ -91,7 +91,9 @@ func (p *painter) beginMask(e entry, st *style.Computed, around *clip, g *groupi
 	}
 	*alpha = 1
 	p.use(nil)
+	unname := p.because("mask")
 	on.BeginPicture()
+	unname()
 	p.pictures++
 	p.floor = m.show
 	return m
@@ -107,6 +109,8 @@ func (p *painter) endMask(m *masking, e entry, st *style.Computed) {
 	p.use(nil)
 	p.floor = m.floor
 	p.pictures--
+	unname := p.because("mask")
+	defer unname()
 	content := m.on.EndPicture(0)
 	m.on.BeginPicture()
 	p.maskFrom(m.on, e, st, 0)
