@@ -63,21 +63,31 @@ var colourFunctions = []string{
 //nolint:gochecknoglobals // a test's table
 var refusedColours = []string{
 	"rgb(10, 20 30)", "hsl(120, 50, 50)", "hsl(120 50% 50% 0.5)", "rgb(from red r g)",
-	"rgb(from red x g b)", "rgb(calc(1px) 0 0)", "color(foo 0 0 0)", "color-mix(in srgb, red)",
+	"rgb(from red x g b)", "rgb(calc(1px) 0 0)", "color(foo 0 0 0)",
 	"color-mix(in foo, red, blue)", "color-mix(in srgb longer hue, red, blue)",
 	"color-mix(in srgb, red -10%, blue)", "lab(from red l a)", "hwb(10, 20%, 30%)", "rgb(from red r, g, b)",
+}
+
+// aheadOfChrome are colours CSS Color 5 and the web-platform-tests take,
+// which Chrome 158 still refuses: ui reads them
+// (css/css-color/parsing/color-valid-color-mix-function.html).
+//
+//nolint:gochecknoglobals // a test's table
+var aheadOfChrome = []string{
+	"color-mix(in srgb, red)",
 }
 
 // TestColourFunctionsComputeAsInChrome has Chrome write the computed
 // colour of each of colourFunctions into a canvas, eight bits a channel
 // in sRGB, and compares ui's colour with it; and asks Chrome whether it
-// reads each of refusedColours.
+// reads each of refusedColours and aheadOfChrome.
 func TestColourFunctionsComputeAsInChrome(t *testing.T) {
 	d := ui.NewDocument(ui.CSS("body { color: rgb(0 128 255) }"))
 	for _, c := range colourFunctions {
 		d.Body().Append(ui.Div(ui.Style("color: " + c)))
 	}
 	refused, _ := json.Marshal(refusedColours)
+	ahead, _ := json.Marshal(aheadOfChrome)
 	raw, err := chrome.Eval(d, geom.V2(400, 300), `
 const cv = document.createElement("canvas");
 cv.width = cv.height = 1;
@@ -91,6 +101,7 @@ const px = c => {
 return {
 	Colours: [...document.body.children].filter(e => e.tagName == "DIV").map(e => px(getComputedStyle(e).color)),
 	Refused: `+string(refused)+`.map(c => CSS.supports("color", c)),
+	Ahead: `+string(ahead)+`.map(c => CSS.supports("color", c)),
 };`)
 	if err != nil {
 		t.Fatal(err)
@@ -98,6 +109,7 @@ return {
 	var got struct {
 		Colours [][4]float64 `json:"Colours"`
 		Refused []bool       `json:"Refused"`
+		Ahead   []bool       `json:"Ahead"`
 	}
 	if err = json.Unmarshal(raw, &got); err != nil {
 		t.Fatal(err)
@@ -131,6 +143,15 @@ return {
 		_, warns := css.Parse("t.css", "p { color: "+c+" }")
 		if got.Refused[k] || len(warns) == 0 {
 			t.Errorf("%s: Chrome reads it %v, ui warns %v", c, got.Refused[k], warns)
+		}
+	}
+	for k, c := range aheadOfChrome {
+		_, warns := css.Parse("t.css", "p { color: "+c+" }")
+		if len(warns) != 0 {
+			t.Errorf("%s: ui warns %v", c, warns)
+		}
+		if got.Ahead[k] {
+			t.Errorf("%s: Chrome reads it now, it belongs in colourFunctions", c)
 		}
 	}
 }
