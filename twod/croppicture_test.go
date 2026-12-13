@@ -1,0 +1,72 @@
+package twod //nolint:testpackage // white-box: shares twod's test helpers, reaches unexported state
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/render"
+)
+
+// cutOut draws a large picture, then shows a part of it, cut to part,
+// through an effect, as a backdrop filter shows the part under its box.
+type cutOut struct {
+	Item
+	part       geom.Rect
+	whole, cut *Picture
+	fx         *render.Effect
+}
+
+func (p *cutOut) Draw(c *Canvas) {
+	c.BeginPicture()
+	c.Rect(geom.Rect{W: 600, H: 400}, color.White)
+	p.whole = c.EndPicture(0)
+	p.cut = c.CropPicture(p.whole, p.part)
+	p.fx = c.Effect(tint)
+	c.DrawPicture(p.cut, p.fx)
+}
+
+func TestAPictureCutToAPartShowsThatPartInPlaceAndItsEffectsRunOnItAlone(t *testing.T) {
+	w, win, front := app()
+	p := &cutOut{Item: Base(), part: geom.Rect{X: 100.5, Y: 50, W: 40, H: 1}}
+	win.Add(Build(p, "cut"))
+	w.RunFrames(1)
+
+	whole, cut := p.whole.Rect(), p.cut.Rect()
+	assert.True(t, cut.X <= p.part.X && cut.Y <= p.part.Y &&
+		cut.X+cut.W >= p.part.X+p.part.W && cut.Y+cut.H >= p.part.Y+p.part.H, "%v holds %v", cut, p.part)
+	assert.Less(t, cut.W*cut.H, whole.W*whole.H/20, "the cut is a sliver of the whole")
+
+	passes := draw.PassesFor(w, win)
+	require.Len(t, passes, 2)
+	assert.Same(t, p.whole.pass, passes[0], "the whole drawn first")
+	assert.Empty(t, passes[0].Effects, "the whole runs no effect")
+	assert.Equal(t, []*render.Effect{p.fx}, passes[1].Effects, "the cut runs them")
+	assert.Equal(t, geom.V2(cut.W, cut.H), passes[1].Screen)
+	vs := passes[1].List.Unindexed()
+	require.Len(t, vs, 6, "the whole shown in the cut")
+	assert.Equal(t, geom.Rect{X: whole.X - cut.X, Y: whole.Y - cut.Y, W: whole.W, H: whole.H}, shownAt(vs),
+		"where it lies, in the cut's own space")
+	assert.Equal(t, cut, shownAt(front.Unindexed()), "the cut shown where it was cut")
+}
+
+func TestAPictureCutOutsideItselfIsNone(t *testing.T) {
+	w, win, _ := app()
+	p := &cutOut{Item: Base(), part: geom.Rect{X: 700, Y: 50, W: 40, H: 10}}
+	win.Add(Build(p, "cut"))
+	w.RunFrames(1)
+	assert.Nil(t, p.cut)
+}
+
+func TestAPictureCutToMostOfItselfIsItself(t *testing.T) {
+	w, win, _ := app()
+	p := &cutOut{Item: Base(), part: geom.Rect{X: 10, Y: 10, W: 560, H: 360}}
+	win.Add(Build(p, "cut"))
+	w.RunFrames(1)
+	assert.Same(t, p.whole, p.cut, "a copy of most of it costs more than the effects it spares")
+	require.Len(t, draw.PassesFor(w, win), 1)
+}

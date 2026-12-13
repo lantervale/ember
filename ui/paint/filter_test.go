@@ -55,6 +55,14 @@ func (r *picturing) EndPicture(margin float32) *twod.Picture {
 // number is pic's place among the pictures ended, from 1.
 func (r *picturing) number(pic *twod.Picture) int { return slices.Index(r.pictures, pic) + 1 }
 
+// CropPicture writes down the part cut, in the surface's points.
+func (r *picturing) CropPicture(_ *twod.Picture, part geom.Rect) *twod.Picture {
+	r.add(op{Kind: "crop", Rect: part})
+	pic := &twod.Picture{}
+	r.pictures = append(r.pictures, pic)
+	return pic
+}
+
 func (r *picturing) SumPicture(pic *twod.Picture, _ ...*render.Effect) {
 	r.add(op{Kind: "sum", Text: fmt.Sprint(r.number(pic))})
 }
@@ -132,6 +140,8 @@ func (r *picturing) steps() string {
 			out = append(out, fmt.Sprintf("mask %g", o.Rect.X))
 		case "rect":
 			out = append(out, "rect")
+		case "crop":
+			out = append(out, fmt.Sprintf("crop %g %g %g %g", o.Rect.X, o.Rect.Y, o.Rect.W, o.Rect.H))
 		}
 	}
 	return strings.Join(out, ", ")

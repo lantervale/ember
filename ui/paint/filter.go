@@ -19,6 +19,7 @@ type Pictures interface {
 	EndPicture(margin float32) *twod.Picture
 	DrawPicture(p *twod.Picture, effects ...*render.Effect)
 	SumPicture(p *twod.Picture, effects ...*render.Effect)
+	CropPicture(p *twod.Picture, part geom.Rect) *twod.Picture
 	PushClipPicture(p *twod.Picture, opts ...twod.MaskOption)
 	DrawPictureOver(p, backdrop *twod.Picture, m twod.Mix, effects ...*render.Effect)
 	Effect(shader string) *render.Effect

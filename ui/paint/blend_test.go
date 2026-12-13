@@ -62,11 +62,31 @@ func TestABackdropFilterShowsTheBackdropFilteredInTheElementsRoundedBox(t *testi
 			pct := style.Length{Kind: style.Fixed, Px: 10}
 			s.Radius.TopLeft = style.Size[style.Length]{Width: pct, Height: pct}
 		}))))
-	assert.Equal(t, "begin, rect, end 0, begin, show(), mask 20, show(mirrored mirrored matrix), pop, "+
-		"end 0, show()", r.steps())
+	assert.Equal(t, "begin, rect, end 0, begin, show(), crop 20 30 100 80, mask 20, show(mirrored mirrored matrix), "+
+		"pop, end 0, show()", r.steps())
 	require.Len(t, r.effects, 3)
 	sigma, _ := r.effects[0].Uniform("uSigma")
 	assert.InDelta(t, 2, sigma, 1e-6)
+}
+
+func TestABackdropFilterRunsOverThePartOfTheBackdropUnderItsBoxAlone(t *testing.T) {
+	r := newPicturing()
+	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
+		el(20, 30, 100, 1, func(s *style.Computed) {
+			s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 20}}
+		}))), Scale(2))
+	assert.Equal(t, "begin, rect, end 0, begin, show(), crop 20 30 100 1, mask 20, "+
+		"show(mirrored mirrored mirrored mirrored mirrored mirrored), pop, end 0, show()",
+		r.steps(), "a bar's blur reads inside its box alone: what is under the box is cut out before it")
+}
+
+func TestABackdropURLFilterKeepsTheWholeBackdrop(t *testing.T) {
+	r := newPicturing()
+	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
+		el(20, 30, 100, 1, func(s *style.Computed) {
+			s.BackdropFilters = []style.Filter{{Kind: style.FilterURL, Ref: "#shift"}}
+		}))))
+	assert.NotContains(t, r.steps(), "crop", "a filter graph may read past the box")
 }
 
 func TestPaintGroupsFollowWhereTheyMixAndFilter(t *testing.T) {

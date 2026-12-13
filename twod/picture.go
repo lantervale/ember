@@ -108,6 +108,44 @@ func (u *Canvas) EndPicture(margin float32) *Picture {
 	return pic
 }
 
+// CropPicture is a picture of the part of pic in r, in the points of the
+// surface pic was drawn on, on whole pixels with transparent ones around,
+// so that effects shown through it run over that part, not over the
+// whole of pic: a backdrop filter blurs what is under its box, not the
+// window. Shown, it lies where the part did in pic. nil when r misses pic,
+// pic itself when r holds more than worthCutting of it: copying most of
+// a picture costs more than effects over the rest spare.
+func (u *Canvas) CropPicture(pic *Picture, r geom.Rect) *Picture {
+	if pic == nil || pic.rect.W <= 0 || pic.rect.H <= 0 {
+		return nil
+	}
+	x0, x1 := max(r.X, pic.rect.X), min(r.X+r.W, pic.rect.X+pic.rect.W)
+	y0, y1 := max(r.Y, pic.rect.Y), min(r.Y+r.H, pic.rect.Y+pic.rect.H)
+	if x1 <= x0 || y1 <= y0 {
+		return nil
+	}
+	if (x1-x0)*(y1-y0) > pic.rect.W*pic.rect.H*worthCutting {
+		return pic
+	}
+	u.BeginPicture()
+	u.DrawPicture(pic)
+	cut := u.open[len(u.open)-1]
+	u.open = u.open[:len(u.open)-1]
+	u.list = cut.outer
+	pass := cut.pass
+	kx, ky := float32(pass.Width)/pass.Screen.X, float32(pass.Height)/pass.Screen.Y
+	a, b := span(x0*kx, x1*kx, pass.Width)
+	c, d := span(y0*ky, y1*ky, pass.Height)
+	cut.rect = geom.Rect{X: float32(a) / kx, Y: float32(c) / ky, W: float32(b-a) / kx, H: float32(d-c) / ky}
+	crop(pass, cut.rect)
+	u.ended = append(u.ended, pass)
+	return cut
+}
+
+// worthCutting is the share of a picture past which CropPicture keeps it
+// whole.
+const worthCutting = 0.5
+
 // showing is the pass that shows pic through effects: its own the first
 // time, another drawing its list after. Through effects, it is named as
 // the pictures are now (NamePictures): what asked for the effects pays
