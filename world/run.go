@@ -59,6 +59,7 @@ type Stats struct {
 	Draws2D, Binds2D, Vertices2D, Passes2D int
 
 	world      *World
+	gpuTimed   bool
 	history    [120]float32
 	historyPos int
 	recorded   []*SystemStat
@@ -88,6 +89,15 @@ func (s *Stats) Record(name string, d time.Duration) {
 // Recorded lists the costs Record was given, smoothed, in the order they
 // were first recorded.
 func (s *Stats) Recorded() []*SystemStat { return s.recorded }
+
+// TimeGPU has the presenters time the GPU's passes every frame while on,
+// as EMBER_STATS does, for a profiler that records them: their costs come
+// back through Recorded, named "gpu" and the pass. Timer queries cost the
+// driver a little, so a profiler turns it off when it stops.
+func (s *Stats) TimeGPU(on bool) { s.gpuTimed = on }
+
+// GPUTimed reports whether TimeGPU is on.
+func (s *Stats) GPUTimed() bool { return s.gpuTimed }
 
 // Count adds one to the counter called name, for overlays to show how
 // often something happens.

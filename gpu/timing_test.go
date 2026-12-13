@@ -31,3 +31,20 @@ func TestTheGPUIsTimedOnlyWhileTheProfilerShows(t *testing.T) {
 		t.Fatal("and closing it stops them")
 	}
 }
+
+func TestTheGPUIsTimedEveryFrameWhileAProfilerAsks(t *testing.T) {
+	w := world.New()
+	w.AddEntities(platform.NewWindow())
+	w.AddPlugins(twod.Plugin{})
+	w.Stats().TimeGPU(true)
+	for range gpuSample {
+		w.Tick(1.0 / 60)
+		if !timing(w) {
+			t.Fatal("a frame is left untimed while a profiler asks")
+		}
+	}
+	w.Stats().TimeGPU(false)
+	if timing(w) {
+		t.Fatal("the timers still run once it stops asking")
+	}
+}
