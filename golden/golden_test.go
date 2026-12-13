@@ -76,6 +76,7 @@ func TestASceneStillRunningAtItsDeadlineIsKilledAndWhatItWroteKept(t *testing.T)
 	dir := t.TempDir()
 	s := Scene{Name: "stalls", Pkg: "golden/testdata/stalls", Frame: 5}
 	bin := built(t, s, dir)
+	warm(t, bin)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
 	out, took, err := run(ctx, "..", s, bin, filepath.Join(dir, "stalls.png"), dir)
@@ -197,4 +198,23 @@ func TestASceneLikeItsReferencePassesAndAPixelOffCounts(t *testing.T) {
 	if d, _ := Compare(t, Load(t, ref), off); d.Over != 1 {
 		t.Fatalf("a pixel off is counted: %+v", d)
 	}
+}
+
+// warm launches the freshly built bin once, until it prints, and stops it:
+// macOS checks a binary on its first launch, which under a busy go test
+// ./... can take longer than a scene's deadline, so the timed run is its
+// second (#650).
+func warm(t *testing.T, bin string) {
+	t.Helper()
+	cmd := exec.CommandContext(t.Context(), bin)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = out.Read(make([]byte, 1))
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
 }
