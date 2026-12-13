@@ -57,6 +57,7 @@ The GPU is timed only while the profiler shows, one frame in 30, and its times a
 
 - `Stats().Record(name, d)` records a span of the game's own, smoothed like the rest; `Recorded()` lists them.
 - `Stats().Count(name)` adds one to a running counter; `Counted()` lists them, and the profiler shows them under `counted`.
+- A ui `Document`'s `Costs()` is what its last frame spent of the CPU styling, laying out and painting it, replays included; what a host made it do between two frames, a layout a script asked for, counts in the frame after.
 
 ## How sprites share draw calls
 
