@@ -16,14 +16,16 @@ import (
 )
 
 // tools are the commands fetch.sh runs besides the ones that unzip.
-var tools = []string{"sh", "curl", "find", "head", "mktemp", "tr", "cp", "mkdir", "rm", "dirname"}
+func tools() []string {
+	return []string{"sh", "curl", "find", "head", "mktemp", "tr", "cp", "mkdir", "rm", "dirname"}
+}
 
 // The fetch script, run on a fake wgpu-native release served from a
 // folder, unzips it with unzip, else with Windows' own tar by its path,
 // else with the tar on PATH: on a Windows runner the tar on PATH is GNU's,
 // which reads no zip (issue #566).
 func TestTaskWgpuUnzipsWithUnzipElseWindowsTarByItsPathElseTheTarOnPath(t *testing.T) {
-	for _, tool := range tools {
+	for _, tool := range tools() {
 		if _, err := exec.LookPath(tool); err != nil {
 			t.Skipf("no %s", tool)
 		}
@@ -76,7 +78,7 @@ func newMachine(t *testing.T, unzip, windows, tarOnPathUnzips bool) *machine {
 		log:  filepath.Join(dir, "unzipped-by"),
 	}
 	require.NoError(t, os.MkdirAll(m.bin, 0o750))
-	for _, tool := range tools {
+	for _, tool := range tools() {
 		m.link(tool)
 	}
 	if unzip {
@@ -98,9 +100,9 @@ func newMachine(t *testing.T, unzip, windows, tarOnPathUnzips bool) *machine {
 // link puts the real tool on the machine's PATH.
 func (m *machine) link(tool string) {
 	m.t.Helper()
-	real, err := exec.LookPath(tool)
+	found, err := exec.LookPath(tool)
 	require.NoError(m.t, err)
-	require.NoError(m.t, os.Symlink(real, filepath.Join(m.bin, tool)))
+	require.NoError(m.t, os.Symlink(found, filepath.Join(m.bin, tool)))
 }
 
 // fakeTar writes a tar at path that logs its name, then unzips as bsdtar
@@ -117,7 +119,7 @@ func (m *machine) fakeTar(path, name string, unzips bool) {
 		script += "echo 'tar: This does not look like a tar archive' >&2\nexit 1\n"
 	}
 	require.NoError(m.t, os.MkdirAll(filepath.Dir(path), 0o750))
-	require.NoError(m.t, os.WriteFile(path, []byte(script), 0o700)) //nolint:gosec // the fake tar runs
+	require.NoError(m.t, os.WriteFile(path, []byte(script), 0o700))
 }
 
 // fetch runs fetch.sh for windows-amd64 on the machine.
