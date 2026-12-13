@@ -13,8 +13,9 @@ import (
 )
 
 // translateCSS, rotateCSS and scaleCSS write translate, rotate and scale
-// as getComputedStyle does: y left out where it is 0px, y of a scale
-// where it is x's.
+// as getComputedStyle does: y left out where it is 0px, a rotation about
+// z as its angle alone, turned the other way about -z, y of a scale where
+// it is x's.
 func translateCSS(s *style.Computed) string {
 	t := s.Translate
 	if !t.Set {
@@ -30,7 +31,12 @@ func rotateCSS(s *style.Computed) string {
 	if !s.Rotate.Set {
 		return "none"
 	}
-	return num(s.Rotate.Deg) + "deg"
+	deg := s.Rotate.Deg
+	if s.Rotate.Axis[2] < 0 {
+		deg = -deg
+	}
+
+	return num(deg) + "deg"
 }
 
 func scaleCSS(s *style.Computed) string {
