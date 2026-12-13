@@ -230,17 +230,21 @@ fn effect(vUV: vec2f) -> vec4f {
 }`
 
 // mirroredBlur appends a Gaussian blur of deviation sigma pixels, across
-// then down, reading inside edges, to fx.
+// then down, reading inside edges, to fx, in the passes blurPasses splits
+// it into.
 func mirroredBlur(on Pictures, fx []*render.Effect, sigma float32, edges geom.Vec4) []*render.Effect {
 	if sigma < 0.01 {
 		return fx
 	}
-	for _, step := range []geom.Vec2{geom.V2(1, 0), geom.V2(0, 1)} {
-		e := on.Effect(mirroredBlurShader)
-		e.SetVec2("uStep", step)
-		e.SetFloat("uSigma", sigma)
-		e.SetVec4("uEdges", edges)
-		fx = append(fx, e)
+	passes := blurPasses(sigma)
+	for _, axis := range []geom.Vec2{geom.V2(1, 0), geom.V2(0, 1)} {
+		for _, p := range passes {
+			e := on.Effect(mirroredBlurShader)
+			e.SetVec2("uStep", axis.Scale(p.stride))
+			e.SetFloat("uSigma", p.sigma/p.stride)
+			e.SetVec4("uEdges", edges)
+			fx = append(fx, e)
+		}
 	}
 	return fx
 }

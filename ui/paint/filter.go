@@ -250,19 +250,59 @@ func (p *painter) filterEffects(
 }
 
 // blurEffects appends a Gaussian blur of deviation sigma pixels, across
-// then down, to fx; none for a blur under a hundredth of a pixel.
+// then down, to fx, in the passes blurPasses splits it into; none for a
+// blur under a hundredth of a pixel.
 func blurEffects(on Pictures, fx []*render.Effect, sigma float32) []*render.Effect {
 	if sigma < 0.01 {
 		return fx
 	}
-	for _, step := range []geom.Vec2{geom.V2(1, 0), geom.V2(0, 1)} {
-		e := on.Effect(blurShader)
-		e.SetVec2("uStep", step)
-		e.SetFloat("uSigma", sigma)
-		fx = append(fx, e)
+	passes := blurPasses(sigma)
+	for _, axis := range []geom.Vec2{geom.V2(1, 0), geom.V2(0, 1)} {
+		for _, p := range passes {
+			e := on.Effect(blurShader)
+			e.SetVec2("uStep", axis.Scale(p.stride))
+			e.SetFloat("uSigma", p.sigma/p.stride)
+			fx = append(fx, e)
+		}
 	}
 	return fx
 }
+
+// A blurPass blurs by a Gaussian of deviation sigma pixels, read every
+// stride pixels.
+type blurPass struct {
+	stride, sigma float32
+}
+
+// blurPasses splits a Gaussian blur of deviation sigma pixels into
+// passes whose deviations add up to it, as Gaussians do, each reading few
+// taps: a pass reads every stride pixels, a power of four no wider than
+// what the passes before it blurred, so it skips no detail left. A blur
+// of up to narrowBlur pixels is one pass; above, each pass reaches
+// 4 strides, the last up to narrowBlur strides. A blur of 64 pixels reads
+// 75 taps a pixel each way where one pass reads 385.
+func blurPasses(sigma float32) []blurPass {
+	var passes []blurPass
+	stride := float32(1)
+	var blurred float32
+	for {
+		left := sqrt(sigma*sigma - blurred*blurred)
+		if left <= narrowBlur*stride {
+			return append(passes, blurPass{stride: stride, sigma: left})
+		}
+		pass := blurPass{stride: stride, sigma: 4 * stride}
+		passes = append(passes, pass)
+		blurred = sqrt(blurred*blurred + pass.sigma*pass.sigma)
+		for 4*stride <= blurred {
+			stride *= 4
+		}
+	}
+}
+
+// narrowBlur is the widest blur, in strides, one pass reads whole.
+const narrowBlur = 8
+
+func sqrt(v float32) float32 { return float32(math.Sqrt(float64(max(v, 0)))) }
 
 // colorMatrix is the 4×5 matrix of a filter on colours, as Filter Effects
 // defines it: rows of red, green, blue and alpha, the last column added.

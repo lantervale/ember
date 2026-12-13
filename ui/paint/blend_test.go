@@ -98,3 +98,23 @@ func TestABackgroundsMixedLayersAreDrawnAsOnePicture(t *testing.T) {
 	assert.Equal(t, "push 10, begin, rect, end 0, begin, show(), begin, end 0, mix(2), end 0, show(), pop", r.steps(),
 		"the colour, the bottom layer screened over it, the top one drawn straight, inside the box's clip")
 }
+
+func TestAWideBackdropBlurStepsFurtherEachPass(t *testing.T) {
+	r := newPicturing()
+	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
+		el(20, 30, 100, 80, func(s *style.Computed) {
+			s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 50}}
+		}))), Scale(2))
+	var steps []geom.Vec2
+	for _, e := range r.effects {
+		step, _ := e.Uniform("uStep")
+		along, ok := step.(geom.Vec2)
+		require.True(t, ok)
+		steps = append(steps, along)
+	}
+	assert.Equal(t, []geom.Vec2{{X: 1}, {X: 4}, {X: 16}, {Y: 1}, {Y: 4}, {Y: 16}}, steps,
+		"a blur of 100 pixels in three passes each way")
+	require.Len(t, r.effects, 6)
+	edges, _ := r.effects[2].Uniform("uEdges")
+	assert.NotNil(t, edges, "every pass reads inside the box")
+}
