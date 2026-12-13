@@ -35,6 +35,8 @@ type grouping struct {
 	floor    *clip
 	// filters is set while the backdrop is still to be shown filtered.
 	filters bool
+	// cause is what makes the group one picture (groupCause).
+	cause string
 }
 
 // beginGroup opens what e needs drawn apart before its filters do: for a
@@ -70,7 +72,10 @@ func (p *painter) beginGroup(e entry, st *style.Computed, alpha *float32) *group
 		g.mix = twod.Mix(st.BlendMode)
 	}
 	if whole {
+		g.cause = groupCause(mixes, *alpha)
+		unname := p.because(g.cause)
 		on.BeginPicture()
+		unname()
 		p.pictures++
 		g.alpha, *alpha = *alpha, 1
 		p.floor = e.clip
@@ -87,6 +92,8 @@ func (p *painter) showBackdrop(g *grouping, e entry, st *style.Computed) {
 	}
 	g.filters = false
 	p.use(nil)
+	unname := p.because("backdrop-filter")
+	defer unname()
 	p.backdropFilter(g.on, e, st, g.backdrop)
 }
 
@@ -104,6 +111,8 @@ func (p *painter) endGroup(g *grouping, c *clip) {
 		fx = p.filterEffects(g.on, fx, style.Filter{Kind: style.OpacityFilter, Amount: g.alpha}, p.s.Transform())
 	}
 	p.use(c)
+	unname := p.because(g.cause)
+	defer unname()
 	if g.mix == twod.MixNormal {
 		g.on.DrawPicture(pic, fx...)
 		return

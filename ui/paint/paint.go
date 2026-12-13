@@ -207,7 +207,10 @@ func Vectors(vector func(name string) Vector) Option {
 }
 
 type painter struct {
-	s     Surface
+	s Surface
+	// label names the element whose pictures are drawn now, "" for none
+	// (picturename.go).
+	label string
 	keep  *box.Box
 	face  func(style.Font) *twod.Face
 	fonts box.Fonts

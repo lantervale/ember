@@ -15,15 +15,45 @@ type pictureNamer interface {
 }
 
 // namePictures names the pictures b begins after b, when the surface
-// names pictures and b may begin some, and gives how to put the name
-// before back.
+// names pictures and b may begin some, and gives how to put the name and
+// the label before back.
 func (p *painter) namePictures(b *box.Box, st *style.Computed) func() {
 	n, ok := p.s.(pictureNamer)
 	if !ok || b.Kind != box.Element || b.Node == nil || !mayPicture(b, st) {
 		return func() {}
 	}
-	before := n.NamePictures(label(b))
+	outer := p.label
+	p.label = label(b)
+	before := n.NamePictures(p.label)
+	return func() {
+		n.NamePictures(before)
+		p.label = outer
+	}
+}
+
+// because names the pictures begun and shown through effects from now on
+// after what makes them, cause (filter, mask, backdrop-filter…), and the
+// element whose they are, and gives how to put the name before back.
+func (p *painter) because(cause string) func() {
+	n, ok := p.s.(pictureNamer)
+	if !ok || p.label == "" {
+		return func() {}
+	}
+	before := n.NamePictures(cause + " " + p.label)
 	return func() { n.NamePictures(before) }
+}
+
+// groupCause is what makes e's group drawn as one picture: its blend, its
+// opacity, or its isolation.
+func groupCause(mixes bool, alpha float32) string {
+	switch {
+	case mixes:
+		return "mix-blend-mode"
+	case alpha < 1:
+		return "opacity"
+	default:
+		return "isolation"
+	}
 }
 
 // mayPicture reports whether b may draw itself through pictures: a
