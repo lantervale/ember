@@ -18,6 +18,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/exif"
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
@@ -189,6 +190,9 @@ func fetched(url string, fetch ImageFetcher) fetchedImage {
 		if got.anim, got.err = animated.Decode(data); got.anim == nil && got.err == nil {
 			got.img, _, got.err = image.Decode(bytes.NewReader(data))
 		}
+		if got.img != nil {
+			got.img = exif.Turn(got.img, exif.Orientation(data))
+		}
 		return got
 	}
 	if got.vec, got.err = format.parse(data); got.err == nil {
@@ -320,7 +324,9 @@ func (d *Document) decoded(url string, b []byte) *twod.Texture {
 		d.warn(err)
 		return nil
 	}
-	return twod.NewTexture(img, twod.Encoded())
+	upright := exif.Turn(img, exif.Orientation(b))
+
+	return twod.NewTexture(upright, twod.Encoded())
 }
 
 // playing is an animated picture on show: one texture every element
