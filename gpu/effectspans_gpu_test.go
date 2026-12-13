@@ -44,7 +44,7 @@ func TestAPicturesEffectsAreTimedUnderItsName(t *testing.T) {
 	timers.On = true
 	spans := map[string]time.Duration{}
 	for range 8 {
-		timers.Frame(func(name string, spent time.Duration) { spans[name] = spent })
+		timers.Frame(func(s wgpu.SpanTime) { spans[s.Name] = s.Took() })
 		r.window(w, win, target, timers, draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
 		if _, err := d.Read(target); err != nil {
 			t.Fatal(err)
