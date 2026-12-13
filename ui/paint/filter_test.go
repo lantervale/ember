@@ -270,3 +270,49 @@ func TestColourFiltersAreFilterEffectsMatrices(t *testing.T) {
 		assert.Equal(t, c.want, apply(colorMatrix(c.f), c.in), "%+v", c.f)
 	}
 }
+
+func TestAWideBlurIsSpreadOverPassesOfFewTaps(t *testing.T) {
+	for _, sigma := range []float32{9, 20, 64, 200, 1000} {
+		passes := blurPasses(sigma)
+		require.Greater(t, len(passes), 1, "σ %g", sigma)
+		var variance, reached float64
+		for i, p := range passes {
+			taps := 2*math.Ceil(3*float64(p.sigma)/float64(p.stride)) + 1
+			limit := 25.0
+			if i == len(passes)-1 {
+				limit = 49
+			}
+			assert.LessOrEqual(t, taps, limit, "σ %g, pass %d", sigma, i)
+			assert.LessOrEqual(t, float64(p.stride), max(reached, 1), "σ %g, pass %d: no wider than what is blurred", sigma, i)
+			variance += float64(p.sigma) * float64(p.sigma)
+			reached = math.Sqrt(variance)
+		}
+		assert.InEpsilon(t, sigma, reached, 1e-4, "the passes blur as one of σ %g", sigma)
+	}
+}
+
+func TestANarrowBlurIsOnePass(t *testing.T) {
+	assert.Equal(t, []blurPass{{stride: 1, sigma: 8}}, blurPasses(8))
+}
+
+func TestAWideFilterBlurStepsFurtherEachPass(t *testing.T) {
+	r := newPicturing()
+	Paint(r, tree(el(0, 0, 400, 300, nil,
+		el(10, 10, 100, 100, filtered(style.Filter{Kind: style.Blur, Amount: 32})))), Scale(2))
+	assert.Equal(t, "begin, rect, end 96, show(blur blur blur blur blur blur)", r.steps())
+	var steps []geom.Vec2
+	var deviations []float32
+	for _, e := range r.effects {
+		step, _ := e.Uniform("uStep")
+		along, ok := step.(geom.Vec2)
+		require.True(t, ok)
+		steps = append(steps, along)
+		sigma, _ := e.Uniform("uSigma")
+		deviation, ok := sigma.(float32)
+		require.True(t, ok)
+		deviations = append(deviations, deviation)
+	}
+	assert.Equal(t, []geom.Vec2{{X: 1}, {X: 4}, {X: 16}, {Y: 1}, {Y: 4}, {Y: 16}}, steps)
+	assert.InDelta(t, 4, deviations[0], 1e-6, "in steps of the pass")
+	assert.InDelta(t, 4, deviations[1], 1e-6)
+}
