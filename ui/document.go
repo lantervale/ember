@@ -749,7 +749,9 @@ func (d *Document) draw(c *twod.Canvas) {
 		d.Layout(size)
 	}
 	d.replay.quiet = d.quietNow(c, animating)
-	if d.interact(c) {
+	// A scroll the input made dirties no node, but its sticky boxes and
+	// the fixed ones a scrolled viewport holds move with it, in this frame.
+	if d.interact(c) || d.scrolled {
 		d.Layout(size)
 	}
 	d.followCaret(size)
