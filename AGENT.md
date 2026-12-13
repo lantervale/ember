@@ -84,7 +84,7 @@ go run ./tools/tileset -props props.json path/to/walls.tsj   # tile objects: col
 task web PKG=./examples/23-sprites  # the example built for the browser (js/wasm + WebGPU, decision 0054), page in dist/web
 EMBER_HIDDEN=1 EMBER_CAPTURE=docs/NN-section/name.png EMBER_CAPTURE_FRAME=30 go run ./examples/NN-name   # guide screenshot (extra windows: name-2.png…); halve to points, title it ![…](name.png "window title") for the framed look (docs/design/guide-plan.md)
 EMBER_HIDDEN=1 EMBER_CAPTURE=walk.gif EMBER_CAPTURE_FRAMES=75 EMBER_CAPTURE_KEYS="right:0-75;left:75-150" go run ./examples/24-sprite-sheet   # animated GIF capture (EMBER_CAPTURE_EVERY, default 2 = 30 fps; keys held in the primary window; every EMBER_CAPTURE_* script separates entries by ;)
-EMBER_CAPTURE_MOUSE="320,192@0;140,120@40;left:30-40"   # scripted cursor (window points, at steps, straight lines) and mouse buttons in captures
+EMBER_CAPTURE_MOUSE="320,192@0;140,120@40;left:30-40;wheel:3@50"   # scripted cursor (window points, at steps, straight lines), mouse buttons and wheel notches in captures
 EMBER_CAPTURE_TEXT="Heron@150"   # typed text in captures, one character every four steps (EMBER_CAPTURE_MOUSE also takes back/forward)
 EMBER_CAPTURE_PAD=...   # scripted gamepad buttons and sticks in captures (see docs/design/guide-plan.md)
 EMBER_CAPTURE_DRAW=all   # draw every frame of a hidden still capture; without it only the captured frame is drawn, and those a light probe is answered from (decision 0072)
