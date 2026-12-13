@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"math"
 	"slices"
+	"strconv"
 
 	"github.com/lantervale/ember/ui/internal/style"
 )
@@ -1518,6 +1519,11 @@ func calculateCrossSize(lines []*flexLine, nodeSize size, c *flexConstants) {
 	}
 }
 
+// alignContentStretch shares the container's free cross space out among
+// its lines in Chrome's layout units, 1/64 of a pixel, the last line
+// taking what the others leave of the length as written (40.1, not the
+// float32 40.099998): the lines end where a script reads the container
+// end, where eight float32 shares of 0.0125 drifted a hair short of it.
 func alignContentStretch(lines []*flexLine, nodeSize size, c *flexConstants) {
 	if c.alignContent.keyword != style.AlignStretch || c.alignContent.safe || c.alignContent.unsafe {
 		return
@@ -1530,12 +1536,30 @@ func alignContentStretch(lines []*flexLine, nodeSize size, c *flexConstants) {
 	for _, l := range lines {
 		total += l.crossSize
 	}
-	if total < containerMinInner {
-		add := (containerMinInner - total) / float32(len(lines))
-		for _, l := range lines {
-			l.crossSize += add
-		}
+	if total >= containerMinInner {
+		return
 	}
+
+	free := asWritten(containerMinInner) - float64(total)
+	share := math.Floor(free/float64(len(lines))*layoutUnits) / layoutUnits
+	last := len(lines) - 1
+	for _, l := range lines[:last] {
+		l.crossSize += float32(share)
+	}
+
+	lines[last].crossSize = float32(float64(lines[last].crossSize) + free - share*float64(last))
+}
+
+// layoutUnits is how many of Chrome's layout units make a pixel.
+const layoutUnits = 64
+
+// asWritten is the length v stands for: the shortest decimal its float32
+// reads as, 40.1 for 40.099998.
+func asWritten(v float32) float64 {
+	written := strconv.FormatFloat(float64(v), 'g', -1, 32)
+	read, _ := strconv.ParseFloat(written, 64)
+
+	return read
 }
 
 func determineUsedCrossSize(lines []*flexLine, c *flexConstants) {
