@@ -1525,10 +1525,14 @@ func calculateCrossSize(lines []*flexLine, nodeSize size, c *flexConstants) {
 }
 
 // alignContentStretch shares the container's free cross space out among
-// its lines in Chrome's layout units, 1/64 of a pixel, the last line
-// taking what the others leave of the length as written (40.1, not the
-// float32 40.099998): the lines end where a script reads the container
-// end, where eight float32 shares of 0.0125 drifted a hair short of it.
+// its lines in Chrome's layout units, 1/64 of a pixel, each the step
+// nearest an equal share (the one below where that would leave the last
+// less than nothing), the last line taking what the others leave of the
+// length as written (40.1, not the float32 40.099998): the lines end
+// where a script reads the container end, where eight float32 shares of
+// 0.0125 drifted a hair short of it, and a third of 800 is 266.671875,
+// nearer floats 33.3333% wide than the step below, whose text moved
+// enough to draw otherwise.
 // A container with no line, its children all out of flow, has none to
 // share among.
 func alignContentStretch(lines []*flexLine, nodeSize size, c *flexConstants) {
@@ -1548,8 +1552,11 @@ func alignContentStretch(lines []*flexLine, nodeSize size, c *flexConstants) {
 	}
 
 	free := asWritten(containerMinInner) - float64(total)
-	share := math.Floor(free/float64(len(lines))*layoutUnits) / layoutUnits
 	last := len(lines) - 1
+	share := math.Round(free/float64(len(lines))*layoutUnits) / layoutUnits
+	if share*float64(last) > free {
+		share = math.Floor(free/float64(len(lines))*layoutUnits) / layoutUnits
+	}
 	for _, l := range lines[:last] {
 		l.crossSize += float32(share)
 	}
