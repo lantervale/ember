@@ -370,6 +370,34 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	beginPass()
 	defer endPass()
 
+	set := t.setUp(n)
+	x, c := set.x, set.c
+	x.c = &c
+	out, inherited := valuesOf(&x, set.casc, names)
+	t.inherit(set.above, inherited, out)
+	t.moved(n, names, out)
+	return out
+}
+
+// setUp is what reading n's computed values starts from: the rules it
+// matches, its cascade, and its custom properties worked out, the most
+// of a read on a page with many. Each read starts from a copy of it.
+type setUp struct {
+	x     ctx
+	c     style.Computed
+	casc  cascaded
+	above *dom.Node
+}
+
+// setUp is n's, set up again once the tree or what t holds changed.
+func (t *Transitions) setUp(n *dom.Node) *setUp {
+	if at := [2]uint64{dom.Changes(), t.changes}; at != t.setUpAt || t.setUps == nil {
+		t.setUps, t.setUpAt = map[*dom.Node]*setUp{}, at
+	}
+	if set := t.setUps[n]; set != nil {
+		return set
+	}
+	t.inspected++
 	in := t.inspect(n)
 	parent := &initial
 	above := n.Parent()
@@ -383,20 +411,18 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
 		root = root.Parent()
 	}
-	c := *dom.Data(n).Style
-	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: &t.env,
+	set := &setUp{c: *dom.Data(n).Style, casc: casc, above: above}
+	x := &set.x
+	*x = ctx{c: &set.c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: &t.env,
 		root: root == n, node: n, flow: casc.flow}
 	x.customs(casc)
 	if over := shownCustoms(x.c, dom.Data(n).Shown); len(over) > 0 {
 		x.over = over
 		x.customs(casc)
 	}
-	x.em, x.sized, x.lined = c.Font.Size, true, true
-
-	out, inherited := valuesOf(x, casc, names)
-	t.inherit(above, inherited, out)
-	t.moved(n, names, out)
-	return out
+	x.em, x.sized, x.lined = set.c.Font.Size, true, true
+	t.setUps[n] = set
+	return set
 }
 
 // shownCustoms are the custom properties shown, the style n shows,

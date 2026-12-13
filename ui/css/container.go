@@ -373,6 +373,7 @@ func (t *Transitions) Requery(size func(n *dom.Node) (w, h float32, ok bool)) bo
 		if ok == had && (!ok || old == now) && !moved {
 			continue
 		}
+		t.touch()
 		before := env.subjectOf(n)
 		if ok {
 			if env.sizes == nil {

@@ -46,6 +46,7 @@ func (t *Transitions) TransitionsOf(n *dom.Node) []RunningTransition {
 // SeekTransition puts n's transition of property at elapsed seconds from
 // its making; false when none runs.
 func (t *Transitions) SeekTransition(n *dom.Node, property string, elapsed float32) bool {
+	t.touch()
 	a := t.nodes[n]
 	if a == nil {
 		return false
