@@ -23,6 +23,11 @@ type Option func(*tree)
 // src; without it an img is empty.
 func Images(i box.Images) Option { return func(t *tree) { t.images = i } }
 
+// Timed has layout call timed as it lays out each element for good (not a measure), and
+// the func it gives, when not nil, once the element and all it holds are laid out: for a
+// profiler timing subtrees.
+func Timed(timed func(e *dom.Node) func()) Option { return func(t *tree) { t.timed = timed } }
+
 // Retained keeps a layout's nodes for the next layout: an element whose subtree did not
 // change since (no DirtyLayout or DirtyDescendant, the same style and children) keeps its
 // nodes, caches and boxes, so only the path to what changed is laid out again; an element
@@ -205,6 +210,8 @@ type tree struct {
 	fonts  box.Fonts
 	out    *box.Tree
 	images box.Images
+	// timed is Timed's, nil without it.
+	timed func(e *dom.Node) func()
 	// keep, when set, holds the nodes kept between layouts: prevNodes are the last
 	// layout's, nodes this one's, the same map unless the unit changed, and gen counts
 	// the layouts.

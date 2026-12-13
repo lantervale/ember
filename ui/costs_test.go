@@ -136,3 +136,48 @@ func TestAFramesRunsTellWhenEachPartRanAndForHowLong(t *testing.T) {
 	w.RunFrames(1)
 	assert.NotEqual(t, spans[0].Began, doc.Costs().Runs[0].Began, "each frame its own")
 }
+
+// profiledPage is a hero section of a few lines and, in view under it, a
+// card in a stacking context of its own.
+func profiledPage() (*world.World, *ui.Document) {
+	win := platform.NewWindow(platform.Size(400, 300))
+	doc := ui.NewDocument()
+	hero := ui.Section(ui.ID("hero"))
+	for i := range 5 {
+		hero.Append(ui.P(ui.Text(fmt.Sprint("line ", i))))
+	}
+	card := ui.Div(ui.Class("card"), ui.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
+	doc.Body().Append(hero, card)
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	return w, doc
+}
+
+// named are the names of runs of kind with a parent, by name.
+func named(runs []ui.Run, kind string) map[string]ui.Run {
+	out := map[string]ui.Run{}
+	for _, r := range runs {
+		if r.Kind == kind && r.Parent != 0 && r.Name != "" {
+			out[r.Name] = r
+		}
+	}
+	return out
+}
+
+func TestAProfiledFrameTimesItsSubtreesAndStackingContexts(t *testing.T) {
+	w, doc := profiledPage()
+	doc.Profile(true)
+	w.RunFrames(1)
+	runs := doc.Costs().Runs
+	laid := named(runs, "layout")
+	require.Contains(t, laid, "section#hero", "the hero's subtree laid out under the frame's layout")
+	hero := laid["section#hero"]
+	assert.Equal(t, "layout", runs[hero.Parent-1].Kind)
+	painted := named(runs, "paint")
+	assert.Contains(t, painted, "div.card", "the card's stacking context painted under the frame's paint")
+
+	doc.Profile(false)
+	doc.Body().Children()[0].SetStyle("padding: 1px")
+	w.RunFrames(1)
+	assert.Empty(t, named(doc.Costs().Runs, "layout"), "nothing under the layout once it stops")
+}

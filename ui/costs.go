@@ -1,9 +1,11 @@
 package ui
 
 import (
+	"strings"
 	"time"
 
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Costs is what a Document spent of the CPU in a frame: styling its tree,
@@ -45,9 +47,10 @@ type costs struct {
 	now, last Costs
 	// restyled is how many elements the style had been worked out of
 	// when the frame began, and open the IDs of the runs begun and not
-	// ended, the innermost last.
+	// ended, the innermost last. profiled is Profile's.
 	restyled int
 	open     []int
+	profiled bool
 }
 
 // Costs is what the last frame d drew cost, for a profiler: zero before
@@ -113,4 +116,57 @@ func (d *Document) decodedNow(url string, b []byte) *twod.Texture {
 		d.costs.now.Pictures++
 	}
 	return tex
+}
+
+// profiledDepth is how deep under the html element a profiled frame times
+// the layout of each element: body's children and theirs.
+const profiledDepth = 3
+
+// Profile has each frame from now on time, among its runs, the layout of
+// each element down to profiledDepth and the paint of each stacking
+// context, named after the element: a profiler's detail, at a little cost
+// per element, until Profile(false).
+func (d *Document) Profile(on bool) { d.costs.profiled = on }
+
+// layoutRun opens a layout run for e, when the frame is profiled and e
+// lies shallow enough, and gives what closes it.
+func (d *Document) layoutRun(e *dom.Node) func() {
+	if !d.costs.profiled || depthOf(e) > profiledDepth {
+		return nil
+	}
+	id := d.begin("layout", selectorOf(e))
+	return func() { d.end(id) }
+}
+
+// paintRun opens a paint run for the stacking context of e, when the
+// frame is profiled, and gives what closes it.
+func (d *Document) paintRun(e *dom.Node) func() {
+	if !d.costs.profiled {
+		return nil
+	}
+	id := d.begin("paint", selectorOf(e))
+	return func() { d.end(id) }
+}
+
+// depthOf is how many elements lie above e.
+func depthOf(e *dom.Node) int {
+	depth := 0
+	for p := e.Parent(); p != nil; p = p.Parent() {
+		depth++
+	}
+	return depth
+}
+
+// selectorOf names e as a selector would: its tag, then its id, or its
+// classes when it has none.
+func selectorOf(e *dom.Node) string {
+	name := e.Tag().String()
+	if id := e.ID(); id != "" {
+		return name + "#" + id
+	}
+	classes := e.Classes()
+	if len(classes) == 0 {
+		return name
+	}
+	return name + "." + strings.Join(classes, ".")
 }

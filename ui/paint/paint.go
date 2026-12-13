@@ -51,6 +51,10 @@ type Surface interface {
 // Option sets what paint knows of the game's fonts and images.
 type Option func(p *painter)
 
+// Timed has the painter call timed as it paints each stacking context of an element, and
+// the func it gives, when not nil, once the context is painted: for a profiler timing them.
+func Timed(timed func(e *dom.Node) func()) Option { return func(p *painter) { p.profile = timed } }
+
 // Faces picks the twod face a font draws with; twod.Regular() without it.
 func Faces(face func(f style.Font) *twod.Face) Option { return func(p *painter) { p.face = face } }
 
@@ -211,10 +215,12 @@ type painter struct {
 	// label names the element whose pictures are drawn now, "" for none
 	// (picturename.go).
 	label string
-	keep  *box.Box
-	face  func(style.Font) *twod.Face
-	fonts box.Fonts
-	image func(string) *twod.Texture
+	// profile is Timed's, nil without it.
+	profile func(e *dom.Node) func()
+	keep    *box.Box
+	face    func(style.Font) *twod.Face
+	fonts   box.Fonts
+	image   func(string) *twod.Texture
 	// orientation is Orientations', nil without it.
 	orientation func(string) int
 	vector      func(string) Vector
@@ -674,8 +680,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 		p.s.SetTransform(saved)
 		return
 	}
-	unname := p.namePictures(b, st)
-	defer unname()
+	defer p.attribute(b, st)()
 	group := p.beginGroup(e, st, &alpha)
 	var mask *masking
 	var filters *filtering

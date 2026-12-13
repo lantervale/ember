@@ -130,6 +130,7 @@ func (d *Document) options() []paint.Option {
 			paint.Vectors(d.vector),
 			paint.Filters(d.svgFilter),
 			paint.Scale(d.fonts.Scale()),
+			paint.Timed(d.paintRun),
 		}
 		d.replay.frameOpts = slices.Concat(d.replay.opts, []paint.Option{paint.Each(&d.replay.frame)})
 		d.replay.optsAt, d.replay.optsScale = d.viewport, d.fonts.Scale()

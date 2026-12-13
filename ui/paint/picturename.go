@@ -81,3 +81,25 @@ func label(b *box.Box) string {
 	}
 	return name + "." + strings.Join(classes, ".")
 }
+
+// timing starts timing b's stacking context for Timed, when b is an
+// element's, and gives what ends it; nil when nothing times it.
+func (p *painter) timing(b *box.Box) func() {
+	if p.profile == nil || p.probing || b.Kind != box.Element || b.Node == nil {
+		return nil
+	}
+	return p.profile(b.Node)
+}
+
+// attribute names the pictures b begins after it and times its stacking
+// context for Timed, and gives what ends both.
+func (p *painter) attribute(b *box.Box, st *style.Computed) func() {
+	unname := p.namePictures(b, st)
+	done := p.timing(b)
+	return func() {
+		if done != nil {
+			done()
+		}
+		unname()
+	}
+}

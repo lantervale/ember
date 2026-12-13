@@ -356,6 +356,9 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		n.performed = t.gen
+		if done := t.timing(n); done != nil {
+			defer done()
+		}
 	}
 	out := t.dispatchLimited(n, in, ctx)
 	for range 2 {
@@ -646,4 +649,13 @@ func roundEdge(offset, edge float32) float32 {
 		return float32(math.Copysign(0, float64(edge)))
 	}
 	return r
+}
+
+// timing starts timing n's layout for Timed, when n is an element, and gives what ends it;
+// nil when nothing times it.
+func (t *tree) timing(n *node) func() {
+	if t.timed == nil || n.box == nil || n.box.Node == nil {
+		return nil
+	}
+	return t.timed(n.box.Node)
 }
