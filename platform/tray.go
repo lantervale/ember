@@ -93,7 +93,12 @@ func (t *Tray) SetTooltip(tip string) {
 }
 
 // SetMenu puts m in the place of the tray's menu; nil takes it away.
+// The old menu's version stays counted in the tray's, so the version
+// keeps rising whatever the new menu has counted.
 func (t *Tray) SetMenu(m *menu.Menu) {
+	if t.menu != nil {
+		t.version += t.menu.Version()
+	}
 	t.menu = m
 	t.version++
 }

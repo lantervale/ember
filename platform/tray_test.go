@@ -72,3 +72,23 @@ func TestAnAppIconsBadgeAndAttention(t *testing.T) {
 		t.Fatal("an ask for attention is taken once")
 	}
 }
+
+// A menu set in the place of one that had grown is a new version, however
+// little the new one has counted: the tray's version keeps rising past
+// what the old menu added.
+func TestANewMenuAfterTheOldOneGrewIsANewVersion(t *testing.T) {
+	tray := NewTray(TrayMenu(menu.New("", menu.NewItem("Show the forge"))))
+	tray.Menu().Append(menu.NewItem("Quit"))
+	seen := map[uint64]bool{tray.Version(): true}
+
+	tray.SetMenu(menu.New(""))
+	if seen[tray.Version()] {
+		t.Fatalf("a new menu after the old one grew keeps version %d", tray.Version())
+	}
+	seen[tray.Version()] = true
+
+	tray.SetMenu(nil)
+	if seen[tray.Version()] {
+		t.Fatalf("taking the menu away comes back to version %d", tray.Version())
+	}
+}
