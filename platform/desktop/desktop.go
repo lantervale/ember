@@ -36,14 +36,17 @@
 //	EMBER_CAPTURE_KEYS=right:0-40;left:40-80
 //	                        hold keys during those frames, in the primary window only;
 //	                        every capture script separates its entries by ;
-//	EMBER_CAPTURE_MOUSE=100,80@0;400,200@40;left:30-40
+//	EMBER_CAPTURE_MOUSE=100,80@0;400,200@40;left:30-40;wheel:3@50
 //	                        move the cursor through those points (window points) at
-//	                        those frames, in straight lines, and hold mouse buttons,
-//	                        in the primary window only
+//	                        those frames, in straight lines, hold mouse buttons, and
+//	                        turn the wheel by those lines (a mouse's notches,
+//	                        negative up) at those frames, in the primary window only
 //	EMBER_CAPTURE_TOUCH=1:0.3,0.5@0;1:0.6,0.5@30;1:up@40;pinch:0.5@10-40
 //	                        put trackpad fingers down (0 to 1 from the pad's
 //	                        top-left), move and lift them, and pinch, rotate or
-//	                        swipe, in the primary window only
+//	                        swipe, in the primary window only; fingers moved make
+//	                        no scroll, which the system makes of them: a scripted
+//	                        scroll is the wheel's
 //	EMBER_CAPTURE_SIZE=640,360@0;900,480@60
 //	                        resize the primary window through those sizes (points)
 //	                        at those frames, in straight lines; a GIF puts smaller
