@@ -59,7 +59,7 @@ func (d *Device) NewTimers() *Timers {
 // Frame reports through done the spans of the frame timerFrames ago whose
 // stamps are back, and makes room for this frame's. A frame whose slot is
 // still waiting for its last stamps is not timed.
-func (t *Timers) Frame(done func(name string, d time.Duration)) {
+func (t *Timers) Frame(done func(SpanTime)) {
 	t.slot = (t.slot + 1) % timerFrames
 	s := &t.slots[t.slot]
 	if s.pending {
@@ -75,26 +75,35 @@ func (t *Timers) Frame(done func(name string, d time.Duration)) {
 	s.names = s.names[:0]
 }
 
-// report reads slot s's mapped stamps back through done, then unmaps them.
-func (t *Timers) report(s *timerSlot, done func(name string, d time.Duration)) {
+// report reads slot s's mapped stamps back through done, the passes in
+// the order they were timed and then the frame's whole, then unmaps them.
+func (t *Timers) report(s *timerSlot, done func(SpanTime)) {
 	size := len(s.names) * 16
 	raw := unsafe.Slice((*byte)(C.e_wgpuBufferGetConstMappedRange(s.read.h, 0, C.size_t(size))), size)
+	defer C.e_wgpuBufferUnmap(s.read.h)
+	stamps := make([][2]uint64, len(s.names))
 	first, last := uint64(math.MaxUint64), uint64(0)
-	for i, name := range s.names {
+	for i := range s.names {
 		begin, end := binary.LittleEndian.Uint64(raw[16*i:]), binary.LittleEndian.Uint64(raw[16*i+8:])
+		stamps[i] = [2]uint64{begin, end}
 		// An empty pass leaves its end unwritten (Metal), so 0.
 		if end >= begin && end != 0 {
-			done(name, time.Duration(float64(end-begin)*t.period))
 			first, last = min(first, begin), max(last, end)
+		}
+	}
+	at := func(stamp uint64) time.Duration { return time.Duration(float64(stamp-first) * t.period) }
+	for i, name := range s.names {
+		begin, end := stamps[i][0], stamps[i][1]
+		if end >= begin && end != 0 {
+			done(SpanTime{Name: name, Begin: at(begin), End: at(end)})
 		}
 	}
 	// A tiled GPU starts a pass before the one before it ends, so
 	// the passes' spans overlap: frame is the whole, first stamp to
 	// last.
 	if last > first && len(s.names) > 1 {
-		done(FrameSpan, time.Duration(float64(last-first)*t.period))
+		done(SpanTime{Name: FrameSpan, End: at(last)})
 	}
-	C.e_wgpuBufferUnmap(s.read.h)
 }
 
 // Span is where the pass called name writes its timestamps this frame; the

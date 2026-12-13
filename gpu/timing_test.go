@@ -1,9 +1,11 @@
 package gpu //nolint:testpackage // tests the unexported GPU timing switch
 
 import (
+	"slices"
 	"testing"
 	"time"
 
+	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/world"
@@ -50,12 +52,18 @@ func TestTheGPUIsTimedEveryFrameWhileAProfilerAsks(t *testing.T) {
 	}
 }
 
+// timedSpan is the span called name from begin to end, in milliseconds.
+func timedSpan(name string, begin, end float64) wgpu.SpanTime {
+	ms := func(v float64) time.Duration { return time.Duration(v * float64(time.Millisecond)) }
+	return wgpu.SpanTime{Name: name, Begin: ms(begin), End: ms(end)}
+}
+
 func TestPassesOfOneNameAddUpInTheirFrame(t *testing.T) {
 	w := world.New()
 	var spans spanTotals
-	spans.add("pass picture", 2*time.Millisecond)
-	spans.add("effects picture", time.Millisecond)
-	spans.add("pass picture", 3*time.Millisecond)
+	spans.add(timedSpan("pass picture", 0, 2))
+	spans.add(timedSpan("effects picture", 2, 3))
+	spans.add(timedSpan("pass picture", 3, 6))
 	spans.record(w.Stats())
 	spent := map[string]time.Duration{}
 	for _, c := range w.Stats().Recorded() {
@@ -64,11 +72,33 @@ func TestPassesOfOneNameAddUpInTheirFrame(t *testing.T) {
 	if spent["gpu pass picture"] != 5*time.Millisecond || spent["gpu effects picture"] != time.Millisecond {
 		t.Fatalf("the frame recorded %v", spent)
 	}
-	spans.add("pass picture", time.Millisecond)
+	spans.add(timedSpan("pass picture", 0, 1))
 	spans.record(w.Stats())
 	for _, c := range w.Stats().Recorded() {
 		if c.Name == "gpu pass picture" && c.Spent != time.Millisecond {
 			t.Fatalf("the next frame starts from %v", c.Spent)
 		}
+	}
+}
+
+func TestTheGPUsSpansOfAFrameKeepWhenEachRan(t *testing.T) {
+	w := world.New()
+	var spans spanTotals
+	spans.add(timedSpan("pass picture", 0, 2))
+	spans.add(timedSpan("effects picture", 2, 3))
+	spans.add(timedSpan("effects picture", 3, 3.5))
+	spans.record(w.Stats())
+	want := []world.GPUSpan{
+		{Name: "pass picture", End: 2 * time.Millisecond},
+		{Name: "effects picture", Begin: 2 * time.Millisecond, End: 3 * time.Millisecond},
+		{Name: "effects picture", Begin: 3 * time.Millisecond, End: 3500 * time.Microsecond},
+	}
+	if got := w.Stats().GPUSpans(); !slices.Equal(got, want) {
+		t.Fatalf("the frame's spans are %v, want %v", got, want)
+	}
+	spans.add(timedSpan("pass picture", 0, 1))
+	spans.record(w.Stats())
+	if got := w.Stats().GPUSpans(); len(got) != 1 {
+		t.Fatalf("the next frame's spans are %v, its own alone", got)
 	}
 }

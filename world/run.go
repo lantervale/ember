@@ -60,6 +60,7 @@ type Stats struct {
 
 	world      *World
 	gpuTimed   bool
+	gpuSpans   []GPUSpan
 	history    [120]float32
 	historyPos int
 	recorded   []*SystemStat
@@ -98,6 +99,25 @@ func (s *Stats) TimeGPU(on bool) { s.gpuTimed = on }
 
 // GPUTimed reports whether TimeGPU is on.
 func (s *Stats) GPUTimed() bool { return s.gpuTimed }
+
+// GPUSpan is one pass the GPU ran in a frame: its name, as Recorded has
+// it without "gpu ", and when it began and ended from the frame's first.
+type GPUSpan struct {
+	Name       string
+	Begin, End time.Duration
+}
+
+// GPUSpans are the passes of the last frame whose timings came back, in
+// the order they were timed, the frame's whole last: what a profiler lays
+// out on a frame's GPU lane. They come a few frames after the frame that
+// ran them, and hold until the next timings come back.
+func (s *Stats) GPUSpans() []GPUSpan { return s.gpuSpans }
+
+// RecordGPUSpans keeps a frame's passes for GPUSpans; presenters call it
+// as their timings come back.
+func (s *Stats) RecordGPUSpans(spans []GPUSpan) {
+	s.gpuSpans = append(s.gpuSpans[:0], spans...)
+}
 
 // Count adds one to the counter called name, for overlays to show how
 // often something happens.
