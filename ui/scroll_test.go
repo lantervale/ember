@@ -393,3 +393,26 @@ func TestAScrollSetBeforeTheFirstLayoutIsKept(t *testing.T) {
 	w.RunFrames(2)
 	assert.Equal(t, geom.V2(0, 1730), doc.Scroll(doc.HTML()), "and one past the end ends at it once laid out")
 }
+
+func TestAScriptScrollsNoBoxOfOverflowClip(t *testing.T) {
+	doc := ui.NewDocument(ui.CSS("body { margin: 0 } .parent { width: 100px; height: 100px; overflow: clip } " +
+		".child { width: 100px; height: 100px; flex: none }"))
+	first := ui.Div(ui.Class("child"))
+	row := ui.Div(ui.Class("parent"), ui.Style("display: flex"), first, ui.Div(ui.Class("child")))
+	second := ui.Div(ui.Class("child"))
+	column := ui.Div(ui.Class("parent"), second, ui.Div(ui.Class("child")))
+	doc.Body().Append(row, column)
+	win := platform.NewWindow(platform.Size(400, 300))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+
+	doc.SetScroll(row, geom.V2(100, 0))
+	doc.SetScroll(column, geom.V2(0, 100))
+	w.RunFrames(2)
+
+	assert.Equal(t, geom.Vec2{}, doc.Scroll(row))
+	assert.Equal(t, geom.Vec2{}, doc.Scroll(column))
+	assert.InDelta(t, 0, first.Box().X, 1e-3, "the first child stays in view")
+	assert.InDelta(t, 100, second.Box().Y, 1e-3)
+}

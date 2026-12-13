@@ -127,3 +127,27 @@ func TestWithoutKeysFirstTabIsTheFocusMoveAlone(t *testing.T) {
 	require.True(t, l.doc.Focused(b))
 	assert.Empty(t, h.keys)
 }
+
+// A page's script closes its modal dialog in the keydown it hears first,
+// as a page does on Escape, by taking its open attribute off: ui follows
+// that within the frame, rather than writing the attribute back.
+func TestAModalClosedInTheKeyHeardFirstStaysClosed(t *testing.T) {
+	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	l := liveDocWith(t, []ui.DocumentOption{ui.KeysFirst()}, dlg)
+	ui.OnKey(func(e ui.Event) {
+		if e.Key == input.KeyEscape {
+			dlg.RemoveAttr("open")
+			e.PreventDefault()
+		}
+	}).Apply(l.doc.Body())
+	l.doc.ShowModal(dlg, ui.CallerCloses())
+	l.frames(2)
+	require.True(t, l.doc.Open(dlg))
+
+	l.key(input.KeyEscape)
+
+	assert.False(t, l.doc.Open(dlg), "closed by the page")
+	_, open := dlg.Attr("open")
+	assert.False(t, open, "its open attribute stays off")
+	assert.Empty(t, l.closed, "no Closed: the page closed it")
+}

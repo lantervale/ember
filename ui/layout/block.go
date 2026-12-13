@@ -501,6 +501,9 @@ func inlineOffset(st *style.Computed, parent size) geom.Vec2 {
 
 func collapsibleIf(same bool) [2]bool { return [2]bool{same, same} }
 
+// blockContentWidth is the width the in-flow and floating children of a
+// block take in availW, a calc-size() width worked on the width its basis
+// gives the child, as its layout works it.
 func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 	maxW := float32(0)
 	floats := floatWidths{avail: availW}
@@ -518,6 +521,7 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 			}
 			w = t.measureChildSize(it.node, known, noSize, spaces{itemAvail, minContentSpace},
 				inherentSize, horizontal, collapsibleIf(it.inSameBFC))
+			w = sizedContribution(it, w)
 		}
 		if st := it.node.st; it.node.replaced && (st.Size.Width.IsPercent || st.MaxSize.Width.IsPercent) {
 			// A picture as wide as a share of the width being found gives way to it:
@@ -549,6 +553,21 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 		maxW = fmax(maxW, w)
 	}
 	return fmax(maxW, floats.result())
+}
+
+// sizedContribution is basisW, the width a child's basis gives it, worked
+// through its calc-size() width and clamped by its min and max widths;
+// basisW itself for any other width.
+func sizedContribution(it *blockItem, basisW float32) float32 {
+	width := it.sizeStyle.Width
+	if !width.Sized {
+		return basisW
+	}
+
+	adj := boxSizingAdjustment(it.node.st, it.pbSum)
+	sized := sizedLength(width, basisW, adj.w, none)
+
+	return mClamp(sized, it.minSize.w, it.maxSize.w)
 }
 
 type blockResult struct {

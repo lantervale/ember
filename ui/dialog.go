@@ -200,3 +200,9 @@ func holds(n, x *Node) bool {
 	}
 	return false
 }
+
+// inTopModal reports whether n is in the newest modal dialog open, which
+// the page under it is inert to.
+func (d *Document) inTopModal(n *Node) bool {
+	return n != nil && len(d.modals) > 0 && d.scopeOf(n) == len(d.modals)
+}

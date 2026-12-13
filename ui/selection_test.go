@@ -642,3 +642,17 @@ func TestTheMarksOfVerticalLinesGoAcrossThem(t *testing.T) {
 	assert.InDelta(t, 20, rects[1].W, 0.01, "the empty line's mark goes across it")
 	assert.Less(t, rects[1].H, rects[1].W)
 }
+
+// A drag over the text of a modal dialog selects it, as on a page, though
+// the dialog holds no control to take the press.
+func TestADragOverTheTextOfAModalDialogSelectsIt(t *testing.T) {
+	said := ui.P(ui.Text("The quick brown fox"))
+	dlg := ui.Dialog(said)
+	l := selectableDoc(t, "", dlg)
+	l.doc.ShowModal(dlg, ui.CallerCloses())
+	l.frames(2)
+
+	l.dragged(l.at(t, said, 4), l.at(t, said, 9))
+
+	assert.Equal(t, "quick", l.doc.Selection().Text)
+}
