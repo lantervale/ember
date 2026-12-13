@@ -654,7 +654,9 @@ func (d *Document) noteImg(n *Node) {
 // syncControls syncs the controls the last walk of the tree found in it.
 func (d *Document) syncControls() {
 	for _, n := range d.controls {
-		d.sync(n, d.machines[n])
+		m := d.machines[n]
+		d.followOpen(n, m)
+		d.sync(n, m)
 	}
 }
 
