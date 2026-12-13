@@ -43,6 +43,7 @@ type Scripted struct {
 // Animate runs frames on n with timing, after n's CSS animations and the
 // script animations it already runs. It has no effect until Seek.
 func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing ScriptTiming) *Scripted {
+	t.touch()
 	an := &animation{
 		Animation: style.Animation{
 			Duration:   timing.Duration,
@@ -75,6 +76,7 @@ func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing Scrip
 // Seek puts the animation at local seconds into its timing, its delay
 // included; with on false it has no effect, as an idle animation.
 func (s *Scripted) Seek(local float64, on bool) {
+	s.t.touch()
 	if s.an.elapsed == float32(local) && s.an.off == !on {
 		return
 	}
@@ -85,6 +87,7 @@ func (s *Scripted) Seek(local float64, on bool) {
 
 // Remove takes the animation off its element, with its effect.
 func (s *Scripted) Remove() {
+	s.t.touch()
 	a := s.t.anims[s.n]
 	if a == nil {
 		return

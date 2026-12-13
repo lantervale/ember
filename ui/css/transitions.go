@@ -26,10 +26,17 @@ type Transitions struct {
 	m, pm      matcher
 	// computed counts the elements restyled, for tests.
 	computed int
-	overlay  bool
-	viewport bool
-	browser  bool
-	shown    func(text *dom.Node) string
+	// inspected counts the cascades set up for an element's computed
+	// values (cascaded), and setUps keeps them, for as long as neither
+	// the tree nor what t holds changes (changes, touch).
+	inspected int
+	setUps    map[*dom.Node]*setUp
+	setUpAt   [2]uint64
+	changes   uint64
+	overlay   bool
+	viewport  bool
+	browser   bool
+	shown     func(text *dom.Node) string
 	// media is what @media rules are answered for, off the rules of each
 	// sheet they leave out, and ranks the sheets' cascade layers.
 	media Media
@@ -109,23 +116,35 @@ func NewTransitions() *Transitions {
 // OverlayScrollbars has every box that shows scrollbars keep no gutter
 // for them (ScrollbarWidth 0, ScrollbarOverlay set), from the next
 // element styled: set it before the first Compute.
-func (t *Transitions) OverlayScrollbars() { t.overlay = true }
+func (t *Transitions) OverlayScrollbars() {
+	t.touch()
+	t.overlay = true
+}
 
 // ScrollingViewport has the viewport take the root's overflow, or body's
 // while the root's is visible, as a browser's does: that element's own
 // Overflow is visible, and the root's Viewport (body's, when it gave its
 // overflow) is the viewport's style, which scrolls unless the overflow it
 // took is hidden. Set it before the first Compute.
-func (t *Transitions) ScrollingViewport() { t.viewport = true }
+func (t *Transitions) ScrollingViewport() {
+	t.touch()
+	t.viewport = true
+}
 
 // BrowserSheets has the sheets start from a browser's own
 // (BrowserDefault after Default) and style attributes read as a
 // browser's (Browser). Set it before the first Compute.
-func (t *Transitions) BrowserSheets() { t.browser = true }
+func (t *Transitions) BrowserSheets() {
+	t.touch()
+	t.browser = true
+}
 
 // ShowText has a ::first-letter take its letter from what shown says a
 // text node shows, a translation of its text, in place of its text.
-func (t *Transitions) ShowText(shown func(text *dom.Node) string) { t.shown = shown }
+func (t *Transitions) ShowText(shown func(text *dom.Node) string) {
+	t.touch()
+	t.shown = shown
+}
 
 // SetMedia answers the sheets' @media rules for m from now on, and
 // reports whether that changes which rules apply: the caller then flags
@@ -135,6 +154,7 @@ func (t *Transitions) SetMedia(m Media) bool {
 	if m == t.media {
 		return false
 	}
+	t.touch()
 	t.media, t.env.media = m, m
 	resized := t.env.width != m.Width || t.env.height != m.Height
 	flipped := t.env.dark != m.Dark
@@ -165,6 +185,7 @@ func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
 	if a == t.env.titleBar {
 		return false
 	}
+	t.touch()
 	t.env.titleBar = a
 	if t.env.titleBarRead {
 		t.stale = true
@@ -175,13 +196,17 @@ func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
 // MeasureFonts has the units that read a font (ex, ch, cap, ic, lh and
 // the root's) ask font what they stand for; without it they are CSS's
 // fallbacks off the font size. Set it before the first Compute.
-func (t *Transitions) MeasureFonts(font func(style.Font) FontUnits) { t.env.font = font }
+func (t *Transitions) MeasureFonts(font func(style.Font) FontUnits) {
+	t.touch()
+	t.env.font = font
+}
 
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
 // as long as the letters' advance.
 func (t *Transitions) MeasureInk(ink func(f style.Font, text string, o style.TextOrientation) (start, length float32,
 	ok bool)) {
+	t.touch()
 	t.env.ink = ink
 }
 
@@ -190,6 +215,7 @@ func (t *Transitions) MeasureInk(ink func(f style.Font, text string, o style.Tex
 // caller then flags the root DirtyStyle, and the next Compute restyles
 // the whole tree.
 func (t *Transitions) FontsChanged() bool {
+	t.touch()
 	if t.env.used&fontUnits == 0 {
 		return false
 	}
@@ -202,6 +228,7 @@ func (t *Transitions) FontsChanged() bool {
 // Compute styles the whole tree again from when they are not those it
 // had. Compute calls it with its own.
 func (t *Transitions) SetSheets(sheets []*Sheet) {
+	t.touch()
 	if slices.Equal(t.given, sheets) && t.all != nil {
 		return
 	}
@@ -225,6 +252,7 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 // again at the next Compute. A name registered so before, or a
 // definition whose syntax or initial value is invalid, is an error.
 func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
+	t.touch()
 	if slices.ContainsFunc(t.defined, func(r *registration) bool { return r.name == def.Name }) {
 		return fmt.Errorf("css: %s is already registered", def.Name)
 	}
@@ -244,6 +272,7 @@ func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
 // each changed property its new style's transitions cover.
 // Nothing is done while root and its tree are clean.
 func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
+	t.touch()
 	t.root = root
 	dirty := dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyDescendant
 	if d := dom.Data(root); d.Style != nil && d.Dirty&dirty == 0 && !t.stale {
@@ -273,11 +302,16 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
 
+// touch is a change of what t holds that a computed value may read: the
+// cascades set up for elements are set up again.
+func (t *Transitions) touch() { t.changes++ }
+
 // Step advances every transition and animation by dt seconds and writes
 // their painted values into Shown. One that moves what Style holds flags
 // its element DirtyStyle for the next Compute. It reports whether any
 // still runs.
 func (t *Transitions) Step(dt float32) bool {
+	t.touch()
 	running := false
 	for n, a := range t.anims {
 		if !t.live(n) {

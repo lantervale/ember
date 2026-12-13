@@ -210,6 +210,7 @@ func (t *Transitions) RequeryScroll(state func(n *dom.Node) ScrollState) bool {
 		if old, had := env.scroll[n]; had && old == now {
 			continue
 		}
+		t.touch()
 		before := env.subjectOf(n)
 		if env.scroll == nil {
 			env.scroll = map[*dom.Node]ScrollState{}

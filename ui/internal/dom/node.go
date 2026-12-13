@@ -7,6 +7,7 @@ package dom
 import (
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -449,8 +450,22 @@ func (n *Node) Forget() {
 	n.mark(DirtyLayout)
 }
 
+// changes counts the marks of every tree that may restyle: what was
+// worked out of a tree's styles holds while it stays the same. A mark
+// of layout alone, as laying out makes, is none.
+//
+//nolint:gochecknoglobals // a node knows no document of its own to count in
+var changes atomic.Uint64
+
+// Changes counts the changes made to the nodes of every tree so far
+// that may change a style.
+func Changes() uint64 { return changes.Load() }
+
 // mark flags the node and tells its ancestors a descendant changed.
 func (n *Node) mark(d Dirty) {
+	if d&^DirtyLayout != 0 {
+		changes.Add(1)
+	}
 	n.pipe.Dirty |= d
 	n.pipe.picture = ""
 	for p := n.parent; p != nil; p = p.parent {
