@@ -1,6 +1,7 @@
 package css_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,6 +17,46 @@ func longhandsOf(t *testing.T, declaration string) []css.Longhand {
 	require.Len(t, decls, 1)
 
 	return decls[0].Longhands()
+}
+
+func TestAShorthandsWideKeywordReachesEachLonghandAsWritten(t *testing.T) {
+	for _, keyword := range []string{"revert", "revert-layer", "inherit", "Initial"} {
+		for _, longhand := range longhandsOf(t, "font-variant: "+keyword) {
+			assert.Equal(t, strings.ToLower(keyword), longhand.Value, longhand.Name)
+		}
+	}
+}
+
+func TestASystemFontGivesItsLonghandsNoValue(t *testing.T) {
+	for _, longhand := range longhandsOf(t, "font: menu") {
+		assert.Equal(t, "", longhand.Value, longhand.Name)
+	}
+	size := longhandsOf(t, "font: 12px serif")[3]
+
+	assert.Equal(t, css.Longhand{Name: "font-size", Value: "12px"}, size)
+}
+
+func TestAShorthandIsWrittenFromItsLonghands(t *testing.T) {
+	variant := css.LonghandsOf("font-variant")
+	normal := make([]string, len(variant))
+	for i := range normal {
+		normal[i] = "normal"
+	}
+	none := append([]string{"none"}, normal[1:]...)
+	noneAndCaps := append([]string{"none", "small-caps"}, normal[2:]...)
+	caps := append([]string{"normal", "small-caps"}, normal[2:]...)
+
+	assert.Equal(t, "normal", css.ShorthandOf("font-variant", normal))
+	assert.Equal(t, "none", css.ShorthandOf("font-variant", none))
+	assert.Equal(t, "", css.ShorthandOf("font-variant", noneAndCaps), "none joins no other longhand")
+	assert.Equal(t, "small-caps", css.ShorthandOf("font-variant", caps))
+	revertOne := append([]string{"revert"}, normal[1:]...)
+	revertAll := []string{"revert", "revert", "revert", "revert", "revert", "revert"}
+	assert.Equal(t, "", css.ShorthandOf("font-variant", revertOne), "a wide keyword alone")
+	assert.Equal(t, "revert", css.ShorthandOf("font-variant", revertAll))
+	assert.Equal(t, "2px 1px 1px", css.ShorthandOf("margin", []string{"2px", "1px", "1px", "1px"}))
+	assert.Equal(t, "", css.ShorthandOf("margin", []string{"2px"}), "a value short")
+	assert.Equal(t, "", css.ShorthandOf("width", []string{"2px"}), "a longhand")
 }
 
 func TestADeclarationSetsItsLonghandsAsAScriptReadsThem(t *testing.T) {
