@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 18 |
 | [Layout](#layout) | 37 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 14 |
-| [Styles](#styles) | 111 |
+| [Styles](#styles) | 112 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -392,6 +392,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
+| `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | the attr() taint of a value (CSS Values 5, attr() security): a `url()` or `image()` substituted from `attr()` (`background-image: attr(data-foo type(<url>))`, `image(attr(data-foo))`, `attr(data-foo type(*))` holding one), through a custom property's `var()` too, or chosen by an `if()` or `@container` condition that reads such a property, or animated from one, is invalid in Chrome | fetched, as any other; a `style()` range query holds or not on the value, taint unseen |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
