@@ -9,8 +9,8 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 52 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 18 |
 | [Layout](#layout) | 37 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 14 |
-| [Styles](#styles) | 111 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 15 |
+| [Styles](#styles) | 109 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -224,6 +224,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `background-position-x: x-start` and `x-end`, `background-position-y: y-start` and `y-end` | taken as left and right, top and bottom, whatever the writing mode and direction, and read back as percentages, where Chrome keeps the keywords |
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
 | `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
+| a gradient, or a picture spaced out by `background-repeat: space`, tiled more than 4,096 times over its box | stops at the 4,096th copy, where Chrome tiles the box whole; a picture repeated edge to edge past that many is drawn once, repeating, and fills the box |
 
 ## Styles
 
@@ -331,7 +332,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a gradient's transition hint (a lone position between two colour stops) | read and kept, drawn as if it were not there: the colours mix evenly between the stops |
 | `clip-path: url(#id)` naming an SVG `clipPath` of `clipPathUnits="objectBoundingBox"`, a `transform` in or on the `clipPath`, children other than `path`, `rect`, `circle`, `ellipse` and `polygon` (`text`, `use`, a `g`'s own transform), or a `clipPath` a script changes after the clipped element was styled | the first clips nothing, transforms are ignored, the other children are left out, and a change is seen only when the clipped element is styled again; a `clipPath` of user-space units clips by its paths, rects, circles, ellipses and polygons as Chrome's |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
-| a gradient, or a picture spaced out by `background-repeat: space`, tiled more than 4,096 times over its box | stops at the 4,096th copy, where Chrome tiles the box whole; a picture repeated edge to edge past that many is drawn once, repeating, and fills the box |
 | the seams between tiles of a repeated picture, and a gradient tiled by `background-size`'s hard stops and tile edges, under a rotation or a skew | drawn each tile alone, stepped from pixel to pixel where Chrome draws one tile picture repeated and filtered across its seams; a turned or skewed picture's, border's and border-image's own edges are anti-aliased as Chrome's ([decision 0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md)), a dashed or dotted side's and a border-image's inner edges, without `fill`, still stepped |
 | a square clip inside a rounded one, both under a rotation or a skew (an `overflow: hidden` box with a `border-radius` holding a scroller, under `rotate`) | cuts as the rect round it on the screen, where Chrome cuts it turned |
 | a mask inside an element's `clip-path` | the mask cuts, the clip-path only by its bounds ([decision 0133](../99-decisions/0133-a-masked-element-is-a-picture-cut-by-the-picture-of-its-mask.md)) |
@@ -392,7 +392,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
-| the attr() taint of a value (CSS Values 5, attr() security): a `url()` or `image()` substituted from `attr()` (`background-image: attr(data-foo type(<url>))`, `image(attr(data-foo))`, `attr(data-foo type(*))` holding one), through a custom property's `var()` too, or chosen by an `if()` or `@container` condition that reads such a property, or animated from one, is invalid in Chrome | fetched, as any other; a `style()` range query holds or not on the value, taint unseen |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
 ## Windows

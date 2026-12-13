@@ -615,26 +615,26 @@ func cssNum(v float64) string {
 // its var()s substituted: inherit, initial and unset as CSS-wide
 // keywords, and a value its syntax refuses unset; false for the
 // guaranteed-invalid value.
-func (x *ctx) registered(r *registration, v []Component, ok bool) (string, bool) {
+func (x *ctx) registered(r *registration, v []Component, ok bool) (string, bool, bool) {
 	kw := kwUnset
 	if ok {
 		kw = globalKeyword(v)
 	}
 	if kw == "" {
 		x.readFont(v)
-		if out, typed := x.typed(r.syntax, v); typed {
-			return out, true
+		if out, typed := x.typed(r.syntax, v); typed && !urlTainted(v, false) {
+			return out, true, anyTainted(v)
 		}
 		kw = kwUnset
 	}
 	if kw == kwUnset && r.inherits || kw == kwInherit {
 		if x.root {
-			return r.initial, !r.unset
+			return r.initial, !r.unset, false
 		}
 		out, has := x.parent.Vars[r.name]
-		return out, has
+		return out, has, x.parent.Tainted[r.name]
 	}
-	return r.initial, !r.unset
+	return r.initial, !r.unset, false
 }
 
 // typedValue is one item of a computed value read for interpolating.

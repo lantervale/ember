@@ -18,6 +18,9 @@ import (
 type Component struct {
 	Token
 	Args []Component
+	// Tainted marks a value attr() produced, or one read from it
+	// (taint.go).
+	Tainted bool
 }
 
 func (c Component) String() string {

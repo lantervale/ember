@@ -26,6 +26,9 @@ type Computed struct {
 	// Vars is the custom properties (--name) as CSS text, set and inherited
 	// by css.
 	Vars map[string]string
+	// Tainted names the custom properties of Vars whose value attr() made:
+	// css refuses a url built from one (CSS Values 5, attr() security).
+	Tainted map[string]bool
 }
 
 // Initial is CSS's initial values, with ui's box-sizing: border-box.

@@ -490,16 +490,18 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *sty
 		}
 		tr, ok := transitionFor(next.Transitions, name, flow{})
 		to, toOK := next.Vars[name]
+		toTainted := next.Tainted[name]
 		switch {
-		case r != nil && sameVar(r.to, name, to, toOK):
+		case r != nil && sameVar(r.to, name, to, toOK, toTainted):
 			continue
-		case r == nil && sameVar(old, name, to, toOK):
+		case r == nil && sameVar(old, name, to, toOK, toTainted):
 			continue
 		}
 		from, fromOK := old.Vars[name]
+		fromTainted := old.Tainted[name]
 		if r != nil {
 			o := r.customOverride(t, name)
-			from, fromOK = o.text, !o.unset
+			from, fromOK, fromTainted = o.text, !o.unset, o.tainted
 		}
 		reg := t.env.props.get(name)
 		moves := fromOK && toOK && reg != nil && reg.moves(reg.current(from, old), reg.current(to, next))
@@ -511,8 +513,10 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *sty
 		}
 		start := *old
 		start.Vars = map[string]string{}
+		start.Tainted = nil
 		if fromOK {
 			start.Vars[name] = from
+			start.Tainted = withTaint(nil, name, fromTainted)
 		}
 		end := *next
 		nr := &run{from: &start, to: &end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
@@ -528,10 +532,11 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *sty
 	return a
 }
 
-// sameVar reports whether s's custom property name is v, or unset as v.
-func sameVar(s *style.Computed, name, v string, ok bool) bool {
+// sameVar reports whether s's custom property name is v, or unset as v,
+// and tainted as v is.
+func sameVar(s *style.Computed, name, v string, ok, tainted bool) bool {
 	w, has := s.Vars[name]
-	return has == ok && w == v
+	return has == ok && w == v && s.Tainted[name] == tainted
 }
 
 // customOverride is what r, a transition of the custom property name,

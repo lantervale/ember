@@ -187,6 +187,7 @@ func (x *ctx) rangeSide(side []Component) (Dim, bool) {
 	if !ok {
 		return Dim{}, false
 	}
+	x.noteTaint(v)
 	d, err := dimOf(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: v})
 	if err != nil {
 		return Dim{}, false
