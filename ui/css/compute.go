@@ -352,7 +352,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // layoutChanged reports whether a and b differ in what layout reads: not
 // in colours, backgrounds, borders' looks, shadows or opacity, which
 // paint reads through Shown. Transforms are read by both: their own
-// values grow a scroller's overflow, and their animations repaint.
+// values grow a scroller's overflow, and their animations repaint. So is
+// image-orientation: none swaps a turned picture's sides, and
+// object-view-box is a picture's natural size.
 func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 	r.la, r.lb = *a, *b
 	paintOnly(&r.la)
@@ -362,7 +364,7 @@ func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 
 func paintOnly(c *style.Computed) {
 	c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale}
+		Rotate: c.Rotate, Scale: c.Scale, ImageOrientation: c.ImageOrientation, ObjectViewBox: c.ObjectViewBox}
 	var zero color.Color
 	c.Color, c.PlaceholderColor, c.SelectionColor, c.AccentColor, c.CaretColor = zero, zero, zero, zero, zero
 	c.HasPlaceholder, c.HasSelection, c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false, false, false
@@ -371,7 +373,7 @@ func paintOnly(c *style.Computed) {
 	c.SelectionDecoration, c.HasSelectionDecoration = style.TextDecoration{}, false
 	c.SelectionStroke, c.HasSelectionStroke = style.TextStroke{}, false
 	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
-	c.TextShadows, c.CurrentColor, c.Vars, c.Backdrop = nil, 0, nil, color.Color{}
+	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted, c.Backdrop = nil, 0, nil, nil, color.Color{}
 	c.TextDecoration, c.Decorations = style.TextDecoration{}, nil
 	c.EmphasisColor = zero
 	c.ColorScheme, c.Dark = 0, false
@@ -385,7 +387,7 @@ func (r *restyler) inheritedChanged(a, b *style.Computed) bool {
 	if explicitInherit(r.sheets) {
 		return true
 	}
-	r.la, r.lb = style.Computed{Vars: a.Vars}, style.Computed{Vars: b.Vars}
+	r.la, r.lb = style.Computed{Vars: a.Vars, Tainted: a.Tainted}, style.Computed{Vars: b.Vars, Tainted: b.Tainted}
 	r.la.Decorations, r.lb.Decorations = a.Decorations, b.Decorations
 	for _, name := range inheritedNames {
 		p := props[name]
@@ -442,6 +444,9 @@ type ctx struct {
 	// inContent is set while content's value is substituted, whose attr()
 	// of a name alone content reads itself.
 	inContent bool
+	// readTainted is set while an if() is answered once one of its
+	// conditions read a tainted value (taint.go).
+	readTainted bool
 	// inherited are the custom properties the element starts from.
 	inherited map[string]string
 	resolving map[string]bool
@@ -932,6 +937,7 @@ func (x *ctx) customs(casc cascaded) {
 	decls := casc.custom
 	x.inherited = x.env.props.inherited(x.parent.Vars, x.root)
 	x.c.Vars = x.inherited
+	x.c.Tainted = x.env.props.inheritedTaint(x.parent.Tainted, x.root)
 	x.cyclic = nil
 	if len(decls) > 0 {
 		x.raw = map[string]*Declaration{}
@@ -946,14 +952,18 @@ func (x *ctx) customs(casc cascaded) {
 		for k, v := range x.inherited {
 			vars[k] = v
 		}
+		taint := maps.Clone(x.c.Tainted)
 		for name := range x.raw {
-			if v, ok := x.lookup(name); ok {
-				vars[name] = join(v)
-			} else {
+			v, ok := x.lookup(name)
+			if !ok {
 				delete(vars, name)
+				taint = withTaint(taint, name, false)
+				continue
 			}
+			vars[name] = join(v)
+			taint = withTaint(taint, name, anyTainted(v))
 		}
-		x.c.Vars = vars
+		x.c.Vars, x.c.Tainted = vars, taint
 	}
 	copied := len(decls) > 0
 	for _, o := range x.over {
@@ -967,14 +977,19 @@ func (x *ctx) customs(casc cascaded) {
 				vars[k] = v
 			}
 			x.c.Vars = vars
+			x.c.Tainted = maps.Clone(x.c.Tainted)
 		}
 		if o.unset {
 			delete(x.c.Vars, o.custom)
 		} else {
 			x.c.Vars[o.custom] = o.text
 		}
+		x.c.Tainted = withTaint(x.c.Tainted, o.custom, !o.unset && o.tainted)
 		if x.vars != nil {
-			delete(x.vars, o.custom)
+			x.vars[o.custom] = nil
+			if !o.unset {
+				x.vars[o.custom] = taintOf(parsedVar(o.text), o.tainted)
+			}
 		}
 	}
 }
@@ -986,7 +1001,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	d, own := x.raw[name]
 	if !own {
 		if text, ok := x.c.Vars[name]; ok {
-			return parsedVar(text), true
+			return taintOf(parsedVar(text), x.c.Tainted[name]), true
 		}
 		return nil, false
 	}
@@ -1008,10 +1023,11 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	}
 	if r != nil {
 		var text string
-		text, ok = x.registered(r, v, ok)
+		var taint bool
+		text, ok, taint = x.registered(r, v, ok)
 		v = nil
 		if ok {
-			v = parsedVar(text)
+			v = taintOf(parsedVar(text), taint)
 		}
 	} else if !ok || globalKeyword(v) != "" {
 		v, ok = x.customKeyword(name, v, ok)
@@ -1027,7 +1043,7 @@ func (x *ctx) customKeyword(name string, v []Component, ok bool) ([]Component, b
 		return nil, false
 	}
 	if text, has := x.parent.Vars[name]; has {
-		return parsedVar(text), true
+		return taintOf(parsedVar(text), x.parent.Tainted[name]), true
 	}
 	return nil, false
 }
@@ -1100,7 +1116,7 @@ func (x *ctx) varValue(c Component) ([]Component, bool) {
 		val, ok = x.lookup(args[0].Text)
 	}
 	if ok {
-		return val, true
+		return taintedWhole(val), true
 	}
 	rest := trim(args[1:])
 	if len(rest) == 0 || rest[0].Kind != Comma {
@@ -1199,7 +1215,7 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case d.Name != key:
 		long, done := x.expanded[d]
 		if !done {
-			if sub, subOK := x.substitute(d.Value); subOK {
+			if sub, subOK := x.substitute(d.Value); subOK && !urlTainted(sub, false) {
 				long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
 			}
 			if x.expanded == nil {
@@ -1214,6 +1230,9 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 		x.inContent = name == kwContent
 		v, ok := x.substitute(d.Value)
 		x.inContent = false
+		if urlTainted(v, false) {
+			return nil, false
+		}
 		return x.elementMath(v, name), ok
 	}
 }
@@ -2662,6 +2681,8 @@ var props = func() map[string]prop {
 		"text-underline-position": field(
 			func(c *style.Computed) *style.UnderlinePosition { return &c.UnderlinePosition }, underlinePosition,
 			flips[style.UnderlinePosition]()),
+		"image-orientation": keyword(func(c *style.Computed) *style.ImageOrientation { return &c.ImageOrientation },
+			map[string]style.ImageOrientation{"from-image": style.OrientFromImage, "none": style.OrientNone}),
 		"image-rendering": keyword(func(c *style.Computed) *style.ImageRendering { return &c.ImageRendering },
 			map[string]style.ImageRendering{"auto": style.RenderAuto, "pixelated": style.RenderPixelated}),
 		"accent-color": autoColor(func(c *style.Computed) (*color.Color, *bool) { return &c.AccentColor, &c.AccentAuto }),
@@ -2671,6 +2692,8 @@ var props = func() map[string]prop {
 
 		"object-position": field(func(c *style.Computed) *style.BackgroundPosition { return &c.ObjectPosition },
 			(*ctx).position, positions),
+		"object-view-box": field(func(c *style.Computed) *style.ObjectViewBox { return &c.ObjectViewBox }, objectViewBox,
+			viewBoxes),
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),

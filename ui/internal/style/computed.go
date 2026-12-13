@@ -26,6 +26,9 @@ type Computed struct {
 	// Vars is the custom properties (--name) as CSS text, set and inherited
 	// by css.
 	Vars map[string]string
+	// Tainted names the custom properties of Vars whose value attr() made:
+	// css refuses a url built from one (CSS Values 5, attr() security).
+	Tainted map[string]bool
 }
 
 // Initial is CSS's initial values, with ui's box-sizing: border-box.
@@ -1717,10 +1720,16 @@ type Look struct {
 	// (an img's) in its content box.
 	// ImageRendering is image-rendering: how pictures scale.
 	ImageRendering ImageRendering
-	ObjectFit      ObjectFit
-	ObjectPosition BackgroundPosition
-	BorderColor    Sides[color.Color]
-	BorderStyle    Sides[BorderStyle]
+	// ImageOrientation is image-orientation: whether a picture is turned
+	// upright by its EXIF orientation.
+	ImageOrientation ImageOrientation
+	ObjectFit        ObjectFit
+	ObjectPosition   BackgroundPosition
+	// ObjectViewBox is object-view-box: the part of a replaced element's
+	// picture shown as its picture.
+	ObjectViewBox ObjectViewBox
+	BorderColor   Sides[color.Color]
+	BorderStyle   Sides[BorderStyle]
 	// BorderHidden marks the sides whose border-style is hidden: none, and
 	// in a table of collapsed borders no border at all on that edge.
 	BorderHidden Sides[bool]
@@ -2472,6 +2481,16 @@ const (
 
 // ImageRendering is image-rendering.
 type ImageRendering uint8
+
+// ImageOrientation is image-orientation.
+type ImageOrientation uint8
+
+const (
+	// OrientFromImage turns a picture upright by its EXIF orientation.
+	OrientFromImage ImageOrientation = iota
+	// OrientNone shows a picture as its pixels are stored.
+	OrientNone
+)
 
 const (
 	// RenderAuto smooths a scaled picture.

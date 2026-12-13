@@ -25,7 +25,8 @@ func (s *Computed) Equal(o *Computed) bool {
 		s.Look.equal(&o.Look) &&
 		s.ColorInherited == o.ColorInherited &&
 		s.CurrentColor == o.CurrentColor &&
-		sameMap(s.Vars, o.Vars)
+		sameMap(s.Vars, o.Vars) &&
+		sameMap(s.Tainted, o.Tainted)
 }
 
 //nolint:cyclop,gocyclo // one comparison a field
@@ -285,8 +286,10 @@ func (l *Look) equal(o *Look) bool {
 		l.OffsetRotate == o.OffsetRotate &&
 		l.Clip == o.Clip &&
 		l.ImageRendering == o.ImageRendering &&
+		l.ImageOrientation == o.ImageOrientation &&
 		l.ObjectFit == o.ObjectFit &&
 		l.ObjectPosition == o.ObjectPosition &&
+		l.ObjectViewBox == o.ObjectViewBox &&
 		l.BorderColor == o.BorderColor &&
 		l.BorderStyle == o.BorderStyle &&
 		l.BorderHidden == o.BorderHidden &&
@@ -387,7 +390,7 @@ func sameSliceFunc[T any](a, b []T, equal func(a, b *T) bool) bool {
 
 // sameMap is true at once for one map held by both, as an inherited Vars
 // is.
-func sameMap(a, b map[string]string) bool {
+func sameMap[V comparable](a, b map[string]V) bool {
 	if len(a) != len(b) || (a == nil) != (b == nil) {
 		return false
 	}

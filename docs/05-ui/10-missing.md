@@ -9,12 +9,12 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 52 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 18 |
 | [Layout](#layout) | 37 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 14 |
-| [Styles](#styles) | 112 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 15 |
+| [Styles](#styles) | 110 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 10 |
-| [SVG pictures](#svg-pictures) | 15 |
+| [Pictures](#pictures) | 14 |
+| [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
 ## Text
@@ -224,6 +224,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `background-position-x: x-start` and `x-end`, `background-position-y: y-start` and `y-end` | taken as left and right, top and bottom, whatever the writing mode and direction, and read back as percentages, where Chrome keeps the keywords |
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
 | `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
+| a gradient, or a picture spaced out by `background-repeat: space`, tiled more than 4,096 times over its box | stops at the 4,096th copy, where Chrome tiles the box whole; a picture repeated edge to edge past that many is drawn once, repeating, and fills the box |
 
 ## Styles
 
@@ -331,7 +332,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a gradient's transition hint (a lone position between two colour stops) | read and kept, drawn as if it were not there: the colours mix evenly between the stops |
 | `clip-path: url(#id)` naming an SVG `clipPath` of `clipPathUnits="objectBoundingBox"`, a `transform` in or on the `clipPath`, children other than `path`, `rect`, `circle`, `ellipse` and `polygon` (`text`, `use`, a `g`'s own transform), or a `clipPath` a script changes after the clipped element was styled | the first clips nothing, transforms are ignored, the other children are left out, and a change is seen only when the clipped element is styled again; a `clipPath` of user-space units clips by its paths, rects, circles, ellipses and polygons as Chrome's |
 | a point within about 0.4 pixel past a turned box's corner, its pixel square just short of it | misses it, where Chrome hits it: its edges are hit as Chrome's ([decision 0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md)) |
-| a gradient, or a picture spaced out by `background-repeat: space`, tiled more than 4,096 times over its box | stops at the 4,096th copy, where Chrome tiles the box whole; a picture repeated edge to edge past that many is drawn once, repeating, and fills the box |
 | the seams between tiles of a repeated picture, and a gradient tiled by `background-size`'s hard stops and tile edges, under a rotation or a skew | drawn each tile alone, stepped from pixel to pixel where Chrome draws one tile picture repeated and filtered across its seams; a turned or skewed picture's, border's and border-image's own edges are anti-aliased as Chrome's ([decision 0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md)), a dashed or dotted side's and a border-image's inner edges, without `fill`, still stepped |
 | a square clip inside a rounded one, both under a rotation or a skew (an `overflow: hidden` box with a `border-radius` holding a scroller, under `rotate`) | cuts as the rect round it on the screen, where Chrome cuts it turned |
 | a mask inside an element's `clip-path` | the mask cuts, the clip-path only by its bounds ([decision 0133](../99-decisions/0133-a-masked-element-is-a-picture-cut-by-the-picture-of-its-mask.md)) |
@@ -393,7 +393,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
-| the attr() taint of a value (CSS Values 5, attr() security): a `url()` or `image()` substituted from `attr()` (`background-image: attr(data-foo type(<url>))`, `image(attr(data-foo))`, `attr(data-foo type(*))` holding one), through a custom property's `var()` too, or chosen by an `if()` or `@container` condition that reads such a property, or animated from one, is invalid in Chrome | fetched, as any other; a `style()` range query holds or not on the value, taint unseen |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
 ## Windows
@@ -426,6 +425,10 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 |---|---|
 | an animated picture out of view under a transform, or in a box paint can't bound (`Box.Loose`), or with `EMBER_UI_CULL=off` | plays on, as paint draws it, where Chrome stands it still when none of it shows; one scrolled out of the viewport or of a scroll container stands still as in Chrome ([decision 0167](../99-decisions/0167-pictures-load-play-and-choose-again-when-a-desktop-chrome-does.md)) |
 | an animation out of view for more than one play of a picture played a number of times | counts the plays it missed as one, as Chrome is assumed to; only one played for ever is compared |
+| `image-orientation: none` on a picture of another origin than the page's | shown as stored, where Chrome keeps it upright: ui knows no origins |
+| `image-orientation: none` on the pictures of a `cross-fade()` | composed upright: the composed picture is one per address, whatever the element says |
+| a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `ui.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
+| `object-view-box` on a `video`, an `object` and an `embed` | no such elements in ui; an `iframe` ignores it, as in Chrome |
 | AVIF | no picture, and a warning; `web.Images` does not ask for it: no reader in pure Go ([decision 0138](../99-decisions/0138-animated-pictures-play-as-one-texture-per-address.md)) |
 | a `source` of AVIF (`type="image/avif"`) | passed over, where Chrome takes it: the next source, or the `img`'s own pictures |
 | `loading="lazy"` on a slow network | asked for within Chrome's margins on a fast one, 1250 points along the page and 625 across, where Chrome widens them on 3G and slower |
@@ -449,6 +452,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a gradient mask's colours between stops of different alpha, under `mask-mode: luminance` | mixed with alpha not premultiplied, where CSS mixes them premultiplied |
 | the letters of `text` | Go's faces, the monospace one for a family naming one, whatever font the file asks for (Chrome's sans-serif differs by a few levels on average); no `textLength`, `dominant-baseline`, vertical text, ligatures or shaping of complex scripts; `text-decoration` at the Go face's own place and thickness, thinner than Chrome's |
 | text after a `textPath` in the same `text` | set from the path's end point |
+| a JPEG, PNG or WebP of a `data:` address in an `image` or an `feImage`, turned by its EXIF orientation | drawn as its pixels are stored: the `svg` package imports nothing of ui, which reads the orientation ([ember#473](https://github.com/lantervale/ember/issues/473)) |
 | an `image` or an `feImage` of a file | not fetched, and named in a warning: only `data:` addresses are drawn |
 | an SVG `image` sized by its own `width` and `height` with no `viewBox`, under a `preserveAspectRatio` other than the default | fitted from its own size as if it had a view box of it |
 | hairline strokes, dashes along curves | differ a little from Chrome's |

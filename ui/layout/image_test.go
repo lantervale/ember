@@ -207,3 +207,28 @@ func TestAMinimumThroughTheRatioYieldsToTheOtherAxissOwnMaximum(t *testing.T) {
 	assert.Equal(t, geom.V2(30, 5), sizes[capped], "min-width 30 brings min-height 15, held under max-height 5")
 	assert.Equal(t, geom.V2(60, 30), sizes[free])
 }
+
+// turnedPictures are pictures turned upright by their EXIF orientation.
+type turnedPictures struct {
+	pictures
+	orientations map[string]int
+}
+
+func (p turnedPictures) ImageOrientation(url string) int {
+	if o, ok := p.orientations[url]; ok {
+		return o
+	}
+	return 1
+}
+
+func TestImageOrientationNoneLaysAPictureOutAsStored(t *testing.T) {
+	images := turnedPictures{pictures{"photo.jpg": geom.V2(50, 100)}, map[string]int{"photo.jpg": 6}}
+	upright := img("photo.jpg", nil)
+	stored := img("photo.jpg", func(st *style.Computed) { st.ImageOrientation = style.OrientNone })
+	root := el(dom.P, block, upright, stored)
+
+	tr := Layout(root, geom.V2(400, 300), ahemFonts{}, Images(images))
+
+	assert.Equal(t, geom.V2(50, 100), tr.Of[upright].Size)
+	assert.Equal(t, geom.V2(100, 50), tr.Of[stored].Size)
+}

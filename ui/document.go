@@ -63,6 +63,9 @@ type Document struct {
 	// images the textures decoded from them.
 	files  []fs.FS
 	images map[string]*twod.Texture
+	// orientations are the EXIF orientations the pictures of images were
+	// turned upright by, by address, those of none left out.
+	orientations map[string]int
 	// composedNew are the cross-fade() pictures composed since the last
 	// landing, whose boxes are laid out and painted again as a landed
 	// picture's are.
