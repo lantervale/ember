@@ -152,6 +152,58 @@ func TestAFixedBoxStaysPutAndAStickyOneSticksToTheViewport(t *testing.T) {
 	assert.InDelta(t, 40, p.header.Box().Y, 1e-3)
 }
 
+// stuckIn is where the sticky header lies in the frame drawn: its box
+// and the page's are read from the same tree paint walked.
+func (p *tallPage) stuckIn() float32 { return p.header.Box().Y }
+
+func TestAStickyBoxIsAtItsPlaceInTheFrameTheTrackpadScrollsIn(t *testing.T) {
+	p := newScrollingPage(t, "")
+	p.in.SetMouse(geom.V2(300, 200))
+	p.w.RunFrames(1)
+	for _, by := range []float32{30, 6, 4, -6, -9} {
+		before := p.scrolled()
+		p.in.AddPreciseWheel(geom.V2(0, by))
+		p.w.RunFrames(1)
+		require.NotEqual(t, before, p.scrolled(), "the page moved by %g in this frame", by)
+		assert.InDelta(t, 0, p.stuckIn(), 1e-3,
+			"after %g, at %g: stuck to the viewport's top in the same frame, not where the frame before left it",
+			by, p.scrolled())
+	}
+}
+
+func TestAStickyBoxIsAtItsPlaceInEachFrameAWheelNotchGlidesThrough(t *testing.T) {
+	p := newScrollingPage(t, "")
+	p.in.SetMouse(geom.V2(300, 200))
+	p.w.RunFrames(1)
+	for _, lines := range []float32{2, 1, -1} {
+		p.in.AddWheel(geom.V2(0, lines))
+		for range settle {
+			p.w.RunFrames(1)
+			if p.scrolled() > 40 {
+				require.InDelta(t, 0, p.stuckIn(), 1e-3, "a notch of %g, at %g", lines, p.scrolled())
+			}
+		}
+	}
+}
+
+func TestAStickyBoxIsAtItsPlaceInEachFrameTheScrollbarIsDraggedThrough(t *testing.T) {
+	p := newTallPage(t, "", ui.ScrollingViewport())
+	grab := geom.V2(400-10+2+3, 4+5)
+	p.in.SetMouse(grab)
+	p.w.RunFrames(1)
+	p.in.SetMouseButton(input.MouseLeft, true)
+	p.w.RunFrames(1)
+	for _, y := range []float32{20, 45, 80, 60, 30, 50} {
+		before := p.scrolled()
+		p.in.SetMouse(grab.Add(geom.V2(0, y)))
+		p.w.RunFrames(1)
+		require.NotEqual(t, before, p.scrolled(), "the drag to %g moved the page", y)
+		assert.InDelta(t, 0, p.stuckIn(), 1e-3, "dragged to %g, at %g", y, p.scrolled())
+	}
+	p.in.SetMouseButton(input.MouseLeft, false)
+	p.w.RunFrames(1)
+}
+
 func TestAClassicViewportBarTakesItsRoomAndDrags(t *testing.T) {
 	p := newTallPage(t, "", ui.ScrollingViewport())
 	assert.InDelta(t, 385, p.filler.Box().W, 1e-3, "the bar keeps 15 points of the window")
