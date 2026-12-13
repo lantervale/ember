@@ -1395,7 +1395,8 @@ func (x *ctx) snapWidths() {
 }
 
 // display is the box the element's display makes where it stands: a block for the root,
-// a legend, a flex or grid item, a float or a box out of the flow.
+// a legend (not its pseudo-elements), a flex or grid item, a float or a box out of
+// the flow.
 func (x *ctx) display(root bool) {
 	c := x.c
 	x.webkitBox()
@@ -1409,7 +1410,7 @@ func (x *ctx) display(root bool) {
 	case style.Inline, style.Block, style.InlineBlock, style.DisplayNone, style.Contents:
 		// not a flex or grid container
 	}
-	if x.node != nil && x.node.Tag() == dom.Legend {
+	if x.node != nil && !x.self && x.node.Tag() == dom.Legend {
 		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
 	}
 	outside := c.Position == style.Absolute || c.Position == style.FixedPosition
