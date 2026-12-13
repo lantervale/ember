@@ -362,8 +362,14 @@ type cascadedValue struct {
 }
 
 // cascaded is the value of each of names on n: its own where a
-// declaration of n gives one, its parent's where it inherits.
+// declaration of n gives one, its parent's where it inherits. One
+// inspection is a pass of its own: a rule's :has() on an ancestor is
+// answered once and the places of 50,000 siblings found once, as in a
+// restyle, where getComputedStyle asks for one property.
 func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedValue {
+	beginPass()
+	defer endPass()
+
 	in := t.inspect(n)
 	parent := &initial
 	above := n.Parent()
@@ -436,6 +442,9 @@ func (t *Transitions) PseudoValue(n *dom.Node, pseudo, name string) (string, boo
 // pseudoCascaded is cascaded for n's pseudo-element pseudo, whose
 // parent is n.
 func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string) map[string]cascadedValue {
+	beginPass()
+	defer endPass()
+
 	in := t.inspect(n)
 	parent := dom.Data(n).Style
 	root := n

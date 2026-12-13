@@ -23,12 +23,27 @@ var crossFadeTerm = term(func(c Component) error {
 		return fmt.Errorf("cross-fade() needs a picture")
 	}
 	for _, part := range parts {
-		if _, _, err := fadePart(part); err != nil {
+		_, share, err := fadePart(part)
+		if err != nil {
 			return err
+		}
+		if share != nil && outOfWhole(*share) {
+			return fmt.Errorf("cross-fade(): %s is outside 0%% to 100%%", share.String())
 		}
 	}
 	return nil
 })
+
+// outOfWhole reports a picture's percentage written plainly under 0% or
+// over 100%, which cross-fade() refuses; a math function is held to the
+// whole when it is resolved.
+func outOfWhole(share Component) bool {
+	if share.Kind != Percentage {
+		return false
+	}
+
+	return share.Num < 0 || share.Num > 100
+}
 
 func isCrossFade(c Component) bool {
 	return c.Kind == Function && strings.EqualFold(c.Text, fnCrossFade)

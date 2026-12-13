@@ -101,6 +101,41 @@ type fetches struct {
 // asked for and not yet landed, fetched or drawn at a size off the frame.
 func (d *Document) ImagesLoading() int { return len(d.fetching.onWay) + d.fetching.drawing }
 
+// ImageState is how far a Document has a picture an address names.
+type ImageState int
+
+const (
+	// ImageUnasked is a picture nothing laid out has asked for.
+	ImageUnasked ImageState = iota
+	// ImageLoading is a picture on its way, fetched off the frame and not
+	// yet taken by a layout.
+	ImageLoading
+	// ImageReady is a picture the Document has, to draw and to size by.
+	ImageReady
+	// ImageBroken is a picture whose fetch or decoding failed.
+	ImageBroken
+)
+
+// ImageState is how far the Document has the picture url names, as a
+// page's img tells its load or error.
+func (d *Document) ImageState(url string) ImageState {
+	if d.fetching.onWay[url] {
+		return ImageLoading
+	}
+	if _, drawn := d.vectors[url]; drawn {
+		return ImageReady
+	}
+	tex, asked := d.images[url]
+	switch {
+	case !asked:
+		return ImageUnasked
+	case tex == nil:
+		return ImageBroken
+	default:
+		return ImageReady
+	}
+}
+
 // fetchImage asks the fetcher for url off the frame: during a layout,
 // once it sorted it among the others asked for (fetchQueued).
 func (d *Document) fetchImage(url string) {

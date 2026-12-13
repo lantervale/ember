@@ -143,6 +143,27 @@ func (t *tree) withContentLimits(n *node, lo, hi, parent size) (size, size) {
 	return contentLo.or(lo), contentHi.or(hi)
 }
 
+// heightLimitsAt are lo and hi with n's content-keyword min and max
+// heights measured at a width of w: the width a flex item of a column
+// flexbox has before it is laid out, its own or the one it stretches to
+// (CSS Flexbox §9.8.3).
+func (t *tree) heightLimitsAt(n *node, lo, hi, parent size, w float32) (size, size) {
+	st := n.st
+	if n.limiting || !contentKeyword(st.MinSize.Height) && !contentKeyword(st.MaxSize.Height) {
+		return lo, hi
+	}
+	n.limiting = true
+	defer func() { n.limiting = false }()
+
+	pb := edges(st.Padding, parent.w).add(n.borders()).sum()
+	adj := boxSizingAdjustment(st, pb)
+	in := input{parent: parent, avail: maxContentSpaces}
+	lo.h = or(t.contentHeight(n, st.MinSize.Height, in, w, adj.h), lo.h)
+	hi.h = or(t.contentHeight(n, st.MaxSize.Height, in, w, adj.h), hi.h)
+
+	return lo, hi
+}
+
 // stretchRoom is the width n stretches to in the layout in asks of it: its
 // containing block's less its margins, none where that is unknown.
 func stretchRoom(n *node, in input) float32 {

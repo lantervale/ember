@@ -369,13 +369,22 @@ func flowDense(f style.GridFlow) bool { return f == style.FlowRowDense || f == s
 func indefiniteSpan(position, s int) lineSpan { return lineSpan{position, position + s} }
 
 // placeGridItems runs the CSS Grid auto-placement algorithm, Taffy's place_grid_items.
-func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacement, flow style.GridFlow) {
+// placeGridItems places items where placements say, the auto ones walking the grid: within
+// are the tracks a subgrid has in each axis, 0 for a grid of its own. In a subgrid, an item
+// with a definite line takes the cells within its tracks, one placed past them taken into the
+// last, while the walk goes on from where it was written; an item placed by the walk alone
+// takes the cell it walked to, past the tracks too, and is taken into them after, as Chrome
+// places them.
+func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacement, flow style.GridFlow,
+	within [2]int) {
 	primary := flowPrimary(flow)
 	secondary := primary.other()
 	dense := flowDense(flow)
-	record := func(it *gridItem, primarySpan, secondarySpan lineSpan, state cellState) {
-		primarySpan = clampSpan(primarySpan)
-		secondarySpan = clampSpan(secondarySpan)
+	record := func(it *gridItem, primarySpan, secondarySpan lineSpan, state cellState, taken bool) {
+		primarySpan, secondarySpan = clampSpan(primarySpan), clampSpan(secondarySpan)
+		if taken {
+			primarySpan, secondarySpan = takenArea(within, primary, primarySpan, secondarySpan)
+		}
 		m.markArea(primary, primarySpan, secondarySpan, state)
 		if primary == horizontal {
 			it.column, it.row = primarySpan, secondarySpan
@@ -388,7 +397,7 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 		if !p.h.isDefinite() || !p.v.isDefinite() {
 			continue
 		}
-		record(it, p.get(primary).resolveDefinite(), p.get(secondary).resolveDefinite(), definitelyPlaced)
+		record(it, p.get(primary).resolveDefinite(), p.get(secondary).resolveDefinite(), definitelyPlaced, true)
 	}
 	for i, it := range items {
 		p := placements[i]
@@ -405,12 +414,13 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 		span := p.get(primary).indefiniteSpan()
 		for {
 			primarySpan := indefiniteSpan(position, span)
-			next, collides := m.collisionJump(primary, primarySpan, secondarySpan)
-			if !collides {
-				record(it, primarySpan, secondarySpan, autoPlaced)
+			taken, takenAcross := takenArea(within, primary, primarySpan, secondarySpan)
+			next, collides := m.collisionJump(primary, taken, takenAcross)
+			if !collides || pinned(within[primary], primarySpan, span) {
+				record(it, primarySpan, secondarySpan, autoPlaced, true)
 				break
 			}
-			position = next
+			position = max(next, position+1)
 		}
 	}
 	start := [2]int{m.counts(primary).implicitStart(), m.counts(secondary).implicitStart()}
@@ -420,8 +430,8 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 		if p.get(secondary).isDefinite() {
 			continue
 		}
-		primarySpan, secondarySpan := placeIndefinite(m, p, flow, pos)
-		record(it, primarySpan, secondarySpan, autoPlaced)
+		primarySpan, secondarySpan := placeIndefinite(m, p, flow, pos, within)
+		record(it, primarySpan, secondarySpan, autoPlaced, p.get(primary).isDefinite())
 		if dense {
 			pos = start
 		} else {
@@ -430,13 +440,36 @@ func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacem
 	}
 }
 
+// takenArea is the area an item placed at primarySpan and secondarySpan takes: the same in
+// a grid of its own, the part within a subgrid's tracks, its last where it lies past them.
+func takenArea(within [2]int, primary axis, primarySpan, secondarySpan lineSpan) (lineSpan, lineSpan) {
+	return takenWithin(primarySpan, within[primary]), takenWithin(secondarySpan, within[primary.other()])
+}
+
+func takenWithin(l lineSpan, n int) lineSpan {
+	if n == 0 {
+		return l
+	}
+	return clampToSubgrid(l, n)
+}
+
+// pinned reports a span of length length, past a subgrid's n tracks, that moving on a line
+// would still take into the last: the item overlaps what is there, as Chrome's does.
+func pinned(n int, l lineSpan, length int) bool {
+	if n == 0 {
+		return false
+	}
+	return takenWithin(l, n) == takenWithin(indefiniteSpan(l.start+1, length), n)
+}
+
 func clampSpan(s lineSpan) lineSpan {
 	start := min(max(s.start, minOZLine), maxOZLine-1)
 	end := min(max(s.end, start+1), maxOZLine)
 	return lineSpan{start, end}
 }
 
-func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos [2]int) (lineSpan, lineSpan) {
+func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos [2]int,
+	within [2]int) (lineSpan, lineSpan) {
 	primary := flowPrimary(flow)
 	secondary := primary.other()
 	primaryStyle, secondaryStyle := p.get(primary), p.get(secondary)
@@ -454,8 +487,10 @@ func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos
 		}
 		for {
 			secondarySpan := indefiniteSpan(secondaryIdx, secondarySpanLen)
-			if next, collides := m.collisionJump(secondary, secondarySpan, primarySpan); collides {
-				secondaryIdx = next
+			taken, takenAcross := takenArea(within, primary, primarySpan, secondarySpan)
+			next, collides := m.collisionJump(secondary, takenAcross, taken)
+			if collides && !pinned(within[secondary], secondarySpan, secondarySpanLen) {
+				secondaryIdx = max(next, secondaryIdx+1)
 				continue
 			}
 			return primarySpan, secondarySpan

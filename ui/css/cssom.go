@@ -64,11 +64,72 @@ func (d Declaration) Longhands() []Longhand {
 		if d.flow {
 			name = logicalNames[physical]
 		}
-		value := Specified(name, d.longhands[physical])
+		value := d.longhandValue(name, physical)
 		out = append(out, Longhand{Name: name, Value: value})
 	}
 
 	return out
+}
+
+// longhandValue is what a script reads back from the longhand physical,
+// named name, of the shorthand d: a CSS-wide keyword given to the
+// shorthand as it was written, nothing from a system font (Chrome keeps
+// `font: menu` whole), else the longhand's value.
+func (d Declaration) longhandValue(name, physical string) string {
+	given := items(d.Value)
+	if len(given) == 1 && given[0].Kind == Ident && cssWide(given[0].Text) {
+		return strings.ToLower(given[0].Text)
+	}
+	if d.Name == shortFont {
+		if _, system := systemFontForm(given); system {
+			return ""
+		}
+	}
+
+	return Specified(name, d.longhands[physical])
+}
+
+// ShorthandOf is the shorthand property written from its longhands'
+// values, as a script reads a shorthand whose longhands a style sets one
+// by one: a CSS-wide keyword they all hold, none where one holds such a
+// keyword alone, else as the shorthand's writer writes them; "" where
+// they make no shorthand, or ui cannot write one. The values come in
+// LonghandsOf's order.
+func ShorthandOf(property string, values []string) string {
+	physical := property
+	if as, ok := logical[property]; ok {
+		physical = as
+	}
+	write, ok := shorthandText[physical]
+	if !ok || len(values) != len(shorthands[physical]) {
+		return ""
+	}
+	if wide, held := sharedWideKeyword(values); held {
+		return wide
+	}
+
+	return write(values)
+}
+
+// sharedWideKeyword is the CSS-wide keyword every value is, true when
+// one of them is such a keyword: "" when not all are it.
+func sharedWideKeyword(values []string) (string, bool) {
+	held := false
+	for _, value := range values {
+		if cssWide(value) {
+			held = true
+		}
+	}
+	if !held {
+		return "", false
+	}
+	for _, value := range values[1:] {
+		if value != values[0] {
+			return "", true
+		}
+	}
+
+	return values[0], true
 }
 
 // written is the name d was written with.

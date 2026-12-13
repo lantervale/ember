@@ -232,24 +232,6 @@ func (p ozLines) noNegative() ozLines {
 	return p
 }
 
-// within takes a definite placement past a subgrid's n tracks into them before the items are
-// placed, as Chrome does, so the auto-placement finds the edge track taken by another.
-func (p ozLines) within(n int) ozLines {
-	if !p.isDefinite() {
-		return p
-	}
-
-	l := p.resolveDefinite()
-	if l.end <= n {
-		return p
-	}
-
-	clamped := clampToSubgrid(l, n)
-	start := ozPlacement{placeLine, clamped.start}
-	end := ozPlacement{placeLine, clamped.end}
-	return ozLines{start, end}
-}
-
 func edgesAlong(r rect, a axis) span {
 	if a == horizontal {
 		return span{r.l, r.r}
@@ -316,8 +298,8 @@ func (t *tree) planGrid(n *node, autoFit, strategies size) *gridPlan {
 		explicit[a] = max(explicit[a], templateAreaTracks(st.Areas, ax))
 		p.lines[a] = newGridLines(st, ax, p.reps[a], explicit[a])
 	}
-	placements, reaches := p.placeItems(n, sub)
-	estCols, estRows := gridSizeEstimate(explicit[horizontal], explicit[vertical], reaches)
+	placements := p.placeItems(n, sub)
+	estCols, estRows := gridSizeEstimate(explicit[horizontal], explicit[vertical], placements)
 	p.occupancy = newCellOccupancy(estCols, estRows)
 	byOrder := make([]int, len(p.items))
 	for i := range byOrder {
@@ -329,7 +311,13 @@ func (t *tree) planGrid(n *node, autoFit, strategies size) *gridPlan {
 	for i, j := range byOrder {
 		ordered[i], orderedPlacements[i] = p.items[j], placements[j]
 	}
-	placeGridItems(p.occupancy, ordered, orderedPlacements, st.Flow)
+	var within [2]int
+	for a, s := range sub {
+		if s != nil {
+			within[a] = s.span
+		}
+	}
+	placeGridItems(p.occupancy, ordered, orderedPlacements, st.Flow, within)
 	p.counts = [2]trackCounts{p.occupancy.columns, p.occupancy.rows}
 	for a, s := range sub {
 		if s == nil {
@@ -345,34 +333,30 @@ func (t *tree) planGrid(n *node, autoFit, strategies size) *gridPlan {
 	return p
 }
 
-// placeItems makes p's items of n's children in the flow, and says where each is placed, a
-// definite placement past a subgrid's tracks taken into them, and where each was written,
-// which sizes the grid the auto-placement walks, as Chrome does: auto items go on past the
-// subgrid's tracks there and are taken into them after.
-func (p *gridPlan) placeItems(n *node, sub [2]*subgridAxis) ([]itemPlacement, []itemPlacement) {
+// placeItems makes p's items of n's children in the flow, and says where each was written,
+// a placement past a subgrid's tracks kept there: the auto-placement walks the grid the
+// items were written in, as Chrome's does, its cursor past the subgrid's tracks where a
+// definite item is, and every item is taken into them after.
+func (p *gridPlan) placeItems(n *node, sub [2]*subgridAxis) []itemPlacement {
 	st := n.st
-	var placements, reaches []itemPlacement
+	var placements []itemPlacement
 	for i, k := range n.kids {
 		if k.st.Display == style.DisplayNone || outOfFlow(k.st.Position) {
 			continue
 		}
 		at := itemPlacement{h: p.lines[horizontal].placement(k.st.Column), v: p.lines[vertical].placement(k.st.Row)}
-		reach := at
-		if s := sub[horizontal]; s != nil {
-			reach.h = at.h.noNegative()
-			at.h = reach.h.within(s.span)
+		if sub[horizontal] != nil {
+			at.h = at.h.noNegative()
 		}
-		if s := sub[vertical]; s != nil {
-			reach.v = at.v.noNegative()
-			at.v = reach.v.within(s.span)
+		if sub[vertical] != nil {
+			at.v = at.v.noNegative()
 		}
 		placements = append(placements, at)
-		reaches = append(reaches, reach)
 		it := newGridItem(k, st.AlignItems, st.JustifyItems, i)
 		it.subgrid = k.subgridAxes()
 		p.items = append(p.items, it)
 	}
-	return placements, reaches
+	return placements
 }
 
 // tracks are n's tracks in a: those its grid handed it where it is a subgrid, else its own.

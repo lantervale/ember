@@ -41,8 +41,10 @@ func systemFontForm(v []Component) (string, bool) {
 	return keyword, true
 }
 
-// fontVariantText is font-variant as getComputedStyle writes it from its
-// longhands: those that are not normal, normal when none is.
+// fontVariantText is font-variant as Chrome writes it from its
+// longhands: those that are not normal, normal when none is, and none
+// for font-variant-ligatures: none alone, which no other longhand may
+// join (the shorthand then has no text).
 func fontVariantText(v []string) string {
 	var parts []string
 	for _, value := range v {
@@ -50,7 +52,13 @@ func fontVariantText(v []string) string {
 			parts = append(parts, value)
 		}
 	}
-	if len(parts) == 0 {
+	ligatures := v[0]
+	switch {
+	case ligatures == kwNone && len(parts) == 1:
+		return kwNone
+	case ligatures == kwNone:
+		return ""
+	case len(parts) == 0:
 		return kwNormal
 	}
 

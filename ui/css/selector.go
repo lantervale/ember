@@ -316,9 +316,11 @@ var pass = struct {
 	depth   int
 	answers map[hasKey]bool
 	places  map[*dom.Node]int
-	// evaluated counts the answers has() worked out, for the tests of
-	// the memo.
+	// evaluated counts the answers has() worked out, and searched the
+	// places looked for one by one among many siblings outside a pass,
+	// for the tests of the memo.
 	evaluated int
+	searched  int
 }{}
 
 // hasKey names a question to has(): its anchor and its relative selectors.
@@ -367,6 +369,7 @@ func placeOf(kids []*dom.Node, e *dom.Node) int {
 	defer pass.Unlock()
 
 	if pass.depth == 0 {
+		pass.searched++
 		return slices.Index(kids, e)
 	}
 	if place, known := pass.places[e]; known {
