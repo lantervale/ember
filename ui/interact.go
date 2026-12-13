@@ -311,6 +311,9 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 	if d.tree != nil {
 		layout.Refresh(d.tree, d.html)
 		if b := d.scroller(n); b != nil {
+			if !scrollsByScript(b) {
+				return
+			}
 			kind := snapEnd
 			if relative {
 				kind = snapAhead
@@ -322,6 +325,21 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 	}
 	dom.Data(n).Scroll = off
 	d.scrolled = true
+}
+
+// scrollsByScript reports whether a script's scrollTo moves b: a
+// viewport, or a scroll container (overflow hidden, scroll or auto on
+// an axis). A box of overflow visible or clip is no scrolling box, and
+// stays where it is, as in Chrome.
+func scrollsByScript(b *box.Box) bool {
+	if b.Kind == box.Viewport {
+		return true
+	}
+	if b.Style == nil {
+		return false
+	}
+
+	return scrollContainer(b.Style.Overflow)
 }
 
 // revealPending does what a ScrollIntoView asked once n has a box.
