@@ -65,12 +65,12 @@ func TestTheEditMenuIsTheModelsStandardOne(t *testing.T) {
 	)
 
 	withEdit := macBar("Light", program)
-	without := macBar("Light", nil)
+	without := macBar("Notes", nil)
 
 	assert.Equal(t, []string{"Light", "File", "Edit", "Window"}, titles(withEdit))
 	want := []string{"Undo", "Redo", "-", "Cut", "Copy", "Paste", "Select All", "-", "Find"}
 	assert.Equal(t, want, titles(withEdit[2].submenu))
-	assert.Equal(t, []string{"Light", "Edit", "Window"}, titles(without))
+	assert.Equal(t, []string{"Notes", "Edit", "Window"}, titles(without))
 }
 
 // A standard Edit item presses its chord into the window in front, so
