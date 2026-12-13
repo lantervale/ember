@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"encoding/base64"
 	"errors"
 	"image"
 	"image/png"
@@ -170,4 +171,45 @@ func TestImagesLoadingCountsThePicturesUntilTheyLand(t *testing.T) {
 	assert.Equal(t, 2, d.ImagesLoading(), "fetched, not yet taken by a layout")
 	d.Layout(geom.V2(200, 100))
 	assert.Zero(t, d.ImagesLoading())
+}
+
+// A picture is unasked until a layout asks for it, loading until it lands,
+// then ready, or broken when its fetch or its decoding failed; one in a
+// data: URL is ready or broken at once.
+func TestImageStateFollowsAPictureFromItsAskToItsLanding(t *testing.T) {
+	gate := make(chan struct{})
+	a := &asked{pictures: map[string][]byte{
+		"door.png": picture(t, 4, 4),
+		"junk.png": []byte("not a picture"),
+	}}
+	d := NewDocument(FetchImages(func(url string) ([]byte, error) { <-gate; return a.fetch(url) }))
+	d.Body().Append(
+		Img(Attr("src", "door.png")),
+		Img(Attr("src", "gone.png")),
+		Img(Attr("src", "junk.png")),
+	)
+	assert.Equal(t, ImageUnasked, d.ImageState("door.png"), "before a layout")
+
+	d.Layout(geom.V2(200, 100))
+	assert.Equal(t, ImageLoading, d.ImageState("door.png"), "asked for")
+	close(gate)
+	d.fetching.Wait()
+	assert.Equal(t, ImageLoading, d.ImageState("door.png"), "fetched, not yet taken by a layout")
+
+	d.Layout(geom.V2(200, 100))
+	assert.Equal(t, ImageReady, d.ImageState("door.png"))
+	assert.Equal(t, ImageBroken, d.ImageState("gone.png"), "its fetch failed")
+	assert.Equal(t, ImageBroken, d.ImageState("junk.png"), "it is no picture")
+}
+
+func TestImageStateOfAPictureInADataURLIsKnownAtItsAsk(t *testing.T) {
+	data := "data:image/png;base64," + base64.StdEncoding.EncodeToString(picture(t, 4, 4))
+	broken := "data:image/png;base64,bm90IGEgcGljdHVyZQ=="
+	d := NewDocument()
+	d.Body().Append(Img(Attr("src", data)), Img(Attr("src", broken)))
+
+	d.Layout(geom.V2(200, 100))
+
+	assert.Equal(t, ImageReady, d.ImageState(data))
+	assert.Equal(t, ImageBroken, d.ImageState(broken))
 }
