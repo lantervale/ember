@@ -6,12 +6,18 @@
 # and run in Chrome;
 # golangci-lint on the whole tree, on each OS and on the browser's build;
 # and a scan for leaked secrets.
+#
+# A pull request runs the Linux tests and the Linux and Windows lint: the
+# merge gate runs the rest on a Mac before merging. The whole set runs
+# every night on main, on a release tag and by hand.
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+  push:
+    tags: ["v*"]
+  schedule:
+    - cron: "0 2 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -32,19 +38,11 @@ jobs:
             gpu: lavapipe
             golden-share: "0.05"
             run: xvfb-run -a
-          - os: macos-latest
-            gpu: metal
-            golden-share: ""
-            run: ""
-          - os: windows-latest
-            gpu: warp
-            golden-share: "0.05"
-            run: ""
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
@@ -94,12 +92,34 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
+  test-other-systems:
+    name: ${{ matrix.os }}
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            gpu: metal
+            golden-share: ""
+            run: ""
+          - os: windows-latest
+            gpu: warp
+            golden-share: "0.05"
+            run: ""
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps: *test-steps
+
   # The ui Chrome suites, pixel pages and kit cards, split into five
   # shards (task test:chrome, ui/internal/shard), one job each: two
   # Chromes at once on Linux and Windows, one on a macOS runner, whose
   # three cores leave a second Chrome's pages late.
   chrome:
     name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
+    if: github.event_name != 'pull_request'
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -193,6 +213,7 @@ jobs:
 
   web:
     name: web (Chrome, WebGPU)
+    if: github.event_name != 'pull_request'
     # Allowed to fail until the first run on GitHub shows how a runner's
     # Chrome draws WebGPU without a GPU (decision 0054).
     continue-on-error: true
@@ -260,13 +281,13 @@ jobs:
 
   lint:
     name: lint (${{ matrix.os }})
-    # ember lints at zero: every push and pull request is held to it, on
-    # each desktop's build, with the Chrome and GPU tests, and on the
-    # browser's.
+    # ember lints at zero: every pull request is held to it on Linux and
+    # Windows, which a Mac's lint does not see, and the whole set on each
+    # desktop's build, with the Chrome and GPU tests, and on the browser's.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
