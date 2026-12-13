@@ -331,6 +331,18 @@ func TestAWideFilterBlurStepsFurtherEachPass(t *testing.T) {
 		deviations = append(deviations, deviation)
 	}
 	assert.Equal(t, []geom.Vec2{{X: 1}, {X: 4}, {X: 16}, {Y: 1}, {Y: 4}, {Y: 16}}, steps)
+	var names []string
+	for _, e := range r.effects {
+		names = append(names, e.Name())
+	}
+	assert.Equal(t, []string{
+		"blur horizontal, step 1 px",
+		"blur horizontal, step 4 px",
+		"blur horizontal, step 16 px",
+		"blur vertical, step 1 px",
+		"blur vertical, step 4 px",
+		"blur vertical, step 16 px",
+	}, names, "each pass is named by what it does")
 	assert.InDelta(t, 4, deviations[0], 1e-6, "in steps of the pass")
 	assert.InDelta(t, 4, deviations[1], 1e-6)
 }

@@ -25,7 +25,9 @@ func (p *tinted) Draw(c *twod.Canvas) {
 	c.Rect(geom.Rect{W: 50, H: 50}, color.White)
 	pic := c.EndPicture(0)
 	c.NamePictures(before)
-	c.DrawPicture(pic, c.Effect(`fn effect(vUV: vec2f) -> vec4f { return color(vUV); }`))
+	tint := c.Effect(`fn effect(vUV: vec2f) -> vec4f { return color(vUV); }`)
+	tint.SetName("tint")
+	c.DrawPicture(pic, tint)
 }
 
 func TestAPicturesEffectsAreTimedUnderItsName(t *testing.T) {
@@ -56,7 +58,7 @@ func TestAPicturesEffectsAreTimedUnderItsName(t *testing.T) {
 	if _, ok := spans["pass blurred"]; !ok {
 		t.Errorf("the picture's pass is not timed under its name: %v", spans)
 	}
-	if _, ok := spans["effects blurred"]; !ok {
-		t.Errorf("its effects are not timed under its name: %v", spans)
+	if _, ok := spans["effects blurred · tint"]; !ok {
+		t.Errorf("its effects are not timed under its name and theirs: %v", spans)
 	}
 }
