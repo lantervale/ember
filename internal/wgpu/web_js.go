@@ -13,7 +13,6 @@ import (
 	"fmt"
 	"image"
 	"strings"
-	"time"
 	"unsafe"
 
 	"syscall/js"
@@ -691,7 +690,7 @@ type Span struct{}
 
 func (d *Device) NewTimers() *Timers { return &Timers{} }
 
-func (t *Timers) Frame(_ func(name string, d time.Duration)) {}
+func (t *Timers) Frame(_ func(SpanTime)) {}
 
 func (t *Timers) Span(_ string) Span { return Span{} }
 

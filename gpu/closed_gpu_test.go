@@ -5,7 +5,6 @@ package gpu //nolint:testpackage // white-box: counts what the renderer keeps by
 import (
 	stdcolor "image/color"
 	"testing"
-	"time"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/draw"
@@ -45,7 +44,7 @@ func TestWhatTheRendererKeepsForAWindowLeavesWithIt(t *testing.T) {
 			r.answer(win)
 			timers := r.timer(w, win)
 			timers.On = true
-			timers.Frame(func(string, time.Duration) {})
+			timers.Frame(func(wgpu.SpanTime) {})
 			r.window(w, win, target, timers, draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
 			if err := wgpu.TakeError(); err != nil {
 				t.Fatal(err)

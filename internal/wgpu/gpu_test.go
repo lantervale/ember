@@ -173,7 +173,7 @@ func TestTimedPassesReportHowLongTheGPUTook(t *testing.T) {
 	timers.On = true
 	got := map[string]time.Duration{}
 	for range 3 * timerFrames {
-		timers.Frame(func(name string, took time.Duration) { got[name] = took })
+		timers.Frame(func(s SpanTime) { got[s.Name] = s.Took() })
 		e := d.CreateEncoder()
 		for _, name := range []string{"triangle", "again"} {
 			p := e.BeginPass(tex.View(), &Color{0, 0, 0, 1}, timers.Span(name))

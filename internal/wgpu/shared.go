@@ -1,6 +1,8 @@
 package wgpu
 
 import (
+	"time"
+
 	"github.com/lantervale/ember/internal/slot"
 	"github.com/lantervale/ember/world"
 )
@@ -35,3 +37,13 @@ func (s *Shared) SetTarget(win any, t *Texture) {
 
 // Target is what win draws into this frame.
 func (s *Shared) Target(win any) *Texture { return s.targets[win] }
+
+// SpanTime is one timed pass of a frame: its name, and when it began and
+// ended from the frame's first stamp.
+type SpanTime struct {
+	Name       string
+	Begin, End time.Duration
+}
+
+// Took is how long the pass ran.
+func (s SpanTime) Took() time.Duration { return s.End - s.Begin }
