@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
 | [Layout](#layout) | 37 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 14 |
-| [Styles](#styles) | 101 |
+| [Styles](#styles) | 100 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -381,7 +381,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
-| the attr() taint of a value: a `url()` chosen by an `if()` or `@container` condition that reads a custom property set from `attr()`, or animated from one, is invalid in Chrome (CSS Values 5, attr() security) | fetched, as any other; a `style()` range query holds or not on the value, taint unseen |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 
 ## Windows

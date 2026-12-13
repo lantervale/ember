@@ -33,8 +33,21 @@ const (
 )
 
 // ifValue is what if() c stands for: the value of its first branch
-// whose condition holds, nothing when none does.
+// whose condition holds, nothing when none does; tainted as a whole when
+// a condition read a tainted value.
 func (x *ctx) ifValue(c Component) ([]Component, bool) {
+	outer := x.readTainted
+	x.readTainted = false
+	v, ok := x.branchValue(c)
+	if x.readTainted {
+		v = tainted(v)
+	}
+	x.readTainted = outer
+	return v, ok
+}
+
+// branchValue is the value of c's first branch whose condition holds.
+func (x *ctx) branchValue(c Component) ([]Component, bool) {
 	for _, branch := range splitOn(c.Args, func(c Component) bool { return c.Kind == Semicolon }) {
 		branch = trim(branch)
 		if len(branch) == 0 {
@@ -146,6 +159,7 @@ func (x *ctx) styleQuery(args []Component) (bool, bool) {
 	}
 	name := args[0].Text
 	own, has := x.lookup(name)
+	x.noteTaint(own)
 	r := x.env.props.get(name)
 	rest := trim(args[1:])
 	if len(rest) == 0 {
@@ -161,6 +175,7 @@ func (x *ctx) styleQuery(args []Component) (bool, bool) {
 	if !ok {
 		return false, true
 	}
+	x.noteTaint(want)
 	if r != nil {
 		w, typed := x.typed(r.syntax, want)
 		return typed && has && w == join(own), true
@@ -196,13 +211,14 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 		fallback, hasFallback = trim(rest[1:]), true
 	}
 	if v, ok := x.attrTyped(name, kind); ok {
-		return v, true
+		return tainted(v), true
 	}
 	if hasFallback {
-		return x.substitute(fallback)
+		v, ok := x.substitute(fallback)
+		return tainted(v), ok
 	}
 	if kind.Kind == EOF || isWord(kind, "raw-string") {
-		return []Component{{Token: Token{Kind: String}}}, true
+		return tainted([]Component{{Token: Token{Kind: String}}}), true
 	}
 	return nil, false
 }
