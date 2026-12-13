@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"fmt"
 	"math"
 
 	"github.com/lantervale/ember/geom"
@@ -254,17 +255,25 @@ func (p *painter) filterEffects(
 }
 
 // blurEffects appends a Gaussian blur of deviation sigma pixels, across
-// then down, to fx, in the passes blurPasses splits it into; none for a
-// blur under a hundredth of a pixel.
+// then down, to fx, in the passes blurPasses splits it into, each named
+// by its way and its step; none for a blur under a hundredth of a pixel.
 func blurEffects(on Pictures, fx []*render.Effect, sigma float32) []*render.Effect {
 	if sigma < 0.01 {
 		return fx
 	}
 	passes := blurPasses(sigma)
-	for _, axis := range []geom.Vec2{geom.V2(1, 0), geom.V2(0, 1)} {
+	for _, way := range []struct {
+		name string
+		axis geom.Vec2
+	}{
+		{"horizontal", geom.V2(1, 0)},
+		{"vertical", geom.V2(0, 1)},
+	} {
 		for _, p := range passes {
 			e := on.Effect(blurShader)
-			e.SetVec2("uStep", axis.Scale(p.stride))
+			name := fmt.Sprintf("blur %s, step %g px", way.name, p.stride)
+			e.SetName(name)
+			e.SetVec2("uStep", way.axis.Scale(p.stride))
 			e.SetFloat("uSigma", p.sigma/p.stride)
 			fx = append(fx, e)
 		}

@@ -58,6 +58,7 @@ func Name(name string) EffectOption { return func(e *Effect) { e.name = name } }
 func Screen() EffectOption { return func(e *Effect) { e.screen = true } }
 
 func (e *Effect) Name() string            { return e.name }
+func (e *Effect) SetName(name string)     { e.name = name }
 func (e *Effect) Shader() string          { return e.shader }
 func (e *Effect) SetShader(shader string) { e.shader = shader }
 func (e *Effect) Screen() bool            { return e.screen }

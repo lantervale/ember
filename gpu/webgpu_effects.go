@@ -170,8 +170,8 @@ func (r *webgpu2D) runEffect(
 }
 
 // affect runs p's effects on what t holds, each from one of its textures
-// into the other, leaving the result in t.gpu, each timed as "effects"
-// and p's name.
+// into the other, leaving the result in t.gpu, each timed as "effects",
+// p's name and the effect's (effectSpan).
 func (r *webgpu2D) affect(e *wgpu.Encoder, t *passTarget, p *draw.Pass, timers *wgpu.Timers) {
 	size := [2]float32{float32(p.Width), float32(p.Height)}
 	for _, eff := range p.Effects {
@@ -187,8 +187,22 @@ func (r *webgpu2D) affect(e *wgpu.Encoder, t *passTarget, p *draw.Pass, timers *
 			)
 		}
 		scene := effectScene{size: size, out: size, time: p.List.Time()}
-		if r.runEffect(e, eff, t.gpu, t.spare, nil, scene, timers.Span("effects "+p.Name)) {
+		if r.runEffect(e, eff, t.gpu, t.spare, nil, scene, timers.Span(effectSpan(p.Name, eff))) {
 			t.gpu, t.spare = t.spare, t.gpu
 		}
 	}
+}
+
+// unnamedEffect is the name an effect has when it was given none.
+const unnamedEffect = "effect"
+
+// effectSpan names the time of eff on the picture called picture:
+// "effects", the picture's name, then what the effect does when it was
+// named, after a middle dot.
+func effectSpan(picture string, eff *render.Effect) string {
+	span := "effects " + picture
+	if eff.Name() == unnamedEffect {
+		return span
+	}
+	return span + " · " + eff.Name()
 }
