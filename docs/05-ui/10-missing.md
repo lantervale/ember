@@ -7,10 +7,10 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | Section | Gaps |
 |---|---|
 | [Text](#text) | 52 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 17 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 18 |
 | [Layout](#layout) | 37 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 15 |
-| [Styles](#styles) | 101 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 14 |
+| [Styles](#styles) | 111 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 10 |
@@ -241,6 +241,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `:scope` in an `:is()`, `:not()` or `:where()` inside a `:has()` | the element the `:has()` is on, where Chrome reads the `@scope`'s root or the root element |
 | a rule nested in a rule of pseudo-elements (`.a::before { &:hover { … } }`) | matches nothing, as `:is()` of a pseudo-element; its declarations after a nested rule apply, as in Chrome |
 | `<meta name="color-scheme">` | not read: ui reads no page's `head`; a program reading a page puts `:where(:root) { color-scheme: … }` in a sheet of its own ([decision 0126](../99-decisions/0126-an-element-is-drawn-in-the-scheme-its-color-scheme-allows.md)) |
+| shadow trees (`attachShadow()`, `<template shadowrootmode>`, `<slot>`) and an element moved into one (`moveBefore()`) | none: a page's elements are one tree, so light's `attachShadow()` throws and a declarative shadow root stays a `template`; an element moved under a host is laid out as the host's child, where Chrome lays out only what a slot takes |
 
 ### Animations and transitions
 
@@ -296,6 +297,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
+| `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
 | `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |
 
 ### Filters, blending and opacity
