@@ -309,6 +309,9 @@ type Tree struct {
 	// else changes a box's size, its place or the style it is shown with,
 	// but a scroll, clears it.
 	Inked bool
+	// NoTopLayer is set by the Document while nothing is in the top layer:
+	// paint then never walks the tree looking for its boxes.
+	NoTopLayer bool
 	// Grouped is set with Inked when the page itself is such a group: an
 	// element mixes with, or filters, what the page drew under it.
 	Grouped bool
