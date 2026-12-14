@@ -422,7 +422,7 @@ func paintOnly(c *style.Computed) {
 	c.SelectionDecoration, c.HasSelectionDecoration = style.TextDecoration{}, false
 	c.SelectionStroke, c.HasSelectionStroke = style.TextStroke{}, false
 	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
-	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted, c.Backdrop = nil, 0, nil, nil, color.Color{}
+	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted = nil, 0, nil, nil
 	c.TextDecoration, c.Decorations = style.TextDecoration{}, nil
 	c.EmphasisColor = zero
 	c.ColorScheme, c.Dark = 0, false
@@ -715,11 +715,6 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	c.SelectionStroke, c.HasSelectionStroke = parent.SelectionStroke, parent.HasSelectionStroke
 	if r.may(n, "selection") {
 		r.selection(x, n)
-	}
-	if _, popover := n.Attr("popover"); (n.Tag() == dom.Dialog || popover) && r.may(n, "backdrop") {
-		if bd, ok := x.pseudo(r.pm, n, r.sheets, "backdrop", &r.ps); ok {
-			c.Backdrop = fadeColor(bd.Background, bd.Opacity)
-		}
 	}
 	r.scrollbars(c, n, rem, x.toViewport, parent)
 	r.controlParts(c, n, rem)

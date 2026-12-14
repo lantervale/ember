@@ -323,7 +323,8 @@ func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 
 func TestAModalDialogDimsTheWholeViewportBehindIt(t *testing.T) {
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto, b.Style.Backdrop = white, style.FixedPosition, true, backdrop
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, style.FixedPosition, true
+	withBackdrop(b)
 	m := &control.Dialog{}
 	m.ShowModal()
 	r := paintOne(b, Controls(func(*dom.Node) any { return m }))

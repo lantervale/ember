@@ -1318,7 +1318,11 @@ func TestAModalDialogMatchesChromes(t *testing.T) {
 		"overflow-y":       everything["overflow-y"],
 	}
 	matchChromeProps(t, d, props, 2)
-	if got := dom.Data(modal).Style.Backdrop; rgb(got) != "rgba(0, 0, 0, 0.1)" {
+	backdrop := dom.Data(modal).Backdrop
+	if backdrop == nil {
+		t.Fatal("no ::backdrop, Chrome has one")
+	}
+	if got := dom.Data(backdrop).Style.Background; rgb(got) != "rgba(0, 0, 0, 0.1)" {
 		t.Errorf("backdrop %s, Chrome rgba(0, 0, 0, 0.1)", rgb(got))
 	}
 }

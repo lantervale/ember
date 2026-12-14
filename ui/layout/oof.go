@@ -7,7 +7,20 @@ import (
 )
 
 // claims is which out-of-flow boxes a containing block lays out.
-type claims struct{ absolute, fixed bool }
+// claims is which out-of-flow boxes a containing block lays out: the
+// absolute ones, the fixed ones, and, the initial containing block's
+// alone, those of the top layer.
+type claims struct{ absolute, fixed, top bool }
+
+// takes reports whether c lays out the candidate o: the top layer's goes
+// to the initial containing block whatever lies between, as CSS Positioned
+// Layout says; any other by its position.
+func (c claims) takes(o oofCandidate) bool {
+	if o.node.st.InTopLayer() {
+		return c.top
+	}
+	return o.area != nil || c.take(o.position)
+}
 
 func (c claims) take(p style.Position) bool {
 	switch p {
@@ -453,7 +466,7 @@ func (t *tree) performOOF(n *node, candidates []oofCandidate, area size, offset 
 	}
 	var work []oofCandidate
 	for _, c := range candidates {
-		if c.area != nil || cl.take(c.position) {
+		if cl.takes(c) {
 			work = append(work, c)
 		} else {
 			unclaimed = append(unclaimed, c)
@@ -473,7 +486,7 @@ func (t *tree) performOOF(n *node, candidates []oofCandidate, area size, offset 
 		c.cb = n
 		lb := t.layoutOOFBoxIn(n, c, cbSize, cbAt, containerOverflow, owner)
 		for _, s := range translateCandidates(lb.surfaced, lb.layout.location) {
-			if cl.take(s.position) {
+			if cl.takes(s) {
 				work = append(work, s)
 			} else {
 				unclaimed = append(unclaimed, s)

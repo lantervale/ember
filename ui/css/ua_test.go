@@ -10,7 +10,7 @@ import (
 
 func TestInsetAndOutsetBordersAndADialogsBackdrop(t *testing.T) {
 	in, out := el(dom.Div, "in"), el(dom.Div, "out")
-	d := el(dom.Dialog, "d")
+	d := modal("d")
 	root := page(in, out, d)
 	Compute(root, []*Sheet{sheet(t, `#in { border: 1px inset gray } #out { border-style: outset } `+
 		`#d::backdrop { background-color: rgba(0, 0, 0, 0.5) }`)})
@@ -20,11 +20,11 @@ func TestInsetAndOutsetBordersAndADialogsBackdrop(t *testing.T) {
 	if got := styleOf(out).BorderStyle.Left; got != style.BorderOutset {
 		t.Errorf("outset: %v", got)
 	}
-	if got := styleOf(d).Backdrop; got != color.RGBA(0, 0, 0, 0.5) {
-		t.Errorf("backdrop: %v", got)
+	if bd := backdropOf(d); bd == nil || bd.Background != color.RGBA(0, 0, 0, 0.5) {
+		t.Errorf("backdrop: %+v", bd)
 	}
-	if got := styleOf(in).Backdrop; got != (color.Color{}) {
-		t.Errorf("only a dialog has a backdrop: %v", got)
+	if dom.Data(in).Backdrop != nil {
+		t.Error("only an element of the top layer has a backdrop")
 	}
 }
 

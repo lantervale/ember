@@ -89,6 +89,10 @@ type Pipeline struct {
 	// boxes (NewGenerated), nil while the pseudo-element generates none.
 	// css keeps them; export never writes them.
 	Before, After *Node
+	// Backdrop is the node of the element's ::backdrop box (NewGenerated),
+	// nil while the element is out of the top layer or its backdrop shows
+	// nothing. css keeps it; export never writes it.
+	Backdrop *Node
 	// FirstLine is the style of what the element holds on the first line
 	// of a block that has a ::first-line style: on that block, the style
 	// of its own text there; on an inline element or a ::before or ::after

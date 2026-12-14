@@ -164,7 +164,6 @@ func (t *Text) equal(o *Text) bool {
 		t.EmphasisColor == o.EmphasisColor &&
 		t.PlaceholderColor == o.PlaceholderColor &&
 		t.HasPlaceholder == o.HasPlaceholder &&
-		t.Backdrop == o.Backdrop &&
 		t.SelectionColor == o.SelectionColor &&
 		t.HasSelection == o.HasSelection &&
 		t.SelectionText == o.SelectionText &&

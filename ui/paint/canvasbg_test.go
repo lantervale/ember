@@ -112,7 +112,8 @@ func TestAHostedCanvasIsTheHostsArea(t *testing.T) {
 
 func TestTheModalBackdropCoversTheViewport(t *testing.T) {
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Position, b.Style.ZAuto, b.Style.Backdrop = style.FixedPosition, true, backdrop
+	b.Style.Position, b.Style.ZAuto = style.FixedPosition, true
+	withBackdrop(b)
 	m := &control.Dialog{}
 	m.ShowModal()
 	r := newRecorder()

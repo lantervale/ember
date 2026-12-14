@@ -1208,9 +1208,6 @@ type Text struct {
 	// when HasPlaceholder is (a ::placeholder rule matched).
 	PlaceholderColor color.Color
 	HasPlaceholder   bool
-	// Backdrop is a dialog's ::backdrop background-color, drawn under it
-	// while it is modal; transparent draws none.
-	Backdrop color.Color
 	// SelectionColor is the ::selection background-color, set when
 	// HasSelection is (a ::selection rule of the element or of an
 	// ancestor set it), and SelectionText its color, set when
@@ -1959,6 +1956,11 @@ func (s *Computed) Transformed() bool {
 // HoldsFixed reports whether the element is the containing block of its
 // fixed descendants, and of its absolute ones even unpositioned: when it
 // is transformed, or filters itself or its backdrop.
+// InTopLayer reports whether the element is in the top layer, as the
+// browser's overlay: auto says: a modal dialog, an open popover, or the
+// ::backdrop of one.
+func (s *Computed) InTopLayer() bool { return s.Overlay == "auto" }
+
 func (s *Computed) HoldsFixed() bool { return s.Transformed() || s.Filtered() }
 
 // TransformAt is the transform of a border box of size at at: translate,

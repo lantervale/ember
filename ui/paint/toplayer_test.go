@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
@@ -15,9 +16,11 @@ import (
 func TestModalDialogsStackAboveEveryZIndexInShowModalOrder(t *testing.T) {
 	first, second := &control.Dialog{}, &control.Dialog{}
 	a := ctl(dom.Dialog, 100, 60)
-	a.Style.Background, a.Style.Position, a.Style.ZAuto, a.Style.Backdrop = red, style.FixedPosition, true, backdrop
+	a.Style.Background, a.Style.Position, a.Style.ZAuto = red, style.FixedPosition, true
+	withBackdrop(a)
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto, b.Style.Backdrop = blue, style.FixedPosition, true, backdrop
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = blue, style.FixedPosition, true
+	withBackdrop(b)
 	high := el(0, 0, 50, 50, func(s *style.Computed) {
 		s.Background, s.Position, s.ZAuto, s.ZIndex = green, style.Relative, false, 10
 	})
@@ -51,9 +54,11 @@ func TestModalDialogsStackAboveEveryZIndexInShowModalOrder(t *testing.T) {
 func TestAModalShownAgainPaintsOnTop(t *testing.T) {
 	first, second := &control.Dialog{}, &control.Dialog{}
 	a := ctl(dom.Dialog, 100, 60)
-	a.Style.Background, a.Style.Position, a.Style.ZAuto, a.Style.Backdrop = red, style.FixedPosition, true, backdrop
+	a.Style.Background, a.Style.Position, a.Style.ZAuto = red, style.FixedPosition, true
+	withBackdrop(a)
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto, b.Style.Backdrop = blue, style.FixedPosition, true, backdrop
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = blue, style.FixedPosition, true
+	withBackdrop(b)
 	first.ShowModal()
 	second.ShowModal()
 	first.Close("")
@@ -79,7 +84,8 @@ func TestAModalShownAgainPaintsOnTop(t *testing.T) {
 func TestTheTopLayerTakesThePointerOverAnyZIndex(t *testing.T) {
 	dlg := ctl(dom.Dialog, 100, 60)
 	dlg.Style.Background, dlg.Style.Position = white, style.FixedPosition
-	dlg.Style.ZAuto, dlg.Style.Backdrop = true, backdrop
+	dlg.Style.ZAuto = true
+	withBackdrop(dlg)
 	m := &control.Dialog{}
 	m.ShowModal()
 	high := el(0, 0, 50, 50, func(s *style.Computed) {
@@ -95,4 +101,46 @@ func TestTheTopLayerTakesThePointerOverAnyZIndex(t *testing.T) {
 	assert.Same(t, dlg, HitTest(tree(root), geom.V2(20, 20), find), "the dialog, over the z-index 10 box")
 	assert.Same(t, dlg, HitTest(tree(root), geom.V2(5, 5), find),
 		"and its backdrop, over the corner of the box it leaves bare")
+}
+
+// withBackdrop gives the dialog box b a ::backdrop box over the tests'
+// 400×300 viewport, in the backdrop colour, as layout places it: against
+// the viewport, among b's children.
+func withBackdrop(b *box.Box) {
+	g := dom.NewGenerated(b.Node, dom.Backdrop)
+	bd := el(-b.Pos.X, -b.Pos.Y, 400, 300, func(s *style.Computed) {
+		s.Background, s.Position, s.Overlay = backdrop, style.FixedPosition, "auto"
+	})
+	bd.Kind, bd.Node = box.Element, g
+	bd.Parent = b
+	b.Children = append([]*box.Box{bd}, b.Children...)
+}
+
+// TestABackdropIsABoxOfItsOwnUnderItsElement paints the backdrop where its
+// style puts it, in its own colour and opacity, under its dialog and over
+// the page, the dialog's opacity none of its.
+func TestABackdropIsABoxOfItsOwnUnderItsElement(t *testing.T) {
+	m := &control.Dialog{}
+	m.ShowModal()
+	d := ctl(dom.Dialog, 100, 60)
+	d.Style.Background, d.Style.Position, d.Style.ZAuto, d.Style.Opacity = red, style.FixedPosition, true, 0.5
+	withBackdrop(d)
+	bd := d.Children[0]
+	bd.Pos, bd.Size = geom.V2(90, 40), geom.V2(20, 10)
+	bd.Style.Background = green
+	page := el(0, 0, 400, 300, bg(blue), d)
+
+	r := newRecorder()
+	Paint(r, tree(page), Controls(func(*dom.Node) any { return m }))
+
+	fills := r.of("rect")
+	require.Len(t, fills, 3)
+	assert.Equal(t, []color.Color{blue, green, color.RGBA(1, 0, 0, 0.5)},
+		[]color.Color{fills[0].Color, fills[1].Color, fills[2].Color}, "the page, the backdrop, the dialog")
+	assert.Equal(t, geom.Rect{X: 100, Y: 50, W: 20, H: 10}, fills[1].Rect, "where its box stands")
+
+	bd.Style.Visible = false
+	r = newRecorder()
+	Paint(r, tree(page), Controls(func(*dom.Node) any { return m }))
+	assert.Len(t, r.of("rect"), 2, "a hidden backdrop draws nothing")
 }
