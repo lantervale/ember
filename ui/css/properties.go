@@ -92,7 +92,7 @@ var properties = map[string]property{
 	"container-type": {initial: "normal"}, "container-name": {initial: "none"},
 	"anchor-name": {initial: "none"}, "anchor-scope": {initial: "none"}, "position-anchor": {initial: "normal"},
 	"position-area": {initial: "none"}, "position-try-fallbacks": {initial: "none"},
-	"position-try-order": {initial: "normal"}, "position-visibility": {initial: "anchors-visible"},
+	"position-try-order": {initial: "normal"}, "position-visibility": {initial: "anchor-visible"},
 
 	"font-family":               {inherited: true, initial: "sans-serif"},
 	"font-size":                 {inherited: true, initial: "medium"},
