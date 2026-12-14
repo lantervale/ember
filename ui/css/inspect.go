@@ -480,7 +480,7 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 	rem := dom.Data(root).Style.Font.Size
 
 	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: &t.env, sized: true, lined: true}
-	own, styled := of.pseudo(&in.m, n, t.all, pseudo)
+	own, styled := of.pseudo(&in.m, n, t.all, pseudo, nil)
 	if !styled {
 		own = parent
 	}
