@@ -1,6 +1,6 @@
 # Web: ember in the browser through WebAssembly and WebGPU
 
-Status: **accepted, [decision 0054](../99-decisions/0054-ember-runs-in-the-browser-through-webassembly-and-webgpu.md); W0–W3 done (2026-11-03); W4 waits until after the Prologue, and publishing the guide's live frames waits on the user.**
+Status: **accepted, [decision 0054](../99-decisions/0054-ember-runs-in-the-browser-through-webassembly-and-webgpu.md); W0–W3 done (2026-11-03); W4 waits until after the Prologue; the guide publishes every example's live frame, loaded on click (2026-12-14).**
 
 ## Building
 
@@ -16,6 +16,8 @@ Every example built for the browser (`-trimpath -ldflags "-s -w"`), 56 of them (
 |---|---|---|---|
 | automation's Connect server linked | 1.6 GB | 340 MB | 2.6–38.9 MB raw; ui ones about 37 MB |
 | server left out of js builds (`automation/server_js.go`) | 515 MB | 145 MB | 2.6–16.1 MB raw, mean 9.2; 16 over 10 MB, all ui ones (11–16 MB raw, 3.5–4.5 MB gzipped) |
+
+Published (2026-12-14, read off the guide's host): 66 builds, every windowed example and game, 302 MB gzipped in all, at `live/` on GitHub Pages, whose limit for a published site is 1 GB. A page downloads none until the reader clicks its picture or its "Play in your browser" link, and then only that one. The console examples 02 to 08 and 93-html-elements have no window and no frame.
 
 What's left in a ui example (17-controls, 13.8 MB raw, 3.7 MB gzipped): 7.7 MB of code, mostly the engine's own (ui/css, layout, paint, gpu, twod; the Go runtime 1.2 MB), and 6.1 MB of data, mostly the runtime's tables; embedded fonts are about 0.76 MB, uniseg's tables 0.27 MB, emoji names 0.08 MB. The guide builds every example, gzipped, and loads one on click (architect, 2026-11-03). Later, if size matters more: binaryen's `wasm-opt -Oz` usually saves 10–20% of a Go wasm, at the cost of one more build tool; not used for now.
 
