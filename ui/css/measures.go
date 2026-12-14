@@ -19,7 +19,10 @@ type FontUnits struct{ Ex, Ch, Cap, Ic, Line, Ascent, Descent float32 }
 // measures are what lengths are measured against besides font sizes:
 // the fonts, the viewport and the root's style.
 type measures struct {
-	font func(style.Font) FontUnits
+	// initial is the initial style with the Document's own initial
+	// font-family, nil for CSS's.
+	initial *style.Computed
+	font    func(style.Font) FontUnits
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
@@ -189,4 +192,13 @@ func calcSteps(steps []style.CalcStep, d Dim) []style.CalcStep {
 		steps = append(steps, style.CalcStep{Op: style.CalcSum, N: summed})
 	}
 	return steps
+}
+
+// initialStyle is the initial style, with the Document's own initial
+// font-family once SetInitialFamily gave one.
+func (m *measures) initialStyle() *style.Computed {
+	if m.initial != nil {
+		return m.initial
+	}
+	return &initial
 }

@@ -185,6 +185,9 @@ type Document struct {
 	lists frameLists
 	// wheel is how many times the wheel's turn d scrolls by (wheel.go).
 	wheel float32
+	// initialFont is font's initial value, which media queries measure
+	// their font units in (genericfamilies.go).
+	initialFont style.Font
 	// instant is whether the user's scrolls move at once (scrollmotion.go).
 	instant bool
 }
@@ -194,13 +197,14 @@ type DocumentOption func(*Document)
 
 func NewDocument(opts ...DocumentOption) *Document {
 	d := &Document{
-		Item:  twod.Base(),
-		html:  dom.NewElement(dom.HTML),
-		body:  dom.NewElement(dom.Body),
-		fonts: fonts.Builtin(),
-		trans: css.NewTransitions(),
-		clock: -1,
-		wheel: 1,
+		Item:        twod.Base(),
+		html:        dom.NewElement(dom.HTML),
+		body:        dom.NewElement(dom.Body),
+		fonts:       fonts.Builtin(),
+		trans:       css.NewTransitions(),
+		clock:       -1,
+		wheel:       1,
+		initialFont: initialFont,
 	}
 	d.html.Append(d.body)
 	dom.Data(d.html).Root = true

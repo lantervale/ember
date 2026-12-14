@@ -102,6 +102,7 @@ type Set struct {
 	installing
 	webFonts
 	fallback systemFallback
+	generics Generics
 }
 
 // SetScale sets the device pixels per point the text is drawn at, which
@@ -167,22 +168,90 @@ func (s *Set) Faces() []*Face {
 	return read
 }
 
+// The generic families a program can give faces of its own.
+const (
+	genericSerif = "serif"
+	genericSans  = "sans-serif"
+	genericMono  = "monospace"
+)
+
 // generic are the generic families and the faces drawing them.
 //
 //nolint:gochecknoglobals // a lookup table
 var generic = [...]struct{ name, face string }{
-	{"sans-serif", "Go"}, {"serif", "Go"}, {"system-ui", "Go"}, {"monospace", goMono},
+	{genericSans, "Go"}, {genericSerif, "Go"}, {"system-ui", "Go"}, {genericMono, goMono},
 }
 
-// genericFace is the face drawing name when it is a generic family, in
+// Generics are the families a program draws the generic families with,
+// and Initial those it draws font-family's initial value and a list of
+// no family the set has with, the first the set has winning; none leaves
+// the engine's face.
+type Generics struct {
+	Serif, SansSerif, Monospace, Initial []string
+}
+
+// own are the families the program gave the generic family name.
+func (g Generics) own(name string) []string {
+	switch name {
+	case genericSerif:
+		return g.Serif
+	case genericSans:
+		return g.SansSerif
+	case genericMono:
+		return g.Monospace
+	}
+	return nil
+}
+
+// SetGenerics has the set draw the generic families and the initial one
+// with g's families, where it has them.
+func (s *Set) SetGenerics(g Generics) { s.generics = g }
+
+// genericFace is the family drawing name when it is a generic family, in
 // any case, without allocating: Face runs for every text run every frame.
-func genericFace(name string) (string, bool) {
+// It is the first of the program's families the set has, else the
+// engine's.
+func (s *Set) genericFace(name string) (string, bool) {
 	for _, g := range generic {
-		if strings.EqualFold(name, g.name) {
-			return g.face, true
+		if !strings.EqualFold(name, g.name) {
+			continue
 		}
+		if found := s.first(s.generics.own(g.name)); found != "" {
+			return found, true
+		}
+		return g.face, true
 	}
 	return "", false
+}
+
+// initialFamily is the family drawing a list of no family the set has.
+func (s *Set) initialFamily() string {
+	if found := s.first(s.generics.Initial); found != "" {
+		return found
+	}
+	return "Go"
+}
+
+// first is the first of families the set has, "" for none.
+func (s *Set) first(families []string) string {
+	for _, family := range families {
+		if found := s.found(family); found != "" {
+			return found
+		}
+	}
+	return ""
+}
+
+// found is the family of the set, or of the machine once SetInstalled
+// says what it holds, that name names; "" for none.
+func (s *Set) found(name string) string {
+	if s.has(name) {
+		return name
+	}
+	if s.installed != nil {
+		return s.installedFamily(name)
+	}
+	return ""
 }
 
 // Face is the face drawing f: the first family of its list the set has,
@@ -206,23 +275,11 @@ func (s *Set) plainFace(f style.Font) *Face {
 }
 
 func (s *Set) pick(f style.Font) *Face {
-	family := "Go"
+	family := s.initialFamily()
 	for _, entry := range f.Family {
-		name, quoted := style.FamilyName(entry)
-		if g, ok := genericFace(name); ok && !quoted {
-			name = g
-		} else if !style.NamesFamily(entry) {
-			continue
-		}
-		if s.has(name) {
-			family = name
+		if found := s.familyOf(entry); found != "" {
+			family = found
 			break
-		}
-		if s.installed != nil {
-			if in := s.installedFamily(name); in != "" {
-				family = in
-				break
-			}
 		}
 	}
 	var best *Face
@@ -242,6 +299,19 @@ func (s *Set) pick(f style.Font) *Face {
 		}
 	}
 	return best
+}
+
+// familyOf is the family drawing entry of a font-family list, "" when
+// the set has none.
+func (s *Set) familyOf(entry string) string {
+	name, quoted := style.FamilyName(entry)
+	if g, ok := s.genericFace(name); ok && !quoted {
+		return s.found(g)
+	}
+	if !style.NamesFamily(entry) {
+		return ""
+	}
+	return s.found(name)
 }
 
 func (s *Set) has(family string) bool {

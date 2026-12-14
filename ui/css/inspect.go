@@ -399,7 +399,7 @@ func (t *Transitions) setUp(n *dom.Node) *setUp {
 	}
 	t.inspected++
 	in := t.inspect(n)
-	parent := &initial
+	parent := t.env.initialStyle()
 	above := n.Parent()
 	if above != nil && dom.Data(above).Style != nil {
 		parent = dom.Data(above).Style
@@ -529,7 +529,7 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
-			out[name] = cascadedValue{text: initialText(name)}
+			out[name] = cascadedValue{text: x.env.initialText(name)}
 		case name == propFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == propOutlineWidth:
@@ -569,7 +569,7 @@ func (t *Transitions) inherit(above *dom.Node, names []string, out map[string]ca
 	case len(names) == 0:
 	case above == nil:
 		for _, name := range names {
-			out[name] = cascadedValue{text: initialText(name)}
+			out[name] = cascadedValue{text: t.env.initialText(name)}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
 			}
@@ -837,6 +837,15 @@ func (x *ctx) attrStrings(v []Component) []Component {
 		out[i] = Component{Token: Token{Kind: String, Text: text}}
 	}
 	return out
+}
+
+// initialText is initialText with the Document's own initial
+// font-family.
+func (m *measures) initialText(name string) string {
+	if name == propFontFamily && m.initial != nil {
+		return FontFamily(m.initial.Font.Family)
+	}
+	return initialText(name)
 }
 
 // initialText is the longhand name's initial value as getComputedStyle

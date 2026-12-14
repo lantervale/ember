@@ -20,7 +20,11 @@ var (
 	agentSheet   *Sheet
 	browserOnce  sync.Once
 	browserSheet *Sheet
-	initial      = initialStyle()
+	// ownFamilySheets are the two sheets of a Document whose initial family is
+	// its own, plain and a browser's.
+	ownFamilyOnce   [2]sync.Once
+	ownFamilySheets [2]*Sheet
+	initial         = initialStyle()
 )
 
 // initialStyle is style.Initial with the initial values it leaves out:
@@ -64,6 +68,30 @@ func userAgent() *Sheet {
 		agentSheet = s
 	})
 	return agentSheet
+}
+
+// rootFamily is the family the user-agent sheet gives html, ember's Go.
+const rootFamily = `font-family: "Go", sans-serif; `
+
+// ownFamilyAgent is the user-agent sheet of a Document whose initial
+// font-family is its own: without rootFamily, as Chrome's names no
+// family, so a page that names none draws in it.
+func ownFamilyAgent(browser bool) *Sheet {
+	i := 0
+	text := Default
+	if browser {
+		i = 1
+		text += BrowserDefault
+	}
+	ownFamilyOnce[i].Do(func() {
+		text = strings.Replace(text, rootFamily, "", 1)
+		s, warns := Parse("user-agent.css", text)
+		if len(warns) > 0 {
+			panic(fmt.Sprint("css: the user-agent sheet without its family: ", warns))
+		}
+		ownFamilySheets[i] = s
+	})
+	return ownFamilySheets[i]
 }
 
 // browserAgent is the user-agent sheet of a Document whose sheets are
@@ -671,7 +699,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	r.m.hints = hints(n)
 	root := parent == nil
 	if root {
-		parent = &initial
+		parent = r.env.initialStyle()
 		rem = initial.Font.Size
 	}
 	casc := r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
@@ -1384,7 +1412,7 @@ func (x *ctx) reset(l *longhand) {
 	case l.name == "color":
 		l.prop.set(x, inScheme(canvasText, x.c.Dark))
 	default:
-		l.prop.inherit(x.c, &initial)
+		l.prop.inherit(x.c, x.env.initialStyle())
 	}
 }
 
@@ -3404,7 +3432,7 @@ func (x *ctx) fontSize(v []Component) float32 {
 	c := v[0]
 	f, p := &x.c.Font, x.parent.Font
 	if x.root {
-		p = initial.Font
+		p = x.env.initialStyle().Font
 	}
 	f.Keyword = 0
 	if c.Kind == Ident {
@@ -3448,7 +3476,7 @@ func (x *ctx) monospaced() {
 	f := &x.c.Font
 	parent := x.parent.Font
 	if x.root {
-		parent = initial.Font
+		parent = x.env.initialStyle().Font
 	}
 	mono := x.monospace(f)
 	if f.Absolute || mono == x.monospace(&parent) {
