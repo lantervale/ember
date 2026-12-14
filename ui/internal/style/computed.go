@@ -2100,16 +2100,19 @@ const (
 // FollowColor sets every colour marked currentColor to c, a decoration's
 // to -webkit-text-fill-color's when one is set.
 func (s *Computed) FollowColor(c color.Color) {
-	for f, p := range map[CurrentColorFields]*color.Color{
-		BorderTopCurrent: &s.BorderColor.Top, BorderRightCurrent: &s.BorderColor.Right,
-		BorderBottomCurrent: &s.BorderColor.Bottom, BorderLeftCurrent: &s.BorderColor.Left,
-		OutlineCurrent: &s.OutlineColor, DecorationCurrent: &s.TextDecoration.Color,
-		ColumnRuleCurrent: &s.ColumnRuleColor, StrokeCurrent: &s.TextStroke.Color,
-		RowRuleCurrent: &s.RowRuleColor, EmphasisCurrent: &s.EmphasisColor,
-		CaretCurrent: &s.CaretColor, AccentCurrent: &s.AccentColor,
+	for _, f := range [...]struct {
+		field CurrentColorFields
+		p     *color.Color
+	}{
+		{BorderTopCurrent, &s.BorderColor.Top}, {BorderRightCurrent, &s.BorderColor.Right},
+		{BorderBottomCurrent, &s.BorderColor.Bottom}, {BorderLeftCurrent, &s.BorderColor.Left},
+		{OutlineCurrent, &s.OutlineColor}, {DecorationCurrent, &s.TextDecoration.Color},
+		{ColumnRuleCurrent, &s.ColumnRuleColor}, {StrokeCurrent, &s.TextStroke.Color},
+		{RowRuleCurrent, &s.RowRuleColor}, {EmphasisCurrent, &s.EmphasisColor},
+		{CaretCurrent, &s.CaretColor}, {AccentCurrent, &s.AccentColor},
 	} {
-		if s.CurrentColor&f != 0 {
-			*p = c
+		if s.CurrentColor&f.field != 0 {
+			*f.p = c
 		}
 	}
 	if s.CurrentColor&DecorationCurrent != 0 && s.TextFilled {
