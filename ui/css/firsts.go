@@ -323,35 +323,42 @@ func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool)
 
 // letterEnd is where the first letter of s ends, in bytes, past the
 // spaces before it, the punctuation round it: 0 when s has none before a
-// space or its end.
+// space or its end. Before the letter it takes every punctuation with
+// the typographic spaces between; after it every punctuation but opening
+// ones and dashes, with the typographic spaces between that are not word
+// separators (css-pseudo-4, as Chrome).
 func letterEnd(s string) int {
 	i := 0
-	skip := func(f func(rune) bool) {
-		for i < len(s) {
-			c, w := utf8.DecodeRuneInString(s[i:])
-			if !f(c) {
-				return
-			}
-			i += w
+	for i < len(s) {
+		c, w := utf8.DecodeRuneInString(s[i:])
+		if !letterSpace(c) && !unicode.IsPunct(c) && !(i > 0 && typographicSpace(c)) {
+			break
 		}
+		i += w
 	}
-	skip(letterSpace)
-	skip(letterPunct)
-	if c, _ := utf8.DecodeRuneInString(s[i:]); i == len(s) || letterSpace(c) {
+	if c, _ := utf8.DecodeRuneInString(s[i:]); i == len(s) || letterSpace(c) || typographicSpace(c) {
 		return 0
 	}
 	g, _, _, _ := uniseg.FirstGraphemeClusterInString(s[i:], -1)
 	i += len(g)
-	skip(letterPunct)
+	for j := i; j < len(s); {
+		c, w := utf8.DecodeRuneInString(s[j:])
+		switch {
+		case unicode.IsPunct(c) && !unicode.In(c, unicode.Ps, unicode.Pd):
+			i = j + w
+		case !typographicSpace(c) || c == ' ' || c == '\u00a0':
+			return i
+		}
+		j += w
+	}
 	return i
 }
 
 func letterSpace(c rune) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' }
 
-// letterPunct is the punctuation a first letter takes round it.
-func letterPunct(c rune) bool {
-	return unicode.In(c, unicode.Ps, unicode.Pe, unicode.Pi, unicode.Pf, unicode.Po)
-}
+// typographicSpace is a space a first letter takes between it and its
+// punctuation: a Zs but the ideographic space.
+func typographicSpace(c rune) bool { return c != '\u3000' && unicode.Is(unicode.Zs, c) }
 
 // blockContainer reports whether st lays out a block container, which
 // has a first line: a block, a list item, an inline block, a cell or a
