@@ -187,6 +187,10 @@ func (x *ctx) rangeSide(side []Component) (Dim, bool) {
 	if !ok {
 		return Dim{}, false
 	}
+	if hasRandom(v) {
+		// keyed by the declaration's property and the place in it
+		v = x.elementMath(keyRandomsAt(v, x.randomProp, &x.randomAt), x.randomProp)
+	}
 	x.noteTaint(v)
 	d, err := dimOf(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: v})
 	if err != nil {

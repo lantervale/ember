@@ -437,6 +437,9 @@ type ctx struct {
 	// random() in it is keyed to besides the element.
 	calls      int
 	invocation string
+	// randomAt counts the random()s the declaration's if() conditions
+	// read.
+	randomAt int
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -1019,10 +1022,10 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	}
 	x.resolving[name] = true
 	x.stack = append(x.stack, name)
-	prop, calls := x.randomProp, x.calls
-	x.randomProp, x.calls = name, 0
+	prop, calls, at := x.randomProp, x.calls, x.randomAt
+	x.randomProp, x.calls, x.randomAt = name, 0, 0
 	v, ok := x.substitute(d.Value)
-	x.randomProp, x.calls = prop, calls
+	x.randomProp, x.calls, x.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
 		x.unitCycle(v)
@@ -1260,7 +1263,7 @@ func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
 	if d.logical != "" {
 		prop = d.logical
 	}
-	x.randomProp, x.earlyAt, x.calls = prop, 0, 0
+	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
 	v, ok := x.substitute(d.Value)
 	x.randomProp = ""
 	if ok && hasRandom(v) && !onlyRandom(d.Value) {

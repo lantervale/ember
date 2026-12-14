@@ -268,3 +268,17 @@ div { --a: --e(); --b: --e(); --c: --l(1); --d: --l(2); }`)
 	assert.NotEqual(t, of("--a"), of("--b"), "two calls, two elements")
 	assert.Equal(t, of("--c"), of("--d"), "a typed local, the function's")
 }
+
+// A random() in an if() condition is worked out keyed by the
+// declaration's property and its place there, as Chrome (WPT's
+// random-in-if).
+func TestARandomInAnIfConditionIsWorkedOut(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `div {
+  --u: if(style(random(1, 10) < random(11, 30)): true; else: false;);
+  --s: if(style(random(property-scoped, 0, 1) = random(property-scoped, 0, 1)): same; else: other;);
+}`)
+	u, _ := tr.ComputedValue(d, "--u")
+	s, _ := tr.ComputedValue(d, "--s")
+	assert.Equal(t, "true", u)
+	assert.Equal(t, "same", s)
+}
