@@ -1,8 +1,8 @@
 package css
 
 import (
-	"math"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -30,7 +30,7 @@ func TestAWrongRandomIsDropped(t *testing.T) {
 		"random(property-scoped --foo ua-width, 1px, 2px)", "random(property-scoped ua-width-1, 1px, 2px)",
 		"random(property-scoped property-index-scoped, 1px, 2px)", "random(ua-x property-scoped, 1px, 2px)",
 		"random(--foo auto, 1px, 2px)", "random(auto element-scoped, 1px, 2px)", "random(1px, 2px, by 1px)",
-		"random(element-shared, 1px, 2px)",
+		"random(element-shared, 1px, 2px)", "random(fixed 2, 10px, 100px)",
 	} {
 		decls, _ := ParseInline("width: "+src, Browser())
 		assert.Empty(t, decls, src)
@@ -69,6 +69,15 @@ func TestARandomIsWrittenWithItsKey(t *testing.T) {
 		{"margin", "random(0px, 100px) random(0px, 100px)",
 			"random(element-scoped ua-margin-1, 0px, 100px) random(element-scoped ua-margin-2, 0px, 100px)"},
 		{"--x", "random(1,2)", "random(1,2)"},
+		{"width", "random(fixed calc(2 / 4), 0%, 100%)", "random(fixed calc(0.5), 0%, 100%)"},
+		{"width", "random(--foo, 1em + 2px, 3px)", "random(--foo, (1em + 2px), 3px)"},
+		{"width", "random(--foo, min(1em, 2px), 3px)", "random(--foo, min(1em, 2px), 3px)"},
+		{"translate", "random(fixed random(-2, -1), 10%, 100%)",
+			"random(fixed random(element-scoped ua-translate-1, -2, -1), 10%, 100%)"},
+		{"aspect-ratio", "random(3, 1) / random(9, 6)",
+			"random(element-scoped ua-aspect-ratio-1, 3, 1) / random(element-scoped ua-aspect-ratio-2, 9, 6)"},
+		// a channel keyword taken; Chrome writes (150 + b), WPT as given, as here
+		{"color", "rgb(from blue r g random(--foo, b, 150 + b))", "rgb(from blue r g random(--foo, b, 150 + b))"},
 	} {
 		decls, warns := ParseInline(c.name+": "+c.src, Browser())
 		if assert.Len(t, decls, 1, c.src) && assert.Empty(t, warns, c.src) {
@@ -116,20 +125,51 @@ func TestARandomOutOfOrderOrInfiniteComputesAsChrome(t *testing.T) {
 // element-scoped to the element, whatever the property.
 func TestARandomIsSharedAsItsKeySays(t *testing.T) {
 	s := sheet(t, `div {
-  width: random(0px, 300000px); height: random(0px, 300000px);
-  left: random(property-scoped, 0px, 300000px);
-  right: random(--g, 0px, 300000px); top: random(--g, 0px, 300000px);
-  margin-left: random(element-scoped, 0px, 300000px); margin-right: random(element-scoped, 0px, 300000px);
+  z-index: random(0, 300000); order: random(0, 300000);
+  flex-grow: random(property-scoped, 0, 300000);
+  flex-shrink: random(--g, 0, 300000); tab-size: random(--g, 0, 300000);
+  orphans: random(element-scoped, 1, 300000); widows: random(element-scoped, 1, 300000);
+  scale: random(property-index-scoped, 1, 300000) random(property-index-scoped, 1, 300000);
 }`)
 	a, b := el(dom.Div, ""), el(dom.Div, "")
-	Compute(page(a, b), []*Sheet{s})
-	sa, sb := styleOf(a), styleOf(b)
+	tr := NewTransitions()
+	tr.Compute(page(a, b), []*Sheet{s})
+	of := func(n *dom.Node, prop string) string {
+		v, ok := tr.ComputedValue(n, prop)
+		require.True(t, ok, prop)
+		return v
+	}
 
-	assert.NotEqual(t, sa.Size.Width.Px, sb.Size.Width.Px, "by default, one element's differs from another's")
-	assert.NotEqual(t, sa.Size.Width.Px, sa.Size.Height.Px, "by default, one property's from another's")
-	assert.Equal(t, sa.Inset.Left.Px, sb.Inset.Left.Px, "property-scoped: shared by the elements")
-	assert.Equal(t, sa.Inset.Right.Px, sb.Inset.Top.Px, "a name alone: shared everywhere")
-	assert.Equal(t, sa.Margin.Left.Px, sa.Margin.Right.Px, "element-scoped: shared by the element's properties")
-	assert.NotEqual(t, sa.Margin.Left.Px, sb.Margin.Left.Px, "element-scoped: not by another element")
-	assert.False(t, math.IsNaN(float64(sa.Size.Width.Px)))
+	assert.NotEqual(t, of(a, "z-index"), of(b, "z-index"), "by default, one element's differs from another's")
+	assert.NotEqual(t, of(a, "z-index"), of(a, "order"), "by default, one property's from another's")
+	assert.Equal(t, of(a, "flex-grow"), of(b, "flex-grow"), "property-scoped: shared by the elements")
+	assert.NotEqual(t, of(a, "flex-grow"), of(a, "flex-shrink"))
+	assert.Equal(t, of(a, "flex-shrink"), of(b, "tab-size"), "a name alone: shared everywhere")
+	assert.Equal(t, of(a, "orphans"), of(a, "widows"), "element-scoped: shared by the element's properties")
+	assert.NotEqual(t, of(a, "orphans"), of(b, "orphans"), "element-scoped: not by another element")
+	assert.Equal(t, of(a, "scale"), of(b, "scale"), "property-index-scoped: shared by the elements")
+	x, y, _ := strings.Cut(of(a, "scale"), " ")
+	assert.NotEqual(t, x, y, "property-index-scoped: one place's differs from the next's")
+}
+
+// A random() worked out on the element stands as its value wherever the
+// property takes a value there, math or not, as in Chrome: from WPT's
+// random-computed, its maximum below its minimum so the value is known.
+func TestARandomComputesInsideAnyValue(t *testing.T) {
+	for _, c := range []struct{ name, src, want string }{
+		{"aspect-ratio", "random(3, 1) / random(9, 6)", "3 / 9"},
+		{"font-variation-settings", `"wght" random(300, 100)`, `"wght" 300`},
+		{"font-feature-settings", `"liga" random(3, 1)`, `"liga" 3`},
+		{"rotate", "random(1, 0) random(1, 0) 1 90deg", "1 1 1 90deg"},
+		{"rotate", "x random(90deg, 30deg)", "x 90deg"},
+		{"font-style", "oblique random(90deg, 10deg)", "oblique 90deg"},
+		{"color", "rgb(random(30, 10) random(60, 10) random(90, 10))", "#1e3c5a"}, // rgb(30, 60, 90)
+		{"font-size", "random(30%, 10%)", "4.8px"},
+		{"z-index", "random(fixed 0.5, 0, 3)", "2"},
+	} {
+		tr, _, d, _ := animationPage(t, `div { `+c.name+`: `+c.src+` }`)
+		got, ok := tr.ComputedValue(d, c.name)
+		require.True(t, ok, c.src)
+		assert.Equal(t, c.want, got, "%s: %s", c.name, c.src)
+	}
 }

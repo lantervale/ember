@@ -2,6 +2,7 @@ package css
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 )
@@ -48,7 +49,7 @@ func readRandomSharing(part []Component) (randomSharing, bool) {
 		if err != nil || d.typ != typeNumber {
 			return randomSharing{}, false
 		}
-		if n, ok := d.constant(); ok && (n < 0 || n > 1) {
+		if len(rest) == 1 && rest[0].Kind == Number && (rest[0].Num < 0 || rest[0].Num > 1) {
 			return randomSharing{}, false
 		}
 		return randomSharing{fixed: rest}, true
@@ -101,26 +102,50 @@ func randomParts(c Component) (randomSharing, bool, [][]Component) {
 }
 
 // checkRandoms reports the first random() in v that is not one.
-func checkRandoms(v []Component) error {
+func checkRandoms(v []Component) error { return checkRandomsIn(v, false) }
+
+// checkRandomsIn is checkRandoms, channels true inside a relative colour,
+// whose channel keywords a random() may take.
+func checkRandomsIn(v []Component, channels bool) error {
 	for _, c := range v {
 		if c.Kind != Function {
 			continue
 		}
 		if isFn(c, fnRandom) {
-			if err := checkRandom(c); err != nil {
+			if err := checkRandom(c, channels); err != nil {
 				return err
 			}
 		}
-		if err := checkRandoms(c.Args); err != nil {
+		inner := channels
+		if args := items(c.Args); len(args) > 0 && isWord(args[0], "from") {
+			inner = true
+		}
+		if err := checkRandomsIn(c.Args, inner); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
+// channelsAsNumbers is v with its keywords that are no math constant
+// numbers, as a relative colour's channels are.
+func channelsAsNumbers(v []Component) []Component {
+	out := make([]Component, len(v))
+	copy(out, v)
+	for i, c := range out {
+		switch {
+		case c.Kind == Ident && !isWord(c, "e", "pi", "infinity", "-infinity", "nan"):
+			out[i] = Component{Token: Token{Kind: Number, Num: 0, Int: true}}
+		case c.Kind == Function:
+			out[i].Args = channelsAsNumbers(c.Args)
+		}
+	}
+	return out
+}
+
 // checkRandom checks random() c: its key, then two or three
-// calculations of one type.
-func checkRandom(c Component) error {
+// calculations of one type, channels as numbers where they are taken.
+func checkRandom(c Component, channels bool) error {
 	_, _, args := randomParts(c)
 	if len(args) < 2 || len(args) > 3 {
 		return fmt.Errorf("random() takes a minimum, a maximum and a step")
@@ -131,6 +156,9 @@ func checkRandom(c Component) error {
 			return fmt.Errorf("random() has an empty argument")
 		}
 		d, err := parseCalc(randomPlaceholders(arg))
+		if err != nil && channels {
+			d, err = parseCalc(randomPlaceholders(channelsAsNumbers(arg)))
+		}
 		if err != nil {
 			return fmt.Errorf("random(): %w", err)
 		}
@@ -184,8 +212,13 @@ func randomMinimums(v []Component) []Component {
 		}
 		if isFn(c, fnRandom) {
 			_, _, args := randomParts(c)
-			if len(args) > 0 {
-				out[i] = Component{Token: Token{Kind: Function, Text: fnCalc}, Args: randomMinimums(trim(args[0]))}
+			if len(args) == 0 {
+				continue
+			}
+			if least := trim(args[0]); len(least) == 1 && least[0].Kind != Function {
+				out[i] = least[0]
+			} else {
+				out[i] = Component{Token: Token{Kind: Function, Text: fnCalc}, Args: randomMinimums(least)}
 			}
 			continue
 		}
@@ -319,7 +352,12 @@ func randomSpecified(name string, c Component) string {
 	out := make([]string, 0, len(args)+1)
 	if keyed {
 		if s.fixed != nil {
-			out = append(out, kwFixed+" "+randomArgSpecified(name, s.fixed))
+			fixed := trim(s.fixed)
+			if len(fixed) == 1 && fixed[0].Kind == Function {
+				out = append(out, kwFixed+" "+specifiedComponent(name, fixed[0]))
+			} else {
+				out = append(out, kwFixed+" "+randomArgSpecified(name, fixed))
+			}
 		} else {
 			var b strings.Builder
 			for _, w := range items(trim(c.Args)) {
@@ -341,13 +379,49 @@ func randomSpecified(name string, c Component) string {
 }
 
 // randomArgSpecified writes one of random()'s arguments: a calculation
-// simplified, written bare, else as the property writes it.
+// simplified, written as a node of one (a sum in parentheses), else as
+// the property writes it.
 func randomArgSpecified(name string, arg []Component) string {
 	arg = trim(arg)
 	if !hasRandom(arg) && len(arg) > 0 {
 		if n, ok := calcSumOf(arg); ok {
-			return calcText(simplifyCalc(n), true)
+			return calcText(simplifyCalc(n), false)
 		}
 	}
 	return specifiedText(name, arg)
+}
+
+// randomLiteral is random() c, keyed fixed on the element, as the value
+// it works out to where nothing is left to resolve: an integer, a
+// length in px, an angle in deg or a time in s, any other number in
+// calc(); false where it reads a percentage or a relative unit, or is
+// not finite, left to the math that takes it.
+func randomLiteral(c Component) (Component, bool) {
+	d, err := parseRandom(splitOn(c.Args, func(c Component) bool { return c.Kind == Comma }))
+	if err != nil {
+		return Component{}, false
+	}
+	v, ok := d.constant()
+	if !ok || math.IsNaN(v) || math.IsInf(v, 0) {
+		return Component{}, false
+	}
+	unit := ""
+	switch d.typ {
+	case typeNumber:
+		if v == math.Trunc(v) && math.Abs(v) < 1<<53 {
+			return Component{Token: Token{Kind: Number, Num: v, Int: true, Text: strconv.FormatFloat(v, 'f', -1, 64)}}, true
+		}
+		n := Component{Token: Token{Kind: Number, Num: v, Text: strconv.FormatFloat(v, 'g', -1, 64)}}
+		return Component{Token: Token{Kind: Function, Text: fnCalc}, Args: []Component{n}}, true
+	case typeLength:
+		unit = "px"
+	case typeAngle:
+		unit = unitDeg
+	case typeTime:
+		unit = "s"
+	default:
+		return Component{}, false
+	}
+	return Component{Token: Token{Kind: Dimension, Num: v, Unit: unit,
+		Text: strconv.FormatFloat(v, 'g', -1, 64) + unit}}, true
 }

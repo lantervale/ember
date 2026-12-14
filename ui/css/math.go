@@ -259,6 +259,15 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	}
 	lv, okL := lo.constant()
 	hv, okH := hi.constant()
+	if lp, hp, ok := percentsOnly(lo, hi); ok {
+		pv := randomValue(n, lp, hp, step, stepped)
+		if sp, okS := percentOnly(step); stepped && okS {
+			pv = randomValue(n, lp, hp, dimValue(typeNumber, sp), true)
+		}
+		out := lo
+		out.Pct = pv
+		return out, nil
+	}
 	if !okL || !okH {
 		if stepped {
 			sv, okS := step.constant()
@@ -274,6 +283,22 @@ func parseRandom(parts [][]Component) (Dim, error) {
 		return lo.add(span.scale(n), 1)
 	}
 	return dimValue(typ, randomValue(n, lv, hv, step, stepped)), nil
+}
+
+// percentsOnly are lo's and hi's percentages where each is one alone.
+func percentsOnly(lo, hi Dim) (float64, float64, bool) {
+	lp, okL := percentOnly(lo)
+	hp, okH := percentOnly(hi)
+	return lp, hp, okL && okH
+}
+
+// percentOnly is d's percentage where d is one alone.
+func percentOnly(d Dim) (float64, bool) {
+	if !d.pct || d.Px != 0 || d.Em != 0 || d.Rem != 0 || d.rel != 0 || d.Num != 0 || d.Deg != 0 ||
+		len(d.terms) > 0 {
+		return 0, false
+	}
+	return d.Pct, true
 }
 
 // randomValue is random()'s value at n between lo and hi, by step when

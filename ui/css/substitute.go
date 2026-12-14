@@ -328,6 +328,11 @@ func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
 			c.Args = args
 			x.rewriteMath(c.Args, prop, at)
 		}
+		if isFn(*c, fnRandom) {
+			if v, ok := randomLiteral(*c); ok {
+				*c = v
+			}
+		}
 	}
 }
 
@@ -378,15 +383,28 @@ func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
 	if s.element {
 		key += "@" + nodeKey(x.node)
 	}
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(key))
-	f := float64(h.Sum64()>>11) / (1 << 53)
-	out := []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: f}}}
+	base := randomBase(key)
+	out := []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: base, Text: specifiedNumber(base)}}}
 	for _, p := range parts {
 		out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		out = append(out, p...)
 	}
 	return out
+}
+
+// randomBase is the number in [0, 1) the key stands for: its FNV hash,
+// mixed (SplitMix64's finalizer) so that keys a character apart, as
+// ua-scale-1 and ua-scale-2, are far apart.
+func randomBase(key string) float64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(key))
+	z := h.Sum64()
+	z ^= z >> 30
+	z *= 0xbf58476d1ce4e5b9
+	z ^= z >> 27
+	z *= 0x94d049bb133111eb
+	z ^= z >> 31
+	return float64(z>>11) / (1 << 53)
 }
 
 // nodeKey names n for random()'s keys: its path from the root.
