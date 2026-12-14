@@ -108,3 +108,24 @@ func TestABackdropFollowsItsElementsClass(t *testing.T) {
 	Compute(root, sheets)
 	assert.Equal(t, color.Hex("#008000"), backdropOf(d).Background)
 }
+
+// TestAnElementOfTheTopLayerIsPositionedAndABox computes a static or
+// relative position of a modal dialog to absolute and display: contents
+// to block, as CSS Positioned Layout says and Chrome does; a dialog shown
+// not modal keeps them.
+func TestAnElementOfTheTopLayerIsPositionedAndABox(t *testing.T) {
+	static, rel, contents := modal("static"), modal("rel"), modal("contents")
+	shown := el(dom.Dialog, "shown")
+	shown.SetAttr("open", "")
+	root := page(static, rel, contents, shown)
+	Compute(root, []*Sheet{sheet(t, `
+dialog { position: static }
+#rel { position: relative }
+#contents { display: contents }
+`)})
+
+	assert.Equal(t, style.Absolute, styleOf(static).Position)
+	assert.Equal(t, style.Absolute, styleOf(rel).Position)
+	assert.Equal(t, style.Block, styleOf(contents).Display)
+	assert.Equal(t, style.Static, styleOf(shown).Position, "not in the top layer")
+}
