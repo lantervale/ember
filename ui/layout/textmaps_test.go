@@ -14,6 +14,8 @@ func TestTextTransformDrawsWideFormsFullSizeKanaAndMathItalics(t *testing.T) {
 		text, want string
 	}{
 		{style.TextTransform{FullWidth: true}, "x !x", "ｘ　！ｘ"},
+		{style.TextTransform{FullWidth: true}, "x \n\t x", "ｘ　ｘ"},
+		{style.TextTransform{FullWidth: true}, "   ", "　"},
 		{style.TextTransform{FullSizeKana: true}, "ぁっヵｧ", "あつカｱ"},
 		{style.TextTransform{Case: style.Uppercase, FullWidth: true}, "ab", "ＡＢ"},
 		{style.TextTransform{Case: style.Capitalize, FullSizeKana: true}, "hello ぁ", "Hello あ"},

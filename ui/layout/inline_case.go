@@ -62,6 +62,11 @@ func shownText(text string, st *style.Computed, owner *dom.Node, inWord *bool) s
 		return text
 	}
 	tt := st.TextTransform
+	if tt.FullWidth && st.WhiteSpace.Collapse() == style.CollapseSpaces {
+		// Only the space left after collapsing turns ideographic, so
+		// collapse each run of white space first.
+		text = collapseRuns(text)
+	}
 	switch tt.Case {
 	case style.Uppercase:
 		text = cases.Upper(language.Und).String(text)
@@ -121,4 +126,23 @@ func endsInWord(text string, inWord bool) bool {
 func Shown(text *dom.Node, st *style.Computed, tr func(message string) string) string {
 	inWord := false
 	return shownText(Translated(text, tr), st, text.Parent(), &inWord)
+}
+
+// collapseRuns is text with each run of spaces, tabs and newlines one
+// space.
+func collapseRuns(text string) string {
+	var b strings.Builder
+	space := false
+	for _, r := range text {
+		if r == ' ' || r == '\t' || r == '\n' {
+			if !space {
+				b.WriteByte(' ')
+			}
+			space = true
+			continue
+		}
+		space = false
+		b.WriteRune(r)
+	}
+	return b.String()
 }
