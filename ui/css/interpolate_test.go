@@ -173,6 +173,20 @@ func TestWidthsSnapToDevicePixels(t *testing.T) {
 	}
 }
 
+func TestSpacingsKeepLayoutUnitsOfDevicePixels(t *testing.T) {
+	for _, c := range []struct {
+		dppx, v, want float32
+	}{
+		{1, 3.7, 3.6875}, {1, 0.3, 0.296875}, {1, 3.2, 3.1875}, {1.5, 3.7, 3.6979167}, {1.5, 0.3, 0.29166666},
+		{2, 3.7, 3.6953125}, {2, 6.5, 6.5}, {1.5, 1, 1}, {0, 2.5, 2.5},
+	} {
+		m := &measures{dppx: c.dppx}
+		if got := m.layoutUnits(c.v); !nearf(got, c.want) {
+			t.Errorf("%v at %v dppx: %v, want %v, as Chrome 159", c.v, c.dppx, got, c.want)
+		}
+	}
+}
+
 func TestKindsThatOnlyMatchTheirOwn(t *testing.T) {
 	if _, ok := lineHeights.lerp(style.LineHeight{Factor: 1}, style.LineHeight{Px: 30}, 0.5); ok {
 		t.Error("a number and a length flip")
