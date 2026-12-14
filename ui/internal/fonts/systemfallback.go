@@ -188,13 +188,13 @@ func (s *Set) contextOf(f style.Font) fallbackContext {
 			generic = ""
 		}
 		switch generic {
-		case "serif":
+		case genericSerif:
 			cx.class = classSerif
 			return cx
-		case "monospace":
+		case genericMono:
 			cx.class = classMono
 			return cx
-		case "sans-serif", "system-ui":
+		case genericSans, "system-ui":
 			return cx
 		}
 		if !style.NamesFamily(entry) {

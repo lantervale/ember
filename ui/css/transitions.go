@@ -204,6 +204,17 @@ func (t *Transitions) MeasureFonts(font func(style.Font) FontUnits) {
 	t.env.font = font
 }
 
+// SetInitialFamily makes family font-family's initial value, what the
+// root inherits and initial gives back, in place of sans-serif, and
+// leaves html's family out of the user-agent sheet, as Chrome's names
+// none. Set it before the first Compute.
+func (t *Transitions) SetInitialFamily(family []string) {
+	t.touch()
+	c := initial
+	c.Font.Family = family
+	t.env.initial = &c
+}
+
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
 // as long as the letters' advance.
@@ -245,7 +256,10 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 	t.rekey = true
 	t.given = slices.Clone(sheets)
 	agent := userAgent()
-	if t.browser {
+	switch {
+	case t.env.initial != nil:
+		agent = ownFamilyAgent(t.browser)
+	case t.browser:
 		agent = browserAgent()
 	}
 	t.all = append([]*Sheet{agent}, sheets...)

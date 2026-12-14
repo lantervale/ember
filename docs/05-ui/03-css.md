@@ -478,6 +478,7 @@ An `@font-face` says more of its face than its family, weight, style and `unicod
 - A source's `tech(color-COLRv0)`, `color-COLRv1`, `color-sbix` and `color-CBDT` are read and `@supports font-tech(…)` says so; `tech(color-SVG)` is not, and an `SVG` table's glyphs show their outlines, as in Chrome (twod draws them).
 - A collection (`.ttc`) draws its first font, whatever fragment its address ends in.
 - A family is one of the Document's own (`@font-face`, from a file or [fetched](01-document.md#fonts-that-arent-files), ember's faces) unless the Document has [`ui.SystemFonts()`](01-document.md), which adds the machine's.
+- `serif`, `sans-serif` and `system-ui` are drawn in Go, `monospace` in Go Mono, and a list of families the Document lacks in Go. `ui.GenericFamilies(ui.Families{Serif: []string{"Times"}, SansSerif: []string{"Helvetica"}, Monospace: []string{"Courier"}, Initial: []string{"Times"}})` names other faces, as a browser's standard fonts, the first of each list the Document has; `Initial` becomes `font-family`'s initial value, what a page that names no family draws with, and what `getComputedStyle` writes for it ([decision 0281](../99-decisions/0281-a-document-names-the-faces-of-the-generic-families.md)).
 
 ### Decorations
 
@@ -1039,7 +1040,7 @@ An `@media` rule applies while its query holds for the Document's viewport: the 
 | Media queries | |
 |---|---|
 | `all`, `screen` | hold; `print` and any other type never do |
-| `width`, `height`, `aspect-ratio`, `resolution`, each with `min-` and `max-` | the viewport and the window's pixel ratio; lengths in `px`, `em` and `rem` (16px), the other absolute units too, the viewport's (`vw`, `vh`, `vmin`, `vmax`, and their `s`, `l` and `d` forms), the initial font's (`ex`, `ch`, `cap`, `ic`, `lh` and their root ones, measured in the Document's `sans-serif` at 16px), and a `calc()`, `min()`, `max()` or `clamp()` of them, as `(max-width: calc(1120px - 1px))` or `(min-width: calc(50vh + 100px))`; ranges as `(width >= 600px)` and `(400px <= width < 900px)` |
+| `width`, `height`, `aspect-ratio`, `resolution`, each with `min-` and `max-` | the viewport and the window's pixel ratio; lengths in `px`, `em` and `rem` (16px), the other absolute units too, the viewport's (`vw`, `vh`, `vmin`, `vmax`, and their `s`, `l` and `d` forms), the initial font's (`ex`, `ch`, `cap`, `ic`, `lh` and their root ones, measured in the Document's initial family at 16px), and a `calc()`, `min()`, `max()` or `clamp()` of them, as `(max-width: calc(1120px - 1px))` or `(min-width: calc(50vh + 100px))`; ranges as `(width >= 600px)` and `(400px <= width < 900px)` |
 | `orientation` | `portrait` when the viewport is as high as wide or higher |
 | `device-width`, `device-height`, `device-aspect-ratio` | the viewport's: ui knows no screen |
 | `hover`, `pointer` | `hover` and `fine`: a mouse; `none` and `coarse` while the pointer last used is a finger on a touchscreen, until the mouse moves (a trackpad's fingers are the mouse's) |
