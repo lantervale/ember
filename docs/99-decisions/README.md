@@ -251,6 +251,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0276 | [A locked pointer is the window's and reads by deltas](0276-a-locked-pointer-is-the-windows-and-reads-by-deltas.md) | api |
 | 0277 | [A page Document hears its keys before ui acts](0277-a-page-document-hears-its-keys-before-ui-acts.md) | api |
 | 0278 | [An element of a tag ui has none for carries its name](0278-an-element-of-a-tag-ui-has-none-for-carries-its-name.md) | api |
+| 0279 | [Chrome 159's computed values are followed where they follow the spec](0279-chrome-159s-computed-values-are-followed-where-they-follow-the-spec.md) | api |
 
 ## Writing one
 

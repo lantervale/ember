@@ -1481,8 +1481,8 @@ func (x *ctx) finish(root bool) {
 }
 
 // snapWidths snaps the widths of borders, the outline and the gap rules
-// that have a style, outline-offset and border-spacing to device pixels,
-// as Chrome does.
+// that have a style and outline-offset to device pixels, as Chrome does,
+// and keeps border-spacing to Chrome's layout units of them.
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
@@ -1497,7 +1497,7 @@ func (x *ctx) snapWidths() {
 		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
 	}
 	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
-	c.BorderSpacing = [2]float32{x.env.snap(c.BorderSpacing[0], false), x.env.snap(c.BorderSpacing[1], false)}
+	c.BorderSpacing = [2]float32{x.env.layoutUnits(c.BorderSpacing[0]), x.env.layoutUnits(c.BorderSpacing[1])}
 }
 
 // display is the box the element's display makes where it stands: a block for the root,
@@ -2470,7 +2470,6 @@ var props = func() map[string]prop {
 					return style.LineHeight{Factor: float32(v[0].Num)}
 				case v[0].Kind == Function:
 					d, _ := parseDim(v[0])
-					d = signPercents(d)
 					v := style.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
 					if d.typ == typeNumber {
 						return style.LineHeight{Factor: v}
