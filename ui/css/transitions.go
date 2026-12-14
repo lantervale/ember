@@ -50,6 +50,9 @@ type Transitions struct {
 	// unit some length is in stands for: the next Compute restyles the
 	// whole tree.
 	stale bool
+	// reaches are what the sheets added or removed since the last Compute
+	// can restyle, while not stale: their elements alone restyle.
+	reaches []reach
 	// env is what lengths are measured against: the fonts, and media's
 	// viewport, and the containers' boxes.
 	env measures
@@ -232,7 +235,13 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 	if slices.Equal(t.given, sheets) && t.all != nil {
 		return
 	}
-	t.stale = t.stale || t.all != nil
+	if t.all != nil && !t.stale {
+		if reaches, ok := sheetsReach(t.given, sheets); ok {
+			t.reaches = append(t.reaches, reaches...)
+		} else {
+			t.stale = true
+		}
+	}
 	t.rekey = true
 	t.given = slices.Clone(sheets)
 	agent := userAgent()
@@ -289,6 +298,10 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	r := restyler{sheets: t.all, styles: t.styles, changed: t.changed, m: &t.m, pm: &t.pm, over: t.overrides,
 		transit: t.transition, transits: t.Running, afterChange: t.after, computed: &t.computed, overlay: t.overlay,
 		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env}
+	if !t.stale && len(t.reaches) > 0 {
+		invalidate(root, t.reaches)
+	}
+	t.reaches = nil
 	r.run(root, t.stale)
 	t.stale = false
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
