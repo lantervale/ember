@@ -22,12 +22,25 @@ func overlayOf(n *dom.Node) string {
 }
 
 // byNode sets what the browser holds of an element over any sheet: a
-// closed slot shows nothing, and overlay follows the top layer.
+// closed slot shows nothing, and overlay follows the top layer, where a
+// static or relative position computes to absolute and display: contents
+// to block, as CSS Positioned Layout says and Chrome does.
 func byNode(c *style.Computed, n *dom.Node) {
 	if closedSlot(n) {
 		c.Display = style.DisplayNone
 	}
 	c.Overlay = overlayOf(n)
+	if !c.InTopLayer() {
+		return
+	}
+	switch c.Position {
+	case style.Static, style.Relative, style.Sticky:
+		c.Position = style.Absolute
+	case style.Absolute, style.FixedPosition:
+	}
+	if c.Display == style.Contents {
+		c.Display = style.Block
+	}
 }
 
 // overlayDeclared is what a declaration of overlay computes to: what the
