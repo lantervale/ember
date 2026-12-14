@@ -383,7 +383,7 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 		p.paged = true
 	}
 	p.canvasBackground(t.Root)
-	p.page(t.Root)
+	p.page(t)
 	p.use(nil)
 	if grouped {
 		p.pictures--
@@ -397,10 +397,14 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 // element of it under its ::backdrop's box, both stacking contexts of their
 // own, free of their ancestors' clips, transforms and opacity, gathered
 // before any paints, so their order is the top layer's whatever the tree
-// holds and whatever an ancestor hides.
-func (p *painter) page(root *box.Box) {
+// holds and whatever an ancestor hides. A tree the Document marks with no
+// top layer is not walked for one.
+func (p *painter) page(t *box.Tree) {
+	root := t.Root
 	start := entry{b: root, at: root.Pos}
-	p.gatherTop(start)
+	if !t.NoTopLayer {
+		p.gatherTop(start)
+	}
 	p.context(start, 1)
 	for len(p.top) > 0 {
 		i := 0

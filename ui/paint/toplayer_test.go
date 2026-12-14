@@ -150,14 +150,13 @@ func TestABackdropIsABoxOfItsOwnUnderItsElement(t *testing.T) {
 // parent of opacity 0 at all: the top layer is in show order, free of its
 // ancestors, as Chrome.
 func TestTheTopLayerPaintsWhateverItsAncestorsAre(t *testing.T) {
-	first, second, hidden := &control.Dialog{}, &control.Dialog{}, &control.Dialog{}
-	inner := ctl(dom.Dialog, 50, 50)
-	inner.Style.Background, inner.Style.Position, inner.Style.ZAuto = red, style.FixedPosition, true
-	outer := ctl(dom.Dialog, 100, 100)
-	outer.Style.Background, outer.Style.Position, outer.Style.ZAuto = blue, style.FixedPosition, true
+	first := &control.Dialog{}
+	second := &control.Dialog{}
+	hidden := &control.Dialog{}
+	inner := topDialog(50, red)
+	outer := topDialog(100, blue)
 	outer.Append(inner)
-	faded := ctl(dom.Dialog, 30, 30)
-	faded.Style.Background, faded.Style.Position, faded.Style.ZAuto = green, style.FixedPosition, true
+	faded := topDialog(30, green)
 	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
 	first.ShowModal()
 	second.ShowModal()
@@ -177,11 +176,48 @@ func TestTheTopLayerPaintsWhateverItsAncestorsAre(t *testing.T) {
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, outer, parent)), find)
 
-	var order []color.Color
-	for _, o := range r.of("rect") {
-		order = append(order, o.Color)
-	}
-	assert.Equal(t, []color.Color{red, blue, green}, order,
+	assert.Equal(t, []color.Color{red, blue, green}, rectColours(r),
 		"the inner dialog, shown first, under the outer one; the faded parent's dialog drawn whole")
 	assert.Equal(t, geom.Rect{X: 210, Y: 10, W: 30, H: 30}, r.of("rect")[2].Rect, "where its box stands")
+}
+
+// TestATreeWithNoTopLayerIsNotWalkedForOne marks a tree with no top layer,
+// as the Document does while no modal dialog nor popover is open: paint
+// looks for none, so a box it would have lifted out stays where it is.
+func TestATreeWithNoTopLayerIsNotWalkedForOne(t *testing.T) {
+	m := &control.Dialog{}
+	m.ShowModal()
+	faded := topDialog(30, green)
+	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
+	page := tree(el(0, 0, 400, 300, nil, parent))
+	find := Controls(func(*dom.Node) any { return m })
+
+	r := newRecorder()
+	Paint(r, page, find)
+	require.Len(t, r.of("rect"), 1, "walked: the dialog lifted out of its faded parent")
+
+	page.NoTopLayer = true
+	r = newRecorder()
+	Paint(r, page, find)
+	assert.Empty(t, r.of("rect"), "not walked: nothing lifted out")
+}
+
+// topDialog is a dialog box of the top layer, size wide and high, in
+// colour c.
+func topDialog(size float32, c color.Color) *box.Box {
+	d := ctl(dom.Dialog, size, size)
+	d.Style.Background = c
+	d.Style.Position = style.FixedPosition
+	d.Style.ZAuto = true
+
+	return d
+}
+
+// rectColours are the colours of the rectangles r drew, in order.
+func rectColours(r *recorder) []color.Color {
+	var out []color.Color
+	for _, o := range r.of("rect") {
+		out = append(out, o.Color)
+	}
+	return out
 }
