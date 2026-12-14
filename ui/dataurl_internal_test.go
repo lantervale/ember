@@ -17,7 +17,7 @@ func TestADataURLIsItsOwnPicture(t *testing.T) {
 	fetched := 0
 	d := NewDocument(FetchImages(func(string) ([]byte, error) { fetched++; return nil, nil }))
 
-	tex := d.image("data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes()))
+	tex := d.paintImage("data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes()))
 	require.NotNil(t, tex, "read from the address itself")
 	assert.Equal(t, image.Pt(3, 2), tex.Image.Bounds().Size())
 	assert.Zero(t, fetched, "never asked of the fetcher")

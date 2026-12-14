@@ -13,17 +13,19 @@ import (
 // u0 and u1 the texture coordinates there.
 type sliceSpan struct{ from, to, u0, u1 float32 }
 
-// clamped is the slice of texels s0 to s1, of a texture n texels long,
-// drawn from d0 to d1 as Chrome draws a border-image slice: sampled only
-// within itself, so the half texel at each end holds its edge texel's
-// colour rather than blending into the next slice. That is a part of
-// constant coordinates at each end and the slice's middle between them.
-func clamped(d0, d1, s0, s1, n float32, out []sliceSpan) []sliceSpan {
+// clamped is the slice s0 to s1 of a picture n long, a texel of which is
+// texel of its units, drawn from d0 to d1 as Chrome draws a border-image
+// slice: sampled only within itself, so the half texel at each end holds
+// its edge texel's colour rather than blending into the next slice. That
+// is a part of constant coordinates at each end and the slice's middle
+// between them.
+func clamped(d0, d1, s0, s1, n, texel float32, out []sliceSpan) []sliceSpan {
 	if d1 <= d0 || s1 <= s0 {
 		return out
 	}
-	edge := (d1 - d0) / (s1 - s0) / 2
-	lo, hi := (s0+0.5)/n, (s1-0.5)/n
+	half := texel / 2
+	edge := (d1 - d0) / (s1 - s0) * half
+	lo, hi := (s0+half)/n, (s1-half)/n
 	if d1-d0 <= 2*edge {
 		mid := (s0 + s1) / 2 / n
 		return append(out, sliceSpan{d0, d1, mid, mid})
@@ -78,9 +80,14 @@ func (p *painter) ninePatch(
 	r geom.Rect, tex *twod.Texture, slice, widths style.Sides[float32], repeat [2]style.ImageRepeat,
 	tint color.Color, fill bool,
 ) {
-	size := tex.Size()
+	size, texel := tex.Size(), geom.V2(1, 1)
 	if size.X <= 0 || size.Y <= 0 {
 		return
+	}
+	// A picture decoded at fewer pixels than its size has texels of more
+	// than one of its units.
+	if px := tex.Pixels(); px.X > 0 && px.Y > 0 {
+		texel = geom.V2(size.X/px.X, size.Y/px.Y)
 	}
 	xs := [4]float32{r.X, r.X + widths.Left, r.X + r.W - widths.Right, r.X + r.W}
 	ys := [4]float32{r.Y, r.Y + widths.Top, r.Y + r.H - widths.Bottom, r.Y + r.H}
@@ -122,9 +129,9 @@ func (p *painter) ninePatch(
 				p.s.PushClip(geom.Rect{X: xs[i], Y: ys[j], W: xs[i+1] - xs[i], H: ys[j+1] - ys[j]})
 			}
 			for _, ty := range rowTiles {
-				across := clamped(ty[0], ty[1], vs[j], vs[j+1], size.Y, rows[:0])
+				across := clamped(ty[0], ty[1], vs[j], vs[j+1], size.Y, texel.Y, rows[:0])
 				for _, tx := range colTiles {
-					along := clamped(tx[0], tx[1], us[i], us[i+1], size.X, cols[:0])
+					along := clamped(tx[0], tx[1], us[i], us[i+1], size.X, texel.X, cols[:0])
 					for _, y := range across {
 						y = past(y, ys[0], ys[3], pad)
 						for _, x := range along {

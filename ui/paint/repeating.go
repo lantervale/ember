@@ -21,7 +21,8 @@ func repeating(tex *twod.Texture) *twod.Texture {
 	defer wrapped.mu.Unlock()
 	c, ok := wrapped.get(tex)
 	if !ok {
-		var opts []twod.TextureOption
+		natural := tex.Size()
+		opts := []twod.TextureOption{twod.Natural(natural.X, natural.Y)}
 		if tex.Encoded() {
 			opts = append(opts, twod.Encoded())
 		}

@@ -3,6 +3,7 @@ package paint
 import (
 	"image"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/exif"
 )
@@ -34,7 +35,11 @@ func stored(tex *twod.Texture, orientation int) *twod.Texture {
 		return s.tex
 	}
 	back := exif.Turn(tex.Image, exif.Stored(orientation))
-	var opts []twod.TextureOption
+	natural := tex.Size()
+	if exif.Swaps(orientation) {
+		natural = geom.V2(natural.Y, natural.X)
+	}
+	opts := []twod.TextureOption{twod.Natural(natural.X, natural.Y)}
 	if tex.Encoded() {
 		opts = append(opts, twod.Encoded())
 	}

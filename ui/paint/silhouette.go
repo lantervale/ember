@@ -37,7 +37,8 @@ func silhouette(tex *twod.Texture) *twod.Texture {
 	for i := 0; i < len(out.Pix); i += 4 {
 		out.Pix[i], out.Pix[i+1], out.Pix[i+2] = 0xff, 0xff, 0xff
 	}
-	made := twod.NewTexture(out)
+	natural := tex.Size()
+	made := twod.NewTexture(out, twod.Natural(natural.X, natural.Y))
 	made.Repeat, made.Filter = tex.Repeat, tex.Filter
 	shapes.put(tex, shape{tex: made, of: tex.Image, version: tex.Version()})
 	return made
