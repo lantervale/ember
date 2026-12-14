@@ -147,6 +147,7 @@ func (t *Text) equal(o *Text) bool {
 		t.AlignLast == o.AlignLast &&
 		t.Justify == o.Justify &&
 		t.Interactivity == o.Interactivity &&
+		t.Overlay == o.Overlay &&
 		t.NoOpticalSizing == o.NoOpticalSizing &&
 		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&

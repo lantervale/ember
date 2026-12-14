@@ -1123,6 +1123,9 @@ type Text struct {
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
 	Interactivity string
+	// Overlay is overlay, its computed keyword, "" for none: the
+	// browser's sheet holds it none but in the top layer.
+	Overlay string
 	// DominantBaseline is dominant-baseline, its computed keyword; nothing
 	// lays it out yet.
 	DominantBaseline string
