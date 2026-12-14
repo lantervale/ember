@@ -90,7 +90,9 @@ type Document struct {
 	// those of pixels decoded at the size they are shown at, by address.
 	fullSize bool
 	pictures map[string]*pixelPicture
-	choices  choices
+	// toFit are the pictures drawn since the last fitPictures.
+	toFit   []*pixelPicture
+	choices choices
 	// playing are the animated pictures, by url, and drawnPictures those the
 	// last paint drew.
 	playing       map[string]*playing
@@ -745,6 +747,7 @@ func (d *Document) window(c *twod.Canvas) {
 }
 
 func (d *Document) draw(c *twod.Canvas) {
+	defer d.fitPictures()
 	d.window(c)
 	animating := d.tick(c)
 	if (animating || d.replay.animating) && d.tree != nil {

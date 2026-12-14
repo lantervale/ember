@@ -62,6 +62,9 @@ const fetchesAtOnce = 6
 type fetchedImage struct {
 	url string
 	img image.Image
+	// data is the file of a picture of pixels decoded at the size it is
+	// shown at, once a paint draws it (atShownSize), in place of img.
+	data []byte
 	// orientation is the EXIF orientation img was turned upright by.
 	orientation int
 	// anim is the picture when it moves.
@@ -98,11 +101,21 @@ type fetches struct {
 	// drawing is how many vector pictures are being drawn off the frame
 	// and not yet landed, read and written on the frame.
 	drawing int
+	// resized are the fetched pictures decoded at a size off the frame
+	// since the last layout, resizing how many are on their way, read and
+	// written on the frame.
+	resized  []resizedPicture
+	resizing int
+	// whole has the pictures fetched decoded whole (FullSizePictures).
+	whole bool
 }
 
 // ImagesLoading is how many of the Document's pictures are on their way:
-// asked for and not yet landed, fetched or drawn at a size off the frame.
-func (d *Document) ImagesLoading() int { return len(d.fetching.onWay) + d.fetching.drawing }
+// asked for and not yet landed, fetched, drawn or decoded at a size off
+// the frame.
+func (d *Document) ImagesLoading() int {
+	return len(d.fetching.onWay) + d.fetching.drawing + d.fetching.resizing
+}
 
 // ImageState is how far a Document has a picture an address names.
 type ImageState int
@@ -153,7 +166,7 @@ func (d *Document) fetchImage(url string) {
 	f.Add(1)
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.fetch, f.queue = d.fetch, append(f.queue, url)
+	f.fetch, f.whole, f.queue = d.fetch, d.fullSize, append(f.queue, url)
 	for !f.holding && f.running < fetchesAtOnce && len(f.queue) > 0 {
 		f.startNext()
 	}
@@ -195,13 +208,13 @@ func (d *Document) fetchQueued() {
 // startNext fetches the first picture of the queue off the frame, then
 // the next once it is back; f.mu is held.
 func (f *fetches) startNext() {
-	url, fetch := f.queue[0], f.fetch
+	url, fetch, whole := f.queue[0], f.fetch, f.whole
 	f.queue = f.queue[1:]
 	f.running++
 	go func() {
 		defer f.Done()
 		f.slots <- struct{}{}
-		got := fetched(url, fetch)
+		got := fetched(url, fetch, whole)
 		<-f.slots
 		f.mu.Lock()
 		defer f.mu.Unlock()
@@ -214,8 +227,10 @@ func (f *fetches) startNext() {
 }
 
 // fetched is the picture fetch gets for url, read as a registered format
-// of shapes when one recognises it.
-func fetched(url string, fetch ImageFetcher) fetchedImage {
+// of shapes when one recognises it. A still picture of pixels whose size
+// reads is kept as its file, decoded once a paint draws it, at that size,
+// unless whole.
+func fetched(url string, fetch ImageFetcher, whole bool) fetchedImage {
 	got := fetchedImage{url: url}
 	data, err := fetch(url)
 	if err != nil {
@@ -227,9 +242,17 @@ func fetched(url string, fetch ImageFetcher) fetchedImage {
 		if got.err = oversized(data); got.err != nil {
 			return got
 		}
-		if got.anim, got.err = animated.Decode(data); got.anim == nil && got.err == nil {
-			got.img, _, got.err = image.Decode(bytes.NewReader(data))
+		if got.anim, got.err = animated.Decode(data); got.anim != nil || got.err != nil {
+			return got
 		}
+		if !whole {
+			if config, _, err := image.DecodeConfig(bytes.NewReader(data)); err == nil && config.Width > 0 &&
+				config.Height > 0 {
+				got.data = data
+				return got
+			}
+		}
+		got.img, _, got.err = image.Decode(bytes.NewReader(data))
 		if got.img != nil {
 			got.orientation = exif.Orientation(data)
 			got.img = exif.Turn(got.img, got.orientation)
@@ -248,9 +271,12 @@ func fetched(url string, fetch ImageFetcher) fetchedImage {
 func (d *Document) landImages() {
 	f := &d.fetching
 	f.mu.Lock()
-	landed, drawn := f.landed, f.drawn
-	f.landed, f.drawn = nil, nil
+	landed, drawn, resized := f.landed, f.drawn, f.resized
+	f.landed, f.drawn, f.resized = nil, nil, nil
 	f.mu.Unlock()
+	for _, got := range resized {
+		d.landResized(got)
+	}
 	var shown map[string]bool
 	for _, got := range landed {
 		delete(f.onWay, got.url)
@@ -264,6 +290,8 @@ func (d *Document) landImages() {
 			d.images[got.url] = d.play(got.url, got.anim)
 		case got.anim != nil:
 			d.images[got.url] = twod.NewTexture(got.anim.Frames[0], twod.Encoded())
+		case got.data != nil && d.atShownSize(got.url, got.data, true) != nil:
+			d.images[got.url] = d.pictures[got.url].tex
 		default:
 			d.images[got.url] = twod.NewTexture(got.img, twod.Encoded())
 			d.orient(got.url, got.orientation)
@@ -366,6 +394,11 @@ func (d *Document) decoded(url string, b []byte) *twod.Texture {
 		d.warn(fmt.Errorf("ui: image %s: %w", url, err))
 		return nil
 	}
+	if !d.fullSize {
+		if tex := d.atShownSize(url, b, false); tex != nil {
+			return tex
+		}
+	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
 		d.warn(err)
@@ -431,7 +464,8 @@ func (d *Document) play(url string, pic *animated.Picture) *twod.Texture {
 }
 
 // paintImage is image for paint, which notes the animations it draws:
-// one begins when first drawn.
+// one begins when first drawn. A picture decoded at the size it is shown
+// at gets its pixels for the paint (ready).
 func (d *Document) paintImage(url string) *twod.Texture {
 	if p, ok := d.playing[url]; ok {
 		if d.drawnPictures == nil {
@@ -442,7 +476,11 @@ func (d *Document) paintImage(url string) *twod.Texture {
 			p.start = max(d.clock, 0)
 		}
 	}
-	return d.image(url)
+	tex := d.image(url)
+	if pic := d.pictures[url]; pic != nil && tex == pic.tex && !d.ready(pic) {
+		return nil
+	}
+	return tex
 }
 
 // animate shows each animation's frame at the clock, and repaints where
@@ -499,5 +537,3 @@ func (d *Document) ImageSize(url string) (geom.Vec2, bool) {
 }
 
 var _ box.Images = (*Document)(nil)
-
-type pixelPicture struct{}

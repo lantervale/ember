@@ -103,6 +103,15 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - `doc.SetRenderScale(f)` changes it from the next frame. A value out of (0, 1] is 1, the default, which draws straight onto the window.
 - The Document in the window rules those in its iframes.
 
+### Pictures at the size they are shown
+
+A picture of pixels is decoded down to the largest size the page draws it at, in device pixels, so a 4000×3000 photo shown at 400×300 holds 400×300 pixels on the GPU, not 48 MB ([decision 0279](../99-decisions/0279-a-picture-is-decoded-at-the-size-it-is-shown-at.md)).
+
+- Its `img` box, a background tile and a border image each ask for their size at the window's scale, the zoom and the render scale; the largest draw wins, and the picture is decoded again, larger, when drawn larger. It never shrinks after.
+- Layout, `doc.ImageSize` and the boxes keep the picture's natural size, read from its file's header: a picture laid out but never drawn is never decoded.
+- Animated pictures, pictures drawn `image-rendering: pixelated` and pictures of shapes keep their own sizes; a fetched picture is decoded off the frame and shows clear until then.
+- `ui.FullSizePictures()` (`doc.SetFullSizePictures(on)`) decodes every picture whole, as before: a dev setting to compare the two.
+
 ## Reading and changing it
 
 | The tree | |

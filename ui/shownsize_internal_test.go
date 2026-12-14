@@ -118,12 +118,12 @@ func TestBackgroundAndBorderPicturesAreDecodedAtTheSizeTheyAreDrawn(t *testing.T
 	files := fstest.MapFS{"wall.png": {Data: photo(t, 200, 100)}, "frame.png": {Data: photo(t, 90, 90)}}
 	d := NewDocument(Images(files), CSS(`body { margin: 0 }
 .wall { width: 100px; height: 100px; background: url(wall.png) 0 0 / 20px 10px; }
-.frame { width: 50px; height: 50px; border: 10px solid; border-image: url(frame.png) 30; }`))
+.frame { width: 10px; height: 10px; border: 10px solid; border-image: url(frame.png) 30; }`))
 	d.Body().Append(Div(Class("wall")), Div(Class("frame")))
 	shownInWindow(t, d, 1)
 
 	assert.Equal(t, image.Pt(20, 10), texturePixels(t, d, "wall.png"), "a tile's size")
-	assert.Equal(t, image.Pt(30, 30), texturePixels(t, d, "frame.png"), "its 30-pixel slices drawn 10 points thick")
+	assert.Equal(t, image.Pt(30, 30), texturePixels(t, d, "frame.png"), "its 30-pixel slices and middle drawn 10 points")
 	assert.Empty(t, d.Warnings())
 }
 

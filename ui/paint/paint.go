@@ -223,10 +223,12 @@ type painter struct {
 	image   func(string) *twod.Texture
 	// orientation is Orientations', nil without it.
 	orientation func(string) int
-	vector      func(string) Vector
-	graph       func(id string, size geom.Vec2) *fx.Graph
-	control     func(*dom.Node) any
-	sel         Selection
+	// shown is Shown's, nil without it.
+	shown   func(string, geom.Vec2)
+	vector  func(string) Vector
+	graph   func(id string, size geom.Vec2) *fx.Graph
+	control func(*dom.Node) any
+	sel     Selection
 	// around is the text round the fragment drawn, which its words are
 	// shaped between (box.Fragment's Before and After), and amid the text
 	// beside it they are shaped as one with (its Lead and Trail).

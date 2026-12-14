@@ -288,6 +288,9 @@ func (p *painter) maskBoxImage(e entry, st *style.Computed) {
 		r := p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
 			H: pc.rect.H + out.Top + out.Bottom})
 		widths := imageWidths(r, mb.Width, st.Border, auto)
+		if p.shapes(mb.Image.Source) == nil {
+			p.drew(mb.Image.Source, tex, st, borderShown(r, tex.Size(), slice, widths))
+		}
 		p.picture(r, tex, slice, widths, mb.Repeat, mb.Image.Fill, 1)
 	}
 }
