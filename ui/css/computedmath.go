@@ -284,3 +284,7 @@ func mathName(op style.CalcOp) string {
 
 	return "calc("
 }
+
+// opacity is written from the number it computes to, clamped to 0..1,
+// moving or still: 50% reads 0.5 and 300% reads 1.
+var _ = writes(propOpacity, func(s *style.Computed) string { return decimal(s.Opacity) }, always)
