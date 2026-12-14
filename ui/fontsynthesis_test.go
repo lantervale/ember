@@ -18,10 +18,10 @@ func TestFontSynthesisSetsItsLonghands(t *testing.T) {
 
 func TestFontSynthesisIsWrittenFromItsLonghands(t *testing.T) {
 	for sheet, want := range map[string]string{
-		"div { }": "weight style small-caps position",
+		"div { }":                      "weight style small-caps position",
 		"div { font-synthesis: none }": "none",
 		"div { font-synthesis-weight: none; font-synthesis-position: none }": "style small-caps",
-		"div { font-synthesis: small-caps; font-synthesis-style: auto }":      "style small-caps",
+		"div { font-synthesis: small-caps; font-synthesis-style: auto }":     "style small-caps",
 	} {
 		assert.Equal(t, want, computedFontPart(t, sheet, "font-synthesis"), sheet)
 	}

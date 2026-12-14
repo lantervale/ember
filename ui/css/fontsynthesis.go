@@ -15,6 +15,8 @@ const (
 	propSynthSmallCaps = "font-synthesis-small-caps"
 	propSynthPosition  = "font-synthesis-position"
 	kwObliqueOnly      = "oblique-only"
+	kwSmallCaps        = "small-caps"
+	kwPosition         = "position"
 )
 
 // synthesisLonghands are font-synthesis's longhands, each with the word
@@ -24,8 +26,8 @@ const (
 var synthesisLonghands = []struct{ name, word string }{
 	{propSynthWeight, "weight"},
 	{propSynthStyle, fnStyle},
-	{propSynthSmallCaps, "small-caps"},
-	{propSynthPosition, "position"},
+	{propSynthSmallCaps, kwSmallCaps},
+	{propSynthPosition, kwPosition},
 }
 
 // synthesisWords are each longhand's words and the bits of
