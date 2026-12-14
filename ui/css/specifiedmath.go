@@ -32,6 +32,9 @@ const (
 	calcNegate
 	calcInvert
 	calcFunction
+	// calcChannel is a relative colour's channel named in its math, its
+	// name in name: a number not known until the colour computes.
+	calcChannel
 )
 
 // calcNode is a node of a calculation tree: a numeric value (num in
@@ -78,7 +81,21 @@ func specifiedMath(c Component) (string, bool) {
 	if c.Kind != Function {
 		return "", false
 	}
-	root, ok := mathNodeOf(c)
+	return mathScope{}.specified(c)
+}
+
+// mathScope is what a calculation may name besides numbers and
+// constants: a relative colour's channels.
+type mathScope struct {
+	channels map[string]bool
+}
+
+// specified is specifiedMath with the scope's channels read as numbers.
+func (s mathScope) specified(c Component) (string, bool) {
+	if c.Kind != Function {
+		return "", false
+	}
+	root, ok := s.nodeOf(c)
 	if !ok {
 		return "", false
 	}
@@ -90,18 +107,18 @@ func specifiedMath(c Component) (string, bool) {
 		if minOrMax(root) || root.name == fnClamp || !strings.EqualFold(c.Text, fnCalc) {
 			return calcText(root, true), true // Chrome keeps calc() round the others
 		}
-	case calcSumNode, calcProductNode, calcNegate, calcInvert:
+	case calcSumNode, calcProductNode, calcNegate, calcInvert, calcChannel:
 	}
 
 	return "calc(" + calcText(root, true) + ")", true
 }
 
-// mathNodeOf reads a math function as a node: calc()'s is its
+// nodeOf reads a math function as a node: calc()'s is its
 // calculation, any other's a function node of its arguments.
-func mathNodeOf(c Component) (*calcNode, bool) {
+func (s mathScope) nodeOf(c Component) (*calcNode, bool) {
 	fn := strings.ToLower(c.Text)
 	if fn == fnCalc {
-		return calcSumOf(c.Args)
+		return s.sumOf(c.Args)
 	}
 	if _, known := mathOps[fn]; !known && fn != fnClamp && fn != fnRound {
 		return nil, false
@@ -119,7 +136,7 @@ func mathNodeOf(c Component) (*calcNode, bool) {
 			n.kids = append(n.kids, &calcNode{none: true})
 			continue
 		}
-		kid, ok := calcSumOf(arg)
+		kid, ok := s.sumOf(arg)
 		if !ok {
 			return nil, false
 		}
@@ -132,9 +149,9 @@ func mathNodeOf(c Component) (*calcNode, bool) {
 	return n, true
 }
 
-// calcSumOf reads a calculation: products added or subtracted.
-func calcSumOf(cs []Component) (*calcNode, bool) {
-	p := calcReader{cs: trim(cs)}
+// sumOf reads a calculation: products added or subtracted.
+func (s mathScope) sumOf(cs []Component) (*calcNode, bool) {
+	p := calcReader{cs: trim(cs), scope: s}
 	n, ok := p.sum()
 	if !ok || p.i < len(p.cs) {
 		return nil, false
@@ -145,8 +162,9 @@ func calcSumOf(cs []Component) (*calcNode, bool) {
 
 // calcReader reads a calculation from its components.
 type calcReader struct {
-	cs []Component
-	i  int
+	cs    []Component
+	i     int
+	scope mathScope
 }
 
 func (p *calcReader) space() {
@@ -234,11 +252,15 @@ func (p *calcReader) value() (*calcNode, bool) {
 	p.i++
 	switch c.Kind {
 	case LParen:
-		return calcSumOf(c.Args)
+		return p.scope.sumOf(c.Args)
 	case Function:
-		return mathNodeOf(c)
+		return p.scope.nodeOf(c)
 	case Ident:
-		if v, ok := mathConstants[strings.ToLower(c.Text)]; ok {
+		name := strings.ToLower(c.Text)
+		if p.scope.channels[name] {
+			return &calcNode{kind: calcChannel, name: name}, true
+		}
+		if v, ok := mathConstants[name]; ok {
 			return &calcNode{num: v}, true
 		}
 	case Number:
@@ -262,7 +284,7 @@ func (p *calcReader) value() (*calcNode, bool) {
 
 // simplifyCalc simplifies a calculation tree as CSS Values 4 does.
 func simplifyCalc(n *calcNode) *calcNode {
-	if n.kind == calcLeaf {
+	if n.kind == calcLeaf || n.kind == calcChannel {
 		return n
 	}
 	for i, k := range n.kids {
@@ -282,7 +304,7 @@ func simplifyCalc(n *calcNode) *calcNode {
 			return &calcNode{num: -k.num, unit: k.unit}
 		case calcNegate:
 			return k.kids[0]
-		case calcSumNode, calcProductNode, calcInvert, calcFunction:
+		case calcSumNode, calcProductNode, calcInvert, calcFunction, calcChannel:
 		}
 	case calcInvert:
 		switch k := n.kids[0]; {
@@ -295,7 +317,7 @@ func simplifyCalc(n *calcNode) *calcNode {
 		return simplifySum(n)
 	case calcProductNode:
 		return simplifyProduct(n)
-	case calcLeaf:
+	case calcLeaf, calcChannel:
 	}
 
 	return n
@@ -509,6 +531,8 @@ func calcText(n *calcNode, root bool) string {
 	switch n.kind {
 	case calcLeaf:
 		return leafText(n)
+	case calcChannel:
+		return n.name
 	case calcFunction:
 		args := make([]string, 0, len(n.kids)+1)
 		if n.strategy != "" && n.strategy != "nearest" {
