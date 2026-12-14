@@ -10,7 +10,7 @@ type mixedEntry struct {
 }
 
 // mixArgsWritten is color-mix()'s arguments as the CSSOM writes them:
-// each percentage after its colour; of two colours, the one without a
+// its method as mixMethodWritten writes it, each percentage after its colour; of two colours, the one without a
 // percentage given what the other leaves of 100%, and an even 50% each
 // left out.
 func mixArgsWritten(args []Component) []Component {
@@ -40,7 +40,7 @@ func mixArgsWritten(args []Component) []Component {
 
 	var out []Component
 	if method != nil {
-		out = append(out, withSpaces(method)...)
+		out = append(out, mixMethodWritten(method)...)
 	}
 	for _, entry := range entries {
 		if out != nil {
@@ -89,4 +89,19 @@ func withSpaces(toks []Component) []Component {
 		out = append(out, t)
 	}
 	return out
+}
+
+// mixMethodWritten is color-mix()'s interpolation method as Chrome writes
+// it: nothing for Oklab, the default, the shorter hue left out, a space
+// of color() by its canonical name; as written where it is no method.
+func mixMethodWritten(method []Component) []Component {
+	_, m, err := splitMethod(method)
+	if err != nil || m == nil {
+		return withSpaces(method)
+	}
+	text := m.text(false)
+	if text == "" {
+		return nil
+	}
+	return withSpaces(componentsOf(text))
 }
