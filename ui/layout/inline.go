@@ -2843,6 +2843,9 @@ func (t *tree) lineBox(c *inlineContent, l line) (float32, float32) {
 		_, mb := t.lineHeight(c, m)
 		root.above = max(root.above, mb)
 	}
+	if l.from == 0 {
+		root.above = max(root.above, t.outsidePictureTop(c))
+	}
 	c.stamp++
 	c.pending = c.pending[:0]
 	lo, hi := t.openBoxes(c, l, &root)
@@ -2982,6 +2985,21 @@ func (t *tree) openBoxes(c *inlineContent, l line, root *extent) (int, int) {
 		}
 	}
 	return lo, hi
+}
+
+// outsidePictureTop is how far above the baseline the outside picture marker of the list
+// item whose lines c holds stands: the first line holds it, as Chrome's; 0 for no such
+// marker.
+func (t *tree) outsidePictureTop(c *inlineContent) float32 {
+	if c.outside || !c.owner.st.ListItem || c.owner.st.ListInside {
+		return 0
+	}
+	mark, ok := t.markerOf(c.owner)
+	if !ok {
+		return 0
+	}
+
+	return mark.picture.Y
 }
 
 // listMarker is the ::marker style a rule gives the list item whose lines c holds,
