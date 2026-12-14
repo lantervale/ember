@@ -2,6 +2,7 @@ package style
 
 import (
 	"math"
+	"strings"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
@@ -730,14 +731,54 @@ const (
 )
 
 // TextTransform is text-transform: how text shows cased, its source kept.
-type TextTransform uint8
+type TextTransform struct {
+	Case TextCase
+	// FullWidth is full-width: narrow characters drawn as their wide
+	// forms; FullSizeKana is full-size-kana: small kana drawn full size.
+	FullWidth    bool
+	FullSizeKana bool
+}
+
+// TextCase is the case text-transform gives letters.
+type TextCase uint8
 
 const (
-	NoTransform TextTransform = iota
+	NoTransform TextCase = iota
 	Uppercase
 	Lowercase
 	Capitalize
+	// MathAuto is math-auto: a letter alone in its text drawn as its
+	// mathematical italic.
+	MathAuto
 )
+
+// String is the text-transform as CSS writes it: the case, then
+// full-width, then full-size-kana; none for nothing.
+func (t TextTransform) String() string {
+	var words []string
+	switch t.Case {
+	case Uppercase:
+		words = append(words, "uppercase")
+	case Lowercase:
+		words = append(words, "lowercase")
+	case Capitalize:
+		words = append(words, "capitalize")
+	case MathAuto:
+		words = append(words, "math-auto")
+	case NoTransform:
+	}
+	if t.FullWidth {
+		words = append(words, "full-width")
+	}
+	if t.FullSizeKana {
+		words = append(words, "full-size-kana")
+	}
+	if len(words) == 0 {
+		return "none"
+	}
+
+	return strings.Join(words, " ")
+}
 
 // TextAlign is a text-align. The Block ones are Chrome's -webkit-left,
 // -webkit-right and -webkit-center, which HTML's align attribute and
