@@ -98,7 +98,8 @@ func unique(ns []*node) []*node {
 // as far as the root's margin box, what overflows the root, and the absolute
 // boxes the initial containing block placed reach towards the end of its
 // lines and blocks, the root and its overflow as its transforms turn them. A
-// fixed box stays in the viewport and adds nothing.
+// fixed box stays in the viewport and adds nothing, nor does an absolute one
+// empty on an axis.
 func scrollable(n *node, port size, mode style.WritingMode) (size, point) {
 	in := port
 	if mode.Vertical() {
@@ -113,7 +114,7 @@ func scrollable(n *node, port size, mode style.WritingMode) (size, point) {
 	r := at.x + reach.r + fmax(u.margin.r, 0)
 	b := at.y + reach.b + fmax(u.margin.b, 0)
 	for _, h := range n.hoisted {
-		if h.st.Position != style.Absolute || h.st.Display == style.DisplayNone {
+		if h.st.Position != style.Absolute || h.st.Display == style.DisplayNone || emptyReach(h) {
 			continue
 		}
 		hu := h.unrounded
@@ -122,6 +123,17 @@ func scrollable(n *node, port size, mode style.WritingMode) (size, point) {
 	}
 	page := turnRect(geom.Rect{W: fmax(in.w, r), H: fmax(in.h, b)}, in, mode)
 	return size{page.W, page.H}, point{fmin(page.X, 0), fmin(page.Y, 0)}
+}
+
+// emptyReach reports whether h, a box the initial containing block placed,
+// is empty on an axis with nothing overflowing it there: Chrome's page
+// takes no length from it.
+func emptyReach(h *node) bool {
+	u := h.unrounded
+	across := fmax(u.size.w, u.border.l+u.overflow.rect.r)
+	down := fmax(u.size.h, u.border.t+u.overflow.rect.b)
+
+	return across <= 0 || down <= 0
 }
 
 // fitViewport reports whether the viewport's overflow: auto bars no longer

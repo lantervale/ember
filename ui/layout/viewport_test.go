@@ -157,3 +157,28 @@ func TestAHiddenViewportStillHoldsItsOffset(t *testing.T) {
 	tr := lay(root, 400)
 	assert.Equal(t, geom.V2(0, 300), tr.Root.Scroll, "overflow: hidden scrolls by code, as an element's")
 }
+
+// TestAnAbsoluteBoxEmptyOnAnAxisLeavesThePageAsItIs places absolute boxes
+// of no height and of no width far down and across a page in a viewport
+// that scrolls: neither makes the page longer or wider, as Chrome, where a
+// box with an area does.
+func TestAnAbsoluteBoxEmptyOnAnAxisLeavesThePageAsItIs(t *testing.T) {
+	at := func(top, left, w, h float32) *dom.Node {
+		return el(dom.Div, func(st *style.Computed) {
+			st.Display = style.Block
+			st.Position = style.Absolute
+			st.Inset.Top = style.Px(top)
+			st.Inset.Left = style.Px(left)
+			st.Size.Width = style.Px(w)
+			st.Size.Height = style.Px(h)
+		})
+	}
+	flat := at(1000, 10, 20, 0)
+	thin := at(10, 1000, 0, 20)
+	tr := lay(scrollingRoot(0, 0, flat, thin), 400)
+	assert.Equal(t, geom.V2(400, 600), tr.Root.Content, "empty boxes: the viewport's own size")
+
+	boxed := at(1000, 10, 20, 5)
+	tr = lay(scrollingRoot(0, 0, boxed), 400)
+	assert.Equal(t, geom.V2(400, 1005), tr.Root.Content, "a box with an area reaches down to its end")
+}
