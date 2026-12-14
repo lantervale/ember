@@ -99,6 +99,7 @@ const (
 	propZIndex               = "z-index"
 	propOpacity              = "opacity"
 	propOutlineWidth         = "outline-width"
+	propTextAlign            = "text-align"
 	propRowRuleWidth         = "row-rule-width"
 	propListStyleType        = "list-style-type"
 	propFontWeight           = "font-weight"
