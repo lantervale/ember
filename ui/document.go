@@ -86,6 +86,10 @@ type Document struct {
 	// are those on their way.
 	fetch    ImageFetcher
 	fetching fetches
+	// fullSize decodes pictures whole (FullSizePictures); pictures are
+	// those of pixels decoded at the size they are shown at, by address.
+	fullSize bool
+	pictures map[string]*pixelPicture
 	choices  choices
 	// playing are the animated pictures, by url, and drawnPictures those the
 	// last paint drew.

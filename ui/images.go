@@ -499,3 +499,5 @@ func (d *Document) ImageSize(url string) (geom.Vec2, bool) {
 }
 
 var _ box.Images = (*Document)(nil)
+
+type pixelPicture struct{}
