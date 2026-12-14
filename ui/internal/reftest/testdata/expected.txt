@@ -3442,8 +3442,8 @@ css/CSS2/normal-flow/max-width-applies-to-001.xht ref chrome
 css/CSS2/normal-flow/max-width-applies-to-002.xht ref chrome
 css/CSS2/normal-flow/max-width-applies-to-003.xht ref chrome
 css/CSS2/normal-flow/max-width-applies-to-004.xht ref chrome
-css/CSS2/normal-flow/max-width-applies-to-005.xht ref chrome
-css/CSS2/normal-flow/max-width-applies-to-006.xht ref chrome
+css/CSS2/normal-flow/max-width-applies-to-005.xht ref
+css/CSS2/normal-flow/max-width-applies-to-006.xht ref
 css/CSS2/normal-flow/max-width-applies-to-007.xht ref chrome
 css/CSS2/normal-flow/max-width-applies-to-008.xht ref chrome
 css/CSS2/normal-flow/max-width-applies-to-009.xht ref chrome
@@ -7970,7 +7970,7 @@ css/css-values/max-unitless-zero-invalid.html ref chrome
 css/css-values/min-length-percent-001.html ref chrome
 css/css-values/min-max-percentage-length-interpolation.html ref chrome
 css/css-values/negative-calc-to-non-negative-integer.html ref chrome
-css/css-values/percentage-rem-low.html ref chrome
+css/css-values/percentage-rem-low.html ref
 css/css-values/q-unit-case-insensitivity-001.html ref chrome
 css/css-values/q-unit-case-insensitivity-002.html ref chrome
 css/css-values/resolution-with-percentage-without-context.html ref chrome
