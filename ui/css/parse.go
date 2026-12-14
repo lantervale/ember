@@ -1446,8 +1446,8 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 // unprefixed name, logical or physical as written; false, with a
 // warning, where one is not a random() the property takes.
 func (p *parser) keyRandoms(d *Declaration) bool {
-	if !hasRandom(d.Value) {
-		return true
+	if !hasRandom(d.Value) || !onlyRandom(d.Value) {
+		return true // one that substitutes is keyed then (substituteKeyed)
 	}
 	if err := checkRandoms(d.Value); err != nil {
 		p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
@@ -1458,7 +1458,7 @@ func (p *parser) keyRandoms(d *Declaration) bool {
 		keyed = d.logical
 	}
 	d.Value = keyRandoms(d.Value, keyed)
-	if onlyRandom(d.Value) && !randomFits(d.Name, d.Value) {
+	if !randomFits(d.Name, d.Value) {
 		p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
 		return false
 	}

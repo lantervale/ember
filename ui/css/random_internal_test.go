@@ -233,3 +233,21 @@ div { --p: random(30%, 10%); width: random(2em, 1em) }`)
 	got, _ = tr.ComputedValue(d, "width")
 	assert.Equal(t, "32px", got)
 }
+
+// A random() a typed attr() brings in is keyed ua-early-<property>-<n>,
+// and one a var() or an attr() brings in is keyed once the declaration
+// is substituted, by its place there, as Chrome (WPT's random-computed).
+func TestARandomBroughtInBySubstitutionIsKeyedThen(t *testing.T) {
+	s := sheet(t, `@property --a { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --b { syntax: "<number>"; inherits: false; initial-value: 0; }
+div { scale: attr(data-a type(<number>)) random(property-index-scoped, 1, 300000);
+  --a: random(ua-early-scale-1, 1, 300000); --b: random(ua-scale-2, 1, 300000); }`)
+	a := el(dom.Div, "")
+	a.SetAttr("data-a", "random(property-index-scoped, 1, 300000)")
+	tr := NewTransitions()
+	tr.Compute(page(a), []*Sheet{s})
+	scale, _ := tr.ComputedValue(a, "scale")
+	early, _ := tr.ComputedValue(a, "--a")
+	late, _ := tr.ComputedValue(a, "--b")
+	assert.Equal(t, early+" "+late, scale)
+}

@@ -427,6 +427,11 @@ func explicitInherit(sheets []*Sheet) bool {
 type ctx struct {
 	c, parent *style.Computed
 	em, rem   float32
+	// randomProp is the property whose declaration is being
+	// substituted, and earlyAt how many random()s its typed attr()s
+	// gave, keyed ua-early-<property>-<n>.
+	randomProp string
+	earlyAt    int
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -1216,7 +1221,7 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case d.Name != key:
 		long, done := x.expanded[d]
 		if !done {
-			if sub, subOK := x.substitute(d.Value); subOK && !urlTainted(sub, false) {
+			if sub, subOK := x.substituteKeyed(d); subOK && !urlTainted(sub, false) {
 				long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
 			}
 			if x.expanded == nil {
@@ -1229,13 +1234,31 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 		return d.vals, true
 	default:
 		x.inContent = name == kwContent
-		v, ok := x.substitute(d.Value)
+		v, ok := x.substituteKeyed(d)
 		x.inContent = false
 		if urlTainted(v, false) {
 			return nil, false
 		}
 		return x.elementMath(v, name), ok
 	}
+}
+
+// substituteKeyed is d's value substituted, each random() it then holds
+// given the key Chrome writes for it (keyRandoms), as one a var() or an
+// attr() brought in is keyed only once substituted; a typed attr()'s own
+// random()s are keyed ua-early-<property>-<n>.
+func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
+	prop := d.Name
+	if d.logical != "" {
+		prop = d.logical
+	}
+	x.randomProp, x.earlyAt = prop, 0
+	v, ok := x.substitute(d.Value)
+	x.randomProp = ""
+	if ok && hasRandom(v) && !onlyRandom(d.Value) {
+		v = keyRandoms(v, prop)
+	}
+	return v, ok
 }
 
 // keyOf is the longhand d gives name the value of: the other side's

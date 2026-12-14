@@ -211,6 +211,9 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 		fallback, hasFallback = trim(rest[1:]), true
 	}
 	if v, ok := x.attrTyped(name, kind); ok {
+		if kind.Kind != EOF && x.randomProp != "" {
+			v = keyRandomsAt(v, "early-"+x.randomProp, &x.earlyAt)
+		}
 		return tainted(v), true
 	}
 	if hasFallback {
@@ -240,10 +243,11 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 	v := trim(componentsOf(text))
 	if kind.Kind == Function && strings.EqualFold(kind.Text, "type") {
 		syn, err := parseSyntax(join(kind.Args))
-		if err != nil || len(v) == 0 || hasVar(v) {
+		// a random() is taken, of the type, keyed by attrValue
+		if err != nil || len(v) == 0 || hasVar(v) && !onlyRandom(v) || checkRandoms(v) != nil {
 			return nil, false
 		}
-		if _, typed := x.typed(syn, v); !typed {
+		if _, typed := x.typed(syn, randomPlaceholders(v)); !typed {
 			return nil, false
 		}
 		return v, true
