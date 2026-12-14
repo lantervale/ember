@@ -21,6 +21,15 @@ func overlayOf(n *dom.Node) string {
 	return ""
 }
 
+// byNode sets what the browser holds of an element over any sheet: a
+// closed slot shows nothing, and overlay follows the top layer.
+func byNode(c *style.Computed, n *dom.Node) {
+	if closedSlot(n) {
+		c.Display = style.DisplayNone
+	}
+	c.Overlay = overlayOf(n)
+}
+
 // overlayDeclared is what a declaration of overlay computes to: what the
 // browser's sheet says over it.
 func overlayDeclared(x *ctx, _ []Component) string {

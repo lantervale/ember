@@ -600,10 +600,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	r.transitOf(x, n)
 	x.cascaded(casc, root)
 	r.tries(x, &c, casc, root)
-	if closedSlot(n) {
-		c.Display = style.DisplayNone
-	}
-	c.Overlay = overlayOf(n)
+	byNode(&c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
 	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
 		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder"); ok {
