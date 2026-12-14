@@ -211,6 +211,9 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 		fallback, hasFallback = trim(rest[1:]), true
 	}
 	if v, ok := x.attrTyped(name, kind); ok {
+		if kind.Kind != EOF && x.randomProp != "" {
+			v = keyRandomsAt(v, "early-"+x.randomProp, &x.earlyAt)
+		}
 		return tainted(v), true
 	}
 	if hasFallback {
@@ -240,10 +243,11 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 	v := trim(componentsOf(text))
 	if kind.Kind == Function && strings.EqualFold(kind.Text, "type") {
 		syn, err := parseSyntax(join(kind.Args))
-		if err != nil || len(v) == 0 || hasVar(v) {
+		// a random() is taken, of the type, keyed by attrValue
+		if err != nil || len(v) == 0 || hasVar(v) && !onlyRandom(v) || checkRandoms(v) != nil {
 			return nil, false
 		}
-		if _, typed := x.typed(syn, v); !typed {
+		if _, typed := x.typed(syn, randomPlaceholders(v)); !typed {
 			return nil, false
 		}
 		return v, true
@@ -286,6 +290,18 @@ func (x *ctx) elementMath(v []Component, prop string) []Component {
 	copy(out, v)
 	at := 0
 	x.rewriteMath(out, prop, &at)
+	if _, known := properties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
+		// a grammar of integers takes a number worked out in calc()
+		copy(out, v)
+		at = 0
+		x.wrapNumbers = true
+		x.rewriteMath(out, prop, &at)
+		x.wrapNumbers = false
+	}
+	if colored[prop] || prop == propFontPalette {
+		// a colour's percentages are worked out
+		return percentLiterals(out, true)
+	}
 	return out
 }
 
@@ -328,6 +344,11 @@ func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
 			c.Args = args
 			x.rewriteMath(c.Args, prop, at)
 		}
+		if isFn(*c, fnRandom) {
+			if v, ok := x.randomLiteral(*c, x.wrapNumbers); ok {
+				*c = v
+			}
+		}
 	}
 }
 
@@ -354,51 +375,52 @@ func siblings(n *dom.Node) (int, int) {
 }
 
 // randomKey gives random()'s arguments a fixed number in place of its
-// caching key: from its <dashed-ident> or the element-shared keyword,
-// else from the element, the property and the function's place in the
-// value, so the one random() keeps its value on the element.
+// sharing key: from its <dashed-ident> and its ua- identifier, and the
+// element where element-scoped; one with no key (from a var() or a
+// custom property) is keyed to the element, the property and the
+// function's place in the value, so the one random() keeps its value on
+// the element.
 func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
-	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	if len(parts) == 0 {
+	s, keyed, parts := randomParts(Component{Args: args})
+	if s.fixed != nil {
 		return args
 	}
-	head := items(parts[0])
-	if len(head) > 0 && isWord(head[0], "fixed") {
-		return args
+	key := s.name + "|"
+	switch {
+	case !keyed || s.name == "" && !s.element && s.scope == "":
+		key, s.element = prop+"#"+strconv.Itoa(at), true
+	case s.scope == kwPropertyScoped:
+		key += uaPrefix + prop
+	case s.scope == kwPropertyIndexScoped:
+		key += uaPrefix + prop + "-" + strconv.Itoa(at)
+	default:
+		key += s.scope
 	}
-	key, shared, keyed := "", false, true
-	for _, c := range head {
-		switch {
-		case c.Kind == Ident && strings.HasPrefix(c.Text, "--"):
-			key = c.Text
-		case isWord(c, "element-shared"):
-			shared = true
-		case isWord(c, kwAuto):
-		default:
-			keyed = false
-		}
+	if s.element {
+		key += "@" + nodeKey(x.node) + x.invocation
 	}
-	if keyed {
-		parts = parts[1:]
-	} else {
-		key, shared = "", false
-	}
-	if key == "" {
-		key = prop + "#" + strconv.Itoa(at)
-	}
-	if !shared {
-		key += "@" + nodeKey(x.node)
-	}
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(key))
-	f := float64(h.Sum64()>>11) / (1 << 53)
-	out := []Component{word("fixed"), {Token: Token{Kind: Whitespace, Text: " "}},
-		{Token: Token{Kind: Number, Num: f}}}
+	base := randomBase(key)
+	out := []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: base, Text: specifiedNumber(base)}}}
 	for _, p := range parts {
 		out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		out = append(out, p...)
 	}
 	return out
+}
+
+// randomBase is the number in [0, 1) the key stands for: its FNV hash,
+// mixed (SplitMix64's finalizer) so that keys a character apart, as
+// ua-scale-1 and ua-scale-2, are far apart.
+func randomBase(key string) float64 {
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(key))
+	z := h.Sum64()
+	z ^= z >> 30
+	z *= 0xbf58476d1ce4e5b9
+	z ^= z >> 27
+	z *= 0x94d049bb133111eb
+	z ^= z >> 31
+	return float64(z>>11) / (1 << 53)
 }
 
 // nodeKey names n for random()'s keys: its path from the root.

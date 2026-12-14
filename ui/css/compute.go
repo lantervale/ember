@@ -476,6 +476,22 @@ func explicitInherit(sheets []*Sheet) bool {
 type ctx struct {
 	c, parent *style.Computed
 	em, rem   float32
+	// randomProp is the property whose declaration is being
+	// substituted, and earlyAt how many random()s its typed attr()s
+	// gave, keyed ua-early-<property>-<n>.
+	randomProp string
+	earlyAt    int
+	// calls counts the custom functions the declaration calls, and
+	// invocation names the one being called, which an element-scoped
+	// random() in it is keyed to besides the element.
+	calls      int
+	invocation string
+	// randomAt counts the random()s the declaration's if() conditions
+	// read.
+	randomAt int
+	// wrapNumbers has a random() worked out to a number other than an
+	// integer written in calc(), for a grammar of integers.
+	wrapNumbers bool
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -1098,7 +1114,10 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	}
 	x.resolving[name] = true
 	x.stack = append(x.stack, name)
+	prop, calls, at := x.randomProp, x.calls, x.randomAt
+	x.randomProp, x.calls, x.randomAt = name, 0, 0
 	v, ok := x.substitute(d.Value)
+	x.randomProp, x.calls, x.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
 		x.unitCycle(v)
@@ -1111,6 +1130,9 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	if r != nil {
 		var text string
 		var taint bool
+		if ok {
+			v = percentLiterals(x.elementMath(v, name), false)
+		}
 		text, ok, taint = x.registered(r, v, ok)
 		v = nil
 		if ok {
@@ -1302,7 +1324,7 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case d.Name != key:
 		long, done := x.expanded[d]
 		if !done {
-			if sub, subOK := x.substitute(d.Value); subOK && !urlTainted(sub, false) {
+			if sub, subOK := x.substituteKeyed(d); subOK && !urlTainted(sub, false) {
 				long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
 			}
 			if x.expanded == nil {
@@ -1315,13 +1337,31 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 		return d.vals, true
 	default:
 		x.inContent = name == kwContent
-		v, ok := x.substitute(d.Value)
+		v, ok := x.substituteKeyed(d)
 		x.inContent = false
 		if urlTainted(v, false) {
 			return nil, false
 		}
 		return x.elementMath(v, name), ok
 	}
+}
+
+// substituteKeyed is d's value substituted, each random() it then holds
+// given the key Chrome writes for it (keyRandoms), as one a var() or an
+// attr() brought in is keyed only once substituted; a typed attr()'s own
+// random()s are keyed ua-early-<property>-<n>.
+func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
+	prop := d.Name
+	if d.logical != "" {
+		prop = d.logical
+	}
+	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
+	v, ok := x.substitute(d.Value)
+	x.randomProp = ""
+	if ok && hasRandom(v) && !onlyRandom(d.Value) {
+		v = keyRandoms(v, prop)
+	}
+	return v, ok
 }
 
 // keyOf is the longhand d gives name the value of: the other side's
