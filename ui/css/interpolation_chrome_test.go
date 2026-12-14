@@ -146,6 +146,7 @@ func TestInterpolationMatchesChrome(t *testing.T) {
 			props[p[0]] = moved[p[0]]
 		}
 	}
+	props = sinceChrome159(t, props)
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"i.css": {Data: []byte(src.String())}}, "i.css"))

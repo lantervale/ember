@@ -23,7 +23,8 @@ func pixelated(tex *twod.Texture) *twod.Texture {
 	defer sharp.mu.Unlock()
 	c, ok := sharp.get(tex)
 	if !ok {
-		opts := []twod.TextureOption{twod.Pixelated()}
+		natural := tex.Size()
+		opts := []twod.TextureOption{twod.Pixelated(), twod.Natural(natural.X, natural.Y)}
 		if tex.Encoded() {
 			opts = append(opts, twod.Encoded())
 		}
@@ -46,7 +47,7 @@ const tieBias = 1.0 / 1024
 // pixels wide, as a 16-texel picture over 72) takes the upper left one,
 // as Chrome's does; the GPU alone gives it the lower right one.
 func texels(tex *twod.Texture) geom.Rect {
-	size := tex.Size()
+	size := tex.Pixels()
 	if tex.Filter != render.FilterNearest || size.X <= 0 || size.Y <= 0 {
 		return whole
 	}

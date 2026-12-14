@@ -201,10 +201,18 @@ func TestMathFunctionsInTimesComputeAsInChrome(t *testing.T) {
 }
 
 // TestPercentagesInSignInALineHeightComputeAsInChrome compares a
-// line-height whose sign() reads a percentage: Chrome reads it as a
-// percentage of 100 pixels there, not of the font size as elsewhere in
-// the line-height.
+// line-height whose sign() reads a percentage, of the font size as
+// elsewhere in the line-height. Chrome 158 and older read it as of 100
+// pixels there, and are not compared.
 func TestPercentagesInSignInALineHeightComputeAsInChrome(t *testing.T) {
+	version, err := chrome.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version < 159 {
+		t.Skipf("Chrome %d reads a percentage in a line-height's sign() as of 100px", version)
+	}
+
 	values := []string{"calc(20px + 10px * sign(1% - 0.5px))", "calc(20px + 10px * sign(1% - 1.5px))",
 		"calc(20px + 10px * sign(10% - 9px))",
 		"calc(2 * sign(5% - 6px) + 3)", "calc(20px + 10px * sign(abs(-1%) - 0.5px))",

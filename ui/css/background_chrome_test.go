@@ -4,6 +4,7 @@ package css_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -15,11 +16,25 @@ import (
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
-// layersCSS writes each layer of s's background as getComputedStyle
-// does: the longhands' lists as long as the pictures'.
-func layersCSS(s *style.Computed) [8]string {
+// ownListsSince is the first Chrome whose getComputedStyle writes each
+// background longhand as long as its own list, not repeated or cut to the
+// pictures', as CSS Values 4 has it.
+const ownListsSince = 159
+
+// layersCSS writes each longhand of s's background as getComputedStyle
+// does: as long as the pictures' list, or as long as its own where own.
+func layersCSS(s *style.Computed, own bool) [8]string {
+	lengths := [8]int{len(s.BackgroundImages), len(s.BackgroundPositionsX), len(s.BackgroundPositionsY),
+		len(s.BackgroundSizes), len(s.BackgroundRepeats), len(s.BackgroundAttachments), len(s.BackgroundOrigins),
+		len(s.BackgroundClips)}
+	for k := range lengths {
+		lengths[k] = max(lengths[k], 1)
+		if !own {
+			lengths[k] = s.BackgroundLayers()
+		}
+	}
 	var parts [8][]string
-	for i := range s.BackgroundLayers() {
+	for i := range slices.Max(lengths[:]) {
 		l := s.BackgroundLayer(i)
 		attach := [...]string{"scroll", "fixed", "local"}[l.Attachment]
 		origin := [...]string{"padding-box", "border-box", "padding-box", "content-box"}[l.Origin]
@@ -27,7 +42,9 @@ func layersCSS(s *style.Computed) [8]string {
 		for k, v := range []string{image(l.Image.Source), positionCSS(l.Position.X, l.Position.FromRight),
 			positionCSS(l.Position.Y, l.Position.FromBottom), sizeCSS(l.Size), repeatCSS(l.Repeat), attach, origin,
 			clip} {
-			parts[k] = append(parts[k], v)
+			if i < lengths[k] {
+				parts[k] = append(parts[k], v)
+			}
 		}
 	}
 	var out [8]string
@@ -67,10 +84,16 @@ div { width: 20px; height: 20px; }
 	if err = json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
+	version, err := chrome.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	own := version >= ownListsSince
+
 	d.Layout(geom.V2(800, 600))
 	for i, n := range d.Body().Children() {
 		s := dom.Data(n).Style
-		layers := layersCSS(s)
+		layers := layersCSS(s, own)
 		ours := append(layers[:], rgb(s.Background))
 		for k := range ours {
 			if !same("", ours[k], want[i][k]) {

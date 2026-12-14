@@ -83,6 +83,7 @@ func clipPathIn(markup, id string) (string, bool) {
 	if !strings.Contains(markup, id) {
 		return "", false
 	}
+	//nolint:gosec,nolintlint // the page's own svg; G709 fires on some runs only
 	dec := xml.NewDecoder(strings.NewReader("<svg>" + markup + "</svg>"))
 	dec.Strict = false
 	for {

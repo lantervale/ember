@@ -41,7 +41,7 @@ func Specified(property string, value []Component) string {
 // for its surrounding spaces, for a custom property and for a value
 // holding var(), which is read only once substituted.
 func (d Declaration) Specified() string {
-	if strings.HasPrefix(d.Name, "--") || hasVar(d.Value) {
+	if strings.HasPrefix(d.Name, "--") || hasVar(d.Value) && !onlyRandom(d.Value) {
 		return asWritten(trimSpace(d.Value))
 	}
 

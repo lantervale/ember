@@ -452,6 +452,9 @@ func (p *painter) decorate(e entry, alpha float32) {
 				H: r.H + out.Top + out.Bottom})
 			slice := slicePixels(st.BorderImage.Slice, tex, k)
 			widths := imageWidths(grown, st.BorderImageWidth, st.Border, slicePoints(slice, k))
+			if p.shapes(st.BorderImage.Source) == nil {
+				p.drew(st.BorderImage.Source, tex, st, borderShown(grown, tex.Size(), slice, widths))
+			}
 			p.picture(grown, tex, slice, widths, st.BorderImageRepeat, st.BorderImage.Fill, alpha)
 		} else if gap, ok := legendGap(b, e.at); ok {
 			for _, clip := range around(r, p.snap(gap)) {
@@ -651,10 +654,13 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundL
 	}
 	first = p.snapped(first, area, rep)
 	alone := rep == style.NoRepeat
-	if vec != nil {
+	switch {
+	case vec != nil:
 		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
 			return
 		}
+	case g == nil:
+		p.drew(l.Image.Source, tex, st, geom.V2(first.W, first.H))
 	}
 	if radius.zero() || alone && insideAll(corners(first), view, radius) {
 		p.s.PushClip(view)
