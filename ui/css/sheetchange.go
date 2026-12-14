@@ -1,0 +1,198 @@
+package css
+
+import (
+	"slices"
+
+	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+// keys are the ids, classes and tags of compounds: a key of an element
+// is one it has.
+type keys struct {
+	ids, classes map[string]bool
+	tags         map[dom.Tag]bool
+}
+
+// add keys c by its first id, else its first class, else its tag, as the
+// sheets' buckets do, and reports whether c has one.
+func (k *keys) add(c Compound) bool {
+	switch {
+	case len(c.IDs) > 0:
+		if k.ids == nil {
+			k.ids = map[string]bool{}
+		}
+		k.ids[c.IDs[0]] = true
+	case len(c.Classes) > 0:
+		if k.classes == nil {
+			k.classes = map[string]bool{}
+		}
+		k.classes[c.Classes[0]] = true
+	case c.Tag != dom.TextTag:
+		if k.tags == nil {
+			k.tags = make(map[dom.Tag]bool)
+		}
+		k.tags[c.Tag] = true
+	default:
+		return false
+	}
+	return true
+}
+
+// of reports whether n has one of k.
+func (k *keys) of(n *dom.Node) bool {
+	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] {
+		return true
+	}
+	return len(k.classes) > 0 && slices.ContainsFunc(n.Classes(), func(c string) bool { return k.classes[c] })
+}
+
+// reach is what a sheet added or removed can restyle: the elements its
+// rules' subjects key, the subtrees of those a compound above a subject
+// keys, the elements after those a compound before a sibling combinator
+// keys and their subtrees, and the elements that run its @keyframes.
+// full is set when it reaches further: the whole page restyles.
+type reach struct {
+	subject, under, after keys
+	frames                map[string]bool
+	full                  bool
+}
+
+// reachOf is s's reach.
+func reachOf(s *Sheet) reach {
+	var r reach
+	if len(s.layers) > 0 || len(s.imports) > 0 || len(s.faces) > 0 || len(s.palettes) > 0 ||
+		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || len(s.properties) > 0 || len(s.functions) > 0 ||
+		len(s.indexed().has) > 0 {
+		return reach{full: true}
+	}
+	for _, k := range s.Keyframes {
+		if r.frames == nil {
+			r.frames = map[string]bool{}
+		}
+		r.frames[k.Name] = true
+	}
+	for _, rule := range s.Rules {
+		if rule.starting || len(rule.containers) > 0 || rule.scoped != nil {
+			return reach{full: true}
+		}
+		for _, sel := range rule.Selectors {
+			if !r.keyed(sel) {
+				return reach{full: true}
+			}
+		}
+	}
+	return r
+}
+
+// keyed keys sel in r and reports whether it could: by an id or a class
+// of its subject; else by the nearest compound above or before it with
+// one, whose subtree or later siblings then restyle; else by its
+// subject's tag, else the nearest tag above or before it. An id or a
+// class anywhere narrows more than a tag: .menu a keys .menu, not every
+// link.
+func (r *reach) keyed(sel Selector) bool {
+	if sel.PseudoElement == "slotted" || sel.PseudoElement == "part" ||
+		slices.ContainsFunc(sel.Compounds, func(c Compound) bool { return c.nesting }) {
+		return false
+	}
+	last := len(sel.Compounds) - 1
+	named := func(c Compound) bool { return len(c.IDs) > 0 || len(c.Classes) > 0 }
+	above := func(i int) *keys {
+		if sel.Combinators[i].sibling() {
+			return &r.after
+		}
+		return &r.under
+	}
+	if named(sel.Compounds[last]) {
+		return r.subject.add(sel.Compounds[last])
+	}
+	for i := last - 1; i >= 0; i-- {
+		if named(sel.Compounds[i]) {
+			return above(i).add(sel.Compounds[i])
+		}
+	}
+	if r.subject.add(sel.Compounds[last]) {
+		return true
+	}
+	for i := last - 1; i >= 0; i-- {
+		if above(i).add(sel.Compounds[i]) {
+			return true
+		}
+	}
+	return false
+}
+
+// sheetsReach is what changing the sheets from old to now can restyle,
+// one reach a sheet added or removed; false when the change reaches the
+// whole page: a sheet's own reach, or the sheets both keep in another
+// order, which moves the cascade of every rule they hold.
+func sheetsReach(old, now []*Sheet) ([]reach, bool) {
+	kept := func(of, in []*Sheet) []*Sheet {
+		var out []*Sheet
+		for _, s := range of {
+			if slices.Contains(in, s) {
+				out = append(out, s)
+			}
+		}
+		return out
+	}
+	if !slices.Equal(kept(old, now), kept(now, old)) {
+		return nil, false
+	}
+	var out []reach
+	for _, s := range slices.Concat(old, now) {
+		if slices.Contains(old, s) && slices.Contains(now, s) {
+			continue
+		}
+		r := reachOf(s)
+		if r.full {
+			return nil, false
+		}
+		out = append(out, r)
+	}
+	return out, true
+}
+
+// invalidate flags for restyling the elements under root that reaches can
+// restyle.
+func invalidate(root *dom.Node, reaches []reach) {
+	all := func(n *dom.Node) {
+		n.Walk(func(d *dom.Node) bool {
+			if !d.IsText() {
+				restyle(d)
+			}
+			return true
+		})
+	}
+	root.Walk(func(n *dom.Node) bool {
+		if n.IsText() {
+			return true
+		}
+		for i := range reaches {
+			r := &reaches[i]
+			if r.subject.of(n) || runs(n, r.frames) {
+				restyle(n)
+			}
+			if r.under.of(n) {
+				all(n)
+			}
+			if r.after.of(n) && n.Parent() != nil {
+				kids := n.Parent().Children()
+				for _, later := range kids[slices.Index(kids, n)+1:] {
+					all(later)
+				}
+			}
+		}
+		return true
+	})
+}
+
+// runs reports whether n's style names one of frames for an animation.
+func runs(n *dom.Node, frames map[string]bool) bool {
+	st := dom.Data(n).Style
+	if len(frames) == 0 || st == nil {
+		return false
+	}
+	return slices.ContainsFunc(st.Animations, func(a style.Animation) bool { return frames[a.Name] })
+}
