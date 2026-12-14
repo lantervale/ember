@@ -30,6 +30,9 @@ type blockItem struct {
 	collapsesThrough       bool
 	final                  *placed
 	oof                    []oofCandidate
+	// baseline is the item's first baseline from its top once placed, none
+	// without one.
+	baseline float32
 }
 
 func blockEstablishesBFC(st *style.Computed) bool {
@@ -951,10 +954,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			}
 			loc.x = start + nonAuto.l + insetOffset.x + off
 		}
-		if !some(firstBaseline) && !it.legend {
-			if b := childFirstBaseline(lo.firstBaseline, finalSize.h, it.overflow.Height); some(b) {
-				firstBaseline = loc.y - insetOffset.y + b
-			}
+		it.baseline = childFirstBaseline(lo.firstBaseline, finalSize.h, it.overflow.Height)
+		if !some(firstBaseline) && !it.legend && some(it.baseline) {
+			firstBaseline = loc.y - insetOffset.y + it.baseline
 		}
 		if b := childLastBaseline(lo, finalSize.h, it.overflow.Height); some(b) {
 			lastBaseline = loc.y - insetOffset.y + b
@@ -1057,7 +1059,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	if some(clampEnd) && !clamp.hides {
 		committed, lastBottom = clampEnd+rInset.b, marginSet{}
 	}
-	return blockResult{
+	res := blockResult{
 		overflow:      overflow,
 		height:        fmax(0, committed),
 		firstTop:      firstTop,
@@ -1067,6 +1069,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		lines:         clamp.lines - max(left, 0),
 		clamped:       some(clampEnd),
 	}
+
+	return t.stackRuby(st, items, res)
 }
 
 // estimatedLeft is how far right of its room a block with margins margin (left the

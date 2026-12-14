@@ -65,7 +65,8 @@ func TestParseWarnings(t *testing.T) {
 		{"p { display: -webkit-flex }", `t.css:1:14: display: expected block, inline, inline-block, flex, ` +
 			`inline-flex, grid, inline-grid, none, contents, list-item, flow-root, table, inline-table, table-row, ` +
 			`table-cell, table-row-group, table-header-group, table-footer-group, table-column, ` +
-			`table-column-group, table-caption, -webkit-box, -webkit-inline-box, found "-webkit-flex"`},
+			`table-column-group, table-caption, -webkit-box, -webkit-inline-box, ruby, ruby-text, ` +
+			`found "-webkit-flex"`},
 		{"p::-webkit-inner-spin-button { color: #f00 }",
 			`t.css:1:4: the vendor-prefixed pseudo-element ::-webkit-inner-spin-button is not supported; rule dropped`},
 		{"a:-webkit-any-link { color: #f00 }",

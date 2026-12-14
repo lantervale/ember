@@ -149,6 +149,7 @@ var properties = map[string]property{
 	"text-wrap-mode":            {inherited: true, initial: "wrap"},
 	"text-wrap-style":           {inherited: true, initial: "auto"},
 	propHyphens:                 {inherited: true, initial: "manual"},
+	propRubyPosition:            {inherited: true, initial: "over"},
 	propHyphenateCharacter:      {inherited: true, initial: "auto"},
 	propHyphenateChars:          {inherited: true, initial: "auto"},
 	propHyphenateLines:          {inherited: true, initial: kwNoLimit},

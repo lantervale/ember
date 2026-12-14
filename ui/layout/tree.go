@@ -225,6 +225,10 @@ type tree struct {
 	replaced []keyed
 	gone     []*node
 	lost     map[*dom.Node]*box.Box
+	// rubyColumns is the style of the columns of each ruby style.
+	rubyColumns map[*style.Computed]*style.Computed
+	// rubyColumnStyles marks the styles of rubyColumns, which stackRuby knows them by.
+	rubyColumnStyles map[*style.Computed]bool
 	// anonymousStyles is the style of the anonymous blocks of each parent style.
 	anonymousStyles map[*style.Computed]*style.Computed
 	// labelStyles is the style of the label row of each listbox optgroup style.
@@ -1124,6 +1128,7 @@ func holdsBlock(e *dom.Node) bool {
 				return true
 			}
 		case partOf(c) != style.NoTablePart:
+		case styleOf(e).Ruby == style.RubyRoot && annotates(c):
 		case inFlowBlock(c) || cutByBlocks(c):
 			return true
 		}

@@ -445,6 +445,10 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 				&textRun{box: n.box, parent: parent, st: st, lineSt: st, span: -1, atomic: &atomicInline{node: n}})
 			continue
 		}
+		if st.Ruby == style.RubyRoot && it.cut == nil {
+			t.gatherRuby(c, parent, it.element, st)
+			continue
+		}
 		b := &box.Box{Kind: box.Element, Node: it.element, Style: st}
 		inside := it.inside
 		if it.cut != nil {
@@ -1900,10 +1904,17 @@ func (c *inlineContent) wrapsAt(i int) bool {
 // unitEnd is where the unit starting at piece i ends: a word, edge, marker or anchor
 // takes the pieces glued after it, and the space or tab break-spaces holds after them.
 func (c *inlineContent) unitEnd(i int) int {
+	if end, ok := c.rubyEnd(i); ok {
+		return end
+	}
 	end := i + 1
 	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor {
 		hyphen := false
 		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.held(end) && !c.anywhere(end)) {
+			if after, ok := c.rubyEnd(end); ok {
+				end = after
+				continue
+			}
 			// after a soft hyphen, only the ends of spans and anchors stay
 			if p := c.pieces[end]; hyphen && (p.kind != edge || p.start) && p.kind != anchor {
 				break
@@ -1916,6 +1927,26 @@ func (c *inlineContent) unitEnd(i int) int {
 		}
 	}
 	return end
+}
+
+// rubyEnd is where the unit the start edge of a ruby, piece i, begins
+// ends: past the ruby's first column, which goes to the line the edge
+// does; false where piece i starts no ruby. A line may break between the
+// ruby's columns, as Chrome's.
+func (c *inlineContent) rubyEnd(i int) (int, bool) {
+	p := c.pieces[i]
+	if p.kind != edge || !p.start || c.spans[p.span].st.Ruby != style.RubyRoot {
+		return 0, false
+	}
+	end := i + 1
+	for end < len(c.pieces) && c.pieces[end].kind == edge && c.pieces[end].start {
+		end++
+	}
+	if end < len(c.pieces) && c.pieces[end].kind == atomic {
+		end++
+	}
+
+	return end, true
 }
 
 // held reports whether piece i is a space or a tab of text under white-space:

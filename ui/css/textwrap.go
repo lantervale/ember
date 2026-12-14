@@ -140,6 +140,8 @@ func textWrapProps() map[string]prop {
 		"hyphens": keyword(func(c *style.Computed) *style.Hyphens { return &c.Hyphens },
 			map[string]style.Hyphens{"manual": style.HyphensManual, "none": style.HyphensNone,
 				"auto": style.HyphensAuto}),
+		propRubyPosition: keyword(func(c *style.Computed) *style.RubyPosition { return &c.RubyPosition },
+			map[string]style.RubyPosition{"over": style.RubyOver, "under": style.RubyUnder}),
 		"hyphenate-character": {
 			set: func(x *ctx, v []Component) {
 				x.c.HyphenChosen = v[0].Kind == String

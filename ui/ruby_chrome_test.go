@@ -1,0 +1,47 @@
+//go:build chrome
+
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+// TestARubyStandsItsAnnotationsOverItsBasesAsChromes lays rubies out of
+// spans whose display is ruby and ruby-text: each annotation over its
+// base, the pair as wide as the wider, the line taller by what the
+// annotation stands above it, at line heights that hold it and one that
+// does not; a ruby of several pairs, an annotation narrower than its
+// base, a base without annotation, annotations under their bases, and
+// text round them. The body is padded, not margined, and no line stands
+// after one whose leading would hold the annotation: Chrome lets an
+// annotation reach into the margin above its line and into the leading
+// of the line before (docs/05-ui/10-missing.md).
+func TestARubyStandsItsAnnotationsOverItsBasesAsChromes(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+body { margin: 0; padding: 8px; font-size: 20px; }
+div { width: 400px; }
+.r { display: ruby; }
+.t { display: ruby-text; font-size: 50%; }
+.under { ruby-position: under; }
+.tall { line-height: 40px; }
+.short { line-height: 20px; }
+`))
+	r := func(kids ...ui.Arg) *ui.Node { return ui.Span(append([]ui.Arg{ui.Class("r")}, kids...)...) }
+	rt := func(text string) *ui.Node { return ui.Span(ui.Class("t"), ui.Text(text)) }
+	d.Body().Append(
+		ui.Div(ui.Text("before "), r(ui.Text("base"), rt("ann")), ui.Text(" after")),
+		ui.Div(r(ui.Text("wide base"), rt("ann"))),
+		ui.Div(ui.Class("short"), r(ui.Text("base"), rt("ann")), ui.Text(" taller")),
+		ui.Div(r(ui.Text("one"), rt("1"), ui.Text("two"), rt("2"), ui.Text("three"), rt("3"))),
+		ui.Div(r(ui.Text("alone"))),
+		ui.Div(ui.Class("under"), r(ui.Text("base"), rt("under")), ui.Text(" after")),
+		ui.Div(ui.Class("tall"), r(ui.Text("base"), rt("ann")), ui.Text(" held by the leading")),
+		ui.Div(ui.Text("plain line")),
+	)
+	rep := chrome.MatchScaled(t, d, geom.V2(500, 400), 1)
+	t.Logf("%d boxes, max delta %.3f pt", rep.Boxes, rep.MaxDelta)
+}

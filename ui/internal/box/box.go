@@ -252,9 +252,10 @@ func (b *Box) Append(children ...*Box) {
 
 // Transformable reports whether a transform turns b, as CSS Transforms
 // says: an element's box, but not an inline element's, which lies on
-// its lines in Fragments.
+// its lines in Fragments, nor a ruby's or one of its parts', as Chrome
+// draws them.
 func (b *Box) Transformable() bool {
-	if b.Kind != Element {
+	if b.Kind != Element || b.Style != nil && b.Style.Ruby != style.NoRubyPart {
 		return false
 	}
 	inline := len(b.Fragments) > 0 && !b.Broken
