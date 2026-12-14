@@ -83,3 +83,33 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 		assert.Equal(t, c.want, got, c.pseudo+" "+c.name)
 	}
 }
+
+// TestABackdropReadsAsItComputes reads a modal dialog's ::backdrop, and
+// the dialog, as Chrome does: display: contents as block, a static
+// position as absolute, and the backdrop the browser's colour.
+func TestABackdropReadsAsItComputes(t *testing.T) {
+	dialog := ui.Dialog(ui.Text("dialog"))
+	win := platform.NewWindow(platform.Size(640, 360))
+	doc := ui.NewDocument(ui.CSS(`dialog { display: contents; position: static }
+dialog::backdrop { display: contents; position: static }`))
+	doc.Body().Append(dialog)
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(1)
+	doc.ShowModal(dialog)
+	w.RunFrames(1)
+
+	for _, c := range []struct{ name, want string }{
+		{"display", "block"},
+		{"position", "absolute"},
+		{"background-color", "#0000001a"},
+	} {
+		got, ok := doc.ComputedPseudoValue(dialog, "backdrop", c.name)
+		assert.True(t, ok, c.name)
+		assert.Equal(t, c.want, got, c.name)
+	}
+	display, _ := doc.ComputedValue(dialog, "display")
+	assert.Equal(t, "block", display, "the dialog itself, in the top layer")
+	position, _ := doc.ComputedValue(dialog, "position")
+	assert.Equal(t, "absolute", position, "the dialog itself, in the top layer")
+}
