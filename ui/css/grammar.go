@@ -567,6 +567,7 @@ var checks = map[string]check{
 	propTextAlignLast:     single(words(alignLastWords...)),
 	propTextJustify:       single(words(justifyWords...)),
 	propInteractivity:     single(words(interactivityWords...)),
+	propOverlay:           single(words(kwNone, kwAuto)),
 	propAlignmentBaseline: single(words(alignmentBaselineWords...)),
 	propDominantBaseline:  single(words(dominantBaselineWords...)),
 	propBaselineSource:    single(words(baselineSourceWords...)),

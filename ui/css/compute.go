@@ -600,9 +600,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	r.transitOf(x, n)
 	x.cascaded(casc, root)
 	r.tries(x, &c, casc, root)
-	if closedSlot(n) {
-		c.Display = style.DisplayNone
-	}
+	byNode(&c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
 	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
 		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder"); ok {
@@ -2462,6 +2460,7 @@ var props = func() map[string]prop {
 		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
 		propInteractivity: field(func(c *style.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
+		propOverlay: field(func(c *style.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
 		propAlignmentBaseline: field(func(c *style.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
 		propDominantBaseline: field(func(c *style.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
