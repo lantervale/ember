@@ -12,6 +12,7 @@ import (
 // makes a box, the same one from restyle to restyle, with its own
 // ::marker's style where it is a list item.
 func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
+	r.backdrop(n, data, rem)
 	if !r.before && !r.after && !r.marker && data.Before == nil && data.After == nil && data.Marker == nil &&
 		!data.HasMarkerText {
 		return
@@ -35,6 +36,60 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 		r.markerOf(n, dom.Data(g), data, rem, afterMarker)
 	}
 }
+
+// backdrop keeps n's ::backdrop node while n is in the top layer and its
+// backdrop shows: a box of its own under n, whatever n's display.
+func (r *restyler) backdrop(n *dom.Node, data *dom.Pipeline, rem float32) {
+	top := inTopLayer(n)
+	if !top && data.Backdrop == nil {
+		return
+	}
+	var st *style.Computed
+	if top && data.Style.Display != style.DisplayNone {
+		st = r.backdropStyle(n, data.Style, rem)
+	}
+	r.keep(n, data, &data.Backdrop, dom.Backdrop, st)
+}
+
+// backdropStyle is the style of n's ::backdrop, nil when it is display:
+// none. It inherits from n and is in the top layer, where a static or
+// relative position computes to absolute, as CSS Positioned Layout says.
+func (r *restyler) backdropStyle(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
+	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, kwBackdrop), kwBackdrop, parent)
+	r.overKeyframe(&casc)
+	c := r.blank()
+	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
+		node: n, self: true})
+	defer r.dropCtx()
+	g := dom.Data(n).Backdrop
+	if g != nil && r.over != nil {
+		x.over = r.over(g)
+	}
+	if g != nil {
+		r.transitOf(x, g)
+	}
+	x.cascaded(casc, false)
+	if c.Display == style.DisplayNone {
+		r.spare = c
+		return nil
+	}
+	if r.browser && casc.longhands[orderIndex["box-sizing"]] == nil {
+		c.BoxSizing = style.ContentBox
+	}
+	switch c.Position {
+	case style.Static, style.Relative, style.Sticky:
+		c.Position = style.Absolute
+	case style.Absolute, style.FixedPosition:
+	}
+	c.Display = style.Block
+	c.Content = style.Content{}
+	c.Overlay = kwAuto
+	return c
+}
+
+// inTopLayer reports whether n is in the top layer: a modal dialog or an
+// open popover.
+func inTopLayer(n *dom.Node) bool { return overlayOf(n) == kwAuto }
 
 // generated is the style of n's ::before or ::after, nil when its
 // content makes no box.

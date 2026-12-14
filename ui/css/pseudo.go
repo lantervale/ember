@@ -85,7 +85,6 @@ var (
 	selectionProps   = []string{"color", "background-color", "background", "text-shadow", shortDecoration,
 		"text-decoration-line", "text-decoration-style", "text-decoration-color", "text-decoration-thickness",
 		"-webkit-text-fill-color", shortStroke, "-webkit-text-stroke-width", "-webkit-text-stroke-color"}
-	backdropProps = []string{"background-color", "background", propOpacity}
 )
 
 // pseudoElements are the pseudo-elements Chrome 157 reads
@@ -101,7 +100,7 @@ var pseudoElements = map[string]pseudoElement{
 	"first-letter": {legacy: true, takes: firstLetterProps},
 	"placeholder":  {takes: placeholderProps},
 	"selection":    {takes: selectionProps},
-	"backdrop":     {takes: backdropProps},
+	kwBackdrop:     {},
 	"file-selector-button": {status: pseudoRefused,
 		why: "::file-selector-button is not supported: ui has no file input"},
 	"details-content": {status: pseudoRefused,

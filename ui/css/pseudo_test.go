@@ -374,7 +374,7 @@ li, li::marker { padding-left: 4px; }
 func TestPlaceholderSelectionAndBackdropTakeTheirProperties(t *testing.T) {
 	in := attr(el(dom.Input, "in"), "placeholder", "x")
 	dim := attr(el(dom.Input, "dim"), "placeholder", "x")
-	dlg := el(dom.Dialog, "d")
+	dlg := modal("d")
 	root := page(in, dim, dlg)
 	Compute(root, []*Sheet{sheet(t, `
 input { color: #000; }
@@ -388,8 +388,8 @@ input { color: #000; }
 	if st := styleOf(dim); !st.HasPlaceholder || st.PlaceholderColor != fadeColor(hex("#757575"), 0.5) {
 		t.Errorf("opacity alone fades the user agent's colour: %v", st.PlaceholderColor)
 	}
-	if st := styleOf(dlg); st.Backdrop != fadeColor(hex("#00f"), 0.5) {
-		t.Errorf("::backdrop: %v", st.Backdrop)
+	if bd := backdropOf(dlg); bd == nil || bd.Background != hex("#00f") || bd.Opacity != 0.5 {
+		t.Errorf("::backdrop: %+v", bd)
 	}
 }
 

@@ -10,11 +10,12 @@ const (
 	FirstLetter
 	FirstLine
 	Marker
+	Backdrop
 )
 
 func (p Pseudo) String() string {
 	return [...]string{NoPseudo: "", Before: "before", After: "after", FirstLetter: "first-letter",
-		FirstLine: "first-line", Marker: "marker"}[p]
+		FirstLine: "first-line", Marker: "marker", Backdrop: "backdrop"}[p]
 }
 
 // NewGenerated is the node of origin's ::before, ::after, ::first-letter or ::first-line box: a span
@@ -45,14 +46,18 @@ func Origin(n *Node) *Node {
 	return n
 }
 
-// Flow is what layout lays out inside n: its ::before node, its children,
-// its ::after node.
+// Flow is what layout lays out inside n: its ::backdrop node, its ::before
+// node, its children, its ::after node. The backdrop, of an element in the
+// top layer, is laid out against the viewport and painted under n.
 func (n *Node) Flow() []*Node {
-	before, after := n.pipe.Before, n.pipe.After
-	if before == nil && after == nil {
+	backdrop, before, after := n.pipe.Backdrop, n.pipe.Before, n.pipe.After
+	if backdrop == nil && before == nil && after == nil {
 		return n.children
 	}
-	out := make([]*Node, 0, len(n.children)+2)
+	out := make([]*Node, 0, len(n.children)+3)
+	if backdrop != nil {
+		out = append(out, backdrop)
+	}
 	if before != nil {
 		out = append(out, before)
 	}
@@ -65,7 +70,13 @@ func (n *Node) Flow() []*Node {
 
 // SameFlow reports whether flow is n's Flow.
 func (n *Node) SameFlow(flow []*Node) bool {
-	before, after := n.pipe.Before, n.pipe.After
+	backdrop, before, after := n.pipe.Backdrop, n.pipe.Before, n.pipe.After
+	if backdrop != nil {
+		if len(flow) == 0 || flow[0] != backdrop {
+			return false
+		}
+		flow = flow[1:]
+	}
 	if before != nil {
 		if len(flow) == 0 || flow[0] != before {
 			return false

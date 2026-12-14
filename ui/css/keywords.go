@@ -60,6 +60,7 @@ const (
 	kwDecimal       = "decimal"
 	kwFixed         = "fixed"
 	kwMarker        = "marker"
+	kwBackdrop      = "backdrop"
 	kwSelection     = "selection"
 	kwBorderBox     = "border-box"
 	kwContentBox    = "content-box"

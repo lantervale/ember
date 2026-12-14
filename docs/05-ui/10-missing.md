@@ -363,7 +363,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | an anchored box placed in a grid area of its containing block | its anchors are measured from the containing block's padding box, not the grid area |
 | a box anchored to a scrolled anchor | laid out again on the frame the scroll moves its anchor: right, but a layout where Chrome moves it by the scroll |
 | `interestfor`, popover `beforetoggle` that a callback cancels, `showPopover()` and `hidePopover()` as DOM events | not read: no interest invokers, and `Toggled` is told after the change |
-| a popover shown under a transformed or filtered element | laid out in that element as its containing block, where Chrome's top layer lays it out in the viewport |
 | a `position-try-fallbacks` holding a `position-area`, while a transition or an animation moves it | read back as declared, where Chrome writes the value it moves through |
 
 ### Scrolling

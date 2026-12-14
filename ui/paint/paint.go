@@ -394,9 +394,9 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 }
 
 // page paints root's stacking context, then the top layer over it, each
-// modal dialog with its backdrop as a stacking context of its own, free of
-// its ancestors' clips, transforms and opacity. A modal met inside one
-// joins the top layer in its place by order.
+// element of it under its ::backdrop's box, both stacking contexts of their
+// own, free of their ancestors' clips, transforms and opacity. One met
+// inside another joins the top layer in its place by order.
 func (p *painter) page(root *box.Box) {
 	p.context(entry{b: root, at: root.Pos}, 1)
 	for len(p.top) > 0 {
@@ -410,6 +410,9 @@ func (p *painter) page(root *box.Box) {
 		p.top = slices.Delete(p.top, i, i+1)
 		saved := p.s.Transform()
 		p.s.SetTransform(p.base)
+		if bd, ok := backdropOf(e); ok && !p.probing {
+			p.context(bd, 1)
+		}
 		p.context(e, 1)
 		p.s.SetTransform(saved)
 	}
@@ -662,16 +665,9 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 		return
 	}
 	from, gapped := p.stackGap()
-	if p.modal(b) {
+	if p.modal(b) && p.probing {
 		p.use(nil)
-		if p.probing {
-			p.probed(b, p.viewport)
-		} else if st.Backdrop.A > 0 {
-			p.s.Rect(p.viewport, fade(st.Backdrop, alpha))
-		}
-	} else if p.topLayer(b) && st.Backdrop.A > 0 && !p.probing {
-		p.use(nil)
-		p.s.Rect(p.viewport, fade(st.Backdrop, alpha))
+		p.probed(b, p.viewport)
 	}
 	saved, around := p.s.Transform(), e.clip
 	if b.Transformable() && st.Transformed() {
@@ -798,6 +794,8 @@ func skipsContents(b *box.Box) bool {
 func (p *painter) sortChild(ce entry, st *style.Computed, b *box.Box, items bool, own, outer *layers) {
 	c := ce.b
 	switch {
+	case isBackdrop(c):
+		// painted under its element in the top layer, by page
 	case p.topLayer(c):
 		p.top = append(p.top, entry{b: c, at: ce.at})
 	case b.Kind == box.Viewport && c.Kind == box.Element:
@@ -1233,3 +1231,20 @@ func (p *painter) snapScale() float32 {
 }
 
 func fade(c color.Color, alpha float32) color.Color { c.A *= alpha; return c }
+
+// isBackdrop reports whether b is the box of an element's ::backdrop.
+func isBackdrop(b *box.Box) bool {
+	return b.Node != nil && b.Node.Pseudo() == dom.Backdrop
+}
+
+// backdropOf is the entry of the ::backdrop box of e, an element of the
+// top layer, placed as its children are.
+func backdropOf(e entry) (entry, bool) {
+	origin := e.at.Sub(e.b.Scroll)
+	for _, c := range e.b.Children {
+		if isBackdrop(c) {
+			return entry{b: c, at: origin.Add(c.Pos)}, true
+		}
+	}
+	return entry{}, false
+}

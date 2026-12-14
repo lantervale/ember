@@ -519,7 +519,7 @@ func (t *tree) root(n *node, avail spaces) {
 		areaH, areaY = fmax(icb.h-layout.scrollbar.h, 0), -layout.location.y
 	}
 	hoisted, _, _ := t.performOOF(n, candidates, size{areaW, areaH},
-		point{areaX, areaY}, claims{true, true}, st.Overflow, [2]bool{})
+		point{areaX, areaY}, claims{absolute: true, fixed: true, top: true}, st.Overflow, [2]bool{})
 	n.hoisted = append(n.hoisted, hoisted...)
 }
 
