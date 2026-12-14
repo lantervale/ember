@@ -3,7 +3,6 @@
 package ui_test
 
 import (
-	"runtime"
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -158,15 +157,12 @@ func TestPagesLookLikeChrome(t *testing.T) {
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
 			chrome.Shard(t)
-			if c.pkg == "./internal/pages/img-crisp-animated" && runtime.GOOS == "windows" {
-				// Headless Chrome on a Windows runner shoots some runs before
-				// the GIF's first 20 ms frame turns, its virtual time budget
-				// spent before the real time the animation waits for
-				// (docs/05-ui/10-missing.md).
-				t.Skip("Chrome on Windows may shoot the animated GIF still on its first frame")
-			}
 			if why := unlikePinned(c.pkg); why != "" {
 				chrome.UnlikePinned(t, why)
+			}
+			if c.pkg == "./internal/pages/img-crisp-animated" {
+				chrome.WithinAnimated(t, c.pkg, c.w, c.h, c.mean)
+				return
 			}
 			chrome.Within(t, c.pkg, c.w, c.h, c.mean)
 		})
