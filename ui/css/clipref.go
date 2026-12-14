@@ -83,6 +83,7 @@ func clipPathIn(markup, id string) (string, bool) {
 	if !strings.Contains(markup, id) {
 		return "", false
 	}
+	//nolint:gosec // the page's own svg markup: encoding/xml resolves no external entity
 	dec := xml.NewDecoder(strings.NewReader("<svg>" + markup + "</svg>"))
 	dec.Strict = false
 	for {
