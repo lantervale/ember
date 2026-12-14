@@ -38,7 +38,7 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"width: calc(0px - 1 * (min(20%, 20px) - 10px))":                        "calc(0px - (1 * (-10px + min(20%, 20px))))",
 		"width: calc(1px + (0.4 * min(1em, 1px)))":                              "calc(1px + (0.4 * min(1em, 1px)))",
 		"width: min(1px, 2px)":                                                  "calc(1px)",
-		"width: min(1%, 2%)":                                                    "calc(1%)",
+		"width: min(1%, 2%, 3%)":                                                "min(1%, 2%, 3%)",
 		"width: min(1px, 1em)":                                                  "min(1px, 1em)",
 		"width: calc(1in + 1cm)":                                                "calc(133.795px)",
 		"transform: rotate(acos(1))":                                            "rotate(calc(0deg))",
@@ -60,6 +60,8 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"text-indent: min(10% + 30px, 5em + 5%)":                                "min(10% + 30px, 5% + 5em)",
 		"text-indent: calc(1em + max(10% + 20px) + 5% + min(1em + 10%) + 10px)": "calc(25% + 2em + 30px)",
 		"width: max((min(9%, 3px) + 1px) * 2 + 1px, 5em)":                       "max(1px + (2 * (1px + min(9%, 3px))), 5em)",
+		"text-indent: calc(min(1%, 2%) + max(3%, 4%) + 10%)":                    "calc(10% + min(1%, 2%) + max(3%, 4%))",
+		"orphans: calc(pow(2, sign(1em - 18px)))":                               "calc(pow(2, sign(1em - 18px)))",
 		"width: calc(var(--a) + 1px)":                                           "calc(var(--a) + 1px)",
 	}
 	for declaration, want := range cases {

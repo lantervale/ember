@@ -87,7 +87,9 @@ func specifiedMath(c Component) (string, bool) {
 	case calcLeaf:
 		return "calc(" + leafText(root) + ")", true
 	case calcFunction:
-		return calcText(root, true), true
+		if minOrMax(root) || root.name == fnClamp {
+			return calcText(root, true), true // Chrome writes these bare
+		}
 	case calcSumNode, calcProductNode, calcNegate, calcInvert:
 	}
 
@@ -433,8 +435,8 @@ func workedOut(n *calcNode) (*calcNode, bool) {
 		unit, seen = k.unit, true
 		args[i] = k.num
 	}
-	if unit == "%" && !minOrMax(n) && n.name != fnClamp {
-		return nil, false // the others wait for what the percentage is of
+	if unit == "%" {
+		return nil, false // a function of percentages waits for what they are of
 	}
 	if v, ok := trigonometry(n.name, unit, args); ok {
 		return v, true
