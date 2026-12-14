@@ -1022,6 +1022,9 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	if r != nil {
 		var text string
 		var taint bool
+		if ok {
+			v = x.elementMath(v, name)
+		}
 		text, ok, taint = x.registered(r, v, ok)
 		v = nil
 		if ok {

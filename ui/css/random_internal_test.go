@@ -173,3 +173,20 @@ func TestARandomComputesInsideAnyValue(t *testing.T) {
 		assert.Equal(t, c.want, got, "%s: %s", c.name, c.src)
 	}
 }
+
+// A registered custom property works out its random() on the element,
+// keyed to its name; a prefixed alias keys random() to the plain name.
+func TestARandomInARegisteredPropertyAndAnAlias(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `@property --n { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --m { syntax: "<number>"; inherits: false; initial-value: 0; }
+div { --n: random(300, 100); --m: random(0, 300000); z-index: random(0, 300000) }`)
+	n, _ := tr.ComputedValue(d, "--n")
+	assert.Equal(t, "300", n)
+
+	decls, _ := ParseInline("-webkit-animation-delay: random(10s, 30s)", Browser())
+	require.Len(t, decls, 1)
+	assert.Equal(t, "random(element-scoped ua-animation-delay-1, 10s, 30s)", decls[0].Specified())
+	decls, _ = ParseInline("inset-inline-start: random(1px, 2px)", Browser())
+	require.Len(t, decls, 1)
+	assert.Equal(t, "random(element-scoped ua-inset-inline-start-1, 1px, 2px)", decls[0].Specified())
+}

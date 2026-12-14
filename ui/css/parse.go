@@ -1431,7 +1431,11 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 			p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
 			return Declaration{}, false
 		}
-		d.Value = keyRandoms(d.Value, written)
+		keyed := d.Name // its unprefixed name, logical or physical as written
+		if d.logical != "" {
+			keyed = d.logical
+		}
+		d.Value = keyRandoms(d.Value, keyed)
 		if onlyRandom(d.Value) && !randomFits(d.Name, d.Value) {
 			p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
 			return Declaration{}, false
