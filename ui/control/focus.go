@@ -184,15 +184,20 @@ func gaps(from, to geom.Rect, dir geom.Vec2) (float32, float32) {
 }
 
 // Trap keeps the focus within scope, a modal dialog's, moving it to the
-// scope's first target, until Release.
+// scope's first target, until Release. The focus shows there as it showed
+// before: rung after the keys moved it, quiet after a click or with none,
+// as Chrome's :focus-visible follows a script's focus.
 func (f *Focus[K]) Trap(scope int) {
 	k, ok := f.Focused()
-	f.traps, f.before, f.had = append(f.traps, scope), append(f.before, k), append(f.had, ok)
-	if order := f.order(); len(order) > 0 {
-		f.at, f.active = order[0], true
-	} else {
+	f.traps = append(f.traps, scope)
+	f.before = append(f.before, k)
+	f.had = append(f.had, ok)
+	order := f.order()
+	if len(order) == 0 {
 		f.at = -1
+		return
 	}
+	f.at = order[0]
 }
 
 // Release ends the innermost trap, the focus going back where it was.

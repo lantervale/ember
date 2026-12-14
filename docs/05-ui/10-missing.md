@@ -88,6 +88,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| text in one face running across an inline element's edge (`display:<span>block</span>`) | shaped apart on each side, the glyphs after the edge a fraction of a pixel off where Chrome, shaping the run whole, puts them: modal-dialog-display-contents differs from its reference by that alone |
 | `stch` (Syriac's abbreviation mark, Arabic's subtending signs stretched over the digits after them) | the face's stch substitutions applied, its pieces not repeated to the width of what follows, where HarfBuzz repeats them |
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |

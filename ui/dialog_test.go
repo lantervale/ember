@@ -266,3 +266,27 @@ func TestTheKeyHeldWhenAModalOpensActsOnlyOnceReleased(t *testing.T) {
 		assert.Len(t, append(l.submits, make([]ui.Submitted, len(l.closed))...), 1, "a new Enter acts, field %v", field)
 	}
 }
+
+// TestAModalShownAfterAClickFocusesItselfQuietly shows a modal dialog with
+// no controls when nothing held the focus, then again after a click on a
+// button: the dialog takes the focus without a ring both times, as Chrome,
+// which rings it only once the keys have moved the focus.
+func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
+	outside := ui.Button(ui.Text("Outside"))
+	dlg := ui.Dialog(ui.P(ui.Text("Dialog1")))
+	l := liveDoc(t, outside, dlg)
+	l.frames(1)
+
+	l.doc.ShowModal(dlg)
+	l.frames(2)
+	assert.True(t, l.doc.Focused(dlg), "the dialog itself, nothing focused before")
+	assert.False(t, dlg.State().Has(dom.FocusVisible), "no ring, nothing focused before")
+
+	l.doc.Close(dlg, "")
+	l.frames(1)
+	l.clickAt(outside)
+	l.doc.ShowModal(dlg)
+	l.frames(2)
+	assert.True(t, l.doc.Focused(dlg), "the dialog itself, after a click")
+	assert.False(t, dlg.State().Has(dom.FocusVisible), "no ring after a click")
+}
