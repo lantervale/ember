@@ -396,11 +396,11 @@ func randomArgSpecified(name string, arg []Component) string {
 }
 
 // randomLiteral is random() c, keyed fixed on the element, as the value
-// it works out to where nothing is left to resolve: an integer, a
-// length in px, an angle in deg or a time in s, any other number in
-// calc(); false where it reads a percentage or a relative unit, or is
+// it works out to where nothing is left to resolve: a number, in calc()
+// where wrap and it is no integer, a length in px, an angle in deg or a
+// time in s; false where it reads a percentage or a relative unit, or is
 // not finite, left to the math that takes it.
-func (x *ctx) randomLiteral(c Component) (Component, bool) {
+func (x *ctx) randomLiteral(c Component, wrap bool) (Component, bool) {
 	parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma })
 	for i := 1; i < len(parts); i++ {
 		// lengths in em, rem or the viewport's units worked out, so
@@ -427,6 +427,9 @@ func (x *ctx) randomLiteral(c Component) (Component, bool) {
 			return Component{Token: Token{Kind: Number, Num: v, Int: true, Text: strconv.FormatFloat(v, 'f', -1, 64)}}, true
 		}
 		n := Component{Token: Token{Kind: Number, Num: v, Text: strconv.FormatFloat(v, 'g', -1, 64)}}
+		if !wrap {
+			return n, true
+		}
 		return Component{Token: Token{Kind: Function, Text: fnCalc}, Args: []Component{n}}, true
 	case typeLength:
 		unit = "px"

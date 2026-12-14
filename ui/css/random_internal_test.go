@@ -289,3 +289,14 @@ func TestARandomOfPercentagesInAColourIsWorkedOut(t *testing.T) {
 	got, _ := tr.ComputedValue(d, "background-color")
 	assert.Equal(t, "#e1d7004d", got) // rgba(225, 215, 0, 0.3)
 }
+
+// A random() worked out to a number stands as one where the grammar
+// takes no math, and in calc() where it takes an integer.
+func TestARandomNumberStandsWhereTheGrammarTakesIt(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `div { font-variation-settings: "wght" random(fixed 0.5, 100, 101);
+  animation-iteration-count: random(fixed 0.5, 1, 2); z-index: random(fixed 0.5, 1, 2) }`)
+	of := func(p string) string { v, _ := tr.ComputedValue(d, p); return v }
+	assert.Equal(t, `"wght" 100.5`, of("font-variation-settings"))
+	assert.Equal(t, "1.5", of("animation-iteration-count"))
+	assert.Equal(t, "2", of("z-index"))
+}

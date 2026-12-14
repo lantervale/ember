@@ -440,6 +440,9 @@ type ctx struct {
 	// randomAt counts the random()s the declaration's if() conditions
 	// read.
 	randomAt int
+	// wrapNumbers has a random() worked out to a number other than an
+	// integer written in calc(), for a grammar of integers.
+	wrapNumbers bool
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures

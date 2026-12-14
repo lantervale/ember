@@ -290,6 +290,14 @@ func (x *ctx) elementMath(v []Component, prop string) []Component {
 	copy(out, v)
 	at := 0
 	x.rewriteMath(out, prop, &at)
+	if _, known := properties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
+		// a grammar of integers takes a number worked out in calc()
+		copy(out, v)
+		at = 0
+		x.wrapNumbers = true
+		x.rewriteMath(out, prop, &at)
+		x.wrapNumbers = false
+	}
 	if colored[prop] || prop == propFontPalette {
 		// a colour's percentages are worked out
 		return percentLiterals(out, true)
@@ -337,7 +345,7 @@ func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
 			x.rewriteMath(c.Args, prop, at)
 		}
 		if isFn(*c, fnRandom) {
-			if v, ok := x.randomLiteral(*c); ok {
+			if v, ok := x.randomLiteral(*c, x.wrapNumbers); ok {
 				*c = v
 			}
 		}
