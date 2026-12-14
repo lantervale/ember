@@ -91,7 +91,7 @@ func hints(n *dom.Node) []Declaration {
 	case dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr:
 		add("background-color", hintedColor(attr("bgcolor")))
 		add("background-image", hintedImage(attr("background")))
-		add("text-align", hintedAlign(attr("align")))
+		add(propTextAlign, hintedAlign(attr("align")))
 		add("vertical-align", hintedCellAlign(attr("valign")))
 		add(propHeight, hintedRowHeight(n))
 		if n.Tag() != dom.Tr && tableRules(tableOf(n)) == rulesGroups {
@@ -102,7 +102,7 @@ func hints(n *dom.Node) []Declaration {
 		add(propWidth, hintedSize(attr("width"), false))
 		add("background-color", hintedColor(attr("bgcolor")))
 		add("background-image", hintedImage(attr("background")))
-		add("text-align", hintedAlign(attr("align")))
+		add(propTextAlign, hintedAlign(attr("align")))
 		add("vertical-align", hintedCellAlign(attr("valign")))
 		if n.Tag() == dom.Colgroup && tableRules(tableOf(n)) == rulesGroups {
 			add("border-left", "1px solid")
@@ -113,7 +113,7 @@ func hints(n *dom.Node) []Declaration {
 		add(propHeight, hintedSize(attr("height"), false))
 		add("background-color", hintedColor(attr("bgcolor")))
 		add("background-image", hintedImage(attr("background")))
-		add("text-align", hintedAlign(attr("align")))
+		add(propTextAlign, hintedAlign(attr("align")))
 		if _, ok := n.Attr("nowrap"); ok {
 			add("white-space", "nowrap")
 		}
@@ -137,7 +137,7 @@ func hints(n *dom.Node) []Declaration {
 		add("font-family", hintedFamily(attr("face")))
 		add("color", hintedColor(attr("color")))
 	case dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
-		add("text-align", hintedAlign(attr("align")))
+		add(propTextAlign, hintedAlign(attr("align")))
 	case dom.Ol:
 		add(propListStyleType, hintedListType(attr("type"), true, false))
 	case dom.Ul:

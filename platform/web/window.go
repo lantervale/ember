@@ -114,6 +114,7 @@ func (c *canvas) SetAspectRatio(_, _ int)      {}
 func (c *canvas) Maximize()                    {}
 func (c *canvas) Minimize()                    {}
 func (c *canvas) Restore()                     {}
+func (c *canvas) Raise()                       {}
 func (c *canvas) SetIcon(_ []image.Image)      {}
 func (c *canvas) StartDrag()                   {}
 func (c *canvas) DoubleClickTitleBar()         {}

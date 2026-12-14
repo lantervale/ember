@@ -2402,21 +2402,10 @@ var props = func() map[string]prop {
 				}
 				return 100
 			}, numbers(0, math.MaxFloat32)),
-		"font-synthesis": field(func(c *style.Computed) *style.FontSynthesis { return &c.Font.Synthesis },
-			func(_ *ctx, v []Component) style.FontSynthesis {
-				no := style.NoSyntheticBold | style.NoSyntheticItalic | style.NoSyntheticSmallCaps
-				for _, c := range v {
-					switch {
-					case isWord(c, "weight"):
-						no &^= style.NoSyntheticBold
-					case isWord(c, fnStyle):
-						no &^= style.NoSyntheticItalic
-					case isWord(c, "small-caps"):
-						no &^= style.NoSyntheticSmallCaps
-					}
-				}
-				return no
-			}, flips[style.FontSynthesis]()),
+		propSynthWeight:    synthesisProp(propSynthWeight),
+		propSynthStyle:     synthesisProp(propSynthStyle),
+		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
+		propSynthPosition:  synthesisProp(propSynthPosition),
 		propFontVariations: field(func(c *style.Computed) *[]style.FontVariation { return &c.Font.Variations },
 			func(_ *ctx, v []Component) []style.FontVariation {
 				out, _ := fontVariations(v)

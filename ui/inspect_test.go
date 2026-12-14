@@ -193,6 +193,35 @@ func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
 	assert.False(t, ok)
 }
 
+func TestTheComputedValueBeforeLayoutKeepsWhatLayoutWouldResolve(t *testing.T) {
+	anchor := ui.Div(ui.Style("anchor-name: --a; width: 50px; height: 50px"))
+	placed := ui.Div(ui.Style("position: absolute; position-anchor: --a; position-area: bottom; width: 20px"))
+	moved := ui.Div(ui.Style("width: 200px; height: 100px; margin-left: 10%; transform: translate(50%, 10%)"))
+	d := ui.NewDocument()
+	d.Body().Append(anchor, placed, moved)
+	d.Layout(geom.V2(800, 600))
+
+	transform, _ := d.ComputedValueBeforeLayout(moved, "transform")
+	margin, _ := d.ComputedValueBeforeLayout(moved, "margin-left")
+	top, _ := d.ComputedValueBeforeLayout(placed, "top")
+	resolved, _ := d.ComputedValue(moved, "transform")
+
+	assert.Equal(t, "translate(50%, 10%)", transform)
+	assert.Equal(t, "10%", margin)
+	assert.Equal(t, "auto", top)
+	assert.Equal(t, "matrix(1, 0, 0, 1, 100, 10)", resolved, "ComputedValue resolves it")
+}
+
+func TestTheComputedValueBeforeLayoutOfWhatIsNoPropertyIsFalse(t *testing.T) {
+	doc, one, _ := inspected(t)
+
+	_, named := doc.ComputedValueBeforeLayout(one, "no-such-property")
+	_, styled := doc.ComputedValueBeforeLayout(ui.Div(), "display")
+
+	assert.False(t, named)
+	assert.False(t, styled)
+}
+
 func TestAVendorsNameOfAPropertyReadsThePlainOnesComputedValue(t *testing.T) {
 	box := ui.Div(ui.Style("appearance: none"))
 	d := ui.NewDocument(ui.BrowserSheets())

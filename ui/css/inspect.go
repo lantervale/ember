@@ -493,8 +493,21 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 
 	out, inherited := valuesOf(x, casc, names)
 	t.inherit(n, inherited, out)
+	if pseudo == kwMarker {
+		for name, text := range markerFixed {
+			if _, asked := out[name]; asked {
+				out[name] = cascadedValue{text: text}
+			}
+		}
+	}
 	return out
 }
+
+// markerFixed are the values a ::marker computes to whatever its list
+// item's: Chrome neither inherits them nor lets a rule set them.
+//
+//nolint:gochecknoglobals // lookup table
+var markerFixed = map[string]string{propTextIndent: zeroPx, propTextAlign: kwStart}
 
 // valuesOf is the value of each of names that casc's declarations give
 // the style x computes, and the names of those that inherit instead.

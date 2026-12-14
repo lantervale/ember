@@ -181,7 +181,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 ### Text properties
 
-- `font-family` `font-size` `font-weight` `font-style` `font-stretch` `font-synthesis` `font-variation-settings` `font-palette` and the `font` shorthand
+- `font-family` `font-size` `font-weight` `font-style` `font-stretch` `font-synthesis` (and its longhands `font-synthesis-weight`, `-style`, `-small-caps`, `-position`) `font-variation-settings` `font-palette` and the `font` shorthand
 - `line-height`
 - `letter-spacing` (a length or a percentage of the font size, after each grapheme cluster, but none in a run of a cursive script, Arabic, Syriac, Mongolian, N'Ko, Mandaic, Phags-pa or Hanifi Rohingya, whose letters, digits and punctuation stay joined and only spaces are spaced, as Chrome, [decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md))
 - `font-variant` and its longhands `-caps`
@@ -470,7 +470,7 @@ A line's height and its baseline are Chrome's to the layout unit, at every size 
 
 An `@font-face` says more of its face than its family, weight, style and `unicode-range`, as in Chrome ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)): `font-stretch` (one width or a variable font's range) chooses among a family's faces by `font-stretch`, before style and weight; `size-adjust` scales its glyphs, advances and metrics; `ascent-override`, `descent-override` and `line-gap-override` set its metrics as a percentage of the font size; `font-feature-settings` shapes its text with those features ([below](#opentype-features)).
 
-- Where a family has no bold (600 and up) or no italic, its face is made bold or slanted as Chrome makes it up, its advances kept, unless `font-synthesis` leaves out `weight` or `style`; without `small-caps` the small capitals `font-variant-caps` asks for are drawn as the letters are.
+- Where a family has no bold (600 and up) or no italic, its face is made bold or slanted as Chrome makes it up, its advances kept, unless `font-synthesis` leaves out `weight` or `style` (`oblique-only` makes up an oblique, never an italic); without `small-caps` the small capitals `font-variant-caps` asks for are drawn as the letters are.
 - A variable font is drawn at the instance its text asks for ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)): `font-weight` on its `wght` axis and `font-stretch` on `wdth`, each kept within the face's `font-weight` and `font-stretch` (the font's own axes when the face gives none, or `auto`), then `font-variation-settings` (`"wght" 650, "wdth" 75`) on any axis it has; a face fixed at one weight is made bold past 600 as a static one.
 - `font-display` sets how its text shows while its file is on its way ([fonts that aren't files](01-document.md#fonts-that-arent-files)).
 - A colour font draws its glyphs in colour, as Chrome ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)): `COLR` layers and paint graphs (gradients, transforms, composites), `sbix` and `CBDT` bitmaps (Apple's and Noto's emoji); the text's colour stands for the font's foreground entry, and a stroke leaves the glyphs as they are.
@@ -785,7 +785,7 @@ An absolutely or fixed positioned box can be placed against another element, its
 
 When the box's margin box overflows the inset-modified containing block, `position-try-fallbacks` tries the next option, in order, and the box takes the first that fits, else its own style: `flip-block`, `flip-inline` and `flip-start` (and `flip-x`, `flip-y`) mirror its insets, margins, sizes, alignment and the sides its `anchor()`s read; `--name` takes the declarations of an `@position-try --name { … }` rule (insets, margins, sizes, self-alignment, `position-anchor` and `position-area`, without `!important`) over its own, flips after it; a `position-area` value takes that area. `position-try-order: most-width` or `most-height` (and `most-inline-size`, `most-block-size`) tries the options with the most room first; `position-try` is the shorthand.
 
-The anchor of a name is the last element of that name laid out before the box: under its containing block, not under the box itself, and not positioned in the same containing block after it. `anchor-scope` (`all` or names) keeps names to an element's subtree. A box follows an anchor a scroller moves, trying its fallbacks again, and `position-visibility` (`anchors-visible`, the default, `no-overflow`, `always`) hides it while its anchor is scrolled or clipped out of sight, or while it overflows. An anchored box can anchor another.
+The anchor of a name is the last element of that name laid out before the box: under its containing block, not under the box itself, and not positioned in the same containing block after it. `anchor-scope` (`all` or names) keeps names to an element's subtree. A box follows an anchor a scroller moves, trying its fallbacks again, and `position-visibility` (`anchor-visible`, the default, `no-overflow`, `always`) hides it while its anchor is scrolled or clipped out of sight, or while it overflows. An anchored box can anchor another.
 
 ### Popovers
 

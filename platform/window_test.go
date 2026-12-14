@@ -270,3 +270,20 @@ func TestAWindowIsFocusedUntilItsSystemSaysOtherwise(t *testing.T) {
 		t.Fatal("the backend says it again")
 	}
 }
+
+func (f *fake) Raise() { f.recordf("raise") }
+
+func TestRaiseBringsTheOpenWindowBackAndInFront(t *testing.T) {
+	w := NewWindow()
+	w.Raise()
+	f := &fake{}
+	w.Attach(f)
+	w.Minimize()
+	w.Raise()
+	if w.Minimized() {
+		t.Fatal("a window raised is back from the Dock")
+	}
+	if want := []string{"minimize", "raise"}; fmt.Sprint(f.calls) != fmt.Sprint(want) {
+		t.Fatalf("calls %q, want %q: a closed window raises nothing", f.calls, want)
+	}
+}

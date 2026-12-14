@@ -33,6 +33,7 @@ func (*titleBar) SetAspectRatio(int, int)          {}
 func (*titleBar) Maximize()                        {}
 func (*titleBar) Minimize()                        {}
 func (*titleBar) Restore()                         {}
+func (*titleBar) Raise()                           {}
 func (*titleBar) SetFullscreen(bool)               {}
 func (*titleBar) SetIcon([]image.Image)            {}
 func (*titleBar) ScreenCursor() (float64, float64) { return 0, 0 }

@@ -64,6 +64,15 @@ func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 	return d.trans.ComputedValue(n, name)
 }
 
+// ComputedValueBeforeLayout is ComputedValue as the cascade computes it,
+// before layout resolves it: a transform's functions with their
+// percentages, an inset auto under position-area, a margin's
+// percentage, as Typed OM's computedStyleMap reads them.
+func (d *Document) ComputedValueBeforeLayout(n *Node, name string) (string, bool) {
+	d.restyleFor(n)
+	return d.trans.ComputedValue(n, name)
+}
+
 // resolvedValue is the property name of n as layout resolves it, false
 // where its computed value stands: the grid tracks, transform, insets,
 // origins, and percentage margins and paddings of an element laid out.

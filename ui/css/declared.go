@@ -226,6 +226,9 @@ func specifiedComponent(name string, c Component) string {
 		if written, ok := specifiedMath(c); ok {
 			return written
 		}
+		if written, ok := specifiedRelative(name, c); ok {
+			return written
+		}
 		fn := strings.ToLower(c.Text)
 		if legacyColorFunction(fn) && !fromCurrentColor(c) {
 			if written, ok := specifiedDeferred(c); ok {
