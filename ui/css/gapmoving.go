@@ -2,13 +2,13 @@ package css
 
 import "github.com/lantervale/ember/ui/internal/style"
 
-// row-gap and column-gap, written from the style they show while a
-// transition or an animation moves or flips them: normal, held as auto,
-// written as normal.
+// row-gap and column-gap, written from the style they compute to, moving
+// or still: normal, held as auto, written as normal, and a calculation of
+// lengths as its px, never under 0.
 
 var (
-	_ = writes("row-gap", gapText(rowGapOf), whileMoving)
-	_ = writes("column-gap", gapText(columnGapOf), whileMoving)
+	_ = writes("row-gap", gapText(rowGapOf), always)
+	_ = writes("column-gap", gapText(columnGapOf), always)
 )
 
 func rowGapOf(s *style.Computed) style.Length { return s.Gap.Height }
@@ -22,6 +22,6 @@ func gapText(get func(s *style.Computed) style.Length) func(s *style.Computed) s
 		if gap.Kind == style.Auto {
 			return kwNormal
 		}
-		return lengthValue(gap)
+		return nonNegativeLengthValue(gap)
 	}
 }
