@@ -255,8 +255,14 @@ func (b *Box) Append(children ...*Box) {
 // its lines in Fragments, nor a ruby's or one of its parts', as Chrome
 // draws them.
 func (b *Box) Transformable() bool {
-	if b.Kind != Element || b.Style != nil && b.Style.Ruby != style.NoRubyPart {
+	if b.Kind != Element {
 		return false
+	}
+	if b.Style != nil {
+		part := b.Style.Ruby
+		if part != style.NoRubyPart {
+			return false
+		}
 	}
 	inline := len(b.Fragments) > 0 && !b.Broken
 

@@ -2060,11 +2060,15 @@ var displays = map[string]style.Display{
 	"table-header-group": style.Block, "table-footer-group": style.Block, "table-column": style.Block,
 	"table-column-group": style.Block, "table-caption": style.Block,
 	"-webkit-box": style.FlexDisplay, "-webkit-inline-box": style.InlineFlex,
-	kwRuby: style.Inline, "ruby-text": style.Block,
+	kwRuby:      style.Inline,
+	"ruby-text": style.Block,
 }
 
 //nolint:gochecknoglobals // lookup table
-var rubyParts = map[string]style.RubyPart{kwRuby: style.RubyRoot, "ruby-text": style.RubyText}
+var rubyParts = map[string]style.RubyPart{
+	kwRuby:      style.RubyRoot,
+	"ruby-text": style.RubyText,
+}
 
 //nolint:gochecknoglobals // lookup table
 var tableParts = map[string]style.TablePart{

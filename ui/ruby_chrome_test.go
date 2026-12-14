@@ -22,26 +22,98 @@ import (
 // of the line before (docs/05-ui/10-missing.md).
 func TestARubyStandsItsAnnotationsOverItsBasesAsChromes(t *testing.T) {
 	d := ui.NewDocument(ui.CSS(`
-body { margin: 0; padding: 8px; font-size: 20px; }
-div { width: 400px; }
-.r { display: ruby; }
-.t { display: ruby-text; font-size: 50%; }
-.under { ruby-position: under; }
-.tall { line-height: 40px; }
-.short { line-height: 20px; }
+body {
+  margin: 0;
+  padding: 8px;
+  font-size: 20px;
+}
+
+div {
+  width: 400px;
+}
+
+.r {
+  display: ruby;
+}
+
+.t {
+  display: ruby-text;
+  font-size: 50%;
+}
+
+.under {
+  ruby-position: under;
+}
+
+.tall {
+  line-height: 40px;
+}
+
+.short {
+  line-height: 20px;
+}
 `))
-	r := func(kids ...ui.Arg) *ui.Node { return ui.Span(append([]ui.Arg{ui.Class("r")}, kids...)...) }
-	rt := func(text string) *ui.Node { return ui.Span(ui.Class("t"), ui.Text(text)) }
+	// pair is a ruby of one base and its annotation.
+	pair := func(base, annotation string) *ui.Node {
+		rt := ui.Span(
+			ui.Class("t"),
+			ui.Text(annotation),
+		)
+
+		return ui.Span(
+			ui.Class("r"),
+			ui.Text(base),
+			rt,
+		)
+	}
+	rt := func(text string) *ui.Node {
+		return ui.Span(
+			ui.Class("t"),
+			ui.Text(text),
+		)
+	}
+	pairs := ui.Span(
+		ui.Class("r"),
+		ui.Text("one"),
+		rt("1"),
+		ui.Text("two"),
+		rt("2"),
+		ui.Text("three"),
+		rt("3"),
+	)
+	alone := ui.Span(
+		ui.Class("r"),
+		ui.Text("alone"),
+	)
+
 	d.Body().Append(
-		ui.Div(ui.Text("before "), r(ui.Text("base"), rt("ann")), ui.Text(" after")),
-		ui.Div(r(ui.Text("wide base"), rt("ann"))),
-		ui.Div(ui.Class("short"), r(ui.Text("base"), rt("ann")), ui.Text(" taller")),
-		ui.Div(r(ui.Text("one"), rt("1"), ui.Text("two"), rt("2"), ui.Text("three"), rt("3"))),
-		ui.Div(r(ui.Text("alone"))),
-		ui.Div(ui.Class("under"), r(ui.Text("base"), rt("under")), ui.Text(" after")),
-		ui.Div(ui.Class("tall"), r(ui.Text("base"), rt("ann")), ui.Text(" held by the leading")),
+		ui.Div(
+			ui.Text("before "),
+			pair("base", "ann"),
+			ui.Text(" after"),
+		),
+		ui.Div(pair("wide base", "ann")),
+		ui.Div(
+			ui.Class("short"),
+			pair("base", "ann"),
+			ui.Text(" taller"),
+		),
+		ui.Div(pairs),
+		ui.Div(alone),
+		ui.Div(
+			ui.Class("under"),
+			pair("base", "under"),
+			ui.Text(" after"),
+		),
+		ui.Div(
+			ui.Class("tall"),
+			pair("base", "ann"),
+			ui.Text(" held by the leading"),
+		),
 		ui.Div(ui.Text("plain line")),
 	)
-	rep := chrome.MatchScaled(t, d, geom.V2(500, 400), 1)
+	size := geom.V2(500, 400)
+	rep := chrome.MatchScaled(t, d, size, 1)
+
 	t.Logf("%d boxes, max delta %.3f pt", rep.Boxes, rep.MaxDelta)
 }
