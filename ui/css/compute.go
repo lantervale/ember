@@ -2740,12 +2740,12 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) style.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{X: at, FromRight: end}
-			}, repeatable(positions, style.TopLeft)),
+			}, repeatable(positions, xStart)),
 		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsY },
 			func(x *ctx, v []Component) style.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{Y: at, FromBottom: end}
-			}, repeatable(positions, style.TopLeft)),
+			}, repeatable(positions, yStart)),
 		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskOrigins },
 			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
 		"mask-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskClips },
