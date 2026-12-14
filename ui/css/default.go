@@ -136,10 +136,26 @@ fieldset { display: flow-root; }
 fieldset > legend { width: fit-content; }
 legend { padding-inline: 2px; }
 mark { background-color: Mark; color: MarkText; }
-ruby { display: ruby; }
-rt, rtc { display: ruby-text; font-size: 50%; line-height: normal; }
-rtc > rt { font-size: 100%; }
-rp { display: none; }
+
+ruby {
+  display: ruby;
+}
+
+rt,
+rtc {
+  display: ruby-text;
+  font-size: 50%;
+  line-height: normal;
+}
+
+rtc > rt {
+  font-size: 100%;
+}
+
+rp {
+  display: none;
+}
+
 a:link { color: LinkText; cursor: pointer; text-decoration: underline; }
 u, ins { text-decoration: underline; }
 s, del { text-decoration: line-through; }

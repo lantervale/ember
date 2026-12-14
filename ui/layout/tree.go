@@ -1128,7 +1128,7 @@ func holdsBlock(e *dom.Node) bool {
 				return true
 			}
 		case partOf(c) != style.NoTablePart:
-		case styleOf(e).Ruby == style.RubyRoot && annotates(c):
+		case inRuby(e, c):
 		case inFlowBlock(c) || cutByBlocks(c):
 			return true
 		}

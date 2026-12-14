@@ -105,13 +105,17 @@ func (d *Document) quietNow(c *twod.Canvas, animating bool) bool {
 // inked is d's tree for a paint or a hit test, its boxes' ink to work out
 // again (box.Tree.Inked) when css styled an element since it last was:
 // shadows, outlines and transforms change it and ask for no layout. A
-// transition moving them does too (Draw).
+// transition moving them does too (Draw). It is marked with no top layer
+// while no modal dialog nor popover is open, so paint walks it for none.
 func (d *Document) inked() *box.Tree {
 	if n := d.trans.Restyled(); n != d.replay.restyled {
 		d.replay.restyled = n
 		if d.tree != nil {
 			d.tree.Inked = false
 		}
+	}
+	if d.tree != nil {
+		d.tree.NoTopLayer = len(d.modals) == 0 && len(d.openPopovers) == 0
 	}
 	return d.tree
 }

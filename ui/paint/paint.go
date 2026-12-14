@@ -383,7 +383,7 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 		p.paged = true
 	}
 	p.canvasBackground(t.Root)
-	p.page(t.Root)
+	p.page(t)
 	p.use(nil)
 	if grouped {
 		p.pictures--
@@ -395,10 +395,17 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 
 // page paints root's stacking context, then the top layer over it, each
 // element of it under its ::backdrop's box, both stacking contexts of their
-// own, free of their ancestors' clips, transforms and opacity. One met
-// inside another joins the top layer in its place by order.
-func (p *painter) page(root *box.Box) {
-	p.context(entry{b: root, at: root.Pos}, 1)
+// own, free of their ancestors' clips, transforms and opacity, gathered
+// before any paints, so their order is the top layer's whatever the tree
+// holds and whatever an ancestor hides. A tree the Document marks with no
+// top layer is not walked for one.
+func (p *painter) page(t *box.Tree) {
+	root := t.Root
+	start := entry{b: root, at: root.Pos}
+	if !t.NoTopLayer {
+		p.gatherTop(start)
+	}
+	p.context(start, 1)
 	for len(p.top) > 0 {
 		i := 0
 		for j := range p.top {
@@ -794,10 +801,8 @@ func skipsContents(b *box.Box) bool {
 func (p *painter) sortChild(ce entry, st *style.Computed, b *box.Box, items bool, own, outer *layers) {
 	c := ce.b
 	switch {
-	case isBackdrop(c):
-		// painted under its element in the top layer, by page
-	case p.topLayer(c):
-		p.top = append(p.top, entry{b: c, at: ce.at})
+	case isBackdrop(c), p.topLayer(c):
+		// painted in the top layer, by page
 	case b.Kind == box.Viewport && c.Kind == box.Element:
 		// the root element makes the root stacking context, under its viewport
 		outer.positioned = append(outer.positioned, ce)
@@ -1247,4 +1252,17 @@ func backdropOf(e entry) (entry, bool) {
 		}
 	}
 	return entry{}, false
+}
+
+// gatherTop puts every box of the top layer under e into p.top, placed as
+// collect places children, whatever its ancestors paint.
+func (p *painter) gatherTop(e entry) {
+	origin := e.at.Sub(e.b.Scroll)
+	for _, c := range e.b.Children {
+		ce := entry{b: c, at: origin.Add(c.Pos)}
+		if !isBackdrop(c) && p.topLayer(c) {
+			p.top = append(p.top, ce)
+		}
+		p.gatherTop(ce)
+	}
 }

@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -45,23 +44,52 @@ func pairsOf(children ...*dom.Node) [][2]string {
 		if p.annotation != nil {
 			ann = p.annotation.Children()[0].Text()
 		}
-		out = append(out, [2]string{base, ann})
+		pair := [2]string{base, ann}
+		out = append(out, pair)
 	}
+
 	return out
 }
 
 func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
-	rt := func(s string) *dom.Node { return el(dom.Rt, rubyPart(style.RubyText), text(s)) }
-	rb := func(s string) *dom.Node { return el(dom.Rb, nil, text(s)) }
-
-	assert.Equal(t, [][2]string{{"漢", "かん"}, {"字", "じ"}},
-		pairsOf(text("漢"), rt("かん"), text("字"), rt("じ")), "each base before its annotation")
-	assert.Equal(t, [][2]string{{"ab", "A"}, {"", "B"}},
-		pairsOf(rb("a"), rb("b"), rt("A"), rt("B")), "an rb is the content it holds, as in Chrome")
-	assert.Equal(t, [][2]string{{"a", "A"}, {"b", "-"}},
-		pairsOf(text("a"), rt("A"), text("b")), "a base after the last annotation has none")
-	assert.Equal(t, [][2]string{{" a\n ", "A"}},
-		pairsOf(text(" "), rb("a"), text("\n "), rt("A"), text(" ")),
-		"white space alone makes no base; round a base it stays, its line dropping it at its ends")
-	require.Equal(t, [][2]string{{"x y", "X"}}, pairsOf(text("x y"), rt("X")), "the spaces of a base are its own")
+	rt := func(s string) *dom.Node {
+		return el(dom.Rt, rubyPart(style.RubyText), text(s))
+	}
+	rb := func(s string) *dom.Node {
+		return el(dom.Rb, nil, text(s))
+	}
+	for _, c := range []struct {
+		name     string
+		children []*dom.Node
+		want     [][2]string
+	}{
+		{
+			name:     "each base before its annotation",
+			children: []*dom.Node{text("漢"), rt("かん"), text("字"), rt("じ")},
+			want:     [][2]string{{"漢", "かん"}, {"字", "じ"}},
+		},
+		{
+			name:     "an rb is the content it holds, as in Chrome",
+			children: []*dom.Node{rb("a"), rb("b"), rt("A"), rt("B")},
+			want:     [][2]string{{"ab", "A"}, {"", "B"}},
+		},
+		{
+			name:     "a base after the last annotation has none",
+			children: []*dom.Node{text("a"), rt("A"), text("b")},
+			want:     [][2]string{{"a", "A"}, {"b", "-"}},
+		},
+		{
+			name:     "white space alone makes no base; round a base it stays, its line dropping it at its ends",
+			children: []*dom.Node{text(" "), rb("a"), text("\n "), rt("A"), text(" ")},
+			want:     [][2]string{{" a\n ", "A"}},
+		},
+		{
+			name:     "the spaces of a base are its own",
+			children: []*dom.Node{text("x y"), rt("X")},
+			want:     [][2]string{{"x y", "X"}},
+		},
+	} {
+		got := pairsOf(c.children...)
+		assert.Equal(t, c.want, got, c.name)
+	}
 }

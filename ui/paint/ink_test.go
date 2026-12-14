@@ -236,11 +236,13 @@ func BenchmarkInk(b *testing.B) {
 }
 
 // BenchmarkLongPagePaint paints a page of 27,000 boxes scrolled to its
-// middle, skipping the boxes out of view and walking every one.
+// middle, skipping the boxes out of view and walking every one, with no
+// top layer, as the Document marks such a page.
 func BenchmarkLongPagePaint(b *testing.B) {
 	for name, whole := range map[string]bool{"culled": false, "whole": true} {
 		b.Run(name, func(b *testing.B) {
 			tr, _ := longPage(3000, 150000)
+			tr.NoTopLayer = true
 			r := &tally{xf: geom.Identity2D()}
 			b.ReportAllocs()
 			for b.Loop() {
@@ -256,6 +258,7 @@ func BenchmarkLongPageHitTest(b *testing.B) {
 	for name, whole := range map[string]bool{"culled": false, "whole": true} {
 		b.Run(name, func(b *testing.B) {
 			tr, _ := longPage(3000, 150000)
+			tr.NoTopLayer = true
 			b.ReportAllocs()
 			for b.Loop() {
 				hitTest(tr, geom.V2(200, 150), nil, whole)

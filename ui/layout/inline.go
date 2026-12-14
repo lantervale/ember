@@ -1935,11 +1935,16 @@ func (c *inlineContent) unitEnd(i int) int {
 // ruby's columns, as Chrome's.
 func (c *inlineContent) rubyEnd(i int) (int, bool) {
 	p := c.pieces[i]
-	if p.kind != edge || !p.start || c.spans[p.span].st.Ruby != style.RubyRoot {
+	if p.kind != edge || !p.start {
 		return 0, false
 	}
+	part := c.spans[p.span].st.Ruby
+	if part != style.RubyRoot {
+		return 0, false
+	}
+
 	end := i + 1
-	for end < len(c.pieces) && c.pieces[end].kind == edge && c.pieces[end].start {
+	for end < len(c.pieces) && c.edgeAt(end, true) {
 		end++
 	}
 	if end < len(c.pieces) && c.pieces[end].kind == atomic {

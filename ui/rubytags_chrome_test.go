@@ -15,13 +15,57 @@ import (
 // hidden, and two pairs in one ruby, text round them. The width of an rb
 // and of an rtc are ui's own (docs/05-ui/10-missing.md).
 func TestRubyElementsLookAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 0; padding: 8px; font-size: 20px; } div { width: 400px; }`))
-	d.Body().Append(
-		ui.Div(ui.Text("a "), ui.Ruby(ui.Text("one"), ui.Rp(ui.Text("(")), ui.Rt(ui.Text("first")), ui.Rp(ui.Text(")")),
-			ui.Text("two"), ui.Rp(ui.Text("(")), ui.Rt(ui.Text("2nd")), ui.Rp(ui.Text(")"))), ui.Text(" b")),
-		ui.Div(ui.Ruby(ui.Text("base"), ui.Rt(ui.Text("annotation")))),
-		ui.Div(ui.Ruby(ui.Text("under"), ui.Rt(ui.Text("over"))), ui.Text(" text")),
+	d := ui.NewDocument(ui.CSS(`
+body {
+  margin: 0;
+  padding: 8px;
+  font-size: 20px;
+}
+
+div {
+  width: 400px;
+}
+`))
+	// paren is an rp round an annotation.
+	paren := func(text string) *ui.Node {
+		return ui.Rp(ui.Text(text))
+	}
+	rt := func(text string) *ui.Node {
+		return ui.Rt(ui.Text(text))
+	}
+	pairs := ui.Ruby(
+		ui.Text("one"),
+		paren("("),
+		rt("first"),
+		paren(")"),
+		ui.Text("two"),
+		paren("("),
+		rt("2nd"),
+		paren(")"),
 	)
-	rep := chrome.MatchScaled(t, d, geom.V2(500, 300), 1)
+	wide := ui.Ruby(
+		ui.Text("base"),
+		rt("annotation"),
+	)
+	narrow := ui.Ruby(
+		ui.Text("under"),
+		rt("over"),
+	)
+
+	d.Body().Append(
+		ui.Div(
+			ui.Text("a "),
+			pairs,
+			ui.Text(" b"),
+		),
+		ui.Div(wide),
+		ui.Div(
+			narrow,
+			ui.Text(" text"),
+		),
+	)
+	size := geom.V2(500, 300)
+	rep := chrome.MatchScaled(t, d, size, 1)
+
 	t.Logf("%d boxes, max delta %.3f pt", rep.Boxes, rep.MaxDelta)
 }

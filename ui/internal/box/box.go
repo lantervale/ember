@@ -255,8 +255,14 @@ func (b *Box) Append(children ...*Box) {
 // its lines in Fragments, nor a ruby's or one of its parts', as Chrome
 // draws them.
 func (b *Box) Transformable() bool {
-	if b.Kind != Element || b.Style != nil && b.Style.Ruby != style.NoRubyPart {
+	if b.Kind != Element {
 		return false
+	}
+	if b.Style != nil {
+		part := b.Style.Ruby
+		if part != style.NoRubyPart {
+			return false
+		}
 	}
 	inline := len(b.Fragments) > 0 && !b.Broken
 
@@ -310,6 +316,9 @@ type Tree struct {
 	// else changes a box's size, its place or the style it is shown with,
 	// but a scroll, clears it.
 	Inked bool
+	// NoTopLayer is set by the Document while nothing is in the top layer:
+	// paint then never walks the tree looking for its boxes.
+	NoTopLayer bool
 	// Grouped is set with Inked when the page itself is such a group: an
 	// element mixes with, or filters, what the page drew under it.
 	Grouped bool
