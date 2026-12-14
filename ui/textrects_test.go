@@ -1,0 +1,39 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestTheRectanglesOfTextAreItsCharactersOnEachLine(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`body { margin: 8px; font-size: 20px; } div { width: 30px; }`))
+	box := ui.Div(ui.Text("ab cd"))
+	d.Body().Append(box)
+	text := box.Children()[0]
+	d.Layout(geom.V2(200, 200))
+	whole, ok := d.BoxOf(box)
+	require.True(t, ok)
+
+	a := d.TextRects(text, 0, 1)
+	b := d.TextRects(text, 1, 2)
+	require.Len(t, a, 1)
+	require.Len(t, b, 1)
+	assert.InDelta(t, whole.X, a[0].X, 1e-3, "the first character starts the line")
+	assert.InDelta(t, a[0].X+a[0].W, b[0].X, 1e-3, "the next starts where it ends")
+	assert.Positive(t, b[0].W)
+	assert.InDelta(t, whole.Y, b[0].Y, 1e-3)
+
+	both := d.TextRects(text, 1, 4)
+	require.Len(t, both, 2, "a part on each line: \"ab cd\" wraps after its space")
+	assert.Greater(t, both[1].Y, both[0].Y)
+	assert.InDelta(t, whole.X, both[1].X, 1e-3, "the second line's part starts it")
+
+	assert.Empty(t, d.TextRects(text, 2, 2), "no character")
+	out := ui.Div(ui.Text("out"))
+	assert.Empty(t, d.TextRects(out.Children()[0], 0, 1), "a node not in the Document")
+}
