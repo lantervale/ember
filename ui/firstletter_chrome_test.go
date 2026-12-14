@@ -97,3 +97,23 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 		"a pre letter and more": {3, 1, 6},
 	})
 }
+
+// A ::first-letter takes the punctuation before its letter with the
+// typographic spaces between, and the punctuation after it but opening
+// ones and dashes, with the spaces between that separate no words, as
+// Chrome lays them out (css-pseudo's first-letter-punctuation-and-space).
+func TestAFirstLetterTakesThePunctuationAndSpacesChromeTakes(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+body { margin: 8px; font-size: 16px; }
+p { margin: 0 0 4px; float: left; clear: left; }
+p::first-letter { font-size: 40px; color: #a00; }
+`))
+	for _, s := range []string{"_Test", "‿Test", "-Test", "–Test", "(Test", "!Test", "_-(Test",
+		"\" Test", "\" Test", "\" Test", "\" Test", "\"   Test", "T_est", "T)est", "T»est",
+		"T_)«est", "T \"est", "T  \"est", "T-est", "T(est", "T \"est", "T \"est",
+		"T est", "( x", "\" est"} {
+		d.Body().Append(ui.P(ui.Text(s)))
+	}
+	r := chrome.Match(t, d, geom.V2(400, 1200))
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}
