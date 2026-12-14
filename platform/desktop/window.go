@@ -45,6 +45,20 @@ func (n *native) Maximize() { n.h.Maximize() }
 func (n *native) Minimize() { n.h.Iconify() }
 func (n *native) Restore()  { n.h.Restore() }
 
+// Raise restores the window if it is iconified, as GLFW focuses only a
+// window that shows, then focuses it, which on macOS activates the
+// program. A scripted run's window stays where it is: hidden, or a
+// capture's, it never takes the person's keys.
+func (n *native) Raise() {
+	if n.scripted {
+		return
+	}
+	if n.h.GetAttrib(glfw.Iconified) == glfw.True {
+		n.h.Restore()
+	}
+	n.h.Focus()
+}
+
 func (n *native) SetIcon(images []image.Image) { n.h.SetIcon(images) }
 
 // SetFullscreen covers the monitor under the window's centre at its
