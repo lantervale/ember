@@ -144,3 +144,80 @@ func TestABackdropIsABoxOfItsOwnUnderItsElement(t *testing.T) {
 	Paint(r, tree(page), Controls(func(*dom.Node) any { return m }))
 	assert.Len(t, r.of("rect"), 2, "a hidden backdrop draws nothing")
 }
+
+// TestTheTopLayerPaintsWhateverItsAncestorsAre paints a modal dialog
+// opened first, nested in one opened later, under it, and one under a
+// parent of opacity 0 at all: the top layer is in show order, free of its
+// ancestors, as Chrome.
+func TestTheTopLayerPaintsWhateverItsAncestorsAre(t *testing.T) {
+	first := &control.Dialog{}
+	second := &control.Dialog{}
+	hidden := &control.Dialog{}
+	inner := topDialog(50, red)
+	outer := topDialog(100, blue)
+	outer.Append(inner)
+	faded := topDialog(30, green)
+	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
+	first.ShowModal()
+	second.ShowModal()
+	hidden.ShowModal()
+	find := Controls(func(n *dom.Node) any {
+		switch n {
+		case inner.Node:
+			return first
+		case outer.Node:
+			return second
+		case faded.Node:
+			return hidden
+		}
+		return nil
+	})
+
+	r := newRecorder()
+	Paint(r, tree(el(0, 0, 400, 300, nil, outer, parent)), find)
+
+	assert.Equal(t, []color.Color{red, blue, green}, rectColours(r),
+		"the inner dialog, shown first, under the outer one; the faded parent's dialog drawn whole")
+	assert.Equal(t, geom.Rect{X: 210, Y: 10, W: 30, H: 30}, r.of("rect")[2].Rect, "where its box stands")
+}
+
+// TestATreeWithNoTopLayerIsNotWalkedForOne marks a tree with no top layer,
+// as the Document does while no modal dialog nor popover is open: paint
+// looks for none, so a box it would have lifted out stays where it is.
+func TestATreeWithNoTopLayerIsNotWalkedForOne(t *testing.T) {
+	m := &control.Dialog{}
+	m.ShowModal()
+	faded := topDialog(30, green)
+	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
+	page := tree(el(0, 0, 400, 300, nil, parent))
+	find := Controls(func(*dom.Node) any { return m })
+
+	r := newRecorder()
+	Paint(r, page, find)
+	require.Len(t, r.of("rect"), 1, "walked: the dialog lifted out of its faded parent")
+
+	page.NoTopLayer = true
+	r = newRecorder()
+	Paint(r, page, find)
+	assert.Empty(t, r.of("rect"), "not walked: nothing lifted out")
+}
+
+// topDialog is a dialog box of the top layer, size wide and high, in
+// colour c.
+func topDialog(size float32, c color.Color) *box.Box {
+	d := ctl(dom.Dialog, size, size)
+	d.Style.Background = c
+	d.Style.Position = style.FixedPosition
+	d.Style.ZAuto = true
+
+	return d
+}
+
+// rectColours are the colours of the rectangles r drew, in order.
+func rectColours(r *recorder) []color.Color {
+	var out []color.Color
+	for _, o := range r.of("rect") {
+		out = append(out, o.Color)
+	}
+	return out
+}

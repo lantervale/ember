@@ -340,9 +340,8 @@ func scan(t *box.Tree, opts []Option, at geom.Vec2, hitting, whole bool) *painte
 	for _, o := range opts {
 		o(pt)
 	}
-	root := t.Root
-	pt.start(root)
-	pt.page(root)
+	pt.start(t.Root)
+	pt.page(t)
 	pt.use(nil)
 	return pt
 }
