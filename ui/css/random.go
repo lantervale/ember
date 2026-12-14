@@ -351,31 +351,35 @@ func randomSpecified(name string, c Component) string {
 	s, keyed, args := randomParts(c)
 	out := make([]string, 0, len(args)+1)
 	if keyed {
-		if s.fixed != nil {
-			fixed := trim(s.fixed)
-			if len(fixed) == 1 && fixed[0].Kind == Function {
-				out = append(out, kwFixed+" "+specifiedComponent(name, fixed[0]))
-			} else {
-				out = append(out, kwFixed+" "+randomArgSpecified(name, fixed))
-			}
-		} else {
-			var b strings.Builder
-			for _, w := range items(trim(c.Args)) {
-				if w.Kind == Comma {
-					break
-				}
-				if b.Len() > 0 {
-					b.WriteByte(' ')
-				}
-				b.WriteString(identifier(w.Text))
-			}
-			out = append(out, b.String())
-		}
+		out = append(out, randomKeySpecified(name, s, c))
 	}
 	for _, a := range args {
 		out = append(out, randomArgSpecified(name, a))
 	}
 	return strings.ToLower(c.Text) + "(" + strings.Join(out, ", ") + ")"
+}
+
+// randomKeySpecified writes the key s of random() c: fixed and its
+// number, or its words as written.
+func randomKeySpecified(name string, s randomSharing, c Component) string {
+	if s.fixed != nil {
+		fixed := trim(s.fixed)
+		if len(fixed) == 1 && fixed[0].Kind == Function {
+			return kwFixed + " " + specifiedComponent(name, fixed[0])
+		}
+		return kwFixed + " " + randomArgSpecified(name, fixed)
+	}
+	var b strings.Builder
+	for _, w := range items(trim(c.Args)) {
+		if w.Kind == Comma {
+			break
+		}
+		if b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(identifier(w.Text))
+	}
+	return b.String()
 }
 
 // randomArgSpecified writes one of random()'s arguments: a calculation
@@ -416,7 +420,7 @@ func (x *ctx) randomLiteral(c Component) (Component, bool) {
 	if !ok || math.IsNaN(v) || math.IsInf(v, 0) {
 		return Component{}, false
 	}
-	unit := ""
+	var unit string
 	switch d.typ {
 	case typeNumber:
 		if v == math.Trunc(v) && math.Abs(v) < 1<<53 {

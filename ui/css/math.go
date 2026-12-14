@@ -218,19 +218,10 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	if len(parts) < 3 || len(parts) > 4 {
 		return Dim{}, fmt.Errorf("random() takes a key, a minimum, a maximum and a step")
 	}
-	key := trim(parts[0])
-	if len(key) < 2 || !isWord(key[0], kwFixed) {
-		return Dim{}, fmt.Errorf("random() is worked out on the element")
-	}
-	fixed, err := parseCalc(key[1:])
+	n, err := randomFixed(parts[0])
 	if err != nil {
-		return Dim{}, fmt.Errorf("random(): %w", err)
+		return Dim{}, err
 	}
-	n, known := fixed.constant()
-	if !known || fixed.typ != typeNumber {
-		return Dim{}, fmt.Errorf("random()'s key is a number")
-	}
-	n = min(max(n, 0), 1)
 	lo, err := parseCalc(parts[1])
 	if err != nil {
 		return Dim{}, fmt.Errorf("random(): %w", err)
@@ -243,10 +234,6 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	if !ok {
 		return Dim{}, fmt.Errorf("random() takes values of one type, found %s and %s", lo.typ, hi.typ)
 	}
-	span, err := hi.add(lo, -1)
-	if err != nil {
-		return Dim{}, err
-	}
 	var step Dim
 	stepped := len(parts) == 4
 	if stepped {
@@ -257,32 +244,60 @@ func parseRandom(parts [][]Component) (Dim, error) {
 			return Dim{}, fmt.Errorf("random()'s step is a value of its type")
 		}
 	}
-	lv, okL := lo.constant()
-	hv, okH := hi.constant()
-	if lp, hp, ok := percentsOnly(lo, hi); ok {
-		pv := randomValue(n, lp, hp, step, stepped)
+	if lp, hp, pure := percentsOnly(lo, hi); pure {
 		if sp, okS := percentOnly(step); stepped && okS {
-			pv = randomValue(n, lp, hp, dimValue(typeNumber, sp), true)
+			step = dimValue(typeNumber, sp)
 		}
 		out := lo
-		out.Pct = pv
+		out.Pct = randomValue(n, lp, hp, step, stepped)
 		return out, nil
 	}
+	lv, okL := lo.constant()
+	hv, okH := hi.constant()
 	if !okL || !okH {
-		if stepped {
-			sv, okS := step.constant()
-			wv, okW := span.constant()
-			if !okS || !okW {
-				return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
-			}
-			if sv > 0 && !math.IsInf(sv, 1) {
-				steps := math.Floor(wv/sv + 1e-9)
-				return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
-			}
-		}
-		return lo.add(span.scale(n), 1)
+		return randomBetween(n, lo, hi, step, stepped, typ)
 	}
 	return dimValue(typ, randomValue(n, lv, hv, step, stepped)), nil
+}
+
+// randomFixed is the number of random()'s key, fixed n, clamped to
+// 0..1.
+func randomFixed(part []Component) (float64, error) {
+	key := trim(part)
+	if len(key) < 2 || !isWord(key[0], kwFixed) {
+		return 0, fmt.Errorf("random() is worked out on the element")
+	}
+	fixed, err := parseCalc(key[1:])
+	if err != nil {
+		return 0, fmt.Errorf("random(): %w", err)
+	}
+	n, known := fixed.constant()
+	if !known || fixed.typ != typeNumber {
+		return 0, fmt.Errorf("random()'s key is a number")
+	}
+	return min(max(n, 0), 1), nil
+}
+
+// randomBetween is random() at n between lo and hi of which one is not
+// known yet: n of the way, or of the steps that fit there.
+func randomBetween(n float64, lo, hi, step Dim, stepped bool, typ dimType) (Dim, error) {
+	span, err := hi.add(lo, -1)
+	if err != nil {
+		return Dim{}, err
+	}
+	if !stepped {
+		return lo.add(span.scale(n), 1)
+	}
+	sv, okS := step.constant()
+	wv, okW := span.constant()
+	if !okS || !okW {
+		return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
+	}
+	if sv <= 0 || math.IsInf(sv, 1) {
+		return lo.add(span.scale(n), 1)
+	}
+	steps := math.Floor(wv/sv + 1e-9)
+	return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
 }
 
 // percentsOnly are lo's and hi's percentages where each is one alone.

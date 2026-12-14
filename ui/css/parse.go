@@ -1426,20 +1426,8 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnf(name.Pos, "%s", msg)
 		return Declaration{}, false
 	}
-	if !custom && hasRandom(d.Value) {
-		if err := checkRandoms(d.Value); err != nil {
-			p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
-			return Declaration{}, false
-		}
-		keyed := d.Name // its unprefixed name, logical or physical as written
-		if d.logical != "" {
-			keyed = d.logical
-		}
-		d.Value = keyRandoms(d.Value, keyed)
-		if onlyRandom(d.Value) && !randomFits(d.Name, d.Value) {
-			p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
-			return Declaration{}, false
-		}
+	if !custom && !p.keyRandoms(&d) {
+		return Declaration{}, false
 	}
 	if !custom && !hasVar(d.Value) {
 		if err := validate(d.Name, d.Value); err != nil {
@@ -1451,6 +1439,30 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		d.resolve()
 	}
 	return d, true
+}
+
+// keyRandoms checks the random()s of d, a declaration of a property,
+// and gives each the key Chrome writes for it, keyed to the property's
+// unprefixed name, logical or physical as written; false, with a
+// warning, where one is not a random() the property takes.
+func (p *parser) keyRandoms(d *Declaration) bool {
+	if !hasRandom(d.Value) {
+		return true
+	}
+	if err := checkRandoms(d.Value); err != nil {
+		p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
+		return false
+	}
+	keyed := d.Name
+	if d.logical != "" {
+		keyed = d.logical
+	}
+	d.Value = keyRandoms(d.Value, keyed)
+	if onlyRandom(d.Value) && !randomFits(d.Name, d.Value) {
+		p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
+		return false
+	}
+	return true
 }
 
 // vendorProperty reads d, a declaration of a vendor's property in a
