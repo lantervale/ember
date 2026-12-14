@@ -144,3 +144,44 @@ func TestABackdropIsABoxOfItsOwnUnderItsElement(t *testing.T) {
 	Paint(r, tree(page), Controls(func(*dom.Node) any { return m }))
 	assert.Len(t, r.of("rect"), 2, "a hidden backdrop draws nothing")
 }
+
+// TestTheTopLayerPaintsWhateverItsAncestorsAre paints a modal dialog
+// opened first, nested in one opened later, under it, and one under a
+// parent of opacity 0 at all: the top layer is in show order, free of its
+// ancestors, as Chrome.
+func TestTheTopLayerPaintsWhateverItsAncestorsAre(t *testing.T) {
+	first, second, hidden := &control.Dialog{}, &control.Dialog{}, &control.Dialog{}
+	inner := ctl(dom.Dialog, 50, 50)
+	inner.Style.Background, inner.Style.Position, inner.Style.ZAuto = red, style.FixedPosition, true
+	outer := ctl(dom.Dialog, 100, 100)
+	outer.Style.Background, outer.Style.Position, outer.Style.ZAuto = blue, style.FixedPosition, true
+	outer.Append(inner)
+	faded := ctl(dom.Dialog, 30, 30)
+	faded.Style.Background, faded.Style.Position, faded.Style.ZAuto = green, style.FixedPosition, true
+	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
+	first.ShowModal()
+	second.ShowModal()
+	hidden.ShowModal()
+	find := Controls(func(n *dom.Node) any {
+		switch n {
+		case inner.Node:
+			return first
+		case outer.Node:
+			return second
+		case faded.Node:
+			return hidden
+		}
+		return nil
+	})
+
+	r := newRecorder()
+	Paint(r, tree(el(0, 0, 400, 300, nil, outer, parent)), find)
+
+	var order []color.Color
+	for _, o := range r.of("rect") {
+		order = append(order, o.Color)
+	}
+	assert.Equal(t, []color.Color{red, blue, green}, order,
+		"the inner dialog, shown first, under the outer one; the faded parent's dialog drawn whole")
+	assert.Equal(t, geom.Rect{X: 210, Y: 10, W: 30, H: 30}, r.of("rect")[2].Rect, "where its box stands")
+}
