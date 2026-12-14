@@ -44,8 +44,13 @@ func (u *Canvas) keep() *kept {
 }
 
 // surface is the size, in points and pixels, of what the canvas draws on
-// now: the window, or the pass of a camera's Resolution or render texture.
+// now: the picture it draws in, the window, or the pass of a camera's
+// Resolution or render texture.
 func (u *Canvas) surface() (geom.Vec2, geom.Vec2) {
+	if n := len(u.open); n > 0 {
+		p := u.open[n-1].pass
+		return p.Screen, geom.V2(float32(p.Width), float32(p.Height))
+	}
 	if u.pass != nil {
 		return u.pass.Screen, geom.V2(float32(u.pass.Width), float32(u.pass.Height))
 	}
@@ -61,9 +66,20 @@ func (u *Canvas) surface() (geom.Vec2, geom.Vec2) {
 // transparent surface as large as the canvas's, until EndPicture. The
 // transform and modulate carry into it; the clips do not, as the picture
 // is shown under those in place when it is drawn.
-func (u *Canvas) BeginPicture() {
+func (u *Canvas) BeginPicture() { u.BeginScaledPicture(1) }
+
+// BeginScaledPicture begins a picture as BeginPicture does, drawn at f
+// times the pixels of the surface, from 0 to 1, and shown stretched smooth
+// over the same points: a page drawn at a fraction of the cost. The
+// pictures begun in it are drawn at that fraction too. f of 1 or more, or
+// of 0 or less, is BeginPicture.
+func (u *Canvas) BeginScaledPicture(f float32) {
+	if f <= 0 || f > 1 {
+		f = 1
+	}
 	k := u.keep()
 	screen, fb := u.surface()
+	fb = fb.Scale(f)
 	p := k.pass
 	p.List = k.list
 	p.Width, p.Height, p.Screen = max(int(fb.X+0.5), 1), max(int(fb.Y+0.5), 1), screen

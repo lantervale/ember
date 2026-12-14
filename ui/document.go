@@ -32,6 +32,9 @@ type Document struct {
 	costs costs
 	// zoom draws the Document that many times its size (Zoom); 0 is 1.
 	zoom float32
+	// renderScale is the share of its window's pixels the Document is
+	// drawn at, 0 for all of them.
+	renderScale float32
 	// drawn is the World frame d was last drawn in, and fresh whether this
 	// frame is the first after frames it wasn't: keys pressed then were
 	// pressed before it showed, so they are the game's (drawnIn).
@@ -712,12 +715,14 @@ func init() {
 // it: at the window's size, or at c.Size() when an element hosting the
 // document draws it in its own space.
 func (d *Document) Draw(c *twod.Canvas) {
-	d.draw(c)
-	if d.framed == nil {
-		d.drawLists(c)
-	} else {
-		d.showLists()
-	}
+	d.scaled(c, func() {
+		d.draw(c)
+		if d.framed == nil {
+			d.drawLists(c)
+		} else {
+			d.showLists()
+		}
+	})
 	d.remember()
 }
 
@@ -725,7 +730,7 @@ func (d *Document) Draw(c *twod.Canvas) {
 // window d is drawn in, repainting where one changed.
 func (d *Document) window(c *twod.Canvas) {
 	if win := c.Window(); win != nil {
-		d.fonts.SetScale(win.ContentScale() * d.Zoom() * d.outerZoom())
+		d.fonts.SetScale(win.ContentScale() * d.Zoom() * d.outerZoom() * d.pixelScale())
 		if d.inactive != !win.Focused() {
 			d.inactive, d.replay.repaint = !win.Focused(), true
 		}
