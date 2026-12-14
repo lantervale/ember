@@ -130,7 +130,7 @@ var compared = map[string]func(s *style.Computed) string{
 			"-webkit-center"}[s.TextAlign]
 	},
 	"text-transform": func(s *style.Computed) string {
-		return []string{"none", "uppercase", "lowercase", "capitalize"}[s.TextTransform]
+		return s.TextTransform.String()
 	},
 	"white-space": func(s *style.Computed) string {
 		return []string{"normal", "nowrap", "pre", "pre-wrap", "pre-line", "preserve-breaks nowrap", "break-spaces",
