@@ -209,3 +209,27 @@ div { --a: --f(); --b: --f(); --c: --g(); }`)
 	assert.Equal(t, a, b, "one function in two properties")
 	assert.NotEqual(t, a, c, "two functions")
 }
+
+// A random() of percentages a property keeps as percentages computes
+// to random(fixed n, ...) as in Chrome; a registered <percentage> takes
+// the percentage; one of lengths in em is worked out in px.
+func TestARandomOfPercentagesComputesAsChrome(t *testing.T) {
+	for _, c := range []struct{ name, src, prefix, suffix string }{
+		{"translate", "random(10%, 100%)", "random(fixed 0.", ", 10%, 100%)"},
+		{"text-indent", "random(10%, 30%)", "random(fixed 0.", ", 10%, 30%)"},
+		{"border-top-left-radius", "random(10%, 30%)", "random(fixed 0.", ", 10%, 30%)"},
+		{"translate", "random(fixed random(-2, -1), 10%, 100%)", "random(fixed 0, 10%, 100%)", ""},
+		{"translate", "calc(2 * random(10%, 30%))", "calc(2 * random(fixed 0.", ", 10%, 30%))"},
+	} {
+		tr, _, d, _ := animationPage(t, `div { `+c.name+`: `+c.src+` }`)
+		got, _ := tr.ComputedValue(d, c.name)
+		assert.True(t, strings.HasPrefix(got, c.prefix) && strings.HasSuffix(got, c.suffix), "%s: %s gives %s",
+			c.name, c.src, got)
+	}
+	tr, _, d, _ := animationPage(t, `@property --p { syntax: "<percentage>"; inherits: false; initial-value: 3%; }
+div { --p: random(30%, 10%); width: random(2em, 1em) }`)
+	got, _ := tr.ComputedValue(d, "--p")
+	assert.Equal(t, "30%", got)
+	got, _ = tr.ComputedValue(d, "width")
+	assert.Equal(t, "32px", got)
+}

@@ -329,7 +329,7 @@ func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
 			x.rewriteMath(c.Args, prop, at)
 		}
 		if isFn(*c, fnRandom) {
-			if v, ok := randomLiteral(*c); ok {
+			if v, ok := x.randomLiteral(*c); ok {
 				*c = v
 			}
 		}

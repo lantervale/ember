@@ -396,8 +396,19 @@ func randomArgSpecified(name string, arg []Component) string {
 // length in px, an angle in deg or a time in s, any other number in
 // calc(); false where it reads a percentage or a relative unit, or is
 // not finite, left to the math that takes it.
-func randomLiteral(c Component) (Component, bool) {
-	d, err := parseRandom(splitOn(c.Args, func(c Component) bool { return c.Kind == Comma }))
+func (x *ctx) randomLiteral(c Component) (Component, bool) {
+	parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma })
+	for i := 1; i < len(parts); i++ {
+		// lengths in em, rem or the viewport's units worked out, so
+		// that their order is known
+		if a, err := parseCalc(parts[i]); err == nil && a.typ == typeLength {
+			a = a.Absolute(x.units(&a))
+			if px, known := a.constant(); known {
+				parts[i] = []Component{{Token: Token{Kind: Dimension, Num: px, Unit: "px"}}}
+			}
+		}
+	}
+	d, err := parseRandom(parts)
 	if err != nil {
 		return Component{}, false
 	}
@@ -424,4 +435,100 @@ func randomLiteral(c Component) (Component, bool) {
 	}
 	return Component{Token: Token{Kind: Dimension, Num: v, Unit: unit,
 		Text: strconv.FormatFloat(v, 'g', -1, 64) + unit}}, true
+}
+
+// percentLiterals is v with each random() left for a percentage, one of
+// percentages alone, as the percentage it works out to: what a
+// registered <percentage> keeps.
+func percentLiterals(v []Component) []Component {
+	if !hasRandom(v) {
+		return v
+	}
+	out := make([]Component, len(v))
+	copy(out, v)
+	for i, c := range out {
+		if c.Kind != Function {
+			continue
+		}
+		out[i].Args = percentLiterals(c.Args)
+		if !isFn(c, fnRandom) {
+			continue
+		}
+		d, err := parseRandom(splitOn(out[i].Args, func(c Component) bool { return c.Kind == Comma }))
+		if p, only := percentOnly(d); err == nil && only && !math.IsNaN(p) && !math.IsInf(p, 0) {
+			out[i] = Component{Token: Token{Kind: Percentage, Num: p, Text: strconv.FormatFloat(p, 'g', -1, 64) + "%"}}
+		}
+	}
+	return out
+}
+
+// percentRandom reports whether v holds a random() left for a
+// percentage.
+func percentRandom(v []Component) bool {
+	for _, c := range v {
+		if c.Kind != Function {
+			continue
+		}
+		if parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma }); isFn(c, fnRandom) && len(parts) > 1 {
+			for _, p := range parts[1:] {
+				if d, err := parseCalc(p); err == nil && d.pct {
+					return true
+				}
+			}
+		}
+		if percentRandom(c.Args) {
+			return true
+		}
+	}
+	return false
+}
+
+// randomComputedText writes v, a value holding a random() left for a
+// percentage, as Chrome's computed value: random(fixed n, ...), n its
+// key's number and its arguments computed, in the rest of the value.
+func (x *ctx) randomComputedText(v []Component) string {
+	var b strings.Builder
+	for i, c := range items(v) {
+		if i > 0 && c.Kind != Comma {
+			b.WriteByte(' ')
+		}
+		switch {
+		case c.Kind == Comma:
+			b.WriteByte(',')
+		case c.Kind == Function && isFn(c, fnRandom):
+			b.WriteString(x.randomText(c))
+		case c.Kind == Function:
+			b.WriteString(strings.ToLower(c.Text) + "(" + x.randomComputedText(c.Args) + ")")
+		case c.Kind == Dimension:
+			b.WriteString(x.written([]Component{c}))
+		default:
+			b.WriteString(c.String())
+		}
+	}
+	return b.String()
+}
+
+// randomText writes random() c, keyed fixed, as Chrome's computed value.
+func (x *ctx) randomText(c Component) string {
+	parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma })
+	out := make([]string, 0, len(parts))
+	for i, p := range parts {
+		if i == 0 {
+			n := 0.0
+			if key := trim(p); len(key) > 1 {
+				if d, err := parseCalc(key[1:]); err == nil {
+					n, _ = d.constant()
+				}
+			}
+			out = append(out, kwFixed+" "+decimal(float32(min(max(n, 0), 1))))
+			continue
+		}
+		d, err := parseCalc(p)
+		if err != nil {
+			out = append(out, asWritten(trim(p)))
+			continue
+		}
+		out = append(out, argText(d.Absolute(x.units(&d)), "px"))
+	}
+	return "random(" + strings.Join(out, ", ") + ")"
 }
