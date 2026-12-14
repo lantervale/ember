@@ -372,9 +372,18 @@ dialog:modal {
   position: fixed; overflow: auto; top: 0; bottom: 0; max-width: calc(100% - 6px - 2em);
   max-height: calc(100% - 6px - 2em);
 }
-::backdrop { display: block; position: fixed; inset: 0; }
+::backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+}
+
 dialog::backdrop { background-color: rgba(0, 0, 0, 0.1); }
-:popover-open::backdrop { pointer-events: none !important; background-color: transparent; }
+:popover-open::backdrop {
+  pointer-events: none !important;
+  background-color: transparent;
+}
+
 dialog:not([open]) { display: none; }
 [popover] { position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto; border: solid;
   padding: 0.25em; overflow: auto; color: CanvasText; background-color: Canvas; }
