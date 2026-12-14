@@ -1,6 +1,7 @@
 package css
 
 import (
+	"strconv"
 	"strings"
 )
 
@@ -199,6 +200,11 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 	if len(args) > len(f.params) {
 		return nil, false
 	}
+	// each call is an element of its own to an element-scoped random()
+	x.calls++
+	outer := x.invocation
+	x.invocation = outer + "/" + x.randomProp + "#" + strconv.Itoa(x.calls)
+	defer func() { x.invocation = outer }()
 	fr := &frame{fn: f, vals: map[string][]Component{}, locals: map[string][]Component{}, resolving: map[string]bool{}}
 	for i, prm := range f.params {
 		var arg []Component
@@ -297,6 +303,9 @@ func (x *ctx) frameVar(name string) ([]Component, bool, bool) {
 			frames := x.frames
 			x.frames = x.frames[:i+1]
 			v, ok := x.substitute(raw)
+			if ok {
+				v, ok = x.typedLocal(fr.fn, name, v)
+			}
 			x.frames = frames
 			fr.resolving[name] = false
 			return v, ok, true
@@ -306,6 +315,24 @@ func (x *ctx) frameVar(name string) ([]Component, bool, bool) {
 		}
 	}
 	return nil, false, false
+}
+
+// typedLocal is v, the value of the local name of the function fn,
+// computed as the type of fn's parameter of that name, if it has a typed
+// one, its random()s keyed to the function.
+func (x *ctx) typedLocal(fn *customFunction, name string, v []Component) ([]Component, bool) {
+	for _, prm := range fn.params {
+		if prm.name != name || prm.syntax.universal {
+			continue
+		}
+		v = x.elementMath(v, fn.name+" "+name)
+		text, typed := x.typed(prm.syntax, v)
+		if !typed {
+			return nil, false
+		}
+		return parsedVar(text), true
+	}
+	return v, true
 }
 
 // function is the custom function name, nil when none is defined.

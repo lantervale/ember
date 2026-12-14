@@ -385,7 +385,7 @@ func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
 		key += s.scope
 	}
 	if s.element {
-		key += "@" + nodeKey(x.node)
+		key += "@" + nodeKey(x.node) + x.invocation
 	}
 	base := randomBase(key)
 	out := []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: base, Text: specifiedNumber(base)}}}

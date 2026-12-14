@@ -251,3 +251,20 @@ div { scale: attr(data-a type(<number>)) random(property-index-scoped, 1, 300000
 	late, _ := tr.ComputedValue(a, "--b")
 	assert.Equal(t, early+" "+late, scale)
 }
+
+// Each call of a custom function is an element of its own to an
+// element-scoped random() in its typed result; a local named as a typed
+// parameter takes its type, its random() keyed to the function.
+func TestARandomInAFunctionCallIsTheCallsOrTheFunctions(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `
+@property --a { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --b { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --c { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --d { syntax: "<number>"; inherits: false; initial-value: 0; }
+@function --e() returns <number> { result: random(element-scoped, 1, 1e9); }
+@function --l(--x <number>) { --x: random(property-index-scoped, 1, 1e9); result: var(--x); }
+div { --a: --e(); --b: --e(); --c: --l(1); --d: --l(2); }`)
+	of := func(p string) string { v, _ := tr.ComputedValue(d, p); return v }
+	assert.NotEqual(t, of("--a"), of("--b"), "two calls, two elements")
+	assert.Equal(t, of("--c"), of("--d"), "a typed local, the function's")
+}
