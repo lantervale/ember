@@ -239,28 +239,34 @@ func fetched(url string, fetch ImageFetcher, whole bool) fetchedImage {
 	}
 	format, shapes := vectorFormatOf(url, data)
 	if !shapes {
-		if got.err = oversized(data); got.err != nil {
-			return got
-		}
-		if got.anim, got.err = animated.Decode(data); got.anim != nil || got.err != nil {
-			return got
-		}
-		if !whole {
-			if config, _, err := image.DecodeConfig(bytes.NewReader(data)); err == nil && config.Width > 0 &&
-				config.Height > 0 {
-				got.data = data
-				return got
-			}
-		}
-		got.img, _, got.err = image.Decode(bytes.NewReader(data))
-		if got.img != nil {
-			got.orientation = exif.Orientation(data)
-			got.img = exif.Turn(got.img, got.orientation)
-		}
-		return got
+		return fetchedPixels(got, data, whole)
 	}
 	if got.vec, got.err = format.parse(data); got.err == nil {
 		got.warning = format.undrawn(url, got.vec)
+	}
+	return got
+}
+
+// fetchedPixels is got, a picture of pixels whose file is data: kept
+// as its file when its size reads and it isn't whole, else decoded.
+func fetchedPixels(got fetchedImage, data []byte, whole bool) fetchedImage {
+	if got.err = oversized(data); got.err != nil {
+		return got
+	}
+	if got.anim, got.err = animated.Decode(data); got.anim != nil || got.err != nil {
+		return got
+	}
+	if !whole {
+		config, _, err := image.DecodeConfig(bytes.NewReader(data))
+		if err == nil && config.Width > 0 && config.Height > 0 {
+			got.data = data
+			return got
+		}
+	}
+	got.img, _, got.err = image.Decode(bytes.NewReader(data))
+	if got.img != nil {
+		got.orientation = exif.Orientation(data)
+		got.img = exif.Turn(got.img, got.orientation)
 	}
 	return got
 }

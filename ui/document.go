@@ -729,6 +729,7 @@ func (d *Document) Draw(c *twod.Canvas) {
 			d.showLists()
 		}
 	})
+	d.fitPictures()
 	d.remember()
 }
 
@@ -747,7 +748,6 @@ func (d *Document) window(c *twod.Canvas) {
 }
 
 func (d *Document) draw(c *twod.Canvas) {
-	defer d.fitPictures()
 	d.window(c)
 	animating := d.tick(c)
 	if (animating || d.replay.animating) && d.tree != nil {

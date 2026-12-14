@@ -33,14 +33,14 @@ func photo(t testing.TB, w, h int) []byte {
 
 // shownInWindow runs d in a 400×300 window of scale pixels a point for a few
 // frames, until the pictures it asked for are in.
-func shownInWindow(t testing.TB, d *Document, scale float32) (*world.World, *platform.Window) {
+func shownInWindow(t testing.TB, d *Document, scale float32) *world.World {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Sync(geom.V2(400, 300), geom.V2(400*scale, 300*scale), true)
 	win.Add(d)
 	w := ember.New().AddEntities(win)
 	settlePictures(d, w)
-	return w, win
+	return w
 }
 
 // settlePictures runs frames until d has no picture on its way.
@@ -92,7 +92,7 @@ func TestAPictureShownLargerIsDecodedAgainNeverPastItsSize(t *testing.T) {
 	d := NewDocument(Images(files), CSS(`body { margin: 0 }`))
 	view := Img(Attr("src", "view.png"), Style("width: 40px"))
 	d.Body().Append(view)
-	w, _ := shownInWindow(t, d, 1)
+	w := shownInWindow(t, d, 1)
 	require.Equal(t, image.Pt(40, 30), texturePixels(t, d, "view.png"))
 
 	view.SetStyle("width: 100px")
@@ -154,7 +154,7 @@ func TestAFetchedPictureLandsAtTheSizeItIsShownAt(t *testing.T) {
 	d := NewDocument(FetchImages(a.fetch), CSS(`body { margin: 0 } img { width: 40px }`))
 	view := Img(Attr("src", "https://art.test/view.png"))
 	d.Body().Append(view)
-	w, _ := shownInWindow(t, d, 1)
+	w := shownInWindow(t, d, 1)
 
 	assert.Equal(t, image.Pt(40, 30), texturePixels(t, d, "https://art.test/view.png"))
 	assert.Equal(t, geom.V2(40, 30), geom.V2(view.Box().W, view.Box().H))
