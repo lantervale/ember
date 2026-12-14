@@ -134,7 +134,8 @@ func (d *Document) scopeOf(n *Node) int {
 // trap moves the focus into the dialog just shown once its controls are
 // among the targets, the frame after it opened, trapping it there when
 // the dialog is modal: to its autofocus, else its first control, else,
-// modal, the dialog itself, as Chrome does.
+// modal, the dialog itself, as Chrome does, shown as the focus showed
+// before it.
 func (d *Document) trap() {
 	n := d.focusing
 	d.focusing = nil
@@ -151,11 +152,12 @@ func (d *Document) trap() {
 		}
 		return first == nil
 	})
+	shows := d.focus.Active()
 	if first != nil {
-		d.focus.Set(first, true)
+		d.focus.Set(first, shows)
 	}
 	if d.scopeOf(n) > 0 && !holds(n, d.focused()) {
-		d.focus.Set(n, true)
+		d.focus.Set(n, shows)
 	}
 }
 
