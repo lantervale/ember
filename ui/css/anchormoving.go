@@ -1,6 +1,7 @@
 package css
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/style"
@@ -56,11 +57,31 @@ func tryOrderText(s *style.Computed) string {
 	return kwNormal
 }
 
+var _ = specifiedForm("position-visibility", positionVisibilitySpecified)
+
+// positionVisibilitySpecified is position-visibility as the CSSOM writes
+// its specified value, its keywords in Chrome's order.
+func positionVisibilitySpecified(v []Component) string {
+	if len(v) == 1 && isWord(v[0], "always") {
+		return "always"
+	}
+	var words []string
+	for _, w := range []string{"anchor-valid", "anchor-visible", "no-overflow"} {
+		if slices.ContainsFunc(v, func(c Component) bool { return isWord(c, w) }) {
+			words = append(words, w)
+		}
+	}
+	return strings.Join(words, " ")
+}
+
 func positionVisibilityText(s *style.Computed) string {
 	visibility := s.Anchoring.Visibility
 	var words []string
+	if visibility&style.AnchorValid != 0 {
+		words = append(words, "anchor-valid")
+	}
 	if visibility&style.AnchorsVisible != 0 {
-		words = append(words, "anchors-visible")
+		words = append(words, "anchor-visible")
 	}
 	if visibility&style.NoOverflow != 0 {
 		words = append(words, "no-overflow")
@@ -105,7 +126,7 @@ var (
 	_ = writes("anchor-scope", anchorScopeText, whileMoving)
 	_ = writes("position-anchor", positionAnchorText, whileMoving)
 	_ = writes("position-try-order", tryOrderText, whileMoving)
-	_ = writes("position-visibility", positionVisibilityText, whileMoving)
+	_ = writes("position-visibility", positionVisibilityText, always)
 	_ = writes("position-try-fallbacks", tryFallbacksText, whileMoving)
 )
 
