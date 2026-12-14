@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -59,4 +60,31 @@ func TestAFontFaceOfAStrongerLayerWinsWhereverItStands(t *testing.T) {
 	}
 	assert.InDelta(t, wide, widthIn(t, `@font-face { font-family: custom; src: url(mono.ttf); }
 		@font-face { font-family: custom; src: url(wide.ttf); }`, ""), 0.01, "with no layer the last wins")
+}
+
+func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testing.T) {
+	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
+	var mu sync.Mutex
+	asked := map[string]bool{}
+	fetch := func(url, _ string) ([]byte, error) {
+		mu.Lock()
+		defer mu.Unlock()
+		asked[url] = true
+
+		return files[url], nil
+	}
+	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), ui.CSS(`span { font: 20px custom; }`))
+	d.Body().Append(ui.Div(ui.Span(ui.Text("iiii"))))
+	d.Layout(geom.V2(600, 200))
+
+	d.AddSheet(`@font-face { font-family: custom; src: url(mono.ttf); }
+@layer { @font-face { font-family: custom; src: url(wide.ttf); } }`)
+	d.LoadFonts([]string{"custom"}, 400, false, "i")
+
+	assert.Eventually(t, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+
+		return asked["mono.ttf"]
+	}, time.Second, 5*time.Millisecond, "the face of no layer, as a page's fonts.load asks before any layout")
 }
