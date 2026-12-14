@@ -27,7 +27,7 @@ var variantGroups = map[string][][]string{
 // capsWords are font-variant-caps' keywords.
 //
 //nolint:gochecknoglobals // a grammar table
-var capsWords = map[string]style.FontCaps{kwNormal: style.NormalCaps, "small-caps": style.SmallCaps,
+var capsWords = map[string]style.FontCaps{kwNormal: style.NormalCaps, kwSmallCaps: style.SmallCaps,
 	"all-small-caps": style.AllSmallCaps, "petite-caps": style.PetiteCaps, "all-petite-caps": style.AllPetiteCaps,
 	"unicase": style.Unicase, "titling-caps": style.TitlingCaps}
 

@@ -54,7 +54,7 @@ func TestAnchorPropertiesCompute(t *testing.T) {
 
 	assert.Equal(t, style.AnchorAuto, sb.Anchor)
 	assert.Equal(t, []string{"--q"}, sb.ScopeNames)
-	assert.Equal(t, style.AnchorsVisible, sb.Visibility, "anchors-visible by default")
+	assert.Equal(t, style.AnchorsVisible, sb.Visibility, "anchor-visible by default")
 	require.Len(t, sb.Tries, 1, "a fallback naming no rule is left out")
 	try := sb.Tries[0]
 	assert.True(t, try.Inset.Top.Anchored(), "the rule's insets")

@@ -92,7 +92,7 @@ var properties = map[string]property{
 	"container-type": {initial: "normal"}, "container-name": {initial: "none"},
 	"anchor-name": {initial: "none"}, "anchor-scope": {initial: "none"}, "position-anchor": {initial: "normal"},
 	"position-area": {initial: "none"}, "position-try-fallbacks": {initial: "none"},
-	"position-try-order": {initial: "normal"}, "position-visibility": {initial: "anchors-visible"},
+	"position-try-order": {initial: "normal"}, "position-visibility": {initial: "anchor-visible"},
 
 	"font-family":               {inherited: true, initial: "sans-serif"},
 	"font-size":                 {inherited: true, initial: "medium"},
@@ -101,7 +101,10 @@ var properties = map[string]property{
 	"font-palette":              {inherited: true, initial: "normal"},
 	propFontSizeAdjust:          {inherited: true, initial: "none"},
 	"font-stretch":              {inherited: true, initial: "normal"},
-	"font-synthesis":            {inherited: true, initial: "weight style small-caps"},
+	propSynthWeight:             {inherited: true, initial: kwAuto},
+	propSynthStyle:              {inherited: true, initial: kwAuto},
+	propSynthSmallCaps:          {inherited: true, initial: kwAuto},
+	propSynthPosition:           {inherited: true, initial: kwAuto},
 	propFontVariations:          {inherited: true, initial: "normal"},
 	"line-height":               {inherited: true, initial: "normal"},
 	"letter-spacing":            {inherited: true, initial: "normal"},
@@ -441,7 +444,8 @@ var shorthands = map[string][]string{
 	"animation": {"animation-duration", "animation-timing-function", "animation-delay", "animation-iteration-count",
 		"animation-direction", "animation-fill-mode", "animation-play-state", "animation-name"},
 
-	shortEmphasis: {propEmphasisStyle, propEmphasisColor},
+	shortEmphasis:  {propEmphasisStyle, propEmphasisColor},
+	shortSynthesis: {propSynthWeight, propSynthStyle, propSynthSmallCaps, propSynthPosition},
 	"text-decoration": {"text-decoration-line", "text-decoration-style", "text-decoration-color",
 		"text-decoration-thickness"},
 }

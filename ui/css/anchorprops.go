@@ -66,8 +66,8 @@ func checkPositionVisibility(v []Component) error {
 	seen := map[string]bool{}
 	for _, c := range v {
 		w := strings.ToLower(c.Text)
-		if c.Kind != Ident || seen[w] || !isWord(c, "anchors-valid", "anchors-visible", "no-overflow") {
-			return fmt.Errorf("position-visibility takes always, or anchors-valid, anchors-visible and "+
+		if c.Kind != Ident || seen[w] || !isWord(c, "anchor-valid", "anchor-visible", "no-overflow") {
+			return fmt.Errorf("position-visibility takes always, or anchor-valid, anchor-visible and "+
 				"no-overflow, found %q", join(v))
 		}
 		seen[w] = true
@@ -391,7 +391,9 @@ func anchorProps() map[string]prop {
 			x.c.Anchoring.Visibility = style.VisibleAlways
 			for _, c := range v {
 				switch {
-				case isWord(c, "anchors-visible"):
+				case isWord(c, "anchor-valid"):
+					x.c.Anchoring.Visibility |= style.AnchorValid
+				case isWord(c, "anchor-visible"):
 					x.c.Anchoring.Visibility |= style.AnchorsVisible
 				case isWord(c, "no-overflow"):
 					x.c.Anchoring.Visibility |= style.NoOverflow

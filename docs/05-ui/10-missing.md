@@ -268,7 +268,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a text shadow of a colour glyph | the glyph's picture cast in its own colours, where Chrome casts its shape in the shadow's colour ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)) |
 | the machine's emoji font as a fallback | `ui.SystemFonts()` draws Apple Color Emoji, Segoe UI Emoji or Noto Color Emoji where a page names them, but an emoji in text of another family is not looked for there as Chrome does; Apple's pictures are not checked against Chrome, which draws them about a tenth of an em lower than their strike says |
 | `COLR` variations, a palette `palette-mix()` mixes | a variable colour font's paints are drawn at its default instance; a `palette-mix()` is computed and read back, and `font-palette` moves through one in transitions and animations, but the mixed palette is drawn as the normal one |
-| made-up faces | a bold or italic is made up from an `@font-face` family's face as Chrome does, but not from ember's faces nor the machine's (`ui.SystemFonts()`), which draw their closest face as it is; `font-synthesis: position` is read and does nothing (`small-caps` left out draws the letters as they are, [decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)) |
+| made-up faces | a bold or italic is made up from an `@font-face` family's face as Chrome does, but not from ember's faces nor the machine's (`ui.SystemFonts()`), which draw their closest face as it is; `font-synthesis-position` is read and does nothing (`small-caps` left out draws the letters as they are, [decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)) |
 | `font-stretch` | chooses among a family's `@font-face` faces; the machine's families are not chosen among by width, and no face is stretched |
 | a bitmap colour font's advances on Windows | its outlines' advances, as Chrome on macOS and Linux takes them, where Chrome on Windows gives a font with `sbix` or `CBDT` strikes whole-pixel advances (its "ABC abc" at 30px: 147 points, not 146.72); ui lays out alike everywhere |
 | `ex` in a bold or italic the engine makes from another face | the x-height of the face it is made from, where Chrome measures the thickened `x` |
@@ -358,7 +358,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `container-type: anchored` | refused with a warning |
 | `@position-try` inside `@media`, `@container` or `@supports` | applies whatever the condition says |
 | `anchor()`'s `start` and `end`, and `position-area`'s logical keywords, in a box of another writing mode or direction than its containing block | read the positioned box's own writing mode and direction, where Chrome reads its containing block's |
-| `position-visibility: anchors-valid` | read, and hides nothing |
+| `position-visibility: anchor-valid` | read and computed, and hides nothing |
 | a transition of `overlay` | computed none, or auto in the top layer, as Chrome; a closing popover or dialog leaves the top layer at once, where Chrome keeps it there while the transition runs |
 | an anchored box placed in a grid area of its containing block | its anchors are measured from the containing block's padding box, not the grid area |
 | a box anchored to a scrolled anchor | laid out again on the frame the scroll moves its anchor: right, but a layout where Chrome moves it by the scroll |
@@ -482,5 +482,4 @@ Things built and tested, with a part no test against Chrome covers yet.
 - A float low in a column, at narrow widths.
 - A percentage `top` on a relative child inside columns.
 - The largest raster of an SVG (8192 pixels a side) against the device's own limit.
-- The `img-crisp-animated` page on Windows: headless Chrome on a Windows runner shoots some runs before the GIF's first 20 ms frame turns to its last (the whole first checker, a mean of 0.39), its virtual time budget spent before the real time the animation waits for, so the page is compared on macOS and Linux only.
 - The Linux and Windows thresholds of the pixel pages added since `word-spacing`: those of `iframe`, `table-model`, `background-boxes`, `word-spacing`, `vertical-align` and `font-smoothing` are what the runners measured once, their text drawn differently there.

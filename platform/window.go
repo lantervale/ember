@@ -162,6 +162,9 @@ type Backend interface {
 	Maximize()
 	Minimize()
 	Restore()
+	// Raise brings the window, back from the Dock or the task bar if it
+	// was minimized, in front of the others with the keys.
+	Raise()
 	SetFullscreen(on bool)
 	SetIcon(images []image.Image)
 	// StartDrag has the system move the window with the pointer, from
@@ -377,6 +380,18 @@ func (w *Window) Restore() {
 	w.opts.maximized, w.minimized = false, false
 	if w.backend != nil {
 		w.backend.Restore()
+	}
+}
+
+// Raise brings the window in front of the program's others and gives it
+// the keys, back from the Dock or the task bar first if it was minimized:
+// for what the person asked to see in it, such as the tab of a
+// notification they clicked. On macOS the program comes in front too. A
+// window not open yet, and a hidden run's, raise nothing.
+func (w *Window) Raise() {
+	w.minimized = false
+	if w.backend != nil {
+		w.backend.Raise()
 	}
 }
 

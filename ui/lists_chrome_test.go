@@ -149,6 +149,31 @@ ul { margin: 0; padding: 0 0 0 40px; list-style-position: inside; }
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
+// TestAnOutsidePictureMarkerHoldsItsItemsFirstLineAsChromes has an
+// outside picture marker taller than its line's ascent push the item's
+// first line down to hold it, whether the item holds text or nothing, at
+// one device pixel a point and at two.
+func TestAnOutsidePictureMarkerHoldsItsItemsFirstLineAsChromes(t *testing.T) {
+	for _, scale := range []float32{1, 2} {
+		d := ui.NewDocument(ui.CSS(`
+body { margin: 8px; font-size: 16px; }
+div { display: list-item; margin-left: 96px; }
+.pic { list-style-image: url(pic.png); }
+.tall { list-style-image: url(tall.png); }
+.small { list-style-image: url(tall.png); font-size: 10px; }
+`), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(15, 15)}, "tall.png": {Data: pngOf(20, 30)}}))
+		d.Body().Append(
+			ui.Div(ui.Class("pic")),
+			ui.Div(ui.Class("pic"), ui.Text("\u00a0")),
+			ui.Div(ui.Class("pic"), ui.Text("item text")),
+			ui.Div(ui.Class("tall"), ui.Text("item text")),
+			ui.Div(ui.Class("small"), ui.Text("item text")),
+		)
+		r := chrome.MatchScaled(t, d, geom.V2(400, 300), scale)
+		t.Logf("%gx: %d boxes, max delta %.3f pt", scale, r.Boxes, r.MaxDelta)
+	}
+}
+
 // TestReversedCountersAreDroppedAsChromes has the numbers stand in each
 // item's ::before, as wide as Chrome writes them: Chrome 157 reads no
 // reversed() (CSS.supports says false), so the declaration is dropped and
