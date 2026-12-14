@@ -531,7 +531,10 @@ var checks = map[string]check{
 	"font-stretch": single(either(dimTerm(allowPercent|noLength|nonNegative), words("normal", "ultra-condensed",
 		"extra-condensed", "condensed", "semi-condensed", "semi-expanded", "expanded", "extra-expanded",
 		"ultra-expanded"))),
-	"font-synthesis": checkFontSynthesis,
+	propSynthWeight:    checkSynthesisLonghand(propSynthWeight),
+	propSynthStyle:     checkSynthesisLonghand(propSynthStyle),
+	propSynthSmallCaps: checkSynthesisLonghand(propSynthSmallCaps),
+	propSynthPosition:  checkSynthesisLonghand(propSynthPosition),
 	propFontVariations: func(v []Component) error {
 		if _, ok := fontVariations(v); !ok {
 			return fmt.Errorf(`font-variation-settings: expected normal, or "tag" and a number, with commas between`)

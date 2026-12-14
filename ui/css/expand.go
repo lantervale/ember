@@ -112,6 +112,8 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandWhiteSpace(v, out)
 	case shortEmphasis:
 		err = expandEmphasis(v, out)
+	case shortSynthesis:
+		err = expandFontSynthesis(v, out)
 	case "text-wrap":
 		err = expandAnyOrder(long, v, out)
 	case "text-box":

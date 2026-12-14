@@ -101,7 +101,10 @@ var properties = map[string]property{
 	"font-palette":              {inherited: true, initial: "normal"},
 	propFontSizeAdjust:          {inherited: true, initial: "none"},
 	"font-stretch":              {inherited: true, initial: "normal"},
-	"font-synthesis":            {inherited: true, initial: "weight style small-caps"},
+	propSynthWeight:             {inherited: true, initial: kwAuto},
+	propSynthStyle:              {inherited: true, initial: kwAuto},
+	propSynthSmallCaps:          {inherited: true, initial: kwAuto},
+	propSynthPosition:           {inherited: true, initial: kwAuto},
 	propFontVariations:          {inherited: true, initial: "normal"},
 	"line-height":               {inherited: true, initial: "normal"},
 	"letter-spacing":            {inherited: true, initial: "normal"},
@@ -440,7 +443,8 @@ var shorthands = map[string][]string{
 	"animation": {"animation-duration", "animation-timing-function", "animation-delay", "animation-iteration-count",
 		"animation-direction", "animation-fill-mode", "animation-play-state", "animation-name"},
 
-	shortEmphasis: {propEmphasisStyle, propEmphasisColor},
+	shortEmphasis:  {propEmphasisStyle, propEmphasisColor},
+	shortSynthesis: {propSynthWeight, propSynthStyle, propSynthSmallCaps, propSynthPosition},
 	"text-decoration": {"text-decoration-line", "text-decoration-style", "text-decoration-color",
 		"text-decoration-thickness"},
 }
