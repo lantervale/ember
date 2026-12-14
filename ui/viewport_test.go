@@ -111,7 +111,9 @@ func TestTheWheelScrollsThePageFromAnywhereInTheViewport(t *testing.T) {
 	p.wheel(geom.V2(300, 200), -1)
 	assert.InDelta(t, 0, p.scrolled(), 1e-3)
 
-	short := newScrollingPage(t, "#filler { height: 10px; } #low { position: absolute; top: 900px; height: 10px; }")
+	const shortPage = "#filler { height: 10px; } " +
+		"#low { position: absolute; top: 900px; width: 10px; height: 10px; }"
+	short := newScrollingPage(t, shortPage)
 	short.doc.Body().Append(ui.Div(ui.ID("low")))
 	short.w.RunFrames(2)
 	require.Less(t, short.doc.HTML().Box().H, float32(300))
