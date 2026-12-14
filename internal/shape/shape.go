@@ -197,7 +197,15 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 	}
 	if p.KernTable() {
 		for i := 1; i < len(b.glyphs); i++ {
-			b.glyphs[i-1].Advance += f.kerns.of(b.glyphs[i-1].ID, b.glyphs[i].ID)
+			// HarfBuzz splits a pair's kerning: half the left glyph's advance, the
+			// rest the right one's, drawn that much back
+			k := f.kerns.of(b.glyphs[i-1].ID, b.glyphs[i].ID)
+			left := k >> 1
+			right := k - left
+
+			b.glyphs[i-1].Advance += left
+			b.glyphs[i].Advance += right
+			b.glyphs[i].XOffset += right
 		}
 	}
 	switch p.shaper { //nolint:exhaustive // the shapers that zero marks late

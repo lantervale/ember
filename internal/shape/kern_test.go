@@ -94,7 +94,7 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 		require.NoError(t, err)
 		return uint16(g)
 	}
-	pairs := []kernPair{{glyph('T'), glyph('e'), -150}, {glyph('A'), glyph('V'), -80}}
+	pairs := []kernPair{{glyph('T'), glyph('e'), -150}, {glyph('A'), glyph('V'), -81}}
 	latn := shape.MakeTag("latn")
 	plain := shape.Parse(src, goregular.TTF).Plan(latn, "").Shape(run(t, src, "TeAVeT"))
 
@@ -103,10 +103,17 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 		assert.True(t, p.KernTable(), "%s: the font kerns by its table", name)
 		got := p.Shape(run(t, src, "TeAVeT"))
 		require.Len(t, got, 6)
-		assert.Equal(t, plain[0].Advance-150, got[0].Advance, "%s: T before e", name)
-		assert.Equal(t, plain[2].Advance-80, got[2].Advance, "%s: A before V", name)
-		for _, i := range []int{1, 3, 4, 5} {
+		// HarfBuzz splits a pair's kerning: half the left glyph's advance, the rest the right
+		// one's, drawn that much back, so an element's edge between them takes half of it
+		assert.Equal(t, plain[0].Advance-75, got[0].Advance, "%s: T before e", name)
+		assert.Equal(t, plain[1].Advance-75, got[1].Advance, "%s: e after T", name)
+		assert.Equal(t, int32(-75), got[1].XOffset, "%s: e drawn back", name)
+		assert.Equal(t, plain[2].Advance-41, got[2].Advance, "%s: A before V, the odd unit its", name)
+		assert.Equal(t, plain[3].Advance-40, got[3].Advance, "%s: V after A", name)
+		assert.Equal(t, int32(-40), got[3].XOffset, "%s: V drawn back", name)
+		for _, i := range []int{4, 5} {
 			assert.Equal(t, plain[i].Advance, got[i].Advance, "%s: no pair at %d", name, i)
+			assert.Zero(t, got[i].XOffset, "%s: no pair at %d", name, i)
 		}
 	}
 }
