@@ -1,0 +1,62 @@
+package ui_test
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/image/font/gofont/gomono"
+	"golang.org/x/image/font/gofont/goregular"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+// widthIn is the width of a line of i's in a page's Document of sheet, whose
+// font-family custom draws in mono.ttf (Go Mono) or wide.ttf (Go
+// Regular); appended is a sheet added once it is laid out.
+func widthIn(t *testing.T, sheet, appended string) float32 {
+	t.Helper()
+	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
+	fetch := func(url, _ string) ([]byte, error) { return files[url], nil }
+	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), ui.CSS(`span { font: 20px custom; }`+sheet))
+	line := ui.Span(ui.Text("iiiiiiiiii"))
+	d.Body().Append(ui.Div(line))
+	size := geom.V2(600, 200)
+	if appended != "" {
+		d.Layout(size)
+		d.AddSheet(appended)
+	}
+	require.Eventually(t, func() bool {
+		d.Layout(size)
+		return d.FontsLoading() == 0
+	}, 5*time.Second, 5*time.Millisecond)
+	d.Layout(size)
+
+	return line.Box().W
+}
+
+func TestAFontFaceOfAStrongerLayerWinsWhereverItStands(t *testing.T) {
+	mono := widthIn(t, `@font-face { font-family: custom; src: url(mono.ttf); }`, "")
+	wide := widthIn(t, `@font-face { font-family: custom; src: url(wide.ttf); }`, "")
+	require.NotEqual(t, mono, wide, "the two faces tell apart")
+
+	for _, c := range []struct{ name, sheet, appended string }{
+		{"no layer over a layer after it",
+			`@font-face { font-family: custom; src: url(mono.ttf); }
+			@layer { @font-face { font-family: custom; src: url(wide.ttf); } }`, ""},
+		{"the later layer over the earlier",
+			`@layer base, override;
+			@layer override { @font-face { font-family: custom; src: url(mono.ttf); } }
+			@layer base { @font-face { font-family: custom; src: url(wide.ttf); } }`, ""},
+		{"over a weaker layer's appended after",
+			`@layer base, override;
+			@layer override { @font-face { font-family: custom; src: url(mono.ttf); } }`,
+			`@layer base { @font-face { font-family: custom; src: url(wide.ttf); } }`},
+	} {
+		assert.InDelta(t, mono, widthIn(t, c.sheet, c.appended), 0.01, c.name)
+	}
+	assert.InDelta(t, wide, widthIn(t, `@font-face { font-family: custom; src: url(mono.ttf); }
+		@font-face { font-family: custom; src: url(wide.ttf); }`, ""), 0.01, "with no layer the last wins")
+}
