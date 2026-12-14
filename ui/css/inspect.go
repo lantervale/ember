@@ -507,7 +507,7 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 // item's: Chrome neither inherits them nor lets a rule set them.
 //
 //nolint:gochecknoglobals // lookup table
-var markerFixed = map[string]string{"text-indent": zeroPx, "text-align": kwStart}
+var markerFixed = map[string]string{"text-indent": zeroPx, propTextAlign: kwStart}
 
 // valuesOf is the value of each of names that casc's declarations give
 // the style x computes, and the names of those that inherit instead.
