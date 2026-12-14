@@ -191,6 +191,21 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | an `img` whose picture is broken, as tall as its attributes' proportions make it (`width: 100%; height: auto`) | stands on its line by its bottom, where Chrome's stands by the line of its icon and alt text inside it: its line is 3 points taller than Chrome's; one with alt text stands by its bottom too, where Chrome's stands on that text's line, which ui cannot tell from a picture still loading, whose landing lays nothing out |
 | a `summary`'s marker in a font without ▸ | measured with ui's fallback face for the triangle, where Chrome on macOS takes 1.06em whatever the font: about 3 points narrower at 16px |
 
+### Ruby
+
+| Missing | Today |
+|---|---|
+| `display: block ruby`, and a ruby blockified as a float, out of the flow or a flex or grid item | laid out as a block of its content, its annotations among its lines, where Chrome lays its bases and annotations out as an inline ruby's inside a block |
+| an annotation wider than its base beside text (`ruby-overhang`) | its column as wide as it, where Chrome lets it overhang the text on either side by up to half its font size |
+| an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
+| an `rb`'s box, an `rtc`'s box | the `rb` as wide as its text, the `rtc` as wide as its column, where Chrome stretches the `rb` across its column (`ruby-align: space-around`) and shrinks the `rtc` to its text |
+| `ruby-align`, `ruby-merge`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column |
+| `::first-line` on a ruby's bases and annotations | they keep their own style, the columns being blocks of their own, where Chrome draws them in the first line's |
+| a tab in a ruby's base | its stops counted from the base's column, where Chrome counts them from its line's start |
+| `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
+| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` is the content it holds, an `rtc` an annotation |
+| an `rt` outside any ruby | laid out as a block, where Chrome wraps it in an anonymous ruby |
+
 ### Old pages
 
 | Missing | Today |

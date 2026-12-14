@@ -1587,9 +1587,11 @@ func (x *ctx) display(root bool) {
 	if root || outside {
 		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
 		c.Float = style.FloatNone
+		c.Ruby = outOfRuby(c.Ruby)
 	}
 	if c.Float != style.FloatNone {
 		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
+		c.Ruby = outOfRuby(c.Ruby)
 	}
 }
 
@@ -1627,6 +1629,16 @@ func clampOf(_ *ctx, v []Component) int {
 		return int(v[0].Num)
 	}
 	return 0
+}
+
+// outOfRuby is the ruby part of a box that floats or leaves the flow: a
+// ruby stays one, laid out as a block, its parts none, as Chrome's.
+func outOfRuby(part style.RubyPart) style.RubyPart {
+	if part == style.RubyRoot {
+		return part
+	}
+
+	return style.NoRubyPart
 }
 
 func blockified(d style.Display) style.Display {
@@ -2048,6 +2060,14 @@ var displays = map[string]style.Display{
 	"table-header-group": style.Block, "table-footer-group": style.Block, "table-column": style.Block,
 	"table-column-group": style.Block, "table-caption": style.Block,
 	"-webkit-box": style.FlexDisplay, "-webkit-inline-box": style.InlineFlex,
+	kwRuby:      style.Inline,
+	"ruby-text": style.Block,
+}
+
+//nolint:gochecknoglobals // lookup table
+var rubyParts = map[string]style.RubyPart{
+	kwRuby:      style.RubyRoot,
+	"ruby-text": style.RubyText,
 }
 
 //nolint:gochecknoglobals // lookup table
@@ -2158,6 +2178,7 @@ func cornerOf(x *ctx, v []Component) style.Size[style.Length] {
 func inheritDisplay(dst, src *style.Computed) {
 	dst.Display, dst.ListItem, dst.FlowRoot, dst.Table = src.Display, src.ListItem, src.FlowRoot, src.Table
 	dst.TablePart, dst.WebkitBox = src.TablePart, src.WebkitBox
+	dst.Ruby = src.Ruby
 }
 
 // boxed reports whether display at t between a's and b's is b's: as
@@ -2198,6 +2219,7 @@ var props = func() map[string]prop {
 				x.c.FlowRoot = isWord(v[0], "flow-root")
 				x.c.Table = isWord(v[0], "table") || isWord(v[0], "inline-table")
 				x.c.TablePart = tableParts[strings.ToLower(v[0].Text)]
+				x.c.Ruby = rubyParts[strings.ToLower(v[0].Text)]
 				x.c.WebkitBox = isWord(v[0], "-webkit-box", "-webkit-inline-box")
 			},
 			inherit: inheritDisplay,

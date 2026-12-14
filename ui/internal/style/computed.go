@@ -184,6 +184,11 @@ type Box struct {
 	// element that is none once it floats or leaves the flow.
 	Table     bool
 	TablePart TablePart
+	// Ruby is display: ruby or one of its parts. A ruby is laid out as
+	// an inline box whose bases and annotations stand in columns, each
+	// annotation over its base; Display is what the element is laid out
+	// as besides.
+	Ruby      RubyPart
 	BoxSizing BoxSizing
 	Position  Position
 	// StaticInline is set on an absolutely or fixed positioned box that was
@@ -717,6 +722,26 @@ const (
 	TableColumn
 	TableColumnGroup
 	TableCaption
+)
+
+// RubyPosition is ruby-position: which side of its bases a ruby's
+// annotations stand on.
+type RubyPosition uint8
+
+const (
+	RubyOver RubyPosition = iota
+	RubyUnder
+)
+
+// RubyPart is the part of a ruby an element's display makes it.
+type RubyPart uint8
+
+const (
+	NoRubyPart RubyPart = iota
+	// RubyRoot is display: ruby, the ruby itself.
+	RubyRoot
+	// RubyText is display: ruby-text, an annotation over its base.
+	RubyText
 )
 
 // CaptionSide is caption-side: a table's caption above it or below.
@@ -1327,6 +1352,9 @@ type Text struct {
 	UnderlinePosition UnderlinePosition
 	WrapStyle         WrapStyle
 	Hyphens           Hyphens
+	// RubyPosition is ruby-position: a ruby's annotations over its bases
+	// or under them.
+	RubyPosition RubyPosition
 	// HyphenChar is hyphenate-character's string when HyphenChosen,
 	// else it is auto.
 	HyphenChar   string

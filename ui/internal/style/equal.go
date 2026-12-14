@@ -36,6 +36,7 @@ func (b *Box) equal(o *Box) bool {
 		b.FlowRoot == o.FlowRoot &&
 		b.Table == o.Table &&
 		b.TablePart == o.TablePart &&
+		b.Ruby == o.Ruby &&
 		b.BoxSizing == o.BoxSizing &&
 		b.Position == o.Position &&
 		b.StaticInline == o.StaticInline &&
@@ -222,6 +223,7 @@ func (t *Text) equal(o *Text) bool {
 		t.UnderlinePosition == o.UnderlinePosition &&
 		t.WrapStyle == o.WrapStyle &&
 		t.Hyphens == o.Hyphens &&
+		t.RubyPosition == o.RubyPosition &&
 		t.HyphenChar == o.HyphenChar &&
 		t.HyphenChosen == o.HyphenChosen &&
 		t.TextBoxTrim == o.TextBoxTrim &&
