@@ -388,7 +388,7 @@ func randomKeySpecified(name string, s randomSharing, c Component) string {
 func randomArgSpecified(name string, arg []Component) string {
 	arg = trim(arg)
 	if !hasRandom(arg) && len(arg) > 0 {
-		if n, ok := calcSumOf(arg); ok {
+		if n, ok := (mathScope{}).sumOf(arg); ok {
 			return calcText(simplifyCalc(n), false)
 		}
 	}
