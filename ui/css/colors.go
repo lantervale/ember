@@ -291,6 +291,7 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 		}
 		alpha = o.alpha
 	}
+	missingAlpha := origin != nil && nones[kwAlpha]
 	n := len(toks)
 	var alphaTok *Component
 	if n >= 2 && isSlash(toks[n-2]) {
@@ -300,6 +301,7 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 		return colour{}, fmt.Errorf("expected three channels, found %d", len(toks))
 	}
 	col := colour{sp: sp, alpha: alpha}
+	col.missing[3] = missingAlpha
 	for i, t := range toks {
 		v, none, err := channelValue(t, info.pct[i]*scale, names, p.resolve)
 		if err != nil {
@@ -316,8 +318,8 @@ func (p colourParser) channels(sp space, scale float64, toks []Component, origin
 	}
 	col.alpha = clamp01(col.alpha)
 	col.clampChannels()
-	if scale == rgbScale {
-		col.clampGamut()
+	if scale == rgbScale && origin == nil {
+		col.clampGamut() // a relative colour keeps what its origin's gamut gives
 	}
 	return col, nil
 }
@@ -812,23 +814,63 @@ func (c colour) to(sp space) colour {
 			src.ch[i] = 0
 		}
 	}
-	out := colour{sp: sp, alpha: c.alpha, ch: fromXYZ(sp, src.xyz())}
+	out := colour{sp: sp, alpha: c.alpha, ch: converted(src, sp)}
 	out.missing[3] = c.missing[3]
-	from, into := spaces[c.sp].kind, spaces[sp].kind
-	for i, k := range from {
-		if !c.missing[i] || k == 0 {
-			continue
-		}
-		for j, kk := range into {
-			if kk == k {
-				out.missing[j] = true
-			}
-		}
+	gone := missingKinds(c)
+	for j, k := range spaces[sp].kind {
+		out.missing[j] = k != 0 && gone[k] || gone[chanAll]
+	}
+	switch {
+	case sp == spaceHWB && gone[chanColorfulness] && gone[chanLightness]:
+		out.missing[1], out.missing[2] = true, true
+	case (sp == spaceLab || sp == spaceOklab) && gone[chanColorfulness] && gone[chanHue]:
+		out.missing[1], out.missing[2] = true, true
 	}
 	if h := out.polar(); h >= 0 && out.powerless() {
 		out.missing[h] = true
 	}
 	return out
+}
+
+// chanAll stands, among missingKinds, for all three channels none.
+const chanAll = chanOpposingB + 1
+
+// missingKinds are the kinds of c's channels left none, as Chrome carries
+// them into another space: hwb()'s whiteness and blackness both none as
+// a saturation and a lightness, lab()'s a and b both none as a chroma
+// and a hue, all three none as chanAll.
+func missingKinds(c colour) [chanAll + 1]bool {
+	var gone [chanAll + 1]bool
+	if c.missing[0] && c.missing[1] && c.missing[2] {
+		gone[chanAll] = true
+	}
+	for i, k := range spaces[c.sp].kind {
+		if c.missing[i] && k != 0 {
+			gone[k] = true
+		}
+	}
+	if gone[chanColorfulness] {
+		gone[chanHue] = true // no chroma, no hue
+	}
+	switch {
+	case c.sp == spaceHWB && c.missing[1] && c.missing[2]:
+		gone[chanColorfulness], gone[chanLightness] = true, true
+	case gone[chanOpposingA] && gone[chanOpposingB]:
+		gone[chanColorfulness], gone[chanHue] = true, true
+	}
+	return gone
+}
+
+// converted is c's channels in sp: lab() and lch(), and oklab() and
+// oklch(), into each other directly, any other through XYZ.
+func converted(c colour, sp space) [3]float64 {
+	switch {
+	case c.sp == spaceLab && sp == spaceLCH, c.sp == spaceOklab && sp == spaceOklch:
+		return labToPolar(c.ch)
+	case c.sp == spaceLCH && sp == spaceLab, c.sp == spaceOklch && sp == spaceOklab:
+		return polarToLab(c.ch)
+	}
+	return fromXYZ(sp, c.xyz())
 }
 
 // powerless reports whether the colour, in a polar space, is grey, its
@@ -1141,6 +1183,18 @@ func hwbToSRGB(v [3]float64) [3]float64 {
 }
 
 func srgbToHSL(v [3]float64) [3]float64 {
+	hsl := srgbHue(v)
+	if hsl[1] < 0 {
+		hsl[0] += 180
+		hsl[1] = -hsl[1]
+	}
+	return [3]float64{normalHue(hsl[0]), hsl[1] * 100, hsl[2] * 100}
+}
+
+// srgbHue is v's hue in degrees, its saturation (negative out of sRGB's
+// gamut) and lightness from 0 to 1, as CSS Color 4 works them out before
+// hsl() turns a negative saturation around.
+func srgbHue(v [3]float64) [3]float64 {
 	r, g, b := v[0], v[1], v[2]
 	hi, lo := max(r, g, b), min(r, g, b)
 	h, s, l := 0.0, 0.0, (hi+lo)/2
@@ -1161,15 +1215,13 @@ func srgbToHSL(v [3]float64) [3]float64 {
 		}
 		h *= 60
 	}
-	if s < 0 {
-		h += 180
-		s = -s
-	}
-	return [3]float64{normalHue(h), s * 100, l * 100}
+	return [3]float64{h, s, l}
 }
 
+// srgbToHWB is v in hwb(): its hue as sRGB gives it, never turned around
+// for a colour out of sRGB's gamut, as Chrome works it out.
 func srgbToHWB(v [3]float64) [3]float64 {
-	h := srgbToHSL(v)[0]
+	h := normalHue(srgbHue(v)[0])
 	return [3]float64{h, min(v[0], v[1], v[2]) * 100, (1 - max(v[0], v[1], v[2])) * 100}
 }
 
@@ -1216,15 +1268,26 @@ func computedChannel(v float64, missing bool) string {
 	if math.IsNaN(v) || math.Abs(v) < 1e-6 {
 		v = 0
 	}
-	return strconv.FormatFloat(v, 'g', 6, 64)
+	return plainNumber(v)
+}
+
+// plainNumber writes v with at most six significant digits, never with
+// an exponent, as Chrome writes a colour's channel.
+func plainNumber(v float64) string {
+	short := strconv.FormatFloat(v, 'g', 6, 64)
+	if !strings.ContainsRune(short, 'e') {
+		return short
+	}
+	rounded, _ := strconv.ParseFloat(short, 64)
+	return strconv.FormatFloat(rounded, 'f', -1, 64)
 }
 
 // legacyComputed writes a colour of rgb(), hsl() or hwb() as it computes:
-// in color(srgb), or in its own function when a channel is none, which
-// sRGB cannot say.
+// in color(srgb), keeping an rgb() channel or alpha left none, or in
+// hsl() or hwb() when one of theirs is none, which sRGB cannot say.
 func (c colour) legacyComputed() string {
-	missing := c.missing[0] || c.missing[1] || c.missing[2]
-	if !missing {
+	missing := c.missing[0] || c.missing[1] || c.missing[2] || c.missing[3]
+	if !missing || c.sp == spaceSRGB {
 		srgb := c.to(spaceSRGB)
 		return srgb.computed()
 	}
