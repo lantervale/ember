@@ -374,7 +374,7 @@ dialog:modal {
 }
 ::backdrop { display: block; position: fixed; inset: 0; }
 dialog::backdrop { background-color: rgba(0, 0, 0, 0.1); }
-:popover-open::backdrop { pointer-events: none !important; }
+:popover-open::backdrop { pointer-events: none !important; background-color: transparent; }
 dialog:not([open]) { display: none; }
 [popover] { position: fixed; inset: 0; width: fit-content; height: fit-content; margin: auto; border: solid;
   padding: 0.25em; overflow: auto; color: CanvasText; background-color: Canvas; }

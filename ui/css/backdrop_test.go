@@ -129,3 +129,19 @@ dialog { position: static }
 	assert.Equal(t, style.Block, styleOf(contents).Display)
 	assert.Equal(t, style.Static, styleOf(shown).Position, "not in the top layer")
 }
+
+// TestAnOpenPopoversBackdropIsClear leaves a dialog shown as a popover a
+// clear backdrop, as Chrome's sheet does, where a modal dialog's is the
+// browser's 10% black.
+func TestAnOpenPopoversBackdropIsClear(t *testing.T) {
+	d := el(dom.Dialog, "d")
+	d.SetAttr("popover", "")
+	d.SetState(dom.PopoverOpen, true)
+	root := page(d)
+	Compute(root, nil)
+
+	bd := backdropOf(d)
+	require.NotNil(t, bd, "an open popover has a backdrop")
+	assert.Equal(t, color.Color{}, bd.Background)
+	assert.True(t, bd.PointerNone, "and takes no pointer")
+}
