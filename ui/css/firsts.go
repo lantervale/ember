@@ -331,7 +331,8 @@ func letterEnd(s string) int {
 	i := 0
 	for i < len(s) {
 		c, w := utf8.DecodeRuneInString(s[i:])
-		if !letterSpace(c) && !unicode.IsPunct(c) && !(i > 0 && typographicSpace(c)) {
+		lead := letterSpace(c) || unicode.IsPunct(c) || i > 0 && typographicSpace(c)
+		if !lead {
 			break
 		}
 		i += w
