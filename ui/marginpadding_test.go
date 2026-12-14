@@ -14,10 +14,11 @@ import (
 // area), as Chrome's getComputedStyle resolves them; an inline element's
 // stay as computed, and a length stays itself.
 func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
+	const grid = "display: grid; grid-template-columns: 100px; width: 500px"
 	cases := []struct{ name, parent, item, prop, want string }{
-		{"grid item padding", "display: grid; grid-template-columns: 100px; width: 500px", "padding-left: 50%", "padding-left", "50px"},
-		{"grid item padding top", "display: grid; grid-template-columns: 100px; width: 500px", "padding-top: 50%", "padding-top", "50px"},
-		{"grid item margin", "display: grid; grid-template-columns: 100px; width: 500px", "margin-right: 20%", "margin-right", "20px"},
+		{"grid item padding", grid, "padding-left: 50%", "padding-left", "50px"},
+		{"grid item padding top", grid, "padding-top: 50%", "padding-top", "50px"},
+		{"grid item margin", grid, "margin-right: 20%", "margin-right", "20px"},
 		{"block margin", "width: 400px", "margin-left: 10%", "margin-left", "40px"},
 		{"block padding calc", "width: 400px", "padding-bottom: calc(10% + 5px)", "padding-bottom", "45px"},
 		{"block length", "width: 400px", "padding-left: 7px", "padding-left", "7px"},
