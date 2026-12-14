@@ -23,6 +23,16 @@ const (
 func isXSide(c Component) bool { return isXEdge(c) || isWord(c, kwXStart, kwXEnd) }
 func isYSide(c Component) bool { return isYEdge(c) || isWord(c, kwYStart, kwYEnd) }
 
+// xStart and yStart are a layer of one axis's positions at that axis's
+// start, 0%, the other axis left unset as each layer of the list leaves
+// it: what a list moves from where it has no layer, as from initial.
+//
+//nolint:gochecknoglobals // values, fixed
+var (
+	xStart = style.BackgroundPosition{X: style.TopLeft.X}
+	yStart = style.BackgroundPosition{Y: style.TopLeft.Y}
+)
+
 func backgroundPositionProps() map[string]prop {
 	xs := func(c *style.Computed) *[]style.BackgroundPosition { return &c.BackgroundPositionsX }
 	ys := func(c *style.Computed) *[]style.BackgroundPosition { return &c.BackgroundPositionsY }
@@ -36,8 +46,8 @@ func backgroundPositionProps() map[string]prop {
 	}
 
 	return map[string]prop{
-		propBackgroundPositionX: layered(xs, alongX, repeatable(positions, style.TopLeft)),
-		propBackgroundPositionY: layered(ys, alongY, repeatable(positions, style.TopLeft)),
+		propBackgroundPositionX: layered(xs, alongX, repeatable(positions, xStart)),
+		propBackgroundPositionY: layered(ys, alongY, repeatable(positions, yStart)),
 	}
 }
 

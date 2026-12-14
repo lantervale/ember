@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -462,4 +464,34 @@ func TestABackgroundImageFromInitialIsNoneUntilHalfway(t *testing.T) {
 	if !maskMoving || mask != "none" {
 		t.Errorf("mask-image before halfway: %q, %v; want none, moving", mask, maskMoving)
 	}
+}
+
+func TestABackgroundPositionMovesFromInitial(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t, `button { background-position: initial;
+  transition: background-position 1s linear } .on { background-position: right 20px bottom 40px }`)
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.25)
+	tr.Compute(root, sheets)
+
+	x := backgroundPositionXText(shown(b))
+	y := backgroundPositionYText(shown(b))
+
+	assert.Equal(t, "calc(25% - 5px)", x, "a quarter of the way from 0% to calc(100% - 20px)")
+	assert.Equal(t, "calc(25% - 10px)", y, "a quarter of the way from 0% to calc(100% - 40px)")
+}
+
+func TestAMaskPositionMovesFromInitial(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t, `button { mask-position: initial;
+  transition: mask-position 1s linear } .on { mask-position: 80px 40px }`)
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.25)
+	tr.Compute(root, sheets)
+
+	x := shown(b).MaskPositionsX[0].X
+	y := shown(b).MaskPositionsY[0].Y
+
+	assert.InDelta(t, 20, x.Px, 1e-4, "a quarter of the way from 0% to 80px")
+	assert.InDelta(t, 10, y.Px, 1e-4, "a quarter of the way from 0% to 40px")
 }
