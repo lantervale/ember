@@ -656,7 +656,7 @@ func (p *mediaParser) rangeFeature(at Component, toks []Component, isCmp func(Co
 }
 
 //nolint:gochecknoglobals // lookup table
-var resolutionUnits = map[string]float64{"dppx": 1, "x": 1, "dpi": 1.0 / 96, "dpcm": 2.54 / 96}
+var resolutionUnits = map[string]float64{unitDppx: 1, "x": 1, "dpi": 1.0 / 96, "dpcm": 2.54 / 96}
 
 // valueOf reads a feature's value: a container query's lengths are in
 // any unit its container measures.

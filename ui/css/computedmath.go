@@ -97,7 +97,7 @@ var (
 // computedMath reports a math function whose computed value is simplified.
 func computedMath(name string) bool {
 	switch strings.ToLower(name) {
-	case fnCalc, "clamp":
+	case fnCalc, fnClamp:
 		return true
 	}
 	_, ok := mathOps[strings.ToLower(name)]

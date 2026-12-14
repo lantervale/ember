@@ -54,7 +54,7 @@ func parseMath(name string, args []Component) (Dim, error) {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
 	op, ok := mathOps[name]
 	switch {
-	case name == "clamp":
+	case name == fnClamp:
 		return parseClamp(parts)
 	case name == "progress":
 		return parseProgress(parts)
