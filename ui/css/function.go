@@ -205,7 +205,7 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 		if i < len(args) {
 			arg = trim(args[i])
 		}
-		fr.vals[prm.name] = x.argument(prm, arg, i < len(args))
+		fr.vals[prm.name] = x.argument(f.name, prm, arg, i < len(args))
 	}
 	var result []Component
 	hasResult := false
@@ -231,6 +231,8 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 	}
 	if !f.returns.universal {
 		x.readFont(v)
+		// a typed result works out its random()s, keyed to the function
+		v = x.elementMath(v, f.name+" result")
 		text, typed := x.typed(f.returns, v)
 		if !typed {
 			return nil, false
@@ -251,10 +253,10 @@ func (x *ctx) holds(media []*mediaList) bool {
 	return true
 }
 
-// argument is the value of the parameter prm for arg, given or not: its
-// default where not, computed as its type says, nil for the
-// guaranteed-invalid value.
-func (x *ctx) argument(prm funcParam, arg []Component, given bool) []Component {
+// argument is the value of the parameter prm of the function fn for
+// arg, given or not: its default where not, computed as its type says,
+// nil for the guaranteed-invalid value.
+func (x *ctx) argument(fn string, prm funcParam, arg []Component, given bool) []Component {
 	if len(arg) == 1 && arg[0].Kind == LBrace {
 		arg = trim(arg[0].Args)
 	}
@@ -272,6 +274,8 @@ func (x *ctx) argument(prm funcParam, arg []Component, given bool) []Component {
 		return v
 	}
 	x.readFont(v)
+	// a typed parameter works out its random()s, keyed to the function
+	v = x.elementMath(v, fn+" "+prm.name)
 	text, typed := x.typed(prm.syntax, v)
 	if !typed {
 		return nil

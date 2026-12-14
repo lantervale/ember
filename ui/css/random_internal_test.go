@@ -190,3 +190,22 @@ div { --n: random(300, 100); --m: random(0, 300000); z-index: random(0, 300000) 
 	require.Len(t, decls, 1)
 	assert.Equal(t, "random(element-scoped ua-inset-inline-start-1, 1px, 2px)", decls[0].Specified())
 }
+
+// A typed @function result works out its random() keyed to the function,
+// so one function's is the same in every property, another's not; an
+// untyped result leaves it to the property, as in Chrome (WPT's
+// random-in-custom-function).
+func TestARandomInATypedFunctionResultIsTheFunctions(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `
+@property --a { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --b { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --c { syntax: "<number>"; inherits: false; initial-value: 0; }
+@function --f() returns <number> { result: random(property-index-scoped, 1, 1e9); }
+@function --g() returns <number> { result: random(property-index-scoped, 1, 1e9); }
+div { --a: --f(); --b: --f(); --c: --g(); }`)
+	a, _ := tr.ComputedValue(d, "--a")
+	b, _ := tr.ComputedValue(d, "--b")
+	c, _ := tr.ComputedValue(d, "--c")
+	assert.Equal(t, a, b, "one function in two properties")
+	assert.NotEqual(t, a, c, "two functions")
+}
