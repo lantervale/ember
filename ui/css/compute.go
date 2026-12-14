@@ -1039,7 +1039,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 		var text string
 		var taint bool
 		if ok {
-			v = percentLiterals(x.elementMath(v, name))
+			v = percentLiterals(x.elementMath(v, name), false)
 		}
 		text, ok, taint = x.registered(r, v, ok)
 		v = nil

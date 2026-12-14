@@ -442,9 +442,10 @@ func (x *ctx) randomLiteral(c Component) (Component, bool) {
 }
 
 // percentLiterals is v with each random() left for a percentage, one of
-// percentages alone, as the percentage it works out to: what a
-// registered <percentage> keeps.
-func percentLiterals(v []Component) []Component {
+// percentages alone, as the percentage it works out to, those in other
+// functions too where nested: what a registered <percentage> keeps, and
+// a colour.
+func percentLiterals(v []Component, nested bool) []Component {
 	if !hasRandom(v) {
 		return v
 	}
@@ -454,7 +455,9 @@ func percentLiterals(v []Component) []Component {
 		if c.Kind != Function {
 			continue
 		}
-		out[i].Args = percentLiterals(c.Args)
+		if nested || isFn(c, fnRandom) {
+			out[i].Args = percentLiterals(c.Args, nested)
+		}
 		if !isFn(c, fnRandom) {
 			continue
 		}

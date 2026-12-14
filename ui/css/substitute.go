@@ -290,6 +290,10 @@ func (x *ctx) elementMath(v []Component, prop string) []Component {
 	copy(out, v)
 	at := 0
 	x.rewriteMath(out, prop, &at)
+	if colored[prop] || prop == propFontPalette {
+		// a colour's percentages are worked out
+		return percentLiterals(out, true)
+	}
 	return out
 }
 

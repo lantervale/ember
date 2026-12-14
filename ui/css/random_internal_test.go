@@ -282,3 +282,10 @@ func TestARandomInAnIfConditionIsWorkedOut(t *testing.T) {
 	assert.Equal(t, "true", u)
 	assert.Equal(t, "same", s)
 }
+
+// A random() of percentages in a colour is worked out.
+func TestARandomOfPercentagesInAColourIsWorkedOut(t *testing.T) {
+	tr, _, d, _ := animationPage(t, `div { background-color: rgb(225, 215, 0, random(30%, 10%)); }`)
+	got, _ := tr.ComputedValue(d, "background-color")
+	assert.Equal(t, "#e1d7004d", got) // rgba(225, 215, 0, 0.3)
+}
