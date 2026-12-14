@@ -517,15 +517,21 @@ func (p *pageFonts) drawFace(c *fonts.Face) *draw.Face {
 // FontsReady reports whether text set in the first of families the
 // Document draws, at weight and in italic or not, waits for no font:
 // the faces that draw its characters have landed or failed, or are
-// the Document's own. It fetches nothing.
+// the Document's own. It fetches nothing. Sheets changed since the last
+// frame are taken first, their faces in their layers' order.
 func (d *Document) FontsReady(families []string, weight int, italic bool, text string) bool {
+	d.take()
+
 	return d.fonts.Ready(style.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, false)
 }
 
 // LoadFonts asks for the fonts text set in families needs, as laying
 // it out would, and reports whether none is on its way: FontsLoading
 // counts those that are, and the Document lays out again as they land.
+// Sheets changed since the last frame are taken first, as FontsReady.
 func (d *Document) LoadFonts(families []string, weight int, italic bool, text string) bool {
+	d.take()
+
 	ready := d.fonts.Ready(style.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, true)
 	d.fetchFonts()
 	return ready
