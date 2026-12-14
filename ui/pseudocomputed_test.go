@@ -14,7 +14,8 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 	item := ui.Li(ui.ID("item"), ui.Text("item"))
 	list := ui.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(ui.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase; text-indent: 1px; text-align: center; }
+	doc := ui.NewDocument(ui.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase;
+  text-indent: 1px; text-align: center; }
 #item::marker { font-size: 25px; color: rgb(0, 100, 200); display: none; position: absolute; }
 #item::first-line { background-color: rgb(10, 20, 30); letter-spacing: 12px; margin-left: 9px; }
 #item::before { content: "a"; padding-left: 3px; }`))
