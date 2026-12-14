@@ -9,7 +9,7 @@ import (
 func TestASpecifiedObliqueOfAPlainZeroIsNormal(t *testing.T) {
 	for value, want := range map[string]string{
 		"oblique 0deg":                "normal",
-		"oblique calc(10deg - 10deg)": "oblique calc(10deg - 10deg)",
+		"oblique calc(10deg - 10deg)": "oblique calc(0deg)",
 		"oblique 10grad":              "oblique 10grad",
 		"Oblique -14deg":              "oblique -14deg",
 	} {

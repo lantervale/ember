@@ -1,0 +1,583 @@
+package css
+
+import (
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+// A math function's specified value is serialized as CSS Values 4
+// simplifies and serializes a calculation tree, as Chrome does: its
+// absolute units in their canonical one, its numbers worked out, the
+// values of one unit summed, a function of known arguments worked out,
+// and a sum's or a product's children sorted.
+
+// calcKind is the kind of a node of a calculation tree.
+type calcKind uint8
+
+const (
+	calcLeaf calcKind = iota
+	calcSumNode
+	calcProductNode
+	calcNegate
+	calcInvert
+	calcFunction
+)
+
+// calcNode is a node of a calculation tree: a numeric value (num in
+// unit, "" for a number, "%" for a percentage), a sum, a product, a
+// negation, an inversion, or a math function of its kids.
+type calcNode struct {
+	kind     calcKind
+	num      float64
+	unit     string
+	name     string
+	strategy string
+	kids     []*calcNode
+	// none is clamp()'s bound written none.
+	none bool
+}
+
+// canonicalUnits are the units a specified calculation writes in
+// another, with what one of them is in it.
+//
+//nolint:gochecknoglobals // lookup table
+var canonicalUnits = map[string]struct {
+	unit string
+	by   float64
+}{
+	"in": {"px", 96}, "cm": {"px", 96 / 2.54}, "mm": {"px", 96 / 25.4}, "q": {"px", 96 / 101.6},
+	"pt": {"px", 96.0 / 72}, "pc": {"px", 16},
+	"rad": {"deg", 180 / math.Pi}, "grad": {"deg", 0.9}, "turn": {"deg", 360},
+	"ms": {"s", 0.001}, "khz": {"hz", 1000},
+	"x": {"dppx", 1}, "dpi": {"dppx", 1.0 / 96}, "dpcm": {"dppx", 2.54 / 96},
+}
+
+// specifiedMath writes c, a math function, as its specified value
+// serializes; false where c is none, or holds what this does not
+// simplify (var(), anchor(), random() and other functions, keywords).
+func specifiedMath(c Component) (string, bool) {
+	if c.Kind != Function {
+		return "", false
+	}
+	root, ok := mathNodeOf(c)
+	if !ok {
+		return "", false
+	}
+	root = simplifyCalc(root)
+	switch root.kind {
+	case calcLeaf:
+		return "calc(" + leafText(root) + ")", true
+	case calcFunction:
+		return calcText(root, true), true
+	case calcSumNode, calcProductNode, calcNegate, calcInvert:
+	}
+
+	return "calc(" + calcText(root, true) + ")", true
+}
+
+// mathNodeOf reads a math function as a node: calc()'s is its
+// calculation, any other's a function node of its arguments.
+func mathNodeOf(c Component) (*calcNode, bool) {
+	fn := strings.ToLower(c.Text)
+	if fn == fnCalc {
+		return calcSumOf(c.Args)
+	}
+	switch fn {
+	case "min", "max", "clamp", "round", "mod", "rem", "abs", "sign", "hypot", "sin", "cos", "tan", "asin",
+		"acos", "atan", "atan2", "pow", "sqrt", "exp", "log":
+	default:
+		return nil, false
+	}
+	n := &calcNode{kind: calcFunction, name: fn}
+	for i, arg := range splitOn(c.Args, func(c Component) bool { return c.Kind == Comma }) {
+		arg = trim(arg)
+		if fn == "round" && i == 0 && len(arg) == 1 && arg[0].Kind == Ident {
+			switch s := strings.ToLower(arg[0].Text); s {
+			case "nearest", "up", "down", "to-zero":
+				n.strategy = s
+				continue
+			}
+		}
+		if fn == "clamp" && i != 1 && len(arg) == 1 && isWord(arg[0], kwNone) {
+			n.kids = append(n.kids, &calcNode{none: true})
+			continue
+		}
+		kid, ok := calcSumOf(arg)
+		if !ok {
+			return nil, false
+		}
+		n.kids = append(n.kids, kid)
+	}
+	if len(n.kids) == 0 {
+		return nil, false
+	}
+
+	return n, true
+}
+
+// calcSumOf reads a calculation: products added or subtracted.
+func calcSumOf(cs []Component) (*calcNode, bool) {
+	p := calcReader{cs: trim(cs)}
+	n, ok := p.sum()
+	if !ok || p.i < len(p.cs) {
+		return nil, false
+	}
+
+	return n, true
+}
+
+// calcReader reads a calculation from its components.
+type calcReader struct {
+	cs []Component
+	i  int
+}
+
+func (p *calcReader) space() {
+	for p.i < len(p.cs) && p.cs[p.i].Kind == Whitespace {
+		p.i++
+	}
+}
+
+// delim is the next delimiter after any space, among ops, "" where
+// there is none, the reader left before the space.
+func (p *calcReader) delim(ops string) string {
+	start := p.i
+	p.space()
+	if p.i < len(p.cs) && p.cs[p.i].Kind == Delim && strings.Contains(ops, p.cs[p.i].Text) {
+		op := p.cs[p.i].Text
+		p.i++
+		p.space()
+
+		return op
+	}
+	p.i = start
+
+	return ""
+}
+
+func (p *calcReader) sum() (*calcNode, bool) {
+	first, ok := p.product()
+	if !ok {
+		return nil, false
+	}
+	kids := []*calcNode{first}
+	for {
+		op := p.delim("+-")
+		if op == "" {
+			break
+		}
+		kid, ok := p.product()
+		if !ok {
+			return nil, false
+		}
+		if op == "-" {
+			kid = &calcNode{kind: calcNegate, kids: []*calcNode{kid}}
+		}
+		kids = append(kids, kid)
+	}
+	if len(kids) == 1 {
+		return first, true
+	}
+
+	return &calcNode{kind: calcSumNode, kids: kids}, true
+}
+
+func (p *calcReader) product() (*calcNode, bool) {
+	first, ok := p.value()
+	if !ok {
+		return nil, false
+	}
+	kids := []*calcNode{first}
+	for {
+		op := p.delim("*/")
+		if op == "" {
+			break
+		}
+		kid, ok := p.value()
+		if !ok {
+			return nil, false
+		}
+		if op == "/" {
+			kid = &calcNode{kind: calcInvert, kids: []*calcNode{kid}}
+		}
+		kids = append(kids, kid)
+	}
+	if len(kids) == 1 {
+		return first, true
+	}
+
+	return &calcNode{kind: calcProductNode, kids: kids}, true
+}
+
+func (p *calcReader) value() (*calcNode, bool) {
+	if p.i >= len(p.cs) {
+		return nil, false
+	}
+	c := p.cs[p.i]
+	p.i++
+	switch c.Kind {
+	case LParen:
+		return calcSumOf(c.Args)
+	case Function:
+		return mathNodeOf(c)
+	case Ident:
+		if v, ok := mathConstants[strings.ToLower(c.Text)]; ok {
+			return &calcNode{num: v}, true
+		}
+	case Number:
+		return &calcNode{num: c.Num}, true
+	case Percentage:
+		return &calcNode{num: c.Num, unit: "%"}, true
+	case Dimension:
+		unit := strings.ToLower(c.Unit)
+		if to, ok := canonicalUnits[unit]; ok {
+			return &calcNode{num: c.Num * to.by, unit: to.unit}, true
+		}
+		if unit == "fr" {
+			return nil, false
+		}
+
+		return &calcNode{num: c.Num, unit: unit}, true
+	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon,
+		Comma, LBracket, RBracket, RParen, LBrace, RBrace:
+	}
+
+	return nil, false
+}
+
+// simplifyCalc simplifies a calculation tree as CSS Values 4 does.
+func simplifyCalc(n *calcNode) *calcNode {
+	if n.kind == calcLeaf {
+		return n
+	}
+	for i, k := range n.kids {
+		n.kids[i] = simplifyCalc(k)
+	}
+	switch n.kind {
+	case calcFunction:
+		if (n.name == "min" || n.name == "max") && len(n.kids) == 1 {
+			return n.kids[0] // the least or the most of one value is it
+		}
+		if v, ok := workedOut(n); ok {
+			return v
+		}
+	case calcNegate:
+		switch k := n.kids[0]; k.kind {
+		case calcLeaf:
+			return &calcNode{num: -k.num, unit: k.unit}
+		case calcNegate:
+			return k.kids[0]
+		case calcSumNode, calcProductNode, calcInvert, calcFunction:
+		}
+	case calcInvert:
+		switch k := n.kids[0]; {
+		case k.kind == calcLeaf && k.unit == "":
+			return &calcNode{num: 1 / k.num}
+		case k.kind == calcInvert:
+			return k.kids[0]
+		}
+	case calcSumNode:
+		return simplifySum(n)
+	case calcProductNode:
+		return simplifyProduct(n)
+	case calcLeaf:
+	}
+
+	return n
+}
+
+// flattened are n's kids with those of its kids of its own kind in
+// their place.
+func flattened(n *calcNode) []*calcNode {
+	var kids []*calcNode
+	for _, k := range n.kids {
+		if k.kind == n.kind {
+			kids = append(kids, k.kids...)
+			continue
+		}
+		kids = append(kids, k)
+	}
+
+	return kids
+}
+
+// simplifySum sums the values of one unit together.
+func simplifySum(n *calcNode) *calcNode {
+	var kids []*calcNode
+	for _, k := range flattened(n) {
+		if k.kind == calcLeaf {
+			if i := slices.IndexFunc(kids, func(o *calcNode) bool {
+				return o.kind == calcLeaf && o.unit == k.unit
+			}); i >= 0 {
+				kids[i] = &calcNode{num: kids[i].num + k.num, unit: k.unit}
+				continue
+			}
+		}
+		kids = append(kids, k)
+	}
+	if len(kids) == 1 {
+		return kids[0]
+	}
+
+	return &calcNode{kind: calcSumNode, kids: kids}
+}
+
+// simplifyProduct multiplies the numbers together, a sum of values by
+// a number, and the values together where they make one unit.
+func simplifyProduct(n *calcNode) *calcNode {
+	var kids []*calcNode
+	numbers := -1
+	for _, k := range flattened(n) {
+		if k.kind == calcLeaf && k.unit == "" {
+			if numbers >= 0 {
+				kids[numbers] = &calcNode{num: kids[numbers].num * k.num}
+				continue
+			}
+			numbers = len(kids)
+		}
+		kids = append(kids, k)
+	}
+	if len(kids) == 1 {
+		return kids[0]
+	}
+	if len(kids) == 2 && numbers >= 0 {
+		if sum := kids[1-numbers]; sum.kind == calcSumNode && allLeaves(sum.kids) {
+			out := &calcNode{kind: calcSumNode}
+			for _, k := range sum.kids {
+				out.kids = append(out.kids, &calcNode{num: k.num * kids[numbers].num, unit: k.unit})
+			}
+
+			return out
+		}
+	}
+	if v, ok := multiplied(kids); ok {
+		return v
+	}
+
+	return &calcNode{kind: calcProductNode, kids: kids}
+}
+
+func allLeaves(kids []*calcNode) bool {
+	for _, k := range kids {
+		if k.kind != calcLeaf {
+			return false
+		}
+	}
+
+	return true
+}
+
+// multiplied is the product of values and inverted numbers, when its
+// units leave one unit or none.
+func multiplied(kids []*calcNode) (*calcNode, bool) {
+	powers := map[string]int{}
+	v := 1.0
+	for _, k := range kids {
+		switch {
+		case k.kind == calcLeaf:
+			v *= k.num
+			if k.unit != "" {
+				powers[k.unit]++
+			}
+		case k.kind == calcInvert && k.kids[0].kind == calcLeaf:
+			v /= k.kids[0].num
+			if u := k.kids[0].unit; u != "" {
+				powers[u]--
+			}
+		default:
+			return nil, false
+		}
+	}
+	unit := ""
+	for u, p := range powers {
+		switch {
+		case p == 0:
+		case p == 1 && unit == "":
+			unit = u
+		default:
+			return nil, false
+		}
+	}
+
+	return &calcNode{num: v, unit: unit}, true
+}
+
+// workedOut is a math function of values all in one unit worked out.
+func workedOut(n *calcNode) (*calcNode, bool) {
+	unit, seen := "", false
+	args := make([]float64, len(n.kids))
+	for i, k := range n.kids {
+		switch {
+		case k.none && i == 0:
+			args[i] = math.Inf(-1)
+			continue
+		case k.none:
+			args[i] = math.Inf(1)
+			continue
+		case k.kind != calcLeaf || seen && k.unit != unit:
+			return nil, false
+		}
+		unit, seen = k.unit, true
+		args[i] = k.num
+	}
+	if unit == "%" && n.name != "min" && n.name != "max" && n.name != "clamp" {
+		return nil, false // the others wait for what the percentage is of
+	}
+	result := func(v float64, unit string) (*calcNode, bool) { return &calcNode{num: v, unit: unit}, true }
+	toRad := func(v float64) float64 {
+		if unit == "deg" {
+			return v * math.Pi / 180
+		}
+
+		return v
+	}
+	switch n.name {
+	case "min", "max", "hypot", "abs":
+		return result(mathOps[n.name].Apply(args), unit)
+	case "clamp":
+		if len(args) != 3 {
+			return nil, false
+		}
+
+		return result(max(args[0], min(args[1], args[2])), unit)
+	case "round":
+		op := map[string]style.CalcOp{"": style.CalcRoundNearest, "nearest": style.CalcRoundNearest,
+			"up": style.CalcRoundUp, "down": style.CalcRoundDown, "to-zero": style.CalcRoundToZero}[n.strategy]
+
+		return result(op.Apply(args), unit)
+	case "mod", "rem":
+		return result(mathOps[n.name].Apply(args), unit)
+	case "sign":
+		return result(mathOps[n.name].Apply(args), "")
+	case "sin", "cos", "tan":
+		if unit != "" && unit != "deg" {
+			return nil, false
+		}
+
+		return result(mathOps[n.name].Apply([]float64{toRad(args[0])}), "")
+	case "asin", "acos", "atan":
+		if unit != "" {
+			return nil, false
+		}
+
+		return result(mathOps[n.name].Apply(args)*180/math.Pi, "deg")
+	case "atan2":
+		return result(math.Atan2(args[0], args[1])*180/math.Pi, "deg")
+	case "pow", "sqrt", "exp", "log":
+		if unit != "" {
+			return nil, false
+		}
+
+		return result(mathOps[n.name].Apply(args), "")
+	}
+
+	return nil, false
+}
+
+// leafText writes a numeric value of a calculation: an infinite one or
+// NaN as a product with 1 of its unit.
+func leafText(n *calcNode) string {
+	if n.none {
+		return kwNone
+	}
+	v := n.num
+	switch {
+	case math.IsNaN(v), math.IsInf(v, 0):
+		text := kwNaN
+		switch {
+		case math.IsInf(v, 1):
+			text = "infinity"
+		case math.IsInf(v, -1):
+			text = "-infinity"
+		}
+		if n.unit == "" {
+			return text
+		}
+
+		return text + " * 1" + n.unit
+	case v == 0:
+		v = 0 // never -0
+	}
+
+	return specifiedNumber(v) + n.unit
+}
+
+// calcText writes a node of a calculation, nested in parentheses but
+// at the root, which calc() wraps.
+func calcText(n *calcNode, root bool) string {
+	switch n.kind {
+	case calcLeaf:
+		return leafText(n)
+	case calcFunction:
+		args := make([]string, 0, len(n.kids)+1)
+		if n.strategy != "" && n.strategy != "nearest" {
+			args = append(args, n.strategy)
+		}
+		for _, k := range n.kids {
+			args = append(args, calcText(k, true))
+		}
+
+		return n.name + "(" + strings.Join(args, ", ") + ")"
+	case calcNegate:
+		return "(-1 * " + calcText(n.kids[0], false) + ")"
+	case calcInvert:
+		return "(1 / " + calcText(n.kids[0], false) + ")"
+	case calcSumNode, calcProductNode:
+	}
+	kids := sortedKids(n.kids)
+	var b strings.Builder
+	b.WriteString(calcText(kids[0], false))
+	for _, k := range kids[1:] {
+		switch {
+		case n.kind == calcProductNode && k.kind == calcInvert:
+			b.WriteString(" / " + calcText(k.kids[0], false))
+		case n.kind == calcProductNode:
+			b.WriteString(" * " + calcText(k, false))
+		case k.kind == calcNegate:
+			b.WriteString(" - " + calcText(k.kids[0], false))
+		case k.kind == calcLeaf && k.num < 0:
+			b.WriteString(" - " + leafText(&calcNode{num: -k.num, unit: k.unit}))
+		default:
+			b.WriteString(" + " + calcText(k, false))
+		}
+	}
+	if root {
+		return b.String()
+	}
+
+	return "(" + b.String() + ")"
+}
+
+// sortedKids are a sum's or a product's children in the order CSS
+// serializes them: the number, the percentage, the other values by
+// unit, then the rest as they came.
+func sortedKids(kids []*calcNode) []*calcNode {
+	rank := func(k *calcNode) int {
+		switch {
+		case k.kind != calcLeaf:
+			return 3
+		case k.unit == "":
+			return 0
+		case k.unit == "%":
+			return 1
+		}
+
+		return 2
+	}
+	out := slices.Clone(kids)
+	slices.SortStableFunc(out, func(a, b *calcNode) int {
+		if ra, rb := rank(a), rank(b); ra != rb {
+			return ra - rb
+		}
+		if rank(a) == 2 {
+			return strings.Compare(a.unit, b.unit)
+		}
+
+		return 0
+	})
+
+	return out
+}
