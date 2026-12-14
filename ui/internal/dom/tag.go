@@ -101,6 +101,11 @@ const (
 	PictureElement
 	Source
 	Optgroup
+	Ruby
+	Rb
+	Rt
+	Rtc
+	Rp
 	// Unknown is an element of a tag ui has none for, a page's unknown or
 	// custom element, which carries its own name (NewNamedElement).
 	Unknown
@@ -117,7 +122,7 @@ var tagNames = [tagCount]string{ //nolint:gochecknoglobals // a lookup table by 
 	"hgroup", "menu", "search", "a", "b", "i", "u", "s", "small", "abbr", "cite", "mark", "time", "var", "del",
 	"ins", "dfn", "bdi", "bdo", "data", "br",
 	"center", "big", "font", "sub", "sup", "q", "fieldset", "legend", "svg", "iframe",
-	"col", "colgroup", "picture", "source", "optgroup", "",
+	"col", "colgroup", "picture", "source", "optgroup", "ruby", "rb", "rt", "rtc", "rp", "",
 }
 
 // String is the tag's HTML name, "#text" for text nodes and "" for

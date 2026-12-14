@@ -1,0 +1,123 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestRubyElementsTakeChromesDefaultStyle(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+body {
+  font-size: 20px;
+}
+`))
+	rt := ui.Rt(ui.Text("an"))
+	rp := ui.Rp(ui.Text("("))
+	inner := ui.Rt(ui.Text("in"))
+	rtc := ui.Rtc(inner)
+	rb := ui.Rb(ui.Text("base"))
+	ruby := ui.Ruby(
+		rb,
+		rp,
+		rt,
+		rtc,
+	)
+	d.Body().Append(ruby)
+	d.Layout(geom.V2(300, 200))
+
+	for _, c := range []struct {
+		n    *ui.Node
+		name string
+		want string
+	}{
+		{
+			n:    ruby,
+			name: "display",
+			want: "ruby",
+		},
+		{
+			n:    rt,
+			name: "display",
+			want: "ruby-text",
+		},
+		{
+			n:    rt,
+			name: "font-size",
+			want: "10px",
+		},
+		{
+			n:    rtc,
+			name: "display",
+			want: "ruby-text",
+		},
+		{
+			n:    inner,
+			name: "font-size",
+			want: "10px",
+		},
+		{
+			n:    rp,
+			name: "display",
+			want: "none",
+		},
+		{
+			n:    ruby,
+			name: "ruby-position",
+			want: "over",
+		},
+	} {
+		got, ok := d.ComputedValue(c.n, c.name)
+		require.True(t, ok)
+		assert.Equal(t, c.want, got, "%s of %s", c.name, c.n.Tag())
+	}
+	_, shown := d.BoxOf(rp)
+	assert.False(t, shown, "an rp is hidden")
+}
+
+func TestALineBreaksBeforeARubyOrBetweenItsColumnsNeverInsideOne(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+div {
+  width: 60px;
+  font-size: 20px;
+}
+
+rt {
+  font-size: 50%;
+}
+`))
+	ruby := func(base string) *ui.Node {
+		return ui.Ruby(
+			ui.Text(base),
+			ui.Rt(ui.Text("x")),
+		)
+	}
+	first := ruby("aaaa")
+	second := ruby("bbbb")
+	pairs := ui.Ruby(
+		ui.Text("ccc"),
+		ui.Rt(ui.Text("1")),
+		ui.Text("ddd"),
+		ui.Rt(ui.Text("2")),
+	)
+	d.Body().Append(
+		ui.Div(
+			first,
+			ui.Text(" "),
+			second,
+		),
+		ui.Div(pairs),
+	)
+	d.Layout(geom.V2(300, 300))
+
+	one, _ := d.BoxOf(first)
+	two, _ := d.BoxOf(second)
+	assert.Greater(t, two.Y, one.Y, "the second ruby goes to the next line")
+	assert.InDelta(t, one.H, two.H, 0.01, "its box with its column, none of it left on the line before")
+	both, _ := d.BoxOf(pairs)
+	assert.Greater(t, both.H, one.H+1, "two columns too wide for a line break between them")
+}

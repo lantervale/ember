@@ -164,9 +164,14 @@ func (t *tree) rubyColumnStyle(ruby *style.Computed) *style.Computed {
 }
 
 // rubyPosition is the side of its base the annotation ann of a ruby
-// column of style st stands on: its ruby's, an annotation's own being
-// none of its business, as Chrome's.
-func rubyPosition(st *style.Computed, _ *node) style.RubyPosition {
+// column of style st stands on: an rtc's own, else its ruby's, an rt's
+// own being none of its business, as Chrome's.
+func rubyPosition(st *style.Computed, ann *node) style.RubyPosition {
+	e := ann.box.Node
+	if e != nil && e.Tag() == dom.Rtc {
+		return ann.st.RubyPosition
+	}
+
 	return st.RubyPosition
 }
 

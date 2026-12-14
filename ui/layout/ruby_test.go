@@ -53,10 +53,10 @@ func pairsOf(children ...*dom.Node) [][2]string {
 
 func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
 	rt := func(s string) *dom.Node {
-		return el(dom.Span, rubyPart(style.RubyText), text(s))
+		return el(dom.Rt, rubyPart(style.RubyText), text(s))
 	}
 	rb := func(s string) *dom.Node {
-		return el(dom.Span, nil, text(s))
+		return el(dom.Rb, nil, text(s))
 	}
 	for _, c := range []struct {
 		name     string
@@ -69,7 +69,7 @@ func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
 			want:     [][2]string{{"漢", "かん"}, {"字", "じ"}},
 		},
 		{
-			name:     "an inline element is base content, as an rb is in Chrome",
+			name:     "an rb is the content it holds, as in Chrome",
 			children: []*dom.Node{rb("a"), rb("b"), rt("A"), rt("B")},
 			want:     [][2]string{{"ab", "A"}, {"", "B"}},
 		},

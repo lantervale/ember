@@ -103,6 +103,17 @@ func Bdi(args ...Arg) *Node   { return element(dom.Bdi, args) }
 func Bdo(args ...Arg) *Node   { return element(dom.Bdo, args) }
 func Data(args ...Arg) *Node  { return element(dom.DataElement, args) }
 
+// Ruby is a ruby: its bases with their annotations over them (Rt), each
+// base its text or an Rb.
+func Ruby(args ...Arg) *Node { return element(dom.Ruby, args) }
+func Rb(args ...Arg) *Node   { return element(dom.Rb, args) }
+func Rt(args ...Arg) *Node   { return element(dom.Rt, args) }
+func Rtc(args ...Arg) *Node  { return element(dom.Rtc, args) }
+
+// Rp is the parenthesis a browser without ruby shows round an annotation,
+// which ruby hides.
+func Rp(args ...Arg) *Node { return element(dom.Rp, args) }
+
 // Br breaks the line it is in.
 func Br(args ...Arg) *Node     { return element(dom.Br, args) }
 func Center(args ...Arg) *Node { return element(dom.Center, args) }
