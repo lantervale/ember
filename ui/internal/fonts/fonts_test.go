@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
+	"golang.org/x/image/font/gofont/goregular"
 )
 
 func TestFamiliesFallBackToGoAndPickTheClosestWeight(t *testing.T) {
@@ -173,4 +174,31 @@ func TestASpaceGoLacksIsMeasuredAsChromeFallsBackForIt(t *testing.T) {
 	}
 	bold := style.Font{Family: []string{"Go"}, Size: 24, Weight: 700}
 	assert.InDelta(t, 24+4.8, s.Advance(bold, "  "), 1e-3, "an em of the face's size, whatever its weight")
+}
+
+func TestAProgramsGenericFamiliesDrawWithTheFacesItNames(t *testing.T) {
+	s := Builtin()
+	err := s.Add("Times", 400, false, goregular.TTF)
+	assert.NoError(t, err)
+	s.SetGenerics(Generics{
+		Serif:     []string{"Nope", "Times"},
+		Monospace: []string{"Courier"},
+		Initial:   []string{"Times"},
+	})
+
+	for _, c := range []struct {
+		family []string
+		want   string
+	}{
+		{[]string{"serif"}, "Times"},
+		{[]string{"SERIF"}, "Times"},
+		{[]string{`"serif"`, "sans-serif"}, "Go"},
+		{[]string{"sans-serif"}, "Go"},
+		{[]string{"monospace"}, "Go Mono"},
+		{[]string{"Nope"}, "Times"},
+		{nil, "Times"},
+	} {
+		f := s.Face(style.Font{Family: c.family, Weight: 400})
+		assert.Equal(t, c.want, f.Family, "%q", c.family)
+	}
 }

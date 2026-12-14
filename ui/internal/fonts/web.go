@@ -582,7 +582,7 @@ func (s *Set) chain(f style.Font) *Chain {
 // draws reports whether name is the family c is of: its own name, a
 // generic one drawn with it, or an installed one in another case.
 func (s *Set) draws(name string, c *Face) bool {
-	if g, ok := genericFace(name); ok {
+	if g, ok := s.genericFace(name); ok {
 		name = g
 	}
 	return name == c.Family || (s.installed != nil && s.named[name] == c.Family)

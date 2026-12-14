@@ -12,8 +12,9 @@ import (
 // any case, and the file of the asked weight and style is read when it
 // is first drawn with; a family the machine lacks falls to the next name
 // of the list, as without the option. The generic families stay the
-// engine's faces. A character that no face of the list has, nor the
-// engine's fallback, is drawn with an installed face that has it, as
+// engine's faces, unless GenericFamilies names the machine's. A
+// character that no face of the list has, nor the engine's fallback, is
+// drawn with an installed face that has it, as
 // Chrome asks the platform for one (decision 0227): the platform's
 // families for its script, in the text's language for Han and the
 // punctuation Chinese, Japanese and Korean share (the lang attribute,
