@@ -49,7 +49,7 @@ func TestGridLinesByName(t *testing.T) {
 		"-1 a":     {Name: "a", Line: -1},
 		"span a":   {Name: "a", Span: 1},
 		"span a 3": {Name: "a", Span: 3},
-		"2 span b": {Name: "b", Span: 2},
+		"2 b span": {Name: "b", Span: 2},
 		"span 2":   {Span: 2},
 		"-3":       {Line: -3},
 	}
@@ -58,7 +58,7 @@ func TestGridLinesByName(t *testing.T) {
 		assert.Equal(t, want, s.Column[0], src)
 	}
 	for _, src := range []string{
-		"a b", "span", "0 a", "span -1 a", "span 0", "auto a", "a 2 3", "span a b", "span span", "1 2",
+		"a b", "span", "0 a", "span -1 a", "span 0", "auto a", "a 2 3", "span a b", "span span", "1 2", "2 span b",
 	} {
 		_, warns := Parse("t.css", "div { grid-row-end: "+src+" }")
 		assert.Len(t, warns, 1, src)

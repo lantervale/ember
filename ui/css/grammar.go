@@ -470,7 +470,7 @@ var checks = map[string]check{
 	"grid-lanes-pack":                  single(words(kwNormal, "dense")),
 	"fit-tolerance":                    single(fitTolerance),
 	propOrder:                          single(wholeNumber),
-	propColumnCount:                    single(either(positiveInteger, words("auto"))),
+	propColumnCount:                    single(either(positiveWhole, words("auto"))),
 	"column-width":                     single(either(dimTerm(nonNegative), words("auto"))),
 	"column-height":                    single(either(dimTerm(nonNegative), words("auto"))),
 	"column-wrap":                      single(words("auto", kwNowrap, kwWrap)),
@@ -567,6 +567,7 @@ var checks = map[string]check{
 	propTextAlignLast:     single(words(alignLastWords...)),
 	propTextJustify:       single(words(justifyWords...)),
 	propInteractivity:     single(words(interactivityWords...)),
+	propOverlay:           single(words(kwNone, kwAuto)),
 	propAlignmentBaseline: single(words(alignmentBaselineWords...)),
 	propDominantBaseline:  single(words(dominantBaselineWords...)),
 	propBaselineSource:    single(words(baselineSourceWords...)),
@@ -580,7 +581,7 @@ var checks = map[string]check{
 	"unicode-bidi": single(words("normal", "embed", "isolate", "bidi-override", "isolate-override",
 		"plaintext")),
 	"text-indent":               checkTextIndent,
-	"text-transform":            single(words("none", "uppercase", "lowercase", "capitalize")),
+	propTextTransform:           checkTextTransform,
 	"-webkit-font-smoothing":    single(words("auto", "none", "antialiased", "subpixel-antialiased")),
 	"text-rendering":            single(words("auto", "optimizespeed", "optimizelegibility", "geometricprecision")),
 	"-webkit-text-fill-color":   single(colorTerm),
@@ -853,13 +854,22 @@ func checkGridLine(v []Component) error {
 	}
 	spans, numbers, names := 0, 0, 0
 	var n float64
-	for _, c := range v {
+	// a math function's number is known when it computes, where a span under 1 is 1
+	computed := false
+	for i, c := range v {
 		switch {
 		case isWord(c, "span"):
+			// span and the number with the name stand apart: span is first or last
+			if i != 0 && i != len(v)-1 {
+				return fmt.Errorf("span goes before or after a line's number and name, not between them")
+			}
 			spans++
 		case integer(c) == nil:
 			numbers++
 			n = c.Num
+		case wholeNumber(c) == nil:
+			numbers++
+			computed = true
 		case gridIdent(c):
 			names++
 		default:
@@ -867,7 +877,7 @@ func checkGridLine(v []Component) error {
 		}
 	}
 	if spans > 1 || numbers > 1 || names > 1 || numbers+names == 0 ||
-		numbers == 1 && (n == 0 || spans == 1 && n < 0) {
+		numbers == 1 && !computed && (n == 0 || spans == 1 && n < 0) {
 		return fmt.Errorf("expected auto, a line number, a line's name or span n, or a name with a number or span")
 	}
 	return nil

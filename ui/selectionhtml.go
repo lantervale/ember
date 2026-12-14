@@ -263,9 +263,9 @@ func (d *Document) renderedText(n *Node, from, to int) string {
 		to = 1 << 30
 	}
 	c := copier{d: d, start: Position{Node: n, Offset: from}, end: Position{Node: n, Offset: to}}
-	if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.TextTransform != style.NoTransform {
+	if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.TextTransform != (style.TextTransform{}) {
 		uncased := *b.Style
-		uncased.TextTransform = style.NoTransform
+		uncased.TextTransform = style.TextTransform{}
 		if m := d.mapOf(n); m != nil {
 			if src := []rune(layout.Shown(n, &uncased, d.tr())); len(src) == len(m.src) {
 				c.source = src

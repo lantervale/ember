@@ -394,7 +394,7 @@ return out;`, &chromes)
 		if s.LetterGap() == 0 {
 			got[1] = "normal"
 		}
-		if s.TextTransform != 0 {
+		if s.TextTransform.String() != "none" {
 			got[2] = "uppercase"
 		}
 		if len(s.TextShadows) > 0 {

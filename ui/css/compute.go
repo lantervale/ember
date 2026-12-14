@@ -600,9 +600,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	r.transitOf(x, n)
 	x.cascaded(casc, root)
 	r.tries(x, &c, casc, root)
-	if closedSlot(n) {
-		c.Display = style.DisplayNone
-	}
+	byNode(&c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
 	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
 		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder"); ok {
@@ -2220,7 +2218,12 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
 		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
-			func(_ *ctx, v []Component) int { return int(v[0].Num) }, counts),
+			func(x *ctx, v []Component) int {
+				if isWord(v[0], kwAuto) {
+					return 0
+				}
+				return max(x.whole(v[0]), 1)
+			}, counts),
 		"column-width": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnWidth }, sizeLength),
 		"column-height": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnHeight },
 			sizeLength),
@@ -2454,14 +2457,14 @@ var props = func() map[string]prop {
 		"text-rendering": keyword(func(c *style.Computed) *style.TextRendering { return &c.TextRendering },
 			map[string]style.TextRendering{"auto": style.TextRenderingAuto, "optimizespeed": style.OptimizeSpeed,
 				"optimizelegibility": style.OptimizeLegibility, "geometricprecision": style.GeometricPrecision}),
-		"text-transform": keyword(func(c *style.Computed) *style.TextTransform { return &c.TextTransform },
-			map[string]style.TextTransform{"none": style.NoTransform, "uppercase": style.Uppercase,
-				"lowercase": style.Lowercase, "capitalize": style.Capitalize}),
+		propTextTransform: field(func(c *style.Computed) *style.TextTransform { return &c.TextTransform },
+			textTransformOf, flips[style.TextTransform]()),
 		propTextAlignLast: field(func(c *style.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
 		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
 		propInteractivity: field(func(c *style.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
+		propOverlay: field(func(c *style.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
 		propAlignmentBaseline: field(func(c *style.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
 		propDominantBaseline: field(func(c *style.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
@@ -3240,7 +3243,7 @@ func tiling(_ *ctx, v []Component) style.BackgroundRepeat {
 	return style.BackgroundRepeat{X: t, Y: t}
 }
 
-func gridLine(_ *ctx, v []Component) style.GridLine {
+func gridLine(x *ctx, v []Component) style.GridLine {
 	var g style.GridLine
 	span, n := false, 0
 	for _, c := range v {
@@ -3251,7 +3254,7 @@ func gridLine(_ *ctx, v []Component) style.GridLine {
 		case c.Kind == Ident:
 			g.Name = c.Text
 		default:
-			n = int(c.Num)
+			n = x.whole(c)
 		}
 	}
 	if span {

@@ -243,7 +243,7 @@ func (d *Document) editingStyle(e *Node) block {
 		{name: cssTextAlign, value: [...]string{"start", "end", "left", "right", "center", "justify", "-webkit-left",
 			"-webkit-right", "-webkit-center"}[st.TextAlign]},
 		{name: "text-indent", value: indent(st.TextIndent)},
-		{name: "text-transform", value: [...]string{cssNone, "uppercase", "lowercase", "capitalize"}[st.TextTransform]},
+		{name: "text-transform", value: st.TextTransform.String()},
 		{name: "widows", value: strconv.Itoa(st.Widows)},
 		{name: "word-spacing", value: spacingText(st.WordSpacing, "0px")},
 		{name: "-webkit-text-stroke-width", value: px(st.TextStroke.Width)},

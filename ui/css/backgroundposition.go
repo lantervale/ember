@@ -120,7 +120,15 @@ func backgroundSizeText(s *style.Computed) string {
 	})
 }
 
+// objectPositionText is object-position as getComputedStyle writes it:
+// each axis an offset from its start, as background-position's layers.
+func objectPositionText(s *style.Computed) string {
+	p := s.ObjectPosition
+	return axisText(p.X, p.FromRight) + " " + axisText(p.Y, p.FromBottom)
+}
+
 var (
+	_ = writes("object-position", objectPositionText, always)
 	_ = writes(propBackgroundPositionX, backgroundPositionXText, always)
 	_ = writes(propBackgroundPositionY, backgroundPositionYText, always)
 	_ = writes("background-size", backgroundSizeText, always)

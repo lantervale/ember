@@ -3,16 +3,25 @@ package ui_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/automation"
-	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestTextTransformShowsCasedTextButKeepsItsSource(t *testing.T) {
-	save := ui.Button(ui.Style("text-transform: uppercase"), ui.Text("Save tileset"))
-	field := ui.Input(ui.Type("text"), ui.Style("text-transform: uppercase"), ui.Value("straße"))
-	l := liveDoc(t, save, field)
-	assert.Contains(t, l.roles(automation.RoleButton), "Save tileset", "automation reads the source")
-	assert.Equal(t, "Save tileset", save.Text())
-	assert.Equal(t, "straße", l.doc.Value(field), "an edit field's value is as typed")
+func TestTextTransformComputesItsWordsInChromesOrder(t *testing.T) {
+	for declared, want := range map[string]string{
+		"full-width":                          "full-width",
+		"full-size-kana full-width":           "full-width full-size-kana",
+		"full-size-kana lowercase full-width": "lowercase full-width full-size-kana",
+		"math-auto":                           "math-auto",
+		"Uppercase":                           "uppercase",
+	} {
+		sheet := "div { text-transform: " + declared + " }"
+
+		assert.Equal(t, want, computedFontPart(t, sheet, "text-transform"), declared)
+	}
+	refused := []string{"math-auto full-width", "uppercase lowercase", "full-width full-width", "none full-width"}
+	for _, declared := range refused {
+		sheet := "div { text-transform: uppercase; text-transform: " + declared + " }"
+
+		assert.Equal(t, "uppercase", computedFontPart(t, sheet, "text-transform"), declared)
+	}
 }

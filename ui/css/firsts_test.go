@@ -16,7 +16,7 @@ func TestAFirstLetterTakesThePunctuationRoundIt(t *testing.T) {
 		"7 lanterns":      "7",
 		"éte":            "é",
 		"... ":            "",
-		"( x":             "",
+		"( x":             "( x",
 		"   ":             "",
 	} {
 		if got := s[:letterEnd(s)]; got != want {

@@ -94,6 +94,15 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - `doc.SetInstantScrolls(on)` changes it while the Document shows. The Document in the window rules those in its iframes.
 - `scroll-behavior: smooth` still glides the program's own scrolls.
 
+### Render scale
+
+`ui.RenderScale(f)` draws the Document at `f` of its window's pixels, from 0 to 1, then stretches the picture smoothly over the window. A page at 0.5 costs about a quarter of the pixels to fill, and looks softer. It is a reader's setting for speed.
+
+- Text, pictures, borders, shadows, blurs and backdrop filters are rasterised at that fraction, so the passes under them shrink too.
+- The layout, the pointer, `@media` and automation's bounds stay in the window's points: the page lays out and takes clicks as it does at 1.
+- `doc.SetRenderScale(f)` changes it from the next frame. A value out of (0, 1] is 1, the default, which draws straight onto the window.
+- The Document in the window rules those in its iframes.
+
 ## Reading and changing it
 
 | The tree | |

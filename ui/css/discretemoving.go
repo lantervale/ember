@@ -26,10 +26,10 @@ var (
 	_ = writes("grid-auto-flow", gridAutoFlowText, whileMoving)
 	_ = writes("grid-auto-columns", autoTracksText(autoColumnsOf), always)
 	_ = writes("grid-auto-rows", autoTracksText(autoRowsOf), always)
-	_ = writes("grid-column-start", gridLineOf(columnStartOf), whileMoving)
-	_ = writes("grid-column-end", gridLineOf(columnEndOf), whileMoving)
-	_ = writes("grid-row-start", gridLineOf(rowStartOf), whileMoving)
-	_ = writes("grid-row-end", gridLineOf(rowEndOf), whileMoving)
+	_ = writes("grid-column-start", gridLineOf(columnStartOf), always)
+	_ = writes("grid-column-end", gridLineOf(columnEndOf), always)
+	_ = writes("grid-row-start", gridLineOf(rowStartOf), always)
+	_ = writes("grid-row-end", gridLineOf(rowEndOf), always)
 )
 
 func alignItemsOf(s *style.Computed) style.Align { return s.AlignItems }

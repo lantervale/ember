@@ -341,6 +341,21 @@ var positions = interp[style.BackgroundPosition]{
 		return style.BackgroundPosition{X: x, Y: y}, okX && okY
 	},
 	equal: same[style.BackgroundPosition],
+	add: func(a, b style.BackgroundPosition, _ bool) (style.BackgroundPosition, bool) {
+		x, okX := addAxis(a.X, a.FromRight, b.X, b.FromRight)
+		y, okY := addAxis(a.Y, a.FromBottom, b.Y, b.FromBottom)
+		return style.BackgroundPosition{X: x, Y: y}, okX && okY
+	},
+}
+
+// addAxis sums two offsets along a position's axis, each made one from
+// the start; an axis neither sets (the other one of background-position-x
+// or -y) stays unset.
+func addAxis(a style.Length, aFromEnd bool, b style.Length, bFromEnd bool) (style.Length, bool) {
+	if a.Kind == style.Auto && b.Kind == style.Auto {
+		return a, true
+	}
+	return addLength(fromStart(a, aFromEnd), fromStart(b, bFromEnd))
 }
 
 // backgroundSizes interpolates a width and a height, auto with auto; cover
@@ -382,6 +397,33 @@ func repeatable[T comparable](each interp[T], first T) interp[[]T] {
 			return out, true
 		},
 		equal: slices.Equal[[]T],
+		add:   addRepeatable(each, first),
+	}
+}
+
+// addRepeatable sums lists as repeatable lists interpolate, item by item
+// to the least common multiple of their lengths; nil where each item
+// does not add up.
+func addRepeatable[T comparable](each interp[T], first T) func(a, b []T, accumulate bool) ([]T, bool) {
+	if each.add == nil {
+		return nil
+	}
+	return func(a, b []T, accumulate bool) ([]T, bool) {
+		if len(a) == 0 {
+			a = []T{first}
+		}
+		if len(b) == 0 {
+			b = []T{first}
+		}
+		out := make([]T, lcm(len(a), len(b)))
+		for i := range out {
+			v, ok := each.add(a[i%len(a)], b[i%len(b)], accumulate)
+			if !ok {
+				return nil, false
+			}
+			out[i] = v
+		}
+		return out, true
 	}
 }
 

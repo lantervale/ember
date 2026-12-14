@@ -22,14 +22,14 @@ func TestAComputedValueIsTheTransitionsValueWhileItRuns(t *testing.T) {
 }
 
 func TestAComputedValueIsTheAnimationsValueWhileItRuns(t *testing.T) {
-	sheet := "@keyframes grow { from { margin-left: 10px } to { margin-left: 30% } }\n" +
+	sheet := "@keyframes grow { from { text-indent: 10px } to { text-indent: 30% } }\n" +
 		"div { animation: grow 100s linear -25s }"
 	box := ui.Div()
 	d := ui.NewDocument(ui.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "margin-left")
+	value, _ := d.ComputedValue(box, "text-indent")
 
 	assert.Equal(t, "calc(7.5% + 7.5px)", value, "a quarter of the way from 10px to 30%")
 }

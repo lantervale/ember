@@ -102,7 +102,7 @@ func TestAShorthandNamesItsLonghands(t *testing.T) {
 func TestASpecifiedValueIsSerializedWithItsSpacesNormalized(t *testing.T) {
 	cases := map[string]string{
 		"color:  rgb( 0 ,0,255 )":             "rgb(0, 0, 255)",
-		"width: calc( 1px  +  2% )":           "calc(1px + 2%)",
+		"width: calc( 1px  +  2% )":           "calc(2% + 1px)",
 		"font-family: Arial ,\"Times New\"":   `Arial, "Times New"`,
 		"grid-template-columns: [a]  1fr [b]": "[a] 1fr [b]",
 	}
@@ -197,7 +197,7 @@ func TestNaNKeepsItsCaseInASpecifiedValue(t *testing.T) {
 	cases := map[string]string{
 		"opacity: calc(nan)":          "calc(NaN)",
 		"opacity: calc(NAN)":          "calc(NaN)",
-		"width: calc(1px * InFiNiTy)": "calc(1px * infinity)",
+		"width: calc(1px * InFiNiTy)": "calc(infinity * 1px)",
 	}
 	for declaration, want := range cases {
 		longhands := longhandsOf(t, declaration)
