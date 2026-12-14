@@ -144,5 +144,5 @@ func (d *Document) pictureImage(url string, w, h int) image.Image {
 	if tex == nil {
 		return nil
 	}
-	return tex.Image
+	return d.wholePicture(url, tex)
 }

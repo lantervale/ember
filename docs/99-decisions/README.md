@@ -252,6 +252,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0277 | [A page Document hears its keys before ui acts](0277-a-page-document-hears-its-keys-before-ui-acts.md) | api |
 | 0278 | [An element of a tag ui has none for carries its name](0278-an-element-of-a-tag-ui-has-none-for-carries-its-name.md) | api |
 | 0279 | [Chrome 159's computed values are followed where they follow the spec](0279-chrome-159s-computed-values-are-followed-where-they-follow-the-spec.md) | api |
+| 0280 | [A picture is decoded at the size it is shown at](0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md) | rendering |
 
 ## Writing one
 
