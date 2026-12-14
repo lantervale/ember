@@ -376,6 +376,9 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	out, inherited := valuesOf(&x, set.casc, names)
 	t.inherit(set.above, inherited, out)
 	t.moved(n, names, out)
+	if inTopLayer(n) {
+		topLayerFixed(out)
+	}
 	return out
 }
 
@@ -500,7 +503,25 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 			}
 		}
 	}
+	if pseudo == kwBackdrop {
+		topLayerFixed(out)
+	}
 	return out
+}
+
+// topLayerFixed writes the display and position of an element of the top
+// layer, or of a ::backdrop, as they compute there: display: contents as
+// block, a static, relative or sticky position as absolute.
+func topLayerFixed(out map[string]cascadedValue) {
+	if v, asked := out[propDisplay]; asked && v.text == "contents" {
+		out[propDisplay] = cascadedValue{text: kwBlock}
+	}
+	if v, asked := out["position"]; asked {
+		switch v.text {
+		case kwStatic, "relative", "sticky":
+			out["position"] = cascadedValue{text: "absolute"}
+		}
+	}
 }
 
 // markerFixed are the values a ::marker computes to whatever its list

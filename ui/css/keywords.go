@@ -61,6 +61,7 @@ const (
 	kwFixed         = "fixed"
 	kwMarker        = "marker"
 	kwBackdrop      = "backdrop"
+	kwStatic        = "static"
 	kwSelection     = "selection"
 	kwBorderBox     = "border-box"
 	kwContentBox    = "content-box"
