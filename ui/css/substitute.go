@@ -354,46 +354,34 @@ func siblings(n *dom.Node) (int, int) {
 }
 
 // randomKey gives random()'s arguments a fixed number in place of its
-// caching key: from its <dashed-ident> or the element-shared keyword,
-// else from the element, the property and the function's place in the
-// value, so the one random() keeps its value on the element.
+// sharing key: from its <dashed-ident> and its ua- identifier, and the
+// element where element-scoped; one with no key (from a var() or a
+// custom property) is keyed to the element, the property and the
+// function's place in the value, so the one random() keeps its value on
+// the element.
 func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
-	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	if len(parts) == 0 {
+	s, keyed, parts := randomParts(Component{Args: args})
+	if s.fixed != nil {
 		return args
 	}
-	head := items(parts[0])
-	if len(head) > 0 && isWord(head[0], "fixed") {
-		return args
+	key := s.name + "|"
+	switch {
+	case !keyed || s.name == "" && !s.element && s.scope == "":
+		key, s.element = prop+"#"+strconv.Itoa(at), true
+	case s.scope == kwPropertyScoped:
+		key += uaPrefix + prop
+	case s.scope == kwPropertyIndexScoped:
+		key += uaPrefix + prop + "-" + strconv.Itoa(at)
+	default:
+		key += s.scope
 	}
-	key, shared, keyed := "", false, true
-	for _, c := range head {
-		switch {
-		case c.Kind == Ident && strings.HasPrefix(c.Text, "--"):
-			key = c.Text
-		case isWord(c, "element-shared"):
-			shared = true
-		case isWord(c, kwAuto):
-		default:
-			keyed = false
-		}
-	}
-	if keyed {
-		parts = parts[1:]
-	} else {
-		key, shared = "", false
-	}
-	if key == "" {
-		key = prop + "#" + strconv.Itoa(at)
-	}
-	if !shared {
+	if s.element {
 		key += "@" + nodeKey(x.node)
 	}
 	h := fnv.New64a()
 	_, _ = h.Write([]byte(key))
 	f := float64(h.Sum64()>>11) / (1 << 53)
-	out := []Component{word("fixed"), {Token: Token{Kind: Whitespace, Text: " "}},
-		{Token: Token{Kind: Number, Num: f}}}
+	out := []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: f}}}
 	for _, p := range parts {
 		out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		out = append(out, p...)

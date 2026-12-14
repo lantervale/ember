@@ -1426,6 +1426,17 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnf(name.Pos, "%s", msg)
 		return Declaration{}, false
 	}
+	if !custom && hasRandom(d.Value) {
+		if err := checkRandoms(d.Value); err != nil {
+			p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
+			return Declaration{}, false
+		}
+		d.Value = keyRandoms(d.Value, written)
+		if onlyRandom(d.Value) && !randomFits(d.Name, d.Value) {
+			p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
+			return Declaration{}, false
+		}
+	}
 	if !custom && !hasVar(d.Value) {
 		if err := validate(d.Name, d.Value); err != nil {
 			if !foreign {

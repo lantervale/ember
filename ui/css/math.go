@@ -211,16 +211,26 @@ func parseProgress(parts [][]Component) (Dim, error) {
 
 // parseRandom reads random(fixed n, min, max, step), the form the
 // cascade gives every random() on an element (randomKey): min, plus n of
-// the way to max, or of the steps that fit there.
+// the way to max, or of the steps that fit there, as Chrome works it
+// out: min where max is below it, NaN over an infinite range, min for an
+// infinite step, and a step of zero or less no step.
 func parseRandom(parts [][]Component) (Dim, error) {
 	if len(parts) < 3 || len(parts) > 4 {
 		return Dim{}, fmt.Errorf("random() takes a key, a minimum, a maximum and a step")
 	}
-	key := items(parts[0])
-	if len(key) != 2 || !isWord(key[0], "fixed") || key[1].Kind != Number {
+	key := trim(parts[0])
+	if len(key) < 2 || !isWord(key[0], kwFixed) {
 		return Dim{}, fmt.Errorf("random() is worked out on the element")
 	}
-	n := min(max(key[1].Num, 0), 1)
+	fixed, err := parseCalc(key[1:])
+	if err != nil {
+		return Dim{}, fmt.Errorf("random(): %w", err)
+	}
+	n, known := fixed.constant()
+	if !known || fixed.typ != typeNumber {
+		return Dim{}, fmt.Errorf("random()'s key is a number")
+	}
+	n = min(max(n, 0), 1)
 	lo, err := parseCalc(parts[1])
 	if err != nil {
 		return Dim{}, fmt.Errorf("random(): %w", err)
@@ -237,20 +247,61 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	if err != nil {
 		return Dim{}, err
 	}
-	if len(parts) == 4 {
-		step, stepErr := parseCalc(parts[3])
-		if stepErr != nil {
-			return Dim{}, fmt.Errorf("random(): %w", stepErr)
+	var step Dim
+	stepped := len(parts) == 4
+	if stepped {
+		if step, err = parseCalc(parts[3]); err != nil {
+			return Dim{}, fmt.Errorf("random(): %w", err)
 		}
-		sv, okS := step.constant()
-		wv, okW := span.constant()
-		if _, same := unify(typ, step.typ); !same || !okS || !okW || sv <= 0 {
-			return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
+		if _, same := unify(typ, step.typ); !same {
+			return Dim{}, fmt.Errorf("random()'s step is a value of its type")
 		}
-		steps := math.Floor(wv/sv + 1e-9)
-		return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
 	}
-	return lo.add(span.scale(n), 1)
+	lv, okL := lo.constant()
+	hv, okH := hi.constant()
+	if !okL || !okH {
+		if stepped {
+			sv, okS := step.constant()
+			wv, okW := span.constant()
+			if !okS || !okW {
+				return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
+			}
+			if sv > 0 && !math.IsInf(sv, 1) {
+				steps := math.Floor(wv/sv + 1e-9)
+				return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
+			}
+		}
+		return lo.add(span.scale(n), 1)
+	}
+	return dimValue(typ, randomValue(n, lv, hv, step, stepped)), nil
+}
+
+// randomValue is random()'s value at n between lo and hi, by step when
+// stepped, as Chrome works it out.
+func randomValue(n, lo, hi float64, step Dim, stepped bool) float64 {
+	switch {
+	case math.IsNaN(lo) || math.IsNaN(hi):
+		return math.NaN()
+	case hi < lo:
+		return lo
+	case lo == hi:
+		return lo
+	case math.IsInf(hi-lo, 0):
+		return math.NaN()
+	}
+	if stepped {
+		sv, _ := step.constant()
+		switch {
+		case math.IsNaN(sv):
+			return math.NaN()
+		case math.IsInf(sv, 1):
+			return lo
+		case sv > 0:
+			steps := math.Floor((hi-lo)/sv + 1e-9)
+			return lo + sv*math.Min(math.Floor(n*(steps+1)), steps)
+		}
+	}
+	return lo + n*(hi-lo)
 }
 
 // mathArity is how many arguments op takes, hi 0 for any number.

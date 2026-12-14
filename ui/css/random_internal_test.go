@@ -1,0 +1,135 @@
+package css
+
+import (
+	"math"
+	"strconv"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/dom"
+)
+
+// random() is read as Chrome 158 reads it, from WPT's random-invalid:
+// an optional sharing key (fixed <number>, auto, or a <dashed-ident>,
+// element-scoped and one of property-scoped, property-index-scoped or a
+// ua- identifier, each once, in any order), then a minimum, a maximum
+// and an optional step of one type the property takes.
+func TestAWrongRandomIsDropped(t *testing.T) {
+	for _, src := range []string{
+		"random()", "random( )", "random(,)", "random(1px, )", "random(,1px)", "random(1px)",
+		"random(1px,2px,)", "random(1px,2px,1px,)", "random(1px,2px,1px foo)", "random(foo, 1px, 2px)",
+		`random("foo", 1px, 2px)`, `random("--foo", 1px, 2px)`, "random(element-shared foo, 1px, 2px)",
+		"random(element-shared 1px, 2px)", "random(1px, 2px, 1px, element-shared)", "random(--foo --bar, 1px, 2px)",
+		"random(fixed 0.5 element-shared, 1px, 2px)", "random(fixed 0.5 auto, 1px, 2px)",
+		"random(fixed 0.5 --foo, 1px, 2px)", "random(fixed 0.5px, 1px, 2px)", "random(fixed 0.5%, 1px, 2px)",
+		"random(fixed -1, 1px, 2px)", "random(10deg, 20deg)", "random(element-scoped --foo --bar, 1px, 2px)",
+		"random(element-scoped uawidth, 1px, 2px)", "random(foo element-scoped, 1px, 2px)",
+		"random(element-scoped 1px, 2px)", "random(--foo element-scoped element-scoped, 1px, 2px)",
+		"random(property-scoped --foo ua-width, 1px, 2px)", "random(property-scoped ua-width-1, 1px, 2px)",
+		"random(property-scoped property-index-scoped, 1px, 2px)", "random(ua-x property-scoped, 1px, 2px)",
+		"random(--foo auto, 1px, 2px)", "random(auto element-scoped, 1px, 2px)", "random(1px, 2px, by 1px)",
+		"random(element-shared, 1px, 2px)",
+	} {
+		decls, _ := ParseInline("width: "+src, Browser())
+		assert.Empty(t, decls, src)
+	}
+}
+
+// A random() is written with the key Chrome gives it where it is
+// declared: element-scoped and the property and its place in the value
+// by default, the property for property-scoped, and the property and its
+// place for property-index-scoped; its arguments are simplified.
+func TestARandomIsWrittenWithItsKey(t *testing.T) {
+	for _, c := range []struct{ name, src, want string }{
+		{"width", "random(0px, 100px)", "random(element-scoped ua-width-1, 0px, 100px)"},
+		{"height", "random(auto, 0px, 100px, 3px)", "random(element-scoped ua-height-1, 0px, 100px, 3px)"},
+		{"width", "random(--foo, 0px, 100px)", "random(--foo, 0px, 100px)"},
+		{"width", "random(element-scoped, 0px, 100px)", "random(element-scoped, 0px, 100px)"},
+		{"font-size", "random(property-scoped, 0px, 100px)", "random(ua-font-size, 0px, 100px)"},
+		{"width", "random(--foo property-index-scoped, 0px, 100px)", "random(--foo ua-width-1, 0px, 100px)"},
+		{"height", "random(property-scoped element-scoped, 0px, 100px)",
+			"random(element-scoped ua-height, 0px, 100px)"},
+		{"width", "random(property-scoped --foo, 1px, 2px)", "random(--foo ua-width, 1px, 2px)"},
+		{"width", "random(ua-x --foo, 1px, 2px)", "random(--foo ua-x, 1px, 2px)"},
+		{"width", "random(--foo ua-height-1 element-scoped, 10px, 20%)",
+			"random(--foo element-scoped ua-height-1, 10px, 20%)"},
+		{"width", "random(fixed 1, 1px, 2px)", "random(fixed 1, 1px, 2px)"},
+		{"width", "random(10 * 100px, 200em / 2)", "random(element-scoped ua-width-1, 1000px, 100em)"},
+		{"rotate", "random(25deg, 1turn)", "random(element-scoped ua-rotate-1, 25deg, 360deg)"},
+		{"transition-delay", "random(--foo, 25ms, 50s, 5s)", "random(--foo, 0.025s, 50s, 5s)"},
+		{"scale", "random(1,2) random(3,4)",
+			"random(element-scoped ua-scale-1, 1, 2) random(element-scoped ua-scale-2, 3, 4)"},
+		{"width", "calc(random(1px,2px) + random(1px,3px))",
+			"calc(random(element-scoped ua-width-1, 1px, 2px) + random(element-scoped ua-width-2, 1px, 3px))"},
+		{"width", "random(fixed random(0,1), 1px, 3px)",
+			"random(fixed random(element-scoped ua-width-1, 0, 1), 1px, 3px)"},
+		{"color", "rgb(random(1,2) 0 0)", "rgb(random(element-scoped ua-color-1, 1, 2) 0 0)"},
+		{"margin", "random(0px, 100px) random(0px, 100px)",
+			"random(element-scoped ua-margin-1, 0px, 100px) random(element-scoped ua-margin-2, 0px, 100px)"},
+		{"--x", "random(1,2)", "random(1,2)"},
+	} {
+		decls, warns := ParseInline(c.name+": "+c.src, Browser())
+		if assert.Len(t, decls, 1, c.src) && assert.Empty(t, warns, c.src) {
+			assert.Equal(t, c.want, decls[0].Specified(), "%s: %s", c.name, c.src)
+		}
+	}
+}
+
+// randomScale is the scale a div computes to under value.
+func randomScale(t *testing.T, value string) string {
+	t.Helper()
+	tr, _, d, _ := animationPage(t, `div { scale: `+value+` }`)
+	got, ok := tr.ComputedValue(d, "scale")
+	require.True(t, ok, value)
+	return got
+}
+
+// A random() whose maximum is below its minimum is its minimum, one with
+// an infinite range NaN (0 for scale), one with an infinite step its
+// minimum, and a step of zero or less is no step, as Chrome computes.
+func TestARandomOutOfOrderOrInfiniteComputesAsChrome(t *testing.T) {
+	for src, want := range map[string]string{
+		"random(100, 10)":                      "100",
+		"random(-10, -100)":                    "-10",
+		"random(10, infinity)":                 "0",
+		"random(10, 100, infinity)":            "10",
+		"calc(10 + random(10, 100, infinity))": "20",
+		"random(NaN, 100)":                     "0",
+		"random(fixed 0.5, 1, 3, 1)":           "2",
+	} {
+		assert.Equal(t, want, randomScale(t, src), src)
+	}
+	for _, src := range []string{"random(10, 100, -5)", "random(10, 100, -infinity)"} {
+		got := randomScale(t, src)
+		assert.NotContains(t, []string{"10", "100", "0"}, got, "%s gives %s: the step is ignored", src, got)
+	}
+	big, err := strconv.ParseFloat(randomScale(t, "random(infinity, 100)"), 64)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, big, 1e6, "an infinite minimum")
+}
+
+// Each random() is keyed as its sharing says: by default to the
+// element, the property and its place; property-scoped to the property
+// alone, so shared by every element; a <dashed-ident> to its name alone;
+// element-scoped to the element, whatever the property.
+func TestARandomIsSharedAsItsKeySays(t *testing.T) {
+	s := sheet(t, `div {
+  width: random(0px, 300000px); height: random(0px, 300000px);
+  left: random(property-scoped, 0px, 300000px);
+  right: random(--g, 0px, 300000px); top: random(--g, 0px, 300000px);
+  margin-left: random(element-scoped, 0px, 300000px); margin-right: random(element-scoped, 0px, 300000px);
+}`)
+	a, b := el(dom.Div, ""), el(dom.Div, "")
+	Compute(page(a, b), []*Sheet{s})
+	sa, sb := styleOf(a), styleOf(b)
+
+	assert.NotEqual(t, sa.Size.Width.Px, sb.Size.Width.Px, "by default, one element's differs from another's")
+	assert.NotEqual(t, sa.Size.Width.Px, sa.Size.Height.Px, "by default, one property's from another's")
+	assert.Equal(t, sa.Inset.Left.Px, sb.Inset.Left.Px, "property-scoped: shared by the elements")
+	assert.Equal(t, sa.Inset.Right.Px, sb.Inset.Top.Px, "a name alone: shared everywhere")
+	assert.Equal(t, sa.Margin.Left.Px, sa.Margin.Right.Px, "element-scoped: shared by the element's properties")
+	assert.NotEqual(t, sa.Margin.Left.Px, sb.Margin.Left.Px, "element-scoped: not by another element")
+	assert.False(t, math.IsNaN(float64(sa.Size.Width.Px)))
+}
