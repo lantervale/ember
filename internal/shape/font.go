@@ -52,10 +52,11 @@ type Font struct {
 	varStore *varfont.ItemStore
 	// uvs is cmap's subtable of variation sequences, nil for none.
 	uvs data
-	// kernTable is whether src has a kern table and GPOS no kern
+	// kernTable is whether the file has a kern table and GPOS no kern
 	// feature, so kerning comes from the old table, as HarfBuzz falls
-	// back to it.
+	// back to it; kerns are its pairs.
 	kernTable bool
+	kerns     kernPairs
 	// arabic are the lookups of HarfBuzz's Arabic fallback, made of the
 	// presentation forms of cmap when first asked.
 	arabic *[7]*lookup
@@ -143,7 +144,8 @@ func ParseFont(src *sfnt.Font, file []byte, index int) *Font {
 	f.uvs = variationSequences(tables[MakeTag("cmap")])
 	f.gsub = newLayout(tables[MakeTag("GSUB")], false)
 	f.gpos = newLayout(tables[MakeTag("GPOS")], true)
-	f.kernTable = tables[MakeTag("kern")] != nil && !f.gpos.lists(kern)
+	f.kerns = readKern(tables[MakeTag("kern")])
+	f.kernTable = len(f.kerns) > 0 && !f.gpos.lists(kern)
 	return f
 }
 

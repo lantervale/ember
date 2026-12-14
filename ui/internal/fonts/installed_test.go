@@ -282,3 +282,15 @@ func TestNameTablesPreferTheTypographicFamilyInEnglish(t *testing.T) {
 	family, _ = familyNames([]byte{0, 0, 0, 9})
 	assert.Empty(t, family)
 }
+
+func TestTheMachinesTimesIsKernedByItsAppleKernTable(t *testing.T) {
+	s := Builtin()
+	s.SetInstalled(Scan("/System/Library/Fonts"))
+	f := style.Font{Family: []string{"Times"}, Size: 16, Weight: 400}
+	if s.Face(f).Family != "Times" {
+		t.Skip("Times is not installed")
+	}
+	apart := s.Advance(f, "T") + s.Advance(f, "e")
+	assert.InDelta(t, apart-1.125, s.Advance(f, "Te"), 0.01, "its pair T e, -0.07em, as Chrome kerns it")
+	assert.InDelta(t, s.Advance(f, "x")+s.Advance(f, "t"), s.Advance(f, "xt"), 1e-4, "a pair it has none for")
+}
