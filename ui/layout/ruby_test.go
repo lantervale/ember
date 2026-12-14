@@ -51,13 +51,13 @@ func pairsOf(children ...*dom.Node) [][2]string {
 }
 
 func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
-	rt := func(s string) *dom.Node { return el(dom.Span, rubyPart(style.RubyText), text(s)) }
-	rb := func(s string) *dom.Node { return el(dom.Span, nil, text(s)) }
+	rt := func(s string) *dom.Node { return el(dom.Rt, rubyPart(style.RubyText), text(s)) }
+	rb := func(s string) *dom.Node { return el(dom.Rb, nil, text(s)) }
 
 	assert.Equal(t, [][2]string{{"漢", "かん"}, {"字", "じ"}},
 		pairsOf(text("漢"), rt("かん"), text("字"), rt("じ")), "each base before its annotation")
 	assert.Equal(t, [][2]string{{"ab", "A"}, {"", "B"}},
-		pairsOf(rb("a"), rb("b"), rt("A"), rt("B")), "an inline element is base content, as an rb is in Chrome")
+		pairsOf(rb("a"), rb("b"), rt("A"), rt("B")), "an rb is the content it holds, as in Chrome")
 	assert.Equal(t, [][2]string{{"a", "A"}, {"b", "-"}},
 		pairsOf(text("a"), rt("A"), text("b")), "a base after the last annotation has none")
 	assert.Equal(t, [][2]string{{" a\n ", "A"}},
