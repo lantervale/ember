@@ -57,13 +57,16 @@ func tryOrderText(s *style.Computed) string {
 	return kwNormal
 }
 
+// kwAlways is position-visibility's always.
+const kwAlways = "always"
+
 var _ = specifiedForm("position-visibility", positionVisibilitySpecified)
 
 // positionVisibilitySpecified is position-visibility as the CSSOM writes
 // its specified value, its keywords in Chrome's order.
 func positionVisibilitySpecified(v []Component) string {
-	if len(v) == 1 && isWord(v[0], "always") {
-		return "always"
+	if len(v) == 1 && isWord(v[0], kwAlways) {
+		return kwAlways
 	}
 	var words []string
 	for _, w := range []string{"anchor-valid", "anchor-visible", "no-overflow"} {
@@ -87,7 +90,7 @@ func positionVisibilityText(s *style.Computed) string {
 		words = append(words, "no-overflow")
 	}
 	if len(words) == 0 {
-		return "always"
+		return kwAlways
 	}
 	return strings.Join(words, " ")
 }
