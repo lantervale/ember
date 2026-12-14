@@ -241,7 +241,7 @@ func (d *Document) medium() css.Media {
 		top = top.framed.host
 	}
 	m := css.Media{Dark: d.ColorScheme() == platform.AppearanceDark, ReducedMotion: d.ReducedMotion(),
-		ForcedColors: d.ForcedColors(), Touch: top.touch, TouchOnly: d.TouchOnly(), Font: d.fontUnits(initialFont),
+		ForcedColors: d.ForcedColors(), Touch: top.touch, TouchOnly: d.TouchOnly(), Font: d.fontUnits(d.initialFont),
 		Inactive: top.inactive}
 	if c := d.Contrast(); c != ContrastNoPreference {
 		m.Contrast = c.String()
