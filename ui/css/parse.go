@@ -897,6 +897,7 @@ func (p *parser) atRule(t Token, in scope) {
 		p.importRule(t)
 	case name == "font-face":
 		if f, ok := p.fontFace(t.Pos); ok {
+			f.layer = in.layer
 			p.sheet.faces = append(p.sheet.faces, f)
 		}
 	case name == "font-palette-values":
