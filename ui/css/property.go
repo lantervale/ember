@@ -562,7 +562,7 @@ func writeLP(px, pct float64, hasPx, hasPct bool) string {
 }
 
 //nolint:gochecknoglobals // lookup table
-var dppxUnits = map[string]float64{"dppx": 1, "x": 1, "dpi": 1.0 / 96, "dpcm": 2.54 / 96}
+var dppxUnits = map[string]float64{unitDppx: 1, "x": 1, "dpi": 1.0 / 96, "dpcm": 2.54 / 96}
 
 func (x *ctx) resolution(c Component) (string, bool) {
 	if c.Kind != Dimension {

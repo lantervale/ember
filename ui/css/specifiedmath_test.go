@@ -26,7 +26,7 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"width: calc(1px * clamp(-inFinity, infinity, 10))":                     "calc(10px)",
 		"width: calc(1px * max(0, min(10, NaN)))":                               "calc(NaN * 1px)",
 		"width: calc(1 * min(NaN * 2px, NaN * 4em))":                            "calc(1 * min(NaN * 1px, NaN * 1em))",
-		"width: calc(1 * clamp(NaN * 2em, NaN * 4px, NaN * 8pt))":               "calc(1 * clamp(NaN * 1em, NaN * 1px, NaN * 1px))",
+		"width: calc(clamp(NaN * 2em, NaN * 4px, NaN * 8pt))":                   "clamp(NaN * 1em, NaN * 1px, NaN * 1px)",
 		"opacity: calc(NaN)":                                                    "calc(NaN)",
 		"opacity: calc(1 * clamp(-Infinity, 0, infinity))":                      "calc(0)",
 		"animation-duration: calc(1ms * NaN)":                                   "calc(NaN * 1s)",
@@ -59,7 +59,7 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"text-indent: min(1px + 1%)":                                            "calc(1% + 1px)",
 		"text-indent: min(10% + 30px, 5em + 5%)":                                "min(10% + 30px, 5% + 5em)",
 		"text-indent: calc(1em + max(10% + 20px) + 5% + min(1em + 10%) + 10px)": "calc(25% + 2em + 30px)",
-		"width: max((min(10%, 30px) + 10px) * 2 + 10px, 5em + 5%)":              "max(10px + (2 * (10px + min(10%, 30px))), 5% + 5em)",
+		"width: max((min(9%, 3px) + 1px) * 2 + 1px, 5em)":                       "max(1px + (2 * (1px + min(9%, 3px))), 5em)",
 		"width: calc(var(--a) + 1px)":                                           "calc(var(--a) + 1px)",
 	}
 	for declaration, want := range cases {

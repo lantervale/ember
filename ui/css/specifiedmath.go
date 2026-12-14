@@ -17,6 +17,14 @@ import (
 // calcKind is the kind of a node of a calculation tree.
 type calcKind uint8
 
+// The math functions named here besides mathOps'.
+const (
+	fnClamp = "clamp"
+	fnRound = "round"
+	// unitDppx is a resolution's canonical unit.
+	unitDppx = "dppx"
+)
+
 const (
 	calcLeaf calcKind = iota
 	calcSumNode
@@ -40,19 +48,27 @@ type calcNode struct {
 	none bool
 }
 
-// canonicalUnits are the units a specified calculation writes in
-// another, with what one of them is in it.
-//
-//nolint:gochecknoglobals // lookup table
-var canonicalUnits = map[string]struct {
-	unit string
-	by   float64
-}{
-	"in": {"px", 96}, "cm": {"px", 96 / 2.54}, "mm": {"px", 96 / 25.4}, "q": {"px", 96 / 101.6},
-	"pt": {"px", 96.0 / 72}, "pc": {"px", 16},
-	"rad": {"deg", 180 / math.Pi}, "grad": {"deg", 0.9}, "turn": {"deg", 360},
-	"ms": {"s", 0.001}, "khz": {"hz", 1000},
-	"x": {"dppx", 1}, "dpi": {"dppx", 1.0 / 96}, "dpcm": {"dppx", 2.54 / 96},
+// canonicalUnit is the unit a specified calculation writes unit in, and
+// what one unit is in it: an absolute length in px, an angle in deg, a
+// time in s, a frequency in hz, a resolution in dppx.
+func canonicalUnit(unit string) (string, float64) {
+	if px, ok := absoluteUnits[unit]; ok {
+		return "px", px
+	}
+	if deg, ok := angleUnits[unit]; ok {
+		return unitDeg, deg
+	}
+	if dppx, ok := resolutionUnits[unit]; ok {
+		return unitDppx, dppx
+	}
+	switch unit {
+	case "ms":
+		return "s", 0.001
+	case "khz":
+		return "hz", 1000
+	}
+
+	return unit, 1
 }
 
 // specifiedMath writes c, a math function, as its specified value
@@ -85,23 +101,19 @@ func mathNodeOf(c Component) (*calcNode, bool) {
 	if fn == fnCalc {
 		return calcSumOf(c.Args)
 	}
-	switch fn {
-	case "min", "max", "clamp", "round", "mod", "rem", "abs", "sign", "hypot", "sin", "cos", "tan", "asin",
-		"acos", "atan", "atan2", "pow", "sqrt", "exp", "log":
-	default:
+	if _, known := mathOps[fn]; !known && fn != fnClamp && fn != fnRound {
 		return nil, false
 	}
 	n := &calcNode{kind: calcFunction, name: fn}
 	for i, arg := range splitOn(c.Args, func(c Component) bool { return c.Kind == Comma }) {
 		arg = trim(arg)
-		if fn == "round" && i == 0 && len(arg) == 1 && arg[0].Kind == Ident {
-			switch s := strings.ToLower(arg[0].Text); s {
-			case "nearest", "up", "down", "to-zero":
+		if fn == fnRound && i == 0 && len(arg) == 1 && arg[0].Kind == Ident {
+			if s := strings.ToLower(arg[0].Text); isStrategy(s) {
 				n.strategy = s
 				continue
 			}
 		}
-		if fn == "clamp" && i != 1 && len(arg) == 1 && isWord(arg[0], kwNone) {
+		if fn == fnClamp && i != 1 && len(arg) == 1 && isWord(arg[0], kwNone) {
 			n.kids = append(n.kids, &calcNode{none: true})
 			continue
 		}
@@ -169,8 +181,8 @@ func (p *calcReader) sum() (*calcNode, bool) {
 		if op == "" {
 			break
 		}
-		kid, ok := p.product()
-		if !ok {
+		kid, read := p.product()
+		if !read {
 			return nil, false
 		}
 		if op == "-" {
@@ -196,8 +208,8 @@ func (p *calcReader) product() (*calcNode, bool) {
 		if op == "" {
 			break
 		}
-		kid, ok := p.value()
-		if !ok {
+		kid, read := p.value()
+		if !read {
 			return nil, false
 		}
 		if op == "/" {
@@ -233,14 +245,12 @@ func (p *calcReader) value() (*calcNode, bool) {
 		return &calcNode{num: c.Num, unit: "%"}, true
 	case Dimension:
 		unit := strings.ToLower(c.Unit)
-		if to, ok := canonicalUnits[unit]; ok {
-			return &calcNode{num: c.Num * to.by, unit: to.unit}, true
-		}
 		if unit == "fr" {
 			return nil, false
 		}
+		to, by := canonicalUnit(unit)
 
-		return &calcNode{num: c.Num, unit: unit}, true
+		return &calcNode{num: c.Num * by, unit: to}, true
 	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon,
 		Comma, LBracket, RBracket, RParen, LBrace, RBrace:
 	}
@@ -258,7 +268,7 @@ func simplifyCalc(n *calcNode) *calcNode {
 	}
 	switch n.kind {
 	case calcFunction:
-		if (n.name == "min" || n.name == "max") && len(n.kids) == 1 {
+		if minOrMax(n) && len(n.kids) == 1 {
 			return n.kids[0] // the least or the most of one value is it
 		}
 		if v, ok := workedOut(n); ok {
@@ -423,55 +433,41 @@ func workedOut(n *calcNode) (*calcNode, bool) {
 		unit, seen = k.unit, true
 		args[i] = k.num
 	}
-	if unit == "%" && n.name != "min" && n.name != "max" && n.name != "clamp" {
+	if unit == "%" && !minOrMax(n) && n.name != fnClamp {
 		return nil, false // the others wait for what the percentage is of
 	}
-	result := func(v float64, unit string) (*calcNode, bool) { return &calcNode{num: v, unit: unit}, true }
-	toRad := func(v float64) float64 {
-		if unit == "deg" {
-			return v * math.Pi / 180
-		}
-
-		return v
+	if v, ok := trigonometry(n.name, unit, args); ok {
+		return v, true
 	}
 	switch n.name {
-	case "min", "max", "hypot", "abs":
-		return result(mathOps[n.name].Apply(args), unit)
-	case "clamp":
+	case fnClamp:
 		if len(args) != 3 {
 			return nil, false
 		}
 
-		return result(max(args[0], min(args[1], args[2])), unit)
-	case "round":
-		op := map[string]style.CalcOp{"": style.CalcRoundNearest, "nearest": style.CalcRoundNearest,
-			"up": style.CalcRoundUp, "down": style.CalcRoundDown, "to-zero": style.CalcRoundToZero}[n.strategy]
-
-		return result(op.Apply(args), unit)
-	case "mod", "rem":
-		return result(mathOps[n.name].Apply(args), unit)
-	case "sign":
-		return result(mathOps[n.name].Apply(args), "")
-	case "sin", "cos", "tan":
-		if unit != "" && unit != "deg" {
-			return nil, false
+		return &calcNode{num: max(args[0], min(args[1], args[2])), unit: unit}, true
+	case fnRound:
+		op, ok := roundings[n.strategy]
+		if !ok {
+			op = style.CalcRoundNearest
 		}
 
-		return result(mathOps[n.name].Apply([]float64{toRad(args[0])}), "")
-	case "asin", "acos", "atan":
+		return &calcNode{num: op.Apply(args), unit: unit}, true
+	}
+	op := mathOps[n.name]
+	if op == style.CalcSign {
+		return &calcNode{num: op.Apply(args)}, true
+	}
+	if op == style.CalcPow || op == style.CalcSqrt || op == style.CalcExp || op == style.CalcLog {
 		if unit != "" {
 			return nil, false
 		}
 
-		return result(mathOps[n.name].Apply(args)*180/math.Pi, "deg")
-	case "atan2":
-		return result(math.Atan2(args[0], args[1])*180/math.Pi, "deg")
-	case "pow", "sqrt", "exp", "log":
-		if unit != "" {
-			return nil, false
-		}
-
-		return result(mathOps[n.name].Apply(args), "")
+		return &calcNode{num: op.Apply(args)}, true
+	}
+	if op == style.CalcMin || op == style.CalcMax || op == style.CalcHypot || op == style.CalcAbs ||
+		op == style.CalcMod || op == style.CalcRem {
+		return &calcNode{num: op.Apply(args), unit: unit}, true
 	}
 
 	return nil, false
@@ -489,9 +485,9 @@ func leafText(n *calcNode) string {
 		text := kwNaN
 		switch {
 		case math.IsInf(v, 1):
-			text = "infinity"
+			text = kwInfinity
 		case math.IsInf(v, -1):
-			text = "-infinity"
+			text = "-" + kwInfinity
 		}
 		if n.unit == "" {
 			return text
@@ -580,4 +576,41 @@ func sortedKids(kids []*calcNode) []*calcNode {
 	})
 
 	return out
+}
+
+func isStrategy(key string) bool {
+	_, ok := roundings[key]
+
+	return ok
+}
+
+// trigonometry is a trigonometric function of known arguments worked
+// out: an angle read in radians, an angle made in degrees.
+func trigonometry(name, unit string, args []float64) (*calcNode, bool) {
+	op, ok := mathOps[name]
+	switch {
+	case !ok:
+	case op == style.CalcSin || op == style.CalcCos || op == style.CalcTan:
+		if unit == unitDeg {
+			return &calcNode{num: op.Apply([]float64{args[0] * math.Pi / 180})}, true
+		}
+		if unit == "" {
+			return &calcNode{num: op.Apply(args)}, true
+		}
+	case op == style.CalcAsin || op == style.CalcAcos || op == style.CalcAtan:
+		if unit == "" {
+			return &calcNode{num: op.Apply(args) * 180 / math.Pi, unit: unitDeg}, true
+		}
+	case op == style.CalcAtan2:
+		return &calcNode{num: math.Atan2(args[0], args[1]) * 180 / math.Pi, unit: unitDeg}, true
+	}
+
+	return nil, false
+}
+
+// minOrMax reports a min() or a max().
+func minOrMax(n *calcNode) bool {
+	op, ok := mathOps[n.name]
+
+	return ok && (op == style.CalcMin || op == style.CalcMax)
 }
