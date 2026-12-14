@@ -372,6 +372,25 @@ var backgroundSizes = interp[style.BackgroundSize]{
 		return style.BackgroundSize{Width: s.Width, Height: s.Height}, ok
 	},
 	equal: same[style.BackgroundSize],
+	add: func(a, b style.BackgroundSize, _ bool) (style.BackgroundSize, bool) {
+		if a.Scale != style.ScaleNone || b.Scale != style.ScaleNone {
+			return a, false
+		}
+		width, okWidth := addSizeAxis(a.Width, b.Width)
+		height, okHeight := addSizeAxis(a.Height, b.Height)
+
+		return style.BackgroundSize{Width: width, Height: height}, okWidth && okHeight
+	},
+}
+
+// addSizeAxis sums a background size's width or height: auto with auto
+// stays auto, and auto adds to no length.
+func addSizeAxis(a, b style.Length) (style.Length, bool) {
+	if a.Kind == style.Auto && b.Kind == style.Auto {
+		return a, true
+	}
+
+	return addLength(a, b)
 }
 
 // repeatable interpolates lists item by item, each repeated to the least

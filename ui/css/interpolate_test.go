@@ -4,6 +4,8 @@ import (
 	"math"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -154,6 +156,27 @@ func TestNumbersAndIntegers(t *testing.T) {
 	if v, _ := widths.lerp(10, 0, 1.5); v != 0 {
 		t.Errorf("a width under none: %v", v)
 	}
+}
+
+func TestBackgroundSizesAddWidthToWidthAndHeightToHeight(t *testing.T) {
+	fixed := func(v float32) style.Length { return style.Length{Kind: style.Fixed, Px: v} }
+	size := func(w, h style.Length) style.BackgroundSize { return style.BackgroundSize{Width: w, Height: h} }
+	under := []style.BackgroundSize{size(fixed(40), fixed(40))}
+	added := []style.BackgroundSize{size(fixed(60), fixed(60)), size(fixed(260), fixed(260))}
+	auto := style.Length{}
+
+	sum, summed := repeatable(backgroundSizes, style.BackgroundSize{}).add(added, under, false)
+	autos, autosSummed := backgroundSizes.add(size(auto, fixed(10)), size(auto, fixed(20)), false)
+	_, mixed := backgroundSizes.add(size(auto, fixed(10)), size(fixed(5), fixed(20)), false)
+	_, contained := backgroundSizes.add(style.BackgroundSize{Scale: style.ScaleContain}, size(fixed(5), fixed(5)), false)
+
+	assert.True(t, summed)
+	assert.Equal(t, []style.BackgroundSize{size(fixed(100), fixed(100)), size(fixed(300), fixed(300))}, sum,
+		"each layer of the longer list over the underlying one repeated")
+	assert.True(t, autosSummed)
+	assert.Equal(t, size(auto, fixed(30)), autos, "auto with auto stays auto")
+	assert.False(t, mixed, "auto does not add to a length")
+	assert.False(t, contained, "contain does not add")
 }
 
 func TestWidthsSnapToDevicePixels(t *testing.T) {
