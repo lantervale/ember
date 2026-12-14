@@ -66,8 +66,7 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 			as[k] = out.declared(prefix + strings.ReplaceAll(full, anonymous, fmt.Sprint(anonymous, "import", i, "-")))
 		}
 		put = append(put, placed{imp: imp, sheet: in, media: len(out.media), nests: len(out.nests), as: as})
-		out.faces, out.palettes, out.Keyframes, out.nests = append(out.faces, in.faces...),
-			append(out.palettes, in.palettes...),
+		out.palettes, out.Keyframes, out.nests = append(out.palettes, in.palettes...),
 			append(out.Keyframes, keyframesWithin(in.Keyframes, imp.media, len(out.media))...), append(out.nests, in.nests...)
 		out.CounterStyles, out.media, out.PositionTries = append(out.CounterStyles,
 			counterStylesWithin(in.CounterStyles, imp.media, len(out.media))...), append(out.media, in.media...),
@@ -103,14 +102,16 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 			}
 			out.Rules = append(out.Rules, r.nestedFrom(p.nests))
 		}
-		out.spliced = append(out.spliced, splice{imp: p.imp, sheet: p.sheet})
+		out.faces, out.spliced = append(out.faces, facesIn(p.sheet.faces, p.as, placeIn(own, p.imp.layer))...),
+			append(out.spliced, splice{imp: p.imp, sheet: p.sheet})
 	}
 	for ; read < len(s.Rules); read++ {
 		out.Rules = append(out.Rules, ownRule(s.Rules[read]))
 	}
-	out.faces, out.palettes, out.Keyframes, out.CounterStyles, out.PositionTries = append(out.faces, s.faces...),
-		append(out.palettes, s.palettes...), append(out.Keyframes, s.Keyframes...),
-		append(out.CounterStyles, s.CounterStyles...), append(out.PositionTries, s.PositionTries...)
+	out.faces, out.palettes, out.Keyframes, out.CounterStyles, out.PositionTries =
+		append(out.faces, facesIn(s.faces, own, 0)...), append(out.palettes, s.palettes...),
+		append(out.Keyframes, s.Keyframes...), append(out.CounterStyles, s.CounterStyles...),
+		append(out.PositionTries, s.PositionTries...)
 	return out
 }
 

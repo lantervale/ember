@@ -14,7 +14,7 @@ import (
 )
 
 // pixelPicture is a picture of pixels the Document decodes at the size it
-// is shown at (decision 0279): its file, kept to decode it again larger;
+// is shown at (decision 0280): its file, kept to decode it again larger;
 // its natural size, upright; and the texture every element showing it
 // draws, of that size whatever pixels it holds.
 type pixelPicture struct {

@@ -194,6 +194,9 @@ func (x *index) indexScope(r Rule, ri int) {
 
 type entry struct {
 	rule, sel int
+	// anc are the names the selector requires of its subject's
+	// ancestors (ancestorHashes).
+	anc []uint32
 }
 
 func (s *Sheet) indexed() *index {
@@ -202,7 +205,7 @@ func (s *Sheet) indexed() *index {
 			hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
 		for ri, r := range s.Rules {
 			for si, sel := range r.Selectors {
-				e := entry{ri, si}
+				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
 				sel.aboveKeys(func(k string) { x.above[k] = true })
 				x.indexHas(sel, ri)
 				if sel.siblings() {
@@ -339,6 +342,10 @@ type matcher struct {
 	// baseSelect takes in the rules of a select of appearance base-select,
 	// left out otherwise.
 	baseSelect bool
+	// anc, set while a restyle walks the tree, holds the names of the
+	// ancestors of the children of its top: a selector naming one none of
+	// them has is turned down before it is matched.
+	anc *ancestors
 }
 
 // matched lists the declarations that apply to e, least important first.
@@ -425,10 +432,15 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 // most specific matching selector; the rules off are left out, and those
 // whose @container rules don't all hold for e.
 func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
-	for _, en := range es {
+	filtered := m.anc != nil && e.Parent() == m.anc.top
+	for i := range es {
+		en := &es[i]
+		if off != nil && off[en.rule] || filtered && len(en.anc) > 0 && !m.anc.mayHave(en.anc) {
+			continue
+		}
 		r := &s.Rules[en.rule]
 		sel := r.Selectors[en.sel]
-		if off != nil && off[en.rule] || !m.active(sel) {
+		if !m.active(sel) {
 			continue
 		}
 		rank := ranked{spec: sel.Specificity}

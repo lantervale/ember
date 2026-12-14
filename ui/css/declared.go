@@ -220,6 +220,9 @@ func specifiedComponent(name string, c Component) string {
 	case String:
 		return c.String()
 	case Function:
+		if isFn(c, fnRandom) {
+			return randomSpecified(name, c)
+		}
 		if written, ok := specifiedMath(c); ok {
 			return written
 		}

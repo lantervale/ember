@@ -127,7 +127,19 @@ type restyler struct {
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
 	la, lb style.Computed
-	warns  []Warning
+	// spare is a style worked out and dropped, equal to the one its
+	// element kept, which nothing holds: the next one worked out is
+	// written over it (blank).
+	spare *style.Computed
+	// ps is where the style of a pseudo-element that colours its
+	// element's box (::placeholder, ::selection, ::backdrop) is worked
+	// out, read, then dropped.
+	ps style.Computed
+	// ctxs are the contexts compute works elements out in, kept from one
+	// element to the next, the first depth of them in use.
+	ctxs  []*ctx
+	depth int
+	warns []Warning
 	// changed, when set, is told of every element whose style changed
 	// from an earlier one, and sets its Shown.
 	changed func(n *dom.Node, old, next *style.Computed)
@@ -181,6 +193,7 @@ func (r *restyler) counterStyles() *counterStyles {
 func (r *restyler) run(root *dom.Node, stale bool) {
 	beginPass()
 	defer endPass()
+	defer r.dropAncestors()
 
 	for _, s := range r.sheets {
 		x := s.indexed()
@@ -208,10 +221,41 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	} else if r.anchors && dom.Data(root).Style != nil {
 		r.anchor(root)
 	}
+	r.walkAncestors(root)
 	r.visit(root, nil, 0, stale, stale)
+	r.dropAncestors()
 	r.recount = r.recount || stale
 	r.count(root)
 	r.firsts(root)
+}
+
+// walkAncestors has r's matchers turn down, while the tree under root
+// is visited, the selectors naming an ancestor no element above the one
+// matched has: root's own ancestors are filed first.
+func (r *restyler) walkAncestors(root *dom.Node) {
+	if !filterAncestors {
+		return
+	}
+	a := &ancestors{}
+	var above []*dom.Node
+	for p := root.Parent(); p != nil; p = p.Parent() {
+		above = append(above, p)
+	}
+	for i := len(above) - 1; i >= 0; i-- {
+		a.push(above[i])
+	}
+	r.m.anc = a
+	if r.pm != nil {
+		r.pm.anc = a
+	}
+}
+
+// dropAncestors has r's matchers match without a filter again.
+func (r *restyler) dropAncestors() {
+	r.m.anc = nil
+	if r.pm != nil {
+		r.pm.anc = nil
+	}
 }
 
 // countsOn reports a change of an element, as dom.Pipeline.Changed names
@@ -304,6 +348,10 @@ func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 // their subtrees for an id, a class or an attribute, those in reach for
 // a state.
 func (r *restyler) children(n *dom.Node, parent *style.Computed, rem float32, force, deep bool) bool {
+	if a := r.m.anc; a != nil {
+		a.push(n)
+		defer a.pop()
+	}
 	below := false
 	for _, c := range n.Children() {
 		after := r.siblings && r.movesSiblings(c)
@@ -331,6 +379,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 	}
 	old := data.Style
 	if old != nil && old.Equal(s) {
+		r.spare = s
 		r.generate(n, data, rem)
 		return false
 	}
@@ -427,6 +476,22 @@ func explicitInherit(sheets []*Sheet) bool {
 type ctx struct {
 	c, parent *style.Computed
 	em, rem   float32
+	// randomProp is the property whose declaration is being
+	// substituted, and earlyAt how many random()s its typed attr()s
+	// gave, keyed ua-early-<property>-<n>.
+	randomProp string
+	earlyAt    int
+	// calls counts the custom functions the declaration calls, and
+	// invocation names the one being called, which an element-scoped
+	// random() in it is keyed to besides the element.
+	calls      int
+	invocation string
+	// randomAt counts the random()s the declaration's if() conditions
+	// read.
+	randomAt int
+	// wrapNumbers has a random() worked out to a number other than an
+	// integer written in calc(), for a grammar of integers.
+	wrapNumbers bool
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -559,6 +624,39 @@ var longhands = func() []longhand {
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
 
+// blank is a style set to the initial values, the spare one when there
+// is one: a whole restyle mostly works out styles equal to those kept,
+// so it allocates few of these 10 KB styles.
+func (r *restyler) blank() *style.Computed {
+	c := r.take()
+	*c = initial
+	return c
+}
+
+// take is the spare style, or a new one, to be written over whole.
+func (r *restyler) take() *style.Computed {
+	c := r.spare
+	r.spare = nil
+	if c == nil {
+		c = new(style.Computed)
+	}
+	return c
+}
+
+// takeCtx is a context to work an element out in, set to x, free until
+// dropCtx.
+func (r *restyler) takeCtx(x ctx) *ctx {
+	if r.depth == len(r.ctxs) {
+		r.ctxs = append(r.ctxs, new(ctx))
+	}
+	r.depth++
+	c := r.ctxs[r.depth-1]
+	*c = x
+	return c
+}
+
+func (r *restyler) dropCtx() { r.depth-- }
+
 func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
 	var inline []Declaration
 	if src := n.Style(); src != "" {
@@ -577,7 +675,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		rem = initial.Font.Size
 	}
 	casc := r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
-	c := initial
+	c := r.blank()
 	if v, ok := n.Attr("lang"); ok {
 		c.Font.Lang = v
 	} else if root {
@@ -585,8 +683,9 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	} else {
 		c.Font.Lang = parent.Font.Lang
 	}
-	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root, overlay: r.overlay,
-		toViewport: r.viewport && (root || rootBody(n)), node: n}
+	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
+		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n})
+	defer r.dropCtx()
 	if r.m.native && !x.appearance(casc).Native() {
 		r.m.bare = true
 		casc = r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
@@ -599,11 +698,11 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	}
 	r.transitOf(x, n)
 	x.cascaded(casc, root)
-	r.tries(x, &c, casc, root)
-	byNode(&c, n)
+	r.tries(x, c, casc, root)
+	byNode(c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
 	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
-		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder"); ok {
+		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder", &r.ps); ok {
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true
 		}
 	}
@@ -618,17 +717,17 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		r.selection(x, n)
 	}
 	if _, popover := n.Attr("popover"); (n.Tag() == dom.Dialog || popover) && r.may(n, "backdrop") {
-		if bd, ok := x.pseudo(r.pm, n, r.sheets, "backdrop"); ok {
+		if bd, ok := x.pseudo(r.pm, n, r.sheets, "backdrop", &r.ps); ok {
 			c.Backdrop = fadeColor(bd.Background, bd.Opacity)
 		}
 	}
-	r.scrollbars(&c, n, rem, x.toViewport, parent)
-	r.controlParts(&c, n, rem)
+	r.scrollbars(c, n, rem, x.toViewport, parent)
+	r.controlParts(c, n, rem)
 	if c.ListItem && (c.ListStyle == style.ListCounter || c.ListStyle == style.ListString) ||
 		len(c.CounterReset)+len(c.CounterIncrement)+len(c.CounterSet) > 0 {
 		r.counts = true
 	}
-	return &c
+	return c
 }
 
 // appearance is the appearance casc gives x's element, read before the
@@ -690,7 +789,7 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 
 // selection gives x's style what n's own ::selection declares.
 func (r *restyler) selection(x *ctx, n *dom.Node) {
-	sel, ok := x.pseudo(r.pm, n, r.sheets, "selection")
+	sel, ok := x.pseudo(r.pm, n, r.sheets, "selection", &r.ps)
 	if !ok {
 		return
 	}
@@ -856,17 +955,23 @@ func (r *restyler) may(n *dom.Node, name string) bool {
 // that draws with the element's box (::placeholder, ::selection,
 // ::backdrop, ::marker): the element's own with the properties the
 // pseudo-element takes set by its rules, inheriting from the element;
-// false when no rule sets any.
-func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string) (*style.Computed, bool) {
+// false when no rule sets any. into, when set, is where it is written,
+// in place of a new style.
+func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string, into *style.Computed) (*style.Computed,
+	bool) {
 	casc := m.cascadeFor(m.matchedFor(n, sheets, nil, name), name, x.c)
 	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil, false
 	}
-	ps := *x.c
+	if into == nil {
+		into = new(style.Computed)
+	}
+	*into = *x.c
+	ps := into
 	ps.Opacity, ps.Content, ps.Background = 1, style.Content{}, color.Color{}
 	ps.TextDecoration, ps.CurrentColor = style.TextDecoration{}, ps.CurrentColor|style.DecorationCurrent
 	ps.ColorInherited = true
-	px := &ctx{c: &ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
+	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
 	px.customs(casc)
 	for i := range longhands {
 		l := &longhands[i]
@@ -881,10 +986,10 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string) (*st
 		}
 	}
 	px.transitions()
-	usedBorders(&ps)
+	usedBorders(ps)
 	ps.FollowColor(ps.Color)
 	ps.TextShadows = followColor(ps.TextShadows, ps.Color)
-	return &ps, true
+	return ps, true
 }
 
 func describe(n *dom.Node) string {
@@ -1009,7 +1114,10 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	}
 	x.resolving[name] = true
 	x.stack = append(x.stack, name)
+	prop, calls, at := x.randomProp, x.calls, x.randomAt
+	x.randomProp, x.calls, x.randomAt = name, 0, 0
 	v, ok := x.substitute(d.Value)
+	x.randomProp, x.calls, x.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
 		x.unitCycle(v)
@@ -1022,6 +1130,9 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	if r != nil {
 		var text string
 		var taint bool
+		if ok {
+			v = percentLiterals(x.elementMath(v, name), false)
+		}
 		text, ok, taint = x.registered(r, v, ok)
 		v = nil
 		if ok {
@@ -1213,7 +1324,7 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case d.Name != key:
 		long, done := x.expanded[d]
 		if !done {
-			if sub, subOK := x.substitute(d.Value); subOK && !urlTainted(sub, false) {
+			if sub, subOK := x.substituteKeyed(d); subOK && !urlTainted(sub, false) {
 				long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
 			}
 			if x.expanded == nil {
@@ -1226,13 +1337,31 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 		return d.vals, true
 	default:
 		x.inContent = name == kwContent
-		v, ok := x.substitute(d.Value)
+		v, ok := x.substituteKeyed(d)
 		x.inContent = false
 		if urlTainted(v, false) {
 			return nil, false
 		}
 		return x.elementMath(v, name), ok
 	}
+}
+
+// substituteKeyed is d's value substituted, each random() it then holds
+// given the key Chrome writes for it (keyRandoms), as one a var() or an
+// attr() brought in is keyed only once substituted; a typed attr()'s own
+// random()s are keyed ua-early-<property>-<n>.
+func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
+	prop := d.Name
+	if d.logical != "" {
+		prop = d.logical
+	}
+	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
+	v, ok := x.substitute(d.Value)
+	x.randomProp = ""
+	if ok && hasRandom(v) && !onlyRandom(d.Value) {
+		v = keyRandoms(v, prop)
+	}
+	return v, ok
 }
 
 // keyOf is the longhand d gives name the value of: the other side's
@@ -1392,8 +1521,8 @@ func (x *ctx) finish(root bool) {
 }
 
 // snapWidths snaps the widths of borders, the outline and the gap rules
-// that have a style, outline-offset and border-spacing to device pixels,
-// as Chrome does.
+// that have a style and outline-offset to device pixels, as Chrome does,
+// and keeps border-spacing to Chrome's layout units of them.
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
@@ -1408,7 +1537,7 @@ func (x *ctx) snapWidths() {
 		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
 	}
 	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
-	c.BorderSpacing = [2]float32{x.env.snap(c.BorderSpacing[0], false), x.env.snap(c.BorderSpacing[1], false)}
+	c.BorderSpacing = [2]float32{x.env.layoutUnits(c.BorderSpacing[0]), x.env.layoutUnits(c.BorderSpacing[1])}
 }
 
 // display is the box the element's display makes where it stands: a block for the root,
@@ -2381,7 +2510,6 @@ var props = func() map[string]prop {
 					return style.LineHeight{Factor: float32(v[0].Num)}
 				case v[0].Kind == Function:
 					d, _ := parseDim(v[0])
-					d = signPercents(d)
 					v := style.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
 					if d.typ == typeNumber {
 						return style.LineHeight{Factor: v}

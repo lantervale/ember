@@ -1,4 +1,4 @@
-# 0279. A picture is decoded at the size it is shown at
+# 0280. A picture is decoded at the size it is shown at
 
 - Status: Accepted
 - Date: 2026-12-14

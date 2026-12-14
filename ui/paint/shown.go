@@ -13,7 +13,7 @@ import (
 // draws, how many device pixels the whole picture covers there, across
 // and down as the picture stands upright: the most of its pixels that
 // draw can use, so a host may decode it down to that size (decision
-// 0279). A picture drawn pixelated tells its natural size, every texel
+// 0280). A picture drawn pixelated tells its natural size, every texel
 // of it shown. It is told once a draw, the same picture as many times as
 // it is drawn.
 func Shown(shown func(name string, pixels geom.Vec2)) Option {

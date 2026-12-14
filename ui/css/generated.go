@@ -44,9 +44,10 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 		return nil
 	}
 	r.overKeyframe(&casc)
-	c := initial
-	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n,
-		self: true}
+	c := r.blank()
+	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
+		node: n, self: true})
+	defer r.dropCtx()
 	g := dom.Data(n).Before
 	if name == "after" {
 		g = dom.Data(n).After
@@ -64,13 +65,14 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 		c.BoxSizing = style.ContentBox
 	}
 	if c.Content.Kind != style.ContentItems || c.Display == style.DisplayNone {
+		r.spare = c
 		return nil
 	}
 	if c.Display == style.Contents {
 		// A pseudo-element has no children for its box to stand for.
 		c.Display = style.Inline
 	}
-	return &c
+	return c
 }
 
 // keep gives the pseudo-element p of n the style st in the node *slot,
@@ -107,7 +109,7 @@ func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.
 			r.recount = true
 		}
 	} else {
-		st = old
+		r.spare, st = st, old
 	}
 	if len(st.CounterReset)+len(st.CounterIncrement)+len(st.CounterSet) > 0 || st.Content.Dynamic() ||
 		st.ListItem && (st.ListStyle == style.ListCounter || st.ListStyle == style.ListString) {
@@ -125,10 +127,13 @@ func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.
 // whose ::marker name is then before::marker or after::marker. origin is
 // n's pipeline, flagged for layout with the item's when they change.
 func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32, name string) {
-	var st *style.Computed
+	var st, made *style.Computed
 	if (r.marker || name != kwMarker) && data.Style.ListItem && r.may(n, name) {
-		x := &ctx{c: data.Style, em: data.Style.Font.Size, rem: rem, env: r.env, sized: true, lined: true}
-		st, _ = x.pseudo(r.pm, n, r.sheets, name)
+		x := r.takeCtx(ctx{c: data.Style, em: data.Style.Font.Size, rem: rem, env: r.env, sized: true, lined: true})
+		into := r.take()
+		st, _ = x.pseudo(r.pm, n, r.sheets, name, into)
+		r.dropCtx()
+		made = into
 	}
 	if name == kwMarker {
 		st = r.markerTransit(n, data, st)
@@ -138,6 +143,12 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 		data.Dirty |= dom.DirtyLayout
 		origin.Dirty |= dom.DirtyLayout
 		r.recount = true
+	} else {
+		st = data.Marker
+	}
+	if made != nil && made != st && (data.MarkerNode == nil || dom.Data(data.MarkerNode).Style != made) {
+		// Not kept, the one kept being equal: nothing holds it.
+		r.spare = made
 	}
 	text, has := "", false
 	switch {

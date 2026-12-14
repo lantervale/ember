@@ -3,7 +3,6 @@ package css
 import (
 	"fmt"
 	"math"
-	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/style"
@@ -211,16 +210,17 @@ func parseProgress(parts [][]Component) (Dim, error) {
 
 // parseRandom reads random(fixed n, min, max, step), the form the
 // cascade gives every random() on an element (randomKey): min, plus n of
-// the way to max, or of the steps that fit there.
+// the way to max, or of the steps that fit there, as Chrome works it
+// out: min where max is below it, NaN over an infinite range, min for an
+// infinite step, and a step of zero or less no step.
 func parseRandom(parts [][]Component) (Dim, error) {
 	if len(parts) < 3 || len(parts) > 4 {
 		return Dim{}, fmt.Errorf("random() takes a key, a minimum, a maximum and a step")
 	}
-	key := items(parts[0])
-	if len(key) != 2 || !isWord(key[0], "fixed") || key[1].Kind != Number {
-		return Dim{}, fmt.Errorf("random() is worked out on the element")
+	n, err := randomFixed(parts[0])
+	if err != nil {
+		return Dim{}, err
 	}
-	n := min(max(key[1].Num, 0), 1)
 	lo, err := parseCalc(parts[1])
 	if err != nil {
 		return Dim{}, fmt.Errorf("random(): %w", err)
@@ -233,24 +233,114 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	if !ok {
 		return Dim{}, fmt.Errorf("random() takes values of one type, found %s and %s", lo.typ, hi.typ)
 	}
+	var step Dim
+	stepped := len(parts) == 4
+	if stepped {
+		if step, err = parseCalc(parts[3]); err != nil {
+			return Dim{}, fmt.Errorf("random(): %w", err)
+		}
+		if _, same := unify(typ, step.typ); !same {
+			return Dim{}, fmt.Errorf("random()'s step is a value of its type")
+		}
+	}
+	if lp, hp, pure := percentsOnly(lo, hi); pure {
+		if sp, okS := percentOnly(step); stepped && okS {
+			step = dimValue(typeNumber, sp)
+		}
+		out := lo
+		out.Pct = randomValue(n, lp, hp, step, stepped)
+		return out, nil
+	}
+	lv, okL := lo.constant()
+	hv, okH := hi.constant()
+	if !okL || !okH {
+		return randomBetween(n, lo, hi, step, stepped, typ)
+	}
+	return dimValue(typ, randomValue(n, lv, hv, step, stepped)), nil
+}
+
+// randomFixed is the number of random()'s key, fixed n, clamped to
+// 0..1.
+func randomFixed(part []Component) (float64, error) {
+	key := trim(part)
+	if len(key) < 2 || !isWord(key[0], kwFixed) {
+		return 0, fmt.Errorf("random() is worked out on the element")
+	}
+	fixed, err := parseCalc(key[1:])
+	if err != nil {
+		return 0, fmt.Errorf("random(): %w", err)
+	}
+	n, known := fixed.constant()
+	if !known || fixed.typ != typeNumber {
+		return 0, fmt.Errorf("random()'s key is a number")
+	}
+	return min(max(n, 0), 1), nil
+}
+
+// randomBetween is random() at n between lo and hi of which one is not
+// known yet: n of the way, or of the steps that fit there.
+func randomBetween(n float64, lo, hi, step Dim, stepped bool, typ dimType) (Dim, error) {
 	span, err := hi.add(lo, -1)
 	if err != nil {
 		return Dim{}, err
 	}
-	if len(parts) == 4 {
-		step, stepErr := parseCalc(parts[3])
-		if stepErr != nil {
-			return Dim{}, fmt.Errorf("random(): %w", stepErr)
-		}
-		sv, okS := step.constant()
-		wv, okW := span.constant()
-		if _, same := unify(typ, step.typ); !same || !okS || !okW || sv <= 0 {
-			return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
-		}
-		steps := math.Floor(wv/sv + 1e-9)
-		return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
+	if !stepped {
+		return lo.add(span.scale(n), 1)
 	}
-	return lo.add(span.scale(n), 1)
+	sv, okS := step.constant()
+	wv, okW := span.constant()
+	if !okS || !okW {
+		return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
+	}
+	if sv <= 0 || math.IsInf(sv, 1) {
+		return lo.add(span.scale(n), 1)
+	}
+	steps := math.Floor(wv/sv + 1e-9)
+	return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
+}
+
+// percentsOnly are lo's and hi's percentages where each is one alone.
+func percentsOnly(lo, hi Dim) (float64, float64, bool) {
+	lp, okL := percentOnly(lo)
+	hp, okH := percentOnly(hi)
+	return lp, hp, okL && okH
+}
+
+// percentOnly is d's percentage where d is one alone.
+func percentOnly(d Dim) (float64, bool) {
+	if !d.pct || d.Px != 0 || d.Em != 0 || d.Rem != 0 || d.rel != 0 || d.Num != 0 || d.Deg != 0 ||
+		len(d.terms) > 0 {
+		return 0, false
+	}
+	return d.Pct, true
+}
+
+// randomValue is random()'s value at n between lo and hi, by step when
+// stepped, as Chrome works it out.
+func randomValue(n, lo, hi float64, step Dim, stepped bool) float64 {
+	switch {
+	case math.IsNaN(lo) || math.IsNaN(hi):
+		return math.NaN()
+	case hi < lo:
+		return lo
+	case lo == hi:
+		return lo
+	case math.IsInf(hi-lo, 0):
+		return math.NaN()
+	}
+	if stepped {
+		sv, _ := step.constant()
+		switch {
+		case math.IsNaN(sv):
+			return math.NaN()
+		case math.IsInf(sv, 1):
+			return lo
+		case sv > 0:
+			steps := math.Floor((hi-lo)/sv + 1e-9)
+			return lo + sv*math.Min(math.Floor(n*(steps+1)), steps)
+		}
+	}
+	return lo + n*(hi-lo)
 }
 
 // mathArity is how many arguments op takes, hi 0 for any number.
@@ -279,46 +369,4 @@ func arity(lo, hi int) string {
 		return fmt.Sprintf("%d arguments", lo)
 	}
 	return fmt.Sprintf("%d or %d arguments", lo, hi)
-}
-
-// signPercents is d with the percentages inside its sign()s read as
-// pixels, a percentage of 100 pixels: Chrome's line-height reads them so,
-// where the rest of its percentages are of the font size.
-func signPercents(d Dim) Dim {
-	if len(d.terms) == 0 {
-		return d
-	}
-	d.terms = slices.Clone(d.terms)
-	d.pct = d.Pct != 0
-	for i, t := range d.terms {
-		args := make([]Dim, len(t.args))
-		for k, a := range t.args {
-			if t.op == style.CalcSign {
-				args[k] = percentsAsPixels(a)
-			} else {
-				args[k] = signPercents(a)
-			}
-			d.pct = d.pct || args[k].pct
-		}
-		d.terms[i].args = args
-	}
-	return d
-}
-
-func percentsAsPixels(d Dim) Dim {
-	d.Px, d.Pct, d.pct = d.Px+d.Pct, 0, false
-	if d.typ == typePercent {
-		d.typ = typeLength
-	}
-	if len(d.terms) > 0 {
-		d.terms = slices.Clone(d.terms)
-		for i, t := range d.terms {
-			args := make([]Dim, len(t.args))
-			for k, a := range t.args {
-				args[k] = percentsAsPixels(a)
-			}
-			d.terms[i].args = args
-		}
-	}
-	return d
 }

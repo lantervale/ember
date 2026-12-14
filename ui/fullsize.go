@@ -5,7 +5,7 @@ package ui
 // dev setting, to compare the two or to read a texture's pixels whole.
 // By default a picture of pixels is decoded down to the largest size the
 // page draws it at, in device pixels, and decoded again when drawn larger
-// (decision 0279).
+// (decision 0280).
 func FullSizePictures() DocumentOption { return func(d *Document) { d.SetFullSizePictures(true) } }
 
 // FullSizePictures reports whether the Document decodes its pictures

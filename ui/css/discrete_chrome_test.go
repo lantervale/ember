@@ -4,12 +4,14 @@ package css_test
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
 )
@@ -68,6 +70,26 @@ var widthProps = map[string]func(*style.Computed) string{
 	"border-spacing":     func(s *style.Computed) string { return moved["border-spacing"](s) },
 }
 
+// sinceChrome159 is props without what Chrome 158 and older compute
+// otherwise than ember: border-spacing, which they snap to device pixels
+// where ember keeps it to layout units, as Chrome 159 does.
+func sinceChrome159(
+	t *testing.T, props map[string]func(*style.Computed) string,
+) map[string]func(*style.Computed) string {
+	t.Helper()
+	version, err := chrome.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if version >= 159 {
+		return props
+	}
+	kept := maps.Clone(props)
+	delete(kept, "border-spacing")
+
+	return kept
+}
+
 // TestWidthsSnapToDevicePixelsAsChromes compares border, outline and
 // column-rule widths, outline-offset and border-spacing, given and
 // moving, on displays of one, one and a half and two pixels a point.
@@ -82,7 +104,7 @@ func TestWidthsSnapToDevicePixelsAsChromes(t *testing.T) {
 	for _, scale := range []float32{1, 1.5, 2} {
 		for _, at := range []float32{0.1, 0.35, 0.65} {
 			t.Run(fmt.Sprint(scale, "x/", at), func(t *testing.T) {
-				matchMovedAt(t, src, divs("s0", "s1", "t0"), widthProps, at, scale)
+				matchMovedAt(t, src, divs("s0", "s1", "t0"), sinceChrome159(t, widthProps), at, scale)
 			})
 		}
 	}
