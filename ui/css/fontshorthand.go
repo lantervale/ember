@@ -52,7 +52,7 @@ func fontText(v []string) string {
 	style, weight, stretch, size, lineHeight, family := v[0], v[1], v[2], v[3], v[4], v[5]
 	caps := v[6]
 	others := v[7:]
-	if caps != kwNormal && caps != "small-caps" {
+	if caps != kwNormal && caps != kwSmallCaps {
 		return ""
 	}
 	autoFrom := len(others) - 2

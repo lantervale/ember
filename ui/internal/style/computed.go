@@ -689,6 +689,12 @@ const (
 	// NoSyntheticSmallCaps leaves the small capitals font-variant-caps
 	// asks for drawn as the letters are.
 	NoSyntheticSmallCaps
+	// NoSyntheticPosition leaves the subscripts and superscripts
+	// font-variant-position asks for as the letters are.
+	NoSyntheticPosition
+	// ObliqueOnly makes up an oblique the family lacks, never an italic
+	// (font-synthesis-style: oblique-only).
+	ObliqueOnly
 )
 
 // LineHeight is normal, a factor of the font size, or points.

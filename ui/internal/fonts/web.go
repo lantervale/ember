@@ -450,12 +450,14 @@ const boldThreshold = 600
 // Synthetic reports whether text in f is drawn with c made bold, or
 // slanted, as the family has no such face: a bold one where f is at
 // least 600 and c lighter than that, an italic one where f is italic
-// and c is not, unless font-synthesis forbids it.
+// and c is not, unless font-synthesis forbids it (an italic, not an
+// oblique, under oblique-only).
 func (c *Face) Synthetic(f style.Font) (bool, bool) {
 	_, heaviest := c.weights()
 	bold := f.Weight >= boldThreshold && heaviest < boldThreshold &&
 		f.Synthesis&style.NoSyntheticBold == 0
-	italic := f.Italic && !c.Italic && f.Synthesis&style.NoSyntheticItalic == 0
+	italic := f.Italic && !c.Italic && f.Synthesis&style.NoSyntheticItalic == 0 &&
+		(f.Synthesis&style.ObliqueOnly == 0 || f.Slant.Oblique)
 	return bold, italic
 }
 

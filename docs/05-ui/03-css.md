@@ -181,7 +181,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 ### Text properties
 
-- `font-family` `font-size` `font-weight` `font-style` `font-stretch` `font-synthesis` `font-variation-settings` `font-palette` and the `font` shorthand
+- `font-family` `font-size` `font-weight` `font-style` `font-stretch` `font-synthesis` (and its longhands `font-synthesis-weight`, `-style`, `-small-caps`, `-position`) `font-variation-settings` `font-palette` and the `font` shorthand
 - `line-height`
 - `letter-spacing` (a length or a percentage of the font size, after each grapheme cluster, but none in a run of a cursive script, Arabic, Syriac, Mongolian, N'Ko, Mandaic, Phags-pa or Hanifi Rohingya, whose letters, digits and punctuation stay joined and only spaces are spaced, as Chrome, [decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md))
 - `font-variant` and its longhands `-caps`
@@ -470,7 +470,7 @@ A line's height and its baseline are Chrome's to the layout unit, at every size 
 
 An `@font-face` says more of its face than its family, weight, style and `unicode-range`, as in Chrome ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)): `font-stretch` (one width or a variable font's range) chooses among a family's faces by `font-stretch`, before style and weight; `size-adjust` scales its glyphs, advances and metrics; `ascent-override`, `descent-override` and `line-gap-override` set its metrics as a percentage of the font size; `font-feature-settings` shapes its text with those features ([below](#opentype-features)).
 
-- Where a family has no bold (600 and up) or no italic, its face is made bold or slanted as Chrome makes it up, its advances kept, unless `font-synthesis` leaves out `weight` or `style`; without `small-caps` the small capitals `font-variant-caps` asks for are drawn as the letters are.
+- Where a family has no bold (600 and up) or no italic, its face is made bold or slanted as Chrome makes it up, its advances kept, unless `font-synthesis` leaves out `weight` or `style` (`oblique-only` makes up an oblique, never an italic); without `small-caps` the small capitals `font-variant-caps` asks for are drawn as the letters are.
 - A variable font is drawn at the instance its text asks for ([decision 0148](../99-decisions/0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md)): `font-weight` on its `wght` axis and `font-stretch` on `wdth`, each kept within the face's `font-weight` and `font-stretch` (the font's own axes when the face gives none, or `auto`), then `font-variation-settings` (`"wght" 650, "wdth" 75`) on any axis it has; a face fixed at one weight is made bold past 600 as a static one.
 - `font-display` sets how its text shows while its file is on its way ([fonts that aren't files](01-document.md#fonts-that-arent-files)).
 - A colour font draws its glyphs in colour, as Chrome ([decision 0172](../99-decisions/0172-colour-fonts-are-drawn-in-pure-go-as-pictures-of-their-glyphs.md)): `COLR` layers and paint graphs (gradients, transforms, composites), `sbix` and `CBDT` bitmaps (Apple's and Noto's emoji); the text's colour stands for the font's foreground entry, and a stroke leaves the glyphs as they are.

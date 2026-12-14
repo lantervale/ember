@@ -1,7 +1,6 @@
 package css
 
 import (
-	"fmt"
 	"path"
 	"slices"
 	"strconv"
@@ -465,26 +464,6 @@ func fontStretch(c Component) (float32, bool) {
 		return float32(c.Num), true
 	}
 	return 0, false
-}
-
-// fontSynthesisWords are the faces font-synthesis may let be made up.
-//
-//nolint:gochecknoglobals // a lookup table
-var fontSynthesisWords = strings.Fields("weight style small-caps position")
-
-func checkFontSynthesis(v []Component) error {
-	if len(v) == 1 && isWord(v[0], "none") {
-		return nil
-	}
-	seen := map[string]bool{}
-	for _, c := range v {
-		w := strings.ToLower(c.Text)
-		if c.Kind != Ident || !slices.Contains(fontSynthesisWords, w) || seen[w] {
-			return fmt.Errorf("font-synthesis: expected none, or weight, style, small-caps and position, each once")
-		}
-		seen[w] = true
-	}
-	return nil
 }
 
 // fontFaceStretch is an @font-face's font-stretch: one width, or the
