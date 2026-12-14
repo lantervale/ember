@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 52 |
+| [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 18 |
 | [Layout](#layout) | 37 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 15 |
@@ -42,6 +42,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `text-align-last` and `text-justify` | computed and read back; a paragraph's last line aligns by `text-align`, and justified text spreads its spaces alone |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
+| `text-transform: full-width` at the edges of a line, `full-size-kana` in some faces and `math-auto` under MathML | the space left after collapsing a run turns ideographic, but one at a line's start or end stays where Chrome drops it; reftests full-size-kana-005 to 007 and 009, fullwidth-003 and math-auto-003 still differ from Chrome |
 | `word-break: break-all` after a letter carrying two combining marks | a break after the marked letter, where Chrome keeps it with the next ([decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) |
 | `hyphens: auto` | read, and words break at their soft hyphens alone, as `manual`: Chrome on macOS hyphenates through the system's dictionaries, which no pattern file ui could embed reproduces ([decision 0177](../99-decisions/0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md)) |
 | a space after a tab under `white-space: break-spaces` that ends past the line by less than a layout unit | goes to the next line, where Chrome keeps it at the end of its own |
