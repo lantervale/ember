@@ -62,6 +62,7 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"width: max((min(9%, 3px) + 1px) * 2 + 1px, 5em)":                       "max(1px + (2 * (1px + min(9%, 3px))), 5em)",
 		"text-indent: calc(min(1%, 2%) + max(3%, 4%) + 10%)":                    "calc(10% + min(1%, 2%) + max(3%, 4%))",
 		"orphans: calc(pow(2, sign(1em - 18px)))":                               "calc(pow(2, sign(1em - 18px)))",
+		"width: hypot(2px, 40%)":                                                "hypot(2px, 40%)",
 		"width: calc(var(--a) + 1px)":                                           "calc(var(--a) + 1px)",
 	}
 	for declaration, want := range cases {

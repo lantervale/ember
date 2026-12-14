@@ -87,8 +87,8 @@ func specifiedMath(c Component) (string, bool) {
 	case calcLeaf:
 		return "calc(" + leafText(root) + ")", true
 	case calcFunction:
-		if minOrMax(root) || root.name == fnClamp {
-			return calcText(root, true), true // Chrome writes these bare
+		if minOrMax(root) || root.name == fnClamp || !strings.EqualFold(c.Text, fnCalc) {
+			return calcText(root, true), true // Chrome keeps calc() round the others
 		}
 	case calcSumNode, calcProductNode, calcNegate, calcInvert:
 	}
