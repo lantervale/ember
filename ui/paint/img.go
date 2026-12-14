@@ -33,6 +33,7 @@ func (p *painter) img(e entry, alpha float32) {
 	}
 	box := p.snap(content(e))
 	place := p.placed(box, size, st)
+	p.drew(src, tex, st, geom.V2(place.whole.W, place.whole.H))
 	if place.clipped {
 		p.s.PushClip(place.clip)
 		defer p.s.PopClip()

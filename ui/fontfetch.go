@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -195,21 +196,45 @@ func (d *Document) readFontFace(f css.FontFace, fsys fs.FS) (*fonts.Face, bool) 
 }
 
 // takeFontFaces has the Document's text drawn with the faces of the
-// @font-face rules of its sheets as they now stand, in their order: a
-// rule inserted alone gives its face, and a sheet removed or disabled
-// takes its faces with it.
+// @font-face rules of its sheets as they now stand, in their order, a
+// rule of a weaker cascade layer before a stronger one's and one in no
+// layer last: the font set takes the last face a family's descriptors
+// match, so the rule of the strongest layer wins, as in Chrome. A rule
+// inserted alone gives its face, and a sheet removed or disabled takes
+// its faces with it.
 func (d *Document) takeFontFaces() {
-	var faces []*fonts.Face
+	var sheets []*Sheet
+	var parsed []*css.Sheet
 	for _, s := range d.authored {
-		if s.disabled {
-			continue
+		if !s.disabled {
+			sheets = append(sheets, s)
+			parsed = append(parsed, s.sheet())
 		}
-		for _, c := range d.addFontFaces(s.sheet().FontFaces(), s.fsys) {
-			if c != nil && !slices.Contains(faces, c) {
-				faces = append(faces, c)
+	}
+	ranks := css.FontFaceRanks(parsed)
+
+	type ranked struct {
+		face *fonts.Face
+		rank int32
+	}
+	var all []ranked
+	for si, s := range sheets {
+		for fi, c := range d.addFontFaces(parsed[si].FontFaces(), s.fsys) {
+			if c != nil {
+				all = append(all, ranked{face: c, rank: ranks[si][fi]})
 			}
 		}
 	}
+	slices.SortStableFunc(all, func(a, b ranked) int { return cmp.Compare(b.rank, a.rank) })
+
+	// a face two rules give stands where the stronger, the later, puts it
+	var faces []*fonts.Face
+	for i := len(all) - 1; i >= 0; i-- {
+		if !slices.Contains(faces, all[i].face) {
+			faces = append(faces, all[i].face)
+		}
+	}
+	slices.Reverse(faces)
 	if d.fonts.SetWeb(faces) {
 		d.relayout = true
 		d.remeasureFields()
@@ -492,15 +517,21 @@ func (p *pageFonts) drawFace(c *fonts.Face) *draw.Face {
 // FontsReady reports whether text set in the first of families the
 // Document draws, at weight and in italic or not, waits for no font:
 // the faces that draw its characters have landed or failed, or are
-// the Document's own. It fetches nothing.
+// the Document's own. It fetches nothing. Sheets changed since the last
+// frame are taken first, their faces in their layers' order.
 func (d *Document) FontsReady(families []string, weight int, italic bool, text string) bool {
+	d.take()
+
 	return d.fonts.Ready(style.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, false)
 }
 
 // LoadFonts asks for the fonts text set in families needs, as laying
 // it out would, and reports whether none is on its way: FontsLoading
 // counts those that are, and the Document lays out again as they land.
+// Sheets changed since the last frame are taken first, as FontsReady.
 func (d *Document) LoadFonts(families []string, weight int, italic bool, text string) bool {
+	d.take()
+
 	ready := d.fonts.Ready(style.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, true)
 	d.fetchFonts()
 	return ready

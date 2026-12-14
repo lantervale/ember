@@ -73,7 +73,7 @@ func TestPositionVisibilityHidesTheBox(t *testing.T) {
 
 	d.SetScroll(sc, geom.V2(0, 200))
 	d.Layout(size)
-	assert.True(t, hidden(visible), "anchors-visible, its anchor scrolled away")
+	assert.True(t, hidden(visible), "anchor-visible, its anchor scrolled away")
 	assert.False(t, hidden(always))
 }
 

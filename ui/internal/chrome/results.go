@@ -58,6 +58,26 @@ func Within(t testing.TB, pkg string, w, h int, threshold float64) Diff {
 	return d
 }
 
+// WithinAnimated is Within for a page that plays an animation to its end:
+// headless Chrome may shoot it before the animation turns, its virtual
+// time spent before the real time the animation waits for, so Chrome
+// shoots it again, up to animatedShots times, while its picture is not
+// within threshold. ember's picture is the end alone: one it drew wrong
+// is unlike every one of Chrome's.
+func WithinAnimated(t testing.TB, pkg string, w, h int, threshold float64) Diff {
+	t.Helper()
+	name := filepath.Base(pkg)
+	limit := thresholdFor(strings.TrimPrefix(name, "kit-"), threshold, overrides())
+	d := pixelsAt(t, pkg, w, h, 1, animatedShots, limit)
+	check(t, "page", name, d, threshold)
+	return d
+}
+
+// animatedShots is how many times WithinAnimated has Chrome shoot a page
+// at most: a shot of the animation unturned came one run in three on an
+// M4, one in 243 runs five times in a row.
+const animatedShots = 5
+
 // WithinWith is Within on a Chrome running with the Blink features named
 // on, as MatchWith.
 func WithinWith(t testing.TB, pkg string, w, h int, threshold float64, feature ...string) Diff {

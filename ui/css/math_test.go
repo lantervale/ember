@@ -191,6 +191,16 @@ background-image: linear-gradient(red min(50%, 30px), blue), conic-gradient(red 
 	assert.InDelta(t, 50, s.BackgroundImages[1].Gradient.Stops[0].At.Percent, 1e-4, "a conic stop is of a turn")
 }
 
+func TestAPercentageInALineHeightsSignIsOfTheFontSize(t *testing.T) {
+	box := el(dom.Div, "box")
+	root := page(box)
+	Compute(root, []*Sheet{sheet(t, `#box { font-size: 10px; line-height: calc(20px + 10px * sign(1% - 0.5px)) }`)})
+
+	s := styleOf(box)
+
+	assert.InDelta(t, 10, s.LineHeight.Px, 1e-4, "1% of 10px is under 0.5px, as Chrome 159 reads it")
+}
+
 func TestACalcHasNoLimitOfSteps(t *testing.T) {
 	src := "calc(0px"
 	for i := 1; i <= 40; i++ {

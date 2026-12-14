@@ -480,7 +480,7 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 	rem := dom.Data(root).Style.Font.Size
 
 	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: &t.env, sized: true, lined: true}
-	own, styled := of.pseudo(&in.m, n, t.all, pseudo)
+	own, styled := of.pseudo(&in.m, n, t.all, pseudo, nil)
 	if !styled {
 		own = parent
 	}
@@ -493,8 +493,21 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 
 	out, inherited := valuesOf(x, casc, names)
 	t.inherit(n, inherited, out)
+	if pseudo == kwMarker {
+		for name, text := range markerFixed {
+			if _, asked := out[name]; asked {
+				out[name] = cascadedValue{text: text}
+			}
+		}
+	}
 	return out
 }
+
+// markerFixed are the values a ::marker computes to whatever its list
+// item's: Chrome neither inherits them nor lets a rule set them.
+//
+//nolint:gochecknoglobals // lookup table
+var markerFixed = map[string]string{propTextIndent: zeroPx, propTextAlign: kwStart}
 
 // valuesOf is the value of each of names that casc's declarations give
 // the style x computes, and the names of those that inherit instead.
@@ -527,6 +540,9 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(x, v)], declared: true}
 		case name == propFlexLineCount:
 			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
+		case percentRandom(v) && !colored[name]:
+			// a random() left for a percentage, as Chrome keeps it
+			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
 		case writtenFromStyle[name] && colored[name]:
 			inItsScheme := inScheme(v, c.Dark)
 			out[name] = cascadedValue{text: x.fromStyle(name, inItsScheme), declared: true}
@@ -604,13 +620,28 @@ func currentColourOf(s *style.Computed) Component {
 }
 
 // withCurrentColour is v with current, the element's colour, in place of
-// each currentcolor among its components.
+// each currentcolor among its components, and within a relative colour,
+// at any depth, whose colour it then makes.
 func withCurrentColour(v []Component, current Component) []Component {
 	out := make([]Component, len(v))
 	for i, c := range v {
 		out[i] = c
 		if isWord(c, kwCurrentColor) {
 			out[i] = current
+		}
+		if c.Kind == Function && hasWord(c.Args, "from") {
+			out[i].Args = withCurrentColourDeep(c.Args, current)
+		}
+	}
+	return out
+}
+
+// withCurrentColourDeep is withCurrentColour into every function of v.
+func withCurrentColourDeep(v []Component, current Component) []Component {
+	out := withCurrentColour(v, current)
+	for i, c := range out {
+		if c.Kind == Function {
+			out[i].Args = withCurrentColourDeep(c.Args, current)
 		}
 	}
 	return out
@@ -672,9 +703,9 @@ func mixedColour(c Component) (Component, bool) {
 }
 
 // relativeColour is a relative colour (a function's from) as the colour
-// it makes computes: one of rgb(), hsl() or hwb() in color(srgb), or in
-// its own function when a channel is none; one of another space in its
-// function. A colour made from currentcolor stays as written.
+// it makes computes: one of rgb(), hsl() or hwb() as legacyComputed
+// writes it, one of another function or of color() in it. A colour made
+// from currentcolor stays as written, the element's colour not given.
 func relativeColour(c Component) (Component, bool) {
 	if c.Kind != Function || !hasWord(c.Args, "from") {
 		return Component{}, false
@@ -688,7 +719,7 @@ func relativeColour(c Component) (Component, bool) {
 		return Component{}, false
 	}
 	text := col.computed()
-	if col.sp == spaceSRGB || col.sp == spaceHSL || col.sp == spaceHWB {
+	if legacyColorFunction(strings.ToLower(c.Text)) {
 		text = col.legacyComputed()
 	}
 	made := Component{Token: Token{Kind: Ident, Text: text}}

@@ -127,6 +127,7 @@ func (d *Document) options() []paint.Option {
 			paint.Viewport(d.viewport),
 			paint.Images(d.paintImage),
 			paint.Orientations(d.ImageOrientation),
+			paint.Shown(d.pictureShown),
 			paint.Vectors(d.vector),
 			paint.Filters(d.svgFilter),
 			paint.Scale(d.fonts.Scale()),

@@ -96,7 +96,7 @@ func nrgba(c color.Color) color.NRGBA {
 // the test's own folder, so tests running side by side never share them.
 func Pixels(t testing.TB, pkg string, w, h int) Diff {
 	t.Helper()
-	return pixelsAt(t, pkg, w, h, 1)
+	return pixelsAt(t, pkg, w, h, 1, 1, 0)
 }
 
 // PixelsZoomed is Pixels for a page that reads its Document zoom from
@@ -107,7 +107,7 @@ func Pixels(t testing.TB, pkg string, w, h int) Diff {
 // 2× screen).
 func PixelsZoomed(t testing.TB, pkg string, w, h int, zoom float32) Diff {
 	t.Helper()
-	return pixelsAt(t, pkg, w, h, zoom)
+	return pixelsAt(t, pkg, w, h, zoom, 1, 0)
 }
 
 // pageName is the name of pkg's report and result at zoom: the page's,
@@ -121,7 +121,9 @@ func pageName(pkg string, zoom float32) string {
 	return name
 }
 
-func pixelsAt(t testing.TB, pkg string, w, h int, zoom float32) Diff {
+// pixelsAt is Pixels at zoom, Chrome shooting the page up to shots times
+// while its picture differs from ember's by more than threshold.
+func pixelsAt(t testing.TB, pkg string, w, h int, zoom float32, shots int, threshold float64) Diff {
 	t.Helper()
 	dir, reports := t.TempDir(), t.TempDir()
 	if out := os.Getenv("EMBER_UI_REPORTS"); out != "" {
@@ -145,14 +147,24 @@ func pixelsAt(t testing.TB, pkg string, w, h int, zoom float32) Diff {
 	}
 	scale := float32(a.Bounds().Dx()) / float32(w) * zoom
 	cpng := filepath.Join(dir, "chrome.png")
-	if err = ScreenshotScaled(html, geom.V2(float32(w), float32(h)).Scale(1/zoom), scale, cpng); err != nil {
+	shoot := func() (image.Image, error) {
+		shot := ScreenshotScaled(html, geom.V2(float32(w), float32(h)).Scale(1/zoom), scale, cpng)
+		if shot != nil {
+			return nil, shot
+		}
+		b := load(t, cpng)
+		if b.Bounds().Size() != a.Bounds().Size() {
+			return nil, fmt.Errorf("ember's capture is %v, Chrome's %v", a.Bounds().Size(), b.Bounds().Size())
+		}
+		return b, nil
+	}
+	d, took, err := settled(a, shots, threshold, shoot)
+	if err != nil {
 		t.Fatal(err)
 	}
-	b := load(t, cpng)
-	if b.Bounds().Size() != a.Bounds().Size() {
-		t.Fatalf("ember's capture is %v, Chrome's %v", a.Bounds().Size(), b.Bounds().Size())
+	if took > 1 {
+		t.Logf("%s: Chrome shot the page %d times", pkg, took)
 	}
-	d := Compare(a, b)
 	name := pageName(pkg, zoom)
 	report := filepath.Join(reports, name+".png")
 	// The report is for reading the difference; failing to write it
@@ -173,6 +185,23 @@ func pixelsAt(t testing.TB, pkg string, w, h int, zoom float32) Diff {
 		report,
 	)
 	return d
+}
+
+// settled compares ember's picture a with Chrome's, which shoot takes
+// up to shots times while it differs from a by more than threshold: the
+// first within it, else the last; and says how many it took.
+func settled(a image.Image, shots int, threshold float64, shoot func() (image.Image, error)) (Diff, int, error) {
+	var d Diff
+	for took := 1; ; took++ {
+		b, err := shoot()
+		if err != nil {
+			return Diff{}, took, err
+		}
+		d = Compare(a, b)
+		if d.Mean <= threshold || took >= shots {
+			return d, took, nil
+		}
+	}
 }
 
 func load(t testing.TB, path string) image.Image {

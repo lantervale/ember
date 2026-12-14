@@ -68,7 +68,7 @@ func TestAPictureDeclaringMorePixelsThanTheCapIsRefusedUndecoded(t *testing.T) {
 		"a GIF past the side":   declaredGIF(65535, 65535),
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := fetched("huge", servedOnly(data))
+			got := fetched("huge", servedOnly(data), false)
 			require.Error(t, got.err)
 			assert.True(t, errors.Is(got.err, errTooLarge), "%v", got.err)
 			assert.Nil(t, got.img)
@@ -86,7 +86,7 @@ func TestAPictureAtTheCapIsDecoded(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 16384, 1))
 	img.Set(0, 0, color.White)
 	require.NoError(t, png.Encode(&out, img))
-	got := fetched("long", servedOnly(out.Bytes()))
+	got := fetched("long", servedOnly(out.Bytes()), true)
 	require.NoError(t, got.err)
 	assert.Equal(t, 16384, got.img.Bounds().Dx())
 }

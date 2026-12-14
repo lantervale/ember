@@ -45,6 +45,11 @@ div { color: #0a0; }
 	if err = json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
+	version, err := chrome.Version()
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	d.Layout(geom.V2(800, 600))
 	for i, n := range d.Body().Children() {
 		s := dom.Data(n).Style
@@ -52,8 +57,12 @@ div { color: #0a0; }
 		if s.Isolate {
 			isolation = "isolate"
 		}
+		layers := s.BackgroundLayers()
+		if version >= ownListsSince {
+			layers = max(len(s.BackgroundBlends), 1)
+		}
 		var blends []string
-		for l := range s.BackgroundLayers() {
+		for l := range layers {
 			blends = append(blends, blendNames[s.BackgroundLayer(l).Blend])
 		}
 		got := strings.Join([]string{blendNames[s.BlendMode], isolation, strings.Join(blends, ", "),

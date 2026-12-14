@@ -137,6 +137,18 @@ func (m *measures) snap(v float32, least bool) float32 {
 	return float32(math.Trunc(float64(v*d))) / d
 }
 
+// layoutUnits is v down to a 64th of a device pixel, a 64th of a point
+// on a display of fewer: the precision Chrome keeps border-spacing at.
+func (m *measures) layoutUnits(v float32) float32 {
+	d := float32(1)
+	if m != nil {
+		d = max(m.dppx, 1)
+	}
+	units := math.Floor(float64(v * d * 64))
+
+	return float32(units) / 64 / d
+}
+
 func (m *measures) viewport() (float32, float32) {
 	if m == nil {
 		return 0, 0

@@ -212,7 +212,7 @@ func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
 			out.Rules = append(out.Rules, r.nestedFrom(nests))
 		}
 		out.Keyframes = append(out.Keyframes, keyframesWithin(s.Keyframes, within, base)...)
-		out.faces, out.palettes = append(out.faces, s.faces...), append(out.palettes, s.palettes...)
+		out.faces, out.palettes = append(out.faces, facesIn(s.faces, layers, 0)...), append(out.palettes, s.palettes...)
 		out.CounterStyles, out.PositionTries = append(out.CounterStyles,
 			counterStylesWithin(s.CounterStyles, within, base)...), append(out.PositionTries, s.PositionTries...)
 	}

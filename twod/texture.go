@@ -26,6 +26,9 @@ type Texture struct {
 	width, height int
 	// recoloured is the palette the image went through, nil for none.
 	recoloured *Palette
+	// natural is the size of the picture the texture stands for, when it
+	// holds fewer pixels than that picture (Natural); zero for its pixels'.
+	natural geom.Vec2
 }
 
 // TextureOption sets up a Texture.
@@ -65,6 +68,34 @@ func (encodedOption) texture(t *Texture) { t.Texture.Encoded = true }
 // instead of in linear light: a UI's pictures, so they scale as Chrome
 // shows them (decision 0056). Sprites keep the default.
 func Encoded() TextureOption { return encodedOption{} }
+
+type naturalOption geom.Vec2
+
+func (o naturalOption) texture(t *Texture) { t.natural = geom.Vec2(o) }
+
+// Natural gives a texture the size of the picture it stands for, w×h,
+// apart from the pixels its image holds: a picture decoded down to the
+// size it is shown at, whose image may later be swapped for one of more
+// pixels. Size is then w×h whatever the image holds, and a draw's texture
+// coordinates, fractions of the picture, cover the same part of it.
+func Natural(w, h float32) TextureOption { return naturalOption{X: w, Y: h} }
+
+// Natural is the size of the picture t stands for: its Natural option's,
+// else its pixels'.
+func (t *Texture) Natural() geom.Vec2 { return t.Size() }
+
+// Pixels is how many pixels t's image holds across and down, a render
+// texture's size, zero for a texture with no image yet.
+func (t *Texture) Pixels() geom.Vec2 {
+	if t == nil {
+		return geom.Vec2{}
+	}
+	if t.Image == nil {
+		return geom.V2(float32(t.width), float32(t.height))
+	}
+	b := t.Image.Bounds()
+	return geom.Vec2{X: float32(b.Dx()), Y: float32(b.Dy())}
+}
 
 // Encoded reports whether t filters in encoded sRGB.
 func (t *Texture) Encoded() bool { return t.Texture.Encoded }
@@ -125,19 +156,16 @@ func LoadTexture(fsys fs.FS, name string, opts ...TextureOption) (*Texture, erro
 
 func (*Texture) ResourceType() string { return "twod.Texture" }
 
-// Size is the image's size in pixels.
+// Size is the image's size in pixels, or the picture's natural size
+// when the texture was given one (Natural), however many pixels it holds.
 func (t *Texture) Size() geom.Vec2 {
-	if t == nil {
-		return geom.Vec2{}
+	if t != nil && t.natural.X > 0 && t.natural.Y > 0 {
+		return t.natural
 	}
-	if t.Image == nil {
-		return geom.V2(float32(t.width), float32(t.height))
-	}
-	b := t.Image.Bounds()
-	return geom.Vec2{X: float32(b.Dx()), Y: float32(b.Dy())}
+	return t.Pixels()
 }
 
-// uv is region, in pixels, as texture coordinates.
+// uv is region, in the units of Size, as texture coordinates.
 func (t *Texture) uv(region geom.Rect) geom.Rect {
 	size := t.Size()
 	return geom.Rect{X: region.X / size.X, Y: region.Y / size.Y, W: region.W / size.X, H: region.H / size.Y}

@@ -481,6 +481,7 @@ func (p *painter) marker(e entry, alpha float32) {
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	if e.b.Picture != "" {
 		if tex := p.find(style.Image{Source: e.b.Picture}, st); tex != nil {
+			p.drew(e.b.Picture, tex, st, geom.V2(r.W, r.H))
 			p.s.Image(p.snap(r), tex, texels(tex), fade(color.White, alpha))
 		}
 		return

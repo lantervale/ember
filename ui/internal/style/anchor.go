@@ -177,6 +177,8 @@ const (
 	// NoOverflow hides the element when it overflows its containing block
 	// after every fallback was tried.
 	NoOverflow
+	// AnchorValid is anchor-valid: read and kept, it hides nothing yet.
+	AnchorValid
 )
 
 // Anchoring is an element's anchor positioning properties.
