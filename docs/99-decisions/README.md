@@ -259,6 +259,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
 | 0284 | [A page drawing pictures replays its passes](0284-a-page-drawing-pictures-replays-its-passes.md) | rendering |
 | 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
+| 0291 | [Every cache is listed, measured and emptied through one registry](0291-every-cache-is-listed-measured-and-emptied.md) | api |
 
 ## Writing one
 

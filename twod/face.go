@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 )
@@ -66,6 +67,7 @@ func (f *Face) setUp(opts []FaceOption) *Face {
 		emoji = pictures{f.emoji}
 	}
 	f.face = f.face.With(fallbacks, emoji)
+	caches.Shared.Add(f.face)
 	return f
 }
 
@@ -138,11 +140,16 @@ func parseFace(name string, ttf []byte) (*Face, error) {
 	if err != nil {
 		return nil, err
 	}
+	caches.Shared.Add(f)
+
 	return &Face{face: f}, nil
 }
 
 //nolint:gochecknoinits // the hook ui builds its pages' faces through, set once
 func init() {
+	for _, f := range []*Face{regular, bold, italic, smallCaps, mono} {
+		caches.Shared.Add(f.face)
+	}
 	draw.Wrap = func(f *draw.Face) any { return &Face{face: f} }
 	draw.Kept = func(face any) *any {
 		if f, ok := face.(*Face); ok && f != nil {
