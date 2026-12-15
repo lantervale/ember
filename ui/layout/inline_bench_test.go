@@ -26,3 +26,25 @@ func BenchmarkInlineText(b *testing.B) {
 		layout.Layout(d.HTML(), size, fs)
 	}
 }
+
+// BenchmarkAWidthResizeOfProse lays fifty kept paragraphs out again at another width, as a
+// window's edge dragged does each frame: every line breaks and is written again.
+func BenchmarkAWidthResizeOfProse(b *testing.B) {
+	const words = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
+	d := ui.NewDocument()
+	for range 50 {
+		d.Body().Append(ui.P(ui.Text(words+" "),
+			ui.Span(ui.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
+	}
+	widths := []float32{800, 700}
+	d.Layout(geom.V2(widths[0], 600))
+	fs := fonts.Of(d)
+	var kept layout.Retained
+	layout.Layout(d.HTML(), geom.V2(widths[0], 600), fs, layout.Retain(&kept))
+	b.ReportAllocs()
+	i := 0
+	for b.Loop() {
+		i++
+		layout.Layout(d.HTML(), geom.V2(widths[i%2], 600), fs, layout.Retain(&kept))
+	}
+}
