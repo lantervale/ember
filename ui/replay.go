@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"math"
 	"slices"
 
 	"github.com/lantervale/ember/geom"
@@ -9,6 +10,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -23,26 +25,34 @@ type replay struct {
 	// repaint is set by anything that changed what paint would draw:
 	// a change css saw, a layout that moved boxes, a scroll.
 	repaint bool
+	// changed is set by a restyle or a layout alone: a frame whose changes
+	// all lie in chunks of the tree draws those again and replays the rest
+	// (decision 0286); rebuilt is whether this frame did so.
+	changed, rebuilt bool
+	// moving are the elements whose shown values moved in the last frame:
+	// the chunks holding them are drawn again once the move ends.
+	moving []*dom.Node
 	// invalidated is set by Invalidate until the next frame: a canvas drawn
 	// in its place, covered, then repaints the frame.
 	invalidated bool
-	// live is what the last paint drew live (decision 0052), and inPlace
-	// whether it was drawn in its place, something painted after a part
-	// covering it; animating is whether a transition ran in the last frame,
-	// and glided whether a scroll glided in this one.
-	live                       paint.LiveSet
-	inPlace, animating, glided bool
+	// live is what the last paint drew apart from the rest, the chunks a
+	// replay draws again in their gaps (decision 0286); animating is
+	// whether a transition ran in the last frame, and glided whether a
+	// scroll glided in this one.
+	live              paint.LiveSet
+	animating, glided bool
 	// opts are the paint options a frame of live parts takes, made once
 	// for viewport and scale, so such a frame allocates nothing.
 	opts []paint.Option
 	// frame is what each paint takes from this frame, through frameOpts:
 	// opts and Each(&frame).
-	frame     paint.Frame
-	frameOpts []paint.Option
-	optsAt    geom.Rect
-	optsScale float32
-	size      geom.Vec2
-	scale     float32
+	frame      paint.Frame
+	frameOpts  []paint.Option
+	placedOpts []paint.Option
+	optsAt     geom.Rect
+	optsScale  float32
+	size       geom.Vec2
+	scale      float32
 	// replayedLast is whether the last frame replayed, and quiet whether
 	// this one, so far, changed nothing: interact then reuses its last
 	// hit tests.
@@ -56,21 +66,37 @@ type replay struct {
 	// fill draws a live part in its gap of a replay on the canvas on.
 	fill func(gap int)
 	on   *twod.Canvas
+	// scrolled is set when the viewport alone scrolled since the last frame:
+	// the chunk, when built, is placed again, nothing repainted.
+	scrolled bool
+	chunk    scrollChunk
+}
+
+// scrollChunk is what the last whole paint of a Document whose viewport scrolls
+// built (decision 0286): the page drawn a screen ahead of the viewport on
+// each side, kept to be placed by the scroll since. at is the viewport's
+// scroll it was painted at, on device pixels, ahead how far past the
+// viewport it drew, and built whether there is one.
+type scrollChunk struct {
+	at, ahead geom.Vec2
+	built     bool
 }
 
 // Why a frame repaints, as the F3 overlay counts them.
 const (
 	replayed          = "ui replays"
-	replayedLive      = "ui replays + live"
 	replayedAround    = "ui replays round live"
+	replayedScrolled  = "ui replays: scrolled"
+	replayedRebuilt   = "ui replays: rebuilt"
 	repaintFirst      = "ui repaints: first"
 	repaintChanged    = "ui repaints: changed"
 	repaintTransition = "ui repaints: transition"
 	repaintLive       = "ui repaints: live"
 	repaintInput      = "ui repaints: input"
 	repaintSize       = "ui repaints: size"
-	repaintCanvas     = "ui repaints: canvas"
 	repaintRefused    = "ui repaints: state"
+	repaintKeptOff    = "ui repaints: kept off"
+	repaintScrolled   = "ui repaints: scrolled"
 )
 
 // repaintReason is why this frame must be painted, "" when only the clock
@@ -80,9 +106,11 @@ const (
 // is then replayed, its live parts drawn again on top or in their gaps.
 func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool) string {
 	switch {
+	case kept.Now() == kept.Off:
+		return repaintKeptOff
 	case !d.replay.recorded:
 		return repaintFirst
-	case d.replay.repaint:
+	case d.replay.repaint || d.replay.changed:
 		return repaintChanged
 	case animating != d.replay.animating, animating && !d.movesApart():
 		return repaintTransition
@@ -116,7 +144,7 @@ func (d *Document) quietNow(c *twod.Canvas, animating bool) bool {
 	in := c.Input()
 	switched := in != d.replay.in
 	d.replay.in = in
-	return !switched && d.replay.replayedLast && !d.replay.repaint && !animating &&
+	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed && !animating &&
 		(in == nil || !inputfeed.Of(in).Changed())
 }
 
@@ -178,7 +206,10 @@ func count(c *twod.Canvas, name string) {
 // replayAround replays the last frame round the live parts it drew in
 // their place, covered, each drawn again in its gap (decision 0166),
 // reporting whether it did: not when the frame was kept whole.
-func (d *Document) replayAround(c *twod.Canvas) bool {
+func (d *Document) replayAround(c *twod.Canvas) bool { return d.replayAroundAt(c, twod.Placing{}) }
+
+// replayAroundAt is replayAround with the parts placed by p.
+func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 	if d.replay.fill == nil {
 		d.replay.fill = func(i int) {
 			on := d.replay.on
@@ -186,12 +217,13 @@ func (d *Document) replayAround(c *twod.Canvas) bool {
 			if z != 1 {
 				on.SetTransform(t.Mul(geom.Transform2D{X: geom.V2(z, 0), Y: geom.V2(0, z)}))
 			}
-			paint.FillGap(on, &d.replay.live, i, d.clock, d.options()...)
+			paint.FillGap(on, &d.replay.live, i, d.clock, d.replay.placedOpts...)
 			on.SetTransform(t)
 		}
 	}
 	d.replay.on = c
-	ok := c.ReplayAround(&d.replay.last, d.replay.fill)
+	d.placedOptions(c)
+	ok := c.ReplayAroundAt(&d.replay.last, p, d.replay.fill)
 	d.replay.on = nil
 	return ok
 }
@@ -218,4 +250,123 @@ func (d *Document) holdsNode(n *Node) bool {
 		}
 	}
 	return false
+}
+
+// placedTolerance is how far, in device pixels, a vertex of a placed frame
+// may lie from a whole paint's under the check: a translation added to a
+// float position rounds as the whole paint's arithmetic does not, within
+// a 256th of a pixel, below what any pixel shows (decision 0286).
+const placedTolerance = 1.0 / 256
+
+// checkKept holds the frame replayed since m to a whole paint of the
+// same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
+// their place.
+func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
+	placed := d.replay.chunk.built || d.replay.live.Placed()
+	if kept.Now() != kept.Check || kept.Holding() || placed && !d.glyphsOnPixels() {
+		return
+	}
+	var scratch paint.LiveSet
+	frame := d.replay.frame
+	frame.Time, frame.Live = d.clock, &scratch
+	opts := append(slices.Clone(d.options()), paint.Each(&frame))
+	var what string
+	var same bool
+	whole := func() { d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) }) }
+	kept.Hold(func() {
+		switch {
+		case d.replay.chunk.built:
+			// the frame is a screen ahead, placed: held inside the viewport,
+			// its translation rounded as a float is
+			what, same = c.SameDrawingInside(m, placedTolerance, d.placing(c, geom.Vec2{}).Clip, whole)
+		case placed:
+			what, same = c.SameDrawingWithin(m, placedTolerance, whole)
+		default:
+			what, same = c.SameDrawing(m, whole)
+		}
+	})
+	if !same {
+		kept.Differ(what)
+	}
+}
+
+// drawHeld draws d as a whole paint of the Document round it would, while
+// a check paints that one: what d last drew, replayed round its chunks.
+// False when d has no frame to replay here, to be drawn as any frame.
+func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
+
+// chunked reports whether d's whole paints build a chunk: d is the
+// window's Document, its viewport scrolls, and frames are kept.
+func (d *Document) chunked() bool {
+	return d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport && kept.Now() != kept.Off
+}
+
+// snappedScroll is the viewport's scroll as paint applies it, on device
+// pixels.
+func (d *Document) snappedScroll() geom.Vec2 { return paint.ScrollOf(d.tree.Root, d.fonts.Scale()) }
+
+// placing is where the chunk is drawn this frame: moved by delta, the
+// viewport's scroll since it was built, and cut to the viewport, in the
+// window's points.
+func (d *Document) placing(c *twod.Canvas, delta geom.Vec2) twod.Placing {
+	z := d.Zoom()
+	xf := c.Transform().Mul(geom.Transform2D{X: geom.V2(z, 0), Y: geom.V2(0, z)})
+
+	return twod.Placing{Offset: xf.BasisXform(delta), Clip: boundsUnder(xf, d.viewport), Clipped: true}
+}
+
+// placement is where the last frame is replayed this frame: as it was
+// when no chunk is built, else placed by the viewport's scroll since the
+// chunk was. False when the chunk does not reach what the scroll brings
+// into view, or the viewport scrolled with no chunk to place: the frame
+// repaints.
+func (d *Document) placement(c *twod.Canvas) (twod.Placing, bool) {
+	k := &d.replay.chunk
+	if !k.built {
+		return twod.Placing{}, !d.replay.scrolled
+	}
+	delta := k.at.Sub(d.snappedScroll())
+	if math.Abs(float64(delta.X)) > float64(k.ahead.X) || math.Abs(float64(delta.Y)) > float64(k.ahead.Y) {
+		return twod.Placing{}, false
+	}
+
+	return d.placing(c, delta), true
+}
+
+// cutBuilt cuts the frame paintWhole just painted a screen ahead to the
+// viewport: the recording keeps the whole chunk, the frame shows its
+// viewport. A frame that could not be kept builds no chunk.
+func (d *Document) cutBuilt(c *twod.Canvas, m twod.Mark) {
+	c.CutSince(m, d.placing(c, geom.Vec2{}).Clip)
+	if !d.replay.recorded {
+		d.replay.chunk = scrollChunk{}
+	}
+}
+
+// placedOptions are options() and the placing of the chunks kept by
+// reference, each drawn again in its gap by reference, moved by its box's
+// move since the paint; cut to the viewport on c when the frame was
+// painted a screen ahead of it (decision 0286).
+func (d *Document) placedOptions(c *twod.Canvas) {
+	opts := d.options()
+	placed := paint.Placed()
+	if d.replay.chunk.built {
+		placed = paint.PlacedIn(d.placing(c, geom.Vec2{}).Clip)
+	}
+
+	d.replay.placedOpts = append(d.replay.placedOpts[:0], opts...)
+	d.replay.placedOpts = append(d.replay.placedOpts, placed)
+}
+
+// glyphsOnPixels reports whether the last paint laid its glyphs on the
+// pixel grid: at a whole number of device pixels a point, with no box
+// under a CSS transform. Elsewhere the glyphs' grid is their own, and a
+// frame placed by a whole number of pixels lays them up to a quarter of a
+// pixel from where a whole paint at the place does: the check holds
+// placed frames where the two grids are one.
+func (d *Document) glyphsOnPixels() bool {
+	s := d.fonts.Scale()
+	whole := s == float32(math.Trunc(float64(s)))
+
+	return whole && !d.replay.live.GlyphsOffGrid()
 }

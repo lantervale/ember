@@ -495,3 +495,42 @@ func TestAMaskPositionMovesFromInitial(t *testing.T) {
 	assert.InDelta(t, 20, x.Px, 1e-4, "a quarter of the way from 0% to 80px")
 	assert.InDelta(t, 10, y.Px, 1e-4, "a quarter of the way from 0% to 40px")
 }
+
+func TestAnElementMovingByItsTransformAloneSaysSo(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t,
+		`button { transform: translateX(0); color: #000; transition: transform 1s linear } `+
+			`button.on { transform: translateX(60px) } `+
+			`button.tinted { color: #fff; transition: transform 1s linear, color 1s linear }`)
+	tr.Compute(root, sheets)
+	if tr.MovesOnlyBy(b, "transform") {
+		t.Error("still: nothing moves")
+	}
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.25)
+	if !tr.MovesOnlyBy(b, "transform") {
+		t.Error("a transition of the transform alone")
+	}
+	if tr.MovesOnlyBy(b, "color") {
+		t.Error("not of the colour")
+	}
+	b.AddClass("tinted")
+	tr.Compute(root, sheets)
+	tr.Step(0.25)
+	if tr.MovesOnlyBy(b, "transform") {
+		t.Error("the colour moves too")
+	}
+}
+
+func TestTellNamesEachElementAComputeRestyles(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t, `button { color: #000 } button.on { color: #fff }`)
+	var told []*dom.Node
+	tr.Tell(func(n *dom.Node) { told = append(told, n) })
+	tr.Compute(root, sheets)
+	told = told[:0]
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	if len(told) != 1 || told[0] != b {
+		t.Errorf("a class flipped on the button restyles it alone, got %d", len(told))
+	}
+}
