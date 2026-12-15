@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // LiveSet is what a paint drew live (decision 0052): a focused editable
@@ -31,12 +32,15 @@ type LiveSet struct {
 	used  int
 	// gaps are where the parts drawn in their place lie in the surface's
 	// drawing, and fills what each gap draws: a part, or the stacking
-	// context round the pictures parts were drawn in. gapless is set when
-	// one could not be marked; open while a part's gap is being drawn,
-	// pictured while a part lies in a picture no gap holds yet.
+	// context round the pictures parts were drawn in or whose shown values
+	// move. gapless is set when one could not be marked; open while a
+	// part's gap is being drawn, pictured while a part lies in a picture
+	// no gap holds yet; within counts the moving contexts being drawn,
+	// inside which no other gap opens.
 	gaps                    []twod.Gap
 	fills                   []livePart
 	gapless, open, pictured bool
+	within                  int
 	// listsApart is set when the paint left the open lists out for
 	// DrawLists.
 	listsApart bool
@@ -86,8 +90,24 @@ type livePart struct {
 // DrawLists.
 func (l *LiveSet) ListsApart() bool { return l.listsApart }
 
-// Any reports whether the paint drew anything live.
-func (l *LiveSet) Any() bool { return len(l.parts) > 0 }
+// Any reports whether the paint drew anything live: a part, or a
+// stacking context whose shown values move.
+func (l *LiveSet) Any() bool { return len(l.parts) > 0 || len(l.fills) > 0 }
+
+// Apart reports whether the paint drew the stacking context of n in a
+// gap of its own, drawn again by FillGap: what n shows can move while
+// a recording round the gaps replays.
+func (l *LiveSet) Apart(n *dom.Node) bool {
+	if l.Gaps() == nil {
+		return false
+	}
+	for _, f := range l.fills {
+		if f.kind == liveStack && f.e.b.Node == n {
+			return true
+		}
+	}
+	return false
+}
 
 // Timed reports whether a part moves with the clock: all but canvases,
 // which change only when invalidated, unless they are drawn each frame.
@@ -108,7 +128,7 @@ func (l *LiveSet) reset() {
 	clear(l.parts)
 	l.parts, l.rects, l.owners, l.covered, l.used = l.parts[:0], l.rects[:0], l.owners[:0], false, 0
 	clear(l.fills)
-	l.gaps, l.fills, l.gapless, l.open, l.pictured = l.gaps[:0], l.fills[:0], false, false, false
+	l.gaps, l.fills, l.gapless, l.open, l.pictured, l.within = l.gaps[:0], l.fills[:0], false, false, false, 0
 	l.listsApart = false
 	l.frame = liveFrame{}
 }
@@ -163,6 +183,7 @@ func (p *painter) record(part livePart, area geom.Rect) bool {
 			p.live.gapless = true
 		case p.pictures > 0:
 			p.live.pictured = true
+		case p.live.within > 0:
 		default:
 			p.live.gaps = append(p.live.gaps, twod.Gap{From: m.Mark()})
 			p.live.fills = append(p.live.fills, part)
@@ -183,33 +204,86 @@ func (p *painter) endGap() {
 	}
 }
 
-// stackGap is where a stacking context's drawing begins, for a gap round
-// it should a part be drawn in a picture inside it: only outside every
-// picture, while live parts are drawn in their place.
-func (p *painter) stackGap() (twod.Mark, bool) {
-	if p.live == nil || p.apart || p.probing || p.pictures > 0 || p.live.pictured {
-		return twod.Mark{}, false
+// stackAt is where a stacking context's drawing begins, and what its gap
+// draws again: the context e under xf in alpha.
+type stackAt struct {
+	from   twod.Mark
+	e      entry
+	xf     geom.Transform2D
+	alpha  float32
+	pseudo bool
+	// moving is set when the context is a gap whatever it holds
+	// (movesApart), open when a gap may end at all.
+	moving, open bool
+}
+
+// stackGap is where the drawing of the stacking context e, under xf in
+// alpha, begins, for a gap round it should a part be drawn in a picture
+// inside it or its shown values move: only outside every picture and
+// every moving context, while live parts are drawn in their place.
+func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo bool) stackAt {
+	moving := p.movesApart(e.b, pseudo)
+	if p.live == nil || p.apart || p.probing || p.pictures > 0 || p.live.pictured || p.live.within > 0 {
+		return stackAt{}
 	}
 	m, ok := p.s.(marker)
 	if !ok {
-		return twod.Mark{}, false
+		return stackAt{}
 	}
-	return m.Mark(), true
+	if moving {
+		p.live.within++
+	}
+	at := stackAt{
+		from:   m.Mark(),
+		e:      e,
+		xf:     xf,
+		alpha:  alpha,
+		pseudo: pseudo,
+		moving: moving,
+		open:   true,
+	}
+	return at
 }
 
-// endStackGap has the stacking context e, begun at from under xf in
-// alpha, be a gap when a part was drawn in a picture inside it: its
-// drawing is no part of the surface's, the whole context drawn again.
-func (p *painter) endStackGap(from twod.Mark, e entry, xf geom.Transform2D, alpha float32, pseudo bool) {
-	if !p.live.pictured {
+// movesApart reports whether the stacking context of b is drawn in a gap
+// of its own, again each frame a replay of the rest shows: its shown
+// values move (Frame.Moving) and, no pseudo context, it holds all it
+// draws. The live parts are then drawn in their place, as when covered.
+func (p *painter) movesApart(b *box.Box, pseudo bool) bool {
+	if p.live == nil || p.probing || p.moving == nil || pseudo || b.Node == nil || !p.moving(b.Node) {
+		return false
+	}
+	p.live.covered = true
+	return true
+}
+
+// endStackGap has the stacking context begun at be a gap when a part
+// was drawn in a picture inside it, or when it moves: its drawing is no
+// part of the surface's, the whole context drawn again.
+func (p *painter) endStackGap(at stackAt) {
+	if !at.open {
+		return
+	}
+	if at.moving {
+		p.live.within--
+	}
+	if !p.live.pictured && !at.moving {
 		return
 	}
 	m, _ := p.s.(marker)
 	p.live.pictured = false
+	e := at.e
 	e.clip = p.live.keep(e.clip)
-	p.live.gaps = append(p.live.gaps, twod.Gap{From: from, To: m.Mark()})
-	p.live.fills = append(p.live.fills, livePart{kind: liveStack, e: e, xf: xf, alpha: alpha, pseudo: pseudo})
+	p.live.gaps = append(p.live.gaps, twod.Gap{From: at.from, To: m.Mark()})
+	p.live.fills = append(p.live.fills, livePart{
+		kind:   liveStack,
+		e:      e,
+		xf:     at.xf,
+		alpha:  at.alpha,
+		pseudo: at.pseudo,
+	})
 	p.live.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas}
+	p.live.viewport = p.viewport
 }
 
 // keep is a copy of the clip chain c in l's slabs.

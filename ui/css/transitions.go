@@ -2,6 +2,8 @@ package css
 
 import (
 	"fmt"
+	"iter"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -384,6 +386,10 @@ func (t *Transitions) Step(dt float32) bool {
 
 // Running reports whether n shows a transition.
 func (t *Transitions) Running(n *dom.Node) bool { return t.nodes[n] != nil }
+
+// Moving are the nodes whose transitions or animations move what they
+// show (Shown) rather than their Style: what a paint alone draws again.
+func (t *Transitions) Moving() iter.Seq[*dom.Node] { return maps.Keys(t.nodes) }
 
 func (t *Transitions) attached(n *dom.Node) bool {
 	for ; n != nil; n = n.Parent() {

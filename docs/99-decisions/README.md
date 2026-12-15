@@ -255,6 +255,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0280 | [A picture is decoded at the size it is shown at](0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md) | rendering |
 | 0281 | [A Document names the faces of the generic families](0281-a-document-names-the-faces-of-the-generic-families.md) | api |
 | 0282 | [A ruby is a line of columns, each an annotation on its base](0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md) | rendering |
+| 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) | rendering |
 
 ## Writing one
 
