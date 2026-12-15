@@ -1035,7 +1035,7 @@ Decision [0086](../99-decisions/0086-media-queries-are-answered-for-the-document
 @media (max-width: 600px) { .side { width: auto; } }
 ```
 
-An `@media` rule applies while its query holds for the Document's viewport: the size the Document is laid out in, in its own pixels, so a window 1000 points wide under a `Zoom` of 2 is 500 wide. The rules follow a resize; a resize that crosses no query's boundary restyles nothing.
+An `@media` rule applies while its query holds for the Document's viewport: the size the Document is laid out in, in its own pixels, so a window 1000 points wide under a `Zoom` of 2 is 500 wide. The rules follow a resize: one that crosses a query's boundary restyles the elements the rules it turns on or off can match, as a sheet added does (the whole Document where such a rule reaches beyond its keys: a selector without an id, a class or a tag, an `@container` or `@scope` rule), and one that crosses none restyles nothing.
 
 | Media queries | |
 |---|---|
