@@ -315,6 +315,10 @@ func TestAChangeHasReadsRestylesOnlyItsAnchors(t *testing.T) {
 		{"every ancestor", ":has(:hover) { background-color: #f00 }", 5},
 		{"the rows before it", ".row:has(~ .row :hover) { background-color: #f00 }", 1 + rows/2},
 		{"under its row", ".row:has(:hover) .label { background-color: #f00 }", 3},
+		{"the labels under the menu", ".menu:has(:hover) .label { background-color: #f00 }", 2 + rows},
+		{"nothing under the menu", ".menu:has(:hover) .nothing { background-color: #f00 }", 2},
+		// flag names no :root, so each ancestor of the item is an anchor
+		{"the labels under the page", ":root:has(.item:hover) .label { background-color: #f00 }", 5 + rows},
 	} {
 		root, menu := wide(rows)
 		item := menu.Children()[rows/2].Children()[0]
@@ -457,5 +461,36 @@ func BenchmarkComputeAllHas(b *testing.B) {
 	for b.Loop() {
 		root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
 		Compute(root, []*Sheet{s})
+	}
+}
+
+func TestAChangeHasReadsStylesAsWhole(t *testing.T) {
+	const rows = 40
+	for _, src := range []string{
+		".menu:has(:hover) .label { color: #f00 }",
+		":root:has(.item:hover) .label { color: #f00 } .row:has(.item:hover) + .row .label { color: #00f }",
+		".row:has(.item:hover) ~ .row { color: #f00 } .row:has(~ .row .item:hover) .label { color: #00f }",
+		".menu:has(.row .item:hover) .label { color: #f00 } .row:has(.item.on) .label { color: #00f }",
+		".menu:has(.item.on) .label { color: #f00 } .row:has(> .item:hover) .label { color: #00f }",
+		".menu:has(.added) .label { color: #f00 } .row:has(:hover) .label { color: #00f }",
+	} {
+		sheets := []*Sheet{sheet(t, src)}
+		root, menu := wide(rows)
+		tr := NewTransitions()
+		tr.Compute(root, sheets)
+		whole, wholeMenu := wide(rows)
+		for _, step := range []func(menu *dom.Node){
+			func(menu *dom.Node) { menu.Children()[rows/2].Children()[0].SetState(dom.Hover, true) },
+			func(menu *dom.Node) { menu.Children()[rows/3].Children()[0].AddClass("on") },
+			func(menu *dom.Node) { menu.Children()[rows/4].Append(el(dom.Span, "", "added")) },
+			func(menu *dom.Node) { menu.Children()[rows/2].Children()[0].SetState(dom.Hover, false) },
+			func(menu *dom.Node) { menu.Children()[rows/3].Children()[0].RemoveClass("on") },
+		} {
+			step(menu)
+			tr.Compute(root, sheets)
+			step(wholeMenu)
+			NewTransitions().Compute(whole, sheets)
+			sameStyles(t, root, whole)
+		}
 	}
 }

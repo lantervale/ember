@@ -142,14 +142,17 @@ var inheritedAttrs = map[string]bool{
 
 // indexHas notes in x what the :has() pseudo-classes of sel, a selector of
 // the rule ri, read, and what its other pseudo-classes read away from the
-// element they are on.
+// element they are on. A :has() above the subject turns what sel's subject
+// can be under its element, as a class read above does (indexAbove); one
+// before it, the elements after.
 func (x *index) indexHas(sel Selector, ri int) {
+	subject := &sel.Compounds[len(sel.Compounds)-1]
 	sel.hasReads(func(on []*Compound, rels []Selector, away, beside bool) {
 		switch {
 		case away && beside:
 			x.beside[":has"], x.siblings = true, true
 		case away:
-			x.above[":has"] = true
+			x.subjectsOf(":has").add(subject)
 		}
 		for _, r := range rels {
 			x.has = append(x.has, hasRead{on: on, beside: r.Combinators[0].sibling(), rule: ri})
@@ -746,13 +749,20 @@ func (x *index) indexAbove(sel Selector) {
 			x.above[k] = true
 			return
 		}
-		s := x.subjects[k]
-		if s == nil {
-			s = &subjects{}
-			x.subjects[k] = s
-		}
-		s.add(subject)
+		x.subjectsOf(k).add(subject)
 	})
+}
+
+// subjectsOf is what the subjects of the selectors reading k above them
+// can be, made when the first such selector is indexed.
+func (x *index) subjectsOf(k string) *subjects {
+	s := x.subjects[k]
+	if s == nil {
+		s = &subjects{}
+		x.subjects[k] = s
+	}
+
+	return s
 }
 
 // subjects are what the subjects of some selectors can be: any element,
