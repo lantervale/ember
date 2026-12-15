@@ -145,9 +145,10 @@ func Initial() *Computed {
 			TextAlign:  Start,
 			Orphans:    2, Widows: 2,
 			TabSize: TabSize{Spaces: 8},
+			Visible: true,
 		},
 		Look: &Look{
-			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
+			Opacity: 1, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
 			OffsetDistance:    Px(0),
 			OffsetRotate:      OffsetRotation{Auto: true},
@@ -260,7 +261,7 @@ const (
 	OverflowAuto
 )
 
-// Box holds what places and sizes the node's box.
+// Box holds what places and sizes the node's box, none of it inherited.
 type Box struct {
 	Display Display
 	// ListItem is display: list-item, laid out as Block, with a marker
@@ -423,6 +424,28 @@ type Box struct {
 	BoxReverse        bool
 	BoxFlex           float32
 	BoxOrdinal        int
+	// Overlay is overlay, its computed keyword, "" for none: the
+	// browser's sheet holds it none but in the top layer.
+	Overlay string
+	// Bidi is unicode-bidi, how the element takes part in the bidi
+	// algorithm of the text round it.
+	Bidi UnicodeBidi
+	// Content is the content property: what a ::before, ::after or
+	// ::marker box holds.
+	Content Content
+	// CounterReset, CounterIncrement and CounterSet are the counter
+	// properties, in the order written.
+	CounterReset, CounterIncrement, CounterSet []Counter
+	// TableLayout is table-layout.
+	TableLayout TableLayout
+	// Ellipsis is text-overflow: ellipsis.
+	Ellipsis bool
+	// EllipsisStart cuts the start of the text rather than its end, as a
+	// path keeps its last folders: class truncate-start, an ember
+	// extension.
+	EllipsisStart bool
+	// TextBoxTrim is text-box-trim.
+	TextBoxTrim TextBoxTrim
 }
 
 // ClampByHeight is the line count Clamp gives a box that shows as many lines
@@ -1265,6 +1288,12 @@ const (
 	KerningNone
 )
 
+// Text holds the inherited properties: what an element takes from its
+// parent unless a rule of its own sets one, and what follows from them
+// alone (the font's features, the strictness, the scheme, the text's
+// decorations). It is the group a style shares with its parent's
+// (decision 0285); a test keeps every inherited longhand in it and every
+// other one out.
 type Text struct {
 	Font        Font
 	FontVariant FontVariant
@@ -1286,9 +1315,6 @@ type Text struct {
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
 	Interactivity string
-	// Overlay is overlay, its computed keyword, "" for none: the
-	// browser's sheet holds it none but in the top layer.
-	Overlay string
 	// DominantBaseline is dominant-baseline, its computed keyword; nothing
 	// lays it out yet.
 	DominantBaseline string
@@ -1297,10 +1323,8 @@ type Text struct {
 	NoOpticalSizing bool
 	WhiteSpace      WhiteSpace
 	// Dir is direction: the order of the inline flow, and the side
-	// each start and end stands on. Bidi is unicode-bidi, how the element
-	// takes part in the bidi algorithm of the text round it.
-	Dir  Direction
-	Bidi UnicodeBidi
+	// each start and end stands on.
+	Dir Direction
 	// Mode is writing-mode, Orientation text-orientation, and Combine set
 	// for text-combine-upright: all, the element's text set across one
 	// character's room of a vertical line.
@@ -1320,44 +1344,15 @@ type Text struct {
 	// IndentHanging and IndentEachLine are text-indent's hanging and
 	// each-line; nothing lays them out yet.
 	IndentHanging, IndentEachLine bool
-	// PlaceholderColor is the color of the element's ::placeholder, set
-	// when HasPlaceholder is (a ::placeholder rule matched).
-	PlaceholderColor color.Color
-	HasPlaceholder   bool
-	// SelectionColor is the ::selection background-color, set when
-	// HasSelection is (a ::selection rule of the element or of an
-	// ancestor set it), and SelectionText its color, set when
-	// HasSelectionText is. With either set the other is CSS's own:
-	// no background, the text's colour.
-	SelectionColor   color.Color
-	HasSelection     bool
-	SelectionText    color.Color
-	HasSelectionText bool
-	// SelectionShadows is the ::selection's text-shadow, set when
-	// HasSelectionShadows is: the selected text's shadows in place of its
-	// own. SelectionDecoration is its text-decoration, set when
-	// HasSelectionDecoration is, drawn on the selected text over the
-	// text's own.
-	SelectionShadows       []Shadow
-	HasSelectionShadows    bool
-	SelectionDecoration    TextDecoration
-	HasSelectionDecoration bool
-	// SelectionStroke is the ::selection's -webkit-text-stroke, set when
-	// HasSelectionStroke is, the colour or the width undeclared there the
-	// selected text's own. Its -webkit-text-fill-color is read and, as in
-	// Chrome, fills nothing: the selected glyphs take its color.
-	SelectionStroke    TextStroke
-	HasSelectionStroke bool
 	// TextStroke is -webkit-text-stroke: each glyph's outline drawn over
 	// its fill.
 	TextStroke TextStroke
 	// TextShadows is text-shadow: Spread and Inset are unused.
 	TextShadows []Shadow
-	// TextDecoration is the element's own text-decoration, and Decorations
-	// those drawn on its text, the outermost box's first: its ancestors',
-	// unless it is a float, out of flow or an atomic inline, then its own.
-	TextDecoration TextDecoration
-	Decorations    []Decoration
+	// Decorations are the decorations drawn on the element's text, the
+	// outermost box's first: its ancestors' (Look.TextDecoration), unless
+	// it is a float, out of flow or an atomic inline, then its own.
+	Decorations []Decoration
 	// AccentColor and CaretColor are accent-color and caret-color,
 	// resolved: their element's color when AccentAuto or CaretAuto (auto
 	// or currentColor, kept as such when inherited).
@@ -1372,12 +1367,6 @@ type Text struct {
 	// canvas behind a dark root.
 	ColorScheme ColorScheme
 	Dark        bool
-	// Content is the content property: what a ::before, ::after or
-	// ::marker box holds.
-	Content Content
-	// CounterReset, CounterIncrement and CounterSet are the counter
-	// properties, in the order written.
-	CounterReset, CounterIncrement, CounterSet []Counter
 	// Quotes are the quotes property's marks, an opening and a closing one
 	// per depth; none when QuotesNone, the language's own when empty.
 	Quotes     []string
@@ -1403,7 +1392,6 @@ type Text struct {
 	// no border and no background, borders kept apart.
 	EmptyCellsHide bool
 	CaptionSide    CaptionSide
-	TableLayout    TableLayout
 	TextTransform  TextTransform
 	// PixelText draws the text's glyphs unsmoothed, as
 	// -webkit-font-smoothing: none does in Chrome: for pixel fonts.
@@ -1416,12 +1404,6 @@ type Text struct {
 	SubpixelText bool
 	// TextRendering is text-rendering, which draws nothing differently.
 	TextRendering TextRendering
-	// Ellipsis is text-overflow: ellipsis.
-	Ellipsis bool
-	// EllipsisStart cuts the start of the text rather than its end, as a
-	// path keeps its last folders: class truncate-start, an ember
-	// extension.
-	EllipsisStart bool
 	// Orphans and Widows are the fewest lines of a block left at the end
 	// of a column and taken to the start of the next.
 	Orphans, Widows int
@@ -1450,7 +1432,6 @@ type Text struct {
 	// else it is auto.
 	HyphenChar   string
 	HyphenChosen bool
-	TextBoxTrim  TextBoxTrim
 	TextBoxEdge  TextBoxEdge
 	// SpacingTrim is text-spacing-trim, and Autospace text-autospace:
 	// normal.
@@ -1458,6 +1439,30 @@ type Text struct {
 	Autospace   bool
 	// KeywordSizes is interpolate-size: allow-keywords.
 	KeywordSizes bool
+	// Visible is visibility: visible, and Collapse visibility: collapse,
+	// which takes a table's row or column out with its room.
+	Visible  bool
+	Collapse bool
+	// PointerNone is pointer-events: none: hit testing passes through the
+	// box to what is under it.
+	PointerNone bool
+	// AppRegion is app-region, inherited: drag, its own or the one of the
+	// box it is in, has a press there move the system's window.
+	AppRegion AppRegion
+	// Cursor is the cursor keyword, "" for auto.
+	Cursor string
+	// UserSelect is user-select as used: auto is its parent's, text on the
+	// root.
+	UserSelect UserSelect
+	// ImageRendering is image-rendering: how pictures scale.
+	ImageRendering ImageRendering
+	// ImageOrientation is image-orientation: whether a picture is turned
+	// upright by its EXIF orientation.
+	ImageOrientation ImageOrientation
+	// ScrollbarThumb and ScrollbarTrack are scrollbar-color's, set where
+	// ScrollbarColored.
+	ScrollbarThumb, ScrollbarTrack color.Color
+	ScrollbarColored               bool
 }
 
 // SpacingTrim is text-spacing-trim.
@@ -1792,6 +1797,8 @@ const (
 	FillBoth
 )
 
+// Look holds what paint reads of the node and layout doesn't, none of
+// it inherited.
 type Look struct {
 	// Appearance is appearance: whether a control keeps ui's own look.
 	Appearance Appearance
@@ -1801,10 +1808,6 @@ type Look struct {
 	// Scrollbar is the parts of a scroll container's bars its sheets style,
 	// nil where they keep ui's own look.
 	Scrollbar *ScrollbarParts
-	// ScrollbarThumb and ScrollbarTrack are scrollbar-color's, set where
-	// ScrollbarColored.
-	ScrollbarThumb, ScrollbarTrack color.Color
-	ScrollbarColored               bool
 	// Resize is the axes resize lets the user drag on a box that clips,
 	// none on one that doesn't: Chrome keeps its bars' corner for the
 	// resizer, which Resizer, its ::-webkit-resizer, draws where a rule
@@ -1884,13 +1887,8 @@ type Look struct {
 	Clip ClipRect
 	// ObjectFit and ObjectPosition place a replaced element's picture
 	// (an img's) in its content box.
-	// ImageRendering is image-rendering: how pictures scale.
-	ImageRendering ImageRendering
-	// ImageOrientation is image-orientation: whether a picture is turned
-	// upright by its EXIF orientation.
-	ImageOrientation ImageOrientation
-	ObjectFit        ObjectFit
-	ObjectPosition   BackgroundPosition
+	ObjectFit      ObjectFit
+	ObjectPosition BackgroundPosition
 	// ObjectViewBox is object-view-box: the part of a replaced element's
 	// picture shown as its picture.
 	ObjectViewBox ObjectViewBox
@@ -1952,21 +1950,6 @@ type Look struct {
 	// drawn over the row rules where they cross.
 	ColumnOverRow bool
 	Opacity       float32
-	// Visible is visibility: visible, and Collapse visibility: collapse,
-	// which takes a table's row or column out with its room.
-	Visible  bool
-	Collapse bool
-	// PointerNone is pointer-events: none: hit testing passes through the
-	// box to what is under it.
-	PointerNone bool
-	// AppRegion is app-region, inherited: drag, its own or the one of the
-	// box it is in, has a press there move the system's window.
-	AppRegion AppRegion
-	// Cursor is the cursor keyword, "" for auto.
-	Cursor string
-	// UserSelect is user-select as used: auto is its parent's, text on the
-	// root.
-	UserSelect UserSelect
 	// Transform is transform's functions in order, about
 	// TransformOrigin (percentages of the border box).
 	Transform       []TransformOp
@@ -1997,6 +1980,37 @@ type Look struct {
 	BackfaceHidden bool
 	Transitions    []Transition
 	Animations     []Animation
+	// TextDecoration is the element's own text-decoration; Text.Decorations
+	// are those drawn on its text.
+	TextDecoration TextDecoration
+	// PlaceholderColor is the color of the element's ::placeholder, set
+	// when HasPlaceholder is (a ::placeholder rule matched).
+	PlaceholderColor color.Color
+	HasPlaceholder   bool
+	// SelectionColor is the ::selection background-color, set when
+	// HasSelection is (a ::selection rule of the element or of an
+	// ancestor set it), and SelectionText its color, set when
+	// HasSelectionText is. With either set the other is CSS's own:
+	// no background, the text's colour.
+	SelectionColor   color.Color
+	HasSelection     bool
+	SelectionText    color.Color
+	HasSelectionText bool
+	// SelectionShadows is the ::selection's text-shadow, set when
+	// HasSelectionShadows is: the selected text's shadows in place of its
+	// own. SelectionDecoration is its text-decoration, set when
+	// HasSelectionDecoration is, drawn on the selected text over the
+	// text's own.
+	SelectionShadows       []Shadow
+	HasSelectionShadows    bool
+	SelectionDecoration    TextDecoration
+	HasSelectionDecoration bool
+	// SelectionStroke is the ::selection's -webkit-text-stroke, set when
+	// HasSelectionStroke is, the colour or the width undeclared there the
+	// selected text's own. Its -webkit-text-fill-color is read and, as in
+	// Chrome, fills nothing: the selected glyphs take its color.
+	SelectionStroke    TextStroke
+	HasSelectionStroke bool
 }
 
 type TransformKind uint8
