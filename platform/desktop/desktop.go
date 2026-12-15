@@ -11,7 +11,9 @@
 // the display's refresh unless the game gave it platform.VSync(false), so
 // a visible frame takes a whole refresh however little work it holds; F3
 // and EMBER_STATS show that work apart. Hidden windows draw offscreen and
-// never wait, unless EMBER_HIDDEN_FPS paces them.
+// never wait, unless EMBER_HIDDEN_FPS paces them. Windows drawing on
+// demand (platform.FramesOnDemand) have the loop sleep until something
+// asks for a frame, hidden or not.
 //
 // When the runner fails to start, no WebGPU adapter or no wgpu-native
 // library among the reasons, or a panic escapes a frame, it writes a crash
@@ -425,9 +427,10 @@ type driver struct {
 	// (EMBER_HIDDEN_FPS), 0 for none.
 	pace float32
 	// scripted is set for a capture or a hidden run, which reads no real
-	// input device.
-	scripted bool
-	windows  world.Group[platform.Windowed]
+	// input device; capturing for a capture, which draws every frame.
+	scripted  bool
+	capturing bool
+	windows   world.Group[platform.Windowed]
 	// preferences are the World's, kept as the system's as last read;
 	// focused is whether one of the program's windows had the focus then.
 	preferences world.Group[platform.Preferred]
@@ -692,6 +695,7 @@ func (d *driver) run() error {
 	}
 	set := readRunSettings()
 	d.live = !d.hidden && set.capturePath == ""
+	d.capturing = set.capturePath != ""
 	d.gifFPS = max(1, 60/set.gifEvery)
 	played, err := readScripts()
 	if err != nil {
@@ -746,8 +750,13 @@ func (d *driver) run() error {
 // paces the loop, no display to wait for: it waits for an event, or for
 // the fixed step to come round, so a program without a window ticks at
 // that rate and leaves the processor alone. A hidden run waits out its
-// pace, and never without one.
+// pace, and never without one. Windows drawing on demand have it sleep
+// until something asks for a frame.
 func (d *driver) poll() {
+	if on, wait, forever := d.demand(time.Now()); on {
+		d.sleep(wait, forever)
+		return
+	}
 	if len(d.natives) > 0 || d.scripted {
 		if wait := d.paced(); wait > 0 {
 			glfw.WaitEventsTimeout(wait.Seconds())

@@ -1,0 +1,80 @@
+package desktop
+
+import (
+	"time"
+
+	"github.com/go-gl/glfw/v3.3/glfw"
+	"github.com/lantervale/ember/internal/inputfeed"
+)
+
+// Wake wakes the loop out of its sleep, from any goroutine.
+func (n *native) Wake() { glfw.PostEmptyEvent() }
+
+// demand reports whether the loop sleeps between frames, which it does
+// once every open window draws on demand (platform.FramesOnDemand) and
+// no capture is running, and then how long: none when a frame was asked
+// for or input arrived in the frame before, until the earliest time one
+// was asked for, or until an event, forever.
+func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
+	if len(d.natives) == 0 || d.capturing {
+		return false, 0, false
+	}
+	asked := false
+	var at time.Time
+	for _, n := range d.natives {
+		if !n.window.FramesOnDemand() {
+			return false, 0, false
+		}
+		wantedNow, wantedAt := n.window.TakeFrameRequest()
+		changed := inputfeed.Of(n.window.Input()).Changed()
+		asked = asked || wantedNow || changed
+		at = earliest(at, wantedAt)
+	}
+
+	wait, forever := onDemandWait(now, asked, at)
+
+	return true, wait, forever
+}
+
+// onDemandWait is how long a loop on demand waits before its next frame:
+// none when a frame was asked for, what is left until at when one was
+// asked for then, and forever, until an event, when nothing asked.
+func onDemandWait(now time.Time, asked bool, at time.Time) (time.Duration, bool) {
+	if asked {
+		return 0, false
+	}
+	if at.IsZero() {
+		return 0, true
+	}
+
+	return max(0, at.Sub(now)), false
+}
+
+// earliest is the earlier of two times, a zero one standing for none.
+func earliest(a, b time.Time) time.Time {
+	switch {
+	case a.IsZero():
+		return b
+	case b.IsZero():
+		return a
+	case b.Before(a):
+		return b
+	}
+
+	return a
+}
+
+// sleep waits for the system's events as a loop on demand: forever,
+// until wait is over, or not at all. The frame before is shown first,
+// since the loop would show it only as the next frame begins.
+func (d *driver) sleep(wait time.Duration, forever bool) {
+	d.swapPending()
+	switch {
+	case forever:
+		glfw.WaitEvents()
+	case wait > 0:
+		glfw.WaitEventsTimeout(wait.Seconds())
+	default:
+		glfw.PollEvents()
+	}
+}
