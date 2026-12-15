@@ -733,7 +733,7 @@ func (r *restyler) take() *style.Computed {
 	c := r.spare
 	r.spare = nil
 	if c == nil {
-		c = style.Blank()
+		c = style.Bare()
 	}
 	return c
 }

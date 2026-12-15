@@ -41,15 +41,19 @@ type Computed struct {
 	// rare is the rare look the style made for itself (OwnRare), nil
 	// while its look's is another style's.
 	rare *Rare
+	// text is the text group the style made for itself (OwnText), nil
+	// while it shares its parent's; kept when the style is started again.
+	text *Text
 }
 
-// groups is a style and its five groups in one allocation.
+// groups is a style and the groups every style owns in one allocation;
+// the text group, which most styles share with their parent's, and the
+// rare look are allocated apart when written (OwnText, OwnRare).
 type groups struct {
 	style Computed
 	box   Box
 	flex  Flex
 	grid  Grid
-	text  Text
 	look  Look
 }
 
@@ -59,24 +63,41 @@ type groups struct {
 //nolint:gochecknoglobals // shared read-only
 var zeroRare Rare
 
-// owning is a style whose groups are g's.
+// zeroText is the text group of zero values a Bare style points at until
+// it is started from a parent or writes one; never written itself.
+//
+//nolint:gochecknoglobals // shared read-only
+var zeroText Text
+
+// owning is a style whose groups are g's, its text the shared zero one.
 func (g *groups) owning() *Computed {
 	g.style.own = g
 	g.look.Rare = &zeroRare
 	g.style.Box = &g.box
 	g.style.Flex = &g.flex
 	g.style.Grid = &g.grid
-	g.style.Text = &g.text
+	g.style.Text = &zeroText
 	g.style.Look = &g.look
 
 	return &g.style
 }
 
-// Blank is a style of zero values, its groups its own.
-func Blank() *Computed {
+// Bare is a style of zero values with no text group of its own: the one
+// the restyler starts from a parent (Start), whose text it then shares.
+// Its text is written only through OwnText.
+func Bare() *Computed {
 	g := new(groups)
 
 	return g.owning()
+}
+
+// Blank is a style of zero values, its groups its own, the text one
+// included.
+func Blank() *Computed {
+	c := Bare()
+	c.OwnText()
+
+	return c
 }
 
 // Clone is a copy of s, its groups copies of s's.
@@ -98,9 +119,10 @@ func (s *Computed) Assign(o *Computed) {
 	g.box = *o.Box
 	g.flex = *o.Flex
 	g.grid = *o.Grid
-	g.text = *o.Text
 	g.look = *o.Look
-	s.Box, s.Flex, s.Grid, s.Text, s.Look = &g.box, &g.flex, &g.grid, &g.text, &g.look
+	s.Box, s.Flex, s.Grid, s.Look = &g.box, &g.flex, &g.grid, &g.look
+	s.Text = o.Text
+	s.OwnText()
 	s.rare = nil
 	if o.rare != nil {
 		// o may write its rare look again: s takes a copy, not o's.
@@ -129,12 +151,12 @@ func (s *Computed) OwnsRare() bool {
 	return s.rare != nil && s.Rare == s.rare
 }
 
-// SharedRareUntouched reports whether the rare look the Blank styles
-// share still holds zero values: a write to it, in place of OwnRare, is
-// a bug the tests of every package writing styles check for at their
-// end.
-func SharedRareUntouched() bool {
-	return zeroRare.equal(&Rare{})
+// SharedGroupsUntouched reports whether the rare look the Blank styles
+// share and the text group the Bare ones do still hold zero values: a
+// write to one, in place of OwnRare or OwnText, is a bug the tests of
+// every package writing styles check for at their end.
+func SharedGroupsUntouched() bool {
+	return zeroRare.equal(&Rare{}) && zeroText.Equal(&Text{})
 }
 
 // Start gives s the values of initial but for its text group, which it
@@ -180,13 +202,16 @@ func (s *Computed) OwnText() {
 	if !s.SharesText() {
 		return
 	}
-	s.own.text = *s.Text
-	s.Text = &s.own.text
+	if s.text == nil {
+		s.text = new(Text)
+	}
+	*s.text = *s.Text
+	s.Text = s.text
 }
 
 // SharesText reports whether s's text group is another style's.
 func (s *Computed) SharesText() bool {
-	return s.Text != &s.own.text
+	return s.text == nil || s.Text != s.text
 }
 
 // Owned reports whether s was made in an allocation of its own with
