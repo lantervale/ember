@@ -16,8 +16,8 @@ import (
 // declarations decide everything a cacheable element's style is made of.
 // An element whose style reads something else of its own (a lang,
 // attr(), container or viewport units, a running animation or
-// transition, the viewport's scrollbars…) is never cached (cacheable,
-// perNode); a style attribute or presentational attributes count as
+// transition, the viewport's scrollbars, a ::selection or scrollbar
+// rule matching it…) is never cached (cacheable, perNode); a style attribute or presentational attributes count as
 // declarations once parsed once per text (inlineOf, hintsOf), which
 // keeps their pointers stable. The cache lives in
 // Transitions, empties with its sheets, media and fonts (open), and lets
@@ -240,7 +240,19 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []Declaration) bool {
 	if closedSlot(n) || overlayOf(n) != "" || hasClass(n, "truncate-start") {
 		return false
 	}
-	return !r.may(n, "selection") && !r.may(n, webkitScrollbar)
+	return !r.pseudoRuleMatches(n, "selection") && !r.pseudoRuleMatches(n, webkitScrollbar)
+}
+
+// pseudoRuleMatches reports whether a rule of the pseudo-element name
+// matches n: its declarations are no part of the cache key, so such an
+// element computes its own style. The buckets' maybe (may) is not
+// enough: one rule with a universal subject, `.code ::selection`, would
+// keep a whole page out.
+func (r *restyler) pseudoRuleMatches(n *dom.Node, name string) bool {
+	if !r.may(n, name) {
+		return false
+	}
+	return len(r.pm.matchedFor(n, r.sheets, nil, name)) > 0
 }
 
 func hasClass(n *dom.Node, class string) bool {

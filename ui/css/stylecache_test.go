@@ -349,3 +349,50 @@ func TestARestyleKeepsThePseudoElementsOfUnchangedElements(t *testing.T) {
 		t.Errorf("the ::before styles: %v and shared %v", styleOf(beforeA).Color, styleOf(beforeB) == styleOf(beforeA))
 	}
 }
+
+// A ::selection or ::-webkit-scrollbar rule keeps out of the cache the
+// elements it matches, not every element its bucket may name: one such
+// rule with a universal subject under a class leaves the rest of the
+// page sharing.
+func TestASelectionRuleKeepsOutOnlyTheElementsItMatches(t *testing.T) {
+	item := func() *dom.Node { return with(el(dom.Li, "", "item"), dom.NewText("x")) }
+	plain := with(el(dom.Ul, "", "list"), item(), item(), item())
+	code := with(el(dom.Ul, "", "list", "code"), item(), item())
+	scroller := with(el(dom.Ul, "", "list", "scroller"), item(), item())
+	root, tr := cachedPage(t, `
+.item {
+	margin: 1px;
+}
+
+.code ::selection {
+	background-color: #f00;
+}
+
+.scroller ::-webkit-scrollbar {
+	width: 4px;
+}
+`, plain, code, scroller)
+	_ = root
+
+	items := withClass(plain, "item")
+	for _, li := range items[1:] {
+		if styleOf(li) != styleOf(items[0]) {
+			t.Errorf("%s under no such rule holds a style of its own", describe(li))
+		}
+	}
+	coded := withClass(code, "item")
+	if styleOf(coded[0]) == styleOf(coded[1]) || !styleOf(coded[0]).HasSelection {
+		t.Errorf("the items the ::selection rule matches: shared %v, selection %v",
+			styleOf(coded[0]) == styleOf(coded[1]), styleOf(coded[0]).HasSelection)
+	}
+	scrolled := withClass(scroller, "item")
+	if styleOf(scrolled[0]) == styleOf(scrolled[1]) {
+		t.Error("the items the scrollbar rule matches share a style")
+	}
+	// the two plain items after the first, and the three lists' second
+	// and third list hold the first's style: the lists differ by class
+	// but not by declarations.
+	if tr.Cached() < 2 {
+		t.Errorf("%d answered from the cache, want the plain items at least", tr.Cached())
+	}
+}
