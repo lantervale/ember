@@ -3,6 +3,7 @@ package twod
 import (
 	"runtime/debug"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 )
 
@@ -140,19 +141,7 @@ func (u *Canvas) Keep(m Mark, r *Recording) bool {
 // clip are not what they were when r was recorded, or, when it drew
 // pictures, u's pictures do not stand as they did then: their kept passes
 // and effects are another drawing's this frame.
-func (u *Canvas) Replay(r *Recording) bool {
-	if r.gapped {
-		return false
-	}
-	if len(r.passes) > 0 && !u.samePictures(r.from) {
-		return false
-	}
-	if !u.list.Replay(&r.r) {
-		return false
-	}
-	u.takePictures(r)
-	return true
-}
+func (u *Canvas) Replay(r *Recording) bool { return u.ReplayAt(r, Placing{}) }
 
 // takePictures has u's pictures stand as r left them: its kept passes
 // and effects used, its passes ended, to be handed to the GPU.
@@ -166,3 +155,83 @@ func (u *Canvas) takePictures(r *Recording) {
 	}
 	u.ended = append(u.ended, r.passes...)
 }
+
+// SameDrawing paints whole, through paint, after what u drew since m,
+// holds the two to each other triangle for triangle, and takes the whole
+// paint back, the pictures it opened with it: the check of a replay
+// against a whole paint of the same (decision 0286). It describes the
+// first difference.
+func (u *Canvas) SameDrawing(m Mark, paint func()) (string, bool) {
+	at := u.list.Mark()
+	pictures := u.pictureState(nil)
+	paint()
+	what, same := u.list.SameDrawing(m.m, at, u.list.Mark())
+
+	u.list.Truncate(at)
+	u.restorePictures(pictures)
+
+	return what, same
+}
+
+// restorePictures has u's pictures stand as at p again: its kept passes
+// and effects used as many times, the passes ended since dropped.
+func (u *Canvas) restorePictures(p pictureState) {
+	u.keptUsed = p.kept
+	for _, e := range u.effects {
+		e.used = 0
+	}
+	for _, s := range p.effects {
+		u.effects[s.shader].used = s.n
+	}
+	clear(u.ended[p.ended:])
+	u.ended = u.ended[:p.ended]
+}
+
+// Placing is where a Canvas draws a recording other than where it was
+// recorded (decision 0286): moved by Offset and, when Clipped, cut to
+// Clip, both in the points of the window the canvas draws in. The GPU
+// applies it as it draws the recording from the buffers it keeps, so a
+// frame that only moves what it drew, a scroll, uploads nothing.
+type Placing struct {
+	Offset  geom.Vec2
+	Clip    geom.Rect
+	Clipped bool
+}
+
+func (p Placing) draw() draw.Placement {
+	return draw.Placement{Offset: p.Offset, Clip: p.Clip, Clipped: p.Clipped}
+}
+
+// ReplayAt is Replay with r drawn under p.
+func (u *Canvas) ReplayAt(r *Recording, p Placing) bool {
+	if r.gapped {
+		return false
+	}
+	if len(r.passes) > 0 && !u.samePictures(r.from) {
+		return false
+	}
+	if !u.list.ReplayAt(&r.r, p.draw()) {
+		return false
+	}
+	u.takePictures(r)
+
+	return true
+}
+
+// ReplayAroundAt is ReplayAround with r's parts drawn under p, each gap
+// filled where fill draws it.
+func (u *Canvas) ReplayAroundAt(r *Recording, p Placing, fill func(gap int)) bool {
+	return r.gapped && u.list.ReplayAroundAt(r.parts, p.draw(), fill)
+}
+
+// Truncate takes back what u drew since m, the pictures it opened with
+// it: for a drawing kept to be drawn in its place by reference.
+func (u *Canvas) Truncate(m Mark) {
+	u.list.Truncate(m.m)
+	u.restorePictures(m.pictures)
+}
+
+// CutSince cuts what u drew since m to clip, in the window's points: a
+// page painted past the viewport, to be placed by a scroll later, shows
+// only its viewport now.
+func (u *Canvas) CutSince(m Mark, clip geom.Rect) { u.list.CutSince(m.m, clip) }

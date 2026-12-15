@@ -65,7 +65,7 @@ func TestAScrolledViewportMovesThePage(t *testing.T) {
 	assert.Equal(t, geom.Vec2{}, tr.Of[root].Scroll, "the offset is the viewport's, not html's")
 
 	dom.Data(root).Scroll = geom.V2(0, 99999)
-	assert.True(t, Refresh(tr, root))
+	assert.True(t, movedIn(tr, root))
 	assert.Equal(t, geom.V2(0, 1400), tr.Root.Scroll, "clamped to the page's end")
 	assert.Equal(t, geom.V2(0, 1400), dom.Data(root).Scroll)
 }

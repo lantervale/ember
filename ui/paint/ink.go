@@ -19,7 +19,8 @@ func inked(t *box.Tree) {
 // bound sets the Ink and Loose of b and of the boxes under it, children
 // first: b's own ink, every rectangle paint culls a part of it by, and
 // its children's where b's overflow doesn't cut them on both axes, in
-// which case nothing under b shows outside it. A box with a loose child
+// which case nothing under b shows outside it. A child of a box that
+// scrolls without cutting counts where the scroll draws it. A box with a loose child
 // is loose, so the walk reaches the child. It reports whether an element
 // under b mixes, or filters its backdrop, in a group above b; b is a group
 // (Group) when it is the one.
@@ -37,7 +38,7 @@ func bound(b *box.Box) (bool, bool) {
 		bl, bd := bound(c)
 		blends, backdrops = blends || bl, backdrops || bd
 		canvas = canvas || c.Canvas
-		child := geom.Rect{X: c.Ink.X + c.Pos.X, Y: c.Ink.Y + c.Pos.Y, W: c.Ink.W, H: c.Ink.H}
+		child := geom.Rect{X: c.Ink.X + c.Pos.X - b.Scroll.X, Y: c.Ink.Y + c.Pos.Y - b.Scroll.Y, W: c.Ink.W, H: c.Ink.H}
 		switch {
 		case c.Loose:
 			loose = true

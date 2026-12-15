@@ -456,24 +456,7 @@ func (d *Document) Layout(size geom.Vec2) {
 		d.kept, d.relayout = layout.Retained{}, false
 	} else if d.tree != nil && size == d.laidAt && d.fonts.Scale() == d.laidScale &&
 		dom.Data(d.html).Dirty&(dom.DirtyLayout|dom.DirtyDescendant) == 0 {
-		moved := layout.Refresh(d.tree, d.html) || d.scrolled
-		d.scrolled = false
-		if !moved || d.reanchored(size) {
-			return
-		}
-		d.replay.repaint = true
-		if d.nearing(size) {
-			d.choosePictures(media, false)
-			d.style()
-			d.lay(size)
-			d.requery(size)
-			return
-		}
-		if d.trans.RequeryScroll(d.scrollState) {
-			d.style()
-			d.lay(size)
-			d.requery(size)
-		}
+		d.refresh(size, media)
 		return
 	}
 	d.replay.repaint = true
@@ -789,25 +772,39 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
 	d.replay.animating = animating
-	live := &d.replay.live
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
-	why, kept := d.replayed(c, why, invalidated)
+	m := c.Mark()
+	why, kept := d.replayed(c, m, why, invalidated)
 	if kept {
 		return
 	}
 	count(c, why)
-	m := c.Mark()
+	d.paintWhole(c, m, size)
+}
+
+// paintWhole paints d afresh, laid out at size, from m on c, and keeps
+// the paint to replay.
+func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
+	live := &d.replay.live
 	apart := !d.replay.inPlace
 	d.paintBegins()
+	k := &d.replay.chunk
+	*k = scrollChunk{}
+	if d.chunked() {
+		*k = scrollChunk{at: d.snappedScroll(), ahead: size, built: true}
+	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Apart: apart, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running}
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Ahead: k.ahead}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m, apart)
+	if k.built {
+		d.cutBuilt(c, m)
+	}
 	d.paintApart(c, apart)
 	d.replay.inPlace = live.Covered()
-	d.replay.replayedLast = false
+	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
 }
 
@@ -846,22 +843,26 @@ func (d *Document) keptWhole(c *twod.Canvas) {
 // for a paint, its live parts drawn again on top or in their gaps, and
 // reports whether it did; otherwise why the frame paints. A replay that
 // changed nothing is a frame kept (drewKept).
-func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (string, bool) {
+func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated bool) (string, bool) {
 	live := &d.replay.live
+	p, placed := d.placement(c)
 	switch {
 	case why != "":
 		return why, false
-	case live.Any() && d.replay.inPlace && d.replayAround(c):
+	case !placed:
+		return repaintScrolled, false
+	case live.Any() && d.replay.inPlace && d.replayAroundAt(c, p):
 		count(c, replayedAround)
-		d.drewKept = d.liveKept()
-		d.replay.replayedLast = true
+		d.drewKept = d.liveKept() && !d.replay.scrolled
+		d.replay.replayedLast, d.replay.scrolled = true, false
+		d.checkKept(c, m, false)
 		return "", true
 	case live.Any() && d.replay.inPlace && live.Timed():
 		return repaintLive, false
 	case live.Any() && d.replay.inPlace && invalidated:
 		return repaintCanvas, false
-	case c.Replay(&d.replay.last):
-		d.replayedWhole(c, live)
+	case c.ReplayAt(&d.replay.last, p):
+		d.replayedWhole(c, m, live)
 		return "", true
 	}
 
@@ -870,16 +871,24 @@ func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (strin
 
 // replayedWhole notes a frame replayed whole, its live parts drawn again
 // on top when they were kept apart.
-func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet) {
-	if live.Any() && !d.replay.inPlace {
+func (d *Document) replayedWhole(c *twod.Canvas, m twod.Mark, live *paint.LiveSet) {
+	apart := live.Any() && !d.replay.inPlace
+	if apart {
 		d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
+	}
+	switch {
+	case d.replay.scrolled:
+		count(c, replayedScrolled)
+		d.drewKept = false
+	case apart:
 		count(c, replayedLive)
 		d.drewKept = d.liveKept()
-	} else {
+	default:
 		count(c, replayed)
 		d.drewKept = true
 	}
-	d.replay.replayedLast = true
+	d.replay.replayedLast, d.replay.scrolled = true, false
+	d.checkKept(c, m, apart)
 }
 
 // paintBegins counts a paint, which settles the Document and notes the
@@ -1048,4 +1057,39 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 	d.lay(size)
 	d.requery(size)
 	return true
+}
+
+// refresh is Layout for a frame in which no node is dirty and the
+// viewport is the same: the scroll offsets are brought up to date, and
+// what moved decides the frame's drawing. A frame in which the viewport
+// alone scrolled places the chunk again (decision 0286); any other move
+// paints again, and one that brings new pictures or a scroll-driven
+// query into view lays the page out again.
+func (d *Document) refresh(size geom.Vec2, media css.Media) {
+	moved, _ := layout.Refresh(d.tree, d.html)
+	viewportScrolled, shifted := layout.Settle(d.tree)
+	moved = moved || d.scrolled || viewportScrolled || shifted
+	d.scrolled = false
+	if !moved || d.reanchored(size) {
+		return
+	}
+	if viewportScrolled && !shifted && d.chunked() {
+		d.replay.scrolled = true
+	} else {
+		d.replay.repaint = true
+	}
+	if d.nearing(size) {
+		d.replay.repaint = true
+		d.choosePictures(media, false)
+		d.style()
+		d.lay(size)
+		d.requery(size)
+		return
+	}
+	if d.trans.RequeryScroll(d.scrollState) {
+		d.replay.repaint = true
+		d.style()
+		d.lay(size)
+		d.requery(size)
+	}
 }

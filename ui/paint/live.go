@@ -69,6 +69,9 @@ const (
 	// liveStack is a stacking context holding live parts in a picture:
 	// drawn again whole, as the picture must be.
 	liveStack
+	// liveBars are a scrolling viewport's scrollbars in a paint ahead: drawn
+	// apart, over the replays a scroll places, where the thumb moved.
+	liveBars
 )
 
 type livePart struct {
@@ -169,7 +172,7 @@ func (p *painter) record(part livePart, area geom.Rect) bool {
 	part.xf = p.s.Transform()
 	part.e.clip = p.live.keep(part.e.clip)
 	p.live.parts = append(p.live.parts, part)
-	p.live.viewport = p.viewport
+	p.live.viewport = p.window
 	if part.xf != p.base || p.pictures > 0 && !p.paged || p.pictures > 1 {
 		p.live.covered = true
 	} else if part.kind != liveList {
@@ -362,6 +365,9 @@ func (p *painter) drawPart(part livePart) {
 	case liveStack:
 		p.use(part.e.clip)
 		p.stack(part.e, part.alpha, part.pseudo)
+	case liveBars:
+		p.use(part.e.clip)
+		p.bars(BarsOf(part.e.b, part.e.at), part.alpha)
 	}
 }
 
