@@ -7,7 +7,7 @@
 
 ## Context
 
-A Document keeps its last frame as one flat copy of its vertices and replays it whole ([0051](0051-uiv2-replays-its-last-frame-when-nothing-changed.md)), with a gap cut for each case found since: a caret ([0052](0052-uiv2-paints-live-parts-over-a-replayed-frame.md)), a covered part ([0166](0166-a-page-replays-round-its-covered-live-parts-and-a-framed-list-shows-over-the-window.md)), a moving element ([0283](0283-a-page-replays-round-an-element-whose-painted-values-move.md)), a page drawing pictures (0284, ember#750). Everything else repaints the whole visible page and sends every vertex to the GPU again: a scroll frame of the long page costs 2.6 ms and 10,000 vertices, a pointer frame 4.7 ms, and the GPU work of a frame does not depend on what changed (ember#748).
+A Document keeps its last frame as one flat copy of its vertices and replays it whole ([0051](0051-uiv2-replays-its-last-frame-when-nothing-changed.md)), with a gap cut for each case found since: a caret ([0052](0052-uiv2-paints-live-parts-over-a-replayed-frame.md)), a covered part ([0166](0166-a-page-replays-round-its-covered-live-parts-and-a-framed-list-shows-over-the-window.md)), a moving element ([0283](0283-a-page-replays-round-an-element-whose-painted-values-move.md)), a page drawing pictures ([0284](0284-a-page-drawing-pictures-replays-its-passes.md), ember#750). Everything else repaints the whole visible page and sends every vertex to the GPU again: a scroll frame of the long page costs 2.6 ms and 10,000 vertices, a pointer frame 4.7 ms, and the GPU work of a frame does not depend on what changed (ember#748).
 
 ## Decision
 
