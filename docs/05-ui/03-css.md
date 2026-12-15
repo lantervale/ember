@@ -1209,6 +1209,7 @@ reset.Remove()
 |---|---|
 | `doc.AddSheet(text, opts…)` | a sheet after the Document's others, read as `ui.CSS` reads one: `ui.From(address)`, `ui.Media(query)` |
 | `doc.InsertSheet(before, text, opts…)` | the same before the sheet `before`, which then wins where both say the same; after them all for nil |
+| `ui.PrepareSheet(text, opts…)`, `doc.AddPrepared(p)`, `doc.InsertPrepared(before, p)`, `ui.CSSPrepared(p)` | a sheet read ahead, on any goroutine, where its text arrives (`ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does), and taken at the frame as AddSheet, InsertSheet and `ui.CSS` take a text, parsing nothing there; a Document whose setting differs reads it again |
 | `doc.StyleSheets()` | the Document's sheets in cascade order, those of `ui.Stylesheet`, `ui.CSS` and `kit.Theme()` first |
 | `sheet.Replace(text)`, `sheet.Text()` | another text for the sheet, read as the first was; its text |
 | `sheet.Remove()` | out of the Document, which looks as it did without it |
