@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
@@ -128,4 +129,39 @@ func TestAnEventWaitingAsksForTheFrameThatReadsIt(t *testing.T) {
 
 	assert.Equal(t, time.Duration(0), wait, "a system reads it in the next frame")
 	assert.False(t, forever)
+}
+
+func TestAWindowThatKeptItsFrameIsNotDrawnAgain(t *testing.T) {
+	win := platform.NewWindow(platform.FramesOnDemand())
+	d := driverOf(win)
+	d.world = world.New()
+	n := d.natives[win]
+	n.frame = &wgpu.Texture{}
+
+	assert.False(t, d.keeps(n), "nothing drew")
+
+	win.BeginDrawing()
+	win.Drawing()
+	win.DrewKept()
+
+	assert.True(t, d.keeps(n))
+
+	n.frame = nil
+
+	assert.False(t, d.keeps(n), "never shown yet")
+
+	n.frame = &wgpu.Texture{}
+	win.Capture("shot.png")
+
+	assert.False(t, d.keeps(n), "a capture reads the frame")
+
+	win.TakeCapture()
+	d.recording = true
+
+	assert.False(t, d.keeps(n), "a GIF records every frame")
+
+	d.recording = false
+	win.SetFramesOnDemand(false)
+
+	assert.False(t, d.keeps(n), "a window drawing every frame")
 }

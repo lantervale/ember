@@ -522,10 +522,30 @@ func (d *driver) drawAll(final bool, path string) {
 				n.window.Capture(suffixed(path, i+1))
 			}
 		}
+		if d.keeps(n) {
+			d.world.Stats().Count("frames kept")
+			continue
+		}
 		d.draw(n)
 		d.pending = append(d.pending, n)
 	}
 	wm.SetCurrent(d.world, nil)
+}
+
+// keeps reports whether n shows this frame what it showed the frame
+// before, so nothing is drawn, uploaded or presented for it: a window on
+// demand whose drawers all kept their drawing, once it has shown a frame,
+// outside a capture and a read-back.
+func (d *driver) keeps(n *native) bool {
+	win := n.window
+	if !win.FramesOnDemand() || !win.FrameKept() || n.frame == nil {
+		return false
+	}
+	if d.recording || win.HasCapture() || draw.ReadsBack(d.world, win) {
+		return false
+	}
+
+	return true
 }
 
 // readsBack reports whether the game waits on what drawing this frame

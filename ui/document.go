@@ -797,6 +797,7 @@ func (d *Document) draw(c *twod.Canvas) {
 			count(c, replayedLive)
 		} else {
 			count(c, replayed)
+			d.keptWhole(c)
 		}
 		d.replay.replayedLast = true
 		return
@@ -816,6 +817,18 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.replay.inPlace = live.Covered()
 	d.replay.replayedLast = false
 	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
+}
+
+// keptWhole tells the window the Document drew what it drew the frame
+// before, whole (platform.Window.FrameKept), when it is the window's
+// own: a Document in an iframe is its parent's drawing.
+func (d *Document) keptWhole(c *twod.Canvas) {
+	if d.framed != nil {
+		return
+	}
+	if win := c.Window(); win != nil {
+		win.DrewKept()
+	}
 }
 
 // paintBegins counts a paint, which settles the Document and notes the

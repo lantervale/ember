@@ -130,6 +130,9 @@ func (s *system) Update(f world.Frame) {
 		if cam, baked := s.lightWindow(f.World, win, statics[win]); baked {
 			cams[cam] = true
 		}
+		if s.byWin[win] != nil {
+			win.DrewNew()
+		}
 	}
 	for cam := range s.bakes {
 		if !cams[cam] {
