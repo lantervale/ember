@@ -165,3 +165,32 @@ func TestAWindowThatKeptItsFrameIsNotDrawnAgain(t *testing.T) {
 
 	assert.False(t, d.keeps(n), "a window drawing every frame")
 }
+
+func TestAHiddenRunOnDemandHoldsItsPaceBetweenFrames(t *testing.T) {
+	win := platform.NewWindow(platform.FramesOnDemand())
+	d := driverOf(win)
+	d.pace = 1.0 / 100
+	d.last = time.Now()
+	win.RequestFrame()
+
+	_, wait, _ := d.demand(time.Now())
+	began := time.Now()
+	d.holdPace()
+	held := time.Since(began)
+
+	assert.Equal(t, time.Duration(0), wait, "the frame asked for ends the sleep at once")
+	assert.GreaterOrEqual(t, held, 8*time.Millisecond, "and comes no sooner than the pace")
+
+	d.last = time.Now().Add(-20 * time.Millisecond)
+	began = time.Now()
+	d.holdPace()
+
+	assert.Less(t, time.Since(began), 5*time.Millisecond, "a pace already over holds nothing")
+
+	d.pace = 0
+	d.last = time.Now()
+	began = time.Now()
+	d.holdPace()
+
+	assert.Less(t, time.Since(began), 5*time.Millisecond, "a visible run has no pace")
+}

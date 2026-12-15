@@ -37,10 +37,19 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 	}
 
 	wait, forever := onDemandWait(now, asked, at)
-	// A hidden run keeps its pace: a frame asked for comes no sooner.
-	wait = max(wait, d.paced())
 
 	return true, wait, forever
+}
+
+// holdPace keeps a hidden run's pace (EMBER_HIDDEN_FPS) as a floor
+// between frames on demand: a frame asked for, or an event that ended the
+// sleep early, comes no sooner than the pace since the frame before
+// began. It is a plain sleep, which no further event cuts short.
+func (d *driver) holdPace() {
+	wait := d.paced()
+	if wait > 0 {
+		time.Sleep(wait)
+	}
 }
 
 // traceWake prints, under EMBER_TRACE_WAKES, what asked for the next frame
