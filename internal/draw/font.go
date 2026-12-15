@@ -376,7 +376,12 @@ type Font struct {
 	// hits and misses count the glyphs asked for that were in the atlas and were not;
 	// refused those an atlas full could not take (Face.Stats).
 	hits, misses, refused uint64
-	glyphs                map[glyphKey]glyph
+	// added are the rectangles of the atlas the glyphs drawn since the
+	// GPU last took it (Uploaded) fill, and regrown whether the atlas
+	// is a new picture since then (place), which the GPU takes whole.
+	added   []image.Rectangle
+	regrown bool
+	glyphs  map[glyphKey]glyph
 	// ascii holds the ASCII glyphs at every phase, looked up without a
 	// map, as most text is ASCII.
 	ascii [128 * phases]glyph
@@ -516,6 +521,14 @@ func nextPow2(v int) int {
 	}
 	return p
 }
+
+// Changes are what the GPU has to take of the atlas since Uploaded was
+// last called: the rectangles the new glyphs fill, or the whole atlas
+// when it grew into a new picture.
+func (f *Font) Changes() ([]image.Rectangle, bool) { return f.added, f.regrown }
+
+// Uploaded tells the font the GPU has its atlas as it is now.
+func (f *Font) Uploaded() { f.added, f.regrown = f.added[:0], false }
 
 // Version changes whenever a glyph is added to the atlas, so the GPU knows
 // to upload it again.
@@ -670,6 +683,7 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 		case exact:
 		}
 		f.version++
+		f.added = append(f.added, dst)
 		g.offset = geom.V2(float32(dr.Min.X-1), float32(dr.Min.Y-1)).Scale(1.0 / oversample)
 		g.size = geom.V2(float32(dst.Dx()), float32(dst.Dy())).Scale(1.0 / oversample)
 		g.rect = dst
@@ -734,6 +748,7 @@ func (f *Font) place(w, h int) (image.Rectangle, bool) {
 		grown := image.NewAlpha(image.Rect(0, 0, f.Atlas.Rect.Dx(), min(f.Atlas.Rect.Dy()*2, MaxAtlasSide)))
 		draw.Draw(grown, f.Atlas.Rect, f.Atlas, image.Point{}, draw.Src)
 		f.Atlas = grown
+		f.regrown = true
 	}
 	at := image.Rect(f.penX+1, f.penY+1, f.penX+1+w, f.penY+1+h)
 	f.penX += w + 2
