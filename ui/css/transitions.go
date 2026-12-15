@@ -52,6 +52,11 @@ type Transitions struct {
 	// unit some length is in stands for: the next Compute restyles the
 	// whole tree.
 	stale bool
+	// why says why the next Compute restyles the whole tree, the first
+	// cause since the last; wholes are the causes of the whole restyles
+	// Compute ran since WholeRestyles last took them.
+	why    string
+	wholes []string
 	// reaches are what the sheets added or removed since the last Compute
 	// can restyle, while not stale: their elements alone restyle.
 	reaches []reach
@@ -173,16 +178,16 @@ func (t *Transitions) SetMedia(m Media) bool {
 		return false
 	}
 	if on := counterStylesOn(t.all, m); !slices.Equal(on, t.stylesOn) {
-		t.stylesOn, t.styles, t.stale = on, nil, true
+		t.stylesOn, t.styles = on, nil
+		t.restyleWhole(WholeCounterStyles)
 	}
 	if off := mediaOff(t.all, m); !sameOff(off, t.off) {
 		t.restyleFlipped(off)
 		t.off, t.rekey = off, true
 		t.startOff = rulesOff(t.all, m, true)
 	}
-	if t.env.mediaRead || resized && t.env.viewportUnplaced || flipped && t.env.prefersRead || rescaled ||
-		blurred && t.env.inactiveRead {
-		t.stale = true
+	if why := t.environmentWhy(resized, flipped, rescaled, blurred); why != "" {
+		t.restyleWhole(why)
 	} else if resized && len(t.env.viewportReaders) > 0 {
 		t.restyleViewportReaders()
 		return true
@@ -199,7 +204,7 @@ func (t *Transitions) restyleFlipped(off [][]bool) {
 	}
 	reaches, ok := flippedReach(t.all, t.off, off)
 	if !ok {
-		t.stale = true
+		t.restyleWhole(WholeMedia)
 		return
 	}
 	t.reaches = append(t.reaches, reaches...)
@@ -228,7 +233,7 @@ func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
 	t.touch()
 	t.env.titleBar = a
 	if t.env.titleBarRead {
-		t.stale = true
+		t.restyleWhole(WholeTitleBar)
 	}
 	return t.stale
 }
@@ -270,7 +275,7 @@ func (t *Transitions) FontsChanged() bool {
 	if t.env.used&fontUnits == 0 {
 		return false
 	}
-	t.stale = true
+	t.restyleWhole(WholeFonts)
 	return true
 }
 
@@ -287,7 +292,7 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 		if reaches, ok := sheetsReach(t.given, sheets); ok {
 			t.reaches = append(t.reaches, reaches...)
 		} else {
-			t.stale = true
+			t.restyleWhole(WholeSheets)
 		}
 	}
 	t.rekey = true
@@ -323,7 +328,8 @@ func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
 	t.defined = append(t.defined, r)
 	if t.all != nil {
 		t.env.props = newRegistry(t.all, t.defined)
-		t.stale, t.rekey = true, true
+		t.rekey = true
+		t.restyleWhole(WholeProperty)
 	}
 	return nil
 }
@@ -353,6 +359,9 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 		invalidate(root, t.reaches)
 	}
 	t.reaches = nil
+	if t.stale {
+		t.wholes = append(t.wholes, t.cause())
+	}
 	r.run(root, t.stale)
 	t.stale = false
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
@@ -360,6 +369,87 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	}
 	t.refresh()
 	return r.warns
+}
+
+// Why a Compute restyles the whole tree, as WholeRestyles names them.
+const (
+	// WholeMedia: a media query answers otherwise, a rule on or off.
+	WholeMedia = "media"
+	// WholeCounterStyles: a @counter-style's media answers otherwise.
+	WholeCounterStyles = "counter-styles"
+	// WholeMediaRead: a computed value had read the media, through if()
+	// or a custom function.
+	WholeMediaRead = "media-read"
+	// WholeViewport: the viewport changed and a value reads it where the
+	// element cannot be told.
+	WholeViewport = "viewport"
+	// WholePreferences: the colour scheme or the motion preference flipped
+	// and a value had read it.
+	WholePreferences = "preferences"
+	// WholeScale: the device pixel ratio changed.
+	WholeScale = "scale"
+	// WholeFocus: the window's focus changed and a value had read it.
+	WholeFocus = "focus"
+	// WholeTitleBar: the title bar area changed and a value had read it.
+	WholeTitleBar = "title-bar"
+	// WholeFonts: a font landed and a length reads one.
+	WholeFonts = "fonts"
+	// WholeSheets: the sheets changed further than their keys reach.
+	WholeSheets = "sheets"
+	// WholeProperty: a property was registered.
+	WholeProperty = "property"
+	// WholeUnsaid: a cause no one named.
+	WholeUnsaid = "unsaid"
+)
+
+// restyleWhole has the next Compute restyle the whole tree, for why: the
+// first cause since the last whole restyle is the one it is named by.
+func (t *Transitions) restyleWhole(why string) {
+	t.stale = true
+	if t.why == "" {
+		t.why = why
+	}
+}
+
+// cause takes the cause of the whole restyle about to run.
+func (t *Transitions) cause() string {
+	why := t.why
+	t.why = ""
+	if why == "" {
+		return WholeUnsaid
+	}
+	return why
+}
+
+// environmentWhy says why a change of the media restyles the whole tree
+// without a rule going on or off, "" when it need not: a value had read
+// the media, the viewport resized where a reader cannot be told, the
+// preferences flipped and were read, the scale changed, or the focus
+// changed and was read.
+func (t *Transitions) environmentWhy(resized, flipped, rescaled, blurred bool) string {
+	switch {
+	case t.env.mediaRead:
+		return WholeMediaRead
+	case resized && t.env.viewportUnplaced:
+		return WholeViewport
+	case flipped && t.env.prefersRead:
+		return WholePreferences
+	case rescaled:
+		return WholeScale
+	case blurred && t.env.inactiveRead:
+		return WholeFocus
+	}
+	return ""
+}
+
+// WholeRestyles are the causes of the restyles of the whole tree Compute
+// ran since they were last taken, in order, each a Whole… constant; nil
+// for none. Nothing is kept beyond them: a profiler takes them each
+// frame.
+func (t *Transitions) WholeRestyles() []string {
+	wholes := t.wholes
+	t.wholes = nil
+	return wholes
 }
 
 // Restyled is how many elements Compute has worked the style of out so
