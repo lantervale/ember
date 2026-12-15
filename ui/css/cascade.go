@@ -70,9 +70,14 @@ type index struct {
 	// custom property is.
 	inherited []string
 	inherits  bool
-	// above are the classes, ids and attributes some selector reads in a
-	// compound above its subject, keyed as dom.Pipeline.Changed.
-	above map[string]bool
+	// above are the classes, ids and attributes read above an element
+	// whose change restyles everything under it, keyed as
+	// dom.Pipeline.Changed: those @scope and :has() read, and the class or
+	// the id read as a string. subjects are the others a selector reads in
+	// a compound above its subject, each with what can match those
+	// subjects: a change of one restyles those alone under it.
+	above    map[string]bool
+	subjects map[string]*subjects
 	// beside are those some selector reads before a sibling combinator: a
 	// change of one on an element can restyle the elements after it.
 	// siblings is set once a selector has such a combinator.
@@ -201,12 +206,12 @@ type entry struct {
 
 func (s *Sheet) indexed() *index {
 	s.once.Do(func() {
-		x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, beside: map[string]bool{},
-			hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
+		x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
+			beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
 		for ri, r := range s.Rules {
 			for si, sel := range r.Selectors {
 				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
-				sel.aboveKeys(func(k string) { x.above[k] = true })
+				x.indexAbove(sel)
 				x.indexHas(sel, ri)
 				if sel.siblings() {
 					x.siblings = true
@@ -702,4 +707,76 @@ func layerRanks(sheets []*Sheet) [][]int32 {
 		}
 	}
 	return ranks
+}
+
+// indexAbove notes in x the classes, ids and attributes sel reads above
+// its subject, with what its subject can be; those read as a string,
+// with what any element can be.
+func (x *index) indexAbove(sel Selector) {
+	subject := &sel.Compounds[len(sel.Compounds)-1]
+	sel.aboveKeys(func(k string) {
+		if k == dom.ClassChanged || k == dom.IDChanged {
+			x.above[k] = true
+			return
+		}
+		s := x.subjects[k]
+		if s == nil {
+			s = &subjects{}
+			x.subjects[k] = s
+		}
+		s.add(subject)
+	})
+}
+
+// subjects are what the subjects of some selectors can be: any element,
+// or one of those ids, classes and types. An element none of them names
+// matches none of the selectors.
+type subjects struct {
+	any          bool
+	ids, classes map[string]bool
+	tags         map[dom.Tag]bool
+	names        map[string]bool
+}
+
+// add has s hold what c can be: one of its ids, else one of its classes,
+// else its type; any element when it names none of those, or stands for
+// the rule round it (&).
+func (s *subjects) add(c *Compound) {
+	switch {
+	case s.any:
+	case c.nesting:
+		s.any = true
+	case len(c.IDs) > 0:
+		s.ids = addTo(s.ids, c.IDs[0])
+	case len(c.Classes) > 0:
+		s.classes = addTo(s.classes, c.Classes[0])
+	case c.Tag == dom.Unknown:
+		s.names = addTo(s.names, c.name)
+	case c.Tag != dom.TextTag:
+		if s.tags == nil {
+			s.tags = make(map[dom.Tag]bool)
+		}
+		s.tags[c.Tag] = true
+	default:
+		s.any = true
+	}
+}
+
+func addTo(set map[string]bool, k string) map[string]bool {
+	if set == nil {
+		set = map[string]bool{}
+	}
+	set[k] = true
+	return set
+}
+
+// holds reports whether e can be one of the subjects.
+func (s *subjects) holds(e *dom.Node) bool {
+	if s.any || s.ids[e.ID()] || s.tags[e.Tag()] {
+		return true
+	}
+	if e.Tag() == dom.Unknown && s.names[e.TagName()] {
+		return true
+	}
+	return slices.ContainsFunc(e.Classes(), func(c string) bool { return s.classes[c] })
 }

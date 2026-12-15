@@ -385,8 +385,8 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 		tr.Compute(root, sheets)
 		return tr.computed - before
 	}
-	if got := count(func() { root.SetAttr("data-device", "pad") }); got < 4 {
-		t.Errorf("an attribute read above: %d restyled, want the subtree", got)
+	if got := count(func() { root.SetAttr("data-device", "pad") }); got != 2 {
+		t.Errorf("an attribute read above: %d restyled, want the root and the span it names", got)
 	}
 	if dom.Data(deep).Style.Color != color.Hex("#f00") {
 		t.Error("two levels down, the span restyles")
