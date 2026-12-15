@@ -106,10 +106,10 @@ func TestAStyledMarkerDrawsItsContentInItsOwnColour(t *testing.T) {
 	item := dom.NewElement(dom.Li)
 	li := el(40, 0, 100, 20, func(s *style.Computed) { s.ListItem, s.ListStyle, s.Color = true, style.ListDisc, red })
 	li.Node = item
-	own := *li.Style
+	own := li.Style.Clone()
 	own.Color = blue
-	dom.Data(item).Style, dom.Data(item).Shown, dom.Data(item).Marker = li.Style, li.Style, &own
-	li.Append(&box.Box{Kind: box.Marker, Node: item, Style: &own, Pos: geom.V2(-13, 4), Size: geom.V2(9, 12),
+	dom.Data(item).Style, dom.Data(item).Shown, dom.Data(item).Marker = li.Style, li.Style, own
+	li.Append(&box.Box{Kind: box.Marker, Node: item, Style: own, Pos: geom.V2(-13, 4), Size: geom.V2(9, 12),
 		Lines: []box.Fragment{{Text: "+ ", Baseline: 12}}})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 200, 100, nil, li)))

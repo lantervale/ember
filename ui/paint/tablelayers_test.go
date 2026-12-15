@@ -109,7 +109,7 @@ func TestAnEmptyCellDrawsNoBorderNorBackgroundWhereEmptyCellsHides(t *testing.T)
 		}, kids...)
 	}
 	st := style.Initial()
-	space, word := text(0, 0, "", &st), text(0, 0, "a", &st)
+	space, word := text(0, 0, "", st), text(0, 0, "a", st)
 	space.Lines = nil
 	row := el(0, 0, 166, 20, tablePart(style.TableRow, color.Color{}),
 		cell(0, true), cell(42, true, space), cell(84, true, word), cell(126, false))

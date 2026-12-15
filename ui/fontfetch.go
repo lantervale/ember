@@ -318,8 +318,9 @@ func (d *Document) fetchFonts() {
 			defer func() { <-p.slots }()
 			got := fetchedFont(file, sources)
 			p.mu.Lock()
-			defer p.mu.Unlock()
 			p.landed = append(p.landed, got)
+			p.mu.Unlock()
+			d.asker.ask()
 		}()
 	}
 }

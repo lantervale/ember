@@ -1,6 +1,6 @@
 # 0166. A page replays round its covered live parts, and a framed list shows over the window
 
-- Status: Accepted
+- Status: Superseded by [0286](0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md)
 - Date: 2026-11-23
 - Area: rendering
 - Owner: engine

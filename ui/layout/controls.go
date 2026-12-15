@@ -83,8 +83,8 @@ func (t *tree) buildSelectParts(n *node) {
 	st := style.Initial()
 	st.Display = style.Block
 	label := &node{
-		box:    &box.Box{Kind: box.AnonymousBlock, Style: &st},
-		st:     &st,
+		box:    &box.Box{Kind: box.AnonymousBlock, Style: st},
+		st:     st,
 		parent: n,
 		fresh:  true,
 	}
@@ -110,7 +110,7 @@ func baseSelectParted(e *dom.Node, st *style.Computed) bool {
 // buildShadowText gives n the text of a control's shadow as its only inline content: on
 // one unwrapped line, but a textarea's.
 func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
-	st := *styleOf(shadow)
+	st := styleOf(shadow).Clone()
 	if kind != textareaControl {
 		st.WhiteSpace = style.Pre
 	}
@@ -119,7 +119,7 @@ func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 		text += emptyLine
 	}
 	b := &box.Box{Kind: box.TextRun, Node: shadow, Style: styleOf(shadow)}
-	c := &inlineContent{owner: n, runs: []*textRun{{box: b, parent: n.box, st: &st, span: -1, text: text}},
+	c := &inlineContent{owner: n, runs: []*textRun{{box: b, parent: n.box, st: st, span: -1, text: text}},
 		unit: unitsPerPoint(t.fonts), height: none}
 	c.cut(t.fonts)
 	n.inline = c

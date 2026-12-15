@@ -348,9 +348,19 @@ func (f feed) BeginFrame() {
 	s.noteDevice()
 }
 
-func (f feed) Changed() bool {
+func (f feed) Changed() bool { return f.pointerMoved() || f.changedBesidesThePointer() }
+
+// OnlyPointerMoved reports whether the pointer moved this frame and
+// nothing else arrived: what a UI may let pass without a repaint, where
+// the move changed nothing under it.
+func (f feed) OnlyPointerMoved() bool { return f.pointerMoved() && !f.changedBesidesThePointer() }
+
+func (f feed) pointerMoved() bool { return f.s.mouse != f.s.prevMouse }
+
+// changedBesidesThePointer is Changed but for the pointer's position.
+func (f feed) changedBesidesThePointer() bool {
 	s := f.s
-	if s.keys != s.prevKeys || s.buttons != s.prevButtons || s.mouse != s.prevMouse ||
+	if s.keys != s.prevKeys || s.buttons != s.prevButtons ||
 		s.wheel != (geom.Vec2{}) || len(s.text) > 0 || len(s.dropped) > 0 || len(s.joined)+len(s.left) > 0 ||
 		len(s.touches) > 0 || s.pinch != 0 || s.rotation != 0 || s.pan != (geom.Vec2{}) || s.swipe != (geom.Vec2{}) {
 		return true

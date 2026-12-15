@@ -602,9 +602,9 @@ func (c *inlineContent) hold(s *inlineSpan, inner int) {
 func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *style.Computed) {
 	kept, ok := t.breakStyles[st]
 	if !ok {
-		pre := *st
+		pre := st.Clone()
 		pre.WhiteSpace = style.Pre
-		kept = &pre
+		kept = pre
 		if t.breakStyles == nil {
 			t.breakStyles = map[*style.Computed]*style.Computed{}
 		}
