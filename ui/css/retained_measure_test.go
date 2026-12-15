@@ -22,8 +22,9 @@ type retainedMeasure struct {
 	holders map[*style.Computed]int
 	// owned counts the distinct styles made in a block of their own,
 	// textShared those of them whose text group is another's (the rest
-	// made one), and rareOwned those with a rare look of their own.
-	owned, textShared, rareOwned int
+	// made one), and rareOwned, flexOwned and gridOwned those with a rare
+	// look, a flex group and a grid group of their own.
+	owned, textShared, rareOwned, flexOwned, gridOwned int
 	// initialGroup counts, by group, the owned styles whose group equals
 	// the initial style's: a slot a shared group could stand for.
 	initialGroup map[string]int
@@ -40,7 +41,7 @@ var (
 		"box": unsafe.Sizeof(style.Box{}), "flex": unsafe.Sizeof(style.Flex{}), "grid": unsafe.Sizeof(style.Grid{}),
 		"text": unsafe.Sizeof(style.Text{}), "look": unsafe.Sizeof(style.Look{}),
 	}
-	blockSize = headerSize + groupSizes["box"] + groupSizes["flex"] + groupSizes["grid"] + groupSizes["look"]
+	blockSize = headerSize + groupSizes["box"] + groupSizes["look"]
 	rareSize  = reflect.TypeOf((*style.Rare)(nil)).Elem().Size()
 )
 
@@ -104,6 +105,12 @@ func (m *retainedMeasure) hold(s *style.Computed, first *style.Computed) {
 	if s.OwnsRare() {
 		m.rareOwned++
 	}
+	if s.OwnsFlex() {
+		m.flexOwned++
+	}
+	if s.OwnsGrid() {
+		m.gridOwned++
+	}
 	if s.SharesText() {
 		m.textShared++
 	} else if s.Text.Equal(first.Text) {
@@ -131,7 +138,8 @@ type retainedBytes struct {
 func (m retainedMeasure) bytes() retainedBytes {
 	var b retainedBytes
 	b.blocks = uintptr(m.owned)*blockSize + uintptr(m.rareOwned)*rareSize +
-		uintptr(m.owned-m.textShared)*groupSizes["text"]
+		uintptr(m.owned-m.textShared)*groupSizes["text"] +
+		uintptr(m.flexOwned)*groupSizes["flex"] + uintptr(m.gridOwned)*groupSizes["grid"]
 	b.headers = uintptr(len(m.holders)-m.owned) * headerSize
 	for _, n := range m.varsMaps {
 		b.vars += 48 + uintptr(n)*varsEntryBytes
@@ -166,6 +174,8 @@ func (m retainedMeasure) report(b *testing.B) {
 	b.ReportMetric(100*float64(bytes.unused)/float64(bytes.blocks), "%block-unused")
 	b.ReportMetric(100*float64(m.owned-m.textShared)/float64(m.owned), "%text-owned")
 	b.ReportMetric(100*float64(m.rareOwned)/float64(m.owned), "%rare-look-owned")
+	b.ReportMetric(100*float64(m.flexOwned)/float64(m.owned), "%flex-owned")
+	b.ReportMetric(100*float64(m.gridOwned)/float64(m.owned), "%grid-owned")
 	for _, g := range []string{"text", "box", "flex", "grid", "look"} {
 		b.ReportMetric(100*float64(m.initialGroup[g])/float64(m.owned), "%"+g+"-initial")
 	}

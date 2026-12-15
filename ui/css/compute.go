@@ -39,8 +39,8 @@ func initialStyle() *style.Computed {
 	c.OutlineWidth = 3
 	c.ColumnRuleWidth = 3
 	c.RowRuleWidth = 3
-	c.Lanes.Normal = true
-	c.FitTolerance.Normal = true
+	c.OwnGrid().Lanes.Normal = true
+	c.OwnGrid().FitTolerance.Normal = true
 	zero := style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
 	c.Radius = style.Corners[style.Size[style.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
 		BottomLeft: zero}
@@ -1908,15 +1908,16 @@ func (x *ctx) webkitBox() {
 		}
 		c.FlowRoot = true
 	default:
-		c.Direction = style.Row
+		f := c.OwnFlex()
+		f.Direction = style.Row
 		if c.BoxVertical {
-			c.Direction = style.Column
+			f.Direction = style.Column
 		}
 		if c.BoxReverse {
-			c.Direction++
+			f.Direction++
 		}
-		c.Wrap = style.NoWrap
-		c.JustifyContent, c.AlignItems = c.BoxPack, c.BoxAlign
+		f.Wrap = style.NoWrap
+		f.JustifyContent, f.AlignItems = c.BoxPack, c.BoxAlign
 	}
 }
 
@@ -2696,26 +2697,27 @@ var props = func() map[string]prop {
 			},
 		},
 
-		"flex-direction": keyword(func(c *style.Computed) *style.FlexDirection { return &c.Direction },
+		"flex-direction": keyword(func(c *style.Computed) *style.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]style.FlexDirection{"row": style.Row, "row-reverse": style.RowReverse,
 				"column": style.Column, "column-reverse": style.ColumnReverse}),
-		propFlexWrap: field(func(c *style.Computed) *style.FlexWrap { return &c.Wrap }, flexWrapOf, flips[style.FlexWrap]()),
-		propFlexLineCount: field(func(c *style.Computed) *int { return &c.LineCount },
+		propFlexWrap: field(
+			func(c *style.Computed) *style.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[style.FlexWrap]()),
+		propFlexLineCount: field(func(c *style.Computed) *int { return &c.OwnFlex().LineCount },
 			lineCountOf, integers(1)),
-		"flex-grow": field(func(c *style.Computed) *float32 { return &c.Grow },
+		"flex-grow": field(func(c *style.Computed) *float32 { return &c.OwnFlex().Grow },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-shrink": field(func(c *style.Computed) *float32 { return &c.Shrink },
+		"flex-shrink": field(func(c *style.Computed) *float32 { return &c.OwnFlex().Shrink },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-basis":      sizeProp(func(c *style.Computed) *style.Length { return &c.Basis }),
-		"row-gap":         lengthField(func(c *style.Computed) *style.Length { return &c.Gap.Height }, sizeLength),
-		"column-gap":      lengthField(func(c *style.Computed) *style.Length { return &c.Gap.Width }, sizeLength),
-		"align-items":     selfAlignField(func(c *style.Computed) *style.Align { return &c.AlignItems }),
-		"align-self":      selfAlignField(func(c *style.Computed) *style.Align { return &c.AlignSelf }),
-		"align-content":   alignField(func(c *style.Computed) *style.Align { return &c.AlignContent }),
-		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.JustifyContent }),
-		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifyItems }),
-		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifySelf }),
-		propOrder: field(func(c *style.Computed) *int { return &c.Order },
+		"flex-basis":      sizeProp(func(c *style.Computed) *style.Length { return &c.OwnFlex().Basis }),
+		"row-gap":         lengthField(func(c *style.Computed) *style.Length { return &c.OwnFlex().Gap.Height }, sizeLength),
+		"column-gap":      lengthField(func(c *style.Computed) *style.Length { return &c.OwnFlex().Gap.Width }, sizeLength),
+		"align-items":     selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignItems }),
+		"align-self":      selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignSelf }),
+		"align-content":   alignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignContent }),
+		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifyContent }),
+		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifyItems }),
+		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifySelf }),
+		propOrder: field(func(c *style.Computed) *int { return &c.OwnFlex().Order },
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
 		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
@@ -2798,25 +2800,25 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
-			return &c.Columns, &c.Subgrid.Width
+			return &c.OwnGrid().Columns, &c.OwnGrid().Subgrid.Width
 		}),
 		"grid-template-rows": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
-			return &c.Rows, &c.Subgrid.Height
+			return &c.OwnGrid().Rows, &c.OwnGrid().Subgrid.Height
 		}),
-		"grid-template-areas": field(func(c *style.Computed) *[]style.GridArea { return &c.Areas },
+		"grid-template-areas": field(func(c *style.Computed) *[]style.GridArea { return &c.OwnGrid().Areas },
 			templateAreas, flips[[]style.GridArea]()),
-		"grid-auto-columns": field(func(c *style.Computed) *[]style.Track { return &c.AutoColumns },
+		"grid-auto-columns": field(func(c *style.Computed) *[]style.Track { return &c.OwnGrid().AutoColumns },
 			(*ctx).autoTracks, flips[[]style.Track]()),
-		"grid-auto-rows": field(func(c *style.Computed) *[]style.Track { return &c.AutoRows },
+		"grid-auto-rows": field(func(c *style.Computed) *[]style.Track { return &c.OwnGrid().AutoRows },
 			(*ctx).autoTracks, flips[[]style.Track]()),
-		"grid-lanes-direction": field(func(c *style.Computed) *style.LanesDirection { return &c.Lanes },
+		"grid-lanes-direction": field(func(c *style.Computed) *style.LanesDirection { return &c.OwnGrid().Lanes },
 			lanesDirectionOf, flips[style.LanesDirection]()),
-		"grid-lanes-pack": field(func(c *style.Computed) *bool { return &c.LanesDense },
+		"grid-lanes-pack": field(func(c *style.Computed) *bool { return &c.OwnGrid().LanesDense },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
-		"fit-tolerance": field(func(c *style.Computed) *style.FitTolerance { return &c.FitTolerance },
+		"fit-tolerance": field(func(c *style.Computed) *style.FitTolerance { return &c.OwnGrid().FitTolerance },
 			fitToleranceOf, tolerances),
 		"grid-auto-flow": field(
-			func(c *style.Computed) *style.GridFlow { return &c.Flow },
+			func(c *style.Computed) *style.GridFlow { return &c.OwnGrid().Flow },
 			func(_ *ctx, v []Component) style.GridFlow {
 				column, dense := false, false
 				for _, c := range v {
@@ -2834,13 +2836,13 @@ var props = func() map[string]prop {
 				return style.FlowRow
 			}, flips[style.GridFlow](),
 		),
-		"grid-column-start": field(func(c *style.Computed) *style.GridLine { return &c.Column[0] },
+		"grid-column-start": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Column[0] },
 			gridLine, flips[style.GridLine]()),
-		"grid-column-end": field(func(c *style.Computed) *style.GridLine { return &c.Column[1] },
+		"grid-column-end": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Column[1] },
 			gridLine, flips[style.GridLine]()),
-		"grid-row-start": field(func(c *style.Computed) *style.GridLine { return &c.Row[0] },
+		"grid-row-start": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Row[0] },
 			gridLine, flips[style.GridLine]()),
-		"grid-row-end": field(func(c *style.Computed) *style.GridLine { return &c.Row[1] },
+		"grid-row-end": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Row[1] },
 			gridLine, flips[style.GridLine]()),
 
 		"font-family": field(
