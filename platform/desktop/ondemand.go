@@ -46,7 +46,10 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 // traceWake prints, under EMBER_TRACE_WAKES, what asked for the next frame
 // of win: for a program that wakes when it should sleep.
 func traceWake(win *platform.Window, events, wantedNow, changed bool, wantedAt time.Time) {
-	if !tracingWakes || (!events && !wantedNow && !changed && wantedAt.IsZero()) {
+	if !events && !wantedNow && !changed && wantedAt.IsZero() {
+		return
+	}
+	if os.Getenv("EMBER_TRACE_WAKES") == "" {
 		return
 	}
 	fmt.Fprintf(
@@ -59,8 +62,6 @@ func traceWake(win *platform.Window, events, wantedNow, changed bool, wantedAt t
 		!wantedAt.IsZero(),
 	)
 }
-
-var tracingWakes = os.Getenv("EMBER_TRACE_WAKES") != ""
 
 // eventsWaiting reports whether an event of the World waits for the
 // frame that reads it.

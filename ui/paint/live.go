@@ -398,7 +398,8 @@ func paintLive(s Surface, set *LiveSet, gap int, time float32, opts []Option) {
 // open list drawn each frame. A canvas asks nothing: one drawn each frame
 // holds a Document, which asks for its own frames, and the others change
 // only when invalidated.
-func (l *LiveSet) NeedsFrames() (blink, move bool) {
+func (l *LiveSet) NeedsFrames() (bool, bool) {
+	blink, move := false, false
 	for _, p := range l.parts {
 		switch p.kind {
 		case liveCaret:

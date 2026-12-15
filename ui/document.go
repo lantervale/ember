@@ -787,30 +787,9 @@ func (d *Document) draw(c *twod.Canvas) {
 	live := &d.replay.live
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
-	switch {
-	case why != "":
-	case live.Any() && d.replay.inPlace && d.replayAround(c):
-		count(c, replayedAround)
-		d.drewKept = d.liveKept()
-		d.replay.replayedLast = true
+	why, kept := d.replayed(c, why, invalidated)
+	if kept {
 		return
-	case live.Any() && d.replay.inPlace && live.Timed():
-		why = repaintLive
-	case live.Any() && d.replay.inPlace && invalidated:
-		why = repaintCanvas
-	case c.Replay(&d.replay.last):
-		if live.Any() && !d.replay.inPlace {
-			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
-			count(c, replayedLive)
-			d.drewKept = d.liveKept()
-		} else {
-			count(c, replayed)
-			d.drewKept = true
-		}
-		d.replay.replayedLast = true
-		return
-	default:
-		why = repaintRefused
 	}
 	count(c, why)
 	m := c.Mark()
@@ -856,6 +835,46 @@ func (d *Document) keptWhole(c *twod.Canvas) {
 	if win := c.Window(); win != nil {
 		win.DrewKept()
 	}
+}
+
+// replayed replays the last frame's recording when why says nothing asks
+// for a paint, its live parts drawn again on top or in their gaps, and
+// reports whether it did; otherwise why the frame paints. A replay that
+// changed nothing is a frame kept (drewKept).
+func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (string, bool) {
+	live := &d.replay.live
+	switch {
+	case why != "":
+		return why, false
+	case live.Any() && d.replay.inPlace && d.replayAround(c):
+		count(c, replayedAround)
+		d.drewKept = d.liveKept()
+		d.replay.replayedLast = true
+		return "", true
+	case live.Any() && d.replay.inPlace && live.Timed():
+		return repaintLive, false
+	case live.Any() && d.replay.inPlace && invalidated:
+		return repaintCanvas, false
+	case c.Replay(&d.replay.last):
+		d.replayedWhole(c, live)
+		return "", true
+	}
+
+	return repaintRefused, false
+}
+
+// replayedWhole notes a frame replayed whole, its live parts drawn again
+// on top when they were kept apart.
+func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet) {
+	if live.Any() && !d.replay.inPlace {
+		d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
+		count(c, replayedLive)
+		d.drewKept = d.liveKept()
+	} else {
+		count(c, replayed)
+		d.drewKept = true
+	}
+	d.replay.replayedLast = true
 }
 
 // paintBegins counts a paint, which settles the Document and notes the

@@ -77,12 +77,10 @@ func (d *Document) askFrames(c *twod.Canvas) {
 // traceAsk prints, under EMBER_TRACE_WAKES, why the Document asks for the
 // next frame.
 func traceAsk(why string) {
-	if tracingAsks {
+	if os.Getenv("EMBER_TRACE_WAKES") != "" {
 		fmt.Fprintln(os.Stderr, "ui asks for a frame:", why)
 	}
 }
-
-var tracingAsks = os.Getenv("EMBER_TRACE_WAKES") != ""
 
 // scrollsSettling reports whether a scroller glides or waits for a
 // wheel gesture to settle, which takes frames with no input.
