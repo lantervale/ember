@@ -67,3 +67,20 @@ func (u *Canvas) Keep(m Mark, r *Recording) bool {
 // not when r holds nothing replayable or u's transform, modulate, blend or
 // clip are not what they were when r was recorded.
 func (u *Canvas) Replay(r *Recording) bool { return !r.gapped && u.list.Replay(&r.r) }
+
+// SameDrawing paints whole, through paint, after what u drew since m,
+// holds the two to each other triangle for triangle, and takes the whole
+// paint back: the check of a replay against a whole paint of the same
+// (decision 0286). It describes the first difference.
+func (u *Canvas) SameDrawing(m Mark, paint func()) (string, bool) {
+	at := u.list.Mark()
+	ended := len(u.ended)
+	paint()
+	what, same := u.list.SameDrawing(m.m, at, u.list.Mark())
+
+	u.list.Truncate(at)
+	clear(u.ended[ended:])
+	u.ended = u.ended[:ended]
+
+	return what, same
+}

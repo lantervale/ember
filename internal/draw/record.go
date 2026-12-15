@@ -1,8 +1,6 @@
 package draw
 
 import (
-	"slices"
-
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 )
@@ -46,13 +44,13 @@ func (c *List) state() state {
 // Mark is a point in a List, and the List's state there, to record what is
 // drawn from it.
 type Mark struct {
-	vertices, indices, batches int
-	state                      state
+	vertices, indices, batches, refs int
+	state                            state
 }
 
 // Mark is where the List is now.
 func (c *List) Mark() Mark {
-	return Mark{len(c.Vertices), len(c.Indices), len(c.Batches), c.state()}
+	return Mark{len(c.Vertices), len(c.Indices), len(c.Batches), len(c.Refs), c.state()}
 }
 
 // Resume puts the List's state back as it was at m, its clips cut back
@@ -72,21 +70,42 @@ func (c *List) Clips() int { return len(c.clips) }
 
 // Recording is a range of a List copied to be drawn again, as it was, at
 // the same place under the same state: a UI host's last frame, replayed
-// when nothing in it changed. It keeps the fonts and textures it drew
-// alive; the GPU reads their versions as they are when replayed.
+// when nothing in it changed. A List draws it by reference (Replay): the
+// GPU keeps a recording's vertices in buffers of its own, uploaded once
+// per Version, so a frame that replays sends nothing of it again
+// (decision 0286). It keeps the fonts and textures it drew alive; the
+// GPU reads their versions as they are when replayed.
 type Recording struct {
 	vertices []Vertex
-	// indices are as drawn, from base, the range's first vertex in the
-	// list it was drawn in; batches' First count from its first index.
+	// indices count from the recording's first vertex; the batches'
+	// First from its first index.
 	indices []uint32
-	base    uint32
 	batches []Batch
 	state   state
 	ok      bool
+	// version counts the times the recording was written, so the GPU
+	// knows when what it holds of it is stale.
+	version uint64
 }
 
 // Ok reports whether r holds a range Replay can draw.
 func (r *Recording) Ok() bool { return r.ok }
+
+// Version counts the times r was recorded or emptied: what the GPU holds
+// of r stands while it does not change.
+func (r *Recording) Version() uint64 { return r.version }
+
+// Data is what r holds, for the GPU to keep: its vertices, the indices
+// into them from 0, and the batches whose First count from the first
+// index.
+func (r *Recording) Data() ([]Vertex, []uint32, []Batch) { return r.vertices, r.indices, r.batches }
+
+// forget empties r, keeping its room: it replays nothing.
+func (r *Recording) forget() {
+	r.ok = false
+	r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
+	r.version++
+}
 
 // Record copies what c drew since m into r, reusing r's room, and reports
 // whether it can be replayed. It can't when c's state moved from m's, or
@@ -95,8 +114,7 @@ func (r *Recording) Ok() bool { return r.ok }
 // pass's picture, a render texture): r then replays nothing.
 func (c *List) Record(m Mark, r *Recording) bool {
 	if c.state() != m.state {
-		r.ok = false
-		r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
+		r.forget()
 		return false
 	}
 	return c.RecordRange(m, c.Mark(), r)
@@ -105,17 +123,27 @@ func (c *List) Record(m Mark, r *Recording) bool {
 // RecordRange copies what c drew from one mark to a later one into r, as
 // Record does, under the state at from whatever the state at to: a range
 // of a drawing that leaves gaps for ReplayAround to fill. No draw call
-// straddles either mark.
+// straddles either mark. A recording the range drew by reference is
+// copied into r, in its place.
 func (c *List) RecordRange(from, to Mark, r *Recording) bool {
-	r.ok = false
-	r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
+	r.forget()
 	for _, v := range c.Vertices[from.vertices:to.vertices] {
 		if v.LightSpread != (geom.Vec2{}) {
 			return false
 		}
 	}
+	r.vertices = append(r.vertices, c.Vertices[from.vertices:to.vertices]...)
+	own := vertexIndex(from.vertices)
+	ref := from.refs
 	first := max(from.batches-1, 0)
-	for _, b := range c.Batches[first:to.batches] {
+	for n := first; n < to.batches; n++ {
+		for ref < to.refs && c.Refs[ref].Batch <= n {
+			if !r.take(c.Refs[ref].Rec) {
+				return false
+			}
+			ref++
+		}
+		b := c.Batches[n]
 		start, end := max(b.First, from.indices), min(b.First+b.Count, to.indices)
 		if end <= start {
 			continue
@@ -123,27 +151,48 @@ func (c *List) RecordRange(from, to Mark, r *Recording) bool {
 		if b.Mask != nil || b.alone || b.Cut.Mask != nil && b.Cut.Mask.Image == nil {
 			return false
 		}
-		b.First, b.Count = start-from.indices, end-start
+		b.First, b.Count = len(r.indices), end-start
+		for _, i := range c.Indices[start:end] {
+			r.indices = append(r.indices, i-own)
+		}
 		r.batches = append(r.batches, b)
 	}
-	r.vertices = append(r.vertices, c.Vertices[from.vertices:to.vertices]...)
-	r.indices = append(r.indices, c.Indices[from.indices:to.indices]...)
-	r.base = vertexIndex(from.vertices)
+	for ; ref < to.refs; ref++ {
+		if !r.take(c.Refs[ref].Rec) {
+			return false
+		}
+	}
 	r.state, r.ok = from.state, true
 	return true
 }
 
-// Replay draws r again at the end of c, merging its first batch into c's
-// open one where drawing it would have, and reports whether it did. At
-// the vertex it was recorded at, as a still frame is, its indices are
-// copied as they are; elsewhere they are moved to c's end. It
+// take copies k into r, after what r holds, and reports whether it could:
+// not when k holds nothing.
+func (r *Recording) take(k *Recording) bool {
+	if !k.ok {
+		return false
+	}
+	base, at := vertexIndex(len(r.vertices)), len(r.indices)
+	r.vertices = append(r.vertices, k.vertices...)
+	for _, i := range k.indices {
+		r.indices = append(r.indices, i+base)
+	}
+	for _, b := range k.batches {
+		b.First += at
+		r.batches = append(r.batches, b)
+	}
+	return true
+}
+
+// Replay draws r again at the end of c, by reference: the GPU draws it
+// from the buffers it keeps of r, in its place among c's batches. It
 // draws nothing, reporting false, when r holds nothing replayable or c's
 // state is not the one r was recorded under.
 func (c *List) Replay(r *Recording) bool {
 	if !r.ok || c.state() != r.state {
 		return false
 	}
-	c.replay(r)
+	c.refer(r)
 	return true
 }
 
@@ -166,69 +215,25 @@ func (c *List) ReplayAround(parts []Recording, fill func(gap int)) bool {
 	if c.state() != want {
 		return false
 	}
-	vertices, indices, batches := len(c.Vertices), len(c.Indices), len(c.Batches)
+	start := c.Mark()
 	var open Batch
-	if batches > 0 {
-		open = c.Batches[batches-1]
+	if start.batches > 0 {
+		open = c.Batches[start.batches-1]
 	}
 	for i := range parts {
 		if i > 0 {
 			fill(i - 1)
 			if c.state() != want {
-				c.Vertices, c.Indices, c.Batches = c.Vertices[:vertices], c.Indices[:indices], c.Batches[:batches]
-				if batches > 0 {
-					c.Batches[batches-1] = open
+				c.Truncate(start)
+				if start.batches > 0 {
+					c.Batches[start.batches-1] = open
 				}
 				return false
 			}
 		}
-		c.replay(&parts[i])
+		c.refer(&parts[i])
 	}
 	return true
-}
-
-func (c *List) replay(r *Recording) {
-	base, at := vertexIndex(len(c.Vertices)), len(c.Indices)
-	c.Vertices = append(c.Vertices, r.vertices...)
-	if base == r.base {
-		c.Indices = append(c.Indices, r.indices...)
-	} else {
-		for _, i := range r.indices {
-			c.Indices = append(c.Indices, i-r.base+base)
-		}
-	}
-	for k, b := range r.batches {
-		b.First += at
-		if k == 0 && c.merges(b) {
-			open := &c.Batches[len(c.Batches)-1]
-			if open.Atlas == nil {
-				open.Atlas = b.Atlas
-			}
-			if open.ImageCount == 0 {
-				open.Images, open.ImageCount = b.Images, b.ImageCount
-			}
-			open.Count += b.Count
-			continue
-		}
-		c.Batches = append(c.Batches, b)
-	}
-}
-
-// merges reports whether b can extend c's open batch: drawn right after
-// it, with a font it can take, the same images in the same slots (or
-// either without any), and the same blend, clip and mask.
-func (c *List) merges(b Batch) bool {
-	n := len(c.Batches)
-	if n == 0 {
-		return false
-	}
-	open := c.Batches[n-1]
-	images := open.ImageCount == 0 || b.ImageCount == 0 ||
-		open.ImageCount == b.ImageCount && slices.Equal(open.Images[:open.ImageCount], b.Images[:b.ImageCount])
-	return !open.alone && open.Mask == nil && open.First+open.Count == b.First &&
-		(open.Atlas == nil || b.Atlas == nil || open.Atlas == b.Atlas) && images &&
-		open.Blend == b.Blend && open.Clipped == b.Clipped && open.Clip == b.Clip && open.Round == b.Round &&
-		open.Cut == b.Cut
 }
 
 // SameState reports whether c's state is the one it had at m.

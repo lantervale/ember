@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -71,6 +72,7 @@ const (
 	repaintSize       = "ui repaints: size"
 	repaintCanvas     = "ui repaints: canvas"
 	repaintRefused    = "ui repaints: state"
+	repaintKeptOff    = "ui repaints: kept off"
 )
 
 // repaintReason is why this frame must be painted, "" when only the clock
@@ -80,6 +82,8 @@ const (
 // is then replayed, its live parts drawn again on top or in their gaps.
 func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool) string {
 	switch {
+	case kept.Now() == kept.Off:
+		return repaintKeptOff
 	case !d.replay.recorded:
 		return repaintFirst
 	case d.replay.repaint:
@@ -218,4 +222,51 @@ func (d *Document) holdsNode(n *Node) bool {
 		}
 	}
 	return false
+}
+
+// checkKept holds the frame replayed since m to a whole paint of the
+// same, under EMBER_UI_KEPT=check (decision 0286): the live parts drawn
+// apart, over it, when apart, in their place otherwise.
+func (d *Document) checkKept(c *twod.Canvas, m twod.Mark, apart bool) {
+	if kept.Now() != kept.Check || kept.Holding() {
+		return
+	}
+	var scratch paint.LiveSet
+	frame := d.replay.frame
+	frame.Time, frame.Live, frame.Apart = d.clock, &scratch, apart
+	opts := append(slices.Clone(d.options()), paint.Each(&frame))
+	var what string
+	var same bool
+	kept.Hold(func() {
+		what, same = c.SameDrawing(m, func() {
+			d.zoomed(c, func() {
+				paint.Paint(c, d.inked(), opts...)
+				if apart && scratch.Any() {
+					paint.PaintLive(c, &scratch, d.clock, d.options()...)
+				}
+			})
+		})
+	})
+	if !same {
+		kept.Differ(what)
+	}
+}
+
+// drawHeld draws d as a whole paint of the Document round it would, while
+// a check paints that one: what d last drew, replayed, its live parts
+// over it where they were drawn apart. False when d has no frame to
+// replay here, to be drawn as any frame.
+func (d *Document) drawHeld(c *twod.Canvas) bool {
+	live := &d.replay.live
+	switch {
+	case c.Replay(&d.replay.last):
+		if live.Any() && !d.replay.inPlace {
+			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
+		}
+	case live.Any() && d.replay.inPlace && d.replayAround(c):
+	default:
+		return false
+	}
+
+	return true
 }

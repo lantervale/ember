@@ -778,30 +778,40 @@ func (d *Document) draw(c *twod.Canvas) {
 	live := &d.replay.live
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
+	m := c.Mark()
 	switch {
 	case why != "":
 	case live.Any() && d.replay.inPlace && d.replayAround(c):
 		count(c, replayedAround)
 		d.replay.replayedLast = true
+		d.checkKept(c, m, false)
 		return
 	case live.Any() && d.replay.inPlace && live.Timed():
 		why = repaintLive
 	case live.Any() && d.replay.inPlace && invalidated:
 		why = repaintCanvas
 	case c.Replay(&d.replay.last):
-		if live.Any() && !d.replay.inPlace {
+		apart := live.Any() && !d.replay.inPlace
+		if apart {
 			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
 			count(c, replayedLive)
 		} else {
 			count(c, replayed)
 		}
 		d.replay.replayedLast = true
+		d.checkKept(c, m, apart)
 		return
 	default:
 		why = repaintRefused
 	}
 	count(c, why)
-	m := c.Mark()
+	d.paintWhole(c, m, size)
+}
+
+// paintWhole paints d afresh, laid out at size, from m on c, and keeps
+// the paint to replay.
+func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
+	live := &d.replay.live
 	apart := !d.replay.inPlace
 	d.paintBegins()
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Apart: apart, Keep: d.tree.Of[d.focused()],
