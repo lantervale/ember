@@ -192,18 +192,12 @@ var _ = color.White
 func TestAnOpenListIsLive(t *testing.T) {
 	tr, _, m, find := selectPage(20, 50, three()...)
 	var live LiveSet
-	Paint(newRecorder(), tr, find, Fonts(ahem{}), Live(&live, false))
+	Paint(newRecorder(), tr, find, Fonts(ahem{}), Live(&live))
 	assert.False(t, live.Any())
 	m.Do(control.Activate)
 	whole := newRecorder()
-	Paint(whole, tr, find, Fonts(ahem{}), Live(&live, false))
+	Paint(whole, tr, find, Fonts(ahem{}), Live(&live))
 	assert.True(t, live.Any(), "its highlight follows keys and the pointer")
-
-	apart := newRecorder()
-	Paint(apart, tr, find, Fonts(ahem{}), Live(&live, true))
-	assert.Less(t, len(apart.ops), len(whole.ops), "left out apart")
-	PaintLive(apart, &live, 0, find, Fonts(ahem{}))
-	assert.Equal(t, len(whole.ops), len(apart.ops), "and drawn on top")
 }
 
 func TestAnOpenListShowsTheOptionsAsThePlayerReadsThem(t *testing.T) {
@@ -234,11 +228,10 @@ func TestAListApartIsLeftForDrawLists(t *testing.T) {
 	m.Do(control.Activate)
 	var live LiveSet
 	page := newRecorder()
-	Paint(page, tr, find, Fonts(ahem{}), Live(&live, false), Lists(geom.Rect{W: 400, H: 300}, true))
+	Paint(page, tr, find, Fonts(ahem{}), Live(&live), Lists(geom.Rect{W: 400, H: 300}, true))
 	assert.Empty(t, page.of("text"), "the page alone")
 	require.True(t, live.ListsApart())
-	PaintLive(page, &live, 0, find, Fonts(ahem{}))
-	assert.Empty(t, page.of("text"), "nor drawn with the live parts on top")
+	assert.False(t, live.Any(), "a list apart is no chunk of the page")
 
 	over := newRecorder()
 	rects := DrawLists(over, &live, geom.Rect{W: 400, H: 600}, 0, nil, find, Fonts(ahem{}))

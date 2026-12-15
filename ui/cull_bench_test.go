@@ -31,7 +31,16 @@ a:hover { text-decoration: underline; }
 // as a long encyclopedia article has.
 func longPage(tb testing.TB, sections int) (*ui.Document, *world.World, *platform.Window) {
 	tb.Helper()
+	return longPageUnder(tb, sections, nil)
+}
+
+// longPageUnder is longPage under top, an element over its sections.
+func longPageUnder(tb testing.TB, sections int, top *ui.Node) (*ui.Document, *world.World, *platform.Window) {
+	tb.Helper()
 	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(longSheet))
+	if top != nil {
+		doc.Body().Append(top)
+	}
 	for i := range sections {
 		doc.Body().Append(ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))
 		for range 3 {
@@ -69,6 +78,28 @@ func eachWalk(b *testing.B, bench func(b *testing.B)) {
 func BenchmarkLongPageScrollFrame(b *testing.B) {
 	eachWalk(b, func(b *testing.B) {
 		doc, w, win := longPage(b, 1000)
+		high := ui.ScrollSize(doc, doc.HTML()).Y - 700
+		vertices := 0
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := range b.N {
+			ui.ScrollTo(doc, doc.HTML(), geom.V2(0, float32(i*37%int(high))))
+			w.RunFrames(1)
+			vertices += len(draw.FrontFor(w, win).Vertices)
+		}
+		b.ReportMetric(float64(vertices)/float64(b.N), "vertices/frame")
+	})
+}
+
+// BenchmarkStickyPageScrollFrame is BenchmarkLongPageScrollFrame on a
+// page with a sticky header and a fixed badge: a scroll frame places the
+// page, the header and the badge, and paints nothing (decision 0286).
+func BenchmarkStickyPageScrollFrame(b *testing.B) {
+	eachWalk(b, func(b *testing.B) {
+		top := ui.Div(ui.Style("position: sticky; top: 0; height: 40px; background: #246"),
+			ui.Text("A header stuck to the top"),
+			ui.Div(ui.Style("position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; background: #c33")))
+		doc, w, win := longPageUnder(b, 1000, top)
 		high := ui.ScrollSize(doc, doc.HTML()).Y - 700
 		vertices := 0
 		b.ReportAllocs()

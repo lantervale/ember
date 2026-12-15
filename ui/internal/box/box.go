@@ -307,6 +307,11 @@ type Tree struct {
 	// or refresh left them.
 	Live    []*Box
 	Applied [][2]geom.Vec2
+	// ViewportScrolled is set by Refresh when the viewport's own scroll
+	// changed, Shifted when any other live box moved, those boxes in Moved,
+	// until the Document settles them at its next frame (decision 0286).
+	ViewportScrolled, Shifted bool
+	Moved                     []*Box
 	// Remembering are the element boxes of contain-intrinsic-size: auto
 	// on an axis, whose content boxes a rendering keeps as their last
 	// remembered sizes.

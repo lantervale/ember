@@ -318,7 +318,7 @@ func measure(w *world.World, scene string, width, height, frames int, profile st
 		fmt.Fprintf(
 			os.Stdout,
 			"%s, %dx%d, %d entities: frame %.2f ms, tick %.2f ms, render %.2f ms; "+
-				"2D draws %d, binds %d, vertices %d, passes %d\n",
+				"2D draws %d, binds %d, vertices %d, passes %d, uploaded %d KB\n",
 			scene,
 			width,
 			height,
@@ -330,6 +330,7 @@ func measure(w *world.World, scene string, width, height, frames int, profile st
 			s.Binds2D,
 			s.Vertices2D,
 			s.Passes2D,
+			s.Uploaded2D/1024,
 		)
 		for _, name := range names {
 			fmt.Fprintf(os.Stdout, "  %-24s %6.2f ms\n", name, ms(recorded[name]/n))

@@ -164,18 +164,17 @@ func (l menu) inner() geom.Rect { return l.rect.Inset(l.border) }
 
 // popups draws the open selects' lists, on top of everything.
 func (p *painter) drawPopups() {
-	saved, apart := p.s.Transform(), p.apart
+	saved := p.s.Transform()
 	if p.listsApart && p.live != nil {
-		p.apart, p.live.listsApart = true, true
+		p.live.listsApart = true
 	}
 	for _, pp := range p.popups {
 		p.s.SetTransform(pp.xf)
-		if p.record(livePart{kind: liveList, list: pp}, geom.Rect{}) && !p.listsApart {
+		if p.record(livePart{kind: liveList, list: pp}, geom.Rect{}) {
 			p.drawList(pp, p.place(pp))
 			p.endGap()
 		}
 	}
-	p.apart = apart
 	p.s.SetTransform(saved)
 }
 
@@ -199,10 +198,7 @@ func DrawLists(s Surface, set *LiveSet, within geom.Rect, time float32, rects []
 	p.lists, p.listsIn = true, within
 	saved := s.Transform()
 	p.use(nil)
-	for _, part := range set.parts {
-		if part.kind != liveList {
-			continue
-		}
+	for _, part := range set.lists {
 		s.SetTransform(part.xf)
 		l := p.place(part.list)
 		p.drawList(part.list, l)

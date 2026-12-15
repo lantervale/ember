@@ -1839,7 +1839,13 @@ func dashPattern(length, w float32, dotted bool) ([][2]float32, bool, bool) {
 
 // quarter is the edge at v, in device pixels, as four samples a pixel
 // at the centres of its quarters see it.
-func quarter(v float32) float32 { return float32(math.Ceil(float64(4*v-0.5))) / 4 }
+func quarter(v float32) float32 {
+	// a hair under, so that a value on an edge in exact arithmetic lands
+	// on the same quarter whatever the float noise it came through
+	const hair = 1.0 / 2048
+
+	return float32(math.Ceil(float64(4*v-0.5)-hair)) / 4
+}
 
 // bestDashGap is the gap between dashes of length dash along an open side
 // length long, as Chrome picks it: of the whole numbers of dashes on
@@ -1863,7 +1869,6 @@ func (p *painter) outline(e entry, alpha float32) {
 	if !outlined(b) || p.missed(e, ring) {
 		return
 	}
-	p.cover(b, ring, true)
 	c := fade(st.OutlineColor, alpha)
 	if c.A <= 0 {
 		return

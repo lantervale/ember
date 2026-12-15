@@ -10,7 +10,6 @@ import (
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -94,7 +93,7 @@ func TestACanvasReplaysItsDrawingUntilInvalidated(t *testing.T) {
 	first := len(list().Vertices)
 	Paint(c, page, find)
 	assert.Len(t, *sizes, 1, "drawn once")
-	assert.Equal(t, 2*first, len(list().Vertices), "its drawing replayed the second time")
+	assert.Equal(t, 2*first, len(list().Flat().Vertices), "its drawing replayed the second time")
 
 	m.Invalidate()
 	Paint(c, page, find)
@@ -104,31 +103,25 @@ func TestACanvasReplaysItsDrawingUntilInvalidated(t *testing.T) {
 	assert.Len(t, *sizes, 3, "and once moved")
 }
 
-func TestACanvasIsDrawnApartOverAReplay(t *testing.T) {
+func TestACanvasIsAChunkDrawnAgainInItsGap(t *testing.T) {
 	c, list := onCanvas(t)
 	b, m, sizes := canvasElement(t)
 	find := Controls(func(*dom.Node) any { return m })
 	var set LiveSet
-	Paint(c, tree(el(0, 0, 320, 200, nil, b)), find, Live(&set, true))
-	assert.Empty(t, list().Vertices, "left out of the paint")
-	require.True(t, set.Any())
-	assert.False(t, set.Covered())
-	assert.False(t, set.Timed(), "nothing in it moves with the clock")
-	PaintLive(c, &set, 0, find)
+	from := c.Mark()
+	Paint(c, tree(el(0, 0, 320, 200, nil, b)), find, Live(&set))
+	require.NotEmpty(t, list().Vertices, "drawn in its place")
+	assert.Equal(t, geom.V2(25, 25), list().Vertices[0].Pos, "in its content box")
 	assert.Len(t, *sizes, 1)
-	require.NotEmpty(t, list().Vertices)
-	assert.Equal(t, geom.V2(25, 25), list().Vertices[0].Pos, "drawn in its content box on top")
-	PaintLive(c, &set, 0, find)
-	assert.Len(t, *sizes, 1, "replayed on the next")
-}
+	require.True(t, set.Any())
+	assert.True(t, set.Kept())
+	assert.False(t, set.Timed(), "nothing in it moves with the clock")
+	require.Len(t, set.Gaps(), 1)
 
-func TestABoxOverACanvasCoversIt(t *testing.T) {
-	b, m, _ := canvasElement(t)
-	over := el(30, 30, 20, 20, func(s *style.Computed) {
-		s.Background, s.Position, s.ZAuto, s.ZIndex = white, style.Relative, false, 1
-	})
-	var set LiveSet
-	Paint(newRecorder(), tree(el(0, 0, 320, 200, nil, b, over)),
-		Controls(func(*dom.Node) any { return m }), Live(&set, true))
-	assert.True(t, set.Covered())
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	drawn := len(list().Vertices)
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0, find) }))
+	assert.Len(t, *sizes, 1, "replayed from its own recording on the next frame")
+	assert.Len(t, list().Flat().Vertices, 2*drawn, "the canvas drawn again in its gap, the rest by reference")
 }
