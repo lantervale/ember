@@ -1932,6 +1932,72 @@ func (s Selector) besideKeys(add func(string)) {
 	}
 }
 
+// Places are which reads of a child's place among its siblings some
+// selector makes above its subject: placeAfter what a change before a
+// child moves (:first-child, :nth-child(), :first-of-type,
+// :nth-of-type()), placeLast whether it is last (:last-child), placeOnly
+// whether it is alone (:only-child), and placeBefore what a change after
+// a child moves (:nth-last-child(), the last and only of a type).
+type places uint8
+
+const (
+	placeAfter places = 1 << iota
+	placeLast
+	placeOnly
+	placeBefore
+)
+
+// placesAbove are the reads of a child's place s makes on an element other
+// than its subject: in a compound above it, or in one a pseudo-class of
+// those holds.
+func (s Selector) placesAbove() places {
+	var out places
+	for i, c := range s.Compounds {
+		above := i < len(s.Compounds)-1
+		for _, p := range c.pseudos {
+			if above {
+				out |= p.place()
+			}
+			for _, n := range p.nested() {
+				if above {
+					for _, nc := range n.Compounds {
+						out |= nc.places()
+					}
+				}
+				out |= n.placesAbove()
+			}
+		}
+	}
+	return out
+}
+
+// places are the reads of its element's place among its siblings c makes.
+func (c Compound) places() places {
+	var out places
+	for _, p := range c.pseudos {
+		out |= p.place()
+	}
+	return out
+}
+
+// place is the read of its element's place among its siblings p makes.
+func (p *pseudo) place() places {
+	switch p.kind {
+	case pseudoFirstChild, pseudoNthChild, pseudoFirstOfType, pseudoNthOfType:
+		return placeAfter
+	case pseudoLastChild:
+		return placeLast
+	case pseudoOnlyChild:
+		return placeOnly
+	case pseudoNthLastChild, pseudoLastOfType, pseudoOnlyOfType, pseudoNthLastOfType:
+		return placeBefore
+	case pseudoState, pseudoRoot, pseudoNot, pseudoLink, pseudoVisited, pseudoShadow, pseudoIs, pseudoWhere,
+		pseudoEnabled, pseudoReadOnly, pseudoReadWrite, pseudoIndeterminate, pseudoHas, pseudoScope, pseudoLang,
+		pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
+	}
+	return 0
+}
+
 // siblings reports whether s has a sibling combinator.
 func (s Selector) siblings() bool {
 	for i, c := range s.Compounds {

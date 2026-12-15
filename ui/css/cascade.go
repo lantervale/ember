@@ -83,6 +83,11 @@ type index struct {
 	// siblings is set once a selector has such a combinator.
 	beside   map[string]bool
 	siblings bool
+	// places are the reads of a child's place among its siblings
+	// (:nth-child(), :last-child…) the selectors make above their
+	// subjects: adding or removing a child then restyles the subtrees of
+	// the siblings whose place they read moved.
+	places places
 	// reads are the states the selectors read away from their subjects,
 	// aboveStates those read above one and besideStates before one.
 	reads                     []stateRead
@@ -212,6 +217,7 @@ func (s *Sheet) indexed() *index {
 			for si, sel := range r.Selectors {
 				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
 				x.indexAbove(sel)
+				x.places |= sel.placesAbove()
 				x.indexHas(sel, ri)
 				if sel.siblings() {
 					x.siblings = true

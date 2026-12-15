@@ -39,7 +39,11 @@ type Pipeline struct {
 	// ".class", "#id" and "[attribute" for the element's own, and Children
 	// for its children added or removed.
 	Changed []string
-	Dirty   Dirty
+	// FirstMoved is, while Changed holds Children, the place among the
+	// node's children of the first one added or removed since: those
+	// before it kept theirs.
+	FirstMoved int
+	Dirty      Dirty
 	// StyledState is the node's state when css last styled it.
 	StyledState State
 	// StyledDir is, for an element of dir="auto" or a bdi, the direction
