@@ -959,6 +959,9 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 	if len(over) > 0 {
 		*x = start
 		x.c.Assign(c)
+		// the style holds the element's own transitions' values: another
+		// element's, with the same declarations, starts from its own
+		x.perNode = true
 		all := append(slices.Clip(x.over), over...)
 		if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
 			x.over = all
