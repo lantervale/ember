@@ -375,6 +375,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 	x.c = &c
 	out, inherited := valuesOf(&x, set.casc, names)
 	t.inherit(set.above, inherited, out)
+	inlinifiedFixed(out, x.c)
 	t.moved(n, names, out)
 	if inTopLayer(n) {
 		topLayerFixed(out)
@@ -507,6 +508,24 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 		topLayerFixed(out)
 	}
 	return out
+}
+
+// inlinifiedFixed writes the display of a box a ruby inlinified, c its
+// style, as it computes there: block as inline-block, flex and grid as
+// their inline forms.
+func inlinifiedFixed(out map[string]cascadedValue, c *style.Computed) {
+	v, asked := out[propDisplay]
+	if !asked {
+		return
+	}
+	inline := map[string]style.Display{
+		kwBlock:   style.InlineBlock,
+		kwFlex:    style.InlineFlex,
+		shortGrid: style.InlineGrid,
+	}
+	if d, ok := inline[v.text]; ok && c.Display == d {
+		out[propDisplay] = cascadedValue{text: "inline-" + v.text, declared: v.declared}
+	}
 }
 
 // topLayerFixed writes the display and position of an element of the top

@@ -1582,6 +1582,9 @@ func (x *ctx) display(root bool) {
 	if x.node != nil && !x.self && x.node.Tag() == dom.Legend {
 		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
 	}
+	if !root && inlinifies(x.parent) && c.Ruby == style.NoRubyPart {
+		c.Display = inlinified(c.Display)
+	}
 	outside := c.Position == style.Absolute || c.Position == style.FixedPosition
 	c.StaticInline = !root && outside && blockified(c.Display) != c.Display
 	if root || outside {
@@ -1639,6 +1642,31 @@ func outOfRuby(part style.RubyPart) style.RubyPart {
 	}
 
 	return style.NoRubyPart
+}
+
+// inlinifies reports a box of style parent whose children are laid out
+// inline-level, as CSS Ruby inlinifies them: a ruby and its annotations.
+func inlinifies(parent *style.Computed) bool {
+	part := parent.Ruby
+
+	return part == style.RubyRoot || part == style.RubyText
+}
+
+// inlinified is d made inline-level: a block an inline-block, a flex or
+// grid container an inline one.
+func inlinified(d style.Display) style.Display {
+	switch d {
+	case style.Block:
+		return style.InlineBlock
+	case style.FlexDisplay:
+		return style.InlineFlex
+	case style.GridDisplay:
+		return style.InlineGrid
+	case style.Inline, style.InlineBlock, style.InlineFlex, style.InlineGrid, style.DisplayNone, style.Contents:
+		// already inline-level, or no box
+	}
+
+	return d
 }
 
 func blockified(d style.Display) style.Display {
