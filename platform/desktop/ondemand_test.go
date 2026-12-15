@@ -194,3 +194,33 @@ func TestAHiddenRunOnDemandHoldsItsPaceBetweenFrames(t *testing.T) {
 
 	assert.Less(t, time.Since(began), 5*time.Millisecond, "a visible run has no pace")
 }
+
+// noting is a backend that notes being woken.
+type noting struct {
+	platform.Backend
+	woken int
+}
+
+func (k *noting) Wake() { k.woken++ }
+
+func TestARequestWakesTheLoopOnlyAroundItsSleep(t *testing.T) {
+	win := platform.NewWindow(platform.FramesOnDemand())
+	backend := &noting{}
+	win.Attach(backend)
+	d := driverOf(win)
+
+	win.RequestFrame()
+
+	assert.Equal(t, 0, backend.woken, "during a frame, the request is taken as the sleep is decided")
+
+	d.sleeping(true)
+	d.wanted(time.Now())
+	win.RequestFrame()
+
+	assert.Equal(t, 1, backend.woken, "after the take and before the sleep, the request must wake it")
+
+	d.sleeping(false)
+	win.RequestFrame()
+
+	assert.Equal(t, 1, backend.woken)
+}

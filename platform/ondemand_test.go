@@ -71,6 +71,7 @@ func TestARequestFromAnyGoroutineWakesTheBackend(t *testing.T) {
 	win := platform.NewWindow(platform.FramesOnDemand())
 	backend := &waker{woken: make(chan struct{}, 2)}
 	win.Attach(backend)
+	win.LoopSleeps(true)
 
 	go win.RequestFrame()
 	go win.RequestFrameAt(time.Now().Add(time.Second))
@@ -96,4 +97,28 @@ func TestABackendThatCannotWakeIsAskedAllTheSame(t *testing.T) {
 	now, _ := win.TakeFrameRequest()
 
 	assert.True(t, now)
+}
+
+func TestARequestWhileTheLoopIsAwakePostsNoWake(t *testing.T) {
+	win := platform.NewWindow(platform.FramesOnDemand())
+	backend := &waker{woken: make(chan struct{}, 2)}
+	win.Attach(backend)
+
+	win.RequestFrame()
+	win.RequestFrameAt(time.Now().Add(time.Second))
+
+	assert.Empty(t, backend.woken, "the loop runs a frame: it takes the request as it decides its sleep")
+	now, at := win.TakeFrameRequest()
+	assert.True(t, now)
+	assert.False(t, at.IsZero())
+
+	win.LoopSleeps(true)
+	win.RequestFrame()
+
+	assert.Len(t, backend.woken, 1, "the loop sleeps: the request wakes it")
+
+	win.LoopSleeps(false)
+	win.RequestFrame()
+
+	assert.Len(t, backend.woken, 1)
 }

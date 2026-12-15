@@ -19,16 +19,46 @@ func (n *native) Wake() { glfw.PostEmptyEvent() }
 // for or input arrived in the frame before, until the earliest time one
 // was asked for, or until an event, forever.
 func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
-	if len(d.natives) == 0 || d.capturing {
+	if !d.onDemand() {
 		return false, 0, false
 	}
+	wait, forever := d.wanted(now)
+
+	return true, wait, forever
+}
+
+// onDemand reports whether every open window draws on demand and no
+// capture is running: the loop then sleeps between frames.
+func (d *driver) onDemand() bool {
+	if len(d.natives) == 0 || d.capturing {
+		return false
+	}
+	for _, n := range d.natives {
+		if !n.window.FramesOnDemand() {
+			return false
+		}
+	}
+
+	return true
+}
+
+// sleeping tells every window whether the loop is about to sleep: a
+// request then wakes it, where one made during a frame is simply taken.
+func (d *driver) sleeping(on bool) {
+	for _, n := range d.natives {
+		n.window.LoopSleeps(on)
+	}
+}
+
+// wanted is how long the loop on demand sleeps, taking what the windows
+// were asked for: none when a frame was asked for or input arrived in
+// the frame before, until the earliest time one was asked for, or until
+// an event, forever.
+func (d *driver) wanted(now time.Time) (time.Duration, bool) {
 	events := d.eventsWaiting()
 	asked := events
 	var at time.Time
 	for _, n := range d.natives {
-		if !n.window.FramesOnDemand() {
-			return false, 0, false
-		}
 		wantedNow, wantedAt := n.window.TakeFrameRequest()
 		changed := inputfeed.Of(n.window.Input()).Changed()
 		asked = asked || wantedNow || changed
@@ -36,9 +66,7 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 		traceWake(n.window, events, wantedNow, changed, wantedAt)
 	}
 
-	wait, forever := onDemandWait(now, asked, at)
-
-	return true, wait, forever
+	return onDemandWait(now, asked, at)
 }
 
 // holdPace keeps a hidden run's pace (EMBER_HIDDEN_FPS) as a floor
