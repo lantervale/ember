@@ -1,0 +1,176 @@
+package paint //nolint:testpackage // white-box: builds box trees by hand and reads the live set's chunks
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+// stuck is a sticky header box of 380 by 20 at the top of a page, with
+// a node, as a page's sticky header is.
+func stuck(children ...*box.Box) *box.Box {
+	b := el(0, 0, 380, 20, func(s *style.Computed) {
+		s.Position, s.Inset.Top, s.Background = style.Sticky, style.Px(0), blue
+	}, children...)
+	b.Node = dom.NewElement(dom.Div)
+	return b
+}
+
+// pageWith is rowedPage with b first in its body.
+func pageWith(b *box.Box) *box.Tree {
+	tr := rowedPage()
+	body := tr.Root.Children[0].Children[0]
+	body.Children = append([]*box.Box{b}, body.Children...)
+	b.Parent = body
+	return tr
+}
+
+func TestAStickyHeaderIsAChunkKeptByReferenceAndPlacedByItsMove(t *testing.T) {
+	header := stuck()
+	tr := pageWith(header)
+	c, list := onCanvas(t)
+	var set LiveSet
+	frame := Frame{Live: &set}
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+
+	require.True(t, set.Kept())
+	require.Len(t, set.Gaps(), 1, "the header")
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	set.Keep(c)
+	assert.True(t, set.PlacesAll([]*box.Box{header}), "kept by reference")
+	assert.False(t, set.PlacesAll([]*box.Box{tr.Root.Children[0]}), "the root is no chunk")
+
+	header.Pos.Y += 50
+	c.Truncate(from)
+	viewport := geom.Rect{W: 400, H: 300}
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0, PlacedIn(viewport)) }))
+	refs := list().Refs
+	require.Len(t, refs, 3, "the page before it, the header, the page after it")
+	assert.Equal(t, geom.V2(0, 50), refs[1].Placement.Offset, "placed by the header's move since the paint")
+	assert.Equal(t, viewport, refs[1].Placement.Clip)
+	assert.True(t, refs[1].Placement.Clipped)
+	assert.Empty(t, list().Vertices, "nothing painted")
+}
+
+func TestAStickyBoxHoldingARaisedContextIsOneChunk(t *testing.T) {
+	raised := el(10, 0, 30, 10, func(s *style.Computed) {
+		s.Position, s.ZAuto, s.ZIndex, s.Background = style.Relative, false, 1, red
+	})
+	tr := pageWith(stuck(raised))
+	c, _ := onCanvas(t)
+	var set LiveSet
+	frame := Frame{Live: &set}
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+
+	assert.Len(t, set.Gaps(), 1, "a sticky box starts a stacking context: the raised box is drawn in it, nothing hoisted")
+}
+
+func TestAFixedBoxIsAChunkKeptByReference(t *testing.T) {
+	fixed := el(0, 0, 40, 40, func(s *style.Computed) {
+		s.Position, s.Inset.Top, s.Inset.Left, s.Background = style.FixedPosition, style.Px(10), style.Px(10), red
+	})
+	fixed.Node = dom.NewElement(dom.Div)
+	tr := pageWith(fixed)
+	c, _ := onCanvas(t)
+	var set LiveSet
+	frame := Frame{Live: &set}
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+
+	require.Len(t, set.Gaps(), 1)
+	set.Keep(c)
+	assert.True(t, set.PlacesAll([]*box.Box{fixed}))
+}
+
+func TestAStickyBoxMovedByAFractionalScrollIsDrawnOnThePixelTheScrollIs(t *testing.T) {
+	header := stuck()
+	tr := pageWith(header)
+	tr.Root.Scroll = geom.V2(0, 37.3)
+	header.Pos.Y, header.Sticky = 37.3, geom.V2(0, 37.3)
+
+	assert.Equal(t, geom.V2(0, 37), ScrollOf(tr.Root, 1), "the scroll is drawn at 37")
+	assert.Equal(t, geom.V2(10, 10), At(header, 1), "and so is the header's move: it stays at the top of the body")
+
+	inner := el(0, 100, 380, 60, func(s *style.Computed) { s.Overflow.Height = style.Scroll })
+	nested := stuck()
+	inner.Append(nested)
+	tr.Root.Children[0].Children[0].Append(inner)
+	inner.Scroll = geom.V2(0, 10.5)
+	nested.Pos.Y, nested.Sticky = 10.5, geom.V2(0, 10.5)
+	assert.Equal(t, geom.V2(10, 73), At(nested, 1),
+		"a box stuck in a scroller of the page moves by that scroll, unsnapped")
+}
+
+func TestAKeptChunkPlacedWithNoClipIsDrawnAsItWas(t *testing.T) {
+	header := stuck()
+	tr := pageWith(header)
+	c, list := onCanvas(t)
+	var set LiveSet
+	frame := Frame{Live: &set}
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	set.Keep(c)
+
+	c.Truncate(from)
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0, Placed()) }))
+
+	refs := list().Refs
+	require.Len(t, refs, 3)
+	assert.Equal(t, twod.Placing{}, twod.Placing(refs[1].Placement), "where it was, under no clip of the placing")
+}
+
+func TestALivePartOfAPlacedFrameIsDrawnWhereItsBoxIsNow(t *testing.T) {
+	bar := ctl(dom.Progress, 200, 10)
+	bar.Pos = geom.V2(0, 500)
+	tr := pageWith(bar)
+	c, list := onCanvas(t)
+	var set LiveSet
+	frame := Frame{Live: &set, Ahead: geom.V2(0, 300), Time: 0.2}
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	require.Len(t, set.Gaps(), 2, "the slide and the viewport's bars")
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	set.Keep(c)
+	was := At(bar, 1)
+
+	tr.Root.Scroll = geom.V2(0, 400)
+	c.Truncate(from)
+	viewport := geom.Rect{W: 400, H: 300}
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0.2, PlacedIn(viewport)) }))
+
+	now := At(bar, 1)
+	assert.Equal(t, was.Sub(geom.V2(0, 400)), now, "the bar moved up by the scroll")
+	drawn := list().Vertices
+	require.NotEmpty(t, drawn, "the slide is drawn again")
+	for _, v := range drawn {
+		if v.Pos.Y < now.Y-1 || v.Pos.Y > now.Y+11 {
+			if v.Pos.X > 380 {
+				continue // the viewport's scrollbar
+			}
+			t.Fatalf("a vertex at %v, the bar at %v: drawn where the frame was built, not where the bar is", v.Pos, now)
+		}
+	}
+}
+
+func TestAtSnapsABoxUnderAFixedOneAsItsParentIs(t *testing.T) {
+	fixed := el(0, 0, 40, 40, func(s *style.Computed) { s.Position = style.FixedPosition })
+	fixed.Node = dom.NewElement(dom.Div)
+	inner := el(5, 5, 10, 10, nil)
+	fixed.Append(inner)
+	tr := pageWith(fixed)
+	tr.Root.Scroll = geom.V2(0, 37.3)
+	fixed.Pos.Y, fixed.Sticky = 37.3, geom.V2(0, 37.3)
+
+	assert.Equal(t, At(fixed, 1).Add(geom.V2(5, 5)), At(inner, 1), "the inner box lands where its snapped parent puts it")
+}

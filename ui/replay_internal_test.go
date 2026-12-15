@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -126,21 +125,22 @@ func TestALiveFrameDrawsWhatAWholePaintWould(t *testing.T) {
 	frames(3)
 	for range 20 {
 		frames(1)
-		require.False(t, d.replay.inPlace)
-		live := slices.Clone(draw.FrontFor(w, win).Vertices)
+		live := draw.FrontFor(w, win).Flat().Vertices
 		clock := d.clock
 		d.replay.repaint = true
 		frames(1)
 		if int(clock*2)%2 != int(d.clock*2)%2 {
 			continue
 		}
-		assert.Equal(t, draw.FrontFor(w, win).Vertices, live, "the caret on top of the replay, where a whole paint draws it")
+		assert.Equal(t, draw.FrontFor(w, win).Flat().Vertices, live,
+			"the caret on top of the replay, where a whole paint draws it")
 		return
 	}
 	t.Fatal("no two frames in one blink")
 }
 
 func TestAFocusedFieldsFrameAllocatesNothingFromUI(t *testing.T) {
+	unchecked(t)
 	in := Input(Value("Heron"))
 	d, _, frames := quietDoc(t, geom.V2(290, 190), in)
 	d.Focus(in)
@@ -209,6 +209,7 @@ func TestARepaintPassesItsFrameWithoutMakingOptions(t *testing.T) {
 }
 
 func glyphQuads(l *draw.List) int {
+	l = l.Flat()
 	n := 0
 	for i := 0; i+3 < len(l.Vertices); i += 4 {
 		if draw.Kind(l.Vertices[i].Shape.X) == draw.KindText {
