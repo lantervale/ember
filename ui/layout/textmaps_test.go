@@ -24,7 +24,8 @@ func TestTextTransformDrawsWideFormsFullSizeKanaAndMathItalics(t *testing.T) {
 		{style.TextTransform{Case: style.MathAuto}, "Ab", "Ab"},
 	} {
 		inWord := false
-		st := &style.Computed{TextTransform: c.tt}
+		st := style.Blank()
+		st.TextTransform = c.tt
 
 		assert.Equal(t, c.want, shownText(c.text, st, nil, &inWord), c.text)
 	}

@@ -243,11 +243,11 @@ func (r *restyler) markerTransit(n *dom.Node, data *dom.Pipeline, st *style.Comp
 	old := gd.Style
 	if r.transit != nil && old != nil && (r.transits(g) || anyTransition(st.Transitions)) {
 		if over := r.transit(g, st); len(over) > 0 {
-			c := *st
+			c := st.Clone()
 			for _, o := range over {
-				o.apply(&c)
+				o.apply(c)
 			}
-			st = &c
+			st = c
 		}
 	}
 	if old.Equal(st) {
@@ -350,8 +350,8 @@ func (r *restyler) fill(g *dom.Node, st *style.Computed, counting func(style.Con
 
 // anonymous is the style of a box no author rule reaches, under parent.
 func (r *restyler) anonymous(n *dom.Node, parent *style.Computed) *style.Computed {
-	c := initial
-	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: parent.Font.Size, env: r.env, node: n}
+	c := initial.Clone()
+	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: parent.Font.Size, env: r.env, node: n}
 	x.cascaded(r.pm.cascade(r.pm.matched(n, r.sheets[:1], nil), parent), false)
-	return &c
+	return c
 }

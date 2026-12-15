@@ -14,7 +14,7 @@ func roundedTopRight() *style.Computed {
 	st.Radius.TopLeft = corner
 	st.Radius.TopRight = corner
 	st.CornerShapes.TopRight = float32(math.Inf(1))
-	return &st
+	return st
 }
 
 func TestASquareCornerIsDrawnWithoutItsRadius(t *testing.T) {

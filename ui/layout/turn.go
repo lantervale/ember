@@ -44,7 +44,7 @@ func (t *tree) turned(st *style.Computed, mode style.WritingMode) *style.Compute
 // turnStyle is st as the frame of mode has it: its sizes across, its sides those of the
 // frame, where top is the side its blocks start from and left the one its lines do.
 func turnStyle(st *style.Computed, mode style.WritingMode) *style.Computed {
-	c := *st
+	c := st.Clone()
 	c.Inset = turnSides(st.Inset, mode)
 	c.Margin = turnSides(st.Margin, mode)
 	c.Padding = turnSides(st.Padding, mode)
@@ -65,7 +65,7 @@ func turnStyle(st *style.Computed, mode style.WritingMode) *style.Computed {
 			c.Anchoring.Tries[i] = turnStyle(try, mode)
 		}
 	}
-	return &c
+	return c
 }
 
 // frameSide is the page's side or size s an anchor function names in the frame of mode.

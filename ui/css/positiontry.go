@@ -82,9 +82,9 @@ func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
 	var out []*style.Computed
 	for _, f := range c.Anchoring.Fallbacks {
 		if f.Area.Set {
-			t := *c
+			t := c.Clone()
 			t.Anchoring.Area, t.Anchoring.Tries = f.Area, nil
-			out = append(out, &t)
+			out = append(out, t)
 			continue
 		}
 		long := slices.Clone(casc.longhands)
@@ -104,8 +104,8 @@ func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
 			}
 		}
 		y := *x
-		t := initial
-		y.c = &t
+		t := initial.Clone()
+		y.c = t
 		y.transit, y.over = nil, nil
 		y.customs(casc)
 		for _, flip := range f.Flips {
@@ -113,7 +113,7 @@ func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
 		}
 		y.cascaded(cascaded{longhands: long, custom: casc.custom, flow: casc.flow}, root)
 		t.Anchoring.Tries = nil
-		out = append(out, &t)
+		out = append(out, t)
 	}
 	c.Anchoring.Tries = out
 }
