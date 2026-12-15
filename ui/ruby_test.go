@@ -127,15 +127,20 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
 .flex {
   display: flex;
 }
+
+.table {
+  display: table;
+}
 `))
 	inAnnotation := ui.Div()
 	inRuby := ui.Div()
 	flex := ui.Div(ui.Class("flex"))
+	table := ui.Div(ui.Class("table"))
 	outside := ui.Div()
 	ruby := ui.Ruby(
 		ui.Text("base"),
 		inRuby,
-		ui.Rt(inAnnotation, flex),
+		ui.Rt(inAnnotation, flex, table),
 	)
 	d.Body().Append(
 		ruby,
@@ -162,6 +167,11 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
 			n:    flex,
 			want: "inline-flex",
 			why:  "a flex container in an annotation",
+		},
+		{
+			n:    table,
+			want: "inline-table",
+			why:  "a table in an annotation",
 		},
 		{
 			n:    outside,

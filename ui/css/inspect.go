@@ -511,8 +511,8 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 }
 
 // inlinifiedFixed writes the display of a box a ruby inlinified, c its
-// style, as it computes there: block as inline-block, flex and grid as
-// their inline forms.
+// style, as it computes there: block as inline-block, flex, grid and
+// table as their inline forms.
 func inlinifiedFixed(out map[string]cascadedValue, c *style.Computed) {
 	v, asked := out[propDisplay]
 	if !asked {
@@ -522,6 +522,7 @@ func inlinifiedFixed(out map[string]cascadedValue, c *style.Computed) {
 		kwBlock:   style.InlineBlock,
 		kwFlex:    style.InlineFlex,
 		shortGrid: style.InlineGrid,
+		"table":   style.InlineBlock,
 	}
 	if d, ok := inline[v.text]; ok && c.Display == d {
 		out[propDisplay] = cascadedValue{text: "inline-" + v.text, declared: v.declared}
