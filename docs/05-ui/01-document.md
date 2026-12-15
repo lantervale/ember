@@ -244,6 +244,7 @@ Until a font lands, the text is laid out in the next family of its list and show
 | `swap` | not at all | is used |
 
 - Once fonts land, the Document lays out and paints again, once a frame however many landed.
+- A text measured in a font is kept, in both halves of a bounded store, across the layouts of every Document: a word a page brings again is not shaped again, until a face arrives, fails or is added (decision [0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)).
 - A Document laid out but never drawn has no clock, and takes its fonts whenever they land.
 - A character no family there draws, while a face that would is on its way (an icon of an icon font), shows as nothing and takes no room.
 - A fetch that fails, or bytes that are no font, are in `doc.Warnings()` once, with the address, and the text stays as it is.
