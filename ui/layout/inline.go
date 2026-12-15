@@ -266,8 +266,9 @@ type piece struct {
 }
 
 const (
-	zeroWidthSpace = "\u200b"
-	softHyphenChar = '\u00ad'
+	zeroWidthSpace     = "\u200b"
+	zeroWidthSpaceChar = '\u200b'
+	softHyphenChar     = '\u00ad'
 	// lineSeparator and paragraphSeparator end their line whatever the white space, as
 	// UAX #14 breaks after them, where Chrome does not (decision 0242); a paragraph separator
 	// also ends its bidi paragraph.
@@ -914,54 +915,94 @@ func beside(ps []piece, k, dir int, whole int32) (string, string) {
 }
 
 // besideShown is beside for a line's pieces as shown, k one of a fragment shown right
-// to left when rtl: the text before it is then on its right.
+// to left when rtl: the text before it is then on its right. Where nothing is shaped as
+// one with the fragment on that side, it hands back nothing at all: a fragment's text
+// is read beyond its shaping only along what it is shaped with.
 func besideShown(ps []piece, k, dir int, whole int32, rtl bool) (string, string) {
+	step := dir
 	if rtl {
-		return besideBy(ps, k, -dir, dir, whole)
+		step = -dir
 	}
-	return beside(ps, k, dir, whole)
+	var shaped, round besideRunes
+	ns, nr := besideInto(ps, k, step, dir, whole, &shaped, &round)
+	if ns == 0 {
+		return "", ""
+	}
+
+	return string(shaped[:ns]), string(round[:nr])
 }
 
 // besideBy is beside walking the pieces from k by step: the text before k where dir is
 // -1, after it where 1.
 func besideBy(ps []piece, k, step, dir int, whole int32) (string, string) {
-	var shaped, round []rune
+	var shaped, round besideRunes
+	ns, nr := besideInto(ps, k, step, dir, whole, &shaped, &round)
+
+	return string(shaped[:ns]), string(round[:nr])
+}
+
+// besideRunes holds the characters beside a piece on one side, as many as shaping reads.
+type besideRunes [contextRunes]rune
+
+// besideInto is besideBy writing the characters into shaped and round in the text's
+// order, and telling how many each has: no copy of the pieces is made.
+func besideInto(ps []piece, k, step, dir int, whole int32, shaped, round *besideRunes) (int, int) {
+	ns, nr := 0, 0
 	in := true
-	for j := k + step; j >= 0 && j < len(ps) && len(round) < contextRunes; j += step {
+	take := func(r rune) {
+		if in && ns < contextRunes {
+			shaped[ns] = r
+			ns++
+			return
+		}
+		in = false
+		if nr < contextRunes {
+			round[nr] = r
+			nr++
+		}
+	}
+	for j := k + step; j >= 0 && j < len(ps) && nr < contextRunes; j += step {
 		q := ps[j]
 		if q.kind == newline {
 			break
 		}
-		var rs []rune
-		switch q.kind {
-		case word, gap:
-			rs = []rune(unshown(q.text))
-		case atomic:
-			rs = []rune{'\uFFFC'}
-		case breakHere, emergency, anchor, softHyphen, edge, marker, tab, newline:
-		}
 		if q.whole != whole {
 			in = false
 		}
-		if dir < 0 {
-			slices.Reverse(rs)
-		}
-		for _, r := range rs {
-			if in && len(shaped) < contextRunes {
-				shaped = append(shaped, r)
-				continue
-			}
-			in = false
-			if len(round) < contextRunes {
-				round = append(round, r)
-			}
+		switch q.kind {
+		case word, gap:
+			shownRunes(q.text, dir, take)
+		case atomic:
+			take('\uFFFC')
+		case breakHere, emergency, anchor, softHyphen, edge, marker, tab, newline:
 		}
 	}
 	if dir < 0 {
-		slices.Reverse(shaped)
-		slices.Reverse(round)
+		slices.Reverse(shaped[:ns])
+		slices.Reverse(round[:nr])
 	}
-	return string(shaped), string(round)
+
+	return ns, nr
+}
+
+// shownRunes hands each shown character of s to take, from its start where dir is 1,
+// from its end where -1; the characters unshown drops are passed over.
+func shownRunes(s string, dir int, take func(rune)) {
+	for len(s) > 0 {
+		var r rune
+		var n int
+		if dir < 0 {
+			r, n = utf8.DecodeLastRuneInString(s)
+			s = s[:len(s)-n]
+		} else {
+			r, n = utf8.DecodeRuneInString(s)
+			s = s[n:]
+		}
+		if r == softHyphenChar || r == zeroWidthSpaceChar || r == '\r' {
+			continue
+		}
+		take(r)
+	}
 }
 
 // contextRunes is how many characters of the text on either side of a
@@ -969,36 +1010,44 @@ func besideBy(ps []piece, k, step, dir int, whole int32) (string, string) {
 const contextRunes = 5
 
 // around is the text of the content before the characters from from to
-// to of run i and after them, as much as shaping reads: an atomic inline
-// stands as an object replacement character, which joins nothing.
+// to of run i and after them, as much as shaping reads, where a letter
+// at their edge joins with it as Arabic letters do; nothing where none
+// does, which shaping reads nothing of. An atomic inline stands as an
+// object replacement character, which joins nothing.
 func (c *inlineContent) around(i int, from, to int32) (string, string) {
-	before := make([]rune, 0, contextRunes)
-	for k := i; k >= 0 && len(before) < contextRunes; k-- {
+	var before, after [contextRunes]rune
+	nb := 0
+	for k := i; k >= 0 && nb < contextRunes; k-- {
 		text := c.runText(k)
 		if k == i {
 			text = firstRunes(text, int(from))
 		}
-		for len(text) > 0 && len(before) < contextRunes {
+		for len(text) > 0 && nb < contextRunes {
 			r, n := utf8.DecodeLastRuneInString(text)
-			before = append(before, r)
+			nb++
+			before[contextRunes-nb] = r
 			text = text[:len(text)-n]
 		}
 	}
-	after := make([]rune, 0, contextRunes)
-	for k := i; k < len(c.runs) && len(after) < contextRunes; k++ {
+	na := 0
+	for k := i; k < len(c.runs) && na < contextRunes; k++ {
 		text := c.runText(k)
 		if k == i {
 			text = pastRunes(text, int(to))
 		}
-		for len(text) > 0 && len(after) < contextRunes {
+		for len(text) > 0 && na < contextRunes {
 			r, n := utf8.DecodeRuneInString(text)
-			after = append(after, r)
+			after[na] = r
+			na++
 			text = text[n:]
 		}
 	}
-	slices.Reverse(before)
+	beforeRunes, afterRunes := before[contextRunes-nb:], after[:na]
+	if !shape.JoinsAcrossRunes(beforeRunes, afterRunes) {
+		return "", ""
+	}
 
-	return string(before), string(after)
+	return string(beforeRunes), string(afterRunes)
 }
 
 // runText is the text of run k as shaping reads it: an atomic inline stands as an
