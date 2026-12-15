@@ -53,6 +53,7 @@ func overlayDeclared(x *ctx, _ []Component) string {
 	if x.node == nil {
 		return ""
 	}
+	x.perNode = true
 	return overlayOf(x.node)
 }
 

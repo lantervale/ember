@@ -31,10 +31,19 @@ func stylesOf(root *dom.Node) ([]*style.Computed, []string) {
 // styles differ.
 func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions))) {
 	t.Helper()
+	twoWays(t, &applyEvery, "applying what rules set and every longhand", build)
+}
+
+// twoWays styles the page build makes with the switch off, then on, and
+// reports the first element whose styles differ; run, when build gives
+// one, changes the page between two computes.
+func twoWays(t *testing.T, flag *bool, ways2 string,
+	build func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions))) {
+	t.Helper()
 	var ways [2][]*style.Computed
 	var names []string
-	for i, every := range []bool{false, true} {
-		applyEvery = every
+	for i, on := range []bool{false, true} {
+		*flag = on
 		root, sheets, run := build(t)
 		tr := NewTransitions()
 		tr.BrowserSheets()
@@ -46,15 +55,14 @@ func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(
 		}
 		ways[i], names = stylesOf(root)
 	}
-	applyEvery = false
+	*flag = false
 
 	if len(ways[0]) != len(ways[1]) {
 		t.Fatalf("%d and %d elements", len(ways[0]), len(ways[1]))
 	}
 	for i := range ways[0] {
 		if !ways[0][i].Equal(ways[1][i]) {
-			t.Fatalf("%s differs between applying what rules set and every longhand: %s",
-				names[i], differing(ways[0][i], ways[1][i]))
+			t.Fatalf("%s differs between %s: %s", names[i], ways2, differing(ways[0][i], ways[1][i]))
 		}
 	}
 }
