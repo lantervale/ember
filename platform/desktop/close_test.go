@@ -69,3 +69,33 @@ func TestNothingAsksTheProgramToQuitOrReopenBeforeTheSystemDoes(t *testing.T) {
 		t.Fatal("nothing asked before the system did")
 	}
 }
+
+func TestAHiddenRunIsPacedOnlyWhenItIsAskedTo(t *testing.T) {
+	for _, c := range []struct {
+		hidden, rate string
+		want         float32
+	}{
+		{"1", "120", 1.0 / 120},
+		{"1", "", 0},
+		{"", "120", 0},
+		{"1", "fast", 0},
+		{"1", "-60", 0},
+	} {
+		t.Setenv("EMBER_HIDDEN", c.hidden)
+		t.Setenv("EMBER_HIDDEN_FPS", c.rate)
+		if got := hiddenStep(); got != c.want {
+			t.Errorf("EMBER_HIDDEN=%q EMBER_HIDDEN_FPS=%q paces at %v, want %v", c.hidden, c.rate, got, c.want)
+		}
+	}
+}
+
+func TestAPacedHiddenRunWaitsOutItsStepAndAnotherNever(t *testing.T) {
+	paced := &driver{pace: 1.0 / 120, last: time.Now()}
+	if wait := paced.paced(); wait < 7*time.Millisecond || wait > 9*time.Millisecond {
+		t.Fatalf("a frame that just began at 120 a second waits %v", wait)
+	}
+	unpaced := &driver{last: time.Now()}
+	if wait := unpaced.paced(); wait != 0 {
+		t.Fatalf("a hidden run not asked to be paced waits %v", wait)
+	}
+}
