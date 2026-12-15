@@ -358,6 +358,7 @@ func (n *Node) SetState(f State, on bool) {
 // else in a new tbody, and a col in a colgroup the same way, as HTML's
 // parser places them.
 func (n *Node) Append(children ...*Node) {
+	n.moved(len(n.children))
 	for _, c := range children {
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
 			body := n.lastChild()
@@ -402,6 +403,7 @@ func (n *Node) lastChild() *Node {
 // Remove takes a child out.
 func (n *Node) Remove(c *Node) {
 	if i := slices.Index(n.children, c); i >= 0 {
+		n.moved(i)
 		n.children = slices.Delete(n.children, i, i+1)
 		c.parent, c.pipe.Placed = nil, nil
 		n.changed(Children)
@@ -437,6 +439,14 @@ func SetLanguage(root *Node, lang string) {
 func Invalidate(n *Node, key string) {
 	n.changed(key)
 	n.mark(DirtyStyle | DirtyTree)
+}
+
+// moved notes that n's children change from place i: FirstMoved is the
+// least such since css last read Changed.
+func (n *Node) moved(i int) {
+	if !slices.Contains(n.pipe.Changed, Children) || i < n.pipe.FirstMoved {
+		n.pipe.FirstMoved = i
+	}
 }
 
 // changed notes keys among what changed for css, once each.

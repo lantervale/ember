@@ -147,6 +147,9 @@ type restyler struct {
 	// change of what an element reads there (movesSiblings) or of its
 	// parent's children restyles the elements after it and their subtrees.
 	siblings bool
+	// places are the reads of a child's place the selectors make above
+	// their subjects (index.places).
+	places places
 	// anchors is set when some selector has a :has(), and hasBeside when
 	// one reads after the element it is on: a change below or after an
 	// element then flags it before the tree is visited (anchor).
@@ -235,6 +238,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 		r.firstLine = r.firstLine || x.pseudos["first-line"] != nil
 		r.firstLetter = r.firstLetter || x.pseudos["first-letter"] != nil
 		r.siblings = r.siblings || x.siblings
+		r.places |= x.places
 		r.treeStates |= x.aboveStates
 		r.besideStates |= x.besideStates
 		r.anchors = r.anchors || len(x.has) > 0
@@ -338,7 +342,8 @@ func (r *restyler) visit(n *dom.Node, parent *style.Computed, rem float32, force
 	if requeried {
 		delete(r.env.requery, n)
 	}
-	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.siblings || requeried
+	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried
+	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
 	kidsForce := inherits || kidsDeep || kidsChanged || slotted
 	named := len(r.named)
@@ -353,7 +358,7 @@ func (r *restyler) visit(n *dom.Node, parent *style.Computed, rem float32, force
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	below := r.children(n, data.Style, rem, kidsForce, kidsDeep)
+	below := r.children(n, data.Style, rem, kidsForce, kidsDeep, deepFrom)
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 	if below {
@@ -392,13 +397,16 @@ func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
 // a state.
-func (r *restyler) children(n *dom.Node, parent *style.Computed, rem float32, force, deep bool) bool {
+func (r *restyler) children(n *dom.Node, parent *style.Computed, rem float32, force, deep bool, deepFrom int) bool {
 	if a := r.m.anc; a != nil {
 		a.push(n)
 		defer a.pop()
 	}
 	below := false
-	for _, c := range n.Children() {
+	for i, c := range n.Children() {
+		if i == deepFrom {
+			force, deep = true, true
+		}
 		after := r.siblings && r.movesSiblings(c)
 		beside := movedStates(c) & r.besideStates
 		if r.visit(c, parent, rem, force, deep) {
@@ -4154,6 +4162,54 @@ func (r *restyler) names(changed []string) {
 // changed on an element above it.
 func (r *restyler) namedBy(n *dom.Node) bool {
 	return slices.ContainsFunc(r.named, func(s *subjects) bool { return s.holds(n) })
+}
+
+// deepFrom is the first of n's children whose subtree is restyled for a
+// child added or removed, moved when one was and its subtree is not
+// restyled whole anyway; -1 for none.
+func (r *restyler) deepFrom(n *dom.Node, data *dom.Pipeline, moved bool) int {
+	if !moved || !r.siblings && r.places == 0 {
+		return -1
+	}
+	return r.movedFrom(n, data.FirstMoved)
+}
+
+// movesAll reports whether a child of n added or removed can move what
+// the selectors read of the place of any of its children: a place counted
+// from the last, or being the only one, which only a parent of one or
+// two elements left can change.
+func (r *restyler) movesAll(n *dom.Node) bool {
+	if r.places&placeBefore != 0 {
+		return true
+	}
+	if r.places&placeOnly == 0 {
+		return false
+	}
+	elements := 0
+	for _, c := range n.Children() {
+		if !c.IsText() {
+			elements++
+		}
+	}
+	return elements <= 2
+}
+
+// movedFrom is the first of n's children whose subtree a child added or
+// removed from place first restyles: that one and those after it, which
+// a sibling combinator reaches and whose place from the first moved; and
+// the element before them too when a selector reads whether a child is
+// the last.
+func (r *restyler) movedFrom(n *dom.Node, first int) int {
+	if r.places&placeLast == 0 {
+		return first
+	}
+	kids := n.Children()
+	for i := min(first, len(kids)) - 1; i >= 0; i-- {
+		if !kids[i].IsText() {
+			return i
+		}
+	}
+	return first
 }
 
 // readAbove reports whether some sheet reads one of changed above an
