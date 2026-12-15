@@ -814,7 +814,8 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Ahead: k.ahead}
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Translating: d.translating,
+		Ahead: k.ahead}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m)
 	if k.built {
@@ -1000,3 +1001,8 @@ func (d *Document) refresh(size geom.Vec2, media css.Media) {
 		d.requery(size)
 	}
 }
+
+// translating reports an element whose shown values move by its transform
+// alone: paint keeps its context by reference and places it (decision
+// 0286).
+func (d *Document) translating(n *dom.Node) bool { return d.trans.MovesOnlyBy(n, "transform") }

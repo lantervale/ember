@@ -321,3 +321,74 @@ func TestAPlacedStickyFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
 		}
 	}
 }
+
+// slidingPage is a page with a box sliding by a transition of its transform
+// alone, to by pixels over a second, over a paragraph; still, the box at
+// still pixels with no transition.
+func slidingPage(t *testing.T, w *world.World, to string, still string) (*ui.Document, *ui.Node, *platform.Window) {
+	t.Helper()
+	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
+	sheet := `body { color: #fff; font-size: 13px; margin: 0 } p { margin: 0 }
+		.m { position: relative; width: 60px; height: 20px; background: #246; transition: transform 1s linear }`
+	doc := ui.NewDocument(ui.CSS(sheet))
+	mover := ui.Div(ui.Class("m"))
+	if still != "" {
+		mover = ui.Div(ui.Class("m"), ui.Style("transition: none; transform: "+still))
+	}
+	doc.Body().Append(mover, ui.P(ui.Text("Row kept below")))
+	win.Add(doc)
+	w.AddEntities(win)
+	_ = to
+
+	return doc, mover, win
+}
+
+func TestAPlacedTranslateFrameDrawsWhatAWholePaintAtItsTranslationDraws(t *testing.T) {
+	d := device(t)
+	r := &webgpu2D{}
+	if err := r.init(d); err != nil {
+		t.Fatal(err)
+	}
+	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
+	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
+	shoot := func(win *platform.Window) *image.RGBA {
+		w.RunFrames(1)
+		r.count(w)
+		r.window(w, win, target, d.NewTimers(), draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
+		if err := wgpu.TakeError(); err != nil {
+			t.Fatal(err)
+		}
+		shot, err := d.Read(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return shot
+	}
+	for _, to := range []string{"translateX(60px)", "translateX(61px)"} {
+		doc, mover, win := slidingPage(t, w, to, "")
+		for range 3 {
+			shoot(win)
+		}
+		still := w.Stats().Uploaded2D
+		mover.SetStyle("transform: " + to)
+		shoot(win)
+		for range 20 {
+			shoot(win)
+		}
+		placed := shoot(win)
+		uploaded := w.Stats().Uploaded2D
+		value, _ := doc.ComputedValue(mover, "transform")
+		_, _, freshWin := slidingPage(t, w, to, value)
+		whole := shoot(freshWin)
+		w.RemoveEntity(freshWin)
+		w.RemoveEntity(win)
+
+		if uploaded != still {
+			t.Errorf("sliding to %s, the placed frame uploaded %d bytes, a still frame %d", to, uploaded, still)
+		}
+		if !bytes.Equal(placed.Pix, whole.Pix) {
+			t.Errorf("sliding to %s, at %s, the placed frame's pixels differ from a page painted there", to, value)
+		}
+	}
+}

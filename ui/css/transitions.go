@@ -1179,3 +1179,29 @@ func steps(n int, pos string) ease.Func {
 		return float32(min(step, float64(jumps)) / float64(jumps))
 	}
 }
+
+// MovesOnlyBy reports whether what n shows moves by the longhand called
+// name alone: every transition it runs is of that longhand, none of a
+// custom property or followed from an ancestor, and no animation runs
+// on it. A paint keeps such an element's drawing and places it when the
+// longhand is its transform (decision 0286).
+func (t *Transitions) MovesOnlyBy(n *dom.Node, name string) bool {
+	a := t.nodes[n]
+	if a == nil || a.follows || len(a.customs) > 0 || len(a.runs) == 0 {
+		return false
+	}
+	if anims := t.anims[n]; anims != nil && (len(anims.list) > 0 || len(anims.scripted) > 0) {
+		return false
+	}
+	i, known := orderIndex[name]
+	if !known {
+		return false
+	}
+	for j := range a.runs {
+		if j != i {
+			return false
+		}
+	}
+
+	return true
+}

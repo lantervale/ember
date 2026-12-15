@@ -174,3 +174,87 @@ func TestAtSnapsABoxUnderAFixedOneAsItsParentIs(t *testing.T) {
 
 	assert.Equal(t, At(fixed, 1).Add(geom.V2(5, 5)), At(inner, 1), "the inner box lands where its snapped parent puts it")
 }
+
+// sliding is a stacking context of its own with a translateX transform
+// of dx, holding a red block, which a test moves by its transform.
+func sliding(dx float32) *box.Box {
+	b := el(20, 20, 100, 40, func(s *style.Computed) {
+		s.Transform = []style.TransformOp{{Kind: style.Translate, X: style.Px(dx), Y: style.Px(0)}}
+		s.Background = blue
+	}, el(5, 5, 20, 20, bg(red)))
+	b.Node = dom.NewElement(dom.Div)
+	return b
+}
+
+func translatingFrame(mover *box.Box, set *LiveSet) Frame {
+	return Frame{
+		Live:        set,
+		Moving:      func(n *dom.Node) bool { return n == mover.Node },
+		Translating: func(n *dom.Node) bool { return n == mover.Node },
+	}
+}
+
+func TestAContextMovingByItsTransformAloneIsPlacedByItsTranslation(t *testing.T) {
+	mover := sliding(10)
+	tr := pageWith(mover)
+	c, list := onCanvas(t)
+	var set LiveSet
+	frame := translatingFrame(mover, &set)
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	require.Len(t, set.Gaps(), 1, "the moving context")
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	set.Keep(c)
+
+	mover.Style.Transform[0].X = style.Px(40)
+	c.Truncate(from)
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0, Placed()) }))
+
+	refs := list().Refs
+	require.Len(t, refs, 3, "the page before it, the context, the page after it")
+	assert.Equal(t, geom.V2(30, 0), refs[1].Placement.Offset, "placed by the translation's change")
+	assert.Empty(t, list().Vertices, "nothing drawn")
+	assert.True(t, set.Placed())
+	assert.False(t, set.GlyphsOffGrid(), "a whole-pixel translation of a box without text")
+}
+
+func TestAContextWhoseTransformTurnedIsDrawnAgainWhole(t *testing.T) {
+	mover := sliding(10)
+	tr := pageWith(mover)
+	c, list := onCanvas(t)
+	var set LiveSet
+	frame := translatingFrame(mover, &set)
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	set.Keep(c)
+
+	mover.Style.Transform = append(mover.Style.Transform, style.TransformOp{Kind: style.Rotate, A: [6]float32{30}})
+	c.Truncate(from)
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0, Placed()) }))
+
+	assert.Len(t, list().Refs, 2, "the page round it")
+	assert.NotEmpty(t, list().Vertices, "the context drawn again whole, turned")
+	assert.False(t, set.Placed())
+}
+
+func TestAContextMovingByMoreThanItsTransformIsDrawnAgainWhole(t *testing.T) {
+	mover := sliding(10)
+	tr := pageWith(mover)
+	c, list := onCanvas(t)
+	var set LiveSet
+	frame := Frame{Live: &set, Moving: func(n *dom.Node) bool { return n == mover.Node }}
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, set.Gaps(), &r))
+	set.Keep(c)
+
+	mover.Style.Transform[0].X = style.Px(40)
+	c.Truncate(from)
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &set, i, 0, Placed()) }))
+
+	assert.NotEmpty(t, list().Vertices, "its colour may move too: drawn again whole")
+}
