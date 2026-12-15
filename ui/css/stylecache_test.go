@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/stretchr/testify/assert"
 )
 
 // The cache computes the styles computing each element does (decision
@@ -225,5 +226,28 @@ func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 
 	if c.count != 1 || c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc) != kept {
 		t.Errorf("%d entries kept, want the one used", c.count)
+	}
+}
+
+// Elements alike that change together each transition from their own
+// style: the first one's style, holding its transition's value, is no
+// answer for the next, which would transition to that value instead of
+// the declarations'.
+func TestElementsAlikeEachTransitionFromTheirOwnStyle(t *testing.T) {
+	divs := []*dom.Node{el(dom.Div, ""), el(dom.Div, ""), el(dom.Div, "")}
+	root := page(divs...)
+	sheets := []*Sheet{sheet(t, `div { font-size: 10px; min-width: 1em; transition: font-size steps(2, start) 10s; }
+		.change { font-size: 20px; }`)}
+	tr := NewTransitions()
+	tr.Compute(root, sheets)
+	for i, d := range divs {
+		d.AddClass("change")
+		tr.Compute(root, sheets)
+		shown := dom.Data(d).Shown
+		if shown == nil {
+			shown = dom.Data(d).Style
+		}
+		assert.InDelta(t, 15, shown.Font.Size, 1e-3, "div %d: half way from 10 to 20 at the start of its steps", i)
+		assert.InDelta(t, 15, shown.MinSize.Width.Px, 1e-3, "div %d: 1em of the transitioning font size", i)
 	}
 }
