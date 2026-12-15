@@ -256,6 +256,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0281 | [A Document names the faces of the generic families](0281-a-document-names-the-faces-of-the-generic-families.md) | api |
 | 0282 | [A ruby is a line of columns, each an annotation on its base](0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md) | rendering |
 | 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) | rendering |
+| 0284 | [A page drawing pictures replays its passes](0284-a-page-drawing-pictures-replays-its-passes.md) | rendering |
 | 0287 | [A window on demand sleeps until something asks for a frame](0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md) | core |
 
 ## Writing one
