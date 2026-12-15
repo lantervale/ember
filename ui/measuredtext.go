@@ -7,7 +7,8 @@ import "github.com/lantervale/ember/ui/internal/fonts"
 const DefaultKeptMeasuredText = fonts.DefaultKeptMeasures
 
 // keptMeasuredText is what KeepMeasuredText set.
-var keptMeasuredText = DefaultKeptMeasuredText //nolint:gochecknoglobals // a program's setting for the Documents it makes
+//nolint:gochecknoglobals // a program's setting for the Documents it makes
+var keptMeasuredText = DefaultKeptMeasuredText
 
 // KeepMeasuredText sets how much text, in bytes, the fonts of each
 // Document made from now on keep measured across its layouts: memory
