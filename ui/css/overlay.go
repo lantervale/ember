@@ -22,14 +22,18 @@ func overlayOf(n *dom.Node) string {
 }
 
 // byNode sets what the browser holds of an element over any sheet: a
-// closed slot shows nothing, and overlay follows the top layer, where a
-// static or relative position computes to absolute and display: contents
-// to block, as CSS Positioned Layout says and Chrome does.
+// closed slot shows nothing, and an element of the top layer is overlay:
+// auto, where a static or relative position computes to absolute and
+// display: contents to block, as CSS Positioned Layout says and Chrome
+// does. One that left the top layer keeps the overlay its cascade gives,
+// none, or auto while a transition of overlay holds it there.
 func byNode(c *style.Computed, n *dom.Node) {
 	if closedSlot(n) {
 		c.Display = style.DisplayNone
 	}
-	c.Overlay = overlayOf(n)
+	if top := overlayOf(n); top != "" {
+		c.Overlay = top
+	}
 	if !c.InTopLayer() {
 		return
 	}

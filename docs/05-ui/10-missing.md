@@ -375,7 +375,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@position-try` inside `@media`, `@container` or `@supports` | applies whatever the condition says |
 | `anchor()`'s `start` and `end`, and `position-area`'s logical keywords, in a box of another writing mode or direction than its containing block | read the positioned box's own writing mode and direction, where Chrome reads its containing block's |
 | `position-visibility: anchor-valid` | read and computed, and hides nothing |
-| a transition of `overlay` | computed none, or auto in the top layer, as Chrome; a closing popover or dialog leaves the top layer at once, where Chrome keeps it there while the transition runs |
+| a transition of `overlay` on a dialog | computed none, or auto in the top layer, as Chrome; a closing modal dialog leaves the top layer at once, where Chrome keeps it there while the transition runs, as ember does a popover |
 | an anchored box placed in a grid area of its containing block | its anchors are measured from the containing block's padding box, not the grid area |
 | a box anchored to a scrolled anchor | laid out again on the frame the scroll moves its anchor: right, but a layout where Chrome moves it by the scroll |
 | `interestfor`, popover `beforetoggle` that a callback cancels, `showPopover()` and `hidePopover()` as DOM events | not read: no interest invokers, and `Toggled` is told after the change |
