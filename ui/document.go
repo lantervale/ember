@@ -86,8 +86,10 @@ type Document struct {
 	// are those on their way.
 	fetch    ImageFetcher
 	fetching fetches
-	// asker asks the window for the frames the Document needs.
-	asker frameAsker
+	// asker asks the window for the frames the Document needs; drewKept
+	// is whether the last Draw drew what the one before drew, whole.
+	asker    frameAsker
+	drewKept bool
 	// fullSize decodes pictures whole (FullSizePictures); pictures are
 	// those of pixels decoded at the size they are shown at, by address.
 	fullSize bool
@@ -737,6 +739,9 @@ func (d *Document) Draw(c *twod.Canvas) {
 	})
 	d.fitPictures()
 	d.remember()
+	if d.drewKept {
+		d.keptWhole(c)
+	}
 	d.askFrames(c)
 }
 
@@ -755,6 +760,7 @@ func (d *Document) window(c *twod.Canvas) {
 }
 
 func (d *Document) draw(c *twod.Canvas) {
+	d.drewKept = false
 	d.window(c)
 	animating := d.tick(c)
 	if (animating || d.replay.animating) && d.tree != nil {
@@ -785,6 +791,7 @@ func (d *Document) draw(c *twod.Canvas) {
 	case why != "":
 	case live.Any() && d.replay.inPlace && d.replayAround(c):
 		count(c, replayedAround)
+		d.drewKept = d.liveKept()
 		d.replay.replayedLast = true
 		return
 	case live.Any() && d.replay.inPlace && live.Timed():
@@ -795,9 +802,10 @@ func (d *Document) draw(c *twod.Canvas) {
 		if live.Any() && !d.replay.inPlace {
 			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
 			count(c, replayedLive)
+			d.drewKept = d.liveKept()
 		} else {
 			count(c, replayed)
-			d.keptWhole(c)
+			d.drewKept = true
 		}
 		d.replay.replayedLast = true
 		return
@@ -819,9 +827,28 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
 }
 
+// liveKept reports whether the live parts drawn again over this frame's
+// replay changed nothing: none moves with the clock, and the iframes
+// among them hold Documents that kept their frames.
+func (d *Document) liveKept() bool {
+	blink, move := d.replay.live.NeedsFrames()
+	if blink || move || d.replay.animating {
+		return false
+	}
+	for _, n := range d.frames {
+		child := frameOf(n)
+		if child == nil || !child.drewKept {
+			return false
+		}
+	}
+
+	return true
+}
+
 // keptWhole tells the window the Document drew what it drew the frame
 // before, whole (platform.Window.FrameKept), when it is the window's
-// own: a Document in an iframe is its parent's drawing.
+// own: a Document in an iframe is its parent's drawing, and tells it
+// through drewKept.
 func (d *Document) keptWhole(c *twod.Canvas) {
 	if d.framed != nil {
 		return

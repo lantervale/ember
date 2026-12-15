@@ -73,6 +73,8 @@
 //	                        F3 showed, except with EMBER_STATS=cpu
 //	EMBER_CPUPROFILE=f      write a CPU profile of the frames after that warm-up
 //	EMBER_TRACE_INPUT=1     print every key event the windows receive
+//	EMBER_TRACE_WAKES=1     print what asked for each frame of a window
+//	                        drawing on demand: an event, a request, input
 //
 // A capture or a hidden run reads no real keyboard, mouse, trackpad or
 // controller, and rumbles none: only its scripts play, so it gives the
