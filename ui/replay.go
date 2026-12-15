@@ -181,13 +181,24 @@ func (d *Document) replayAround(c *twod.Canvas) bool {
 
 // stillLeavingTop reports whether a popover hidden is still in the top
 // layer, held there by its overlay transition, forgetting those that
-// left.
+// left it or the Document.
 func (d *Document) stillLeavingTop() bool {
 	for n := range d.leavingTop {
 		st := dom.Data(n).Style
-		if st == nil || !st.InTopLayer() {
+		held := st != nil && st.InTopLayer()
+		if !held || !d.holdsNode(n) {
 			delete(d.leavingTop, n)
 		}
 	}
 	return len(d.leavingTop) > 0
+}
+
+// holdsNode reports whether n is in the Document's tree.
+func (d *Document) holdsNode(n *Node) bool {
+	for p := n; p != nil; p = p.Parent() {
+		if p == d.html {
+			return true
+		}
+	}
+	return false
 }
