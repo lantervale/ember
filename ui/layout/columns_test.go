@@ -79,7 +79,7 @@ func TestUsedColumnCountAndWidth(t *testing.T) {
 	for _, c := range cases {
 		st := style.Initial()
 		st.ColumnCount, st.ColumnWidth = c.count, c.width
-		n, w := usedColumns(&st, c.avail, c.gap)
+		n, w := usedColumns(st, c.avail, c.gap)
 		assert.Equal(t, c.wantCount, n, c.why)
 		assert.InDelta(t, c.wantWidth, w, 0.001, c.why)
 	}

@@ -185,7 +185,7 @@ func TestAMaskedElementIsHitInItsBorderBoxWhateverItsMask(t *testing.T) {
 func TestMasksStartAStackingContext(t *testing.T) {
 	st := style.Initial()
 	st.MaskImages = []style.Image{{Source: "a"}}
-	assert.True(t, startsContext(&st))
+	assert.True(t, startsContext(st))
 	st.MaskImages = []style.Image{{}}
-	assert.False(t, startsContext(&st), "mask-image: none masks nothing")
+	assert.False(t, startsContext(st), "mask-image: none masks nothing")
 }

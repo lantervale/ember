@@ -86,14 +86,14 @@ type Transitions struct {
 	km, kpm matcher
 	probed  int
 	// scratch is where a transition's ends are tried for interpolating.
-	scratch style.Computed
+	scratch *style.Computed
 	// defined are the custom properties RegisterProperty registered.
 	defined []*registration
 }
 
 // nodeAnim is one element's running transitions and the style it shows.
 type nodeAnim struct {
-	shown style.Computed
+	shown *style.Computed
 	// runs are the transitions by their longhand's place in longhands.
 	runs map[int]*run
 	// follows is set while the element shows an ancestor's colour
@@ -101,7 +101,7 @@ type nodeAnim struct {
 	follows, touched, built bool
 	// after is the style its transitions on Style run to, while ending
 	// is set.
-	after  style.Computed
+	after  *style.Computed
 	ending bool
 	// customs are the transitions of custom properties, by name.
 	customs map[string]*run
@@ -236,9 +236,9 @@ func (t *Transitions) MeasureFonts(font func(style.Font) FontUnits) {
 // none. Set it before the first Compute.
 func (t *Transitions) SetInitialFamily(family []string) {
 	t.touch()
-	c := initial
+	c := initial.Clone()
 	c.Font.Family = family
-	t.env.initial = &c
+	t.env.initial = c
 }
 
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
@@ -574,7 +574,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 	}
 	shown := old
 	if a != nil && a.built {
-		shown = &a.shown
+		shown = a.shown
 	}
 	var to *style.Computed
 	for _, i := range moving {
@@ -615,7 +615,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 		}
 	}
 	if a.ending = len(over) > 0; a.ending {
-		a.after = *next
+		style.Set(&a.after, next)
 	}
 	return over
 }
@@ -705,15 +705,15 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *sty
 			}
 			continue
 		}
-		start := *old
+		start := old.Clone()
 		start.Vars = map[string]string{}
 		start.Tainted = nil
 		if fromOK {
 			start.Vars[name] = from
 			start.Tainted = withTaint(nil, name, fromTainted)
 		}
-		end := *next
-		nr := &run{from: &start, to: &end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
+		end := next.Clone()
+		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
 		if a == nil {
 			a = &nodeAnim{runs: map[int]*run{}}
 			t.nodes[n] = a
@@ -747,7 +747,7 @@ func (r *run) customOverride(t *Transitions, name string) override {
 // runs.
 func (t *Transitions) after(n *dom.Node) *style.Computed {
 	if a := t.nodes[n]; a != nil && a.ending {
-		return &a.after
+		return a.after
 	}
 	return nil
 }
@@ -778,8 +778,7 @@ func (t *Transitions) retarget(i int, r *run, shown, next *style.Computed, to **
 		return nil, r == nil
 	}
 	if *to == nil {
-		copied := *next
-		*to = &copied
+		*to = next.Clone()
 	}
 	nr := &run{from: from, to: *to, reverseStart: from, factor: 1,
 		delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
@@ -804,8 +803,8 @@ func (t *Transitions) same(i int, a, b *style.Computed) bool {
 	if p.anim.equal != nil {
 		return p.anim.equal(a, b)
 	}
-	t.scratch = *b
-	p.inherit(&t.scratch, a)
+	style.Set(&t.scratch, b)
+	p.inherit(t.scratch, a)
 	return t.scratch.Equal(b)
 }
 
@@ -813,7 +812,8 @@ func (t *Transitions) same(i int, a, b *style.Computed) bool {
 // between a's value and b's, where it would otherwise flip.
 func (t *Transitions) interpolates(i int, a, b *style.Computed) bool {
 	an := &longhands[i].prop.anim
-	return an.kind != discrete && an.lerp != nil && an.lerp(&t.scratch, a, b, 0.5)
+	t.scratch = style.Ensure(t.scratch)
+	return an.kind != discrete && an.lerp != nil && an.lerp(t.scratch, a, b, 0.5)
 }
 
 // anyTransition reports whether list runs a transition on some property.
@@ -866,7 +866,7 @@ func (t *Transitions) ownColor(n *dom.Node, a *nodeAnim) bool {
 // then its transitions' over those, as CSS's cascade has them: a colour
 // first, which the others given as currentColor follow.
 func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
-	a.shown = *dom.Data(n).Style
+	style.Set(&a.shown, dom.Data(n).Style)
 	var paints []paintValue
 	if an := t.anims[n]; an != nil {
 		paints = an.paints
@@ -875,27 +875,27 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 	if t.ownColor(n, a) {
 		for _, p := range paints {
 			if p.index == colorIndex {
-				p.on(&a.shown, nil)
+				p.on(a.shown, nil)
 				current = &a.shown.Color
 			}
 		}
 		if r, ok := a.runs[colorIndex]; ok {
-			r.on(&a.shown, colorIndex)
+			r.on(a.shown, colorIndex)
 		}
 		a.shown.FollowColor(a.shown.Color)
 	}
 	for _, p := range paints {
 		if p.index != colorIndex {
-			p.on(&a.shown, current)
+			p.on(a.shown, current)
 		}
 	}
 	for i, r := range a.runs {
 		if i != colorIndex && longhands[i].prop.anim.kind == painted {
-			r.on(&a.shown, i)
+			r.on(a.shown, i)
 		}
 	}
 	a.touched, a.built = true, true
-	setShown(n, &a.shown)
+	setShown(n, a.shown)
 }
 
 // carry shows c as the colour of n's children that inherit it, and of
@@ -969,9 +969,9 @@ func (r *run) on(dst *style.Computed, i int) {
 
 // now is under with the value r gives the longhand i now.
 func (r *run) now(i int, under *style.Computed) *style.Computed {
-	s := *under
-	r.on(&s, i)
-	return &s
+	s := under.Clone()
+	r.on(s, i)
+	return s
 }
 
 // override is what r sets on Style now.

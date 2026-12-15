@@ -71,9 +71,9 @@ func TestAHitTestReadsTheShownStyleOfRowsOutOfView(t *testing.T) {
 	}
 	moved := rows[35]
 	moved.Node = dom.NewElement(dom.Div)
-	st := *moved.Style
+	st := moved.Style.Clone()
 	st.Transform = []style.TransformOp{{Kind: style.Translate, X: style.Px(0), Y: style.Px(-700)}}
-	dom.Data(moved.Node).Shown = &st
+	dom.Data(moved.Node).Shown = st
 	list := el(0, 0, 100, 100, func(s *style.Computed) {
 		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
 	}, rows...)

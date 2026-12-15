@@ -31,10 +31,10 @@ const (
 // that change once the longhand is inherited from a zero one (a field
 // of bits whose full value reads as none).
 func groupsWritten(name string, filled *style.Computed) []styleGroup {
-	var zero, intoZero style.Computed
-	props[name].inherit(&intoZero, filled)
-	intoFull := *filled
-	props[name].inherit(&intoFull, &zero)
+	zero, intoZero := style.Blank(), style.Blank()
+	props[name].inherit(intoZero, filled)
+	intoFull := filled.Clone()
+	props[name].inherit(intoFull, zero)
 
 	var written []styleGroup
 	for _, g := range []struct {
@@ -46,7 +46,7 @@ func groupsWritten(name string, filled *style.Computed) []styleGroup {
 		{groupFlex, intoZero.Flex, zero.Flex, intoFull.Flex, filled.Flex},
 		{groupGrid, intoZero.Grid, zero.Grid, intoFull.Grid, filled.Grid},
 		{groupLook, intoZero.Look, zero.Look, intoFull.Look, filled.Look},
-		{groupTop, ownFields(&intoZero), ownFields(&zero), ownFields(&intoFull), ownFields(filled)},
+		{groupTop, ownFields(intoZero), ownFields(zero), ownFields(intoFull), ownFields(filled)},
 	} {
 		if !reflect.DeepEqual(g.a, g.b) || !reflect.DeepEqual(g.c, g.d) {
 			written = append(written, g.group)
@@ -64,10 +64,10 @@ func ownFields(c *style.Computed) any {
 // filledStyle is a style whose every settable field holds a value other
 // than zero, so that copying any one field out of it shows.
 func filledStyle() *style.Computed {
-	var c style.Computed
-	fill(reflect.ValueOf(&c).Elem(), 0)
+	c := style.Blank()
+	fill(reflect.ValueOf(c).Elem(), 0)
 
-	return &c
+	return c
 }
 
 // fill sets v's fields, down to depth 8, to values other than zero.

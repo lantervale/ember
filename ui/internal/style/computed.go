@@ -9,14 +9,19 @@ import (
 	"github.com/lantervale/ember/internal/shape"
 )
 
-// Computed is one node's computed style. The zero value is CSS's initial
-// value for every property except where noted; css starts from Initial().
+// Computed is one node's computed style: five groups of properties behind
+// pointers, which styles share (decision 0285), and the fields of its
+// own. A Computed is held behind a pointer, made by Blank, Initial or
+// Clone, never copied as a value: a copy would share the groups, and a
+// write through it reach every style sharing them. The zero value of a
+// group is CSS's initial value for every property except where noted;
+// css starts from Initial().
 type Computed struct {
-	Box
-	Flex
-	Grid
-	Text
-	Look
+	*Box
+	*Flex
+	*Grid
+	*Text
+	*Look
 	// ColorInherited is set when color comes from the parent (inherit,
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
@@ -32,10 +37,93 @@ type Computed struct {
 	Tainted map[string]bool
 }
 
+// groups is a style and its five groups in one allocation.
+type groups struct {
+	style Computed
+	box   Box
+	flex  Flex
+	grid  Grid
+	text  Text
+	look  Look
+}
+
+// owning is a style whose groups are g's.
+func (g *groups) owning() *Computed {
+	g.style.Box = &g.box
+	g.style.Flex = &g.flex
+	g.style.Grid = &g.grid
+	g.style.Text = &g.text
+	g.style.Look = &g.look
+
+	return &g.style
+}
+
+// Blank is a style of zero values, its groups its own.
+func Blank() *Computed {
+	g := new(groups)
+
+	return g.owning()
+}
+
+// Clone is a copy of s, its groups copies of s's.
+func (s *Computed) Clone() *Computed {
+	c := Blank()
+	c.Assign(s)
+
+	return c
+}
+
+// Assign gives s the values of o, group by group, into the groups s
+// owns; s's and o's groups stay apart.
+func (s *Computed) Assign(o *Computed) {
+	if s.Box == nil {
+		*s = *Blank()
+	}
+	*s.Box = *o.Box
+	*s.Flex = *o.Flex
+	*s.Grid = *o.Grid
+	*s.Text = *o.Text
+	*s.Look = *o.Look
+	s.ColorInherited = o.ColorInherited
+	s.CurrentColor = o.CurrentColor
+	s.Vars = o.Vars
+	s.Tainted = o.Tainted
+}
+
+// Zero gives s zero values, into the groups it owns.
+func (s *Computed) Zero() {
+	s.Assign(zero)
+}
+
+// Set gives *dst the values of src, a Blank first when it is nil: a
+// style kept and written over.
+func Set(dst **Computed, src *Computed) {
+	*dst = Ensure(*dst)
+	(*dst).Assign(src)
+}
+
+// Reset gives *dst zero values, a Blank first when it is nil.
+func Reset(dst **Computed) {
+	Set(dst, zero)
+}
+
+// Ensure is c, or a Blank when c is nil.
+func Ensure(c *Computed) *Computed {
+	if c == nil {
+		return Blank()
+	}
+
+	return c
+}
+
+//nolint:gochecknoglobals // the one zero style Zero copies
+var zero = Blank()
+
 // Initial is CSS's initial values, with ui's box-sizing: border-box.
-func Initial() Computed {
-	return Computed{
-		Box: Box{
+func Initial() *Computed {
+	c := Blank()
+	c.Assign(&Computed{
+		Box: &Box{
 			Display:    Inline,
 			BoxSizing:  BorderBox,
 			MaxSize:    Size[Length]{Length{Kind: None}, Length{Kind: None}},
@@ -45,11 +133,12 @@ func Initial() Computed {
 			ZAuto:      true,
 			BoxOrdinal: 1,
 		},
-		Flex: Flex{
+		Flex: &Flex{
 			Shrink: 1, AlignItems: AlignNormal, AlignContent: AlignNormal, JustifyContent: AlignNormal,
 			AlignSelf: AlignAuto, JustifyItems: AlignNormal, JustifySelf: AlignAuto, LineCount: 1,
 		},
-		Text: Text{
+		Grid: &Grid{},
+		Text: &Text{
 			Font:       Font{Family: []string{"sans-serif"}, Size: 16, Keyword: 4, Weight: 400, Stretch: 100},
 			LineHeight: LineHeight{Normal: true},
 			Color:      color.Color{A: 1},
@@ -57,7 +146,7 @@ func Initial() Computed {
 			Orphans:    2, Widows: 2,
 			TabSize: TabSize{Spaces: 8},
 		},
-		Look: Look{
+		Look: &Look{
 			Opacity: 1, Visible: true, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
 			OffsetDistance:    Px(0),
@@ -81,7 +170,9 @@ func Initial() Computed {
 				},
 			},
 		},
-	}
+	})
+
+	return c
 }
 
 // Display is the outer and inner display type, as one keyword.
