@@ -148,6 +148,13 @@ func (s *Computed) SharesText() bool {
 	return s.Text != &s.own.text
 }
 
+// Owned reports whether s was made in an allocation of its own with
+// slots for its groups (Blank, Initial, Clone, Start), rather than as a
+// header over another style's groups.
+func (s *Computed) Owned() bool {
+	return s.own != nil
+}
+
 // Zero gives s zero values, into the groups it owns.
 func (s *Computed) Zero() {
 	s.Assign(zero)
