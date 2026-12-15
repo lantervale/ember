@@ -113,7 +113,10 @@ func (s *Sheet) Replace(text string) {
 	if s.doc == nil {
 		return
 	}
-	whole, warns := css.Parse(s.name, text, s.parsing()...)
+	key := sheetKey{text: text, from: s.from, browser: s.doc.browserSheets}
+	whole, warns := parsedSheets.read(key, func() (*css.Sheet, []css.Warning) {
+		return css.Parse(s.name, text, s.parsing()...)
+	})
 	s.take(whole, warns, text)
 }
 
