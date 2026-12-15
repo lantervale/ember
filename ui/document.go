@@ -806,7 +806,7 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.paintBegins()
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Apart: apart, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil}
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m, apart)
 	d.paintApart(c, apart)
@@ -846,7 +846,8 @@ func (d *Document) tick(c *twod.Canvas) bool {
 		}
 		d.clock = now
 		d.animate()
-		if d.stepScrolls() {
+		d.replay.glided = d.stepScrolls()
+		if d.replay.glided {
 			animating = true
 		}
 		d.drawnIn(w.Time().Frame)

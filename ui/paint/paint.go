@@ -113,6 +113,10 @@ type Frame struct {
 	// ListsApart whether it is left out, as the Lists option says.
 	Lists      *geom.Rect
 	ListsApart bool
+	// Moving reports an element whose shown values move with the clock,
+	// as an animation of its opacity or its transform: its stacking
+	// context is drawn in a gap of its own, again each frame.
+	Moving func(*dom.Node) bool
 }
 
 // Highlight is the colours a system selects text in, as
@@ -164,6 +168,7 @@ func Each(f *Frame) Option {
 		if f.Lists != nil {
 			p.lists, p.listsIn, p.listsApart = true, *f.Lists, f.ListsApart
 		}
+		p.moving = f.Moving
 	}
 }
 
@@ -295,6 +300,8 @@ type painter struct {
 	// apart.
 	live  *LiveSet
 	apart bool
+	// moving is Frame.Moving.
+	moving func(*dom.Node) bool
 	// chain is use's room for a clip chain.
 	chain []*clip
 	// glyphsOnly draws text as the shape of its glyphs and decorations,
@@ -668,10 +675,11 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	if b.Kind == box.Element {
 		alpha *= st.Opacity * (1 - b.Dim)
 	}
+	gap := p.stackGap(whole, p.s.Transform(), in, pseudo)
 	if alpha <= 0 && !p.probing {
+		p.endStackGap(gap)
 		return
 	}
-	from, gapped := p.stackGap()
 	if p.modal(b) && p.probing {
 		p.use(nil)
 		p.probed(b, p.viewport)
@@ -683,6 +691,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	e, shows := p.shaped(e, st)
 	if !shows {
 		p.s.SetTransform(saved)
+		p.endStackGap(gap)
 		return
 	}
 	defer p.attribute(b, st)()
@@ -720,9 +729,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	p.endGroup(group, e.clip)
 	p.use(around)
 	p.s.SetTransform(saved)
-	if gapped {
-		p.endStackGap(from, whole, saved, in, pseudo)
-	}
+	p.endStackGap(gap)
 }
 
 // scrollbars paints the bars of the scrollers in view.

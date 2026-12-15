@@ -28,9 +28,10 @@ type replay struct {
 	invalidated bool
 	// live is what the last paint drew live (decision 0052), and inPlace
 	// whether it was drawn in its place, something painted after a part
-	// covering it; animating is whether a transition ran in the last frame.
-	live               paint.LiveSet
-	inPlace, animating bool
+	// covering it; animating is whether a transition ran in the last frame,
+	// and glided whether a scroll glided in this one.
+	live                       paint.LiveSet
+	inPlace, animating, glided bool
 	// opts are the paint options a frame of live parts takes, made once
 	// for viewport and scale, so such a frame allocates nothing.
 	opts []paint.Option
@@ -73,16 +74,17 @@ const (
 )
 
 // repaintReason is why this frame must be painted, "" when only the clock
-// moved: nothing css or layout saw changed, no transition ran in it or
-// the last, no input arrived and the canvas is the same size and scale.
-// The last frame is then replayed, its live parts drawn again on top.
+// moved: nothing css or layout saw changed, no transition started or
+// stopped, those running moved only what the last paint drew apart, no
+// input arrived and the canvas is the same size and scale. The last frame
+// is then replayed, its live parts drawn again on top or in their gaps.
 func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool) string {
 	switch {
 	case !d.replay.recorded:
 		return repaintFirst
 	case d.replay.repaint:
 		return repaintChanged
-	case animating || d.replay.animating:
+	case animating != d.replay.animating, animating && !d.movesApart():
 		return repaintTransition
 	case c.Input() != nil && inputfeed.Of(c.Input()).Changed():
 		return repaintInput
@@ -90,6 +92,21 @@ func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool)
 		return repaintSize
 	}
 	return ""
+}
+
+// movesApart reports whether what moved this frame is only what elements
+// show, each in a stacking context the last paint drew in a gap of its
+// own, which a replay round them draws again: no scroll glided.
+func (d *Document) movesApart() bool {
+	if d.replay.glided {
+		return false
+	}
+	for n := range d.trans.Moving() {
+		if !d.replay.live.Apart(n) {
+			return false
+		}
+	}
+	return true
 }
 
 // quietNow is whether nothing changed this frame before interact: no
