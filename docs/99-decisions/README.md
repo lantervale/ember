@@ -257,6 +257,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0282 | [A ruby is a line of columns, each an annotation on its base](0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md) | rendering |
 | 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) | rendering |
 | 0284 | [A page drawing pictures replays its passes](0284-a-page-drawing-pictures-replays-its-passes.md) | rendering |
+| 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
 
 ## Writing one
 
