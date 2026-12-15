@@ -960,34 +960,91 @@ var transitionLonghands = func() []int {
 	return out
 }()
 
-// longhands applies every longhand's winner, each with what over sets on
-// it after it, so the units of the font and currentColor read the
-// animated font and colour.
+// longhands computes the element's longhands: the leading ones each in
+// turn, set or not, as the others read them; then, of the rest, the
+// inherited ones copied from the parent, the ones whose initial value is
+// currentcolor set to it, and only those a declaration sets (decision
+// 0285), the style starting as the initial values. Each is followed by
+// what over sets on it, so the units of the font and currentColor read
+// the animated font and colour. The root, which inherits nothing, has
+// every longhand applied.
 func (x *ctx) longhands(casc cascaded, root bool, over []override) {
-	for i := range longhands {
-		l := &longhands[i]
-		x.apply(l, casc.longhands[i])
-		for _, o := range over {
-			if o.index == i {
-				o.apply(x.c)
-			}
+	if root || applyEvery {
+		for i := range longhands {
+			x.applyLeading(i, casc, root, over)
 		}
-		switch l.name {
-		case propFontSize:
-			x.em, x.sized = x.c.Font.Size, true
-			if root {
-				x.rem = x.c.Font.Size
-			}
-		case "line-height":
-			x.lined = true
-		case propColorScheme:
-			x.c.Dark = x.c.ColorScheme.Dark(x.env.dark)
-			if x.c.ColorScheme&(style.SchemeLight|style.SchemeDark) == style.SchemeLight|style.SchemeDark {
-				x.env.prefersRead = true
-			}
+		return
+	}
+	for i := range leading {
+		x.applyLeading(i, casc, root, over)
+	}
+
+	for _, i := range inheritedRest {
+		x.inherit(&longhands[i])
+	}
+	for _, i := range currentRest {
+		x.reset(&longhands[i])
+	}
+	for i := len(leading); i < len(longhands); i++ {
+		if d := casc.longhands[i]; d != nil {
+			x.apply(&longhands[i], d)
+		}
+	}
+	for _, o := range over {
+		if o.index >= len(leading) {
+			o.apply(x.c)
 		}
 	}
 }
+
+// applyEvery has longhands apply every longhand, set or not, as it did
+// before decision 0285: the tests compare both ways.
+var applyEvery = false //nolint:gochecknoglobals // tests swap it to compare the two ways
+
+// applyLeading applies the longhand at i, set or not, then what over
+// sets on it, and notes what the ones after it read: the font size (em),
+// the line height (lh) and the colour scheme.
+func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
+	l := &longhands[i]
+	x.apply(l, casc.longhands[i])
+	for _, o := range over {
+		if o.index == i {
+			o.apply(x.c)
+		}
+	}
+	switch l.name {
+	case propFontSize:
+		x.em, x.sized = x.c.Font.Size, true
+		if root {
+			x.rem = x.c.Font.Size
+		}
+	case "line-height":
+		x.lined = true
+	case propColorScheme:
+		x.c.Dark = x.c.ColorScheme.Dark(x.env.dark)
+		if x.c.ColorScheme&(style.SchemeLight|style.SchemeDark) == style.SchemeLight|style.SchemeDark {
+			x.env.prefersRead = true
+		}
+	}
+}
+
+// inheritedRest are the inherited longhands after the leading ones, and
+// currentRest those after them, not inherited, whose initial value is
+// currentcolor: what an element gets without a declaration, in order.
+//
+//nolint:gochecknoglobals // derived from the properties
+var inheritedRest, currentRest = func() ([]int, []int) {
+	var inherited, current []int
+	for i := len(leading); i < len(longhands); i++ {
+		switch l := &longhands[i]; {
+		case l.inherited:
+			inherited = append(inherited, i)
+		case l.current:
+			current = append(current, i)
+		}
+	}
+	return inherited, current
+}()
 
 func fadeColor(c color.Color, opacity float32) color.Color {
 	c.A *= opacity
