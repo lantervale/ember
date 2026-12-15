@@ -145,11 +145,11 @@ func TestAClipPathIsPlacedInItsReferenceBox(t *testing.T) {
 
 func TestAClipPathStartsAStackingContext(t *testing.T) {
 	s := style.Initial()
-	assert.False(t, startsContext(&s))
+	assert.False(t, startsContext(s))
 	s.ClipPath = style.ClipPath{Box: style.ShapeBorderBox}
-	assert.True(t, startsContext(&s), "a box alone")
+	assert.True(t, startsContext(s), "a box alone")
 	s.ClipPath = circleOf(4)
-	assert.True(t, startsContext(&s))
+	assert.True(t, startsContext(s))
 }
 
 func TestInsetsShortenTogetherWhereTheyMeet(t *testing.T) {

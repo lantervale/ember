@@ -95,6 +95,8 @@ type fetches struct {
 	// holding is set during a layout, which asks for its pictures all
 	// before fetchQueued sorts them.
 	holding bool
+	// wake asks for a frame once something landed, nil for no one to ask.
+	wake func()
 	// onWay are the urls asked for that have not landed, read and
 	// written on the frame.
 	onWay map[string]bool
@@ -167,6 +169,7 @@ func (d *Document) fetchImage(url string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.fetch, f.whole, f.queue = d.fetch, d.fullSize, append(f.queue, url)
+	f.wake = d.asker.ask
 	for !f.holding && f.running < fetchesAtOnce && len(f.queue) > 0 {
 		f.startNext()
 	}
@@ -217,13 +220,22 @@ func (f *fetches) startNext() {
 		got := fetched(url, fetch, whole)
 		<-f.slots
 		f.mu.Lock()
-		defer f.mu.Unlock()
 		f.landed = append(f.landed, got)
 		f.running--
 		if len(f.queue) > 0 {
 			f.startNext()
 		}
+		wake := f.wake
+		f.mu.Unlock()
+		woken(wake)
 	}()
+}
+
+// woken asks for a frame once something landed off it.
+func woken(wake func()) {
+	if wake != nil {
+		wake()
+	}
 }
 
 // fetched is the picture fetch gets for url, read as a registered format

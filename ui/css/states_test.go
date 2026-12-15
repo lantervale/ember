@@ -43,7 +43,7 @@ func menuPage() (*dom.Node, map[string]*dom.Node) {
 // styled is what css keeps of an element: its style and those of its
 // generated boxes.
 type styled struct {
-	own, before, after style.Computed
+	own, before, after *style.Computed
 	has                [2]bool
 }
 
@@ -54,12 +54,12 @@ func styles(root *dom.Node) map[*dom.Node]styled {
 			return true
 		}
 		d := dom.Data(n)
-		s := styled{own: *d.Style}
+		s := styled{own: d.Style.Clone()}
 		if d.Before != nil {
-			s.before, s.has[0] = *dom.Data(d.Before).Style, true
+			s.before, s.has[0] = dom.Data(d.Before).Style.Clone(), true
 		}
 		if d.After != nil {
-			s.after, s.has[1] = *dom.Data(d.After).Style, true
+			s.after, s.has[1] = dom.Data(d.After).Style.Clone(), true
 		}
 		out[n] = s
 		return true

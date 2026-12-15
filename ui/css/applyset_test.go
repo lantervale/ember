@@ -9,11 +9,11 @@ import (
 
 // stylesOf are the computed styles of root's elements, in tree order,
 // copied out.
-func stylesOf(root *dom.Node) []style.Computed {
-	var out []style.Computed
+func stylesOf(root *dom.Node) []*style.Computed {
+	var out []*style.Computed
 	root.Walk(func(n *dom.Node) bool {
 		if !n.IsText() {
-			out = append(out, *dom.Data(n).Style)
+			out = append(out, dom.Data(n).Style.Clone())
 		}
 		return true
 	})
@@ -26,7 +26,7 @@ func stylesOf(root *dom.Node) []style.Computed {
 // styles differ.
 func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions))) {
 	t.Helper()
-	var ways [2][]style.Computed
+	var ways [2][]*style.Computed
 	for i, every := range []bool{false, true} {
 		applyEvery = every
 		root, sheets, run := build(t)
@@ -46,7 +46,7 @@ func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(
 		t.Fatalf("%d and %d elements", len(ways[0]), len(ways[1]))
 	}
 	for i := range ways[0] {
-		if !ways[0][i].Equal(&ways[1][i]) {
+		if !ways[0][i].Equal(ways[1][i]) {
 			t.Fatalf("element %d differs between applying what rules set and every longhand", i)
 		}
 	}

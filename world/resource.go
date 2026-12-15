@@ -68,6 +68,7 @@ func ResourceOrInit[T any](w *World) *T {
 type eventStore interface {
 	endFrame(holdForStep bool)
 	stepStarted()
+	waiting() bool
 }
 
 // eventQueue holds the events of one type: from base, those of the frame
@@ -84,6 +85,9 @@ type eventQueue[T any] struct {
 func (q *eventQueue[T]) next() uint64 { return q.base + uint64(len(q.events)) }
 
 func (q *eventQueue[T]) stepStarted() { q.stepped = q.next() }
+
+// waiting reports whether the queue holds events a reader has not had.
+func (q *eventQueue[T]) waiting() bool { return len(q.events) > 0 }
 
 // endFrame drops the events of the frame before, keeping, when holdForStep,
 // those no fixed step has begun after yet.
@@ -115,6 +119,19 @@ func queueOf[T any](w *World) *eventQueue[T] {
 func Emit[T any](w *World, ev T) {
 	q := queueOf[T](w)
 	q.events = append(q.events, ev)
+}
+
+// EventsWaiting reports whether an event emitted waits for the frame
+// that reads it: those of this frame, read in the next, and those held
+// for a fixed step. A loop that sleeps between frames runs that frame.
+func (w *World) EventsWaiting() bool {
+	for _, q := range w.events {
+		if q.waiting() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // EndFrame ages event queues. Host loops call it once per frame.

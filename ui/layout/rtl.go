@@ -13,18 +13,18 @@ func (t *tree) mirrored(n *node, in input, lay func() output) output {
 		return lay()
 	}
 	own := n.st
-	flipped := *own
+	flipped := own.Clone()
 	flipped.Padding.Left, flipped.Padding.Right = own.Padding.Right, own.Padding.Left
 	flipped.Border.Left, flipped.Border.Right = own.Border.Right, own.Border.Left
-	n.st = &flipped
+	n.st = flipped
 	n.flipCollapsed()
 	kids := make([]*style.Computed, len(n.kids))
 	for i, k := range n.kids {
 		kids[i] = k.st
-		f := *k.st
+		f := k.st.Clone()
 		f.Margin.Left, f.Margin.Right = f.Margin.Right, f.Margin.Left
 		f.Inset.Left, f.Inset.Right = f.Inset.Right, f.Inset.Left
-		k.st = &f
+		k.st = f
 	}
 	out := lay()
 	n.st = own
