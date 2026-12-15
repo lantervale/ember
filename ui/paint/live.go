@@ -40,14 +40,19 @@ type LiveSet struct {
 	// chunk kept by reference (Frame.Composed, decision 0286): a change
 	// inside one has it drawn again alone.
 	composed bool
-	// byBox finds the chunk of a stacking context's box, built by Rebuild.
-	byBox map[*box.Box]int
+	// byBox finds the chunk of a stacking context's box, slabsOf the slabs
+	// of a flow by the box of the context or pseudo context round it, both
+	// built by Rebuild; scale is the paint's, which places a box (At).
+	byBox   map[*box.Box]int
+	slabsOf map[*box.Box][]int
+	scale   float32
 	// lists are the open selects' lists a paint left out for DrawLists,
 	// listsApart set.
 	lists      []livePart
 	listsApart bool
-	// viewport is the paint's, which places an open list.
-	viewport geom.Rect
+	// viewport is the paint's window, which places an open list; view the
+	// viewport grown ahead, which culls what a chunk drawn again holds.
+	viewport, view geom.Rect
 	// transformed is set when the paint drew a box under a CSS transform
 	// that turns or scales; fractionalText when a replay placed a chunk
 	// drawing text by a fraction of a pixel; placed when a replay placed a
@@ -118,6 +123,9 @@ const (
 	// liveBars are a scrolling viewport's scrollbars in a paint ahead:
 	// drawn again where the thumb moved, over the replays a scroll places.
 	liveBars
+	// liveSlab is a slab of a flow: the boxes of a stacking context's flow
+	// whose top lies in one band (slab.go), kept by reference.
+	liveSlab
 )
 
 type livePart struct {
@@ -137,6 +145,8 @@ type livePart struct {
 	// (TransformAt) when the paint drew it, transformed set.
 	local       geom.Transform2D
 	transformed bool
+	// band is the band of a slab.
+	band slabBand
 }
 
 // ListsApart reports whether the paint left open lists out for
@@ -172,7 +182,7 @@ func (l *LiveSet) Apart(n *dom.Node) bool {
 func (l *LiveSet) Timed() bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
-		if !k.chunk || k.part.kind == liveStack && !k.moving {
+		if !k.chunk || k.part.kind == liveStack && !k.moving || k.part.kind == liveSlab {
 			continue
 		}
 		if k.part.kind != liveCanvas || k.part.timed {
@@ -200,6 +210,7 @@ func (l *LiveSet) Gaps() []twod.Gap {
 func (l *LiveSet) reset() {
 	l.transformed, l.fractionalText, l.placed, l.composed = false, false, false, false
 	clear(l.byBox)
+	clear(l.slabsOf)
 	clear(l.nodes)
 	l.nodes = append(l.nodes[:0], chunk{chunk: true})
 	l.open = append(l.open[:0], 0)
@@ -242,7 +253,7 @@ func (p *painter) record(part livePart, _ geom.Rect) bool {
 	}
 	part.xf = p.s.Transform()
 	part.e.clip = p.live.keep(part.e.clip)
-	p.live.viewport = p.window
+	p.live.viewport, p.live.view = p.window, p.viewport
 	if part.kind == liveList && p.listsApart {
 		p.live.lists = append(p.live.lists, part)
 		return false
@@ -353,9 +364,15 @@ func (p *painter) endStackGap(at stackAt) {
 	}
 	k.chunk = true
 	k.part.e.clip = l.keep(k.part.e.clip)
+	l.noteFrame(p)
+}
+
+// noteFrame takes of p's Frame and walk what a chunk drawn again in its
+// gap needs.
+func (l *LiveSet) noteFrame(p *painter) {
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
 		moving: p.moving, translating: p.translating}
-	l.viewport = p.viewport
+	l.view = p.viewport
 }
 
 // keep is a copy of the clip chain c in l's slabs.
@@ -395,7 +412,7 @@ func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 		o(p)
 	}
 	p.time, p.timed = time, true
-	p.viewport = set.viewport
+	p.viewport, p.window = set.view, set.viewport
 	f := set.frame
 	p.keep, p.sel, p.inactive, p.system, p.canvas = f.keep, f.sel, f.inactive, f.system, f.canvas
 	p.moving, p.translating = f.moving, f.translating
@@ -432,6 +449,9 @@ func (p *painter) drawPart(part livePart) {
 	case liveBars:
 		p.use(part.e.clip)
 		p.bars(BarsOf(part.e.b, part.e.at), part.alpha)
+	case liveSlab:
+		p.use(part.e.clip)
+		p.slab(part)
 	}
 }
 
@@ -457,7 +477,7 @@ func (l *LiveSet) NeedsFrames() (bool, bool) {
 			if k.moving {
 				move = true
 			}
-		case liveCanvas, liveBars:
+		case liveCanvas, liveBars, liveSlab:
 		}
 	}
 
@@ -487,13 +507,17 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		k.kept = false
-		keep := k.placeable && !k.moving || k.translating || l.composed && !k.moving && k.part.kind == liveStack
+		keep := k.placeable && !k.moving || k.translating || l.composed && !k.moving && stackOrSlab(k)
 		if !k.chunk || k.pictured || !keep {
 			continue
 		}
 		k.kept = c.KeepBetween(k.from, k.to, l.gapsOf(k), &k.rec)
 	}
 }
+
+// stackOrSlab reports a chunk that is a stacking context or a slab of a
+// flow: still, it is kept by reference in a composed paint.
+func stackOrSlab(k *chunk) bool { return k.part.kind == liveStack || k.part.kind == liveSlab }
 
 // gapsOf is where k's kids lie in its drawing.
 func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
@@ -661,49 +685,44 @@ func Composed() Option {
 	}
 }
 
-// Rebuild marks the chunks owning the boxes changed this frame, each the
-// nearest stacking context of the tree round its box, for FillGap to draw
-// again whole in their gaps, and reports whether every box has one: a box
-// of the page itself, outside every chunk, has not, and the frame paints
-// whole.
+// Rebuild marks the chunks owning the boxes changed this frame (mark), for
+// FillGap to draw again whole in their gaps, and reports whether every box
+// has one: a box of the page itself, outside every chunk, has not, and
+// the frame paints whole.
 func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
 	l.index()
 	for i := range l.nodes {
 		l.nodes[i].rebuild = false
 	}
 	for _, b := range boxes {
-		owner, ok := l.owner(b)
-		if !ok {
+		if !l.mark(b) {
 			return false
 		}
-		l.nodes[owner].rebuild = true
 	}
 	return true
 }
 
-// index maps each chunk that is a stacking context to its box.
+// index maps each chunk that is a stacking context to its box, and the
+// slabs of a flow to the box of the context round it.
 func (l *LiveSet) index() {
 	if l.byBox == nil {
-		l.byBox = map[*box.Box]int{}
+		l.byBox, l.slabsOf = map[*box.Box]int{}, map[*box.Box][]int{}
 	}
 	clear(l.byBox)
+	clear(l.slabsOf)
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
-		if k.chunk && k.part.kind == liveStack && k.part.e.b != nil {
+		if !k.chunk || k.part.e.b == nil {
+			continue
+		}
+		switch k.part.kind {
+		case liveStack:
 			l.byBox[k.part.e.b] = i
+		case liveSlab:
+			l.slabsOf[k.part.e.b] = append(l.slabsOf[k.part.e.b], i)
+		case liveCaret, liveSlide, liveList, liveCanvas, liveBars:
 		}
 	}
-}
-
-// owner is the chunk of the nearest stacking context round b, b's own
-// included.
-func (l *LiveSet) owner(b *box.Box) (int, bool) {
-	for ; b != nil; b = b.Parent {
-		if i, ok := l.byBox[b]; ok {
-			return i, true
-		}
-	}
-	return 0, false
 }
 
 // rebuilt draws the chunk k again whole in its gap, moved by its box's
@@ -739,6 +758,7 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	c, ok := p.s.(*twod.Canvas)
 	f.kept = ok && f.chunk && (!f.moving || f.translating) && c.KeepBetween(f.from, f.to, set.gapsOf(f), &f.rec)
 	clear(set.byBox)
+	clear(set.slabsOf)
 }
 
 // inPage reports whether b lies in the page: under its root element, which

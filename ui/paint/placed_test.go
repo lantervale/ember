@@ -358,3 +358,91 @@ func TestAnUncomposedPaintFoldsStillContextsAsBefore(t *testing.T) {
 
 	assert.Empty(t, set.Gaps())
 }
+
+// block is a blue block of the page's flow at y, 300 by 100, holding a red
+// one 20 down.
+func block(y float32) *box.Box {
+	b := el(20, y, 300, 100, bg(blue), el(10, 20, 20, 20, bg(red)))
+	b.Node = dom.NewElement(dom.Div)
+	return b
+}
+
+// slabbedPage paints a page of ten blocks of its flow, two screens tall, on
+// a canvas, composed, and keeps the frame round its slabs: the blocks, the
+// canvas, its list, the tree and the frame's recording.
+func slabbedPage(t *testing.T) ([]*box.Box, *twod.Canvas, func() *draw.List, *LiveSet, *twod.Recording) {
+	t.Helper()
+	blocks := make([]*box.Box, 0, 10)
+	for i := range 10 {
+		blocks = append(blocks, block(float32(i)*200))
+	}
+	tr := tree(el(0, 0, 400, 2000, nil, blocks...))
+	c, list := onCanvas(t)
+	set := &LiveSet{}
+	frame := Frame{Live: set, Composed: true}
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 2000}), Each(&frame))
+	require.Len(t, set.Gaps(), 8, "a slab for each band of 256 the blocks' tops fall in")
+	r := &twod.Recording{}
+	require.True(t, c.KeepAround(from, set.Gaps(), r))
+	set.Keep(c)
+	c.Truncate(from)
+
+	return blocks, c, list, set, r
+}
+
+func TestALongFlowIsCutIntoSlabsKeptByReference(t *testing.T) {
+	_, c, list, set, r := slabbedPage(t)
+
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+
+	assert.Empty(t, list().Vertices, "nothing drawn: every slab by reference")
+	assert.Len(t, list().Refs, 8+9, "the eight slabs and the page's parts round them")
+	blink, move := set.NeedsFrames()
+	assert.False(t, blink)
+	assert.False(t, move, "a slab asks for no frame")
+}
+
+func TestAChangeInAFlowDrawsAgainTheSlabsItLiesInAlone(t *testing.T) {
+	blocks, c, list, set, r := slabbedPage(t)
+	inner := blocks[3].Children[0]
+
+	require.True(t, set.Rebuild([]*box.Box{inner}), "the block lies in the page's flow, in a slab")
+	inner.Style.Background = blue
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+
+	assert.Equal(t, 8, len(list().Vertices), "the slab of band 2 drawn again: the block at 600 and its red one")
+	assert.Len(t, list().Refs, 7+9, "the other seven slabs by reference, and the page's parts")
+	for _, v := range list().Vertices {
+		assert.Equal(t, blue, v.Color, "drawn as the block is now")
+	}
+
+	before := len(list().Vertices)
+	require.True(t, set.Rebuild(nil))
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+	assert.Len(t, list().Vertices, before, "the next frame draws the fresh slab by reference")
+	assert.Len(t, list().Refs, 7+9+8+9)
+}
+
+func TestABlockReachingOverTwoBandsDrawsAgainBothSlabs(t *testing.T) {
+	blocks, c, list, set, r := slabbedPage(t)
+	tall := blocks[1]
+	tall.Size.Y = 300
+	tall.Ink.H = 300
+
+	require.True(t, set.Rebuild([]*box.Box{tall}), "the block lies in the page's flow")
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+
+	assert.Equal(t, 3*8, len(list().Vertices), "bands 0 and 1 drawn again: the blocks at 0, 200 and 400, each two quads")
+	assert.Len(t, list().Refs, 6+9, "the other six slabs by reference, and the page's parts")
+}
+
+func TestABoxOfAFlowNoSlabHoldsIsNoRebuild(t *testing.T) {
+	blocks, _, _, set, _ := slabbedPage(t)
+	page := blocks[0].Parent
+
+	assert.False(t, set.Rebuild([]*box.Box{page}), "the page itself is no chunk")
+	loose := blocks[2]
+	loose.Loose = true
+	assert.False(t, set.Rebuild([]*box.Box{loose}), "a loose box's drawing lies anywhere")
+}

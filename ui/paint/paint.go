@@ -631,19 +631,35 @@ func (p *painter) context(e entry, alpha float32) { p.stack(e, alpha, false) }
 // stack paints e and what stacks with it: everything in it when it is a
 // stacking context, or only its flow when pseudo, the rest having been
 // hoisted into the context around it.
-// inFlow paints e's in-flow children in their passes: their boxes, the
-// borders tables collapse over them, then
-// the floats, each whole, then their text, markers and inline boxes in tree order, and
-// their inline-blocks, each whole, as CSS 2.1's appendix E paints a line's content, then
-// e's and their control marks, then e's and their outlines.
-func (p *painter) inFlow(e entry, l *layers, alpha float32) {
-	p.flowBoxes(e, l, alpha)
+// inFlow paints e's in-flow children in their passes (flowPasses), or, a
+// long flow of a composed paint, in slabs: the passes once a band of the
+// boxes' tops, each a chunk of its own (slab.go), then e's outline over
+// them.
+func (p *painter) inFlow(e entry, l *layers, alpha float32, pseudo bool) {
+	first, last, ok := p.slabbed(e, l)
+	if !ok {
+		p.flowPasses(e, l, alpha, true)
+		return
+	}
+	p.inSlabs(e, l, first, last, alpha, pseudo)
+	p.use(e.clip)
+	p.outline(e, alpha)
+}
+
+// flowPasses paints the in-flow children l holds of e in their passes:
+// their boxes, the borders tables collapse over them, then the floats,
+// each whole, then their text, markers and inline boxes in tree order, and
+// their inline-blocks, each whole, as CSS 2.1's appendix E paints a
+// line's content, then their control marks and their outlines, with e's
+// own among them when own: those of a slab leave e's own to inFlow.
+func (p *painter) flowPasses(e entry, l *layers, alpha float32, own bool) {
+	p.flowBoxes(e, l, alpha, own)
 	for _, c := range l.floats {
 		p.stack(c, alpha, true)
 	}
 	// A control laid out round its parts draws them under its generated
 	// content, as Chrome's shadow tree.
-	if marked(e.b) && parted(e.b) {
+	if own && marked(e.b) && parted(e.b) {
 		p.use(e.clip)
 		p.marks(e, alpha)
 	}
@@ -677,7 +693,7 @@ func (p *painter) inFlow(e entry, l *layers, alpha float32) {
 		case box.AnonymousBlock, box.Viewport, box.ControlPart:
 		}
 	}
-	if marked(e.b) && !parted(e.b) {
+	if own && marked(e.b) && !parted(e.b) {
 		p.use(e.clip)
 		p.marks(e, alpha)
 	}
@@ -687,8 +703,10 @@ func (p *painter) inFlow(e entry, l *layers, alpha float32) {
 			p.marks(c, alpha)
 		}
 	}
-	p.use(e.clip)
-	p.outline(e, alpha)
+	if own {
+		p.use(e.clip)
+		p.outline(e, alpha)
+	}
 	for _, c := range l.flow {
 		if outlined(c.b) && !c.atomic {
 			p.use(c.clip)
@@ -700,14 +718,14 @@ func (p *painter) inFlow(e entry, l *layers, alpha float32) {
 // flowBoxes paints the boxes of e's flow, but inline boxes, painted with
 // their text, and those painted whole with their line, then the borders
 // tables collapse over them.
-func (p *painter) flowBoxes(e entry, l *layers, alpha float32) {
+func (p *painter) flowBoxes(e entry, l *layers, alpha float32, own bool) {
 	for _, c := range l.flow {
 		if c.b.Kind == box.Element && !c.atomic && !inlineBox(c.b) {
 			p.use(c.clip)
 			p.decorate(c, alpha)
 		}
 	}
-	if e.b.Collapsed != nil {
+	if own && e.b.Collapsed != nil {
 		p.use(e.clip)
 		p.collapsedBorders(e, alpha)
 	}
@@ -785,7 +803,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	for _, c := range sortZ(l.negative) {
 		p.context(c, alpha)
 	}
-	p.inFlow(e, l, alpha)
+	p.inFlow(e, l, alpha, pseudo)
 	for _, c := range l.positioned {
 		p.stack(c, alpha, c.pseudo)
 	}

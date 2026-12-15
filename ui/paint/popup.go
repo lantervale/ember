@@ -86,6 +86,9 @@ func (p *painter) place(pp popup) menu {
 		}
 	}
 	vp := p.viewport
+	if p.window != (geom.Rect{}) {
+		vp = p.window
+	}
 	if p.lists {
 		vp = p.listsIn
 	}
