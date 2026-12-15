@@ -754,15 +754,16 @@ func (x *index) indexAbove(sel Selector) {
 // or one of those ids, classes and types. An element none of them names
 // matches none of the selectors.
 type subjects struct {
-	any          bool
-	ids, classes map[string]bool
-	tags         map[dom.Tag]bool
-	names        map[string]bool
+	any                 bool
+	ids, classes, attrs map[string]bool
+	tags                map[dom.Tag]bool
+	names               map[string]bool
 }
 
 // add has s hold what c can be: one of its ids, else one of its classes,
-// else its type; any element when it names none of those, or stands for
-// the rule round it (&).
+// else its type, else an element with its first attribute, else what the
+// subjects of an :is() or a :where() of it can each be; any element when
+// it names none of those, or stands for the rule round it (&).
 func (s *subjects) add(c *Compound) {
 	switch {
 	case s.any:
@@ -779,8 +780,55 @@ func (s *subjects) add(c *Compound) {
 			s.tags = make(map[dom.Tag]bool)
 		}
 		s.tags[c.Tag] = true
+	case len(c.Attrs) > 0 && c.Attrs[0].Name != "class" && c.Attrs[0].Name != "id":
+		s.attrs = addTo(s.attrs, c.Attrs[0].Name)
+	case s.addAlternatives(c):
 	default:
 		s.any = true
+	}
+}
+
+// addAlternatives has s hold what the subjects of an :is() or a :where()
+// of c can be, when each of them names something, and reports whether
+// one did.
+func (s *subjects) addAlternatives(c *Compound) bool {
+	for i := range c.pseudos {
+		p := &c.pseudos[i]
+		if p.kind != pseudoIs && p.kind != pseudoWhere {
+			continue
+		}
+		alternatives := &subjects{}
+		for _, sel := range p.sels {
+			alternatives.add(&sel.Compounds[len(sel.Compounds)-1])
+		}
+		if alternatives.any {
+			continue
+		}
+		s.merge(alternatives)
+		return true
+	}
+	return false
+}
+
+// merge has s hold what o holds too.
+func (s *subjects) merge(o *subjects) {
+	for k := range o.ids {
+		s.ids = addTo(s.ids, k)
+	}
+	for k := range o.classes {
+		s.classes = addTo(s.classes, k)
+	}
+	for k := range o.attrs {
+		s.attrs = addTo(s.attrs, k)
+	}
+	for k := range o.names {
+		s.names = addTo(s.names, k)
+	}
+	for k := range o.tags {
+		if s.tags == nil {
+			s.tags = make(map[dom.Tag]bool)
+		}
+		s.tags[k] = true
 	}
 }
 
@@ -799,6 +847,11 @@ func (s *subjects) holds(e *dom.Node) bool {
 	}
 	if e.Tag() == dom.Unknown && s.names[e.TagName()] {
 		return true
+	}
+	for name := range s.attrs {
+		if _, ok := e.Attr(name); ok {
+			return true
+		}
 	}
 	return slices.ContainsFunc(e.Classes(), func(c string) bool { return s.classes[c] })
 }
