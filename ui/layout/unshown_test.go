@@ -9,8 +9,8 @@ import (
 func TestUnshownDropsOnlyWhatShowsNothing(t *testing.T) {
 	assert.Equal(t, "plain ascii", unshown("plain ascii"))
 	assert.Equal(t, "café", unshown("café"), "text beyond ASCII with nothing to drop stays")
-	assert.Equal(t, "ab", unshown("a​b"), "a zero-width space")
-	assert.Equal(t, "ab", unshown("a­b"), "a soft hyphen")
+	assert.Equal(t, "ab", unshown("a\u200Bb"), "a zero-width space")
+	assert.Equal(t, "ab", unshown("a\u00ADb"), "a soft hyphen")
 	assert.Equal(t, "ab", unshown("a\rb"), "a carriage return")
 }
 
