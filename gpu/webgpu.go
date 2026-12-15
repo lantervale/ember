@@ -79,7 +79,10 @@ type drawUniforms struct {
 	HDR, Exposure float32
 	Masked, Blend float32
 	Targets       uint32
-	_             [3]uint32
+	_             uint32
+	// Offset moves every vertex, in points: where a referred recording is
+	// placed (decision 0286).
+	Offset [2]float32
 	// Round and Radii are the batch's rounded clip (decision 0058): its
 	// rect in points as x, y, w, h, zero w for none, and its top-left,
 	// top-right, bottom-right and bottom-left radii.
@@ -576,14 +579,14 @@ func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2
 	ref := 0
 	for n := range c.Batches {
 		for ref < len(c.Refs) && c.Refs[ref].Batch <= n {
-			r.drawKept(&d, c.Refs[ref].Rec)
+			r.drawKept(&d, c.Refs[ref].Rec, c.Refs[ref].Placement)
 			ref++
 		}
 		d.bind(own)
 		r.drawBatch(&d, &c.Batches[n])
 	}
 	for ; ref < len(c.Refs); ref++ {
-		r.drawKept(&d, c.Refs[ref].Rec)
+		r.drawKept(&d, c.Refs[ref].Rec, c.Refs[ref].Placement)
 	}
 }
 

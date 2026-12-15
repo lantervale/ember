@@ -38,6 +38,9 @@ type drawer struct {
 	bound      *wgpu.BindGroup
 	lightBound bool
 	geometry   geometry
+	// offset is where the batches drawn now are placed: a referred
+	// recording's, nothing for the list's own.
+	offset geom.Vec2
 }
 
 // bind has the pass read g's buffers, when it does not yet.
@@ -123,17 +126,22 @@ func refBatches(c *draw.List) int {
 	return n
 }
 
-// drawKept draws rec from the buffers kept of it.
-func (r *webgpu2D) drawKept(d *drawer, rec *draw.Recording) {
+// drawKept draws rec from the buffers kept of it, placed by p: its
+// vertices moved by the offset uniform, its batches' clips moved and cut
+// before they scissor.
+func (r *webgpu2D) drawKept(d *drawer, rec *draw.Recording, p draw.Placement) {
 	k, ok := r.keptRange(rec)
 	if !ok {
 		return
 	}
 	_, _, batches := rec.Data()
 	d.bind(k.geometry)
+	d.offset = p.Offset
 	for i := range batches {
-		r.drawBatch(d, &batches[i])
+		placed := p.Place(batches[i])
+		r.drawBatch(d, &placed)
 	}
+	d.offset = geom.Vec2{}
 }
 
 // drawBatch draws b with its blend's pipeline, its textures, its uniforms
@@ -164,7 +172,9 @@ func (r *webgpu2D) drawBatch(d *drawer, b *draw.Batch) {
 		d.lightBound = true
 	}
 	g, targets := r.group(*b)
-	*(*drawUniforms)(unsafe.Pointer(&r.slots[at])) = batchUniforms(b, d.target, d.size, sx, d.time, targets)
+	uniforms := batchUniforms(b, d.target, d.size, sx, d.time, targets)
+	uniforms.Offset = [2]float32{d.offset.X, d.offset.Y}
+	*(*drawUniforms)(unsafe.Pointer(&r.slots[at])) = uniforms
 	d.pass.SetBindGroup(0, r.drawGroup, uint32(at)) //nolint:gosec // a slot's offset, within the uniform buffer
 	if g != d.bound {
 		d.pass.SetBindGroup(1, g)

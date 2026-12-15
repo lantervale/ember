@@ -266,3 +266,13 @@ func BenchmarkLongPageHitTest(b *testing.B) {
 		})
 	}
 }
+
+func TestAScrolledBoxThatDoesNotCutHoldsItsChildrenWhereTheScrollDrawsThem(t *testing.T) {
+	far := el(0, 500, 100, 20, bg(red))
+	scrolled := el(0, 0, 100, 50, nil, far)
+	scrolled.Scroll = geom.V2(0, 480)
+
+	bound(scrolled)
+
+	assert.Equal(t, geom.Rect{W: 100, H: 50}, scrolled.Ink, "the child is drawn 20 points down, inside it")
+}

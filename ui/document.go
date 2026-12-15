@@ -447,24 +447,7 @@ func (d *Document) Layout(size geom.Vec2) {
 		d.kept, d.relayout = layout.Retained{}, false
 	} else if d.tree != nil && size == d.laidAt && d.fonts.Scale() == d.laidScale &&
 		dom.Data(d.html).Dirty&(dom.DirtyLayout|dom.DirtyDescendant) == 0 {
-		moved := layout.Refresh(d.tree, d.html) || d.scrolled
-		d.scrolled = false
-		if !moved || d.reanchored(size) {
-			return
-		}
-		d.replay.repaint = true
-		if d.nearing(size) {
-			d.choosePictures(media, false)
-			d.style()
-			d.lay(size)
-			d.requery(size)
-			return
-		}
-		if d.trans.RequeryScroll(d.scrollState) {
-			d.style()
-			d.lay(size)
-			d.requery(size)
-		}
+		d.refresh(size, media)
 		return
 	}
 	d.replay.repaint = true
@@ -779,27 +762,31 @@ func (d *Document) draw(c *twod.Canvas) {
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
 	m := c.Mark()
+	p, placed := d.placement(c)
 	switch {
 	case why != "":
-	case live.Any() && d.replay.inPlace && d.replayAround(c):
-		count(c, replayedAround)
-		d.replay.replayedLast = true
-		d.checkKept(c, m, false)
+	case !placed:
+		why = repaintScrolled
+	case live.Any() && d.replay.inPlace && d.replayAroundAt(c, p):
+		d.replayed(c, m, replayedAround, false)
 		return
 	case live.Any() && d.replay.inPlace && live.Timed():
 		why = repaintLive
 	case live.Any() && d.replay.inPlace && invalidated:
 		why = repaintCanvas
-	case c.Replay(&d.replay.last):
+	case c.ReplayAt(&d.replay.last, p):
 		apart := live.Any() && !d.replay.inPlace
 		if apart {
 			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
-			count(c, replayedLive)
-		} else {
-			count(c, replayed)
 		}
-		d.replay.replayedLast = true
-		d.checkKept(c, m, apart)
+		switch {
+		case d.replay.scrolled:
+			d.replayed(c, m, replayedScrolled, apart)
+		case apart:
+			d.replayed(c, m, replayedLive, apart)
+		default:
+			d.replayed(c, m, replayed, apart)
+		}
 		return
 	default:
 		why = repaintRefused
@@ -808,20 +795,36 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.paintWhole(c, m, size)
 }
 
+// replayed counts a frame replayed as why, and holds it to a whole paint
+// under check.
+func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, apart bool) {
+	count(c, why)
+	d.replay.replayedLast, d.replay.scrolled = true, false
+	d.checkKept(c, m, apart)
+}
+
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
 // the paint to replay.
 func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	live := &d.replay.live
 	apart := !d.replay.inPlace
 	d.paintBegins()
+	k := &d.replay.chunk
+	*k = scrollChunk{}
+	if d.chunked() {
+		*k = scrollChunk{at: d.snappedScroll(), ahead: size, built: true}
+	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Apart: apart, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running}
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Ahead: k.ahead}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m, apart)
+	if k.built {
+		d.cutBuilt(c, m)
+	}
 	d.paintApart(c, apart)
 	d.replay.inPlace = live.Covered()
-	d.replay.replayedLast = false
+	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
 }
 
@@ -991,4 +994,39 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 	d.lay(size)
 	d.requery(size)
 	return true
+}
+
+// refresh is Layout for a frame in which no node is dirty and the
+// viewport is the same: the scroll offsets are brought up to date, and
+// what moved decides the frame's drawing. A frame in which the viewport
+// alone scrolled places the chunk again (decision 0286); any other move
+// paints again, and one that brings new pictures or a scroll-driven
+// query into view lays the page out again.
+func (d *Document) refresh(size geom.Vec2, media css.Media) {
+	moved, _ := layout.Refresh(d.tree, d.html)
+	viewportScrolled, shifted := layout.Settle(d.tree)
+	moved = moved || d.scrolled || viewportScrolled || shifted
+	d.scrolled = false
+	if !moved || d.reanchored(size) {
+		return
+	}
+	if viewportScrolled && !shifted && d.chunked() {
+		d.replay.scrolled = true
+	} else {
+		d.replay.repaint = true
+	}
+	if d.nearing(size) {
+		d.replay.repaint = true
+		d.choosePictures(media, false)
+		d.style()
+		d.lay(size)
+		d.requery(size)
+		return
+	}
+	if d.trans.RequeryScroll(d.scrollState) {
+		d.replay.repaint = true
+		d.style()
+		d.lay(size)
+		d.requery(size)
+	}
 }

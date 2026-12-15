@@ -11,7 +11,8 @@ import (
 // List's batch number Batch, by the GPU from the buffers it keeps of Rec
 // (decision 0286). A List's Refs are in the order they were drawn.
 type Ref struct {
-	Rec *Recording
+	Rec       *Recording
+	Placement Placement
 	// Batch is how many of the List's own batches are drawn before Rec,
 	// Vertices and Indices how many of its vertices and indices were
 	// drawn by then.
@@ -20,8 +21,8 @@ type Ref struct {
 
 // refer draws r by reference, and seals the open batch: what is drawn
 // next starts a batch of its own, after r.
-func (c *List) refer(r *Recording) {
-	ref := Ref{Rec: r, Batch: len(c.Batches), Vertices: len(c.Vertices), Indices: len(c.Indices)}
+func (c *List) refer(r *Recording, p Placement) {
+	ref := Ref{Rec: r, Placement: p, Batch: len(c.Batches), Vertices: len(c.Vertices), Indices: len(c.Indices)}
 	c.Refs = append(c.Refs, ref)
 	c.sealed = len(c.Batches)
 }
@@ -61,7 +62,7 @@ func (c *List) Inline() {
 	for _, ref := range c.Refs {
 		flat.copyOwn(c, v, ref.Vertices, i, ref.Indices, b, ref.Batch)
 		v, i, b = ref.Vertices, ref.Indices, ref.Batch
-		flat.copyRecording(ref.Rec)
+		flat.copyRecording(ref.Rec, ref.Placement)
 	}
 	flat.copyOwn(c, v, len(c.Vertices), i, len(c.Indices), b, len(c.Batches))
 	clear(c.Refs)
@@ -115,15 +116,18 @@ func (c *List) extend(b Batch) {
 	open.Count += b.Count
 }
 
-// copyRecording appends r's drawing, its first batch merged into c's
-// open one where drawing it would have.
-func (c *List) copyRecording(r *Recording) {
+// copyRecording appends r's drawing placed by p, its first batch merged
+// into c's open one where drawing it would have.
+func (c *List) copyRecording(r *Recording, p Placement) {
 	base, at := vertexIndex(len(c.Vertices)), len(c.Indices)
-	c.Vertices = append(c.Vertices, r.vertices...)
+	for _, v := range r.vertices {
+		c.Vertices = append(c.Vertices, p.vertex(v))
+	}
 	for _, i := range r.indices {
 		c.Indices = append(c.Indices, i+base)
 	}
 	for k, b := range r.batches {
+		b = p.Place(b)
 		b.First += at
 		if k == 0 && c.merges(b) {
 			c.extend(b)
@@ -166,7 +170,7 @@ func (c *List) triangles(from, to Mark) []triangle {
 	first := max(from.batches-1, 0)
 	for n := first; n < to.batches; n++ {
 		for ref < to.refs && c.Refs[ref].Batch <= n {
-			out = c.Refs[ref].Rec.triangles(out)
+			out = c.Refs[ref].Rec.triangles(out, c.Refs[ref].Placement)
 			ref++
 		}
 		b := c.Batches[n]
@@ -176,16 +180,20 @@ func (c *List) triangles(from, to Mark) []triangle {
 		}
 	}
 	for ; ref < to.refs; ref++ {
-		out = c.Refs[ref].Rec.triangles(out)
+		out = c.Refs[ref].Rec.triangles(out, c.Refs[ref].Placement)
 	}
 	return out
 }
 
-// triangles appends r's triangles to out.
-func (r *Recording) triangles(out []triangle) []triangle {
+// triangles appends r's triangles, placed by p, to out.
+func (r *Recording) triangles(out []triangle, p Placement) []triangle {
 	for _, b := range r.batches {
 		for i := b.First; i+3 <= b.First+b.Count; i += 3 {
-			out = append(out, trianglesOf(r.vertices, r.indices[i:i+3], b))
+			t := trianglesOf(r.vertices, r.indices[i:i+3], p.Place(b))
+			for k := range t.v {
+				t.v[k] = p.vertex(t.v[k])
+			}
+			out = append(out, t)
 		}
 	}
 	return out
