@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/shape"
@@ -372,6 +373,14 @@ type glyphKey struct {
 type Font struct {
 	Atlas   *image.Alpha
 	version uint64
+	// hits and misses count the glyphs asked for that were in the atlas and were not;
+	// refused those an atlas full could not take (Face.Stats).
+	hits, misses, refused uint64
+	// added are the rectangles of the atlas the glyphs drawn since the
+	// GPU last took it (Uploaded) fill, and regrown whether the atlas
+	// is a new picture since then (place), which the GPU takes whole.
+	added   []image.Rectangle
+	regrown bool
 	glyphs  map[glyphKey]glyph
 	// ascii holds the ASCII glyphs at every phase, looked up without a
 	// map, as most text is ASCII.
@@ -463,6 +472,48 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 	return out, nil
 }
 
+// Stats is what the face's fonts hold as a cache (caches.Cache): one entry a size drawn
+// at, the bytes of their atlases, the glyphs asked for in them and not, and those an
+// atlas full refused.
+func (f *Face) Stats() caches.Stats {
+	out := caches.Stats{Name: "glyph atlas", Owner: f.name}
+	for _, fnt := range f.fonts() {
+		out.Entries++
+		out.Bytes += len(fnt.Atlas.Pix)
+		out.Hits += fnt.hits
+		out.Misses += fnt.misses
+		out.Drops += fnt.refused
+	}
+
+	return out
+}
+
+// Empty drops the face's fonts: the next text drawn in a size makes its font and atlas
+// anew, rasterizing the same glyphs; whoever holds a font dropped draws on with it.
+func (f *Face) Empty() {
+	f.sizes = map[float32]*Font{}
+	f.exactSizes, f.pixelSizes, f.strokes = nil, nil, nil
+}
+
+// fonts is every font the face holds.
+func (f *Face) fonts() []*Font {
+	var out []*Font
+	for _, fnt := range f.sizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.exactSizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.pixelSizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.strokes {
+		out = append(out, fnt)
+	}
+
+	return out
+}
+
 func nextPow2(v int) int {
 	p := 64
 	for p < v {
@@ -470,6 +521,14 @@ func nextPow2(v int) int {
 	}
 	return p
 }
+
+// Changes are what the GPU has to take of the atlas since Uploaded was
+// last called: the rectangles the new glyphs fill, or the whole atlas
+// when it grew into a new picture.
+func (f *Font) Changes() ([]image.Rectangle, bool) { return f.added, f.regrown }
+
+// Uploaded tells the font the GPU has its atlas as it is now.
+func (f *Font) Uploaded() { f.added, f.regrown = f.added[:0], false }
 
 // Version changes whenever a glyph is added to the atlas, so the GPU knows
 // to upload it again.
@@ -543,12 +602,15 @@ func (f *Font) glyphAt(r rune, phase int) glyph {
 	listed := r >= 0 && r < 128 && phase < phases
 	if listed {
 		if g := f.ascii[int(r)*phases+phase]; g.ready {
+			f.hits++
 			return g
 		}
 	} else if g, ok := f.glyphs[glyphKey{r, phase}]; ok {
+		f.hits++
 		return g
 	}
 
+	f.misses++
 	g := f.raster(r, phase)
 	g.ready = true
 	if listed {
@@ -609,6 +671,7 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 	if ok && !dr.Empty() {
 		dst, room := f.place(dr.Dx()+2, dr.Dy()+2)
 		if !room {
+			f.refused++
 			return g
 		}
 		draw.Draw(f.Atlas, dst.Inset(1), mask, mp, draw.Src)
@@ -620,6 +683,7 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 		case exact:
 		}
 		f.version++
+		f.added = append(f.added, dst)
 		g.offset = geom.V2(float32(dr.Min.X-1), float32(dr.Min.Y-1)).Scale(1.0 / oversample)
 		g.size = geom.V2(float32(dst.Dx()), float32(dst.Dy())).Scale(1.0 / oversample)
 		g.rect = dst
@@ -684,6 +748,7 @@ func (f *Font) place(w, h int) (image.Rectangle, bool) {
 		grown := image.NewAlpha(image.Rect(0, 0, f.Atlas.Rect.Dx(), min(f.Atlas.Rect.Dy()*2, MaxAtlasSide)))
 		draw.Draw(grown, f.Atlas.Rect, f.Atlas, image.Point{}, draw.Src)
 		f.Atlas = grown
+		f.regrown = true
 	}
 	at := image.Rect(f.penX+1, f.penY+1, f.penX+1+w, f.penY+1+h)
 	f.penX += w + 2

@@ -262,6 +262,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0287 | [A window on demand sleeps until something asks for a frame](0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md) | core |
 | 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
 | 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
+| 0291 | [Every cache is listed, measured and emptied through one registry](0291-every-cache-is-listed-measured-and-emptied.md) | api |
 
 ## Writing one
 

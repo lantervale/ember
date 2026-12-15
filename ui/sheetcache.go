@@ -4,6 +4,7 @@ import (
 	"container/list"
 	"sync"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/ui/css"
 )
 
@@ -16,7 +17,15 @@ const DefaultKeptSheets = 16 << 20
 // on another page of its site or the same page loaded again, is not
 // parsed twice. A parsed sheet is read-only (its index is built once),
 // so Documents share one.
-var parsedSheets = newSheetCache(DefaultKeptSheets) //nolint:gochecknoglobals // shared by every Document, see above
+var parsedSheets = sharedSheetCache() //nolint:gochecknoglobals // shared by every Document, see above
+
+// sharedSheetCache is the parsed sheets every Document shares, listed in caches.Shared.
+func sharedSheetCache() *sheetCache {
+	c := newSheetCache(DefaultKeptSheets)
+	caches.Shared.Add(c)
+
+	return c
+}
 
 // KeepParsedSheets sets how much stylesheet text the parsed sheets kept
 // for every Document may hold, DefaultKeptSheets until it is called:
@@ -58,6 +67,9 @@ type sheetCache struct {
 	held    int
 	entries map[sheetKey]*list.Element
 	order   *list.List
+	// hits and misses count the sheets asked for that were held and were not, drops
+	// those that left over the limit.
+	hits, misses, drops uint64
 }
 
 func newSheetCache(limit int) *sheetCache {
@@ -82,8 +94,10 @@ func (c *sheetCache) get(key sheetKey) (*css.Sheet, []css.Warning, bool) {
 	defer c.mu.Unlock()
 	e, ok := c.entries[key]
 	if !ok {
+		c.misses++
 		return nil, nil, false
 	}
+	c.hits++
 	c.order.MoveToFront(e)
 	kept, _ := e.Value.(*parsedSheet)
 
@@ -128,7 +142,26 @@ func (c *sheetCache) evict() {
 		c.order.Remove(last)
 		delete(c.entries, kept.key)
 		c.held -= len(kept.key.text)
+		c.drops++
 	}
+}
+
+// Stats is what the cache holds and did (caches.Cache): the limit is bytes of text.
+func (c *sheetCache) Stats() caches.Stats {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return caches.Stats{Name: "parsed sheets", Entries: len(c.entries), Bytes: c.held, Limit: c.limit, LimitBytes: true,
+		Hits: c.hits, Misses: c.misses, Drops: c.drops}
+}
+
+// Empty drops every sheet kept and starts the counts over: a sheet brought again is
+// parsed again, to the same rules.
+func (c *sheetCache) Empty() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries, c.order, c.held = map[sheetKey]*list.Element{}, list.New(), 0
+	c.hits, c.misses, c.drops = 0, 0, 0
 }
 
 // size is how many sheets the cache holds, and how much text.

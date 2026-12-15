@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/css"
@@ -79,6 +80,8 @@ type pageFonts struct {
 	drawn   map[*fonts.Face]*draw.Face
 	chained map[*fonts.Chain]*twod.Face
 	gen     uint64
+	// kept lists each drawn face's glyph atlas: the Document's caches.
+	kept *caches.Registry
 }
 
 // landedFont is a font back from its fetch, read off the frame, or why
@@ -512,6 +515,9 @@ func (p *pageFonts) drawFace(c *fonts.Face) *draw.Face {
 		p.drawn = map[*fonts.Face]*draw.Face{}
 	}
 	p.drawn[c] = df
+	if df != nil && p.kept != nil {
+		p.kept.Add(df)
+	}
 	return df
 }
 
