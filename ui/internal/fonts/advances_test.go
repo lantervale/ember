@@ -42,7 +42,7 @@ func TestTheAdvancesKeptLeaveWhenAFaceArrives(t *testing.T) {
 
 func TestTheAdvancesKeptAreBoundedTheOlderHalfLeavingFirst(t *testing.T) {
 	var a advances
-	a.limit = 2
+	a.limit = 2 * (measureCost + 1) * 2
 	key := func(text string) advanceKey { return advanceKey{text: text} }
 
 	a.put(key("a"), measured{width: 1})
@@ -57,4 +57,14 @@ func TestTheAdvancesKeptAreBoundedTheOlderHalfLeavingFirst(t *testing.T) {
 	assert.True(t, stillA, "and so moved to the newer, which outlived the turn")
 	assert.False(t, hasB, "the older half left with its turn")
 	assert.LessOrEqual(t, a.kept(), 4)
+}
+
+func TestASetKeepsNoMeasureWhenToldToKeepNone(t *testing.T) {
+	s := Builtin()
+	f := style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
+
+	s.KeepMeasured(0)
+	s.Advance(f, "office")
+
+	assert.Equal(t, 0, s.advances.kept())
 }

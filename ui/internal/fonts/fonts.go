@@ -410,7 +410,7 @@ func (s *Set) advanceIn(f style.Font, text, before, after string, own part) floa
 	if !shape.JoinsAcross(before, after) {
 		before, after = "", ""
 	}
-	key := advanceKeyOf(f, text, before, after, own)
+	key := s.advances.keyOf(f, text, before, after, own)
 	if m, ok := s.advances.get(key); ok {
 		s.counted += m.counted
 		return m.width
