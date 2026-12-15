@@ -1,10 +1,12 @@
 package paint //nolint:testpackage // white-box: builds box trees by hand and reads the painter's own state
 
 import (
+	"math"
 	"testing"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,38 +31,76 @@ func pxl(v float32) style.Length { return style.Length{Kind: style.Fixed, Px: v}
 func TestStopsArePlacedAsCSSPlacesThem(t *testing.T) {
 	at := func(g *style.Gradient, span float32) []float32 {
 		var u []float32
-		for _, s := range gradientSamples(g, span) {
-			if len(u) == 0 || s.u != u[len(u)-1] {
-				u = append(u, s.u)
-			}
+		for _, s := range placedStops(g, span) {
+			u = append(u, s.at)
 		}
 		return u
 	}
 	g := &style.Gradient{Stops: stops(red, blue, white)}
-	s := gradientSamples(g, 200)
-	assert.Equal(t, float32(0), s[0].u, "the first at the start")
-	assert.Equal(t, float32(200), s[len(s)-1].u, "the last at the end")
-	assert.Contains(t, at(g, 200), float32(100), "the middle one halfway")
+	assert.Equal(t, []float32{0, 100, 200}, at(g, 200),
+		"the first at the start, the last at the end, the middle one halfway")
 
 	g = &style.Gradient{Stops: stops(red, pct(50), blue, pxl(40), white)}
-	s = gradientSamples(g, 200)
-	assert.Equal(t, float32(100), s[0].u)
-	assert.Equal(t, float32(100), s[1].u, "a stop placed before another stands with it")
-	assert.Equal(t, float32(200), s[len(s)-1].u)
+	assert.Equal(t, []float32{100, 100, 200}, at(g, 200), "a stop placed before another stands with it")
+
+	g = &style.Gradient{Stops: stops(red, pct(25), blue)}
+	assert.Equal(t, []float32{50, 200}, at(g, 200), "a percentage is of the line")
 
 	g = &style.Gradient{Stops: stops(red, pxl(20), blue, white, black, pxl(80))}
-	u := at(g, 200)
-	assert.Contains(t, u, float32(40), "unplaced stops share the room between placed ones")
-	assert.Contains(t, u, float32(60))
+	assert.Equal(t, []float32{20, 40, 60, 80}, at(g, 200), "unplaced stops share the room between placed ones")
 }
 
-func TestAGradientBlendsInEncodedSRGBAsChromeDoes(t *testing.T) {
+// The ramp holds the gradient's colours from the start of its line to its
+// end, a texel a pixel, blended in encoded sRGB as Chrome blends them.
+func TestARampBlendsInEncodedSRGBAsChromeDoes(t *testing.T) {
 	g := &style.Gradient{Stops: stops(black, white)}
-	s := gradientSamples(g, 120)
-	mid := s[len(s)/2]
-	require.InDelta(t, 60, mid.u, 0.01)
-	e := decoded(mid.rgba).SRGB()
-	assert.InDelta(t, 0.5, e[0], 0.01, "half way is encoded 0.5, as Chrome's, not linear light's 0.735")
+	ramp := drawRamp(placedStops(g, 120), 120, 121)
+	img := ramp.Image
+	assert.Equal(t, 121, img.Bounds().Dx())
+	assert.True(t, ramp.Encoded(), "filtered as stored, in encoded sRGB")
+	r, _, _, a := img.At(60, 0).RGBA()
+	assert.InDelta(t, 128, r>>8, 1, "half way is encoded 0.5, as Chrome's, not linear light's 0.735")
+	assert.Equal(t, uint32(0xffff), a)
+	r, _, _, _ = img.At(0, 0).RGBA()
+	assert.Equal(t, uint32(0), r, "the first texel is the start")
+	r, _, _, _ = img.At(120, 0).RGBA()
+	assert.Equal(t, uint32(0xffff), r, "the last the end")
+}
+
+// A hard stop turns from one texel to the next; a stop's alpha is
+// premultiplied in the ramp.
+func TestARampTurnsAtAHardStopWithinOneTexel(t *testing.T) {
+	g := &style.Gradient{Stops: stops(blue, pct(50), red, pct(50))}
+	img := drawRamp(placedStops(g, 100), 100, 101).Image
+	_, _, b, _ := img.At(49, 0).RGBA()
+	assert.Equal(t, uint32(0xffff), b, "blue up to the stop")
+	r, _, _, _ := img.At(51, 0).RGBA()
+	assert.Equal(t, uint32(0xffff), r, "red past it")
+
+	gone := color.Color{R: 1, A: 0}
+	g = &style.Gradient{Stops: stops(red, gone)}
+	img = drawRamp(placedStops(g, 100), 100, 101).Image
+	r, _, _, a := img.At(50, 0).RGBA()
+	assert.InDelta(t, 128, a>>8, 1)
+	assert.InDelta(t, 128, r>>8, 1, "red at half alpha, premultiplied")
+}
+
+// Ramps are shared by their stops, placed on a unit line, and their
+// width, so a gradient drawn again reads the texture the GPU holds.
+func TestRampsAreSharedByTheirStopsAndWidth(t *testing.T) {
+	g := &style.Gradient{Stops: stops(red, blue)}
+	a := ramps.ramp(placedStops(g, 100), 100, 64)
+	b := ramps.ramp(placedStops(g, 200), 200, 64)
+	require.Same(t, a, b, "the same stops on a line twice as long: the same ramp")
+	c := ramps.ramp(placedStops(g, 100), 100, 128)
+	assert.NotSame(t, a, c, "another width is another ramp")
+	g = &style.Gradient{Stops: stops(red, pct(50), blue)}
+	d := ramps.ramp(placedStops(g, 100), 100, 64)
+	assert.NotSame(t, a, d, "other stops too")
+
+	assert.Equal(t, 2, rampWidth(0.5), "two texels at least")
+	assert.Equal(t, 300, rampWidth(299.5), "a texel a pixel")
+	assert.Equal(t, maxRampWidth, rampWidth(1e6), "up to the cap")
 }
 
 func TestACornersLineIsSquareToTheOtherDiagonal(t *testing.T) {
@@ -76,31 +116,61 @@ func TestACornersLineIsSquareToTheOtherDiagonal(t *testing.T) {
 
 func TestAGradientFillsItsRoundedPaddingBoxAndNothingOutside(t *testing.T) {
 	r := newRecorder()
-	p := &painter{s: r, base: geom.Identity2D()}
+	p := &painter{s: r, base: geom.Identity2D(), scale: 2}
 	area := geom.Rect{X: 10, Y: 20, W: 100, H: 60}
-	p.gradient(area, radii{12, 12, 12, 12}, &style.Gradient{Angle: 90, Stops: stops(red, blue)}, 1)
+	p.gradient(area, radii{12, 12, 12, 12}, &style.Gradient{Angle: 90, Stops: stops(red, blue)}, 0.5)
 	require.Len(t, r.ops, 3)
 	clip := r.ops[0]
-	assert.Equal(t, "push-round", clip.Kind, "the box's curve clips the bands, anti-aliased")
+	assert.Equal(t, "push-round", clip.Kind, "the box's curve clips the quad, anti-aliased")
 	assert.Equal(t, area, clip.Rect)
 	assert.Equal(t, [4]float32{12, 12, 12, 12}, clip.Radii)
 	assert.Equal(t, "pop", r.ops[2].Kind)
 	o := r.ops[1]
-	assert.Equal(t, area, o.Rect, "the mesh spans the box")
-	for _, q := range o.Points {
-		assert.True(t, q.X >= area.X-0.01 && q.X <= area.X+area.W+0.01 && q.Y >= area.Y-0.01 && q.Y <= area.Y+area.H+0.01,
-			"%v inside the box", q)
-	}
-	for i, q := range o.Points {
-		switch {
-		case q.X <= area.X+0.01:
-			assert.InDeltaSlice(t, []float32{red.R, red.G, red.B, red.A},
-				[]float32{o.Colors[i].R, o.Colors[i].G, o.Colors[i].B, o.Colors[i].A}, 1e-6, "the start is the first stop")
-		case q.X >= area.X+area.W-0.01:
-			assert.InDeltaSlice(t, []float32{blue.R, blue.G, blue.B, blue.A},
-				[]float32{o.Colors[i].R, o.Colors[i].G, o.Colors[i].B, o.Colors[i].A}, 1e-6, "the end the last")
-		}
-	}
+	assert.Equal(t, "gradient", o.Kind, "one quad")
+	assert.Equal(t, area, o.Rect, "spanning the box")
+	assert.Equal(t, draw.KindGradientLinear, o.GradientKind)
+	assert.InDelta(t, 0.5, o.Color.A, 1e-6, "faded by the alpha")
+	along := func(u, v float32) float32 { return u*o.Shape.X + v*o.Shape.Y }
+	assert.InDelta(t, 0, along(o.UVs[0], o.UVs[1]), 1e-6, "the left edge is the start of the line")
+	assert.InDelta(t, 1, along(o.UVs[2], o.UVs[3]), 1e-6, "the right edge its end")
+	assert.Equal(t, float32(200), o.Extra, "a texel a device pixel of the line")
+	require.NotNil(t, o.Tex)
+	assert.Equal(t, 200, o.Tex.Image.Bounds().Dx())
+}
+
+// A radial gradient is one quad round its centre, its line the
+// horizontal radius out to the farthest corner; a conic one a quad round
+// its centre turning from its angle.
+func TestRadialAndConicGradientsAreOneQuadRoundTheirCentre(t *testing.T) {
+	r := newRecorder()
+	p := &painter{s: r, base: geom.Identity2D(), scale: 1}
+	area := geom.Rect{X: 10, Y: 20, W: 100, H: 60}
+	centre := style.BackgroundPosition{X: pct(50), Y: pct(50)}
+	p.gradient(area, radii{}, &style.Gradient{Kind: style.RadialGradient, At: centre, Circle: true,
+		Size: style.ClosestSide, Stops: stops(red, blue)}, 1)
+	require.Len(t, r.ops, 3)
+	assert.Equal(t, "push", r.ops[0].Kind, "the box clips the quad")
+	o := r.ops[1]
+	assert.Equal(t, "gradient", o.Kind)
+	assert.Equal(t, draw.KindGradientRadial, o.GradientKind)
+	assert.Equal(t, grow(area, 1), o.Rect, "a point past the box, for a turned clip to smooth its edges")
+	assert.Equal(t, [4]float32{-51, -31, 51, 31}, o.UVs, "the corners round the centre")
+	assert.InDelta(t, 1.0/30, o.Shape.X, 1e-6, "the circle's radius is the closest side")
+	assert.InDelta(t, 1.0/30, o.Shape.Y, 1e-6)
+	reach := float32(math.Hypot(50, 30)) / 30
+	assert.InDelta(t, 1/reach, o.Shape.Z, 1e-6, "the ramp reaches the farthest corner")
+	assert.Equal(t, float32(math.Ceil(float64(30*reach))), o.Extra, "a texel a pixel of the line to it")
+
+	r = newRecorder()
+	p = &painter{s: r, base: geom.Identity2D(), scale: 1}
+	p.gradient(area, radii{}, &style.Gradient{Kind: style.ConicGradient, At: centre, Angle: 90,
+		Stops: stops(red, blue)}, 1)
+	require.Len(t, r.ops, 3)
+	o = r.ops[1]
+	assert.Equal(t, draw.KindGradientConic, o.GradientKind)
+	assert.Equal(t, [4]float32{-51, -31, 51, 31}, o.UVs)
+	assert.InDelta(t, math.Pi/2, o.Shape.X, 1e-6, "the from angle in radians")
+	assert.Equal(t, float32(math.Ceil(2*math.Pi*math.Hypot(50, 30))), o.Extra, "a texel a pixel of the farthest turn")
 }
 
 func TestATurnedGradientReachesPastItsBoxForItsClipToCut(t *testing.T) {
@@ -115,8 +185,9 @@ func TestATurnedGradientReachesPastItsBoxForItsClipToCut(t *testing.T) {
 	require.Len(t, r.ops, 3)
 	assert.Equal(t, "push", r.ops[0].Kind, "its box clips it, turned with it")
 	assert.Equal(t, area, r.ops[0].Rect)
-	assert.Equal(t, past, r.ops[1].Rect, "the bands reach a point past the box")
+	assert.Equal(t, past, r.ops[1].Rect, "the quad reaches a point past the box")
 	assert.Equal(t, area, r.ops[1].Clip)
+	assert.Equal(t, "gradient", r.ops[1].Kind)
 
 	r = newRecorder()
 	r.xf = turn

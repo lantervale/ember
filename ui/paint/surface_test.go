@@ -38,6 +38,11 @@ type op struct {
 	// region of it.
 	Tex *twod.Texture
 	UV  geom.Rect
+	// UVs, GradientKind, Shape and Extra are a gradient quad's.
+	UVs          [4]float32
+	GradientKind int
+	Shape        geom.Vec3
+	Extra        float32
 }
 
 func (o op) String() string {
@@ -109,7 +114,7 @@ func (r *recorder) TrianglesColored(points []geom.Vec2, colors []color.Color, in
 	for i, c := range colors {
 		alpha[i] = c.A
 	}
-	r.add(op{Kind: "gradient", Rect: geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}, Color: colors[0],
+	r.add(op{Kind: "mesh", Rect: geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}, Color: colors[0],
 		Width:  float32(len(indices) / 3),
 		Points: append([]geom.Vec2(nil), points...), Colors: append([]color.Color(nil), colors...), Alpha: alpha})
 }
@@ -124,6 +129,17 @@ func (r *recorder) Image(b geom.Rect, tex *twod.Texture, uv geom.Rect, tint colo
 }
 func (r *recorder) SmoothImage(b geom.Rect, tex *twod.Texture, uv geom.Rect, tint color.Color) {
 	r.Image(b, tex, uv, tint)
+}
+func (r *recorder) GradientRamp(
+	b geom.Rect,
+	uv [4]float32,
+	ramp *twod.Texture,
+	kind int,
+	shape geom.Vec3,
+	width float32,
+	tint color.Color,
+) {
+	r.add(op{Kind: "gradient", Rect: b, Color: tint, Tex: ramp, UVs: uv, GradientKind: kind, Shape: shape, Extra: width})
 }
 func (r *recorder) NinePatch(b geom.Rect, tex *twod.Texture, left, _, _, _ float32, tint color.Color) {
 	r.add(op{Kind: "nine", Rect: b, Width: left, Color: tint, Tex: tex})
@@ -167,7 +183,7 @@ func (r *recorder) sides() []op {
 	var ends []geom.Rect
 	for _, o := range r.ops {
 		switch o.Kind {
-		case "gradient":
+		case "mesh":
 			ends = append(ends, o.Rect)
 		case "triangles":
 			for _, e := range ends {

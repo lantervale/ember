@@ -1,0 +1,198 @@
+package paint
+
+import (
+	"encoding/binary"
+	"image"
+	"math"
+	"sync"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+// A gradient is drawn as one quad reading a ramp: a picture one texel
+// high of the gradient's colours from the start of its line to its end
+// (decision 0291), blended between stops in encoded sRGB, premultiplied,
+// as Chrome blends them, and filtered as stored (twod.Encoded), so the
+// GPU blends two texels the same way. The ramp is a texel a device pixel
+// of the line, so a hard stop turns within one pixel, as Chrome's edge
+// does; ramps are shared by their stops, their placing and their width.
+
+// maxRampWidth bounds a ramp's texels: a longer line reads a texel
+// more than a pixel long, a hard stop softening with it.
+const maxRampWidth = 4096
+
+// placed is a stop placed on the gradient line: at from its start, its
+// colour in encoded sRGB, premultiplied.
+type placed struct {
+	at   float32
+	rgba [4]float32
+}
+
+// placedStops are g's stops on a line span long, placed as CSS places
+// them: a stop before an earlier one stands with it, and the unplaced
+// ones share the room between the placed ones round them.
+func placedStops(g *style.Gradient, span float32) []placed {
+	n := len(g.Stops)
+	at := make([]float32, n)
+	set := make([]bool, n)
+	most := float32(math.Inf(-1))
+	for i, s := range g.Stops {
+		switch {
+		case s.Placed:
+			at[i], set[i] = s.At.At(span), true
+		case i == 0:
+			at[i], set[i] = 0, true
+		case i == n-1:
+			at[i], set[i] = span, true
+		}
+		if set[i] {
+			at[i] = max(at[i], most)
+			most = at[i]
+		}
+	}
+	for i := 0; i < n; i++ {
+		if set[i] {
+			continue
+		}
+		j := i
+		for !set[j] {
+			j++
+		}
+		from, to := at[i-1], at[j]
+		for k := i; k < j; k++ {
+			at[k] = from + (to-from)*float32(k-i+1)/float32(j-i+1)
+		}
+		i = j
+	}
+	out := make([]placed, n)
+	for i, s := range g.Stops {
+		out[i] = placed{at: at[i], rgba: encoded(s.Color)}
+	}
+
+	return out
+}
+
+// colourAt is the gradient's colour at u along its line: the first stop's
+// before it, the last's after it, blended between two stops, the later of
+// two standing together winning past them.
+func colourAt(stops []placed, u float32) [4]float32 {
+	if u <= stops[0].at {
+		return stops[0].rgba
+	}
+	for i := 1; i < len(stops); i++ {
+		a, b := stops[i-1], stops[i]
+		if u > b.at {
+			continue
+		}
+		if b.at <= a.at {
+			return b.rgba
+		}
+
+		return mix(a.rgba, b.rgba, (u-a.at)/(b.at-a.at))
+	}
+
+	return stops[len(stops)-1].rgba
+}
+
+func mix(a, b [4]float32, t float32) [4]float32 {
+	for i := range a {
+		a[i] += (b[i] - a[i]) * t
+	}
+
+	return a
+}
+
+// rampWidth is the texels of a ramp for a line px device pixels long:
+// one a pixel, two at least.
+func rampWidth(px float32) int {
+	return int(min(max(math.Ceil(float64(px)), 2), maxRampWidth))
+}
+
+// rampKey tells one ramp from another: its stops placed on a ramp of
+// length 1, and its width.
+type rampKey struct {
+	stops string
+	width int
+}
+
+func rampKeyOf(stops []placed, length float32, width int) rampKey {
+	var b []byte
+	for _, s := range stops {
+		b = binary.LittleEndian.AppendUint32(b, math.Float32bits(s.at/length))
+		for _, v := range s.rgba {
+			b = binary.LittleEndian.AppendUint32(b, math.Float32bits(v))
+		}
+	}
+
+	return rampKey{stops: string(b), width: width}
+}
+
+// ramps are the ramps drawn so far, shared by every paint and let go all
+// at once past rampCap, which the GPU follows (decision 0100).
+type rampCache struct {
+	mu      sync.Mutex
+	entries map[rampKey]*twod.Texture
+}
+
+const rampCap = 512
+
+//nolint:gochecknoglobals // one ramp per gradient, whichever Document draws it
+var ramps rampCache
+
+// ramp is the ramp of stops, length long and width texels wide, made
+// once.
+func (c *rampCache) ramp(stops []placed, length float32, width int) *twod.Texture {
+	key := rampKeyOf(stops, length, width)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if tex, ok := c.entries[key]; ok {
+		return tex
+	}
+	if c.entries == nil || len(c.entries) >= rampCap {
+		c.entries = map[rampKey]*twod.Texture{}
+	}
+	tex := drawRamp(stops, length, width)
+	c.entries[key] = tex
+
+	return tex
+}
+
+// drawRamp is the ramp's picture: texel i the colour at i/(width-1) of
+// its length, the first texel its start, the last its end.
+func drawRamp(stops []placed, length float32, width int) *twod.Texture {
+	img := image.NewRGBA(image.Rect(0, 0, width, 1))
+	for i := range width {
+		u := length * float32(i) / float32(width-1)
+		c := colourAt(stops, u)
+		for k, v := range c {
+			img.Pix[i*4+k] = uint8(math.Round(float64(min(max(v, 0), 1)) * 255))
+		}
+	}
+
+	return twod.NewTexture(img, twod.Encoded())
+}
+
+// rampOf is g's ramp, its stops placed on a line of line, the ramp
+// length long from the line's start (past the line for a radial
+// gradient, to the farthest corner) and a texel a device pixel of px,
+// and its width.
+func (p *painter) rampOf(g *style.Gradient, line, length, px float32) (*twod.Texture, float32) {
+	width := rampWidth(px * max(p.scale, 1))
+	tex := ramps.ramp(placedStops(g, line), length, width)
+
+	return tex, float32(width)
+}
+
+// cornerReach is how far the farthest corner of area lies from c, in
+// units of the radii rx across and ry down.
+func cornerReach(area geom.Rect, c geom.Vec2, rx, ry float32) float32 {
+	reach := float32(0)
+	for _, q := range cornersOf(area) {
+		d := q.Sub(c)
+		reach = max(reach, float32(math.Hypot(float64(d.X/rx), float64(d.Y/ry))))
+	}
+
+	return max(reach, 1e-3)
+}
