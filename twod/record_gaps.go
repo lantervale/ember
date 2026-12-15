@@ -11,6 +11,7 @@ type Gap struct{ From, To Mark }
 // in drawing order, and reports whether ReplayAround can draw it again.
 func (u *Canvas) KeepAround(m Mark, gaps []Gap, r *Recording) bool {
 	r.gapped = true
+	r.passes = r.passes[:0]
 	if !u.list.SameState(m.m) {
 		r.parts = r.parts[:0]
 		return false
