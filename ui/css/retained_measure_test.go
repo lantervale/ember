@@ -21,8 +21,9 @@ type retainedMeasure struct {
 	// distinct style.
 	holders map[*style.Computed]int
 	// owned counts the distinct styles made in a block of their own,
-	// textShared those of them whose text group is another's.
-	owned, textShared int
+	// textShared those of them whose text group is another's, and
+	// rareOwned those with a rare look of their own.
+	owned, textShared, rareOwned int
 	// initialGroup counts, by group, the owned styles whose group equals
 	// the initial style's: a slot a shared group could stand for.
 	initialGroup map[string]int
@@ -41,6 +42,7 @@ var (
 	}
 	blockSize = headerSize + groupSizes["box"] + groupSizes["flex"] + groupSizes["grid"] + groupSizes["text"] +
 		groupSizes["look"]
+	rareSize = reflect.TypeOf((*style.Rare)(nil)).Elem().Size()
 )
 
 // varsEntryBytes is what one entry of a custom property map costs,
@@ -100,6 +102,9 @@ func (m *retainedMeasure) hold(s *style.Computed, first *style.Computed) {
 		return
 	}
 	m.owned++
+	if s.OwnsRare() {
+		m.rareOwned++
+	}
 	if s.SharesText() {
 		m.textShared++
 	} else if s.Text.Equal(first.Text) {
@@ -126,7 +131,7 @@ type retainedBytes struct {
 
 func (m retainedMeasure) bytes() retainedBytes {
 	var b retainedBytes
-	b.blocks = uintptr(m.owned) * blockSize
+	b.blocks = uintptr(m.owned)*blockSize + uintptr(m.rareOwned)*rareSize
 	b.headers = uintptr(len(m.holders)-m.owned) * headerSize
 	for _, n := range m.varsMaps {
 		b.vars += 48 + uintptr(n)*varsEntryBytes
@@ -161,6 +166,7 @@ func (m retainedMeasure) report(b *testing.B) {
 	b.ReportMetric(float64(len(m.varsMaps)), "vars-maps")
 	b.ReportMetric(100*float64(bytes.unused)/float64(bytes.blocks), "%block-unused")
 	b.ReportMetric(100*float64(m.textShared)/float64(m.owned), "%text-slot-shared")
+	b.ReportMetric(100*float64(m.rareOwned)/float64(m.owned), "%rare-look-owned")
 	for _, g := range []string{"text", "box", "flex", "grid", "look"} {
 		b.ReportMetric(100*float64(m.initialGroup[g])/float64(m.owned), "%"+g+"-initial")
 	}

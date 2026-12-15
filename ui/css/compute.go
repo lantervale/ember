@@ -54,8 +54,8 @@ func initialStyle() *style.Computed {
 	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
 	c.RowRuleInsets = insets
-	c.BorderImage.Text = kwNone
-	c.MaskBorder.Image.Text = kwNone
+	c.OwnRare().BorderImage.Text = kwNone
+	c.OwnRare().MaskBorder.Image.Text = kwNone
 	return c
 }
 
@@ -3102,51 +3102,53 @@ var props = func() map[string]prop {
 				"border-box": style.InitialBox, "padding-box": style.UnderPadding, "content-box": style.UnderContent,
 				"text": style.UnderText,
 			}), flips[[]style.BackgroundBox]()),
-		"mask-image": layered(func(c *style.Computed) *[]style.Image { return &c.MaskImages },
+		"mask-image": layered(func(c *style.Computed) *[]style.Image { return &c.OwnRare().MaskImages },
 			backgroundImage, flips[[]style.Image]()),
-		"mask-size": layered(func(c *style.Computed) *[]style.BackgroundSize { return &c.MaskSizes },
+		"mask-size": layered(func(c *style.Computed) *[]style.BackgroundSize { return &c.OwnRare().MaskSizes },
 			(*ctx).backgroundSize, repeatable(backgroundSizes, style.BackgroundSize{})),
-		"mask-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.MaskRepeats },
+		"mask-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
 			tiling, flips[[]style.BackgroundRepeat]()),
-		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsX },
+		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.OwnRare().MaskPositionsX },
 			func(x *ctx, v []Component) style.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{X: at, FromRight: end}
 			}, repeatable(positions, xStart)),
-		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsY },
+		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.OwnRare().MaskPositionsY },
 			func(x *ctx, v []Component) style.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{Y: at, FromBottom: end}
 			}, repeatable(positions, yStart)),
-		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskOrigins },
+		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.OwnRare().MaskOrigins },
 			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
-		"mask-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskClips },
+		"mask-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.OwnRare().MaskClips },
 			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
-		"mask-mode": layered(func(c *style.Computed) *[]style.MaskMode { return &c.MaskModes },
+		"mask-mode": layered(func(c *style.Computed) *[]style.MaskMode { return &c.OwnRare().MaskModes },
 			wordOf(map[string]style.MaskMode{
 				"match-source": style.MaskMatchSource, "alpha": style.MaskAlpha, "luminance": style.MaskLuminance,
 			}), flips[[]style.MaskMode]()),
-		"mask-composite": layered(func(c *style.Computed) *[]style.MaskComposite { return &c.MaskComposites },
+		"mask-composite": layered(func(c *style.Computed) *[]style.MaskComposite { return &c.OwnRare().MaskComposites },
 			wordOf(maskComposites), flips[[]style.MaskComposite]()),
-		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.ClipPath }, clipPath,
+		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
 			clipPaths).painted(),
-		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.BorderShape }, borderShapeOf,
+		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.OwnRare().BorderShape }, borderShapeOf,
 			borderShapes),
-		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.ShapeOutside }, shapeOutside,
+		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.OwnRare().ShapeOutside }, shapeOutside,
 			clipPaths),
-		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.ShapeMargin }, sizeLength),
-		"offset-path": field(func(c *style.Computed) *style.OffsetPath { return &c.OffsetPath }, offsetPath,
+		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.OwnRare().ShapeMargin }, sizeLength),
+		"offset-path": field(func(c *style.Computed) *style.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
 			offsetPaths),
-		"offset-distance": lengthField(func(c *style.Computed) *style.Length { return &c.OffsetDistance }, anyLength),
-		"offset-position": field(func(c *style.Computed) *style.OffsetPlace { return &c.OffsetPosition },
+		"offset-distance": lengthField(
+			func(c *style.Computed) *style.Length { return &c.OwnRare().OffsetDistance }, anyLength),
+		"offset-position": field(func(c *style.Computed) *style.OffsetPlace { return &c.OwnRare().OffsetPosition },
 			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *style.Computed) *style.OffsetPlace { return &c.OffsetAnchor }, offsetPlace,
+		"offset-anchor": field(func(c *style.Computed) *style.OffsetPlace { return &c.OwnRare().OffsetAnchor }, offsetPlace,
 			offsetPlaces),
-		"offset-rotate": field(func(c *style.Computed) *style.OffsetRotation { return &c.OffsetRotate },
+		"offset-rotate": field(func(c *style.Computed) *style.OffsetRotation { return &c.OwnRare().OffsetRotate },
 			offsetRotate, offsetRotations),
-		"shape-image-threshold": field(func(c *style.Computed) *float32 { return &c.ShapeImageThreshold },
+		"shape-image-threshold": field(func(c *style.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
 			shapeImageThreshold, numbers(0, 1)),
-		"clip":        field(func(c *style.Computed) *style.ClipRect { return &c.Clip }, clipRect, clipRects).painted(),
+		"clip": field(
+			func(c *style.Computed) *style.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
 		"text-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.TextShadows }, (*ctx).shadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
@@ -3191,48 +3193,54 @@ var props = func() map[string]prop {
 
 		"object-position": field(func(c *style.Computed) *style.BackgroundPosition { return &c.ObjectPosition },
 			(*ctx).position, positions),
-		"object-view-box": field(func(c *style.Computed) *style.ObjectViewBox { return &c.ObjectViewBox }, objectViewBox,
+		"object-view-box": field(
+			func(c *style.Computed) *style.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
 			viewBoxes),
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),
 		"border-image-source": borderImageSource(),
-		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
+		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.OwnRare().BorderImage }, field(
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
+			imageSlicesOf, imageSlices,
 		)),
 		"border-image-width": field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageWidth },
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			(*ctx).imageWidthsOf, imageWidths,
 		),
 		"border-image-repeat": field(
-			func(c *style.Computed) *[2]style.ImageRepeat { return &c.BorderImageRepeat },
+			func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat](),
 		),
-		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.MaskBoxImage.Image.Source },
+		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
-		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBoxImage.Image }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBoxImage.Image.Slice }, imageSlicesOf,
+		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBoxImage.Image }, field(
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().MaskBoxImage.Image.Slice },
+			imageSlicesOf,
 			imageSlices,
 		)),
-		propMaskBoxWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBoxImage.Width },
+		propMaskBoxWidth: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBoxImage.Width },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxOutset: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBoxImage.Outset },
+		propMaskBoxOutset: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBoxImage.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBoxImage.Repeat },
+		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().MaskBoxImage.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }),
-		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
+		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBorder.Image }),
+		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBorder.Image }, field(
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().MaskBorder.Image.Slice }, imageSlicesOf,
 			imageSlices,
 		)),
-		propMaskBorderWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Width },
+		propMaskBorderWidth: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBorderOutset: field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Outset },
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBorder.Repeat },
+		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().MaskBorder.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.MaskBorderLuminance },
+		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.Shadows },
 			(*ctx).shadows, shadows).painted(),
@@ -3316,7 +3324,7 @@ var props = func() map[string]prop {
 			func(c *style.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
 	m[propBorderImageOutset] = field(
-		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageOutset },
+		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().BorderImageOutset },
 		(*ctx).imageWidthsOf, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())

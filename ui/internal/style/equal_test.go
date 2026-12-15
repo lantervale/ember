@@ -280,7 +280,7 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 func isGroup(t reflect.Type) bool {
 	switch t {
 	case reflect.TypeFor[style.Box](), reflect.TypeFor[style.Flex](), reflect.TypeFor[style.Grid](),
-		reflect.TypeFor[style.Text](), reflect.TypeFor[style.Look]():
+		reflect.TypeFor[style.Text](), reflect.TypeFor[style.Look](), reflect.TypeFor[style.Rare]():
 		return true
 	default:
 		return false

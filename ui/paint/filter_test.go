@@ -213,7 +213,7 @@ func TestAFilteredPictureIsDrawnWithoutTheClipsAroundItAndShownInThem(t *testing
 func TestAFilteredElementIsCutByItsClipPathAfterItsFilters(t *testing.T) {
 	d := el(50, 50, 100, 100, func(s *style.Computed) {
 		filtered(style.Filter{Kind: style.Blur, Amount: 2})(s)
-		s.ClipPath = circleOf(40)
+		s.OwnRare().ClipPath = circleOf(40)
 	}, el(-20, -20, 140, 140, bg(red)))
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil, d)))
