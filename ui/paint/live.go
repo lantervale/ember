@@ -392,3 +392,20 @@ func paintLive(s Surface, set *LiveSet, gap int, time float32, opts []Option) {
 	p.use(nil)
 	s.SetTransform(saved)
 }
+
+// OnlyCarets reports whether the parts that move with the clock are all
+// carets, which change only at each half second.
+func (l *LiveSet) OnlyCarets() bool {
+	carets := 0
+	for _, p := range l.parts {
+		switch {
+		case p.kind == liveCaret:
+			carets++
+		case p.kind == liveCanvas && !p.timed:
+		default:
+			return false
+		}
+	}
+
+	return carets > 0
+}
