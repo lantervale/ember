@@ -173,3 +173,15 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 	slices.Sort(outside)
 	t.Logf("inherited outside text, or not inherited in it: %v", outside)
 }
+
+// Every inherited longhand writes the text group, and no other longhand
+// does (decision 0285): an element whose rules set no inherited longhand
+// can share its parent's text group whole.
+func TestTheTextGroupIsTheInheritedLonghands(t *testing.T) {
+	for name, group := range longhandGroups(t) {
+		inherited := longhands[orderIndex[name]].inherited
+		if inherited != (group == groupText) {
+			t.Errorf("%s: inherited %v, writes the %s group", name, inherited, group)
+		}
+	}
+}

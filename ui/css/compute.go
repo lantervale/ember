@@ -473,19 +473,16 @@ func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 
 func paintOnly(c *style.Computed) {
 	*c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale, ImageOrientation: c.ImageOrientation, ObjectViewBox: c.ObjectViewBox}
+		Rotate: c.Rotate, Scale: c.Scale, ObjectViewBox: c.ObjectViewBox}
 	var zero color.Color
-	c.Color, c.PlaceholderColor, c.SelectionColor, c.AccentColor, c.CaretColor = zero, zero, zero, zero, zero
-	c.HasPlaceholder, c.HasSelection, c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false, false, false
-	c.SelectionText, c.HasSelectionText, c.UserSelect = zero, false, 0
-	c.SelectionShadows, c.HasSelectionShadows = nil, false
-	c.SelectionDecoration, c.HasSelectionDecoration = style.TextDecoration{}, false
-	c.SelectionStroke, c.HasSelectionStroke = style.TextStroke{}, false
+	c.Color, c.AccentColor, c.CaretColor, c.EmphasisColor = zero, zero, zero, zero
+	c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false
 	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
 	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted = nil, 0, nil, nil
-	c.TextDecoration, c.Decorations = style.TextDecoration{}, nil
-	c.EmphasisColor = zero
+	c.Decorations = nil
 	c.ColorScheme, c.Dark = 0, false
+	c.Visible, c.Collapse, c.PointerNone, c.AppRegion, c.Cursor, c.UserSelect = false, false, false, 0, "", 0
+	c.ImageRendering, c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack = 0, false, zero, zero
 }
 
 // inheritedChanged reports whether a and b differ in what an element's

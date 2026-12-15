@@ -97,7 +97,17 @@ func (b *Box) equal(o *Box) bool {
 		b.BoxAlign == o.BoxAlign &&
 		b.BoxReverse == o.BoxReverse &&
 		b.BoxFlex == o.BoxFlex &&
-		b.BoxOrdinal == o.BoxOrdinal
+		b.BoxOrdinal == o.BoxOrdinal &&
+		b.Overlay == o.Overlay &&
+		b.Bidi == o.Bidi &&
+		b.Content.equal(&o.Content) &&
+		sameSlice(b.CounterReset, o.CounterReset) &&
+		sameSlice(b.CounterIncrement, o.CounterIncrement) &&
+		sameSlice(b.CounterSet, o.CounterSet) &&
+		b.TableLayout == o.TableLayout &&
+		b.Ellipsis == o.Ellipsis &&
+		b.EllipsisStart == o.EllipsisStart &&
+		b.TextBoxTrim == o.TextBoxTrim
 }
 
 func (g *Grid) equal(o *Grid) bool {
@@ -148,11 +158,9 @@ func (t *Text) equal(o *Text) bool {
 		t.AlignLast == o.AlignLast &&
 		t.Justify == o.Justify &&
 		t.Interactivity == o.Interactivity &&
-		t.Overlay == o.Overlay &&
 		t.NoOpticalSizing == o.NoOpticalSizing &&
 		t.DominantBaseline == o.DominantBaseline &&
 		t.Dir == o.Dir &&
-		t.Bidi == o.Bidi &&
 		t.Mode == o.Mode &&
 		t.Orientation == o.Orientation &&
 		t.Combine == o.Combine &&
@@ -163,21 +171,8 @@ func (t *Text) equal(o *Text) bool {
 		t.EmphasisStyle == o.EmphasisStyle &&
 		t.EmphasisPosition == o.EmphasisPosition &&
 		t.EmphasisColor == o.EmphasisColor &&
-		t.PlaceholderColor == o.PlaceholderColor &&
-		t.HasPlaceholder == o.HasPlaceholder &&
-		t.SelectionColor == o.SelectionColor &&
-		t.HasSelection == o.HasSelection &&
-		t.SelectionText == o.SelectionText &&
-		t.HasSelectionText == o.HasSelectionText &&
-		sameSlice(t.SelectionShadows, o.SelectionShadows) &&
-		t.HasSelectionShadows == o.HasSelectionShadows &&
-		t.SelectionDecoration == o.SelectionDecoration &&
-		t.HasSelectionDecoration == o.HasSelectionDecoration &&
-		t.SelectionStroke == o.SelectionStroke &&
-		t.HasSelectionStroke == o.HasSelectionStroke &&
 		t.TextStroke == o.TextStroke &&
 		sameSlice(t.TextShadows, o.TextShadows) &&
-		t.TextDecoration == o.TextDecoration &&
 		sameSliceFunc(t.Decorations, o.Decorations, (*Decoration).equal) &&
 		t.AccentColor == o.AccentColor &&
 		t.ColorScheme == o.ColorScheme &&
@@ -187,10 +182,6 @@ func (t *Text) equal(o *Text) bool {
 		t.CaretAuto == o.CaretAuto &&
 		t.TextFill == o.TextFill &&
 		t.TextFilled == o.TextFilled &&
-		t.Content.equal(&o.Content) &&
-		sameSlice(t.CounterReset, o.CounterReset) &&
-		sameSlice(t.CounterIncrement, o.CounterIncrement) &&
-		sameSlice(t.CounterSet, o.CounterSet) &&
 		sameSlice(t.Quotes, o.Quotes) &&
 		t.QuotesNone == o.QuotesNone &&
 		t.ListStyle == o.ListStyle &&
@@ -202,14 +193,11 @@ func (t *Text) equal(o *Text) bool {
 		t.BorderCollapse == o.BorderCollapse &&
 		t.EmptyCellsHide == o.EmptyCellsHide &&
 		t.CaptionSide == o.CaptionSide &&
-		t.TableLayout == o.TableLayout &&
 		t.TextTransform == o.TextTransform &&
 		t.PixelText == o.PixelText &&
 		t.ExactText == o.ExactText &&
 		t.SubpixelText == o.SubpixelText &&
 		t.TextRendering == o.TextRendering &&
-		t.Ellipsis == o.Ellipsis &&
-		t.EllipsisStart == o.EllipsisStart &&
 		t.Orphans == o.Orphans &&
 		t.Widows == o.Widows &&
 		t.BreakWord == o.BreakWord &&
@@ -226,11 +214,20 @@ func (t *Text) equal(o *Text) bool {
 		t.RubyPosition == o.RubyPosition &&
 		t.HyphenChar == o.HyphenChar &&
 		t.HyphenChosen == o.HyphenChosen &&
-		t.TextBoxTrim == o.TextBoxTrim &&
 		t.TextBoxEdge == o.TextBoxEdge &&
 		t.SpacingTrim == o.SpacingTrim &&
 		t.Autospace == o.Autospace &&
-		t.KeywordSizes == o.KeywordSizes
+		t.KeywordSizes == o.KeywordSizes &&
+		t.ScrollbarThumb == o.ScrollbarThumb && t.ScrollbarTrack == o.ScrollbarTrack &&
+		t.ScrollbarColored == o.ScrollbarColored &&
+		t.ImageRendering == o.ImageRendering &&
+		t.ImageOrientation == o.ImageOrientation &&
+		t.Visible == o.Visible &&
+		t.Collapse == o.Collapse &&
+		t.PointerNone == o.PointerNone &&
+		t.AppRegion == o.AppRegion &&
+		t.Cursor == o.Cursor &&
+		t.UserSelect == o.UserSelect
 }
 
 func (d *Decoration) equal(o *Decoration) bool {
@@ -248,8 +245,6 @@ func (l *Look) equal(o *Look) bool {
 		l.Appearance == o.Appearance &&
 		l.Parts.Equal(o.Parts) &&
 		l.Scrollbar.Equal(o.Scrollbar) &&
-		l.ScrollbarThumb == o.ScrollbarThumb && l.ScrollbarTrack == o.ScrollbarTrack &&
-		l.ScrollbarColored == o.ScrollbarColored &&
 		l.Resize == o.Resize && l.Resizer.Equal(o.Resizer) &&
 		sameSliceFunc(l.BackgroundImages, o.BackgroundImages, (*Image).equal) &&
 		sameSlice(l.BackgroundSizes, o.BackgroundSizes) &&
@@ -287,8 +282,6 @@ func (l *Look) equal(o *Look) bool {
 		l.OffsetAnchor == o.OffsetAnchor &&
 		l.OffsetRotate == o.OffsetRotate &&
 		l.Clip == o.Clip &&
-		l.ImageRendering == o.ImageRendering &&
-		l.ImageOrientation == o.ImageOrientation &&
 		l.ObjectFit == o.ObjectFit &&
 		l.ObjectPosition == o.ObjectPosition &&
 		l.ObjectViewBox == o.ObjectViewBox &&
@@ -323,12 +316,6 @@ func (l *Look) equal(o *Look) bool {
 		l.RowRuleItems == o.RowRuleItems &&
 		l.ColumnOverRow == o.ColumnOverRow &&
 		l.Opacity == o.Opacity &&
-		l.Visible == o.Visible &&
-		l.Collapse == o.Collapse &&
-		l.PointerNone == o.PointerNone &&
-		l.AppRegion == o.AppRegion &&
-		l.Cursor == o.Cursor &&
-		l.UserSelect == o.UserSelect &&
 		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
 		l.TransformOriginZ == o.TransformOriginZ &&
@@ -343,7 +330,25 @@ func (l *Look) equal(o *Look) bool {
 		l.Isolate == o.Isolate &&
 		l.BackfaceHidden == o.BackfaceHidden &&
 		sameSlice(l.Transitions, o.Transitions) &&
-		sameSlice(l.Animations, o.Animations)
+		sameSlice(l.Animations, o.Animations) &&
+		l.TextDecoration == o.TextDecoration &&
+		l.highlightsEqual(o)
+}
+
+// highlightsEqual compares the ::placeholder and ::selection fields.
+func (l *Look) highlightsEqual(o *Look) bool {
+	return l.PlaceholderColor == o.PlaceholderColor &&
+		l.HasPlaceholder == o.HasPlaceholder &&
+		l.SelectionColor == o.SelectionColor &&
+		l.HasSelection == o.HasSelection &&
+		l.SelectionText == o.SelectionText &&
+		l.HasSelectionText == o.HasSelectionText &&
+		sameSlice(l.SelectionShadows, o.SelectionShadows) &&
+		l.HasSelectionShadows == o.HasSelectionShadows &&
+		l.SelectionDecoration == o.SelectionDecoration &&
+		l.HasSelectionDecoration == o.HasSelectionDecoration &&
+		l.SelectionStroke == o.SelectionStroke &&
+		l.HasSelectionStroke == o.HasSelectionStroke
 }
 
 func (i *Image) equal(o *Image) bool {
