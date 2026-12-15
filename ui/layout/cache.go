@@ -107,6 +107,9 @@ type cacheEntry struct {
 type cache struct {
 	final    *output
 	finalKey cacheKey
+	// finalSeen is what final was laid out among of its formatting
+	// context's floats, nil for none.
+	finalSeen *floatsSeen
 	// probe is the last baseline probe's layout. A probe that runs again
 	// rewrites the node's descendants, so it drops final, which then runs
 	// after it and writes them back.
@@ -118,7 +121,9 @@ type cache struct {
 	empty    bool
 }
 
-func (c *cache) get(in input) (output, bool) {
+// get is the layout kept for in among the floats seen, nil for none: the
+// final layout kept holds among the same floats alone.
+func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
 	key := keyOf(in)
 	switch {
 	case in.run == performLayout && in.probe:
@@ -126,7 +131,7 @@ func (c *cache) get(in input) (output, bool) {
 			return *c.probe, true
 		}
 	case in.run == performLayout:
-		if c.final != nil && c.finalKey == key {
+		if c.final != nil && c.finalKey == key && c.finalSeen.same(seen) {
 			return *c.final, true
 		}
 	case in.run == computeSize:
@@ -144,7 +149,8 @@ func (c *cache) get(in input) (output, bool) {
 	return output{}, false
 }
 
-func (c *cache) store(in input, out output) {
+// store keeps out as in's layout, among the floats seen, nil for none.
+func (c *cache) store(in input, out output, seen *floatsSeen) {
 	if in.run == performHiddenLayout {
 		return
 	}
@@ -157,7 +163,7 @@ func (c *cache) store(in input, out output) {
 	case in.run == performLayout:
 		c.empty = false
 		o := out
-		c.final, c.finalKey = &o, key
+		c.final, c.finalKey, c.finalSeen = &o, key, seen
 	case in.run == computeSize:
 		if out.collapsesThrough || out.topMargin != (marginSet{}) || out.bottomMargin != (marginSet{}) ||
 			in.clamp.lines > 0 {

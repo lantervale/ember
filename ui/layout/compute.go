@@ -346,13 +346,22 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if t.lookups != nil {
 		*t.lookups++
 	}
-	// Among floats a layout is the context's as much as the node's: where the floats
-	// before it stand, and the floats it places for what follows.
-	floats := ctx != nil && (n.holdsFloats || ctx.hasFloats() || n.inline.pendingFloats())
-	if !floats {
-		if out, ok := n.cache.get(key); ok {
+	// Among floats a layout is the context's as much as the node's: a node that places
+	// floats for what follows is laid out each time, one that reads them alone holds
+	// among the same floats, seen from where it stands.
+	places := ctx != nil && (n.holdsFloats || n.inline.pendingFloats())
+	var seen *floatsSeen
+	if ctx != nil && !places && ctx.hasFloats() {
+		seen = ctx.seen()
+	}
+	if !places {
+		if out, ok := n.cache.get(key, seen); ok {
 			return out
 		}
+	}
+	placed := 0
+	if ctx != nil {
+		placed = ctx.bfc.floats.placed
 	}
 	if in.run == performLayout {
 		n.performed = t.gen
@@ -372,8 +381,8 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if in.run == performLayout {
 		t.oofLayout(n, &out)
 	}
-	if !floats && (ctx == nil || !ctx.hasFloats()) {
-		n.cache.store(key, out)
+	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
+		n.cache.store(key, out, seen)
 	}
 	return out
 }
