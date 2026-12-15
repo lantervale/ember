@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -153,4 +154,23 @@ func TestATransitionOfATransformAndAColourDrawsItsContextAgain(t *testing.T) {
 		assert.Zero(t, r.Placement.Offset.X, "nothing placed by a translation")
 	}
 	assert.NotEmpty(t, front.Vertices, "the context is drawn again, its colour moving too")
+}
+
+func TestAFrameNamesTheElementsCSSRestyledAndClearsThemOnceDrawn(t *testing.T) {
+	doc := NewDocument(CSS(`.on { color: red }`))
+	a, b := Div(), Div()
+	doc.Body().Append(a, b)
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+	require.Empty(t, doc.changes.nodes, "a drawn frame clears them")
+
+	a.AddClass("on")
+	doc.Layout(geom.V2(300, 200))
+
+	assert.Equal(t, []*dom.Node{a}, doc.changes.nodes)
+	assert.False(t, doc.changes.laid, "a colour lays nothing out")
+	w.RunFrames(1)
+	assert.Empty(t, doc.changes.nodes)
 }

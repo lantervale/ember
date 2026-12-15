@@ -156,6 +156,10 @@ type Document struct {
 	interaction
 	validity
 	replay replay
+	// changes are the elements css restyled since the last frame drew,
+	// and laid whether a layout ran since: what the frame's paint must
+	// draw again (decision 0286).
+	changes changes
 	// placed counts the nodes Layout pointed at their boxes, for tests.
 	placed int
 	// translator shows the text, said remembers what it said, and relayout
@@ -219,6 +223,8 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.trans.Tell(d.changes.restyled)
+
 	return d
 }
 
@@ -483,6 +489,7 @@ func (d *Document) lay(size geom.Vec2) {
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
 	}
 	d.laidAt, d.laidScale = size, d.fonts.Scale()
+	d.changes.laid = true
 	for _, n := range d.tree.Written {
 		b := d.tree.Of[n]
 		if b == nil {
@@ -762,11 +769,11 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.replay.invalidated = false
 	m := c.Mark()
 	why, kept := d.replayed(c, m, why, invalidated)
-	if kept {
-		return
+	if !kept {
+		count(c, why)
+		d.paintWhole(c, m, size)
 	}
-	count(c, why)
-	d.paintWhole(c, m, size)
+	d.changes.reset()
 }
 
 // replayed replays the last frame's recording from m when why says nothing

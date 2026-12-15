@@ -596,3 +596,23 @@ func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
 func offPixels(v geom.Vec2) bool {
 	return v.X != float32(math.Trunc(float64(v.X))) || v.Y != float32(math.Trunc(float64(v.Y)))
 }
+
+// Chunks calls f with the box of each stacking context the tree holds
+// as a chunk of its own, the frame's root left out: what a change inside
+// one can be drawn again by alone.
+func (l *LiveSet) Chunks(f func(b *box.Box, moving bool)) {
+	for i := 1; i < len(l.nodes); i++ {
+		k := &l.nodes[i]
+		if !k.chunk || k.part.kind != liveStack || k.part.e.b == nil {
+			continue
+		}
+		f(k.part.e.b, k.moving)
+	}
+}
+
+// StartsContext reports whether b, as shown, starts a stacking context: a
+// part a paint draws apart, that a change inside can have drawn again
+// alone.
+func StartsContext(b *box.Box) bool {
+	return b.Kind == box.Element && b.Style != nil && startsContext(shown(b))
+}

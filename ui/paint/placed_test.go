@@ -258,3 +258,19 @@ func TestAContextMovingByMoreThanItsTransformIsDrawnAgainWhole(t *testing.T) {
 
 	assert.NotEmpty(t, list().Vertices, "its colour may move too: drawn again whole")
 }
+
+func TestAChunkTreeNamesTheBoxesOfItsChunks(t *testing.T) {
+	header := stuck()
+	tr := pageWith(header)
+	c, _ := onCanvas(t)
+	var set LiveSet
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Live(&set))
+
+	var boxes []*box.Box
+	set.Chunks(func(b *box.Box, moving bool) {
+		assert.False(t, moving)
+		boxes = append(boxes, b)
+	})
+
+	assert.Equal(t, []*box.Box{header}, boxes, "the sticky header, not the page")
+}
