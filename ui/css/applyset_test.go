@@ -16,9 +16,16 @@ func stylesOf(root *dom.Node) ([]*style.Computed, []string) {
 	var out []*style.Computed
 	var names []string
 	root.Walk(func(n *dom.Node) bool {
-		if !n.IsText() {
-			out = append(out, dom.Data(n).Style.Clone())
-			names = append(names, describe(n))
+		if n.IsText() {
+			return true
+		}
+		out = append(out, dom.Data(n).Style.Clone())
+		names = append(names, describe(n))
+		for _, g := range []*dom.Node{dom.Data(n).Before, dom.Data(n).After} {
+			if g != nil {
+				out = append(out, dom.Data(g).Style.Clone())
+				names = append(names, describe(n)+"::"+g.Pseudo().String())
+			}
 		}
 		return true
 	})

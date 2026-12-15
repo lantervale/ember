@@ -87,6 +87,16 @@ func (c *styleCache) keyOf(parent *style.Computed, tag dom.Tag, casc cascaded) c
 	return cacheKey{parent: parent, tag: tag, hash: h.Sum64()}
 }
 
+// pseudoKeyOf is the key of the pseudo-element name of an element of
+// tag whose style is parent: its cascaded declarations, under the
+// element's style, decide it as an element's decide its own.
+func (c *styleCache) pseudoKeyOf(parent *style.Computed, tag dom.Tag, name string, casc cascaded) cacheKey {
+	key := c.keyOf(parent, tag, casc)
+	key.hash ^= maphash.String(c.seed, name)
+
+	return key
+}
+
 func writeWord(h *maphash.Hash, w uint64) {
 	var b [8]byte
 	binary.LittleEndian.PutUint64(b[:], w)
@@ -258,6 +268,31 @@ func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []Declarati
 	}
 	if x.transitioning(casc) {
 		if over := x.transit(n, e.style); len(over) > 0 {
+			x.pending = over
+			return nil, false
+		}
+	}
+	r.inCache, r.stored = true, nil
+
+	return e.style, true
+}
+
+// cachedPseudo is the style the cache holds for the pseudo-element name
+// of n, cascaded to casc, as cached is for an element: the element's
+// style is its parent, and a running animation or transition of the
+// pseudo-element keeps it out.
+func (r *restyler) cachedPseudo(x *ctx, n *dom.Node, casc cascaded, name string) (*style.Computed, bool) {
+	if r.cache == nil || cacheOff || x.over != nil || x.transits || x.afterParent != nil {
+		return nil, false
+	}
+	x.cacheable = true
+	x.key = r.cache.pseudoKeyOf(x.parent, n.Tag(), name, casc)
+	e := r.cache.find(x.key, casc)
+	if e == nil {
+		return nil, false
+	}
+	if x.transitioning(casc) {
+		if over := x.transit(x.moving, e.style); len(over) > 0 {
 			x.pending = over
 			return nil, false
 		}
