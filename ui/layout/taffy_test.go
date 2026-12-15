@@ -163,7 +163,7 @@ func viewportDiv(root *dom.Node, avail spaces) *dom.Node {
 	if avail.h.definite() {
 		st.Size.Height = style.Px(avail.h.v)
 	}
-	dom.Data(v).Style = &st
+	dom.Data(v).Style = st
 	v.Append(root)
 	return v
 }
@@ -198,7 +198,7 @@ func fixtureDOM(fn *fixtureNode, isRoot bool) (*dom.Node, map[*fixtureNode]*dom.
 		st.Font = style.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
 		st.LineHeight = style.LineHeight{Factor: 1}
 		for k, v := range fn.Style {
-			if err := applyFixtureStyle(&st, k, v); err != nil {
+			if err := applyFixtureStyle(st, k, v); err != nil {
 				return nil, fmt.Errorf("%s=%q: %w", k, v, err)
 			}
 		}
@@ -209,12 +209,12 @@ func fixtureDOM(fn *fixtureNode, isRoot bool) (*dom.Node, map[*fixtureNode]*dom.
 		if st.Float != style.FloatNone && st.Display == style.Inline {
 			st.Display = style.Block
 		}
-		dom.Data(e).Style = &st
+		dom.Data(e).Style = st
 		nodes[fn] = e
 		if fn.IsText {
 			txt := dom.NewText(fn.Text)
 			ts := st
-			dom.Data(txt).Style = &ts
+			dom.Data(txt).Style = ts
 			e.Append(txt)
 		}
 		for _, c := range fn.Children {

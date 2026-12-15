@@ -198,6 +198,7 @@ func (s *inputFrames) Update(f world.Frame) {
 		}
 	}
 	for _, e := range of(f.World).open {
+		e.GetWindow().BeginDrawing()
 		in := e.GetWindow().Input()
 		feed := inputfeed.Of(in)
 		feed.BeginFrame()

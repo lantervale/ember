@@ -18,6 +18,11 @@ type Costs struct {
 	// LaidOut how many it gave a box anew and Pictures how many
 	// pictures arrived and were made textures in it.
 	Restyled, LaidOut, Pictures int
+	// WholeRestyles say why each restyle of the frame that covered the
+	// whole page ran, in order, each a css.Whole… constant: nil for none.
+	// A page restyled whole is the costliest kind of frame, and the
+	// cause names what to spare.
+	WholeRestyles []string
 	// Decode is the time the frame decoded pictures itself: those a
 	// data: address or the Document's own files hold. A fetched picture
 	// is decoded beside the frames, as it arrives.
@@ -101,6 +106,7 @@ func (d *Document) frameDrawn(id int) {
 	restyled := d.trans.Restyled()
 	d.costs.now.Restyled = restyled - d.costs.restyled
 	d.costs.restyled = restyled
+	d.costs.now.WholeRestyles = d.trans.WholeRestyles()
 	room := d.costs.last.Runs[:0]
 	d.costs.last = d.costs.now
 	d.costs.now = Costs{Runs: room}

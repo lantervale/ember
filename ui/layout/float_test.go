@@ -235,6 +235,45 @@ func TestAKeptLayoutWithFloatsMatchesAFreshOne(t *testing.T) {
 	}
 }
 
+func TestABlockAmongFloatsKeepsItsLayoutWhileTheFloatsItSeesStay(t *testing.T) {
+	f := el(dom.Div, float(style.FloatLeft, 20, 25))
+	beside := el(dom.P, block, text("HH HH HHHH HHHH"))
+	below := el(dom.P, block, text("HHH HHH HHH"))
+	last := el(dom.P, block, text("H"))
+	root := el(dom.Div, block, el(dom.Div, width(60), f, beside, below, last))
+	var r Retained
+	layKept(&r, root, 300)
+
+	last.Children()[0].SetText("HH HH")
+	kept := boxes(layKept(&r, root, 300))
+
+	assert.Equal(t, boxes(lay(root, 300)), kept)
+	assert.NotEqual(t, r.gen, r.nodes[beside].performed, "a change below keeps the paragraph beside the float")
+	assert.NotEqual(t, r.gen, r.nodes[below].performed, "and the one below it")
+
+	restyle(f, func(st *style.Computed) { st.Size.Height = style.Px(60) })
+	kept = boxes(layKept(&r, root, 300))
+
+	assert.Equal(t, boxes(lay(root, 300)), kept)
+	assert.Equal(t, r.gen, r.nodes[beside].performed, "a float that grew lays out what stands beside it again")
+	assert.Equal(t, r.gen, r.nodes[below].performed, "and what it now reaches")
+}
+
+func TestABlockThatPlacesAFloatIsNotKeptAmongFloats(t *testing.T) {
+	f := el(dom.Div, float(style.FloatLeft, 20, 25))
+	placing := el(dom.P, block, el(dom.Span, float(style.FloatRight, 10, 40)), text("HH HH"))
+	last := el(dom.P, block, text("H"))
+	root := el(dom.Div, block, el(dom.Div, width(60), f, placing, last))
+	var r Retained
+	layKept(&r, root, 300)
+
+	last.Children()[0].SetText("HH HH")
+	kept := boxes(layKept(&r, root, 300))
+
+	assert.Equal(t, boxes(lay(root, 300)), kept)
+	assert.Equal(t, r.gen, r.nodes[placing].performed, "a block placing a float of its own lays out again")
+}
+
 func clearing(c style.Clear) func(*style.Computed) {
 	return func(st *style.Computed) { st.Clear = c }
 }
