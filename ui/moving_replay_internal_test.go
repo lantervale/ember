@@ -169,7 +169,10 @@ func fading(t testing.TB) (*platform.Window, *world.World) {
 func TestAScriptAnimationPausedAndSoughtShowsWhereItWasSought(t *testing.T) {
 	win, w := fading(t)
 	wholeWin, wholeWorld := fading(t)
-	whole := wholeWin.Children()[0].(*Document)
+	whole, ok := wholeWin.Children()[0].(*Document)
+	if !ok {
+		t.Fatal("the window's first child is no Document")
+	}
 	for range 4 {
 		w.RunFrames(1)
 		whole.replay.repaint = true
