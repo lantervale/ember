@@ -23,6 +23,15 @@ func sameStyles(t *testing.T, a, b *dom.Node) {
 	}
 }
 
+// wideRows is wide, its rows marked data-row.
+func wideRows(rows int) (*dom.Node, *dom.Node) {
+	root, menu := wide(rows)
+	for _, row := range menu.Children() {
+		row.SetAttr("data-row", "")
+	}
+	return root, menu
+}
+
 func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing.T) {
 	const rows = 300
 	for _, c := range []struct {
@@ -38,7 +47,14 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 		{"in an :is() above", ":is(.open, .shut) .item { color: #f00 }", 1 + rows},
 		{"in a :not() and a :where() of the subject", ".item:not(.open *), .label:where(.open *) { color: #f00 }",
 			1 + 2*rows},
-		{"a subject named by a pseudo-class alone", ".open :is(.item) { color: #f00 }", 1 + 3*rows},
+		{"a subject named in an :is()", ".open :is(.item, b) { color: #f00 }", 1 + rows},
+		{"a subject named in a :where() and an :is() of types", ".open :where(.label), .open :is(span) { color: #f00 }",
+			1 + 2*rows},
+		{"a subject an :is() names nothing in", ".open :is(:hover, .item) { color: #f00 }", 1 + 3*rows},
+		{"a subject named by a pseudo-class alone", ".open :not(.item) { color: #f00 }", 1 + 3*rows},
+		{"a subject named by an attribute no element has", ".open [data-x] { color: #f00 }", 1},
+		{"a subject named by an attribute some have", ".open [data-row] { background-color: #f00 }", 1 + rows},
+		{"a subject named by the class attribute", ".open [class*=it] { color: #f00 }", 1 + 3*rows},
 		{"with a :has()", ".open:has(.item) .label { color: #f00 }", 1 + rows},
 		{"what follows", ".open + p { background-color: #f00 }", 1 + 2},
 		{"under what follows", ".open ~ p .item { color: #f00 }", 1 + rows + 2},
@@ -49,7 +65,7 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 		{"by a shadow tree's host", ":host(.open) .item, :host-context(.open) .label { color: #f00 }", 1},
 	} {
 		sheets := []*Sheet{sheet(t, c.src)}
-		root, menu := wide(rows)
+		root, menu := wideRows(rows)
 		tr := NewTransitions()
 		tr.Compute(root, sheets)
 		for _, class := range []string{"menu open", "menu"} {
@@ -59,7 +75,7 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 			if got := tr.computed - was; got != c.want {
 				t.Errorf("%s, class %q: %d elements restyled, want %d", c.name, class, got, c.want)
 			}
-			whole, wholeMenu := wide(rows)
+			whole, wholeMenu := wideRows(rows)
 			wholeMenu.SetAttr("class", class)
 			NewTransitions().Compute(whole, sheets)
 			sameStyles(t, root, whole)
