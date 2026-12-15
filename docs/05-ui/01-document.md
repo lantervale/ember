@@ -136,7 +136,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 
 | Costs, for profilers | |
 |---|---|
-| `doc.Costs()` | what the last frame cost: style, layout and paint times, the elements restyled, boxes laid out, pictures arrived and decoded, and its `Runs`, each run of work in time ([Many sprites](../06-2d/06-many-sprites.md#the-games-own-measures)) |
+| `doc.Costs()` | what the last frame cost: style, layout and paint times, the elements restyled, boxes laid out, pictures arrived and decoded, why each restyle of the whole page ran (`WholeRestyles`: `css.WholeMedia`, `WholeFonts`, `WholeSheets`…), and its `Runs`, each run of work in time ([Many sprites](../06-2d/06-many-sprites.md#the-games-own-measures)) |
 | `doc.Profile(on)` | from the next frame, its runs also time the layout of each element down to body's grandchildren and the paint of each stacking context, named as a selector (`section#hero`, `div.card`), at a little cost per element, until `Profile(false)` |
 
 | Selection | |

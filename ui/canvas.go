@@ -28,6 +28,7 @@ func (d *Document) Invalidate(n *Node) {
 	if m, ok := d.machine(n).(*control.Canvas); ok {
 		m.Invalidate()
 		d.replay.invalidated = true
+		d.asker.ask()
 	}
 }
 

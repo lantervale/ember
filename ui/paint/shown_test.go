@@ -22,10 +22,10 @@ func TestPaintDrawsWhatATransitionShowsNotTheCascadesStyle(t *testing.T) {
 	anon.Append(run)
 	b.Append(anon)
 
-	mid := *b.Style
+	mid := b.Style.Clone()
 	mid.Background, mid.Color = color.RGB(0.5, 0, 0.5), color.RGB(0, 0.5, 0)
-	dom.Data(div).Style, dom.Data(div).Shown = b.Style, &mid
-	dom.Data(txt).Style, dom.Data(txt).Shown = b.Style, &mid
+	dom.Data(div).Style, dom.Data(div).Shown = b.Style, mid
+	dom.Data(txt).Style, dom.Data(txt).Shown = b.Style, mid
 
 	r := newRecorder()
 	Paint(r, tree(b))

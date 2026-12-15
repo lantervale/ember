@@ -479,7 +479,7 @@ func (p *painter) columnRules(e entry, st *style.Computed, alpha float32) {
 	if c == nil || st.ColumnRuleStyle == style.BorderNone || w <= 0 {
 		return
 	}
-	var rule style.Computed
+	rule := style.Blank()
 	rule.BorderStyle.Left, rule.BorderColor.Left = st.ColumnRuleStyle, st.ColumnRuleColor
 	switch st.ColumnRuleStyle {
 	case style.BorderInset:
@@ -498,7 +498,7 @@ func (p *painter) columnRules(e entry, st *style.Computed, alpha float32) {
 			if st.Dir == style.RTL {
 				x = right - float32(k)*(c.Width+c.Gap) + (c.Gap-w)/2
 			}
-			p.border(p.snap(geom.Rect{X: x, Y: top + r.Top, W: w, H: r.Height}), box.Edges{Left: w}, radii{}, &rule, alpha)
+			p.border(p.snap(geom.Rect{X: x, Y: top + r.Top, W: w, H: r.Height}), box.Edges{Left: w}, radii{}, rule, alpha)
 		}
 	}
 }
@@ -1880,7 +1880,8 @@ func (p *painter) outline(e entry, alpha float32) {
 		ps[0].rect = geom.Rect{X: e.at.X, Y: e.at.Y, W: b.Size.X, H: b.Size.Y}
 	}
 	w := st.OutlineWidth
-	lined := style.Computed{BorderStyle: style.All(st.OutlineStyle), BorderColor: style.All(c)}
+	lined := style.Blank()
+	lined.BorderStyle, lined.BorderColor = style.All(st.OutlineStyle), style.All(c)
 	for _, pc := range ps {
 		r := p.snap(pc.rect)
 		out := geom.Rect{X: r.X - grow, Y: r.Y - grow, W: r.W + 2*grow, H: r.H + 2*grow}
@@ -1899,7 +1900,7 @@ func (p *painter) outline(e entry, alpha float32) {
 			p.ring(out, radius, w, c)
 		case style.BorderDashed, style.BorderDotted, style.BorderInset, style.BorderOutset, style.BorderGroove,
 			style.BorderRidge:
-			p.border(out, box.Edges{Top: w, Right: w, Bottom: w, Left: w}, radius, &lined, 1)
+			p.border(out, box.Edges{Top: w, Right: w, Bottom: w, Left: w}, radius, lined, 1)
 		}
 	}
 }
@@ -2254,7 +2255,7 @@ func (p *painter) selectionDecorations(e entry, st *style.Computed, parts []Sele
 	if len(parts) == 0 || !st.HasSelectionDecoration || st.SelectionDecoration.Line&lines == 0 {
 		return
 	}
-	sel := *st
+	sel := st.Clone()
 	sel.Decorations = []style.Decoration{{TextDecoration: st.SelectionDecoration, Font: st.Font}}
 	if st.HasSelectionShadows {
 		sel.TextShadows = st.SelectionShadows
@@ -2269,7 +2270,7 @@ func (p *painter) selectionDecorations(e entry, st *style.Computed, parts []Sele
 		one := e
 		one.b = &run
 		p.s.PushClip(p.partClips(e, st, f, part)[1])
-		p.decorations(one, &sel, lines, alpha)
+		p.decorations(one, sel, lines, alpha)
 		p.s.PopClip()
 	}
 }

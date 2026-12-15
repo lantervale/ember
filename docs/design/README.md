@@ -12,6 +12,7 @@ Proposals and design records behind the engine. A proposal waits here for the us
 | [One renderer on WebGPU](webgpu.md) | Approved (decision 0041); the 2D port is next |
 | [UI components for tool panels, and an inspector example](history/ui-inspector.md) | Built in ember/ui, removed with it (decision 0059) |
 | [Performance: 600 fps at the start, 200,000 entities above 60 fps](performance.md) | In progress; proposals for review |
+| [Kept paint: chunks the GPU holds](kept-paint.md) | Approved (decision 0286); being built, ember#753 |
 | [Collapsible and closable panels, and the demo's debug controls](panels.md) | Built; the example was removed |
 | [2D rendering: batching and what each frame costs](2d-batching.md) | Proposal: items 0–2 built, 3–6 waiting |
 | [Input: keyboard and mouse](input.md) | Review of the input API |

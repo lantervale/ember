@@ -398,3 +398,23 @@ func paintLive(s Surface, set *LiveSet, gap int, time float32, opts []Option) {
 	p.use(nil)
 	s.SetTransform(saved)
 }
+
+// NeedsFrames reports what the live parts ask of the frames to come:
+// blink, a caret that changes at each half second; move, a slide or an
+// open list drawn each frame. A canvas asks nothing: one drawn each frame
+// holds a Document, which asks for its own frames, and the others change
+// only when invalidated.
+func (l *LiveSet) NeedsFrames() (bool, bool) {
+	blink, move := false, false
+	for _, p := range l.parts {
+		switch p.kind {
+		case liveCaret:
+			blink = true
+		case liveSlide, liveList, liveStack:
+			move = true
+		case liveCanvas:
+		}
+	}
+
+	return blink, move
+}

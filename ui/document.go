@@ -86,6 +86,10 @@ type Document struct {
 	// are those on their way.
 	fetch    ImageFetcher
 	fetching fetches
+	// asker asks the window for the frames the Document needs; drewKept
+	// is whether the last Draw drew what the one before drew, whole.
+	asker    frameAsker
+	drewKept bool
 	// fullSize decodes pictures whole (FullSizePictures); pictures are
 	// those of pixels decoded at the size they are shown at, by address.
 	fullSize bool
@@ -328,7 +332,12 @@ func later(load func(d *Document)) DocumentOption {
 // SheetOption says more of a stylesheet given to CSS.
 type SheetOption func(*sheetSource)
 
-type sheetSource struct{ from, media, encoding string }
+type sheetSource struct {
+	from, media, encoding string
+	// browser is whether a prepared sheet is read as a browser reads
+	// one (AsBrowser).
+	browser bool
+}
 
 // From gives a sheet the address it was fetched from, as a browser
 // knows a linked sheet's: a url() in it is then resolved from that
@@ -364,12 +373,12 @@ func CSS(text string, opts ...SheetOption) DocumentOption {
 		if src.from != "" {
 			parse = append(parse, css.From(src.from))
 		}
-		s, warns := css.Parse("style", text, d.parsing(parse...)...)
+		s, warns := css.Parse(sheetName, text, d.parsing(parse...)...)
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
 		d.addFontFaces(s.FontFaces(), nil)
-		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: "style", from: src.from,
+		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: sheetName, from: src.from,
 			media: src.media, encoding: src.encoding})
 		d.resheet = true
 	})
@@ -718,6 +727,10 @@ func (d *Document) Draw(c *twod.Canvas) {
 	})
 	d.fitPictures()
 	d.remember()
+	if d.drewKept {
+		d.keptWhole(c)
+	}
+	d.askFrames(c)
 }
 
 // window takes the scale, the focus and the selection colours of the
@@ -735,6 +748,7 @@ func (d *Document) window(c *twod.Canvas) {
 }
 
 func (d *Document) draw(c *twod.Canvas) {
+	d.drewKept = false
 	d.window(c)
 	animating := d.tick(c)
 	if (animating || d.replay.animating) && d.tree != nil {
@@ -758,49 +772,15 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
 	d.replay.animating = animating
-	live := &d.replay.live
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
 	m := c.Mark()
-	p, placed := d.placement(c)
-	switch {
-	case why != "":
-	case !placed:
-		why = repaintScrolled
-	case live.Any() && d.replay.inPlace && d.replayAroundAt(c, p):
-		d.replayed(c, m, replayedAround, false)
+	why, kept := d.replayed(c, m, why, invalidated)
+	if kept {
 		return
-	case live.Any() && d.replay.inPlace && live.Timed():
-		why = repaintLive
-	case live.Any() && d.replay.inPlace && invalidated:
-		why = repaintCanvas
-	case c.ReplayAt(&d.replay.last, p):
-		apart := live.Any() && !d.replay.inPlace
-		if apart {
-			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
-		}
-		switch {
-		case d.replay.scrolled:
-			d.replayed(c, m, replayedScrolled, apart)
-		case apart:
-			d.replayed(c, m, replayedLive, apart)
-		default:
-			d.replayed(c, m, replayed, apart)
-		}
-		return
-	default:
-		why = repaintRefused
 	}
 	count(c, why)
 	d.paintWhole(c, m, size)
-}
-
-// replayed counts a frame replayed as why, and holds it to a whole paint
-// under check.
-func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, apart bool) {
-	count(c, why)
-	d.replay.replayedLast, d.replay.scrolled = true, false
-	d.checkKept(c, m, apart)
 }
 
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
@@ -826,6 +806,89 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	d.replay.inPlace = live.Covered()
 	d.replay.replayedLast, d.replay.scrolled = false, false
 	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
+}
+
+// liveKept reports whether the live parts drawn again over this frame's
+// replay changed nothing: none moves with the clock, and the iframes
+// among them hold Documents that kept their frames.
+func (d *Document) liveKept() bool {
+	blink, move := d.replay.live.NeedsFrames()
+	if blink || move || d.replay.animating {
+		return false
+	}
+	for _, n := range d.frames {
+		child := frameOf(n)
+		if child == nil || !child.drewKept {
+			return false
+		}
+	}
+
+	return true
+}
+
+// keptWhole tells the window the Document drew what it drew the frame
+// before, whole (platform.Window.FrameKept), when it is the window's
+// own: a Document in an iframe is its parent's drawing, and tells it
+// through drewKept.
+func (d *Document) keptWhole(c *twod.Canvas) {
+	if d.framed != nil {
+		return
+	}
+	if win := c.Window(); win != nil {
+		win.DrewKept()
+	}
+}
+
+// replayed replays the last frame's recording when why says nothing asks
+// for a paint, its live parts drawn again on top or in their gaps, and
+// reports whether it did; otherwise why the frame paints. A replay that
+// changed nothing is a frame kept (drewKept).
+func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated bool) (string, bool) {
+	live := &d.replay.live
+	p, placed := d.placement(c)
+	switch {
+	case why != "":
+		return why, false
+	case !placed:
+		return repaintScrolled, false
+	case live.Any() && d.replay.inPlace && d.replayAroundAt(c, p):
+		count(c, replayedAround)
+		d.drewKept = d.liveKept() && !d.replay.scrolled
+		d.replay.replayedLast, d.replay.scrolled = true, false
+		d.checkKept(c, m, false)
+		return "", true
+	case live.Any() && d.replay.inPlace && live.Timed():
+		return repaintLive, false
+	case live.Any() && d.replay.inPlace && invalidated:
+		return repaintCanvas, false
+	case c.ReplayAt(&d.replay.last, p):
+		d.replayedWhole(c, m, live)
+		return "", true
+	}
+
+	return repaintRefused, false
+}
+
+// replayedWhole notes a frame replayed whole, its live parts drawn again
+// on top when they were kept apart.
+func (d *Document) replayedWhole(c *twod.Canvas, m twod.Mark, live *paint.LiveSet) {
+	apart := live.Any() && !d.replay.inPlace
+	if apart {
+		d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
+	}
+	switch {
+	case d.replay.scrolled:
+		count(c, replayedScrolled)
+		d.drewKept = false
+	case apart:
+		count(c, replayedLive)
+		d.drewKept = d.liveKept()
+	default:
+		count(c, replayed)
+		d.drewKept = true
+	}
+	d.replay.replayedLast, d.replay.scrolled = true, false
+	d.checkKept(c, m, apart)
 }
 
 // paintBegins counts a paint, which settles the Document and notes the

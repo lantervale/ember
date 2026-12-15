@@ -31,7 +31,7 @@ func innerStyle() *style.Computed {
 	s := style.Initial()
 	s.Display = style.Block
 	s.Size.Height = style.Percent(100)
-	return &s
+	return s
 }
 
 func sliderStyle() *style.Computed {
@@ -39,7 +39,7 @@ func sliderStyle() *style.Computed {
 	s.Display = style.Block
 	s.Grow, s.Shrink, s.Basis = 1, 1, style.Percent(0)
 	s.MinSize.Width = style.Px(0)
-	return &s
+	return s
 }
 
 // controlPartOf is the part a progress, a meter or a range with a ::before or
