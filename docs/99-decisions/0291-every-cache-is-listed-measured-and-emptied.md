@@ -11,7 +11,7 @@ The engine keeps more and more between frames (parsed sheets, measured text, sha
 
 ## Decision
 
-- One pure package, `caches`: a `Cache` tells its `Stats` (name, owner, entries, bytes, limit, hits, misses, drops since last emptied) and can `Empty` itself at any time, the next frame drawing the same pixels; a `Registry` lists caches and empties one name or all.
+- One pure package, `caches`: a `Cache` tells its `Stats` (name, owner, entries, bytes, limit and whether it bounds the bytes or the entries, hits, misses, drops since last emptied) and can `Empty` itself at any time, the next frame drawing the same pixels; a `Registry` lists caches and empties one name or all.
 - A cache adds itself to a registry as it is made, so a later one appears without touching any list: `caches.Shared` for what every Document and window share (the parsed sheets, the engine faces' glyph atlases), `doc.Caches()` for a Document's own (its fonts' measured text and shaped runs, its page fonts' atlases, what its cascade keeps).
 - Counters are plain fields on the cache's own path: nothing locked, nothing allocated on a read.
 - Emptying a glyph atlas drops the face's fonts, not their atlases: whoever still holds a font draws on with it, and new text makes the font anew.

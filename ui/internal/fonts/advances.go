@@ -136,7 +136,8 @@ func (a *advances) Stats() caches.Stats {
 		limit = DefaultKeptMeasures
 	}
 
-	return caches.Stats{Name: "measured text", Entries: a.kept(), Bytes: a.newerBytes + a.olderBytes, Limit: limit,
+	return caches.Stats{Name: "measured text", Entries: a.kept(), Bytes: a.newerBytes + a.olderBytes,
+		Limit: limit, LimitBytes: true,
 		Hits: a.hits, Misses: a.misses, Drops: a.drops}
 }
 

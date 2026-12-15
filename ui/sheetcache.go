@@ -151,7 +151,7 @@ func (c *sheetCache) Stats() caches.Stats {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	return caches.Stats{Name: "parsed sheets", Entries: len(c.entries), Bytes: c.held, Limit: c.limit,
+	return caches.Stats{Name: "parsed sheets", Entries: len(c.entries), Bytes: c.held, Limit: c.limit, LimitBytes: true,
 		Hits: c.hits, Misses: c.misses, Drops: c.drops}
 }
 

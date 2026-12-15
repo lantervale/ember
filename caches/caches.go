@@ -19,8 +19,10 @@ type Stats struct {
 	// Entries and Bytes are what it holds now, Bytes as the cache counts them, 0 where it
 	// counts none.
 	Entries, Bytes int
-	// Limit is its bound: bytes where Bytes counts, else entries; 0 for none.
-	Limit int
+	// Limit is its bound, 0 for none: of Bytes when LimitBytes, else of Entries. Each
+	// cache has its own: a Document's caches share none with another Document's.
+	Limit      int
+	LimitBytes bool
 	// Hits and Misses are its reads since it was last emptied, found and not; Drops is
 	// what left it meanwhile, full or stale.
 	Hits, Misses, Drops uint64

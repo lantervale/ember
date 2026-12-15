@@ -26,12 +26,13 @@ func TestTheMeasuredTextIsACacheThatCountsAndEmpties(t *testing.T) {
 	assert.Equal(t, 2, stats[0].Entries)
 	assert.Positive(t, stats[0].Bytes)
 	assert.Equal(t, DefaultKeptMeasures, stats[0].Limit)
+	assert.True(t, stats[0].LimitBytes)
 	assert.Equal(t, [2]uint64{1, 2}, [2]uint64{stats[0].Hits, stats[0].Misses})
 
 	r.Empty("measured text")
 	emptied := r.Stats()[0]
 
-	assert.Equal(t, caches.Stats{Name: "measured text", Limit: DefaultKeptMeasures}, emptied,
+	assert.Equal(t, caches.Stats{Name: "measured text", Limit: DefaultKeptMeasures, LimitBytes: true}, emptied,
 		"nothing held, the counts over")
 	//nolint:testifylint // a width kept exactly
 	assert.Equal(t, first, s.Advance(f, "measured"), "measured again to the same width")
@@ -53,6 +54,7 @@ func TestTheShapedRunsAreACacheThatCountsAndEmpties(t *testing.T) {
 
 	assert.Equal(t, "shaped runs", stats.Name)
 	assert.Equal(t, maxShaped, stats.Limit)
+	assert.False(t, stats.LimitBytes, "a count of runs")
 	assert.Positive(t, stats.Entries)
 	assert.Positive(t, stats.Bytes)
 	assert.Positive(t, stats.Misses)
