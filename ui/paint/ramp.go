@@ -15,13 +15,19 @@ import (
 // high of the gradient's colours from the start of its line to its end
 // (decision 0291), blended between stops in encoded sRGB, premultiplied,
 // as Chrome blends them, and filtered as stored (twod.Encoded), so the
-// GPU blends two texels the same way. The ramp is a texel a device pixel
-// of the line, so a hard stop turns within one pixel, as Chrome's edge
-// does; ramps are shared by their stops, their placing and their width.
+// GPU blends two texels the same way. The ramp is rampTexelsPerPixel
+// texels a device pixel of the line, so a hard stop turns within half a
+// pixel, the nearest to Chrome's edge, drawn at each pixel's centre, of
+// the ramps measured (decision 0291); ramps are shared by their stops,
+// their placing and their width.
 
-// maxRampWidth bounds a ramp's texels: a longer line reads a texel
-// more than a pixel long, a hard stop softening with it.
-const maxRampWidth = 4096
+// rampTexelsPerPixel is how many texels a ramp holds a device pixel of
+// its line, and maxRampWidth bounds its texels: a longer line reads a
+// texel more than half a pixel long, a hard stop softening with it.
+const (
+	rampTexelsPerPixel = 2
+	maxRampWidth       = 8192
+)
 
 // placed is a stop placed on the gradient line: at from its start, its
 // colour in encoded sRGB, premultiplied.
@@ -105,9 +111,9 @@ func mix(a, b [4]float32, t float32) [4]float32 {
 }
 
 // rampWidth is the texels of a ramp for a line px device pixels long:
-// one a pixel, two at least.
+// rampTexelsPerPixel a pixel, two at least.
 func rampWidth(px float32) int {
-	return int(min(max(math.Ceil(float64(px)), 2), maxRampWidth))
+	return int(min(max(math.Ceil(float64(px*rampTexelsPerPixel)), 2), maxRampWidth))
 }
 
 // rampKey tells one ramp from another: its stops placed on a ramp of
@@ -176,8 +182,8 @@ func drawRamp(stops []placed, length float32, width int) *twod.Texture {
 
 // rampOf is g's ramp, its stops placed on a line of line, the ramp
 // length long from the line's start (past the line for a radial
-// gradient, to the farthest corner) and a texel a device pixel of px,
-// and its width.
+// gradient, to the farthest corner) and rampTexelsPerPixel texels a
+// device pixel of px, and its width.
 func (p *painter) rampOf(g *style.Gradient, line, length, px float32) (*twod.Texture, float32) {
 	width := rampWidth(px * max(p.scale, 1))
 	tex := ramps.ramp(placedStops(g, line), length, width)

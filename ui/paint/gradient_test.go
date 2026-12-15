@@ -99,7 +99,7 @@ func TestRampsAreSharedByTheirStopsAndWidth(t *testing.T) {
 	assert.NotSame(t, a, d, "other stops too")
 
 	assert.Equal(t, 2, rampWidth(0.5), "two texels at least")
-	assert.Equal(t, 300, rampWidth(299.5), "a texel a pixel")
+	assert.Equal(t, 600, rampWidth(299.6), "two texels a pixel")
 	assert.Equal(t, maxRampWidth, rampWidth(1e6), "up to the cap")
 }
 
@@ -133,9 +133,9 @@ func TestAGradientFillsItsRoundedPaddingBoxAndNothingOutside(t *testing.T) {
 	along := func(u, v float32) float32 { return u*o.Shape.X + v*o.Shape.Y }
 	assert.InDelta(t, 0, along(o.UVs[0], o.UVs[1]), 1e-6, "the left edge is the start of the line")
 	assert.InDelta(t, 1, along(o.UVs[2], o.UVs[3]), 1e-6, "the right edge its end")
-	assert.Equal(t, float32(200), o.Extra, "a texel a device pixel of the line")
+	assert.Equal(t, float32(400), o.Extra, "two texels a device pixel of the line")
 	require.NotNil(t, o.Tex)
-	assert.Equal(t, 200, o.Tex.Image.Bounds().Dx())
+	assert.Equal(t, 400, o.Tex.Image.Bounds().Dx())
 }
 
 // A radial gradient is one quad round its centre, its line the
@@ -159,7 +159,7 @@ func TestRadialAndConicGradientsAreOneQuadRoundTheirCentre(t *testing.T) {
 	assert.InDelta(t, 1.0/30, o.Shape.Y, 1e-6)
 	reach := float32(math.Hypot(50, 30)) / 30
 	assert.InDelta(t, 1/reach, o.Shape.Z, 1e-6, "the ramp reaches the farthest corner")
-	assert.Equal(t, float32(math.Ceil(float64(30*reach))), o.Extra, "a texel a pixel of the line to it")
+	assert.Equal(t, float32(math.Ceil(float64(2*30*reach))), o.Extra, "two texels a pixel of the line to it")
 
 	r = newRecorder()
 	p = &painter{s: r, base: geom.Identity2D(), scale: 1}
@@ -170,7 +170,8 @@ func TestRadialAndConicGradientsAreOneQuadRoundTheirCentre(t *testing.T) {
 	assert.Equal(t, draw.KindGradientConic, o.GradientKind)
 	assert.Equal(t, [4]float32{-51, -31, 51, 31}, o.UVs)
 	assert.InDelta(t, math.Pi/2, o.Shape.X, 1e-6, "the from angle in radians")
-	assert.Equal(t, float32(math.Ceil(2*math.Pi*math.Hypot(50, 30))), o.Extra, "a texel a pixel of the farthest turn")
+	assert.Equal(t, float32(math.Ceil(2*2*math.Pi*math.Hypot(50, 30))), o.Extra,
+		"two texels a pixel of the farthest turn")
 }
 
 func TestATurnedGradientReachesPastItsBoxForItsClipToCut(t *testing.T) {
