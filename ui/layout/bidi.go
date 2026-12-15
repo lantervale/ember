@@ -2,6 +2,7 @@ package layout
 
 import (
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	xbidi "golang.org/x/text/unicode/bidi"
@@ -277,7 +278,7 @@ func (c *inlineContent) nextLevel(i int) (bidi.Level, bool) {
 // place of each in pieces: its spaces at its end at the paragraph's level (L1), then
 // reordered by level (L2). Without reordering, pieces themselves.
 func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
-	if !c.reorders {
+	if !c.reorders || !anyOdd(pieces) {
 		return pieces, nil
 	}
 	levels := make([]bidi.Level, len(pieces))
@@ -290,6 +291,9 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 		}
 	}
 	order := bidi.Reorder(levels)
+	if inOrder(order) {
+		return pieces, order
+	}
 	out := make([]piece, len(pieces))
 	for i, k := range order {
 		out[i] = pieces[k]
@@ -297,11 +301,37 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	return out, order
 }
 
+// anyOdd reports whether a piece stands at an odd level, the only ones the reordering
+// moves: a line of even levels alone is shown in its own order.
+func anyOdd(pieces []piece) bool {
+	for i := range pieces {
+		if pieces[i].level%2 == 1 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// inOrder reports whether order leaves every piece where it is.
+func inOrder(order []int) bool {
+	for i, k := range order {
+		if k != i {
+			return false
+		}
+	}
+
+	return true
+}
+
 // ordered is line l's pieces as shown, in visual order, their spans' edges placed, and
-// the place of each in the line (visual's).
+// the place of each in the line (visual's). The pieces are the content's own where
+// nothing moves them, copied before an edge is.
 func (c *inlineContent) ordered(l line) ([]piece, []int) {
-	shown, order := c.visual(c.shown(l))
-	c.placeEdges(shown, order, l.from)
+	shown := c.shown(l)
+	shared := len(shown) > 0 && &shown[0] == &c.pieces[l.from]
+	shown, order := c.visual(shown)
+	shown = c.placeEdges(shown, order, l.from, shared)
 	return shown, order
 }
 
@@ -329,27 +359,41 @@ func logical(order []int, i int) int {
 // span's content its direction gives them: the start edge on the right of it under rtl,
 // on its left otherwise, the end edge on the other side, as Chrome draws an inline box
 // whose content the line reorders. Each edge's start then marks the one on the left.
-func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
+func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared bool) []piece {
 	if !c.reorders {
-		return
+		return shown
+	}
+	// own has shown be the line's own before it is written to, where it is the content's
+	own := func() {
+		if shared {
+			shown, shared = slices.Clone(shown), false
+		}
 	}
 	move := func(at, to int) {
-		p, o := shown[at], order[at]
+		own()
+		p, o := shown[at], logical(order, at)
 		if to > at {
 			copy(shown[at:to], shown[at+1:to+1])
-			copy(order[at:to], order[at+1:to+1])
 		} else {
 			copy(shown[to+1:at+1], shown[to:at])
+		}
+		shown[to] = p
+		if order == nil {
+			return
+		}
+		if to > at {
+			copy(order[at:to], order[at+1:to+1])
+		} else {
 			copy(order[to+1:at+1], order[to:at])
 		}
-		shown[to], order[to] = p, o
+		order[to] = o
 	}
 	for _, sp := range c.spans {
 		rtl := sp.st.Dir == style.RTL
 		for _, edgeAt := range []int{sp.open, sp.close} {
 			at, lo, hi := -1, -1, -1
 			for v := range shown {
-				switch i := from + order[v]; {
+				switch i := from + logical(order, v); {
 				case i == edgeAt:
 					at = v
 				case i > sp.open && i < sp.close:
@@ -363,7 +407,10 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
 				continue
 			}
 			left := (edgeAt == sp.open) != rtl
-			shown[at].start = left
+			if shown[at].start != left {
+				own()
+				shown[at].start = left
+			}
 			switch {
 			case lo < 0:
 			case left && at > lo:
@@ -373,6 +420,8 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
 			}
 		}
 	}
+
+	return shown
 }
 
 // visualText is s, one paragraph of level base, as it is drawn from the left: reordered
@@ -408,13 +457,30 @@ func startSides(st *style.Computed, m, b, p rect) (float32, float32) {
 	return l, r
 }
 
-// textOf is the text of the pieces of one run a line shows together, from the left:
-// those of a run shown right to left are in the reverse of the text's order.
-func textOf(pieces []piece, rtl bool) []piece {
-	if !rtl {
-		return pieces
+// textOf writes into text the words and spaces among pieces, one run's on a line, from
+// the left: those of a run shown right to left in the reverse of the text's order. It
+// returns the character the first of them starts at.
+func textOf(text *strings.Builder, pieces []piece, rtl bool) int32 {
+	var from int32
+	first := true
+	add := func(p piece) {
+		if p.kind != word && p.kind != gap {
+			return
+		}
+		if first {
+			from, first = p.at, false
+		}
+		text.WriteString(p.text)
 	}
-	out := slices.Clone(pieces)
-	slices.Reverse(out)
-	return out
+	if rtl {
+		for i := len(pieces) - 1; i >= 0; i-- {
+			add(pieces[i])
+		}
+	} else {
+		for _, p := range pieces {
+			add(p)
+		}
+	}
+
+	return from
 }
