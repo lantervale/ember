@@ -66,8 +66,8 @@ type index struct {
 	// pseudos are the selectors of each pseudo-element its rules name.
 	pseudos map[string]*buckets
 	// inherited are the longhands that aren't inherited and that some
-	// declaration sets to inherit; inherits is set when a shorthand or a
-	// custom property is.
+	// declaration sets to inherit, itself or through its shorthand;
+	// inherits is set when a name it can't read so is (all).
 	inherited []string
 	inherits  bool
 	// above are the classes, ids and attributes read above an element
@@ -249,16 +249,32 @@ func (s *Sheet) indexed() *index {
 					!slices.ContainsFunc(items(d.Value), func(c Component) bool { return isWord(c, "inherit") }) {
 					continue
 				}
-				if _, long := props[d.Name]; !long {
-					x.inherits = true
-				} else if !slices.Contains(x.inherited, d.Name) {
-					x.inherited = append(x.inherited, d.Name)
-				}
+				x.inheritFrom(d.Name)
 			}
 		}
 		s.index = x
 	})
 	return s.index
+}
+
+// inheritFrom notes that a declaration sets name to inherit: the
+// longhands of a shorthand, each that isn't inherited; nothing for a
+// custom property, which always is; anything for a name none of those.
+func (x *index) inheritFrom(name string) {
+	_, long := props[name]
+	switch {
+	case strings.HasPrefix(name, "--"):
+	case long:
+		if !properties[name].inherited && !slices.Contains(x.inherited, name) {
+			x.inherited = append(x.inherited, name)
+		}
+	case shorthands[name] != nil:
+		for _, long := range shorthands[name] {
+			x.inheritFrom(long)
+		}
+	default:
+		x.inherits = true
+	}
 }
 
 // level is a declaration's place in the cascade by origin and importance.
