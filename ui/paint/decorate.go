@@ -1863,7 +1863,6 @@ func (p *painter) outline(e entry, alpha float32) {
 	if !outlined(b) || p.missed(e, ring) {
 		return
 	}
-	p.cover(b, ring, true)
 	c := fade(st.OutlineColor, alpha)
 	if c.A <= 0 {
 		return

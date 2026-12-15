@@ -188,6 +188,11 @@ type List struct {
 	// batches' First and Count are ranges of them.
 	Indices []uint32
 	Batches []Batch
+	// Refs are the recordings drawn by reference, in order (decision 0286);
+	// sealed is how many batches were drawn when the last was, so a batch
+	// before a reference never takes what is drawn after it.
+	Refs   []Ref
+	sealed int
 	// SnapVertices rounds every vertex to a whole pixel, for pixel art.
 	SnapVertices bool
 	time         float32
@@ -383,8 +388,12 @@ func (c *List) corners(tl, tr, br, bl Vertex) {
 }
 
 // Unindexed is the vertices as drawn, three a triangle, in the order of
-// the indices: a quad's corners twice where its triangles share them.
+// the indices, the recordings referred to in their place: a quad's corners
+// twice where its triangles share them.
 func (c *List) Unindexed() []Vertex {
+	if len(c.Refs) > 0 {
+		return c.Flat().Unindexed()
+	}
 	out := make([]Vertex, len(c.Indices))
 	for i, k := range c.Indices {
 		out[i] = c.Vertices[k]
@@ -443,6 +452,8 @@ func (c *List) Triangles(points []geom.Vec2, indices []int, col color.Color) {
 
 func (c *List) Reset(time float32) {
 	c.Vertices, c.Indices, c.Batches, c.clips = c.Vertices[:0], c.Indices[:0], c.Batches[:0], c.clips[:0]
+	clear(c.Refs)
+	c.Refs, c.sealed = c.Refs[:0], 0
 	c.time = time
 	c.SetTransform(geom.Identity2D())
 	c.SetModulate(color.White)
@@ -702,6 +713,9 @@ func (c *List) joinLast(
 	clipped bool,
 	round Rounded,
 ) bool {
+	if len(c.Batches) == c.sealed {
+		return false
+	}
 	b := &c.Batches[len(c.Batches)-1]
 	fonts := atlas == nil || b.Atlas == atlas || b.Atlas == nil
 	slot := b.slot(img)
@@ -1433,22 +1447,36 @@ func sign(v float32) float64 {
 	return 1
 }
 
-// Extent is the rectangle around everything drawn on c, false when
-// nothing was.
+// Extent is the rectangle around everything drawn on c, the recordings it
+// refers to included, false when nothing was.
 func (c *List) Extent() (geom.Rect, bool) {
-	if len(c.Vertices) == 0 {
-		return geom.Rect{}, false
+	found := false
+	var lo, hi geom.Vec2
+	grow := func(vs []Vertex, by geom.Vec2) {
+		for _, v := range vs {
+			at := v.Pos.Add(by)
+			if !found {
+				lo, hi, found = at, at, true
+				continue
+			}
+			lo = geom.V2(min(lo.X, at.X), min(lo.Y, at.Y))
+			hi = geom.V2(max(hi.X, at.X), max(hi.Y, at.Y))
+		}
 	}
-	lo, hi := c.Vertices[0].Pos, c.Vertices[0].Pos
-	for _, v := range c.Vertices[1:] {
-		lo = geom.V2(min(lo.X, v.Pos.X), min(lo.Y, v.Pos.Y))
-		hi = geom.V2(max(hi.X, v.Pos.X), max(hi.Y, v.Pos.Y))
+	grow(c.Vertices, geom.Vec2{})
+	for _, r := range c.Refs {
+		grow(r.Rec.vertices, r.Placement.Offset)
+	}
+	if !found {
+		return geom.Rect{}, false
 	}
 	return geom.Rect{X: lo.X, Y: lo.Y, W: hi.X - lo.X, H: hi.Y - lo.Y}, true
 }
 
-// Shift moves everything drawn on c, and the batches' clips, by d.
+// Shift moves everything drawn on c, and the batches' clips, by d. What c
+// refers to is copied in first (Inline): a recording is not moved.
 func (c *List) Shift(d geom.Vec2) {
+	c.Inline()
 	for i := range c.Vertices {
 		c.Vertices[i].Pos = c.Vertices[i].Pos.Add(d)
 	}
