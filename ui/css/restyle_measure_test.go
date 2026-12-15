@@ -22,6 +22,9 @@ type styleMeasure struct {
 	// textShared, boxShared and lookShared count the elements no rule
 	// sets a longhand of that group on: ones that could share the group.
 	textShared, boxShared, lookShared int
+	// sharedNow counts the elements whose style shares its parent's text
+	// group once computed.
+	sharedNow int
 	// matched counts the elements under each set of matched
 	// declarations, and inherited those under each such set with the
 	// same sets up to the root.
@@ -106,6 +109,9 @@ func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *style.Computed
 		m.withCustom++
 	}
 	m.vars += len(dom.Data(n).Style.Vars)
+	if dom.Data(n).Style.SharesText() {
+		m.sharedNow++
+	}
 
 	key := matchedKey(list)
 	m.matched[key]++
@@ -156,6 +162,7 @@ func (m styleMeasure) report(b *testing.B) {
 	b.ReportMetric(float64(sorted[len(sorted)/2]), "set-p50")
 	b.ReportMetric(float64(sorted[len(sorted)-1]), "set-max")
 	b.ReportMetric(100*float64(m.textShared)/n, "%text-shareable")
+	b.ReportMetric(100*float64(m.sharedNow)/n, "%text-shared")
 	b.ReportMetric(100*float64(m.boxShared)/n, "%box-shareable")
 	b.ReportMetric(100*float64(m.lookShared)/n, "%look-shareable")
 	b.ReportMetric(float64(len(m.matched)), "matched-sets")

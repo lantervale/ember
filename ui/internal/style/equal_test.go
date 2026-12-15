@@ -143,7 +143,9 @@ func fill(t *testing.T, v reflect.Value, styles int) {
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			fill(t, v.Field(i), styles)
+			if v.Type().Field(i).IsExported() {
+				fill(t, v.Field(i), styles)
+			}
 		}
 	case reflect.Slice:
 		v.Set(reflect.MakeSlice(v.Type(), 2, 2))
@@ -214,7 +216,9 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			change(t, v.Field(i), path+"."+v.Type().Field(i).Name, changed)
+			if v.Type().Field(i).IsExported() {
+				change(t, v.Field(i), path+"."+v.Type().Field(i).Name, changed)
+			}
 		}
 	case reflect.Slice:
 		if v.IsNil() {
@@ -307,7 +311,9 @@ func copyOf(t *testing.T, v reflect.Value) reflect.Value {
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			out.Field(i).Set(copyOf(t, v.Field(i)))
+			if v.Type().Field(i).IsExported() {
+				out.Field(i).Set(copyOf(t, v.Field(i)))
+			}
 		}
 	case reflect.Slice:
 		if v.IsNil() {

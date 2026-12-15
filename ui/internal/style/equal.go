@@ -230,6 +230,12 @@ func (t *Text) equal(o *Text) bool {
 		t.UserSelect == o.UserSelect
 }
 
+// SameDecorations reports whether a and b are the same decorations, as
+// Equal compares them.
+func SameDecorations(a, b []Decoration) bool {
+	return sameSliceFunc(a, b, (*Decoration).equal)
+}
+
 func (d *Decoration) equal(o *Decoration) bool {
 	return d.TextDecoration == o.TextDecoration && d.Font.Equal(o.Font) && d.Offset == o.Offset &&
 		d.Position == o.Position && d.RightInVertical == o.RightInVertical
