@@ -121,3 +121,66 @@ rt {
 	both, _ := d.BoxOf(pairs)
 	assert.Greater(t, both.H, one.H+1, "two columns too wide for a line break between them")
 }
+
+func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+.flex {
+  display: flex;
+}
+
+.table {
+  display: table;
+}
+`))
+	inAnnotation := ui.Div()
+	inRuby := ui.Div()
+	flex := ui.Div(ui.Class("flex"))
+	table := ui.Div(ui.Class("table"))
+	outside := ui.Div()
+	ruby := ui.Ruby(
+		ui.Text("base"),
+		inRuby,
+		ui.Rt(inAnnotation, flex, table),
+	)
+	d.Body().Append(
+		ruby,
+		outside,
+	)
+	d.Layout(geom.V2(300, 200))
+
+	for _, c := range []struct {
+		n    *ui.Node
+		want string
+		why  string
+	}{
+		{
+			n:    inAnnotation,
+			want: "inline-block",
+			why:  "a block in an annotation",
+		},
+		{
+			n:    inRuby,
+			want: "inline-block",
+			why:  "a block in a ruby",
+		},
+		{
+			n:    flex,
+			want: "inline-flex",
+			why:  "a flex container in an annotation",
+		},
+		{
+			n:    table,
+			want: "inline-table",
+			why:  "a table in an annotation",
+		},
+		{
+			n:    outside,
+			want: "block",
+			why:  "a block outside any ruby",
+		},
+	} {
+		got, ok := d.ComputedValue(c.n, "display")
+		require.True(t, ok)
+		assert.Equal(t, c.want, got, c.why)
+	}
+}
