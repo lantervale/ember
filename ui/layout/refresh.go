@@ -11,20 +11,45 @@ import (
 // kept scroll offsets, clamped and copied into Box.Scroll, and the sticky boxes they move,
 // with the fixed ones a scrolled viewport holds in place.
 // It is for a frame in which no node is dirty and the viewport is the same, visits only
-// the tree's Live boxes, and reports whether any of them moved.
-func Refresh(t *box.Tree, _ *dom.Node) bool {
+// the tree's Live boxes, and reports whether any of them moved, and whether the only
+// move was the viewport's own scroll: a frame that places the page's last drawing
+// again, scrolled (decision 0286).
+func Refresh(t *box.Tree, _ *dom.Node) (bool, bool) {
 	if t == nil || t.Root == nil {
-		return false
+		return false, false
 	}
-	moved := false
+	moved, viewportOnly := false, true
 	for i, b := range t.Live {
 		refreshBox(b)
-		if now := [2]geom.Vec2{b.Scroll, b.Sticky}; now != t.Applied[i] {
-			t.Applied[i] = now
-			moved = true
+		now := [2]geom.Vec2{b.Scroll, b.Sticky}
+		if now == t.Applied[i] {
+			continue
 		}
+		if b != t.Root || b.Kind != box.Viewport || now[1] != t.Applied[i][1] {
+			viewportOnly = false
+			t.Shifted = true
+			t.Moved = append(t.Moved, b)
+		} else {
+			t.ViewportScrolled = true
+		}
+		t.Applied[i] = now
+		moved = true
 	}
-	return moved
+
+	return moved, moved && viewportOnly
+}
+
+// Settle takes what t noted of its moves since the last frame, for the
+// Document to act on, and clears it: whether the viewport scrolled, and
+// the other live boxes that moved, over every Refresh since.
+func Settle(t *box.Tree) (bool, []*box.Box) {
+	if t == nil {
+		return false, nil
+	}
+	viewportScrolled, moved := t.ViewportScrolled, t.Moved
+	t.ViewportScrolled, t.Shifted, t.Moved = false, false, nil
+
+	return viewportScrolled, moved
 }
 
 // collectLive refreshes every box below b, as a fresh layout leaves them, and gathers

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
@@ -12,7 +11,6 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // repaintsIn counts the frames of w's Documents that painted rather than
@@ -42,9 +40,9 @@ func replaysRound(w *world.World) int {
 // drawing is what win shows this frame: its front list's vertices, then
 // each pass's.
 func drawing(w *world.World, win *platform.Window) [][]draw.Vertex {
-	all := [][]draw.Vertex{slices.Clone(draw.FrontFor(w, win).Vertices)}
+	all := [][]draw.Vertex{draw.FrontFor(w, win).Flat().Vertices}
 	for _, p := range draw.PassesFor(w, win) {
-		all = append(all, slices.Clone(p.List.Vertices))
+		all = append(all, p.List.Flat().Vertices)
 	}
 	return all
 }
@@ -70,7 +68,6 @@ func coveredFrame(t testing.TB, css string) (*Document, *Document, *platform.Win
 
 func TestAFrameUnderABoxReplaysRoundIt(t *testing.T) {
 	outer, _, win, w := coveredFrame(t, "")
-	require.True(t, outer.replay.inPlace, "the box covers the frame")
 	before := repaintsIn(w)
 	w.RunFrames(5)
 	assert.Equal(t, before, repaintsIn(w), "no frame repaints the page")
@@ -84,7 +81,6 @@ func TestAFrameUnderABoxReplaysRoundIt(t *testing.T) {
 
 func TestATurnedFrameReplaysRoundIt(t *testing.T) {
 	outer, _, win, w := coveredFrame(t, "iframe { transform: rotate(3deg); } .over { display: none; }")
-	require.True(t, outer.replay.inPlace, "a turned frame is drawn in its place")
 	before := repaintsIn(w)
 	w.RunFrames(5)
 	assert.Equal(t, before, repaintsIn(w))
@@ -104,7 +100,6 @@ func TestAFadedFrameReplaysRoundItsPicture(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			outer, _, win, w := coveredFrame(t, css)
-			require.True(t, outer.replay.inPlace, "a frame in a picture is drawn in its place")
 			before := repaintsIn(w)
 			w.RunFrames(5)
 			assert.Equal(t, before, repaintsIn(w), "no frame repaints the page")

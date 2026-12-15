@@ -1,7 +1,6 @@
 package ui_test
 
 import (
-	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -65,7 +64,7 @@ func (p *replayed) counted() map[string]int {
 }
 
 func (p *replayed) vertices() []draw.Vertex {
-	return slices.Clone(draw.FrontFor(p.w, p.win).Vertices)
+	return draw.FrontFor(p.w, p.win).Flat().Vertices
 }
 
 func TestAStillDocumentReplaysWhatItPainted(t *testing.T) {
@@ -101,14 +100,14 @@ func TestGameChangesRepaint(t *testing.T) {
 	assert.Equal(t, 1, repaints)
 }
 
-func TestAFocusedFieldReplaysAndDrawsItsCaretOnTop(t *testing.T) {
+func TestAFocusedFieldReplaysRoundItsCaret(t *testing.T) {
 	in := ui.Input(ui.Value("Heron"))
 	p := replayPage(t, in)
 	p.doc.Focus(in)
 	p.frames(3)
-	before := p.counted()["ui replays + live"]
+	before := p.counted()["ui replays round live"]
 	p.w.RunFrames(5)
-	assert.Equal(t, 5, p.counted()["ui replays + live"]-before, "the rest replayed, the caret drawn again")
+	assert.Equal(t, 5, p.counted()["ui replays round live"]-before, "the rest replayed, the caret drawn again in its gap")
 }
 
 func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
@@ -120,7 +119,6 @@ func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
 	before := p.counted()
 	p.w.RunFrames(5)
 	after := p.counted()
-	assert.Equal(t, before["ui replays + live"], after["ui replays + live"], "never drawn on top of what covers it")
 	assert.Equal(t, before["ui repaints: live"], after["ui repaints: live"])
 	assert.Equal(t, 5, after["ui replays round live"]-before["ui replays round live"], "caret in its place")
 }
