@@ -136,3 +136,45 @@ func TestAPulseReplayedShowsWhatAWholePaintWould(t *testing.T) {
 		})
 	}
 }
+
+// fading is a page whose square a script animates from opacity 0.8 to 0
+// over a second, as element.animate() does, its animation sought to each
+// frame's time for frames frames, then paused at half a second.
+func fading(t testing.TB) (*platform.Window, *world.World) {
+	t.Helper()
+	doc := NewDocument(CSS(`.sq { width: 50px; height: 50px; background-color: green; }`))
+	sq := Div(Class("sq"))
+	doc.Body().Append(P(Text("before")), sq)
+	win := platform.NewWindow(platform.Size(400, 300))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	win.Input().SetMouse(geom.V2(390, 290))
+	w.RunFrames(2)
+	frames := []Keyframe{
+		{Offset: 0, Declarations: "opacity: 0.8"},
+		{Offset: 1, Declarations: "opacity: 0"},
+	}
+	anim := doc.Animate(sq, frames, Timing{Duration: 1, Iterations: 1})
+	for i := range 4 {
+		anim.Seek(float64(i)/60, true)
+		w.RunFrames(1)
+	}
+	anim.Seek(0.5, true)
+	return win, w
+}
+
+// TestAScriptAnimationPausedAndSoughtShowsWhereItWasSought pauses a
+// script's animation and puts it at half its time: the frames after show
+// it there, as a whole paint does, not where it was last drawn moving.
+func TestAScriptAnimationPausedAndSoughtShowsWhereItWasSought(t *testing.T) {
+	win, w := fading(t)
+	wholeWin, wholeWorld := fading(t)
+	whole := wholeWin.Children()[0].(*Document)
+	for range 4 {
+		w.RunFrames(1)
+		whole.replay.repaint = true
+		wholeWorld.RunFrames(1)
+
+		assert.Equal(t, drawing(wholeWorld, wholeWin), drawing(w, win))
+	}
+}

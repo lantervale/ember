@@ -283,6 +283,7 @@ func (p *painter) endStackGap(at stackAt) {
 		pseudo: at.pseudo,
 	})
 	p.live.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas}
+	p.live.viewport = p.viewport
 }
 
 // keep is a copy of the clip chain c in l's slabs.
