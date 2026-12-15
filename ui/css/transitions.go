@@ -182,16 +182,32 @@ func (t *Transitions) SetMedia(m Media) bool {
 		t.restyleWhole(WholeCounterStyles)
 	}
 	if off := mediaOff(t.all, m); !sameOff(off, t.off) {
+		t.restyleFlipped(off)
 		t.off, t.rekey = off, true
-		t.restyleWhole(WholeMedia)
 		t.startOff = rulesOff(t.all, m, true)
-	} else if why := t.environmentWhy(resized, flipped, rescaled, blurred); why != "" {
+	}
+	if why := t.environmentWhy(resized, flipped, rescaled, blurred); why != "" {
 		t.restyleWhole(why)
 	} else if resized && len(t.env.viewportReaders) > 0 {
 		t.restyleViewportReaders()
 		return true
 	}
-	return t.stale
+	return t.stale || len(t.reaches) > 0
+}
+
+// restyleFlipped has the next Compute restyle what the rules the media
+// turned on or off reach, off the rules off from now on; the whole tree
+// where a flipped rule reaches beyond its keys.
+func (t *Transitions) restyleFlipped(off [][]bool) {
+	if t.stale {
+		return
+	}
+	reaches, ok := flippedReach(t.all, t.off, off)
+	if !ok {
+		t.restyleWhole(WholeMedia)
+		return
+	}
+	t.reaches = append(t.reaches, reaches...)
 }
 
 // restyleViewportReaders flags DirtyStyle the elements whose style read a
