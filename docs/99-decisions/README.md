@@ -258,6 +258,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) | rendering |
 | 0284 | [A page drawing pictures replays its passes](0284-a-page-drawing-pictures-replays-its-passes.md) | rendering |
 | 0285 | [A computed style is shared groups, and only what rules set is applied](0285-a-computed-style-is-shared-groups-and-only-what-rules-set-is-applied.md) | api |
+| 0287 | [A window on demand sleeps until something asks for a frame](0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md) | core |
 
 ## Writing one
 

@@ -243,14 +243,19 @@ func (v *vector) drawOffTheFrame(at drawnAt) {
 	f := &v.d.fetching
 	f.drawing++
 	f.Add(1)
+	f.mu.Lock()
+	f.wake = v.d.asker.ask
+	f.mu.Unlock()
 	go func() {
 		defer f.Done()
 		f.slots <- struct{}{}
 		defer func() { <-f.slots }()
 		img, err := v.rasterise(at)
 		f.mu.Lock()
-		defer f.mu.Unlock()
 		f.drawn = append(f.drawn, drawnVector{v, at, img, err})
+		wake := f.wake
+		f.mu.Unlock()
+		woken(wake)
 	}()
 }
 
