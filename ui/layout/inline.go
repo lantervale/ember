@@ -3689,7 +3689,9 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 
 // discardAtomics marks the atomic inlines among a line's pieces as past
 // the last line a line-clamp shows, or not: laid out, never drawn, as the
-// line's text.
+// line's text. It clears the mark too, as a kept node may carry one from
+// an earlier layout; the other writers of the mark are floats and
+// anchor-positioned boxes, never an atomic inline.
 func discardAtomics(c *inlineContent, pieces []piece, past bool) {
 	for _, p := range pieces {
 		if p.kind != atomic {
