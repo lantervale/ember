@@ -20,17 +20,17 @@ func el(tag dom.Tag, edit func(*style.Computed), children ...*dom.Node) *dom.Nod
 	st := style.Initial()
 	st.Font = style.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
 	st.LineHeight = style.LineHeight{Factor: 1}
-	agentDisplay(tag, &st)
+	agentDisplay(tag, st)
 	if edit != nil {
-		edit(&st)
+		edit(st)
 	}
-	dom.Data(n).Style = &st
+	dom.Data(n).Style = st
 	n.Append(children...)
 	for _, c := range n.Children() {
 		if d := dom.Data(c); !c.IsText() && d.Style == nil {
 			implied := style.Initial()
-			agentDisplay(c.Tag(), &implied)
-			d.Style = &implied
+			agentDisplay(c.Tag(), implied)
+			d.Style = implied
 		}
 	}
 	return n
@@ -556,10 +556,10 @@ func TestHalfTheLeadingAboveTheGlyphsIsFlooredInDevicePixels(t *testing.T) {
 	st := style.Initial()
 	st.LineHeight = style.LineHeight{Px: 16.25}
 	m := box.Metrics{Ascent: 12.5, Descent: 2.5}
-	h, base := LineHeight(m, &st, 1)
+	h, base := LineHeight(m, st, 1)
 	assert.InDelta(t, 16.25, h, 1e-6)
 	assert.InDelta(t, 12.5, base, 1e-6, "0.625 floors to no point")
-	_, base = LineHeight(m, &st, 2)
+	_, base = LineHeight(m, st, 2)
 	assert.InDelta(t, 13, base, 1e-6, "1.25 device pixels floor to one")
 }
 
@@ -567,20 +567,20 @@ func TestALineHeightIsFlooredToTheLayoutUnit(t *testing.T) {
 	st := style.Initial()
 	st.Font.Size = 8
 	st.LineHeight = style.LineHeight{Factor: 1.37}
-	h, _ := LineHeight(box.Metrics{Ascent: 8, Descent: 2}, &st, 1)
+	h, _ := LineHeight(box.Metrics{Ascent: 8, Descent: 2}, st, 1)
 	assert.InDelta(t, 701.0/64, h, 1e-6, "10.96 floors to 701/64")
 	st.LineHeight = style.LineHeight{Px: 10.99}
-	h, _ = LineHeight(box.Metrics{Ascent: 8, Descent: 2}, &st, 2)
+	h, _ = LineHeight(box.Metrics{Ascent: 8, Descent: 2}, st, 2)
 	assert.InDelta(t, 1406.0/128, h, 1e-6, "21.98 device pixels floor to 1406/64")
 }
 
 func TestALeadingOfLessThanAUnitBelowNoneTakesNothingAbove(t *testing.T) {
 	st := style.Initial()
 	st.LineHeight = style.LineHeight{Px: 2367.0 / 64}
-	_, base := LineHeight(box.Metrics{Ascent: 29, Descent: 8}, &st, 1)
+	_, base := LineHeight(box.Metrics{Ascent: 29, Descent: 8}, st, 1)
 	assert.InDelta(t, 29, base, 1e-6, "half of -1/64 truncates to none, as Chrome's LayoutUnit divides")
 	st.LineHeight = style.LineHeight{Px: 36}
-	_, base = LineHeight(box.Metrics{Ascent: 29, Descent: 8}, &st, 1)
+	_, base = LineHeight(box.Metrics{Ascent: 29, Descent: 8}, st, 1)
 	assert.InDelta(t, 28, base, 1e-6, "half of -1 floors to -1")
 }
 

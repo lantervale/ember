@@ -6,8 +6,8 @@ import (
 	"slices"
 )
 
-// Equal reports whether s and o are the same style, field by field, as
-// reflect.DeepEqual answers: a nil slice or map is not an empty one, a
+// Equal reports whether s and o are the same style, each group by its
+// pointer first, then field by field, as reflect.DeepEqual answers: a nil slice or map is not an empty one, a
 // pointer is equal to itself or to one whose value is equal, and a NaN
 // is equal to nothing but through a pointer, slice or map shared by
 // both.
@@ -18,11 +18,11 @@ func (s *Computed) Equal(o *Computed) bool {
 	if s == nil || o == nil {
 		return false
 	}
-	return s.Box.equal(&o.Box) &&
-		s.Flex == o.Flex &&
-		s.Grid.equal(&o.Grid) &&
-		s.Text.equal(&o.Text) &&
-		s.Look.equal(&o.Look) &&
+	return (s.Box == o.Box || s.Box.equal(o.Box)) &&
+		(s.Flex == o.Flex || *s.Flex == *o.Flex) &&
+		(s.Grid == o.Grid || s.Grid.equal(o.Grid)) &&
+		(s.Text == o.Text || s.Text.equal(o.Text)) &&
+		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
 		s.CurrentColor == o.CurrentColor &&
 		sameMap(s.Vars, o.Vars) &&
