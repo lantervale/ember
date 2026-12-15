@@ -319,6 +319,9 @@ func TestAChangeHasReadsRestylesOnlyItsAnchors(t *testing.T) {
 		{"nothing under the menu", ".menu:has(:hover) .nothing { background-color: #f00 }", 2},
 		// flag names no :root, so each ancestor of the item is an anchor
 		{"the labels under the page", ":root:has(.item:hover) .label { background-color: #f00 }", 5 + rows},
+		{"an :is() anchor", ":is(.row, .other):has(.item:hover) { background-color: #f00 }", 2},
+		{"a :has() reading hover elsewhere, a bare one reading a class",
+			".pop:has([popover]:hover) { color: #f00 } .menu :has(.item[data-x]) { color: #00f }", 1},
 	} {
 		root, menu := wide(rows)
 		item := menu.Children()[rows/2].Children()[0]
@@ -473,6 +476,9 @@ func TestAChangeHasReadsStylesAsWhole(t *testing.T) {
 		".menu:has(.row .item:hover) .label { color: #f00 } .row:has(.item.on) .label { color: #00f }",
 		".menu:has(.item.on) .label { color: #f00 } .row:has(> .item:hover) .label { color: #00f }",
 		".menu:has(.added) .label { color: #f00 } .row:has(:hover) .label { color: #00f }",
+		":is(.row, .other):has(.item:hover) .label { color: #f00 } .menu :has(.item.on) { color: #00f }",
+		".pop:has([popover]:hover) { color: #f00 } .row :has(.item.on) .label { color: #00f } " +
+			".menu :has(.added) { color: #0f0 }",
 	} {
 		sheets := []*Sheet{sheet(t, src)}
 		root, menu := wide(rows)

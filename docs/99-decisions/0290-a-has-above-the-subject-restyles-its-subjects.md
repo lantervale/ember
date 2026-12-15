@@ -13,6 +13,7 @@ Decision 0113 flags the anchors a change can turn and restyles a flagged anchor'
 
 - A `:has()` on a compound above the subject is indexed as a class read above the subject is (decision 0097's `subjects`): under a flagged anchor only the elements its selectors' subjects can be are restyled, `.label` and what inherits from it, not the subtree. An `:is()` or a `:where()` round the `:has()` keeps the outer selector's subject.
 - A `:has()` before the subject (`.row:has(:hover) + .row`) still restyles the elements after the anchor, as 0113 says.
+- An anchor is flagged only by a `:has()` that what changed can turn: one reading a state that moved, a class, id or attribute that changed, or any when children were added or removed; and a compound names an element only when its `:is()` and `:where()` alternatives can, so a bare `:has()` or an `:is(…):has(…)` on a page no longer flags every ancestor of every change.
 
 ## Alternatives
 
