@@ -405,6 +405,24 @@ func (t *Transitions) Step(dt float32) bool {
 // Running reports whether n shows a transition.
 func (t *Transitions) Running(n *dom.Node) bool { return t.nodes[n] != nil }
 
+// Active reports whether a transition or an animation runs, which Step
+// moves on in the frames to come: what a frame that started one must
+// tell the loop.
+func (t *Transitions) Active() bool {
+	for _, a := range t.anims {
+		if slices.ContainsFunc(a.list, (*animation).running) {
+			return true
+		}
+	}
+	for _, a := range t.nodes {
+		if len(a.runs) > 0 || len(a.customs) > 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
 // Moving are the nodes whose transitions or animations move what they
 // show (Shown) rather than their Style: what a paint alone draws again.
 func (t *Transitions) Moving() iter.Seq[*dom.Node] { return maps.Keys(t.nodes) }

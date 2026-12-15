@@ -86,6 +86,8 @@ type Document struct {
 	// are those on their way.
 	fetch    ImageFetcher
 	fetching fetches
+	// asker asks the window for the frames the Document needs.
+	asker frameAsker
 	// fullSize decodes pictures whole (FullSizePictures); pictures are
 	// those of pixels decoded at the size they are shown at, by address.
 	fullSize bool
@@ -735,6 +737,7 @@ func (d *Document) Draw(c *twod.Canvas) {
 	})
 	d.fitPictures()
 	d.remember()
+	d.askFrames(c)
 }
 
 // window takes the scale, the focus and the selection colours of the

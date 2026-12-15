@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -112,4 +113,19 @@ func TestInputInTheFrameBeforeAsksForOneMore(t *testing.T) {
 	_, _, forever = d.demand(time.Now())
 
 	assert.True(t, forever, "a quiet frame lets the loop sleep")
+}
+
+func TestAnEventWaitingAsksForTheFrameThatReadsIt(t *testing.T) {
+	d := driverOf(platform.NewWindow(platform.FramesOnDemand()))
+	d.world = world.New()
+
+	_, _, forever := d.demand(time.Now())
+
+	assert.True(t, forever)
+
+	world.Emit(d.world, struct{}{})
+	_, wait, forever := d.demand(time.Now())
+
+	assert.Equal(t, time.Duration(0), wait, "a system reads it in the next frame")
+	assert.False(t, forever)
 }

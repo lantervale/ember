@@ -19,7 +19,7 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 	if len(d.natives) == 0 || d.capturing {
 		return false, 0, false
 	}
-	asked := false
+	asked := d.eventsWaiting()
 	var at time.Time
 	for _, n := range d.natives {
 		if !n.window.FramesOnDemand() {
@@ -34,6 +34,16 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 	wait, forever := onDemandWait(now, asked, at)
 
 	return true, wait, forever
+}
+
+// eventsWaiting reports whether an event of the World waits for the
+// frame that reads it.
+func (d *driver) eventsWaiting() bool {
+	if d.world == nil {
+		return false
+	}
+
+	return d.world.EventsWaiting()
 }
 
 // onDemandWait is how long a loop on demand waits before its next frame:

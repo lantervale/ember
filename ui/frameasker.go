@@ -1,0 +1,94 @@
+package ui
+
+import (
+	"math"
+	"sync"
+	"time"
+
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/twod"
+)
+
+// frameAsker is how a Document asks its window for the frames it needs,
+// where the window draws on demand (platform.FramesOnDemand): what lands
+// off the frame asks from its goroutine, so a mutex guards the window.
+type frameAsker struct {
+	mu  sync.Mutex
+	win *platform.Window
+}
+
+// follow keeps the window the Document is drawn in.
+func (f *frameAsker) follow(win *platform.Window) {
+	f.mu.Lock()
+	f.win = win
+	f.mu.Unlock()
+}
+
+// ask asks the window for a frame as soon as the loop can run one. Safe
+// from any goroutine.
+func (f *frameAsker) ask() {
+	f.mu.Lock()
+	win := f.win
+	f.mu.Unlock()
+
+	if win != nil {
+		win.RequestFrame()
+	}
+}
+
+// askFrames asks the window for the next frame when this one leaves
+// something moving: a transition or an animation, stepped or just
+// started, a scroll gliding or a wheel gesture settling, a picture playing, a live part drawn each
+// frame, a repaint or a canvas invalidated for the next frame; a caret
+// alone asks for its next blink.
+func (d *Document) askFrames(c *twod.Canvas) {
+	win := c.Window()
+	d.asker.follow(win)
+	if win == nil {
+		return
+	}
+	live := &d.replay.live
+	switch {
+	case d.replay.animating, d.trans.Active(), d.replay.glided, d.scrollsSettling(), d.playsPictures():
+		win.RequestFrame()
+	case d.replay.repaint, d.replay.invalidated:
+		win.RequestFrame()
+	case live.Timed() && live.OnlyCarets():
+		win.RequestFrameAt(d.nextBlink())
+	case live.Timed():
+		win.RequestFrame()
+	}
+}
+
+// scrollsSettling reports whether a scroller glides or waits for a
+// wheel gesture to settle, which takes frames with no input.
+func (d *Document) scrollsSettling() bool {
+	for _, s := range d.scrollers {
+		if s.wheeling || s.glide != nil {
+			return true
+		}
+	}
+
+	return false
+}
+
+// playsPictures reports whether an animated picture the last paint drew
+// is playing.
+func (d *Document) playsPictures() bool {
+	for _, p := range d.playing {
+		if p.shown && !p.done && p.start >= 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// nextBlink is when the caret next lights or goes out: at the next half
+// second of the Document's clock (paint.drawCaret).
+func (d *Document) nextBlink() time.Time {
+	halves := math.Floor(float64(d.clock)*2) + 1
+	until := halves/2 - float64(d.clock)
+
+	return time.Now().Add(time.Duration(until * float64(time.Second)))
+}
