@@ -1,6 +1,7 @@
 package desktop //nolint:testpackage // tests the driver's sleep between frames on demand
 
 import (
+	"sync"
 	"testing"
 	"time"
 
@@ -223,4 +224,37 @@ func TestARequestWakesTheLoopOnlyAroundItsSleep(t *testing.T) {
 	win.RequestFrame()
 
 	assert.Equal(t, 1, backend.woken)
+}
+
+// waking is a backend whose wakes are counted on a channel.
+type waking struct {
+	platform.Backend
+	woken chan struct{}
+}
+
+func (k *waking) Wake() { k.woken <- struct{}{} }
+
+func TestNoRequestIsLostBetweenTheTakeAndTheSleep(t *testing.T) {
+	win := platform.NewWindow(platform.FramesOnDemand())
+	backend := &waking{woken: make(chan struct{}, 4)}
+	win.Attach(backend)
+	d := driverOf(win)
+	var requests sync.WaitGroup
+	for range 500 {
+		d.sleeping(true)
+		requests.Go(win.RequestFrame)
+		_, forever := d.wanted(time.Now())
+		if forever {
+			select {
+			case <-backend.woken:
+			case <-time.After(time.Second):
+				t.Fatal("a request after the take did not wake the loop: it would sleep until the next event")
+			}
+		}
+		requests.Wait()
+		d.sleeping(false)
+		for len(backend.woken) > 0 {
+			<-backend.woken
+		}
+	}
 }
