@@ -256,10 +256,11 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0281 | [A Document names the faces of the generic families](0281-a-document-names-the-faces-of-the-generic-families.md) | api |
 | 0282 | [A ruby is a line of columns, each an annotation on its base](0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md) | rendering |
 | 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) | rendering |
-| 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
 | 0284 | [A page drawing pictures replays its passes](0284-a-page-drawing-pictures-replays-its-passes.md) | rendering |
 | 0285 | [A computed style is shared groups, and only what rules set is applied](0285-a-computed-style-is-shared-groups-and-only-what-rules-set-is-applied.md) | api |
 | 0287 | [A window on demand sleeps until something asks for a frame](0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md) | core |
+| 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
+| 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
 
 ## Writing one
 
