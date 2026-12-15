@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -273,4 +274,87 @@ func TestAChunkTreeNamesTheBoxesOfItsChunks(t *testing.T) {
 	})
 
 	assert.Equal(t, []*box.Box{header}, boxes, "the sticky header, not the page")
+}
+
+// raised is a stacking context of its own at (20, y), 100 by 40, holding a
+// red block.
+func raised(y float32) *box.Box {
+	b := el(20, y, 100, 40, func(s *style.Computed) {
+		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 0
+		s.Background = blue
+	}, el(5, 5, 20, 20, bg(red)))
+	b.Node = dom.NewElement(dom.Div)
+	return b
+}
+
+// composedPage paints a page of two raised contexts on a canvas, composed,
+// and keeps the frame round them: the first context, the canvas, its list,
+// the tree and the frame's recording.
+func composedPage(t *testing.T) (*box.Box, *twod.Canvas, func() *draw.List, *LiveSet, *twod.Recording) {
+	t.Helper()
+	a, b := raised(20), raised(100)
+	tr := tree(el(0, 0, 400, 300, nil, a, b))
+	c, list := onCanvas(t)
+	set := &LiveSet{}
+	frame := Frame{Live: set, Composed: true}
+	from := c.Mark()
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	require.Len(t, set.Gaps(), 2, "each context a chunk")
+	r := &twod.Recording{}
+	require.True(t, c.KeepAround(from, set.Gaps(), r))
+	set.Keep(c)
+	c.Truncate(from)
+
+	return a, c, list, set, r
+}
+
+func TestAComposedPaintKeepsEveryStackingContextByReference(t *testing.T) {
+	_, c, list, set, r := composedPage(t)
+
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+
+	assert.Empty(t, list().Vertices, "nothing drawn: the page and both contexts by reference")
+	assert.Len(t, list().Refs, 5, "the page before, a, between, b, after")
+	blink, move := set.NeedsFrames()
+	assert.False(t, blink)
+	assert.False(t, move, "a still context asks for no frame")
+}
+
+func TestAChunkOwningAChangeIsDrawnAgainInItsGapAndKept(t *testing.T) {
+	a, c, list, set, r := composedPage(t)
+	inner := a.Children[0]
+
+	require.True(t, set.Rebuild([]*box.Box{inner}), "the block lies in a's context")
+	inner.Style.Background = blue
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+
+	drawn := len(list().Vertices)
+	assert.Equal(t, 8, drawn, "a drawn again whole: its box and the block, two quads")
+	assert.Len(t, list().Refs, 4, "the page before, between, b, after")
+	for _, v := range list().Vertices {
+		assert.Equal(t, blue, v.Color, "drawn as the block is now")
+	}
+
+	before := len(list().Vertices)
+	require.True(t, set.Rebuild(nil))
+	require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+	assert.Len(t, list().Vertices, before, "the next frame draws the fresh a by reference")
+	assert.Len(t, list().Refs, 4+5)
+}
+
+func TestABoxOutsideEveryChunkCannotBeRebuilt(t *testing.T) {
+	a, _, _, set, _ := composedPage(t)
+	page := a.Parent
+
+	assert.False(t, set.Rebuild([]*box.Box{page}), "the page itself is no chunk")
+	assert.True(t, set.Rebuild([]*box.Box{a}), "a context owns itself")
+}
+
+func TestAnUncomposedPaintFoldsStillContextsAsBefore(t *testing.T) {
+	a, b := raised(20), raised(100)
+	c, _ := onCanvas(t)
+	var set LiveSet
+	Paint(c, tree(el(0, 0, 400, 300, nil, a, b)), Viewport(geom.Rect{W: 400, H: 300}), Live(&set))
+
+	assert.Empty(t, set.Gaps())
 }

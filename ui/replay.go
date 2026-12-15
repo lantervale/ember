@@ -25,6 +25,13 @@ type replay struct {
 	// repaint is set by anything that changed what paint would draw:
 	// a change css saw, a layout that moved boxes, a scroll.
 	repaint bool
+	// changed is set by a restyle or a layout alone: a frame whose changes
+	// all lie in chunks of the tree draws those again and replays the rest
+	// (decision 0286); rebuilt is whether this frame did so.
+	changed, rebuilt bool
+	// moving are the elements whose shown values moved in the last frame:
+	// the chunks holding them are drawn again once the move ends.
+	moving []*dom.Node
 	// invalidated is set by Invalidate until the next frame: a canvas drawn
 	// in its place, covered, then repaints the frame.
 	invalidated bool
@@ -80,6 +87,7 @@ const (
 	replayed          = "ui replays"
 	replayedAround    = "ui replays round live"
 	replayedScrolled  = "ui replays: scrolled"
+	replayedRebuilt   = "ui replays: rebuilt"
 	repaintFirst      = "ui repaints: first"
 	repaintChanged    = "ui repaints: changed"
 	repaintTransition = "ui repaints: transition"
@@ -102,7 +110,7 @@ func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool)
 		return repaintKeptOff
 	case !d.replay.recorded:
 		return repaintFirst
-	case d.replay.repaint:
+	case d.replay.repaint || d.replay.changed:
 		return repaintChanged
 	case animating != d.replay.animating, animating && !d.movesApart():
 		return repaintTransition
@@ -136,7 +144,7 @@ func (d *Document) quietNow(c *twod.Canvas, animating bool) bool {
 	in := c.Input()
 	switched := in != d.replay.in
 	d.replay.in = in
-	return !switched && d.replay.replayedLast && !d.replay.repaint && !animating &&
+	return !switched && d.replay.replayedLast && !d.replay.repaint && !d.replay.changed && !animating &&
 		(in == nil || !inputfeed.Of(in).Changed())
 }
 

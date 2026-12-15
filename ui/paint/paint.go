@@ -120,6 +120,11 @@ type Frame struct {
 	// transform alone: its stacking context is kept by reference and placed
 	// by the translation when that is all its transform changes by.
 	Translating func(*dom.Node) bool
+	// Composed has every stacking context that is not a pseudo one be a
+	// chunk kept by reference (decision 0286): a Document's drawing is a
+	// composition of them, and a change inside one has it drawn again
+	// alone (LiveSet.Rebuild).
+	Composed bool
 	// Ahead is how far past the viewport, on each side, the paint draws what
 	// a scroll would bring into view: the viewport's clip and the culling
 	// grow by it, and the viewport's scrollbars are a live part, drawn
@@ -171,6 +176,7 @@ func Each(f *Frame) Option {
 			f.Highlight
 		if f.Live != nil {
 			f.Live.reset()
+			f.Live.composed = f.Composed
 			p.live = f.Live
 		}
 		if f.Lists != nil {

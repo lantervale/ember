@@ -2,6 +2,7 @@ package paint
 
 import (
 	"math"
+	"slices"
 	"sync"
 
 	"github.com/lantervale/ember/color"
@@ -35,6 +36,12 @@ type LiveSet struct {
 	// picture of the whole page, which no chunk can hold: a frame drawn
 	// with either paints again whole while the parts move.
 	gapless, pictured bool
+	// composed has every stacking context that is not a pseudo one be a
+	// chunk kept by reference (Frame.Composed, decision 0286): a change
+	// inside one has it drawn again alone.
+	composed bool
+	// byBox finds the chunk of a stacking context's box, built by Rebuild.
+	byBox map[*box.Box]int
 	// lists are the open selects' lists a paint left out for DrawLists,
 	// listsApart set.
 	lists      []livePart
@@ -63,6 +70,8 @@ type chunk struct {
 	from, to twod.Mark
 	part     livePart
 	kids     []int
+	// parent is the chunk this one is a gap of, the frame's own at 0.
+	parent int
 	// moving is a stacking context whose shown values move, pictured one
 	// holding a live part in a picture: each is drawn again whole each
 	// frame, its own chunks with it. placeable is a sticky or fixed box
@@ -76,6 +85,10 @@ type chunk struct {
 	translating bool
 	rec         twod.Recording
 	kept        bool
+	// rebuild is set on a chunk owning a change of the frame (Rebuild):
+	// FillGap draws it again whole in its gap and keeps the drawing in a
+	// chunk in its place.
+	rebuild bool
 }
 
 // liveFrame is what a stacking context drawn again in its gap takes of
@@ -86,6 +99,9 @@ type liveFrame struct {
 	inactive bool
 	system   Highlight
 	canvas   *box.Box
+	// moving and translating are the Frame's, for a chunk drawn again in
+	// its gap to record what it holds as the paint did.
+	moving, translating func(*dom.Node) bool
 }
 
 type liveKind uint8
@@ -138,12 +154,13 @@ func (l *LiveSet) Any() bool { return len(l.nodes) > 0 && len(l.nodes[0].kids) >
 func (l *LiveSet) Kept() bool { return !l.gapless && !l.pictured }
 
 // Apart reports whether the paint drew the stacking context of n as a
-// chunk of its own, drawn again by Fill: what n shows can move while a
+// chunk of its own drawn again whole by Fill each frame, moving or
+// holding a live part in its picture: what n shows can move while a
 // replay of the rest shows.
 func (l *LiveSet) Apart(n *dom.Node) bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
-		if k.chunk && k.part.kind == liveStack && k.part.e.b.Node == n {
+		if k.chunk && (k.moving || k.pictured) && k.part.kind == liveStack && k.part.e.b.Node == n {
 			return true
 		}
 	}
@@ -155,7 +172,7 @@ func (l *LiveSet) Apart(n *dom.Node) bool {
 func (l *LiveSet) Timed() bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
-		if !k.chunk {
+		if !k.chunk || k.part.kind == liveStack && !k.moving {
 			continue
 		}
 		if k.part.kind != liveCanvas || k.part.timed {
@@ -181,7 +198,8 @@ func (l *LiveSet) Gaps() []twod.Gap {
 }
 
 func (l *LiveSet) reset() {
-	l.transformed, l.fractionalText, l.placed = false, false, false
+	l.transformed, l.fractionalText, l.placed, l.composed = false, false, false, false
+	clear(l.byBox)
 	clear(l.nodes)
 	l.nodes = append(l.nodes[:0], chunk{chunk: true})
 	l.open = append(l.open[:0], 0)
@@ -196,8 +214,9 @@ func (l *LiveSet) reset() {
 // its index.
 func (l *LiveSet) add(k chunk) int {
 	i := len(l.nodes)
-	l.nodes = append(l.nodes, k)
 	parent := l.open[len(l.open)-1]
+	k.parent = parent
+	l.nodes = append(l.nodes, k)
 	l.nodes[parent].kids = append(l.nodes[parent].kids, i)
 	return i
 }
@@ -323,14 +342,19 @@ func (p *painter) endStackGap(at stackAt) {
 	k := &l.nodes[at.at]
 	k.to = p.mark()
 	parent := &l.nodes[l.open[len(l.open)-1]]
-	if !k.moving && !k.pictured && !k.placeable {
+	composed := l.composed && !k.part.pseudo && k.part.e.b.Node != nil && inPage(k.part.e.b)
+	if !k.moving && !k.pictured && !k.placeable && !composed {
 		parent.kids = parent.kids[:len(parent.kids)-1]
 		parent.kids = append(parent.kids, k.kids...)
+		for _, kid := range k.kids {
+			l.nodes[kid].parent = k.parent
+		}
 		return
 	}
 	k.chunk = true
 	k.part.e.clip = l.keep(k.part.e.clip)
-	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas}
+	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
+		moving: p.moving, translating: p.translating}
 	l.viewport = p.viewport
 }
 
@@ -374,6 +398,7 @@ func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 	p.viewport = set.viewport
 	f := set.frame
 	p.keep, p.sel, p.inactive, p.system, p.canvas = f.keep, f.sel, f.inactive, f.system, f.canvas
+	p.moving, p.translating = f.moving, f.translating
 	saved := s.Transform()
 	p.fillChunk(set, set.nodes[0].kids[i])
 	p.use(nil)
@@ -426,8 +451,12 @@ func (l *LiveSet) NeedsFrames() (bool, bool) {
 		switch k.part.kind {
 		case liveCaret:
 			blink = true
-		case liveSlide, liveList, liveStack:
+		case liveSlide, liveList:
 			move = true
+		case liveStack:
+			if k.moving {
+				move = true
+			}
 		case liveCanvas, liveBars:
 		}
 	}
@@ -447,9 +476,10 @@ func placeable(b *box.Box) bool {
 	return b.Style.Position == style.Sticky || b.Style.Position == style.FixedPosition || isBackdrop(b)
 }
 
-// Keep records each placeable or translating chunk round its kids' gaps,
-// on the canvas c the paint drew on, to be drawn again by reference,
-// placed. One it cannot keep is drawn again whole.
+// Keep records each placeable or translating chunk, and every chunk but
+// the moving ones of a composed paint, round its kids' gaps, on the
+// canvas c the paint drew on, to be drawn again by reference, placed. One
+// it cannot keep is drawn again whole.
 func (l *LiveSet) Keep(c *twod.Canvas) {
 	if !l.Kept() {
 		return
@@ -457,7 +487,7 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		k.kept = false
-		keep := k.placeable && !k.moving || k.translating
+		keep := k.placeable && !k.moving || k.translating || l.composed && !k.moving && k.part.kind == liveStack
 		if !k.chunk || k.pictured || !keep {
 			continue
 		}
@@ -529,6 +559,10 @@ func At(b *box.Box, scale float32) geom.Vec2 {
 // chunk is drawn again whole under it.
 func (p *painter) fillChunk(set *LiveSet, k int) {
 	node := &set.nodes[k]
+	if node.rebuild {
+		p.rebuilt(set, k)
+		return
+	}
 	move := geom.Vec2{}
 	if p.placing && node.part.e.b != nil {
 		// an open list has no box: it is placed by its own place()
@@ -615,4 +649,113 @@ func (l *LiveSet) Chunks(f func(b *box.Box, moving bool)) {
 // alone.
 func StartsContext(b *box.Box) bool {
 	return b.Kind == box.Element && b.Style != nil && startsContext(shown(b))
+}
+
+// Composed has every stacking context of the paint that is not a pseudo
+// one be a chunk kept by reference, as Frame.Composed does.
+func Composed() Option {
+	return func(p *painter) {
+		if p.live != nil {
+			p.live.composed = true
+		}
+	}
+}
+
+// Rebuild marks the chunks owning the boxes changed this frame, each the
+// nearest stacking context of the tree round its box, for FillGap to draw
+// again whole in their gaps, and reports whether every box has one: a box
+// of the page itself, outside every chunk, has not, and the frame paints
+// whole.
+func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
+	l.index()
+	for i := range l.nodes {
+		l.nodes[i].rebuild = false
+	}
+	for _, b := range boxes {
+		owner, ok := l.owner(b)
+		if !ok {
+			return false
+		}
+		l.nodes[owner].rebuild = true
+	}
+	return true
+}
+
+// index maps each chunk that is a stacking context to its box.
+func (l *LiveSet) index() {
+	if l.byBox == nil {
+		l.byBox = map[*box.Box]int{}
+	}
+	clear(l.byBox)
+	for i := 1; i < len(l.nodes); i++ {
+		k := &l.nodes[i]
+		if k.chunk && k.part.kind == liveStack && k.part.e.b != nil {
+			l.byBox[k.part.e.b] = i
+		}
+	}
+}
+
+// owner is the chunk of the nearest stacking context round b, b's own
+// included.
+func (l *LiveSet) owner(b *box.Box) (int, bool) {
+	for ; b != nil; b = b.Parent {
+		if i, ok := l.byBox[b]; ok {
+			return i, true
+		}
+	}
+	return 0, false
+}
+
+// rebuilt draws the chunk k again whole in its gap, moved by its box's
+// move since the paint, and keeps the drawing as a chunk in k's place of
+// the tree, its kids recorded afresh under it, so the frames after draw it
+// by reference again; k itself is no chunk any more.
+func (p *painter) rebuilt(set *LiveSet, k int) {
+	node := &set.nodes[k]
+	node.rebuild, node.chunk = false, false
+	parent, slot := node.parent, slices.Index(set.nodes[node.parent].kids, k)
+	move := geom.Vec2{}
+	if p.placing && node.part.e.b != nil {
+		move = node.part.xf.BasisXform(At(node.part.e.b, p.scale).Sub(node.part.e.at))
+	}
+	live, open := p.live, set.open
+	p.live, set.open, set.leaf = set, append(set.open[:0], parent), -1
+
+	p.use(nil)
+	p.shift = move
+	p.drawPart(node.part)
+	p.use(nil)
+	p.shift = geom.Vec2{}
+
+	p.live, set.open = live, open
+	kids := set.nodes[parent].kids
+	fresh := kids[len(kids)-1]
+	set.nodes[parent].kids = kids[:len(kids)-1]
+	if slot >= 0 {
+		set.nodes[parent].kids[slot] = fresh
+	}
+	f := &set.nodes[fresh]
+	f.part.e.at = At(f.part.e.b, p.scale)
+	c, ok := p.s.(*twod.Canvas)
+	f.kept = ok && f.chunk && (!f.moving || f.translating) && c.KeepBetween(f.from, f.to, set.gapsOf(f), &f.rec)
+	clear(set.byBox)
+}
+
+// inPage reports whether b lies in the page: under its root element, which
+// is the page itself and no chunk of it.
+func inPage(b *box.Box) bool { return b.Parent != nil && b.Parent.Kind != box.Viewport }
+
+// HasLists reports whether the paint drew an open select's list, in a
+// chunk or left out for DrawLists: a frame that holds one paints whole,
+// as a chunk drawn again in its gap would draw the list in its place.
+func (l *LiveSet) HasLists() bool {
+	if len(l.lists) > 0 {
+		return true
+	}
+	for i := 1; i < len(l.nodes); i++ {
+		if l.nodes[i].chunk && l.nodes[i].part.kind == liveList {
+			return true
+		}
+	}
+	return false
 }

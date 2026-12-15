@@ -174,3 +174,80 @@ func TestAFrameNamesTheElementsCSSRestyledAndClearsThemOnceDrawn(t *testing.T) {
 	w.RunFrames(1)
 	assert.Empty(t, doc.changes.nodes)
 }
+
+// cardPage is a Document of a raised card holding a link, over a paragraph
+// and a bare link, in a 300 by 200 window, settled; the sheet is added.
+func cardPage(t *testing.T, sheet string) (*Document, *Node, *Node, *platform.Window, *world.World) {
+	t.Helper()
+	doc := NewDocument(CSS(`body { margin: 0 } .card { position: relative; z-index: 0; width: 200px; height: 60px }
+		a { color: #246 } a:hover { color: #c33 } ` + sheet))
+	inCard := A(Text("in the card"))
+	bare := A(Text("bare below"))
+	doc.Body().Append(Div(Class("card"), inCard), P(Text("a paragraph")), P(bare))
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	win.Input().SetMouse(geom.V2(290, 190))
+	w.RunFrames(3)
+
+	return doc, inCard, bare, win, w
+}
+
+func rebuiltIn(w *world.World) int {
+	for _, c := range w.Stats().Counted() {
+		if c.Name == replayedRebuilt {
+			return c.N
+		}
+	}
+	return 0
+}
+
+func TestAHoverInsideAStackingContextDrawsThatChunkAlone(t *testing.T) {
+	doc, inCard, _, win, w := cardPage(t, ``)
+	before, rebuilt := repaintsIn(w), rebuiltIn(w)
+
+	hoverOver(win, inCard)
+	w.RunFrames(1)
+
+	assert.Equal(t, before, repaintsIn(w), "no whole paint")
+	assert.Equal(t, rebuilt+1, rebuiltIn(w), "the card's chunk drawn again, the rest replayed")
+	assert.True(t, doc.replay.replayedLast)
+	front := draw.FrontFor(w, win)
+	assert.NotEmpty(t, front.Refs, "the page by reference")
+	assert.NotEmpty(t, front.Vertices, "the card drawn")
+	w.RunFrames(1)
+	assert.Equal(t, rebuilt+1, rebuiltIn(w), "then the fresh card is drawn by reference")
+	assert.Empty(t, draw.FrontFor(w, win).Vertices)
+}
+
+func TestAHoverOutsideEveryStackingContextPaintsWhole(t *testing.T) {
+	_, _, bare, win, w := cardPage(t, ``)
+	before, rebuilt := repaintsIn(w), rebuiltIn(w)
+
+	hoverOver(win, bare)
+	w.RunFrames(1)
+
+	assert.Equal(t, before+1, repaintsIn(w), "the bare link lies in the page itself")
+	assert.Equal(t, rebuilt, rebuiltIn(w))
+}
+
+func TestATransitionInsideAStackingContextRebuildsItsChunkEachFrame(t *testing.T) {
+	_, inCard, _, win, w := cardPage(t, `a { transition: color 100ms linear }`)
+	before, rebuilt := repaintsIn(w), rebuiltIn(w)
+
+	hoverOver(win, inCard)
+	w.RunFrames(12)
+
+	assert.Equal(t, before, repaintsIn(w), "no whole paint through the transition")
+	assert.GreaterOrEqual(t, rebuiltIn(w)-rebuilt, 7,
+		"the card drawn again while its link's colour moves, and once it stops")
+	after := rebuiltIn(w)
+	w.RunFrames(3)
+	assert.Equal(t, after, rebuiltIn(w), "still: replayed by reference")
+}
+
+// hoverOver puts the window's pointer at the middle of n's box.
+func hoverOver(win *platform.Window, n *Node) {
+	b := n.Box()
+	win.Input().SetMouse(geom.V2(b.X+b.W/2, b.Y+b.H/2))
+}
