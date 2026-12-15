@@ -118,13 +118,14 @@ func TestAncestorsFilterTurnsDown(t *testing.T) {
 }
 
 // TestAWholeRestyleIsNamedByItsCause has Compute name each restyle of the
-// whole tree by what asked for it, media going on or off, a property
+// whole tree by what asked for it, media turning a rule on beyond what
+// its keys reach (a keyed rule restyles its reach alone, #768), a property
 // registered, the first cause when several ask before one Compute, and
 // hands them over once; the first styling of a tree is no restyle.
 func TestAWholeRestyleIsNamedByItsCause(t *testing.T) {
 	p := el(dom.P, "p")
 	root := page(p)
-	sheets := []*Sheet{sheet(t, `@media (min-width: 500px) { p { position: relative } }`)}
+	sheets := []*Sheet{sheet(t, `@media (min-width: 500px) { * { position: relative } }`)}
 	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
@@ -136,7 +137,7 @@ func TestAWholeRestyleIsNamedByItsCause(t *testing.T) {
 	tr.Compute(root, sheets)
 	tr.Compute(root, sheets)
 	if wholes := tr.WholeRestyles(); len(wholes) != 1 || wholes[0] != WholeMedia {
-		t.Errorf("a rule going on with the media: %v", wholes)
+		t.Errorf("a rule beyond its keys going on with the media: %v", wholes)
 	}
 	if wholes := tr.WholeRestyles(); wholes != nil {
 		t.Errorf("taken once: %v", wholes)
