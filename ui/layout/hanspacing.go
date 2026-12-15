@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -435,6 +436,9 @@ func (h *hanSpacing) spaced(out []box.Spacing, from int, shown func(int) int) []
 // fragmentSpacing is the Fragment spacing of the words of a line's
 // pieces of one run, shown left to right, nil for none.
 func fragmentSpacing(pieces []piece) []box.Spacing {
+	if !slices.ContainsFunc(pieces, func(p piece) bool { return p.han != nil }) {
+		return nil
+	}
 	var out []box.Spacing
 	at := 0
 	for _, p := range pieces {
