@@ -88,6 +88,10 @@ type index struct {
 	// subjects: adding or removing a child then restyles the subtrees of
 	// the siblings whose place they read moved.
 	places places
+	// lastOn are what the elements can be whose being the last child a
+	// selector reads above its subject (:last-child): a child added
+	// after one of those restyles its subtree.
+	lastOn subjects
 	// reads are the states the selectors read away from their subjects,
 	// aboveStates those read above one and besideStates before one.
 	reads                     []stateRead
@@ -218,6 +222,7 @@ func (s *Sheet) indexed() *index {
 				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
 				x.indexAbove(sel)
 				x.places |= sel.placesAbove()
+				sel.lastAbove(x.lastOn.add)
 				x.indexHas(sel, ri)
 				if sel.siblings() {
 					x.siblings = true
