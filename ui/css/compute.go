@@ -593,6 +593,10 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base     *origin
 	expanded map[*Declaration]map[string][]Component
+	// beyondVars is set while a substitution reads something else than
+	// the element's custom properties (env(), if(), attr(), a custom
+	// function): its result is the element's own (substituted).
+	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
 	// cacheable is set for an element the cache may hold, key its key,
@@ -1433,12 +1437,16 @@ func (x *ctx) replaced(c Component) ([]Component, bool, bool) {
 	case strings.EqualFold(c.Text, "var"):
 		val, ok = x.varValue(c)
 	case strings.EqualFold(c.Text, "env"):
+		x.beyondVars = true
 		val, ok = x.envValue(c)
 	case strings.EqualFold(c.Text, "if"):
+		x.beyondVars = true
 		val, ok = x.ifValue(c)
 	case strings.EqualFold(c.Text, "attr") && (!x.inContent || len(trim(c.Args)) != 1):
+		x.beyondVars = true
 		val, ok = x.attrValue(c)
 	case strings.HasPrefix(c.Text, "--"):
+		x.beyondVars = true
 		val, ok = x.call(c)
 	default:
 		return nil, false, false
@@ -1622,22 +1630,13 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case d.longhands != nil:
 		return d.longhands[key], true
 	case d.Name != key:
-		long, done := x.expanded[d]
-		if !done {
-			if sub, subOK := x.substituteKeyed(d); subOK && !urlTainted(sub, false) {
-				long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
-			}
-			if x.expanded == nil {
-				x.expanded = map[*Declaration]map[string][]Component{}
-			}
-			x.expanded[d] = long
-		}
+		long := x.expandedOf(d)
 		return long[key], long != nil
 	case d.vals != nil:
 		return d.vals, true
 	default:
 		x.inContent = name == kwContent
-		v, ok := x.substituteKeyed(d)
+		v, ok, _ := x.substituted(d)
 		x.inContent = false
 		if urlTainted(v, false) {
 			return nil, false

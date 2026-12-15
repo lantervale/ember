@@ -640,10 +640,29 @@ func directionIn(list []applied, dir style.Direction) style.Direction {
 // revertOf is revert or revert-layer when d's value is that keyword
 // alone, "" otherwise.
 func revertOf(d *Declaration) string {
-	if v := items(d.Value); len(v) == 1 && isWord(v[0], kwRevert, kwRevertLayer) {
-		return strings.ToLower(v[0].Text)
+	word, alone := soleWord(d.Value)
+	if alone && isWord(word, kwRevert, kwRevertLayer) {
+		return strings.ToLower(word.Text)
 	}
 	return ""
+}
+
+// soleWord is the one component of v that is not whitespace, when there
+// is exactly one; copying nothing, for the cascade asks it of every
+// declaration of every element.
+func soleWord(v []Component) (Component, bool) {
+	var word Component
+	found := false
+	for _, c := range v {
+		if c.Kind == Whitespace {
+			continue
+		}
+		if found {
+			return Component{}, false
+		}
+		word, found = c, true
+	}
+	return word, found
 }
 
 // rolledBack is the declaration of the longhand name that wins once
