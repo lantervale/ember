@@ -97,10 +97,9 @@ func Lists(within geom.Rect, apart bool) Option {
 // keeps one and passes Each(&frame) once, so a frame's paint makes no
 // options.
 type Frame struct {
-	Time  float32
-	Live  *LiveSet
-	Apart bool
-	Keep  *box.Box
+	Time float32
+	Live *LiveSet
+	Keep *box.Box
 	// Selection is the text selected outside the fields, nil for none.
 	Selection Selection
 	// Inactive is the window not being the active one: a selection no
@@ -168,7 +167,7 @@ func Each(f *Frame) Option {
 			f.Highlight
 		if f.Live != nil {
 			f.Live.reset()
-			p.live, p.apart = f.Live, f.Apart
+			p.live = f.Live
 		}
 		if f.Lists != nil {
 			p.lists, p.listsIn, p.listsApart = true, *f.Lists, f.ListsApart
@@ -306,10 +305,8 @@ type painter struct {
 	// ink holds point, in the root's space, and of none when pointless.
 	probing, pointless bool
 	point              geom.Vec2
-	// live, if set, keeps the live parts drawn, apart from the paint when
-	// apart.
-	live  *LiveSet
-	apart bool
+	// live, if set, keeps the chunks drawn apart from the rest.
+	live *LiveSet
 	// moving is Frame.Moving.
 	moving func(*dom.Node) bool
 	// chain is use's room for a clip chain.

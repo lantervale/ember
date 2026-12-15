@@ -32,8 +32,9 @@ type used struct {
 // entities each frame and never need one.
 type Recording struct {
 	r draw.Recording
-	// parts are the ranges KeepAround kept round its gaps, gapped set.
-	parts  []draw.Recording
+	// parts are the ranges KeepAround kept round its gaps, gapped set,
+	// each with the pictures it drew.
+	parts  []Recording
 	gapped bool
 	// from and to are where the canvas's pictures stood when the drawing
 	// began and ended, and passes those its pictures drew, in order: a
@@ -123,17 +124,31 @@ func (u *Canvas) Try(do func()) (any, []byte) {
 // The pictures it drew are kept too: their passes, which u keeps from
 // frame to frame, are handed to the GPU again by a replay.
 func (u *Canvas) Keep(m Mark, r *Recording) bool {
-	r.gapped = false
-	r.passes = r.passes[:0]
-	if len(u.open) != m.pictures.open || len(u.ended) < m.pictures.ended {
+	now := u.Mark()
+	if !draw.SameStates(m.m, now.m) {
+		r.gapped = false
 		r.r.Forget()
 		return false
 	}
-	r.passes = append(r.passes, u.ended[m.pictures.ended:]...)
-	r.from = m.pictures
-	r.from.effects = append(r.from.effects[:0:0], m.pictures.effects...)
-	r.to = u.pictureState(r.to.effects)
-	return u.list.RecordPictured(m.m, &r.r, r.passes)
+	return u.keepRange(m, now, r)
+}
+
+// keepRange keeps what u drew from one mark to a later one in r, as Keep
+// does, under the state at from whatever the state at to: a part of a
+// drawing kept round its gaps.
+func (u *Canvas) keepRange(from, to Mark, r *Recording) bool {
+	r.gapped = false
+	r.passes = r.passes[:0]
+	if to.pictures.open != from.pictures.open || to.pictures.ended < from.pictures.ended {
+		r.r.Forget()
+		return false
+	}
+	r.passes = append(r.passes, u.ended[from.pictures.ended:to.pictures.ended]...)
+	r.from = from.pictures
+	r.from.effects = append(r.from.effects[:0:0], from.pictures.effects...)
+	r.to = to.pictures
+	r.to.effects = append(r.to.effects[:0:0], to.pictures.effects...)
+	return u.list.RecordRangePictured(from.m, to.m, &r.r, r.passes)
 }
 
 // Replay draws r again, at the same place, and reports whether it did:
@@ -219,9 +234,30 @@ func (u *Canvas) ReplayAt(r *Recording, p Placing) bool {
 }
 
 // ReplayAroundAt is ReplayAround with r's parts drawn under p, each gap
-// filled where fill draws it.
+// filled where fill draws it. The first part replays as ReplayAt does;
+// the later ones, recorded under whatever state the gaps left, are drawn
+// as recorded, their pictures taken as the first's are.
 func (u *Canvas) ReplayAroundAt(r *Recording, p Placing, fill func(gap int)) bool {
-	return r.gapped && u.list.ReplayAroundAt(r.parts, p.draw(), fill)
+	if !r.gapped {
+		return false
+	}
+	pictures := u.pictureState(nil)
+	part := func(i int) bool {
+		k := &r.parts[i]
+		if i == 0 {
+			return u.ReplayAt(k, p)
+		}
+		if len(k.passes) > 0 && !u.samePictures(k.from) || !u.list.Refer(&k.r, p.draw()) {
+			return false
+		}
+		u.takePictures(k)
+		return true
+	}
+	if !u.list.Around(len(r.parts), part, fill) {
+		u.restorePictures(pictures)
+		return false
+	}
+	return true
 }
 
 // Truncate takes back what u drew since m, the pictures it opened with

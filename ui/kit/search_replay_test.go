@@ -11,7 +11,7 @@ import (
 )
 
 // liveFrames runs n frames of a Document focused on field's input and
-// reports how many replayed with their live parts on top.
+// reports how many replayed round their live parts.
 func liveFrames(t *testing.T, field *ui.Node, caret input.Key, n int) int {
 	t.Helper()
 	s := show(t, field)
@@ -20,7 +20,7 @@ func liveFrames(t *testing.T, field *ui.Node, caret input.Key, n int) int {
 	s.frames(3)
 	count := func() int {
 		for _, c := range s.w.Stats().Counted() {
-			if c.Name == "ui replays + live" {
+			if c.Name == "ui replays round live" {
 				return c.N
 			}
 		}
@@ -36,9 +36,9 @@ func TestASearchFieldsCaretAwayFromItsClearButtonReplays(t *testing.T) {
 		"the × lies beside the caret, not over it")
 }
 
-func TestACaretUnderTheClearButtonRepaintsWhole(t *testing.T) {
+func TestACaretUnderTheClearButtonReplaysRoundIt(t *testing.T) {
 	field := kit.SearchField("crypt")
 	field.Children()[1].SetStyle("left: 22px; right: auto")
-	assert.Zero(t, liveFrames(t, field, input.KeyHome, 5),
-		"the × moved over the text's start, where the caret is: the field repaints whole")
+	assert.Equal(t, 5, liveFrames(t, field, input.KeyHome, 5),
+		"the × moved over the text's start, where the caret is: drawn again in its gap, under the ×")
 }

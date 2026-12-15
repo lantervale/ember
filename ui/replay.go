@@ -28,12 +28,12 @@ type replay struct {
 	// invalidated is set by Invalidate until the next frame: a canvas drawn
 	// in its place, covered, then repaints the frame.
 	invalidated bool
-	// live is what the last paint drew live (decision 0052), and inPlace
-	// whether it was drawn in its place, something painted after a part
-	// covering it; animating is whether a transition ran in the last frame,
-	// and glided whether a scroll glided in this one.
-	live                       paint.LiveSet
-	inPlace, animating, glided bool
+	// live is what the last paint drew apart from the rest, the chunks a
+	// replay draws again in their gaps (decision 0286); animating is
+	// whether a transition ran in the last frame, and glided whether a
+	// scroll glided in this one.
+	live              paint.LiveSet
+	animating, glided bool
 	// opts are the paint options a frame of live parts takes, made once
 	// for viewport and scale, so such a frame allocates nothing.
 	opts []paint.Option
@@ -77,7 +77,6 @@ type scrollChunk struct {
 // Why a frame repaints, as the F3 overlay counts them.
 const (
 	replayed          = "ui replays"
-	replayedLive      = "ui replays + live"
 	replayedAround    = "ui replays round live"
 	replayedScrolled  = "ui replays: scrolled"
 	repaintFirst      = "ui repaints: first"
@@ -86,7 +85,6 @@ const (
 	repaintLive       = "ui repaints: live"
 	repaintInput      = "ui repaints: input"
 	repaintSize       = "ui repaints: size"
-	repaintCanvas     = "ui repaints: canvas"
 	repaintRefused    = "ui repaints: state"
 	repaintKeptOff    = "ui repaints: kept off"
 	repaintScrolled   = "ui repaints: scrolled"
@@ -245,26 +243,21 @@ func (d *Document) holdsNode(n *Node) bool {
 }
 
 // checkKept holds the frame replayed since m to a whole paint of the
-// same, under EMBER_UI_KEPT=check (decision 0286): the live parts drawn
-// apart, over it, when apart, in their place otherwise.
-func (d *Document) checkKept(c *twod.Canvas, m twod.Mark, apart bool) {
+// same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
+// their place.
+func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	if kept.Now() != kept.Check || kept.Holding() || d.replay.chunk.built {
 		return
 	}
 	var scratch paint.LiveSet
 	frame := d.replay.frame
-	frame.Time, frame.Live, frame.Apart = d.clock, &scratch, apart
+	frame.Time, frame.Live = d.clock, &scratch
 	opts := append(slices.Clone(d.options()), paint.Each(&frame))
 	var what string
 	var same bool
 	kept.Hold(func() {
 		what, same = c.SameDrawing(m, func() {
-			d.zoomed(c, func() {
-				paint.Paint(c, d.inked(), opts...)
-				if apart && scratch.Any() {
-					paint.PaintLive(c, &scratch, d.clock, d.options()...)
-				}
-			})
+			d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) })
 		})
 	})
 	if !same {
@@ -273,23 +266,9 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark, apart bool) {
 }
 
 // drawHeld draws d as a whole paint of the Document round it would, while
-// a check paints that one: what d last drew, replayed, its live parts
-// over it where they were drawn apart. False when d has no frame to
-// replay here, to be drawn as any frame.
-func (d *Document) drawHeld(c *twod.Canvas) bool {
-	live := &d.replay.live
-	switch {
-	case c.Replay(&d.replay.last):
-		if live.Any() && !d.replay.inPlace {
-			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
-		}
-	case live.Any() && d.replay.inPlace && d.replayAround(c):
-	default:
-		return false
-	}
-
-	return true
-}
+// a check paints that one: what d last drew, replayed round its chunks.
+// False when d has no frame to replay here, to be drawn as any frame.
+func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
 
 // chunked reports whether d's whole paints build a chunk: d is the
 // window's Document, its viewport scrolls, and frames are kept.
