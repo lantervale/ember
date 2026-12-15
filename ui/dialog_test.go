@@ -269,8 +269,8 @@ func TestTheKeyHeldWhenAModalOpensActsOnlyOnceReleased(t *testing.T) {
 
 // TestAModalShownAfterAClickFocusesItselfQuietly shows a modal dialog with
 // no controls when nothing held the focus, then again after a click on a
-// button: the dialog takes the focus without a ring both times, as Chrome,
-// which rings it only once the keys have moved the focus.
+// button: rung the first time, quiet the second, as Chrome rings a
+// script's focus but after a click.
 func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
 	outside := ui.Button(ui.Text("Outside"))
 	dlg := ui.Dialog(ui.P(ui.Text("Dialog1")))
@@ -280,7 +280,7 @@ func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
 	l.doc.ShowModal(dlg)
 	l.frames(2)
 	assert.True(t, l.doc.Focused(dlg), "the dialog itself, nothing focused before")
-	assert.False(t, dlg.State().Has(dom.FocusVisible), "no ring, nothing focused before")
+	assert.True(t, dlg.State().Has(dom.FocusVisible), "rung, nothing focused before")
 
 	l.doc.Close(dlg, "")
 	l.frames(1)
@@ -289,4 +289,20 @@ func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
 	l.frames(2)
 	assert.True(t, l.doc.Focused(dlg), "the dialog itself, after a click")
 	assert.False(t, dlg.State().Has(dom.FocusVisible), "no ring after a click")
+}
+
+// TestAModalsFirstControlIsRungWithNothingFocusedBefore shows a modal
+// dialog holding a button when nothing held the focus: the button takes
+// it rung, as Chrome rings a script's focus but after a click.
+func TestAModalsFirstControlIsRungWithNothingFocusedBefore(t *testing.T) {
+	ok := ui.Button(ui.Text("OK"))
+	dlg := ui.Dialog(ui.P(ui.Text("Saved")), ok)
+	l := liveDoc(t, dlg)
+	l.frames(1)
+
+	l.doc.ShowModal(dlg)
+	l.frames(2)
+
+	assert.True(t, l.doc.Focused(ok), "its first control")
+	assert.True(t, ok.State().Has(dom.FocusVisible), "rung, nothing focused before")
 }

@@ -856,3 +856,25 @@ func TestAPanicOfAFramedDocumentGoesOnWithoutAGuard(t *testing.T) {
 	p.frames(3)
 	t.Fatal("the panic was swallowed")
 }
+
+// TestAModalShownInAnIframeTakesThePagesFocus shows a modal dialog in the
+// frame's Document while the page's focus is elsewhere: the dialog keeps
+// the focus it takes, and the page's focus moves to the iframe, as
+// Chrome's does.
+func TestAModalShownInAnIframeTakesThePagesFocus(t *testing.T) {
+	p := newFramePage(t)
+	dlg := ui.Dialog(ui.P(ui.Text("in the frame")))
+	p.child.Body().Append(dlg)
+	p.host.Focus(p.before)
+	p.frames(2)
+
+	p.child.ShowModal(dlg)
+	p.frames(3)
+
+	if !p.child.Focused(dlg) {
+		t.Error("the dialog lost the focus it took")
+	}
+	if !p.host.Focused(p.slot) {
+		t.Error("the page's focus is not on the iframe")
+	}
+}

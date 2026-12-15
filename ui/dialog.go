@@ -134,16 +134,22 @@ func (d *Document) scopeOf(n *Node) int {
 // trap moves the focus into the dialog just shown once its controls are
 // among the targets, the frame after it opened, trapping it there when
 // the dialog is modal: to its autofocus, else its first control, else,
-// modal, the dialog itself, as Chrome does, shown as the focus showed
-// before it.
+// modal, the dialog itself, as Chrome does: rung, as a script's focus is,
+// but after a click focused something quietly. In an iframe, the page's
+// focus moves to the frame, as Focus has it.
 func (d *Document) trap() {
 	n := d.focusing
 	d.focusing = nil
 	if n == nil || !d.Open(n) {
 		return
 	}
+	shows := d.focus.Active() || d.focused() == nil
+	d.askedOf()
 	if s := d.scopeOf(n); s > 0 {
 		d.focus.Trap(s)
+	}
+	if k := d.focused(); k != nil && holds(n, k) {
+		d.focus.Set(k, shows)
 	}
 	var first *Node
 	n.Walk(func(n *Node) bool {
@@ -152,7 +158,6 @@ func (d *Document) trap() {
 		}
 		return first == nil
 	})
-	shows := d.focus.Active()
 	if first != nil {
 		d.focus.Set(first, shows)
 	}
