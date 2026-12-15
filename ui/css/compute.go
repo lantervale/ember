@@ -150,6 +150,9 @@ type restyler struct {
 	// places are the reads of a child's place the selectors make above
 	// their subjects (index.places).
 	places places
+	// lastOn are what the elements can be whose being the last child a
+	// selector reads above its subject (index.lastOn).
+	lastOn []*subjects
 	// anchors is set when some selector has a :has(), and hasBeside when
 	// one reads after the element it is on: a change below or after an
 	// element then flags it before the tree is visited (anchor).
@@ -239,6 +242,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 		r.firstLetter = r.firstLetter || x.pseudos["first-letter"] != nil
 		r.siblings = r.siblings || x.siblings
 		r.places |= x.places
+		r.lastOn = append(r.lastOn, &x.lastOn)
 		r.treeStates |= x.aboveStates
 		r.besideStates |= x.besideStates
 		r.anchors = r.anchors || len(x.has) > 0
@@ -4205,9 +4209,13 @@ func (r *restyler) movedFrom(n *dom.Node, first int) int {
 	}
 	kids := n.Children()
 	for i := min(first, len(kids)) - 1; i >= 0; i-- {
-		if !kids[i].IsText() {
+		if kids[i].IsText() {
+			continue
+		}
+		if slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(kids[i]) }) {
 			return i
 		}
+		return first
 	}
 	return first
 }

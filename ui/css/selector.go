@@ -1971,6 +1971,31 @@ func (s Selector) placesAbove() places {
 	return out
 }
 
+// lastAbove calls add with each compound of s that reads :last-child on
+// an element other than its subject: above it, or in a pseudo-class of
+// a compound above it or of its own.
+func (s Selector) lastAbove(add func(*Compound)) {
+	for i := range s.Compounds {
+		c := &s.Compounds[i]
+		above := i < len(s.Compounds)-1
+		if above && c.places()&placeLast != 0 {
+			add(c)
+		}
+		for _, p := range c.pseudos {
+			for _, n := range p.nested() {
+				if above {
+					for j := range n.Compounds {
+						if n.Compounds[j].places()&placeLast != 0 {
+							add(&n.Compounds[j])
+						}
+					}
+				}
+				n.lastAbove(add)
+			}
+		}
+	}
+}
+
 // places are the reads of its element's place among its siblings c makes.
 func (c Compound) places() places {
 	var out places
