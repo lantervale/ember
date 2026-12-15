@@ -427,8 +427,7 @@ func turnBroken(b *box.Box, at geom.Vec2, in size, mode style.WritingMode) {
 // marker and its first line's background. Each fragment's Baseline is then the x its
 // baseline stands at. In vertical-lr the lines stack from the left while the glyphs'
 // tops still face right: what stands on each line is mirrored across it first.
-func turnLines(c *inlineContent, in size, mode style.WritingMode, runRects []geom.Rect,
-	spanRects map[*box.Box]geom.Rect, spanLines map[*box.Box][]spanLine) {
+func turnLines(c *inlineContent, in size, mode style.WritingMode, runRects []geom.Rect) {
 	mirror := func(r geom.Rect) geom.Rect {
 		if mode != style.VerticalLR {
 			return r
@@ -460,8 +459,13 @@ func turnLines(c *inlineContent, in size, mode style.WritingMode, runRects []geo
 	for i, r := range runRects {
 		runRects[i] = turnRect(r, in, mode)
 	}
-	for b, lines := range spanLines {
+	parts := &c.parts
+	for k := range c.spans {
+		lines := parts.lines[k]
 		if len(lines) == 0 {
+			if parts.seen[k] {
+				parts.rects[k] = turn(parts.rects[k])
+			}
 			continue
 		}
 		for i, part := range lines {
@@ -471,12 +475,7 @@ func turnLines(c *inlineContent, in size, mode style.WritingMode, runRects []geo
 		for _, part := range lines[1:] {
 			u = unionRect(u, part.r, true)
 		}
-		spanRects[b] = u
-	}
-	for b, r := range spanRects {
-		if _, ok := spanLines[b]; !ok {
-			spanRects[b] = turn(r)
-		}
+		parts.rects[k] = u
 	}
 	for _, b := range []*box.Box{c.marker, c.back} {
 		if b != nil {
