@@ -206,6 +206,9 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
 | `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` is the content it holds, an `rtc` an annotation |
 | an `rt` outside any ruby | laid out as a block, where Chrome wraps it in an anonymous ruby |
+| a float in a ruby's annotation (`css-ruby/ruby-float-handling-001`) | laid out as an annotation's content, as in Chrome, which fails the test too |
+| an `rtc` holding nothing but a float, before an `rt` (`css-ruby/empty-ruby-text-container-float`) | an annotation of its own, as in Chrome, which fails the test too |
+| an `rt` in an element of `display: ruby-base-container` (`css-ruby/improperly-contained-annotation-001`) | the element is base content and the `rt` an annotation, as in Chrome, which fails the test too |
 
 ### Old pages
 
