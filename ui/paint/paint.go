@@ -1090,13 +1090,17 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 
 // paintContained reports an element whose paint containment clips what
 // it holds to its padding box: contain: paint, or a content-visibility
-// other than visible. An inline box and a table's parts take none.
+// other than visible. An inline box, a table's parts and a ruby's
+// annotations take none.
 func paintContained(b *box.Box) bool {
 	if b.Kind != box.Element {
 		return false
 	}
 	st := shown(b)
 	if st == nil || st.Display == style.Inline || st.TablePart != style.NoTablePart {
+		return false
+	}
+	if st.Ruby == style.RubyText {
 		return false
 	}
 	return st.Contain&style.ContainPaint != 0 || st.ContentVisibility != style.ContentVisible

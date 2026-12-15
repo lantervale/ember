@@ -22,6 +22,10 @@ func TestPaintContainmentClipsTheContentsToThePaddingBox(t *testing.T) {
 			s.Contain = style.ContainPaint
 			s.Display = style.Inline
 		}, false},
+		{"a ruby's annotation", func(s *style.Computed) {
+			s.Contain = style.ContainPaint
+			s.Ruby = style.RubyText
+		}, false},
 		{"no containment", func(*style.Computed) {}, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
