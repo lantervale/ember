@@ -1,7 +1,6 @@
 package ui_test
 
 import (
-	"slices"
 	"testing"
 	"testing/fstest"
 
@@ -65,7 +64,7 @@ func (p *replayed) counted() map[string]int {
 }
 
 func (p *replayed) vertices() []draw.Vertex {
-	return slices.Clone(draw.FrontFor(p.w, p.win).Vertices)
+	return draw.FrontFor(p.w, p.win).Flat().Vertices
 }
 
 func TestAStillDocumentReplaysWhatItPainted(t *testing.T) {
