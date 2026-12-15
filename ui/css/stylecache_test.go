@@ -255,6 +255,9 @@ func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
 	}
 	if tr.Cached() != 1 {
 		t.Errorf("%d answered from the cache, want 1", tr.Cached())
+	}
+}
+
 // Elements alike that change together each transition from their own
 // style: the first one's style, holding its transition's value, is no
 // answer for the next, which would transition to that value instead of
