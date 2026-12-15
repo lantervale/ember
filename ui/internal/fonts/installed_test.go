@@ -282,3 +282,22 @@ func TestNameTablesPreferTheTypographicFamilyInEnglish(t *testing.T) {
 	family, _ = familyNames([]byte{0, 0, 0, 9})
 	assert.Empty(t, family)
 }
+
+func TestAnInstalledFaceIsReadOnceAProcessWhateverTheSetsDrawingWithIt(t *testing.T) {
+	dir := fontDir(t, nil)
+	first, second := installedOnly(dir), installedOnly(dir)
+	regular := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	mono := style.Font{Family: []string{"Go Mono"}, Size: 16, Weight: 700, Italic: true}
+	for _, s := range []*Set{first, second} {
+		assert.Positive(t, s.Advance(regular, "Hello"))
+		assert.Positive(t, s.Advance(mono, "Hello"))
+	}
+	require.Len(t, first.Faces(), 2)
+	require.Len(t, second.Faces(), 2)
+	for i := range 2 {
+		a, b := first.Faces()[i].TTF, second.Faces()[i].TTF
+		require.NotEmpty(t, a)
+		assert.Same(t, &a[0], &b[0], "%s is read again for another set", first.Faces()[i].Family)
+	}
+	assert.Equal(t, goregular.TTF, first.Faces()[0].TTF)
+}
