@@ -51,14 +51,23 @@ func (d *Document) InsertSheet(before *Sheet, text string, opts ...SheetOption) 
 	for _, o := range opts {
 		o(&src)
 	}
-	s := &Sheet{doc: d, name: "style", from: src.from, media: src.media, encoding: src.encoding}
+	s := &Sheet{doc: d, name: sheetName, from: src.from, media: src.media, encoding: src.encoding}
 	s.Replace(text)
+	d.insert(before, s)
+	return s
+}
+
+// sheetName labels the warnings of a sheet given as text.
+const sheetName = "style"
+
+// insert puts s among the Document's sheets before the sheet before,
+// after them all for nil or one the Document has not.
+func (d *Document) insert(before, s *Sheet) {
 	at := len(d.authored)
 	if i := slices.Index(d.authored, before); before != nil && i >= 0 {
 		at = i
 	}
 	d.authored = slices.Insert(d.authored, at, s)
-	return s
 }
 
 // StyleSheets are the Document's stylesheets in the order the cascade
@@ -101,11 +110,18 @@ func (s *Sheet) SetDisabled(disabled bool) {
 // Replace gives the sheet another text, read as the first was: what it
 // gets wrong is added to the Document's Warnings.
 func (s *Sheet) Replace(text string) {
-	d := s.doc
-	if d == nil {
+	if s.doc == nil {
 		return
 	}
 	whole, warns := css.Parse(s.name, text, s.parsing()...)
+	s.take(whole, warns, text)
+}
+
+// take has the sheet be whole, read from text with warns: the Document
+// is told the warnings and the font faces, and reads its sheets again
+// at the next frame.
+func (s *Sheet) take(whole *css.Sheet, warns []css.Warning, text string) {
+	d := s.doc
 	for _, w := range warns {
 		d.warn(w)
 	}
