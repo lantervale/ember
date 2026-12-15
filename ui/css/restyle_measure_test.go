@@ -55,7 +55,7 @@ func measureStyles(tb testing.TB, root *dom.Node, sheets []*Sheet) styleMeasure 
 		}
 		_ = key
 	}
-	walk(root, &initial, 0)
+	walk(root, initial, 0)
 
 	return m
 }
