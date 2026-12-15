@@ -11,7 +11,7 @@
 // the display's refresh unless the game gave it platform.VSync(false), so
 // a visible frame takes a whole refresh however little work it holds; F3
 // and EMBER_STATS show that work apart. Hidden windows draw offscreen and
-// never wait.
+// never wait, unless EMBER_HIDDEN_FPS paces them.
 //
 // When the runner fails to start, no WebGPU adapter or no wgpu-native
 // library among the reasons, or a panic escapes a frame, it writes a crash
@@ -56,6 +56,10 @@
 //	                        the screen too (unless maximized or fullscreen)
 //	EMBER_SCALE=2           in a hidden run, pixels per point the windows draw
 //	                        at, whatever the screen's (a CI screen is 1×)
+//	EMBER_HIDDEN_FPS=120    in a hidden run, frames a second at most, as a
+//	                        window waits for its display: a hidden run that
+//	                        does not set it never waits, frames as fast as
+//	                        they come
 //	EMBER_FRAMES=n          quit after n frames
 //	EMBER_CRASH_DIR=dir     the folder crash.log and errors.log go under, in
 //	                        place of the user's config folder, when the game
@@ -127,6 +131,7 @@ func (p Plugin) Build(w *world.World) {
 		world:    w,
 		hidden:   os.Getenv("EMBER_HIDDEN") != "",
 		pixels:   hiddenScale(),
+		pace:     hiddenStep(),
 		scripted: os.Getenv("EMBER_HIDDEN") != "" || os.Getenv("EMBER_CAPTURE") != "",
 		natives:  map[*platform.Window]*native{},
 		gifs:     map[*native]*capture.GIF{},
@@ -372,6 +377,20 @@ func framebuffer(ww, wh, fw, fh int, pixels float32) (int, int) {
 	return int(float32(ww)*pixels + 0.5), int(float32(wh)*pixels + 0.5)
 }
 
+// hiddenStep is the step of EMBER_HIDDEN_FPS in a hidden run, in
+// seconds: 0 when it is not hidden, or the rate is none or no number
+// above 0.
+func hiddenStep() float32 {
+	if os.Getenv("EMBER_HIDDEN") == "" {
+		return 0
+	}
+	rate, err := strconv.ParseFloat(os.Getenv("EMBER_HIDDEN_FPS"), 32)
+	if err != nil || rate <= 0 {
+		return 0
+	}
+	return float32(1 / rate)
+}
+
 // hiddenScale is EMBER_SCALE in a hidden run, else 0.
 func hiddenScale() float32 {
 	if os.Getenv("EMBER_HIDDEN") == "" {
@@ -402,6 +421,9 @@ type driver struct {
 	hidden  bool
 	// pixels is EMBER_SCALE in a hidden run, 0 for the screen's.
 	pixels float32
+	// pace is the step a hidden run waits out between frames, in seconds
+	// (EMBER_HIDDEN_FPS), 0 for none.
+	pace float32
 	// scripted is set for a capture or a hidden run, which reads no real
 	// input device.
 	scripted bool
@@ -723,9 +745,14 @@ func (d *driver) run() error {
 // poll takes the system's events. While the World has no window nothing
 // paces the loop, no display to wait for: it waits for an event, or for
 // the fixed step to come round, so a program without a window ticks at
-// that rate and leaves the processor alone. A hidden run never waits.
+// that rate and leaves the processor alone. A hidden run waits out its
+// pace, and never without one.
 func (d *driver) poll() {
 	if len(d.natives) > 0 || d.scripted {
+		if wait := d.paced(); wait > 0 {
+			glfw.WaitEventsTimeout(wait.Seconds())
+			return
+		}
 		glfw.PollEvents()
 		return
 	}
@@ -735,6 +762,15 @@ func (d *driver) poll() {
 		return
 	}
 	glfw.PollEvents()
+}
+
+// paced is how long a hidden run waits before its next frame: what is
+// left of its pace since the frame before began, none without one.
+func (d *driver) paced() time.Duration {
+	if d.pace == 0 {
+		return 0
+	}
+	return idle(time.Since(d.last), d.pace)
 }
 
 // idle is how long a loop without a window waits before its next frame,
