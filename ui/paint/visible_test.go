@@ -68,7 +68,7 @@ func TestInkFromARowJustAboveTheScrollportStillDraws(t *testing.T) {
 	rows[199].Style.Shadows = []style.Shadow{{Blur: 6, Color: color.Hex("#000000")}}
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, sc)))
-	assert.NotEmpty(t, r.of("gradient"), "row 199 ends a point above the view; its shadow reaches in")
+	assert.NotEmpty(t, r.of("mesh"), "row 199 ends a point above the view; its shadow reaches in")
 }
 
 func TestAFocusedChildsOutlineShowsThoughItsRowIsOutOfView(t *testing.T) {
@@ -99,7 +99,7 @@ func TestAChildsGlowReachingOutOfARowOutOfViewStillDraws(t *testing.T) {
 	rows[198].Append(card)
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, sc)))
-	assert.NotEmpty(t, r.of("gradient"),
+	assert.NotEmpty(t, r.of("mesh"),
 		"row 198 ends 30 points above the view, past its own reach; its child's glow reaches in")
 }
 
@@ -114,6 +114,6 @@ func TestInkFromFurtherThanTheMarginIsCut(t *testing.T) {
 	rows[195].Append(card)
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, sc)))
-	assert.Empty(t, r.of("gradient"),
+	assert.Empty(t, r.of("mesh"),
 		"row 195 ends 90 points above the view, past the margin; its child's 96-point reach is not drawn")
 }

@@ -33,7 +33,7 @@ func meshPoints(o op) []geom.Vec2 {
 func TestABlurredShadowIsCSSsGaussianOfItsBox(t *testing.T) {
 	r := paintOne(outerBox(style.Shadow{X: 2, Y: 4, Blur: 8, Spread: 1}, nil))
 	assert.Empty(t, r.of("glow"))
-	fades := r.of("gradient")
+	fades := r.of("mesh")
 	require.Len(t, fades, 1)
 	ps := meshPoints(fades[0])
 	lo, hi := ps[0], ps[0]
@@ -68,7 +68,7 @@ func blurredRounded(q geom.Vec2, w, h, r, sigma float32) float32 {
 
 func TestARoundedBlurredShadowIsTheBlurOfTheRoundedBox(t *testing.T) {
 	r := paintOne(outerBox(style.Shadow{Blur: 8}, rounded(12)))
-	fades := r.of("gradient")
+	fades := r.of("mesh")
 	require.Len(t, fades, 1)
 	ps := meshPoints(fades[0])
 	checked := 0
@@ -86,7 +86,7 @@ func TestARoundedBlurredShadowIsTheBlurOfTheRoundedBox(t *testing.T) {
 
 func TestASharpShadowIsStillAFill(t *testing.T) {
 	r := paintOne(outerBox(style.Shadow{X: 3}, rounded(6)))
-	assert.Empty(t, r.of("gradient"))
+	assert.Empty(t, r.of("mesh"))
 	assert.Len(t, r.of("round"), 1)
 }
 
@@ -102,13 +102,13 @@ func BenchmarkAGlowingPanelsShadow(b *testing.B) {
 		r.ops = r.ops[:0]
 		Paint(r, tree(panel))
 	}
-	b.ReportMetric(float64(len(r.of("gradient")[0].Points)), "points")
+	b.ReportMetric(float64(len(r.of("mesh")[0].Points)), "points")
 }
 
 func TestABlurredShadowStaysOutsideItsBorderBox(t *testing.T) {
 	for _, edit := range []func(*style.Computed){nil, rounded(12)} {
 		r := paintOne(outerBox(style.Shadow{X: 3, Y: 6, Blur: 16, Spread: 2}, edit))
-		fades := r.of("gradient")
+		fades := r.of("mesh")
 		require.Len(t, fades, 1)
 		outside := 0
 		for i, q := range meshPoints(fades[0]) {
@@ -134,7 +134,7 @@ func roundedDistanceOf(q geom.Vec2, edit func(*style.Computed)) float32 {
 }
 
 func TestTheRoundingLetsTheShadowShowInTheBoxsCorner(t *testing.T) {
-	fades := paintOne(outerBox(style.Shadow{Blur: 16, Spread: 2}, rounded(12))).of("gradient")
+	fades := paintOne(outerBox(style.Shadow{Blur: 16, Spread: 2}, rounded(12))).of("mesh")
 	require.Len(t, fades, 1)
 	for i, q := range meshPoints(fades[0]) {
 		if q == geom.V2(10, 10) {
@@ -175,7 +175,7 @@ func TestAShadowMeshKeepsOnlyThePointsItDraws(t *testing.T) {
 
 func TestASmallRadiusUnderABigBlurStaysRound(t *testing.T) {
 	r := paintOne(outerBox(style.Shadow{Blur: 40, Spread: 2}, rounded(3)))
-	fades := r.of("gradient")
+	fades := r.of("mesh")
 	require.Len(t, fades, 1)
 	ps := meshPoints(fades[0])
 	checked := 0

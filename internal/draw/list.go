@@ -43,6 +43,14 @@ const (
 	// KindSmoothImage is an image whose edges, the bounds of its UV in
 	// Shape.Y, Z, W and Extra, are anti-aliased (SmoothImage).
 	KindSmoothImage = 8
+	// KindGradientLinear, KindGradientRadial and KindGradientConic are a
+	// gradient, one quad whose fragment reads a ramp picture of its
+	// colours (the batch's image) where its line lies under the pixel:
+	// the UV is the pixel in the gradient's space, Shape.YZW its line
+	// (Gradient), Extra the ramp's width in texels.
+	KindGradientLinear = 10
+	KindGradientRadial = 11
+	KindGradientConic  = 12
 	// KindRegionImage is an image sampled only inside the bounds of its UV
 	// in Shape.Y, Z, W and Extra, half a texel in (RegionImage).
 	KindRegionImage = 9
@@ -752,6 +760,28 @@ func (c *List) mark(slot, n int) {
 func (c *List) Image(r geom.Rect, tex *render.Texture, uv geom.Rect, tint color.Color) {
 	c.vertices(r, [4]float32{uv.X, uv.Y, uv.X + uv.W, uv.Y + uv.H}, tint, geom.Vec4{X: KindImage})
 	c.batchImage(nil, tex, 4, 6)
+}
+
+// GradientRamp fills r with a gradient whose colours ramp holds along its
+// line, kind one of the gradient kinds: uv is r's corners in the
+// gradient's space, shape.YZW the line (linear: its direction over its
+// length, from the UV's origin; radial: the radii's inverses and one
+// over the reach the ramp spans, round the UV's origin; conic: the from
+// angle in radians, round the UV's origin), and width the ramp's texels.
+func (c *List) GradientRamp(
+	r geom.Rect,
+	uv [4]float32,
+	ramp *render.Texture,
+	kind int,
+	shape geom.Vec3,
+	width float32,
+	tint color.Color,
+) {
+	c.vertices(r, uv, tint, geom.Vec4{X: float32(kind), Y: shape.X, Z: shape.Y, W: shape.Z})
+	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
+		c.Vertices[i].Extra = width
+	}
+	c.batchImage(nil, ramp, 4, 6)
 }
 
 // SmoothImage draws as Image, but where a rotation or a skew slants its

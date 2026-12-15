@@ -52,7 +52,7 @@ func TestAHardInsetShadowIsAFrameInsideThePaddingBox(t *testing.T) {
 			assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 40}, o.Clip, "clipped to the padding box")
 		}
 	}
-	assert.Empty(t, r.of("gradient"), "no blur, no fade")
+	assert.Empty(t, r.of("mesh"), "no blur, no fade")
 }
 
 func TestAnOffsetInsetShadowShowsOnTheOffsetSide(t *testing.T) {
@@ -81,7 +81,7 @@ func TestAnInsetShadowIsDrawnOverTheBackgroundUnderTheBorder(t *testing.T) {
 
 func TestABlurredInsetShadowFadesAcrossItsBlur(t *testing.T) {
 	r := pictures(insetBox(style.Shadow{Blur: 8}, nil))
-	fades := r.of("gradient")
+	fades := r.of("mesh")
 	require.Len(t, fades, 1)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 40}, fades[0].Rect, "a mesh over the padding box")
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 40}, fades[0].Clip, "clipped to the box")
@@ -113,7 +113,7 @@ func insideRounded(p geom.Vec2, x, y, w, h, r, tol float32) bool {
 
 func TestARoundedBoxsInsetShadowStaysInsideItsCorners(t *testing.T) {
 	r := pictures(insetBox(style.Shadow{Spread: 3}, rounded(12)))
-	meshes := r.of("gradient")
+	meshes := r.of("mesh")
 	require.Len(t, meshes, 1, "a mesh, clipped to the rounded box")
 	for _, p := range meshes[0].Points {
 		p = meshes[0].Xform.Xform(p)
@@ -124,7 +124,7 @@ func TestARoundedBoxsInsetShadowStaysInsideItsCorners(t *testing.T) {
 
 func TestARoundedInsetRingIsSolidAtTheEdgeAndClearInside(t *testing.T) {
 	r := pictures(insetBox(style.Shadow{Spread: 3}, rounded(12)))
-	m := r.of("gradient")[0]
+	m := r.of("mesh")[0]
 	alphaAt := func(want geom.Vec2) float32 {
 		best, at := float32(1e9), float32(-1)
 		for i, p := range m.Points {
@@ -141,10 +141,10 @@ func TestARoundedInsetRingIsSolidAtTheEdgeAndClearInside(t *testing.T) {
 }
 
 func TestAMovedBoxKeepsItsInsetMesh(t *testing.T) {
-	a := pictures(insetBox(style.Shadow{Blur: 8}, rounded(10))).of("gradient")[0]
+	a := pictures(insetBox(style.Shadow{Blur: 8}, rounded(10))).of("mesh")[0]
 	moved := insetBox(style.Shadow{Blur: 8}, rounded(10))
 	moved.Pos = geom.V2(150, 90)
-	b := pictures(moved).of("gradient")[0]
+	b := pictures(moved).of("mesh")[0]
 	assert.Equal(t, a.Points, b.Points, "the same mesh, in the box's own space")
 	assert.Equal(t, geom.V2(150, 90), b.Xform.Origin, "placed by a translation")
 }
