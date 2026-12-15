@@ -102,15 +102,24 @@ func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool)
 }
 
 // inputArrived reports whether input the paint may show arrived this
-// frame: anything but a pointer move alone.
+// frame: anything but a pointer move alone, a drag among them, which
+// moves what it holds (a slider's thumb, a field's selection).
 func inputArrived(c *twod.Canvas) bool {
 	in := c.Input()
 	if in == nil {
 		return false
 	}
 	feed := inputfeed.Of(in)
+	if !feed.Changed() {
+		return false
+	}
 
-	return feed.Changed() && !feed.OnlyPointerMoved()
+	return !feed.OnlyPointerMoved() || dragging(in)
+}
+
+// dragging reports a mouse button held.
+func dragging(in *input.State) bool {
+	return in.Down(input.MouseLeft) || in.Down(input.MouseRight) || in.Down(input.MouseMiddle)
 }
 
 // movesApart reports whether what moved this frame is only what elements
