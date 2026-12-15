@@ -9,8 +9,12 @@ import (
 )
 
 func TestAPictureLandingOffTheFrameAsksForAFrame(t *testing.T) {
-	a := &asked{pictures: map[string][]byte{"photo.png": picture(t, 4, 4)}}
-	d := NewDocument(FetchImages(a.fetch))
+	gate := make(chan struct{})
+	photo := picture(t, 4, 4)
+	d := NewDocument(FetchImages(func(string) ([]byte, error) {
+		<-gate
+		return photo, nil
+	}))
 	d.Body().Append(Img(Attr("src", "photo.png")))
 	win := platform.NewWindow(platform.Size(320, 200), platform.FramesOnDemand())
 	win.Add(d)
@@ -18,6 +22,7 @@ func TestAPictureLandingOffTheFrameAsksForAFrame(t *testing.T) {
 	w.RunFrames(1)
 	win.TakeFrameRequest()
 
+	close(gate)
 	d.fetching.Wait()
 	now, _ := win.TakeFrameRequest()
 
