@@ -329,7 +329,12 @@ func later(load func(d *Document)) DocumentOption {
 // SheetOption says more of a stylesheet given to CSS.
 type SheetOption func(*sheetSource)
 
-type sheetSource struct{ from, media, encoding string }
+type sheetSource struct {
+	from, media, encoding string
+	// browser is whether a prepared sheet is read as a browser reads
+	// one (AsBrowser).
+	browser bool
+}
 
 // From gives a sheet the address it was fetched from, as a browser
 // knows a linked sheet's: a url() in it is then resolved from that
@@ -365,12 +370,12 @@ func CSS(text string, opts ...SheetOption) DocumentOption {
 		if src.from != "" {
 			parse = append(parse, css.From(src.from))
 		}
-		s, warns := css.Parse("style", text, d.parsing(parse...)...)
+		s, warns := css.Parse(sheetName, text, d.parsing(parse...)...)
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
 		d.addFontFaces(s.FontFaces(), nil)
-		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: "style", from: src.from,
+		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: sheetName, from: src.from,
 			media: src.media, encoding: src.encoding})
 		d.resheet = true
 	})
