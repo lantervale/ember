@@ -62,6 +62,24 @@ type measures struct {
 	// mediaRead is set once an if() or a custom function answered a
 	// media query since the tree was last styled whole.
 	mediaRead bool
+	// viewportReaders are the elements whose style read a unit of the
+	// viewport since the tree was last styled whole, restyled alone when
+	// it resizes; viewportUnplaced is set when one was read for no
+	// element, which restyles the whole tree.
+	viewportReaders  map[*dom.Node]bool
+	viewportUnplaced bool
+}
+
+// readViewport notes that the style of n read a unit of the viewport.
+func (m *measures) readViewport(n *dom.Node) {
+	if n == nil {
+		m.viewportUnplaced = true
+		return
+	}
+	if m.viewportReaders == nil {
+		m.viewportReaders = map[*dom.Node]bool{}
+	}
+	m.viewportReaders[n] = true
 }
 
 // TitleBarArea is the part of a window's title bar a Document drawn under

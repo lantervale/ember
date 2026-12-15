@@ -152,9 +152,11 @@ func (t *Transitions) ShowText(shown func(text *dom.Node) string) {
 }
 
 // SetMedia answers the sheets' @media rules for m from now on, and
-// reports whether that changes which rules apply: the caller then flags
-// the root DirtyStyle, and the next Compute restyles the whole tree. A
-// viewport that crosses no rule's boundary costs only the queries.
+// reports whether the next Compute restyles anything: the caller then
+// flags the root DirtyStyle. A change of which rules apply restyles the
+// whole tree; a viewport resized across no rule's boundary restyles only
+// the elements that read its units, and costs only the queries where
+// none did.
 func (t *Transitions) SetMedia(m Media) bool {
 	if m == t.media {
 		return false
@@ -176,11 +178,27 @@ func (t *Transitions) SetMedia(m Media) bool {
 	if off := mediaOff(t.all, m); !sameOff(off, t.off) {
 		t.off, t.stale, t.rekey = off, true, true
 		t.startOff = rulesOff(t.all, m, true)
-	} else if t.env.mediaRead || resized && t.env.used&viewportUnits != 0 || flipped && t.env.prefersRead || rescaled ||
+	} else if t.env.mediaRead || resized && t.env.viewportUnplaced || flipped && t.env.prefersRead || rescaled ||
 		blurred && t.env.inactiveRead {
 		t.stale = true
+	} else if resized && len(t.env.viewportReaders) > 0 {
+		t.restyleViewportReaders()
+		return true
 	}
 	return t.stale
+}
+
+// restyleViewportReaders flags DirtyStyle the elements whose style read a
+// unit of the viewport, as Chrome restyles only those when it resizes,
+// forgetting those no longer in the tree.
+func (t *Transitions) restyleViewportReaders() {
+	for n := range t.env.viewportReaders {
+		if !t.attached(n) {
+			delete(t.env.viewportReaders, n)
+			continue
+		}
+		restyle(n)
+	}
 }
 
 // SetTitleBarArea gives env(titlebar-area-*) the window's title bar area,

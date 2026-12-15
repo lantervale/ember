@@ -123,6 +123,59 @@ func TestAViewportThatChangesRestylesOnlyWhereItsUnitsAreUsed(t *testing.T) {
 	assert.InDelta(t, 100, widthOf(t, box), 0.001)
 }
 
+func TestAResizedViewportRestylesOnlyTheElementsReadingItsUnits(t *testing.T) {
+	cases := map[string]struct {
+		css  string
+		read func(box, inner *dom.Node) float32
+		want float32
+	}{
+		"its own value": {
+			css:  "#box { width: 10vw; }",
+			read: func(box, _ *dom.Node) float32 { return styleOf(box).Size.Width.Px },
+			want: 100,
+		},
+		"a value inherited from it": {
+			css:  "#box { font-size: 2vw; } #inner { width: 10em; }",
+			read: func(_, inner *dom.Node) float32 { return styleOf(inner).Size.Width.Px },
+			want: 200,
+		},
+		"its generated content's": {
+			css:  "#box::before { content: ''; width: 10vw; }",
+			read: func(box, _ *dom.Node) float32 { return styleOf(dom.Data(box).Before).Size.Width.Px },
+			want: 100,
+		},
+		"a container unit of no container": {
+			css:  "#box { width: 10cqw; }",
+			read: func(box, _ *dom.Node) float32 { return styleOf(box).Size.Width.Px },
+			want: 100,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			inner := el(dom.Div, "inner")
+			box := with(el(dom.Div, "box"), inner)
+			kids := []*dom.Node{box}
+			for range 50 {
+				kids = append(kids, el(dom.P, ""))
+			}
+			root := page(kids...)
+			tr := measured()
+			sheets := []*Sheet{sheet(t, c.css)}
+			tr.SetMedia(Media{Width: 400, Height: 600})
+			tr.Compute(root, sheets)
+			before := tr.Restyled()
+
+			if tr.SetMedia(Media{Width: 1000, Height: 600}) {
+				dom.Data(root).Dirty |= dom.DirtyStyle
+			}
+			tr.Compute(root, sheets)
+
+			assert.InDelta(t, c.want, c.read(box, inner), 0.001)
+			assert.LessOrEqual(t, tr.Restyled()-before, 3, "html, the box and what it holds, not its 50 siblings")
+		})
+	}
+}
+
 func TestFontsThatChangeRestyleOnlyWhereTheirUnitsAreUsed(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)

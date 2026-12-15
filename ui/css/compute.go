@@ -258,6 +258,8 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	if stale {
 		r.env.used, r.env.prefersRead, r.env.titleBarRead, r.env.inactiveRead = 0, false, false, false
 		r.env.mediaRead = false
+		clear(r.env.viewportReaders)
+		r.env.viewportUnplaced = false
 	} else if r.anchors && dom.Data(root).Style != nil {
 		r.anchor(root)
 	}
@@ -1985,6 +1987,9 @@ func (x *ctx) units(d *Dim) *Units {
 	}
 	if x.env != nil {
 		x.env.used |= d.rel
+	}
+	if x.env != nil && d.rel&viewportUnits != 0 {
+		x.env.readViewport(x.node)
 	}
 	for i := range relUnits {
 		if d.rel&(1<<i) != 0 {
