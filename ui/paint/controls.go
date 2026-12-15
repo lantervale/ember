@@ -86,10 +86,20 @@ func (p *painter) modal(b *box.Box) bool {
 	return ok && d.Open && d.Modal
 }
 
-// topLayer reports whether b is in the top layer: a dialog shown modal or
-// a popover shown.
+// topLayer reports whether b is in the top layer: a dialog shown modal, a
+// popover shown, or one its overlay transition holds there as it leaves.
 func (p *painter) topLayer(b *box.Box) bool {
-	return p.modal(b) || b.Kind == box.Element && b.Node != nil && b.Node.State().Has(dom.PopoverOpen)
+	if p.modal(b) {
+		return true
+	}
+	if b.Kind != box.Element || b.Node == nil {
+		return false
+	}
+	if b.Node.State().Has(dom.PopoverOpen) {
+		return true
+	}
+	st := shown(b)
+	return st != nil && st.InTopLayer()
 }
 
 func (p *painter) layer(b *box.Box) uint64 {

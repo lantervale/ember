@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -106,7 +107,8 @@ func (d *Document) quietNow(c *twod.Canvas, animating bool) bool {
 // again (box.Tree.Inked) when css styled an element since it last was:
 // shadows, outlines and transforms change it and ask for no layout. A
 // transition moving them does too (Draw). It is marked with no top layer
-// while no modal dialog nor popover is open, so paint walks it for none.
+// while no modal dialog nor popover is open, nor one leaving the top
+// layer, so paint walks it for none.
 func (d *Document) inked() *box.Tree {
 	if n := d.trans.Restyled(); n != d.replay.restyled {
 		d.replay.restyled = n
@@ -115,7 +117,7 @@ func (d *Document) inked() *box.Tree {
 		}
 	}
 	if d.tree != nil {
-		d.tree.NoTopLayer = len(d.modals) == 0 && len(d.openPopovers) == 0
+		d.tree.NoTopLayer = len(d.modals) == 0 && len(d.openPopovers) == 0 && !d.stillLeavingTop()
 	}
 	return d.tree
 }
@@ -175,4 +177,17 @@ func (d *Document) replayAround(c *twod.Canvas) bool {
 	ok := c.ReplayAround(&d.replay.last, d.replay.fill)
 	d.replay.on = nil
 	return ok
+}
+
+// stillLeavingTop reports whether a popover hidden is still in the top
+// layer, held there by its overlay transition, forgetting those that
+// left.
+func (d *Document) stillLeavingTop() bool {
+	for n := range d.leavingTop {
+		st := dom.Data(n).Style
+		if st == nil || !st.InTopLayer() {
+			delete(d.leavingTop, n)
+		}
+	}
+	return len(d.leavingTop) > 0
 }

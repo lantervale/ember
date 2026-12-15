@@ -158,6 +158,9 @@ type interaction struct {
 	// openPopovers each open popover's state.
 	popovers     []*Node
 	openPopovers map[*Node]*popover
+	// leavingTop are the popovers hidden while an overlay transition may
+	// still hold them in the top layer, until their style says otherwise.
+	leavingTop map[*Node]bool
 	// menuFocus is a menu opened from the keys whose first item (last with
 	// menuFocusLast) takes the focus once it is laid out.
 	menuFocus     *Node

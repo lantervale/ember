@@ -85,7 +85,10 @@ func (d *Document) HidePopover(n *Node) {
 		d.popovers = d.popovers[:i]
 	}
 	delete(d.openPopovers, n)
-	dom.Data(n).TopLayer = 0
+	if d.leavingTop == nil {
+		d.leavingTop = map[*Node]bool{}
+	}
+	d.leavingTop[n] = true
 	n.SetState(dom.PopoverOpen, false)
 	d.events = append(d.events, Toggled{n})
 }
