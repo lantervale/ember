@@ -1677,17 +1677,19 @@ func (x *ctx) finish(root bool) {
 	x.display(root)
 	x.transitions()
 	x.animations()
-	x.finishText()
 	c.FollowColor(c.Color)
+	x.finishText()
 	c.Shadows = followColor(c.Shadows, c.Color)
 	c.Filters = followFilterColor(c.Filters, c.Color)
 	c.BackdropFilters = followFilterColor(c.BackdropFilters, c.Color)
 }
 
-// finishText works out what follows from the text group: on a shared
-// one, the parent's values hold, but for the decorations and the
-// strictness, which read the element's box and language, and are
-// worked out and written only where they differ.
+// finishText works out what follows from the text group, once the
+// colours followed currentColor (the decorations carry text-decoration's,
+// which follows the text fill): on a shared one, the parent's values
+// hold, but for the decorations and the strictness, which read the
+// element's box and language, and are worked out and written only where
+// they differ.
 func (x *ctx) finishText() {
 	c := x.c
 	decorations := x.decorations()
