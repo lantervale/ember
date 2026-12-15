@@ -424,12 +424,45 @@ func ascii(b []byte) string {
 	return string(b)
 }
 
+// readOnce are the fonts installed faces were read as, by face and the
+// tables left out: each is read once a process, whatever the sets
+// drawing with it, as a browser keeps the machine's fonts for every page.
+//
+//nolint:gochecknoglobals // the fonts the process read
+var readOnce = struct {
+	sync.Mutex
+	fonts map[string][]byte
+}{fonts: map[string][]byte{}}
+
 // read is the face's font as a file of its own: the file, or the tables
 // of its font in a collection, put together as one font. without leaves
-// the tables of those tags out.
+// the tables of those tags out. Each is read once a process (readOnce).
 func (f *installedFace) read(without ...uint32) ([]byte, error) {
+	key := fmt.Sprintf("%s\x00%d\x00%v", f.path, f.offset, without)
+	readOnce.Lock()
+	ttf, kept := readOnce.fonts[key]
+	readOnce.Unlock()
+	if kept {
+		return ttf, nil
+	}
+	ttf, err := f.readFile(without...)
+	if err != nil {
+		return nil, err
+	}
+	readOnce.Lock()
+	defer readOnce.Unlock()
+	if first, ok := readOnce.fonts[key]; ok {
+		return first, nil
+	}
+	readOnce.fonts[key] = ttf
+	return ttf, nil
+}
+
+// readFile is read: a file of a font alone mapped, a font of a
+// collection, or one without some tables, put together.
+func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
 	if !f.collection && len(without) == 0 {
-		return os.ReadFile(f.path)
+		return mapFile(f.path)
 	}
 	file, err := os.Open(f.path)
 	if err != nil {
