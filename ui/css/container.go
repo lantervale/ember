@@ -313,6 +313,7 @@ func (m *measures) containerUnit(e *dom.Node, self bool, u relUnit) float32 {
 	}
 	if m != nil {
 		m.used |= 1 << unitVw
+		m.readViewport(e)
 	}
 	w, h := m.viewport()
 	return [2]float32{w, h}[at]
