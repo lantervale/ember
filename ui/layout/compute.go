@@ -365,6 +365,7 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		n.performed = t.gen
+		t.touch(n)
 		if done := t.timing(n); done != nil {
 			defer done()
 		}
@@ -481,6 +482,7 @@ func (t *tree) hidden(n *node) output {
 	n.cache.clear()
 	n.unrounded = placed{}
 	n.hoisted = nil
+	t.touch(n)
 	in := input{
 		run:             performHiddenLayout,
 		sizing:          inherentSize,
@@ -610,14 +612,26 @@ func definiteMinMax(lo, hi float32) float32 {
 	return none
 }
 
+// touch marks n and its ancestors touched by this layout: a node untouched by one
+// stands as the last one left it, with everything under it.
+func (t *tree) touch(n *node) {
+	for a := n; a != nil && a.touched != t.gen; a = a.parent {
+		a.touched = t.gen
+	}
+}
+
 // round lays every box on whole points, Taffy's round_layout: edges are rounded where they
-// fall in the root's space, so neighbours never gap or overlap.
-func roundLayout(n *node, cumulative point) { roundIn(n, cumulative, false) }
+// fall in the root's space, so neighbours never gap or overlap; a still node's subtree
+// stands as the last rounding left it (keepLayout).
+func (t *tree) roundLayout(n *node) { t.roundIn(n, point{}, false) }
 
 // roundIn is roundLayout under a display: none ancestor when hidden, as keepIn.
-func roundIn(n *node, cumulative point, hidden bool) {
+func (t *tree) roundIn(n *node, cumulative point, hidden bool) {
 	u := n.laid()
 	x, y := cumulative.x+u.location.x, cumulative.y+u.location.y
+	if t.stillAt(n, point{x, y}, u) {
+		return
+	}
 	l := u
 	l.location = point{round(x) - round(cumulative.x), round(y) - round(cumulative.y)}
 	l.size = size{round(x+u.size.w) - round(x), round(y+u.size.h) - round(y)}
@@ -635,11 +649,11 @@ func roundIn(n *node, cumulative point, hidden bool) {
 	hidden = hidden || n.st.Display == style.DisplayNone
 	for _, c := range n.kids {
 		if hidden || !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
-			roundIn(c, point{x, y}, hidden)
+			t.roundIn(c, point{x, y}, hidden)
 		}
 	}
 	for _, c := range n.hoisted {
-		roundIn(c, point{x, y}, hidden)
+		t.roundIn(c, point{x, y}, hidden)
 	}
 }
 
