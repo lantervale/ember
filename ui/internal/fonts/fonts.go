@@ -85,7 +85,10 @@ type Set struct {
 	// emoji reports the grapheme clusters drawn as emoji pictures.
 	emoji func(cluster string) bool
 	faces []*Face
-	buf   sfnt.Buffer
+	// picked is the face plainFace chose for each font, by its key, until the faces
+	// change (forget).
+	picked map[chainKey]*Face
+	buf    sfnt.Buffer
 	// shapedRuns are the widths of runs shaped so far, by plan and
 	// glyphs, shapedCount of them; run and ids are the glyphs of the run
 	// being measured.
@@ -147,7 +150,7 @@ func (s *Set) Add(family string, weight int, italic bool, ttf []byte) error {
 	}
 	s.faces = append(s.faces,
 		&Face{Family: family, Weight: weight, Italic: italic, TTF: ttf, font: f, upem: float32(f.UnitsPerEm())})
-	s.advances.forget()
+	s.forget()
 	return nil
 }
 
@@ -210,7 +213,7 @@ func (g Generics) own(name string) []string {
 // with g's families, where it has them.
 func (s *Set) SetGenerics(g Generics) {
 	s.generics = g
-	s.advances.forget()
+	s.forget()
 }
 
 // genericFace is the family drawing name when it is a generic family, in
@@ -270,14 +273,39 @@ func (s *Set) Face(f style.Font) *Face {
 	return s.plainFace(f)
 }
 
-// plainFace is Face without the faces of the web.
+// plainFace is Face without the faces of the web: picked once for each font, until the
+// faces change.
 func (s *Set) plainFace(f style.Font) *Face {
+	key := keyOf(f)
+	if c, ok := s.picked[key]; ok {
+		return c
+	}
+
+	c := s.pickRead(f)
+	if s.picked == nil {
+		s.picked = map[chainKey]*Face{}
+	}
+	s.picked[key] = c
+
+	return c
+}
+
+// pickRead is the face pick chooses for f, its file read: a face whose file fails to
+// read leaves the set, and the next is chosen.
+func (s *Set) pickRead(f style.Font) *Face {
 	for {
 		c := s.pick(f)
 		if c == nil || c.font != nil || s.read(c) {
 			return c
 		}
 	}
+}
+
+// forget drops what the set kept of its faces, which changed: the advances measured
+// and the faces picked.
+func (s *Set) forget() {
+	s.advances.forget()
+	clear(s.picked)
 }
 
 func (s *Set) pick(f style.Font) *Face {
@@ -460,7 +488,7 @@ func (s *Set) measureIn(f style.Font, text, before, after string, own part) floa
 // twod draws as an emoji picture, one em wide, as twod does.
 func (s *Set) SetEmoji(has func(cluster string) bool) {
 	s.emoji = has
-	s.advances.forget()
+	s.forget()
 }
 
 // drawsASCII reports whether c draws every printable ASCII character
