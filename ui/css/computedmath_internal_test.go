@@ -38,7 +38,7 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		decls, warns := ParseInline(c.declaration, Browser())
 		require.Empty(t, warns, c.declaration)
 		require.Len(t, decls, 1, c.declaration)
-		x := &ctx{c: &style.Computed{}}
+		x := &ctx{c: style.Blank()}
 
 		got := x.computedText(decls[0].Name, items(decls[0].Value))
 

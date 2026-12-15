@@ -283,8 +283,8 @@ func (t *tree) wrapParts(parent *node, from *style.Computed, inline bool, parts 
 		if inline {
 			s.Display = style.InlineBlock
 		}
-		s.Text = from.Text
-		st = &s
+		*s.Text = *from.Text
+		st = s
 		if t.anonymousTables == nil {
 			t.anonymousTables = map[anonymousKey]*style.Computed{}
 		}

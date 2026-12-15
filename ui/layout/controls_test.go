@@ -30,8 +30,8 @@ func control(tag dom.Tag, shown string, edit func(*style.Computed), children ...
 		}
 	}, children...)
 	shadow := dom.NewText(shown)
-	ss := *dom.Data(n).Style
-	dom.Data(shadow).Style = &ss
+	ss := dom.Data(n).Style.Clone()
+	dom.Data(shadow).Style = ss
 	dom.Data(n).Shadow = shadow
 	return n, shadow
 }

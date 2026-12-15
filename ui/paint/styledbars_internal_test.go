@@ -34,8 +34,8 @@ func TestStyledBarsLieAlongThePaddingBoxLessTheCorner(t *testing.T) {
 	st := style.Initial()
 	st.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
 	st.ScrollbarWidth, st.ScrollbarHeight = 12, 8
-	st.Scrollbar = &style.ScrollbarParts{V: style.BarParts{Track: &track}}
-	b := &box.Box{Kind: box.Element, Style: &st, Size: geom.V2(100, 80), Content: geom.V2(200, 300),
+	st.Scrollbar = &style.ScrollbarParts{V: style.BarParts{Track: track}}
+	b := &box.Box{Kind: box.Element, Style: st, Size: geom.V2(100, 80), Content: geom.V2(200, 300),
 		Scrollbar: geom.V2(12, 8)}
 	l := BarsOf(b, geom.V2(10, 20))
 	if !l.V || !l.H || l.Parts == nil {

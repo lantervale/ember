@@ -154,6 +154,45 @@ func sheetsReach(old, now []*Sheet) ([]reach, bool) {
 	return out, true
 }
 
+// flippedReach is what the rules a change of the media turned on or off
+// can restyle, old and now the rules off before and after: one reach a
+// sheet with a flipped rule, keyed by the flipped rules alone, as a sheet
+// added is by all of its rules. It is false when a flipped rule reaches
+// further, a container or scope rule or a selector without a key: the
+// whole page restyles then.
+func flippedReach(sheets []*Sheet, old, now [][]bool) ([]reach, bool) {
+	var out []reach
+	for si, s := range sheets {
+		var r reach
+		flipped := false
+		for ri := range s.Rules {
+			if offAt(old, si, ri) == offAt(now, si, ri) {
+				continue
+			}
+			rule := &s.Rules[ri]
+			if len(rule.containers) > 0 || rule.scoped != nil {
+				return nil, false
+			}
+			for _, sel := range rule.Selectors {
+				if !r.keyed(sel) {
+					return nil, false
+				}
+			}
+			flipped = true
+		}
+		if flipped {
+			out = append(out, r)
+		}
+	}
+	return out, true
+}
+
+// offAt reports whether rule ri of sheet si is off in off, a table with
+// no row for a sheet without media.
+func offAt(off [][]bool, si, ri int) bool {
+	return si < len(off) && ri < len(off[si]) && off[si][ri]
+}
+
 // invalidate flags for restyling the elements under root that reaches can
 // restyle.
 func invalidate(root *dom.Node, reaches []reach) {

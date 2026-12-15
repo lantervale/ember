@@ -205,9 +205,9 @@ func el(x, y, w, h float32, edit func(s *style.Computed), children ...*box.Box) 
 	s := style.Initial()
 	s.Display = style.Block
 	if edit != nil {
-		edit(&s)
+		edit(s)
 	}
-	b := &box.Box{Style: &s, Pos: geom.V2(x, y), Size: geom.V2(w, h)}
+	b := &box.Box{Style: s, Pos: geom.V2(x, y), Size: geom.V2(w, h)}
 	b.Border = box.Edges{Top: s.Border.Top, Right: s.Border.Right, Bottom: s.Border.Bottom, Left: s.Border.Left}
 	b.Append(children...)
 	return b

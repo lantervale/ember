@@ -33,8 +33,8 @@ func TestAStableGuttersSidewaysRangeIsChromes(t *testing.T) {
 		}
 		f := placed{size: size{w: 120, h: 80}, scrollbar: size{w: gutter},
 			overflow: overflowRect{rect: rect{l: c.left, r: c.left + 300, b: 40}}}
-		content, start := scrollRange(&st, f)
-		port := 120 - (gutter - startGutter(&st))
+		content, start := scrollRange(st, f)
+		port := 120 - (gutter - startGutter(st))
 		if start.X != c.lo || start.X+content.X-port != c.hi {
 			t.Errorf("%s: %v..%v, want %v..%v", c.name, start.X, start.X+content.X-port, c.lo, c.hi)
 		}
@@ -42,7 +42,7 @@ func TestAStableGuttersSidewaysRangeIsChromes(t *testing.T) {
 	st := style.Initial()
 	st.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
 	st.GutterStable, st.ScrollbarWidth = true, 15
-	content, start := scrollRange(&st, placed{size: size{w: 120, h: 80}, scrollbar: size{w: 15},
+	content, start := scrollRange(st, placed{size: size{w: 120, h: 80}, scrollbar: size{w: 15},
 		overflow: overflowRect{rect: rect{r: 100, b: 40}}})
 	if content != geom.V2(100, 40) || start != (geom.Vec2{}) {
 		t.Errorf("content that fits keeps its overflow: %v from %v", content, start)

@@ -59,7 +59,7 @@ func TestBodysBackgroundPropagatesFromUnderTheRootsAnonymousBoxes(t *testing.T) 
 	html := page.Root
 	body := html.Children[0]
 	html.Children = nil
-	html.Append(&box.Box{Kind: box.AnonymousBlock, Style: &style.Computed{}, Children: []*box.Box{body}})
+	html.Append(&box.Box{Kind: box.AnonymousBlock, Style: style.Blank(), Children: []*box.Box{body}})
 	inner := dom.NewElement(dom.Body)
 	body.Node.Append(inner)
 	r := newRecorder()
@@ -134,7 +134,7 @@ func TestTheRootElementUnderItsViewportIsTheRootStackingContext(t *testing.T) {
 	html.Node = dom.NewElement(dom.HTML)
 	html.Node.Append(body.Node)
 	port := style.Initial()
-	v := &box.Box{Kind: box.Viewport, Node: html.Node, Style: &port, Size: geom.V2(400, 300)}
+	v := &box.Box{Kind: box.Viewport, Node: html.Node, Style: port, Size: geom.V2(400, 300)}
 	v.Append(html)
 	r := newRecorder()
 	Paint(r, tree(v), Viewport(geom.Rect{W: 400, H: 300}))

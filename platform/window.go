@@ -41,6 +41,7 @@ type options struct {
 	ownTitleBar                bool
 	closeRule                  CloseRule
 	menus                      *menu.Menu
+	onDemand                   bool
 }
 
 func Title(title string) Option { return func(o *options) { o.title = title } }
@@ -208,6 +209,10 @@ type Window struct {
 	// pointerLocked is whether the window holds the pointer, pointerLost
 	// whether the system took it back since the World last asked.
 	pointerLocked, pointerLost bool
+	// asks is what asked for a frame since the loop last took it.
+	asks frameAsks
+	// drawn is what drew into the window this frame.
+	drawn drawn
 }
 
 // TitleBarArea is what the system keeps of a window's title bar once the
@@ -640,6 +645,7 @@ func (w *Window) Open() bool { return w.backend != nil }
 // Attach connects a native backend. Called by platform implementations.
 func (w *Window) Attach(b Backend) {
 	w.backend = b
+	w.setWaker(b)
 	if b != nil && w.shown != CursorArrow {
 		b.SetCursor(w.shown)
 	}

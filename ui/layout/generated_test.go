@@ -17,9 +17,9 @@ func generatedNode(origin *dom.Node, p dom.Pseudo, edit func(*style.Computed), s
 	st.Font = style.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
 	st.LineHeight = style.LineHeight{Factor: 1}
 	if edit != nil {
-		edit(&st)
+		edit(st)
 	}
-	dom.Data(g).Style = &st
+	dom.Data(g).Style = st
 	if s != "" {
 		g.SetGenerated([]*dom.Node{text(s)})
 	}
