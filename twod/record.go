@@ -6,8 +6,25 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 )
 
-// Mark is a point in what a Canvas draws, to record from.
-type Mark struct{ m draw.Mark }
+// Mark is a point in what a Canvas draws, to record from, and where its
+// pictures stood there.
+type Mark struct {
+	m        draw.Mark
+	pictures pictureState
+}
+
+// pictureState is where a Canvas's pictures stand in a frame: the kept passes
+// and the effects used so far, the pictures open and the passes ended.
+type pictureState struct {
+	kept, open, ended int
+	effects           []used
+}
+
+// used is how many effects of a shader a frame used.
+type used struct {
+	shader string
+	n      int
+}
 
 // Recording is what a Canvas drew from a Mark, kept to draw again: a UI
 // host's last frame, replayed when nothing in it changed. Games draw their
@@ -17,10 +34,53 @@ type Recording struct {
 	// parts are the ranges KeepAround kept round its gaps, gapped set.
 	parts  []draw.Recording
 	gapped bool
+	// from and to are where the canvas's pictures stood when the drawing
+	// began and ended, and passes those its pictures drew, in order: a
+	// replay takes them again, kept passes and effects as they were left.
+	from, to pictureState
+	passes   []*draw.Pass
 }
 
 // Mark is where u's drawing is now.
-func (u *Canvas) Mark() Mark { return Mark{u.list.Mark()} }
+func (u *Canvas) Mark() Mark {
+	m := Mark{m: u.list.Mark()}
+	m.pictures = u.pictureState(m.pictures.effects)
+	return m
+}
+
+// pictureState is where u's pictures stand now, its effects in room.
+func (u *Canvas) pictureState(room []used) pictureState {
+	p := pictureState{kept: u.keptUsed, open: len(u.open), ended: len(u.ended), effects: room[:0]}
+	for shader, e := range u.effects {
+		if e.used > 0 {
+			p.effects = append(p.effects, used{shader, e.used})
+		}
+	}
+	return p
+}
+
+// samePictures reports whether u's pictures stand as at, each shader's
+// effects used as many times.
+func (u *Canvas) samePictures(at pictureState) bool {
+	if u.keptUsed != at.kept || len(u.open) != at.open {
+		return false
+	}
+	n := 0
+	for _, e := range u.effects {
+		if e.used > 0 {
+			n++
+		}
+	}
+	if n != len(at.effects) {
+		return false
+	}
+	for _, s := range at.effects {
+		if e := u.effects[s.shader]; e == nil || e.used != s.n {
+			return false
+		}
+	}
+	return true
+}
 
 // Try runs do and gives what it panicked with and the stack there, nil
 // when it did not. After a panic the canvas is as it was before do, its
@@ -58,29 +118,82 @@ func (u *Canvas) Try(do func()) (any, []byte) {
 // whether Replay can draw it again: not when it was lit, masked, cut by
 // a picture or a pass's picture, or when u's transform, modulate, blend or
 // clip moved since m.
+//
+// The pictures it drew are kept too: their passes, which u keeps from
+// frame to frame, are handed to the GPU again by a replay.
 func (u *Canvas) Keep(m Mark, r *Recording) bool {
 	r.gapped = false
-	return u.list.Record(m.m, &r.r)
+	r.passes = r.passes[:0]
+	if len(u.open) != m.pictures.open || len(u.ended) < m.pictures.ended {
+		r.r.Forget()
+		return false
+	}
+	r.passes = append(r.passes, u.ended[m.pictures.ended:]...)
+	r.from = m.pictures
+	r.from.effects = append(r.from.effects[:0:0], m.pictures.effects...)
+	r.to = u.pictureState(r.to.effects)
+	return u.list.RecordPictured(m.m, &r.r, r.passes)
 }
 
 // Replay draws r again, at the same place, and reports whether it did:
-// not when r holds nothing replayable or u's transform, modulate, blend or
-// clip are not what they were when r was recorded.
-func (u *Canvas) Replay(r *Recording) bool { return !r.gapped && u.list.Replay(&r.r) }
+// not when r holds nothing replayable, u's transform, modulate, blend or
+// clip are not what they were when r was recorded, or, when it drew
+// pictures, u's pictures do not stand as they did then: their kept passes
+// and effects are another drawing's this frame.
+func (u *Canvas) Replay(r *Recording) bool {
+	if r.gapped {
+		return false
+	}
+	if len(r.passes) > 0 && !u.samePictures(r.from) {
+		return false
+	}
+	if !u.list.Replay(&r.r) {
+		return false
+	}
+	u.takePictures(r)
+	return true
+}
+
+// takePictures has u's pictures stand as r left them: its kept passes
+// and effects used, its passes ended, to be handed to the GPU.
+func (u *Canvas) takePictures(r *Recording) {
+	if len(r.passes) == 0 {
+		return
+	}
+	u.keptUsed = r.to.kept
+	for _, s := range r.to.effects {
+		u.effects[s.shader].used = s.n
+	}
+	u.ended = append(u.ended, r.passes...)
+}
 
 // SameDrawing paints whole, through paint, after what u drew since m,
 // holds the two to each other triangle for triangle, and takes the whole
-// paint back: the check of a replay against a whole paint of the same
-// (decision 0286). It describes the first difference.
+// paint back, the pictures it opened with it: the check of a replay
+// against a whole paint of the same (decision 0286). It describes the
+// first difference.
 func (u *Canvas) SameDrawing(m Mark, paint func()) (string, bool) {
 	at := u.list.Mark()
-	ended := len(u.ended)
+	pictures := u.pictureState(nil)
 	paint()
 	what, same := u.list.SameDrawing(m.m, at, u.list.Mark())
 
 	u.list.Truncate(at)
-	clear(u.ended[ended:])
-	u.ended = u.ended[:ended]
+	u.restorePictures(pictures)
 
 	return what, same
+}
+
+// restorePictures has u's pictures stand as at p again: its kept passes
+// and effects used as many times, the passes ended since dropped.
+func (u *Canvas) restorePictures(p pictureState) {
+	u.keptUsed = p.kept
+	for _, e := range u.effects {
+		e.used = 0
+	}
+	for _, s := range p.effects {
+		u.effects[s.shader].used = s.n
+	}
+	clear(u.ended[p.ended:])
+	u.ended = u.ended[:p.ended]
 }
