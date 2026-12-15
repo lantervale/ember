@@ -49,6 +49,10 @@ type Feed interface {
 	// or a gesture, a pad connecting or leaving. A quiet frame's UI can
 	// draw as it did. A finger resting on a trackpad keeps it true.
 	Changed() bool
+	// OnlyPointerMoved reports whether the pointer moved this frame and
+	// nothing else arrived: a UI repaints for it only where the move
+	// changed something under it.
+	OnlyPointerMoved() bool
 	// Rumbles takes the rumbles asked for since it was last called, one
 	// per pad at most, the latest; a zero one stops the pad.
 	Rumbles() []Rumble
