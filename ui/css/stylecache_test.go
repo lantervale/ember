@@ -227,3 +227,32 @@ func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 		t.Errorf("%d entries kept, want the one used", c.count)
 	}
 }
+
+// Elements alike whose declarations come from a style attribute or
+// presentational attributes hold one style too: each text is parsed
+// once and its declarations stand for every element carrying it.
+func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
+	icon := func() *dom.Node {
+		img := el(dom.Img, "")
+		img.SetAttr("width", "16")
+		img.SetAttr("height", "16")
+		img.SetAttr("style", "vertical-align: middle")
+		return img
+	}
+	a, b := icon(), icon()
+	root, tr := cachedPage(t, `img { margin: 1px; }`, with(el(dom.P, ""), a, b))
+	_ = root
+
+	if styleOf(a) != styleOf(b) {
+		t.Error("the two icons hold two styles")
+	}
+	if styleOf(a).Size.Width != style.Px(16) || styleOf(a).VerticalAlign != style.AlignMiddle {
+		t.Errorf("the attributes are lost: width %v, vertical-align %v", styleOf(a).Size.Width, styleOf(a).VerticalAlign)
+	}
+	if got := len(tr.inlines.parsed); got != 2 {
+		t.Errorf("%d texts parsed, want the style attribute's and the hints'", got)
+	}
+	if tr.Cached() != 1 {
+		t.Errorf("%d answered from the cache, want 1", tr.Cached())
+	}
+}
