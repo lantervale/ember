@@ -27,6 +27,11 @@ type frameAsks struct {
 	now   bool
 	at    time.Time
 	waker Waker
+	// sleeping is whether the loop sleeps, or is about to: only then does
+	// a request wake it. One made while a frame runs is taken as the next
+	// sleep is decided, and an event posted for it would end that sleep
+	// at once.
+	sleeping bool
 }
 
 // FramesOnDemand reports whether the loop sleeps while the window has
@@ -43,7 +48,7 @@ func (w *Window) SetFramesOnDemand(on bool) { w.opts.onDemand = on }
 func (w *Window) RequestFrame() {
 	w.asks.mu.Lock()
 	w.asks.now = true
-	waker := w.asks.waker
+	waker := w.wakerIfSleeping()
 	w.asks.mu.Unlock()
 
 	wake(waker)
@@ -57,10 +62,29 @@ func (w *Window) RequestFrameAt(t time.Time) {
 	if w.asks.at.IsZero() || t.Before(w.asks.at) {
 		w.asks.at = t
 	}
-	waker := w.asks.waker
+	waker := w.wakerIfSleeping()
 	w.asks.mu.Unlock()
 
 	wake(waker)
+}
+
+// wakerIfSleeping is the backend to wake for a request, nil while the
+// loop is awake. Called with the mutex held.
+func (w *Window) wakerIfSleeping() Waker {
+	if !w.asks.sleeping {
+		return nil
+	}
+
+	return w.asks.waker
+}
+
+// LoopSleeps tells the window that the loop is about to sleep, before
+// it takes the requests, or awake again after: a request wakes the
+// backend only in between. Called by the backend.
+func (w *Window) LoopSleeps(on bool) {
+	w.asks.mu.Lock()
+	w.asks.sleeping = on
+	w.asks.mu.Unlock()
 }
 
 // TakeFrameRequest returns and clears what was asked since it was last

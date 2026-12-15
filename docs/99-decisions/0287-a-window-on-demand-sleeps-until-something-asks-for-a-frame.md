@@ -13,7 +13,7 @@ The desktop loop drew a frame at every refresh of the display, changed or not: a
 
 - A window given `platform.FramesOnDemand()` has the loop sleep between frames once every open window draws on demand: it waits for the system's events, or until the earliest time a frame was asked for. An input event, and a frame after one with input, wakes it. Nothing ticks, draws or presents meanwhile.
 - Whatever changes a window's content asks for a frame itself: `win.RequestFrame()` at once, `win.RequestFrameAt(t)` at a time, from any goroutine. A Document asks as its animations run, its caret blinks and its pictures land; a program asks when a download finished or a timer fired. A frame nobody asked for never comes.
-- A game asks nothing and keeps the continuous loop: the option is off by default. A capture draws every frame, since its scripts play by frame; a hidden run sleeps like a visible one, so a test drives the same loop as the user.
+- A game asks nothing and keeps the continuous loop: the option is off by default. A capture draws every frame, since its scripts play by frame; a hidden run sleeps like a visible one, so a test drives the same loop as the user, and keeps EMBER_HIDDEN_FPS as a floor between the frames asked for: a wake ends the sleep, never the pace. A request made while a frame runs wakes nothing: the loop takes it as it decides its sleep; only one made while it sleeps posts an event.
 
 ## Alternatives
 

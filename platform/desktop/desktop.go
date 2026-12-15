@@ -13,7 +13,7 @@
 // and EMBER_STATS show that work apart. Hidden windows draw offscreen and
 // never wait, unless EMBER_HIDDEN_FPS paces them. Windows drawing on
 // demand (platform.FramesOnDemand) have the loop sleep until something
-// asks for a frame, hidden or not.
+// asks for a frame, hidden or not; hidden, the pace holds as a floor.
 //
 // When the runner fails to start, no WebGPU adapter or no wgpu-native
 // library among the reasons, or a panic escapes a frame, it writes a crash
@@ -775,8 +775,12 @@ func (d *driver) run() error {
 // pace, and never without one. Windows drawing on demand have it sleep
 // until something asks for a frame.
 func (d *driver) poll() {
-	if on, wait, forever := d.demand(time.Now()); on {
+	if d.onDemand() {
+		d.sleeping(true)
+		wait, forever := d.wanted(time.Now())
 		d.sleep(wait, forever)
+		d.sleeping(false)
+		d.holdPace()
 		return
 	}
 	if len(d.natives) > 0 || d.scripted {
