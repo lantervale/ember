@@ -3659,6 +3659,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		if past {
 			hides = hidden
 		}
+		discardAtomics(c, pieces, past)
 		t.spanRects(c, l, pieces, order, x, perGap, y, lb, spanRects, spanSeen, spanLines, hides)
 		cut, cutStart := false, false
 		switch {
@@ -3684,6 +3685,19 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		y = flowY + lh
 	}
 	return runRects, spanRects, spanLines, hidden
+}
+
+// discardAtomics marks the atomic inlines among a line's pieces as past
+// the last line a line-clamp shows, or not: laid out, never drawn, as the
+// line's text.
+func discardAtomics(c *inlineContent, pieces []piece, past bool) {
+	for _, p := range pieces {
+		if p.kind != atomic {
+			continue
+		}
+		n := c.runs[p.run].atomic.node
+		n.discarded = past
+	}
 }
 
 // writeRuns writes the fragments of a line's pieces into their runs' boxes, the line

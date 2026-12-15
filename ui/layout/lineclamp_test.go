@@ -98,6 +98,20 @@ func TestLineClampHidesTheLinesOfAnInlinePastItsLast(t *testing.T) {
 	assert.Zero(t, tr.Of[s].Hidden, "-webkit-line-clamp draws it")
 }
 
+func TestLineClampDiscardsTheAtomicInlinesOfTheLinesPastItsLast(t *testing.T) {
+	kept := el(dom.Span, inlineBlock, text("HH"))
+	after := el(dom.Span, inlineBlock, text("HH"))
+	d := el(dom.Div, clamped(1, false), kept, text(" HH HH HH "), after)
+	tr := lay(el(dom.Div, block, d), 200)
+	assert.False(t, tr.Of[kept].Discarded, "on the line shown")
+	assert.True(t, tr.Of[after].Discarded, "laid out on a line past the last, never drawn")
+
+	after = el(dom.Span, inlineBlock, text("HH"))
+	d = el(dom.Div, clamped(1, true), el(dom.Span, inlineBlock, text("HH")), text(" HH HH HH "), after)
+	tr = lay(el(dom.Div, block, d), 200)
+	assert.False(t, tr.Of[after].Discarded, "-webkit-line-clamp draws it")
+}
+
 func TestLineClampDiscardsTheFloatsAfterItsLastLine(t *testing.T) {
 	float := func(st *style.Computed) {
 		st.Display, st.Float, st.Size.Width = style.Block, style.FloatLeft, style.Px(10)
