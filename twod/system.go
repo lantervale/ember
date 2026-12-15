@@ -136,6 +136,9 @@ func (s *System) Update(f world.Frame) {
 	f.World.Stats().Record("twod collect", collected.Sub(begin))
 	for win, feeding := range sc.feeds {
 		u := pu.primary.For(win)
+		if len(feeding) > 0 {
+			drewNew(u.Window())
+		}
 		for _, cam := range feeding {
 			drawInto(u, byWindow[win], cam)
 		}
@@ -466,6 +469,7 @@ func drawEntries(u *Canvas, entries []entry, cam *Camera) {
 		if cam != nil && !en.fixed && !cam.shows(en) {
 			continue
 		}
+		noteDrawn(u.Window(), en.e)
 		list, screen, fb, lightMap := front, window, pixels, toLight
 		if en.layer < 0 {
 			list = u.behind()
@@ -504,6 +508,28 @@ func drawEntries(u *Canvas, entries []entry, cam *Camera) {
 		// The camera's snap rounds what it shows: a fixed layer or an
 		// overlay, a ui Document, is not drawn through it.
 		drawEntry(u, en, view, cam != nil && cam.snap && !en.fixed)
+	}
+}
+
+// noteDrawn tells win what draws into it (platform.Window.FrameKept): a
+// Drawer, which says itself whether it drew what it drew the frame
+// before, or an entity drawn afresh.
+func noteDrawn(win *platform.Window, e Entity) {
+	if win == nil {
+		return
+	}
+	if _, ok := e.(Drawer); ok {
+		win.Drawing()
+		return
+	}
+	win.DrewNew()
+}
+
+// drewNew tells win something drew afresh into it, when there is a
+// window.
+func drewNew(win *platform.Window) {
+	if win != nil {
+		win.DrewNew()
 	}
 }
 

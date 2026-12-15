@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"fmt"
 	"math"
+	"os"
 	"sync"
 	"time"
 
@@ -38,25 +40,45 @@ func (f *frameAsker) ask() {
 
 // askFrames asks the window for the next frame when this one leaves
 // something moving: a transition or an animation, stepped or just
-// started, a scroll gliding or a wheel gesture settling, a picture playing, a live part drawn each
-// frame, a repaint or a canvas invalidated for the next frame; a caret
-// alone asks for its next blink.
+// started, a scroll gliding or a wheel gesture settling, a picture
+// playing, a live part drawn each frame, a repaint or a canvas
+// invalidated for the next frame; a caret alone asks for its next blink.
+// An iframe asks nothing: the Document in it asks for its own.
 func (d *Document) askFrames(c *twod.Canvas) {
 	win := c.Window()
 	d.asker.follow(win)
 	if win == nil {
 		return
 	}
-	live := &d.replay.live
+	blink, move := d.replay.live.NeedsFrames()
+	why := ""
 	switch {
-	case d.replay.animating, d.trans.Active(), d.replay.glided, d.scrollsSettling(), d.playsPictures():
-		win.RequestFrame()
+	case d.replay.animating, d.trans.Active():
+		why = "a transition or an animation"
+	case d.replay.glided, d.scrollsSettling():
+		why = "a scroll"
+	case d.playsPictures():
+		why = "a playing picture"
 	case d.replay.repaint, d.replay.invalidated:
-		win.RequestFrame()
-	case live.Timed() && live.OnlyCarets():
+		why = "a repaint"
+	case move:
+		why = "a live part"
+	case blink:
 		win.RequestFrameAt(d.nextBlink())
-	case live.Timed():
-		win.RequestFrame()
+		return
+	}
+	if why == "" {
+		return
+	}
+	traceAsk(why)
+	win.RequestFrame()
+}
+
+// traceAsk prints, under EMBER_TRACE_WAKES, why the Document asks for the
+// next frame.
+func traceAsk(why string) {
+	if os.Getenv("EMBER_TRACE_WAKES") != "" {
+		fmt.Fprintln(os.Stderr, "ui asks for a frame:", why)
 	}
 }
 

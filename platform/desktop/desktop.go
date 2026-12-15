@@ -73,6 +73,8 @@
 //	                        F3 showed, except with EMBER_STATS=cpu
 //	EMBER_CPUPROFILE=f      write a CPU profile of the frames after that warm-up
 //	EMBER_TRACE_INPUT=1     print every key event the windows receive
+//	EMBER_TRACE_WAKES=1     print what asked for each frame of a window
+//	                        drawing on demand: an event, a request, input
 //
 // A capture or a hidden run reads no real keyboard, mouse, trackpad or
 // controller, and rumbles none: only its scripts play, so it gives the
@@ -522,10 +524,30 @@ func (d *driver) drawAll(final bool, path string) {
 				n.window.Capture(suffixed(path, i+1))
 			}
 		}
+		if d.keeps(n) {
+			d.world.Stats().Count("frames kept")
+			continue
+		}
 		d.draw(n)
 		d.pending = append(d.pending, n)
 	}
 	wm.SetCurrent(d.world, nil)
+}
+
+// keeps reports whether n shows this frame what it showed the frame
+// before, so nothing is drawn, uploaded or presented for it: a window on
+// demand whose drawers all kept their drawing, once it has shown a frame,
+// outside a capture and a read-back.
+func (d *driver) keeps(n *native) bool {
+	win := n.window
+	if !win.FramesOnDemand() || !win.FrameKept() || n.frame == nil {
+		return false
+	}
+	if d.recording || win.HasCapture() || draw.ReadsBack(d.world, win) {
+		return false
+	}
+
+	return true
 }
 
 // readsBack reports whether the game waits on what drawing this frame

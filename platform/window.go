@@ -211,6 +211,8 @@ type Window struct {
 	pointerLocked, pointerLost bool
 	// asks is what asked for a frame since the loop last took it.
 	asks frameAsks
+	// drawn is what drew into the window this frame.
+	drawn drawn
 }
 
 // TitleBarArea is what the system keeps of a window's title bar once the

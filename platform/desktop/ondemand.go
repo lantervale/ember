@@ -1,10 +1,13 @@
 package desktop
 
 import (
+	"fmt"
+	"os"
 	"time"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/platform"
 )
 
 // Wake wakes the loop out of its sleep, from any goroutine.
@@ -19,7 +22,8 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 	if len(d.natives) == 0 || d.capturing {
 		return false, 0, false
 	}
-	asked := d.eventsWaiting()
+	events := d.eventsWaiting()
+	asked := events
 	var at time.Time
 	for _, n := range d.natives {
 		if !n.window.FramesOnDemand() {
@@ -29,11 +33,34 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 		changed := inputfeed.Of(n.window.Input()).Changed()
 		asked = asked || wantedNow || changed
 		at = earliest(at, wantedAt)
+		traceWake(n.window, events, wantedNow, changed, wantedAt)
 	}
 
 	wait, forever := onDemandWait(now, asked, at)
+	// A hidden run keeps its pace: a frame asked for comes no sooner.
+	wait = max(wait, d.paced())
 
 	return true, wait, forever
+}
+
+// traceWake prints, under EMBER_TRACE_WAKES, what asked for the next frame
+// of win: for a program that wakes when it should sleep.
+func traceWake(win *platform.Window, events, wantedNow, changed bool, wantedAt time.Time) {
+	if !events && !wantedNow && !changed && wantedAt.IsZero() {
+		return
+	}
+	if os.Getenv("EMBER_TRACE_WAKES") == "" {
+		return
+	}
+	fmt.Fprintf(
+		os.Stderr,
+		"wake: %q events=%t asked=%t input=%t at=%t\n",
+		win.Title(),
+		events,
+		wantedNow,
+		changed,
+		!wantedAt.IsZero(),
+	)
 }
 
 // eventsWaiting reports whether an event of the World waits for the
