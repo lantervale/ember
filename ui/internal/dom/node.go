@@ -241,9 +241,17 @@ func (n *Node) SetText(s string) {
 	n.Append(NewText(s))
 }
 
+// IDChanged and ClassChanged are what an id's or a class's change notes
+// in Changed besides its value, for the selectors that read the
+// attribute as a string ([id^=…], [class~=…]).
+const (
+	IDChanged    = "[id"
+	ClassChanged = "[class"
+)
+
 func (n *Node) SetID(id string) {
 	if n.id != id {
-		n.changed("#"+n.id, "#"+id)
+		n.changed("#"+n.id, "#"+id, IDChanged)
 		n.id = id
 		n.mark(DirtyStyle | DirtyTree)
 	}
@@ -259,12 +267,12 @@ func (n *Node) SetAttr(name, value string) {
 		now := strings.Fields(value)
 		for _, c := range n.classes {
 			if !slices.Contains(now, c) {
-				n.changed("." + c)
+				n.changed("."+c, ClassChanged)
 			}
 		}
 		for _, c := range now {
 			if !slices.Contains(n.classes, c) {
-				n.changed("." + c)
+				n.changed("."+c, ClassChanged)
 			}
 		}
 		n.classes = now
@@ -319,7 +327,7 @@ func (n *Node) SetStyle(css string) {
 func (n *Node) AddClass(c string) {
 	if !n.HasClass(c) {
 		n.classes = append(n.classes, c)
-		n.changed("." + c)
+		n.changed("."+c, ClassChanged)
 		n.mark(DirtyStyle | DirtyTree)
 	}
 }
@@ -327,7 +335,7 @@ func (n *Node) AddClass(c string) {
 func (n *Node) RemoveClass(c string) {
 	if i := slices.Index(n.classes, c); i >= 0 {
 		n.classes = slices.Delete(n.classes, i, i+1)
-		n.changed("." + c)
+		n.changed("."+c, ClassChanged)
 		n.mark(DirtyStyle | DirtyTree)
 	}
 }

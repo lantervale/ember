@@ -139,6 +139,10 @@ type restyler struct {
 	// reach are the subjects of the selectors that read a state that
 	// moved on an element above the one visited, or before one above.
 	reach []*Compound
+	// named are what the subjects can be of the selectors that read a
+	// class, an id or an attribute that changed on an element above the
+	// one visited (subjects).
+	named []*subjects
 	// siblings is set when some selector has a sibling combinator: a
 	// change of what an element reads there (movesSiblings) or of its
 	// parent's children restyles the elements after it and their subtrees.
@@ -335,19 +339,23 @@ func (r *restyler) visit(n *dom.Node, parent *style.Computed, rem float32, force
 		delete(r.env.requery, n)
 	}
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.siblings || requeried
-	// A details' content shows by its state (closedSlot), whatever the sheets read.
-	slotted := moved&dom.Open != 0 && n.Tag() == dom.Details
+	slotted := reopened(n, moved, tree, data.Changed)
 	kidsForce := inherits || kidsDeep || kidsChanged || slotted
+	named := len(r.named)
+	if tree && !kidsDeep {
+		r.names(data.Changed)
+	}
 	data.Changed = data.Changed[:0]
 	reach := len(r.reach)
 	if moved&r.treeStates != 0 {
 		r.reaches(n, moved, false)
 	}
-	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 {
+	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
 	below := r.children(n, data.Style, rem, kidsForce, kidsDeep)
 	r.reach = r.reach[:reach]
+	r.named = r.named[:named]
 	if below {
 		data.Dirty |= dom.DirtyDescendant
 	} else {
@@ -356,10 +364,19 @@ func (r *restyler) visit(n *dom.Node, parent *style.Computed, rem float32, force
 	return below || data.Dirty&dom.DirtyLayout != 0
 }
 
+// reopened reports whether n is a details opened or closed, by its state
+// or its open attribute: its content shows by that (closedSlot), whatever
+// the sheets read.
+func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
+	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
+	return opened && n.Tag() == dom.Details
+}
+
 // unstyled reports whether n, of pipeline data, whose states moved, needs
 // its style worked out again for itself.
 func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bool {
-	return data.Dirty&dom.DirtyStyle != 0 || data.Style == nil || r.reached(n) || r.empty && moved&dom.Empty != 0
+	return data.Dirty&dom.DirtyStyle != 0 || data.Style == nil || r.reached(n) || r.namedBy(n) ||
+		r.empty && moved&dom.Empty != 0
 }
 
 // dirMoved reports whether n, of dir="auto" or a bdi, reads another
@@ -4120,9 +4137,28 @@ func (r *restyler) movesSiblings(c *dom.Node) bool {
 	return false
 }
 
-// readAbove reports whether some sheet reads one of changed in a compound
-// above a selector's subject, or it is an attribute an element's
-// descendants are hinted by.
+// names has the descendants of the element visited that the selectors
+// reading one of changed above their subjects can match restyled
+// (namedBy).
+func (r *restyler) names(changed []string) {
+	for _, k := range changed {
+		for _, sh := range r.sheets {
+			if s := sh.indexed().subjects[k]; s != nil {
+				r.named = append(r.named, s)
+			}
+		}
+	}
+}
+
+// namedBy reports whether n can be the subject of a selector reading what
+// changed on an element above it.
+func (r *restyler) namedBy(n *dom.Node) bool {
+	return slices.ContainsFunc(r.named, func(s *subjects) bool { return s.holds(n) })
+}
+
+// readAbove reports whether some sheet reads one of changed above an
+// element in a way that restyles everything under it (index.above), or
+// it is an attribute an element's descendants are hinted by.
 func (r *restyler) readAbove(changed []string) bool {
 	for _, k := range changed {
 		for _, sh := range r.sheets {
