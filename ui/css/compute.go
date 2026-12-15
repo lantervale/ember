@@ -476,25 +476,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // image-orientation: none swaps a turned picture's sides, and
 // object-view-box is a picture's natural size.
 func (r *restyler) layoutChanged(a, b *style.Computed) bool {
-	style.Set(&r.la, a)
-	style.Set(&r.lb, b)
-	paintOnly(r.la)
-	paintOnly(r.lb)
-	return !r.la.Equal(r.lb)
-}
-
-func paintOnly(c *style.Computed) {
-	*c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale, ObjectViewBox: c.ObjectViewBox}
-	var zero color.Color
-	c.Color, c.AccentColor, c.CaretColor, c.EmphasisColor = zero, zero, zero, zero
-	c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false
-	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
-	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted = nil, 0, nil, nil
-	c.Decorations = nil
-	c.ColorScheme, c.Dark = 0, false
-	c.Visible, c.Collapse, c.PointerNone, c.AppRegion, c.Cursor, c.UserSelect = false, false, false, 0, "", 0
-	c.ImageRendering, c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack = 0, false, zero, zero
+	return !a.LayoutEqual(b)
 }
 
 // inheritedChanged reports whether a and b differ in what an element's
@@ -505,38 +487,35 @@ func (r *restyler) inheritedChanged(a, b *style.Computed) bool {
 	if explicitInherit(r.sheets) {
 		return true
 	}
-	style.Reset(&r.la)
-	style.Reset(&r.lb)
-	r.la.Vars, r.la.Tainted = a.Vars, a.Tainted
-	r.lb.Vars, r.lb.Tainted = b.Vars, b.Tainted
-	r.la.Decorations, r.lb.Decorations = a.Decorations, b.Decorations
-	for _, name := range inheritedNames {
-		p := props[name]
-		p.inherit(r.la, a)
-		p.inherit(r.lb, b)
+	if a.Text != b.Text && !a.Text.Equal(b.Text) {
+		return true
 	}
+	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || !maps.Equal(a.Vars, b.Vars) ||
+		!maps.Equal(a.Tainted, b.Tainted) {
+		return true
+	}
+	return r.explicitlyInheritedChanged(a, b)
+}
+
+// explicitlyInheritedChanged reports whether a and b differ in a longhand
+// that isn't inherited and that some sheet sets to inherit, which a
+// child reads off its parent as if it were.
+func (r *restyler) explicitlyInheritedChanged(a, b *style.Computed) bool {
+	started := false
 	for _, s := range r.sheets {
 		for _, name := range s.indexed().inherited {
+			if !started {
+				style.Reset(&r.la)
+				style.Reset(&r.lb)
+				started = true
+			}
 			p := props[name]
 			p.inherit(r.la, a)
 			p.inherit(r.lb, b)
 		}
 	}
-	return !r.la.Equal(r.lb)
+	return started && !r.la.Equal(r.lb)
 }
-
-// inheritedNames are the inherited longhands.
-//
-//nolint:gochecknoglobals // derived from the properties
-var inheritedNames = func() []string {
-	var out []string
-	for _, name := range order {
-		if properties[name].inherited {
-			out = append(out, name)
-		}
-	}
-	return out
-}()
 
 // explicitInherit reports whether some declaration in sheets (the user
 // agent's first) sets a shorthand or a custom property to inherit.
