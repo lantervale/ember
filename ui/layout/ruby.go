@@ -85,6 +85,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *st
 			continue
 		}
 		column := t.rubyColumn(c.owner, st, p)
+		c.tabbed = c.tabbed || column.tabbed
 		run := &textRun{
 			box:    column.box,
 			parent: b,
@@ -174,6 +175,9 @@ func holdsTab(items []item) bool {
 // again in avail, against parent: their tab stops are their line's. It
 // reports whether any moved, the content's lines then forgotten.
 func (t *tree) leadColumns(c *inlineContent, ls []line, avail space, parent size) bool {
+	if !c.tabbed {
+		return false
+	}
 	moved := false
 	for _, l := range ls {
 		at := c.penOn(l, l.indent)

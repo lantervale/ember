@@ -103,6 +103,9 @@ type inlineContent struct {
 	space float32
 	// lineBoxes are the tops and bottoms of the lines last written.
 	lineBoxes []span
+	// tabbed marks content holding a ruby column whose base holds a tab,
+	// which leadColumns lays out again at its line's lead.
+	tabbed bool
 }
 
 // inlineOOF is an absolutely positioned (or fixed) element inside inline content: its

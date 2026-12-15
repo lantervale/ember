@@ -93,3 +93,30 @@ func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
 		assert.Equal(t, c.want, got, c.name)
 	}
 }
+
+func TestOnlyContentHoldingATabbedRubyColumnLooksForItsColumnsLeads(t *testing.T) {
+	preRuby := func(st *style.Computed) {
+		st.Ruby = style.RubyRoot
+		st.WhiteSpace = style.Pre
+	}
+	plain := el(dom.P, width(200), text("H\tH"))
+	tabbed := el(dom.P, width(200),
+		text("H"),
+		el(dom.Ruby, preRuby,
+			text("\t"),
+			el(dom.Rt, rubyPart(style.RubyText), text("z")),
+		),
+	)
+	nodes := laidNodes(el(dom.Div, block, plain, tabbed), 200)
+
+	c := nodes[plain].inline
+	assert.False(t, c.tabbed, "plain text holds no ruby column")
+	assert.True(t, nodes[tabbed].inline.tabbed, "a ruby whose base holds a tab")
+
+	past := line{
+		from: 0,
+		to:   len(c.pieces) + 1,
+	}
+	moved := (&tree{}).leadColumns(c, []line{past}, def(200), size{200, none})
+	assert.False(t, moved, "its lines are never walked: one reaching past its pieces is not read")
+}
