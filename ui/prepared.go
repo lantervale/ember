@@ -9,7 +9,8 @@ import (
 // AddPrepared, InsertPrepared and the CSSPrepared option take it at the
 // frame, parsing nothing there. A page's sheets are parsed as they are
 // fetched, beside one another, instead of one after the other once the
-// page is built.
+// page is built; a text read lately, by any Document, is not parsed
+// again (sheetcache.go).
 type PreparedSheet struct {
 	text  string
 	src   sheetSource
@@ -27,7 +28,10 @@ func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 		o(&src)
 	}
 	p := &PreparedSheet{text: text, src: src}
-	p.whole, p.warns = css.Parse(sheetName, text, p.parsing()...)
+	key := sheetKey{text: text, from: src.from, browser: src.browser}
+	p.whole, p.warns = parsedSheets.read(key, func() (*css.Sheet, []css.Warning) {
+		return css.Parse(sheetName, text, p.parsing()...)
+	})
 
 	return p
 }
