@@ -39,12 +39,13 @@ type replay struct {
 	opts []paint.Option
 	// frame is what each paint takes from this frame, through frameOpts:
 	// opts and Each(&frame).
-	frame     paint.Frame
-	frameOpts []paint.Option
-	optsAt    geom.Rect
-	optsScale float32
-	size      geom.Vec2
-	scale     float32
+	frame      paint.Frame
+	frameOpts  []paint.Option
+	placedOpts []paint.Option
+	optsAt     geom.Rect
+	optsScale  float32
+	size       geom.Vec2
+	scale      float32
 	// replayedLast is whether the last frame replayed, and quiet whether
 	// this one, so far, changed nothing: interact then reuses its last
 	// hit tests.
@@ -208,11 +209,12 @@ func (d *Document) replayAroundAt(c *twod.Canvas, p twod.Placing) bool {
 			if z != 1 {
 				on.SetTransform(t.Mul(geom.Transform2D{X: geom.V2(z, 0), Y: geom.V2(0, z)}))
 			}
-			paint.FillGap(on, &d.replay.live, i, d.clock, d.options()...)
+			paint.FillGap(on, &d.replay.live, i, d.clock, d.replay.placedOpts...)
 			on.SetTransform(t)
 		}
 	}
 	d.replay.on = c
+	d.placedOptions(c)
 	ok := c.ReplayAroundAt(&d.replay.last, p, d.replay.fill)
 	d.replay.on = nil
 	return ok
@@ -242,11 +244,17 @@ func (d *Document) holdsNode(n *Node) bool {
 	return false
 }
 
+// placedTolerance is how far, in device pixels, a vertex of a placed frame
+// may lie from a whole paint's under the check: a translation added to a
+// float position rounds as the whole paint's arithmetic does not, within
+// a 256th of a pixel, below what any pixel shows (decision 0286).
+const placedTolerance = 1.0 / 256
+
 // checkKept holds the frame replayed since m to a whole paint of the
 // same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
 // their place.
 func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
-	if kept.Now() != kept.Check || kept.Holding() || d.replay.chunk.built {
+	if kept.Now() != kept.Check || kept.Holding() || d.replay.chunk.built && !d.glyphsOnPixels() {
 		return
 	}
 	var scratch paint.LiveSet
@@ -255,10 +263,15 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	opts := append(slices.Clone(d.options()), paint.Each(&frame))
 	var what string
 	var same bool
+	whole := func() { d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) }) }
 	kept.Hold(func() {
-		what, same = c.SameDrawing(m, func() {
-			d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) })
-		})
+		if d.replay.chunk.built {
+			// the frame is a screen ahead, placed: held inside the viewport,
+			// its translation rounded as a float is
+			what, same = c.SameDrawingInside(m, placedTolerance, d.placing(c, geom.Vec2{}).Clip, whole)
+		} else {
+			what, same = c.SameDrawing(m, whole)
+		}
 	})
 	if !same {
 		kept.Differ(what)
@@ -316,4 +329,32 @@ func (d *Document) cutBuilt(c *twod.Canvas, m twod.Mark) {
 	if !d.replay.recorded {
 		d.replay.chunk = scrollChunk{}
 	}
+}
+
+// placedOptions are options() and the placing of the chunks kept by
+// reference, each drawn again in its gap by reference, moved by its box's
+// move since the paint; cut to the viewport on c when the frame was
+// painted a screen ahead of it (decision 0286).
+func (d *Document) placedOptions(c *twod.Canvas) {
+	opts := d.options()
+	placed := paint.Placed()
+	if d.replay.chunk.built {
+		placed = paint.PlacedIn(d.placing(c, geom.Vec2{}).Clip)
+	}
+
+	d.replay.placedOpts = append(d.replay.placedOpts[:0], opts...)
+	d.replay.placedOpts = append(d.replay.placedOpts, placed)
+}
+
+// glyphsOnPixels reports whether the last paint laid its glyphs on the
+// pixel grid: at a whole number of device pixels a point, with no box
+// under a CSS transform. Elsewhere the glyphs' grid is their own, and a
+// frame placed by a whole number of pixels lays them up to a quarter of a
+// pixel from where a whole paint at the place does: the check holds
+// placed frames where the two grids are one.
+func (d *Document) glyphsOnPixels() bool {
+	s := d.fonts.Scale()
+	whole := s == float32(math.Trunc(float64(s)))
+
+	return whole && !d.replay.live.Transformed()
 }

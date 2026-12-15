@@ -1331,7 +1331,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 		top -= f.ascent / k
 	}
 	baseline := float64((top + f.ascent/k) * px)
-	y := float32(math.Round(baseline)) / px
+	y := float32(roundGrid(baseline)) / px
 	across := 0
 	if on.turned {
 		var whole float64
@@ -1403,7 +1403,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 // 1/phases of a pixel.
 func phased(at float64) (float64, int) {
 	whole := math.Floor(at)
-	phase := int(math.Round((at - whole) * phases))
+	phase := int(roundGrid((at - whole) * phases))
 	if phase == phases {
 		return whole + 1, 0
 	}
@@ -1499,4 +1499,16 @@ func (c *List) Shift(d geom.Vec2) {
 			b.ToBackdrop = b.ToBackdrop.Mul(back)
 		}
 	}
+}
+
+// roundGrid is v, in steps of a grid, rounded to the nearest whole step:
+// a half rounds up, and so does a value a hair under one. A glyph whose
+// baseline or phase lies on a step's edge in exact arithmetic lands on the
+// same step whatever the float noise of the scroll it came through, so a
+// frame placed by a scroll draws it as a whole paint at that scroll does
+// (decision 0286).
+func roundGrid(v float64) float64 {
+	const hair = 1.0 / 2048
+
+	return math.Floor(v + 0.5 + hair)
 }

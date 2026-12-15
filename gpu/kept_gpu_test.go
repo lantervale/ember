@@ -253,3 +253,71 @@ func TestAPlacedScrollFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
 		}
 	}
 }
+
+// stickyPage is scrolledPage with a sticky header over its rows and a
+// fixed badge in its corner.
+func stickyPage(t *testing.T, w *world.World, y float32) (*ui.Document, *platform.Window) {
+	t.Helper()
+	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
+	sheet := `body { color: #fff; font-size: 13px; margin: 0 } p { margin: 0; height: 22px }
+		header { position: sticky; top: 0; height: 16px; background: #246 }
+		.badge { position: fixed; right: 10px; bottom: 8px; width: 20px; height: 20px; background: #c33 }`
+	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc.Body().Append(ui.Header(ui.Text("Stuck")))
+	for i := range 40 {
+		doc.Body().Append(ui.P(ui.Text(fmt.Sprintf("Row %d kept", i))))
+	}
+	doc.Body().Append(ui.Div(ui.Class("badge")))
+	win.Add(doc)
+	w.AddEntities(win)
+	if y != 0 {
+		doc.SetScroll(doc.HTML(), geom.V2(0, y))
+	}
+
+	return doc, win
+}
+
+func TestAPlacedStickyFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
+	d := device(t)
+	r := &webgpu2D{}
+	if err := r.init(d); err != nil {
+		t.Fatal(err)
+	}
+	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
+	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
+	shoot := func(win *platform.Window) *image.RGBA {
+		w.RunFrames(1)
+		r.count(w)
+		r.window(w, win, target, d.NewTimers(), draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
+		if err := wgpu.TakeError(); err != nil {
+			t.Fatal(err)
+		}
+		shot, err := d.Read(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return shot
+	}
+	doc, win := stickyPage(t, w, 0)
+	for range 3 {
+		shoot(win)
+	}
+	still := w.Stats().Uploaded2D
+
+	for _, y := range []float32{37, 37.3} {
+		doc.SetScroll(doc.HTML(), geom.V2(0, y))
+		placed := shoot(win)
+		uploaded := w.Stats().Uploaded2D
+		_, fresh := stickyPage(t, w, y)
+		whole := shoot(fresh)
+		w.RemoveEntity(fresh)
+
+		if uploaded != still {
+			t.Errorf("scrolled to %g, the placed frame uploaded %d bytes, a still frame %d (its scrollbars)", y, uploaded, still)
+		}
+		if !bytes.Equal(placed.Pix, whole.Pix) {
+			t.Errorf("scrolled to %g, the placed frame's pixels differ from a page painted at that scroll", y)
+		}
+	}
+}

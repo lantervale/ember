@@ -177,10 +177,32 @@ func (u *Canvas) takePictures(r *Recording) {
 // against a whole paint of the same (decision 0286). It describes the
 // first difference.
 func (u *Canvas) SameDrawing(m Mark, paint func()) (string, bool) {
+	return u.SameDrawingWithin(m, 0, paint)
+}
+
+// SameDrawingWithin is SameDrawing with the vertices held to within
+// points of each other: a replay placed on a translation, rounded as a
+// float is, against a whole paint at the place.
+func (u *Canvas) SameDrawingWithin(m Mark, within float32, paint func()) (string, bool) {
 	at := u.list.Mark()
 	pictures := u.pictureState(nil)
 	paint()
-	what, same := u.list.SameDrawing(m.m, at, u.list.Mark())
+	what, same := u.list.SameDrawing(m.m, at, u.list.Mark(), within)
+
+	u.list.Truncate(at)
+	u.restorePictures(pictures)
+
+	return what, same
+}
+
+// SameDrawingInside is SameDrawingWithin of what touches inside alone, in
+// u's pixels: a frame drawn a screen ahead of its viewport and placed,
+// against a whole paint a screen ahead of the same viewport.
+func (u *Canvas) SameDrawingInside(m Mark, within float32, inside geom.Rect, paint func()) (string, bool) {
+	at := u.list.Mark()
+	pictures := u.pictureState(nil)
+	paint()
+	what, same := u.list.SameDrawingInside(m.m, at, u.list.Mark(), within, inside)
 
 	u.list.Truncate(at)
 	u.restorePictures(pictures)

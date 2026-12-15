@@ -12,8 +12,8 @@ import (
 
 // rowedPage is scrolledPage's viewport, its body given a 20-point row every
 // 100 points down the page, each with a background.
-func rowedPage(y float32) *box.Tree {
-	tr, _ := scrolledPage(y, nil)
+func rowedPage() *box.Tree {
+	tr, _ := scrolledPage(0, nil)
 	body := tr.Root.Children[0].Children[0]
 	body.Children = body.Children[:0]
 	for i := range 9 {
@@ -36,7 +36,7 @@ func rowsPainted(r *recorder) []float32 {
 }
 
 func TestAPaintAheadDrawsWhatAScrollWouldBringIntoView(t *testing.T) {
-	tr := rowedPage(0)
+	tr := rowedPage()
 	frame := Frame{Ahead: geom.V2(0, 300)}
 
 	r := newRecorder()
@@ -48,7 +48,7 @@ func TestAPaintAheadDrawsWhatAScrollWouldBringIntoView(t *testing.T) {
 }
 
 func TestAPaintAheadMakesTheViewportsBarsAChunkDrawnAgainEachFrame(t *testing.T) {
-	tr := rowedPage(0)
+	tr := rowedPage()
 	var set LiveSet
 	frame := Frame{Ahead: geom.V2(0, 300), Live: &set}
 

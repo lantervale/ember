@@ -837,6 +837,7 @@ func (d *Document) paintBegins() {
 // replay.
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
 	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
+	d.replay.live.Keep(c)
 }
 
 // tick moves the document's clock to the World's real time and steps its
@@ -974,12 +975,12 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 func (d *Document) refresh(size geom.Vec2, media css.Media) {
 	moved, _ := layout.Refresh(d.tree, d.html)
 	viewportScrolled, shifted := layout.Settle(d.tree)
-	moved = moved || d.scrolled || viewportScrolled || shifted
+	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
 	d.scrolled = false
 	if !moved || d.reanchored(size) {
 		return
 	}
-	if viewportScrolled && !shifted && d.chunked() {
+	if viewportScrolled && d.chunked() && d.replay.live.PlacesAll(shifted) {
 		d.replay.scrolled = true
 	} else {
 		d.replay.repaint = true

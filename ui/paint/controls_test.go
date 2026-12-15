@@ -621,7 +621,7 @@ func TestAChunkTreeSaysWhatFramesItNeeds(t *testing.T) {
 
 	var still LiveSet
 	frame := Frame{Ahead: geom.V2(0, 300), Live: &still}
-	Paint(newRecorder(), rowedPage(0), Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	Paint(newRecorder(), rowedPage(), Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
 	blink, move = still.NeedsFrames()
 	assert.False(t, blink || move, "the bars of a paint ahead move only with a scroll")
 }

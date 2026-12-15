@@ -28,6 +28,7 @@ func Refresh(t *box.Tree, _ *dom.Node) (bool, bool) {
 		if b != t.Root || b.Kind != box.Viewport || now[1] != t.Applied[i][1] {
 			viewportOnly = false
 			t.Shifted = true
+			t.Moved = append(t.Moved, b)
 		} else {
 			t.ViewportScrolled = true
 		}
@@ -39,16 +40,16 @@ func Refresh(t *box.Tree, _ *dom.Node) (bool, bool) {
 }
 
 // Settle takes what t noted of its moves since the last frame, for the
-// Document to act on, and clears it: whether the viewport scrolled and
-// whether anything else moved, over every Refresh since.
-func Settle(t *box.Tree) (bool, bool) {
+// Document to act on, and clears it: whether the viewport scrolled, and
+// the other live boxes that moved, over every Refresh since.
+func Settle(t *box.Tree) (bool, []*box.Box) {
 	if t == nil {
-		return false, false
+		return false, nil
 	}
-	viewportScrolled, shifted := t.ViewportScrolled, t.Shifted
-	t.ViewportScrolled, t.Shifted = false, false
+	viewportScrolled, moved := t.ViewportScrolled, t.Moved
+	t.ViewportScrolled, t.Shifted, t.Moved = false, false, nil
 
-	return viewportScrolled, shifted
+	return viewportScrolled, moved
 }
 
 // collectLive refreshes every box below b, as a fresh layout leaves them, and gathers
