@@ -190,10 +190,10 @@ func (p *painter) standing(st *style.Computed) *style.Computed {
 	if p.standings == nil {
 		p.standings = map[*style.Computed]*style.Computed{}
 	}
-	v := *st
+	v := st.Clone()
 	v.Font.Features = textshape.Splice(st.Font.Features, "vert")
-	p.standings[st] = &v
-	return &v
+	p.standings[st] = v
+	return v
 }
 
 // orientedPart is a part of a vertical line's fragment, in the line's frame: its glyphs

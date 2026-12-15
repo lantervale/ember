@@ -198,6 +198,9 @@ func (d *Document) decodeOffTheFrame(pic *pixelPicture, at image.Point) {
 	}
 	f.resizing++
 	f.Add(1)
+	f.mu.Lock()
+	f.wake = d.asker.ask
+	f.mu.Unlock()
 	url, data := pic.url, pic.data
 	go func() {
 		defer f.Done()
@@ -205,8 +208,10 @@ func (d *Document) decodeOffTheFrame(pic *pixelPicture, at image.Point) {
 		img, err := decodeAt(data, at)
 		<-f.slots
 		f.mu.Lock()
-		defer f.mu.Unlock()
 		f.resized = append(f.resized, resizedPicture{url: url, at: at, img: img, err: err})
+		wake := f.wake
+		f.mu.Unlock()
+		woken(wake)
 	}()
 }
 

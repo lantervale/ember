@@ -69,8 +69,13 @@ func (p *painter) doubleBorder(r geom.Rect, w [4]float32, c [4]color.Color, radi
 		p.mitres(r, w, c, cuts)
 		return true
 	}
-	lined := style.Computed{BorderStyle: style.Sides[style.BorderStyle]{Top: styles[0], Right: styles[1],
-		Bottom: styles[2], Left: styles[3]}}
+	lined := style.Blank()
+	lined.BorderStyle = style.Sides[style.BorderStyle]{
+		Top:    styles[0],
+		Right:  styles[1],
+		Bottom: styles[2],
+		Left:   styles[3],
+	}
 	lined.BorderColor = style.Sides[color.Color]{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
 	var out, gap, in box.Edges
 	side := func(e *box.Edges, i int) *float32 { return [4]*float32{&e.Top, &e.Right, &e.Bottom, &e.Left}[i] }
@@ -80,8 +85,8 @@ func (p *painter) doubleBorder(r geom.Rect, w [4]float32, c [4]color.Color, radi
 			*side(&gap, i), *side(&in, i) = b[1][0], w[i]-b[1][0]
 		}
 	}
-	p.border(r, out, radius, &lined, 1)
-	p.border(inside(r, gap), in, radius.inside(gap), &lined, 1)
+	p.border(r, out, radius, lined, 1)
+	p.border(inside(r, gap), in, radius.inside(gap), lined, 1)
 	return true
 }
 

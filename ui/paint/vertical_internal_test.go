@@ -27,7 +27,7 @@ func TestAVerticalLinesPartsTakeTheirSpacing(t *testing.T) {
 	p := &painter{fonts: emFonts{}}
 	f := box.Fragment{Text: "漢」「AB漢", Rect: geom.Rect{W: 115, H: 20},
 		Spacing: []box.Spacing{{At: 6, Shift: -10, Space: -10}, {At: 9, Space: 2.5}, {At: 10, Space: 2.5}}}
-	parts := p.orientedParts(f, &st)
+	parts := p.orientedParts(f, st)
 	require.Len(t, parts, 5)
 	var at []geom.Rect
 	for _, part := range parts {

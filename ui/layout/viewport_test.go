@@ -21,7 +21,7 @@ func scrollingRoot(gutter, scroll float32, children ...*dom.Node) *dom.Node {
 	port.ScrollbarWidth, port.ScrollbarHeight = gutter, gutter
 	root := el(dom.HTML, func(st *style.Computed) {
 		st.Display = style.Block
-		st.Viewport = &port
+		st.Viewport = port
 	}, children...)
 	dom.Data(root).Scroll = geom.V2(0, scroll)
 	return root
@@ -104,9 +104,9 @@ func TestARetainedViewportDropsItsBarOnceThePageFits(t *testing.T) {
 	require.Equal(t, float32(385), tr.Of[page].Size.X)
 	first := tr.Root
 
-	st := *dom.Data(page).Style
+	st := dom.Data(page).Style.Clone()
 	st.Size.Height = style.Px(100)
-	dom.Data(page).Style = &st
+	dom.Data(page).Style = st
 	dom.Data(page).Dirty |= dom.DirtyLayout
 	dom.Data(root).Dirty |= dom.DirtyDescendant
 	tr = Layout(root, geom.V2(400, 600), ahemFonts{}, Retain(&kept))

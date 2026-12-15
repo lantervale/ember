@@ -1,6 +1,6 @@
 # 0052. uiv2 paints live parts over a replayed frame
 
-- Status: Accepted
+- Status: Superseded by [0286](0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md)
 - Date: 2026-11-02
 - Area: rendering
 - Owner: architect
