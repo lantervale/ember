@@ -563,7 +563,7 @@ func (c *inlineContent) pieceOf(r int) int {
 // widthBefore is how far line l reaches before piece k, the spaces it would end in left
 // out: the room what stands before a float there takes.
 func (c *inlineContent) widthBefore(l line, k int) float32 {
-	at := l.pen(c.unit, 0)
+	at := c.penOn(l, 0)
 	held := -1
 	for j := l.from; j < min(k, l.to); j++ {
 		p := c.pieces[j]

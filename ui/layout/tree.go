@@ -319,8 +319,13 @@ type node struct {
 	// layout surfaced for an ancestor to place.
 	atomic     bool
 	pendingOOF []oofCandidate
-	control    controlKind
-	role       tableRole
+	// lead is how far the line a ruby column stands on starts before it, its
+	// content's tab stops measured from there; tabbed marks a column whose
+	// base holds a tab.
+	lead    float32
+	tabbed  bool
+	control controlKind
+	role    tableRole
 	// slider marks a range laid out as Chrome's: a row of its ::before, its
 	// slider container and its ::after.
 	slider bool

@@ -1760,8 +1760,8 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 // minContent is the widest unbreakable segment of the content, which wraps.
 func (c *inlineContent) minContent() float32 {
 	var minW float32
-	cur := newPen(c.unit, c.indent(unbounded))
-	cur.origin = 0
+	cur := c.pen(c.indent(unbounded))
+	cur.origin = -c.lead()
 	hung, bare := false, true
 	for i, p := range c.pieces {
 		if p.kind != edge && p.kind != atomic {
@@ -1775,11 +1775,11 @@ func (c *inlineContent) minContent() float32 {
 			cur.step(p, 0)
 			minW = max(minW, cur.end())
 			if hung && !c.edgeAt(i+1, false) {
-				cur, hung = newPen(c.unit, 0), false
+				cur, hung = c.pen(0), false
 			}
 		case emergency:
 			if c.runs[p.run].st.MinAnywhere() {
-				cur = newPen(c.unit, 0)
+				cur = c.pen(0)
 			}
 		case atomic:
 			if bare {
@@ -1788,34 +1788,34 @@ func (c *inlineContent) minContent() float32 {
 			} else {
 				minW = max(minW, p.width)
 			}
-			cur = newPen(c.unit, 0)
+			cur = c.pen(0)
 		case gap:
 			switch {
 			case c.held(i):
 				cur.step(p, 0)
 				minW = max(minW, cur.end())
-				cur = newPen(c.unit, 0)
+				cur = c.pen(0)
 			case !collapses(c.runs[p.run].st.WhiteSpace):
-				cur = newPen(c.unit, 0)
+				cur = c.pen(0)
 			case c.edgeAt(i+1, false):
 				// the span's end stays with the word before the space
 				hung = true
 			default:
-				cur = newPen(c.unit, 0)
+				cur = c.pen(0)
 			}
 		case softHyphen:
 			if c.wrapsAt(i) {
 				minW = max(minW, cur.end()+p.hyphen)
-				cur = newPen(c.unit, 0)
+				cur = c.pen(0)
 			}
 		case tab:
 			if c.held(i) {
 				cur.step(p, 0)
 				minW = max(minW, cur.end())
 			}
-			cur = newPen(c.unit, 0)
+			cur = c.pen(0)
 		case breakHere, newline, anchor:
-			cur = newPen(c.unit, 0)
+			cur = c.pen(0)
 		}
 	}
 	return minW
@@ -1865,6 +1865,38 @@ func (l line) pen(unit, x float32) pen {
 	p := newPen(unit, x)
 	p.origin = x - l.indent
 	return p
+}
+
+// pen is a pen at x walking the content, its tab stops measured from the
+// line it stands on (lead).
+func (c *inlineContent) pen(x float32) pen {
+	p := newPen(c.unit, x)
+	p.origin -= c.lead()
+
+	return p
+}
+
+// penOn is a pen at x walking l, its tab stops measured from l's start and
+// the line it stands on (lead).
+func (c *inlineContent) penOn(l line, x float32) pen {
+	p := l.pen(c.unit, x)
+	p.origin -= c.lead()
+
+	return p
+}
+
+// lead is how far the line the content stands on starts before its own
+// lines: the lead of the ruby column it is a block of, none elsewhere.
+func (c *inlineContent) lead() float32 {
+	n := c.owner
+	if n == nil {
+		return 0
+	}
+	if n.atomic || n.parent == nil {
+		return n.lead
+	}
+
+	return n.lead + n.parent.lead
 }
 
 // startInset is how far right of its room's left a line indented by indent starts: the
@@ -2032,7 +2064,7 @@ func (c *inlineContent) fitEnd(i, end int, width float32) int {
 	if cut == end || !c.opensOnSpace(cut) {
 		return end
 	}
-	at := newPen(c.unit, 0)
+	at := c.pen(0)
 	for k := i; k < cut; k++ {
 		at.step(c.pieces[k], 0)
 	}
@@ -2210,7 +2242,7 @@ func (c *inlineContent) measureUnit(at pen, pending, i, end int, lead leadWord) 
 			}
 		}
 	}
-	alone := newPen(c.unit, 0)
+	alone := c.pen(0)
 	for k := i; k < end; k++ {
 		p := lead.of(c.pieces, k)
 		next.step(p, 0)
@@ -2260,7 +2292,7 @@ func (b *breaker) open(i int, x, avail, push float32) {
 	if n := len(b.out); n > 0 && !b.out[n-1].forced {
 		b.cur.start = wrappedStart
 	}
-	b.at = newPen(b.c.unit, 0)
+	b.at = b.c.pen(0)
 	b.kept = b.at
 	b.pending, b.spaced = -1, -1
 	b.empty, b.blank = true, true
@@ -2269,7 +2301,7 @@ func (b *breaker) open(i int, x, avail, push float32) {
 // indent has the open line start in by indent, text-indent.
 func (b *breaker) indent(indent float32) {
 	b.cur.indent = indent
-	b.at.origin = -indent
+	b.at.origin = -indent - b.c.lead()
 	b.kept = b.at
 }
 
@@ -2763,7 +2795,7 @@ func glued(k pieceKind) bool {
 // the emergency piece's index and the width before it, false without such breaks.
 func (c *inlineContent) emergencyBreak(from, end int, width float32) (int, bool) {
 	take := -1
-	acc := newPen(c.unit, 0)
+	acc := c.pen(0)
 	for k := from; k < end; k++ {
 		if c.pieces[k].kind == emergency {
 			w := acc.end()
@@ -3211,6 +3243,15 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	var h float32
 	first, last := none, none
 	ls := c.lines(lineW)
+	for range 3 {
+		if !t.leadColumns(c, ls, def(lineW), parent) {
+			break
+		}
+		if c.flow != nil {
+			c.broken, c.brokenAt = t.flowLines(c, lineW), lineW
+		}
+		ls = c.lines(lineW)
+	}
 	for i, l := range ls {
 		if clamp > 0 && i == clamp {
 			break
@@ -3362,7 +3403,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 			t.spanRects(c, l, shown, order, start, perGap, y, lb,
 				map[*box.Box]geom.Rect{}, make([]bool, len(c.spans)), spanLines, nil)
 		}
-		at := l.pen(c.unit, start)
+		at := c.penOn(l, start)
 		for _, p := range shown {
 			x := at.step(p, perGap)
 			if p.kind == anchor {
@@ -3668,7 +3709,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		case n.clamp.ellipsis && li == n.clamp.shown-1 && len(c.runs) > 0:
 			// the clamp's last line makes room for its ellipsis, aligned with it
 			pieces, cut = t.ellipsize(c, pieces, l.avail)
-			w := newPen(c.unit, 0)
+			w := c.pen(0)
 			for _, p := range pieces {
 				w.step(p, 0)
 			}
@@ -3709,7 +3750,7 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 	rects []geom.Rect, seen []bool, tail lineTail) {
 	y, lh := at.Y, at.H
 	cutStart := cut[0]
-	walk := line{indent: indent}.pen(c.unit, at.X)
+	walk := c.penOn(line{indent: indent}, at.X)
 	for i := 0; i < len(pieces); {
 		run := pieces[i].run
 		if k := pieces[i].kind; k == atomic || k == edge || k == marker || k == anchor || k == tab || k == newline ||
@@ -3864,7 +3905,7 @@ func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left,
 		return kept, x, cut, false
 	}
 	pieces = t.ellipsizeStart(c, pieces, content, n.st.EllipsisStart)
-	w := newPen(c.unit, 0)
+	w := c.pen(0)
 	for _, p := range pieces {
 		w.step(p, 0)
 	}
@@ -3885,7 +3926,7 @@ type spanLine struct {
 func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, x, perGap, y,
 	lb float32, rects map[*box.Box]geom.Rect, seen []bool, lines map[*box.Box][]spanLine, hidden map[*box.Box]int) {
 	at := make([]float32, len(pieces)+1)
-	walk := l.pen(c.unit, x)
+	walk := c.penOn(l, x)
 	for i, p := range pieces {
 		at[i] = walk.step(p, perGap)
 	}

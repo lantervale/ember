@@ -1,6 +1,9 @@
 package layout
 
 import (
+	"math"
+	"strings"
+
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -138,8 +141,75 @@ func (t *tree) rubyColumn(owner *node, ruby *style.Computed, p rubyPair) *node {
 		}
 	}
 	n.atomic = true
+	n.tabbed = holdsTab(p.base)
 
 	return n
+}
+
+// holdsTab reports whether items hold a tab, in their text or their
+// elements'.
+func holdsTab(items []item) bool {
+	found := false
+	visit := func(d *dom.Node) bool {
+		if d.IsText() && strings.ContainsRune(d.Text(), '\t') {
+			found = true
+		}
+
+		return !found
+	}
+	for _, it := range items {
+		switch {
+		case it.text != nil:
+			it.text.Walk(visit)
+		case it.element != nil:
+			it.element.Walk(visit)
+		}
+	}
+
+	return found
+}
+
+// leadColumns gives each ruby column on the lines ls of c whose base holds
+// a tab the lead of its line, and lays the columns whose lead moved out
+// again in avail, against parent: their tab stops are their line's. It
+// reports whether any moved, the content's lines then forgotten.
+func (t *tree) leadColumns(c *inlineContent, ls []line, avail space, parent size) bool {
+	moved := false
+	for _, l := range ls {
+		at := c.penOn(l, l.indent)
+		for i := l.from; i < l.to; i++ {
+			p := c.pieces[i]
+			x := at.step(p, 0)
+			if p.kind != atomic {
+				continue
+			}
+			n := c.runs[p.run].atomic.node
+			lead := x - at.origin
+			if !n.tabbed || math.Abs(float64(lead-n.lead)) < 0.01 {
+				continue
+			}
+			n.lead = lead
+			forgetAll(n)
+			moved = true
+		}
+	}
+	if moved {
+		t.sizeAtomics(c, avail, parent)
+		c.broken, c.unbroken = nil, nil
+	}
+
+	return moved
+}
+
+// forgetAll drops the layouts of n and of all it holds, and their lines.
+func forgetAll(n *node) {
+	n.cache.clear()
+	if n.inline != nil {
+		n.inline.broken, n.inline.unbroken = nil, nil
+	}
+	for _, k := range n.kids {
+		forgetAll(k)
+	}
 }
 
 // rubyColumnStyle is the style of the columns of a ruby of style ruby:
