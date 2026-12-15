@@ -184,3 +184,54 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
 		assert.Equal(t, c.want, got, c.why)
 	}
 }
+
+func TestATabInARubysBaseStopsAtItsLinesTabStops(t *testing.T) {
+	d := ui.NewDocument(ui.CSS(`
+div {
+  font-size: 20px;
+  white-space: pre;
+  tab-size: 100px;
+}
+`))
+	after := ui.Span(ui.Text("Y"))
+	nested := ui.Span(ui.Text("N"))
+	annotation := ui.Rt(ui.Text("z"))
+	tabbed := ui.Ruby(
+		ui.Text("\t"),
+		after,
+		annotation,
+	)
+	line := ui.Div(
+		ui.Text("X"),
+		tabbed,
+	)
+	inner := ui.Ruby(
+		ui.Text("\t"),
+		nested,
+		ui.Rt(ui.Text("y")),
+	)
+	outer := ui.Div(
+		ui.Text("A"),
+		ui.Ruby(
+			ui.Text("B"),
+			inner,
+			ui.Rt(ui.Text("z")),
+		),
+	)
+	d.Body().Append(
+		line,
+		outer,
+	)
+	d.Layout(geom.V2(400, 300))
+
+	start, _ := d.BoxOf(line)
+	y, _ := d.BoxOf(after)
+	assert.InDelta(t, 100, y.X-start.X, 0.5, "the tab stops at the line's first stop, not the column's")
+	z, _ := d.BoxOf(annotation)
+	column, _ := d.BoxOf(tabbed)
+	middle := (column.X + y.X + y.W) / 2
+	assert.InDelta(t, middle, z.X+z.W/2, 0.5, "the annotation centred over the base, from the text before to the end")
+	start, _ = d.BoxOf(outer)
+	n, _ := d.BoxOf(nested)
+	assert.InDelta(t, 100, n.X-start.X, 0.5, "a ruby in a ruby's base too")
+}

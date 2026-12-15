@@ -202,7 +202,6 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | an `rb`'s box, an `rtc`'s box | the `rb` as wide as its text, the `rtc` as wide as its column, where Chrome stretches the `rb` across its column (`ruby-align: space-around`) and shrinks the `rtc` to its text |
 | `ruby-align`, `ruby-merge`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column |
 | `::first-line` on a ruby's bases and annotations | they keep their own style, the columns being blocks of their own, where Chrome draws them in the first line's |
-| a tab in a ruby's base | its stops counted from the base's column, where Chrome counts them from its line's start |
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
 | `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` is the content it holds, an `rtc` an annotation |
 | an `rt` outside any ruby | laid out as a block, where Chrome wraps it in an anonymous ruby |
