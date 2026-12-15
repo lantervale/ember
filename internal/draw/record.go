@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/render"
 )
 
 // state is what a List applies to everything drawn on it as it is drawn:
@@ -88,31 +89,92 @@ type Recording struct {
 // Ok reports whether r holds a range Replay can draw.
 func (r *Recording) Ok() bool { return r.ok }
 
+// Forget empties r, keeping its room: it replays nothing.
+func (r *Recording) Forget() {
+	r.ok = false
+	r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
+}
+
 // Record copies what c drew since m into r, reusing r's room, and reports
 // whether it can be replayed. It can't when c's state moved from m's, or
 // when the range has lit vertices, a masked batch, one cut by a pass's
 // picture (drawn only in the frame that made it) or one drawn alone (a
 // pass's picture, a render texture): r then replays nothing.
-func (c *List) Record(m Mark, r *Recording) bool {
-	if c.state() != m.state {
-		r.ok = false
-		r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
+func (c *List) Record(m Mark, r *Recording) bool { return c.RecordPictured(m, r, nil) }
+
+// RecordPictured is Record for a drawing that showed pictures passes drew
+// in the same frame: a batch drawn alone, masked or cut by a picture is
+// kept when every picture it reads is one of theirs, and each pass's list
+// must be one Record would keep, as a replay hands them to the GPU again.
+func (c *List) RecordPictured(m Mark, r *Recording, passes []*Pass) bool {
+	if c.state() != m.state || !keepablePasses(passes) {
+		r.Forget()
 		return false
 	}
-	return c.RecordRange(m, c.Mark(), r)
+	return c.recordRange(m, c.Mark(), r, passes)
 }
 
 // RecordRange copies what c drew from one mark to a later one into r, as
 // Record does, under the state at from whatever the state at to: a range
 // of a drawing that leaves gaps for ReplayAround to fill. No draw call
 // straddles either mark.
-func (c *List) RecordRange(from, to Mark, r *Recording) bool {
-	r.ok = false
-	r.vertices, r.indices, r.batches = r.vertices[:0], r.indices[:0], r.batches[:0]
-	for _, v := range c.Vertices[from.vertices:to.vertices] {
+func (c *List) RecordRange(from, to Mark, r *Recording) bool { return c.recordRange(from, to, r, nil) }
+
+// keepablePasses reports whether each of passes draws a list Record would
+// keep whole, reading no picture but theirs.
+func keepablePasses(passes []*Pass) bool {
+	for _, p := range passes {
+		if !lightless(p.List.Vertices) {
+			return false
+		}
+		for i := range p.List.Batches {
+			if !keepable(&p.List.Batches[i], passes) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// lightless reports whether no vertex of vs is lit by a spread light.
+func lightless(vs []Vertex) bool {
+	for _, v := range vs {
 		if v.LightSpread != (geom.Vec2{}) {
 			return false
 		}
+	}
+	return true
+}
+
+// keepable reports whether b can be drawn again from a recording: a batch
+// that reads no picture, or only those the passes drew.
+func keepable(b *Batch, passes []*Pass) bool {
+	if b.Mask != nil && !drawnBy(b.Mask, passes) {
+		return false
+	}
+	if b.Cut.Mask != nil && b.Cut.Mask.Image == nil && !drawnBy(b.Cut.Mask, passes) {
+		return false
+	}
+	if !b.alone {
+		return true
+	}
+	for _, image := range b.Images[:b.ImageCount] {
+		if !drawnBy(image, passes) {
+			return false
+		}
+	}
+	return true
+}
+
+// drawnBy reports whether t is the target of one of passes.
+func drawnBy(t *render.Texture, passes []*Pass) bool {
+	return slices.ContainsFunc(passes, func(p *Pass) bool { return p.Target == t })
+}
+
+func (c *List) recordRange(from, to Mark, r *Recording, passes []*Pass) bool {
+	r.Forget()
+	if !lightless(c.Vertices[from.vertices:to.vertices]) {
+		return false
 	}
 	first := max(from.batches-1, 0)
 	for _, b := range c.Batches[first:to.batches] {
@@ -120,7 +182,7 @@ func (c *List) RecordRange(from, to Mark, r *Recording) bool {
 		if end <= start {
 			continue
 		}
-		if b.Mask != nil || b.alone || b.Cut.Mask != nil && b.Cut.Mask.Image == nil {
+		if !keepable(&b, passes) {
 			return false
 		}
 		b.First, b.Count = start-from.indices, end-start
