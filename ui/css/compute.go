@@ -216,6 +216,13 @@ type restyler struct {
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
 	counts, recount bool
+	// cache answers an element like one computed before (stylecache.go);
+	// inCache is set by compute when the style it gives is the cache's,
+	// answered or stored, which restyle never recycles, and stored is the
+	// entry it stored it in, nil when answered.
+	cache   *styleCache
+	inCache bool
+	stored  *cacheEntry
 }
 
 // run restyles the tree under root, all of it when stale, then counts
@@ -438,7 +445,12 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 	}
 	old := data.Style
 	if old != nil && old.Equal(s) {
-		r.spare = s
+		switch {
+		case r.stored != nil:
+			r.stored.style, r.spare = old, s
+		case !r.inCache:
+			r.spare = s
+		}
 		r.generate(n, data, rem)
 		return false
 	}
@@ -600,6 +612,14 @@ type ctx struct {
 	expanded map[*Declaration]map[string][]Component
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
+	// cacheable is set for an element the cache may hold, key its key,
+	// and perNode once its style read something of the element itself
+	// (attr(), container units…), which keeps it out. pending are the
+	// overrides its transitions gave on the cached style, applied in
+	// place of asking again.
+	cacheable, perNode bool
+	key                cacheKey
+	pending            []override
 	// toViewport is set for the root and for its body where the viewport
 	// scrolls: the two whose overflow it may take.
 	toViewport bool
@@ -747,6 +767,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		}
 	}
 	r.m.hints = hints(n)
+	r.inCache, r.stored = false, nil
 	root := parent == nil
 	if root {
 		parent = r.env.initialStyle()
@@ -769,6 +790,11 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		x.over = r.over(n)
 	}
 	r.transitOf(x, n)
+	if s, ok := r.cached(x, n, casc, inline); ok {
+		r.spare = c
+		r.counting(s)
+		return s
+	}
 	x.cascaded(casc, root)
 	r.tries(x, c, casc, root)
 	byNode(c, n)
@@ -779,23 +805,33 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true
 		}
 	}
-	// A ::selection inherits from the parent's ::selection, property by
-	// property, as Chrome's highlight pseudo-elements do.
-	c.SelectionColor, c.HasSelection = parent.SelectionColor, parent.HasSelection
-	c.SelectionText, c.HasSelectionText = parent.SelectionText, parent.HasSelectionText
-	c.SelectionShadows, c.HasSelectionShadows = parent.SelectionShadows, parent.HasSelectionShadows
-	c.SelectionDecoration, c.HasSelectionDecoration = parent.SelectionDecoration, parent.HasSelectionDecoration
-	c.SelectionStroke, c.HasSelectionStroke = parent.SelectionStroke, parent.HasSelectionStroke
+	inheritSelection(c, parent)
 	if r.may(n, "selection") {
 		r.selection(x, n)
 	}
 	r.scrollbars(c, n, rem, x.toViewport, parent)
 	r.controlParts(c, n, rem)
+	r.counting(c)
+	r.remember(x, casc, c)
+	return c
+}
+
+// inheritSelection has c's ::selection inherit from the parent's,
+// property by property, as Chrome's highlight pseudo-elements do.
+func inheritSelection(c, parent *style.Computed) {
+	c.SelectionColor, c.HasSelection = parent.SelectionColor, parent.HasSelection
+	c.SelectionText, c.HasSelectionText = parent.SelectionText, parent.HasSelectionText
+	c.SelectionShadows, c.HasSelectionShadows = parent.SelectionShadows, parent.HasSelectionShadows
+	c.SelectionDecoration, c.HasSelectionDecoration = parent.SelectionDecoration, parent.HasSelectionDecoration
+	c.SelectionStroke, c.HasSelectionStroke = parent.SelectionStroke, parent.HasSelectionStroke
+}
+
+// counting notes that the element of style c counts, when it does.
+func (r *restyler) counting(c *style.Computed) {
 	if c.ListItem && (c.ListStyle == style.ListCounter || c.ListStyle == style.ListString) ||
 		len(c.CounterReset)+len(c.CounterIncrement)+len(c.CounterSet) > 0 {
 		r.counts = true
 	}
-	return c
 }
 
 // appearance is the appearance casc gives x's element, read before the
@@ -916,9 +952,16 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		y.finish(root)
 		next = y.c
 	}
-	if over := x.transit(x.moving, next); len(over) > 0 {
+	over := x.pending
+	if over == nil {
+		over = x.transit(x.moving, next)
+	}
+	if len(over) > 0 {
 		*x = start
 		x.c.Assign(c)
+		// the style holds the element's own transitions' values: another
+		// element's, with the same declarations, starts from its own
+		x.perNode = true
 		all := append(slices.Clip(x.over), over...)
 		if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
 			x.over = all
@@ -2129,6 +2172,7 @@ func (x *ctx) units(d *Dim) *Units {
 	}
 	if x.env != nil && d.rel&viewportUnits != 0 {
 		x.env.readViewport(x.node)
+		x.perNode = true
 	}
 	for i := range relUnits {
 		if d.rel&(1<<i) != 0 {
@@ -2144,6 +2188,7 @@ func (x *ctx) units(d *Dim) *Units {
 // the root's, a viewport unit in the viewport.
 func (x *ctx) unit(u relUnit) float32 {
 	if u >= unitCqw {
+		x.perNode = true
 		return x.env.containerUnit(x.node, x.self, u) / 100
 	}
 	if u >= unitVw {
