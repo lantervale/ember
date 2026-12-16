@@ -14,10 +14,12 @@ import (
 // earlier one, under the same parent, with that one's style (decision
 // 0285): with the parent's style and the element's tag, the cascaded
 // declarations decide everything a cacheable element's style is made of.
-// An element whose style reads something else of its own (an inline
-// style, a presentational attribute, a lang, attr(), container or
-// viewport units, a running animation or transition, the viewport's
-// scrollbars…) is never cached (cacheable, perNode). The cache lives in
+// An element whose style reads something else of its own (a lang,
+// attr(), container or viewport units, a running animation or
+// transition, the viewport's scrollbars…) is never cached (cacheable,
+// perNode); a style attribute or presentational attributes count as
+// declarations once parsed once per text (inlineOf, hintsOf), which
+// keeps their pointers stable. The cache lives in
 // Transitions, empties with its sheets, media and fonts (open), and lets
 // go of the entries a restyle did not use once it holds too many (sweep).
 type styleCache struct {
@@ -213,7 +215,7 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []Declaration) bool {
 	if r.cache == nil || cacheOff || x.root || x.toViewport || x.over != nil || x.transits || x.afterParent != nil {
 		return false
 	}
-	if len(inline) > 0 || len(r.m.hints) > 0 {
+	if r.inlines == nil && (len(inline) > 0 || len(r.m.hints) > 0) {
 		return false
 	}
 	if _, has := n.Attr("lang"); has {

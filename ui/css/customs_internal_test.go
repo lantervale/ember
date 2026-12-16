@@ -168,8 +168,10 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	a, b, read, registered := item(), item(), item("read"), item("sized")
 	read.SetAttr("data-n", "7")
 	list := with(el(dom.Ul, "list"), a, b, read, registered)
+	// A lang of their own keeps the items out of the style cache, so
+	// each computes its custom properties.
 	for _, n := range []*dom.Node{a, b, read, registered} {
-		n.SetAttr("style", "color: #000")
+		n.SetAttr("lang", "en")
 	}
 	_, tr := cachedPage(t, `
 @property --size {

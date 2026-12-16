@@ -603,6 +603,11 @@ type ctx struct {
 	cacheable, perNode bool
 	key                cacheKey
 	pending            []override
+	// kept is the context's scratch style: where cascaded keeps the style
+	// before the longhands, to apply them again with what the
+	// transitions give (one for each depth, kept from one element to the
+	// next by takeCtx).
+	kept *style.Computed
 	// varsCache shares the custom property maps (varscache.go); varsKey
 	// is the element's key in it once varsKeyed.
 	varsCache *varsCache
@@ -737,7 +742,9 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 	}
 	r.depth++
 	c := r.ctxs[r.depth-1]
+	kept := c.kept
 	*c = x
+	c.kept = kept
 	return c
 }
 
@@ -745,7 +752,7 @@ func (r *restyler) dropCtx() { r.depth-- }
 
 func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
 	inline := r.inlineOf(n)
-	r.m.hints = hints(n)
+	r.m.hints = r.hintsOf(n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
 	if root {
@@ -832,6 +839,26 @@ func (r *restyler) inlineOf(n *dom.Node) []Declaration {
 		w.File = describe(n) + " style"
 		r.warns = append(r.warns, w)
 	}
+	return decls
+}
+
+// hintsOf is the declarations of n's presentational attributes (hints),
+// parsed once for each text when the restyler keeps them, as the style
+// attributes are.
+func (r *restyler) hintsOf(n *dom.Node) []Declaration {
+	src := hintSource(n)
+	if src == "" {
+		return nil
+	}
+	if r.inlines == nil {
+		decls, _ := ParseInline(src)
+		return decls
+	}
+	if p, ok := r.inlines.parsed[src]; ok {
+		return p.decls
+	}
+	decls, warns := ParseInline(src)
+	r.inlines.keep(src, decls, warns)
 	return decls
 }
 
@@ -965,7 +992,9 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		x.finish(root)
 		return
 	}
-	start, c := *x, x.c.Clone()
+	x.kept = style.Ensure(x.kept)
+	x.kept.Assign(x.c)
+	start, c := *x, x.kept
 	x.longhands(casc, root, x.over)
 	x.finish(root)
 	next := x.c
