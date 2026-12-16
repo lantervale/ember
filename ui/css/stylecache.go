@@ -163,12 +163,15 @@ func (c *styleCache) store(key cacheKey, casc cascaded, s *style.Computed) *cach
 // number. Those of other sheets go, and every one when the restyle is of
 // the whole tree (stale): the sheets' registered properties, the media
 // or the fonts the styles were computed under changed.
-func (c *styleCache) open(sheets []*Sheet, stale bool) {
-	if stale || !slices.Equal(c.sheets, sheets) {
+func (c *styleCache) open(sheets []*Sheet, stale bool) bool {
+	emptied := stale || !slices.Equal(c.sheets, sheets)
+	if emptied {
 		c.clear()
 		c.sheets = slices.Clone(sheets)
 	}
 	c.gen++
+
+	return emptied
 }
 
 // sweep ends a restyle: over its cap, the cache lets go of the entries

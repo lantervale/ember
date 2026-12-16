@@ -223,6 +223,10 @@ type restyler struct {
 	cache   *styleCache
 	inCache bool
 	stored  *cacheEntry
+	// inlines keeps the parsed style attributes (inlineOf), and vars the
+	// custom property maps of the elements alike (varscache.go).
+	inlines *inlineCache
+	vars    *varsCache
 }
 
 // run restyles the tree under root, all of it when stale, then counts
@@ -599,6 +603,11 @@ type ctx struct {
 	cacheable, perNode bool
 	key                cacheKey
 	pending            []override
+	// varsCache shares the custom property maps (varscache.go); varsKey
+	// is the element's key in it once varsKeyed.
+	varsCache *varsCache
+	varsKey   varsKey
+	varsKeyed bool
 	// toViewport is set for the root and for its body where the viewport
 	// scrolls: the two whose overflow it may take.
 	toViewport bool
@@ -735,16 +744,7 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 func (r *restyler) dropCtx() { r.depth-- }
 
 func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
-	var inline []Declaration
-	if src := n.Style(); src != "" {
-		var warns []Warning
-		p := parser{toks: Tokenize(src), browser: r.browser}
-		inline, warns = p.inline()
-		for _, w := range warns {
-			w.File = describe(n) + " style"
-			r.warns = append(r.warns, w)
-		}
-	}
+	inline := r.inlineOf(n)
 	r.m.hints = hints(n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
@@ -756,7 +756,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	c := r.blank(parent)
 	setLanguage(c, n, parent, root)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
-		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n})
+		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars})
 	defer r.dropCtx()
 	if r.m.native && !x.appearance(casc).Native() {
 		r.m.bare = true
@@ -803,6 +803,57 @@ func inheritSelection(c, parent *style.Computed) {
 	c.SelectionShadows, c.HasSelectionShadows = parent.SelectionShadows, parent.HasSelectionShadows
 	c.SelectionDecoration, c.HasSelectionDecoration = parent.SelectionDecoration, parent.HasSelectionDecoration
 	c.SelectionStroke, c.HasSelectionStroke = parent.SelectionStroke, parent.HasSelectionStroke
+}
+
+// inlineOf is the declarations of n's style attribute, parsed once for
+// each text when the restyler keeps them (inlines): a page repeats the
+// same attribute on many elements, and restyles them many times. The
+// warnings are the element's each time.
+func (r *restyler) inlineOf(n *dom.Node) []Declaration {
+	src := n.Style()
+	if src == "" {
+		return nil
+	}
+	var decls []Declaration
+	var warns []Warning
+	if r.inlines != nil {
+		if p, ok := r.inlines.parsed[src]; ok {
+			decls, warns = p.decls, p.warns
+		}
+	}
+	if decls == nil && warns == nil {
+		p := parser{toks: Tokenize(src), browser: r.browser}
+		decls, warns = p.inline()
+		if r.inlines != nil {
+			r.inlines.keep(src, decls, warns)
+		}
+	}
+	for _, w := range warns {
+		w.File = describe(n) + " style"
+		r.warns = append(r.warns, w)
+	}
+	return decls
+}
+
+// inlineCache keeps the declarations of style attributes by their text.
+type inlineCache struct {
+	parsed map[string]inlineParsed
+}
+
+type inlineParsed struct {
+	decls []Declaration
+	warns []Warning
+}
+
+// inlineCap is how many attribute texts the cache keeps before it starts
+// over.
+const inlineCap = 4096
+
+func (c *inlineCache) keep(src string, decls []Declaration, warns []Warning) {
+	if c.parsed == nil || len(c.parsed) >= inlineCap {
+		c.parsed = map[string]inlineParsed{}
+	}
+	c.parsed[src] = inlineParsed{decls: decls, warns: warns}
 }
 
 // counting notes that the element of style c counts, when it does.
@@ -1216,34 +1267,15 @@ func (x *ctx) customs(casc cascaded) {
 	x.inherited = x.env.props.inherited(x.parent.Vars, x.root)
 	x.c.Vars = x.inherited
 	x.c.Tainted = x.env.props.inheritedTaint(x.parent.Tainted, x.root)
-	x.cyclic = nil
-	if len(decls) > 0 {
-		x.raw = map[string]*Declaration{}
-		for _, d := range decls {
-			x.raw[d.Name] = d
-		}
-		x.vars = map[string][]Component{}
-		x.resolving = map[string]bool{}
-		x.stack = x.stack[:0]
-		x.unitCycles(casc)
-		vars := make(map[string]string, len(x.inherited)+len(decls))
-		for k, v := range x.inherited {
-			vars[k] = v
-		}
-		taint := maps.Clone(x.c.Tainted)
-		for name := range x.raw {
-			v, ok := x.lookup(name)
-			if !ok {
-				delete(vars, name)
-				taint = withTaint(taint, name, false)
-				continue
-			}
-			vars[name] = join(v)
-			taint = withTaint(taint, name, anyTainted(v))
-		}
-		x.c.Vars, x.c.Tainted = vars, taint
-	}
+	x.cyclic, x.varsKeyed = nil, false
 	copied := len(decls) > 0
+	if shared, ok := x.sharedVars(decls); ok {
+		x.c.Vars, x.c.Tainted = shared.vars, shared.taint
+		x.raw, x.vars = nil, nil
+		copied = false
+	} else if len(decls) > 0 {
+		x.ownVars(casc, decls)
+	}
 	for _, o := range x.over {
 		if o.custom == "" {
 			continue
@@ -1507,6 +1539,53 @@ func (x *ctx) unsetInherited(name string) {
 	case "color":
 		x.c.ColorInherited = true
 	}
+}
+
+// ownVars works out the custom properties decls set on the element over
+// the inherited ones, into a map of the element's own, kept for the
+// elements alike (keepVars).
+func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
+	perNodeBefore := x.perNode
+	x.raw = map[string]*Declaration{}
+	for _, d := range decls {
+		x.raw[d.Name] = d
+	}
+	x.vars = map[string][]Component{}
+	x.resolving = map[string]bool{}
+	x.stack = x.stack[:0]
+	x.unitCycles(casc)
+	vars := make(map[string]string, len(x.inherited)+len(decls))
+	for k, v := range x.inherited {
+		vars[k] = v
+	}
+	taint := maps.Clone(x.c.Tainted)
+	for name, d := range x.raw {
+		v, ok := x.lookup(name)
+		if !ok {
+			delete(vars, name)
+			taint = withTaint(taint, name, false)
+			continue
+		}
+		vars[name] = customText(d, v)
+		taint = withTaint(taint, name, anyTainted(v))
+	}
+	x.c.Vars, x.c.Tainted = vars, taint
+	x.keepVars(decls, perNodeBefore, vars, taint)
+}
+
+// customText is the text of v, the computed value of the custom property
+// d declares: when v is d's value as written (no var() to substitute, no
+// registration), the text is worked out once and kept on d, which every
+// element matched by the rule reads.
+func customText(d *Declaration, v []Component) string {
+	asWritten := len(v) > 0 && len(d.Value) == len(v) && &v[0] == &d.Value[0]
+	if !asWritten {
+		return join(v)
+	}
+	if !d.texted {
+		d.text, d.texted = join(v), true
+	}
+	return d.text
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;

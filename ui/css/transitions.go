@@ -28,8 +28,11 @@ type Transitions struct {
 	m, pm      matcher
 	// computed counts the elements restyled, for tests.
 	computed int
-	// cache answers an element like one restyled before (stylecache.go).
-	cache styleCache
+	// cache answers an element like one restyled before (stylecache.go),
+	// and inlines keeps the parsed style attributes.
+	cache   styleCache
+	inlines inlineCache
+	vars    varsCache
 	// inspected counts the cascades set up for an element's computed
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
@@ -356,8 +359,11 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	}
 	r := restyler{sheets: t.all, styles: t.styles, changed: t.changed, m: &t.m, pm: &t.pm, over: t.overrides,
 		transit: t.transition, transits: t.Running, afterChange: t.after, computed: &t.computed, overlay: t.overlay,
-		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env, cache: &t.cache}
-	t.cache.open(t.all, t.stale)
+		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env, cache: &t.cache, inlines: &t.inlines,
+		vars: &t.vars}
+	if t.cache.open(t.all, t.stale) {
+		t.vars.clear()
+	}
 	defer t.cache.sweep()
 	if !t.stale && len(t.reaches) > 0 {
 		invalidate(root, t.reaches)
