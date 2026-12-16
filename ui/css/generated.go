@@ -57,7 +57,7 @@ func (r *restyler) backdrop(n *dom.Node, data *dom.Pipeline, rem float32) {
 func (r *restyler) backdropStyle(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
 	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, kwBackdrop), kwBackdrop, parent)
 	r.overKeyframe(&casc)
-	c := r.blank()
+	c := r.blank(parent)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
 		node: n, self: true})
 	defer r.dropCtx()
@@ -99,7 +99,7 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 		return nil
 	}
 	r.overKeyframe(&casc)
-	c := r.blank()
+	c := r.blank(parent)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
 		node: n, self: true})
 	defer r.dropCtx()
@@ -350,7 +350,7 @@ func (r *restyler) fill(g *dom.Node, st *style.Computed, counting func(style.Con
 
 // anonymous is the style of a box no author rule reaches, under parent.
 func (r *restyler) anonymous(n *dom.Node, parent *style.Computed) *style.Computed {
-	c := initial.Clone()
+	c := style.Starting(initial, parent)
 	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: parent.Font.Size, env: r.env, node: n}
 	x.cascaded(r.pm.cascade(r.pm.matched(n, r.sheets[:1], nil), parent), false)
 	return c

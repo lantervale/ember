@@ -684,12 +684,30 @@ var longhands = func() []longhand {
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
 
-// blank is a style set to the initial values, the spare one when there
-// is one: a whole restyle mostly works out styles equal to those kept,
-// so it allocates few of these 10 KB styles.
-func (r *restyler) blank() *style.Computed {
+// setLanguage gives c the element's language: its lang attribute, the
+// Document's on the root, else the parent's, which its text group holds
+// already.
+func setLanguage(c *style.Computed, n *dom.Node, parent *style.Computed, root bool) {
+	lang := parent.Font.Lang
+	if v, ok := n.Attr("lang"); ok {
+		lang = v
+	} else if root {
+		lang = dom.Data(n).Language
+	}
+	if lang == c.Font.Lang {
+		return
+	}
+	c.OwnText()
+	c.Font.Lang = lang
+}
+
+// blank is a style set to the initial values, its text group the
+// parent's, shared until a write to it (decision 0285); the spare style
+// when there is one: a whole restyle mostly works out styles equal to
+// those kept, so it allocates few.
+func (r *restyler) blank(parent *style.Computed) *style.Computed {
 	c := r.take()
-	c.Assign(initial)
+	c.Start(initial, parent)
 	return c
 }
 
@@ -735,14 +753,8 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		rem = initial.Font.Size
 	}
 	casc := r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
-	c := r.blank()
-	if v, ok := n.Attr("lang"); ok {
-		c.Font.Lang = v
-	} else if root {
-		c.Font.Lang = dom.Data(n).Language
-	} else {
-		c.Font.Lang = parent.Font.Lang
-	}
+	c := r.blank(parent)
+	setLanguage(c, n, parent, root)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
 		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n})
 	defer r.dropCtx()
@@ -789,7 +801,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 // appearance is the appearance casc gives x's element, read before the
 // rest: the rules of a control's own look hold only while it isn't none.
 func (x *ctx) appearance(casc cascaded) style.Appearance {
-	c := initial.Clone()
+	c := style.Starting(initial, x.parent)
 	y := *x
 	y.c = c
 	y.customs(casc)
@@ -893,6 +905,11 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 	next := x.c
 	if x.afterParent != nil {
 		y, yc := start, c.Clone()
+		yc.ShareText(x.afterParent)
+		if yc.Font.Lang != c.Font.Lang {
+			yc.OwnText()
+			yc.Font.Lang = c.Font.Lang
+		}
 		y.c, y.parent, y.em = yc, x.afterParent, x.afterParent.Font.Size
 		y.customs(casc)
 		y.longhands(casc, root, y.over)
@@ -920,6 +937,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	if !x.fontRead || x.sized {
 		return
 	}
+	x.c.OwnText()
 	y, c := *x, x.c.Clone()
 	y.c = c
 	for i := range longhands[:orderIndex[propFontSize]+1] {
@@ -966,26 +984,25 @@ var transitionLonghands = func() []int {
 
 // longhands computes the element's longhands: the leading ones each in
 // turn, set or not, as the others read them; then, of the rest, the
-// inherited ones copied from the parent, the ones whose initial value is
-// currentcolor set to it, and only those a declaration sets (decision
-// 0285), the style starting as the initial values. Each is followed by
-// what over sets on it, so the units of the font and currentColor read
-// the animated font and colour. The root, which inherits nothing, has
-// every longhand applied.
+// ones whose initial value is currentcolor set to it, and only those a
+// declaration sets (decision 0285), the style starting as the initial
+// values with the parent's text group, which holds the inherited ones
+// already. Each is followed by what over sets on it, so the units of
+// the font and currentColor read the animated font and colour. The
+// root, which inherits nothing, has every longhand applied.
 func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 	if root || applyEvery {
+		x.c.OwnText()
 		for i := range longhands {
 			x.applyLeading(i, casc, root, over)
 		}
 		return
 	}
+	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
 	for i := range leading {
 		x.applyLeading(i, casc, root, over)
 	}
 
-	for _, i := range inheritedRest {
-		x.inherit(&longhands[i])
-	}
 	for _, i := range currentRest {
 		x.reset(&longhands[i])
 	}
@@ -996,6 +1013,9 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 	}
 	for _, o := range over {
 		if o.index >= len(leading) {
+			if longhands[o.index].inherited {
+				x.c.OwnText()
+			}
 			o.apply(x.c)
 		}
 	}
@@ -1013,6 +1033,9 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	x.apply(l, casc.longhands[i])
 	for _, o := range over {
 		if o.index == i {
+			if l.inherited {
+				x.c.OwnText()
+			}
 			o.apply(x.c)
 		}
 	}
@@ -1025,29 +1048,46 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	case "line-height":
 		x.lined = true
 	case propColorScheme:
-		x.c.Dark = x.c.ColorScheme.Dark(x.env.dark)
+		if dark := x.c.ColorScheme.Dark(x.env.dark); dark != x.c.Dark {
+			x.c.OwnText()
+			x.c.Dark = dark
+		}
 		if x.c.ColorScheme&(style.SchemeLight|style.SchemeDark) == style.SchemeLight|style.SchemeDark {
 			x.env.prefersRead = true
 		}
 	}
 }
 
-// inheritedRest are the inherited longhands after the leading ones, and
-// currentRest those after them, not inherited, whose initial value is
-// currentcolor: what an element gets without a declaration, in order.
+// currentRest are the longhands after the leading ones, not inherited,
+// whose initial value is currentcolor: what an element gets without a
+// declaration besides its parent's text group, in order.
 //
 //nolint:gochecknoglobals // derived from the properties
-var inheritedRest, currentRest = func() ([]int, []int) {
-	var inherited, current []int
+var currentRest = func() []int {
+	var current []int
 	for i := len(leading); i < len(longhands); i++ {
-		switch l := &longhands[i]; {
-		case l.inherited:
-			inherited = append(inherited, i)
-		case l.current:
+		if l := &longhands[i]; !l.inherited && l.current {
 			current = append(current, i)
 		}
 	}
-	return inherited, current
+	return current
+}()
+
+// inheritedCurrent are the currentColor flags the inherited longhands
+// carry, which an element takes from its parent with their values:
+// those inheriting from a style whose every flag is set leaves on one
+// with none.
+//
+//nolint:gochecknoglobals // derived from the properties
+var inheritedCurrent = func() style.CurrentColorFields {
+	src, dst := style.Blank(), style.Blank()
+	src.CurrentColor = ^style.CurrentColorFields(0)
+	for i := range longhands {
+		if l := &longhands[i]; l.inherited {
+			l.prop.inherit(dst, src)
+		}
+	}
+	return dst.CurrentColor
 }()
 
 func fadeColor(c color.Color, opacity float32) color.Color {
@@ -1371,6 +1411,13 @@ func (x *ctx) envValue(c Component) ([]Component, bool) {
 // inheritance or its initial value when it has none.
 func (x *ctx) apply(l *longhand, d *Declaration) {
 	name, p := l.name, l.prop
+	if d == nil && l.inherited && !x.root && !applyEvery {
+		x.unsetInherited(name)
+		return
+	}
+	if l.inherited {
+		x.c.OwnText()
+	}
 	if name == propFontSize {
 		x.c.Font.Keyword, x.c.Font.Absolute = x.parent.Font.Keyword, x.parent.Font.Absolute
 		if x.root {
@@ -1424,6 +1471,19 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 			v = inScheme(v, x.c.Dark)
 		}
 		p.set(x, v)
+	}
+}
+
+// unsetInherited is apply for an inherited longhand no declaration sets:
+// its value is the parent's, held by the text group already, shared or
+// copied. The font size still follows a change of the family's
+// monospace (monospaced), and color notes it is inherited.
+func (x *ctx) unsetInherited(name string) {
+	switch name {
+	case propFontSize:
+		x.monospaced()
+	case "color":
+		x.c.ColorInherited = true
 	}
 }
 
@@ -1617,14 +1677,34 @@ func (x *ctx) finish(root bool) {
 	x.display(root)
 	x.transitions()
 	x.animations()
-	c.Font.Features = shapingFeatures(c.Text)
 	c.FollowColor(c.Color)
-	c.TextShadows = followColor(c.TextShadows, c.Color)
-	c.Decorations = x.decorations()
-	c.Strictness = x.strictness()
+	x.finishText()
 	c.Shadows = followColor(c.Shadows, c.Color)
 	c.Filters = followFilterColor(c.Filters, c.Color)
 	c.BackdropFilters = followFilterColor(c.BackdropFilters, c.Color)
+}
+
+// finishText works out what follows from the text group, once the
+// colours followed currentColor (the decorations carry text-decoration's,
+// which follows the text fill): on a shared one, the parent's values
+// hold, but for the decorations and the strictness, which read the
+// element's box and language, and are worked out and written only where
+// they differ.
+func (x *ctx) finishText() {
+	c := x.c
+	decorations := x.decorations()
+	strictness := x.strictness()
+	if c.SharesText() {
+		if style.SameDecorations(decorations, c.Decorations) && strictness == c.Strictness {
+			return
+		}
+		c.OwnText()
+		c.Decorations, c.Strictness = decorations, strictness
+		return
+	}
+	c.Font.Features = shapingFeatures(c.Text)
+	c.TextShadows = followColor(c.TextShadows, c.Color)
+	c.Decorations, c.Strictness = decorations, strictness
 	if c.AccentAuto {
 		c.AccentColor = c.Color
 	}
@@ -3616,15 +3696,16 @@ func (x *ctx) monospace(f *style.Font) bool {
 // Chrome's FontBuilder does, but where it is absolute: a keyword's is
 // that of its table.
 func (x *ctx) monospaced() {
-	f := &x.c.Font
 	parent := x.parent.Font
 	if x.root {
 		parent = x.env.initialStyle().Font
 	}
-	mono := x.monospace(f)
-	if f.Absolute || mono == x.monospace(&parent) {
+	mono := x.monospace(&x.c.Font)
+	if x.c.Font.Absolute || mono == x.monospace(&parent) {
 		return
 	}
+	x.c.OwnText()
+	f := &x.c.Font
 	switch {
 	case f.Keyword > 0:
 		f.Size = x.keywordSize(f.Keyword, mono)

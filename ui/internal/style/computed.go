@@ -35,6 +35,9 @@ type Computed struct {
 	// Tainted names the custom properties of Vars whose value attr() made:
 	// css refuses a url built from one (CSS Values 5, attr() security).
 	Tainted map[string]bool
+	// own is the allocation the style was made in, whose slots its
+	// groups fill when they are its own.
+	own *groups
 }
 
 // groups is a style and its five groups in one allocation.
@@ -49,6 +52,7 @@ type groups struct {
 
 // owning is a style whose groups are g's.
 func (g *groups) owning() *Computed {
+	g.style.own = g
 	g.style.Box = &g.box
 	g.style.Flex = &g.flex
 	g.style.Grid = &g.grid
@@ -73,21 +77,75 @@ func (s *Computed) Clone() *Computed {
 	return c
 }
 
-// Assign gives s the values of o, group by group, into the groups s
-// owns; s's and o's groups stay apart.
+// Assign gives s the values of o, group by group, into groups of its
+// own: a group s shared is left as it was, and s's and o's groups stay
+// apart.
 func (s *Computed) Assign(o *Computed) {
-	if s.Box == nil {
+	if s.own == nil {
 		*s = *Blank()
 	}
-	*s.Box = *o.Box
-	*s.Flex = *o.Flex
-	*s.Grid = *o.Grid
-	*s.Text = *o.Text
-	*s.Look = *o.Look
+	g := s.own
+	g.box = *o.Box
+	g.flex = *o.Flex
+	g.grid = *o.Grid
+	g.text = *o.Text
+	g.look = *o.Look
+	s.Box, s.Flex, s.Grid, s.Text, s.Look = &g.box, &g.flex, &g.grid, &g.text, &g.look
 	s.ColorInherited = o.ColorInherited
 	s.CurrentColor = o.CurrentColor
 	s.Vars = o.Vars
 	s.Tainted = o.Tainted
+}
+
+// Start gives s the values of initial but for its text group, which it
+// shares with parent: the inherited properties as the parent holds
+// them, until OwnText (decision 0285). A write to a shared group would
+// reach the parent, so css owns the group before one.
+func (s *Computed) Start(initial, parent *Computed) {
+	if s.own == nil {
+		*s = *Blank()
+	}
+	g := s.own
+	g.box = *initial.Box
+	g.flex = *initial.Flex
+	g.grid = *initial.Grid
+	g.look = *initial.Look
+	s.Box, s.Flex, s.Grid, s.Look = &g.box, &g.flex, &g.grid, &g.look
+	s.Text = parent.Text
+	s.ColorInherited = initial.ColorInherited
+	s.CurrentColor = initial.CurrentColor
+	s.Vars = initial.Vars
+	s.Tainted = initial.Tainted
+}
+
+// Starting is a style of initial's values whose text group is parent's
+// (Start).
+func Starting(initial, parent *Computed) *Computed {
+	c := Blank()
+	c.Start(initial, parent)
+
+	return c
+}
+
+// ShareText has s read its text group from o's in place of its own: the
+// inherited properties as o holds them, until OwnText.
+func (s *Computed) ShareText(o *Computed) {
+	s.Text = o.Text
+}
+
+// OwnText gives s a text group of its own, a copy of the one it shared,
+// in its own slot; nothing when it owns it already.
+func (s *Computed) OwnText() {
+	if !s.SharesText() {
+		return
+	}
+	s.own.text = *s.Text
+	s.Text = &s.own.text
+}
+
+// SharesText reports whether s's text group is another style's.
+func (s *Computed) SharesText() bool {
+	return s.Text != &s.own.text
 }
 
 // Zero gives s zero values, into the groups it owns.
@@ -2234,6 +2292,9 @@ const (
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
 // to -webkit-text-fill-color's when one is set.
+//
+// A colour already c is left as it is: the text group may be a shared
+// one, whose colours followed the same colour already.
 func (s *Computed) FollowColor(c color.Color) {
 	for _, f := range [...]struct {
 		field CurrentColorFields
@@ -2246,7 +2307,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		{RowRuleCurrent, &s.RowRuleColor}, {EmphasisCurrent, &s.EmphasisColor},
 		{CaretCurrent, &s.CaretColor}, {AccentCurrent, &s.AccentColor},
 	} {
-		if s.CurrentColor&f.field != 0 {
+		if s.CurrentColor&f.field != 0 && *f.p != c {
 			*f.p = c
 		}
 	}
