@@ -4088,14 +4088,18 @@ func (r *restyler) anchor(n *dom.Node) {
 		return
 	}
 	tree := data.Dirty&dom.DirtyTree != 0
+	turn := turning{moved: movedStates(n)}
+	if tree {
+		turn.changed = data.Changed
+	}
 	if tree && slices.Contains(data.Changed, dom.Children) {
-		r.flagAround(n, true)
+		r.flagAround(n, turning{kids: true})
 	}
-	if movedStates(n)&r.hasStates != 0 || tree && slices.ContainsFunc(data.Changed, r.readInHas) {
-		r.flagAround(n, false)
+	if turn.moved&r.hasStates != 0 || slices.ContainsFunc(turn.changed, r.readInHas) {
+		r.flagAround(n, turn)
 	}
-	if movedStates(n)&r.hasAwayStates != 0 || tree && slices.ContainsFunc(data.Changed, r.readAwayInHas) {
-		r.flagUnder(n)
+	if turn.moved&r.hasAwayStates != 0 || slices.ContainsFunc(turn.changed, r.readAwayInHas) {
+		r.flagUnder(n, turn)
 	}
 	if data.Dirty&dom.DirtyDescendant == 0 {
 		return
@@ -4109,27 +4113,27 @@ func (r *restyler) anchor(n *dom.Node) {
 
 // flagAround flags for their :has() the ancestors of e, and when some
 // :has() reads after its element, the elements before e and before each
-// ancestor; when e's children changed (kids), e itself too, and its
-// children.
-func (r *restyler) flagAround(e *dom.Node, kids bool) {
-	if kids {
-		r.flag(e, false)
+// ancestor, for what changed on e (turn); when e's children changed, e
+// itself too, and its children.
+func (r *restyler) flagAround(e *dom.Node, turn turning) {
+	if turn.kids {
+		r.flag(e, false, turn)
 		if r.hasBeside {
 			for _, c := range e.Children() {
 				if !c.IsText() {
-					r.flag(c, true)
+					r.flag(c, true, turn)
 				}
 			}
 		}
 	}
 	for x := e; x != nil; x = x.Parent() {
 		if x != e {
-			r.flag(x, false)
+			r.flag(x, false, turn)
 		}
 		if r.hasBeside {
 			for _, b := range elementsBefore(x) {
 				if !b.IsText() {
-					r.flag(b, true)
+					r.flag(b, true, turn)
 				}
 			}
 		}
@@ -4137,9 +4141,9 @@ func (r *restyler) flagAround(e *dom.Node, kids bool) {
 }
 
 // flag has a restyled for its :has() when a has what one reading below
-// it (beside unset), or after it, is on, in a rule no @media rule has
-// off.
-func (r *restyler) flag(a *dom.Node, beside bool) {
+// it (beside unset), or after it, is on, that what changed (turn) can
+// turn, in a rule no @media rule has off.
+func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
 	for si, s := range r.sheets {
 		var off []bool
 		if r.m.off != nil {
@@ -4148,7 +4152,7 @@ func (r *restyler) flag(a *dom.Node, beside bool) {
 		x := s.indexed()
 		for i := range x.has {
 			h := &x.has[i]
-			if h.beside == beside && (off == nil || !off[h.rule]) && h.names(a) {
+			if h.beside == beside && (off == nil || !off[h.rule]) && h.turnedBy(turn) && h.names(a) {
 				dom.Invalidate(a, ":has")
 				return
 			}
@@ -4158,8 +4162,8 @@ func (r *restyler) flag(a *dom.Node, beside bool) {
 
 // flagUnder flags for their :has() the elements under e's parent, the
 // elements after e and theirs included, where an :is() in a :has() reads
-// what changed on e above or before them.
-func (r *restyler) flagUnder(e *dom.Node) {
+// what changed on e (turn) above or before them.
+func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 	top := e
 	if p := e.Parent(); p != nil {
 		top = p
@@ -4168,9 +4172,9 @@ func (r *restyler) flagUnder(e *dom.Node) {
 		if a.IsText() || dom.Data(a).Style == nil {
 			return false
 		}
-		r.flag(a, false)
+		r.flag(a, false, turn)
 		if r.hasBeside {
-			r.flag(a, true)
+			r.flag(a, true, turn)
 		}
 		return true
 	})

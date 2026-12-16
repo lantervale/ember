@@ -115,16 +115,39 @@ type index struct {
 
 // hasRead is a :has() of a rule: an element having what on names may
 // match it or stop matching after a change below it, or after it when
-// beside.
+// beside, of one of the states or the classes, ids and attributes it
+// reads (keys, as dom.Pipeline.Changed).
 type hasRead struct {
 	on     []*Compound
 	beside bool
 	rule   int
+	states dom.State
+	keys   map[string]bool
+}
+
+// turning is what changed on an element for the :has() round it: its
+// children (kids), its states (moved) or its classes, id and attributes
+// (changed, as dom.Pipeline.Changed).
+type turning struct {
+	kids    bool
+	moved   dom.State
+	changed []string
+}
+
+// turnedBy reports whether t can turn h: a child added or removed may be
+// anything h reads; otherwise one of h's states moved or one of its keys
+// changed.
+func (h *hasRead) turnedBy(t turning) bool {
+	if t.kids || h.states&t.moved != 0 {
+		return true
+	}
+
+	return slices.ContainsFunc(t.changed, func(k string) bool { return h.keys[k] })
 }
 
 // names reports whether e has what the compounds holding the :has() name.
-func (r *hasRead) names(e *dom.Node) bool {
-	return !slices.ContainsFunc(r.on, func(c *Compound) bool { return !c.names(e) })
+func (h *hasRead) names(e *dom.Node) bool {
+	return !slices.ContainsFunc(h.on, func(c *Compound) bool { return !c.names(e) })
 }
 
 // inheritedAttrs are the attributes whose value an element's descendants read
@@ -142,30 +165,44 @@ var inheritedAttrs = map[string]bool{
 
 // indexHas notes in x what the :has() pseudo-classes of sel, a selector of
 // the rule ri, read, and what its other pseudo-classes read away from the
-// element they are on.
+// element they are on. A :has() above the subject turns what sel's subject
+// can be under its element, as a class read above does (indexAbove); one
+// before it, the elements after.
 func (x *index) indexHas(sel Selector, ri int) {
+	subject := &sel.Compounds[len(sel.Compounds)-1]
 	sel.hasReads(func(on []*Compound, rels []Selector, away, beside bool) {
 		switch {
 		case away && beside:
 			x.beside[":has"], x.siblings = true, true
 		case away:
-			x.above[":has"] = true
+			x.subjectsOf(":has").add(subject)
 		}
 		for _, r := range rels {
-			x.has = append(x.has, hasRead{on: on, beside: r.Combinators[0].sibling(), rule: ri})
+			h := hasRead{on: on, beside: r.Combinators[0].sibling(), rule: ri}
 			r.walk(func(c *Compound) {
-				c.keys(func(k string) { x.hasKeys[k] = true })
+				c.keys(func(k string) {
+					x.hasKeys[k] = true
+					h.keys = addTo(h.keys, k)
+				})
 				for i := range c.pseudos {
-					x.hasStates |= c.pseudos[i].reads()
+					h.states |= c.pseudos[i].reads()
 				}
 			})
 			for i := range r.Compounds {
 				for _, p := range r.Compounds[i].pseudos {
 					for _, n := range p.nested() {
-						n.awayReads(func(k string) { x.hasAway[k] = true }, func(s dom.State) { x.hasAwayStates |= s })
+						n.awayReads(func(k string) {
+							x.hasAway[k] = true
+							h.keys = addTo(h.keys, k)
+						}, func(s dom.State) {
+							x.hasAwayStates |= s
+							h.states |= s
+						})
 					}
 				}
 			}
+			x.hasStates |= h.states
+			x.has = append(x.has, h)
 		}
 	})
 	sel.walk(func(c *Compound) {
@@ -746,13 +783,20 @@ func (x *index) indexAbove(sel Selector) {
 			x.above[k] = true
 			return
 		}
-		s := x.subjects[k]
-		if s == nil {
-			s = &subjects{}
-			x.subjects[k] = s
-		}
-		s.add(subject)
+		x.subjectsOf(k).add(subject)
 	})
+}
+
+// subjectsOf is what the subjects of the selectors reading k above them
+// can be, made when the first such selector is indexed.
+func (x *index) subjectsOf(k string) *subjects {
+	s := x.subjects[k]
+	if s == nil {
+		s = &subjects{}
+		x.subjects[k] = s
+	}
+
+	return s
 }
 
 // subjects are what the subjects of some selectors can be: any element,
@@ -766,9 +810,11 @@ type subjects struct {
 }
 
 // add has s hold what c can be: one of its ids, else one of its classes,
-// else its type, else an element with its first attribute, else what the
-// subjects of an :is() or a :where() of it can each be; any element when
-// it names none of those, or stands for the rule round it (&).
+// else its type, else an element with its first attribute (an id or a
+// class the attribute names whole standing for that id or class), else
+// what the subjects of an :is() or a :where() of it can each be; any
+// element when it names none of those, or stands for the rule round it
+// (&).
 func (s *subjects) add(c *Compound) {
 	switch {
 	case s.any:
@@ -785,12 +831,28 @@ func (s *subjects) add(c *Compound) {
 			s.tags = make(map[dom.Tag]bool)
 		}
 		s.tags[c.Tag] = true
+	case len(c.Attrs) > 0 && c.Attrs[0].namesID():
+		s.ids = addTo(s.ids, c.Attrs[0].Value)
+	case len(c.Attrs) > 0 && c.Attrs[0].namesClass():
+		s.classes = addTo(s.classes, c.Attrs[0].Value)
 	case len(c.Attrs) > 0 && c.Attrs[0].Name != "class" && c.Attrs[0].Name != "id":
 		s.attrs = addTo(s.attrs, c.Attrs[0].Name)
 	case s.addAlternatives(c):
 	default:
 		s.any = true
 	}
+}
+
+// namesID reports whether a is [id=value] as written: the element of that
+// id, as #value names it.
+func (a Attr) namesID() bool {
+	return a.Name == "id" && a.HasValue && a.Op == '=' && !a.Fold
+}
+
+// namesClass reports whether a is [class~=value] as written: the elements
+// of that class, as .value names them.
+func (a Attr) namesClass() bool {
+	return a.Name == "class" && a.HasValue && a.Op == '~' && !a.Fold
 }
 
 // addAlternatives has s hold what the subjects of an :is() or a :where()
