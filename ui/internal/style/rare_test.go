@@ -70,3 +70,31 @@ func TestABareStyleSharesItsTextUntilWritten(t *testing.T) {
 	assert.True(t, d.Equal(a))
 	assert.True(t, style.SharedGroupsUntouched())
 }
+
+// The flex and grid groups go the same way: a Bare style shares the
+// zero ones, a started style the initial's, until a rule writes one.
+func TestABareStyleSharesItsFlexAndGridUntilWritten(t *testing.T) {
+	a, b := style.Bare(), style.Bare()
+	require.Same(t, a.Flex, b.Flex)
+	require.Same(t, a.Grid, b.Grid)
+	initial := style.Initial()
+	a.Start(initial, initial)
+	require.Same(t, initial.Flex, a.Flex, "started, a style shares the initial flex group")
+	require.Same(t, initial.Grid, a.Grid, "and the initial grid group")
+	assert.False(t, a.OwnsFlex())
+
+	a.OwnFlex().Grow = 2
+	assert.True(t, a.OwnsFlex())
+	assert.Equal(t, float32(2), a.Grow)
+	assert.Equal(t, float32(0), initial.Grow, "the initial's is untouched")
+	own := a.Flex
+	a.Start(initial, initial)
+	require.Same(t, own, a.OwnFlex(), "started again, a style reuses the flex group it made")
+
+	c := style.Blank()
+	assert.True(t, c.OwnsFlex() && c.OwnsGrid(), "a blank style owns them")
+	d := a.Clone()
+	require.NotSame(t, a.Flex, d.Flex, "a clone copies them")
+	assert.True(t, d.Equal(a))
+	assert.True(t, style.SharedGroupsUntouched())
+}
