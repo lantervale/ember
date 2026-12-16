@@ -172,6 +172,7 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
@@ -347,12 +348,14 @@ var modifierKeys = []struct {
 // input shows the press one frame and the release the next. A modifier
 // the hand already holds, as it does for a key equivalent, is left to the
 // hand: pressed again it would be let go at once, and the key would show
-// without it.
+// without it. It is read raw: a focused text field holding the keyboard
+// hides it from Down, not from the hand.
 func press(in *input.State, chord menu.Chord) {
 	keytrace.Printf("menu: presses %s mods %#x into the input", chord.Key, int(chord.Mods))
+	feed := inputfeed.Of(in)
 	var held []input.Key
 	for _, m := range modifierKeys {
-		if chord.Mods&m.mod != 0 && !in.Down(m.key) {
+		if chord.Mods&m.mod != 0 && !feed.RawDown(int(m.key)) {
 			held = append(held, m.key)
 		}
 	}
