@@ -1713,7 +1713,7 @@ func unitCount(units []flowUnit) int {
 
 // keepColumns places what the multi-column container m holds, as keepIn does: its flow
 // where the columns show it, the boxes it is the containing block of where it put them.
-func keepColumns(m *node) {
+func (t *tree) keepColumns(m *node) {
 	cs := m.columns
 	if m.frag == nil {
 		m.frag = &flowFrag{}
@@ -1725,19 +1725,19 @@ func keepColumns(m *node) {
 	}
 	for _, c := range m.kids {
 		if !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
-			keepFlow(c, m, cs, point{}, point{})
+			t.keepFlow(c, m, cs, point{}, point{})
 		}
 	}
 	for _, c := range m.hoisted {
-		keepIn(c, m.absolute, false)
+		t.keepIn(c, m.absolute, false)
 	}
 }
 
 // keepFlow places n, a box of m's flow whose parent's border box is at flow there, less
 // the relative offsets above it, which add up to moved, cut by the columns cs.
-func keepFlow(n, m *node, cs *columnSet, flow, moved point) {
+func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	if n.st.Display == style.DisplayNone {
-		keepIn(n, n.parent.absolute, true)
+		t.keepIn(n, n.parent.absolute, true)
 		return
 	}
 	cs, lc := cs.lane(n)
@@ -1785,22 +1785,22 @@ func keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	n.absolute = point{m.absolute.x + origin.x + moved.x, m.absolute.y + origin.y + moved.y}
 	switch {
 	case n.columns != nil:
-		keepColumns(n)
+		t.keepColumns(n)
 		return
 	case breaks:
 		for _, c := range n.kids {
 			if !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
-				keepFlow(c, m, cs, at, moved)
+				t.keepFlow(c, m, cs, at, moved)
 			}
 		}
 	default:
 		for _, c := range n.kids {
 			if !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
-				keepIn(c, n.absolute, false)
+				t.keepIn(c, n.absolute, false)
 			}
 		}
 	}
-	keepPositioned(n, m, cs, at, moved, breaks)
+	t.keepPositioned(n, m, cs, at, moved, breaks)
 }
 
 // contentEnds are where a box, its border box at at in the flow, ends in each column from
@@ -1879,12 +1879,12 @@ func stretchEnds(n *node, cs *columnSet, l laneCut, first, last int) []float32 {
 // keepPositioned places the boxes n positions: when columns cut n, an absolutely
 // positioned one through the flow, at flow less the relative offsets moved, as keepFlow
 // does; the others as keepIn.
-func keepPositioned(n, m *node, cs *columnSet, flow, moved point, cut bool) {
+func (t *tree) keepPositioned(n, m *node, cs *columnSet, flow, moved point, cut bool) {
 	for _, c := range n.hoisted {
 		if cut && c.st.Position == style.Absolute {
-			keepFlow(c, m, cs, flow, moved)
+			t.keepFlow(c, m, cs, flow, moved)
 		} else {
-			keepIn(c, n.absolute, false)
+			t.keepIn(c, n.absolute, false)
 		}
 	}
 }
