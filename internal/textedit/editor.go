@@ -5,11 +5,12 @@
 package textedit
 
 import (
-	"github.com/lantervale/ember/internal/keytrace"
 	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/lantervale/ember/internal/keytrace"
 
 	"github.com/rivo/uniseg"
 )

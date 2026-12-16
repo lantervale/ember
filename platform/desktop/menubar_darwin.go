@@ -25,11 +25,25 @@ static void emberTracef(NSString *line) {
 // or GLFW sees it.
 static void emberWatchKeys(void) {
 	@autoreleasepool {
-		[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged
+		NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged;
+		[NSEvent addLocalMonitorForEventsMatchingMask:mask
 			handler:^NSEvent *(NSEvent *e) {
-				NSString *kind = e.type == NSEventTypeKeyDown ? @"keyDown" : e.type == NSEventTypeKeyUp ? @"keyUp" : @"flags";
-				NSString *chars = e.type == NSEventTypeFlagsChanged ? @"" : e.charactersIgnoringModifiers;
-				emberTracef([NSString stringWithFormat:@"appkit: %@ keyCode %d chars %@ modifiers %#lx", kind, e.keyCode, chars, (unsigned long)e.modifierFlags]);
+				NSString *kind = @"flags";
+				NSString *chars = @"";
+				if (e.type == NSEventTypeKeyDown) {
+					kind = @"keyDown";
+				} else if (e.type == NSEventTypeKeyUp) {
+					kind = @"keyUp";
+				}
+				if (e.type != NSEventTypeFlagsChanged) {
+					chars = e.charactersIgnoringModifiers;
+				}
+				NSString *line = [NSString stringWithFormat:@"appkit: %@ keyCode %d chars %@ modifiers %#lx",
+					kind,
+					e.keyCode,
+					chars,
+					(unsigned long)e.modifierFlags];
+				emberTracef(line);
 				return e;
 			}];
 	}
