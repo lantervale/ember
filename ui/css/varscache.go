@@ -22,6 +22,9 @@ type varsCache struct {
 	count   int
 	hits    int
 	seed    maphash.Seed
+	// subs shares the substituted values by declaration and map
+	// (subcache.go).
+	subs subCache
 }
 
 type varsKey struct {
@@ -101,6 +104,7 @@ func (c *varsCache) store(key varsKey, decls []*Declaration, vars map[string]str
 func (c *varsCache) clear() {
 	clear(c.entries)
 	c.count = 0
+	c.subs.clear()
 }
 
 // sharable reports whether the custom properties decls set on the

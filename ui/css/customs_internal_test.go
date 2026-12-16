@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // customDecl is the declaration of name in s's first rule.
@@ -214,5 +215,118 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	}
 	if tr.vars.hits != 1 {
 		t.Errorf("%d maps shared, want 1", tr.vars.hits)
+	}
+}
+
+// The values written with var() compute the same whether the elements
+// alike share their substituted values or each substitutes its own, on
+// a page of every kind of substitution: in shorthands and longhands,
+// fallbacks, env(), if(), attr(), sibling-index(), a custom function,
+// and a sibling whose custom property differs.
+func TestSharedSubstitutedValuesComputeTheSameValues(t *testing.T) {
+	twoWays(t, &varsCacheOff, "the substituted values shared and not",
+		func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
+			items := make([]*dom.Node, 0, 5)
+			for i := range 5 {
+				item := with(el(dom.Li, "", "item"), dom.NewText("x"))
+				item.SetAttr("data-n", []string{"1", "2", "2", "3", "4"}[i])
+				items = append(items, item)
+			}
+			items[3].AddClass("other")
+			items[4].SetAttr("style", "--pad: 9px")
+			list := with(el(dom.Ul, "list"), items...)
+			root := page(list)
+			sheets := []*Sheet{sheet(t, `
+@function --double(--v) {
+	result: calc(var(--v) * 2);
+}
+
+#list {
+	--pad: 4px;
+	--tone: #f00;
+	--edge: 2px solid var(--tone);
+}
+
+.item {
+	padding: var(--pad) var(--missing, 1px);
+	margin: calc(var(--pad) + env(safe-area-inset-top, 0px));
+	border: var(--edge);
+	width: calc(attr(data-n type(<number>)) * var(--pad));
+	height: calc(sibling-index() * var(--pad));
+	min-width: --double(var(--pad));
+	color: if(style(--tone: #f00): #0f0; else: var(--tone));
+	outline: var(--pad) dotted var(--tone, blue);
+}
+
+.other {
+	--pad: 6px;
+}
+
+#list.on .item {
+	--tone: #00f;
+}
+`)}
+			return root, sheets, func(tr *Transitions) {
+				list.AddClass("on")
+				tr.Compute(root, sheets)
+			}
+		})
+}
+
+// Elements holding one custom property map share each var() value
+// substituted for them, shorthands expanded once; one whose value reads
+// the element (attr()) or whose map differs substitutes its own.
+func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
+	item := func(classes ...string) *dom.Node {
+		return with(el(dom.Li, "", append([]string{"item"}, classes...)...), dom.NewText("x"))
+	}
+	a, b, read, other := item(), item(), item("read"), item("other")
+	read.SetAttr("data-n", "7")
+	list := with(el(dom.Ul, "list"), a, b, read, other)
+	for _, n := range []*dom.Node{a, b, read, other} {
+		n.SetAttr("lang", "en")
+	}
+	_, tr := cachedPage(t, `
+#list {
+	--pad: 4px;
+}
+
+.item {
+	padding: var(--pad) 1px;
+	width: var(--pad);
+}
+
+.read {
+	height: calc(attr(data-n type(<number>)) * var(--pad));
+}
+
+.other {
+	--pad: 6px;
+}
+`, list)
+
+	for _, n := range []*dom.Node{a, b, read} {
+		pad, width := styleOf(n).Padding, styleOf(n).Size.Width
+		if pad.Top != style.Px(4) || pad.Left != style.Px(1) || width != style.Px(4) {
+			t.Errorf("%s: padding %v, width %v", describe(n), pad, width)
+		}
+	}
+	if styleOf(other).Padding.Top != style.Px(6) || styleOf(other).Size.Width != style.Px(6) {
+		t.Errorf("the other item: padding %v, width %v", styleOf(other).Padding, styleOf(other).Size.Width)
+	}
+	if styleOf(read).Size.Height != style.Px(28) {
+		t.Errorf("the reading item's height is %v, want 28px", styleOf(read).Size.Height)
+	}
+	// a, b and read hold one map and the other item its own: a's padding
+	// and width are kept, and the other's; the reading item's height,
+	// which reads attr(), is not. The padding shorthand is asked once a
+	// longhand, so a finds its own three times after the first, b and
+	// read four times each and the width once each, the other item its
+	// padding three times.
+	if len(tr.vars.subs.entries) != 4 {
+		t.Errorf("%d values kept, want 4", len(tr.vars.subs.entries))
+	}
+	if tr.vars.subs.hits != 16 {
+		t.Errorf("%d substituted values found, want 16", tr.vars.subs.hits)
 	}
 }
