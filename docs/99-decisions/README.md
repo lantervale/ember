@@ -263,6 +263,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
 | 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
 | 0290 | [A :has() above the subject restyles its subjects](0290-a-has-above-the-subject-restyles-its-subjects.md) | api |
+| 0291 | [Classic bars are drawn as Chrome's](0291-classic-bars-are-drawn-as-chromes.md) | api |
 
 ## Writing one
 
