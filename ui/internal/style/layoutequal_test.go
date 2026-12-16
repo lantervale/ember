@@ -33,7 +33,7 @@ var paintOnlyFields = map[string]bool{
 //nolint:gochecknoglobals // the test's reference
 var layoutLook = map[string]bool{
 	"Computed.Look.Transform": true, "Computed.Look.TransformOrigin": true, "Computed.Look.Translate": true,
-	"Computed.Look.Rotate": true, "Computed.Look.Scale": true, "Computed.Look.ObjectViewBox": true,
+	"Computed.Look.Rotate": true, "Computed.Look.Scale": true, "Computed.Look.Rare.ObjectViewBox": true,
 }
 
 // paintOnly reports whether the field at path (Computed.Group.Field…) is
@@ -43,7 +43,11 @@ func paintOnly(path string) bool {
 	if len(parts) < 2 {
 		return false
 	}
-	field := strings.Join(parts[:min(len(parts), 3)], ".")
+	depth := 3
+	if len(parts) > 2 && parts[2] == "Rare" {
+		depth = 4
+	}
+	field := strings.Join(parts[:min(len(parts), depth)], ".")
 	if i := strings.IndexAny(field, "[ "); i >= 0 {
 		field = field[:i]
 	}

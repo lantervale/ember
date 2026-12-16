@@ -38,6 +38,9 @@ type Computed struct {
 	// own is the allocation the style was made in, whose slots its
 	// groups fill when they are its own.
 	own *groups
+	// rare is the rare look the style made for itself (OwnRare), nil
+	// while its look's is another style's.
+	rare *Rare
 }
 
 // groups is a style and its five groups in one allocation.
@@ -50,9 +53,16 @@ type groups struct {
 	look  Look
 }
 
+// zeroRare is the rare look of zero values every Blank style points at
+// until it writes one; never written itself.
+//
+//nolint:gochecknoglobals // shared read-only
+var zeroRare Rare
+
 // owning is a style whose groups are g's.
 func (g *groups) owning() *Computed {
 	g.style.own = g
+	g.look.Rare = &zeroRare
 	g.style.Box = &g.box
 	g.style.Flex = &g.flex
 	g.style.Grid = &g.grid
@@ -91,10 +101,40 @@ func (s *Computed) Assign(o *Computed) {
 	g.text = *o.Text
 	g.look = *o.Look
 	s.Box, s.Flex, s.Grid, s.Text, s.Look = &g.box, &g.flex, &g.grid, &g.text, &g.look
+	s.rare = nil
+	if o.rare != nil {
+		// o may write its rare look again: s takes a copy, not o's.
+		s.OwnRare()
+	}
 	s.ColorInherited = o.ColorInherited
 	s.CurrentColor = o.CurrentColor
 	s.Vars = o.Vars
 	s.Tainted = o.Tainted
+}
+
+// OwnRare gives s a rare look of its own, a copy of the one it shared,
+// and is it; the one it has when it owns it already. Every write to a
+// Rare field goes through it.
+func (s *Computed) OwnRare() *Rare {
+	if s.rare == nil || s.Rare != s.rare {
+		r := new(Rare)
+		*r = *s.Rare
+		s.rare, s.Rare = r, r
+	}
+	return s.rare
+}
+
+// OwnsRare reports whether s's rare look is its own.
+func (s *Computed) OwnsRare() bool {
+	return s.rare != nil && s.Rare == s.rare
+}
+
+// SharedRareUntouched reports whether the rare look the Blank styles
+// share still holds zero values: a write to it, in place of OwnRare, is
+// a bug the tests of every package writing styles check for at their
+// end.
+func SharedRareUntouched() bool {
+	return zeroRare.equal(&Rare{})
 }
 
 // Start gives s the values of initial but for its text group, which it
@@ -111,6 +151,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	g.grid = *initial.Grid
 	g.look = *initial.Look
 	s.Box, s.Flex, s.Grid, s.Look = &g.box, &g.flex, &g.grid, &g.look
+	s.rare = nil
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
 	s.CurrentColor = initial.CurrentColor
@@ -215,28 +256,31 @@ func Initial() *Computed {
 		Look: &Look{
 			Opacity: 1, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
-			OffsetDistance:    Px(0),
-			OffsetRotate:      OffsetRotation{Auto: true},
-			BorderImage:       Image{Slice: WholeSlice()},
-			BorderImageWidth: Sides[ImageWidth]{
-				Top: ImageWidth{Kind: WidthTimes, V: 1}, Right: ImageWidth{Kind: WidthTimes, V: 1},
-				Bottom: ImageWidth{Kind: WidthTimes, V: 1}, Left: ImageWidth{Kind: WidthTimes, V: 1},
-			},
-			MaskBoxImage: MaskBoxImage{
-				Image: Image{Fill: true},
-				Width: Sides[ImageWidth]{
-					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
-					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+			Rare: &Rare{
+				OffsetDistance: Px(0),
+				OffsetRotate:   OffsetRotation{Auto: true},
+				BorderImage:    Image{Slice: WholeSlice()},
+				BorderImageWidth: Sides[ImageWidth]{
+					Top: ImageWidth{Kind: WidthTimes, V: 1}, Right: ImageWidth{Kind: WidthTimes, V: 1},
+					Bottom: ImageWidth{Kind: WidthTimes, V: 1}, Left: ImageWidth{Kind: WidthTimes, V: 1},
 				},
-			},
-			MaskBorder: MaskBoxImage{
-				Width: Sides[ImageWidth]{
-					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
-					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+				MaskBoxImage: MaskBoxImage{
+					Image: Image{Fill: true},
+					Width: Sides[ImageWidth]{
+						Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+						Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+					},
+				},
+				MaskBorder: MaskBoxImage{
+					Width: Sides[ImageWidth]{
+						Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+						Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+					},
 				},
 			},
 		},
 	})
+	c.OwnRare()
 
 	return c
 }
@@ -1903,78 +1947,21 @@ type Look struct {
 	// BackgroundBlends are background-blend-mode's: how each layer mixes
 	// with the layers and the colour under it.
 	BackgroundBlends []BlendMode
-	// MaskImages are mask-image's layers, the first on top, and the other
-	// lists their longhands', read as the background's are (MaskLayer):
-	// the pictures whose alpha, or luminance, the element and all it holds
-	// show through (decision 0133).
-	MaskImages  []Image
-	MaskSizes   []BackgroundSize
-	MaskRepeats []BackgroundRepeat
-	// MaskPositionsX and MaskPositionsY are mask-position's longhands:
-	// each layer's offset along one axis, the other zero.
-	MaskPositionsX         []BackgroundPosition
-	MaskPositionsY         []BackgroundPosition
-	MaskOrigins, MaskClips []BackgroundBox
-	MaskModes              []MaskMode
-	MaskComposites         []MaskComposite
-	// MaskBoxImage is -webkit-mask-box-image: a picture cut in nine as a
-	// border image is, over the border box grown by its outset, whose
-	// alpha the element shows through with its mask's layers.
-	MaskBoxImage MaskBoxImage
-	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
-	// slice without fill by default, and MaskBorderLuminance its mode:
-	// computed and animated, not yet drawn.
-	MaskBorder          MaskBoxImage
-	MaskBorderLuminance bool
-	// ClipPath is clip-path: the shape the element and all it holds are
-	// painted and hit in (decision 0119).
-	ClipPath ClipPath
-	// BorderShape is border-shape: the shapes a border runs between, not
-	// drawn yet.
-	BorderShape BorderShape
-	// ShapeOutside is shape-outside: the shape a float's neighbours
-	// wrap round, in its margin box when Box is unset; none for an
-	// image. It is computed and animated, but lines still wrap round a
-	// float's margin box. ShapeMargin and ShapeImageThreshold are
-	// shape-margin and shape-image-threshold.
-	ShapeOutside        ClipPath
-	ShapeMargin         Length
-	ShapeImageThreshold float32
-	// OffsetPath, OffsetDistance, OffsetPosition, OffsetAnchor and
-	// OffsetRotate are Motion Path's offset-*: computed and animated,
-	// but the box is not yet moved along its path.
-	OffsetPath     OffsetPath
-	OffsetDistance Length
-	OffsetPosition OffsetPlace
-	OffsetAnchor   OffsetPlace
-	OffsetRotate   OffsetRotation
-	// Clip is clip, read on absolutely and fixed positioned boxes alone.
-	Clip ClipRect
+	// Rare is the rarely set look longhands, shared with the initial style
+	// until one is written (OwnRare).
+	*Rare
 	// ObjectFit and ObjectPosition place a replaced element's picture
 	// (an img's) in its content box.
 	ObjectFit      ObjectFit
 	ObjectPosition BackgroundPosition
-	// ObjectViewBox is object-view-box: the part of a replaced element's
-	// picture shown as its picture.
-	ObjectViewBox ObjectViewBox
-	BorderColor   Sides[color.Color]
-	BorderStyle   Sides[BorderStyle]
+	BorderColor    Sides[color.Color]
+	BorderStyle    Sides[BorderStyle]
 	// BorderHidden marks the sides whose border-style is hidden: none, and
 	// in a table of collapsed borders no border at all on that edge.
 	BorderHidden Sides[bool]
 	// BorderWidth is the computed border widths, which border-style none
 	// leaves as they are: what border-width: inherit takes.
 	BorderWidth Sides[float32]
-	BorderImage Image
-	// BorderImageRepeat is border-image-repeat across and down.
-	BorderImageRepeat [2]ImageRepeat
-	// BorderImageWidth is border-image-width: how thick the border image's
-	// edges are drawn, side by side.
-	BorderImageWidth Sides[ImageWidth]
-	// BorderImageOutset is border-image-outset: how far past the border box
-	// the border image is drawn, side by side, lengths or times the border's
-	// width.
-	BorderImageOutset Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
 	Radius Corners[Size[Length]]
 	// CornerShapes are corner-shape: each corner's superellipse exponent,
@@ -2076,6 +2063,75 @@ type Look struct {
 	// Chrome, fills nothing: the selected glyphs take its color.
 	SelectionStroke    TextStroke
 	HasSelectionStroke bool
+}
+
+// Rare is the look longhands few rules set, 4.6 KB of a look's 6.6: the
+// masks, the clip and shape paths, the border shape, the motion path,
+// the border image and the object view box. A style points at the
+// initial style's until a rule writes one of them (OwnRare), so the
+// elements of a page keep one copy between them; its fields read as a
+// Look's through the embedding.
+type Rare struct {
+	// MaskImages are mask-image's layers, the first on top, and the other
+	// lists their longhands', read as the background's are (MaskLayer):
+	// the pictures whose alpha, or luminance, the element and all it holds
+	// show through (decision 0133).
+	MaskImages  []Image
+	MaskSizes   []BackgroundSize
+	MaskRepeats []BackgroundRepeat
+	// MaskPositionsX and MaskPositionsY are mask-position's longhands:
+	// each layer's offset along one axis, the other zero.
+	MaskPositionsX         []BackgroundPosition
+	MaskPositionsY         []BackgroundPosition
+	MaskOrigins, MaskClips []BackgroundBox
+	MaskModes              []MaskMode
+	MaskComposites         []MaskComposite
+	// MaskBoxImage is -webkit-mask-box-image: a picture cut in nine as a
+	// border image is, over the border box grown by its outset, whose
+	// alpha the element shows through with its mask's layers.
+	MaskBoxImage MaskBoxImage
+	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
+	// slice without fill by default, and MaskBorderLuminance its mode:
+	// computed and animated, not yet drawn.
+	MaskBorder          MaskBoxImage
+	MaskBorderLuminance bool
+	// ClipPath is clip-path: the shape the element and all it holds are
+	// painted and hit in (decision 0119).
+	ClipPath ClipPath
+	// BorderShape is border-shape: the shapes a border runs between, not
+	// drawn yet.
+	BorderShape BorderShape
+	// ShapeOutside is shape-outside: the shape a float's neighbours
+	// wrap round, in its margin box when Box is unset; none for an
+	// image. It is computed and animated, but lines still wrap round a
+	// float's margin box. ShapeMargin and ShapeImageThreshold are
+	// shape-margin and shape-image-threshold.
+	ShapeOutside        ClipPath
+	ShapeMargin         Length
+	ShapeImageThreshold float32
+	// OffsetPath, OffsetDistance, OffsetPosition, OffsetAnchor and
+	// OffsetRotate are Motion Path's offset-*: computed and animated,
+	// but the box is not yet moved along its path.
+	OffsetPath     OffsetPath
+	OffsetDistance Length
+	OffsetPosition OffsetPlace
+	OffsetAnchor   OffsetPlace
+	OffsetRotate   OffsetRotation
+	// Clip is clip, read on absolutely and fixed positioned boxes alone.
+	Clip ClipRect
+	// ObjectViewBox is object-view-box: the part of a replaced element's
+	// picture shown as its picture.
+	ObjectViewBox ObjectViewBox
+	BorderImage   Image
+	// BorderImageRepeat is border-image-repeat across and down.
+	BorderImageRepeat [2]ImageRepeat
+	// BorderImageWidth is border-image-width: how thick the border image's
+	// edges are drawn, side by side.
+	BorderImageWidth Sides[ImageWidth]
+	// BorderImageOutset is border-image-outset: how far past the border box
+	// the border image is drawn, side by side, lengths or times the border's
+	// width.
+	BorderImageOutset Sides[ImageWidth]
 }
 
 type TransformKind uint8

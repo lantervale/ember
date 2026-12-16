@@ -269,44 +269,13 @@ func (l *Look) equal(o *Look) bool {
 		sameSlice(l.BackgroundOrigins, o.BackgroundOrigins) &&
 		sameSlice(l.BackgroundClips, o.BackgroundClips) &&
 		sameSlice(l.BackgroundBlends, o.BackgroundBlends) &&
-		sameSliceFunc(l.MaskImages, o.MaskImages, (*Image).equal) &&
-		sameSlice(l.MaskSizes, o.MaskSizes) &&
-		sameSlice(l.MaskRepeats, o.MaskRepeats) &&
-		sameSlice(l.MaskPositionsX, o.MaskPositionsX) &&
-		sameSlice(l.MaskPositionsY, o.MaskPositionsY) &&
-		sameSlice(l.MaskOrigins, o.MaskOrigins) &&
-		sameSlice(l.MaskClips, o.MaskClips) &&
-		sameSlice(l.MaskModes, o.MaskModes) &&
-		sameSlice(l.MaskComposites, o.MaskComposites) &&
-		l.MaskBoxImage.Image.equal(&o.MaskBoxImage.Image) &&
-		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
-		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
-		l.MaskBorder.Image.equal(&o.MaskBorder.Image) &&
-		l.MaskBorder.Width == o.MaskBorder.Width && l.MaskBorder.Outset == o.MaskBorder.Outset &&
-		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
-		l.MaskBorderLuminance == o.MaskBorderLuminance &&
-		l.ClipPath.Equal(&o.ClipPath) &&
-		l.BorderShape.Equal(&o.BorderShape) &&
-		l.ShapeOutside.Equal(&o.ShapeOutside) &&
-		l.ShapeMargin == o.ShapeMargin &&
-		l.ShapeImageThreshold == o.ShapeImageThreshold &&
-		l.OffsetPath.Equal(&o.OffsetPath) &&
-		l.OffsetDistance == o.OffsetDistance &&
-		l.OffsetPosition == o.OffsetPosition &&
-		l.OffsetAnchor == o.OffsetAnchor &&
-		l.OffsetRotate == o.OffsetRotate &&
-		l.Clip == o.Clip &&
+		l.Rare.equal(o.Rare) &&
 		l.ObjectFit == o.ObjectFit &&
 		l.ObjectPosition == o.ObjectPosition &&
-		l.ObjectViewBox == o.ObjectViewBox &&
 		l.BorderColor == o.BorderColor &&
 		l.BorderStyle == o.BorderStyle &&
 		l.BorderHidden == o.BorderHidden &&
 		l.BorderWidth == o.BorderWidth &&
-		l.BorderImage.equal(&o.BorderImage) &&
-		l.BorderImageRepeat == o.BorderImageRepeat &&
-		l.BorderImageWidth == o.BorderImageWidth &&
-		l.BorderImageOutset == o.BorderImageOutset &&
 		l.Radius == o.Radius &&
 		l.CornerShapes == o.CornerShapes &&
 		sameSlice(l.Shadows, o.Shadows) &&
@@ -347,6 +316,56 @@ func (l *Look) equal(o *Look) bool {
 		sameSlice(l.Animations, o.Animations) &&
 		l.TextDecoration == o.TextDecoration &&
 		l.highlightsEqual(o)
+}
+
+// equal compares two rare looks, the shared one first by its pointer.
+func (l *Rare) equal(o *Rare) bool {
+	if l == o {
+		return true
+	}
+	return l.masksEqual(o) && l.shapesEqual(o)
+}
+
+// masksEqual compares the mask layers, the mask box images and the
+// border image.
+func (l *Rare) masksEqual(o *Rare) bool {
+	return sameSliceFunc(l.MaskImages, o.MaskImages, (*Image).equal) &&
+		sameSlice(l.MaskSizes, o.MaskSizes) &&
+		sameSlice(l.MaskRepeats, o.MaskRepeats) &&
+		sameSlice(l.MaskPositionsX, o.MaskPositionsX) &&
+		sameSlice(l.MaskPositionsY, o.MaskPositionsY) &&
+		sameSlice(l.MaskOrigins, o.MaskOrigins) &&
+		sameSlice(l.MaskClips, o.MaskClips) &&
+		sameSlice(l.MaskModes, o.MaskModes) &&
+		sameSlice(l.MaskComposites, o.MaskComposites) &&
+		l.MaskBoxImage.Image.equal(&o.MaskBoxImage.Image) &&
+		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
+		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
+		l.MaskBorder.Image.equal(&o.MaskBorder.Image) &&
+		l.MaskBorder.Width == o.MaskBorder.Width && l.MaskBorder.Outset == o.MaskBorder.Outset &&
+		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
+		l.MaskBorderLuminance == o.MaskBorderLuminance &&
+		l.BorderImage.equal(&o.BorderImage) &&
+		l.BorderImageRepeat == o.BorderImageRepeat &&
+		l.BorderImageWidth == o.BorderImageWidth &&
+		l.BorderImageOutset == o.BorderImageOutset
+}
+
+// shapesEqual compares the clip and shape paths, the border shape, the
+// motion path, the clip and the object view box.
+func (l *Rare) shapesEqual(o *Rare) bool {
+	return l.ClipPath.Equal(&o.ClipPath) &&
+		l.BorderShape.Equal(&o.BorderShape) &&
+		l.ShapeOutside.Equal(&o.ShapeOutside) &&
+		l.ShapeMargin == o.ShapeMargin &&
+		l.ShapeImageThreshold == o.ShapeImageThreshold &&
+		l.OffsetPath.Equal(&o.OffsetPath) &&
+		l.OffsetDistance == o.OffsetDistance &&
+		l.OffsetPosition == o.OffsetPosition &&
+		l.OffsetAnchor == o.OffsetAnchor &&
+		l.OffsetRotate == o.OffsetRotate &&
+		l.Clip == o.Clip &&
+		l.ObjectViewBox == o.ObjectViewBox
 }
 
 // highlightsEqual compares the ::placeholder and ::selection fields.
