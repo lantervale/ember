@@ -4,6 +4,8 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+
+	"github.com/lantervale/ember/color"
 )
 
 // Equal reports whether s and o are the same style, each group by its
@@ -140,6 +142,12 @@ func (f Font) Equal(o Font) bool {
 		f.Italic == o.Italic && f.Slant == o.Slant && f.Stretch == o.Stretch && f.Synthesis == o.Synthesis &&
 		f.Caps == o.Caps && f.Features == o.Features && sameSlice(f.Variations, o.Variations) &&
 		f.Palette == o.Palette && f.Lang == o.Lang
+}
+
+// Equal reports whether t and o are the same text group, by pointer
+// first.
+func (t *Text) Equal(o *Text) bool {
+	return t == o || t.equal(o)
 }
 
 //nolint:cyclop,gocyclo // one comparison a field
@@ -408,4 +416,57 @@ func sameMap[V comparable](a, b map[string]V) bool {
 		return false
 	}
 	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.Equal(a, b)
+}
+
+// LayoutEqual reports whether s and o are equal in what layout reads:
+// not in colours, backgrounds, borders' looks, shadows or opacity, which
+// paint reads through Shown. Transforms are read by both: their own
+// values grow a scroller's overflow, and their animations repaint. So is
+// image-orientation: none swaps a turned picture's sides, and
+// object-view-box is a picture's natural size. The groups are compared
+// by pointer first.
+func (s *Computed) LayoutEqual(o *Computed) bool {
+	if s == o {
+		return true
+	}
+	if s == nil || o == nil {
+		return false
+	}
+	return (s.Box == o.Box || s.Box.equal(o.Box)) &&
+		(s.Flex == o.Flex || *s.Flex == *o.Flex) &&
+		(s.Grid == o.Grid || s.Grid.equal(o.Grid)) &&
+		(s.Text == o.Text || s.Text.layoutEqual(o.Text)) &&
+		(s.Look == o.Look || s.Look.layoutEqual(o.Look))
+}
+
+// layoutEqual is equal but for the fields paint alone reads.
+func (t *Text) layoutEqual(o *Text) bool {
+	a, b := *t, *o
+	a.withoutPaint()
+	b.withoutPaint()
+
+	return a.equal(&b)
+}
+
+// withoutPaint zeroes the fields of the group paint alone reads.
+func (t *Text) withoutPaint() {
+	var zero color.Color
+	t.Color, t.AccentColor, t.CaretColor, t.EmphasisColor = zero, zero, zero, zero
+	t.AccentAuto, t.CaretAuto = false, false
+	t.TextStroke, t.TextFill, t.TextFilled = TextStroke{}, zero, false
+	t.TextShadows, t.Decorations = nil, nil
+	t.ColorScheme, t.Dark = 0, false
+	t.Visible, t.Collapse, t.PointerNone, t.AppRegion, t.Cursor, t.UserSelect = false, false, false, 0, "", 0
+	t.ImageRendering, t.ScrollbarColored, t.ScrollbarThumb, t.ScrollbarTrack = 0, false, zero, zero
+}
+
+// layoutEqual is equal on the fields layout reads of the group: the
+// transforms and object-view-box.
+func (l *Look) layoutEqual(o *Look) bool {
+	return sameSlice(l.Transform, o.Transform) &&
+		l.TransformOrigin == o.TransformOrigin &&
+		l.Translate == o.Translate &&
+		l.Rotate == o.Rotate &&
+		l.Scale == o.Scale &&
+		l.ObjectViewBox == o.ObjectViewBox
 }
