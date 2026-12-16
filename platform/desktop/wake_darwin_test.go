@@ -24,10 +24,10 @@ func TestAMenuItemChosenWakesTheLoop(t *testing.T) {
 	count := woken(t)
 
 	feignChosen(999)
+	tag := takeChosenTag()
 
 	assert.Equal(t, int32(1), count.Load(), "an Edit item's key equivalent waits for no other event")
-	for tag := takeChosenTag(); tag >= 0; tag = takeChosenTag() {
-	}
+	assert.Equal(t, 999, tag)
 }
 
 func TestATrayItemChosenWakesTheLoop(t *testing.T) {
