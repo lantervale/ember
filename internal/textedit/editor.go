@@ -5,6 +5,7 @@
 package textedit
 
 import (
+	"github.com/lantervale/ember/internal/keytrace"
 	"slices"
 	"strings"
 	"unicode"
@@ -203,6 +204,13 @@ func (e *Editor) save() {
 // (nil for one line) and through clip for copy, cut and paste. It reports
 // whether the text changed.
 func (e *Editor) Do(a Action, extend bool, l Layout, clip Clipboard) bool {
+	changed := e.do(a, extend, l, clip)
+	keytrace.Printf("textedit: action %d extend %t changed %t", a, extend, changed)
+
+	return changed
+}
+
+func (e *Editor) do(a Action, extend bool, l Layout, clip Clipboard) bool {
 	if l == nil {
 		l = oneLine{e}
 	}

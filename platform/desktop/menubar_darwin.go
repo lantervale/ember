@@ -14,6 +14,26 @@ static long emberChosenTags[64];
 static int emberChosenCount;
 
 extern void emberWakeLoop(void);
+extern void emberTraceKey(char *line);
+
+// emberTracef traces a line of the key's way, under EMBER_TRACE_KEYS.
+static void emberTracef(NSString *line) {
+	emberTraceKey((char *)[line UTF8String]);
+}
+
+// emberWatchKeys traces every keyDown AppKit dispatches, before the menu
+// or GLFW sees it.
+static void emberWatchKeys(void) {
+	@autoreleasepool {
+		[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged
+			handler:^NSEvent *(NSEvent *e) {
+				NSString *kind = e.type == NSEventTypeKeyDown ? @"keyDown" : e.type == NSEventTypeKeyUp ? @"keyUp" : @"flags";
+				NSString *chars = e.type == NSEventTypeFlagsChanged ? @"" : e.charactersIgnoringModifiers;
+				emberTracef([NSString stringWithFormat:@"appkit: %@ keyCode %d chars %@ modifiers %#lx", kind, e.keyCode, chars, (unsigned long)e.modifierFlags]);
+				return e;
+			}];
+	}
+}
 
 @interface EmberMenuTarget : NSObject
 - (void)emberChosen:(NSMenuItem *)sender;
@@ -21,6 +41,7 @@ extern void emberWakeLoop(void);
 
 @implementation EmberMenuTarget
 - (void)emberChosen:(NSMenuItem *)sender {
+	emberTracef([NSString stringWithFormat:@"menu: item %@ chosen (tag %ld)", [sender title], (long)[sender tag]]);
 	if (emberChosenCount < 64) {
 		emberChosenTags[emberChosenCount++] = [sender tag];
 	}
@@ -137,6 +158,7 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/platform/menu"
@@ -167,6 +189,9 @@ func menusBeforeInit() {
 // icon in the Dock.
 func menusAfterInit() {
 	C.emberRegularApp()
+	if keytrace.On() {
+		C.emberWatchKeys()
+	}
 }
 
 // feignChosen chooses the item of tag as AppKit does when its key
@@ -192,6 +217,7 @@ func (d *driver) showMenus() {
 		bar.build(program)
 	}
 	for tag := takeChosenTag(); tag >= 0; tag = takeChosenTag() {
+		keytrace.Printf("loop: takes menu tag %d", tag)
 		bar.choose(tag, front)
 	}
 }
@@ -309,6 +335,7 @@ var modifierKeys = []struct {
 // hand: pressed again it would be let go at once, and the key would show
 // without it.
 func press(in *input.State, chord menu.Chord) {
+	keytrace.Printf("menu: presses %s mods %#x into the input", chord.Key, int(chord.Mods))
 	var held []input.Key
 	for _, m := range modifierKeys {
 		if chord.Mods&m.mod != 0 && !in.Down(m.key) {

@@ -2,7 +2,11 @@ package desktop
 
 import "C"
 
-import "github.com/go-gl/glfw/v3.3/glfw"
+import (
+	"github.com/go-gl/glfw/v3.3/glfw"
+
+	"github.com/lantervale/ember/internal/keytrace"
+)
 
 // wakeLoop wakes the loop out of its sleep. What AppKit hands the program
 // off the loop's own events, a menu item chosen, a panel answered, a
@@ -16,3 +20,6 @@ var wakeLoop = glfw.PostEmptyEvent
 
 //export emberWakeLoop
 func emberWakeLoop() { wakeLoop() }
+
+//export emberTraceKey
+func emberTraceKey(line *C.char) { keytrace.Printf("%s", C.GoString(line)) }
