@@ -13,6 +13,8 @@ package desktop
 static long emberChosenTags[64];
 static int emberChosenCount;
 
+extern void emberWakeLoop(void);
+
 @interface EmberMenuTarget : NSObject
 - (void)emberChosen:(NSMenuItem *)sender;
 @end
@@ -22,10 +24,23 @@ static int emberChosenCount;
 	if (emberChosenCount < 64) {
 		emberChosenTags[emberChosenCount++] = [sender tag];
 	}
+	emberWakeLoop();
 }
 @end
 
 static EmberMenuTarget *emberTarget;
+
+// emberFeignChosen chooses the item of tag as AppKit does, for a test.
+static void emberFeignChosen(long tag) {
+	@autoreleasepool {
+		EmberMenuTarget *target = [[EmberMenuTarget alloc] init];
+		NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
+		[it setTag:tag];
+		[target emberChosen:it];
+		[it release];
+		[target release];
+	}
+}
 
 static void *emberMenuNew(const char *title) {
 	@autoreleasepool {
@@ -154,6 +169,13 @@ func menusAfterInit() {
 	C.emberRegularApp()
 }
 
+// feignChosen chooses the item of tag as AppKit does when its key
+// equivalent is pressed or it is clicked.
+func feignChosen(tag int) { C.emberFeignChosen(C.long(tag)) }
+
+// takeChosenTag is the first tag chosen and not taken yet, -1 for none.
+func takeChosenTag() int { return int(C.emberTakeChosen()) }
+
 // showMenus shows the menus of the window in front, else the primary's,
 // in the menu bar, building it again when they changed, then runs what
 // was chosen there since the last frame. A hidden run leaves the bar be.
@@ -169,8 +191,8 @@ func (d *driver) showMenus() {
 	if !bar.built || program != bar.shown || program != nil && program.Version() != bar.version {
 		bar.build(program)
 	}
-	for tag := C.emberTakeChosen(); tag >= 0; tag = C.emberTakeChosen() {
-		bar.choose(int(tag), front)
+	for tag := takeChosenTag(); tag >= 0; tag = takeChosenTag() {
+		bar.choose(tag, front)
 	}
 }
 
