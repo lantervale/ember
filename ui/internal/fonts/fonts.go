@@ -95,6 +95,8 @@ type Set struct {
 	ids         []byte
 	// counted counts the glyphs measures count, each its own part's (Carets).
 	counted int
+	// advances are the texts measured lately, kept across layouts.
+	advances advances
 	// uprights are the clusters set upright in vertical lines so far.
 	uprights map[uprightKey]uprightSet
 	// scale is device pixels per point, 0 for 1.
@@ -145,6 +147,7 @@ func (s *Set) Add(family string, weight int, italic bool, ttf []byte) error {
 	}
 	s.faces = append(s.faces,
 		&Face{Family: family, Weight: weight, Italic: italic, TTF: ttf, font: f, upem: float32(f.UnitsPerEm())})
+	s.advances.forget()
 	return nil
 }
 
@@ -205,7 +208,10 @@ func (g Generics) own(name string) []string {
 
 // SetGenerics has the set draw the generic families and the initial one
 // with g's families, where it has them.
-func (s *Set) SetGenerics(g Generics) { s.generics = g }
+func (s *Set) SetGenerics(g Generics) {
+	s.generics = g
+	s.advances.forget()
+}
 
 // genericFace is the family drawing name when it is a generic family, in
 // any case, without allocating: Face runs for every text run every frame.
@@ -404,6 +410,22 @@ func (s *Set) advanceIn(f style.Font, text, before, after string, own part) floa
 	if !shape.JoinsAcross(before, after) {
 		before, after = "", ""
 	}
+	key := s.advances.keyOf(f, text, before, after, own)
+	if m, ok := s.advances.get(key); ok {
+		s.counted += m.counted
+		return m.width
+	}
+
+	counted := s.counted
+	w := s.measureIn(f, text, before, after, own)
+	s.advances.put(key, measured{width: w, counted: s.counted - counted})
+
+	return w
+}
+
+// measureIn shapes text between before and after and sums the advances
+// of the glyphs own has: advanceIn, when the text was not measured lately.
+func (s *Set) measureIn(f style.Font, text, before, after string, own part) float32 {
 	f = s.Caps(f, text)
 	if runs := f.SmallCaps(text); runs != nil {
 		var w float32
@@ -436,7 +458,10 @@ func (s *Set) advanceIn(f style.Font, text, before, after string, own part) floa
 
 // SetEmoji has Advance measure each grapheme cluster has reports, and
 // twod draws as an emoji picture, one em wide, as twod does.
-func (s *Set) SetEmoji(has func(cluster string) bool) { s.emoji = has }
+func (s *Set) SetEmoji(has func(cluster string) bool) {
+	s.emoji = has
+	s.advances.forget()
+}
 
 // drawsASCII reports whether c draws every printable ASCII character
 // itself, so that no ASCII text needs a fallback.
