@@ -75,6 +75,9 @@
 //	EMBER_TRACE_INPUT=1     print every key event the windows receive
 //	EMBER_TRACE_WAKES=1     print what asked for each frame of a window
 //	                        drawing on demand: an event, a request, input
+//	EMBER_TRACE_KEYS=1      print each stage a key goes through, to the
+//	                        millisecond: AppKit, the menu, GLFW, the loop,
+//	                        the focused field and its editing action
 //
 // A capture or a hidden run reads no real keyboard, mouse, trackpad or
 // controller, and rumbles none: only its scripts play, so it gives the
