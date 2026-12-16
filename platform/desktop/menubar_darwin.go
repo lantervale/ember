@@ -282,11 +282,14 @@ var modifierKeys = []struct {
 }
 
 // press presses chord into in and lets it go, as the keys typed would: the
-// input shows the press one frame and the release the next.
+// input shows the press one frame and the release the next. A modifier
+// the hand already holds, as it does for a key equivalent, is left to the
+// hand: pressed again it would be let go at once, and the key would show
+// without it.
 func press(in *input.State, chord menu.Chord) {
 	var held []input.Key
 	for _, m := range modifierKeys {
-		if chord.Mods&m.mod != 0 {
+		if chord.Mods&m.mod != 0 && !in.Down(m.key) {
 			held = append(held, m.key)
 		}
 	}
