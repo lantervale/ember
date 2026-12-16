@@ -76,8 +76,11 @@ const (
 // repaintReason is why this frame must be painted, "" when only the clock
 // moved: nothing css or layout saw changed, no transition started or
 // stopped, those running moved only what the last paint drew apart, no
-// input arrived and the canvas is the same size and scale. The last frame
-// is then replayed, its live parts drawn again on top or in their gaps.
+// input arrived but a pointer move, and the canvas is the same size and
+// scale. The last frame is then replayed, its live parts drawn again on
+// top or in their gaps. A pointer move alone repaints nothing: where it
+// changed a hover, a cursor or a scroll, that change marked the Document
+// changed.
 func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool) string {
 	switch {
 	case !d.replay.recorded:
@@ -86,12 +89,33 @@ func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool)
 		return repaintChanged
 	case animating != d.replay.animating, animating && !d.movesApart():
 		return repaintTransition
-	case c.Input() != nil && inputfeed.Of(c.Input()).Changed():
+	case inputArrived(c):
 		return repaintInput
 	case size != d.replay.size || d.fonts.Scale() != d.replay.scale:
 		return repaintSize
 	}
 	return ""
+}
+
+// inputArrived reports whether input the paint may show arrived this
+// frame: anything but a pointer move alone, a drag among them, which
+// moves what it holds (a slider's thumb, a field's selection).
+func inputArrived(c *twod.Canvas) bool {
+	in := c.Input()
+	if in == nil {
+		return false
+	}
+	feed := inputfeed.Of(in)
+	if !feed.Changed() {
+		return false
+	}
+
+	return !feed.OnlyPointerMoved() || dragging(in)
+}
+
+// dragging reports a mouse button held.
+func dragging(in *input.State) bool {
+	return in.Down(input.MouseLeft) || in.Down(input.MouseRight) || in.Down(input.MouseMiddle)
 }
 
 // movesApart reports whether what moved this frame is only what elements

@@ -55,7 +55,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0049 | [UI is modern HTML elements and a CSS subset, written from Go](0049-ui-is-modern-html-elements-and-a-css-subset-written-from-go.md) | api |
 | 0050 | [The renderer encodes with the exact sRGB curve and blends encoded](0050-the-renderer-encodes-with-the-exact-srgb-curve-and-blends-encoded.md) | rendering |
 | 0051 | [uiv2 replays its last frame when nothing changed](0051-uiv2-replays-its-last-frame-when-nothing-changed.md) | rendering |
-| 0052 | [uiv2 paints live parts over a replayed frame](0052-uiv2-paints-live-parts-over-a-replayed-frame.md) | rendering |
+| 0052 | [uiv2 paints live parts over a replayed frame](0052-uiv2-paints-live-parts-over-a-replayed-frame.md) (superseded by 0286) | rendering |
 | 0053 | [A modal owns its window's input; owners stack](0053-a-modal-owns-its-windows-input.md) | core |
 | 0054 | [ember runs in the browser through WebAssembly and WebGPU](0054-ember-runs-in-the-browser-through-webassembly-and-webgpu.md) | rendering |
 | 0055 | [A UI layer covers what it is drawn over, for the pointer](0055-a-ui-layer-covers-what-it-is-drawn-over.md) | core |
@@ -168,7 +168,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0163 | [Scrolls snap and glide as Chrome's strategies, on the Document's clock](0163-scrolls-snap-and-glide-as-chromes-strategies-on-the-documents-clock.md) | api |
 | 0164 | [Indic, Khmer, Myanmar and USE scripts are shaped by HarfBuzz's syllabic shapers](0164-indic-khmer-myanmar-and-use-scripts-are-shaped-by-harfbuzzs-syllabic-shapers.md) | rendering |
 | 0165 | [A filter element runs on the GPU over an element's picture, and a drop cap is a trimmed float](0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md) | rendering |
-| 0166 | [A page replays round its covered live parts, and a framed list shows over the window](0166-a-page-replays-round-its-covered-live-parts-and-a-framed-list-shows-over-the-window.md) | rendering |
+| 0166 | [A page replays round its covered live parts, and a framed list shows over the window](0166-a-page-replays-round-its-covered-live-parts-and-a-framed-list-shows-over-the-window.md) (superseded by 0286) | rendering |
 | 0167 | [Pictures load, play and choose again when a desktop Chrome does](0167-pictures-load-play-and-choose-again-when-a-desktop-chrome-does.md) | assets |
 | 0168 | [Nested rules and @scope rules are read as flat rules of the sheet](0168-nested-rules-and-scope-rules-are-read-as-flat-rules-of-the-sheet.md) | api |
 | 0169 | [The user's scrolls glide on Chrome's curves, and two-axis snaps land where both areas show](0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md) | api |
@@ -255,8 +255,13 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0280 | [A picture is decoded at the size it is shown at](0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md) | rendering |
 | 0281 | [A Document names the faces of the generic families](0281-a-document-names-the-faces-of-the-generic-families.md) | api |
 | 0282 | [A ruby is a line of columns, each an annotation on its base](0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md) | rendering |
-| 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) | rendering |
+| 0283 | [A page replays round an element whose painted values move](0283-a-page-replays-round-an-element-whose-painted-values-move.md) (superseded by 0286) | rendering |
 | 0284 | [A page drawing pictures replays its passes](0284-a-page-drawing-pictures-replays-its-passes.md) | rendering |
+| 0285 | [A computed style is shared groups, and only what rules set is applied](0285-a-computed-style-is-shared-groups-and-only-what-rules-set-is-applied.md) | api |
+| 0286 | [Paint keeps what it drew in chunks the GPU holds](0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md) | rendering |
+| 0287 | [A window on demand sleeps until something asks for a frame](0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md) | core |
+| 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
+| 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
 | 0290 | [A :has() above the subject restyles its subjects](0290-a-has-above-the-subject-restyles-its-subjects.md) | api |
 
 ## Writing one

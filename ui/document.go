@@ -86,6 +86,10 @@ type Document struct {
 	// are those on their way.
 	fetch    ImageFetcher
 	fetching fetches
+	// asker asks the window for the frames the Document needs; drewKept
+	// is whether the last Draw drew what the one before drew, whole.
+	asker    frameAsker
+	drewKept bool
 	// fullSize decodes pictures whole (FullSizePictures); pictures are
 	// those of pixels decoded at the size they are shown at, by address.
 	fullSize bool
@@ -328,7 +332,12 @@ func later(load func(d *Document)) DocumentOption {
 // SheetOption says more of a stylesheet given to CSS.
 type SheetOption func(*sheetSource)
 
-type sheetSource struct{ from, media, encoding string }
+type sheetSource struct {
+	from, media, encoding string
+	// browser is whether a prepared sheet is read as a browser reads
+	// one (AsBrowser).
+	browser bool
+}
 
 // From gives a sheet the address it was fetched from, as a browser
 // knows a linked sheet's: a url() in it is then resolved from that
@@ -364,12 +373,12 @@ func CSS(text string, opts ...SheetOption) DocumentOption {
 		if src.from != "" {
 			parse = append(parse, css.From(src.from))
 		}
-		s, warns := css.Parse("style", text, d.parsing(parse...)...)
+		s, warns := css.Parse(sheetName, text, d.parsing(parse...)...)
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
 		d.addFontFaces(s.FontFaces(), nil)
-		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: "style", from: src.from,
+		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: sheetName, from: src.from,
 			media: src.media, encoding: src.encoding})
 		d.resheet = true
 	})
@@ -735,6 +744,10 @@ func (d *Document) Draw(c *twod.Canvas) {
 	})
 	d.fitPictures()
 	d.remember()
+	if d.drewKept {
+		d.keptWhole(c)
+	}
+	d.askFrames(c)
 }
 
 // window takes the scale, the focus and the selection colours of the
@@ -752,6 +765,7 @@ func (d *Document) window(c *twod.Canvas) {
 }
 
 func (d *Document) draw(c *twod.Canvas) {
+	d.drewKept = false
 	d.window(c)
 	animating := d.tick(c)
 	if (animating || d.replay.animating) && d.tree != nil {
@@ -778,27 +792,9 @@ func (d *Document) draw(c *twod.Canvas) {
 	live := &d.replay.live
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
-	switch {
-	case why != "":
-	case live.Any() && d.replay.inPlace && d.replayAround(c):
-		count(c, replayedAround)
-		d.replay.replayedLast = true
+	why, kept := d.replayed(c, why, invalidated)
+	if kept {
 		return
-	case live.Any() && d.replay.inPlace && live.Timed():
-		why = repaintLive
-	case live.Any() && d.replay.inPlace && invalidated:
-		why = repaintCanvas
-	case c.Replay(&d.replay.last):
-		if live.Any() && !d.replay.inPlace {
-			d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
-			count(c, replayedLive)
-		} else {
-			count(c, replayed)
-		}
-		d.replay.replayedLast = true
-		return
-	default:
-		why = repaintRefused
 	}
 	count(c, why)
 	m := c.Mark()
@@ -813,6 +809,77 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.replay.inPlace = live.Covered()
 	d.replay.replayedLast = false
 	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
+}
+
+// liveKept reports whether the live parts drawn again over this frame's
+// replay changed nothing: none moves with the clock, and the iframes
+// among them hold Documents that kept their frames.
+func (d *Document) liveKept() bool {
+	blink, move := d.replay.live.NeedsFrames()
+	if blink || move || d.replay.animating {
+		return false
+	}
+	for _, n := range d.frames {
+		child := frameOf(n)
+		if child == nil || !child.drewKept {
+			return false
+		}
+	}
+
+	return true
+}
+
+// keptWhole tells the window the Document drew what it drew the frame
+// before, whole (platform.Window.FrameKept), when it is the window's
+// own: a Document in an iframe is its parent's drawing, and tells it
+// through drewKept.
+func (d *Document) keptWhole(c *twod.Canvas) {
+	if d.framed != nil {
+		return
+	}
+	if win := c.Window(); win != nil {
+		win.DrewKept()
+	}
+}
+
+// replayed replays the last frame's recording when why says nothing asks
+// for a paint, its live parts drawn again on top or in their gaps, and
+// reports whether it did; otherwise why the frame paints. A replay that
+// changed nothing is a frame kept (drewKept).
+func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (string, bool) {
+	live := &d.replay.live
+	switch {
+	case why != "":
+		return why, false
+	case live.Any() && d.replay.inPlace && d.replayAround(c):
+		count(c, replayedAround)
+		d.drewKept = d.liveKept()
+		d.replay.replayedLast = true
+		return "", true
+	case live.Any() && d.replay.inPlace && live.Timed():
+		return repaintLive, false
+	case live.Any() && d.replay.inPlace && invalidated:
+		return repaintCanvas, false
+	case c.Replay(&d.replay.last):
+		d.replayedWhole(c, live)
+		return "", true
+	}
+
+	return repaintRefused, false
+}
+
+// replayedWhole notes a frame replayed whole, its live parts drawn again
+// on top when they were kept apart.
+func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet) {
+	if live.Any() && !d.replay.inPlace {
+		d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
+		count(c, replayedLive)
+		d.drewKept = d.liveKept()
+	} else {
+		count(c, replayed)
+		d.drewKept = true
+	}
+	d.replay.replayedLast = true
 }
 
 // paintBegins counts a paint, which settles the Document and notes the

@@ -109,7 +109,7 @@ func (fl rangeFlow) style(st *style.Computed) *style.Computed {
 	if !fl.vertical || st == nil {
 		return st
 	}
-	t := *st
+	t := st.Clone()
 	t.Size.Width, t.Size.Height = st.Size.Height, st.Size.Width
 	t.MinSize.Width, t.MinSize.Height = st.MinSize.Height, st.MinSize.Width
 	m, pd, b := st.Margin, st.Padding, st.Border
@@ -119,7 +119,7 @@ func (fl rangeFlow) style(st *style.Computed) *style.Computed {
 	t.Margin = style.Sides[style.Length]{Top: m.Left, Right: m.Bottom, Bottom: m.Right, Left: m.Top}
 	t.Padding = style.Sides[style.Length]{Top: pd.Left, Right: pd.Bottom, Bottom: pd.Right, Left: pd.Top}
 	t.Border = style.Sides[float32]{Top: b.Left, Right: b.Bottom, Bottom: b.Right, Left: b.Top}
-	return &t
+	return t
 }
 
 // rangeLayout is where a range of appearance none lays its parts.

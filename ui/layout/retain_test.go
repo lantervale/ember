@@ -35,9 +35,9 @@ func page() (*dom.Node, []*dom.Node) {
 // restyle changes e's style as css does: a new value, e flagged DirtyLayout and its
 // ancestors DirtyDescendant.
 func restyle(e *dom.Node, edit func(*style.Computed)) {
-	st := *dom.Data(e).Style
-	edit(&st)
-	dom.Data(e).Style = &st
+	st := dom.Data(e).Style.Clone()
+	edit(st)
+	dom.Data(e).Style = st
 	dom.Data(e).Dirty |= dom.DirtyLayout
 	for p := e.Parent(); p != nil; p = p.Parent() {
 		dom.Data(p).Dirty |= dom.DirtyDescendant

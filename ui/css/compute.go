@@ -32,7 +32,7 @@ var (
 // outline-width is medium whatever outline-style says, as in Chrome,
 // corners are 0, the transform and object origins are percentages, and
 // the gap rules' insets 0px.
-func initialStyle() style.Computed {
+func initialStyle() *style.Computed {
 	c := style.Initial()
 	c.Border = style.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}
 	c.BorderWidth = c.Border
@@ -164,7 +164,7 @@ type restyler struct {
 	computed *int
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
-	la, lb style.Computed
+	la, lb *style.Computed
 	// spare is a style worked out and dropped, equal to the one its
 	// element kept, which nothing holds: the next one worked out is
 	// written over it (blank).
@@ -172,7 +172,7 @@ type restyler struct {
 	// ps is where the style of a pseudo-element that colours its
 	// element's box (::placeholder, ::selection, ::backdrop) is worked
 	// out, read, then dropped.
-	ps style.Computed
+	ps *style.Computed
 	// ctxs are the contexts compute works elements out in, kept from one
 	// element to the next, the first depth of them in use.
 	ctxs  []*ctx
@@ -464,27 +464,25 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // image-orientation: none swaps a turned picture's sides, and
 // object-view-box is a picture's natural size.
 func (r *restyler) layoutChanged(a, b *style.Computed) bool {
-	r.la, r.lb = *a, *b
-	paintOnly(&r.la)
-	paintOnly(&r.lb)
-	return !r.la.Equal(&r.lb)
+	style.Set(&r.la, a)
+	style.Set(&r.lb, b)
+	paintOnly(r.la)
+	paintOnly(r.lb)
+	return !r.la.Equal(r.lb)
 }
 
 func paintOnly(c *style.Computed) {
-	c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale, ImageOrientation: c.ImageOrientation, ObjectViewBox: c.ObjectViewBox}
+	*c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
+		Rotate: c.Rotate, Scale: c.Scale, ObjectViewBox: c.ObjectViewBox}
 	var zero color.Color
-	c.Color, c.PlaceholderColor, c.SelectionColor, c.AccentColor, c.CaretColor = zero, zero, zero, zero, zero
-	c.HasPlaceholder, c.HasSelection, c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false, false, false
-	c.SelectionText, c.HasSelectionText, c.UserSelect = zero, false, 0
-	c.SelectionShadows, c.HasSelectionShadows = nil, false
-	c.SelectionDecoration, c.HasSelectionDecoration = style.TextDecoration{}, false
-	c.SelectionStroke, c.HasSelectionStroke = style.TextStroke{}, false
+	c.Color, c.AccentColor, c.CaretColor, c.EmphasisColor = zero, zero, zero, zero
+	c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false
 	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
 	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted = nil, 0, nil, nil
-	c.TextDecoration, c.Decorations = style.TextDecoration{}, nil
-	c.EmphasisColor = zero
+	c.Decorations = nil
 	c.ColorScheme, c.Dark = 0, false
+	c.Visible, c.Collapse, c.PointerNone, c.AppRegion, c.Cursor, c.UserSelect = false, false, false, 0, "", 0
+	c.ImageRendering, c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack = 0, false, zero, zero
 }
 
 // inheritedChanged reports whether a and b differ in what an element's
@@ -495,21 +493,24 @@ func (r *restyler) inheritedChanged(a, b *style.Computed) bool {
 	if explicitInherit(r.sheets) {
 		return true
 	}
-	r.la, r.lb = style.Computed{Vars: a.Vars, Tainted: a.Tainted}, style.Computed{Vars: b.Vars, Tainted: b.Tainted}
+	style.Reset(&r.la)
+	style.Reset(&r.lb)
+	r.la.Vars, r.la.Tainted = a.Vars, a.Tainted
+	r.lb.Vars, r.lb.Tainted = b.Vars, b.Tainted
 	r.la.Decorations, r.lb.Decorations = a.Decorations, b.Decorations
 	for _, name := range inheritedNames {
 		p := props[name]
-		p.inherit(&r.la, a)
-		p.inherit(&r.lb, b)
+		p.inherit(r.la, a)
+		p.inherit(r.lb, b)
 	}
 	for _, s := range r.sheets {
 		for _, name := range s.indexed().inherited {
 			p := props[name]
-			p.inherit(&r.la, a)
-			p.inherit(&r.lb, b)
+			p.inherit(r.la, a)
+			p.inherit(r.lb, b)
 		}
 	}
-	return !r.la.Equal(&r.lb)
+	return !r.la.Equal(r.lb)
 }
 
 // inheritedNames are the inherited longhands.
@@ -688,7 +689,7 @@ var currentColor = []Component{word(kwCurrentColor)}
 // so it allocates few of these 10 KB styles.
 func (r *restyler) blank() *style.Computed {
 	c := r.take()
-	*c = initial
+	c.Assign(initial)
 	return c
 }
 
@@ -697,7 +698,7 @@ func (r *restyler) take() *style.Computed {
 	c := r.spare
 	r.spare = nil
 	if c == nil {
-		c = new(style.Computed)
+		c = style.Blank()
 	}
 	return c
 }
@@ -761,7 +762,8 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	byNode(c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
 	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
-		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder", &r.ps); ok {
+		r.ps = style.Ensure(r.ps)
+		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder", r.ps); ok {
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true
 		}
 	}
@@ -787,9 +789,9 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 // appearance is the appearance casc gives x's element, read before the
 // rest: the rules of a control's own look hold only while it isn't none.
 func (x *ctx) appearance(casc cascaded) style.Appearance {
-	c := initial
+	c := initial.Clone()
 	y := *x
-	y.c = &c
+	y.c = c
 	y.customs(casc)
 	i := orderIndex["appearance"]
 	y.apply(&longhands[i], casc.longhands[i])
@@ -843,7 +845,8 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 
 // selection gives x's style what n's own ::selection declares.
 func (r *restyler) selection(x *ctx, n *dom.Node) {
-	sel, ok := x.pseudo(r.pm, n, r.sheets, "selection", &r.ps)
+	r.ps = style.Ensure(r.ps)
+	sel, ok := x.pseudo(r.pm, n, r.sheets, "selection", r.ps)
 	if !ok {
 		return
 	}
@@ -884,20 +887,21 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		x.finish(root)
 		return
 	}
-	start, c := *x, *x.c
+	start, c := *x, x.c.Clone()
 	x.longhands(casc, root, x.over)
 	x.finish(root)
 	next := x.c
 	if x.afterParent != nil {
-		y, yc := start, c
-		y.c, y.parent, y.em = &yc, x.afterParent, x.afterParent.Font.Size
+		y, yc := start, c.Clone()
+		y.c, y.parent, y.em = yc, x.afterParent, x.afterParent.Font.Size
 		y.customs(casc)
 		y.longhands(casc, root, y.over)
 		y.finish(root)
 		next = y.c
 	}
 	if over := x.transit(x.moving, next); len(over) > 0 {
-		*x, *x.c = start, c
+		*x = start
+		x.c.Assign(c)
 		all := append(slices.Clip(x.over), over...)
 		if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
 			x.over = all
@@ -916,8 +920,8 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	if !x.fontRead || x.sized {
 		return
 	}
-	y, c := *x, *x.c
-	y.c = &c
+	y, c := *x, x.c.Clone()
+	y.c = c
 	for i := range longhands[:orderIndex[propFontSize]+1] {
 		y.apply(&longhands[i], casc.longhands[i])
 	}
@@ -930,7 +934,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	x.customs(casc)
 	if x.lineRead {
 		y = *x
-		y.c = &c
+		y.c = c
 		i := orderIndex[propLineHeight]
 		y.apply(&longhands[i], casc.longhands[i])
 		x.c.LineHeight, x.lined = c.LineHeight, true
@@ -1074,10 +1078,8 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string, into
 	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil, false
 	}
-	if into == nil {
-		into = new(style.Computed)
-	}
-	*into = *x.c
+	into = style.Ensure(into)
+	into.Assign(x.c)
 	ps := into
 	ps.Opacity, ps.Content, ps.Background = 1, style.Content{}, color.Color{}
 	ps.TextDecoration, ps.CurrentColor = style.TextDecoration{}, ps.CurrentColor|style.DecorationCurrent
@@ -1541,7 +1543,7 @@ func (x *ctx) propagateOverflow(root bool) {
 		}
 		return o
 	}
-	v := initial
+	v := initial.Clone()
 	v.Display, v.Font = style.Block, c.Font
 	v.Overflow = style.Size[style.Overflow]{Width: of(c.Overflow.Width), Height: of(c.Overflow.Height)}
 	v.ScrollbarNone, v.ScrollbarThin = c.ScrollbarNone, c.ScrollbarThin
@@ -1551,7 +1553,7 @@ func (x *ctx) propagateOverflow(root bool) {
 			v.ScrollbarWidth, v.ScrollbarHeight = barGutter, barGutter
 		}
 	}
-	c.Viewport = &v
+	c.Viewport = v
 	if own {
 		c.OverflowPropagated = true
 		c.Overflow = style.Size[style.Overflow]{}
@@ -1615,7 +1617,7 @@ func (x *ctx) finish(root bool) {
 	x.display(root)
 	x.transitions()
 	x.animations()
-	c.Font.Features = shapingFeatures(&c.Text)
+	c.Font.Features = shapingFeatures(c.Text)
 	c.FollowColor(c.Color)
 	c.TextShadows = followColor(c.TextShadows, c.Color)
 	c.Decorations = x.decorations()

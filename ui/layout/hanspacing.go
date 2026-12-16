@@ -457,11 +457,11 @@ func LineSpacing(fonts box.Fonts, st *style.Computed, text string) []box.Spacing
 	if !mayHan(text) {
 		return nil
 	}
-	pre := *st
+	pre := st.Clone()
 	pre.WhiteSpace = style.Pre
 	owner := &node{box: &box.Box{Kind: box.Element, Style: st}, st: st}
 	c := &inlineContent{owner: owner, runs: []*textRun{{box: &box.Box{Kind: box.TextRun, Style: st}, parent: owner.box,
-		st: &pre, span: -1, text: text}}, unit: unitsPerPoint(fonts), height: none}
+		st: pre, span: -1, text: text}}, unit: unitsPerPoint(fonts), height: none}
 	c.cut(fonts)
 	var out []box.Spacing
 	for _, l := range c.lines(unbounded) {

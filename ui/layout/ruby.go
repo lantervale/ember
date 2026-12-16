@@ -224,17 +224,17 @@ func (t *tree) rubyColumnStyle(ruby *style.Computed) *style.Computed {
 	}
 	s := style.Initial()
 	s.Display = style.InlineBlock
-	s.Text = ruby.Text
+	*s.Text = *ruby.Text
 	s.TextAlign = style.Center
 
 	if t.rubyColumns == nil {
 		t.rubyColumns = map[*style.Computed]*style.Computed{}
 		t.rubyColumnStyles = map[*style.Computed]bool{}
 	}
-	t.rubyColumns[ruby] = &s
-	t.rubyColumnStyles[&s] = true
+	t.rubyColumns[ruby] = s
+	t.rubyColumnStyles[s] = true
 
-	return &s
+	return s
 }
 
 // rubyPosition is the side of its base the annotation ann of a ruby
@@ -336,9 +336,9 @@ func annotate(n *node) {
 // centred over its base and as tall as its font, whatever its
 // line-height, as Chrome's.
 func annotationStyle(st *style.Computed) *style.Computed {
-	c := *st
+	c := st.Clone()
 	c.TextAlign = style.Center
 	c.LineHeight = style.LineHeight{Normal: true}
 
-	return &c
+	return c
 }

@@ -25,7 +25,7 @@ func scrolledPage(y float32, edit func(body *style.Computed)) (*box.Tree, *box.B
 	port := style.Initial()
 	port.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
 	v := &box.Box{
-		Kind: box.Viewport, Node: html.Node, Style: &port,
+		Kind: box.Viewport, Node: html.Node, Style: port,
 		Size: geom.V2(400, 300), Content: geom.V2(400, 1000), Scroll: geom.V2(0, y),
 	}
 	v.Append(html)
@@ -117,7 +117,7 @@ func TestAViewportHasAScrollersBars(t *testing.T) {
 func TestAViewportIsStyledByItsOwnStyleNotTheRootElements(t *testing.T) {
 	tr, _ := scrolledPage(0, nil)
 	shownRoot := style.Initial()
-	dom.Data(tr.Root.Node).Shown = &shownRoot
+	dom.Data(tr.Root.Node).Shown = shownRoot
 	assert.Same(t, tr.Root.Style, shown(tr.Root))
 	assert.True(t, BarsOf(tr.Root, geom.Vec2{}).V)
 }
@@ -131,7 +131,7 @@ func TestHitTestingAViewportFindsThePageWhereItScrolledTo(t *testing.T) {
 	short.Node = dom.NewElement(dom.HTML)
 	port := style.Initial()
 	port.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
-	v := &box.Box{Kind: box.Viewport, Node: short.Node, Style: &port, Size: geom.V2(400, 300), Content: geom.V2(400, 300)}
+	v := &box.Box{Kind: box.Viewport, Node: short.Node, Style: port, Size: geom.V2(400, 300), Content: geom.V2(400, 300)}
 	v.Append(short)
 	assert.Same(t, v, HitTest(tree(v), geom.V2(50, 200)), "below a short page, the viewport takes the pointer")
 	assert.Nil(t, HitTest(tree(v), geom.V2(50, 400)))
