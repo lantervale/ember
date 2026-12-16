@@ -24,7 +24,7 @@ type installing struct {
 // each one's file read when it is first drawn with.
 func (s *Set) SetInstalled(idx *Installed) {
 	s.installed, s.named = idx, map[string]string{}
-	s.advances.forget()
+	s.forget()
 }
 
 // Scan has the set take the index scanning makes, when Land finds it
@@ -97,7 +97,7 @@ func (s *Set) installedFamily(name string) string {
 		if !s.has(family) {
 			for _, f := range in.faces {
 				s.faces = append(s.faces, &Face{Family: family, Weight: f.weight, Italic: f.italic, file: f})
-				s.advances.forget()
+				s.forget()
 			}
 		}
 	}
@@ -117,7 +117,7 @@ func (s *Set) read(c *Face) bool {
 	for i, o := range s.faces {
 		if o == c {
 			s.faces = append(s.faces[:i], s.faces[i+1:]...)
-			s.advances.forget()
+			s.forget()
 			break
 		}
 	}

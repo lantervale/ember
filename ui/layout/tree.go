@@ -248,6 +248,9 @@ type tree struct {
 	regutter []*dom.Node
 	// lookups, when set, counts the cache lookups of a layout, for tests.
 	lookups *int
+	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
+	// face (asciiFallsBack).
+	asciiFallback map[*style.Computed]bool
 	// translate, when set, is what each text node says, from its own text.
 	translate func(message string) string
 	// implicit gives an element's implicit anchor, and anchors are where

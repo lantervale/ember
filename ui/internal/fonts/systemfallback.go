@@ -117,7 +117,7 @@ const (
 // gives it the machine's fonts.
 func (s *Set) SetSystemFallback(on bool) {
 	s.fallback.on = on
-	s.advances.forget()
+	s.forget()
 }
 
 // SystemFallback reports whether SetSystemFallback turned it on.
@@ -264,7 +264,7 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 	}
 	d.runes[c] = append(d.runes[c], r)
 	s.fallback.gen++
-	s.advances.forget()
+	s.forget()
 }
 
 // choose is the face drawing r in cx, settled false while the coverage
