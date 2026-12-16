@@ -101,3 +101,25 @@ func TestAnEditItemClickedPressesAndReleasesItsWholeChord(t *testing.T) {
 		})
 	}
 }
+
+func TestAnEditItemKeepsTheHeldModifiersWhileAFieldHoldsTheKeyboard(t *testing.T) {
+	for name, chord := range editChords() {
+		t.Run(name, func(t *testing.T) {
+			var in input.State
+			feed := inputfeed.Of(&in)
+			heldModifiers(&in, chord)
+			feed.CaptureKeyboard()
+
+			press(&in, chord)
+			feed.BeginFrame()
+
+			for _, m := range modifierKeys {
+				if chord.Mods&m.mod != 0 {
+					held := feed.RawDown(int(m.key))
+					assert.True(t, held, "%s stays held: a field holding the keyboard hides it from Down only", m.key)
+				}
+			}
+			assert.True(t, feed.RawPressed(int(chord.Key)), "the key pressed")
+		})
+	}
+}

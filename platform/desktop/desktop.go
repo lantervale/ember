@@ -75,6 +75,9 @@
 //	EMBER_TRACE_INPUT=1     print every key event the windows receive
 //	EMBER_TRACE_WAKES=1     print what asked for each frame of a window
 //	                        drawing on demand: an event, a request, input
+//	EMBER_TRACE_KEYS=1      print each stage a key goes through, to the
+//	                        millisecond: AppKit, the menu, GLFW, the loop,
+//	                        the focused field and its editing action
 //
 // A capture or a hidden run reads no real keyboard, mouse, trackpad or
 // controller, and rumbles none: only its scripts play, so it gives the
@@ -97,6 +100,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/wgpu"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -738,6 +742,7 @@ func (d *driver) run() error {
 		if d.world.ShouldQuit() {
 			break
 		}
+		keytrace.Printf("loop: frame %d begins", frame)
 		d.framing = true
 		d.syncSystem()
 		in := d.input()
@@ -778,7 +783,9 @@ func (d *driver) poll() {
 	if d.onDemand() {
 		d.sleeping(true)
 		wait, forever := d.wanted(time.Now())
+		keytrace.Printf("loop: sleeps (wait %s, forever %t)", wait, forever)
 		d.sleep(wait, forever)
+		keytrace.Printf("loop: woke")
 		d.sleeping(false)
 		d.holdPace()
 		return
@@ -1097,7 +1104,8 @@ func (d *driver) create(e platform.Windowed) (*native, error) {
 func (d *driver) listen(h *glfw.Window, win *platform.Window) {
 	in := win.Input()
 	trace := os.Getenv("EMBER_TRACE_INPUT") != ""
-	h.SetKeyCallback(func(_ *glfw.Window, k glfw.Key, scancode int, action glfw.Action, _ glfw.ModifierKey) {
+	h.SetKeyCallback(func(_ *glfw.Window, k glfw.Key, scancode int, action glfw.Action, mods glfw.ModifierKey) {
+		keytrace.Printf("glfw: key %s action %d mods %#x", input.Key(k), action, int(mods))
 		if trace {
 			fmt.Fprintf(
 				os.Stderr,
