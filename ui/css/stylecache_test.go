@@ -280,3 +280,96 @@ func TestElementsAlikeEachTransitionFromTheirOwnStyle(t *testing.T) {
 		assert.InDelta(t, 15, shown.MinSize.Width.Px, 1e-3, "div %d: 1em of the transitioning font size", i)
 	}
 }
+
+// The ::before and ::after of elements alike hold one style each, as the
+// elements do: their declarations under the element's style decide it.
+// One whose content reads the element (attr()) holds its own.
+func TestPseudoElementsOfElementsAlikeHoldOneStyle(t *testing.T) {
+	item := func(classes ...string) *dom.Node {
+		return with(el(dom.Li, "", append([]string{"item"}, classes...)...), dom.NewText("x"))
+	}
+	a, b, c, read := item(), item(), item(), item("read")
+	read.SetAttr("data-mark", "!")
+	root, tr := cachedPage(t, `
+.item::before {
+	content: "- ";
+	color: #f00;
+}
+
+.item {
+	counter-increment: n;
+}
+
+.item::after {
+	content: counter(n);
+}
+
+.read::before {
+	content: attr(data-mark);
+}
+`, with(el(dom.Ul, "", "list"), a, b, c, read))
+	_ = root
+
+	before := func(n *dom.Node) *style.Computed { return styleOf(dom.Data(n).Before) }
+	after := func(n *dom.Node) *style.Computed { return styleOf(dom.Data(n).After) }
+	for _, n := range []*dom.Node{b, c} {
+		if before(n) != before(a) || after(n) != after(a) {
+			t.Errorf("%s: its pseudo-elements hold styles of their own", describe(n))
+		}
+	}
+	if before(read) == before(a) {
+		t.Error("the ::before reading attr() shares a style")
+	}
+	if after(read) != after(a) {
+		t.Error("the ::after of the reading item, alike, holds its own style")
+	}
+	if before(a).Color != hex("#f00") || dom.Data(c).After.Children()[0].Text() != "3" {
+		t.Errorf("the pseudo-elements are wrong: color %v, third counter %q", before(a).Color,
+			dom.Data(c).After.Children()[0].Text())
+	}
+	// b, c and read hold a's style (a data attribute is no hint), then
+	// the ::before of b and c and the ::after of b, c and read.
+	if tr.Cached() != 3+2+3 {
+		t.Errorf("%d answered from the cache, want 8", tr.Cached())
+	}
+}
+
+// A restyle leaving an element's style equal keeps its pseudo-elements'
+// nodes and styles, the cache holding them: nothing of the cache is
+// recycled.
+func TestARestyleKeepsThePseudoElementsOfUnchangedElements(t *testing.T) {
+	a, b := with(el(dom.Li, "", "item"), dom.NewText("x")), with(el(dom.Li, "", "item"), dom.NewText("x"))
+	list := with(el(dom.Ul, "", "list"), a, b)
+	root, tr := cachedPage(t, `
+.item::before {
+	content: "- ";
+	color: #f00;
+}
+
+.on .item {
+	margin: 1px;
+}
+`, list)
+	sheets := []*Sheet{sheet(t, `
+.item::before {
+	content: "- ";
+	color: #f00;
+}
+
+.on .item {
+	margin: 1px;
+}
+`)}
+	beforeA, beforeB := dom.Data(a).Before, dom.Data(b).Before
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+
+	if dom.Data(a).Before != beforeA || dom.Data(b).Before != beforeB {
+		t.Error("the ::before nodes were remade")
+	}
+	if styleOf(beforeA).Color != hex("#f00") || styleOf(beforeB) != styleOf(beforeA) {
+		t.Errorf("the ::before styles: %v and shared %v", styleOf(beforeA).Color, styleOf(beforeB) == styleOf(beforeA))
+	}
+}

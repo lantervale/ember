@@ -12,6 +12,7 @@ import (
 // makes a box, the same one from restyle to restyle, with its own
 // ::marker's style where it is a list item.
 func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
+	r.inCache, r.stored = false, nil
 	r.backdrop(n, data, rem)
 	if !r.before && !r.after && !r.marker && data.Before == nil && data.After == nil && data.Marker == nil &&
 		!data.HasMarkerText {
@@ -19,14 +20,9 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 	}
 	baseSelect := n.Tag() == dom.Select && data.Style.Appearance == style.AppearanceBaseSelect
 	shows := data.Style.Display != style.DisplayNone && (generates(n) || baseSelect)
-	var before, after *style.Computed
-	if r.before && shows && r.may(n, "before") {
-		before = r.generated(n, data.Style, rem, "before")
-	}
-	if r.after && shows && r.may(n, "after") {
-		after = r.generated(n, data.Style, rem, "after")
-	}
+	before := r.pseudoBox(r.before && shows, n, data.Style, rem, "before")
 	r.keep(n, data, &data.Before, dom.Before, before)
+	after := r.pseudoBox(r.after && shows, n, data.Style, rem, "after")
 	r.keep(n, data, &data.After, dom.After, after)
 	r.markerOf(n, data, data, rem, kwMarker)
 	if g := data.Before; g != nil {
@@ -93,6 +89,17 @@ func inTopLayer(n *dom.Node) bool { return overlayOf(n) == kwAuto }
 
 // generated is the style of n's ::before or ::after, nil when its
 // content makes no box.
+// pseudoBox is the style of n's pseudo-element name when it generates a
+// box (generated), nil otherwise; whether the cache holds that style
+// (inCache, stored) is the pseudo-element's until keep reads it.
+func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *style.Computed, rem float32, name string) *style.Computed {
+	r.inCache, r.stored = false, nil
+	if !on || !r.may(n, name) {
+		return nil
+	}
+	return r.generated(n, parent, rem, name)
+}
+
 func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, name string) *style.Computed {
 	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, name), name, parent)
 	if casc.longhands[orderIndex["content"]] == nil {
@@ -113,6 +120,10 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 	if g != nil {
 		r.transitOf(x, g)
 	}
+	if s, ok := r.cachedPseudo(x, n, casc, name); ok {
+		r.spare = c
+		return s
+	}
 	x.cascaded(casc, false)
 	if r.browser && casc.longhands[orderIndex["box-sizing"]] == nil {
 		// The browser sheet's * rule, which sizes elements by their content,
@@ -127,6 +138,7 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 		// A pseudo-element has no children for its box to stand for.
 		c.Display = style.Inline
 	}
+	r.remember(x, casc, c)
 	return c
 }
 
@@ -164,7 +176,13 @@ func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.
 			r.recount = true
 		}
 	} else {
-		r.spare, st = st, old
+		switch {
+		case r.stored != nil:
+			r.stored.style, r.spare = old, st
+		case !r.inCache:
+			r.spare = st
+		}
+		st = old
 	}
 	if len(st.CounterReset)+len(st.CounterIncrement)+len(st.CounterSet) > 0 || st.Content.Dynamic() ||
 		st.ListItem && (st.ListStyle == style.ListCounter || st.ListStyle == style.ListString) {
