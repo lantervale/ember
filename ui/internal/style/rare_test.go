@@ -42,5 +42,31 @@ func TestTheRareLookIsSharedUntilWritten(t *testing.T) {
 	require.Same(t, e.Rare, d.Rare, "an assign from a style sharing its rare look shares it too")
 	d.Assign(initial)
 	require.NotSame(t, initial.Rare, d.Rare, "an assign from an owning style takes a copy")
-	assert.True(t, style.SharedRareUntouched())
+	assert.True(t, style.SharedGroupsUntouched())
+}
+
+// A Bare style has no text group of its own until it is started, when it
+// shares its parent's, or writes one; a Blank one owns one from the
+// start, and an Assign always copies.
+func TestABareStyleSharesItsTextUntilWritten(t *testing.T) {
+	a, b := style.Bare(), style.Bare()
+	require.Same(t, a.Text, b.Text, "two bare styles share the zero text group")
+	assert.True(t, a.SharesText())
+	initial := style.Initial()
+	a.Start(initial, initial)
+	require.Same(t, initial.Text, a.Text, "started, a style shares its parent's")
+	a.OwnText()
+	require.NotSame(t, initial.Text, a.Text)
+	assert.False(t, a.SharesText())
+	own := a.Text
+	a.Start(initial, initial)
+	a.OwnText()
+	require.Same(t, own, a.Text, "started again, a style reuses the text group it made")
+
+	c := style.Blank()
+	assert.False(t, c.SharesText(), "a blank style owns its text group")
+	d := a.Clone()
+	require.NotSame(t, a.Text, d.Text, "a clone copies the text group")
+	assert.True(t, d.Equal(a))
+	assert.True(t, style.SharedGroupsUntouched())
 }
