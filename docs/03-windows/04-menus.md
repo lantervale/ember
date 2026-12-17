@@ -36,6 +36,18 @@ The window gets its menus with `platform.Menus(m)`. `win.SetMenus` changes them 
 
 A shortcut runs its item once, whichever bar shows it: on macOS the system takes the keys before the window sees them. Every feature by system is in [What each system gives](07-what-each-system-gives.md).
 
+## A menu at the pointer
+
+A context menu of the system's own pops up where the program says: `win.PopUpMenu(items, at)` takes the same items, `menu.Icon(img)` among their options, and the menu's top-left corner in the window's points. It shows between this frame and the next, then the chosen item's action runs and the World emits `platform.PopUpMenuClosed`, its `Item` nil when the user dismissed the menu ([decision 0292](../99-decisions/0292-a-window-pops-up-the-systems-own-menu-between-frames.md)).
+
+| System | A menu at the pointer |
+|---|---|
+| macOS | the system's own menu, icons shown |
+| Windows | the system's own menu, the shortcut written after the title; no icons yet |
+| Linux, the web | none: `PopUpMenu` is false, and the program draws its own |
+
+A hidden run and a capture pop up nothing either.
+
 ## The World
 
 [main.go](../../examples/12-menus/main.go)
