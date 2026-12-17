@@ -102,7 +102,7 @@ In this module, `go mod tidy` drops the Hextra requirement Hugo needs; restore i
 
 ## Merging
 
-One feature per pull request, branched from `main`: no integration branches batching several. Once it is opened, `gh pr merge --merge --auto` queues it, and GitHub merges it with a merge commit as soon as CI is green; a red check keeps it open until a fix is pushed. light follows ember's `main` by itself (its hourly bump workflow), so a merged change reaches it without a hand-made pin bump.
+One feature per pull request, branched from `main`: no integration branches batching several. A pull request merges, with a merge commit, only once the gate has posted its head green: `gh pr merge --merge --match-head-commit <the gated head>`. Never `--auto`: with CI off it would merge at once, before the gate. light follows ember's `main` by itself (its hourly bump workflow), so a merged change reaches it without a hand-made pin bump.
 
 ## Architecture
 
