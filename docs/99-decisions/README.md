@@ -264,6 +264,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
 | 0290 | [A :has() above the subject restyles its subjects](0290-a-has-above-the-subject-restyles-its-subjects.md) | api |
 | 0291 | [Classic bars are drawn as Chrome's](0291-classic-bars-are-drawn-as-chromes.md) | api |
+| 0292 | [A window pops up the system's own menu between frames](0292-a-window-pops-up-the-systems-own-menu-between-frames.md) | api |
 
 ## Writing one
 

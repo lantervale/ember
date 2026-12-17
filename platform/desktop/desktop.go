@@ -229,6 +229,9 @@ type native struct {
 	// scripted is set in a capture or a hidden run, where the cursor is
 	// the script's.
 	scripted bool
+	// popUps are the menus the window asked to pop up, shown between
+	// frames.
+	popUps []*platform.PopUp
 	// pixels is the driver's: pixels per point a hidden run draws at.
 	pixels float32
 	// surface is what the window shows through WebGPU, frame this frame's
@@ -708,6 +711,15 @@ func (d *driver) drawFrame(set runSettings, frame int) bool {
 	return final
 }
 
+// betweenFrames does what the system asked between two frames: a close
+// asked for, the menu bar shown and what was chosen in it, and the menus
+// a window asked to pop up.
+func (d *driver) betweenFrames() {
+	d.closeRequested()
+	d.showMenus()
+	d.showPopUps()
+}
+
 func (d *driver) run() error {
 	if err := initGLFW(); err != nil {
 		return fmt.Errorf("desktop: init glfw: %w", err)
@@ -737,8 +749,7 @@ func (d *driver) run() error {
 		begun := time.Now()
 		d.runBetween()
 		d.poll()
-		d.closeRequested()
-		d.showMenus()
+		d.betweenFrames()
 		if d.world.ShouldQuit() {
 			break
 		}
