@@ -145,6 +145,18 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `doc.Selection()`, `doc.Select(anchor, focus)`, `doc.SelectAll()`, `doc.ClearSelection()` | the text selected outside the fields, read and set ([Events](04-events.md#selected-text)) |
 | `doc.SelectionHTML()`, `win.SetClipboardHTML(html, text)`, `win.ClipboardHTML()` | the selection's markup as Chrome's copy writes it, with the styles its text shows in inline ([decision 0224](../99-decisions/0224-a-rich-copy-writes-chromes-markup.md)). A copy puts it on the clipboard beside the text where the system takes HTML: macOS, Windows, the web |
 
+## What a frame does again
+
+A Document works each frame only for what changed since the last one. `doc.Costs()` says what a frame cost, and the World's stats count the frames by what they did: `ui replays` for one drawn again as the last paint left it, `ui repaints: …` with the reason for one painted afresh (`changed`, `transition`, `input`, `size`…).
+
+- **Nothing changed.** The frame replays the last paint: no style, no layout, no paint. A caret, a sliding part or a canvas drawn each frame is drawn again over the replay, or in its place in it (`ui replays + live`, `ui replays round live`).
+- **A transition or animation of what an element shows** (opacity, transform, filter, colours) on an element that is a stacking context of its own replays the page round that element, which alone is painted again each frame ([decision 0283](../99-decisions/0283-a-page-replays-round-an-element-whose-painted-values-move.md)). A page drawing pictures (a filter, a blend, a mask) replays them too, the GPU keeping them as the paint left them ([decision 0284](../99-decisions/0284-a-page-drawing-pictures-replays-its-passes.md)).
+- **A change of style** restyles the elements it reaches: those its selectors read, a `:has()` restyling its subjects alone, and on a resize those a media query or a viewport unit reads ([CSS](03-css.md#selectors)). Elements matched by the same rules under the same parent share one computed style, worked out once ([decision 0285](../99-decisions/0285-a-computed-style-is-shared-groups-and-only-what-rules-set-is-applied.md)).
+- **Layout** runs again only where something changed, and a word measured before is not shaped again ([fonts](#while-it-loads-and-when-it-fails), [decision 0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)). A stylesheet is parsed once, wherever its text arrives, and kept for every Document ([CSS](03-css.md#where-styles-come-from), [decision 0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)).
+- **A still Document** asks for no frame at all in a window given `platform.FramesOnDemand()` ([A window](../03-windows/01-a-window.md)).
+
+Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), being built after [its plan](../design/kept-paint.md): today a replay uploads the frame's drawing again, and a scroll or a hover paints the whole page.
+
 ## Pictures that aren't files
 
 ![A portrait and a tiled wall, both fetched after the page showed](fetched-images.png "ember · fetched-images")
