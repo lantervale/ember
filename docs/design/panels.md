@@ -1,6 +1,6 @@
 # Collapsible and closable panels
 
-Status: **approved by the user (2026-10-31); being built.** The panels are ui windows since 33eba70b.
+Status: **built in the old `ember/ui`, removed with it ([decision 0059](../99-decisions/0059-ember-ui-is-uiv2.md)).** A design record: today `kit.CollapsiblePanel` is a titled panel that folds, and the demo's debug controls are gone with the demo.
 
 The user asked for debug controls in the game, opened with F12, built from the engine's own ui (not ImGui). The engine part is a panel that can fold to its title and be closed. The game part is a debug panel made of those.
 

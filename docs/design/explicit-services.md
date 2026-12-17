@@ -1,6 +1,6 @@
 # Explicit services
 
-Status: approved (decision 0015); being implemented.
+Status: built (decision [0015](../99-decisions/0015-the-engine-exposes-no-resources.md)): the engine exposes no resources. A design record: the code below is of its time, and some names have changed since (windows are `platform.NewWindow`, the UI is `ember/ui` since decision 0059); the guide documents the API as it is.
 
 `world.Resource[T]` stays for a game's own shared values, such as `Weather`
 in 03-resources. The engine stops exposing its own services through it,
