@@ -62,7 +62,8 @@
 //	                        window waits for its display: a hidden run that
 //	                        does not set it never waits, frames as fast as
 //	                        they come
-//	EMBER_FRAMES=n          quit after n frames
+//	EMBER_FRAMES=n          quit after n frames, drawing every frame to reach
+//	                        them, in a window on demand too
 //	EMBER_CRASH_DIR=dir     the folder crash.log and errors.log go under, in
 //	                        place of the user's config folder, when the game
 //	                        gave no CrashLog: a test's or a capture's own
@@ -436,9 +437,11 @@ type driver struct {
 	// (EMBER_HIDDEN_FPS), 0 for none.
 	pace float32
 	// scripted is set for a capture or a hidden run, which reads no real
-	// input device; capturing for a capture, which draws every frame.
+	// input device; capturing for a capture, which draws every frame, and
+	// counting for a run that quits after EMBER_FRAMES, which does too.
 	scripted  bool
 	capturing bool
+	counting  bool
 	windows   world.Group[platform.Windowed]
 	// preferences are the World's, kept as the system's as last read;
 	// focused is whether one of the program's windows had the focus then.
@@ -720,6 +723,15 @@ func (d *driver) betweenFrames() {
 	d.showPopUps()
 }
 
+// applySettings keeps what the run's settings ask of the loop: a capture
+// and a run counting its frames draw every frame, whether its windows draw
+// on demand or not, so their scripts play and their count is reached on a
+// page that never moves.
+func (d *driver) applySettings(set runSettings) {
+	d.capturing = set.capturePath != ""
+	d.counting = set.maxFrames > 0
+}
+
 func (d *driver) run() error {
 	if err := initGLFW(); err != nil {
 		return fmt.Errorf("desktop: init glfw: %w", err)
@@ -733,7 +745,7 @@ func (d *driver) run() error {
 	}
 	set := readRunSettings()
 	d.live = !d.hidden && set.capturePath == ""
-	d.capturing = set.capturePath != ""
+	d.applySettings(set)
 	d.gifFPS = max(1, 60/set.gifEvery)
 	played, err := readScripts()
 	if err != nil {

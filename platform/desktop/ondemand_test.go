@@ -258,3 +258,19 @@ func TestNoRequestIsLostBetweenTheTakeAndTheSleep(t *testing.T) {
 		}
 	}
 }
+
+func TestARunCountingItsFramesDrawsEveryFrameToItsCount(t *testing.T) {
+	d := driverOf(platform.NewWindow(platform.FramesOnDemand()))
+	set := runSettings{maxFrames: 5}
+
+	d.applySettings(set)
+	on, _, _ := d.demand(time.Now())
+
+	assert.False(t, on, "EMBER_FRAMES=5 on a still page: five frames come, at the run's pace, then it quits")
+
+	d = driverOf(platform.NewWindow(platform.FramesOnDemand()))
+	d.applySettings(runSettings{})
+	on, _, _ = d.demand(time.Now())
+
+	assert.True(t, on, "without a count, the window sleeps between frames")
+}
