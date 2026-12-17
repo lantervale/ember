@@ -23,6 +23,8 @@ Every program gets the standard Edit menu: Undo, Redo, Cut, Copy, Paste and Sele
 - With one, the program's items come after the standard ones, past a line. Here that is Find.
 - An item of the program's titled like a standard one, such as Undo, takes that one's place.
 
+On a Mac the shortcuts are the Edit menu's: Command-Z, Command-Shift-Z, Command-X, Command-C, Command-V and Command-A. macOS hands them to the menu before the window sees them, and the item presses its keys into the focused text field, with the Command the hand already holds. The field acts at the first press, in a window drawing on demand too.
+
 ## Where it works
 
 The window gets its menus with `platform.Menus(m)`. `win.SetMenus` changes them while it runs.
