@@ -48,7 +48,7 @@ type measures struct {
 	scroll map[*dom.Node]media.ScrollState
 	// titleBar is the env(titlebar-area-*) values, and titleBarRead
 	// whether one was read since the tree was last styled whole.
-	titleBar     TitleBarArea
+	titleBar     media.TitleBarArea
 	titleBarRead bool
 	// props are the registered custom properties and the custom
 	// functions, and media what if()'s media() queries are answered for.
@@ -75,16 +75,6 @@ func (m *measures) readViewport(n *dom.Node) {
 		m.viewportReaders = map[*dom.Node]bool{}
 	}
 	m.viewportReaders[n] = true
-}
-
-// TitleBarArea is the part of a window's title bar a Document drawn under
-// it has for its own, beside the system's buttons, in its points: Chrome's
-// window controls overlay, read by env(titlebar-area-x), -y, -width and
-// -height. Its zero value is none, where the system keeps its title bar
-// above the page and those are undefined, as in Chrome without the
-// overlay.
-type TitleBarArea struct {
-	X, Y, Width, Height float32
 }
 
 // zeroEnv are the environment variables Chrome defines as 0px on a
