@@ -1,0 +1,64 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// module is a small game that uses ember, in a folder of its own beside a
+// small ember.
+func module(t *testing.T) string {
+	t.Helper()
+	t.Setenv("GOWORK", "off")
+	t.Setenv("GOFLAGS", "")
+	root := t.TempDir()
+	require.NoError(t, os.CopyFS(root, os.DirFS("internal/move/testdata")))
+
+	return filepath.Join(root, "game")
+}
+
+func TestWithoutARuleItListsThem(t *testing.T) {
+	var out, complaints strings.Builder
+
+	code := run(nil, &out, &complaints)
+
+	assert.Equal(t, 0, code)
+	assert.Contains(t, out.String(), "text ")
+	assert.Contains(t, out.String(), "elements ")
+}
+
+func TestItReportsAndWritesNothingUnlessAsked(t *testing.T) {
+	dir := module(t)
+	var out, complaints strings.Builder
+
+	code := run([]string{"-rule", "text,elements", dir}, &out, &complaints)
+
+	assert.Equal(t, 0, code, complaints.String())
+	assert.Equal(t, "main.go: 2\n"+dir+": 2 references to rewrite in 1 files, 0 left\n", out.String())
+	text, err := os.ReadFile(filepath.Join(dir, "main.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(text), "ui.Div")
+}
+
+func TestItRefusesToWriteForAHomeWithoutTheNames(t *testing.T) {
+	var out, complaints strings.Builder
+
+	code := run([]string{"-w", "-rule", "elements", module(t)}, &out, &complaints)
+
+	assert.Equal(t, 2, code)
+	assert.Contains(t, complaints.String(), "ember/html has no Table yet")
+}
+
+func TestAnUnknownRuleIsSaidSo(t *testing.T) {
+	var out, complaints strings.Builder
+
+	code := run([]string{"-rule", "txet"}, &out, &complaints)
+
+	assert.Equal(t, 2, code)
+	assert.Contains(t, complaints.String(), `"txet"`)
+}
