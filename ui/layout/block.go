@@ -12,6 +12,9 @@ import (
 type blockItem struct {
 	node  *node
 	order uint32
+	// ctx is the context the item is laid out in when it is in its parent's formatting
+	// context, held with the item (blockChildren).
+	ctx blockContext
 	// inSameBFC is a block laid out in its parent's formatting context: its margins
 	// collapse with its neighbours', its lines go round the floats and its own floats
 	// reach the blocks after it. The others stand beside the floats, whole.
@@ -850,7 +853,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			left := estimatedLeft(st, margin, nonAuto.l, fmax(0, stretchW-width)) + insetL
 			estimated := committed + active.collapseWithMargin(nonAuto.t).resolve()
 			childY := fmax(estimated, clearPos)
-			child := ctx.sub(childY, [2]float32{left, outerW - width - left})
+			child := &it.ctx
+			ctx.sub(child, childY, [2]float32{left, outerW - width - left})
 			c := it.node.inline
 			if c.pendingFloats() {
 				c.floatsFrom = &floatsFrom{floats: ctx.bfc.floats.clone(), floatHeight: child.floatHeight}
