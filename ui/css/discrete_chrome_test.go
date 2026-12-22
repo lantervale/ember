@@ -20,7 +20,8 @@ import (
 // at scale device pixels per point, adds the class on to every element
 // whose class begins with t, and compares props once every animation and
 // transition is at the time at.
-func matchMovedAt(t *testing.T, src string, build func(body *dom.Node), props map[string]func(*computed.Computed) string,
+func matchMovedAt(t *testing.T, src string, build func(body *dom.Node),
+	props map[string]func(*computed.Computed) string,
 	at, scale float32) {
 	t.Helper()
 	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(src)}}, "m.css"))
@@ -45,7 +46,8 @@ document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*
 			tr.Compute(d.HTML(), d.Sheets())
 		}
 	}
-	matchChromeScaled(t, d, scale, props, 2, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
+	matchChromeScaled(t, d, scale, props, 2, script, then,
+		func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 }
 
 // frame is the time a frame of matchMovedAt moves by.

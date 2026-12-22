@@ -45,7 +45,8 @@ func filterFunctionText(f computed.Filter) string {
 		return name + "(" + decimal(f.Amount) + "deg)"
 	case computed.DropShadow:
 		return name + "(" + dropShadowArgs(f.Shadow) + ")"
-	case computed.Brightness, computed.Contrast, computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Saturate,
+	case computed.Brightness, computed.Contrast, computed.Grayscale, computed.Invert, computed.OpacityFilter,
+		computed.Saturate,
 		computed.Sepia:
 	}
 	return name + "(" + decimal(f.Amount) + ")"

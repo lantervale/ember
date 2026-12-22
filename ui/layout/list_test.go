@@ -111,7 +111,8 @@ func TestAFieldsetsLegendStandsOnItsTopBorder(t *testing.T) {
 	set := el(dom.Fieldset, func(st *computed.Computed) {
 		st.Display, st.FlowRoot = computed.Block, true
 		st.Border = computed.Sides[float32]{Top: 2, Right: 2, Bottom: 2, Left: 2}
-		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(8), Bottom: computed.Px(5), Left: computed.Px(8)}
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(8), Bottom: computed.Px(5),
+			Left: computed.Px(8)}
 	}, legend, p)
 	tr := lay(el(dom.Div, width(100), set), 200)
 

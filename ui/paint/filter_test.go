@@ -157,8 +157,9 @@ func filtered(filters ...computed.Filter) func(s *computed.Computed) {
 func TestAFilteredElementAndItsContentAreOnePictureShownThroughItsFilters(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,
-		el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 2}, computed.Filter{Kind: computed.Grayscale,
-			Amount: 1}), el(10, 10, 20, 20, bg(red))))), Scale(2))
+		el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 2},
+			computed.Filter{Kind: computed.Grayscale,
+				Amount: 1}), el(10, 10, 20, 20, bg(red))))), Scale(2))
 	assert.Equal(t, "begin, rect, rect, end 6, show(blur blur matrix)", r.steps())
 	require.Len(t, r.effects, 3)
 	across, down := r.effects[0], r.effects[1]
@@ -225,11 +226,12 @@ func TestAFilteredElementIsCutByItsClipPathAfterItsFilters(t *testing.T) {
 func TestFiltersStartAStackingContext(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,
-		el(0, 0, 100, 100, filtered(computed.Filter{Kind: computed.Invert, Amount: 1}), el(0, 0, 10, 10, func(s *computed.Computed) {
-			s.Background = red
-			s.Position = computed.Relative
-			s.ZIndex, s.ZAuto = -1, false
-		})),
+		el(0, 0, 100, 100, filtered(computed.Filter{Kind: computed.Invert, Amount: 1}), el(0, 0, 10, 10,
+			func(s *computed.Computed) {
+				s.Background = red
+				s.Position = computed.Relative
+				s.ZIndex, s.ZAuto = -1, false
+			})),
 		el(0, 0, 100, 100, bg(green)))))
 	assert.Equal(t, "rect, begin, rect, rect, end 0, show(matrix)", r.steps(),
 		"painted over the flow, as a context, the child under z-index -1 in its picture")
@@ -238,7 +240,8 @@ func TestFiltersStartAStackingContext(t *testing.T) {
 
 func TestASurfaceWithoutPicturesDrawsAFilteredElementUnfiltered(t *testing.T) {
 	r := newRecorder()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 2})))))
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur,
+		Amount: 2})))))
 	assert.Len(t, r.of("rect"), 1)
 }
 

@@ -154,7 +154,8 @@ func TestAClipPathStartsAStackingContext(t *testing.T) {
 
 func TestInsetsShortenTogetherWhereTheyMeet(t *testing.T) {
 	c := computed.ClipPath{Shape: computed.ShapeInset,
-		Inset: computed.Sides[computed.Length]{Top: computed.Px(10), Right: computed.Px(90), Bottom: computed.Px(10), Left: computed.Px(30)}}
+		Inset: computed.Sides[computed.Length]{Top: computed.Px(10), Right: computed.Px(90), Bottom: computed.Px(10),
+			Left: computed.Px(30)}}
 	b := el(0, 0, 100, 50, clipped(c))
 	s, ok := clipShapeOf(b, geom.Vec2{}, b.Style)
 	require.True(t, ok)

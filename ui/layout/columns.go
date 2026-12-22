@@ -237,7 +237,8 @@ func (t *tree) flowStyle(st *computed.Computed) *computed.Computed {
 	f.ColumnCount, f.ColumnWidth = 0, computed.Length{}
 	f.Size = computed.Size[computed.Length]{}
 	f.MinSize = computed.Size[computed.Length]{}
-	f.MaxSize = computed.Size[computed.Length]{Width: computed.Length{Kind: computed.None}, Height: computed.Length{Kind: computed.None}}
+	f.MaxSize = computed.Size[computed.Length]{Width: computed.Length{Kind: computed.None},
+		Height: computed.Length{Kind: computed.None}}
 	f.AspectRatio, f.AlignContent = computed.Ratio{}, computed.AlignNormal
 	if t.flowStyles == nil {
 		t.flowStyles = map[*computed.Computed]*computed.Computed{}

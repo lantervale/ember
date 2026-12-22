@@ -319,7 +319,8 @@ func (p *painter) behindCells(b *box.Box, at geom.Vec2, st *computed.Computed, p
 // or column group.
 func paintsCells(st *computed.Computed) bool {
 	switch st.TablePart {
-	case computed.TableRow, computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup, computed.TableColumn,
+	case computed.TableRow, computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup,
+		computed.TableColumn,
 		computed.TableColumnGroup:
 		return true
 	case computed.NoTablePart, computed.TableCell, computed.TableCaption:
@@ -384,7 +385,8 @@ func backgroundBox(
 			Bottom: edges.Bottom + b.Padding.Bottom, Left: edges.Left + b.Padding.Left,
 		}
 		return inside(r, in), radius.inside(in)
-	case computed.InitialBox, computed.UnderBorder, computed.FillBox, computed.StrokeBox, computed.ViewBox, computed.NoClip,
+	case computed.InitialBox, computed.UnderBorder, computed.FillBox, computed.StrokeBox, computed.ViewBox,
+		computed.NoClip,
 		computed.UnderText:
 	}
 	return r, radius
@@ -487,7 +489,8 @@ func (p *painter) columnRules(e entry, st *computed.Computed, alpha float32) {
 		rule.BorderStyle.Left = computed.BorderRidge
 	case computed.BorderOutset:
 		rule.BorderStyle.Left = computed.BorderGroove
-	case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted, computed.BorderGroove,
+	case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted,
+		computed.BorderGroove,
 		computed.BorderRidge, computed.BorderDouble:
 	}
 	b := e.b
@@ -590,7 +593,8 @@ const maxTiles = 4096
 // clipped to view. view is area but for the canvas of a viewport that
 // scrolls, whose image is placed in the root element's box and tiles over
 // the canvas.
-func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *computed.BackgroundLayer, st *computed.Computed,
+func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *computed.BackgroundLayer,
+	st *computed.Computed,
 	alpha float32) {
 	if len(l.Image.Fades) > 0 {
 		p.crossFade(view, area, radius, l, st, alpha)
@@ -1622,7 +1626,8 @@ func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *computed.Co
 		switch s.style {
 		case computed.BorderDashed, computed.BorderDotted:
 			p.dashes(s.rect, s.across, s.style == computed.BorderDotted, s.c)
-		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderInset, computed.BorderOutset, computed.BorderGroove,
+		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderInset, computed.BorderOutset,
+			computed.BorderGroove,
 			computed.BorderRidge, computed.BorderDouble:
 			p.s.Rect(s.rect, s.c)
 		}
@@ -1663,7 +1668,8 @@ func dashed(w [4]float32, s computed.Sides[computed.BorderStyle]) bool {
 // beveled reports whether a side is inset, outset, groove or ridge.
 func beveled(s computed.Sides[computed.BorderStyle]) bool {
 	for _, x := range [4]computed.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
-		if x == computed.BorderInset || x == computed.BorderOutset || x == computed.BorderGroove || x == computed.BorderRidge {
+		if x == computed.BorderInset || x == computed.BorderOutset || x == computed.BorderGroove ||
+			x == computed.BorderRidge {
 			return true
 		}
 	}
@@ -1672,7 +1678,8 @@ func beveled(s computed.Sides[computed.BorderStyle]) bool {
 
 // halves are the styles of a border's outer and inner halves, split when a side is a
 // groove or a ridge: a groove is inset outside and outset inside, a ridge the other way.
-func halves(s computed.Sides[computed.BorderStyle]) (computed.Sides[computed.BorderStyle], computed.Sides[computed.BorderStyle], bool) {
+func halves(s computed.Sides[computed.BorderStyle]) (computed.Sides[computed.BorderStyle],
+	computed.Sides[computed.BorderStyle], bool) {
 	var outer, inner computed.Sides[computed.BorderStyle]
 	split := false
 	half := func(x computed.BorderStyle) (computed.BorderStyle, computed.BorderStyle) {
@@ -1683,7 +1690,8 @@ func halves(s computed.Sides[computed.BorderStyle]) (computed.Sides[computed.Bor
 		case computed.BorderRidge:
 			split = true
 			return computed.BorderOutset, computed.BorderInset
-		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted, computed.BorderInset,
+		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted,
+			computed.BorderInset,
 			computed.BorderOutset, computed.BorderDouble:
 		}
 		return x, x
@@ -2435,7 +2443,8 @@ func withFeatures(opts []twod.TextOption, f computed.Font) []twod.TextOption {
 
 // wordsIn is words in font f, a part of st's text small capitals cut, and
 // returns where the text after it starts.
-func (p *painter) wordsIn(at geom.Vec2, text string, st *computed.Computed, f computed.Font, opts []twod.TextOption) float32 {
+func (p *painter) wordsIn(at geom.Vec2, text string, st *computed.Computed, f computed.Font,
+	opts []twod.TextOption) float32 {
 	if st.WordGap() == 0 {
 		return at.X + p.stretch(at, text, 0, len(text), st, f, opts)
 	}
@@ -2533,7 +2542,8 @@ func (p *painter) between(opts []twod.TextOption, text string, a, b int) ([]twod
 // advance is how far s in f, shaped with the text ctx holds, takes the
 // text after it, its letters spaced: by layout's fonts, or without them
 // by the face opts draw it in.
-func (p *painter) advance(st *computed.Computed, f computed.Font, s string, opts []twod.TextOption, ctx shaping) float32 {
+func (p *painter) advance(st *computed.Computed, f computed.Font, s string, opts []twod.TextOption,
+	ctx shaping) float32 {
 	if p.fonts == nil {
 		return twod.Measure(s, opts...).X
 	}

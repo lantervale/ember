@@ -182,7 +182,8 @@ func TestARangeTakesChromesNaturalSize(t *testing.T) {
 	bare := rng(func(st *computed.Computed) { st.Appearance = computed.AppearanceNone })
 	padded := rng(func(st *computed.Computed) {
 		st.Appearance, st.BoxSizing = computed.AppearanceSliderVertical, computed.BorderBox
-		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(4), Bottom: computed.Px(4), Left: computed.Px(4)}
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(4), Bottom: computed.Px(4),
+			Left: computed.Px(4)}
 	})
 	stretched, blockRange := rng(nil), rng(func(st *computed.Computed) { st.Display = computed.Block })
 	grid := el(dom.Div, func(st *computed.Computed) { st.Display = computed.GridDisplay }, stretched)
