@@ -58,7 +58,12 @@ type LiveSet struct {
 	// slabs hold the chunks' clip chains, copied from the paint's, which
 	// the next paint reuses.
 	slabs [][]clip
-	used  int
+	// free are the slots of nodes let go by a rebuild (rebuilt), each
+	// keeping its recording's room, that add fills before it appends: a
+	// chunk rebuilt every frame grows neither the tree nor what the GPU
+	// holds of it.
+	free []int
+	used int
 	// frame is what the paint took of its Frame, for a stacking context
 	// drawn again in its gap.
 	frame liveFrame
@@ -204,6 +209,7 @@ func (l *LiveSet) reset() {
 	clear(l.byBox)
 	clear(l.nodes)
 	l.nodes = append(l.nodes[:0], chunk{chunk: true})
+	l.free = l.free[:0]
 	l.open = append(l.open[:0], 0)
 	l.leaf = -1
 	l.gapless, l.pictured, l.used = false, false, 0
@@ -212,15 +218,33 @@ func (l *LiveSet) reset() {
 	l.frame = liveFrame{}
 }
 
-// add appends k to the tree under the innermost open context and gives
-// its index.
+// add puts k in the tree under the innermost open context, in a slot let
+// go or appended, and gives its index.
 func (l *LiveSet) add(k chunk) int {
-	i := len(l.nodes)
 	parent := l.open[len(l.open)-1]
 	k.parent = parent
-	l.nodes = append(l.nodes, k)
+	i := len(l.nodes)
+	if n := len(l.free); n > 0 {
+		i = l.free[n-1]
+		l.free = l.free[:n-1]
+		k.rec = l.nodes[i].rec
+		l.nodes[i] = k
+	} else {
+		l.nodes = append(l.nodes, k)
+	}
 	l.nodes[parent].kids = append(l.nodes[parent].kids, i)
+
 	return i
+}
+
+// release lets the slot of node i and of its kids go, each keeping its
+// recording's room for add to fill.
+func (l *LiveSet) release(i int) {
+	for _, kid := range l.nodes[i].kids {
+		l.release(kid)
+	}
+	l.nodes[i] = chunk{rec: l.nodes[i].rec}
+	l.free = append(l.free, i)
 }
 
 // marker is a surface whose drawing can be marked, to be recorded.
@@ -711,31 +735,34 @@ func (l *LiveSet) owner(b *box.Box) (int, bool) {
 // rebuilt draws the chunk k again whole in its gap, moved by its box's
 // move since the paint, and keeps the drawing as a chunk in k's place of
 // the tree, its kids recorded afresh under it, so the frames after draw it
-// by reference again; k itself is no chunk any more.
+// by reference again. The slots of k and its old kids are let go first,
+// so the fresh chunk takes k's slot and its recording's room, which the
+// GPU keys its buffers by, and its kids the old kids': a chunk rebuilt
+// every frame grows nothing.
 func (p *painter) rebuilt(set *LiveSet, k int) {
 	node := &set.nodes[k]
-	node.rebuild, node.chunk = false, false
-	parent, slot := node.parent, slices.Index(set.nodes[node.parent].kids, k)
+	part := node.part
+	parent := node.parent
+	slot := slices.Index(set.nodes[parent].kids, k)
 	move := geom.Vec2{}
-	if p.placing && node.part.e.b != nil {
-		move = node.part.xf.BasisXform(At(node.part.e.b, p.scale).Sub(node.part.e.at))
+	if p.placing && part.e.b != nil {
+		move = part.xf.BasisXform(At(part.e.b, p.scale).Sub(part.e.at))
 	}
+	set.nodes[parent].kids = slices.Delete(set.nodes[parent].kids, slot, slot+1)
+	set.release(k)
 	live, open := p.live, set.open
 	p.live, set.open, set.leaf = set, append(set.open[:0], parent), -1
 
 	p.use(nil)
 	p.shift = move
-	p.drawPart(node.part)
+	p.drawPart(part)
 	p.use(nil)
 	p.shift = geom.Vec2{}
 
 	p.live, set.open = live, open
 	kids := set.nodes[parent].kids
 	fresh := kids[len(kids)-1]
-	set.nodes[parent].kids = kids[:len(kids)-1]
-	if slot >= 0 {
-		set.nodes[parent].kids[slot] = fresh
-	}
+	set.nodes[parent].kids = slices.Insert(kids[:len(kids)-1], slot, fresh)
 	f := &set.nodes[fresh]
 	f.part.e.at = At(f.part.e.b, p.scale)
 	c, ok := p.s.(*twod.Canvas)

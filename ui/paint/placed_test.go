@@ -342,6 +342,38 @@ func TestAChunkOwningAChangeIsDrawnAgainInItsGapAndKept(t *testing.T) {
 	assert.Len(t, list().Refs, 4+5)
 }
 
+// treeRoom is how many nodes set holds and the memory their recordings
+// hold.
+func treeRoom(set *LiveSet) (int, int) {
+	room := 0
+	for i := range set.nodes {
+		room += set.nodes[i].rec.Room()
+	}
+	return len(set.nodes), room
+}
+
+func TestAChunkRebuiltEveryFrameGrowsNeitherTheTreeNorItsRoom(t *testing.T) {
+	a, c, _, set, r := composedPage(t)
+	inner := a.Children[0]
+	rebuild := func() {
+		require.True(t, set.Rebuild([]*box.Box{inner}))
+		require.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }))
+	}
+	for range 3 {
+		rebuild()
+	}
+	nodes, room := treeRoom(set)
+
+	for range 300 {
+		rebuild()
+	}
+
+	after, roomAfter := treeRoom(set)
+	assert.Equal(t, nodes, after, "the fresh chunk takes the slot of the one it replaces, its kids the old kids'")
+	assert.Equal(t, room, roomAfter, "and their recordings' room")
+	assert.True(t, c.ReplayAround(r, func(i int) { FillGap(c, set, i, 0, Placed()) }), "still replayed by reference")
+}
+
 func TestABoxOutsideEveryChunkCannotBeRebuilt(t *testing.T) {
 	a, _, _, set, _ := composedPage(t)
 	page := a.Parent

@@ -246,6 +246,18 @@ func TestATransitionInsideAStackingContextRebuildsItsChunkEachFrame(t *testing.T
 	assert.Equal(t, after, rebuiltIn(w), "still: replayed by reference")
 }
 
+func TestAChangeThatMovesABoxOutsideItsChunkPaintsWhole(t *testing.T) {
+	_, inCard, _, win, w := cardPage(t, `.card { height: auto } a:hover { font-size: 40px }`)
+	before, rebuilt := repaintsIn(w), rebuiltIn(w)
+
+	hoverOver(win, inCard)
+	w.RunFrames(1)
+
+	assert.Equal(t, before+1, repaintsIn(w),
+		"the card grew and the paragraph below it moved: layout wrote a box of the page itself, which no chunk owns")
+	assert.Equal(t, rebuilt, rebuiltIn(w))
+}
+
 // hoverOver puts the window's pointer at the middle of n's box.
 func hoverOver(win *platform.Window, n *Node) {
 	b := n.Box()
