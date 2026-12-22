@@ -93,7 +93,8 @@ func TestASpanBidiSplitsIsInPartsEachWithItsOwnEdges(t *testing.T) {
 	}
 	bdo := func(st *computed.Computed) { st.Dir, st.Bidi = computed.RTL, computed.BidiOverride }
 	span := el(dom.Span, framed, text("ab"), el(dom.Span, bdo, text("cd")))
-	tr := lay(el(dom.P, func(st *computed.Computed) { block(st); width(400)(st) }, span, el(dom.Span, bdo, text("ef"))), 400)
+	tr := lay(el(dom.P, func(st *computed.Computed) { block(st); width(400)(st) }, span, el(dom.Span, bdo, text("ef"))),
+		400)
 	b := tr.Of[span]
 	require.Len(t, b.Fragments, 2, "ab, then fe of the other span, then dc")
 	assert.Nil(t, b.Ends, "its start before ab on the first, its end after dc on the last")

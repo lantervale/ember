@@ -97,7 +97,8 @@ func inTableBox(c *dom.Node) bool {
 		return false
 	}
 	switch partOf(p) {
-	case computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup, computed.TableRow, computed.TableColumn,
+	case computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup, computed.TableRow,
+		computed.TableColumn,
 		computed.TableColumnGroup:
 		return true
 	case computed.NoTablePart, computed.TableCell, computed.TableCaption:
@@ -1227,14 +1228,16 @@ func emptyCell(n *node) bool { return len(n.kids) == 0 && n.inline == nil }
 // inFlexRow reports whether n is an item of a flex row, its width the main size its
 // container gives it.
 func inFlexRow(n *node) bool {
-	return n.parent != nil && (n.parent.st.Display == computed.FlexDisplay || n.parent.st.Display == computed.InlineFlex) &&
+	return n.parent != nil && (n.parent.st.Display == computed.FlexDisplay ||
+		n.parent.st.Display == computed.InlineFlex) &&
 		flexDir(n.parent.st.Direction).isRow()
 }
 
 // inFlexColumn reports whether n is an item of a flex column, its height the main size its
 // container gives it.
 func inFlexColumn(n *node) bool {
-	return n.parent != nil && (n.parent.st.Display == computed.FlexDisplay || n.parent.st.Display == computed.InlineFlex) &&
+	return n.parent != nil && (n.parent.st.Display == computed.FlexDisplay ||
+		n.parent.st.Display == computed.InlineFlex) &&
 		!flexDir(n.parent.st.Direction).isRow()
 }
 

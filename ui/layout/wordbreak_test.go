@@ -11,7 +11,8 @@ import (
 	"github.com/lantervale/ember/ui/internal/dom"
 )
 
-func breaking(wb computed.WordBreak, lb computed.LineBreak, edits ...func(*computed.Computed)) func(*computed.Computed) {
+func breaking(wb computed.WordBreak, lb computed.LineBreak,
+	edits ...func(*computed.Computed)) func(*computed.Computed) {
 	return func(st *computed.Computed) {
 		st.WordBreak, st.LineBreak = wb, lb
 		for _, e := range edits {

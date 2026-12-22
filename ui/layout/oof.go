@@ -72,7 +72,8 @@ func oofAlignmentOf(a computed.Align) oofAlignment {
 		return oofCenter
 	case computed.AlignEnd, computed.AlignFlexEnd, computed.AlignLastBaseline:
 		return oofEnd
-	case computed.AlignStart, computed.AlignFlexStart, computed.AlignBaseline, computed.AlignSpaceBetween, computed.AlignSpaceAround,
+	case computed.AlignStart, computed.AlignFlexStart, computed.AlignBaseline, computed.AlignSpaceBetween,
+		computed.AlignSpaceAround,
 		computed.AlignSpaceEvenly: // at the start
 	}
 	return oofStart

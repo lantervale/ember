@@ -129,7 +129,8 @@ func TestTheRootElementUnderItsViewportIsTheRootStackingContext(t *testing.T) {
 	body.Node = dom.NewElement(dom.Body)
 	html := el(0, 0, 100, 100, func(st *computed.Computed) {
 		st.Background = white
-		st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](10), computed.All(computed.BorderSolid), computed.All(red)
+		st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](10), computed.All(computed.BorderSolid),
+			computed.All(red)
 	}, body)
 	html.Node = dom.NewElement(dom.HTML)
 	html.Node.Append(body.Node)

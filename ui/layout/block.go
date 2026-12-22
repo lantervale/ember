@@ -381,7 +381,8 @@ func renderedLegend(n *node, items []*blockItem) *blockItem {
 		return nil
 	}
 	it := items[0]
-	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) || it.float != computed.FloatNone {
+	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) ||
+		it.float != computed.FloatNone {
 		return nil
 	}
 	return it

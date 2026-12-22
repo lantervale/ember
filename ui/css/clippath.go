@@ -130,7 +130,8 @@ func (r shapeReader) rounded(c *computed.ClipPath, args []Component) ([]Componen
 		return args[:i], err
 	}
 	zero := computed.Size[computed.Length]{Width: computed.Px(0), Height: computed.Px(0)}
-	c.Round = computed.Corners[computed.Size[computed.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero, BottomLeft: zero}
+	c.Round = computed.Corners[computed.Size[computed.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
+		BottomLeft: zero}
 	return args, nil
 }
 
@@ -221,7 +222,8 @@ func (r shapeReader) xywh(c *computed.ClipPath, args []Component) error {
 			return err
 		}
 	}
-	c.Inset = computed.Sides[computed.Length]{Top: ls[1], Right: rest(ls[0], ls[2]), Bottom: rest(ls[1], ls[3]), Left: ls[0]}
+	c.Inset = computed.Sides[computed.Length]{Top: ls[1], Right: rest(ls[0], ls[2]), Bottom: rest(ls[1], ls[3]),
+		Left: ls[0]}
 	return nil
 }
 
@@ -423,7 +425,8 @@ func lerpClip(a, b *computed.ClipPath, t float32) computed.ClipPath {
 			Bottom: lerpLength(x.Bottom, y.Bottom, t), Left: lerpLength(x.Left, y.Left, t)}
 	}
 	corner := func(x, y computed.Size[computed.Length]) computed.Size[computed.Length] {
-		return computed.Size[computed.Length]{Width: lerpLength(x.Width, y.Width, t), Height: lerpLength(x.Height, y.Height, t)}
+		return computed.Size[computed.Length]{Width: lerpLength(x.Width, y.Width, t), Height: lerpLength(x.Height, y.Height,
+			t)}
 	}
 	out.Inset = sides(a.Inset, b.Inset)
 	out.Round = computed.Corners[computed.Size[computed.Length]]{

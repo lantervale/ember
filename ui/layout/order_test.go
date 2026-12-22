@@ -39,7 +39,8 @@ func TestGridAutoPlacementFollowsOrder(t *testing.T) {
 	a, b := sized(10, 1), sized(10, 0)
 	grid := el(dom.Div, func(st *computed.Computed) {
 		st.Display = computed.GridDisplay
-		st.Columns = []computed.TrackRepeat{{Count: 2, Tracks: []computed.Track{{Min: computed.Px(50), Max: computed.Px(50)}}}}
+		st.Columns = []computed.TrackRepeat{{Count: 2, Tracks: []computed.Track{{Min: computed.Px(50),
+			Max: computed.Px(50)}}}}
 	}, a, b)
 	tr := lay(el(dom.Div, block, grid), 400)
 	assert.Equal(t, float32(0), tr.Of[b].Pos.X)
