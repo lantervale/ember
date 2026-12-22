@@ -31,7 +31,8 @@ var roundings = map[string]computed.CalcOp{
 //nolint:gochecknoglobals // lookup table
 var mathOps = map[string]computed.CalcOp{
 	"min": computed.CalcMin, "max": computed.CalcMax, "hypot": computed.CalcHypot, "mod": computed.CalcMod,
-	"rem": computed.CalcRem, "abs": computed.CalcAbs, "sign": computed.CalcSign, "sin": computed.CalcSin, "cos": computed.CalcCos,
+	"rem": computed.CalcRem, "abs": computed.CalcAbs, "sign": computed.CalcSign, "sin": computed.CalcSin,
+	"cos": computed.CalcCos,
 	"tan": computed.CalcTan, "asin": computed.CalcAsin, "acos": computed.CalcAcos, "atan": computed.CalcAtan,
 	"atan2": computed.CalcAtan2, "pow": computed.CalcPow, "sqrt": computed.CalcSqrt, "exp": computed.CalcExp,
 	"log": computed.CalcLog,
@@ -123,7 +124,8 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 		if typ != typeNumber {
 			return Dim{}, fmt.Errorf("%s() takes numbers, found %s", name, typ)
 		}
-	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin, computed.CalcMax,
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
+		computed.CalcMax,
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcHypot,
 		computed.CalcAnchor, computed.CalcAnchorSize:
 	}
@@ -348,12 +350,14 @@ func mathArity(op computed.CalcOp) (int, int) {
 	switch op {
 	case computed.CalcMin, computed.CalcMax, computed.CalcHypot:
 		return 1, 0
-	case computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero, computed.CalcLog:
+	case computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero,
+		computed.CalcLog:
 		return 1, 2
 	case computed.CalcMod, computed.CalcRem, computed.CalcAtan2, computed.CalcPow:
 		return 2, 2
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcAbs,
-		computed.CalcSign, computed.CalcSin, computed.CalcCos, computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan,
+		computed.CalcSign, computed.CalcSin, computed.CalcCos, computed.CalcTan, computed.CalcAsin, computed.CalcAcos,
+		computed.CalcAtan,
 		computed.CalcSqrt, computed.CalcExp, computed.CalcAnchor, computed.CalcAnchorSize:
 	}
 	return 1, 1

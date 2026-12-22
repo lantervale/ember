@@ -115,8 +115,10 @@ func applyAlignmentFallback(free float32, items int, a alignment) computed.Align
 			k, safe = computed.AlignFlexStart, true
 		case computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 			k, safe = computed.AlignCenter, true
-		case computed.AlignNormal, computed.AlignAuto, computed.AlignStart, computed.AlignEnd, computed.AlignFlexStart, computed.AlignFlexEnd,
-			computed.AlignCenter, computed.AlignAnchorCenter, computed.AlignBaseline, computed.AlignLastBaseline: // no fallback needed
+		case computed.AlignNormal, computed.AlignAuto, computed.AlignStart, computed.AlignEnd, computed.AlignFlexStart,
+			computed.AlignFlexEnd,
+			computed.AlignCenter, computed.AlignAnchorCenter, computed.AlignBaseline,
+			computed.AlignLastBaseline: // no fallback needed
 		}
 	}
 	if free <= 0 && safe {
@@ -154,7 +156,8 @@ func computeAlignmentOffset(free float32, items int, gap float32, k computed.Ali
 				return free / float32(items+1)
 			}
 			return free / 2
-		case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignBaseline, computed.AlignLastBaseline,
+		case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignBaseline,
+			computed.AlignLastBaseline,
 			computed.AlignSpaceBetween:
 		}
 		return 0
@@ -167,7 +170,8 @@ func computeAlignmentOffset(free float32, items int, gap float32, k computed.Ali
 		return gap + free/float32(items)
 	case computed.AlignSpaceEvenly:
 		return gap + free/float32(items+1)
-	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignStart, computed.AlignEnd, computed.AlignFlexStart,
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignStart, computed.AlignEnd,
+		computed.AlignFlexStart,
 		computed.AlignFlexEnd, computed.AlignCenter, computed.AlignAnchorCenter, computed.AlignBaseline,
 		computed.AlignLastBaseline: // only the gap
 	}

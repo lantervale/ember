@@ -41,7 +41,8 @@ func TestAnchorPropertiesCompute(t *testing.T) {
 	assert.Equal(t, computed.ScopeAll, sa.Scope)
 	assert.Equal(t, computed.AnchorNamed, sa.Anchor)
 	assert.Equal(t, "--x", sa.AnchorName)
-	assert.Equal(t, computed.PositionArea{Set: true, X: computed.AreaSpan{From: 0, To: 1}, Y: computed.AreaSpan{From: 2, To: 2}},
+	assert.Equal(t, computed.PositionArea{Set: true, X: computed.AreaSpan{From: 0, To: 1}, Y: computed.AreaSpan{From: 2,
+		To: 2}},
 		sa.Area)
 	assert.Equal(t, computed.TryMostHeight, sa.Order)
 	require.Len(t, sa.Fallbacks, 3)

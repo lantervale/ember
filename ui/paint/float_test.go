@@ -37,7 +37,8 @@ func TestAnInlineBlockPaintsWholeWithItsLineOverTheBlocksAfterIt(t *testing.T) {
 
 func TestAFlexItemPaintsWholeAsAnInlineBlockDoes(t *testing.T) {
 	first := el(0, 0, 40, 20, bg(green), el(0, 0, 60, 10, bg(black)))
-	flex := el(0, 0, 100, 20, func(s *computed.Computed) { s.Display = computed.FlexDisplay }, first, el(40, 0, 40, 20, bg(red)))
+	flex := el(0, 0, 100, 20, func(s *computed.Computed) { s.Display = computed.FlexDisplay }, first, el(40, 0, 40, 20,
+		bg(red)))
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 100, 100, bg(white), flex)))
 	assert.Equal(t, "white green black red", r.order(names), "what the first holds goes under the second")
@@ -46,7 +47,10 @@ func TestAFlexItemPaintsWholeAsAnInlineBlockDoes(t *testing.T) {
 func TestAFloatIsUnderThePositionedBoxesAndHitBeforeTheBlockBehindIt(t *testing.T) {
 	f := floated()
 	para := el(0, 0, 100, 60, bg(blue))
-	over := el(0, 0, 20, 20, func(s *computed.Computed) { s.Background, s.Position, s.ZAuto = black, computed.Relative, true })
+	over := el(0, 0, 20, 20, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZAuto = black, computed.Relative,
+			true
+	})
 	tr := tree(el(0, 0, 100, 100, bg(white), over, f, para))
 	r := newRecorder()
 	Paint(r, tr)
@@ -104,7 +108,10 @@ func TestAFieldsetsBorderLeavesItsLegendClear(t *testing.T) {
 
 func TestAStyledMarkerDrawsItsContentInItsOwnColour(t *testing.T) {
 	item := dom.NewElement(dom.Li)
-	li := el(40, 0, 100, 20, func(s *computed.Computed) { s.ListItem, s.ListStyle, s.Color = true, computed.ListDisc, red })
+	li := el(40, 0, 100, 20, func(s *computed.Computed) {
+		s.ListItem, s.ListStyle, s.Color = true, computed.ListDisc,
+			red
+	})
 	li.Node = item
 	own := li.Style.Clone()
 	own.Color = blue

@@ -153,7 +153,8 @@ func TestStickySticksToAScrolledViewport(t *testing.T) {
 
 func TestAHiddenViewportStillHoldsItsOffset(t *testing.T) {
 	root := scrollingRoot(0, 300, blockOf(2000, nil))
-	dom.Data(root).Style.Viewport.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+	dom.Data(root).Style.Viewport.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden,
+		Height: computed.Hidden}
 	tr := lay(root, 400)
 	assert.Equal(t, geom.V2(0, 300), tr.Root.Scroll, "overflow: hidden scrolls by code, as an element's")
 }

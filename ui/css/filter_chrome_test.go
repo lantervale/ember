@@ -36,7 +36,8 @@ func filtersCSS(fs []computed.Filter) string {
 		case computed.DropShadow:
 			s := f.Shadow
 			arg = fmt.Sprintf("%s %s %s %s", rgb(s.Color), px(s.X), px(s.Y), px(s.Blur))
-		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Saturate,
+		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.Invert, computed.OpacityFilter,
+			computed.Saturate,
 			computed.Sepia:
 			arg = num(f.Amount)
 		}
