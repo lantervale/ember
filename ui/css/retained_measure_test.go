@@ -60,7 +60,8 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
 	tr.Compute(root, sheets)
 
-	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{}, varsMaps: map[uintptr]int{}}
+	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{},
+		varsMaps: map[uintptr]int{}}
 	first := initialStyle()
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {

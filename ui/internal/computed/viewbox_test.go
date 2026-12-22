@@ -45,7 +45,8 @@ func TestAViewBoxOfNoAreaKeepsTheWholePicture(t *testing.T) {
 	_, ok = empty.In(natural)
 	assert.False(t, ok, "empty")
 
-	negative := computed.ObjectViewBox{Kind: computed.ViewBoxInset, Values: [4]computed.Length{px(50), px(0), px(100), px(0)}}
+	negative := computed.ObjectViewBox{Kind: computed.ViewBoxInset, Values: [4]computed.Length{px(50), px(0), px(100),
+		px(0)}}
 	_, ok = negative.In(natural)
 	assert.False(t, ok, "negative")
 }

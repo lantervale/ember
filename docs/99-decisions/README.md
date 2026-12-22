@@ -269,6 +269,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0294 | [The system's items on text come from a text view](0294-the-systems-items-on-text-come-from-a-text-view.md) | api |
 | 0295 | [Every cache is listed, measured and emptied through one registry](0295-every-cache-is-listed-measured-and-emptied.md) | api |
 | 0296 | [A long line draws what shows, and a frame what fits](0296-a-long-line-draws-what-shows-and-a-frame-what-fits.md) | rendering |
+| 0297 | [Glyph positions are quantized in the window's grid](0297-glyph-positions-are-quantized-in-the-windows-grid.md) | rendering |
 | 0299 | [The stylesheet language becomes optional](0299-the-stylesheet-language-becomes-optional.md) | api |
 | 0300 | [An element is given its behaviour, a tag only asks for one](0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md) | api |
 

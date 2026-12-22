@@ -16,7 +16,8 @@ const (
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
 	anchorSides = map[string]computed.AnchorSide{
-		"top": computed.AnchorTop, "right": computed.AnchorRight, "bottom": computed.AnchorBottom, "left": computed.AnchorLeft,
+		"top": computed.AnchorTop, "right": computed.AnchorRight, "bottom": computed.AnchorBottom,
+		"left":  computed.AnchorLeft,
 		"start": computed.AnchorStart, "end": computed.AnchorEnd, "self-start": computed.AnchorSelfStart,
 		"self-end": computed.AnchorSelfEnd, "inside": computed.AnchorInside, kwOutside: computed.AnchorOutside,
 		"center": computed.AnchorCenter,

@@ -1,9 +1,13 @@
 // Text at 13, 16 and 24 px, dark on light and light on dark: the glyphs'
-// weight, colour and placement against Chrome's.
+// weight, colour and placement against Chrome's, under a Document zoom
+// (EMBER_UI_ZOOM, 1 by default) at which the glyphs' grid is not the
+// list's own (decision 0297).
 package main
 
 import (
 	"fmt"
+	"os"
+	"strconv"
 	"testing/fstest"
 
 	"github.com/lantervale/ember/ui"
@@ -19,12 +23,19 @@ body { padding: 8px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"glyphs.css": {Data: []byte(sheet)}}, "glyphs.css"))
+	zoom := 1.0
+	if z, err := strconv.ParseFloat(os.Getenv("EMBER_UI_ZOOM"), 64); err == nil && z > 0 {
+		zoom = z
+	}
+	d := ui.NewDocument(
+		ui.Stylesheet(fstest.MapFS{"glyphs.css": {Data: []byte(sheet)}}, "glyphs.css"),
+		ui.Zoom(float32(zoom)),
+	)
 	for _, tone := range []string{"dark", "light"} {
 		for _, size := range []int{13, 16, 24} {
 			d.Body().Append(ui.Div(ui.Class("case", tone), ui.Style(fmt.Sprintf("font-size: %dpx", size)),
 				ui.Text("Handgloves")))
 		}
 	}
-	pages.Run(d, 400, 320)
+	pages.Run(d, int(400*zoom), int(320*zoom))
 }

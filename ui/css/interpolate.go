@@ -1082,7 +1082,8 @@ func neutralFilter(kind computed.FilterKind) computed.Filter {
 	switch kind {
 	case computed.Brightness, computed.Contrast, computed.OpacityFilter, computed.Saturate:
 		return computed.Filter{Kind: kind, Amount: 1}
-	case computed.Blur, computed.Grayscale, computed.HueRotate, computed.Invert, computed.Sepia, computed.DropShadow, computed.FilterURL:
+	case computed.Blur, computed.Grayscale, computed.HueRotate, computed.Invert, computed.Sepia, computed.DropShadow,
+		computed.FilterURL:
 	}
 	return computed.Filter{Kind: kind}
 }

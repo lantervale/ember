@@ -56,7 +56,8 @@ func TestATableDrawsItsCollapsedBordersOverItsCellsAndTheyDrawNone(t *testing.T)
 	bordered := func(p computed.TablePart, bg color.Color) func(*computed.Computed) {
 		return func(st *computed.Computed) {
 			tablePart(p, bg)(st)
-			st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](2), computed.All(computed.BorderSolid), computed.All(red)
+			st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](2), computed.All(computed.BorderSolid),
+				computed.All(red)
 		}
 	}
 	cell := el(1, 0, 40, 20, bordered(computed.TableCell, white))
@@ -104,7 +105,8 @@ func TestAnEmptyCellDrawsNoBorderNorBackgroundWhereEmptyCellsHides(t *testing.T)
 	cell := func(x float32, hide bool, kids ...*box.Box) *box.Box {
 		return el(x, 0, 40, 20, func(st *computed.Computed) {
 			tablePart(computed.TableCell, white)(st)
-			st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](2), computed.All(computed.BorderSolid), computed.All(red)
+			st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](2), computed.All(computed.BorderSolid),
+				computed.All(red)
 			st.EmptyCellsHide = hide
 		}, kids...)
 	}

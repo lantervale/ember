@@ -176,7 +176,8 @@ func TestAChangedCellOfABaselineRowAloneIsLaidOutAgain(t *testing.T) {
 	grid := el(dom.Div, func(st *computed.Computed) {
 		st.Display = computed.GridDisplay
 		st.AlignItems = computed.AlignBaseline
-		st.Columns = []computed.TrackRepeat{{Count: 3, Tracks: []computed.Track{{Min: computed.Px(80), Max: computed.Px(80)}}}}
+		st.Columns = []computed.TrackRepeat{{Count: 3, Tracks: []computed.Track{{Min: computed.Px(80),
+			Max: computed.Px(80)}}}}
 	})
 	for i := range 9 {
 		c := el(dom.Div, func(st *computed.Computed) { st.Padding.Top = computed.Px(float32(i % 3 * 3)) },
