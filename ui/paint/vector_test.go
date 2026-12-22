@@ -10,9 +10,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // icon is a picture of shapes that notes the sizes it was drawn at.
@@ -48,9 +48,9 @@ func shapesOf(i *icon, b *box.Box, opts ...Option) *recorder {
 	return paintOne(b, append([]Option{Images(func(string) *twod.Texture { return arrow }), Vectors(found)}, opts...)...)
 }
 
-func withIcon(w, h float32, edit func(s *style.Computed, l *style.BackgroundLayer)) *box.Box {
-	return withImage(w, h, func(s *style.Computed, l *style.BackgroundLayer) {
-		l.Image = style.Image{Source: "icon.svg"}
+func withIcon(w, h float32, edit func(s *computed.Computed, l *computed.BackgroundLayer)) *box.Box {
+	return withImage(w, h, func(s *computed.Computed, l *computed.BackgroundLayer) {
+		l.Image = computed.Image{Source: "icon.svg"}
 		if edit != nil {
 			edit(s, l)
 		}
@@ -65,36 +65,36 @@ var (
 )
 
 func TestABackgroundOfShapesIsSizedByWhatItAsksFor(t *testing.T) {
-	auto, area := style.Length{}, geom.V2(120, 30)
-	cover, contain := style.BackgroundSize{Scale: style.ScaleCover}, style.BackgroundSize{Scale: style.ScaleContain}
+	auto, area := computed.Length{}, geom.V2(120, 30)
+	cover, contain := computed.BackgroundSize{Scale: computed.ScaleCover}, computed.BackgroundSize{Scale: computed.ScaleContain}
 	for _, c := range []struct {
 		why  string
-		size style.BackgroundSize
+		size computed.BackgroundSize
 		asks box.Intrinsic
 		want geom.Vec2
 	}{
 		{"auto: the size it asks for", sized(auto, auto), asksBoth, geom.V2(40, 20)},
-		{"a width keeps its proportions", sized(style.Px(60), auto), asksBoth, geom.V2(60, 30)},
+		{"a width keeps its proportions", sized(computed.Px(60), auto), asksBoth, geom.V2(60, 30)},
 		{"cover", cover, asksBoth, geom.V2(120, 60)},
 		{"contain", contain, asksBoth, geom.V2(60, 30)},
 
 		{"proportions alone: auto is contain", sized(auto, auto), asksShape, geom.V2(60, 30)},
 
-		{"a width gives the height", sized(style.Percent(50), auto), asksShape, geom.V2(60, 30)},
-		{"a height the width", sized(auto, style.Px(10)), asksShape, geom.V2(20, 10)},
-		{"both stretch it", sized(style.Px(10), style.Px(10)), asksShape, geom.V2(10, 10)},
+		{"a width gives the height", sized(computed.Percent(50), auto), asksShape, geom.V2(60, 30)},
+		{"a height the width", sized(auto, computed.Px(10)), asksShape, geom.V2(20, 10)},
+		{"both stretch it", sized(computed.Px(10), computed.Px(10)), asksShape, geom.V2(10, 10)},
 		{"cover", cover, asksShape, geom.V2(120, 60)},
 		{"contain", contain, asksShape, geom.V2(60, 30)},
 
 		{"nothing asked: auto is the whole box", sized(auto, auto), asksNothing, area},
-		{"a width leaves the box's height", sized(style.Px(50), auto), asksNothing, geom.V2(50, 30)},
-		{"a height the box's width", sized(auto, style.Percent(50)), asksNothing, geom.V2(120, 15)},
+		{"a width leaves the box's height", sized(computed.Px(50), auto), asksNothing, geom.V2(50, 30)},
+		{"a height the box's width", sized(auto, computed.Percent(50)), asksNothing, geom.V2(120, 15)},
 		{"cover is the box", cover, asksNothing, area},
 		{"and contain", contain, asksNothing, area},
 
 		{"a width alone asked: the box's height", sized(auto, auto), box.Intrinsic{Width: 80}, geom.V2(80, 30)},
 		{"a height alone: the box's width", sized(auto, auto), box.Intrinsic{Height: 12}, geom.V2(120, 12)},
-		{"its height holds beside a width given", sized(style.Px(50), auto), box.Intrinsic{Height: 12}, geom.V2(50, 12)},
+		{"its height holds beside a width given", sized(computed.Px(50), auto), box.Intrinsic{Height: 12}, geom.V2(50, 12)},
 	} {
 		assert.Equal(t, c.want, tileSize(c.size, c.asks, area, 1), c.why)
 	}
@@ -103,8 +103,8 @@ func TestABackgroundOfShapesIsSizedByWhatItAsksFor(t *testing.T) {
 
 func TestABackgroundOfShapesIsDrawnAtTheSizeItShowsInDevicePixels(t *testing.T) {
 	i := &icon{asks: asksShape}
-	b := withIcon(120, 30, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Px(50), style.Length{})
+	b := withIcon(120, 30, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Px(50), computed.Length{})
 	})
 	imgs := shapesOf(i, b, Scale(2)).of("image")
 	require.Len(t, imgs, 1)
@@ -121,8 +121,8 @@ func TestABackgroundOfShapesIsDrawnAtTheSizeItShowsInDevicePixels(t *testing.T) 
 
 func TestARepeatedBackgroundOfShapesIsDrawnOnceForAllItsTiles(t *testing.T) {
 	i := &icon{asks: asksBoth}
-	imgs := shapesOf(i, withIcon(100, 40, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{}
+	imgs := shapesOf(i, withIcon(100, 40, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{}
 	})).of("image")
 	require.Len(t, imgs, 6, "three across, two down")
 	assert.Equal(t, [][2]int{{40, 20}}, i.drawn, "one tile")
@@ -149,29 +149,29 @@ func TestAnImgOfShapesIsDrawnAtItsContentBox(t *testing.T) {
 }
 
 func TestAnImgOfShapesFollowsItsObjectFit(t *testing.T) {
-	fit := func(asks box.Intrinsic, f style.ObjectFit) geom.Rect {
+	fit := func(asks box.Intrinsic, f computed.ObjectFit) geom.Rect {
 		b := ctl(dom.Img, 100, 80, "src", "icon.svg")
 		b.Style.ObjectFit = f
-		b.Style.ObjectPosition = style.BackgroundPosition{X: style.Percent(50), Y: style.Percent(50)}
+		b.Style.ObjectPosition = computed.BackgroundPosition{X: computed.Percent(50), Y: computed.Percent(50)}
 		imgs := shapesOf(&icon{asks: asks}, b).of("image")
 		require.Len(t, imgs, 1)
 		return imgs[0].Rect
 	}
-	assert.Equal(t, geom.Rect{X: 40, Y: 40, W: 40, H: 20}, fit(asksBoth, style.FitNone), "the size it asks for")
-	assert.Equal(t, geom.Rect{X: 10, Y: 25, W: 100, H: 50}, fit(asksBoth, style.FitContain))
-	assert.Equal(t, geom.Rect{X: 10, Y: 25, W: 100, H: 50}, fit(asksShape, style.FitNone),
+	assert.Equal(t, geom.Rect{X: 40, Y: 40, W: 40, H: 20}, fit(asksBoth, computed.FitNone), "the size it asks for")
+	assert.Equal(t, geom.Rect{X: 10, Y: 25, W: 100, H: 50}, fit(asksBoth, computed.FitContain))
+	assert.Equal(t, geom.Rect{X: 10, Y: 25, W: 100, H: 50}, fit(asksShape, computed.FitNone),
 		"proportions alone: the largest of them its box holds")
-	assert.Equal(t, geom.Rect{X: -20, Y: 10, W: 160, H: 80}, fit(asksShape, style.FitCover))
-	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 80}, fit(asksNothing, style.FitNone), "nothing asked: its box")
+	assert.Equal(t, geom.Rect{X: -20, Y: 10, W: 160, H: 80}, fit(asksShape, computed.FitCover))
+	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 80}, fit(asksNothing, computed.FitNone), "nothing asked: its box")
 }
 
 func TestABorderImageOfShapesIsDrawnAtTheSizeItAsksFor(t *testing.T) {
 	i := &icon{asks: asksBoth}
-	b := el(10, 10, 100, 40, func(s *style.Computed) {
-		s.OwnRare().BorderImage = style.Image{Source: "icon.svg"}
-		s.Border = style.Sides[float32]{Top: 4, Right: 4, Bottom: 4, Left: 4}
-		solid := style.BorderSolid
-		s.BorderStyle = style.Sides[style.BorderStyle]{Top: solid, Right: solid, Bottom: solid, Left: solid}
+	b := el(10, 10, 100, 40, func(s *computed.Computed) {
+		s.OwnRare().BorderImage = computed.Image{Source: "icon.svg"}
+		s.Border = computed.Sides[float32]{Top: 4, Right: 4, Bottom: 4, Left: 4}
+		solid := computed.BorderSolid
+		s.BorderStyle = computed.Sides[computed.BorderStyle]{Top: solid, Right: solid, Bottom: solid, Left: solid}
 	})
 	b.Border = box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4}
 	shapesOf(i, b, Scale(2))

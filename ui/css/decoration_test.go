@@ -3,8 +3,8 @@ package css //nolint:testpackage // tests the unexported expansion and reads com
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -112,16 +112,16 @@ func TestTextDecorationComputes(t *testing.T) {
 #s { text-decoration: line-through #00f 25%; }
 `, sp)
 	box := styleOf(sp.Parent()).TextDecoration
-	assert.Equal(t, style.Underline|style.Overline, box.Line)
-	assert.Equal(t, style.DecorationDashed, box.Style)
+	assert.Equal(t, computed.Underline|computed.Overline, box.Line)
+	assert.Equal(t, computed.DecorationDashed, box.Style)
 	assert.Equal(t, hex("#f00"), box.Color, "currentcolor is the element's colour")
-	assert.Equal(t, style.Px(2), box.Thickness)
+	assert.Equal(t, computed.Px(2), box.Thickness)
 
 	s := styleOf(sp).TextDecoration
-	assert.Equal(t, style.LineThrough, s.Line)
-	assert.Equal(t, style.DecorationSolid, s.Style, "the shorthand resets what it leaves out")
+	assert.Equal(t, computed.LineThrough, s.Line)
+	assert.Equal(t, computed.DecorationSolid, s.Style, "the shorthand resets what it leaves out")
 	assert.Equal(t, hex("#00f"), s.Color)
-	assert.Equal(t, style.Length{Kind: style.Fixed, Percent: 25, IsPercent: true}, s.Thickness)
+	assert.Equal(t, computed.Length{Kind: computed.Fixed, Percent: 25, IsPercent: true}, s.Thickness)
 }
 
 func TestTextDecorationIsNotInheritedButInheritCopiesIt(t *testing.T) {
@@ -130,14 +130,14 @@ func TestTextDecorationIsNotInheritedButInheritCopiesIt(t *testing.T) {
 #box { text-decoration: underline dotted #0f0 3px; }
 #asked { text-decoration: inherit; }
 `, plain, asked)
-	assert.Equal(t, style.TextDecoration{Color: styleOf(plain).Color}, styleOf(plain).TextDecoration)
+	assert.Equal(t, computed.TextDecoration{Color: styleOf(plain).Color}, styleOf(plain).TextDecoration)
 	assert.Equal(t, styleOf(asked.Parent()).TextDecoration, styleOf(asked).TextDecoration)
 }
 
 func TestTextDecorationInitialIsNoLineInTheTextsColour(t *testing.T) {
 	sp := el(dom.Span, "s")
 	decorated(t, `#s { color: #00f; }`, sp)
-	assert.Equal(t, style.TextDecoration{Color: hex("#00f")}, styleOf(sp).TextDecoration)
+	assert.Equal(t, computed.TextDecoration{Color: hex("#00f")}, styleOf(sp).TextDecoration)
 	assert.Empty(t, styleOf(sp).Decorations)
 }
 
@@ -152,14 +152,14 @@ func TestADecorationIsDrawnOnItsDescendantsText(t *testing.T) {
 #em { text-decoration: line-through 2px; }
 `, sp)
 	box := styleOf(sp.Parent())
-	want := style.Decoration{TextDecoration: box.TextDecoration, Font: box.Font}
-	assert.Equal(t, []style.Decoration{want}, box.Decorations)
-	assert.Equal(t, []style.Decoration{want}, styleOf(sp).Decorations,
+	want := computed.Decoration{TextDecoration: box.TextDecoration, Font: box.Font}
+	assert.Equal(t, []computed.Decoration{want}, box.Decorations)
+	assert.Equal(t, []computed.Decoration{want}, styleOf(sp).Decorations,
 		"in the decorating box's colour and font, not the span's")
 
-	own := style.Decoration{TextDecoration: styleOf(em).TextDecoration, Font: styleOf(em).Font}
+	own := computed.Decoration{TextDecoration: styleOf(em).TextDecoration, Font: styleOf(em).Font}
 	assert.Equal(t, hex("#00f"), own.Color)
-	assert.Equal(t, []style.Decoration{want, own}, styleOf(em).Decorations, "the outer box's first, its own over it")
+	assert.Equal(t, []computed.Decoration{want, own}, styleOf(em).Decorations, "the outer box's first, its own over it")
 	assert.Same(t, styleOf(em), styleOf(txt), "a text node draws its parent's")
 }
 
@@ -171,7 +171,7 @@ func TestABlockTakesADecorationInItsOwnFont(t *testing.T) {
 #s { font-size: 10px; }
 `, p)
 	box := styleOf(p.Parent())
-	want := []style.Decoration{{TextDecoration: box.TextDecoration, Font: styleOf(p).Font}}
+	want := []computed.Decoration{{TextDecoration: box.TextDecoration, Font: styleOf(p).Font}}
 	assert.Equal(t, want, styleOf(p).Decorations, "its lines start anew: their root inline box decorates")
 	assert.Equal(t, want, styleOf(p.Children()[0]).Decorations)
 }
@@ -197,7 +197,7 @@ func TestWhatStopsDecorationsStillDrawsItsOwn(t *testing.T) {
 	stop := el(dom.Span, "stop")
 	decorated(t, "#box { text-decoration: underline; } #stop { float: left; text-decoration: overline; }", stop)
 	require.Len(t, styleOf(stop).Decorations, 1)
-	assert.Equal(t, style.Overline, styleOf(stop).Decorations[0].Line)
+	assert.Equal(t, computed.Overline, styleOf(stop).Decorations[0].Line)
 }
 
 func TestRelativeAndInFlowBoxesKeepDecorations(t *testing.T) {
@@ -240,16 +240,16 @@ func TestAnUnderlinesPlaceIsTheDecoratingBoxs(t *testing.T) {
 #s { text-underline-offset: 3px; text-underline-position: from-font right; }
 `, p)
 	box, ps := styleOf(p.Parent()), styleOf(p)
-	assert.Equal(t, style.Length{Kind: style.Fixed, Percent: 10, IsPercent: true}, ps.UnderlineOffset,
+	assert.Equal(t, computed.Length{Kind: computed.Fixed, Percent: 10, IsPercent: true}, ps.UnderlineOffset,
 		"inherited as a percentage")
-	assert.Equal(t, style.UnderUnder, ps.UnderlinePosition)
-	outer := style.Decoration{TextDecoration: box.TextDecoration, Font: ps.Font, Offset: box.UnderlineOffset,
-		Position: style.UnderUnder}
-	own := style.Decoration{TextDecoration: ps.TextDecoration, Font: ps.Font, Offset: ps.UnderlineOffset,
-		Position: style.UnderUnder, RightInVertical: true}
-	assert.Equal(t, []style.Decoration{outer, own}, styleOf(sp).Decorations,
+	assert.Equal(t, computed.UnderUnder, ps.UnderlinePosition)
+	outer := computed.Decoration{TextDecoration: box.TextDecoration, Font: ps.Font, Offset: box.UnderlineOffset,
+		Position: computed.UnderUnder}
+	own := computed.Decoration{TextDecoration: ps.TextDecoration, Font: ps.Font, Offset: ps.UnderlineOffset,
+		Position: computed.UnderUnder, RightInVertical: true}
+	assert.Equal(t, []computed.Decoration{outer, own}, styleOf(sp).Decorations,
 		"each box's offset and position, whatever the span sets; Japanese vertical lines underlined on the right")
-	assert.Equal(t, style.UnderFromFont|style.UnderRight, styleOf(sp).UnderlinePosition)
+	assert.Equal(t, computed.UnderFromFont|computed.UnderRight, styleOf(sp).UnderlinePosition)
 }
 
 // A decoration of currentColor is drawn in the text fill where one is

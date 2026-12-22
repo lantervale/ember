@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -15,12 +15,12 @@ import (
 // first, 40 on the second, 20 high each, with a 2-point blue border on
 // every side and a red background.
 func split() *box.Box {
-	b := el(10, 10, 100, 40, func(s *style.Computed) {
-		s.Display = style.Inline
+	b := el(10, 10, 100, 40, func(s *computed.Computed) {
+		s.Display = computed.Inline
 		s.Background = red
-		s.Border = style.All[float32](2)
-		s.BorderStyle = style.All(style.BorderSolid)
-		s.BorderColor = style.All(blue)
+		s.Border = computed.All[float32](2)
+		s.BorderStyle = computed.All(computed.BorderSolid)
+		s.BorderColor = computed.All(blue)
 	})
 	b.Fragments = []geom.Rect{{X: 40, Y: 0, W: 60, H: 20}, {X: 0, Y: 20, W: 40, H: 20}}
 	return b
@@ -127,15 +127,15 @@ func TestHitTestingASplitSpanUsesItsFragments(t *testing.T) {
 
 func TestASplitSpansOutlineCirclesEachFragment(t *testing.T) {
 	b := split()
-	b.Style.OutlineWidth, b.Style.OutlineStyle, b.Style.OutlineColor = 1, style.BorderSolid, green
+	b.Style.OutlineWidth, b.Style.OutlineStyle, b.Style.OutlineColor = 1, computed.BorderSolid, green
 	outlines := paintOne(b).of("border")
 	require.Len(t, outlines, 2)
 	assert.Equal(t, geom.Rect{X: 49, Y: 9, W: 62, H: 22}, outlines[0].Rect)
 }
 
 func TestABlockAPositionedSpanHoldsStacksWithIt(t *testing.T) {
-	over := el(0, 0, 100, 100, func(st *style.Computed) {
-		st.Background, st.Position, st.ZIndex = red, style.Relative, 1
+	over := el(0, 0, 100, 100, func(st *computed.Computed) {
+		st.Background, st.Position, st.ZIndex = red, computed.Relative, 1
 	})
 	held := el(0, 0, 100, 100, bg(green))
 	held.Stacked, held.StackZ = true, 2

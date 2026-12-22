@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // deferred reports whether d holds math that waits for the element: a
@@ -234,7 +234,7 @@ func constantTexts(d Dim) []string {
 // element: a product in parentheses, its constant first; a function by
 // its name, times its factor in parentheses where that is not 1.
 func deferredTermText(t mathTerm) string {
-	if t.op == style.CalcMul {
+	if t.op == computed.CalcMul {
 		args := make([]string, 0, len(t.args))
 		for _, a := range sortedFactors(t.args) {
 			args = append(args, mathText(a))
@@ -264,7 +264,7 @@ func sortedFactors(args []Dim) []Dim {
 
 // mathOpName is the name of a math function, "calc" for an operation
 // that is none.
-func mathOpName(op style.CalcOp) string {
+func mathOpName(op computed.CalcOp) string {
 	for name, candidate := range mathOps {
 		if candidate == op {
 			return name

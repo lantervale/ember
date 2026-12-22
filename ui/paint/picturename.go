@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // pictureNamer is a surface that names the pictures begun on it, as
@@ -17,7 +17,7 @@ type pictureNamer interface {
 // namePictures names the pictures b begins after b, when the surface
 // names pictures and b may begin some, and gives how to put the name and
 // the label before back.
-func (p *painter) namePictures(b *box.Box, st *style.Computed) func() {
+func (p *painter) namePictures(b *box.Box, st *computed.Computed) func() {
 	n, ok := p.s.(pictureNamer)
 	if !ok || b.Kind != box.Element || b.Node == nil || !mayPicture(b, st) {
 		return func() {}
@@ -58,11 +58,11 @@ func groupCause(mixes bool, alpha float32) string {
 
 // mayPicture reports whether b may draw itself through pictures: a
 // filter, a backdrop filter, a mask, a blend, an opacity or a group.
-func mayPicture(b *box.Box, st *style.Computed) bool {
+func mayPicture(b *box.Box, st *computed.Computed) bool {
 	return len(st.Filters) > 0 ||
 		len(st.BackdropFilters) > 0 ||
 		st.Masked() ||
-		st.BlendMode != style.BlendNormal ||
+		st.BlendMode != computed.BlendNormal ||
 		st.Opacity < 1 ||
 		b.Group
 }
@@ -93,7 +93,7 @@ func (p *painter) timing(b *box.Box) func() {
 
 // attribute names the pictures b begins after it and times its stacking
 // context for Timed, and gives what ends both.
-func (p *painter) attribute(b *box.Box, st *style.Computed) func() {
+func (p *painter) attribute(b *box.Box, st *computed.Computed) func() {
 	unname := p.namePictures(b, st)
 	done := p.timing(b)
 	return func() {

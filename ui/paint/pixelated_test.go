@@ -6,8 +6,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -29,19 +29,19 @@ func TestAPixelatedPictureGivesTiesToTheUpperLeftTexel(t *testing.T) {
 	nudged := geom.Rect{X: -tieBias / size.X, Y: -tieBias / size.Y, W: 1, H: 1}
 
 	img := ctl(dom.Img, 100, 50, "src", "arrow")
-	img.Style.ImageRendering = style.RenderPixelated
+	img.Style.ImageRendering = computed.RenderPixelated
 	imgs := pictures(img).of("image")
 	require.Len(t, imgs, 1)
 	assert.Equal(t, nudged, imgs[0].UV, "a pixelated img")
 
-	bg := pictures(withImage(40, 40, func(s *style.Computed, _ *style.BackgroundLayer) {
-		s.ImageRendering = style.RenderPixelated
+	bg := pictures(withImage(40, 40, func(s *computed.Computed, _ *computed.BackgroundLayer) {
+		s.ImageRendering = computed.RenderPixelated
 	})).of("image")
 	require.Len(t, bg, 1)
 	assert.Equal(t, nudged, bg[0].UV, "a pixelated background")
 
-	tiled := pictures(withImage(40, 40, func(s *style.Computed, l *style.BackgroundLayer) {
-		s.ImageRendering, l.Repeat = style.RenderPixelated, style.BackgroundRepeat{}
+	tiled := pictures(withImage(40, 40, func(s *computed.Computed, l *computed.BackgroundLayer) {
+		s.ImageRendering, l.Repeat = computed.RenderPixelated, computed.BackgroundRepeat{}
 	})).of("image")
 	require.NotEmpty(t, tiled)
 	for _, tile := range tiled {

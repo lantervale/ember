@@ -11,13 +11,13 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestATurnedBordersEdgesFadeOverAPixelAndItsMitresStayHard(t *testing.T) {
-	st := style.Initial()
-	st.BorderStyle = style.All(style.BorderSolid)
-	st.BorderColor = style.All(color.RGB8(51, 68, 85))
+	st := computed.Initial()
+	st.BorderStyle = computed.All(computed.BorderSolid)
+	st.BorderColor = computed.All(color.RGB8(51, 68, 85))
 	box4 := box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4}
 	r := geom.Rect{X: 10, Y: 10, W: 60, H: 40}
 
@@ -47,9 +47,9 @@ func TestATurnedBordersEdgesFadeOverAPixelAndItsMitresStayHard(t *testing.T) {
 }
 
 func TestASkewedBordersLevelEdgesStayAsDrawnSquare(t *testing.T) {
-	st := style.Initial()
-	st.BorderStyle = style.All(style.BorderSolid)
-	st.BorderColor = style.All(color.RGB8(51, 68, 85))
+	st := computed.Initial()
+	st.BorderStyle = computed.All(computed.BorderSolid)
+	st.BorderColor = computed.All(color.RGB8(51, 68, 85))
 	rec := newRecorder()
 	rec.xf = geom.Transform2DFrom(geom.Vec2{}, 0, -0.35, geom.V2(1, 1))
 	(&painter{s: rec, scale: 1}).border(geom.Rect{W: 60, H: 40}, box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4},
@@ -65,12 +65,12 @@ func TestASkewedBordersLevelEdgesStayAsDrawnSquare(t *testing.T) {
 
 func TestATurnedNinePatchReachesPastItsBoxForItsClip(t *testing.T) {
 	tex := twod.NewTexture(image.NewRGBA(image.Rect(0, 0, 24, 24)))
-	eight := style.Sides[float32]{Top: 8, Right: 8, Bottom: 8, Left: 8}
+	eight := computed.Sides[float32]{Top: 8, Right: 8, Bottom: 8, Left: 8}
 	box := geom.Rect{X: 10, Y: 10, W: 100, H: 60}
 	rec := newRecorder()
 	rec.xf = geom.Transform2DFrom(geom.Vec2{}, 0.5, 0, geom.V2(1, 1))
 	p := &painter{s: rec, scale: 1}
-	p.ninePatch(box, tex, eight, eight, [2]style.ImageRepeat{}, color.White, true)
+	p.ninePatch(box, tex, eight, eight, [2]computed.ImageRepeat{}, color.White, true)
 	require.Equal(t, "push", rec.ops[0].Kind)
 	assert.Equal(t, box, rec.ops[0].Rect, "cut by its box, turned")
 	lo, hi := geom.V2(1e9, 1e9), geom.V2(-1e9, -1e9)

@@ -9,8 +9,8 @@ import (
 
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 //nolint:gochecknoglobals // what each case's class holds, a test table
@@ -39,8 +39,8 @@ func TestClipPathsComputeAsInChrome(t *testing.T) {
 	for i := range clipPaths {
 		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i))))
 	}
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"clip-path": func(s *style.Computed) string { return css.ClipPathCSS(s.ClipPath) },
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"clip-path": func(s *computed.Computed) string { return css.ClipPathCSS(s.ClipPath) },
 	}, 2)
 }
 
@@ -57,8 +57,8 @@ func TestClipComputesAsInChrome(t *testing.T) {
 	for i := range clips {
 		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i)), ui.Div(ui.Class("in"))))
 	}
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"clip": func(s *style.Computed) string { return css.ClipCSS(s.Clip) },
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"clip": func(s *computed.Computed) string { return css.ClipCSS(s.Clip) },
 	}, 2)
 }
 
@@ -103,7 +103,7 @@ div { width: 100px; height: 50px; transition: clip-path 1s linear; }
 		tr.Step(0.35)
 		tr.Compute(d.HTML(), d.Sheets())
 	}
-	matchChromeShown(t, d, map[string]func(*style.Computed) string{
-		"clip-path": func(s *style.Computed) string { return css.ClipPathCSS(s.ClipPath) },
-	}, 2, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+	matchChromeShown(t, d, map[string]func(*computed.Computed) string{
+		"clip-path": func(s *computed.Computed) string { return css.ClipPathCSS(s.ClipPath) },
+	}, 2, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 }

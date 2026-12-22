@@ -8,8 +8,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,9 +25,9 @@ func pictures(b *box.Box) *recorder {
 	return r
 }
 
-func withImage(w, h float32, edit func(s *style.Computed, l *style.BackgroundLayer)) *box.Box {
-	return el(10, 10, w, h, func(s *style.Computed) {
-		l := style.BackgroundLayer{Image: style.Image{Source: "arrow"}, Repeat: style.NoRepeat, Position: style.TopLeft}
+func withImage(w, h float32, edit func(s *computed.Computed, l *computed.BackgroundLayer)) *box.Box {
+	return el(10, 10, w, h, func(s *computed.Computed) {
+		l := computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat, Position: computed.TopLeft}
 		if edit != nil {
 			edit(s, &l)
 		}
@@ -36,7 +36,7 @@ func withImage(w, h float32, edit func(s *style.Computed, l *style.BackgroundLay
 }
 
 // stacked gives s's background these layers, the first on top.
-func stacked(s *style.Computed, layers ...style.BackgroundLayer) {
+func stacked(s *computed.Computed, layers ...computed.BackgroundLayer) {
 	s.BackgroundImages, s.BackgroundSizes, s.BackgroundRepeats = nil, nil, nil
 	s.BackgroundPositionsX, s.BackgroundPositionsY = nil, nil
 	s.BackgroundAttachments, s.BackgroundOrigins, s.BackgroundClips = nil, nil, nil
@@ -54,8 +54,8 @@ func stacked(s *style.Computed, layers ...style.BackgroundLayer) {
 
 //nolint:gochecknoglobals // the tests' fixed values
 var (
-	repeatX = style.BackgroundRepeat{X: style.TileRepeat, Y: style.TileNoRepeat}
-	repeatY = style.BackgroundRepeat{X: style.TileNoRepeat, Y: style.TileRepeat}
+	repeatX = computed.BackgroundRepeat{X: computed.TileRepeat, Y: computed.TileNoRepeat}
+	repeatY = computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat}
 )
 
 func TestABackgroundImageDrawsAtItsOwnSizeAtTheTopLeft(t *testing.T) {
@@ -66,16 +66,16 @@ func TestABackgroundImageDrawsAtItsOwnSizeAtTheTopLeft(t *testing.T) {
 }
 
 func TestABackgroundImageIsPlacedFromTheRightAndCentred(t *testing.T) {
-	r := pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Position = style.BackgroundPosition{X: style.Px(6), Y: style.Percent(50), FromRight: true}
+	r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Position = computed.BackgroundPosition{X: computed.Px(6), Y: computed.Percent(50), FromRight: true}
 	}))
 	assert.Equal(t, geom.Rect{X: 10 + 120 - 6 - 10, Y: 10 + (24-6)/2, W: 10, H: 6}, r.of("image")[0].Rect,
 		"right 6px center, the select's arrow")
 }
 
 func TestABackgroundImageIsPlacedInThePaddingBox(t *testing.T) {
-	b := withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Position = style.BackgroundPosition{X: style.Percent(100), Y: style.Px(0), FromBottom: true}
+	b := withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Position = computed.BackgroundPosition{X: computed.Percent(100), Y: computed.Px(0), FromBottom: true}
 	})
 	b.Border = box.Edges{Top: 2, Right: 2, Bottom: 2, Left: 2}
 	assert.Equal(t, geom.Rect{X: 10 + 2 + 116 - 10, Y: 10 + 2 + 20 - 6, W: 10, H: 6}, pictures(b).of("image")[0].Rect,
@@ -83,7 +83,7 @@ func TestABackgroundImageIsPlacedInThePaddingBox(t *testing.T) {
 }
 
 func TestARepeatedBackgroundImageTilesThePaddingBoxClipped(t *testing.T) {
-	b := withImage(25, 10, func(_ *style.Computed, l *style.BackgroundLayer) { l.Repeat = style.BackgroundRepeat{} })
+	b := withImage(25, 10, func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Repeat = computed.BackgroundRepeat{} })
 	r := pictures(b)
 	imgs := r.of("image")
 	require.Len(t, imgs, 6, "three across, two down")
@@ -95,9 +95,9 @@ func TestARepeatedBackgroundImageTilesThePaddingBoxClipped(t *testing.T) {
 }
 
 func TestARepeatedImageTilesBothWaysFromItsPosition(t *testing.T) {
-	b := withImage(25, 10, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{}
-		l.Position = style.BackgroundPosition{X: style.Px(4), Y: style.Px(0)}
+	b := withImage(25, 10, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{}
+		l.Position = computed.BackgroundPosition{X: computed.Px(4), Y: computed.Px(0)}
 	})
 	xs := map[float32]bool{}
 	for _, o := range pictures(b).of("image") {
@@ -126,43 +126,45 @@ func TestAPlaceholderTakesItsPlaceholderColour(t *testing.T) {
 	assert.InDelta(t, 0.54, paintOne(b).of("text")[0].Color.A, 1e-6, "no ::placeholder rule: 54% of the colour")
 }
 
-func sized(w, h style.Length) style.BackgroundSize { return style.BackgroundSize{Width: w, Height: h} }
+func sized(w, h computed.Length) computed.BackgroundSize {
+	return computed.BackgroundSize{Width: w, Height: h}
+}
 
 func TestABackgroundImageTakesItsBackgroundSize(t *testing.T) {
-	auto := style.Length{}
-	r := pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Px(5), style.Px(3))
+	auto := computed.Length{}
+	r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Px(5), computed.Px(3))
 	}))
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 5, H: 3}, r.of("image")[0].Rect, "a 2x picture drawn at its point size")
-	r = pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Px(20), auto)
+	r = pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Px(20), auto)
 	}))
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 20, H: 12}, r.of("image")[0].Rect,
 		"one length keeps the picture's proportions")
-	r = pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(auto, style.Px(3))
+	r = pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(auto, computed.Px(3))
 	}))
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 5, H: 3}, r.of("image")[0].Rect, "and so does a height alone")
 }
 
 func TestTileSize(t *testing.T) {
-	auto, cover, contain := style.Length{}, style.BackgroundSize{Scale: style.ScaleCover},
-		style.BackgroundSize{Scale: style.ScaleContain}
+	auto, cover, contain := computed.Length{}, computed.BackgroundSize{Scale: computed.ScaleCover},
+		computed.BackgroundSize{Scale: computed.ScaleContain}
 	picture, gradient, area := geom.V2(10, 6), geom.Vec2{}, geom.V2(120, 24)
 	for _, c := range []struct {
 		why           string
-		size          style.BackgroundSize
+		size          computed.BackgroundSize
 		natural, area geom.Vec2
 		want          geom.Vec2
 	}{
 		{"auto is the picture's own size", sized(auto, auto), picture, area, geom.V2(10, 6)},
-		{"a percentage is of the padding box", sized(style.Percent(50), style.Percent(50)), picture, area, geom.V2(60, 12)},
-		{"a width alone keeps the proportions", sized(style.Percent(50), auto), picture, area, geom.V2(60, 36)},
-		{"so does a height alone", sized(auto, style.Percent(50)), picture, area, geom.V2(20, 12)},
-		{"a percentage and a length", sized(style.Percent(25), style.Px(10)), picture, area, geom.V2(30, 10)},
-		{"calc() of both", sized(style.Length{Kind: style.Fixed, Px: -20, Percent: 100}, style.Px(6)), picture, area,
+		{"a percentage is of the padding box", sized(computed.Percent(50), computed.Percent(50)), picture, area, geom.V2(60, 12)},
+		{"a width alone keeps the proportions", sized(computed.Percent(50), auto), picture, area, geom.V2(60, 36)},
+		{"so does a height alone", sized(auto, computed.Percent(50)), picture, area, geom.V2(20, 12)},
+		{"a percentage and a length", sized(computed.Percent(25), computed.Px(10)), picture, area, geom.V2(30, 10)},
+		{"calc() of both", sized(computed.Length{Kind: computed.Fixed, Px: -20, Percent: 100}, computed.Px(6)), picture, area,
 			geom.V2(100, 6)},
-		{"a negative calc() is nothing", sized(style.Length{Kind: style.Fixed, Px: -200, Percent: 100}, auto), picture,
+		{"a negative calc() is nothing", sized(computed.Length{Kind: computed.Fixed, Px: -200, Percent: 100}, auto), picture,
 			area, geom.V2(0, 0)},
 		{"cover fills the wider side and overflows the other", cover, picture, area, geom.V2(120, 72)},
 		{"contain fits the tighter side", contain, picture, area, geom.V2(40, 24)},
@@ -174,9 +176,9 @@ func TestTileSize(t *testing.T) {
 		{"a gradient has no size: auto is the box", sized(auto, auto), gradient, area, area},
 		{"cover too", cover, gradient, area, area},
 		{"and contain", contain, gradient, area, area},
-		{"its auto beside a width is the box's height", sized(style.Percent(50), auto), gradient, area, geom.V2(60, 24)},
-		{"and beside a height the box's width", sized(auto, style.Px(10)), gradient, area, geom.V2(120, 10)},
-		{"both given", sized(style.Px(8), style.Percent(25)), gradient, area, geom.V2(8, 6)},
+		{"its auto beside a width is the box's height", sized(computed.Percent(50), auto), gradient, area, geom.V2(60, 24)},
+		{"and beside a height the box's width", sized(auto, computed.Px(10)), gradient, area, geom.V2(120, 10)},
+		{"both given", sized(computed.Px(8), computed.Percent(25)), gradient, area, geom.V2(8, 6)},
 	} {
 		assert.Equal(t, c.want, tileSize(c.size, box.Sized(c.natural), c.area, 1), c.why)
 	}
@@ -187,29 +189,29 @@ func TestTileSize(t *testing.T) {
 }
 
 func TestAPicturePlacedInItsBoxStartsOnADevicePixel(t *testing.T) {
-	paint := func(w, h float32, edit func(s *style.Computed, l *style.BackgroundLayer)) []op {
+	paint := func(w, h float32, edit func(s *computed.Computed, l *computed.BackgroundLayer)) []op {
 		r := newRecorder()
 		Paint(r, tree(el(0, 0, 400, 300, nil, withImage(w, h, edit))), Scale(2),
 			Images(func(string) *twod.Texture { return arrow }))
 		return r.of("image")
 	}
-	centred := paint(120, 70, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Px(8.25), style.Px(41.25))
-		l.Position = style.BackgroundPosition{X: style.Percent(50), Y: style.Percent(50)}
+	centred := paint(120, 70, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Px(8.25), computed.Px(41.25))
+		l.Position = computed.BackgroundPosition{X: computed.Percent(50), Y: computed.Percent(50)}
 	})
 	assert.Equal(t, geom.Rect{X: 66, Y: 24.5, W: 8.5, H: 41.5}, centred[0].Rect,
 		"from 65.875 and 24.375 to the pixels at 66 and 24.5, then 8.25 and 41.25 on, to those at 74.5 and 66")
 
-	cover := paint(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Px(120), style.Px(24.5))
-		l.Position = style.BackgroundPosition{X: style.Px(0), Y: style.Percent(50)}
+	cover := paint(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Px(120), computed.Px(24.5))
+		l.Position = computed.BackgroundPosition{X: computed.Px(0), Y: computed.Percent(50)}
 	})
 	assert.Equal(t, geom.Rect{X: 10, Y: 9.75, W: 120, H: 24.5}, cover[0].Rect,
 		"one starting before the box keeps its place")
 
-	across := paint(120, 70, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Px(36.25), style.Px(24.75))
-		l.Position = style.BackgroundPosition{X: style.Px(0.25), Y: style.Percent(100)}
+	across := paint(120, 70, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Px(36.25), computed.Px(24.75))
+		l.Position = computed.BackgroundPosition{X: computed.Px(0.25), Y: computed.Percent(100)}
 		l.Repeat = repeatX
 	})
 	assert.Equal(t, geom.Rect{X: 10.25 - 36.25, Y: 55.5, W: 36.25, H: 24.75}, across[0].Rect,
@@ -217,9 +219,9 @@ func TestAPicturePlacedInItsBoxStartsOnADevicePixel(t *testing.T) {
 }
 
 func TestACoverPictureIsPlacedByItsPositionAndCutToThePaddingBox(t *testing.T) {
-	b := withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = style.BackgroundSize{Scale: style.ScaleCover}
-		l.Position = style.BackgroundPosition{X: style.Percent(50), Y: style.Percent(50)}
+	b := withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = computed.BackgroundSize{Scale: computed.ScaleCover}
+		l.Position = computed.BackgroundPosition{X: computed.Percent(50), Y: computed.Percent(50)}
 	})
 	imgs := pictures(b).of("image")
 	require.Len(t, imgs, 1)
@@ -228,18 +230,18 @@ func TestACoverPictureIsPlacedByItsPositionAndCutToThePaddingBox(t *testing.T) {
 }
 
 func TestAContainPictureIsPlacedFromTheRightAndTiles(t *testing.T) {
-	contain := func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = style.BackgroundSize{Scale: style.ScaleContain}
-		l.Position = style.BackgroundPosition{X: style.Percent(100), Y: style.Percent(0)}
+	contain := func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = computed.BackgroundSize{Scale: computed.ScaleContain}
+		l.Position = computed.BackgroundPosition{X: computed.Percent(100), Y: computed.Percent(0)}
 	}
 	imgs := pictures(withImage(120, 24, contain)).of("image")
 	require.Len(t, imgs, 1)
 	assert.Equal(t, geom.Rect{X: 10 + 120 - 40, Y: 10, W: 40, H: 24}, imgs[0].Rect,
 		"100% puts its right edge on the box's")
 
-	imgs = pictures(withImage(120, 24, func(s *style.Computed, l *style.BackgroundLayer) {
+	imgs = pictures(withImage(120, 24, func(s *computed.Computed, l *computed.BackgroundLayer) {
 		contain(s, l)
-		l.Repeat = style.BackgroundRepeat{}
+		l.Repeat = computed.BackgroundRepeat{}
 	})).of("image")
 	require.Len(t, imgs, 3, "three of the scaled picture fill the box")
 	for i, o := range imgs {
@@ -248,13 +250,13 @@ func TestAContainPictureIsPlacedFromTheRightAndTiles(t *testing.T) {
 }
 
 func TestTilesAreTheSizeBackgroundSizeGives(t *testing.T) {
-	half := func(repeat style.BackgroundRepeat) []op {
-		return pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-			l.Size = sized(style.Percent(50), style.Percent(50))
+	half := func(repeat computed.BackgroundRepeat) []op {
+		return pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+			l.Size = sized(computed.Percent(50), computed.Percent(50))
 			l.Repeat = repeat
 		})).of("image")
 	}
-	both := half(style.BackgroundRepeat{})
+	both := half(computed.BackgroundRepeat{})
 	require.Len(t, both, 4, "two across, two down")
 	assert.Equal(t, geom.Rect{X: 70, Y: 22, W: 60, H: 12}, both[3].Rect)
 	across := half(repeatX)
@@ -264,10 +266,10 @@ func TestTilesAreTheSizeBackgroundSizeGives(t *testing.T) {
 	require.Len(t, down, 2, "repeat-y: one column")
 	assert.Equal(t, geom.Rect{X: 10, Y: 22, W: 60, H: 12}, down[1].Rect)
 
-	placed := pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Percent(50), style.Length{})
+	placed := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Percent(50), computed.Length{})
 		l.Repeat = repeatX
-		l.Position = style.BackgroundPosition{X: style.Px(30), Y: style.Percent(100)}
+		l.Position = computed.BackgroundPosition{X: computed.Px(30), Y: computed.Percent(100)}
 	})).of("image")
 	require.Len(t, placed, 3, "60 by 36 tiles from 30 in: one before, the placed one, one after")
 	assert.Equal(t, geom.Rect{X: 10 + 30 - 60, Y: 10 + 24 - 36, W: 60, H: 36}, placed[0].Rect,
@@ -275,19 +277,19 @@ func TestTilesAreTheSizeBackgroundSizeGives(t *testing.T) {
 }
 
 func TestABackgroundOfNoSizeDrawsNothing(t *testing.T) {
-	for _, size := range []style.BackgroundSize{
-		sized(style.Px(0), style.Length{}), sized(style.Length{}, style.Percent(0)), sized(style.Px(0), style.Px(4)),
+	for _, size := range []computed.BackgroundSize{
+		sized(computed.Px(0), computed.Length{}), sized(computed.Length{}, computed.Percent(0)), sized(computed.Px(0), computed.Px(4)),
 	} {
-		r := pictures(withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-			l.Size, l.Repeat = size, style.BackgroundRepeat{}
+		r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+			l.Size, l.Repeat = size, computed.BackgroundRepeat{}
 		}))
 		assert.Empty(t, r.of("image", "push"), "%+v", size)
 	}
 }
 
 func TestAPictureFetchedLateIsSizedOnceItLands(t *testing.T) {
-	b := withImage(120, 24, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = style.BackgroundSize{Scale: style.ScaleContain}
+	b := withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = computed.BackgroundSize{Scale: computed.ScaleContain}
 	})
 	var landed *twod.Texture
 	paint := func() []op {
@@ -303,34 +305,34 @@ func TestAPictureFetchedLateIsSizedOnceItLands(t *testing.T) {
 }
 
 func TestAPictureReachingARoundedCornerIsCutByIt(t *testing.T) {
-	cover := pictures(withImage(120, 24, func(s *style.Computed, l *style.BackgroundLayer) {
+	cover := pictures(withImage(120, 24, func(s *computed.Computed, l *computed.BackgroundLayer) {
 		rounded(8)(s)
-		l.Size = style.BackgroundSize{Scale: style.ScaleCover}
+		l.Size = computed.BackgroundSize{Scale: computed.ScaleCover}
 	}))
 	clip := cover.of("push-round")
 	require.Len(t, clip, 1)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 24}, clip[0].Rect)
 	assert.Equal(t, [4]float32{8, 8, 8, 8}, clip[0].Radii)
 
-	tiled := pictures(withImage(120, 24, func(s *style.Computed, l *style.BackgroundLayer) {
+	tiled := pictures(withImage(120, 24, func(s *computed.Computed, l *computed.BackgroundLayer) {
 		rounded(8)(s)
-		l.Repeat = style.BackgroundRepeat{}
+		l.Repeat = computed.BackgroundRepeat{}
 	}))
 	assert.Len(t, tiled.of("push-round"), 1, "tiles reach the corners")
 
-	arrowed := pictures(withImage(120, 24, func(s *style.Computed, l *style.BackgroundLayer) {
+	arrowed := pictures(withImage(120, 24, func(s *computed.Computed, l *computed.BackgroundLayer) {
 		rounded(8)(s)
-		l.Position = style.BackgroundPosition{X: style.Px(6), Y: style.Percent(50), FromRight: true}
+		l.Position = computed.BackgroundPosition{X: computed.Px(6), Y: computed.Percent(50), FromRight: true}
 	}))
 	assert.Empty(t, arrowed.of("push-round"), "a picture clear of the corners needs no curve")
 	assert.Len(t, arrowed.of("image"), 1)
 }
 
 // withGradient is a box of 120×24 with a gradient behind it.
-func withGradient(edit func(s *style.Computed, l *style.BackgroundLayer)) *box.Box {
-	return el(10, 10, 120, 24, func(s *style.Computed) {
-		l := style.BackgroundLayer{Image: style.Image{Gradient: &style.Gradient{Angle: 90, Stops: stops(red, blue)}},
-			Position: style.TopLeft}
+func withGradient(edit func(s *computed.Computed, l *computed.BackgroundLayer)) *box.Box {
+	return el(10, 10, 120, 24, func(s *computed.Computed) {
+		l := computed.BackgroundLayer{Image: computed.Image{Gradient: &computed.Gradient{Angle: 90, Stops: stops(red, blue)}},
+			Position: computed.TopLeft}
 		if edit != nil {
 			edit(s, &l)
 		}
@@ -343,41 +345,41 @@ func TestAGradientTakesItsBackgroundSizePositionAndRepeat(t *testing.T) {
 	require.Len(t, whole, 1)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 24}, whole[0].Rect, "auto is the padding box")
 
-	for _, scale := range []style.BackgroundScale{style.ScaleCover, style.ScaleContain} {
-		m := pictures(withGradient(func(_ *style.Computed, l *style.BackgroundLayer) { l.Size.Scale = scale })).of("gradient")
+	for _, scale := range []computed.BackgroundScale{computed.ScaleCover, computed.ScaleContain} {
+		m := pictures(withGradient(func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Size.Scale = scale })).of("gradient")
 		require.Len(t, m, 1)
 		assert.Equal(t, whole[0].Rect, m[0].Rect, "cover and contain too")
 	}
 
-	one := pictures(withGradient(func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Percent(25), style.Percent(50))
-		l.Repeat = style.NoRepeat
-		l.Position = style.BackgroundPosition{X: style.Percent(100), Y: style.Percent(100)}
+	one := pictures(withGradient(func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Percent(25), computed.Percent(50))
+		l.Repeat = computed.NoRepeat
+		l.Position = computed.BackgroundPosition{X: computed.Percent(100), Y: computed.Percent(100)}
 	})).of("gradient")
 	require.Len(t, one, 1)
 	assert.Equal(t, geom.Rect{X: 10 + 90, Y: 10 + 12, W: 30, H: 12}, one[0].Rect, "its box is sized, then placed")
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 24}, one[0].Clip)
 
-	tiled := pictures(withGradient(func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Size = sized(style.Percent(25), style.Length{})
+	tiled := pictures(withGradient(func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Size = sized(computed.Percent(25), computed.Length{})
 	})).of("gradient")
 	require.Len(t, tiled, 4, "a quarter wide and the box high: four across")
 	assert.Equal(t, geom.Rect{X: 100, Y: 10, W: 30, H: 24}, tiled[3].Rect)
 
-	round := pictures(withGradient(func(s *style.Computed, l *style.BackgroundLayer) {
+	round := pictures(withGradient(func(s *computed.Computed, l *computed.BackgroundLayer) {
 		rounded(8)(s)
-		l.Size = sized(style.Percent(25), style.Length{})
+		l.Size = sized(computed.Percent(25), computed.Length{})
 	}))
 	require.Len(t, round.of("push-round"), 1, "one curve round all the tiles")
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 24}, round.of("push-round")[0].Rect)
 }
 
 func TestRepeatXAndRepeatYTileAlongOneAxisOnly(t *testing.T) {
-	across := pictures(withImage(25, 10, func(_ *style.Computed, l *style.BackgroundLayer) {
+	across := pictures(withImage(25, 10, func(_ *computed.Computed, l *computed.BackgroundLayer) {
 		l.Repeat = repeatX
 	})).of("image")
 	require.Len(t, across, 3, "repeat-x: one row")
-	down := pictures(withImage(25, 10, func(_ *style.Computed, l *style.BackgroundLayer) {
+	down := pictures(withImage(25, 10, func(_ *computed.Computed, l *computed.BackgroundLayer) {
 		l.Repeat = repeatY
 	})).of("image")
 	require.Len(t, down, 2, "repeat-y: one column")
@@ -385,8 +387,8 @@ func TestRepeatXAndRepeatYTileAlongOneAxisOnly(t *testing.T) {
 }
 
 func TestABackgroundFillsItsClipBoxAndStartsAtItsOrigin(t *testing.T) {
-	framed := func(edit func(s *style.Computed, l *style.BackgroundLayer)) *box.Box {
-		b := withImage(120, 40, func(s *style.Computed, l *style.BackgroundLayer) {
+	framed := func(edit func(s *computed.Computed, l *computed.BackgroundLayer)) *box.Box {
+		b := withImage(120, 40, func(s *computed.Computed, l *computed.BackgroundLayer) {
 			s.Background = red
 			edit(s, l)
 		})
@@ -394,45 +396,45 @@ func TestABackgroundFillsItsClipBoxAndStartsAtItsOrigin(t *testing.T) {
 		b.Padding = box.Edges{Top: 3, Right: 3, Bottom: 3, Left: 3}
 		return b
 	}
-	r := pictures(framed(func(*style.Computed, *style.BackgroundLayer) {}))
+	r := pictures(framed(func(*computed.Computed, *computed.BackgroundLayer) {}))
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 40}, r.of("rect")[0].Rect, "the colour under the border")
 	assert.Equal(t, geom.Rect{X: 12, Y: 12, W: 10, H: 6}, r.of("image")[0].Rect, "the picture from the padding box")
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 40}, r.of("image")[0].Clip, "and under the border where it tiles")
 
-	r = pictures(framed(func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Clip, l.Origin = style.UnderPadding, style.UnderBorder
+	r = pictures(framed(func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Clip, l.Origin = computed.UnderPadding, computed.UnderBorder
 	}))
 	assert.Equal(t, geom.Rect{X: 12, Y: 12, W: 116, H: 36}, r.of("rect")[0].Rect)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 10, H: 6}, r.of("image")[0].Rect)
 	assert.Equal(t, geom.Rect{X: 12, Y: 12, W: 116, H: 36}, r.of("image")[0].Clip)
 
-	r = pictures(framed(func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Clip, l.Origin = style.UnderContent, style.UnderContent
+	r = pictures(framed(func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Clip, l.Origin = computed.UnderContent, computed.UnderContent
 	}))
 	assert.Equal(t, geom.Rect{X: 15, Y: 15, W: 110, H: 30}, r.of("rect")[0].Rect)
 	assert.Equal(t, geom.Rect{X: 15, Y: 15, W: 10, H: 6}, r.of("image")[0].Rect)
 }
 
 func TestAFixedBackgroundIsPlacedInTheViewportAndALocalOneScrolls(t *testing.T) {
-	fixed := withImage(120, 40, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Attachment = style.AttachFixed
-		l.Position = style.BackgroundPosition{X: style.Px(20), Y: style.Px(15)}
+	fixed := withImage(120, 40, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+		l.Position = computed.BackgroundPosition{X: computed.Px(20), Y: computed.Px(15)}
 	})
 	img := pictures(fixed).of("image")[0]
 	assert.Equal(t, geom.Rect{X: 20, Y: 15, W: 10, H: 6}, img.Rect, "from the viewport's corner, wherever the box is")
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 40}, img.Clip, "shown where the box is")
 
-	scroller := func(a style.BackgroundAttachment) *box.Box {
-		b := withImage(120, 40, func(s *style.Computed, l *style.BackgroundLayer) {
+	scroller := func(a computed.BackgroundAttachment) *box.Box {
+		b := withImage(120, 40, func(s *computed.Computed, l *computed.BackgroundLayer) {
 			l.Attachment = a
-			s.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
+			s.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Scroll}
 		})
 		b.Content, b.Scroll = geom.V2(120, 400), geom.V2(0, 4)
 		return b
 	}
-	assert.Equal(t, geom.V2(10, 10), placeOfImage(scroller(style.AttachScroll)),
+	assert.Equal(t, geom.V2(10, 10), placeOfImage(scroller(computed.AttachScroll)),
 		"a background stays in its box as the content scrolls")
-	assert.Equal(t, geom.V2(10, 6), placeOfImage(scroller(style.AttachLocal)), "a local one goes with the content")
+	assert.Equal(t, geom.V2(10, 6), placeOfImage(scroller(computed.AttachLocal)), "a local one goes with the content")
 }
 
 func placeOfImage(b *box.Box) geom.Vec2 {
@@ -450,16 +452,16 @@ func TestAnInlineOverSeveralLinesShowsItsBackgroundAsOneBoxSliced(t *testing.T) 
 		}
 		return out
 	}
-	b := withImage(100, 20, func(s *style.Computed, l *style.BackgroundLayer) {
-		s.Display = style.Inline
-		l.Position = style.BackgroundPosition{X: style.Percent(100), Y: style.Percent(50)}
+	b := withImage(100, 20, func(s *computed.Computed, l *computed.BackgroundLayer) {
+		s.Display = computed.Inline
+		l.Position = computed.BackgroundPosition{X: computed.Percent(100), Y: computed.Percent(50)}
 	})
 	b.Padding = box.Edges{Right: 12}
 	b.Fragments = []geom.Rect{{X: 30, Y: 0, W: 70, H: 10}, {X: 0, Y: 10, W: 52, H: 10}}
 	assert.Equal(t, []geom.Rect{{X: 10 + 52 - 10, Y: 10 + 10 + 2, W: 10, H: 6}}, seen(b),
 		"a picture at the right shows at the end of the last line, not of each")
 
-	b = withImage(100, 20, func(s *style.Computed, _ *style.BackgroundLayer) { s.Display = style.Inline })
+	b = withImage(100, 20, func(s *computed.Computed, _ *computed.BackgroundLayer) { s.Display = computed.Inline })
 	b.Fragments = []geom.Rect{{X: 30, Y: 0, W: 70, H: 10}, {X: 0, Y: 10, W: 52, H: 10}}
 	assert.Equal(t, []geom.Rect{{X: 10 + 30, Y: 10, W: 10, H: 6}}, seen(b), "one at the left at the start of the first")
 }

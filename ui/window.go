@@ -9,8 +9,8 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // A window is a dialog drawn in the game window holding a bar, an element
@@ -237,7 +237,7 @@ func (d *Document) dragWindow(g *windowDrag, at geom.Vec2) {
 	case resizeRight, resizeBottom, resizeCorner:
 		st := dom.Data(g.win).Style
 		var inset geom.Vec2
-		if st.BoxSizing != style.BorderBox {
+		if st.BoxSizing != computed.BorderBox {
 			inset = geom.V2(b.Border.Horizontal()+b.Padding.Horizontal(), b.Border.Vertical()+b.Padding.Vertical())
 		}
 		size := geom.V2(g.start.W, g.start.H)

@@ -3,11 +3,11 @@ package css //nolint:testpackage // reads the computed style
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func clippedBy(t *testing.T, clip, markup string) style.ClipPath {
+func clippedBy(t *testing.T, clip, markup string) computed.ClipPath {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetStyle("clip-path: " + clip)
@@ -23,7 +23,7 @@ func TestAURLClipsByTheShapesOfItsClipPath(t *testing.T) {
 
 	c := clippedBy(t, `url("#clip")`, markup)
 
-	if c.Shape != style.ShapePath || !c.EvenOdd || c.Path == "" {
+	if c.Shape != computed.ShapePath || !c.EvenOdd || c.Path == "" {
 		t.Errorf("clipped by %+v", c)
 	}
 	if got := ClipPathCSS(c); got != `url("#clip")` {
@@ -37,7 +37,7 @@ func TestAClipPathsRectCircleAndPolygonAreItsPath(t *testing.T) {
 
 	c := clippedBy(t, `url(#c)`, markup)
 
-	if c.Shape != style.ShapePath || c.EvenOdd {
+	if c.Shape != computed.ShapePath || c.EvenOdd {
 		t.Fatalf("clipped by %+v", c)
 	}
 	for _, command := range []string{"M 1 2", "A 2 2", "M 0 0"} {
@@ -50,7 +50,7 @@ func TestAClipPathsRectCircleAndPolygonAreItsPath(t *testing.T) {
 func TestAURLToNothingClipsNothing(t *testing.T) {
 	c := clippedBy(t, `url(#missing)`, `<clipPath id="c"><rect width="3" height="4"/></clipPath>`)
 
-	if c.Shape != style.ShapeNone || c.Ref != "#missing" {
+	if c.Shape != computed.ShapeNone || c.Ref != "#missing" {
 		t.Errorf("clipped by %+v", c)
 	}
 }
@@ -69,7 +69,7 @@ func TestAClipPathOfBoundingBoxUnitsClipsNothing(t *testing.T) {
 
 	c := clippedBy(t, `url(#c)`, markup)
 
-	if c.Shape != style.ShapeNone || c.Ref != "#c" {
+	if c.Shape != computed.ShapeNone || c.Ref != "#c" {
 		t.Errorf("clipped by %+v", c)
 	}
 }

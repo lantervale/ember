@@ -7,8 +7,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -19,11 +19,11 @@ func selectPage(x, y float32, options ...control.Option) (*box.Tree, *box.Box, *
 	sel := ctl(dom.Select, 120, 24)
 	sel.Pos = geom.V2(x, y)
 	sel.Style.Background, sel.Style.Color = white, black
-	sel.Style.Border = style.All[float32](1)
+	sel.Style.Border = computed.All[float32](1)
 	sel.Border = box.Edges{Top: 1, Right: 1, Bottom: 1, Left: 1}
-	sel.Style.BorderStyle, sel.Style.BorderColor = style.All(style.BorderSolid), style.All(black)
-	panel := el(0, 0, 400, 300, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	sel.Style.BorderStyle, sel.Style.BorderColor = computed.All(computed.BorderSolid), computed.All(black)
+	panel := el(0, 0, 400, 300, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, sel)
 	m := control.NewSelect(options...)
 	find := Controls(func(n *dom.Node) any {
@@ -63,7 +63,7 @@ func TestAnOpenSelectListsItsOptionsUnderItOnTopOfEverything(t *testing.T) {
 	r := newRecorder()
 	Paint(r, tr, find, Fonts(ahem{}))
 	bg := listBg(r)
-	assert.Equal(t, geom.Rect{X: 20, Y: 74, W: 120, H: 3*rowHeight(ahem{}, style.Font{Size: 16}) + 2}, bg.Rect,
+	assert.Equal(t, geom.Rect{X: 20, Y: 74, W: 120, H: 3*rowHeight(ahem{}, computed.Font{Size: 16}) + 2}, bg.Rect,
 		"a row per option, inside its border")
 	assert.Equal(t, geom.Rect{}, bg.Clip, "not clipped by the panel")
 	texts := r.of("text")
@@ -93,7 +93,7 @@ func TestTheHighlightedOptionIsMarked(t *testing.T) {
 			mark = o
 		}
 	}
-	h := rowHeight(ahem{}, style.Font{Size: 16})
+	h := rowHeight(ahem{}, computed.Font{Size: 16})
 	assert.Equal(t, geom.Rect{X: 21, Y: 75 + 2*h, W: 118, H: h}, mark.Rect, "Cherry's row, inside the list's border")
 	assert.Equal(t, highlightText, r.of("text")[2].Color)
 }
@@ -138,7 +138,7 @@ func TestPickingSaysWhichOptionIsUnderThePointer(t *testing.T) {
 	assert.Equal(t, Pick{Index: -1}, Pick{Index: closed.Index, List: closed.List, Self: closed.Self})
 
 	m.Do(control.Activate)
-	h := rowHeight(ahem{}, style.Font{Size: 16})
+	h := rowHeight(ahem{}, computed.Font{Size: 16})
 	pick := PickOption(tr, geom.V2(30, 75+2*h+1), find, Fonts(ahem{}))
 	assert.Same(t, sel.Node, pick.Select)
 	assert.Equal(t, 2, pick.Index)
@@ -182,7 +182,7 @@ func TestALongListScrollsToKeepItsHighlightInView(t *testing.T) {
 		}
 	}
 	assert.True(t, mark.Rect.Y >= bg.Rect.Y && mark.Rect.Y+mark.Rect.H <= bg.Rect.Y+bg.Rect.H, "the last option is shown")
-	h := rowHeight(ahem{}, style.Font{Size: 16})
+	h := rowHeight(ahem{}, computed.Font{Size: 16})
 	pick := PickOption(tr, geom.V2(30, mark.Rect.Y+h/2), find, Fonts(ahem{}))
 	assert.Equal(t, 39, pick.Index, "and picked where it is drawn")
 }
@@ -218,7 +218,7 @@ func TestAListKeptInARectPassesTheViewport(t *testing.T) {
 	Paint(r, tr, find, Fonts(ahem{}), within)
 	assert.Equal(t, float32(284), listBg(r).Rect.Y, "under the select, past the root's bottom")
 
-	h := rowHeight(ahem{}, style.Font{Size: 16})
+	h := rowHeight(ahem{}, computed.Font{Size: 16})
 	pick := PickOption(tr, geom.V2(30, 285+2*h+h/2), find, Fonts(ahem{}), within)
 	assert.Equal(t, 2, pick.Index, "picked where it is drawn")
 }

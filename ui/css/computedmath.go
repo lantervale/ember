@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // mathValueText writes c, a math function, as getComputedStyle reads a
@@ -151,7 +151,7 @@ func argText(d Dim, unit string) string {
 func folded(d Dim) Dim {
 	var kept []mathTerm
 	for _, t := range d.terms {
-		if (t.op == style.CalcMin || t.op == style.CalcMax) && len(t.args) == 1 {
+		if (t.op == computed.CalcMin || t.op == computed.CalcMax) && len(t.args) == 1 {
 			// the least or the most of one value is that value
 			only := folded(t.args[0])
 			d.Pct += t.factor * only.Pct
@@ -160,7 +160,7 @@ func folded(d Dim) Dim {
 			kept = append(kept, only.terms...)
 			continue
 		}
-		if percents, pure := percentArgs(t); pure && (t.op == style.CalcMin || t.op == style.CalcMax) {
+		if percents, pure := percentArgs(t); pure && (t.op == computed.CalcMin || t.op == computed.CalcMax) {
 			d.Pct += t.factor * t.op.Apply(percents)
 			d.pct = true
 			continue
@@ -211,15 +211,15 @@ func percentArgs(t mathTerm) ([]float64, bool) {
 // foldable reports a function worked out on its arguments' values as they
 // are: not the trigonometric ones, which read their angle in radians, nor
 // an anchor.
-func foldable(op style.CalcOp) bool {
+func foldable(op computed.CalcOp) bool {
 	switch op {
-	case style.CalcMin, style.CalcMax, style.CalcHypot, style.CalcAbs, style.CalcSign, style.CalcMod, style.CalcRem,
-		style.CalcRoundNearest, style.CalcRoundUp, style.CalcRoundDown, style.CalcRoundToZero, style.CalcPow,
-		style.CalcSqrt, style.CalcExp, style.CalcLog:
+	case computed.CalcMin, computed.CalcMax, computed.CalcHypot, computed.CalcAbs, computed.CalcSign, computed.CalcMod, computed.CalcRem,
+		computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero, computed.CalcPow,
+		computed.CalcSqrt, computed.CalcExp, computed.CalcLog:
 		return true
-	case style.CalcPush, style.CalcScale, style.CalcSum, style.CalcMul, style.CalcDiv, style.CalcSin, style.CalcCos,
-		style.CalcTan, style.CalcAsin, style.CalcAcos, style.CalcAtan, style.CalcAtan2, style.CalcAnchor,
-		style.CalcAnchorSize:
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcSin, computed.CalcCos,
+		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcAnchor,
+		computed.CalcAnchorSize:
 	}
 
 	return false
@@ -261,20 +261,20 @@ func joinSum(parts []string) string {
 
 // mathName is the name a calculation's op is written with, its opening
 // parenthesis and a rounding strategy included.
-func mathName(op style.CalcOp) string {
+func mathName(op computed.CalcOp) string {
 	switch op {
-	case style.CalcRoundNearest:
+	case computed.CalcRoundNearest:
 		return "round("
-	case style.CalcRoundUp:
+	case computed.CalcRoundUp:
 		return "round(up, "
-	case style.CalcRoundDown:
+	case computed.CalcRoundDown:
 		return "round(down, "
-	case style.CalcRoundToZero:
+	case computed.CalcRoundToZero:
 		return "round(to-zero, "
-	case style.CalcPush, style.CalcScale, style.CalcSum, style.CalcMul, style.CalcDiv, style.CalcMin, style.CalcMax,
-		style.CalcMod, style.CalcRem, style.CalcAbs, style.CalcSign, style.CalcHypot, style.CalcSin, style.CalcCos,
-		style.CalcTan, style.CalcAsin, style.CalcAcos, style.CalcAtan, style.CalcAtan2, style.CalcPow, style.CalcSqrt,
-		style.CalcExp, style.CalcLog, style.CalcAnchor, style.CalcAnchorSize:
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin, computed.CalcMax,
+		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcSign, computed.CalcHypot, computed.CalcSin, computed.CalcCos,
+		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcPow, computed.CalcSqrt,
+		computed.CalcExp, computed.CalcLog, computed.CalcAnchor, computed.CalcAnchorSize:
 	}
 	for name, known := range mathOps {
 		if known == op {
@@ -287,4 +287,4 @@ func mathName(op style.CalcOp) string {
 
 // opacity is written from the number it computes to, clamped to 0..1,
 // moving or still: 50% reads 0.5 and 300% reads 1.
-var _ = writes(propOpacity, func(s *style.Computed) string { return decimal(s.Opacity) }, always)
+var _ = writes(propOpacity, func(s *computed.Computed) string { return decimal(s.Opacity) }, always)

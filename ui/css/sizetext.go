@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // column-width and flex-basis, written from the style they compute to,
 // moving or still: a calculation of lengths as its px, as Chrome computes
@@ -12,19 +12,19 @@ var (
 )
 
 // nonNegativeLengthValue is lengthValue for a length that is never under 0.
-func nonNegativeLengthValue(l style.Length) string {
-	if l.Kind == style.Fixed && !l.IsPercent && l.Px < 0 {
+func nonNegativeLengthValue(l computed.Length) string {
+	if l.Kind == computed.Fixed && !l.IsPercent && l.Px < 0 {
 		l.Px = 0
 	}
 	return lengthValue(l)
 }
 
-func columnWidthText(s *style.Computed) string { return nonNegativeLengthValue(s.ColumnWidth) }
+func columnWidthText(s *computed.Computed) string { return nonNegativeLengthValue(s.ColumnWidth) }
 
 // flexBasisText writes flex-basis's length; a keyword is written as
 // declared, content among them, which the style holds as max-content.
-func flexBasisText(s *style.Computed) string {
-	if s.Basis.Kind != style.Fixed {
+func flexBasisText(s *computed.Computed) string {
+	if s.Basis.Kind != computed.Fixed {
 		return ""
 	}
 	return nonNegativeLengthValue(s.Basis)

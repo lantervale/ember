@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // A press inside the selection drags its text, as Chrome (decision 0222):
@@ -361,7 +361,7 @@ func smartDelete(r []rune, from, end int) (int, int) {
 }
 
 // fontShorthand is f as the font shorthand writes it.
-func fontShorthand(f style.Font) string {
+func fontShorthand(f computed.Font) string {
 	var b strings.Builder
 	if f.Italic {
 		b.WriteString("italic ")
@@ -372,7 +372,7 @@ func fontShorthand(f style.Font) string {
 		if i == 0 {
 			sep = " "
 		}
-		family, quoted := style.FamilyName(entry)
+		family, quoted := computed.FamilyName(entry)
 		if quoted || !genericFamily(family) {
 			family = strconv.Quote(family)
 		}

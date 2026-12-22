@@ -3,24 +3,24 @@ package css //nolint:testpackage // tests the unexported interpolation
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func slice(v float32, fill bool) *style.Computed {
-	c := style.Blank()
+func slice(v float32, fill bool) *computed.Computed {
+	c := computed.Blank()
 	c.OwnRare().MaskBorder.Image.Fill = fill
-	c.OwnRare().MaskBorder.Image.Slice = style.Sides[style.ImageSlice]{
-		Top:    style.ImageSlice{V: v},
-		Right:  style.ImageSlice{V: v},
-		Bottom: style.ImageSlice{V: v},
-		Left:   style.ImageSlice{V: v},
+	c.OwnRare().MaskBorder.Image.Slice = computed.Sides[computed.ImageSlice]{
+		Top:    computed.ImageSlice{V: v},
+		Right:  computed.ImageSlice{V: v},
+		Bottom: computed.ImageSlice{V: v},
+		Left:   computed.ImageSlice{V: v},
 	}
 	return c
 }
 
 func TestASliceOfOneFillMovesKeepingIt(t *testing.T) {
 	p := longhands[orderIndex[propMaskBorderSlice]].prop
-	dst := style.Blank()
+	dst := computed.Blank()
 
 	ok := p.anim.lerp(dst, slice(0, true), slice(40, true), 0.5)
 
@@ -31,7 +31,7 @@ func TestASliceOfOneFillMovesKeepingIt(t *testing.T) {
 
 func TestSlicesOfTwoFillsFlip(t *testing.T) {
 	p := longhands[orderIndex[propMaskBorderSlice]].prop
-	dst := style.Blank()
+	dst := computed.Blank()
 
 	ok := p.anim.lerp(dst, slice(0, true), slice(40, false), 0.5)
 

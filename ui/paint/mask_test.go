@@ -9,15 +9,15 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func masked(w, h float32, edit func(s *style.Computed)) *box.Box {
-	return el(10, 10, w, h, func(s *style.Computed) {
+func masked(w, h float32, edit func(s *computed.Computed)) *box.Box {
+	return el(10, 10, w, h, func(s *computed.Computed) {
 		s.Background = color.RGB(0, 0, 1)
-		s.OwnRare().MaskImages = []style.Image{{Source: "arrow"}}
+		s.OwnRare().MaskImages = []computed.Image{{Source: "arrow"}}
 		if edit != nil {
 			edit(s)
 		}
@@ -25,10 +25,10 @@ func masked(w, h float32, edit func(s *style.Computed)) *box.Box {
 }
 
 func TestAMaskImageIsTheShapeOfTheBackgroundColour(t *testing.T) {
-	r := pictures(masked(20, 20, func(s *style.Computed) {
-		s.OwnRare().MaskRepeats = []style.BackgroundRepeat{style.NoRepeat}
-		s.OwnRare().MaskPositionsX = []style.BackgroundPosition{{X: style.Percent(50)}}
-		s.OwnRare().MaskPositionsY = []style.BackgroundPosition{{Y: style.Percent(50)}}
+	r := pictures(masked(20, 20, func(s *computed.Computed) {
+		s.OwnRare().MaskRepeats = []computed.BackgroundRepeat{computed.NoRepeat}
+		s.OwnRare().MaskPositionsX = []computed.BackgroundPosition{{X: computed.Percent(50)}}
+		s.OwnRare().MaskPositionsY = []computed.BackgroundPosition{{Y: computed.Percent(50)}}
 	}))
 	assert.Empty(t, r.of("rect"), "the box is not filled")
 	imgs := r.of("image")
@@ -39,18 +39,18 @@ func TestAMaskImageIsTheShapeOfTheBackgroundColour(t *testing.T) {
 }
 
 func TestAMaskImageIsSizedAndTiledInTheBorderBox(t *testing.T) {
-	b := masked(40, 12, func(s *style.Computed) {
-		s.OwnRare().MaskSizes = []style.BackgroundSize{{Width: style.Px(20), Height: style.Px(12)}}
+	b := masked(40, 12, func(s *computed.Computed) {
+		s.OwnRare().MaskSizes = []computed.BackgroundSize{{Width: computed.Px(20), Height: computed.Px(12)}}
 	})
 	imgs := pictures(b).of("image")
 	require.Len(t, imgs, 2, "two across the border box")
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 20, H: 12}, imgs[0].Rect)
 	assert.Equal(t, geom.Rect{X: 30, Y: 10, W: 20, H: 12}, imgs[1].Rect)
 
-	b = masked(40, 12, func(s *style.Computed) {
-		s.OwnRare().MaskSizes = []style.BackgroundSize{{Width: style.Px(20), Height: style.Px(12)}}
-		s.OwnRare().MaskOrigins = []style.BackgroundBox{style.UnderContent}
-		s.OwnRare().MaskRepeats = []style.BackgroundRepeat{style.NoRepeat}
+	b = masked(40, 12, func(s *computed.Computed) {
+		s.OwnRare().MaskSizes = []computed.BackgroundSize{{Width: computed.Px(20), Height: computed.Px(12)}}
+		s.OwnRare().MaskOrigins = []computed.BackgroundBox{computed.UnderContent}
+		s.OwnRare().MaskRepeats = []computed.BackgroundRepeat{computed.NoRepeat}
 	})
 	b.Padding = box.Edges{Top: 1, Left: 3}
 	imgs = pictures(b).of("image")
@@ -59,7 +59,7 @@ func TestAMaskImageIsSizedAndTiledInTheBorderBox(t *testing.T) {
 }
 
 func TestAMaskWithNoColourOrNoPicturePaintsNothing(t *testing.T) {
-	colourless := masked(20, 20, func(s *style.Computed) { s.Background = color.Color{} })
+	colourless := masked(20, 20, func(s *computed.Computed) { s.Background = color.Color{} })
 	assert.Empty(t, pictures(colourless).of("image"))
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, masked(20, 20, nil))), Images(func(string) *twod.Texture { return nil }))
@@ -82,12 +82,12 @@ func TestASilhouetteKeepsTheAlphaAlone(t *testing.T) {
 
 // maskedPage paints a masked element holding a red child, its mask's
 // layers set by edit, on a recorder of pictures.
-func maskedPage(edit func(s *style.Computed)) *picturing {
+func maskedPage(edit func(s *computed.Computed)) *picturing {
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *style.Computed) {
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *computed.Computed) {
 		s.Background = blue
-		s.OwnRare().MaskImages = []style.Image{{Source: "arrow"}}
-		s.OwnRare().MaskRepeats = []style.BackgroundRepeat{style.NoRepeat}
+		s.OwnRare().MaskImages = []computed.Image{{Source: "arrow"}}
+		s.OwnRare().MaskRepeats = []computed.BackgroundRepeat{computed.NoRepeat}
 		if edit != nil {
 			edit(s)
 		}
@@ -106,10 +106,10 @@ func TestAMaskedElementAndItsContentAreOnePictureCutByItsMasksPicture(t *testing
 }
 
 func TestMaskLayersJoinAsTheirCompositingSays(t *testing.T) {
-	two := func(c style.MaskComposite) func(s *style.Computed) {
-		return func(s *style.Computed) {
-			s.OwnRare().MaskImages = []style.Image{{Source: "arrow"}, {Source: "arrow"}}
-			s.OwnRare().MaskComposites = []style.MaskComposite{c}
+	two := func(c computed.MaskComposite) func(s *computed.Computed) {
+		return func(s *computed.Computed) {
+			s.OwnRare().MaskImages = []computed.Image{{Source: "arrow"}, {Source: "arrow"}}
+			s.OwnRare().MaskComposites = []computed.MaskComposite{c}
 		}
 	}
 	const content = "begin, rect, rect, end 0, "
@@ -120,34 +120,36 @@ func TestMaskLayersJoinAsTheirCompositingSays(t *testing.T) {
 		"begin, begin, push 10, pop, end 0, begin, push 10, pop, end 0, cut out 2, show(), pop, " +
 			"cut out 3, sum 2, pop, end 0, cut 4",
 	} {
-		assert.Equal(t, content+want+", show(), pop", maskedPage(two(style.MaskComposite(c))).steps(), "composite %d", c)
+		assert.Equal(t, content+want+", show(), pop", maskedPage(two(computed.MaskComposite(c))).steps(), "composite %d", c)
 	}
 
-	r := maskedPage(func(s *style.Computed) {
-		s.OwnRare().MaskImages = []style.Image{{Source: "arrow"}, {}}
-		s.OwnRare().MaskComposites = []style.MaskComposite{style.CompositeIntersect}
+	r := maskedPage(func(s *computed.Computed) {
+		s.OwnRare().MaskImages = []computed.Image{{Source: "arrow"}, {}}
+		s.OwnRare().MaskComposites = []computed.MaskComposite{computed.CompositeIntersect}
 	})
 	assert.Equal(t, content+"begin, begin, end 0, cut 2, push 10, pop, pop, end 0, cut 3, show(), pop", r.steps(),
 		"cut by a layer of no picture, nothing is left")
-	r = maskedPage(func(s *style.Computed) {
-		s.OwnRare().MaskImages = []style.Image{{}, {Source: "arrow"}}
-		s.OwnRare().MaskComposites = []style.MaskComposite{style.CompositeIntersect}
+	r = maskedPage(func(s *computed.Computed) {
+		s.OwnRare().MaskImages = []computed.Image{{}, {Source: "arrow"}}
+		s.OwnRare().MaskComposites = []computed.MaskComposite{computed.CompositeIntersect}
 	})
 	assert.Equal(t, content+"begin, push 10, pop, end 0, cut 2, show(), pop", r.steps(),
 		"a layer of no picture is left out")
-	r = maskedPage(func(s *style.Computed) { s.OwnRare().MaskComposites = []style.MaskComposite{style.CompositeSubtract} })
+	r = maskedPage(func(s *computed.Computed) {
+		s.OwnRare().MaskComposites = []computed.MaskComposite{computed.CompositeSubtract}
+	})
 	assert.Equal(t, content+"begin, push 10, pop, end 0, cut 2, show(), pop", r.steps(),
 		"the last layer's compositing has nothing to join")
 }
 
 func TestALuminanceMaskIsItsLayersPictureThroughAnEffect(t *testing.T) {
-	r := maskedPage(func(s *style.Computed) { s.OwnRare().MaskModes = []style.MaskMode{style.MaskLuminance} })
+	r := maskedPage(func(s *computed.Computed) { s.OwnRare().MaskModes = []computed.MaskMode{computed.MaskLuminance} })
 	assert.Equal(t, "begin, rect, rect, end 0, begin, begin, push 10, pop, end 0, show(luminance), end 0, cut 3, "+
 		"show(), pop", r.steps())
 }
 
 func TestATranslucentMaskedElementIsFadedAsOnePicture(t *testing.T) {
-	r := maskedPage(func(s *style.Computed) { s.Opacity = 0.5 })
+	r := maskedPage(func(s *computed.Computed) { s.Opacity = 0.5 })
 	assert.Equal(t, "begin, rect, rect, end 0, begin, push 10, pop, end 0, cut 2, show(matrix), pop", r.steps())
 	for _, o := range r.of("rect") {
 		assert.InDelta(t, 1, o.Color.A, 1e-6, "drawn opaque in the picture")
@@ -157,25 +159,25 @@ func TestATranslucentMaskedElementIsFadedAsOnePicture(t *testing.T) {
 }
 
 func TestAMaskedElementIsCutByItsClipPathInItsPicture(t *testing.T) {
-	r := maskedPage(func(s *style.Computed) { s.OwnRare().ClipPath = circleOf(40) })
+	r := maskedPage(func(s *computed.Computed) { s.OwnRare().ClipPath = circleOf(40) })
 	assert.Equal(t, "begin, mask 20, rect, rect, pop, end 0, begin, push 10, pop, end 0, cut 2, show(), pop",
 		r.steps())
 }
 
 func TestASurfaceWithoutPicturesDrawsAMaskedElementUnmasked(t *testing.T) {
 	r := newRecorder()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *style.Computed) {
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *computed.Computed) {
 		s.Background = blue
-		s.OwnRare().MaskImages = []style.Image{{Gradient: &style.Gradient{}}}
+		s.OwnRare().MaskImages = []computed.Image{{Gradient: &computed.Gradient{}}}
 	}))))
 	assert.Len(t, r.of("rect"), 1)
 }
 
 func TestAMaskedElementIsHitInItsBorderBoxWhateverItsMask(t *testing.T) {
 	child := el(-20, -20, 140, 140, bg(red))
-	masker := el(50, 50, 100, 100, func(s *style.Computed) {
-		s.OwnRare().MaskImages = []style.Image{{Gradient: &style.Gradient{}}}
-		s.OwnRare().MaskClips = []style.BackgroundBox{style.NoClip}
+	masker := el(50, 50, 100, 100, func(s *computed.Computed) {
+		s.OwnRare().MaskImages = []computed.Image{{Gradient: &computed.Gradient{}}}
+		s.OwnRare().MaskClips = []computed.BackgroundBox{computed.NoClip}
 	}, child)
 	tr := tree(el(0, 0, 400, 300, nil, masker))
 	assert.Same(t, child, HitTest(tr, geom.V2(55, 55)), "inside, though the mask may be clear")
@@ -183,9 +185,9 @@ func TestAMaskedElementIsHitInItsBorderBoxWhateverItsMask(t *testing.T) {
 }
 
 func TestMasksStartAStackingContext(t *testing.T) {
-	st := style.Initial()
-	st.OwnRare().MaskImages = []style.Image{{Source: "a"}}
+	st := computed.Initial()
+	st.OwnRare().MaskImages = []computed.Image{{Source: "a"}}
 	assert.True(t, startsContext(st))
-	st.OwnRare().MaskImages = []style.Image{{}}
+	st.OwnRare().MaskImages = []computed.Image{{}}
 	assert.False(t, startsContext(st), "mask-image: none masks nothing")
 }

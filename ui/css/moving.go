@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"unique"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // movingText writes a longhand's value as getComputedStyle reads it while
@@ -16,7 +16,7 @@ import (
 // of longhands adds its entries from its own file, through writes.
 //
 //nolint:gochecknoglobals // the longhands' writers
-var movingText = map[string]func(s *style.Computed) string{}
+var movingText = map[string]func(s *computed.Computed) string{}
 
 // writtenFromStyle are the longhands written by their movingText entry
 // even while nothing moves them, as a browser writes them from their
@@ -43,7 +43,7 @@ const (
 //	var _ = writes(propClipPath, clipPathText, always)
 //
 //nolint:unparam // the result lets a blank variable's declaration call it
-func writes(name string, write func(s *style.Computed) string, how writeHow) bool {
+func writes(name string, write func(s *computed.Computed) string, how writeHow) bool {
 	movingText[name] = write
 	if how == always {
 		writtenFromStyle[name] = true
@@ -66,13 +66,13 @@ func (x *ctx) fromStyle(name string, v []Component) string {
 
 // textOf is how to write the field get reads, nil where its type alone
 // does not say.
-func textOf[T any](get func(*style.Computed) *T) func(s *style.Computed) string {
-	probe := style.Blank()
-	if _, ok := any(get(probe)).(*style.Length); !ok {
+func textOf[T any](get func(*computed.Computed) *T) func(s *computed.Computed) string {
+	probe := computed.Blank()
+	if _, ok := any(get(probe)).(*computed.Length); !ok {
 		return nil
 	}
-	return func(s *style.Computed) string {
-		l, _ := any(get(s)).(*style.Length)
+	return func(s *computed.Computed) string {
+		l, _ := any(get(s)).(*computed.Length)
 		return lengthValue(*l)
 	}
 }
@@ -123,31 +123,31 @@ func (t *Transitions) moving(n *dom.Node, i int) bool {
 
 // lengthValue is l as getComputedStyle writes it, "" for a math
 // function over percentages and a calc-size() of a keyword.
-func lengthValue(l style.Length) string {
-	if l.Calc != (unique.Handle[style.Calc]{}) || l.Sized && l.Kind != style.Fixed {
+func lengthValue(l computed.Length) string {
+	if l.Calc != (unique.Handle[computed.Calc]{}) || l.Sized && l.Kind != computed.Fixed {
 		return ""
 	}
 	switch l.Kind {
-	case style.Auto:
+	case computed.Auto:
 		return kwAuto
-	case style.MinContent:
+	case computed.MinContent:
 		return kwMinContent
-	case style.MaxContent:
+	case computed.MaxContent:
 		return kwMaxContent
-	case style.None:
+	case computed.None:
 		return kwNone
-	case style.Stretch:
+	case computed.Stretch:
 		return kwStretch
-	case style.Fr:
+	case computed.Fr:
 		return decimal(l.Px) + "fr"
-	case style.FitContent:
+	case computed.FitContent:
 		return fitContentValue(l)
-	case style.Fixed:
+	case computed.Fixed:
 	}
 	return lengthPercentValue(l.Px, l.Percent, l.IsPercent)
 }
 
-func fitContentValue(l style.Length) string {
+func fitContentValue(l computed.Length) string {
 	if l.Px == 0 && l.Percent == 0 {
 		return kwFitContent
 	}

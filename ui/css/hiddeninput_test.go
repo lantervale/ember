@@ -3,8 +3,8 @@ package css //nolint:testpackage // uses the package's test helpers (sheet, page
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAHiddenInputHasNoBoxWhateverThePageSays(t *testing.T) {
@@ -34,11 +34,11 @@ func TestAHiddenInputHasNoBoxWhateverThePageSays(t *testing.T) {
 .forced { display: block !important }
 input[type="hidden" i].typed { display: inline-block !important }`)})
 	for name, n := range cases {
-		if got := styleOf(n).Display; got != style.DisplayNone {
+		if got := styleOf(n).Display; got != computed.DisplayNone {
 			t.Errorf("%s: display %v", name, got)
 		}
 	}
-	if got := styleOf(text).Display; got != style.InlineFlex {
+	if got := styleOf(text).Display; got != computed.InlineFlex {
 		t.Errorf("a text field takes the page's display: %v", got)
 	}
 }

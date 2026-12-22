@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestImageOrientationIsFromImageOrNoneAndInherited(t *testing.T) {
@@ -15,13 +15,13 @@ func TestImageOrientationIsFromImageOrNoneAndInherited(t *testing.T) {
 	parent.SetStyle("image-orientation: none")
 	Compute(page(parent), nil)
 
-	assert.Equal(t, style.OrientNone, styleOf(parent).ImageOrientation)
-	assert.Equal(t, style.OrientNone, styleOf(child).ImageOrientation, "inherited")
+	assert.Equal(t, computed.OrientNone, styleOf(parent).ImageOrientation)
+	assert.Equal(t, computed.OrientNone, styleOf(child).ImageOrientation, "inherited")
 
 	plain := el(dom.Img, "d")
 	plain.SetStyle("image-orientation: 90deg")
 	Compute(page(plain), nil)
-	assert.Equal(t, style.OrientFromImage, styleOf(plain).ImageOrientation, "an angle is refused: from-image")
+	assert.Equal(t, computed.OrientFromImage, styleOf(plain).ImageOrientation, "an angle is refused: from-image")
 }
 
 func TestChangingImageOrientationLaysThePictureOutAgain(t *testing.T) {

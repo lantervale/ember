@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // mirrored lays n out by lay, a left-to-right algorithm (flex, grid), and, when n is
 // right to left, has it lay out n's mirror image instead: n's own left and right padding
@@ -9,7 +9,7 @@ import "github.com/lantervale/ember/ui/internal/style"
 // the right, as CSS has it under direction: rtl. Its scrollable overflow starts from the
 // right, and its scrollbar gutter stands on its left, as Chrome's.
 func (t *tree) mirrored(n *node, in input, lay func() output) output {
-	if n.st.Dir != style.RTL {
+	if n.st.Dir != computed.RTL {
 		return lay()
 	}
 	own := n.st
@@ -18,7 +18,7 @@ func (t *tree) mirrored(n *node, in input, lay func() output) output {
 	flipped.Border.Left, flipped.Border.Right = own.Border.Right, own.Border.Left
 	n.st = flipped
 	n.flipCollapsed()
-	kids := make([]*style.Computed, len(n.kids))
+	kids := make([]*computed.Computed, len(n.kids))
 	for i, k := range n.kids {
 		kids[i] = k.st
 		f := k.st.Clone()
@@ -64,7 +64,7 @@ func (t *tree) mirrored(n *node, in input, lay func() output) output {
 // each of those places its own rows, cells and columns back as in a mirror too.
 func (t *tree) mirroredTable(n *node, in input) output {
 	out := t.mirrored(n, in, func() output { return t.table(n, in) })
-	if n.st.Dir != style.RTL || in.run != performLayout {
+	if n.st.Dir != computed.RTL || in.run != performLayout {
 		return out
 	}
 	var flip func(p *node)
@@ -113,12 +113,12 @@ func flipEdge(e staticEdge) staticEdge {
 
 // fromEnd is whether a block container of style st scrolls from the end of each axis:
 // its right under direction rtl.
-func fromEnd(st *style.Computed) [2]bool { return [2]bool{st.Dir == style.RTL, false} }
+func fromEnd(st *computed.Computed) [2]bool { return [2]bool{st.Dir == computed.RTL, false} }
 
 // startOf is p under a container of style st: its start and end on the right and the
 // left under direction rtl.
-func startOf(p staticPosition, st *style.Computed) staticPosition {
-	if st.Dir == style.RTL {
+func startOf(p staticPosition, st *computed.Computed) staticPosition {
+	if st.Dir == computed.RTL {
 		p.align.keyword, p.align.fallback = flipEdge(p.align.keyword), flipEdge(p.align.fallback)
 	}
 	return p

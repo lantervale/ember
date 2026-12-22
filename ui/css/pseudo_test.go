@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func txt(s string) *dom.Node { return dom.NewText(s) }
@@ -110,7 +110,7 @@ img::before { content: "never"; }
 		t.Errorf("the element's own children and text are untouched: %q", p.Text())
 	}
 	st := styleOf(before)
-	if st.Color != hex("#00f") || st.Font.Size != 40 || st.Display != style.Inline {
+	if st.Color != hex("#00f") || st.Font.Size != 40 || st.Display != computed.Inline {
 		t.Errorf("it inherits from its element: %v %v %v", st.Color, st.Font.Size, st.Display)
 	}
 	if got := before.Text(); got != "ab" {
@@ -130,7 +130,7 @@ img::before { content: "never"; }
 	if dom.Data(p).Before != nil || after == nil {
 		t.Fatalf("after the class changed: ::before %v, ::after %v", dom.Data(p).Before, after)
 	}
-	if got := styleOf(after); got.Display != style.Block || !got.Size.Width.IsPercent {
+	if got := styleOf(after); got.Display != computed.Block || !got.Size.Width.IsPercent {
 		t.Errorf("::after takes any property: %+v", got.Size.Width)
 	}
 	if dom.Data(p).Dirty&dom.DirtyLayout == 0 {

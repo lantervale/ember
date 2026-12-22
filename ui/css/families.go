@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // familiesOf is font-family's computed value: each family's name, a
@@ -21,7 +21,7 @@ func familiesOf(_ *ctx, v []Component) []string {
 // familyEntry is one family of a font-family list as Font.Family keeps it.
 func familyEntry(part []Component) string {
 	if len(part) == 1 && part[0].Kind == String && genericFamily(part[0].Text) {
-		return style.QuotedFamily(part[0].Text)
+		return computed.QuotedFamily(part[0].Text)
 	}
 
 	names := make([]string, 0, len(part))

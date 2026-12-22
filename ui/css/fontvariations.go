@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ = writes(propFontVariations, fontVariationsText, always)
@@ -15,12 +15,12 @@ var _ = writes(propFontVariations, fontVariationsText, always)
 // set the same ones; otherwise the added end replaces the one beneath.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var fontVariationsMoving = interp[[]style.FontVariation]{
-	lerp: func(a, b []style.FontVariation, t float32) ([]style.FontVariation, bool) {
+var fontVariationsMoving = interp[[]computed.FontVariation]{
+	lerp: func(a, b []computed.FontVariation, t float32) ([]computed.FontVariation, bool) {
 		return axesWise(a, b, func(x, y float32) float32 { return lerpf(x, y, t) })
 	},
-	equal: slices.Equal[[]style.FontVariation],
-	add: func(under, over []style.FontVariation, _ bool) ([]style.FontVariation, bool) {
+	equal: slices.Equal[[]computed.FontVariation],
+	add: func(under, over []computed.FontVariation, _ bool) ([]computed.FontVariation, bool) {
 		sum, ok := axesWise(under, over, func(x, y float32) float32 { return x + y })
 		if !ok {
 			return over, true
@@ -32,17 +32,17 @@ var fontVariationsMoving = interp[[]style.FontVariation]{
 
 // axesWise combines the values of a and b axis by axis, when both set
 // the same axes, sorted by tag as they compute.
-func axesWise(a, b []style.FontVariation, combine func(x, y float32) float32) ([]style.FontVariation, bool) {
+func axesWise(a, b []computed.FontVariation, combine func(x, y float32) float32) ([]computed.FontVariation, bool) {
 	if len(a) == 0 || len(a) != len(b) {
 		return nil, false
 	}
-	out := make([]style.FontVariation, len(a))
+	out := make([]computed.FontVariation, len(a))
 	for i := range a {
 		if a[i].Tag != b[i].Tag {
 			return nil, false
 		}
-		value := style.Finite(float64(combine(a[i].Value, b[i].Value)), math.MaxFloat32)
-		out[i] = style.FontVariation{Tag: a[i].Tag, Value: value}
+		value := computed.Finite(float64(combine(a[i].Value, b[i].Value)), math.MaxFloat32)
+		out[i] = computed.FontVariation{Tag: a[i].Tag, Value: value}
 	}
 
 	return out, true
@@ -50,7 +50,7 @@ func axesWise(a, b []style.FontVariation, combine func(x, y float32) float32) ([
 
 // fontVariationsText is font-variation-settings as getComputedStyle
 // writes it.
-func fontVariationsText(s *style.Computed) string {
+func fontVariationsText(s *computed.Computed) string {
 	axes := s.Font.Variations
 	if len(axes) == 0 {
 		return kwNormal

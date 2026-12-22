@@ -10,7 +10,7 @@ import (
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A gradient is drawn as one quad reading a ramp: a picture whose first
@@ -45,7 +45,7 @@ type placed struct {
 // placedStops are g's stops on a line span long, placed as CSS places
 // them: a stop before an earlier one stands with it, and the unplaced
 // ones share the room between the placed ones round them.
-func placedStops(g *style.Gradient, span float32) []placed {
+func placedStops(g *computed.Gradient, span float32) []placed {
 	n := len(g.Stops)
 	at := make([]float32, n)
 	set := make([]bool, n)
@@ -279,7 +279,7 @@ func markHardStops(img *image.RGBA, stops []placed) {
 // length long from the line's start (past the line for a radial
 // gradient, to the farthest corner) and rampTexelsPerPixel texels a
 // device pixel of px, and its width.
-func (p *painter) rampOf(g *style.Gradient, line, length, px float32) (*twod.Texture, float32) {
+func (p *painter) rampOf(g *computed.Gradient, line, length, px float32) (*twod.Texture, float32) {
 	width := rampWidth(px * max(p.scale, 1))
 	tex := ramps.ramp(placedStops(g, line), length, width)
 

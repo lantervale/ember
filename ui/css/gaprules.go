@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The gap rules (CSS Gaps) are the lines drawn in the gaps between a
@@ -102,10 +102,10 @@ const (
 var (
 	ruleBreakWords = []string{kwNormal, kwNone, "intersection"}
 	ruleItemsWords = []string{kwNormal, kwAll, "around", "between"}
-	ruleBreaks     = map[string]style.RuleBreak{kwNormal: style.RuleBreakNormal, kwNone: style.RuleBreakNone,
-		"intersection": style.RuleBreakIntersection}
-	ruleItems = map[string]style.RuleItems{kwNormal: style.RuleItemsNormal, kwAll: style.RuleItemsAll,
-		"around": style.RuleItemsAround, "between": style.RuleItemsBetween}
+	ruleBreaks     = map[string]computed.RuleBreak{kwNormal: computed.RuleBreakNormal, kwNone: computed.RuleBreakNone,
+		"intersection": computed.RuleBreakIntersection}
+	ruleItems = map[string]computed.RuleItems{kwNormal: computed.RuleItemsNormal, kwAll: computed.RuleItemsAll,
+		"around": computed.RuleItemsAround, "between": computed.RuleItemsBetween}
 )
 
 // The gap rule shorthands: the column rules', the row rules' and both.

@@ -6,13 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func canvas(attrs map[string]string, edit func(*style.Computed)) *dom.Node {
-	n := el(dom.Canvas, func(st *style.Computed) {
-		st.Display = style.InlineBlock
+func canvas(attrs map[string]string, edit func(*computed.Computed)) *dom.Node {
+	n := el(dom.Canvas, func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
 		if edit != nil {
 			edit(st)
 		}
@@ -41,26 +41,26 @@ func TestACanvasTakesItsWidthAndHeightAttributes(t *testing.T) {
 }
 
 func TestCSSSizesACanvasKeepingItsRatio(t *testing.T) {
-	c := canvas(map[string]string{"width": "120", "height": "80"}, func(s *style.Computed) {
-		s.Size.Width = style.Px(60)
+	c := canvas(map[string]string{"width": "120", "height": "80"}, func(s *computed.Computed) {
+		s.Size.Width = computed.Px(60)
 	})
 	assert.Equal(t, geom.V2(60, 40), layCanvas(c))
 }
 
 func TestARatioHoldsBetweenContentBoxes(t *testing.T) {
-	c := canvas(map[string]string{"width": "120", "height": "60"}, func(s *style.Computed) {
-		s.Size.Width = style.Px(60)
-		s.Padding = style.All(style.Px(4))
-		s.Border = style.All[float32](2)
+	c := canvas(map[string]string{"width": "120", "height": "60"}, func(s *computed.Computed) {
+		s.Size.Width = computed.Px(60)
+		s.Padding = computed.All(computed.Px(4))
+		s.Border = computed.All[float32](2)
 	})
 	assert.Equal(t, geom.V2(60, 36), layCanvas(c), "border-box: 60 wide, 48 by 24 inside, padding and border around")
 }
 
 func TestAnImagesRatioHoldsBetweenContentBoxesToo(t *testing.T) {
-	i := img("tile.png", func(s *style.Computed) {
-		s.Size.Width = style.Px(60)
-		s.Padding = style.All(style.Px(4))
-		s.Border = style.All[float32](2)
+	i := img("tile.png", func(s *computed.Computed) {
+		s.Size.Width = computed.Px(60)
+		s.Padding = computed.All(computed.Px(4))
+		s.Border = computed.All[float32](2)
 	})
 	assert.Equal(t, geom.V2(60, 36), layImages(el(dom.P, block, i))[i])
 }

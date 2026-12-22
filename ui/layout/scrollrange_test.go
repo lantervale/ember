@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A 120-point box whose 15-point gutters hold no bar, its content 300
@@ -21,11 +21,11 @@ func TestAStableGuttersSidewaysRangeIsChromes(t *testing.T) {
 		{"stable, right to left", false, true, -180, -195, -15},
 		{"both edges, right to left", true, true, -180, -210, -30},
 	} {
-		st := style.Initial()
-		st.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+		st := computed.Initial()
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 		st.GutterStable, st.GutterBothEdges, st.ScrollbarWidth, st.ScrollbarHeight = true, c.both, 15, 15
 		if c.rtl {
-			st.Dir = style.RTL
+			st.Dir = computed.RTL
 		}
 		gutter := float32(15)
 		if c.both {
@@ -39,8 +39,8 @@ func TestAStableGuttersSidewaysRangeIsChromes(t *testing.T) {
 			t.Errorf("%s: %v..%v, want %v..%v", c.name, start.X, start.X+content.X-port, c.lo, c.hi)
 		}
 	}
-	st := style.Initial()
-	st.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	st := computed.Initial()
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	st.GutterStable, st.ScrollbarWidth = true, 15
 	content, start := scrollRange(st, placed{size: size{w: 120, h: 80}, scrollbar: size{w: 15},
 		overflow: overflowRect{rect: rect{r: 100, b: 40}}})
