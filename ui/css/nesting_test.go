@@ -14,7 +14,7 @@ func selectorsOf(s *Sheet) []string {
 	for _, r := range s.Rules {
 		var sels []string
 		for _, sel := range r.Selectors {
-			sels = append(sels, sel.String())
+			sels = append(sels, selectorWritten(sel))
 		}
 		var decls []string
 		for _, d := range r.Decls {
@@ -86,7 +86,7 @@ func TestNestedRulesDropWhatChromeDrops(t *testing.T) {
 		if got := warnings(warns); got != c.want {
 			t.Errorf("%s\n got %s\nwant %s", c.src, got, c.want)
 		}
-		if len(s.Rules) == 0 || s.Rules[0].Selectors[0].String() != ".a" {
+		if len(s.Rules) == 0 || selectorWritten(s.Rules[0].Selectors[0]) != ".a" {
 			t.Errorf("%s: the rule itself is kept: %s", c.src, selectorsOf(s))
 		}
 	}
@@ -94,7 +94,7 @@ func TestNestedRulesDropWhatChromeDrops(t *testing.T) {
 
 func TestAnAtRuleDroppedInsideARuleEndsWithIt(t *testing.T) {
 	s, _ := Parse("t.css", ".a { color: green; @foo [ color: red; } .a { color: red; } ] }\n.b { color: green }")
-	if len(s.Rules) != 2 || s.Rules[1].Selectors[0].String() != ".b" {
+	if len(s.Rules) != 2 || selectorWritten(s.Rules[1].Selectors[0]) != ".b" {
 		t.Errorf("the block's } ends the dropped at-rule, as CSS Syntax reads it in a block: %s", selectorsOf(s))
 	}
 }

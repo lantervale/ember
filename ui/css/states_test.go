@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // menuPage is a page of two menus, what follows the first, and a details:
@@ -438,10 +439,10 @@ func TestTheStatesASelectorReadsAwayFromItsSubject(t *testing.T) {
 		{"details:open > summary", []string{"details:open 64 below"}},
 	} {
 		var got []string
-		mustSelector(t, c.src).stateReads(func(on []*Compound, states dom.State, sibling bool) {
+		selectors.StateReads(mustSelector(t, c.src), func(on []*selectors.Compound, states dom.State, sibling bool) {
 			var texts []string
 			for _, c := range on {
-				texts = append(texts, c.text)
+				texts = append(texts, c.Written())
 			}
 			way := below
 			if sibling {
@@ -467,7 +468,7 @@ a:hover, .b:focus { color: #f00 }
 	}
 	var got []string
 	for _, r := range x.reads {
-		got = append(got, fmt.Sprint(r.on[0].text, " -> ", r.subject.text, " rule ", r.rule, " beside ", r.beside))
+		got = append(got, fmt.Sprint(r.on[0].Written(), " -> ", r.subject.Written(), " rule ", r.rule, " beside ", r.beside))
 	}
 	want := []string{
 		".menu:hover -> .item rule 1 beside false",

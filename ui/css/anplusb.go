@@ -96,27 +96,3 @@ func signlessInteger(cs []Component) (int, bool) {
 func isSigned(text string) bool {
 	return strings.HasPrefix(text, "+") || strings.HasPrefix(text, "-")
 }
-
-// anPlusBText is An+B as CSSOM writes it: B alone when A is 0, n for
-// 1n, -n for -1n, and B's sign before it.
-func anPlusBText(a, b int) string {
-	if a == 0 {
-		return strconv.Itoa(b)
-	}
-	var text string
-	switch a {
-	case 1:
-		text = "n"
-	case -1:
-		text = "-n"
-	default:
-		text = strconv.Itoa(a) + "n"
-	}
-	switch {
-	case b > 0:
-		text += "+" + strconv.Itoa(b)
-	case b < 0:
-		text += strconv.Itoa(b)
-	}
-	return text
-}

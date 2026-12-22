@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // Declared is one property as a rule or a style attribute declares it,
@@ -203,7 +204,7 @@ func specifiedText(name string, v []Component) string {
 func specifiedComponent(name string, c Component) string {
 	switch c.Kind {
 	case Ident:
-		return identifier(identCase(name, c.Text))
+		return selectors.Identifier(identCase(name, c.Text))
 	case Hash:
 		if col, err := parseHex(c.Text); err == nil {
 			return col.String()
@@ -283,37 +284,6 @@ func identCase(name, text string) string {
 		return text
 	}
 	return strings.ToLower(text)
-}
-
-// identifier writes text as an identifier, escaping what would read as
-// something else, as CSSOM serializes one.
-func identifier(text string) string {
-	var b strings.Builder
-	runes := []rune(text)
-	for i, r := range runes {
-		digit := r >= '0' && r <= '9'
-		switch {
-		case r == 0:
-			b.WriteRune('\uFFFD')
-		case r < 0x20 || r == 0x7f:
-			b.WriteString(hexEscape(r))
-		case digit && (i == 0 || i == 1 && runes[0] == '-'):
-			b.WriteString(hexEscape(r))
-		case i == 0 && r == '-' && len(runes) == 1:
-			b.WriteString(`\-`)
-		case r >= 0x80 || r == '-' || r == '_' || digit || r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z':
-			b.WriteRune(r)
-		default:
-			b.WriteByte('\\')
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
-
-// hexEscape is r escaped as its code point in hex, then a space.
-func hexEscape(r rune) string {
-	return `\` + strconv.FormatInt(int64(r), 16) + " "
 }
 
 // fromCurrentColor reports a relative colour made from currentcolor,

@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 func input(typ, class, inline string) *dom.Node {
@@ -91,10 +92,10 @@ func TestTheUserAgentsNativeClassWeighsAsAClassAndPrints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !sels[0].native || sels[0].Specificity != (Specificity{0, 3, 1}) {
-		t.Errorf("native %v, specificity %v", sels[0].native, sels[0].Specificity)
+	if !selectors.OfNativeLook(sels[0]) || sels[0].Specificity() != (Specificity{0, 3, 1}) {
+		t.Errorf("native %v, specificity %v", selectors.OfNativeLook(sels[0]), sels[0].Specificity())
 	}
-	if got := sels[0].String(); got != `input[type="checkbox"]:checked:-ember-native` {
+	if got := selectorWritten(sels[0]); got != `input[type="checkbox"]:checked:-ember-native` {
 		t.Errorf("printed %q", got)
 	}
 }
@@ -141,7 +142,7 @@ func TestAControlsPartsTakeTheirHoverAndActive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sels[0].String(); got != "input::-webkit-slider-thumb:hover:active" {
+	if got := selectorWritten(sels[0]); got != "input::-webkit-slider-thumb:hover:active" {
 		t.Errorf("printed %q", got)
 	}
 	for _, bad := range []string{"input::-webkit-slider-thumb:vertical", "progress::-webkit-progress-value:checked"} {

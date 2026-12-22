@@ -11,14 +11,14 @@ Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. The
 | Package | What it is |
 |---|---|
 | `ui` | the elements, the Document, events, behaviours and the text APIs (`ui.Style`, `ui.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
-| `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, matching, cascade, transitions, animations |
-| `ui/internal` | the DOM and the computed style (`ui/internal/computed`), and what the other packages share |
+| `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, cascade, transitions, animations |
+| `ui/internal` | the DOM, the computed style (`ui/internal/computed`), the selectors and their matching (`ui/internal/selectors`), and what the other packages share |
 | `ui/layout`, `ui/paint` | where boxes go, and how they are drawn on a canvas; both free of `ui/css` |
 | `ui/control` | what the form controls do, apart from any look |
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
-| `ui/selector` | selectors written from Go, begun: the attribute selector, `selector.Attr("type").Equals("text")`; no rule takes one yet |
+| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item"))`; the states and the pseudo-elements are not built, and no rule takes one yet |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 

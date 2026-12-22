@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // nativeThumb is the side of Chrome's own range thumb, which a range
@@ -23,19 +24,19 @@ const rangeType = "range"
 func (r *restyler) controlParts(c *computed.Computed, n *dom.Node, rem float32) {
 	var p computed.ControlParts
 	st := n.State()
-	in := func(hover, active dom.State) partState {
-		var s partState
+	in := func(hover, active dom.State) selectors.PartState {
+		var s selectors.PartState
 		if st.Has(hover) {
-			s |= partHover
+			s |= selectors.PartHover
 		}
 		if st.Has(active) {
-			s |= partActive
+			s |= selectors.PartActive
 		}
 		return s
 	}
 	outer, middle, inner := in(dom.ContainerHover, dom.ContainerActive), in(dom.TrackHover, dom.TrackActive),
 		in(dom.ThumbHover, dom.ThumbActive)
-	part := func(name string, in *computed.Computed, s partState) *computed.Computed {
+	part := func(name string, in *computed.Computed, s selectors.PartState) *computed.Computed {
 		if in == nil {
 			in = c
 		}

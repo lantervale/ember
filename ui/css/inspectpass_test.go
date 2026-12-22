@@ -7,16 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
-
-// placesSearched is how many places among many siblings were looked for
-// one by one, outside a pass, so far.
-func placesSearched() int {
-	pass.Lock()
-	defer pass.Unlock()
-
-	return pass.searched
-}
 
 // A property asked of one element outside a restyle, as getComputedStyle
 // asks it, is a cascade of that element alone: a pass of its own, where
@@ -39,16 +31,16 @@ func TestAPropertyAskedOfOneElementIsAPassOfItsOwn(t *testing.T) {
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
-	searched := placesSearched()
-	evaluated := hasEvaluated()
+	searched := selectors.Searched()
+	evaluated := selectors.Evaluated()
 	color, ok := tr.ComputedValue(subject, "color")
 	require.True(t, ok)
 	assert.Equal(t, "#00f", color)
-	assert.Equal(t, 1, hasEvaluated()-evaluated, "has() answered once for its one rule")
-	assert.Equal(t, searched, placesSearched(), "the siblings' places were looked for one by one")
+	assert.Equal(t, 1, selectors.Evaluated()-evaluated, "has() answered once for its one rule")
+	assert.Equal(t, searched, selectors.Searched(), "the siblings' places were looked for one by one")
 
 	before, ok := tr.PseudoValue(subject, "before", "color")
 	require.True(t, ok)
 	assert.Equal(t, "#f00", before)
-	assert.Equal(t, searched, placesSearched(), "the places were looked for one by one for the pseudo-element")
+	assert.Equal(t, searched, selectors.Searched(), "the places were looked for one by one for the pseudo-element")
 }
