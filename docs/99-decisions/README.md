@@ -266,6 +266,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0291 | [Classic bars are drawn as Chrome's](0291-classic-bars-are-drawn-as-chromes.md) | api |
 | 0292 | [A window pops up the system's own menu between frames](0292-a-window-pops-up-the-systems-own-menu-between-frames.md) | api |
 | 0293 | [A frame's parts are timed by ember's own clock](0293-a-frames-parts-are-timed-by-embers-own-clock.md) | core |
+| 0294 | [The system's items on text come from a text view](0294-the-systems-items-on-text-come-from-a-text-view.md) | api |
 
 ## Writing one
 

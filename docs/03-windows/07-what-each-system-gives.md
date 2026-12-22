@@ -33,7 +33,7 @@ What a program gets from macOS, Windows and Linux, in one table: **yes** where t
 | What the user chose: appearance, motion, contrast, selection colours, languages ([Windows](README.md#the-systems-appearance-and-languages)) | yes | yes | yes |
 | Forced colours | no: macOS has none | yes | no |
 | Menus ([Menus](04-menus.md)) | yes: the top bar | partly: a bar in the window | partly: a bar in the window |
-| A menu of the system's own at the pointer, `PopUpMenu` ([Menus](04-menus.md#a-menu-at-the-pointer)) | yes | yes, without icons | no: `PopUpMenu` is false, the program draws its own |
+| A menu of the system's own at the pointer, `PopUpMenu` ([Menus](04-menus.md#a-menu-at-the-pointer)) | yes, with its own items on selected text when asked | yes, without icons | no: `PopUpMenu` is false, the program draws its own |
 | File dialogs: Open and Save ([Dialogs and files](03-dialogs-and-files.md)) | yes | no: answered at once with no path | no: the same |
 | Files and links the system hands the program ([Dialogs and files](03-dialogs-and-files.md#files-and-links-the-system-opens)) | yes, from an app bundle | no | no |
 | Notifications ([Notifications](05-notifications.md)) | yes, from an app bundle | no | no |

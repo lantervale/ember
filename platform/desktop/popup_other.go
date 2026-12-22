@@ -11,7 +11,7 @@ import (
 // up, and the program draws its own.
 const canPopUp = false
 
-func (n *native) popUp([]popEntry, geom.Vec2) int { return -1 }
+func (n *native) popUp([]popEntry, geom.Vec2, string) int { return -1 }
 
 func heldNow(input.Key) bool { return false }
 

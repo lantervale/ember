@@ -48,6 +48,8 @@ A context menu of the system's own pops up where the program says: `win.PopUpMen
 
 A hidden run and a capture pop up nothing either.
 
+Over text the user selected, `win.PopUpMenu(items, at, platform.SelectedText(text))` has macOS add its own items round the program's, as it does in its text views: Look Up and Translate first, Share and the user's Services last. The system carries them out: `PopUpMenuClosed` then comes with a nil `Item`, as for a menu dismissed ([decision 0294](../99-decisions/0294-the-systems-items-on-text-come-from-a-text-view.md)). Windows has no such items, and shows the program's alone.
+
 ## The World
 
 [main.go](../../examples/12-menus/main.go)

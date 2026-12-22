@@ -55,6 +55,19 @@ func TestAWindowPopsUpAMenuThroughItsBackend(t *testing.T) {
 	assert.Empty(t, win.TakeClosedPopUps(), "a close is taken once")
 }
 
+func TestAMenuSaysTheTextItOpensOver(t *testing.T) {
+	win := platform.NewWindow()
+	backend := &popper{can: true}
+	win.Attach(backend)
+	items := []*menu.Item{menu.NewItem("Copy")}
+
+	win.PopUpMenu(items, geom.Vec2{})
+	assert.Empty(t, backend.shown.SelectedText())
+
+	win.PopUpMenu(items, geom.Vec2{}, platform.SelectedText("serendipity"))
+	assert.Equal(t, "serendipity", backend.shown.SelectedText())
+}
+
 func TestAWindowWithNoMenuOfTheSystemsPopsUpNone(t *testing.T) {
 	refusing := platform.NewWindow()
 	refusing.Attach(&popper{})

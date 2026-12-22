@@ -69,19 +69,27 @@ static void emberPopAddItem(void *menu, const char *title, const char *key, unsi
 	}
 }
 
+static void emberPopBegin(void) { emberPopChosenTag = -1; }
+
+// emberPopTake releases menu, closed, and gives the tag of the item
+// chosen, -1 for none.
+static long emberPopTake(void *menu) {
+	[(NSMenu *)menu release];
+	long tag = emberPopChosenTag;
+	emberPopChosenTag = -1;
+	return tag;
+}
+
 // emberPopUp shows menu over window's content at x, y (points from the
 // top-left), runs AppKit's menu loop until it closes, and gives the tag
 // of the item chosen, -1 for none.
 static long emberPopUp(void *menu, void *window, double x, double y) {
 	@autoreleasepool {
-		emberPopChosenTag = -1;
+		emberPopBegin();
 		NSView *view = [(NSWindow *)window contentView];
 		CGFloat top = [view isFlipped] ? y : [view bounds].size.height - y;
 		[(NSMenu *)menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(x, top) inView:view];
-		[(NSMenu *)menu release];
-		long tag = emberPopChosenTag;
-		emberPopChosenTag = -1;
-		return tag;
+		return emberPopTake(menu);
 	}
 }
 
@@ -117,16 +125,24 @@ import (
 // canPopUp is true: AppKit pops up an NSMenu where ember asks.
 const canPopUp = true
 
-// popUp shows entries as an NSMenu at at in the window and gives the tag
-// of the item chosen, -1 for none.
-func (n *native) popUp(entries []popEntry, at geom.Vec2) int {
-	m := buildPopUp(entries)
-	tag := C.emberPopUp(m, n.h.GetCocoaWindow(), C.double(at.X), C.double(at.Y))
+// popUp shows entries as an NSMenu at at in the window, with the system's
+// items on text when there is one, and gives the tag of the item chosen,
+// -1 for none and for one of the system's, which AppKit carries out.
+func (n *native) popUp(entries []popEntry, at geom.Vec2, text string) int {
+	window := n.h.GetCocoaWindow()
+	m, over := menuOverText(window, entries, text, at)
+	if over {
+		C.emberPopBegin()
+		trackOverText(m)
+
+		return int(C.emberPopTake(m))
+	}
+	tag := C.emberPopUp(m, window, C.double(at.X), C.double(at.Y))
 
 	return int(tag)
 }
 
-// buildPopUp is an NSMenu of entries, which emberPopUp releases.
+// buildPopUp is an NSMenu of entries, for the caller to release.
 func buildPopUp(entries []popEntry) unsafe.Pointer {
 	m := C.emberPopMenuNew()
 	for _, e := range entries {
