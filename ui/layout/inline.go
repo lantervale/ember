@@ -29,10 +29,10 @@ type inlineContent struct {
 	spans []*inlineSpan
 	// pieces is the content cut at break opportunities, text measured once.
 	pieces []piece
-	// parts is what the last write gathered of each span, kept for the next one's room.
-	parts spanParts
 	// splits are the words cut into a piece per grapheme.
 	splits []splitText
+	// parts is what the last write gathered of each span, kept for the next one's room.
+	parts spanParts
 	// fonts measured the pieces, and measure again what a line's ends ask (cuts).
 	fonts box.Fonts
 	// ties remembers, by style, whether the fonts shape a space with its words: every
