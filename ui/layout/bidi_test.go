@@ -140,3 +140,31 @@ func TestASpansMarginsStandOnItsSidesInALineOfEvenLevelsUnderRTL(t *testing.T) {
 	assert.Equal(t, float32(10), tr.Of[last].Size.X)
 	assert.Equal(t, geom.Rect{W: 10, H: 10}, tr.Of[last].Children[0].Lines[0].Rect, "the text stands where the box does")
 }
+
+func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
+	spans := func(ws style.WhiteSpace) (*dom.Node, *dom.Node, *dom.Node) {
+		padded := rtl(func(st *style.Computed) {
+			st.Padding.Left, st.Padding.Right = style.Px(3), style.Px(3)
+			st.WhiteSpace = ws
+		})
+		alpha, beta := el(dom.Span, padded, text("alpha")), el(dom.Span, padded, text("beta   "))
+		p := el(dom.P, rtl(func(st *style.Computed) { width(155)(st); st.WhiteSpace = ws }),
+			alpha, text("  "), beta, text("    "), el(dom.Span, padded, text("gamma")))
+		return p, alpha, beta
+	}
+
+	p, alpha, beta := spans(style.Normal)
+	tr := lay(el(dom.Div, block, p), 200)
+	assert.Equal(t, geom.V2(43, 0), tr.Of[alpha].Pos, "alpha, a space and beta from the right: the last space is dropped")
+	assert.Equal(t, geom.V2(109, 0), tr.Of[beta].Pos, "beta's padding on both sides of its text")
+	assert.Equal(t, float32(46), tr.Of[beta].Size.X)
+	assert.Len(t, tr.Of[beta].Fragments, 1)
+
+	p, alpha, beta = spans(style.PreWrap)
+	tr = lay(el(dom.Div, block, p), 200)
+	assert.Equal(t, geom.V2(36, 0), tr.Of[alpha].Pos,
+		"the spaces kept after beta hang at the line's end, on the left, with beta's end padding")
+	assert.Equal(t, geom.V2(3, 0), tr.Of[beta].Pos, "beta's box reaches from its end padding past alpha to its text")
+	assert.Equal(t, float32(152), tr.Of[beta].Size.X)
+	assert.Len(t, tr.Of[beta].Fragments, 2)
+}
