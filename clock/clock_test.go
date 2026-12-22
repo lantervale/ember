@@ -62,3 +62,15 @@ func TestTheClockTellsTheTimeOfDay(t *testing.T) {
 
 	assert.WithinDuration(t, systems, clocks, time.Second)
 }
+
+func TestReadingTheClockAllocatesNothing(t *testing.T) {
+	start := clock.Now()
+	var told time.Time
+	var took time.Duration
+
+	now := testing.AllocsPerRun(1000, func() { told = clock.Now() })
+	since := testing.AllocsPerRun(1000, func() { took = clock.Since(start) })
+
+	assert.Zero(t, now, "Now, read at %v", told)
+	assert.Zero(t, since, "Since, %v on", took)
+}
