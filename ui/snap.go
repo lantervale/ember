@@ -267,7 +267,8 @@ func snapAreas(b *box.Box) []*box.Box {
 	walk = func(p *box.Box) {
 		for _, c := range p.Children {
 			if c.Kind == box.Element && c.Node != nil && c.Style != nil {
-				if a := c.Style.Snap; (a.AlignX != computed.SnapNone || a.AlignY != computed.SnapNone) && !slices.Contains(seen, c.Node) {
+				if a := c.Style.Snap; (a.AlignX != computed.SnapNone || a.AlignY != computed.SnapNone) && !slices.Contains(seen,
+					c.Node) {
 					out = append(out, c)
 					seen = append(seen, c.Node)
 				}

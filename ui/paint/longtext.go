@@ -214,7 +214,8 @@ func (p *painter) across(st *computed.Computed, f computed.Font) (float32, float
 // intercepts are the stretches of a line of st's text between top and
 // bottom its glyphs cross, from where text starts: of a long text, those
 // of its chunks in view, text starting at x.
-func (p *painter) intercepts(ink box.InkFonts, text string, st *computed.Computed, x, top, bottom float32) [][2]float32 {
+func (p *painter) intercepts(ink box.InkFonts, text string, st *computed.Computed, x, top,
+	bottom float32) [][2]float32 {
 	all := st.SkipInk == computed.SkipInkAll
 	if len(text) <= longText {
 		return ink.Intercepts(st.Font, text, st.LetterGap(), st.WordGap(), top, bottom, all)

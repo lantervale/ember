@@ -55,7 +55,8 @@ func TestAFaceIsMadeBoldOrItalicWhereTheFamilyHasNone(t *testing.T) {
 		{computed.Font{Weight: 500}, false, false},
 		{computed.Font{Weight: 400, Italic: true}, false, true},
 		{computed.Font{Weight: 700, Italic: true, Synthesis: computed.NoSyntheticBold}, false, true},
-		{computed.Font{Weight: 700, Italic: true, Synthesis: computed.NoSyntheticBold | computed.NoSyntheticItalic}, false, false},
+		{computed.Font{Weight: 700, Italic: true, Synthesis: computed.NoSyntheticBold | computed.NoSyntheticItalic}, false,
+			false},
 	} {
 		bold, italic := c.Synthetic(k.font)
 		assert.Equal(t, k.bold, bold, "%+v", k.font)

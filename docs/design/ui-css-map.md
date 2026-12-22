@@ -1,6 +1,6 @@
 # What holds ui/css together
 
-Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `f9646e70` and light's main beside it, 22 December 2026. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
+Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `01d22a65`, after phase 2's rename, and light's main beside it, 23 December 2026. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
 
 `tools/cssmap` reads the syntax and the types of `ui/css`, tests apart, and writes every table of this page. Measure again after a pull request that splits files:
 
@@ -26,8 +26,8 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 132 | 27077 | 33 | 39 | 11 | 49 |
-| `ui/internal` | 31 | 14305 | 22 | 1 | 1 | 7 |
+| `css` | 132 | 27103 | 33 | 39 | 11 | 49 |
+| `ui/internal` | 31 | 14377 | 22 | 1 | 1 | 7 |
 | `ui/style` | 1 | 832 | 0 | 0 | 0 | 1 |
 | `ui/selector` | 2 | 2686 | 0 | 1 | 0 | 1 |
 | `ui/media` | 5 | 1788 | 0 | 1 | 0 | 4 |
@@ -83,120 +83,120 @@ Each time a declaration names one of another home. A constant is left out here a
 
 | File | Lines | Goes to | Holds | Leaves it | What stops the rest |
 |---|---|---|---|---|---|
-| `align` | 219 | `css` | both |  | → `ui/internal`: compute, interpolate, properties; imports `style` |
+| `align` | 219 | `css` | both |  | → `ui/internal`: compute, interpolate, properties; imports `computed` |
 | `ancestors` | 144 | `ui/internal` | token-free |  | → `ui/selector`: selector |
-| `anchor` | 103 | `css` | readers |  | → `ui/internal`: values; imports `style` |
+| `anchor` | 104 | `css` | readers |  | → `ui/internal`: values; imports `computed` |
 | `anchorarea` | 223 | `css` | readers |  |  |
-| `anchormoving` | 170 | `css` | both |  | imports `style` |
-| `anchorprops` | 404 | `css` | both |  | → `ui/internal`: interpolate, logical; imports `style` |
+| `anchormoving` | 170 | `css` | both |  | imports `computed` |
+| `anchorprops` | 406 | `css` | both |  | → `ui/internal`: interpolate, logical; imports `computed` |
 | `animations` | 660 | `ui/internal` | token-free |  | methods of `prop`; → `css`: compute, parse, transitions; → `ui/style`: parse, property; → `ui/media`: media |
 | `anplusb` | 122 | `css` | readers |  |  |
-| `aspectratio` | 88 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `backgroundposition` | 146 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `baselines` | 76 | `css` | engine, token leak |  | → `ui/internal`: interpolate; imports `style` |
-| `borderimage` | 50 | `css` | engine, token leak |  | → `ui/internal`: interpolate; imports `style` |
-| `bordershape` | 176 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `boxshadow` | 31 | `css` | token-free |  | imports `style` |
-| `calcsize` | 322 | `css` | both |  | → `ui/internal`: interpolate, values; imports `style` |
-| `calcsizemoving` | 35 | `css` | token-free |  | imports `style` |
+| `aspectratio` | 88 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `backgroundposition` | 146 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `baselines` | 76 | `css` | engine, token leak |  | → `ui/internal`: interpolate; imports `computed` |
+| `borderimage` | 50 | `css` | engine, token leak |  | → `ui/internal`: interpolate; imports `computed` |
+| `bordershape` | 176 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `boxshadow` | 31 | `css` | token-free |  | imports `computed` |
+| `calcsize` | 323 | `css` | both |  | → `ui/internal`: interpolate, values; imports `computed` |
+| `calcsizemoving` | 35 | `css` | token-free |  | imports `computed` |
 | `cascade` | 943 | `ui/internal` | both | 2 of 49 | methods of `Attr`; → `css`: cascade, compute, grammar; → `ui/style`: parse; → `ui/selector`: pseudo, selector; → `ui/media`: container |
-| `clip` | 101 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `clipmargin` | 114 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `clipmask` | 84 | `css` | token-free |  | imports `style` |
-| `clippath` | 696 | `css` | both |  | → `ui/internal`: interpolate; imports `outline`, `style` |
-| `clipref` | 212 | `css` | both |  | imports `dom`, `outline`, `style` |
+| `clip` | 101 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `clipmargin` | 114 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `clipmask` | 84 | `css` | token-free |  | imports `computed` |
+| `clippath` | 699 | `css` | both |  | → `ui/internal`: interpolate; imports `computed`, `outline` |
+| `clipref` | 212 | `css` | both |  | imports `computed`, `dom`, `outline` |
 | `colorlayers` | 89 | `css` | readers |  | → `ui/internal`: values; imports `blend` |
 | `colors` | 1349 | `css` | readers |  | → `ui/internal`: values |
-| `columnwrap` | 20 | `css` | token-free |  | imports `style` |
-| `compute` | 4546 | `ui/internal` | both | 76 of 215 | methods of `ctx`, `prop`; → `css`: cascade, compute, decoration, features, grammar, overlay, parse, scheme, taint, token; → `ui/style`: parse, property; → `ui/selector`: selector; → `ui/media`: container, media; → `html`: counterstyle, hints |
-| `computedmath` | 290 | `css` | engine, token leak |  | → `ui/internal`: compute, values; imports `style` |
+| `columnwrap` | 20 | `css` | token-free |  | imports `computed` |
+| `compute` | 4605 | `ui/internal` | both | 76 of 215 | methods of `ctx`, `prop`; → `css`: cascade, compute, decoration, features, grammar, overlay, parse, scheme, taint, token; → `ui/style`: parse, property; → `ui/selector`: selector; → `ui/media`: container, media; → `html`: counterstyle, hints |
+| `computedmath` | 295 | `css` | engine, token leak |  | → `ui/internal`: compute, values; imports `computed` |
 | `container` | 410 | `ui/media` | both | 4 of 24 | methods of `Transitions`, `measures`; → `ui/style`: parse |
-| `containintrinsic` | 145 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `containment` | 132 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `content` | 305 | `css` | both |  | → `ui/internal`: interpolate; imports `dom`, `style` |
-| `contentvisibility` | 58 | `css` | token-free |  | → `ui/internal`: interpolate; imports `style` |
+| `containintrinsic` | 145 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `containment` | 132 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `content` | 306 | `css` | both |  | → `ui/internal`: interpolate; imports `computed`, `dom` |
+| `contentvisibility` | 58 | `css` | token-free |  | → `ui/internal`: interpolate; imports `computed` |
 | `contrastcolor` | 59 | `css` | readers |  | → `ui/internal`: values |
 | `controlparts` | 144 | `ui/internal` | token-free |  | → `ui/selector`: pseudo |
-| `cornershape` | 201 | `css` | both |  | → `ui/internal`: interpolate, values; imports `style` |
+| `cornershape` | 201 | `css` | both |  | → `ui/internal`: interpolate, values; imports `computed` |
 | `cornershorthands` | 231 | `css` | readers |  | → `ui/internal`: properties |
-| `counterlonghand` | 61 | `css` | readers |  | imports `style` |
+| `counterlonghand` | 61 | `css` | readers |  | imports `computed` |
 | `counters` | 393 | `ui/internal` | token-free |  | → `html`: counterstyle |
-| `counterstyle` | 530 | `html` | readers | 17 of 36 | methods of `CounterStyle`; → `css`: counterstyle, parse, symbols; → `ui/media`: media; imports `style` |
-| `crossfade` | 194 | `css` | both |  | → `ui/internal`: transitions, values; imports `style` |
+| `counterstyle` | 530 | `html` | readers | 17 of 36 | methods of `CounterStyle`; → `css`: counterstyle, parse, symbols; → `ui/media`: media; imports `computed` |
+| `crossfade` | 194 | `css` | both |  | → `ui/internal`: transitions, values; imports `computed` |
 | `cssom` | 180 | `css` | readers |  | methods of `Declaration`; → `ui/internal`: logical, properties |
 | `cursor` | 99 | `css` | readers |  |  |
 | `cycles` | 84 | `ui/internal` | both | 3 of 5 | methods of `ctx`; → `css`: compute, grammar |
-| `declared` | 467 | `css` | both |  | methods of `Transitions`; → `ui/internal`: properties, transitions, values; → `html`: counterstyle; imports `dom`, `style` |
+| `declared` | 467 | `css` | both |  | methods of `Transitions`; → `ui/internal`: properties, transitions, values; → `html`: counterstyle; imports `computed`, `dom` |
 | `decode` | 80 | `css` | token-free |  |  |
-| `decoration` | 210 | `css` | both |  | imports `style` |
+| `decoration` | 212 | `css` | both |  | imports `computed` |
 | `default` | 408 | `html` | token-free |  |  |
-| `deferredcolour` | 287 | `css` | readers |  | → `ui/internal`: values; imports `style` |
-| `discretemoving` | 187 | `css` | token-free |  | → `ui/internal`: compute; imports `style` |
-| `emphasis` | 178 | `css` | both |  | → `html`: hints; imports `style` |
+| `deferredcolour` | 287 | `css` | readers |  | → `ui/internal`: values; imports `computed` |
+| `discretemoving` | 187 | `css` | token-free |  | → `ui/internal`: compute; imports `computed` |
+| `emphasis` | 178 | `css` | both |  | → `html`: hints; imports `computed` |
 | `expand` | 902 | `css` | readers |  | → `ui/internal`: properties |
-| `fadesource` | 60 | `css` | token-free |  | → `ui/internal`: gradientdraw; imports `style` |
-| `families` | 33 | `css` | both |  | imports `style` |
-| `features` | 151 | `css` | both |  | imports `style` |
-| `filtertext` | 74 | `css` | token-free |  | → `ui/internal`: compute; imports `style` |
-| `firsts` | 381 | `ui/internal` | token-free |  | → `css`: compute, content, initialletter |
-| `flexmoving` | 31 | `css` | token-free |  | imports `style` |
-| `flexwrap` | 122 | `css` | both |  | imports `style` |
+| `fadesource` | 60 | `css` | token-free |  | → `ui/internal`: gradientdraw; imports `computed` |
+| `families` | 33 | `css` | both |  | imports `computed` |
+| `features` | 151 | `css` | both |  | imports `computed` |
+| `filtertext` | 75 | `css` | token-free |  | → `ui/internal`: compute; imports `computed` |
+| `firsts` | 382 | `ui/internal` | token-free |  | → `css`: compute, content, initialletter |
+| `flexmoving` | 31 | `css` | token-free |  | imports `computed` |
+| `flexwrap` | 122 | `css` | both |  | imports `computed` |
 | `fontface` | 600 | `ui/font` | readers | 12 of 27 | methods of `Sheet`; → `ui/style`: parse |
-| `fontmoving` | 47 | `css` | token-free |  | imports `style` |
+| `fontmoving` | 47 | `css` | token-free |  | imports `computed` |
 | `fontpalette` | 191 | `ui/font` | readers | 2 of 9 | methods of `Sheet`; → `ui/style`: parse |
 | `fontshorthand` | 114 | `css` | readers |  |  |
-| `fontsizeadjust` | 148 | `css` | both |  | → `ui/internal`: interpolate, measures; imports `style` |
-| `fontstretch` | 24 | `css` | engine, token leak |  | → `ui/internal`: compute, values; imports `style` |
-| `fontstyle` | 161 | `css` | both |  | → `ui/internal`: interpolate, values; imports `style` |
-| `fontsynthesis` | 159 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `fontvariations` | 64 | `css` | token-free |  | → `ui/internal`: interpolate; → `html`: hints; imports `style` |
-| `fontweight` | 11 | `css` | token-free |  | imports `style` |
+| `fontsizeadjust` | 148 | `css` | both |  | → `ui/internal`: interpolate, measures; imports `computed` |
+| `fontstretch` | 24 | `css` | engine, token leak |  | → `ui/internal`: compute, values; imports `computed` |
+| `fontstyle` | 161 | `css` | both |  | → `ui/internal`: interpolate, values; imports `computed` |
+| `fontsynthesis` | 159 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `fontvariations` | 64 | `css` | token-free |  | → `ui/internal`: interpolate; → `html`: hints; imports `computed` |
+| `fontweight` | 11 | `css` | token-free |  | imports `computed` |
 | `function` | 344 | `css` | both |  | methods of `registry` |
-| `gapmoving` | 27 | `css` | token-free |  | imports `style` |
-| `gaprules` | 241 | `css` | readers |  | imports `style` |
-| `generated` | 375 | `ui/internal` | token-free |  | → `css`: compute, content, overlay |
-| `gradient` | 407 | `css` | both |  | → `ui/internal`: compute, gradientdraw, values; imports `style` |
+| `gapmoving` | 27 | `css` | token-free |  | imports `computed` |
+| `gaprules` | 241 | `css` | readers |  | imports `computed` |
+| `generated` | 377 | `ui/internal` | token-free |  | → `css`: compute, content, overlay |
+| `gradient` | 407 | `css` | both |  | → `ui/internal`: compute, gradientdraw, values; imports `computed` |
 | `gradientdraw` | 228 | `ui/internal` | token-free |  | → `css`: colors, gradientmethod |
-| `gradientmethod` | 268 | `css` | both |  | imports `style` |
+| `gradientmethod` | 268 | `css` | both |  | imports `computed` |
 | `grammar` | 1653 | `css` | readers |  | → `ui/internal`: logical, properties, values |
-| `gridareas` | 273 | `css` | both |  | imports `style` |
-| `gridlanes` | 125 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
+| `gridareas` | 273 | `css` | both |  | imports `computed` |
+| `gridlanes` | 125 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
 | `hints` | 614 | `html` | token-free |  | → `css`: named, parse, token; imports `dom` |
-| `hyphenation` | 182 | `css` | both |  | → `ui/internal`: interpolate; → `html`: hints; imports `style` |
-| `imagefunction` | 178 | `css` | both |  | imports `style` |
+| `hyphenation` | 182 | `css` | both |  | → `ui/internal`: interpolate; → `html`: hints; imports `computed` |
+| `imagefunction` | 178 | `css` | both |  | imports `computed` |
 | `import` | 252 | `css` | readers |  | methods of `Sheet`; → `html`: counterstyle |
-| `individualtransforms` | 79 | `css` | token-free |  | imports `style` |
-| `initialletter` | 114 | `css` | both |  | methods of `restyler`; → `ui/internal`: compute, measures; imports `style` |
-| `inspect` | 1015 | `css` | both |  | methods of `Transitions`, `measures`; → `ui/internal`: animations, cascade, compute, generated, logical, measures, properties, scope, transitions, values; → `html`: hints; imports `dom`, `style` |
-| `interactivity` | 19 | `css` | token-free |  | imports `style` |
-| `interpolate` | 1086 | `ui/internal` | token-free |  | methods of `prop`; → `css`: clippath, compute, moving, shapefunc |
+| `individualtransforms` | 79 | `css` | token-free |  | imports `computed` |
+| `initialletter` | 114 | `css` | both |  | methods of `restyler`; → `ui/internal`: compute, measures; imports `computed` |
+| `inspect` | 1015 | `css` | both |  | methods of `Transitions`, `measures`; → `ui/internal`: animations, cascade, compute, generated, logical, measures, properties, scope, transitions, values; → `html`: hints; imports `computed`, `dom` |
+| `interactivity` | 19 | `css` | token-free |  | imports `computed` |
+| `interpolate` | 1089 | `ui/internal` | token-free |  | methods of `prop`; → `css`: clippath, compute, moving, shapefunc |
 | `join` | 220 | `css` | readers |  | methods of `Rule`, `Sheet`; → `html`: counterstyle |
-| `justification` | 39 | `css` | engine, token leak |  | imports `style` |
+| `justification` | 39 | `css` | engine, token leak |  | imports `computed` |
 | `keywords` | 170 | `css` | token-free |  |  |
 | `legacygradient` | 128 | `css` | readers |  |  |
 | `linebreak` | 43 | `ui/internal` | token-free |  | methods of `ctx`; → `css`: compute; → `ui/selector`: selector |
 | `logical` | 204 | `ui/internal` | token-free |  | → `ui/style`: parse |
-| `maskborder` | 128 | `css` | token-free |  | imports `style` |
-| `math` | 372 | `css` | readers |  | → `ui/internal`: values; imports `style` |
+| `maskborder` | 128 | `css` | token-free |  | imports `computed` |
+| `math` | 376 | `css` | readers |  | → `ui/internal`: values; imports `computed` |
 | `measures` | 207 | `ui/internal` | engine, token leak | 1 of 12 | → `ui/style`: property; → `ui/media`: media |
 | `media` | 840 | `ui/media` | both | 12 of 60 | → `css`: stylerange, token, vendors; → `ui/style`: parse |
-| `motion` | 364 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `moving` | 179 | `css` | engine, token leak |  | methods of `Transitions`; → `ui/internal`: animations, compute, transitions; imports `dom`, `style` |
-| `movingborders` | 48 | `css` | token-free |  | → `ui/internal`: compute; imports `style` |
-| `movingcolours` | 90 | `css` | token-free |  | → `ui/internal`: values; imports `style` |
-| `movingimages` | 41 | `css` | engine, token leak |  | imports `style` |
-| `movingoutline` | 14 | `css` | token-free |  | imports `style` |
+| `motion` | 364 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `moving` | 179 | `css` | engine, token leak |  | methods of `Transitions`; → `ui/internal`: animations, compute, transitions; imports `computed`, `dom` |
+| `movingborders` | 48 | `css` | token-free |  | → `ui/internal`: compute; imports `computed` |
+| `movingcolours` | 90 | `css` | token-free |  | → `ui/internal`: values; imports `computed` |
+| `movingimages` | 41 | `css` | engine, token leak |  | imports `computed` |
+| `movingoutline` | 14 | `css` | token-free |  | imports `computed` |
 | `named` | 155 | `css` | token-free |  |  |
 | `nesting` | 149 | `css` | readers |  |  |
-| `objectviewbox` | 204 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `opticalsizing` | 15 | `css` | token-free |  | imports `style` |
-| `origins` | 69 | `css` | engine, token leak |  | → `ui/internal`: interpolate; imports `style` |
-| `overlay` | 66 | `css` | engine, token leak |  | → `ui/internal`: compute; imports `dom`, `style` |
-| `palettemix` | 301 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
+| `objectviewbox` | 204 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `opticalsizing` | 15 | `css` | token-free |  | imports `computed` |
+| `origins` | 69 | `css` | engine, token leak |  | → `ui/internal`: interpolate; imports `computed` |
+| `overlay` | 66 | `css` | engine, token leak |  | → `ui/internal`: compute; imports `computed`, `dom` |
+| `palettemix` | 301 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
 | `parse` | 1532 | `css` | readers | 5 of 79 | methods of `Declaration`, `Sheet`; → `ui/internal`: animations, logical, properties, scope; → `html`: counterstyle |
 | `pathdata` | 76 | `ui/internal` | token-free |  | → `css`: moving |
 | `pathshape` | 136 | `ui/internal` | token-free |  |  |
-| `positiontry` | 222 | `ui/internal` | both | 4 of 13 | methods of `ctx`; → `css`: compute, grammar, positiontry; → `ui/style`: parse, positiontry |
+| `positiontry` | 224 | `ui/internal` | both | 4 of 13 | methods of `ctx`; → `css`: compute, grammar, positiontry; → `ui/style`: parse, positiontry |
 | `properties` | 499 | `ui/internal` | token-free |  | → `css`: variant |
 | `property` | 832 | `ui/style` | both | 11 of 40 | methods of `Dim`, `ctx`; → `css`: compute, expand, function, grammar, parse, property, token |
 | `pseudo` | 478 | `ui/selector` | readers | 8 of 55 |  |
@@ -204,25 +204,25 @@ Each time a declaration names one of another home. A constant is left out here a
 | `random` | 544 | `css` | both |  | → `ui/internal`: compute, values |
 | `relativespecified` | 68 | `css` | readers |  |  |
 | `rotate3d` | 142 | `ui/internal` | token-free |  |  |
-| `ruleinsets` | 204 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `rulelists` | 292 | `css` | engine, token leak |  | → `ui/internal`: interpolate, measures; imports `style` |
+| `ruleinsets` | 204 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `rulelists` | 294 | `css` | engine, token leak |  | → `ui/internal`: interpolate, measures; imports `computed` |
 | `runningtransitions` | 67 | `ui/internal` | token-free |  |  |
-| `scheme` | 204 | `css` | readers |  | → `ui/internal`: values; imports `style` |
+| `scheme` | 204 | `css` | readers |  | → `ui/internal`: values; imports `computed` |
 | `scope` | 191 | `ui/internal` | both | 2 of 10 | → `ui/selector`: selector |
 | `scripted` | 153 | `ui/internal` | token-free |  | → `css`: parse, transitions; → `ui/style`: parse |
-| `scrollbar` | 193 | `ui/internal` | token-free |  | → `css`: compute; → `ui/style`: parse; → `ui/selector`: pseudo |
+| `scrollbar` | 195 | `ui/internal` | token-free |  | → `css`: compute; → `ui/style`: parse; → `ui/selector`: pseudo |
 | `scrollstate` | 202 | `ui/media` | both | 2 of 16 | methods of `Transitions`, `measures` |
 | `selector` | 2208 | `ui/selector` | both | 29 of 133 | → `css`: token |
-| `shapefunc` | 436 | `css` | readers |  | → `ui/internal`: interpolate; imports `style` |
-| `shapeoutside` | 106 | `css` | both |  | → `ui/internal`: values; imports `style` |
+| `shapefunc` | 436 | `css` | readers |  | → `ui/internal`: interpolate; imports `computed` |
+| `shapeoutside` | 106 | `css` | both |  | → `ui/internal`: values; imports `computed` |
 | `shapespecified` | 278 | `css` | readers |  |  |
 | `sheetchange` | 237 | `ui/internal` | token-free |  | → `css`: cascade; → `ui/style`: parse; → `ui/selector`: selector |
 | `shorthandtext` | 97 | `css` | token-free |  | methods of `Transitions`; → `ui/internal`: logical, properties, transitions; imports `dom` |
 | `shorthandtext_grid` | 249 | `css` | token-free |  | → `ui/internal`: properties |
 | `sizes` | 120 | `ui/media` | readers | 3 of 9 |  |
-| `sizetext` | 31 | `css` | token-free |  | imports `style` |
-| `snap` | 80 | `css` | engine, token leak |  | → `ui/internal`: compute, interpolate; imports `style` |
-| `spacingmoving` | 29 | `css` | token-free |  | imports `style` |
+| `sizetext` | 31 | `css` | token-free |  | imports `computed` |
+| `snap` | 83 | `css` | engine, token leak |  | → `ui/internal`: compute, interpolate; imports `computed` |
+| `spacingmoving` | 29 | `css` | token-free |  | imports `computed` |
 | `specified_align` | 49 | `css` | readers |  | → `ui/internal`: properties |
 | `specified_anchor` | 35 | `css` | readers |  |  |
 | `specified_fonts` | 3 | `css` | token-free |  |  |
@@ -230,35 +230,35 @@ Each time a declaration names one of another home. A constant is left out here a
 | `specified_gridflex` | 262 | `css` | readers |  | → `ui/internal`: properties |
 | `specified_gridtemplate` | 134 | `css` | readers |  |  |
 | `specifiedcolours` | 123 | `css` | readers |  | → `ui/internal`: values |
-| `specifiedmath` | 642 | `css` | readers |  | → `ui/internal`: values; imports `style` |
+| `specifiedmath` | 642 | `css` | readers |  | → `ui/internal`: values; imports `computed` |
 | `specifiedmix` | 107 | `css` | readers |  |  |
 | `stylecache` | 327 | `ui/internal` | token-free |  | → `css`: compute, overlay; → `ui/style`: parse |
 | `stylerange` | 216 | `ui/media` | both | 8 of 12 | methods of `rangeQuery`; → `css`: stylerange |
-| `subcache` | 120 | `css` | both |  | → `ui/internal`: varscache; imports `style` |
+| `subcache` | 120 | `css` | both |  | → `ui/internal`: varscache; imports `computed` |
 | `substitute` | 439 | `css` | both |  | → `ui/internal`: compute, properties; imports `dom` |
-| `symbols` | 99 | `css` | readers |  | → `html`: counterstyle; imports `style` |
+| `symbols` | 99 | `css` | readers |  | → `html`: counterstyle; imports `computed` |
 | `systemfonts` | 66 | `css` | readers |  |  |
 | `taint` | 135 | `css` | both |  | methods of `registry` |
-| `textindent` | 141 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
-| `textmoving` | 39 | `css` | token-free |  | → `ui/internal`: compute; imports `style` |
-| `textshadow` | 23 | `css` | token-free |  | imports `style` |
-| `texttransform` | 85 | `css` | both |  | imports `style` |
-| `textwrap` | 182 | `css` | both |  | → `ui/internal`: interpolate; imports `style` |
+| `textindent` | 141 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
+| `textmoving` | 39 | `css` | token-free |  | → `ui/internal`: compute; imports `computed` |
+| `textshadow` | 23 | `css` | token-free |  | imports `computed` |
+| `texttransform` | 85 | `css` | both |  | imports `computed` |
+| `textwrap` | 183 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
 | `token` | 514 | `css` | readers |  |  |
-| `tracksmoving` | 138 | `css` | token-free |  | imports `style` |
+| `tracksmoving` | 138 | `css` | token-free |  | imports `computed` |
 | `transform3d` | 211 | `ui/internal` | both | 3 of 23 | → `css`: grammar |
-| `transformlist` | 63 | `css` | token-free |  | → `ui/internal`: transform3d; imports `style` |
+| `transformlist` | 63 | `css` | token-free |  | → `ui/internal`: transform3d; imports `computed` |
 | `transitionevents` | 81 | `ui/internal` | token-free |  |  |
-| `transitions` | 1279 | `ui/internal` | both | 1 of 89 | → `css`: inspect, parse, taint, transitions; → `ui/style`: parse, property; → `ui/media`: container, media; → `html`: counterstyle |
+| `transitions` | 1280 | `ui/internal` | both | 1 of 89 | → `css`: inspect, parse, taint, transitions; → `ui/style`: parse, property; → `ui/media`: container, media; → `html`: counterstyle |
 | `unmatrix` | 241 | `ui/internal` | token-free |  |  |
 | `urlparam` | 100 | `css` | readers |  |  |
-| `values` | 662 | `ui/internal` | readers | 8 of 54 | methods of `calcParser`; → `css`: math, token, values |
-| `variant` | 151 | `css` | both |  | imports `style` |
+| `values` | 664 | `ui/internal` | readers | 8 of 54 | methods of `calcParser`; → `css`: math, token, values |
+| `variant` | 151 | `css` | both |  | imports `computed` |
 | `varscache` | 150 | `ui/internal` | token-free |  | methods of `ctx`; → `css`: compute, subcache; → `ui/style`: parse, property |
 | `vendors` | 395 | `css` | readers |  |  |
-| `webkitmask` | 235 | `css` | both |  | imports `style` |
-| `whitespacetrim` | 181 | `css` | both |  | imports `style` |
-| `zindexmoving` | 18 | `css` | token-free |  | imports `style` |
+| `webkitmask` | 235 | `css` | both |  | imports `computed` |
+| `whitespacetrim` | 181 | `css` | both |  | imports `computed` |
+| `zindexmoving` | 18 | `css` | token-free |  | imports `computed` |
 
 <!-- end -->
 
@@ -315,7 +315,13 @@ Each entry of `props`, by what builds it, under the file of the function that re
 
 <!-- end -->
 
-These entries set a flag beside their value, so one typed value has to stand for both. Entries made by `autoColor` and `templateTracks` do too, inside the builder.
+These entries set a flag beside their value, so one typed value has to stand for both. Those a builder makes do too, inside it, and the count below leaves them out:
+
+- `currentField`, for `currentcolor`: `column-rule-color`, `row-rule-color`, `-webkit-text-stroke-color`, `text-decoration-color`, `text-emphasis-color`, `outline-color` and the four `border-*-color`.
+- `autoColor`, for `auto`: `accent-color`, `caret-color`.
+- `templateTracks`, for `subgrid`: `grid-template-columns`, `grid-template-rows`.
+
+`list-style-image` sets two values and no flag.
 
 <!-- cssmap: flags -->
 

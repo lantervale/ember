@@ -46,10 +46,12 @@ func positioned(width computed.Length, inset computed.Sides[computed.Length]) fu
 func TestCalcSizeWorksOnAPositionedBoxsWidth(t *testing.T) {
 	auto := computed.Length{Kind: computed.Auto}
 	free := computed.Sides[computed.Length]{Top: auto, Right: auto, Bottom: auto, Left: auto}
-	between := computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: auto, Left: computed.Px(0)}
+	between := computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: auto,
+		Left: computed.Px(0)}
 
 	plain := el(dom.Div, positioned(computed.Length{Kind: computed.MaxContent}, free), text("HH"))
-	more := el(dom.Div, positioned(computed.Length{Kind: computed.MaxContent, Sized: true, Scale: 1, Px: 20}, free), text("HH"))
+	more := el(dom.Div, positioned(computed.Length{Kind: computed.MaxContent, Sized: true, Scale: 1, Px: 20}, free),
+		text("HH"))
 	quarter := el(dom.Div, positioned(computed.Length{Kind: computed.Stretch, Sized: true, Scale: 0.25}, free), text("HH"))
 	half := el(dom.Div, positioned(computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.5}, between), text("HH"))
 	cb := el(dom.Div, func(st *computed.Computed) {

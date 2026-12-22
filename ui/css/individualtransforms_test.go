@@ -15,7 +15,8 @@ func TestIndividualTransformsCompute(t *testing.T) {
 		t.Fatal(warnings(warns))
 	}
 	s := styleOf(d)
-	if want := (computed.Translation{X: computed.Percent(50), Y: computed.Px(20), Set: true}); s.Translate.X.Percent != 50 ||
+	if want := (computed.Translation{X: computed.Percent(50), Y: computed.Px(20),
+		Set: true}); s.Translate.X.Percent != 50 ||
 		s.Translate.Y != want.Y || !s.Translate.Set {
 		t.Errorf("translate: %+v, want %+v", s.Translate, want)
 	}
