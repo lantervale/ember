@@ -70,7 +70,7 @@ func TestWhatContainerCannotTakeIsDropped(t *testing.T) {
 func TestContainerRulesAreAnsweredForTheContainersBox(t *testing.T) {
 	outer, mid := el(dom.Div, "outer"), el(dom.Div, "mid")
 	var kids []*dom.Node
-	for i := range 16 {
+	for i := range 19 {
 		kids = append(kids, el(dom.P, "", "n"+string(rune('a'+i))))
 	}
 	root := page(with(outer, with(mid, kids...)))
@@ -94,6 +94,9 @@ p { width: 1px; }
 @container (aspect-ratio: 5/3) { .nn { width: 24px; } }
 @container (width > 10cqw) { .no { width: 25px; } }
 @container (width > 200px) { @container (height = 300px) { .np { width: 26px; } } }
+@container (aspect-ratio > calc(1)) { .nq { width: 27px; } }
+@container (min-aspect-ratio: calc(-1)/2) { .nr { width: 28px; } }
+@container (calc(50cqw / 50cqh) < aspect-ratio < calc(60cqw / 40cqh)) { .ns { width: 29px; } }
 `)}
 	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 800, Height: 600})
@@ -110,7 +113,7 @@ p { width: 1px; }
 	if !requery(tr, root, sheets, boxes{outer: {500, 300}, mid: {200, 18}}) {
 		t.Fatal("the containers laid out change what the rules answer")
 	}
-	want := []float32{1, 12, 13, 14, 15, 16, 17, 18, 1, 20, 21, 22, 23, 24, 25, 1}
+	want := []float32{1, 12, 13, 14, 15, 16, 17, 18, 1, 20, 21, 22, 23, 24, 25, 1, 27, 28, 29}
 	for i, k := range kids {
 		if w := styleOf(k).Size.Width.Px; w != want[i] {
 			t.Errorf("%s: %gpx, want %g", k.Classes()[0], w, want[i])
