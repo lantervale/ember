@@ -5,19 +5,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestSubgridLinesTakeTheGridsNamesAndTheirOwn(t *testing.T) {
-	st := style.Blank()
+	st := computed.Blank()
 	st.Subgrid.Width = true
-	st.Columns = []style.TrackRepeat{
+	st.Columns = []computed.TrackRepeat{
 		{Count: 1, Names: [][]string{{"a"}}},
-		{Count: style.AutoFill, Names: [][]string{{"r"}, {"s"}}},
+		{Count: computed.AutoFill, Names: [][]string{{"r"}, {"s"}}},
 		{Count: 1, Names: [][]string{{"z"}}},
 	}
-	st.Areas = []style.GridArea{{Name: "p", Row: [2]int{1, 2}, Column: [2]int{2, 3}}}
+	st.Areas = []computed.GridArea{{Name: "p", Row: [2]int{1, 2}, Column: [2]int{2, 3}}}
 	g := subgridLines(st, horizontal, &subgridAxis{span: 5, names: map[string][]int{"x": {0, 5}, "a": {3}}})
 	assert.Equal(t, map[string][]int{
 		"x": {0, 5}, "a": {0, 3}, "r": {1, 3}, "s": {2, 4}, "z": {5}, "p-start": {1}, "p-end": {2},
@@ -69,21 +69,21 @@ func TestASubgridsTracksAreItsGridsWithinItsEdges(t *testing.T) {
 // subgridPage is a grid of two auto columns and a fixed one, a subgrid over the first two
 // holding a label in each, and a label in the third.
 func subgridPage() (*dom.Node, *dom.Node, *dom.Node) {
-	auto := style.Track{}
-	grid := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.GridDisplay
-		st.Columns = []style.TrackRepeat{{Count: 2, Tracks: []style.Track{auto}}, {Count: 1,
-			Tracks: []style.Track{{Min: style.Px(60), Max: style.Px(60)}}, Before: []string{"last"}}}
-		st.Gap = style.Size[style.Length]{Width: style.Px(6), Height: style.Px(6)}
+	auto := computed.Track{}
+	grid := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.GridDisplay
+		st.Columns = []computed.TrackRepeat{{Count: 2, Tracks: []computed.Track{auto}}, {Count: 1,
+			Tracks: []computed.Track{{Min: computed.Px(60), Max: computed.Px(60)}}, Before: []string{"last"}}}
+		st.Gap = computed.Size[computed.Length]{Width: computed.Px(6), Height: computed.Px(6)}
 	})
-	sub := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.GridDisplay
+	sub := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.GridDisplay
 		st.Subgrid.Width = true
-		st.Column = [2]style.GridLine{{}, {Span: 2}}
-		st.Padding.Left = style.Px(5)
-	}, el(dom.Div, block, text("HH HH")), el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Column = [2]style.GridLine{{Name: "last"}, {}}
+		st.Column = [2]computed.GridLine{{}, {Span: 2}}
+		st.Padding.Left = computed.Px(5)
+	}, el(dom.Div, block, text("HH HH")), el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Column = [2]computed.GridLine{{Name: "last"}, {}}
 	}, text("HHH")))
 	grid.Append(sub, el(dom.Div, block, text("H")))
 	return el(dom.Div, block, grid), grid, sub
@@ -93,23 +93,23 @@ func TestAKeptSubgridFollowsItsGrid(t *testing.T) {
 	changes := map[string]func(grid, sub *dom.Node){
 		"nothing": func(*dom.Node, *dom.Node) {},
 		"the grid's tracks": func(grid, _ *dom.Node) {
-			restyle(grid, func(st *style.Computed) {
-				st.Columns = []style.TrackRepeat{{Count: 1, Tracks: []style.Track{{Min: style.Px(90), Max: style.Px(90)}}},
-					{Count: 2, Tracks: []style.Track{{}}}}
+			restyle(grid, func(st *computed.Computed) {
+				st.Columns = []computed.TrackRepeat{{Count: 1, Tracks: []computed.Track{{Min: computed.Px(90), Max: computed.Px(90)}}},
+					{Count: 2, Tracks: []computed.Track{{}}}}
 			})
 		},
 		"the grid's gap": func(grid, _ *dom.Node) {
-			restyle(grid, func(st *style.Computed) { st.Gap.Width = style.Px(20) })
+			restyle(grid, func(st *computed.Computed) { st.Gap.Width = computed.Px(20) })
 		},
 		"the grid's names": func(grid, _ *dom.Node) {
-			restyle(grid, func(st *style.Computed) { st.Columns[1].Before = nil })
+			restyle(grid, func(st *computed.Computed) { st.Columns[1].Before = nil })
 		},
 		"the subgrid's padding": func(_, sub *dom.Node) {
-			restyle(sub, func(st *style.Computed) { st.Padding.Left = style.Px(30) })
+			restyle(sub, func(st *computed.Computed) { st.Padding.Left = computed.Px(30) })
 		},
 		"a label in the subgrid": func(_, sub *dom.Node) { sub.Children()[0].Children()[0].SetText("HHHHHHH") },
 		"the subgrid no more": func(_, sub *dom.Node) {
-			restyle(sub, func(st *style.Computed) { st.Subgrid.Width = false })
+			restyle(sub, func(st *computed.Computed) { st.Subgrid.Width = false })
 		},
 	}
 	for name, change := range changes {
@@ -125,9 +125,9 @@ func TestAKeptSubgridFollowsItsGrid(t *testing.T) {
 }
 
 func TestASubgridsAxesLieAlongItsGridsByTheirFrames(t *testing.T) {
-	htb, rtl := gridFrame{mode: style.HorizontalTB}, gridFrame{mode: style.HorizontalTB, rtl: true}
-	vrl, vlr := gridFrame{mode: style.VerticalRL}, gridFrame{mode: style.VerticalLR}
-	vlrRTL, slr := gridFrame{mode: style.VerticalLR, rtl: true}, gridFrame{mode: style.SidewaysLR}
+	htb, rtl := gridFrame{mode: computed.HorizontalTB}, gridFrame{mode: computed.HorizontalTB, rtl: true}
+	vrl, vlr := gridFrame{mode: computed.VerticalRL}, gridFrame{mode: computed.VerticalLR}
+	vlrRTL, slr := gridFrame{mode: computed.VerticalLR, rtl: true}, gridFrame{mode: computed.SidewaysLR}
 	type along struct {
 		a    axis
 		back bool

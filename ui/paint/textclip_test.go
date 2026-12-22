@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func kinds(ops []op) []string {
@@ -19,12 +19,12 @@ func kinds(ops []op) []string {
 }
 
 func TestABackgroundClippedToTextShowsThroughItsGlyphs(t *testing.T) {
-	b := el(10, 10, 120, 40, func(s *style.Computed) {
+	b := el(10, 10, 120, 40, func(s *computed.Computed) {
 		s.Background = blue
 		s.Color = color.Color{}
-		s.BackgroundClips = []style.BackgroundBox{style.UnderText}
+		s.BackgroundClips = []computed.BackgroundBox{computed.UnderText}
 	})
-	inner := el(0, 20, 120, 20, func(s *style.Computed) { s.Color = red })
+	inner := el(0, 20, 120, 20, func(s *computed.Computed) { s.Color = red })
 	b.Append(text(4, 2, "Vale", b.Style), inner)
 	inner.Append(text(0, 0, "held", inner.Style))
 	r := newPicturing()
@@ -39,13 +39,13 @@ func TestABackgroundClippedToTextShowsThroughItsGlyphs(t *testing.T) {
 }
 
 func TestOnlyTheLayersClippedToTextAreCut(t *testing.T) {
-	b := el(0, 0, 100, 30, func(s *style.Computed) {
+	b := el(0, 0, 100, 30, func(s *computed.Computed) {
 		s.Background = blue
 		s.Color = color.Color{}
-		s.BackgroundImages = []style.Image{
-			{Gradient: &style.Gradient{Stops: stops(red, red)}}, {Gradient: &style.Gradient{Stops: stops(red, red)}},
+		s.BackgroundImages = []computed.Image{
+			{Gradient: &computed.Gradient{Stops: stops(red, red)}}, {Gradient: &computed.Gradient{Stops: stops(red, red)}},
 		}
-		s.BackgroundClips = []style.BackgroundBox{style.UnderText, style.InitialBox}
+		s.BackgroundClips = []computed.BackgroundBox{computed.UnderText, computed.InitialBox}
 	})
 	b.Append(text(0, 0, "Layers", b.Style))
 	r := newPicturing()
@@ -55,9 +55,9 @@ func TestOnlyTheLayersClippedToTextAreCut(t *testing.T) {
 }
 
 func TestWithoutPicturesWhatIsClippedToTextIsLeftOut(t *testing.T) {
-	b := el(0, 0, 100, 30, func(s *style.Computed) {
+	b := el(0, 0, 100, 30, func(s *computed.Computed) {
 		s.Background = blue
-		s.BackgroundClips = []style.BackgroundBox{style.UnderText}
+		s.BackgroundClips = []computed.BackgroundBox{computed.UnderText}
 	})
 	b.Append(text(0, 0, "Vale", b.Style))
 	r := newRecorder()

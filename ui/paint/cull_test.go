@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -53,9 +53,9 @@ func TestBoxesBeyondTheViewportAreNotDrawn(t *testing.T) {
 }
 
 func TestAShadowReachingIntoViewStillDraws(t *testing.T) {
-	root := el(0, 0, 400, 300, nil, el(0, 310, 100, 20, func(s *style.Computed) {
+	root := el(0, 0, 400, 300, nil, el(0, 310, 100, 20, func(s *computed.Computed) {
 		s.Background = red
-		s.Shadows = []style.Shadow{{Y: -20, Color: blue}}
+		s.Shadows = []computed.Shadow{{Y: -20, Color: blue}}
 	}))
 	r := newRecorder()
 	Paint(r, tree(root))
@@ -63,9 +63,9 @@ func TestAShadowReachingIntoViewStillDraws(t *testing.T) {
 }
 
 func TestATransformedBoxIsNeverCulledByWhereItWas(t *testing.T) {
-	moved := el(0, 1000, 100, 20, func(s *style.Computed) {
+	moved := el(0, 1000, 100, 20, func(s *computed.Computed) {
 		s.Background = red
-		s.Transform = []style.TransformOp{{Kind: style.Translate, X: style.Px(0), Y: style.Px(-950)}}
+		s.Transform = []computed.TransformOp{{Kind: computed.Translate, X: computed.Px(0), Y: computed.Px(-950)}}
 	})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, moved)))

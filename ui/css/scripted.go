@@ -3,8 +3,8 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // ScriptKeyframe is a keyframe of an animation a script gives an element,
@@ -45,7 +45,7 @@ type Scripted struct {
 func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing ScriptTiming) *Scripted {
 	t.touch()
 	an := &animation{
-		Animation: style.Animation{
+		Animation: computed.Animation{
 			Duration:   timing.Duration,
 			Delay:      timing.Delay,
 			Easing:     "linear",
@@ -118,36 +118,36 @@ func scriptFrames(given []ScriptKeyframe) []Keyframe {
 	return frames
 }
 
-func playDirection(name string) style.AnimationDirection {
+func playDirection(name string) computed.AnimationDirection {
 	switch name {
 	case "reverse":
-		return style.AnimateReverse
+		return computed.AnimateReverse
 	case "alternate":
-		return style.AnimateAlternate
+		return computed.AnimateAlternate
 	case "alternate-reverse":
-		return style.AnimateAlternateReverse
+		return computed.AnimateAlternateReverse
 	}
-	return style.AnimateNormal
+	return computed.AnimateNormal
 }
 
-func fillOf(name string) style.AnimationFill {
+func fillOf(name string) computed.AnimationFill {
 	switch name {
 	case "forwards":
-		return style.FillForwards
+		return computed.FillForwards
 	case "backwards":
-		return style.FillBackwards
+		return computed.FillBackwards
 	case kwBoth:
-		return style.FillBoth
+		return computed.FillBoth
 	}
-	return style.FillNone
+	return computed.FillNone
 }
 
-func compositeNamed(name string) style.Composite {
+func compositeNamed(name string) computed.Composite {
 	switch name {
 	case "add":
-		return style.ComposeAdd
+		return computed.ComposeAdd
 	case "accumulate":
-		return style.ComposeAccumulate
+		return computed.ComposeAccumulate
 	}
-	return style.ComposeReplace
+	return computed.ComposeReplace
 }

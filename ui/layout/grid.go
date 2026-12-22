@@ -4,12 +4,12 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func gridAlignContent(a style.Align) alignment {
-	if a.Position() == style.AlignNormal {
-		return align(style.AlignStretch)
+func gridAlignContent(a computed.Align) alignment {
+	if a.Position() == computed.AlignNormal {
+		return align(computed.AlignStretch)
 	}
 	return align(a)
 }
@@ -53,10 +53,10 @@ func (t *tree) grid(n *node, in input) output {
 		}
 	}
 	if sub[horizontal] != nil {
-		justifyContent = align(style.AlignStart)
+		justifyContent = align(computed.AlignStart)
 	}
 	if sub[vertical] != nil {
-		alignContent = align(style.AlignStart)
+		alignContent = align(computed.AlignStart)
 	}
 	known := in.known.or(preferred)
 	constrained := spaces{spaceOr(known.w, in.avail.w), spaceOr(known.h, in.avail.h)}
@@ -249,7 +249,7 @@ func (t *tree) grid(n *node, in input) output {
 			next++
 			continue
 		}
-		if k.st.Display == style.DisplayNone {
+		if k.st.Display == computed.DisplayNone {
 			k.unrounded = placed{order: order}
 			t.performChildLayout(k, noSize, noSize, maxContentSpaces, inherentSize)
 			order++
@@ -259,11 +259,11 @@ func (t *tree) grid(n *node, in input) output {
 			continue
 		}
 		justify := k.st.JustifySelf
-		if justify == style.AlignAuto {
+		if justify == computed.AlignAuto {
 			justify = justifyItems
 		}
 		self := k.st.AlignSelf
-		if self == style.AlignAuto {
+		if self == computed.AlignAuto {
 			self = alignItems
 		}
 		self, justify = sided(self, k, n, vertical), sided(justify, k, n, horizontal)
@@ -288,7 +288,7 @@ func (t *tree) grid(n *node, in input) output {
 		order++
 	}
 	n.grid = newGridInfo(colLines, finalCols, columns, rowLines, finalRows, rows)
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		n.grid.mirror = borderBox.w
 	}
 	area := oofArea{size: borderBox.sub(paddingBoxInset.sum()), offset: point{paddingBoxInset.l, paddingBoxInset.t}}
@@ -401,7 +401,7 @@ func alignTracks(contentBox float32, padding, border span, tracks []gridTrack, a
 // align_and_position_item.
 //
 //nolint:cyclop,funlen,gocognit,gocyclo // Taffy's align_and_position_item, kept in its shape
-func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb size, _, _ style.Align,
+func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb size, _, _ computed.Align,
 	paddingBoxInset rect, container overflowContainer) (rect, float32, float32, float32, float32) {
 	n := it.node
 	st := n.st
@@ -420,28 +420,28 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 		withAspectRatio(ratio)
 	maxSize := stretched(resolveMaxSize(st, cb).withAspectRatio(ratio).mAdd(adj), st.MaxSize, st, cb)
 	if it.subgrid[horizontal] {
-		justify, inherent.w, minSize.w, maxSize.w = style.AlignStretch, none, none, none
+		justify, inherent.w, minSize.w, maxSize.w = computed.AlignStretch, none, none, none
 	}
 	if it.subgrid[vertical] {
-		self, inherent.h, minSize.h, maxSize.h = style.AlignStretch, none, none, none
+		self, inherent.h, minSize.h, maxSize.h = computed.AlignStretch, none, none, none
 	}
 	hAlign := justify
-	if hAlign == style.AlignNormal {
+	if hAlign == computed.AlignNormal {
 		if some(inherent.w) || isSizingKeyword(st.Size.Width) {
-			hAlign = style.AlignStart
+			hAlign = computed.AlignStart
 		} else {
-			hAlign = style.AlignStretch
+			hAlign = computed.AlignStretch
 		}
 	}
 	vAlign := self
-	if vAlign == style.AlignNormal {
+	if vAlign == computed.AlignNormal {
 		// an item of an aspect ratio stretches in one axis, its other following: across, unless
 		// it fills its row or has a width
 		if some(inherent.h) || isSizingKeyword(st.Size.Height) ||
-			some(ratio) && (hAlign == style.AlignStretch || some(inherent.w) || n.replaced) {
-			vAlign = style.AlignStart
+			some(ratio) && (hAlign == computed.AlignStretch || some(inherent.w) || n.replaced) {
+			vAlign = computed.AlignStart
 		} else {
-			vAlign = style.AlignStretch
+			vAlign = computed.AlignStretch
 		}
 	}
 	margin := optionalEdges(st.Margin, cb.w)
@@ -475,7 +475,7 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 			}
 		case it.subgrid[horizontal]:
 			w = inner.w
-		case some(margin.l) && some(margin.r) && hAlign == style.AlignStretch && !outOfFlow(pos):
+		case some(margin.l) && some(margin.r) && hAlign == computed.AlignStretch && !outOfFlow(pos):
 			w = inner.w
 		}
 	}
@@ -497,7 +497,7 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 			}
 		case it.subgrid[vertical]:
 			s.h = inner.h
-		case some(margin.t) && some(margin.b) && vAlign == style.AlignStretch && !outOfFlow(pos):
+		case some(margin.t) && some(margin.b) && vAlign == computed.AlignStretch && !outOfFlow(pos):
 			s.h = inner.h
 		}
 	}
@@ -552,7 +552,7 @@ func (t *tree) alignAndPositionItem(it *gridItem, order uint32, area rect, cb si
 }
 
 func alignItemWithinArea(area span, a alignment, s float32,
-	pos style.Position, inset, margin, shim span) (float32, span) {
+	pos computed.Position, inset, margin, shim span) (float32, span) {
 	nonAuto := span{or(margin.start, 0) + shim.start, or(margin.end, 0) + shim.end}
 	areaSize := fmax(area.end-area.start, 0)
 	free := fmax(areaSize-s-nonAuto.start-nonAuto.end, 0)
@@ -571,12 +571,12 @@ func alignItemWithinArea(area span, a alignment, s float32,
 	overflows := s+nonAuto.start+nonAuto.end > areaSize
 	var offset float32
 	switch resolveSelfAlignmentSafety(a, overflows) {
-	case style.AlignEnd, style.AlignFlexEnd, style.AlignLastBaseline:
+	case computed.AlignEnd, computed.AlignFlexEnd, computed.AlignLastBaseline:
 		offset = areaSize - s - resolved.end
-	case style.AlignCenter, style.AlignAnchorCenter:
+	case computed.AlignCenter, computed.AlignAnchorCenter:
 		offset = (areaSize - s + resolved.start - resolved.end) / 2
-	case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignStart, style.AlignFlexStart,
-		style.AlignBaseline, style.AlignSpaceBetween, style.AlignSpaceAround, style.AlignSpaceEvenly:
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignStart, computed.AlignFlexStart,
+		computed.AlignBaseline, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 		offset = resolved.start
 	}
 	if outOfFlow(pos) {
@@ -590,14 +590,14 @@ func alignItemWithinArea(area span, a alignment, s float32,
 	return area.start + offset, resolved
 }
 
-func gridRelativeOffset(pos style.Position, inset span) float32 {
-	if pos != style.Relative {
+func gridRelativeOffset(pos computed.Position, inset span) float32 {
+	if pos != computed.Relative {
 		return 0
 	}
 	return or(inset.start, or(-inset.end, 0))
 }
 
-func staticGridArea(colLines, rowLines gridLines, st *style.Computed, rowCounts, colCounts trackCounts,
+func staticGridArea(colLines, rowLines gridLines, st *computed.Computed, rowCounts, colCounts trackCounts,
 	rows, columns []gridTrack, border, gutter rect, borderBox size) rect {
 	axisIndexes := func(p ozLines, counts trackCounts) (int, int, bool, bool) {
 		s, e, okS, okE := p.resolveAbsolute()
@@ -738,7 +738,7 @@ func (g *gridAxisInfo) trackEdge(index int, isStart bool) float32 {
 	return track.end
 }
 
-func (g *gridAxisInfo) resolve(lines [2]style.GridLine, paddingStart, paddingEnd float32) span {
+func (g *gridAxisInfo) resolve(lines [2]computed.GridLine, paddingStart, paddingEnd float32) span {
 	minLine, maxLine := -g.counts.negative, g.counts.explicit+g.counts.positive
 	s, e, okS, okE := g.lines.placement(lines).resolveAbsolute()
 	toIndex := func(l int, ok bool) (int, bool) {
@@ -777,7 +777,7 @@ func (g *gridAxisInfo) resolve(lines [2]style.GridLine, paddingStart, paddingEnd
 
 // absoluteArea is the containing block an absolutely positioned child's grid lines give it
 // inside the padding box.
-func (g *gridInfo) absoluteArea(st *style.Computed, paddingBox rect) rect {
+func (g *gridInfo) absoluteArea(st *computed.Computed, paddingBox rect) rect {
 	var c span
 	if w := g.mirror; w > 0 {
 		c = g.columns.resolve(st.Column, w-paddingBox.r, w-paddingBox.l)

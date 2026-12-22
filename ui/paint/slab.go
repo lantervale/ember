@@ -4,8 +4,8 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // slabHeight is the height, in points, of the bands a flow is cut into
@@ -182,9 +182,9 @@ func layerOf(a *box.Box) flowLayer {
 	}
 	st := shown(a)
 	switch {
-	case startsContext(st), st.Position != style.Static, a.Stacked, a.Dim > 0:
+	case startsContext(st), st.Position != computed.Static, a.Stacked, a.Dim > 0:
 		return layerPositioned
-	case st.Float != style.FloatNone, atomicInline(st):
+	case st.Float != computed.FloatNone, atomicInline(st):
 		return layerWhole
 	case a.Parent != nil && a.Parent.Kind == box.Element && holdsItems(shown(a.Parent)):
 		return layerWhole

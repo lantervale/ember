@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Layout lays the styled tree under root out in a viewport, measuring text with fonts.
@@ -53,18 +53,18 @@ type Retained struct {
 	viewport       *box.Box
 	viewportGutter size
 	// barsOn is the viewport's style barsView with its styled bars.
-	barsView, barsOn *style.Computed
-	bars             *style.StyledBars
+	barsView, barsOn *computed.Computed
+	bars             *computed.StyledBars
 	// anchors are the anchors of the elements placed by them, where the
 	// last layout placed them.
 	anchors *anchoring
 	// turns are the styles the last layout turned into vertical frames.
-	turns map[turnKey]*style.Computed
+	turns map[turnKey]*computed.Computed
 	// rootStyles is the root's style as the last layout took it.
 	rootStyles rootStyles
 	// unpadded are the styles tables whose borders collapse are laid out with, by their
 	// own.
-	unpadded map[*style.Computed]*style.Computed
+	unpadded map[*computed.Computed]*computed.Computed
 }
 
 // Retain lays out reusing r's nodes, and keeps this layout's in r.
@@ -240,23 +240,23 @@ type tree struct {
 	gone     []*node
 	lost     map[*dom.Node]*box.Box
 	// rubyColumns is the style of the columns of each ruby style.
-	rubyColumns map[*style.Computed]*style.Computed
+	rubyColumns map[*computed.Computed]*computed.Computed
 	// rubyColumnStyles marks the styles of rubyColumns, which stackRuby knows them by.
-	rubyColumnStyles map[*style.Computed]bool
+	rubyColumnStyles map[*computed.Computed]bool
 	// anonymousStyles is the style of the anonymous blocks of each parent style.
-	anonymousStyles map[*style.Computed]*style.Computed
+	anonymousStyles map[*computed.Computed]*computed.Computed
 	// labelStyles is the style of the label row of each listbox optgroup style.
-	labelStyles map[*style.Computed]*style.Computed
+	labelStyles map[*computed.Computed]*computed.Computed
 	// anonymousTables is the style of the anonymous tables, block and inline, of each
 	// style they inherit from.
-	anonymousTables map[anonymousKey]*style.Computed
+	anonymousTables map[anonymousKey]*computed.Computed
 	// unpadded is Retained's unpadded for a layout that keeps nothing.
-	unpadded map[*style.Computed]*style.Computed
+	unpadded map[*computed.Computed]*computed.Computed
 	// flowStyles are the styles multi-column containers lay their content out with, by
 	// their own.
-	flowStyles map[*style.Computed]*style.Computed
+	flowStyles map[*computed.Computed]*computed.Computed
 	// breakStyles are the styles of the line breaks br elements hold, by their own.
-	breakStyles map[*style.Computed]*style.Computed
+	breakStyles map[*computed.Computed]*computed.Computed
 	// regutter are the elements whose scrollbar gutter changed in this
 	// retained layout.
 	regutter []*dom.Node
@@ -264,7 +264,7 @@ type tree struct {
 	lookups *int
 	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
 	// face (asciiFallsBack).
-	asciiFallback map[*style.Computed]bool
+	asciiFallback map[*computed.Computed]bool
 	// translate, when set, is what each text node says, from its own text.
 	translate func(message string) string
 	// implicit gives an element's implicit anchor, and anchors are where
@@ -273,7 +273,7 @@ type tree struct {
 	anchors  *anchoring
 	// turns are the styles turned into vertical frames in this layout, and prevTurns
 	// those of the last, which it takes again; icb is the initial containing block.
-	turns, prevTurns map[turnKey]*style.Computed
+	turns, prevTurns map[turnKey]*computed.Computed
 	icb              size
 	// rootEl is the root element, and rootStyles its style with its body's
 	// writing mode and direction, outside a retained layout.
@@ -300,8 +300,8 @@ type node struct {
 	// the same, in its own, which it lays its content out with (turnedLayout); across is
 	// set when the two frames' lines run on other axes, and inside while its own layout
 	// runs.
-	st             *style.Computed
-	inner          *style.Computed
+	st             *computed.Computed
+	inner          *computed.Computed
 	across, inside bool
 	kids           []*node
 	// inline is the text the node lays out in lines, when its content is inline.
@@ -429,7 +429,7 @@ type clampOut struct {
 
 func (n *node) context() context {
 	switch {
-	case n.st.Display == style.DisplayNone:
+	case n.st.Display == computed.DisplayNone:
 		return contextNone
 	case n.role == roleTable && (len(n.kids) > 0 || n.st.BorderCollapse):
 		return contextTable
@@ -439,11 +439,11 @@ func (n *node) context() context {
 		return contextFlex
 	}
 	switch n.st.Display {
-	case style.FlexDisplay, style.InlineFlex:
+	case computed.FlexDisplay, computed.InlineFlex:
 		return contextFlex
-	case style.GridDisplay, style.InlineGrid:
+	case computed.GridDisplay, computed.InlineGrid:
 		return contextGrid
-	case style.Inline, style.Block, style.InlineBlock, style.DisplayNone, style.Contents:
+	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
 	}
 	return contextBlock
 }
@@ -453,21 +453,21 @@ func (n *node) isBlockLeaf() bool {
 	return len(n.kids) == 0 && isBlockDisplay(n.st.Display)
 }
 
-func isBlockDisplay(d style.Display) bool {
-	return d == style.Block || d == style.InlineBlock || d == style.Inline
+func isBlockDisplay(d computed.Display) bool {
+	return d == computed.Block || d == computed.InlineBlock || d == computed.Inline
 }
 
-func styleOf(n *dom.Node) *style.Computed {
+func styleOf(n *dom.Node) *computed.Computed {
 	if s := dom.Data(n).Style; s != nil {
 		return s
 	}
-	return style.Initial()
+	return computed.Initial()
 }
 
 // styleFor is e's style as layout takes it: the root's with the writing mode
 // and direction of its body, as CSS Writing Modes has the root use them, one
 // copy while the two styles are the same.
-func (t *tree) styleFor(e *dom.Node) *style.Computed {
+func (t *tree) styleFor(e *dom.Node) *computed.Computed {
 	st := styleOf(e)
 	if e != t.rootEl {
 		return st
@@ -494,8 +494,8 @@ func (t *tree) styleFor(e *dom.Node) *style.Computed {
 
 // unpaddedTable is st, or, for a table whose borders collapse, st without its padding,
 // which such a table has none of (CSS 2 §17.6.2).
-func (t *tree) unpaddedTable(st *style.Computed) *style.Computed {
-	if !st.Table || !st.BorderCollapse || st.Padding == (style.Sides[style.Length]{}) {
+func (t *tree) unpaddedTable(st *computed.Computed) *computed.Computed {
+	if !st.Table || !st.BorderCollapse || st.Padding == (computed.Sides[computed.Length]{}) {
 		return st
 	}
 	m := &t.unpadded
@@ -506,17 +506,17 @@ func (t *tree) unpaddedTable(st *style.Computed) *style.Computed {
 		return u
 	}
 	if *m == nil {
-		*m = map[*style.Computed]*style.Computed{}
+		*m = map[*computed.Computed]*computed.Computed{}
 	}
 	u := st.Clone()
-	u.Padding = style.Sides[style.Length]{}
+	u.Padding = computed.Sides[computed.Length]{}
 	(*m)[st] = u
 	return u
 }
 
 // rootStyles holds the root's style own as on, with its body's writing mode and
 // direction.
-type rootStyles struct{ own, on *style.Computed }
+type rootStyles struct{ own, on *computed.Computed }
 
 // bodyOf is root's first body child, nil for none.
 func bodyOf(root *dom.Node) *dom.Node {
@@ -651,7 +651,7 @@ func (t *tree) retire(old *node, kids bool) {
 			case k.box.Kind == box.AnonymousBlock:
 				t.retireInline(k)
 				t.gone = append(t.gone, k.kids...)
-			case k.st.Float != style.FloatNone:
+			case k.st.Float != computed.FloatNone:
 				// maybe a float from inside an inline element, no child of the element's
 				t.gone = append(t.gone, k)
 			}
@@ -812,7 +812,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		st := styleOf(it.element)
-		if !inFlexOrGrid && it.cut == nil && partOf(it.element) != style.NoTablePart {
+		if !inFlexOrGrid && it.cut == nil && partOf(it.element) != computed.NoTablePart {
 			parts, next := tableParts(items, i)
 			flush()
 			n.kids = append(n.kids, t.anonymousTable(n, parts))
@@ -820,7 +820,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			i = next - 1
 			continue
 		}
-		if !inFlexOrGrid && st.Float != style.FloatNone && st.Display != style.DisplayNone {
+		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
 			run = t.floatAmong(n, run, it)
 			continue
 		}
@@ -830,7 +830,7 @@ func (t *tree) buildItems(n *node, items []item) {
 		}
 		flush()
 		n.kids = append(n.kids, t.build(it.element, n))
-		inFlow = inFlow || st.Display != style.DisplayNone && !outOfFlow(st.Position)
+		inFlow = inFlow || st.Display != computed.DisplayNone && !outOfFlow(st.Position)
 	}
 	flush()
 	n.noteFloats()
@@ -839,19 +839,19 @@ func (t *tree) buildItems(n *node, items []item) {
 // flexOrGrid reports a node that lays its children out as flex or grid items.
 func (n *node) flexOrGrid() bool {
 	d := n.st.Display
-	return n.slider || d == style.FlexDisplay || d == style.InlineFlex || d == style.GridDisplay ||
-		d == style.InlineGrid
+	return n.slider || d == computed.FlexDisplay || d == computed.InlineFlex || d == computed.GridDisplay ||
+		d == computed.InlineGrid
 }
 
 // isGrid reports a grid container, laid out by its tracks even when it holds nothing.
 func (n *node) isGrid() bool {
-	return !n.slider && (n.st.Display == style.GridDisplay || n.st.Display == style.InlineGrid)
+	return !n.slider && (n.st.Display == computed.GridDisplay || n.st.Display == computed.InlineGrid)
 }
 
 // noteFloats sets holdsFloats where a float is among n's kids or under one of them.
 func (n *node) noteFloats() {
 	for _, k := range n.kids {
-		if k.st.Float != style.FloatNone || k.holdsFloats {
+		if k.st.Float != computed.FloatNone || k.holdsFloats {
 			n.holdsFloats = true
 		}
 	}
@@ -892,7 +892,7 @@ func tableParts(items []item, i int) ([]*dom.Node, int) {
 			parts = append(parts, it.text)
 			continue
 		}
-		if it.element == nil || it.cut != nil || partOf(it.element) == style.NoTablePart {
+		if it.element == nil || it.cut != nil || partOf(it.element) == computed.NoTablePart {
 			break
 		}
 		parts = append(parts, it.element)
@@ -905,7 +905,7 @@ func tableParts(items []item, i int) ([]*dom.Node, int) {
 // not shown, and, as its lines are gathered, for those out of the flow.
 func (t *tree) buildInline(n *node, items []item) {
 	for _, it := range items {
-		if it.element != nil && styleOf(it.element).Display == style.DisplayNone {
+		if it.element != nil && styleOf(it.element).Display == computed.DisplayNone {
 			n.kids = append(n.kids, t.build(it.element, n))
 		}
 	}
@@ -931,7 +931,7 @@ func insideMarked(n *node, flexOrGrid bool) *node {
 func (n *node) liftFloats(anon *node) {
 	kept := anon.kids[:0]
 	for _, k := range anon.kids {
-		if k.st.Float == style.FloatNone {
+		if k.st.Float == computed.FloatNone {
 			kept = append(kept, k)
 			continue
 		}
@@ -949,7 +949,7 @@ func (n *node) liftFloats(anon *node) {
 // drop cap raised over its first line takes above the lines.
 func raisedRoom(anon *node, h float32) *node {
 	s := anon.st.Clone()
-	s.Size.Height = style.Px(h)
+	s.Size.Height = computed.Px(h)
 	return &node{box: &box.Box{Kind: box.AnonymousBlock, Style: s}, st: s, parent: anon.parent, fresh: true}
 }
 
@@ -1011,7 +1011,7 @@ func emptyParts(run []item, before int) {
 func (n *node) emptyPart(before int) geom.Rect {
 	at := geom.Rect{X: n.final.border.l + n.final.padding.l, Y: n.final.border.t + n.final.padding.t}
 	for _, k := range n.kids[:before] {
-		if k.st.Display != style.DisplayNone && k.st.Float == style.FloatNone && !outOfFlow(k.st.Position) {
+		if k.st.Display != computed.DisplayNone && k.st.Float == computed.FloatNone && !outOfFlow(k.st.Position) {
 			at.Y = k.box.Pos.Y + k.box.Size.Y
 		}
 	}
@@ -1037,7 +1037,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 		owner.contents = append(owner.contents, keyed{it.element, b})
 		part := item{element: it.element, cut: cut, first: true}
 		for _, in := range t.lift(owner, t.flatten(owner, it.element.Flow())) {
-			if in.cut != nil || in.element == nil || !inFlowBlock(in.element) || partOf(in.element) != style.NoTablePart {
+			if in.cut != nil || in.element == nil || !inFlowBlock(in.element) || partOf(in.element) != computed.NoTablePart {
 				part.inside = append(part.inside, in)
 				continue
 			}
@@ -1126,7 +1126,7 @@ func dimOf(e, upTo *dom.Node) float32 {
 // it, and at which z-index.
 func stackOf(e, upTo *dom.Node) (bool, int) {
 	for p := e.Parent(); p != nil && p != upTo; p = p.Parent() {
-		if st := styleOf(p); isInline(p) && st.Position != style.Static {
+		if st := styleOf(p); isInline(p) && st.Position != computed.Static {
 			if st.ZAuto {
 				return true, 0
 			}
@@ -1139,7 +1139,7 @@ func stackOf(e, upTo *dom.Node) (bool, int) {
 // inFlowBlock reports an element that is a block in the flow of its container.
 func inFlowBlock(e *dom.Node) bool {
 	st := styleOf(e)
-	return st.Display != style.DisplayNone && !outOfFlow(st.Position) && st.Float == style.FloatNone &&
+	return st.Display != computed.DisplayNone && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 		elementBlockLevel(e)
 }
 
@@ -1147,7 +1147,7 @@ func inFlowBlock(e *dom.Node) bool {
 // container's lines.
 func isInline(e *dom.Node) bool {
 	st := styleOf(e)
-	return st.Display == style.Inline && !outOfFlow(st.Position) && st.Float == style.FloatNone && !isTable(e)
+	return st.Display == computed.Inline && !outOfFlow(st.Position) && st.Float == computed.FloatNone && !isTable(e)
 }
 
 // cutByBlocks reports an inline element holding a block in the flow, through the inline
@@ -1161,11 +1161,11 @@ func holdsBlock(e *dom.Node) bool {
 	for _, c := range e.Flow() {
 		switch {
 		case c.IsText():
-		case styleOf(c).Display == style.Contents:
+		case styleOf(c).Display == computed.Contents:
 			if holdsBlock(c) {
 				return true
 			}
-		case partOf(c) != style.NoTablePart:
+		case partOf(c) != computed.NoTablePart:
 		case inRuby(e, c):
 		case inFlowBlock(c) || cutByBlocks(c):
 			return true
@@ -1182,7 +1182,7 @@ func (t *tree) flatten(owner *node, children []*dom.Node) []item {
 			items = append(items, item{text: c})
 			continue
 		}
-		if styleOf(c).Display == style.Contents {
+		if styleOf(c).Display == computed.Contents {
 			b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
 			t.place(c, b)
 			owner.contents = append(owner.contents, keyed{c, b})
@@ -1194,11 +1194,11 @@ func (t *tree) flatten(owner *node, children []*dom.Node) []item {
 	return items
 }
 
-func isBlockLevel(st *style.Computed) bool {
+func isBlockLevel(st *computed.Computed) bool {
 	switch st.Display {
-	case style.Inline, style.InlineBlock, style.InlineFlex, style.InlineGrid:
+	case computed.Inline, computed.InlineBlock, computed.InlineFlex, computed.InlineGrid:
 		return outOfFlow(st.Position)
-	case style.Block, style.FlexDisplay, style.GridDisplay, style.DisplayNone, style.Contents:
+	case computed.Block, computed.FlexDisplay, computed.GridDisplay, computed.DisplayNone, computed.Contents:
 	}
 	return true
 }
@@ -1215,7 +1215,7 @@ func hasBlockChild(items []item) bool {
 		}
 		if it.element != nil {
 			st := styleOf(it.element)
-			if st.Display == style.DisplayNone || outOfFlow(st.Position) {
+			if st.Display == computed.DisplayNone || outOfFlow(st.Position) {
 				continue
 			}
 			if elementBlockLevel(it.element) || it.cut != nil ||
@@ -1230,7 +1230,7 @@ func hasBlockChild(items []item) bool {
 // floatedLetter reports a text node whose first letter a floated ::first-letter takes.
 func floatedLetter(text *dom.Node) bool {
 	g := letterNode(text)
-	return g != nil && styleOf(g).Float != style.FloatNone
+	return g != nil && styleOf(g).Float != computed.FloatNone
 }
 
 // floatInside reports a float under the inline element e, through the inline elements
@@ -1245,8 +1245,8 @@ func floatInside(e *dom.Node) bool {
 		}
 		st := styleOf(c)
 		switch {
-		case st.Display == style.DisplayNone || outOfFlow(st.Position):
-		case st.Float != style.FloatNone:
+		case st.Display == computed.DisplayNone || outOfFlow(st.Position):
+		case st.Float != computed.FloatNone:
 			return true
 		case !isAtomicDisplay(st.Display) && floatInside(c):
 			return true
@@ -1260,13 +1260,13 @@ func floatInside(e *dom.Node) bool {
 func (t *tree) anonymous(parent *node) *node {
 	st := t.anonymousStyles[parent.st]
 	if st == nil {
-		s := style.Initial()
-		s.Display = style.Block
+		s := computed.Initial()
+		s.Display = computed.Block
 		*s.Text = *parent.st.Text
-		s.TextBoxTrim = style.TrimNone
+		s.TextBoxTrim = computed.TrimNone
 		st = s
 		if t.anonymousStyles == nil {
-			t.anonymousStyles = map[*style.Computed]*style.Computed{}
+			t.anonymousStyles = map[*computed.Computed]*computed.Computed{}
 		}
 		t.anonymousStyles[parent.st] = st
 	}
@@ -1283,7 +1283,7 @@ func (t *tree) write(n *node, parent *node) {
 // other box.
 func (n *node) gridTracks() *box.GridTracks {
 	g := n.grid
-	isGrid := n.st.Display == style.GridDisplay || n.st.Display == style.InlineGrid
+	isGrid := n.st.Display == computed.GridDisplay || n.st.Display == computed.InlineGrid
 	if g == nil || !isGrid {
 		return nil
 	}
@@ -1326,7 +1326,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 		t.writeText(n)
 	}
 	for _, c := range n.kids {
-		if c.st.Display != style.DisplayNone {
+		if c.st.Display != computed.DisplayNone {
 			b.Append(c.box)
 		}
 		t.writeIn(c, n, true)
@@ -1354,10 +1354,10 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 		// no placing since the last write, which left it in its own frame
 		n.final = turnPlaced(n.final, frameOf(n), outer)
 	}
-	f := turnPlaced(n.final, outer, style.HorizontalTB)
+	f := turnPlaced(n.final, outer, computed.HorizontalTB)
 	b.Size = geom.Vec2{X: f.size.w, Y: f.size.h}
 	var framed geom.Vec2
-	if n.st.Display != style.DisplayNone && (placed || !n.atomic) {
+	if n.st.Display != computed.DisplayNone && (placed || !n.atomic) {
 		origin := point{}
 		if parent != nil {
 			origin = parent.absolute
@@ -1411,14 +1411,14 @@ func placedPos(n, p *node) geom.Vec2 {
 	return pos
 }
 
-func scrollRange(st *style.Computed, f placed) (geom.Vec2, geom.Vec2) {
+func scrollRange(st *computed.Computed, f placed) (geom.Vec2, geom.Vec2) {
 	o := f.overflow.rect
 	content := geom.Vec2{X: o.r - o.l, Y: o.b - o.t}
 	start := geom.Vec2{X: fmin(o.l, 0), Y: fmin(o.t, 0)}
 	if isScrollContainer(st) && flatScrollArea(f, content) {
 		return geom.Vec2{}, geom.Vec2{}
 	}
-	if !st.GutterStable || !scrollContainer(st.Overflow.Height) || st.Overflow.Width == style.Hidden {
+	if !st.GutterStable || !scrollContainer(st.Overflow.Height) || st.Overflow.Width == computed.Hidden {
 		return content, start
 	}
 	if st.Mode.Vertical() {
@@ -1427,8 +1427,8 @@ func scrollRange(st *style.Computed, f placed) (geom.Vec2, geom.Vec2) {
 	g := gutterEdges(st, point{x: f.scrollbar.w, y: f.scrollbar.h})
 	w := f.size.w - f.border.l - f.border.r
 	bar := float32(0)
-	if h := st.Overflow.Height; h == style.Scroll ||
-		h == style.OverflowAuto && content.Y > f.size.h-f.border.t-f.border.b-f.scrollbar.h {
+	if h := st.Overflow.Height; h == computed.Scroll ||
+		h == computed.OverflowAuto && content.Y > f.size.h-f.border.t-f.border.b-f.scrollbar.h {
 		bar = st.ScrollbarWidth
 	}
 	port := w - (f.scrollbar.w - fmin(startGutter(st), f.scrollbar.w))
@@ -1437,7 +1437,7 @@ func scrollRange(st *style.Computed, f placed) (geom.Vec2, geom.Vec2) {
 		return content, start
 	}
 	lo, hi := float32(0), over
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		shift := g.l + g.r - bar
 		lo, hi = -(shift + over), -shift
 	}
@@ -1458,7 +1458,7 @@ func flatScrollArea(f placed, content geom.Vec2) bool {
 // along its lines, the content less the padding box but the horizontal
 // bar that stands, whatever gutter is empty; a box whose blocks start on
 // the right starts scrolled to its end.
-func verticalScrollRange(st *style.Computed, f placed, content, start geom.Vec2) (geom.Vec2, geom.Vec2) {
+func verticalScrollRange(st *computed.Computed, f placed, content, start geom.Vec2) (geom.Vec2, geom.Vec2) {
 	w, h := f.size.w-f.border.l-f.border.r, f.size.h-f.border.t-f.border.b
 	bars := endBars(st, f.scrollbar)
 	port := geom.Vec2{X: w - bars.X, Y: h - bars.Y}
@@ -1468,7 +1468,7 @@ func verticalScrollRange(st *style.Computed, f placed, content, start geom.Vec2)
 		content.X, start.X = over+port.X, -over
 	}
 	bar := float32(0)
-	if o := st.Overflow.Width; o == style.Scroll || o == style.OverflowAuto && content.X > port.X {
+	if o := st.Overflow.Width; o == computed.Scroll || o == computed.OverflowAuto && content.X > port.X {
 		bar = st.ScrollbarHeight
 	}
 	if content.Y > port.Y {
@@ -1488,11 +1488,11 @@ const rtlMarkerPull = 3.5
 // markerContent is what a list item's ::marker shows, in the style it draws in: its
 // text, or a picture of its size (list-style-image's, or its gradient's), or its bullet.
 type markerContent struct {
-	st       *style.Computed
+	st       *computed.Computed
 	text     string
 	picture  geom.Vec2
 	source   string
-	gradient *style.Gradient
+	gradient *computed.Gradient
 	bullet   bool
 	// ascent is the marker font's, rounded as Chrome places a bullet by it.
 	ascent float32
@@ -1504,7 +1504,7 @@ type markerContent struct {
 // otherwise.
 func (t *tree) markerOf(n *node) (markerContent, bool) {
 	e := n.box.Node
-	if e == nil || !n.st.ListItem || e.Tag() == dom.Summary || n.st.Display == style.DisplayNone {
+	if e == nil || !n.st.ListItem || e.Tag() == dom.Summary || n.st.Display == computed.DisplayNone {
 		return markerContent{}, false
 	}
 	data := dom.Data(e)
@@ -1517,7 +1517,7 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 		inWord := false
 		m.text = shownText(data.MarkerText, m.st, nil, &inWord)
 	}
-	if data.Marker == nil || data.Marker.Content.Kind == style.ContentNormal {
+	if data.Marker == nil || data.Marker.Content.Kind == computed.ContentNormal {
 		switch {
 		case n.st.ListGradient != nil:
 			// a picture of no size of its own: Chrome's is half the font's ascent square
@@ -1536,7 +1536,7 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 		return m, true
 	case data.HasMarkerText:
 		return m, false
-	case m.st.ListStyle == style.ListDisc || m.st.ListStyle == style.ListCircle || m.st.ListStyle == style.ListSquare:
+	case m.st.ListStyle == computed.ListDisc || m.st.ListStyle == computed.ListCircle || m.st.ListStyle == computed.ListSquare:
 		m.bullet = true
 		return m, true
 	}
@@ -1569,7 +1569,7 @@ func (m markerContent) insideWidth(fonts box.Fonts) float32 {
 // right-to-left item, whose marker text is drawn as that direction orders it.
 func (m markerContent) place(b *box.Box, r geom.Rect, lb float32) {
 	b.Style = m.st
-	rtl := m.st.Dir == style.RTL
+	rtl := m.st.Dir == computed.RTL
 	switch {
 	case m.picture.X > 0:
 		b.Pos, b.Size = geom.Vec2{X: r.X, Y: r.Y + lb - m.picture.Y}, m.picture
@@ -1615,7 +1615,7 @@ func (t *tree) listMarker(n *node) {
 	}
 	m := &box.Box{Kind: box.Marker, Node: n.box.Node, Style: mark.st}
 	left := n.final.border.l + n.final.padding.l
-	rtl := n.st.Dir == style.RTL
+	rtl := n.st.Dir == computed.RTL
 	right := n.final.size.w - n.final.border.r - n.final.padding.r
 	if n.inline != nil && n.inline.outside {
 		left, right = lineRect.X, lineRect.X+lineRect.W
@@ -1728,13 +1728,13 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 	if n.frag != nil {
 		n.frag = nil
 	}
-	hidden = hidden || n.st.Display == style.DisplayNone
+	hidden = hidden || n.st.Display == computed.DisplayNone
 	if n.columns != nil && !hidden {
 		t.keepColumns(n)
 		return
 	}
 	for _, c := range n.kids {
-		if hidden || !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
+		if hidden || !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
 			t.keepIn(c, n.absolute, hidden)
 		}
 	}

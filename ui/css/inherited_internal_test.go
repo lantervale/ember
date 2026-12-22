@@ -3,7 +3,7 @@ package css
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // inheritedChanged reads what children inherit: the text group, the
@@ -13,7 +13,7 @@ func TestInheritedChangedReadsWhatChildrenInherit(t *testing.T) {
 	r := &restyler{}
 	a := initialStyle()
 	b := a.Clone()
-	b.Margin.Top = style.Px(7)
+	b.Margin.Top = computed.Px(7)
 	b.Opacity = 0.5
 	if r.inheritedChanged(a, b) {
 		t.Error("a margin and an opacity are not inherited")
@@ -29,12 +29,12 @@ func TestInheritedChangedReadsWhatChildrenInherit(t *testing.T) {
 		t.Error("a custom property is inherited")
 	}
 	b = a.Clone()
-	b.CurrentColor |= style.CaretCurrent
+	b.CurrentColor |= computed.CaretCurrent
 	if !r.inheritedChanged(a, b) {
 		t.Error("a caret colour of currentcolor is inherited")
 	}
 	b = a.Clone()
-	b.CurrentColor |= style.BorderTopCurrent
+	b.CurrentColor |= computed.BorderTopCurrent
 	if r.inheritedChanged(a, b) {
 		t.Error("a border colour of currentcolor is not inherited")
 	}

@@ -3,14 +3,14 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var (
-	_ = writes(propBackgroundImage, func(s *style.Computed) string { return imagesText(s.BackgroundImages) }, always)
-	_ = writes(propMaskImage, func(s *style.Computed) string { return imagesText(s.MaskImages) }, always)
-	_ = writes("border-image-source", func(s *style.Computed) string { return s.BorderImage.Text }, always)
-	_ = writes(propMaskBorderSource, func(s *style.Computed) string { return s.MaskBorder.Image.Text }, always)
+	_ = writes(propBackgroundImage, func(s *computed.Computed) string { return imagesText(s.BackgroundImages) }, always)
+	_ = writes(propMaskImage, func(s *computed.Computed) string { return imagesText(s.MaskImages) }, always)
+	_ = writes("border-image-source", func(s *computed.Computed) string { return s.BorderImage.Text }, always)
+	_ = writes(propMaskBorderSource, func(s *computed.Computed) string { return s.MaskBorder.Image.Text }, always)
 )
 
 // imageText is an image or a list of them as getComputedStyle writes
@@ -26,7 +26,7 @@ func (x *ctx) imageText(v []Component) string {
 // imagesText is background-image's or mask-image's layers as their
 // cascade wrote them: none with no layer, the initial value, and ""
 // where one has no text.
-func imagesText(images []style.Image) string {
+func imagesText(images []computed.Image) string {
 	if len(images) == 0 {
 		return kwNone
 	}

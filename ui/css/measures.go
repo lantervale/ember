@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unique"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/media"
 )
 
@@ -16,12 +16,12 @@ import (
 type measures struct {
 	// initial is the initial style with the Document's own initial
 	// font-family, nil for CSS's.
-	initial *style.Computed
-	font    func(style.Font) media.FontUnits
+	initial *computed.Computed
+	font    func(computed.Font) media.FontUnits
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
-	ink           func(f style.Font, text string, o style.TextOrientation) (start, length float32, ok bool)
+	ink           func(f computed.Font, text string, o computed.TextOrientation) (start, length float32, ok bool)
 	width, height float32
 	root          *dom.Node
 	// used are the relative units read since the tree was last styled whole.
@@ -121,7 +121,7 @@ func (m *measures) variable(name string) ([]Component, bool) {
 
 // fontUnits are f's, or what CSS has for a font that says nothing: half
 // an em for ex and ch, an em for cap and ic, and lines 1.2 em apart.
-func (m *measures) fontUnits(f style.Font) media.FontUnits {
+func (m *measures) fontUnits(f computed.Font) media.FontUnits {
 	if m == nil || m.font == nil {
 		return media.FontUnits{Ex: f.Size / 2, Ch: f.Size / 2, Cap: f.Size, Ic: f.Size, Line: 1.2 * f.Size, Ascent: f.Size,
 			Descent: 0.2 * f.Size}
@@ -162,7 +162,7 @@ func (m *measures) viewport() (float32, float32) {
 	return m.width, m.height
 }
 
-func (m *measures) rootStyle() *style.Computed {
+func (m *measures) rootStyle() *computed.Computed {
 	if m == nil || m.root == nil {
 		return nil
 	}
@@ -170,36 +170,36 @@ func (m *measures) rootStyle() *style.Computed {
 }
 
 // calcOf is d, absolute and with terms left, as layout reads it.
-func calcOf(d Dim) unique.Handle[style.Calc] {
-	return unique.Make(style.NewCalc(calcSteps(nil, d)))
+func calcOf(d Dim) unique.Handle[computed.Calc] {
+	return unique.Make(computed.NewCalc(calcSteps(nil, d)))
 }
 
 // calcSteps adds to steps those that leave d's value on the stack.
-func calcSteps(steps []style.CalcStep, d Dim) []style.CalcStep {
+func calcSteps(steps []computed.CalcStep, d Dim) []computed.CalcStep {
 	summed := 0
 	if v := d.value(); v != 0 || d.Pct != 0 || len(d.terms) == 0 {
-		steps = append(steps, style.CalcStep{Op: style.CalcPush, Px: v, Percent: d.Pct})
+		steps = append(steps, computed.CalcStep{Op: computed.CalcPush, Px: v, Percent: d.Pct})
 		summed++
 	}
 	for _, t := range d.terms {
 		for _, a := range t.args {
 			steps = calcSteps(steps, a)
 		}
-		steps = append(steps, style.CalcStep{Op: t.op, N: len(t.args), Anchor: t.anchor})
+		steps = append(steps, computed.CalcStep{Op: t.op, N: len(t.args), Anchor: t.anchor})
 		if t.factor != 1 {
-			steps = append(steps, style.CalcStep{Op: style.CalcScale, Px: t.factor})
+			steps = append(steps, computed.CalcStep{Op: computed.CalcScale, Px: t.factor})
 		}
 		summed++
 	}
 	if summed > 1 {
-		steps = append(steps, style.CalcStep{Op: style.CalcSum, N: summed})
+		steps = append(steps, computed.CalcStep{Op: computed.CalcSum, N: summed})
 	}
 	return steps
 }
 
 // initialStyle is the initial style, with the Document's own initial
 // font-family once SetInitialFamily gave one.
-func (m *measures) initialStyle() *style.Computed {
+func (m *measures) initialStyle() *computed.Computed {
 	if m.initial != nil {
 		return m.initial
 	}

@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // mixedSteps is how many even stretches the line of a gradient
@@ -23,7 +23,7 @@ const pairSteps = 16
 // written their colours as written, one a stop, mixed unclipped. With no
 // method, legacy colours blend in sRGB and stops are left as they are;
 // others mix in Oklab, CSS's default for them.
-func mixedStops(stops []style.Stop, written []colour, method *interpolation, legacy bool) []style.Stop {
+func mixedStops(stops []computed.Stop, written []colour, method *interpolation, legacy bool) []computed.Stop {
 	if method == nil && !legacy {
 		method = &interpolation{space: fnOklab}
 	}
@@ -47,19 +47,19 @@ func mixedStops(stops []style.Stop, written []colour, method *interpolation, leg
 // stopMixer mixes the colours of placed stops, as written, in a space by
 // a hue method.
 type stopMixer struct {
-	placed  []style.Stop
+	placed  []computed.Stop
 	written []colour
 	sp      space
 	hue     int
 }
 
 // at is the colour t of the way from stop i to stop j, mixed in the space.
-func (m stopMixer) at(i, j int, t float32) style.Stop {
+func (m stopMixer) at(i, j int, t float32) computed.Stop {
 	a := m.placed[i]
 	b := m.placed[j]
 	mixed := mixPair(m.written[i], m.written[j], float64(t), m.sp, m.hue)
 
-	return style.Stop{
+	return computed.Stop{
 		Color:  linearOf(mixed),
 		At:     lerpStopAt(a.At, b.At, t),
 		Placed: true,
@@ -68,7 +68,7 @@ func (m stopMixer) at(i, j int, t float32) style.Stop {
 
 // onGrid is the stops with the line's mixedSteps cuts put between them,
 // each cut that falls on no stop mixed from the two stops round it.
-func (m stopMixer) onGrid() []style.Stop {
+func (m stopMixer) onGrid() []computed.Stop {
 	first := m.placed[0]
 	last := m.placed[len(m.placed)-1]
 	start := scalar(first.At)
@@ -77,7 +77,7 @@ func (m stopMixer) onGrid() []style.Stop {
 		return m.placed
 	}
 
-	out := make([]style.Stop, 0, len(m.placed)+mixedSteps)
+	out := make([]computed.Stop, 0, len(m.placed)+mixedSteps)
 	next := 0
 	for step := 1; step < mixedSteps; step++ {
 		u := float32(step) / mixedSteps
@@ -100,8 +100,8 @@ func (m stopMixer) onGrid() []style.Stop {
 }
 
 // betweenPairs is the stops with pairSteps stops mixed between each two.
-func (m stopMixer) betweenPairs() []style.Stop {
-	out := []style.Stop{m.placed[0]}
+func (m stopMixer) betweenPairs() []computed.Stop {
+	out := []computed.Stop{m.placed[0]}
 	for i := 1; i < len(m.placed); i++ {
 		for step := 1; step < pairSteps; step++ {
 			t := float32(step) / pairSteps
@@ -115,7 +115,7 @@ func (m stopMixer) betweenPairs() []style.Stop {
 
 // oneUnit reports whether every stop is placed in percentages alone or
 // in pixels alone, so that their positions compare.
-func oneUnit(stops []style.Stop) bool {
+func oneUnit(stops []computed.Stop) bool {
 	percentages := stops[0].At.IsPercent
 	for _, s := range stops {
 		if s.At.IsPercent != percentages {
@@ -129,7 +129,7 @@ func oneUnit(stops []style.Stop) bool {
 }
 
 // scalar is a stop's position in its one unit.
-func scalar(at style.Length) float32 {
+func scalar(at computed.Length) float32 {
 	if at.IsPercent {
 		return at.Percent
 	}
@@ -151,9 +151,9 @@ func methodSpace(method *interpolation) (space, bool) {
 
 // lerpStopAt is t of the way from a to b, two stop positions: their
 // pixels and percentages each, which resolve against the box alike.
-func lerpStopAt(a, b style.Length, t float32) style.Length {
-	return style.Length{
-		Kind:      style.Fixed,
+func lerpStopAt(a, b computed.Length, t float32) computed.Length {
+	return computed.Length{
+		Kind:      computed.Fixed,
 		Px:        lerpf(a.Px, b.Px, t),
 		Percent:   lerpf(a.Percent, b.Percent, t),
 		IsPercent: a.IsPercent || b.IsPercent,
@@ -164,7 +164,7 @@ func lerpStopAt(a, b style.Length, t float32) style.Length {
 // first at 0% and the last at 100% unless placed, each no earlier than
 // the one before where both are percentages or both pixels, those left
 // unplaced spread evenly between their neighbours.
-func placeStops(stops []style.Stop) []style.Stop {
+func placeStops(stops []computed.Stop) []computed.Stop {
 	out := slices.Clone(stops)
 	last := len(out) - 1
 	if !out[0].Placed {
@@ -197,7 +197,7 @@ func placeStops(stops []style.Stop) []style.Stop {
 
 // earlier reports whether a is before b, two positions of one unit; one
 // of pixels and one of percentages are not compared, only the box would.
-func earlier(a, b style.Length) bool {
+func earlier(a, b computed.Length) bool {
 	if a.Px == 0 && b.Px == 0 {
 		return a.Percent < b.Percent
 	}
@@ -207,8 +207,8 @@ func earlier(a, b style.Length) bool {
 	return false
 }
 
-func percentLength(p float32) style.Length {
-	return style.Length{Kind: style.Fixed, Percent: p, IsPercent: true}
+func percentLength(p float32) computed.Length {
+	return computed.Length{Kind: computed.Fixed, Percent: p, IsPercent: true}
 }
 
 // colourOfLinear is c, a colour of ember's, as a colour in sRGB.

@@ -10,8 +10,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // chosen is a selection of given parts of runs and of whole elements.
@@ -31,7 +31,7 @@ func selected(root *box.Box, c chosen) *recorder {
 }
 
 func TestSelectedTextDrawsOverChromesHighlightInItsOwnColour(t *testing.T) {
-	p := el(5, 5, 100, 20, func(s *style.Computed) { s.Color = red })
+	p := el(5, 5, 100, 20, func(s *computed.Computed) { s.Color = red })
 	run := text(2, 0, "hello", p.Style)
 	p.Append(run)
 	r := selected(p, chosen{parts: map[*box.Box][]Selected{run: {{Rect: geom.Rect{X: 8, W: 16, H: 20}}}}})
@@ -59,7 +59,7 @@ func TestTheSystemsHighlightIsBlendedWithWhiteAsChromeOnMacOSBlendsIt(t *testing
 }
 
 func TestASelectionWithNoRuleTakesTheSystemsHighlight(t *testing.T) {
-	p := el(0, 0, 100, 20, func(s *style.Computed) { s.Color = red })
+	p := el(0, 0, 100, 20, func(s *computed.Computed) { s.Color = red })
 	run := text(0, 0, "hello", p.Style)
 	p.Append(run)
 	paint := func(f Frame) *recorder {
@@ -84,7 +84,7 @@ func TestASelectionWithNoRuleTakesTheSystemsHighlight(t *testing.T) {
 }
 
 func TestASelectionRuleSetsTheHighlightAndTheTextsColour(t *testing.T) {
-	p := el(0, 0, 100, 20, func(s *style.Computed) {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Color = red
 		s.SelectionColor, s.HasSelection = green, true
 		s.SelectionText, s.HasSelectionText = blue, true
@@ -108,7 +108,7 @@ func TestASelectionRuleSetsTheHighlightAndTheTextsColour(t *testing.T) {
 	assert.Equal(t, blue, ts[0].Color)
 	assert.Less(t, ts[0].Clip.X, float32(0), "with what its glyphs draw outside it")
 
-	only := el(0, 0, 100, 20, func(s *style.Computed) { s.SelectionText, s.HasSelectionText = blue, true })
+	only := el(0, 0, 100, 20, func(s *computed.Computed) { s.SelectionText, s.HasSelectionText = blue, true })
 	run = text(0, 0, "hello", only.Style)
 	only.Append(run)
 	r = selected(only, chosen{parts: map[*box.Box][]Selected{run: {{Rect: geom.Rect{W: 40, H: 20}}}}})
@@ -126,8 +126,8 @@ func TestAPictureInsideASelectionIsTinted(t *testing.T) {
 }
 
 func TestTheSelectionOfAVerticalLineIsDrawnAlongIt(t *testing.T) {
-	p := el(0, 0, 40, 100, func(s *style.Computed) {
-		s.Mode, s.Orientation = style.VerticalRL, style.OrientSideways
+	p := el(0, 0, 40, 100, func(s *computed.Computed) {
+		s.Mode, s.Orientation = computed.VerticalRL, computed.OrientSideways
 		s.Color = red
 		s.SelectionColor, s.HasSelection = green, true
 		s.SelectionText, s.HasSelectionText = blue, true
@@ -144,7 +144,7 @@ func TestTheSelectionOfAVerticalLineIsDrawnAlongIt(t *testing.T) {
 	ts := r.of("text")
 	require.Len(t, ts, 3, "before, inside and after the part")
 	assert.Equal(t, []color.Color{red, blue, red}, []color.Color{ts[0].Color, ts[1].Color, ts[2].Color})
-	assert.Equal(t, LineTurn(style.VerticalRL, geom.Rect{X: 10, W: 20, H: 40}), ts[1].Xform,
+	assert.Equal(t, LineTurn(computed.VerticalRL, geom.Rect{X: 10, W: 20, H: 40}), ts[1].Xform,
 		"the text turned with its line")
 	assert.InDelta(t, 8, ts[1].Clip.X, 1e-4, "clipped along the line to the part")
 	assert.InDelta(t, 16, ts[1].Clip.W, 1e-4)

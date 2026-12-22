@@ -3,8 +3,8 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -51,9 +51,9 @@ func TestTextRenderingIsReadAndInherited(t *testing.T) {
 	outer := with(el(dom.Div, "outer"), inner, plain)
 	Compute(page(outer), []*Sheet{sheet(t, `#outer { text-rendering: optimizeLegibility }
 #plain { text-rendering: geometricprecision }`)})
-	assert.Equal(t, style.OptimizeLegibility, styleOf(outer).TextRendering)
-	assert.Equal(t, style.OptimizeLegibility, styleOf(inner).TextRendering, "inherited")
-	assert.Equal(t, style.GeometricPrecision, styleOf(plain).TextRendering)
+	assert.Equal(t, computed.OptimizeLegibility, styleOf(outer).TextRendering)
+	assert.Equal(t, computed.OptimizeLegibility, styleOf(inner).TextRendering, "inherited")
+	assert.Equal(t, computed.GeometricPrecision, styleOf(plain).TextRendering)
 	_, warns := Parse("t.css", "p { text-rendering: crisp }")
 	assert.NotEmpty(t, warns, "only its keywords")
 }

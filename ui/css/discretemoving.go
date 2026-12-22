@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The discrete longhands of grids, flex containers, the box alignment
@@ -32,67 +32,67 @@ var (
 	_ = writes("grid-row-end", gridLineOf(rowEndOf), always)
 )
 
-func alignItemsOf(s *style.Computed) style.Align { return s.AlignItems }
+func alignItemsOf(s *computed.Computed) computed.Align { return s.AlignItems }
 
-func alignSelfOf(s *style.Computed) style.Align { return s.AlignSelf }
+func alignSelfOf(s *computed.Computed) computed.Align { return s.AlignSelf }
 
-func alignContentOf(s *style.Computed) style.Align { return s.AlignContent }
+func alignContentOf(s *computed.Computed) computed.Align { return s.AlignContent }
 
-func justifyItemsOf(s *style.Computed) style.Align { return s.JustifyItems }
+func justifyItemsOf(s *computed.Computed) computed.Align { return s.JustifyItems }
 
-func justifySelfOf(s *style.Computed) style.Align { return s.JustifySelf }
+func justifySelfOf(s *computed.Computed) computed.Align { return s.JustifySelf }
 
-func autoColumnsOf(s *style.Computed) []style.Track { return s.AutoColumns }
+func autoColumnsOf(s *computed.Computed) []computed.Track { return s.AutoColumns }
 
-func autoRowsOf(s *style.Computed) []style.Track { return s.AutoRows }
+func autoRowsOf(s *computed.Computed) []computed.Track { return s.AutoRows }
 
-func columnStartOf(s *style.Computed) style.GridLine { return s.Column[0] }
+func columnStartOf(s *computed.Computed) computed.GridLine { return s.Column[0] }
 
-func columnEndOf(s *style.Computed) style.GridLine { return s.Column[1] }
+func columnEndOf(s *computed.Computed) computed.GridLine { return s.Column[1] }
 
-func rowStartOf(s *style.Computed) style.GridLine { return s.Row[0] }
+func rowStartOf(s *computed.Computed) computed.GridLine { return s.Row[0] }
 
-func rowEndOf(s *style.Computed) style.GridLine { return s.Row[1] }
+func rowEndOf(s *computed.Computed) computed.GridLine { return s.Row[1] }
 
 //nolint:gochecknoglobals // lookup tables
 var (
-	alignNames = map[style.Align]string{
-		style.AlignNormal: kwNormal, style.AlignAuto: kwAuto, style.AlignStretch: kwStretch,
-		style.AlignStart: kwStart, style.AlignEnd: kwEnd, style.AlignFlexStart: kwFlexStart,
-		style.AlignFlexEnd: kwFlexEnd, style.AlignCenter: kwCenter, style.AlignBaseline: kwBaseline,
-		style.AlignSpaceBetween: kwSpaceBetween, style.AlignSpaceAround: kwSpaceAround,
-		style.AlignSpaceEvenly: kwSpaceEvenly, style.AlignAnchorCenter: kwAnchorCenter,
-		style.AlignLastBaseline: "last " + kwBaseline,
+	alignNames = map[computed.Align]string{
+		computed.AlignNormal: kwNormal, computed.AlignAuto: kwAuto, computed.AlignStretch: kwStretch,
+		computed.AlignStart: kwStart, computed.AlignEnd: kwEnd, computed.AlignFlexStart: kwFlexStart,
+		computed.AlignFlexEnd: kwFlexEnd, computed.AlignCenter: kwCenter, computed.AlignBaseline: kwBaseline,
+		computed.AlignSpaceBetween: kwSpaceBetween, computed.AlignSpaceAround: kwSpaceAround,
+		computed.AlignSpaceEvenly: kwSpaceEvenly, computed.AlignAnchorCenter: kwAnchorCenter,
+		computed.AlignLastBaseline: "last " + kwBaseline,
 	}
-	flexDirectionNames = map[style.FlexDirection]string{
-		style.Row: kwRow, style.RowReverse: "row-reverse",
-		style.Column: kwColumn, style.ColumnReverse: "column-reverse",
+	flexDirectionNames = map[computed.FlexDirection]string{
+		computed.Row: kwRow, computed.RowReverse: "row-reverse",
+		computed.Column: kwColumn, computed.ColumnReverse: "column-reverse",
 	}
-	ruleStyleNames = func() map[style.BorderStyle]string {
-		names := make(map[style.BorderStyle]string, len(borderStyles))
+	ruleStyleNames = func() map[computed.BorderStyle]string {
+		names := make(map[computed.BorderStyle]string, len(borderStyles))
 		for name, s := range borderStyles {
 			names[s] = name
 		}
-		names[style.BorderNone] = kwNone
+		names[computed.BorderNone] = kwNone
 		return names
 	}()
-	gridFlowNames = map[style.GridFlow]string{
-		style.FlowRow: kwRow, style.FlowColumn: kwColumn,
-		style.FlowRowDense: "dense", style.FlowColumnDense: kwColumn + " dense",
+	gridFlowNames = map[computed.GridFlow]string{
+		computed.FlowRow: kwRow, computed.FlowColumn: kwColumn,
+		computed.FlowRowDense: "dense", computed.FlowColumnDense: kwColumn + " dense",
 	}
 )
 
 // alignedBy writes the alignment get reads as getComputedStyle does
 // (alignComputed): its overflow position, then its keyword.
-func alignedBy(get func(s *style.Computed) style.Align) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func alignedBy(get func(s *computed.Computed) computed.Align) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		return alignComputed(alignText(get(s)))
 	}
 }
 
 // alignText is an alignment as written: safe or unsafe, then its
 // keyword, a start or an end on its own side or the line's left one.
-func alignText(a style.Align) string {
+func alignText(a computed.Align) string {
 	var words []string
 	switch {
 	case a.Safe():
@@ -104,9 +104,9 @@ func alignText(a style.Align) string {
 	return strings.Join(words, " ")
 }
 
-func alignKeyword(a style.Align) string {
+func alignKeyword(a computed.Align) string {
 	position := a.Position()
-	if position != style.AlignStart && position != style.AlignEnd {
+	if position != computed.AlignStart && position != computed.AlignEnd {
 		return alignNames[position]
 	}
 	sides := [2]string{kwStart, kwEnd}
@@ -116,28 +116,28 @@ func alignKeyword(a style.Align) string {
 	case a.LineSide():
 		sides = [2]string{kwLeft, kwRight}
 	}
-	if position == style.AlignEnd {
+	if position == computed.AlignEnd {
 		return sides[1]
 	}
 	return sides[0]
 }
 
-func flexDirectionText(s *style.Computed) string { return flexDirectionNames[s.Direction] }
+func flexDirectionText(s *computed.Computed) string { return flexDirectionNames[s.Direction] }
 
-func flexWrapOfStyle(s *style.Computed) string { return flexWrapText[s.Wrap] }
+func flexWrapOfStyle(s *computed.Computed) string { return flexWrapText[s.Wrap] }
 
-func columnRuleStyleText(s *style.Computed) string { return ruleStyleNames[s.ColumnRuleStyle] }
+func columnRuleStyleText(s *computed.Computed) string { return ruleStyleNames[s.ColumnRuleStyle] }
 
-func gridAutoFlowText(s *style.Computed) string { return gridFlowNames[s.Flow] }
+func gridAutoFlowText(s *computed.Computed) string { return gridFlowNames[s.Flow] }
 
-func columnFillText(s *style.Computed) string {
+func columnFillText(s *computed.Computed) string {
 	if s.ColumnFillAuto {
 		return kwAuto
 	}
 	return kwBalance
 }
 
-func columnSpanText(s *style.Computed) string {
+func columnSpanText(s *computed.Computed) string {
 	if s.ColumnSpanAll {
 		return kwAll
 	}
@@ -145,8 +145,8 @@ func columnSpanText(s *style.Computed) string {
 }
 
 // autoTracksText writes the implicit tracks get reads, one by one, auto for none.
-func autoTracksText(get func(s *style.Computed) []style.Track) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func autoTracksText(get func(s *computed.Computed) []computed.Track) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		tracks := get(s)
 		if len(tracks) == 0 {
 			return kwAuto
@@ -162,8 +162,8 @@ func autoTracksText(get func(s *style.Computed) []style.Track) func(s *style.Com
 
 // gridLineOf writes the grid line get reads: auto, or span, its number
 // and its name, span 1 left out before a name.
-func gridLineOf(get func(s *style.Computed) style.GridLine) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func gridLineOf(get func(s *computed.Computed) computed.GridLine) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		line := get(s)
 		if line.IsAuto() {
 			return kwAuto

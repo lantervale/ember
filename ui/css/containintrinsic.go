@@ -3,7 +3,7 @@ package css
 import (
 	"fmt"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -72,8 +72,8 @@ func expandContainIntrinsic(v []Component, out map[string][]Component) error {
 
 // intrinsicSize is the computed value of one axis of
 // contain-intrinsic-size.
-func (x *ctx) intrinsicSize(v []Component) style.IntrinsicSize {
-	var s style.IntrinsicSize
+func (x *ctx) intrinsicSize(v []Component) computed.IntrinsicSize {
+	var s computed.IntrinsicSize
 	if isWord(v[0], kwAuto) {
 		s.Auto = true
 		v = v[1:]
@@ -91,8 +91,8 @@ func (x *ctx) intrinsicSize(v []Component) style.IntrinsicSize {
 // other pair flips halfway.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var intrinsicSizes = interp[style.IntrinsicSize]{
-	lerp: func(a, b style.IntrinsicSize, t float32) (style.IntrinsicSize, bool) {
+var intrinsicSizes = interp[computed.IntrinsicSize]{
+	lerp: func(a, b computed.IntrinsicSize, t float32) (computed.IntrinsicSize, bool) {
 		if !a.Fixed || !b.Fixed || a.Auto != b.Auto {
 			return a, false
 		}
@@ -100,8 +100,8 @@ var intrinsicSizes = interp[style.IntrinsicSize]{
 		mixed.Px = max(lerpf(a.Px, b.Px, t), 0)
 		return mixed, true
 	},
-	equal: same[style.IntrinsicSize],
-	add: func(a, b style.IntrinsicSize, _ bool) (style.IntrinsicSize, bool) {
+	equal: same[computed.IntrinsicSize],
+	add: func(a, b computed.IntrinsicSize, _ bool) (computed.IntrinsicSize, bool) {
 		if !a.Fixed || !b.Fixed || a.Auto != b.Auto {
 			return a, false
 		}
@@ -112,8 +112,8 @@ var intrinsicSizes = interp[style.IntrinsicSize]{
 }
 
 func containIntrinsicProps() map[string]prop {
-	width := func(c *style.Computed) *style.IntrinsicSize { return &c.ContainIntrinsic.Width }
-	height := func(c *style.Computed) *style.IntrinsicSize { return &c.ContainIntrinsic.Height }
+	width := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Width }
+	height := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Height }
 
 	return map[string]prop{
 		propContainIntrinsicWidth:  field(width, (*ctx).intrinsicSize, intrinsicSizes),
@@ -123,7 +123,7 @@ func containIntrinsicProps() map[string]prop {
 
 // intrinsicSizeText is one axis of contain-intrinsic-size as
 // getComputedStyle writes it.
-func intrinsicSizeText(s style.IntrinsicSize) string {
+func intrinsicSizeText(s computed.IntrinsicSize) string {
 	value := kwNone
 	if s.Fixed {
 		value = pixels(float64(s.Px))
@@ -134,11 +134,11 @@ func intrinsicSizeText(s style.IntrinsicSize) string {
 	return value
 }
 
-var _ = writes(propContainIntrinsicWidth, func(s *style.Computed) string {
+var _ = writes(propContainIntrinsicWidth, func(s *computed.Computed) string {
 	return intrinsicSizeText(s.ContainIntrinsic.Width)
 }, always)
 
-var _ = writes(propContainIntrinsicHeight, func(s *style.Computed) string {
+var _ = writes(propContainIntrinsicHeight, func(s *computed.Computed) string {
 	return intrinsicSizeText(s.ContainIntrinsic.Height)
 }, always)
 

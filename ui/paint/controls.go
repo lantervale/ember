@@ -9,8 +9,8 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // The marks a control shows of its state, which CSS can't draw with
@@ -217,7 +217,7 @@ func (p *painter) marks(e entry, alpha float32) {
 // accent, and returns the ink of its mark, a radio's dot in the accent, a
 // checkbox's tick white or dark as the accent contrasts more with each;
 // ink where the accent is auto or the control unchecked.
-func (p *painter) accented(e entry, st *style.Computed, alpha float32, ink color.Color) color.Color {
+func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink color.Color) color.Color {
 	n := e.b.Node
 	checked := n.State().Has(dom.Checked)
 	switch m := p.machine(n).(type) {
@@ -229,8 +229,8 @@ func (p *painter) accented(e entry, st *style.Computed, alpha float32, ink color
 	if st.AccentAuto || !checked {
 		return ink
 	}
-	light := style.LightCheck(st.AccentColor)
-	accent := fade(style.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), light), alpha)
+	light := computed.LightCheck(st.AccentColor)
+	accent := fade(computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), light), alpha)
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	if inputType(n) == "radio" {
 		p.s.Border(r, min(r.W, r.H)/2, st.Border.Top, accent)
@@ -247,7 +247,7 @@ func (p *painter) accented(e entry, st *style.Computed, alpha float32, ink color
 // progress draws a progress in its content box c: its parts where its
 // appearance is none, else its track filled to its value in its accent,
 // or an indeterminate one's segment sliding across it.
-func (p *painter) progress(e entry, c geom.Rect, st *style.Computed, alpha float32) {
+func (p *painter) progress(e entry, c geom.Rect, st *computed.Computed, alpha float32) {
 	n := e.b.Node
 	f, known := progressOf(p.machine(n), n)
 	if !st.Appearance.Native() {
@@ -256,7 +256,7 @@ func (p *painter) progress(e entry, c geom.Rect, st *style.Computed, alpha float
 		if !known {
 			f = 0
 		}
-		p.barParts(c, parts.Inner, parts.Bar, parts.Value, f, st.Dir == style.RTL, false, alpha)
+		p.barParts(c, parts.Inner, parts.Bar, parts.Value, f, st.Dir == computed.RTL, false, alpha)
 		return
 	}
 	p.bar(c, f, trackInk(st, alpha), accentInk(st, alpha))
@@ -270,12 +270,12 @@ func (p *painter) progress(e entry, c geom.Rect, st *style.Computed, alpha float
 // meter draws a meter in its content box c: its parts where its
 // appearance is none, else its track filled to its value in its region's
 // colour, its styled parts' colours where a sheet gives them.
-func (p *painter) meter(n *dom.Node, c geom.Rect, st *style.Computed, alpha float32) {
+func (p *painter) meter(n *dom.Node, c geom.Rect, st *computed.Computed, alpha float32) {
 	m := meterOf(p.machine(n), n)
 	parts := partsOf(st)
 	value := parts.Regions[m.Region()]
 	if !st.Appearance.Native() {
-		p.barParts(c, parts.Inner, parts.Bar, value, float32(m.Fraction()), st.Dir == style.RTL, true, alpha)
+		p.barParts(c, parts.Inner, parts.Bar, value, float32(m.Fraction()), st.Dir == computed.RTL, true, alpha)
 		return
 	}
 	p.bar(c, float32(m.Fraction()), partInk(parts.Bar, trackInk(st, alpha), alpha),
@@ -283,9 +283,9 @@ func (p *painter) meter(n *dom.Node, c geom.Rect, st *style.Computed, alpha floa
 }
 
 // partsOf is st's control parts, none styled where it has none.
-func partsOf(st *style.Computed) *style.ControlParts {
+func partsOf(st *computed.Computed) *computed.ControlParts {
 	if st.Parts == nil {
-		return &style.ControlParts{}
+		return &computed.ControlParts{}
 	}
 	return st.Parts
 }
@@ -344,7 +344,7 @@ func (p *painter) switchThumb(c geom.Rect, on bool, ink color.Color) {
 // thickness) along the middle, filled from its start to the value, and
 // a thumb 14 across centred on the value, overhanging the ends as
 // Chrome's does; down the box where it runs vertically.
-func ownRange(c geom.Rect, st *style.Computed, f float32) (geom.Rect, geom.Rect, geom.Rect) {
+func ownRange(c geom.Rect, st *computed.Computed, f float32) (geom.Rect, geom.Rect, geom.Rect) {
 	fl := flowOfRange(st)
 	fc := fl.in(c, c)
 	h := min(rangeTrack, fc.H)
@@ -367,7 +367,7 @@ func ownRange(c geom.Rect, st *style.Computed, f float32) (geom.Rect, geom.Rect,
 // in its accent where one is set, else its color; the fill darker or
 // lighter while the range is hovered or pressed, the thumb while it is,
 // as Chrome shades its accent.
-func (p *painter) rangeMarks(n *dom.Node, c geom.Rect, st *style.Computed, alpha float32) {
+func (p *painter) rangeMarks(n *dom.Node, c geom.Rect, st *computed.Computed, alpha float32) {
 	track, fill, thumb := ownRange(c, st, float32(p.rangeAt(n).Fraction()))
 	r := min(track.W, track.H) / 2
 	p.s.RoundRect(track, r, trackInk(st, alpha))
@@ -436,7 +436,7 @@ func tracked(b *box.Box) bool {
 
 // trackInk is a track's colour: the background-color, else the ink
 // faint.
-func trackInk(st *style.Computed, alpha float32) color.Color {
+func trackInk(st *computed.Computed, alpha float32) color.Color {
 	if st.Background.A > 0 {
 		return fade(st.Background, alpha)
 	}
@@ -444,7 +444,7 @@ func trackInk(st *style.Computed, alpha float32) color.Color {
 }
 
 // accentInk is accent-color, the element's colour when auto.
-func accentInk(st *style.Computed, alpha float32) color.Color {
+func accentInk(st *computed.Computed, alpha float32) color.Color {
 	if st.AccentAuto {
 		return fade(st.Color, alpha)
 	}
@@ -453,7 +453,7 @@ func accentInk(st *style.Computed, alpha float32) color.Color {
 
 // markerShown is the style the marker box b draws in: a ::marker a rule
 // styles in its own, as its transitions show it, else its item's.
-func markerShown(b *box.Box) *style.Computed {
+func markerShown(b *box.Box) *computed.Computed {
 	n := b.Node
 	if n == nil || dom.Data(n).Marker == nil || b.Style != dom.Data(n).Marker {
 		return shown(b)
@@ -466,7 +466,7 @@ func markerShown(b *box.Box) *style.Computed {
 
 // probeMarker has the marker take the pointer as its item's, with its own cursor, over
 // its box or its Area.
-func (p *painter) probeMarker(e entry, st *style.Computed) {
+func (p *painter) probeMarker(e entry, st *computed.Computed) {
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	if a := e.b.Area; a.W > 0 {
 		r = geom.Rect{X: e.at.X + a.X, Y: e.at.Y + a.Y, W: a.W, H: a.H}
@@ -492,7 +492,7 @@ func (p *painter) marker(e entry, alpha float32) {
 	}
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	if e.b.Picture != "" {
-		if tex := p.find(style.Image{Source: e.b.Picture}, st); tex != nil {
+		if tex := p.find(computed.Image{Source: e.b.Picture}, st); tex != nil {
 			p.drew(e.b.Picture, tex, st, geom.V2(r.W, r.H))
 			p.s.Image(p.snap(r), tex, texels(tex), fade(color.White, alpha))
 		}
@@ -506,7 +506,7 @@ func (p *painter) marker(e entry, alpha float32) {
 	if ink.A <= 0 {
 		return
 	}
-	disclosure := st.ListStyle == style.ListDisclosureClosed || st.ListStyle == style.ListDisclosureOpen
+	disclosure := st.ListStyle == computed.ListDisclosureClosed || st.ListStyle == computed.ListDisclosureOpen
 	switch {
 	case disclosure:
 	case len(e.b.Lines) > 0 && (e.b.Node == nil || e.b.Node.Tag() != dom.Summary):
@@ -517,13 +517,13 @@ func (p *painter) marker(e entry, alpha float32) {
 			p.fragment(geom.V2(e.at.X+f.Rect.X, e.at.Y+f.Baseline), &f, st, opts)
 		}
 		return
-	case st.ListStyle == style.ListDisc:
+	case st.ListStyle == computed.ListDisc:
 		p.s.Circle(r.Center(), r.W/2, ink)
 		return
-	case st.ListStyle == style.ListCircle:
+	case st.ListStyle == computed.ListCircle:
 		p.s.Border(r, r.W/2, 1, ink)
 		return
-	case st.ListStyle == style.ListSquare:
+	case st.ListStyle == computed.ListSquare:
 		p.s.Rect(r, ink)
 		return
 	default:
@@ -535,7 +535,7 @@ func (p *painter) marker(e entry, alpha float32) {
 	size := markerSize * st.Font.Size
 	at := geom.V2(e.at.X, e.at.Y+e.b.Lines[0].Baseline-markerRise*st.Font.Size)
 	shape := closedMarker
-	if st.ListStyle == style.ListDisclosureOpen {
+	if st.ListStyle == computed.ListDisclosureOpen {
 		shape = openMarker
 	}
 	pts := make([]geom.Vec2, len(shape))
@@ -704,7 +704,7 @@ func (p *painter) fieldParts(e entry) []Selected {
 }
 
 // caretInk is caret-color, the text's colour when auto.
-func caretInk(st *style.Computed, alpha float32) color.Color {
+func caretInk(st *computed.Computed, alpha float32) color.Color {
 	if st.CaretAuto {
 		return fade(st.Color, alpha)
 	}
@@ -848,7 +848,7 @@ func (p *painter) canvasElement(e entry, c geom.Rect) {
 // its box whatever they say, as Chrome's.
 func (p *painter) canvasPlacement(e entry, c geom.Rect) placement {
 	st := shown(e.b)
-	placedByStyle := st.ObjectFit != style.FitFill || st.ObjectViewBox.Kind != style.ViewBoxNone
+	placedByStyle := st.ObjectFit != computed.FitFill || st.ObjectViewBox.Kind != computed.ViewBoxNone
 	if e.b.Node.Tag() != dom.Canvas || !placedByStyle {
 		return placement{whole: c, clip: c}
 	}

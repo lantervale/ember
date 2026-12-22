@@ -3,7 +3,7 @@ package css
 import (
 	"errors"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -61,12 +61,12 @@ func fontStyleProp() prop {
 		set: func(x *ctx, v []Component) {
 			x.c.Font.Italic, x.c.Font.Slant = fontStyleOf(x, items(v))
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			dst.Font.Italic, dst.Font.Slant = src.Font.Italic, src.Font.Slant
 		},
 		anim: anim{
 			kind: interpolated,
-			lerp: func(dst, a, b *style.Computed, t float32) bool {
+			lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				from, to, ok := slantAngles(a, b)
 				if !ok {
 					return false
@@ -75,10 +75,10 @@ func fontStyleProp() prop {
 
 				return true
 			},
-			equal: func(a, b *style.Computed) bool {
+			equal: func(a, b *computed.Computed) bool {
 				return a.Font.Italic == b.Font.Italic && a.Font.Slant == b.Font.Slant
 			},
-			add: func(dst, a, b *style.Computed, _ bool) bool {
+			add: func(dst, a, b *computed.Computed, _ bool) bool {
 				under, over, ok := slantAngles(a, b)
 				if !ok {
 					return false
@@ -93,27 +93,27 @@ func fontStyleProp() prop {
 
 // fontStyleOf is font-style's computed value: whether a slanted face is
 // wanted, and the slant. An oblique of 0deg is normal.
-func fontStyleOf(x *ctx, v []Component) (bool, style.FontSlant) {
+func fontStyleOf(x *ctx, v []Component) (bool, computed.FontSlant) {
 	switch {
 	case isWord(v[0], kwNormal):
-		return false, style.FontSlant{}
+		return false, computed.FontSlant{}
 	case isWord(v[0], kwItalic):
-		return true, style.FontSlant{}
+		return true, computed.FontSlant{}
 	case len(v) == 1:
-		return true, style.FontSlant{Oblique: true, Angle: obliqueAngle}
+		return true, computed.FontSlant{Oblique: true, Angle: obliqueAngle}
 	}
 
 	angle := clampf(float32(x.angle(v[1])), -slantLimit, slantLimit)
 	if angle == 0 {
-		return false, style.FontSlant{}
+		return false, computed.FontSlant{}
 	}
 
-	return true, style.FontSlant{Oblique: true, Angle: angle, Given: true}
+	return true, computed.FontSlant{Oblique: true, Angle: angle, Given: true}
 }
 
 // slantAngles are the slants of a and b in degrees, when both move: an
 // italic end flips.
-func slantAngles(a, b *style.Computed) (float32, float32, bool) {
+func slantAngles(a, b *computed.Computed) (float32, float32, bool) {
 	if a.Font.Italic && !a.Font.Slant.Oblique || b.Font.Italic && !b.Font.Slant.Oblique {
 		return 0, 0, false
 	}
@@ -123,18 +123,18 @@ func slantAngles(a, b *style.Computed) (float32, float32, bool) {
 
 // setSlant gives dst a slant of angle degrees, within the limit, normal
 // at 0.
-func setSlant(dst *style.Computed, angle float32) {
+func setSlant(dst *computed.Computed, angle float32) {
 	angle = clampf(angle, -slantLimit, slantLimit)
 	if angle == 0 {
-		dst.Font.Italic, dst.Font.Slant = false, style.FontSlant{}
+		dst.Font.Italic, dst.Font.Slant = false, computed.FontSlant{}
 		return
 	}
 	dst.Font.Italic = true
-	dst.Font.Slant = style.FontSlant{Oblique: true, Angle: angle, Given: true}
+	dst.Font.Slant = computed.FontSlant{Oblique: true, Angle: angle, Given: true}
 }
 
 // fontStyleText is font-style as getComputedStyle writes it.
-func fontStyleText(s *style.Computed) string {
+func fontStyleText(s *computed.Computed) string {
 	slant := s.Font.Slant
 	switch {
 	case !s.Font.Italic:

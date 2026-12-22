@@ -9,7 +9,7 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // verticalFeatures are the features of glyphs standing in vertical lines, HarfBuzz's for
@@ -110,7 +110,7 @@ type uprightSet struct{ advance, origin float32 }
 // vertical lines (vert): how far it takes down the line, and how far below the top of
 // that room its glyphs' baseline stands. A face without them sets it by its own ascent
 // and descent, a fallback's as Chrome's. ok is false when no face draws it.
-func (s *Set) Upright(f style.Font, text string) (float32, float32, bool) {
+func (s *Set) Upright(f computed.Font, text string) (float32, float32, bool) {
 	r, _ := utf8.DecodeRuneInString(text)
 	var c *Face
 	if ch := s.chained(f); ch != nil {

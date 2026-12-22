@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // anonymousStyles are the counter styles symbols() made, by the name
@@ -47,9 +47,9 @@ func counterStyleRef(c Component) string {
 // strings it writes with, as an anonymous counter style has them: no
 // prefix, a space after, decimal for what it can't write. Chrome takes
 // no picture for a symbol.
-func symbolsOf(c Component) (*style.CounterStyle, string, error) {
+func symbolsOf(c Component) (*computed.CounterStyle, string, error) {
 	args := items(c.Args)
-	cs := &style.CounterStyle{System: style.CounterSymbolic, First: 1, Negative: [2]string{"-"}, Suffix: " ",
+	cs := &computed.CounterStyle{System: computed.CounterSymbolic, First: 1, Negative: [2]string{"-"}, Suffix: " ",
 		Fallback: kwDecimal}
 	var b strings.Builder
 	b.WriteString("symbols(")
@@ -61,7 +61,7 @@ func symbolsOf(c Component) (*style.CounterStyle, string, error) {
 		default:
 			return nil, "", fmt.Errorf("symbols() takes cyclic, numeric, alphabetic, symbolic or fixed, found %q", word)
 		}
-		if cs.System != style.CounterSymbolic {
+		if cs.System != computed.CounterSymbolic {
 			b.WriteString(word + " ")
 		}
 		args = args[1:]
@@ -89,11 +89,11 @@ func symbolsOf(c Component) (*style.CounterStyle, string, error) {
 
 // symbolsStyle is the style symbols() made under name, nil for any other
 // name.
-func symbolsStyle(name string) *style.CounterStyle {
+func symbolsStyle(name string) *computed.CounterStyle {
 	if !strings.HasPrefix(name, kwSymbols+"(") {
 		return nil
 	}
 	v, _ := anonymousStyles.Load(name)
-	cs, _ := v.(*style.CounterStyle)
+	cs, _ := v.(*computed.CounterStyle)
 	return cs
 }

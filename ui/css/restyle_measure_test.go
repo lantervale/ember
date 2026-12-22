@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // styleMeasure is what a page's elements ask of a restyle (decision
@@ -47,8 +47,8 @@ func measureStyles(tb testing.TB, root *dom.Node, sheets []*Sheet) styleMeasure 
 	tr.Compute(root, sheets)
 
 	m := styleMeasure{matched: map[uint64]int{}, inherited: map[uint64]int{}, cached: tr.Cached()}
-	var walk func(n *dom.Node, parent *style.Computed, chain uint64)
-	walk = func(n *dom.Node, parent *style.Computed, chain uint64) {
+	var walk func(n *dom.Node, parent *computed.Computed, chain uint64)
+	walk = func(n *dom.Node, parent *computed.Computed, chain uint64) {
 		if n.IsText() {
 			return
 		}
@@ -65,7 +65,7 @@ func measureStyles(tb testing.TB, root *dom.Node, sheets []*Sheet) styleMeasure 
 
 // read reads one element's cascade into m, and returns the key of its
 // matched declarations and the key of those with its ancestors'.
-func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *style.Computed, chain uint64,
+func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Computed, chain uint64,
 	groups map[string]styleGroup) (uint64, uint64) {
 	m.elements++
 	var inline []Declaration

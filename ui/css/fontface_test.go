@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func faceOf(t *testing.T, src string, opts ...ParseOption) (FontFace, string) {
@@ -176,13 +176,13 @@ func TestAFontFaceWeightStyleAndDisplay(t *testing.T) {
 func TestFontVariationSettingsAreTagsAndNumbers(t *testing.T) {
 	for _, c := range []struct {
 		in   string
-		want []style.FontVariation
+		want []computed.FontVariation
 		ok   bool
 	}{
 		{`normal`, nil, true},
-		{`"wght" 650`, []style.FontVariation{{Tag: "wght", Value: 650}}, true},
-		{`"wght" 650.5, 'wdth' -2`, []style.FontVariation{{Tag: "wdth", Value: -2}, {Tag: "wght", Value: 650.5}}, true},
-		{`"wght" 1, "XXXX" 2, "wght" 3`, []style.FontVariation{{Tag: "XXXX", Value: 2}, {Tag: "wght", Value: 3}}, true},
+		{`"wght" 650`, []computed.FontVariation{{Tag: "wght", Value: 650}}, true},
+		{`"wght" 650.5, 'wdth' -2`, []computed.FontVariation{{Tag: "wdth", Value: -2}, {Tag: "wght", Value: 650.5}}, true},
+		{`"wght" 1, "XXXX" 2, "wght" 3`, []computed.FontVariation{{Tag: "XXXX", Value: 2}, {Tag: "wght", Value: 3}}, true},
 		{`"wght"`, nil, false},
 		{`"wghtt" 1`, nil, false},
 		{`wght 1`, nil, false},
