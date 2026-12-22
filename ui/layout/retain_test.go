@@ -242,3 +242,20 @@ func TestAKeptParagraphWritesItsRunsInTheRoomOfTheLastWrite(t *testing.T) {
 	assert.Same(t, room, &c.parts.runRects[0], "its runs' rectangles written in the room of the last write")
 	assert.Len(t, c.parts.runSeen, len(c.runs))
 }
+
+func TestAKeptParagraphBreaksItsLinesAgainInTheRoomOfTheLast(t *testing.T) {
+	root, _ := page()
+	prose := root.Children()[0]
+	var r Retained
+	layKept(&r, root, 300)
+	c := r.nodes[prose].inline
+	require.NotNil(t, c)
+	require.NotEmpty(t, c.broken)
+	room := &c.broken[0]
+	layKept(&r, root, 280)
+
+	c = r.nodes[prose].inline
+	require.NotNil(t, c)
+	assert.Equal(t, float32(280), c.brokenAt, "the narrower page breaks the paragraph again")
+	assert.Same(t, room, &c.broken[0], "in the room of the lines it replaces")
+}

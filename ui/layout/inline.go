@@ -2889,6 +2889,10 @@ func (c *inlineContent) lines(width float32) []line {
 		return c.broken
 	}
 	b := breaker{c: c}
+	if width < unbounded {
+		// the lines broken last, which these replace, leave their room
+		b.out = c.broken[:0]
+	}
 	out := c.reshaped(c.styled(width, b.breakAll(width)))
 	if width >= unbounded {
 		c.unbroken = out
