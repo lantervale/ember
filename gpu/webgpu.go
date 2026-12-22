@@ -499,6 +499,9 @@ func (r *webgpu2D) group(b draw.Batch) (*wgpu.BindGroup, uint32) {
 type span struct {
 	list                    *draw.List
 	vertices, indices, slot int
+	// part is what of the list is drawn, all of it but past the device's
+	// limits.
+	part part
 	// written is set once the list is in the buffers, written with
 	// others by writeAll, so record leaves it.
 	written bool
@@ -512,22 +515,21 @@ func (r *webgpu2D) writeAll(spans []*span) {
 	if len(spans) <= 4 {
 		return
 	}
-	vsize := int(unsafe.Sizeof(draw.Vertex{}))
 	v0, v1, i0, i1 := spans[0].vertices, 0, spans[0].indices, 0
 	for _, s := range spans {
 		v0, i0 = min(v0, s.vertices), min(i0, s.indices)
-		v1, i1 = max(v1, s.vertices+len(s.list.Vertices)*vsize), max(i1, s.indices+len(s.list.Indices)*4)
+		v1, i1 = max(v1, s.vertices+s.part.vertexBytes()), max(i1, s.indices+s.part.indexBytes())
 	}
 	r.stage = slices.Grow(r.stage[:0], max(v1-v0, i1-i0))[:max(v1-v0, i1-i0)]
 	for _, s := range spans {
 		copy(
 			r.stage[s.vertices-v0:],
-			unsafe.Slice((*byte)(unsafe.Pointer(&s.list.Vertices[0])), len(s.list.Vertices)*vsize),
+			unsafe.Slice((*byte)(unsafe.Pointer(&s.list.Vertices[0])), s.part.vertexBytes()),
 		)
 	}
 	r.dev.WriteBuffer(r.vertices, v0, unsafe.Pointer(&r.stage[0]), v1-v0)
 	for _, s := range spans {
-		copy(r.stage[s.indices-i0:], unsafe.Slice((*byte)(unsafe.Pointer(&s.list.Indices[0])), len(s.list.Indices)*4))
+		copy(r.stage[s.indices-i0:], unsafe.Slice((*byte)(unsafe.Pointer(&s.list.Indices[0])), s.part.indexBytes()))
 	}
 	r.dev.WriteBuffer(r.indices, i0, unsafe.Pointer(&r.stage[0]), i1-i0)
 	for _, s := range spans {
@@ -538,18 +540,27 @@ func (r *webgpu2D) writeAll(spans []*span) {
 // plan places lists one after another in the buffers, and grows the
 // buffers to hold them all, before anything is recorded: a write lands
 // before the submit that reads it, so lists of one submit never share a
-// range.
+// range. What passes the device's limits is left out and reported.
 func (r *webgpu2D) plan(lists []*draw.List) []span {
 	var spans []span
 	v, i, slots := 0, 0, 0
+	left := wholeRoom()
 	for _, c := range lists {
 		if c == nil || len(c.Vertices) == 0 || len(c.Indices) == 0 {
 			continue
 		}
-		spans = append(spans, span{list: c, vertices: v, indices: i, slot: slots})
-		v += align(len(c.Vertices)*int(unsafe.Sizeof(draw.Vertex{})), 256)
-		i += align(len(c.Indices)*4, 256)
-		slots += len(c.Batches)
+		drawn, err := left.fit(c)
+		if err != nil {
+			r.fail(err)
+		}
+		if drawn.indices == 0 {
+			continue
+		}
+		left = left.take(drawn)
+		spans = append(spans, span{list: c, vertices: v, indices: i, slot: slots, part: drawn})
+		v += align(drawn.vertexBytes(), bufferAlign)
+		i += align(drawn.indexBytes(), bufferAlign)
+		slots += len(drawn.batches)
 	}
 	r.vertices = r.grow(r.vertices, v, wgpu.BufferVertex|wgpu.BufferCopyDst)
 	r.indices = r.grow(r.indices, i, wgpu.BufferIndex|wgpu.BufferCopyDst)
@@ -572,18 +583,22 @@ func (r *webgpu2D) plan(lists []*draw.List) []span {
 }
 
 // grow is b, or, when b is nil or holds fewer than size bytes, a new
-// buffer at least twice as big, so it seldom grows.
+// buffer at least twice as big where the device allows it, so it seldom
+// grows.
 func (r *webgpu2D) grow(b *wgpu.Buffer, size int, usage wgpu.Usage) *wgpu.Buffer {
 	size = max(size, 4096)
 	if b != nil && b.Size >= size {
 		return b
 	}
 	if b != nil {
-		size = max(size, 2*b.Size)
+		size = max(size, min(2*b.Size, maxBuffer))
 		b.Release()
 	}
-	return r.dev.CreateBuffer(align(size, 256), usage)
+	return r.dev.CreateBuffer(align(size, bufferAlign), usage)
 }
+
+// bufferAlign is what lists start and buffers end on, in bytes.
+const bufferAlign = 256
 
 func align(n, to int) int { return (n + to - 1) / to * to }
 
@@ -593,7 +608,7 @@ func align(n, to int) int { return (n + to - 1) / to * to }
 // pass in itself.
 func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2D, into *render.Texture) {
 	c := s.list
-	vbytes, ibytes := len(c.Vertices)*int(unsafe.Sizeof(draw.Vertex{})), len(c.Indices)*4
+	vbytes, ibytes := s.part.vertexBytes(), s.part.indexBytes()
 	if !s.written {
 		r.dev.WriteBuffer(r.vertices, s.vertices, unsafe.Pointer(&c.Vertices[0]), vbytes)
 		r.dev.WriteBuffer(r.indices, s.indices, unsafe.Pointer(&c.Indices[0]), ibytes)
@@ -604,7 +619,7 @@ func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2
 	lightBound := false
 	var current *wgpu.RenderPipeline
 	var bound *wgpu.BindGroup
-	for n, b := range c.Batches {
+	for n, b := range s.part.batches {
 		if b.Count == 0 || (into != nil && (b.Image() == into || b.Mask == into)) {
 			continue
 		}
