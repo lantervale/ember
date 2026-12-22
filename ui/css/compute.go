@@ -2117,7 +2117,7 @@ func field[T any](get func(*computed.Computed) *T, set func(x *ctx, v []Componen
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+	p := describedKeyword(get, m).prop()
 	p.anim.text = keywordText(get, m)
 	return p
 }
