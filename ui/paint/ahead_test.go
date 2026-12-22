@@ -1,9 +1,11 @@
 package paint //nolint:testpackage // white-box: builds box trees by hand and reads the painter's own state
 
 import (
+	"image"
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
@@ -71,4 +73,44 @@ func TestAViewportsScrollIsOnWholeDevicePixelsAnElementsAsItIs(t *testing.T) {
 	assert.Equal(t, geom.V2(0, 10.3), p.scrollOf(el), "an element scrolls as it is")
 	p.scale = 0
 	assert.Equal(t, geom.V2(0, 10.3), p.scrollOf(port), "nothing known of the pixels, nothing snapped")
+}
+
+// tiledPage is scrolledPage, its body given a picture repeating from the
+// page's top-left as the canvas's, as WPT's background-root tests give it.
+func tiledPage() *box.Tree {
+	tr, _ := scrolledPage(0, func(s *style.Computed) {
+		stacked(s, style.BackgroundLayer{Image: style.Image{Source: "tile"}, Position: style.TopLeft})
+	})
+
+	return tr
+}
+
+// tilesShowing are r's pictures showing in any part of window, where their
+// clips let them.
+func tilesShowing(r *recorder, window geom.Rect) []op {
+	var out []op
+	for _, o := range r.of("image") {
+		if shows(intersect(o.Rect, o.Clip), window) {
+			out = append(out, o)
+		}
+	}
+
+	return out
+}
+
+func TestACanvasPictureInThePaintAheadIsTiledInTheWindowAsAPaintOfTheWindowIs(t *testing.T) {
+	tile := twod.NewTexture(image.NewRGBA(image.Rect(0, 0, 8, 8)))
+	images := Images(func(string) *twod.Texture { return tile })
+	window := geom.Rect{W: 400, H: 300}
+
+	whole := newRecorder()
+	Paint(whole, tiledPage(), Viewport(window), images)
+	ahead := newRecorder()
+	frame := Frame{Ahead: geom.V2(400, 300)}
+	Paint(ahead, tiledPage(), Viewport(window), Each(&frame), images)
+
+	require.Greater(t, len(whole.of("image")), 1000, "the window alone is tiled one copy at a time")
+	assert.Equal(t, tilesShowing(whole, window), tilesShowing(ahead, window),
+		"the paint ahead draws in the window the tiles a paint of the window draws, the same triangles")
+	assert.Greater(t, len(ahead.of("image")), len(whole.of("image")), "and reaches past it")
 }

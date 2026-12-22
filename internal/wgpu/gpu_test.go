@@ -172,6 +172,7 @@ func TestTimedPassesReportHowLongTheGPUTook(t *testing.T) {
 	timers := d.NewTimers()
 	timers.On = true
 	got := map[string]time.Duration{}
+	var copied []int
 	for range 3 * timerFrames {
 		timers.Frame(func(s SpanTime) { got[s.Name] = s.Took() })
 		e := d.CreateEncoder()
@@ -182,10 +183,13 @@ func TestTimedPassesReportHowLongTheGPUTook(t *testing.T) {
 			p.Draw(3, 0)
 			p.End()
 		}
-		timers.Resolve(e)
+		copied = append(copied, timers.Resolve(e))
 		e.Submit()
 		timers.Submitted()
 		d.Poll()
+	}
+	if copied[0] != 0 || copied[1] != 2 || copied[2] != 2 {
+		t.Fatalf("a frame's stamps are copied by the next frame's commands, once its passes have ended (#863): %v", copied)
 	}
 	if took, ok := got["triangle"]; !ok || took <= 0 || took > time.Second {
 		t.Fatalf("the pass's time comes back a few frames later: %v", got)

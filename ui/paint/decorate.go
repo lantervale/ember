@@ -2359,16 +2359,24 @@ func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *style.Computed, op
 				_, n := utf8.DecodeRuneInString(text[k:])
 				i, after = k+n, gap
 			}
-			oi, ctx := p.between(o, r.Text, at, at+i)
+			if len(r.Text) > longText && chunkEnd(r.Text, at) < at+i {
+				i, after = chunkEnd(r.Text, at)-at, 0
+			}
+			oi, ctx := p.betweenIn(o, r.Text, at, at+i)
 			pc := piece{text[:i], oi, p.advance(st, r.Font, text[:i], oi, ctx) + after, after}
 			pieces = append(pieces, pc)
 			width += pc.w
 			at += i
 		}
 	}
+	long := len(shown) > longText
+	left, right := p.across(st, st.Font)
 	x := at.X + width
 	for _, pc := range pieces {
 		x -= pc.w
+		if long && (x >= right || x+pc.w <= left) {
+			continue
+		}
 		p.s.Text(geom.V2(x+pc.gap, at.Y), pc.text, pc.opts...)
 	}
 }
@@ -2434,31 +2442,77 @@ func withFeatures(opts []twod.TextOption, f style.Font) []twod.TextOption {
 // wordsIn is words in font f, a part of st's text small capitals cut, and
 // returns where the text after it starts.
 func (p *painter) wordsIn(at geom.Vec2, text string, st *style.Computed, f style.Font, opts []twod.TextOption) float32 {
-	gap := st.WordGap()
-	if gap == 0 {
-		o, ctx := p.between(opts, text, 0, len(text))
-		p.s.Text(at, text, o...)
-		return at.X + p.advance(st, f, text, o, ctx)
+	if st.WordGap() == 0 {
+		return at.X + p.stretch(at, text, 0, len(text), st, f, opts)
 	}
-	for from := 0; from < len(text); {
-		rest := text[from:]
+	if len(text) > longText {
+		return at.X + p.longWords(at, text, st, f, opts)
+	}
+
+	return at.X + p.spacedWords(at, text, 0, len(text), st, f, opts)
+}
+
+// spacedWords draws text[from:to] word by word, st's word gap after each
+// separator, and returns how far it takes the text after it.
+func (p *painter) spacedWords(
+	at geom.Vec2,
+	text string,
+	from, to int,
+	st *style.Computed,
+	f style.Font,
+	opts []twod.TextOption,
+) float32 {
+	start := at.X
+	for from < to {
+		rest := text[from:to]
 		i := strings.IndexFunc(rest, style.WordSeparator)
 		if i < 0 {
-			o, ctx := p.between(opts, text, from, len(text))
-			p.s.Text(at, rest, o...)
-			return at.X + p.advance(st, f, rest, o, ctx)
+			at.X += p.stretch(at, text, from, to, st, f, opts)
+			break
 		}
 		if i > 0 {
-			o, ctx := p.between(opts, text, from, from+i)
-			p.s.Text(at, rest[:i], o...)
-			at.X += p.advance(st, f, rest[:i], o, ctx)
+			at.X += p.stretch(at, text, from, from+i, st, f, opts)
 		}
+
 		_, n := utf8.DecodeRuneInString(rest[i:])
-		o, ctx := p.between(opts, text, from+i, from+i+n)
-		at.X += p.advance(st, f, rest[i:i+n], o, ctx) + gap
+		o, ctx := p.betweenIn(opts, text, from+i, from+i+n)
+		at.X += p.advance(st, f, rest[i:i+n], o, ctx) + st.WordGap()
 		from += i + n
 	}
-	return at.X
+
+	return at.X - start
+}
+
+// betweenIn is between, but for a part of a long text: only the text near it
+// is read (chunkShaping).
+func (p *painter) betweenIn(opts []twod.TextOption, text string, a, b int) ([]twod.TextOption, shaping) {
+	if len(text) <= longText {
+		return p.between(opts, text, a, b)
+	}
+
+	sh := p.chunkShaping(text, a, b, 0, len(text))
+
+	return sh.with(opts), sh
+}
+
+// stretch draws text[from:to], shaped with the text round it, and returns
+// how far it takes the text after it.
+func (p *painter) stretch(
+	at geom.Vec2,
+	text string,
+	from, to int,
+	st *style.Computed,
+	f style.Font,
+	opts []twod.TextOption,
+) float32 {
+	if len(text) > longText {
+		return p.longStretch(at, text, from, to, st, f, opts)
+	}
+
+	o, ctx := p.between(opts, text, from, to)
+	p.s.Text(at, text[from:to], o...)
+
+	return p.advance(st, f, text[from:to], o, ctx)
 }
 
 // shaping is the text round a part of a fragment drawn: before and
@@ -2498,7 +2552,12 @@ func (p *painter) advance(st *style.Computed, f style.Font, s string, opts []two
 	case joins && ctx != shaping{}:
 		w = cf.AdvanceIn(f, s, ctx.before, ctx.after)
 	}
-	return w + st.LetterGap()*float32(textshape.LetterSpaced(ctx.before+ctx.lead, s))
+	gap := st.LetterGap()
+	if gap == 0 {
+		return w
+	}
+
+	return w + gap*float32(textshape.LetterSpaced(ctx.before+ctx.lead, s))
 }
 
 // selectionColors are the ::selection of the element st styles: its
