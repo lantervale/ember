@@ -16,9 +16,9 @@ func styledPart(bg color.Color, set func(*style.Computed)) *style.Computed {
 	s := style.Initial()
 	s.Background, s.Visible = bg, true
 	if set != nil {
-		set(&s)
+		set(s)
 	}
-	return &s
+	return s
 }
 
 func TestAControlOfAppearanceNoneDrawsNoMark(t *testing.T) {

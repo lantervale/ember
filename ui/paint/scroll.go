@@ -57,6 +57,11 @@ type Bars struct {
 	// thumbs drawn in it, the gutters filled with Track.
 	Thumb *color.Color
 	Track color.Color
+	// look is Chrome's classic look a bar in a gutter takes with no
+	// scrollbar-color, nil for ui's own; vActive and hActive its thumbs
+	// under the pointer or pressed.
+	look             *barLook
+	vActive, hActive bool
 }
 
 // Clamp is off kept within what the bars scroll.
@@ -94,6 +99,9 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 	l.H = !st.ScrollbarNone && (o.Width == style.Scroll || o.Width == style.OverflowAuto && b.Content.X > view.W)
 	if st.Scrollbar != nil && !l.Overlay {
 		return l.styled(b, st)
+	}
+	if !l.Overlay && !st.ScrollbarColored && (b.Scrollbar.X > 0 || b.Scrollbar.Y > 0) {
+		return l.classic(b, st)
 	}
 	if st.ScrollbarColored {
 		l.Thumb, l.Track = &st.ScrollbarThumb, st.ScrollbarTrack
@@ -415,6 +423,10 @@ func (p *painter) part(st *style.Computed, r geom.Rect, alpha float32) {
 }
 
 func (l Bars) paint(s Surface, alpha float32) {
+	if l.look != nil {
+		l.paintClassic(s, alpha)
+		return
+	}
 	ink := thumbColor
 	if l.Thumb != nil {
 		ink = *l.Thumb
@@ -447,7 +459,7 @@ func (l Bars) paint(s Surface, alpha float32) {
 // Over reports whether p is on a bar showing: a styled one's whole bar,
 // ui's own track.
 func (l Bars) Over(p geom.Vec2) bool {
-	if l.Parts != nil {
+	if l.Parts != nil || l.look != nil {
 		return l.V && l.VBar.Contains(p) || l.H && l.HBar.Contains(p)
 	}
 	return l.V && l.VTrack.Contains(p) || l.H && l.HTrack.Contains(p)
@@ -457,7 +469,7 @@ func (l Bars) Over(p geom.Vec2) bool {
 // button, the thumb, the track before or after it, or the bar off them;
 // none off the bars, and on ui's own bars, which no part styles.
 func (l Bars) PartAt(p geom.Vec2) style.BarPart {
-	if l.Parts == nil {
+	if l.Parts == nil && l.look == nil {
 		return style.NoBarPart
 	}
 	part := func(track, thumb geom.Rect, buttons [4]geom.Rect, vertical bool) style.BarPart {

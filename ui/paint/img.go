@@ -110,10 +110,10 @@ func withoutViewBox(st *style.Computed) *style.Computed {
 	if st.ObjectViewBox.Kind == style.ViewBoxNone {
 		return st
 	}
-	plain := *st
-	plain.ObjectViewBox = style.ObjectViewBox{}
+	plain := st.Clone()
+	plain.OwnRare().ObjectViewBox = style.ObjectViewBox{}
 
-	return &plain
+	return plain
 }
 
 // objectFit is where a picture of natural size goes in box by fit, placed

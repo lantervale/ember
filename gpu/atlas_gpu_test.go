@@ -70,6 +70,61 @@ func TestGlyphsDrawnBeforeTheAtlasGrowsInTheSameFrameStayRight(t *testing.T) {
 	}
 }
 
+// A glyph drawn for the first time goes up as its rectangle of the
+// atlas, into the texture the GPU holds, which stays the same one.
+func TestANewGlyphIsUploadedAsItsRectangleOfTheAtlas(t *testing.T) {
+	d := device(t)
+	r := &webgpu2D{}
+	if err := r.init(d); err != nil {
+		t.Fatal(err)
+	}
+	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
+	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
+	win.Add(twod.NewCamera(twod.At(100, 50)))
+	layer := twod.NewLayer(0).Add(twod.NewText("A", twod.FontSize(23), twod.At(20, 30), twod.Z(0)))
+	win.Add(layer)
+	w.AddEntities(win)
+	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
+	frame := func() *image.RGBA {
+		w.RunFrames(1)
+		r.window(w, win, target, d.NewTimers(), draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
+		if err := wgpu.TakeError(); err != nil {
+			t.Fatal(err)
+		}
+		img, err := d.Read(target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return img
+	}
+	frame()
+	before := map[*wgpu.Texture]bool{}
+	for _, c := range r.atlases.live {
+		before[c.gpu] = true
+	}
+	if len(before) == 0 {
+		t.Fatal("the A's atlas is on the GPU")
+	}
+	layer.Add(twod.NewText("\u0416", twod.FontSize(23), twod.At(120, 30), twod.Z(1)))
+	img := frame()
+	lit := 0
+	for y := 20; y < 60; y++ {
+		for x := 110; x < 150; x++ {
+			if img.RGBAAt(x, y).R > 0 {
+				lit++
+			}
+		}
+	}
+	if lit == 0 {
+		t.Fatal("the new glyph shows")
+	}
+	for _, c := range r.atlases.live {
+		if !before[c.gpu] {
+			t.Fatal("the atlas was patched, not made again")
+		}
+	}
+}
+
 func TestAHugeFontsAtlasIsATextureTheDeviceTakes(t *testing.T) {
 	d := device(t)
 	r := &webgpu2D{}

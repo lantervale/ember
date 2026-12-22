@@ -46,10 +46,14 @@ if [ -z "$want" ] || [ "$got" != "$want" ]; then
 	exit 1
 fi
 mkdir -p "$tmp/x"
+# Windows has no unzip, but its own tar (bsdtar) reads zips, where the GNU
+# tar that Git puts before it in PATH does not.
+windows_tar="${SYSTEMROOT:-}/System32/tar.exe"
 if command -v unzip >/dev/null 2>&1; then
 	unzip -q -o "$tmp/chrome.zip" -d "$tmp/x"
+elif [ -x "$windows_tar" ]; then
+	"$windows_tar" -xf "$tmp/chrome.zip" -C "$tmp/x"
 else
-	# Windows has no unzip, but its tar (bsdtar) reads zips.
 	tar -xf "$tmp/chrome.zip" -C "$tmp/x"
 fi
 if [ ! -d "$tmp/x/chrome-$platform" ]; then

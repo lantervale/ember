@@ -10,7 +10,7 @@ import (
 
 func TestGridLinesResolveNamesAsTheSpecCountsThem(t *testing.T) {
 	px := style.Track{Min: style.Px(40), Max: style.Px(40)}
-	st := &style.Computed{}
+	st := style.Blank()
 	st.Columns = []style.TrackRepeat{
 		{Count: 1, Tracks: []style.Track{px}, Before: []string{"a"}},
 		{Count: 3, Tracks: []style.Track{px}, Names: [][]string{{"col"}, {"gap"}}},

@@ -74,7 +74,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `:lang(en)` | the `lang` attribute of the element or of the nearest one above it, else the Document's language (`ui.Language(tag)`, `doc.SetLanguage`, a page's Content-Language): that range or it followed by a hyphen, whatever the case. As in Chrome, one identifier only, no list and no string, both tags well formed, and a `*` matches nothing |
 | `:first-child`, `:last-child`, `:only-child`, `:nth-child()`, `:nth-last-child()`, `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type()`, `:nth-last-of-type()`, `:root`, `:empty` | structure; `:empty` is an element with no element in it and no text but empty text (a space is text, as in Chrome) |
 | `:not()`, `:is()`, `:where()` | a list of selectors: `:is()` and `:not()` weigh as their most specific one, `:where()` nothing; a selector `:is()` or `:where()` cannot read is left out of its list, as in Chrome |
-| `:has()` | relative selectors from the element: `.card:has(img)`, `li:has(> a)`, `h2:has(+ p)`, `:has(~ .x)`, weighing as their most specific one. As in Chrome, a `:has()` in another, a pseudo-element or an empty one drops the rule; a change below or after an element restyles it where its `:has()` reads what changed (decision [0113](../99-decisions/0113-has-flags-its-anchors-before-the-cascade.md)) |
+| `:has()` | relative selectors from the element: `.card:has(img)`, `li:has(> a)`, `h2:has(+ p)`, `:has(~ .x)`, weighing as their most specific one. As in Chrome, a `:has()` in another, a pseudo-element or an empty one drops the rule; a change below or after an element restyles it where its `:has()` reads what changed (decision [0113](../99-decisions/0113-has-flags-its-anchors-before-the-cascade.md)), and a `:has()` above the subject (`.card:has(:hover) .label`) restyles its subjects alone, not the whole subtree (decision [0290](../99-decisions/0290-a-has-above-the-subject-restyles-its-subjects.md)) |
 | `&`, `:scope` | in a nested rule, the rule it stands in, weighing as `:is()` of its list ([nesting](#nesting-and-scope)); `:scope` is an `@scope`'s root, weighing as a class, and the root element elsewhere, as `&` outside any rule |
 | `:link`, `:any-link`, `:visited` | an element with an `href`; nothing is visited, ui keeping no history, so a `:visited` rule is kept and matches nothing |
 | `::before`, `::after`, `::marker`, `::first-line`, `::first-letter`, `::placeholder`, `::selection`, `::backdrop` | pseudo-elements, last in their selector: `li:nth-child(2)::before`, `a:hover::after` ([below](#pseudo-elements)) |
@@ -370,6 +370,8 @@ Limits are in [What is missing](10-missing.md): a positioned box beside the line
 ## Scrolling
 
 A box whose `overflow` is `auto` or `scroll` shows a scrollbar in a gutter of 15 points beside its content, kept always for `scroll` and once the content overflows for `auto`; `scrollbar-width: none` scrolls with no bar and no gutter, and `thin` asks for the system's bars, as `scrollbar-color` does (below).
+
+With `scrollbar-color` left `auto`, the bar is drawn as Chrome draws its classic bars: a light track with a line along each side, and a round gray thumb that darkens under the pointer and while pressed. An element whose `color-scheme` makes it dark has them in Chrome's dark colours; kit's scrolling boxes declare `color-scheme: dark` for its dark screens ([decision 0291](../99-decisions/0291-classic-bars-are-drawn-as-chromes.md)).
 
 - `scrollbar-gutter: stable` keeps the vertical bar's gutter whenever the box clips (`hidden` too), whether its content overflows or not, and `stable both-edges` keeps one as wide at the inline start as well, a textarea's text standing between the two; no bar stands in the start gutter, nor in a stable one while the content fits, so what overflows into them shows, as in Chrome.
 - Sideways, such a box scrolls as Chrome's: as far as its content passes the padding box less the bar that stands, a right-to-left one starting scrolled by its empty gutters ([decision 0198](../99-decisions/0198-scrollbar-parts-take-the-pointers-states-and-gutters-scroll-as-chromes.md)).
@@ -1035,7 +1037,7 @@ Decision [0086](../99-decisions/0086-media-queries-are-answered-for-the-document
 @media (max-width: 600px) { .side { width: auto; } }
 ```
 
-An `@media` rule applies while its query holds for the Document's viewport: the size the Document is laid out in, in its own pixels, so a window 1000 points wide under a `Zoom` of 2 is 500 wide. The rules follow a resize; a resize that crosses no query's boundary restyles nothing.
+An `@media` rule applies while its query holds for the Document's viewport: the size the Document is laid out in, in its own pixels, so a window 1000 points wide under a `Zoom` of 2 is 500 wide. The rules follow a resize: one that crosses a query's boundary restyles the elements the rules it turns on or off can match, as a sheet added does (the whole Document where such a rule reaches beyond its keys: a selector without an id, a class or a tag, an `@container` or `@scope` rule), and one that crosses none restyles nothing.
 
 | Media queries | |
 |---|---|
@@ -1209,6 +1211,7 @@ reset.Remove()
 |---|---|
 | `doc.AddSheet(text, opts…)` | a sheet after the Document's others, read as `ui.CSS` reads one: `ui.From(address)`, `ui.Media(query)` |
 | `doc.InsertSheet(before, text, opts…)` | the same before the sheet `before`, which then wins where both say the same; after them all for nil |
+| `ui.PrepareSheet(text, opts…)`, `doc.AddPrepared(p)`, `doc.InsertPrepared(before, p)`, `ui.CSSPrepared(p)` | a sheet read ahead, on any goroutine, where its text arrives (`ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does), and taken at the frame as AddSheet, InsertSheet and `ui.CSS` take a text, parsing nothing there; a Document whose setting differs reads it again. A text read lately by any Document is not parsed again: the parsed sheets are kept, `ui.DefaultKeptSheets` (16 MB) of text at most or what `ui.KeepParsedSheets(bytes)` says (0 keeps none), the least recently read leaving first (decision [0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)) |
 | `doc.StyleSheets()` | the Document's sheets in cascade order, those of `ui.Stylesheet`, `ui.CSS` and `kit.Theme()` first |
 | `sheet.Replace(text)`, `sheet.Text()` | another text for the sheet, read as the first was; its text |
 | `sheet.Remove()` | out of the Document, which looks as it did without it |

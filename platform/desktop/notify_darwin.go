@@ -16,6 +16,20 @@ enum { emberNotifyUnknown, emberNotifyAllowed, emberNotifyDenied, emberNotifyUna
 static int emberNotifyAnswer;
 static NSMutableArray<NSString *> *emberNotifyClicks;
 
+extern void emberWakeLoop(void);
+
+// emberNotifyClicked notes a click on the notification of id and wakes
+// the loop to take it: the system calls it on a thread of its own.
+static void emberNotifyClicked(NSString *id) {
+	if (!emberNotifyClicks) {
+		emberNotifyClicks = [[NSMutableArray alloc] init];
+	}
+	@synchronized(emberNotifyClicks) {
+		[emberNotifyClicks addObject:id ? id : @""];
+	}
+	emberWakeLoop();
+}
+
 // EmberNotifyDelegate shows the program's notifications while it is in
 // front too, and notes the clicks on them, which the system calls on a
 // thread of its own.
@@ -34,9 +48,7 @@ static NSMutableArray<NSString *> *emberNotifyClicks;
 	withCompletionHandler:(void (^)(void))done {
 	if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier]) {
 		NSString *id = response.notification.request.content.userInfo[@"ember-id"];
-		@synchronized(emberNotifyClicks) {
-			[emberNotifyClicks addObject:id ? id : @""];
-		}
+		emberNotifyClicked(id);
 	}
 	done();
 }
@@ -150,6 +162,13 @@ static char *emberNotifyTakeClick(void) {
 }
 
 // The C side ends here.
+// emberFeignClick clicks the notification of id as the system does, for
+// a test.
+static void emberFeignClick(const char *id) {
+	@autoreleasepool {
+		emberNotifyClicked([NSString stringWithUTF8String:id]);
+	}
+}
 */
 import "C"
 
@@ -181,6 +200,14 @@ func (darwinNotifications) post(note platform.Notification) {
 
 func (darwinNotifications) answer() platform.NotifyPermission {
 	return platform.NotifyPermission(C.emberNotifyGet())
+}
+
+// feignClick clicks the notification of id as the system does, on a
+// thread of its own.
+func feignClick(id string) {
+	text := C.CString(id)
+	C.emberFeignClick(text)
+	C.free(unsafe.Pointer(text))
 }
 
 func (darwinNotifications) takeClicks() []string {

@@ -1,6 +1,6 @@
 # 0283. A page replays round an element whose painted values move
 
-- Status: Accepted
+- Status: Superseded by [0286](0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md)
 - Date: 2026-12-15
 - Area: rendering
 - Owner: engine
