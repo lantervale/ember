@@ -114,6 +114,9 @@ type interaction struct {
 	// scrollers are the scroll containers' snaps, glides and wheel
 	// gestures (snap.go).
 	scrollers map[*Node]*scrollerState
+	// moved are the elements whose content was scrolled, in the order it
+	// first was (Scrolled).
+	moved []*Node
 	// scrolled is set when input moved a scroll offset since the last
 	// layout, so the boxes\' rects are copied again.
 	scrolled bool
@@ -298,6 +301,48 @@ func (d *Document) SetScroll(n *Node, off geom.Vec2) {
 	d.scrollNode(n, off, false)
 }
 
+// Scrolled lists the elements of the Document whose content was scrolled
+// since it was made, whatever scrolled it, in the order each first was:
+// one back where it began is still listed, and every other is where its
+// layout put it. The viewport is the root element (HTML). A program that
+// follows every scroll compares Scroll of these alone.
+func (d *Document) Scrolled() []*Node {
+	d.forgetMoved()
+	return slices.Clone(d.moved)
+}
+
+// noteMoved adds n to what Scrolled lists.
+func (d *Document) noteMoved(n *Node) {
+	data := dom.Data(n)
+	if data.Moved {
+		return
+	}
+	data.Moved = true
+	d.moved = append(d.moved, n)
+}
+
+// forgetMoved lets go of those that left the Document.
+func (d *Document) forgetMoved() {
+	d.moved = slices.DeleteFunc(d.moved, func(n *Node) bool {
+		gone := !d.inDocument(n)
+		if gone {
+			dom.Data(n).Moved = false
+		}
+		return gone
+	})
+}
+
+// ScrollUnderWay reports whether a scroll of n's content is not over: a
+// glide on its way, a trackpad's gesture not settled yet, or a press that
+// holds its scrollbar, still or not.
+func (d *Document) ScrollUnderWay(n *Node) bool {
+	if d.dragging == n || d.trackHeld != nil && d.trackHeld.node == n {
+		return n != nil
+	}
+	s := d.scrollers[n]
+	return s != nil && (s.wheeling || s.glide != nil)
+}
+
 // ScrollBy scrolls n's content by by, as the DOM's scrollBy: a snap
 // container lands on the snap position ahead nearest where by takes it,
 // stopping at a scroll-snap-stop: always on the way. It glides as
@@ -319,6 +364,7 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 	}
 	if b == nil {
 		dom.Data(n).Scroll = off
+		d.noteMoved(n)
 		d.scrolled = true
 		return
 	}
@@ -2195,7 +2241,7 @@ func (d *Document) reveal(n *Node, start bool) {
 	m := b.Style.Snap.Margin
 	for _, s := range scrollContainers(b.Parent) {
 		bars := paint.BarsOf(s, origin(s))
-		r, v := b.Rect(), bars.View
+		r, v := b.Rect(), portOf(s, bars)
 		r = geom.Rect{X: r.X - m.Left.At(0), Y: r.Y - m.Top.At(0), W: r.W + m.Left.At(0) + m.Right.At(0),
 			H: r.H + m.Top.At(0) + m.Bottom.At(0)}
 		if st := snapStyle(s); st != nil {
@@ -2303,6 +2349,7 @@ func (d *Document) scrolling(n *Node) *paint.Scrolling {
 func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
 	dom.Data(b.Node).Scroll = off
 	b.Scroll = off
+	d.noteMoved(b.Node)
 	d.scrolled = true
 }
 

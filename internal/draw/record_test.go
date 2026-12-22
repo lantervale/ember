@@ -48,6 +48,9 @@ func TestAReplayDrawsExactlyWhatWasRecorded(t *testing.T) {
 	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
 	require.True(t, c.Replay(&r))
 	c.Rect(geom.Rect{X: 300, W: 4, H: 4}, color.White)
+	require.Len(t, c.Refs, 1, "the page is drawn by reference")
+	require.Len(t, c.Vertices, 8, "nothing of it is copied")
+	c.Inline()
 	assert.Equal(t, want.Vertices, c.Vertices)
 	assert.Equal(t, want.Indices, c.Indices)
 	assert.Equal(t, want.Batches, c.Batches, "the same batches, merged the same way")
@@ -155,21 +158,12 @@ func TestARecordingStartingInsideAnOpenBatchReplaysItsOwnPart(t *testing.T) {
 	var d List
 	d.Rect(geom.Rect{W: 4, H: 4}, color.White)
 	require.True(t, d.Replay(&r))
+	d.Inline()
 	assert.Equal(t, c.Vertices, d.Vertices)
 	assert.Equal(t, c.Batches, d.Batches, "merged back into the open batch")
 }
 
-func TestAReplayAtItsOwnBaseCopiesItsIndicesAsTheyAre(t *testing.T) {
-	var r Recording
-	want := framed(picture(), &r)
-	var c List
-	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
-	require.Equal(t, r.base, uint32(len(c.Vertices)), "the vertex the page was recorded at")
-	require.True(t, c.Replay(&r))
-	assert.Equal(t, want.Indices[6:len(want.Indices)-6], c.Indices[6:], "the page's indices, verbatim")
-}
-
-func TestAReplayElsewhereMovesItsIndices(t *testing.T) {
+func TestAnInlinedReplayMovesItsIndicesAfterWhatWasDrawnFirst(t *testing.T) {
 	img := picture()
 	var r Recording
 	framed(img, &r)
@@ -182,8 +176,8 @@ func TestAReplayElsewhereMovesItsIndices(t *testing.T) {
 	var c List
 	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
 	c.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
-	require.NotEqual(t, r.base, uint32(len(c.Vertices)))
 	require.True(t, c.Replay(&r))
+	c.Inline()
 	assert.Equal(t, want.Indices, c.Indices, "every index moved by the four vertices drawn first")
 	assert.Equal(t, want.Vertices, c.Vertices)
 	assert.Equal(t, want.Batches, c.Batches)
@@ -211,7 +205,6 @@ func BenchmarkReplay(b *testing.B) {
 			b.Fatal("refused")
 		}
 	}
-	b.ReportMetric(float64(len(c.Indices)), "indices")
 }
 
 // gapped draws a page whose middle part, the button, is a gap: a live
@@ -256,6 +249,8 @@ func TestARecordingAroundAGapReplaysWithTheGapDrawnAgain(t *testing.T) {
 	}))
 	c.Rect(geom.Rect{X: 300, W: 4, H: 4}, color.White)
 	assert.Equal(t, 1, filled)
+	require.Len(t, c.Refs, 2, "both parts drawn by reference")
+	c.Inline()
 	assert.Equal(t, want.Vertices, c.Vertices)
 	assert.Equal(t, want.Indices, c.Indices)
 	assert.Equal(t, want.Batches, c.Batches, "the gap's batches between the parts', merged as drawn")
@@ -280,4 +275,5 @@ func TestAGapLeavingAnotherStateTakesTheReplayBack(t *testing.T) {
 	assert.Equal(t, before.vertices, len(c.Vertices))
 	assert.Equal(t, before.indices, len(c.Indices))
 	assert.Equal(t, []Batch{open}, c.Batches, "nothing of the replay stays")
+	assert.Empty(t, c.Refs)
 }

@@ -15,7 +15,8 @@ import (
 )
 
 // timerFrames is how many frames a timer's stamps wait before they are
-// read, so reading them never stalls the GPU.
+// read, so reading them never stalls the GPU: copied by the next frame's
+// commands, read timerFrames frames after their own.
 const timerFrames = 4
 
 // FrameSpan is the name Frame reports the frame's whole GPU time under,
@@ -26,9 +27,16 @@ const FrameSpan = "frame"
 const timerSpans = 64
 
 // Timers measure how long the GPU takes over passes, by the timestamps it
-// writes as each begins and ends, read back timerFrames frames later. A
-// device without timestamp queries times nothing. Passes are only timed
-// while On.
+// writes as each begins and ends, copied out by the next frame's commands
+// and read back timerFrames frames later. A device without timestamp
+// queries times nothing. Passes are only timed while On.
+//
+// The copy waits for the next frame because a pass's end stamp is written
+// when its last stage finishes on the GPU, which on a tiled GPU (an Apple
+// M4) can be after a copy encoded behind it in the same submission has
+// run: the copy then took the slot's stale end, of timerFrames frames
+// before, and the pass was dropped (#863). The next submission begins
+// once this one's commands are complete.
 type Timers struct {
 	On     bool
 	d      *Device
@@ -129,27 +137,38 @@ func (t *Timers) Span(name string) Span {
 	return Span{set: s.set, begin: 2 * (len(s.names) - 1)}
 }
 
-// Resolve has e copy this frame's stamps where Submitted reads them from.
-func (t *Timers) Resolve(e *Encoder) {
-	s := &t.slots[t.slot]
+// Resolve has e copy the last frame's stamps, every pass of it ended,
+// where Submitted reads them from, and gives how many passes it copies:
+// none on a first frame, or while that frame's slot still waits for an
+// older reading.
+func (t *Timers) Resolve(e *Encoder) int {
+	s := t.last()
 	if len(s.names) == 0 || s.pending {
-		return
+		return 0
 	}
 	n := 2 * len(s.names)
 	C.e_wgpuCommandEncoderResolveQuerySet(e.h, s.set, 0, C.uint32_t(n), s.resolve.h, 0)
 	C.e_wgpuCommandEncoderCopyBufferToBuffer(e.h, s.resolve.h, 0, s.read.h, 0, C.uint64_t(8*n))
+
+	return len(s.names)
 }
 
-// Submitted starts reading this frame's stamps back, once its commands
-// are submitted; Frame takes them timerFrames frames later.
+// Submitted starts reading the last frame's stamps back, once this
+// frame's commands, which copy them, are submitted; Frame takes them
+// timerFrames frames after their own.
 func (t *Timers) Submitted() {
-	s := &t.slots[t.slot]
+	s := t.last()
 	if len(s.names) == 0 || s.pending {
 		return
 	}
 	*s.wait = C.ember_wait{}
 	C.ember_map_read(s.read.h, C.size_t(16*len(s.names)), s.wait)
 	s.pending = true
+}
+
+// last is the slot of the frame before this one.
+func (t *Timers) last() *timerSlot {
+	return &t.slots[(t.slot+timerFrames-1)%timerFrames]
 }
 
 // Release lets the timers' query sets and buffers go, for timers that

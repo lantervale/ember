@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"testing"
 
@@ -42,9 +41,9 @@ func replaysRound(w *world.World) int {
 // drawing is what win shows this frame: its front list's vertices, then
 // each pass's.
 func drawing(w *world.World, win *platform.Window) [][]draw.Vertex {
-	all := [][]draw.Vertex{slices.Clone(draw.FrontFor(w, win).Vertices)}
+	all := [][]draw.Vertex{draw.FrontFor(w, win).Flat().Vertices}
 	for _, p := range draw.PassesFor(w, win) {
-		all = append(all, slices.Clone(p.List.Vertices))
+		all = append(all, p.List.Flat().Vertices)
 	}
 	return all
 }

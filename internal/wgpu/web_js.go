@@ -694,7 +694,7 @@ func (t *Timers) Frame(_ func(SpanTime)) {}
 
 func (t *Timers) Span(_ string) Span { return Span{} }
 
-func (t *Timers) Resolve(_ *Encoder) {}
+func (t *Timers) Resolve(_ *Encoder) int { return 0 }
 
 func (t *Timers) Submitted() {}
 
