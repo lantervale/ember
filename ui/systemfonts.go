@@ -1,9 +1,9 @@
 package ui
 
 import (
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/media"
 )
 
 // SystemFonts lets font-family name the fonts installed on the machine,
@@ -56,10 +56,17 @@ func (d *Document) landFonts() {
 // has them: the face's x-height and capital height, half an em and the
 // ascent where it says none, the advance of its zero and of its 水, half
 // an em and an em where it has no such glyph, and its normal line.
-func (d *Document) fontUnits(f style.Font) css.FontUnits {
+func (d *Document) fontUnits(f style.Font) media.FontUnits {
 	m := d.fonts.Metrics(f)
-	u := css.FontUnits{Ex: m.XHeight, Ch: f.Size / 2, Cap: m.CapHeight, Ic: f.Size, Line: m.Ascent + m.Descent + m.LineGap,
-		Ascent: m.Ascent, Descent: m.Descent}
+	u := media.FontUnits{
+		Ex:      m.XHeight,
+		Ch:      f.Size / 2,
+		Cap:     m.CapHeight,
+		Ic:      f.Size,
+		Line:    m.Ascent + m.Descent + m.LineGap,
+		Ascent:  m.Ascent,
+		Descent: m.Descent,
+	}
 	if u.Ex <= 0 {
 		u.Ex = f.Size / 2
 	}

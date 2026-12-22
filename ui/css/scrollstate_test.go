@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/media"
 )
 
 func TestScrollStateQueriesAnswerTheContainersState(t *testing.T) {
@@ -40,8 +41,8 @@ p { width: 1px; }
 			}
 		}
 	}
-	state := map[*dom.Node]ScrollState{sticky: {Stuck: SideTop}, scroller: {Scrollable: SideRight}}
-	of := func(n *dom.Node) ScrollState { return state[n] }
+	state := map[*dom.Node]media.ScrollState{sticky: {Stuck: media.SideTop}, scroller: {Scrollable: media.SideRight}}
+	of := func(n *dom.Node) media.ScrollState { return state[n] }
 	if !tr.RequeryScroll(of) {
 		t.Fatal("a stuck box and a scrolled one change what the rules answer")
 	}
@@ -50,7 +51,7 @@ p { width: 1px; }
 	if tr.RequeryScroll(of) {
 		t.Error("the same state changes nothing")
 	}
-	state[sticky], state[scroller] = ScrollState{}, ScrollState{}
+	state[sticky], state[scroller] = media.ScrollState{}, media.ScrollState{}
 	if !tr.RequeryScroll(of) {
 		t.Fatal("unstuck, and scrolled to its start")
 	}

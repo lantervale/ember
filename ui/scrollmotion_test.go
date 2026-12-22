@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // notch is how far a notch of the wheel scrolls the list of newScroller:
@@ -31,7 +31,7 @@ func TestANotchGlidesOnChromesWheelCurve(t *testing.T) {
 	s.w.RunFrames(1)
 	assert.Zero(t, s.doc.Scroll(s.list).Y, "it starts from where it was the next frame")
 	s.w.RunFrames(7)
-	curve := css.CubicBezier(0.42, 0, 0.58, 1)
+	curve := ease.CubicBezier(0.42, 0, 0.58, 1)
 	assert.InDelta(t, d*curve(0.5), s.doc.Scroll(s.list).Y, 0.01, "half way through its time, half way")
 	s.w.RunFrames(5)
 	assert.Less(t, s.doc.Scroll(s.list).Y, d)
@@ -62,7 +62,7 @@ func TestKeysGlideForNineFrames(t *testing.T) {
 	s.w.RunFrames(1)
 	s.in.SetKey(input.KeyPageDown, false)
 	s.w.RunFrames(5)
-	curve := css.CubicBezier(0.42, 0, 0.58, 1)
+	curve := ease.CubicBezier(0.42, 0, 0.58, 1)
 	assert.InDelta(t, 87*curve(4.0/9), s.doc.Scroll(s.list).Y, 0.01)
 	s.w.RunFrames(5)
 	assert.InDelta(t, 87, s.doc.Scroll(s.list).Y, 0.01)
