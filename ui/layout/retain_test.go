@@ -224,3 +224,21 @@ func TestAKeptLayoutWritesItsListsInTheRoomOfTheLast(t *testing.T) {
 	assert.Empty(t, fourth.Dropped)
 	assert.Same(t, dropped, &fourth.Dropped[:1][0], "its room kept too")
 }
+
+func TestAKeptParagraphWritesItsRunsInTheRoomOfTheLastWrite(t *testing.T) {
+	root, _ := page()
+	prose := root.Children()[0]
+	var r Retained
+	layKept(&r, root, 300)
+	c := r.nodes[prose].inline
+	require.NotNil(t, c)
+	require.NotEmpty(t, c.parts.runRects)
+	room := &c.parts.runRects[0]
+	layKept(&r, root, 280)
+
+	c = r.nodes[prose].inline
+	require.NotNil(t, c)
+	assert.Equal(t, r.gen, r.nodes[prose].performed, "the narrower page lays the paragraph out again")
+	assert.Same(t, room, &c.parts.runRects[0], "its runs' rectangles written in the room of the last write")
+	assert.Len(t, c.parts.runSeen, len(c.runs))
+}

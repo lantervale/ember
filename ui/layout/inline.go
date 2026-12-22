@@ -3846,8 +3846,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32) []geom.Rect {
 	f := n.final
 	ellipsis := n.st.Ellipsis && n.st.Overflow.Width != style.Visible
-	runRects := make([]geom.Rect, len(c.runs))
-	seen := make([]bool, len(c.runs))
+	runRects, seen := c.parts.runs(len(c.runs))
 	c.parts.reset(len(c.spans))
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
@@ -4101,6 +4100,20 @@ type spanParts struct {
 	at     []float32
 	// opens is the spans by the run they open at (opening).
 	opens []int
+	// runRects and runSeen are the rectangle each run's fragments took on the lines, and
+	// whether it took one yet (runs).
+	runRects []geom.Rect
+	runSeen  []bool
+}
+
+// runs is runRects and runSeen cleared for n runs, in their room.
+func (p *spanParts) runs(n int) ([]geom.Rect, []bool) {
+	p.runRects = slices.Grow(p.runRects[:0], n)[:n]
+	p.runSeen = slices.Grow(p.runSeen[:0], n)[:n]
+	clear(p.runRects)
+	clear(p.runSeen)
+
+	return p.runRects, p.runSeen
 }
 
 // reset empties the parts for n spans, keeping their room.
