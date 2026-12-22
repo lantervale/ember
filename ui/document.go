@@ -842,7 +842,8 @@ func (d *Document) keptWhole(c *twod.Canvas) {
 // asks for a paint, placed by the scroll since it was built, its chunks
 // drawn again in their gaps, and reports whether it did; otherwise why
 // the frame paints. A replay that changed nothing is a frame kept
-// (drewKept); a replay is held to a whole paint under check.
+// (drewKept): not one drawing a canvas invalidated anew in its gap, which
+// the window must present; a replay is held to a whole paint under check.
 func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated bool) (string, bool) {
 	live := &d.replay.live
 	p, placed := d.placement(c)
@@ -864,7 +865,7 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 		d.drewKept = false
 	case live.Any():
 		count(c, replayedAround)
-		d.drewKept = d.liveKept()
+		d.drewKept = d.liveKept() && !invalidated
 	default:
 		count(c, replayed)
 		d.drewKept = true
