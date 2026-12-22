@@ -39,7 +39,7 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | Colours | `color` | exists |
 | Easing: `cubic-bezier()` | `ease` | exists (ember#874) |
 | Easing: `steps()`, `linear()` | `ease` | not yet |
-| The facts the engine is given: font units, scroll state, title bar area | `ui/media` | not yet (phase 1) |
+| The facts the engine is given: font units, scroll state, title bar area | `ui/media` | exists (ember#875, ember#877, ember#878) |
 | Property values: box, sizing, margins, padding, borders | `ui/style` | not yet |
 | Property values: position, insets, anchor positioning, `@position-try` | `ui/style` | not yet |
 | Property values: flex, grid, columns, floats | `ui/style` | not yet |

@@ -136,6 +136,19 @@ func (c *List) RecordPictured(m Mark, r *Recording, passes []*Pass) bool {
 // copied into r, in its place.
 func (c *List) RecordRange(from, to Mark, r *Recording) bool { return c.recordRange(from, to, r, nil) }
 
+// RecordRangePictured is RecordRange for a range that showed pictures passes
+// drew in the same frame, as RecordPictured keeps them.
+func (c *List) RecordRangePictured(from, to Mark, r *Recording, passes []*Pass) bool {
+	if !keepablePasses(passes) {
+		r.Forget()
+		return false
+	}
+	return c.recordRange(from, to, r, passes)
+}
+
+// SameStates reports whether the List had the same state at a and b.
+func SameStates(a, b Mark) bool { return a.state == b.state }
+
 // keepablePasses reports whether each of passes draws a list Record would
 // keep whole, reading no picture but theirs.
 func keepablePasses(passes []*Pass) bool {
@@ -198,7 +211,7 @@ func (c *List) recordRange(from, to Mark, r *Recording, passes []*Pass) bool {
 	first := max(from.batches-1, 0)
 	for n := first; n < to.batches; n++ {
 		for ref < to.refs && c.Refs[ref].Batch <= n {
-			if !r.take(c.Refs[ref].Rec) {
+			if !r.take(c.Refs[ref].Rec, c.Refs[ref].Placement) {
 				return false
 			}
 			ref++
@@ -218,7 +231,7 @@ func (c *List) recordRange(from, to Mark, r *Recording, passes []*Pass) bool {
 		r.batches = append(r.batches, b)
 	}
 	for ; ref < to.refs; ref++ {
-		if !r.take(c.Refs[ref].Rec) {
+		if !r.take(c.Refs[ref].Rec, c.Refs[ref].Placement) {
 			return false
 		}
 	}
@@ -226,18 +239,21 @@ func (c *List) recordRange(from, to Mark, r *Recording, passes []*Pass) bool {
 	return true
 }
 
-// take copies k into r, after what r holds, and reports whether it could:
-// not when k holds nothing.
-func (r *Recording) take(k *Recording) bool {
+// take copies k, placed by p, into r after what r holds, and reports
+// whether it could: not when k holds nothing.
+func (r *Recording) take(k *Recording, p Placement) bool {
 	if !k.ok {
 		return false
 	}
 	base, at := vertexIndex(len(r.vertices)), len(r.indices)
-	r.vertices = append(r.vertices, k.vertices...)
+	for _, v := range k.vertices {
+		r.vertices = append(r.vertices, p.vertex(v))
+	}
 	for _, i := range k.indices {
 		r.indices = append(r.indices, i+base)
 	}
 	for _, b := range k.batches {
+		b = p.Place(b)
 		b.First += at
 		r.batches = append(r.batches, b)
 	}
@@ -248,11 +264,15 @@ func (r *Recording) take(k *Recording) bool {
 // from the buffers it keeps of r, in its place among c's batches. It
 // draws nothing, reporting false, when r holds nothing replayable or c's
 // state is not the one r was recorded under.
-func (c *List) Replay(r *Recording) bool {
+func (c *List) Replay(r *Recording) bool { return c.ReplayAt(r, Placement{}) }
+
+// ReplayAt is Replay with r drawn under p: moved and cut by the GPU as
+// it draws, nothing of r touched.
+func (c *List) ReplayAt(r *Recording, p Placement) bool {
 	if !r.ok || c.state() != r.state {
 		return false
 	}
-	c.refer(r)
+	c.refer(r, p)
 	return true
 }
 
@@ -263,16 +283,44 @@ func (c *List) Replay(r *Recording) bool {
 // c's state as it found it; where one does not, what the replay drew is
 // taken back.
 func (c *List) ReplayAround(parts []Recording, fill func(gap int)) bool {
-	if len(parts) == 0 {
-		return false
-	}
+	return c.ReplayAroundAt(parts, Placement{}, fill)
+}
+
+// ReplayAroundAt is ReplayAround with the parts drawn under p, the fills
+// where they are drawn.
+func (c *List) ReplayAroundAt(parts []Recording, p Placement, fill func(gap int)) bool {
 	for i := range parts {
 		if !parts[i].ok {
 			return false
 		}
 	}
-	want := parts[0].state
-	if c.state() != want {
+
+	return c.Around(len(parts), func(i int) bool {
+		if i == 0 {
+			return c.ReplayAt(&parts[0], p)
+		}
+		return c.Refer(&parts[i], p)
+	}, fill)
+}
+
+// Refer is ReplayAt with no check of c's state: for the later parts of a
+// drawing replayed around its gaps, recorded under whatever state the
+// gaps left, which draw as recorded, their batches carrying their clips.
+func (c *List) Refer(r *Recording, p Placement) bool {
+	if !r.ok {
+		return false
+	}
+	c.refer(r, p)
+	return true
+}
+
+// Around draws n parts of one drawing in turn, part drawing each and
+// reporting whether it could, and fill drawing gap i between parts i
+// and i+1, and reports whether all were drawn. A fill leaves c's state as
+// it found it; where one does not, or a part is not drawn, what was drawn
+// since the first part is taken back.
+func (c *List) Around(n int, part func(i int) bool, fill func(gap int)) bool {
+	if n == 0 {
 		return false
 	}
 	start := c.Mark()
@@ -280,19 +328,25 @@ func (c *List) ReplayAround(parts []Recording, fill func(gap int)) bool {
 	if start.batches > 0 {
 		open = c.Batches[start.batches-1]
 	}
-	for i := range parts {
+	rewind := func() bool {
+		c.Truncate(start)
+		if start.batches > 0 {
+			c.Batches[start.batches-1] = open
+		}
+		return false
+	}
+	for i := range n {
 		if i > 0 {
 			fill(i - 1)
-			if c.state() != want {
-				c.Truncate(start)
-				if start.batches > 0 {
-					c.Batches[start.batches-1] = open
-				}
-				return false
+			if !c.SameState(start) {
+				return rewind()
 			}
 		}
-		c.refer(&parts[i])
+		if !part(i) {
+			return rewind()
+		}
 	}
+
 	return true
 }
 

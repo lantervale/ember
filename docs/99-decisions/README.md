@@ -270,6 +270,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0295 | [Every cache is listed, measured and emptied through one registry](0295-every-cache-is-listed-measured-and-emptied.md) | api |
 | 0296 | [A long line draws what shows, and a frame what fits](0296-a-long-line-draws-what-shows-and-a-frame-what-fits.md) | rendering |
 | 0299 | [The stylesheet language becomes optional](0299-the-stylesheet-language-becomes-optional.md) | api |
+| 0300 | [An element is given its behaviour, a tag only asks for one](0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md) | api |
 
 ## Writing one
 
