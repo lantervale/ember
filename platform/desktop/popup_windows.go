@@ -56,8 +56,7 @@ func (n *native) popUp(entries []popEntry, at geom.Vec2) int {
 	defer destroyMenu.Call(menu) //nolint:errcheck // nothing to do if it fails
 
 	hwnd := uintptr(unsafe.Pointer(n.h.GetWin32Window()))
-	x, y := popUpAt(at)
-	p := point{int32(x), int32(y)}
+	p := point{int32(at.X), int32(at.Y)}
 	_, _, _ = clientToScreen.Call(hwnd, uintptr(unsafe.Pointer(&p)))
 
 	// A screen left of or above the primary has negative points: they pass

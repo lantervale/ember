@@ -121,8 +121,7 @@ const canPopUp = true
 // of the item chosen, -1 for none.
 func (n *native) popUp(entries []popEntry, at geom.Vec2) int {
 	m := buildPopUp(entries)
-	x, y := popUpAt(at)
-	tag := C.emberPopUp(m, n.h.GetCocoaWindow(), C.double(x), C.double(y))
+	tag := C.emberPopUp(m, n.h.GetCocoaWindow(), C.double(at.X), C.double(at.Y))
 
 	return int(tag)
 }

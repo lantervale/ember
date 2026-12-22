@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"image/png"
 
-	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/platform"
@@ -162,10 +161,6 @@ func settleAfterPopUp(in *input.State, held func(input.Key) bool, down func(inpu
 		}
 	}
 }
-
-// popUpAt is at, a point in the window's points, as the system's menus
-// place it.
-func popUpAt(at geom.Vec2) (float64, float64) { return float64(at.X), float64(at.Y) }
 
 // shortcutLabel is chord as a Windows menu writes it beside an item:
 // Ctrl+Shift+Z.
