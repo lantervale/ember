@@ -119,3 +119,14 @@ func TestAWheelGestureAsksForFramesUntilItSettles(t *testing.T) {
 
 	assert.False(t, now || now2, "settled")
 }
+
+func TestAScrolledPageWithItsBarsAsksForNoFrame(t *testing.T) {
+	o := newOnDemand(t, nil, ui.Div(ui.Style("height: 2000px")))
+	o.doc.SetScroll(o.doc.HTML(), geom.V2(0, 300))
+	o.frame()
+
+	now, at := o.frame()
+
+	assert.False(t, now, "the bars over a placed replay move only with the scroll")
+	assert.True(t, at.IsZero())
+}
