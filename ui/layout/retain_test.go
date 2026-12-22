@@ -259,3 +259,24 @@ func TestAKeptParagraphBreaksItsLinesAgainInTheRoomOfTheLast(t *testing.T) {
 	assert.Equal(t, float32(280), c.brokenAt, "the narrower page breaks the paragraph again")
 	assert.Same(t, room, &c.broken[0], "in the room of the lines it replaces")
 }
+
+func TestAKeptBlockBuildsItsItemsInTheRoomOfTheLastLayout(t *testing.T) {
+	first := el(dom.P, block, text("HH HH"))
+	second := el(dom.P, block, text("HHH"))
+	parent := el(dom.Div, block, first, second)
+	root := el(dom.Div, block, el(dom.P, block, text("H")), parent)
+	var r Retained
+	layKept(&r, root, 300)
+	n := r.nodes[parent]
+	require.NotNil(t, n)
+	require.Len(t, n.items, 2)
+	room, refs := &n.items[0], &n.itemRefs[0]
+	restyle(second, func(st *style.Computed) { st.Padding = style.All(style.Px(5)) })
+	layKept(&r, root, 300)
+
+	require.Same(t, n, r.nodes[parent], "the parent, on the path to the change, keeps its node")
+	assert.Equal(t, r.gen, n.performed, "and is laid out again")
+	assert.Same(t, room, &n.items[0], "its items built in the room of the last layout's")
+	assert.Same(t, refs, &n.itemRefs[0])
+	assert.Same(t, r.nodes[first], n.items[0].node)
+}

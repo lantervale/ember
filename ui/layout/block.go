@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -407,8 +409,9 @@ func staticFromAlignment(a alignment, area span) staticPosition {
 		align: staticAlign{keyword: edge(a.keyword), safe: a.safe, unsafe: a.unsafe, fallback: edge(fallback)}}
 }
 
+// blockItems are n's children as block items, in the room of the last call's.
 func (t *tree) blockItems(n *node, inner size) []*blockItem {
-	var items []*blockItem
+	items := n.items[:0]
 	order := uint32(0)
 	for _, k := range n.kids {
 		st := k.st
@@ -428,7 +431,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
 		stretchedMax := stretched(styledMax, st.MaxSize, st, inner)
-		items = append(items, &blockItem{
+		items = append(items, blockItem{
 			node:        k,
 			order:       order,
 			inSameBFC:   same,
@@ -448,7 +451,21 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		})
 		order++
 	}
-	return items
+	clear(items[len(items):cap(items)])
+	n.items = items
+
+	return n.refsToItems()
+}
+
+// refsToItems is n's items by pointer, in the room of the last call's.
+func (n *node) refsToItems() []*blockItem {
+	refs := slices.Grow(n.itemRefs[:0], len(n.items))[:len(n.items)]
+	for i := range n.items {
+		refs[i] = &n.items[i]
+	}
+	n.itemRefs = refs
+
+	return refs
 }
 
 // contentLimited is limit, a block's min or max size, with its width taken

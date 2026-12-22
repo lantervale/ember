@@ -306,6 +306,10 @@ type node struct {
 	kids           []*node
 	// inline is the text the node lays out in lines, when its content is inline.
 	inline *inlineContent
+	// items and itemRefs are the block items of the node's children, built in place at
+	// each of its block layouts (blockItems).
+	items    []blockItem
+	itemRefs []*blockItem
 
 	cache cache
 	// limiting is set while the node's content-keyword min and max sizes
@@ -599,7 +603,8 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 		b := n.box
 		*b = box.Box{Kind: box.Element, Node: e, Style: st, Children: b.Children[:0]}
 		*n = node{box: b, st: st, parent: parent, fresh: true, readsParent: n.readsParent,
-			kids: n.kids[:0], children: n.children, gutter: n.gutter, reached: t.gen}
+			kids: n.kids[:0], children: n.children, gutter: n.gutter, reached: t.gen,
+			items: n.items[:0], itemRefs: n.itemRefs[:0]}
 		t.frame(n, st, outerFrame(parent, st))
 		t.place(e, b)
 		t.nodes[e] = n
