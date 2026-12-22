@@ -9,8 +9,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // The properties and keywords a copied style names.
@@ -265,17 +265,17 @@ func (d *Document) editingStyle(e *Node) block {
 
 // decorationLines are the lines st's text takes from its ancestors and
 // its own text-decoration, as text-decoration-line writes them.
-func decorationLines(st *style.Computed) string {
-	var on style.DecorationLine
+func decorationLines(st *computed.Computed) string {
+	var on computed.DecorationLine
 	for _, dec := range st.Decorations {
 		on |= dec.Line
 	}
 	on |= st.TextDecoration.Line
 	var names []string
 	for _, l := range []struct {
-		line style.DecorationLine
+		line computed.DecorationLine
 		name string
-	}{{style.Underline, "underline"}, {style.Overline, "overline"}, {style.LineThrough, "line-through"}} {
+	}{{computed.Underline, "underline"}, {computed.Overline, "overline"}, {computed.LineThrough, "line-through"}} {
 		if on&l.line != 0 {
 			names = append(names, l.name)
 		}
@@ -350,7 +350,7 @@ func orNormal(s string) string {
 }
 
 // spacingText writes a letter-spacing or a word-spacing, zero as none.
-func spacingText(s style.Spacing, none string) string {
+func spacingText(s computed.Spacing, none string) string {
 	switch {
 	case s.Px == 0 && s.Percent == 0:
 		return none
@@ -360,7 +360,7 @@ func spacingText(s style.Spacing, none string) string {
 	return px(s.Px)
 }
 
-func indent(l style.Length) string {
+func indent(l computed.Length) string {
 	if l.IsPercent && l.Px == 0 {
 		return num(l.Percent) + "%"
 	}

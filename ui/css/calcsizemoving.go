@@ -1,31 +1,31 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // minMaxSizeText writes a min or max size as getComputedStyle reads it,
 // moving or still, so the two read alike: a calc-size() of a keyword as
 // Chrome writes it, its length before the size's multiple; "" where a
 // percentage or a kept calculation is in it.
-func minMaxSizeText(get func(*style.Computed) *style.Length) func(*style.Computed) string {
-	return func(s *style.Computed) string {
+func minMaxSizeText(get func(*computed.Computed) *computed.Length) func(*computed.Computed) string {
+	return func(s *computed.Computed) string {
 		l := *get(s)
-		if !l.Sized || l.Kind == style.Fixed {
+		if !l.Sized || l.Kind == computed.Fixed {
 			return lengthValue(l)
 		}
 		if l.IsPercent || keepsCalc(l) {
 			return ""
 		}
-		basis := lengthValue(style.Length{Kind: l.Kind})
+		basis := lengthValue(computed.Length{Kind: l.Kind})
 		calculation := decimal(l.Px) + "px + size * " + decimal(l.Scale)
 
 		return "calc-size(" + basis + ", " + calculation + ")"
 	}
 }
 
-func minWidthOf(c *style.Computed) *style.Length  { return &c.MinSize.Width }
-func minHeightOf(c *style.Computed) *style.Length { return &c.MinSize.Height }
-func maxWidthOf(c *style.Computed) *style.Length  { return &c.MaxSize.Width }
-func maxHeightOf(c *style.Computed) *style.Length { return &c.MaxSize.Height }
+func minWidthOf(c *computed.Computed) *computed.Length  { return &c.MinSize.Width }
+func minHeightOf(c *computed.Computed) *computed.Length { return &c.MinSize.Height }
+func maxWidthOf(c *computed.Computed) *computed.Length  { return &c.MaxSize.Width }
+func maxHeightOf(c *computed.Computed) *computed.Length { return &c.MaxSize.Height }
 
 var (
 	_ = writes("min-width", minMaxSizeText(minWidthOf), always)

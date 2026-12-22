@@ -8,7 +8,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestRoundedSidesMeetWhereTheMitreCrossesTheInnerCornersChord(t *testing.T) {
@@ -57,38 +57,39 @@ func TestRoundedDashesStartAtTheTopLeftEndOfTheTopSide(t *testing.T) {
 func TestRoundedSidesOfOtherStylesAreBandsOfTheirLook(t *testing.T) {
 	grey := color.RGB8(128, 128, 128)
 	w := [4]float32{8, 8, 8, 8}
-	groove := lookOf(0, w, grey, style.BorderGroove, 1)
+	groove := lookOf(0, w, grey, computed.BorderGroove, 1)
 	require.Len(t, groove.bands, 2)
 	darker, lighter := shades(grey)
 	assert.Equal(t, darker, groove.bands[0].c, "a groove's top dark outside")
 	assert.Equal(t, lighter, groove.bands[1].c)
 	assert.Equal(t, [4]float32{4, 4, 4, 4}, groove.bands[0].to, "halfway across every side")
-	assert.Equal(t, lighter, lookOf(1, w, grey, style.BorderGroove, 1).bands[0].c, "its right light outside")
-	assert.Equal(t, lighter, lookOf(2, w, grey, style.BorderInset, 1).bands[0].c, "an inset's bottom light")
+	assert.Equal(t, lighter, lookOf(1, w, grey, computed.BorderGroove, 1).bands[0].c, "its right light outside")
+	assert.Equal(t, lighter, lookOf(2, w, grey, computed.BorderInset, 1).bands[0].c, "an inset's bottom light")
 
-	double := lookOf(0, [4]float32{9, 3, 9, 3}, grey, style.BorderDouble, 2)
+	double := lookOf(0, [4]float32{9, 3, 9, 3}, grey, computed.BorderDouble, 2)
 	require.Len(t, double.bands, 2)
 	assert.Equal(t, [4]float32{3, 1, 3, 1}, double.bands[0].to, "the outer line cut in device pixels")
 	assert.Equal(t, [4]float32{6, 2, 6, 2}, double.bands[1].from)
-	assert.False(t, lookOf(0, w, grey, style.BorderSolid, 1).same(lookOf(1, w, grey, style.BorderInset, 1)))
+	assert.False(t, lookOf(0, w, grey, computed.BorderSolid, 1).same(lookOf(1, w, grey, computed.BorderInset, 1)))
 }
 
 func TestOnlyARoundedBorderSolidOrDoubleAlikeAllRoundIsARing(t *testing.T) {
 	black := color.RGB(0, 0, 0)
 	same := [4]color.Color{black, black, black, black}
-	solid := [4]style.BorderStyle{style.BorderSolid, style.BorderSolid, style.BorderSolid, style.BorderSolid}
+	solid := [4]computed.BorderStyle{computed.BorderSolid, computed.BorderSolid, computed.BorderSolid,
+		computed.BorderSolid}
 	assert.True(t, oneRing([4]float32{2, 2, 2, 2}, same, solid))
 	assert.False(t, oneRing([4]float32{2, 3, 2, 2}, same, solid), "uneven")
 	dashed := solid
-	dashed[1] = style.BorderDashed
+	dashed[1] = computed.BorderDashed
 	assert.False(t, oneRing([4]float32{2, 2, 2, 2}, same, dashed))
 }
 
 func TestAnAutoOutlineIsChromesFocusRing(t *testing.T) {
 	blue := color.RGB8(52, 33, 230)
 	r := newRecorder()
-	Paint(r, tree(el(10, 10, 60, 40, func(s *style.Computed) {
-		s.OutlineStyle, s.OutlineWidth, s.OutlineOffset, s.OutlineColor = style.BorderAuto, 3, 2, blue
+	Paint(r, tree(el(10, 10, 60, 40, func(s *computed.Computed) {
+		s.OutlineStyle, s.OutlineWidth, s.OutlineOffset, s.OutlineColor = computed.BorderAuto, 3, 2, blue
 	})), Scale(1))
 	rings := r.of("border")
 	require.Len(t, rings, 2, "a white ring under one of the outline's colour")
@@ -103,8 +104,8 @@ func TestAnAutoOutlineIsChromesFocusRing(t *testing.T) {
 
 func TestADashedOutlineIsDrawnAsADashedBorderOutsideTheBox(t *testing.T) {
 	r := newRecorder()
-	Paint(r, tree(el(10, 10, 60, 40, func(s *style.Computed) {
-		s.OutlineStyle, s.OutlineWidth, s.OutlineColor = style.BorderDashed, 2, color.RGB(0, 0, 0)
+	Paint(r, tree(el(10, 10, 60, 40, func(s *computed.Computed) {
+		s.OutlineStyle, s.OutlineWidth, s.OutlineColor = computed.BorderDashed, 2, color.RGB(0, 0, 0)
 	})), Scale(1))
 	assert.Empty(t, r.of("border"), "no solid ring")
 	dashes := r.of("round")

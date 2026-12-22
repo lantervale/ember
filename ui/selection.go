@@ -11,8 +11,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -191,8 +191,8 @@ func (p paintedSelection) Holds(n *dom.Node) bool {
 }
 
 // selects reports whether a selection takes what st styles.
-func selects(st *style.Computed) bool {
-	return st != nil && st.UserSelect != style.SelectNone && st.Visible
+func selects(st *computed.Computed) bool {
+	return st != nil && st.UserSelect != computed.SelectNone && st.Visible
 }
 
 // textRuns are the text nodes layout cut into fragments, in tree order:
@@ -224,7 +224,7 @@ func (d *Document) textRuns() []*Node {
 			return false
 		}
 		st := dom.Data(n).Style
-		return st != nil && st.Display != style.DisplayNone
+		return st != nil && st.Display != computed.DisplayNone
 	})
 	return s.runs
 }
@@ -345,9 +345,9 @@ func (d *Document) edges(m *runMap, b *box.Box, k int) []float32 {
 // uprightAdvance is the length of s, text of vertical lines of style st,
 // along them: each cluster standing upright its vertical advance, as
 // layout measures it.
-func (d *Document) uprightAdvance(st *style.Computed, s string) float32 {
+func (d *Document) uprightAdvance(st *computed.Computed, s string) float32 {
 	var w float32
-	style.Oriented(s, st.Orientation, func(part string, upright bool) {
+	computed.Oriented(s, st.Orientation, func(part string, upright bool) {
 		if !upright {
 			w += d.fonts.Advance(st.Font, part)
 			return
@@ -382,7 +382,7 @@ func place(b *box.Box) placing {
 		if st == nil || a.Kind != box.Element && a.Kind != box.Viewport {
 			continue
 		}
-		if st.Overflow.Width != style.Visible || st.Overflow.Height != style.Visible {
+		if st.Overflow.Width != computed.Visible || st.Overflow.Height != computed.Visible {
 			view := a.Rect()
 			view.X, view.Y = view.X+a.Border.Left, view.Y+a.Border.Top
 			view.W, view.H = view.W-a.Border.Horizontal(), view.H-a.Border.Vertical()
@@ -437,7 +437,7 @@ type piece struct {
 // flow is where v stands in the frame of the lines of writing mode m: x
 // along them, y across them from where their blocks start, so that
 // vertical lines are found and measured as horizontal ones.
-func flow(m style.WritingMode, v geom.Vec2) geom.Vec2 {
+func flow(m computed.WritingMode, v geom.Vec2) geom.Vec2 {
 	switch {
 	case !m.Vertical():
 		return v
@@ -451,7 +451,7 @@ func flow(m style.WritingMode, v geom.Vec2) geom.Vec2 {
 
 // unflow is the point of the Document's space that stands at v in the
 // frame of the lines of writing mode m.
-func unflow(m style.WritingMode, v geom.Vec2) geom.Vec2 {
+func unflow(m computed.WritingMode, v geom.Vec2) geom.Vec2 {
 	switch {
 	case !m.Vertical():
 		return v
@@ -464,14 +464,14 @@ func unflow(m style.WritingMode, v geom.Vec2) geom.Vec2 {
 }
 
 // flowRect is r in the frame of the lines of writing mode m.
-func flowRect(m style.WritingMode, r geom.Rect) geom.Rect {
+func flowRect(m computed.WritingMode, r geom.Rect) geom.Rect {
 	a, b := flow(m, geom.V2(r.X, r.Y)), flow(m, geom.V2(r.X+r.W, r.Y+r.H))
 	return geom.Rect{X: min(a.X, b.X), Y: min(a.Y, b.Y), W: abs(b.X - a.X), H: abs(b.Y - a.Y)}
 }
 
 // unflowRect is r, in the frame of the lines of writing mode m, in the
 // Document's space.
-func unflowRect(m style.WritingMode, r geom.Rect) geom.Rect {
+func unflowRect(m computed.WritingMode, r geom.Rect) geom.Rect {
 	a, b := unflow(m, geom.V2(r.X, r.Y)), unflow(m, geom.V2(r.X+r.W, r.Y+r.H))
 	return geom.Rect{X: min(a.X, b.X), Y: min(a.Y, b.Y), W: abs(b.X - a.X), H: abs(b.Y - a.Y)}
 }
@@ -761,7 +761,7 @@ func (d *Document) joined(a, b *Node) bool {
 // parent's lines: display inline, no br, no picture, no control.
 func plainInline(e *Node) bool {
 	st := dom.Data(e).Style
-	if st == nil || st.Display != style.Inline && st.Display != style.Contents || flexItem(e) {
+	if st == nil || st.Display != computed.Inline && st.Display != computed.Contents || flexItem(e) {
 		return false
 	}
 	switch e.Tag() { //nolint:exhaustive // the inline elements that break a stretch of text
@@ -779,7 +779,7 @@ func emptyInline(n *Node) bool {
 	if n.IsText() {
 		return true
 	}
-	if st := dom.Data(n).Style; st != nil && st.Display == style.DisplayNone {
+	if st := dom.Data(n).Style; st != nil && st.Display == computed.DisplayNone {
 		return true
 	}
 	if !plainInline(n) {
@@ -816,9 +816,9 @@ func inlineLevel(e *Node) bool {
 		return false
 	}
 	switch st.Display {
-	case style.Inline, style.InlineBlock, style.InlineFlex, style.InlineGrid, style.Contents:
+	case computed.Inline, computed.InlineBlock, computed.InlineFlex, computed.InlineGrid, computed.Contents:
 		return !flexItem(e)
-	case style.Block, style.FlexDisplay, style.GridDisplay, style.DisplayNone:
+	case computed.Block, computed.FlexDisplay, computed.GridDisplay, computed.DisplayNone:
 	}
 	return false
 }
@@ -831,9 +831,9 @@ func flexItem(e *Node) bool {
 		return false
 	}
 	switch dom.Data(p).Style.Display {
-	case style.FlexDisplay, style.InlineFlex, style.GridDisplay, style.InlineGrid:
+	case computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid:
 		return true
-	case style.Inline, style.Block, style.InlineBlock, style.DisplayNone, style.Contents:
+	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
 	}
 	return false
 }
@@ -860,7 +860,7 @@ func allOf(n *Node) *Node {
 	var all *Node
 	for e := n.Parent(); e != nil; e = e.Parent() {
 		st := dom.Data(e).Style
-		if st == nil || st.UserSelect != style.SelectAll {
+		if st == nil || st.UserSelect != computed.SelectAll {
 			break
 		}
 		all = e
@@ -1234,7 +1234,8 @@ func (c *copier) node(n *Node) {
 	}
 	st := dom.Data(n).Style
 	tag := n.Tag()
-	hidden := st == nil || st.Display == style.DisplayNone || tag == dom.Input || tag == dom.Textarea || tag == dom.Select
+	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || tag == dom.Textarea ||
+		tag == dom.Select
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
 		return
 	}
@@ -1276,7 +1277,7 @@ func (c *copier) breaks(n *Node) bool {
 		return true
 	}
 	st := dom.Data(n).Style
-	if st.Float != style.FloatNone || st.Position == style.Absolute || st.Position == style.FixedPosition {
+	if st.Float != computed.FloatNone || st.Position == computed.Absolute || st.Position == computed.FixedPosition {
 		return false
 	}
 	return !inlineLevel(n)
@@ -1344,7 +1345,7 @@ func (c *copier) putFrom(text []rune, a, z int) {
 // holds: a line break where white-space keeps them, the space of a soft
 // wrap, which Chrome writes, else a space that waits for the text after
 // it.
-func (c *copier) dropped(src []rune, from, to int, ws style.WhiteSpace, wrap bool) {
+func (c *copier) dropped(src []rune, from, to int, ws computed.WhiteSpace, wrap bool) {
 	if from >= to {
 		return
 	}

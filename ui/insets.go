@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // insetSides are top, right, bottom and left by name, in the order of a
@@ -38,24 +38,24 @@ func (d *Document) resolvedInset(n *Node, name string) (string, bool) {
 	own := insets[side]
 	across := insets[(side+2)%4]
 	switch st.Position {
-	case style.Relative:
+	case computed.Relative:
 		ref := d.contentSize(n.Parent())
 		return relativeInset(own, across, along(ref, side)), true
-	case style.Sticky:
-		if own.Kind == style.Auto {
+	case computed.Sticky:
+		if own.Kind == computed.Auto {
 			return "auto", true
 		}
 		ref := d.contentSize(n.Parent())
 		return pixelsOf(own.At(along(ref, side))), true
-	case style.Absolute, style.FixedPosition:
+	case computed.Absolute, computed.FixedPosition:
 		return d.placedInset(n, st, side, own, across), true
-	case style.Static:
+	case computed.Static:
 	}
 	return "", false
 }
 
-func sidesOf(s style.Sides[style.Length]) [4]style.Length {
-	return [4]style.Length{s.Top, s.Right, s.Bottom, s.Left}
+func sidesOf(s computed.Sides[computed.Length]) [4]computed.Length {
+	return [4]computed.Length{s.Top, s.Right, s.Bottom, s.Left}
 }
 
 // along is the size of ref a side's percentages are of: its height for
@@ -69,11 +69,11 @@ func along(ref geom.Vec2, side int) float32 {
 
 // relativeInset is a relatively positioned box's side: its own, else the
 // negation of the side across, else nothing.
-func relativeInset(own, across style.Length, ref float32) string {
+func relativeInset(own, across computed.Length, ref float32) string {
 	switch {
-	case own.Kind != style.Auto:
+	case own.Kind != computed.Auto:
 		return pixelsOf(own.At(ref))
-	case across.Kind != style.Auto:
+	case across.Kind != computed.Auto:
 		return pixelsOf(-across.At(ref))
 	}
 	return "0px"
@@ -82,9 +82,9 @@ func relativeInset(own, across style.Length, ref float32) string {
 // placedInset is an absolutely or fixed positioned box's side: as given
 // when the side across is given too, else how far layout placed its
 // margin box from its containing block's padding box.
-func (d *Document) placedInset(n *Node, st *style.Computed, side int, own, across style.Length) string {
+func (d *Document) placedInset(n *Node, st *computed.Computed, side int, own, across computed.Length) string {
 	block := d.paddingBox(d.containingBlock(n, st))
-	if own.Kind != style.Auto && across.Kind != style.Auto {
+	if own.Kind != computed.Auto && across.Kind != computed.Auto {
 		ref := along(geom.V2(block.W, block.H), side)
 		return pixelsOf(own.At(ref))
 	}
@@ -102,7 +102,7 @@ func (d *Document) placedInset(n *Node, st *style.Computed, side int, own, acros
 // containingBlock is the element whose padding box holds an absolutely or
 // fixed positioned n: its nearest positioned ancestor, or one holding
 // fixed boxes for a fixed n; nil for the viewport.
-func (d *Document) containingBlock(n *Node, st *style.Computed) *Node {
+func (d *Document) containingBlock(n *Node, st *computed.Computed) *Node {
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		ps := dom.Data(p).Style
 		if ps == nil || d.tree.Of[p] == nil {
@@ -111,7 +111,7 @@ func (d *Document) containingBlock(n *Node, st *style.Computed) *Node {
 		if ps.HoldsFixed() {
 			return p
 		}
-		if st.Position == style.Absolute && ps.Position != style.Static {
+		if st.Position == computed.Absolute && ps.Position != computed.Static {
 			return p
 		}
 	}

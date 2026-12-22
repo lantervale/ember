@@ -3,13 +3,13 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func gradientOf(t *testing.T, decl string) *style.Gradient {
+func gradientOf(t *testing.T, decl string) *computed.Gradient {
 	t.Helper()
 	d := el(dom.Div, "g")
 	Compute(page(d), []*Sheet{sheet(t, "#g { "+decl+" }")})
@@ -43,7 +43,8 @@ func TestALinearGradientsStopsKeepTheirPositions(t *testing.T) {
 	require.Len(t, g.Stops, 5, "a stop with two positions is two")
 	assert.Equal(t, hex("red"), g.Stops[0].Color)
 	assert.False(t, g.Stops[0].Placed)
-	assert.Equal(t, style.Stop{Color: hex("#0f0"), At: style.Length{Kind: style.Fixed, Px: 20}, Placed: true}, g.Stops[1])
+	assert.Equal(t, computed.Stop{Color: hex("#0f0"), At: computed.Length{Kind: computed.Fixed, Px: 20}, Placed: true},
+		g.Stops[1])
 	assert.Equal(t, float32(40), g.Stops[2].At.Percent)
 	assert.Equal(t, hex("#0f0"), g.Stops[2].Color)
 	assert.Equal(t, float32(90), g.Stops[3].At.Percent)
@@ -77,7 +78,7 @@ func TestABadLinearGradientIsDropped(t *testing.T) {
 func TestAConicGradientReadsItsStartCentreAndStopsAsATurn(t *testing.T) {
 	g := gradientOf(t,
 		"background-image: conic-gradient(from 90deg at 25% 75%, transparent 0 70%, rgba(0,0,0,.72) 70% 100%)")
-	assert.Equal(t, style.ConicGradient, g.Kind)
+	assert.Equal(t, computed.ConicGradient, g.Kind)
 	assert.Equal(t, float32(90), g.Angle)
 	assert.Equal(t, float32(25), g.At.X.Percent)
 	assert.Equal(t, float32(75), g.At.Y.Percent)
@@ -94,15 +95,15 @@ func TestAConicGradientReadsItsStartCentreAndStopsAsATurn(t *testing.T) {
 
 func TestARadialGradientReadsItsShapeSizeAndCentre(t *testing.T) {
 	g := gradientOf(t, "background-image: radial-gradient(circle at 50% 50%, transparent 30%, rgba(0,0,0,.55) 85%)")
-	assert.Equal(t, style.RadialGradient, g.Kind)
+	assert.Equal(t, computed.RadialGradient, g.Kind)
 	assert.True(t, g.Circle)
-	assert.Equal(t, style.FarthestCorner, g.Size, "to the farthest corner by default")
+	assert.Equal(t, computed.FarthestCorner, g.Size, "to the farthest corner by default")
 	assert.Equal(t, float32(30), g.Stops[0].At.Percent)
 	g = gradientOf(t, "background-image: radial-gradient(#3a2a1e 40%, #120c09)")
 	assert.False(t, g.Circle, "an ellipse by default")
 	assert.Equal(t, float32(50), g.At.Y.Percent)
 	g = gradientOf(t, "background: radial-gradient(closest-side ellipse at 20px 30%, red, blue 12px)")
-	assert.Equal(t, style.ClosestSide, g.Size)
+	assert.Equal(t, computed.ClosestSide, g.Size)
 	assert.Equal(t, float32(20), g.At.X.Px)
 	assert.Equal(t, float32(12), g.Stops[1].At.Px)
 }

@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,11 +14,11 @@ import (
 //nolint:gochecknoglobals // the tests' fixed values; Go has no constant colours or pictures
 var shade = color.RGBA(0, 0, 0, 0.5)
 
-func insetBox(sh style.Shadow, edit func(s *style.Computed)) *box.Box {
-	b := el(10, 10, 100, 40, func(s *style.Computed) {
+func insetBox(sh computed.Shadow, edit func(s *computed.Computed)) *box.Box {
+	b := el(10, 10, 100, 40, func(s *computed.Computed) {
 		s.Background = white
 		sh.Inset, sh.Color = true, shade
-		s.Shadows = []style.Shadow{sh}
+		s.Shadows = []computed.Shadow{sh}
 		if edit != nil {
 			edit(s)
 		}
@@ -45,7 +45,7 @@ func covered(r *recorder, c color.Color) float32 {
 }
 
 func TestAHardInsetShadowIsAFrameInsideThePaddingBox(t *testing.T) {
-	r := pictures(insetBox(style.Shadow{Spread: 3}, nil))
+	r := pictures(insetBox(computed.Shadow{Spread: 3}, nil))
 	assert.InDelta(t, 100*40-94*34, covered(r, shade), 1e-3, "3 points all round, inside the box")
 	for _, o := range r.of("rect") {
 		if o.Color == shade {
@@ -56,14 +56,14 @@ func TestAHardInsetShadowIsAFrameInsideThePaddingBox(t *testing.T) {
 }
 
 func TestAnOffsetInsetShadowShowsOnTheOffsetSide(t *testing.T) {
-	r := pictures(insetBox(style.Shadow{X: 4, Y: 2}, nil))
+	r := pictures(insetBox(computed.Shadow{X: 4, Y: 2}, nil))
 	assert.InDelta(t, 100*40-96*38, covered(r, shade), 1e-3, "4 down the left, 2 along the top")
 }
 
 func TestAnInsetShadowIsDrawnOverTheBackgroundUnderTheBorder(t *testing.T) {
-	b := insetBox(style.Shadow{Spread: 2}, func(s *style.Computed) {
-		s.Border = style.All[float32](1)
-		s.BorderStyle, s.BorderColor = style.All(style.BorderSolid), style.All(blue)
+	b := insetBox(computed.Shadow{Spread: 2}, func(s *computed.Computed) {
+		s.Border = computed.All[float32](1)
+		s.BorderStyle, s.BorderColor = computed.All(computed.BorderSolid), computed.All(blue)
 	})
 	b.Border = box.Edges{Top: 1, Right: 1, Bottom: 1, Left: 1}
 	r := pictures(b)
@@ -80,7 +80,7 @@ func TestAnInsetShadowIsDrawnOverTheBackgroundUnderTheBorder(t *testing.T) {
 }
 
 func TestABlurredInsetShadowFadesAcrossItsBlur(t *testing.T) {
-	r := pictures(insetBox(style.Shadow{Blur: 8}, nil))
+	r := pictures(insetBox(computed.Shadow{Blur: 8}, nil))
 	fades := r.of("gradient")
 	require.Len(t, fades, 1)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 40}, fades[0].Rect, "a mesh over the padding box")
@@ -96,10 +96,10 @@ func TestABlurredIntervalIsAHalfAtItsEdgesAndWholeInside(t *testing.T) {
 	assert.InDelta(t, 0, blurredInterval(-20, 0, 100, 4), 1e-4)
 }
 
-func rounded(r float32) func(s *style.Computed) {
-	return func(s *style.Computed) {
-		c := style.Size[style.Length]{Width: style.Px(r), Height: style.Px(r)}
-		s.Radius = style.Corners[style.Size[style.Length]]{TopLeft: c, TopRight: c, BottomRight: c, BottomLeft: c}
+func rounded(r float32) func(s *computed.Computed) {
+	return func(s *computed.Computed) {
+		c := computed.Size[computed.Length]{Width: computed.Px(r), Height: computed.Px(r)}
+		s.Radius = computed.Corners[computed.Size[computed.Length]]{TopLeft: c, TopRight: c, BottomRight: c, BottomLeft: c}
 	}
 }
 
@@ -112,7 +112,7 @@ func insideRounded(p geom.Vec2, x, y, w, h, r, tol float32) bool {
 }
 
 func TestARoundedBoxsInsetShadowStaysInsideItsCorners(t *testing.T) {
-	r := pictures(insetBox(style.Shadow{Spread: 3}, rounded(12)))
+	r := pictures(insetBox(computed.Shadow{Spread: 3}, rounded(12)))
 	meshes := r.of("gradient")
 	require.Len(t, meshes, 1, "a mesh, clipped to the rounded box")
 	for _, p := range meshes[0].Points {
@@ -123,7 +123,7 @@ func TestARoundedBoxsInsetShadowStaysInsideItsCorners(t *testing.T) {
 }
 
 func TestARoundedInsetRingIsSolidAtTheEdgeAndClearInside(t *testing.T) {
-	r := pictures(insetBox(style.Shadow{Spread: 3}, rounded(12)))
+	r := pictures(insetBox(computed.Shadow{Spread: 3}, rounded(12)))
 	m := r.of("gradient")[0]
 	alphaAt := func(want geom.Vec2) float32 {
 		best, at := float32(1e9), float32(-1)
@@ -141,8 +141,8 @@ func TestARoundedInsetRingIsSolidAtTheEdgeAndClearInside(t *testing.T) {
 }
 
 func TestAMovedBoxKeepsItsInsetMesh(t *testing.T) {
-	a := pictures(insetBox(style.Shadow{Blur: 8}, rounded(10))).of("gradient")[0]
-	moved := insetBox(style.Shadow{Blur: 8}, rounded(10))
+	a := pictures(insetBox(computed.Shadow{Blur: 8}, rounded(10))).of("gradient")[0]
+	moved := insetBox(computed.Shadow{Blur: 8}, rounded(10))
 	moved.Pos = geom.V2(150, 90)
 	b := pictures(moved).of("gradient")[0]
 	assert.Equal(t, a.Points, b.Points, "the same mesh, in the box's own space")
@@ -150,8 +150,8 @@ func TestAMovedBoxKeepsItsInsetMesh(t *testing.T) {
 }
 
 func BenchmarkARoundedPanelsInsetShadows(b *testing.B) {
-	panel := insetBox(style.Shadow{Blur: 12}, rounded(8))
-	panel.Style.Shadows = append(panel.Style.Shadows, style.Shadow{Y: 1, Color: color.RGBA(1, 1, 1, 0.08), Inset: true})
+	panel := insetBox(computed.Shadow{Blur: 12}, rounded(8))
+	panel.Style.Shadows = append(panel.Style.Shadows, computed.Shadow{Y: 1, Color: color.RGBA(1, 1, 1, 0.08), Inset: true})
 	t := tree(el(0, 0, 400, 300, nil, panel))
 	s := &probe{xf: geom.Identity2D()}
 	b.ReportAllocs()

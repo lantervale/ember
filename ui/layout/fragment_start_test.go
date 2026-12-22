@@ -5,19 +5,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Each fragment says where its text starts in its node's, in characters,
 // through collapsed spaces, wrapped lines, words broken anywhere and
 // characters of several bytes.
 func TestFragmentsSayWhereTheirTextStartsInTheNode(t *testing.T) {
-	pre := func(st *style.Computed) { width(400)(st); st.WhiteSpace = style.Pre }
-	anywhere := func(st *style.Computed) { width(20)(st); st.BreakWord = true }
+	pre := func(st *computed.Computed) { width(400)(st); st.WhiteSpace = computed.Pre }
+	anywhere := func(st *computed.Computed) { width(20)(st); st.BreakWord = true }
 	cases := []struct {
 		name string
-		edit func(*style.Computed)
+		edit func(*computed.Computed)
 		text string
 		want []int32
 	}{

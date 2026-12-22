@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAMaskIsReadAsABackgroundIsLayerByLayer(t *testing.T) {
@@ -18,36 +18,36 @@ func TestAMaskIsReadAsABackgroundIsLayerByLayer(t *testing.T) {
 	top, bottom := s.MaskLayer(0), s.MaskLayer(1)
 	assert.Equal(t, "https://x/i.svg", top.Image.Source)
 	assert.NotNil(t, bottom.Image.Gradient, "a gradient is a mask")
-	assert.Equal(t, style.Px(12), bottom.Size.Width, "a shorter list starts again")
+	assert.Equal(t, computed.Px(12), bottom.Size.Width, "a shorter list starts again")
 	assert.InDelta(t, 50, bottom.Size.Height.Percent, 1e-6)
-	assert.Equal(t, style.NoRepeat, top.Repeat)
-	assert.Equal(t, style.BackgroundRepeat{X: style.TileSpace, Y: style.TileRound}, bottom.Repeat)
-	if p := top.Position; p.X != style.Px(2) || !p.FromRight || p.Y.Percent != 50 || p.FromBottom {
+	assert.Equal(t, computed.NoRepeat, top.Repeat)
+	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileSpace, Y: computed.TileRound}, bottom.Repeat)
+	if p := top.Position; p.X != computed.Px(2) || !p.FromRight || p.Y.Percent != 50 || p.FromBottom {
 		t.Errorf("mask-position %v, want 2px from the right, 50%%", p)
 	}
-	assert.Equal(t, style.MaskLuminance, bottom.Mode)
-	assert.Equal(t, style.UnderPadding, top.Origin)
-	assert.Equal(t, style.UnderContent, bottom.Origin)
-	assert.Equal(t, style.NoClip, bottom.Clip)
-	assert.Equal(t, style.CompositeSubtract, top.Composite)
-	assert.Equal(t, style.CompositeExclude, bottom.Composite)
+	assert.Equal(t, computed.MaskLuminance, bottom.Mode)
+	assert.Equal(t, computed.UnderPadding, top.Origin)
+	assert.Equal(t, computed.UnderContent, bottom.Origin)
+	assert.Equal(t, computed.NoClip, bottom.Clip)
+	assert.Equal(t, computed.CompositeSubtract, top.Composite)
+	assert.Equal(t, computed.CompositeExclude, bottom.Composite)
 	assert.True(t, s.Masked())
-	assert.Equal(t, style.Image{}, s.BackgroundLayer(0).Image, "a mask is no background")
+	assert.Equal(t, computed.Image{}, s.BackgroundLayer(0).Image, "a mask is no background")
 }
 
 func TestAMaskOfNoPictureMasksNothing(t *testing.T) {
 	s := gridOf(t, "mask-image: url(a.png); mask-repeat: repeat-y; mask-image: none")
 	assert.False(t, s.Masked())
-	assert.Equal(t, style.BackgroundRepeat{X: style.TileNoRepeat}, s.MaskLayer(0).Repeat)
+	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileNoRepeat}, s.MaskLayer(0).Repeat)
 	assert.False(t, gridOf(t, "mask-image: none, none").Masked())
 	assert.True(t, gridOf(t, "mask-image: none, url(a.png)").Masked())
 
 	unset := gridOf(t, "")
 	l := unset.MaskLayer(0)
-	assert.Equal(t, style.TopLeft, l.Position)
-	assert.Equal(t, style.InitialBox, l.Origin, "the border box, for a mask")
-	assert.Equal(t, style.MaskMatchSource, l.Mode)
-	assert.Equal(t, style.CompositeAdd, l.Composite)
+	assert.Equal(t, computed.TopLeft, l.Position)
+	assert.Equal(t, computed.InitialBox, l.Origin, "the border box, for a mask")
+	assert.Equal(t, computed.MaskMatchSource, l.Mode)
+	assert.Equal(t, computed.CompositeAdd, l.Composite)
 }
 
 func TestTheMaskShorthandSetsEachLayersLonghands(t *testing.T) {
@@ -58,20 +58,20 @@ func TestTheMaskShorthandSetsEachLayersLonghands(t *testing.T) {
 	assert.NotNil(t, top.Image.Gradient)
 	assert.InDelta(t, 50, top.Position.X.Percent, 1e-6)
 	assert.InDelta(t, 50, top.Position.Y.Percent, 1e-6)
-	assert.Equal(t, style.Px(10), top.Size.Width)
-	assert.Equal(t, style.NoRepeat, top.Repeat)
-	assert.Equal(t, style.UnderPadding, top.Origin)
-	assert.Equal(t, style.UnderContent, top.Clip)
-	assert.Equal(t, style.CompositeSubtract, top.Composite)
-	assert.Equal(t, style.MaskAlpha, top.Mode)
+	assert.Equal(t, computed.Px(10), top.Size.Width)
+	assert.Equal(t, computed.NoRepeat, top.Repeat)
+	assert.Equal(t, computed.UnderPadding, top.Origin)
+	assert.Equal(t, computed.UnderContent, top.Clip)
+	assert.Equal(t, computed.CompositeSubtract, top.Composite)
+	assert.Equal(t, computed.MaskAlpha, top.Mode)
 	assert.Equal(t, "x.png", bottom.Image.Source)
-	assert.Equal(t, style.ViewBox, bottom.Origin, "one box is the origin and the clip")
-	assert.Equal(t, style.ViewBox, bottom.Clip)
-	assert.Equal(t, style.MaskMatchSource, bottom.Mode, "what a layer leaves out is reset")
-	assert.Equal(t, style.CompositeAdd, bottom.Composite)
+	assert.Equal(t, computed.ViewBox, bottom.Origin, "one box is the origin and the clip")
+	assert.Equal(t, computed.ViewBox, bottom.Clip)
+	assert.Equal(t, computed.MaskMatchSource, bottom.Mode, "what a layer leaves out is reset")
+	assert.Equal(t, computed.CompositeAdd, bottom.Composite)
 
 	s = gridOf(t, "mask: url(x.png) border-box no-clip")
-	assert.Equal(t, style.NoClip, s.MaskLayer(0).Clip)
+	assert.Equal(t, computed.NoClip, s.MaskLayer(0).Clip)
 	assert.False(t, gridOf(t, "mask-image: url(a.png); mask: none").Masked())
 }
 
@@ -97,14 +97,14 @@ func TestChromesOwnMaskNamesAreReadAsTheirPlainOnes(t *testing.T) {
 		-webkit-mask-composite: xor; -webkit-mask-size: contain`)
 	l := s.MaskLayer(0)
 	assert.Equal(t, "a.png", l.Image.Source)
-	assert.Equal(t, style.BackgroundPosition{X: style.Px(3), Y: style.Px(4)}, l.Position)
-	assert.Equal(t, style.ScaleContain, l.Size.Scale)
-	assert.Equal(t, style.UnderPadding, l.Clip)
-	assert.Equal(t, style.CompositeXor, l.Composite, "xor is kept as written")
-	assert.Equal(t, style.CompositeExclude, l.Composite.Plain(), "and joins as exclude")
-	for word, as := range map[string]style.MaskComposite{
-		"source-over": style.CompositeSourceOver, "destination-in": style.CompositeDestinationIn,
-		"COPY": style.CompositeCopy, "plus-lighter": style.CompositePlusLighter,
+	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(3), Y: computed.Px(4)}, l.Position)
+	assert.Equal(t, computed.ScaleContain, l.Size.Scale)
+	assert.Equal(t, computed.UnderPadding, l.Clip)
+	assert.Equal(t, computed.CompositeXor, l.Composite, "xor is kept as written")
+	assert.Equal(t, computed.CompositeExclude, l.Composite.Plain(), "and joins as exclude")
+	for word, as := range map[string]computed.MaskComposite{
+		"source-over": computed.CompositeSourceOver, "destination-in": computed.CompositeDestinationIn,
+		"COPY": computed.CompositeCopy, "plus-lighter": computed.CompositePlusLighter,
 	} {
 		assert.Equal(t, as, computedOf(t, "-webkit-mask-composite: "+word).MaskLayer(0).Composite, word)
 	}
@@ -113,33 +113,36 @@ func TestChromesOwnMaskNamesAreReadAsTheirPlainOnes(t *testing.T) {
 	assert.Len(t, warns, 3, "the plain property refuses the compositing words, as Chrome refuses plus-darker and no-clip")
 	l = computedOf(t, "-webkit-mask: url(a.png) right 4px top / 10px; "+
 		"-webkit-mask-position: center bottom 3px, left 2px center").MaskLayer(0)
-	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
-	assert.Equal(t, style.BackgroundPosition{X: half, Y: style.Px(3), FromBottom: true}, l.Position)
+	half := computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true}
+	assert.Equal(t, computed.BackgroundPosition{X: half, Y: computed.Px(3), FromBottom: true}, l.Position)
 
 	s = computedOf(t, `-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 		-webkit-mask-composite: xor; mask-composite: exclude`)
 	require.Equal(t, 2, s.MaskLayers(), "the gradient border")
-	assert.Equal(t, style.UnderContent, s.MaskLayer(0).Clip)
-	assert.Equal(t, style.CompositeExclude, s.MaskLayer(0).Composite)
+	assert.Equal(t, computed.UnderContent, s.MaskLayer(0).Clip)
+	assert.Equal(t, computed.CompositeExclude, s.MaskLayer(0).Composite)
 	l = computedOf(t, "-webkit-mask: url(a.png) right 4px top / 10px").MaskLayer(0)
-	top := style.Length{Kind: style.Fixed, IsPercent: true}
-	assert.Equal(t, style.BackgroundPosition{X: style.Px(4), Y: top, FromRight: true}, l.Position,
+	top := computed.Length{Kind: computed.Fixed, IsPercent: true}
+	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(4), Y: top, FromRight: true}, l.Position,
 		"three values, as Chrome's own longhands take them")
 }
 
 func TestChromesMaskPositionAxesAreTheLonghandsOfMaskPosition(t *testing.T) {
-	percent := func(v float32) style.Length { return style.Length{Kind: style.Fixed, Percent: v, IsPercent: true} }
+	percent := func(v float32) computed.Length {
+		return computed.Length{Kind: computed.Fixed, Percent: v, IsPercent: true}
+	}
 	s := computedOf(t, `-webkit-mask-image: url(a.png), url(a.png), url(a.png);
 		-webkit-mask-position: right 4px bottom; -webkit-mask-position-x: center, left 2px`)
-	bottom := style.BackgroundPosition{Y: percent(0), FromBottom: true}
-	assert.Equal(t, style.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(0).Position)
-	assert.Equal(t, style.BackgroundPosition{X: style.Px(2), Y: bottom.Y, FromBottom: true}, s.MaskLayer(1).Position)
-	assert.Equal(t, style.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(2).Position,
+	bottom := computed.BackgroundPosition{Y: percent(0), FromBottom: true}
+	assert.Equal(t, computed.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(0).Position)
+	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(2), Y: bottom.Y, FromBottom: true}, s.MaskLayer(1).Position)
+	assert.Equal(t, computed.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(2).Position,
 		"the x list repeats")
 	l := computedOf(t, "-webkit-mask-position-y: bottom 3px; mask-position: 5px").MaskLayer(0)
-	assert.Equal(t, style.BackgroundPosition{X: style.Px(5), Y: percent(50)}, l.Position, "the shorthand later sets both")
+	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(5), Y: percent(50)}, l.Position,
+		"the shorthand later sets both")
 	l = computedOf(t, "-webkit-mask: url(a.png) left 2px top 3px; -webkit-mask-position-y: bottom 1px").MaskLayer(0)
-	assert.Equal(t, style.BackgroundPosition{X: style.Px(2), Y: style.Px(1), FromBottom: true}, l.Position)
+	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(2), Y: computed.Px(1), FromBottom: true}, l.Position)
 	for _, decl := range []string{"-webkit-mask-position-x: top", "-webkit-mask-position-y: left 2px",
 		"-webkit-mask-position-x: 1px 2px", "-webkit-mask-position-y: center 2px"} {
 		_, warns := Parse("t.css", "div { "+decl+" }", Browser())
@@ -150,27 +153,28 @@ func TestChromesMaskPositionAxesAreTheLonghandsOfMaskPosition(t *testing.T) {
 func TestChromesMaskBoxImageIsABorderImageThatMasks(t *testing.T) {
 	mb := computedOf(t, "-webkit-mask-box-image: url(m.png) 8 4 / 12px 2 / 3px round stretch").MaskBoxImage
 	assert.Equal(t, "m.png", mb.Image.Source)
-	eight := style.ImageSlice{V: 8}
-	four := style.ImageSlice{V: 4}
-	assert.Equal(t, style.Sides[style.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four}, mb.Image.Slice)
+	eight := computed.ImageSlice{V: 8}
+	four := computed.ImageSlice{V: 4}
+	assert.Equal(t, computed.Sides[computed.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four},
+		mb.Image.Slice)
 	assert.True(t, mb.Image.Fill, "the shorthand fills the middle, as Chrome's does")
-	assert.Equal(t, style.ImageWidth{Kind: style.WidthLength, V: 12}, mb.Width.Top)
-	assert.Equal(t, style.ImageWidth{Kind: style.WidthTimes, V: 2}, mb.Width.Left)
-	assert.Equal(t, style.ImageWidth{Kind: style.WidthLength, V: 3}, mb.Outset.Bottom)
-	assert.Equal(t, [2]style.ImageRepeat{style.RepeatRound, style.RepeatStretch}, mb.Repeat)
+	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthLength, V: 12}, mb.Width.Top)
+	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthTimes, V: 2}, mb.Width.Left)
+	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthLength, V: 3}, mb.Outset.Bottom)
+	assert.Equal(t, [2]computed.ImageRepeat{computed.RepeatRound, computed.RepeatStretch}, mb.Repeat)
 	assert.True(t, computedOf(t, "-webkit-mask-box-image-source: url(m.png)").Masked())
 
 	mb = computedOf(t, "-webkit-mask-box-image-source: url(m.png); -webkit-mask-box-image-slice: 8").MaskBoxImage
 	assert.False(t, mb.Image.Fill, "the longhand fills only with fill")
 	mb = computedOf(t, "").MaskBoxImage
 	assert.True(t, mb.Image.Fill, "0 fill at first")
-	assert.Equal(t, style.WidthAuto, mb.Width.Right.Kind)
+	assert.Equal(t, computed.WidthAuto, mb.Width.Right.Kind)
 	_, warns := Parse("t.css", "div { -webkit-mask-box-image: url(a.png) 8 / / ; }", Browser())
 	assert.Len(t, warns, 1)
 }
 
 // computedOf is the style of a div under decls, read as a browser's sheet.
-func computedOf(t *testing.T, decls string) *style.Computed {
+func computedOf(t *testing.T, decls string) *computed.Computed {
 	t.Helper()
 	sh, warns := Parse("b.css", "#d { "+decls+" }", Browser())
 	require.Empty(t, warns)

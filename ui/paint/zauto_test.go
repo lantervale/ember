@@ -5,13 +5,13 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
 func positioned(c color.Color, z int, auto bool, children ...*box.Box) *box.Box {
-	return el(0, 0, 50, 20, func(s *style.Computed) {
-		s.Background, s.Position, s.ZIndex, s.ZAuto = c, style.Relative, z, auto
+	return el(0, 0, 50, 20, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZIndex, s.ZAuto = c, computed.Relative, z, auto
 	}, children...)
 }
 

@@ -6,11 +6,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func viewBoxOf(t *testing.T, src string) style.ObjectViewBox {
+func viewBoxOf(t *testing.T, src string) computed.ObjectViewBox {
 	t.Helper()
 	d := el(dom.Img, "d")
 	d.SetStyle("object-view-box: " + src)
@@ -20,18 +20,18 @@ func viewBoxOf(t *testing.T, src string) style.ObjectViewBox {
 
 func TestAnObjectViewBoxTakesInsetRectAndXywh(t *testing.T) {
 	inset := viewBoxOf(t, "inset(10px 20px)")
-	assert.Equal(t, style.ViewBoxInset, inset.Kind)
-	assert.Equal(t, [4]style.Length{style.Px(10), style.Px(20), style.Px(10), style.Px(20)}, inset.Values,
+	assert.Equal(t, computed.ViewBoxInset, inset.Kind)
+	assert.Equal(t, [4]computed.Length{computed.Px(10), computed.Px(20), computed.Px(10), computed.Px(20)}, inset.Values,
 		"sides repeated as a box's")
 
 	rect := viewBoxOf(t, "rect(auto 5px auto 10%)")
-	assert.Equal(t, style.ViewBoxRect, rect.Kind)
+	assert.Equal(t, computed.ViewBoxRect, rect.Kind)
 	assert.Equal(t, [4]bool{true, false, true, false}, rect.Auto)
-	assert.Equal(t, style.Px(5), rect.Values[1])
+	assert.Equal(t, computed.Px(5), rect.Values[1])
 
 	xywh := viewBoxOf(t, "xywh(1px 10% 100px 50%)")
-	assert.Equal(t, style.ViewBoxXywh, xywh.Kind)
-	assert.Equal(t, style.Px(100), xywh.Values[2])
+	assert.Equal(t, computed.ViewBoxXywh, xywh.Kind)
+	assert.Equal(t, computed.Px(100), xywh.Values[2])
 }
 
 func TestAnObjectViewBoxOfAnotherShapeIsRefused(t *testing.T) {
@@ -70,7 +70,7 @@ func TestObjectViewBoxesOfOneFunctionInterpolate(t *testing.T) {
 	} {
 		got, ok := viewBoxes.lerp(viewBoxOf(t, c.from), viewBoxOf(t, c.to), 0.5)
 		require.True(t, ok, c.from)
-		s := style.Blank()
+		s := computed.Blank()
 		s.OwnRare().ObjectViewBox = got
 		assert.Equal(t, c.want, viewBoxText(s), c.from)
 	}
@@ -84,7 +84,7 @@ func TestObjectViewBoxesOfOneFunctionInterpolate(t *testing.T) {
 
 	sum, ok := viewBoxes.add(viewBoxOf(t, "inset(1px)"), viewBoxOf(t, "inset(2px)"), false)
 	require.True(t, ok)
-	assert.Equal(t, style.Px(3), sum.Values[0])
+	assert.Equal(t, computed.Px(3), sum.Values[0])
 }
 
 func TestChangingObjectViewBoxLaysThePictureOutAgain(t *testing.T) {

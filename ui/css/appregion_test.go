@@ -3,8 +3,8 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAppRegionDragHoldsWhatIsInItUntilNoDragTakesItBack(t *testing.T) {
@@ -15,13 +15,13 @@ func TestAppRegionDragHoldsWhatIsInItUntilNoDragTakesItBack(t *testing.T) {
 	plain := el(dom.Div, "plain")
 	root := page(bar, plain)
 	Compute(root, []*Sheet{sheet(t, `#bar { app-region: drag } #back { app-region: no-drag }`)})
-	if styleOf(bar).AppRegion != style.AppRegionDrag || styleOf(inner).AppRegion != style.AppRegionDrag {
+	if styleOf(bar).AppRegion != computed.AppRegionDrag || styleOf(inner).AppRegion != computed.AppRegionDrag {
 		t.Error("drag, and what is in it with it")
 	}
-	if styleOf(back).AppRegion != style.AppRegionNoDrag || styleOf(deep).AppRegion != style.AppRegionNoDrag {
+	if styleOf(back).AppRegion != computed.AppRegionNoDrag || styleOf(deep).AppRegion != computed.AppRegionNoDrag {
 		t.Error("no-drag takes its box out, and what is in it")
 	}
-	if styleOf(plain).AppRegion != style.AppRegionNone {
+	if styleOf(plain).AppRegion != computed.AppRegionNone {
 		t.Error("none is the initial value")
 	}
 }

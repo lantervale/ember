@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var (
@@ -13,11 +13,11 @@ var (
 	_ = writesShorthand(propMaskPosition, maskPositionText)
 )
 
-func clipText(s *style.Computed) string { return clipRectValue(s.Clip) }
+func clipText(s *computed.Computed) string { return clipRectValue(s.Clip) }
 
 // clipRectValue is clip as getComputedStyle writes it: auto, or rect() of
 // its four edges, each in pixels or auto.
-func clipRectValue(c style.ClipRect) string {
+func clipRectValue(c computed.ClipRect) string {
 	if !c.Set {
 		return kwAuto
 	}
@@ -40,7 +40,7 @@ func clipEdgeText(v float32, auto bool) string {
 // maskPositionXText is -webkit-mask-position-x as getComputedStyle writes
 // it: each layer's offset from the left, one from the right as 100% less
 // it.
-func maskPositionXText(s *style.Computed) string {
+func maskPositionXText(s *computed.Computed) string {
 	offsets := make([]string, len(s.MaskPositionsX))
 	for i, p := range s.MaskPositionsX {
 		offsets[i] = edgeOffsetText(p.X, p.FromRight)
@@ -48,7 +48,7 @@ func maskPositionXText(s *style.Computed) string {
 	return strings.Join(offsets, ", ")
 }
 
-func maskPositionYText(s *style.Computed) string {
+func maskPositionYText(s *computed.Computed) string {
 	offsets := make([]string, len(s.MaskPositionsY))
 	for i, p := range s.MaskPositionsY {
 		offsets[i] = edgeOffsetText(p.Y, p.FromBottom)
@@ -58,7 +58,7 @@ func maskPositionYText(s *style.Computed) string {
 
 // edgeOffsetText is an offset from the start edge, or from the end one
 // when fromEnd, written from the start: 100% less it.
-func edgeOffsetText(l style.Length, fromEnd bool) string {
+func edgeOffsetText(l computed.Length, fromEnd bool) string {
 	if !fromEnd {
 		return lengthValue(l)
 	}

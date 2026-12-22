@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -21,9 +21,9 @@ const (
 )
 
 var (
-	_ = writes(propEmphasisStyle, func(s *style.Computed) string { return s.EmphasisStyle }, always)
-	_ = writes(propEmphasisPosition, func(s *style.Computed) string { return s.EmphasisPosition }, always)
-	_ = writes(propEmphasisColor, colourOf(func(s *style.Computed) color.Color { return s.EmphasisColor }), always)
+	_ = writes(propEmphasisStyle, func(s *computed.Computed) string { return s.EmphasisStyle }, always)
+	_ = writes(propEmphasisPosition, func(s *computed.Computed) string { return s.EmphasisPosition }, always)
+	_ = writes(propEmphasisColor, colourOf(func(s *computed.Computed) color.Color { return s.EmphasisColor }), always)
 	_ = specifiedForm(propEmphasisPosition, emphasisPositionForm)
 	_ = writesShorthand(shortEmphasis, func(v []string) string { return v[0] + " " + v[1] })
 )

@@ -5,15 +5,15 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // styledPart is a part's style: its background-color, then what set changes.
-func styledPart(bg color.Color, set func(*style.Computed)) *style.Computed {
-	s := style.Initial()
+func styledPart(bg color.Color, set func(*computed.Computed)) *computed.Computed {
+	s := computed.Initial()
 	s.Background, s.Visible = bg, true
 	if set != nil {
 		set(s)
@@ -25,7 +25,7 @@ func TestAControlOfAppearanceNoneDrawsNoMark(t *testing.T) {
 	for _, typ := range []string{"checkbox", "radio"} {
 		b := ctl(dom.Input, 16, 16, "type", typ)
 		b.Node.SetState(dom.Checked, true)
-		b.Style.Appearance = style.AppearanceNone
+		b.Style.Appearance = computed.AppearanceNone
 		r := paintOne(b)
 		assert.Empty(t, r.of("line", "circle", "rect"), "%s: an empty box", typ)
 	}
@@ -52,7 +52,7 @@ func TestACheckedControlOfItsOwnLookTakesItsAccent(t *testing.T) {
 	radio := ctl(dom.Input, 16, 16, "type", "radio")
 	radio.Node.SetState(dom.Checked, true)
 	radio.Style.AccentColor, radio.Style.AccentAuto = red, false
-	radio.Style.Border = style.Sides[float32]{Top: 1, Right: 1, Bottom: 1, Left: 1}
+	radio.Style.Border = computed.Sides[float32]{Top: 1, Right: 1, Bottom: 1, Left: 1}
 	r = paintOne(radio)
 	require.NotEmpty(t, r.of("border"))
 	assert.Equal(t, red, r.of("border")[0].Color, "the ring")
@@ -61,9 +61,9 @@ func TestACheckedControlOfItsOwnLookTakesItsAccent(t *testing.T) {
 
 func TestAProgressOfAppearanceNoneDrawsItsParts(t *testing.T) {
 	b := ctl(dom.Progress, 200, 10, "value", "0.5")
-	b.Style.Appearance = style.AppearanceNone
-	padded := styledPart(blue, func(s *style.Computed) { s.Padding = style.All(style.Px(2)) })
-	b.Style.Parts = &style.ControlParts{Bar: padded, Value: styledPart(red, nil)}
+	b.Style.Appearance = computed.AppearanceNone
+	padded := styledPart(blue, func(s *computed.Computed) { s.Padding = computed.All(computed.Px(2)) })
+	b.Style.Parts = &computed.ControlParts{Bar: padded, Value: styledPart(red, nil)}
 	rects := paintOne(b).of("rect")
 	require.Len(t, rects, 2)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 200, H: 10}, rects[0].Rect, "the bar fills the box")
@@ -77,8 +77,9 @@ func TestAProgressOfAppearanceNoneDrawsItsParts(t *testing.T) {
 
 func TestAMetersBarIsHalfItsHeightCentred(t *testing.T) {
 	b := ctl(dom.Meter, 100, 16, "value", "0.25")
-	b.Style.Appearance = style.AppearanceNone
-	b.Style.Parts = &style.ControlParts{Bar: styledPart(blue, nil), Regions: [3]*style.Computed{styledPart(red, nil)}}
+	b.Style.Appearance = computed.AppearanceNone
+	b.Style.Parts = &computed.ControlParts{Bar: styledPart(blue, nil), Regions: [3]*computed.Computed{styledPart(red,
+		nil)}}
 	rects := paintOne(b).of("rect")
 	require.Len(t, rects, 2)
 	assert.Equal(t, geom.Rect{X: 10, Y: 14, W: 100, H: 8}, rects[0].Rect)
@@ -87,12 +88,12 @@ func TestAMetersBarIsHalfItsHeightCentred(t *testing.T) {
 
 func TestARangeOfAppearanceNoneDrawsItsTrackAndThumb(t *testing.T) {
 	b := ctl(dom.Input, 200, 4, "type", "range", "value", "25")
-	b.Style.Appearance = style.AppearanceNone
-	b.Style.Parts = &style.ControlParts{
-		Track: styledPart(red, func(s *style.Computed) { s.Size.Height = style.Px(4) }),
-		Thumb: styledPart(blue, func(s *style.Computed) {
-			s.Size = style.Size[style.Length]{Width: style.Px(16), Height: style.Px(16)}
-			s.Margin.Top = style.Px(-6)
+	b.Style.Appearance = computed.AppearanceNone
+	b.Style.Parts = &computed.ControlParts{
+		Track: styledPart(red, func(s *computed.Computed) { s.Size.Height = computed.Px(4) }),
+		Thumb: styledPart(blue, func(s *computed.Computed) {
+			s.Size = computed.Size[computed.Length]{Width: computed.Px(16), Height: computed.Px(16)}
+			s.Margin.Top = computed.Px(-6)
 		}),
 	}
 	rects := paintOne(b).of("rect")
@@ -110,12 +111,12 @@ func TestARangeOfAppearanceNoneDrawsItsTrackAndThumb(t *testing.T) {
 // the container's content box.
 func TestARangesContainerHoldsItsTrack(t *testing.T) {
 	b := ctl(dom.Input, 200, 14, "type", "range", "value", "0")
-	b.Style.Appearance = style.AppearanceNone
-	b.Style.Parts = &style.ControlParts{
-		Container: styledPart(green, func(s *style.Computed) { s.Padding = style.All(style.Px(3)) }),
-		Track:     styledPart(red, func(s *style.Computed) { s.Size.Height = style.Px(8) }),
-		Thumb: styledPart(blue, func(s *style.Computed) {
-			s.Size = style.Size[style.Length]{Width: style.Px(20), Height: style.Px(20)}
+	b.Style.Appearance = computed.AppearanceNone
+	b.Style.Parts = &computed.ControlParts{
+		Container: styledPart(green, func(s *computed.Computed) { s.Padding = computed.All(computed.Px(3)) }),
+		Track:     styledPart(red, func(s *computed.Computed) { s.Size.Height = computed.Px(8) }),
+		Thumb: styledPart(blue, func(s *computed.Computed) {
+			s.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(20)}
 		}),
 	}
 	rects := paintOne(b).of("rect")
@@ -130,12 +131,12 @@ func TestARangesContainerHoldsItsTrack(t *testing.T) {
 // rtl, its margin-left moving it across.
 func TestAVerticalRangeLaysItsPartsDown(t *testing.T) {
 	b := ctl(dom.Input, 8, 150, "type", "range", "value", "20")
-	b.Style.Appearance, b.Style.Mode = style.AppearanceNone, style.VerticalLR
-	b.Style.Parts = &style.ControlParts{
-		Track: styledPart(red, func(s *style.Computed) { s.Size.Width = style.Px(8) }),
-		Thumb: styledPart(blue, func(s *style.Computed) {
-			s.Size = style.Size[style.Length]{Width: style.Px(20), Height: style.Px(10)}
-			s.Margin.Left = style.Px(-6)
+	b.Style.Appearance, b.Style.Mode = computed.AppearanceNone, computed.VerticalLR
+	b.Style.Parts = &computed.ControlParts{
+		Track: styledPart(red, func(s *computed.Computed) { s.Size.Width = computed.Px(8) }),
+		Thumb: styledPart(blue, func(s *computed.Computed) {
+			s.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(10)}
+			s.Margin.Left = computed.Px(-6)
 		}),
 	}
 	rects := paintOne(b).of("rect")
@@ -143,7 +144,7 @@ func TestAVerticalRangeLaysItsPartsDown(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 8, H: 150}, rects[0].Rect, "the track")
 	assert.Equal(t, geom.Rect{X: 4, Y: 10 + 140*0.2, W: 20, H: 10}, rects[1].Rect, "the thumb a fifth down")
 
-	b.Style.Dir = style.RTL
+	b.Style.Dir = computed.RTL
 	assert.Equal(t, geom.Rect{X: 4, Y: 10 + 140*0.8, W: 20, H: 10}, paintOne(b).of("rect")[1].Rect, "up in rtl")
 }
 
@@ -152,13 +153,13 @@ func TestAVerticalRangeLaysItsPartsDown(t *testing.T) {
 // its bar and inner element.
 func TestThePartsUnderThePointer(t *testing.T) {
 	b := ctl(dom.Input, 200, 14, "type", "range", "value", "50")
-	b.Style.Appearance = style.AppearanceNone
-	b.Style.Parts = &style.ControlParts{
-		Container: styledPart(green, func(s *style.Computed) { s.Padding = style.All(style.Px(3)) }),
-		Track:     styledPart(red, func(s *style.Computed) { s.Size.Height = style.Px(8) }),
-		Thumb: styledPart(blue, func(s *style.Computed) {
-			s.Size = style.Size[style.Length]{Width: style.Px(20), Height: style.Px(20)}
-			s.Margin.Top = style.Px(-6)
+	b.Style.Appearance = computed.AppearanceNone
+	b.Style.Parts = &computed.ControlParts{
+		Container: styledPart(green, func(s *computed.Computed) { s.Padding = computed.All(computed.Px(3)) }),
+		Track:     styledPart(red, func(s *computed.Computed) { s.Size.Height = computed.Px(8) }),
+		Thumb: styledPart(blue, func(s *computed.Computed) {
+			s.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(20)}
+			s.Margin.Top = computed.Px(-6)
 		}),
 	}
 	o := geom.V2(10, 10)
@@ -179,7 +180,7 @@ func TestThePartsUnderThePointer(t *testing.T) {
 	assert.Equal(t, dom.ContainerHover|dom.TrackHover, ControlPartsAt(own, o, geom.V2(20, 18)))
 
 	bar := ctl(dom.Progress, 100, 10, "value", "0.5")
-	bar.Style.Appearance = style.AppearanceNone
+	bar.Style.Appearance = computed.AppearanceNone
 	assert.Equal(t, dom.PartHover, ControlPartsAt(bar, o, geom.V2(30, 15)), "its value")
 	assert.Equal(t, dom.ContainerHover|dom.TrackHover, ControlPartsAt(bar, o, geom.V2(90, 15)), "its bar")
 }
@@ -188,9 +189,9 @@ func TestThePartsUnderThePointer(t *testing.T) {
 // width but its own padding, borders and min-width, as Chrome's.
 func TestAnIndeterminateValueKeepsItsOwnWidth(t *testing.T) {
 	b := ctl(dom.Progress, 150, 14)
-	b.Style.Appearance = style.AppearanceNone
-	b.Style.Parts = &style.ControlParts{Bar: styledPart(blue, nil),
-		Value: styledPart(red, func(s *style.Computed) { s.MinSize.Width = style.Px(30) })}
+	b.Style.Appearance = computed.AppearanceNone
+	b.Style.Parts = &computed.ControlParts{Bar: styledPart(blue, nil),
+		Value: styledPart(red, func(s *computed.Computed) { s.MinSize.Width = computed.Px(30) })}
 	rects := paintOne(b).of("rect")
 	require.Len(t, rects, 2)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 30, H: 14}, rects[1].Rect)

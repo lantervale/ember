@@ -8,14 +8,14 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func doubled(w float32, c color.Color, edit func(s *style.Computed)) func(s *style.Computed) {
-	return func(s *style.Computed) {
-		s.BorderStyle = style.All(style.BorderDouble)
-		s.BorderColor = style.All(c)
-		s.Border = style.All(w)
+func doubled(w float32, c color.Color, edit func(s *computed.Computed)) func(s *computed.Computed) {
+	return func(s *computed.Computed) {
+		s.BorderStyle = computed.All(computed.BorderDouble)
+		s.BorderColor = computed.All(c)
+		s.Border = computed.All(w)
 		if edit != nil {
 			edit(s)
 		}
@@ -71,11 +71,11 @@ func TestARoundedDoubleBorderIsTwoRings(t *testing.T) {
 func TestADoubleSideBesideASolidOneLosesItsGapUpToTheirMitre(t *testing.T) {
 	blue := color.RGB8(52, 33, 230)
 	r := newRecorder()
-	Paint(r, tree(el(10, 10, 60, 40, func(s *style.Computed) {
-		s.BorderStyle = style.All(style.BorderSolid)
-		s.BorderStyle.Top = style.BorderDouble
-		s.BorderColor = style.All(blue)
-		s.Border = style.All[float32](9)
+	Paint(r, tree(el(10, 10, 60, 40, func(s *computed.Computed) {
+		s.BorderStyle = computed.All(computed.BorderSolid)
+		s.BorderStyle.Top = computed.BorderDouble
+		s.BorderColor = computed.All(blue)
+		s.Border = computed.All[float32](9)
 	})), Scale(1))
 	sides := r.sides()
 	require.Len(t, sides, 5, "the top's two lines and the three solid sides, mitered")
@@ -86,8 +86,8 @@ func TestADoubleSideBesideASolidOneLosesItsGapUpToTheirMitre(t *testing.T) {
 func TestADoubleOutlineIsTwoRings(t *testing.T) {
 	red := color.RGB8(224, 60, 49)
 	r := newRecorder()
-	Paint(r, tree(el(10, 10, 60, 40, func(s *style.Computed) {
-		s.OutlineStyle, s.OutlineWidth, s.OutlineColor = style.BorderDouble, 6, red
+	Paint(r, tree(el(10, 10, 60, 40, func(s *computed.Computed) {
+		s.OutlineStyle, s.OutlineWidth, s.OutlineColor = computed.BorderDouble, 6, red
 	})), Scale(1))
 	rings := r.of("border")
 	require.Len(t, rings, 2)

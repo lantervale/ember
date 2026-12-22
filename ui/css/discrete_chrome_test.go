@@ -12,15 +12,16 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // matchMovedAt styles the body build makes under src in ui and in Chrome
 // at scale device pixels per point, adds the class on to every element
 // whose class begins with t, and compares props once every animation and
 // transition is at the time at.
-func matchMovedAt(t *testing.T, src string, build func(body *dom.Node), props map[string]func(*style.Computed) string,
+func matchMovedAt(t *testing.T, src string, build func(body *dom.Node),
+	props map[string]func(*computed.Computed) string,
 	at, scale float32) {
 	t.Helper()
 	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(src)}}, "m.css"))
@@ -45,7 +46,8 @@ document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*
 			tr.Compute(d.HTML(), d.Sheets())
 		}
 	}
-	matchChromeScaled(t, d, scale, props, 2, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+	matchChromeScaled(t, d, scale, props, 2, script, then,
+		func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 }
 
 // frame is the time a frame of matchMovedAt moves by.
@@ -60,22 +62,22 @@ func divs(classes ...string) func(*dom.Node) {
 }
 
 //nolint:gochecknoglobals // a test table
-var widthProps = map[string]func(*style.Computed) string{
+var widthProps = map[string]func(*computed.Computed) string{
 	"border-top-width":   compared["border-top-width"],
-	"border-left-width":  func(s *style.Computed) string { return px(s.Border.Left) },
-	"border-right-width": func(s *style.Computed) string { return px(s.Border.Right) },
+	"border-left-width":  func(s *computed.Computed) string { return px(s.Border.Left) },
+	"border-right-width": func(s *computed.Computed) string { return px(s.Border.Right) },
 	"outline-width":      compared["outline-width"],
 	"outline-offset":     compared["outline-offset"],
-	"column-rule-width":  func(s *style.Computed) string { return px(s.ColumnRuleWidth) },
-	"border-spacing":     func(s *style.Computed) string { return moved["border-spacing"](s) },
+	"column-rule-width":  func(s *computed.Computed) string { return px(s.ColumnRuleWidth) },
+	"border-spacing":     func(s *computed.Computed) string { return moved["border-spacing"](s) },
 }
 
 // sinceChrome159 is props without what Chrome 158 and older compute
 // otherwise than ember: border-spacing, which they snap to device pixels
 // where ember keeps it to layout units, as Chrome 159 does.
 func sinceChrome159(
-	t *testing.T, props map[string]func(*style.Computed) string,
-) map[string]func(*style.Computed) string {
+	t *testing.T, props map[string]func(*computed.Computed) string,
+) map[string]func(*computed.Computed) string {
 	t.Helper()
 	version, err := chrome.Version()
 	if err != nil {
@@ -116,7 +118,7 @@ func TestFontWeightKeepsQuartersAsChromes(t *testing.T) {
 	src := `.t0 { font-weight: 400; transition: font-weight 1s ease } .t0.on { font-weight: 700 }
 @keyframes w { from { font-weight: 100 } to { font-weight: 900 } }
 .k0 { animation: w 1s ease-in }`
-	props := map[string]func(*style.Computed) string{"font-weight": compared["font-weight"]}
+	props := map[string]func(*computed.Computed) string{"font-weight": compared["font-weight"]}
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			matchMovedAt(t, src, divs("t0", "k0"), props, at, 1)
@@ -125,11 +127,11 @@ func TestFontWeightKeepsQuartersAsChromes(t *testing.T) {
 }
 
 //nolint:gochecknoglobals // a test table
-var discreteProps = map[string]func(*style.Computed) string{
+var discreteProps = map[string]func(*computed.Computed) string{
 	"display":    compared["display"],
 	"position":   compared["position"],
 	"text-align": compared["text-align"],
-	"float": func(s *style.Computed) string {
+	"float": func(s *computed.Computed) string {
 		return []string{"none", "left", "right"}[s.Float]
 	},
 	"flex-basis": everything["flex-basis"],
@@ -177,7 +179,7 @@ func TestStartingStyleMatchesChrome(t *testing.T) {
 @starting-style { .s0 { opacity: 0.2 } }
 .t2 { opacity: 1; transition: opacity 1s linear } .t2.on { opacity: 0.5 }
 @starting-style { .t2 { opacity: 0 } .t2.on { opacity: 0.1 } }`
-	props := map[string]func(*style.Computed) string{"display": compared["display"], "opacity": compared["opacity"]}
+	props := map[string]func(*computed.Computed) string{"display": compared["display"], "opacity": compared["opacity"]}
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			matchMovedAt(t, src, divs("t0", "t1", "s0", "t2"), props, at, 1)
@@ -193,7 +195,7 @@ func TestNestedStartingStyleMatchesChrome(t *testing.T) {
 .t0.on { display: block }
 .s0 { transition: opacity 1s linear; @starting-style { opacity: 0.2 } opacity: 0.8 }
 .t2 { opacity: 1; transition: opacity 1s linear; @starting-style { opacity: 0; @starting-style { opacity: 0.4 } } }`
-	props := map[string]func(*style.Computed) string{"display": compared["display"], "opacity": compared["opacity"]}
+	props := map[string]func(*computed.Computed) string{"display": compared["display"], "opacity": compared["opacity"]}
 	for _, at := range []float32{0.1, 0.65} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			matchMovedAt(t, src, divs("t0", "s0", "t2"), props, at, 1)
@@ -221,11 +223,11 @@ div { width: 100px; text-indent: 5px; opacity: 0.5; color: rgb(50, 50, 50);
 .v { animation: v 1s linear; animation-composition: add }
 .m { animation: w 1s linear, z 1s linear; animation-composition: replace, add }
 .q { animation: q 1s linear }`
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"width": everything["width"], "text-indent": moved["text-indent"],
 		"opacity": compared["opacity"], "color": compared["color"],
-		"transform":  func(s *style.Computed) string { return matrixCSS(s.Transform) },
-		"box-shadow": everything["box-shadow"], "filter": func(s *style.Computed) string { return filtersCSS(s.Filters) },
+		"transform":  func(s *computed.Computed) string { return matrixCSS(s.Transform) },
+		"box-shadow": everything["box-shadow"], "filter": func(s *computed.Computed) string { return filtersCSS(s.Filters) },
 	}
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
@@ -245,7 +247,7 @@ func TestOwnTransitionOfAnInheritedValueMatchesChrome(t *testing.T) {
 		body.Append(ui.Div(ui.ID("parent"), ui.Class("tp"), ui.Div(ui.ID("own"), ui.Class("tk")),
 			ui.Div(ui.ID("inherits"), ui.Class("f"))))
 	}
-	props := map[string]func(*style.Computed) string{"font-size": compared["font-size"]}
+	props := map[string]func(*computed.Computed) string{"font-size": compared["font-size"]}
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			matchMovedAt(t, src, build, props, at, 1)

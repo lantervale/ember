@@ -5,21 +5,21 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAlignmentValuesCarryTheirBaselineAndOverflowPosition(t *testing.T) {
 	cases := []struct {
 		src  string
-		want style.Align
+		want computed.Align
 	}{
-		{"last baseline", style.AlignLastBaseline},
-		{"first baseline", style.AlignBaseline},
-		{"safe center", style.AlignCenter | style.AlignSafe},
-		{"unsafe flex-end", style.AlignFlexEnd | style.AlignUnsafe},
-		{"safe anchor-center", style.AlignAnchorCenter},
-		{"flow-start", style.AlignFlexStart},
-		{"safe flow-end", style.AlignFlexEnd | style.AlignSafe},
+		{"last baseline", computed.AlignLastBaseline},
+		{"first baseline", computed.AlignBaseline},
+		{"safe center", computed.AlignCenter | computed.AlignSafe},
+		{"unsafe flex-end", computed.AlignFlexEnd | computed.AlignUnsafe},
+		{"safe anchor-center", computed.AlignAnchorCenter},
+		{"flow-start", computed.AlignFlexStart},
+		{"safe flow-end", computed.AlignFlexEnd | computed.AlignSafe},
 	}
 	for _, c := range cases {
 		v := items(componentsOf(c.src))

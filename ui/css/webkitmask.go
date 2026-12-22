@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -32,10 +32,10 @@ const legacyComposite = "-ember-"
 // -webkit-mask-composite gives it.
 //
 //nolint:gochecknoglobals // lookup table
-var maskComposites = func() map[string]style.MaskComposite {
-	m := map[string]style.MaskComposite{}
-	for i, w := range style.MaskCompositeWords {
-		if c := style.MaskComposite(i); c <= style.CompositeExclude {
+var maskComposites = func() map[string]computed.MaskComposite {
+	m := map[string]computed.MaskComposite{}
+	for i, w := range computed.MaskCompositeWords {
+		if c := computed.MaskComposite(i); c <= computed.CompositeExclude {
 			m[w] = c
 		} else {
 			m[legacyComposite+w] = c
@@ -50,7 +50,7 @@ var maskComposites = func() map[string]style.MaskComposite {
 //nolint:gochecknoglobals // lookup table
 var legacyCompositeWords = func() map[string]string {
 	m := map[string]string{}
-	for _, w := range style.MaskCompositeWords[style.CompositeSourceOver:] {
+	for _, w := range computed.MaskCompositeWords[computed.CompositeSourceOver:] {
 		m[w] = legacyComposite + w
 	}
 	return m
@@ -219,7 +219,7 @@ func positionAxes(v []Component) ([]Component, []Component) {
 // positionAxis is one layer of background-position-x or -y, or of
 // -webkit-mask-position-x or -y: an offset from the axis's start, or from
 // its end.
-func (x *ctx) positionAxis(v []Component) (style.Length, bool) {
+func (x *ctx) positionAxis(v []Component) (computed.Length, bool) {
 	v = items(v)
 	switch {
 	case len(v) == 2:

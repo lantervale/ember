@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
@@ -26,7 +26,7 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 	}
 	sheets := []*Sheet{s}
 	root := page(n)
-	dom.Data(n).BarHover = style.BarThumb
+	dom.Data(n).BarHover = computed.BarThumb
 	Compute(root, sheets)
 	p := styleOf(n).Scrollbar
 	for name, c := range map[string][2]color.Color{
@@ -44,15 +44,15 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 	if p.V.End != nil || p.Corner != nil {
 		t.Errorf("the piece after the thumb isn't a decrement %v, a corner has no :enabled %v", p.V.End, p.Corner)
 	}
-	if b := p.V.Buttons; b[0] != nil || b[1] != nil || b[2] != nil || b[3] == nil || b[3].Display != style.Block {
+	if b := p.V.Buttons; b[0] != nil || b[1] != nil || b[2] != nil || b[3] == nil || b[3].Display != computed.Block {
 		t.Errorf("buttons %v, want the one going forward at the end alone", b)
 	}
 	data := dom.Data(n)
-	for _, p := range []style.BarPart{data.BarHover, style.BarThumb | style.BarHorizontal} {
+	for _, p := range []computed.BarPart{data.BarHover, computed.BarThumb | computed.BarHorizontal} {
 		data.BarsStale.Mark(p)
 	}
-	data.BarHover = style.BarThumb | style.BarHorizontal
-	data.BarPressed = style.BarThumb | style.BarHorizontal
+	data.BarHover = computed.BarThumb | computed.BarHorizontal
+	data.BarPressed = computed.BarThumb | computed.BarHorizontal
 	dom.Invalidate(n, ":scrollbar")
 	Compute(root, sheets)
 	p = styleOf(n).Scrollbar
@@ -116,8 +116,8 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 		t.Errorf("box hovered, pointer off the bars: thumb %v, piece %v", p.V.Thumb.Background, p.V.End.Background)
 	}
 	data := dom.Data(n)
-	data.BarsStale.Mark(style.BarForwardTrack)
-	data.BarHover = style.BarForwardTrack
+	data.BarsStale.Mark(computed.BarForwardTrack)
+	data.BarHover = computed.BarForwardTrack
 	dom.Invalidate(n, ":scrollbar")
 	Compute(root, sheets)
 	p = styleOf(n).Scrollbar

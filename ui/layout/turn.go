@@ -3,7 +3,7 @@ package layout
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A vertical writing mode is laid out turned: the algorithms, all written for horizontal
@@ -16,13 +16,13 @@ import (
 
 // turnKey is a style turned into a frame.
 type turnKey struct {
-	st   *style.Computed
-	mode style.WritingMode
+	st   *computed.Computed
+	mode computed.WritingMode
 }
 
 // turned is st in the frame of mode, one copy each, kept from layout to layout with the
 // nodes, so a node's style stays the same pointer while its element's does.
-func (t *tree) turned(st *style.Computed, mode style.WritingMode) *style.Computed {
+func (t *tree) turned(st *computed.Computed, mode computed.WritingMode) *computed.Computed {
 	if !mode.Vertical() {
 		return st
 	}
@@ -31,7 +31,7 @@ func (t *tree) turned(st *style.Computed, mode style.WritingMode) *style.Compute
 		return s
 	}
 	if t.turns == nil {
-		t.turns = map[turnKey]*style.Computed{}
+		t.turns = map[turnKey]*computed.Computed{}
 	}
 	s, ok := t.prevTurns[k]
 	if !ok {
@@ -43,24 +43,24 @@ func (t *tree) turned(st *style.Computed, mode style.WritingMode) *style.Compute
 
 // turnStyle is st as the frame of mode has it: its sizes across, its sides those of the
 // frame, where top is the side its blocks start from and left the one its lines do.
-func turnStyle(st *style.Computed, mode style.WritingMode) *style.Computed {
+func turnStyle(st *computed.Computed, mode computed.WritingMode) *computed.Computed {
 	c := st.Clone()
 	c.Inset = turnSides(st.Inset, mode)
 	c.Margin = turnSides(st.Margin, mode)
 	c.Padding = turnSides(st.Padding, mode)
 	c.Border = turnSides(st.Border, mode)
-	c.Size = style.Size[style.Length]{Width: st.Size.Height, Height: st.Size.Width}
-	c.MinSize = style.Size[style.Length]{Width: st.MinSize.Height, Height: st.MinSize.Width}
-	c.MaxSize = style.Size[style.Length]{Width: st.MaxSize.Height, Height: st.MaxSize.Width}
-	c.ContainIntrinsic = style.Size[style.IntrinsicSize]{Width: st.ContainIntrinsic.Height,
+	c.Size = computed.Size[computed.Length]{Width: st.Size.Height, Height: st.Size.Width}
+	c.MinSize = computed.Size[computed.Length]{Width: st.MinSize.Height, Height: st.MinSize.Width}
+	c.MaxSize = computed.Size[computed.Length]{Width: st.MaxSize.Height, Height: st.MaxSize.Width}
+	c.ContainIntrinsic = computed.Size[computed.IntrinsicSize]{Width: st.ContainIntrinsic.Height,
 		Height: st.ContainIntrinsic.Width}
-	c.Overflow = style.Size[style.Overflow]{Width: st.Overflow.Height, Height: st.Overflow.Width}
+	c.Overflow = computed.Size[computed.Overflow]{Width: st.Overflow.Height, Height: st.Overflow.Width}
 	c.ScrollbarWidth, c.ScrollbarHeight = st.ScrollbarHeight, st.ScrollbarWidth
 	c.BorderSpacing = [2]float32{st.BorderSpacing[1], st.BorderSpacing[0]}
 	c.AspectRatio.W, c.AspectRatio.H = st.AspectRatio.H, st.AspectRatio.W
 	c.Anchoring.Area = turnArea(st.Anchoring.Area, mode)
 	if len(st.Anchoring.Tries) > 0 {
-		c.Anchoring.Tries = make([]*style.Computed, len(st.Anchoring.Tries))
+		c.Anchoring.Tries = make([]*computed.Computed, len(st.Anchoring.Tries))
 		for i, try := range st.Anchoring.Tries {
 			c.Anchoring.Tries[i] = turnStyle(try, mode)
 		}
@@ -69,18 +69,19 @@ func turnStyle(st *style.Computed, mode style.WritingMode) *style.Computed {
 }
 
 // frameSide is the page's side or size s an anchor function names in the frame of mode.
-func frameSide(s style.AnchorSide, mode style.WritingMode) style.AnchorSide {
+func frameSide(s computed.AnchorSide, mode computed.WritingMode) computed.AnchorSide {
 	if !mode.Vertical() {
 		return s
 	}
-	if s == style.AnchorWidth || s == style.AnchorHeight {
-		return style.AnchorWidth + style.AnchorHeight - s
+	if s == computed.AnchorWidth || s == computed.AnchorHeight {
+		return computed.AnchorWidth + computed.AnchorHeight - s
 	}
-	page := style.Sides[style.AnchorSide]{Top: style.AnchorTop, Right: style.AnchorRight, Bottom: style.AnchorBottom,
-		Left: style.AnchorLeft}
+	page := computed.Sides[computed.AnchorSide]{Top: computed.AnchorTop, Right: computed.AnchorRight,
+		Bottom: computed.AnchorBottom,
+		Left:   computed.AnchorLeft}
 	framed := turnSides(page, mode)
-	sides := [4]style.AnchorSide{style.AnchorTop, style.AnchorRight, style.AnchorBottom, style.AnchorLeft}
-	for i, side := range [4]style.AnchorSide{framed.Top, framed.Right, framed.Bottom, framed.Left} {
+	sides := [4]computed.AnchorSide{computed.AnchorTop, computed.AnchorRight, computed.AnchorBottom, computed.AnchorLeft}
+	for i, side := range [4]computed.AnchorSide{framed.Top, framed.Right, framed.Bottom, framed.Left} {
 		if s == side {
 			return sides[i]
 		}
@@ -89,40 +90,40 @@ func frameSide(s style.AnchorSide, mode style.WritingMode) style.AnchorSide {
 }
 
 // turnArea is the page's position-area a in the frame of mode.
-func turnArea(a style.PositionArea, mode style.WritingMode) style.PositionArea {
+func turnArea(a computed.PositionArea, mode computed.WritingMode) computed.PositionArea {
 	if !a.Set {
 		return a
 	}
-	flip := func(s style.AreaSpan) style.AreaSpan { return style.AreaSpan{From: 2 - s.To, To: 2 - s.From} }
+	flip := func(s computed.AreaSpan) computed.AreaSpan { return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From} }
 	switch mode {
-	case style.VerticalRL, style.SidewaysRL:
+	case computed.VerticalRL, computed.SidewaysRL:
 		a.X, a.Y = a.Y, flip(a.X)
-	case style.VerticalLR:
+	case computed.VerticalLR:
 		a.X, a.Y = a.Y, a.X
-	case style.SidewaysLR:
+	case computed.SidewaysLR:
 		a.X, a.Y = flip(a.Y), a.X
-	case style.HorizontalTB:
+	case computed.HorizontalTB:
 	}
 	return a
 }
 
 // turnSides is the page's sides s in the frame of mode.
-func turnSides[T any](s style.Sides[T], mode style.WritingMode) style.Sides[T] {
+func turnSides[T any](s computed.Sides[T], mode computed.WritingMode) computed.Sides[T] {
 	switch mode {
-	case style.VerticalRL, style.SidewaysRL:
-		return style.Sides[T]{Top: s.Right, Bottom: s.Left, Left: s.Top, Right: s.Bottom}
-	case style.VerticalLR:
-		return style.Sides[T]{Top: s.Left, Bottom: s.Right, Left: s.Top, Right: s.Bottom}
-	case style.SidewaysLR:
-		return style.Sides[T]{Top: s.Left, Bottom: s.Right, Left: s.Bottom, Right: s.Top}
-	case style.HorizontalTB:
+	case computed.VerticalRL, computed.SidewaysRL:
+		return computed.Sides[T]{Top: s.Right, Bottom: s.Left, Left: s.Top, Right: s.Bottom}
+	case computed.VerticalLR:
+		return computed.Sides[T]{Top: s.Left, Bottom: s.Right, Left: s.Top, Right: s.Bottom}
+	case computed.SidewaysLR:
+		return computed.Sides[T]{Top: s.Left, Bottom: s.Right, Left: s.Bottom, Right: s.Top}
+	case computed.HorizontalTB:
 	}
 	return s
 }
 
 // outerFrame is the frame of the content of parent, where a node of physical style st
 // stands: the root's own, as the initial containing block takes its writing mode.
-func outerFrame(parent *node, st *style.Computed) style.WritingMode {
+func outerFrame(parent *node, st *computed.Computed) computed.WritingMode {
 	if parent == nil {
 		return st.Mode
 	}
@@ -130,63 +131,63 @@ func outerFrame(parent *node, st *style.Computed) style.WritingMode {
 }
 
 // frameOf is the frame n lays its content out in: its writing mode's.
-func frameOf(n *node) style.WritingMode {
+func frameOf(n *node) computed.WritingMode {
 	if n == nil || n.box.Style == nil {
-		return style.HorizontalTB
+		return computed.HorizontalTB
 	}
 	return n.box.Style.Mode
 }
 
 // pageEdges are edges e of the frame of mode on the page.
-func pageEdges(e rect, mode style.WritingMode) rect {
+func pageEdges(e rect, mode computed.WritingMode) rect {
 	switch mode {
-	case style.VerticalRL, style.SidewaysRL:
+	case computed.VerticalRL, computed.SidewaysRL:
 		return rect{t: e.l, b: e.r, r: e.t, l: e.b}
-	case style.VerticalLR:
+	case computed.VerticalLR:
 		return rect{t: e.l, b: e.r, l: e.t, r: e.b}
-	case style.SidewaysLR:
+	case computed.SidewaysLR:
 		return rect{b: e.l, t: e.r, l: e.t, r: e.b}
-	case style.HorizontalTB:
+	case computed.HorizontalTB:
 	}
 	return e
 }
 
 // frameEdges are the page's edges e in the frame of mode.
-func frameEdges(e rect, mode style.WritingMode) rect {
-	s := turnSides(style.Sides[float32]{Top: e.t, Right: e.r, Bottom: e.b, Left: e.l}, mode)
+func frameEdges(e rect, mode computed.WritingMode) rect {
+	s := turnSides(computed.Sides[float32]{Top: e.t, Right: e.r, Bottom: e.b, Left: e.l}, mode)
 	return rect{t: s.Top, r: s.Right, b: s.Bottom, l: s.Left}
 }
 
 // turnRect is r, in a box of size in of the frame of mode, on the page.
-func turnRect(r geom.Rect, in size, mode style.WritingMode) geom.Rect {
+func turnRect(r geom.Rect, in size, mode computed.WritingMode) geom.Rect {
 	switch mode {
-	case style.VerticalRL, style.SidewaysRL:
+	case computed.VerticalRL, computed.SidewaysRL:
 		return geom.Rect{X: in.h - r.Y - r.H, Y: r.X, W: r.H, H: r.W}
-	case style.VerticalLR:
+	case computed.VerticalLR:
 		return geom.Rect{X: r.Y, Y: r.X, W: r.H, H: r.W}
-	case style.SidewaysLR:
+	case computed.SidewaysLR:
 		return geom.Rect{X: r.Y, Y: in.w - r.X - r.W, W: r.H, H: r.W}
-	case style.HorizontalTB:
+	case computed.HorizontalTB:
 	}
 	return r
 }
 
 // unturnRect is r, in a box of size on the page, in the frame of mode.
-func unturnRect(r geom.Rect, on size, mode style.WritingMode) geom.Rect {
+func unturnRect(r geom.Rect, on size, mode computed.WritingMode) geom.Rect {
 	switch mode {
-	case style.VerticalRL, style.SidewaysRL:
+	case computed.VerticalRL, computed.SidewaysRL:
 		return geom.Rect{X: r.Y, Y: on.w - r.X - r.W, W: r.H, H: r.W}
-	case style.VerticalLR:
+	case computed.VerticalLR:
 		return geom.Rect{X: r.Y, Y: r.X, W: r.H, H: r.W}
-	case style.SidewaysLR:
+	case computed.SidewaysLR:
 		return geom.Rect{X: on.h - r.Y - r.H, Y: r.X, W: r.H, H: r.W}
-	case style.HorizontalTB:
+	case computed.HorizontalTB:
 	}
 	return r
 }
 
 // across reports two frames whose lines run on other axes.
-func across(a, b style.WritingMode) bool { return a.Vertical() != b.Vertical() }
+func across(a, b computed.WritingMode) bool { return a.Vertical() != b.Vertical() }
 
 func (s size) across() size { return size{s.h, s.w} }
 
@@ -198,7 +199,7 @@ func rectOf(r rect) geom.Rect { return geom.Rect{X: r.l, Y: r.t, W: r.r - r.l, H
 func fromRect(r geom.Rect) rect { return rect{l: r.X, t: r.Y, r: r.X + r.W, b: r.Y + r.H} }
 
 // reframe is r, in a box of size in in the frame from, in the frame to.
-func reframe(r rect, in size, from, to style.WritingMode) rect {
+func reframe(r rect, in size, from, to computed.WritingMode) rect {
 	on := in
 	if from.Vertical() {
 		on = in.across()
@@ -209,32 +210,32 @@ func reframe(r rect, in size, from, to style.WritingMode) rect {
 
 // reversedIn is which axes of the frame to scroll from their end, given those of the
 // frame from.
-func reversedIn(rev [2]bool, from, to style.WritingMode) [2]bool {
+func reversedIn(rev [2]bool, from, to computed.WritingMode) [2]bool {
 	page := rev
 	switch from {
-	case style.VerticalRL, style.SidewaysRL:
+	case computed.VerticalRL, computed.SidewaysRL:
 		page = [2]bool{!rev[1], rev[0]}
-	case style.VerticalLR:
+	case computed.VerticalLR:
 		page = [2]bool{rev[1], rev[0]}
-	case style.SidewaysLR:
+	case computed.SidewaysLR:
 		page = [2]bool{rev[1], !rev[0]}
-	case style.HorizontalTB:
+	case computed.HorizontalTB:
 	}
 	switch to {
-	case style.VerticalRL, style.SidewaysRL:
+	case computed.VerticalRL, computed.SidewaysRL:
 		return [2]bool{page[1], !page[0]}
-	case style.VerticalLR:
+	case computed.VerticalLR:
 		return [2]bool{page[1], page[0]}
-	case style.SidewaysLR:
+	case computed.SidewaysLR:
 		return [2]bool{!page[1], page[0]}
-	case style.HorizontalTB:
+	case computed.HorizontalTB:
 	}
 	return page
 }
 
 // inner is the style n lays its own content out with, in its own frame, when it isn't
 // the one its parent sees: n stands in another frame than its parent's.
-func (t *tree) frame(n *node, physical *style.Computed, outer style.WritingMode) {
+func (t *tree) frame(n *node, physical *computed.Computed, outer computed.WritingMode) {
 	n.st = t.turned(physical, outer)
 	n.inner, n.across = nil, false
 	if mode := physical.Mode; mode != outer && (mode.Vertical() || outer.Vertical()) {
@@ -247,7 +248,7 @@ func (t *tree) frame(n *node, physical *style.Computed, outer style.WritingMode)
 
 // reframe has n stand in the frame mode, as though its parent's content were in it, until
 // the function it returns puts it back.
-func (t *tree) reframe(n *node, mode style.WritingMode) func() {
+func (t *tree) reframe(n *node, mode computed.WritingMode) func() {
 	st, inner, acrossed := n.st, n.inner, n.across
 	t.frame(n, n.box.Style, mode)
 	n.cache.clear()
@@ -320,7 +321,7 @@ func (t *tree) turnedLayout(n *node, in input) output {
 }
 
 // icbAlong is the length of the initial containing block along the lines of mode.
-func (t *tree) icbAlong(mode style.WritingMode) float32 {
+func (t *tree) icbAlong(mode computed.WritingMode) float32 {
 	if mode.Vertical() {
 		return t.icb.h
 	}
@@ -329,7 +330,7 @@ func (t *tree) icbAlong(mode style.WritingMode) float32 {
 
 // reframeOverflow is the scrollable overflow of out, n's layout in the frame from, in
 // the frame to, n's style being its own one.
-func (t *tree) reframeOverflow(n *node, out output, from, to style.WritingMode) overflowRect {
+func (t *tree) reframeOverflow(n *node, out output, from, to computed.WritingMode) overflowRect {
 	o := out.overflow
 	if from == to || o.rect == (rect{}) && o.reversed == [2]bool{} {
 		return o
@@ -354,7 +355,7 @@ func (t *tree) reframeOverflow(n *node, out output, from, to style.WritingMode) 
 
 // turnCandidate is c, an out-of-flow box placed in a box of size in of the frame from,
 // in the frame to.
-func turnCandidate(c oofCandidate, in size, from, to style.WritingMode) oofCandidate {
+func turnCandidate(c oofCandidate, in size, from, to computed.WritingMode) oofCandidate {
 	r := reframe(rect{l: c.x.area.start, r: c.x.area.end, t: c.y.area.start, b: c.y.area.end}, in, from, to)
 	x, y := c.x, c.y
 	if across(from, to) {
@@ -391,7 +392,7 @@ func (e staticEdge) flipped() staticEdge {
 
 // turnPlaced is p, a node's layout in the frame from, in the frame to: its place left as
 // it is, which only its parent's frame gives.
-func turnPlaced(p placed, from, to style.WritingMode) placed {
+func turnPlaced(p placed, from, to computed.WritingMode) placed {
 	if from == to {
 		return p
 	}
@@ -410,7 +411,7 @@ func turnPlaced(p placed, from, to style.WritingMode) placed {
 
 // turnBroken turns b, a box columns cut written at at in the frame of mode, inside a box
 // of size in of that frame, onto the page: its place, the union of its parts, and them.
-func turnBroken(b *box.Box, at geom.Vec2, in size, mode style.WritingMode) {
+func turnBroken(b *box.Box, at geom.Vec2, in size, mode computed.WritingMode) {
 	if !mode.Vertical() || !b.Broken {
 		return
 	}
@@ -427,9 +428,9 @@ func turnBroken(b *box.Box, at geom.Vec2, in size, mode style.WritingMode) {
 // marker and its first line's background. Each fragment's Baseline is then the x its
 // baseline stands at. In vertical-lr the lines stack from the left while the glyphs'
 // tops still face right: what stands on each line is mirrored across it first.
-func turnLines(c *inlineContent, in size, mode style.WritingMode, runRects []geom.Rect) {
+func turnLines(c *inlineContent, in size, mode computed.WritingMode, runRects []geom.Rect) {
 	mirror := func(r geom.Rect) geom.Rect {
-		if mode != style.VerticalLR {
+		if mode != computed.VerticalLR {
 			return r
 		}
 		mid := r.Y + r.H/2
@@ -449,7 +450,7 @@ func turnLines(c *inlineContent, in size, mode style.WritingMode, runRects []geo
 		for j := range r.box.Lines {
 			f := &r.box.Lines[j]
 			y := f.Baseline
-			if mode == style.VerticalLR {
+			if mode == computed.VerticalLR {
 				y = 2*f.Rect.Y + f.Rect.H - y
 			}
 			f.Baseline = turnRect(geom.Rect{Y: y}, in, mode).X
@@ -492,7 +493,7 @@ func (n *node) turnPicture() {
 }
 
 // turnPicture is a picture's natural size and proportions in the frame of mode.
-func turnPicture(natural size, shape box.Intrinsic, mode style.WritingMode) (size, box.Intrinsic) {
+func turnPicture(natural size, shape box.Intrinsic, mode computed.WritingMode) (size, box.Intrinsic) {
 	if !mode.Vertical() {
 		return natural, shape
 	}
@@ -505,12 +506,12 @@ func turnPicture(natural size, shape box.Intrinsic, mode style.WritingMode) (siz
 
 // advance is the length of text s of style st along its line: in vertical lines each
 // cluster standing upright takes its vertical advance (box.Upright).
-func advance(fonts box.Fonts, st *style.Computed, s string) float32 {
+func advance(fonts box.Fonts, st *computed.Computed, s string) float32 {
 	if !st.Stands() {
 		return fonts.Advance(st.Font, s)
 	}
 	var w float32
-	style.Oriented(s, st.Orientation, func(part string, upright bool) {
+	computed.Oriented(s, st.Orientation, func(part string, upright bool) {
 		if upright {
 			a, _ := box.Upright(fonts, st.Font, part)
 			w += a

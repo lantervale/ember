@@ -4,8 +4,8 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // barLook is the colours of Chrome's classic bars, as it draws macOS's
@@ -55,13 +55,13 @@ const (
 // whole bar and its thumb sized on it by the share of the content in
 // view; drawn in the look of b's color scheme, the thumb the pointer is
 // on or presses darker.
-func (l Bars) classic(b *box.Box, st *style.Computed) Bars {
+func (l Bars) classic(b *box.Box, st *computed.Computed) Bars {
 	view, gutter := l.View, b.Scrollbar
 	l.look = &lightBars
 	if st.Dark {
 		l.look = &darkBars
 	}
-	rtl := st.Dir == style.RTL
+	rtl := st.Dir == computed.RTL
 	l.V, l.H = l.V && gutter.X > 0, l.H && gutter.Y > 0
 	cw, ch := l.corner(false, gutter.X, gutter.Y)
 	if l.V {
@@ -105,9 +105,9 @@ func activeThumbs(b *box.Box) (bool, bool) {
 	}
 	data := dom.Data(b.Node)
 	on := func(horizontal bool) bool {
-		thumb := style.BarThumb
+		thumb := computed.BarThumb
 		if horizontal {
-			thumb |= style.BarHorizontal
+			thumb |= computed.BarHorizontal
 		}
 		return data.BarHover == thumb || data.BarPressed == thumb
 	}

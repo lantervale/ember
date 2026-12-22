@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const cycleProperties = `
@@ -16,7 +16,7 @@ const cycleProperties = `
 @property --n { syntax: "<number>"; inherits: false; initial-value: 2; }
 `
 
-func cycleCompared() map[string]func(*style.Computed) string {
+func cycleCompared() map[string]func(*computed.Computed) string {
 	props := varsCompared([]string{"--l", "--li", "--l2", "--n", "--u", "--v", "--w"})
 	for _, p := range []string{"font-size", "line-height", "padding-left", "padding-right"} {
 		props[p] = everything[p]

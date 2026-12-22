@@ -6,19 +6,19 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func scroller(scroll geom.Vec2) (*dom.Node, *dom.Node) {
-	content := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size = style.Size[style.Length]{Width: style.Px(300), Height: style.Px(500)}
+	content := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(300), Height: computed.Px(500)}
 	})
-	box := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size = style.Size[style.Length]{Width: style.Px(100), Height: style.Px(100)}
-		st.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	box := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(100), Height: computed.Px(100)}
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	}, content)
 	dom.Data(box).Scroll = scroll
 	return box, content
@@ -47,23 +47,23 @@ func TestScrollOfANonScrollerIsZero(t *testing.T) {
 }
 
 func TestZeroPercentBasisIsContentSizedWhenIndefinite(t *testing.T) {
-	item := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Basis = style.Length{Kind: style.Fixed, IsPercent: true}
+	item := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Basis = computed.Length{Kind: computed.Fixed, IsPercent: true}
 	}, text("HHHH"))
-	col := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.FlexDisplay
-		st.Direction = style.Column
+	col := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.FlexDisplay
+		st.Direction = computed.Column
 	}, item)
 	tr := lay(el(dom.Div, block, col), 400)
 	assert.Equal(t, float32(10), tr.Of[item].Size.Y, "0% of an indefinite height is content-sized, not 0")
 }
 
-func autoBox(w, h float32) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size = style.Size[style.Length]{Width: style.Px(w), Height: style.Px(h)}
-		st.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+func autoBox(w, h float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(w), Height: computed.Px(h)}
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 		st.ScrollbarWidth, st.ScrollbarHeight = 15, 15
 	}
 }
@@ -87,9 +87,9 @@ func TestAnAutoScrollerThatFitsKeepsItsWidth(t *testing.T) {
 }
 
 func TestAVerticalBarCanMakeItOverflowSideways(t *testing.T) {
-	wide := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size = style.Size[style.Length]{Width: style.Px(90), Height: style.Px(40)}
+	wide := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(90), Height: computed.Px(40)}
 	})
 	sc := el(dom.Div, autoBox(100, 20), wide)
 	tr := lay(el(dom.Div, block, sc), 400)
@@ -98,7 +98,7 @@ func TestAVerticalBarCanMakeItOverflowSideways(t *testing.T) {
 
 func TestAScrollerWithoutBarsReservesNothing(t *testing.T) {
 	p := el(dom.P, block, text("HHHH HHHH HHHH HHHH HHHH HHHH"))
-	sc := el(dom.Div, func(st *style.Computed) {
+	sc := el(dom.Div, func(st *computed.Computed) {
 		autoBox(100, 20)(st)
 		st.ScrollbarWidth = 0
 	}, p)
@@ -109,7 +109,7 @@ func TestAScrollerWithoutBarsReservesNothing(t *testing.T) {
 
 func TestAClippedAxisDoesNotScroll(t *testing.T) {
 	b, _ := scroller(geom.V2(50, 60))
-	dom.Data(b).Style.Overflow.Width = style.Clip
+	dom.Data(b).Style.Overflow.Width = computed.Clip
 
 	tr := lay(el(dom.Div, block, b), 400)
 

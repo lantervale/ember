@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -19,8 +19,8 @@ const (
 )
 
 var (
-	_ = writes(propHyphens, func(s *style.Computed) string { return s.Hyphenation.Hyphens }, always)
-	_ = writes(propHyphenateCharacter, func(s *style.Computed) string { return s.Hyphenation.Character }, always)
+	_ = writes(propHyphens, func(s *computed.Computed) string { return s.Hyphenation.Hyphens }, always)
+	_ = writes(propHyphenateCharacter, func(s *computed.Computed) string { return s.Hyphenation.Character }, always)
 	_ = writes(propHyphenateChars, hyphenCharsText, always)
 	_ = writes(propHyphenateLines, hyphenLinesText, always)
 )
@@ -74,17 +74,17 @@ func hyphenCharacterOf(_ *ctx, v []Component) string {
 // hyphenChars is hyphenate-limit-chars' computed value: the second limit
 // auto when unsaid, the third the second, and what follows from the
 // others left unsaid.
-func (x *ctx) hyphenChars(v []Component) style.HyphenChars {
-	chars := style.HyphenChars{Count: len(v)}
+func (x *ctx) hyphenChars(v []Component) computed.HyphenChars {
+	chars := computed.HyphenChars{Count: len(v)}
 	for i, c := range v {
 		if isWord(c, kwAuto) {
-			chars.Limits[i] = style.HyphenLimit{Auto: true}
+			chars.Limits[i] = computed.HyphenLimit{Auto: true}
 			continue
 		}
-		chars.Limits[i] = style.HyphenLimit{N: x.whole(c)}
+		chars.Limits[i] = computed.HyphenLimit{N: x.whole(c)}
 	}
 	if len(v) < 2 {
-		chars.Limits[1] = style.HyphenLimit{Auto: true}
+		chars.Limits[1] = computed.HyphenLimit{Auto: true}
 	}
 	if len(v) < 3 {
 		chars.Limits[2] = chars.Limits[1]
@@ -95,7 +95,7 @@ func (x *ctx) hyphenChars(v []Component) style.HyphenChars {
 
 // unsaid is chars with the limits that follow from the others left
 // unsaid: a third that is the second, then a second that is auto.
-func unsaid(chars style.HyphenChars) style.HyphenChars {
+func unsaid(chars computed.HyphenChars) computed.HyphenChars {
 	if chars.Count == 3 && chars.Limits[2] == chars.Limits[1] {
 		chars.Count = 2
 	}
@@ -107,46 +107,46 @@ func unsaid(chars style.HyphenChars) style.HyphenChars {
 }
 
 // hyphenLines is hyphenate-limit-lines' computed value.
-func (x *ctx) hyphenLines(v []Component) style.HyphenLines {
+func (x *ctx) hyphenLines(v []Component) computed.HyphenLines {
 	if isWord(v[0], kwNoLimit) {
-		return style.HyphenLines{NoLimit: true}
+		return computed.HyphenLines{NoLimit: true}
 	}
 
-	return style.HyphenLines{N: max(x.whole(v[0]), 0)}
+	return computed.HyphenLines{N: max(x.whole(v[0]), 0)}
 }
 
 // hyphenCharsMoving interpolates the limits one by one as integers, when
 // each is a number in both or auto in both.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var hyphenCharsMoving = interp[style.HyphenChars]{
-	lerp: func(a, b style.HyphenChars, t float32) (style.HyphenChars, bool) {
-		moved := style.HyphenChars{Count: 3}
+var hyphenCharsMoving = interp[computed.HyphenChars]{
+	lerp: func(a, b computed.HyphenChars, t float32) (computed.HyphenChars, bool) {
+		moved := computed.HyphenChars{Count: 3}
 		for i := range moved.Limits {
 			from, to := a.Limits[i], b.Limits[i]
 			if from.Auto != to.Auto {
 				return a, false
 			}
-			moved.Limits[i] = style.HyphenLimit{Auto: from.Auto, N: roundInt(lerpf(float32(from.N), float32(to.N), t))}
+			moved.Limits[i] = computed.HyphenLimit{Auto: from.Auto, N: roundInt(lerpf(float32(from.N), float32(to.N), t))}
 		}
 		return unsaid(moved), true
 	},
-	equal: same[style.HyphenChars],
+	equal: same[computed.HyphenChars],
 }
 
 // hyphenLinesMoving interpolates a number of lines as an integer; no-limit
 // flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var hyphenLinesMoving = interp[style.HyphenLines]{
-	lerp: func(a, b style.HyphenLines, t float32) (style.HyphenLines, bool) {
+var hyphenLinesMoving = interp[computed.HyphenLines]{
+	lerp: func(a, b computed.HyphenLines, t float32) (computed.HyphenLines, bool) {
 		if a.NoLimit || b.NoLimit {
 			return a, false
 		}
 		n := max(roundInt(lerpf(float32(a.N), float32(b.N), t)), 0)
-		return style.HyphenLines{N: n}, true
+		return computed.HyphenLines{N: n}, true
 	},
-	equal: same[style.HyphenLines],
+	equal: same[computed.HyphenLines],
 }
 
 // roundInt is v to the nearest integer, halves up, as CSS rounds an
@@ -157,7 +157,7 @@ func roundInt(v float32) int {
 
 // hyphenCharsText is hyphenate-limit-chars as getComputedStyle writes
 // it: the limits said.
-func hyphenCharsText(s *style.Computed) string {
+func hyphenCharsText(s *computed.Computed) string {
 	chars := s.Hyphenation.Chars
 	words := make([]string, 0, chars.Count)
 	for _, limit := range chars.Limits[:max(chars.Count, 1)] {
@@ -172,7 +172,7 @@ func hyphenCharsText(s *style.Computed) string {
 }
 
 // hyphenLinesText is hyphenate-limit-lines as getComputedStyle writes it.
-func hyphenLinesText(s *style.Computed) string {
+func hyphenLinesText(s *computed.Computed) string {
 	lines := s.Hyphenation.Lines
 	if lines.NoLimit {
 		return kwNoLimit

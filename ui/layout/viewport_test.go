@@ -8,31 +8,31 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // scrollingRoot is a root in a viewport that scrolls: overflow auto with
 // a bar gutter points wide, scrolled down by scroll.
 func scrollingRoot(gutter, scroll float32, children ...*dom.Node) *dom.Node {
-	port := style.Initial()
-	port.Display = style.Block
-	port.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	port := computed.Initial()
+	port.Display = computed.Block
+	port.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	port.ScrollbarWidth, port.ScrollbarHeight = gutter, gutter
-	root := el(dom.HTML, func(st *style.Computed) {
-		st.Display = style.Block
+	root := el(dom.HTML, func(st *computed.Computed) {
+		st.Display = computed.Block
 		st.Viewport = port
 	}, children...)
 	dom.Data(root).Scroll = geom.V2(0, scroll)
 	return root
 }
 
-func fixedAt(top, h float32) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Position = style.FixedPosition
-		st.Inset.Top, st.Inset.Left = style.Px(top), style.Px(0)
-		st.Size.Width = style.Px(50)
-		st.Size.Height = style.Px(h)
+func fixedAt(top, h float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Position = computed.FixedPosition
+		st.Inset.Top, st.Inset.Left = computed.Px(top), computed.Px(0)
+		st.Size.Width = computed.Px(50)
+		st.Size.Height = computed.Px(h)
 	}
 }
 
@@ -71,9 +71,9 @@ func TestAScrolledViewportMovesThePage(t *testing.T) {
 }
 
 func TestPercentHeightsResolveAgainstTheViewport(t *testing.T) {
-	full := func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size.Height = style.Percent(100)
+	full := func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Percent(100)
 	}
 	body := el(dom.Body, full, blockOf(1600, nil))
 	root := scrollingRoot(0, 0, body)
@@ -105,7 +105,7 @@ func TestARetainedViewportDropsItsBarOnceThePageFits(t *testing.T) {
 	first := tr.Root
 
 	st := dom.Data(page).Style.Clone()
-	st.Size.Height = style.Px(100)
+	st.Size.Height = computed.Px(100)
 	dom.Data(page).Style = st
 	dom.Data(page).Dirty |= dom.DirtyLayout
 	dom.Data(root).Dirty |= dom.DirtyDescendant
@@ -130,10 +130,10 @@ func TestAFixedBoxStaysPutInAScrolledViewport(t *testing.T) {
 }
 
 func TestAnAbsoluteBoxOfThePageAddsToWhatScrolls(t *testing.T) {
-	low := el(dom.Div, func(st *style.Computed) {
-		st.Position = style.Absolute
-		st.Inset.Top, st.Inset.Left = style.Px(900), style.Px(0)
-		st.Size = style.Size[style.Length]{Width: style.Px(50), Height: style.Px(50)}
+	low := el(dom.Div, func(st *computed.Computed) {
+		st.Position = computed.Absolute
+		st.Inset.Top, st.Inset.Left = computed.Px(900), computed.Px(0)
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(50), Height: computed.Px(50)}
 	})
 	tr := lay(scrollingRoot(0, 200, blockOf(100, nil), low), 400)
 	assert.Equal(t, float32(950), tr.Root.Content.Y)
@@ -153,7 +153,8 @@ func TestStickySticksToAScrolledViewport(t *testing.T) {
 
 func TestAHiddenViewportStillHoldsItsOffset(t *testing.T) {
 	root := scrollingRoot(0, 300, blockOf(2000, nil))
-	dom.Data(root).Style.Viewport.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	dom.Data(root).Style.Viewport.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden,
+		Height: computed.Hidden}
 	tr := lay(root, 400)
 	assert.Equal(t, geom.V2(0, 300), tr.Root.Scroll, "overflow: hidden scrolls by code, as an element's")
 }
@@ -164,13 +165,13 @@ func TestAHiddenViewportStillHoldsItsOffset(t *testing.T) {
 // box with an area does.
 func TestAnAbsoluteBoxEmptyOnAnAxisLeavesThePageAsItIs(t *testing.T) {
 	at := func(top, left, w, h float32) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display = style.Block
-			st.Position = style.Absolute
-			st.Inset.Top = style.Px(top)
-			st.Inset.Left = style.Px(left)
-			st.Size.Width = style.Px(w)
-			st.Size.Height = style.Px(h)
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Position = computed.Absolute
+			st.Inset.Top = computed.Px(top)
+			st.Inset.Left = computed.Px(left)
+			st.Size.Width = computed.Px(w)
+			st.Size.Height = computed.Px(h)
 		})
 	}
 	flat := at(1000, 10, 20, 0)

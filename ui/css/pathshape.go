@@ -5,14 +5,14 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // pathAsShape is path p as shape(), to move with like: its first move
 // the start, each later command the shape command it draws, by an offset
 // where like's command at its place is one, to a point otherwise. A path
 // shape() cannot say is returned as it is, and so flips.
-func pathAsShape(p, like style.ClipPath) style.ClipPath {
+func pathAsShape(p, like computed.ClipPath) computed.ClipPath {
 	tokens := strings.Fields(p.Path)
 	if len(tokens) < 3 || tokens[0] != "M" {
 		return p
@@ -21,7 +21,7 @@ func pathAsShape(p, like style.ClipPath) style.ClipPath {
 	r := pathReader{tokens: tokens[1:], ok: true}
 	start := r.point()
 	r.cur, r.subpath = start, start
-	out := style.ClipPath{Shape: style.ShapeShape, Box: p.Box, EvenOdd: p.EvenOdd, Start: pixelPair(start)}
+	out := computed.ClipPath{Shape: computed.ShapeShape, Box: p.Box, EvenOdd: p.EvenOdd, Start: pixelPair(start)}
 	for len(r.tokens) > 0 && r.ok {
 		by := false
 		if n := len(out.Commands); n < len(like.Commands) {
@@ -66,26 +66,26 @@ func (r *pathReader) point() geom.Vec2 {
 
 // command reads one command's arguments: a point, made an offset from
 // the pen when by.
-func (r *pathReader) command(command string, by bool) style.ShapeCommand {
-	cmd := style.ShapeCommand{By: by}
+func (r *pathReader) command(command string, by bool) computed.ShapeCommand {
+	cmd := computed.ShapeCommand{By: by}
 	from := r.cur
 	switch command {
 	case "M", "L":
-		cmd.Op = style.ShapeLine
+		cmd.Op = computed.ShapeLine
 		if command == "M" {
-			cmd.Op = style.ShapeMove
+			cmd.Op = computed.ShapeMove
 		}
 		r.cur = r.point()
 	case "H":
-		cmd.Op = style.ShapeHLine
+		cmd.Op = computed.ShapeHLine
 		r.cur.X = r.number()
 	case "V":
-		cmd.Op = style.ShapeVLine
+		cmd.Op = computed.ShapeVLine
 		r.cur.Y = r.number()
 	case "C", "Q", "S":
-		cmd.Op = style.ShapeCurve
+		cmd.Op = computed.ShapeCurve
 		if command == "S" {
-			cmd.Op = style.ShapeSmooth
+			cmd.Op = computed.ShapeSmooth
 		}
 		cmd.Control[0].At = r.offset(r.point(), from, by)
 		cmd.Controls = 1
@@ -95,10 +95,10 @@ func (r *pathReader) command(command string, by bool) style.ShapeCommand {
 		}
 		r.cur = r.point()
 	case "T":
-		cmd.Op = style.ShapeSmooth
+		cmd.Op = computed.ShapeSmooth
 		r.cur = r.point()
 	case "A":
-		cmd.Op = style.ShapeArc
+		cmd.Op = computed.ShapeArc
 		radius := r.point()
 		cmd.Radius = pixelPair(radius)
 		cmd.Rotate = r.number()
@@ -106,14 +106,14 @@ func (r *pathReader) command(command string, by bool) style.ShapeCommand {
 		cmd.CW = r.number() != 0
 		r.cur = r.point()
 	case "Z":
-		cmd.Op = style.ShapeClose
+		cmd.Op = computed.ShapeClose
 		r.cur = r.subpath
 		return cmd
 	default:
 		r.ok = false
 		return cmd
 	}
-	if cmd.Op == style.ShapeMove {
+	if cmd.Op == computed.ShapeMove {
 		r.subpath = r.cur
 	}
 	cmd.To = r.offset(r.cur, from, by)
@@ -121,16 +121,16 @@ func (r *pathReader) command(command string, by bool) style.ShapeCommand {
 }
 
 // offset is p in pixels, from the pen's start when by.
-func (r *pathReader) offset(p, from geom.Vec2, by bool) [2]style.Length {
+func (r *pathReader) offset(p, from geom.Vec2, by bool) [2]computed.Length {
 	if by {
 		p = p.Sub(from)
 	}
 	return pixelPair(p)
 }
 
-func pixelPair(p geom.Vec2) [2]style.Length {
-	return [2]style.Length{
-		{Kind: style.Fixed, Px: p.X},
-		{Kind: style.Fixed, Px: p.Y},
+func pixelPair(p geom.Vec2) [2]computed.Length {
+	return [2]computed.Length{
+		{Kind: computed.Fixed, Px: p.X},
+		{Kind: computed.Fixed, Px: p.Y},
 	}
 }

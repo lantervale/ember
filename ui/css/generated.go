@@ -3,8 +3,8 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // generate keeps n's ::before and ::after nodes and its ::marker style as
@@ -18,8 +18,8 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 		!data.HasMarkerText {
 		return
 	}
-	baseSelect := n.Tag() == dom.Select && data.Style.Appearance == style.AppearanceBaseSelect
-	shows := data.Style.Display != style.DisplayNone && (generates(n) || baseSelect)
+	baseSelect := n.Tag() == dom.Select && data.Style.Appearance == computed.AppearanceBaseSelect
+	shows := data.Style.Display != computed.DisplayNone && (generates(n) || baseSelect)
 	before := r.pseudoBox(r.before && shows, n, data.Style, rem, "before")
 	r.keep(n, data, &data.Before, dom.Before, before)
 	after := r.pseudoBox(r.after && shows, n, data.Style, rem, "after")
@@ -40,8 +40,8 @@ func (r *restyler) backdrop(n *dom.Node, data *dom.Pipeline, rem float32) {
 	if !top && data.Backdrop == nil {
 		return
 	}
-	var st *style.Computed
-	if top && data.Style.Display != style.DisplayNone {
+	var st *computed.Computed
+	if top && data.Style.Display != computed.DisplayNone {
 		st = r.backdropStyle(n, data.Style, rem)
 	}
 	r.keep(n, data, &data.Backdrop, dom.Backdrop, st)
@@ -50,7 +50,7 @@ func (r *restyler) backdrop(n *dom.Node, data *dom.Pipeline, rem float32) {
 // backdropStyle is the style of n's ::backdrop, nil when it is display:
 // none. It inherits from n and is in the top layer, where a static or
 // relative position computes to absolute, as CSS Positioned Layout says.
-func (r *restyler) backdropStyle(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
+func (r *restyler) backdropStyle(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, kwBackdrop), kwBackdrop, parent)
 	r.overKeyframe(&casc)
 	c := r.blank(parent)
@@ -65,20 +65,20 @@ func (r *restyler) backdropStyle(n *dom.Node, parent *style.Computed, rem float3
 		r.transitOf(x, g)
 	}
 	x.cascaded(casc, false)
-	if c.Display == style.DisplayNone {
+	if c.Display == computed.DisplayNone {
 		r.spare = c
 		return nil
 	}
 	if r.browser && casc.longhands[orderIndex["box-sizing"]] == nil {
-		c.BoxSizing = style.ContentBox
+		c.BoxSizing = computed.ContentBox
 	}
 	switch c.Position {
-	case style.Static, style.Relative, style.Sticky:
-		c.Position = style.Absolute
-	case style.Absolute, style.FixedPosition:
+	case computed.Static, computed.Relative, computed.Sticky:
+		c.Position = computed.Absolute
+	case computed.Absolute, computed.FixedPosition:
 	}
-	c.Display = style.Block
-	c.Content = style.Content{}
+	c.Display = computed.Block
+	c.Content = computed.Content{}
 	c.Overlay = kwAuto
 	return c
 }
@@ -92,7 +92,8 @@ func inTopLayer(n *dom.Node) bool { return overlayOf(n) == kwAuto }
 // pseudoBox is the style of n's pseudo-element name when it generates a
 // box (generated), nil otherwise; whether the cache holds that style
 // (inCache, stored) is the pseudo-element's until keep reads it.
-func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *style.Computed, rem float32, name string) *style.Computed {
+func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *computed.Computed, rem float32,
+	name string) *computed.Computed {
 	r.inCache, r.stored = false, nil
 	if !on || !r.may(n, name) {
 		return nil
@@ -100,7 +101,7 @@ func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *style.Computed, rem f
 	return r.generated(n, parent, rem, name)
 }
 
-func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, name string) *style.Computed {
+func (r *restyler) generated(n *dom.Node, parent *computed.Computed, rem float32, name string) *computed.Computed {
 	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, name), name, parent)
 	if casc.longhands[orderIndex["content"]] == nil {
 		return nil
@@ -128,15 +129,15 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 	if r.browser && casc.longhands[orderIndex["box-sizing"]] == nil {
 		// The browser sheet's * rule, which sizes elements by their content,
 		// matches no pseudo-element: CSS's initial value does it here.
-		c.BoxSizing = style.ContentBox
+		c.BoxSizing = computed.ContentBox
 	}
-	if c.Content.Kind != style.ContentItems || c.Display == style.DisplayNone {
+	if c.Content.Kind != computed.ContentItems || c.Display == computed.DisplayNone {
 		r.spare = c
 		return nil
 	}
-	if c.Display == style.Contents {
+	if c.Display == computed.Contents {
 		// A pseudo-element has no children for its box to stand for.
-		c.Display = style.Inline
+		c.Display = computed.Inline
 	}
 	r.remember(x, casc, c)
 	return c
@@ -144,7 +145,7 @@ func (r *restyler) generated(n *dom.Node, parent *style.Computed, rem float32, n
 
 // keep gives the pseudo-element p of n the style st in the node *slot,
 // made when there was none and dropped when st is nil.
-func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.Pseudo, st *style.Computed) {
+func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.Pseudo, st *computed.Computed) {
 	g := *slot
 	if st == nil {
 		if g != nil {
@@ -185,7 +186,7 @@ func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.
 		st = old
 	}
 	if len(st.CounterReset)+len(st.CounterIncrement)+len(st.CounterSet) > 0 || st.Content.Dynamic() ||
-		st.ListItem && (st.ListStyle == style.ListCounter || st.ListStyle == style.ListString) {
+		st.ListItem && (st.ListStyle == computed.ListCounter || st.ListStyle == computed.ListString) {
 		r.counts = true
 		r.recount = r.recount || changed
 		return
@@ -200,7 +201,7 @@ func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.
 // whose ::marker name is then before::marker or after::marker. origin is
 // n's pipeline, flagged for layout with the item's when they change.
 func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32, name string) {
-	var st, made *style.Computed
+	var st, made *computed.Computed
 	if (r.marker || name != kwMarker) && data.Style.ListItem && r.may(n, name) {
 		x := r.takeCtx(ctx{c: data.Style, em: data.Style.Font.Size, rem: rem, env: r.env, sized: true, lined: true})
 		into := r.take()
@@ -225,13 +226,14 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 	}
 	text, has := "", false
 	switch {
-	case st != nil && st.Content.Kind != style.ContentNormal:
+	case st != nil && st.Content.Kind != computed.ContentNormal:
 		if st.Content.Dynamic() {
 			r.counts = true
 			return
 		}
 		text, has = contentText(st.Content, nil), true
-	case data.Style.ListItem && (data.Style.ListStyle == style.ListCounter || data.Style.ListStyle == style.ListString):
+	case data.Style.ListItem && (data.Style.ListStyle == computed.ListCounter ||
+		data.Style.ListStyle == computed.ListString):
 		// the marker string, which counting works out
 		r.counts = true
 		return
@@ -247,7 +249,7 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 // style, is set, runs its transitions on it, and returns st with what
 // those on Style set on it; those on what paint reads show in the node's
 // Shown.
-func (r *restyler) markerTransit(n *dom.Node, data *dom.Pipeline, st *style.Computed) *style.Computed {
+func (r *restyler) markerTransit(n *dom.Node, data *dom.Pipeline, st *computed.Computed) *computed.Computed {
 	if st == nil {
 		data.MarkerNode = nil
 		return nil
@@ -283,15 +285,15 @@ func (r *restyler) markerTransit(n *dom.Node, data *dom.Pipeline, st *style.Comp
 // contentText is the text of content, its pictures left out; counting
 // gives the counters and quotes theirs, and may be nil for content
 // without any.
-func contentText(c style.Content, counting func(style.ContentItem) string) string {
+func contentText(c computed.Content, counting func(computed.ContentItem) string) string {
 	var b strings.Builder
 	for _, it := range c.Items {
 		switch it.Kind {
-		case style.ContentString:
+		case computed.ContentString:
 			b.WriteString(it.Text)
-		case style.ContentImage:
-		case style.ContentCounter, style.ContentCounters, style.ContentOpenQuote, style.ContentCloseQuote,
-			style.ContentNoOpenQuote, style.ContentNoCloseQuote:
+		case computed.ContentImage:
+		case computed.ContentCounter, computed.ContentCounters, computed.ContentOpenQuote, computed.ContentCloseQuote,
+			computed.ContentNoOpenQuote, computed.ContentNoCloseQuote:
 			if counting != nil {
 				b.WriteString(counting(it))
 			}
@@ -303,7 +305,7 @@ func contentText(c style.Content, counting func(style.ContentItem) string) strin
 // fill gives the generated node g the children its content st.Content
 // asks for, a text node for each run of text and an img for each
 // picture, and reports whether they changed.
-func (r *restyler) fill(g *dom.Node, st *style.Computed, counting func(style.ContentItem) string) bool {
+func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(computed.ContentItem) string) bool {
 	type part struct {
 		text  string
 		image bool
@@ -311,12 +313,12 @@ func (r *restyler) fill(g *dom.Node, st *style.Computed, counting func(style.Con
 	var parts []part
 	for _, it := range st.Content.Items {
 		switch it.Kind {
-		case style.ContentImage:
+		case computed.ContentImage:
 			parts = append(parts, part{text: it.Text, image: true})
 			continue
-		case style.ContentString:
-		case style.ContentCounter, style.ContentCounters, style.ContentOpenQuote, style.ContentCloseQuote,
-			style.ContentNoOpenQuote, style.ContentNoCloseQuote:
+		case computed.ContentString:
+		case computed.ContentCounter, computed.ContentCounters, computed.ContentOpenQuote, computed.ContentCloseQuote,
+			computed.ContentNoOpenQuote, computed.ContentNoCloseQuote:
 			it.Text = counting(it)
 		}
 		if n := len(parts); n > 0 && !parts[n-1].image {
@@ -367,8 +369,8 @@ func (r *restyler) fill(g *dom.Node, st *style.Computed, counting func(style.Con
 }
 
 // anonymous is the style of a box no author rule reaches, under parent.
-func (r *restyler) anonymous(n *dom.Node, parent *style.Computed) *style.Computed {
-	c := style.Starting(initial, parent)
+func (r *restyler) anonymous(n *dom.Node, parent *computed.Computed) *computed.Computed {
+	c := computed.Starting(initial, parent)
 	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: parent.Font.Size, env: r.env, node: n}
 	x.cascaded(r.pm.cascade(r.pm.matched(n, r.sheets[:1], nil), parent), false)
 	return c

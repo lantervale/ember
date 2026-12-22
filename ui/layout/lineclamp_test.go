@@ -6,13 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func clamped(lines int, keeps bool) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display, st.FlowRoot = style.Block, true
+func clamped(lines int, keeps bool) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display, st.FlowRoot = computed.Block, true
 		width(60)(st)
 		if keeps {
 			st.WebkitBox, st.BoxVertical, st.WebkitLineClamp = true, true, lines
@@ -60,7 +60,7 @@ func TestALineClampEndingWithItsTextHasNoEllipsis(t *testing.T) {
 
 func TestALineClampCountsTheLinesOfTheBlocksInIt(t *testing.T) {
 	first := el(dom.P, block, text("HH HH HH"))
-	second := el(dom.P, func(st *style.Computed) { st.Display = style.Block; st.Padding.Bottom = style.Px(4) },
+	second := el(dom.P, func(st *computed.Computed) { st.Display = computed.Block; st.Padding.Bottom = computed.Px(4) },
 		text("HH HH HH"))
 	after := el(dom.P, block, text("HH"))
 	d := el(dom.Div, clamped(3, true), first, second, after)
@@ -113,8 +113,8 @@ func TestLineClampDiscardsTheAtomicInlinesOfTheLinesPastItsLast(t *testing.T) {
 }
 
 func TestLineClampDiscardsTheFloatsAfterItsLastLine(t *testing.T) {
-	float := func(st *style.Computed) {
-		st.Display, st.Float, st.Size.Width = style.Block, style.FloatLeft, style.Px(10)
+	float := func(st *computed.Computed) {
+		st.Display, st.Float, st.Size.Width = computed.Block, computed.FloatLeft, computed.Px(10)
 	}
 	before, after := el(dom.Div, float, text("H")), el(dom.Div, float, text("H"))
 	d := el(dom.Div, clamped(1, false), before, el(dom.P, block, text("HH HH HH")), after)
@@ -124,25 +124,26 @@ func TestLineClampDiscardsTheFloatsAfterItsLastLine(t *testing.T) {
 }
 
 func TestLineClampAutoShowsTheLinesItsHeightHolds(t *testing.T) {
-	auto := func(edit func(*style.Computed)) func(*style.Computed) {
-		return func(st *style.Computed) {
+	auto := func(edit func(*computed.Computed)) func(*computed.Computed) {
+		return func(st *computed.Computed) {
 			width(60)(st)
 			st.ClampAuto = true
 			edit(st)
 		}
 	}
-	d := el(dom.Div, auto(func(st *style.Computed) { st.MaxSize.Height = style.Px(25) }), text("HH HH HH HH HH HH"))
+	d := el(dom.Div, auto(func(st *computed.Computed) { st.MaxSize.Height = computed.Px(25) }), text("HH HH HH HH HH HH"))
 	tr := lay(el(dom.Div, block, d), 200)
 	assert.Equal(t, float32(20), tr.Of[d].Size.Y, "the two lines 25 holds")
 	assert.Equal(t, []string{"HH HH", "HH HH…"}, lines(tr.Of[d]))
 
 	p := el(dom.P, block, text("HH HH HH HH"))
-	d = el(dom.Div, auto(func(st *style.Computed) { st.Size.Height = style.Px(15) }), p, el(dom.P, block, text("HH")))
+	d = el(dom.Div, auto(func(st *computed.Computed) { st.Size.Height = computed.Px(15) }), p, el(dom.P, block,
+		text("HH")))
 	tr = lay(el(dom.Div, block, d), 200)
 	assert.Equal(t, float32(15), tr.Of[d].Size.Y)
 	assert.Equal(t, float32(10), tr.Of[p].Size.Y, "the block ends below the one line 15 holds")
 
-	d = el(dom.Div, auto(func(*style.Computed) {}), text("HH HH HH HH HH HH"))
+	d = el(dom.Div, auto(func(*computed.Computed) {}), text("HH HH HH HH HH HH"))
 	assert.Equal(t, float32(30), lay(el(dom.Div, block, d), 200).Of[d].Size.Y, "nothing limits it")
 }
 

@@ -4,8 +4,8 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // A select with multiple or a size above 1 is a listbox, as Chrome lays
@@ -27,7 +27,7 @@ func (t *tree) buildOptgroup(n *node) {
 	if shadow := dom.Data(e).Shadow; shadow != nil {
 		text := Translated(shadow, t.translate)
 		run := st.Clone()
-		run.WhiteSpace = style.Pre
+		run.WhiteSpace = computed.Pre
 		b := &box.Box{Kind: box.TextRun, Node: shadow, Style: styleOf(shadow)}
 		c := &inlineContent{owner: part, runs: []*textRun{{box: b, parent: part.box, st: run, span: -1, text: text}},
 			unit: unitsPerPoint(t.fonts), height: none}
@@ -40,18 +40,19 @@ func (t *tree) buildOptgroup(n *node) {
 
 // labelStyle is the style of the label row of an optgroup of style g: its
 // text, an option's padding and least height.
-func (t *tree) labelStyle(g *style.Computed) *style.Computed {
+func (t *tree) labelStyle(g *computed.Computed) *computed.Computed {
 	if st := t.labelStyles[g]; st != nil {
 		return st
 	}
-	s := style.Initial()
-	s.Display, s.BoxSizing = style.Block, style.ContentBox
+	s := computed.Initial()
+	s.Display, s.BoxSizing = computed.Block, computed.ContentBox
 	*s.Text = *g.Text
 	s.Visible = g.Visible
-	s.Padding = style.Sides[style.Length]{Top: style.Px(0), Right: style.Px(2), Bottom: style.Px(1), Left: style.Px(2)}
-	s.MinSize.Height = style.Px(1.2 * g.Font.Size)
+	s.Padding = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(2), Bottom: computed.Px(1),
+		Left: computed.Px(2)}
+	s.MinSize.Height = computed.Px(1.2 * g.Font.Size)
 	if t.labelStyles == nil {
-		t.labelStyles = map[*style.Computed]*style.Computed{}
+		t.labelStyles = map[*computed.Computed]*computed.Computed{}
 	}
 	t.labelStyles[g] = s
 	return s
@@ -62,12 +63,12 @@ func (t *tree) labelStyle(g *style.Computed) *style.Computed {
 // font and a point, within its own min and max.
 func (t *tree) listBox(n *node, in input) input {
 	e := n.box.Node
-	if some(in.known.h) || e == nil || !dom.ListBox(e) || n.st.Display == style.DisplayNone {
+	if some(in.known.h) || e == nil || !dom.ListBox(e) || n.st.Display == computed.DisplayNone {
 		return in
 	}
 	var row float32
 	measure := func(k *node) {
-		if k.st.Display == style.DisplayNone {
+		if k.st.Display == computed.DisplayNone {
 			return
 		}
 		row = max(row, t.measureChildSize(k, noSize, in.parent, spaces{w: maxContentSpace, h: maxContentSpace},
@@ -77,7 +78,7 @@ func (t *tree) listBox(n *node, in input) input {
 		switch tag := tagOf(k); {
 		case tag == dom.Option:
 			measure(k)
-		case tag == dom.Optgroup && k.st.Display != style.DisplayNone:
+		case tag == dom.Optgroup && k.st.Display != computed.DisplayNone:
 			for _, o := range k.kids {
 				if o.box.Kind == box.ControlPart || tagOf(o) == dom.Option {
 					measure(o)

@@ -4,12 +4,12 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // shared is the border one edge of a table's grid ends up with where borders collapse.
 type shared struct {
-	style  style.BorderStyle
+	style  computed.BorderStyle
 	width  float32
 	color  color.Color
 	hidden bool
@@ -36,13 +36,13 @@ func borderOf(n *node, s side) shared {
 		return shared{}
 	}
 	e := styleBorder(n.st, s)
-	if e.style == style.BorderNone && !e.hidden {
+	if e.style == computed.BorderNone && !e.hidden {
 		return shared{}
 	}
 	return e
 }
 
-func styleBorder(st *style.Computed, s side) shared {
+func styleBorder(st *computed.Computed, s side) shared {
 	switch s {
 	case sideTop:
 		return shared{st.BorderStyle.Top, st.Border.Top, st.BorderColor.Top, st.BorderHidden.Top, 0}
@@ -57,25 +57,25 @@ func styleBorder(st *style.Computed, s side) shared {
 
 // rank orders the border styles where two borders are as wide: double over solid over
 // dashed over dotted over ridge, outset, groove and inset (CSS 2.1 §17.6.2.1).
-func rank(s style.BorderStyle) int {
+func rank(s computed.BorderStyle) int {
 	switch s {
-	case style.BorderDouble:
+	case computed.BorderDouble:
 		return 8
-	case style.BorderSolid:
+	case computed.BorderSolid:
 		return 7
-	case style.BorderDashed:
+	case computed.BorderDashed:
 		return 6
-	case style.BorderDotted:
+	case computed.BorderDotted:
 		return 5
-	case style.BorderRidge:
+	case computed.BorderRidge:
 		return 4
-	case style.BorderOutset:
+	case computed.BorderOutset:
 		return 3
-	case style.BorderGroove:
+	case computed.BorderGroove:
 		return 2
-	case style.BorderInset:
+	case computed.BorderInset:
 		return 1
-	case style.BorderNone, style.BorderAuto:
+	case computed.BorderNone, computed.BorderAuto:
 	}
 	return 0
 }
@@ -93,11 +93,11 @@ func (e shared) beats(held shared) bool {
 	case rank(e.style) != rank(held.style):
 		return rank(e.style) > rank(held.style)
 	}
-	return held.style != style.BorderNone && e.order < held.order
+	return held.style != computed.BorderNone && e.order < held.order
 }
 
 // paints reports an edge that draws: there, not hidden, with a width and a style.
-func (e shared) paints() bool { return e.width > 0 && e.style != style.BorderNone && !e.hidden }
+func (e shared) paints() bool { return e.width > 0 && e.style != computed.BorderNone && !e.hidden }
 
 // compare is which of two edges meeting at a corner paints over it, as Chrome's
 // CompareForPaint: 1 for e, -1 for o, 0 when neither is better. An edge that paints
@@ -273,7 +273,7 @@ func (t *tree) collapse(n *node, rows []*node, tracks []track) {
 	// a column is its left, its right under direction rtl. The table itself is its mirror
 	// image there, its start its left either way, as are the outer borders resolved.
 	start, end := sideLeft, sideRight
-	rtl := n.st.Dir == style.RTL
+	rtl := n.st.Dir == computed.RTL
 	if rtl {
 		start, end = end, start
 	}

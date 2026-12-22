@@ -3,21 +3,21 @@ package css
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // lerpRotation is t of the way from a to b, as Chrome turns them: about
 // their axis when they share one, none and a turn of zero taking the
 // other's, and by the shortest way between two axes otherwise, the
 // angle then measured about the axis of that moment.
-func lerpRotation(a, b style.Rotation, t float32) (style.Rotation, bool) {
+func lerpRotation(a, b computed.Rotation, t float32) (computed.Rotation, bool) {
 	if !a.Set && !b.Set {
 		return a, true
 	}
 	a, b = alongEachOther(a, b)
 	if sameAxis(a.Axis, b.Axis) {
 		deg := lerpf(a.Deg, b.Deg, t)
-		return style.Rotation{Deg: deg, Axis: a.Axis, Set: true}, true
+		return computed.Rotation{Deg: deg, Axis: a.Axis, Set: true}, true
 	}
 
 	from := quaternionOf(a)
@@ -28,7 +28,7 @@ func lerpRotation(a, b style.Rotation, t float32) (style.Rotation, bool) {
 
 // addRotation is b's turn after a's: their angles summed about a shared
 // axis, the two turns made one otherwise.
-func addRotation(a, b style.Rotation, _ bool) (style.Rotation, bool) {
+func addRotation(a, b computed.Rotation, _ bool) (computed.Rotation, bool) {
 	switch {
 	case !a.Set:
 		return b, true
@@ -37,7 +37,7 @@ func addRotation(a, b style.Rotation, _ bool) (style.Rotation, bool) {
 	}
 	a, b = alongEachOther(a, b)
 	if sameAxis(a.Axis, b.Axis) {
-		return style.Rotation{Deg: a.Deg + b.Deg, Axis: a.Axis, Set: true}, true
+		return computed.Rotation{Deg: a.Deg + b.Deg, Axis: a.Axis, Set: true}, true
 	}
 
 	both := quaternionOf(b).times(quaternionOf(a))
@@ -45,12 +45,12 @@ func addRotation(a, b style.Rotation, _ bool) (style.Rotation, bool) {
 }
 
 // alongEachOther gives none, and a turn of zero, the other's axis.
-func alongEachOther(a, b style.Rotation) (style.Rotation, style.Rotation) {
+func alongEachOther(a, b computed.Rotation) (computed.Rotation, computed.Rotation) {
 	if !a.Set || a.Deg == 0 {
-		a = style.Rotation{Axis: b.Axis, Set: true}
+		a = computed.Rotation{Axis: b.Axis, Set: true}
 	}
 	if !b.Set || b.Deg == 0 {
-		b = style.Rotation{Axis: a.Axis, Set: true}
+		b = computed.Rotation{Axis: a.Axis, Set: true}
 	}
 	return a, b
 }
@@ -83,7 +83,7 @@ func unit(v [3]float32) ([3]float64, bool) {
 // quaternion is a turn in 3D: x, y and z along its axis, w its cosine.
 type quaternion struct{ x, y, z, w float64 }
 
-func quaternionOf(r style.Rotation) quaternion {
+func quaternionOf(r computed.Rotation) quaternion {
 	axis, ok := unit(r.Axis)
 	if !ok {
 		return quaternion{w: 1}
@@ -127,7 +127,7 @@ func slerp(a, b quaternion, t float64) quaternion {
 }
 
 // rotation is q as an angle about a unit axis, z for no turn.
-func (q quaternion) rotation() style.Rotation {
+func (q quaternion) rotation() computed.Rotation {
 	w := min(max(q.w, -1), 1)
 	half := math.Acos(w)
 	sin := math.Sin(half)
@@ -135,8 +135,8 @@ func (q quaternion) rotation() style.Rotation {
 
 	const near = 1e-9
 	if math.Abs(sin) < near {
-		return style.AboutZ(deg)
+		return computed.AboutZ(deg)
 	}
 	axis := [3]float32{float32(q.x / sin), float32(q.y / sin), float32(q.z / sin)}
-	return style.Rotation{Deg: deg, Axis: axis, Set: true}
+	return computed.Rotation{Deg: deg, Axis: axis, Set: true}
 }

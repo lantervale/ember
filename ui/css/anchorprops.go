@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // dashed reports whether c is a dashed ident, an anchor or try name.
@@ -97,7 +97,7 @@ var tryOrders = []string{kwNormal, kwMostWidth, kwMostHeight, "most-block-size",
 // which axis that is, and whether it counts from the start of that axis in
 // the element's writing mode and direction rather than from its left or top.
 type areaWord struct {
-	span    style.AreaSpan
+	span    computed.AreaSpan
 	axis    areaAxis
 	logical bool
 }
@@ -116,15 +116,17 @@ const (
 
 //nolint:gochecknoglobals // the span each track keyword stands for
 var (
-	startTrack  = style.AreaSpan{From: 0, To: 0}
-	centerTrack = style.AreaSpan{From: 1, To: 1}
-	endTrack    = style.AreaSpan{From: 2, To: 2}
-	spanStart   = style.AreaSpan{From: 0, To: 1}
-	spanEnd     = style.AreaSpan{From: 1, To: 2}
-	spanAll     = style.AreaSpan{From: 0, To: 2}
+	startTrack  = computed.AreaSpan{From: 0, To: 0}
+	centerTrack = computed.AreaSpan{From: 1, To: 1}
+	endTrack    = computed.AreaSpan{From: 2, To: 2}
+	spanStart   = computed.AreaSpan{From: 0, To: 1}
+	spanEnd     = computed.AreaSpan{From: 1, To: 2}
+	spanAll     = computed.AreaSpan{From: 0, To: 2}
 )
 
-func mirror(s style.AreaSpan) style.AreaSpan { return style.AreaSpan{From: 2 - s.To, To: 2 - s.From} }
+func mirror(s computed.AreaSpan) computed.AreaSpan {
+	return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From}
+}
 
 // areaWordOf is the keyword w of a position-area.
 //
@@ -200,7 +202,7 @@ func (w areaWord) onPage(f flow) areaWord {
 // placed is the span w gives physical axis a, counted from a's start in f
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
-func (w areaWord) placed(a areaAxis, f flow) style.AreaSpan {
+func (w areaWord) placed(a areaAxis, f flow) computed.AreaSpan {
 	if !w.logical {
 		return w.span
 	}
@@ -223,10 +225,10 @@ func (w areaWord) placed(a areaAxis, f flow) style.AreaSpan {
 // of flow f: one of an axis alone spans the whole other axis, one of either
 // axis stands for both, and two of either axis are the block axis's then the
 // inline axis's.
-func positionArea(v []Component, f flow) (style.PositionArea, error) {
+func positionArea(v []Component, f flow) (computed.PositionArea, error) {
 	words, _, err := areaKeywords(v)
 	if err != nil {
-		return style.PositionArea{}, err
+		return computed.PositionArea{}, err
 	}
 	var ws []areaWord
 	for _, word := range words {
@@ -234,7 +236,7 @@ func positionArea(v []Component, f flow) (style.PositionArea, error) {
 		ws = append(ws, w.onPage(f))
 	}
 	inlineX := !f.mode.Vertical()
-	a := style.PositionArea{Set: true}
+	a := computed.PositionArea{Set: true}
 	set := func(axis areaAxis, w areaWord) {
 		if axis == xAxis {
 			a.X = w.placed(xAxis, f)
@@ -283,13 +285,13 @@ func positionArea(v []Component, f flow) (style.PositionArea, error) {
 
 // tryFallbacks reads position-try-fallbacks: between commas, an
 // @position-try name and flips in any order, or a position-area.
-func tryFallbacks(v []Component, f flow) ([]style.PositionTry, error) {
-	var out []style.PositionTry
+func tryFallbacks(v []Component, f flow) ([]computed.PositionTry, error) {
+	var out []computed.PositionTry
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		if len(part) == 0 {
 			return nil, fmt.Errorf("position-try-fallbacks has an empty fallback")
 		}
-		var t style.PositionTry
+		var t computed.PositionTry
 		tactics := true
 		for _, c := range part {
 			f, flip := tryFlips[strings.ToLower(c.Text)]
@@ -307,7 +309,7 @@ func tryFallbacks(v []Component, f flow) ([]style.PositionTry, error) {
 			if err != nil {
 				return nil, fmt.Errorf("position-try-fallbacks: %q is no fallback", join(part))
 			}
-			t = style.PositionTry{Area: a}
+			t = computed.PositionTry{Area: a}
 		}
 		out = append(out, t)
 	}
@@ -315,9 +317,9 @@ func tryFallbacks(v []Component, f flow) ([]style.PositionTry, error) {
 }
 
 //nolint:gochecknoglobals // the try tactics
-var tryFlips = map[string]style.Flip{
-	"flip-block": style.FlipBlock, "flip-inline": style.FlipInline, "flip-start": style.FlipStart,
-	"flip-x": style.FlipInline, "flip-y": style.FlipBlock,
+var tryFlips = map[string]computed.Flip{
+	"flip-block": computed.FlipBlock, "flip-inline": computed.FlipInline, "flip-start": computed.FlipStart,
+	"flip-x": computed.FlipInline, "flip-y": computed.FlipBlock,
 }
 
 func dashedNames(v []Component) []string {
@@ -330,10 +332,10 @@ func dashedNames(v []Component) []string {
 	return names
 }
 
-func anchorProp(set func(x *ctx, v []Component), copyOf func(dst, src *style.Anchoring)) prop {
+func anchorProp(set func(x *ctx, v []Component), copyOf func(dst, src *computed.Anchoring)) prop {
 	return prop{
 		set:     set,
-		inherit: func(dst, src *style.Computed) { copyOf(&dst.Anchoring, &src.Anchoring) },
+		inherit: func(dst, src *computed.Computed) { copyOf(&dst.Anchoring, &src.Anchoring) },
 		anim:    anim{kind: discrete},
 	}
 }
@@ -342,63 +344,63 @@ func anchorProp(set func(x *ctx, v []Component), copyOf func(dst, src *style.Anc
 func anchorProps() map[string]prop {
 	return map[string]prop{
 		"anchor-name": anchorProp(func(x *ctx, v []Component) { x.c.Anchoring.Names = dashedNames(v) },
-			func(dst, src *style.Anchoring) { dst.Names = src.Names }),
+			func(dst, src *computed.Anchoring) { dst.Names = src.Names }),
 		"anchor-scope": anchorProp(func(x *ctx, v []Component) {
 			a := &x.c.Anchoring
-			a.Scope, a.ScopeNames = style.ScopeNone, nil
+			a.Scope, a.ScopeNames = computed.ScopeNone, nil
 			switch {
 			case isWord(v[0], "all"):
-				a.Scope = style.ScopeAll
+				a.Scope = computed.ScopeAll
 			case !isWord(v[0], kwNone):
-				a.Scope, a.ScopeNames = style.ScopeNames, dashedNames(v)
+				a.Scope, a.ScopeNames = computed.ScopeNames, dashedNames(v)
 			}
-		}, func(dst, src *style.Anchoring) { dst.Scope, dst.ScopeNames = src.Scope, src.ScopeNames }),
+		}, func(dst, src *computed.Anchoring) { dst.Scope, dst.ScopeNames = src.Scope, src.ScopeNames }),
 		"position-anchor": anchorProp(func(x *ctx, v []Component) {
 			a := &x.c.Anchoring
-			a.Anchor, a.AnchorName = style.AnchorNormal, ""
+			a.Anchor, a.AnchorName = computed.AnchorNormal, ""
 			switch {
 			case isWord(v[0], kwNone):
-				a.Anchor = style.AnchorNone
+				a.Anchor = computed.AnchorNone
 			case isWord(v[0], "auto"):
-				a.Anchor = style.AnchorAuto
+				a.Anchor = computed.AnchorAuto
 			case dashed(v[0]):
-				a.Anchor, a.AnchorName = style.AnchorNamed, v[0].Text
+				a.Anchor, a.AnchorName = computed.AnchorNamed, v[0].Text
 			}
-		}, func(dst, src *style.Anchoring) { dst.Anchor, dst.AnchorName = src.Anchor, src.AnchorName }),
+		}, func(dst, src *computed.Anchoring) { dst.Anchor, dst.AnchorName = src.Anchor, src.AnchorName }),
 		propPositionArea: anchorProp(func(x *ctx, v []Component) {
-			x.c.Anchoring.Area = style.PositionArea{}
+			x.c.Anchoring.Area = computed.PositionArea{}
 			if !isWord(v[0], kwNone) {
 				x.c.Anchoring.Area, _ = positionArea(v, x.flow)
 			}
-		}, func(dst, src *style.Anchoring) { dst.Area = src.Area }),
+		}, func(dst, src *computed.Anchoring) { dst.Area = src.Area }),
 		"position-try-fallbacks": anchorProp(func(x *ctx, v []Component) {
 			x.c.Anchoring.Fallbacks = nil
 			if !isWord(v[0], kwNone) {
 				x.c.Anchoring.Fallbacks, _ = tryFallbacks(v, x.flow)
 			}
-		}, func(dst, src *style.Anchoring) { dst.Fallbacks = src.Fallbacks }),
+		}, func(dst, src *computed.Anchoring) { dst.Fallbacks = src.Fallbacks }),
 		"position-try-order": anchorProp(func(x *ctx, v []Component) {
 			switch strings.ToLower(v[0].Text) {
 			case kwMostWidth, "most-inline-size":
-				x.c.Anchoring.Order = style.TryMostWidth
+				x.c.Anchoring.Order = computed.TryMostWidth
 			case kwMostHeight, "most-block-size":
-				x.c.Anchoring.Order = style.TryMostHeight
+				x.c.Anchoring.Order = computed.TryMostHeight
 			default:
-				x.c.Anchoring.Order = style.TryNormal
+				x.c.Anchoring.Order = computed.TryNormal
 			}
-		}, func(dst, src *style.Anchoring) { dst.Order = src.Order }),
+		}, func(dst, src *computed.Anchoring) { dst.Order = src.Order }),
 		"position-visibility": anchorProp(func(x *ctx, v []Component) {
-			x.c.Anchoring.Visibility = style.VisibleAlways
+			x.c.Anchoring.Visibility = computed.VisibleAlways
 			for _, c := range v {
 				switch {
 				case isWord(c, "anchor-valid"):
-					x.c.Anchoring.Visibility |= style.AnchorValid
+					x.c.Anchoring.Visibility |= computed.AnchorValid
 				case isWord(c, "anchor-visible"):
-					x.c.Anchoring.Visibility |= style.AnchorsVisible
+					x.c.Anchoring.Visibility |= computed.AnchorsVisible
 				case isWord(c, "no-overflow"):
-					x.c.Anchoring.Visibility |= style.NoOverflow
+					x.c.Anchoring.Visibility |= computed.NoOverflow
 				}
 			}
-		}, func(dst, src *style.Anchoring) { dst.Visibility = src.Visibility }),
+		}, func(dst, src *computed.Anchoring) { dst.Visibility = src.Visibility }),
 	}
 }

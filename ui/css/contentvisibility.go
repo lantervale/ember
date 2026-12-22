@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 const (
 	propContentVisibility = "content-visibility"
@@ -8,26 +8,26 @@ const (
 )
 
 //nolint:gochecknoglobals // content-visibility's keywords
-var contentVisibilities = map[string]style.ContentVisibility{
-	kwVisible: style.ContentVisible,
-	kwAuto:    style.ContentAuto,
-	kwHidden:  style.ContentHidden,
+var contentVisibilities = map[string]computed.ContentVisibility{
+	kwVisible: computed.ContentVisible,
+	kwAuto:    computed.ContentAuto,
+	kwHidden:  computed.ContentHidden,
 }
 
 // lerpContentVisibility moves between hidden and another value as
 // visibility does, the other value shown strictly between the two ends;
 // two values neither of them hidden flip halfway.
-func lerpContentVisibility(a, b style.ContentVisibility, t float32) (style.ContentVisibility, bool) {
+func lerpContentVisibility(a, b computed.ContentVisibility, t float32) (computed.ContentVisibility, bool) {
 	switch {
 	case a == b:
 		return a, true
-	case a != style.ContentHidden && b != style.ContentHidden:
+	case a != computed.ContentHidden && b != computed.ContentHidden:
 		return a, false
 	case t <= 0:
 		return a, true
 	case t >= 1:
 		return b, true
-	case a == style.ContentHidden:
+	case a == computed.ContentHidden:
 		return b, true
 	}
 	return a, true
@@ -36,8 +36,8 @@ func lerpContentVisibility(a, b style.ContentVisibility, t float32) (style.Conte
 // contentVisibilityProp is content-visibility, which animates discretely:
 // a transition runs on it only with transition-behavior: allow-discrete.
 func contentVisibilityProp() prop {
-	get := func(c *style.Computed) *style.ContentVisibility { return &c.ContentVisibility }
-	how := interp[style.ContentVisibility]{lerp: lerpContentVisibility, equal: same[style.ContentVisibility]}
+	get := func(c *computed.Computed) *computed.ContentVisibility { return &c.ContentVisibility }
+	how := interp[computed.ContentVisibility]{lerp: lerpContentVisibility, equal: same[computed.ContentVisibility]}
 
 	p := keyword(get, contentVisibilities)
 	p.anim = how.on(get)
@@ -46,7 +46,7 @@ func contentVisibilityProp() prop {
 }
 
 // contentVisibilityText is content-visibility as getComputedStyle writes it.
-func contentVisibilityText(s *style.Computed) string {
+func contentVisibilityText(s *computed.Computed) string {
 	for word, value := range contentVisibilities {
 		if value == s.ContentVisibility {
 			return word
