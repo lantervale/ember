@@ -1,5 +1,6 @@
-// Package move moves names of a Go package to another: it rewrites every
-// reference to them in a module, and the imports that go with them.
+// Package move moves names of a Go package to another, or a whole package
+// to another folder: it rewrites every reference to them in a module, and
+// the imports that go with them.
 package move
 
 import (
@@ -8,7 +9,8 @@ import (
 	"strings"
 )
 
-// Rule moves names from one package to another.
+// Rule moves names from one package to another, or the whole package, with
+// those under it, when it names none.
 type Rule struct {
 	// Name is what the rule is called on the command line, and About what
 	// it does, in a line.
@@ -16,7 +18,8 @@ type Rule struct {
 	// From and To are the import paths of the package that has the names
 	// and of the one that gets them.
 	From, To string
-	// Names are the names moved, each with what it is called in To.
+	// Names are the names moved, each with what it is called in To. A rule
+	// without names moves the folder.
 	Names map[string]string
 }
 
@@ -66,18 +69,40 @@ func short(importPath string) string {
 // symbol is a name of a package.
 type symbol struct{ path, name string }
 
-// moves are where each symbol goes, of all the rules of a run.
-type moves map[symbol]symbol
+// moves are where each symbol goes, and each folder, of all the rules of a
+// run.
+type moves struct {
+	symbols map[symbol]symbol
+	folders []Rule
+}
 
 func movesOf(rules []Rule) moves {
-	all := moves{}
+	all := moves{symbols: map[symbol]symbol{}}
 	for _, r := range rules {
+		if r.wholeFolder() {
+			all.folders = append(all.folders, r)
+		}
 		for from, to := range r.Names {
-			all[symbol{r.From, from}] = symbol{r.To, to}
+			all.symbols[symbol{r.From, from}] = symbol{r.To, to}
 		}
 	}
 
 	return all
+}
+
+func (r Rule) wholeFolder() bool { return len(r.Names) == 0 }
+
+// folder is where the package at importPath goes with its folder, or the
+// folder it is under.
+func (m moves) folder(importPath string) (string, bool) {
+	for _, r := range m.folders {
+		rest, under := strings.CutPrefix(importPath, r.From)
+		if under && (rest == "" || rest[0] == '/') {
+			return r.To + rest, true
+		}
+	}
+
+	return "", false
 }
 
 // packageName is the name of the package at importPath, which ember's are

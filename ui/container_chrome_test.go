@@ -105,7 +105,7 @@ func TestContainerValuesAreChromes(t *testing.T) {
 			require.Len(t, got, len(want))
 			for i, n := range got {
 				for _, p := range props {
-					ours, chromes := computed(n, p), want[i][p]
+					ours, chromes := computedOf(n, p), want[i][p]
 					if p == "width" || p == "height" {
 						if ours == "" {
 							continue
@@ -124,9 +124,9 @@ func TestContainerValuesAreChromes(t *testing.T) {
 	}
 }
 
-// computed is n's computed value of p as getComputedStyle writes it;
+// computedOf is n's computed value of p as getComputedStyle writes it;
 // "" for a width or height left to layout.
-func computed(n *ui.Node, p string) string {
+func computedOf(n *ui.Node, p string) string {
 	s := dom.Data(n).Style
 	px := func(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) + "px" }
 	switch p {

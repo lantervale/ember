@@ -3,9 +3,11 @@ package move
 import (
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strconv"
 )
@@ -21,17 +23,19 @@ type sheet struct {
 
 // reference is a use of a moved name through its import: ui.Div.
 type reference struct {
-	at *ast.SelectorExpr
-	to symbol
+	at  *ast.SelectorExpr
+	pkg *types.PkgName
+	to  symbol
 }
 
 func (s *sheet) rewrite() error {
 	refs := s.references()
-	if len(refs) == 0 {
-		return nil
-	}
 	specs := s.specs()
 	kept := s.kept(specs, refs)
+	changed, err := s.relocate(kept)
+	if err != nil {
+		return err
+	}
 	names, added, err := s.names(refs, kept)
 	if err != nil {
 		return err
@@ -40,6 +44,10 @@ func (s *sheet) rewrite() error {
 		s.replace(ref.at, names[ref.to.path]+"."+ref.to.name)
 	}
 	s.reimport(specs, kept, added, names)
+	changed += len(refs) + s.rename()
+	if changed == 0 {
+		return nil
+	}
 
 	source, err := s.apply()
 	if err != nil {
@@ -47,7 +55,7 @@ func (s *sheet) rewrite() error {
 	}
 	name := s.tokens.Name()
 	s.written[name] = source
-	change := Change{File: s.local(name), References: len(refs)}
+	change := Change{File: s.local(name), References: changed}
 	s.report.Changed = append(s.report.Changed, change)
 
 	return nil
@@ -62,7 +70,7 @@ func (s *sheet) references() []reference {
 		if sel, ok := n.(*ast.SelectorExpr); ok && s.packageOf(sel.X) != nil {
 			qualified[sel.Sel] = true
 			if to, moves := s.moved(sel.Sel); moves {
-				refs = append(refs, reference{at: sel, to: to})
+				refs = append(refs, reference{at: sel, pkg: s.packageOf(sel.X), to: to})
 			}
 
 			return false
@@ -100,7 +108,7 @@ func (s *sheet) moved(id *ast.Ident) (symbol, bool) {
 	if obj == nil || obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
 		return symbol{}, false
 	}
-	to, ok := s.moves[symbol{obj.Pkg().Path(), obj.Name()}]
+	to, ok := s.moves.symbols[symbol{obj.Pkg().Path(), obj.Name()}]
 	if !ok || to.path == s.pkg.path() {
 		return symbol{}, false
 	}
@@ -154,6 +162,8 @@ type spec struct {
 	in   *ast.GenDecl
 	path string
 	pkg  *types.PkgName
+	// text is what the import becomes when its folder moves.
+	text string
 }
 
 func (s *sheet) specs() []spec {
@@ -193,9 +203,8 @@ func (s *sheet) kept(specs []spec, refs []reference) []spec {
 	}
 	gone := map[*types.PkgName]bool{}
 	for _, ref := range refs {
-		pkg := s.packageOf(ref.at.X)
-		left[pkg]--
-		gone[pkg] = left[pkg] == 0
+		left[ref.pkg]--
+		gone[ref.pkg] = left[ref.pkg] == 0
 	}
 
 	return slices.DeleteFunc(slices.Clone(specs), func(i spec) bool { return gone[i.pkg] })
@@ -249,7 +258,7 @@ func (s *sheet) imported(path string, at []token.Pos, kept []spec) (string, bool
 // another import has it, or something nearer has it where the import
 // would be used.
 func (s *sheet) taken(name string, at []token.Pos, kept []spec) bool {
-	if s.pkg.types.Scope().Lookup(name) != nil {
+	if s.declares(filepath.Dir(s.tokens.Name()), s.file.Name.Name, name) {
 		return true
 	}
 	if slices.ContainsFunc(kept, func(i spec) bool { return i.pkg != nil && i.pkg.Name() == name }) {
@@ -262,6 +271,57 @@ func (s *sheet) taken(name string, at []token.Pos, kept []spec) bool {
 
 		return obj != nil && !isImport
 	})
+}
+
+// declares reports whether the package called pkg in dir declares name, in
+// any of its files: one that another build has must not clash either.
+func (r *run) declares(dir, pkg, name string) bool {
+	key := [2]string{dir, pkg}
+	if names, known := r.declared[key]; known {
+		return names[name]
+	}
+	names := map[string]bool{}
+	r.declared[key] = names
+	files, _ := filepath.Glob(filepath.Join(dir, "*.go")) // the pattern is well made
+	for _, path := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil || file.Name.Name != pkg {
+			continue
+		}
+		for _, decl := range file.Decls {
+			for _, id := range declaredBy(decl) {
+				names[id.Name] = true
+			}
+		}
+	}
+
+	return names[name]
+}
+
+// declaredBy are the names decl gives the package.
+func declaredBy(decl ast.Decl) []*ast.Ident {
+	if f, ok := decl.(*ast.FuncDecl); ok {
+		if f.Recv != nil {
+			return nil
+		}
+
+		return []*ast.Ident{f.Name}
+	}
+	group, ok := decl.(*ast.GenDecl)
+	if !ok {
+		return nil
+	}
+	var names []*ast.Ident
+	for _, d := range group.Specs {
+		switch d := d.(type) {
+		case *ast.TypeSpec:
+			names = append(names, d.Name)
+		case *ast.ValueSpec:
+			names = append(names, d.Names...)
+		}
+	}
+
+	return names
 }
 
 // seen is what name means at pos.
