@@ -9,7 +9,9 @@ import "C"
 
 import (
 	"encoding/binary"
+	"fmt"
 	"math"
+	"os"
 	"time"
 	"unsafe"
 )
@@ -86,6 +88,8 @@ func (t *Timers) report(s *timerSlot, done func(SpanTime)) {
 	for i := range s.names {
 		begin, end := binary.LittleEndian.Uint64(raw[16*i:]), binary.LittleEndian.Uint64(raw[16*i+8:])
 		stamps[i] = [2]uint64{begin, end}
+		fmt.Fprintf(os.Stderr, "GPUSTAMP %d/%d %q begin %d end %d took %d\n", i+1, len(s.names), s.names[i], begin, end,
+			int64(end-begin))
 		// An empty pass leaves its end unwritten (Metal), so 0.
 		if end >= begin && end != 0 {
 			first, last = min(first, begin), max(last, end)
