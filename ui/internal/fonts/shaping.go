@@ -11,6 +11,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -18,6 +19,49 @@ import (
 
 // maxShaped bounds the widths of shaped runs a set keeps.
 const maxShaped = 1 << 13
+
+// shapedCost is what a shaped run costs beyond its glyphs and key: the
+// run and the map's room for it.
+const shapedCost = 64
+
+// shapedRuns are the runs shaped so far, by plan and glyphs, count of
+// them and bytes as they are counted: a cache (caches.Cache), dropped
+// whole when full.
+type shapedRuns struct {
+	runs         map[*shape.Plan]map[string]shapedRun
+	count, bytes int
+	// hits and misses count the runs asked for that were held and were
+	// not, drops those dropped full or emptied.
+	hits, misses, drops uint64
+}
+
+// Stats is what the shaped runs hold and did: the limit is runs.
+func (h *shapedRuns) Stats() caches.Stats {
+	return caches.Stats{Name: "shaped runs", Entries: h.count, Bytes: h.bytes, Limit: maxShaped,
+		Hits: h.hits, Misses: h.misses, Drops: h.drops}
+}
+
+// Empty drops every run shaped and starts the counts over: a run asked
+// for again is shaped again, to the same glyphs.
+func (h *shapedRuns) Empty() {
+	h.runs, h.count, h.bytes = nil, 0, 0
+	h.hits, h.misses, h.drops = 0, 0, 0
+}
+
+// keep holds r, shaped by plan p for the glyphs ids: when the runs
+// are full they are dropped whole first.
+func (h *shapedRuns) keep(p *shape.Plan, ids string, r shapedRun) {
+	if h.runs == nil || h.count >= maxShaped {
+		h.drops += uint64(h.count) //nolint:gosec // a count of what is held
+		h.runs, h.count, h.bytes = map[*shape.Plan]map[string]shapedRun{}, 0, 0
+	}
+	if h.runs[p] == nil {
+		h.runs[p] = map[string]shapedRun{}
+	}
+	h.runs[p][ids] = r
+	h.count++
+	h.bytes += shapedCost + len(ids) + 4*(len(r.advances)+len(r.starts))
+}
 
 // smallCapitals are the features of small capitals drawn from both cases.
 const smallCapitals = "smcp,c2sc"
@@ -131,7 +175,7 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 		return w
 	}
 	ppem := fixed.I(int(c.upem))
-	var w fixed.Int26_6
+	var w int64
 	for _, g := range run {
 		if !own.has(int(g.Cluster)) {
 			continue
@@ -140,7 +184,7 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 		if err != nil {
 			a = 0
 		}
-		w += a
+		w += int64(a)
 		s.tally(int(g.Cluster), float32(a>>6))
 	}
 	return float32(w >> 6)
@@ -158,10 +202,12 @@ func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun
 	}
 	ids = append(append(append(append(ids, 0xff), ctx.before...), 0xff), ctx.after...)
 	s.ids = ids
-	r, ok := s.shapedRuns[p][string(ids)]
+	r, ok := s.shapedRuns.runs[p][string(ids)]
 	if ok {
+		s.shapedRuns.hits++
 		return r
 	}
+	s.shapedRuns.misses++
 	k := 0
 	for _, g := range p.ShapeIn(slices.Clone(run), ctx.before, ctx.after) {
 		r.width += g.Advance
@@ -174,14 +220,7 @@ func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun
 		}
 		r.starts = append(r.starts, int32(k))
 	}
-	if s.shapedRuns == nil || s.shapedCount >= maxShaped {
-		s.shapedRuns, s.shapedCount = map[*shape.Plan]map[string]shapedRun{}, 0
-	}
-	if s.shapedRuns[p] == nil {
-		s.shapedRuns[p] = map[string]shapedRun{}
-	}
-	s.shapedRuns[p][string(ids)] = r
-	s.shapedCount++
+	s.shapedRuns.keep(p, string(ids), r)
 	return r
 }
 

@@ -39,6 +39,7 @@ type runStats struct {
 	frame, tick, render   time.Duration
 	worst                 time.Duration
 	draws, binds, entries int
+	uploaded              int
 	entities              int
 	costs                 map[string]time.Duration
 	order                 []string
@@ -111,6 +112,7 @@ func (r *runStats) add(w *world.World, frame int, dt time.Duration) {
 	r.tick += s.TickTime
 	r.render += s.RenderTime
 	r.draws, r.binds, r.entries, r.entities = s.Draws2D, s.Binds2D, s.Vertices2D, s.Entities()
+	r.uploaded = s.Uploaded2D
 	if r.costs == nil {
 		r.costs = map[string]time.Duration{}
 	}
@@ -142,7 +144,7 @@ func (r *runStats) print(out io.Writer, limit int) {
 		out,
 		"stats over %d frames, %d entities: frame %.2f ms (%.0f fps), worst %.2f ms, "+
 			"work %.2f ms (~%.0f fps possible): tick %.2f ms, render %.2f ms; "+
-			"2D draws %d, binds %d, vertices %d\n",
+			"2D draws %d, binds %d, vertices %d, uploaded %d KB\n",
 		r.frames,
 		r.entities,
 		ms(r.frame),
@@ -155,6 +157,7 @@ func (r *runStats) print(out io.Writer, limit int) {
 		r.draws,
 		r.binds,
 		r.entries,
+		r.uploaded/1024,
 	)
 	names := slices.Clone(r.order)
 	slices.SortStableFunc(names, func(a, b string) int { return int(r.costs[b] - r.costs[a]) })

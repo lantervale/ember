@@ -1,8 +1,10 @@
 package layout
 
 import (
+	"cmp"
 	"math"
 	"slices"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -29,6 +31,8 @@ type inlineContent struct {
 	pieces []piece
 	// splits are the words cut into a piece per grapheme.
 	splits []splitText
+	// parts is what the last write gathered of each span, kept for the next one's room.
+	parts spanParts
 	// fonts measured the pieces, and measure again what a line's ends ask (cuts).
 	fonts box.Fonts
 	// ties remembers, by style, whether the fonts shape a space with its words: every
@@ -73,6 +77,10 @@ type inlineContent struct {
 	flow              *blockContext
 	flowTop, flowLeft float32
 	flowed            bool
+	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
+	// and nextEnd the next of each as its runs advance (orderSpans).
+	byFirst, byEnd     []int
+	nextFirst, nextEnd int
 	// clearedAfter is how far below the last of those lines a br ending them clears the
 	// floats, which the owner's content holds, as Chrome's.
 	clearedAfter float32
@@ -280,8 +288,9 @@ type piece struct {
 }
 
 const (
-	zeroWidthSpace = "\u200b"
-	softHyphenChar = '\u00ad'
+	zeroWidthSpace     = "\u200b"
+	zeroWidthSpaceChar = '\u200b'
+	softHyphenChar     = '\u00ad'
 	// lineSeparator and paragraphSeparator end their line whatever the white space, as
 	// UAX #14 breaks after them, where Chrome does not (decision 0242); a paragraph separator
 	// also ends its bidi paragraph.
@@ -292,7 +301,7 @@ const (
 // unshown drops from s the characters that take no room and show nothing: zero-width
 // spaces, soft hyphens and the carriage returns of text that keeps them.
 func unshown(s string) string {
-	if !strings.ContainsAny(s, zeroWidthSpace+string(softHyphenChar)+"\r") {
+	if !mayHide(s) || !strings.ContainsAny(s, zeroWidthSpace+string(softHyphenChar)+"\r") {
 		return s
 	}
 	return strings.Map(func(r rune) rune {
@@ -301,6 +310,18 @@ func unshown(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// mayHide reports whether s holds a byte of a character unshown drops: a carriage return,
+// or the start of a character beyond ASCII.
+func mayHide(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 || s[i] == '\r' {
+			return true
+		}
+	}
+
+	return false
 }
 
 // blanks turns the whitespace that collapses like a space into one.
@@ -640,7 +661,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *sty
 // across runs too, so one space separates two runs at most; each span's start and end are
 // edge pieces around its runs.
 func (c *inlineContent) cut(fonts box.Fonts) {
-	c.pieces, c.broken, c.unbroken = c.pieces[:0], nil, nil
+	c.pieces, c.broken, c.unbroken = slices.Grow(c.pieces[:0], c.piecesAbout()), nil, nil
 	c.fonts, c.ties = fonts, nil
 	c.space = advance(fonts, c.owner.st, " ")
 	afterSpace := true
@@ -655,6 +676,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 	case c.marker != nil:
 		c.pieces = append(c.pieces, piece{kind: marker, width: markerWidth(fonts, c.owner.st)})
 	}
+	c.orderSpans()
 	for i, r := range c.runs {
 		c.openSpans(i)
 		c.anchorsAt(i)
@@ -949,54 +971,94 @@ func beside(ps []piece, k, dir int, whole int32) (string, string) {
 }
 
 // besideShown is beside for a line's pieces as shown, k one of a fragment shown right
-// to left when rtl: the text before it is then on its right.
+// to left when rtl: the text before it is then on its right. Where nothing is shaped as
+// one with the fragment on that side, it hands back nothing at all: a fragment's text
+// is read beyond its shaping only along what it is shaped with.
 func besideShown(ps []piece, k, dir int, whole int32, rtl bool) (string, string) {
+	step := dir
 	if rtl {
-		return besideBy(ps, k, -dir, dir, whole)
+		step = -dir
 	}
-	return beside(ps, k, dir, whole)
+	var shaped, round besideRunes
+	ns, nr := besideInto(ps, k, step, dir, whole, &shaped, &round)
+	if ns == 0 {
+		return "", ""
+	}
+
+	return string(shaped[:ns]), string(round[:nr])
 }
 
 // besideBy is beside walking the pieces from k by step: the text before k where dir is
 // -1, after it where 1.
 func besideBy(ps []piece, k, step, dir int, whole int32) (string, string) {
-	var shaped, round []rune
+	var shaped, round besideRunes
+	ns, nr := besideInto(ps, k, step, dir, whole, &shaped, &round)
+
+	return string(shaped[:ns]), string(round[:nr])
+}
+
+// besideRunes holds the characters beside a piece on one side, as many as shaping reads.
+type besideRunes [contextRunes]rune
+
+// besideInto is besideBy writing the characters into shaped and round in the text's
+// order, and telling how many each has: no copy of the pieces is made.
+func besideInto(ps []piece, k, step, dir int, whole int32, shaped, round *besideRunes) (int, int) {
+	ns, nr := 0, 0
 	in := true
-	for j := k + step; j >= 0 && j < len(ps) && len(round) < contextRunes; j += step {
+	take := func(r rune) {
+		if in && ns < contextRunes {
+			shaped[ns] = r
+			ns++
+			return
+		}
+		in = false
+		if nr < contextRunes {
+			round[nr] = r
+			nr++
+		}
+	}
+	for j := k + step; j >= 0 && j < len(ps) && nr < contextRunes; j += step {
 		q := ps[j]
 		if q.kind == newline {
 			break
 		}
-		var rs []rune
-		switch q.kind {
-		case word, gap:
-			rs = []rune(unshown(q.text))
-		case atomic:
-			rs = []rune{'\uFFFC'}
-		case breakHere, emergency, anchor, softHyphen, edge, marker, tab, newline:
-		}
 		if q.whole != whole {
 			in = false
 		}
-		if dir < 0 {
-			slices.Reverse(rs)
-		}
-		for _, r := range rs {
-			if in && len(shaped) < contextRunes {
-				shaped = append(shaped, r)
-				continue
-			}
-			in = false
-			if len(round) < contextRunes {
-				round = append(round, r)
-			}
+		switch q.kind {
+		case word, gap:
+			shownRunes(q.text, dir, take)
+		case atomic:
+			take('\uFFFC')
+		case breakHere, emergency, anchor, softHyphen, edge, marker, tab, newline:
 		}
 	}
 	if dir < 0 {
-		slices.Reverse(shaped)
-		slices.Reverse(round)
+		slices.Reverse(shaped[:ns])
+		slices.Reverse(round[:nr])
 	}
-	return string(shaped), string(round)
+
+	return ns, nr
+}
+
+// shownRunes hands each shown character of s to take, from its start where dir is 1,
+// from its end where -1; the characters unshown drops are passed over.
+func shownRunes(s string, dir int, take func(rune)) {
+	for len(s) > 0 {
+		var r rune
+		var n int
+		if dir < 0 {
+			r, n = utf8.DecodeLastRuneInString(s)
+			s = s[:len(s)-n]
+		} else {
+			r, n = utf8.DecodeRuneInString(s)
+			s = s[n:]
+		}
+		if r == softHyphenChar || r == zeroWidthSpaceChar || r == '\r' {
+			continue
+		}
+		take(r)
+	}
 }
 
 // contextRunes is how many characters of the text on either side of a
@@ -1004,34 +1066,78 @@ func besideBy(ps []piece, k, step, dir int, whole int32) (string, string) {
 const contextRunes = 5
 
 // around is the text of the content before the characters from from to
-// to of run i and after them, as much as shaping reads: an atomic inline
-// stands as an object replacement character, which joins nothing.
+// to of run i and after them, as much as shaping reads, where a letter
+// at their edge joins with it as Arabic letters do; nothing where none
+// does, which shaping reads nothing of. An atomic inline stands as an
+// object replacement character, which joins nothing.
 func (c *inlineContent) around(i int, from, to int32) (string, string) {
-	var before, after []rune
-	for k := i; k >= 0 && len(before) < contextRunes; k-- {
-		rs := []rune(c.runs[k].text)
-		if c.runs[k].atomic != nil {
-			rs = []rune{'\uFFFC'}
-		}
+	var before, after [contextRunes]rune
+	nb := 0
+	for k := i; k >= 0 && nb < contextRunes; k-- {
+		text := c.runText(k)
 		if k == i {
-			rs = rs[:min(int(from), len(rs))]
+			text = firstRunes(text, int(from))
 		}
-		for j := len(rs) - 1; j >= 0 && len(before) < contextRunes; j-- {
-			before = append(before, rs[j])
+		for len(text) > 0 && nb < contextRunes {
+			r, n := utf8.DecodeLastRuneInString(text)
+			nb++
+			before[contextRunes-nb] = r
+			text = text[:len(text)-n]
 		}
 	}
-	for k := i; k < len(c.runs) && len(after) < contextRunes; k++ {
-		rs := []rune(c.runs[k].text)
-		if c.runs[k].atomic != nil {
-			rs = []rune{'\uFFFC'}
-		}
+	na := 0
+	for k := i; k < len(c.runs) && na < contextRunes; k++ {
+		text := c.runText(k)
 		if k == i {
-			rs = rs[min(int(to), len(rs)):]
+			text = pastRunes(text, int(to))
 		}
-		after = append(after, rs[:min(len(rs), contextRunes-len(after))]...)
+		for len(text) > 0 && na < contextRunes {
+			r, n := utf8.DecodeRuneInString(text)
+			after[na] = r
+			na++
+			text = text[n:]
+		}
 	}
-	slices.Reverse(before)
-	return string(before), string(after)
+	beforeRunes, afterRunes := before[contextRunes-nb:], after[:na]
+	if !shape.JoinsAcrossRunes(beforeRunes, afterRunes) {
+		return "", ""
+	}
+
+	return string(beforeRunes), string(afterRunes)
+}
+
+// runText is the text of run k as shaping reads it: an atomic inline stands as an
+// object replacement character.
+func (c *inlineContent) runText(k int) string {
+	if c.runs[k].atomic != nil {
+		return "\uFFFC"
+	}
+
+	return c.runs[k].text
+}
+
+// firstRunes is the first n characters of s, s when it has fewer; pastRunes is what
+// follows them.
+func firstRunes(s string, n int) string {
+	return s[:runeOffset(s, n)]
+}
+
+func pastRunes(s string, n int) string {
+	return s[runeOffset(s, n):]
+}
+
+// runeOffset is where the character n of s starts, len(s) when it has fewer.
+func runeOffset(s string, n int) int {
+	at := 0
+	for range n {
+		if at >= len(s) {
+			break
+		}
+		_, size := utf8.DecodeRuneInString(s[at:])
+		at += size
+	}
+
+	return at
 }
 
 // cutFirst cuts the runs again as the first line has them, into firstPieces: the same
@@ -1484,11 +1590,39 @@ func (c *inlineContent) breaksAllBefore(text string) bool {
 	return breaksAll(c.pieces[k].text, g, st.Strictness)
 }
 
+// piecesAbout is about how many pieces cut makes: a word and a gap round each space of
+// the runs, and the spans' two edges, so the pieces grow once instead of doubling.
+func (c *inlineContent) piecesAbout() int {
+	n := 2 * len(c.spans)
+	for _, r := range c.runs {
+		n += 2*strings.Count(r.text, " ") + 2
+	}
+
+	return n
+}
+
+// orderSpans lists the spans as cut opens and closes them run by run: byFirst by the run
+// they begin at, outer spans first there (c.spans lists inner spans first), and byEnd by
+// the run after their last, inner spans first there. openSpans and closeSpans take them
+// in turn as the runs advance, so a cut costs the spans, not the spans by the runs.
+func (c *inlineContent) orderSpans() {
+	c.byFirst = slices.Grow(c.byFirst[:0], len(c.spans))[:len(c.spans)]
+	c.byEnd = slices.Grow(c.byEnd[:0], len(c.spans))[:len(c.spans)]
+	for k := range c.spans {
+		c.byFirst[k], c.byEnd[k] = len(c.spans)-1-k, k
+	}
+	slices.SortStableFunc(c.byFirst, func(a, b int) int { return cmp.Compare(c.spans[a].first, c.spans[b].first) })
+	slices.SortStableFunc(c.byEnd, func(a, b int) int { return cmp.Compare(c.spans[a].end, c.spans[b].end) })
+	c.nextFirst, c.nextEnd = 0, 0
+}
+
 // openSpans adds the start edges of the spans whose runs begin at run i, outer spans first
 // (c.spans lists inner spans first), and both edges of the empty ones there.
 func (c *inlineContent) openSpans(i int) {
 	run := min(i, len(c.runs)-1)
-	for k := len(c.spans) - 1; k >= 0; k-- {
+	for c.nextFirst < len(c.byFirst) && c.spans[c.byFirst[c.nextFirst]].first <= i {
+		k := c.byFirst[c.nextFirst]
+		c.nextFirst++
 		s := c.spans[k]
 		if s.first != i {
 			continue
@@ -1502,14 +1636,27 @@ func (c *inlineContent) openSpans(i int) {
 	}
 }
 
-// closeSpans adds the end edges of the spans whose last run is i, inner spans first.
+// closeSpans adds the end edges of the spans whose last run is i, inner spans first; the
+// empty spans are closed where they open.
 func (c *inlineContent) closeSpans(i int) {
-	for k, s := range c.spans {
-		if s.end == i+1 && s.first <= i {
-			s.close = len(c.pieces)
-			c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
+	for c.nextEnd < len(c.byEnd) && c.spans[c.byEnd[c.nextEnd]].end <= i+1 {
+		k := c.byEnd[c.nextEnd]
+		c.nextEnd++
+		s := c.spans[k]
+		if s.end != i+1 || s.first > i {
+			continue
 		}
+		s.close = len(c.pieces)
+		c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
 	}
+}
+
+// runOf is the run byte pos of the runs' text read as one falls in, the runs starting at
+// starts (ascending): the last that starts at or before it.
+func runOf(starts []int, pos int) int {
+	after := sort.SearchInts(starts, pos+1)
+
+	return max(after-1, 0)
 }
 
 // softBreaks finds UAX #14's line break opportunities inside words, run by run: soft[i][at]
@@ -1537,13 +1684,7 @@ func (c *inlineContent) softBreaks() []map[int]bool {
 	if classed {
 		classedText = classes.String()
 	}
-	runAt := func(pos int) int {
-		k := 0
-		for k+1 < len(c.runs) && starts[k+1] <= pos {
-			k++
-		}
-		return k
-	}
+	runAt := func(pos int) int { return runOf(starts, pos) }
 	mark := func(pos int) {
 		k := runAt(pos)
 		if soft[k] == nil {
@@ -2137,7 +2278,7 @@ func (c *inlineContent) shown(l line) []piece {
 	}
 	drop := func(i int) {
 		if pieces[i].kind == gap {
-			set(i, piece{kind: breakHere, run: pieces[i].run})
+			set(i, piece{kind: breakHere, run: pieces[i].run, level: pieces[i].level})
 		}
 	}
 	for i := 0; i < len(pieces) && c.passes(pieces[i]); i++ {
@@ -2775,8 +2916,15 @@ func (c *inlineContent) lines(width float32) []line {
 	case width < unbounded && c.broken != nil && c.flowed && c.brokenAt-width < 0.01 && width-c.brokenAt < 0.01:
 		// lines broken round floats stand for their width, however it was reached
 		return c.broken
+	case c.refits(width):
+		c.refit(width)
+		return c.broken
 	}
 	b := breaker{c: c}
+	if width < unbounded {
+		// the lines broken last, which these replace, leave their room
+		b.out = c.broken[:0]
+	}
 	out := c.reshaped(c.styled(width, b.breakAll(width)))
 	if width >= unbounded {
 		c.unbroken = out
@@ -2784,6 +2932,38 @@ func (c *inlineContent) lines(width float32) []line {
 		c.broken, c.brokenAt = out, width
 	}
 	return out
+}
+
+// refits reports lines broken at brokenAt that break the same at width: none of them
+// wrapped, every one fits the room width leaves it, and nothing of their break but that
+// room read the width (no first-line styles, no balancing, no percentage indent, no
+// bracket trimmed to fit, no floats gone round).
+func (c *inlineContent) refits(width float32) bool {
+	st := c.owner.st
+	if c.broken == nil || c.flowed || c.brokenAt >= unbounded || width >= unbounded || c.hasFirst() ||
+		c.owner.control != noControl || st.WrapStyle == style.WrapBalance || st.WrapStyle == style.WrapPretty ||
+		hasPercent(st.TextIndent) {
+		return false
+	}
+	delta := width - c.brokenAt
+	last := len(c.broken) - 1
+	for i, l := range c.broken {
+		wrapped := !l.forced && i < last
+		if wrapped || l.closed || l.width > l.avail+delta+layoutEpsilon {
+			return false
+		}
+	}
+
+	return true
+}
+
+// refit moves the kept lines' room to width, their break the same (refits).
+func (c *inlineContent) refit(width float32) {
+	delta := width - c.brokenAt
+	for i := range c.broken {
+		c.broken[i].avail += delta
+	}
+	c.brokenAt = width
 }
 
 // edgesIn are the margin, border and padding of sp in style st, resolved against basis,
@@ -3466,9 +3646,10 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	t.sizeAtomics(c, def(content), size{content, none})
 	ls := c.lines(content)
 	y := t.textTop(n, ls, inset.t, s.h-inset.vertical())
-	var spanLines map[*box.Box][]spanLine
-	if len(c.oofs) > 0 {
-		spanLines = map[*box.Box][]spanLine{}
+	// the spans' parts on the lines place the out-of-flow boxes they hold (containingSpan)
+	gathers := len(c.oofs) > 0
+	if gathers {
+		c.parts.reset(len(c.spans))
 	}
 	for li, l := range ls {
 		lh, lb := t.lineBox(c, l)
@@ -3477,9 +3658,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		off, perGap := c.align(n.st, l, li == len(ls)-1, l.avail-l.width)
 		start := inset.l + l.x + off
 		shown, order := c.ordered(l)
-		if spanLines != nil {
-			t.spanRects(c, l, shown, order, start, perGap, y, lb,
-				map[*box.Box]geom.Rect{}, make([]bool, len(c.spans)), spanLines, nil)
+		if gathers {
+			c.parts.newLine()
+			t.spanRects(c, l, shown, order, start, perGap, y, lb, false)
 		}
 		at := c.penOn(l, start)
 		for _, p := range shown {
@@ -3516,7 +3697,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		y += lh
 	}
 	for _, o := range c.oofs {
-		c.containingSpan(o, spanLines, size{content, none})
+		c.containingSpan(o, size{content, none})
 	}
 }
 
@@ -3570,7 +3751,7 @@ func (c *inlineContent) framedStart(sp *inlineSpan) bool {
 // as CSS defines it for an inline element, moved with the spans position: relative moves
 // round it. o's static place moves with the spans holding it; cb is what their offsets'
 // percentages are of.
-func (c *inlineContent) containingSpan(o *inlineOOF, lines map[*box.Box][]spanLine, cb size) {
+func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 	o.positioned = false
 	for k := o.span; k >= 0; k = c.spans[k].up {
 		moved := inlineOffset(c.spans[k].st, cb)
@@ -3581,7 +3762,7 @@ func (c *inlineContent) containingSpan(o *inlineOOF, lines map[*box.Box][]spanLi
 		if sp.st.Position == style.Static {
 			continue
 		}
-		frags := lines[sp.box]
+		frags := c.parts.lines[k]
 		if len(frags) == 0 {
 			return
 		}
@@ -3628,29 +3809,30 @@ func (t *tree) writeText(n *node) {
 		content = cs.width
 	}
 	t.sizeAtomics(c, def(content), size{content, none})
-	runRects, spanRects, spanLines, hidden := t.writeLines(n, c, inset, content)
+	runRects := t.writeLines(n, c, inset, content)
 	cb := size{content, none}
 	if mode := frameOf(n); mode.Vertical() {
 		// the box's size, cut by columns the union of its parts
-		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects, spanRects, spanLines)
+		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects)
 		cb = cb.across()
 	}
-	origin := func(b *box.Box) geom.Vec2 {
-		if r, ok := spanRects[b]; ok {
+	// origin is where the span k, -1 for the block, has its children's places from
+	origin := func(k int) geom.Vec2 {
+		if k >= 0 && c.parts.seen[k] {
+			r := c.parts.rects[k]
 			return geom.Vec2{X: r.X, Y: r.Y}
 		}
 		return geom.Vec2{}
 	}
-	placeSpans(c, spanRects, spanLines, hidden, origin, cb)
+	placeSpans(c, origin, cb)
 	t.attachInline(n, c, runRects, origin)
 }
 
-// placeSpans gives each span its box from the rectangles its lines took.
-func placeSpans(c *inlineContent, spanRects map[*box.Box]geom.Rect, spanLines map[*box.Box][]spanLine,
-	hidden map[*box.Box]int, origin func(*box.Box) geom.Vec2, cb size) {
-	for _, s := range c.spans {
-		r := spanRects[s.box]
-		o := origin(s.parent)
+// placeSpans gives each span its box from the rectangles its lines took (c.parts).
+func placeSpans(c *inlineContent, origin func(int) geom.Vec2, cb size) {
+	for k, s := range c.spans {
+		r := c.parts.rects[k]
+		o := origin(s.up)
 		s.box.Pos = geom.Vec2{X: r.X - o.X, Y: r.Y - o.Y}.Add(inlineOffset(s.box.Style, cb))
 		s.box.Size = geom.Vec2{X: r.W, Y: r.H}
 		mode := frameOf(c.owner)
@@ -3658,8 +3840,8 @@ func placeSpans(c *inlineContent, spanRects map[*box.Box]geom.Rect, spanLines ma
 		s.box.Margin = box.Edges{Top: m.t, Right: m.r, Bottom: m.b, Left: m.l}
 		s.box.Border = box.Edges{Top: b.t, Right: b.r, Bottom: b.b, Left: b.l}
 		s.box.Padding = box.Edges{Top: p.t, Right: p.r, Bottom: p.b, Left: p.l}
-		s.box.Fragments, s.box.Ends, s.box.Hidden = s.box.Fragments[:0], s.box.Ends[:0], hidden[s.box]
-		parts := spanLines[s.box]
+		s.box.Fragments, s.box.Ends, s.box.Hidden = s.box.Fragments[:0], s.box.Ends[:0], c.parts.hidden[k]
+		parts := c.parts.lines[k]
 		moved := false
 		for i, f := range parts {
 			s.box.Fragments = append(s.box.Fragments, geom.Rect{X: f.r.X - r.X, Y: f.r.Y - r.Y, W: f.r.W, H: f.r.H})
@@ -3682,20 +3864,14 @@ func placeSpans(c *inlineContent, spanRects map[*box.Box]geom.Rect, spanLines ma
 
 // attachInline places each run's box over its fragments and appends the runs, spans and
 // marker to their parents, in order.
-func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, origin func(*box.Box) geom.Vec2) {
-	children := map[*box.Box][]*box.Box{}
-	var order []*box.Box
-	add := func(parent, child *box.Box) {
-		if _, ok := children[parent]; !ok {
-			order = append(order, parent)
-		}
-		children[parent] = append(children[parent], child)
-	}
+func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, origin func(int) geom.Vec2) {
+	add := func(parent, child *box.Box) { parent.Append(child) }
+	opens := c.parts.opening(c.spans)
 	openAt := func(i int) {
-		for k := len(c.spans) - 1; k >= 0; k-- {
-			if c.spans[k].first == i {
-				add(c.spans[k].parent, c.spans[k].box)
-			}
+		for len(opens) > 0 && c.spans[opens[0]].first == i {
+			k := opens[0]
+			opens = opens[1:]
+			add(c.spans[k].parent, c.spans[k].box)
 		}
 	}
 	if c.back != nil {
@@ -3710,7 +3886,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 			continue
 		}
 		rr := runRects[i]
-		o := origin(r.parent)
+		o := origin(r.span)
 		r.box.Pos = geom.Vec2{X: rr.X - o.X, Y: rr.Y - o.Y}
 		r.box.Size = geom.Vec2{X: rr.W, Y: rr.H}
 		if r.box.Node != nil {
@@ -3731,25 +3907,15 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 		add(r.parent, r.box)
 	}
 	openAt(len(c.runs))
-	for _, p := range order {
-		p.Append(children[p]...)
-	}
 }
 
 // writeLines writes each line's fragments into its runs' boxes, and returns the rectangles
 // the runs and spans took, and how many of each span's lines are past a line-clamp's last.
-//
-//nolint:funlen // one pass over the lines, each written whole
-func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32) ([]geom.Rect,
-	map[*box.Box]geom.Rect, map[*box.Box][]spanLine, map[*box.Box]int) {
+func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32) []geom.Rect {
 	f := n.final
 	ellipsis := n.st.Ellipsis && n.st.Overflow.Width != style.Visible
-	runRects := make([]geom.Rect, len(c.runs))
-	seen := make([]bool, len(c.runs))
-	spanRects := make(map[*box.Box]geom.Rect)
-	spanSeen := make([]bool, len(c.spans))
-	spanLines := make(map[*box.Box][]spanLine)
-	hidden := make(map[*box.Box]int)
+	runRects, seen := c.parts.runs(len(c.runs))
+	c.parts.reset(len(c.spans))
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
 	ls := c.lines(content)
@@ -3774,12 +3940,8 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 			t.backOf(c, n, geom.Rect{X: x, Y: y, W: l.width, H: lh}, lb)
 		}
 		past := n.clamp.shown > 0 && li >= n.clamp.shown && n.clamp.hides
-		var hides map[*box.Box]int
-		if past {
-			hides = hidden
-		}
 		discardAtomics(c, pieces, past)
-		t.spanRects(c, l, pieces, order, x, perGap, y, lb, spanRects, spanSeen, spanLines, hides)
+		t.spanRects(c, l, pieces, order, x, perGap, y, lb, past)
 		cut, cutStart := false, false
 		switch {
 		case past:
@@ -3803,7 +3965,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		c.useFirst(was)
 		y = flowY + lh
 	}
-	return runRects, spanRects, spanLines, hidden
+	return runRects
 }
 
 // discardAtomics marks the atomic inlines among a line's pieces as past
@@ -3919,27 +4081,24 @@ func (t *tree) backOf(c *inlineContent, n *node, r geom.Rect, lb float32) {
 // shown right to left, and the piece after it.
 func runText(walk *pen, pieces []piece, i int, perGap float32) (string, float32, int32, bool, int) {
 	run, level, start := pieces[i].run, pieces[i].level, walk.at()
-	var texts []piece
+	first, size, texts := i, 0, 0
 	for i < len(pieces) && pieces[i].run == run && pieces[i].level == level && isText(pieces[i].kind) &&
 		(pieces[i].kind != gap || perGap == 0) {
 		at := walk.step(pieces[i], perGap)
-		if len(texts) == 0 {
+		if texts == 0 {
 			start = at
 		}
 		if pieces[i].kind == word || pieces[i].kind == gap {
-			texts = append(texts, pieces[i])
+			texts++
+			size += len(pieces[i].text)
 		}
 		i++
 	}
 	rtl := level%2 == 1
 	var text strings.Builder
-	var from int32
-	for k, p := range textOf(texts, rtl) {
-		if k == 0 {
-			from = p.at
-		}
-		text.WriteString(p.text)
-	}
+	text.Grow(size)
+	from := textOf(&text, pieces[first:i], rtl)
+
 	return text.String(), start, from, rtl, i
 }
 
@@ -3997,24 +4156,132 @@ type spanLine struct {
 	ends box.Ends
 }
 
+// spanParts is what a write gathers of each span, by its place among the content's
+// spans: the rectangle its parts took on the lines (rects, seen once one did), the parts
+// themselves, and how many of them a line clamp hides; at is the room the pieces' places
+// on a line take.
+type spanParts struct {
+	rects  []geom.Rect
+	seen   []bool
+	lines  [][]spanLine
+	hidden []int
+	at     []float32
+	// opens is the spans by the run they open at (opening).
+	opens []int
+	// runRects and runSeen are the rectangle each run's fragments took on the lines, and
+	// whether it took one yet (runs).
+	runRects []geom.Rect
+	runSeen  []bool
+	// byOpen are the spans in the order their start edges stand in the pieces, sorted at
+	// the first line of a write; active those with a piece on the line being written, and
+	// cursor the next of byOpen to come in as the lines advance (spansOn).
+	byOpen []int
+	sorted bool
+	active []int
+	cursor int
+}
+
+// spansOn are the spans with a piece on the line of pieces [lo, hi], in c.spans' order,
+// for the lines of a write given in order: the spans opened up to hi come in, those
+// closed before lo go out, so each line costs the spans on it, not all of them.
+func (c *inlineContent) spansOn(lo, hi int) []int {
+	p := &c.parts
+	if !p.sorted {
+		p.byOpen = slices.Grow(p.byOpen[:0], len(c.spans))[:len(c.spans)]
+		for k := range p.byOpen {
+			p.byOpen[k] = k
+		}
+		slices.SortStableFunc(p.byOpen, func(a, b int) int { return cmp.Compare(c.spans[a].open, c.spans[b].open) })
+		p.sorted = true
+	}
+	for p.cursor < len(p.byOpen) && c.spans[p.byOpen[p.cursor]].open <= hi {
+		p.active = append(p.active, p.byOpen[p.cursor])
+		p.cursor++
+	}
+	kept := p.active[:0]
+	for _, k := range p.active {
+		if c.spans[k].close >= lo {
+			kept = append(kept, k)
+		}
+	}
+	p.active = kept
+	slices.Sort(p.active)
+
+	return p.active
+}
+
+// runs is runRects and runSeen cleared for n runs, in their room.
+func (p *spanParts) runs(n int) ([]geom.Rect, []bool) {
+	p.runRects = slices.Grow(p.runRects[:0], n)[:n]
+	p.runSeen = slices.Grow(p.runSeen[:0], n)[:n]
+	clear(p.runRects)
+	clear(p.runSeen)
+
+	return p.runRects, p.runSeen
+}
+
+// reset empties the parts for n spans, keeping their room.
+func (p *spanParts) reset(n int) {
+	p.rects = slices.Grow(p.rects[:0], n)[:n]
+	p.seen = slices.Grow(p.seen[:0], n)[:n]
+	p.hidden = slices.Grow(p.hidden[:0], n)[:n]
+	p.lines = slices.Grow(p.lines, n)[:n]
+	clear(p.rects)
+	clear(p.seen)
+	clear(p.hidden)
+	for k := range p.lines {
+		p.lines[k] = p.lines[k][:0]
+	}
+	p.sorted, p.active, p.cursor = false, p.active[:0], 0
+}
+
+// newLine forgets the rectangles, for parts gathered line by line, keeping the parts.
+func (p *spanParts) newLine() {
+	clear(p.rects)
+	clear(p.seen)
+	clear(p.hidden)
+}
+
+// places is at, with room for n places.
+func (p *spanParts) places(n int) []float32 {
+	p.at = slices.Grow(p.at[:0], n)[:n]
+
+	return p.at
+}
+
+// opening is the spans by the run each opens at, those opening at one run from the
+// last held to the first: the order they are appended to their parents in.
+func (p *spanParts) opening(spans []*inlineSpan) []int {
+	p.opens = slices.Grow(p.opens[:0], len(spans))[:len(spans)]
+	for k := range p.opens {
+		p.opens[k] = k
+	}
+	slices.SortStableFunc(p.opens, func(a, b int) int {
+		return cmp.Or(cmp.Compare(spans[a].first, spans[b].first), cmp.Compare(b, a))
+	})
+
+	return p.opens
+}
+
 // spanRects adds line l's parts of each span to its border box: from its start edge (or the
 // line's start) to its end edge (or the line's end), over its content area plus vertical
 // padding and border, one part to each run of its pieces the line shows side by side once
 // bidi reorders it. The pieces are the line's before any ellipsis, as Chrome's boxes are.
 func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, x, perGap, y,
-	lb float32, rects map[*box.Box]geom.Rect, seen []bool, lines map[*box.Box][]spanLine, hidden map[*box.Box]int) {
-	at := make([]float32, len(pieces)+1)
+	lb float32, hides bool) {
+	at := c.parts.places(len(pieces) + 1)
 	walk := c.penOn(l, x)
 	for i, p := range pieces {
 		at[i] = walk.step(p, perGap)
 	}
 	at[len(pieces)] = walk.end()
-	for k, sp := range c.spans {
+	for _, k := range c.spansOn(l.from, l.from+len(pieces)-1) {
+		sp := c.spans[k]
 		lo, hi := max(sp.open, l.from), min(sp.close, l.from+len(pieces)-1)
 		if lo > hi {
 			continue
 		}
-		if seen[k] && sp.box.Node != nil && sp.box.Node.Tag() == dom.Br {
+		if c.parts.seen[k] && sp.box.Node != nil && sp.box.Node.Tag() == dom.Br {
 			// a br's box is where its line ends, not the start of the next
 			continue
 		}
@@ -4041,7 +4308,7 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 				from = v
 			}
 			if v == last || !in(v+1) {
-				t.spanPart(c, sp, k, pieces, at, from, v, l, y, lb, rects, seen, lines, hidden)
+				t.spanPart(c, sp, k, pieces, at, from, v, l, y, lb, hides)
 				from = -1
 			}
 		}
@@ -4050,8 +4317,7 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 
 // spanPart adds the part of span k shown by pieces first to last of line l to its box.
 func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece, at []float32, first, last int,
-	l line, y, lb float32, rects map[*box.Box]geom.Rect, seen []bool, lines map[*box.Box][]spanLine,
-	hidden map[*box.Box]int) {
+	l line, y, lb float32, hides bool) {
 	left, right := at[first], at[last+1]
 	var ends box.Ends
 	if p := pieces[first]; p.kind == edge && p.span == k && p.start {
@@ -4079,11 +4345,12 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 	if l.phantom {
 		r = geom.Rect{X: left, Y: y}
 	}
-	rects[sp.box] = unionRect(rects[sp.box], r, seen[k])
-	seen[k] = true
-	lines[sp.box] = append(lines[sp.box], spanLine{r, ends})
-	if hidden != nil {
-		hidden[sp.box]++
+	p := &c.parts
+	p.rects[k] = unionRect(p.rects[k], r, p.seen[k])
+	p.seen[k] = true
+	p.lines[k] = append(p.lines[k], spanLine{r, ends})
+	if hides {
+		p.hidden[k]++
 	}
 }
 

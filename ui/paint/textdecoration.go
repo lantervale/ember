@@ -165,8 +165,7 @@ func (p *painter) skipping(st *style.Computed, f box.Fragment, r geom.Rect, dy, 
 		draw()
 		return
 	}
-	in := ink.Intercepts(st.Font, f.Text, st.LetterGap(), st.WordGap(), dy, dy+thick,
-		st.SkipInk == style.SkipInkAll)
+	in := p.intercepts(ink, f.Text, st, r.X, dy, dy+thick)
 	if len(in) == 0 {
 		draw()
 		return
@@ -248,7 +247,8 @@ func (p *painter) decorationDashes(r geom.Rect, dash, gap float32, c color.Color
 		return
 	}
 	step := (r.W - dash) / float32(n-1)
-	for i := range n {
+	first, last := p.dashesShown(r, step, n)
+	for i := first; i < last; i++ {
 		piece := geom.Rect{X: r.X + float32(i)*step, Y: r.Y, W: dash, H: r.H}
 		if round {
 			p.s.Circle(piece.Center(), r.H/2, c)
@@ -269,4 +269,22 @@ func decorationReach(st *style.Computed) float32 {
 		d = max(d, dec.Font.Size+2*t+float32(math.Abs(float64(o))))
 	}
 	return d
+}
+
+// manyDashes is how many dashes a line is drawn with whether or not they
+// all show; of more, only those in view are.
+const manyDashes = 4096
+
+// dashesShown is which of the n dashes of r, one every step, to draw:
+// from the first up to the last, not included.
+func (p *painter) dashesShown(r geom.Rect, step float32, n int) (int, int) {
+	view, bounded := p.view(p.clip)
+	if n <= manyDashes || !bounded || step <= 0 {
+		return 0, n
+	}
+
+	first := int((view.X-r.X)/step) - 1
+	last := int((view.X+view.W-r.X)/step) + 2
+
+	return min(max(first, 0), n), min(max(last, 0), n)
 }

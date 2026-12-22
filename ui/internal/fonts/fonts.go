@@ -89,13 +89,11 @@ type Set struct {
 	// change (forget).
 	picked map[chainKey]*Face
 	buf    sfnt.Buffer
-	// shapedRuns are the widths of runs shaped so far, by plan and
-	// glyphs, shapedCount of them; run and ids are the glyphs of the run
-	// being measured.
-	shapedRuns  map[*shape.Plan]map[string]shapedRun
-	shapedCount int
-	run         []shape.Glyph
-	ids         []byte
+	// shapedRuns are the widths of runs shaped so far; run and ids are
+	// the glyphs of the run being measured.
+	shapedRuns shapedRuns
+	run        []shape.Glyph
+	ids        []byte
 	// counted counts the glyphs measures count, each its own part's (Carets).
 	counted int
 	// tallies, set, take the advance of each cluster of the text measured.

@@ -55,6 +55,40 @@ func TestACaptureIsTheSamePictureWithOnlyItsFrameDrawn(t *testing.T) {
 	}
 }
 
+// TestAHiddenCaptureAnswersAProbeTheSameFrameWhateverTheGPUsPace holds
+// what TestACaptureIsTheSamePictureWithOnlyItsFrameDrawn needs of a
+// probed scene: a hidden capture waits for the GPU after a frame the game
+// reads back, so a probe asked on a frame is answered on the one after
+// its draw, drawn every frame or only its own, on an M1 as on an M4
+// (#865).
+func TestAHiddenCaptureAnswersAProbeTheSameFrameWhateverTheGPUsPace(t *testing.T) {
+	s := Scene{Name: "probed", Pkg: "golden/testdata/probed", Frame: 6}
+	answered := func(env ...string) string {
+		dir := t.TempDir()
+		s.Env = env
+		out, _, err := run(context.Background(), "..", s, built(t, s, dir), filepath.Join(dir, "probed.png"), dir)
+		if err != nil {
+			if os.Getenv(optionalEnv) == "1" && strings.Contains(string(out), "no graphics adapter") {
+				t.Skipf("no GPU adapter here, and %s=1: %s", optionalEnv, out)
+			}
+			t.Fatalf("%v: %s", err, out)
+		}
+		_, line, ok := strings.Cut(string(out), "probe answered at ")
+		if !ok {
+			t.Fatalf("the probe is answered: %s", out)
+		}
+		line, _, _ = strings.Cut(line, "\n")
+		return line
+	}
+
+	for range 3 {
+		every, one := answered("EMBER_CAPTURE_DRAW=all"), answered()
+		if every != "frame 3" || one != "frame 3" {
+			t.Fatalf("asked on frame 1, drawn, answered by the draw of frame 2, seen by frame 3: every %q, one %q", every, one)
+		}
+	}
+}
+
 // TestAHiddenCaptureKeepsTheSizeTheWindowAsked captures a window larger
 // than the screen: Windows fits a window to its screen, a hidden one too,
 // and the capture came out at the screen's size.
