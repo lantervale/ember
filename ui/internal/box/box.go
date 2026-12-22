@@ -5,8 +5,8 @@ package box
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Kind is what generated a box.
@@ -63,7 +63,7 @@ type Fragment struct {
 	// Style is the text's style on a first line a ::first-line styles,
 	// nil where the run's own draws it. Only a run's first fragments
 	// have one.
-	Style *style.Computed
+	Style *computed.Computed
 	// Before and After are the text of the paragraph round Text, which it
 	// is shaped between, where a letter of Text may join theirs; empty
 	// elsewhere. Where Lead or Trail is set, they are the text round them.
@@ -97,7 +97,7 @@ type Box struct {
 	// Style is Node's computed style. An anonymous box's is Initial()
 	// with its parent's Text, so nothing paints the parent's background
 	// or border twice.
-	Style    *style.Computed
+	Style    *computed.Computed
 	Parent   *Box
 	Children []*Box
 	// Pos is the border box's top-left in the parent's border box; Size
@@ -152,7 +152,7 @@ type Box struct {
 	// list-style-image, "" for its text or its bullet; Gradient the
 	// gradient it shows in its place.
 	Picture  string
-	Gradient *style.Gradient
+	Gradient *computed.Gradient
 	// Area is what a Marker of a bullet or a picture takes the pointer
 	// over, in its box's space, as Chrome's: its inline box on the line,
 	// wider than the bullet; zero where that is its box.
@@ -260,7 +260,7 @@ func (b *Box) Transformable() bool {
 	}
 	if b.Style != nil {
 		part := b.Style.Ruby
-		if part != style.NoRubyPart {
+		if part != computed.NoRubyPart {
 			return false
 		}
 	}
@@ -345,9 +345,9 @@ type Metrics struct {
 // Fonts measures text for layout, which knows no faces: the root package
 // implements it over twod's.
 type Fonts interface {
-	Metrics(f style.Font) Metrics
+	Metrics(f computed.Font) Metrics
 	// Advance is the width of text on one line, letter spacing apart.
-	Advance(f style.Font, text string) float32
+	Advance(f computed.Font, text string) float32
 }
 
 // ContextFonts is Fonts that shapes text with the text round it, as
@@ -355,7 +355,7 @@ type Fonts interface {
 // before and after, whose letters it may join (an Arabic word cut by an
 // element).
 type ContextFonts interface {
-	AdvanceIn(f style.Font, text, before, after string) float32
+	AdvanceIn(f computed.Font, text, before, after string) float32
 }
 
 // WholeFonts is Fonts that shapes text as one with the text beside it:
@@ -363,7 +363,7 @@ type ContextFonts interface {
 // shaped as one text between before and after, a glyph text's where its
 // cluster starts in it.
 type WholeFonts interface {
-	AdvanceAmid(f style.Font, text, lead, trail, before, after string) float32
+	AdvanceAmid(f computed.Font, text, lead, trail, before, after string) float32
 }
 
 // CaretFonts is Fonts that places carets: Carets is where one stands
@@ -372,7 +372,7 @@ type WholeFonts interface {
 // among the characters it draws; starts reports where a glyph's cluster
 // starts, which a ligature's characters but its first don't.
 type CaretFonts interface {
-	Carets(f style.Font, text, lead, trail, before, after string) (xs []float32, starts []bool)
+	Carets(f computed.Font, text, lead, trail, before, after string) (xs []float32, starts []bool)
 }
 
 // InkFonts is Fonts that knows where glyphs' ink is: Intercepts are the
@@ -382,7 +382,7 @@ type CaretFonts interface {
 // glyph; none for the glyphs of characters whose ink Chrome leaves whole
 // under text-decoration-skip-ink: all, or auto unless all (fonts.SkipsInk).
 type InkFonts interface {
-	Intercepts(f style.Font, text string, letter, word, top, bottom float32, all bool) [][2]float32
+	Intercepts(f computed.Font, text string, letter, word, top, bottom float32, all bool) [][2]float32
 }
 
 // FallbackFonts is Fonts that draws some characters from other faces:
@@ -390,7 +390,7 @@ type InkFonts interface {
 // draw text, false when f's own face draws it all. Chrome stretches a
 // line to fit them, not the inline box holding them.
 type FallbackFonts interface {
-	FallbackMetrics(f style.Font, text string) (Metrics, bool)
+	FallbackMetrics(f computed.Font, text string) (Metrics, bool)
 }
 
 // HanFonts is Fonts that knows what text-spacing-trim reads of a
@@ -398,7 +398,7 @@ type FallbackFonts interface {
 // drawing it in f, standing upright in a vertical line when upright, its
 // trim then the face's vhal.
 type HanFonts interface {
-	HanGlyph(f style.Font, r rune, upright bool) HanGlyph
+	HanGlyph(f computed.Font, r rune, upright bool) HanGlyph
 }
 
 // ContextualHanFonts is HanFonts that knows a face's own contextual
@@ -406,7 +406,7 @@ type HanFonts interface {
 // of its rules: HanPair is what it does to a in fa and b in fb side by
 // side, ok false unless one face with chws draws both at one size.
 type ContextualHanFonts interface {
-	HanPair(fa style.Font, a rune, fb style.Font, b rune) (HanAdjust, HanAdjust, bool)
+	HanPair(fa computed.Font, a rune, fb computed.Font, b rune) (HanAdjust, HanAdjust, bool)
 }
 
 // HanAdjust is how far a face's spacing moves a glyph and what it takes
@@ -461,13 +461,13 @@ type Spacing struct {
 // for vertical lines (vert), how far it takes down the line and how far below the top of
 // that room its baseline stands; ok false when its face has none.
 type VerticalFonts interface {
-	Upright(f style.Font, cluster string) (advance, baseline float32, ok bool)
+	Upright(f computed.Font, cluster string) (advance, baseline float32, ok bool)
 }
 
 // Upright is how cluster, standing in a vertical line in f, is set: by its face's
 // vertical metrics, or else, as Chrome's, in a room of its ascent and descent with its
 // baseline the ascent below its top.
-func Upright(fonts Fonts, f style.Font, cluster string) (float32, float32) {
+func Upright(fonts Fonts, f computed.Font, cluster string) (float32, float32) {
 	if v, ok := fonts.(VerticalFonts); ok {
 		if a, b, has := v.Upright(f, cluster); has {
 			return a, b
@@ -560,7 +560,7 @@ type IntrinsicImages interface {
 // row.
 type Edge struct {
 	Rect   geom.Rect
-	Style  style.BorderStyle
+	Style  computed.BorderStyle
 	Color  color.Color
 	Across bool
 }

@@ -13,8 +13,8 @@ import (
 	textshape "github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 //nolint:gochecknoglobals // fixed values every paint reads; Go has no constant colours, tables or shapes
@@ -126,7 +126,7 @@ func (p *painter) groupBackground(group *box.Box, at geom.Vec2, paint func(geom.
 // layer under the rows' (CSS 2.1 §17.5.1). at is the column's place.
 func (p *painter) columnBackground(col *box.Box, at geom.Vec2, paint func(geom.Rect)) {
 	table, origin := col.Parent, at.Sub(col.Pos)
-	if table != nil && table.Style != nil && table.Style.TablePart == style.TableColumnGroup {
+	if table != nil && table.Style != nil && table.Style.TablePart == computed.TableColumnGroup {
 		table, origin = table.Parent, origin.Sub(table.Pos)
 	}
 	if table == nil {
@@ -142,21 +142,21 @@ func (p *painter) columnBackground(col *box.Box, at geom.Vec2, paint func(geom.R
 	}
 	for _, k := range table.Children {
 		switch partOf(k) {
-		case style.TableRowGroup, style.TableHeaderGroup, style.TableFooterGroup:
+		case computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup:
 			for _, row := range k.Children {
 				cells(row, origin.Add(k.Pos).Add(row.Pos))
 			}
-		case style.TableRow, style.NoTablePart:
+		case computed.TableRow, computed.NoTablePart:
 			cells(k, origin.Add(k.Pos))
-		case style.TableCell, style.TableColumn, style.TableColumnGroup, style.TableCaption:
+		case computed.TableCell, computed.TableColumn, computed.TableColumnGroup, computed.TableCaption:
 		}
 	}
 }
 
 // hiddenEmpty reports a cell that empty-cells: hide leaves undrawn: its borders apart
 // and nothing in it, white space aside; an element, even an empty one, is something.
-func hiddenEmpty(b *box.Box, st *style.Computed) bool {
-	if !st.EmptyCellsHide || partOf(b) != style.TableCell || sharesBorders(b) {
+func hiddenEmpty(b *box.Box, st *computed.Computed) bool {
+	if !st.EmptyCellsHide || partOf(b) != computed.TableCell || sharesBorders(b) {
 		return false
 	}
 	for _, c := range b.Children {
@@ -173,7 +173,7 @@ func sharesBorders(b *box.Box) bool {
 	if b.Collapsed != nil {
 		return true
 	}
-	if partOf(b) != style.TableCell {
+	if partOf(b) != computed.TableCell {
 		return false
 	}
 	for a := b.Parent; a != nil && a.Style != nil; a = a.Parent {
@@ -199,9 +199,9 @@ func (p *painter) collapsedBorders(e entry, alpha float32) {
 			continue
 		}
 		switch ed.Style {
-		case style.BorderDashed, style.BorderDotted:
-			p.dashes(r, ed.Across, ed.Style == style.BorderDotted, c)
-		case style.BorderDouble:
+		case computed.BorderDashed, computed.BorderDotted:
+			p.dashes(r, ed.Across, ed.Style == computed.BorderDotted, c)
+		case computed.BorderDouble:
 			w := r.W
 			if ed.Across {
 				w = r.H
@@ -219,9 +219,9 @@ func (p *painter) collapsedBorders(e entry, alpha float32) {
 			}
 			p.s.Rect(a, c)
 			p.s.Rect(b, c)
-		case style.BorderGroove, style.BorderOutset, style.BorderRidge, style.BorderInset:
+		case computed.BorderGroove, computed.BorderOutset, computed.BorderRidge, computed.BorderInset:
 			first, second := shades(c)
-			if ed.Style == style.BorderRidge || ed.Style == style.BorderInset {
+			if ed.Style == computed.BorderRidge || ed.Style == computed.BorderInset {
 				first, second = second, first
 			}
 			a, b := r, r
@@ -234,7 +234,7 @@ func (p *painter) collapsedBorders(e entry, alpha float32) {
 			}
 			p.s.Rect(a, first)
 			p.s.Rect(b, second)
-		case style.BorderNone, style.BorderAuto, style.BorderSolid:
+		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid:
 			p.s.Rect(r, c)
 		}
 	}
@@ -242,9 +242,9 @@ func (p *painter) collapsedBorders(e entry, alpha float32) {
 
 // partOf is the part of a table b's element is shown as: none for an
 // anonymous box, as the anonymous rows of a table are.
-func partOf(b *box.Box) style.TablePart {
+func partOf(b *box.Box) computed.TablePart {
 	if b.Kind != box.Element || b.Style == nil {
-		return style.NoTablePart
+		return computed.NoTablePart
 	}
 	return b.Style.TablePart
 }
@@ -255,7 +255,7 @@ func partOf(b *box.Box) style.TablePart {
 // inline, whose box is its lines end to end. A colour painted in the box
 // and the layers over it share one clip to r, so those showing in all of
 // it draw as one batch.
-func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radius radii, st *style.Computed,
+func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radius radii, st *computed.Computed,
 	alpha float32) {
 	b := e.b
 	n := st.BackgroundLayers()
@@ -277,7 +277,7 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 		case silhouetted(b, st):
 			p.maskedFill(b, r, edges, radius, st, alpha)
 		default:
-			which := or(st.BackgroundLayer(n-1).Clip, style.UnderBorder)
+			which := or(st.BackgroundLayer(n-1).Clip, computed.UnderBorder)
 			clip, rounding := backgroundBox(b, r, edges, radius, which)
 			p.throughText(text, which, func() { p.fill(clip, rounding, fade(st.Background, alpha)) })
 		}
@@ -302,51 +302,51 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 
 // behindCells paints, with paint, what a table's row, row group, column or
 // column group b, at at, shows behind each of its cells.
-func (p *painter) behindCells(b *box.Box, at geom.Vec2, st *style.Computed, paint func(geom.Rect)) {
+func (p *painter) behindCells(b *box.Box, at geom.Vec2, st *computed.Computed, paint func(geom.Rect)) {
 	switch st.TablePart {
-	case style.TableRow:
+	case computed.TableRow:
 		p.rowBackground(b, at, paint)
-	case style.TableRowGroup, style.TableHeaderGroup, style.TableFooterGroup:
+	case computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup:
 		p.groupBackground(b, at, paint)
-	case style.TableColumn, style.TableColumnGroup:
+	case computed.TableColumn, computed.TableColumnGroup:
 		p.columnBackground(b, at, paint)
-	case style.NoTablePart, style.TableCell, style.TableCaption:
+	case computed.NoTablePart, computed.TableCell, computed.TableCaption:
 	}
 }
 
 // paintsCells reports whether st's element paints its background colour
 // behind its cells, out of its own box: a table's row, row group, column
 // or column group.
-func paintsCells(st *style.Computed) bool {
+func paintsCells(st *computed.Computed) bool {
 	switch st.TablePart {
-	case style.TableRow, style.TableRowGroup, style.TableHeaderGroup, style.TableFooterGroup, style.TableColumn,
-		style.TableColumnGroup:
+	case computed.TableRow, computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup, computed.TableColumn,
+		computed.TableColumnGroup:
 		return true
-	case style.NoTablePart, style.TableCell, style.TableCaption:
+	case computed.NoTablePart, computed.TableCell, computed.TableCaption:
 	}
 	return false
 }
 
 // backgroundLayer paints l, a layer of b's background, as background does.
 func (p *painter) backgroundLayer(b *box.Box, r, strip geom.Rect, edges box.Edges, radius radii,
-	l *style.BackgroundLayer, st *style.Computed, alpha float32) {
-	view, rounding := backgroundBox(b, r, edges, radius, or(l.Clip, style.UnderBorder))
-	area, _ := backgroundBox(b, strip, edges, radius, or(l.Origin, style.UnderPadding))
+	l *computed.BackgroundLayer, st *computed.Computed, alpha float32) {
+	view, rounding := backgroundBox(b, r, edges, radius, or(l.Clip, computed.UnderBorder))
+	area, _ := backgroundBox(b, strip, edges, radius, or(l.Origin, computed.UnderPadding))
 	if strip != r {
-		area, _ = backgroundBox(b, strip, b.Border, radius, or(l.Origin, style.UnderPadding))
+		area, _ = backgroundBox(b, strip, b.Border, radius, or(l.Origin, computed.UnderPadding))
 	}
 	switch l.Attachment {
-	case style.AttachFixed:
+	case computed.AttachFixed:
 		if !transformed(b) {
 			area = p.window
 			p.drewFixed()
 		}
-	case style.AttachLocal:
+	case computed.AttachLocal:
 		pad := inside(r, edges)
 		view = intersect(view, pad)
 		area.X, area.Y = area.X-b.Scroll.X, area.Y-b.Scroll.Y
 		area.W, area.H = area.W+max(b.Content.X-pad.W, 0), area.H+max(b.Content.Y-pad.H, 0)
-	case style.AttachScroll:
+	case computed.AttachScroll:
 	}
 	p.backgroundImage(view, area, rounding, l, st, alpha)
 }
@@ -363,8 +363,8 @@ func transformed(b *box.Box) bool {
 	return false
 }
 
-func or(b, initial style.BackgroundBox) style.BackgroundBox {
-	if b == style.InitialBox {
+func or(b, initial computed.BackgroundBox) computed.BackgroundBox {
+	if b == computed.InitialBox {
 		return initial
 	}
 	return b
@@ -373,19 +373,19 @@ func or(b, initial style.BackgroundBox) style.BackgroundBox {
 // backgroundBox is the box of b, whose border box is r with borders of
 // edges and corners of radius, that which names, and its corners.
 func backgroundBox(
-	b *box.Box, r geom.Rect, edges box.Edges, radius radii, which style.BackgroundBox,
+	b *box.Box, r geom.Rect, edges box.Edges, radius radii, which computed.BackgroundBox,
 ) (geom.Rect, radii) {
 	switch which {
-	case style.UnderPadding:
+	case computed.UnderPadding:
 		return inside(r, edges), radius.inside(edges)
-	case style.UnderContent:
+	case computed.UnderContent:
 		in := box.Edges{
 			Top: edges.Top + b.Padding.Top, Right: edges.Right + b.Padding.Right,
 			Bottom: edges.Bottom + b.Padding.Bottom, Left: edges.Left + b.Padding.Left,
 		}
 		return inside(r, in), radius.inside(in)
-	case style.InitialBox, style.UnderBorder, style.FillBox, style.StrokeBox, style.ViewBox, style.NoClip,
-		style.UnderText:
+	case computed.InitialBox, computed.UnderBorder, computed.FillBox, computed.StrokeBox, computed.ViewBox, computed.NoClip,
+		computed.UnderText:
 	}
 	return r, radius
 }
@@ -474,21 +474,21 @@ func (p *painter) decorate(e entry, alpha float32) {
 // columnRules draws a multi-column container's column-rule in the middle
 // of each gap between two columns holding content, as high as the
 // columns, row by row, as a border of its style would be drawn.
-func (p *painter) columnRules(e entry, st *style.Computed, alpha float32) {
+func (p *painter) columnRules(e entry, st *computed.Computed, alpha float32) {
 	c := e.b.Columns
 	w := st.ColumnRuleWidth
-	if c == nil || st.ColumnRuleStyle == style.BorderNone || w <= 0 {
+	if c == nil || st.ColumnRuleStyle == computed.BorderNone || w <= 0 {
 		return
 	}
-	rule := style.Blank()
+	rule := computed.Blank()
 	rule.BorderStyle.Left, rule.BorderColor.Left = st.ColumnRuleStyle, st.ColumnRuleColor
 	switch st.ColumnRuleStyle {
-	case style.BorderInset:
-		rule.BorderStyle.Left = style.BorderRidge
-	case style.BorderOutset:
-		rule.BorderStyle.Left = style.BorderGroove
-	case style.BorderNone, style.BorderAuto, style.BorderSolid, style.BorderDashed, style.BorderDotted, style.BorderGroove,
-		style.BorderRidge, style.BorderDouble:
+	case computed.BorderInset:
+		rule.BorderStyle.Left = computed.BorderRidge
+	case computed.BorderOutset:
+		rule.BorderStyle.Left = computed.BorderGroove
+	case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted, computed.BorderGroove,
+		computed.BorderRidge, computed.BorderDouble:
 	}
 	b := e.b
 	left, top := e.at.X+b.Border.Left+b.Padding.Left, e.at.Y+b.Border.Top+b.Padding.Top
@@ -496,7 +496,7 @@ func (p *painter) columnRules(e entry, st *style.Computed, alpha float32) {
 	for _, r := range c.Rows {
 		for k := 1; k < r.Count; k++ {
 			x := left + float32(k)*(c.Width+c.Gap) - (c.Gap+w)/2
-			if st.Dir == style.RTL {
+			if st.Dir == computed.RTL {
 				x = right - float32(k)*(c.Width+c.Gap) + (c.Gap-w)/2
 			}
 			p.border(p.snap(geom.Rect{X: x, Y: top + r.Top, W: w, H: r.Height}), box.Edges{Left: w}, radii{}, rule, alpha)
@@ -506,7 +506,7 @@ func (p *painter) columnRules(e entry, st *style.Computed, alpha float32) {
 
 // find is img's texture through Images, its pixelated copy when st's
 // image-rendering says so.
-func (p *painter) find(img style.Image, st *style.Computed) *twod.Texture {
+func (p *painter) find(img computed.Image, st *computed.Computed) *twod.Texture {
 	if img.Source == "" {
 		return nil
 	}
@@ -518,10 +518,10 @@ func (p *painter) find(img style.Image, st *style.Computed) *twod.Texture {
 		return nil
 	}
 	tex := p.image(img.Source)
-	if tex != nil && st.ImageOrientation == style.OrientNone && p.orientation != nil {
+	if tex != nil && st.ImageOrientation == computed.OrientNone && p.orientation != nil {
 		tex = stored(tex, p.orientation(img.Source))
 	}
-	if tex == nil || st.ImageRendering != style.RenderPixelated {
+	if tex == nil || st.ImageRendering != computed.RenderPixelated {
 		return tex
 	}
 	return pixelated(tex)
@@ -531,7 +531,7 @@ func (p *painter) find(img style.Image, st *style.Computed) *twod.Texture {
 // its pixels make one of the picture's own: a picture of shapes is drawn
 // at the screen's density, as Chrome rasterises it, its slices scaled to
 // match.
-func (p *painter) borderImage(img style.Image, st *style.Computed) (*twod.Texture, float32) {
+func (p *painter) borderImage(img computed.Image, st *computed.Computed) (*twod.Texture, float32) {
 	v := p.shapes(img.Source)
 	if v == nil {
 		return p.find(img, st), 1
@@ -590,7 +590,7 @@ const maxTiles = 4096
 // clipped to view. view is area but for the canvas of a viewport that
 // scrolls, whose image is placed in the root element's box and tiles over
 // the canvas.
-func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *style.BackgroundLayer, st *style.Computed,
+func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *computed.BackgroundLayer, st *computed.Computed,
 	alpha float32) {
 	if len(l.Image.Fades) > 0 {
 		p.crossFade(view, area, radius, l, st, alpha)
@@ -601,7 +601,7 @@ func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *style.B
 
 // layerGradient is the gradient l draws: its own, or an image()'s
 // fallback colour while its picture is not there; nil for a picture.
-func (p *painter) layerGradient(l *style.BackgroundLayer, st *style.Computed) *style.Gradient {
+func (p *painter) layerGradient(l *computed.BackgroundLayer, st *computed.Computed) *computed.Gradient {
 	if l.Image.Gradient != nil {
 		return l.Image.Gradient
 	}
@@ -613,7 +613,7 @@ func (p *painter) layerGradient(l *style.BackgroundLayer, st *style.Computed) *s
 
 // tiled draws l's picture tinted by tint, as its shape alone when shape
 // is set: its alpha, whatever its colours. st is its element's style.
-func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundLayer, st *style.Computed,
+func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.BackgroundLayer, st *computed.Computed,
 	alpha float32, tint color.Color, shape bool) {
 	g := p.layerGradient(l, st)
 	var tex *twod.Texture
@@ -654,7 +654,7 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *style.BackgroundL
 		return
 	}
 	first = p.snapped(first, area, rep)
-	alone := rep == style.NoRepeat
+	alone := rep == computed.NoRepeat
 	switch {
 	case vec != nil:
 		if tex = p.drawn(vec, geom.V2(first.W, first.H)); tex == nil {
@@ -709,17 +709,17 @@ func (p *painter) repeated(grid tiling, tex *twod.Texture, tint color.Color) {
 // one placed at or after the area's start starts on a pixel; one that
 // doesn't repeat at all also ends on the pixel nearest its length from
 // there. One starting before the area, or repeating, keeps its place.
-func (p *painter) snapped(first, area geom.Rect, rep style.BackgroundRepeat) geom.Rect {
+func (p *painter) snapped(first, area geom.Rect, rep computed.BackgroundRepeat) geom.Rect {
 	at := p.snap(first)
-	if rep == style.NoRepeat {
+	if rep == computed.NoRepeat {
 		at = p.snap(geom.Rect{X: at.X, Y: at.Y, W: first.W, H: first.H})
 	} else {
 		at.W, at.H = first.W, first.H
 	}
-	if rep.X == style.TileNoRepeat && first.X >= area.X {
+	if rep.X == computed.TileNoRepeat && first.X >= area.X {
 		first.X, first.W = at.X, at.W
 	}
-	if rep.Y == style.TileNoRepeat && first.Y >= area.Y {
+	if rep.Y == computed.TileNoRepeat && first.Y >= area.Y {
 		first.Y, first.H = at.Y, at.H
 	}
 
@@ -730,22 +730,22 @@ func (p *painter) snapped(first, area geom.Rect, rep style.BackgroundRepeat) geo
 // axis rep rounds, the nearest; when one axis alone is, the other side
 // follows to keep the tile's proportions unless background-size bs gives
 // it.
-func roundTile(size geom.Vec2, rep style.BackgroundRepeat, bs style.BackgroundSize, area geom.Rect) geom.Vec2 {
+func roundTile(size geom.Vec2, rep computed.BackgroundRepeat, bs computed.BackgroundSize, area geom.Rect) geom.Vec2 {
 	whole := func(extent, tile float32) float32 {
 		return extent / max(float32(math.Round(float64(extent/tile))), 1)
 	}
 	out := size
-	if rep.X == style.TileRound {
+	if rep.X == computed.TileRound {
 		out.X = whole(area.W, size.X)
 	}
-	if rep.Y == style.TileRound {
+	if rep.Y == computed.TileRound {
 		out.Y = whole(area.H, size.Y)
 	}
-	scaled := bs.Scale != style.ScaleNone
+	scaled := bs.Scale != computed.ScaleNone
 	switch {
-	case rep.X == style.TileRound && rep.Y != style.TileRound && (scaled || bs.Height.Kind == style.Auto):
+	case rep.X == computed.TileRound && rep.Y != computed.TileRound && (scaled || bs.Height.Kind == computed.Auto):
 		out.Y = size.Y * out.X / size.X
-	case rep.Y == style.TileRound && rep.X != style.TileRound && (scaled || bs.Width.Kind == style.Auto):
+	case rep.Y == computed.TileRound && rep.X != computed.TileRound && (scaled || bs.Width.Kind == computed.Auto):
 		out.X = size.X * out.Y / size.Y
 	}
 	return out
@@ -757,15 +757,15 @@ func roundTile(size geom.Vec2, rep style.BackgroundRepeat, bs style.BackgroundSi
 // returns the room left between them, the tiling and the first's start;
 // with fewer than two the picture is placed alone, as by no-repeat. Any
 // other tiling is returned as it is.
-func spaceTiles(t style.Tiling, origin, extent, start, tile float32) (float32, style.Tiling, float32) {
-	if t != style.TileSpace {
+func spaceTiles(t computed.Tiling, origin, extent, start, tile float32) (float32, computed.Tiling, float32) {
+	if t != computed.TileSpace {
 		return 0, t, start
 	}
 	n := float32(math.Floor(float64(extent / tile)))
 	if n < 2 {
-		return 0, style.TileNoRepeat, start
+		return 0, computed.TileNoRepeat, start
 	}
-	return (extent - n*tile) / (n - 1), style.TileSpace, origin
+	return (extent - n*tile) / (n - 1), computed.TileSpace, origin
 }
 
 // tileSize is the size a background image is drawn at in a padding box
@@ -777,7 +777,7 @@ func spaceTiles(t style.Tiling, origin, extent, start, tile float32) (float32, s
 // auto is contain, and with nothing cover and contain are the area.
 // Chrome rounds the side contain scales to a whole device pixel, px to a
 // point, and so does this when px is known.
-func tileSize(bs style.BackgroundSize, natural box.Intrinsic, area geom.Vec2, px float32) geom.Vec2 {
+func tileSize(bs computed.BackgroundSize, natural box.Intrinsic, area geom.Vec2, px float32) geom.Vec2 {
 	whole := func(v float32) float32 {
 		if px <= 0 {
 			return v
@@ -785,29 +785,29 @@ func tileSize(bs style.BackgroundSize, natural box.Intrinsic, area geom.Vec2, px
 		return max(float32(math.Round(float64(v*px))), 1) / px
 	}
 	shape := natural.Proportions()
-	contain := func(scale style.BackgroundScale) geom.Vec2 {
+	contain := func(scale computed.BackgroundScale) geom.Vec2 {
 		kx, ky := area.X/shape.X, area.Y/shape.Y
-		if (kx < ky) == (scale == style.ScaleContain) {
+		if (kx < ky) == (scale == computed.ScaleContain) {
 			h := shape.Y * kx
-			if scale == style.ScaleContain {
+			if scale == computed.ScaleContain {
 				h = whole(h)
 			}
 			return geom.V2(area.X, h)
 		}
 		w := shape.X * ky
-		if scale == style.ScaleContain {
+		if scale == computed.ScaleContain {
 			w = whole(w)
 		}
 		return geom.V2(w, area.Y)
 	}
 	shaped := shape.X > 0 && shape.Y > 0
 	switch bs.Scale {
-	case style.ScaleCover, style.ScaleContain:
+	case computed.ScaleCover, computed.ScaleContain:
 		if !shaped {
 			return area
 		}
 		return contain(bs.Scale)
-	case style.ScaleNone:
+	case computed.ScaleNone:
 	}
 	w, fixedW := bs.Width.Resolve(area.X)
 	h, fixedH := bs.Height.Resolve(area.Y)
@@ -823,7 +823,7 @@ func tileSize(bs style.BackgroundSize, natural box.Intrinsic, area geom.Vec2, px
 	case fixedH:
 		w = natural.Natural(area).X
 	case shaped && natural.Width <= 0 && natural.Height <= 0:
-		return contain(style.ScaleContain)
+		return contain(computed.ScaleContain)
 	default:
 		return natural.Natural(area)
 	}
@@ -847,7 +847,7 @@ type tiling struct {
 // tilesOver is how the background image first tiles view: alone when rep
 // doesn't repeat, else it and its copies before and after, gap apart,
 // along the axes rep repeats.
-func tilesOver(view, first geom.Rect, rep style.BackgroundRepeat, gap geom.Vec2) tiling {
+func tilesOver(view, first geom.Rect, rep computed.BackgroundRepeat, gap geom.Vec2) tiling {
 	t := tiling{
 		first: first,
 		step:  geom.V2(first.W+gap.X, first.H+gap.Y),
@@ -856,11 +856,11 @@ func tilesOver(view, first geom.Rect, rep style.BackgroundRepeat, gap geom.Vec2)
 		x1:    first.X + first.W,
 		y1:    first.Y + first.H,
 	}
-	if rep.X != style.TileNoRepeat {
+	if rep.X != computed.TileNoRepeat {
 		t.x0 = first.X - float32(math.Ceil(float64((first.X-view.X-seam)/t.step.X)))*t.step.X
 		t.x1 = view.X + view.W
 	}
-	if rep.Y != style.TileNoRepeat {
+	if rep.Y != computed.TileNoRepeat {
 		t.y0 = first.Y - float32(math.Ceil(float64((first.Y-view.Y-seam)/t.step.Y)))*t.step.Y
 		t.y1 = view.Y + view.H
 	}
@@ -926,7 +926,7 @@ const seam = 1e-3
 // place is where an image of length img starts along an area from origin
 // of length extent, at l from the start, or from the end when fromEnd: a
 // percentage puts the image's point at the area's point.
-func place(l style.Length, fromEnd bool, origin, extent, img float32) float32 {
+func place(l computed.Length, fromEnd bool, origin, extent, img float32) float32 {
 	off := l.At(extent - img)
 	if fromEnd {
 		return origin + extent - img - off
@@ -937,18 +937,18 @@ func place(l style.Length, fromEnd bool, origin, extent, img float32) float32 {
 // slicePixels is a border image's slice in tex's pixels: a percentage of
 // the picture's height or width, a number k pixels. A slice of 100% all
 // round is the whole picture, said as no slice (picture).
-func slicePixels(s style.Sides[style.ImageSlice], tex *twod.Texture, k float32) style.Sides[float32] {
-	if s == style.WholeSlice() {
-		return style.Sides[float32]{}
+func slicePixels(s computed.Sides[computed.ImageSlice], tex *twod.Texture, k float32) computed.Sides[float32] {
+	if s == computed.WholeSlice() {
+		return computed.Sides[float32]{}
 	}
 	size := tex.Size()
-	side := func(sl style.ImageSlice, extent float32) float32 {
+	side := func(sl computed.ImageSlice, extent float32) float32 {
 		if sl.Pct {
 			return sl.V * extent / 100
 		}
 		return sl.V * k
 	}
-	return style.Sides[float32]{
+	return computed.Sides[float32]{
 		Top:    side(s.Top, size.Y),
 		Right:  side(s.Right, size.X),
 		Bottom: side(s.Bottom, size.Y),
@@ -958,21 +958,21 @@ func slicePixels(s style.Sides[style.ImageSlice], tex *twod.Texture, k float32) 
 
 // slicePoints is a slice in a picture's pixels in points, k pixels a
 // point: what border-image-width auto takes.
-func slicePoints(px style.Sides[float32], k float32) style.Sides[float32] {
+func slicePoints(px computed.Sides[float32], k float32) computed.Sides[float32] {
 	if k <= 0 {
 		return px
 	}
-	return style.Sides[float32]{Top: px.Top / k, Right: px.Right / k, Bottom: px.Bottom / k, Left: px.Left / k}
+	return computed.Sides[float32]{Top: px.Top / k, Right: px.Right / k, Bottom: px.Bottom / k, Left: px.Left / k}
 }
 
 // picture stretches tex over r, or when slice is set draws it cut by
 // slice, its sides widths thick, its edges and centre laid by repeat.
 func (p *painter) picture(
-	r geom.Rect, tex *twod.Texture, slice, widths style.Sides[float32], repeat [2]style.ImageRepeat, fill bool,
+	r geom.Rect, tex *twod.Texture, slice, widths computed.Sides[float32], repeat [2]computed.ImageRepeat, fill bool,
 	alpha float32,
 ) {
 	tint := fade(color.White, alpha)
-	if slice == (style.Sides[float32]{}) {
+	if slice == (computed.Sides[float32]{}) {
 		p.s.SmoothImage(r, tex, whole, tint)
 		return
 	}
@@ -984,23 +984,23 @@ func (p *painter) picture(
 // share of r's side, or the slice's own size. When two opposite sides
 // would overlap, all four shrink by the same factor until they meet.
 func imageWidths(
-	r geom.Rect, w style.Sides[style.ImageWidth], border, slice style.Sides[float32],
-) style.Sides[float32] {
-	side := func(iw style.ImageWidth, b, s, extent float32) float32 {
+	r geom.Rect, w computed.Sides[computed.ImageWidth], border, slice computed.Sides[float32],
+) computed.Sides[float32] {
+	side := func(iw computed.ImageWidth, b, s, extent float32) float32 {
 		switch iw.Kind {
-		case style.WidthLength:
+		case computed.WidthLength:
 			return iw.V
-		case style.WidthPercent:
+		case computed.WidthPercent:
 			return iw.V * extent / 100
-		case style.WidthMixed:
+		case computed.WidthMixed:
 			return iw.V + iw.Pct*extent/100
-		case style.WidthAuto:
+		case computed.WidthAuto:
 			return s
-		case style.WidthTimes:
+		case computed.WidthTimes:
 		}
 		return iw.V * b
 	}
-	out := style.Sides[float32]{
+	out := computed.Sides[float32]{
 		Top:    side(w.Top, border.Top, slice.Top, r.H),
 		Right:  side(w.Right, border.Right, slice.Right, r.W),
 		Bottom: side(w.Bottom, border.Bottom, slice.Bottom, r.H),
@@ -1014,7 +1014,7 @@ func imageWidths(
 		f = min(f, r.H/down)
 	}
 	if f < 1 {
-		out = style.Sides[float32]{Top: out.Top * f, Right: out.Right * f, Bottom: out.Bottom * f, Left: out.Left * f}
+		out = computed.Sides[float32]{Top: out.Top * f, Right: out.Right * f, Bottom: out.Bottom * f, Left: out.Left * f}
 	}
 	return out
 }
@@ -1035,7 +1035,7 @@ func (p *painter) fill(r geom.Rect, radius radii, c color.Color) {
 // sigma half the blur on a mesh three sigmas round it; either way
 // clipped to outside the border box r, as CSS draws it, so a
 // translucent box never shows its own shadow.
-func (p *painter) shadow(r geom.Rect, radius, grown radii, sh style.Shadow, alpha float32) {
+func (p *painter) shadow(r geom.Rect, radius, grown radii, sh computed.Shadow, alpha float32) {
 	c := fade(sh.Color, alpha)
 	if c.A <= 0 {
 		return
@@ -1052,7 +1052,7 @@ func (p *painter) shadow(r geom.Rect, radius, grown radii, sh style.Shadow, alph
 		return
 	}
 	m := shadowMesh(shadowKey{
-		size: geom.V2(s.W, s.H), rounding: grown, shadow: style.Shadow{Blur: sh.Blur}, color: c, outer: true,
+		size: geom.V2(s.W, s.H), rounding: grown, shadow: computed.Shadow{Blur: sh.Blur}, color: c, outer: true,
 		box: geom.Rect{X: r.X - s.X, Y: r.Y - s.Y, W: r.W, H: r.H}, boxRounding: radius,
 	})
 	xf := p.s.Transform()
@@ -1143,7 +1143,7 @@ func (m *mesh) compact() {
 // exact because a rectangle's blur separates: 1 - gx(x)·gy(y), drawn as a
 // mesh dense round the hole's edges. A rounded box's goes through
 // roundedInset.
-func (p *painter) insetShadow(pad geom.Rect, rounding radii, sh style.Shadow, alpha float32) {
+func (p *painter) insetShadow(pad geom.Rect, rounding radii, sh computed.Shadow, alpha float32) {
 	c := fade(sh.Color, alpha)
 	if c.A <= 0 || pad.W <= 0 || pad.H <= 0 {
 		return
@@ -1214,7 +1214,7 @@ func blurredInterval(x, a, b, sigma float32) float32 {
 // point at least, an antialiased edge where there is no blur), on a mesh
 // dense round the hole's edges and through the corners, its cells
 // clipped to the rounded box so nothing shows past the corners.
-func (p *painter) roundedInset(pad geom.Rect, rounding radii, sh style.Shadow, c color.Color) {
+func (p *painter) roundedInset(pad geom.Rect, rounding radii, sh computed.Shadow, c color.Color) {
 	m := shadowMesh(shadowKey{size: geom.V2(pad.W, pad.H), rounding: rounding, shadow: sh, color: c})
 	if len(m.indices) == 0 {
 		return
@@ -1231,7 +1231,7 @@ func (p *painter) roundedInset(pad geom.Rect, rounding radii, sh style.Shadow, c
 type shadowKey struct {
 	size     geom.Vec2
 	rounding radii
-	shadow   style.Shadow
+	shadow   computed.Shadow
 	color    color.Color
 	outer    bool
 	// box and boxRounding are an outer shadow's border box, in its own
@@ -1555,9 +1555,9 @@ func grow(r geom.Rect, d float32) geom.Rect {
 // sides solid or double alike, any other rounded border side by side as
 // Chrome draws it, else each side square, solid or dashed or dotted, solid
 // sides of more than one colour mitered into each other.
-func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *style.Computed, alpha float32) {
-	side := func(width float32, s style.BorderStyle, c color.Color) (float32, color.Color) {
-		if s == style.BorderNone || width <= 0 {
+func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *computed.Computed, alpha float32) {
+	side := func(width float32, s computed.BorderStyle, c color.Color) (float32, color.Color) {
+		if s == computed.BorderNone || width <= 0 {
 			return 0, color.Color{}
 		}
 		return width, fade(c, alpha)
@@ -1566,7 +1566,7 @@ func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *style.Compu
 	rw, rc := side(w.Right, st.BorderStyle.Right, st.BorderColor.Right)
 	bw, bc := side(w.Bottom, st.BorderStyle.Bottom, st.BorderColor.Bottom)
 	lw, lc := side(w.Left, st.BorderStyle.Left, st.BorderColor.Left)
-	styles := [4]style.BorderStyle{st.BorderStyle.Top, st.BorderStyle.Right, st.BorderStyle.Bottom, st.BorderStyle.Left}
+	styles := [4]computed.BorderStyle{st.BorderStyle.Top, st.BorderStyle.Right, st.BorderStyle.Bottom, st.BorderStyle.Left}
 	if !radius.zero() && !oneRing([4]float32{tw, rw, bw, lw}, [4]color.Color{tc, rc, bc, lc}, styles) {
 		p.roundedBorder(r, [4]float32{tw, rw, bw, lw}, [4]color.Color{tc, rc, bc, lc}, styles, radius)
 		return
@@ -1584,7 +1584,7 @@ func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *style.Compu
 		}
 		half, rest := [4]float32{tw, rw, bw, lw}, [4]float32{}
 		for i, s := range styles {
-			if s == style.BorderGroove || s == style.BorderRidge {
+			if s == computed.BorderGroove || s == computed.BorderRidge {
 				half[i] /= 2
 				rest[i] = half[i]
 			}
@@ -1608,7 +1608,7 @@ func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *style.Compu
 	for _, s := range []struct {
 		rect   geom.Rect
 		c      color.Color
-		style  style.BorderStyle
+		style  computed.BorderStyle
 		across bool
 	}{
 		{geom.Rect{X: r.X, Y: r.Y, W: r.W, H: tw}, tc, st.BorderStyle.Top, true},
@@ -1620,10 +1620,10 @@ func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *style.Compu
 			continue
 		}
 		switch s.style {
-		case style.BorderDashed, style.BorderDotted:
-			p.dashes(s.rect, s.across, s.style == style.BorderDotted, s.c)
-		case style.BorderNone, style.BorderAuto, style.BorderSolid, style.BorderInset, style.BorderOutset, style.BorderGroove,
-			style.BorderRidge, style.BorderDouble:
+		case computed.BorderDashed, computed.BorderDotted:
+			p.dashes(s.rect, s.across, s.style == computed.BorderDotted, s.c)
+		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderInset, computed.BorderOutset, computed.BorderGroove,
+			computed.BorderRidge, computed.BorderDouble:
 			p.s.Rect(s.rect, s.c)
 		}
 	}
@@ -1631,14 +1631,14 @@ func (p *painter) border(r geom.Rect, w box.Edges, radius radii, st *style.Compu
 
 // mitered reports solid sides that must not lie over each other's
 // corners: of more than one colour, or seen through.
-func mitered(w [4]float32, c [4]color.Color, s style.Sides[style.BorderStyle]) bool {
+func mitered(w [4]float32, c [4]color.Color, s computed.Sides[computed.BorderStyle]) bool {
 	var first color.Color
 	differ, sides := false, 0
-	for i, x := range [4]style.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
+	for i, x := range [4]computed.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
 		if w[i] <= 0 {
 			continue
 		}
-		if x == style.BorderDashed || x == style.BorderDotted {
+		if x == computed.BorderDashed || x == computed.BorderDotted {
 			return false
 		}
 		if sides == 0 {
@@ -1651,9 +1651,9 @@ func mitered(w [4]float32, c [4]color.Color, s style.Sides[style.BorderStyle]) b
 }
 
 // dashed reports whether a side of width w is dashed or dotted.
-func dashed(w [4]float32, s style.Sides[style.BorderStyle]) bool {
-	for i, x := range [4]style.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
-		if w[i] > 0 && (x == style.BorderDashed || x == style.BorderDotted) {
+func dashed(w [4]float32, s computed.Sides[computed.BorderStyle]) bool {
+	for i, x := range [4]computed.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
+		if w[i] > 0 && (x == computed.BorderDashed || x == computed.BorderDotted) {
 			return true
 		}
 	}
@@ -1661,9 +1661,9 @@ func dashed(w [4]float32, s style.Sides[style.BorderStyle]) bool {
 }
 
 // beveled reports whether a side is inset, outset, groove or ridge.
-func beveled(s style.Sides[style.BorderStyle]) bool {
-	for _, x := range [4]style.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
-		if x == style.BorderInset || x == style.BorderOutset || x == style.BorderGroove || x == style.BorderRidge {
+func beveled(s computed.Sides[computed.BorderStyle]) bool {
+	for _, x := range [4]computed.BorderStyle{s.Top, s.Right, s.Bottom, s.Left} {
+		if x == computed.BorderInset || x == computed.BorderOutset || x == computed.BorderGroove || x == computed.BorderRidge {
 			return true
 		}
 	}
@@ -1672,19 +1672,19 @@ func beveled(s style.Sides[style.BorderStyle]) bool {
 
 // halves are the styles of a border's outer and inner halves, split when a side is a
 // groove or a ridge: a groove is inset outside and outset inside, a ridge the other way.
-func halves(s style.Sides[style.BorderStyle]) (style.Sides[style.BorderStyle], style.Sides[style.BorderStyle], bool) {
-	var outer, inner style.Sides[style.BorderStyle]
+func halves(s computed.Sides[computed.BorderStyle]) (computed.Sides[computed.BorderStyle], computed.Sides[computed.BorderStyle], bool) {
+	var outer, inner computed.Sides[computed.BorderStyle]
 	split := false
-	half := func(x style.BorderStyle) (style.BorderStyle, style.BorderStyle) {
+	half := func(x computed.BorderStyle) (computed.BorderStyle, computed.BorderStyle) {
 		switch x {
-		case style.BorderGroove:
+		case computed.BorderGroove:
 			split = true
-			return style.BorderInset, style.BorderOutset
-		case style.BorderRidge:
+			return computed.BorderInset, computed.BorderOutset
+		case computed.BorderRidge:
 			split = true
-			return style.BorderOutset, style.BorderInset
-		case style.BorderNone, style.BorderAuto, style.BorderSolid, style.BorderDashed, style.BorderDotted, style.BorderInset,
-			style.BorderOutset, style.BorderDouble:
+			return computed.BorderOutset, computed.BorderInset
+		case computed.BorderNone, computed.BorderAuto, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted, computed.BorderInset,
+			computed.BorderOutset, computed.BorderDouble:
 		}
 		return x, x
 	}
@@ -1699,15 +1699,15 @@ func halves(s style.Sides[style.BorderStyle]) (style.Sides[style.BorderStyle], s
 // side a trapezoid mitered into its neighbours, an inset's top and left
 // and an outset's bottom and right in their colour's darker shade, its
 // other sides in the lighter one; any other style is drawn solid for now.
-func (p *painter) bevel(r geom.Rect, w [4]float32, c [4]color.Color, st style.Sides[style.BorderStyle]) {
-	styles := [4]style.BorderStyle{st.Top, st.Right, st.Bottom, st.Left}
+func (p *painter) bevel(r geom.Rect, w [4]float32, c [4]color.Color, st computed.Sides[computed.BorderStyle]) {
+	styles := [4]computed.BorderStyle{st.Top, st.Right, st.Bottom, st.Left}
 	var whole [4][]stripe
 	for i := range 4 {
 		whole[i] = []stripe{{0, w[i]}}
-		if styles[i] == style.BorderInset || styles[i] == style.BorderOutset {
+		if styles[i] == computed.BorderInset || styles[i] == computed.BorderOutset {
 			darker, lighter := shades(c[i])
 			c[i] = lighter
-			if (styles[i] == style.BorderInset) == (i == 0 || i == 3) {
+			if (styles[i] == computed.BorderInset) == (i == 0 || i == 3) {
 				c[i] = darker
 			}
 		}
@@ -1886,15 +1886,15 @@ func (p *painter) outline(e entry, alpha float32) {
 		ps[0].rect = geom.Rect{X: e.at.X, Y: e.at.Y, W: b.Size.X, H: b.Size.Y}
 	}
 	w := st.OutlineWidth
-	lined := style.Blank()
-	lined.BorderStyle, lined.BorderColor = style.All(st.OutlineStyle), style.All(c)
+	lined := computed.Blank()
+	lined.BorderStyle, lined.BorderColor = computed.All(st.OutlineStyle), computed.All(c)
 	for _, pc := range ps {
 		r := p.snap(pc.rect)
 		out := geom.Rect{X: r.X - grow, Y: r.Y - grow, W: r.W + 2*grow, H: r.H + 2*grow}
 		switch st.OutlineStyle {
-		case style.BorderAuto:
+		case computed.BorderAuto:
 			p.focusRing(r, radius.grown(-grow), w, st.OutlineOffset, c)
-		case style.BorderDouble:
+		case computed.BorderDouble:
 			if outer, inner, ok := doubleCut(w, p.maskScale()); ok {
 				p.ring(out, radius, outer, c)
 				gap := box.Edges{Top: inner, Right: inner, Bottom: inner, Left: inner}
@@ -1902,10 +1902,10 @@ func (p *painter) outline(e entry, alpha float32) {
 				continue
 			}
 			p.ring(out, radius, w, c)
-		case style.BorderNone, style.BorderSolid:
+		case computed.BorderNone, computed.BorderSolid:
 			p.ring(out, radius, w, c)
-		case style.BorderDashed, style.BorderDotted, style.BorderInset, style.BorderOutset, style.BorderGroove,
-			style.BorderRidge:
+		case computed.BorderDashed, computed.BorderDotted, computed.BorderInset, computed.BorderOutset, computed.BorderGroove,
+			computed.BorderRidge:
 			p.border(out, box.Edges{Top: w, Right: w, Bottom: w, Left: w}, radius, lined, 1)
 		}
 	}
@@ -1915,18 +1915,18 @@ func (p *painter) outline(e entry, alpha float32) {
 // none, as Chrome's.
 func outlined(b *box.Box) bool {
 	st := shown(b)
-	return b.Kind == box.Element && st.Visible && st.OutlineStyle != style.BorderNone && st.OutlineWidth > 0 &&
+	return b.Kind == box.Element && st.Visible && st.OutlineStyle != computed.BorderNone && st.OutlineWidth > 0 &&
 		!isColumn(b)
 }
 
 // isColumn reports a table's column or column group: a box of that display in a table or
 // a column group, where a replaced element of the display is laid out as an inline.
 func isColumn(b *box.Box) bool {
-	if part := partOf(b); part != style.TableColumn && part != style.TableColumnGroup {
+	if part := partOf(b); part != computed.TableColumn && part != computed.TableColumnGroup {
 		return false
 	}
 	p := b.Parent
-	return p != nil && p.Style != nil && (p.Style.Table || partOf(p) == style.TableColumnGroup)
+	return p != nil && p.Style != nil && (p.Style.Table || partOf(p) == computed.TableColumnGroup)
 }
 
 // radii are a box's corner radii, top-left, top-right, bottom-right,
@@ -1938,8 +1938,8 @@ type radii [4]float32
 // table's caption room, which its outline goes round as Chrome's does.
 func framed(b *box.Box) geom.Vec2 { return geom.V2(b.Size.X, b.Size.Y-b.Wrap.Vertical()) }
 
-func radiiOf(st *style.Computed, size geom.Vec2) radii {
-	corner := func(c style.Size[style.Length]) float32 {
+func radiiOf(st *computed.Computed, size geom.Vec2) radii {
+	corner := func(c computed.Size[computed.Length]) float32 {
 		w, okW := c.Width.Resolve(size.X)
 		h, okH := c.Height.Resolve(size.Y)
 		if !okW || !okH {
@@ -1970,7 +1970,7 @@ func radiiOf(st *style.Computed, size geom.Vec2) radii {
 // shadowRadii are the corners of a shadow of spread round a box of size
 // and radius: grown as CSS grows them where it spreads, shrunk by it
 // otherwise.
-func shadowRadii(st *style.Computed, size geom.Vec2, radius radii, spread float32) radii {
+func shadowRadii(st *computed.Computed, size geom.Vec2, radius radii, spread float32) radii {
 	if radius.zero() || spread <= 0 {
 		return radius.grown(spread)
 	}
@@ -1982,7 +1982,7 @@ func shadowRadii(st *style.Computed, size geom.Vec2, radius radii, spread float3
 // is past it or the corners cover the box, by less the smaller it is
 // otherwise, so a sharp corner stays nearly sharp. Each corner is then
 // drawn round by the smaller of the two, as radii are.
-func spreadRadii(st *style.Computed, size geom.Vec2, spread float32) radii {
+func spreadRadii(st *computed.Computed, size geom.Vec2, spread float32) radii {
 	var out radii
 	for i, r := range ellipticRadii(st, size) {
 		if r.X <= 0 || r.Y <= 0 {
@@ -2009,7 +2009,7 @@ func spreadRadius(r, spread, coverage float32) float32 {
 // squareCorners reports which corners, top-left, top-right, bottom-right,
 // bottom-left, corner-shape makes square: drawn unrounded whatever their
 // radius, which still scales the others down.
-func squareCorners(st *style.Computed) [4]bool {
+func squareCorners(st *computed.Computed) [4]bool {
 	shapes := st.CornerShapes
 	exponents := [4]float32{shapes.TopLeft, shapes.TopRight, shapes.BottomRight, shapes.BottomLeft}
 	var square [4]bool
@@ -2086,7 +2086,7 @@ func (p *painter) horizontalText(e entry, alpha float32) {
 }
 
 // textLines paints the fragments of e's box in st, parts of them selected.
-func (p *painter) textLines(e entry, st *style.Computed, parts []Selected, alpha float32) {
+func (p *painter) textLines(e entry, st *computed.Computed, parts []Selected, alpha float32) {
 	b := e.b
 	if !st.Visible || st.Font.Size <= 0 {
 		return
@@ -2094,7 +2094,7 @@ func (p *painter) textLines(e entry, st *style.Computed, parts []Selected, alpha
 	if p.glyphsOnly {
 		if !p.lineDecorated {
 			white := color.White
-			p.decorationsIn(e, st, style.Underline|style.Overline|style.LineThrough, 1, geom.Vec2{}, &white)
+			p.decorationsIn(e, st, computed.Underline|computed.Overline|computed.LineThrough, 1, geom.Vec2{}, &white)
 		}
 		opts := p.textOptions(p.faceOf(st.Font), st.Font.Size, st.LetterGap(), color.White, smoothingOf(st))
 		for _, f := range b.Lines {
@@ -2118,12 +2118,12 @@ func (p *painter) textLines(e entry, st *style.Computed, parts []Selected, alpha
 			ink = fade(st.SelectionText, alpha)
 		}
 	}
-	p.ownDecorations(e, st, style.Underline|style.Overline, alpha)
-	p.selectionDecorations(e, st, parts, style.Underline|style.Overline, alpha)
+	p.ownDecorations(e, st, computed.Underline|computed.Overline, alpha)
+	p.selectionDecorations(e, st, parts, computed.Underline|computed.Overline, alpha)
 	stroked := st.TextStroke.Width > 0 || len(parts) > 0 && st.HasSelectionStroke
 	if c.A <= 0 && ink == c && !stroked {
-		p.ownDecorations(e, st, style.LineThrough, alpha)
-		p.selectionDecorations(e, st, parts, style.LineThrough, alpha)
+		p.ownDecorations(e, st, computed.LineThrough, alpha)
+		p.selectionDecorations(e, st, parts, computed.LineThrough, alpha)
 		return
 	}
 	face := p.faceOf(st.Font)
@@ -2141,13 +2141,13 @@ func (p *painter) textLines(e entry, st *style.Computed, parts []Selected, alpha
 	if stroked {
 		p.strokes(e, st, face, parts, alpha)
 	}
-	p.ownDecorations(e, st, style.LineThrough, alpha)
-	p.selectionDecorations(e, st, parts, style.LineThrough, alpha)
+	p.ownDecorations(e, st, computed.LineThrough, alpha)
+	p.selectionDecorations(e, st, parts, computed.LineThrough, alpha)
 }
 
 // ownDecorations is decorations, but for a part of a vertical line, whose
 // line draws them.
-func (p *painter) ownDecorations(e entry, st *style.Computed, lines style.DecorationLine, alpha float32) {
+func (p *painter) ownDecorations(e entry, st *computed.Computed, lines computed.DecorationLine, alpha float32) {
 	if !p.lineDecorated {
 		p.decorations(e, st, lines, alpha)
 	}
@@ -2155,7 +2155,7 @@ func (p *painter) ownDecorations(e entry, st *style.Computed, lines style.Decora
 
 // runShadows draws the text shadows of e's run, the selected parts' the
 // ::selection's where it sets them.
-func (p *painter) runShadows(e entry, st *style.Computed, face *twod.Face, parts []Selected, alpha float32) {
+func (p *painter) runShadows(e entry, st *computed.Computed, face *twod.Face, parts []Selected, alpha float32) {
 	for i, f := range e.b.Lines {
 		k := -1
 		if st.HasSelectionShadows {
@@ -2183,14 +2183,14 @@ func (p *painter) runShadows(e entry, st *style.Computed, face *twod.Face, parts
 // strokes draws -webkit-text-stroke over the fill of e's run: the
 // outline of each glyph, the selected parts' as the ::selection strokes
 // them.
-func (p *painter) strokes(e entry, st *style.Computed, face *twod.Face, parts []Selected, alpha float32) {
+func (p *painter) strokes(e entry, st *computed.Computed, face *twod.Face, parts []Selected, alpha float32) {
 	plain := st.TextStroke
 	plain.Color = fade(plain.Color, alpha)
 	selected := plain
 	if len(parts) > 0 {
 		selected = p.selectionStroke(st, alpha)
 	}
-	draw := func(at geom.Vec2, f box.Fragment, s style.TextStroke) {
+	draw := func(at geom.Vec2, f box.Fragment, s computed.TextStroke) {
 		if s.Width > 0 && s.Color.A > 0 {
 			o := p.textOptions(face, st.Font.Size, st.LetterGap(), s.Color, smoothingOf(st))
 			p.fragment(at, &f, st, append(slices.Clip(o), twod.TextStroke(s.Width)))
@@ -2220,12 +2220,12 @@ func (p *painter) strokes(e entry, st *style.Computed, face *twod.Face, parts []
 // selectionStroke is the stroke of the selected text: the ::selection's
 // where it sets one, else the text's own, in the selection's colour
 // where the stroke's is currentColor.
-func (p *painter) selectionStroke(st *style.Computed, alpha float32) style.TextStroke {
+func (p *painter) selectionStroke(st *computed.Computed, alpha float32) computed.TextStroke {
 	s := st.TextStroke
 	switch {
 	case st.HasSelectionStroke:
 		s = st.SelectionStroke
-	case st.HasSelectionText && st.CurrentColor&style.StrokeCurrent != 0:
+	case st.HasSelectionText && st.CurrentColor&computed.StrokeCurrent != 0:
 		s.Color = st.SelectionText
 	}
 	s.Color = fade(s.Color, alpha)
@@ -2234,7 +2234,7 @@ func (p *painter) selectionStroke(st *style.Computed, alpha float32) style.TextS
 
 // shadows draws the text shadows of fragment f of e's run, the last
 // first, those in currentColor in current, else in their own colour.
-func (p *painter) shadows(e entry, st *style.Computed, face *twod.Face, f box.Fragment, shadows []style.Shadow,
+func (p *painter) shadows(e entry, st *computed.Computed, face *twod.Face, f box.Fragment, shadows []computed.Shadow,
 	current color.Color, alpha float32) {
 	for i := len(shadows) - 1; i >= 0; i-- {
 		sh := shadows[i]
@@ -2256,13 +2256,13 @@ func (p *painter) shadows(e entry, st *style.Computed, face *twod.Face, f box.Fr
 // selectionDecorations draws the ::selection's text-decoration lines
 // among lines on the selected parts of e's run, skipping ink and casting
 // the selection's shadows as the text's own lines do.
-func (p *painter) selectionDecorations(e entry, st *style.Computed, parts []Selected, lines style.DecorationLine,
+func (p *painter) selectionDecorations(e entry, st *computed.Computed, parts []Selected, lines computed.DecorationLine,
 	alpha float32) {
 	if len(parts) == 0 || !st.HasSelectionDecoration || st.SelectionDecoration.Line&lines == 0 {
 		return
 	}
 	sel := st.Clone()
-	sel.Decorations = []style.Decoration{{TextDecoration: st.SelectionDecoration, Font: st.Font}}
+	sel.Decorations = []computed.Decoration{{TextDecoration: st.SelectionDecoration, Font: st.Font}}
 	if st.HasSelectionShadows {
 		sel.TextShadows = st.SelectionShadows
 	}
@@ -2284,7 +2284,7 @@ func (p *painter) selectionDecorations(e entry, st *style.Computed, parts []Sele
 // words draws text from at as opts draw it, each word separator widened
 // by st's word-spacing: whole without one, else word by word, each where
 // layout measured it.
-func (p *painter) words(at geom.Vec2, text string, st *style.Computed, opts []twod.TextOption) {
+func (p *painter) words(at geom.Vec2, text string, st *computed.Computed, opts []twod.TextOption) {
 	f := st.Font
 	if c, ok := p.fonts.(capsFonts); ok {
 		f = c.Caps(f, text)
@@ -2314,7 +2314,7 @@ func (p *painter) words(at geom.Vec2, text string, st *style.Computed, opts []tw
 // right to left in the order it is read, shaped so and laid out from the
 // right, each piece small capitals or a word gap cut placed from where
 // the fragment ends.
-func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *style.Computed, opts []twod.TextOption) {
+func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *computed.Computed, opts []twod.TextOption) {
 	shown := f.Text + f.Hyphen
 	at.Y = p.snapY(at.Y)
 	p.around, p.amid = [2]string{f.Before, f.After}, [2]string{f.Lead, f.Trail}
@@ -2334,7 +2334,7 @@ func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *style.Computed, op
 	}
 	runs := font.SmallCaps(shown)
 	if runs == nil {
-		runs = []style.CapsRun{{Text: shown, Font: font}}
+		runs = []computed.CapsRun{{Text: shown, Font: font}}
 	} else {
 		p.around, p.amid = [2]string{}, [2]string{}
 	}
@@ -2355,7 +2355,7 @@ func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *style.Computed, op
 		for at := 0; at < len(r.Text); {
 			text := r.Text[at:]
 			i, after := len(text), float32(0)
-			if k := strings.IndexFunc(text, style.WordSeparator); gap != 0 && k >= 0 {
+			if k := strings.IndexFunc(text, computed.WordSeparator); gap != 0 && k >= 0 {
 				_, n := utf8.DecodeRuneInString(text[k:])
 				i, after = k+n, gap
 			}
@@ -2385,7 +2385,7 @@ func (p *painter) fragment(at geom.Vec2, f *box.Fragment, st *style.Computed, op
 // room moved and the pen past it as text-spacing-trim and
 // text-autospace have layout measure it. Its pieces are shaped alone:
 // what Chrome trims and spaces joins nothing across them.
-func (p *painter) spaced(at geom.Vec2, text string, spacing []box.Spacing, st *style.Computed,
+func (p *painter) spaced(at geom.Vec2, text string, spacing []box.Spacing, st *computed.Computed,
 	opts []twod.TextOption) {
 	if len(spacing) > 0 {
 		p.around, p.amid = [2]string{}, [2]string{}
@@ -2415,7 +2415,7 @@ func (p *painter) spaced(at geom.Vec2, text string, spacing []box.Spacing, st *s
 }
 
 // textAdvance is how far text takes the pen in st, as layout measures it.
-func (p *painter) textAdvance(st *style.Computed, text string, opts []twod.TextOption) float32 {
+func (p *painter) textAdvance(st *computed.Computed, text string, opts []twod.TextOption) float32 {
 	if text == "" {
 		return 0
 	}
@@ -2428,11 +2428,11 @@ func (p *painter) textAdvance(st *style.Computed, text string, opts []twod.TextO
 // capsFonts are fonts that know which capitals a face draws itself
 // (fonts.Set.Caps).
 type capsFonts interface {
-	Caps(f style.Font, text string) style.Font
+	Caps(f computed.Font, text string) computed.Font
 }
 
 // withFeatures is opts drawing text shaped with f's OpenType features.
-func withFeatures(opts []twod.TextOption, f style.Font) []twod.TextOption {
+func withFeatures(opts []twod.TextOption, f computed.Font) []twod.TextOption {
 	if f.Features == "" {
 		return opts
 	}
@@ -2441,7 +2441,7 @@ func withFeatures(opts []twod.TextOption, f style.Font) []twod.TextOption {
 
 // wordsIn is words in font f, a part of st's text small capitals cut, and
 // returns where the text after it starts.
-func (p *painter) wordsIn(at geom.Vec2, text string, st *style.Computed, f style.Font, opts []twod.TextOption) float32 {
+func (p *painter) wordsIn(at geom.Vec2, text string, st *computed.Computed, f computed.Font, opts []twod.TextOption) float32 {
 	if st.WordGap() == 0 {
 		return at.X + p.stretch(at, text, 0, len(text), st, f, opts)
 	}
@@ -2458,14 +2458,14 @@ func (p *painter) spacedWords(
 	at geom.Vec2,
 	text string,
 	from, to int,
-	st *style.Computed,
-	f style.Font,
+	st *computed.Computed,
+	f computed.Font,
 	opts []twod.TextOption,
 ) float32 {
 	start := at.X
 	for from < to {
 		rest := text[from:to]
-		i := strings.IndexFunc(rest, style.WordSeparator)
+		i := strings.IndexFunc(rest, computed.WordSeparator)
 		if i < 0 {
 			at.X += p.stretch(at, text, from, to, st, f, opts)
 			break
@@ -2501,8 +2501,8 @@ func (p *painter) stretch(
 	at geom.Vec2,
 	text string,
 	from, to int,
-	st *style.Computed,
-	f style.Font,
+	st *computed.Computed,
+	f computed.Font,
 	opts []twod.TextOption,
 ) float32 {
 	if len(text) > longText {
@@ -2539,7 +2539,7 @@ func (p *painter) between(opts []twod.TextOption, text string, a, b int) ([]twod
 // advance is how far s in f, shaped with the text ctx holds, takes the
 // text after it, its letters spaced: by layout's fonts, or without them
 // by the face opts draw it in.
-func (p *painter) advance(st *style.Computed, f style.Font, s string, opts []twod.TextOption, ctx shaping) float32 {
+func (p *painter) advance(st *computed.Computed, f computed.Font, s string, opts []twod.TextOption, ctx shaping) float32 {
 	if p.fonts == nil {
 		return twod.Measure(s, opts...).X
 	}
@@ -2566,7 +2566,7 @@ func (p *painter) advance(st *style.Computed, f style.Font, s string, opts []two
 // rule they are the system's, its background blended with white as Chrome
 // on macOS blends it, else Chrome's there, greyed while the window is
 // inactive, and the text keeps its colour where the system gives it none.
-func (p *painter) selectionColors(st *style.Computed, text color.Color, alpha float32) (color.Color, color.Color) {
+func (p *painter) selectionColors(st *computed.Computed, text color.Color, alpha float32) (color.Color, color.Color) {
 	if !st.HasSelection && !st.HasSelectionText {
 		back, sys := pageSelection, p.system.Background
 		if p.inactive {
@@ -2620,7 +2620,7 @@ func clamp8(v int) uint8 { return uint8(max(0, min(255, v))) }
 
 // highlight draws the selection behind a text run's selected parts and
 // returns the colour their text takes.
-func (p *painter) highlight(e entry, st *style.Computed, parts []Selected, text color.Color,
+func (p *painter) highlight(e entry, st *computed.Computed, parts []Selected, text color.Color,
 	alpha float32) color.Color {
 	back, ink := p.selectionColors(st, text, alpha)
 	if back.A > 0 && !p.lineSelecting {
@@ -2633,7 +2633,7 @@ func (p *painter) highlight(e entry, st *style.Computed, parts []Selected, text 
 
 // recoloured draws a text run whose selected parts take the colour ink:
 // each line's text in c outside its part and in ink inside it.
-func (p *painter) recoloured(e entry, st *style.Computed, face *twod.Face, parts []Selected, c, ink color.Color) {
+func (p *painter) recoloured(e entry, st *computed.Computed, face *twod.Face, parts []Selected, c, ink color.Color) {
 	plain := p.textOptions(face, st.Font.Size, st.LetterGap(), c, smoothingOf(st))
 	for i, f := range e.b.Lines {
 		at := geom.V2(e.at.X+f.Rect.X, e.at.Y+f.Baseline)
@@ -2662,7 +2662,7 @@ func (p *painter) recoloured(e entry, st *style.Computed, face *twod.Face, parts
 // room above and below for what glyphs draw outside the line, the part
 // taking what its glyphs draw past the fragment's start or end where it
 // reaches them.
-func (p *painter) partClips(e entry, st *style.Computed, f box.Fragment, part Selected) [3]geom.Rect {
+func (p *painter) partClips(e entry, st *computed.Computed, f box.Fragment, part Selected) [3]geom.Rect {
 	reach := st.Font.Size
 	line := geom.Rect{X: e.at.X + f.Rect.X - reach, Y: e.at.Y + f.Rect.Y - reach, W: f.Rect.W + 2*reach,
 		H: f.Rect.H + 2*reach}
@@ -2700,7 +2700,7 @@ const (
 	smoothNone
 )
 
-func smoothingOf(st *style.Computed) smoothing {
+func smoothingOf(st *computed.Computed) smoothing {
 	switch {
 	case st.PixelText:
 		return smoothNone
@@ -2824,7 +2824,7 @@ func blurredTaps(blur float32) []tap {
 }
 
 // faceOf is the face that draws f: Faces', else Go.
-func (p *painter) faceOf(f style.Font) *twod.Face {
+func (p *painter) faceOf(f computed.Font) *twod.Face {
 	if p.face != nil {
 		if face := p.face(f); face != nil {
 			return face

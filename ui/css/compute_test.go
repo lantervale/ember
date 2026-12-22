@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func sheet(t *testing.T, src string) *Sheet {
@@ -19,7 +19,7 @@ func sheet(t *testing.T, src string) *Sheet {
 	return s
 }
 
-func styleOf(n *dom.Node) *style.Computed { return dom.Data(n).Style }
+func styleOf(n *dom.Node) *computed.Computed { return dom.Data(n).Style }
 
 func hex(s string) color.Color { return linear(value2(s), color.Color{}) }
 
@@ -65,7 +65,7 @@ func TestInlineAndImportant(t *testing.T) {
 	root := page(d)
 	Compute(root, []*Sheet{sheet(t, `#x { color: #f00; opacity: 0.1 !important; width: 20px !important }`)})
 	s := styleOf(d)
-	if s.Color != hex("#0f0") || s.Opacity != 0.5 || s.Size.Width != style.Px(20) {
+	if s.Color != hex("#0f0") || s.Opacity != 0.5 || s.Size.Width != computed.Px(20) {
 		t.Errorf("color %v opacity %v width %v", s.Color, s.Opacity, s.Size.Width)
 	}
 }
@@ -75,7 +75,7 @@ func TestAgentImportantWinsAndAgentLoses(t *testing.T) {
 	root := page(b)
 	Compute(root, []*Sheet{sheet(t, `button { display: block; padding: 4px }`)})
 	s := styleOf(b)
-	if s.Display != style.Block || s.Padding.Top != style.Px(4) {
+	if s.Display != computed.Block || s.Padding.Top != computed.Px(4) {
 		t.Errorf("author beats agent: %v %v", s.Display, s.Padding.Top)
 	}
 }
@@ -92,7 +92,7 @@ span { border-color: inherit; padding: inherit; }
 	if s.Color != hex("#f7efdd") || s.Font.Size != 20 || s.LineHeight.Factor != 1.5 {
 		t.Errorf("inherited text: %v %v %v", s.Color, s.Font.Size, s.LineHeight)
 	}
-	if s.Padding.Left != style.Px(3) {
+	if s.Padding.Left != computed.Px(3) {
 		t.Errorf("explicit inherit: %v", s.Padding.Left)
 	}
 	if s.BorderColor.Top != hex("#f7efdd") {
@@ -119,14 +119,14 @@ html { font-size: 10px; }
 #in { font-size: 150%; padding-left: 1em; margin-top: calc(50% + 1em - 4px); letter-spacing: 0.1em }
 `)})
 	if s := styleOf(outer); s.Font.Size != 20 ||
-		s.Size.Width != (style.Length{Kind: style.Fixed, Px: -20, Percent: 100, IsPercent: true}) {
+		s.Size.Width != (computed.Length{Kind: computed.Fixed, Px: -20, Percent: 100, IsPercent: true}) {
 		t.Errorf("outer: %v %v", s.Font.Size, s.Size.Width)
 	}
 	s := styleOf(inner)
-	if s.Font.Size != 30 || s.Padding.Left != style.Px(30) {
+	if s.Font.Size != 30 || s.Padding.Left != computed.Px(30) {
 		t.Errorf("inner: %v %v", s.Font.Size, s.Padding.Left)
 	}
-	if s.Margin.Top != (style.Length{Kind: style.Fixed, Px: 26, Percent: 50, IsPercent: true}) {
+	if s.Margin.Top != (computed.Length{Kind: computed.Fixed, Px: 26, Percent: 50, IsPercent: true}) {
 		t.Errorf("calc: %v", s.Margin.Top)
 	}
 	if s.LetterGap() != 3 {
@@ -146,13 +146,13 @@ func TestVars(t *testing.T) {
 #b { --x: var(--y); --y: var(--x); color: var(--x, #00f); width: var(--missing); }
 #c { --pad: 6px; margin: var(--pad) 0 0; border: var(--pad) solid var(--ink) }
 `)})
-	if s := styleOf(a); s.Color != hex("#0f0") || s.Padding.Top != style.Px(4) || s.Padding.Right != style.Px(8) {
+	if s := styleOf(a); s.Color != hex("#0f0") || s.Padding.Top != computed.Px(4) || s.Padding.Right != computed.Px(8) {
 		t.Errorf("a: %v %v %v", s.Color, s.Padding.Top, s.Padding.Right)
 	}
-	if s := styleOf(b); s.Color != hex("#00f") || s.Size.Width.Kind != style.Auto {
+	if s := styleOf(b); s.Color != hex("#00f") || s.Size.Width.Kind != computed.Auto {
 		t.Errorf("b, cycle and missing: %v %v", s.Color, s.Size.Width)
 	}
-	if s := styleOf(c); s.Margin.Top != style.Px(6) || s.Border.Left != 6 || s.BorderColor.Left != hex("#0f0") {
+	if s := styleOf(c); s.Margin.Top != computed.Px(6) || s.Border.Left != 6 || s.BorderColor.Left != hex("#0f0") {
 		t.Errorf("c, shorthand with var: %v %v %v", s.Margin.Top, s.Border.Left, s.BorderColor.Left)
 	}
 	if v := styleOf(a).Vars["--both"]; v != "4px 8px" {
@@ -167,7 +167,7 @@ func TestInvalidVarIsUnset(t *testing.T) {
 #p { color: #0f0; --w: red; --c: 12px }
 span { color: var(--c); width: var(--w); }
 `)})
-	if s := styleOf(sp); s.Color != hex("#0f0") || s.Size.Width.Kind != style.Auto {
+	if s := styleOf(sp); s.Color != hex("#0f0") || s.Size.Width.Kind != computed.Auto {
 		t.Errorf("unset: %v %v", s.Color, s.Size.Width)
 	}
 }
@@ -180,7 +180,7 @@ func TestAVarThatHoldsNothingLeavesTheDeclarationUnset(t *testing.T) {
 span { transform: var(--none); box-shadow: var(--none); color: var(--none); width: var(--none) }
 `)})
 	if s := styleOf(sp); len(s.Transform) != 0 || len(s.Shadows) != 0 || s.Color != hex("#0f0") ||
-		s.Size.Width.Kind != style.Auto {
+		s.Size.Width.Kind != computed.Auto {
 		t.Errorf("unset: %v %v %v %v", s.Transform, s.Shadows, s.Color, s.Size.Width)
 	}
 }
@@ -256,10 +256,10 @@ func TestBlockification(t *testing.T) {
 	root := page(with(el(dom.Div, "f"), sp), abs)
 	Compute(root,
 		[]*Sheet{sheet(t, `#f { display: flex } #f > span { display: inline-flex } span { position: absolute }`)})
-	if styleOf(sp).Display != style.FlexDisplay || styleOf(abs).Display != style.Block {
+	if styleOf(sp).Display != computed.FlexDisplay || styleOf(abs).Display != computed.Block {
 		t.Errorf("%v %v", styleOf(sp).Display, styleOf(abs).Display)
 	}
-	if styleOf(root).Display != style.Block {
+	if styleOf(root).Display != computed.Block {
 		t.Errorf("root: %v", styleOf(root).Display)
 	}
 }
@@ -271,16 +271,16 @@ func TestFloatsAreBlocksWhereTheyApply(t *testing.T) {
 #flex { display: flex } #item { float: right }
 #abs { float: inline-end; position: absolute; clear: inline-start }
 #root { display: flow-root }`)})
-	if s := styleOf(left); s.Float != style.FloatLeft || s.Clear != style.ClearBoth || s.Display != style.Block {
+	if s := styleOf(left); s.Float != computed.FloatLeft || s.Clear != computed.ClearBoth || s.Display != computed.Block {
 		t.Errorf("a floated span: float %v clear %v display %v", s.Float, s.Clear, s.Display)
 	}
-	if s := styleOf(item); s.Float != style.FloatNone {
+	if s := styleOf(item); s.Float != computed.FloatNone {
 		t.Errorf("a flex item floats %v", s.Float)
 	}
-	if s := styleOf(abs); s.Float != style.FloatNone || s.Clear != style.ClearLeft {
+	if s := styleOf(abs); s.Float != computed.FloatNone || s.Clear != computed.ClearLeft {
 		t.Errorf("an absolute span: float %v clear %v", s.Float, s.Clear)
 	}
-	if s := styleOf(root); s.Display != style.Block || !s.FlowRoot {
+	if s := styleOf(root); s.Display != computed.Block || !s.FlowRoot {
 		t.Errorf("flow-root: display %v, flow root %v", s.Display, s.FlowRoot)
 	}
 }
@@ -288,7 +288,7 @@ func TestFloatsAreBlocksWhereTheyApply(t *testing.T) {
 func TestTextIndentInherits(t *testing.T) {
 	p, kid := el(dom.P, "p"), el(dom.Span, "kid")
 	Compute(page(with(p, kid)), []*Sheet{sheet(t, `#p { font-size: 20px; text-indent: calc(2em - 10%) }`)})
-	want := style.Length{Kind: style.Fixed, Px: 40, Percent: -10, IsPercent: true}
+	want := computed.Length{Kind: computed.Fixed, Px: 40, Percent: -10, IsPercent: true}
 	if got := styleOf(p).TextIndent; got != want {
 		t.Errorf("text-indent: %+v, want %+v", got, want)
 	}
@@ -311,23 +311,23 @@ func TestComputedValues(t *testing.T) {
   font-family: "My Face", monospace;
 }`)})
 	s := styleOf(d)
-	if len(s.Columns) != 3 || s.Columns[0].Tracks[0].Min != style.Px(10) ||
-		s.Columns[1].Tracks[0] != (style.Track{Min: style.Px(0), Max: style.Length{Kind: style.Fr, Px: 1}}) ||
-		s.Columns[2].Count != style.AutoFill {
+	if len(s.Columns) != 3 || s.Columns[0].Tracks[0].Min != computed.Px(10) ||
+		s.Columns[1].Tracks[0] != (computed.Track{Min: computed.Px(0), Max: computed.Length{Kind: computed.Fr, Px: 1}}) ||
+		s.Columns[2].Count != computed.AutoFill {
 		t.Errorf("columns: %+v", s.Columns)
 	}
-	if s.AutoRows[0].Min != style.Px(32) || s.Column != [2]style.GridLine{{Line: 2}, {Span: 3}} ||
-		s.Flow != style.FlowColumnDense {
+	if s.AutoRows[0].Min != computed.Px(32) || s.Column != [2]computed.GridLine{{Line: 2}, {Span: 3}} ||
+		s.Flow != computed.FlowColumnDense {
 		t.Errorf("grid: %v %v %v", s.AutoRows, s.Column, s.Flow)
 	}
-	if s.Gap.Height != style.Px(6) || s.Gap.Width != style.Px(12) || s.Grow != 2 || s.Shrink != 1 || s.Basis != pct(0) {
+	if s.Gap.Height != computed.Px(6) || s.Gap.Width != computed.Px(12) || s.Grow != 2 || s.Shrink != 1 || s.Basis != pct(0) {
 		t.Errorf("flex: %v %v %v %v", s.Gap, s.Grow, s.Shrink, s.Basis)
 	}
-	if s.Overflow != (style.Size[style.Overflow]{Width: style.Hidden, Height: style.OverflowAuto}) {
+	if s.Overflow != (computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.OverflowAuto}) {
 		t.Errorf("overflow: %v", s.Overflow)
 	}
-	if s.AspectRatio != (style.Ratio{W: 16, H: 9}) || s.Font.Weight != 700 || !s.Font.Italic || !s.Ellipsis ||
-		s.WhiteSpace != style.NoWrapSpace {
+	if s.AspectRatio != (computed.Ratio{W: 16, H: 9}) || s.Font.Weight != 700 || !s.Font.Italic || !s.Ellipsis ||
+		s.WhiteSpace != computed.NoWrapSpace {
 		t.Errorf("misc: %v %v %v %v %v", s.AspectRatio, s.Font.Weight, s.Font.Italic, s.Ellipsis, s.WhiteSpace)
 	}
 	lookOf(t, s)
@@ -335,7 +335,7 @@ func TestComputedValues(t *testing.T) {
 
 // lookOf checks the rest of TestComputedValues' style: shadows,
 // transforms, transitions and the box's look.
-func lookOf(t *testing.T, s *style.Computed) {
+func lookOf(t *testing.T, s *computed.Computed) {
 	t.Helper()
 	if len(s.Shadows) != 2 || s.Shadows[0].Blur != 3 || !s.Shadows[1].Inset || s.Shadows[1].Spread != 1 ||
 		s.Shadows[1].Color != s.Color {
@@ -344,7 +344,7 @@ func lookOf(t *testing.T, s *style.Computed) {
 	if len(s.Transform) != 3 || s.Transform[0].Y != pct(50) || s.Transform[1].A[0] < 3.14 || s.Transform[2].A[1] != 2 {
 		t.Errorf("transform: %+v", s.Transform)
 	}
-	want := []style.Transition{{Property: "opacity", Duration: 0.2, Easing: "ease"},
+	want := []computed.Transition{{Property: "opacity", Duration: 0.2, Easing: "ease"},
 		{Property: "color", Duration: 1, Delay: 0.5, Easing: "ease-in"}}
 	if len(s.Transitions) != 2 || s.Transitions[0] != want[0] || s.Transitions[1] != want[1] {
 		t.Errorf("transitions: %+v", s.Transitions)
@@ -352,16 +352,16 @@ func lookOf(t *testing.T, s *style.Computed) {
 	if s.ZAuto || s.ZIndex != 3 || s.Cursor != "pointer" || s.Visible {
 		t.Errorf("z %v %v cursor %q visible %v", s.ZAuto, s.ZIndex, s.Cursor, s.Visible)
 	}
-	if s.Radius.TopRight.Width != pct(50) || s.OutlineWidth != 2 || s.OutlineStyle != style.BorderDashed {
+	if s.Radius.TopRight.Width != pct(50) || s.OutlineWidth != 2 || s.OutlineStyle != computed.BorderDashed {
 		t.Errorf("look: %v %v %v", s.Radius, s.OutlineWidth, s.OutlineStyle)
 	}
-	eight := style.ImageSlice{V: 8}
-	four := style.ImageSlice{V: 4}
-	slice := style.Sides[style.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four}
+	eight := computed.ImageSlice{V: 8}
+	four := computed.ImageSlice{V: 4}
+	slice := computed.Sides[computed.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four}
 	if s.BorderImage.Source != "p.png" || s.BorderImage.Slice != slice {
 		t.Errorf("border-image: %+v", s.BorderImage)
 	}
-	if s.BorderImageRepeat != [2]style.ImageRepeat{style.RepeatRound, style.RepeatTile} {
+	if s.BorderImageRepeat != [2]computed.ImageRepeat{computed.RepeatRound, computed.RepeatTile} {
 		t.Errorf("border-image-repeat: %v", s.BorderImageRepeat)
 	}
 	if len(s.Font.Family) != 2 || s.Font.Family[0] != "My Face" || s.Font.Family[1] != "monospace" {
@@ -400,7 +400,9 @@ func TestFontFaces(t *testing.T) {
 	}
 }
 
-func pct(v float32) style.Length { return style.Length{Kind: style.Fixed, Percent: v, IsPercent: true} }
+func pct(v float32) computed.Length {
+	return computed.Length{Kind: computed.Fixed, Percent: v, IsPercent: true}
+}
 
 func TestScrollbarWidth(t *testing.T) {
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
@@ -429,11 +431,11 @@ func TestOverlayScrollbarsLeaveNoGutter(t *testing.T) {
 }
 
 func TestAScrollingViewportTakesTheRootsOverflowOrBodys(t *testing.T) {
-	auto := style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
-	hidden := style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	auto := computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
+	hidden := computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	for _, c := range []struct {
 		name, css  string
-		want       style.Size[style.Overflow]
+		want       computed.Size[computed.Overflow]
 		from       string
 		gutter     float32
 		divScrolls bool
@@ -441,7 +443,7 @@ func TestAScrollingViewportTakesTheRootsOverflowOrBodys(t *testing.T) {
 		{"nothing set", ``, auto, "", 15, false},
 		{"the root's", `html { overflow: hidden } body { overflow: scroll }`, hidden, "html", 0, false},
 		{"body's while the root's is visible", `body { overflow-y: scroll }`,
-			style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.Scroll}, "body", 15, false},
+			computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.Scroll}, "body", 15, false},
 		{"clip is hidden there", `html { overflow: clip }`, hidden, "html", 0, false},
 		{"no other element's", `div { overflow: auto }`, auto, "", 15, true},
 	} {
@@ -463,7 +465,7 @@ func TestAScrollingViewportTakesTheRootsOverflowOrBodys(t *testing.T) {
 			if html.OverflowPropagated != (c.from == "html") || bd.OverflowPropagated != (c.from == "body") {
 				t.Errorf("html gave its overflow: %v, body: %v, want %q", html.OverflowPropagated, bd.OverflowPropagated, c.from)
 			}
-			visible := style.Size[style.Overflow]{}
+			visible := computed.Size[computed.Overflow]{}
 			if html.Overflow != visible || bd.Overflow != visible && c.from != "html" {
 				t.Errorf("html keeps %v and body %v", html.Overflow, bd.Overflow)
 			}
@@ -477,7 +479,7 @@ func TestAScrollingViewportTakesTheRootsOverflowOrBodys(t *testing.T) {
 func TestWithoutAScrollingViewportTheRootKeepsItsOverflow(t *testing.T) {
 	root := page()
 	Compute(root, []*Sheet{sheet(t, `html { overflow: auto }`)})
-	if c := styleOf(root); c.Viewport != nil || c.OverflowPropagated || c.Overflow.Height != style.OverflowAuto {
+	if c := styleOf(root); c.Viewport != nil || c.OverflowPropagated || c.Overflow.Height != computed.OverflowAuto {
 		t.Errorf("the root has %+v, viewport %v", c.Overflow, c.Viewport)
 	}
 }
@@ -494,7 +496,7 @@ func TestBodyTakesItsOverflowBackOnceTheRootGivesItsOwn(t *testing.T) {
 	}
 	root.AddClass("own")
 	tr.Compute(root, sheets)
-	if b := styleOf(body); b.OverflowPropagated || b.Overflow.Height != style.Hidden || !styleOf(root).OverflowPropagated {
+	if b := styleOf(body); b.OverflowPropagated || b.Overflow.Height != computed.Hidden || !styleOf(root).OverflowPropagated {
 		t.Errorf("body has %+v, given away: %v", b.Overflow, b.OverflowPropagated)
 	}
 }
@@ -520,9 +522,11 @@ func TestZeroPercentIsAPercent(t *testing.T) {
 }
 
 func TestBorderImageWidth(t *testing.T) {
-	w := func(k style.ImageWidthKind, v float32) style.ImageWidth { return style.ImageWidth{Kind: k, V: v} }
-	all := func(iw style.ImageWidth) style.Sides[style.ImageWidth] {
-		return style.Sides[style.ImageWidth]{Top: iw, Right: iw, Bottom: iw, Left: iw}
+	w := func(k computed.ImageWidthKind, v float32) computed.ImageWidth {
+		return computed.ImageWidth{Kind: k, V: v}
+	}
+	all := func(iw computed.ImageWidth) computed.Sides[computed.ImageWidth] {
+		return computed.Sides[computed.ImageWidth]{Top: iw, Right: iw, Bottom: iw, Left: iw}
 	}
 	a, b, c, d := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c"), el(dom.Div, "d")
 	Compute(page(a, b, c, d), []*Sheet{sheet(t, `#b { border-image-width: 0 16px }
@@ -530,14 +534,14 @@ func TestBorderImageWidth(t *testing.T) {
 		#d { border-image: url(p.png) 8 / 4px }`)})
 	for _, c := range []struct {
 		n    *dom.Node
-		want style.Sides[style.ImageWidth]
+		want computed.Sides[computed.ImageWidth]
 	}{
-		{a, all(w(style.WidthTimes, 1))},
-		{b, style.Sides[style.ImageWidth]{Top: w(style.WidthTimes, 0), Right: w(style.WidthLength, 16),
-			Bottom: w(style.WidthTimes, 0), Left: w(style.WidthLength, 16)}},
-		{c, style.Sides[style.ImageWidth]{Top: w(style.WidthTimes, 2), Right: w(style.WidthPercent, 25),
-			Bottom: w(style.WidthAuto, 0), Left: w(style.WidthLength, 10)}},
-		{d, all(w(style.WidthLength, 4))},
+		{a, all(w(computed.WidthTimes, 1))},
+		{b, computed.Sides[computed.ImageWidth]{Top: w(computed.WidthTimes, 0), Right: w(computed.WidthLength, 16),
+			Bottom: w(computed.WidthTimes, 0), Left: w(computed.WidthLength, 16)}},
+		{c, computed.Sides[computed.ImageWidth]{Top: w(computed.WidthTimes, 2), Right: w(computed.WidthPercent, 25),
+			Bottom: w(computed.WidthAuto, 0), Left: w(computed.WidthLength, 10)}},
+		{d, all(w(computed.WidthLength, 4))},
 	} {
 		if got := styleOf(c.n).BorderImageWidth; got != c.want {
 			t.Errorf("%s: %+v, want %+v", c.n.ID(), got, c.want)
@@ -563,7 +567,7 @@ func TestSwitchLook(t *testing.T) {
 	box.SetAttr("type", "checkbox")
 	root := page(sw, box)
 	Compute(root, nil)
-	if s := styleOf(sw); s.Size.Width != style.Px(32) || s.Background != hex("#efefef") || s.Border.Top != 1 ||
+	if s := styleOf(sw); s.Size.Width != computed.Px(32) || s.Background != hex("#efefef") || s.Border.Top != 1 ||
 		s.Color != hex("#767676") {
 		t.Errorf("switch off: %v %v %v %v", s.Size.Width, s.Background, s.Border.Top, s.Color)
 	}
@@ -573,7 +577,7 @@ func TestSwitchLook(t *testing.T) {
 	if s := styleOf(sw); s.Background != hex("#0075ff") || s.Color != hex("#ffffff") {
 		t.Errorf("switch on: %v %v", s.Background, s.Color)
 	}
-	if s := styleOf(box); s.Size.Width != style.Px(13) || s.Background != hex("#0075ff") {
+	if s := styleOf(box); s.Size.Width != computed.Px(13) || s.Background != hex("#0075ff") {
 		t.Errorf("checkbox on: %v %v", s.Size.Width, s.Background)
 	}
 	sw.SetAttr("disabled", "")
@@ -594,10 +598,10 @@ func TestSummaryDisclosure(t *testing.T) {
 	d1, d2, d3 := with(el(dom.Details, ""), closed), with(el(dom.Details, ""), open), with(el(dom.Details, ""), plain)
 	d2.SetAttr("open", "")
 	Compute(page(d1, d2, d3), []*Sheet{sheet(t, `#plain { list-style: none }`)})
-	if s := styleOf(closed); s.ListStyle != style.ListDisclosureClosed || s.Display != style.Block {
+	if s := styleOf(closed); s.ListStyle != computed.ListDisclosureClosed || s.Display != computed.Block {
 		t.Errorf("closed: %v %v", s.ListStyle, s.Display)
 	}
-	if styleOf(open).ListStyle != style.ListDisclosureOpen || styleOf(plain).ListStyle != style.ListNone {
+	if styleOf(open).ListStyle != computed.ListDisclosureOpen || styleOf(plain).ListStyle != computed.ListNone {
 		t.Errorf("open %v plain %v", styleOf(open).ListStyle, styleOf(plain).ListStyle)
 	}
 }
@@ -634,12 +638,12 @@ func TestAPseudoElementsRuleSaysWhatItDoesNotTake(t *testing.T) {
 }
 
 func TestBackgroundPosition(t *testing.T) {
-	cases := map[string]style.BackgroundPosition{
-		"right 6px center": {X: style.Px(6), Y: pct(50), FromRight: true},
+	cases := map[string]computed.BackgroundPosition{
+		"right 6px center": {X: computed.Px(6), Y: pct(50), FromRight: true},
 		"center":           {X: pct(50), Y: pct(50)},
 		"top":              {X: pct(50), Y: pct(0)},
-		"10px 20%":         {X: style.Px(10), Y: pct(20)},
-		"bottom 4px left":  {X: pct(0), Y: style.Px(4), FromBottom: true},
+		"10px 20%":         {X: computed.Px(10), Y: pct(20)},
+		"bottom 4px left":  {X: pct(0), Y: computed.Px(4), FromBottom: true},
 		"left 10% bottom":  {X: pct(10), Y: pct(100)},
 	}
 	for src, want := range cases {
@@ -661,13 +665,13 @@ func TestSelectArrowAndRelativeURLs(t *testing.T) {
 	s2, _ := Parse("ui/theme/tool.css", "#b { background: url(img/panel.png) no-repeat }")
 	Compute(page(s, b), []*Sheet{s2})
 	l := styleOf(s).BackgroundLayer(0)
-	if l.Image.Source != "ember:select-arrow" || l.Repeat != style.NoRepeat || !l.Position.FromRight {
+	if l.Image.Source != "ember:select-arrow" || l.Repeat != computed.NoRepeat || !l.Position.FromRight {
 		t.Errorf("select: %+v %v %+v", l.Image, l.Repeat, l.Position)
 	}
 	if _, ok := DefaultImages()["ember:select-arrow"]; !ok {
 		t.Error("the arrow's PNG")
 	}
-	if l = styleOf(b).BackgroundLayer(0); l.Image.Source != "ui/theme/img/panel.png" || l.Repeat != style.NoRepeat {
+	if l = styleOf(b).BackgroundLayer(0); l.Image.Source != "ui/theme/img/panel.png" || l.Repeat != computed.NoRepeat {
 		t.Errorf("relative to the sheet: %q", l.Image.Source)
 	}
 }
@@ -676,12 +680,12 @@ func TestObjectFitAndPosition(t *testing.T) {
 	a, b := el(dom.Img, "a"), el(dom.Img, "b")
 	Compute(page(a, b),
 		[]*Sheet{sheet(t, `#a { object-fit: cover; object-position: left top } #b { object-fit: scale-down }`)})
-	if s := styleOf(a); s.ObjectFit != style.FitCover ||
-		s.ObjectPosition != (style.BackgroundPosition{X: pct(0), Y: pct(0)}) {
+	if s := styleOf(a); s.ObjectFit != computed.FitCover ||
+		s.ObjectPosition != (computed.BackgroundPosition{X: pct(0), Y: pct(0)}) {
 		t.Errorf("a: %v %+v", s.ObjectFit, s.ObjectPosition)
 	}
-	if s := styleOf(b); s.ObjectFit != style.FitScaleDown ||
-		s.ObjectPosition != (style.BackgroundPosition{X: pct(50), Y: pct(50)}) {
+	if s := styleOf(b); s.ObjectFit != computed.FitScaleDown ||
+		s.ObjectPosition != (computed.BackgroundPosition{X: pct(50), Y: pct(50)}) {
 		t.Errorf("b, initial position: %v %+v", s.ObjectFit, s.ObjectPosition)
 	}
 }
@@ -700,12 +704,12 @@ func TestTextShadowRenderingAccentCaretSelection(t *testing.T) {
 	if len(s.TextShadows) != 2 || s.TextShadows[0].Blur != 3 || s.TextShadows[1].Color != hex("#f00") {
 		t.Errorf("text-shadow: %+v", s.TextShadows)
 	}
-	if s.ImageRendering != style.RenderPixelated || !s.AccentAuto || s.AccentColor != hex("#f00") || s.CaretAuto ||
+	if s.ImageRendering != computed.RenderPixelated || !s.AccentAuto || s.AccentColor != hex("#f00") || s.CaretAuto ||
 		s.CaretColor != hex("#00f") {
 		t.Errorf("a: %v %v %v %v %v", s.ImageRendering, s.AccentAuto, s.AccentColor, s.CaretAuto, s.CaretColor)
 	}
 	k := styleOf(kid)
-	if k.ImageRendering != style.RenderPixelated || len(k.TextShadows) != 2 {
+	if k.ImageRendering != computed.RenderPixelated || len(k.TextShadows) != 2 {
 		t.Errorf("inherited: %v %v", k.ImageRendering, k.TextShadows)
 	}
 	if !k.AccentAuto || k.AccentColor != hex("#0f0") {
@@ -782,11 +786,11 @@ func TestUserSelectIsInheritedAndAutoIsText(t *testing.T) {
 	root := page(plain, with(text, inText), with(none, inNone, back), with(all, inAll))
 	rules := sheet(t, `#text, #back { user-select: text } #none { user-select: none } #all { user-select: all }
 #in-all { user-select: auto }`)
-	want := map[*dom.Node]style.UserSelect{
-		text: style.SelectText, inText: style.SelectText, none: style.SelectNone, inNone: style.SelectNone,
-		back: style.SelectText, all: style.SelectAll, inAll: style.SelectText,
+	want := map[*dom.Node]computed.UserSelect{
+		text: computed.SelectText, inText: computed.SelectText, none: computed.SelectNone, inNone: computed.SelectNone,
+		back: computed.SelectText, all: computed.SelectAll, inAll: computed.SelectText,
 	}
-	check := func(name string, rest style.UserSelect) {
+	check := func(name string, rest computed.UserSelect) {
 		t.Helper()
 		for n, w := range want {
 			if got := styleOf(n).UserSelect; got != w {
@@ -800,12 +804,12 @@ func TestUserSelectIsInheritedAndAutoIsText(t *testing.T) {
 		}
 	}
 	Compute(root, []*Sheet{rules})
-	check("ember's sheet", style.SelectNone)
+	check("ember's sheet", computed.SelectNone)
 	browser := NewTransitions()
 	browser.BrowserSheets()
 	dom.Data(root).Dirty |= dom.DirtyStyle
 	browser.Compute(root, []*Sheet{rules})
-	check("a browser's sheet", style.SelectText)
+	check("a browser's sheet", computed.SelectText)
 }
 
 func TestUserSelectReadsChromesValues(t *testing.T) {
@@ -826,10 +830,10 @@ func TestUserSelectReadsChromesValues(t *testing.T) {
 func TestListItemIsBlockWithAMarkerFlag(t *testing.T) {
 	a, b := el(dom.Summary, "a"), el(dom.Summary, "b")
 	Compute(page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)), []*Sheet{sheet(t, `#b { display: block }`)})
-	if s := styleOf(a); s.Display != style.Block || !s.ListItem {
+	if s := styleOf(a); s.Display != computed.Block || !s.ListItem {
 		t.Errorf("UA summary: %v %v", s.Display, s.ListItem)
 	}
-	if s := styleOf(b); s.Display != style.Block || s.ListItem {
+	if s := styleOf(b); s.Display != computed.Block || s.ListItem {
 		t.Errorf("display: block: %v %v", s.Display, s.ListItem)
 	}
 }
@@ -888,16 +892,16 @@ func TestCaptionSideInheritsAndTableLayoutDoesNot(t *testing.T) {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
 	Compute(page(plain, below), []*Sheet{s})
-	if got := styleOf(plain); got.CaptionSide != style.CaptionTop || got.TableLayout != style.TableAuto {
+	if got := styleOf(plain); got.CaptionSide != computed.CaptionTop || got.TableLayout != computed.TableAuto {
 		t.Errorf("top and auto at first: %v %v", got.CaptionSide, got.TableLayout)
 	}
-	if got := styleOf(below); got.CaptionSide != style.CaptionBottom || got.TableLayout != style.TableFixed {
+	if got := styleOf(below); got.CaptionSide != computed.CaptionBottom || got.TableLayout != computed.TableFixed {
 		t.Errorf("the table's own: %v %v", got.CaptionSide, got.TableLayout)
 	}
-	if got := styleOf(caption); got.CaptionSide != style.CaptionBottom || got.TableLayout != style.TableAuto {
+	if got := styleOf(caption); got.CaptionSide != computed.CaptionBottom || got.TableLayout != computed.TableAuto {
 		t.Errorf("its caption inherits caption-side alone: %v %v", got.CaptionSide, got.TableLayout)
 	}
-	if got := styleOf(caption).TextAlign; got != style.Center {
+	if got := styleOf(caption).TextAlign; got != computed.Center {
 		t.Errorf("a caption is centred: %v", got)
 	}
 }
@@ -912,9 +916,9 @@ func TestTextTransform(t *testing.T) {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
 	Compute(page(up, low, capd, none), []*Sheet{s})
-	for n, want := range map[*dom.Node]style.TextTransform{
-		up: {Case: style.Uppercase}, low: {Case: style.Lowercase}, capd: {Case: style.Capitalize},
-		none: {Case: style.NoTransform}, kid: {Case: style.Uppercase},
+	for n, want := range map[*dom.Node]computed.TextTransform{
+		up: {Case: computed.Uppercase}, low: {Case: computed.Lowercase}, capd: {Case: computed.Capitalize},
+		none: {Case: computed.NoTransform}, kid: {Case: computed.Uppercase},
 	} {
 		if got := styleOf(n).TextTransform; got != want {
 			t.Errorf("%s: %v, want %v", describe(n), got, want)
@@ -923,22 +927,22 @@ func TestTextTransform(t *testing.T) {
 }
 
 func TestBackgroundSize(t *testing.T) {
-	auto := style.Length{}
-	cases := map[string]style.BackgroundSize{
-		"8px 4px":   {Width: style.Px(8), Height: style.Px(4)},
-		"1em":       {Width: style.Px(16), Height: auto},
+	auto := computed.Length{}
+	cases := map[string]computed.BackgroundSize{
+		"8px 4px":   {Width: computed.Px(8), Height: computed.Px(4)},
+		"1em":       {Width: computed.Px(16), Height: auto},
 		"auto":      {},
 		"auto auto": {},
 		"50%":       {Width: pct(50), Height: auto},
 		"auto 25%":  {Width: auto, Height: pct(25)},
-		"100% 12px": {Width: pct(100), Height: style.Px(12)},
+		"100% 12px": {Width: pct(100), Height: computed.Px(12)},
 		"calc(50% - 4px) 0": {
-			Width:  style.Length{Kind: style.Fixed, Px: -4, Percent: 50, IsPercent: true},
-			Height: style.Px(0),
+			Width:  computed.Length{Kind: computed.Fixed, Px: -4, Percent: 50, IsPercent: true},
+			Height: computed.Px(0),
 		},
-		"cover":   {Scale: style.ScaleCover},
-		"contain": {Scale: style.ScaleContain},
-		"COVER":   {Scale: style.ScaleCover},
+		"cover":   {Scale: computed.ScaleCover},
+		"contain": {Scale: computed.ScaleContain},
+		"COVER":   {Scale: computed.ScaleCover},
 	}
 	for src, want := range cases {
 		d := el(dom.Div, "d")
@@ -950,7 +954,7 @@ func TestBackgroundSize(t *testing.T) {
 	plain, kid := el(dom.Div, "p"), el(dom.Div, "k")
 	plain.Append(kid)
 	Compute(page(plain), []*Sheet{sheet(t, "#p { background-size: cover } #k { background-size: inherit }")})
-	if got := styleOf(kid).BackgroundLayer(0).Size; got != (style.BackgroundSize{Scale: style.ScaleCover}) {
+	if got := styleOf(kid).BackgroundLayer(0).Size; got != (computed.BackgroundSize{Scale: computed.ScaleCover}) {
 		t.Errorf("inherit: got %+v", got)
 	}
 	for _, bad := range []string{"cover contain", "cover 10px", "10px cover", "-1px", "10px -5%", "1px 2px 3px", "fill",
@@ -966,11 +970,11 @@ func TestTheBackgroundShorthandSetsAndResetsTheSize(t *testing.T) {
 	Compute(page(cover, reset), []*Sheet{sheet(t, `#c { background: url(a.png) no-repeat center / cover }
 #r { background-size: 10px; background: url(a.png) }`)})
 	l := styleOf(cover).BackgroundLayer(0)
-	if l.Size != (style.BackgroundSize{Scale: style.ScaleCover}) || l.Repeat != style.NoRepeat ||
-		l.Position != (style.BackgroundPosition{X: pct(50), Y: pct(50)}) {
+	if l.Size != (computed.BackgroundSize{Scale: computed.ScaleCover}) || l.Repeat != computed.NoRepeat ||
+		l.Position != (computed.BackgroundPosition{X: pct(50), Y: pct(50)}) {
 		t.Errorf("center / cover: %+v %v %+v", l.Size, l.Repeat, l.Position)
 	}
-	if got := styleOf(reset).BackgroundLayer(0).Size; got != (style.BackgroundSize{}) {
+	if got := styleOf(reset).BackgroundLayer(0).Size; got != (computed.BackgroundSize{}) {
 		t.Errorf("the shorthand resets background-size: got %+v", got)
 	}
 }
@@ -997,7 +1001,7 @@ func TestARadioIsChromesRoundThirteen(t *testing.T) {
 	radio.SetAttr("type", "radio")
 	root := page(radio)
 	Compute(root, nil)
-	if s := styleOf(radio); s.Size.Width != style.Px(13) || s.Size.Height != style.Px(13) ||
+	if s := styleOf(radio); s.Size.Width != computed.Px(13) || s.Size.Height != computed.Px(13) ||
 		s.BorderColor.Top != hex("#767676") {
 		t.Errorf("radio: %v %v %v", s.Size.Width, s.Size.Height, s.BorderColor.Top)
 	}
@@ -1032,9 +1036,9 @@ func TestAStateChangeRestylesEveryDescendant(t *testing.T) {
 			Compute(root, sheets)
 			shown := func() [3]bool {
 				return [3]bool{
-					styleOf(child).Display == style.Block,
-					styleOf(grand).Display == style.Block,
-					styleOf(deep).Display == style.Block,
+					styleOf(child).Display == computed.Block,
+					styleOf(grand).Display == computed.Block,
+					styleOf(deep).Display == computed.Block,
 				}
 			}
 			if got := shown(); got != [3]bool{} {
@@ -1064,16 +1068,16 @@ func TestAnImgsWidthAndHeightAttributesSizeItUnderEveryRule(t *testing.T) {
 	c.SetAttr("height", " 12.5px")
 	d.SetAttr("width", "100")
 	Compute(page(a, b, c, d), []*Sheet{sheet(t, `#b, #c { height: 7px } * { min-width: 0 } #c { width: 40px }`)})
-	if s := styleOf(a).Size; s.Width != style.Px(100) || s.Height != style.Px(30) {
+	if s := styleOf(a).Size; s.Width != computed.Px(100) || s.Height != computed.Px(30) {
 		t.Errorf("a: %+v", s)
 	}
-	if s := styleOf(b).Size; s.Width != pct(50) || s.Height != style.Px(7) {
+	if s := styleOf(b).Size; s.Width != pct(50) || s.Height != computed.Px(7) {
 		t.Errorf("b, a percentage, and a height that is no number left to the sheet: %+v", s)
 	}
-	if s := styleOf(c).Size; s.Width != style.Px(40) || s.Height != style.Px(7) {
+	if s := styleOf(c).Size; s.Width != computed.Px(40) || s.Height != computed.Px(7) {
 		t.Errorf("c, any rule wins over an attribute: %+v", s)
 	}
-	if s := styleOf(d).Size; s.Width.Kind != style.Auto {
+	if s := styleOf(d).Size; s.Width.Kind != computed.Auto {
 		t.Errorf("d, an img's attributes only: %+v", s)
 	}
 }
@@ -1083,7 +1087,7 @@ func TestAnImgsWidthAndHeightAttributesSizeItWithoutAnySheet(t *testing.T) {
 	a.SetAttr("width", "100")
 	a.SetAttr("height", "30")
 	Compute(page(a), nil)
-	if s := styleOf(a).Size; s.Width != style.Px(100) || s.Height != style.Px(30) {
+	if s := styleOf(a).Size; s.Width != computed.Px(100) || s.Height != computed.Px(30) {
 		t.Errorf("a: %+v", s)
 	}
 }
@@ -1113,13 +1117,13 @@ func TestABorderStyleAloneIsAMediumBorder(t *testing.T) {
 	styled, plain, side := el(dom.Div, "styled"), el(dom.Div, "plain"), el(dom.Div, "side")
 	Compute(page(styled, plain, side),
 		[]*Sheet{sheet(t, "#styled { border-style: solid } #side { border-left-style: dashed }")})
-	if got, want := styleOf(styled).Border, (style.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}); got != want {
+	if got, want := styleOf(styled).Border, (computed.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}); got != want {
 		t.Errorf("a style and no width: %v, want %v", got, want)
 	}
-	if got := styleOf(plain).Border; got != (style.Sides[float32]{}) {
+	if got := styleOf(plain).Border; got != (computed.Sides[float32]{}) {
 		t.Errorf("no style: %v, want none", got)
 	}
-	if got, want := styleOf(side).Border, (style.Sides[float32]{Left: 3}); got != want {
+	if got, want := styleOf(side).Border, (computed.Sides[float32]{Left: 3}); got != want {
 		t.Errorf("one side's style: %v, want %v", got, want)
 	}
 }
@@ -1129,10 +1133,10 @@ func TestABorderWidthInheritsWhatBorderStyleNoneLeavesUnused(t *testing.T) {
 	parent.Append(child)
 	Compute(page(parent), []*Sheet{sheet(t,
 		"#parent { border-width: 2em; font-size: 10px } #child { border-width: inherit; border-style: solid }")})
-	if got := styleOf(parent).Border; got != (style.Sides[float32]{}) {
+	if got := styleOf(parent).Border; got != (computed.Sides[float32]{}) {
 		t.Errorf("no style draws no border: %v", got)
 	}
-	if got, want := styleOf(child).Border, (style.Sides[float32]{Top: 20, Right: 20, Bottom: 20, Left: 20}); got != want {
+	if got, want := styleOf(child).Border, (computed.Sides[float32]{Top: 20, Right: 20, Bottom: 20, Left: 20}); got != want {
 		t.Errorf("inherited: %v, want the parent's computed %v, as Chrome", got, want)
 	}
 }
@@ -1142,7 +1146,7 @@ func TestOutlineStyleAutoIsTheFocusRing(t *testing.T) {
 	root := page(d)
 	Compute(root, []*Sheet{sheet(t, `#d { outline: auto 3px; }`)})
 	s := styleOf(d)
-	if s.OutlineStyle != style.BorderAuto || s.OutlineWidth != 3 {
+	if s.OutlineStyle != computed.BorderAuto || s.OutlineWidth != 3 {
 		t.Errorf("outline: %v %v", s.OutlineStyle, s.OutlineWidth)
 	}
 }

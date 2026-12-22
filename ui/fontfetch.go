@@ -12,8 +12,8 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fonts"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/internal/woff"
 	"golang.org/x/image/font/sfnt"
 )
@@ -523,7 +523,7 @@ func (p *pageFonts) drawFace(c *fonts.Face) *draw.Face {
 func (d *Document) FontsReady(families []string, weight int, italic bool, text string) bool {
 	d.take()
 
-	return d.fonts.Ready(style.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, false)
+	return d.fonts.Ready(computed.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, false)
 }
 
 // LoadFonts asks for the fonts text set in families needs, as laying
@@ -533,7 +533,7 @@ func (d *Document) FontsReady(families []string, weight int, italic bool, text s
 func (d *Document) LoadFonts(families []string, weight int, italic bool, text string) bool {
 	d.take()
 
-	ready := d.fonts.Ready(style.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, true)
+	ready := d.fonts.Ready(computed.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, true)
 	d.fetchFonts()
 	return ready
 }

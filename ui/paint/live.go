@@ -9,8 +9,8 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // LiveSet is what a paint drew apart from the rest of its drawing, a tree
@@ -446,7 +446,7 @@ func placeable(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil || b.Style == nil {
 		return false
 	}
-	return b.Style.Position == style.Sticky || b.Style.Position == style.FixedPosition || isBackdrop(b)
+	return b.Style.Position == computed.Sticky || b.Style.Position == computed.FixedPosition || isBackdrop(b)
 }
 
 // Keep records each placeable or translating chunk round its kids' gaps,

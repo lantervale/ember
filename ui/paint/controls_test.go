@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -24,8 +24,8 @@ func ctl(tag dom.Tag, w, h float32, attrs ...string) *box.Box {
 	for i := 0; i+1 < len(attrs); i += 2 {
 		n.SetAttr(attrs[i], attrs[i+1])
 	}
-	b := el(10, 10, w, h, func(s *style.Computed) {
-		s.Color, s.AccentAuto, s.CaretAuto, s.Appearance = black, true, true, style.AppearanceAuto
+	b := el(10, 10, w, h, func(s *computed.Computed) {
+		s.Color, s.AccentAuto, s.CaretAuto, s.Appearance = black, true, true, computed.AppearanceAuto
 	})
 	b.Node = n
 	return b
@@ -104,8 +104,8 @@ func TestARangesColoursFollowTheConvention(t *testing.T) {
 // where the press began on it.
 func TestARangesAccentIsShadedAsChromes(t *testing.T) {
 	accent := color.Hex("#ee0044")
-	hovered := style.AccentShade(accent, style.ShadeHovered, false)
-	pressed := style.AccentShade(accent, style.ShadePressed, false)
+	hovered := computed.AccentShade(accent, computed.ShadeHovered, false)
+	pressed := computed.AccentShade(accent, computed.ShadePressed, false)
 	b := ctl(dom.Input, 100, 20, "type", "range", "value", "50")
 	b.Style.AccentColor, b.Style.AccentAuto = accent, false
 	for _, c := range []struct {
@@ -132,7 +132,7 @@ func TestARangesAccentIsShadedAsChromes(t *testing.T) {
 // appearance slider-vertical up it.
 func TestAVerticalRangeRunsDownItsBox(t *testing.T) {
 	b := ctl(dom.Input, 20, 100, "type", "range", "value", "25")
-	b.Style.Mode = style.VerticalLR
+	b.Style.Mode = computed.VerticalLR
 	r := paintOne(b)
 	rounds := r.of("round")
 	require.Len(t, rounds, 2)
@@ -140,12 +140,12 @@ func TestAVerticalRangeRunsDownItsBox(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 17, Y: 10, W: 6, H: 25}, rounds[1].Rect, "filled from the top")
 	assert.Equal(t, geom.V2(20, 35), r.of("circle")[0].At)
 
-	b.Style.Dir = style.RTL
+	b.Style.Dir = computed.RTL
 	r = paintOne(b)
 	assert.Equal(t, geom.Rect{X: 17, Y: 85, W: 6, H: 25}, r.of("round")[1].Rect, "rtl: filled from the bottom")
 	assert.Equal(t, geom.V2(20, 85), r.of("circle")[0].At)
 
-	b.Style.Dir, b.Style.Mode, b.Style.Appearance = style.LTR, style.HorizontalTB, style.AppearanceSliderVertical
+	b.Style.Dir, b.Style.Mode, b.Style.Appearance = computed.LTR, computed.HorizontalTB, computed.AppearanceSliderVertical
 	assert.Equal(t, geom.V2(20, 85), paintOne(b).of("circle")[0].At, "slider-vertical: from the bottom")
 }
 
@@ -182,9 +182,9 @@ func TestAMeterIsColouredByItsRegion(t *testing.T) {
 	assert.InDelta(t, 90, g[1].Rect.W, 1e-4)
 }
 
-func summary(ls style.ListStyle) *box.Box {
+func summary(ls computed.ListStyle) *box.Box {
 	sum := dom.NewElement(dom.Summary)
-	b := el(10, 10, 200, 20, func(s *style.Computed) { s.Color, s.ListStyle = black, ls })
+	b := el(10, 10, 200, 20, func(s *computed.Computed) { s.Color, s.ListStyle = black, ls })
 	b.Node = sum
 	m := &box.Box{Kind: box.Marker, Node: sum, Style: b.Style, Size: geom.V2(20, 20),
 		Lines: []box.Fragment{{Text: "▸", Rect: geom.Rect{H: 20}, Baseline: 15}}}
@@ -193,7 +193,7 @@ func summary(ls style.ListStyle) *box.Box {
 }
 
 func TestASummarysTriangleIsDrawnInItsMarkerBox(t *testing.T) {
-	b := summary(style.ListDisclosureClosed)
+	b := summary(computed.ListDisclosureClosed)
 	b.Style.Font.Size = 16
 	r := paintOne(b)
 	tri := r.of("triangles")
@@ -206,21 +206,21 @@ func TestASummarysTriangleIsDrawnInItsMarkerBox(t *testing.T) {
 }
 
 func TestAnOpenSummarysTrianglePointsDown(t *testing.T) {
-	b := summary(style.ListDisclosureOpen)
+	b := summary(computed.ListDisclosureOpen)
 	tri := paintOne(b).of("triangles")
 	require.Len(t, tri, 1)
 	assert.Greater(t, tri[0].Rect.W, tri[0].Rect.H)
 }
 
 func TestASummaryWithoutAMarkerDrawsNoTriangle(t *testing.T) {
-	b := summary(style.ListNone)
+	b := summary(computed.ListNone)
 	b.Children = b.Children[1:]
 	assert.Empty(t, paintOne(b).of("triangles"), "list-style: none lays out no marker")
 }
 
 func TestTheTriangleScalesWithTheFont(t *testing.T) {
-	small := summary(style.ListDisclosureClosed)
-	big := summary(style.ListDisclosureClosed)
+	small := summary(computed.ListDisclosureClosed)
+	big := summary(computed.ListDisclosureClosed)
 	big.Style.Font.Size = 32
 	assert.Greater(t, paintOne(big).of("triangles")[0].Rect.H, paintOne(small).of("triangles")[0].Rect.H)
 }
@@ -325,7 +325,7 @@ func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 
 func TestAModalDialogDimsTheWholeViewportBehindIt(t *testing.T) {
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, style.FixedPosition, true
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, computed.FixedPosition, true
 	withBackdrop(b)
 	m := &control.Dialog{}
 	m.ShowModal()
@@ -345,7 +345,7 @@ var _ textedit.Layout = line{}
 func TestAModalDialogsBackdropTakesThePagesClicks(t *testing.T) {
 	button := el(0, 0, 50, 20, nil)
 	dlg := ctl(dom.Dialog, 100, 60)
-	dlg.Style.Position, dlg.Style.ZAuto = style.FixedPosition, true
+	dlg.Style.Position, dlg.Style.ZAuto = computed.FixedPosition, true
 	dlg.Pos = geom.V2(150, 100)
 	m := &control.Dialog{}
 	find := Controls(func(n *dom.Node) any {
@@ -482,13 +482,13 @@ func TestACaretIsAChunkOfTheFrameDrawnAgainInItsGap(t *testing.T) {
 
 func TestAPartInAPictureMakesTheContextHoldingItAChunk(t *testing.T) {
 	field, find := focusedField()
-	faded := el(0, 0, 200, 100, func(s *style.Computed) {
-		s.Filters = []style.Filter{{Kind: style.Grayscale, Amount: 1}}
-		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 1
+	faded := el(0, 0, 200, 100, func(s *computed.Computed) {
+		s.Filters = []computed.Filter{{Kind: computed.Grayscale, Amount: 1}}
+		s.Position, s.ZAuto, s.ZIndex = computed.Relative, false, 1
 	}, field)
 	faded.Node = dom.NewElement(dom.Div)
-	beside := el(0, 150, 200, 100, func(s *style.Computed) {
-		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 2
+	beside := el(0, 150, 200, 100, func(s *computed.Computed) {
+		s.Position, s.ZAuto, s.ZIndex = computed.Relative, false, 2
 	}, ctl(dom.Progress, 200, 10))
 	beside.Node = dom.NewElement(dom.Div)
 	c, _ := onCanvas(t)
@@ -502,8 +502,8 @@ func TestAPartInAPictureMakesTheContextHoldingItAChunk(t *testing.T) {
 
 func TestAChunkInAMovingContextIsDrawnAgainWithIt(t *testing.T) {
 	field, find := focusedField()
-	moving := el(0, 0, 200, 100, func(s *style.Computed) {
-		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 1
+	moving := el(0, 0, 200, 100, func(s *computed.Computed) {
+		s.Position, s.ZAuto, s.ZIndex = computed.Relative, false, 1
 	}, field)
 	moving.Node = dom.NewElement(dom.Div)
 	c, list := onCanvas(t)
@@ -530,16 +530,16 @@ func TestASurfaceThatMarksNoDrawingKeepsNoChunk(t *testing.T) {
 func TestALivePartKeepsItsClipsThroughOtherPaints(t *testing.T) {
 	field, find := focusedField()
 	scroller := func() *box.Box {
-		return el(0, 0, 300, 200, func(s *style.Computed) {
-			s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		return el(0, 0, 300, 200, func(s *computed.Computed) {
+			s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		}, field)
 	}
 	var live LiveSet
 	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, scroller())), find, Time(0), Live(&live))
 	require.True(t, live.Any())
 	clipped := func(children ...*box.Box) *box.Box {
-		return el(1, 1, 30, 20, func(s *style.Computed) {
-			s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		return el(1, 1, 30, 20, func(s *computed.Computed) {
+			s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		}, children...)
 	}
 	other := clipped(clipped(clipped(clipped(el(0, 0, 10, 10, bg(red))))))
@@ -576,7 +576,7 @@ func TestEachTakesTheFrameAsItStandsAtEachPaint(t *testing.T) {
 
 func TestAModalDialogWithoutABackdropColourDimsNothingButTakesThePointer(t *testing.T) {
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, style.FixedPosition, true
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, computed.FixedPosition, true
 	m := &control.Dialog{}
 	m.ShowModal()
 	find := Controls(func(*dom.Node) any { return m })

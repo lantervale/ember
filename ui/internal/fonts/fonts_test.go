@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"golang.org/x/image/font/gofont/goregular"
 )
@@ -13,15 +13,15 @@ import (
 func TestFamiliesFallBackToGoAndPickTheClosestWeight(t *testing.T) {
 	s := Builtin()
 	for _, c := range []struct {
-		font   style.Font
+		font   computed.Font
 		family string
 		weight int
 		italic bool
 	}{
-		{style.Font{Family: []string{"Nope", "sans-serif"}, Weight: 400}, "Go", 400, false},
-		{style.Font{Family: []string{"monospace"}, Weight: 700}, "Go Mono", 400, false},
-		{style.Font{Family: []string{"Go"}, Weight: 600}, "Go", 700, false},
-		{style.Font{Weight: 400, Italic: true}, "Go", 400, true},
+		{computed.Font{Family: []string{"Nope", "sans-serif"}, Weight: 400}, "Go", 400, false},
+		{computed.Font{Family: []string{"monospace"}, Weight: 700}, "Go Mono", 400, false},
+		{computed.Font{Family: []string{"Go"}, Weight: 600}, "Go", 700, false},
+		{computed.Font{Weight: 400, Italic: true}, "Go", 400, true},
 	} {
 		f := s.Face(c.font)
 		assert.Equal(t, c.family, f.Family)
@@ -32,8 +32,8 @@ func TestFamiliesFallBackToGoAndPickTheClosestWeight(t *testing.T) {
 
 func TestMeasuresScaleWithTheSize(t *testing.T) {
 	s := Builtin()
-	small, big := style.Font{Family: []string{"Go"}, Size: 10,
-		Weight: 400}, style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
+	small, big := computed.Font{Family: []string{"Go"}, Size: 10,
+		Weight: 400}, computed.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
 	assert.InDelta(t, 2*s.Advance(small, "Hello"), s.Advance(big, "Hello"), 0.01)
 	assert.Greater(t, s.Advance(small, "Hello"), s.Advance(small, "Hell"))
 	m := s.Metrics(big)
@@ -47,7 +47,7 @@ func TestMeasuresScaleWithTheSize(t *testing.T) {
 
 func TestMetricsRoundToDevicePixels(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 15, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 15, Weight: 400}
 	one := s.Metrics(f)
 	s.SetScale(2)
 	two := s.Metrics(f)
@@ -62,9 +62,9 @@ func TestMetricsRoundToDevicePixels(t *testing.T) {
 
 func TestALineGapRoundsToDevicePixelsAsTheAscentDoes(t *testing.T) {
 	s := Builtin()
-	c := s.Face(style.Font{Family: []string{"Go"}, Size: 16, Weight: 400})
+	c := s.Face(computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400})
 	c.Look.LineGap = Override{Set: true, Of: 0.0327}
-	f := style.Font{Family: []string{"Go"}, Size: 47.5, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 47.5, Weight: 400}
 	assert.InDelta(t, 2, s.Metrics(f).LineGap, 1e-6, "1.55 rounds to 2")
 	s.SetScale(2)
 	assert.InDelta(t, 1.5, s.Metrics(f).LineGap, 1e-6, "3.11 device pixels round to 3")
@@ -77,7 +77,7 @@ func TestALineGapRoundsToDevicePixelsAsTheAscentDoes(t *testing.T) {
 func TestTheMachinesHelveticaTimesAndCourierStandTallerAsOnMacOS(t *testing.T) {
 	defer func(was bool) { appleAscent = was }(appleAscent)
 	s := Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
 	plain := s.Metrics(f)
 	c := s.Face(f)
 	c.file = &installedFace{}
@@ -102,8 +102,8 @@ func TestTheMachinesHelveticaTimesAndCourierStandTallerAsOnMacOS(t *testing.T) {
 
 func TestWhatGoLacksComesFromGoMono(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
-	mono := style.Font{Family: []string{"Go Mono"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	mono := computed.Font{Family: []string{"Go Mono"}, Size: 16, Weight: 400}
 	assert.InDelta(t, s.Advance(f, "a")+s.Advance(mono, "▸"), s.Advance(f, "a▸"), 0.001)
 	ranges := s.FallbackRanges(s.Face(f))
 	assert.True(t, covers(ranges, '▸'))
@@ -136,14 +136,14 @@ func covers(ranges string, r rune) bool {
 
 func TestAFaceIsFoundWithoutAllocating(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Sans-Serif"}, Size: 15, Weight: 400}
+	f := computed.Font{Family: []string{"Sans-Serif"}, Size: 15, Weight: 400}
 	assert.Equal(t, "Go", s.Face(f).Family, "generic families in any case")
 	assert.Zero(t, testing.AllocsPerRun(100, func() { s.Face(f) }))
 }
 
 func TestDrawsSaysWhatShowsWhole(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Weight: 400, Size: 16}
+	f := computed.Font{Weight: 400, Size: 16}
 	assert.True(t, s.Draws(f, "walls → ▸"), "Go, and the fallback for the arrows")
 	assert.False(t, s.Draws(f, "🔥"), "no emoji without a set")
 	assert.False(t, s.Draws(f, "3\uFE0F\u20E3"), "a keycap needs its picture, as twod says")
@@ -156,7 +156,7 @@ func TestDrawsSaysWhatShowsWhole(t *testing.T) {
 
 func TestVariationSelectorsChooseTheGlyphOrThePicture(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Weight: 400, Size: 16}
+	f := computed.Font{Weight: 400, Size: 16}
 	s.SetEmoji(func(c string) bool { return c == "\u2764\uFE0F" })
 	assert.Equal(t, s.Advance(f, "\u2764"), s.Advance(f, "\u2764\uFE0E"), "the text presentation is the glyph")
 	assert.InDelta(t, f.Size, s.Advance(f, "\u2764\uFE0F"), 0.01, "the emoji presentation the picture, an em wide")
@@ -164,7 +164,7 @@ func TestVariationSelectorsChooseTheGlyphOrThePicture(t *testing.T) {
 
 func TestASpaceGoLacksIsMeasuredAsChromeFallsBackForIt(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
 	x := s.Advance(f, "x")
 	for text, want := range map[string]float32{
 		" ": 16, " ": 16, " ": 8, " ": 8, " ": 16.0 / 3, " ": 4, " ": 3.2,
@@ -172,7 +172,7 @@ func TestASpaceGoLacksIsMeasuredAsChromeFallsBackForIt(t *testing.T) {
 	} {
 		assert.InDelta(t, 2*x+want, s.Advance(f, "x"+text+"x"), 1e-3, "%U", []rune(text)[0])
 	}
-	bold := style.Font{Family: []string{"Go"}, Size: 24, Weight: 700}
+	bold := computed.Font{Family: []string{"Go"}, Size: 24, Weight: 700}
 	assert.InDelta(t, 24+4.8, s.Advance(bold, "  "), 1e-3, "an em of the face's size, whatever its weight")
 }
 
@@ -198,7 +198,7 @@ func TestAProgramsGenericFamiliesDrawWithTheFacesItNames(t *testing.T) {
 		{[]string{"Nope"}, "Times"},
 		{nil, "Times"},
 	} {
-		f := s.Face(style.Font{Family: c.family, Weight: 400})
+		f := s.Face(computed.Font{Family: c.family, Weight: 400})
 		assert.Equal(t, c.want, f.Family, "%q", c.family)
 	}
 }

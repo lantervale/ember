@@ -3,8 +3,8 @@ package layout
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // containedAxes are the axes n's size containment frees from its content:
@@ -14,12 +14,12 @@ import (
 func (n *node) containedAxes() bools {
 	st := n.st
 	switch {
-	case st.Display == style.Inline && !n.replaced, st.Table, st.TablePart != style.NoTablePart:
+	case st.Display == computed.Inline && !n.replaced, st.Table, st.TablePart != computed.NoTablePart:
 		return bools{}
-	case st.ContainerType == style.ContainerSize, st.Contain&style.ContainSize != 0,
-		st.ContentVisibility == style.ContentHidden:
+	case st.ContainerType == computed.ContainerSize, st.Contain&computed.ContainSize != 0,
+		st.ContentVisibility == computed.ContentHidden:
 		return bools{w: true, h: true}
-	case st.ContainerType == style.ContainerInlineSize, st.Contain&style.ContainInlineSize != 0:
+	case st.ContainerType == computed.ContainerInlineSize, st.Contain&computed.ContainInlineSize != 0:
 		return bools{w: true}
 	}
 	return bools{}
@@ -37,7 +37,7 @@ func (n *node) intrinsicContent(avail spaces) size {
 		content.h = h.Px
 	}
 	remembered, ok := n.remembered()
-	if !ok || n.st.ContentVisibility != style.ContentHidden {
+	if !ok || n.st.ContentVisibility != computed.ContentHidden {
 		return content
 	}
 	if n.st.ContainIntrinsic.Width.Auto {
@@ -68,7 +68,7 @@ func (n *node) remembered() (geom.Vec2, bool) {
 func (t *tree) remember(n *node) {
 	node := n.box.Node
 	st := n.st
-	if node == nil || n.box.Kind != box.Element || st.Display == style.DisplayNone {
+	if node == nil || n.box.Kind != box.Element || st.Display == computed.DisplayNone {
 		return
 	}
 	if !n.rendered() {
@@ -86,7 +86,7 @@ func (t *tree) remember(n *node) {
 // display: none is laid out without being rendered.
 func (n *node) rendered() bool {
 	for a := n; a != nil; a = a.parent {
-		if a.st.Display == style.DisplayNone {
+		if a.st.Display == computed.DisplayNone {
 			return false
 		}
 	}
@@ -131,7 +131,7 @@ func (n *node) contain(in input) input {
 // box.
 func (n *node) emptyContent(avail spaces) size {
 	st := n.st
-	if st.Display != style.GridDisplay && st.Display != style.InlineGrid {
+	if st.Display != computed.GridDisplay && st.Display != computed.InlineGrid {
 		return size{}
 	}
 	narrowest := avail.w.kind == minContent
@@ -144,15 +144,15 @@ func (n *node) emptyContent(avail spaces) size {
 // them, gap apart: a track its fixed maximum, or its fixed minimum when
 // narrowest or it has no fixed maximum, else nothing. A repeat that fills
 // the room counts once, one that fits it collapses, gaps and all.
-func emptyTracks(list []style.TrackRepeat, gap style.Length, narrowest bool) float32 {
+func emptyTracks(list []computed.TrackRepeat, gap computed.Length, narrowest bool) float32 {
 	var length float32
 	count := 0
 	for _, r := range list {
 		repeat := r.Count
 		switch r.Count {
-		case style.AutoFill:
+		case computed.AutoFill:
 			repeat = 1
-		case style.AutoFit:
+		case computed.AutoFit:
 			repeat = 0
 		}
 		for range repeat {
@@ -168,7 +168,7 @@ func emptyTracks(list []style.TrackRepeat, gap style.Length, narrowest bool) flo
 	return length
 }
 
-func emptyTrack(track style.Track, narrowest bool) float32 {
+func emptyTrack(track computed.Track, narrowest bool) float32 {
 	switch {
 	case narrowest && fixedPx(track.Min):
 		return track.Min.Px
@@ -180,7 +180,7 @@ func emptyTrack(track style.Track, narrowest bool) float32 {
 	return 0
 }
 
-func emptyMin(l style.Length) float32 {
+func emptyMin(l computed.Length) float32 {
 	if fixedPx(l) {
 		return l.Px
 	}
@@ -189,9 +189,9 @@ func emptyMin(l style.Length) float32 {
 
 // fixedPx reports a length of pixels alone, no percentage or math
 // function in it.
-func fixedPx(l style.Length) bool {
-	var plain style.Length
-	return l.Kind == style.Fixed && !l.IsPercent && l.Percent == 0 && l.Calc == plain.Calc
+func fixedPx(l computed.Length) bool {
+	var plain computed.Length
+	return l.Kind == computed.Fixed && !l.IsPercent && l.Percent == 0 && l.Calc == plain.Calc
 }
 
 // containedRatio is the aspect ratio n keeps under size containment: its

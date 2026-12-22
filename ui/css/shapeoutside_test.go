@@ -3,8 +3,8 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestShapeOutsideIsWrittenAsChromeWritesIt(t *testing.T) {
@@ -58,7 +58,7 @@ func TestShapeMarginAndThresholdCompute(t *testing.T) {
 	Compute(page(d), nil)
 	s := styleOf(d)
 
-	if s.ShapeMargin != style.Px(20) {
+	if s.ShapeMargin != computed.Px(20) {
 		t.Errorf("shape-margin: %+v, want 20px", s.ShapeMargin)
 	}
 	if got := shapeImageThresholdText(s); got != "1" {

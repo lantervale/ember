@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Attr is one attribute, kept in the order it was set.
@@ -80,7 +80,7 @@ func (n *Node) Box() geom.Rect {
 		return geom.Rect{}
 	}
 	for p := n; p != nil; p = p.parent {
-		if s := p.pipe.Style; s != nil && s.Display == style.DisplayNone {
+		if s := p.pipe.Style; s != nil && s.Display == computed.DisplayNone {
 			return geom.Rect{}
 		}
 	}
