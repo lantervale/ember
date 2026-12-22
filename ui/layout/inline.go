@@ -1444,7 +1444,8 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int,
 			last = g
 			from += int32(utf8.RuneCountInString(g)) //nolint:gosec // a text node's length
 			continue
-		case st.LineBreak == computed.LineBreakAnywhere || st.WordBreak == computed.BreakAll && breaksAll(last, g, st.Strictness):
+		case st.LineBreak == computed.LineBreakAnywhere || st.WordBreak == computed.BreakAll && breaksAll(last, g,
+			st.Strictness):
 			c.pieces = append(c.pieces, piece{kind: breakHere, run: i, level: level})
 		case st.WrapsAnywhere():
 			c.pieces = append(c.pieces, piece{kind: emergency, run: i, level: level})
@@ -1549,7 +1550,8 @@ func markerOf(st *computed.Computed) string {
 		return "▸"
 	case computed.ListDisclosureOpen:
 		return "▾"
-	case computed.ListDisc, computed.ListNone, computed.ListCircle, computed.ListSquare, computed.ListCounter, computed.ListString:
+	case computed.ListDisc, computed.ListNone, computed.ListCircle, computed.ListSquare, computed.ListCounter,
+		computed.ListString:
 	}
 	return ""
 }

@@ -497,7 +497,8 @@ func accentLook(d *ui.Document, n *dom.Node) string {
 	if st == nil || st.AccentAuto || !st.Appearance.Native() || n.Tag() != dom.Input || !d.Checked(n) {
 		return ""
 	}
-	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), computed.LightCheck(st.AccentColor)).Hex()
+	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active),
+		computed.LightCheck(st.AccentColor)).Hex()
 	switch strings.ToLower(typ) {
 	case checkboxType:
 		return "background-color: " + a + " !important; border-color: " + a + " !important"

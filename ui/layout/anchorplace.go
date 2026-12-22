@@ -294,8 +294,10 @@ func anchorSize(side computed.AnchorSide, r rect, alongXAxis bool) (float32, boo
 			return r.r - r.l, true
 		}
 		return r.b - r.t, true
-	case computed.AnchorTop, computed.AnchorRight, computed.AnchorBottom, computed.AnchorLeft, computed.AnchorStart, computed.AnchorEnd,
-		computed.AnchorSelfStart, computed.AnchorSelfEnd, computed.AnchorInside, computed.AnchorOutside, computed.AnchorCenter,
+	case computed.AnchorTop, computed.AnchorRight, computed.AnchorBottom, computed.AnchorLeft, computed.AnchorStart,
+		computed.AnchorEnd,
+		computed.AnchorSelfStart, computed.AnchorSelfEnd, computed.AnchorInside, computed.AnchorOutside,
+		computed.AnchorCenter,
 		computed.AnchorPercent:
 	}
 	return 0, false

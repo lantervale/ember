@@ -78,7 +78,8 @@ func TestAProgressOfAppearanceNoneDrawsItsParts(t *testing.T) {
 func TestAMetersBarIsHalfItsHeightCentred(t *testing.T) {
 	b := ctl(dom.Meter, 100, 16, "value", "0.25")
 	b.Style.Appearance = computed.AppearanceNone
-	b.Style.Parts = &computed.ControlParts{Bar: styledPart(blue, nil), Regions: [3]*computed.Computed{styledPart(red, nil)}}
+	b.Style.Parts = &computed.ControlParts{Bar: styledPart(blue, nil), Regions: [3]*computed.Computed{styledPart(red,
+		nil)}}
 	rects := paintOne(b).of("rect")
 	require.Len(t, rects, 2)
 	assert.Equal(t, geom.Rect{X: 10, Y: 14, W: 100, H: 8}, rects[0].Rect)

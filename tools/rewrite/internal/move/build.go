@@ -37,8 +37,8 @@ func platforms() []configuration {
 }
 
 // candidates are the module's Go files that may name what rules move: a
-// file that imports the package has its path written in it, and the
-// package's own files are in its folder.
+// file that imports the package has its path written in it, the package's
+// own files are in its folder, and one that only calls a method names it.
 func candidates(dir string, rules []Rule) ([]string, error) {
 	sources, err := goFiles(dir)
 	if err != nil {
@@ -97,9 +97,16 @@ func mayName(path string, text []byte, rules []Rule) bool {
 	folder := filepath.ToSlash(filepath.Dir(path))
 
 	return slices.ContainsFunc(rules, func(r Rule) bool {
-		own := strings.HasSuffix(folder, "/"+packageName(r.From))
+		if strings.HasSuffix(folder, "/"+packageName(r.From)) || bytes.Contains(text, []byte(r.From)) {
+			return true
+		}
+		for method := range r.methods() {
+			if bytes.Contains(text, []byte(method)) {
+				return true
+			}
+		}
 
-		return own || bytes.Contains(text, []byte(r.From))
+		return false
 	})
 }
 

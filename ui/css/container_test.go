@@ -45,7 +45,8 @@ func TestContainerTypeAndNameAreLonghandsOfContainer(t *testing.T) {
 		kind  computed.ContainerType
 		names []string
 	}{
-		{computed.ContainerSize, nil}, {computed.ContainerInlineSize, nil}, {computed.ContainerNormal, []string{"card", "side"}},
+		{computed.ContainerSize, nil}, {computed.ContainerInlineSize, nil}, {computed.ContainerNormal, []string{"card",
+			"side"}},
 		{computed.ContainerNormal, []string{"card"}}, {computed.ContainerInlineSize, []string{"a", "b"}},
 		{computed.ContainerSize, nil}, {computed.ContainerNormal, []string{"Card"}},
 	} {
