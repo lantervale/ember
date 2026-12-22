@@ -33,7 +33,7 @@ It shows a frame graph, the entity count and the slowest systems, and these line
 | Line | What it says |
 |---|---|
 | `work  1.60ms  (~625 fps possible)` | The frame's own time, its tick and render without the wait for the display, and the frame rate that would allow. Under vsync the frame rate is the display's, so this is where the room to spare shows. `Stats().Work()` is the same time. |
-| `2D draws N  binds N  verts Nk  passes N` | The last frame's 2D: draws are the GPU calls, binds the texture changes between them, verts the corners drawn, and passes the pictures drawn first offscreen (cameras with a `Resolution` or `Into` a texture, masks and blended layers). In code: `Stats().Draws2D`, `Binds2D`, `Vertices2D` and `Passes2D`. |
+| `2D draws N  binds N  verts Nk  passes N  up Nk` | The last frame's 2D: draws are the GPU calls, binds the texture changes between them, verts the corners drawn, passes the pictures drawn first offscreen (cameras with a `Resolution` or `Into` a texture, masks and blended layers), and up the kilobytes of vertices and indices sent to the GPU, none for a frame drawn from what it already holds (decision 0286). In code: `Stats().Draws2D`, `Binds2D`, `Vertices2D`, `Passes2D` and `Uploaded2D`. |
 | `recorded` | Below the slowest systems: what no system covers. Collecting and drawing the 2D, and the GPU's own time for the window's 2D, the scene and each offscreen pass, named after its layer or camera: `twod.Name("light")` on a lighting layer shows `gpu pass light`. |
 | `gpu frame` | The GPU's time for the whole frame. On Apple GPUs the passes overlap, so their rows can add up to more than it. |
 | `swap` | The time spent handing the frame to the screen. |

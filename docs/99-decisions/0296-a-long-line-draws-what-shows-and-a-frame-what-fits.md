@@ -1,4 +1,4 @@
-# 0295. A long line draws what shows, and a frame what fits
+# 0296. A long line draws what shows, and a frame what fits
 
 - Status: Accepted
 - Date: 2026-12-22

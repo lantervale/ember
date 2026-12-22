@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
@@ -53,7 +54,9 @@ type Document struct {
 	// remembered are the elements a rendering gave a last remembered size.
 	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
-	faces      map[faceKey]*twod.Face
+	// cacheList lists the Document's caches (Caches).
+	cacheList *caches.Registry
+	faces     map[faceKey]*twod.Face
 	// fallbackGen is the fonts' SystemGen the faces were made for.
 	fallbackGen uint64
 	// authored are the stylesheets in cascade order, sheets what the
@@ -205,6 +208,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		html:        dom.NewElement(dom.HTML),
 		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
+		cacheList:   &caches.Registry{},
 		trans:       css.NewTransitions(),
 		clock:       -1,
 		wheel:       1,
@@ -213,6 +217,8 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d.html.Append(d.body)
 	dom.Data(d.html).Root = true
 	d.keepMeasuredText()
+	d.fonts.AddCaches(d.cacheList)
+	d.cacheList.Add(pageAtlases{d})
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)
@@ -790,15 +796,21 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
 	d.replay.animating = animating
-	live := &d.replay.live
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
-	why, kept := d.replayed(c, why, invalidated)
+	m := c.Mark()
+	why, kept := d.replayed(c, m, why, invalidated)
 	if kept {
 		return
 	}
 	count(c, why)
-	m := c.Mark()
+	d.paintWhole(c, m, size)
+}
+
+// paintWhole paints d afresh, laid out at size, from m on c, and keeps
+// the paint to replay.
+func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
+	live := &d.replay.live
 	apart := !d.replay.inPlace
 	d.paintBegins()
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Apart: apart, Keep: d.tree.Of[d.focused()],
@@ -847,7 +859,7 @@ func (d *Document) keptWhole(c *twod.Canvas) {
 // for a paint, its live parts drawn again on top or in their gaps, and
 // reports whether it did; otherwise why the frame paints. A replay that
 // changed nothing is a frame kept (drewKept).
-func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (string, bool) {
+func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated bool) (string, bool) {
 	live := &d.replay.live
 	switch {
 	case why != "":
@@ -856,13 +868,14 @@ func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (strin
 		count(c, replayedAround)
 		d.drewKept = d.liveKept()
 		d.replay.replayedLast = true
+		d.checkKept(c, m, false)
 		return "", true
 	case live.Any() && d.replay.inPlace && live.Timed():
 		return repaintLive, false
 	case live.Any() && d.replay.inPlace && invalidated:
 		return repaintCanvas, false
 	case c.Replay(&d.replay.last):
-		d.replayedWhole(c, live)
+		d.replayedWhole(c, m, live)
 		return "", true
 	}
 
@@ -871,8 +884,9 @@ func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (strin
 
 // replayedWhole notes a frame replayed whole, its live parts drawn again
 // on top when they were kept apart.
-func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet) {
-	if live.Any() && !d.replay.inPlace {
+func (d *Document) replayedWhole(c *twod.Canvas, m twod.Mark, live *paint.LiveSet) {
+	apart := live.Any() && !d.replay.inPlace
+	if apart {
 		d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
 		count(c, replayedLive)
 		d.drewKept = d.liveKept()
@@ -881,6 +895,7 @@ func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet) {
 		d.drewKept = true
 	}
 	d.replay.replayedLast = true
+	d.checkKept(c, m, apart)
 }
 
 // paintBegins counts a paint, which settles the Document and notes the
@@ -1050,3 +1065,9 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 	d.requery(size)
 	return true
 }
+
+// Caches lists the Document's own caches: the text measured and the runs shaped in its
+// fonts, its page fonts' glyph atlases, and what the cascade keeps; each added as it is
+// made. The caches every Document shares, the parsed sheets among them, are
+// caches.Shared.
+func (d *Document) Caches() *caches.Registry { return d.cacheList }

@@ -131,6 +131,20 @@ type snapBoth struct {
 	at   geom.Vec2
 }
 
+// portOf is what shows of b's content: the view of its bars less the
+// gutters they take, the vertical one's on the left of a right-to-left
+// box.
+func portOf(b *box.Box, bars paint.Bars) geom.Rect {
+	port := bars.View
+	port.W = bars.Port.X
+	port.H = bars.Port.Y
+	if b.Style != nil && b.Style.Dir == style.RTL {
+		port.X += b.Scrollbar.X
+	}
+
+	return port
+}
+
 // snapLines are b's snap axes and areas.
 func snapLines(b *box.Box) snapGrid {
 	var g snapGrid
@@ -139,13 +153,8 @@ func snapLines(b *box.Box) snapGrid {
 		return g
 	}
 	bars := paint.BarsOf(b, origin(b))
-	port := bars.View
-	port.W -= b.Scrollbar.X
-	port.H -= b.Scrollbar.Y
+	port := portOf(b, bars)
 	rtl := b.Style != nil && b.Style.Dir == style.RTL
-	if rtl {
-		port.X += b.Scrollbar.X
-	}
 	g.lo, g.hi = bars.Start, bars.Clamp(geom.V2(math.MaxFloat32, math.MaxFloat32))
 	pad := st.Snap.Padding
 	axes := [2]*snapLine{

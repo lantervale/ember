@@ -38,8 +38,11 @@ type webgpu2D struct {
 
 	// atlases and images are the fonts' atlases and the pictures on the
 	// GPU, each until its font or picture is collected (decision 0100).
-	atlases *kept[draw.Font]
-	images  *kept[render.Texture]
+	atlases *kept[draw.Font, gpuTexture]
+	images  *kept[render.Texture, gpuTexture]
+	// ranges are the recordings' vertices and indices on the GPU, each
+	// until its recording is collected (decision 0286).
+	ranges *kept[draw.Recording, keptRange]
 	// targets are the textures passes draw into, by the texture their
 	// pictures show, kept while their window draws them.
 	targets map[*render.Texture]*passTarget
@@ -206,8 +209,9 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 	}
 	r.pipelines = map[pipelineKey]*wgpu.RenderPipeline{}
 	r.groups = map[groupKey]*wgpu.BindGroup{}
-	r.atlases = newKept[draw.Font]()
-	r.images = newKept[render.Texture]()
+	r.atlases = newKept[draw.Font, gpuTexture]()
+	r.images = newKept[render.Texture, gpuTexture]()
+	r.ranges = newKept[draw.Recording, keptRange]()
 	r.targets = map[*render.Texture]*passTarget{}
 	for i, nearest := range [2]bool{false, true} {
 		for j, repeat := range [2]bool{false, true} {
@@ -434,6 +438,7 @@ func (r *webgpu2D) patchAtlas(f *draw.Font, g *wgpu.Texture) bool {
 func (r *webgpu2D) sweep() {
 	release := func(g gpuTexture) { g.gpu.Release() }
 	atlases, images := r.atlases.sweep(release), r.images.sweep(release)
+	r.ranges.sweep(keptRange.release)
 	if atlases || images {
 		r.forgetGroups()
 	}
@@ -532,6 +537,7 @@ func (r *webgpu2D) writeAll(spans []*span) {
 		copy(r.stage[s.indices-i0:], unsafe.Slice((*byte)(unsafe.Pointer(&s.list.Indices[0])), s.part.indexBytes()))
 	}
 	r.dev.WriteBuffer(r.indices, i0, unsafe.Pointer(&r.stage[0]), i1-i0)
+	r.uploaded(v1 - v0 + i1 - i0)
 	for _, s := range spans {
 		s.written = true
 	}
@@ -546,21 +552,21 @@ func (r *webgpu2D) plan(lists []*draw.List) []span {
 	v, i, slots := 0, 0, 0
 	left := wholeRoom()
 	for _, c := range lists {
-		if c == nil || len(c.Vertices) == 0 || len(c.Indices) == 0 {
+		if c == nil || (len(c.Vertices) == 0 || len(c.Indices) == 0) && len(c.Refs) == 0 {
 			continue
 		}
 		drawn, err := left.fit(c)
 		if err != nil {
 			r.fail(err)
 		}
-		if drawn.indices == 0 {
+		if drawn.indices == 0 && len(c.Refs) == 0 {
 			continue
 		}
 		left = left.take(drawn)
 		spans = append(spans, span{list: c, vertices: v, indices: i, slot: slots, part: drawn})
 		v += align(drawn.vertexBytes(), bufferAlign)
 		i += align(drawn.indexBytes(), bufferAlign)
-		slots += len(drawn.batches)
+		slots += len(drawn.batches) + refBatches(c)
 	}
 	r.vertices = r.grow(r.vertices, v, wgpu.BufferVertex|wgpu.BufferCopyDst)
 	r.indices = r.grow(r.indices, i, wgpu.BufferIndex|wgpu.BufferCopyDst)
@@ -604,59 +610,24 @@ func align(n, to int) int { return (n + to - 1) / to * to }
 
 // record draws s's list into pass, in size points over fb pixels of
 // format: each batch with its blend's pipeline, its textures, its
-// uniforms and its clip. Into a pass, it leaves out what would show the
-// pass in itself.
+// uniforms and its clip, and each recording the list refers to from the
+// buffers kept of it, in its place (decision 0286). Into a pass, it
+// leaves out what would show the pass in itself.
 func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2D, into *render.Texture) {
 	c := s.list
-	vbytes, ibytes := s.part.vertexBytes(), s.part.indexBytes()
-	if !s.written {
-		r.dev.WriteBuffer(r.vertices, s.vertices, unsafe.Pointer(&c.Vertices[0]), vbytes)
-		r.dev.WriteBuffer(r.indices, s.indices, unsafe.Pointer(&c.Indices[0]), ibytes)
+	d := drawer{pass: pass, size: size, fb: fb, target: t, into: into, time: c.Time(), slot: s.slot}
+	own := r.ownRange(s)
+	ref := 0
+	for n := range s.part.batches {
+		for ref < len(c.Refs) && c.Refs[ref].Batch <= n {
+			r.drawKept(&d, c.Refs[ref].Rec)
+			ref++
+		}
+		d.bind(own)
+		r.drawBatch(&d, &s.part.batches[n])
 	}
-	pass.SetVertexBuffer(r.vertices, s.vertices, vbytes)
-	pass.SetIndexBuffer(r.indices, s.indices, ibytes)
-	sx, sy := fb.X/max(size.X, 1), fb.Y/max(size.Y, 1)
-	lightBound := false
-	var current *wgpu.RenderPipeline
-	var bound *wgpu.BindGroup
-	for n, b := range s.part.batches {
-		if b.Count == 0 || (into != nil && (b.Image() == into || b.Mask == into)) {
-			continue
-		}
-		x, y, w, h := scissor(&b, fb, sx, sy)
-		if w <= 0 || h <= 0 {
-			continue
-		}
-		p, err := r.pipeline(b.Blend, t)
-		if err != nil {
-			r.fail(err)
-			return
-		}
-		if p != current {
-			pass.SetPipeline(p)
-			current = p
-		}
-		if !lightBound {
-			pass.SetBindGroup(2, r.lights.current)
-			lightBound = true
-		}
-		g, targets := r.group(b)
-		at := (s.slot + n) * uniformStride
-		*(*drawUniforms)(unsafe.Pointer(&r.slots[at])) = batchUniforms(&b, t, size, sx, c.Time(), targets)
-		pass.SetBindGroup(0, r.drawGroup, uint32(at)) //nolint:gosec // a slot's offset, within the uniform buffer
-		if g != bound {
-			pass.SetBindGroup(1, g)
-			bound = g
-			if r.stats != nil {
-				r.stats.Binds2D++
-			}
-		}
-		pass.SetScissor(x, y, w, h)
-		pass.DrawIndexed(b.Count, b.First)
-		if r.stats != nil {
-			r.stats.Draws2D++
-			r.stats.Vertices2D += b.Count
-		}
+	for ; ref < len(c.Refs); ref++ {
+		r.drawKept(&d, c.Refs[ref].Rec)
 	}
 }
 
@@ -740,7 +711,7 @@ func (r *webgpu2D) count(w *world.World) {
 	if f := w.Time().Frame; f != r.frame {
 		r.frame = f
 		r.sweep()
-		r.stats.Draws2D, r.stats.Binds2D, r.stats.Vertices2D, r.stats.Passes2D = 0, 0, 0, 0
+		r.stats.Draws2D, r.stats.Binds2D, r.stats.Vertices2D, r.stats.Passes2D, r.stats.Uploaded2D = 0, 0, 0, 0, 0
 	}
 }
 

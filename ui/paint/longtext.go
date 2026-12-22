@@ -12,7 +12,7 @@ import (
 )
 
 // A text of more bytes than longText is drawn in chunks of about
-// textChunk, those in view alone (decision 0295): a line of a million
+// textChunk, those in view alone (decision 0296): a line of a million
 // characters costs what shows of it. A shorter one is drawn whole.
 const (
 	longText  = 4096

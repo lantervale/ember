@@ -136,6 +136,7 @@ func TestACoveredCanvasRepaintsTheDocumentOnlyWhenInvalidated(t *testing.T) {
 }
 
 func TestAStillCanvasFrameAllocatesNothingFromUI(t *testing.T) {
+	unchecked(t)
 	cv := Canvas(func(c *twod.Canvas) { c.Rect(geom.Rect{W: 10, H: 10}, color.Hex("#ff0000")) },
 		Attr("width", "80"), Attr("height", "40"))
 	_, _, frames := quietDoc(t, geom.V2(290, 190), cv)
@@ -156,7 +157,7 @@ func TestACanvasStaysDrawnWhenSomethingComesOverIt(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	w.RunFrames(4)
 	drawn := func() bool {
-		for _, v := range draw.FrontFor(w, win).Vertices {
+		for _, v := range draw.FrontFor(w, win).Flat().Vertices {
 			if v.Color == ink {
 				return true
 			}

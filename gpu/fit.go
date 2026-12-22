@@ -9,7 +9,7 @@ import (
 
 // maxBuffer is the largest buffer WebGPU grants a device that asks for no
 // more, in bytes: 256 MiB. A larger one is invalid, and submitting work
-// that reads it aborts the process (decision 0295).
+// that reads it aborts the process (decision 0296).
 const maxBuffer = 256 << 20
 
 // room is what is left of a window's buffers, in bytes.
@@ -81,6 +81,10 @@ func (r room) fit(c *draw.List) (part, error) {
 		if !complete {
 			break
 		}
+	}
+
+	if cut.indices == 0 {
+		return part{}, err
 	}
 
 	return cut, err
