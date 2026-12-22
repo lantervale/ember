@@ -17,7 +17,14 @@ import (
 // text, in a 300 by 200 window, settled.
 func tallPage(t *testing.T) (*Document, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 30px }`))
+
+	return tallPageStyled(t, ``)
+}
+
+// tallPageStyled is tallPage with more of a sheet.
+func tallPageStyled(t *testing.T, sheet string) (*Document, *platform.Window, *world.World) {
+	t.Helper()
+	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 30px } `+sheet))
 	for i := range 100 {
 		doc.Body().Append(P(Text(fmt.Sprintf("row %d of the page", i))))
 	}
@@ -72,4 +79,18 @@ func TestAStillScrollingPageDrawsItsChunkCutToTheViewport(t *testing.T) {
 	extent, ok := front.Extent()
 	require.True(t, ok)
 	assert.Greater(t, extent.Y+extent.H, float32(300), "the chunk holds a screen below the viewport")
+}
+
+func TestAPageWithABackgroundFixedToTheViewportBuildsNoChunk(t *testing.T) {
+	doc, win, w := tallPageStyled(t, `html { background: linear-gradient(#000, #fff) fixed }`)
+	before := repaintsIn(w)
+
+	assert.False(t, doc.replay.chunk.built, "placed by a scroll, the chunk would move the background")
+	assert.Empty(t, draw.FrontFor(w, win).Refs[0].Placement.Clip, "nothing cut: the frame is the viewport")
+
+	doc.setScroll(doc.scroller(doc.HTML()), geom.V2(0, 37))
+	w.RunFrames(1)
+	assert.Equal(t, before+1, repaintsIn(w), "a scroll paints the page again")
+	w.RunFrames(2)
+	assert.Equal(t, before+1, repaintsIn(w), "then it replays")
 }

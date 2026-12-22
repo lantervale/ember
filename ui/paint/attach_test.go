@@ -41,3 +41,48 @@ func TestAFixedPictureUnderATransformIsPlacedInItsBox(t *testing.T) {
 	require.Len(t, imgs, 1)
 	assert.Equal(t, geom.V2(0, 0), geom.V2(imgs[0].Rect.X, imgs[0].Rect.Y), "in the viewport without one")
 }
+
+func TestAFixedPictureIsPlacedInTheWindowNotThePaintAhead(t *testing.T) {
+	b := withImage(100, 50, func(_ *style.Computed, l *style.BackgroundLayer) { l.Attachment = style.AttachFixed })
+	frame := Frame{Ahead: geom.V2(0, 300)}
+
+	r := newRecorder()
+	Paint(r, tree(el(0, 0, 400, 300, nil, b)), Each(&frame), Images(func(string) *twod.Texture { return arrow }))
+
+	imgs := r.of("image")
+	require.Len(t, imgs, 1)
+	assert.Equal(t, geom.V2(0, 0), geom.V2(imgs[0].Rect.X, imgs[0].Rect.Y), "the window's corner, not a screen above")
+	assert.True(t, frame.Fixed, "the paint says so: placed by a scroll, the frame would move it")
+}
+
+func TestTheCanvasPictureFixedIsPlacedInTheWindowNotThePaintAhead(t *testing.T) {
+	root := el(0, 0, 300, 200, func(s *style.Computed) {
+		stacked(s, style.BackgroundLayer{Image: style.Image{Source: "arrow"}, Repeat: style.NoRepeat,
+			Position: style.TopLeft, Attachment: style.AttachFixed})
+	})
+	frame := Frame{Ahead: geom.V2(0, 300)}
+
+	r := newRecorder()
+	Paint(r, tree(root), Viewport(geom.Rect{W: 400, H: 300}), Each(&frame),
+		Images(func(string) *twod.Texture { return arrow }))
+
+	imgs := r.of("image")
+	require.Len(t, imgs, 1)
+	assert.Equal(t, geom.V2(0, 0), geom.V2(imgs[0].Rect.X, imgs[0].Rect.Y))
+	assert.True(t, frame.Fixed)
+}
+
+func TestAPaintSaysNothingOfPicturesThatScroll(t *testing.T) {
+	images := Images(func(string) *twod.Texture { return arrow })
+	frame := Frame{Ahead: geom.V2(0, 300)}
+	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, withImage(100, 50, nil))), Each(&frame), images)
+	assert.False(t, frame.Fixed, "a picture that scrolls")
+
+	fixed := withImage(100, 50, func(_ *style.Computed, l *style.BackgroundLayer) { l.Attachment = style.AttachFixed })
+	turned := el(20, 30, 200, 100, func(s *style.Computed) {
+		s.Transform = []style.TransformOp{{Kind: style.Translate}}
+	}, fixed)
+	frame = Frame{Ahead: geom.V2(0, 300)}
+	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, turned)), Each(&frame), images)
+	assert.False(t, frame.Fixed, "under a transform it is placed in its box, as a scrolling one")
+}
