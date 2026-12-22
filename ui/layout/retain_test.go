@@ -280,3 +280,29 @@ func TestAKeptBlockBuildsItsItemsInTheRoomOfTheLastLayout(t *testing.T) {
 	assert.Same(t, refs, &n.itemRefs[0])
 	assert.Same(t, r.nodes[first], n.items[0].node)
 }
+
+func TestAParagraphThatDidNotWrapKeepsItsLinesAtAWidthItFits(t *testing.T) {
+	short := el(dom.P, block, text("HH HH"))
+	long := el(dom.P, block, text("HHHHHHHHHH HHHHHHHHHH HHHHHHHHH"))
+	pre := el(dom.P, func(st *style.Computed) { block(st); st.WhiteSpace = style.Pre }, text("HH HH\nH H\nHHH"))
+	root := el(dom.Div, block, short, long, pre)
+	var r Retained
+	layKept(&r, root, 300)
+	lines := func(e *dom.Node) []line { return r.nodes[e].inline.broken }
+	require.Len(t, lines(short), 1)
+	require.Len(t, lines(long), 2, "310 px of text wrap at 300")
+	require.Len(t, lines(pre), 3)
+	shortRoom, preRoom := &lines(short)[0], &lines(pre)[0]
+
+	layKept(&r, root, 280)
+	assert.Same(t, shortRoom, &lines(short)[0], "the short paragraph keeps its line")
+	assert.Equal(t, float32(280), r.nodes[short].inline.brokenAt)
+	assert.Equal(t, float32(280), lines(short)[0].avail, "its room moved to the new width")
+	assert.Same(t, preRoom, &lines(pre)[0], "the forced lines are kept too")
+	assert.Len(t, lines(long), 2)
+
+	layKept(&r, root, 320)
+	assert.Len(t, lines(long), 1, "the paragraph that wrapped is broken again at a width it fits")
+	assert.Equal(t, float32(320), lines(pre)[2].avail)
+	assert.Equal(t, float32(320), r.nodes[long].inline.brokenAt)
+}

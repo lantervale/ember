@@ -2887,6 +2887,9 @@ func (c *inlineContent) lines(width float32) []line {
 	case width < unbounded && c.broken != nil && c.flowed && c.brokenAt-width < 0.01 && width-c.brokenAt < 0.01:
 		// lines broken round floats stand for their width, however it was reached
 		return c.broken
+	case c.refits(width):
+		c.refit(width)
+		return c.broken
 	}
 	b := breaker{c: c}
 	if width < unbounded {
@@ -2900,6 +2903,38 @@ func (c *inlineContent) lines(width float32) []line {
 		c.broken, c.brokenAt = out, width
 	}
 	return out
+}
+
+// refits reports lines broken at brokenAt that break the same at width: none of them
+// wrapped, every one fits the room width leaves it, and nothing of their break but that
+// room read the width (no first-line styles, no balancing, no percentage indent, no
+// bracket trimmed to fit, no floats gone round).
+func (c *inlineContent) refits(width float32) bool {
+	st := c.owner.st
+	if c.broken == nil || c.flowed || c.brokenAt >= unbounded || width >= unbounded || c.hasFirst() ||
+		c.owner.control != noControl || st.WrapStyle == style.WrapBalance || st.WrapStyle == style.WrapPretty ||
+		hasPercent(st.TextIndent) {
+		return false
+	}
+	delta := width - c.brokenAt
+	last := len(c.broken) - 1
+	for i, l := range c.broken {
+		wrapped := !l.forced && i < last
+		if wrapped || l.closed || l.width > l.avail+delta+layoutEpsilon {
+			return false
+		}
+	}
+
+	return true
+}
+
+// refit moves the kept lines' room to width, their break the same (refits).
+func (c *inlineContent) refit(width float32) {
+	delta := width - c.brokenAt
+	for i := range c.broken {
+		c.broken[i].avail += delta
+	}
+	c.brokenAt = width
 }
 
 // edgesIn are the margin, border and padding of sp in style st, resolved against basis,
