@@ -111,7 +111,7 @@ func withoutViewBox(st *style.Computed) *style.Computed {
 		return st
 	}
 	plain := st.Clone()
-	plain.ObjectViewBox = style.ObjectViewBox{}
+	plain.OwnRare().ObjectViewBox = style.ObjectViewBox{}
 
 	return plain
 }

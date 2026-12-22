@@ -4,8 +4,9 @@ import "github.com/lantervale/ember/ui/internal/style"
 
 // DefaultKeptMeasures is how much a Set's measured texts hold until
 // KeepMeasured says otherwise: a page the size of a long encyclopaedia
-// article measures some 125,000 distinct texts, about 19 MB of them.
-const DefaultKeptMeasures = 8 << 20
+// article measures some 125,000 distinct texts, about 16 MB of them,
+// which it holds whole.
+const DefaultKeptMeasures = 16 << 20
 
 // measureCost is what an entry costs beyond its strings' bytes: its
 // key and value, and the map's room for them.

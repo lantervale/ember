@@ -39,8 +39,8 @@ func initialStyle() *style.Computed {
 	c.OutlineWidth = 3
 	c.ColumnRuleWidth = 3
 	c.RowRuleWidth = 3
-	c.Lanes.Normal = true
-	c.FitTolerance.Normal = true
+	c.OwnGrid().Lanes.Normal = true
+	c.OwnGrid().FitTolerance.Normal = true
 	zero := style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
 	c.Radius = style.Corners[style.Size[style.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
 		BottomLeft: zero}
@@ -54,8 +54,8 @@ func initialStyle() *style.Computed {
 	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
 	c.RowRuleInsets = insets
-	c.BorderImage.Text = kwNone
-	c.MaskBorder.Image.Text = kwNone
+	c.OwnRare().BorderImage.Text = kwNone
+	c.OwnRare().MaskBorder.Image.Text = kwNone
 	return c
 }
 
@@ -216,6 +216,17 @@ type restyler struct {
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
 	counts, recount bool
+	// cache answers an element like one computed before (stylecache.go);
+	// inCache is set by compute when the style it gives is the cache's,
+	// answered or stored, which restyle never recycles, and stored is the
+	// entry it stored it in, nil when answered.
+	cache   *styleCache
+	inCache bool
+	stored  *cacheEntry
+	// inlines keeps the parsed style attributes (inlineOf), and vars the
+	// custom property maps of the elements alike (varscache.go).
+	inlines *inlineCache
+	vars    *varsCache
 }
 
 // run restyles the tree under root, all of it when stale, then counts
@@ -438,7 +449,12 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 	}
 	old := data.Style
 	if old != nil && old.Equal(s) {
-		r.spare = s
+		switch {
+		case r.stored != nil:
+			r.stored.style, r.spare = old, s
+		case !r.inCache:
+			r.spare = s
+		}
 		r.generate(n, data, rem)
 		return false
 	}
@@ -464,25 +480,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // image-orientation: none swaps a turned picture's sides, and
 // object-view-box is a picture's natural size.
 func (r *restyler) layoutChanged(a, b *style.Computed) bool {
-	style.Set(&r.la, a)
-	style.Set(&r.lb, b)
-	paintOnly(r.la)
-	paintOnly(r.lb)
-	return !r.la.Equal(r.lb)
-}
-
-func paintOnly(c *style.Computed) {
-	*c.Look = style.Look{Transform: c.Transform, TransformOrigin: c.TransformOrigin, Translate: c.Translate,
-		Rotate: c.Rotate, Scale: c.Scale, ObjectViewBox: c.ObjectViewBox}
-	var zero color.Color
-	c.Color, c.AccentColor, c.CaretColor, c.EmphasisColor = zero, zero, zero, zero
-	c.AccentAuto, c.CaretAuto, c.ColorInherited = false, false, false
-	c.TextStroke, c.TextFill, c.TextFilled = style.TextStroke{}, zero, false
-	c.TextShadows, c.CurrentColor, c.Vars, c.Tainted = nil, 0, nil, nil
-	c.Decorations = nil
-	c.ColorScheme, c.Dark = 0, false
-	c.Visible, c.Collapse, c.PointerNone, c.AppRegion, c.Cursor, c.UserSelect = false, false, false, 0, "", 0
-	c.ImageRendering, c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack = 0, false, zero, zero
+	return !a.LayoutEqual(b)
 }
 
 // inheritedChanged reports whether a and b differ in what an element's
@@ -493,38 +491,35 @@ func (r *restyler) inheritedChanged(a, b *style.Computed) bool {
 	if explicitInherit(r.sheets) {
 		return true
 	}
-	style.Reset(&r.la)
-	style.Reset(&r.lb)
-	r.la.Vars, r.la.Tainted = a.Vars, a.Tainted
-	r.lb.Vars, r.lb.Tainted = b.Vars, b.Tainted
-	r.la.Decorations, r.lb.Decorations = a.Decorations, b.Decorations
-	for _, name := range inheritedNames {
-		p := props[name]
-		p.inherit(r.la, a)
-		p.inherit(r.lb, b)
+	if a.Text != b.Text && !a.Text.Equal(b.Text) {
+		return true
 	}
+	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || !maps.Equal(a.Vars, b.Vars) ||
+		!maps.Equal(a.Tainted, b.Tainted) {
+		return true
+	}
+	return r.explicitlyInheritedChanged(a, b)
+}
+
+// explicitlyInheritedChanged reports whether a and b differ in a longhand
+// that isn't inherited and that some sheet sets to inherit, which a
+// child reads off its parent as if it were.
+func (r *restyler) explicitlyInheritedChanged(a, b *style.Computed) bool {
+	started := false
 	for _, s := range r.sheets {
 		for _, name := range s.indexed().inherited {
+			if !started {
+				style.Reset(&r.la)
+				style.Reset(&r.lb)
+				started = true
+			}
 			p := props[name]
 			p.inherit(r.la, a)
 			p.inherit(r.lb, b)
 		}
 	}
-	return !r.la.Equal(r.lb)
+	return started && !r.la.Equal(r.lb)
 }
-
-// inheritedNames are the inherited longhands.
-//
-//nolint:gochecknoglobals // derived from the properties
-var inheritedNames = func() []string {
-	var out []string
-	for _, name := range order {
-		if properties[name].inherited {
-			out = append(out, name)
-		}
-	}
-	return out
-}()
 
 // explicitInherit reports whether some declaration in sheets (the user
 // agent's first) sets a shorthand or a custom property to inherit.
@@ -598,8 +593,30 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base     *origin
 	expanded map[*Declaration]map[string][]Component
+	// beyondVars is set while a substitution reads something else than
+	// the element's custom properties (env(), if(), attr(), a custom
+	// function): its result is the element's own (substituted).
+	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
+	// cacheable is set for an element the cache may hold, key its key,
+	// and perNode once its style read something of the element itself
+	// (attr(), container units…), which keeps it out. pending are the
+	// overrides its transitions gave on the cached style, applied in
+	// place of asking again.
+	cacheable, perNode bool
+	key                cacheKey
+	pending            []override
+	// kept is the context's scratch style: where cascaded keeps the style
+	// before the longhands, to apply them again with what the
+	// transitions give (one for each depth, kept from one element to the
+	// next by takeCtx).
+	kept *style.Computed
+	// varsCache shares the custom property maps (varscache.go); varsKey
+	// is the element's key in it once varsKeyed.
+	varsCache *varsCache
+	varsKey   varsKey
+	varsKeyed bool
 	// toViewport is set for the root and for its body where the viewport
 	// scrolls: the two whose overflow it may take.
 	toViewport bool
@@ -684,12 +701,30 @@ var longhands = func() []longhand {
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
 
-// blank is a style set to the initial values, the spare one when there
-// is one: a whole restyle mostly works out styles equal to those kept,
-// so it allocates few of these 10 KB styles.
-func (r *restyler) blank() *style.Computed {
+// setLanguage gives c the element's language: its lang attribute, the
+// Document's on the root, else the parent's, which its text group holds
+// already.
+func setLanguage(c *style.Computed, n *dom.Node, parent *style.Computed, root bool) {
+	lang := parent.Font.Lang
+	if v, ok := n.Attr("lang"); ok {
+		lang = v
+	} else if root {
+		lang = dom.Data(n).Language
+	}
+	if lang == c.Font.Lang {
+		return
+	}
+	c.OwnText()
+	c.Font.Lang = lang
+}
+
+// blank is a style set to the initial values, its text group the
+// parent's, shared until a write to it (decision 0285); the spare style
+// when there is one: a whole restyle mostly works out styles equal to
+// those kept, so it allocates few.
+func (r *restyler) blank(parent *style.Computed) *style.Computed {
 	c := r.take()
-	c.Assign(initial)
+	c.Start(initial, parent)
 	return c
 }
 
@@ -698,7 +733,7 @@ func (r *restyler) take() *style.Computed {
 	c := r.spare
 	r.spare = nil
 	if c == nil {
-		c = style.Blank()
+		c = style.Bare()
 	}
 	return c
 }
@@ -711,40 +746,28 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 	}
 	r.depth++
 	c := r.ctxs[r.depth-1]
+	kept := c.kept
 	*c = x
+	c.kept = kept
 	return c
 }
 
 func (r *restyler) dropCtx() { r.depth-- }
 
 func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
-	var inline []Declaration
-	if src := n.Style(); src != "" {
-		var warns []Warning
-		p := parser{toks: Tokenize(src), browser: r.browser}
-		inline, warns = p.inline()
-		for _, w := range warns {
-			w.File = describe(n) + " style"
-			r.warns = append(r.warns, w)
-		}
-	}
-	r.m.hints = hints(n)
+	inline := r.inlineOf(n)
+	r.m.hints = r.hintsOf(n)
+	r.inCache, r.stored = false, nil
 	root := parent == nil
 	if root {
 		parent = r.env.initialStyle()
 		rem = initial.Font.Size
 	}
 	casc := r.m.cascade(r.m.matched(n, r.sheets, inline), parent)
-	c := r.blank()
-	if v, ok := n.Attr("lang"); ok {
-		c.Font.Lang = v
-	} else if root {
-		c.Font.Lang = dom.Data(n).Language
-	} else {
-		c.Font.Lang = parent.Font.Lang
-	}
+	c := r.blank(parent)
+	setLanguage(c, n, parent, root)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
-		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n})
+		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars})
 	defer r.dropCtx()
 	if r.m.native && !x.appearance(casc).Native() {
 		r.m.bare = true
@@ -757,6 +780,11 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 		x.over = r.over(n)
 	}
 	r.transitOf(x, n)
+	if s, ok := r.cached(x, n, casc, inline); ok {
+		r.spare = c
+		r.counting(s)
+		return s
+	}
 	x.cascaded(casc, root)
 	r.tries(x, c, casc, root)
 	byNode(c, n)
@@ -767,29 +795,110 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true
 		}
 	}
-	// A ::selection inherits from the parent's ::selection, property by
-	// property, as Chrome's highlight pseudo-elements do.
-	c.SelectionColor, c.HasSelection = parent.SelectionColor, parent.HasSelection
-	c.SelectionText, c.HasSelectionText = parent.SelectionText, parent.HasSelectionText
-	c.SelectionShadows, c.HasSelectionShadows = parent.SelectionShadows, parent.HasSelectionShadows
-	c.SelectionDecoration, c.HasSelectionDecoration = parent.SelectionDecoration, parent.HasSelectionDecoration
-	c.SelectionStroke, c.HasSelectionStroke = parent.SelectionStroke, parent.HasSelectionStroke
+	inheritSelection(c, parent)
 	if r.may(n, "selection") {
 		r.selection(x, n)
 	}
 	r.scrollbars(c, n, rem, x.toViewport, parent)
 	r.controlParts(c, n, rem)
+	r.counting(c)
+	r.remember(x, casc, c)
+	return c
+}
+
+// inheritSelection has c's ::selection inherit from the parent's,
+// property by property, as Chrome's highlight pseudo-elements do.
+func inheritSelection(c, parent *style.Computed) {
+	c.SelectionColor, c.HasSelection = parent.SelectionColor, parent.HasSelection
+	c.SelectionText, c.HasSelectionText = parent.SelectionText, parent.HasSelectionText
+	c.SelectionShadows, c.HasSelectionShadows = parent.SelectionShadows, parent.HasSelectionShadows
+	c.SelectionDecoration, c.HasSelectionDecoration = parent.SelectionDecoration, parent.HasSelectionDecoration
+	c.SelectionStroke, c.HasSelectionStroke = parent.SelectionStroke, parent.HasSelectionStroke
+}
+
+// inlineOf is the declarations of n's style attribute, parsed once for
+// each text when the restyler keeps them (inlines): a page repeats the
+// same attribute on many elements, and restyles them many times. The
+// warnings are the element's each time.
+func (r *restyler) inlineOf(n *dom.Node) []Declaration {
+	src := n.Style()
+	if src == "" {
+		return nil
+	}
+	var decls []Declaration
+	var warns []Warning
+	if r.inlines != nil {
+		if p, ok := r.inlines.parsed[src]; ok {
+			decls, warns = p.decls, p.warns
+		}
+	}
+	if decls == nil && warns == nil {
+		p := parser{toks: Tokenize(src), browser: r.browser}
+		decls, warns = p.inline()
+		if r.inlines != nil {
+			r.inlines.keep(src, decls, warns)
+		}
+	}
+	for _, w := range warns {
+		w.File = describe(n) + " style"
+		r.warns = append(r.warns, w)
+	}
+	return decls
+}
+
+// hintsOf is the declarations of n's presentational attributes (hints),
+// parsed once for each text when the restyler keeps them, as the style
+// attributes are.
+func (r *restyler) hintsOf(n *dom.Node) []Declaration {
+	src := hintSource(n)
+	if src == "" {
+		return nil
+	}
+	if r.inlines == nil {
+		decls, _ := ParseInline(src)
+		return decls
+	}
+	if p, ok := r.inlines.parsed[src]; ok {
+		return p.decls
+	}
+	decls, warns := ParseInline(src)
+	r.inlines.keep(src, decls, warns)
+	return decls
+}
+
+// inlineCache keeps the declarations of style attributes by their text.
+type inlineCache struct {
+	parsed map[string]inlineParsed
+}
+
+type inlineParsed struct {
+	decls []Declaration
+	warns []Warning
+}
+
+// inlineCap is how many attribute texts the cache keeps before it starts
+// over.
+const inlineCap = 4096
+
+func (c *inlineCache) keep(src string, decls []Declaration, warns []Warning) {
+	if c.parsed == nil || len(c.parsed) >= inlineCap {
+		c.parsed = map[string]inlineParsed{}
+	}
+	c.parsed[src] = inlineParsed{decls: decls, warns: warns}
+}
+
+// counting notes that the element of style c counts, when it does.
+func (r *restyler) counting(c *style.Computed) {
 	if c.ListItem && (c.ListStyle == style.ListCounter || c.ListStyle == style.ListString) ||
 		len(c.CounterReset)+len(c.CounterIncrement)+len(c.CounterSet) > 0 {
 		r.counts = true
 	}
-	return c
 }
 
 // appearance is the appearance casc gives x's element, read before the
 // rest: the rules of a control's own look hold only while it isn't none.
 func (x *ctx) appearance(casc cascaded) style.Appearance {
-	c := initial.Clone()
+	c := style.Starting(initial, x.parent)
 	y := *x
 	y.c = c
 	y.customs(casc)
@@ -887,21 +996,35 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		x.finish(root)
 		return
 	}
-	start, c := *x, x.c.Clone()
+	x.kept = style.Ensure(x.kept)
+	x.kept.Assign(x.c)
+	start, c := *x, x.kept
 	x.longhands(casc, root, x.over)
 	x.finish(root)
 	next := x.c
 	if x.afterParent != nil {
 		y, yc := start, c.Clone()
+		yc.ShareText(x.afterParent)
+		if yc.Font.Lang != c.Font.Lang {
+			yc.OwnText()
+			yc.Font.Lang = c.Font.Lang
+		}
 		y.c, y.parent, y.em = yc, x.afterParent, x.afterParent.Font.Size
 		y.customs(casc)
 		y.longhands(casc, root, y.over)
 		y.finish(root)
 		next = y.c
 	}
-	if over := x.transit(x.moving, next); len(over) > 0 {
+	over := x.pending
+	if over == nil {
+		over = x.transit(x.moving, next)
+	}
+	if len(over) > 0 {
 		*x = start
 		x.c.Assign(c)
+		// the style holds the element's own transitions' values: another
+		// element's, with the same declarations, starts from its own
+		x.perNode = true
 		all := append(slices.Clip(x.over), over...)
 		if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
 			x.over = all
@@ -920,6 +1043,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	if !x.fontRead || x.sized {
 		return
 	}
+	x.c.OwnText()
 	y, c := *x, x.c.Clone()
 	y.c = c
 	for i := range longhands[:orderIndex[propFontSize]+1] {
@@ -966,26 +1090,25 @@ var transitionLonghands = func() []int {
 
 // longhands computes the element's longhands: the leading ones each in
 // turn, set or not, as the others read them; then, of the rest, the
-// inherited ones copied from the parent, the ones whose initial value is
-// currentcolor set to it, and only those a declaration sets (decision
-// 0285), the style starting as the initial values. Each is followed by
-// what over sets on it, so the units of the font and currentColor read
-// the animated font and colour. The root, which inherits nothing, has
-// every longhand applied.
+// ones whose initial value is currentcolor set to it, and only those a
+// declaration sets (decision 0285), the style starting as the initial
+// values with the parent's text group, which holds the inherited ones
+// already. Each is followed by what over sets on it, so the units of
+// the font and currentColor read the animated font and colour. The
+// root, which inherits nothing, has every longhand applied.
 func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 	if root || applyEvery {
+		x.c.OwnText()
 		for i := range longhands {
 			x.applyLeading(i, casc, root, over)
 		}
 		return
 	}
+	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
 	for i := range leading {
 		x.applyLeading(i, casc, root, over)
 	}
 
-	for _, i := range inheritedRest {
-		x.inherit(&longhands[i])
-	}
 	for _, i := range currentRest {
 		x.reset(&longhands[i])
 	}
@@ -996,6 +1119,9 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 	}
 	for _, o := range over {
 		if o.index >= len(leading) {
+			if longhands[o.index].inherited {
+				x.c.OwnText()
+			}
 			o.apply(x.c)
 		}
 	}
@@ -1013,6 +1139,9 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	x.apply(l, casc.longhands[i])
 	for _, o := range over {
 		if o.index == i {
+			if l.inherited {
+				x.c.OwnText()
+			}
 			o.apply(x.c)
 		}
 	}
@@ -1025,29 +1154,46 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 	case "line-height":
 		x.lined = true
 	case propColorScheme:
-		x.c.Dark = x.c.ColorScheme.Dark(x.env.dark)
+		if dark := x.c.ColorScheme.Dark(x.env.dark); dark != x.c.Dark {
+			x.c.OwnText()
+			x.c.Dark = dark
+		}
 		if x.c.ColorScheme&(style.SchemeLight|style.SchemeDark) == style.SchemeLight|style.SchemeDark {
 			x.env.prefersRead = true
 		}
 	}
 }
 
-// inheritedRest are the inherited longhands after the leading ones, and
-// currentRest those after them, not inherited, whose initial value is
-// currentcolor: what an element gets without a declaration, in order.
+// currentRest are the longhands after the leading ones, not inherited,
+// whose initial value is currentcolor: what an element gets without a
+// declaration besides its parent's text group, in order.
 //
 //nolint:gochecknoglobals // derived from the properties
-var inheritedRest, currentRest = func() ([]int, []int) {
-	var inherited, current []int
+var currentRest = func() []int {
+	var current []int
 	for i := len(leading); i < len(longhands); i++ {
-		switch l := &longhands[i]; {
-		case l.inherited:
-			inherited = append(inherited, i)
-		case l.current:
+		if l := &longhands[i]; !l.inherited && l.current {
 			current = append(current, i)
 		}
 	}
-	return inherited, current
+	return current
+}()
+
+// inheritedCurrent are the currentColor flags the inherited longhands
+// carry, which an element takes from its parent with their values:
+// those inheriting from a style whose every flag is set leaves on one
+// with none.
+//
+//nolint:gochecknoglobals // derived from the properties
+var inheritedCurrent = func() style.CurrentColorFields {
+	src, dst := style.Blank(), style.Blank()
+	src.CurrentColor = ^style.CurrentColorFields(0)
+	for i := range longhands {
+		if l := &longhands[i]; l.inherited {
+			l.prop.inherit(dst, src)
+		}
+	}
+	return dst.CurrentColor
 }()
 
 func fadeColor(c color.Color, opacity float32) color.Color {
@@ -1154,34 +1300,15 @@ func (x *ctx) customs(casc cascaded) {
 	x.inherited = x.env.props.inherited(x.parent.Vars, x.root)
 	x.c.Vars = x.inherited
 	x.c.Tainted = x.env.props.inheritedTaint(x.parent.Tainted, x.root)
-	x.cyclic = nil
-	if len(decls) > 0 {
-		x.raw = map[string]*Declaration{}
-		for _, d := range decls {
-			x.raw[d.Name] = d
-		}
-		x.vars = map[string][]Component{}
-		x.resolving = map[string]bool{}
-		x.stack = x.stack[:0]
-		x.unitCycles(casc)
-		vars := make(map[string]string, len(x.inherited)+len(decls))
-		for k, v := range x.inherited {
-			vars[k] = v
-		}
-		taint := maps.Clone(x.c.Tainted)
-		for name := range x.raw {
-			v, ok := x.lookup(name)
-			if !ok {
-				delete(vars, name)
-				taint = withTaint(taint, name, false)
-				continue
-			}
-			vars[name] = join(v)
-			taint = withTaint(taint, name, anyTainted(v))
-		}
-		x.c.Vars, x.c.Tainted = vars, taint
-	}
+	x.cyclic, x.varsKeyed = nil, false
 	copied := len(decls) > 0
+	if shared, ok := x.sharedVars(decls); ok {
+		x.c.Vars, x.c.Tainted = shared.vars, shared.taint
+		x.raw, x.vars = nil, nil
+		copied = false
+	} else if len(decls) > 0 {
+		x.ownVars(casc, decls)
+	}
 	for _, o := range x.over {
 		if o.custom == "" {
 			continue
@@ -1313,12 +1440,16 @@ func (x *ctx) replaced(c Component) ([]Component, bool, bool) {
 	case strings.EqualFold(c.Text, "var"):
 		val, ok = x.varValue(c)
 	case strings.EqualFold(c.Text, "env"):
+		x.beyondVars = true
 		val, ok = x.envValue(c)
 	case strings.EqualFold(c.Text, "if"):
+		x.beyondVars = true
 		val, ok = x.ifValue(c)
 	case strings.EqualFold(c.Text, "attr") && (!x.inContent || len(trim(c.Args)) != 1):
+		x.beyondVars = true
 		val, ok = x.attrValue(c)
 	case strings.HasPrefix(c.Text, "--"):
+		x.beyondVars = true
 		val, ok = x.call(c)
 	default:
 		return nil, false, false
@@ -1371,6 +1502,13 @@ func (x *ctx) envValue(c Component) ([]Component, bool) {
 // inheritance or its initial value when it has none.
 func (x *ctx) apply(l *longhand, d *Declaration) {
 	name, p := l.name, l.prop
+	if d == nil && l.inherited && !x.root && !applyEvery {
+		x.unsetInherited(name)
+		return
+	}
+	if l.inherited {
+		x.c.OwnText()
+	}
 	if name == propFontSize {
 		x.c.Font.Keyword, x.c.Font.Absolute = x.parent.Font.Keyword, x.parent.Font.Absolute
 		if x.root {
@@ -1427,6 +1565,66 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	}
 }
 
+// unsetInherited is apply for an inherited longhand no declaration sets:
+// its value is the parent's, held by the text group already, shared or
+// copied. The font size still follows a change of the family's
+// monospace (monospaced), and color notes it is inherited.
+func (x *ctx) unsetInherited(name string) {
+	switch name {
+	case propFontSize:
+		x.monospaced()
+	case "color":
+		x.c.ColorInherited = true
+	}
+}
+
+// ownVars works out the custom properties decls set on the element over
+// the inherited ones, into a map of the element's own, kept for the
+// elements alike (keepVars).
+func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
+	perNodeBefore := x.perNode
+	x.raw = map[string]*Declaration{}
+	for _, d := range decls {
+		x.raw[d.Name] = d
+	}
+	x.vars = map[string][]Component{}
+	x.resolving = map[string]bool{}
+	x.stack = x.stack[:0]
+	x.unitCycles(casc)
+	vars := make(map[string]string, len(x.inherited)+len(decls))
+	for k, v := range x.inherited {
+		vars[k] = v
+	}
+	taint := maps.Clone(x.c.Tainted)
+	for name, d := range x.raw {
+		v, ok := x.lookup(name)
+		if !ok {
+			delete(vars, name)
+			taint = withTaint(taint, name, false)
+			continue
+		}
+		vars[name] = customText(d, v)
+		taint = withTaint(taint, name, anyTainted(v))
+	}
+	x.c.Vars, x.c.Tainted = vars, taint
+	x.keepVars(decls, perNodeBefore, vars, taint)
+}
+
+// customText is the text of v, the computed value of the custom property
+// d declares: when v is d's value as written (no var() to substitute, no
+// registration), the text is worked out once and kept on d, which every
+// element matched by the rule reads.
+func customText(d *Declaration, v []Component) string {
+	asWritten := len(v) > 0 && len(d.Value) == len(v) && &v[0] == &d.Value[0]
+	if !asWritten {
+		return join(v)
+	}
+	if !d.texted {
+		d.text, d.texted = join(v), true
+	}
+	return d.text
+}
+
 // valueOf is the value d gives the longhand name, its var()s substituted;
 // false when they leave none.
 func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
@@ -1435,22 +1633,13 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case d.longhands != nil:
 		return d.longhands[key], true
 	case d.Name != key:
-		long, done := x.expanded[d]
-		if !done {
-			if sub, subOK := x.substituteKeyed(d); subOK && !urlTainted(sub, false) {
-				long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
-			}
-			if x.expanded == nil {
-				x.expanded = map[*Declaration]map[string][]Component{}
-			}
-			x.expanded[d] = long
-		}
+		long := x.expandedOf(d)
 		return long[key], long != nil
 	case d.vals != nil:
 		return d.vals, true
 	default:
 		x.inContent = name == kwContent
-		v, ok := x.substituteKeyed(d)
+		v, ok, _ := x.substituted(d)
 		x.inContent = false
 		if urlTainted(v, false) {
 			return nil, false
@@ -1617,14 +1806,34 @@ func (x *ctx) finish(root bool) {
 	x.display(root)
 	x.transitions()
 	x.animations()
-	c.Font.Features = shapingFeatures(c.Text)
 	c.FollowColor(c.Color)
-	c.TextShadows = followColor(c.TextShadows, c.Color)
-	c.Decorations = x.decorations()
-	c.Strictness = x.strictness()
+	x.finishText()
 	c.Shadows = followColor(c.Shadows, c.Color)
 	c.Filters = followFilterColor(c.Filters, c.Color)
 	c.BackdropFilters = followFilterColor(c.BackdropFilters, c.Color)
+}
+
+// finishText works out what follows from the text group, once the
+// colours followed currentColor (the decorations carry text-decoration's,
+// which follows the text fill): on a shared one, the parent's values
+// hold, but for the decorations and the strictness, which read the
+// element's box and language, and are worked out and written only where
+// they differ.
+func (x *ctx) finishText() {
+	c := x.c
+	decorations := x.decorations()
+	strictness := x.strictness()
+	if c.SharesText() {
+		if style.SameDecorations(decorations, c.Decorations) && strictness == c.Strictness {
+			return
+		}
+		c.OwnText()
+		c.Decorations, c.Strictness = decorations, strictness
+		return
+	}
+	c.Font.Features = shapingFeatures(c.Text)
+	c.TextShadows = followColor(c.TextShadows, c.Color)
+	c.Decorations, c.Strictness = decorations, strictness
 	if c.AccentAuto {
 		c.AccentColor = c.Color
 	}
@@ -1704,15 +1913,16 @@ func (x *ctx) webkitBox() {
 		}
 		c.FlowRoot = true
 	default:
-		c.Direction = style.Row
+		f := c.OwnFlex()
+		f.Direction = style.Row
 		if c.BoxVertical {
-			c.Direction = style.Column
+			f.Direction = style.Column
 		}
 		if c.BoxReverse {
-			c.Direction++
+			f.Direction++
 		}
-		c.Wrap = style.NoWrap
-		c.JustifyContent, c.AlignItems = c.BoxPack, c.BoxAlign
+		f.Wrap = style.NoWrap
+		f.JustifyContent, f.AlignItems = c.BoxPack, c.BoxAlign
 	}
 }
 
@@ -2049,6 +2259,7 @@ func (x *ctx) units(d *Dim) *Units {
 	}
 	if x.env != nil && d.rel&viewportUnits != 0 {
 		x.env.readViewport(x.node)
+		x.perNode = true
 	}
 	for i := range relUnits {
 		if d.rel&(1<<i) != 0 {
@@ -2064,6 +2275,7 @@ func (x *ctx) units(d *Dim) *Units {
 // the root's, a viewport unit in the viewport.
 func (x *ctx) unit(u relUnit) float32 {
 	if u >= unitCqw {
+		x.perNode = true
 		return x.env.containerUnit(x.node, x.self, u) / 100
 	}
 	if u >= unitVw {
@@ -2490,26 +2702,27 @@ var props = func() map[string]prop {
 			},
 		},
 
-		"flex-direction": keyword(func(c *style.Computed) *style.FlexDirection { return &c.Direction },
+		"flex-direction": keyword(func(c *style.Computed) *style.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]style.FlexDirection{"row": style.Row, "row-reverse": style.RowReverse,
 				"column": style.Column, "column-reverse": style.ColumnReverse}),
-		propFlexWrap: field(func(c *style.Computed) *style.FlexWrap { return &c.Wrap }, flexWrapOf, flips[style.FlexWrap]()),
-		propFlexLineCount: field(func(c *style.Computed) *int { return &c.LineCount },
+		propFlexWrap: field(
+			func(c *style.Computed) *style.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[style.FlexWrap]()),
+		propFlexLineCount: field(func(c *style.Computed) *int { return &c.OwnFlex().LineCount },
 			lineCountOf, integers(1)),
-		"flex-grow": field(func(c *style.Computed) *float32 { return &c.Grow },
+		"flex-grow": field(func(c *style.Computed) *float32 { return &c.OwnFlex().Grow },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-shrink": field(func(c *style.Computed) *float32 { return &c.Shrink },
+		"flex-shrink": field(func(c *style.Computed) *float32 { return &c.OwnFlex().Shrink },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-basis":      sizeProp(func(c *style.Computed) *style.Length { return &c.Basis }),
-		"row-gap":         lengthField(func(c *style.Computed) *style.Length { return &c.Gap.Height }, sizeLength),
-		"column-gap":      lengthField(func(c *style.Computed) *style.Length { return &c.Gap.Width }, sizeLength),
-		"align-items":     selfAlignField(func(c *style.Computed) *style.Align { return &c.AlignItems }),
-		"align-self":      selfAlignField(func(c *style.Computed) *style.Align { return &c.AlignSelf }),
-		"align-content":   alignField(func(c *style.Computed) *style.Align { return &c.AlignContent }),
-		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.JustifyContent }),
-		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifyItems }),
-		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.JustifySelf }),
-		propOrder: field(func(c *style.Computed) *int { return &c.Order },
+		"flex-basis":      sizeProp(func(c *style.Computed) *style.Length { return &c.OwnFlex().Basis }),
+		"row-gap":         lengthField(func(c *style.Computed) *style.Length { return &c.OwnFlex().Gap.Height }, sizeLength),
+		"column-gap":      lengthField(func(c *style.Computed) *style.Length { return &c.OwnFlex().Gap.Width }, sizeLength),
+		"align-items":     selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignItems }),
+		"align-self":      selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignSelf }),
+		"align-content":   alignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignContent }),
+		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifyContent }),
+		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifyItems }),
+		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifySelf }),
+		propOrder: field(func(c *style.Computed) *int { return &c.OwnFlex().Order },
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
 		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
@@ -2592,25 +2805,25 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
-			return &c.Columns, &c.Subgrid.Width
+			return &c.OwnGrid().Columns, &c.OwnGrid().Subgrid.Width
 		}),
 		"grid-template-rows": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
-			return &c.Rows, &c.Subgrid.Height
+			return &c.OwnGrid().Rows, &c.OwnGrid().Subgrid.Height
 		}),
-		"grid-template-areas": field(func(c *style.Computed) *[]style.GridArea { return &c.Areas },
+		"grid-template-areas": field(func(c *style.Computed) *[]style.GridArea { return &c.OwnGrid().Areas },
 			templateAreas, flips[[]style.GridArea]()),
-		"grid-auto-columns": field(func(c *style.Computed) *[]style.Track { return &c.AutoColumns },
+		"grid-auto-columns": field(func(c *style.Computed) *[]style.Track { return &c.OwnGrid().AutoColumns },
 			(*ctx).autoTracks, flips[[]style.Track]()),
-		"grid-auto-rows": field(func(c *style.Computed) *[]style.Track { return &c.AutoRows },
+		"grid-auto-rows": field(func(c *style.Computed) *[]style.Track { return &c.OwnGrid().AutoRows },
 			(*ctx).autoTracks, flips[[]style.Track]()),
-		"grid-lanes-direction": field(func(c *style.Computed) *style.LanesDirection { return &c.Lanes },
+		"grid-lanes-direction": field(func(c *style.Computed) *style.LanesDirection { return &c.OwnGrid().Lanes },
 			lanesDirectionOf, flips[style.LanesDirection]()),
-		"grid-lanes-pack": field(func(c *style.Computed) *bool { return &c.LanesDense },
+		"grid-lanes-pack": field(func(c *style.Computed) *bool { return &c.OwnGrid().LanesDense },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
-		"fit-tolerance": field(func(c *style.Computed) *style.FitTolerance { return &c.FitTolerance },
+		"fit-tolerance": field(func(c *style.Computed) *style.FitTolerance { return &c.OwnGrid().FitTolerance },
 			fitToleranceOf, tolerances),
 		"grid-auto-flow": field(
-			func(c *style.Computed) *style.GridFlow { return &c.Flow },
+			func(c *style.Computed) *style.GridFlow { return &c.OwnGrid().Flow },
 			func(_ *ctx, v []Component) style.GridFlow {
 				column, dense := false, false
 				for _, c := range v {
@@ -2628,13 +2841,13 @@ var props = func() map[string]prop {
 				return style.FlowRow
 			}, flips[style.GridFlow](),
 		),
-		"grid-column-start": field(func(c *style.Computed) *style.GridLine { return &c.Column[0] },
+		"grid-column-start": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Column[0] },
 			gridLine, flips[style.GridLine]()),
-		"grid-column-end": field(func(c *style.Computed) *style.GridLine { return &c.Column[1] },
+		"grid-column-end": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Column[1] },
 			gridLine, flips[style.GridLine]()),
-		"grid-row-start": field(func(c *style.Computed) *style.GridLine { return &c.Row[0] },
+		"grid-row-start": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Row[0] },
 			gridLine, flips[style.GridLine]()),
-		"grid-row-end": field(func(c *style.Computed) *style.GridLine { return &c.Row[1] },
+		"grid-row-end": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Row[1] },
 			gridLine, flips[style.GridLine]()),
 
 		"font-family": field(
@@ -2896,51 +3109,53 @@ var props = func() map[string]prop {
 				"border-box": style.InitialBox, "padding-box": style.UnderPadding, "content-box": style.UnderContent,
 				"text": style.UnderText,
 			}), flips[[]style.BackgroundBox]()),
-		"mask-image": layered(func(c *style.Computed) *[]style.Image { return &c.MaskImages },
+		"mask-image": layered(func(c *style.Computed) *[]style.Image { return &c.OwnRare().MaskImages },
 			backgroundImage, flips[[]style.Image]()),
-		"mask-size": layered(func(c *style.Computed) *[]style.BackgroundSize { return &c.MaskSizes },
+		"mask-size": layered(func(c *style.Computed) *[]style.BackgroundSize { return &c.OwnRare().MaskSizes },
 			(*ctx).backgroundSize, repeatable(backgroundSizes, style.BackgroundSize{})),
-		"mask-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.MaskRepeats },
+		"mask-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
 			tiling, flips[[]style.BackgroundRepeat]()),
-		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsX },
+		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.OwnRare().MaskPositionsX },
 			func(x *ctx, v []Component) style.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{X: at, FromRight: end}
 			}, repeatable(positions, xStart)),
-		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.MaskPositionsY },
+		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.OwnRare().MaskPositionsY },
 			func(x *ctx, v []Component) style.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return style.BackgroundPosition{Y: at, FromBottom: end}
 			}, repeatable(positions, yStart)),
-		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskOrigins },
+		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.OwnRare().MaskOrigins },
 			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
-		"mask-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.MaskClips },
+		"mask-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.OwnRare().MaskClips },
 			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
-		"mask-mode": layered(func(c *style.Computed) *[]style.MaskMode { return &c.MaskModes },
+		"mask-mode": layered(func(c *style.Computed) *[]style.MaskMode { return &c.OwnRare().MaskModes },
 			wordOf(map[string]style.MaskMode{
 				"match-source": style.MaskMatchSource, "alpha": style.MaskAlpha, "luminance": style.MaskLuminance,
 			}), flips[[]style.MaskMode]()),
-		"mask-composite": layered(func(c *style.Computed) *[]style.MaskComposite { return &c.MaskComposites },
+		"mask-composite": layered(func(c *style.Computed) *[]style.MaskComposite { return &c.OwnRare().MaskComposites },
 			wordOf(maskComposites), flips[[]style.MaskComposite]()),
-		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.ClipPath }, clipPath,
+		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
 			clipPaths).painted(),
-		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.BorderShape }, borderShapeOf,
+		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.OwnRare().BorderShape }, borderShapeOf,
 			borderShapes),
-		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.ShapeOutside }, shapeOutside,
+		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.OwnRare().ShapeOutside }, shapeOutside,
 			clipPaths),
-		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.ShapeMargin }, sizeLength),
-		"offset-path": field(func(c *style.Computed) *style.OffsetPath { return &c.OffsetPath }, offsetPath,
+		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.OwnRare().ShapeMargin }, sizeLength),
+		"offset-path": field(func(c *style.Computed) *style.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
 			offsetPaths),
-		"offset-distance": lengthField(func(c *style.Computed) *style.Length { return &c.OffsetDistance }, anyLength),
-		"offset-position": field(func(c *style.Computed) *style.OffsetPlace { return &c.OffsetPosition },
+		"offset-distance": lengthField(
+			func(c *style.Computed) *style.Length { return &c.OwnRare().OffsetDistance }, anyLength),
+		"offset-position": field(func(c *style.Computed) *style.OffsetPlace { return &c.OwnRare().OffsetPosition },
 			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *style.Computed) *style.OffsetPlace { return &c.OffsetAnchor }, offsetPlace,
+		"offset-anchor": field(func(c *style.Computed) *style.OffsetPlace { return &c.OwnRare().OffsetAnchor }, offsetPlace,
 			offsetPlaces),
-		"offset-rotate": field(func(c *style.Computed) *style.OffsetRotation { return &c.OffsetRotate },
+		"offset-rotate": field(func(c *style.Computed) *style.OffsetRotation { return &c.OwnRare().OffsetRotate },
 			offsetRotate, offsetRotations),
-		"shape-image-threshold": field(func(c *style.Computed) *float32 { return &c.ShapeImageThreshold },
+		"shape-image-threshold": field(func(c *style.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
 			shapeImageThreshold, numbers(0, 1)),
-		"clip":        field(func(c *style.Computed) *style.ClipRect { return &c.Clip }, clipRect, clipRects).painted(),
+		"clip": field(
+			func(c *style.Computed) *style.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
 		"text-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.TextShadows }, (*ctx).shadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
@@ -2985,48 +3200,54 @@ var props = func() map[string]prop {
 
 		"object-position": field(func(c *style.Computed) *style.BackgroundPosition { return &c.ObjectPosition },
 			(*ctx).position, positions),
-		"object-view-box": field(func(c *style.Computed) *style.ObjectViewBox { return &c.ObjectViewBox }, objectViewBox,
+		"object-view-box": field(
+			func(c *style.Computed) *style.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
 			viewBoxes),
 		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
 			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
 				"none": style.FitNone, "scale-down": style.FitScaleDown}),
 		"border-image-source": borderImageSource(),
-		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.BorderImage }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.BorderImage.Slice }, imageSlicesOf, imageSlices,
+		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.OwnRare().BorderImage }, field(
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
+			imageSlicesOf, imageSlices,
 		)),
 		"border-image-width": field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageWidth },
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			(*ctx).imageWidthsOf, imageWidths,
 		),
 		"border-image-repeat": field(
-			func(c *style.Computed) *[2]style.ImageRepeat { return &c.BorderImageRepeat },
+			func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat](),
 		),
-		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.MaskBoxImage.Image.Source },
+		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
-		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBoxImage.Image }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBoxImage.Image.Slice }, imageSlicesOf,
+		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBoxImage.Image }, field(
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().MaskBoxImage.Image.Slice },
+			imageSlicesOf,
 			imageSlices,
 		)),
-		propMaskBoxWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBoxImage.Width },
+		propMaskBoxWidth: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBoxImage.Width },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxOutset: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBoxImage.Outset },
+		propMaskBoxOutset: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBoxImage.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBoxImage.Repeat },
+		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().MaskBoxImage.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }),
-		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.MaskBorder.Image }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.MaskBorder.Image.Slice }, imageSlicesOf,
+		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBorder.Image }),
+		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBorder.Image }, field(
+			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().MaskBorder.Image.Slice }, imageSlicesOf,
 			imageSlices,
 		)),
-		propMaskBorderWidth: field(func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Width },
+		propMaskBorderWidth: field(
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBorderOutset: field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.MaskBorder.Outset },
+			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.MaskBorder.Repeat },
+		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().MaskBorder.Repeat },
 			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.MaskBorderLuminance },
+		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.Shadows },
 			(*ctx).shadows, shadows).painted(),
@@ -3110,7 +3331,7 @@ var props = func() map[string]prop {
 			func(c *style.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
 	m[propBorderImageOutset] = field(
-		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.BorderImageOutset },
+		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().BorderImageOutset },
 		(*ctx).imageWidthsOf, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
@@ -3616,15 +3837,16 @@ func (x *ctx) monospace(f *style.Font) bool {
 // Chrome's FontBuilder does, but where it is absolute: a keyword's is
 // that of its table.
 func (x *ctx) monospaced() {
-	f := &x.c.Font
 	parent := x.parent.Font
 	if x.root {
 		parent = x.env.initialStyle().Font
 	}
-	mono := x.monospace(f)
-	if f.Absolute || mono == x.monospace(&parent) {
+	mono := x.monospace(&x.c.Font)
+	if x.c.Font.Absolute || mono == x.monospace(&parent) {
 		return
 	}
+	x.c.OwnText()
+	f := &x.c.Font
 	switch {
 	case f.Keyword > 0:
 		f.Size = x.keywordSize(f.Keyword, mono)
@@ -4088,14 +4310,18 @@ func (r *restyler) anchor(n *dom.Node) {
 		return
 	}
 	tree := data.Dirty&dom.DirtyTree != 0
+	turn := turning{moved: movedStates(n)}
+	if tree {
+		turn.changed = data.Changed
+	}
 	if tree && slices.Contains(data.Changed, dom.Children) {
-		r.flagAround(n, true)
+		r.flagAround(n, turning{kids: true})
 	}
-	if movedStates(n)&r.hasStates != 0 || tree && slices.ContainsFunc(data.Changed, r.readInHas) {
-		r.flagAround(n, false)
+	if turn.moved&r.hasStates != 0 || slices.ContainsFunc(turn.changed, r.readInHas) {
+		r.flagAround(n, turn)
 	}
-	if movedStates(n)&r.hasAwayStates != 0 || tree && slices.ContainsFunc(data.Changed, r.readAwayInHas) {
-		r.flagUnder(n)
+	if turn.moved&r.hasAwayStates != 0 || slices.ContainsFunc(turn.changed, r.readAwayInHas) {
+		r.flagUnder(n, turn)
 	}
 	if data.Dirty&dom.DirtyDescendant == 0 {
 		return
@@ -4109,27 +4335,27 @@ func (r *restyler) anchor(n *dom.Node) {
 
 // flagAround flags for their :has() the ancestors of e, and when some
 // :has() reads after its element, the elements before e and before each
-// ancestor; when e's children changed (kids), e itself too, and its
-// children.
-func (r *restyler) flagAround(e *dom.Node, kids bool) {
-	if kids {
-		r.flag(e, false)
+// ancestor, for what changed on e (turn); when e's children changed, e
+// itself too, and its children.
+func (r *restyler) flagAround(e *dom.Node, turn turning) {
+	if turn.kids {
+		r.flag(e, false, turn)
 		if r.hasBeside {
 			for _, c := range e.Children() {
 				if !c.IsText() {
-					r.flag(c, true)
+					r.flag(c, true, turn)
 				}
 			}
 		}
 	}
 	for x := e; x != nil; x = x.Parent() {
 		if x != e {
-			r.flag(x, false)
+			r.flag(x, false, turn)
 		}
 		if r.hasBeside {
 			for _, b := range elementsBefore(x) {
 				if !b.IsText() {
-					r.flag(b, true)
+					r.flag(b, true, turn)
 				}
 			}
 		}
@@ -4137,9 +4363,9 @@ func (r *restyler) flagAround(e *dom.Node, kids bool) {
 }
 
 // flag has a restyled for its :has() when a has what one reading below
-// it (beside unset), or after it, is on, in a rule no @media rule has
-// off.
-func (r *restyler) flag(a *dom.Node, beside bool) {
+// it (beside unset), or after it, is on, that what changed (turn) can
+// turn, in a rule no @media rule has off.
+func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
 	for si, s := range r.sheets {
 		var off []bool
 		if r.m.off != nil {
@@ -4148,7 +4374,7 @@ func (r *restyler) flag(a *dom.Node, beside bool) {
 		x := s.indexed()
 		for i := range x.has {
 			h := &x.has[i]
-			if h.beside == beside && (off == nil || !off[h.rule]) && h.names(a) {
+			if h.beside == beside && (off == nil || !off[h.rule]) && h.turnedBy(turn) && h.names(a) {
 				dom.Invalidate(a, ":has")
 				return
 			}
@@ -4158,8 +4384,8 @@ func (r *restyler) flag(a *dom.Node, beside bool) {
 
 // flagUnder flags for their :has() the elements under e's parent, the
 // elements after e and theirs included, where an :is() in a :has() reads
-// what changed on e above or before them.
-func (r *restyler) flagUnder(e *dom.Node) {
+// what changed on e (turn) above or before them.
+func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 	top := e
 	if p := e.Parent(); p != nil {
 		top = p
@@ -4168,9 +4394,9 @@ func (r *restyler) flagUnder(e *dom.Node) {
 		if a.IsText() || dom.Data(a).Style == nil {
 			return false
 		}
-		r.flag(a, false)
+		r.flag(a, false, turn)
 		if r.hasBeside {
-			r.flag(a, true)
+			r.flag(a, true, turn)
 		}
 		return true
 	})

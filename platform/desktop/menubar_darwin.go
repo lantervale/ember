@@ -13,19 +13,69 @@ package desktop
 static long emberChosenTags[64];
 static int emberChosenCount;
 
+extern void emberWakeLoop(void);
+extern void emberTraceKey(char *line);
+
+// emberTracef traces a line of the key's way, under EMBER_TRACE_KEYS.
+static void emberTracef(NSString *line) {
+	emberTraceKey((char *)[line UTF8String]);
+}
+
+// emberWatchKeys traces every keyDown AppKit dispatches, before the menu
+// or GLFW sees it.
+static void emberWatchKeys(void) {
+	@autoreleasepool {
+		NSEventMask mask = NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged;
+		[NSEvent addLocalMonitorForEventsMatchingMask:mask
+			handler:^NSEvent *(NSEvent *e) {
+				NSString *kind = @"flags";
+				NSString *chars = @"";
+				if (e.type == NSEventTypeKeyDown) {
+					kind = @"keyDown";
+				} else if (e.type == NSEventTypeKeyUp) {
+					kind = @"keyUp";
+				}
+				if (e.type != NSEventTypeFlagsChanged) {
+					chars = e.charactersIgnoringModifiers;
+				}
+				NSString *line = [NSString stringWithFormat:@"appkit: %@ keyCode %d chars %@ modifiers %#lx",
+					kind,
+					e.keyCode,
+					chars,
+					(unsigned long)e.modifierFlags];
+				emberTracef(line);
+				return e;
+			}];
+	}
+}
+
 @interface EmberMenuTarget : NSObject
 - (void)emberChosen:(NSMenuItem *)sender;
 @end
 
 @implementation EmberMenuTarget
 - (void)emberChosen:(NSMenuItem *)sender {
+	emberTracef([NSString stringWithFormat:@"menu: item %@ chosen (tag %ld)", [sender title], (long)[sender tag]]);
 	if (emberChosenCount < 64) {
 		emberChosenTags[emberChosenCount++] = [sender tag];
 	}
+	emberWakeLoop();
 }
 @end
 
 static EmberMenuTarget *emberTarget;
+
+// emberFeignChosen chooses the item of tag as AppKit does, for a test.
+static void emberFeignChosen(long tag) {
+	@autoreleasepool {
+		EmberMenuTarget *target = [[EmberMenuTarget alloc] init];
+		NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
+		[it setTag:tag];
+		[target emberChosen:it];
+		[it release];
+		[target release];
+	}
+}
 
 static void *emberMenuNew(const char *title) {
 	@autoreleasepool {
@@ -122,6 +172,8 @@ import (
 	"github.com/go-gl/glfw/v3.3/glfw"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/platform/menu"
@@ -152,7 +204,17 @@ func menusBeforeInit() {
 // icon in the Dock.
 func menusAfterInit() {
 	C.emberRegularApp()
+	if keytrace.On() {
+		C.emberWatchKeys()
+	}
 }
+
+// feignChosen chooses the item of tag as AppKit does when its key
+// equivalent is pressed or it is clicked.
+func feignChosen(tag int) { C.emberFeignChosen(C.long(tag)) }
+
+// takeChosenTag is the first tag chosen and not taken yet, -1 for none.
+func takeChosenTag() int { return int(C.emberTakeChosen()) }
 
 // showMenus shows the menus of the window in front, else the primary's,
 // in the menu bar, building it again when they changed, then runs what
@@ -169,8 +231,9 @@ func (d *driver) showMenus() {
 	if !bar.built || program != bar.shown || program != nil && program.Version() != bar.version {
 		bar.build(program)
 	}
-	for tag := C.emberTakeChosen(); tag >= 0; tag = C.emberTakeChosen() {
-		bar.choose(int(tag), front)
+	for tag := takeChosenTag(); tag >= 0; tag = takeChosenTag() {
+		keytrace.Printf("loop: takes menu tag %d", tag)
+		bar.choose(tag, front)
 	}
 }
 
@@ -282,11 +345,17 @@ var modifierKeys = []struct {
 }
 
 // press presses chord into in and lets it go, as the keys typed would: the
-// input shows the press one frame and the release the next.
+// input shows the press one frame and the release the next. A modifier
+// the hand already holds, as it does for a key equivalent, is left to the
+// hand: pressed again it would be let go at once, and the key would show
+// without it. It is read raw: a focused text field holding the keyboard
+// hides it from Down, not from the hand.
 func press(in *input.State, chord menu.Chord) {
+	keytrace.Printf("menu: presses %s mods %#x into the input", chord.Key, int(chord.Mods))
+	feed := inputfeed.Of(in)
 	var held []input.Key
 	for _, m := range modifierKeys {
-		if chord.Mods&m.mod != 0 {
+		if chord.Mods&m.mod != 0 && !feed.RawDown(int(m.key)) {
 			held = append(held, m.key)
 		}
 	}

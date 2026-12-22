@@ -206,6 +206,7 @@ type Window struct {
 	closing     bool
 	titleBar    TitleBarArea
 	dialogs     []*FileDialog
+	popUps      []*PopUp
 	// pointerLocked is whether the window holds the pointer, pointerLost
 	// whether the system took it back since the World last asked.
 	pointerLocked, pointerLost bool

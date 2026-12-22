@@ -62,7 +62,8 @@
 //	                        window waits for its display: a hidden run that
 //	                        does not set it never waits, frames as fast as
 //	                        they come
-//	EMBER_FRAMES=n          quit after n frames
+//	EMBER_FRAMES=n          quit after n frames, drawing every frame to reach
+//	                        them, in a window on demand too
 //	EMBER_CRASH_DIR=dir     the folder crash.log and errors.log go under, in
 //	                        place of the user's config folder, when the game
 //	                        gave no CrashLog: a test's or a capture's own
@@ -75,6 +76,9 @@
 //	EMBER_TRACE_INPUT=1     print every key event the windows receive
 //	EMBER_TRACE_WAKES=1     print what asked for each frame of a window
 //	                        drawing on demand: an event, a request, input
+//	EMBER_TRACE_KEYS=1      print each stage a key goes through, to the
+//	                        millisecond: AppKit, the menu, GLFW, the loop,
+//	                        the focused field and its editing action
 //
 // A capture or a hidden run reads no real keyboard, mouse, trackpad or
 // controller, and rumbles none: only its scripts play, so it gives the
@@ -97,6 +101,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/wgpu"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -225,6 +230,9 @@ type native struct {
 	// scripted is set in a capture or a hidden run, where the cursor is
 	// the script's.
 	scripted bool
+	// popUps are the menus the window asked to pop up, shown between
+	// frames.
+	popUps []*platform.PopUp
 	// pixels is the driver's: pixels per point a hidden run draws at.
 	pixels float32
 	// surface is what the window shows through WebGPU, frame this frame's
@@ -429,9 +437,11 @@ type driver struct {
 	// (EMBER_HIDDEN_FPS), 0 for none.
 	pace float32
 	// scripted is set for a capture or a hidden run, which reads no real
-	// input device; capturing for a capture, which draws every frame.
+	// input device; capturing for a capture, which draws every frame, and
+	// counting for a run that quits after EMBER_FRAMES, which does too.
 	scripted  bool
 	capturing bool
+	counting  bool
 	windows   world.Group[platform.Windowed]
 	// preferences are the World's, kept as the system's as last read;
 	// focused is whether one of the program's windows had the focus then.
@@ -704,6 +714,24 @@ func (d *driver) drawFrame(set runSettings, frame int) bool {
 	return final
 }
 
+// betweenFrames does what the system asked between two frames: a close
+// asked for, the menu bar shown and what was chosen in it, and the menus
+// a window asked to pop up.
+func (d *driver) betweenFrames() {
+	d.closeRequested()
+	d.showMenus()
+	d.showPopUps()
+}
+
+// applySettings keeps what the run's settings ask of the loop: a capture
+// and a run counting its frames draw every frame, whether its windows draw
+// on demand or not, so their scripts play and their count is reached on a
+// page that never moves.
+func (d *driver) applySettings(set runSettings) {
+	d.capturing = set.capturePath != ""
+	d.counting = set.maxFrames > 0
+}
+
 func (d *driver) run() error {
 	if err := initGLFW(); err != nil {
 		return fmt.Errorf("desktop: init glfw: %w", err)
@@ -717,7 +745,7 @@ func (d *driver) run() error {
 	}
 	set := readRunSettings()
 	d.live = !d.hidden && set.capturePath == ""
-	d.capturing = set.capturePath != ""
+	d.applySettings(set)
 	d.gifFPS = max(1, 60/set.gifEvery)
 	played, err := readScripts()
 	if err != nil {
@@ -733,11 +761,11 @@ func (d *driver) run() error {
 		begun := time.Now()
 		d.runBetween()
 		d.poll()
-		d.closeRequested()
-		d.showMenus()
+		d.betweenFrames()
 		if d.world.ShouldQuit() {
 			break
 		}
+		keytrace.Printf("loop: frame %d begins", frame)
 		d.framing = true
 		d.syncSystem()
 		in := d.input()
@@ -778,7 +806,9 @@ func (d *driver) poll() {
 	if d.onDemand() {
 		d.sleeping(true)
 		wait, forever := d.wanted(time.Now())
+		keytrace.Printf("loop: sleeps (wait %s, forever %t)", wait, forever)
 		d.sleep(wait, forever)
+		keytrace.Printf("loop: woke")
 		d.sleeping(false)
 		d.holdPace()
 		return
@@ -1097,7 +1127,8 @@ func (d *driver) create(e platform.Windowed) (*native, error) {
 func (d *driver) listen(h *glfw.Window, win *platform.Window) {
 	in := win.Input()
 	trace := os.Getenv("EMBER_TRACE_INPUT") != ""
-	h.SetKeyCallback(func(_ *glfw.Window, k glfw.Key, scancode int, action glfw.Action, _ glfw.ModifierKey) {
+	h.SetKeyCallback(func(_ *glfw.Window, k glfw.Key, scancode int, action glfw.Action, mods glfw.ModifierKey) {
+		keytrace.Printf("glfw: key %s action %d mods %#x", input.Key(k), action, int(mods))
 		if trace {
 			fmt.Fprintf(
 				os.Stderr,
