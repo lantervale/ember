@@ -1,12 +1,14 @@
 package paint //nolint:testpackage // white-box: builds box trees by hand and reads the painter's own state
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/lantervale/ember/color"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/textedit"
+	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -430,15 +432,15 @@ func TestALiveSetKeepsWhatTimeMoves(t *testing.T) {
 	m.Layout = line{1}
 	find := Controls(func(*dom.Node) any { return m })
 	var live LiveSet
-	paintOne(quiet, find, Live(&live, false))
+	paintOne(quiet, find, Live(&live))
 	assert.False(t, live.Any(), "an unfocused field")
 	quiet.Node.SetState(dom.Focus, true)
-	paintOne(quiet, find, Time(0.7), Live(&live, false))
+	paintOne(quiet, find, Time(0.7), Live(&live))
 	assert.True(t, live.Any(), "a focused field's caret blinks, even while it is off")
 
-	paintOne(ctl(dom.Progress, 200, 10), Time(0.3), Live(&live, false))
+	paintOne(ctl(dom.Progress, 200, 10), Time(0.3), Live(&live))
 	assert.True(t, live.Any(), "an indeterminate progress slides")
-	paintOne(ctl(dom.Progress, 200, 10, "value", "1"), Time(0.3), Live(&live, false))
+	paintOne(ctl(dom.Progress, 200, 10, "value", "1"), Time(0.3), Live(&live))
 	assert.False(t, live.Any(), "a known one doesn't")
 }
 
@@ -457,42 +459,72 @@ func focusedField() (*box.Box, Option) {
 	})
 }
 
-func TestApartLivePartsDrawOverTheRestAsTheyWouldInPlace(t *testing.T) {
+func TestACaretIsAChunkOfTheFrameDrawnAgainInItsGap(t *testing.T) {
 	field, find := focusedField()
-	whole := paintOne(field, find, Time(0))
+	c, list := onCanvas(t)
+	from := c.Mark()
+	Paint(c, tree(el(0, 0, 400, 300, nil, field)), find, Time(0))
+	whole := slices.Clone(list().Unindexed())
 
+	c.Truncate(from)
 	var live LiveSet
-	r := newRecorder()
-	Paint(r, tree(el(0, 0, 400, 300, nil, field)), find, Time(0), Live(&live, true))
-	assert.Len(t, r.of("rect"), len(whole.of("rect"))-1, "the caret left out")
+	Paint(c, tree(el(0, 0, 400, 300, nil, field)), find, Time(0), Live(&live))
 	require.True(t, live.Any())
-	assert.False(t, live.Covered())
-	PaintLive(r, &live, 0, find)
-	assert.Equal(t, whole.of("rect"), r.of("rect"), "then drawn on top: the same caret, clipped the same")
+	require.True(t, live.Kept())
+	require.Len(t, live.Gaps(), 1, "the caret")
+	var r twod.Recording
+	require.True(t, c.KeepAround(from, live.Gaps(), &r))
+
+	c.Truncate(from)
+	require.True(t, c.ReplayAround(&r, func(i int) { FillGap(c, &live, i, 0, find) }))
+	assert.Equal(t, whole, list().Flat().Unindexed(), "the frame round it by reference, the caret again: a whole paint")
 }
 
-func TestALiveSetSaysWhenSomethingPaintedLaterCoversAPart(t *testing.T) {
+func TestAPartInAPictureMakesTheContextHoldingItAChunk(t *testing.T) {
 	field, find := focusedField()
-	field.Style.OutlineWidth, field.Style.OutlineStyle, field.Style.OutlineColor = 2, style.BorderSolid, red
+	faded := el(0, 0, 200, 100, func(s *style.Computed) {
+		s.Filters = []style.Filter{{Kind: style.Grayscale, Amount: 1}}
+		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 1
+	}, field)
+	faded.Node = dom.NewElement(dom.Div)
+	beside := el(0, 150, 200, 100, func(s *style.Computed) {
+		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 2
+	}, ctl(dom.Progress, 200, 10))
+	beside.Node = dom.NewElement(dom.Div)
+	c, _ := onCanvas(t)
 	var live LiveSet
-	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, field)), find, Live(&live, true))
-	assert.False(t, live.Covered(), "the field's own outline rings it")
+	Paint(c, tree(el(0, 0, 400, 300, nil, faded, beside)), find, Time(0.3), Live(&live))
 
-	over := el(50, 15, 80, 40, func(s *style.Computed) { s.Background, s.Position, s.ZAuto = blue, style.Absolute, true })
-	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, field, over)), find, Live(&live, true))
-	assert.True(t, live.Covered(), "a popover over it")
+	require.Len(t, live.Gaps(), 2, "the faded context whole, then the slide")
+	assert.True(t, live.Apart(faded.Node), "the context holding the caret in its picture")
+	assert.False(t, live.Apart(beside.Node), "not the one round the slide, a chunk of its own")
+}
 
-	beside := el(80, 12, 25, 16, func(s *style.Computed) {
-		s.Background, s.Position, s.ZAuto = blue, style.Absolute, true
-	})
-	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, field, beside)), find, Live(&live, true))
-	assert.False(t, live.Covered(), "a button inside the field, right of the caret at 50: not over its ink")
+func TestAChunkInAMovingContextIsDrawnAgainWithIt(t *testing.T) {
+	field, find := focusedField()
+	moving := el(0, 0, 200, 100, func(s *style.Computed) {
+		s.Position, s.ZAuto, s.ZIndex = style.Relative, false, 1
+	}, field)
+	moving.Node = dom.NewElement(dom.Div)
+	c, list := onCanvas(t)
+	var live LiveSet
+	frame := Frame{Live: &live, Moving: func(n *dom.Node) bool { return n == moving.Node }}
+	Paint(c, tree(el(0, 0, 400, 300, nil, moving)), find, Each(&frame))
 
-	away := el(200, 200, 80, 40, func(s *style.Computed) {
-		s.Background, s.Position, s.ZAuto = blue, style.Absolute, true
-	})
-	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, field, away)), find, Live(&live, true))
-	assert.False(t, live.Covered(), "one elsewhere")
+	require.Len(t, live.Gaps(), 1, "the moving context, the caret's chunk inside it")
+	assert.True(t, live.Apart(moving.Node))
+	assert.True(t, live.Timed())
+	before := len(list().Vertices)
+	FillGap(c, &live, 0, 0, find)
+	assert.Greater(t, len(list().Vertices), before, "drawn again whole, the caret with it")
+}
+
+func TestASurfaceThatMarksNoDrawingKeepsNoChunk(t *testing.T) {
+	field, find := focusedField()
+	var live LiveSet
+	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, field)), find, Time(0), Live(&live))
+	assert.False(t, live.Kept())
+	assert.Nil(t, live.Gaps())
 }
 
 func TestALivePartKeepsItsClipsThroughOtherPaints(t *testing.T) {
@@ -503,7 +535,7 @@ func TestALivePartKeepsItsClipsThroughOtherPaints(t *testing.T) {
 		}, field)
 	}
 	var live LiveSet
-	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, scroller())), find, Time(0), Live(&live, true))
+	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, scroller())), find, Time(0), Live(&live))
 	require.True(t, live.Any())
 	clipped := func(children ...*box.Box) *box.Box {
 		return el(1, 1, 30, 20, func(s *style.Computed) {
@@ -515,7 +547,7 @@ func TestALivePartKeepsItsClipsThroughOtherPaints(t *testing.T) {
 		Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, other)))
 	}
 	on := newRecorder()
-	PaintLive(on, &live, 0, find)
+	FillGap(on, &live, 0, 0, find)
 	var pushed []geom.Rect
 	for _, o := range on.of("push") {
 		pushed = append(pushed, o.Rect)
@@ -529,16 +561,17 @@ func TestEachTakesTheFrameAsItStandsAtEachPaint(t *testing.T) {
 	page := tree(el(0, 0, 400, 300, nil, field))
 	whole := len(paintOne(field, find, Time(0)).of("rect"))
 	var live LiveSet
-	f := Frame{Live: &live, Apart: true}
+	f := Frame{}
 	each := Each(&f)
 	r := newRecorder()
 	Paint(r, page, find, each)
-	assert.Len(t, r.of("rect"), whole-1, "apart: the caret left out")
-	f.Apart = false
+	assert.Len(t, r.of("rect"), whole)
+	assert.False(t, live.Any(), "no set took the caret")
+	f.Live = &live
 	r = newRecorder()
 	Paint(r, page, find, each)
-	assert.Len(t, r.of("rect"), whole, "then in place, by the same option")
-	assert.True(t, live.Any())
+	assert.Len(t, r.of("rect"), whole, "in place, by the same option")
+	assert.True(t, live.Any(), "and taken")
 }
 
 func TestAModalDialogWithoutABackdropColourDimsNothingButTakesThePointer(t *testing.T) {
@@ -571,4 +604,24 @@ func TestACheckedRadioDrawsItsDotInItsColour(t *testing.T) {
 	m := &control.Radio{}
 	assert.Empty(t, paintOne(b, Controls(func(*dom.Node) any { return m })).of("circle"),
 		"its machine unchecked wins over a stale state")
+}
+
+func TestAChunkTreeSaysWhatFramesItNeeds(t *testing.T) {
+	field, find := focusedField()
+	var live LiveSet
+	paintOne(field, find, Time(0), Live(&live))
+	blink, move := live.NeedsFrames()
+	assert.True(t, blink, "a caret blinks")
+	assert.False(t, move)
+
+	paintOne(ctl(dom.Progress, 200, 10), Time(0.3), Live(&live))
+	blink, move = live.NeedsFrames()
+	assert.False(t, blink)
+	assert.True(t, move, "a slide moves each frame")
+
+	var still LiveSet
+	frame := Frame{Ahead: geom.V2(0, 300), Live: &still}
+	Paint(newRecorder(), rowedPage(0), Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	blink, move = still.NeedsFrames()
+	assert.False(t, blink || move, "the bars of a paint ahead move only with a scroll")
 }

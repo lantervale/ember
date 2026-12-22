@@ -1482,19 +1482,20 @@ func sign(v float32) float64 {
 func (c *List) Extent() (geom.Rect, bool) {
 	found := false
 	var lo, hi geom.Vec2
-	grow := func(vs []Vertex) {
+	grow := func(vs []Vertex, by geom.Vec2) {
 		for _, v := range vs {
+			at := v.Pos.Add(by)
 			if !found {
-				lo, hi, found = v.Pos, v.Pos, true
+				lo, hi, found = at, at, true
 				continue
 			}
-			lo = geom.V2(min(lo.X, v.Pos.X), min(lo.Y, v.Pos.Y))
-			hi = geom.V2(max(hi.X, v.Pos.X), max(hi.Y, v.Pos.Y))
+			lo = geom.V2(min(lo.X, at.X), min(lo.Y, at.Y))
+			hi = geom.V2(max(hi.X, at.X), max(hi.Y, at.Y))
 		}
 	}
-	grow(c.Vertices)
+	grow(c.Vertices, geom.Vec2{})
 	for _, r := range c.Refs {
-		grow(r.Rec.vertices)
+		grow(r.Rec.vertices, r.Placement.Offset)
 	}
 	if !found {
 		return geom.Rect{}, false

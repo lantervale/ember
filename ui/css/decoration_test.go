@@ -257,7 +257,7 @@ func TestAnUnderlinesPlaceIsTheDecoratingBoxs(t *testing.T) {
 // element carries holds that colour, a clear one here, so the line shows
 // only through a background clipped to the text.
 func TestADecorationOfCurrentColorTakesTheTextFill(t *testing.T) {
-	st := computed(t, "color: #c33; -webkit-text-fill-color: transparent; text-decoration: underline")
+	st := computedOf(t, "color: #c33; -webkit-text-fill-color: transparent; text-decoration: underline")
 	require.Len(t, st.Decorations, 1)
 	assert.Equal(t, float32(0), st.TextDecoration.Color.A, "the line is as clear as the fill")
 	assert.Equal(t, float32(0), st.Decorations[0].Color.A, "and so is the decoration carried to the text")

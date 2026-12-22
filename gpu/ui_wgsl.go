@@ -78,6 +78,10 @@ struct Draw {
 	// premultiplied colour (a pass's target, a glow, an Encoded texture),
 	// decoded after filtering.
 	targets: u32,
+	_pad: u32,
+	// offset moves every vertex, in points: where a recording drawn from
+	// the buffers kept of it is placed (decision 0286).
+	offset: vec2f,
 	// round is the batch's rounded clip in points (x, y, w, h), zero w for
 	// none, and radii its corners' radii: top-left, top-right,
 	// bottom-right, bottom-left (decision 0058).
@@ -161,7 +165,7 @@ struct VertexOut {
 fn vs(@location(0) pos: vec2f, @location(1) uv: vec2f, @location(2) color: vec4f, @location(3) shape: vec4f,
 	@location(4) extra: f32, @location(5) lightUV: vec2f, @location(6) lightSpread: vec2f) -> VertexOut {
 	var out: VertexOut;
-	let p = pos / u.screen * 2.0 - 1.0;
+	let p = (pos + u.offset) / u.screen * 2.0 - 1.0;
 	out.pos = vec4f(p.x, -p.y, 0.0, 1.0);
 	out.uv = uv;
 	out.color = color;

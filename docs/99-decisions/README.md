@@ -271,6 +271,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0296 | [A long line draws what shows, and a frame what fits](0296-a-long-line-draws-what-shows-and-a-frame-what-fits.md) | rendering |
 | 0298 | [A gradient is one quad reading a ramp of its colours](0298-a-gradient-is-one-quad-reading-a-ramp-of-its-colours.md) | rendering |
 | 0299 | [The stylesheet language becomes optional](0299-the-stylesheet-language-becomes-optional.md) | api |
+| 0300 | [An element is given its behaviour, a tag only asks for one](0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md) | api |
 
 ## Writing one
 

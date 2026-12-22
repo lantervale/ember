@@ -1,0 +1,54 @@
+package main
+
+import "github.com/lantervale/ember/tools/rewrite/internal/move"
+
+const ember = "github.com/lantervale/ember/"
+
+// rules are the mechanical changes of "ember without CSS" (ember#867), in
+// the order its phases ask for them. The names are those of decision 0299.
+func rules() []move.Rule {
+	return []move.Rule{
+		{
+			Name:  "computed",
+			About: "the folder ui/internal/style is ui/internal/computed",
+			From:  ember + "ui/internal/style",
+			To:    ember + "ui/internal/computed",
+		},
+		{
+			Name:  "css",
+			About: "the folder ui/css is css",
+			From:  ember + "ui/css",
+			To:    ember + "css",
+		},
+		{
+			Name:  "kit",
+			About: "the folder ui/kit is kit",
+			From:  ember + "ui/kit",
+			To:    ember + "kit",
+		},
+		{
+			Name:  "text",
+			About: "what takes CSS text leaves ui for css: ui.Style is css.Style",
+			From:  ember + "ui",
+			To:    ember + "css",
+			Names: move.Same("CSS", "Style", "Stylesheet"),
+		},
+		{
+			Name:  "elements",
+			About: "the constructors named after a tag leave ui for html: ui.Div is html.Div",
+			From:  ember + "ui",
+			To:    ember + "html",
+			Names: move.Same(
+				"A", "Abbr", "Address", "Article", "Aside", "B", "Bdi", "Bdo", "Big", "Blockquote", "Br",
+				"Button", "Canvas", "Caption", "Center", "Cite", "Code", "Col", "Colgroup", "Data", "Dd",
+				"Del", "Details", "Dfn", "Dialog", "Div", "Dl", "Dt", "Em", "Fieldset", "Figcaption", "Figure",
+				"Font", "Footer", "Form", "H1", "H2", "H3", "H4", "H5", "H6", "Header", "Hgroup", "Hr", "I",
+				"Iframe", "Img", "Input", "Ins", "Kbd", "Label", "Legend", "Li", "Main", "Mark", "Menu",
+				"Meter", "Nav", "Ol", "Optgroup", "Option", "P", "Picture", "Pre", "Progress", "Q", "Rb", "Rp",
+				"Rt", "Rtc", "Ruby", "S", "Samp", "Search", "Section", "Select", "Small", "Source", "Span",
+				"Strong", "Sub", "Summary", "Sup", "Svg", "Table", "Tbody", "Td", "Textarea", "Tfoot", "Th",
+				"Thead", "Time", "Tr", "U", "Ul", "Var",
+			),
+		},
+	}
+}
