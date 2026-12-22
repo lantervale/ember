@@ -41,7 +41,8 @@ func (p *painter) decorations(e entry, st *computed.Computed, lines computed.Dec
 }
 
 // decorationsIn is decorations moved by off, in ink where it is set.
-func (p *painter) decorationsIn(e entry, st *computed.Computed, lines computed.DecorationLine, alpha float32, off geom.Vec2,
+func (p *painter) decorationsIn(e entry, st *computed.Computed, lines computed.DecorationLine, alpha float32,
+	off geom.Vec2,
 	ink *color.Color) {
 	for i := range st.Decorations {
 		d := &st.Decorations[i]

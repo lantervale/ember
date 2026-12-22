@@ -75,7 +75,8 @@ func TestObjectFitPlacesTheNaturalPicture(t *testing.T) {
 	big, clip := objectFit(computed.FitNone, geom.Rect{W: 5, H: 3}, natural, centre)
 	assert.True(t, clip, "none overflowing a small box is clipped")
 	assert.Equal(t, float32(10), big.W)
-	topLeft, _ := objectFit(computed.FitNone, box, natural, computed.BackgroundPosition{X: computed.Px(0), Y: computed.Px(0)})
+	topLeft, _ := objectFit(computed.FitNone, box, natural, computed.BackgroundPosition{X: computed.Px(0),
+		Y: computed.Px(0)})
 	assert.Equal(t, geom.V2(10, 10), geom.V2(topLeft.X, topLeft.Y), "object-position 0 0")
 	right, _ := objectFit(computed.FitNone, box, natural,
 		computed.BackgroundPosition{X: computed.Px(4), Y: computed.Percent(50), FromRight: true})
@@ -106,7 +107,10 @@ func TestPixelatedPicturesSampleTheirNearestPixels(t *testing.T) {
 }
 
 func TestABackgroundImageIsPixelatedToo(t *testing.T) {
-	bg := withImage(40, 40, func(s *computed.Computed, _ *computed.BackgroundLayer) { s.ImageRendering = computed.RenderPixelated })
+	bg := withImage(40, 40, func(s *computed.Computed,
+		_ *computed.BackgroundLayer) {
+		s.ImageRendering = computed.RenderPixelated
+	})
 	assert.Equal(t, render.FilterNearest, pictures(bg).of("image")[0].Tex.Filter)
 }
 

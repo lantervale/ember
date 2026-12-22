@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 )
 
 // sheet is one Go file being rewritten.
@@ -30,21 +32,29 @@ type reference struct {
 
 func (s *sheet) rewrite() error {
 	refs := s.references()
+	calls := s.calls()
 	specs := s.specs()
 	kept := s.kept(specs, refs)
 	changed, err := s.relocate(kept)
 	if err != nil {
 		return err
 	}
-	names, added, err := s.names(refs, kept)
+	names, added, err := s.names(refs, calls, kept)
 	if err != nil {
 		return err
 	}
 	for _, ref := range refs {
 		s.replace(ref.at, names[ref.to.path]+"."+ref.to.name)
 	}
-	s.reimport(specs, kept, added, names)
-	changed += len(refs) + s.rename()
+	for _, c := range calls {
+		s.turn(c, names[c.to.path])
+	}
+	if len(specs) == 0 && len(added) > 0 {
+		s.importFirst(added, names)
+	} else {
+		s.reimport(specs, kept, added, names)
+	}
+	changed += len(refs) + len(calls) + s.rename()
 	if changed == 0 {
 		return nil
 	}
@@ -55,6 +65,7 @@ func (s *sheet) rewrite() error {
 	}
 	name := s.tokens.Name()
 	s.written[name] = source
+	s.tooLong(s.source, source)
 	change := Change{File: s.local(name), References: changed}
 	s.report.Changed = append(s.report.Changed, change)
 
@@ -109,16 +120,27 @@ func (s *sheet) moved(id *ast.Ident) (symbol, bool) {
 		return symbol{}, false
 	}
 	to, ok := s.moves.symbols[symbol{obj.Pkg().Path(), obj.Name()}]
-	if !ok || to.path == s.pkg.path() {
+	if !ok {
 		return symbol{}, false
+	}
+
+	return to, s.canImport(id, to)
+}
+
+// canImport reports whether the file can import where to is, for its use
+// id, and lists that use when it cannot. The new home itself keeps using
+// the old name: there it is what the new one is made of.
+func (s *sheet) canImport(id *ast.Ident, to symbol) bool {
+	if to.path == s.pkg.path() {
+		return false
 	}
 	if s.under(to.path) {
 		why := fmt.Sprintf("%[1]s imports this package, so it cannot import %[1]s", short(to.path))
 		s.leaveAt(id, why)
-		return symbol{}, false
+		return false
 	}
 
-	return to, true
+	return true
 }
 
 // under reports a package the one at path imports, itself or through
@@ -145,8 +167,36 @@ func (s *sheet) leaveAt(id *ast.Ident, why string) {
 	left := s.at(id.Pos())
 	left.Name = id.Name
 	left.Why = why
-	left.Expected = s.pkg.info.Uses[id].Pkg().Path() == s.pkg.path()
+	left.Expected = s.pkg.info.Uses[id].Pkg().Path() == s.pkg.path() || s.moves.left[s.pkg.path()]
 	s.report.Left = append(s.report.Left, left)
+}
+
+// lineLimit is the longest line the linter takes, in all three modules.
+const lineLimit = 120
+
+// tooLong lists the lines the rewriting made longer than the linter takes:
+// where to wrap one is a person's to say. A line is known by how far it is
+// from the end, as what comes in is imports, at the top.
+func (s *sheet) tooLong(before, after []byte) {
+	was := strings.Split(string(before), "\n")
+	lines := strings.Split(string(after), "\n")
+	for i, line := range lines {
+		size := utf8.RuneCountInString(line)
+		if size <= lineLimit {
+			continue
+		}
+		if old := len(was) - len(lines) + i; old >= 0 && utf8.RuneCountInString(was[old]) > lineLimit {
+			continue
+		}
+		left := Left{
+			File:   s.local(s.tokens.Name()),
+			Line:   i + 1,
+			Column: lineLimit + 1,
+			Name:   "the line",
+			Why:    fmt.Sprintf("%d characters now, over %d: to wrap", size, lineLimit),
+		}
+		s.report.Left = append(s.report.Left, left)
+	}
 }
 
 // at is the place of pos in the module.
@@ -212,8 +262,11 @@ func (s *sheet) kept(specs []spec, refs []reference) []spec {
 
 // names is what the file calls each package refs go to, and those of them
 // it has to import: one already imported keeps the name it has.
-func (s *sheet) names(refs []reference, kept []spec) (map[string]string, []string, error) {
+func (s *sheet) names(refs []reference, calls []call, kept []spec) (map[string]string, []string, error) {
 	uses := map[string][]token.Pos{}
+	for _, c := range calls {
+		uses[c.to.path] = append(uses[c.to.path], c.at.Pos())
+	}
 	for _, ref := range refs {
 		uses[ref.to.path] = append(uses[ref.to.path], ref.at.Pos())
 	}

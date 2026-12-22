@@ -17,8 +17,9 @@ func TestAFlexContainerSumsAnItemWhoseMarginsOutweighItsSize(t *testing.T) {
 		return el(dom.Div, func(st *computed.Computed) {
 			st.Display = computed.Block
 			st.Size = computed.Size[computed.Length]{Width: computed.Px(40), Height: computed.Px(h)}
-			st.Margin = computed.Sides[computed.Length]{Top: computed.Px(top), Right: computed.Px(0), Bottom: computed.Px(bottom),
-				Left: computed.Px(0)}
+			st.Margin = computed.Sides[computed.Length]{Top: computed.Px(top), Right: computed.Px(0),
+				Bottom: computed.Px(bottom),
+				Left:   computed.Px(0)}
 		})
 	}
 	for _, c := range []struct {

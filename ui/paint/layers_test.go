@@ -25,7 +25,8 @@ func withLayers(w, h float32, ls ...computed.BackgroundLayer) *box.Box {
 }
 
 func arrowLayer(edit func(l *computed.BackgroundLayer)) computed.BackgroundLayer {
-	l := computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat, Position: computed.TopLeft}
+	l := computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat,
+		Position: computed.TopLeft}
 	if edit != nil {
 		edit(&l)
 	}
@@ -33,7 +34,8 @@ func arrowLayer(edit func(l *computed.BackgroundLayer)) computed.BackgroundLayer
 }
 
 func gradientLayer() computed.BackgroundLayer {
-	return computed.BackgroundLayer{Image: computed.Image{Gradient: &computed.Gradient{Angle: 90, Stops: stops(red, blue)}},
+	return computed.BackgroundLayer{Image: computed.Image{Gradient: &computed.Gradient{Angle: 90, Stops: stops(red,
+		blue)}},
 		Position: computed.TopLeft}
 }
 

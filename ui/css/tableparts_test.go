@@ -40,7 +40,8 @@ func TestTableElementsAreTheirPartsUnlessASheetSaysOtherwise(t *testing.T) {
 	assert.Equal(t, computed.Block, styleOf(table).Display)
 	for n, part := range map[*dom.Node]computed.TablePart{
 		td: computed.TableCell, th: computed.TableCell, tr: computed.TableRow, head: computed.TableHeaderGroup,
-		body: computed.TableRowGroup, foot: computed.TableFooterGroup, caption: computed.TableCaption, block: computed.NoTablePart,
+		body: computed.TableRowGroup, foot: computed.TableFooterGroup, caption: computed.TableCaption,
+		block: computed.NoTablePart,
 	} {
 		assert.Equal(t, part, styleOf(n).TablePart, describe(n))
 	}

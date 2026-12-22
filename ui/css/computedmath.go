@@ -213,11 +213,13 @@ func percentArgs(t mathTerm) ([]float64, bool) {
 // an anchor.
 func foldable(op computed.CalcOp) bool {
 	switch op {
-	case computed.CalcMin, computed.CalcMax, computed.CalcHypot, computed.CalcAbs, computed.CalcSign, computed.CalcMod, computed.CalcRem,
+	case computed.CalcMin, computed.CalcMax, computed.CalcHypot, computed.CalcAbs, computed.CalcSign, computed.CalcMod,
+		computed.CalcRem,
 		computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero, computed.CalcPow,
 		computed.CalcSqrt, computed.CalcExp, computed.CalcLog:
 		return true
-	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcSin, computed.CalcCos,
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcSin,
+		computed.CalcCos,
 		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcAnchor,
 		computed.CalcAnchorSize:
 	}
@@ -271,9 +273,12 @@ func mathName(op computed.CalcOp) string {
 		return "round(down, "
 	case computed.CalcRoundToZero:
 		return "round(to-zero, "
-	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin, computed.CalcMax,
-		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcSign, computed.CalcHypot, computed.CalcSin, computed.CalcCos,
-		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcPow, computed.CalcSqrt,
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
+		computed.CalcMax,
+		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcSign, computed.CalcHypot, computed.CalcSin,
+		computed.CalcCos,
+		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcPow,
+		computed.CalcSqrt,
 		computed.CalcExp, computed.CalcLog, computed.CalcAnchor, computed.CalcAnchorSize:
 	}
 	for name, known := range mathOps {
