@@ -20,38 +20,38 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // compared lists the properties checked against Chrome, each with how to
 // write ours as getComputedStyle does.
 //
 //nolint:gochecknoglobals // the properties compared, a test table
-var compared = map[string]func(s *style.Computed) string{
-	"color":              func(s *style.Computed) string { return rgb(s.Color) },
-	"background-color":   func(s *style.Computed) string { return rgb(s.Background) },
-	"border-top-color":   func(s *style.Computed) string { return rgb(s.BorderColor.Top) },
-	"border-left-color":  func(s *style.Computed) string { return rgb(s.BorderColor.Left) },
-	"border-top-width":   func(s *style.Computed) string { return px(s.Border.Top) },
-	"border-right-width": func(s *style.Computed) string { return px(s.Border.Right) },
-	"border-bottom-style": func(s *style.Computed) string {
+var compared = map[string]func(s *computed.Computed) string{
+	"color":              func(s *computed.Computed) string { return rgb(s.Color) },
+	"background-color":   func(s *computed.Computed) string { return rgb(s.Background) },
+	"border-top-color":   func(s *computed.Computed) string { return rgb(s.BorderColor.Top) },
+	"border-left-color":  func(s *computed.Computed) string { return rgb(s.BorderColor.Left) },
+	"border-top-width":   func(s *computed.Computed) string { return px(s.Border.Top) },
+	"border-right-width": func(s *computed.Computed) string { return px(s.Border.Right) },
+	"border-bottom-style": func(s *computed.Computed) string {
 		return []string{"none", "solid", "dashed", "dotted", "inset", "outset"}[s.BorderStyle.Bottom]
 	},
-	"font-size":   func(s *style.Computed) string { return px(s.Font.Size) },
-	"font-weight": func(s *style.Computed) string { return num(s.Font.Weight) },
-	"font-style": func(s *style.Computed) string {
+	"font-size":   func(s *computed.Computed) string { return px(s.Font.Size) },
+	"font-weight": func(s *computed.Computed) string { return num(s.Font.Weight) },
+	"font-style": func(s *computed.Computed) string {
 		return map[bool]string{true: "italic", false: "normal"}[s.Font.Italic]
 	},
-	"font-family":  func(s *style.Computed) string { return strings.Join(s.Font.Family, ", ") },
-	"font-stretch": func(s *style.Computed) string { return num(s.Font.Stretch) + "%" },
-	"font-palette": func(s *style.Computed) string {
+	"font-family":  func(s *computed.Computed) string { return strings.Join(s.Font.Family, ", ") },
+	"font-stretch": func(s *computed.Computed) string { return num(s.Font.Stretch) + "%" },
+	"font-palette": func(s *computed.Computed) string {
 		if s.Font.Palette == "" {
 			return "normal"
 		}
 		return s.Font.Palette
 	},
-	"font-variation-settings": func(s *style.Computed) string {
+	"font-variation-settings": func(s *computed.Computed) string {
 		if len(s.Font.Variations) == 0 {
 			return "normal"
 		}
@@ -61,35 +61,35 @@ var compared = map[string]func(s *style.Computed) string{
 		}
 		return strings.Join(parts, ", ")
 	},
-	"text-decoration-skip-ink": func(s *style.Computed) string {
+	"text-decoration-skip-ink": func(s *computed.Computed) string {
 		return [...]string{"auto", "none", "all"}[s.SkipInk]
 	},
-	"tab-size": func(s *style.Computed) string {
+	"tab-size": func(s *computed.Computed) string {
 		if s.TabSize.Length {
 			return px(s.TabSize.Px)
 		}
 		return num(s.TabSize.Spaces)
 	},
-	"word-break": func(s *style.Computed) string {
+	"word-break": func(s *computed.Computed) string {
 		return [...]string{"normal", "break-all", "keep-all", "break-word"}[s.WordBreak]
 	},
-	"line-break": func(s *style.Computed) string {
+	"line-break": func(s *computed.Computed) string {
 		return [...]string{"auto", "loose", "normal", "strict", "anywhere"}[s.LineBreak]
 	},
-	"font-variant-caps": func(s *style.Computed) string {
+	"font-variant-caps": func(s *computed.Computed) string {
 		return [...]string{"normal", "small-caps", "all-small-caps", "petite-caps", "all-petite-caps", "unicase",
 			"titling-caps"}[s.Font.Caps]
 	},
-	"font-variant-ligatures":  func(s *style.Computed) string { return orNormal(s.FontVariant.Ligatures) },
-	"font-variant-numeric":    func(s *style.Computed) string { return orNormal(s.FontVariant.Numeric) },
-	"font-variant-east-asian": func(s *style.Computed) string { return orNormal(s.FontVariant.EastAsian) },
-	"font-variant-alternates": func(s *style.Computed) string { return orNormal(s.FontVariant.Alternates) },
-	"font-variant-position":   func(s *style.Computed) string { return orNormal(s.FontVariant.Position) },
-	"font-feature-settings":   func(s *style.Computed) string { return orNormal(s.FeatureSettings) },
-	"font-kerning": func(s *style.Computed) string {
+	"font-variant-ligatures":  func(s *computed.Computed) string { return orNormal(s.FontVariant.Ligatures) },
+	"font-variant-numeric":    func(s *computed.Computed) string { return orNormal(s.FontVariant.Numeric) },
+	"font-variant-east-asian": func(s *computed.Computed) string { return orNormal(s.FontVariant.EastAsian) },
+	"font-variant-alternates": func(s *computed.Computed) string { return orNormal(s.FontVariant.Alternates) },
+	"font-variant-position":   func(s *computed.Computed) string { return orNormal(s.FontVariant.Position) },
+	"font-feature-settings":   func(s *computed.Computed) string { return orNormal(s.FeatureSettings) },
+	"font-kerning": func(s *computed.Computed) string {
 		return [...]string{"auto", "normal", "none"}[s.Kerning]
 	},
-	"line-height": func(s *style.Computed) string {
+	"line-height": func(s *computed.Computed) string {
 		switch {
 		case s.LineHeight.Normal:
 			return "normal"
@@ -98,59 +98,59 @@ var compared = map[string]func(s *style.Computed) string{
 		}
 		return px(s.LineHeight.Px)
 	},
-	"letter-spacing": func(s *style.Computed) string {
+	"letter-spacing": func(s *computed.Computed) string {
 		if l := s.LetterSpacing; l.Percent != 0 && l.Px == 0 {
 			return num(l.Percent) + "%"
 		}
 		return px(s.LetterSpacing.Px)
 	},
-	"word-spacing": func(s *style.Computed) string {
+	"word-spacing": func(s *computed.Computed) string {
 		if w := s.WordSpacing; w.Percent != 0 && w.Px == 0 {
 			return num(w.Percent) + "%"
 		}
 		return px(s.WordSpacing.Px)
 	},
-	"display": func(s *style.Computed) string {
+	"display": func(s *computed.Computed) string {
 		if s.ListItem {
 			return "list-item"
 		}
 		return []string{"inline", "block", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "none",
 			"contents"}[s.Display]
 	},
-	"position": func(s *style.Computed) string {
+	"position": func(s *computed.Computed) string {
 		return []string{"static", "relative", "absolute", "fixed", "sticky"}[s.Position]
 	},
-	"padding-top":  func(s *style.Computed) string { return length(s.Padding.Top) },
-	"padding-left": func(s *style.Computed) string { return length(s.Padding.Left) },
-	"margin-top":   func(s *style.Computed) string { return length(s.Margin.Top) },
-	"margin-right": func(s *style.Computed) string { return length(s.Margin.Right) },
-	"opacity":      func(s *style.Computed) string { return num(s.Opacity) },
-	"text-align": func(s *style.Computed) string {
+	"padding-top":  func(s *computed.Computed) string { return length(s.Padding.Top) },
+	"padding-left": func(s *computed.Computed) string { return length(s.Padding.Left) },
+	"margin-top":   func(s *computed.Computed) string { return length(s.Margin.Top) },
+	"margin-right": func(s *computed.Computed) string { return length(s.Margin.Right) },
+	"opacity":      func(s *computed.Computed) string { return num(s.Opacity) },
+	"text-align": func(s *computed.Computed) string {
 		return []string{"start", "end", "left", "right", "center", "justify", "-webkit-left", "-webkit-right",
 			"-webkit-center"}[s.TextAlign]
 	},
-	"text-transform": func(s *style.Computed) string {
+	"text-transform": func(s *computed.Computed) string {
 		return s.TextTransform.String()
 	},
-	"white-space": func(s *style.Computed) string {
+	"white-space": func(s *computed.Computed) string {
 		return []string{"normal", "nowrap", "pre", "pre-wrap", "pre-line", "preserve-breaks nowrap", "break-spaces",
 			"break-spaces nowrap"}[s.WhiteSpace]
 	},
-	"white-space-collapse": func(s *style.Computed) string {
+	"white-space-collapse": func(s *computed.Computed) string {
 		return []string{"collapse", "preserve", "preserve-breaks", "break-spaces"}[s.WhiteSpace.Collapse()]
 	},
 	"text-wrap-mode": wrapMode,
-	"text-wrap-style": func(s *style.Computed) string {
+	"text-wrap-style": func(s *computed.Computed) string {
 		return []string{"auto", "balance", "pretty", "stable"}[s.WrapStyle]
 	},
-	"text-wrap": func(s *style.Computed) string {
-		if s.WrapStyle == style.WrapAuto {
+	"text-wrap": func(s *computed.Computed) string {
+		if s.WrapStyle == computed.WrapAuto {
 			return wrapMode(s)
 		}
 		return strings.TrimPrefix(wrapMode(s)+" ", "wrap ") + []string{"auto", "balance", "pretty", "stable"}[s.WrapStyle]
 	},
-	"hyphens": func(s *style.Computed) string { return []string{"manual", "none", "auto"}[s.Hyphens] },
-	"hyphenate-character": func(s *style.Computed) string {
+	"hyphens": func(s *computed.Computed) string { return []string{"manual", "none", "auto"}[s.Hyphens] },
+	"hyphenate-character": func(s *computed.Computed) string {
 		if !s.HyphenChosen {
 			return "auto"
 		}
@@ -158,60 +158,60 @@ var compared = map[string]func(s *style.Computed) string{
 	},
 	"text-box-trim": boxTrim,
 	"text-box-edge": boxEdge,
-	"text-box": func(s *style.Computed) string {
+	"text-box": func(s *computed.Computed) string {
 		switch {
-		case s.TextBoxTrim == style.TrimNone && !s.TextBoxEdge.Named:
+		case s.TextBoxTrim == computed.TrimNone && !s.TextBoxEdge.Named:
 			return "normal"
 		case !s.TextBoxEdge.Named:
 			return boxTrim(s)
-		case s.TextBoxTrim == style.TrimBoth:
+		case s.TextBoxTrim == computed.TrimBoth:
 			return boxEdge(s)
 		}
 		return boxTrim(s) + " " + boxEdge(s)
 	},
-	"text-spacing-trim": func(s *style.Computed) string {
+	"text-spacing-trim": func(s *computed.Computed) string {
 		return []string{"normal", "space-all", "space-first", "trim-start"}[s.SpacingTrim]
 	},
-	"text-autospace": func(s *style.Computed) string {
+	"text-autospace": func(s *computed.Computed) string {
 		return map[bool]string{true: "normal", false: "no-autospace"}[s.Autospace]
 	},
-	"interpolate-size": func(s *style.Computed) string {
+	"interpolate-size": func(s *computed.Computed) string {
 		return map[bool]string{true: "allow-keywords", false: "numeric-only"}[s.KeywordSizes]
 	},
-	"overflow-x": func(s *style.Computed) string { return overflow(s.Overflow.Width) },
-	"overflow-y": func(s *style.Computed) string { return overflow(s.Overflow.Height) },
-	"z-index": func(s *style.Computed) string {
+	"overflow-x": func(s *computed.Computed) string { return overflow(s.Overflow.Width) },
+	"overflow-y": func(s *computed.Computed) string { return overflow(s.Overflow.Height) },
+	"z-index": func(s *computed.Computed) string {
 		return map[bool]string{true: "auto", false: strconv.Itoa(s.ZIndex)}[s.ZAuto]
 	},
-	"flex-grow":   func(s *style.Computed) string { return num(s.Grow) },
-	"flex-shrink": func(s *style.Computed) string { return num(s.Shrink) },
-	"order":       func(s *style.Computed) string { return strconv.Itoa(s.Order) },
-	"visibility": func(s *style.Computed) string {
+	"flex-grow":   func(s *computed.Computed) string { return num(s.Grow) },
+	"flex-shrink": func(s *computed.Computed) string { return num(s.Shrink) },
+	"order":       func(s *computed.Computed) string { return strconv.Itoa(s.Order) },
+	"visibility": func(s *computed.Computed) string {
 		if s.Collapse {
 			return "collapse"
 		}
 		return map[bool]string{true: "visible", false: "hidden"}[s.Visible]
 	},
-	"empty-cells": func(s *style.Computed) string {
+	"empty-cells": func(s *computed.Computed) string {
 		return map[bool]string{true: "hide", false: "show"}[s.EmptyCellsHide]
 	},
-	"column-span": func(s *style.Computed) string {
+	"column-span": func(s *computed.Computed) string {
 		return map[bool]string{true: "all", false: "none"}[s.ColumnSpanAll]
 	},
-	"pointer-events": func(s *style.Computed) string {
+	"pointer-events": func(s *computed.Computed) string {
 		return map[bool]string{true: "none", false: "auto"}[s.PointerNone]
 	},
-	"text-overflow": func(s *style.Computed) string {
+	"text-overflow": func(s *computed.Computed) string {
 		return map[bool]string{true: "ellipsis", false: "clip"}[s.Ellipsis]
 	},
-	"column-gap": func(s *style.Computed) string {
-		if s.Gap.Width.Kind == style.Auto {
+	"column-gap": func(s *computed.Computed) string {
+		if s.Gap.Width.Kind == computed.Auto {
 			return "normal"
 		}
 		return length(s.Gap.Width)
 	},
-	"outline-width":  func(s *style.Computed) string { return px(s.OutlineWidth) },
-	"outline-offset": func(s *style.Computed) string { return px(s.OutlineOffset) },
+	"outline-width":  func(s *computed.Computed) string { return px(s.OutlineWidth) },
+	"outline-offset": func(s *computed.Computed) string { return px(s.OutlineOffset) },
 }
 
 func rgb(c color.Color) string {
@@ -227,14 +227,14 @@ func px(v float32) string { return num(v) + "px" }
 
 func num(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) }
 
-func length(l style.Length) string {
-	if l.Kind == style.Auto {
+func length(l computed.Length) string {
+	if l.Kind == computed.Auto {
 		return "auto"
 	}
 	return px(l.Px)
 }
 
-func overflow(o style.Overflow) string {
+func overflow(o computed.Overflow) string {
 	return []string{"visible", "hidden", "clip", "scroll", "auto"}[o]
 }
 
@@ -311,21 +311,21 @@ func channels(s string) []float64 {
 	return out
 }
 
-func wrapMode(s *style.Computed) string {
+func wrapMode(s *computed.Computed) string {
 	return map[bool]string{true: "wrap", false: "nowrap"}[s.WhiteSpace.Wraps()]
 }
 
-func boxTrim(s *style.Computed) string {
+func boxTrim(s *computed.Computed) string {
 	return []string{"none", "trim-start", "trim-end", "trim-both"}[s.TextBoxTrim]
 }
 
-func boxEdge(s *style.Computed) string {
+func boxEdge(s *computed.Computed) string {
 	e := s.TextBoxEdge
 	if !e.Named {
 		return "auto"
 	}
 	over := []string{"text", "cap", "ex", "alphabetic"}[e.Over]
-	if e.Over == style.EdgeText && e.Under == style.EdgeText {
+	if e.Over == computed.EdgeText && e.Under == computed.EdgeText {
 		return over
 	}
 	return over + " " + []string{"text", "cap", "ex", "alphabetic"}[e.Under]
@@ -337,10 +337,10 @@ func matchChrome(t *testing.T, d *ui.Document) {
 }
 
 // matchChromeProps compares props on every element from the skip-th on.
-func matchChromeProps(t *testing.T, d *ui.Document, props map[string]func(*style.Computed) string, skip int) {
+func matchChromeProps(t *testing.T, d *ui.Document, props map[string]func(*computed.Computed) string, skip int) {
 	t.Helper()
 	d.Layout(geom.V2(800, 600))
-	matchChromeShown(t, d, props, skip, "", nil, func(n *dom.Node) *style.Computed { return dom.Data(n).Style })
+	matchChromeShown(t, d, props, skip, "", nil, func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }
 
 // holdAtStart begins a script that moves a page in Chrome: it pauses at
@@ -353,16 +353,16 @@ const holdAtStart = `document.getAnimations().forEach(a => { a.pause(); a.curren
 // matchChromeShown compares what read gives with Chrome's computed styles
 // after script ran in the page; then, if set, does on ui's side what
 // script did in Chrome's.
-func matchChromeShown(t *testing.T, d *ui.Document, props map[string]func(*style.Computed) string, skip int,
-	script string, then func(), read func(*dom.Node) *style.Computed) {
+func matchChromeShown(t *testing.T, d *ui.Document, props map[string]func(*computed.Computed) string, skip int,
+	script string, then func(), read func(*dom.Node) *computed.Computed) {
 	t.Helper()
 	matchChromeScaled(t, d, 1, props, skip, script, then, read)
 }
 
 // matchChromeScaled is matchChromeShown on a display of scale device
 // pixels per point.
-func matchChromeScaled(t *testing.T, d *ui.Document, scale float32, props map[string]func(*style.Computed) string,
-	skip int, script string, then func(), read func(*dom.Node) *style.Computed) {
+func matchChromeScaled(t *testing.T, d *ui.Document, scale float32, props map[string]func(*computed.Computed) string,
+	skip int, script string, then func(), read func(*dom.Node) *computed.Computed) {
 	t.Helper()
 	size := geom.V2(800, 600)
 	names := make([]string, 0, len(props))
@@ -478,27 +478,27 @@ func orNormal(s string) string {
 	return s
 }
 
-func lengthCSS(l style.Length) string {
+func lengthCSS(l computed.Length) string {
 	switch l.Kind {
-	case style.Auto:
+	case computed.Auto:
 		return "auto"
-	case style.MinContent:
+	case computed.MinContent:
 		return "min-content"
-	case style.MaxContent:
+	case computed.MaxContent:
 		return "max-content"
-	case style.None:
+	case computed.None:
 		return "none"
-	case style.Stretch:
+	case computed.Stretch:
 		return "stretch"
-	case style.Fr:
+	case computed.Fr:
 		return num(l.Px) + "fr"
-	case style.FitContent:
+	case computed.FitContent:
 		if l.Px == 0 && l.Percent == 0 {
 			return "fit-content"
 		}
-		arg := style.Length{Kind: style.Fixed, Px: l.Px, Percent: l.Percent, IsPercent: l.IsPercent}
+		arg := computed.Length{Kind: computed.Fixed, Px: l.Px, Percent: l.Percent, IsPercent: l.IsPercent}
 		return "fit-content(" + lengthCSS(arg) + ")"
-	case style.Fixed:
+	case computed.Fixed:
 		// a length or percentage, as below
 	}
 	switch {
@@ -512,14 +512,14 @@ func lengthCSS(l style.Length) string {
 	return "calc(" + num(l.Percent) + "% + " + px(l.Px) + ")"
 }
 
-func trackCSS(t style.Track) string {
+func trackCSS(t computed.Track) string {
 	if t.Min == t.Max {
 		return lengthCSS(t.Min)
 	}
 	return "minmax(" + lengthCSS(t.Min) + ", " + lengthCSS(t.Max) + ")"
 }
 
-func tracksCSS(rs []style.TrackRepeat, subgrid bool) string {
+func tracksCSS(rs []computed.TrackRepeat, subgrid bool) string {
 	if subgrid {
 		parts := []string{"subgrid"}
 		for _, r := range rs {
@@ -530,7 +530,7 @@ func tracksCSS(rs []style.TrackRepeat, subgrid bool) string {
 			switch r.Count {
 			case 1:
 				parts = append(parts, names...)
-			case style.AutoFill:
+			case computed.AutoFill:
 				parts = append(parts, "repeat(auto-fill, "+strings.Join(names, " ")+")")
 			default:
 				parts = append(parts, "repeat("+strconv.Itoa(r.Count)+", "+strings.Join(names, " ")+")")
@@ -550,9 +550,9 @@ func tracksCSS(rs []style.TrackRepeat, subgrid bool) string {
 		switch r.Count {
 		case 1:
 			parts = append(parts, ts...)
-		case style.AutoFill:
+		case computed.AutoFill:
 			parts = append(parts, "repeat(auto-fill, "+strings.Join(ts, " ")+")")
-		case style.AutoFit:
+		case computed.AutoFit:
 			parts = append(parts, "repeat(auto-fit, "+strings.Join(ts, " ")+")")
 		default:
 			parts = append(parts, "repeat("+strconv.Itoa(r.Count)+", "+strings.Join(ts, " ")+")")
@@ -561,7 +561,7 @@ func tracksCSS(rs []style.TrackRepeat, subgrid bool) string {
 	return strings.Join(parts, " ")
 }
 
-func autoTracksCSS(ts []style.Track) string {
+func autoTracksCSS(ts []computed.Track) string {
 	var parts []string
 	for _, t := range ts {
 		parts = append(parts, trackCSS(t))
@@ -572,7 +572,7 @@ func autoTracksCSS(ts []style.Track) string {
 	return strings.Join(parts, " ")
 }
 
-func lineCSS(g style.GridLine) string {
+func lineCSS(g computed.GridLine) string {
 	switch {
 	case g.Span > 0:
 		return "span " + strconv.Itoa(g.Span)
@@ -582,14 +582,14 @@ func lineCSS(g style.GridLine) string {
 	return "auto"
 }
 
-func alignName(a style.Align) string {
+func alignName(a computed.Align) string {
 	return [...]string{"normal", "auto", "stretch", "start", "end", "flex-start", "flex-end", "center", "baseline",
 		"space-between", "space-around", "space-evenly"}[a]
 }
 
-func cornerCSS(c style.Size[style.Length]) string { return lengthCSS(c.Width) }
+func cornerCSS(c computed.Size[computed.Length]) string { return lengthCSS(c.Width) }
 
-func shadowsCSS(ss []style.Shadow) string {
+func shadowsCSS(ss []computed.Shadow) string {
 	if len(ss) == 0 {
 		return "none"
 	}
@@ -604,9 +604,9 @@ func shadowsCSS(ss []style.Shadow) string {
 	return strings.Join(parts, ", ")
 }
 
-func transitionsCSS(ts []style.Transition, f func(style.Transition) string) string {
+func transitionsCSS(ts []computed.Transition, f func(computed.Transition) string) string {
 	if len(ts) == 0 {
-		ts = []style.Transition{{Property: "all", Easing: "ease"}}
+		ts = []computed.Transition{{Property: "all", Easing: "ease"}}
 	}
 	var parts []string
 	for _, t := range ts {
@@ -621,60 +621,60 @@ func seconds(v float32) string { return num(v) + "s" }
 // computed value on an element with no box (inside display: none).
 //
 //nolint:gochecknoglobals // every property, a test table
-var everything = func() map[string]func(s *style.Computed) string {
-	m := map[string]func(s *style.Computed) string{
-		"box-sizing":   func(s *style.Computed) string { return []string{"border-box", "content-box"}[s.BoxSizing] },
-		"width":        func(s *style.Computed) string { return lengthCSS(s.Size.Width) },
-		"height":       func(s *style.Computed) string { return lengthCSS(s.Size.Height) },
-		"min-width":    func(s *style.Computed) string { return lengthCSS(s.MinSize.Width) },
-		"min-height":   func(s *style.Computed) string { return lengthCSS(s.MinSize.Height) },
-		"max-width":    func(s *style.Computed) string { return lengthCSS(s.MaxSize.Width) },
-		"max-height":   func(s *style.Computed) string { return lengthCSS(s.MaxSize.Height) },
-		"top":          func(s *style.Computed) string { return lengthCSS(s.Inset.Top) },
-		"right":        func(s *style.Computed) string { return lengthCSS(s.Inset.Right) },
-		"bottom":       func(s *style.Computed) string { return lengthCSS(s.Inset.Bottom) },
-		"left":         func(s *style.Computed) string { return lengthCSS(s.Inset.Left) },
-		"aspect-ratio": func(s *style.Computed) string { return aspect(s.AspectRatio) },
-		"flex-direction": func(s *style.Computed) string {
+var everything = func() map[string]func(s *computed.Computed) string {
+	m := map[string]func(s *computed.Computed) string{
+		"box-sizing":   func(s *computed.Computed) string { return []string{"border-box", "content-box"}[s.BoxSizing] },
+		"width":        func(s *computed.Computed) string { return lengthCSS(s.Size.Width) },
+		"height":       func(s *computed.Computed) string { return lengthCSS(s.Size.Height) },
+		"min-width":    func(s *computed.Computed) string { return lengthCSS(s.MinSize.Width) },
+		"min-height":   func(s *computed.Computed) string { return lengthCSS(s.MinSize.Height) },
+		"max-width":    func(s *computed.Computed) string { return lengthCSS(s.MaxSize.Width) },
+		"max-height":   func(s *computed.Computed) string { return lengthCSS(s.MaxSize.Height) },
+		"top":          func(s *computed.Computed) string { return lengthCSS(s.Inset.Top) },
+		"right":        func(s *computed.Computed) string { return lengthCSS(s.Inset.Right) },
+		"bottom":       func(s *computed.Computed) string { return lengthCSS(s.Inset.Bottom) },
+		"left":         func(s *computed.Computed) string { return lengthCSS(s.Inset.Left) },
+		"aspect-ratio": func(s *computed.Computed) string { return aspect(s.AspectRatio) },
+		"flex-direction": func(s *computed.Computed) string {
 			return []string{"row", "row-reverse", "column", "column-reverse"}[s.Direction]
 		},
-		"flex-wrap":             func(s *style.Computed) string { return []string{"nowrap", "wrap", "wrap-reverse"}[s.Wrap] },
-		"flex-basis":            func(s *style.Computed) string { return lengthCSS(s.Basis) },
-		"row-gap":               func(s *style.Computed) string { return gapCSS(s.Gap.Height) },
-		"align-items":           func(s *style.Computed) string { return alignName(s.AlignItems) },
-		"align-self":            func(s *style.Computed) string { return alignName(s.AlignSelf) },
-		"align-content":         func(s *style.Computed) string { return alignName(s.AlignContent) },
-		"justify-content":       func(s *style.Computed) string { return alignName(s.JustifyContent) },
-		"justify-items":         func(s *style.Computed) string { return alignName(s.JustifyItems) },
-		"justify-self":          func(s *style.Computed) string { return alignName(s.JustifySelf) },
-		"grid-template-columns": func(s *style.Computed) string { return tracksCSS(s.Columns, s.Subgrid.Width) },
-		"grid-template-rows":    func(s *style.Computed) string { return tracksCSS(s.Rows, s.Subgrid.Height) },
-		"grid-auto-columns":     func(s *style.Computed) string { return autoTracksCSS(s.AutoColumns) },
-		"grid-auto-rows":        func(s *style.Computed) string { return autoTracksCSS(s.AutoRows) },
-		"grid-auto-flow": func(s *style.Computed) string {
+		"flex-wrap":             func(s *computed.Computed) string { return []string{"nowrap", "wrap", "wrap-reverse"}[s.Wrap] },
+		"flex-basis":            func(s *computed.Computed) string { return lengthCSS(s.Basis) },
+		"row-gap":               func(s *computed.Computed) string { return gapCSS(s.Gap.Height) },
+		"align-items":           func(s *computed.Computed) string { return alignName(s.AlignItems) },
+		"align-self":            func(s *computed.Computed) string { return alignName(s.AlignSelf) },
+		"align-content":         func(s *computed.Computed) string { return alignName(s.AlignContent) },
+		"justify-content":       func(s *computed.Computed) string { return alignName(s.JustifyContent) },
+		"justify-items":         func(s *computed.Computed) string { return alignName(s.JustifyItems) },
+		"justify-self":          func(s *computed.Computed) string { return alignName(s.JustifySelf) },
+		"grid-template-columns": func(s *computed.Computed) string { return tracksCSS(s.Columns, s.Subgrid.Width) },
+		"grid-template-rows":    func(s *computed.Computed) string { return tracksCSS(s.Rows, s.Subgrid.Height) },
+		"grid-auto-columns":     func(s *computed.Computed) string { return autoTracksCSS(s.AutoColumns) },
+		"grid-auto-rows":        func(s *computed.Computed) string { return autoTracksCSS(s.AutoRows) },
+		"grid-auto-flow": func(s *computed.Computed) string {
 			return []string{"row", "column", "dense", "column dense"}[s.Flow]
 		},
-		"grid-column-start": func(s *style.Computed) string { return lineCSS(s.Column[0]) },
-		"grid-column-end":   func(s *style.Computed) string { return lineCSS(s.Column[1]) },
-		"grid-row-start":    func(s *style.Computed) string { return lineCSS(s.Row[0]) },
-		"grid-row-end":      func(s *style.Computed) string { return lineCSS(s.Row[1]) },
-		"overflow-wrap": func(s *style.Computed) string {
+		"grid-column-start": func(s *computed.Computed) string { return lineCSS(s.Column[0]) },
+		"grid-column-end":   func(s *computed.Computed) string { return lineCSS(s.Column[1]) },
+		"grid-row-start":    func(s *computed.Computed) string { return lineCSS(s.Row[0]) },
+		"grid-row-end":      func(s *computed.Computed) string { return lineCSS(s.Row[1]) },
+		"overflow-wrap": func(s *computed.Computed) string {
 			return map[bool]string{true: "break-word", false: "normal"}[s.BreakWord]
 		},
-		"background-image":           func(s *style.Computed) string { return image(s.BackgroundLayer(0).Image.Source) },
-		"border-right-color":         func(s *style.Computed) string { return rgb(s.BorderColor.Right) },
-		"border-bottom-color":        func(s *style.Computed) string { return rgb(s.BorderColor.Bottom) },
-		"border-bottom-width":        func(s *style.Computed) string { return px(s.Border.Bottom) },
-		"border-left-width":          func(s *style.Computed) string { return px(s.Border.Left) },
-		"border-top-style":           func(s *style.Computed) string { return borderStyle(s.BorderStyle.Top) },
-		"border-right-style":         func(s *style.Computed) string { return borderStyle(s.BorderStyle.Right) },
-		"border-left-style":          func(s *style.Computed) string { return borderStyle(s.BorderStyle.Left) },
-		"border-top-left-radius":     func(s *style.Computed) string { return cornerCSS(s.Radius.TopLeft) },
-		"border-top-right-radius":    func(s *style.Computed) string { return cornerCSS(s.Radius.TopRight) },
-		"border-bottom-right-radius": func(s *style.Computed) string { return cornerCSS(s.Radius.BottomRight) },
-		"border-bottom-left-radius":  func(s *style.Computed) string { return cornerCSS(s.Radius.BottomLeft) },
-		"border-image-source":        func(s *style.Computed) string { return image(s.BorderImage.Source) },
-		"border-image-slice": func(s *style.Computed) string {
+		"background-image":           func(s *computed.Computed) string { return image(s.BackgroundLayer(0).Image.Source) },
+		"border-right-color":         func(s *computed.Computed) string { return rgb(s.BorderColor.Right) },
+		"border-bottom-color":        func(s *computed.Computed) string { return rgb(s.BorderColor.Bottom) },
+		"border-bottom-width":        func(s *computed.Computed) string { return px(s.Border.Bottom) },
+		"border-left-width":          func(s *computed.Computed) string { return px(s.Border.Left) },
+		"border-top-style":           func(s *computed.Computed) string { return borderStyle(s.BorderStyle.Top) },
+		"border-right-style":         func(s *computed.Computed) string { return borderStyle(s.BorderStyle.Right) },
+		"border-left-style":          func(s *computed.Computed) string { return borderStyle(s.BorderStyle.Left) },
+		"border-top-left-radius":     func(s *computed.Computed) string { return cornerCSS(s.Radius.TopLeft) },
+		"border-top-right-radius":    func(s *computed.Computed) string { return cornerCSS(s.Radius.TopRight) },
+		"border-bottom-right-radius": func(s *computed.Computed) string { return cornerCSS(s.Radius.BottomRight) },
+		"border-bottom-left-radius":  func(s *computed.Computed) string { return cornerCSS(s.Radius.BottomLeft) },
+		"border-image-source":        func(s *computed.Computed) string { return image(s.BorderImage.Source) },
+		"border-image-slice": func(s *computed.Computed) string {
 			b := s.BorderImage.Slice
 			switch {
 			case b.Left != b.Right:
@@ -683,40 +683,40 @@ var everything = func() map[string]func(s *style.Computed) string {
 				return fmt.Sprintf("%s %s %s", slice(b.Top), slice(b.Right), slice(b.Bottom))
 			case b.Right != b.Top:
 				return fmt.Sprintf("%s %s", slice(b.Top), slice(b.Right))
-			case b.Top == style.ImageSlice{}:
+			case b.Top == computed.ImageSlice{}:
 				return "100%"
 			}
 			return slice(b.Top)
 		},
-		"border-image-repeat": func(s *style.Computed) string {
-			words := map[style.ImageRepeat]string{style.RepeatStretch: "stretch", style.RepeatTile: "repeat",
-				style.RepeatRound: "round", style.RepeatSpace: "space"}
+		"border-image-repeat": func(s *computed.Computed) string {
+			words := map[computed.ImageRepeat]string{computed.RepeatStretch: "stretch", computed.RepeatTile: "repeat",
+				computed.RepeatRound: "round", computed.RepeatSpace: "space"}
 			r := s.BorderImageRepeat
 			if r[0] == r[1] {
 				return words[r[0]]
 			}
 			return words[r[0]] + " " + words[r[1]]
 		},
-		"box-shadow":    func(s *style.Computed) string { return shadowsCSS(s.Shadows) },
-		"outline-style": func(s *style.Computed) string { return borderStyle(s.OutlineStyle) },
-		"outline-color": func(s *style.Computed) string { return rgb(s.OutlineColor) },
-		"cursor": func(s *style.Computed) string {
+		"box-shadow":    func(s *computed.Computed) string { return shadowsCSS(s.Shadows) },
+		"outline-style": func(s *computed.Computed) string { return borderStyle(s.OutlineStyle) },
+		"outline-color": func(s *computed.Computed) string { return rgb(s.OutlineColor) },
+		"cursor": func(s *computed.Computed) string {
 			if s.Cursor == "" {
 				return "auto"
 			}
 			return s.Cursor
 		},
-		"transition-property": func(s *style.Computed) string {
-			return transitionsCSS(s.Transitions, func(t style.Transition) string { return t.Property })
+		"transition-property": func(s *computed.Computed) string {
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return t.Property })
 		},
-		"transition-duration": func(s *style.Computed) string {
-			return transitionsCSS(s.Transitions, func(t style.Transition) string { return seconds(t.Duration) })
+		"transition-duration": func(s *computed.Computed) string {
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return seconds(t.Duration) })
 		},
-		"transition-delay": func(s *style.Computed) string {
-			return transitionsCSS(s.Transitions, func(t style.Transition) string { return seconds(t.Delay) })
+		"transition-delay": func(s *computed.Computed) string {
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return seconds(t.Delay) })
 		},
-		"transition-timing-function": func(s *style.Computed) string {
-			return transitionsCSS(s.Transitions, func(t style.Transition) string { return t.Easing })
+		"transition-timing-function": func(s *computed.Computed) string {
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return t.Easing })
 		},
 	}
 	for k, f := range compared {
@@ -730,8 +730,8 @@ var everything = func() map[string]func(s *style.Computed) string {
 	for _, p := range []string{"padding-top", "padding-left", "margin-top", "margin-right"} {
 		m[p] = sideCSS(p)
 	}
-	m["column-gap"] = func(s *style.Computed) string { return gapCSS(s.Gap.Width) }
-	m["text-shadow"] = func(s *style.Computed) string {
+	m["column-gap"] = func(s *computed.Computed) string { return gapCSS(s.Gap.Width) }
+	m["text-shadow"] = func(s *computed.Computed) string {
 		if len(s.TextShadows) == 0 {
 			return "none"
 		}
@@ -741,32 +741,32 @@ var everything = func() map[string]func(s *style.Computed) string {
 		}
 		return strings.Join(parts, ", ")
 	}
-	m["image-rendering"] = func(s *style.Computed) string { return []string{"auto", "pixelated"}[s.ImageRendering] }
-	m["accent-color"] = func(s *style.Computed) string {
+	m["image-rendering"] = func(s *computed.Computed) string { return []string{"auto", "pixelated"}[s.ImageRendering] }
+	m["accent-color"] = func(s *computed.Computed) string {
 		if s.AccentAuto {
 			return "auto"
 		}
 		return rgb(s.AccentColor)
 	}
-	m["caret-color"] = func(s *style.Computed) string { return rgb(s.CaretColor) }
-	m["-webkit-text-stroke-width"] = func(s *style.Computed) string { return px(s.TextStroke.Width) }
-	m["-webkit-text-stroke-color"] = func(s *style.Computed) string { return rgb(s.TextStroke.Color) }
-	m["-webkit-text-fill-color"] = func(s *style.Computed) string { return rgb(s.Fill()) }
-	m["object-fit"] = func(s *style.Computed) string {
+	m["caret-color"] = func(s *computed.Computed) string { return rgb(s.CaretColor) }
+	m["-webkit-text-stroke-width"] = func(s *computed.Computed) string { return px(s.TextStroke.Width) }
+	m["-webkit-text-stroke-color"] = func(s *computed.Computed) string { return rgb(s.TextStroke.Color) }
+	m["-webkit-text-fill-color"] = func(s *computed.Computed) string { return rgb(s.Fill()) }
+	m["object-fit"] = func(s *computed.Computed) string {
 		return []string{"fill", "contain", "cover", "none", "scale-down"}[s.ObjectFit]
 	}
-	m["object-position"] = func(s *style.Computed) string {
+	m["object-position"] = func(s *computed.Computed) string {
 		p := s.ObjectPosition
 		return positionCSS(p.X, p.FromRight) + " " + positionCSS(p.Y, p.FromBottom)
 	}
-	m["transform-origin"] = func(s *style.Computed) string {
+	m["transform-origin"] = func(s *computed.Computed) string {
 		return lengthCSS(s.TransformOrigin.Width) + " " + lengthCSS(s.TransformOrigin.Height)
 	}
 	return m
 }()
 
-func sideCSS(name string) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func sideCSS(name string) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		sides := s.Margin
 		if strings.HasPrefix(name, "padding") {
 			sides = s.Padding
@@ -783,14 +783,14 @@ func sideCSS(name string) func(s *style.Computed) string {
 	}
 }
 
-func gapCSS(l style.Length) string {
-	if l.Kind == style.Auto {
+func gapCSS(l computed.Length) string {
+	if l.Kind == computed.Auto {
 		return "normal"
 	}
 	return lengthCSS(l)
 }
 
-func aspect(r style.Ratio) string {
+func aspect(r computed.Ratio) string {
 	if r.Value() == 0 {
 		return "auto"
 	}
@@ -798,7 +798,7 @@ func aspect(r style.Ratio) string {
 }
 
 // slice writes one side of a border image slice, a percentage with its %.
-func slice(s style.ImageSlice) string {
+func slice(s computed.ImageSlice) string {
 	if s.Pct {
 		return num(s.V) + "%"
 	}
@@ -815,7 +815,7 @@ func image(src string) string {
 	return `url(` + src + `)`
 }
 
-func borderStyle(b style.BorderStyle) string {
+func borderStyle(b computed.BorderStyle) string {
 	return []string{"none", "solid", "dashed", "dotted", "inset", "outset", "groove", "ridge", "double", "auto"}[b]
 }
 
@@ -832,7 +832,7 @@ func TestTheBordersOfTwoSidesMatchChrome(t *testing.T) {
 `)}}
 	d := ui.NewDocument(ui.Stylesheet(fsys, "sides.css"))
 	d.Body().Append(ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("c")), ui.Div(ui.Class("d")))
-	props := map[string]func(s *style.Computed) string{}
+	props := map[string]func(s *computed.Computed) string{}
 	for _, name := range []string{"overflow-x", "overflow-y"} {
 		props[name] = compared[name]
 	}
@@ -844,7 +844,7 @@ func TestTheBordersOfTwoSidesMatchChrome(t *testing.T) {
 			}
 		}
 	}
-	props["border-bottom-style"] = func(s *style.Computed) string { return borderStyle(s.BorderStyle.Bottom) }
+	props["border-bottom-style"] = func(s *computed.Computed) string { return borderStyle(s.BorderStyle.Bottom) }
 	matchChromeProps(t, d, props, 2)
 }
 
@@ -952,7 +952,7 @@ func oklchToRGB(s string) string {
 
 // matrixCSS composes transform functions into Chrome's matrix(), in
 // points (translations here have no percentages).
-func matrixCSS(ops []style.TransformOp) string {
+func matrixCSS(ops []computed.TransformOp) string {
 	if len(ops) == 0 {
 		return "none"
 	}
@@ -967,17 +967,17 @@ func matrixCSS(ops []style.TransformOp) string {
 	for _, op := range ops {
 		a := func(i int) float64 { return float64(op.A[i]) }
 		switch op.Kind {
-		case style.Translate:
+		case computed.Translate:
 			mul([6]float64{1, 0, 0, 1, float64(op.X.Px), float64(op.Y.Px)})
-		case style.ScaleOp:
+		case computed.ScaleOp:
 			mul([6]float64{a(0), 0, 0, a(1), 0, 0})
-		case style.Rotate:
+		case computed.Rotate:
 			mul([6]float64{math.Cos(a(0)), math.Sin(a(0)), -math.Sin(a(0)), math.Cos(a(0)), 0, 0})
-		case style.Skew:
+		case computed.Skew:
 			mul([6]float64{1, math.Tan(a(1)), math.Tan(a(0)), 1, 0, 0})
-		case style.Matrix:
+		case computed.Matrix:
 			mul([6]float64{a(0), a(1), a(2), a(3), a(4), a(5)})
-		case style.Perspective, style.Matrix3D:
+		case computed.Perspective, computed.Matrix3D:
 			// the pages compared with Chrome here are 2D
 		}
 	}
@@ -1001,8 +1001,8 @@ div { width: 100px; height: 20px; }
 	for _, c := range []string{"x1", "x2", "x3", "x4", "x5"} {
 		d.Body().Append(ui.Div(ui.Class(c)))
 	}
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"transform": func(s *style.Computed) string { return matrixCSS(s.Transform) },
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"transform": func(s *computed.Computed) string { return matrixCSS(s.Transform) },
 	}, 2)
 }
 
@@ -1045,14 +1045,14 @@ div.x.on { transform: scale(2, 1.5) skewX(20deg) translate(30px, -6px); }
 	d.Layout(geom.V2(800, 600))
 	tr := css.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())
-	shownProps := map[string]func(*style.Computed) string{
+	shownProps := map[string]func(*computed.Computed) string{
 		"color":             compared["color"],
 		"background-color":  compared["background-color"],
 		"opacity":           compared["opacity"],
 		"border-top-color":  compared["border-top-color"],
 		"border-left-color": compared["border-left-color"],
 		"box-shadow":        everything["box-shadow"],
-		"transform":         func(s *style.Computed) string { return matrixCSS(s.Transform) },
+		"transform":         func(s *computed.Computed) string { return matrixCSS(s.Transform) },
 	}
 	script := holdAtStart + `els.forEach(e => getComputedStyle(e).color);
 	document.querySelectorAll("div").forEach(e => e.classList.add("on"));
@@ -1068,7 +1068,7 @@ div.x.on { transform: scale(2, 1.5) skewX(20deg) translate(30px, -6px); }
 		tr.Compute(d.HTML(), d.Sheets())
 		tr.Step(0.35)
 	}
-	matchChromeShown(t, d, shownProps, 2, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+	matchChromeShown(t, d, shownProps, 2, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 }
 
 func TestAnimationsMatchChrome(t *testing.T) {
@@ -1095,7 +1095,7 @@ div { width: 100px; height: 10px; position: relative; color: #000; background-co
 .i { animation: fade 1s linear paused, spin 2s linear }
 .j { animation: shift 1.2s ease-in-out infinite }
 `
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"opacity":          compared["opacity"],
 		"color":            compared["color"],
 		"background-color": compared["background-color"],
@@ -1104,7 +1104,7 @@ div { width: 100px; height: 10px; position: relative; color: #000; background-co
 		"z-index":          compared["z-index"],
 		"visibility":       compared["visibility"],
 		"width":            everything["width"],
-		"transform":        func(s *style.Computed) string { return matrixCSS(s.Transform) },
+		"transform":        func(s *computed.Computed) string { return matrixCSS(s.Transform) },
 	}
 	for _, at := range []float32{0.1, 0.35, 0.9, 1.7, 3.1} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
@@ -1123,7 +1123,7 @@ div { width: 100px; height: 10px; position: relative; color: #000; background-co
 				tr.Step(at)
 				tr.Compute(d.HTML(), d.Sheets())
 			}
-			matchChromeShown(t, d, props, 2, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+			matchChromeShown(t, d, props, 2, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 		})
 	}
 }
@@ -1146,15 +1146,15 @@ div { width: 100px; height: 10px; position: relative; left: 0; right: 0; border:
 .t { transition: margin-inline-start 1s linear, padding-inline 1s linear, border-inline-end-color 1s linear; }
 .t.on { margin-inline-start: 60px; padding-left: 20px; padding-right: 30px; border-right-color: #0f0; }
 `
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"margin-left":        everything["margin-left"],
 		"margin-right":       compared["margin-right"],
 		"padding-left":       compared["padding-left"],
 		"padding-right":      everything["padding-right"],
-		"left":               func(s *style.Computed) string { return lengthCSS(s.Inset.Left) },
-		"right":              func(s *style.Computed) string { return lengthCSS(s.Inset.Right) },
+		"left":               func(s *computed.Computed) string { return lengthCSS(s.Inset.Left) },
+		"right":              func(s *computed.Computed) string { return lengthCSS(s.Inset.Right) },
 		"border-left-color":  compared["border-left-color"],
-		"border-right-color": func(s *style.Computed) string { return rgb(s.BorderColor.Right) },
+		"border-right-color": func(s *computed.Computed) string { return rgb(s.BorderColor.Right) },
 	}
 	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 	for _, dir := range []string{"ltr", "rtl"} {
@@ -1180,12 +1180,12 @@ div { width: 100px; height: 10px; position: relative; left: 0; right: 0; border:
 		tr.Step(0.35)
 		tr.Compute(d.HTML(), d.Sheets())
 	}
-	matchChromeShown(t, d, props, 2, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+	matchChromeShown(t, d, props, 2, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 }
 
 // positionCSS is a background-position axis as Chrome computes it: an offset from the end
 // edge is calc(100% - offset).
-func positionCSS(l style.Length, fromEnd bool) string {
+func positionCSS(l computed.Length, fromEnd bool) string {
 	if !fromEnd {
 		return lengthCSS(l)
 	}
@@ -1284,8 +1284,8 @@ func TestTheUASheetMatchesChrome(t *testing.T) {
 // uaProps are what the user-agent sheet sets for those elements.
 //
 //nolint:gochecknoglobals // the user-agent sheet's properties, a test table
-var uaProps = func() map[string]func(*style.Computed) string {
-	m := map[string]func(*style.Computed) string{}
+var uaProps = func() map[string]func(*computed.Computed) string {
+	m := map[string]func(*computed.Computed) string{}
 	for _, p := range []string{"display", "position", "opacity", "white-space", "color", "background-color",
 		"font-size", "font-weight", "font-family", "border-image-slice"} {
 		m[p] = everything[p]
@@ -1310,7 +1310,7 @@ func TestAModalDialogMatchesChromes(t *testing.T) {
 	d.Body().Append(modal)
 	d.Layout(geom.V2(800, 600))
 	d.ShowModal(modal)
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"position":         compared["position"],
 		"border-top-width": compared["border-top-width"],
 		"background-color": compared["background-color"],
@@ -1350,7 +1350,7 @@ func TestAFocusedElementRestylesItsDescendantsAsChrome(t *testing.T) {
 		})
 		d.Layout(geom.V2(800, 600))
 	}
-	props := map[string]func(*style.Computed) string{"display": compared["display"]}
+	props := map[string]func(*computed.Computed) string{"display": compared["display"]}
 	matchChromeShown(t, d, props, 2, `document.querySelector(".lb").focus();`, then,
-		func(n *dom.Node) *style.Computed { return dom.Data(n).Style })
+		func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }

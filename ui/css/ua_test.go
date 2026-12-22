@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestInsetAndOutsetBordersAndADialogsBackdrop(t *testing.T) {
@@ -14,10 +14,10 @@ func TestInsetAndOutsetBordersAndADialogsBackdrop(t *testing.T) {
 	root := page(in, out, d)
 	Compute(root, []*Sheet{sheet(t, `#in { border: 1px inset gray } #out { border-style: outset } `+
 		`#d::backdrop { background-color: rgba(0, 0, 0, 0.5) }`)})
-	if got := styleOf(in).BorderStyle.Top; got != style.BorderInset {
+	if got := styleOf(in).BorderStyle.Top; got != computed.BorderInset {
 		t.Errorf("inset: %v", got)
 	}
-	if got := styleOf(out).BorderStyle.Left; got != style.BorderOutset {
+	if got := styleOf(out).BorderStyle.Left; got != computed.BorderOutset {
 		t.Errorf("outset: %v", got)
 	}
 	if bd := backdropOf(d); bd == nil || bd.Background != color.RGBA(0, 0, 0, 0.5) {
@@ -36,15 +36,15 @@ func TestAClosedDetailsShowsOnlyItsSummaryWhateverTheirDisplay(t *testing.T) {
 	root := page(d)
 	sheets := []*Sheet{sheet(t, `.body { display: flex }`)}
 	Compute(root, sheets)
-	if styleOf(sum).Display == style.DisplayNone {
+	if styleOf(sum).Display == computed.DisplayNone {
 		t.Error("the first summary shows")
 	}
-	if styleOf(body).Display != style.DisplayNone || styleOf(sum2).Display != style.DisplayNone {
+	if styleOf(body).Display != computed.DisplayNone || styleOf(sum2).Display != computed.DisplayNone {
 		t.Errorf("closed: body %v, second summary %v", styleOf(body).Display, styleOf(sum2).Display)
 	}
 	d.SetAttr("open", "")
 	Compute(root, sheets)
-	if styleOf(body).Display != style.FlexDisplay {
+	if styleOf(body).Display != computed.FlexDisplay {
 		t.Errorf("open, the body takes its display: %v", styleOf(body).Display)
 	}
 }
@@ -52,7 +52,7 @@ func TestAClosedDetailsShowsOnlyItsSummaryWhateverTheirDisplay(t *testing.T) {
 func TestControlsDoNotTakeTheirParagraphsIndent(t *testing.T) {
 	p, in, b, s := el(dom.P, "p"), el(dom.Input, "in"), el(dom.Button, "b"), el(dom.Span, "s")
 	Compute(page(with(p, in, b, s)), []*Sheet{sheet(t, `#p { text-indent: 30px }`)})
-	if got := styleOf(s).TextIndent; got != style.Px(30) {
+	if got := styleOf(s).TextIndent; got != computed.Px(30) {
 		t.Errorf("a span inherits it: %+v", got)
 	}
 	for name, e := range map[string]*dom.Node{"input": in, "button": b} {
@@ -77,19 +77,19 @@ func TestTheTextElementsStartAsChromes(t *testing.T) {
 	ol.Append(numbered)
 	Compute(page(link, plain, abbr, bare, u, del, mark, small, big, ul, ol), nil)
 
-	if st := styleOf(link); st.Color != color.Hex("#0000ee") || st.TextDecoration.Line != style.Underline {
+	if st := styleOf(link); st.Color != color.Hex("#0000ee") || st.TextDecoration.Line != computed.Underline {
 		t.Errorf("a link is blue and underlined: %v %v", st.Color, st.TextDecoration.Line)
 	}
 	if st := styleOf(plain); st.Color != color.Hex("#000") || st.TextDecoration.Line != 0 {
 		t.Errorf("an a without an href is plain text: %v %v", st.Color, st.TextDecoration.Line)
 	}
-	if d := styleOf(abbr).TextDecoration; d.Line != style.Underline || d.Style != style.DecorationDotted {
+	if d := styleOf(abbr).TextDecoration; d.Line != computed.Underline || d.Style != computed.DecorationDotted {
 		t.Errorf("an abbr with a title has a dotted underline: %v", d)
 	}
 	if d := styleOf(bare).TextDecoration; d.Line != 0 {
 		t.Errorf("an abbr without a title has no line: %v", d)
 	}
-	if styleOf(u).TextDecoration.Line != style.Underline || styleOf(del).TextDecoration.Line != style.LineThrough {
+	if styleOf(u).TextDecoration.Line != computed.Underline || styleOf(del).TextDecoration.Line != computed.LineThrough {
 		t.Error("u is underlined and del struck through")
 	}
 	if got := styleOf(mark).Background; got != color.Hex("#ff0") {
@@ -98,8 +98,8 @@ func TestTheTextElementsStartAsChromes(t *testing.T) {
 	if s, b := styleOf(small).Font.Size, styleOf(big).Font.Size; s >= 16 || b <= 16 {
 		t.Errorf("small is %v and big %v beside 16", s, b)
 	}
-	for n, want := range map[*dom.Node]style.ListStyle{
-		li: style.ListDisc, nested: style.ListCircle, numbered: style.ListCounter,
+	for n, want := range map[*dom.Node]computed.ListStyle{
+		li: computed.ListDisc, nested: computed.ListCircle, numbered: computed.ListCounter,
 	} {
 		if st := styleOf(n); !st.ListItem || st.ListStyle != want {
 			t.Errorf("#%s: list item %v, marker %v, want %v", n.ID(), st.ListItem, st.ListStyle, want)

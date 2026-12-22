@@ -5,7 +5,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	textshape "github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // verticalText paints the fragments of a run of vertical lines: each one as the
@@ -36,7 +36,7 @@ func (p *painter) verticalText(e entry, alpha float32) {
 		whole.Lines = []box.Fragment{line}
 		along := entry{b: &whole, clip: e.clip, pseudo: e.pseudo}
 		p.s.SetTransform(saved.Mul(turn))
-		p.lineDecorations(along, st, style.Underline|style.Overline, alpha)
+		p.lineDecorations(along, st, computed.Underline|computed.Overline, alpha)
 		p.lineDecorated, p.lineSelecting = true, true
 		p.lineHighlight(st, sel, selected, alpha)
 		for _, seg := range p.orientedParts(line, st) {
@@ -74,7 +74,7 @@ func (p *painter) verticalText(e entry, alpha float32) {
 		}
 		p.lineDecorated, p.lineSelecting = false, false
 		p.s.SetTransform(saved.Mul(turn))
-		p.lineDecorations(along, st, style.LineThrough, alpha)
+		p.lineDecorations(along, st, computed.LineThrough, alpha)
 	}
 }
 
@@ -119,7 +119,7 @@ func (p *painter) selectPart(seg orientedPart, sel Selected, selected bool) {
 
 // lineHighlight draws the selection's background under sel, the selected part of a
 // vertical line in its frame, where selected.
-func (p *painter) lineHighlight(st *style.Computed, sel Selected, selected bool, alpha float32) {
+func (p *painter) lineHighlight(st *computed.Computed, sel Selected, selected bool, alpha float32) {
 	if !selected || !st.Visible {
 		return
 	}
@@ -132,7 +132,7 @@ func (p *painter) lineHighlight(st *style.Computed, sel Selected, selected bool,
 // r on the page, to the page: the horizontal line it is in its frame, x along it from
 // its start and y across from the side its glyphs' tops face, turned a quarter
 // clockwise, or anticlockwise for sideways-lr.
-func LineTurn(m style.WritingMode, r geom.Rect) geom.Transform2D {
+func LineTurn(m computed.WritingMode, r geom.Rect) geom.Transform2D {
 	if m.Upward() {
 		return geom.Transform2D{X: geom.V2(0, -1), Y: geom.V2(1, 0), Origin: geom.V2(r.X, r.Y+r.H)}
 	}
@@ -141,7 +141,7 @@ func LineTurn(m style.WritingMode, r geom.Rect) geom.Transform2D {
 
 // LineBaseline is where fragment f of a vertical line of mode m has its baseline in
 // its line's frame (LineTurn).
-func LineBaseline(m style.WritingMode, f box.Fragment) float32 {
+func LineBaseline(m computed.WritingMode, f box.Fragment) float32 {
 	if m.Upward() {
 		return f.Baseline - f.Rect.X
 	}
@@ -167,14 +167,14 @@ func lineSelection(parts []Selected, i int, turn geom.Transform2D) (Selected, bo
 
 // lineDecorations draws the lines of st's text decorations along a vertical line,
 // in its turned frame, where textLines would draw them on its text.
-func (p *painter) lineDecorations(e entry, st *style.Computed, lines style.DecorationLine, alpha float32) {
+func (p *painter) lineDecorations(e entry, st *computed.Computed, lines computed.DecorationLine, alpha float32) {
 	if !st.Visible {
 		return
 	}
 	if p.glyphsOnly {
-		if lines&style.Underline != 0 {
+		if lines&computed.Underline != 0 {
 			white := color.White
-			p.decorationsIn(e, st, style.Underline|style.Overline|style.LineThrough, 1, geom.Vec2{}, &white)
+			p.decorationsIn(e, st, computed.Underline|computed.Overline|computed.LineThrough, 1, geom.Vec2{}, &white)
 		}
 		return
 	}
@@ -183,12 +183,12 @@ func (p *painter) lineDecorations(e entry, st *style.Computed, lines style.Decor
 
 // standing is st with the features of glyphs standing in vertical lines (vert) first
 // among its own, made once a paint.
-func (p *painter) standing(st *style.Computed) *style.Computed {
+func (p *painter) standing(st *computed.Computed) *computed.Computed {
 	if v, ok := p.standings[st]; ok {
 		return v
 	}
 	if p.standings == nil {
-		p.standings = map[*style.Computed]*style.Computed{}
+		p.standings = map[*computed.Computed]*computed.Computed{}
 	}
 	v := st.Clone()
 	v.Font.Features = textshape.Splice(st.Font.Features, "vert")
@@ -208,7 +208,7 @@ type orientedPart struct {
 // orientedParts cuts f, a fragment of a vertical line of style st in the line's frame,
 // into its turned parts and its upright clusters, each over the room it takes, as layout
 // measured them.
-func (p *painter) orientedParts(f box.Fragment, st *style.Computed) []orientedPart {
+func (p *painter) orientedParts(f box.Fragment, st *computed.Computed) []orientedPart {
 	if st.Combine && st.Mode.Vertical() {
 		f.Rect.W = st.Font.Size
 		m := p.fonts.Metrics(st.Font)
@@ -219,7 +219,7 @@ func (p *painter) orientedParts(f box.Fragment, st *style.Computed) []orientedPa
 	}
 	var out []orientedPart
 	x, at := f.Rect.X, 0
-	style.Oriented(f.Text, st.Orientation, func(s string, upright bool) {
+	computed.Oriented(f.Text, st.Orientation, func(s string, upright bool) {
 		w := p.fonts.Advance(st.Font, s)
 		var base float32
 		if upright {

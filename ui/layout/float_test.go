@@ -7,14 +7,14 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func float(side style.Float, w, h float32) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display, st.Float = style.Block, side
-		st.Size.Width, st.Size.Height = style.Px(w), style.Px(h)
+func float(side computed.Float, w, h float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display, st.Float = computed.Block, side
+		st.Size.Width, st.Size.Height = computed.Px(w), computed.Px(h)
 	}
 }
 
@@ -41,14 +41,14 @@ func fragments(b *box.Box) []fragmentAt {
 
 func TestABoxBesideFloatsFitsAllTheWayDown(t *testing.T) {
 	bfc := func() *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display, st.Overflow = style.Block, style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
-			st.Size.Width, st.Size.Height = style.Px(200), style.Px(50)
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display, st.Overflow = computed.Block, computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+			st.Size.Width, st.Size.Height = computed.Px(200), computed.Px(50)
 		})
 	}
 	first, second := bfc(), bfc()
-	root := el(dom.Div, width(400), el(dom.Div, float(style.FloatLeft, 150, 75)),
-		el(dom.Div, float(style.FloatRight, 300, 75)), first, second)
+	root := el(dom.Div, width(400), el(dom.Div, float(computed.FloatLeft, 150, 75)),
+		el(dom.Div, float(computed.FloatRight, 300, 75)), first, second)
 	tr := lay(root, 600)
 	assert.Equal(t, geom.V2(150, 0), at(tr.Of[first]), "beside the left float, above the right one below it")
 	assert.Equal(t, geom.V2(0, 150), at(tr.Of[second]), "the right float would overlap its bottom: below both")
@@ -56,20 +56,20 @@ func TestABoxBesideFloatsFitsAllTheWayDown(t *testing.T) {
 
 func TestABoxThatShrinksHoldsAFloatAndTheTextBesideIt(t *testing.T) {
 	shrunk := func(kids ...*dom.Node) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) { st.Display, st.Float = style.Block, style.FloatLeft }, kids...)
+		return el(dom.Div, func(st *computed.Computed) { st.Display, st.Float = computed.Block, computed.FloatLeft }, kids...)
 	}
-	beside := shrunk(el(dom.Div, float(style.FloatLeft, 50, 10)), el(dom.Div, float(style.FloatRight, 30, 10)),
+	beside := shrunk(el(dom.Div, float(computed.FloatLeft, 50, 10)), el(dom.Div, float(computed.FloatRight, 30, 10)),
 		text("HH"))
-	above := shrunk(el(dom.Div, float(style.FloatLeft, 50, 10)), el(dom.Div, block, text("HH")))
-	tr := lay(el(dom.Div, width(300), beside, el(dom.Div, func(st *style.Computed) {
-		st.Display, st.Clear = style.Block, style.ClearBoth
+	above := shrunk(el(dom.Div, float(computed.FloatLeft, 50, 10)), el(dom.Div, block, text("HH")))
+	tr := lay(el(dom.Div, width(300), beside, el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.Clear = computed.Block, computed.ClearBoth
 	}), above), 400)
 	assert.Equal(t, float32(50+30+20), tr.Of[beside].Size.X, "side by side on its line")
 	assert.Equal(t, float32(50), tr.Of[above].Size.X, "a block of its own goes beside the floats, not past them")
 }
 
 func TestLinesGoRoundAFloatAndBelowIt(t *testing.T) {
-	f := el(dom.Div, float(style.FloatLeft, 20, 15))
+	f := el(dom.Div, float(computed.FloatLeft, 20, 15))
 	p := el(dom.P, block, text("HH HH HHHH HHHH"))
 	tr := lay(el(dom.Div, width(50), f, p), 200)
 	assert.Equal(t, geom.Rect{W: 20, H: 15}, tr.Of[f].Rect())
@@ -79,7 +79,7 @@ func TestLinesGoRoundAFloatAndBelowIt(t *testing.T) {
 }
 
 func TestAWordTooWideBesideAFloatGoesBelowIt(t *testing.T) {
-	f := el(dom.Div, float(style.FloatRight, 30, 15))
+	f := el(dom.Div, float(computed.FloatRight, 30, 15))
 	p := el(dom.P, block, text("HHHH H"))
 	tr := lay(el(dom.Div, width(50), f, p), 200)
 	assert.Equal(t, geom.Rect{X: 20, W: 30, H: 15}, tr.Of[f].Rect())
@@ -88,7 +88,7 @@ func TestAWordTooWideBesideAFloatGoesBelowIt(t *testing.T) {
 }
 
 func TestAFloatAmongTextStandsOnTheLineItFallsOn(t *testing.T) {
-	f := el(dom.Span, float(style.FloatRight, 20, 10))
+	f := el(dom.Span, float(computed.FloatRight, 20, 10))
 	p := el(dom.P, block, text("HH "), f, text("HH HH HH"))
 	tr := lay(el(dom.Div, width(60), p), 200)
 	assert.Equal(t, geom.Rect{X: 40, W: 20, H: 10}, tr.Of[f].Rect())
@@ -97,7 +97,7 @@ func TestAFloatAmongTextStandsOnTheLineItFallsOn(t *testing.T) {
 }
 
 func TestAFloatAmongTextGoesBelowTheLineItDoesNotFitOn(t *testing.T) {
-	f := el(dom.Span, float(style.FloatRight, 20, 10))
+	f := el(dom.Span, float(computed.FloatRight, 20, 10))
 	p := el(dom.P, block, text("HH HH "), f, text("HH HH"))
 	tr := lay(el(dom.Div, width(60), p), 200)
 	assert.Equal(t, geom.Rect{X: 40, Y: 10, W: 20, H: 10}, tr.Of[f].Rect())
@@ -106,8 +106,8 @@ func TestAFloatAmongTextGoesBelowTheLineItDoesNotFitOn(t *testing.T) {
 }
 
 func TestFloatsAmongTextAfterOneThatDoesNotFitGoBelowItsLineToo(t *testing.T) {
-	wide := el(dom.Span, float(style.FloatLeft, 40, 10))
-	narrow := el(dom.Span, float(style.FloatRight, 10, 10))
+	wide := el(dom.Span, float(computed.FloatLeft, 40, 10))
+	narrow := el(dom.Span, float(computed.FloatRight, 10, 10))
 	p := el(dom.P, block, text("HH HH "), wide, narrow, text("HH"))
 	tr := lay(el(dom.Div, width(60), p), 200)
 	assert.Equal(t, geom.Rect{Y: 10, W: 40, H: 10}, tr.Of[wide].Rect())
@@ -115,22 +115,22 @@ func TestFloatsAmongTextAfterOneThatDoesNotFitGoBelowItsLineToo(t *testing.T) {
 }
 
 func TestClearPutsABlockBelowTheFloatsOfItsSide(t *testing.T) {
-	l := el(dom.Div, float(style.FloatLeft, 10, 30))
-	r := el(dom.Div, float(style.FloatRight, 10, 50))
-	clears := func(c style.Clear) func(*style.Computed) {
-		return func(st *style.Computed) { st.Display, st.Clear = style.Block, c }
+	l := el(dom.Div, float(computed.FloatLeft, 10, 30))
+	r := el(dom.Div, float(computed.FloatRight, 10, 50))
+	clears := func(c computed.Clear) func(*computed.Computed) {
+		return func(st *computed.Computed) { st.Display, st.Clear = computed.Block, c }
 	}
-	a := el(dom.P, clears(style.ClearLeft), text("H"))
-	b := el(dom.P, clears(style.ClearBoth), text("H"))
+	a := el(dom.P, clears(computed.ClearLeft), text("H"))
+	b := el(dom.P, clears(computed.ClearBoth), text("H"))
 	tr := lay(el(dom.Div, width(60), l, r, a, b), 200)
 	assert.Equal(t, float32(30), tr.Of[a].Pos.Y)
 	assert.Equal(t, float32(50), tr.Of[b].Pos.Y)
 }
 
 func TestOnlyAFormattingContextRootGrowsRoundItsFloats(t *testing.T) {
-	plain := el(dom.Div, block, el(dom.Div, float(style.FloatLeft, 10, 30)))
-	root := el(dom.Div, func(st *style.Computed) { st.Display, st.FlowRoot = style.Block, true },
-		el(dom.Div, float(style.FloatLeft, 10, 30)))
+	plain := el(dom.Div, block, el(dom.Div, float(computed.FloatLeft, 10, 30)))
+	root := el(dom.Div, func(st *computed.Computed) { st.Display, st.FlowRoot = computed.Block, true },
+		el(dom.Div, float(computed.FloatLeft, 10, 30)))
 	after := el(dom.Div, block, text("H"))
 	tr := lay(el(dom.Div, width(60), plain, root, after), 200)
 	assert.Equal(t, float32(0), tr.Of[plain].Size.Y, "a plain block is as tall as its flow")
@@ -139,42 +139,42 @@ func TestOnlyAFormattingContextRootGrowsRoundItsFloats(t *testing.T) {
 }
 
 func TestTextIndentMovesTheFirstLineOnly(t *testing.T) {
-	indent := func(l style.Length) func(*style.Computed) {
-		return func(st *style.Computed) { st.Display, st.TextIndent = style.Block, l }
+	indent := func(l computed.Length) func(*computed.Computed) {
+		return func(st *computed.Computed) { st.Display, st.TextIndent = computed.Block, l }
 	}
-	first := func(l style.Length, s string) (float32, []string) {
+	first := func(l computed.Length, s string) (float32, []string) {
 		p := el(dom.P, indent(l), text(s))
 		tr := lay(el(dom.Div, width(50), p), 200)
 		return fragments(tr.Of[p])[0].x, lines(tr.Of[p])
 	}
-	x, ls := first(style.Px(20), "HH HH HH HH")
+	x, ls := first(computed.Px(20), "HH HH HH HH")
 	assert.Equal(t, float32(20), x)
 	assert.Equal(t, []string{"HH", "HH HH", "HH"}, ls, "the first line has 30 points left")
-	x, _ = first(style.Percent(20), "HH")
+	x, _ = first(computed.Percent(20), "HH")
 	assert.Equal(t, float32(10), x, "a percentage is of the block's width")
-	x, ls = first(style.Px(-20), "HH HH HH HH")
+	x, ls = first(computed.Px(-20), "HH HH HH HH")
 	assert.Equal(t, float32(-20), x, "a negative indent hangs the line out")
 	assert.Equal(t, []string{"HH HH", "HH HH"}, ls)
-	_, ls = first(style.Px(-30), "HH HH HH HH")
+	_, ls = first(computed.Px(-30), "HH HH HH HH")
 	assert.Equal(t, []string{"HH HH HH", "HH"}, ls, "and gives it more room")
 }
 
 func TestTextIndentCountsInShrinkToFitWidths(t *testing.T) {
 	s := el(dom.Span,
-		func(st *style.Computed) { st.Display, st.TextIndent = style.InlineBlock, style.Px(15) }, text("HHH"))
+		func(st *computed.Computed) { st.Display, st.TextIndent = computed.InlineBlock, computed.Px(15) }, text("HHH"))
 	tr := lay(el(dom.Div, width(100), s), 200)
 	assert.Equal(t, float32(45), tr.Of[s].Size.X)
 }
 
 func TestTextIndentCountsBeforeAnAtomicAtItsNarrowest(t *testing.T) {
 	floated := func(indent float32, kids ...*dom.Node) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display, st.Float, st.TextIndent = style.Block, style.FloatLeft, style.Px(indent)
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display, st.Float, st.TextIndent = computed.Block, computed.FloatLeft, computed.Px(indent)
 		}, kids...)
 	}
 	square := func(w float32) *dom.Node {
-		return el(dom.Span, func(st *style.Computed) {
-			st.Display, st.Size.Width, st.Size.Height = style.InlineBlock, style.Px(w), style.Px(10)
+		return el(dom.Span, func(st *computed.Computed) {
+			st.Display, st.Size.Width, st.Size.Height = computed.InlineBlock, computed.Px(w), computed.Px(10)
 		})
 	}
 	alone, first, later, out := floated(30, square(10)), floated(30, square(10), text("\u200b"), square(20)),
@@ -187,10 +187,10 @@ func TestTextIndentCountsBeforeAnAtomicAtItsNarrowest(t *testing.T) {
 }
 
 func TestTextAfterABlockIsNotIndentedAgain(t *testing.T) {
-	d := el(dom.Div, func(st *style.Computed) {
-		st.Display, st.TextIndent, st.Size.Width = style.Block, style.Px(10), style.Px(100)
+	d := el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.TextIndent, st.Size.Width = computed.Block, computed.Px(10), computed.Px(100)
 	}, text("HH"),
-		el(dom.P, func(st *style.Computed) { st.Display, st.TextIndent = style.Block, style.Px(10) }, text("HH")),
+		el(dom.P, func(st *computed.Computed) { st.Display, st.TextIndent = computed.Block, computed.Px(10) }, text("HH")),
 		text("HH"))
 	tr := lay(el(dom.Div, block, d), 200)
 	var xs []float32
@@ -202,23 +202,23 @@ func TestTextAfterABlockIsNotIndentedAgain(t *testing.T) {
 
 func TestAKeptLayoutWithFloatsMatchesAFreshOne(t *testing.T) {
 	build := func() (*dom.Node, *dom.Node, *dom.Node) {
-		f := el(dom.Div, float(style.FloatLeft, 20, 25))
+		f := el(dom.Div, float(computed.FloatLeft, 20, 25))
 		p := el(dom.P, block, text("HH HH HHHH HHHH"))
 		after := el(dom.P, block, text("HHH HHH HHH"))
 		return el(dom.Div, block, el(dom.Div, width(60), f, p, after)), f, p
 	}
 	changes := map[string]func(f, p *dom.Node){
 		"nothing":         func(*dom.Node, *dom.Node) {},
-		"the float grows": func(f, _ *dom.Node) { restyle(f, func(st *style.Computed) { st.Size.Height = style.Px(60) }) },
-		"the float moves": func(f, _ *dom.Node) { restyle(f, func(st *style.Computed) { st.Float = style.FloatRight }) },
+		"the float grows": func(f, _ *dom.Node) { restyle(f, func(st *computed.Computed) { st.Size.Height = computed.Px(60) }) },
+		"the float moves": func(f, _ *dom.Node) { restyle(f, func(st *computed.Computed) { st.Float = computed.FloatRight }) },
 		"the float stops floating": func(f, _ *dom.Node) {
-			restyle(f, func(st *style.Computed) { st.Float = style.FloatNone })
+			restyle(f, func(st *computed.Computed) { st.Float = computed.FloatNone })
 		},
 		"the float leaves":    func(f, _ *dom.Node) { f.Parent().Remove(f) },
 		"the text changes":    func(_, p *dom.Node) { p.Children()[0].SetText("H H H H H H H H H H") },
-		"a float in the text": func(_, p *dom.Node) { p.Append(el(dom.Span, float(style.FloatRight, 10, 40)), text(" HH")) },
+		"a float in the text": func(_, p *dom.Node) { p.Append(el(dom.Span, float(computed.FloatRight, 10, 40)), text(" HH")) },
 		"the paragraph clears": func(_, p *dom.Node) {
-			restyle(p, func(st *style.Computed) { st.Clear = style.ClearBoth })
+			restyle(p, func(st *computed.Computed) { st.Clear = computed.ClearBoth })
 		},
 	}
 	for name, change := range changes {
@@ -236,7 +236,7 @@ func TestAKeptLayoutWithFloatsMatchesAFreshOne(t *testing.T) {
 }
 
 func TestABlockAmongFloatsKeepsItsLayoutWhileTheFloatsItSeesStay(t *testing.T) {
-	f := el(dom.Div, float(style.FloatLeft, 20, 25))
+	f := el(dom.Div, float(computed.FloatLeft, 20, 25))
 	beside := el(dom.P, block, text("HH HH HHHH HHHH"))
 	below := el(dom.P, block, text("HHH HHH HHH"))
 	last := el(dom.P, block, text("H"))
@@ -251,7 +251,7 @@ func TestABlockAmongFloatsKeepsItsLayoutWhileTheFloatsItSeesStay(t *testing.T) {
 	assert.NotEqual(t, r.gen, r.nodes[beside].performed, "a change below keeps the paragraph beside the float")
 	assert.NotEqual(t, r.gen, r.nodes[below].performed, "and the one below it")
 
-	restyle(f, func(st *style.Computed) { st.Size.Height = style.Px(60) })
+	restyle(f, func(st *computed.Computed) { st.Size.Height = computed.Px(60) })
 	kept = boxes(layKept(&r, root, 300))
 
 	assert.Equal(t, boxes(lay(root, 300)), kept)
@@ -260,8 +260,8 @@ func TestABlockAmongFloatsKeepsItsLayoutWhileTheFloatsItSeesStay(t *testing.T) {
 }
 
 func TestABlockThatPlacesAFloatIsNotKeptAmongFloats(t *testing.T) {
-	f := el(dom.Div, float(style.FloatLeft, 20, 25))
-	placing := el(dom.P, block, el(dom.Span, float(style.FloatRight, 10, 40)), text("HH HH"))
+	f := el(dom.Div, float(computed.FloatLeft, 20, 25))
+	placing := el(dom.P, block, el(dom.Span, float(computed.FloatRight, 10, 40)), text("HH HH"))
 	last := el(dom.P, block, text("H"))
 	root := el(dom.Div, block, el(dom.Div, width(60), f, placing, last))
 	var r Retained
@@ -274,20 +274,20 @@ func TestABlockThatPlacesAFloatIsNotKeptAmongFloats(t *testing.T) {
 	assert.Equal(t, r.gen, r.nodes[placing].performed, "a block placing a float of its own lays out again")
 }
 
-func clearing(c style.Clear) func(*style.Computed) {
-	return func(st *style.Computed) { st.Clear = c }
+func clearing(c computed.Clear) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.Clear = c }
 }
 
 func TestABreakThatClearsStartsTheNextLineBelowTheFloats(t *testing.T) {
-	p := el(dom.P, block, el(dom.Div, float(style.FloatLeft, 10, 30)), text("H"),
-		el(dom.Br, clearing(style.ClearBoth)), text("H"))
+	p := el(dom.P, block, el(dom.Div, float(computed.FloatLeft, 10, 30)), text("H"),
+		el(dom.Br, clearing(computed.ClearBoth)), text("H"))
 	tr := lay(el(dom.Div, width(60), p), 200)
 	assert.Equal(t, []fragmentAt{{"H", 10, 0}, {"H", 0, 30}}, fragments(tr.Of[p]))
 	assert.Equal(t, float32(40), tr.Of[p].Size.Y)
 }
 
 func TestABreakClearingAtTheEndOfItsBlockMakesItHoldTheFloats(t *testing.T) {
-	p := el(dom.P, block, el(dom.Div, float(style.FloatLeft, 10, 30)), text("H"), el(dom.Br, clearing(style.ClearLeft)))
+	p := el(dom.P, block, el(dom.Div, float(computed.FloatLeft, 10, 30)), text("H"), el(dom.Br, clearing(computed.ClearLeft)))
 	after := el(dom.P, block, text("H"))
 	tr := lay(el(dom.Div, width(60), p, after), 200)
 	assert.Equal(t, float32(30), tr.Of[p].Size.Y)
@@ -295,8 +295,8 @@ func TestABreakClearingAtTheEndOfItsBlockMakesItHoldTheFloats(t *testing.T) {
 }
 
 func TestABreakEndsItsLineWithTheElementsItCloses(t *testing.T) {
-	span := el(dom.Span, nil, text("H"), el(dom.Br, clearing(style.ClearBoth)))
-	p := el(dom.P, block, el(dom.Div, float(style.FloatLeft, 10, 30)), span, text("H"))
+	span := el(dom.Span, nil, text("H"), el(dom.Br, clearing(computed.ClearBoth)))
+	p := el(dom.P, block, el(dom.Div, float(computed.FloatLeft, 10, 30)), span, text("H"))
 	tr := lay(el(dom.Div, width(60), p), 200)
 	assert.Equal(t, geom.Rect{X: 10, W: 10, H: 10}, tr.Of[span].Rect(), "the span ends on the break's line")
 	assert.Equal(t, []fragmentAt{{"H", 10, 0}, {"H", 10, 10}}, fragments(tr.Of[p]),
@@ -304,27 +304,27 @@ func TestABreakEndsItsLineWithTheElementsItCloses(t *testing.T) {
 }
 
 func TestBlocksAfterOneWhoseMarginsLeaveTheirParentClearItsFloatsWhereTheyStand(t *testing.T) {
-	f := el(dom.Div, float(style.FloatLeft, 10, 30))
-	p := el(dom.P, func(st *style.Computed) {
-		st.Display, st.Margin.Top, st.Margin.Bottom = style.Block, style.Px(10), style.Px(10)
+	f := el(dom.Div, float(computed.FloatLeft, 10, 30))
+	p := el(dom.P, func(st *computed.Computed) {
+		st.Display, st.Margin.Top, st.Margin.Bottom = computed.Block, computed.Px(10), computed.Px(10)
 	}, f, text("H"))
 	outer := el(dom.Div, block, p)
-	cleared := el(dom.Div, func(st *style.Computed) { st.Display, st.Clear = style.Block, style.ClearBoth }, text("H"))
+	cleared := el(dom.Div, func(st *computed.Computed) { st.Display, st.Clear = computed.Block, computed.ClearBoth }, text("H"))
 	tr := lay(el(dom.Div, width(60), outer, cleared), 200)
 	bottom := tr.Of[outer].Pos.Y + tr.Of[p].Pos.Y + tr.Of[f].Pos.Y + tr.Of[f].Size.Y
 	assert.Equal(t, bottom, tr.Of[cleared].Pos.Y)
 }
 
 func TestAZeroWidthFloatLeavesABlockFormattingContextItsRoom(t *testing.T) {
-	bfc := el(dom.Div, func(st *style.Computed) {
-		st.Display, st.FlowRoot = style.Block, true
-		st.Margin.Left, st.Margin.Right = style.Px(-50), style.Px(-50)
-		st.Size.Height = style.Px(100)
+	bfc := el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.FlowRoot = computed.Block, true
+		st.Margin.Left, st.Margin.Right = computed.Px(-50), computed.Px(-50)
+		st.Size.Height = computed.Px(100)
 	})
-	tr := lay(el(dom.Div, func(st *style.Computed) {
+	tr := lay(el(dom.Div, func(st *computed.Computed) {
 		width(100)(st)
-		st.Margin.Left = style.Px(50)
-	}, el(dom.Div, float(style.FloatRight, 0, 150)), bfc), 400)
+		st.Margin.Left = computed.Px(50)
+	}, el(dom.Div, float(computed.FloatRight, 0, 150)), bfc), 400)
 	assert.Equal(t, geom.Rect{W: 200, H: 100}, geom.Rect{W: tr.Of[bfc].Rect().W, H: tr.Of[bfc].Rect().H},
 		"its negative margins reach past the float of no width, as Chrome's")
 }

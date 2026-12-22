@@ -7,15 +7,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func generatedNode(origin *dom.Node, p dom.Pseudo, edit func(*style.Computed), s string) *dom.Node {
+func generatedNode(origin *dom.Node, p dom.Pseudo, edit func(*computed.Computed), s string) *dom.Node {
 	g := dom.NewGenerated(origin, p)
-	st := style.Initial()
-	st.Font = style.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
-	st.LineHeight = style.LineHeight{Factor: 1}
+	st := computed.Initial()
+	st.Font = computed.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
+	st.LineHeight = computed.LineHeight{Factor: 1}
 	if edit != nil {
 		edit(st)
 	}
@@ -48,15 +48,15 @@ func TestGeneratedNodesAreLaidOutBeforeAndAfterTheChildren(t *testing.T) {
 }
 
 func TestAnEmptyPositionedGeneratedNodeIsABoxOfItsSize(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) { st.Display, st.Position = style.Block, style.Relative }, text("HH"))
-	photo := generatedNode(p, dom.Before, func(st *style.Computed) {
-		st.Display, st.Position = style.Block, style.Absolute
-		st.Inset.Left, st.Inset.Top = style.Percent(-60), style.Px(0)
-		st.Size.Width, st.Size.Height = style.Percent(60), style.Px(40)
+	p := el(dom.P, func(st *computed.Computed) { st.Display, st.Position = computed.Block, computed.Relative }, text("HH"))
+	photo := generatedNode(p, dom.Before, func(st *computed.Computed) {
+		st.Display, st.Position = computed.Block, computed.Absolute
+		st.Inset.Left, st.Inset.Top = computed.Percent(-60), computed.Px(0)
+		st.Size.Width, st.Size.Height = computed.Percent(60), computed.Px(40)
 	}, "")
 	dom.Data(p).Before = photo
-	tr := lay(el(dom.Div, func(st *style.Computed) {
-		st.Display, st.Size.Width, st.Margin.Left = style.Block, style.Px(100), style.Px(100)
+	tr := lay(el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.Size.Width, st.Margin.Left = computed.Block, computed.Px(100), computed.Px(100)
 	}, p), 300)
 	assert.Equal(t, geom.Rect{X: 40, W: 60, H: 40}, tr.Of[photo].Rect())
 	assert.Equal(t, float32(10), tr.Of[p].Size.Y, "out of the flow")

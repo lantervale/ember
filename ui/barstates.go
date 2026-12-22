@@ -4,8 +4,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -19,42 +19,42 @@ func (d *Document) barStates(in *input.State, at geom.Vec2, hit *box.Box) {
 		return
 	}
 	var on *Node
-	part := style.NoBarPart
+	part := computed.NoBarPart
 	for _, b := range scrollContainers(hit) {
-		if p := paint.BarsOf(b, origin(b)).PartAt(at); p != style.NoBarPart {
+		if p := paint.BarsOf(b, origin(b)).PartAt(at); p != computed.NoBarPart {
 			on, part = b.Node, p
 			break
 		}
 	}
 	held := d.barHeld
-	if held != nil && dom.Data(held).BarPressed.Part() == style.BarThumb && in.Down(input.MouseLeft) {
+	if held != nil && dom.Data(held).BarPressed.Part() == computed.BarThumb && in.Down(input.MouseLeft) {
 		on, part = held, dom.Data(held).BarPressed
 	}
 	if d.barOn != nil && d.barOn != on {
-		d.setBarState(d.barOn, func(p *dom.Pipeline) *style.BarPart { return &p.BarHover }, style.NoBarPart)
+		d.setBarState(d.barOn, func(p *dom.Pipeline) *computed.BarPart { return &p.BarHover }, computed.NoBarPart)
 	}
 	d.barOn = on
 	if on != nil {
-		d.setBarState(on, func(p *dom.Pipeline) *style.BarPart { return &p.BarHover }, part)
+		d.setBarState(on, func(p *dom.Pipeline) *computed.BarPart { return &p.BarHover }, part)
 	}
-	pressed := func(p *dom.Pipeline) *style.BarPart { return &p.BarPressed }
+	pressed := func(p *dom.Pipeline) *computed.BarPart { return &p.BarPressed }
 	switch {
 	case in.Pressed(input.MouseLeft) && on != nil:
 		if held != nil && held != on {
-			d.setBarState(held, pressed, style.NoBarPart)
+			d.setBarState(held, pressed, computed.NoBarPart)
 		}
 		d.barHeld = on
 		d.setBarState(on, pressed, part)
 	case held != nil && !in.Down(input.MouseLeft):
 		d.barHeld = nil
-		d.setBarState(held, pressed, style.NoBarPart)
+		d.setBarState(held, pressed, computed.NoBarPart)
 	}
 }
 
 // setBarState sets the part field of n's pipeline names to part, and has
 // css restyle what reads it: n, or for the viewport's bars, whose parts
 // body's or the root's rules style, both.
-func (d *Document) setBarState(n *Node, field func(*dom.Pipeline) *style.BarPart, part style.BarPart) {
+func (d *Document) setBarState(n *Node, field func(*dom.Pipeline) *computed.BarPart, part computed.BarPart) {
 	data := dom.Data(n)
 	f := field(data)
 	if *f == part {

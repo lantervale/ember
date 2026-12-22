@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -26,9 +26,9 @@ type line struct {
 	// src, font, spacing and case are what xs was measured from, so a
 	// frame where none changed keeps the line.
 	src     []rune
-	font    style.Font
+	font    computed.Font
 	spacing spacing
-	tt      style.TextTransform
+	tt      computed.TextTransform
 	cases   *caseMap
 }
 
@@ -36,11 +36,11 @@ type line struct {
 // word separator, and its text-spacing-trim and text-autospace.
 type spacing struct {
 	letter, word float32
-	trim         style.SpacingTrim
+	trim         computed.SpacingTrim
 	auto         bool
 }
 
-func spacingOf(st *style.Computed) spacing {
+func spacingOf(st *computed.Computed) spacing {
 	return spacing{st.LetterGap(), st.WordGap(), st.SpacingTrim, st.Autospace}
 }
 
@@ -51,7 +51,7 @@ func (s spacing) after(r rune, spaced bool) float32 {
 	if spaced {
 		room = s.letter
 	}
-	if s.word != 0 && style.WordSeparator(r) {
+	if s.word != 0 && computed.WordSeparator(r) {
 		room += s.word
 	}
 	return room
@@ -72,7 +72,7 @@ func spacedAfter(before, text string) []bool {
 	return out
 }
 
-func newLine(text []rune, st *style.Computed, fonts box.Fonts) *line {
+func newLine(text []rune, st *computed.Computed, fonts box.Fonts) *line {
 	l := &line{font: st.Font, spacing: spacingOf(st)}
 	l.xs, l.cells = measureLine(text, st, fonts, layout.LineSpacing(fonts, st, string(text)))
 	return l
@@ -82,7 +82,7 @@ func newLine(text []rune, st *style.Computed, fonts box.Fonts) *line {
 // for a line shown right to left or in both directions, the room each
 // character is shown in, as visualLine gives them. han is the room
 // text-spacing-trim and text-autospace give its characters, by byte.
-func measureLine(text []rune, st *style.Computed, fonts box.Fonts, han []box.Spacing) ([]float32, [][2]float32) {
+func measureLine(text []rune, st *computed.Computed, fonts box.Fonts, han []box.Spacing) ([]float32, [][2]float32) {
 	xs := make([]float32, len(text)+1)
 	sp := spacingOf(st)
 	spaced := spacedAfter("", string(text))
@@ -99,8 +99,8 @@ func measureLine(text []rune, st *style.Computed, fonts box.Fonts, han []box.Spa
 		at += utf8.RuneLen(r)
 		xs[i+1] = fonts.Advance(st.Font, string(text[:i+1])) + room
 	}
-	if st.Dir == style.RTL || slices.ContainsFunc(text, func(r rune) bool { return r >= firstRTL }) {
-		return visualLine(text, xs, st.Dir == style.RTL)
+	if st.Dir == computed.RTL || slices.ContainsFunc(text, func(r rune) bool { return r >= firstRTL }) {
+		return visualLine(text, xs, st.Dir == computed.RTL)
 	}
 	return xs, nil
 }
@@ -237,7 +237,7 @@ func (d *Document) layText() {
 // layArea cuts a textarea's text along the lines layout gave it, once
 // its text, font, spacing, width or case changed; lines laid out from
 // other text than it draws wait for the next layout.
-func (d *Document) layArea(n *Node, t *control.Text, st *style.Computed) {
+func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 	f := st.Font
 	if d.tree == nil {
 		return
@@ -285,7 +285,7 @@ func (d *Document) shownText(n *Node, t *control.Text) (string, *caseMap) {
 	return fieldCase(t.Shown(), st.TextTransform)
 }
 
-func sameFont(a, b style.Font) bool {
+func sameFont(a, b computed.Font) bool {
 	return a.Size == b.Size && a.Weight == b.Weight && a.Italic == b.Italic && slices.Equal(a.Family, b.Family)
 }
 
@@ -412,10 +412,10 @@ type area struct {
 	// src, font, spacing, width and case are what it was cut from; its
 	// positions are the drawn text's, cases mapping the value's to them.
 	src     []rune
-	font    style.Font
+	font    computed.Font
 	spacing spacing
 	width   float32
-	tt      style.TextTransform
+	tt      computed.TextTransform
 	cases   *caseMap
 }
 
@@ -513,8 +513,8 @@ func rowsOf(frags []box.Fragment, text []rune) ([]row, bool) {
 
 // newArea cuts text along run's lines, the fragments layout made of it:
 // a hard break starts a line, a soft one drops the spaces it broke at.
-func newArea(text []rune, run *box.Box, st *style.Computed, fonts box.Fonts, rowsShown int) *area {
-	a := &area{font: st.Font, spacing: spacingOf(st), space: fonts.Advance(st.Font, " "), rtl: st.Dir == style.RTL}
+func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, rowsShown int) *area {
+	a := &area{font: st.Font, spacing: spacingOf(st), space: fonts.Advance(st.Font, " "), rtl: st.Dir == computed.RTL}
 	m := fonts.Metrics(st.Font)
 	lh := m.Ascent + m.Descent + m.LineGap
 	var rows []row

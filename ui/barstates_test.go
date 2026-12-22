@@ -9,8 +9,8 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -38,20 +38,20 @@ func TestThePartUnderThePointerAndThePartPressedAreKept(t *testing.T) {
 	s, in, run := buttonedBox(t)
 	in.SetMouse(geom.V2(94, 20))
 	run(1)
-	assert.Equal(t, style.BarThumb, dom.Data(s).BarHover)
+	assert.Equal(t, computed.BarThumb, dom.Data(s).BarHover)
 	in.SetMouseButton(input.MouseLeft, true)
 	run(1)
-	assert.Equal(t, style.BarThumb, dom.Data(s).BarPressed)
+	assert.Equal(t, computed.BarThumb, dom.Data(s).BarPressed)
 	in.SetMouse(geom.V2(150, 150))
 	run(1)
-	assert.Equal(t, style.BarThumb, dom.Data(s).BarHover, "a thumb dragged stays the part hovered, as Chrome's")
+	assert.Equal(t, computed.BarThumb, dom.Data(s).BarHover, "a thumb dragged stays the part hovered, as Chrome's")
 	in.SetMouseButton(input.MouseLeft, false)
 	run(1)
-	assert.Equal(t, style.NoBarPart, dom.Data(s).BarPressed)
-	assert.Equal(t, style.NoBarPart, dom.Data(s).BarHover, "off the bars, no part")
+	assert.Equal(t, computed.NoBarPart, dom.Data(s).BarPressed)
+	assert.Equal(t, computed.NoBarPart, dom.Data(s).BarHover, "off the bars, no part")
 	in.SetMouse(geom.V2(94, 30))
 	run(1)
-	assert.Equal(t, style.BarBackTrack, dom.Data(s).BarHover, "the drag took the thumb to the end")
+	assert.Equal(t, computed.BarBackTrack, dom.Data(s).BarHover, "the drag took the thumb to the end")
 }
 
 func TestAPressOnAStyledButtonScrollsALine(t *testing.T) {

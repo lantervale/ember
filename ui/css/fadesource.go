@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // fadeSourcePrefix opens a cross-fade()'s source: its own text, which
@@ -16,7 +16,7 @@ const fadeSourcePrefix = fnCrossFade + "("
 // FadeSource is the address of a cross-fade(): its text, every picture
 // by its resolved address, a colour in hexadecimal, a gradient as
 // written, each with its share where one is written.
-func FadeSource(fades []style.Fade) string {
+func FadeSource(fades []computed.Fade) string {
 	parts := make([]string, 0, len(fades))
 	for _, f := range fades {
 		parts = append(parts, fadeText(f))
@@ -24,7 +24,7 @@ func FadeSource(fades []style.Fade) string {
 	return fadeSourcePrefix + strings.Join(parts, ", ") + ")"
 }
 
-func fadeText(f style.Fade) string {
+func fadeText(f computed.Fade) string {
 	var text string
 	switch {
 	case f.Colored:
@@ -46,7 +46,7 @@ func IsFadeSource(src string) bool { return strings.HasPrefix(src, fadeSourcePre
 
 // ParseFades reads a cross-fade()'s address back into its pictures, as
 // FadeSource wrote it; false for any other address.
-func ParseFades(src string) ([]style.Fade, bool) {
+func ParseFades(src string) ([]computed.Fade, bool) {
 	if !IsFadeSource(src) {
 		return nil, false
 	}
@@ -54,7 +54,7 @@ func ParseFades(src string) ([]style.Fade, bool) {
 	if len(v) != 1 || !isCrossFade(v[0]) {
 		return nil, false
 	}
-	x := &ctx{c: style.Blank()}
+	x := &ctx{c: computed.Blank()}
 	fades := x.fades(v[0])
 	return fades, fades != nil
 }

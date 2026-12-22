@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -52,20 +52,20 @@ func checkFlexWrap(v []Component) error {
 }
 
 // flexWrapOf is the flex-wrap its words say, in either order.
-func flexWrapOf(_ *ctx, v []Component) style.FlexWrap {
-	w, balance := style.Wrap, false
+func flexWrapOf(_ *ctx, v []Component) computed.FlexWrap {
+	w, balance := computed.Wrap, false
 	for _, c := range v {
 		switch {
 		case isWord(c, kwNowrap):
-			return style.NoWrap
+			return computed.NoWrap
 		case isWord(c, kwWrapReverse):
-			w = style.WrapReverse
+			w = computed.WrapReverse
 		case isWord(c, kwBalance):
 			balance = true
 		}
 	}
 	if balance {
-		w += style.BalanceWrap - style.Wrap
+		w += computed.BalanceWrap - computed.Wrap
 	}
 	return w
 }
@@ -116,7 +116,7 @@ func expandFlexFlow(v []Component, out map[string][]Component) error {
 // flexWrapText is each flex-wrap as getComputedStyle writes it.
 //
 //nolint:gochecknoglobals // lookup table
-var flexWrapText = map[style.FlexWrap]string{
-	style.NoWrap: kwNowrap, style.Wrap: kwWrap, style.WrapReverse: kwWrapReverse,
-	style.BalanceWrap: kwBalance, style.BalanceWrapReverse: kwWrapReverse + " " + kwBalance,
+var flexWrapText = map[computed.FlexWrap]string{
+	computed.NoWrap: kwNowrap, computed.Wrap: kwWrap, computed.WrapReverse: kwWrapReverse,
+	computed.BalanceWrap: kwBalance, computed.BalanceWrapReverse: kwWrapReverse + " " + kwBalance,
 }

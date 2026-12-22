@@ -7,7 +7,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // animKind is how a longhand takes part in transitions and animations.
@@ -38,11 +38,11 @@ const (
 // its value as getComputedStyle reads it while it moves (moving.go).
 type anim struct {
 	kind    animKind
-	lerp    func(dst, a, b *style.Computed, t float32) bool
-	equal   func(a, b *style.Computed) bool
-	add     func(dst, a, b *style.Computed, accumulate bool) bool
-	current style.CurrentColorFields
-	text    func(s *style.Computed) string
+	lerp    func(dst, a, b *computed.Computed, t float32) bool
+	equal   func(a, b *computed.Computed) bool
+	add     func(dst, a, b *computed.Computed, accumulate bool) bool
+	current computed.CurrentColorFields
+	text    func(s *computed.Computed) string
 }
 
 // moves reports whether the longhand interpolates.
@@ -51,7 +51,7 @@ func (a anim) moves() bool { return a.kind == interpolated || a.kind == painted 
 // blend writes into dst the longhand's value at t between a's and b's:
 // interpolated where they interpolate, else a's before halfway and b's
 // from there on.
-func (p *prop) blend(dst, a, b *style.Computed, t float32) {
+func (p *prop) blend(dst, a, b *computed.Computed, t float32) {
 	if p.anim.lerp != nil && p.anim.lerp(dst, a, b, t) {
 		return
 	}
@@ -75,30 +75,30 @@ type interp[T any] struct {
 func flips[T any]() interp[T] { return interp[T]{} }
 
 // on is h for the field get reads.
-func (h interp[T]) on(get func(*style.Computed) *T) anim {
+func (h interp[T]) on(get func(*computed.Computed) *T) anim {
 	if h.lerp == nil {
 		return anim{kind: discrete, text: textOf(get)}
 	}
 	return anim{
 		kind: interpolated,
 		text: textOf(get),
-		lerp: func(dst, a, b *style.Computed, t float32) bool {
+		lerp: func(dst, a, b *computed.Computed, t float32) bool {
 			v, ok := h.lerp(*get(a), *get(b), t)
 			if ok {
 				*get(dst) = v
 			}
 			return ok
 		},
-		equal: func(a, b *style.Computed) bool { return h.equal(*get(a), *get(b)) },
+		equal: func(a, b *computed.Computed) bool { return h.equal(*get(a), *get(b)) },
 		add:   h.adds(get),
 	}
 }
 
-func (h interp[T]) adds(get func(*style.Computed) *T) func(dst, a, b *style.Computed, accumulate bool) bool {
+func (h interp[T]) adds(get func(*computed.Computed) *T) func(dst, a, b *computed.Computed, accumulate bool) bool {
 	if h.add == nil {
 		return nil
 	}
-	return func(dst, a, b *style.Computed, accumulate bool) bool {
+	return func(dst, a, b *computed.Computed, accumulate bool) bool {
 		v, ok := h.add(*get(a), *get(b), accumulate)
 		if ok {
 			*get(dst) = v
@@ -210,22 +210,22 @@ func lerpColor(a, b color.Color, t float32) color.Color {
 // apart, a calc() of min() or max() as a sum of the two scaled; a
 // keyword flips unless both are the same one. A fr interpolates with a
 // fr.
-func lengths(nonNegative bool) interp[style.Length] {
-	return interp[style.Length]{
-		lerp:  func(a, b style.Length, t float32) (style.Length, bool) { return lerpLength(a, b, t, nonNegative) },
-		equal: same[style.Length],
-		add:   func(a, b style.Length, _ bool) (style.Length, bool) { return addLength(a, b) },
+func lengths(nonNegative bool) interp[computed.Length] {
+	return interp[computed.Length]{
+		lerp:  func(a, b computed.Length, t float32) (computed.Length, bool) { return lerpLength(a, b, t, nonNegative) },
+		equal: same[computed.Length],
+		add:   func(a, b computed.Length, _ bool) (computed.Length, bool) { return addLength(a, b) },
 	}
 }
 
 // addLength sums two lengths of one kind; keywords don't add up.
-func addLength(a, b style.Length) (style.Length, bool) {
+func addLength(a, b computed.Length) (computed.Length, bool) {
 	switch {
 	case a.Kind != b.Kind:
 		return a, false
-	case a.Kind == style.Fr:
-		return style.Length{Kind: style.Fr, Px: a.Px + b.Px}, true
-	case a.Kind != style.Fixed:
+	case a.Kind == computed.Fr:
+		return computed.Length{Kind: computed.Fr, Px: a.Px + b.Px}, true
+	case a.Kind != computed.Fixed:
 		return a, false
 	}
 	return a.Plus(b), true
@@ -237,22 +237,22 @@ var (
 	sizeLength = lengths(true)
 )
 
-func lerpLength(a, b style.Length, t float32, nonNegative bool) (style.Length, bool) {
+func lerpLength(a, b computed.Length, t float32, nonNegative bool) (computed.Length, bool) {
 	if a.Kind != b.Kind {
 		return a, false
 	}
 	switch a.Kind {
-	case style.Fixed:
-	case style.Fr:
-		return style.Length{Kind: style.Fr, Px: max(lerpf(a.Px, b.Px, t), 0)}, true
-	case style.Auto, style.MinContent, style.MaxContent, style.FitContent, style.None, style.Stretch:
+	case computed.Fixed:
+	case computed.Fr:
+		return computed.Length{Kind: computed.Fr, Px: max(lerpf(a.Px, b.Px, t), 0)}, true
+	case computed.Auto, computed.MinContent, computed.MaxContent, computed.FitContent, computed.None, computed.Stretch:
 		return a, a == b
 	}
-	var none unique.Handle[style.Calc]
+	var none unique.Handle[computed.Calc]
 	if a.Calc != none || b.Calc != none {
 		return a.Mix(b, t), true
 	}
-	l := style.Length{Kind: style.Fixed, Px: lerpf(a.Px, b.Px, t), Percent: lerpf(a.Percent, b.Percent, t),
+	l := computed.Length{Kind: computed.Fixed, Px: lerpf(a.Px, b.Px, t), Percent: lerpf(a.Percent, b.Percent, t),
 		IsPercent: a.IsPercent || b.IsPercent}
 	if nonNegative {
 		switch {
@@ -266,30 +266,32 @@ func lerpLength(a, b style.Length, t float32, nonNegative bool) (style.Length, b
 }
 
 // pairs interpolates a pair of values both ways or not at all.
-func pairs[T any](each interp[T]) interp[style.Size[T]] {
-	return interp[style.Size[T]]{
-		lerp: func(a, b style.Size[T], t float32) (style.Size[T], bool) {
+func pairs[T any](each interp[T]) interp[computed.Size[T]] {
+	return interp[computed.Size[T]]{
+		lerp: func(a, b computed.Size[T], t float32) (computed.Size[T], bool) {
 			w, okW := each.lerp(a.Width, b.Width, t)
 			h, okH := each.lerp(a.Height, b.Height, t)
-			return style.Size[T]{Width: w, Height: h}, okW && okH
+			return computed.Size[T]{Width: w, Height: h}, okW && okH
 		},
-		equal: func(a, b style.Size[T]) bool { return each.equal(a.Width, b.Width) && each.equal(a.Height, b.Height) },
-		add: func(a, b style.Size[T], accumulate bool) (style.Size[T], bool) {
+		equal: func(a, b computed.Size[T]) bool {
+			return each.equal(a.Width, b.Width) && each.equal(a.Height, b.Height)
+		},
+		add: func(a, b computed.Size[T], accumulate bool) (computed.Size[T], bool) {
 			if each.add == nil {
 				return a, false
 			}
 			w, okW := each.add(a.Width, b.Width, accumulate)
 			h, okH := each.add(a.Height, b.Height, accumulate)
-			return style.Size[T]{Width: w, Height: h}, okW && okH
+			return computed.Size[T]{Width: w, Height: h}, okW && okH
 		},
 	}
 }
 
 // sides interpolates the four sides of a value, all or none.
-func sides[T any](each interp[T]) interp[style.Sides[T]] {
-	return interp[style.Sides[T]]{
-		lerp: func(a, b style.Sides[T], t float32) (style.Sides[T], bool) {
-			var out style.Sides[T]
+func sides[T any](each interp[T]) interp[computed.Sides[T]] {
+	return interp[computed.Sides[T]]{
+		lerp: func(a, b computed.Sides[T], t float32) (computed.Sides[T], bool) {
+			var out computed.Sides[T]
 			ok := true
 			for i := range 4 {
 				v, k := each.lerp(*sideOf(&a, i), *sideOf(&b, i), t)
@@ -297,7 +299,7 @@ func sides[T any](each interp[T]) interp[style.Sides[T]] {
 			}
 			return out, ok
 		},
-		equal: func(a, b style.Sides[T]) bool {
+		equal: func(a, b computed.Sides[T]) bool {
 			for i := range 4 {
 				if !each.equal(*sideOf(&a, i), *sideOf(&b, i)) {
 					return false
@@ -305,8 +307,8 @@ func sides[T any](each interp[T]) interp[style.Sides[T]] {
 			}
 			return true
 		},
-		add: func(a, b style.Sides[T], accumulate bool) (style.Sides[T], bool) {
-			var out style.Sides[T]
+		add: func(a, b computed.Sides[T], accumulate bool) (computed.Sides[T], bool) {
+			var out computed.Sides[T]
 			ok := each.add != nil
 			for i := 0; ok && i < 4; i++ {
 				*sideOf(&out, i), ok = each.add(*sideOf(&a, i), *sideOf(&b, i), accumulate)
@@ -318,11 +320,11 @@ func sides[T any](each interp[T]) interp[style.Sides[T]] {
 
 // fromStart is a position's offset from its start edge: one from the end
 // is calc(100% - offset), as Chrome computes it.
-func fromStart(l style.Length, fromEnd bool) style.Length {
+func fromStart(l computed.Length, fromEnd bool) computed.Length {
 	if !fromEnd {
 		return l
 	}
-	from := style.Percent(100).Less(l)
+	from := computed.Percent(100).Less(l)
 	from.IsPercent = true
 	return from
 }
@@ -331,28 +333,28 @@ func fromStart(l style.Length, fromEnd bool) style.Length {
 // offset from the end edge first made one from the start.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var positions = interp[style.BackgroundPosition]{
-	lerp: func(a, b style.BackgroundPosition, t float32) (style.BackgroundPosition, bool) {
+var positions = interp[computed.BackgroundPosition]{
+	lerp: func(a, b computed.BackgroundPosition, t float32) (computed.BackgroundPosition, bool) {
 		if a == b {
 			return a, true
 		}
 		x, okX := lerpLength(fromStart(a.X, a.FromRight), fromStart(b.X, b.FromRight), t, false)
 		y, okY := lerpLength(fromStart(a.Y, a.FromBottom), fromStart(b.Y, b.FromBottom), t, false)
-		return style.BackgroundPosition{X: x, Y: y}, okX && okY
+		return computed.BackgroundPosition{X: x, Y: y}, okX && okY
 	},
-	equal: same[style.BackgroundPosition],
-	add: func(a, b style.BackgroundPosition, _ bool) (style.BackgroundPosition, bool) {
+	equal: same[computed.BackgroundPosition],
+	add: func(a, b computed.BackgroundPosition, _ bool) (computed.BackgroundPosition, bool) {
 		x, okX := addAxis(a.X, a.FromRight, b.X, b.FromRight)
 		y, okY := addAxis(a.Y, a.FromBottom, b.Y, b.FromBottom)
-		return style.BackgroundPosition{X: x, Y: y}, okX && okY
+		return computed.BackgroundPosition{X: x, Y: y}, okX && okY
 	},
 }
 
 // addAxis sums two offsets along a position's axis, each made one from
 // the start; an axis neither sets (the other one of background-position-x
 // or -y) stays unset.
-func addAxis(a style.Length, aFromEnd bool, b style.Length, bFromEnd bool) (style.Length, bool) {
-	if a.Kind == style.Auto && b.Kind == style.Auto {
+func addAxis(a computed.Length, aFromEnd bool, b computed.Length, bFromEnd bool) (computed.Length, bool) {
+	if a.Kind == computed.Auto && b.Kind == computed.Auto {
 		return a, true
 	}
 	return addLength(fromStart(a, aFromEnd), fromStart(b, bFromEnd))
@@ -362,31 +364,31 @@ func addAxis(a style.Length, aFromEnd bool, b style.Length, bFromEnd bool) (styl
 // and contain flip.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var backgroundSizes = interp[style.BackgroundSize]{
-	lerp: func(a, b style.BackgroundSize, t float32) (style.BackgroundSize, bool) {
-		if a.Scale != style.ScaleNone || b.Scale != style.ScaleNone {
+var backgroundSizes = interp[computed.BackgroundSize]{
+	lerp: func(a, b computed.BackgroundSize, t float32) (computed.BackgroundSize, bool) {
+		if a.Scale != computed.ScaleNone || b.Scale != computed.ScaleNone {
 			return a, a == b
 		}
-		s, ok := pairs(sizeLength).lerp(style.Size[style.Length]{Width: a.Width, Height: a.Height},
-			style.Size[style.Length]{Width: b.Width, Height: b.Height}, t)
-		return style.BackgroundSize{Width: s.Width, Height: s.Height}, ok
+		s, ok := pairs(sizeLength).lerp(computed.Size[computed.Length]{Width: a.Width, Height: a.Height},
+			computed.Size[computed.Length]{Width: b.Width, Height: b.Height}, t)
+		return computed.BackgroundSize{Width: s.Width, Height: s.Height}, ok
 	},
-	equal: same[style.BackgroundSize],
-	add: func(a, b style.BackgroundSize, _ bool) (style.BackgroundSize, bool) {
-		if a.Scale != style.ScaleNone || b.Scale != style.ScaleNone {
+	equal: same[computed.BackgroundSize],
+	add: func(a, b computed.BackgroundSize, _ bool) (computed.BackgroundSize, bool) {
+		if a.Scale != computed.ScaleNone || b.Scale != computed.ScaleNone {
 			return a, false
 		}
 		width, okWidth := addSizeAxis(a.Width, b.Width)
 		height, okHeight := addSizeAxis(a.Height, b.Height)
 
-		return style.BackgroundSize{Width: width, Height: height}, okWidth && okHeight
+		return computed.BackgroundSize{Width: width, Height: height}, okWidth && okHeight
 	},
 }
 
 // addSizeAxis sums a background size's width or height: auto with auto
 // stays auto, and auto adds to no length.
-func addSizeAxis(a, b style.Length) (style.Length, bool) {
-	if a.Kind == style.Auto && b.Kind == style.Auto {
+func addSizeAxis(a, b computed.Length) (computed.Length, bool) {
+	if a.Kind == computed.Auto && b.Kind == computed.Auto {
 		return a, true
 	}
 
@@ -458,54 +460,54 @@ func lcm(a, b int) int {
 // with transparent ones; an inset against an outer one flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var shadows = interp[[]style.Shadow]{lerp: lerpShadows, equal: slices.Equal[[]style.Shadow], add: addShadows}
+var shadows = interp[[]computed.Shadow]{lerp: lerpShadows, equal: slices.Equal[[]computed.Shadow], add: addShadows}
 
 // addShadows puts b's shadows after a's; accumulated, it sums them shadow
 // by shadow, the shorter list padded with transparent ones, an inset
 // against an outer one putting them after.
-func addShadows(a, b []style.Shadow, accumulate bool) ([]style.Shadow, bool) {
+func addShadows(a, b []computed.Shadow, accumulate bool) ([]computed.Shadow, bool) {
 	if !accumulate {
 		return slices.Concat(a, b), true
 	}
-	out := make([]style.Shadow, max(len(a), len(b)))
+	out := make([]computed.Shadow, max(len(a), len(b)))
 	for i := range out {
-		var x, y style.Shadow
+		var x, y computed.Shadow
 		switch {
 		case i < len(a) && i < len(b):
 			x, y = a[i], b[i]
 		case i < len(a):
-			x, y = a[i], style.Shadow{Inset: a[i].Inset}
+			x, y = a[i], computed.Shadow{Inset: a[i].Inset}
 		default:
-			x, y = style.Shadow{Inset: b[i].Inset}, b[i]
+			x, y = computed.Shadow{Inset: b[i].Inset}, b[i]
 		}
 		if x.Inset != y.Inset {
 			return slices.Concat(a, b), true
 		}
-		out[i] = style.Shadow{X: x.X + y.X, Y: x.Y + y.Y, Blur: x.Blur + y.Blur, Spread: x.Spread + y.Spread,
+		out[i] = computed.Shadow{X: x.X + y.X, Y: x.Y + y.Y, Blur: x.Blur + y.Blur, Spread: x.Spread + y.Spread,
 			Color: addColor(x.Color, y.Color), Inset: x.Inset}
 	}
 	return out, true
 }
 
-func lerpShadows(a, b []style.Shadow, t float32) ([]style.Shadow, bool) {
+func lerpShadows(a, b []computed.Shadow, t float32) ([]computed.Shadow, bool) {
 	if len(a) == 0 && len(b) == 0 {
 		return nil, true
 	}
-	out := make([]style.Shadow, max(len(a), len(b)))
+	out := make([]computed.Shadow, max(len(a), len(b)))
 	for i := range out {
-		var x, y style.Shadow
+		var x, y computed.Shadow
 		switch {
 		case i < len(a) && i < len(b):
 			x, y = a[i], b[i]
 		case i < len(a):
-			x, y = a[i], style.Shadow{Inset: a[i].Inset}
+			x, y = a[i], computed.Shadow{Inset: a[i].Inset}
 		default:
-			x, y = style.Shadow{Inset: b[i].Inset}, b[i]
+			x, y = computed.Shadow{Inset: b[i].Inset}, b[i]
 		}
 		if x.Inset != y.Inset {
 			return a, false
 		}
-		out[i] = style.Shadow{
+		out[i] = computed.Shadow{
 			X: lerpf(x.X, y.X, t), Y: lerpf(x.Y, y.Y, t),
 			Blur: max(lerpf(x.Blur, y.Blur, t), 0), Spread: lerpf(x.Spread, y.Spread, t),
 			Color: lerpColor(x.Color, y.Color, t), Inset: x.Inset,
@@ -515,11 +517,11 @@ func lerpShadows(a, b []style.Shadow, t float32) ([]style.Shadow, bool) {
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
-var transforms = interp[[]style.TransformOp]{
-	lerp: func(a, b []style.TransformOp, t float32) ([]style.TransformOp, bool) {
+var transforms = interp[[]computed.TransformOp]{
+	lerp: func(a, b []computed.TransformOp, t float32) ([]computed.TransformOp, bool) {
 		return lerpTransform(a, b, t), true
 	},
-	equal: slices.Equal[[]style.TransformOp],
+	equal: slices.Equal[[]computed.TransformOp],
 	add:   addTransforms,
 }
 
@@ -527,8 +529,8 @@ var transforms = interp[[]style.TransformOp]{
 // up either way.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var translations = interp[style.Translation]{
-	lerp: func(a, b style.Translation, t float32) (style.Translation, bool) {
+var translations = interp[computed.Translation]{
+	lerp: func(a, b computed.Translation, t float32) (computed.Translation, bool) {
 		if !a.Set && !b.Set {
 			return a, true
 		}
@@ -536,10 +538,10 @@ var translations = interp[style.Translation]{
 		x, okX := lerpLength(a.X, b.X, t, false)
 		y, okY := lerpLength(a.Y, b.Y, t, false)
 		z := lerpf(a.Z, b.Z, t)
-		return style.Translation{X: x, Y: y, Z: z, Set: true}, okX && okY
+		return computed.Translation{X: x, Y: y, Z: z, Set: true}, okX && okY
 	},
-	equal: same[style.Translation],
-	add: func(a, b style.Translation, _ bool) (style.Translation, bool) {
+	equal: same[computed.Translation],
+	add: func(a, b computed.Translation, _ bool) (computed.Translation, bool) {
 		switch {
 		case !a.Set:
 			return b, true
@@ -548,15 +550,15 @@ var translations = interp[style.Translation]{
 		}
 		x, okX := addLength(a.X, b.X)
 		y, okY := addLength(a.Y, b.Y)
-		return style.Translation{X: x, Y: y, Z: a.Z + b.Z, Set: true}, okX && okY
+		return computed.Translation{X: x, Y: y, Z: a.Z + b.Z, Set: true}, okX && okY
 	},
 }
 
-func translation(t style.Translation) style.Translation {
+func translation(t computed.Translation) computed.Translation {
 	if t.Set {
 		return t
 	}
-	return style.Translation{X: style.Px(0), Y: style.Px(0), Set: true}
+	return computed.Translation{X: computed.Px(0), Y: computed.Px(0), Set: true}
 }
 
 // rotations interpolate rotate's angle about one axis, none as 0deg, and
@@ -564,9 +566,9 @@ func translation(t style.Translation) style.Translation {
 // sum about one axis and follow each other about two.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var rotations = interp[style.Rotation]{
+var rotations = interp[computed.Rotation]{
 	lerp:  lerpRotation,
-	equal: same[style.Rotation],
+	equal: same[computed.Rotation],
 	add:   addRotation,
 }
 
@@ -574,8 +576,8 @@ var rotations = interp[style.Rotation]{
 // they multiply, as Chrome has them.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var scalings = interp[style.Scaling]{
-	lerp: func(a, b style.Scaling, t float32) (style.Scaling, bool) {
+var scalings = interp[computed.Scaling]{
+	lerp: func(a, b computed.Scaling, t float32) (computed.Scaling, bool) {
 		if !a.Set && !b.Set {
 			return a, true
 		}
@@ -583,65 +585,65 @@ var scalings = interp[style.Scaling]{
 		x := lerpf(a.X, b.X, t)
 		y := lerpf(a.Y, b.Y, t)
 		z := lerpf(a.Z, b.Z, t)
-		return style.Scaling{X: x, Y: y, Z: z, Set: true}, true
+		return computed.Scaling{X: x, Y: y, Z: z, Set: true}, true
 	},
-	equal: same[style.Scaling],
-	add: func(a, b style.Scaling, _ bool) (style.Scaling, bool) {
+	equal: same[computed.Scaling],
+	add: func(a, b computed.Scaling, _ bool) (computed.Scaling, bool) {
 		if !a.Set && !b.Set {
 			return a, true
 		}
 		a, b = scaling(a), scaling(b)
-		return style.Scaling{X: a.X * b.X, Y: a.Y * b.Y, Z: a.Z * b.Z, Set: true}, true
+		return computed.Scaling{X: a.X * b.X, Y: a.Y * b.Y, Z: a.Z * b.Z, Set: true}, true
 	},
 }
 
-func scaling(s style.Scaling) style.Scaling {
+func scaling(s computed.Scaling) computed.Scaling {
 	if s.Set {
 		return s
 	}
-	return style.Scaling{X: 1, Y: 1, Z: 1, Set: true}
+	return computed.Scaling{X: 1, Y: 1, Z: 1, Set: true}
 }
 
 // addTransforms puts b's functions after a's; accumulated, two lists of
 // the same functions sum function by function (scales by how far each is
 // from one), as Chrome does, and others are put after too.
-func addTransforms(a, b []style.TransformOp, accumulate bool) ([]style.TransformOp, bool) {
+func addTransforms(a, b []computed.TransformOp, accumulate bool) ([]computed.TransformOp, bool) {
 	if !accumulate || !sameKinds(a, b) {
 		return slices.Concat(a, b), true
 	}
-	out := make([]style.TransformOp, len(a))
+	out := make([]computed.TransformOp, len(a))
 	for i := range a {
 		out[i] = accumulateOp(a[i], b[i])
 	}
 	return out, true
 }
 
-func accumulateOp(a, b style.TransformOp) style.TransformOp {
+func accumulateOp(a, b computed.TransformOp) computed.TransformOp {
 	switch a.Kind {
-	case style.Translate:
-		return style.TransformOp{Kind: style.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y), Depth: a.Depth + b.Depth}
-	case style.ScaleOp:
+	case computed.Translate:
+		return computed.TransformOp{Kind: computed.Translate, X: a.X.Plus(b.X), Y: a.Y.Plus(b.Y), Depth: a.Depth + b.Depth}
+	case computed.ScaleOp:
 		factors := [6]float32{a.A[0] + b.A[0] - 1, a.A[1] + b.A[1] - 1}
-		return style.TransformOp{Kind: style.ScaleOp, A: factors, Depth: a.Depth + b.Depth}
-	case style.Rotate:
+		return computed.TransformOp{Kind: computed.ScaleOp, A: factors, Depth: a.Depth + b.Depth}
+	case computed.Rotate:
 		turn, _ := addRotation(turnOfOp(a), turnOfOp(b), true)
-		return style.TransformOp{Kind: style.Rotate, A: [6]float32{turn.Deg * math.Pi / 180}, Axis: turn.Axis}
-	case style.Matrix3D:
+		return computed.TransformOp{Kind: computed.Rotate, A: [6]float32{turn.Deg * math.Pi / 180}, Axis: turn.Axis}
+	case computed.Matrix3D:
 		ma, _ := a.Matrix4(geom.Vec2{}, true)
 		mb, _ := b.Matrix4(geom.Vec2{}, true)
 		return matrix3DOp(ma.Times(mb))
-	case style.Perspective:
+	case computed.Perspective:
 		return b
-	case style.Matrix:
+	case computed.Matrix:
 		x, y := decompose(a.A), decompose(b.A)
-		return style.TransformOp{Kind: style.Matrix, A: recompose(decomposed{
+		return computed.TransformOp{Kind: computed.Matrix, A: recompose(decomposed{
 			tx: x.tx + y.tx, ty: x.ty + y.ty, angle: x.angle + y.angle, sx: x.sx + y.sx - 1, sy: x.sy + y.sy - 1,
 			k: x.k + y.k,
 		})}
-	case style.Skew:
+	case computed.Skew:
 		// angle by angle, as below
 	}
-	out := style.TransformOp{Kind: a.Kind}
+	out := computed.TransformOp{Kind: a.Kind}
 	for i := range out.A {
 		out.A[i] = a.A[i] + b.A[i]
 	}
@@ -652,40 +654,40 @@ func accumulateOp(a, b style.TransformOp) style.TransformOp {
 // length; normal, or one against the other, flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var lineHeights = interp[style.LineHeight]{
-	lerp: func(a, b style.LineHeight, t float32) (style.LineHeight, bool) {
+var lineHeights = interp[computed.LineHeight]{
+	lerp: func(a, b computed.LineHeight, t float32) (computed.LineHeight, bool) {
 		switch {
 		case a.Normal || b.Normal:
 			return a, a == b
 		case a.Factor != 0 && b.Factor != 0:
-			return style.LineHeight{Factor: max(lerpf(a.Factor, b.Factor, t), 0)}, true
+			return computed.LineHeight{Factor: max(lerpf(a.Factor, b.Factor, t), 0)}, true
 		case a.Factor == 0 && b.Factor == 0:
-			return style.LineHeight{Px: max(lerpf(a.Px, b.Px, t), 0)}, true
+			return computed.LineHeight{Px: max(lerpf(a.Px, b.Px, t), 0)}, true
 		}
 		return a, false
 	},
-	equal: same[style.LineHeight],
+	equal: same[computed.LineHeight],
 }
 
 // tabSizes interpolate numbers with numbers and lengths with lengths.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var tabSizes = interp[style.TabSize]{
-	lerp: func(a, b style.TabSize, t float32) (style.TabSize, bool) {
+var tabSizes = interp[computed.TabSize]{
+	lerp: func(a, b computed.TabSize, t float32) (computed.TabSize, bool) {
 		if a.Length != b.Length {
 			return a, false
 		}
-		return style.TabSize{Spaces: lerpf(a.Spaces, b.Spaces, t), Px: lerpf(a.Px, b.Px, t), Length: a.Length}, true
+		return computed.TabSize{Spaces: lerpf(a.Spaces, b.Spaces, t), Px: lerpf(a.Px, b.Px, t), Length: a.Length}, true
 	},
-	equal: same[style.TabSize],
+	equal: same[computed.TabSize],
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
-var textSpacings = interp[style.Spacing]{
-	lerp: func(a, b style.Spacing, t float32) (style.Spacing, bool) {
-		return style.Spacing{Px: lerpf(a.Px, b.Px, t), Percent: lerpf(a.Percent, b.Percent, t)}, true
+var textSpacings = interp[computed.Spacing]{
+	lerp: func(a, b computed.Spacing, t float32) (computed.Spacing, bool) {
+		return computed.Spacing{Px: lerpf(a.Px, b.Px, t), Percent: lerpf(a.Percent, b.Percent, t)}, true
 	},
-	equal: same[style.Spacing],
+	equal: same[computed.Spacing],
 }
 
 // spacings is border-spacing.
@@ -705,20 +707,20 @@ var spacings = interp[[2]float32]{
 // percentage flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var imageSlices = sides(interp[style.ImageSlice]{
-	lerp: func(a, b style.ImageSlice, t float32) (style.ImageSlice, bool) {
+var imageSlices = sides(interp[computed.ImageSlice]{
+	lerp: func(a, b computed.ImageSlice, t float32) (computed.ImageSlice, bool) {
 		if a.Pct != b.Pct {
 			return a, false
 		}
 		v, ok := numbers(0, math.MaxFloat32).lerp(a.V, b.V, t)
-		return style.ImageSlice{V: v, Pct: a.Pct}, ok
+		return computed.ImageSlice{V: v, Pct: a.Pct}, ok
 	},
-	equal: same[style.ImageSlice],
-	add: func(a, b style.ImageSlice, _ bool) (style.ImageSlice, bool) {
+	equal: same[computed.ImageSlice],
+	add: func(a, b computed.ImageSlice, _ bool) (computed.ImageSlice, bool) {
 		if a.Pct != b.Pct {
 			return a, false
 		}
-		return style.ImageSlice{V: a.V + b.V, Pct: a.Pct}, true
+		return computed.ImageSlice{V: a.V + b.V, Pct: a.Pct}, true
 	},
 })
 
@@ -727,45 +729,45 @@ var imageSlices = sides(interp[style.ImageSlice]{
 // their points and their percents each; auto flips.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var imageWidths = sides(interp[style.ImageWidth]{
-	lerp: func(a, b style.ImageWidth, t float32) (style.ImageWidth, bool) {
+var imageWidths = sides(interp[computed.ImageWidth]{
+	lerp: func(a, b computed.ImageWidth, t float32) (computed.ImageWidth, bool) {
 		if mixes(a, b) {
 			px := lerpf(a.Points(), b.Points(), t)
 			pct := lerpf(a.Percent(), b.Percent(), t)
-			return style.ImageWidth{Kind: style.WidthMixed, V: px, Pct: pct}, true
+			return computed.ImageWidth{Kind: computed.WidthMixed, V: px, Pct: pct}, true
 		}
-		if a.Kind != b.Kind || a.Kind == style.WidthAuto {
+		if a.Kind != b.Kind || a.Kind == computed.WidthAuto {
 			return a, a == b
 		}
-		return style.ImageWidth{Kind: a.Kind, V: max(lerpf(a.V, b.V, t), 0)}, true
+		return computed.ImageWidth{Kind: a.Kind, V: max(lerpf(a.V, b.V, t), 0)}, true
 	},
-	equal: same[style.ImageWidth],
-	add: func(a, b style.ImageWidth, _ bool) (style.ImageWidth, bool) {
+	equal: same[computed.ImageWidth],
+	add: func(a, b computed.ImageWidth, _ bool) (computed.ImageWidth, bool) {
 		if mixes(a, b) {
 			px := a.Points() + b.Points()
 			pct := a.Percent() + b.Percent()
-			return style.ImageWidth{Kind: style.WidthMixed, V: px, Pct: pct}, true
+			return computed.ImageWidth{Kind: computed.WidthMixed, V: px, Pct: pct}, true
 		}
-		if a.Kind != b.Kind || a.Kind == style.WidthAuto {
+		if a.Kind != b.Kind || a.Kind == computed.WidthAuto {
 			return a, false
 		}
-		return style.ImageWidth{Kind: a.Kind, V: a.V + b.V}, true
+		return computed.ImageWidth{Kind: a.Kind, V: a.V + b.V}, true
 	},
 })
 
 // mixes reports whether a and b interpolate into a length and a
 // percentage together: both sized, and not two of one kind, which keep
 // it.
-func mixes(a, b style.ImageWidth) bool {
+func mixes(a, b computed.ImageWidth) bool {
 	if !sized(a) || !sized(b) {
 		return false
 	}
-	return a.Kind != b.Kind || a.Kind == style.WidthMixed
+	return a.Kind != b.Kind || a.Kind == computed.WidthMixed
 }
 
 // sized reports whether w is a length, a percentage or both.
-func sized(w style.ImageWidth) bool {
-	return w.Kind == style.WidthLength || w.Kind == style.WidthPercent || w.Kind == style.WidthMixed
+func sized(w computed.ImageWidth) bool {
+	return w.Kind == computed.WidthLength || w.Kind == computed.WidthPercent || w.Kind == computed.WidthMixed
 }
 
 // trackLists interpolates grid-template-columns and -rows: two lists of
@@ -776,8 +778,8 @@ func sized(w style.ImageWidth) bool {
 // lists of the same repeats add up track by track too.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var trackLists = interp[[]style.TrackRepeat]{
-	lerp: func(a, b []style.TrackRepeat, t float32) ([]style.TrackRepeat, bool) {
+var trackLists = interp[[]computed.TrackRepeat]{
+	lerp: func(a, b []computed.TrackRepeat, t float32) ([]computed.TrackRepeat, bool) {
 		if repeatsAuto(a) || repeatsAuto(b) {
 			return a, false
 		}
@@ -785,7 +787,7 @@ var trackLists = interp[[]style.TrackRepeat]{
 		if t >= 0.5 {
 			names = b
 		}
-		out, ok := pairTrackLists(a, b, names, func(x, y style.Track) (style.Track, bool) {
+		out, ok := pairTrackLists(a, b, names, func(x, y computed.Track) (computed.Track, bool) {
 			return lerpTrack(x, y, t)
 		})
 		if ok || !sameRepeats(a, b) {
@@ -796,11 +798,11 @@ var trackLists = interp[[]style.TrackRepeat]{
 		}
 		return b, true
 	},
-	add: func(a, b []style.TrackRepeat, _ bool) ([]style.TrackRepeat, bool) {
+	add: func(a, b []computed.TrackRepeat, _ bool) ([]computed.TrackRepeat, bool) {
 		return pairTrackLists(a, b, b, addTrack)
 	},
-	equal: func(a, b []style.TrackRepeat) bool {
-		return slices.EqualFunc(a, b, func(x, y style.TrackRepeat) bool {
+	equal: func(a, b []computed.TrackRepeat) bool {
+		return slices.EqualFunc(a, b, func(x, y computed.TrackRepeat) bool {
 			return x.Count == y.Count && slices.Equal(x.Tracks, y.Tracks) &&
 				slices.EqualFunc(x.Names, y.Names, slices.Equal[[]string]) &&
 				slices.Equal(x.Before, y.Before) && slices.Equal(x.After, y.After)
@@ -810,14 +812,14 @@ var trackLists = interp[[]style.TrackRepeat]{
 
 // repeatsAuto reports whether the list has a repeat(auto-fill) or a
 // repeat(auto-fit).
-func repeatsAuto(list []style.TrackRepeat) bool {
-	return slices.ContainsFunc(list, func(r style.TrackRepeat) bool { return r.Count < 0 })
+func repeatsAuto(list []computed.TrackRepeat) bool {
+	return slices.ContainsFunc(list, func(r computed.TrackRepeat) bool { return r.Count < 0 })
 }
 
 // sameRepeats reports whether a and b have the same repeats of as many
 // tracks, whatever the tracks.
-func sameRepeats(a, b []style.TrackRepeat) bool {
-	return slices.EqualFunc(a, b, func(x, y style.TrackRepeat) bool {
+func sameRepeats(a, b []computed.TrackRepeat) bool {
+	return slices.EqualFunc(a, b, func(x, y computed.TrackRepeat) bool {
 		return x.Count == y.Count && len(x.Tracks) == len(y.Tracks)
 	})
 }
@@ -826,22 +828,22 @@ func sameRepeats(a, b []style.TrackRepeat) bool {
 // names names has: false where the two lists have not the same repeats
 // of as many tracks, or where two tracks don't combine.
 func pairTrackLists(
-	a, b, names []style.TrackRepeat,
-	combine func(x, y style.Track) (style.Track, bool),
-) ([]style.TrackRepeat, bool) {
+	a, b, names []computed.TrackRepeat,
+	combine func(x, y computed.Track) (computed.Track, bool),
+) ([]computed.TrackRepeat, bool) {
 	if len(a) != len(b) || len(a) == 0 {
 		return a, false
 	}
-	out := make([]style.TrackRepeat, len(a))
+	out := make([]computed.TrackRepeat, len(a))
 	for i := range a {
 		x, y := a[i], b[i]
 		if x.Count != y.Count || len(x.Tracks) != len(y.Tracks) {
 			return a, false
 		}
-		out[i] = style.TrackRepeat{
+		out[i] = computed.TrackRepeat{
 			Count:    x.Count,
 			Repeated: x.Repeated,
-			Tracks:   make([]style.Track, len(x.Tracks)),
+			Tracks:   make([]computed.Track, len(x.Tracks)),
 			Names:    names[i].Names,
 			Before:   names[i].Before,
 			After:    names[i].After,
@@ -860,35 +862,35 @@ func pairTrackLists(
 // lerpTrack interpolates two tracks of one kind, two sizes or two
 // minmax(), as Chrome does: each breadth by lerpBreadth. A size and a
 // minmax() don't interpolate.
-func lerpTrack(a, b style.Track, t float32) (style.Track, bool) {
+func lerpTrack(a, b computed.Track, t float32) (computed.Track, bool) {
 	if isMinmax(a) != isMinmax(b) {
 		return a, false
 	}
 	lo := lerpBreadth(a.Min, b.Min, t)
 	hi := lerpBreadth(a.Max, b.Max, t)
-	return style.Track{Min: lo, Max: hi}, true
+	return computed.Track{Min: lo, Max: hi}, true
 }
 
 // addTrack adds two tracks of one kind breadth by breadth (addBreadth);
 // a size and a minmax() don't add up.
-func addTrack(a, b style.Track) (style.Track, bool) {
+func addTrack(a, b computed.Track) (computed.Track, bool) {
 	if isMinmax(a) != isMinmax(b) {
 		return a, false
 	}
 	lo := addBreadth(a.Min, b.Min)
 	hi := addBreadth(a.Max, b.Max)
-	return style.Track{Min: lo, Max: hi}, true
+	return computed.Track{Min: lo, Max: hi}, true
 }
 
 // addBreadth is b added to a, as Chrome adds two track breadths: lengths
 // and percentages together, flexible ones together, fit-content() by its
 // limit; b alone where the two don't add up, a keyword's place.
-func addBreadth(a, b style.Length) style.Length {
-	if a.Kind == style.FitContent && b.Kind == style.FitContent {
-		a.Kind = style.Fixed
-		b.Kind = style.Fixed
+func addBreadth(a, b computed.Length) computed.Length {
+	if a.Kind == computed.FitContent && b.Kind == computed.FitContent {
+		a.Kind = computed.Fixed
+		b.Kind = computed.Fixed
 		limit, _ := addLength(a, b)
-		limit.Kind = style.FitContent
+		limit.Kind = computed.FitContent
 		return limit
 	}
 	if sum, ok := addLength(a, b); ok {
@@ -899,13 +901,13 @@ func addBreadth(a, b style.Length) style.Length {
 
 // isMinmax reports whether the track is a minmax(): a size is its own
 // minimum and maximum.
-func isMinmax(track style.Track) bool { return track.Min != track.Max }
+func isMinmax(track computed.Track) bool { return track.Min != track.Max }
 
 // lerpBreadth interpolates two breadths of a track: lengths and
 // percentages together, flexible ones together, fit-content() by its
 // limit. Two others flip halfway, alone, the rest of the list moving.
-func lerpBreadth(a, b style.Length, t float32) style.Length {
-	if a.Kind == style.FitContent && b.Kind == style.FitContent {
+func lerpBreadth(a, b computed.Length, t float32) computed.Length {
+	if a.Kind == computed.FitContent && b.Kind == computed.FitContent {
 		return lerpFitContent(a, b, t)
 	}
 	if l, ok := lerpLength(a, b, t, true); ok {
@@ -918,11 +920,11 @@ func lerpBreadth(a, b style.Length, t float32) style.Length {
 }
 
 // lerpFitContent interpolates the limits of two fit-content().
-func lerpFitContent(a, b style.Length, t float32) style.Length {
-	a.Kind = style.Fixed
-	b.Kind = style.Fixed
+func lerpFitContent(a, b computed.Length, t float32) computed.Length {
+	a.Kind = computed.Fixed
+	b.Kind = computed.Fixed
 	limit, _ := lerpLength(a, b, t, true)
-	limit.Kind = style.FitContent
+	limit.Kind = computed.FitContent
 	return limit
 }
 
@@ -949,16 +951,16 @@ var visibility = interp[bool]{
 // points; any other two flip.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var clipPaths = interp[style.ClipPath]{
-	lerp: func(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
+var clipPaths = interp[computed.ClipPath]{
+	lerp: func(a, b computed.ClipPath, t float32) (computed.ClipPath, bool) {
 		switch {
-		case a.Shape == style.ShapePath && b.Shape == style.ShapePath:
+		case a.Shape == computed.ShapePath && b.Shape == computed.ShapePath:
 			return lerpPathShape(a, b, t)
-		case a.Shape == style.ShapeShape && b.Shape == style.ShapeShape:
+		case a.Shape == computed.ShapeShape && b.Shape == computed.ShapeShape:
 			return lerpShapeFunction(a, b, t)
-		case a.Shape == style.ShapePath && b.Shape == style.ShapeShape:
+		case a.Shape == computed.ShapePath && b.Shape == computed.ShapeShape:
 			return lerpShapeFunction(pathAsShape(a, b), b, t)
-		case a.Shape == style.ShapeShape && b.Shape == style.ShapePath:
+		case a.Shape == computed.ShapeShape && b.Shape == computed.ShapePath:
 			return lerpShapeFunction(a, pathAsShape(b, a), t)
 		case a.Ref != "" || b.Ref != "":
 			return a, false
@@ -966,31 +968,31 @@ var clipPaths = interp[style.ClipPath]{
 			return a, false
 		case !shapesAlike(&a, &b):
 			return a, false
-		case a.Shape == style.ShapeNone:
+		case a.Shape == computed.ShapeNone:
 			return a, true
 		}
 		return lerpClip(&a, &b, t), true
 	},
-	equal: func(a, b style.ClipPath) bool { return a.Equal(&b) },
+	equal: func(a, b computed.ClipPath) bool { return a.Equal(&b) },
 	add:   addClip,
 }
 
-func shapesAlike(a, b *style.ClipPath) bool {
+func shapesAlike(a, b *computed.ClipPath) bool {
 	if a.Shape != b.Shape || a.Box != b.Box || a.EvenOdd != b.EvenOdd {
 		return false
 	}
 	switch a.Shape {
-	case style.ShapeCircle, style.ShapeEllipse:
+	case computed.ShapeCircle, computed.ShapeEllipse:
 		for i := range a.Radius {
 			if a.Radius[i].Side != b.Radius[i].Side {
 				return false
 			}
 		}
-	case style.ShapePolygon:
+	case computed.ShapePolygon:
 		return len(a.Points) == len(b.Points)
-	case style.ShapeNone, style.ShapePath, style.ShapeShape:
+	case computed.ShapeNone, computed.ShapePath, computed.ShapeShape:
 		return a.Equal(b)
-	case style.ShapeInset:
+	case computed.ShapeInset:
 	}
 	return true
 }
@@ -1000,41 +1002,41 @@ func shapesAlike(a, b *style.ClipPath) bool {
 // neutral value of each it lacks (decision 0118); other lists flip.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var filters = interp[[]style.Filter]{lerp: lerpFilters, equal: slices.Equal[[]style.Filter], add: addFilters}
+var filters = interp[[]computed.Filter]{lerp: lerpFilters, equal: slices.Equal[[]computed.Filter], add: addFilters}
 
 // addFilters puts b's functions after a's; accumulated, two lists of the
 // same functions sum function by function (from each's neutral value),
 // and others are put after too.
-func addFilters(a, b []style.Filter, accumulate bool) ([]style.Filter, bool) {
+func addFilters(a, b []computed.Filter, accumulate bool) ([]computed.Filter, bool) {
 	if !accumulate || !sameFilterKinds(a, b) || slices.ContainsFunc(a, isFilterURL) {
 		return slices.Concat(a, b), true
 	}
-	out := make([]style.Filter, len(a))
+	out := make([]computed.Filter, len(a))
 	for i := range a {
 		x, y := a[i], b[i]
-		out[i] = style.Filter{Kind: x.Kind, Amount: x.Amount + y.Amount - neutralFilter(x.Kind).Amount}
-		if x.Kind == style.DropShadow {
-			out[i].Shadow = style.Shadow{X: x.Shadow.X + y.Shadow.X, Y: x.Shadow.Y + y.Shadow.Y,
+		out[i] = computed.Filter{Kind: x.Kind, Amount: x.Amount + y.Amount - neutralFilter(x.Kind).Amount}
+		if x.Kind == computed.DropShadow {
+			out[i].Shadow = computed.Shadow{X: x.Shadow.X + y.Shadow.X, Y: x.Shadow.Y + y.Shadow.Y,
 				Blur: x.Shadow.Blur + y.Shadow.Blur, Color: addColor(x.Shadow.Color, y.Shadow.Color)}
 		}
 	}
 	return out, true
 }
 
-func isFilterURL(f style.Filter) bool { return f.Kind == style.FilterURL }
+func isFilterURL(f computed.Filter) bool { return f.Kind == computed.FilterURL }
 
-func sameFilterKinds(a, b []style.Filter) bool {
-	return slices.EqualFunc(a, b, func(x, y style.Filter) bool { return x.Kind == y.Kind })
+func sameFilterKinds(a, b []computed.Filter) bool {
+	return slices.EqualFunc(a, b, func(x, y computed.Filter) bool { return x.Kind == y.Kind })
 }
 
-func lerpFilters(a, b []style.Filter, t float32) ([]style.Filter, bool) {
+func lerpFilters(a, b []computed.Filter, t float32) ([]computed.Filter, bool) {
 	n := max(len(a), len(b))
 	if n == 0 {
 		return nil, true
 	}
-	out := make([]style.Filter, n)
+	out := make([]computed.Filter, n)
 	for i := range n {
-		var x, y style.Filter
+		var x, y computed.Filter
 		switch {
 		case i < len(a) && i < len(b):
 			x, y = a[i], b[i]
@@ -1043,12 +1045,12 @@ func lerpFilters(a, b []style.Filter, t float32) ([]style.Filter, bool) {
 		default:
 			x, y = neutralFilter(b[i].Kind), b[i]
 		}
-		if x.Kind != y.Kind || x.Kind == style.FilterURL && x.Ref != y.Ref {
+		if x.Kind != y.Kind || x.Kind == computed.FilterURL && x.Ref != y.Ref {
 			return a, false
 		}
-		out[i] = style.Filter{Ref: x.Ref, Kind: x.Kind, Amount: lerpf(x.Amount, y.Amount, t)}
-		if x.Kind == style.DropShadow {
-			out[i].Shadow = style.Shadow{
+		out[i] = computed.Filter{Ref: x.Ref, Kind: x.Kind, Amount: lerpf(x.Amount, y.Amount, t)}
+		if x.Kind == computed.DropShadow {
+			out[i].Shadow = computed.Shadow{
 				X: lerpf(x.Shadow.X, y.Shadow.X, t), Y: lerpf(x.Shadow.Y, y.Shadow.Y, t),
 				Blur: lerpf(x.Shadow.Blur, y.Shadow.Blur, t), Color: lerpColor(x.Shadow.Color, y.Shadow.Color, t),
 			}
@@ -1062,25 +1064,25 @@ func lerpFilters(a, b []style.Filter, t float32) ([]style.Filter, bool) {
 // blended past it (a sum is kept whole, to blend from): a grayscale, an invert, an opacity or a
 // sepia between 0 and 1, a brightness, a contrast, a saturate, a blur and
 // a shadow's blur no less than 0.
-func clampedFilter(f style.Filter) style.Filter {
+func clampedFilter(f computed.Filter) computed.Filter {
 	switch f.Kind {
-	case style.Grayscale, style.Invert, style.OpacityFilter, style.Sepia:
+	case computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Sepia:
 		f.Amount = min(max(f.Amount, 0), 1)
-	case style.Brightness, style.Contrast, style.Saturate, style.Blur:
+	case computed.Brightness, computed.Contrast, computed.Saturate, computed.Blur:
 		f.Amount = max(f.Amount, 0)
-	case style.DropShadow:
+	case computed.DropShadow:
 		f.Shadow.Blur = max(f.Shadow.Blur, 0)
-	case style.HueRotate, style.FilterURL:
+	case computed.HueRotate, computed.FilterURL:
 	}
 	return f
 }
 
 // neutralFilter is the function of kind that changes nothing.
-func neutralFilter(kind style.FilterKind) style.Filter {
+func neutralFilter(kind computed.FilterKind) computed.Filter {
 	switch kind {
-	case style.Brightness, style.Contrast, style.OpacityFilter, style.Saturate:
-		return style.Filter{Kind: kind, Amount: 1}
-	case style.Blur, style.Grayscale, style.HueRotate, style.Invert, style.Sepia, style.DropShadow, style.FilterURL:
+	case computed.Brightness, computed.Contrast, computed.OpacityFilter, computed.Saturate:
+		return computed.Filter{Kind: kind, Amount: 1}
+	case computed.Blur, computed.Grayscale, computed.HueRotate, computed.Invert, computed.Sepia, computed.DropShadow, computed.FilterURL:
 	}
-	return style.Filter{Kind: kind}
+	return computed.Filter{Kind: kind}
 }

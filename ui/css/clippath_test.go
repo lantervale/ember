@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestClipPathComputesAsChromeWritesIt(t *testing.T) {
@@ -102,10 +102,10 @@ func TestClipPathTransitionsBetweenShapesOfAKind(t *testing.T) {
 }
 
 func TestAClipPathRadiusStopsAtZeroPastTheStart(t *testing.T) {
-	from := style.ClipPath{Shape: style.ShapeCircle,
-		Radius: [2]style.ShapeRadius{{Side: style.RadiusLength, Length: style.Px(10)}}}
+	from := computed.ClipPath{Shape: computed.ShapeCircle,
+		Radius: [2]computed.ShapeRadius{{Side: computed.RadiusLength, Length: computed.Px(10)}}}
 	to := from
-	to.Radius[0].Length = style.Px(50)
+	to.Radius[0].Length = computed.Px(50)
 
 	before := lerpClip(&from, &to, -0.3)
 
@@ -134,7 +134,7 @@ div { animation: swap 1s linear }`)
 }
 
 func TestAClipPathIsNoneUntilSet(t *testing.T) {
-	if s := gridOf(t, "color: red"); !s.ClipPath.None() || s.ClipPath.Shape != style.ShapeNone {
+	if s := gridOf(t, "color: red"); !s.ClipPath.None() || s.ClipPath.Shape != computed.ShapeNone {
 		t.Errorf("initial clip-path %+v", s.ClipPath)
 	}
 }

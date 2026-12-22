@@ -6,8 +6,8 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,8 +16,8 @@ import (
 // with Chrome's classic 15-point gutters, as a Document lays out a box
 // that overflows both ways.
 func gutteredBox(dark bool) *box.Box {
-	b := el(0, 0, 200, 120, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	b := el(0, 0, 200, 120, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 		s.Dark = dark
 	})
 	b.Node = dom.NewElement(dom.Div)
@@ -72,15 +72,15 @@ func TestAClassicBarInADarkSchemeIsDrawnInChromesDarkColours(t *testing.T) {
 
 func TestAClassicThumbUnderThePointerOrPressedIsDrawnDarker(t *testing.T) {
 	b := gutteredBox(false)
-	dom.Data(b.Node).BarHover = style.BarThumb
+	dom.Data(b.Node).BarHover = computed.BarThumb
 
 	r := paintOne(b)
 
 	assert.Len(t, opsIn(r, "round", lightBars.active), 1, "the vertical thumb, which the pointer is on")
 	assert.Len(t, opsIn(r, "round", lightBars.thumb), 1, "the horizontal one at rest")
 
-	dom.Data(b.Node).BarHover = style.NoBarPart
-	dom.Data(b.Node).BarPressed = style.BarThumb | style.BarHorizontal
+	dom.Data(b.Node).BarHover = computed.NoBarPart
+	dom.Data(b.Node).BarPressed = computed.BarThumb | computed.BarHorizontal
 	r = paintOne(b)
 	thumbs := opsIn(r, "round", lightBars.active)
 	require.Len(t, thumbs, 1)
@@ -90,10 +90,10 @@ func TestAClassicThumbUnderThePointerOrPressedIsDrawnDarker(t *testing.T) {
 func TestAClassicBarTellsThePartUnderThePointer(t *testing.T) {
 	l := BarsOf(gutteredBox(false), geom.Vec2{})
 
-	assert.Equal(t, style.BarThumb, l.PartAt(geom.V2(186, 10)), "the thumb across the bar's whole width")
-	assert.Equal(t, style.BarForwardTrack, l.PartAt(geom.V2(192, 80)))
-	assert.Equal(t, style.BarThumb|style.BarHorizontal, l.PartAt(geom.V2(40, 112)))
-	assert.Equal(t, style.NoBarPart, l.PartAt(geom.V2(100, 60)), "the content")
+	assert.Equal(t, computed.BarThumb, l.PartAt(geom.V2(186, 10)), "the thumb across the bar's whole width")
+	assert.Equal(t, computed.BarForwardTrack, l.PartAt(geom.V2(192, 80)))
+	assert.Equal(t, computed.BarThumb|computed.BarHorizontal, l.PartAt(geom.V2(40, 112)))
+	assert.Equal(t, computed.NoBarPart, l.PartAt(geom.V2(100, 60)), "the content")
 }
 
 func TestAClassicBarWithScrollbarColorKeepsItsColours(t *testing.T) {

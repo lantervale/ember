@@ -6,8 +6,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -15,15 +15,15 @@ import (
 // scrolledPage is a 400×300 viewport scrolled to y over an html of
 // 400×1000 with a 10-point border, holding body, styled by edit, and a
 // row 20 points high at 500.
-func scrolledPage(y float32, edit func(body *style.Computed)) (*box.Tree, *box.Box) {
+func scrolledPage(y float32, edit func(body *computed.Computed)) (*box.Tree, *box.Box) {
 	row := el(0, 500, 380, 20, nil)
 	body := el(10, 10, 380, 980, edit, row)
 	body.Node = dom.NewElement(dom.Body)
-	html := el(0, 0, 400, 1000, func(s *style.Computed) { s.Border = style.All[float32](10) }, body)
+	html := el(0, 0, 400, 1000, func(s *computed.Computed) { s.Border = computed.All[float32](10) }, body)
 	html.Node = dom.NewElement(dom.HTML)
 	html.Node.Append(body.Node)
-	port := style.Initial()
-	port.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	port := computed.Initial()
+	port.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	v := &box.Box{
 		Kind: box.Viewport, Node: html.Node, Style: port,
 		Size: geom.V2(400, 300), Content: geom.V2(400, 1000), Scroll: geom.V2(0, y),
@@ -32,10 +32,10 @@ func scrolledPage(y float32, edit func(body *style.Computed)) (*box.Tree, *box.B
 	return tree(v), row
 }
 
-func bottomRight(s *style.Computed) {
+func bottomRight(s *computed.Computed) {
 	s.Background = blue
-	stacked(s, style.BackgroundLayer{Image: style.Image{Source: "arrow"}, Repeat: style.NoRepeat,
-		Position: style.BackgroundPosition{FromRight: true, FromBottom: true}})
+	stacked(s, computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat,
+		Position: computed.BackgroundPosition{FromRight: true, FromBottom: true}})
 }
 
 func paintPage(tr *box.Tree) *recorder {
@@ -60,7 +60,7 @@ func TestACanvasPictureIsPlacedInTheRootsBoxAndScrollsWithThePage(t *testing.T) 
 }
 
 func TestARepeatedCanvasPictureTilesOverTheViewportFromTheRootsBox(t *testing.T) {
-	tr, _ := scrolledPage(3, func(s *style.Computed) { s.BackgroundImages = []style.Image{{Source: "arrow"}} })
+	tr, _ := scrolledPage(3, func(s *computed.Computed) { s.BackgroundImages = []computed.Image{{Source: "arrow"}} })
 	img := paintPage(tr).of("image")
 	require.NotEmpty(t, img)
 	assert.Equal(t, geom.Rect{X: 0, Y: 7 - 6 - 6, W: 10, H: 6}, img[0].Rect,
@@ -71,9 +71,9 @@ func TestARepeatedCanvasPictureTilesOverTheViewportFromTheRootsBox(t *testing.T)
 }
 
 func TestACanvasGradientIsSizedByTheRootsBoxAndTilesOverTheViewport(t *testing.T) {
-	tr, _ := scrolledPage(0, func(s *style.Computed) {
-		s.BackgroundImages = []style.Image{{Gradient: &style.Gradient{Angle: 180, Stops: stops(red, blue)}}}
-		s.BackgroundSizes = []style.BackgroundSize{{Width: style.Percent(50), Height: style.Px(100)}}
+	tr, _ := scrolledPage(0, func(s *computed.Computed) {
+		s.BackgroundImages = []computed.Image{{Gradient: &computed.Gradient{Angle: 180, Stops: stops(red, blue)}}}
+		s.BackgroundSizes = []computed.BackgroundSize{{Width: computed.Percent(50), Height: computed.Px(100)}}
 	})
 	bands := paintPage(tr).of("gradient")
 	require.Len(t, bands, 16, "four across by four down: one before the padding box each way, cut by the viewport")
@@ -116,7 +116,7 @@ func TestAViewportHasAScrollersBars(t *testing.T) {
 
 func TestAViewportIsStyledByItsOwnStyleNotTheRootElements(t *testing.T) {
 	tr, _ := scrolledPage(0, nil)
-	shownRoot := style.Initial()
+	shownRoot := computed.Initial()
 	dom.Data(tr.Root.Node).Shown = shownRoot
 	assert.Same(t, tr.Root.Style, shown(tr.Root))
 	assert.True(t, BarsOf(tr.Root, geom.Vec2{}).V)
@@ -129,8 +129,8 @@ func TestHitTestingAViewportFindsThePageWhereItScrolledTo(t *testing.T) {
 
 	short := el(0, 0, 400, 50, nil)
 	short.Node = dom.NewElement(dom.HTML)
-	port := style.Initial()
-	port.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	port := computed.Initial()
+	port.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	v := &box.Box{Kind: box.Viewport, Node: short.Node, Style: port, Size: geom.V2(400, 300), Content: geom.V2(400, 300)}
 	v.Append(short)
 	assert.Same(t, v, HitTest(tree(v), geom.V2(50, 200)), "below a short page, the viewport takes the pointer")

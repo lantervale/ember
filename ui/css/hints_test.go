@@ -3,8 +3,8 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func attrs(n *dom.Node, pairs ...string) *dom.Node {
@@ -25,34 +25,34 @@ func TestATablesAttributesStyleItAndItsCells(t *testing.T) {
 	Compute(page(table), nil)
 
 	ts := styleOf(table)
-	if ts.Size.Width != style.Px(300) || ts.BorderSpacing != [2]float32{} || ts.Background != hex("#0f0") {
+	if ts.Size.Width != computed.Px(300) || ts.BorderSpacing != [2]float32{} || ts.Background != hex("#0f0") {
 		t.Errorf("table: %+v %v %v", ts.Size, ts.BorderSpacing, ts.Background)
 	}
-	if ts.Margin.Left.Kind != style.Auto || ts.Margin.Right.Kind != style.Auto {
+	if ts.Margin.Left.Kind != computed.Auto || ts.Margin.Right.Kind != computed.Auto {
 		t.Errorf("a table aligned center has auto margins: %+v", ts.Margin)
 	}
-	if rs := styleOf(row); rs.Background != hex("#00f") || rs.TextAlign != style.Justify {
+	if rs := styleOf(row); rs.Background != hex("#00f") || rs.TextAlign != computed.Justify {
 		t.Errorf("row: %v %v", rs.Background, rs.TextAlign)
 	}
 	ws := styleOf(wide)
-	if ws.Size.Width != pct(25) || ws.Size.Height != style.Px(40) || ws.WhiteSpace != style.NoWrapSpace {
+	if ws.Size.Width != pct(25) || ws.Size.Height != computed.Px(40) || ws.WhiteSpace != computed.NoWrapSpace {
 		t.Errorf("wide: %+v %v", ws.Size, ws.WhiteSpace)
 	}
-	if ws.TextAlign != style.BlockCenter || ws.Background != hex("#f00") || ws.Padding.Left != style.Px(6) {
+	if ws.TextAlign != computed.BlockCenter || ws.Background != hex("#f00") || ws.Padding.Left != computed.Px(6) {
 		t.Errorf("wide: %v %v %+v", ws.TextAlign, ws.Background, ws.Padding)
 	}
-	if ws.VerticalAlign != style.AlignTop {
+	if ws.VerticalAlign != computed.AlignTop {
 		t.Errorf("a cell takes its row's valign: %v", ws.VerticalAlign)
 	}
 	ps := styleOf(plain)
-	if ps.Size.Width.Kind != style.Auto || ps.TextAlign != style.BlockRight || ps.VerticalAlign != style.AlignBottom {
+	if ps.Size.Width.Kind != computed.Auto || ps.TextAlign != computed.BlockRight || ps.VerticalAlign != computed.AlignBottom {
 		t.Errorf("plain, a width of 0 saying nothing and its own valign: %+v %v %v", ps.Size, ps.TextAlign, ps.VerticalAlign)
 	}
 	if ps.Background != hex("#0f0f0f") {
 		t.Errorf("three digits without their #, a digit for each channel: %v", ps.Background)
 	}
-	if hs := styleOf(head); hs.TextAlign != style.BlockLeft || hs.Background != hex("#ed0d09") ||
-		hs.Size.Width.Kind != style.Auto {
+	if hs := styleOf(head); hs.TextAlign != computed.BlockLeft || hs.Background != hex("#ed0d09") ||
+		hs.Size.Width.Kind != computed.Auto {
 		t.Errorf("head, a colour read as digits whatever it says: %v %v %+v", hs.TextAlign, hs.Background, hs.Size)
 	}
 }
@@ -63,8 +63,8 @@ func TestAnyRuleWinsOverAPresentationalAttribute(t *testing.T) {
 		"cellpadding", "6")
 	Compute(page(table), []*Sheet{sheet(t, `td { width: 40px; text-align: left; white-space: normal; padding: 2px }`)})
 	s := styleOf(cell)
-	if s.Size.Width != style.Px(40) || s.TextAlign != style.Left || s.WhiteSpace != style.Normal ||
-		s.Padding.Top != style.Px(2) {
+	if s.Size.Width != computed.Px(40) || s.TextAlign != computed.Left || s.WhiteSpace != computed.Normal ||
+		s.Padding.Top != computed.Px(2) {
 		t.Errorf("%+v %v %v %+v", s.Size, s.TextAlign, s.WhiteSpace, s.Padding)
 	}
 }
@@ -75,13 +75,13 @@ func TestACellFollowsItsTablesCellpaddingAndItsRowsValignWhenTheyChange(t *testi
 	table := with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), row))
 	root := page(table)
 	Compute(root, nil)
-	if s := styleOf(cell); s.Padding.Top != style.Px(1) || s.VerticalAlign != style.AlignMiddle {
+	if s := styleOf(cell); s.Padding.Top != computed.Px(1) || s.VerticalAlign != computed.AlignMiddle {
 		t.Fatalf("before: %+v %v", s.Padding, s.VerticalAlign)
 	}
 	table.SetAttr("cellpadding", "8")
 	row.SetAttr("valign", "top")
 	Compute(root, nil)
-	if s := styleOf(cell); s.Padding.Top != style.Px(8) || s.VerticalAlign != style.AlignTop {
+	if s := styleOf(cell); s.Padding.Top != computed.Px(8) || s.VerticalAlign != computed.AlignTop {
 		t.Errorf("after: %+v %v", s.Padding, s.VerticalAlign)
 	}
 }
@@ -96,11 +96,11 @@ func TestAlignOnABlockAndBodysColours(t *testing.T) {
 	body := root.Children()[0]
 	attrs(body, "bgcolor", "#102030", "text", "white")
 	Compute(root, nil)
-	if styleOf(div).TextAlign != style.BlockCenter || styleOf(p).TextAlign != style.BlockRight ||
-		styleOf(h).TextAlign != style.Justify {
+	if styleOf(div).TextAlign != computed.BlockCenter || styleOf(p).TextAlign != computed.BlockRight ||
+		styleOf(h).TextAlign != computed.Justify {
 		t.Errorf("%v %v %v", styleOf(div).TextAlign, styleOf(p).TextAlign, styleOf(h).TextAlign)
 	}
-	if styleOf(span).TextAlign != style.Start {
+	if styleOf(span).TextAlign != computed.Start {
 		t.Errorf("a span takes no align: %v", styleOf(span).TextAlign)
 	}
 	if s := styleOf(body); s.Background != hex("#102030") || s.Color != hex("#fff") {
@@ -113,10 +113,10 @@ func TestAHiddenInputHasNoBoxAndCenterPlacesBlocks(t *testing.T) {
 	in.SetAttr("type", "hidden")
 	center := el(dom.Center, "c")
 	Compute(page(in, shown, center), nil)
-	if styleOf(in).Display != style.DisplayNone || styleOf(shown).Display == style.DisplayNone {
+	if styleOf(in).Display != computed.DisplayNone || styleOf(shown).Display == computed.DisplayNone {
 		t.Errorf("%v %v", styleOf(in).Display, styleOf(shown).Display)
 	}
-	if styleOf(center).TextAlign != style.BlockCenter {
+	if styleOf(center).TextAlign != computed.BlockCenter {
 		t.Errorf("center: %v", styleOf(center).TextAlign)
 	}
 }
@@ -128,17 +128,17 @@ func TestATablesBorderFrameAndRulesStyleItsCells(t *testing.T) {
 	root := page(table)
 	Compute(root, nil)
 	ts, cs := styleOf(table), styleOf(cell)
-	if ts.Border.Top != 3 || ts.BorderStyle.Left != style.BorderSolid || ts.BorderColor.Top != hex("#f00") {
+	if ts.Border.Top != 3 || ts.BorderStyle.Left != computed.BorderSolid || ts.BorderColor.Top != hex("#f00") {
 		t.Errorf("table: %v %v %v", ts.Border, ts.BorderStyle, ts.BorderColor)
 	}
-	if cs.Border.Left != 1 || cs.BorderStyle.Top != style.BorderSolid || cs.BorderColor.Top != hex("#f00") {
+	if cs.Border.Left != 1 || cs.BorderStyle.Top != computed.BorderSolid || cs.BorderColor.Top != hex("#f00") {
 		t.Errorf("a cell takes a solid pixel in the table's colour: %v %v %v", cs.Border, cs.BorderStyle, cs.BorderColor)
 	}
 	table.SetAttr("rules", "rows")
 	table.SetAttr("frame", "lhs")
 	Compute(root, nil)
 	ts, cs = styleOf(table), styleOf(cell)
-	if !ts.BorderCollapse || ts.Border.Left != 1 || !ts.BorderHidden.Top || ts.BorderStyle.Left != style.BorderSolid {
+	if !ts.BorderCollapse || ts.Border.Left != 1 || !ts.BorderHidden.Top || ts.BorderStyle.Left != computed.BorderSolid {
 		t.Errorf("rules collapse, the frame after the border thins it: %v %v %v %v", ts.BorderCollapse, ts.Border,
 			ts.BorderHidden, ts.BorderStyle)
 	}
@@ -157,16 +157,16 @@ func TestTheOldElementsAttributes(t *testing.T) {
 		t.Errorf("font: %v %v %v", fs.Font.Size, fs.Font.Family, fs.Color)
 	}
 	rs := styleOf(rule)
-	if rs.Size.Height != style.Px(4) || rs.Size.Width != style.Px(1) || rs.BorderStyle.Top != style.BorderSolid ||
-		rs.Background != hex("#808080") || rs.Margin.Left != style.Px(0) || rs.Margin.Right.Kind != style.Auto {
+	if rs.Size.Height != computed.Px(4) || rs.Size.Width != computed.Px(1) || rs.BorderStyle.Top != computed.BorderSolid ||
+		rs.Background != hex("#808080") || rs.Margin.Left != computed.Px(0) || rs.Margin.Right.Kind != computed.Auto {
 		t.Errorf("hr: %+v %v %v %+v", rs.Size, rs.BorderStyle, rs.Background, rs.Margin)
 	}
-	if styleOf(br).Clear != style.ClearBoth {
+	if styleOf(br).Clear != computed.ClearBoth {
 		t.Errorf("br: %v", styleOf(br).Clear)
 	}
 	is := styleOf(img)
-	if is.Float != style.FloatRight || is.VerticalAlign != style.AlignTop || is.Margin.Left != style.Px(4) ||
-		is.Margin.Top != style.Px(2) || is.Border.Top != 1 {
+	if is.Float != computed.FloatRight || is.VerticalAlign != computed.AlignTop || is.Margin.Left != computed.Px(4) ||
+		is.Margin.Top != computed.Px(2) || is.Border.Top != 1 {
 		t.Errorf("img: %v %v %+v %v", is.Float, is.VerticalAlign, is.Margin, is.Border)
 	}
 }

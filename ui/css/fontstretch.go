@@ -3,7 +3,7 @@ package css
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ = writes(propFontStretch, fontStretchText, always)
@@ -14,11 +14,11 @@ func (x *ctx) stretchOf(c Component) float32 {
 	d, _ := parseDim(c)
 	percent := d.Absolute(x.units(&d)).Resolve(100)
 
-	return style.Finite(max(percent, 0), math.MaxFloat32)
+	return computed.Finite(max(percent, 0), math.MaxFloat32)
 }
 
 // fontStretchText is font-stretch as getComputedStyle writes it: a
 // percentage of the normal width, keywords worked out.
-func fontStretchText(s *style.Computed) string {
+func fontStretchText(s *computed.Computed) string {
 	return decimal(s.Font.Stretch) + "%"
 }

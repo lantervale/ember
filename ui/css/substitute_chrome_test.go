@@ -7,7 +7,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestSubstitutionFunctionsComputeAsInChrome compares what if(), typed
@@ -92,6 +92,6 @@ func TestSiblingFunctionsFollowTheTree(t *testing.T) {
 	d.Layout(geom.V2(800, 600))
 	list.Remove(list.Children()[0])
 	list.Append(ui.Li(), ui.Li())
-	props := map[string]func(*style.Computed) string{"width": everything["width"], "height": everything["height"]}
+	props := map[string]func(*computed.Computed) string{"width": everything["width"], "height": everything["height"]}
 	matchChromeProps(t, d, props, 3)
 }

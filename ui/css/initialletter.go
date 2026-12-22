@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const propInitialLetter = "initial-letter"
@@ -27,9 +27,9 @@ func checkInitialLetter(v []Component) error {
 
 // initialLetterOf is initial-letter: no sink, or drop, is the size
 // rounded down, as Chrome sinks it, and raise is 1.
-func initialLetterOf(_ *ctx, v []Component) style.InitialLetter {
+func initialLetterOf(_ *ctx, v []Component) computed.InitialLetter {
 	if isWord(v[0], kwNormal) {
-		return style.InitialLetter{}
+		return computed.InitialLetter{}
 	}
 	size := float32(v[0].Num)
 	sink := max(int(math.Floor(float64(size))), 1)
@@ -40,7 +40,7 @@ func initialLetterOf(_ *ctx, v []Component) style.InitialLetter {
 	default:
 		sink = int(v[1].Num)
 	}
-	return style.InitialLetter{Size: size, Sink: sink}
+	return computed.InitialLetter{Size: size, Sink: sink}
 }
 
 // dropCap lays st, a ::first-letter's style of an initial-letter, out as
@@ -49,7 +49,7 @@ func initialLetterOf(_ *ctx, v []Component) style.InitialLetter {
 // baseline of the size-th, its own baseline on that of the sink-th line,
 // its content box trimmed to its capitals' height. It reads the fonts'
 // capitals, so a font landing styles it again.
-func (r *restyler) dropCap(st, block *style.Computed, letter string) {
+func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	r.env.used |= 1 << unitCap
 	st.OwnText()
 	para := r.env.fontUnits(block.Font)
@@ -69,40 +69,40 @@ func (r *restyler) dropCap(st, block *style.Computed, letter string) {
 	capital := (il.Size-1)*lh + para.Cap
 	st.Font.Size *= capital / own.Cap
 	own = r.env.fontUnits(st.Font)
-	st.Float = style.FloatLeft
-	if block.Dir == style.RTL {
-		st.Float = style.FloatRight
+	st.Float = computed.FloatLeft
+	if block.Dir == computed.RTL {
+		st.Float = computed.FloatRight
 	}
-	st.BoxSizing = style.ContentBox
+	st.BoxSizing = computed.ContentBox
 	side := blockStart(st, block.Mode)
-	*side.across = style.Px(own.Cap)
-	st.LineHeight = style.LineHeight{Px: max(2*own.Cap-own.Ascent+own.Descent, 0)}
+	*side.across = computed.Px(own.Cap)
+	st.LineHeight = computed.LineHeight{Px: max(2*own.Cap-own.Ascent+own.Descent, 0)}
 	if r.env.ink != nil {
 		o := st.Orientation
-		if !block.Mode.Vertical() || block.Mode == style.SidewaysRL || block.Mode == style.SidewaysLR {
-			o = style.OrientSideways
+		if !block.Mode.Vertical() || block.Mode == computed.SidewaysRL || block.Mode == computed.SidewaysLR {
+			o = computed.OrientSideways
 		}
 		if start, length, ok := r.env.ink(st.Font, letter, o); ok {
-			*side.along = style.Px(length)
-			st.TextIndent = style.Px(-start)
+			*side.along = computed.Px(length)
+			st.TextIndent = computed.Px(-start)
 		}
 	}
 	firstBaseline := (lh-para.Ascent-para.Descent)/2 + para.Ascent
 	st.InitialLetter.Raise = max(il.Size-float32(il.Sink), 0) * lh
 	top := firstBaseline + float32(il.Sink-1)*lh - own.Cap
-	*side.margin = style.Px(top - side.padding.Px - *side.border)
+	*side.margin = computed.Px(top - side.padding.Px - *side.border)
 }
 
 // startSide is where a box has its size across its lines and along them,
 // and its margin, padding and border on the side its blocks start from.
 type startSide struct {
-	across, along, margin, padding *style.Length
+	across, along, margin, padding *computed.Length
 	border                         *float32
 }
 
 // blockStart is st's startSide in a block of writing mode mode: a
 // vertical drop cap is the horizontal one turned.
-func blockStart(st *style.Computed, mode style.WritingMode) startSide {
+func blockStart(st *computed.Computed, mode computed.WritingMode) startSide {
 	switch {
 	case !mode.Vertical():
 		return startSide{&st.Size.Height, &st.Size.Width, &st.Margin.Top, &st.Padding.Top, &st.Border.Top}

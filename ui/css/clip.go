@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // checkClip takes auto or rect() of four edges, each a length or auto,
@@ -17,15 +17,15 @@ func checkClip(v []Component) error {
 	return err
 }
 
-func clipRect(x *ctx, v []Component) style.ClipRect {
+func clipRect(x *ctx, v []Component) computed.ClipRect {
 	r, _ := readClipRect(x, v)
 	return r
 }
 
 // readClipRect reads a clip value, measuring its lengths on x; with x
 // nil it only checks them.
-func readClipRect(x *ctx, v []Component) (style.ClipRect, error) {
-	var r style.ClipRect
+func readClipRect(x *ctx, v []Component) (computed.ClipRect, error) {
+	var r computed.ClipRect
 	switch {
 	case len(v) == 1 && isWord(v[0], "auto"):
 		return r, nil
@@ -85,17 +85,17 @@ func rectEdges(args []Component) ([]Component, error) {
 // auto edges on the same sides, as Chrome does; any other two flip.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var clipRects = interp[style.ClipRect]{
-	lerp: func(a, b style.ClipRect, t float32) (style.ClipRect, bool) {
+var clipRects = interp[computed.ClipRect]{
+	lerp: func(a, b computed.ClipRect, t float32) (computed.ClipRect, bool) {
 		if !a.Set || !b.Set || a.Auto != b.Auto {
 			return a, false
 		}
 		out := b
-		out.Edges = style.Sides[float32]{
+		out.Edges = computed.Sides[float32]{
 			Top: lerpf(a.Edges.Top, b.Edges.Top, t), Right: lerpf(a.Edges.Right, b.Edges.Right, t),
 			Bottom: lerpf(a.Edges.Bottom, b.Edges.Bottom, t), Left: lerpf(a.Edges.Left, b.Edges.Left, t),
 		}
 		return out, true
 	},
-	equal: same[style.ClipRect],
+	equal: same[computed.ClipRect],
 }

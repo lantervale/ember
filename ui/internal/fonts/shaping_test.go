@@ -10,7 +10,7 @@ import (
 
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAVariableFaceIsShapedAtItsInstance(t *testing.T) {
@@ -18,7 +18,7 @@ func TestAVariableFaceIsShapedAtItsInstance(t *testing.T) {
 	ttf := varfonttest.Build(varfonttest.Options{Source: featuredTTF})
 	loaded(t, s, Descriptors{Family: "Varied", Weight: 400, WeightMax: 400, AutoWeight: true,
 		Stretch: 100, StretchMax: 100, AutoStretch: true}, ttf)
-	plain := style.Font{Family: []string{"Varied"}, Size: 20, Weight: 400}
+	plain := computed.Font{Family: []string{"Varied"}, Size: 20, Weight: 400}
 	bold := plain
 	bold.Weight = 900
 	unshaped := bold
@@ -34,8 +34,8 @@ func TestAVariableFacesLayoutIsItsInstances(t *testing.T) {
 	s := Builtin()
 	loaded(t, s, Descriptors{Family: "Varied", Weight: 400, WeightMax: 400, AutoWeight: true,
 		Stretch: 100, StretchMax: 100, AutoStretch: true}, varfonttest.Build(varfonttest.Options{Layout: true}))
-	at := func(weight, stretch float32) style.Font {
-		return style.Font{Family: []string{"Varied"}, Size: 20, Weight: weight, Stretch: stretch}
+	at := func(weight, stretch float32) computed.Font {
+		return computed.Font{Family: []string{"Varied"}, Size: 20, Weight: weight, Stretch: stretch}
 	}
 	// What hb-shape --font-size=2048 --variations=… prints, as widths.
 	assert.InDelta(t, units(1286+1366), s.Advance(at(400, 100), "AV"), 1e-3)
@@ -62,7 +62,7 @@ func units(n float32) float32 { return n * 20 / 2048 }
 
 func TestTextIsMeasuredShaped(t *testing.T) {
 	s, _ := featured(t)
-	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	plain := f
 	plain.Features = "-liga,-kern"
 	// f_f_i is 1383 units where f, f and i are 569, 569 and 505.
@@ -71,7 +71,7 @@ func TestTextIsMeasuredShaped(t *testing.T) {
 	tab := f
 	tab.Features = "tnum"
 	assert.InDelta(t, units(4*1339), s.Advance(tab, "0123"), 1e-3)
-	goFont := style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
+	goFont := computed.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
 	goPlain := goFont
 	goPlain.Features = "smcp,tnum"
 	assert.InDelta(t, s.Advance(goFont, "office 0123"), s.Advance(goPlain, "office 0123"), 1e-4,
@@ -80,42 +80,42 @@ func TestTextIsMeasuredShaped(t *testing.T) {
 
 func TestSmallCapitalsAreTheFacesWhenItHasThem(t *testing.T) {
 	s, _ := featured(t)
-	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400, Caps: style.SmallCaps}
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400, Caps: computed.SmallCaps}
 	drawn := s.Caps(f, "Small")
-	assert.Equal(t, style.NormalCaps, drawn.Caps)
+	assert.Equal(t, computed.NormalCaps, drawn.Caps)
 	assert.Equal(t, "smcp|", drawn.Features)
 	assert.Nil(t, drawn.SmallCaps("Small"), "nothing synthesised")
 	all := f
-	all.Caps, all.Features = style.AllPetiteCaps, "tnum|kern=0"
+	all.Caps, all.Features = computed.AllPetiteCaps, "tnum|kern=0"
 	assert.Equal(t, "smcp,c2sc,tnum|kern=0", s.Caps(all, "Small").Features, "small capitals for petite ones")
 	uni := f
-	uni.Caps = style.Unicase
-	assert.Equal(t, style.UnicaseFeatures, s.Caps(uni, "Uni").Caps)
+	uni.Caps = computed.Unicase
+	assert.Equal(t, computed.UnicaseFeatures, s.Caps(uni, "Uni").Caps)
 	runs := s.Caps(uni, "Uni").SmallCaps("Uni")
 	require.Len(t, runs, 2)
 	assert.Equal(t, capsRun("U", "smcp,c2sc", 20), runs[0], "the capital drawn by the features, not made smaller")
 	gof := f
 	gof.Family = []string{"Go"}
-	assert.Equal(t, style.SmallCaps, s.Caps(gof, "Small").Caps, "Go has none: synthesised")
-	assert.Greater(t, s.Advance(f, "small"), s.Advance(style.Font{Family: []string{"Featured"}, Size: 20,
+	assert.Equal(t, computed.SmallCaps, s.Caps(gof, "Small").Caps, "Go has none: synthesised")
+	assert.Greater(t, s.Advance(f, "small"), s.Advance(computed.Font{Family: []string{"Featured"}, Size: 20,
 		Weight: 400}, "small"))
 }
 
 // capsRun is a run of text in Featured at size with features.
-func capsRun(text, features string, size float32) style.CapsRun {
-	return style.CapsRun{Text: text, Font: style.Font{Family: []string{"Featured"}, Size: size, Weight: 400,
+func capsRun(text, features string, size float32) computed.CapsRun {
+	return computed.CapsRun{Text: text, Font: computed.Font{Family: []string{"Featured"}, Size: size, Weight: 400,
 		Features: features}}
 }
 
 func TestASpaceTiesItsWordsWhereTheFaceKernsIt(t *testing.T) {
 	s, _ := featured(t)
-	assert.True(t, s.SpaceTies(style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}))
-	assert.False(t, s.SpaceTies(style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}))
+	assert.True(t, s.SpaceTies(computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}))
+	assert.False(t, s.SpaceTies(computed.Font{Family: []string{"Go"}, Size: 20, Weight: 400}))
 }
 
 func TestTextShapedAmidItsNeighboursTakesTheGlyphsItsClustersStart(t *testing.T) {
 	s, _ := featured(t)
-	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	plain := f
 	plain.Features = "-liga,-kern"
 	assert.InDelta(t, s.Advance(plain, "A")-units(160), s.AdvanceAmid(f, "A", "", "V", "", ""), 1e-3,
@@ -134,7 +134,7 @@ func TestTextShapedAmidItsNeighboursTakesTheGlyphsItsClustersStart(t *testing.T)
 
 func TestCaretsShareALigatureEvenlyAndGiveAPairsKerningToItsFirst(t *testing.T) {
 	s, _ := featured(t)
-	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	plain := f
 	plain.Features = "-liga,-kern"
 	carets := func(text, lead, trail string) []float32 {
@@ -168,7 +168,7 @@ func TestLayoutAndDrawingShapeAlike(t *testing.T) {
 		{"office AVATAR To", ""}, {"Small Caps 1/2", "smcp,c2sc,frac"}, {"0123 office", "tnum,-liga,dlig"},
 		{"act", "dlig"},
 	} {
-		f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400, Features: c.features}
+		f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400, Features: c.features}
 		assert.InDelta(t, s.Advance(f, c.text), draw.Style{Face: face, Size: 20, Features: c.features}.Measure(c.text).X,
 			1e-3, "%q with %q", c.text, c.features)
 	}

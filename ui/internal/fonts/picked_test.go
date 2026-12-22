@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gobold"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAFontIsPickedOnceUntilTheFacesChange(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Nothing", "serif"}, Weight: 400}
+	f := computed.Font{Family: []string{"Nothing", "serif"}, Weight: 400}
 
 	first := s.Face(f)
 	again := s.Face(f)

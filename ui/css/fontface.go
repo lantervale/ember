@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // FontFace is an @font-face rule: a family's face for a weight, or the
@@ -570,20 +570,20 @@ func fontFeatures(v []Component) ([]FontFeature, bool) {
 // fontVariations reads font-variation-settings: normal, none at all,
 // or a list of four-letter tags each followed by a number, kept as
 // Chrome computes it: one a tag, the last written, in the tags' order.
-func fontVariations(v []Component) ([]style.FontVariation, bool) {
+func fontVariations(v []Component) ([]computed.FontVariation, bool) {
 	if all := items(v); len(all) == 1 && isWord(all[0], kwNormal) {
 		return nil, true
 	}
-	var out []style.FontVariation
+	var out []computed.FontVariation
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		part = items(part)
 		if len(part) != 2 || part[0].Kind != String || len(part[0].Text) != 4 || part[1].Kind != Number {
 			return nil, false
 		}
-		out = slices.DeleteFunc(out, func(f style.FontVariation) bool { return f.Tag == part[0].Text })
-		out = append(out, style.FontVariation{Tag: part[0].Text, Value: float32(part[1].Num)})
+		out = slices.DeleteFunc(out, func(f computed.FontVariation) bool { return f.Tag == part[0].Text })
+		out = append(out, computed.FontVariation{Tag: part[0].Text, Value: float32(part[1].Num)})
 	}
-	slices.SortFunc(out, func(a, b style.FontVariation) int { return strings.Compare(a.Tag, b.Tag) })
+	slices.SortFunc(out, func(a, b computed.FontVariation) int { return strings.Compare(a.Tag, b.Tag) })
 	return out, len(out) > 0
 }
 
