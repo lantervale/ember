@@ -358,7 +358,7 @@ func (p *painter) movesApart(b *box.Box, pseudo bool) bool {
 // endStackGap ends the watch of the stacking context begun at: it is a
 // chunk when it moves, or a part was drawn in a picture inside it, drawn
 // again whole in its gap, or when it is placeable; else its kids become
-// those of the context round it.
+// those of the context round it and its slot is let go.
 func (p *painter) endStackGap(at stackAt) {
 	if !at.open {
 		return
@@ -375,6 +375,8 @@ func (p *painter) endStackGap(at stackAt) {
 		for _, kid := range k.kids {
 			l.nodes[kid].parent = k.parent
 		}
+		k.kids = nil
+		l.release(at.at)
 		return
 	}
 	k.chunk = true

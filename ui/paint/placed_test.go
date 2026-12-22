@@ -292,7 +292,15 @@ func raised(y float32) *box.Box {
 // the tree and the frame's recording.
 func composedPage(t *testing.T) (*box.Box, *twod.Canvas, func() *draw.List, *LiveSet, *twod.Recording) {
 	t.Helper()
-	a, b := raised(20), raised(100)
+	return composedPageOf(t, raised(20), raised(100))
+}
+
+// composedPageOf is composedPage for the contexts a and b.
+func composedPageOf(
+	t *testing.T,
+	a, b *box.Box,
+) (*box.Box, *twod.Canvas, func() *draw.List, *LiveSet, *twod.Recording) {
+	t.Helper()
 	tr := tree(el(0, 0, 400, 300, nil, a, b))
 	c, list := onCanvas(t)
 	set := &LiveSet{}
@@ -353,7 +361,14 @@ func treeRoom(set *LiveSet) (int, int) {
 }
 
 func TestAChunkRebuiltEveryFrameGrowsNeitherTheTreeNorItsRoom(t *testing.T) {
-	a, c, _, set, r := composedPage(t)
+	// a holds two pseudo stacking contexts, a relative block and a float,
+	// which the paint watches and folds: no chunk, no kid of the tree
+	a := raised(20)
+	a.Append(
+		el(30, 5, 20, 20, func(s *style.Computed) { s.Position, s.Background = style.Relative, red }),
+		el(60, 5, 20, 20, func(s *style.Computed) { s.Float, s.Background = style.FloatLeft, red }),
+	)
+	_, c, _, set, r := composedPageOf(t, a, raised(100))
 	inner := a.Children[0]
 	rebuild := func() {
 		require.True(t, set.Rebuild([]*box.Box{inner}))
