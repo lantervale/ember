@@ -2183,41 +2183,12 @@ func currentField(f style.CurrentColorFields, get func(*style.Computed) *color.C
 	}
 }
 
+// length is c, a length-percentage or a sizing keyword, on the element: read
+// with nothing of it, then resolved in its units.
 func (x *ctx) length(c Component) style.Length {
-	if c.Kind == Ident {
-		switch strings.ToLower(c.Text) {
-		case kwMinContent:
-			return style.Length{Kind: style.MinContent}
-		case kwMaxContent, kwContent:
-			return style.Length{Kind: style.MaxContent}
-		case kwFitContent:
-			return style.Length{Kind: style.FitContent}
-		case kwStretch:
-			return style.Length{Kind: style.Stretch}
-		case kwNone:
-			return style.Length{Kind: style.None}
-		}
-		return style.Length{}
-	}
-	if isCalcSize(c) {
-		return x.calcSize(c)
-	}
-	if c.Kind == Function && strings.EqualFold(c.Text, kwFitContent) {
-		l := x.length(items(c.Args)[0])
-		l.Kind = style.FitContent
-		return l
-	}
-	d, _ := parseDim(c)
-	if d.IsFlex() {
-		return style.Length{Kind: style.Fr, Px: float32(d.Fr)}
-	}
-	d = d.Absolute(x.units(&d))
-	if len(d.terms) > 0 {
-		return style.Length{Kind: style.Fixed, Px: style.Finite(d.Resolve(0), style.MaxLength), IsPercent: true,
-			Calc: calcOf(d)}
-	}
-	return style.Length{Kind: style.Fixed, Px: style.Finite(d.value(), style.MaxLength),
-		Percent: style.Finite(d.Pct, style.MaxLength), IsPercent: d.HasPercent()}
+	s, _ := readLength(c)
+
+	return x.resolveLength(s)
 }
 
 // number is c as a number on the element, a percentage of 1, against
@@ -2671,7 +2642,7 @@ var props = func() map[string]prop {
 			"static": style.Static, "relative": style.Relative, "absolute": style.Absolute,
 			"fixed": style.FixedPosition, "sticky": style.Sticky,
 		}),
-		"width":         sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Width }),
+		"width":         widthProp(),
 		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
 		"min-width":     sizeProp(func(c *style.Computed) *style.Length { return &c.MinSize.Width }),
 		"min-height":    sizeProp(func(c *style.Computed) *style.Length { return &c.MinSize.Height }),

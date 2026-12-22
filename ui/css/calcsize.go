@@ -155,45 +155,6 @@ func contentCalcSize(c Component) error {
 	return lengthPercent(withSize(calc, 1))
 }
 
-// calcSize is calc-size()'s value: its calculation's multiple of size and the
-// rest, from the calculation worked with size 0 and 1.
-func (x *ctx) calcSize(c Component) style.Length {
-	basis, calc, ok := calcSizeArgs(c)
-	if !ok {
-		return style.Length{}
-	}
-	if bentOnSize(calc) && basis.Kind == Ident && !isWord(basis, "any") {
-		b := x.length(basis)
-		kept := x.length(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: sizeAsTerm(calc)})
-		return style.Length{Kind: b.Kind, Sized: true, Calc: kept.Calc}
-	}
-	zero, one := x.length(withSize(calc, 0)), x.length(withSize(calc, 1))
-	scale := one.Px - zero.Px
-	rest := style.Length{Kind: style.Fixed, Px: zero.Px, Percent: zero.Percent, IsPercent: zero.IsPercent}
-	var b style.Length
-	switch {
-	case isWord(basis, "any"):
-		return rest
-	case basis.Kind == Ident:
-		b = x.length(basis)
-		b.Sized, b.Scale = true, 1
-	default:
-		b = x.length(basis)
-	}
-	if !b.Sized {
-		// a length-percentage basis is that size, worked out, and keeps
-		// its kind: it interpolates with lengths alone
-		return style.Length{Kind: style.Fixed, Sized: true, Px: scale*b.Px + rest.Px,
-			Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
-	}
-	if keepsCalc(b) {
-		line := style.Length{Sized: true, Px: rest.Px, Percent: rest.Percent}
-		return summedSizes(b.Kind, b, line, float64(scale), 1)
-	}
-	return style.Length{Kind: b.Kind, Sized: true, Scale: scale * b.Scale, Px: scale*b.Px + rest.Px,
-		Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
-}
-
 // sizingKeyword reports whether l is a sizing keyword calc-size() takes as its
 // basis, or calc-size() of one.
 func sizingKeyword(l style.Length) bool {
@@ -251,7 +212,11 @@ func lerpSizes(a, b style.Length, t float32, keywords bool) (style.Length, bool)
 // sizeProp is a size longhand that interpolates through calc-size(), a
 // keyword as the interpolate-size of the style it moves to allows.
 func sizeProp(get func(*style.Computed) *style.Length) prop {
-	p := lengthField(get, sizeLength)
+	return sizeAnimated(lengthField(get, sizeLength), get)
+}
+
+// sizeAnimated has p, a size longhand get reads, interpolate through calc-size().
+func sizeAnimated(p prop, get func(*style.Computed) *style.Length) prop {
 	p.anim.lerp = func(dst, a, b *style.Computed, t float32) bool {
 		v, ok := lerpSizes(*get(a), *get(b), t, b.KeywordSizes)
 		if ok {
