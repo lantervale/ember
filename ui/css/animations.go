@@ -112,17 +112,17 @@ func (p *prop) composed(dst, a, b *style.Computed, t float32, c composite) {
 		p.blend(dst, a, b, t)
 		return
 	}
-	under := *dst
+	under := dst.Clone()
 	ends := [2]*style.Computed{a, b}
-	var sums [2]style.Computed
+	var sums [2]*style.Computed
 	for i, op := range c {
 		switch {
 		case op == implicit:
-			ends[i] = &under
+			ends[i] = under
 		case op != end(style.ComposeReplace) && p.anim.add != nil:
-			sums[i] = *ends[i]
-			if p.anim.add(&sums[i], &under, ends[i], op == end(style.ComposeAccumulate)) {
-				ends[i] = &sums[i]
+			sums[i] = ends[i].Clone()
+			if p.anim.add(sums[i], under, ends[i], op == end(style.ComposeAccumulate)) {
+				ends[i] = sums[i]
 			}
 		}
 	}
@@ -154,9 +154,9 @@ func following(s *style.Computed, f style.CurrentColorFields, c color.Color) *st
 	if s.CurrentColor&f == 0 {
 		return s
 	}
-	o := *s
+	o := s.Clone()
 	o.FollowColor(c)
-	return &o
+	return o
 }
 
 // override is a value an animation or a transition gives Style: the

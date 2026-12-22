@@ -211,7 +211,7 @@ func TestTurnedGradientTilesMeetEdgeToEdgeAndReachPastTheirViewsClip(t *testing.
 		Size:  sized(style.Px(20), style.Px(20)),
 	}
 	st := style.Initial()
-	(&painter{s: r, base: geom.Identity2D()}).backgroundImage(area, area, radii{}, &l, &st, 1)
+	(&painter{s: r, base: geom.Identity2D()}).backgroundImage(area, area, radii{}, &l, st, 1)
 	tiles := r.of("gradient")
 	require.Len(t, tiles, 12, "a row and a column of tiles past each side, for the clip to smooth its edges")
 	assert.Equal(t, geom.Rect{X: -20, Y: -20, W: 20, H: 20}, tiles[0].Rect, "each tile spans itself alone")
@@ -222,6 +222,6 @@ func TestTurnedGradientTilesMeetEdgeToEdgeAndReachPastTheirViewsClip(t *testing.
 	}
 
 	r = newRecorder()
-	(&painter{s: r, base: geom.Identity2D()}).backgroundImage(area, area, radii{}, &l, &st, 1)
+	(&painter{s: r, base: geom.Identity2D()}).backgroundImage(area, area, radii{}, &l, st, 1)
 	assert.Len(t, r.of("gradient"), 2, "upright, the tiles cover the view alone")
 }

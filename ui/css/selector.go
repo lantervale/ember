@@ -512,7 +512,27 @@ func (c *Compound) names(e *dom.Node) bool {
 			return false
 		}
 	}
+	for i := range c.pseudos {
+		if !c.pseudos[i].namesOne(e) {
+			return false
+		}
+	}
 	return true
+}
+
+// namesOne reports whether e is named by the subject of one of the
+// selectors an :is() or a :where() holds; any other pseudo-class names
+// every element.
+func (p *pseudo) namesOne(e *dom.Node) bool {
+	if p.kind != pseudoIs && p.kind != pseudoWhere {
+		return true
+	}
+
+	return slices.ContainsFunc(p.sels, func(s Selector) bool {
+		subject := &s.Compounds[len(s.Compounds)-1]
+
+		return subject.nesting || subject.names(e)
+	})
 }
 
 //nolint:gocyclo,cyclop,funlen // one case per pseudo-class

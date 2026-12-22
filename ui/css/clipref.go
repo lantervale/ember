@@ -22,6 +22,7 @@ func (r shapeReader) reference(u Component) style.ClipPath {
 	if r.x == nil || r.x.node == nil || !local || id == "" {
 		return c
 	}
+	r.x.perNode = true
 	markup, ok := clipPathMarkup(r.x.node, id)
 	if !ok {
 		return c

@@ -1,0 +1,112 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/ui/internal/dom"
+)
+
+// mediaChange computes a page with sheets under the media from, then
+// under to through the same Transitions, as a window resized does. It
+// fails t unless every element's style then is the one a page computed
+// under to from the start has, and reports how many elements the change
+// restyled, and how many the page has.
+func mediaChange(t *testing.T, srcs []string, from, to Media) (int, int) {
+	t.Helper()
+	parse := func() []*Sheet {
+		var out []*Sheet
+		for _, src := range srcs {
+			s, warns := Parse("t.css", src, Browser())
+			if len(warns) > 0 {
+				t.Fatalf("%s: %s", src, warnings(warns))
+			}
+			out = append(out, s)
+		}
+		return out
+	}
+	changed, fresh := sheetPage(10), sheetPage(10)
+	sheets := parse()
+
+	tr := NewTransitions()
+	tr.SetMedia(from)
+	tr.Compute(changed, sheets)
+	styled := tr.Restyled()
+	if tr.SetMedia(to) {
+		dom.Data(changed).Dirty |= dom.DirtyStyle
+	}
+	tr.Compute(changed, sheets)
+	restyled := tr.Restyled() - styled
+
+	full := NewTransitions()
+	full.SetMedia(to)
+	full.Compute(fresh, parse())
+	got, want := elements(changed), elements(fresh)
+	for i := range want {
+		if !dom.Data(got[i]).Style.Equal(dom.Data(want[i]).Style) {
+			t.Errorf("%s#%s: the media change computes another style than a page under the new media from the start",
+				got[i].TagName(), got[i].ID())
+		}
+	}
+
+	return restyled, len(want)
+}
+
+const (
+	narrow = `@media (min-width: 700px) { `
+	closes = ` }`
+)
+
+// smallScreen and wideScreen are the media a 700-pixel query tells apart.
+func smallScreen() Media { return Media{Width: 600, Height: 600} }
+func wideScreen() Media  { return Media{Width: 800, Height: 600} }
+
+// A media query answering otherwise restyles only the elements the rules
+// it turned on or off can match, as a sheet added or removed does, each
+// as a page under the new media from the start computes it. The root
+// counts one: the Document flags it for the Compute to run.
+func TestAMediaFlipRestylesWhatTheFlippedRulesCanMatch(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		sheets []string
+		most   int
+	}{
+		{"a class", []string{base, narrow + `.box { margin: 9px }` + closes}, 2},
+		{"a tag", []string{base, narrow + `h2 { color: red }` + closes}, 11},
+		{"inherited, so the subtrees", []string{base, narrow + `.section { color: blue }` + closes}, 71},
+		{"a key above, its subtree", []string{base, narrow + `.grid li { margin: 2px }` + closes}, 8},
+		{"a rule turned off", []string{base, `@media (max-width: 700px) { .note { margin: 3px } }`}, 2},
+		{"a viewport reader beside a flip", []string{base, `.box { width: 10vw }`, narrow + `.note { color: red }` + closes},
+			3},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			restyled, all := mediaChange(t, c.sheets, smallScreen(), wideScreen())
+			if restyled > c.most {
+				t.Errorf("the flip restyled %d of %d elements, %d at most", restyled, all, c.most)
+			}
+		})
+	}
+}
+
+// A media change crossing no rule's boundary restyles nothing, and a rule
+// flipped that reaches beyond its keys restyles the whole page, as
+// before.
+func TestAMediaChangeRestylesNothingOrTheWholePageAtItsReach(t *testing.T) {
+	sheets := []string{base, narrow + `.box { margin: 9px }` + closes}
+
+	if restyled, _ := mediaChange(t, sheets, smallScreen(), Media{Width: 650, Height: 600}); restyled > 1 {
+		t.Errorf("a resize crossing no boundary restyled %d elements beyond the root", restyled)
+	}
+	for _, c := range []struct {
+		name   string
+		sheets []string
+	}{
+		{"no key", []string{base, narrow + `* { margin: 1px }` + closes}},
+		{":root", []string{base, narrow + `:root { --x: 1px }` + closes}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if restyled, all := mediaChange(t, c.sheets, smallScreen(), wideScreen()); restyled < all {
+				t.Errorf("the flip restyled %d of %d elements, not the whole page", restyled, all)
+			}
+		})
+	}
+}

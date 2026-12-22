@@ -251,3 +251,14 @@ func TestAnUnderlinesPlaceIsTheDecoratingBoxs(t *testing.T) {
 		"each box's offset and position, whatever the span sets; Japanese vertical lines underlined on the right")
 	assert.Equal(t, style.UnderFromFont|style.UnderRight, styleOf(sp).UnderlinePosition)
 }
+
+// A decoration of currentColor is drawn in the text fill where one is
+// set (-webkit-text-fill-color), as Chrome draws it: the decoration the
+// element carries holds that colour, a clear one here, so the line shows
+// only through a background clipped to the text.
+func TestADecorationOfCurrentColorTakesTheTextFill(t *testing.T) {
+	st := computed(t, "color: #c33; -webkit-text-fill-color: transparent; text-decoration: underline")
+	require.Len(t, st.Decorations, 1)
+	assert.Equal(t, float32(0), st.TextDecoration.Color.A, "the line is as clear as the fill")
+	assert.Equal(t, float32(0), st.Decorations[0].Color.A, "and so is the decoration carried to the text")
+}

@@ -67,8 +67,8 @@ func (x *ctx) fromStyle(name string, v []Component) string {
 // textOf is how to write the field get reads, nil where its type alone
 // does not say.
 func textOf[T any](get func(*style.Computed) *T) func(s *style.Computed) string {
-	var probe style.Computed
-	if _, ok := any(get(&probe)).(*style.Length); !ok {
+	probe := style.Blank()
+	if _, ok := any(get(probe)).(*style.Length); !ok {
 		return nil
 	}
 	return func(s *style.Computed) string {

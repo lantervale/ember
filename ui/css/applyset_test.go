@@ -1,6 +1,9 @@
 package css //nolint:testpackage // swaps applyEvery and reads computed styles off dom
 
 import (
+	"fmt"
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -9,16 +12,25 @@ import (
 
 // stylesOf are the computed styles of root's elements, in tree order,
 // copied out.
-func stylesOf(root *dom.Node) []style.Computed {
-	var out []style.Computed
+func stylesOf(root *dom.Node) ([]*style.Computed, []string) {
+	var out []*style.Computed
+	var names []string
 	root.Walk(func(n *dom.Node) bool {
-		if !n.IsText() {
-			out = append(out, *dom.Data(n).Style)
+		if n.IsText() {
+			return true
+		}
+		out = append(out, dom.Data(n).Style.Clone())
+		names = append(names, describe(n))
+		for _, g := range []*dom.Node{dom.Data(n).Before, dom.Data(n).After} {
+			if g != nil {
+				out = append(out, dom.Data(g).Style.Clone())
+				names = append(names, describe(n)+"::"+g.Pseudo().String())
+			}
 		}
 		return true
 	})
 
-	return out
+	return out, names
 }
 
 // bothWays styles the page build makes, applying only what rules set
@@ -26,9 +38,19 @@ func stylesOf(root *dom.Node) []style.Computed {
 // styles differ.
 func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions))) {
 	t.Helper()
-	var ways [2][]style.Computed
-	for i, every := range []bool{false, true} {
-		applyEvery = every
+	twoWays(t, &applyEvery, "applying what rules set and every longhand", build)
+}
+
+// twoWays styles the page build makes with the switch off, then on, and
+// reports the first element whose styles differ; run, when build gives
+// one, changes the page between two computes.
+func twoWays(t *testing.T, flag *bool, ways2 string,
+	build func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions))) {
+	t.Helper()
+	var ways [2][]*style.Computed
+	var names []string
+	for i, on := range []bool{false, true} {
+		*flag = on
 		root, sheets, run := build(t)
 		tr := NewTransitions()
 		tr.BrowserSheets()
@@ -38,18 +60,47 @@ func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(
 			run(tr)
 			tr.Compute(root, sheets)
 		}
-		ways[i] = stylesOf(root)
+		ways[i], names = stylesOf(root)
 	}
-	applyEvery = false
+	*flag = false
 
 	if len(ways[0]) != len(ways[1]) {
 		t.Fatalf("%d and %d elements", len(ways[0]), len(ways[1]))
 	}
 	for i := range ways[0] {
-		if !ways[0][i].Equal(&ways[1][i]) {
-			t.Fatalf("element %d differs between applying what rules set and every longhand", i)
+		if !ways[0][i].Equal(ways[1][i]) {
+			t.Fatalf("%s differs between %s: %s", names[i], ways2, differing(ways[0][i], ways[1][i]))
 		}
 	}
+}
+
+// differing names the fields of a and b that differ, group by group.
+func differing(a, b *style.Computed) string {
+	var out []string
+	for _, g := range []struct {
+		name string
+		a, b any
+	}{
+		{"Box", a.Box, b.Box}, {"Flex", a.Flex, b.Flex}, {"Grid", a.Grid, b.Grid},
+		{"Text", a.Text, b.Text}, {"Look", a.Look, b.Look},
+	} {
+		va, vb := reflect.ValueOf(g.a).Elem(), reflect.ValueOf(g.b).Elem()
+		for i := range va.NumField() {
+			if !reflect.DeepEqual(va.Field(i).Interface(), vb.Field(i).Interface()) {
+				out = append(out, fmt.Sprintf("%s.%s %v vs %v", g.name, va.Type().Field(i).Name,
+					va.Field(i).Interface(), vb.Field(i).Interface()))
+			}
+		}
+	}
+	if a.CurrentColor != b.CurrentColor || a.ColorInherited != b.ColorInherited {
+		out = append(out, fmt.Sprintf("CurrentColor %v vs %v, ColorInherited %v vs %v",
+			a.CurrentColor, b.CurrentColor, a.ColorInherited, b.ColorInherited))
+	}
+	if !reflect.DeepEqual(a.Vars, b.Vars) || !reflect.DeepEqual(a.Tainted, b.Tainted) {
+		out = append(out, "Vars or Tainted")
+	}
+
+	return strings.Join(out, "; ")
 }
 
 // Applying only the longhands rules set, the inherited and currentcolor

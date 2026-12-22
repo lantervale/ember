@@ -40,6 +40,17 @@ func Path() string {
 	return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 }
 
+// Unattended are the flags every Chrome a test or a tool starts is given:
+// no window, and nothing to answer. On macOS a Chrome asks the keychain
+// for the key of its cookies before it opens a page, and the keychain asks
+// for its password where it doesn't know that Chrome, as it never does
+// Chrome for Testing's ad-hoc signature: the page then waits for whoever
+// sits there. A mock keychain has the key at once; the profile is thrown
+// away anyway. The other systems ignore the flag.
+func Unattended() []string {
+	return []string{"--headless=new", "--no-first-run", "--no-default-browser-check", "--use-mock-keychain"}
+}
+
 // Browser is a headless Chrome with one page, driven over a websocket.
 type Browser struct {
 	cmd  *exec.Cmd
@@ -61,9 +72,10 @@ func Launch(width, height int, scale float64) (*Browser, error) {
 		return nil, err
 	}
 	b := &Browser{dir: dir}
-	args := []string{"--headless=new", "--user-data-dir=" + dir, "--remote-debugging-port=0",
-		"--enable-unsafe-webgpu", "--no-first-run", "--no-default-browser-check"}
-	args = append(append(args, strings.Fields(os.Getenv("EMBER_CHROME_FLAGS"))...), "about:blank")
+	args := Unattended()
+	args = append(args, "--user-data-dir="+dir, "--remote-debugging-port=0", "--enable-unsafe-webgpu")
+	args = append(args, strings.Fields(os.Getenv("EMBER_CHROME_FLAGS"))...)
+	args = append(args, "about:blank")
 	//nolint:gosec // the browser the developer names in EMBER_CHROME, with the harness's own flags
 	b.cmd = exec.CommandContext(context.Background(), Path(), args...)
 	if err = b.cmd.Start(); err != nil {

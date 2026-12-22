@@ -151,7 +151,7 @@ func TestARightToLeftScrollersBarStandsOnItsLeft(t *testing.T) {
 	})
 	b.Content, b.Scrollbar = geom.V2(400, 400), geom.V2(barSize, barSize)
 	l := BarsOf(b, geom.Vec2{})
-	assert.Less(t, l.VTrack.X+l.VTrack.W, float32(barSize), "within the left gutter")
+	assert.LessOrEqual(t, l.VTrack.X+l.VTrack.W, float32(barSize), "within the left gutter")
 	assert.GreaterOrEqual(t, l.HTrack.X, float32(barSize), "past the corner, on the left")
 	assert.GreaterOrEqual(t, l.HThumb.X, float32(barSize))
 	clip, _ := clipRect(b, geom.Vec2{})

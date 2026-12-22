@@ -15,15 +15,17 @@ func TestMinAndMaxSizesTakeCalcSizeAndInterpolateThroughIt(t *testing.T) {
 		require.Empty(t, warns, name)
 		require.Len(t, decls, 1, name)
 
-		from := style.Computed{KeywordSizes: true}
-		to := style.Computed{KeywordSizes: true}
-		var dst style.Computed
+		from := style.Blank()
+		from.KeywordSizes = true
+		to := style.Blank()
+		to.KeywordSizes = true
+		dst := style.Blank()
 		lerp := props[name].anim.lerp
-		*sizeOf(name, &from) = style.Length{Kind: style.Auto}
-		*sizeOf(name, &to) = style.Px(20)
+		*sizeOf(name, from) = style.Length{Kind: style.Auto}
+		*sizeOf(name, to) = style.Px(20)
 
-		assert.True(t, lerp(&dst, &from, &to, 0.3), name)
-		assert.Equal(t, style.Length{Kind: style.Auto, Sized: true, Scale: 0.7, Px: 6}, *sizeOf(name, &dst), name)
+		assert.True(t, lerp(dst, from, to, 0.3), name)
+		assert.Equal(t, style.Length{Kind: style.Auto, Sized: true, Scale: 0.7, Px: 6}, *sizeOf(name, dst), name)
 	}
 }
 
