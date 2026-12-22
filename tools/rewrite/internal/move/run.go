@@ -3,7 +3,6 @@ package move
 import (
 	"errors"
 	"fmt"
-	"go/token"
 	"maps"
 	"os"
 	"path/filepath"
@@ -11,8 +10,8 @@ import (
 	"strings"
 )
 
-// Run applies rules to the module in dir, all of them at once, and says
-// what changed and what it had to leave. It writes only when write is set,
+// Run applies rules to the module in dir, its Go files and the Go code of
+// its pages, all the rules at once, and says what changed and what it had to leave. It writes only when write is set,
 // and then only once every file is ready: an error leaves the module as it
 // was.
 func Run(dir string, rules []Rule, write bool) (Report, error) {
@@ -20,8 +19,21 @@ func Run(dir string, rules []Rule, write bool) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
+	module, err := moduleOf(dir)
+	if err != nil {
+		return Report{}, err
+	}
+	r := &run{
+		dir:     dir,
+		module:  module,
+		moves:   movesOf(rules),
+		waiting: map[string]bool{},
+		written: map[string][]byte{},
+
+		declared: map[[2]string]map[string]bool{},
+	}
 	if write {
-		if err = ready(dir, rules); err != nil {
+		if err = r.ready(rules); err != nil {
 			return Report{}, err
 		}
 	}
@@ -32,13 +44,6 @@ func Run(dir string, rules []Rule, write bool) (Report, error) {
 	builds, err := configurations(files)
 	if err != nil {
 		return Report{}, err
-	}
-
-	r := &run{
-		dir:     dir,
-		moves:   movesOf(rules),
-		waiting: map[string]bool{},
-		written: map[string][]byte{},
 	}
 	for _, file := range files {
 		r.waiting[file] = true
@@ -51,6 +56,12 @@ func Run(dir string, rules []Rule, write bool) (Report, error) {
 	if len(r.waiting) > 0 {
 		unread := slices.Sorted(maps.Keys(r.waiting))
 		return Report{}, fmt.Errorf("no package holds %s", strings.Join(unread, ", "))
+	}
+	if err = r.pages(rules); err != nil {
+		return Report{}, err
+	}
+	if err = r.mentions(); err != nil {
+		return Report{}, err
 	}
 	if write {
 		if err = r.write(); err != nil {
@@ -73,22 +84,28 @@ func canonical(dir string) (string, error) {
 
 // run is a run under way.
 type run struct {
-	dir   string
-	moves moves
+	dir, module string
+	moves       moves
 	// waiting are the files no configuration has shown yet, and written
 	// what each changed file becomes.
 	waiting map[string]bool
 	written map[string][]byte
 	report  Report
+	// declared are the names each package declares, by its folder and name.
+	declared map[[2]string]map[string]bool
 }
 
 // build rewrites the waiting files c builds.
 func (r *run) build(c configuration) error {
-	all, err := c.list(r.dir, "./...")
+	patterns := []string{"./..."}
+	for _, rule := range r.moves.folders {
+		patterns = append(patterns, rule.To)
+	}
+	all, err := c.list(r.dir, patterns...)
 	if err != nil {
 		return err
 	}
-	check := c.checker(all)
+	check := c.checker(all, r.moves)
 	waits := func(file string) bool { return r.waiting[file] }
 	for _, id := range slices.Sorted(maps.Keys(all)) {
 		p := all[id]
@@ -120,12 +137,14 @@ func (r *run) rewrite(check *checker, pkg *checked) error {
 			return err
 		}
 		s := &sheet{
-			run:    r,
-			tokens: check.files.File(file.FileStart),
-			all:    check.all,
-			pkg:    pkg,
-			file:   file,
-			source: source,
+			run: r,
+			text: text{
+				tokens: check.files.File(file.FileStart),
+				source: source,
+			},
+			all:  check.all,
+			pkg:  pkg,
+			file: file,
 		}
 		if err = s.rewrite(); err != nil {
 			return fmt.Errorf("%s: %w", name, err)
@@ -145,17 +164,6 @@ func (r *run) local(name string) string {
 	return filepath.ToSlash(path)
 }
 
-func (r *run) leave(at token.Position, name, why string) {
-	left := Left{
-		File:   r.local(at.Filename),
-		Line:   at.Line,
-		Column: at.Column,
-		Name:   name,
-		Why:    why,
-	}
-	r.report.Left = append(r.report.Left, left)
-}
-
 func (r *run) write() error {
 	for name, text := range r.written {
 		mode := os.FileMode(0o644)
@@ -167,7 +175,7 @@ func (r *run) write() error {
 		}
 	}
 
-	return nil
+	return r.moveFolders()
 }
 
 func (r *run) sorted() Report {
@@ -187,16 +195,21 @@ func (r *run) sorted() Report {
 }
 
 // ready reports what the packages the rules move names to do not have yet:
-// a module rewritten before they do would not build.
-func ready(dir string, rules []Rule) error {
+// a module rewritten before they do would not build. A folder of the
+// module itself is moved by the run, and only needs its new place free.
+func (r *run) ready(rules []Rule) error {
 	c := platforms()[0]
 	var missing []error
 	for _, rule := range rules {
-		all, err := c.list(dir, rule.To)
+		if _, inside := r.home(rule.From); inside && rule.wholeFolder() {
+			missing = append(missing, r.folderReady(rule))
+			continue
+		}
+		all, err := c.list(r.dir, rule.To)
 		if err != nil {
 			return err
 		}
-		pkg, err := c.checker(all).surface(rule.To)
+		pkg, err := c.checker(all, moves{}).surface(rule.To)
 		if err != nil {
 			missing = append(missing, fmt.Errorf("rule %s: %s: %w", rule.Name, rule.To, err))
 			continue
