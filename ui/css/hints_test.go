@@ -45,7 +45,8 @@ func TestATablesAttributesStyleItAndItsCells(t *testing.T) {
 		t.Errorf("a cell takes its row's valign: %v", ws.VerticalAlign)
 	}
 	ps := styleOf(plain)
-	if ps.Size.Width.Kind != computed.Auto || ps.TextAlign != computed.BlockRight || ps.VerticalAlign != computed.AlignBottom {
+	if ps.Size.Width.Kind != computed.Auto || ps.TextAlign != computed.BlockRight ||
+		ps.VerticalAlign != computed.AlignBottom {
 		t.Errorf("plain, a width of 0 saying nothing and its own valign: %+v %v %v", ps.Size, ps.TextAlign, ps.VerticalAlign)
 	}
 	if ps.Background != hex("#0f0f0f") {

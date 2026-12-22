@@ -19,7 +19,8 @@ func topLayered(backdrop func(*computed.Computed)) (*dom.Node, *dom.Node) {
 		st.Position = computed.FixedPosition
 		st.Overlay = "auto"
 		st.Size = computed.Size[computed.Length]{Width: computed.Px(50), Height: computed.Px(40)}
-		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0), Left: computed.Px(0)}
+		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0),
+			Left: computed.Px(0)}
 		auto := computed.Length{Kind: computed.Auto}
 		st.Margin = computed.Sides[computed.Length]{Top: auto, Right: auto, Bottom: auto, Left: auto}
 	})
@@ -60,7 +61,8 @@ func TestAnElementOfTheTopLayerIsLaidOutAgainstTheViewport(t *testing.T) {
 func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
 	_, bd := topLayered(func(st *computed.Computed) {
 		st.Position = computed.FixedPosition
-		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0), Left: computed.Px(0)}
+		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0),
+			Left: computed.Px(0)}
 	})
 	d := dom.Origin(bd)
 

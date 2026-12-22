@@ -1218,7 +1218,8 @@ func (r *restyler) may(n *dom.Node, name string) bool {
 // pseudo-element takes set by its rules, inheriting from the element;
 // false when no rule sets any. into, when set, is where it is written,
 // in place of a new style.
-func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string, into *computed.Computed) (*computed.Computed,
+func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string,
+	into *computed.Computed) (*computed.Computed,
 	bool) {
 	casc := m.cascadeFor(m.matchedFor(n, sheets, nil, name), name, x.c)
 	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
@@ -1962,7 +1963,8 @@ func inlinified(d computed.Display) computed.Display {
 		return computed.InlineFlex
 	case computed.GridDisplay:
 		return computed.InlineGrid
-	case computed.Inline, computed.InlineBlock, computed.InlineFlex, computed.InlineGrid, computed.DisplayNone, computed.Contents:
+	case computed.Inline, computed.InlineBlock, computed.InlineFlex, computed.InlineGrid, computed.DisplayNone,
+		computed.Contents:
 		// already inline-level, or no box
 	}
 
@@ -2388,8 +2390,9 @@ var displays = map[string]computed.Display{
 	"inline": computed.Inline, "block": computed.Block, "inline-block": computed.InlineBlock,
 	"flex": computed.FlexDisplay, "inline-flex": computed.InlineFlex, "grid": computed.GridDisplay,
 	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, "contents": computed.Contents,
-	"list-item": computed.Block, "flow-root": computed.Block, "table": computed.Block, "inline-table": computed.InlineBlock,
-	"table-row": computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
+	"list-item": computed.Block, "flow-root": computed.Block, "table": computed.Block,
+	"inline-table": computed.InlineBlock,
+	"table-row":    computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
 	"table-header-group": computed.Block, "table-footer-group": computed.Block, "table-column": computed.Block,
 	"table-column-group": computed.Block, "table-caption": computed.Block,
 	"-webkit-box": computed.FlexDisplay, "-webkit-inline-box": computed.InlineFlex,
@@ -2448,13 +2451,16 @@ var breaks = map[string]computed.Break{
 //nolint:gochecknoglobals // lookup tables
 var (
 	directions   = map[string]computed.Direction{dirLTR: computed.LTR, dirRTL: computed.RTL}
-	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB, "vertical-rl": computed.VerticalRL,
+	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB,
+		"vertical-rl": computed.VerticalRL,
 		"vertical-lr": computed.VerticalLR, "sideways-rl": computed.SidewaysRL, "sideways-lr": computed.SidewaysLR,
-		"lr": computed.HorizontalTB, "lr-tb": computed.HorizontalTB, "rl": computed.HorizontalTB, "rl-tb": computed.HorizontalTB,
-		"tb": computed.VerticalRL, "tb-rl": computed.VerticalRL}
+		"lr": computed.HorizontalTB, "lr-tb": computed.HorizontalTB, "rl": computed.HorizontalTB,
+		"rl-tb": computed.HorizontalTB,
+		"tb":    computed.VerticalRL, "tb-rl": computed.VerticalRL}
 	unicodeBidis = map[string]computed.UnicodeBidi{"normal": computed.BidiNormal, "embed": computed.BidiEmbed,
-		"isolate": computed.BidiIsolate, "bidi-override": computed.BidiOverride, "isolate-override": computed.BidiIsolateOverride,
-		"plaintext": computed.BidiPlaintext}
+		"isolate": computed.BidiIsolate, "bidi-override": computed.BidiOverride,
+		"isolate-override": computed.BidiIsolateOverride,
+		"plaintext":        computed.BidiPlaintext}
 )
 
 // sided is the keyword c of m, inline-start and inline-end the left or
@@ -2667,7 +2673,9 @@ var props = func() map[string]prop {
 			}, flips[[]string]()),
 		"box-sizing": keyword(func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing },
 			map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}),
-		"position": keyword(func(c *computed.Computed) *computed.Position { return &c.Position }, map[string]computed.Position{
+		"position": keyword(func(c *computed.Computed) *computed.Position {
+			return &c.Position
+		}, map[string]computed.Position{
 			"static": computed.Static, "relative": computed.Relative, "absolute": computed.Absolute,
 			"fixed": computed.FixedPosition, "sticky": computed.Sticky,
 		}),
@@ -2713,15 +2721,21 @@ var props = func() map[string]prop {
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
 		"flex-shrink": field(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-basis":      sizeProp(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Basis }),
-		"row-gap":         lengthField(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Gap.Height }, sizeLength),
-		"column-gap":      lengthField(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Gap.Width }, sizeLength),
-		"align-items":     selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
-		"align-self":      selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
-		"align-content":   alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),
-		"justify-content": justifyContentField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyContent }),
-		"justify-items":   selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
-		"justify-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifySelf }),
+		"flex-basis": sizeProp(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Basis }),
+		"row-gap": lengthField(func(c *computed.Computed) *computed.Length {
+			return &c.OwnFlex().Gap.Height
+		}, sizeLength),
+		"column-gap": lengthField(func(c *computed.Computed) *computed.Length {
+			return &c.OwnFlex().Gap.Width
+		}, sizeLength),
+		"align-items":   selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
+		"align-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
+		"align-content": alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),
+		"justify-content": justifyContentField(func(c *computed.Computed) *computed.Align {
+			return &c.OwnFlex().JustifyContent
+		}),
+		"justify-items": selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
+		"justify-self":  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifySelf }),
 		propOrder: field(func(c *computed.Computed) *int { return &c.OwnFlex().Order },
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
@@ -2972,7 +2986,8 @@ var props = func() map[string]prop {
 		propWhiteSpaceTrim: field(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
 			flips[string]()),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
-			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left, "right": computed.Right,
+			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left,
+				"right":  computed.Right,
 				"center": computed.Center, "justify": computed.Justify, "-webkit-left": computed.BlockLeft,
 				"-webkit-right": computed.BlockRight, "-webkit-center": computed.BlockCenter}),
 		"text-indent": textIndentProp(),
@@ -3115,12 +3130,16 @@ var props = func() map[string]prop {
 			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
 		"mask-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
 			tiling, flips[[]computed.BackgroundRepeat]()),
-		propMaskPositionX: layered(func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.OwnRare().MaskPositionsX },
+		propMaskPositionX: layered(func(c *computed.Computed) *[]computed.BackgroundPosition {
+			return &c.OwnRare().MaskPositionsX
+		},
 			func(x *ctx, v []Component) computed.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return computed.BackgroundPosition{X: at, FromRight: end}
 			}, repeatable(positions, xStart)),
-		propMaskPositionY: layered(func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.OwnRare().MaskPositionsY },
+		propMaskPositionY: layered(func(c *computed.Computed) *[]computed.BackgroundPosition {
+			return &c.OwnRare().MaskPositionsY
+		},
 			func(x *ctx, v []Component) computed.BackgroundPosition {
 				at, end := x.positionAxis(v)
 				return computed.BackgroundPosition{Y: at, FromBottom: end}
@@ -3137,18 +3156,26 @@ var props = func() map[string]prop {
 			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
 		"clip-path": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
 			clipPaths).painted(),
-		"border-shape": field(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape }, borderShapeOf,
+		"border-shape": field(func(c *computed.Computed) *computed.BorderShape {
+			return &c.OwnRare().BorderShape
+		}, borderShapeOf,
 			borderShapes),
-		"shape-outside": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ShapeOutside }, shapeOutside,
+		"shape-outside": field(func(c *computed.Computed) *computed.ClipPath {
+			return &c.OwnRare().ShapeOutside
+		}, shapeOutside,
 			clipPaths),
-		"shape-margin": lengthField(func(c *computed.Computed) *computed.Length { return &c.OwnRare().ShapeMargin }, sizeLength),
+		"shape-margin": lengthField(func(c *computed.Computed) *computed.Length {
+			return &c.OwnRare().ShapeMargin
+		}, sizeLength),
 		"offset-path": field(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
 			offsetPaths),
 		"offset-distance": lengthField(
 			func(c *computed.Computed) *computed.Length { return &c.OwnRare().OffsetDistance }, anyLength),
 		"offset-position": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
 			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetAnchor }, offsetPlace,
+		"offset-anchor": field(func(c *computed.Computed) *computed.OffsetPlace {
+			return &c.OwnRare().OffsetAnchor
+		}, offsetPlace,
 			offsetPlaces),
 		"offset-rotate": field(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
 			offsetRotate, offsetRotations),
@@ -3156,7 +3183,9 @@ var props = func() map[string]prop {
 			shapeImageThreshold, numbers(0, 1)),
 		"clip": field(
 			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
-		"text-shadow": field(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows }, (*ctx).shadows, shadows),
+		"text-shadow": field(func(c *computed.Computed) *[]computed.Shadow {
+			return &c.TextShadows
+		}, (*ctx).shadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
 		// 48ths of the font size
@@ -3166,7 +3195,9 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *color.Color { return &c.TextStroke.Color }).painted(),
 		"text-decoration-line": field(func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
 			decorationLine, flips[computed.DecorationLine]()),
-		"text-decoration-style": keyword(func(c *computed.Computed) *computed.DecorationStyle { return &c.TextDecoration.Style },
+		"text-decoration-style": keyword(func(c *computed.Computed) *computed.DecorationStyle {
+			return &c.TextDecoration.Style
+		},
 			decorationStyles),
 		"text-decoration-color": currentField(computed.DecorationCurrent,
 			func(c *computed.Computed) *color.Color { return &c.TextDecoration.Color }),
@@ -3238,10 +3269,16 @@ var props = func() map[string]prop {
 				return &c.OwnRare().MaskBoxImage.Outset
 			},
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().MaskBoxImage.Repeat },
+		propMaskBoxRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat {
+			return &c.OwnRare().MaskBoxImage.Repeat
+		},
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderSource: imageSourceField(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }),
-		propMaskBorderSlice: filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }, field(
+		propMaskBorderSource: imageSourceField(func(c *computed.Computed) *computed.Image {
+			return &c.OwnRare().MaskBorder.Image
+		}),
+		propMaskBorderSlice: filled(func(c *computed.Computed) *computed.Image {
+			return &c.OwnRare().MaskBorder.Image
+		}, field(
 			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
 				return &c.OwnRare().MaskBorder.Image.Slice
 			}, imageSlicesOf,
@@ -3253,7 +3290,9 @@ var props = func() map[string]prop {
 		propMaskBorderOutset: field(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBorderRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().MaskBorder.Repeat },
+		propMaskBorderRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat {
+			return &c.OwnRare().MaskBorder.Repeat
+		},
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
 		propMaskBorderMode: keyword(func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
@@ -3285,7 +3324,9 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin },
 			(*ctx).origin, pairs(anyLength))),
 		"perspective": lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
-		"perspective-origin": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.PerspectiveOrigin },
+		"perspective-origin": field(func(c *computed.Computed) *computed.Size[computed.Length] {
+			return &c.PerspectiveOrigin
+		},
 			perspectiveOrigin, pairs(anyLength)),
 		"translate": field(func(c *computed.Computed) *computed.Translation { return &c.Translate },
 			(*ctx).translate, translations).painted(),
@@ -3301,15 +3342,21 @@ var props = func() map[string]prop {
 				// Chrome computes auto as both, on any box
 				"auto": computed.ResizeBoth}),
 
-		"border-top-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.TopLeft },
+		"border-top-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] {
+			return &c.Radius.TopLeft
+		},
 			cornerOf, pairs(sizeLength)),
-		"border-top-right-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.TopRight },
+		"border-top-right-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] {
+			return &c.Radius.TopRight
+		},
 			cornerOf, pairs(sizeLength)),
 		"border-bottom-right-radius": field(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.BottomRight },
 			cornerOf, pairs(sizeLength),
 		),
-		"border-bottom-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.BottomLeft },
+		"border-bottom-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] {
+			return &c.Radius.BottomLeft
+		},
 			cornerOf, pairs(sizeLength)),
 	}
 	boxes := map[string]func(c *computed.Computed) *computed.Sides[computed.Length]{
@@ -3731,12 +3778,14 @@ func wordOf[T any](m map[string]T) func(*ctx, []Component) T {
 //nolint:gochecknoglobals // lookup table
 var maskBoxes = map[string]computed.BackgroundBox{
 	"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
-	"fill-box": computed.FillBox, "stroke-box": computed.StrokeBox, "view-box": computed.ViewBox, "no-clip": computed.NoClip,
+	"fill-box": computed.FillBox, "stroke-box": computed.StrokeBox, "view-box": computed.ViewBox,
+	"no-clip": computed.NoClip,
 }
 
 //nolint:gochecknoglobals // lookup table
 var tilings = map[string]computed.Tiling{
-	kwRepeat: computed.TileRepeat, "no-repeat": computed.TileNoRepeat, "space": computed.TileSpace, kwRound: computed.TileRound,
+	kwRepeat: computed.TileRepeat, "no-repeat": computed.TileNoRepeat, "space": computed.TileSpace,
+	kwRound: computed.TileRound,
 }
 
 // tiling is a layer of background-repeat, or mask-repeat: how the
@@ -4085,9 +4134,11 @@ var blendModes = map[string]computed.BlendMode{
 
 //nolint:gochecknoglobals // lookup table
 var filterKinds = map[string]computed.FilterKind{
-	"blur": computed.Blur, "brightness": computed.Brightness, "contrast": computed.Contrast, "grayscale": computed.Grayscale,
-	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter, "saturate": computed.Saturate,
-	"sepia": computed.Sepia, "drop-shadow": computed.DropShadow,
+	"blur": computed.Blur, "brightness": computed.Brightness, "contrast": computed.Contrast,
+	"grayscale":  computed.Grayscale,
+	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter,
+	"saturate": computed.Saturate,
+	"sepia":    computed.Sepia, "drop-shadow": computed.DropShadow,
 }
 
 // filters are filter's functions; grayscale, invert, opacity and sepia

@@ -75,7 +75,8 @@ func TestTheBackgroundShorthandTakesItsPartsInAnyOrder(t *testing.T) {
 		},
 		"url(a.png) space round, linear-gradient(red, blue) content-box padding-box": func(t *testing.T,
 			st *computed.Computed) {
-			assert.Equal(t, computed.BackgroundRepeat{X: computed.TileSpace, Y: computed.TileRound}, st.BackgroundLayer(0).Repeat)
+			assert.Equal(t, computed.BackgroundRepeat{X: computed.TileSpace, Y: computed.TileRound},
+				st.BackgroundLayer(0).Repeat)
 			under := st.BackgroundLayer(1)
 			assert.NotNil(t, under.Image.Gradient)
 			assert.Equal(t, computed.UnderContent, under.Origin)
@@ -127,9 +128,11 @@ background-clip: padding-box;
 	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(10), Y: computed.Px(20)}, st.BackgroundLayer(1).Position)
 	assert.Equal(t, st.BackgroundLayer(0).Position, st.BackgroundLayer(2).Position, "the list starts again")
 	assert.Equal(t, computed.BackgroundSize{Scale: computed.ScaleContain}, st.BackgroundLayer(2).Size)
-	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat}, st.BackgroundLayer(0).Repeat)
+	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat},
+		st.BackgroundLayer(0).Repeat)
 	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileSpace, Y: computed.TileSpace}, st.BackgroundLayer(1).Repeat)
-	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileRound, Y: computed.TileNoRepeat}, st.BackgroundLayer(2).Repeat)
+	assert.Equal(t, computed.BackgroundRepeat{X: computed.TileRound, Y: computed.TileNoRepeat},
+		st.BackgroundLayer(2).Repeat)
 	assert.Equal(t, computed.AttachFixed, st.BackgroundLayer(2).Attachment)
 	assert.Equal(t, computed.UnderBorder, st.BackgroundLayer(1).Origin)
 	assert.Equal(t, computed.UnderPadding, st.BackgroundLayer(2).Clip)

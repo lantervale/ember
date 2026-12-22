@@ -18,7 +18,8 @@ const barGutter = 15
 // bar of display: none takes none. It also gives a box the user may
 // resize its ::-webkit-resizer, and the root and body, of parent's
 // style, the viewport's bars as their rules style them.
-func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, viewport bool, parent *computed.Computed) {
+func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, viewport bool,
+	parent *computed.Computed) {
 	data := dom.Data(n)
 	own := data.BarsOwn
 	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, webkitScrollbar) {
@@ -176,7 +177,8 @@ func partHeld(at computed.BarPart, horizontal bool, part computed.BarPart) bool 
 
 // part is the style of n's scrollbar part name in the states state,
 // inheriting from n's style el; nil when no rule sets any property of it.
-func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name string, state partState) *computed.Computed {
+func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name string,
+	state partState) *computed.Computed {
 	if !r.may(n, name) {
 		return nil
 	}

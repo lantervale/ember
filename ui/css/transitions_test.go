@@ -150,12 +150,14 @@ func TestTransformListsShareTheirCommonStart(t *testing.T) {
 	}
 	move := computed.TransformOp{Kind: computed.Translate, X: computed.Px(10), Y: computed.Px(0)}
 	ops := lerpTransform([]computed.TransformOp{rotate(10)}, []computed.TransformOp{rotate(30), move}, 0.5)
-	if len(ops) != 2 || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != computed.Translate || !nearf(ops[1].X.Px, 5) {
+	if len(ops) != 2 || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != computed.Translate || !nearf(ops[1].X.Px,
+		5) {
 		t.Errorf("the shorter list takes the longer's identities: %+v", ops)
 	}
 	skew := computed.TransformOp{Kind: computed.Skew, A: [6]float32{0.2}}
 	ops = lerpTransform([]computed.TransformOp{rotate(10), move}, []computed.TransformOp{rotate(30), skew}, 0.5)
-	if len(ops) != 2 || ops[0].Kind != computed.Rotate || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != computed.Matrix {
+	if len(ops) != 2 || ops[0].Kind != computed.Rotate || !nearf(ops[0].A[0],
+		20*math.Pi/180) || ops[1].Kind != computed.Matrix {
 		t.Errorf("functions alike interpolate, the rest as a matrix: %+v", ops)
 	}
 }
@@ -285,7 +287,8 @@ func TestCurrentColorFollowsTheTransition(t *testing.T) {
 	srgbNear(t, "border top", s.BorderColor.Top, [4]float32{0.5, 0.5, 0.5, 1})
 	srgbNear(t, "outline", s.OutlineColor, [4]float32{0.5, 0.5, 0.5, 1})
 	srgbNear(t, "border left keeps its own colour", s.BorderColor.Left, [4]float32{1, 0, 0, 1})
-	marks := computed.BorderTopCurrent | computed.BorderRightCurrent | computed.BorderBottomCurrent | computed.OutlineCurrent |
+	marks := computed.BorderTopCurrent | computed.BorderRightCurrent | computed.BorderBottomCurrent |
+		computed.OutlineCurrent |
 		computed.DecorationCurrent | computed.ColumnRuleCurrent | computed.StrokeCurrent | computed.RowRuleCurrent |
 		computed.EmphasisCurrent
 	if styleOf(b).CurrentColor != marks {
