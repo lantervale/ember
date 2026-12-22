@@ -9,12 +9,21 @@ package desktop
 // EmberSelectedText is the text a pop-up menu opened over, in a text view
 // that shows nothing and takes no event: AppKit makes its items on text,
 // and shows what they open, for a view that holds it.
+//
+// whole is all the text selected, for Share and Services; the view itself
+// holds its start alone when it is long, as it is laid out.
 @interface EmberSelectedText : NSTextView
+@property(copy) NSString *whole;
 @end
 
 @implementation EmberSelectedText
 - (NSView *)hitTest:(NSPoint)point {
 	return nil;
+}
+
+- (void)dealloc {
+	[_whole release];
+	[super dealloc];
 }
 
 - (BOOL)acceptsFirstResponder {
@@ -30,7 +39,7 @@ package desktop
 
 - (BOOL)writeSelectionToPasteboard:(NSPasteboard *)board types:(NSArray<NSPasteboardType> *)types {
 	[board clearContents];
-	return [board setString:[self string] forType:NSPasteboardTypeString];
+	return [board setString:[self whole] forType:NSPasteboardTypeString];
 }
 @end
 
@@ -51,9 +60,10 @@ static NSEvent *emberRightClick(NSWindow *window, NSPoint at) {
 	                          pressure:1];
 }
 
-// emberSelectText holds text, all selected, in window, its first letter at
-// x, y (points from the content's top-left), in place of the last menu's.
-static void emberSelectText(void *w, const char *text, double x, double y) {
+// emberSelectText holds shown, the start of whole, all selected, in window,
+// its first letter at x, y (points from the content's top-left), in place
+// of the last menu's.
+static void emberSelectText(void *w, const char *whole, const char *shown, double x, double y) {
 	@autoreleasepool {
 		static dispatch_once_t once;
 		dispatch_once(&once, ^{
@@ -67,7 +77,9 @@ static void emberSelectText(void *w, const char *text, double x, double y) {
 		EmberSelectedText *view = [[EmberSelectedText alloc] initWithFrame:NSMakeRect(0, 0, 400, 20)];
 		[view setEditable:NO];
 		[view setDrawsBackground:NO];
-		[view setString:[NSString stringWithUTF8String:text]];
+		[view setAccessibilityElement:NO];
+		[view setWhole:[NSString stringWithUTF8String:whole]];
+		[view setString:[NSString stringWithUTF8String:shown]];
 		[view setTextColor:[NSColor blackColor]];
 		[view setAlphaValue:0];
 		[view setSelectedTextAttributes:@{}];
@@ -120,7 +132,7 @@ static void emberAddTextItems(void *m) {
 		}
 		if (@available(macOS 13.0, *)) {
 			[emberSharePicker release];
-			emberSharePicker = [[NSSharingServicePicker alloc] initWithItems:@[[emberSelectedText string]]];
+			emberSharePicker = [[NSSharingServicePicker alloc] initWithItems:@[[emberSelectedText whole]]];
 			if ([menu numberOfItems] > 0) {
 				[menu addItem:[NSMenuItem separatorItem]];
 			}
@@ -146,6 +158,17 @@ static char *emberMenuTitle(void *menu, int i) {
 	}
 }
 
+static int emberShownLength(void) { return (int)[[emberSelectedText string] length]; }
+
+static int emberWholeLength(void) { return (int)[[emberSelectedText whole] length]; }
+
+static int emberAccessibleChildren(void *window) {
+	@autoreleasepool {
+		NSView *content = [(NSWindow *)window contentView];
+		return (int)[NSAccessibilityUnignoredChildren([content subviews]) count];
+	}
+}
+
 static void emberMenuRelease(void *menu) { [(NSMenu *)menu release]; }
 */
 import "C"
@@ -157,17 +180,46 @@ import (
 	"github.com/lantervale/ember/geom"
 )
 
+// longestShown is how many characters of the text Look Up and Translate are
+// given: AppKit lays out what the view holds before the menu opens, some
+// tens of milliseconds for these and seconds for a page selected whole.
+const longestShown = 50_000
+
+// textForMenu is text as the system takes it: valid UTF-8 without a NUL,
+// which would end it.
+func textForMenu(text string) string {
+	valid := strings.ToValidUTF8(text, "\uFFFD")
+
+	return strings.ReplaceAll(valid, "\x00", "")
+}
+
+// startOf is the first n characters of text, all of it when shorter.
+func startOf(text string, n int) string {
+	seen := 0
+	for i := range text {
+		if seen == n {
+			return text[:i]
+		}
+		seen++
+	}
+
+	return text
+}
+
 // menuOverText is the NSMenu of entries popped up at at in the Cocoa
 // window, the system's items on text round them, and whether it has any:
 // none over no text, nor over spaces alone.
 func menuOverText(window unsafe.Pointer, entries []popEntry, text string, at geom.Vec2) (unsafe.Pointer, bool) {
 	m := buildPopUp(entries)
+	text = textForMenu(text)
 	if strings.TrimSpace(text) == "" {
 		return m, false
 	}
-	selected := C.CString(text)
-	defer C.free(unsafe.Pointer(selected))
-	C.emberSelectText(window, selected, C.double(at.X), C.double(at.Y))
+	whole := C.CString(text)
+	defer C.free(unsafe.Pointer(whole))
+	shown := C.CString(startOf(text, longestShown))
+	defer C.free(unsafe.Pointer(shown))
+	C.emberSelectText(window, whole, shown, C.double(at.X), C.double(at.Y))
 	C.emberAddTextItems(m)
 
 	return m, true
@@ -176,6 +228,14 @@ func menuOverText(window unsafe.Pointer, entries []popEntry, text string, at geo
 // trackOverText shows the menu m over the text menuOverText held, until it
 // closes.
 func trackOverText(m unsafe.Pointer) { C.emberPopUpOverText(m) }
+
+// selectedLengths are how long the text Look Up and Translate read and the
+// one Share and Services take are, for a test.
+func selectedLengths() (int, int) { return int(C.emberShownLength()), int(C.emberWholeLength()) }
+
+// accessibleChildren is how many of the window's views VoiceOver is told
+// of, for a test.
+func accessibleChildren(window unsafe.Pointer) int { return int(C.emberAccessibleChildren(window)) }
 
 // popUpTitles are the titles of the menu popUp would show, a separator's
 // empty, for a test: AppKit shows none.

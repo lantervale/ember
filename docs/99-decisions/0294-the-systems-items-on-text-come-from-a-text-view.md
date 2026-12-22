@@ -24,4 +24,4 @@ macOS adds items of its own to a context menu over selected text: Look Up, Trans
 
 ## Consequences
 
-The view stays in the window until the next such menu, as what its items open stands beside it. Services show as the user has them switched on. Windows and Linux add nothing.
+The view stays in the window until the next such menu, as what its items open stands beside it. It is no part of the window for VoiceOver. AppKit lays out what it holds before the menu opens, so it holds the first 50,000 characters of a longer text, for Look Up and Translate; Share and Services have it all. Services show as the user has them switched on. Windows and Linux add nothing.

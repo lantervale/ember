@@ -37,7 +37,9 @@ type PopUpOption func(*PopUp)
 // the system add its own items on it: on macOS Look Up and Translate
 // before the program's items, Share and the user's Services after. The
 // system carries them out: one chosen closes the menu with no item of the
-// program's. Elsewhere, and over spaces alone, it adds nothing.
+// program's. Look Up and Translate read the first 50,000 characters of a
+// longer text, Share and Services have it all. Elsewhere, and over spaces
+// alone, it adds nothing.
 func SelectedText(text string) PopUpOption {
 	return func(p *PopUp) { p.text = text }
 }
