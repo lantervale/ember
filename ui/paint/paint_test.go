@@ -8,7 +8,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -33,14 +33,14 @@ func TestATransparentBoxDrawsNothing(t *testing.T) {
 }
 
 func TestRadiiRoundTheBackgroundAndTheBorder(t *testing.T) {
-	b := el(0, 0, 100, 40, func(s *style.Computed) {
+	b := el(0, 0, 100, 40, func(s *computed.Computed) {
 		s.Background = red
-		s.Radius = style.Corners[style.Size[style.Length]]{
-			TopLeft: style.Size[style.Length]{Width: style.Px(6), Height: style.Px(6)},
+		s.Radius = computed.Corners[computed.Size[computed.Length]]{
+			TopLeft: computed.Size[computed.Length]{Width: computed.Px(6), Height: computed.Px(6)},
 		}
-		s.Border = style.All[float32](2)
-		s.BorderStyle = style.All(style.BorderSolid)
-		s.BorderColor = style.All(blue)
+		s.Border = computed.All[float32](2)
+		s.BorderStyle = computed.All(computed.BorderSolid)
+		s.BorderColor = computed.All(blue)
 	})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, b)))
@@ -55,11 +55,11 @@ func TestRadiiRoundTheBackgroundAndTheBorder(t *testing.T) {
 }
 
 func TestOverlappingRadiiScaleDownTogetherAsCSSDoes(t *testing.T) {
-	b := el(0, 0, 100, 20, func(s *style.Computed) {
+	b := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Background = red
-		big := style.Size[style.Length]{Width: style.Px(30), Height: style.Px(30)}
-		small := style.Size[style.Length]{Width: style.Px(10), Height: style.Px(10)}
-		s.Radius = style.Corners[style.Size[style.Length]]{TopLeft: big, TopRight: small, BottomRight: small,
+		big := computed.Size[computed.Length]{Width: computed.Px(30), Height: computed.Px(30)}
+		small := computed.Size[computed.Length]{Width: computed.Px(10), Height: computed.Px(10)}
+		s.Radius = computed.Corners[computed.Size[computed.Length]]{TopLeft: big, TopRight: small, BottomRight: small,
 			BottomLeft: small}
 	})
 	r := newRecorder()
@@ -70,10 +70,10 @@ func TestOverlappingRadiiScaleDownTogetherAsCSSDoes(t *testing.T) {
 }
 
 func TestAPercentRadiusIsOfTheBoxAndNeverPastHalfItsSide(t *testing.T) {
-	pill := el(0, 0, 100, 20, func(s *style.Computed) {
+	pill := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Background = red
-		c := style.Size[style.Length]{Width: style.Percent(50), Height: style.Percent(50)}
-		s.Radius = style.Corners[style.Size[style.Length]]{TopLeft: c, TopRight: c, BottomRight: c, BottomLeft: c}
+		c := computed.Size[computed.Length]{Width: computed.Percent(50), Height: computed.Percent(50)}
+		s.Radius = computed.Corners[computed.Size[computed.Length]]{TopLeft: c, TopRight: c, BottomRight: c, BottomLeft: c}
 	})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, pill)))
@@ -81,10 +81,10 @@ func TestAPercentRadiusIsOfTheBoxAndNeverPastHalfItsSide(t *testing.T) {
 }
 
 func TestSquareBordersAreOneMiteredSidePerColour(t *testing.T) {
-	b := el(0, 0, 100, 40, func(s *style.Computed) {
-		s.Border = style.Sides[float32]{Top: 1, Right: 2, Bottom: 3, Left: 4}
-		s.BorderStyle = style.All(style.BorderSolid)
-		s.BorderColor = style.Sides[color.Color]{Top: red, Right: green, Bottom: blue, Left: black}
+	b := el(0, 0, 100, 40, func(s *computed.Computed) {
+		s.Border = computed.Sides[float32]{Top: 1, Right: 2, Bottom: 3, Left: 4}
+		s.BorderStyle = computed.All(computed.BorderSolid)
+		s.BorderColor = computed.Sides[color.Color]{Top: red, Right: green, Bottom: blue, Left: black}
 	})
 	r := newRecorder()
 	Paint(r, tree(b))
@@ -100,9 +100,9 @@ func TestSquareBordersAreOneMiteredSidePerColour(t *testing.T) {
 }
 
 func TestABorderWithStyleNoneDrawsNothing(t *testing.T) {
-	b := el(0, 0, 100, 40, func(s *style.Computed) {
-		s.Border = style.All[float32](0)
-		s.BorderColor = style.All(red)
+	b := el(0, 0, 100, 40, func(s *computed.Computed) {
+		s.Border = computed.All[float32](0)
+		s.BorderColor = computed.All(red)
 	})
 	r := newRecorder()
 	Paint(r, tree(b))
@@ -110,9 +110,9 @@ func TestABorderWithStyleNoneDrawsNothing(t *testing.T) {
 }
 
 func TestShadowsDrawUnderTheBoxTheFirstOnTop(t *testing.T) {
-	b := el(10, 10, 50, 50, func(s *style.Computed) {
+	b := el(10, 10, 50, 50, func(s *computed.Computed) {
 		s.Background = white
-		s.Shadows = []style.Shadow{
+		s.Shadows = []computed.Shadow{
 			{X: 2, Y: 4, Blur: 0, Spread: 1, Color: red},
 			{X: 0, Y: 0, Blur: 8, Color: blue},
 		}
@@ -133,9 +133,9 @@ func TestShadowsDrawUnderTheBoxTheFirstOnTop(t *testing.T) {
 }
 
 func TestAnOutlineDrawsOutsideTheBorderAfterTheContent(t *testing.T) {
-	b := el(10, 10, 50, 20, func(s *style.Computed) {
+	b := el(10, 10, 50, 20, func(s *computed.Computed) {
 		s.Background = white
-		s.OutlineWidth, s.OutlineStyle, s.OutlineColor, s.OutlineOffset = 2, style.BorderSolid, blue, 1
+		s.OutlineWidth, s.OutlineStyle, s.OutlineColor, s.OutlineOffset = 2, computed.BorderSolid, blue, 1
 	}, el(0, 0, 10, 10, bg(red)))
 	r := newRecorder()
 	Paint(r, tree(b))
@@ -146,8 +146,8 @@ func TestAnOutlineDrawsOutsideTheBorderAfterTheContent(t *testing.T) {
 }
 
 func TestAnOutlineOfStyleNoneDrawsNothingWhateverItsWidth(t *testing.T) {
-	b := el(0, 0, 50, 20, func(s *style.Computed) {
-		s.OutlineWidth, s.OutlineStyle, s.OutlineColor = 3, style.BorderNone, blue
+	b := el(0, 0, 50, 20, func(s *computed.Computed) {
+		s.OutlineWidth, s.OutlineStyle, s.OutlineColor = 3, computed.BorderNone, blue
 	})
 	r := newRecorder()
 	Paint(r, tree(b))
@@ -155,8 +155,8 @@ func TestAnOutlineOfStyleNoneDrawsNothingWhateverItsWidth(t *testing.T) {
 }
 
 func TestOpacityMultipliesTheAlphaOfTheWholeSubtree(t *testing.T) {
-	inner := el(0, 0, 10, 10, func(s *style.Computed) { s.Background = red; s.Opacity = 0.5 })
-	outer := el(0, 0, 100, 100, func(s *style.Computed) { s.Background = white; s.Opacity = 0.5 }, inner)
+	inner := el(0, 0, 10, 10, func(s *computed.Computed) { s.Background = red; s.Opacity = 0.5 })
+	outer := el(0, 0, 100, 100, func(s *computed.Computed) { s.Background = white; s.Opacity = 0.5 }, inner)
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, outer)))
 	fills := r.of("rect")
@@ -166,8 +166,8 @@ func TestOpacityMultipliesTheAlphaOfTheWholeSubtree(t *testing.T) {
 }
 
 func TestZeroOpacityAndHiddenVisibilitySkipDrawing(t *testing.T) {
-	gone := el(0, 0, 10, 10, func(s *style.Computed) { s.Background = red; s.Opacity = 0 })
-	hidden := el(0, 0, 10, 10, func(s *style.Computed) { s.Background = blue; s.Visible = false },
+	gone := el(0, 0, 10, 10, func(s *computed.Computed) { s.Background = red; s.Opacity = 0 })
+	hidden := el(0, 0, 10, 10, func(s *computed.Computed) { s.Background = blue; s.Visible = false },
 		el(0, 0, 5, 5, bg(green)))
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 100, 100, nil, gone, hidden)))
@@ -175,7 +175,7 @@ func TestZeroOpacityAndHiddenVisibilitySkipDrawing(t *testing.T) {
 }
 
 func TestTextDrawsEachFragmentInItsColourAndOpacity(t *testing.T) {
-	p := el(5, 5, 100, 20, func(s *style.Computed) { s.Color = red; s.Opacity = 0.5 })
+	p := el(5, 5, 100, 20, func(s *computed.Computed) { s.Color = red; s.Opacity = 0.5 })
 	p.Append(text(2, 0, "hello", p.Style))
 	r := newRecorder()
 	Paint(r, tree(p))
@@ -189,10 +189,10 @@ func TestTextDrawsEachFragmentInItsColourAndOpacity(t *testing.T) {
 
 type ahem struct{}
 
-func (ahem) Metrics(f style.Font) box.Metrics {
+func (ahem) Metrics(f computed.Font) box.Metrics {
 	return box.Metrics{Ascent: 0.8 * f.Size, Descent: 0.2 * f.Size}
 }
-func (ahem) Advance(f style.Font, s string) float32 { return float32(len(s)) * f.Size }
+func (ahem) Advance(f computed.Font, s string) float32 { return float32(len(s)) * f.Size }
 
 func TestTextSitsOnLayoutsBaselineWhateverTheFonts(t *testing.T) {
 	p := el(0, 0, 100, 20, nil)
@@ -204,10 +204,10 @@ func TestTextSitsOnLayoutsBaselineWhateverTheFonts(t *testing.T) {
 
 func TestTextOfFontSizeZeroDrawsNothing(t *testing.T) {
 	for _, vertical := range []bool{false, true} {
-		p := el(0, 0, 100, 20, func(s *style.Computed) {
+		p := el(0, 0, 100, 20, func(s *computed.Computed) {
 			s.Font.Size = 0
 			if vertical {
-				s.Mode = style.VerticalRL
+				s.Mode = computed.VerticalRL
 			}
 		})
 		p.Append(text(0, 0, "x", p.Style))
@@ -233,8 +233,8 @@ func TestTextStandsOnItsBaselineRoundedToDevicePixels(t *testing.T) {
 
 func TestStackingPaintsNegativeZThenFlowThenPositionedThenPositiveZ(t *testing.T) {
 	pos := func(c color.Color, z int, auto bool) *box.Box {
-		return el(0, 0, 10, 10, func(s *style.Computed) {
-			s.Background, s.Position, s.ZIndex, s.ZAuto = c, style.Relative, z, auto
+		return el(0, 0, 10, 10, func(s *computed.Computed) {
+			s.Background, s.Position, s.ZIndex, s.ZAuto = c, computed.Relative, z, auto
 		})
 	}
 	root := el(0, 0, 100, 100, bg(white),
@@ -249,17 +249,17 @@ func TestStackingPaintsNegativeZThenFlowThenPositionedThenPositiveZ(t *testing.T
 }
 
 func TestAFixedOrStickyBoxStacksItsNegativeChildrenAboveItsBackground(t *testing.T) {
-	for _, at := range []style.Position{style.Absolute, style.FixedPosition, style.Sticky} {
-		under := el(0, 0, 10, 10, func(s *style.Computed) {
-			s.Background, s.Position, s.ZIndex, s.ZAuto = red, style.Absolute, -1, false
+	for _, at := range []computed.Position{computed.Absolute, computed.FixedPosition, computed.Sticky} {
+		under := el(0, 0, 10, 10, func(s *computed.Computed) {
+			s.Background, s.Position, s.ZIndex, s.ZAuto = red, computed.Absolute, -1, false
 		})
-		box := el(0, 0, 50, 50, func(s *style.Computed) {
+		box := el(0, 0, 50, 50, func(s *computed.Computed) {
 			s.Background, s.Position, s.ZAuto = green, at, true
 		}, under)
 		r := newRecorder()
 		Paint(r, tree(el(0, 0, 100, 100, bg(white), box)))
 		want := "white green red"
-		if at == style.Absolute {
+		if at == computed.Absolute {
 			want = "white red green"
 		}
 		assert.Equal(t, want, r.order(names), "position %d", at)
@@ -280,14 +280,14 @@ func TestFlowBackgroundsAllComeBeforeFlowText(t *testing.T) {
 }
 
 func TestAStackingContextKeepsItsDescendantsTogether(t *testing.T) {
-	high := el(0, 0, 10, 10, func(s *style.Computed) {
-		s.Background, s.Position, s.ZIndex, s.ZAuto = blue, style.Relative, 100, false
+	high := el(0, 0, 10, 10, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZIndex, s.ZAuto = blue, computed.Relative, 100, false
 	})
-	low := el(0, 0, 50, 50, func(s *style.Computed) {
-		s.Background, s.Position, s.ZIndex, s.ZAuto = red, style.Relative, 1, false
+	low := el(0, 0, 50, 50, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZIndex, s.ZAuto = red, computed.Relative, 1, false
 	}, high)
-	mid := el(0, 0, 50, 50, func(s *style.Computed) {
-		s.Background, s.Position, s.ZIndex, s.ZAuto = green, style.Relative, 2, false
+	mid := el(0, 0, 50, 50, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZIndex, s.ZAuto = green, computed.Relative, 2, false
 	})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 100, 100, nil, low, mid)))
@@ -296,11 +296,11 @@ func TestAStackingContextKeepsItsDescendantsTogether(t *testing.T) {
 
 func TestOverflowClipsChildrenToThePaddingBox(t *testing.T) {
 	inner := el(0, 0, 500, 500, bg(red))
-	clip := el(10, 10, 100, 50, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
-		s.Border = style.All[float32](2)
-		s.BorderStyle = style.All(style.BorderSolid)
-		s.BorderColor = style.All(blue)
+	clip := el(10, 10, 100, 50, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+		s.Border = computed.All[float32](2)
+		s.BorderStyle = computed.All(computed.BorderSolid)
+		s.BorderColor = computed.All(blue)
 	}, inner)
 	r := newRecorder()
 	Paint(r, tree(clip))
@@ -321,8 +321,8 @@ func TestOverflowClipsChildrenToThePaddingBox(t *testing.T) {
 }
 
 func TestOverflowOnOneAxisClipsOnlyThatAxis(t *testing.T) {
-	clip := el(0, 0, 100, 50, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Clip}
+	clip := el(0, 0, 100, 50, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Clip}
 	}, el(0, 0, 500, 500, bg(red)))
 	r := newRecorder()
 	Paint(r, tree(clip))
@@ -333,12 +333,12 @@ func TestOverflowOnOneAxisClipsOnlyThatAxis(t *testing.T) {
 }
 
 func TestPositionedDescendantsStayInTheirScrollersClip(t *testing.T) {
-	popup := el(0, 0, 200, 200, func(s *style.Computed) {
-		s.Background, s.Position, s.ZIndex, s.ZAuto = red, style.Absolute, 5, false
+	popup := el(0, 0, 200, 200, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZIndex, s.ZAuto = red, computed.Absolute, 5, false
 	})
-	clip := el(10, 10, 100, 50, func(s *style.Computed) {
-		s.Position = style.Relative
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	clip := el(10, 10, 100, 50, func(s *computed.Computed) {
+		s.Position = computed.Relative
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, popup)
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 300, 300, nil, clip)))
@@ -346,12 +346,12 @@ func TestPositionedDescendantsStayInTheirScrollersClip(t *testing.T) {
 }
 
 func TestAnAbsoluteBoxLiesOutsideTheClipsUnderItsContainingBlock(t *testing.T) {
-	hidden := func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	hidden := func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}
-	item := el(0, 0, 80, 40, func(s *style.Computed) { s.Background, s.Position = red, style.Absolute })
+	item := el(0, 0, 80, 40, func(s *computed.Computed) { s.Background, s.Position = red, computed.Absolute })
 	list := el(0, 0, 100, 0, hidden, item)
-	nav := el(20, 20, 100, 40, func(s *style.Computed) { s.Position = style.Relative }, list)
+	nav := el(20, 20, 100, 40, func(s *computed.Computed) { s.Position = computed.Relative }, list)
 	frame := el(10, 10, 60, 200, hidden, nav)
 	root := el(0, 0, 300, 300, nil, frame)
 	r := newRecorder()
@@ -362,18 +362,18 @@ func TestAnAbsoluteBoxLiesOutsideTheClipsUnderItsContainingBlock(t *testing.T) {
 	assert.Same(t, item, HitTest(tr, geom.V2(40, 40)))
 	assert.Same(t, root, HitTest(tr, geom.V2(80, 40)), "out of the frame")
 
-	fixed := el(0, 0, 80, 40, func(s *style.Computed) { s.Background, s.Position = red, style.FixedPosition })
+	fixed := el(0, 0, 80, 40, func(s *computed.Computed) { s.Background, s.Position = red, computed.FixedPosition })
 	r = newRecorder()
 	Paint(r, tree(el(0, 0, 300, 300, nil,
-		el(10, 10, 60, 20, func(s *style.Computed) { hidden(s); s.Position = style.Relative }, fixed))))
+		el(10, 10, 60, 20, func(s *computed.Computed) { hidden(s); s.Position = computed.Relative }, fixed))))
 	assert.Equal(t, geom.Rect{}, r.of("rect")[0].Clip, "a fixed box is placed by the viewport alone")
 }
 
 func TestScrollingShiftsTheContentButNotTheScroller(t *testing.T) {
 	inner := el(0, 0, 100, 300, bg(red))
-	sc := el(10, 10, 100, 100, func(s *style.Computed) {
+	sc := el(10, 10, 100, 100, func(s *computed.Computed) {
 		s.Background = white
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.OverflowAuto}
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.OverflowAuto}
 	}, inner)
 	sc.Content, sc.Scroll = geom.V2(100, 300), geom.V2(0, 40)
 	r := newRecorder()
@@ -384,8 +384,8 @@ func TestScrollingShiftsTheContentButNotTheScroller(t *testing.T) {
 }
 
 func TestAScrollContainerDrawsUIsThumbOverItsContent(t *testing.T) {
-	sc := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.OverflowAuto}
+	sc := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.OverflowAuto}
 	}, el(0, 0, 100, 400, bg(red)))
 	sc.Content = geom.V2(100, 400)
 	r := newRecorder()
@@ -408,9 +408,9 @@ func TestAScrollContainerDrawsUIsThumbOverItsContent(t *testing.T) {
 }
 
 func TestATransformTurnsTheBoxAboutItsOrigin(t *testing.T) {
-	b := el(100, 100, 40, 20, func(s *style.Computed) {
+	b := el(100, 100, 40, 20, func(s *computed.Computed) {
 		s.Background = red
-		s.Transform = []style.TransformOp{{Kind: style.ScaleOp, A: [6]float32{2, 2}}}
+		s.Transform = []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{2, 2}}}
 	})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 300, 300, nil, b, el(0, 0, 5, 5, bg(blue)))))
@@ -424,12 +424,12 @@ func TestATransformTurnsTheBoxAboutItsOrigin(t *testing.T) {
 }
 
 func TestTransformsComposeInOrderWithPercentTranslation(t *testing.T) {
-	b := el(0, 0, 40, 20, func(s *style.Computed) {
+	b := el(0, 0, 40, 20, func(s *computed.Computed) {
 		s.Background = red
-		s.TransformOrigin = style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
-		s.Transform = []style.TransformOp{
-			{Kind: style.Translate, X: style.Percent(50), Y: style.Px(3)},
-			{Kind: style.Rotate, A: [6]float32{geom.Pi / 2}},
+		s.TransformOrigin = computed.Size[computed.Length]{Width: computed.Px(0), Height: computed.Px(0)}
+		s.Transform = []computed.TransformOp{
+			{Kind: computed.Translate, X: computed.Percent(50), Y: computed.Px(3)},
+			{Kind: computed.Rotate, A: [6]float32{geom.Pi / 2}},
 		}
 	})
 	r := newRecorder()
@@ -440,11 +440,12 @@ func TestTransformsComposeInOrderWithPercentTranslation(t *testing.T) {
 }
 
 func TestImagesAreDrawnByNameAndBorderImagesAsSlices(t *testing.T) {
-	b := el(0, 0, 64, 32, func(s *style.Computed) {
-		s.BackgroundImages = []style.Image{{Source: "bg.png"}}
-		s.BackgroundOrigins = []style.BackgroundBox{style.UnderBorder}
-		s.OwnRare().BorderImage = style.Image{Source: "frame.png", Slice: style.All(style.ImageSlice{V: 2}), Fill: true}
-		s.Border = style.All[float32](2)
+	b := el(0, 0, 64, 32, func(s *computed.Computed) {
+		s.BackgroundImages = []computed.Image{{Source: "bg.png"}}
+		s.BackgroundOrigins = []computed.BackgroundBox{computed.UnderBorder}
+		s.OwnRare().BorderImage = computed.Image{Source: "frame.png", Slice: computed.All(computed.ImageSlice{V: 2}),
+			Fill: true}
+		s.Border = computed.All[float32](2)
 	})
 	r := newRecorder()
 	Paint(r, tree(b))
@@ -468,10 +469,10 @@ func TestImagesAreDrawnByNameAndBorderImagesAsSlices(t *testing.T) {
 }
 
 func TestAPositionedBoxPaintsOverTheOutlinesOfTheFlowBeforeIt(t *testing.T) {
-	list := el(0, 0, 100, 60, func(s *style.Computed) {
-		s.OutlineWidth, s.OutlineStyle, s.OutlineColor = 2, style.BorderSolid, blue
+	list := el(0, 0, 100, 60, func(s *computed.Computed) {
+		s.OutlineWidth, s.OutlineStyle, s.OutlineColor = 2, computed.BorderSolid, blue
 	})
-	header := el(0, 0, 100, 20, func(s *style.Computed) { s.Background, s.Position = red, style.Sticky })
+	header := el(0, 0, 100, 20, func(s *computed.Computed) { s.Background, s.Position = red, computed.Sticky })
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 200, 100, nil, list, header)))
 	var kinds []string

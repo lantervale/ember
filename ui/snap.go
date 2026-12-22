@@ -6,8 +6,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -67,7 +67,7 @@ func (d *Document) scrollerOf(n *Node) *scrollerState {
 
 // snapStyle is the style b scrolls by: its own, the root element's for
 // the viewport.
-func snapStyle(b *box.Box) *style.Computed {
+func snapStyle(b *box.Box) *computed.Computed {
 	if b.Kind == box.Viewport && b.Node != nil {
 		if st := dom.Data(b.Node).Style; st != nil {
 			return st
@@ -138,7 +138,7 @@ func portOf(b *box.Box, bars paint.Bars) geom.Rect {
 	port := bars.View
 	port.W = bars.Port.X
 	port.H = bars.Port.Y
-	if b.Style != nil && b.Style.Dir == style.RTL {
+	if b.Style != nil && b.Style.Dir == computed.RTL {
 		port.X += b.Scrollbar.X
 	}
 
@@ -154,7 +154,7 @@ func snapLines(b *box.Box) snapGrid {
 	}
 	bars := paint.BarsOf(b, origin(b))
 	port := portOf(b, bars)
-	rtl := b.Style != nil && b.Style.Dir == style.RTL
+	rtl := b.Style != nil && b.Style.Dir == computed.RTL
 	g.lo, g.hi = bars.Start, bars.Clamp(geom.V2(math.MaxFloat32, math.MaxFloat32))
 	pad := st.Snap.Padding
 	axes := [2]*snapLine{
@@ -163,10 +163,10 @@ func snapLines(b *box.Box) snapGrid {
 		{lo: g.lo.Y, hi: g.hi.Y, length: port.H, start: pad.Top.At(port.H), end: pad.Bottom.At(port.H),
 			mandatory: st.Snap.Mandatory},
 	}
-	if st.Snap.Type&style.SnapX != 0 {
+	if st.Snap.Type&computed.SnapX != 0 {
 		g.lines[0] = axes[0]
 	}
-	if st.Snap.Type&style.SnapY != 0 {
+	if st.Snap.Type&computed.SnapY != 0 {
 		g.lines[1] = axes[1]
 	}
 	// the areas' edges in the content's space, as far as the scroll reaches them
@@ -199,13 +199,13 @@ func (l *snapLine) seen(lo, hi float32) span {
 
 // mirrorAlign is a's start and end swapped, as an inline alignment reads
 // right to left.
-func mirrorAlign(a style.SnapAlign) style.SnapAlign {
+func mirrorAlign(a computed.SnapAlign) computed.SnapAlign {
 	switch a {
-	case style.SnapStart:
-		return style.SnapEnd
-	case style.SnapEnd:
-		return style.SnapStart
-	case style.SnapNone, style.SnapCenter:
+	case computed.SnapStart:
+		return computed.SnapEnd
+	case computed.SnapEnd:
+		return computed.SnapStart
+	case computed.SnapNone, computed.SnapCenter:
 	}
 	return a
 }
@@ -215,20 +215,20 @@ func mirrorAlign(a style.SnapAlign) style.SnapAlign {
 // it covers the snapport when bigger, whose ends are snap positions too.
 // It reports the position, false where l is nil or the area isn't
 // aligned on it.
-func (l *snapLine) add(n *Node, align style.SnapAlign, lo, hi float32, always bool, seen span) (float32, bool) {
+func (l *snapLine) add(n *Node, align computed.SnapAlign, lo, hi float32, always bool, seen span) (float32, bool) {
 	if l == nil {
 		return 0, false
 	}
 	inner := l.snapport()
 	var at float32
 	switch align {
-	case style.SnapNone:
+	case computed.SnapNone:
 		return 0, false
-	case style.SnapStart:
+	case computed.SnapStart:
 		at = lo - l.start
-	case style.SnapEnd:
+	case computed.SnapEnd:
 		at = hi - (l.length - l.end)
-	case style.SnapCenter:
+	case computed.SnapCenter:
 		at = (lo+hi)/2 - (l.start + inner/2)
 	}
 	at = clamp(at, l.lo, l.hi)
@@ -267,12 +267,13 @@ func snapAreas(b *box.Box) []*box.Box {
 	walk = func(p *box.Box) {
 		for _, c := range p.Children {
 			if c.Kind == box.Element && c.Node != nil && c.Style != nil {
-				if a := c.Style.Snap; (a.AlignX != style.SnapNone || a.AlignY != style.SnapNone) && !slices.Contains(seen, c.Node) {
+				if a := c.Style.Snap; (a.AlignX != computed.SnapNone || a.AlignY != computed.SnapNone) && !slices.Contains(seen,
+					c.Node) {
 					out = append(out, c)
 					seen = append(seen, c.Node)
 				}
-				if o := c.Style.Overflow; o.Width != style.Visible && o.Width != style.Clip ||
-					o.Height != style.Visible && o.Height != style.Clip {
+				if o := c.Style.Overflow; o.Width != computed.Visible && o.Width != computed.Clip ||
+					o.Height != computed.Visible && o.Height != computed.Clip {
 					continue
 				}
 			}
@@ -782,6 +783,6 @@ func overscrollContained(b *box.Box, w geom.Vec2) bool {
 	if st == nil {
 		return false
 	}
-	return w.X != 0 && st.Snap.OverscrollX != style.OverscrollAuto ||
-		w.Y != 0 && st.Snap.OverscrollY != style.OverscrollAuto
+	return w.X != 0 && st.Snap.OverscrollX != computed.OverscrollAuto ||
+		w.Y != 0 && st.Snap.OverscrollY != computed.OverscrollAuto
 }

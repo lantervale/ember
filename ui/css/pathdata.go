@@ -4,12 +4,12 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // lerpPathShape moves two path()s of one fill rule and box whose data
 // interpolates; any other two flip.
-func lerpPathShape(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
+func lerpPathShape(a, b computed.ClipPath, t float32) (computed.ClipPath, bool) {
 	if a.Box != b.Box || a.EvenOdd != b.EvenOdd {
 		return a, false
 	}

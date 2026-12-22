@@ -3,7 +3,7 @@ package css
 import (
 	"errors"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -82,7 +82,7 @@ func textIndentForm(v []Component) string {
 }
 
 // textIndentText is text-indent as getComputedStyle writes it.
-func textIndentText(s *style.Computed) string {
+func textIndentText(s *computed.Computed) string {
 	length := lengthValue(s.TextIndent)
 	if length == "" {
 		return ""
@@ -100,13 +100,13 @@ func textIndentProp() prop {
 			x.c.TextIndent = x.length(indent.length)
 			x.c.IndentHanging, x.c.IndentEachLine = indent.hanging, indent.eachLine
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			dst.TextIndent = src.TextIndent
 			dst.IndentHanging, dst.IndentEachLine = src.IndentHanging, src.IndentEachLine
 		},
 		anim: anim{
 			kind: interpolated,
-			lerp: func(dst, a, b *style.Computed, t float32) bool {
+			lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
 					return false
 				}
@@ -119,11 +119,11 @@ func textIndentProp() prop {
 
 				return true
 			},
-			equal: func(a, b *style.Computed) bool {
+			equal: func(a, b *computed.Computed) bool {
 				return a.TextIndent == b.TextIndent && a.IndentHanging == b.IndentHanging &&
 					a.IndentEachLine == b.IndentEachLine
 			},
-			add: func(dst, a, b *style.Computed, accumulate bool) bool {
+			add: func(dst, a, b *computed.Computed, accumulate bool) bool {
 				if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
 					return false
 				}

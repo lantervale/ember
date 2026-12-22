@@ -8,7 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestLogicalPropertiesInEachWritingModeMatchChrome(t *testing.T) {
@@ -24,14 +24,14 @@ func TestLogicalPropertiesInEachWritingModeMatchChrome(t *testing.T) {
 .sideways { text-orientation: sideways; }
 .legacy { writing-mode: tb-rl; }
 `
-	props := map[string]func(*style.Computed) string{
-		"writing-mode": func(s *style.Computed) string {
+	props := map[string]func(*computed.Computed) string{
+		"writing-mode": func(s *computed.Computed) string {
 			return [...]string{"horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"}[s.Mode]
 		},
-		"text-orientation": func(s *style.Computed) string {
+		"text-orientation": func(s *computed.Computed) string {
 			return [...]string{"mixed", "upright", "sideways"}[s.Orientation]
 		},
-		"text-combine-upright": func(s *style.Computed) string {
+		"text-combine-upright": func(s *computed.Computed) string {
 			return map[bool]string{false: "none", true: "all"}[s.Combine]
 		},
 	}

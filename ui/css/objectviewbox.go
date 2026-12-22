@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const propObjectViewBox = "object-view-box"
@@ -13,10 +13,10 @@ const propObjectViewBox = "object-view-box"
 // viewBoxKinds are the functions object-view-box takes, by name.
 //
 //nolint:gochecknoglobals // lookup table
-var viewBoxKinds = map[string]style.ViewBoxKind{
-	kwInset: style.ViewBoxInset,
-	kwRect:  style.ViewBoxRect,
-	"xywh":  style.ViewBoxXywh,
+var viewBoxKinds = map[string]computed.ViewBoxKind{
+	kwInset: computed.ViewBoxInset,
+	kwRect:  computed.ViewBoxRect,
+	"xywh":  computed.ViewBoxXywh,
 }
 
 // checkObjectViewBox takes none or one of inset(), rect() and xywh(),
@@ -26,15 +26,15 @@ func checkObjectViewBox(v []Component) error {
 	return err
 }
 
-func objectViewBox(x *ctx, v []Component) style.ObjectViewBox {
+func objectViewBox(x *ctx, v []Component) computed.ObjectViewBox {
 	b, _ := readViewBox(x, v)
 	return b
 }
 
 // readViewBox reads an object-view-box value, given without whitespace,
 // measuring its lengths on x; with x nil it only checks it.
-func readViewBox(x *ctx, v []Component) (style.ObjectViewBox, error) {
-	var b style.ObjectViewBox
+func readViewBox(x *ctx, v []Component) (computed.ObjectViewBox, error) {
+	var b computed.ObjectViewBox
 	if len(v) != 1 {
 		return b, errors.New("object-view-box takes none or one of inset(), rect() and xywh()")
 	}
@@ -51,30 +51,30 @@ func readViewBox(x *ctx, v []Component) (style.ObjectViewBox, error) {
 	r := shapeReader{x}
 	var err error
 	switch kind {
-	case style.ViewBoxInset:
+	case computed.ViewBoxInset:
 		err = r.viewBoxInset(&b, args)
-	case style.ViewBoxRect:
+	case computed.ViewBoxRect:
 		err = r.viewBoxRect(&b, args)
-	case style.ViewBoxXywh:
+	case computed.ViewBoxXywh:
 		err = r.viewBoxXywh(&b, args)
-	case style.ViewBoxNone:
+	case computed.ViewBoxNone:
 	}
 	if err != nil {
-		return style.ObjectViewBox{}, fmt.Errorf("object-view-box: %s(): %w", strings.ToLower(f.Text), err)
+		return computed.ObjectViewBox{}, fmt.Errorf("object-view-box: %s(): %w", strings.ToLower(f.Text), err)
 	}
 
 	return b, nil
 }
 
 // viewBoxInset reads inset()'s one to four sides, repeated as a box's.
-func (r shapeReader) viewBoxInset(b *style.ObjectViewBox, args []Component) error {
+func (r shapeReader) viewBoxInset(b *computed.ObjectViewBox, args []Component) error {
 	sides, err := r.sides(args, lengthPercent)
 	b.Values = sides
 	return err
 }
 
 // viewBoxRect reads rect()'s four edges, each a length or auto.
-func (r shapeReader) viewBoxRect(b *style.ObjectViewBox, args []Component) error {
+func (r shapeReader) viewBoxRect(b *computed.ObjectViewBox, args []Component) error {
 	if len(args) != 4 {
 		return fmt.Errorf("expected 4 values, found %d", len(args))
 	}
@@ -95,7 +95,7 @@ func (r shapeReader) viewBoxRect(b *style.ObjectViewBox, args []Component) error
 
 // viewBoxXywh reads xywh()'s x, y, width and height, the sides never
 // negative.
-func (r shapeReader) viewBoxXywh(b *style.ObjectViewBox, args []Component) error {
+func (r shapeReader) viewBoxXywh(b *computed.ObjectViewBox, args []Component) error {
 	if len(args) != 4 {
 		return fmt.Errorf("expected 4 values, found %d", len(args))
 	}
@@ -119,15 +119,15 @@ var _ = writes(propObjectViewBox, viewBoxText, always)
 // viewBoxText writes s's object-view-box as getComputedStyle reads it:
 // none, or its function with its lengths; "" where a length is one it
 // can't write.
-func viewBoxText(s *style.Computed) string {
+func viewBoxText(s *computed.Computed) string {
 	b := s.ObjectViewBox
 	var args string
 	switch b.Kind {
-	case style.ViewBoxNone:
+	case computed.ViewBoxNone:
 		return kwNone
-	case style.ViewBoxInset:
+	case computed.ViewBoxInset:
 		args = sidesValue(b.Values[0], b.Values[1], b.Values[2], b.Values[3])
-	case style.ViewBoxRect, style.ViewBoxXywh:
+	case computed.ViewBoxRect, computed.ViewBoxXywh:
 		args = viewBoxArgs(b)
 	}
 	if args == "" {
@@ -145,7 +145,7 @@ func viewBoxText(s *style.Computed) string {
 
 // viewBoxArgs are rect()'s or xywh()'s four values, auto where an edge
 // is; "" where one can't be written.
-func viewBoxArgs(b style.ObjectViewBox) string {
+func viewBoxArgs(b computed.ObjectViewBox) string {
 	words := make([]string, len(b.Values))
 	for i, l := range b.Values {
 		if b.Auto[i] {
@@ -165,14 +165,14 @@ func viewBoxArgs(b style.ObjectViewBox) string {
 // auto edges alike, value by value, and adds them so; any other two flip.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var viewBoxes = interp[style.ObjectViewBox]{
-	lerp: func(a, b style.ObjectViewBox, t float32) (style.ObjectViewBox, bool) {
+var viewBoxes = interp[computed.ObjectViewBox]{
+	lerp: func(a, b computed.ObjectViewBox, t float32) (computed.ObjectViewBox, bool) {
 		if !viewBoxesAlike(a, b) {
 			return a, false
 		}
 		out := b
 		for i := range out.Values {
-			l, ok := lerpLength(a.Values[i], b.Values[i], t, i >= 2 && b.Kind == style.ViewBoxXywh)
+			l, ok := lerpLength(a.Values[i], b.Values[i], t, i >= 2 && b.Kind == computed.ViewBoxXywh)
 			if !ok {
 				return a, false
 			}
@@ -180,8 +180,8 @@ var viewBoxes = interp[style.ObjectViewBox]{
 		}
 		return out, true
 	},
-	equal: func(a, b style.ObjectViewBox) bool { return a == b },
-	add: func(a, b style.ObjectViewBox, _ bool) (style.ObjectViewBox, bool) {
+	equal: func(a, b computed.ObjectViewBox) bool { return a == b },
+	add: func(a, b computed.ObjectViewBox, _ bool) (computed.ObjectViewBox, bool) {
 		if !viewBoxesAlike(a, b) {
 			return b, false
 		}
@@ -199,6 +199,6 @@ var viewBoxes = interp[style.ObjectViewBox]{
 
 // viewBoxesAlike reports two view boxes that move one into the other:
 // the same function other than none, their auto edges the same.
-func viewBoxesAlike(a, b style.ObjectViewBox) bool {
-	return a.Kind == b.Kind && a.Kind != style.ViewBoxNone && a.Auto == b.Auto
+func viewBoxesAlike(a, b computed.ObjectViewBox) bool {
+	return a.Kind == b.Kind && a.Kind != computed.ViewBoxNone && a.Auto == b.Auto
 }

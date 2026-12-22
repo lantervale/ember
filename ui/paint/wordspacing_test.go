@@ -6,19 +6,19 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // spaced paints s in 10-point Ahem with a word-spacing of 5 and a
 // letter-spacing of letter, and returns the texts drawn.
-func spaced(s string, letter float32, edit func(*style.Computed)) []op {
-	p := el(0, 0, 400, 20, func(st *style.Computed) {
+func spaced(s string, letter float32, edit func(*computed.Computed)) []op {
+	p := el(0, 0, 400, 20, func(st *computed.Computed) {
 		st.Color = white
 		st.Font.Size = 10
-		st.LetterSpacing = style.Spacing{Px: letter}
-		st.WordSpacing = style.Spacing{Px: 5}
+		st.LetterSpacing = computed.Spacing{Px: letter}
+		st.WordSpacing = computed.Spacing{Px: 5}
 		if edit != nil {
 			edit(st)
 		}
@@ -45,7 +45,7 @@ func TestWordSpacedTextIsDrawnWordByWordEachAfterItsWidenedSpace(t *testing.T) {
 }
 
 func TestTextWithoutWordSpacingIsDrawnWhole(t *testing.T) {
-	texts, xs := places(spaced("ab cd e", 0, func(st *style.Computed) { st.WordSpacing = style.Spacing{} }))
+	texts, xs := places(spaced("ab cd e", 0, func(st *computed.Computed) { st.WordSpacing = computed.Spacing{} }))
 	assert.Equal(t, []string{"ab cd e"}, texts)
 	assert.Equal(t, []float32{0}, xs)
 }
@@ -62,23 +62,23 @@ func TestWordSpacingAddsToLetterSpacingAsDrawn(t *testing.T) {
 }
 
 func TestAPercentageWordSpacingIsDrawnAtTheTextsFontSize(t *testing.T) {
-	_, xs := places(spaced("a b", 0, func(st *style.Computed) { st.WordSpacing = style.Spacing{Percent: 50} }))
+	_, xs := places(spaced("a b", 0, func(st *computed.Computed) { st.WordSpacing = computed.Spacing{Percent: 50} }))
 	assert.Equal(t, []float32{0, 25}, xs)
 }
 
 func TestATextShadowIsWordSpacedAsItsText(t *testing.T) {
-	ops := spaced("a b", 0, func(st *style.Computed) {
-		st.TextShadows = []style.Shadow{{X: 1, Y: 1, Color: color.RGBA(0, 0, 0, 1)}}
+	ops := spaced("a b", 0, func(st *computed.Computed) {
+		st.TextShadows = []computed.Shadow{{X: 1, Y: 1, Color: color.RGBA(0, 0, 0, 1)}}
 	})
 	_, xs := places(ops)
 	assert.Equal(t, []float32{1, 26, 0, 25}, xs, "the shadow's words, then the text's")
 }
 
 func TestSelectedWordSpacedTextIsDrawnSpacedInBothColours(t *testing.T) {
-	p := el(0, 0, 400, 20, func(st *style.Computed) {
+	p := el(0, 0, 400, 20, func(st *computed.Computed) {
 		st.Color = white
 		st.Font.Size = 10
-		st.WordSpacing = style.Spacing{Px: 5}
+		st.WordSpacing = computed.Spacing{Px: 5}
 		st.HasSelectionText, st.SelectionText = true, red
 	})
 	run := text(0, 0, "ab cd", p.Style)
@@ -97,9 +97,10 @@ func TestSelectedWordSpacedTextIsDrawnSpacedInBothColours(t *testing.T) {
 }
 
 func TestWordSpacedTextIsMeasuredByItsFaceWithoutFonts(t *testing.T) {
-	p := el(0, 0, 400, 20, func(st *style.Computed) { st.Color = white; st.WordSpacing = style.Spacing{Px: 5} })
+	p := el(0, 0, 400, 20, func(st *computed.Computed) { st.Color = white; st.WordSpacing = computed.Spacing{Px: 5} })
 	p.Append(text(0, 0, "a b", p.Style))
-	plain := el(0, 0, 400, 20, func(st *style.Computed) { st.Color = white; st.LetterSpacing = style.Spacing{Px: 5} })
+	plain := el(0, 0, 400, 20,
+		func(st *computed.Computed) { st.Color = white; st.LetterSpacing = computed.Spacing{Px: 5} })
 	plain.Append(text(0, 0, "a b", plain.Style))
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 40, nil, p, plain)))

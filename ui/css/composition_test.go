@@ -3,11 +3,11 @@ package css //nolint:testpackage // tests the unexported interpolations
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func clipOf(t *testing.T, value string) style.ClipPath {
+func clipOf(t *testing.T, value string) computed.ClipPath {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetStyle("clip-path: " + value)
@@ -43,13 +43,13 @@ func TestShapesOfTwoKindsDoNotAddUp(t *testing.T) {
 func TestBorderImageWidthsAndSlicesAddUpSideBySide(t *testing.T) {
 	widths := imageWidths.add
 	slices := imageSlices.add
-	w := style.ImageWidth{Kind: style.WidthTimes, V: 1}
-	s := style.ImageSlice{V: 10}
+	w := computed.ImageWidth{Kind: computed.WidthTimes, V: 1}
+	s := computed.ImageSlice{V: 10}
 
-	wSum, wOK := widths(style.Sides[style.ImageWidth]{Top: w, Right: w, Bottom: w, Left: w},
-		style.Sides[style.ImageWidth]{Top: w, Right: w, Bottom: w, Left: w}, false)
-	sSum, sOK := slices(style.Sides[style.ImageSlice]{Top: s, Right: s, Bottom: s, Left: s},
-		style.Sides[style.ImageSlice]{Top: s, Right: s, Bottom: s, Left: s}, false)
+	wSum, wOK := widths(computed.Sides[computed.ImageWidth]{Top: w, Right: w, Bottom: w, Left: w},
+		computed.Sides[computed.ImageWidth]{Top: w, Right: w, Bottom: w, Left: w}, false)
+	sSum, sOK := slices(computed.Sides[computed.ImageSlice]{Top: s, Right: s, Bottom: s, Left: s},
+		computed.Sides[computed.ImageSlice]{Top: s, Right: s, Bottom: s, Left: s}, false)
 
 	if !wOK || wSum.Top.V != 2 || !sOK || sSum.Left.V != 20 {
 		t.Errorf("widths %+v %v, slices %+v %v", wSum, wOK, sSum, sOK)

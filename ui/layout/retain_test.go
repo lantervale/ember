@@ -9,22 +9,25 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // page is a column of rows, each a label and a padded button, as a list in a game menu.
 func page() (*dom.Node, []*dom.Node) {
-	col := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.FlexDisplay
-		st.Direction = style.Column
-		st.Gap.Height = style.Px(4)
+	col := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.FlexDisplay
+		st.Direction = computed.Column
+		st.Gap.Height = computed.Px(4)
 	})
 	var rows []*dom.Node
 	for i := range 20 {
-		r := el(dom.Div, func(st *style.Computed) { st.Display = style.FlexDisplay; st.Gap.Width = style.Px(8) },
+		r := el(dom.Div, func(st *computed.Computed) { st.Display = computed.FlexDisplay; st.Gap.Width = computed.Px(8) },
 			el(dom.Span, nil, text(fmt.Sprint("tile ", i))),
-			el(dom.Button, func(st *style.Computed) { st.Display = style.InlineBlock; st.Padding = style.All(style.Px(4)) },
+			el(dom.Button, func(st *computed.Computed) {
+				st.Display = computed.InlineBlock
+				st.Padding = computed.All(computed.Px(4))
+			},
 				text("Edit")))
 		rows = append(rows, r)
 		col.Append(r)
@@ -34,7 +37,7 @@ func page() (*dom.Node, []*dom.Node) {
 
 // restyle changes e's style as css does: a new value, e flagged DirtyLayout and its
 // ancestors DirtyDescendant.
-func restyle(e *dom.Node, edit func(*style.Computed)) {
+func restyle(e *dom.Node, edit func(*computed.Computed)) {
 	st := dom.Data(e).Style.Clone()
 	edit(st)
 	dom.Data(e).Style = st
@@ -70,7 +73,7 @@ func TestAKeptLayoutMatchesAFreshOneAfterEachChange(t *testing.T) {
 		"nothing":        func(*dom.Node, []*dom.Node) {},
 		"a label's text": func(_ *dom.Node, rows []*dom.Node) { rows[7].Children()[0].SetText("a much longer label") },
 		"a button's padding": func(_ *dom.Node, rows []*dom.Node) {
-			restyle(rows[3].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(9)) })
+			restyle(rows[3].Children()[1], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(9)) })
 		},
 		"a row added":   func(_ *dom.Node, rows []*dom.Node) { rows[0].Parent().Append(el(dom.Div, block, text("new row"))) },
 		"a row removed": func(_ *dom.Node, rows []*dom.Node) { rows[5].Parent().Remove(rows[5]) },
@@ -107,7 +110,7 @@ func TestAChangeInOneRowLaysOutOnlyItsPath(t *testing.T) {
 	for _, row := range rows {
 		before[row] = r.nodes[row]
 	}
-	restyle(rows[3].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(5)) })
+	restyle(rows[3].Children()[1], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(5)) })
 	layKept(&r, root, 300)
 	for i, row := range rows {
 		n := r.nodes[row]
@@ -150,7 +153,7 @@ func TestAKeptScrollerKeepsItsBarWhileItOverflows(t *testing.T) {
 	var r Retained
 	layKept(&r, root, 300)
 	require.Equal(t, geom.Vec2{X: 15}, r.of[sc].Scrollbar)
-	restyle(rows[4].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(6)) })
+	restyle(rows[4].Children()[1], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(6)) })
 	kept := boxes(layKept(&r, root, 300))
 	assert.Equal(t, boxes(lay(root, 300)), kept)
 	assert.NotEqual(t, r.gen, r.nodes[rows[9]].performed, "the other rows keep their layout under the same bar")
@@ -170,13 +173,14 @@ func TestAKeptScrollerDropsItsBarOnceItFits(t *testing.T) {
 
 func TestAChangedCellOfABaselineRowAloneIsLaidOutAgain(t *testing.T) {
 	var cells []*dom.Node
-	grid := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.GridDisplay
-		st.AlignItems = style.AlignBaseline
-		st.Columns = []style.TrackRepeat{{Count: 3, Tracks: []style.Track{{Min: style.Px(80), Max: style.Px(80)}}}}
+	grid := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.GridDisplay
+		st.AlignItems = computed.AlignBaseline
+		st.Columns = []computed.TrackRepeat{{Count: 3, Tracks: []computed.Track{{Min: computed.Px(80),
+			Max: computed.Px(80)}}}}
 	})
 	for i := range 9 {
-		c := el(dom.Div, func(st *style.Computed) { st.Padding.Top = style.Px(float32(i % 3 * 3)) },
+		c := el(dom.Div, func(st *computed.Computed) { st.Padding.Top = computed.Px(float32(i % 3 * 3)) },
 			text(fmt.Sprint("cell ", i)))
 		cells = append(cells, c)
 		grid.Append(c)
@@ -185,7 +189,7 @@ func TestAChangedCellOfABaselineRowAloneIsLaidOutAgain(t *testing.T) {
 	var r Retained
 	layKept(&r, root, 300)
 	layKept(&r, root, 300)
-	restyle(cells[4], func(st *style.Computed) { st.Padding.Top = style.Px(9) })
+	restyle(cells[4], func(st *computed.Computed) { st.Padding.Top = computed.Px(9) })
 	kept := boxes(layKept(&r, root, 300))
 	for i, c := range cells {
 		if i == 4 {
@@ -202,7 +206,7 @@ func TestAKeptLayoutWritesItsListsInTheRoomOfTheLast(t *testing.T) {
 	first := layKept(&r, root, 300)
 	require.NotEmpty(t, first.Written)
 	room := &first.Written[0]
-	restyle(rows[3].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(5)) })
+	restyle(rows[3].Children()[1], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(5)) })
 	second := layKept(&r, root, 300)
 
 	require.NotEmpty(t, second.Written)
@@ -219,7 +223,7 @@ func TestAKeptLayoutWritesItsListsInTheRoomOfTheLast(t *testing.T) {
 	third := layKept(&r, root, 300)
 	assert.Contains(t, third.Dropped, rows[4], "the nodes dropped are listed the same way")
 	dropped := &third.Dropped[0]
-	restyle(rows[3].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(6)) })
+	restyle(rows[3].Children()[1], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(6)) })
 	fourth := layKept(&r, root, 300)
 	assert.Empty(t, fourth.Dropped)
 	assert.Same(t, dropped, &fourth.Dropped[:1][0], "its room kept too")
@@ -271,7 +275,7 @@ func TestAKeptBlockBuildsItsItemsInTheRoomOfTheLastLayout(t *testing.T) {
 	require.NotNil(t, n)
 	require.Len(t, n.items, 2)
 	room, refs := &n.items[0], &n.itemRefs[0]
-	restyle(second, func(st *style.Computed) { st.Padding = style.All(style.Px(5)) })
+	restyle(second, func(st *computed.Computed) { st.Padding = computed.All(computed.Px(5)) })
 	layKept(&r, root, 300)
 
 	require.Same(t, n, r.nodes[parent], "the parent, on the path to the change, keeps its node")
@@ -284,7 +288,7 @@ func TestAKeptBlockBuildsItsItemsInTheRoomOfTheLastLayout(t *testing.T) {
 func TestAParagraphThatDidNotWrapKeepsItsLinesAtAWidthItFits(t *testing.T) {
 	short := el(dom.P, block, text("HH HH"))
 	long := el(dom.P, block, text("HHHHHHHHHH HHHHHHHHHH HHHHHHHHH"))
-	pre := el(dom.P, func(st *style.Computed) { block(st); st.WhiteSpace = style.Pre }, text("HH HH\nH H\nHHH"))
+	pre := el(dom.P, func(st *computed.Computed) { block(st); st.WhiteSpace = computed.Pre }, text("HH HH\nH H\nHHH"))
 	root := el(dom.Div, block, short, long, pre)
 	var r Retained
 	layKept(&r, root, 300)

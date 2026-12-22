@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fonts"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/media"
 )
 
@@ -56,7 +56,7 @@ func (d *Document) landFonts() {
 // has them: the face's x-height and capital height, half an em and the
 // ascent where it says none, the advance of its zero and of its 水, half
 // an em and an em where it has no such glyph, and its normal line.
-func (d *Document) fontUnits(f style.Font) media.FontUnits {
+func (d *Document) fontUnits(f computed.Font) media.FontUnits {
 	m := d.fonts.Metrics(f)
 	u := media.FontUnits{
 		Ex:      m.XHeight,

@@ -7,7 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/rivo/uniseg"
 )
 
@@ -138,8 +138,8 @@ func (p *painter) chunksShown(
 	x float32,
 	text string,
 	from, to int,
-	st *style.Computed,
-	f style.Font,
+	st *computed.Computed,
+	f computed.Font,
 	opts []twod.TextOption,
 	gap float32,
 	draw func(chunkPlace),
@@ -173,8 +173,8 @@ func (p *painter) longStretch(
 	at geom.Vec2,
 	text string,
 	from, to int,
-	st *style.Computed,
-	f style.Font,
+	st *computed.Computed,
+	f computed.Font,
 	opts []twod.TextOption,
 ) float32 {
 	return p.chunksShown(at.X, text, from, to, st, f, opts, 0, func(c chunkPlace) {
@@ -187,8 +187,8 @@ func (p *painter) longStretch(
 func (p *painter) longWords(
 	at geom.Vec2,
 	text string,
-	st *style.Computed,
-	f style.Font,
+	st *computed.Computed,
+	f computed.Font,
 	opts []twod.TextOption,
 ) float32 {
 	return p.chunksShown(at.X, text, 0, len(text), st, f, opts, st.WordGap(), func(c chunkPlace) {
@@ -199,7 +199,7 @@ func (p *painter) longWords(
 
 // across is the part of a line where st's text in font f may show, its
 // glyphs' overhang, its stroke and its shadows' blur allowed for.
-func (p *painter) across(st *style.Computed, f style.Font) (float32, float32) {
+func (p *painter) across(st *computed.Computed, f computed.Font) (float32, float32) {
 	view, bounded := p.view(p.clip)
 	if !bounded {
 		return float32(math.Inf(-1)), float32(math.Inf(1))
@@ -214,8 +214,9 @@ func (p *painter) across(st *style.Computed, f style.Font) (float32, float32) {
 // intercepts are the stretches of a line of st's text between top and
 // bottom its glyphs cross, from where text starts: of a long text, those
 // of its chunks in view, text starting at x.
-func (p *painter) intercepts(ink box.InkFonts, text string, st *style.Computed, x, top, bottom float32) [][2]float32 {
-	all := st.SkipInk == style.SkipInkAll
+func (p *painter) intercepts(ink box.InkFonts, text string, st *computed.Computed, x, top,
+	bottom float32) [][2]float32 {
+	all := st.SkipInk == computed.SkipInkAll
 	if len(text) <= longText {
 		return ink.Intercepts(st.Font, text, st.LetterGap(), st.WordGap(), top, bottom, all)
 	}
@@ -235,7 +236,7 @@ func (p *painter) intercepts(ink box.InkFonts, text string, st *style.Computed, 
 func separators(text string) int {
 	n := 0
 	for _, r := range text {
-		if style.WordSeparator(r) {
+		if computed.WordSeparator(r) {
 			n++
 		}
 	}

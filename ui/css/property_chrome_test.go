@@ -8,18 +8,18 @@ import (
 
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 //nolint:gochecknoglobals // the registered properties compared, a test table
 var registeredNames = []string{"--len", "--lp", "--ang", "--t", "--col", "--int", "--num", "--pct", "--res",
 	"--ids", "--lens", "--kw", "--star", "--tr", "--tf", "--str", "--bad", "--noinit", "--inh", "--ni", "--uni"}
 
-func varsCompared(names []string) map[string]func(*style.Computed) string {
-	props := map[string]func(*style.Computed) string{}
+func varsCompared(names []string) map[string]func(*computed.Computed) string {
+	props := map[string]func(*computed.Computed) string{}
 	for _, name := range names {
-		props[name] = func(s *style.Computed) string { return s.Vars[name] }
+		props[name] = func(s *computed.Computed) string { return s.Vars[name] }
 	}
 	return props
 }
@@ -98,7 +98,7 @@ document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*
 				tr.Compute(d.HTML(), d.Sheets())
 			}
 			matchChromeShown(t, d, varsCompared(names), 2, script, then,
-				func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+				func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 		})
 	}
 }
@@ -129,7 +129,7 @@ func TestCustomPropertiesAnimateAsInChrome(t *testing.T) {
 				tr.Compute(d.HTML(), d.Sheets())
 			}
 			matchChromeShown(t, d, props, 2, script, then,
-				func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+				func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 		})
 	}
 }

@@ -5,19 +5,20 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestCalcSizeWorksOnAPositionedBoxsHeight(t *testing.T) {
-	auto := style.Length{Kind: style.Auto}
-	between := style.Sides[style.Length]{Top: style.Px(0), Right: auto, Bottom: style.Px(0), Left: style.Px(0)}
-	half := el(dom.Div, func(st *style.Computed) {
-		st.Display, st.Position, st.Inset = style.Block, style.Absolute, between
-		st.Size.Height = style.Length{Kind: style.Auto, Sized: true, Scale: 0.5}
+	auto := computed.Length{Kind: computed.Auto}
+	between := computed.Sides[computed.Length]{Top: computed.Px(0), Right: auto, Bottom: computed.Px(0),
+		Left: computed.Px(0)}
+	half := el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.Position, st.Inset = computed.Block, computed.Absolute, between
+		st.Size.Height = computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.5}
 	}, text("HH"))
-	cb := el(dom.Div, func(st *style.Computed) {
-		st.Display, st.Position, st.Size.Height = style.Block, style.Relative, style.Px(200)
+	cb := el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.Position, st.Size.Height = computed.Block, computed.Relative, computed.Px(200)
 	}, half)
 	tr := lay(el(dom.Div, block, cb), 400)
 

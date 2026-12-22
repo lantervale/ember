@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A grid-lanes container (CSS Grid 3) places its items in lanes:
@@ -44,11 +44,11 @@ func checkLanesDirection(v []Component) error {
 //nolint:gochecknoglobals // a grammar term, built once
 var fitTolerance = either(sizeLP, words(kwNormal, kwInfinite))
 
-func lanesDirectionOf(_ *ctx, v []Component) style.LanesDirection {
+func lanesDirectionOf(_ *ctx, v []Component) computed.LanesDirection {
 	if isWord(v[0], kwNormal) {
-		return style.LanesDirection{Normal: true}
+		return computed.LanesDirection{Normal: true}
 	}
-	d := style.LanesDirection{Row: isWord(v[0], kwRow)}
+	d := computed.LanesDirection{Row: isWord(v[0], kwRow)}
 	for _, c := range v[1:] {
 		d.TrackReverse = d.TrackReverse || isWord(c, kwTrackReverse)
 		d.FillReverse = d.FillReverse || isWord(c, kwFillReverse)
@@ -56,35 +56,35 @@ func lanesDirectionOf(_ *ctx, v []Component) style.LanesDirection {
 	return d
 }
 
-func fitToleranceOf(x *ctx, v []Component) style.FitTolerance {
+func fitToleranceOf(x *ctx, v []Component) computed.FitTolerance {
 	switch {
 	case isWord(v[0], kwNormal):
-		return style.FitTolerance{Normal: true}
+		return computed.FitTolerance{Normal: true}
 	case isWord(v[0], kwInfinite):
-		return style.FitTolerance{Infinite: true}
+		return computed.FitTolerance{Infinite: true}
 	}
-	return style.FitTolerance{Length: x.length(v[0])}
+	return computed.FitTolerance{Length: x.length(v[0])}
 }
 
 // tolerances interpolate as lengths, never below zero; normal and
 // infinite flip halfway.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var tolerances = interp[style.FitTolerance]{
-	lerp: func(a, b style.FitTolerance, t float32) (style.FitTolerance, bool) {
+var tolerances = interp[computed.FitTolerance]{
+	lerp: func(a, b computed.FitTolerance, t float32) (computed.FitTolerance, bool) {
 		if a.Normal || a.Infinite || b.Normal || b.Infinite {
 			return a, false
 		}
 		l, ok := sizeLength.lerp(a.Length, b.Length, t)
-		return style.FitTolerance{Length: l}, ok
+		return computed.FitTolerance{Length: l}, ok
 	},
-	equal: same[style.FitTolerance],
-	add: func(a, b style.FitTolerance, accumulate bool) (style.FitTolerance, bool) {
+	equal: same[computed.FitTolerance],
+	add: func(a, b computed.FitTolerance, accumulate bool) (computed.FitTolerance, bool) {
 		if a.Normal || a.Infinite || b.Normal || b.Infinite {
 			return a, false
 		}
 		l, ok := sizeLength.add(a.Length, b.Length, accumulate)
-		return style.FitTolerance{Length: l}, ok
+		return computed.FitTolerance{Length: l}, ok
 	},
 }
 
@@ -95,7 +95,7 @@ var (
 
 // lanesDirectionText is grid-lanes-direction as getComputedStyle writes
 // it: fill-reverse before track-reverse.
-func lanesDirectionText(s *style.Computed) string {
+func lanesDirectionText(s *computed.Computed) string {
 	d := s.Lanes
 	if d.Normal {
 		return kwNormal
@@ -113,7 +113,7 @@ func lanesDirectionText(s *style.Computed) string {
 	return strings.Join(words, " ")
 }
 
-func fitToleranceText(s *style.Computed) string {
+func fitToleranceText(s *computed.Computed) string {
 	f := s.FitTolerance
 	switch {
 	case f.Normal:

@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // mathConstants are the numbers a math function may name.
@@ -23,18 +23,19 @@ var angleUnits = map[string]float64{unitDeg: 1, "rad": 180 / math.Pi, "grad": 0.
 // roundings are round()'s strategies.
 //
 //nolint:gochecknoglobals // lookup table
-var roundings = map[string]style.CalcOp{
-	"nearest": style.CalcRoundNearest, "up": style.CalcRoundUp, "down": style.CalcRoundDown,
-	"to-zero": style.CalcRoundToZero,
+var roundings = map[string]computed.CalcOp{
+	"nearest": computed.CalcRoundNearest, "up": computed.CalcRoundUp, "down": computed.CalcRoundDown,
+	"to-zero": computed.CalcRoundToZero,
 }
 
 //nolint:gochecknoglobals // lookup table
-var mathOps = map[string]style.CalcOp{
-	"min": style.CalcMin, "max": style.CalcMax, "hypot": style.CalcHypot, "mod": style.CalcMod,
-	"rem": style.CalcRem, "abs": style.CalcAbs, "sign": style.CalcSign, "sin": style.CalcSin, "cos": style.CalcCos,
-	"tan": style.CalcTan, "asin": style.CalcAsin, "acos": style.CalcAcos, "atan": style.CalcAtan,
-	"atan2": style.CalcAtan2, "pow": style.CalcPow, "sqrt": style.CalcSqrt, "exp": style.CalcExp,
-	"log": style.CalcLog,
+var mathOps = map[string]computed.CalcOp{
+	"min": computed.CalcMin, "max": computed.CalcMax, "hypot": computed.CalcHypot, "mod": computed.CalcMod,
+	"rem": computed.CalcRem, "abs": computed.CalcAbs, "sign": computed.CalcSign, "sin": computed.CalcSin,
+	"cos": computed.CalcCos,
+	"tan": computed.CalcTan, "asin": computed.CalcAsin, "acos": computed.CalcAcos, "atan": computed.CalcAtan,
+	"atan2": computed.CalcAtan2, "pow": computed.CalcPow, "sqrt": computed.CalcSqrt, "exp": computed.CalcExp,
+	"log": computed.CalcLog,
 }
 
 // parseMath reads the math function name of args: calc(), the
@@ -47,7 +48,7 @@ func parseMath(name string, args []Component) (Dim, error) {
 		return parseCalc(args)
 	case "anchor", fnAnchorSize:
 		return parseAnchor(name == fnAnchorSize, args)
-	case style.CalcSizeName:
+	case computed.CalcSizeName:
 		return sizeTerm(), nil
 	}
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
@@ -60,7 +61,7 @@ func parseMath(name string, args []Component) (Dim, error) {
 	case name == fnRandom:
 		return parseRandom(parts)
 	case name == kwRound:
-		op = style.CalcRoundNearest
+		op = computed.CalcRoundNearest
 		if len(parts) > 0 {
 			if p := trim(parts[0]); len(p) == 1 && p[0].Kind == Ident {
 				if op, ok = roundings[strings.ToLower(p[0].Text)]; !ok {
@@ -95,15 +96,15 @@ func parseMath(name string, args []Component) (Dim, error) {
 
 // typed is op over ds, whose type is typ, typed as op makes it: a sign is
 // a number, trigonometry takes angles in radians and gives degrees.
-func typed(name string, op style.CalcOp, typ dimType, ds []Dim) (Dim, error) {
+func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) {
 	switch op {
-	case style.CalcRoundNearest, style.CalcRoundUp, style.CalcRoundDown, style.CalcRoundToZero:
+	case computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero:
 		if len(ds) == 1 && typ != typeNumber {
 			return Dim{}, fmt.Errorf("round() of %s needs a step", typ)
 		}
-	case style.CalcSign:
+	case computed.CalcSign:
 		typ = typeNumber
-	case style.CalcSin, style.CalcCos, style.CalcTan:
+	case computed.CalcSin, computed.CalcCos, computed.CalcTan:
 		switch typ {
 		case typeAngle:
 			ds[0] = ds[0].scale(math.Pi / 180)
@@ -112,20 +113,21 @@ func typed(name string, op style.CalcOp, typ dimType, ds []Dim) (Dim, error) {
 			return Dim{}, fmt.Errorf("%s() takes an angle or a number, found %s", name, typ)
 		}
 		typ = typeNumber
-	case style.CalcAsin, style.CalcAcos, style.CalcAtan:
+	case computed.CalcAsin, computed.CalcAcos, computed.CalcAtan:
 		if typ != typeNumber {
 			return Dim{}, fmt.Errorf("%s() takes a number, found %s", name, typ)
 		}
 		return node(op, typeAngle, ds...).scale(180 / math.Pi), nil
-	case style.CalcAtan2:
+	case computed.CalcAtan2:
 		return node(op, typeAngle, ds...).scale(180 / math.Pi), nil
-	case style.CalcPow, style.CalcSqrt, style.CalcExp, style.CalcLog:
+	case computed.CalcPow, computed.CalcSqrt, computed.CalcExp, computed.CalcLog:
 		if typ != typeNumber {
 			return Dim{}, fmt.Errorf("%s() takes numbers, found %s", name, typ)
 		}
-	case style.CalcPush, style.CalcScale, style.CalcSum, style.CalcMul, style.CalcDiv, style.CalcMin, style.CalcMax,
-		style.CalcMod, style.CalcRem, style.CalcAbs, style.CalcHypot,
-		style.CalcAnchor, style.CalcAnchorSize:
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
+		computed.CalcMax,
+		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcHypot,
+		computed.CalcAnchor, computed.CalcAnchorSize:
 	}
 	return node(op, typ, ds...), nil
 }
@@ -164,10 +166,10 @@ func parseClamp(parts [][]Component) (Dim, error) {
 	}
 	v := ds[1]
 	if !none[2] {
-		v = node(style.CalcMin, typ, v, ds[2])
+		v = node(computed.CalcMin, typ, v, ds[2])
 	}
 	if !none[0] {
-		v = node(style.CalcMax, typ, ds[0], v)
+		v = node(computed.CalcMax, typ, ds[0], v)
 	}
 	return v, nil
 }
@@ -204,7 +206,7 @@ func parseProgress(parts [][]Component) (Dim, error) {
 	if err != nil {
 		return Dim{}, err
 	}
-	return node(style.CalcMax, typeNumber, dimValue(typeNumber, 0), node(style.CalcMin, typeNumber, p,
+	return node(computed.CalcMax, typeNumber, dimValue(typeNumber, 0), node(computed.CalcMin, typeNumber, p,
 		dimValue(typeNumber, 1))), nil
 }
 
@@ -344,17 +346,19 @@ func randomValue(n, lo, hi float64, step Dim, stepped bool) float64 {
 }
 
 // mathArity is how many arguments op takes, hi 0 for any number.
-func mathArity(op style.CalcOp) (int, int) {
+func mathArity(op computed.CalcOp) (int, int) {
 	switch op {
-	case style.CalcMin, style.CalcMax, style.CalcHypot:
+	case computed.CalcMin, computed.CalcMax, computed.CalcHypot:
 		return 1, 0
-	case style.CalcRoundNearest, style.CalcRoundUp, style.CalcRoundDown, style.CalcRoundToZero, style.CalcLog:
+	case computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero,
+		computed.CalcLog:
 		return 1, 2
-	case style.CalcMod, style.CalcRem, style.CalcAtan2, style.CalcPow:
+	case computed.CalcMod, computed.CalcRem, computed.CalcAtan2, computed.CalcPow:
 		return 2, 2
-	case style.CalcPush, style.CalcScale, style.CalcSum, style.CalcMul, style.CalcDiv, style.CalcAbs,
-		style.CalcSign, style.CalcSin, style.CalcCos, style.CalcTan, style.CalcAsin, style.CalcAcos, style.CalcAtan,
-		style.CalcSqrt, style.CalcExp, style.CalcAnchor, style.CalcAnchorSize:
+	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcAbs,
+		computed.CalcSign, computed.CalcSin, computed.CalcCos, computed.CalcTan, computed.CalcAsin, computed.CalcAcos,
+		computed.CalcAtan,
+		computed.CalcSqrt, computed.CalcExp, computed.CalcAnchor, computed.CalcAnchorSize:
 	}
 	return 1, 1
 }

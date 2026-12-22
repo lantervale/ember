@@ -3,8 +3,8 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // barGutter is the room ui's own bars take beside a scroll container's
@@ -18,7 +18,8 @@ const barGutter = 15
 // bar of display: none takes none. It also gives a box the user may
 // resize its ::-webkit-resizer, and the root and body, of parent's
 // style, the viewport's bars as their rules style them.
-func (r *restyler) scrollbars(c *style.Computed, n *dom.Node, rem float32, viewport bool, parent *style.Computed) {
+func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, viewport bool,
+	parent *computed.Computed) {
 	data := dom.Data(n)
 	own := data.BarsOwn
 	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, webkitScrollbar) {
@@ -43,7 +44,7 @@ func (r *restyler) scrollbars(c *style.Computed, n *dom.Node, rem float32, viewp
 	if !whole {
 		p = data.BarsStale.Kept(data.BarsShown, p)
 	}
-	data.BarsShown, data.BarsStale, data.BarsInactive = p, style.BarStale{}, r.env.inactive
+	data.BarsShown, data.BarsStale, data.BarsInactive = p, computed.BarStale{}, r.env.inactive
 	if p != nil {
 		c.Scrollbar, c.ScrollbarWidth, c.ScrollbarHeight = p.Parts, p.Width, p.Height
 		c.ScrollbarNone = p.Parts == nil
@@ -55,7 +56,7 @@ func (r *restyler) scrollbars(c *style.Computed, n *dom.Node, rem float32, viewp
 // own style changes, the parts aside, or once the window's focus does,
 // as Chrome's (decision 0207); its ::-webkit-scrollbar in no part's state is the
 // caller's.
-func (r *restyler) restylesBars(data *dom.Pipeline, c *style.Computed) bool {
+func (r *restyler) restylesBars(data *dom.Pipeline, c *computed.Computed) bool {
 	old := data.Style
 	if old == nil || data.BarsShown == nil || data.BarsInactive != r.env.inactive {
 		return true
@@ -70,7 +71,7 @@ func (r *restyler) restylesBars(data *dom.Pipeline, c *style.Computed) bool {
 // viewport's bars as n's rules style them, while the viewport shows
 // bars of its own: the hovered and pressed parts are kept on the root,
 // the viewport's node.
-func (r *restyler) viewportBars(c *style.Computed, n *dom.Node, rem float32, parent *style.Computed) {
+func (r *restyler) viewportBars(c *computed.Computed, n *dom.Node, rem float32, parent *computed.Computed) {
 	view, root := c.Viewport, n
 	if p := n.Parent(); p != nil {
 		root = p
@@ -90,14 +91,14 @@ func (r *restyler) viewportBars(c *style.Computed, n *dom.Node, rem float32, par
 // n, of style el, the element their parts are of, with hover the part
 // under the pointer and pressed the one held: nil when no rule styles
 // n's ::-webkit-scrollbar, Parts nil when both bars take no room.
-func (r *restyler) barParts(box, el *style.Computed, n *dom.Node, rem float32,
-	hover, pressed style.BarPart) *style.StyledBars {
+func (r *restyler) barParts(box, el *computed.Computed, n *dom.Node, rem float32,
+	hover, pressed computed.BarPart) *computed.StyledBars {
 	corner := partState(0)
-	if box.Overflow.Width == style.Scroll && box.Overflow.Height == style.Scroll ||
-		box.Resizable() && (box.Overflow.Width == style.Scroll || box.Overflow.Height == style.Scroll) {
+	if box.Overflow.Width == computed.Scroll && box.Overflow.Height == computed.Scroll ||
+		box.Resizable() && (box.Overflow.Width == computed.Scroll || box.Overflow.Height == computed.Scroll) {
 		corner = partCornerPresent
 	}
-	held := func(horizontal bool, part style.BarPart) partState {
+	held := func(horizontal bool, part computed.BarPart) partState {
 		var s partState
 		if partHeld(hover, horizontal, part) {
 			s |= partHover
@@ -114,69 +115,70 @@ func (r *restyler) barParts(box, el *style.Computed, n *dom.Node, rem float32,
 		}
 		return partVertical | always | corner
 	}
-	v := r.part(n, el, rem, webkitScrollbar, orient(false)|held(false, style.BarBackground))
+	v := r.part(n, el, rem, webkitScrollbar, orient(false)|held(false, computed.BarBackground))
 	if v == nil {
 		return nil
 	}
-	h := r.part(n, el, rem, webkitScrollbar, orient(true)|held(true, style.BarBackground))
-	thickness := func(st *style.Computed, l style.Length) float32 {
-		if st.Display == style.DisplayNone {
+	h := r.part(n, el, rem, webkitScrollbar, orient(true)|held(true, computed.BarBackground))
+	thickness := func(st *computed.Computed, l computed.Length) float32 {
+		if st.Display == computed.DisplayNone {
 			return 0
 		}
-		if px, ok := l.Resolve(0); ok && l.Kind != style.Auto {
+		if px, ok := l.Resolve(0); ok && l.Kind != computed.Auto {
 			return max(px, 0)
 		}
 		return barGutter
 	}
-	out := &style.StyledBars{Width: thickness(v, v.Size.Width), Height: thickness(h, h.Size.Height)}
+	out := &computed.StyledBars{Width: thickness(v, v.Size.Width), Height: thickness(h, h.Size.Height)}
 	if out.Width == 0 && out.Height == 0 {
 		return out
 	}
-	bar := func(st *style.Computed, horizontal bool) style.BarParts {
+	bar := func(st *computed.Computed, horizontal bool) computed.BarParts {
 		s := orient(horizontal)
-		part := func(name string, p style.BarPart, more partState) *style.Computed {
+		part := func(name string, p computed.BarPart, more partState) *computed.Computed {
 			return r.part(n, el, rem, name, s|more|held(horizontal, p))
 		}
-		b := style.BarParts{Bar: st,
+		b := computed.BarParts{Bar: st,
 			Track: part(scrollbarTrack, barTrack, 0),
-			Start: part(scrollbarTrackPiece, style.BarBackTrack, partStart|partDecrement|partNoButton),
-			End:   part(scrollbarTrackPiece, style.BarForwardTrack, partEnd|partIncrement|partNoButton),
-			Thumb: part(scrollbarThumb, style.BarThumb, 0),
+			Start: part(scrollbarTrackPiece, computed.BarBackTrack, partStart|partDecrement|partNoButton),
+			End:   part(scrollbarTrackPiece, computed.BarForwardTrack, partEnd|partIncrement|partNoButton),
+			Thumb: part(scrollbarThumb, computed.BarThumb, 0),
 		}
 		for i, at := range [4]partState{partStart | partDecrement, partStart | partIncrement,
 			partEnd | partDecrement, partEnd | partIncrement} {
-			b.Buttons[i] = part(scrollbarButton, style.BarBackStart+style.BarPart(i), at)
+			b.Buttons[i] = part(scrollbarButton, computed.BarBackStart+computed.BarPart(i), at)
 		}
 		return b
 	}
-	out.Parts = &style.ScrollbarParts{V: bar(v, false), H: bar(h, true),
+	out.Parts = &computed.ScrollbarParts{V: bar(v, false), H: bar(h, true),
 		Corner: r.part(n, el, rem, scrollbarCorner, 0)}
 	return out
 }
 
 // barTrack stands for ::-webkit-scrollbar-track among the parts, which
 // the pointer is never on alone: it is on a piece or the thumb.
-const barTrack = style.BarHorizontal - 1
+const barTrack = computed.BarHorizontal - 1
 
 // partHeld reports whether the part of a bar, horizontal or not, is in the
 // state of at, the part the pointer is on or presses, as Chrome reads
 // :hover and :active on a scrollbar's parts: the bar while any part of
 // it is, the track while a piece or the thumb is, another part while it
 // is itself.
-func partHeld(at style.BarPart, horizontal bool, part style.BarPart) bool {
-	if at == style.NoBarPart || (at&style.BarHorizontal != 0) != horizontal {
+func partHeld(at computed.BarPart, horizontal bool, part computed.BarPart) bool {
+	if at == computed.NoBarPart || (at&computed.BarHorizontal != 0) != horizontal {
 		return false
 	}
 	on := at.Part()
 	if part == barTrack {
-		return on == style.BarBackTrack || on == style.BarThumb || on == style.BarForwardTrack
+		return on == computed.BarBackTrack || on == computed.BarThumb || on == computed.BarForwardTrack
 	}
-	return part == style.BarBackground || on == part
+	return part == computed.BarBackground || on == part
 }
 
 // part is the style of n's scrollbar part name in the states state,
 // inheriting from n's style el; nil when no rule sets any property of it.
-func (r *restyler) part(n *dom.Node, el *style.Computed, rem float32, name string, state partState) *style.Computed {
+func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name string,
+	state partState) *computed.Computed {
 	if !r.may(n, name) {
 		return nil
 	}
@@ -186,7 +188,7 @@ func (r *restyler) part(n *dom.Node, el *style.Computed, rem float32, name strin
 	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil
 	}
-	c := style.Starting(initial, el)
+	c := computed.Starting(initial, el)
 	x := &ctx{c: c, parent: el, em: el.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n, self: true}
 	x.cascaded(casc, false)
 	return c

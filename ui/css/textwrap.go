@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -31,12 +31,13 @@ func quoted(c Component) error {
 
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
-	whiteSpaces = map[string]style.WhiteSpace{"normal": style.Normal, "nowrap": style.NoWrapSpace, "pre": style.Pre,
-		"pre-wrap": style.PreWrap, "pre-line": style.PreLine, kwBreakSpaces: style.BreakSpaces}
-	collapses = map[string]style.Collapse{kwCollapseSpaces: style.CollapseSpaces, "preserve": style.Preserve,
-		"preserve-breaks": style.PreserveBreaks, kwBreakSpaces: style.CollapseBreakSpaces}
-	overEdges  = map[string]style.TextEdge{kwText: style.EdgeText, "cap": style.EdgeCap, "ex": style.EdgeEx}
-	underEdges = map[string]style.TextEdge{kwText: style.EdgeText, kwAlphabetic: style.EdgeAlphabetic}
+	whiteSpaces = map[string]computed.WhiteSpace{"normal": computed.Normal, "nowrap": computed.NoWrapSpace,
+		"pre":      computed.Pre,
+		"pre-wrap": computed.PreWrap, "pre-line": computed.PreLine, kwBreakSpaces: computed.BreakSpaces}
+	collapses = map[string]computed.Collapse{kwCollapseSpaces: computed.CollapseSpaces, "preserve": computed.Preserve,
+		"preserve-breaks": computed.PreserveBreaks, kwBreakSpaces: computed.CollapseBreakSpaces}
+	overEdges  = map[string]computed.TextEdge{kwText: computed.EdgeText, "cap": computed.EdgeCap, "ex": computed.EdgeEx}
+	underEdges = map[string]computed.TextEdge{kwText: computed.EdgeText, kwAlphabetic: computed.EdgeAlphabetic}
 )
 
 // checkTextBoxEdge takes auto, text, or an edge over the text (text, cap,
@@ -51,7 +52,7 @@ func checkTextBoxEdge(v []Component) error {
 	return fmt.Errorf("expected auto, text, or an edge over the text and one under it")
 }
 
-func collapseWord(c style.Collapse) string {
+func collapseWord(c computed.Collapse) string {
 	for w, k := range collapses {
 		if k == c {
 			return w
@@ -97,15 +98,15 @@ func expandTextBox(v []Component, out map[string][]Component) error {
 }
 
 // textEdgeOf is text-box-edge's value.
-func textEdgeOf(_ *ctx, v []Component) style.TextBoxEdge {
+func textEdgeOf(_ *ctx, v []Component) computed.TextBoxEdge {
 	v = items(v)
 	if isWord(v[0], kwAuto) {
-		return style.TextBoxEdge{}
+		return computed.TextBoxEdge{}
 	}
 	if len(v) == 1 {
-		return style.TextBoxEdge{Named: true}
+		return computed.TextBoxEdge{Named: true}
 	}
-	return style.TextBoxEdge{Over: overEdges[strings.ToLower(v[0].Text)],
+	return computed.TextBoxEdge{Over: overEdges[strings.ToLower(v[0].Text)],
 		Under: underEdges[strings.ToLower(v[1].Text)], Named: true}
 }
 
@@ -118,33 +119,33 @@ func textWrapProps() map[string]prop {
 	return map[string]prop{
 		propCollapse: {
 			set: func(x *ctx, v []Component) {
-				x.c.WhiteSpace = style.WhiteSpaceOf(collapses[strings.ToLower(v[0].Text)], x.c.WhiteSpace.Wraps())
+				x.c.WhiteSpace = computed.WhiteSpaceOf(collapses[strings.ToLower(v[0].Text)], x.c.WhiteSpace.Wraps())
 			},
-			inherit: func(dst, src *style.Computed) {
-				dst.WhiteSpace = style.WhiteSpaceOf(src.WhiteSpace.Collapse(), dst.WhiteSpace.Wraps())
+			inherit: func(dst, src *computed.Computed) {
+				dst.WhiteSpace = computed.WhiteSpaceOf(src.WhiteSpace.Collapse(), dst.WhiteSpace.Wraps())
 			},
 			anim: anim{kind: discrete},
 		},
 		propTextWrapMode: {
 			set: func(x *ctx, v []Component) {
-				x.c.WhiteSpace = style.WhiteSpaceOf(x.c.WhiteSpace.Collapse(), wraps[strings.ToLower(v[0].Text)])
+				x.c.WhiteSpace = computed.WhiteSpaceOf(x.c.WhiteSpace.Collapse(), wraps[strings.ToLower(v[0].Text)])
 			},
-			inherit: func(dst, src *style.Computed) {
-				dst.WhiteSpace = style.WhiteSpaceOf(dst.WhiteSpace.Collapse(), src.WhiteSpace.Wraps())
+			inherit: func(dst, src *computed.Computed) {
+				dst.WhiteSpace = computed.WhiteSpaceOf(dst.WhiteSpace.Collapse(), src.WhiteSpace.Wraps())
 			},
 			anim: anim{kind: discrete},
 		},
-		"text-wrap-style": keyword(func(c *style.Computed) *style.WrapStyle { return &c.WrapStyle },
-			map[string]style.WrapStyle{"auto": style.WrapAuto, "balance": style.WrapBalance,
-				"pretty": style.WrapPretty, "stable": style.WrapStable}),
-		"hyphens": keyword(func(c *style.Computed) *style.Hyphens { return &c.Hyphens },
-			map[string]style.Hyphens{"manual": style.HyphensManual, "none": style.HyphensNone,
-				"auto": style.HyphensAuto}),
+		"text-wrap-style": keyword(func(c *computed.Computed) *computed.WrapStyle { return &c.WrapStyle },
+			map[string]computed.WrapStyle{"auto": computed.WrapAuto, "balance": computed.WrapBalance,
+				"pretty": computed.WrapPretty, "stable": computed.WrapStable}),
+		"hyphens": keyword(func(c *computed.Computed) *computed.Hyphens { return &c.Hyphens },
+			map[string]computed.Hyphens{"manual": computed.HyphensManual, "none": computed.HyphensNone,
+				"auto": computed.HyphensAuto}),
 		propRubyPosition: keyword(
-			func(c *style.Computed) *style.RubyPosition { return &c.RubyPosition },
-			map[string]style.RubyPosition{
-				"over":  style.RubyOver,
-				"under": style.RubyUnder,
+			func(c *computed.Computed) *computed.RubyPosition { return &c.RubyPosition },
+			map[string]computed.RubyPosition{
+				"over":  computed.RubyOver,
+				"under": computed.RubyUnder,
 			},
 		),
 		"hyphenate-character": {
@@ -155,20 +156,20 @@ func textWrapProps() map[string]prop {
 					x.c.HyphenChar = v[0].Text
 				}
 			},
-			inherit: func(dst, src *style.Computed) { dst.HyphenChar, dst.HyphenChosen = src.HyphenChar, src.HyphenChosen },
+			inherit: func(dst, src *computed.Computed) { dst.HyphenChar, dst.HyphenChosen = src.HyphenChar, src.HyphenChosen },
 			anim:    anim{kind: discrete},
 		},
-		propBoxTrim: keyword(func(c *style.Computed) *style.TextBoxTrim { return &c.TextBoxTrim },
-			map[string]style.TextBoxTrim{"none": style.TrimNone, "trim-start": style.TrimStart,
-				"trim-end": style.TrimEnd, "trim-both": style.TrimBoth}),
-		propBoxEdge: field(func(c *style.Computed) *style.TextBoxEdge { return &c.TextBoxEdge }, textEdgeOf,
-			flips[style.TextBoxEdge]()),
-		"text-spacing-trim": keyword(func(c *style.Computed) *style.SpacingTrim { return &c.SpacingTrim },
-			map[string]style.SpacingTrim{"normal": style.SpacingTrimNormal, "space-all": style.SpaceAll,
-				"space-first": style.SpaceFirst, "trim-start": style.TrimStartSpacing}),
-		"text-autospace": keyword(func(c *style.Computed) *bool { return &c.Autospace },
+		propBoxTrim: keyword(func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
+			map[string]computed.TextBoxTrim{"none": computed.TrimNone, "trim-start": computed.TrimStart,
+				"trim-end": computed.TrimEnd, "trim-both": computed.TrimBoth}),
+		propBoxEdge: field(func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge }, textEdgeOf,
+			flips[computed.TextBoxEdge]()),
+		"text-spacing-trim": keyword(func(c *computed.Computed) *computed.SpacingTrim { return &c.SpacingTrim },
+			map[string]computed.SpacingTrim{"normal": computed.SpacingTrimNormal, "space-all": computed.SpaceAll,
+				"space-first": computed.SpaceFirst, "trim-start": computed.TrimStartSpacing}),
+		"text-autospace": keyword(func(c *computed.Computed) *bool { return &c.Autospace },
 			map[string]bool{"normal": true, "no-autospace": false}),
-		"interpolate-size": unanimated(keyword(func(c *style.Computed) *bool { return &c.KeywordSizes },
+		"interpolate-size": unanimated(keyword(func(c *computed.Computed) *bool { return &c.KeywordSizes },
 			map[string]bool{"numeric-only": false, "allow-keywords": true})),
 	}
 }

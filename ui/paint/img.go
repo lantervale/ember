@@ -3,8 +3,8 @@ package paint
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // img draws an img element's picture, its src or the candidate it chose
@@ -20,7 +20,7 @@ func (p *painter) img(e entry, alpha float32) {
 		p.shapesImg(e, v, st, alpha)
 		return
 	}
-	tex := p.find(style.Image{Source: src}, st)
+	tex := p.find(computed.Image{Source: src}, st)
 	if tex == nil {
 		if hasSrc && p.image != nil {
 			p.brokenImage(e, alpha)
@@ -54,7 +54,7 @@ type placement struct {
 // object-position as the whole picture is without one, the picture drawn
 // round it at the scale it lands at and cut to it; cut to box where it
 // overflows.
-func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *style.Computed) placement {
+func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *computed.Computed) placement {
 	kept, cropped := st.ObjectViewBox.In(natural)
 	if !cropped {
 		at, overflows := objectFit(st.ObjectFit, box, natural, st.ObjectPosition)
@@ -77,7 +77,7 @@ func (p *painter) placed(box geom.Rect, natural geom.Vec2, st *style.Computed) p
 // shapesImg draws an img whose picture is drawn from shapes: placed as
 // one of pixels, of the size it asks for, or its content box's where it
 // asks for none, and drawn at the size it lands at.
-func (p *painter) shapesImg(e entry, v Vector, st *style.Computed, alpha float32) {
+func (p *painter) shapesImg(e entry, v Vector, st *computed.Computed, alpha float32) {
 	area := p.snap(content(e))
 	if area.W <= 0 || area.H <= 0 {
 		return
@@ -106,12 +106,12 @@ func (p *painter) shapesImg(e entry, v Vector, st *style.Computed, alpha float32
 }
 
 // withoutViewBox is st with no object-view-box, a copy where it has one.
-func withoutViewBox(st *style.Computed) *style.Computed {
-	if st.ObjectViewBox.Kind == style.ViewBoxNone {
+func withoutViewBox(st *computed.Computed) *computed.Computed {
+	if st.ObjectViewBox.Kind == computed.ViewBoxNone {
 		return st
 	}
 	plain := st.Clone()
-	plain.OwnRare().ObjectViewBox = style.ObjectViewBox{}
+	plain.OwnRare().ObjectViewBox = computed.ObjectViewBox{}
 
 	return plain
 }
@@ -119,19 +119,19 @@ func withoutViewBox(st *style.Computed) *style.Computed {
 // objectFit is where a picture of natural size goes in box by fit, placed
 // by position as a background image is, and whether it overflows box.
 func objectFit(
-	fit style.ObjectFit, box geom.Rect, natural geom.Vec2, position style.BackgroundPosition,
+	fit computed.ObjectFit, box geom.Rect, natural geom.Vec2, position computed.BackgroundPosition,
 ) (geom.Rect, bool) {
 	size := natural
 	switch fit {
-	case style.FitFill:
+	case computed.FitFill:
 		return box, false
-	case style.FitContain:
+	case computed.FitContain:
 		size = natural.Scale(min(box.W/natural.X, box.H/natural.Y))
-	case style.FitCover:
+	case computed.FitCover:
 		size = natural.Scale(max(box.W/natural.X, box.H/natural.Y))
-	case style.FitScaleDown:
+	case computed.FitScaleDown:
 		size = natural.Scale(min(1, box.W/natural.X, box.H/natural.Y))
-	case style.FitNone:
+	case computed.FitNone:
 	}
 	r := geom.Rect{
 		X: place(position.X, position.FromRight, box.X, box.W, size.X),

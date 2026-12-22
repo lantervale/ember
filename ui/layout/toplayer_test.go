@@ -7,25 +7,26 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // topLayered is a dialog of the top layer, fixed 50×40 in the middle of
 // the viewport, with a ::backdrop styled by backdrop.
-func topLayered(backdrop func(*style.Computed)) (*dom.Node, *dom.Node) {
-	d := el(dom.Dialog, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Position = style.FixedPosition
+func topLayered(backdrop func(*computed.Computed)) (*dom.Node, *dom.Node) {
+	d := el(dom.Dialog, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Position = computed.FixedPosition
 		st.Overlay = "auto"
-		st.Size = style.Size[style.Length]{Width: style.Px(50), Height: style.Px(40)}
-		st.Inset = style.Sides[style.Length]{Top: style.Px(0), Right: style.Px(0), Bottom: style.Px(0), Left: style.Px(0)}
-		auto := style.Length{Kind: style.Auto}
-		st.Margin = style.Sides[style.Length]{Top: auto, Right: auto, Bottom: auto, Left: auto}
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(50), Height: computed.Px(40)}
+		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0),
+			Left: computed.Px(0)}
+		auto := computed.Length{Kind: computed.Auto}
+		st.Margin = computed.Sides[computed.Length]{Top: auto, Right: auto, Bottom: auto, Left: auto}
 	})
 	bd := dom.NewGenerated(d, dom.Backdrop)
-	st := style.Initial()
-	st.Display = style.Block
+	st := computed.Initial()
+	st.Display = computed.Block
 	st.Overlay = "auto"
 	backdrop(st)
 	dom.Data(bd).Style = st
@@ -38,16 +39,16 @@ func topLayered(backdrop func(*style.Computed)) (*dom.Node, *dom.Node) {
 // the top layer, its backdrop absolute, under a positioned and
 // transformed parent: neither is its containing block, the viewport is.
 func TestAnElementOfTheTopLayerIsLaidOutAgainstTheViewport(t *testing.T) {
-	d, bd := topLayered(func(st *style.Computed) {
-		st.Position = style.Absolute
-		st.Inset.Top, st.Inset.Left = style.Px(100), style.Px(30)
-		st.Size = style.Size[style.Length]{Width: style.Px(20), Height: style.Px(10)}
+	d, bd := topLayered(func(st *computed.Computed) {
+		st.Position = computed.Absolute
+		st.Inset.Top, st.Inset.Left = computed.Px(100), computed.Px(30)
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(10)}
 	})
-	parent := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Position = style.Relative
-		st.Inset.Top, st.Inset.Left = style.Px(200), style.Px(150)
-		st.Transform = []style.TransformOp{{Kind: style.Translate, X: style.Px(7), Y: style.Px(9)}}
+	parent := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Position = computed.Relative
+		st.Inset.Top, st.Inset.Left = computed.Px(200), computed.Px(150)
+		st.Transform = []computed.TransformOp{{Kind: computed.Translate, X: computed.Px(7), Y: computed.Px(9)}}
 	}, d)
 
 	tr := lay(el(dom.Div, block, parent), 400)
@@ -58,9 +59,10 @@ func TestAnElementOfTheTopLayerIsLaidOutAgainstTheViewport(t *testing.T) {
 }
 
 func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
-	_, bd := topLayered(func(st *style.Computed) {
-		st.Position = style.FixedPosition
-		st.Inset = style.Sides[style.Length]{Top: style.Px(0), Right: style.Px(0), Bottom: style.Px(0), Left: style.Px(0)}
+	_, bd := topLayered(func(st *computed.Computed) {
+		st.Position = computed.FixedPosition
+		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0),
+			Left: computed.Px(0)}
 	})
 	d := dom.Origin(bd)
 

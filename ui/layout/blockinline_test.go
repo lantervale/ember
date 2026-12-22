@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestABlockCutsTheInlineHoldingIt(t *testing.T) {
@@ -38,18 +38,19 @@ func TestABlockAloneInAnInlineLeavesNoLines(t *testing.T) {
 }
 
 func TestAnEmptyInlineWithRoomOnItsSidesKeepsALine(t *testing.T) {
-	framed := func(edit func(st *style.Computed)) float32 {
+	framed := func(edit func(st *computed.Computed)) float32 {
 		root := el(dom.Div, width(100), el(dom.Span, edit), text(" "))
 		return lay(root, 200).Of[root].Size.Y
 	}
-	assert.Equal(t, float32(10), framed(func(st *style.Computed) { st.Border.Left = 3 }), "a border on its start")
-	assert.Equal(t, float32(10), framed(func(st *style.Computed) { st.Padding.Right = style.Px(2) }), "padding on its end")
-	assert.Zero(t, framed(func(st *style.Computed) { st.Border.Top, st.Padding.Bottom = 3, style.Px(2) }),
+	assert.Equal(t, float32(10), framed(func(st *computed.Computed) { st.Border.Left = 3 }), "a border on its start")
+	assert.Equal(t, float32(10), framed(func(st *computed.Computed) { st.Padding.Right = computed.Px(2) }),
+		"padding on its end")
+	assert.Zero(t, framed(func(st *computed.Computed) { st.Border.Top, st.Padding.Bottom = 3, computed.Px(2) }),
 		"room above and below keeps none")
 	assert.Zero(t, framed(nil))
 
 	inner := el(dom.Div, block, text("H"))
-	cut := el(dom.Span, func(st *style.Computed) { st.Dir, st.Padding.Right = style.RTL, style.Px(2) }, inner)
+	cut := el(dom.Span, func(st *computed.Computed) { st.Dir, st.Padding.Right = computed.RTL, computed.Px(2) }, inner)
 	root := el(dom.Div, width(100), cut)
 	tr := lay(root, 200)
 	assert.Equal(t, float32(10), tr.Of[inner].Rect().Y, "right to left, its right is its start: a line before the block")
@@ -58,8 +59,8 @@ func TestAnEmptyInlineWithRoomOnItsSidesKeepsALine(t *testing.T) {
 
 func TestAFramedPartWithoutTextKeepsALine(t *testing.T) {
 	inner := el(dom.Div, block, text("HHH"))
-	span := el(dom.Span, func(st *style.Computed) {
-		st.Padding.Left, st.Padding.Right = style.Px(5), style.Px(7)
+	span := el(dom.Span, func(st *computed.Computed) {
+		st.Padding.Left, st.Padding.Right = computed.Px(5), computed.Px(7)
 	}, inner)
 	root := el(dom.Div, width(100), span)
 	tr := lay(root, 200)
@@ -70,9 +71,9 @@ func TestAFramedPartWithoutTextKeepsALine(t *testing.T) {
 
 func TestPositionRelativeMovesAnInlineAndTheBlocksItHolds(t *testing.T) {
 	inner := el(dom.Div, block, text("HHH"))
-	span := el(dom.Span, func(st *style.Computed) {
-		st.Position = style.Relative
-		st.Inset.Left, st.Inset.Top = style.Px(20), style.Px(5)
+	span := el(dom.Span, func(st *computed.Computed) {
+		st.Position = computed.Relative
+		st.Inset.Left, st.Inset.Top = computed.Px(20), computed.Px(5)
 	}, text("HH"), inner, text("H"))
 	root := el(dom.Div, width(100), span)
 	tr := lay(root, 200)
@@ -82,20 +83,20 @@ func TestPositionRelativeMovesAnInlineAndTheBlocksItHolds(t *testing.T) {
 }
 
 func TestPositionRelativeMovesAnAtomicInlineAndThoseItsInlinesHold(t *testing.T) {
-	moved := func(left, top float32) func(*style.Computed) {
-		return func(st *style.Computed) {
-			st.Display = style.InlineBlock
-			st.Position = style.Relative
-			st.Inset.Left, st.Inset.Top = style.Px(left), style.Px(top)
+	moved := func(left, top float32) func(*computed.Computed) {
+		return func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
+			st.Position = computed.Relative
+			st.Inset.Left, st.Inset.Top = computed.Px(left), computed.Px(top)
 			st.Size = sizeOf(20, 20)
 		}
 	}
 	still := el(dom.Span, moved(0, 0))
 	own := el(dom.Span, moved(2, 5))
 	inner := el(dom.Span, moved(0, 0))
-	span := el(dom.Span, func(st *style.Computed) {
-		st.Position = style.Relative
-		st.Inset.Left, st.Inset.Top = style.Px(10), style.Px(3)
+	span := el(dom.Span, func(st *computed.Computed) {
+		st.Position = computed.Relative
+		st.Inset.Left, st.Inset.Top = computed.Px(10), computed.Px(3)
 	}, inner)
 	root := el(dom.Div, width(200), still, own, span)
 	tr := lay(root, 200)
@@ -120,8 +121,8 @@ func TestABlockInNestedInlinesCutsThemAll(t *testing.T) {
 
 func TestACutInlineKeepsItsStartEdgeBeforeTheBlockAndItsEndEdgeAfter(t *testing.T) {
 	inner := el(dom.Div, block, text("HHH"))
-	span := el(dom.Span, func(st *style.Computed) {
-		st.Padding.Left, st.Padding.Right = style.Px(5), style.Px(7)
+	span := el(dom.Span, func(st *computed.Computed) {
+		st.Padding.Left, st.Padding.Right = computed.Px(5), computed.Px(7)
 	}, text("HH"), inner, text("H"))
 	root := el(dom.Div, width(100), span, text("H"))
 	tr := lay(root, 200)
@@ -139,8 +140,9 @@ func TestACutInlineKeepsItsStartEdgeBeforeTheBlockAndItsEndEdgeAfter(t *testing.
 }
 
 func TestABlockInAnInlineClearsTheFloatsBesideIt(t *testing.T) {
-	f := el(dom.Div, float(style.FloatLeft, 60, 30))
-	foot := el(dom.Footer, func(st *style.Computed) { st.Display, st.Clear = style.Block, style.ClearBoth }, text("HH"))
+	f := el(dom.Div, float(computed.FloatLeft, 60, 30))
+	foot := el(dom.Footer, func(st *computed.Computed) { st.Display, st.Clear = computed.Block, computed.ClearBoth },
+		text("HH"))
 	main := el(dom.Div, nil, f, foot)
 	root := el(dom.Div, width(100), main)
 	tr := lay(root, 200)

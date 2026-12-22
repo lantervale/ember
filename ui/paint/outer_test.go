@@ -6,15 +6,15 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func outerBox(sh style.Shadow, edit func(s *style.Computed)) *box.Box {
-	return el(10, 10, 50, 50, func(s *style.Computed) {
+func outerBox(sh computed.Shadow, edit func(s *computed.Computed)) *box.Box {
+	return el(10, 10, 50, 50, func(s *computed.Computed) {
 		sh.Color = shade
-		s.Shadows = []style.Shadow{sh}
+		s.Shadows = []computed.Shadow{sh}
 		if edit != nil {
 			edit(s)
 		}
@@ -31,7 +31,7 @@ func meshPoints(o op) []geom.Vec2 {
 }
 
 func TestABlurredShadowIsCSSsGaussianOfItsBox(t *testing.T) {
-	r := paintOne(outerBox(style.Shadow{X: 2, Y: 4, Blur: 8, Spread: 1}, nil))
+	r := paintOne(outerBox(computed.Shadow{X: 2, Y: 4, Blur: 8, Spread: 1}, nil))
 	assert.Empty(t, r.of("glow"))
 	fades := r.of("gradient")
 	require.Len(t, fades, 1)
@@ -67,7 +67,7 @@ func blurredRounded(q geom.Vec2, w, h, r, sigma float32) float32 {
 }
 
 func TestARoundedBlurredShadowIsTheBlurOfTheRoundedBox(t *testing.T) {
-	r := paintOne(outerBox(style.Shadow{Blur: 8}, rounded(12)))
+	r := paintOne(outerBox(computed.Shadow{Blur: 8}, rounded(12)))
 	fades := r.of("gradient")
 	require.Len(t, fades, 1)
 	ps := meshPoints(fades[0])
@@ -85,15 +85,15 @@ func TestARoundedBlurredShadowIsTheBlurOfTheRoundedBox(t *testing.T) {
 }
 
 func TestASharpShadowIsStillAFill(t *testing.T) {
-	r := paintOne(outerBox(style.Shadow{X: 3}, rounded(6)))
+	r := paintOne(outerBox(computed.Shadow{X: 3}, rounded(6)))
 	assert.Empty(t, r.of("gradient"))
 	assert.Len(t, r.of("round"), 1)
 }
 
 func BenchmarkAGlowingPanelsShadow(b *testing.B) {
-	panel := el(10, 10, 240, 30, func(s *style.Computed) {
+	panel := el(10, 10, 240, 30, func(s *computed.Computed) {
 		rounded(6)(s)
-		s.Shadows = []style.Shadow{{Blur: 24, Spread: 4, Color: shade}}
+		s.Shadows = []computed.Shadow{{Blur: 24, Spread: 4, Color: shade}}
 	})
 	r := newRecorder()
 	clear(shadowMeshes)
@@ -106,8 +106,8 @@ func BenchmarkAGlowingPanelsShadow(b *testing.B) {
 }
 
 func TestABlurredShadowStaysOutsideItsBorderBox(t *testing.T) {
-	for _, edit := range []func(*style.Computed){nil, rounded(12)} {
-		r := paintOne(outerBox(style.Shadow{X: 3, Y: 6, Blur: 16, Spread: 2}, edit))
+	for _, edit := range []func(*computed.Computed){nil, rounded(12)} {
+		r := paintOne(outerBox(computed.Shadow{X: 3, Y: 6, Blur: 16, Spread: 2}, edit))
 		fades := r.of("gradient")
 		require.Len(t, fades, 1)
 		outside := 0
@@ -125,7 +125,7 @@ func TestABlurredShadowStaysOutsideItsBorderBox(t *testing.T) {
 	}
 }
 
-func roundedDistanceOf(q geom.Vec2, edit func(*style.Computed)) float32 {
+func roundedDistanceOf(q geom.Vec2, edit func(*computed.Computed)) float32 {
 	var rd radii
 	if edit != nil {
 		rd = radii{12, 12, 12, 12}
@@ -134,7 +134,7 @@ func roundedDistanceOf(q geom.Vec2, edit func(*style.Computed)) float32 {
 }
 
 func TestTheRoundingLetsTheShadowShowInTheBoxsCorner(t *testing.T) {
-	fades := paintOne(outerBox(style.Shadow{Blur: 16, Spread: 2}, rounded(12))).of("gradient")
+	fades := paintOne(outerBox(computed.Shadow{Blur: 16, Spread: 2}, rounded(12))).of("gradient")
 	require.Len(t, fades, 1)
 	for i, q := range meshPoints(fades[0]) {
 		if q == geom.V2(10, 10) {
@@ -146,7 +146,7 @@ func TestTheRoundingLetsTheShadowShowInTheBoxsCorner(t *testing.T) {
 }
 
 func TestASharpSquareShadowIsWhatTheBoxLeavesOfIt(t *testing.T) {
-	r := paintOne(outerBox(style.Shadow{X: 6, Y: 4}, nil))
+	r := paintOne(outerBox(computed.Shadow{X: 6, Y: 4}, nil))
 	box := geom.Rect{X: 10, Y: 10, W: 50, H: 50}
 	var area float32
 	for _, o := range r.of("rect") {
@@ -163,7 +163,7 @@ func overlap(a, b geom.Rect) float32 {
 }
 
 func TestAShadowMeshKeepsOnlyThePointsItDraws(t *testing.T) {
-	m := shadowMesh(shadowKey{size: geom.V2(300, 160), rounding: radii{12, 12, 12, 12}, shadow: style.Shadow{Blur: 12},
+	m := shadowMesh(shadowKey{size: geom.V2(300, 160), rounding: radii{12, 12, 12, 12}, shadow: computed.Shadow{Blur: 12},
 		color: shade, outer: true,
 		box: geom.Rect{W: 300, H: 160}, boxRounding: radii{12, 12, 12, 12}})
 	used := make([]bool, len(m.points))
@@ -174,7 +174,7 @@ func TestAShadowMeshKeepsOnlyThePointsItDraws(t *testing.T) {
 }
 
 func TestASmallRadiusUnderABigBlurStaysRound(t *testing.T) {
-	r := paintOne(outerBox(style.Shadow{Blur: 40, Spread: 2}, rounded(3)))
+	r := paintOne(outerBox(computed.Shadow{Blur: 40, Spread: 2}, rounded(3)))
 	fades := r.of("gradient")
 	require.Len(t, fades, 1)
 	ps := meshPoints(fades[0])

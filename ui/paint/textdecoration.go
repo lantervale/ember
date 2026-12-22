@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // decorations paints those of the run's text decorations' lines that are
@@ -23,7 +23,7 @@ import (
 // decoration through the text's shadow looper, and an underline or an
 // overline leaves a gap round each glyph whose ink crosses it unless
 // text-decoration-skip-ink is none.
-func (p *painter) decorations(e entry, st *style.Computed, lines style.DecorationLine, alpha float32) {
+func (p *painter) decorations(e entry, st *computed.Computed, lines computed.DecorationLine, alpha float32) {
 	for i := len(st.TextShadows) - 1; i >= 0; i-- {
 		sh := st.TextShadows[i]
 		sc := sh.Color
@@ -41,7 +41,8 @@ func (p *painter) decorations(e entry, st *style.Computed, lines style.Decoratio
 }
 
 // decorationsIn is decorations moved by off, in ink where it is set.
-func (p *painter) decorationsIn(e entry, st *style.Computed, lines style.DecorationLine, alpha float32, off geom.Vec2,
+func (p *painter) decorationsIn(e entry, st *computed.Computed, lines computed.DecorationLine, alpha float32,
+	off geom.Vec2,
 	ink *color.Color) {
 	for i := range st.Decorations {
 		d := &st.Decorations[i]
@@ -60,20 +61,20 @@ func (p *painter) decorationsIn(e entry, st *style.Computed, lines style.Decorat
 				continue
 			}
 			r := geom.Rect{X: e.at.X + f.Rect.X + off.X, Y: e.at.Y + f.Baseline + off.Y, W: f.Rect.W, H: whole / px}
-			if d.Line&lines&style.Underline != 0 {
+			if d.Line&lines&computed.Underline != 0 {
 				dy, double := p.underline(st, d, thick)
 				p.skipping(st, f, r, dy, thick/px, func() { p.decorationLine(d.Style, r, dy, double, c) })
 			}
-			if d.Line&lines&(style.Overline|style.LineThrough) == 0 {
+			if d.Line&lines&(computed.Overline|computed.LineThrough) == 0 {
 				continue
 			}
 			top := -p.ascent(st.Font, f)
-			if d.Line&lines&style.Overline != 0 {
+			if d.Line&lines&computed.Overline != 0 {
 				p.skipping(st, f, r, top-whole/px, thick/px, func() {
 					p.decorationLine(d.Style, r, top-whole/px, -(thick+1)/px, c)
 				})
 			}
-			if d.Line&lines&style.LineThrough != 0 {
+			if d.Line&lines&computed.LineThrough != 0 {
 				second := float32(math.Floor(float64(thick + 1)))
 				p.decorationLine(d.Style, r, top+2*p.ascent(d.Font, f)/3-thick/px/2, second/px, c)
 			}
@@ -84,21 +85,21 @@ func (p *painter) decorationsIn(e entry, st *style.Computed, lines style.Decorat
 // thickness is d's lines' thickness in points: a tenth of its font's
 // size for auto, the face's own underline's for from-font where it has
 // one, else the length given.
-func (p *painter) thickness(d *style.Decoration) float32 {
+func (p *painter) thickness(d *computed.Decoration) float32 {
 	switch d.Thickness.Kind {
-	case style.Fixed:
+	case computed.Fixed:
 		t, _ := d.Thickness.Resolve(d.Font.Size)
 		return t
-	case style.None:
+	case computed.None:
 		if m := p.metrics(d.Font); m.Underlined && m.UnderlineThickness > 0 {
 			return m.UnderlineThickness
 		}
-	case style.Auto, style.MinContent, style.MaxContent, style.FitContent, style.Fr, style.Stretch:
+	case computed.Auto, computed.MinContent, computed.MaxContent, computed.FitContent, computed.Fr, computed.Stretch:
 	}
 	return d.Font.Size / 10
 }
 
-func (p *painter) metrics(f style.Font) box.Metrics {
+func (p *painter) metrics(f computed.Font) box.Metrics {
 	if p.fonts == nil {
 		return box.Metrics{}
 	}
@@ -115,7 +116,7 @@ func (p *painter) metrics(f style.Font) box.Metrics {
 // left edge, or as far past its right one for right and the languages
 // that underline there. The second result is the step to a double line's second, away
 // from the text.
-func (p *painter) underline(st *style.Computed, d *style.Decoration, thick float32) (float32, float32) {
+func (p *painter) underline(st *computed.Computed, d *computed.Decoration, thick float32) (float32, float32) {
 	px := p.pixels()
 	m := p.metrics(d.Font)
 	given, offset := d.Offset.Resolve(d.Font.Size)
@@ -126,17 +127,17 @@ func (p *painter) underline(st *style.Computed, d *style.Decoration, thick float
 		em := lu(d.Font.Size * px)
 		mid := lu(height / 2)
 		at := floor(mid+float32(math.Floor(float64(em*64/2)))/64+given) + 1
-		if d.Position&style.UnderRight != 0 || d.Position&style.UnderLeft == 0 && d.RightInVertical {
+		if d.Position&computed.UnderRight != 0 || d.Position&computed.UnderLeft == 0 && d.RightInVertical {
 			return (2*mid - at - floor(thick) - ascent) / px, -(thick + 1) / px
 		}
 		return (at - ascent) / px, (thick + 1) / px
 	}
 	var at float32
 	switch {
-	case d.Position&style.UnderUnder != 0 && m.EmAscent > 0:
+	case d.Position&computed.UnderUnder != 0 && m.EmAscent > 0:
 		size := d.Font.Size * px
 		at = floor(lu(size)-lu(m.EmAscent*size)+given) + 1
-	case d.Position&style.UnderFromFont != 0 && m.Underlined:
+	case d.Position&computed.UnderFromFont != 0 && m.Underlined:
 		at = float32(math.Round(float64(m.Underline*px + given)))
 	case offset:
 		at = float32(math.Round(float64(given)))
@@ -159,9 +160,9 @@ const inkDilation = 13
 // lies dy below the baseline of r and is thick points: whole where st's
 // text decorations go through ink, else clipped out round each glyph
 // that crosses it, by as much as the line is thick, as Chrome clips it.
-func (p *painter) skipping(st *style.Computed, f box.Fragment, r geom.Rect, dy, thick float32, draw func()) {
+func (p *painter) skipping(st *computed.Computed, f box.Fragment, r geom.Rect, dy, thick float32, draw func()) {
 	ink, ok := p.fonts.(box.InkFonts)
-	if st.SkipInk == style.SkipInkNone || !ok {
+	if st.SkipInk == computed.SkipInkNone || !ok {
 		draw()
 		return
 	}
@@ -192,7 +193,7 @@ func (p *painter) clipped(r geom.Rect, draw func()) {
 
 // ascent is font's, or without Fonts the room the fragment leaves above
 // its baseline.
-func (p *painter) ascent(font style.Font, f box.Fragment) float32 {
+func (p *painter) ascent(font computed.Font, f box.Fragment) float32 {
 	if p.fonts == nil {
 		return f.Baseline - f.Rect.Y
 	}
@@ -201,23 +202,23 @@ func (p *painter) ascent(font style.Font, f box.Fragment) float32 {
 
 // decorationLine draws one line of a decoration: r moved down by dy, and
 // for a double line a second one double further.
-func (p *painter) decorationLine(st style.DecorationStyle, r geom.Rect, dy, double float32, c color.Color) {
+func (p *painter) decorationLine(st computed.DecorationStyle, r geom.Rect, dy, double float32, c color.Color) {
 	r.Y += dy
 	x, w := r.X, r.W
 	r = p.snap(r)
 	r.X, r.W = x, w
 	switch st {
-	case style.DecorationSolid:
+	case computed.DecorationSolid:
 		p.s.Rect(r, c)
-	case style.DecorationDouble:
+	case computed.DecorationDouble:
 		p.s.Rect(r, c)
 		r.Y += double
 		r = p.snap(r)
 		r.X, r.W = x, w
 		p.s.Rect(r, c)
-	case style.DecorationDotted:
+	case computed.DecorationDotted:
 		p.decorationDashes(r, 1, 1, c)
-	case style.DecorationDashed:
+	case computed.DecorationDashed:
 		if r.H*p.pixels() < 3 {
 			p.decorationDashes(r, 3, 2, c)
 		} else {
@@ -260,7 +261,7 @@ func (p *painter) decorationDashes(r geom.Rect, dash, gap float32, c color.Color
 
 // decorationReach is how far a run's decorations may lie from its
 // baseline.
-func decorationReach(st *style.Computed) float32 {
+func decorationReach(st *computed.Computed) float32 {
 	var d float32
 	for i := range st.Decorations {
 		dec := &st.Decorations[i]

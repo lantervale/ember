@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // tab-size and vertical-align, written from the style they show while a
 // transition or an animation moves them.
@@ -14,8 +14,8 @@ var (
 // each stands for.
 //
 //nolint:gochecknoglobals // a lookup table
-var verticalAlignNames = func() map[style.VerticalAlign]string {
-	names := make(map[style.VerticalAlign]string, len(verticalAligns))
+var verticalAlignNames = func() map[computed.VerticalAlign]string {
+	names := make(map[computed.VerticalAlign]string, len(verticalAligns))
 	for name, align := range verticalAligns {
 		names[align] = name
 	}
@@ -23,7 +23,7 @@ var verticalAlignNames = func() map[style.VerticalAlign]string {
 }()
 
 // tabSizeText is tab-size: a number of spaces, or a length.
-func tabSizeText(s *style.Computed) string {
+func tabSizeText(s *computed.Computed) string {
 	if s.TabSize.Length {
 		return decimal(s.TabSize.Px) + "px"
 	}
@@ -31,8 +31,8 @@ func tabSizeText(s *style.Computed) string {
 }
 
 // verticalAlignText is vertical-align: its length, or its keyword.
-func verticalAlignText(s *style.Computed) string {
-	if s.VerticalAlign == style.AlignLength {
+func verticalAlignText(s *computed.Computed) string {
+	if s.VerticalAlign == computed.AlignLength {
 		return lengthValue(s.VerticalShift)
 	}
 	return verticalAlignNames[s.VerticalAlign]
