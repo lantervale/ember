@@ -39,10 +39,22 @@ func TestItReportsAndWritesNothingUnlessAsked(t *testing.T) {
 	code := run([]string{"-rule", "text,elements", dir}, &out, &complaints)
 
 	assert.Equal(t, 0, code, complaints.String())
-	assert.Equal(t, "main.go: 2\n"+dir+": 2 references to rewrite in 1 files, 0 left\n", out.String())
+	total := dir + ": 2 references to rewrite in 1 files, 0 left, 0 stay in their own package\n"
+	assert.Equal(t, "main.go: 2\n"+total, out.String())
 	text, err := os.ReadFile(filepath.Join(dir, "main.go"))
 	require.NoError(t, err)
 	assert.Contains(t, string(text), "ui.Div")
+}
+
+func TestAPackageUsingItsOwnNamesIsNoFailure(t *testing.T) {
+	dir := filepath.Join(filepath.Dir(module(t)), "ember")
+	require.NoError(t, os.RemoveAll(filepath.Join(dir, "docs", "unsure.md")))
+	var out, complaints strings.Builder
+
+	code := run([]string{"-rule", "elements", dir}, &out, &complaints)
+
+	assert.Equal(t, 0, code, complaints.String())
+	assert.Contains(t, out.String(), "stays: ui/inside_test.go:6:5: Div: ")
 }
 
 func TestItRefusesToWriteForAHomeWithoutTheNames(t *testing.T) {
@@ -51,7 +63,7 @@ func TestItRefusesToWriteForAHomeWithoutTheNames(t *testing.T) {
 	code := run([]string{"-w", "-rule", "elements", module(t)}, &out, &complaints)
 
 	assert.Equal(t, 2, code)
-	assert.Contains(t, complaints.String(), "ember/html has no Table yet")
+	assert.Contains(t, complaints.String(), "ember/html has no A yet")
 }
 
 func TestAnUnknownRuleIsSaidSo(t *testing.T) {

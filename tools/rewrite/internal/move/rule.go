@@ -47,6 +47,9 @@ type Left struct {
 	File         string
 	Line, Column int
 	Name, Why    string
+	// Expected marks a name used inside the package that has it, which
+	// ends with the last use elsewhere: it is no failure of the run.
+	Expected bool
 }
 
 func (l Left) String() string {

@@ -43,12 +43,13 @@ func fixtures(t *testing.T) string {
 	return root
 }
 
-// read is every Go file under dir, by its path from there.
+// read is every Go file and page under dir, by its path from there.
 func read(t *testing.T, dir string) map[string]string {
 	t.Helper()
 	files := map[string]string{}
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
+		kind := filepath.Ext(path)
+		if err != nil || d.IsDir() || kind != ".go" && kind != ".md" {
 			return err
 		}
 		text, err := os.ReadFile(path)
@@ -147,6 +148,10 @@ func TestWhatNoRuleCanRewriteIsListedWithItsReason(t *testing.T) {
 	assert.Equal(t, []string{
 		"cases/dotted.go:5:28: Style: ui is imported with a dot",
 		"css/words/words.go:6:33: Style: ember/css imports this package, so it cannot import ember/css",
+		"docs/unsure.md:5:4: Div: ui is something else in this code",
+		"docs/unsure.md:10:16: Style: css is something else in this code",
+		"docs/unsure.md:14:6: Div: in a block that is not Go",
+		"docs/unsure.md:15:6: Span: in a block that is not Go",
 		"ui/inside_test.go:6:5: Div: ember/html imports this package, so it cannot import ember/html",
 	}, left)
 }
@@ -159,9 +164,16 @@ func TestAPackageCannotNameItsOwnThroughAHomeThatIsNotThereYet(t *testing.T) {
 	report, err := move.Run(dir, []move.Rule{missing}, false)
 
 	require.NoError(t, err)
-	require.Len(t, report.Left, 1)
 	why := "used inside its own package, which would have to import ember/markup"
-	assert.Equal(t, move.Left{File: "ui/inside_test.go", Line: 6, Column: 5, Name: "Div", Why: why}, report.Left[0])
+	want := move.Left{
+		File:     "ui/inside_test.go",
+		Line:     6,
+		Column:   5,
+		Name:     "Div",
+		Why:      why,
+		Expected: true,
+	}
+	assert.Contains(t, report.Left, want)
 }
 
 func TestNothingIsWrittenBeforeTheNewHomeHasTheNames(t *testing.T) {

@@ -16,7 +16,7 @@ type addition struct {
 
 // reimport edits the imports: those not kept go, and added come, under
 // their names in the file.
-func (s *sheet) reimport(specs, kept []spec, added []string, names map[string]string) {
+func (s *text) reimport(specs, kept []spec, added []string, names map[string]string) {
 	var additions []addition
 	for _, path := range added {
 		line := strconv.Quote(path)
@@ -66,7 +66,7 @@ func declarations(specs []spec) []*ast.GenDecl {
 
 // relist edits the lines of an import block. Those that come are written
 // next to their nearest, which puts them in its group; gofmt sorts it.
-func (s *sheet) relist(had, keeps []spec, gets []addition) {
+func (s *text) relist(had, keeps []spec, gets []addition) {
 	for _, a := range gets {
 		start := s.lineOf(a.beside.Pos())
 		s.edits = append(s.edits, edit{start: start, end: start, text: "\t" + a.line + "\n"})
@@ -80,7 +80,7 @@ func (s *sheet) relist(had, keeps []spec, gets []addition) {
 
 // redeclare writes an import without parentheses anew, as a block when it
 // has come to more than one.
-func (s *sheet) redeclare(decl *ast.GenDecl, keeps []spec, gets []addition) {
+func (s *text) redeclare(decl *ast.GenDecl, keeps []spec, gets []addition) {
 	var lines []string
 	for _, a := range gets {
 		lines = append(lines, a.line)
@@ -105,17 +105,13 @@ func (i spec) Pos() token.Pos {
 	return i.ImportSpec.Pos()
 }
 
-// lineOf is the offset of the start of pos's line.
-func (s *sheet) lineOf(pos token.Pos) int {
-	return s.tokens.Offset(s.tokens.LineStart(s.tokens.Line(pos)))
-}
-
-// cutLines removes the lines n is on.
-func (s *sheet) cutLines(n ast.Node) {
-	last := s.tokens.Line(n.End())
-	end := len(s.source)
-	if last < s.tokens.LineCount() {
-		end = s.tokens.Offset(s.tokens.LineStart(last + 1))
+// alike is how many folders two import paths start with in common.
+func alike(a, b string) int {
+	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
+	n := 0
+	for n < len(as) && n < len(bs) && as[n] == bs[n] {
+		n++
 	}
-	s.edits = append(s.edits, edit{start: s.lineOf(n.Pos()), end: end})
+
+	return n
 }
