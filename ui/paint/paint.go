@@ -555,8 +555,48 @@ func (p *painter) canvasBackground(root *box.Box) {
 			area = p.window
 			p.drewFixed()
 		}
-		mixing.layer(l.Blend, func() { p.backgroundImage(p.viewport, area, radii{}, &l, st, 1) })
+		mixing.layer(l.Blend, func() { p.canvasPicture(area, &l, st) })
 	}
+}
+
+// canvasPicture draws l, a picture of the canvas placed in area, over the
+// paint's viewport. One tiling both ways is drawn in the window as a
+// paint of the window alone draws it, then in the bands the paint reaches
+// ahead of it (decision 0286): tiled over the grown viewport in one go, a
+// small picture would pass the bound past which its copies are drawn in
+// one repeating draw, and the window would show other triangles than a
+// paint of the window draws, sampling the tiles a level apart on their
+// seams. Any other picture is drawn once, over the whole viewport.
+func (p *painter) canvasPicture(area geom.Rect, l *style.BackgroundLayer, st *style.Computed) {
+	views := []geom.Rect{p.viewport}
+	if l.Repeat.X != style.TileNoRepeat && l.Repeat.Y != style.TileNoRepeat {
+		views = roundWindow(p.viewport, p.window)
+	}
+	for _, view := range views {
+		p.backgroundImage(view, area, radii{}, l, st, 1)
+	}
+}
+
+// roundWindow cuts outer into inner and what is left of outer round it: a
+// band above and one below inner, the whole width of outer, and one on
+// each side; outer alone when inner is not inside it.
+func roundWindow(outer, inner geom.Rect) []geom.Rect {
+	if intersect(outer, inner) != inner {
+		return []geom.Rect{outer}
+	}
+	top := geom.Rect{X: outer.X, Y: outer.Y, W: outer.W, H: inner.Y - outer.Y}
+	bottom := geom.Rect{X: outer.X, Y: inner.Y + inner.H, W: outer.W, H: outer.Y + outer.H - inner.Y - inner.H}
+	left := geom.Rect{X: outer.X, Y: inner.Y, W: inner.X - outer.X, H: inner.H}
+	right := geom.Rect{X: inner.X + inner.W, Y: inner.Y, W: outer.X + outer.W - inner.X - inner.W, H: inner.H}
+
+	out := []geom.Rect{inner}
+	for _, band := range []geom.Rect{top, bottom, left, right} {
+		if band.W > 0 && band.H > 0 {
+			out = append(out, band)
+		}
+	}
+
+	return out
 }
 
 // bodyBox is the box of the root element's body child, wherever the

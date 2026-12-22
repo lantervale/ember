@@ -2,6 +2,7 @@ package reftest
 
 import (
 	"bytes"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
@@ -68,6 +69,19 @@ func TestLoadReadsTheManifestsReftestsUnderTheDirectories(t *testing.T) {
 	}
 	if !tests[0].Testdriver || tests[1].Refs[0].Rel != Mismatch {
 		t.Errorf("driven %+v, empty %+v", tests[0], tests[1])
+	}
+}
+
+func TestAManifestReferenceOfAboutBlankIsTheBlankPage(t *testing.T) {
+	entry := json.RawMessage(`[null, [["about:blank", "=="]], {}]`)
+
+	got, err := entryTest("css/CSS2/generated-content/content-counter-001.xht", entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Refs) != 1 || got.Refs[0] != (Ref{Blank, Match}) {
+		t.Errorf("refs %v, want the blank page, as a page's own <link rel=match href=\"about:blank\"> reads", got.Refs)
 	}
 }
 
