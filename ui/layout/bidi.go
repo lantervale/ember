@@ -2,6 +2,7 @@ package layout
 
 import (
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	xbidi "golang.org/x/text/unicode/bidi"
@@ -280,16 +281,18 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	if !c.reorders {
 		return pieces, nil
 	}
-	levels := make([]bidi.Level, len(pieces))
-	for i, p := range pieces {
-		levels[i] = p.level
+	hanging := c.hangingFrom(pieces)
+	if !c.anyOdd(pieces, hanging) {
+		return pieces, nil
 	}
-	for i := len(pieces) - 1; i >= 0 && trailing(pieces[i].kind); i-- {
-		if k := pieces[i].kind; k != edge && k != anchor {
-			levels[i] = c.base
-		}
+	levels := make([]bidi.Level, len(pieces))
+	for i := range pieces {
+		levels[i] = c.levelOn(pieces, i, hanging)
 	}
 	order := bidi.Reorder(levels)
+	if inOrder(order) {
+		return pieces, order
+	}
 	out := make([]piece, len(pieces))
 	for i, k := range order {
 		out[i] = pieces[k]
@@ -297,11 +300,75 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	return out, order
 }
 
+// hangingFrom is where the pieces after a line's last content start: its trailing
+// spaces, with the edges, anchors and breaks among them.
+func (c *inlineContent) hangingFrom(pieces []piece) int {
+	from := len(pieces)
+	for from > 0 && trailing(pieces[from-1].kind) {
+		from--
+	}
+
+	return from
+}
+
+// levelOn is the level piece i of a line's pieces is shown at: its own, but for a space
+// kept after the line's last content (from hanging on), at the paragraph's (L1). A
+// collapsible space dropped there, a break of no width, keeps its own: it takes no room,
+// and the edge of a span after it stays by the span's content, as Chrome has it.
+func (c *inlineContent) levelOn(pieces []piece, i, hanging int) bidi.Level {
+	if i < hanging {
+		return pieces[i].level
+	}
+	switch pieces[i].kind {
+	case gap, emergency:
+		return c.base
+	case word, atomic, newline, marker, tab, softHyphen, breakHere, anchor, edge:
+	}
+
+	return pieces[i].level
+}
+
+// anyOdd reports whether a piece is shown at an odd level, the only ones the reordering
+// moves: a line of even levels alone is shown in its own order.
+func (c *inlineContent) anyOdd(pieces []piece, hanging int) bool {
+	for i := range pieces {
+		if c.levelOn(pieces, i, hanging)%2 == 1 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// inPlace is the order of n pieces each in its place.
+func inPlace(n int) []int {
+	out := make([]int, n)
+	for i := range out {
+		out[i] = i
+	}
+
+	return out
+}
+
+// inOrder reports whether order leaves every piece where it is.
+func inOrder(order []int) bool {
+	for i, k := range order {
+		if k != i {
+			return false
+		}
+	}
+
+	return true
+}
+
 // ordered is line l's pieces as shown, in visual order, their spans' edges placed, and
-// the place of each in the line (visual's).
+// the place of each in the line (visual's). The pieces are the content's own where
+// nothing moves them, copied before an edge is.
 func (c *inlineContent) ordered(l line) ([]piece, []int) {
-	shown, order := c.visual(c.shown(l))
-	c.placeEdges(shown, order, l.from)
+	shown := c.shown(l)
+	shared := len(shown) > 0 && &shown[0] == &c.pieces[l.from]
+	shown, order := c.visual(shown)
+	shown, order = c.placeEdges(shown, order, l.from, shared)
 	return shown, order
 }
 
@@ -328,12 +395,24 @@ func logical(order []int, i int) int {
 // mapping each to its place in the line starting at piece from, to the sides of their
 // span's content its direction gives them: the start edge on the right of it under rtl,
 // on its left otherwise, the end edge on the other side, as Chrome draws an inline box
-// whose content the line reorders. Each edge's start then marks the one on the left.
-func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
+// whose content the line reorders. Each edge's start then marks the one on the left. It
+// returns the pieces and the order as they stand after: a nil order, every piece in its
+// place, is made where an edge moves, as the places then differ.
+func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared bool) ([]piece, []int) {
 	if !c.reorders {
-		return
+		return shown, order
+	}
+	// own has shown be the line's own before it is written to, where it is the content's
+	own := func() {
+		if shared {
+			shown, shared = slices.Clone(shown), false
+		}
 	}
 	move := func(at, to int) {
+		own()
+		if order == nil {
+			order = inPlace(len(shown))
+		}
 		p, o := shown[at], order[at]
 		if to > at {
 			copy(shown[at:to], shown[at+1:to+1])
@@ -349,7 +428,7 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
 		for _, edgeAt := range []int{sp.open, sp.close} {
 			at, lo, hi := -1, -1, -1
 			for v := range shown {
-				switch i := from + order[v]; {
+				switch i := from + logical(order, v); {
 				case i == edgeAt:
 					at = v
 				case i > sp.open && i < sp.close:
@@ -363,7 +442,10 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
 				continue
 			}
 			left := (edgeAt == sp.open) != rtl
-			shown[at].start = left
+			if shown[at].start != left {
+				own()
+				shown[at].start = left
+			}
 			switch {
 			case lo < 0:
 			case left && at > lo:
@@ -373,6 +455,8 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int) {
 			}
 		}
 	}
+
+	return shown, order
 }
 
 // visualText is s, one paragraph of level base, as it is drawn from the left: reordered
@@ -408,13 +492,30 @@ func startSides(st *style.Computed, m, b, p rect) (float32, float32) {
 	return l, r
 }
 
-// textOf is the text of the pieces of one run a line shows together, from the left:
-// those of a run shown right to left are in the reverse of the text's order.
-func textOf(pieces []piece, rtl bool) []piece {
-	if !rtl {
-		return pieces
+// textOf writes into text the words and spaces among pieces, one run's on a line, from
+// the left: those of a run shown right to left in the reverse of the text's order. It
+// returns the character the first of them starts at.
+func textOf(text *strings.Builder, pieces []piece, rtl bool) int32 {
+	var from int32
+	first := true
+	add := func(p piece) {
+		if p.kind != word && p.kind != gap {
+			return
+		}
+		if first {
+			from, first = p.at, false
+		}
+		text.WriteString(p.text)
 	}
-	out := slices.Clone(pieces)
-	slices.Reverse(out)
-	return out
+	if rtl {
+		for i := len(pieces) - 1; i >= 0; i-- {
+			add(pieces[i])
+		}
+	} else {
+		for _, p := range pieces {
+			add(p)
+		}
+	}
+
+	return from
 }

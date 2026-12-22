@@ -7,7 +7,6 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -59,8 +58,8 @@ const pointsPerPreciseLine = 10
 
 //nolint:gochecknoglobals // Chrome's curves for a programmatic and a user's smooth scroll on the desktop
 var (
-	programCurve = css.CubicBezier(0.4, 0, 0, 1)
-	userCurve    = css.CubicBezier(0.42, 0, 0.58, 1)
+	programCurve = ease.CubicBezier(0.4, 0, 0, 1)
+	userCurve    = ease.CubicBezier(0.42, 0, 0.58, 1)
 )
 
 // glide is a smooth scroll along curve: from and to, begun at start on
@@ -160,7 +159,7 @@ func (g *glide) retarget(now float32, to geom.Vec2) {
 		return
 	}
 	slope := float64(min(max(v*dur/longest(delta), -1000), 1000))
-	g.curve, g.dur = css.CubicBezier(0.42, 0.42*slope, 0.58, 1), dur
+	g.curve, g.dur = ease.CubicBezier(0.42, 0.42*slope, 0.58, 1), dur
 }
 
 // pageStep is how far a page key or a click on a track scrolls a
