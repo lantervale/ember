@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 )
@@ -17,6 +18,10 @@ type Face struct {
 	emoji     *EmojiSet
 	// kept is what an engine package made of the face (draw.Kept).
 	kept any
+	// listed is where the face's glyph atlases are listed: caches.Shared for the
+	// program's faces, nowhere for one an engine package wraps for a Document, whose
+	// caches list it (draw.Wrap).
+	listed *caches.Registry
 }
 
 // FaceOption sets up a Face.
@@ -46,7 +51,7 @@ func (f *Face) Emoji() *EmojiSet { return f.emoji }
 // With is a new face drawing like f, set up by opts: an engine face with
 // fallbacks, twod.Regular().With(twod.Fallback(emoji)).
 func (f *Face) With(opts ...FaceOption) *Face {
-	out := &Face{face: f.draw(), fallbacks: f.fallbacks, emoji: f.emoji}
+	out := &Face{face: f.draw(), fallbacks: f.fallbacks, emoji: f.emoji, listed: f.listed}
 	return out.setUp(opts)
 }
 
@@ -66,6 +71,9 @@ func (f *Face) setUp(opts []FaceOption) *Face {
 		emoji = pictures{f.emoji}
 	}
 	f.face = f.face.With(fallbacks, emoji)
+	if f.listed != nil {
+		f.listed.Add(f.face)
+	}
 	return f
 }
 
@@ -138,12 +146,24 @@ func parseFace(name string, ttf []byte) (*Face, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Face{face: f}, nil
+	caches.Shared.Add(f)
+
+	return &Face{face: f, listed: caches.Shared}, nil
 }
 
 //nolint:gochecknoinits // the hook ui builds its pages' faces through, set once
 func init() {
+	for _, f := range []*Face{regular, bold, italic, smallCaps, mono} {
+		f.listed = caches.Shared
+		caches.Shared.Add(f.face)
+	}
 	draw.Wrap = func(f *draw.Face) any { return &Face{face: f} }
+	draw.Unwrap = func(face any) *draw.Face {
+		if f, ok := face.(*Face); ok && f != nil {
+			return f.face
+		}
+		return nil
+	}
 	draw.Kept = func(face any) *any {
 		if f, ok := face.(*Face); ok && f != nil {
 			return &f.kept

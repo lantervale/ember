@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
@@ -53,7 +54,9 @@ type Document struct {
 	// remembered are the elements a rendering gave a last remembered size.
 	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
-	faces      map[faceKey]*twod.Face
+	// cacheList lists the Document's caches (Caches).
+	cacheList *caches.Registry
+	faces     map[faceKey]*twod.Face
 	// fallbackGen is the fonts' SystemGen the faces were made for.
 	fallbackGen uint64
 	// authored are the stylesheets in cascade order, sheets what the
@@ -205,6 +208,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		html:        dom.NewElement(dom.HTML),
 		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
+		cacheList:   &caches.Registry{},
 		trans:       css.NewTransitions(),
 		clock:       -1,
 		wheel:       1,
@@ -213,6 +217,8 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d.html.Append(d.body)
 	dom.Data(d.html).Root = true
 	d.keepMeasuredText()
+	d.fonts.AddCaches(d.cacheList)
+	d.cacheList.Add(pageAtlases{d})
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)
@@ -1057,3 +1063,9 @@ func (d *Document) refresh(size geom.Vec2, media css.Media) {
 // alone: paint keeps its context by reference and places it (decision
 // 0286).
 func (d *Document) translating(n *dom.Node) bool { return d.trans.MovesOnlyBy(n, "transform") }
+
+// Caches lists the Document's own caches: the text measured and the runs shaped in its
+// fonts, its page fonts' glyph atlases, and what the cascade keeps; each added as it is
+// made. The caches every Document shares, the parsed sheets among them, are
+// caches.Shared.
+func (d *Document) Caches() *caches.Registry { return d.cacheList }
