@@ -154,7 +154,7 @@ func (p *mediaParser) containerRule(prelude []Component) (*containerRule, bool) 
 
 func (c *mediaCond) readsViewport() bool {
 	for _, b := range c.bounds {
-		if b.value.dim != nil && b.value.dim.rel&viewportUnits != 0 {
+		if b.value.readsViewport() {
 			return true
 		}
 	}

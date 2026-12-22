@@ -429,9 +429,12 @@ func newRootContext() *blockContext {
 	return &blockContext{bfc: &blockFormattingContext{floats: newFloatContext()}, floatHeight: negInf, root: true}
 }
 
-func (c *blockContext) sub(y float32, insets [2]float32) *blockContext {
+// sub makes child the context of a block under c: its border top y below c's, its sides
+// insets further in, in c's formatting context.
+func (c *blockContext) sub(child *blockContext, y float32, insets [2]float32) {
 	in := [2]float32{c.insets[0] + insets[0], c.insets[1] + insets[1]}
-	return &blockContext{bfc: c.bfc, y: c.y + y, insets: in, contentInsets: in, floatHeight: negInf,
+
+	*child = blockContext{bfc: c.bfc, y: c.y + y, insets: in, contentInsets: in, floatHeight: negInf,
 		adjoining: c.adjoining}
 }
 

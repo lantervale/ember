@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -118,4 +119,69 @@ func TestIsolatesSideBySideAreOrderedApart(t *testing.T) {
 	tr := lay(el(dom.P, func(st *style.Computed) { block(st); width(400)(st) }, text("ab "), cd, ef), 400)
 	assert.Less(t, tr.Of[cd].Pos.X, tr.Of[ef].Pos.X,
 		"each its own isolate, in the order they come, as Chrome's bdo")
+}
+
+func TestASpansMarginsStandOnItsSidesInALineOfEvenLevelsUnderRTL(t *testing.T) {
+	margins := func(st *style.Computed) { st.Margin.Left, st.Margin.Right = style.Px(5), style.Px(5) }
+	marginLeft := func(st *style.Computed) { st.Margin.Left = style.Px(5) }
+	mid := el(dom.Span, rtl(margins), text("BB"))
+	last := el(dom.Span, rtl(marginLeft), text("B"))
+	isolated := func(st *style.Computed) {
+		width(100)(st)
+		st.Bidi = style.BidiIsolate
+	}
+	p := el(dom.P, rtl(isolated), text("AA"), mid, text("A"))
+	q := el(dom.P, rtl(isolated), text("AA"), last)
+	tr := lay(el(dom.Div, block, p, q), 200)
+
+	assert.Equal(t, geom.V2(65, 0), tr.Of[mid].Pos, "AA at the right, then its margin, its text, its margin, A")
+	assert.Equal(t, float32(20), tr.Of[mid].Size.X, "the margins stand outside the span's box")
+	assert.Equal(t, geom.V2(90, 0), tr.Of[last].Pos, "its margin-left on its left, the line's end side")
+	assert.Equal(t, float32(10), tr.Of[last].Size.X)
+	assert.Equal(t, geom.Rect{W: 10, H: 10}, tr.Of[last].Children[0].Lines[0].Rect, "the text stands where the box does")
+}
+
+func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
+	spans := func(ws style.WhiteSpace) (*dom.Node, *dom.Node, *dom.Node) {
+		padded := rtl(func(st *style.Computed) {
+			st.Padding.Left, st.Padding.Right = style.Px(3), style.Px(3)
+			st.WhiteSpace = ws
+		})
+		alpha, beta := el(dom.Span, padded, text("alpha")), el(dom.Span, padded, text("beta   "))
+		p := el(dom.P, rtl(func(st *style.Computed) { width(155)(st); st.WhiteSpace = ws }),
+			alpha, text("  "), beta, text("    "), el(dom.Span, padded, text("gamma")))
+		return p, alpha, beta
+	}
+
+	p, alpha, beta := spans(style.Normal)
+	tr := lay(el(dom.Div, block, p), 200)
+	assert.Equal(t, geom.V2(43, 0), tr.Of[alpha].Pos, "alpha, a space and beta from the right: the last space is dropped")
+	assert.Equal(t, geom.V2(109, 0), tr.Of[beta].Pos, "beta's padding on both sides of its text")
+	assert.Equal(t, float32(46), tr.Of[beta].Size.X)
+	assert.Len(t, tr.Of[beta].Fragments, 1)
+
+	p, alpha, beta = spans(style.PreWrap)
+	tr = lay(el(dom.Div, block, p), 200)
+	assert.Equal(t, geom.V2(36, 0), tr.Of[alpha].Pos,
+		"the spaces kept after beta hang at the line's end, on the left, with beta's end padding")
+	assert.Equal(t, geom.V2(3, 0), tr.Of[beta].Pos, "beta's box reaches from its end padding past alpha to its text")
+	assert.Equal(t, float32(152), tr.Of[beta].Size.X)
+	assert.Len(t, tr.Of[beta].Fragments, 2)
+}
+
+func TestABoxAnchoredAfterTheDroppedSpaceOfAnRTLLineStandsAtItsTextsEnd(t *testing.T) {
+	abs := el(dom.Span, func(st *style.Computed) {
+		st.Display, st.StaticInline = style.Block, true
+		st.Position = style.Absolute
+		st.Size = style.Size[style.Length]{Width: style.Px(8), Height: style.Px(8)}
+	})
+	s := el(dom.Span, nil, text("ab "), abs)
+	p := el(dom.P, rtl(width(100)), s)
+	nodes := laidNodes(el(dom.Div, block, p), 200)
+
+	o := nodes[p].inline.oofOf(nodes[abs])
+	if !assert.NotNil(t, o) {
+		return
+	}
+	assert.Equal(t, point{80, 0}, o.static, "left of the Latin text, where its line ends, the space dropped")
 }

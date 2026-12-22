@@ -63,3 +63,23 @@ func TestAPartBeforeAnEmojiIsItsGlyphsAlone(t *testing.T) {
 	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	assert.InDelta(t, s.Advance(f, "a"), s.AdvanceAmid(f, "a", "", "🔥bc", "", ""), 1e-3)
 }
+
+// A face whose layout does nothing to a text is not shaped: each of its
+// glyphs still counts once, and starts a caret's place.
+func TestCaretsOfAFaceThatShapesNothingCountEachGlyphOnce(t *testing.T) {
+	s, _ := featured(t)
+	f := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	text := "abc"
+
+	s.counted = 0
+	width := s.AdvanceIn(f, text, "", "")
+	assert.Equal(t, 3, s.counted, "one glyph a letter")
+	assert.Empty(t, s.shapedRuns.runs, "no run of it shaped")
+
+	xs, starts := s.Carets(f, text, "", "", "", "")
+	assert.Equal(t, []bool{true, true, true, true}, starts)
+	require.Len(t, xs, 4)
+	assert.InDelta(t, s.Advance(f, "a"), xs[1], 1e-3)
+	assert.InDelta(t, s.Advance(f, "ab"), xs[2], 1e-3)
+	assert.InDelta(t, width, xs[3], 1e-3)
+}
