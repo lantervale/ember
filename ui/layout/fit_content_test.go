@@ -49,7 +49,8 @@ func TestAFitContentHeightMeasuresAtTheClampedStretchWidth(t *testing.T) {
 		st.Display = computed.FlexDisplay
 		st.Direction = computed.Column
 		st.Position = computed.FixedPosition
-		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0), Left: computed.Px(0)}
+		st.Inset = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(0), Bottom: computed.Px(0),
+			Left: computed.Px(0)}
 		st.Size.Height = computed.Length{Kind: computed.FitContent}
 		st.MaxSize.Width = computed.Px(100)
 	}, icon, text)
@@ -82,7 +83,8 @@ func TestATextNodesBoxIsItsTextsOnTheLines(t *testing.T) {
 }
 
 func TestAnAbsoluteTableKeepsItsOwnSizeBetweenInsets(t *testing.T) {
-	inset := computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(1), Bottom: computed.Px(0), Left: computed.Px(1)}
+	inset := computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(1), Bottom: computed.Px(0),
+		Left: computed.Px(1)}
 	table := el(dom.Table, func(st *computed.Computed) {
 		st.Display, st.Table, st.Position, st.Inset = computed.Block, true, computed.Absolute, inset
 	}, el(dom.Tr, nil, el(dom.Td, nil, text("HH"))))

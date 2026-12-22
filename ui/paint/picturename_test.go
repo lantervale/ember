@@ -21,7 +21,8 @@ func element(b *box.Box, tag dom.Tag, id string, classes ...string) *box.Box {
 }
 
 func TestAnElementsPicturesAreNamedAfterIt(t *testing.T) {
-	glow := element(el(10, 10, 20, 20, filtered(computed.Filter{Kind: computed.Blur, Amount: 2})), dom.Span, "", "glow", "big")
+	glow := element(el(10, 10, 20, 20, filtered(computed.Filter{Kind: computed.Blur, Amount: 2})), dom.Span, "", "glow",
+		"big")
 	hero := element(el(0, 0, 200, 100, func(s *computed.Computed) {
 		s.BackdropFilters = []computed.Filter{{Kind: computed.Blur, Amount: 50}}
 	}, glow), dom.Div, "hero", "ignored")
