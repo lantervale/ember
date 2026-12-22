@@ -26,10 +26,10 @@ func (t *tree) buildOptgroup(n *node) {
 	part := &node{box: &box.Box{Kind: box.ControlPart, Style: st}, st: st, parent: n, fresh: true}
 	if shadow := dom.Data(e).Shadow; shadow != nil {
 		text := Translated(shadow, t.translate)
-		run := *st
+		run := st.Clone()
 		run.WhiteSpace = style.Pre
 		b := &box.Box{Kind: box.TextRun, Node: shadow, Style: styleOf(shadow)}
-		c := &inlineContent{owner: part, runs: []*textRun{{box: b, parent: part.box, st: &run, span: -1, text: text}},
+		c := &inlineContent{owner: part, runs: []*textRun{{box: b, parent: part.box, st: run, span: -1, text: text}},
 			unit: unitsPerPoint(t.fonts), height: none}
 		c.cut(t.fonts)
 		part.inline = c
@@ -46,15 +46,15 @@ func (t *tree) labelStyle(g *style.Computed) *style.Computed {
 	}
 	s := style.Initial()
 	s.Display, s.BoxSizing = style.Block, style.ContentBox
-	s.Text = g.Text
+	*s.Text = *g.Text
 	s.Visible = g.Visible
 	s.Padding = style.Sides[style.Length]{Top: style.Px(0), Right: style.Px(2), Bottom: style.Px(1), Left: style.Px(2)}
 	s.MinSize.Height = style.Px(1.2 * g.Font.Size)
 	if t.labelStyles == nil {
 		t.labelStyles = map[*style.Computed]*style.Computed{}
 	}
-	t.labelStyles[g] = &s
-	return &s
+	t.labelStyles[g] = s
+	return s
 }
 
 // listBox is in with the height of a listbox n where in leaves it open:

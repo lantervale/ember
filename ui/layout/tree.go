@@ -248,6 +248,9 @@ type tree struct {
 	regutter []*dom.Node
 	// lookups, when set, counts the cache lookups of a layout, for tests.
 	lookups *int
+	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
+	// face (asciiFallsBack).
+	asciiFallback map[*style.Computed]bool
 	// translate, when set, is what each text node says, from its own text.
 	translate func(message string) string
 	// implicit gives an element's implicit anchor, and anchors are where
@@ -440,8 +443,7 @@ func styleOf(n *dom.Node) *style.Computed {
 	if s := dom.Data(n).Style; s != nil {
 		return s
 	}
-	s := style.Initial()
-	return &s
+	return style.Initial()
 }
 
 // styleFor is e's style as layout takes it: the root's with the writing mode
@@ -465,9 +467,9 @@ func (t *tree) styleFor(e *dom.Node) *style.Computed {
 		k = &t.keep.rootStyles
 	}
 	if k.own != st || k.on.Mode != b.Mode || k.on.Dir != b.Dir {
-		c := *st
+		c := st.Clone()
 		c.Mode, c.Dir = b.Mode, b.Dir
-		k.own, k.on = st, &c
+		k.own, k.on = st, c
 	}
 	return k.on
 }
@@ -488,10 +490,10 @@ func (t *tree) unpaddedTable(st *style.Computed) *style.Computed {
 	if *m == nil {
 		*m = map[*style.Computed]*style.Computed{}
 	}
-	u := *st
+	u := st.Clone()
 	u.Padding = style.Sides[style.Length]{}
-	(*m)[st] = &u
-	return &u
+	(*m)[st] = u
+	return u
 }
 
 // rootStyles holds the root's style own as on, with its body's writing mode and
@@ -927,9 +929,9 @@ func (n *node) liftFloats(anon *node) {
 // raisedRoom is an empty block of anon's style h tall beside it: the room a
 // drop cap raised over its first line takes above the lines.
 func raisedRoom(anon *node, h float32) *node {
-	s := *anon.st
+	s := anon.st.Clone()
 	s.Size.Height = style.Px(h)
-	return &node{box: &box.Box{Kind: box.AnonymousBlock, Style: &s}, st: &s, parent: anon.parent, fresh: true}
+	return &node{box: &box.Box{Kind: box.AnonymousBlock, Style: s}, st: s, parent: anon.parent, fresh: true}
 }
 
 // onlyCollapsibleSpace reports a run of text nodes that white-space collapses away.
@@ -1241,9 +1243,9 @@ func (t *tree) anonymous(parent *node) *node {
 	if st == nil {
 		s := style.Initial()
 		s.Display = style.Block
-		s.Text = parent.st.Text
+		*s.Text = *parent.st.Text
 		s.TextBoxTrim = style.TrimNone
-		st = &s
+		st = s
 		if t.anonymousStyles == nil {
 			t.anonymousStyles = map[*style.Computed]*style.Computed{}
 		}
@@ -1316,7 +1318,8 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 }
 
 // writeBox writes n's box from its final placement: its size and place in its parent's
-// box (placed), its edges, what it scrolls, its bars, tracks and columns.
+// box (placed), its edges, what it scrolls, its bars, tracks and columns. It leaves the
+// placement in the node's own frame, for what the node holds to be written in.
 func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b := n.box
 	outer, in := frameOf(parent), size{}
@@ -1327,6 +1330,10 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	}
 	if n.placer != nil {
 		outer = frameOf(n.placer)
+	}
+	if n.still {
+		// no placing since the last write, which left it in its own frame
+		n.final = turnPlaced(n.final, frameOf(n), outer)
 	}
 	f := turnPlaced(n.final, outer, style.HorizontalTB)
 	b.Size = geom.Vec2{X: f.size.w, Y: f.size.h}
@@ -1679,6 +1686,13 @@ func (t *tree) stillAt(n *node, at point, u placed) bool {
 	n.at, n.as = at, u
 
 	return n.still
+}
+
+// moved says that columns place n, where they cut it and not where its parent has it: it
+// is not still, neither in this layout nor in the first one without them.
+func (n *node) moved() {
+	n.still = false
+	n.at = point{none, none}
 }
 
 // keepIn is keepLayout under a display: none ancestor when hidden, where out-of-flow

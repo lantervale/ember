@@ -1,6 +1,6 @@
 # Windows, dialogs and their components
 
-Status: **mockups approved by the user (2026-11-02); built in ui/kit (M3) and the tileset tool (M4).**
+Status: **mockups approved by the user (2026-11-02); built in ui/kit (M3) and the tileset tool (M4).** The components below are kit's today (`kit.Alert`, `kit.Truncate()`…), the window a ui Document.
 
 The user asked for the file dialog to be split into reusable parts ("it is a basic window ui with open/reduce/close"), shown in several uses. Both mockups were approved.
 

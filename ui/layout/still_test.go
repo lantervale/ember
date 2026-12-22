@@ -107,3 +107,37 @@ func TestAStillSubtreeMovedWholeIsRoundedAgain(t *testing.T) {
 	assert.False(t, r.nodes[second].still, "it stands lower, and its rounding depends on where")
 	assert.False(t, r.nodes[inner].still)
 }
+
+// A box whose lines run across its parent's is written again when its parent is laid out
+// anew, though nothing changed in it: at a new width, as a window resized gives.
+func TestAStillBoxOfAnotherWritingModeKeepsItsSizeAsItsParentIsLaidOutAgain(t *testing.T) {
+	for name, mode := range map[string]style.WritingMode{
+		"horizontal-tb": style.HorizontalTB,
+		"vertical-rl":   style.VerticalRL,
+		"vertical-lr":   style.VerticalLR,
+		"sideways-rl":   style.SidewaysRL,
+		"sideways-lr":   style.SidewaysLR,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sideways := el(dom.Div, func(st *style.Computed) {
+				st.Display = style.Block
+				st.Mode = mode
+				st.Size.Width, st.Size.Height = style.Px(120), style.Px(80)
+				st.Overflow.Width, st.Overflow.Height = style.Scroll, style.Scroll
+				st.Padding.Left, st.Padding.Top = style.Px(7), style.Px(3)
+				st.Margin.Left = style.Px(11)
+			}, blockOf(300, nil), el(dom.P, block, text("HH HH")))
+			root := el(dom.Div, block, blockOf(20, nil), sideways)
+			var r Retained
+
+			layKept(&r, root, 400)
+			for i, width := range []float32{360, 320, 280} {
+				kept := layKept(&r, root, width)
+				fresh := lay(root, width)
+
+				require.True(t, r.nodes[sideways].still, "nothing changed in it")
+				assert.Equal(t, boxes(fresh), boxes(kept), "layout %d", i+2)
+			}
+		})
+	}
+}

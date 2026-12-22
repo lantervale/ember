@@ -46,8 +46,11 @@ type placedFloat struct {
 
 // floatContext places the floats of one block formatting context, Taffy's FloatContext.
 type floatContext struct {
-	width    float32
-	has      bool
+	width float32
+	has   bool
+	// placed counts the floats placed so far: a block whose layout
+	// moved it placed floats of its own.
+	placed   int
 	floats   [2][]placedFloat
 	segments []segment
 	// lastPlaced is the segments [start, end) the last float of each side went in.
@@ -147,6 +150,7 @@ func (s segment) floatInsets() [2]float32 {
 // top-left corner.
 func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide, clearing style.Clear) point {
 	c.has = true
+	c.placed++
 	p := c.placeInner(box, minY, cbInsets, side, clearing)
 	bottom := p.y + p.height
 	c.clearBottoms[side] = fmax(or(c.clearBottoms[side], bottom), bottom)
@@ -436,6 +440,64 @@ func (c *blockContext) setContentInset(l, r float32) {
 }
 
 func (c *blockContext) hasFloats() bool { return c.bfc.floats.has }
+
+// floatsSeen is what a block's layout can read of its formatting
+// context's floats from where it stands: the context's width and the
+// block's insets in it, the floats adjoining, how far below its top each
+// side's floats clear to (0 for none) and the segments reaching below
+// its top, measured from it. A block that places no float lays out the
+// same among the same.
+type floatsSeen struct {
+	width                 float32
+	insets, contentInsets [2]float32
+	adjoining             [2]bool
+	clears                [2]float32
+	segments              []seenSegment
+}
+
+// seenSegment is a segment of the float context from a block's top.
+type seenSegment struct {
+	top, bottom float32
+	insets      [2]float32
+	hasFloat    [2]bool
+}
+
+// seen is what a block laid out in c can read of the context's floats.
+func (c *blockContext) seen() *floatsSeen {
+	f := c.bfc.floats
+	s := &floatsSeen{width: f.width, insets: c.insets, contentInsets: c.contentInsets, adjoining: c.adjoining}
+	for side := range 2 {
+		if bottom := f.clearBottoms[side]; some(bottom) && bottom > c.y {
+			s.clears[side] = bottom - c.y
+		}
+	}
+	for _, seg := range f.segments {
+		if seg.bottom <= c.y {
+			continue
+		}
+		s.segments = append(s.segments, seenSegment{
+			top:      seg.top - c.y,
+			bottom:   seg.bottom - c.y,
+			insets:   seg.insets,
+			hasFloat: seg.hasFloat,
+		})
+	}
+
+	return s
+}
+
+// same reports whether s and o see the same floats; nil sees none.
+func (s *floatsSeen) same(o *floatsSeen) bool {
+	if s == nil || o == nil {
+		return s == o
+	}
+	if s.width != o.width || s.insets != o.insets || s.contentInsets != o.contentInsets ||
+		s.adjoining != o.adjoining || s.clears != o.clears {
+		return false
+	}
+
+	return slices.Equal(s.segments, o.segments)
+}
 
 func (c *blockContext) active(minY float32) bool { return c.bfc.floats.active(minY + c.y) }
 

@@ -233,7 +233,7 @@ func (t *tree) flowStyle(st *style.Computed) *style.Computed {
 	if f := t.flowStyles[st]; f != nil {
 		return f
 	}
-	f := *st
+	f := st.Clone()
 	f.ColumnCount, f.ColumnWidth = 0, style.Length{}
 	f.Size = style.Size[style.Length]{}
 	f.MinSize = style.Size[style.Length]{}
@@ -242,8 +242,8 @@ func (t *tree) flowStyle(st *style.Computed) *style.Computed {
 	if t.flowStyles == nil {
 		t.flowStyles = map[*style.Computed]*style.Computed{}
 	}
-	t.flowStyles[st] = &f
-	return &f
+	t.flowStyles[st] = f
+	return f
 }
 
 // flow lays n's content out as one column in a border box of width w, or measures the
@@ -461,14 +461,14 @@ func (t *tree) sliced(st *style.Computed, first, last bool) *style.Computed {
 	if first && last {
 		return st
 	}
-	f := *st
+	f := st.Clone()
 	if !first {
 		f.Margin.Top, f.Padding.Top, f.Border.Top = style.Length{}, style.Length{}, 0
 	}
 	if !last {
 		f.Margin.Bottom, f.Padding.Bottom, f.Border.Bottom = style.Length{}, style.Length{}, 0
 	}
-	return &f
+	return f
 }
 
 // record notes where the blocks round a spanner show in p's flow, laid out, and moves
@@ -1740,6 +1740,7 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 		t.keepIn(n, n.parent.absolute, true)
 		return
 	}
+	n.moved()
 	cs, lc := cs.lane(n)
 	stretched := lc.end
 	n.final = n.laid()

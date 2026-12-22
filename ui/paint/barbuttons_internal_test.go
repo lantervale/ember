@@ -19,9 +19,9 @@ func buttonedBars(t *testing.T, length style.Length) Bars {
 	st := style.Initial()
 	st.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
 	st.ScrollbarWidth, st.ScrollbarHeight = 12, 12
-	bar := style.BarParts{Buttons: [4]*style.Computed{&button, &button, &button, &button}}
+	bar := style.BarParts{Buttons: [4]*style.Computed{button, button, button, button}}
 	st.Scrollbar = &style.ScrollbarParts{V: bar, H: bar}
-	b := &box.Box{Kind: box.Element, Style: &st, Size: geom.V2(100, 100), Content: geom.V2(300, 300),
+	b := &box.Box{Kind: box.Element, Style: st, Size: geom.V2(100, 100), Content: geom.V2(300, 300),
 		Scrollbar: geom.V2(12, 12)}
 	return BarsOf(b, geom.V2(0, 0))
 }

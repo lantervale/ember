@@ -59,7 +59,13 @@ import "C"
 func watchOpened() { C.emberWatchOpened() }
 
 //export emberOpenedFile
-func emberOpenedFile(path *C.char) { systemOpens.file(C.GoString(path)) }
+func emberOpenedFile(path *C.char) {
+	systemOpens.file(C.GoString(path))
+	wakeLoop()
+}
 
 //export emberOpenedLink
-func emberOpenedLink(url *C.char) { systemOpens.link(C.GoString(url)) }
+func emberOpenedLink(url *C.char) {
+	systemOpens.link(C.GoString(url))
+	wakeLoop()
+}

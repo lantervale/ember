@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lantervale/ember/clock"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
@@ -38,7 +39,8 @@ type Costs struct {
 // Run is one run of a frame's work: Kind is style, layout, paint or
 // decode, Name what it worked on when it says (a decoded picture's
 // address), ID its number in the frame, from 1, and Parent the ID of the
-// run it ran within, 0 for none.
+// run it ran within, 0 for none. Began is a time of the clock package's:
+// place it among times read from there.
 type Run struct {
 	ID, Parent int
 	Kind, Name string
@@ -71,7 +73,7 @@ func (d *Document) begin(kind, name string) int {
 	if len(c.open) > 0 {
 		parent = c.open[len(c.open)-1]
 	}
-	c.now.Runs = append(c.now.Runs, Run{ID: id, Parent: parent, Kind: kind, Name: name, Began: time.Now()})
+	c.now.Runs = append(c.now.Runs, Run{ID: id, Parent: parent, Kind: kind, Name: name, Began: clock.Now()})
 	c.open = append(c.open, id)
 	return id
 }
@@ -80,7 +82,7 @@ func (d *Document) begin(kind, name string) int {
 func (d *Document) end(id int) time.Duration {
 	c := &d.costs
 	s := &c.now.Runs[id-1]
-	s.Took = time.Since(s.Began)
+	s.Took = clock.Since(s.Began)
 	c.open = c.open[:len(c.open)-1]
 	return s.Took
 }

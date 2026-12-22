@@ -217,3 +217,15 @@ func TestZoomedPagesLookLikeChrome(t *testing.T) {
 		})
 	}
 }
+
+// TestClassicBarsLookLikeChromes holds boxes whose bars have no
+// scrollbar-color to Chrome's own classic bars, light and dark (ember#812),
+// and to the parts a page of them asks every Chrome to draw alike.
+func TestClassicBarsLookLikeChromes(t *testing.T) {
+	t.Run("own", func(t *testing.T) {
+		chrome.WithinClassicBars(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
+	})
+	t.Run("parts", func(t *testing.T) {
+		chrome.Within(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
+	})
+}
