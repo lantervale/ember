@@ -77,12 +77,13 @@ var all = part{0, -1} //nolint:gochecknoglobals // a constant of a struct type
 
 func (p part) has(i int) bool { return p.to < 0 || i >= p.from && i < p.to }
 
-// in is p in the text from byte at of the one it is a part of.
+// in is p in the text from byte at of the one it is a part of, empty
+// where it ends before.
 func (p part) in(at int) part {
 	if p.to < 0 {
 		return p
 	}
-	return part{p.from - at, p.to - at}
+	return part{max(p.from-at, 0), max(p.to-at, 0)}
 }
 
 // covers reports whether every glyph of run, clustered by bytes, is p's.
@@ -101,15 +102,15 @@ func (s *Set) shaped(c *Face, script shape.Tag, features string, run []shape.Gly
 		return s.unshaped(c, run, at, own)
 	}
 	r := s.shapedRun(p, run, ctx)
-	if own.covers(run) {
+	if s.tallies == nil && own.covers(run) {
 		s.counted += len(r.advances)
 		return float32(r.width)
 	}
 	var w float32
 	for k, a := range r.advances {
-		if own.has(int(run[r.starts[k]].Cluster)) {
+		if at := int(run[r.starts[k]].Cluster); own.has(at) {
 			w += float32(a)
-			s.counted++
+			s.tally(at, float32(a))
 		}
 	}
 	return w
@@ -122,8 +123,9 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 		var w float32
 		for _, g := range run {
 			if own.has(int(g.Cluster)) {
-				w += c.web.vf.Advance(g.ID, at)
-				s.counted++
+				a := c.web.vf.Advance(g.ID, at)
+				w += a
+				s.tally(int(g.Cluster), a)
 			}
 		}
 		return w
@@ -134,10 +136,12 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 		if !own.has(int(g.Cluster)) {
 			continue
 		}
-		s.counted++
-		if a, err := c.font.GlyphAdvance(&s.buf, sfnt.GlyphIndex(g.ID), ppem, font.HintingNone); err == nil {
-			w += a
+		a, err := c.font.GlyphAdvance(&s.buf, sfnt.GlyphIndex(g.ID), ppem, font.HintingNone)
+		if err != nil {
+			a = 0
 		}
+		w += a
+		s.tally(int(g.Cluster), float32(a>>6))
 	}
 	return float32(w >> 6)
 }
@@ -221,7 +225,8 @@ func (s *Set) Carets(f style.Font, text, lead, trail, before, after string) ([]f
 	xs, starts := make([]float32, 0, n), make([]bool, n)
 	// held are where the grapheme clusters drawn by the glyphs of the
 	// last cluster to start one begin in xs, shared those glyphs' advance.
-	var x, shared float32
+	var x float64
+	var shared float32
 	var held []int
 	share := func() {
 		for k, i := range held {
@@ -233,28 +238,57 @@ func (s *Set) Carets(f style.Font, text, lead, trail, before, after string) ([]f
 				xs[j] += shared * float32(k) / float32(len(held))
 			}
 		}
-		x += shared
+		x += float64(shared)
 		held, shared = held[:0], 0
 	}
-	rest, state := text, -1
-	var g string
-	for at := 0; len(rest) > 0; at += len(g) {
-		g, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
-		s.counted = 0
-		w := s.AdvanceAmid(f, g, lead+text[:at], text[at+len(g):]+trail, before, after)
-		if s.counted > 0 {
+	s.eachAdvance(f, text, lead, trail, before, after, func(g string, w float32, glyphs int) {
+		if glyphs > 0 {
 			share()
 			starts[len(xs)] = true
 		}
 		shared += w
 		held = append(held, len(xs))
 		for range g {
-			xs = append(xs, x)
+			xs = append(xs, float32(x))
 		}
-	}
+	})
 	share()
 	starts[len(xs)] = true
-	return append(xs, x), starts
+	return append(xs, float32(x)), starts
+}
+
+// eachAdvance calls do with each grapheme cluster of text, its advance as
+// AdvanceAmid has it and how many glyphs start in it, text shaped once
+// whatever its length. Only capitals made of a scaled face, shaped apart
+// from the text beside them, are measured cluster by cluster.
+func (s *Set) eachAdvance(f style.Font, text, lead, trail, before, after string,
+	do func(cluster string, width float32, glyphs int)) {
+	whole := lead + text + trail
+	var t *tallies
+	if s.Caps(f, whole).SmallCaps(text) == nil {
+		t = newTallies(text, len(lead), len(whole))
+		if !shape.JoinsAcross(before, after) {
+			before, after = "", ""
+		}
+		s.tallies = t
+		s.measureIn(f, whole, before, after, part{len(lead), len(lead) + len(text)})
+		s.tallies = nil
+	}
+
+	rest, state := text, -1
+	var g string
+	for i, at := 0, 0; rest != ""; i++ {
+		g, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		end := at + len(g)
+		if t != nil {
+			do(g, t.widths[i], t.glyphs[i])
+		} else {
+			s.counted = 0
+			width := s.AdvanceAmid(f, g, lead+text[:at], text[end:]+trail, before, after)
+			do(g, width, s.counted)
+		}
+		at = end
+	}
 }
 
 // SpaceTies reports whether f's face shapes a space with the words on
