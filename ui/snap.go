@@ -592,8 +592,9 @@ func (d *Document) noteScrolled(s *scrollerState, from, to geom.Vec2) {
 
 // stepScrolls moves the glides on to the Document's clock and snaps the
 // trackpad gestures that have ended, reporting whether a glide still
-// runs.
+// runs. It lets go of the scrollers that left the Document.
 func (d *Document) stepScrolls() bool {
+	d.forgetMoved()
 	if d.tree == nil {
 		return false
 	}
