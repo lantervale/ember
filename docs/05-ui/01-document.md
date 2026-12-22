@@ -93,6 +93,7 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - A trackpad's two fingers and a smooth wheel's turns always move at once, by their points. They are told on macOS by AppKit, on Windows by a turn of part of a notch, on Wayland by one off the compositor's notches, and on the web by pixels that aren't whole notches. X11's wheel is always notches.
 - `doc.SetInstantScrolls(on)` changes it while the Document shows. The Document in the window rules those in its iframes.
 - `scroll-behavior: smooth` still glides the program's own scrolls.
+- `doc.Scrolled()` lists the elements whose content was scrolled so far, whatever scrolled it, and `doc.ScrollUnderWay(n)` tells whether a scroll of one is not over: it glides, or a gesture or a press on its scrollbar holds it. A program that follows every scroll reads `doc.Scroll(n)` of these alone.
 
 ### Render scale
 
