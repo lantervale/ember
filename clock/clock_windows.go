@@ -9,8 +9,8 @@ import (
 //nolint:gochecknoglobals // the system's counter, and where this clock started on it
 var (
 	kernel32         = syscall.NewLazyDLL("kernel32.dll")
-	queryCounter     = kernel32.NewProc("QueryPerformanceCounter")
-	queryFrequency   = kernel32.NewProc("QueryPerformanceFrequency")
+	queryCounter     = kernel32.NewProc("QueryPerformanceCounter").Addr()
+	queryFrequency   = kernel32.NewProc("QueryPerformanceFrequency").Addr()
 	counterFrequency = read(queryFrequency)
 	startCount       = read(queryCounter)
 	startTime        = time.Now()
@@ -24,10 +24,12 @@ func now() time.Time {
 	return startTime.Add(elapsed(ticks, counterFrequency))
 }
 
-// read is the value proc writes. Neither call fails since Windows XP.
-func read(proc *syscall.LazyProc) int64 {
+// read is the value the system's call at address writes. Neither call
+// fails since Windows XP. It goes through SyscallN, as LazyProc.Call puts
+// the value and its arguments on the heap.
+func read(address uintptr) int64 {
 	var value int64
-	_, _, _ = proc.Call(uintptr(unsafe.Pointer(&value)))
+	_, _, _ = syscall.SyscallN(address, uintptr(unsafe.Pointer(&value)))
 
 	return value
 }
