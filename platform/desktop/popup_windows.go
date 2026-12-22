@@ -50,8 +50,9 @@ var (
 type point struct{ x, y int32 }
 
 // popUp shows entries as a Win32 menu at at in the window and gives the
-// tag of the item chosen, -1 for none. Icons are not shown on Windows yet.
-func (n *native) popUp(entries []popEntry, at geom.Vec2) int {
+// tag of the item chosen, -1 for none. Icons are not shown on Windows yet,
+// and Windows has no items of its own on text.
+func (n *native) popUp(entries []popEntry, at geom.Vec2, _ string) int {
 	menu := buildPopUp(entries)
 	defer destroyMenu.Call(menu) //nolint:errcheck // nothing to do if it fails
 

@@ -103,7 +103,7 @@ func (d *driver) showPopUps() {
 		n.popUps = nil
 		for _, p := range asked {
 			entries, tagged := popEntries(p.Items())
-			tag := n.popUp(entries, p.At())
+			tag := n.popUp(entries, p.At(), p.SelectedText())
 			p.Close(chosenOf(tag, tagged))
 			settleAfterPopUp(n.window.Input(), heldNow, buttonDownNow)
 		}

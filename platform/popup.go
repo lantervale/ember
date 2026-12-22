@@ -13,6 +13,7 @@ type PopUp struct {
 	window *Window
 	items  []*menu.Item
 	at     geom.Vec2
+	text   string
 	closed bool
 	chosen *menu.Item
 }
@@ -25,6 +26,21 @@ func (p *PopUp) Items() []*menu.Item { return p.items }
 
 // At is where the menu's top-left corner shows, in the window's points.
 func (p *PopUp) At() geom.Vec2 { return p.at }
+
+// SelectedText is the text the menu opens over, "" for none.
+func (p *PopUp) SelectedText() string { return p.text }
+
+// PopUpOption sets how a menu pops up.
+type PopUpOption func(*PopUp)
+
+// SelectedText says the menu opens over text the user selected, and has
+// the system add its own items on it: on macOS Look Up and Translate
+// before the program's items, Share and the user's Services after. The
+// system carries them out: one chosen closes the menu with no item of the
+// program's. Elsewhere, and over spaces alone, it adds nothing.
+func SelectedText(text string) PopUpOption {
+	return func(p *PopUp) { p.text = text }
+}
 
 // Close closes the menu with chosen, nil when the user dismissed it: the
 // backend does, or a test in the user's place. Only the first close
@@ -53,7 +69,8 @@ type MenuPopper interface {
 
 // PopUpMenuClosed is emitted, as a frame begins, for a menu popped up over
 // Window that closed since the last frame: Item is the one chosen, whose
-// action has run, nil when the user dismissed the menu.
+// action has run, nil when the user dismissed the menu or chose one of the
+// system's own items (SelectedText).
 type PopUpMenuClosed struct {
 	Window *Window
 	Item   *menu.Item
@@ -65,7 +82,7 @@ type PopUpMenuClosed struct {
 // frame and the next, and a PopUpMenuClosed says how it closed; on Linux,
 // the web, in a hidden run, a capture or a test it is false, and the
 // program draws its own.
-func (w *Window) PopUpMenu(items []*menu.Item, at geom.Vec2) bool {
+func (w *Window) PopUpMenu(items []*menu.Item, at geom.Vec2, opts ...PopUpOption) bool {
 	if w.backend == nil {
 		return false
 	}
@@ -77,6 +94,9 @@ func (w *Window) PopUpMenu(items []*menu.Item, at geom.Vec2) bool {
 		window: w,
 		items:  items,
 		at:     at,
+	}
+	for _, o := range opts {
+		o(p)
 	}
 	if !popper.PopUpMenu(p) {
 		return false
