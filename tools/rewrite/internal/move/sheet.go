@@ -1,34 +1,22 @@
 package move
 
 import (
-	"bytes"
 	"fmt"
 	"go/ast"
-	"go/format"
 	"go/token"
 	"go/types"
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 )
 
-// sheet is one file being rewritten. Only the bytes that change are
-// touched, so the file keeps the layout its author gave it.
+// sheet is one Go file being rewritten.
 type sheet struct {
 	*run
-	tokens *token.File
-	all    map[string]*listed
-	pkg    *checked
-	file   *ast.File
-	source []byte
-	edits  []edit
-}
-
-// edit replaces the bytes from start to end.
-type edit struct {
-	start, end int
-	text       string
+	text
+	all  map[string]*listed
+	pkg  *checked
+	file *ast.File
 }
 
 // reference is a use of a moved name through its import: ui.Div.
@@ -53,12 +41,12 @@ func (s *sheet) rewrite() error {
 	}
 	s.reimport(specs, kept, added, names)
 
-	text, err := s.apply()
+	source, err := s.apply()
 	if err != nil {
 		return err
 	}
 	name := s.tokens.Name()
-	s.written[name] = text
+	s.written[name] = source
 	change := Change{File: s.local(name), References: len(refs)}
 	s.report.Changed = append(s.report.Changed, change)
 
@@ -118,7 +106,7 @@ func (s *sheet) moved(id *ast.Ident) (symbol, bool) {
 	}
 	if s.under(to.path) {
 		why := fmt.Sprintf("%[1]s imports this package, so it cannot import %[1]s", short(to.path))
-		s.leave(s.tokens.Position(id.Pos()), id.Name, why)
+		s.leaveAt(id, why)
 		return symbol{}, false
 	}
 
@@ -136,11 +124,28 @@ func (s *sheet) under(path string) bool {
 // leaveBare reports a use without its package's name before it.
 func (s *sheet) leaveBare(id *ast.Ident, to symbol) {
 	from := s.pkg.info.Uses[id].Pkg()
-	why := from.Name() + " is imported with a dot"
 	if from.Path() == s.pkg.path() {
-		why = "used inside its own package, which would have to import " + short(to.path)
+		s.leaveAt(id, "used inside its own package, which would have to import "+short(to.path))
+		return
 	}
-	s.leave(s.tokens.Position(id.Pos()), id.Name, why)
+	s.leaveAt(id, from.Name()+" is imported with a dot")
+}
+
+// leaveAt reports the use id. A package goes on using its own names until
+// they are gone from it, so there it is expected.
+func (s *sheet) leaveAt(id *ast.Ident, why string) {
+	left := s.at(id.Pos())
+	left.Name = id.Name
+	left.Why = why
+	left.Expected = s.pkg.info.Uses[id].Pkg().Path() == s.pkg.path()
+	s.report.Left = append(s.report.Left, left)
+}
+
+// at is the place of pos in the module.
+func (s *sheet) at(pos token.Pos) Left {
+	at := s.tokens.Position(pos)
+
+	return Left{File: s.local(at.Filename), Line: at.Line, Column: at.Column}
 }
 
 // spec is an import of the file.
@@ -268,46 +273,4 @@ func (s *sheet) seen(name string, pos token.Pos) types.Object {
 	_, obj := scope.LookupParent(name, pos)
 
 	return obj
-}
-
-func (s *sheet) replace(n ast.Node, text string) {
-	e := edit{
-		start: s.tokens.Offset(n.Pos()),
-		end:   s.tokens.Offset(n.End()),
-		text:  text,
-	}
-	s.edits = append(s.edits, e)
-}
-
-// apply gives the file with its edits made. A file gofmt had nothing to
-// say about still has nothing said about it: names of another length move
-// the comments they are lined up with.
-func (s *sheet) apply() ([]byte, error) {
-	slices.SortStableFunc(s.edits, func(a, b edit) int { return a.start - b.start })
-	var out bytes.Buffer
-	at := 0
-	for _, e := range s.edits {
-		out.Write(s.source[at:e.start])
-		out.WriteString(e.text)
-		at = e.end
-	}
-	out.Write(s.source[at:])
-
-	formatted, err := format.Source(s.source)
-	if err != nil || !bytes.Equal(formatted, s.source) {
-		return out.Bytes(), nil //nolint:nilerr // the source type-checked: it is only laid out its own way
-	}
-
-	return format.Source(out.Bytes())
-}
-
-// alike is how many folders two import paths start with in common.
-func alike(a, b string) int {
-	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
-	n := 0
-	for n < len(as) && n < len(bs) && as[n] == bs[n] {
-		n++
-	}
-
-	return n
 }

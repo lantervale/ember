@@ -3,7 +3,6 @@ package move
 import (
 	"errors"
 	"fmt"
-	"go/token"
 	"maps"
 	"os"
 	"path/filepath"
@@ -11,8 +10,8 @@ import (
 	"strings"
 )
 
-// Run applies rules to the module in dir, all of them at once, and says
-// what changed and what it had to leave. It writes only when write is set,
+// Run applies rules to the module in dir, its Go files and the Go code of
+// its pages, all the rules at once, and says what changed and what it had to leave. It writes only when write is set,
 // and then only once every file is ready: an error leaves the module as it
 // was.
 func Run(dir string, rules []Rule, write bool) (Report, error) {
@@ -51,6 +50,9 @@ func Run(dir string, rules []Rule, write bool) (Report, error) {
 	if len(r.waiting) > 0 {
 		unread := slices.Sorted(maps.Keys(r.waiting))
 		return Report{}, fmt.Errorf("no package holds %s", strings.Join(unread, ", "))
+	}
+	if err = r.pages(rules); err != nil {
+		return Report{}, err
 	}
 	if write {
 		if err = r.write(); err != nil {
@@ -120,12 +122,14 @@ func (r *run) rewrite(check *checker, pkg *checked) error {
 			return err
 		}
 		s := &sheet{
-			run:    r,
-			tokens: check.files.File(file.FileStart),
-			all:    check.all,
-			pkg:    pkg,
-			file:   file,
-			source: source,
+			run: r,
+			text: text{
+				tokens: check.files.File(file.FileStart),
+				source: source,
+			},
+			all:  check.all,
+			pkg:  pkg,
+			file: file,
 		}
 		if err = s.rewrite(); err != nil {
 			return fmt.Errorf("%s: %w", name, err)
@@ -143,17 +147,6 @@ func (r *run) local(name string) string {
 	}
 
 	return filepath.ToSlash(path)
-}
-
-func (r *run) leave(at token.Position, name, why string) {
-	left := Left{
-		File:   r.local(at.Filename),
-		Line:   at.Line,
-		Column: at.Column,
-		Name:   name,
-		Why:    why,
-	}
-	r.report.Left = append(r.report.Left, left)
 }
 
 func (r *run) write() error {

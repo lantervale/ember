@@ -15,7 +15,7 @@ go run ./tools/rewrite -rule text,elements ../lantervale ../light   # the game a
 go run ./tools/rewrite -w -rule elements .              # writes
 ```
 
-It prints each file with how many references moved in it, then what it left, then a total. It exits with 0 when nothing is left, 1 when something is, and 2 when it could not run; then it has written nothing.
+It prints each file with how many references moved in it, then what it left, then a total. It exits with 0 when all is done, 1 when something is left to do by hand, and 2 when it could not run; then it has written nothing.
 
 The game and light need the version of ember that has the names' new home, through their pin or the workspace's `go.work`.
 
@@ -24,11 +24,11 @@ The game and light need the version of ember that has the names' new home, throu
 | Rule | What it does |
 |---|---|
 | `text` | What takes CSS text leaves `ui` for `css`: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. |
-| `elements` | The 92 element constructors leave `ui` for `html`: `ui.Div` is `html.Div`. |
+| `elements` | The 96 constructors named after a tag leave `ui` for `html`: `ui.Div` is `html.Div`, `ui.Canvas` is `html.Canvas`. `ui.Element` stays. |
 
 Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. The names are those of decision 0299.
 
-Still to come: import paths (`ui/css` to `css`, `ui/kit` to `kit`, `ui/internal/style` to `ui/internal/computed`), methods that become functions (`node.SetStyle`), and the Go code in Markdown.
+Still to come: import paths (`ui/css` to `css`, `ui/kit` to `kit`, `ui/internal/style` to `ui/internal/computed`), and methods that become functions (`node.SetStyle`).
 
 ## What it can be trusted with
 
@@ -39,11 +39,20 @@ Still to come: import paths (`ui/css` to `css`, `ui/kit` to `kit`, `ui/internal/
 - **Running it again changes nothing.**
 - **It refuses rather than guesses**: a file to rewrite that does not type-check, or, with `-w`, a new home that does not have the names yet.
 
+## In Markdown
+
+A rule also rewrites the Go code in a module's pages: blocks marked `go`, and code between backquotes. Such code is seldom whole, so it is read without types: `ui.Div` is ember's `ui` unless the code gives `ui` another meaning. A block with imports gets its imports changed too.
+
+Decision records are not touched: each says what was decided with the names of its day.
+
 ## What it leaves
 
 A reference it cannot rewrite is listed with its place and the reason:
 
-- a package the new home imports cannot import it back. `ui`'s own files and its internal tests are the case: `html` and `css` import `ui`;
-- a name used through a dot import.
+- a package the new home imports cannot import it back;
+- a name used through a dot import;
+- in a page, code where `ui`, or the name of the new home, is also a variable, and blocks that are not Go.
+
+`ui`'s own files and internal tests are listed apart, as `stays`, and do not make the run fail: `html` and `css` import `ui`, so it uses its own names until the last pull request moves the code itself.
 
 It does not touch comments, nor lines that become longer than the linter's 120 characters.
