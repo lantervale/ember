@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/media"
 )
 
 const (
@@ -15,34 +16,6 @@ const (
 	kwBlock       = "block"
 	kwInline      = "inline"
 )
-
-// Sides are the physical sides of a box, a bit each.
-type Sides uint8
-
-const (
-	SideTop Sides = 1 << iota
-	SideRight
-	SideBottom
-	SideLeft
-)
-
-// SnapAxes are the axes a snap area is snapped to.
-type SnapAxes uint8
-
-const (
-	SnappedX SnapAxes = 1 << iota
-	SnappedY
-)
-
-// ScrollState is what a scroll-state() query asks of a container, as the
-// last layout or scroll left it: the sides it is stuck to as a sticky
-// box; those toward which it can scroll, and those its last relative
-// scroll went toward on each axis, as a scroll container; the axes its
-// snap container is snapped to it on, as a snap area.
-type ScrollState struct {
-	Stuck, Scrollable, Scrolled Sides
-	Snapped                     SnapAxes
-}
 
 // scrollStateFeatures are the words each scroll-state() feature takes.
 //
@@ -109,7 +82,7 @@ func (c *mediaCond) scrollEval(s *subject) tri {
 	if s.scroll == nil {
 		return unknown
 	}
-	var on Sides
+	var on media.Sides
 	switch c.name {
 	case "stuck":
 		on = s.scroll.Stuck
@@ -130,52 +103,52 @@ func (c *mediaCond) scrollEval(s *subject) tri {
 }
 
 // snappedEval answers scroll-state(snapped) for an area snapped on axes.
-func (c *mediaCond) snappedEval(axes SnapAxes) tri {
+func (c *mediaCond) snappedEval(axes media.SnapAxes) tri {
 	switch c.word {
 	case "":
 		return triOf(axes != 0)
 	case kwNone:
 		return triOf(axes == 0)
 	case "x", kwInline:
-		return triOf(axes&SnappedX != 0)
+		return triOf(axes&media.SnappedX != 0)
 	case "y", kwBlock:
-		return triOf(axes&SnappedY != 0)
+		return triOf(axes&media.SnappedY != 0)
 	}
-	return triOf(axes == SnappedX|SnappedY)
+	return triOf(axes == media.SnappedX|media.SnappedY)
 }
 
 // sidesOf are the physical sides a scroll-state() word names on a
 // horizontal container, right to left when rtl.
-func sidesOf(word string, rtl bool) Sides {
-	start, end := SideLeft, SideRight
+func sidesOf(word string, rtl bool) media.Sides {
+	start, end := media.SideLeft, media.SideRight
 	if rtl {
 		start, end = end, start
 	}
 	switch word {
 	case kwTop, kwBlockStart:
-		return SideTop
+		return media.SideTop
 	case kwBottom, kwBlockEnd:
-		return SideBottom
+		return media.SideBottom
 	case kwLeft:
-		return SideLeft
+		return media.SideLeft
 	case kwRight:
-		return SideRight
+		return media.SideRight
 	case kwInlineStart:
 		return start
 	case kwInlineEnd:
 		return end
 	case "x", kwInline:
-		return SideLeft | SideRight
+		return media.SideLeft | media.SideRight
 	case "y", kwBlock:
-		return SideTop | SideBottom
+		return media.SideTop | media.SideBottom
 	}
 	return 0
 }
 
 // scrollOf is a's scroll state as the last layout or scroll left it.
-func (m *measures) scrollOf(a *dom.Node) ScrollState {
+func (m *measures) scrollOf(a *dom.Node) media.ScrollState {
 	if m == nil {
-		return ScrollState{}
+		return media.ScrollState{}
 	}
 	return m.scroll[a]
 }
@@ -197,7 +170,7 @@ func (c *mediaCond) readsScrollState() bool {
 // container, as state reports it after a layout or a scroll, and reports
 // whether that changes the answer of some @container rule's condition:
 // the caller then styles and lays out again.
-func (t *Transitions) RequeryScroll(state func(n *dom.Node) ScrollState) bool {
+func (t *Transitions) RequeryScroll(state func(n *dom.Node) media.ScrollState) bool {
 	env := &t.env
 	changed := false
 	for n := range env.containers {
@@ -213,7 +186,7 @@ func (t *Transitions) RequeryScroll(state func(n *dom.Node) ScrollState) bool {
 		t.touch()
 		before := env.subjectOf(n)
 		if env.scroll == nil {
-			env.scroll = map[*dom.Node]ScrollState{}
+			env.scroll = map[*dom.Node]media.ScrollState{}
 		}
 		env.scroll[n] = now
 		if t.answersMoved(before, env.subjectOf(n)) {

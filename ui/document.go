@@ -21,6 +21,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
+	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -576,8 +577,8 @@ func contentBox(n *Node) (float32, float32, bool) {
 // sides a sticky box stands moved from; those a scroll container can
 // scroll toward and those it last scrolled toward; the axes a snap area
 // is snapped on.
-func (d *Document) scrollState(n *Node) css.ScrollState {
-	var s css.ScrollState
+func (d *Document) scrollState(n *Node) media.ScrollState {
+	var s media.ScrollState
 	b, placed := dom.Data(n).Placed.(*box.Box)
 	if !placed || b == nil || b.Style == nil {
 		return s
@@ -585,20 +586,20 @@ func (d *Document) scrollState(n *Node) css.ScrollState {
 	s.Snapped, s.Scrolled = d.snappedOf(n), d.scrolledOf(n)
 	const near = 0.5
 	if b.Style.Position == style.Sticky {
-		s.Stuck |= side(b.Sticky.Y > near, css.SideTop) | side(b.Sticky.Y < -near, css.SideBottom) |
-			side(b.Sticky.X > near, css.SideLeft) | side(b.Sticky.X < -near, css.SideRight)
+		s.Stuck |= side(b.Sticky.Y > near, media.SideTop) | side(b.Sticky.Y < -near, media.SideBottom) |
+			side(b.Sticky.X > near, media.SideLeft) | side(b.Sticky.X < -near, media.SideRight)
 	}
 	scrolls := func(o style.Overflow) bool { return o != style.Visible && o != style.Clip }
 	if scrolls(b.Style.Overflow.Width) || scrolls(b.Style.Overflow.Height) {
 		client := b.Size.Sub(geom.V2(b.Border.Horizontal(), b.Border.Vertical())).Sub(b.Scrollbar)
 		from, to := b.ScrollStart, b.ScrollStart.Add(b.Content.Sub(client))
-		s.Scrollable |= side(b.Scroll.Y > from.Y+near, css.SideTop) | side(b.Scroll.Y < to.Y-near, css.SideBottom) |
-			side(b.Scroll.X > from.X+near, css.SideLeft) | side(b.Scroll.X < to.X-near, css.SideRight)
+		s.Scrollable |= side(b.Scroll.Y > from.Y+near, media.SideTop) | side(b.Scroll.Y < to.Y-near, media.SideBottom) |
+			side(b.Scroll.X > from.X+near, media.SideLeft) | side(b.Scroll.X < to.X-near, media.SideRight)
 	}
 	return s
 }
 
-func side(on bool, s css.Sides) css.Sides {
+func side(on bool, s media.Sides) media.Sides {
 	if on {
 		return s
 	}
