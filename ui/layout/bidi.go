@@ -278,17 +278,16 @@ func (c *inlineContent) nextLevel(i int) (bidi.Level, bool) {
 // place of each in pieces: its spaces at its end at the paragraph's level (L1), then
 // reordered by level (L2). Without reordering, pieces themselves.
 func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
-	if !c.reorders || !anyOdd(pieces) {
+	if !c.reorders {
+		return pieces, nil
+	}
+	hanging := c.hangingFrom(pieces)
+	if !c.anyOdd(pieces, hanging) {
 		return pieces, nil
 	}
 	levels := make([]bidi.Level, len(pieces))
-	for i, p := range pieces {
-		levels[i] = p.level
-	}
-	for i := len(pieces) - 1; i >= 0 && trailing(pieces[i].kind); i-- {
-		if k := pieces[i].kind; k != edge && k != anchor {
-			levels[i] = c.base
-		}
+	for i := range pieces {
+		levels[i] = c.levelOn(pieces, i, hanging)
 	}
 	order := bidi.Reorder(levels)
 	if inOrder(order) {
@@ -301,11 +300,39 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	return out, order
 }
 
-// anyOdd reports whether a piece stands at an odd level, the only ones the reordering
+// hangingFrom is where the pieces after a line's last content start: its trailing
+// spaces, with the edges, anchors and breaks among them.
+func (c *inlineContent) hangingFrom(pieces []piece) int {
+	from := len(pieces)
+	for from > 0 && trailing(pieces[from-1].kind) {
+		from--
+	}
+
+	return from
+}
+
+// levelOn is the level piece i of a line's pieces is shown at: its own, but for a space
+// kept after the line's last content (from hanging on), at the paragraph's (L1). A
+// collapsible space dropped there, a break of no width, keeps its own: it takes no room,
+// and the edge of a span after it stays by the span's content, as Chrome has it.
+func (c *inlineContent) levelOn(pieces []piece, i, hanging int) bidi.Level {
+	if i < hanging {
+		return pieces[i].level
+	}
+	switch pieces[i].kind {
+	case gap, emergency:
+		return c.base
+	case word, atomic, newline, marker, tab, softHyphen, breakHere, anchor, edge:
+	}
+
+	return pieces[i].level
+}
+
+// anyOdd reports whether a piece is shown at an odd level, the only ones the reordering
 // moves: a line of even levels alone is shown in its own order.
-func anyOdd(pieces []piece) bool {
+func (c *inlineContent) anyOdd(pieces []piece, hanging int) bool {
 	for i := range pieces {
-		if pieces[i].level%2 == 1 {
+		if c.levelOn(pieces, i, hanging)%2 == 1 {
 			return true
 		}
 	}

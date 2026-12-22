@@ -1,6 +1,7 @@
 package layout_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/lantervale/ember/geom"
@@ -36,6 +37,32 @@ func BenchmarkAWidthResizeOfProse(b *testing.B) {
 		d.Body().Append(ui.P(ui.Text(words+" "),
 			ui.Span(ui.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
 	}
+	widths := []float32{800, 700}
+	d.Layout(geom.V2(widths[0], 600))
+	fs := fonts.Of(d)
+	var kept layout.Retained
+	layout.Layout(d.HTML(), geom.V2(widths[0], 600), fs, layout.Retain(&kept))
+	b.ReportAllocs()
+	i := 0
+	for b.Loop() {
+		i++
+		layout.Layout(d.HTML(), geom.V2(widths[i%2], 600), fs, layout.Retain(&kept))
+	}
+}
+
+// BenchmarkAPreOfManySpannedLinesResized lays a preformatted text of six thousand lines,
+// two spans on each, out again at another width, as a source listing in a window dragged.
+func BenchmarkAPreOfManySpannedLinesResized(b *testing.B) {
+	d := ui.NewDocument()
+	var lines []ui.Arg
+	for i := range 6000 {
+		lines = append(lines,
+			ui.Span(ui.Style("color: #246"), ui.Text("func line"+strconv.Itoa(i)+"() {")),
+			ui.Text("  "),
+			ui.Span(ui.Style("font-weight: bold"), ui.Text("return "+strconv.Itoa(i*7))),
+			ui.Text("\n"))
+	}
+	d.Body().Append(ui.Pre(lines...))
 	widths := []float32{800, 700}
 	d.Layout(geom.V2(widths[0], 600))
 	fs := fonts.Of(d)
