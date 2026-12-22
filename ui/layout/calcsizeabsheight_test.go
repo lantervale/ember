@@ -11,7 +11,8 @@ import (
 
 func TestCalcSizeWorksOnAPositionedBoxsHeight(t *testing.T) {
 	auto := computed.Length{Kind: computed.Auto}
-	between := computed.Sides[computed.Length]{Top: computed.Px(0), Right: auto, Bottom: computed.Px(0), Left: computed.Px(0)}
+	between := computed.Sides[computed.Length]{Top: computed.Px(0), Right: auto, Bottom: computed.Px(0),
+		Left: computed.Px(0)}
 	half := el(dom.Div, func(st *computed.Computed) {
 		st.Display, st.Position, st.Inset = computed.Block, computed.Absolute, between
 		st.Size.Height = computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.5}

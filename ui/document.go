@@ -554,7 +554,8 @@ func contentBox(n *Node) (float32, float32, bool) {
 	if !placed || b == nil || b.Style == nil {
 		return 0, 0, false
 	}
-	if st := b.Style; st.Display == computed.Inline || st.Display == computed.Contents || st.Display == computed.DisplayNone ||
+	if st := b.Style; st.Display == computed.Inline || st.Display == computed.Contents ||
+		st.Display == computed.DisplayNone ||
 		st.Table || st.TablePart != computed.NoTablePart {
 		return 0, 0, false
 	}

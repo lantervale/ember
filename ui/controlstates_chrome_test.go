@@ -207,7 +207,8 @@ input { position: absolute; margin: 0; } [type=checkbox] { width: 20px; height: 
 			if c.press {
 				s.Mouse("mousePressed", c.pointer, 1)
 			}
-			near(fmt.Sprintf("%s %s: the thumb", hex, c.name), at(thumb), computed.AccentShade(a, c.thumb, computed.LightRange(a)))
+			near(fmt.Sprintf("%s %s: the thumb", hex, c.name), at(thumb), computed.AccentShade(a, c.thumb,
+				computed.LightRange(a)))
 			near(fmt.Sprintf("%s %s: the fill", hex, c.name), at(fill), computed.AccentShade(a, c.fill, computed.LightRange(a)))
 			near(fmt.Sprintf("%s %s: the box", hex, c.name), at(box), computed.AccentShade(a, c.box, computed.LightCheck(a)))
 			if c.press {

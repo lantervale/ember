@@ -27,7 +27,10 @@ func TestTheCanvasPictureIsPlacedInTheRootsBox(t *testing.T) {
 }
 
 func TestAFixedPictureUnderATransformIsPlacedInItsBox(t *testing.T) {
-	b := withImage(100, 50, func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Attachment = computed.AttachFixed })
+	b := withImage(100, 50, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+	})
 	turned := el(20, 30, 200, 100, func(s *computed.Computed) {
 		s.Transform = []computed.TransformOp{{Kind: computed.Translate}}
 	}, b)
@@ -43,7 +46,10 @@ func TestAFixedPictureUnderATransformIsPlacedInItsBox(t *testing.T) {
 }
 
 func TestAFixedPictureIsPlacedInTheWindowNotThePaintAhead(t *testing.T) {
-	b := withImage(100, 50, func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Attachment = computed.AttachFixed })
+	b := withImage(100, 50, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+	})
 	frame := Frame{Ahead: geom.V2(0, 300)}
 
 	r := newRecorder()
@@ -78,7 +84,10 @@ func TestAPaintSaysNothingOfPicturesThatScroll(t *testing.T) {
 	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, withImage(100, 50, nil))), Each(&frame), images)
 	assert.False(t, frame.Fixed, "a picture that scrolls")
 
-	fixed := withImage(100, 50, func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Attachment = computed.AttachFixed })
+	fixed := withImage(100, 50, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+	})
 	turned := el(20, 30, 200, 100, func(s *computed.Computed) {
 		s.Transform = []computed.TransformOp{{Kind: computed.Translate}}
 	}, fixed)

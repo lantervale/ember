@@ -269,7 +269,8 @@ func (t *Transitions) SetInitialFamily(family []string) {
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
 // as long as the letters' advance.
-func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o computed.TextOrientation) (start, length float32,
+func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o computed.TextOrientation) (start,
+	length float32,
 	ok bool)) {
 	t.touch()
 	t.env.ink = ink

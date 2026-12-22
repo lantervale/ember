@@ -196,7 +196,8 @@ func filterReach(filters []computed.Filter) float32 {
 			d += 3 * f.Amount
 		case computed.DropShadow:
 			d += max(abs(f.Shadow.X), abs(f.Shadow.Y)) + 1.5*f.Shadow.Blur
-		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert, computed.OpacityFilter,
+		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert,
+			computed.OpacityFilter,
 			computed.Saturate, computed.Sepia, computed.FilterURL:
 		}
 	}
@@ -216,7 +217,8 @@ func filterInk(r geom.Rect, filters []computed.Filter, size geom.Vec2) geom.Rect
 			r = union(r, s)
 		case computed.FilterURL:
 			r = union(r, geom.Rect{X: -0.1 * size.X, Y: -0.1 * size.Y, W: 1.2 * size.X, H: 1.2 * size.Y})
-		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert, computed.OpacityFilter,
+		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert,
+			computed.OpacityFilter,
 			computed.Saturate, computed.Sepia:
 		}
 	}
@@ -243,7 +245,8 @@ func (p *painter) filterEffects(
 		c, s := f.Shadow.Color, f.Shadow.Color.SRGB()
 		e.SetVec4("uShadow", geom.Vec4{X: s[0] * c.A, Y: s[1] * c.A, Z: s[2] * c.A, W: c.A})
 		return blurEffects(on, append(fx, e), f.Shadow.Blur/2*pixels)
-	case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert, computed.OpacityFilter,
+	case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert,
+		computed.OpacityFilter,
 		computed.Saturate, computed.Sepia, computed.FilterURL:
 	}
 	m := colorMatrix(f)

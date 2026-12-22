@@ -1536,7 +1536,8 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 		return m, true
 	case data.HasMarkerText:
 		return m, false
-	case m.st.ListStyle == computed.ListDisc || m.st.ListStyle == computed.ListCircle || m.st.ListStyle == computed.ListSquare:
+	case m.st.ListStyle == computed.ListDisc || m.st.ListStyle == computed.ListCircle ||
+		m.st.ListStyle == computed.ListSquare:
 		m.bullet = true
 		return m, true
 	}

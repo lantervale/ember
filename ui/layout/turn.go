@@ -76,8 +76,9 @@ func frameSide(s computed.AnchorSide, mode computed.WritingMode) computed.Anchor
 	if s == computed.AnchorWidth || s == computed.AnchorHeight {
 		return computed.AnchorWidth + computed.AnchorHeight - s
 	}
-	page := computed.Sides[computed.AnchorSide]{Top: computed.AnchorTop, Right: computed.AnchorRight, Bottom: computed.AnchorBottom,
-		Left: computed.AnchorLeft}
+	page := computed.Sides[computed.AnchorSide]{Top: computed.AnchorTop, Right: computed.AnchorRight,
+		Bottom: computed.AnchorBottom,
+		Left:   computed.AnchorLeft}
 	framed := turnSides(page, mode)
 	sides := [4]computed.AnchorSide{computed.AnchorTop, computed.AnchorRight, computed.AnchorBottom, computed.AnchorLeft}
 	for i, side := range [4]computed.AnchorSide{framed.Top, framed.Right, framed.Bottom, framed.Left} {

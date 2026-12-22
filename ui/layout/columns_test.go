@@ -438,7 +438,8 @@ func TestATablesSpacingBelowItsLastRowGivesWayAtTheColumnsEnd(t *testing.T) {
 	for range 4 {
 		rows = append(rows, el(dom.Tr, nil, el(dom.Td, block, text("H"))))
 	}
-	table := el(dom.Table, func(st *computed.Computed) { st.BorderSpacing = [2]float32{0, 4} }, el(dom.Tbody, nil, rows...))
+	table := el(dom.Table, func(st *computed.Computed) { st.BorderSpacing = [2]float32{0, 4} }, el(dom.Tbody, nil,
+		rows...))
 	m := multicol(2, nil, table)
 	tr := lay(m, 600)
 	assert.Equal(t, float32(30), tr.Of[m].Size.Y, "two rows a column")
