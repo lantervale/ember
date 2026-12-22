@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/media"
 )
 
 // Media is what @media rules are answered for: the viewport's size in
@@ -33,7 +34,7 @@ type Media struct {
 	// Font is what the font units of a media query's lengths (ex, ch,
 	// cap, ic, lh and their root ones) stand for: the initial font's, at
 	// 16 pixels; zero for CSS's fallbacks.
-	Font FontUnits
+	Font media.FontUnits
 	// Inactive is the Document's window not being the active one, which
 	// no media feature asks: ::selection:window-inactive holds then.
 	Inactive bool

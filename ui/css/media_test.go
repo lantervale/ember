@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/media"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -212,7 +213,7 @@ var mediaCases = []struct {
 }
 
 func TestAMediaQueryFollowsTheViewport(t *testing.T) {
-	font := FontUnits{Ex: 8, Ch: 10, Cap: 11, Ic: 16, Line: 20}
+	font := media.FontUnits{Ex: 8, Ch: 10, Cap: 11, Ic: 16, Line: 20}
 	for _, c := range []struct {
 		query string
 		m     Media
