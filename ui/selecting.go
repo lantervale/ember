@@ -593,7 +593,7 @@ func (d *Document) lineEdge(cur piece, end bool) Position {
 func (d *Document) revealRect(b *box.Box, r geom.Rect) {
 	for _, s := range scrollContainers(b) {
 		bars := paint.BarsOf(s, origin(s))
-		v := bars.View
+		v := portOf(s, bars)
 		off := bars.Scroll
 		off.Y += nearest(r.Y, r.H, v.Y, v.H)
 		off = bars.Clamp(off)
