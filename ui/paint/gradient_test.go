@@ -1,6 +1,7 @@
 package paint //nolint:testpackage // white-box: builds box trees by hand and reads the painter's own state
 
 import (
+	imagecolor "image/color"
 	"math"
 	"testing"
 
@@ -24,6 +25,8 @@ func stops(cs ...any) []style.Stop {
 	}
 	return out
 }
+
+func color8(r, g, b uint8) imagecolor.RGBA { return imagecolor.RGBA{R: r, G: g, B: b, A: 255} }
 
 func pct(v float32) style.Length { return style.Length{Kind: style.Fixed, Percent: v, IsPercent: true} }
 func pxl(v float32) style.Length { return style.Length{Kind: style.Fixed, Px: v} }
@@ -76,6 +79,21 @@ func TestARampTurnsAtAHardStopWithinOneTexel(t *testing.T) {
 	assert.Equal(t, uint32(0xffff), b, "blue up to the stop")
 	r, _, _, _ := img.At(51, 0).RGBA()
 	assert.Equal(t, uint32(0xffff), r, "red past it")
+	assert.Equal(t, imagecolor.RGBA{A: 0xff}, img.At(50, 1), "the stop marked at the texel it stands on")
+	assert.Equal(t, imagecolor.RGBA{}, img.At(49, 1), "and nowhere else")
+
+	g = &style.Gradient{Stops: stops(blue, pxl(20.5), red, pxl(20.5))}
+	img = drawRamp(placedStops(g, 100), 100, 101).Image
+	assert.Equal(t, imagecolor.RGBA{R: 0x80, A: 0xff}, img.At(20, 1), "half way to the next texel")
+	assert.Equal(t, color8(0, 0, 255), img.At(20, 0))
+	assert.Equal(t, color8(255, 0, 0), img.At(21, 0))
+
+	g = &style.Gradient{Stops: stops(blue, pct(20), red, pct(40), red, pct(40), blue, pct(100), red, pct(100))}
+	img = drawRamp(placedStops(g, 100), 100, 101).Image
+	for x := range 101 {
+		_, _, _, marked := img.At(x, 1).RGBA()
+		assert.Zero(t, marked, "no turn at %d: smooth, one colour twice, or at the end", x)
+	}
 
 	gone := color.Color{R: 1, A: 0}
 	g = &style.Gradient{Stops: stops(red, gone)}

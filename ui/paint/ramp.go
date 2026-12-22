@@ -3,6 +3,7 @@ package paint
 import (
 	"encoding/binary"
 	"image"
+	"image/color"
 	"math"
 	"sync"
 
@@ -11,19 +12,20 @@ import (
 	"github.com/lantervale/ember/ui/internal/style"
 )
 
-// A gradient is drawn as one quad reading a ramp: a picture one texel
-// high of the gradient's colours from the start of its line to its end
-// (decision 0291), blended between stops in encoded sRGB, premultiplied,
+// A gradient is drawn as one quad reading a ramp: a picture whose first
+// row is the gradient's colours from the start of its line to its end
+// (decision 0298), blended between stops in encoded sRGB, premultiplied,
 // as Chrome blends them, and filtered as stored (twod.Encoded), so the
 // GPU blends two texels the same way. The ramp is rampTexelsPerPixel
-// texels a device pixel of the line, so a hard stop turns within half a
-// pixel, the nearest to Chrome's edge, drawn at each pixel's centre, of
-// the ramps measured (decision 0291); ramps are shared by their stops,
-// their placing and their width.
+// texels a device pixel of the line, the nearest to Chrome of those
+// measured (decision 0298). Its second row says where a hard stop stands
+// between a texel and the next, which the GPU turns at and never blends
+// across, so a pixel takes the colour its centre lies on, as Chrome's.
+// Ramps are shared by their stops, their placing and their width.
 
 // rampTexelsPerPixel is how many texels a ramp holds a device pixel of
 // its line, and maxRampWidth bounds its texels: a longer line reads a
-// texel more than half a pixel long, a hard stop softening with it.
+// texel more than half a pixel long.
 const (
 	rampTexelsPerPixel = 2
 	maxRampWidth       = 8192
@@ -165,19 +167,46 @@ func (c *rampCache) ramp(stops []placed, length float32, width int) *twod.Textur
 	return tex
 }
 
-// drawRamp is the ramp's picture: texel i the colour at i/(width-1) of
-// its length, the first texel its start, the last its end.
+// drawRamp is the ramp's picture: texel i of its first row the colour at
+// i/(width-1) of its length, the first texel its start, the last its end,
+// and its second row the hard stops (markHardStops).
 func drawRamp(stops []placed, length float32, width int) *twod.Texture {
-	img := image.NewRGBA(image.Rect(0, 0, width, 1))
+	onTexels := make([]placed, len(stops))
+	for i, s := range stops {
+		at := s.at / length * float32(width-1)
+		onTexels[i] = placed{at: at, rgba: s.rgba}
+	}
+
+	img := image.NewRGBA(image.Rect(0, 0, width, 2))
 	for i := range width {
-		u := length * float32(i) / float32(width-1)
-		c := colourAt(stops, u)
+		c := colourAt(onTexels, float32(i))
 		for k, v := range c {
 			img.Pix[i*4+k] = uint8(math.Round(float64(min(max(v, 0), 1)) * 255))
 		}
 	}
+	markHardStops(img, onTexels)
 
 	return twod.NewTexture(img, twod.Encoded())
+}
+
+// markHardStops writes where the colour of stops, placed in texels, turns
+// at once: in the second row of img, the texel before a hard stop is
+// opaque, its red and green the high and the low byte of how far the stop
+// is toward the next one. Of two between the same texels, less than half
+// a pixel apart, the last counts.
+func markHardStops(img *image.RGBA, stops []placed) {
+	last := img.Rect.Dx() - 1
+	for i := 1; i < len(stops); i++ {
+		a, b := stops[i-1], stops[i]
+		if b.at > a.at || a.rgba == b.rgba || b.at < 0 || b.at >= float32(last) {
+			continue
+		}
+
+		texel := int(b.at)
+		past := uint16(math.Round(float64(b.at-float32(texel)) * math.MaxUint16))
+		mark := color.RGBA{R: uint8(past >> 8), G: uint8(past & 0xff), A: 0xff}
+		img.SetRGBA(texel, 1, mark)
+	}
 }
 
 // rampOf is g's ramp, its stops placed on a line of line, the ramp

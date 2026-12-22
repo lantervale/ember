@@ -78,3 +78,37 @@ func TestAGradientQuadIsShadedFromItsRampAlongItsLine(t *testing.T) {
 	redNear(t, img, 100, 95, 128, "half a turn")
 	redNear(t, img, 50, 50, 191, "three quarters")
 }
+
+// A pixel at a hard stop takes the colour of the side its centre lies on,
+// none between the two, as Chrome draws it.
+func TestAHardStopTurnsAtThePixelCentresItPasses(t *testing.T) {
+	for _, stop := range []struct {
+		at  string
+		red int
+	}{
+		{"50px", 50},
+		{"50.3px", 50},
+		{"50.6px", 51},
+		{"50.95px", 51},
+	} {
+		img := gradientPage(t, "linear-gradient(to right, #00f "+stop.at+", #f00 "+stop.at+")")
+		for x := 48; x < 54; x++ {
+			want := uint8(0)
+			if x >= stop.red {
+				want = 255
+			}
+			if got := img.RGBAAt(x, 50).R; got != want {
+				t.Errorf("a stop at %s: red %d at %d, %d wanted", stop.at, got, x, want)
+			}
+		}
+	}
+
+	img := gradientPage(t, "radial-gradient(circle at 100px 50px, #f00 30px, #00f 30px)")
+	for y := range 100 {
+		for x := range 200 {
+			if c := img.RGBAAt(x, y); c.R != 0 && c.R != 255 {
+				t.Fatalf("a disc's edge: %v at (%d, %d), red or blue wanted", c, x, y)
+			}
+		}
+	}
+}
