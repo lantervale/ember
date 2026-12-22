@@ -296,7 +296,10 @@ func composedPage(t *testing.T) (*box.Box, *twod.Canvas, func() *draw.List, *Liv
 }
 
 // composedPageOf is composedPage for the contexts a and b.
-func composedPageOf(t *testing.T, a, b *box.Box) (*box.Box, *twod.Canvas, func() *draw.List, *LiveSet, *twod.Recording) {
+func composedPageOf(
+	t *testing.T,
+	a, b *box.Box,
+) (*box.Box, *twod.Canvas, func() *draw.List, *LiveSet, *twod.Recording) {
 	t.Helper()
 	tr := tree(el(0, 0, 400, 300, nil, a, b))
 	c, list := onCanvas(t)
