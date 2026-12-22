@@ -1,6 +1,6 @@
 # 0113. :has() flags its anchors before the cascade
 
-- Status: Accepted
+- Status: Superseded by [0290](0290-a-has-above-the-subject-restyles-its-subjects.md) for the subtree of a flagged anchor; the rest stands
 - Date: 2026-11-21
 - Area: api
 - Owner: user

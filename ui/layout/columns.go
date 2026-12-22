@@ -1740,6 +1740,7 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 		t.keepIn(n, n.parent.absolute, true)
 		return
 	}
+	n.moved()
 	cs, lc := cs.lane(n)
 	stretched := lc.end
 	n.final = n.laid()

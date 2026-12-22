@@ -1,6 +1,6 @@
 # Tiled tile properties
 
-Status: **built (2026-11-01), decision 0043 (3dd84d4d; the tool's panel 8feb20fb).** The demo's own properties move to `ts.Value` with the demo migration.
+Status: **built (2026-11-01), decision 0043 (3dd84d4d; the tool's panel 8feb20fb).** The demo's own properties move to `ts.Value` with the demo migration. A design record: the shapes moved since, collision to `collide/tiles` ([decision 0071](../99-decisions/0071-each-system-reads-its-own-tile-properties.md)): `tiles.Collision`, `tiles.BodyShapes`, and shadows to `light.TileShadowShapes`.
 
 Tiles in Tiled tilesets carry custom properties. Today the loader reads four of them (`solid`, `tall`, `shadow`, `occluder_group`) with ad-hoc rules, and the demo reads its own (`name`, `reach_down`, `reach`, `cells`, `door`, `pair`, `light`) in its own code. Nothing checks a misspelled name or a wrong type. This note makes one documented set that the loader reads and checks, Tiled shows as typed fields, and the tileset tool edits from the same definition.
 

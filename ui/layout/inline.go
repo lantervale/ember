@@ -3307,11 +3307,46 @@ func (t *tree) fallbackMetrics(c *inlineContent, p piece, st *style.Computed) (b
 	if !ok || p.kind != word || !st.LineHeight.Normal {
 		return box.Metrics{}, false
 	}
+	if asciiText(p.text) && !t.asciiFallsBack(ff, st) {
+		return box.Metrics{}, false
+	}
 	m, ok := ff.FallbackMetrics(st.Font, p.text)
 	if ok && st.Stands() {
 		m = central(m, c.unit)
 	}
 	return m, ok
+}
+
+// asciiPrintables is every printable ASCII character: what asciiFallsBack asks about.
+const asciiPrintables = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`" +
+	"abcdefghijklmnopqrstuvwxyz{|}~"
+
+// asciiFallsBack reports whether some ASCII text in style st draws with a fallback face:
+// asked once a layout for each style, over every printable ASCII character, since a
+// word of them falls back only where they all do.
+func (t *tree) asciiFallsBack(ff box.FallbackFonts, st *style.Computed) bool {
+	if falls, ok := t.asciiFallback[st]; ok {
+		return falls
+	}
+	if t.asciiFallback == nil {
+		t.asciiFallback = map[*style.Computed]bool{}
+	}
+
+	_, falls := ff.FallbackMetrics(st.Font, asciiPrintables)
+	t.asciiFallback[st] = falls
+
+	return falls
+}
+
+// asciiText reports whether s is ASCII alone.
+func asciiText(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+
+	return true
 }
 
 // measure is the inline content's size and baselines, Taffy's measure function for text.

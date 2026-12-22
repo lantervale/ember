@@ -176,7 +176,7 @@ func (s *Set) SetWeb(faces []*Face) bool {
 func (s *Set) stale() {
 	s.gen++
 	clear(s.chains)
-	s.advances.forget()
+	s.forget()
 }
 
 // Gen changes whenever a face arrives, fails or is added: what was

@@ -15,7 +15,7 @@ import (
 
 func clipped(c style.ClipPath) func(s *style.Computed) {
 	return func(s *style.Computed) {
-		s.ClipPath = c
+		s.OwnRare().ClipPath = c
 		s.Background = color.White
 	}
 }
@@ -146,9 +146,9 @@ func TestAClipPathIsPlacedInItsReferenceBox(t *testing.T) {
 func TestAClipPathStartsAStackingContext(t *testing.T) {
 	s := style.Initial()
 	assert.False(t, startsContext(s))
-	s.ClipPath = style.ClipPath{Box: style.ShapeBorderBox}
+	s.OwnRare().ClipPath = style.ClipPath{Box: style.ShapeBorderBox}
 	assert.True(t, startsContext(s), "a box alone")
-	s.ClipPath = circleOf(4)
+	s.OwnRare().ClipPath = circleOf(4)
 	assert.True(t, startsContext(s))
 }
 
