@@ -289,6 +289,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 		},
 	},
 	{Out: "05-ui/check.png", Run: behaviours, Args: []string{behaviour, "check"}},
+	{Out: "05-ui/labels.png", Run: behaviours, Args: []string{behaviour, "label"}},
 	{Out: "05-ui/press.png", Run: behaviours, Args: []string{behaviour, "press"}},
 	{Out: "05-ui/range.png", Run: behaviours, Args: []string{behaviour, "range"}},
 	{

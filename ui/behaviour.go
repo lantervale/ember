@@ -33,6 +33,12 @@ func Check() Arg { return behaviour(dom.Check) }
 // look: what shows the value is the program's.
 func Range() Arg { return behaviour(dom.Range) }
 
+// Labels has an element of any tag do what a label does: a click on it
+// gives the focus to the control it labels and clicks it, and its text
+// names that control to automation. The control is the one For names, else
+// the first inside it. It takes no focus and gives the element no look.
+func Labels() Arg { return behaviour(dom.Labels) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -45,6 +51,9 @@ func checks(n *Node) bool { return n.Behaviour() == dom.Check }
 
 // slides reports whether n does what a range input does.
 func slides(n *Node) bool { return n.Behaviour() == dom.Range }
+
+// labels reports whether n does what a label does.
+func labels(n *Node) bool { return n.Behaviour() == dom.Labels }
 
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.

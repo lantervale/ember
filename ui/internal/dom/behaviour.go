@@ -16,14 +16,17 @@ const (
 	Check
 	// Range holds a number between two bounds, dragged, stepped or set.
 	Range
+	// Labels passes its click to the control it names, and names it.
+	Labels
 	behaviourCount
 )
 
 //nolint:gochecknoglobals // lookup table
 var behaviourNames = [behaviourCount]string{
-	Press: "press",
-	Check: "check",
-	Range: "range",
+	Press:  "press",
+	Check:  "check",
+	Range:  "range",
+	Labels: "label",
 }
 
 // String is the behaviour's name, "" for none.
@@ -35,6 +38,7 @@ func (b Behaviour) String() string { return behaviourNames[b] }
 //nolint:gochecknoglobals // lookup table
 var tagBehaviours = [tagCount]Behaviour{
 	Button: Press,
+	Label:  Labels,
 }
 
 //nolint:gochecknoglobals // lookup table

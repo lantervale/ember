@@ -51,6 +51,20 @@ func TestTheTorchIsLitAndPutOutByAClickAndBySpace(t *testing.T) {
 	assert.Contains(t, torch.Text(), "lit")
 }
 
+func TestAClickOnTheSettingsWordsChecksItsBox(t *testing.T) {
+	s := show(setting)
+	row := s.doc.ByID("row")
+	box := s.doc.ByID("fullscreen")
+	words := row.Children()[0]
+
+	s.click(words)
+	assert.True(t, s.doc.Checked(box))
+	assert.True(t, s.doc.Focused(box))
+
+	s.click(box)
+	assert.False(t, s.doc.Checked(box))
+}
+
 func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 	s := show(volume)
 	bar := s.doc.ByID("volume")

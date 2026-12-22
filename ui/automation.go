@@ -263,7 +263,7 @@ func textOnly(n *Node) bool {
 func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	text = without(n, text)
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Tag() == dom.Label {
+		if labels(p) {
 			if _, ok := p.Attr("for"); !ok && d.labelled(p) == n {
 				return say(p, text)
 			}
@@ -274,7 +274,7 @@ func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	}
 	label := ""
 	d.html.Walk(func(l *Node) bool {
-		if f, ok := l.Attr("for"); ok && l.Tag() == dom.Label && f == n.ID() {
+		if f, ok := l.Attr("for"); ok && labels(l) && f == n.ID() {
 			label = say(l, text)
 		}
 		return label == ""
