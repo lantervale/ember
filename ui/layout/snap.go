@@ -37,7 +37,9 @@ func floorToUnit(v, unit float32) float32 {
 type pen struct {
 	unit  float32
 	start float32
-	raw   float32
+	// raw sums a run's words in full precision: a hundred thousand of them
+	// drift by thousands of points in a float32.
+	raw   float64
 	extra float32
 	run   int
 	// origin is where the line starts, which tab stops are measured from.
@@ -51,12 +53,12 @@ func isText(k pieceKind) bool {
 }
 
 // at is where the next piece starts.
-func (p *pen) at() float32 { return p.start + p.raw + p.extra }
+func (p *pen) at() float32 { return p.start + float32(p.raw) + p.extra }
 
 // close ends the open text item at its snapped end.
 func (p *pen) close() {
 	if p.run >= 0 {
-		p.start += snapUp(p.raw, p.unit) + p.extra
+		p.start += snapUp(float32(p.raw), p.unit) + p.extra
 		p.raw, p.extra, p.run = 0, 0, -1
 	}
 }
@@ -78,7 +80,7 @@ func (p *pen) step(q piece, perGap float32) float32 {
 		p.run = q.run
 	}
 	at := p.at()
-	p.raw += q.width
+	p.raw += float64(q.width)
 	if q.kind == gap {
 		p.extra += perGap
 	}

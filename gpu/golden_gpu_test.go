@@ -30,7 +30,14 @@ var goldenScenes = []golden.Scene{
 	{Name: "10-multi-window", Pkg: "examples/10-multi-window", Frame: 30, Edges: edges3D},
 	{Name: "look3d", Pkg: "examples/internal/look3d", Frame: 30, Edges: edges3D},
 	{Name: "lights2d", Pkg: "examples/internal/lights2d", Frame: 90},
-	{Name: "look3d-post", Pkg: "examples/internal/look3d", Frame: 30, Env: []string{"LOOK3D=post"}, Edges: edges3D},
+	{
+		Name:   "look3d-post",
+		Pkg:    "examples/internal/look3d",
+		Frame:  30,
+		Env:    []string{"LOOK3D=post"},
+		Edges:  edges3D,
+		Levels: 2,
+	},
 }
 
 // TestGolden checks the renderer against reference pictures in
@@ -43,7 +50,9 @@ var goldenScenes = []golden.Scene{
 //	go test -tags gpu ./gpu -run Golden [-update]
 //
 // A 2D scene passes when no channel differs by more than one level; a 3D
-// scene may have up to 0.6% of its pixels over that. Gizmo lines aren't
+// scene may have up to 0.6% of its pixels over that, and look3d-post two
+// levels, as its half-resolution post chain rounds its blur and its depth
+// tint across an 8-bit step a hair apart on an Apple M4 (#856). Gizmo lines aren't
 // covered: OpenGL drivers and WebGPU rasterize them a pixel apart, and
 // bloom spreads that (look3d draws them only with LOOK3D=lines).
 func TestGolden(t *testing.T) {
