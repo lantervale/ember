@@ -11,6 +11,7 @@ Easing shapes how a move speeds up and slows down; a path is the curve it follow
 - Each is an `ease.Func`, which turns a progress from 0 to 1 into an eased one.
 - `In` starts slow, `Out` ends slow, and `InOut` does both. The lanes show the `InOut` of each family.
 - `Back` and `Elastic` go past 0 and 1 on purpose, for an overshoot.
+- `ease.CubicBezier(x1, y1, x2, y2)` makes one of your own from the two control points of its curve, as CSS's `cubic-bezier()` does.
 
 [easings.go](../../examples/39-easing/easings.go)
 

@@ -30,7 +30,9 @@
 //	                        extra windows are saved as shot-2.png, shot-3.png…
 //	                        A hidden run ticks the frames before it without
 //	                        drawing them, but those a light probe is answered
-//	                        from; EMBER_CAPTURE_DRAW=all draws every frame
+//	                        from, each waited for so the probe is answered by
+//	                        the next frame's draw on every GPU;
+//	                        EMBER_CAPTURE_DRAW=all draws every frame
 //	EMBER_CAPTURE=walk.gif  record EMBER_CAPTURE_FRAMES frames (default 90), one every
 //	                        EMBER_CAPTURE_EVERY (default 2, so 30 fps), from frame
 //	                        EMBER_CAPTURE_FRAME (default 1), as a looping GIF at the
@@ -710,8 +712,22 @@ func (d *driver) drawFrame(set runSettings, frame int) bool {
 	d.recording = set.animated && frame >= set.captureFrame && sinceFirst%set.gifEvery == 0
 	if set.draws(frame) || d.readsBack() {
 		d.drawAll(final, set.capturePath)
+		d.awaitReadBacks(set)
 	}
 	return final
+}
+
+// awaitReadBacks waits for the GPU to finish the frame just drawn when
+// the run is a hidden capture and a window's game reads the frame back:
+// its light probes are then answered by the next frame's draw, whatever
+// the GPU's pace, so a capture drawn every frame and one drawn only from
+// its own frame are the same picture on every GPU (decision 0072, #865).
+// A run that shows its windows, or captures nothing, waits for nothing.
+func (d *driver) awaitReadBacks(set runSettings) {
+	if !d.hidden || set.capturePath == "" || !d.readsBack() {
+		return
+	}
+	d.gpu.Device.Poll()
 }
 
 // betweenFrames does what the system asked between two frames: a close
