@@ -57,7 +57,8 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | Transitions, `@starting-style`, their events | `ui/style` | not yet |
 | Keyframes, animations, scripted keyframes and timing, their events | `ui/style` | not yet |
 | `@view-transition`, `@page` | `ui/style` | not yet |
-| Selectors: type, class, id, attribute, combinators, `:is()`, `:where()`, `:not()`, `:has()` | `ui/selector` | not yet |
+| Selectors: attribute | `ui/selector` | exists (ember#892) |
+| Selectors: type, class, id, combinators, `:is()`, `:where()`, `:not()`, `:has()` | `ui/selector` | not yet |
 | Element states: tree, link, form, focus, hover, `:target`, `:lang()`, `:dir()`, `:heading` | `ui/selector` | not yet |
 | Pseudo-elements: `::before`, `::after`, `::marker`, `::placeholder`, `::selection`, `::first-line`, `::first-letter`, `::backdrop`, `::part()`, `::slotted()`, `::highlight()`, `::details-content` | `ui/selector` | not yet |
 | Media queries, `@container` (size, style, scroll state), `@supports` | `ui/media` | not yet |
