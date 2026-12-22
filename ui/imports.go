@@ -173,8 +173,9 @@ func (d *Document) fetchSheet(address, from, encoding string) {
 			got.sheet, got.warns = css.Parse(address, text, opts...)
 		}
 		p.mu.Lock()
-		defer p.mu.Unlock()
 		p.landed = append(p.landed, got)
+		p.mu.Unlock()
+		d.asker.ask()
 	}()
 }
 

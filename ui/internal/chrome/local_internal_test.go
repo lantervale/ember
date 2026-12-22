@@ -96,6 +96,52 @@ func TestTaskChromeFetchesThePinnedChromeWhereTheHarnessLooks(t *testing.T) {
 	}
 }
 
+// On a Windows runner sh finds no unzip, and Git's GNU tar, which reads no
+// zip, before Windows' own.
+func TestTaskChromeReadsItsZipWithWindowsOwnTarWhereGitsComesFirst(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fetch test above runs on the real ones")
+	}
+	unzip, err := exec.LookPath("unzip")
+	if err != nil {
+		t.Skip("no unzip to stand for Windows' tar")
+	}
+	tools, system := t.TempDir(), t.TempDir()
+	for _, name := range []string{
+		"sh", "dirname", "tr", "mktemp", "curl", "awk", "cut", "mkdir", "rm", "mv", "md5sum", "md5",
+	} {
+		if tool, lookErr := exec.LookPath(name); lookErr == nil {
+			require.NoError(t, os.Symlink(tool, filepath.Join(tools, name)))
+		}
+	}
+	writeTool(t, filepath.Join(tools, "tar"), "echo 'tar: This does not look like a tar archive' >&2\nexit 2\n")
+	writeTool(t, filepath.Join(system, "System32", "tar.exe"), "exec "+unzip+" -q -o \"$2\" -d \"$4\"\n")
+
+	version := strings.TrimSpace(pinned)
+	host, lib := t.TempDir(), t.TempDir()
+	exe, err := filepath.Rel(filepath.Join(lib, version), pinnedIn(lib, "windows", "amd64"))
+	require.NoError(t, err)
+	archive := filepath.Join(host, version, "win64", "chrome-win64.zip")
+	fakeArchive(t, archive, filepath.ToSlash(exe))
+	data, err := os.ReadFile(archive)
+	require.NoError(t, err)
+	sums := filepath.Join(host, "MD5SUMS")
+	writeSums(t, sums, fmt.Sprintf("%x", md5.Sum(data)), "win64")
+	t.Setenv("PATH", tools)
+	t.Setenv("SYSTEMROOT", system)
+
+	out, err := fetch("file://"+host, lib, sums, "windows", "amd64", false)
+
+	require.NoError(t, err, out)
+	assert.FileExists(t, pinnedIn(lib, "windows", "amd64"))
+}
+
+func writeTool(t *testing.T, path, script string) {
+	t.Helper()
+	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
+	require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o700))
+}
+
 func fakeArchive(t *testing.T, path, exe string) {
 	t.Helper()
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))

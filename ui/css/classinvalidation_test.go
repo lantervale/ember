@@ -55,6 +55,8 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 		{"a subject named by an attribute no element has", ".open [data-x] { color: #f00 }", 1},
 		{"a subject named by an attribute some have", ".open [data-row] { background-color: #f00 }", 1 + rows},
 		{"a subject named by the class attribute", ".open [class*=it] { color: #f00 }", 1 + 3*rows},
+		{"a subject named by an id attribute no element has", ".open [id=nothing] { color: #f00 }", 1},
+		{"a subject named by a class attribute's word", ".open [class~=label] { color: #f00 }", 1 + rows},
 		{"with a :has()", ".open:has(.item) .label { color: #f00 }", 1 + rows},
 		{"what follows", ".open + p { background-color: #f00 }", 1 + 2},
 		{"under what follows", ".open ~ p .item { color: #f00 }", 1 + rows + 2},

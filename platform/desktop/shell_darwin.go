@@ -13,6 +13,8 @@ package desktop
 static long emberShellChosenTags[64];
 static int emberShellChosenCount;
 
+extern void emberWakeLoop(void);
+
 @interface EmberShellTarget : NSObject
 - (void)emberShellChosen:(NSMenuItem *)sender;
 @end
@@ -22,8 +24,22 @@ static int emberShellChosenCount;
 	if (emberShellChosenCount < 64) {
 		emberShellChosenTags[emberShellChosenCount++] = [sender tag];
 	}
+	emberWakeLoop();
 }
 @end
+
+// emberFeignShellChosen chooses the tray's or the Dock's item of tag as
+// AppKit does, for a test.
+static void emberFeignShellChosen(long tag) {
+	@autoreleasepool {
+		EmberShellTarget *target = [[EmberShellTarget alloc] init];
+		NSMenuItem *it = [[NSMenuItem alloc] initWithTitle:@"" action:nil keyEquivalent:@""];
+		[it setTag:tag];
+		[target emberShellChosen:it];
+		[it release];
+		[target release];
+	}
+}
 
 static EmberShellTarget *emberShellTarget;
 static NSMutableDictionary<NSNumber *, NSStatusItem *> *emberTrays;
@@ -231,6 +247,10 @@ func (*darwinShell) requestAttention() { C.emberRequestAttention() }
 func (s *darwinShell) setDockMenu(m *menu.Menu) {
 	C.emberSetDockMenu(s.build(dockOwner, m), C.long(dockOwner*menuSpan))
 }
+
+// feignShellChosen chooses the tray's or the Dock's item of tag as AppKit
+// does when it is clicked.
+func feignShellChosen(tag int) { C.emberFeignShellChosen(C.long(tag)) }
 
 func (s *darwinShell) takeChosen() []*menu.Item {
 	var items []*menu.Item

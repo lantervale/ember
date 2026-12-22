@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/world"
 )
 
@@ -180,4 +181,18 @@ func TestAProfiledFrameTimesItsSubtreesAndStackingContexts(t *testing.T) {
 	doc.Body().Children()[0].SetStyle("padding: 1px")
 	w.RunFrames(1)
 	assert.Empty(t, named(doc.Costs().Runs, "layout"), "nothing under the layout once it stops")
+}
+
+func TestAFrameNamesTheRestylesOfTheWholePageByTheirCause(t *testing.T) {
+	w, doc := costedPage()
+	w.RunFrames(2)
+	assert.Nil(t, doc.Costs().WholeRestyles, "a frame where nothing changed restyles nothing whole")
+
+	doc.AddSheet("@font-face { font-family: Own; src: url(own.ttf) } p { color: green }")
+	w.RunFrames(1)
+	assert.Equal(t, []string{css.WholeSheets}, doc.Costs().WholeRestyles,
+		"a sheet with a @font-face reaches further than its keys: the page restyles whole")
+
+	w.RunFrames(1)
+	assert.Nil(t, doc.Costs().WholeRestyles, "the next frame has none")
 }

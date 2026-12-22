@@ -22,12 +22,12 @@ func TestATurnedBordersEdgesFadeOverAPixelAndItsMitresStayHard(t *testing.T) {
 	r := geom.Rect{X: 10, Y: 10, W: 60, H: 40}
 
 	rec := newRecorder()
-	(&painter{s: rec, scale: 1}).border(r, box4, radii{}, &st, 1)
+	(&painter{s: rec, scale: 1}).border(r, box4, radii{}, st, 1)
 	assert.Empty(t, rec.of("gradient"), "upright, its sides are drawn whole")
 
 	rec = newRecorder()
 	rec.xf = geom.Transform2DFrom(geom.Vec2{}, 0.5, 0, geom.V2(1, 1))
-	(&painter{s: rec, scale: 2}).border(r, box4, radii{}, &st, 1)
+	(&painter{s: rec, scale: 2}).border(r, box4, radii{}, st, 1)
 	require.NotEmpty(t, rec.of("gradient"))
 	var faded int
 	for _, o := range rec.of("gradient") {
@@ -53,7 +53,7 @@ func TestASkewedBordersLevelEdgesStayAsDrawnSquare(t *testing.T) {
 	rec := newRecorder()
 	rec.xf = geom.Transform2DFrom(geom.Vec2{}, 0, -0.35, geom.V2(1, 1))
 	(&painter{s: rec, scale: 1}).border(geom.Rect{W: 60, H: 40}, box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4},
-		radii{}, &st, 1)
+		radii{}, st, 1)
 	for _, o := range rec.of("gradient") {
 		for i, q := range o.Points {
 			if o.Alpha[i] == 0 {

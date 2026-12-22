@@ -27,6 +27,11 @@ type inlineContent struct {
 	spans []*inlineSpan
 	// pieces is the content cut at break opportunities, text measured once.
 	pieces []piece
+	// fonts measured the pieces, and measure again what a line's ends ask (cuts).
+	fonts box.Fonts
+	// ties remembers, by style, whether the fonts shape a space with its words: every
+	// word and space of such a style is measured amid its neighbours (amid).
+	ties map[*style.Computed]bool
 	// metrics caches each style's font metrics for this layout.
 	metrics map[*style.Computed]box.Metrics
 	// marker is a summary's disclosure triangle, or the ::marker of a list item whose
@@ -255,8 +260,13 @@ type piece struct {
 	whole int32
 	// cutStart and cutEnd are what a word's width gains shaped again without the text
 	// before it, where a line starts at it, and without the rest of its word after it,
-	// where a line breaks inside the word after it (cuts).
+	// where a line breaks inside the word after it (cuts). cutLater says cutStart is to
+	// be measured when a line starts at the piece, from shaped, its width amid its
+	// neighbours before spacing; unmeasured says the cut left the piece to joinRuns.
 	cutStart, cutEnd float32
+	shaped           float32
+	cutLater         bool
+	unmeasured       bool
 	// ligated marks a space a ligature draws that starts the word before it, with text
 	// of its run after it: no line breaks after it on a line the word starts
 	// (ligatureOpens).
@@ -602,9 +612,9 @@ func (c *inlineContent) hold(s *inlineSpan, inner int) {
 func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *style.Computed) {
 	kept, ok := t.breakStyles[st]
 	if !ok {
-		pre := *st
+		pre := st.Clone()
 		pre.WhiteSpace = style.Pre
-		kept = &pre
+		kept = pre
 		if t.breakStyles == nil {
 			t.breakStyles = map[*style.Computed]*style.Computed{}
 		}
@@ -625,6 +635,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *sty
 // edge pieces around its runs.
 func (c *inlineContent) cut(fonts box.Fonts) {
 	c.pieces, c.broken, c.unbroken = c.pieces[:0], nil, nil
+	c.fonts, c.ties = fonts, nil
 	c.space = advance(fonts, c.owner.st, " ")
 	afterSpace := true
 	soft := c.softBreaks()
@@ -688,7 +699,6 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 	c.shapingRuns()
 	wf, whole := fonts.(box.WholeFonts)
 	cf, joins := fonts.(box.ContextFonts)
-	var ties map[*style.Computed]bool
 	for k := range c.pieces {
 		p := &c.pieces[k]
 		if p.kind != word && p.kind != gap {
@@ -696,19 +706,26 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		}
 		r := c.runs[p.run]
 		text := unshown(p.text)
-		if whole && c.amid(fonts, k, &ties) {
+		if whole && c.amid(fonts, k) {
 			lead, before := beside(c.pieces, k, -1, p.whole)
 			trail, after := beside(c.pieces, k, 1, p.whole)
 			w := wf.AdvanceAmid(r.st.Font, text, lead, trail, before, after)
 			p.width = w + r.st.SpacingAfter(c.textBefore(k), text)
+			p.unmeasured = false
 			if p.unspaced {
 				p.width -= r.st.WordGap()
 			}
-			if lead != "" {
-				p.cutStart = wf.AdvanceAmid(r.st.Font, text, "", trail, before+lead, after) - w
-			}
+			// what the word gains starting a line is measured when one starts at it
+			p.shaped, p.cutStart, p.cutLater = w, 0, p.kind == word && lead != ""
 			c.markLigated(fonts, k, lead, trail, before, after)
 			continue
+		}
+		if p.unmeasured {
+			p.width = advance(fonts, r.st, text) + r.st.SpacingAfter(c.textBefore(k), text)
+			p.unmeasured = false
+			if p.unspaced {
+				p.width -= r.st.WordGap()
+			}
 		}
 		if p.kind != word || !joins {
 			continue
@@ -863,21 +880,12 @@ func room(l style.Length) bool {
 // amid reports whether piece k is shaped as one with the text beside it: another run's
 // in the text Chrome shapes as one with it, or its own where its face shapes a space with
 // the words beside it.
-func (c *inlineContent) amid(fonts box.Fonts, k int, ties *map[*style.Computed]bool) bool {
+func (c *inlineContent) amid(fonts box.Fonts, k int) bool {
 	p := c.pieces[k]
 	if p.whole == 0 {
 		return false
 	}
-	st := c.runs[p.run].st
-	tied, ok := (*ties)[st]
-	if !ok {
-		t, can := fonts.(spaceTies)
-		tied = can && t.SpaceTies(st.Font)
-		if *ties == nil {
-			*ties = map[*style.Computed]bool{}
-		}
-		(*ties)[st] = tied
-	}
+	tied := c.tied(fonts, c.runs[p.run].st)
 	for _, dir := range [2]int{-1, 1} {
 		for j := k + dir; j >= 0 && j < len(c.pieces) && c.pieces[j].whole == p.whole; j += dir {
 			if q := c.pieces[j]; q.kind == word || q.kind == gap {
@@ -889,6 +897,36 @@ func (c *inlineContent) amid(fonts box.Fonts, k int, ties *map[*style.Computed]b
 		}
 	}
 	return false
+}
+
+// measure gives a word or a gap its width, unless fonts tie st's spaces to their words:
+// joinRuns then measures it amid its neighbours.
+func (c *inlineContent) measure(fonts box.Fonts, st *style.Computed, p *piece) {
+	switch {
+	case p.kind != word && p.kind != gap:
+	case c.tied(fonts, st):
+		p.unmeasured = true
+	default:
+		p.width = advance(fonts, st, unshown(p.text)) + st.SpacingAfter(c.textBefore(len(c.pieces)), unshown(p.text))
+	}
+	c.unspace(p, st)
+}
+
+// tied reports whether fonts shape a space of st's font with the words round it, so that
+// every word and space of st is measured amid its neighbours: remembered by style.
+func (c *inlineContent) tied(fonts box.Fonts, st *style.Computed) bool {
+	if tied, ok := c.ties[st]; ok {
+		return tied
+	}
+	_, whole := fonts.(box.WholeFonts)
+	t, can := fonts.(spaceTies)
+	tied := whole && can && t.SpaceTies(st.Font)
+	if c.ties == nil {
+		c.ties = map[*style.Computed]bool{}
+	}
+	c.ties[st] = tied
+
+	return tied
 }
 
 // beside is the text of the pieces before piece k (dir -1) or after it (dir 1), as much
@@ -1095,10 +1133,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			return
 		}
 		p := piece{kind: kind, run: i, text: s, at: from, level: level}
-		if kind == word || kind == gap {
-			p.width = advance(fonts, r.st, unshown(s)) + r.st.SpacingAfter(c.textBefore(len(c.pieces)), unshown(s))
-		}
-		c.unspace(&p, r.st)
+		c.measure(fonts, r.st, &p)
 		c.pieces = append(c.pieces, p)
 	}
 	for at, ch := range collapsedBlanks(r.text, ws) {
@@ -2182,7 +2217,7 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 	if l.from > 0 {
 		for k := l.from; k < l.to; k++ {
 			if p := c.pieces[k]; p.kind == word {
-				first, start = k, p.cutStart
+				first, start = k, c.cutStartOf(k)
 				break
 			} else if !c.passes(p) {
 				break
@@ -2195,6 +2230,23 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 		}
 	}
 	return first, start, last, end
+}
+
+// cutStartOf is what word k gains starting a line, measured now where joinRuns left it
+// for when one would: the word shaped without the text before it, its context kept.
+func (c *inlineContent) cutStartOf(k int) float32 {
+	p := &c.pieces[k]
+	if !p.cutLater {
+		return p.cutStart
+	}
+	wf, _ := c.fonts.(box.WholeFonts)
+	r := c.runs[p.run]
+	lead, before := beside(c.pieces, k, -1, p.whole)
+	trail, after := beside(c.pieces, k, 1, p.whole)
+	p.cutStart = wf.AdvanceAmid(r.st.Font, unshown(p.text), "", trail, before+lead, after) - p.shaped
+	p.cutLater = false
+
+	return p.cutStart
 }
 
 // reshaped is ls with each line as wide as its ends shaped again make it (cuts).
@@ -3205,11 +3257,46 @@ func (t *tree) fallbackMetrics(c *inlineContent, p piece, st *style.Computed) (b
 	if !ok || p.kind != word || !st.LineHeight.Normal {
 		return box.Metrics{}, false
 	}
+	if asciiText(p.text) && !t.asciiFallsBack(ff, st) {
+		return box.Metrics{}, false
+	}
 	m, ok := ff.FallbackMetrics(st.Font, p.text)
 	if ok && st.Stands() {
 		m = central(m, c.unit)
 	}
 	return m, ok
+}
+
+// asciiPrintables is every printable ASCII character: what asciiFallsBack asks about.
+const asciiPrintables = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`" +
+	"abcdefghijklmnopqrstuvwxyz{|}~"
+
+// asciiFallsBack reports whether some ASCII text in style st draws with a fallback face:
+// asked once a layout for each style, over every printable ASCII character, since a
+// word of them falls back only where they all do.
+func (t *tree) asciiFallsBack(ff box.FallbackFonts, st *style.Computed) bool {
+	if falls, ok := t.asciiFallback[st]; ok {
+		return falls
+	}
+	if t.asciiFallback == nil {
+		t.asciiFallback = map[*style.Computed]bool{}
+	}
+
+	_, falls := ff.FallbackMetrics(st.Font, asciiPrintables)
+	t.asciiFallback[st] = falls
+
+	return falls
+}
+
+// asciiText reports whether s is ASCII alone.
+func asciiText(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+
+	return true
 }
 
 // measure is the inline content's size and baselines, Taffy's measure function for text.

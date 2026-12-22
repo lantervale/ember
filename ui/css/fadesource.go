@@ -54,7 +54,7 @@ func ParseFades(src string) ([]style.Fade, bool) {
 	if len(v) != 1 || !isCrossFade(v[0]) {
 		return nil, false
 	}
-	x := &ctx{c: &style.Computed{}}
+	x := &ctx{c: style.Blank()}
 	fades := x.fades(v[0])
 	return fades, fades != nil
 }

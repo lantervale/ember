@@ -52,20 +52,51 @@ func Settle(t *box.Tree) (bool, bool) {
 }
 
 // collectLive refreshes every box below b, as a fresh layout leaves them, and gathers
-// the live ones and their offsets into t.
-func collectLive(b *box.Box, t *box.Tree) {
+// the live ones and their offsets into the tree. Under a still node the live boxes are
+// those gathered last time, refreshed.
+func (t *tree) collectLive(b *box.Box) {
+	n := t.nodeOf(b)
+	if n != nil && n.still {
+		for _, l := range n.liveBelow {
+			refreshBox(l)
+			t.live(l)
+		}
+		return
+	}
+	from := len(t.out.Live)
 	_, past := scrolledPast(b)
 	moves := isSticky(b) || held(b) != nil || past
 	if scrollsItself(b) || moves {
 		refreshBox(b)
 	}
 	if scrollsItself(b) && b.Style != nil && isScrollContainer(b.Style) || moves {
-		t.Live = append(t.Live, b)
-		t.Applied = append(t.Applied, [2]geom.Vec2{b.Scroll, b.Sticky})
+		t.live(b)
 	}
 	for _, c := range b.Children {
-		collectLive(c, t)
+		t.collectLive(c)
 	}
+	if n != nil {
+		n.liveBelow = append(n.liveBelow[:0], t.out.Live[from:]...)
+	}
+}
+
+// live adds b to the tree's live boxes, with its offsets as applied.
+func (t *tree) live(b *box.Box) {
+	t.out.Live = append(t.out.Live, b)
+	t.out.Applied = append(t.out.Applied, [2]geom.Vec2{b.Scroll, b.Sticky})
+}
+
+// nodeOf is the node whose own box b is, nil for any other box.
+func (t *tree) nodeOf(b *box.Box) *node {
+	if b.Node == nil || t.nodes == nil {
+		return nil
+	}
+	n := t.nodes[b.Node]
+	if n == nil || n.box != b {
+		return nil
+	}
+
+	return n
 }
 
 func isSticky(b *box.Box) bool { return b.Style != nil && b.Style.Position == style.Sticky }

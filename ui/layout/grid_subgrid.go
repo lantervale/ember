@@ -497,7 +497,7 @@ func (h *hoisting) edgeItems(a axis) [2]*gridItem {
 	var out [2]*gridItem
 	at, o := h.s.placement(a), a.other()
 	for i := range out {
-		e := &gridItem{st: &style.Computed{}, baseline: none, minContentCache: noSize, minimumCache: noSize,
+		e := &gridItem{st: style.Blank(), baseline: none, minContentCache: noSize, minimumCache: noSize,
 			maxContentCache: noSize, loose: [2]bool{a == vertical, a == horizontal}}
 		e.setPlacement(o, h.s.placement(o))
 		if i == 0 {

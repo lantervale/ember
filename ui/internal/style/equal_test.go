@@ -23,10 +23,10 @@ import (
 // its comparison in Equal fails here, and a field of a kind the walk
 // doesn't know fails until it does.
 func TestEveryFieldOfAStyleCounts(t *testing.T) {
-	bases := map[string]style.Computed{"zero": {}, "initial": style.Initial(), "filled": filled(t)}
+	bases := map[string]*style.Computed{"zero": style.Blank(), "initial": style.Initial(), "filled": filled(t)}
 	for name, base := range bases {
 		t.Run(name, func(t *testing.T) {
-			a, b := clone(t, &base), clone(t, &base)
+			a, b := clone(t, base), clone(t, base)
 			require.True(t, reflect.DeepEqual(a, b))
 			require.True(t, a.Equal(b), "a copy")
 			n := 0
@@ -67,7 +67,7 @@ func TestANilStyleIsEqualToNilAlone(t *testing.T) {
 	var none *style.Computed
 	s := style.Initial()
 	assert.True(t, none.Equal(nil))
-	assert.False(t, none.Equal(&s))
+	assert.False(t, none.Equal(s))
 	assert.False(t, s.Equal(nil))
 }
 
@@ -83,9 +83,11 @@ func TestNaNIsEqualOnlyWhereDeepEqualSaysSo(t *testing.T) {
 	behindPointer := style.Initial()
 	behindPointer.BackgroundImages = []style.Image{{Gradient: &style.Gradient{Angle: nan}}}
 	inViewport := style.Initial()
-	inViewport.Viewport = &style.Computed{Look: style.Look{Opacity: nan}}
+	viewport := style.Blank()
+	viewport.Opacity = nan
+	inViewport.Viewport = viewport
 	for name, s := range map[string]*style.Computed{
-		"direct": &direct, "in a slice": &inSlice, "behind a pointer": &behindPointer, "in the viewport": &inViewport,
+		"direct": direct, "in a slice": inSlice, "behind a pointer": behindPointer, "in the viewport": inViewport,
 	} {
 		shared, copied := *s, clone(t, s)
 		for _, o := range []*style.Computed{s, &shared, copied} {
@@ -93,8 +95,8 @@ func TestNaNIsEqualOnlyWhereDeepEqualSaysSo(t *testing.T) {
 		}
 		assert.False(t, s.Equal(copied), name)
 	}
-	assert.False(t, direct.Equal(&style.Computed{}))
-	shared := inSlice
+	assert.False(t, direct.Equal(style.Blank()))
+	shared := *inSlice
 	assert.True(t, inSlice.Equal(&shared), "one slice held by both")
 }
 
@@ -109,10 +111,10 @@ func TestFontsAreEqualByTheirFamiliesToo(t *testing.T) {
 
 // filled is a style with every field set, every slice and map filled and
 // every pointer followed, its Viewport one style deep.
-func filled(t *testing.T) style.Computed {
+func filled(t *testing.T) *style.Computed {
 	t.Helper()
-	var c style.Computed
-	fill(t, reflect.ValueOf(&c).Elem(), 1)
+	c := style.Blank()
+	fill(t, reflect.ValueOf(c).Elem(), 1)
 	return c
 }
 
@@ -141,7 +143,9 @@ func fill(t *testing.T, v reflect.Value, styles int) {
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			fill(t, v.Field(i), styles)
+			if v.Type().Field(i).IsExported() {
+				fill(t, v.Field(i), styles)
+			}
 		}
 	case reflect.Slice:
 		v.Set(reflect.MakeSlice(v.Type(), 2, 2))
@@ -212,7 +216,9 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			change(t, v.Field(i), path+"."+v.Type().Field(i).Name, changed)
+			if v.Type().Field(i).IsExported() {
+				change(t, v.Field(i), path+"."+v.Type().Field(i).Name, changed)
+			}
 		}
 	case reflect.Slice:
 		if v.IsNil() {
@@ -260,12 +266,25 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 			try(" filled for nil", to)
 			return
 		}
-		try(" nil", reflect.Zero(v.Type()))
+		if !isGroup(v.Type().Elem()) {
+			try(" nil", reflect.Zero(v.Type()))
+		}
 		change(t, v.Elem(), path, changed)
 	default:
 		t.Fatalf("%s is a %s: say how Equal compares it, then how this test fills and changes it", path, v.Kind())
 	}
 	v.Set(old)
+}
+
+// isGroup reports whether t is a group of a style, which is never nil.
+func isGroup(t reflect.Type) bool {
+	switch t {
+	case reflect.TypeFor[style.Box](), reflect.TypeFor[style.Flex](), reflect.TypeFor[style.Grid](),
+		reflect.TypeFor[style.Text](), reflect.TypeFor[style.Look](), reflect.TypeFor[style.Rare]():
+		return true
+	default:
+		return false
+	}
 }
 
 func clone(t *testing.T, c *style.Computed) *style.Computed {
@@ -292,7 +311,9 @@ func copyOf(t *testing.T, v reflect.Value) reflect.Value {
 		}
 	case reflect.Struct:
 		for i := range v.NumField() {
-			out.Field(i).Set(copyOf(t, v.Field(i)))
+			if v.Type().Field(i).IsExported() {
+				out.Field(i).Set(copyOf(t, v.Field(i)))
+			}
 		}
 	case reflect.Slice:
 		if v.IsNil() {

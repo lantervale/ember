@@ -239,9 +239,9 @@ func (p *painter) drawList(pp popup, l menu) {
 		f, text := lineText(st, pp.m, r)
 		look := st
 		if r.Option < 0 {
-			bold := *st
+			bold := st.Clone()
 			bold.Font = f
-			look = &bold
+			look = bold
 		}
 		p.spaced(geom.V2(row.X+optionPad, row.Y+2), text, p.hanSpacing(st, f, text), look, smoothed([]twod.TextOption{
 			twod.Typeface(p.faceOf(f)), twod.FontSize(f.Size), twod.Color(ink), twod.Tracking(st.LetterGap()),
@@ -256,9 +256,9 @@ func (p *painter) hanSpacing(st *style.Computed, f style.Font, text string) []bo
 	if p.fonts == nil {
 		return nil
 	}
-	row := *st
+	row := st.Clone()
 	row.Font = f
-	return layout.LineSpacing(p.fonts, &row, text)
+	return layout.LineSpacing(p.fonts, row, text)
 }
 
 func hanRoom(spacing []box.Spacing) float32 {

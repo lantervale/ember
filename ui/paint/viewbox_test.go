@@ -23,7 +23,7 @@ func viewBoxInset(top, right, bottom, left float32) style.ObjectViewBox {
 
 func TestAnImgShowsItsViewBoxFilledIntoItsBox(t *testing.T) {
 	img := ctl(dom.Img, 40, 30, "src", "arrow")
-	img.Style.ObjectViewBox = viewBoxInset(3, 0, 0, 5)
+	img.Style.OwnRare().ObjectViewBox = viewBoxInset(3, 0, 0, 5)
 	r := pictures(img)
 
 	imgs := r.of("image")
@@ -35,7 +35,7 @@ func TestAnImgShowsItsViewBoxFilledIntoItsBox(t *testing.T) {
 
 func TestAnImgsViewBoxIsPlacedByObjectFit(t *testing.T) {
 	img := ctl(dom.Img, 50, 100, "src", "arrow")
-	img.Style.ObjectViewBox = viewBoxInset(3, 5, 0, 0)
+	img.Style.OwnRare().ObjectViewBox = viewBoxInset(3, 5, 0, 0)
 	img.Style.ObjectFit = style.FitContain
 	img.Style.ObjectPosition = style.TopLeft
 	r := pictures(img)
@@ -49,7 +49,7 @@ func TestAnImgsViewBoxIsPlacedByObjectFit(t *testing.T) {
 
 func TestAnImgsEmptyViewBoxShowsItsWholePicture(t *testing.T) {
 	img := ctl(dom.Img, 10, 6, "src", "arrow")
-	img.Style.ObjectViewBox = viewBoxInset(3, 0, 3, 0)
+	img.Style.OwnRare().ObjectViewBox = viewBoxInset(3, 0, 3, 0)
 	r := pictures(img)
 
 	imgs := r.of("image")
@@ -68,7 +68,7 @@ func TestACanvasDrawsItsViewBoxIntoItsBox(t *testing.T) {
 	b, m, sizes := canvasElement(t)
 	b.Node.SetAttr("width", "90")
 	b.Node.SetAttr("height", "100")
-	b.Style.ObjectViewBox = viewBoxInset(50, 0, 0, 0)
+	b.Style.OwnRare().ObjectViewBox = viewBoxInset(50, 0, 0, 0)
 
 	Paint(c, tree(el(0, 0, 320, 200, nil, b)), Controls(func(*dom.Node) any { return m }))
 

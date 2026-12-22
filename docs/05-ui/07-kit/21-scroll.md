@@ -12,13 +12,15 @@ log := kit.Scroll(ui.Style("height: 200px"), lines...)
 
 | Option | Default | |
 |---|---|---|
-| `kit.VerticalBar(kit.BarAlways)` | `kit.BarAuto` | not supported yet: shows the bar only when the content overflows, like BarAuto |
+| `kit.VerticalBar(kit.BarAlways)` | `kit.BarAuto` | the bar and its gutter even when everything fits (`overflow-y: scroll`) |
 | `kit.VerticalBar(kit.BarNever)` | `kit.BarAuto` | no bar; the wheel and keys still scroll, and both axes' bars hide |
 | `kit.HorizontalBar(…)` | `kit.BarAuto` | the same across |
 
 | CSS | |
 |---|---|
 | `.kit-scroll` | clips and scrolls its content; may shrink below it in a row or column |
+
+Its bars are Chrome's classic ones in their dark colours: kit's scrolling boxes (`.kit-scroll`, `.kit-text-area`, `.kit-table`, `.kit-sidebar`, `.kit-thumbnails`) declare `color-scheme: dark` ([decision 0291](../../99-decisions/0291-classic-bars-are-drawn-as-chromes.md)).
 
 Automation: none of its own; its content is seen where it shows.
 

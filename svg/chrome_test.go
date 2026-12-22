@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/svg"
 )
 
@@ -91,13 +92,19 @@ func chromeShot(t *testing.T, files []string, s shot) image.Image {
 	var stderr bytes.Buffer
 	for try := 0; ; try++ {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-		cmd := exec.CommandContext(ctx, browser(),
-			"--headless=new", "--disable-gpu", "--run-all-compositor-stages-before-draw",
-			"--force-device-scale-factor=1", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
+		args := append(chrome.Unattended(),
+			"--disable-gpu",
+			"--run-all-compositor-stages-before-draw",
+			"--force-device-scale-factor=1",
+			"--disable-extensions",
 			"--allow-file-access-from-files",
 			"--user-data-dir="+filepath.Join(dir, fmt.Sprintf("profile-%d", try)),
 			fmt.Sprintf("--window-size=%d,%d", width, height),
-			"--virtual-time-budget=10000", "--screenshot="+out, "file://"+html)
+			"--virtual-time-budget=10000",
+			"--screenshot="+out,
+			"file://"+html,
+		)
+		cmd := exec.CommandContext(ctx, browser(), args...)
 		stderr.Reset()
 		cmd.Stderr = &stderr
 		runErr := cmd.Run()
