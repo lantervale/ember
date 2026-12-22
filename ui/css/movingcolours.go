@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The colour longhands are written from their style while they move, in
@@ -24,41 +24,41 @@ var (
 	_ = writes("-webkit-text-fill-color", colourOf(textFillOf), whileMoving)
 )
 
-func textColorOf(s *style.Computed) color.Color { return s.Color }
+func textColorOf(s *computed.Computed) color.Color { return s.Color }
 
-func backgroundOf(s *style.Computed) color.Color { return s.Background }
+func backgroundOf(s *computed.Computed) color.Color { return s.Background }
 
-func borderTopOf(s *style.Computed) color.Color { return s.BorderColor.Top }
+func borderTopOf(s *computed.Computed) color.Color { return s.BorderColor.Top }
 
-func borderRightOf(s *style.Computed) color.Color { return s.BorderColor.Right }
+func borderRightOf(s *computed.Computed) color.Color { return s.BorderColor.Right }
 
-func borderBottomOf(s *style.Computed) color.Color { return s.BorderColor.Bottom }
+func borderBottomOf(s *computed.Computed) color.Color { return s.BorderColor.Bottom }
 
-func borderLeftOf(s *style.Computed) color.Color { return s.BorderColor.Left }
+func borderLeftOf(s *computed.Computed) color.Color { return s.BorderColor.Left }
 
-func outlineOf(s *style.Computed) color.Color { return s.OutlineColor }
+func outlineOf(s *computed.Computed) color.Color { return s.OutlineColor }
 
-func decorationOf(s *style.Computed) color.Color { return s.TextDecoration.Color }
+func decorationOf(s *computed.Computed) color.Color { return s.TextDecoration.Color }
 
-func caretOf(s *style.Computed) color.Color { return s.CaretColor }
+func caretOf(s *computed.Computed) color.Color { return s.CaretColor }
 
-func caretAuto(s *style.Computed) bool { return s.CaretAuto }
+func caretAuto(s *computed.Computed) bool { return s.CaretAuto }
 
-func accentAuto(s *style.Computed) bool { return s.AccentAuto }
+func accentAuto(s *computed.Computed) bool { return s.AccentAuto }
 
-func accentOf(s *style.Computed) color.Color { return s.AccentColor }
+func accentOf(s *computed.Computed) color.Color { return s.AccentColor }
 
-func strokeOf(s *style.Computed) color.Color { return s.TextStroke.Color }
+func strokeOf(s *computed.Computed) color.Color { return s.TextStroke.Color }
 
-func textFillOf(s *style.Computed) color.Color { return s.Fill() }
+func textFillOf(s *computed.Computed) color.Color { return s.Fill() }
 
 // colourOf writes the colour get reads, in hexadecimal.
 // autoColourOf is colourOf for a colour that may be auto, written so.
-func autoColourOf(get func(s *style.Computed) color.Color, auto func(s *style.Computed) bool) func(
-	s *style.Computed,
+func autoColourOf(get func(s *computed.Computed) color.Color, auto func(s *computed.Computed) bool) func(
+	s *computed.Computed,
 ) string {
 	written := colourOf(get)
-	return func(s *style.Computed) string {
+	return func(s *computed.Computed) string {
 		if auto(s) {
 			return kwAuto
 		}
@@ -66,8 +66,8 @@ func autoColourOf(get func(s *style.Computed) color.Color, auto func(s *style.Co
 	}
 }
 
-func colourOf(get func(s *style.Computed) color.Color) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func colourOf(get func(s *computed.Computed) color.Color) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		linear := get(s)
 		srgb := linear.SRGB()
 		written := Color{

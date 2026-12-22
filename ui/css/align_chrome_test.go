@@ -9,8 +9,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // alignDeclarations are values of the alignment properties and their shorthands, valid
@@ -55,7 +55,7 @@ func b2i(b bool) int {
 }
 
 // alignWord is how Chrome serializes the computed alignment a.
-func alignWord(a style.Align) string {
+func alignWord(a computed.Align) string {
 	var b strings.Builder
 	switch {
 	case a.Safe():
@@ -63,7 +63,7 @@ func alignWord(a style.Align) string {
 	case a.Unsafe():
 		b.WriteString("unsafe ")
 	}
-	if p := a.Position(); p == style.AlignStart || p == style.AlignEnd {
+	if p := a.Position(); p == computed.AlignStart || p == computed.AlignEnd {
 		sides := [2]string{"start", "end"}
 		switch {
 		case a.OwnSide():
@@ -71,16 +71,16 @@ func alignWord(a style.Align) string {
 		case a.LineSide():
 			sides = [2]string{"left", "right"}
 		}
-		b.WriteString(sides[b2i(p == style.AlignEnd)])
+		b.WriteString(sides[b2i(p == computed.AlignEnd)])
 		return b.String()
 	}
-	b.WriteString(map[style.Align]string{
-		style.AlignNormal: "normal", style.AlignAuto: "auto", style.AlignStretch: "stretch",
-		style.AlignStart: "start", style.AlignEnd: "end", style.AlignFlexStart: "flex-start",
-		style.AlignFlexEnd: "flex-end", style.AlignCenter: "center", style.AlignBaseline: "baseline",
-		style.AlignSpaceBetween: "space-between", style.AlignSpaceAround: "space-around",
-		style.AlignSpaceEvenly: "space-evenly", style.AlignAnchorCenter: "anchor-center",
-		style.AlignLastBaseline: "last baseline",
+	b.WriteString(map[computed.Align]string{
+		computed.AlignNormal: "normal", computed.AlignAuto: "auto", computed.AlignStretch: "stretch",
+		computed.AlignStart: "start", computed.AlignEnd: "end", computed.AlignFlexStart: "flex-start",
+		computed.AlignFlexEnd: "flex-end", computed.AlignCenter: "center", computed.AlignBaseline: "baseline",
+		computed.AlignSpaceBetween: "space-between", computed.AlignSpaceAround: "space-around",
+		computed.AlignSpaceEvenly: "space-evenly", computed.AlignAnchorCenter: "anchor-center",
+		computed.AlignLastBaseline: "last baseline",
 	}[a.Position()])
 	return b.String()
 }

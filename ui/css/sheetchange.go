@@ -3,8 +3,8 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // keys are the ids, classes and tags of compounds: a key of an element
@@ -233,5 +233,5 @@ func runs(n *dom.Node, frames map[string]bool) bool {
 	if len(frames) == 0 || st == nil {
 		return false
 	}
-	return slices.ContainsFunc(st.Animations, func(a style.Animation) bool { return frames[a.Name] })
+	return slices.ContainsFunc(st.Animations, func(a computed.Animation) bool { return frames[a.Name] })
 }

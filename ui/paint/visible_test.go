@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -19,8 +19,8 @@ func scrolledRows() (*box.Box, []*box.Box) {
 		r.Content = r.Size
 		rows = append(rows, r)
 	}
-	sc := el(0, 0, 300, 200, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	sc := el(0, 0, 300, 200, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, rows...)
 	sc.Scroll = geom.V2(0, 4010)
 	sc.Content = geom.V2(300, 20000)
@@ -49,8 +49,8 @@ func TestARowDrawingIntoTheScrollportFromFarAboveStillShows(t *testing.T) {
 
 func TestABoxPlacedFromAboveInASkippedRowStillDrawsAndTakesThePointer(t *testing.T) {
 	sc, rows := scrolledRows()
-	popover := el(10, 4040-60, 50, 30, func(s *style.Computed) {
-		s.Background, s.Position = color.Hex("#00ff00"), style.Absolute
+	popover := el(10, 4040-60, 50, 30, func(s *computed.Computed) {
+		s.Background, s.Position = color.Hex("#00ff00"), computed.Absolute
 	})
 	popover.Escapes = true
 	rows[3].Append(popover)
@@ -65,7 +65,7 @@ func TestABoxPlacedFromAboveInASkippedRowStillDrawsAndTakesThePointer(t *testing
 func TestInkFromARowJustAboveTheScrollportStillDraws(t *testing.T) {
 	sc, rows := scrolledRows()
 	sc.Scroll = geom.V2(0, 4001)
-	rows[199].Style.Shadows = []style.Shadow{{Blur: 6, Color: color.Hex("#000000")}}
+	rows[199].Style.Shadows = []computed.Shadow{{Blur: 6, Color: color.Hex("#000000")}}
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, sc)))
 	assert.NotEmpty(t, r.of("gradient"), "row 199 ends a point above the view; its shadow reaches in")
@@ -73,8 +73,8 @@ func TestInkFromARowJustAboveTheScrollportStillDraws(t *testing.T) {
 
 func TestAFocusedChildsOutlineShowsThoughItsRowIsOutOfView(t *testing.T) {
 	sc, rows := scrolledRows()
-	field := el(0, 0, 300, 20, func(s *style.Computed) {
-		s.OutlineWidth, s.OutlineStyle, s.OutlineColor, s.OutlineOffset = 2, style.BorderSolid, color.Hex("#ffce76"), 40
+	field := el(0, 0, 300, 20, func(s *computed.Computed) {
+		s.OutlineWidth, s.OutlineStyle, s.OutlineColor, s.OutlineOffset = 2, computed.BorderSolid, color.Hex("#ffce76"), 40
 	})
 	rows[198].Append(field)
 	r := newRecorder()
@@ -92,8 +92,8 @@ func TestKeepingNothingIsKeepingNothing(t *testing.T) {
 
 func TestAChildsGlowReachingOutOfARowOutOfViewStillDraws(t *testing.T) {
 	sc, rows := scrolledRows()
-	card := el(0, 0, 300, 20, func(s *style.Computed) {
-		s.Shadows = []style.Shadow{{Blur: 24,
+	card := el(0, 0, 300, 20, func(s *computed.Computed) {
+		s.Shadows = []computed.Shadow{{Blur: 24,
 			Color: color.Hex("#000000")}}
 	})
 	rows[198].Append(card)
@@ -107,8 +107,8 @@ func TestAChildsGlowReachingOutOfARowOutOfViewStillDraws(t *testing.T) {
 // points out of a row out of view is cut.
 func TestInkFromFurtherThanTheMarginIsCut(t *testing.T) {
 	sc, rows := scrolledRows()
-	card := el(0, 0, 300, 20, func(s *style.Computed) {
-		s.Shadows = []style.Shadow{{Blur: 64,
+	card := el(0, 0, 300, 20, func(s *computed.Computed) {
+		s.Shadows = []computed.Shadow{{Blur: 64,
 			Color: color.Hex("#000000")}}
 	})
 	rows[195].Append(card)

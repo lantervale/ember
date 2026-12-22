@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // listItem is the counter every list item counts on.
@@ -69,7 +69,7 @@ func (r *restyler) count(root *dom.Node) {
 func (c *counting) element(n *dom.Node, depth int) {
 	data := dom.Data(n)
 	st := data.Style
-	if st == nil || st.Display == style.DisplayNone {
+	if st == nil || st.Display == computed.DisplayNone {
 		return
 	}
 	c.apply(n, st, depth)
@@ -129,14 +129,14 @@ func (c *counting) leave(depth int) {
 
 // item gives a list item its number and its ::marker its text: its
 // content's, or the marker string of its list-style-type.
-func (c *counting) item(n *dom.Node, data *dom.Pipeline, st *style.Computed, ordinal int) {
+func (c *counting) item(n *dom.Node, data *dom.Pipeline, st *computed.Computed, ordinal int) {
 	text, has := "", false
 	switch m := data.Marker; {
-	case m != nil && m.Content.Kind != style.ContentNormal:
+	case m != nil && m.Content.Kind != computed.ContentNormal:
 		text, has = contentText(m.Content, c.text(m)), true
-	case st.ListStyle == style.ListCounter:
+	case st.ListStyle == computed.ListCounter:
 		text, has = c.r.counterStyles().marker(st.ListName, ordinal), true
-	case st.ListStyle == style.ListString:
+	case st.ListStyle == computed.ListString:
 		text, has = st.ListName, true
 	}
 	if data.Ordinal == ordinal && data.Counted && data.MarkerText == text && data.HasMarkerText == has {
@@ -153,7 +153,7 @@ func (c *counting) item(n *dom.Node, data *dom.Pipeline, st *style.Computed, ord
 // counter-set of list-item, else its value attribute, else the number
 // before it in its list and its step, which a counter-increment of
 // list-item replaces, together with its counter-reset.
-func (c *counting) number(n *dom.Node, st *style.Computed, depth int) int {
+func (c *counting) number(n *dom.Node, st *computed.Computed, depth int) int {
 	l := c.listOf(n, depth)
 	if v, ok := lastOf(st.CounterSet, listItem); ok {
 		l.last = v
@@ -204,7 +204,7 @@ func flagLayout(n *dom.Node) {
 // box: a list resets list-item, and a list item adds to it its list's
 // step, unless the box's counter properties name list-item themselves.
 // An item's value attribute numbers its marker, not the counter.
-func (c *counting) apply(n *dom.Node, st *style.Computed, depth int) {
+func (c *counting) apply(n *dom.Node, st *computed.Computed, depth int) {
 	own := n != nil && (namesListItem(st.CounterReset) || namesListItem(st.CounterIncrement) ||
 		namesListItem(st.CounterSet))
 	if n != nil && !own && isList(n.Tag()) {
@@ -257,12 +257,12 @@ func (c *counting) find(name string) int {
 }
 
 // namesListItem reports whether list names the list-item counter.
-func namesListItem(list []style.Counter) bool {
-	return slices.ContainsFunc(list, func(c style.Counter) bool { return c.Name == listItem })
+func namesListItem(list []computed.Counter) bool {
+	return slices.ContainsFunc(list, func(c computed.Counter) bool { return c.Name == listItem })
 }
 
 // lastOf is the value the last of list naming name gives it.
-func lastOf(list []style.Counter, name string) (int, bool) {
+func lastOf(list []computed.Counter, name string) (int, bool) {
 	for i := len(list) - 1; i >= 0; i-- {
 		if list[i].Name == name {
 			return list[i].Value, true
@@ -298,7 +298,7 @@ func listItems(list *dom.Node) int {
 	count := 0
 	for _, k := range list.Children() {
 		st := dom.Data(k).Style
-		if k.IsText() || st == nil || st.Display == style.DisplayNone {
+		if k.IsText() || st == nil || st.Display == computed.DisplayNone {
 			continue
 		}
 		if st.ListItem {
@@ -323,16 +323,16 @@ func intAttr(n *dom.Node, name string) (int, bool) {
 // text gives each counter and quote of a box's content its text, as the
 // counters and the quotes stand at the box; st is the box's style, whose
 // quotes it reads.
-func (c *counting) text(st *style.Computed) func(style.ContentItem) string {
-	return func(it style.ContentItem) string {
+func (c *counting) text(st *computed.Computed) func(computed.ContentItem) string {
+	return func(it computed.ContentItem) string {
 		switch it.Kind {
-		case style.ContentCounter:
+		case computed.ContentCounter:
 			value := 0
 			if i := c.find(it.Name); i >= 0 {
 				value = c.stack[i].value
 			}
 			return c.represent(it.Style, value)
-		case style.ContentCounters:
+		case computed.ContentCounters:
 			var parts []string
 			for _, k := range c.stack {
 				if k.name == it.Name {
@@ -343,20 +343,20 @@ func (c *counting) text(st *style.Computed) func(style.ContentItem) string {
 				parts = []string{c.represent(it.Style, 0)}
 			}
 			return strings.Join(parts, it.Text)
-		case style.ContentOpenQuote, style.ContentNoOpenQuote:
+		case computed.ContentOpenQuote, computed.ContentNoOpenQuote:
 			c.quotes++
-			if it.Kind == style.ContentOpenQuote {
+			if it.Kind == computed.ContentOpenQuote {
 				return quote(st, c.quotes-1, 0)
 			}
-		case style.ContentCloseQuote, style.ContentNoCloseQuote:
+		case computed.ContentCloseQuote, computed.ContentNoCloseQuote:
 			if c.quotes == 0 {
 				return ""
 			}
 			c.quotes--
-			if it.Kind == style.ContentCloseQuote {
+			if it.Kind == computed.ContentCloseQuote {
 				return quote(st, c.quotes, 1)
 			}
-		case style.ContentString, style.ContentImage:
+		case computed.ContentString, computed.ContentImage:
 		}
 		return ""
 	}
@@ -381,7 +381,7 @@ var autoQuotes = []string{"“", "”", "‘", "’"}
 
 // quote is the opening (side 0) or closing (side 1) mark depth quotes
 // deep: the last pair's past the pairs given.
-func quote(st *style.Computed, depth, side int) string {
+func quote(st *computed.Computed, depth, side int) string {
 	marks := st.Quotes
 	switch {
 	case st.QuotesNone:

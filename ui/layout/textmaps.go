@@ -6,7 +6,7 @@ import (
 
 	textwidth "golang.org/x/text/width"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // fullSizeKana are the small kana and the full-size kana text-transform:
@@ -197,7 +197,7 @@ var mathItalics = map[rune]rune{
 // MapCharacters is text as text-transform tt's full-width and
 // full-size-kana draw it: narrow characters as their wide forms, small
 // kana full size.
-func MapCharacters(text string, tt style.TextTransform) string {
+func MapCharacters(text string, tt computed.TextTransform) string {
 	if tt.FullWidth {
 		text = textwidth.Widen.String(text)
 	}

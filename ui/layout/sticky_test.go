@@ -6,14 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func blockOf(h float32, edit func(*style.Computed), children ...*dom.Node) *dom.Node {
-	return el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size.Height = style.Px(h)
+func blockOf(h float32, edit func(*computed.Computed), children ...*dom.Node) *dom.Node {
+	return el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Px(h)
 		if edit != nil {
 			edit(st)
 		}
@@ -21,18 +21,18 @@ func blockOf(h float32, edit func(*style.Computed), children ...*dom.Node) *dom.
 }
 
 func scrollBox(scroll float32, children ...*dom.Node) *dom.Node {
-	b := blockOf(100, func(st *style.Computed) {
-		st.Size.Width = style.Px(100)
-		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	b := blockOf(100, func(st *computed.Computed) {
+		st.Size.Width = computed.Px(100)
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, children...)
 	dom.Data(b).Scroll = geom.V2(0, scroll)
 	return b
 }
 
-func stickyTop(top float32) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Position = style.Sticky
-		st.Inset.Top = style.Px(top)
+func stickyTop(top float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Position = computed.Sticky
+		st.Inset.Top = computed.Px(top)
 	}
 }
 
@@ -60,9 +60,9 @@ func TestStickyStaysInItsContainingBlock(t *testing.T) {
 }
 
 func TestStickyBottomSticksToTheScrollportBottom(t *testing.T) {
-	footer := blockOf(20, func(st *style.Computed) {
-		st.Position = style.Sticky
-		st.Inset.Bottom = style.Px(0)
+	footer := blockOf(20, func(st *computed.Computed) {
+		st.Position = computed.Sticky
+		st.Inset.Bottom = computed.Px(0)
 	})
 	sc := scrollBox(0, blockOf(150, nil), footer)
 	tr := lay(el(dom.Div, block, sc), 400)
@@ -86,21 +86,21 @@ func TestAStickyTableHeaderSticksWithinTheTable(t *testing.T) {
 // other: the sticky box keeps its left from the inner one, which scrolls across,
 // and its top from the outer one, the inner one clipping that axis, as Chrome.
 func TestStickySkipsTheAxesAScrollerClips(t *testing.T) {
-	sticky := blockOf(10, func(st *style.Computed) {
-		st.Position = style.Sticky
-		st.Size.Width = style.Px(10)
-		st.Inset.Top = style.Px(10)
-		st.Inset.Left = style.Px(20)
+	sticky := blockOf(10, func(st *computed.Computed) {
+		st.Position = computed.Sticky
+		st.Size.Width = computed.Px(10)
+		st.Inset.Top = computed.Px(10)
+		st.Inset.Left = computed.Px(20)
 	})
-	spacer := blockOf(400, func(st *style.Computed) { st.Size.Width = style.Px(400) })
-	inner := blockOf(200, func(st *style.Computed) {
-		st.Size.Width = style.Px(100)
-		st.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Clip}
+	spacer := blockOf(400, func(st *computed.Computed) { st.Size.Width = computed.Px(400) })
+	inner := blockOf(200, func(st *computed.Computed) {
+		st.Size.Width = computed.Px(100)
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Clip}
 	}, sticky, spacer)
 	dom.Data(inner).Scroll = geom.V2(50, 0)
-	outer := blockOf(100, func(st *style.Computed) {
-		st.Size.Width = style.Px(100)
-		st.Overflow = style.Size[style.Overflow]{Width: style.Clip, Height: style.Scroll}
+	outer := blockOf(100, func(st *computed.Computed) {
+		st.Size.Width = computed.Px(100)
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Clip, Height: computed.Scroll}
 	}, inner)
 	dom.Data(outer).Scroll = geom.V2(0, 60)
 
@@ -116,23 +116,23 @@ func TestStickySkipsTheAxesAScrollerClips(t *testing.T) {
 // to its start, above its scrollport: the sticky box with bottom: 0 stays at the
 // bottom of the scrollport, its containing block reaching up to the scroll start.
 func TestStickyBottomHoldsInAReversedScroller(t *testing.T) {
-	sticky := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Position = style.Sticky
-		st.Inset.Bottom = style.Px(0)
-		st.Size.Width = style.Px(50)
-		st.MinSize.Height = style.Px(50)
+	sticky := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Position = computed.Sticky
+		st.Inset.Bottom = computed.Px(0)
+		st.Size.Width = computed.Px(50)
+		st.MinSize.Height = computed.Px(50)
 	})
-	tall := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.MinSize.Height = style.Px(400)
+	tall := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.MinSize.Height = computed.Px(400)
 	})
-	sc := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.FlexDisplay
-		st.Direction = style.ColumnReverse
-		st.Position = style.Relative
-		st.Size = style.Size[style.Length]{Width: style.Px(100), Height: style.Px(100)}
-		st.Overflow = style.Size[style.Overflow]{Width: style.Visible, Height: style.Scroll}
+	sc := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.FlexDisplay
+		st.Direction = computed.ColumnReverse
+		st.Position = computed.Relative
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(100), Height: computed.Px(100)}
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Visible, Height: computed.Scroll}
 		st.ScrollbarNone = true
 		st.ScrollbarWidth = 0
 	}, sticky, tall)
@@ -154,10 +154,10 @@ func TestAStickyBoxTooTallForItsInsetsKeepsTheStartOne(t *testing.T) {
 		{220, 240},
 		{500, 400},
 	} {
-		tall := blockOf(200, func(st *style.Computed) {
-			st.Position = style.Sticky
-			st.Inset.Top = style.Px(20)
-			st.Inset.Bottom = style.Px(0)
+		tall := blockOf(200, func(st *computed.Computed) {
+			st.Position = computed.Sticky
+			st.Inset.Top = computed.Px(20)
+			st.Inset.Bottom = computed.Px(0)
 		})
 		sc := scrollBox(c.scroll, blockOf(200, nil), tall, blockOf(200, nil))
 
@@ -172,19 +172,19 @@ func TestAStickyBoxTooTallForItsInsetsKeepsTheStartOne(t *testing.T) {
 // right inset, the container's inline start, wins, as Chrome.
 func TestAStickyBoxTooWideForItsInsetsKeepsItsContainersStartOne(t *testing.T) {
 	pad := func() *dom.Node {
-		return blockOf(100, func(st *style.Computed) { st.Size.Width = style.Px(200) })
+		return blockOf(100, func(st *computed.Computed) { st.Size.Width = computed.Px(200) })
 	}
-	wide := blockOf(100, func(st *style.Computed) {
-		st.Position = style.Sticky
-		st.Size.Width = style.Px(200)
-		st.Inset.Left = style.Px(0)
-		st.Inset.Right = style.Px(0)
+	wide := blockOf(100, func(st *computed.Computed) {
+		st.Position = computed.Sticky
+		st.Size.Width = computed.Px(200)
+		st.Inset.Left = computed.Px(0)
+		st.Inset.Right = computed.Px(0)
 	})
-	row := blockOf(100, func(st *style.Computed) {
-		st.Display = style.FlexDisplay
-		st.Position = style.Relative
-		st.Size.Width = style.Px(600)
-		st.Dir = style.RTL
+	row := blockOf(100, func(st *computed.Computed) {
+		st.Display = computed.FlexDisplay
+		st.Position = computed.Relative
+		st.Size.Width = computed.Px(600)
+		st.Dir = computed.RTL
 	}, pad(), wide, pad())
 	sc := scrollBox(0, row)
 	dom.Data(sc).Scroll = geom.V2(180, 0)
@@ -216,11 +216,11 @@ func TestAStickyBoxStaysInsideItsScrollersPadding(t *testing.T) {
 	sticky := blockOf(100, stickyTop(0))
 	container := blockOf(300, nil, blockOf(100, nil), sticky)
 	contents := blockOf(500, nil, blockOf(100, nil), container)
-	sc := blockOf(200, func(st *style.Computed) {
-		st.Position = style.Relative
-		st.Size.Width = style.Px(100)
-		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
-		st.Padding.Top, st.Padding.Bottom = style.Px(20), style.Px(20)
+	sc := blockOf(200, func(st *computed.Computed) {
+		st.Position = computed.Relative
+		st.Size.Width = computed.Px(100)
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+		st.Padding.Top, st.Padding.Bottom = computed.Px(20), computed.Px(20)
 	}, contents)
 
 	dom.Data(sc).Scroll = geom.V2(0, 250)

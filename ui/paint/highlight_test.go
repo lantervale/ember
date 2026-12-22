@@ -10,12 +10,12 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAnInactiveWindowGreysTheDefaultHighlightOnly(t *testing.T) {
-	paint := func(st func(*style.Computed)) []op {
+	paint := func(st func(*computed.Computed)) []op {
 		p := el(0, 0, 100, 20, st)
 		run := text(0, 0, "hello", p.Style)
 		p.Append(run)
@@ -28,16 +28,16 @@ func TestAnInactiveWindowGreysTheDefaultHighlightOnly(t *testing.T) {
 	require.Len(t, rects, 1)
 	assert.Equal(t, color.Hex("#c4c4c499"), rects[0].Color, "macOS's #dcdcdc, made translucent as Chrome makes it")
 
-	rects = paint(func(s *style.Computed) { s.SelectionColor, s.HasSelection = green, true })
+	rects = paint(func(s *computed.Computed) { s.SelectionColor, s.HasSelection = green, true })
 	require.Len(t, rects, 1)
 	assert.Equal(t, green, rects[0].Color, "a ::selection's own colour stays")
 }
 
 func TestASelectionsShadowsReplaceTheTextsOwnInItsPart(t *testing.T) {
-	p := el(0, 0, 100, 20, func(s *style.Computed) {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Color = red
-		s.TextShadows = []style.Shadow{{X: 1, Y: 1, Color: green}}
-		s.SelectionShadows, s.HasSelectionShadows = []style.Shadow{{X: 2, Y: 2, Color: blue}}, true
+		s.TextShadows = []computed.Shadow{{X: 1, Y: 1, Color: green}}
+		s.SelectionShadows, s.HasSelectionShadows = []computed.Shadow{{X: 2, Y: 2, Color: blue}}, true
 	})
 	run := text(0, 0, "hello", p.Style)
 	p.Append(run)
@@ -56,9 +56,9 @@ func TestASelectionsShadowsReplaceTheTextsOwnInItsPart(t *testing.T) {
 }
 
 func TestASelectionsDecorationIsDrawnOnItsPartOnly(t *testing.T) {
-	p := el(0, 0, 100, 20, func(s *style.Computed) {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Color = red
-		s.SelectionDecoration = style.TextDecoration{Line: style.Underline, Color: blue}
+		s.SelectionDecoration = computed.TextDecoration{Line: computed.Underline, Color: blue}
 		s.HasSelectionDecoration = true
 	})
 	run := text(0, 0, "hello", p.Style)

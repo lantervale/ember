@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 type runMode uint8
@@ -207,7 +207,7 @@ func staticFromStart(anchor float32) staticPosition {
 type oofCandidate struct {
 	node     *node
 	order    uint32
-	position style.Position
+	position computed.Position
 	x, y     staticPosition
 	// area is its own containing block, a positioned span's, in the owner's border box;
 	// the owner lays it out whatever it claims.
@@ -472,9 +472,9 @@ func (n *node) fitGutter(out output) bool {
 			changed = true
 		}
 	}
-	auto := st.Overflow.Height == style.OverflowAuto && !st.GutterStable
+	auto := st.Overflow.Height == computed.OverflowAuto && !st.GutterStable
 	fit(auto, &n.gutter.w, st.ScrollbarWidth, r.b-r.t > port.h+slack)
-	fit(st.Overflow.Width == style.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, r.r-r.l > port.w+slack)
+	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, r.r-r.l > port.w+slack)
 	return changed
 }
 
@@ -511,7 +511,7 @@ func (t *tree) root(n *node, avail spaces) {
 			x:        staticPosition{area: span{0, 0}, align: alignFromEdge(edgeStart)},
 			y:        staticFromStart(0),
 		}
-		lb := t.layoutOOFBox(c, icb, point{}, style.Size[style.Overflow]{}, nil)
+		lb := t.layoutOOFBox(c, icb, point{}, computed.Size[computed.Overflow]{}, nil)
 		layout, candidates = lb.layout, lb.surfaced
 	} else {
 		layout, candidates = t.inFlowRoot(n, avail)
@@ -568,7 +568,7 @@ func (t *tree) inFlowRoot(n *node, avail spaces) (placed, []oofCandidate) {
 	gutter := scrollbarGutter(st)
 	margin.l, margin.r = rootAutoMargins(st, avail.w, out.size.w, margin)
 	location := point{margin.l, margin.t}
-	if st.Position == style.Relative {
+	if st.Position == computed.Relative {
 		inset := optionalEdges(st.Inset, none)
 		inset.l, inset.r = resolve(st.Inset.Left, parent.w), resolve(st.Inset.Right, parent.w)
 		inset.t, inset.b = resolve(st.Inset.Top, parent.h), resolve(st.Inset.Bottom, parent.h)
@@ -590,7 +590,7 @@ func (t *tree) inFlowRoot(n *node, avail spaces) (placed, []oofCandidate) {
 
 // rootAutoMargins are the root's left and right margins, its auto ones sharing what of
 // the viewport's width w its box leaves, as a block's in its container.
-func rootAutoMargins(st *style.Computed, w space, boxW float32, margin rect) (float32, float32) {
+func rootAutoMargins(st *computed.Computed, w space, boxW float32, margin rect) (float32, float32) {
 	auto := optionalEdges(st.Margin, w.value())
 	if w.kind != definite || some(auto.l) && some(auto.r) {
 		return margin.l, margin.r
@@ -646,9 +646,9 @@ func (t *tree) roundIn(n *node, cumulative point, hidden bool) {
 	}
 	n.final = l
 	n.absolute = point{round(x), round(y)}
-	hidden = hidden || n.st.Display == style.DisplayNone
+	hidden = hidden || n.st.Display == computed.DisplayNone
 	for _, c := range n.kids {
-		if hidden || !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
+		if hidden || !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
 			t.roundIn(c, point{x, y}, hidden)
 		}
 	}

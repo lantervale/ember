@@ -9,7 +9,7 @@ import (
 	eaw "golang.org/x/text/width"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // hanClass is how text-spacing-trim sees a character, as Chrome's
@@ -457,12 +457,12 @@ func fragmentSpacing(pieces []piece) []box.Spacing {
 // text, set on one line of style st that starts its block, by byte as a
 // Fragment's Spacing: what an input's caret and selection measure
 // through, its text laid out as the input lays it out.
-func LineSpacing(fonts box.Fonts, st *style.Computed, text string) []box.Spacing {
+func LineSpacing(fonts box.Fonts, st *computed.Computed, text string) []box.Spacing {
 	if !mayHan(text) {
 		return nil
 	}
 	pre := st.Clone()
-	pre.WhiteSpace = style.Pre
+	pre.WhiteSpace = computed.Pre
 	owner := &node{box: &box.Box{Kind: box.Element, Style: st}, st: st}
 	c := &inlineContent{owner: owner, runs: []*textRun{{box: &box.Box{Kind: box.TextRun, Style: st}, parent: owner.box,
 		st: pre, span: -1, text: text}}, unit: unitsPerPoint(fonts), height: none}
@@ -503,7 +503,7 @@ type hanSpaced struct {
 	piece int
 	at    int
 	end   int
-	st    *style.Computed
+	st    *computed.Computed
 }
 
 // spaceHan has text-spacing-trim and text-autospace space the words of
@@ -569,13 +569,13 @@ func (c *inlineContent) spaceHan(fonts box.Fonts) {
 
 // readHan is character r of style st, at byte at of word piece k, as
 // the spacing pass reads it.
-func readHan(hf box.HanFonts, st *style.Computed, r rune, k, at int) hanSpaced {
+func readHan(hf box.HanFonts, st *computed.Computed, r rune, k, at int) hanSpaced {
 	cur := hanSpaced{r: r, space: spaceClassOf(r), piece: k, at: at, end: at + utf8.RuneLen(r), st: st}
-	if r == softHyphenChar || unicode.Is(unicode.Cf, r) || st.Stands() && st.Orientation == style.OrientUpright {
+	if r == softHyphenChar || unicode.Is(unicode.Cf, r) || st.Stands() && st.Orientation == computed.OrientUpright {
 		cur.space = spaceOther
 	}
 	if glyphClassed(r) || unicode.In(r, unicode.Ps, unicode.Pe) {
-		cur.g = hf.HanGlyph(st.Font, r, st.Stands() && style.Upright(r, st.Orientation))
+		cur.g = hf.HanGlyph(st.Font, r, st.Stands() && computed.Upright(r, st.Orientation))
 	}
 	cur.trim = hanClassOf(r, cur.g)
 	return cur
@@ -592,18 +592,18 @@ func (c *inlineContent) opening(ch hanSpaced) {
 	h.char(0, ch.end)
 	h.opens = true
 	switch ch.st.SpacingTrim {
-	case style.TrimStartSpacing:
+	case computed.TrimStartSpacing:
 		h.wrapped, h.opening = t, t
-	case style.SpaceFirst:
+	case computed.SpaceFirst:
 		h.wrapped = t
-	case style.SpacingTrimNormal, style.SpaceAll:
+	case computed.SpacingTrimNormal, computed.SpaceAll:
 	}
 }
 
 // closing notes the trim a line's end may give ch, a word's last
 // character, when it is a full-width closing bracket its face trims.
 func (c *inlineContent) closing(ch hanSpaced) {
-	if ch.trim != hanClose || !ch.g.Halt || ch.g.Narrow == 0 || ch.st.SpacingTrim == style.SpaceAll {
+	if ch.trim != hanClose || !ch.g.Halt || ch.g.Narrow == 0 || ch.st.SpacingTrim == computed.SpaceAll {
 		return
 	}
 	h := c.han(ch.piece)
@@ -656,11 +656,11 @@ func (c *inlineContent) pair(cf box.ContextualHanFonts, last, cur hanSpaced) {
 	}
 	switch {
 	case trimsCurrent(cur.trim, last.trim):
-		if cur.st.SpacingTrim != style.SpaceAll && cur.g.Halt {
+		if cur.st.SpacingTrim != computed.SpaceAll && cur.g.Halt {
 			c.han(cur.piece).char(cur.at, cur.end).hanTrim = hanTrim{cur.g.Shift, cur.g.Narrow}
 		}
 	case trimsLast(cur.trim, last.trim):
-		if last.st.SpacingTrim != style.SpaceAll && last.g.Halt {
+		if last.st.SpacingTrim != computed.SpaceAll && last.g.Halt {
 			c.han(last.piece).char(last.at, last.end).hanTrim = hanTrim{last.g.Shift, last.g.Narrow}
 		}
 	}
@@ -671,7 +671,7 @@ func (c *inlineContent) pair(cf box.ContextualHanFonts, last, cur hanSpaced) {
 // under space-all.
 func (c *inlineContent) faceSpaces(cf box.ContextualHanFonts, last, cur hanSpaced) bool {
 	if cf == nil || last.trim == hanOther && cur.trim == hanOther ||
-		last.st.SpacingTrim == style.SpaceAll || cur.st.SpacingTrim == style.SpaceAll {
+		last.st.SpacingTrim == computed.SpaceAll || cur.st.SpacingTrim == computed.SpaceAll {
 		return false
 	}
 	a, b, ok := cf.HanPair(last.st.Font, last.r, cur.st.Font, cur.r)

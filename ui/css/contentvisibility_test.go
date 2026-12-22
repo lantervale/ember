@@ -5,17 +5,17 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestContentVisibilityComputesToItsKeyword(t *testing.T) {
 	for _, c := range []struct {
 		value string
-		want  style.ContentVisibility
+		want  computed.ContentVisibility
 	}{
-		{"visible", style.ContentVisible},
-		{"auto", style.ContentAuto},
-		{"Hidden", style.ContentHidden},
+		{"visible", computed.ContentVisible},
+		{"auto", computed.ContentAuto},
+		{"Hidden", computed.ContentHidden},
 	} {
 		tr, _, d, _ := animationPage(t, "div { content-visibility: "+c.value+" }")
 
@@ -28,11 +28,11 @@ func TestContentVisibilityComputesToItsKeyword(t *testing.T) {
 }
 
 func TestContentVisibilityShowsTheValueThatIsNotHiddenBetweenTheEnds(t *testing.T) {
-	hidden, visible, auto := style.ContentHidden, style.ContentVisible, style.ContentAuto
+	hidden, visible, auto := computed.ContentHidden, computed.ContentVisible, computed.ContentAuto
 	for _, c := range []struct {
-		from, to style.ContentVisibility
+		from, to computed.ContentVisibility
 		at       float32
-		want     style.ContentVisibility
+		want     computed.ContentVisibility
 		moves    bool
 	}{
 		{visible, hidden, 0.9, visible, true},

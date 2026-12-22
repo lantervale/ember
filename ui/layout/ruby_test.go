@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func rubyPart(part style.RubyPart) func(*style.Computed) {
-	return func(st *style.Computed) {
+func rubyPart(part computed.RubyPart) func(*computed.Computed) {
+	return func(st *computed.Computed) {
 		st.Ruby = part
-		if part == style.RubyText {
-			st.Display = style.Block
+		if part == computed.RubyText {
+			st.Display = computed.Block
 		}
 	}
 }
@@ -53,7 +53,7 @@ func pairsOf(children ...*dom.Node) [][2]string {
 
 func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
 	rt := func(s string) *dom.Node {
-		return el(dom.Rt, rubyPart(style.RubyText), text(s))
+		return el(dom.Rt, rubyPart(computed.RubyText), text(s))
 	}
 	rb := func(s string) *dom.Node {
 		return el(dom.Rb, nil, text(s))
@@ -95,16 +95,16 @@ func TestARubysBasesPairWithItsAnnotationsInTurn(t *testing.T) {
 }
 
 func TestOnlyContentHoldingATabbedRubyColumnLooksForItsColumnsLeads(t *testing.T) {
-	preRuby := func(st *style.Computed) {
-		st.Ruby = style.RubyRoot
-		st.WhiteSpace = style.Pre
+	preRuby := func(st *computed.Computed) {
+		st.Ruby = computed.RubyRoot
+		st.WhiteSpace = computed.Pre
 	}
 	plain := el(dom.P, width(200), text("H\tH"))
 	tabbed := el(dom.P, width(200),
 		text("H"),
 		el(dom.Ruby, preRuby,
 			text("\t"),
-			el(dom.Rt, rubyPart(style.RubyText), text("z")),
+			el(dom.Rt, rubyPart(computed.RubyText), text("z")),
 		),
 	)
 	nodes := laidNodes(el(dom.Div, block, plain, tabbed), 200)

@@ -7,8 +7,8 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // following is what a node follows: its entity, the offset, and where it
@@ -122,7 +122,7 @@ func (d *Document) follow(c *twod.Canvas) bool {
 func (d *Document) containerOrigin(n *Node) geom.Vec2 {
 	for a := n.Parent(); a != nil; a = a.Parent() {
 		st := dom.Data(a).Style
-		if st == nil || st.Position == style.Static {
+		if st == nil || st.Position == computed.Static {
 			continue
 		}
 		if b := d.tree.Of[a]; b != nil {

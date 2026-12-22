@@ -7,25 +7,25 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAClipMarginWidensAnOverflowClip(t *testing.T) {
 	for _, c := range []struct {
 		name     string
-		overflow style.Overflow
-		margin   style.ClipMargin
+		overflow computed.Overflow
+		margin   computed.ClipMargin
 		at       geom.Vec2
 		inside   bool
 	}{
-		{"in the margin", style.Clip, style.ClipMargin{Px: 20}, geom.V2(135, 40), true},
-		{"past the margin", style.Clip, style.ClipMargin{Px: 20}, geom.V2(145, 40), false},
-		{"hidden takes no margin", style.Hidden, style.ClipMargin{Px: 20}, geom.V2(125, 40), false},
+		{"in the margin", computed.Clip, computed.ClipMargin{Px: 20}, geom.V2(135, 40), true},
+		{"past the margin", computed.Clip, computed.ClipMargin{Px: 20}, geom.V2(145, 40), false},
+		{"hidden takes no margin", computed.Hidden, computed.ClipMargin{Px: 20}, geom.V2(125, 40), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			child := el(0, 0, 200, 50, bg(color.Black))
-			clipped := el(20, 20, 100, 100, func(s *style.Computed) {
-				s.Overflow = style.Size[style.Overflow]{Width: c.overflow, Height: c.overflow}
+			clipped := el(20, 20, 100, 100, func(s *computed.Computed) {
+				s.Overflow = computed.Size[computed.Overflow]{Width: c.overflow, Height: c.overflow}
 				s.ClipMargin = c.margin
 			}, child)
 			root := el(0, 0, 400, 300, nil, clipped)

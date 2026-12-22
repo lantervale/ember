@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // bigTable is a table of n rows of a name and a size, in a block.
@@ -42,7 +42,7 @@ func TestAKeptTableMatchesAFreshOneAndKeepsItsRowsAfterEachChange(t *testing.T) 
 			return 4
 		},
 		"a cell's padding": func(_, _ *dom.Node, rows []*dom.Node) int {
-			restyle(rows[2].Children()[0], func(st *style.Computed) { st.Padding = style.All(style.Px(6)) })
+			restyle(rows[2].Children()[0], func(st *computed.Computed) { st.Padding = computed.All(computed.Px(6)) })
 			return 2
 		},
 		"a row appended": func(_, body *dom.Node, _ []*dom.Node) int {
@@ -50,7 +50,7 @@ func TestAKeptTableMatchesAFreshOneAndKeepsItsRowsAfterEachChange(t *testing.T) 
 			return -1
 		},
 		"the table restyled": func(tb, _ *dom.Node, _ []*dom.Node) int {
-			restyle(tb, func(st *style.Computed) { st.BorderSpacing = [2]float32{5, 3} })
+			restyle(tb, func(st *computed.Computed) { st.BorderSpacing = [2]float32{5, 3} })
 			return -1
 		},
 	}
@@ -101,7 +101,7 @@ func TestARestyledAncestorAdoptsItsUnchangedChildren(t *testing.T) {
 	col := rows[0].Parent()
 	before := keptNodes(&r, rows)
 	old := r.nodes[col]
-	restyle(col, func(st *style.Computed) { st.Gap.Height = style.Px(9) })
+	restyle(col, func(st *computed.Computed) { st.Gap.Height = computed.Px(9) })
 	kept := boxes(layKept(&r, root, 300))
 	assert.Equal(t, boxes(lay(root, 300)), kept)
 	assert.NotSame(t, old, r.nodes[col], "the restyled column is built anew")

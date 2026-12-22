@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const fnCrossFade = "cross-fade"
@@ -90,9 +90,9 @@ func isShare(c Component) bool {
 // fades reads cross-fade()'s pictures: each a picture by its address, a
 // gradient or a colour, with its share of the whole, 0 to 1, held to the
 // whole where its percentage is over or under it.
-func (x *ctx) fades(c Component) []style.Fade {
+func (x *ctx) fades(c Component) []computed.Fade {
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-	out := make([]style.Fade, 0, len(parts))
+	out := make([]computed.Fade, 0, len(parts))
 	for _, part := range parts {
 		picture, share, err := fadePart(part)
 		if err != nil {
@@ -116,24 +116,24 @@ func (x *ctx) shareOf(c Component) float32 {
 
 // fadeOf is the picture c of a cross-fade(): a gradient, a url() or a
 // colour.
-func (x *ctx) fadeOf(c Component) style.Fade {
+func (x *ctx) fadeOf(c Component) computed.Fade {
 	if isImageFunction(c) {
-		var img style.Image
+		var img computed.Image
 		x.imageOf(c, &img)
 		if img.Source != "" {
-			return style.Fade{Source: img.Source}
+			return computed.Fade{Source: img.Source}
 		}
 		if img.Gradient != nil {
-			return style.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
+			return computed.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
 		}
 	}
 	if _, ok := gradientKind(c); ok {
-		return style.Fade{Gradient: x.gradient(c), Text: canonicalGradient(c, x.computedWords)}
+		return computed.Fade{Gradient: x.gradient(c), Text: canonicalGradient(c, x.computedWords)}
 	}
 	if urlTerm(c) == nil {
-		return style.Fade{Source: imageSource(x, []Component{c})}
+		return computed.Fade{Source: imageSource(x, []Component{c})}
 	}
-	return style.Fade{Color: x.color(c), Colored: true}
+	return computed.Fade{Color: x.color(c), Colored: true}
 }
 
 // canonicalCrossFade writes c, a cross-fade(), as getComputedStyle does:

@@ -6,8 +6,8 @@ import (
 	"slices"
 	"unsafe"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // styleCache answers an element matched by the same declarations as an
@@ -38,7 +38,7 @@ type styleCache struct {
 // cascaded declarations; the entries under one key hold the declarations
 // themselves, compared on a hit.
 type cacheKey struct {
-	parent *style.Computed
+	parent *computed.Computed
 	tag    dom.Tag
 	hash   uint64
 }
@@ -47,7 +47,7 @@ type cacheEntry struct {
 	set    []setDecl
 	custom []*Declaration
 	flow   flow
-	style  *style.Computed
+	style  *computed.Computed
 	gen    int
 }
 
@@ -66,7 +66,7 @@ const cacheCap = 8192
 //nolint:gochecknoglobals // swapped by tests
 var cacheOff = false
 
-func (c *styleCache) keyOf(parent *style.Computed, tag dom.Tag, casc cascaded) cacheKey {
+func (c *styleCache) keyOf(parent *computed.Computed, tag dom.Tag, casc cascaded) cacheKey {
 	if c.entries == nil {
 		c.entries = map[cacheKey][]*cacheEntry{}
 		c.seed = maphash.MakeSeed()
@@ -90,7 +90,7 @@ func (c *styleCache) keyOf(parent *style.Computed, tag dom.Tag, casc cascaded) c
 // pseudoKeyOf is the key of the pseudo-element name of an element of
 // tag whose style is parent: its cascaded declarations, under the
 // element's style, decide it as an element's decide its own.
-func (c *styleCache) pseudoKeyOf(parent *style.Computed, tag dom.Tag, name string, casc cascaded) cacheKey {
+func (c *styleCache) pseudoKeyOf(parent *computed.Computed, tag dom.Tag, name string, casc cascaded) cacheKey {
 	key := c.keyOf(parent, tag, casc)
 	key.hash ^= maphash.String(c.seed, name)
 
@@ -147,7 +147,7 @@ func (e *cacheEntry) holds(casc cascaded) bool {
 
 // store keeps s as the style of casc's declarations under key, and is
 // its entry.
-func (c *styleCache) store(key cacheKey, casc cascaded, s *style.Computed) *cacheEntry {
+func (c *styleCache) store(key cacheKey, casc cascaded, s *computed.Computed) *cacheEntry {
 	count := 0
 	for _, d := range casc.longhands {
 		if d != nil {
@@ -268,7 +268,7 @@ func hasClass(n *dom.Node, class string) bool {
 // element's transitions, if any, take it as the element's next style
 // without starting one; those that start are x.pending, for cascaded to
 // apply in place of asking again.
-func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []Declaration) (*style.Computed, bool) {
+func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []Declaration) (*computed.Computed, bool) {
 	if !r.cacheable(x, n, inline) {
 		return nil, false
 	}
@@ -293,7 +293,7 @@ func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []Declarati
 // of n, cascaded to casc, as cached is for an element: the element's
 // style is its parent, and a running animation or transition of the
 // pseudo-element keeps it out.
-func (r *restyler) cachedPseudo(x *ctx, n *dom.Node, casc cascaded, name string) (*style.Computed, bool) {
+func (r *restyler) cachedPseudo(x *ctx, n *dom.Node, casc cascaded, name string) (*computed.Computed, bool) {
 	if r.cache == nil || cacheOff || x.over != nil || x.transits || x.afterParent != nil {
 		return nil, false
 	}
@@ -318,7 +318,7 @@ func (r *restyler) cachedPseudo(x *ctx, n *dom.Node, casc cascaded, name string)
 // next element like it with it: held by the cache, the style is no spare
 // (restyle), unless the element keeps its old one, equal, which then
 // takes the style's place in the entry.
-func (r *restyler) remember(x *ctx, casc cascaded, c *style.Computed) {
+func (r *restyler) remember(x *ctx, casc cascaded, c *computed.Computed) {
 	if !x.cacheable || x.perNode || x.pending != nil || c.Resizable() {
 		return
 	}

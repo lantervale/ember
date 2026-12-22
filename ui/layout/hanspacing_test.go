@@ -9,15 +9,15 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // hanFonts is Ahem with a halt feature: full-width brackets and dots set
 // half an em wide, an opening one moved half an em left.
 type hanFonts struct{ ahemFonts }
 
-func (hanFonts) HanGlyph(f style.Font, r rune, _ bool) box.HanGlyph {
+func (hanFonts) HanGlyph(f computed.Font, r rune, _ bool) box.HanGlyph {
 	g := box.HanGlyph{Halt: true, Full: true}
 	switch {
 	case unicode.Is(unicode.Ps, r):
@@ -30,8 +30,8 @@ func (hanFonts) HanGlyph(f style.Font, r rune, _ bool) box.HanGlyph {
 	return g
 }
 
-func hanText(edit func(*style.Computed), w float32, s string) (*box.Box, []box.Fragment) {
-	p := el(dom.P, func(st *style.Computed) {
+func hanText(edit func(*computed.Computed), w float32, s string) (*box.Box, []box.Fragment) {
+	p := el(dom.P, func(st *computed.Computed) {
 		width(w)(st)
 		if edit != nil {
 			edit(st)
@@ -50,7 +50,7 @@ func TestFullWidthPunctuationAfterPunctuationIsSetHalfWide(t *testing.T) {
 	assert.Equal(t, []box.Spacing{{At: 3, Shift: -5, Space: -5}, {At: 6, Space: -5}, {At: 9, Space: -5},
 		{At: 12, Space: -5}}, frags[0].Spacing)
 
-	_, frags = hanText(func(st *style.Computed) { st.SpacingTrim = style.SpaceAll }, 200, "」「。」」」")
+	_, frags = hanText(func(st *computed.Computed) { st.SpacingTrim = computed.SpaceAll }, 200, "」「。」」」")
 	assert.Equal(t, float32(60), frags[0].Rect.W, "space-all trims none")
 	assert.Nil(t, frags[0].Spacing)
 }
@@ -58,23 +58,23 @@ func TestFullWidthPunctuationAfterPunctuationIsSetHalfWide(t *testing.T) {
 func TestALineStartsWithItsOpeningBracketAsTextSpacingTrimSays(t *testing.T) {
 	const s = "漢字漢字」「漢字漢字漢"
 	for _, c := range []struct {
-		trim  style.SpacingTrim
+		trim  computed.SpacingTrim
 		lines []string
 		width []float32
 	}{
-		{style.SpacingTrimNormal, []string{"漢字漢字」", "「漢字漢字", "漢"}, []float32{50, 50, 10}},
-		{style.SpaceFirst, []string{"漢字漢字」", "「漢字漢字", "漢"}, []float32{50, 45, 10}},
-		{style.TrimStartSpacing, []string{"漢字漢字」", "「漢字漢字", "漢"}, []float32{50, 45, 10}},
+		{computed.SpacingTrimNormal, []string{"漢字漢字」", "「漢字漢字", "漢"}, []float32{50, 50, 10}},
+		{computed.SpaceFirst, []string{"漢字漢字」", "「漢字漢字", "漢"}, []float32{50, 45, 10}},
+		{computed.TrimStartSpacing, []string{"漢字漢字」", "「漢字漢字", "漢"}, []float32{50, 45, 10}},
 	} {
-		b, frags := hanText(func(st *style.Computed) { st.SpacingTrim = c.trim }, 50, s)
+		b, frags := hanText(func(st *computed.Computed) { st.SpacingTrim = c.trim }, 50, s)
 		assert.Equal(t, c.lines, lines(b), "trim %d", c.trim)
 		for i, f := range frags {
 			assert.Equal(t, c.width[i], f.Rect.W, "trim %d line %d", c.trim, i)
 		}
 	}
-	_, frags := hanText(func(st *style.Computed) { st.SpacingTrim = style.TrimStartSpacing }, 50, "「漢」")
+	_, frags := hanText(func(st *computed.Computed) { st.SpacingTrim = computed.TrimStartSpacing }, 50, "「漢」")
 	assert.Equal(t, float32(25), frags[0].Rect.W, "trim-start trims the block's first line too")
-	_, frags = hanText(func(st *style.Computed) { st.SpacingTrim = style.SpaceFirst }, 50, "「漢」")
+	_, frags = hanText(func(st *computed.Computed) { st.SpacingTrim = computed.SpaceFirst }, 50, "「漢」")
 	assert.Equal(t, float32(30), frags[0].Rect.W, "space-first leaves it")
 }
 
@@ -86,23 +86,23 @@ func TestAClosingBracketALineWouldOverflowIsTrimmedToFit(t *testing.T) {
 
 	b, _ = hanText(nil, 45, "字字字字。字")
 	assert.Equal(t, []string{"字字字", "字。字"}, lines(b), "a dot is not")
-	b, _ = hanText(func(st *style.Computed) { st.SpacingTrim = style.SpaceAll }, 45, "字字字字」字")
+	b, _ = hanText(func(st *computed.Computed) { st.SpacingTrim = computed.SpaceAll }, 45, "字字字字」字")
 	assert.Equal(t, []string{"字字字", "字」字"}, lines(b), "nor under space-all")
 	b, frags = hanText(nil, 45, "字字字字」")
 	assert.Equal(t, []string{"字字字字」"}, lines(b), "the content's end fits it, as Chrome measures it")
 	assert.Equal(t, float32(45), frags[0].Rect.W, "and trims it, as Chrome 158 draws it")
 	assert.Equal(t, []box.Spacing{{At: 12, Space: -5}}, frags[0].Spacing)
-	b, _ = hanText(func(st *style.Computed) { st.TextAlign = style.Right }, 48, "字字字字」")
+	b, _ = hanText(func(st *computed.Computed) { st.TextAlign = computed.Right }, 48, "字字字字」")
 	assert.Equal(t, geom.Rect{X: 3, W: 45, H: 10}, b.Children[0].Rect(), "aligned by its trimmed width")
 	_, frags = hanText(nil, 50, "字字字字」")
 	assert.Equal(t, float32(50), frags[0].Rect.W, "a closing bracket that fits stays whole")
 }
 
 func TestTheLastLineOfMinContentTrimsItsClosingBracket(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) {
-		st.Display = style.InlineBlock
-		st.Size.Width = style.Length{Kind: style.MinContent}
-		st.LineBreak = style.LineBreakAnywhere
+	p := el(dom.P, func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
+		st.Size.Width = computed.Length{Kind: computed.MinContent}
+		st.LineBreak = computed.LineBreakAnywhere
 	}, text("漢字。」"))
 	tr := Layout(el(dom.Div, block, p), geom.V2(200, 600), hanFonts{})
 	frags := tr.Of[p].Children[0].Lines
@@ -111,7 +111,7 @@ func TestTheLastLineOfMinContentTrimsItsClosingBracket(t *testing.T) {
 }
 
 func TestAutospaceAddsAnEighthOfTheSizeBetweenIdeographsAndLetters(t *testing.T) {
-	auto := func(st *style.Computed) { st.Autospace = true }
+	auto := func(st *computed.Computed) { st.Autospace = true }
 	_, frags := hanText(auto, 200, "漢A1漢 A")
 	assert.Equal(t, float32(62.5), frags[0].Rect.W)
 	assert.Equal(t, []box.Spacing{{At: 0, Space: 1.25}, {At: 4, Space: 1.25}}, frags[0].Spacing)
@@ -130,15 +130,15 @@ func TestAutospaceAddsAnEighthOfTheSizeBetweenIdeographsAndLetters(t *testing.T)
 // opening one.
 type chwsFonts struct{ hanFonts }
 
-func (chwsFonts) HanPair(fa style.Font, a rune, _ style.Font, b rune) (box.HanAdjust, box.HanAdjust, bool) {
+func (chwsFonts) HanPair(fa computed.Font, a rune, _ computed.Font, b rune) (box.HanAdjust, box.HanAdjust, bool) {
 	if a == '」' && b == '「' {
 		return box.HanAdjust{Narrow: -fa.Size / 2}, box.HanAdjust{}, true
 	}
 	return box.HanAdjust{}, box.HanAdjust{}, true
 }
 
-func chwsText(edit func(*style.Computed), w float32, s string) (*box.Box, []box.Fragment) {
-	p := el(dom.P, func(st *style.Computed) {
+func chwsText(edit func(*computed.Computed), w float32, s string) (*box.Box, []box.Fragment) {
+	p := el(dom.P, func(st *computed.Computed) {
 		width(w)(st)
 		if edit != nil {
 			edit(st)
@@ -156,7 +156,7 @@ func TestAFacesChwsSpacesThePairsInPlaceOfTheRules(t *testing.T) {
 		"the closing bracket its chws trims, not the opening one, nor the one after a dot it leaves")
 	assert.Equal(t, float32(45), frags[0].Rect.W)
 
-	_, frags = chwsText(func(st *style.Computed) { st.SpacingTrim = style.SpaceAll }, 200, "漢」「")
+	_, frags = chwsText(func(st *computed.Computed) { st.SpacingTrim = computed.SpaceAll }, 200, "漢」「")
 	assert.Nil(t, frags[0].Spacing, "space-all spaces none")
 }
 
@@ -174,21 +174,21 @@ func TestALineEndingInAPairOfAFacesChwsDropsItsTrim(t *testing.T) {
 }
 
 func TestVerticalLinesTrimTheirPunctuationAndAutospaceTheirTurnedLetters(t *testing.T) {
-	vertical := func(o style.TextOrientation) func(*style.Computed) {
-		return func(st *style.Computed) { st.Mode, st.Orientation, st.Autospace = style.VerticalRL, o, true }
+	vertical := func(o computed.TextOrientation) func(*computed.Computed) {
+		return func(st *computed.Computed) { st.Mode, st.Orientation, st.Autospace = computed.VerticalRL, o, true }
 	}
-	_, frags := hanText(vertical(style.OrientMixed), 200, "」「漢A")
+	_, frags := hanText(vertical(computed.OrientMixed), 200, "」「漢A")
 	require.Len(t, frags, 1)
 	assert.Equal(t, []box.Spacing{{At: 3, Shift: -5, Space: -5}, {At: 6, Space: 1.25}}, frags[0].Spacing)
 
-	_, frags = hanText(vertical(style.OrientUpright), 200, "」「漢A")
+	_, frags = hanText(vertical(computed.OrientUpright), 200, "」「漢A")
 	assert.Equal(t, []box.Spacing{{At: 3, Shift: -5, Space: -5}}, frags[0].Spacing, "no room beside upright letters")
 
-	_, frags = hanText(vertical(style.OrientSideways), 200, "」「漢A")
+	_, frags = hanText(vertical(computed.OrientSideways), 200, "」「漢A")
 	assert.Equal(t, []box.Spacing{{At: 3, Shift: -5, Space: -5}, {At: 6, Space: 1.25}}, frags[0].Spacing,
 		"sideways lines spaced as horizontal ones")
 
-	_, frags = hanText(func(st *style.Computed) { st.Mode, st.Autospace = style.SidewaysLR, true }, 200, "」「漢A")
+	_, frags = hanText(func(st *computed.Computed) { st.Mode, st.Autospace = computed.SidewaysLR, true }, 200, "」「漢A")
 	assert.Equal(t, []box.Spacing{{At: 3, Shift: -5, Space: -5}, {At: 6, Space: 1.25}}, frags[0].Spacing)
 }
 
@@ -226,9 +226,9 @@ func TestALineBreaksAroundCurlyQuotesBetweenIdeographs(t *testing.T) {
 }
 
 func TestAnElementsLastCharacterKeepsItsAutospaceAtALinesEnd(t *testing.T) {
-	auto := func(st *style.Computed) { st.Autospace = true }
+	auto := func(st *computed.Computed) { st.Autospace = true }
 	span := el(dom.Span, auto, text("字"))
-	p := el(dom.P, func(st *style.Computed) { width(50)(st); auto(st) }, text("字字字字"), span, text("A漢"))
+	p := el(dom.P, func(st *computed.Computed) { width(50)(st); auto(st) }, text("字字字字"), span, text("A漢"))
 	tr := Layout(el(dom.Div, block, p), geom.V2(200, 600), hanFonts{})
 	assert.Equal(t, []string{"字字字字", "A漢"}, lines(tr.Of[p]),
 		"Chrome keeps the room where its element ends, which the first line has no room for")

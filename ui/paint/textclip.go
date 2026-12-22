@@ -4,14 +4,14 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // clipsText reports whether a layer of st's background, or its colour,
 // shows only through text (background-clip: text).
-func clipsText(st *style.Computed) bool {
+func clipsText(st *computed.Computed) bool {
 	for _, c := range st.BackgroundClips {
-		if c == style.UnderText {
+		if c == computed.UnderText {
 			return true
 		}
 	}
@@ -49,7 +49,7 @@ func (p *painter) glyphs(b *box.Box, at geom.Vec2) {
 		case box.TextRun:
 			p.text(entry{b: c, at: ca}, 1)
 		case box.Element, box.AnonymousBlock:
-			if st := shown(c); st == nil || st.Display != style.DisplayNone {
+			if st := shown(c); st == nil || st.Display != computed.DisplayNone {
 				p.glyphs(c, ca)
 			}
 		case box.Marker, box.Viewport, box.ControlPart:
@@ -59,8 +59,8 @@ func (p *painter) glyphs(b *box.Box, at geom.Vec2) {
 
 // throughText draws what paint does inside mask, the element's text, when
 // clip is text; else as it is.
-func (p *painter) throughText(mask *twod.Picture, clip style.BackgroundBox, paint func()) {
-	if clip != style.UnderText {
+func (p *painter) throughText(mask *twod.Picture, clip computed.BackgroundBox, paint func()) {
+	if clip != computed.UnderText {
 		paint()
 		return
 	}

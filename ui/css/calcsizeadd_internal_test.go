@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestSizesAddUpThroughCalcSize(t *testing.T) {
-	fit := style.Length{Kind: style.FitContent}
-	hundred := style.Px(100)
+	fit := computed.Length{Kind: computed.FitContent}
+	hundred := computed.Px(100)
 
-	sized := style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 10}
-	summed := style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 110}
+	sized := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 1, Px: 10}
+	summed := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 1, Px: 110}
 
 	got, ok := addSizes(sized, hundred, false)
 	assert.True(t, ok)
@@ -28,14 +28,14 @@ func TestSizesAddUpThroughCalcSize(t *testing.T) {
 
 	got, ok = addSizes(fit, hundred, true)
 	assert.True(t, ok)
-	allowed := style.Length{Kind: style.FitContent, Sized: true, Scale: 1, Px: 100}
+	allowed := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 1, Px: 100}
 	assert.Equal(t, allowed, got, "they do with allow-keywords")
 
-	got, ok = addSizes(hundred, style.Px(20), false)
+	got, ok = addSizes(hundred, computed.Px(20), false)
 	assert.True(t, ok)
-	assert.Equal(t, style.Px(120), got, "two lengths")
+	assert.Equal(t, computed.Px(120), got, "two lengths")
 
-	_, ok = addSizes(fit, style.Length{Kind: style.MaxContent}, true)
+	_, ok = addSizes(fit, computed.Length{Kind: computed.MaxContent}, true)
 	assert.False(t, ok, "two bases don't add up")
 }
 

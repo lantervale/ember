@@ -5,12 +5,12 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func roundedTopRight() *style.Computed {
-	st := style.Initial()
-	corner := style.Size[style.Length]{Width: style.Px(150), Height: style.Px(60)}
+func roundedTopRight() *computed.Computed {
+	st := computed.Initial()
+	corner := computed.Size[computed.Length]{Width: computed.Px(150), Height: computed.Px(60)}
 	st.Radius.TopLeft = corner
 	st.Radius.TopRight = corner
 	st.CornerShapes.TopRight = float32(math.Inf(1))

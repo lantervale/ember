@@ -5,7 +5,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -231,7 +231,7 @@ func (d *Document) SetTouchOnly(on bool) { d.touchOnly = on }
 // font's initial value.
 //
 //nolint:gochecknoglobals // a constant font
-var initialFont = style.Font{Family: []string{"sans-serif"}, Size: 16, Weight: 400}
+var initialFont = computed.Font{Family: []string{"sans-serif"}, Size: 16, Weight: 400}
 
 // medium is what the Document answers the media features that aren't
 // its viewport's with. The pointer is its window's, the outermost

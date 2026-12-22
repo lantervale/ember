@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Origin is where the declarations of a Match come from.
@@ -107,7 +107,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 	}
 	in.m.hints = hints(n)
 	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
-		in.m.baseSelect = st.Appearance == style.AppearanceBaseSelect
+		in.m.baseSelect = st.Appearance == computed.AppearanceBaseSelect
 	}
 	return in
 }
@@ -388,7 +388,7 @@ func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedV
 // of a read on a page with many. Each read starts from a copy of it.
 type setUp struct {
 	x     ctx
-	c     *style.Computed
+	c     *computed.Computed
 	casc  cascaded
 	above *dom.Node
 }
@@ -433,7 +433,7 @@ func (t *Transitions) setUp(n *dom.Node) *setUp {
 // holds otherwise than c, its declarations' style: as its animations
 // and transitions move them, so the longhands reading them read what is
 // shown.
-func shownCustoms(c, shown *style.Computed) []override {
+func shownCustoms(c, shown *computed.Computed) []override {
 	if shown == nil {
 		return nil
 	}
@@ -513,16 +513,16 @@ func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string)
 // inlinifiedFixed writes the display of a box a ruby inlinified, c its
 // style, as it computes there: block as inline-block, flex, grid and
 // table as their inline forms.
-func inlinifiedFixed(out map[string]cascadedValue, c *style.Computed) {
+func inlinifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 	v, asked := out[propDisplay]
 	if !asked {
 		return
 	}
-	inline := map[string]style.Display{
-		kwBlock:   style.InlineBlock,
-		kwFlex:    style.InlineFlex,
-		shortGrid: style.InlineGrid,
-		"table":   style.InlineBlock,
+	inline := map[string]computed.Display{
+		kwBlock:   computed.InlineBlock,
+		kwFlex:    computed.InlineFlex,
+		shortGrid: computed.InlineGrid,
+		"table":   computed.InlineBlock,
 	}
 	if d, ok := inline[v.text]; ok && c.Display == d {
 		out[propDisplay] = cascadedValue{text: "inline-" + v.text, declared: v.declared}
@@ -648,13 +648,13 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 
 // elementColour is the colour of the element whose style s is, in
 // hexadecimal: what currentcolor computes to.
-func elementColour(s *style.Computed) string {
+func elementColour(s *computed.Computed) string {
 	write := colourOf(textColorOf)
 	return write(s)
 }
 
 // currentColourOf is elementColour as a hash component.
-func currentColourOf(s *style.Computed) Component {
+func currentColourOf(s *computed.Computed) Component {
 	written := elementColour(s)
 	digits := strings.TrimPrefix(written, "#")
 	return Component{Token: Token{Kind: Hash, Text: digits}}
@@ -907,14 +907,14 @@ func initialText(name string) string {
 // as Chrome computes it.
 //
 //nolint:gochecknoglobals // lookup table
-var borderSides = func() map[string]func(*style.Computed) float32 {
-	sides := []func(*style.Computed) float32{
-		func(c *style.Computed) float32 { return c.Border.Top },
-		func(c *style.Computed) float32 { return c.Border.Right },
-		func(c *style.Computed) float32 { return c.Border.Bottom },
-		func(c *style.Computed) float32 { return c.Border.Left },
+var borderSides = func() map[string]func(*computed.Computed) float32 {
+	sides := []func(*computed.Computed) float32{
+		func(c *computed.Computed) float32 { return c.Border.Top },
+		func(c *computed.Computed) float32 { return c.Border.Right },
+		func(c *computed.Computed) float32 { return c.Border.Bottom },
+		func(c *computed.Computed) float32 { return c.Border.Left },
 	}
-	out := map[string]func(*style.Computed) float32{}
+	out := map[string]func(*computed.Computed) float32{}
 	for i, name := range shorthands["border-width"] {
 		out[name] = sides[i]
 	}

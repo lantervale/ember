@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // PositionTry is an @position-try rule: the insets, margins, sizes,
@@ -75,11 +75,11 @@ func (r *restyler) positionTryNamed(name string) *PositionTry {
 // element: casc with the @position-try rule's declarations over those
 // no !important one beats, then flipped as its tactics say, or c with
 // the position-area it names. A fallback naming no rule is left out.
-func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
+func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool) {
 	if len(c.Anchoring.Fallbacks) == 0 || !outOfFlow(c.Position) {
 		return
 	}
-	var out []*style.Computed
+	var out []*computed.Computed
 	for _, f := range c.Anchoring.Fallbacks {
 		if f.Area.Set {
 			t := c.Clone()
@@ -104,7 +104,7 @@ func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
 			}
 		}
 		y := *x
-		t := style.Starting(initial, x.parent)
+		t := computed.Starting(initial, x.parent)
 		y.c = t
 		y.transit, y.over = nil, nil
 		y.customs(casc)
@@ -118,15 +118,17 @@ func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
 	c.Anchoring.Tries = out
 }
 
-func outOfFlow(p style.Position) bool { return p == style.Absolute || p == style.FixedPosition }
+func outOfFlow(p computed.Position) bool {
+	return p == computed.Absolute || p == computed.FixedPosition
+}
 
 // flipPairs are the longhands a try tactic swaps.
 //
 //nolint:gochecknoglobals // the tactics' swaps
-var flipPairs = map[style.Flip][][2]string{
-	style.FlipBlock:  {{"top", "bottom"}, {"margin-top", "margin-bottom"}, {"align-self", "align-self"}},
-	style.FlipInline: {{"left", "right"}, {"margin-left", "margin-right"}, {"justify-self", "justify-self"}},
-	style.FlipStart: {{"top", "left"}, {"bottom", "right"}, {"margin-top", "margin-left"},
+var flipPairs = map[computed.Flip][][2]string{
+	computed.FlipBlock:  {{"top", "bottom"}, {"margin-top", "margin-bottom"}, {"align-self", "align-self"}},
+	computed.FlipInline: {{"left", "right"}, {"margin-left", "margin-right"}, {"justify-self", "justify-self"}},
+	computed.FlipStart: {{"top", "left"}, {"bottom", "right"}, {"margin-top", "margin-left"},
 		{"margin-bottom", "margin-right"}, {"width", "height"}, {"min-width", "min-height"},
 		{"max-width", "max-height"}, {"align-self", "justify-self"}},
 }
@@ -135,16 +137,16 @@ var flipPairs = map[style.Flip][][2]string{
 // anchor() sides, anchor-size() sizes, self-alignment and position-area.
 //
 //nolint:gochecknoglobals // the tactics' keywords
-var flipWords = map[style.Flip]map[string]string{
-	style.FlipBlock: swaps("top", "bottom", "start", "end", "self-start", "self-end", "flex-start", "flex-end",
+var flipWords = map[computed.Flip]map[string]string{
+	computed.FlipBlock: swaps("top", "bottom", "start", "end", "self-start", "self-end", "flex-start", "flex-end",
 		"span-top", "span-bottom", "y-start", "y-end", "span-y-start", "span-y-end", "block-start", "block-end",
 		"span-block-start", "span-block-end", "self-block-start", "self-block-end", "span-self-block-start",
 		"span-self-block-end", "self-y-start", "self-y-end", "span-self-y-start", "span-self-y-end"),
-	style.FlipInline: swaps("left", "right", "start", "end", "self-start", "self-end", "flex-start", "flex-end",
+	computed.FlipInline: swaps("left", "right", "start", "end", "self-start", "self-end", "flex-start", "flex-end",
 		"span-left", "span-right", "x-start", "x-end", "span-x-start", "span-x-end", "inline-start", "inline-end",
 		"span-inline-start", "span-inline-end", "self-inline-start", "self-inline-end", "span-self-inline-start",
 		"span-self-inline-end", "self-x-start", "self-x-end", "span-self-x-start", "span-self-x-end"),
-	style.FlipStart: swaps("top", "left", "bottom", "right", "width", "height", "block", "inline",
+	computed.FlipStart: swaps("top", "left", "bottom", "right", "width", "height", "block", "inline",
 		"self-block", "self-inline", "span-top", "span-left", "span-bottom", "span-right", "y-start", "x-start",
 		"y-end", "x-end", "span-y-start", "span-x-start", "span-y-end", "span-x-end", "block-start",
 		"inline-start", "block-end", "inline-end", "span-block-start", "span-inline-start", "span-block-end",
@@ -161,7 +163,7 @@ func swaps(ws ...string) map[string]string {
 
 // flipped is long with the declarations flip swaps moved to their
 // pair's place, their values turned, as a try tactic flips them.
-func (x *ctx) flipped(long []*Declaration, flip style.Flip) []*Declaration {
+func (x *ctx) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
 	out := slices.Clone(long)
 	area := orderIndex["position-area"]
 	if d := long[area]; d != nil {
@@ -176,7 +178,7 @@ func (x *ctx) flipped(long []*Declaration, flip style.Flip) []*Declaration {
 
 // turned is d's value for the longhand from as a declaration of to, its
 // keywords turned by flip; nil for nil.
-func (x *ctx) turned(from, to string, d *Declaration, flip style.Flip) *Declaration {
+func (x *ctx) turned(from, to string, d *Declaration, flip computed.Flip) *Declaration {
 	if d == nil {
 		return nil
 	}
@@ -191,7 +193,7 @@ func (x *ctx) turned(from, to string, d *Declaration, flip style.Flip) *Declarat
 
 // turnWords is v with each keyword words pairs swapped for its pair, in
 // functions too, and anchor() percentages taken from the other end.
-func turnWords(v []Component, words map[string]string, flip style.Flip) []Component {
+func turnWords(v []Component, words map[string]string, flip computed.Flip) []Component {
 	out := make([]Component, len(v))
 	for i, c := range v {
 		if w, ok := words[strings.ToLower(c.Text)]; ok && c.Kind == Ident {
@@ -199,7 +201,7 @@ func turnWords(v []Component, words map[string]string, flip style.Flip) []Compon
 		}
 		if c.Kind == Function {
 			c.Args = turnWords(c.Args, words, flip)
-			if strings.EqualFold(c.Text, "anchor") && flip != style.FlipStart {
+			if strings.EqualFold(c.Text, "anchor") && flip != computed.FlipStart {
 				fromOtherEnd(c.Args)
 			}
 		}
