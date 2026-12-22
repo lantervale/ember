@@ -313,6 +313,16 @@ func anyOdd(pieces []piece) bool {
 	return false
 }
 
+// inPlace is the order of n pieces each in its place.
+func inPlace(n int) []int {
+	out := make([]int, n)
+	for i := range out {
+		out[i] = i
+	}
+
+	return out
+}
+
 // inOrder reports whether order leaves every piece where it is.
 func inOrder(order []int) bool {
 	for i, k := range order {
@@ -331,7 +341,7 @@ func (c *inlineContent) ordered(l line) ([]piece, []int) {
 	shown := c.shown(l)
 	shared := len(shown) > 0 && &shown[0] == &c.pieces[l.from]
 	shown, order := c.visual(shown)
-	shown = c.placeEdges(shown, order, l.from, shared)
+	shown, order = c.placeEdges(shown, order, l.from, shared)
 	return shown, order
 }
 
@@ -358,10 +368,12 @@ func logical(order []int, i int) int {
 // mapping each to its place in the line starting at piece from, to the sides of their
 // span's content its direction gives them: the start edge on the right of it under rtl,
 // on its left otherwise, the end edge on the other side, as Chrome draws an inline box
-// whose content the line reorders. Each edge's start then marks the one on the left.
-func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared bool) []piece {
+// whose content the line reorders. Each edge's start then marks the one on the left. It
+// returns the pieces and the order as they stand after: a nil order, every piece in its
+// place, is made where an edge moves, as the places then differ.
+func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared bool) ([]piece, []int) {
 	if !c.reorders {
-		return shown
+		return shown, order
 	}
 	// own has shown be the line's own before it is written to, where it is the content's
 	own := func() {
@@ -371,22 +383,18 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared 
 	}
 	move := func(at, to int) {
 		own()
-		p, o := shown[at], logical(order, at)
+		if order == nil {
+			order = inPlace(len(shown))
+		}
+		p, o := shown[at], order[at]
 		if to > at {
 			copy(shown[at:to], shown[at+1:to+1])
-		} else {
-			copy(shown[to+1:at+1], shown[to:at])
-		}
-		shown[to] = p
-		if order == nil {
-			return
-		}
-		if to > at {
 			copy(order[at:to], order[at+1:to+1])
 		} else {
+			copy(shown[to+1:at+1], shown[to:at])
 			copy(order[to+1:at+1], order[to:at])
 		}
-		order[to] = o
+		shown[to], order[to] = p, o
 	}
 	for _, sp := range c.spans {
 		rtl := sp.st.Dir == style.RTL
@@ -421,7 +429,7 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared 
 		}
 	}
 
-	return shown
+	return shown, order
 }
 
 // visualText is s, one paragraph of level base, as it is drawn from the left: reordered
