@@ -1709,7 +1709,8 @@ func alignFlexItemCross(it *flexItem, free, maxAbove, maxBelow float32, c *flexC
 			return lineCross - maxBelow - it.baseline
 		}
 		return maxAbove - it.baseline
-	case computed.AlignNormal, computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly:
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround,
+		computed.AlignSpaceEvenly:
 	}
 	return 0
 }
@@ -1905,7 +1906,8 @@ func (t *tree) flexOOFCandidates(n *node, c *flexConstants, lines []*flexLine) [
 					return edgeStart
 				}
 				return edgeEnd
-			case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignFlexStart, computed.AlignSpaceBetween,
+			case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignFlexStart,
+				computed.AlignSpaceBetween,
 				computed.AlignSpaceAround, computed.AlignSpaceEvenly: // at the flex start
 			}
 			if crossReversed {

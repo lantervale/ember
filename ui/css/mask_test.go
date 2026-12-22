@@ -139,7 +139,8 @@ func TestChromesMaskPositionAxesAreTheLonghandsOfMaskPosition(t *testing.T) {
 	assert.Equal(t, computed.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(2).Position,
 		"the x list repeats")
 	l := computedOf(t, "-webkit-mask-position-y: bottom 3px; mask-position: 5px").MaskLayer(0)
-	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(5), Y: percent(50)}, l.Position, "the shorthand later sets both")
+	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(5), Y: percent(50)}, l.Position,
+		"the shorthand later sets both")
 	l = computedOf(t, "-webkit-mask: url(a.png) left 2px top 3px; -webkit-mask-position-y: bottom 1px").MaskLayer(0)
 	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(2), Y: computed.Px(1), FromBottom: true}, l.Position)
 	for _, decl := range []string{"-webkit-mask-position-x: top", "-webkit-mask-position-y: left 2px",
@@ -154,7 +155,8 @@ func TestChromesMaskBoxImageIsABorderImageThatMasks(t *testing.T) {
 	assert.Equal(t, "m.png", mb.Image.Source)
 	eight := computed.ImageSlice{V: 8}
 	four := computed.ImageSlice{V: 4}
-	assert.Equal(t, computed.Sides[computed.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four}, mb.Image.Slice)
+	assert.Equal(t, computed.Sides[computed.ImageSlice]{Top: eight, Right: four, Bottom: eight, Left: four},
+		mb.Image.Slice)
 	assert.True(t, mb.Image.Fill, "the shorthand fills the middle, as Chrome's does")
 	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthLength, V: 12}, mb.Width.Top)
 	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthTimes, V: 2}, mb.Width.Left)

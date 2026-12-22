@@ -26,7 +26,8 @@ func TestTheSnapPropertiesComputeTheirShorthandsAndLogicalSides(t *testing.T) {
 		t.Errorf("the container: %+v, want %+v", got, want)
 	}
 	want = computed.Snap{Type: computed.SnapX, AlignY: computed.SnapEnd, AlignX: computed.SnapCenter, Always: true,
-		Margin:      computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(4), Bottom: computed.Px(4), Left: computed.Px(7)},
+		Margin: computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(4), Bottom: computed.Px(4),
+			Left: computed.Px(7)},
 		OverscrollY: computed.OverscrollContain}
 	if got := styleOf(area).Snap; got != want {
 		t.Errorf("an area: %+v, want %+v", got, want)

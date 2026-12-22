@@ -369,7 +369,8 @@ func blockContainer(st *computed.Computed) bool {
 	case computed.Block, computed.InlineBlock:
 		return !st.Table && (st.TablePart == computed.NoTablePart || st.TablePart == computed.TableCell ||
 			st.TablePart == computed.TableCaption)
-	case computed.Inline, computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid, computed.DisplayNone,
+	case computed.Inline, computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid,
+		computed.DisplayNone,
 		computed.Contents:
 	}
 	return false
