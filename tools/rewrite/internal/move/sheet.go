@@ -1,49 +1,41 @@
 package move
 
 import (
-	"bytes"
 	"fmt"
 	"go/ast"
-	"go/format"
+	"go/parser"
 	"go/token"
 	"go/types"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 )
 
-// sheet is one file being rewritten. Only the bytes that change are
-// touched, so the file keeps the layout its author gave it.
+// sheet is one Go file being rewritten.
 type sheet struct {
 	*run
-	tokens *token.File
-	all    map[string]*listed
-	pkg    *checked
-	file   *ast.File
-	source []byte
-	edits  []edit
-}
-
-// edit replaces the bytes from start to end.
-type edit struct {
-	start, end int
-	text       string
+	text
+	all  map[string]*listed
+	pkg  *checked
+	file *ast.File
 }
 
 // reference is a use of a moved name through its import: ui.Div.
 type reference struct {
-	at *ast.SelectorExpr
-	to symbol
+	at  *ast.SelectorExpr
+	pkg *types.PkgName
+	to  symbol
 }
 
 func (s *sheet) rewrite() error {
 	refs := s.references()
-	if len(refs) == 0 {
-		return nil
-	}
 	specs := s.specs()
 	kept := s.kept(specs, refs)
+	changed, err := s.relocate(kept)
+	if err != nil {
+		return err
+	}
 	names, added, err := s.names(refs, kept)
 	if err != nil {
 		return err
@@ -52,14 +44,18 @@ func (s *sheet) rewrite() error {
 		s.replace(ref.at, names[ref.to.path]+"."+ref.to.name)
 	}
 	s.reimport(specs, kept, added, names)
+	changed += len(refs) + s.rename()
+	if changed == 0 {
+		return nil
+	}
 
-	text, err := s.apply()
+	source, err := s.apply()
 	if err != nil {
 		return err
 	}
 	name := s.tokens.Name()
-	s.written[name] = text
-	change := Change{File: s.local(name), References: len(refs)}
+	s.written[name] = source
+	change := Change{File: s.local(name), References: changed}
 	s.report.Changed = append(s.report.Changed, change)
 
 	return nil
@@ -74,7 +70,7 @@ func (s *sheet) references() []reference {
 		if sel, ok := n.(*ast.SelectorExpr); ok && s.packageOf(sel.X) != nil {
 			qualified[sel.Sel] = true
 			if to, moves := s.moved(sel.Sel); moves {
-				refs = append(refs, reference{at: sel, to: to})
+				refs = append(refs, reference{at: sel, pkg: s.packageOf(sel.X), to: to})
 			}
 
 			return false
@@ -112,13 +108,13 @@ func (s *sheet) moved(id *ast.Ident) (symbol, bool) {
 	if obj == nil || obj.Pkg() == nil || obj.Parent() != obj.Pkg().Scope() {
 		return symbol{}, false
 	}
-	to, ok := s.moves[symbol{obj.Pkg().Path(), obj.Name()}]
+	to, ok := s.moves.symbols[symbol{obj.Pkg().Path(), obj.Name()}]
 	if !ok || to.path == s.pkg.path() {
 		return symbol{}, false
 	}
 	if s.under(to.path) {
 		why := fmt.Sprintf("%[1]s imports this package, so it cannot import %[1]s", short(to.path))
-		s.leave(s.tokens.Position(id.Pos()), id.Name, why)
+		s.leaveAt(id, why)
 		return symbol{}, false
 	}
 
@@ -136,11 +132,28 @@ func (s *sheet) under(path string) bool {
 // leaveBare reports a use without its package's name before it.
 func (s *sheet) leaveBare(id *ast.Ident, to symbol) {
 	from := s.pkg.info.Uses[id].Pkg()
-	why := from.Name() + " is imported with a dot"
 	if from.Path() == s.pkg.path() {
-		why = "used inside its own package, which would have to import " + short(to.path)
+		s.leaveAt(id, "used inside its own package, which would have to import "+short(to.path))
+		return
 	}
-	s.leave(s.tokens.Position(id.Pos()), id.Name, why)
+	s.leaveAt(id, from.Name()+" is imported with a dot")
+}
+
+// leaveAt reports the use id. A package goes on using its own names until
+// they are gone from it, so there it is expected.
+func (s *sheet) leaveAt(id *ast.Ident, why string) {
+	left := s.at(id.Pos())
+	left.Name = id.Name
+	left.Why = why
+	left.Expected = s.pkg.info.Uses[id].Pkg().Path() == s.pkg.path()
+	s.report.Left = append(s.report.Left, left)
+}
+
+// at is the place of pos in the module.
+func (s *sheet) at(pos token.Pos) Left {
+	at := s.tokens.Position(pos)
+
+	return Left{File: s.local(at.Filename), Line: at.Line, Column: at.Column}
 }
 
 // spec is an import of the file.
@@ -149,6 +162,8 @@ type spec struct {
 	in   *ast.GenDecl
 	path string
 	pkg  *types.PkgName
+	// text is what the import becomes when its folder moves.
+	text string
 }
 
 func (s *sheet) specs() []spec {
@@ -188,9 +203,8 @@ func (s *sheet) kept(specs []spec, refs []reference) []spec {
 	}
 	gone := map[*types.PkgName]bool{}
 	for _, ref := range refs {
-		pkg := s.packageOf(ref.at.X)
-		left[pkg]--
-		gone[pkg] = left[pkg] == 0
+		left[ref.pkg]--
+		gone[ref.pkg] = left[ref.pkg] == 0
 	}
 
 	return slices.DeleteFunc(slices.Clone(specs), func(i spec) bool { return gone[i.pkg] })
@@ -244,7 +258,7 @@ func (s *sheet) imported(path string, at []token.Pos, kept []spec) (string, bool
 // another import has it, or something nearer has it where the import
 // would be used.
 func (s *sheet) taken(name string, at []token.Pos, kept []spec) bool {
-	if s.pkg.types.Scope().Lookup(name) != nil {
+	if s.declares(filepath.Dir(s.tokens.Name()), s.file.Name.Name, name) {
 		return true
 	}
 	if slices.ContainsFunc(kept, func(i spec) bool { return i.pkg != nil && i.pkg.Name() == name }) {
@@ -259,6 +273,57 @@ func (s *sheet) taken(name string, at []token.Pos, kept []spec) bool {
 	})
 }
 
+// declares reports whether the package called pkg in dir declares name, in
+// any of its files: one that another build has must not clash either.
+func (r *run) declares(dir, pkg, name string) bool {
+	key := [2]string{dir, pkg}
+	if names, known := r.declared[key]; known {
+		return names[name]
+	}
+	names := map[string]bool{}
+	r.declared[key] = names
+	files, _ := filepath.Glob(filepath.Join(dir, "*.go")) // the pattern is well made
+	for _, path := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+		if err != nil || file.Name.Name != pkg {
+			continue
+		}
+		for _, decl := range file.Decls {
+			for _, id := range declaredBy(decl) {
+				names[id.Name] = true
+			}
+		}
+	}
+
+	return names[name]
+}
+
+// declaredBy are the names decl gives the package.
+func declaredBy(decl ast.Decl) []*ast.Ident {
+	if f, ok := decl.(*ast.FuncDecl); ok {
+		if f.Recv != nil {
+			return nil
+		}
+
+		return []*ast.Ident{f.Name}
+	}
+	group, ok := decl.(*ast.GenDecl)
+	if !ok {
+		return nil
+	}
+	var names []*ast.Ident
+	for _, d := range group.Specs {
+		switch d := d.(type) {
+		case *ast.TypeSpec:
+			names = append(names, d.Name)
+		case *ast.ValueSpec:
+			names = append(names, d.Names...)
+		}
+	}
+
+	return names
+}
+
 // seen is what name means at pos.
 func (s *sheet) seen(name string, pos token.Pos) types.Object {
 	scope := s.pkg.info.Scopes[s.file].Innermost(pos)
@@ -268,46 +333,4 @@ func (s *sheet) seen(name string, pos token.Pos) types.Object {
 	_, obj := scope.LookupParent(name, pos)
 
 	return obj
-}
-
-func (s *sheet) replace(n ast.Node, text string) {
-	e := edit{
-		start: s.tokens.Offset(n.Pos()),
-		end:   s.tokens.Offset(n.End()),
-		text:  text,
-	}
-	s.edits = append(s.edits, e)
-}
-
-// apply gives the file with its edits made. A file gofmt had nothing to
-// say about still has nothing said about it: names of another length move
-// the comments they are lined up with.
-func (s *sheet) apply() ([]byte, error) {
-	slices.SortStableFunc(s.edits, func(a, b edit) int { return a.start - b.start })
-	var out bytes.Buffer
-	at := 0
-	for _, e := range s.edits {
-		out.Write(s.source[at:e.start])
-		out.WriteString(e.text)
-		at = e.end
-	}
-	out.Write(s.source[at:])
-
-	formatted, err := format.Source(s.source)
-	if err != nil || !bytes.Equal(formatted, s.source) {
-		return out.Bytes(), nil //nolint:nilerr // the source type-checked: it is only laid out its own way
-	}
-
-	return format.Source(out.Bytes())
-}
-
-// alike is how many folders two import paths start with in common.
-func alike(a, b string) int {
-	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
-	n := 0
-	for n < len(as) && n < len(bs) && as[n] == bs[n] {
-		n++
-	}
-
-	return n
 }

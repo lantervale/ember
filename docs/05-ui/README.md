@@ -31,6 +31,7 @@ win.Add(doc)
 | [Matches Chrome](08-chrome.md) | how close each component is to Chrome's, measured |
 | [Walkthroughs](09-walkthroughs/README.md) | small programs, file by file |
 | [What is missing](10-missing.md) | the known gaps, where a page written for a browser expects more |
+| [The packages of ui](11-packages.md) | which package does what, who imports which, and what is planned |
 
 ## Where it is going
 
@@ -45,7 +46,7 @@ win.Add(doc)
 - The element names and their default look leave `ui` for a new `html` package, and `ui` keeps one neutral element.
 - The kit moves out of `ui` too, is written with typed rules, and depends on `ui` alone.
 
-This page is updated as each phase lands.
+[The packages of ui](11-packages.md) is updated as each phase lands.
 
 ## Try it
 

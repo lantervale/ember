@@ -57,7 +57,7 @@ func TestBoxesPlacedFromAboveAScrollerStayPutAsItScrolls(t *testing.T) {
 	assert.Equal(t, [3]float32{5, 5, 25}, [3]float32{at(fixed), at(abs), at(inner)})
 
 	dom.Data(sc).Scroll = geom.V2(0, 50)
-	assert.True(t, Refresh(tr, root))
+	assert.True(t, movedIn(tr, root))
 	assert.Equal(t, [3]float32{5, 5, -25}, [3]float32{at(fixed), at(abs), at(inner)},
 		"a fixed box and one whose containing block is above the scroller stay, one inside scrolls")
 }
@@ -83,10 +83,10 @@ func TestRefreshReportsWhetherAnythingMoved(t *testing.T) {
 	sc := scrollBox(0, blockOf(20, nil), header, blockOf(500, nil))
 	root := el(dom.Div, block, sc)
 	tr := lay(root, 400)
-	assert.False(t, Refresh(tr, root), "nothing scrolled")
+	assert.False(t, movedIn(tr, root), "nothing scrolled")
 	dom.Data(sc).Scroll = geom.V2(0, 50)
-	assert.True(t, Refresh(tr, root))
-	assert.False(t, Refresh(tr, root), "the same offset again")
+	assert.True(t, movedIn(tr, root))
+	assert.False(t, movedIn(tr, root), "the same offset again")
 }
 
 func TestRefreshVisitsOnlyScrollersAndStickyBoxes(t *testing.T) {
@@ -112,6 +112,59 @@ func TestRefreshSeesAnOffsetWrittenStraightIntoTheBox(t *testing.T) {
 	tr := lay(root, 400)
 	dom.Data(sc).Scroll = geom.V2(0, 40)
 	tr.Of[sc].Scroll = geom.V2(0, 40)
-	assert.True(t, Refresh(tr, root), "moved since the last refresh, whoever wrote the box")
-	assert.False(t, Refresh(tr, root))
+	assert.True(t, movedIn(tr, root), "moved since the last refresh, whoever wrote the box")
+	assert.False(t, movedIn(tr, root))
+}
+
+func TestRefreshTellsAScrollOfTheViewportAloneFromTheRest(t *testing.T) {
+	root := scrollingRoot(0, 0, blockOf(2000, nil))
+	tr := lay(root, 400)
+
+	dom.Data(root).Scroll = geom.V2(0, 50)
+	moved, viewportOnly := Refresh(tr, root)
+
+	assert.True(t, moved)
+	assert.True(t, viewportOnly, "only the viewport's offset changed")
+
+	moved, viewportOnly = Refresh(tr, root)
+	assert.False(t, moved, "nothing moved since")
+	assert.False(t, viewportOnly)
+
+	held := scrollingRoot(0, 0, blockOf(10, fixedAt(5, 10)), blockOf(2000, nil))
+	tr = lay(held, 400)
+	dom.Data(held).Scroll = geom.V2(0, 50)
+	moved, viewportOnly = Refresh(tr, held)
+	assert.True(t, moved)
+	assert.False(t, viewportOnly, "a fixed box stays put, which moves it in the page")
+
+	sc := scrollBox(0, blockOf(500, nil))
+	nested := scrollingRoot(0, 0, sc, blockOf(2000, nil))
+	tr = lay(nested, 400)
+	dom.Data(sc).Scroll = geom.V2(0, 20)
+	moved, viewportOnly = Refresh(tr, nested)
+	assert.True(t, moved)
+	assert.False(t, viewportOnly, "an element scrolled")
+}
+
+// movedIn refreshes tr and reports whether a box moved.
+func movedIn(tr *box.Tree, root *dom.Node) bool {
+	moved, _ := Refresh(tr, root)
+	return moved
+}
+
+func TestTheMovesSinceTheLastFrameAreSettledTogether(t *testing.T) {
+	root := scrollingRoot(0, 0, blockOf(2000, nil))
+	tr := lay(root, 400)
+
+	dom.Data(root).Scroll = geom.V2(0, 50)
+	Refresh(tr, root)
+	moved, _ := Refresh(tr, root)
+	viewportScrolled, shifted := Settle(tr)
+
+	assert.False(t, moved, "the second refresh finds the scroll applied")
+	assert.True(t, viewportScrolled, "but the move since the last frame is kept")
+	assert.False(t, shifted)
+	viewportScrolled, shifted = Settle(tr)
+	assert.False(t, viewportScrolled, "settled")
+	assert.False(t, shifted)
 }

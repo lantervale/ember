@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads the parser and the test helpers (computed, componentsOf)
+package css //nolint:testpackage // reads the parser and the test helpers (computedOf, componentsOf)
 
 import (
 	"testing"
@@ -30,9 +30,9 @@ p { font-palette: --blue; }`)
 }
 
 func TestFontPaletteIsInheritedAndTakesItsWords(t *testing.T) {
-	assert.Equal(t, "dark", computed(t, "font-palette: Dark").Font.Palette)
-	assert.Equal(t, "--blue", computed(t, "font-palette: --blue").Font.Palette)
-	assert.Empty(t, computed(t, "font-palette: normal").Font.Palette)
+	assert.Equal(t, "dark", computedOf(t, "font-palette: Dark").Font.Palette)
+	assert.Equal(t, "--blue", computedOf(t, "font-palette: --blue").Font.Palette)
+	assert.Empty(t, computedOf(t, "font-palette: normal").Font.Palette)
 	_, warns := Parse("p.css", "p { font-palette: blue; }")
 	assert.NotEmpty(t, warns)
 }

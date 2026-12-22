@@ -97,10 +97,9 @@ func Lists(within geom.Rect, apart bool) Option {
 // keeps one and passes Each(&frame) once, so a frame's paint makes no
 // options.
 type Frame struct {
-	Time  float32
-	Live  *LiveSet
-	Apart bool
-	Keep  *box.Box
+	Time float32
+	Live *LiveSet
+	Keep *box.Box
 	// Selection is the text selected outside the fields, nil for none.
 	Selection Selection
 	// Inactive is the window not being the active one: a selection no
@@ -117,6 +116,15 @@ type Frame struct {
 	// as an animation of its opacity or its transform: its stacking
 	// context is drawn in a gap of its own, again each frame.
 	Moving func(*dom.Node) bool
+	// Ahead is how far past the viewport, on each side, the paint draws what
+	// a scroll would bring into view: the viewport's clip and the culling
+	// grow by it, and the viewport's scrollbars are a live part, drawn
+	// apart over the replays a scroll places (decision 0286).
+	Ahead geom.Vec2
+	// Fixed is the paint's answer: it drew a background fixed to the viewport
+	// (background-attachment: fixed, under no transform), which placing the
+	// frame by a scroll would move: such a frame is not one to place.
+	Fixed bool
 }
 
 // Highlight is the colours a system selects text in, as
@@ -163,12 +171,15 @@ func Each(f *Frame) Option {
 			f.Highlight
 		if f.Live != nil {
 			f.Live.reset()
-			p.live, p.apart = f.Live, f.Apart
+			p.live = f.Live
 		}
 		if f.Lists != nil {
 			p.lists, p.listsIn, p.listsApart = true, *f.Lists, f.ListsApart
 		}
 		p.moving = f.Moving
+		p.ahead = f.Ahead
+		f.Fixed = false
+		p.frame = f
 	}
 }
 
@@ -259,7 +270,13 @@ type painter struct {
 	// background it took.
 	viewport geom.Rect
 	hosted   bool
-	canvas   *box.Box
+	// ahead is how far past the viewport the paint draws, and window the
+	// viewport before it grew by ahead: where an open list is kept.
+	ahead  geom.Vec2
+	window geom.Rect
+	canvas *box.Box
+	// frame is the Frame Each gave, told what the paint drew (Fixed).
+	frame *Frame
 	// found is the last element box a hit test's walk met holding point,
 	// and probe its surface.
 	found *box.Box
@@ -296,10 +313,8 @@ type painter struct {
 	// ink holds point, in the root's space, and of none when pointless.
 	probing, pointless bool
 	point              geom.Vec2
-	// live, if set, keeps the live parts drawn, apart from the paint when
-	// apart.
-	live  *LiveSet
-	apart bool
+	// live, if set, keeps the chunks drawn apart from the rest.
+	live *LiveSet
 	// moving is Frame.Moving.
 	moving func(*dom.Node) bool
 	// chain is use's room for a clip chain.
@@ -438,6 +453,41 @@ func (p *painter) start(root *box.Box) {
 	if !p.hosted {
 		p.viewport = geom.Rect{X: root.Pos.X, Y: root.Pos.Y, W: root.Size.X, H: root.Size.Y}
 	}
+	p.window = p.viewport
+	p.viewport = ahead(p.viewport, p.ahead)
+}
+
+// drewFixed notes a background fixed to the viewport in the frame.
+func (p *painter) drewFixed() {
+	if p.frame != nil {
+		p.frame.Fixed = true
+	}
+}
+
+// ahead is r grown by by on each side.
+func ahead(r geom.Rect, by geom.Vec2) geom.Rect {
+	return geom.Rect{X: r.X - by.X, Y: r.Y - by.Y, W: r.W + 2*by.X, H: r.H + 2*by.Y}
+}
+
+// scrollOf is how far b's content is scrolled as the paint draws it: a
+// viewport's on whole device pixels, as Chrome's compositor places a
+// scrolled layer, so that a scroll a recording is placed by moves it by
+// whole pixels (decision 0286).
+func (p *painter) scrollOf(b *box.Box) geom.Vec2 { return ScrollOf(b, p.scale) }
+
+// ScrollOf is how far b's content is scrolled as a paint at scale pixels a
+// point draws it: a viewport's on whole device pixels, as scrollOf says.
+func ScrollOf(b *box.Box, scale float32) geom.Vec2 {
+	if b.Kind != box.Viewport || scale <= 0 {
+		return b.Scroll
+	}
+
+	return geom.V2(snapped(b.Scroll.X, scale), snapped(b.Scroll.Y, scale))
+}
+
+// snapped is v, in points, on the nearest whole pixel at scale pixels a point.
+func snapped(v, scale float32) float32 {
+	return float32(math.Round(float64(v*scale))) / scale
 }
 
 // canvasBackground paints the root's background over the whole viewport,
@@ -453,7 +503,7 @@ func (p *painter) canvasBackground(root *box.Box) {
 		if len(root.Children) == 0 {
 			return
 		}
-		at = root.Pos.Sub(root.Scroll)
+		at = root.Pos.Sub(p.scrollOf(root))
 		root = root.Children[0]
 		at = at.Add(root.Pos)
 	}
@@ -479,10 +529,51 @@ func (p *painter) canvasBackground(root *box.Box) {
 		l := st.BackgroundLayer(i)
 		area, _ := backgroundBox(root, border, root.Border, radii{}, or(l.Origin, style.UnderPadding))
 		if l.Attachment == style.AttachFixed {
-			area = p.viewport
+			area = p.window
+			p.drewFixed()
 		}
-		mixing.layer(l.Blend, func() { p.backgroundImage(p.viewport, area, radii{}, &l, st, 1) })
+		mixing.layer(l.Blend, func() { p.canvasPicture(area, &l, st) })
 	}
+}
+
+// canvasPicture draws l, a picture of the canvas placed in area, over the
+// paint's viewport. One tiling both ways is drawn in the window as a
+// paint of the window alone draws it, then in the bands the paint reaches
+// ahead of it (decision 0286): tiled over the grown viewport in one go, a
+// small picture would pass the bound past which its copies are drawn in
+// one repeating draw, and the window would show other triangles than a
+// paint of the window draws, sampling the tiles a level apart on their
+// seams. Any other picture is drawn once, over the whole viewport.
+func (p *painter) canvasPicture(area geom.Rect, l *style.BackgroundLayer, st *style.Computed) {
+	views := []geom.Rect{p.viewport}
+	if l.Repeat.X != style.TileNoRepeat && l.Repeat.Y != style.TileNoRepeat {
+		views = roundWindow(p.viewport, p.window)
+	}
+	for _, view := range views {
+		p.backgroundImage(view, area, radii{}, l, st, 1)
+	}
+}
+
+// roundWindow cuts outer into inner and what is left of outer round it: a
+// band above and one below inner, the whole width of outer, and one on
+// each side; outer alone when inner is not inside it.
+func roundWindow(outer, inner geom.Rect) []geom.Rect {
+	if intersect(outer, inner) != inner {
+		return []geom.Rect{outer}
+	}
+	top := geom.Rect{X: outer.X, Y: outer.Y, W: outer.W, H: inner.Y - outer.Y}
+	bottom := geom.Rect{X: outer.X, Y: inner.Y + inner.H, W: outer.W, H: outer.Y + outer.H - inner.Y - inner.H}
+	left := geom.Rect{X: outer.X, Y: inner.Y, W: inner.X - outer.X, H: inner.H}
+	right := geom.Rect{X: inner.X + inner.W, Y: inner.Y, W: outer.X + outer.W - inner.X - inner.W, H: inner.H}
+
+	out := []geom.Rect{inner}
+	for _, band := range []geom.Rect{top, bottom, left, right} {
+		if band.W > 0 && band.H > 0 {
+			out = append(out, band)
+		}
+	}
+
+	return out
 }
 
 // bodyBox is the box of the root element's body child, wherever the
@@ -735,11 +826,19 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 // scrollbars paints the bars of the scrollers in view.
 func (p *painter) scrollbars(scrollers []entry, alpha float32) {
 	for _, c := range scrollers {
-		if p.missed(c, geom.Rect{X: c.at.X, Y: c.at.Y, W: c.b.Size.X, H: c.b.Size.Y}) {
+		area := geom.Rect{X: c.at.X, Y: c.at.Y, W: c.b.Size.X, H: c.b.Size.Y}
+		if p.missed(c, area) {
+			continue
+		}
+		live := c.b.Kind == box.Viewport && p.ahead != (geom.Vec2{})
+		if live && !p.record(livePart{kind: liveBars, e: c, alpha: alpha}, area) {
 			continue
 		}
 		p.use(c.clip)
 		p.bars(BarsOf(c.b, c.at), alpha)
+		if live {
+			p.endGap()
+		}
 	}
 }
 
@@ -756,6 +855,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 	b := e.b
 	inner := e.clip
 	if r, ok := clipRect(b, e.at); ok {
+		if b.Kind == box.Viewport {
+			r = ahead(r, p.ahead)
+		}
 		round, rr := clipRound(b, e.at)
 		inner = p.newClip(clip{rect: r, round: round, radii: rr, xf: p.s.Transform(), parent: e.clip, by: b})
 		if st := shown(b); scrolls(st) || st.Resizable() {
@@ -765,7 +867,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 	if skipsContents(b) {
 		return
 	}
-	origin := e.at.Sub(b.Scroll)
+	origin := e.at.Sub(p.scrollOf(b))
 	run, extra := p.reachable(b, origin, inner)
 	if extra != nil {
 		run = append(run[:len(run):len(run)], extra)
@@ -1268,7 +1370,7 @@ func backdropOf(e entry) (entry, bool) {
 // gatherTop puts every box of the top layer under e into p.top, placed as
 // collect places children, whatever its ancestors paint.
 func (p *painter) gatherTop(e entry) {
-	origin := e.at.Sub(e.b.Scroll)
+	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
 		ce := entry{b: c, at: origin.Add(c.Pos)}
 		if !isBackdrop(c) && p.topLayer(c) {
