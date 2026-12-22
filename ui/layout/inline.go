@@ -74,6 +74,10 @@ type inlineContent struct {
 	flow              *blockContext
 	flowTop, flowLeft float32
 	flowed            bool
+	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
+	// and nextEnd the next of each as its runs advance (orderSpans).
+	byFirst, byEnd     []int
+	nextFirst, nextEnd int
 	// clearedAfter is how far below the last of those lines a br ending them clears the
 	// floats, which the owner's content holds, as Chrome's.
 	clearedAfter float32
@@ -665,6 +669,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 	case c.marker != nil:
 		c.pieces = append(c.pieces, piece{kind: marker, width: markerWidth(fonts, c.owner.st)})
 	}
+	c.orderSpans()
 	for i, r := range c.runs {
 		c.openSpans(i)
 		c.anchorsAt(i)
@@ -1599,11 +1604,28 @@ func (c *inlineContent) breaksAllBefore(text string) bool {
 	return breaksAll(c.pieces[k].text, g, st.Strictness)
 }
 
+// orderSpans lists the spans as cut opens and closes them run by run: byFirst by the run
+// they begin at, outer spans first there (c.spans lists inner spans first), and byEnd by
+// the run after their last, inner spans first there. openSpans and closeSpans take them
+// in turn as the runs advance, so a cut costs the spans, not the spans by the runs.
+func (c *inlineContent) orderSpans() {
+	c.byFirst = slices.Grow(c.byFirst[:0], len(c.spans))[:len(c.spans)]
+	c.byEnd = slices.Grow(c.byEnd[:0], len(c.spans))[:len(c.spans)]
+	for k := range c.spans {
+		c.byFirst[k], c.byEnd[k] = len(c.spans)-1-k, k
+	}
+	slices.SortStableFunc(c.byFirst, func(a, b int) int { return cmp.Compare(c.spans[a].first, c.spans[b].first) })
+	slices.SortStableFunc(c.byEnd, func(a, b int) int { return cmp.Compare(c.spans[a].end, c.spans[b].end) })
+	c.nextFirst, c.nextEnd = 0, 0
+}
+
 // openSpans adds the start edges of the spans whose runs begin at run i, outer spans first
 // (c.spans lists inner spans first), and both edges of the empty ones there.
 func (c *inlineContent) openSpans(i int) {
 	run := min(i, len(c.runs)-1)
-	for k := len(c.spans) - 1; k >= 0; k-- {
+	for c.nextFirst < len(c.byFirst) && c.spans[c.byFirst[c.nextFirst]].first <= i {
+		k := c.byFirst[c.nextFirst]
+		c.nextFirst++
 		s := c.spans[k]
 		if s.first != i {
 			continue
@@ -1617,13 +1639,18 @@ func (c *inlineContent) openSpans(i int) {
 	}
 }
 
-// closeSpans adds the end edges of the spans whose last run is i, inner spans first.
+// closeSpans adds the end edges of the spans whose last run is i, inner spans first; the
+// empty spans are closed where they open.
 func (c *inlineContent) closeSpans(i int) {
-	for k, s := range c.spans {
-		if s.end == i+1 && s.first <= i {
-			s.close = len(c.pieces)
-			c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
+	for c.nextEnd < len(c.byEnd) && c.spans[c.byEnd[c.nextEnd]].end <= i+1 {
+		k := c.byEnd[c.nextEnd]
+		c.nextEnd++
+		s := c.spans[k]
+		if s.end != i+1 || s.first > i {
+			continue
 		}
+		s.close = len(c.pieces)
+		c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
 	}
 }
 

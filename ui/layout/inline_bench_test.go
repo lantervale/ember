@@ -50,9 +50,9 @@ func BenchmarkAWidthResizeOfProse(b *testing.B) {
 	}
 }
 
-// BenchmarkAPreOfManySpannedLinesResized lays a preformatted text of six thousand lines,
-// two spans on each, out again at another width, as a source listing in a window dragged.
-func BenchmarkAPreOfManySpannedLinesResized(b *testing.B) {
+// preOfManySpannedLines is a Document of one preformatted text of six thousand lines, two
+// spans on each, as a source listing.
+func preOfManySpannedLines() *ui.Document {
 	d := ui.NewDocument()
 	var lines []ui.Arg
 	for i := range 6000 {
@@ -63,6 +63,27 @@ func BenchmarkAPreOfManySpannedLinesResized(b *testing.B) {
 			ui.Text("\n"))
 	}
 	d.Body().Append(ui.Pre(lines...))
+
+	return d
+}
+
+// BenchmarkAPreOfManySpannedLinesBuilt lays the preformatted text out afresh each time, as
+// its first layout does: the runs cut into pieces, the spans opened and closed round them.
+func BenchmarkAPreOfManySpannedLinesBuilt(b *testing.B) {
+	d := preOfManySpannedLines()
+	size := geom.V2(800, 600)
+	d.Layout(size)
+	fs := fonts.Of(d)
+	b.ReportAllocs()
+	for b.Loop() {
+		layout.Layout(d.HTML(), size, fs)
+	}
+}
+
+// BenchmarkAPreOfManySpannedLinesResized lays a preformatted text of six thousand lines,
+// two spans on each, out again at another width, as a source listing in a window dragged.
+func BenchmarkAPreOfManySpannedLinesResized(b *testing.B) {
+	d := preOfManySpannedLines()
 	widths := []float32{800, 700}
 	d.Layout(geom.V2(widths[0], 600))
 	fs := fonts.Of(d)

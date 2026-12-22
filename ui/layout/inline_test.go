@@ -614,3 +614,50 @@ func TestTheSpansOnALineAreThoseReachingItInOrder(t *testing.T) {
 		assert.Equal(t, want, got, "line %d..%d", l.from, l.to)
 	}
 }
+
+func TestACutOpensAndClosesTheSpansAsAWalkOfEveryOneDoes(t *testing.T) {
+	empty := el(dom.Span, nil)
+	inner := el(dom.Span, nil, text("HH"))
+	outer := el(dom.Span, nil, inner, text(" H"))
+	twin := el(dom.Span, nil, el(dom.Span, nil, text("HHH")))
+	root := el(dom.P, block, text("H "), outer, empty, text(" "), twin, el(dom.Span, nil), text(" H"), el(dom.Span, nil))
+	kept := Retained{}
+	Layout(root, geom.V2(500, 600), ahemFonts{}, Retain(&kept))
+	c := kept.nodes[root].inline
+	require.NotNil(t, c)
+	require.Len(t, c.spans, 7)
+
+	type edgePiece struct {
+		run, span int
+		start     bool
+	}
+	var got []edgePiece
+	for _, p := range c.pieces {
+		if p.kind == edge {
+			got = append(got, edgePiece{p.run, p.span, p.start})
+		}
+	}
+	var want []edgePiece
+	open := func(i int) {
+		run := min(i, len(c.runs)-1)
+		for k := len(c.spans) - 1; k >= 0; k-- {
+			if s := c.spans[k]; s.first == i {
+				want = append(want, edgePiece{run, k, true})
+				if s.end == i {
+					want = append(want, edgePiece{run, k, false})
+				}
+			}
+		}
+	}
+	for i := range c.runs {
+		open(i)
+		for k, s := range c.spans {
+			if s.end == i+1 && s.first <= i {
+				want = append(want, edgePiece{i, k, false})
+			}
+		}
+	}
+	open(len(c.runs))
+	assert.Equal(t, want, got, "the edges stand as a walk of every span at each run puts them")
+	assert.Len(t, got, 14, "two edges a span")
+}
