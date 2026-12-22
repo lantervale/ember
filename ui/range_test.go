@@ -236,3 +236,15 @@ func TestRangeReadsBackAndGivesNoLook(t *testing.T) {
 	assert.Equal(t, plain.Box().W, ranged.Box().W)
 	assert.Equal(t, plain.Box().H, ranged.Box().H)
 }
+
+func TestARangesPathIsItsLabelsWhateverTextItShows(t *testing.T) {
+	number := ui.Span(ui.Text("50"))
+	n := neutralRanger(number)
+	words := ui.Span(ui.Text("Volume"))
+	l := liveDoc(t, ui.Label(words, n))
+
+	l.auto.Queue(l.idEnding(t, "volume"), automation.ActSet, 40.0)
+	l.frames(2)
+
+	assert.Equal(t, "40", l.doc.Value(n))
+}
