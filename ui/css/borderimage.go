@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // border-image-slice is written from its style, moving or still, as
 // mask-border's is. border-image-width is written from its style while
@@ -15,13 +15,13 @@ var (
 	_ = writes(propBorderImageOutset, borderImageOutsetText, always)
 )
 
-func borderImageSliceText(s *style.Computed) string { return imageSliceText(s.BorderImage) }
+func borderImageSliceText(s *computed.Computed) string { return imageSliceText(s.BorderImage) }
 
-func borderImageWidthText(s *style.Computed) string { return imageWidthsText(s.BorderImageWidth) }
+func borderImageWidthText(s *computed.Computed) string { return imageWidthsText(s.BorderImageWidth) }
 
-func borderImageRepeatText(s *style.Computed) string { return imageRepeatText(s.BorderImageRepeat) }
+func borderImageRepeatText(s *computed.Computed) string { return imageRepeatText(s.BorderImageRepeat) }
 
-func borderImageOutsetText(s *style.Computed) string { return imageWidthsText(s.BorderImageOutset) }
+func borderImageOutsetText(s *computed.Computed) string { return imageWidthsText(s.BorderImageOutset) }
 
 // borderImageSource is border-image-source: a picture by its address, or
 // a gradient, kept as a background image's is (backgroundImage).
@@ -39,7 +39,7 @@ func borderImageSource() prop {
 			border.Gradient = img.Gradient
 			border.Text = img.Text
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			border := &dst.OwnRare().BorderImage
 			border.Source = src.BorderImage.Source
 			border.Gradient = src.BorderImage.Gradient

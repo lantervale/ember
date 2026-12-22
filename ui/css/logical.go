@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // logical names the physical property each logical one is in horizontal
@@ -71,11 +71,11 @@ func horizontal(name string) bool {
 // flow is what the physical property of a logical one depends on: an
 // element's writing-mode and whether its direction is rtl.
 type flow struct {
-	mode style.WritingMode
+	mode computed.WritingMode
 	rtl  bool
 }
 
-func flowOf(s *style.Computed) flow { return flow{mode: s.Mode, rtl: s.Dir == style.RTL} }
+func flowOf(s *computed.Computed) flow { return flow{mode: s.Mode, rtl: s.Dir == computed.RTL} }
 
 // physical is the property a logical declaration stands for in f, name
 // being the one it stands for in horizontal left-to-right lines.
@@ -172,7 +172,7 @@ func flowName(f flow, name string) string {
 //nolint:gochecknoglobals // derived from the properties
 var flowNames, flowWritten = func() (map[flow]map[string]string, map[flow]map[string]string) {
 	names, written := map[flow]map[string]string{}, map[flow]map[string]string{}
-	for mode := style.HorizontalTB; mode <= style.SidewaysLR; mode++ {
+	for mode := computed.HorizontalTB; mode <= computed.SidewaysLR; mode++ {
 		for _, rtl := range []bool{false, true} {
 			f := flow{mode: mode, rtl: rtl}
 			to, from := map[string]string{}, map[string]string{}

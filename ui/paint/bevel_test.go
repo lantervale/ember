@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -39,14 +39,14 @@ func TestInsetDarkensTopAndLeftAndOutsetTheOthers(t *testing.T) {
 	gray := color.RGB8(128, 128, 128)
 	darker, lighter := shades(gray)
 	for _, c := range []struct {
-		s         style.BorderStyle
+		s         computed.BorderStyle
 		darkSides []int
 		name      string
-	}{{style.BorderInset, []int{0, 3}, "inset"}, {style.BorderOutset, []int{1, 2}, "outset"}} {
-		b := el(10, 10, 40, 30, func(s *style.Computed) {
-			s.BorderStyle = style.All(c.s)
-			s.BorderColor = style.All(gray)
-			s.Border = style.All[float32](4)
+	}{{computed.BorderInset, []int{0, 3}, "inset"}, {computed.BorderOutset, []int{1, 2}, "outset"}} {
+		b := el(10, 10, 40, 30, func(s *computed.Computed) {
+			s.BorderStyle = computed.All(c.s)
+			s.BorderColor = computed.All(gray)
+			s.Border = computed.All[float32](4)
 		})
 		b.Border = box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4}
 		r := newRecorder()
@@ -71,14 +71,14 @@ func TestGrooveIsAnInsetHalfRoundAnOutsetHalfAndRidgeTheOtherWay(t *testing.T) {
 	gray := color.RGB8(128, 128, 128)
 	darker, lighter := shades(gray)
 	for _, c := range []struct {
-		s     style.BorderStyle
+		s     computed.BorderStyle
 		outer color.Color
 		name  string
-	}{{style.BorderGroove, darker, "groove"}, {style.BorderRidge, lighter, "ridge"}} {
-		b := el(10, 10, 40, 30, func(s *style.Computed) {
-			s.BorderStyle = style.All(c.s)
-			s.BorderColor = style.All(gray)
-			s.Border = style.All[float32](4)
+	}{{computed.BorderGroove, darker, "groove"}, {computed.BorderRidge, lighter, "ridge"}} {
+		b := el(10, 10, 40, 30, func(s *computed.Computed) {
+			s.BorderStyle = computed.All(c.s)
+			s.BorderColor = computed.All(gray)
+			s.Border = computed.All[float32](4)
 		})
 		b.Border = box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4}
 		r := newRecorder()

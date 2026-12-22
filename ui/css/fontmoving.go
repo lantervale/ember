@@ -1,7 +1,7 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var (
@@ -11,13 +11,13 @@ var (
 	_ = writes(propCaps, fontCapsText, whileMoving)
 )
 
-func fontSizeText(s *style.Computed) string {
+func fontSizeText(s *computed.Computed) string {
 	return decimal(s.Font.Size) + "px"
 }
 
 // lineHeightText is line-height while it moves: normal, a number, or
 // pixels.
-func lineHeightText(s *style.Computed) string {
+func lineHeightText(s *computed.Computed) string {
 	height := s.LineHeight
 	switch {
 	case height.Normal:
@@ -31,12 +31,12 @@ func lineHeightText(s *style.Computed) string {
 
 // fontFamilyText is font-family while it moves: each name bare where it
 // is one identifier, quoted otherwise.
-func fontFamilyText(s *style.Computed) string {
+func fontFamilyText(s *computed.Computed) string {
 	return FontFamily(s.Font.Family)
 }
 
 // fontCapsText is font-variant-caps while it moves: its keyword.
-func fontCapsText(s *style.Computed) string {
+func fontCapsText(s *computed.Computed) string {
 	for name, caps := range capsWords {
 		if caps == s.Font.Caps {
 			return name

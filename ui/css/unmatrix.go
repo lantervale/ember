@@ -3,7 +3,7 @@ package css
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // decomposed3D is a 3D matrix as CSS Transforms 2 decomposes it to
@@ -32,11 +32,11 @@ func (v vec3) cross(o vec3) vec3 {
 }
 
 // at is m's entry in column col and row row, as the spec's matrix[col][row].
-func at(m style.Matrix4, col, row int) float64 { return m[col*4+row] }
+func at(m computed.Matrix4, col, row int) float64 { return m[col*4+row] }
 
 // decompose3D is m decomposed as the spec's unmatrix does, false for a
 // matrix that cannot be.
-func decompose3D(m style.Matrix4) (decomposed3D, bool) {
+func decompose3D(m computed.Matrix4) (decomposed3D, bool) {
 	var d decomposed3D
 	if m[15] == 0 {
 		return d, false
@@ -135,8 +135,8 @@ func (d decomposed3D) lerp(o decomposed3D, t float64) decomposed3D {
 }
 
 // recomposed is the matrix d decomposes.
-func (d decomposed3D) recomposed() style.Matrix4 {
-	m := style.Identity4()
+func (d decomposed3D) recomposed() computed.Matrix4 {
+	m := computed.Identity4()
 	m[3], m[7], m[11], m[15] = d.perspective[0], d.perspective[1], d.perspective[2], d.perspective[3]
 
 	for col := range 4 {
@@ -148,17 +148,17 @@ func (d decomposed3D) recomposed() style.Matrix4 {
 	m = m.Times(d.turn.matrix())
 
 	if d.skew[2] != 0 {
-		skew := style.Identity4()
+		skew := computed.Identity4()
 		skew[2*4+1] = d.skew[2]
 		m = m.Times(skew)
 	}
 	if d.skew[1] != 0 {
-		skew := style.Identity4()
+		skew := computed.Identity4()
 		skew[2*4+0] = d.skew[1]
 		m = m.Times(skew)
 	}
 	if d.skew[0] != 0 {
-		skew := style.Identity4()
+		skew := computed.Identity4()
 		skew[1*4+0] = d.skew[0]
 		m = m.Times(skew)
 	}
@@ -172,9 +172,9 @@ func (d decomposed3D) recomposed() style.Matrix4 {
 }
 
 // matrix is the rotation q turns by.
-func (q quaternion) matrix() style.Matrix4 {
+func (q quaternion) matrix() computed.Matrix4 {
 	x, y, z, w := q.x, q.y, q.z, q.w
-	m := style.Identity4()
+	m := computed.Identity4()
 	m[0] = 1 - 2*(y*y+z*z)
 	m[1] = 2 * (x*y + z*w)
 	m[2] = 2 * (x*z - y*w)
@@ -187,7 +187,7 @@ func (q quaternion) matrix() style.Matrix4 {
 	return m
 }
 
-func determinant(m style.Matrix4) float64 {
+func determinant(m computed.Matrix4) float64 {
 	inverse, det := inverted(m)
 	_ = inverse
 	return det
@@ -195,8 +195,8 @@ func determinant(m style.Matrix4) float64 {
 
 // inverted is m's inverse and m's determinant, the inverse of no use
 // when the determinant is zero.
-func inverted(m style.Matrix4) (style.Matrix4, float64) {
-	var inv style.Matrix4
+func inverted(m computed.Matrix4) (computed.Matrix4, float64) {
+	var inv computed.Matrix4
 	inv[0] = m[5]*m[10]*m[15] - m[5]*m[11]*m[14] - m[9]*m[6]*m[15] + m[9]*m[7]*m[14] + m[13]*m[6]*m[11] -
 		m[13]*m[7]*m[10]
 	inv[4] = -m[4]*m[10]*m[15] + m[4]*m[11]*m[14] + m[8]*m[6]*m[15] - m[8]*m[7]*m[14] - m[12]*m[6]*m[11] +

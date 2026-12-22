@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/media"
 )
 
@@ -16,7 +16,7 @@ import (
 // 1.5em apart, in a viewport of 800 by 600.
 func measured() *Transitions {
 	t := NewTransitions()
-	t.MeasureFonts(func(f style.Font) media.FontUnits {
+	t.MeasureFonts(func(f computed.Font) media.FontUnits {
 		return media.FontUnits{Ex: 0.4 * f.Size, Ch: 0.6 * f.Size, Cap: 0.7 * f.Size, Ic: 1.1 * f.Size, Line: 1.5 * f.Size}
 	})
 	t.SetMedia(Media{Width: 800, Height: 600})
@@ -26,7 +26,7 @@ func measured() *Transitions {
 func widthOf(t *testing.T, n *dom.Node) float32 {
 	t.Helper()
 	w := styleOf(n).Size.Width
-	require.Equal(t, style.Fixed, w.Kind)
+	require.Equal(t, computed.Fixed, w.Kind)
 	require.Zero(t, w.Calc)
 	require.Zero(t, w.Percent)
 	return w.Px
@@ -82,11 +82,11 @@ func TestUnitsOfTheFontWithoutFontsFallBackOnTheFontSize(t *testing.T) {
 	Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px; width: 1ex; height: 1ch; min-width: 1cap; min-height: 1ic;
 max-width: 1lh; }`)})
 	s := styleOf(box)
-	assert.Equal(t, style.Px(10), s.Size.Width)
-	assert.Equal(t, style.Px(10), s.Size.Height)
-	assert.Equal(t, style.Px(20), s.MinSize.Width)
-	assert.Equal(t, style.Px(20), s.MinSize.Height)
-	assert.Equal(t, style.Px(24), s.MaxSize.Width)
+	assert.Equal(t, computed.Px(10), s.Size.Width)
+	assert.Equal(t, computed.Px(10), s.Size.Height)
+	assert.Equal(t, computed.Px(20), s.MinSize.Width)
+	assert.Equal(t, computed.Px(20), s.MinSize.Height)
+	assert.Equal(t, computed.Px(24), s.MaxSize.Width)
 }
 
 func TestUnitsOfTheViewport(t *testing.T) {
@@ -187,7 +187,7 @@ func TestFontsThatChangeRestyleOnlyWhereTheirUnitsAreUsed(t *testing.T) {
 
 	sheets = []*Sheet{sheet(t, `#box { width: 10ex; }`)}
 	tr.Compute(root, sheets)
-	tr.MeasureFonts(func(f style.Font) media.FontUnits { return media.FontUnits{Ex: f.Size} })
+	tr.MeasureFonts(func(f computed.Font) media.FontUnits { return media.FontUnits{Ex: f.Size} })
 	assert.True(t, tr.FontsChanged())
 	dom.Data(root).Dirty |= dom.DirtyStyle
 	tr.Compute(root, sheets)
@@ -239,7 +239,7 @@ func TestMinMaxAndClampOverPercentagesAreWorkedOutAgainstTheirBasis(t *testing.T
 			sheets := []*Sheet{sheet(t, `#box { width: `+value+`; }`)}
 			require.Empty(t, tr.Compute(root, sheets))
 			w := styleOf(box).Size.Width
-			require.Equal(t, style.Fixed, w.Kind)
+			require.Equal(t, computed.Fixed, w.Kind)
 			assert.True(t, w.IsPercent)
 			for i, basis := range []float32{300, 600, 1200} {
 				got, ok := w.Resolve(basis)

@@ -12,8 +12,8 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -404,7 +404,7 @@ func (d *Document) moveSelection(a textedit.Action) bool {
 // it makes it in horizontal ones: on vertical lines, the arrows along
 // them step through the text and those across them go from line to
 // line, as Chrome.
-func flowKey(m style.WritingMode, a textedit.Action) textedit.Action {
+func flowKey(m computed.WritingMode, a textedit.Action) textedit.Action {
 	if !m.Vertical() {
 		return a
 	}

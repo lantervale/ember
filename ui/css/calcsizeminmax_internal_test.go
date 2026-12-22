@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestMinAndMaxSizesTakeCalcSizeAndInterpolateThroughIt(t *testing.T) {
@@ -15,21 +15,21 @@ func TestMinAndMaxSizesTakeCalcSizeAndInterpolateThroughIt(t *testing.T) {
 		require.Empty(t, warns, name)
 		require.Len(t, decls, 1, name)
 
-		from := style.Blank()
+		from := computed.Blank()
 		from.KeywordSizes = true
-		to := style.Blank()
+		to := computed.Blank()
 		to.KeywordSizes = true
-		dst := style.Blank()
+		dst := computed.Blank()
 		lerp := props[name].anim.lerp
-		*sizeOf(name, from) = style.Length{Kind: style.Auto}
-		*sizeOf(name, to) = style.Px(20)
+		*sizeOf(name, from) = computed.Length{Kind: computed.Auto}
+		*sizeOf(name, to) = computed.Px(20)
 
 		assert.True(t, lerp(dst, from, to, 0.3), name)
-		assert.Equal(t, style.Length{Kind: style.Auto, Sized: true, Scale: 0.7, Px: 6}, *sizeOf(name, dst), name)
+		assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.7, Px: 6}, *sizeOf(name, dst), name)
 	}
 }
 
-func sizeOf(name string, c *style.Computed) *style.Length {
+func sizeOf(name string, c *computed.Computed) *computed.Length {
 	switch name {
 	case "min-width":
 		return &c.MinSize.Width

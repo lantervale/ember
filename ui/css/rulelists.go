@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The gap rules' lists of widths and colours as transitions and
@@ -22,29 +22,31 @@ var (
 	_ = writes("row-rule-color", ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
 )
 
-func columnRuleWidths(c *style.Computed) *style.RuleList[float32] { return &c.ColumnRuleWidths }
+func columnRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.ColumnRuleWidths }
 
-func rowRuleWidths(c *style.Computed) *style.RuleList[float32] { return &c.RowRuleWidths }
+func rowRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.RowRuleWidths }
 
-func columnRuleColors(c *style.Computed) *style.RuleList[color.Color] { return &c.ColumnRuleColors }
+func columnRuleColors(c *computed.Computed) *computed.RuleList[color.Color] {
+	return &c.ColumnRuleColors
+}
 
-func rowRuleColors(c *style.Computed) *style.RuleList[color.Color] { return &c.RowRuleColors }
+func rowRuleColors(c *computed.Computed) *computed.RuleList[color.Color] { return &c.RowRuleColors }
 
-func columnRuleWidth(c *style.Computed) *float32 { return &c.ColumnRuleWidth }
+func columnRuleWidth(c *computed.Computed) *float32 { return &c.ColumnRuleWidth }
 
-func rowRuleWidth(c *style.Computed) *float32 { return &c.RowRuleWidth }
+func rowRuleWidth(c *computed.Computed) *float32 { return &c.RowRuleWidth }
 
-func columnRuleColor(c *style.Computed) *color.Color { return &c.ColumnRuleColor }
+func columnRuleColor(c *computed.Computed) *color.Color { return &c.ColumnRuleColor }
 
-func rowRuleColor(c *style.Computed) *color.Color { return &c.RowRuleColor }
+func rowRuleColor(c *computed.Computed) *color.Color { return &c.RowRuleColor }
 
 func ruleWidthOf(x *ctx, c Component) float32 { return borderWidthOf(x, []Component{c}) }
 
 func ruleColorOf(x *ctx, c Component) color.Color { return x.color(c) }
 
-func columnRuleStyle(c *style.Computed) style.BorderStyle { return c.ColumnRuleStyle }
+func columnRuleStyle(c *computed.Computed) computed.BorderStyle { return c.ColumnRuleStyle }
 
-func rowRuleStyle(c *style.Computed) style.BorderStyle { return c.RowRuleStyle }
+func rowRuleStyle(c *computed.Computed) computed.BorderStyle { return c.RowRuleStyle }
 
 func widthText(w float32) string { return decimal(w) + "px" }
 
@@ -61,14 +63,14 @@ func snappedWidthText(w float32) string {
 // rules have a style, as Chrome snaps them, and as they move where they
 // have none.
 func ruleWidthsText(
-	list func(*style.Computed) *style.RuleList[float32],
-	firstOf func(*style.Computed) *float32,
-	styleOf func(*style.Computed) style.BorderStyle,
-) func(s *style.Computed) string {
+	list func(*computed.Computed) *computed.RuleList[float32],
+	firstOf func(*computed.Computed) *float32,
+	styleOf func(*computed.Computed) computed.BorderStyle,
+) func(s *computed.Computed) string {
 	snapped := ruleListText(list, firstOf, snappedWidthText)
 	moving := ruleListText(list, firstOf, widthText)
-	return func(s *style.Computed) string {
-		if styleOf(s) == style.BorderNone {
+	return func(s *computed.Computed) string {
+		if styleOf(s) == computed.BorderNone {
 			return moving(s)
 		}
 		return snapped(s)
@@ -76,7 +78,7 @@ func ruleWidthsText(
 }
 
 func colourText(c color.Color) string {
-	write := colourOf(func(*style.Computed) color.Color { return c })
+	write := colourOf(func(*computed.Computed) color.Color { return c })
 	return write(nil)
 }
 
@@ -86,29 +88,29 @@ func colourText(c color.Color) string {
 // Two lists of one value each move as first does.
 func movingRuleList[T comparable](
 	first prop,
-	list func(*style.Computed) *style.RuleList[T],
-	firstOf func(*style.Computed) *T,
+	list func(*computed.Computed) *computed.RuleList[T],
+	firstOf func(*computed.Computed) *T,
 	each func(x *ctx, c Component) T,
 	how interp[T],
 ) prop {
 	lists := ruleLists(how)
-	whole := func(c *style.Computed) style.RuleList[T] {
+	whole := func(c *computed.Computed) computed.RuleList[T] {
 		return wholeList(*list(c), *firstOf(c))
 	}
-	put := func(dst *style.Computed, l style.RuleList[T]) {
+	put := func(dst *computed.Computed, l computed.RuleList[T]) {
 		*list(dst) = l
 		*firstOf(dst) = l.First()
 		dst.CurrentColor &^= first.anim.current
 	}
-	single := func(a, b *style.Computed) bool {
+	single := func(a, b *computed.Computed) bool {
 		return len(whole(a).Leading) == 1 && len(whole(b).Leading) == 1 &&
 			len(whole(a).Auto) == 0 && len(whole(b).Auto) == 0
 	}
 
 	moves := first.anim
-	moves.lerp = func(dst, a, b *style.Computed, t float32) bool {
+	moves.lerp = func(dst, a, b *computed.Computed, t float32) bool {
 		if single(a, b) {
-			*list(dst) = style.RuleList[T]{}
+			*list(dst) = computed.RuleList[T]{}
 			return first.anim.lerp(dst, a, b, t)
 		}
 		l, ok := lists.lerp(whole(a), whole(b), t)
@@ -117,12 +119,12 @@ func movingRuleList[T comparable](
 		}
 		return ok
 	}
-	moves.equal = func(a, b *style.Computed) bool {
+	moves.equal = func(a, b *computed.Computed) bool {
 		return lists.equal(whole(a), whole(b))
 	}
-	moves.add = func(dst, a, b *style.Computed, accumulate bool) bool {
+	moves.add = func(dst, a, b *computed.Computed, accumulate bool) bool {
 		if single(a, b) {
-			*list(dst) = style.RuleList[T]{}
+			*list(dst) = computed.RuleList[T]{}
 			return first.anim.add != nil && first.anim.add(dst, a, b, accumulate)
 		}
 		l, ok := lists.add(whole(a), whole(b), accumulate)
@@ -137,7 +139,7 @@ func movingRuleList[T comparable](
 			first.set(x, v)
 			*list(x.c) = ruleListOf(x, v, each)
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			first.inherit(dst, src)
 			*list(dst) = *list(src)
 		},
@@ -146,17 +148,17 @@ func movingRuleList[T comparable](
 }
 
 // wholeList is l, or the list of first alone where l is empty.
-func wholeList[T comparable](l style.RuleList[T], first T) style.RuleList[T] {
+func wholeList[T comparable](l computed.RuleList[T], first T) computed.RuleList[T] {
 	if l.Empty() {
-		return style.RuleList[T]{Leading: []T{first}}
+		return computed.RuleList[T]{Leading: []T{first}}
 	}
 	return l
 }
 
 // ruleListOf reads a gap rule list, each value by each, a repeat() of a
 // number of times written out that many times.
-func ruleListOf[T comparable](x *ctx, v []Component, each func(x *ctx, c Component) T) style.RuleList[T] {
-	var l style.RuleList[T]
+func ruleListOf[T comparable](x *ctx, v []Component, each func(x *ctx, c Component) T) computed.RuleList[T] {
+	var l computed.RuleList[T]
 	for _, part := range splitOn(items(v), isComma) {
 		if len(part) != 1 {
 			continue
@@ -190,7 +192,7 @@ func ruleListOf[T comparable](x *ctx, v []Component, each func(x *ctx, c Compone
 
 // appendRule is l with value after its last: before or after its auto
 // repeat, as l has one yet.
-func appendRule[T comparable](l style.RuleList[T], value T) style.RuleList[T] {
+func appendRule[T comparable](l computed.RuleList[T], value T) computed.RuleList[T] {
 	if len(l.Auto) > 0 {
 		l.Trailing = append(l.Trailing, value)
 		return l
@@ -201,17 +203,17 @@ func appendRule[T comparable](l style.RuleList[T], value T) style.RuleList[T] {
 
 // ruleLists interpolates and adds gap rule lists value by value, each
 // value by each.
-func ruleLists[T comparable](each interp[T]) interp[style.RuleList[T]] {
-	lists := interp[style.RuleList[T]]{
-		lerp: func(a, b style.RuleList[T], t float32) (style.RuleList[T], bool) {
+func ruleLists[T comparable](each interp[T]) interp[computed.RuleList[T]] {
+	lists := interp[computed.RuleList[T]]{
+		lerp: func(a, b computed.RuleList[T], t float32) (computed.RuleList[T], bool) {
 			return pairRuleLists(a, b, func(p, q T) (T, bool) {
 				return each.lerp(p, q, t)
 			})
 		},
-		equal: style.RuleList[T].Equal,
+		equal: computed.RuleList[T].Equal,
 	}
 	if each.add != nil {
-		lists.add = func(a, b style.RuleList[T], accumulate bool) (style.RuleList[T], bool) {
+		lists.add = func(a, b computed.RuleList[T], accumulate bool) (computed.RuleList[T], bool) {
 			return pairRuleLists(a, b, func(p, q T) (T, bool) {
 				return each.add(p, q, accumulate)
 			})
@@ -224,26 +226,26 @@ func ruleLists[T comparable](each interp[T]) interp[style.RuleList[T]] {
 // one has a repeat(auto, …) and the other not, or where the values
 // before or after it are not as many in both.
 func pairRuleLists[T comparable](
-	a, b style.RuleList[T],
+	a, b computed.RuleList[T],
 	combine func(p, q T) (T, bool),
-) (style.RuleList[T], bool) {
+) (computed.RuleList[T], bool) {
 	aAuto := len(a.Auto) > 0
 	bAuto := len(b.Auto) > 0
 	if aAuto != bAuto {
-		return style.RuleList[T]{}, false
+		return computed.RuleList[T]{}, false
 	}
 	if !aAuto {
 		leading, ok := pairCycled(a.Leading, b.Leading, combine)
-		return style.RuleList[T]{Leading: leading}, ok
+		return computed.RuleList[T]{Leading: leading}, ok
 	}
 	if len(a.Leading) != len(b.Leading) || len(a.Trailing) != len(b.Trailing) {
-		return style.RuleList[T]{}, false
+		return computed.RuleList[T]{}, false
 	}
 
 	leading, leadingOK := pairCycled(a.Leading, b.Leading, combine)
 	auto, autoOK := pairCycled(a.Auto, b.Auto, combine)
 	trailing, trailingOK := pairCycled(a.Trailing, b.Trailing, combine)
-	out := style.RuleList[T]{Leading: leading, Auto: auto, Trailing: trailing}
+	out := computed.RuleList[T]{Leading: leading, Auto: auto, Trailing: trailing}
 	return out, leadingOK && autoOK && trailingOK
 }
 
@@ -267,11 +269,11 @@ func pairCycled[T any](a, b []T, combine func(p, q T) (T, bool)) ([]T, bool) {
 // ruleListText writes the gap rule list list reads, or the list of the
 // first value alone, each value by write, a repeat(auto, …) as one.
 func ruleListText[T comparable](
-	list func(*style.Computed) *style.RuleList[T],
-	firstOf func(*style.Computed) *T,
+	list func(*computed.Computed) *computed.RuleList[T],
+	firstOf func(*computed.Computed) *T,
 	write func(T) string,
-) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		l := wholeList(*list(s), *firstOf(s))
 		parts := writtenEach(l.Leading, write)
 		if len(l.Auto) > 0 {

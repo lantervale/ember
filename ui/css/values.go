@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Dim is a length, percentage, number, angle or flex value as a sum of
@@ -84,11 +84,11 @@ func (t dimType) String() string {
 // mathTerm is factor times what op makes of args.
 type mathTerm struct {
 	factor float64
-	op     style.CalcOp
+	op     computed.CalcOp
 	args   []Dim
 	// anchor is an anchor() or anchor-size() term's, whose args are its
 	// fallback, if any.
-	anchor style.AnchorFn
+	anchor computed.AnchorFn
 }
 
 // relUnit is a unit a font or the viewport measures.
@@ -261,9 +261,9 @@ func (d Dim) multiply(o Dim, divide bool) (Dim, error) {
 	if d.typ.flex || o.typ.flex {
 		return Dim{}, fmt.Errorf("fr can't be used in calc()")
 	}
-	sign, op := int8(1), style.CalcMul
+	sign, op := int8(1), computed.CalcMul
 	if divide {
-		sign, op = -1, style.CalcDiv
+		sign, op = -1, computed.CalcDiv
 	}
 	typ := d.typ.times(o.typ, sign)
 	ov, oc := o.constant()
@@ -281,7 +281,7 @@ func (d Dim) multiply(o Dim, divide bool) (Dim, error) {
 
 // node is op over args, of type typ: worked out at once when every
 // argument is known, a term otherwise.
-func node(op style.CalcOp, typ dimType, args ...Dim) Dim {
+func node(op computed.CalcOp, typ dimType, args ...Dim) Dim {
 	vals := make([]float64, len(args))
 	known := true
 	for i, a := range args {
@@ -364,14 +364,16 @@ func (d Dim) Resolve(basis float64) float64 {
 	return v
 }
 
-func isAnchor(op style.CalcOp) bool { return op == style.CalcAnchor || op == style.CalcAnchorSize }
+func isAnchor(op computed.CalcOp) bool {
+	return op == computed.CalcAnchor || op == computed.CalcAnchorSize
+}
 
 // anchors reports whether d holds an anchor() and an anchor-size().
 func (d Dim) anchors() (bool, bool) {
 	anchor, size := false, false
 	for _, t := range d.terms {
-		anchor = anchor || t.op == style.CalcAnchor
-		size = size || t.op == style.CalcAnchorSize
+		anchor = anchor || t.op == computed.CalcAnchor
+		size = size || t.op == computed.CalcAnchorSize
 		for _, a := range t.args {
 			x, y := a.anchors()
 			anchor, size = anchor || x, size || y
@@ -643,7 +645,7 @@ func angle(c Component) (float64, error) {
 	if err != nil || d.typ != typeAngle || d.pct {
 		return 0, fmt.Errorf("expected an angle, found %q", c.String())
 	}
-	return float64(style.Finite(d.Absolute(&Units{}).Resolve(0), math.MaxFloat32)), nil
+	return float64(computed.Finite(d.Absolute(&Units{}).Resolve(0), math.MaxFloat32)), nil
 }
 
 // duration reads a time in seconds: a time in s or ms, or a math

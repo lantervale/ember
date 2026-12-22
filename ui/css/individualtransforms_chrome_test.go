@@ -8,26 +8,26 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // translateCSS, rotateCSS and scaleCSS write translate, rotate and scale
 // as getComputedStyle does: y left out where it is 0px, a rotation about
 // z as its angle alone, turned the other way about -z, y of a scale where
 // it is x's.
-func translateCSS(s *style.Computed) string {
+func translateCSS(s *computed.Computed) string {
 	t := s.Translate
 	if !t.Set {
 		return "none"
 	}
-	if t.Y == style.Px(0) {
+	if t.Y == computed.Px(0) {
 		return lengthCSS(t.X)
 	}
 	return lengthCSS(t.X) + " " + lengthCSS(t.Y)
 }
 
-func rotateCSS(s *style.Computed) string {
+func rotateCSS(s *computed.Computed) string {
 	if !s.Rotate.Set {
 		return "none"
 	}
@@ -39,7 +39,7 @@ func rotateCSS(s *style.Computed) string {
 	return num(deg) + "deg"
 }
 
-func scaleCSS(s *style.Computed) string {
+func scaleCSS(s *computed.Computed) string {
 	c := s.Scale
 	switch {
 	case !c.Set:
@@ -51,9 +51,9 @@ func scaleCSS(s *style.Computed) string {
 }
 
 //nolint:gochecknoglobals // a test table
-var individualTransforms = map[string]func(*style.Computed) string{
+var individualTransforms = map[string]func(*computed.Computed) string{
 	"translate": translateCSS, "rotate": rotateCSS, "scale": scaleCSS,
-	"transform": func(s *style.Computed) string { return matrixCSS(s.Transform) },
+	"transform": func(s *computed.Computed) string { return matrixCSS(s.Transform) },
 }
 
 // TestIndividualTransformsMatchChrome computes translate, rotate and

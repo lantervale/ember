@@ -3,12 +3,12 @@ package css //nolint:testpackage // tests the unexported interpolations
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestTheInitialOffsetDistanceMovesToALength(t *testing.T) {
-	start := style.Initial()
-	to := style.Px(20)
+	start := computed.Initial()
+	to := computed.Px(20)
 
 	got, ok := lerpLength(start.OffsetDistance, to, 0.3, false)
 
@@ -18,8 +18,8 @@ func TestTheInitialOffsetDistanceMovesToALength(t *testing.T) {
 }
 
 func TestTheInitialOffsetRotateFlipsToAnAngle(t *testing.T) {
-	start := style.Initial()
-	to := style.OffsetRotation{Deg: 20}
+	start := computed.Initial()
+	to := computed.OffsetRotation{Deg: 20}
 
 	_, ok := offsetRotations.lerp(start.OffsetRotate, to, 0.3)
 

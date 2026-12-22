@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var (
@@ -12,14 +12,14 @@ var (
 	_ = writes("backdrop-filter", backdropFilterText, always)
 )
 
-func filterText(s *style.Computed) string { return filtersText(s.Filters) }
+func filterText(s *computed.Computed) string { return filtersText(s.Filters) }
 
-func backdropFilterText(s *style.Computed) string { return filtersText(s.BackdropFilters) }
+func backdropFilterText(s *computed.Computed) string { return filtersText(s.BackdropFilters) }
 
 // filtersText is a filter list as getComputedStyle writes it: blur() in
 // pixels, hue-rotate() in degrees, a drop-shadow()'s colour first, the
 // others as numbers; "" for a list holding a url(), read as declared.
-func filtersText(list []style.Filter) string {
+func filtersText(list []computed.Filter) string {
 	if len(list) == 0 {
 		return kwNone
 	}
@@ -34,24 +34,24 @@ func filtersText(list []style.Filter) string {
 	return strings.Join(written, " ")
 }
 
-func filterFunctionText(f style.Filter) string {
+func filterFunctionText(f computed.Filter) string {
 	name := filterName(f.Kind)
 	switch f.Kind {
-	case style.FilterURL:
+	case computed.FilterURL:
 		return ""
-	case style.Blur:
+	case computed.Blur:
 		return name + "(" + decimal(f.Amount) + "px)"
-	case style.HueRotate:
+	case computed.HueRotate:
 		return name + "(" + decimal(f.Amount) + "deg)"
-	case style.DropShadow:
+	case computed.DropShadow:
 		return name + "(" + dropShadowArgs(f.Shadow) + ")"
-	case style.Brightness, style.Contrast, style.Grayscale, style.Invert, style.OpacityFilter, style.Saturate,
-		style.Sepia:
+	case computed.Brightness, computed.Contrast, computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Saturate,
+		computed.Sepia:
 	}
 	return name + "(" + decimal(f.Amount) + ")"
 }
 
-func filterName(kind style.FilterKind) string {
+func filterName(kind computed.FilterKind) string {
 	for name, k := range filterKinds {
 		if k == kind {
 			return name
@@ -62,8 +62,8 @@ func filterName(kind style.FilterKind) string {
 
 // dropShadowArgs are a drop-shadow()'s colour, then its offsets and its
 // blur radius in pixels.
-func dropShadowArgs(sh style.Shadow) string {
-	write := colourOf(func(*style.Computed) color.Color { return sh.Color })
+func dropShadowArgs(sh computed.Shadow) string {
+	write := colourOf(func(*computed.Computed) color.Color { return sh.Color })
 	parts := []string{
 		write(nil),
 		decimal(sh.X) + "px",

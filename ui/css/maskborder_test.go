@@ -3,14 +3,14 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestMaskBorderIsWrittenAsItComputes(t *testing.T) {
 	for _, tc := range []struct {
 		property, in, want string
-		write              func(*style.Computed) string
+		write              func(*computed.Computed) string
 	}{
 		{"mask-border-slice", "10 20 10 20 fill", "10 20 fill", maskBorderSliceText},
 		{"mask-border-slice", "0", "0", maskBorderSliceText},

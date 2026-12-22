@@ -7,14 +7,14 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // kerningWords are font-kerning's keywords.
 //
 //nolint:gochecknoglobals // a grammar table
-var kerningWords = map[string]style.FontKerning{kwAuto: style.KerningAuto, kwNormal: style.KerningNormal,
-	kwNone: style.KerningNone}
+var kerningWords = map[string]computed.FontKerning{kwAuto: computed.KerningAuto, kwNormal: computed.KerningNormal,
+	kwNone: computed.KerningNone}
 
 // checkFeatures is font-feature-settings' check: normal, or tags each
 // with on, off or a whole number.
@@ -99,9 +99,9 @@ var variantFeatures = map[string]string{
 // (shape.Splice), font-feature-settings, a later one overriding an
 // earlier, and font-variant-position last, which Chrome's settings do not
 // turn off.
-func shapingFeatures(t *style.Text) string {
+func shapingFeatures(t *computed.Text) string {
 	var out, settings []string
-	if t.TextRendering == style.OptimizeSpeed {
+	if t.TextRendering == computed.OptimizeSpeed {
 		lig := " " + t.FontVariant.Ligatures + " "
 		if !strings.Contains(lig, "common-ligatures ") && lig != " none " {
 			out = append(out, variantFeatures["no-common-ligatures"])
@@ -119,13 +119,13 @@ func shapingFeatures(t *style.Text) string {
 		}
 	}
 	switch t.Kerning {
-	case style.KerningNone:
+	case computed.KerningNone:
 		out = append(out, "-kern")
-	case style.KerningNormal:
+	case computed.KerningNormal:
 		out = append(out, "kern")
-	case style.KerningAuto:
+	case computed.KerningAuto:
 	}
-	if t.LetterSpacing != (style.Spacing{}) {
+	if t.LetterSpacing != (computed.Spacing{}) {
 		out = append(out, variantFeatures[kwNone])
 	}
 	for part := range strings.SplitSeq(t.FeatureSettings, ", ") {

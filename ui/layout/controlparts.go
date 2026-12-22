@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // partKind is the box of its own a control lays its ::before and ::after
@@ -25,20 +25,20 @@ const (
 )
 
 //nolint:gochecknoglobals // the parts' styles, fixed as Chrome's sheet gives them
-var partStyles = [...]*style.Computed{innerPart: innerStyle(), sliderPart: sliderStyle()}
+var partStyles = [...]*computed.Computed{innerPart: innerStyle(), sliderPart: sliderStyle()}
 
-func innerStyle() *style.Computed {
-	s := style.Initial()
-	s.Display = style.Block
-	s.Size.Height = style.Percent(100)
+func innerStyle() *computed.Computed {
+	s := computed.Initial()
+	s.Display = computed.Block
+	s.Size.Height = computed.Percent(100)
 	return s
 }
 
-func sliderStyle() *style.Computed {
-	s := style.Initial()
-	s.Display = style.Block
-	s.Grow, s.Shrink, s.Basis = 1, 1, style.Percent(0)
-	s.MinSize.Width = style.Px(0)
+func sliderStyle() *computed.Computed {
+	s := computed.Initial()
+	s.Display = computed.Block
+	s.Grow, s.Shrink, s.Basis = 1, 1, computed.Percent(0)
+	s.MinSize.Width = computed.Px(0)
 	return s
 }
 
@@ -72,7 +72,7 @@ const trackLength, nativeThumb = 129, 16
 
 // RangeNatural is the content size of a range of style st on the page: its natural
 // one, which its sizes left auto take.
-func RangeNatural(st *style.Computed) geom.Vec2 {
+func RangeNatural(st *computed.Computed) geom.Vec2 {
 	s := rangeNatural(st)
 	if st.Mode.Vertical() {
 		s = s.across()
@@ -85,11 +85,11 @@ func RangeNatural(st *style.Computed) geom.Vec2 {
 // thumb's side, the track's length for one of appearance slider-vertical in horizontal
 // lines, which runs down it, and nothing for one of appearance none (its parts then
 // give it its min-size).
-func rangeNatural(st *style.Computed) size {
+func rangeNatural(st *computed.Computed) size {
 	switch {
 	case !st.Appearance.Native():
 		return size{trackLength, 0}
-	case st.Appearance == style.AppearanceSliderVertical && !st.Mode.Vertical():
+	case st.Appearance == computed.AppearanceSliderVertical && !st.Mode.Vertical():
 		return size{trackLength, trackLength}
 	}
 	return size{trackLength, nativeThumb}

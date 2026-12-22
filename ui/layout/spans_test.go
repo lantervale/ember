@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func spanning(n *dom.Node, name, v string) *dom.Node {
@@ -43,7 +43,7 @@ func TestCellsTakeTheSlotsThatCellsAboveLeave(t *testing.T) {
 func TestASpanningCellIsAsWideAsItsColumnsAndATallOneGrowsItsRows(t *testing.T) {
 	wide := spanning(cell("HHHHHHHHHHHHHHHHHHHH"), "colspan", "2")
 	a, b := cell("H"), cell("H")
-	tall := spanning(cell("H", func(st *style.Computed) { st.Size.Height = style.Px(80) }), "rowspan", "2")
+	tall := spanning(cell("H", func(st *computed.Computed) { st.Size.Height = computed.Px(80) }), "rowspan", "2")
 	c, d := cell("H"), cell("H")
 	tb := table(el(dom.Tbody, nil, row(wide), row(a, b), row(tall, c), row(d)))
 	tr := lay(el(dom.Div, block, tb), 400)
@@ -69,7 +69,7 @@ func TestAKeptSpannedTableMatchesAFreshOne(t *testing.T) {
 }
 
 func TestACaptionSitsAboveOrBelowAtTheTablesWidth(t *testing.T) {
-	caption := el(dom.Caption, func(st *style.Computed) { st.Display = style.Block }, text("HH"))
+	caption := el(dom.Caption, func(st *computed.Computed) { st.Display = computed.Block }, text("HH"))
 	body := el(dom.Tbody, nil, row(cell("HHHH"), cell("HHHH")))
 	tb := table(caption, body)
 	tr := lay(el(dom.Div, block, tb), 400)
@@ -79,8 +79,8 @@ func TestACaptionSitsAboveOrBelowAtTheTablesWidth(t *testing.T) {
 	assert.Equal(t, tr.Of[caption].Size.Y, tr.Of[tb].Wrap.Top, "its room is outside what the table's border frames")
 	assert.Zero(t, tr.Of[tb].Wrap.Bottom)
 
-	dom.Data(tb).Style.CaptionSide = style.CaptionBottom
-	dom.Data(caption).Style.CaptionSide = style.CaptionBottom
+	dom.Data(tb).Style.CaptionSide = computed.CaptionBottom
+	dom.Data(caption).Style.CaptionSide = computed.CaptionBottom
 	tr = lay(el(dom.Div, block, tb), 400)
 	assert.InDelta(t, at(tr.Of[body]).Y+tr.Of[body].Size.Y+2, at(tr.Of[caption]).Y, 0.01, "below, under the rows")
 	assert.Equal(t, tr.Of[caption].Size.Y, tr.Of[tb].Wrap.Bottom)

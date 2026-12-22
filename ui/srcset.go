@@ -8,9 +8,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/srcset"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // choices are the imgs of a Document that choose their picture
@@ -152,8 +152,8 @@ func reaches(b *box.Box, size geom.Vec2) bool {
 }
 
 // scrollContainer reports whether an overflow makes a scroll container.
-func scrollContainer(o style.Size[style.Overflow]) bool {
-	sc := func(v style.Overflow) bool { return v != style.Visible && v != style.Clip }
+func scrollContainer(o computed.Size[computed.Overflow]) bool {
+	sc := func(v computed.Overflow) bool { return v != computed.Visible && v != computed.Clip }
 	return sc(o.Width) || sc(o.Height)
 }
 
