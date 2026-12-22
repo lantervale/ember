@@ -11,15 +11,15 @@ import (
 )
 
 func TestABackgroundIsClippedToText(t *testing.T) {
-	s := computed(t, "background: linear-gradient(red, blue); background-clip: text")
+	s := computedOf(t, "background: linear-gradient(red, blue); background-clip: text")
 	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip)
-	s = computed(t, "background: linear-gradient(red, blue) text")
+	s = computedOf(t, "background: linear-gradient(red, blue) text")
 	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip, "the shorthand's text clips")
 	assert.Equal(t, style.InitialBox, s.BackgroundLayer(0).Origin, "and leaves the origin")
-	s = computed(t, "background: linear-gradient(red, blue) content-box text")
+	s = computedOf(t, "background: linear-gradient(red, blue) content-box text")
 	assert.Equal(t, style.UnderContent, s.BackgroundLayer(0).Origin, "a box beside it is the origin")
 	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip)
-	s = computed(t, "background: linear-gradient(red, blue); -webkit-background-clip: text")
+	s = computedOf(t, "background: linear-gradient(red, blue); -webkit-background-clip: text")
 	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip, "Chrome's prefixed spelling")
 }
 
