@@ -699,12 +699,16 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 	c.shapingRuns()
 	wf, whole := fonts.(box.WholeFonts)
 	cf, joins := fonts.(box.ContextFonts)
+	run, runLength := -1, 0
 	for k := range c.pieces {
 		p := &c.pieces[k]
 		if p.kind != word && p.kind != gap {
 			continue
 		}
 		r := c.runs[p.run]
+		if p.run != run {
+			run, runLength = p.run, utf8.RuneCountInString(r.text)
+		}
 		text := unshown(p.text)
 		if whole && c.amid(fonts, k) {
 			lead, before := beside(c.pieces, k, -1, p.whole)
@@ -731,7 +735,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			continue
 		}
 		end := p.at + int32(utf8.RuneCountInString(p.text)) //nolint:gosec // a text node's length
-		if p.at > 0 && int(end) < utf8.RuneCountInString(r.text) {
+		if p.at > 0 && int(end) < runLength {
 			continue
 		}
 		before, after := c.around(p.run, p.at, end)

@@ -49,7 +49,8 @@ import (
 //nolint:gochecknoglobals // the -update flag go test passes
 var Update = flag.Bool("update", false, "rewrite the golden references from the current renderer")
 
-// Levels is how far apart a channel may be and the pixel still match.
+// Levels is how far apart a channel may be and the pixel still match,
+// unless the scene says more (Scene.Levels).
 const Levels = 1
 
 const (
@@ -64,14 +65,28 @@ const (
 // captured at Frame with Env added (EMBER_CAPTURE_KEYS and the like), its
 // references Name.png, then Name-2.png and on for more windows. Edges is
 // the share of its pixels that may be over the levels, for multisampled
-// 3D edges; Saves names an environment variable Run points at a fresh
-// folder, for a game that keeps saves.
+// 3D edges; Levels is how far apart a channel may be and the pixel still
+// match, Levels unless set, for a scene whose smooth gradients cross an
+// 8-bit step a hair apart from one GPU to another (a post chain at half
+// resolution rounds its blur and its tint apart on an Apple M4, #856);
+// Saves names an environment variable Run points at a fresh folder, for
+// a game that keeps saves.
 type Scene struct {
 	Name, Pkg string
 	Frame     int
 	Env       []string
 	Edges     float64
+	Levels    int
 	Saves     string
+}
+
+// Apart is how far apart a channel may be in s and the pixel still
+// match: Levels unless s says more.
+func (s Scene) Apart() int {
+	if s.Levels > 0 {
+		return s.Levels
+	}
+	return Levels
 }
 
 // Run captures each scene in a subtest of its name, from root, and checks
@@ -111,12 +126,13 @@ func check(t *testing.T, s Scene, ref string, half *image.NRGBA, took time.Durat
 		}
 		t.Fatalf("no reference %s: -update makes it", ref)
 	}
-	d, marks := Compare(t, Load(t, ref), half)
+	levels := s.Apart()
+	d, marks := CompareWithin(t, Load(t, ref), half, levels)
 	allowed := int(s.Edges * float64(d.Total))
 	if share := Share(t); share > 0 {
 		allowed = max(allowed, int(share*float64(d.Total)))
 	}
-	t.Logf("%s: %d of %d pixels over %d levels, at most %d off", filepath.Base(ref), d.Over, d.Total, Levels, d.Most)
+	t.Logf("%s: %d of %d pixels over %d levels, at most %d off", filepath.Base(ref), d.Over, d.Total, levels, d.Most)
 	ran := took.Round(time.Millisecond)
 	Report(t, fmt.Sprintf("| %s | %d of %d | %d | %d | %s |", filepath.Base(ref), d.Over, d.Total, d.Most, allowed, ran))
 	if *Update {
@@ -129,7 +145,7 @@ func check(t *testing.T, s Scene, ref string, half *image.NRGBA, took time.Durat
 		diff := filepath.Join(os.TempDir(), "golden-"+filepath.Base(ref))
 		Save(t, diff, marks)
 		t.Errorf("%s: %d of %d pixels differ by more than %d levels (at most %d, %d allowed); where: %s",
-			filepath.Base(ref), d.Over, d.Total, Levels, d.Most, allowed, diff)
+			filepath.Base(ref), d.Over, d.Total, levels, d.Most, allowed, diff)
 	}
 }
 
@@ -343,6 +359,13 @@ type Diff struct{ Over, Most, Total int }
 // marks them red on a dimmed copy of want.
 func Compare(t *testing.T, want image.Image, got *image.NRGBA) (Diff, *image.NRGBA) {
 	t.Helper()
+	return CompareWithin(t, want, got, Levels)
+}
+
+// CompareWithin is Compare with a pixel matching while no channel is more
+// than levels away.
+func CompareWithin(t *testing.T, want image.Image, got *image.NRGBA, levels int) (Diff, *image.NRGBA) {
+	t.Helper()
 	r := want.Bounds()
 	if r != got.Bounds() {
 		t.Fatalf("sizes differ: %v and %v", r, got.Bounds())
@@ -355,7 +378,7 @@ func Compare(t *testing.T, want image.Image, got *image.NRGBA) (Diff, *image.NRG
 			b := got.NRGBAAt(x, y)
 			m := max(apart(a.R, b.R), apart(a.G, b.G), apart(a.B, b.B))
 			d.Most = max(d.Most, m)
-			if m > Levels {
+			if m > levels {
 				d.Over++
 				marks.SetNRGBA(x, y, color.NRGBA{255, 0, 0, 255})
 			} else {

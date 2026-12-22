@@ -152,6 +152,16 @@ func walk(p string, raw json.RawMessage, into map[string]Test) error {
 	return nil
 }
 
+// refPath is the path of the reference the manifest names as ref:
+// about:blank, which it names as such, is Blank, as a page's own link to
+// it reads (Resolve).
+func refPath(ref string) string {
+	if ref == "about:blank" {
+		return Blank
+	}
+	return strings.TrimPrefix(ref, "/")
+}
+
 // entryTest reads one entry: [url or null, [[ref, rel]…], {extras}].
 func entryTest(p string, raw json.RawMessage) (Test, error) {
 	var entry []json.RawMessage
@@ -171,7 +181,7 @@ func entryTest(p string, raw json.RawMessage) (Test, error) {
 		return t, err
 	}
 	for _, r := range refs {
-		t.Refs = append(t.Refs, Ref{Path: strings.TrimPrefix(r[0], "/"), Rel: Rel(r[1])})
+		t.Refs = append(t.Refs, Ref{Path: refPath(r[0]), Rel: Rel(r[1])})
 	}
 	var extras struct {
 		Fuzzy      [][2]json.RawMessage `json:"fuzzy"`
