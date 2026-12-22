@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/shape"
@@ -206,6 +207,13 @@ var Wrap func(f *Face) any //nolint:gochecknoglobals // a hook twod sets
 // *twod.Face, so it goes when the face does; twod sets it.
 var Kept func(face any) *any //nolint:gochecknoglobals // a hook twod sets
 
+// Unwrap is the Face a *twod.Face draws with, nil for anything else, for
+// the engine packages that list its atlases; twod sets it.
+var Unwrap func(face any) *Face //nolint:gochecknoglobals // a hook twod sets
+
+// Fallbacks are the faces drawing what f lacks, in order.
+func (f *Face) Fallbacks() []*Face { return f.fallbacks }
+
 // Draws reports whether the face draws text as written: a picture for
 // each cluster of several characters (a flag, a ZWJ family, a keycap),
 // else a glyph in the face or a fallback for a single character.
@@ -372,6 +380,9 @@ type glyphKey struct {
 type Font struct {
 	Atlas   *image.Alpha
 	version uint64
+	// hits and misses count the glyphs asked for that were in the atlas and were not;
+	// refused those an atlas full could not take (Face.Stats).
+	hits, misses, refused uint64
 	// added are the rectangles of the atlas the glyphs drawn since the
 	// GPU last took it (Uploaded) fill, and regrown whether the atlas
 	// is a new picture since then (place), which the GPU takes whole.
@@ -468,6 +479,48 @@ func newFont(f *Face, px float32, how smoothing, stroke float32) (*Font, error) 
 	return out, nil
 }
 
+// Stats is what the face's fonts hold as a cache (caches.Cache): one entry a size drawn
+// at, the bytes of their atlases, the glyphs asked for in them and not, and those an
+// atlas full refused.
+func (f *Face) Stats() caches.Stats {
+	out := caches.Stats{Name: "glyph atlas", Owner: f.name}
+	for _, fnt := range f.fonts() {
+		out.Entries++
+		out.Bytes += len(fnt.Atlas.Pix)
+		out.Hits += fnt.hits
+		out.Misses += fnt.misses
+		out.Drops += fnt.refused
+	}
+
+	return out
+}
+
+// Empty drops the face's fonts: the next text drawn in a size makes its font and atlas
+// anew, rasterizing the same glyphs; whoever holds a font dropped draws on with it.
+func (f *Face) Empty() {
+	f.sizes = map[float32]*Font{}
+	f.exactSizes, f.pixelSizes, f.strokes = nil, nil, nil
+}
+
+// fonts is every font the face holds.
+func (f *Face) fonts() []*Font {
+	var out []*Font
+	for _, fnt := range f.sizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.exactSizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.pixelSizes {
+		out = append(out, fnt)
+	}
+	for _, fnt := range f.strokes {
+		out = append(out, fnt)
+	}
+
+	return out
+}
+
 func nextPow2(v int) int {
 	p := 64
 	for p < v {
@@ -556,12 +609,15 @@ func (f *Font) glyphAt(r rune, phase int) glyph {
 	listed := r >= 0 && r < 128 && phase < phases
 	if listed {
 		if g := f.ascii[int(r)*phases+phase]; g.ready {
+			f.hits++
 			return g
 		}
 	} else if g, ok := f.glyphs[glyphKey{r, phase}]; ok {
+		f.hits++
 		return g
 	}
 
+	f.misses++
 	g := f.raster(r, phase)
 	g.ready = true
 	if listed {
@@ -622,6 +678,7 @@ func (f *Font) rasterIndex(face int, idx sfnt.GlyphIndex, r rune, phase int) gly
 	if ok && !dr.Empty() {
 		dst, room := f.place(dr.Dx()+2, dr.Dy()+2)
 		if !room {
+			f.refused++
 			return g
 		}
 		draw.Draw(f.Atlas, dst.Inset(1), mask, mp, draw.Src)
