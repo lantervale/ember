@@ -2195,7 +2195,7 @@ func (d *Document) reveal(n *Node, start bool) {
 	m := b.Style.Snap.Margin
 	for _, s := range scrollContainers(b.Parent) {
 		bars := paint.BarsOf(s, origin(s))
-		r, v := b.Rect(), bars.View
+		r, v := b.Rect(), portOf(s, bars)
 		r = geom.Rect{X: r.X - m.Left.At(0), Y: r.Y - m.Top.At(0), W: r.W + m.Left.At(0) + m.Right.At(0),
 			H: r.H + m.Top.At(0) + m.Bottom.At(0)}
 		if st := snapStyle(s); st != nil {
