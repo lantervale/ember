@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // described is a longhand described once, in three parts (decision 0299, phase
 // 3): read turns the components of a declaration into its specified value, with
@@ -11,7 +11,7 @@ import "github.com/lantervale/ember/ui/internal/style"
 type described[Specified, Computed any] struct {
 	read    func(v []Component) (Specified, bool)
 	resolve func(x *ctx, s Specified) Computed
-	store   func(c *style.Computed) *Computed
+	store   func(c *computed.Computed) *Computed
 	how     interp[Computed]
 }
 
@@ -25,7 +25,7 @@ func (d described[Specified, Computed]) prop() prop {
 		s, _ := d.read(v)
 		*d.store(x.c) = d.resolve(x, s)
 	}
-	inherit := func(dst, src *style.Computed) {
+	inherit := func(dst, src *computed.Computed) {
 		*d.store(dst) = *d.store(src)
 	}
 
@@ -49,8 +49,8 @@ func one[Specified any](read func(c Component) (Specified, bool)) func(v []Compo
 // length-percentage or a sizing keyword read, resolved on the element and
 // stored as the box's width, interpolating as a size does.
 func widthProp() prop {
-	width := func(c *style.Computed) *style.Length { return &c.Size.Width }
-	d := described[specifiedLength, style.Length]{
+	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
+	d := described[specifiedLength, computed.Length]{
 		read:    one(readLength),
 		resolve: (*ctx).resolveLength,
 		store:   width,

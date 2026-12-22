@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // countingFallback is ahemFonts with fallback faces that draw nothing, counting what it is
@@ -18,16 +18,16 @@ type countingFallback struct {
 	asked []string
 }
 
-func (f *countingFallback) FallbackMetrics(_ style.Font, text string) (box.Metrics, bool) {
+func (f *countingFallback) FallbackMetrics(_ computed.Font, text string) (box.Metrics, bool) {
 	f.asked = append(f.asked, text)
 
 	return box.Metrics{}, false
 }
 
 func TestASCIIWordsAskTheirFallbackOnceAStyle(t *testing.T) {
-	normal := func(st *style.Computed) {
-		st.Display = style.Block
-		st.LineHeight = style.LineHeight{Normal: true}
+	normal := func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.LineHeight = computed.LineHeight{Normal: true}
 	}
 	root := el(dom.Div, normal,
 		el(dom.P, normal, text("the quick brown fox jumps over the lazy dog")),

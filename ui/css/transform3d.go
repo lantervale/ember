@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -44,40 +44,40 @@ func transformArg(name string, i int) term {
 
 // transformOp3D is the transform function name that moves the box out of
 // the page, with its arguments a.
-func (x *ctx) transformOp3D(name string, a []Component) style.TransformOp {
-	op := style.TransformOp{X: style.Px(0), Y: style.Px(0)}
+func (x *ctx) transformOp3D(name string, a []Component) computed.TransformOp {
+	op := computed.TransformOp{X: computed.Px(0), Y: computed.Px(0)}
 	switch name {
 	case fnTranslateZ:
-		op.Kind = style.Translate
+		op.Kind = computed.Translate
 		op.Depth = x.px(a[0])
 	case fnTranslate3D:
-		op.Kind = style.Translate
+		op.Kind = computed.Translate
 		op.X = x.length(a[0])
 		op.Y = x.length(a[1])
 		op.Depth = x.px(a[2])
 	case fnScaleZ:
-		op.Kind = style.ScaleOp
+		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = 1, 1
 		op.Depth = x.num(a[0]) - 1
 	case fnScale3D:
-		op.Kind = style.ScaleOp
+		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = x.num(a[0]), x.num(a[1])
 		op.Depth = x.num(a[2]) - 1
 	case fnRotateX, fnRotateY, fnRotateZ:
-		op.Kind = style.Rotate
+		op.Kind = computed.Rotate
 		op.A[0] = x.radians(a[0])
 		op.Axis = namedAxes[name[len(name)-1:]]
 	case fnRotate3D:
-		op.Kind = style.Rotate
+		op.Kind = computed.Rotate
 		op.Axis = [3]float32{x.num(a[0]), x.num(a[1]), x.num(a[2])}
 		op.A[0] = x.radians(a[3])
 	case fnPerspective:
-		op.Kind = style.Perspective
+		op.Kind = computed.Perspective
 		if !isWord(a[0], kwNone) {
 			op.A[0] = x.px(a[0])
 		}
 	case fnMatrix3D:
-		op.Kind = style.Matrix3D
+		op.Kind = computed.Matrix3D
 		for i := range op.M {
 			op.M[i] = float32(a[i].Num)
 		}
@@ -91,25 +91,25 @@ func (x *ctx) radians(c Component) float32 {
 
 // lerpTurn is t of the way between two rotate3d()s: their angle about a
 // shared axis, z for none, and the shortest way between two axes.
-func lerpTurn(a, b style.TransformOp, t float32) style.TransformOp {
+func lerpTurn(a, b computed.TransformOp, t float32) computed.TransformOp {
 	from := turnOfOp(a)
 	to := turnOfOp(b)
 	r, _ := lerpRotation(from, to, t)
-	return style.TransformOp{Kind: style.Rotate, A: [6]float32{r.Deg * math.Pi / 180}, Axis: r.Axis}
+	return computed.TransformOp{Kind: computed.Rotate, A: [6]float32{r.Deg * math.Pi / 180}, Axis: r.Axis}
 }
 
-func turnOfOp(op style.TransformOp) style.Rotation {
+func turnOfOp(op computed.TransformOp) computed.Rotation {
 	axis := op.Axis
 	if axis == ([3]float32{}) {
 		axis = namedAxes["z"]
 	}
 	deg := op.A[0] * 180 / math.Pi
-	return style.Rotation{Deg: deg, Axis: axis, Set: true}
+	return computed.Rotation{Deg: deg, Axis: axis, Set: true}
 }
 
 // lerpPerspective moves the inverse of the distance, as Chrome does, none
 // being an inverse of zero.
-func lerpPerspective(a, b style.TransformOp, t float32) style.TransformOp {
+func lerpPerspective(a, b computed.TransformOp, t float32) computed.TransformOp {
 	inverse := func(d float32) float32 {
 		if d == 0 {
 			return 0
@@ -117,7 +117,7 @@ func lerpPerspective(a, b style.TransformOp, t float32) style.TransformOp {
 		return 1 / d
 	}
 	moved := lerpf(inverse(a.A[0]), inverse(b.A[0]), t)
-	op := style.TransformOp{Kind: style.Perspective}
+	op := computed.TransformOp{Kind: computed.Perspective}
 	if moved > 0 {
 		op.A[0] = 1 / moved
 	}
@@ -125,7 +125,7 @@ func lerpPerspective(a, b style.TransformOp, t float32) style.TransformOp {
 }
 
 // lerpMatrix3D is t of the way between two matrix3d()s, decomposed.
-func lerpMatrix3D(a, b style.TransformOp, t float32) style.TransformOp {
+func lerpMatrix3D(a, b computed.TransformOp, t float32) computed.TransformOp {
 	ma, _ := a.Matrix4(geom.Vec2{}, true)
 	mb, _ := b.Matrix4(geom.Vec2{}, true)
 	return lerpMatrices(ma, mb, t, a, b)
@@ -133,7 +133,7 @@ func lerpMatrix3D(a, b style.TransformOp, t float32) style.TransformOp {
 
 // lerpMatrices is t of the way from ma to mb decomposed, a or b, the one
 // halfway nearer, where either does not decompose.
-func lerpMatrices(ma, mb style.Matrix4, t float32, a, b style.TransformOp) style.TransformOp {
+func lerpMatrices(ma, mb computed.Matrix4, t float32, a, b computed.TransformOp) computed.TransformOp {
 	da, okA := decompose3D(ma)
 	db, okB := decompose3D(mb)
 	if !okA || !okB {
@@ -146,8 +146,8 @@ func lerpMatrices(ma, mb style.Matrix4, t float32, a, b style.TransformOp) style
 	return matrix3DOp(m)
 }
 
-func matrix3DOp(m style.Matrix4) style.TransformOp {
-	op := style.TransformOp{Kind: style.Matrix3D}
+func matrix3DOp(m computed.Matrix4) computed.TransformOp {
+	op := computed.TransformOp{Kind: computed.Matrix3D}
 	for i, v := range m {
 		op.M[i] = float32(v)
 	}
@@ -156,7 +156,7 @@ func matrix3DOp(m style.Matrix4) style.TransformOp {
 
 // flatLists reports whether neither list moves the box out of the page:
 // they then interpolate as 2D matrices.
-func flatLists(lists ...[]style.TransformOp) bool {
+func flatLists(lists ...[]computed.TransformOp) bool {
 	for _, list := range lists {
 		m, ok := listMatrix(list)
 		if ok && !m.Is2D() {
@@ -168,14 +168,14 @@ func flatLists(lists ...[]style.TransformOp) bool {
 
 // listMatrix is ops made one matrix, false while a percentage needs the
 // box's size, which the style alone does not know.
-func listMatrix(ops []style.TransformOp) (style.Matrix4, bool) {
+func listMatrix(ops []computed.TransformOp) (computed.Matrix4, bool) {
 	return listMatrixAt(ops, geom.Vec2{}, false)
 }
 
 // listMatrixAt is ops made one matrix on a border box of size, which
 // resolves percentages when known.
-func listMatrixAt(ops []style.TransformOp, size geom.Vec2, known bool) (style.Matrix4, bool) {
-	m := style.Identity4()
+func listMatrixAt(ops []computed.TransformOp, size geom.Vec2, known bool) (computed.Matrix4, bool) {
+	m := computed.Identity4()
 	for _, op := range ops {
 		n, ok := op.Matrix4(size, known)
 		if !ok {
@@ -189,7 +189,7 @@ func listMatrixAt(ops []style.TransformOp, size geom.Vec2, known bool) (style.Ma
 // lerpLists3D is t of the way between the lists past their first same
 // functions, as decomposed 3D matrices; the lists switch halfway where a
 // percentage leaves no matrix.
-func lerpLists3D(pa, pb []style.TransformOp, same int, t float32) []style.TransformOp {
+func lerpLists3D(pa, pb []computed.TransformOp, same int, t float32) []computed.TransformOp {
 	ma, okA := listMatrix(pa[same:])
 	mb, okB := listMatrix(pb[same:])
 	if !okA || !okB {
@@ -207,5 +207,5 @@ func lerpLists3D(pa, pb []style.TransformOp, same int, t float32) []style.Transf
 		return pb[same:]
 	}
 	m := da.lerp(db, float64(t)).recomposed()
-	return []style.TransformOp{matrix3DOp(m)}
+	return []computed.TransformOp{matrix3DOp(m)}
 }

@@ -12,19 +12,19 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func sizeCSS(s style.BackgroundSize) string {
+func sizeCSS(s computed.BackgroundSize) string {
 	switch s.Scale {
-	case style.ScaleCover:
+	case computed.ScaleCover:
 		return "cover"
-	case style.ScaleContain:
+	case computed.ScaleContain:
 		return "contain"
-	case style.ScaleNone: // sized by its width and height
+	case computed.ScaleNone: // sized by its width and height
 	}
-	if s.Height.Kind == style.Auto && s.Width.Kind == style.Auto {
+	if s.Height.Kind == computed.Auto && s.Width.Kind == computed.Auto {
 		return "auto"
 	}
 	return lengthCSS(s.Width) + " " + lengthCSS(s.Height)
@@ -32,14 +32,14 @@ func sizeCSS(s style.BackgroundSize) string {
 
 // repeatCSS is a background-repeat as Chrome computes it: one word when
 // it says both axes, two otherwise.
-func repeatCSS(r style.BackgroundRepeat) string {
+func repeatCSS(r computed.BackgroundRepeat) string {
 	words := [...]string{"repeat", "no-repeat", "space", "round"}
 	switch {
 	case r.X == r.Y:
 		return words[r.X]
-	case r.X == style.TileRepeat && r.Y == style.TileNoRepeat:
+	case r.X == computed.TileRepeat && r.Y == computed.TileNoRepeat:
 		return "repeat-x"
-	case r.X == style.TileNoRepeat && r.Y == style.TileRepeat:
+	case r.X == computed.TileNoRepeat && r.Y == computed.TileRepeat:
 		return "repeat-y"
 	}
 	return words[r.X] + " " + words[r.Y]
@@ -51,7 +51,7 @@ var gradients = regexp.MustCompile(`((?:linear|radial|conic)-gradient)\((?:[^()]
 
 // masksCSS writes each layer of s's mask as getComputedStyle does: the
 // longhands' lists as long as the pictures', a gradient by its name.
-func masksCSS(s *style.Computed) [8]string {
+func masksCSS(s *computed.Computed) [8]string {
 	var parts [8][]string
 	boxes := [...]string{"border-box", "border-box", "padding-box", "content-box", "fill-box", "stroke-box", "view-box",
 		"no-clip"}
@@ -62,7 +62,7 @@ func masksCSS(s *style.Computed) [8]string {
 			img = [...]string{"linear-gradient", "conic-gradient", "radial-gradient"}[g.Kind]
 		}
 		mode := [...]string{"match-source", "alpha", "luminance"}[l.Mode]
-		composite := style.MaskCompositeWords[l.Composite]
+		composite := computed.MaskCompositeWords[l.Composite]
 		for k, v := range []string{img, positionCSS(l.Position.X, l.Position.FromRight) + " " +
 			positionCSS(l.Position.Y, l.Position.FromBottom), sizeCSS(l.Size), repeatCSS(l.Repeat), boxes[l.Origin],
 			boxes[l.Clip], mode, composite} {

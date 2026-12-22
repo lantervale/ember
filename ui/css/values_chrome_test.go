@@ -16,8 +16,8 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // colourFunctions are the colours of TestColourFunctionsComputeAsInChrome:
@@ -184,18 +184,18 @@ func TestMathFunctionsInTimesComputeAsInChrome(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class("t" + strconv.Itoa(i))))
 	}
 	d.AddSheet(sheet)
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"transition-duration": func(s *style.Computed) string {
-			return transitionsCSS(s.Transitions, func(t style.Transition) string { return seconds(t.Duration) })
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"transition-duration": func(s *computed.Computed) string {
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return seconds(t.Duration) })
 		},
-		"transition-delay": func(s *style.Computed) string {
-			return transitionsCSS(s.Transitions, func(t style.Transition) string { return seconds(t.Delay) })
+		"transition-delay": func(s *computed.Computed) string {
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return seconds(t.Delay) })
 		},
-		"animation-duration": func(s *style.Computed) string {
-			return animationsCSS(s.Animations, func(a style.Animation) string { return seconds(a.Duration) })
+		"animation-duration": func(s *computed.Computed) string {
+			return animationsCSS(s.Animations, func(a computed.Animation) string { return seconds(a.Duration) })
 		},
-		"animation-delay": func(s *style.Computed) string {
-			return animationsCSS(s.Animations, func(a style.Animation) string { return seconds(a.Delay) })
+		"animation-delay": func(s *computed.Computed) string {
+			return animationsCSS(s.Animations, func(a computed.Animation) string { return seconds(a.Delay) })
 		},
 	}, 2)
 }
@@ -224,7 +224,7 @@ func TestPercentagesInSignInALineHeightComputeAsInChrome(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class("l" + strconv.Itoa(i))))
 	}
 	d.AddSheet(sheet)
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{"line-height": compared["line-height"]}, 2)
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{"line-height": compared["line-height"]}, 2)
 }
 
 // TestChromeDrawsTheLegacyGradientsAsTheirPlainOnes has Chrome draw each
@@ -289,7 +289,7 @@ func diff(a, b uint32) int {
 	return d
 }
 
-func animationsCSS(as []style.Animation, f func(style.Animation) string) string {
+func animationsCSS(as []computed.Animation, f func(computed.Animation) string) string {
 	if len(as) == 0 {
 		return "0s"
 	}

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // predefinedStyles are the counter styles CSS Counter Styles predefines,
@@ -263,9 +263,9 @@ func bounds(part []Component) ([2]int, bool) {
 	for i, c := range part {
 		switch {
 		case isWord(c, "infinite"):
-			r[i] = style.Infinite
+			r[i] = computed.Infinite
 			if i == 0 {
-				r[i] = -style.Infinite
+				r[i] = -computed.Infinite
 			}
 		case c.Kind == Number && c.Int:
 			r[i] = int(c.Num)
@@ -280,7 +280,7 @@ func bounds(part []Component) ([2]int, bool) {
 // those CSS predefines, each resolved once asked for.
 type counterStyles struct {
 	rules    map[string]*CounterStyle
-	resolved map[string]*style.CounterStyle
+	resolved map[string]*computed.CounterStyle
 	// up is the set the names this one doesn't define go to: the
 	// predefined styles' for an author's set, nil for those.
 	up *counterStyles
@@ -306,7 +306,7 @@ var predefinedNames = sync.OnceValue(func() map[string]bool {
 })
 
 func newCounterStyles(rules []CounterStyle, up *counterStyles) *counterStyles {
-	cs := &counterStyles{rules: map[string]*CounterStyle{}, resolved: map[string]*style.CounterStyle{}, up: up}
+	cs := &counterStyles{rules: map[string]*CounterStyle{}, resolved: map[string]*computed.CounterStyle{}, up: up}
 	for i := range rules {
 		cs.rules[rules[i].Name] = &rules[i]
 	}
@@ -347,7 +347,7 @@ func authorStyles(sheets []*Sheet, m Media) *counterStyles {
 
 // get is the counter style name stands for: the one symbols() made, or
 // decimal when no rule defines it, or the rule doesn't define one.
-func (cs *counterStyles) get(name string) *style.CounterStyle {
+func (cs *counterStyles) get(name string) *computed.CounterStyle {
 	if s := symbolsStyle(name); s != nil {
 		return s
 	}
@@ -360,7 +360,7 @@ func (cs *counterStyles) get(name string) *style.CounterStyle {
 // lookup resolves name, nil when nothing defines it; extending are the
 // names being resolved that extend it, whose loop makes each extend
 // decimal.
-func (cs *counterStyles) lookup(name string, extending []string) *style.CounterStyle {
+func (cs *counterStyles) lookup(name string, extending []string) *computed.CounterStyle {
 	if s, ok := cs.resolved[name]; ok {
 		return s
 	}
@@ -382,7 +382,7 @@ func (cs *counterStyles) lookup(name string, extending []string) *style.CounterS
 // resolve works r out: its descriptors over those of the style it
 // extends, or over CSS's initial ones. A rule whose system lacks the
 // symbols it needs defines none.
-func (cs *counterStyles) resolve(r *CounterStyle, extending []string) *style.CounterStyle {
+func (cs *counterStyles) resolve(r *CounterStyle, extending []string) *computed.CounterStyle {
 	out := cs.system(r, extending)
 	if out == nil {
 		return nil
@@ -395,8 +395,8 @@ func (cs *counterStyles) resolve(r *CounterStyle, extending []string) *style.Cou
 // system is r's style from its system and symbols alone, nil when they
 // define none: what it extends, or its own symbols over CSS's initial
 // descriptors.
-func (cs *counterStyles) system(r *CounterStyle, extending []string) *style.CounterStyle {
-	out := &style.CounterStyle{Negative: [2]string{"-"}, Suffix: ". ", Fallback: kwDecimal}
+func (cs *counterStyles) system(r *CounterStyle, extending []string) *computed.CounterStyle {
+	out := &computed.CounterStyle{Negative: [2]string{"-"}, Suffix: ". ", Fallback: kwDecimal}
 	system := r.Descs["system"]
 	if len(system) == 2 && isWord(system[0], "extends") {
 		if r.Descs["symbols"] != nil || r.Descs["additive-symbols"] != nil {
@@ -419,7 +419,7 @@ func (cs *counterStyles) system(r *CounterStyle, extending []string) *style.Coun
 	}
 	for _, part := range splitOn(r.Descs["additive-symbols"], func(c Component) bool { return c.Kind == Comma }) {
 		w, s, _ := weighted(part)
-		out.Additive = append(out.Additive, style.AdditiveSymbol{Weight: w, Symbol: s})
+		out.Additive = append(out.Additive, computed.AdditiveSymbol{Weight: w, Symbol: s})
 	}
 	if !enoughSymbols(out) {
 		return nil
@@ -427,7 +427,7 @@ func (cs *counterStyles) system(r *CounterStyle, extending []string) *style.Coun
 	return out
 }
 
-func (cs *counterStyles) descriptors(r *CounterStyle, out *style.CounterStyle) {
+func (cs *counterStyles) descriptors(r *CounterStyle, out *computed.CounterStyle) {
 	if v := r.Descs["negative"]; v != nil {
 		out.Negative = [2]string{v[0].Text}
 		if len(v) == 2 {
@@ -457,37 +457,37 @@ func (cs *counterStyles) descriptors(r *CounterStyle, out *style.CounterStyle) {
 	}
 }
 
-func systemOf(v []Component) (style.CounterSystem, int) {
+func systemOf(v []Component) (computed.CounterSystem, int) {
 	if len(v) == 0 {
-		return style.CounterSymbolic, 0
+		return computed.CounterSymbolic, 0
 	}
 	switch strings.ToLower(v[0].Text) {
 	case "cyclic":
-		return style.CounterCyclic, 0
+		return computed.CounterCyclic, 0
 	case "numeric":
-		return style.CounterNumeric, 0
+		return computed.CounterNumeric, 0
 	case "alphabetic":
-		return style.CounterAlphabetic, 0
+		return computed.CounterAlphabetic, 0
 	case "additive":
-		return style.CounterAdditive, 0
+		return computed.CounterAdditive, 0
 	case kwFixed:
 		if len(v) == 2 {
-			return style.CounterFixed, int(v[1].Num)
+			return computed.CounterFixed, int(v[1].Num)
 		}
-		return style.CounterFixed, 1
+		return computed.CounterFixed, 1
 	}
-	return style.CounterSymbolic, 0
+	return computed.CounterSymbolic, 0
 }
 
-func enoughSymbols(s *style.CounterStyle) bool {
+func enoughSymbols(s *computed.CounterStyle) bool {
 	switch s.System {
-	case style.CounterAlphabetic, style.CounterNumeric:
+	case computed.CounterAlphabetic, computed.CounterNumeric:
 		return len(s.Symbols) >= 2
-	case style.CounterAdditive:
+	case computed.CounterAdditive:
 		return len(s.Additive) > 0
-	case style.CounterLonghand, style.CounterEthiopic:
+	case computed.CounterLonghand, computed.CounterEthiopic:
 		return true
-	case style.CounterCyclic, style.CounterFixed, style.CounterSymbolic:
+	case computed.CounterCyclic, computed.CounterFixed, computed.CounterSymbolic:
 	}
 	return len(s.Symbols) > 0
 }

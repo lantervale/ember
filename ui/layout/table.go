@@ -6,8 +6,8 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // tableRole marks the nodes of a table: the table, its row groups, its rows, its columns
@@ -30,30 +30,30 @@ func isTable(e *dom.Node) bool {
 		return false
 	}
 	st := styleOf(e)
-	return st.Table && (st.Display == style.Block || st.Display == style.InlineBlock)
+	return st.Table && (st.Display == computed.Block || st.Display == computed.InlineBlock)
 }
 
 // partOf is the part of a table e is shown as, none for a text, an element not shown, a
 // control and a replaced element.
-func partOf(e *dom.Node) style.TablePart {
+func partOf(e *dom.Node) computed.TablePart {
 	if e.IsText() {
-		return style.NoTablePart
+		return computed.NoTablePart
 	}
 	st := styleOf(e)
-	if st.Display == style.DisplayNone || controlOf(e) != noControl {
-		return style.NoTablePart
+	if st.Display == computed.DisplayNone || controlOf(e) != noControl {
+		return computed.NoTablePart
 	}
 	switch e.Tag() { //nolint:exhaustive // the replaced elements, never a table's parts
 	case dom.Img, dom.Svg, dom.Canvas, dom.Iframe:
-		return style.NoTablePart
+		return computed.NoTablePart
 	}
 	if pictured(e) {
-		return style.NoTablePart
+		return computed.NoTablePart
 	}
 	return st.TablePart
 }
 
-func shown(e *dom.Node) bool { return !e.IsText() && styleOf(e).Display != style.DisplayNone }
+func shown(e *dom.Node) bool { return !e.IsText() && styleOf(e).Display != computed.DisplayNone }
 
 // flat lists children with those of display: contents in their place, noted on owner.
 func (t *tree) flat(owner *node, children []*dom.Node) []*dom.Node {
@@ -90,17 +90,17 @@ func (l *loose) add(c *dom.Node) {
 // caption.
 func inTableBox(c *dom.Node) bool {
 	p := c.Parent()
-	for p != nil && styleOf(p).Display == style.Contents {
+	for p != nil && styleOf(p).Display == computed.Contents {
 		p = p.Parent()
 	}
 	if p == nil || p.IsText() {
 		return false
 	}
 	switch partOf(p) {
-	case style.TableRowGroup, style.TableHeaderGroup, style.TableFooterGroup, style.TableRow, style.TableColumn,
-		style.TableColumnGroup:
+	case computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup, computed.TableRow, computed.TableColumn,
+		computed.TableColumnGroup:
 		return true
-	case style.NoTablePart, style.TableCell, style.TableCaption:
+	case computed.NoTablePart, computed.TableCell, computed.TableCaption:
 	}
 	return isTable(p)
 }
@@ -129,44 +129,44 @@ func (t *tree) buildTable(n *node, children []*dom.Node) {
 	}
 	for _, c := range t.flat(n, children) {
 		switch partOf(c) {
-		case style.TableCaption:
+		case computed.TableCaption:
 			rest.flush(wrap)
 			cn := t.build(c, n)
 			cn.role = roleCaption
 			n.kids = append(n.kids, cn)
-		case style.TableHeaderGroup:
+		case computed.TableHeaderGroup:
 			rest.flush(wrap)
 			if g := t.buildGroup(c, n); head == nil {
 				head = g
 			} else {
 				body = append(body, g)
 			}
-		case style.TableFooterGroup:
+		case computed.TableFooterGroup:
 			rest.flush(wrap)
 			if g := t.buildGroup(c, n); foot == nil {
 				foot = g
 			} else {
 				body = append(body, g)
 			}
-		case style.TableRowGroup:
+		case computed.TableRowGroup:
 			rest.flush(wrap)
 			body = append(body, t.buildGroup(c, n))
-		case style.TableRow:
+		case computed.TableRow:
 			rest.flush(wrap)
 			body = append(body, t.buildRow(c, n))
-		case style.TableColumn:
+		case computed.TableColumn:
 			rest.flush(wrap)
 			columns = append(columns, t.leafBox(c, n, roleColumn))
-		case style.TableColumnGroup:
+		case computed.TableColumnGroup:
 			rest.flush(wrap)
 			g := t.leafBox(c, n, roleColumnGroup)
 			for _, k := range t.flat(g, c.Flow()) {
-				if partOf(k) == style.TableColumn {
+				if partOf(k) == computed.TableColumn {
 					g.kids = append(g.kids, t.leafBox(k, g, roleColumn))
 				}
 			}
 			columns = append(columns, g)
-		case style.NoTablePart, style.TableCell:
+		case computed.NoTablePart, computed.TableCell:
 			rest.add(c)
 		}
 	}
@@ -197,7 +197,7 @@ func (t *tree) buildGroup(c *dom.Node, parent *node) *node {
 		g.anonymous = true
 	}
 	for _, r := range t.flat(g, c.Flow()) {
-		if partOf(r) == style.TableRow {
+		if partOf(r) == computed.TableRow {
 			rest.flush(wrap)
 			g.kids = append(g.kids, t.buildRow(r, g))
 			continue
@@ -231,7 +231,7 @@ func (t *tree) buildCells(rn *node, children []*dom.Node) {
 		rn.anonymous = true
 	}
 	for _, c := range children {
-		if partOf(c) == style.TableCell {
+		if partOf(c) == computed.TableCell {
 			rest.flush(wrap)
 			cn := t.build(c, rn)
 			cn.cell = true
@@ -259,7 +259,7 @@ func (t *tree) anonymousTable(parent *node, parts []*dom.Node) *node {
 
 // anonymousInlineTable is the inline table an inline element of style from wraps round
 // the table parts among its children (CSS 2 §17.2.1), an atomic inline of parent's lines.
-func (t *tree) anonymousInlineTable(parent *node, from *style.Computed, parts []*dom.Node) *node {
+func (t *tree) anonymousInlineTable(parent *node, from *computed.Computed, parts []*dom.Node) *node {
 	n := t.wrapParts(parent, from, true, parts)
 	n.atomic = true
 	return n
@@ -268,25 +268,25 @@ func (t *tree) anonymousInlineTable(parent *node, from *style.Computed, parts []
 // anonymousKey is what the style of an anonymous table follows: the style it inherits
 // from and whether it is inline.
 type anonymousKey struct {
-	from   *style.Computed
+	from   *computed.Computed
 	inline bool
 }
 
 // wrapParts is the anonymous table round parts, inheriting from from, an inline table
 // when inline.
-func (t *tree) wrapParts(parent *node, from *style.Computed, inline bool, parts []*dom.Node) *node {
+func (t *tree) wrapParts(parent *node, from *computed.Computed, inline bool, parts []*dom.Node) *node {
 	key := anonymousKey{from, inline}
 	st := t.anonymousTables[key]
 	if st == nil {
-		s := style.Initial()
-		s.Display, s.Table = style.Block, true
+		s := computed.Initial()
+		s.Display, s.Table = computed.Block, true
 		if inline {
-			s.Display = style.InlineBlock
+			s.Display = computed.InlineBlock
 		}
 		*s.Text = *from.Text
 		st = s
 		if t.anonymousTables == nil {
-			t.anonymousTables = map[anonymousKey]*style.Computed{}
+			t.anonymousTables = map[anonymousKey]*computed.Computed{}
 		}
 		t.anonymousTables[key] = st
 	}
@@ -348,7 +348,7 @@ func (t *tree) captionHeights(n *node, w float32) (float32, float32) {
 		m := edges(c.st.Margin, w)
 		h := t.measureChildSize(c, size{w - m.horizontal(), none}, size{w, none},
 			spaces{def(w - m.horizontal()), maxContentSpace}, inherentSize, vertical, [2]bool{}) + m.vertical()
-		if c.st.CaptionSide == style.CaptionBottom {
+		if c.st.CaptionSide == computed.CaptionBottom {
 			below += h
 		} else {
 			above += h
@@ -366,7 +366,7 @@ func (t *tree) placeCaptions(n *node, w, y float32) {
 		out := t.performChildLayout(c, size{w - m.horizontal(), none}, size{w, none},
 			spaces{def(w - m.horizontal()), maxContentSpace}, inherentSize)
 		at := &top
-		if c.st.CaptionSide == style.CaptionBottom {
+		if c.st.CaptionSide == computed.CaptionBottom {
 			at = &y
 		}
 		c.unrounded = placed{
@@ -582,7 +582,7 @@ func (t *tree) rowWidths(r *node) *tableRow {
 				lo, hi = min(lo, most), min(hi, most)
 			}
 			tr.fixed[i] = true
-		} else if wl := c.st.Size.Width; wl.Kind == style.Fixed && wl.Px == 0 && wl.Percent > 0 {
+		} else if wl := c.st.Size.Width; wl.Kind == computed.Fixed && wl.Px == 0 && wl.Percent > 0 {
 			tr.percent[i] = wl.Percent
 		}
 		tr.lo[i], tr.hi[i] = lo, hi
@@ -808,7 +808,7 @@ func (tr track) width() (float32, float32) {
 		if w := or(resolve(c.st.Size.Width, none), lo); some(w) {
 			return mClamp(w, lo, resolve(c.st.MaxSize.Width, none)), 0
 		}
-		if wl := c.st.Size.Width; wl.Kind == style.Fixed && wl.Px == 0 && wl.Percent > 0 {
+		if wl := c.st.Size.Width; wl.Kind == computed.Fixed && wl.Px == 0 && wl.Percent > 0 {
 			return none, wl.Percent
 		}
 	}
@@ -834,8 +834,8 @@ func cellSpan(c *node, name string, lo, hi int) int {
 
 // fixedLayout reports a table laid out by table-layout: fixed, which needs a width of
 // its own; without one it is laid out automatically.
-func fixedLayout(st *style.Computed, in input) bool {
-	return st.TableLayout == style.TableFixed && (some(in.known.w) || st.Size.Width.Kind != style.Auto)
+func fixedLayout(st *computed.Computed, in input) bool {
+	return st.TableLayout == computed.TableFixed && (some(in.known.w) || st.Size.Width.Kind != computed.Auto)
 }
 
 // slot is a cell where the grid puts it: its row and column, and the rows and columns it
@@ -943,7 +943,7 @@ func (t *tree) spanned(n *node, in input, rows []*node) output {
 		if some(w) && contentBox(st) {
 			w += inset.horizontal()
 		}
-	case st.BorderCollapse && contentBox(st) && st.Size.Width.Kind != style.Auto:
+	case st.BorderCollapse && contentBox(st) && st.Size.Width.Kind != computed.Auto:
 		// The width given round the content took the borders and padding of the
 		// style; collapsed, the table has half its outer borders instead.
 		w += inset.horizontal() - edges(st.Padding, in.parent.w).add(borders(st)).horizontal()
@@ -1227,14 +1227,14 @@ func emptyCell(n *node) bool { return len(n.kids) == 0 && n.inline == nil }
 // inFlexRow reports whether n is an item of a flex row, its width the main size its
 // container gives it.
 func inFlexRow(n *node) bool {
-	return n.parent != nil && (n.parent.st.Display == style.FlexDisplay || n.parent.st.Display == style.InlineFlex) &&
+	return n.parent != nil && (n.parent.st.Display == computed.FlexDisplay || n.parent.st.Display == computed.InlineFlex) &&
 		flexDir(n.parent.st.Direction).isRow()
 }
 
 // inFlexColumn reports whether n is an item of a flex column, its height the main size its
 // container gives it.
 func inFlexColumn(n *node) bool {
-	return n.parent != nil && (n.parent.st.Display == style.FlexDisplay || n.parent.st.Display == style.InlineFlex) &&
+	return n.parent != nil && (n.parent.st.Display == computed.FlexDisplay || n.parent.st.Display == computed.InlineFlex) &&
 		!flexDir(n.parent.st.Direction).isRow()
 }
 
@@ -1375,7 +1375,7 @@ func firstRowWidths(cells []slot, fixedW []fixedColumn, content float32, inner f
 			cw += edges(c.cell.st.Padding, content).add(c.cell.borders()).horizontal()
 		}
 		fc := fixedColumn{kind: columnFixed}
-		if wl.Kind == style.Fixed && wl.Percent > 0 {
+		if wl.Kind == computed.Fixed && wl.Percent > 0 {
 			fc.kind, fc.percent = columnPercent, wl.Percent
 		}
 		fc.width = (cw - inner(c.cs)) / float32(c.cs)
@@ -1448,7 +1448,7 @@ func spannedPercents(cells []slot, percent, colMax []float32) {
 // rows one taken from before the collapse. Its own height, held to lo and hi, is its
 // border box's, the captions outside; a height its container gives it, a flex item's,
 // holds them.
-func tableHeight(st *style.Computed, in input, heights []float32, sy, inset, captions, lo, hi float32) float32 {
+func tableHeight(st *computed.Computed, in input, heights []float32, sy, inset, captions, lo, hi float32) float32 {
 	hgt := inset
 	if len(heights) > 0 {
 		hgt += sy
@@ -1475,7 +1475,7 @@ func tableHeight(st *style.Computed, in input, heights []float32, sy, inset, cap
 
 // tableLimits are the min and max sizes of a table's border box, none
 // where it has none or is measured for its content alone, as a flex basis is.
-func tableLimits(st *style.Computed, in input, inset rect) (size, size) {
+func tableLimits(st *computed.Computed, in input, inset rect) (size, size) {
 	if in.sizing == contentSize {
 		return noSize, noSize
 	}

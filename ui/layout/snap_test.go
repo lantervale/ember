@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestARunsTextOnALineIsRoundedUpToTheLayoutUnit(t *testing.T) {
@@ -45,6 +45,6 @@ func TestTheUnitFollowsTheDeviceScale(t *testing.T) {
 
 type scaledFonts struct{ s float32 }
 
-func (f scaledFonts) Scale() float32                   { return f.s }
-func (scaledFonts) Metrics(style.Font) box.Metrics     { return box.Metrics{} }
-func (scaledFonts) Advance(style.Font, string) float32 { return 0 }
+func (f scaledFonts) Scale() float32                      { return f.s }
+func (scaledFonts) Metrics(computed.Font) box.Metrics     { return box.Metrics{} }
+func (scaledFonts) Advance(computed.Font, string) float32 { return 0 }

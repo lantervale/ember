@@ -11,8 +11,8 @@ import (
 
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // interpolated are the properties checked moving between two values, each
@@ -61,52 +61,52 @@ var interpolated = [][][3]string{
 // moved is how to write each of interpolated as getComputedStyle does.
 //
 //nolint:gochecknoglobals // a test table
-var moved = func() map[string]func(*style.Computed) string {
-	m := map[string]func(*style.Computed) string{
-		"text-indent": func(s *style.Computed) string {
-			if s.TextIndent.Kind == style.Auto {
+var moved = func() map[string]func(*computed.Computed) string {
+	m := map[string]func(*computed.Computed) string{
+		"text-indent": func(s *computed.Computed) string {
+			if s.TextIndent.Kind == computed.Auto {
 				return "0px"
 			}
 			return lengthCSS(s.TextIndent)
 		},
-		"vertical-align": func(s *style.Computed) string {
-			if s.VerticalAlign != style.AlignLength {
+		"vertical-align": func(s *computed.Computed) string {
+			if s.VerticalAlign != computed.AlignLength {
 				return "baseline"
 			}
 			return lengthCSS(s.VerticalShift)
 		},
-		"column-count": func(s *style.Computed) string {
+		"column-count": func(s *computed.Computed) string {
 			if s.ColumnCount == 0 {
 				return "auto"
 			}
 			return strconv.Itoa(s.ColumnCount)
 		},
-		"column-width":      func(s *style.Computed) string { return lengthCSS(s.ColumnWidth) },
-		"column-rule-width": func(s *style.Computed) string { return px(s.ColumnRuleWidth) },
-		"column-rule-color": func(s *style.Computed) string { return rgb(s.ColumnRuleColor) },
-		"background-position": func(s *style.Computed) string {
+		"column-width":      func(s *computed.Computed) string { return lengthCSS(s.ColumnWidth) },
+		"column-rule-width": func(s *computed.Computed) string { return px(s.ColumnRuleWidth) },
+		"column-rule-color": func(s *computed.Computed) string { return rgb(s.ColumnRuleColor) },
+		"background-position": func(s *computed.Computed) string {
 			p := s.BackgroundLayer(0).Position
 			return positionCSS(p.X, p.FromRight) + " " + positionCSS(p.Y, p.FromBottom)
 		},
-		"background-size": func(s *style.Computed) string { return sizeCSS(s.BackgroundLayer(0).Size) },
-		"mask-position": func(s *style.Computed) string {
+		"background-size": func(s *computed.Computed) string { return sizeCSS(s.BackgroundLayer(0).Size) },
+		"mask-position": func(s *computed.Computed) string {
 			p := s.MaskLayer(0).Position
 			return positionCSS(p.X, p.FromRight) + " " + positionCSS(p.Y, p.FromBottom)
 		},
-		"mask-size": func(s *style.Computed) string { return sizeCSS(s.MaskLayer(0).Size) },
-		"border-spacing": func(s *style.Computed) string {
+		"mask-size": func(s *computed.Computed) string { return sizeCSS(s.MaskLayer(0).Size) },
+		"border-spacing": func(s *computed.Computed) string {
 			if s.BorderSpacing[0] == s.BorderSpacing[1] {
 				return px(s.BorderSpacing[0])
 			}
 			return px(s.BorderSpacing[0]) + " " + px(s.BorderSpacing[1])
 		},
-		"text-decoration-color":     func(s *style.Computed) string { return rgb(s.TextDecoration.Color) },
-		"text-decoration-thickness": func(s *style.Computed) string { return lengthCSS(s.TextDecoration.Thickness) },
-		"border-image-width": func(s *style.Computed) string {
+		"text-decoration-color":     func(s *computed.Computed) string { return rgb(s.TextDecoration.Color) },
+		"text-decoration-thickness": func(s *computed.Computed) string { return lengthCSS(s.TextDecoration.Thickness) },
+		"border-image-width": func(s *computed.Computed) string {
 			return strconv.FormatFloat(float64(s.BorderImageWidth.Top.V), 'f', -1, 32)
 		},
-		"orphans": func(s *style.Computed) string { return strconv.Itoa(s.Orphans) },
-		"widows":  func(s *style.Computed) string { return strconv.Itoa(s.Widows) },
+		"orphans": func(s *computed.Computed) string { return strconv.Itoa(s.Orphans) },
+		"widows":  func(s *computed.Computed) string { return strconv.Itoa(s.Widows) },
 	}
 	for _, group := range interpolated {
 		for _, p := range group {
@@ -140,7 +140,7 @@ func TestInterpolationMatchesChrome(t *testing.T) {
 		fmt.Fprintf(&src, ".t%d { %stransition: all 1s linear }\n.t%d.on { %s}\n",
 			i, declarations(group, 1), i, declarations(group, 2))
 	}
-	props := map[string]func(*style.Computed) string{}
+	props := map[string]func(*computed.Computed) string{}
 	for _, group := range interpolated {
 		for _, p := range group {
 			props[p[0]] = moved[p[0]]
@@ -170,7 +170,7 @@ document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*
 				tr.Step(at)
 				tr.Compute(d.HTML(), d.Sheets())
 			}
-			matchChromeShown(t, d, props, 2, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Shown })
+			matchChromeShown(t, d, props, 2, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Shown })
 		})
 	}
 }

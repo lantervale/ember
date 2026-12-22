@@ -3,8 +3,8 @@ package css //nolint:testpackage // reads the initial style
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // An element whose rules set no inherited longhand shares its parent's
@@ -41,7 +41,7 @@ func TestAnElementSettingNoInheritedLonghandSharesItsParentsTextGroup(t *testing
 	if os.SharesText() || os.Text == ps.Text {
 		t.Errorf("#owning shares its parent's text group")
 	}
-	if ss.Margin.Top != style.Px(3) || ss.Color != ps.Color || ss.Font.Size != 20 {
+	if ss.Margin.Top != computed.Px(3) || ss.Color != ps.Color || ss.Font.Size != 20 {
 		t.Errorf("#sharing: margin %v, color %v, font size %v", ss.Margin.Top, ss.Color, ss.Font.Size)
 	}
 	if os.Font.Weight != 700 || os.Color != ps.Color || os.Font.Size != 20 {

@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // sizeAxes are the axes a container answers size queries on, or those a
@@ -19,13 +19,13 @@ const (
 )
 
 // axesOf are the axes a container of the type answers on.
-func axesOf(t style.ContainerType) sizeAxes {
+func axesOf(t computed.ContainerType) sizeAxes {
 	switch t {
-	case style.ContainerInlineSize:
+	case computed.ContainerInlineSize:
 		return inlineAxis
-	case style.ContainerSize:
+	case computed.ContainerSize:
 		return bothAxes
-	case style.ContainerNormal:
+	case computed.ContainerNormal:
 	}
 	return 0
 }
@@ -99,7 +99,7 @@ func (c *containerCond) eval(e *dom.Node, self bool, env *measures) tri {
 	return unknown
 }
 
-func (c *containerCond) picks(st *style.Computed) bool {
+func (c *containerCond) picks(st *computed.Computed) bool {
 	if c.name != "" && !slices.Contains(st.ContainerNames, c.name) {
 		return false
 	}
@@ -226,7 +226,7 @@ func (p *mediaParser) styleFeature(at Component, args []Component) mediaCond {
 // on the axes it answers once laid out, and its custom properties.
 func (m *measures) subjectOf(a *dom.Node) *subject {
 	st := dom.Data(a).Style
-	s := &subject{vars: st.Vars, of: a, env: m, rtl: st.Dir == style.RTL}
+	s := &subject{vars: st.Vars, of: a, env: m, rtl: st.Dir == computed.RTL}
 	if st.ContainerScrollState {
 		scroll := m.scrollOf(a)
 		s.scroll = &scroll
@@ -255,7 +255,7 @@ func (m *measures) unitsAt(a *dom.Node) *Units {
 		root = r
 		u.Rem = float64(r.Font.Size)
 	}
-	for i, s := range []*style.Computed{st, root} {
+	for i, s := range []*computed.Computed{st, root} {
 		in := m.fontUnits(s.Font)
 		line := in.Line
 		switch lh := s.LineHeight; {
@@ -358,14 +358,14 @@ func (t *Transitions) Requery(size func(n *dom.Node) (w, h float32, ok bool)) bo
 	changed := false
 	for n := range env.containers {
 		st := dom.Data(n).Style
-		if st == nil || st.ContainerType == style.ContainerNormal && !st.ContainerScrollState || !t.attached(n) {
+		if st == nil || st.ContainerType == computed.ContainerNormal && !st.ContainerScrollState || !t.attached(n) {
 			delete(env.containers, n)
 			delete(env.sizes, n)
 			delete(env.read, n)
 			delete(env.scroll, n)
 			continue
 		}
-		if st.ContainerType == style.ContainerNormal {
+		if st.ContainerType == computed.ContainerNormal {
 			continue
 		}
 		w, h, ok := size(n)

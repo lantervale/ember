@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func mixed(m style.BlendMode, edit func(s *style.Computed)) func(s *style.Computed) {
-	return func(s *style.Computed) {
+func mixed(m computed.BlendMode, edit func(s *computed.Computed)) func(s *computed.Computed) {
+	return func(s *computed.Computed) {
 		s.Background = red
 		s.BlendMode = m
 		if edit != nil {
@@ -23,7 +23,7 @@ func mixed(m style.BlendMode, edit func(s *style.Computed)) func(s *style.Comput
 func TestAMixedElementIsAPictureMixedWithWhatItsGroupDrewUnderIt(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
-		el(10, 10, 100, 100, mixed(style.BlendMultiply, nil)),
+		el(10, 10, 100, 100, mixed(computed.BlendMultiply, nil)),
 		el(10, 120, 100, 100, bg(blue)))))
 	assert.Equal(t,
 		"begin, rect, rect, end 0, begin, show(), begin, rect, end 0, mix(1), end 0, show()",
@@ -33,8 +33,8 @@ func TestAMixedElementIsAPictureMixedWithWhatItsGroupDrewUnderIt(t *testing.T) {
 func TestAnIsolatedElementIsTheGroupItsChildrenMixWithin(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
-		el(10, 10, 200, 200, func(s *style.Computed) { s.Isolate, s.Background = true, blue },
-			el(10, 10, 100, 100, mixed(style.BlendScreen, nil))))))
+		el(10, 10, 200, 200, func(s *computed.Computed) { s.Isolate, s.Background = true, blue },
+			el(10, 10, 100, 100, mixed(computed.BlendScreen, nil))))))
 	assert.Equal(t,
 		"rect, begin, rect, end 0, begin, show(), begin, rect, end 0, mix(2), end 0, show()",
 		r.steps(), "the page drawn straight, the isolated element a picture its child splits")
@@ -43,8 +43,8 @@ func TestAnIsolatedElementIsTheGroupItsChildrenMixWithin(t *testing.T) {
 func TestATranslucentGroupIsFadedOnceShown(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,
-		el(10, 10, 200, 200, func(s *style.Computed) {
-			s.Opacity, s.Filters = 0.5, []style.Filter{{Kind: style.Grayscale, Amount: 1}}
+		el(10, 10, 200, 200, func(s *computed.Computed) {
+			s.Opacity, s.Filters = 0.5, []computed.Filter{{Kind: computed.Grayscale, Amount: 1}}
 		}, el(10, 10, 20, 20, bg(red))))))
 	assert.Equal(t, "begin, begin, rect, end 0, show(matrix), end 0, show(matrix)", r.steps(),
 		"the filtered picture in one faded as a whole")
@@ -57,10 +57,10 @@ func TestATranslucentGroupIsFadedOnceShown(t *testing.T) {
 func TestABackdropFilterShowsTheBackdropFilteredInTheElementsRoundedBox(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
-		el(20, 30, 100, 80, func(s *style.Computed) {
-			s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 2}, {Kind: style.Invert, Amount: 1}}
-			pct := style.Length{Kind: style.Fixed, Px: 10}
-			s.Radius.TopLeft = style.Size[style.Length]{Width: pct, Height: pct}
+		el(20, 30, 100, 80, func(s *computed.Computed) {
+			s.BackdropFilters = []computed.Filter{{Kind: computed.Blur, Amount: 2}, {Kind: computed.Invert, Amount: 1}}
+			pct := computed.Length{Kind: computed.Fixed, Px: 10}
+			s.Radius.TopLeft = computed.Size[computed.Length]{Width: pct, Height: pct}
 		}))))
 	assert.Equal(t, "begin, rect, end 0, begin, show(), crop 20 30 100 80, mask 20, show(mirrored mirrored matrix), "+
 		"pop, end 0, show()", r.steps())
@@ -72,8 +72,8 @@ func TestABackdropFilterShowsTheBackdropFilteredInTheElementsRoundedBox(t *testi
 func TestABackdropFilterRunsOverThePartOfTheBackdropUnderItsBoxAlone(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
-		el(20, 30, 100, 1, func(s *style.Computed) {
-			s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 20}}
+		el(20, 30, 100, 1, func(s *computed.Computed) {
+			s.BackdropFilters = []computed.Filter{{Kind: computed.Blur, Amount: 20}}
 		}))), Scale(2))
 	assert.Equal(t, "begin, rect, end 0, begin, show(), crop 20 30 100 1, mask 20, "+
 		"show(mirrored mirrored mirrored mirrored mirrored mirrored), pop, end 0, show()",
@@ -83,15 +83,15 @@ func TestABackdropFilterRunsOverThePartOfTheBackdropUnderItsBoxAlone(t *testing.
 func TestABackdropURLFilterKeepsTheWholeBackdrop(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
-		el(20, 30, 100, 1, func(s *style.Computed) {
-			s.BackdropFilters = []style.Filter{{Kind: style.FilterURL, Ref: "#shift"}}
+		el(20, 30, 100, 1, func(s *computed.Computed) {
+			s.BackdropFilters = []computed.Filter{{Kind: computed.FilterURL, Ref: "#shift"}}
 		}))))
 	assert.NotContains(t, r.steps(), "crop", "a filter graph may read past the box")
 }
 
 func TestPaintGroupsFollowWhereTheyMixAndFilter(t *testing.T) {
-	isolate := func(s *style.Computed) { s.Isolate = true }
-	child := el(0, 0, 10, 10, mixed(style.BlendDarken, nil))
+	isolate := func(s *computed.Computed) { s.Isolate = true }
+	child := el(0, 0, 10, 10, mixed(computed.BlendDarken, nil))
 	iso := el(0, 0, 50, 50, isolate, child)
 	root := el(0, 0, 100, 100, nil, iso)
 	tr := tree(root)
@@ -100,8 +100,8 @@ func TestPaintGroupsFollowWhereTheyMixAndFilter(t *testing.T) {
 	assert.False(t, root.Group)
 	assert.False(t, tr.Grouped)
 
-	back := el(0, 0, 10, 10, func(s *style.Computed) { s.BackdropFilters = []style.Filter{{Kind: style.Blur}} })
-	positioned := el(0, 0, 50, 50, func(s *style.Computed) { s.Position, s.ZAuto = style.Relative, false }, back)
+	back := el(0, 0, 10, 10, func(s *computed.Computed) { s.BackdropFilters = []computed.Filter{{Kind: computed.Blur}} })
+	positioned := el(0, 0, 50, 50, func(s *computed.Computed) { s.Position, s.ZAuto = computed.Relative, false }, back)
 	tr = tree(el(0, 0, 100, 100, nil, positioned))
 	inked(tr)
 	assert.False(t, positioned.Group, "a stacking context is no backdrop root")
@@ -110,10 +110,10 @@ func TestPaintGroupsFollowWhereTheyMixAndFilter(t *testing.T) {
 
 func TestABackgroundsMixedLayersAreDrawnAsOnePicture(t *testing.T) {
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *style.Computed) {
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *computed.Computed) {
 		s.Background = blue
-		s.BackgroundImages = []style.Image{{Gradient: &style.Gradient{}}, {Gradient: &style.Gradient{}}}
-		s.BackgroundBlends = []style.BlendMode{style.BlendNormal, style.BlendScreen}
+		s.BackgroundImages = []computed.Image{{Gradient: &computed.Gradient{}}, {Gradient: &computed.Gradient{}}}
+		s.BackgroundBlends = []computed.BlendMode{computed.BlendNormal, computed.BlendScreen}
 	}))))
 	assert.Equal(t, "push 10, begin, rect, end 0, begin, show(), begin, end 0, mix(2), end 0, show(), pop", r.steps(),
 		"the colour, the bottom layer screened over it, the top one drawn straight, inside the box's clip")
@@ -122,8 +122,8 @@ func TestABackgroundsMixedLayersAreDrawnAsOnePicture(t *testing.T) {
 func TestAWideBackdropBlurStepsFurtherEachPass(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue),
-		el(20, 30, 100, 80, func(s *style.Computed) {
-			s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 50}}
+		el(20, 30, 100, 80, func(s *computed.Computed) {
+			s.BackdropFilters = []computed.Filter{{Kind: computed.Blur, Amount: 50}}
 		}))), Scale(2))
 	var steps []geom.Vec2
 	for _, e := range r.effects {

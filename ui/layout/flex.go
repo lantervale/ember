@@ -6,16 +6,16 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // flexDir is a flex direction with its axes.
-type flexDir style.FlexDirection
+type flexDir computed.FlexDirection
 
-func (d flexDir) isRow() bool    { return d == flexDir(style.Row) || d == flexDir(style.RowReverse) }
+func (d flexDir) isRow() bool    { return d == flexDir(computed.Row) || d == flexDir(computed.RowReverse) }
 func (d flexDir) isColumn() bool { return !d.isRow() }
 func (d flexDir) isReverse() bool {
-	return d == flexDir(style.RowReverse) || d == flexDir(style.ColumnReverse)
+	return d == flexDir(computed.RowReverse) || d == flexDir(computed.ColumnReverse)
 }
 
 func (d flexDir) main() axis {
@@ -86,14 +86,14 @@ func (d flexDir) autoCrossEnd(a autoEdges) bool {
 	return a.r
 }
 
-func (d flexDir) mainLength(s style.Size[style.Length]) style.Length {
+func (d flexDir) mainLength(s computed.Size[computed.Length]) computed.Length {
 	if d.isRow() {
 		return s.Width
 	}
 	return s.Height
 }
 
-func (d flexDir) crossLength(s style.Size[style.Length]) style.Length {
+func (d flexDir) crossLength(s computed.Size[computed.Length]) computed.Length {
 	if d.isRow() {
 		return s.Height
 	}
@@ -104,15 +104,15 @@ type flexItem struct {
 	node      *node
 	order     uint32
 	size      size
-	sizeStyle style.Size[style.Length]
+	sizeStyle computed.Size[computed.Length]
 	// compressed is the size of a compressible control with its percentages counted as nothing,
 	// what it shrinks to at its narrowest; none along an axis its size has no percentage on.
 	compressed              size
 	minSize, maxSize        size
 	aspectRatio             float32
-	alignSelf               style.Align
+	alignSelf               computed.Align
 	safe                    bool
-	overflow                style.Size[style.Overflow]
+	overflow                computed.Size[computed.Overflow]
 	scrollbarWidth          float32
 	shrink, grow            float32
 	basisIsDefinite         bool
@@ -150,7 +150,7 @@ func (it *flexItem) isScrollContainer() bool {
 
 func (it *flexItem) isStretched(d flexDir) bool {
 	return !d.autoCrossStart(it.marginIsAuto) && !d.autoCrossEnd(it.marginIsAuto) &&
-		it.alignSelf == style.AlignStretch && d.crossLength(it.sizeStyle).Kind == style.Auto
+		it.alignSelf == computed.AlignStretch && d.crossLength(it.sizeStyle).Kind == computed.Auto
 }
 
 // sizedCrossKnown is the cross size an item of a calc-size() cross size is
@@ -159,15 +159,15 @@ func (it *flexItem) isStretched(d flexDir) bool {
 // max-content, worked through the calculation.
 func (t *tree) sizedCrossKnown(it *flexItem, cross float32, avail space, parent size, c *flexConstants) float32 {
 	d := c.dir
-	if !some(cross) || d.crossLength(it.sizeStyle).Kind != style.Auto {
+	if !some(cross) || d.crossLength(it.sizeStyle).Kind != computed.Auto {
 		content := maxContentSpace
-		if d.crossLength(it.sizeStyle).Kind == style.MinContent {
+		if d.crossLength(it.sizeStyle).Kind == computed.MinContent {
 			content = minContentSpace
 		}
 		spaces := maxContentSpaces.with(d.cross(), content)
 		measured := t.measureChildSize(it.node, noSize, parent, spaces, contentSize, d.cross(), [2]bool{})
 		cross = measured
-		if d.crossLength(it.sizeStyle).Kind != style.MaxContent && avail.kind == definite {
+		if d.crossLength(it.sizeStyle).Kind != computed.MaxContent && avail.kind == definite {
 			cross = fmin(measured, avail.v)
 		}
 	}
@@ -180,7 +180,7 @@ func (t *tree) sizedCrossKnown(it *flexItem, cross float32, avail space, parent 
 // item stretches, and any other size is cross itself.
 func (it *flexItem) sizedCross(d flexDir, cross float32, c *flexConstants) float32 {
 	l := d.crossLength(it.sizeStyle)
-	if l.Kind == style.Stretch {
+	if l.Kind == computed.Stretch {
 		return cross
 	}
 	adj := it.boxSizingAdjustment().get(d.cross())
@@ -195,7 +195,7 @@ func (it *flexItem) baselineAligned(d flexDir) bool {
 // atCrossEnd reports whether a baseline-aligned item shares its baseline with the items
 // packed at its line's cross end: on its last baseline, or its first in wrap-reverse.
 func (it *flexItem) atCrossEnd(c *flexConstants) bool {
-	return (it.alignSelf == style.AlignLastBaseline) != c.isWrapReverse
+	return (it.alignSelf == computed.AlignLastBaseline) != c.isWrapReverse
 }
 
 type flexLine struct {
@@ -221,7 +221,7 @@ type flexConstants struct {
 	isScrollContainer       bool
 	paddedOverflow          bool
 	gap                     size
-	alignItems              style.Align
+	alignItems              computed.Align
 	alignContent            alignment
 	justifyContent          alignment
 	nodeOuterSize           size
@@ -250,23 +250,23 @@ func (c *flexConstants) scrollOriginReversed() [2]bool {
 // Chrome takes it: line-left and line-right along a row, the line-left of a right-to-left
 // one its end; the sides they name along a column across a vertical writing mode, left
 // its end where blocks stack from the right; start along a column down the page.
-func physicalJustify(k style.Align, row bool, st *style.Computed) style.Align {
+func physicalJustify(k computed.Align, row bool, st *computed.Computed) computed.Align {
 	var flip bool
 	switch {
 	case row:
-		flip = st.Dir == style.RTL
+		flip = st.Dir == computed.RTL
 	case st.Mode.Vertical():
 		flip = st.Mode.BlockFromRight()
 	default:
-		return style.AlignStart
+		return computed.AlignStart
 	}
 	if !flip {
 		return k
 	}
-	if k == style.AlignStart {
-		return style.AlignEnd
+	if k == computed.AlignStart {
+		return computed.AlignEnd
 	}
-	return style.AlignStart
+	return computed.AlignStart
 }
 
 // lineRoom is the room across a line of a balanced container with v across it all: v
@@ -280,9 +280,9 @@ func (c *flexConstants) lineRoom(v float32) float32 {
 	return fmax((v-(n-1)*c.gap.get(c.dir.cross()))/n, 0)
 }
 
-func normalToStretch(a style.Align) style.Align {
-	if a == style.AlignNormal {
-		return style.AlignStretch
+func normalToStretch(a computed.Align) computed.Align {
+	if a == computed.AlignNormal {
+		return computed.AlignStretch
 	}
 	return a
 }
@@ -372,7 +372,7 @@ func (t *tree) flexPreliminary(n *node, in input) output {
 		offset: point{c.paddingBoxInset.l, c.paddingBoxInset.t},
 	}
 	for i, k := range n.kids {
-		if k.st.Display == style.DisplayNone {
+		if k.st.Display == computed.DisplayNone {
 			k.unrounded = placed{order: uint32(i)}
 			t.performChildLayout(k, noSize, noSize, maxContentSpaces, contentSize)
 		}
@@ -431,7 +431,7 @@ func flexLastBaseline(lines []*flexLine, c *flexConstants) float32 {
 	}
 	if c.isRow {
 		for _, it := range l.items {
-			if it.baselineAligned(c.dir) && it.alignSelf == style.AlignLastBaseline {
+			if it.baselineAligned(c.dir) && it.alignSelf == computed.AlignLastBaseline {
 				return it.lastBaseline
 			}
 		}
@@ -445,7 +445,7 @@ func flexLastBaseline(lines []*flexLine, c *flexConstants) float32 {
 
 func hasOutOfFlowOrHidden(n *node) bool {
 	for _, k := range n.kids {
-		if outOfFlow(k.st.Position) || k.st.Display == style.DisplayNone {
+		if outOfFlow(k.st.Position) || k.st.Display == computed.DisplayNone {
 			return true
 		}
 	}
@@ -488,12 +488,12 @@ func (t *tree) flexConstants(n *node, known size, knownIsDefinite bools, parent 
 	border := n.borders()
 	adj := boxSizingAdjustment(st, padding.sum().add(border.sum()))
 	alignContent := align(st.AlignContent)
-	if alignContent.keyword == style.AlignNormal {
-		alignContent.keyword = style.AlignStretch
+	if alignContent.keyword == computed.AlignNormal {
+		alignContent.keyword = computed.AlignStretch
 	}
 	justify := align(st.JustifyContent)
-	if justify.keyword == style.AlignNormal {
-		justify.keyword = style.AlignFlexStart
+	if justify.keyword == computed.AlignNormal {
+		justify.keyword = computed.AlignFlexStart
 	}
 	if st.JustifyContent.LineSide() {
 		justify.keyword = physicalJustify(justify.keyword, d.isRow(), st)
@@ -510,7 +510,7 @@ func (t *tree) flexConstants(n *node, known size, knownIsDefinite bools, parent 
 		dir:                     d,
 		isRow:                   d.isRow(),
 		isColumn:                d.isColumn(),
-		isWrap:                  st.Wrap != style.NoWrap,
+		isWrap:                  st.Wrap != computed.NoWrap,
 		isWrapReverse:           st.Wrap.Reverse(),
 		balance:                 st.Wrap.Balance(),
 		lineCount:               max(st.LineCount, 1),
@@ -566,7 +566,7 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 	all := make([]flexItem, len(n.kids))
 	for i, k := range n.kids {
 		st := k.st
-		if outOfFlow(st.Position) || st.Display == style.DisplayNone {
+		if outOfFlow(st.Position) || st.Display == computed.DisplayNone {
 			continue
 		}
 		ratio := k.styledRatio()
@@ -598,14 +598,14 @@ func (t *tree) flexItems(n *node, c *flexConstants) []*flexItem {
 		}
 		self := st.AlignSelf
 		if c.webkitBox {
-			it.grow, it.shrink, self = st.BoxFlex, st.BoxFlex, style.AlignAuto
+			it.grow, it.shrink, self = st.BoxFlex, st.BoxFlex, computed.AlignAuto
 		}
-		if self == style.AlignAuto {
+		if self == computed.AlignAuto {
 			self = c.alignItems
 		}
 		self = sided(self, k, n, c.dir.cross())
 		it.alignSelf, it.safe = normalToStretch(self).Position(), self.Safe()
-		if st.Position == style.Relative {
+		if st.Position == computed.Relative {
 			inset := rect{
 				l: resolve(st.Inset.Left, c.nodeInnerSize.w), r: resolve(st.Inset.Right, c.nodeInnerSize.w),
 				t: resolve(st.Inset.Top, c.nodeInnerSize.h), b: resolve(st.Inset.Bottom, c.nodeInnerSize.h),
@@ -634,7 +634,7 @@ func flexAvailableSpace(known size, outer spaces, c *flexConstants) spaces {
 	return spaces{w, h}
 }
 
-func automaticMinSize(o style.Size[style.Overflow]) size {
+func automaticMinSize(o computed.Size[computed.Overflow]) size {
 	s := noSize
 	if scrollContainer(o.Width) {
 		s.w = 0
@@ -667,12 +667,12 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 		crossIsDefinite := some(it.size.get(d.cross()))
 		ckd := it.size.with(d.main(), none)
 		ckd.set(d.cross(), mClamp(ckd.get(d.cross()), tMin.get(d.cross()), tMax.get(d.cross())))
-		if it.alignSelf == style.AlignStretch && !d.autoCrossStart(it.marginIsAuto) &&
+		if it.alignSelf == computed.AlignStretch && !d.autoCrossStart(it.marginIsAuto) &&
 			!d.autoCrossEnd(it.marginIsAuto) && !some(ckd.get(d.cross())) {
 			ckd.set(d.cross(), crossAvail.value())
 			crossIsDefinite = !c.isWrap && c.hasDefiniteCrossSize && some(crossParent)
 		}
-		if l := d.crossLength(it.sizeStyle); l.Sized && l.Kind != style.Stretch && l.Kind != style.Fixed {
+		if l := d.crossLength(it.sizeStyle); l.Sized && l.Kind != computed.Stretch && l.Kind != computed.Fixed {
 			ckd.set(d.cross(), t.sizedCrossKnown(it, ckd.get(d.cross()), crossAvail, childParent, c))
 		}
 		adjMain := it.boxSizingAdjustment().get(d.main())
@@ -695,17 +695,17 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 				}
 			} else {
 				b := basis
-				if !some(b) && basisStyle.Kind == style.Auto {
+				if !some(b) && basisStyle.Kind == computed.Auto {
 					b = mainSize
 				}
-				if basisStyle.Kind == style.Stretch {
+				if basisStyle.Kind == computed.Stretch {
 					b = stretch
 				}
 				if some(b) {
 					it.basisIsDefinite = true
 					return b
 				}
-				if basisStyle.Kind == style.Auto {
+				if basisStyle.Kind == computed.Auto {
 					if k, s := resolveSizingKeyword(d.mainLength(it.sizeStyle), stretch, percentMain); k == keywordMeasure {
 						keywordAvail = s
 					}
@@ -737,7 +737,7 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			return it.replacedMain(d, measured)
 		}()
 		sizedBy := basisStyle
-		if basisStyle.Kind == style.Auto && !basisStyle.Sized {
+		if basisStyle.Kind == computed.Auto && !basisStyle.Sized {
 			sizedBy = d.mainLength(it.sizeStyle)
 		}
 		it.flexBasis = sizedLength(sizedBy, it.flexBasis, adjMain, percentMain)
@@ -1042,7 +1042,7 @@ func itemKnownDefiniteness(c *flexConstants, it *flexItem) bools {
 	d := c.dir
 	mainIsDefinite := c.hasDefiniteMainSize || it.basisIsDefinite
 	crossAuto := d.autoCrossStart(it.marginIsAuto) || d.autoCrossEnd(it.marginIsAuto)
-	stretched := !crossAuto && it.alignSelf == style.AlignStretch && d.crossLength(it.sizeStyle).Kind == style.Auto
+	stretched := !crossAuto && it.alignSelf == computed.AlignStretch && d.crossLength(it.sizeStyle).Kind == computed.Auto
 	crossIsDefinite := stretched || some(it.size.get(d.cross())) || (!d.isRow() && c.crossAvailIsDefinite)
 	return bools{true, true}.with(d.main(), mainIsDefinite).with(d.cross(), crossIsDefinite)
 }
@@ -1195,7 +1195,7 @@ func (t *tree) flexIntrinsicMainSize(avail spaces, lines []*flexLine, c *flexCon
 				tMin := it.minSize.withAspectRatio(it.aspectRatio)
 				tMax := it.maxSize.withAspectRatio(it.aspectRatio)
 				ckd.set(d.cross(), mClamp(ckd.get(d.cross()), tMin.get(d.cross()), tMax.get(d.cross())))
-				if it.alignSelf == style.AlignStretch && !some(ckd.get(d.cross())) {
+				if it.alignSelf == computed.AlignStretch && !some(ckd.get(d.cross())) {
 					ckd.set(d.cross(), crossAvail.value())
 				}
 				measured := t.measureChildSize(it.node, ckd, c.nodeInnerSize, childAvail, contentSize, d.main(), [2]bool{})
@@ -1377,7 +1377,7 @@ func (t *tree) hypotheticalCrossSize(l *flexLine, c *flexConstants, nodeSize siz
 		tMinCross := it.minSize.withAspectRatio(it.aspectRatio).get(d.cross())
 		tMaxCross := it.maxSize.withAspectRatio(it.aspectRatio).get(d.cross())
 		childCross := mMax(mClamp(it.size.get(d.cross()), tMinCross, tMaxCross), pb)
-		if some(it.aspectRatio) && d.crossLength(it.sizeStyle).Kind == style.Auto {
+		if some(it.aspectRatio) && d.crossLength(it.sizeStyle).Kind == computed.Auto {
 			// Its cross size follows its flexed main size through the ratio, as
 			// Chrome's does, not the main size it had before flexing.
 			adj := it.boxSizingAdjustment()
@@ -1456,7 +1456,7 @@ func (t *tree) childrenBaselines(nodeSize size, avail spaces, lines []*flexLine,
 			})
 			h := out.size.h
 			own := childFirstBaseline(out.firstBaseline, h, it.overflow.Height)
-			if it.alignSelf == style.AlignLastBaseline {
+			if it.alignSelf == computed.AlignLastBaseline {
 				own = childLastAlignedBaseline(out, h, it.overflow.Height)
 			}
 			it.baseline, it.synthetic = or(own, t.synthesizedBaseline(h, it.node.parent))+it.margin.t, 0
@@ -1536,7 +1536,7 @@ func calculateCrossSize(lines []*flexLine, nodeSize size, c *flexConstants) {
 // A container with no line, its children all out of flow, has none to
 // share among.
 func alignContentStretch(lines []*flexLine, nodeSize size, c *flexConstants) {
-	if len(lines) == 0 || c.alignContent.keyword != style.AlignStretch || c.alignContent.safe || c.alignContent.unsafe {
+	if len(lines) == 0 || c.alignContent.keyword != computed.AlignStretch || c.alignContent.safe || c.alignContent.unsafe {
 		return
 	}
 	d := c.dir
@@ -1684,32 +1684,32 @@ func resolveCrossAutoMargins(lines []*flexLine, c *flexConstants) {
 func alignFlexItemCross(it *flexItem, free, maxAbove, maxBelow float32, c *flexConstants) float32 {
 	self := it.alignSelf
 	if it.safe && free < 0 {
-		self = style.AlignStart
+		self = computed.AlignStart
 	}
 	switch self {
-	case style.AlignStart:
+	case computed.AlignStart:
 		return 0
-	case style.AlignFlexStart, style.AlignStretch:
+	case computed.AlignFlexStart, computed.AlignStretch:
 		if c.isWrapReverse {
 			return free
 		}
 		return 0
-	case style.AlignEnd:
+	case computed.AlignEnd:
 		return free
-	case style.AlignFlexEnd:
+	case computed.AlignFlexEnd:
 		if c.isWrapReverse {
 			return 0
 		}
 		return free
-	case style.AlignCenter, style.AlignAnchorCenter:
+	case computed.AlignCenter, computed.AlignAnchorCenter:
 		return free / 2
-	case style.AlignBaseline, style.AlignLastBaseline:
+	case computed.AlignBaseline, computed.AlignLastBaseline:
 		if it.atCrossEnd(c) {
 			lineCross := free + it.outerTargetSize.get(c.dir.cross())
 			return lineCross - maxBelow - it.baseline
 		}
 		return maxAbove - it.baseline
-	case style.AlignNormal, style.AlignAuto, style.AlignSpaceBetween, style.AlignSpaceAround, style.AlignSpaceEvenly:
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 	}
 	return 0
 }
@@ -1864,7 +1864,7 @@ func (t *tree) flexOOFCandidates(n *node, c *flexConstants, lines []*flexLine) [
 	crossArea := span{d.crossStart(c.contentBoxInset), c.containerSize.get(d.cross()) - d.crossEnd(c.contentBoxInset)}
 	for i, k := range n.kids {
 		st := k.st
-		if st.Display == style.DisplayNone {
+		if st.Display == computed.DisplayNone {
 			continue
 		}
 		if !outOfFlow(st.Position) {
@@ -1874,39 +1874,39 @@ func (t *tree) flexOOFCandidates(n *node, c *flexConstants, lines []*flexLine) [
 			continue
 		}
 		self := st.AlignSelf
-		if self == style.AlignAuto {
+		if self == computed.AlignAuto {
 			self = c.alignItems
 		}
 		self = sided(self, k, n, c.dir.cross())
 		selfAlign := align(normalToStretch(self))
 		var mainEdge staticEdge
 		switch k := c.justifyContent.keyword; {
-		case k == style.AlignStart:
+		case k == computed.AlignStart:
 			mainEdge = edgeStart
-		case k == style.AlignEnd:
+		case k == computed.AlignEnd:
 			mainEdge = edgeEnd
-		case k == style.AlignSpaceEvenly || k == style.AlignSpaceAround || k == style.AlignCenter:
+		case k == computed.AlignSpaceEvenly || k == computed.AlignSpaceAround || k == computed.AlignCenter:
 			mainEdge = edgeCenter
-		case (k == style.AlignFlexEnd) != mainReversed:
+		case (k == computed.AlignFlexEnd) != mainReversed:
 			mainEdge = edgeEnd
 		default:
 			mainEdge = edgeStart
 		}
-		crossEdge := func(k style.Align) staticEdge {
+		crossEdge := func(k computed.Align) staticEdge {
 			switch k {
-			case style.AlignStart, style.AlignBaseline:
+			case computed.AlignStart, computed.AlignBaseline:
 				return edgeStart
-			case style.AlignEnd, style.AlignLastBaseline:
+			case computed.AlignEnd, computed.AlignLastBaseline:
 				return edgeEnd
-			case style.AlignCenter, style.AlignAnchorCenter:
+			case computed.AlignCenter, computed.AlignAnchorCenter:
 				return edgeCenter
-			case style.AlignFlexEnd:
+			case computed.AlignFlexEnd:
 				if crossReversed {
 					return edgeStart
 				}
 				return edgeEnd
-			case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignFlexStart, style.AlignSpaceBetween,
-				style.AlignSpaceAround, style.AlignSpaceEvenly: // at the flex start
+			case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignFlexStart, computed.AlignSpaceBetween,
+				computed.AlignSpaceAround, computed.AlignSpaceEvenly: // at the flex start
 			}
 			if crossReversed {
 				return edgeEnd

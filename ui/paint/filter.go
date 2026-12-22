@@ -7,8 +7,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fx"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Pictures is a Surface that draws a part apart, as one picture, shows
@@ -80,7 +80,7 @@ fn effect(vUV: vec2f) -> vec4f {
 // content is drawn above.
 type filtering struct {
 	on      Pictures
-	filters []style.Filter
+	filters []computed.Filter
 	open    int
 	floor   *clip
 	spread  float32
@@ -93,7 +93,7 @@ type filtering struct {
 // beginFilters opens the pictures st's filters draw an element in, its
 // content's and one round it for each drop shadow other filters follow,
 // none when the surface draws no pictures or a scan is walking.
-func (p *painter) beginFilters(e entry, st *style.Computed) *filtering {
+func (p *painter) beginFilters(e entry, st *computed.Computed) *filtering {
 	on, ok := p.s.(Pictures)
 	if !ok || len(st.Filters) == 0 || p.probing {
 		return nil
@@ -114,7 +114,7 @@ func (p *painter) beginFilters(e entry, st *style.Computed) *filtering {
 		return f
 	}
 	for i, fl := range st.Filters {
-		if fl.Kind == style.DropShadow && i < len(st.Filters)-1 {
+		if fl.Kind == computed.DropShadow && i < len(st.Filters)-1 {
 			f.open++
 		}
 	}
@@ -155,7 +155,7 @@ func (p *painter) endFilters(f *filtering, c *clip) {
 	}
 	var pending []*render.Effect
 	for i, fl := range f.filters {
-		if fl.Kind != style.DropShadow {
+		if fl.Kind != computed.DropShadow {
 			pending = p.filterEffects(f.on, pending, fl, xf)
 			continue
 		}
@@ -168,7 +168,7 @@ func (p *painter) endFilters(f *filtering, c *clip) {
 			pic = f.on.EndPicture(segmentReach(f.filters, from) * scale)
 		}
 	}
-	if len(f.filters) > 0 && f.filters[len(f.filters)-1].Kind != style.DropShadow {
+	if len(f.filters) > 0 && f.filters[len(f.filters)-1].Kind != computed.DropShadow {
 		show(pic, pending, true)
 	}
 }
@@ -176,9 +176,9 @@ func (p *painter) endFilters(f *filtering, c *clip) {
 // segmentReach is how far, in the element's points, the filters from
 // from up to the next drop shadow, it included, draw past what they
 // filter.
-func segmentReach(filters []style.Filter, from int) float32 {
+func segmentReach(filters []computed.Filter, from int) float32 {
 	for i := from; i < len(filters); i++ {
-		if filters[i].Kind == style.DropShadow {
+		if filters[i].Kind == computed.DropShadow {
 			return filterReach(filters[from : i+1])
 		}
 	}
@@ -188,16 +188,16 @@ func segmentReach(filters []style.Filter, from int) float32 {
 // filterReach is how far, in the element's points, filters draw past
 // what they filter: three deviations of each blur, and each drop shadow's
 // offset and blur.
-func filterReach(filters []style.Filter) float32 {
+func filterReach(filters []computed.Filter) float32 {
 	var d float32
 	for _, f := range filters {
 		switch f.Kind {
-		case style.Blur:
+		case computed.Blur:
 			d += 3 * f.Amount
-		case style.DropShadow:
+		case computed.DropShadow:
 			d += max(abs(f.Shadow.X), abs(f.Shadow.Y)) + 1.5*f.Shadow.Blur
-		case style.Brightness, style.Contrast, style.Grayscale, style.HueRotate, style.Invert, style.OpacityFilter,
-			style.Saturate, style.Sepia, style.FilterURL:
+		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert, computed.OpacityFilter,
+			computed.Saturate, computed.Sepia, computed.FilterURL:
 		}
 	}
 	return d
@@ -206,18 +206,18 @@ func filterReach(filters []style.Filter) float32 {
 // filterInk is r, what an element of size and its content draw, as
 // filters leave it: grown by each blur, joined by each drop shadow and
 // by the default region of a filter element, a tenth of size round it.
-func filterInk(r geom.Rect, filters []style.Filter, size geom.Vec2) geom.Rect {
+func filterInk(r geom.Rect, filters []computed.Filter, size geom.Vec2) geom.Rect {
 	for _, f := range filters {
 		switch f.Kind {
-		case style.Blur:
+		case computed.Blur:
 			r = grow(r, 3*f.Amount)
-		case style.DropShadow:
+		case computed.DropShadow:
 			s := grow(geom.Rect{X: r.X + f.Shadow.X, Y: r.Y + f.Shadow.Y, W: r.W, H: r.H}, 1.5*f.Shadow.Blur)
 			r = union(r, s)
-		case style.FilterURL:
+		case computed.FilterURL:
 			r = union(r, geom.Rect{X: -0.1 * size.X, Y: -0.1 * size.Y, W: 1.2 * size.X, H: 1.2 * size.Y})
-		case style.Brightness, style.Contrast, style.Grayscale, style.HueRotate, style.Invert, style.OpacityFilter,
-			style.Saturate, style.Sepia:
+		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert, computed.OpacityFilter,
+			computed.Saturate, computed.Sepia:
 		}
 	}
 	return r
@@ -226,7 +226,7 @@ func filterInk(r geom.Rect, filters []style.Filter, size geom.Vec2) geom.Rect {
 // filterEffects appends to fx the effects that draw f under xf, the
 // element's transform, in the surface's pixels.
 func (p *painter) filterEffects(
-	on Pictures, fx []*render.Effect, f style.Filter, xf geom.Transform2D,
+	on Pictures, fx []*render.Effect, f computed.Filter, xf geom.Transform2D,
 ) []*render.Effect {
 	scale := p.scale
 	if scale <= 0 {
@@ -234,17 +234,17 @@ func (p *painter) filterEffects(
 	}
 	pixels := scale * float32(math.Sqrt(math.Abs(float64(xf.X.X*xf.Y.Y-xf.X.Y*xf.Y.X))))
 	switch f.Kind {
-	case style.Blur:
+	case computed.Blur:
 		return blurEffects(on, fx, f.Amount*pixels)
-	case style.DropShadow:
+	case computed.DropShadow:
 		e := on.Effect(shadowShader)
 		at := geom.V2(xf.X.X*f.Shadow.X+xf.Y.X*f.Shadow.Y, xf.X.Y*f.Shadow.X+xf.Y.Y*f.Shadow.Y).Scale(scale)
 		e.SetVec2("uOffset", at)
 		c, s := f.Shadow.Color, f.Shadow.Color.SRGB()
 		e.SetVec4("uShadow", geom.Vec4{X: s[0] * c.A, Y: s[1] * c.A, Z: s[2] * c.A, W: c.A})
 		return blurEffects(on, append(fx, e), f.Shadow.Blur/2*pixels)
-	case style.Brightness, style.Contrast, style.Grayscale, style.HueRotate, style.Invert, style.OpacityFilter,
-		style.Saturate, style.Sepia, style.FilterURL:
+	case computed.Brightness, computed.Contrast, computed.Grayscale, computed.HueRotate, computed.Invert, computed.OpacityFilter,
+		computed.Saturate, computed.Sepia, computed.FilterURL:
 	}
 	m := colorMatrix(f)
 	e := on.Effect(matrixShader)
@@ -320,43 +320,43 @@ func sqrt(v float32) float32 { return float32(math.Sqrt(float64(max(v, 0)))) }
 
 // colorMatrix is the 4×5 matrix of a filter on colours, as Filter Effects
 // defines it: rows of red, green, blue and alpha, the last column added.
-func colorMatrix(f style.Filter) [4][5]float32 {
+func colorMatrix(f computed.Filter) [4][5]float32 {
 	a := f.Amount
 	m := [4][5]float32{{1}, {0, 1}, {0, 0, 1}, {0, 0, 0, 1}}
 	switch f.Kind {
-	case style.Brightness:
+	case computed.Brightness:
 		m[0][0], m[1][1], m[2][2] = a, a, a
-	case style.Contrast:
+	case computed.Contrast:
 		for i := range 3 {
 			m[i][i], m[i][4] = a, 0.5-0.5*a
 		}
-	case style.Invert:
+	case computed.Invert:
 		for i := range 3 {
 			m[i][i], m[i][4] = 1-2*a, a
 		}
-	case style.OpacityFilter:
+	case computed.OpacityFilter:
 		m[3][3] = a
-	case style.Grayscale:
+	case computed.Grayscale:
 		k := 1 - a
 		m[0] = [5]float32{0.2126 + 0.7874*k, 0.7152 - 0.7152*k, 0.0722 - 0.0722*k}
 		m[1] = [5]float32{0.2126 - 0.2126*k, 0.7152 + 0.2848*k, 0.0722 - 0.0722*k}
 		m[2] = [5]float32{0.2126 - 0.2126*k, 0.7152 - 0.7152*k, 0.0722 + 0.9278*k}
-	case style.Sepia:
+	case computed.Sepia:
 		k := 1 - a
 		m[0] = [5]float32{0.393 + 0.607*k, 0.769 - 0.769*k, 0.189 - 0.189*k}
 		m[1] = [5]float32{0.349 - 0.349*k, 0.686 + 0.314*k, 0.168 - 0.168*k}
 		m[2] = [5]float32{0.272 - 0.272*k, 0.534 - 0.534*k, 0.131 + 0.869*k}
-	case style.Saturate:
+	case computed.Saturate:
 		m[0] = [5]float32{0.213 + 0.787*a, 0.715 - 0.715*a, 0.072 - 0.072*a}
 		m[1] = [5]float32{0.213 - 0.213*a, 0.715 + 0.285*a, 0.072 - 0.072*a}
 		m[2] = [5]float32{0.213 - 0.213*a, 0.715 - 0.715*a, 0.072 + 0.928*a}
-	case style.HueRotate:
+	case computed.HueRotate:
 		s, c := math.Sincos(float64(a) * math.Pi / 180)
 		cos, sin := float32(c), float32(s)
 		m[0] = [5]float32{0.213 + 0.787*cos - 0.213*sin, 0.715 - 0.715*cos - 0.715*sin, 0.072 - 0.072*cos + 0.928*sin}
 		m[1] = [5]float32{0.213 - 0.213*cos + 0.143*sin, 0.715 + 0.285*cos + 0.140*sin, 0.072 - 0.072*cos - 0.283*sin}
 		m[2] = [5]float32{0.213 - 0.213*cos - 0.787*sin, 0.715 - 0.715*cos + 0.715*sin, 0.072 + 0.928*cos + 0.072*sin}
-	case style.Blur, style.DropShadow, style.FilterURL:
+	case computed.Blur, computed.DropShadow, computed.FilterURL:
 	}
 	return m
 }

@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // specifiedLength is a length-percentage or a sizing keyword as a declaration
@@ -13,7 +13,7 @@ import (
 type specifiedLength struct {
 	// kind is Fixed for a length-percentage, else the keyword; FitContent
 	// with a dim for fit-content(<length-percentage>).
-	kind style.LengthKind
+	kind computed.LengthKind
 	dim  Dim
 	// sized is a calc-size(), kind and dim then unused.
 	sized *specifiedCalcSize
@@ -36,7 +36,7 @@ type specifiedCalcSize struct {
 
 // keyword reports a basis written as a sizing keyword.
 func (s specifiedLength) keyword() bool {
-	return s.sized == nil && s.kind != style.Fixed
+	return s.sized == nil && s.kind != computed.Fixed
 }
 
 // readLength reads one component as a length-percentage or a sizing keyword,
@@ -51,31 +51,31 @@ func readLength(c Component) (specifiedLength, bool) {
 	}
 	if c.Kind == Function && strings.EqualFold(c.Text, kwFitContent) {
 		inner, ok := readLength(items(c.Args)[0])
-		inner.kind = style.FitContent
+		inner.kind = computed.FitContent
 		return inner, ok
 	}
 
 	d, err := parseDim(c)
 
-	return specifiedLength{kind: style.Fixed, dim: d}, err == nil
+	return specifiedLength{kind: computed.Fixed, dim: d}, err == nil
 }
 
 // sizingKeywordOf is the kind a sizing keyword names, Auto for any other word.
-func sizingKeywordOf(word string) style.LengthKind {
+func sizingKeywordOf(word string) computed.LengthKind {
 	switch strings.ToLower(word) {
 	case kwMinContent:
-		return style.MinContent
+		return computed.MinContent
 	case kwMaxContent, kwContent:
-		return style.MaxContent
+		return computed.MaxContent
 	case kwFitContent:
-		return style.FitContent
+		return computed.FitContent
 	case kwStretch:
-		return style.Stretch
+		return computed.Stretch
 	case kwNone:
-		return style.None
+		return computed.None
 	}
 
-	return style.Auto
+	return computed.Auto
 }
 
 // readCalcSize reads calc-size(): its basis, then its calculation at size 0 and

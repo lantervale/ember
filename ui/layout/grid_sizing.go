@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 type trackEstimate func(t *gridTrack, parent float32) float32
@@ -46,16 +46,16 @@ func alignmentGutterAdjustment(a alignment, inner float32, estimate trackEstimat
 	}
 	outer, innerWeight := 0, 0
 	switch a.keyword {
-	case style.AlignStart, style.AlignFlexStart, style.AlignEnd, style.AlignFlexEnd, style.AlignCenter,
-		style.AlignAnchorCenter:
+	case computed.AlignStart, computed.AlignFlexStart, computed.AlignEnd, computed.AlignFlexEnd, computed.AlignCenter,
+		computed.AlignAnchorCenter:
 		outer = 1
-	case style.AlignSpaceBetween:
+	case computed.AlignSpaceBetween:
 		innerWeight = 1
-	case style.AlignSpaceAround:
+	case computed.AlignSpaceAround:
 		outer, innerWeight = 1, 2
-	case style.AlignSpaceEvenly:
+	case computed.AlignSpaceEvenly:
 		outer, innerWeight = 1, 1
-	case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignBaseline, style.AlignLastBaseline:
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignBaseline, computed.AlignLastBaseline:
 	}
 	if innerWeight == 0 || !some(inner) {
 		return 0
@@ -146,7 +146,7 @@ func (t *tree) trackSizing(a axis, axisMin, axisMax float32,
 		expansion = minContentSpace
 	}
 	t.expandFlexibleTracks(a, tracks, other, items, axisMin, axisMax, expansion, inner, estimate)
-	if axisAlign.keyword == style.AlignStretch && !axisAlign.safe && !axisAlign.unsafe {
+	if axisAlign.keyword == computed.AlignStretch && !axisAlign.safe && !axisAlign.unsafe {
 		stretchAutoTracks(tracks, axisMin, expansion)
 	}
 }
@@ -342,9 +342,9 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 				tr := &tracks[ti]
 				newBase := tr.baseSize
 				switch {
-				case tr.min.Kind == style.MinContent:
+				case tr.min.Kind == computed.MinContent:
 					newBase = fmax(tr.baseSize, s.minContent(it, tracks))
-				case tr.min.Kind == style.MaxContent:
+				case tr.min.Kind == computed.MaxContent:
 					newBase = fmax(tr.baseSize, s.maxContent(it, tracks))
 				case behavesAsAuto(tr.min, innerA):
 					var v float32
@@ -365,7 +365,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 				}
 				planned := none
 				switch {
-				case tr.max.Kind == style.FitContent:
+				case tr.max.Kind == computed.FitContent:
 					maxContent := fmin(s.maxContent(it, tracks), tr.fitContentLimit)
 					if some(minContent) && !scrollable(it) {
 						planned = fmax(minContent, maxContent)
@@ -456,9 +456,9 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 			}
 		}
 		flushBaseIncreases(tracks)
-		maxContentMin := func(tr *gridTrack) bool { return tr.min.Kind == style.MaxContent }
+		maxContentMin := func(tr *gridTrack) bool { return tr.min.Kind == computed.MaxContent }
 		if availGrid.kind == maxContent {
-			autoMin := func(tr *gridTrack) bool { return tr.min.Kind == style.Auto && tr.max.Kind != style.MinContent }
+			autoMin := func(tr *gridTrack) bool { return tr.min.Kind == computed.Auto && tr.max.Kind != computed.MinContent }
 			for _, it := range batch {
 				if !it.spansTrack(a, tracks, func(tr *gridTrack) bool { return autoMin(tr) || maxContentMin(tr) }) {
 					continue
@@ -684,7 +684,7 @@ func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*
 	case maxContent:
 		fromTracks := float32(0)
 		for i := range tracks {
-			if tracks[i].max.Kind != style.Fr {
+			if tracks[i].max.Kind != computed.Fr {
 				continue
 			}
 			f := tracks[i].flexFactor()
@@ -706,7 +706,7 @@ func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*
 		fraction = fmax(fromTracks, fromItems)
 		hypothetical := float32(0)
 		for i := range tracks {
-			if tracks[i].max.Kind == style.Fr {
+			if tracks[i].max.Kind == computed.Fr {
 				hypothetical += fmax(tracks[i].baseSize, tracks[i].flexFactor()*fraction)
 			} else {
 				hypothetical += tracks[i].baseSize
@@ -721,7 +721,7 @@ func (t *tree) expandFlexibleTracks(a axis, tracks, other []gridTrack, items []*
 	case minContent:
 	}
 	for i := range tracks {
-		if tracks[i].max.Kind == style.Fr {
+		if tracks[i].max.Kind == computed.Fr {
 			tracks[i].baseSize = fmax(tracks[i].baseSize, tracks[i].flexFactor()*fraction)
 		}
 	}
@@ -736,7 +736,7 @@ func findSizeOfFr(tracks []gridTrack, fill float32) float32 {
 		used, sum := float32(0), float32(0)
 		for i := range tracks {
 			tr := &tracks[i]
-			if tr.max.Kind == style.Fr && tr.flexFactor()*hypothetical >= tr.baseSize {
+			if tr.max.Kind == computed.Fr && tr.flexFactor()*hypothetical >= tr.baseSize {
 				sum += tr.flexFactor()
 			} else {
 				used += tr.baseSize
@@ -747,7 +747,7 @@ func findSizeOfFr(tracks []gridTrack, fill float32) float32 {
 		valid := true
 		for i := range tracks {
 			tr := &tracks[i]
-			if tr.max.Kind == style.Fr {
+			if tr.max.Kind == computed.Fr {
 				f := tr.flexFactor()
 				if !(f*hypothetical >= tr.baseSize || f*previous < tr.baseSize) {
 					valid = false
@@ -765,7 +765,7 @@ func findSizeOfFr(tracks []gridTrack, fill float32) float32 {
 func stretchAutoTracks(tracks []gridTrack, axisMin float32, expansion space) {
 	count := 0
 	for i := range tracks {
-		if tracks[i].max.Kind == style.Auto {
+		if tracks[i].max.Kind == computed.Auto {
 			count++
 		}
 	}
@@ -786,7 +786,7 @@ func stretchAutoTracks(tracks []gridTrack, axisMin float32, expansion space) {
 	if free > 0 {
 		extra := free / float32(count)
 		for i := range tracks {
-			if tracks[i].max.Kind == style.Auto {
+			if tracks[i].max.Kind == computed.Auto {
 				tracks[i].baseSize += extra
 			}
 		}

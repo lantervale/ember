@@ -6,14 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // stylesOf are the computed styles of root's elements, in tree order,
 // copied out.
-func stylesOf(root *dom.Node) ([]*style.Computed, []string) {
-	var out []*style.Computed
+func stylesOf(root *dom.Node) ([]*computed.Computed, []string) {
+	var out []*computed.Computed
 	var names []string
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
@@ -47,7 +47,7 @@ func bothWays(t *testing.T, build func(t *testing.T) (*dom.Node, []*Sheet, func(
 func twoWays(t *testing.T, flag *bool, ways2 string,
 	build func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions))) {
 	t.Helper()
-	var ways [2][]*style.Computed
+	var ways [2][]*computed.Computed
 	var names []string
 	for i, on := range []bool{false, true} {
 		*flag = on
@@ -75,7 +75,7 @@ func twoWays(t *testing.T, flag *bool, ways2 string,
 }
 
 // differing names the fields of a and b that differ, group by group.
-func differing(a, b *style.Computed) string {
+func differing(a, b *computed.Computed) string {
 	var out []string
 	for _, g := range []struct {
 		name string

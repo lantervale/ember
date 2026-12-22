@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // rubyPair is a base of a ruby and the annotation over it: the items of
@@ -53,7 +53,7 @@ func rubyPairs(items []item) []rubyPair {
 func annotates(e *dom.Node) bool {
 	part := styleOf(e).Ruby
 
-	return part == style.RubyText
+	return part == computed.RubyText
 }
 
 // inRuby reports whether c is an annotation of the ruby e: laid out over
@@ -61,13 +61,13 @@ func annotates(e *dom.Node) bool {
 func inRuby(e, c *dom.Node) bool {
 	part := styleOf(e).Ruby
 
-	return part == style.RubyRoot && annotates(c)
+	return part == computed.RubyRoot && annotates(c)
 }
 
 // gatherRuby adds the ruby e, of style st, to c: an inline box round a
 // column for each of its pairs, its annotation over its base, and the
 // content of a base without one.
-func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *style.Computed) {
+func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *computed.Computed) {
 	b := &box.Box{
 		Kind:  box.Element,
 		Node:  e,
@@ -116,7 +116,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *st
 // rubyColumn is the anonymous inline-block of pair p of a ruby of style
 // ruby: its annotation's block over a block of its base, each centred in
 // it, as wide as the wider of the two, its baseline its base's.
-func (t *tree) rubyColumn(owner *node, ruby *style.Computed, p rubyPair) *node {
+func (t *tree) rubyColumn(owner *node, ruby *computed.Computed, p rubyPair) *node {
 	st := t.rubyColumnStyle(ruby)
 	b := &box.Box{
 		Kind:  box.AnonymousBlock,
@@ -218,18 +218,18 @@ func forgetAll(n *node) {
 
 // rubyColumnStyle is the style of the columns of a ruby of style ruby:
 // an inline-block inheriting its text, its lines centred.
-func (t *tree) rubyColumnStyle(ruby *style.Computed) *style.Computed {
+func (t *tree) rubyColumnStyle(ruby *computed.Computed) *computed.Computed {
 	if st := t.rubyColumns[ruby]; st != nil {
 		return st
 	}
-	s := style.Initial()
-	s.Display = style.InlineBlock
+	s := computed.Initial()
+	s.Display = computed.InlineBlock
 	*s.Text = *ruby.Text
-	s.TextAlign = style.Center
+	s.TextAlign = computed.Center
 
 	if t.rubyColumns == nil {
-		t.rubyColumns = map[*style.Computed]*style.Computed{}
-		t.rubyColumnStyles = map[*style.Computed]bool{}
+		t.rubyColumns = map[*computed.Computed]*computed.Computed{}
+		t.rubyColumnStyles = map[*computed.Computed]bool{}
 	}
 	t.rubyColumns[ruby] = s
 	t.rubyColumnStyles[s] = true
@@ -240,7 +240,7 @@ func (t *tree) rubyColumnStyle(ruby *style.Computed) *style.Computed {
 // rubyPosition is the side of its base the annotation ann of a ruby
 // column of style st stands on: an rtc's own, else its ruby's, an rt's
 // own being none of its business, as Chrome's.
-func rubyPosition(st *style.Computed, ann *node) style.RubyPosition {
+func rubyPosition(st *computed.Computed, ann *node) computed.RubyPosition {
 	e := ann.box.Node
 	if e != nil && e.Tag() == dom.Rtc {
 		return ann.st.RubyPosition
@@ -252,21 +252,21 @@ func rubyPosition(st *style.Computed, ann *node) style.RubyPosition {
 // emAscent is how far above its baseline the em box of f stands: its
 // typographic ascender's share of the em, else its ascent's share of its
 // ascent and descent.
-func (t *tree) emAscent(f style.Font) float32 {
+func (t *tree) emAscent(f computed.Font) float32 {
 	share := t.fonts.Metrics(f).EmAscent
 
 	return f.Size * share
 }
 
 // emDescent is how far below its baseline the em box of f reaches.
-func (t *tree) emDescent(f style.Font) float32 {
+func (t *tree) emDescent(f computed.Font) float32 {
 	return f.Size - t.emAscent(f)
 }
 
 // stackedRuby reports whether items are the blocks of a ruby column of
 // style st laid out: its annotation and its base, each placed and with a
 // baseline.
-func (t *tree) stackedRuby(st *style.Computed, items []*blockItem) bool {
+func (t *tree) stackedRuby(st *computed.Computed, items []*blockItem) bool {
 	if !t.rubyColumnStyles[st] || len(items) != 2 {
 		return false
 	}
@@ -292,7 +292,7 @@ func (t *tree) stackedRuby(st *style.Computed, items []*blockItem) bool {
 // the line grows by what the annotation's em box stands past it, its
 // font's line gap left to overflow; its last baseline is its base's. Any
 // other block's is res.
-func (t *tree) stackRuby(st *style.Computed, items []*blockItem, res blockResult) blockResult {
+func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockResult) blockResult {
 	if !t.stackedRuby(st, items) {
 		return res
 	}
@@ -302,7 +302,7 @@ func (t *tree) stackRuby(st *style.Computed, items []*blockItem, res blockResult
 
 	baseline := base.final.location.y + base.baseline
 	annBaseline := baseline - t.emAscent(st.Font) - t.emDescent(f)
-	if rubyPosition(st, ann.node) == style.RubyUnder {
+	if rubyPosition(st, ann.node) == computed.RubyUnder {
 		annBaseline = baseline + t.emDescent(st.Font) + t.emAscent(f)
 	}
 	annTop := annBaseline - t.emAscent(f)
@@ -335,10 +335,10 @@ func annotate(n *node) {
 // annotationStyle is st as an annotation is laid out in: its lines
 // centred over its base and as tall as its font, whatever its
 // line-height, as Chrome's.
-func annotationStyle(st *style.Computed) *style.Computed {
+func annotationStyle(st *computed.Computed) *computed.Computed {
 	c := st.Clone()
-	c.TextAlign = style.Center
-	c.LineHeight = style.LineHeight{Normal: true}
+	c.TextAlign = computed.Center
+	c.LineHeight = computed.LineHeight{Normal: true}
 
 	return c
 }
