@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestACalcSizeInterpolatedPastItsEndsKeepsANegativeScale(t *testing.T) {
-	double := style.Length{Kind: style.Auto, Sized: true, Scale: 2}
+	double := computed.Length{Kind: computed.Auto, Sized: true, Scale: 2}
 
-	got, ok := lerpSizes(style.Px(100), double, -0.25, false)
+	got, ok := lerpSizes(computed.Px(100), double, -0.25, false)
 
 	assert.True(t, ok)
-	assert.Equal(t, style.Length{Kind: style.Auto, Sized: true, Scale: -0.5, Px: 125}, got,
+	assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: -0.5, Px: 125}, got,
 		"125px less half the size: 75px for a size of 100px, as Chrome")
 }

@@ -2,7 +2,7 @@ package layout
 
 import (
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // flowAmong has the lines of n take the room the floats of ctx leave them, at the width
@@ -122,7 +122,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		basis = none
 	}
 	clamp := textClamp(n, in.clamp)
-	if clamp.lines == style.ClampByHeight {
+	if clamp.lines == computed.ClampByHeight {
 		clamp.lines = linesHeld(or(nodeSize.h, maxSize.h), func(lines int) (float32, int) {
 			s, _, _, all := t.measureContent(n, size{known.w, none}, avail, basis, lines)
 			return s.h + inset.vertical(), all
@@ -225,7 +225,7 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 			out.oof = append(out.oof, translateCandidates(k.pendingOOF, k.unrounded.location)...)
 			continue
 		}
-		if k.st.Display == style.DisplayNone {
+		if k.st.Display == computed.DisplayNone {
 			k.unrounded = placed{order: uint32(i)}
 			t.performChildLayout(k, noSize, noSize, maxContentSpaces, inherentSize)
 			continue
@@ -240,7 +240,7 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 		}
 		if o := n.inline.oofOf(k); o != nil {
 			c.x, c.y = startOf(staticFromStart(o.static.x), n.st), staticFromStart(o.static.y)
-			if o.positioned && k.st.Position == style.Absolute {
+			if o.positioned && k.st.Position == computed.Absolute {
 				c.area = &oofArea{size: o.areaSize, offset: o.areaAt}
 			}
 		}
@@ -268,10 +268,10 @@ func reachLeft(n *node, reach rect, port, measured float32, padding rect, scroll
 // setFromRight reports a box whose lines start at its right: a right-to-left one, or one of
 // unicode-bidi: plaintext whose paragraph its text makes right-to-left.
 func (n *node) setFromRight() bool {
-	if n.st.Dir == style.RTL {
+	if n.st.Dir == computed.RTL {
 		return true
 	}
-	plaintext := n.st.Bidi == style.BidiPlaintext && n.inline != nil
+	plaintext := n.st.Bidi == computed.BidiPlaintext && n.inline != nil
 	return plaintext && n.inline.base%2 == 1
 }
 

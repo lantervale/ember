@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fx"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func graphs(byID map[string]*fx.Graph) Option {
@@ -22,7 +22,7 @@ func TestAFilterElementRunsPrimitiveByPrimitiveOnTheElementsPicture(t *testing.T
 		{Kind: fx.Composite, In: []fx.Input{fx.SourceGraphic, 0}, Region: region, Operator: fx.Xor},
 	}}
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(style.Filter{Kind: style.FilterURL,
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.FilterURL,
 		Ref: "g"})))), graphs(map[string]*fx.Graph{"g": g}), Scale(2))
 	steps := r.steps()
 	assert.Equal(t, "begin, rect, end 10, begin, show(), end 0, begin, push 0, show(?), pop, end 0, begin, show(), "+
@@ -35,7 +35,7 @@ func TestAFilterElementRunsPrimitiveByPrimitiveOnTheElementsPicture(t *testing.T
 
 func TestAFilterNamingNoElementLeavesTheListOut(t *testing.T) {
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(style.Filter{Kind: style.Blur, Amount: 2},
-		style.Filter{Kind: style.FilterURL, Ref: "none"})))), graphs(nil))
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 2},
+		computed.Filter{Kind: computed.FilterURL, Ref: "none"})))), graphs(nil))
 	require.NotContains(t, r.steps(), "begin", "drawn unfiltered, as Chrome draws it")
 }

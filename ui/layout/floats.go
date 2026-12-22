@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // fitTolerance absorbs rounding where a box is checked against the room beside floats:
@@ -22,8 +22,8 @@ const (
 	floatRight
 )
 
-func sideOf(f style.Float) floatSide {
-	if f == style.FloatRight {
+func sideOf(f computed.Float) floatSide {
+	if f == computed.FloatRight {
 		return floatRight
 	}
 	return floatLeft
@@ -92,32 +92,32 @@ func floatFits(width float32, side floatSide, bfcWidth float32, floatInsets, cbI
 }
 
 // clearedThreshold is the bottom of the lowest float clearing goes below, none without one.
-func (c *floatContext) clearedThreshold(clearing style.Clear) float32 {
+func (c *floatContext) clearedThreshold(clearing computed.Clear) float32 {
 	l, r := c.clearBottoms[0], c.clearBottoms[1]
 	switch clearing {
-	case style.ClearLeft:
+	case computed.ClearLeft:
 		return l
-	case style.ClearRight:
+	case computed.ClearRight:
 		return r
-	case style.ClearBoth:
+	case computed.ClearBoth:
 		if some(l) && some(r) {
 			return fmax(l, r)
 		}
 		return or(l, r)
-	case style.ClearNone:
+	case computed.ClearNone:
 	}
 	return none
 }
 
 // clearedSegment is the segment the last float clearing goes below ended at, -1 without one.
-func (c *floatContext) clearedSegment(clearing style.Clear) int {
+func (c *floatContext) clearedSegment(clearing computed.Clear) int {
 	l, r := c.lastPlaced[0][1], c.lastPlaced[1][1]
 	switch {
-	case clearing == style.ClearLeft && l > 0:
+	case clearing == computed.ClearLeft && l > 0:
 		return l
-	case clearing == style.ClearRight && r > 0:
+	case clearing == computed.ClearRight && r > 0:
 		return r
-	case clearing == style.ClearBoth && (l > 0 || r > 0):
+	case clearing == computed.ClearBoth && (l > 0 || r > 0):
 		return max(l, r)
 	}
 	return -1
@@ -148,7 +148,7 @@ func (s segment) floatInsets() [2]float32 {
 
 // place puts a float's margin box in the context, at or below minY, and returns its
 // top-left corner.
-func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide, clearing style.Clear) point {
+func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide, clearing computed.Clear) point {
 	c.has = true
 	c.placed++
 	p := c.placeInner(box, minY, cbInsets, side, clearing)
@@ -164,20 +164,20 @@ func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side f
 
 //nolint:funlen,gocognit // Taffy's place_floated_box_inner, kept in its shape
 func (c *floatContext) placeInner(box size, minY float32, cbInsets [2]float32, side floatSide,
-	clearing style.Clear) placedFloat {
+	clearing computed.Clear) placedFloat {
 	slot := int(side)
 	minY = fmax(minY, fmax(or(c.ceiling, negInf), or(c.clearedThreshold(clearing), negInf)))
 
 	floatStart := max(c.lastPlaced[0][0], c.lastPlaced[1][0])
 	hwm := floatStart
 	switch clearing {
-	case style.ClearLeft:
+	case computed.ClearLeft:
 		hwm = max(floatStart, c.lastPlaced[0][1]+1)
-	case style.ClearRight:
+	case computed.ClearRight:
 		hwm = max(floatStart, c.lastPlaced[1][1]+1)
-	case style.ClearBoth:
+	case computed.ClearBoth:
 		hwm = max(c.lastPlaced[0][1], c.lastPlaced[1][1]) + 1
-	case style.ClearNone:
+	case computed.ClearNone:
 	}
 
 	start := c.segmentFrom(hwm, minY)
@@ -295,7 +295,7 @@ type bfcSlot struct {
 // findBFCSlot is the first band at or below minY, after the band after, for such a box
 // with those left and right margins; the caller checks its width and asks again past a
 // band too narrow.
-func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, clearing style.Clear,
+func (c *floatContext) findBFCSlot(minY float32, cbInsets, margins [2]float32, clearing computed.Clear,
 	after int) bfcSlot {
 	marginInsets := [2]float32{cbInsets[0] + margins[0], cbInsets[1] + margins[1]}
 	free := c.width - marginInsets[0] - marginInsets[1]
@@ -373,14 +373,14 @@ type floatWidths struct {
 	widest       float32
 }
 
-func (f *floatWidths) add(width float32, side floatSide, clearing style.Clear) {
+func (f *floatWidths) add(width float32, side floatSide, clearing computed.Clear) {
 	if f.avail.kind == minContent {
 		f.contribution = fmax(f.contribution, width)
 	} else {
-		if clearing == style.ClearLeft || clearing == style.ClearBoth {
+		if clearing == computed.ClearLeft || clearing == computed.ClearBoth {
 			f.sides[0], f.run[0] = 0, 0
 		}
-		if clearing == style.ClearRight || clearing == style.ClearBoth {
+		if clearing == computed.ClearRight || clearing == computed.ClearBoth {
 			f.sides[1], f.run[1] = 0, 0
 		}
 		f.sides[side] += width
@@ -504,7 +504,7 @@ func (s *floatsSeen) same(o *floatsSeen) bool {
 
 func (c *blockContext) active(minY float32) bool { return c.bfc.floats.active(minY + c.y) }
 
-func (c *blockContext) place(box size, minY float32, side floatSide, clearing style.Clear, adjoins bool) point {
+func (c *blockContext) place(box size, minY float32, side floatSide, clearing computed.Clear, adjoins bool) point {
 	if adjoins {
 		c.adjoining[side] = true
 	}
@@ -515,7 +515,7 @@ func (c *blockContext) place(box size, minY float32, side floatSide, clearing st
 	return p
 }
 
-func (c *blockContext) findBFCSlot(minY float32, margins [2]float32, clearing style.Clear, after int) bfcSlot {
+func (c *blockContext) findBFCSlot(minY float32, margins [2]float32, clearing computed.Clear, after int) bfcSlot {
 	s := c.bfc.floats.findBFCSlot(minY+c.y, c.contentInsets, margins, clearing, after)
 	s.y -= c.y
 	s.x -= c.insets[0]
@@ -524,7 +524,7 @@ func (c *blockContext) findBFCSlot(minY float32, margins [2]float32, clearing st
 
 // slotDown is slot narrowed to the room the floats leave all the way down a box h tall
 // from its top: the bands below its own that start above the box's bottom narrow it too.
-func (c *blockContext) slotDown(slot bfcSlot, h float32, margins [2]float32, clearing style.Clear) bfcSlot {
+func (c *blockContext) slotDown(slot bfcSlot, h float32, margins [2]float32, clearing computed.Clear) bfcSlot {
 	if slot.segment < 0 || !some(h) || h <= 0 {
 		return slot
 	}
@@ -548,19 +548,19 @@ func (c *blockContext) lineSlot(y, height float32) (float32, float32, float32) {
 	return x - c.insets[0], w, next - c.y
 }
 
-func (c *blockContext) clearedThreshold(clearing style.Clear) float32 {
+func (c *blockContext) clearedThreshold(clearing computed.Clear) float32 {
 	return c.bfc.floats.clearedThreshold(clearing) - c.y
 }
 
-func (c *blockContext) hasAdjoining(clearing style.Clear) bool {
+func (c *blockContext) hasAdjoining(clearing computed.Clear) bool {
 	switch clearing {
-	case style.ClearLeft:
+	case computed.ClearLeft:
 		return c.adjoining[0]
-	case style.ClearRight:
+	case computed.ClearRight:
 		return c.adjoining[1]
-	case style.ClearBoth:
+	case computed.ClearBoth:
 		return c.adjoining[0] || c.adjoining[1]
-	case style.ClearNone:
+	case computed.ClearNone:
 	}
 	return false
 }
@@ -602,7 +602,7 @@ type lineFloat struct {
 	pending  bool
 	box      size
 	side     floatSide
-	clearing style.Clear
+	clearing computed.Clear
 	placed   bool
 	at       point
 	first    bool

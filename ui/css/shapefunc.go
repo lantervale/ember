@@ -5,26 +5,26 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 //nolint:gochecknoglobals // lookup table
-var shapeOps = map[string]style.ShapeOp{
-	"move":   style.ShapeMove,
-	"line":   style.ShapeLine,
-	"hline":  style.ShapeHLine,
-	"vline":  style.ShapeVLine,
-	"curve":  style.ShapeCurve,
-	"smooth": style.ShapeSmooth,
-	"arc":    style.ShapeArc,
-	"close":  style.ShapeClose,
+var shapeOps = map[string]computed.ShapeOp{
+	"move":   computed.ShapeMove,
+	"line":   computed.ShapeLine,
+	"hline":  computed.ShapeHLine,
+	"vline":  computed.ShapeVLine,
+	"curve":  computed.ShapeCurve,
+	"smooth": computed.ShapeSmooth,
+	"arc":    computed.ShapeArc,
+	"close":  computed.ShapeClose,
 }
 
 //nolint:gochecknoglobals // lookup table
-var controlAnchors = map[string]style.ControlAnchor{
-	kwStart:  style.ControlFromStart,
-	kwEnd:    style.ControlFromEnd,
-	"origin": style.ControlFromOrigin,
+var controlAnchors = map[string]computed.ControlAnchor{
+	kwStart:  computed.ControlFromStart,
+	kwEnd:    computed.ControlFromEnd,
+	"origin": computed.ControlFromOrigin,
 }
 
 // lineEdges are the keywords an hline, then a vline, goes to.
@@ -37,7 +37,7 @@ var lineEdges = [2]map[string]float32{
 
 // shapeFunction reads shape()'s arguments into c: from a position, then
 // its commands, all split by commas.
-func (r shapeReader) shapeFunction(c *style.ClipPath, args []Component) error {
+func (r shapeReader) shapeFunction(c *computed.ClipPath, args []Component) error {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
 	if len(parts) < 2 {
 		return errors.New("shape() needs a start and a command")
@@ -69,8 +69,8 @@ func (r shapeReader) shapeFunction(c *style.ClipPath, args []Component) error {
 
 // shapeCommand reads one command of shape(): its name, to or by, where
 // it goes, then what the command takes after it.
-func (r shapeReader) shapeCommand(v []Component) (style.ShapeCommand, error) {
-	var cmd style.ShapeCommand
+func (r shapeReader) shapeCommand(v []Component) (computed.ShapeCommand, error) {
+	var cmd computed.ShapeCommand
 	if len(v) == 0 {
 		return cmd, errors.New("an empty shape command")
 	}
@@ -79,7 +79,7 @@ func (r shapeReader) shapeCommand(v []Component) (style.ShapeCommand, error) {
 		return cmd, fmt.Errorf("unknown shape command %q", v[0].String())
 	}
 	cmd.Op = op
-	if op == style.ShapeClose {
+	if op == computed.ShapeClose {
 		if len(v) != 1 {
 			return cmd, errors.New("close takes nothing")
 		}
@@ -92,13 +92,13 @@ func (r shapeReader) shapeCommand(v []Component) (style.ShapeCommand, error) {
 
 	rest := v[2:]
 	switch op {
-	case style.ShapeHLine, style.ShapeVLine:
+	case computed.ShapeHLine, computed.ShapeVLine:
 		return cmd, r.lineTarget(&cmd, rest)
-	case style.ShapeCurve, style.ShapeSmooth:
+	case computed.ShapeCurve, computed.ShapeSmooth:
 		return cmd, r.curve(&cmd, rest)
-	case style.ShapeArc:
+	case computed.ShapeArc:
 		return cmd, r.arc(&cmd, rest)
-	case style.ShapeMove, style.ShapeLine, style.ShapeClose:
+	case computed.ShapeMove, computed.ShapeLine, computed.ShapeClose:
 	}
 	point, err := r.point(rest, cmd.By)
 	cmd.To = point
@@ -107,11 +107,11 @@ func (r shapeReader) shapeCommand(v []Component) (style.ShapeCommand, error) {
 
 // point reads a position for a command to a point, or a pair of
 // lengths for one by an offset.
-func (r shapeReader) point(v []Component, by bool) ([2]style.Length, error) {
+func (r shapeReader) point(v []Component, by bool) ([2]computed.Length, error) {
 	if !by {
 		return readPlaceAt(r.x, v)
 	}
-	var pair [2]style.Length
+	var pair [2]computed.Length
 	if len(v) != 2 {
 		return pair, errors.New("an offset is two lengths")
 	}
@@ -127,17 +127,17 @@ func (r shapeReader) point(v []Component, by bool) ([2]style.Length, error) {
 
 // lineTarget reads where an hline or a vline goes: a length, or to an
 // edge of the box by its keyword.
-func (r shapeReader) lineTarget(cmd *style.ShapeCommand, v []Component) error {
+func (r shapeReader) lineTarget(cmd *computed.ShapeCommand, v []Component) error {
 	if len(v) != 1 {
 		return errors.New("a line along an axis takes one length")
 	}
 	axis := 0
-	if cmd.Op == style.ShapeVLine {
+	if cmd.Op == computed.ShapeVLine {
 		axis = 1
 	}
 	edge, isEdge := lineEdges[axis][strings.ToLower(v[0].Text)]
 	if !cmd.By && v[0].Kind == Ident && isEdge {
-		cmd.To[axis] = style.Length{Kind: style.Fixed, Percent: edge, IsPercent: true}
+		cmd.To[axis] = computed.Length{Kind: computed.Fixed, Percent: edge, IsPercent: true}
 		return nil
 	}
 	l, err := r.length(v[0], lengthPercent)
@@ -147,7 +147,7 @@ func (r shapeReader) lineTarget(cmd *style.ShapeCommand, v []Component) error {
 
 // curve reads a curve's or a smooth's end, then its control points after
 // with, split by a slash.
-func (r shapeReader) curve(cmd *style.ShapeCommand, v []Component) error {
+func (r shapeReader) curve(cmd *computed.ShapeCommand, v []Component) error {
 	end := len(v)
 	for i, c := range v {
 		if isWord(c, "with") {
@@ -162,14 +162,14 @@ func (r shapeReader) curve(cmd *style.ShapeCommand, v []Component) error {
 	cmd.To = point
 
 	if end == len(v) {
-		if cmd.Op == style.ShapeCurve {
+		if cmd.Op == computed.ShapeCurve {
 			return errors.New("a curve needs a control point")
 		}
 		return nil
 	}
 	controls := splitOn(v[end+1:], isSlash)
 	most := 2
-	if cmd.Op == style.ShapeSmooth {
+	if cmd.Op == computed.ShapeSmooth {
 		most = 1
 	}
 	if len(controls) > most {
@@ -189,11 +189,11 @@ func (r shapeReader) curve(cmd *style.ShapeCommand, v []Component) error {
 // control reads a control point: an offset from start, end or origin, or
 // a position from the box's top-left; the command's own anchor, start
 // for one by an offset and origin for one to a point, is its default.
-func (r shapeReader) control(v []Component, by bool) (style.ShapeControl, error) {
-	var control style.ShapeControl
-	ownAnchor := style.ControlFromOrigin
+func (r shapeReader) control(v []Component, by bool) (computed.ShapeControl, error) {
+	var control computed.ShapeControl
+	ownAnchor := computed.ControlFromOrigin
 	if by {
-		ownAnchor = style.ControlFromStart
+		ownAnchor = computed.ControlFromStart
 	}
 	anchor := ownAnchor
 	if n := len(v); n >= 2 && isWord(v[n-2], "from") {
@@ -210,7 +210,7 @@ func (r shapeReader) control(v []Component, by bool) (style.ShapeControl, error)
 		control.At, err = r.point(v, true)
 	} else {
 		control.At, err = readPlaceAt(r.x, v)
-		anchor = style.ControlFromOrigin
+		anchor = computed.ControlFromOrigin
 	}
 
 	if anchor != ownAnchor {
@@ -221,7 +221,7 @@ func (r shapeReader) control(v []Component, by bool) (style.ShapeControl, error)
 
 // arc reads an arc's end, then after of its radii and, in any order, its
 // direction, its size and its rotation.
-func (r shapeReader) arc(cmd *style.ShapeCommand, v []Component) error {
+func (r shapeReader) arc(cmd *computed.ShapeCommand, v []Component) error {
 	of := -1
 	for i, c := range v {
 		if isWord(c, "of") {
@@ -254,7 +254,7 @@ func (r shapeReader) arc(cmd *style.ShapeCommand, v []Component) error {
 	return r.arcFlags(cmd, rest[radii:])
 }
 
-func (r shapeReader) arcFlags(cmd *style.ShapeCommand, v []Component) error {
+func (r shapeReader) arcFlags(cmd *computed.ShapeCommand, v []Component) error {
 	turned, sized, rotated := false, false, false
 	for i := 0; i < len(v); i++ {
 		c := v[i]
@@ -279,7 +279,7 @@ func (r shapeReader) arcFlags(cmd *style.ShapeCommand, v []Component) error {
 
 // shapeFunctionArgs are shape()'s arguments as getComputedStyle writes
 // them: a fill rule other than nonzero, the start, then each command.
-func shapeFunctionArgs(c *style.ClipPath) string {
+func shapeFunctionArgs(c *computed.ClipPath) string {
 	start := "from " + pointText(c.Start)
 	if c.EvenOdd {
 		start = "evenodd " + start
@@ -291,13 +291,13 @@ func shapeFunctionArgs(c *style.ClipPath) string {
 	return strings.Join(parts, ", ")
 }
 
-func pointText(p [2]style.Length) string {
+func pointText(p [2]computed.Length) string {
 	return lengthValue(p[0]) + " " + lengthValue(p[1])
 }
 
-func shapeCommandText(cmd style.ShapeCommand) string {
+func shapeCommandText(cmd computed.ShapeCommand) string {
 	name := shapeOpName(cmd.Op)
-	if cmd.Op == style.ShapeClose {
+	if cmd.Op == computed.ShapeClose {
 		return name
 	}
 	toward := "to"
@@ -307,20 +307,20 @@ func shapeCommandText(cmd style.ShapeCommand) string {
 	head := name + " " + toward + " "
 
 	switch cmd.Op {
-	case style.ShapeHLine:
+	case computed.ShapeHLine:
 		return head + lengthValue(cmd.To[0])
-	case style.ShapeVLine:
+	case computed.ShapeVLine:
 		return head + lengthValue(cmd.To[1])
-	case style.ShapeCurve, style.ShapeSmooth:
+	case computed.ShapeCurve, computed.ShapeSmooth:
 		return head + pointText(cmd.To) + controlsText(cmd)
-	case style.ShapeArc:
+	case computed.ShapeArc:
 		return head + pointText(cmd.To) + arcText(cmd)
-	case style.ShapeMove, style.ShapeLine, style.ShapeClose:
+	case computed.ShapeMove, computed.ShapeLine, computed.ShapeClose:
 	}
 	return head + pointText(cmd.To)
 }
 
-func shapeOpName(op style.ShapeOp) string {
+func shapeOpName(op computed.ShapeOp) string {
 	for name, o := range shapeOps {
 		if o == op {
 			return name
@@ -329,7 +329,7 @@ func shapeOpName(op style.ShapeOp) string {
 	return ""
 }
 
-func controlsText(cmd style.ShapeCommand) string {
+func controlsText(cmd computed.ShapeCommand) string {
 	if cmd.Controls == 0 {
 		return ""
 	}
@@ -337,7 +337,7 @@ func controlsText(cmd style.ShapeCommand) string {
 	for i := range controls {
 		control := cmd.Control[i]
 		text := pointText(control.At)
-		if control.From != style.ControlDefault {
+		if control.From != computed.ControlDefault {
 			text += " from " + controlAnchorName(control.From)
 		}
 		controls[i] = text
@@ -345,7 +345,7 @@ func controlsText(cmd style.ShapeCommand) string {
 	return " with " + strings.Join(controls, " / ")
 }
 
-func controlAnchorName(anchor style.ControlAnchor) string {
+func controlAnchorName(anchor computed.ControlAnchor) string {
 	for name, a := range controlAnchors {
 		if a == anchor {
 			return name
@@ -356,7 +356,7 @@ func controlAnchorName(anchor style.ControlAnchor) string {
 
 // arcText is an arc's radii, one when they are alike, then cw, large and
 // its rotation where they are not the default.
-func arcText(cmd style.ShapeCommand) string {
+func arcText(cmd computed.ShapeCommand) string {
 	text := " of " + lengthValue(cmd.Radius[0])
 	if cmd.Radius[1] != cmd.Radius[0] {
 		text += " " + lengthValue(cmd.Radius[1])
@@ -375,13 +375,13 @@ func arcText(cmd style.ShapeCommand) string {
 
 // lerpShapeFunction moves two shape()s of the same commands value by
 // value, an arc's direction and size by arcFlag; any other two flip.
-func lerpShapeFunction(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
+func lerpShapeFunction(a, b computed.ClipPath, t float32) (computed.ClipPath, bool) {
 	if a.Box != b.Box || a.EvenOdd != b.EvenOdd || len(a.Commands) != len(b.Commands) {
 		return a, false
 	}
 	out := b
 	out.Start = lerpPair(a.Start, b.Start, t)
-	out.Commands = make([]style.ShapeCommand, len(b.Commands))
+	out.Commands = make([]computed.ShapeCommand, len(b.Commands))
 	for i := range b.Commands {
 		cmd, ok := lerpShapeCommand(a.Commands[i], b.Commands[i], t)
 		if !ok {
@@ -392,7 +392,7 @@ func lerpShapeFunction(a, b style.ClipPath, t float32) (style.ClipPath, bool) {
 	return out, true
 }
 
-func lerpShapeCommand(a, b style.ShapeCommand, t float32) (style.ShapeCommand, bool) {
+func lerpShapeCommand(a, b computed.ShapeCommand, t float32) (computed.ShapeCommand, bool) {
 	if a.Op != b.Op || a.By != b.By || a.Controls != b.Controls {
 		return a, false
 	}
@@ -427,8 +427,8 @@ func arcFlag(a, b bool, t float32) bool {
 	return a || b
 }
 
-func lerpPair(a, b [2]style.Length, t float32) [2]style.Length {
-	var out [2]style.Length
+func lerpPair(a, b [2]computed.Length, t float32) [2]computed.Length {
+	var out [2]computed.Length
 	for i := range out {
 		out[i], _ = lerpLength(a[i], b[i], t, false)
 	}

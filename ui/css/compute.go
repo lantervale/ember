@@ -10,8 +10,8 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 //nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
@@ -32,26 +32,26 @@ var (
 // outline-width is medium whatever outline-style says, as in Chrome,
 // corners are 0, the transform and object origins are percentages, and
 // the gap rules' insets 0px.
-func initialStyle() *style.Computed {
-	c := style.Initial()
-	c.Border = style.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}
+func initialStyle() *computed.Computed {
+	c := computed.Initial()
+	c.Border = computed.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}
 	c.BorderWidth = c.Border
 	c.OutlineWidth = 3
 	c.ColumnRuleWidth = 3
 	c.RowRuleWidth = 3
 	c.OwnGrid().Lanes.Normal = true
 	c.OwnGrid().FitTolerance.Normal = true
-	zero := style.Size[style.Length]{Width: style.Px(0), Height: style.Px(0)}
-	c.Radius = style.Corners[style.Size[style.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
+	zero := computed.Size[computed.Length]{Width: computed.Px(0), Height: computed.Px(0)}
+	c.Radius = computed.Corners[computed.Size[computed.Length]]{TopLeft: zero, TopRight: zero, BottomRight: zero,
 		BottomLeft: zero}
-	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
-	c.TransformOrigin = style.Size[style.Length]{Width: half, Height: half}
+	half := computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true}
+	c.TransformOrigin = computed.Size[computed.Length]{Width: half, Height: half}
 	c.PerspectiveOrigin = c.TransformOrigin
 	c.AccentAuto, c.CaretAuto = true, true
-	c.ObjectPosition = style.BackgroundPosition{X: half, Y: half}
-	c.CornerShapes = style.Corners[float32]{TopLeft: 1, TopRight: 1, BottomRight: 1, BottomLeft: 1}
-	noInset := style.RuleInset{Length: style.Px(0)}
-	insets := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
+	c.ObjectPosition = computed.BackgroundPosition{X: half, Y: half}
+	c.CornerShapes = computed.Corners[float32]{TopLeft: 1, TopRight: 1, BottomRight: 1, BottomLeft: 1}
+	noInset := computed.RuleInset{Length: computed.Px(0)}
+	insets := computed.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
 	c.RowRuleInsets = insets
 	c.OwnRare().BorderImage.Text = kwNone
@@ -164,15 +164,15 @@ type restyler struct {
 	computed *int
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
-	la, lb *style.Computed
+	la, lb *computed.Computed
 	// spare is a style worked out and dropped, equal to the one its
 	// element kept, which nothing holds: the next one worked out is
 	// written over it (blank).
-	spare *style.Computed
+	spare *computed.Computed
 	// ps is where the style of a pseudo-element that colours its
 	// element's box (::placeholder, ::selection, ::backdrop) is worked
 	// out, read, then dropped.
-	ps *style.Computed
+	ps *computed.Computed
 	// ctxs are the contexts compute works elements out in, kept from one
 	// element to the next, the first depth of them in use.
 	ctxs  []*ctx
@@ -180,7 +180,7 @@ type restyler struct {
 	warns []Warning
 	// changed, when set, is told of every element whose style changed
 	// from an earlier one, and sets its Shown.
-	changed func(n *dom.Node, old, next *style.Computed)
+	changed func(n *dom.Node, old, next *computed.Computed)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -189,11 +189,11 @@ type restyler struct {
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
-	transit  func(n *dom.Node, next *style.Computed) []override
+	transit  func(n *dom.Node, next *computed.Computed) []override
 	transits func(n *dom.Node) bool
 	// afterChange, when set, is the style an element's transitions on Style run
 	// to, nil while none runs: what its children's transitions read.
-	afterChange func(n *dom.Node) *style.Computed
+	afterChange func(n *dom.Node) *computed.Computed
 	// overlay has scrolling boxes keep no gutter for their bars
 	// (Transitions.OverlayScrollbars).
 	overlay bool
@@ -326,7 +326,7 @@ func countsOn(key string) bool {
 // no selector reads there restyles n alone). Children added or removed
 // restyle the children only. A state that moved restyles, of the elements
 // under n, those the selectors reading it on n can match (reach).
-func (r *restyler) visit(n *dom.Node, parent *style.Computed, rem float32, force, deep bool) bool {
+func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
 	data := dom.Data(n)
 	if n.IsText() {
 		data.Style = parent
@@ -414,7 +414,7 @@ func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
 // a state.
-func (r *restyler) children(n *dom.Node, parent *style.Computed, rem float32, force, deep bool, deepFrom int) bool {
+func (r *restyler) children(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool, deepFrom int) bool {
 	if a := r.m.anc; a != nil {
 		a.push(n)
 		defer a.pop()
@@ -441,10 +441,10 @@ func (r *restyler) children(n *dom.Node, parent *style.Computed, rem float32, fo
 
 // restyle computes n's style again, and reports whether what its
 // children inherit changed.
-func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Computed, rem float32) bool {
+func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32) bool {
 	s := r.compute(n, parent, rem)
 	*r.computed++
-	if s.ContainerType != style.ContainerNormal || s.ContainerScrollState {
+	if s.ContainerType != computed.ContainerNormal || s.ContainerScrollState {
 		r.env.contain(n)
 	}
 	old := data.Style
@@ -479,7 +479,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *style.Comput
 // values grow a scroller's overflow, and their animations repaint. So is
 // image-orientation: none swaps a turned picture's sides, and
 // object-view-box is a picture's natural size.
-func (r *restyler) layoutChanged(a, b *style.Computed) bool {
+func (r *restyler) layoutChanged(a, b *computed.Computed) bool {
 	return !a.LayoutEqual(b)
 }
 
@@ -487,7 +487,7 @@ func (r *restyler) layoutChanged(a, b *style.Computed) bool {
 // children take from it: its inherited properties and custom properties,
 // the longhands some declaration inherits explicitly, or anything at all
 // where a shorthand does.
-func (r *restyler) inheritedChanged(a, b *style.Computed) bool {
+func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
 	if explicitInherit(r.sheets) {
 		return true
 	}
@@ -504,13 +504,13 @@ func (r *restyler) inheritedChanged(a, b *style.Computed) bool {
 // explicitlyInheritedChanged reports whether a and b differ in a longhand
 // that isn't inherited and that some sheet sets to inherit, which a
 // child reads off its parent as if it were.
-func (r *restyler) explicitlyInheritedChanged(a, b *style.Computed) bool {
+func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 	started := false
 	for _, s := range r.sheets {
 		for _, name := range s.indexed().inherited {
 			if !started {
-				style.Reset(&r.la)
-				style.Reset(&r.lb)
+				computed.Reset(&r.la)
+				computed.Reset(&r.lb)
 				started = true
 			}
 			p := props[name]
@@ -529,7 +529,7 @@ func explicitInherit(sheets []*Sheet) bool {
 
 // ctx is one element's computation.
 type ctx struct {
-	c, parent *style.Computed
+	c, parent *computed.Computed
 	em, rem   float32
 	// randomProp is the property whose declaration is being
 	// substituted, and earlyAt how many random()s its typed attr()s
@@ -583,13 +583,13 @@ type ctx struct {
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
 	over     []override
-	transit  func(n *dom.Node, next *style.Computed) []override
+	transit  func(n *dom.Node, next *computed.Computed) []override
 	moving   *dom.Node
 	transits bool
 	// afterParent is the style the parent's transitions run to, while
 	// some run on what its children inherit: their own transitions start
 	// from the style worked out under it.
-	afterParent *style.Computed
+	afterParent *computed.Computed
 	// base is where the sheet the declaration being applied came from is.
 	base     *origin
 	expanded map[*Declaration]map[string][]Component
@@ -611,7 +611,7 @@ type ctx struct {
 	// before the longhands, to apply them again with what the
 	// transitions give (one for each depth, kept from one element to the
 	// next by takeCtx).
-	kept *style.Computed
+	kept *computed.Computed
 	// varsCache shares the custom property maps (varscache.go); varsKey
 	// is the element's key in it once varsKeyed.
 	varsCache *varsCache
@@ -704,7 +704,7 @@ var currentColor = []Component{word(kwCurrentColor)}
 // setLanguage gives c the element's language: its lang attribute, the
 // Document's on the root, else the parent's, which its text group holds
 // already.
-func setLanguage(c *style.Computed, n *dom.Node, parent *style.Computed, root bool) {
+func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, root bool) {
 	lang := parent.Font.Lang
 	if v, ok := n.Attr("lang"); ok {
 		lang = v
@@ -722,18 +722,18 @@ func setLanguage(c *style.Computed, n *dom.Node, parent *style.Computed, root bo
 // parent's, shared until a write to it (decision 0285); the spare style
 // when there is one: a whole restyle mostly works out styles equal to
 // those kept, so it allocates few.
-func (r *restyler) blank(parent *style.Computed) *style.Computed {
+func (r *restyler) blank(parent *computed.Computed) *computed.Computed {
 	c := r.take()
 	c.Start(initial, parent)
 	return c
 }
 
 // take is the spare style, or a new one, to be written over whole.
-func (r *restyler) take() *style.Computed {
+func (r *restyler) take() *computed.Computed {
 	c := r.spare
 	r.spare = nil
 	if c == nil {
-		c = style.Bare()
+		c = computed.Bare()
 	}
 	return c
 }
@@ -754,7 +754,7 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 
 func (r *restyler) dropCtx() { r.depth-- }
 
-func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *style.Computed {
+func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
 	r.m.hints = r.hintsOf(n)
 	r.inCache, r.stored = false, nil
@@ -790,7 +790,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 	byNode(c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
 	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
-		r.ps = style.Ensure(r.ps)
+		r.ps = computed.Ensure(r.ps)
 		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder", r.ps); ok {
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true
 		}
@@ -808,7 +808,7 @@ func (r *restyler) compute(n *dom.Node, parent *style.Computed, rem float32) *st
 
 // inheritSelection has c's ::selection inherit from the parent's,
 // property by property, as Chrome's highlight pseudo-elements do.
-func inheritSelection(c, parent *style.Computed) {
+func inheritSelection(c, parent *computed.Computed) {
 	c.SelectionColor, c.HasSelection = parent.SelectionColor, parent.HasSelection
 	c.SelectionText, c.HasSelectionText = parent.SelectionText, parent.HasSelectionText
 	c.SelectionShadows, c.HasSelectionShadows = parent.SelectionShadows, parent.HasSelectionShadows
@@ -888,8 +888,8 @@ func (c *inlineCache) keep(src string, decls []Declaration, warns []Warning) {
 }
 
 // counting notes that the element of style c counts, when it does.
-func (r *restyler) counting(c *style.Computed) {
-	if c.ListItem && (c.ListStyle == style.ListCounter || c.ListStyle == style.ListString) ||
+func (r *restyler) counting(c *computed.Computed) {
+	if c.ListItem && (c.ListStyle == computed.ListCounter || c.ListStyle == computed.ListString) ||
 		len(c.CounterReset)+len(c.CounterIncrement)+len(c.CounterSet) > 0 {
 		r.counts = true
 	}
@@ -897,8 +897,8 @@ func (r *restyler) counting(c *style.Computed) {
 
 // appearance is the appearance casc gives x's element, read before the
 // rest: the rules of a control's own look hold only while it isn't none.
-func (x *ctx) appearance(casc cascaded) style.Appearance {
-	c := style.Starting(initial, x.parent)
+func (x *ctx) appearance(casc cascaded) computed.Appearance {
+	c := computed.Starting(initial, x.parent)
 	y := *x
 	y.c = c
 	y.customs(casc)
@@ -910,8 +910,8 @@ func (x *ctx) appearance(casc cascaded) style.Appearance {
 // baseSelect is casc, or for a select of appearance base-select the
 // cascade again with the rules of :-ember-base-select taken in.
 func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []Declaration,
-	parent *style.Computed) cascaded {
-	if n.Tag() != dom.Select || x.appearance(casc) != style.AppearanceBaseSelect {
+	parent *computed.Computed) cascaded {
+	if n.Tag() != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
 		return casc
 	}
 
@@ -954,7 +954,7 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 
 // selection gives x's style what n's own ::selection declares.
 func (r *restyler) selection(x *ctx, n *dom.Node) {
-	r.ps = style.Ensure(r.ps)
+	r.ps = computed.Ensure(r.ps)
 	sel, ok := x.pseudo(r.pm, n, r.sheets, "selection", r.ps)
 	if !ok {
 		return
@@ -996,7 +996,7 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		x.finish(root)
 		return
 	}
-	x.kept = style.Ensure(x.kept)
+	x.kept = computed.Ensure(x.kept)
 	x.kept.Assign(x.c)
 	start, c := *x, x.kept
 	x.longhands(casc, root, x.over)
@@ -1158,7 +1158,7 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 			x.c.OwnText()
 			x.c.Dark = dark
 		}
-		if x.c.ColorScheme&(style.SchemeLight|style.SchemeDark) == style.SchemeLight|style.SchemeDark {
+		if x.c.ColorScheme&(computed.SchemeLight|computed.SchemeDark) == computed.SchemeLight|computed.SchemeDark {
 			x.env.prefersRead = true
 		}
 	}
@@ -1185,9 +1185,9 @@ var currentRest = func() []int {
 // with none.
 //
 //nolint:gochecknoglobals // derived from the properties
-var inheritedCurrent = func() style.CurrentColorFields {
-	src, dst := style.Blank(), style.Blank()
-	src.CurrentColor = ^style.CurrentColorFields(0)
+var inheritedCurrent = func() computed.CurrentColorFields {
+	src, dst := computed.Blank(), computed.Blank()
+	src.CurrentColor = ^computed.CurrentColorFields(0)
 	for i := range longhands {
 		if l := &longhands[i]; l.inherited {
 			l.prop.inherit(dst, src)
@@ -1218,17 +1218,17 @@ func (r *restyler) may(n *dom.Node, name string) bool {
 // pseudo-element takes set by its rules, inheriting from the element;
 // false when no rule sets any. into, when set, is where it is written,
 // in place of a new style.
-func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string, into *style.Computed) (*style.Computed,
+func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string, into *computed.Computed) (*computed.Computed,
 	bool) {
 	casc := m.cascadeFor(m.matchedFor(n, sheets, nil, name), name, x.c)
 	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil, false
 	}
-	into = style.Ensure(into)
+	into = computed.Ensure(into)
 	into.Assign(x.c)
 	ps := into
-	ps.Opacity, ps.Content, ps.Background = 1, style.Content{}, color.Color{}
-	ps.TextDecoration, ps.CurrentColor = style.TextDecoration{}, ps.CurrentColor|style.DecorationCurrent
+	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
+	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent
 	ps.ColorInherited = true
 	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
 	px.customs(casc)
@@ -1718,26 +1718,26 @@ func rootBody(n *dom.Node) bool {
 // content overflows; a body's is the root's then.
 func (x *ctx) propagateOverflow(root bool) {
 	c := x.c
-	own := c.Overflow != style.Size[style.Overflow]{}
+	own := c.Overflow != computed.Size[computed.Overflow]{}
 	if !root && (!own || x.parent.OverflowPropagated) {
 		return
 	}
-	of := func(o style.Overflow) style.Overflow {
+	of := func(o computed.Overflow) computed.Overflow {
 		switch o {
-		case style.Visible:
-			return style.OverflowAuto
-		case style.Clip:
-			return style.Hidden
-		case style.Hidden, style.Scroll, style.OverflowAuto:
+		case computed.Visible:
+			return computed.OverflowAuto
+		case computed.Clip:
+			return computed.Hidden
+		case computed.Hidden, computed.Scroll, computed.OverflowAuto:
 		}
 		return o
 	}
 	v := initial.Clone()
-	v.Display, v.Font = style.Block, c.Font
-	v.Overflow = style.Size[style.Overflow]{Width: of(c.Overflow.Width), Height: of(c.Overflow.Height)}
+	v.Display, v.Font = computed.Block, c.Font
+	v.Overflow = computed.Size[computed.Overflow]{Width: of(c.Overflow.Width), Height: of(c.Overflow.Height)}
 	v.ScrollbarNone, v.ScrollbarThin = c.ScrollbarNone, c.ScrollbarThin
 	v.ScrollbarColored, v.ScrollbarThumb, v.ScrollbarTrack = c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack
-	if bars := v.Overflow.Width != style.Hidden || v.Overflow.Height != style.Hidden; bars && !v.ScrollbarNone {
+	if bars := v.Overflow.Width != computed.Hidden || v.Overflow.Height != computed.Hidden; bars && !v.ScrollbarNone {
 		if v.ScrollbarOverlay = x.overlay || v.ScrollbarColored || v.ScrollbarThin; !v.ScrollbarOverlay {
 			v.ScrollbarWidth, v.ScrollbarHeight = barGutter, barGutter
 		}
@@ -1745,16 +1745,16 @@ func (x *ctx) propagateOverflow(root bool) {
 	c.Viewport = v
 	if own {
 		c.OverflowPropagated = true
-		c.Overflow = style.Size[style.Overflow]{}
+		c.Overflow = computed.Size[computed.Overflow]{}
 		c.ScrollbarWidth, c.ScrollbarHeight, c.ScrollbarOverlay = 0, 0, false
 	}
 }
 
 // usedBorders gives c the border widths layout uses: the computed ones,
 // 0 on a side whose border-style is none.
-func usedBorders(c *style.Computed) {
+func usedBorders(c *computed.Computed) {
 	c.Border = c.BorderWidth
-	none := func(s style.BorderStyle) bool { return s == style.BorderNone }
+	none := func(s computed.BorderStyle) bool { return s == computed.BorderNone }
 	if none(c.BorderStyle.Top) {
 		c.Border.Top = 0
 	}
@@ -1775,24 +1775,24 @@ func (x *ctx) finish(root bool) {
 	x.snapWidths()
 	usedBorders(c)
 	ox, oy := c.Overflow.Width, c.Overflow.Height
-	scrolls := func(o style.Overflow) bool {
-		return o == style.Hidden || o == style.Scroll || o == style.OverflowAuto
+	scrolls := func(o computed.Overflow) bool {
+		return o == computed.Hidden || o == computed.Scroll || o == computed.OverflowAuto
 	}
-	fix := func(o style.Overflow) style.Overflow {
-		if o == style.Visible {
-			return style.OverflowAuto
+	fix := func(o computed.Overflow) computed.Overflow {
+		if o == computed.Visible {
+			return computed.OverflowAuto
 		}
 		return o
 	}
-	if (c.Overflow.Width == style.Scroll || c.Overflow.Width == style.OverflowAuto ||
-		c.Overflow.Height == style.Scroll || c.Overflow.Height == style.OverflowAuto ||
+	if (c.Overflow.Width == computed.Scroll || c.Overflow.Width == computed.OverflowAuto ||
+		c.Overflow.Height == computed.Scroll || c.Overflow.Height == computed.OverflowAuto ||
 		c.GutterStable && scrolls(oy)) && !c.ScrollbarNone {
 		if c.ScrollbarOverlay = x.overlay || c.ScrollbarColored || c.ScrollbarThin; !c.ScrollbarOverlay {
 			c.ScrollbarWidth, c.ScrollbarHeight = barGutter, barGutter
 		}
 	}
 	if !scrolls(ox) && !scrolls(oy) {
-		c.Resize = style.ResizeNone
+		c.Resize = computed.ResizeNone
 	}
 	c.Resize = c.Resize.Physical(c.Mode)
 	if scrolls(ox) && !scrolls(oy) {
@@ -1824,7 +1824,7 @@ func (x *ctx) finishText() {
 	decorations := x.decorations()
 	strictness := x.strictness()
 	if c.SharesText() {
-		if style.SameDecorations(decorations, c.Decorations) && strictness == c.Strictness {
+		if computed.SameDecorations(decorations, c.Decorations) && strictness == c.Strictness {
 			return
 		}
 		c.OwnText()
@@ -1852,10 +1852,10 @@ func (x *ctx) snapWidths() {
 		*w = x.env.snap(*w, true)
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)
-	if c.ColumnRuleStyle != style.BorderNone {
+	if c.ColumnRuleStyle != computed.BorderNone {
 		c.ColumnRuleWidth = x.env.snap(c.ColumnRuleWidth, true)
 	}
-	if c.RowRuleStyle != style.BorderNone {
+	if c.RowRuleStyle != computed.BorderNone {
 		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
 	}
 	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
@@ -1869,30 +1869,30 @@ func (x *ctx) display(root bool) {
 	c := x.c
 	x.webkitBox()
 	switch x.parent.Display {
-	case style.FlexDisplay, style.InlineFlex, style.GridDisplay, style.InlineGrid:
+	case computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid:
 		// A -webkit-box's inline-level children stay inline, its lines wrapped in one item.
 		if !root && !x.parent.WebkitBox {
-			c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
-			c.Float = style.FloatNone
+			c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
+			c.Float = computed.FloatNone
 		}
-	case style.Inline, style.Block, style.InlineBlock, style.DisplayNone, style.Contents:
+	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
 		// not a flex or grid container
 	}
 	if x.node != nil && !x.self && x.node.Tag() == dom.Legend {
-		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
+		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
 	}
-	if !root && inlinifies(x.parent) && c.Ruby == style.NoRubyPart {
+	if !root && inlinifies(x.parent) && c.Ruby == computed.NoRubyPart {
 		c.Display = inlinified(c.Display)
 	}
-	outside := c.Position == style.Absolute || c.Position == style.FixedPosition
+	outside := c.Position == computed.Absolute || c.Position == computed.FixedPosition
 	c.StaticInline = !root && outside && blockified(c.Display) != c.Display
 	if root || outside {
-		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
-		c.Float = style.FloatNone
+		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
+		c.Float = computed.FloatNone
 		c.Ruby = outOfRuby(c.Ruby)
 	}
-	if c.Float != style.FloatNone {
-		c.Display, c.TablePart = blockified(c.Display), style.NoTablePart
+	if c.Float != computed.FloatNone {
+		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
 		c.Ruby = outOfRuby(c.Ruby)
 	}
 }
@@ -1906,22 +1906,22 @@ func (x *ctx) webkitBox() {
 	switch {
 	case !c.WebkitBox:
 	case c.BoxVertical && (c.WebkitLineClamp > 0 || c.ClampLegacy):
-		if c.Display == style.InlineFlex {
-			c.Display = style.InlineBlock
+		if c.Display == computed.InlineFlex {
+			c.Display = computed.InlineBlock
 		} else {
-			c.Display = style.Block
+			c.Display = computed.Block
 		}
 		c.FlowRoot = true
 	default:
 		f := c.OwnFlex()
-		f.Direction = style.Row
+		f.Direction = computed.Row
 		if c.BoxVertical {
-			f.Direction = style.Column
+			f.Direction = computed.Column
 		}
 		if c.BoxReverse {
 			f.Direction++
 		}
-		f.Wrap = style.NoWrap
+		f.Wrap = computed.NoWrap
 		f.JustifyContent, f.AlignItems = c.BoxPack, c.BoxAlign
 	}
 }
@@ -1936,48 +1936,48 @@ func clampOf(_ *ctx, v []Component) int {
 
 // outOfRuby is the ruby part of a box that floats or leaves the flow: a
 // ruby stays one, laid out as a block, its parts none, as Chrome's.
-func outOfRuby(part style.RubyPart) style.RubyPart {
-	if part == style.RubyRoot {
+func outOfRuby(part computed.RubyPart) computed.RubyPart {
+	if part == computed.RubyRoot {
 		return part
 	}
 
-	return style.NoRubyPart
+	return computed.NoRubyPart
 }
 
 // inlinifies reports a box of style parent whose children are laid out
 // inline-level, as CSS Ruby inlinifies them: a ruby and its annotations.
-func inlinifies(parent *style.Computed) bool {
+func inlinifies(parent *computed.Computed) bool {
 	part := parent.Ruby
 
-	return part == style.RubyRoot || part == style.RubyText
+	return part == computed.RubyRoot || part == computed.RubyText
 }
 
 // inlinified is d made inline-level: a block an inline-block, a flex or
 // grid container an inline one.
-func inlinified(d style.Display) style.Display {
+func inlinified(d computed.Display) computed.Display {
 	switch d {
-	case style.Block:
-		return style.InlineBlock
-	case style.FlexDisplay:
-		return style.InlineFlex
-	case style.GridDisplay:
-		return style.InlineGrid
-	case style.Inline, style.InlineBlock, style.InlineFlex, style.InlineGrid, style.DisplayNone, style.Contents:
+	case computed.Block:
+		return computed.InlineBlock
+	case computed.FlexDisplay:
+		return computed.InlineFlex
+	case computed.GridDisplay:
+		return computed.InlineGrid
+	case computed.Inline, computed.InlineBlock, computed.InlineFlex, computed.InlineGrid, computed.DisplayNone, computed.Contents:
 		// already inline-level, or no box
 	}
 
 	return d
 }
 
-func blockified(d style.Display) style.Display {
+func blockified(d computed.Display) computed.Display {
 	switch d {
-	case style.Inline, style.InlineBlock:
-		return style.Block
-	case style.InlineFlex:
-		return style.FlexDisplay
-	case style.InlineGrid:
-		return style.GridDisplay
-	case style.Block, style.FlexDisplay, style.GridDisplay, style.DisplayNone, style.Contents:
+	case computed.Inline, computed.InlineBlock:
+		return computed.Block
+	case computed.InlineFlex:
+		return computed.FlexDisplay
+	case computed.InlineGrid:
+		return computed.GridDisplay
+	case computed.Block, computed.FlexDisplay, computed.GridDisplay, computed.DisplayNone, computed.Contents:
 		// already block-level, or no box
 	}
 	return d
@@ -2011,24 +2011,24 @@ func (x *ctx) animations() {
 	if x.composite != nil {
 		composites = splitOn(x.composite, func(c Component) bool { return c.Kind == Comma })
 	}
-	var out []style.Animation
+	var out []computed.Animation
 	for i, n := range lists[7] {
 		if isWord(n[0], kwNone) {
 			continue
 		}
-		a := style.Animation{Name: n[0].Text, Easing: at(1, i).String(), Iterations: float32(math.Inf(1))}
+		a := computed.Animation{Name: n[0].Text, Easing: at(1, i).String(), Iterations: float32(math.Inf(1))}
 		dur, _ := duration(at(0, i))
 		delay, _ := duration(at(2, i))
 		a.Duration, a.Delay = float32(max(dur, 0)), float32(delay)
 		if c := at(3, i); c.Kind == Number {
 			a.Iterations = float32(c.Num)
 		}
-		for d := style.AnimateNormal; d <= style.AnimateAlternateReverse; d++ {
+		for d := computed.AnimateNormal; d <= computed.AnimateAlternateReverse; d++ {
 			if isWord(at(4, i), animationDirections[d]) {
 				a.Direction = d
 			}
 		}
-		for f := style.FillNone; f <= style.FillBoth; f++ {
+		for f := computed.FillNone; f <= computed.FillBoth; f++ {
 			if isWord(at(5, i), animationFills[f]) {
 				a.Fill = f
 			}
@@ -2043,19 +2043,19 @@ func (x *ctx) animations() {
 }
 
 // compositeOf reads an animation-composition keyword.
-func compositeOf(c Component) style.Composite {
+func compositeOf(c Component) computed.Composite {
 	switch {
 	case isWord(c, "add"):
-		return style.ComposeAdd
+		return computed.ComposeAdd
 	case isWord(c, "accumulate"):
-		return style.ComposeAccumulate
+		return computed.ComposeAccumulate
 	}
-	return style.ComposeReplace
+	return computed.ComposeReplace
 }
 
 // transitionList is the transition list from the transition longhands'
 // values, unset ones initial.
-func transitionList(trans [5][]Component) []style.Transition {
+func transitionList(trans [5][]Component) []computed.Transition {
 	lists := make([][][]Component, len(trans))
 	for i, v := range trans {
 		if v == nil {
@@ -2067,9 +2067,9 @@ func transitionList(trans [5][]Component) []style.Transition {
 	if len(props) == 1 && len(props[0]) == 1 && isWord(props[0][0], kwNone) {
 		return nil
 	}
-	var out []style.Transition
+	var out []computed.Transition
 	for i, p := range props {
-		t := style.Transition{Property: p[0].Text}
+		t := computed.Transition{Property: p[0].Text}
 		if !strings.HasPrefix(t.Property, "--") {
 			t.Property = strings.ToLower(t.Property)
 		}
@@ -2088,7 +2088,7 @@ func transitionList(trans [5][]Component) []style.Transition {
 // none, worked out once and shared.
 //
 //nolint:gochecknoglobals // worked out once
-var initialTransitions = sync.OnceValue(func() []style.Transition {
+var initialTransitions = sync.OnceValue(func() []computed.Transition {
 	return transitionList([5][]Component{})
 })
 
@@ -2096,7 +2096,7 @@ var initialTransitions = sync.OnceValue(func() []style.Transition {
 // and animated.
 type prop struct {
 	set     func(x *ctx, v []Component)
-	inherit func(dst, src *style.Computed)
+	inherit func(dst, src *computed.Computed)
 	anim    anim
 }
 
@@ -2106,15 +2106,15 @@ func (p prop) painted() prop {
 	return p
 }
 
-func field[T any](get func(*style.Computed) *T, set func(x *ctx, v []Component) T, how interp[T]) prop {
+func field[T any](get func(*computed.Computed) *T, set func(x *ctx, v []Component) T, how interp[T]) prop {
 	return prop{
 		set:     func(x *ctx, v []Component) { *get(x.c) = set(x, v) },
-		inherit: func(dst, src *style.Computed) { *get(dst) = *get(src) },
+		inherit: func(dst, src *computed.Computed) { *get(dst) = *get(src) },
 		anim:    how.on(get),
 	}
 }
 
-func keyword[T comparable](get func(*style.Computed) *T, m map[string]T) prop {
+func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
 	p := field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
 	p.anim.text = keywordText(get, m)
 	return p
@@ -2123,8 +2123,8 @@ func keyword[T comparable](get func(*style.Computed) *T, m map[string]T) prop {
 // keywordText writes a keyword longhand while an animation or a
 // transition moves it: the one keyword of m its value is, "" where none
 // or several are, the declared value then read.
-func keywordText[T comparable](get func(*style.Computed) *T, m map[string]T) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		value := *get(s)
 		found := ""
 		for word, v := range m {
@@ -2140,17 +2140,17 @@ func keywordText[T comparable](get func(*style.Computed) *T, m map[string]T) fun
 	}
 }
 
-func lengthField(get func(*style.Computed) *style.Length, how interp[style.Length]) prop {
-	return field(get, func(x *ctx, v []Component) style.Length { return x.length(v[0]) }, how)
+func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
+	return field(get, func(x *ctx, v []Component) computed.Length { return x.length(v[0]) }, how)
 }
 
-func colorField(get func(*style.Computed) *color.Color, how interp[color.Color]) prop {
+func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
 	return field(get, func(x *ctx, v []Component) color.Color { return x.color(v[0]) }, how)
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
-func currentField(f style.CurrentColorFields, get func(*style.Computed) *color.Color) prop {
+func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
 	p := colorField(get, colors)
 	return prop{
 		set: func(x *ctx, v []Component) {
@@ -2160,21 +2160,21 @@ func currentField(f style.CurrentColorFields, get func(*style.Computed) *color.C
 				x.c.CurrentColor |= f
 			}
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			p.inherit(dst, src)
 			dst.CurrentColor = dst.CurrentColor&^f | src.CurrentColor&f
 		},
 		anim: anim{kind: interpolated, current: f,
-			lerp: func(dst, a, b *style.Computed, t float32) bool {
+			lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				*get(dst) = lerpColor(*get(a), *get(b), t)
 				dst.CurrentColor &^= f
 				return true
 			},
-			equal: func(a, b *style.Computed) bool {
+			equal: func(a, b *computed.Computed) bool {
 				ca, cb := a.CurrentColor&f != 0, b.CurrentColor&f != 0
 				return ca == cb && (ca || *get(a) == *get(b))
 			},
-			add: func(dst, a, b *style.Computed, _ bool) bool {
+			add: func(dst, a, b *computed.Computed, _ bool) bool {
 				*get(dst) = addColor(*get(a), *get(b))
 				dst.CurrentColor &^= f
 				return true
@@ -2183,48 +2183,48 @@ func currentField(f style.CurrentColorFields, get func(*style.Computed) *color.C
 	}
 }
 
-func (x *ctx) length(c Component) style.Length {
+func (x *ctx) length(c Component) computed.Length {
 	if c.Kind == Ident {
 		switch strings.ToLower(c.Text) {
 		case kwMinContent:
-			return style.Length{Kind: style.MinContent}
+			return computed.Length{Kind: computed.MinContent}
 		case kwMaxContent, kwContent:
-			return style.Length{Kind: style.MaxContent}
+			return computed.Length{Kind: computed.MaxContent}
 		case kwFitContent:
-			return style.Length{Kind: style.FitContent}
+			return computed.Length{Kind: computed.FitContent}
 		case kwStretch:
-			return style.Length{Kind: style.Stretch}
+			return computed.Length{Kind: computed.Stretch}
 		case kwNone:
-			return style.Length{Kind: style.None}
+			return computed.Length{Kind: computed.None}
 		}
-		return style.Length{}
+		return computed.Length{}
 	}
 	if isCalcSize(c) {
 		return x.calcSize(c)
 	}
 	if c.Kind == Function && strings.EqualFold(c.Text, kwFitContent) {
 		l := x.length(items(c.Args)[0])
-		l.Kind = style.FitContent
+		l.Kind = computed.FitContent
 		return l
 	}
 	d, _ := parseDim(c)
 	if d.IsFlex() {
-		return style.Length{Kind: style.Fr, Px: float32(d.Fr)}
+		return computed.Length{Kind: computed.Fr, Px: float32(d.Fr)}
 	}
 	d = d.Absolute(x.units(&d))
 	if len(d.terms) > 0 {
-		return style.Length{Kind: style.Fixed, Px: style.Finite(d.Resolve(0), style.MaxLength), IsPercent: true,
+		return computed.Length{Kind: computed.Fixed, Px: computed.Finite(d.Resolve(0), computed.MaxLength), IsPercent: true,
 			Calc: calcOf(d)}
 	}
-	return style.Length{Kind: style.Fixed, Px: style.Finite(d.value(), style.MaxLength),
-		Percent: style.Finite(d.Pct, style.MaxLength), IsPercent: d.HasPercent()}
+	return computed.Length{Kind: computed.Fixed, Px: computed.Finite(d.value(), computed.MaxLength),
+		Percent: computed.Finite(d.Pct, computed.MaxLength), IsPercent: d.HasPercent()}
 }
 
 // number is c as a number on the element, a percentage of 1, against
 // basis when what is a number depends on a percentage.
 func (x *ctx) number(c Component, basis float64) float32 {
 	d, _ := parseDim(c)
-	return style.Finite(d.Absolute(x.units(&d)).Resolve(basis), math.MaxFloat32)
+	return computed.Finite(d.Absolute(x.units(&d)).Resolve(basis), math.MaxFloat32)
 }
 
 func (x *ctx) num(c Component) float32 { return x.number(c, 1) }
@@ -2244,7 +2244,7 @@ func (x *ctx) angle(c Component) float64 {
 		return 0
 	}
 	d, _ := parseDim(c)
-	return float64(style.Finite(d.Absolute(x.units(&d)).Resolve(0), math.MaxFloat32))
+	return float64(computed.Finite(d.Absolute(x.units(&d)).Resolve(0), math.MaxFloat32))
 }
 
 // units are what d's relative units stand for on the element.
@@ -2318,12 +2318,12 @@ func (x *ctx) unit(u relUnit) float32 {
 // spacing is a letter-spacing or a word-spacing: a calc() resolved, a
 // percentage kept to resolve against the font size of each element that
 // inherits it.
-func (x *ctx) spacing(v []Component) style.Spacing {
+func (x *ctx) spacing(v []Component) computed.Spacing {
 	l := x.length(v[0])
-	if l.Calc != (unique.Handle[style.Calc]{}) {
-		return style.Spacing{Px: l.At(x.em)}
+	if l.Calc != (unique.Handle[computed.Calc]{}) {
+		return computed.Spacing{Px: l.At(x.em)}
 	}
-	return style.Spacing{Px: l.Px, Percent: l.Percent}
+	return computed.Spacing{Px: l.Px, Percent: l.Percent}
 }
 
 func (x *ctx) px(c Component) float32 {
@@ -2368,93 +2368,93 @@ func linearWith(c Component, cur color.Color, resolve func(Dim) Dim) color.Color
 }
 
 //nolint:gochecknoglobals // lookup table
-var appearances = func() map[string]style.Appearance {
-	m := map[string]style.Appearance{}
-	for a, name := range style.AppearanceNames {
-		m[name] = style.Appearance(a)
+var appearances = func() map[string]computed.Appearance {
+	m := map[string]computed.Appearance{}
+	for a, name := range computed.AppearanceNames {
+		m[name] = computed.Appearance(a)
 	}
 	return m
 }()
 
 //nolint:gochecknoglobals // lookup table
-var verticalAligns = map[string]style.VerticalAlign{
-	kwBaseline: style.AlignBaselineText, kwSub: style.AlignSub, kwSuper: style.AlignSuper,
-	"text-top": style.AlignTextTop, "text-bottom": style.AlignTextBottom, kwMiddle: style.AlignMiddle,
-	kwTop: style.AlignTop, kwBottom: style.AlignBottom, "-webkit-baseline-middle": style.AlignBaselineMiddle,
+var verticalAligns = map[string]computed.VerticalAlign{
+	kwBaseline: computed.AlignBaselineText, kwSub: computed.AlignSub, kwSuper: computed.AlignSuper,
+	"text-top": computed.AlignTextTop, "text-bottom": computed.AlignTextBottom, kwMiddle: computed.AlignMiddle,
+	kwTop: computed.AlignTop, kwBottom: computed.AlignBottom, "-webkit-baseline-middle": computed.AlignBaselineMiddle,
 }
 
 //nolint:gochecknoglobals,goconst // lookup table
-var displays = map[string]style.Display{
-	"inline": style.Inline, "block": style.Block, "inline-block": style.InlineBlock,
-	"flex": style.FlexDisplay, "inline-flex": style.InlineFlex, "grid": style.GridDisplay,
-	"inline-grid": style.InlineGrid, "none": style.DisplayNone, "contents": style.Contents,
-	"list-item": style.Block, "flow-root": style.Block, "table": style.Block, "inline-table": style.InlineBlock,
-	"table-row": style.Block, "table-cell": style.Block, "table-row-group": style.Block,
-	"table-header-group": style.Block, "table-footer-group": style.Block, "table-column": style.Block,
-	"table-column-group": style.Block, "table-caption": style.Block,
-	"-webkit-box": style.FlexDisplay, "-webkit-inline-box": style.InlineFlex,
-	kwRuby:      style.Inline,
-	"ruby-text": style.Block,
+var displays = map[string]computed.Display{
+	"inline": computed.Inline, "block": computed.Block, "inline-block": computed.InlineBlock,
+	"flex": computed.FlexDisplay, "inline-flex": computed.InlineFlex, "grid": computed.GridDisplay,
+	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, "contents": computed.Contents,
+	"list-item": computed.Block, "flow-root": computed.Block, "table": computed.Block, "inline-table": computed.InlineBlock,
+	"table-row": computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
+	"table-header-group": computed.Block, "table-footer-group": computed.Block, "table-column": computed.Block,
+	"table-column-group": computed.Block, "table-caption": computed.Block,
+	"-webkit-box": computed.FlexDisplay, "-webkit-inline-box": computed.InlineFlex,
+	kwRuby:      computed.Inline,
+	"ruby-text": computed.Block,
 }
 
 //nolint:gochecknoglobals // lookup table
-var rubyParts = map[string]style.RubyPart{
-	kwRuby:      style.RubyRoot,
-	"ruby-text": style.RubyText,
+var rubyParts = map[string]computed.RubyPart{
+	kwRuby:      computed.RubyRoot,
+	"ruby-text": computed.RubyText,
 }
 
 //nolint:gochecknoglobals // lookup table
-var tableParts = map[string]style.TablePart{
-	"table-row": style.TableRow, "table-cell": style.TableCell, "table-row-group": style.TableRowGroup,
-	"table-header-group": style.TableHeaderGroup, "table-footer-group": style.TableFooterGroup,
-	"table-column": style.TableColumn, "table-column-group": style.TableColumnGroup,
-	"table-caption": style.TableCaption,
+var tableParts = map[string]computed.TablePart{
+	"table-row": computed.TableRow, "table-cell": computed.TableCell, "table-row-group": computed.TableRowGroup,
+	"table-header-group": computed.TableHeaderGroup, "table-footer-group": computed.TableFooterGroup,
+	"table-column": computed.TableColumn, "table-column-group": computed.TableColumnGroup,
+	"table-caption": computed.TableCaption,
 }
 
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
-	alignWords4 = map[string]style.Align{
-		"normal": style.AlignNormal, "auto": style.AlignAuto, "stretch": style.AlignStretch,
-		"start": style.AlignStart, "end": style.AlignEnd, "flex-start": style.AlignFlexStart,
-		"flex-end": style.AlignFlexEnd, "flow-start": style.AlignFlexStart, "flow-end": style.AlignFlexEnd,
-		"center": style.AlignCenter, "baseline": style.AlignBaseline,
-		"space-between": style.AlignSpaceBetween, "space-around": style.AlignSpaceAround,
-		"space-evenly": style.AlignSpaceEvenly, "self-start": style.AlignStart, "self-end": style.AlignEnd,
-		"left": style.AlignStart, "right": style.AlignEnd, "legacy": style.AlignNormal,
-		"anchor-center": style.AlignAnchorCenter,
+	alignWords4 = map[string]computed.Align{
+		"normal": computed.AlignNormal, "auto": computed.AlignAuto, "stretch": computed.AlignStretch,
+		"start": computed.AlignStart, "end": computed.AlignEnd, "flex-start": computed.AlignFlexStart,
+		"flex-end": computed.AlignFlexEnd, "flow-start": computed.AlignFlexStart, "flow-end": computed.AlignFlexEnd,
+		"center": computed.AlignCenter, "baseline": computed.AlignBaseline,
+		"space-between": computed.AlignSpaceBetween, "space-around": computed.AlignSpaceAround,
+		"space-evenly": computed.AlignSpaceEvenly, "self-start": computed.AlignStart, "self-end": computed.AlignEnd,
+		"left": computed.AlignStart, "right": computed.AlignEnd, "legacy": computed.AlignNormal,
+		"anchor-center": computed.AlignAnchorCenter,
 	}
-	borderStyles = map[string]style.BorderStyle{
-		"none": style.BorderNone, "hidden": style.BorderNone, "solid": style.BorderSolid,
-		"dashed": style.BorderDashed, "dotted": style.BorderDotted,
-		"inset": style.BorderInset, "outset": style.BorderOutset,
-		"groove": style.BorderGroove, "ridge": style.BorderRidge, "double": style.BorderDouble,
+	borderStyles = map[string]computed.BorderStyle{
+		"none": computed.BorderNone, "hidden": computed.BorderNone, "solid": computed.BorderSolid,
+		"dashed": computed.BorderDashed, "dotted": computed.BorderDotted,
+		"inset": computed.BorderInset, "outset": computed.BorderOutset,
+		"groove": computed.BorderGroove, "ridge": computed.BorderRidge, "double": computed.BorderDouble,
 	}
-	outlineStyles = func() map[string]style.BorderStyle {
+	outlineStyles = func() map[string]computed.BorderStyle {
 		m := maps.Clone(borderStyles)
-		m["auto"] = style.BorderAuto
+		m["auto"] = computed.BorderAuto
 		return m
 	}()
-	overflows = map[string]style.Overflow{
-		"visible": style.Visible, "hidden": style.Hidden, "clip": style.Clip,
-		"scroll": style.Scroll, "auto": style.OverflowAuto,
+	overflows = map[string]computed.Overflow{
+		"visible": computed.Visible, "hidden": computed.Hidden, "clip": computed.Clip,
+		"scroll": computed.Scroll, "auto": computed.OverflowAuto,
 	}
 )
 
 //nolint:gochecknoglobals,goconst // a keyword table
-var breaks = map[string]style.Break{
-	"avoid": style.BreakAvoid, "avoid-column": style.BreakAvoid, "column": style.BreakColumn,
+var breaks = map[string]computed.Break{
+	"avoid": computed.BreakAvoid, "avoid-column": computed.BreakAvoid, "column": computed.BreakColumn,
 }
 
 //nolint:gochecknoglobals // lookup tables
 var (
-	directions   = map[string]style.Direction{dirLTR: style.LTR, dirRTL: style.RTL}
-	writingModes = map[string]style.WritingMode{"horizontal-tb": style.HorizontalTB, "vertical-rl": style.VerticalRL,
-		"vertical-lr": style.VerticalLR, "sideways-rl": style.SidewaysRL, "sideways-lr": style.SidewaysLR,
-		"lr": style.HorizontalTB, "lr-tb": style.HorizontalTB, "rl": style.HorizontalTB, "rl-tb": style.HorizontalTB,
-		"tb": style.VerticalRL, "tb-rl": style.VerticalRL}
-	unicodeBidis = map[string]style.UnicodeBidi{"normal": style.BidiNormal, "embed": style.BidiEmbed,
-		"isolate": style.BidiIsolate, "bidi-override": style.BidiOverride, "isolate-override": style.BidiIsolateOverride,
-		"plaintext": style.BidiPlaintext}
+	directions   = map[string]computed.Direction{dirLTR: computed.LTR, dirRTL: computed.RTL}
+	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB, "vertical-rl": computed.VerticalRL,
+		"vertical-lr": computed.VerticalLR, "sideways-rl": computed.SidewaysRL, "sideways-lr": computed.SidewaysLR,
+		"lr": computed.HorizontalTB, "lr-tb": computed.HorizontalTB, "rl": computed.HorizontalTB, "rl-tb": computed.HorizontalTB,
+		"tb": computed.VerticalRL, "tb-rl": computed.VerticalRL}
+	unicodeBidis = map[string]computed.UnicodeBidi{"normal": computed.BidiNormal, "embed": computed.BidiEmbed,
+		"isolate": computed.BidiIsolate, "bidi-override": computed.BidiOverride, "isolate-override": computed.BidiIsolateOverride,
+		"plaintext": computed.BidiPlaintext}
 )
 
 // sided is the keyword c of m, inline-start and inline-end the left or
@@ -2462,12 +2462,12 @@ var (
 func sided[T any](x *ctx, c Component, m map[string]T, left, right T) T {
 	switch strings.ToLower(c.Text) {
 	case "inline-start":
-		if x.c.Dir == style.RTL {
+		if x.c.Dir == computed.RTL {
 			return right
 		}
 		return left
 	case "inline-end":
-		if x.c.Dir == style.RTL {
+		if x.c.Dir == computed.RTL {
 			return left
 		}
 		return right
@@ -2498,17 +2498,17 @@ func firstRule(p prop) prop {
 	return p
 }
 
-func cornerOf(x *ctx, v []Component) style.Size[style.Length] {
+func cornerOf(x *ctx, v []Component) computed.Size[computed.Length] {
 	parts := items(v)
 	width := x.length(parts[0])
 	height := width
 	if len(parts) == 2 {
 		height = x.length(parts[1])
 	}
-	return style.Size[style.Length]{Width: width, Height: height}
+	return computed.Size[computed.Length]{Width: width, Height: height}
 }
 
-func inheritDisplay(dst, src *style.Computed) {
+func inheritDisplay(dst, src *computed.Computed) {
 	dst.Display, dst.ListItem, dst.FlowRoot, dst.Table = src.Display, src.ListItem, src.FlowRoot, src.Table
 	dst.TablePart, dst.WebkitBox = src.TablePart, src.WebkitBox
 	dst.Ruby = src.Ruby
@@ -2518,8 +2518,8 @@ func inheritDisplay(dst, src *style.Computed) {
 // any discrete value from halfway, but all inside the interval when a's is
 // none and b's is not, and none of it when b's is none and a's is not, so
 // the element shows a box all along.
-func boxed(a, b *style.Computed, t float32) bool {
-	switch none := style.DisplayNone; {
+func boxed(a, b *computed.Computed, t float32) bool {
+	switch none := computed.DisplayNone; {
 	case t <= 0:
 		return false
 	case t >= 1:
@@ -2532,13 +2532,13 @@ func boxed(a, b *style.Computed, t float32) bool {
 	return t >= 0.5
 }
 
-func sideProps(prefix, suffix string, how interp[style.Length],
-	get func(*style.Computed) *style.Sides[style.Length]) map[string]prop {
+func sideProps(prefix, suffix string, how interp[computed.Length],
+	get func(*computed.Computed) *computed.Sides[computed.Length]) map[string]prop {
 	return map[string]prop{
-		prefix + kwTop + suffix:    lengthField(func(c *style.Computed) *style.Length { return &get(c).Top }, how),
-		prefix + kwRight + suffix:  lengthField(func(c *style.Computed) *style.Length { return &get(c).Right }, how),
-		prefix + kwBottom + suffix: lengthField(func(c *style.Computed) *style.Length { return &get(c).Bottom }, how),
-		prefix + kwLeft + suffix:   lengthField(func(c *style.Computed) *style.Length { return &get(c).Left }, how),
+		prefix + kwTop + suffix:    lengthField(func(c *computed.Computed) *computed.Length { return &get(c).Top }, how),
+		prefix + kwRight + suffix:  lengthField(func(c *computed.Computed) *computed.Length { return &get(c).Right }, how),
+		prefix + kwBottom + suffix: lengthField(func(c *computed.Computed) *computed.Length { return &get(c).Bottom }, how),
+		prefix + kwLeft + suffix:   lengthField(func(c *computed.Computed) *computed.Length { return &get(c).Left }, how),
 	}
 }
 
@@ -2556,7 +2556,7 @@ var props = func() map[string]prop {
 				x.c.WebkitBox = isWord(v[0], "-webkit-box", "-webkit-inline-box")
 			},
 			inherit: inheritDisplay,
-			anim: anim{kind: discrete, lerp: func(dst, a, b *style.Computed, t float32) bool {
+			anim: anim{kind: discrete, lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				src := a
 				if boxed(a, b, t) {
 					src = b
@@ -2565,96 +2565,96 @@ var props = func() map[string]prop {
 				return true
 			}},
 		},
-		propInitialLetter: field(func(c *style.Computed) *style.InitialLetter { return &c.InitialLetter },
-			initialLetterOf, flips[style.InitialLetter]()),
-		"float": field(func(c *style.Computed) *style.Float { return &c.Float },
-			func(x *ctx, v []Component) style.Float {
-				return sided(x, v[0], map[string]style.Float{"none": style.FloatNone, "left": style.FloatLeft,
-					"right": style.FloatRight}, style.FloatLeft, style.FloatRight)
-			}, flips[style.Float]()),
+		propInitialLetter: field(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
+			initialLetterOf, flips[computed.InitialLetter]()),
+		"float": field(func(c *computed.Computed) *computed.Float { return &c.Float },
+			func(x *ctx, v []Component) computed.Float {
+				return sided(x, v[0], map[string]computed.Float{"none": computed.FloatNone, "left": computed.FloatLeft,
+					"right": computed.FloatRight}, computed.FloatLeft, computed.FloatRight)
+			}, flips[computed.Float]()),
 		"direction": {
 			set:     func(x *ctx, v []Component) { x.c.Dir = directions[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *style.Computed) { dst.Dir = src.Dir },
+			inherit: func(dst, src *computed.Computed) { dst.Dir = src.Dir },
 			anim:    anim{kind: still},
 		},
 		propWritingMode: {
 			set:     func(x *ctx, v []Component) { x.c.Mode = writingModes[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *style.Computed) { dst.Mode = src.Mode },
+			inherit: func(dst, src *computed.Computed) { dst.Mode = src.Mode },
 			anim:    anim{kind: still},
 		},
-		"text-orientation": keyword(func(c *style.Computed) *style.TextOrientation { return &c.Orientation },
-			map[string]style.TextOrientation{"mixed": style.OrientMixed, "upright": style.OrientUpright,
-				"sideways": style.OrientSideways, "sideways-right": style.OrientSideways}),
-		"text-combine-upright": keyword(func(c *style.Computed) *bool { return &c.Combine },
+		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
+			map[string]computed.TextOrientation{"mixed": computed.OrientMixed, "upright": computed.OrientUpright,
+				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
+		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
 		"unicode-bidi": {
 			set:     func(x *ctx, v []Component) { x.c.Bidi = unicodeBidis[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *style.Computed) { dst.Bidi = src.Bidi },
+			inherit: func(dst, src *computed.Computed) { dst.Bidi = src.Bidi },
 			anim:    anim{kind: still},
 		},
 		"vertical-align": {
 			set: func(x *ctx, v []Component) {
-				x.c.VerticalShift = style.Length{}
+				x.c.VerticalShift = computed.Length{}
 				if v[0].Kind == Ident {
 					x.c.VerticalAlign = verticalAligns[strings.ToLower(v[0].Text)]
 					return
 				}
-				x.c.VerticalAlign, x.c.VerticalShift = style.AlignLength, x.length(v[0])
+				x.c.VerticalAlign, x.c.VerticalShift = computed.AlignLength, x.length(v[0])
 			},
-			inherit: func(dst, src *style.Computed) {
+			inherit: func(dst, src *computed.Computed) {
 				dst.VerticalAlign, dst.VerticalShift = src.VerticalAlign, src.VerticalShift
 			},
 			anim: anim{kind: interpolated,
-				lerp: func(dst, a, b *style.Computed, t float32) bool {
-					if a.VerticalAlign != style.AlignLength || b.VerticalAlign != style.AlignLength {
+				lerp: func(dst, a, b *computed.Computed, t float32) bool {
+					if a.VerticalAlign != computed.AlignLength || b.VerticalAlign != computed.AlignLength {
 						return false
 					}
 					l, ok := lerpLength(a.VerticalShift, b.VerticalShift, t, false)
 					if ok {
-						dst.VerticalAlign, dst.VerticalShift = style.AlignLength, l
+						dst.VerticalAlign, dst.VerticalShift = computed.AlignLength, l
 					}
 					return ok
 				},
-				equal: func(a, b *style.Computed) bool {
+				equal: func(a, b *computed.Computed) bool {
 					return a.VerticalAlign == b.VerticalAlign && a.VerticalShift == b.VerticalShift
 				},
-				add: func(dst, a, b *style.Computed, _ bool) bool {
-					if a.VerticalAlign != style.AlignLength || b.VerticalAlign != style.AlignLength {
+				add: func(dst, a, b *computed.Computed, _ bool) bool {
+					if a.VerticalAlign != computed.AlignLength || b.VerticalAlign != computed.AlignLength {
 						return false
 					}
 					l, ok := addLength(a.VerticalShift, b.VerticalShift)
 					if ok {
-						dst.VerticalAlign, dst.VerticalShift = style.AlignLength, l
+						dst.VerticalAlign, dst.VerticalShift = computed.AlignLength, l
 					}
 					return ok
 				},
 			},
 		},
-		"clear": field(func(c *style.Computed) *style.Clear { return &c.Clear },
-			func(x *ctx, v []Component) style.Clear {
-				return sided(x, v[0], map[string]style.Clear{"none": style.ClearNone, "left": style.ClearLeft,
-					"right": style.ClearRight, "both": style.ClearBoth}, style.ClearLeft, style.ClearRight)
-			}, flips[style.Clear]()),
+		"clear": field(func(c *computed.Computed) *computed.Clear { return &c.Clear },
+			func(x *ctx, v []Component) computed.Clear {
+				return sided(x, v[0], map[string]computed.Clear{"none": computed.ClearNone, "left": computed.ClearLeft,
+					"right": computed.ClearRight, "both": computed.ClearBoth}, computed.ClearLeft, computed.ClearRight)
+			}, flips[computed.Clear]()),
 		"container-type": {
 			set: func(x *ctx, v []Component) {
-				x.c.ContainerType, x.c.ContainerScrollState = style.ContainerNormal, false
+				x.c.ContainerType, x.c.ContainerScrollState = computed.ContainerNormal, false
 				for _, c := range v {
 					switch {
 					case isWord(c, "size"):
-						x.c.ContainerType = style.ContainerSize
+						x.c.ContainerType = computed.ContainerSize
 					case isWord(c, "inline-size"):
-						x.c.ContainerType = style.ContainerInlineSize
+						x.c.ContainerType = computed.ContainerInlineSize
 					case isWord(c, kwScrollState):
 						x.c.ContainerScrollState = true
 					}
 				}
 			},
-			inherit: func(dst, src *style.Computed) {
+			inherit: func(dst, src *computed.Computed) {
 				dst.ContainerType, dst.ContainerScrollState = src.ContainerType, src.ContainerScrollState
 			},
 			anim: anim{kind: discrete},
 		},
-		"container-name": field(func(c *style.Computed) *[]string { return &c.ContainerNames },
+		"container-name": field(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(_ *ctx, v []Component) []string {
 				if isWord(v[0], kwNone) {
 					return nil
@@ -2665,21 +2665,21 @@ var props = func() map[string]prop {
 				}
 				return names
 			}, flips[[]string]()),
-		"box-sizing": keyword(func(c *style.Computed) *style.BoxSizing { return &c.BoxSizing },
-			map[string]style.BoxSizing{"border-box": style.BorderBox, "content-box": style.ContentBox}),
-		"position": keyword(func(c *style.Computed) *style.Position { return &c.Position }, map[string]style.Position{
-			"static": style.Static, "relative": style.Relative, "absolute": style.Absolute,
-			"fixed": style.FixedPosition, "sticky": style.Sticky,
+		"box-sizing": keyword(func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing },
+			map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}),
+		"position": keyword(func(c *computed.Computed) *computed.Position { return &c.Position }, map[string]computed.Position{
+			"static": computed.Static, "relative": computed.Relative, "absolute": computed.Absolute,
+			"fixed": computed.FixedPosition, "sticky": computed.Sticky,
 		}),
-		"width":         sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Width }),
-		"height":        sizeProp(func(c *style.Computed) *style.Length { return &c.Size.Height }),
-		"min-width":     sizeProp(func(c *style.Computed) *style.Length { return &c.MinSize.Width }),
-		"min-height":    sizeProp(func(c *style.Computed) *style.Length { return &c.MinSize.Height }),
-		"max-width":     sizeProp(func(c *style.Computed) *style.Length { return &c.MaxSize.Width }),
-		"max-height":    sizeProp(func(c *style.Computed) *style.Length { return &c.MaxSize.Height }),
+		"width":         sizeProp(func(c *computed.Computed) *computed.Length { return &c.Size.Width }),
+		"height":        sizeProp(func(c *computed.Computed) *computed.Length { return &c.Size.Height }),
+		"min-width":     sizeProp(func(c *computed.Computed) *computed.Length { return &c.MinSize.Width }),
+		"min-height":    sizeProp(func(c *computed.Computed) *computed.Length { return &c.MinSize.Height }),
+		"max-width":     sizeProp(func(c *computed.Computed) *computed.Length { return &c.MaxSize.Width }),
+		"max-height":    sizeProp(func(c *computed.Computed) *computed.Length { return &c.MaxSize.Height }),
 		propAspectRatio: aspectRatioProp(),
-		"overflow-x":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Width }, overflows),
-		"overflow-y":    keyword(func(c *style.Computed) *style.Overflow { return &c.Overflow.Height }, overflows),
+		"overflow-x":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Width }, overflows),
+		"overflow-y":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Height }, overflows),
 		propZIndex: {
 			set: func(x *ctx, v []Component) {
 				x.c.ZAuto = isWord(v[0], "auto")
@@ -2688,9 +2688,9 @@ var props = func() map[string]prop {
 					x.c.ZIndex = x.whole(v[0])
 				}
 			},
-			inherit: func(dst, src *style.Computed) { dst.ZIndex, dst.ZAuto = src.ZIndex, src.ZAuto },
+			inherit: func(dst, src *computed.Computed) { dst.ZIndex, dst.ZAuto = src.ZIndex, src.ZAuto },
 			anim: anim{kind: interpolated,
-				lerp: func(dst, a, b *style.Computed, t float32) bool {
+				lerp: func(dst, a, b *computed.Computed, t float32) bool {
 					if a.ZAuto || b.ZAuto {
 						return false
 					}
@@ -2698,73 +2698,73 @@ var props = func() map[string]prop {
 					dst.ZAuto = false
 					return true
 				},
-				equal: func(a, b *style.Computed) bool { return a.ZIndex == b.ZIndex && a.ZAuto == b.ZAuto },
+				equal: func(a, b *computed.Computed) bool { return a.ZIndex == b.ZIndex && a.ZAuto == b.ZAuto },
 			},
 		},
 
-		"flex-direction": keyword(func(c *style.Computed) *style.FlexDirection { return &c.OwnFlex().Direction },
-			map[string]style.FlexDirection{"row": style.Row, "row-reverse": style.RowReverse,
-				"column": style.Column, "column-reverse": style.ColumnReverse}),
+		"flex-direction": keyword(func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
+			map[string]computed.FlexDirection{"row": computed.Row, "row-reverse": computed.RowReverse,
+				"column": computed.Column, "column-reverse": computed.ColumnReverse}),
 		propFlexWrap: field(
-			func(c *style.Computed) *style.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[style.FlexWrap]()),
-		propFlexLineCount: field(func(c *style.Computed) *int { return &c.OwnFlex().LineCount },
+			func(c *computed.Computed) *computed.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[computed.FlexWrap]()),
+		propFlexLineCount: field(func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
 			lineCountOf, integers(1)),
-		"flex-grow": field(func(c *style.Computed) *float32 { return &c.OwnFlex().Grow },
+		"flex-grow": field(func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-shrink": field(func(c *style.Computed) *float32 { return &c.OwnFlex().Shrink },
+		"flex-shrink": field(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-basis":      sizeProp(func(c *style.Computed) *style.Length { return &c.OwnFlex().Basis }),
-		"row-gap":         lengthField(func(c *style.Computed) *style.Length { return &c.OwnFlex().Gap.Height }, sizeLength),
-		"column-gap":      lengthField(func(c *style.Computed) *style.Length { return &c.OwnFlex().Gap.Width }, sizeLength),
-		"align-items":     selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignItems }),
-		"align-self":      selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignSelf }),
-		"align-content":   alignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().AlignContent }),
-		"justify-content": justifyContentField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifyContent }),
-		"justify-items":   selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifyItems }),
-		"justify-self":    selfAlignField(func(c *style.Computed) *style.Align { return &c.OwnFlex().JustifySelf }),
-		propOrder: field(func(c *style.Computed) *int { return &c.OwnFlex().Order },
+		"flex-basis":      sizeProp(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Basis }),
+		"row-gap":         lengthField(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Gap.Height }, sizeLength),
+		"column-gap":      lengthField(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Gap.Width }, sizeLength),
+		"align-items":     selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
+		"align-self":      selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
+		"align-content":   alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),
+		"justify-content": justifyContentField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyContent }),
+		"justify-items":   selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
+		"justify-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifySelf }),
+		propOrder: field(func(c *computed.Computed) *int { return &c.OwnFlex().Order },
 			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
 
-		propColumnCount: field(func(c *style.Computed) *int { return &c.ColumnCount },
+		propColumnCount: field(func(c *computed.Computed) *int { return &c.ColumnCount },
 			func(x *ctx, v []Component) int {
 				if isWord(v[0], kwAuto) {
 					return 0
 				}
 				return max(x.whole(v[0]), 1)
 			}, counts),
-		"column-width": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnWidth }, sizeLength),
-		"column-height": lengthField(func(c *style.Computed) *style.Length { return &c.ColumnHeight },
+		"column-width": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnWidth }, sizeLength),
+		"column-height": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnHeight },
 			sizeLength),
-		"column-wrap": keyword(func(c *style.Computed) *style.ColumnWrap { return &c.ColumnWrap }, columnWraps),
-		"column-fill": field(func(c *style.Computed) *bool { return &c.ColumnFillAuto },
+		"column-wrap": keyword(func(c *computed.Computed) *computed.ColumnWrap { return &c.ColumnWrap }, columnWraps),
+		"column-fill": field(func(c *computed.Computed) *bool { return &c.ColumnFillAuto },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
-		"column-span": field(func(c *style.Computed) *bool { return &c.ColumnSpanAll },
+		"column-span": field(func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
 		propColumnRuleWidth: movingRuleList(firstRule(field(columnRuleWidth, borderWidthOf, widths)),
 			columnRuleWidths, columnRuleWidth, ruleWidthOf, widths),
-		"column-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.ColumnRuleStyle },
+		"column-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
 			borderStyles)),
-		"column-rule-color": movingRuleList(firstRule(currentField(style.ColumnRuleCurrent, columnRuleColor)),
+		"column-rule-color": movingRuleList(firstRule(currentField(computed.ColumnRuleCurrent, columnRuleColor)),
 			columnRuleColors, columnRuleColor, ruleColorOf, colors),
 		propRowRuleWidth: movingRuleList(firstRule(field(rowRuleWidth, borderWidthOf, widths)),
 			rowRuleWidths, rowRuleWidth, ruleWidthOf, widths),
-		"row-rule-style": firstRule(keyword(func(c *style.Computed) *style.BorderStyle { return &c.RowRuleStyle },
+		"row-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
 			borderStyles)),
-		"row-rule-color": movingRuleList(firstRule(currentField(style.RowRuleCurrent, rowRuleColor)),
+		"row-rule-color": movingRuleList(firstRule(currentField(computed.RowRuleCurrent, rowRuleColor)),
 			rowRuleColors, rowRuleColor, ruleColorOf, colors),
-		"column-rule-break": keyword(func(c *style.Computed) *style.RuleBreak { return &c.ColumnRuleBreak },
+		"column-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 			ruleBreaks),
-		"row-rule-break": keyword(func(c *style.Computed) *style.RuleBreak { return &c.RowRuleBreak }, ruleBreaks),
-		"column-rule-visibility-items": keyword(func(c *style.Computed) *style.RuleItems { return &c.ColumnRuleItems },
+		"row-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.RowRuleBreak }, ruleBreaks),
+		"column-rule-visibility-items": keyword(func(c *computed.Computed) *computed.RuleItems { return &c.ColumnRuleItems },
 			ruleItems),
-		"row-rule-visibility-items": keyword(func(c *style.Computed) *style.RuleItems { return &c.RowRuleItems },
+		"row-rule-visibility-items": keyword(func(c *computed.Computed) *computed.RuleItems { return &c.RowRuleItems },
 			ruleItems),
-		"rule-overlap": field(func(c *style.Computed) *bool { return &c.ColumnOverRow },
+		"rule-overlap": field(func(c *computed.Computed) *bool { return &c.ColumnOverRow },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "column-over-row") }, flips[bool]()),
-		"break-inside": field(func(c *style.Computed) *bool { return &c.BreakInsideAvoid },
+		"break-inside": field(func(c *computed.Computed) *bool { return &c.BreakInsideAvoid },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
-		"break-before": keyword(func(c *style.Computed) *style.Break { return &c.BreakBefore }, breaks),
-		"break-after":  keyword(func(c *style.Computed) *style.Break { return &c.BreakAfter }, breaks),
+		"break-before": keyword(func(c *computed.Computed) *computed.Break { return &c.BreakBefore }, breaks),
+		"break-after":  keyword(func(c *computed.Computed) *computed.Break { return &c.BreakAfter }, breaks),
 		"line-clamp": {
 			set: func(x *ctx, v []Component) {
 				x.c.LineClamp, x.c.NoEllipsis, x.c.ClampAuto, x.c.ClampLegacy = 0, false, false, false
@@ -2777,54 +2777,54 @@ var props = func() map[string]prop {
 				}
 				x.c.ClampAuto = x.c.LineClamp == 0 && !isWord(v[0], "none")
 			},
-			inherit: func(dst, src *style.Computed) {
+			inherit: func(dst, src *computed.Computed) {
 				dst.LineClamp, dst.NoEllipsis = src.LineClamp, src.NoEllipsis
 				dst.ClampAuto, dst.ClampLegacy = src.ClampAuto, src.ClampLegacy
 			},
 			anim: anim{kind: discrete},
 		},
-		"-webkit-line-clamp": field(func(c *style.Computed) *int { return &c.WebkitLineClamp }, clampOf,
+		"-webkit-line-clamp": field(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
 			flips[int]()),
-		"-webkit-box-orient": field(func(c *style.Computed) *bool { return &c.BoxVertical },
+		"-webkit-box-orient": field(func(c *computed.Computed) *bool { return &c.BoxVertical },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "vertical", "block-axis") }, flips[bool]()),
-		"-webkit-box-pack": keyword(func(c *style.Computed) *style.Align { return &c.BoxPack },
-			map[string]style.Align{"start": style.AlignFlexStart, "end": style.AlignFlexEnd,
-				"center": style.AlignCenter, kwJustify: style.AlignSpaceBetween}),
-		"-webkit-box-align": keyword(func(c *style.Computed) *style.Align { return &c.BoxAlign },
-			map[string]style.Align{"start": style.AlignFlexStart, "end": style.AlignFlexEnd,
-				"center": style.AlignCenter, "baseline": style.AlignBaseline, "stretch": style.AlignStretch}),
-		"-webkit-box-direction": field(func(c *style.Computed) *bool { return &c.BoxReverse },
+		"-webkit-box-pack": keyword(func(c *computed.Computed) *computed.Align { return &c.BoxPack },
+			map[string]computed.Align{"start": computed.AlignFlexStart, "end": computed.AlignFlexEnd,
+				"center": computed.AlignCenter, kwJustify: computed.AlignSpaceBetween}),
+		"-webkit-box-align": keyword(func(c *computed.Computed) *computed.Align { return &c.BoxAlign },
+			map[string]computed.Align{"start": computed.AlignFlexStart, "end": computed.AlignFlexEnd,
+				"center": computed.AlignCenter, "baseline": computed.AlignBaseline, "stretch": computed.AlignStretch}),
+		"-webkit-box-direction": field(func(c *computed.Computed) *bool { return &c.BoxReverse },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "reverse") }, flips[bool]()),
-		"-webkit-box-flex": field(func(c *style.Computed) *float32 { return &c.BoxFlex },
+		"-webkit-box-flex": field(func(c *computed.Computed) *float32 { return &c.BoxFlex },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"-webkit-box-ordinal-group": field(func(c *style.Computed) *int { return &c.BoxOrdinal },
+		"-webkit-box-ordinal-group": field(func(c *computed.Computed) *int { return &c.BoxOrdinal },
 			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
-		propOrphans: field(func(c *style.Computed) *int { return &c.Orphans },
+		propOrphans: field(func(c *computed.Computed) *int { return &c.Orphans },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
-		propWidows: field(func(c *style.Computed) *int { return &c.Widows },
+		propWidows: field(func(c *computed.Computed) *int { return &c.Widows },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 
-		"grid-template-columns": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
+		"grid-template-columns": templateTracks(func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
 			return &c.OwnGrid().Columns, &c.OwnGrid().Subgrid.Width
 		}),
-		"grid-template-rows": templateTracks(func(c *style.Computed) (*[]style.TrackRepeat, *bool) {
+		"grid-template-rows": templateTracks(func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
 			return &c.OwnGrid().Rows, &c.OwnGrid().Subgrid.Height
 		}),
-		"grid-template-areas": field(func(c *style.Computed) *[]style.GridArea { return &c.OwnGrid().Areas },
-			templateAreas, flips[[]style.GridArea]()),
-		"grid-auto-columns": field(func(c *style.Computed) *[]style.Track { return &c.OwnGrid().AutoColumns },
-			(*ctx).autoTracks, flips[[]style.Track]()),
-		"grid-auto-rows": field(func(c *style.Computed) *[]style.Track { return &c.OwnGrid().AutoRows },
-			(*ctx).autoTracks, flips[[]style.Track]()),
-		"grid-lanes-direction": field(func(c *style.Computed) *style.LanesDirection { return &c.OwnGrid().Lanes },
-			lanesDirectionOf, flips[style.LanesDirection]()),
-		"grid-lanes-pack": field(func(c *style.Computed) *bool { return &c.OwnGrid().LanesDense },
+		"grid-template-areas": field(func(c *computed.Computed) *[]computed.GridArea { return &c.OwnGrid().Areas },
+			templateAreas, flips[[]computed.GridArea]()),
+		"grid-auto-columns": field(func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoColumns },
+			(*ctx).autoTracks, flips[[]computed.Track]()),
+		"grid-auto-rows": field(func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoRows },
+			(*ctx).autoTracks, flips[[]computed.Track]()),
+		"grid-lanes-direction": field(func(c *computed.Computed) *computed.LanesDirection { return &c.OwnGrid().Lanes },
+			lanesDirectionOf, flips[computed.LanesDirection]()),
+		"grid-lanes-pack": field(func(c *computed.Computed) *bool { return &c.OwnGrid().LanesDense },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
-		"fit-tolerance": field(func(c *style.Computed) *style.FitTolerance { return &c.OwnGrid().FitTolerance },
+		"fit-tolerance": field(func(c *computed.Computed) *computed.FitTolerance { return &c.OwnGrid().FitTolerance },
 			fitToleranceOf, tolerances),
 		"grid-auto-flow": field(
-			func(c *style.Computed) *style.GridFlow { return &c.OwnGrid().Flow },
-			func(_ *ctx, v []Component) style.GridFlow {
+			func(c *computed.Computed) *computed.GridFlow { return &c.OwnGrid().Flow },
+			func(_ *ctx, v []Component) computed.GridFlow {
 				column, dense := false, false
 				for _, c := range v {
 					column = column || isWord(c, "column")
@@ -2832,35 +2832,35 @@ var props = func() map[string]prop {
 				}
 				switch {
 				case column && dense:
-					return style.FlowColumnDense
+					return computed.FlowColumnDense
 				case column:
-					return style.FlowColumn
+					return computed.FlowColumn
 				case dense:
-					return style.FlowRowDense
+					return computed.FlowRowDense
 				}
-				return style.FlowRow
-			}, flips[style.GridFlow](),
+				return computed.FlowRow
+			}, flips[computed.GridFlow](),
 		),
-		"grid-column-start": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Column[0] },
-			gridLine, flips[style.GridLine]()),
-		"grid-column-end": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Column[1] },
-			gridLine, flips[style.GridLine]()),
-		"grid-row-start": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Row[0] },
-			gridLine, flips[style.GridLine]()),
-		"grid-row-end": field(func(c *style.Computed) *style.GridLine { return &c.OwnGrid().Row[1] },
-			gridLine, flips[style.GridLine]()),
+		"grid-column-start": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[0] },
+			gridLine, flips[computed.GridLine]()),
+		"grid-column-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[1] },
+			gridLine, flips[computed.GridLine]()),
+		"grid-row-start": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[0] },
+			gridLine, flips[computed.GridLine]()),
+		"grid-row-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
+			gridLine, flips[computed.GridLine]()),
 
 		"font-family": field(
-			func(c *style.Computed) *[]string { return &c.Font.Family },
+			func(c *computed.Computed) *[]string { return &c.Font.Family },
 			familiesOf, flips[[]string](),
 		),
-		"font-size": field(func(c *style.Computed) *float32 { return &c.Font.Size },
+		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
-		"font-weight": field(func(c *style.Computed) *float32 { return &c.Font.Weight }, (*ctx).fontWeight, weights),
+		"font-weight": field(func(c *computed.Computed) *float32 { return &c.Font.Weight }, (*ctx).fontWeight, weights),
 		propFontStyle: fontStyleProp(),
-		propFontPalette: field(func(c *style.Computed) *string { return &c.Font.Palette }, paletteOf,
+		propFontPalette: field(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
-		"font-stretch": field(func(c *style.Computed) *float32 { return &c.Font.Stretch },
+		"font-stretch": field(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			func(x *ctx, v []Component) float32 {
 				if v[0].Kind == Function {
 					return x.stretchOf(v[0])
@@ -2874,63 +2874,63 @@ var props = func() map[string]prop {
 		propSynthStyle:     synthesisProp(propSynthStyle),
 		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
 		propSynthPosition:  synthesisProp(propSynthPosition),
-		propFontVariations: field(func(c *style.Computed) *[]style.FontVariation { return &c.Font.Variations },
-			func(_ *ctx, v []Component) []style.FontVariation {
+		propFontVariations: field(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
+			func(_ *ctx, v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
 				return out
 			}, fontVariationsMoving),
 		"line-height": field(
-			func(c *style.Computed) *style.LineHeight { return &c.LineHeight },
-			func(x *ctx, v []Component) style.LineHeight {
+			func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
+			func(x *ctx, v []Component) computed.LineHeight {
 				switch {
 				case isWord(v[0], "normal"):
-					return style.LineHeight{Normal: true}
+					return computed.LineHeight{Normal: true}
 				case v[0].Kind == Number:
-					return style.LineHeight{Factor: float32(v[0].Num)}
+					return computed.LineHeight{Factor: float32(v[0].Num)}
 				case v[0].Kind == Function:
 					d, _ := parseDim(v[0])
-					v := style.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
+					v := computed.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
 					if d.typ == typeNumber {
-						return style.LineHeight{Factor: v}
+						return computed.LineHeight{Factor: v}
 					}
-					return style.LineHeight{Px: max(v, 0)}
+					return computed.LineHeight{Px: max(v, 0)}
 				}
 				l := x.length(v[0])
-				return style.LineHeight{Px: l.At(x.em)}
+				return computed.LineHeight{Px: l.At(x.em)}
 			}, lineHeights,
 		),
-		propCaps: keyword(func(c *style.Computed) *style.FontCaps { return &c.Font.Caps }, capsWords),
-		propLigatures: field(func(c *style.Computed) *string { return &c.FontVariant.Ligatures },
+		propCaps: keyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }, capsWords),
+		propLigatures: field(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			variantField(propLigatures), flips[string]()),
-		propNumeric: field(func(c *style.Computed) *string { return &c.FontVariant.Numeric },
+		propNumeric: field(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
 			variantField(propNumeric), flips[string]()),
-		propEastAsian: field(func(c *style.Computed) *string { return &c.FontVariant.EastAsian },
+		propEastAsian: field(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
 			variantField(propEastAsian), flips[string]()),
-		propAlternates: field(func(c *style.Computed) *string { return &c.FontVariant.Alternates },
+		propAlternates: field(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
 			variantField(propAlternates), flips[string]()),
-		propPosition: field(func(c *style.Computed) *string { return &c.FontVariant.Position },
+		propPosition: field(func(c *computed.Computed) *string { return &c.FontVariant.Position },
 			variantField(propPosition), flips[string]()),
-		propFeatures: field(func(c *style.Computed) *string { return &c.FeatureSettings }, featureSettings,
+		propFeatures: field(func(c *computed.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
-		propOpticalSizing: keyword(func(c *style.Computed) *bool { return &c.NoOpticalSizing },
+		propOpticalSizing: keyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing },
 			map[string]bool{kwAuto: false, kwNone: true}),
-		propKerning: keyword(func(c *style.Computed) *style.FontKerning { return &c.Kerning }, kerningWords),
-		propFontSizeAdjust: field(func(c *style.Computed) *style.FontSizeAdjust { return &c.SizeAdjust },
+		propKerning: keyword(func(c *computed.Computed) *computed.FontKerning { return &c.Kerning }, kerningWords),
+		propFontSizeAdjust: field(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
 			(*ctx).fontSizeAdjust, sizeAdjusts),
-		propHyphens: field(func(c *style.Computed) *string { return &c.Hyphenation.Hyphens }, hyphensOf,
+		propHyphens: field(func(c *computed.Computed) *string { return &c.Hyphenation.Hyphens }, hyphensOf,
 			flips[string]()),
-		propHyphenateCharacter: field(func(c *style.Computed) *string { return &c.Hyphenation.Character },
+		propHyphenateCharacter: field(func(c *computed.Computed) *string { return &c.Hyphenation.Character },
 			hyphenCharacterOf, flips[string]()),
-		propHyphenateChars: field(func(c *style.Computed) *style.HyphenChars { return &c.Hyphenation.Chars },
+		propHyphenateChars: field(func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
 			(*ctx).hyphenChars, hyphenCharsMoving),
-		propHyphenateLines: field(func(c *style.Computed) *style.HyphenLines { return &c.Hyphenation.Lines },
+		propHyphenateLines: field(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
 			(*ctx).hyphenLines, hyphenLinesMoving),
-		"letter-spacing": field(func(c *style.Computed) *style.Spacing { return &c.LetterSpacing },
+		"letter-spacing": field(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
 			(*ctx).spacing, textSpacings),
-		"word-spacing": field(func(c *style.Computed) *style.Spacing { return &c.WordSpacing },
+		"word-spacing": field(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
 			(*ctx).spacing, textSpacings),
 		"color": field(
-			func(c *style.Computed) *color.Color { return &c.Color },
+			func(c *computed.Computed) *color.Color { return &c.Color },
 			func(x *ctx, v []Component) color.Color {
 				if isWord(v[0], "currentcolor") {
 					return x.parent.Color
@@ -2938,52 +2938,52 @@ var props = func() map[string]prop {
 				return x.linear(v[0], x.parent.Color)
 			}, colors,
 		).painted(),
-		propColorScheme: field(func(c *style.Computed) *style.ColorScheme { return &c.ColorScheme },
-			func(_ *ctx, v []Component) style.ColorScheme { return colorScheme(v) }, flips[style.ColorScheme]()),
+		propColorScheme: field(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
+			func(_ *ctx, v []Component) computed.ColorScheme { return colorScheme(v) }, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": {
 			set: func(x *ctx, v []Component) {
 				kw := strings.ToLower(v[0].Text)
 				x.c.PixelText, x.c.ExactText, x.c.SubpixelText = kw == kwNone, kw == "antialiased", kw == "subpixel-antialiased"
 			},
-			inherit: func(dst, src *style.Computed) {
+			inherit: func(dst, src *computed.Computed) {
 				dst.PixelText, dst.ExactText, dst.SubpixelText = src.PixelText, src.ExactText, src.SubpixelText
 			},
 			anim: anim{kind: discrete},
 		},
-		"text-rendering": keyword(func(c *style.Computed) *style.TextRendering { return &c.TextRendering },
-			map[string]style.TextRendering{"auto": style.TextRenderingAuto, "optimizespeed": style.OptimizeSpeed,
-				"optimizelegibility": style.OptimizeLegibility, "geometricprecision": style.GeometricPrecision}),
-		propTextTransform: field(func(c *style.Computed) *style.TextTransform { return &c.TextTransform },
-			textTransformOf, flips[style.TextTransform]()),
-		propTextAlignLast: field(func(c *style.Computed) *string { return &c.AlignLast }, lowerKeyword,
+		"text-rendering": keyword(func(c *computed.Computed) *computed.TextRendering { return &c.TextRendering },
+			map[string]computed.TextRendering{"auto": computed.TextRenderingAuto, "optimizespeed": computed.OptimizeSpeed,
+				"optimizelegibility": computed.OptimizeLegibility, "geometricprecision": computed.GeometricPrecision}),
+		propTextTransform: field(func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
+			textTransformOf, flips[computed.TextTransform]()),
+		propTextAlignLast: field(func(c *computed.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
-		propTextJustify: field(func(c *style.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
-		propInteractivity: field(func(c *style.Computed) *string { return &c.Interactivity }, lowerKeyword,
+		propTextJustify: field(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
+		propInteractivity: field(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
-		propOverlay: field(func(c *style.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
-		propAlignmentBaseline: field(func(c *style.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
+		propOverlay: field(func(c *computed.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
+		propAlignmentBaseline: field(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
-		propDominantBaseline: field(func(c *style.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
+		propDominantBaseline: field(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
 			flips[string]()),
-		propBaselineSource: field(func(c *style.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
+		propBaselineSource: field(func(c *computed.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
 			flips[string]()),
-		propBaselineShift: field(func(c *style.Computed) *style.BaselineShift { return &c.Baseline.Shift },
+		propBaselineShift: field(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			baselineShiftOf, baselineShiftMoving),
-		propWhiteSpaceTrim: field(func(c *style.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
+		propWhiteSpaceTrim: field(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
 			flips[string]()),
-		"text-align": keyword(func(c *style.Computed) *style.TextAlign { return &c.TextAlign },
-			map[string]style.TextAlign{"start": style.Start, "end": style.End, "left": style.Left, "right": style.Right,
-				"center": style.Center, "justify": style.Justify, "-webkit-left": style.BlockLeft,
-				"-webkit-right": style.BlockRight, "-webkit-center": style.BlockCenter}),
+		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
+			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left, "right": computed.Right,
+				"center": computed.Center, "justify": computed.Justify, "-webkit-left": computed.BlockLeft,
+				"-webkit-right": computed.BlockRight, "-webkit-center": computed.BlockCenter}),
 		"text-indent": textIndentProp(),
-		"caption-side": keyword(func(c *style.Computed) *style.CaptionSide { return &c.CaptionSide },
-			map[string]style.CaptionSide{"top": style.CaptionTop, "bottom": style.CaptionBottom}),
-		"empty-cells": field(func(c *style.Computed) *bool { return &c.EmptyCellsHide },
+		"caption-side": keyword(func(c *computed.Computed) *computed.CaptionSide { return &c.CaptionSide },
+			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
+		"empty-cells": field(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "hide") }, flips[bool]()),
-		"border-collapse": field(func(c *style.Computed) *bool { return &c.BorderCollapse },
+		"border-collapse": field(func(c *computed.Computed) *bool { return &c.BorderCollapse },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "collapse") }, flips[bool]()),
-		"table-layout": keyword(func(c *style.Computed) *style.TableLayout { return &c.TableLayout },
-			map[string]style.TableLayout{"auto": style.TableAuto, "fixed": style.TableFixed}),
+		"table-layout": keyword(func(c *computed.Computed) *computed.TableLayout { return &c.TableLayout },
+			map[string]computed.TableLayout{"auto": computed.TableAuto, "fixed": computed.TableFixed}),
 		"border-spacing": {
 			set: func(x *ctx, v []Component) {
 				v = items(v)
@@ -2993,44 +2993,44 @@ var props = func() map[string]prop {
 					x.c.BorderSpacing[1] = x.px(v[1])
 				}
 			},
-			inherit: func(dst, src *style.Computed) { dst.BorderSpacing = src.BorderSpacing },
-			anim:    spacings.on(func(c *style.Computed) *[2]float32 { return &c.BorderSpacing }),
+			inherit: func(dst, src *computed.Computed) { dst.BorderSpacing = src.BorderSpacing },
+			anim:    spacings.on(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing }),
 		},
 		"overflow-wrap": {
 			set: func(x *ctx, v []Component) {
 				x.c.BreakWord = !isWord(v[0], "normal")
 				x.c.BreakAnywhere = isWord(v[0], "anywhere")
 			},
-			inherit: func(dst, src *style.Computed) { dst.BreakWord, dst.BreakAnywhere = src.BreakWord, src.BreakAnywhere },
+			inherit: func(dst, src *computed.Computed) { dst.BreakWord, dst.BreakAnywhere = src.BreakWord, src.BreakAnywhere },
 			anim:    anim{kind: discrete},
 		},
-		"text-decoration-skip-ink": keyword(func(c *style.Computed) *style.SkipInk { return &c.SkipInk },
-			map[string]style.SkipInk{"auto": style.SkipInkAuto, "all": style.SkipInkAll, "none": style.SkipInkNone}),
-		"tab-size": field(func(c *style.Computed) *style.TabSize { return &c.TabSize },
-			func(x *ctx, v []Component) style.TabSize {
+		"text-decoration-skip-ink": keyword(func(c *computed.Computed) *computed.SkipInk { return &c.SkipInk },
+			map[string]computed.SkipInk{"auto": computed.SkipInkAuto, "all": computed.SkipInkAll, "none": computed.SkipInkNone}),
+		"tab-size": field(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
+			func(x *ctx, v []Component) computed.TabSize {
 				if d, err := parseDim(v[0]); err == nil && d.typ == typeNumber {
-					return style.TabSize{Spaces: x.number(v[0], 0)}
+					return computed.TabSize{Spaces: x.number(v[0], 0)}
 				}
-				return style.TabSize{Px: x.px(v[0]), Length: true}
+				return computed.TabSize{Px: x.px(v[0]), Length: true}
 			}, tabSizes),
-		"word-break": keyword(func(c *style.Computed) *style.WordBreak { return &c.WordBreak },
-			map[string]style.WordBreak{"normal": style.WordBreakNormal, "break-all": style.BreakAll,
-				"keep-all": style.KeepAll, "break-word": style.WordBreakBreakWord}),
-		"line-break": keyword(func(c *style.Computed) *style.LineBreak { return &c.LineBreak },
-			map[string]style.LineBreak{"auto": style.LineBreakAuto, "loose": style.LineBreakLoose,
-				"normal": style.LineBreakNormal, "strict": style.LineBreakStrict, "anywhere": style.LineBreakAnywhere}),
+		"word-break": keyword(func(c *computed.Computed) *computed.WordBreak { return &c.WordBreak },
+			map[string]computed.WordBreak{"normal": computed.WordBreakNormal, "break-all": computed.BreakAll,
+				"keep-all": computed.KeepAll, "break-word": computed.WordBreakBreakWord}),
+		"line-break": keyword(func(c *computed.Computed) *computed.LineBreak { return &c.LineBreak },
+			map[string]computed.LineBreak{"auto": computed.LineBreakAuto, "loose": computed.LineBreakLoose,
+				"normal": computed.LineBreakNormal, "strict": computed.LineBreakStrict, "anywhere": computed.LineBreakAnywhere}),
 		"scrollbar-width": {
 			set: func(x *ctx, v []Component) {
 				x.c.ScrollbarNone, x.c.ScrollbarThin = isWord(v[0], "none"), isWord(v[0], "thin")
 			},
-			inherit: func(dst, src *style.Computed) {
+			inherit: func(dst, src *computed.Computed) {
 				dst.ScrollbarNone, dst.ScrollbarThin = src.ScrollbarNone, src.ScrollbarThin
 			},
 			anim: anim{kind: discrete},
 		},
 		"scrollbar-gutter": scrollbarGutter(),
 		"scrollbar-color":  scrollbarColor(),
-		"text-overflow": field(func(c *style.Computed) *bool { return &c.Ellipsis }, func(_ *ctx, v []Component) bool {
+		"text-overflow": field(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(_ *ctx, v []Component) bool {
 			return isWord(v[0], "ellipsis")
 		}, flips[bool]()),
 		"list-style-image": {
@@ -3044,42 +3044,42 @@ var props = func() map[string]prop {
 					x.c.ListImage = imageSource(x, v)
 				}
 			},
-			inherit: func(dst, src *style.Computed) { dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient },
+			inherit: func(dst, src *computed.Computed) { dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient },
 			anim:    anim{kind: discrete},
 		},
-		"list-style-position": field(func(c *style.Computed) *bool { return &c.ListInside },
+		"list-style-position": field(func(c *computed.Computed) *bool { return &c.ListInside },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: {
 			set:     listStyle,
-			inherit: func(dst, src *style.Computed) { dst.ListStyle, dst.ListName = src.ListStyle, src.ListName },
+			inherit: func(dst, src *computed.Computed) { dst.ListStyle, dst.ListName = src.ListStyle, src.ListName },
 			anim:    anim{kind: discrete},
 		},
 		"visibility": {
 			set: func(x *ctx, v []Component) {
 				x.c.Visible, x.c.Collapse = isWord(v[0], "visible"), isWord(v[0], "collapse")
 			},
-			inherit: func(dst, src *style.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
-			anim:    visibility.on(func(c *style.Computed) *bool { return &c.Visible }),
+			inherit: func(dst, src *computed.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
+			anim:    visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
 		},
-		"pointer-events": field(func(c *style.Computed) *bool { return &c.PointerNone },
+		"pointer-events": field(func(c *computed.Computed) *bool { return &c.PointerNone },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "none") }, flips[bool]()),
-		"app-region": keyword(func(c *style.Computed) *style.AppRegion { return &c.AppRegion },
-			map[string]style.AppRegion{"drag": style.AppRegionDrag, "no-drag": style.AppRegionNoDrag,
-				"none": style.AppRegionNoDrag}),
-		"user-select": field(func(c *style.Computed) *style.UserSelect { return &c.UserSelect },
-			func(_ *ctx, v []Component) style.UserSelect {
+		"app-region": keyword(func(c *computed.Computed) *computed.AppRegion { return &c.AppRegion },
+			map[string]computed.AppRegion{"drag": computed.AppRegionDrag, "no-drag": computed.AppRegionNoDrag,
+				"none": computed.AppRegionNoDrag}),
+		"user-select": field(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
+			func(_ *ctx, v []Component) computed.UserSelect {
 				switch strings.ToLower(v[0].Text) {
 				case "text":
-					return style.SelectText
+					return computed.SelectText
 				case "none":
-					return style.SelectNone
+					return computed.SelectNone
 				case kwAll:
-					return style.SelectAll
+					return computed.SelectAll
 				}
 				// auto set on an element is text in Chrome, whatever its parent
-				return style.SelectText
-			}, flips[style.UserSelect]()),
-		"cursor": field(func(c *style.Computed) *string { return &c.Cursor }, func(_ *ctx, v []Component) string {
+				return computed.SelectText
+			}, flips[computed.UserSelect]()),
+		"cursor": field(func(c *computed.Computed) *string { return &c.Cursor }, func(_ *ctx, v []Component) string {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
@@ -3088,250 +3088,258 @@ var props = func() map[string]prop {
 			return strings.ToLower(keyword.Text)
 		}, flips[string]()),
 
-		"background-color": colorField(func(c *style.Computed) *color.Color { return &c.Background }, colors).painted(),
-		"background-image": layered(func(c *style.Computed) *[]style.Image { return &c.BackgroundImages },
-			backgroundImage, flips[[]style.Image]()),
-		"background-size": layered(func(c *style.Computed) *[]style.BackgroundSize { return &c.BackgroundSizes },
-			(*ctx).backgroundSize, repeatable(backgroundSizes, style.BackgroundSize{})),
-		"background-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.BackgroundRepeats },
-			tiling, flips[[]style.BackgroundRepeat]()),
+		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
+		"background-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages },
+			backgroundImage, flips[[]computed.Image]()),
+		"background-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.BackgroundSizes },
+			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
+		"background-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.BackgroundRepeats },
+			tiling, flips[[]computed.BackgroundRepeat]()),
 		"background-attachment": layered(
-			func(c *style.Computed) *[]style.BackgroundAttachment { return &c.BackgroundAttachments },
-			wordOf(map[string]style.BackgroundAttachment{
-				"scroll": style.AttachScroll, "fixed": style.AttachFixed, "local": style.AttachLocal,
-			}), flips[[]style.BackgroundAttachment]()),
-		"background-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.BackgroundOrigins },
-			wordOf(map[string]style.BackgroundBox{
-				"padding-box": style.InitialBox, "border-box": style.UnderBorder, "content-box": style.UnderContent,
-			}), flips[[]style.BackgroundBox]()),
-		"background-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.BackgroundClips },
-			wordOf(map[string]style.BackgroundBox{
-				"border-box": style.InitialBox, "padding-box": style.UnderPadding, "content-box": style.UnderContent,
-				"text": style.UnderText,
-			}), flips[[]style.BackgroundBox]()),
-		"mask-image": layered(func(c *style.Computed) *[]style.Image { return &c.OwnRare().MaskImages },
-			backgroundImage, flips[[]style.Image]()),
-		"mask-size": layered(func(c *style.Computed) *[]style.BackgroundSize { return &c.OwnRare().MaskSizes },
-			(*ctx).backgroundSize, repeatable(backgroundSizes, style.BackgroundSize{})),
-		"mask-repeat": layered(func(c *style.Computed) *[]style.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
-			tiling, flips[[]style.BackgroundRepeat]()),
-		propMaskPositionX: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.OwnRare().MaskPositionsX },
-			func(x *ctx, v []Component) style.BackgroundPosition {
+			func(c *computed.Computed) *[]computed.BackgroundAttachment { return &c.BackgroundAttachments },
+			wordOf(map[string]computed.BackgroundAttachment{
+				"scroll": computed.AttachScroll, "fixed": computed.AttachFixed, "local": computed.AttachLocal,
+			}), flips[[]computed.BackgroundAttachment]()),
+		"background-origin": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.BackgroundOrigins },
+			wordOf(map[string]computed.BackgroundBox{
+				"padding-box": computed.InitialBox, "border-box": computed.UnderBorder, "content-box": computed.UnderContent,
+			}), flips[[]computed.BackgroundBox]()),
+		"background-clip": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.BackgroundClips },
+			wordOf(map[string]computed.BackgroundBox{
+				"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
+				"text": computed.UnderText,
+			}), flips[[]computed.BackgroundBox]()),
+		"mask-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages },
+			backgroundImage, flips[[]computed.Image]()),
+		"mask-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.OwnRare().MaskSizes },
+			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
+		"mask-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
+			tiling, flips[[]computed.BackgroundRepeat]()),
+		propMaskPositionX: layered(func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.OwnRare().MaskPositionsX },
+			func(x *ctx, v []Component) computed.BackgroundPosition {
 				at, end := x.positionAxis(v)
-				return style.BackgroundPosition{X: at, FromRight: end}
+				return computed.BackgroundPosition{X: at, FromRight: end}
 			}, repeatable(positions, xStart)),
-		propMaskPositionY: layered(func(c *style.Computed) *[]style.BackgroundPosition { return &c.OwnRare().MaskPositionsY },
-			func(x *ctx, v []Component) style.BackgroundPosition {
+		propMaskPositionY: layered(func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.OwnRare().MaskPositionsY },
+			func(x *ctx, v []Component) computed.BackgroundPosition {
 				at, end := x.positionAxis(v)
-				return style.BackgroundPosition{Y: at, FromBottom: end}
+				return computed.BackgroundPosition{Y: at, FromBottom: end}
 			}, repeatable(positions, yStart)),
-		"mask-origin": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.OwnRare().MaskOrigins },
-			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
-		"mask-clip": layered(func(c *style.Computed) *[]style.BackgroundBox { return &c.OwnRare().MaskClips },
-			wordOf(maskBoxes), flips[[]style.BackgroundBox]()),
-		"mask-mode": layered(func(c *style.Computed) *[]style.MaskMode { return &c.OwnRare().MaskModes },
-			wordOf(map[string]style.MaskMode{
-				"match-source": style.MaskMatchSource, "alpha": style.MaskAlpha, "luminance": style.MaskLuminance,
-			}), flips[[]style.MaskMode]()),
-		"mask-composite": layered(func(c *style.Computed) *[]style.MaskComposite { return &c.OwnRare().MaskComposites },
-			wordOf(maskComposites), flips[[]style.MaskComposite]()),
-		"clip-path": field(func(c *style.Computed) *style.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
+		"mask-origin": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.OwnRare().MaskOrigins },
+			wordOf(maskBoxes), flips[[]computed.BackgroundBox]()),
+		"mask-clip": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.OwnRare().MaskClips },
+			wordOf(maskBoxes), flips[[]computed.BackgroundBox]()),
+		"mask-mode": layered(func(c *computed.Computed) *[]computed.MaskMode { return &c.OwnRare().MaskModes },
+			wordOf(map[string]computed.MaskMode{
+				"match-source": computed.MaskMatchSource, "alpha": computed.MaskAlpha, "luminance": computed.MaskLuminance,
+			}), flips[[]computed.MaskMode]()),
+		"mask-composite": layered(func(c *computed.Computed) *[]computed.MaskComposite { return &c.OwnRare().MaskComposites },
+			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
+		"clip-path": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
 			clipPaths).painted(),
-		"border-shape": field(func(c *style.Computed) *style.BorderShape { return &c.OwnRare().BorderShape }, borderShapeOf,
+		"border-shape": field(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape }, borderShapeOf,
 			borderShapes),
-		"shape-outside": field(func(c *style.Computed) *style.ClipPath { return &c.OwnRare().ShapeOutside }, shapeOutside,
+		"shape-outside": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ShapeOutside }, shapeOutside,
 			clipPaths),
-		"shape-margin": lengthField(func(c *style.Computed) *style.Length { return &c.OwnRare().ShapeMargin }, sizeLength),
-		"offset-path": field(func(c *style.Computed) *style.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
+		"shape-margin": lengthField(func(c *computed.Computed) *computed.Length { return &c.OwnRare().ShapeMargin }, sizeLength),
+		"offset-path": field(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
 			offsetPaths),
 		"offset-distance": lengthField(
-			func(c *style.Computed) *style.Length { return &c.OwnRare().OffsetDistance }, anyLength),
-		"offset-position": field(func(c *style.Computed) *style.OffsetPlace { return &c.OwnRare().OffsetPosition },
+			func(c *computed.Computed) *computed.Length { return &c.OwnRare().OffsetDistance }, anyLength),
+		"offset-position": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
 			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *style.Computed) *style.OffsetPlace { return &c.OwnRare().OffsetAnchor }, offsetPlace,
+		"offset-anchor": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetAnchor }, offsetPlace,
 			offsetPlaces),
-		"offset-rotate": field(func(c *style.Computed) *style.OffsetRotation { return &c.OwnRare().OffsetRotate },
+		"offset-rotate": field(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
 			offsetRotate, offsetRotations),
-		"shape-image-threshold": field(func(c *style.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
+		"shape-image-threshold": field(func(c *computed.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
 			shapeImageThreshold, numbers(0, 1)),
 		"clip": field(
-			func(c *style.Computed) *style.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
-		"text-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.TextShadows }, (*ctx).shadows, shadows),
+			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
+		"text-shadow": field(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows }, (*ctx).shadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
 		// 48ths of the font size
-		"-webkit-text-stroke-width": field(func(c *style.Computed) *float32 { return &c.TextStroke.Width },
+		"-webkit-text-stroke-width": field(func(c *computed.Computed) *float32 { return &c.TextStroke.Width },
 			borderWidthOf, flips[float32]()),
-		"-webkit-text-stroke-color": currentField(style.StrokeCurrent,
-			func(c *style.Computed) *color.Color { return &c.TextStroke.Color }).painted(),
-		"text-decoration-line": field(func(c *style.Computed) *style.DecorationLine { return &c.TextDecoration.Line },
-			decorationLine, flips[style.DecorationLine]()),
-		"text-decoration-style": keyword(func(c *style.Computed) *style.DecorationStyle { return &c.TextDecoration.Style },
+		"-webkit-text-stroke-color": currentField(computed.StrokeCurrent,
+			func(c *computed.Computed) *color.Color { return &c.TextStroke.Color }).painted(),
+		"text-decoration-line": field(func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
+			decorationLine, flips[computed.DecorationLine]()),
+		"text-decoration-style": keyword(func(c *computed.Computed) *computed.DecorationStyle { return &c.TextDecoration.Style },
 			decorationStyles),
-		"text-decoration-color": currentField(style.DecorationCurrent,
-			func(c *style.Computed) *color.Color { return &c.TextDecoration.Color }),
-		propEmphasisColor: currentField(style.EmphasisCurrent,
-			func(c *style.Computed) *color.Color { return &c.EmphasisColor }),
-		propEmphasisStyle: field(func(c *style.Computed) *string { return &c.EmphasisStyle }, emphasisStyleOf,
+		"text-decoration-color": currentField(computed.DecorationCurrent,
+			func(c *computed.Computed) *color.Color { return &c.TextDecoration.Color }),
+		propEmphasisColor: currentField(computed.EmphasisCurrent,
+			func(c *computed.Computed) *color.Color { return &c.EmphasisColor }),
+		propEmphasisStyle: field(func(c *computed.Computed) *string { return &c.EmphasisStyle }, emphasisStyleOf,
 			flips[string]()),
-		propEmphasisPosition: field(func(c *style.Computed) *string { return &c.EmphasisPosition },
+		propEmphasisPosition: field(func(c *computed.Computed) *string { return &c.EmphasisPosition },
 			emphasisPositionOf, flips[string]()),
-		"text-decoration-thickness": field(func(c *style.Computed) *style.Length { return &c.TextDecoration.Thickness },
+		"text-decoration-thickness": field(func(c *computed.Computed) *computed.Length { return &c.TextDecoration.Thickness },
 			decorationThicknessOf, anyLength),
-		"text-underline-offset": lengthField(func(c *style.Computed) *style.Length { return &c.UnderlineOffset },
+		"text-underline-offset": lengthField(func(c *computed.Computed) *computed.Length { return &c.UnderlineOffset },
 			anyLength),
 		"text-underline-position": field(
-			func(c *style.Computed) *style.UnderlinePosition { return &c.UnderlinePosition }, underlinePosition,
-			flips[style.UnderlinePosition]()),
-		"image-orientation": keyword(func(c *style.Computed) *style.ImageOrientation { return &c.ImageOrientation },
-			map[string]style.ImageOrientation{"from-image": style.OrientFromImage, "none": style.OrientNone}),
-		"image-rendering": keyword(func(c *style.Computed) *style.ImageRendering { return &c.ImageRendering },
-			map[string]style.ImageRendering{"auto": style.RenderAuto, "pixelated": style.RenderPixelated}),
+			func(c *computed.Computed) *computed.UnderlinePosition { return &c.UnderlinePosition }, underlinePosition,
+			flips[computed.UnderlinePosition]()),
+		"image-orientation": keyword(func(c *computed.Computed) *computed.ImageOrientation { return &c.ImageOrientation },
+			map[string]computed.ImageOrientation{"from-image": computed.OrientFromImage, "none": computed.OrientNone}),
+		"image-rendering": keyword(func(c *computed.Computed) *computed.ImageRendering { return &c.ImageRendering },
+			map[string]computed.ImageRendering{"auto": computed.RenderAuto, "pixelated": computed.RenderPixelated}),
 		"accent-color": autoColor(
-			style.AccentCurrent,
-			func(c *style.Computed) (*color.Color, *bool) { return &c.AccentColor, &c.AccentAuto },
+			computed.AccentCurrent,
+			func(c *computed.Computed) (*color.Color, *bool) { return &c.AccentColor, &c.AccentAuto },
 		),
 		"caret-color": autoColor(
-			style.CaretCurrent,
-			func(c *style.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
+			computed.CaretCurrent,
+			func(c *computed.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
 		),
 
 		"-webkit-text-fill-color": textFill(),
 
-		"object-position": field(func(c *style.Computed) *style.BackgroundPosition { return &c.ObjectPosition },
+		"object-position": field(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			(*ctx).position, positions),
 		"object-view-box": field(
-			func(c *style.Computed) *style.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
+			func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
 			viewBoxes),
-		"object-fit": keyword(func(c *style.Computed) *style.ObjectFit { return &c.ObjectFit },
-			map[string]style.ObjectFit{"fill": style.FitFill, "contain": style.FitContain, "cover": style.FitCover,
-				"none": style.FitNone, "scale-down": style.FitScaleDown}),
+		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
+			map[string]computed.ObjectFit{"fill": computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
+				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),
 		"border-image-source": borderImageSource(),
-		"border-image-slice": filled(func(c *style.Computed) *style.Image { return &c.OwnRare().BorderImage }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
+		"border-image-slice": filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }, field(
+			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
 			imageSlicesOf, imageSlices,
 		)),
 		"border-image-width": field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().BorderImageWidth },
+			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			(*ctx).imageWidthsOf, imageWidths,
 		),
 		"border-image-repeat": field(
-			func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
-			imageRepeatsOf, flips[[2]style.ImageRepeat](),
+			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
+			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
 		),
-		propMaskBoxSource: field(func(c *style.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
+		propMaskBoxSource: field(func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
-		propMaskBoxSlice: filled(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBoxImage.Image }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().MaskBoxImage.Image.Slice },
+		propMaskBoxSlice: filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image }, field(
+			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
+				return &c.OwnRare().MaskBoxImage.Image.Slice
+			},
 			imageSlicesOf,
 			imageSlices,
 		)),
 		propMaskBoxWidth: field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBoxImage.Width },
+			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
+				return &c.OwnRare().MaskBoxImage.Width
+			},
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBoxOutset: field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBoxImage.Outset },
+			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
+				return &c.OwnRare().MaskBoxImage.Outset
+			},
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().MaskBoxImage.Repeat },
-			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderSource: imageSourceField(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBorder.Image }),
-		propMaskBorderSlice: filled(func(c *style.Computed) *style.Image { return &c.OwnRare().MaskBorder.Image }, field(
-			func(c *style.Computed) *style.Sides[style.ImageSlice] { return &c.OwnRare().MaskBorder.Image.Slice }, imageSlicesOf,
+		propMaskBoxRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().MaskBoxImage.Repeat },
+			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
+		propMaskBorderSource: imageSourceField(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }),
+		propMaskBorderSlice: filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }, field(
+			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
+				return &c.OwnRare().MaskBorder.Image.Slice
+			}, imageSlicesOf,
 			imageSlices,
 		)),
 		propMaskBorderWidth: field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
+			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
 			(*ctx).imageWidthsOf, imageWidths),
 		propMaskBorderOutset: field(
-			func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
+			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBorderRepeat: field(func(c *style.Computed) *[2]style.ImageRepeat { return &c.OwnRare().MaskBorder.Repeat },
-			imageRepeatsOf, flips[[2]style.ImageRepeat]()),
-		propMaskBorderMode: keyword(func(c *style.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
+		propMaskBorderRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().MaskBorder.Repeat },
+			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
+		propMaskBorderMode: keyword(func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
-		"box-shadow": field(func(c *style.Computed) *[]style.Shadow { return &c.Shadows },
+		"box-shadow": field(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
 			(*ctx).shadows, shadows).painted(),
-		propOutlineWidth: field(func(c *style.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
-		"outline-style":  keyword(func(c *style.Computed) *style.BorderStyle { return &c.OutlineStyle }, outlineStyles),
-		"outline-color": currentField(style.OutlineCurrent,
-			func(c *style.Computed) *color.Color { return &c.OutlineColor }).painted(),
-		"outline-offset": field(func(c *style.Computed) *float32 { return &c.OutlineOffset },
+		propOutlineWidth: field(func(c *computed.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
+		"outline-style":  keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
+		"outline-color": currentField(computed.OutlineCurrent,
+			func(c *computed.Computed) *color.Color { return &c.OutlineColor }).painted(),
+		"outline-offset": field(func(c *computed.Computed) *float32 { return &c.OutlineOffset },
 			func(x *ctx, v []Component) float32 { return x.px(v[0]) }, numbers(-math.MaxFloat32, math.MaxFloat32)),
-		propOpacity: field(func(c *style.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
+		propOpacity: field(func(c *computed.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
 			return float32(clamp01(float64(x.num(v[0]))))
 		}, numbers(0, 1)).painted(),
-		"transform": field(func(c *style.Computed) *[]style.TransformOp { return &c.Transform },
+		"transform": field(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
 			(*ctx).transform, transforms).painted(),
-		"filter": field(func(c *style.Computed) *[]style.Filter { return &c.Filters }, (*ctx).filters,
+		"filter": field(func(c *computed.Computed) *[]computed.Filter { return &c.Filters }, (*ctx).filters,
 			filters).painted(),
-		"backdrop-filter": field(func(c *style.Computed) *[]style.Filter { return &c.BackdropFilters }, (*ctx).filters,
+		"backdrop-filter": field(func(c *computed.Computed) *[]computed.Filter { return &c.BackdropFilters }, (*ctx).filters,
 			filters).painted(),
-		"mix-blend-mode": keyword(func(c *style.Computed) *style.BlendMode { return &c.BlendMode }, blendModes),
-		"isolation": keyword(func(c *style.Computed) *bool { return &c.Isolate },
+		"mix-blend-mode": keyword(func(c *computed.Computed) *computed.BlendMode { return &c.BlendMode }, blendModes),
+		"isolation": keyword(func(c *computed.Computed) *bool { return &c.Isolate },
 			map[string]bool{"auto": false, "isolate": true}),
-		"backface-visibility": keyword(func(c *style.Computed) *bool { return &c.BackfaceHidden },
+		"backface-visibility": keyword(func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 			map[string]bool{"visible": false, "hidden": true}),
-		"background-blend-mode": layered(func(c *style.Computed) *[]style.BlendMode { return &c.BackgroundBlends },
-			wordOf(blendModes), flips[[]style.BlendMode]()),
+		"background-blend-mode": layered(func(c *computed.Computed) *[]computed.BlendMode { return &c.BackgroundBlends },
+			wordOf(blendModes), flips[[]computed.BlendMode]()),
 		"transform-origin": withDepth(field(
-			func(c *style.Computed) *style.Size[style.Length] { return &c.TransformOrigin },
+			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin },
 			(*ctx).origin, pairs(anyLength))),
-		"perspective": lengthField(func(c *style.Computed) *style.Length { return &c.Perspective }, sizeLength),
-		"perspective-origin": field(func(c *style.Computed) *style.Size[style.Length] { return &c.PerspectiveOrigin },
+		"perspective": lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
+		"perspective-origin": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.PerspectiveOrigin },
 			perspectiveOrigin, pairs(anyLength)),
-		"translate": field(func(c *style.Computed) *style.Translation { return &c.Translate },
+		"translate": field(func(c *computed.Computed) *computed.Translation { return &c.Translate },
 			(*ctx).translate, translations).painted(),
-		"rotate": field(func(c *style.Computed) *style.Rotation { return &c.Rotate },
+		"rotate": field(func(c *computed.Computed) *computed.Rotation { return &c.Rotate },
 			(*ctx).rotate, rotations).painted(),
-		"scale": field(func(c *style.Computed) *style.Scaling { return &c.Scale },
+		"scale": field(func(c *computed.Computed) *computed.Scaling { return &c.Scale },
 			(*ctx).scale, scalings).painted(),
-		"appearance": keyword(func(c *style.Computed) *style.Appearance { return &c.Appearance }, appearances),
-		"resize": keyword(func(c *style.Computed) *style.Resize { return &c.Resize },
-			map[string]style.Resize{"none": style.ResizeNone, "both": style.ResizeBoth,
-				"horizontal": style.ResizeHorizontal, "vertical": style.ResizeVertical, "block": style.ResizeBlock,
-				"inline": style.ResizeInline,
+		"appearance": keyword(func(c *computed.Computed) *computed.Appearance { return &c.Appearance }, appearances),
+		"resize": keyword(func(c *computed.Computed) *computed.Resize { return &c.Resize },
+			map[string]computed.Resize{"none": computed.ResizeNone, "both": computed.ResizeBoth,
+				"horizontal": computed.ResizeHorizontal, "vertical": computed.ResizeVertical, "block": computed.ResizeBlock,
+				"inline": computed.ResizeInline,
 				// Chrome computes auto as both, on any box
-				"auto": style.ResizeBoth}),
+				"auto": computed.ResizeBoth}),
 
-		"border-top-left-radius": field(func(c *style.Computed) *style.Size[style.Length] { return &c.Radius.TopLeft },
+		"border-top-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.TopLeft },
 			cornerOf, pairs(sizeLength)),
-		"border-top-right-radius": field(func(c *style.Computed) *style.Size[style.Length] { return &c.Radius.TopRight },
+		"border-top-right-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.TopRight },
 			cornerOf, pairs(sizeLength)),
 		"border-bottom-right-radius": field(
-			func(c *style.Computed) *style.Size[style.Length] { return &c.Radius.BottomRight },
+			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.BottomRight },
 			cornerOf, pairs(sizeLength),
 		),
-		"border-bottom-left-radius": field(func(c *style.Computed) *style.Size[style.Length] { return &c.Radius.BottomLeft },
+		"border-bottom-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.BottomLeft },
 			cornerOf, pairs(sizeLength)),
 	}
-	boxes := map[string]func(c *style.Computed) *style.Sides[style.Length]{
-		"margin-":  func(c *style.Computed) *style.Sides[style.Length] { return &c.Margin },
-		"padding-": func(c *style.Computed) *style.Sides[style.Length] { return &c.Padding },
-		"":         func(c *style.Computed) *style.Sides[style.Length] { return &c.Inset },
+	boxes := map[string]func(c *computed.Computed) *computed.Sides[computed.Length]{
+		"margin-":  func(c *computed.Computed) *computed.Sides[computed.Length] { return &c.Margin },
+		"padding-": func(c *computed.Computed) *computed.Sides[computed.Length] { return &c.Padding },
+		"":         func(c *computed.Computed) *computed.Sides[computed.Length] { return &c.Inset },
 	}
-	how := map[string]interp[style.Length]{"margin-": anyLength, "padding-": sizeLength, "": anyLength}
+	how := map[string]interp[computed.Length]{"margin-": anyLength, "padding-": sizeLength, "": anyLength}
 	for prefix, get := range boxes {
 		maps.Copy(m, sideProps(prefix, "", how[prefix], get))
 	}
 	for i, side := range []string{"top", "right", "bottom", "left"} {
-		width := field(func(c *style.Computed) *float32 { return sideOf(&c.BorderWidth, i) }, borderWidthOf, widths)
+		width := field(func(c *computed.Computed) *float32 { return sideOf(&c.BorderWidth, i) }, borderWidthOf, widths)
 		m["border-"+side+"-width"] = width
 		m["border-"+side+"-style"] = prop{
 			set: func(x *ctx, v []Component) {
 				*sideOf(&x.c.BorderStyle, i) = borderStyles[strings.ToLower(v[0].Text)]
 				*sideOf(&x.c.BorderHidden, i) = isWord(v[0], "hidden")
 			},
-			inherit: func(dst, src *style.Computed) {
+			inherit: func(dst, src *computed.Computed) {
 				*sideOf(&dst.BorderStyle, i) = *sideOf(&src.BorderStyle, i)
 				*sideOf(&dst.BorderHidden, i) = *sideOf(&src.BorderHidden, i)
 			},
 			anim: anim{kind: discrete},
 		}
-		m["border-"+side+"-color"] = currentField(style.BorderTopCurrent<<i,
-			func(c *style.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
+		m["border-"+side+"-color"] = currentField(computed.BorderTopCurrent<<i,
+			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
 	m[propBorderImageOutset] = field(
-		func(c *style.Computed) *style.Sides[style.ImageWidth] { return &c.OwnRare().BorderImageOutset },
+		func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageOutset },
 		(*ctx).imageWidthsOf, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
@@ -3345,20 +3353,20 @@ var props = func() map[string]prop {
 	for i, n := range shorthands["transition"] {
 		m[n] = prop{
 			set:     func(x *ctx, v []Component) { x.trans[i] = v },
-			inherit: func(dst, src *style.Computed) { dst.Transitions = src.Transitions },
+			inherit: func(dst, src *computed.Computed) { dst.Transitions = src.Transitions },
 			anim:    anim{kind: still},
 		}
 	}
 	for i, n := range shorthands[shortAnimation] {
 		m[n] = prop{
 			set:     func(x *ctx, v []Component) { x.anims[i] = v },
-			inherit: func(dst, src *style.Computed) { dst.Animations = src.Animations },
+			inherit: func(dst, src *computed.Computed) { dst.Animations = src.Animations },
 			anim:    anim{kind: still},
 		}
 	}
 	m[propAnimationComposition] = prop{
 		set:     func(x *ctx, v []Component) { x.composite = v },
-		inherit: func(dst, src *style.Computed) { dst.Animations = src.Animations },
+		inherit: func(dst, src *computed.Computed) { dst.Animations = src.Animations },
 		anim:    anim{kind: still},
 	}
 	for name, get := range insetLonghands {
@@ -3370,8 +3378,8 @@ var props = func() map[string]prop {
 
 // followColor gives the shadows given as currentColor the element's colour c, in a copy
 // when one changes: inherited shadows are the parent's slice.
-func followColor(shadows []style.Shadow, c color.Color) []style.Shadow {
-	var out []style.Shadow
+func followColor(shadows []computed.Shadow, c color.Color) []computed.Shadow {
+	var out []computed.Shadow
 	for i, sh := range shadows {
 		if sh.CurrentColor && sh.Color != c {
 			if out == nil {
@@ -3388,10 +3396,10 @@ func followColor(shadows []style.Shadow, c color.Color) []style.Shadow {
 
 // followFilterColor gives the drop shadows given as currentColor the
 // element's colour c, in a copy when one changes.
-func followFilterColor(filters []style.Filter, c color.Color) []style.Filter {
-	var out []style.Filter
+func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filter {
+	var out []computed.Filter
 	for i, f := range filters {
-		if f.Kind == style.DropShadow && f.Shadow.CurrentColor && f.Shadow.Color != c {
+		if f.Kind == computed.DropShadow && f.Shadow.CurrentColor && f.Shadow.Color != c {
 			if out == nil {
 				out = slices.Clone(filters)
 			}
@@ -3411,7 +3419,7 @@ func scrollbarGutter() prop {
 			x.c.GutterStable = !isWord(v[0], "auto")
 			x.c.GutterBothEdges = len(v) == 2
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			dst.GutterStable, dst.GutterBothEdges = src.GutterStable, src.GutterBothEdges
 		},
 		anim: anim{kind: discrete},
@@ -3430,7 +3438,7 @@ func scrollbarColor() prop {
 				c.ScrollbarThumb, c.ScrollbarTrack = x.linear(v[0], c.Color), x.linear(v[1], c.Color)
 			}
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			dst.ScrollbarColored, dst.ScrollbarThumb, dst.ScrollbarTrack =
 				src.ScrollbarColored, src.ScrollbarThumb, src.ScrollbarTrack
 		},
@@ -3441,7 +3449,7 @@ func scrollbarColor() prop {
 // autoColor is a colour whose auto and currentColor, marked by f, follow
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
-func autoColor(f style.CurrentColorFields, get func(*style.Computed) (*color.Color, *bool)) prop {
+func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			c, auto := get(x.c)
@@ -3456,14 +3464,14 @@ func autoColor(f style.CurrentColorFields, get func(*style.Computed) (*color.Col
 				*c = x.linear(v[0], x.c.Color)
 			}
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			dc, da := get(dst)
 			sc, sa := get(src)
 			*dc, *da = *sc, *sa
 			dst.CurrentColor = dst.CurrentColor&^f | src.CurrentColor&f
 		},
 		anim: anim{kind: interpolated, current: f,
-			lerp: func(dst, a, b *style.Computed, t float32) bool {
+			lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				ca, aa := get(a)
 				cb, ab := get(b)
 				if *aa || *ab {
@@ -3474,7 +3482,7 @@ func autoColor(f style.CurrentColorFields, get func(*style.Computed) (*color.Col
 				dst.CurrentColor &^= f
 				return true
 			},
-			equal: func(a, b *style.Computed) bool {
+			equal: func(a, b *computed.Computed) bool {
 				ca, aa := get(a)
 				cb, ab := get(b)
 				currentA := a.CurrentColor&f != 0
@@ -3484,7 +3492,7 @@ func autoColor(f style.CurrentColorFields, get func(*style.Computed) (*color.Col
 				}
 				return *aa || currentA || *ca == *cb
 			},
-			add: func(dst, a, b *style.Computed, _ bool) bool {
+			add: func(dst, a, b *computed.Computed, _ bool) bool {
 				ca, aa := get(a)
 				cb, ab := get(b)
 				if *aa || *ab {
@@ -3501,21 +3509,21 @@ func autoColor(f style.CurrentColorFields, get func(*style.Computed) (*color.Col
 
 // filled is border-image-slice's p that also reads its fill word, which
 // flips with the slices.
-func filled(get func(*style.Computed) *style.Image, p prop) prop {
+func filled(get func(*computed.Computed) *computed.Image, p prop) prop {
 	set, inherit := p.set, p.inherit
 	p.set = func(x *ctx, v []Component) {
 		set(x, v)
 		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, "fill") })
 	}
-	p.inherit = func(dst, src *style.Computed) {
+	p.inherit = func(dst, src *computed.Computed) {
 		inherit(dst, src)
 		get(dst).Fill = get(src).Fill
 	}
 	p.anim.lerp = withFill(get, p.anim.lerp)
 	if p.anim.add != nil {
 		add := p.anim.add
-		p.anim.add = func(dst, a, b *style.Computed, accumulate bool) bool {
-			keep := func(dst, a, b *style.Computed, _ float32) bool { return add(dst, a, b, accumulate) }
+		p.anim.add = func(dst, a, b *computed.Computed, accumulate bool) bool {
+			keep := func(dst, a, b *computed.Computed, _ float32) bool { return add(dst, a, b, accumulate) }
 			return withFill(get, keep)(dst, a, b, 0)
 		}
 	}
@@ -3525,10 +3533,10 @@ func filled(get func(*style.Computed) *style.Image, p prop) prop {
 // withFill is lerp for a slice that is fill or not: two of one fill
 // move, keeping it, and two that differ flip whole.
 func withFill(
-	get func(*style.Computed) *style.Image,
-	lerp func(dst, a, b *style.Computed, t float32) bool,
-) func(dst, a, b *style.Computed, t float32) bool {
-	return func(dst, a, b *style.Computed, t float32) bool {
+	get func(*computed.Computed) *computed.Image,
+	lerp func(dst, a, b *computed.Computed, t float32) bool,
+) func(dst, a, b *computed.Computed, t float32) bool {
+	return func(dst, a, b *computed.Computed, t float32) bool {
 		fill := get(a).Fill
 		if fill != get(b).Fill || !lerp(dst, a, b, t) {
 			return false
@@ -3540,70 +3548,70 @@ func withFill(
 
 // imageSlicesOf is a border image's slice, side by side; 100% alone is
 // the whole picture, none cut.
-func imageSlicesOf(_ *ctx, v []Component) style.Sides[style.ImageSlice] {
-	var n []style.ImageSlice
+func imageSlicesOf(_ *ctx, v []Component) computed.Sides[computed.ImageSlice] {
+	var n []computed.ImageSlice
 	for _, c := range v {
 		if isWord(c, "fill") {
 			continue
 		}
-		slice := style.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage}
+		slice := computed.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage}
 		n = append(n, slice)
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
-	return style.Sides[style.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
+	return computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 }
 
 // imageWidthOf is one side of a border image's width written as a
 // length or a math function: a length, a percentage, or both together.
-func (x *ctx) imageWidthOf(c Component) style.ImageWidth {
+func (x *ctx) imageWidthOf(c Component) computed.ImageWidth {
 	l := x.length(c)
 	switch {
 	case l.IsPercent && l.Px != 0:
-		return style.ImageWidth{Kind: style.WidthMixed, V: l.Px, Pct: l.Percent}
+		return computed.ImageWidth{Kind: computed.WidthMixed, V: l.Px, Pct: l.Percent}
 	case l.IsPercent:
-		return style.ImageWidth{Kind: style.WidthPercent, V: l.Percent}
+		return computed.ImageWidth{Kind: computed.WidthPercent, V: l.Percent}
 	}
-	return style.ImageWidth{Kind: style.WidthLength, V: l.Px}
+	return computed.ImageWidth{Kind: computed.WidthLength, V: l.Px}
 }
 
 // imageWidthsOf is a border image's width or outset, side by side.
-func (x *ctx) imageWidthsOf(v []Component) style.Sides[style.ImageWidth] {
-	var w []style.ImageWidth
+func (x *ctx) imageWidthsOf(v []Component) computed.Sides[computed.ImageWidth] {
+	var w []computed.ImageWidth
 	for _, c := range v {
 		switch {
 		case isWord(c, "auto"):
-			w = append(w, style.ImageWidth{Kind: style.WidthAuto})
+			w = append(w, computed.ImageWidth{Kind: computed.WidthAuto})
 		case c.Kind == Number:
-			w = append(w, style.ImageWidth{Kind: style.WidthTimes, V: float32(c.Num)})
+			w = append(w, computed.ImageWidth{Kind: computed.WidthTimes, V: float32(c.Num)})
 		case c.Kind == Percentage:
-			w = append(w, style.ImageWidth{Kind: style.WidthPercent, V: float32(c.Num)})
+			w = append(w, computed.ImageWidth{Kind: computed.WidthPercent, V: float32(c.Num)})
 		default:
 			w = append(w, x.imageWidthOf(c))
 		}
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(w)-1]
-	return style.Sides[style.ImageWidth]{Top: w[pick[0]], Right: w[pick[1]], Bottom: w[pick[2]], Left: w[pick[3]]}
+	return computed.Sides[computed.ImageWidth]{Top: w[pick[0]], Right: w[pick[1]], Bottom: w[pick[2]], Left: w[pick[3]]}
 }
 
 // imageRepeatsOf is a border image's repeat across and down.
-func imageRepeatsOf(_ *ctx, v []Component) [2]style.ImageRepeat {
-	of := func(c Component) style.ImageRepeat {
+func imageRepeatsOf(_ *ctx, v []Component) [2]computed.ImageRepeat {
+	of := func(c Component) computed.ImageRepeat {
 		switch {
 		case isWord(c, kwRepeat):
-			return style.RepeatTile
+			return computed.RepeatTile
 		case isWord(c, "round"):
-			return style.RepeatRound
+			return computed.RepeatRound
 		case isWord(c, "space"):
-			return style.RepeatSpace
+			return computed.RepeatSpace
 		}
-		return style.RepeatStretch
+		return computed.RepeatStretch
 	}
 	across := of(v[0])
 	down := across
 	if len(v) > 1 {
 		down = of(v[1])
 	}
-	return [2]style.ImageRepeat{across, down}
+	return [2]computed.ImageRepeat{across, down}
 }
 
 // textFill is -webkit-text-fill-color: a colour, or currentColor, which
@@ -3615,20 +3623,20 @@ func textFill() prop {
 				x.c.TextFill = x.linear(v[0], x.c.Color)
 			}
 		},
-		inherit: func(dst, src *style.Computed) { dst.TextFill, dst.TextFilled = src.TextFill, src.TextFilled },
+		inherit: func(dst, src *computed.Computed) { dst.TextFill, dst.TextFilled = src.TextFill, src.TextFilled },
 		anim: anim{kind: interpolated,
-			lerp: func(dst, a, b *style.Computed, t float32) bool {
+			lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				dst.TextFill, dst.TextFilled = lerpColor(a.Fill(), b.Fill(), t), true
 				return true
 			},
-			equal: func(a, b *style.Computed) bool {
+			equal: func(a, b *computed.Computed) bool {
 				return a.TextFilled == b.TextFilled && (!a.TextFilled || a.TextFill == b.TextFill)
 			},
 		},
 	}
 }
 
-func sideOf[T any](s *style.Sides[T], i int) *T {
+func sideOf[T any](s *computed.Sides[T], i int) *T {
 	switch i {
 	case 0:
 		return &s.Top
@@ -3642,9 +3650,9 @@ func sideOf[T any](s *style.Sides[T], i int) *T {
 
 // imageSource is an image's url: kept as written when it has a scheme (ember:, data:),
 // joined to the sheet's directory otherwise.
-func (x *ctx) position(v []Component) style.BackgroundPosition {
+func (x *ctx) position(v []Component) computed.BackgroundPosition {
 	p, _ := parsePosition(v)
-	return style.BackgroundPosition{X: x.length(p.x), Y: x.length(p.y), FromRight: p.right, FromBottom: p.bot}
+	return computed.BackgroundPosition{X: x.length(p.x), Y: x.length(p.y), FromRight: p.right, FromBottom: p.bot}
 }
 
 func imageSource(x *ctx, v []Component) string {
@@ -3668,14 +3676,14 @@ func imageSource(x *ctx, v []Component) string {
 
 // imageSourceField is border-image-source or mask-border-source: the
 // source of the image get reads, and its text, flipping halfway.
-func imageSourceField(get func(*style.Computed) *style.Image) prop {
+func imageSourceField(get func(*computed.Computed) *computed.Image) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			img := get(x.c)
 			img.Source = imageSource(x, v)
 			img.Text = x.imageText(v)
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			from := get(src)
 			to := get(dst)
 			to.Source = from.Source
@@ -3685,15 +3693,15 @@ func imageSourceField(get func(*style.Computed) *style.Image) prop {
 	}
 }
 
-func (x *ctx) backgroundSize(v []Component) style.BackgroundSize {
+func (x *ctx) backgroundSize(v []Component) computed.BackgroundSize {
 	v = items(v)
 	switch {
 	case isWord(v[0], "cover"):
-		return style.BackgroundSize{Scale: style.ScaleCover}
+		return computed.BackgroundSize{Scale: computed.ScaleCover}
 	case isWord(v[0], "contain"):
-		return style.BackgroundSize{Scale: style.ScaleContain}
+		return computed.BackgroundSize{Scale: computed.ScaleContain}
 	}
-	size := style.BackgroundSize{Width: x.length(v[0])}
+	size := computed.BackgroundSize{Width: x.length(v[0])}
 	if len(v) > 1 {
 		size.Height = x.length(v[1])
 	}
@@ -3702,7 +3710,7 @@ func (x *ctx) backgroundSize(v []Component) style.BackgroundSize {
 
 // layered is a background longhand: the list of its layers' values, each
 // read by each from its part of the value.
-func layered[T any](get func(*style.Computed) *[]T, each func(x *ctx, v []Component) T, how interp[[]T]) prop {
+func layered[T any](get func(*computed.Computed) *[]T, each func(x *ctx, v []Component) T, how interp[[]T]) prop {
 	return field(get, func(x *ctx, v []Component) []T {
 		parts := splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
 		out := make([]T, len(parts))
@@ -3721,34 +3729,34 @@ func wordOf[T any](m map[string]T) func(*ctx, []Component) T {
 // is both one's initial.
 //
 //nolint:gochecknoglobals // lookup table
-var maskBoxes = map[string]style.BackgroundBox{
-	"border-box": style.InitialBox, "padding-box": style.UnderPadding, "content-box": style.UnderContent,
-	"fill-box": style.FillBox, "stroke-box": style.StrokeBox, "view-box": style.ViewBox, "no-clip": style.NoClip,
+var maskBoxes = map[string]computed.BackgroundBox{
+	"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
+	"fill-box": computed.FillBox, "stroke-box": computed.StrokeBox, "view-box": computed.ViewBox, "no-clip": computed.NoClip,
 }
 
 //nolint:gochecknoglobals // lookup table
-var tilings = map[string]style.Tiling{
-	kwRepeat: style.TileRepeat, "no-repeat": style.TileNoRepeat, "space": style.TileSpace, kwRound: style.TileRound,
+var tilings = map[string]computed.Tiling{
+	kwRepeat: computed.TileRepeat, "no-repeat": computed.TileNoRepeat, "space": computed.TileSpace, kwRound: computed.TileRound,
 }
 
 // tiling is a layer of background-repeat, or mask-repeat: how the
 // picture fills each axis.
-func tiling(_ *ctx, v []Component) style.BackgroundRepeat {
+func tiling(_ *ctx, v []Component) computed.BackgroundRepeat {
 	if len(v) == 2 {
-		return style.BackgroundRepeat{X: tilings[strings.ToLower(v[0].Text)], Y: tilings[strings.ToLower(v[1].Text)]}
+		return computed.BackgroundRepeat{X: tilings[strings.ToLower(v[0].Text)], Y: tilings[strings.ToLower(v[1].Text)]}
 	}
 	switch strings.ToLower(v[0].Text) {
 	case "repeat-x":
-		return style.BackgroundRepeat{X: style.TileRepeat, Y: style.TileNoRepeat}
+		return computed.BackgroundRepeat{X: computed.TileRepeat, Y: computed.TileNoRepeat}
 	case "repeat-y":
-		return style.BackgroundRepeat{X: style.TileNoRepeat, Y: style.TileRepeat}
+		return computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat}
 	}
 	t := tilings[strings.ToLower(v[0].Text)]
-	return style.BackgroundRepeat{X: t, Y: t}
+	return computed.BackgroundRepeat{X: t, Y: t}
 }
 
-func gridLine(x *ctx, v []Component) style.GridLine {
-	var g style.GridLine
+func gridLine(x *ctx, v []Component) computed.GridLine {
+	var g computed.GridLine
 	span, n := false, 0
 	for _, c := range v {
 		switch {
@@ -3828,7 +3836,7 @@ func (x *ctx) keywordSize(k int8, mono bool) float32 {
 
 // monospace reports whether f is drawn in a browser's default monospace
 // font: its family is monospace alone, under a browser's sheets.
-func (x *ctx) monospace(f *style.Font) bool {
+func (x *ctx) monospace(f *computed.Font) bool {
 	return x.env.browser && len(f.Family) == 1 && strings.EqualFold(f.Family[0], "monospace")
 }
 
@@ -3891,19 +3899,19 @@ func (x *ctx) fontWeight(v []Component) float32 {
 	return float32(math.Round(v[0].Num))
 }
 
-func (x *ctx) track(c Component) style.Track {
+func (x *ctx) track(c Component) computed.Track {
 	if c.Kind == Function && strings.EqualFold(c.Text, "minmax") {
 		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-		return style.Track{Min: x.length(args[0][0]), Max: x.length(args[1][0])}
+		return computed.Track{Min: x.length(args[0][0]), Max: x.length(args[1][0])}
 	}
 	l := x.length(c)
-	return style.Track{Min: l, Max: l}
+	return computed.Track{Min: l, Max: l}
 }
 
 // templateTracks is grid-template-columns or -rows, whether subgrid
 // beside its tracks: two track lists interpolate and add up as
 // trackLists, a subgrid flips.
-func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) prop {
+func templateTracks(get func(*computed.Computed) (*[]computed.TrackRepeat, *bool)) prop {
 	return prop{
 		set: func(x *ctx, v []Component) {
 			tracks, sub := get(x.c)
@@ -3914,13 +3922,13 @@ func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) pro
 			}
 			*tracks = x.tracks(v)
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			dt, ds := get(dst)
 			st, ss := get(src)
 			*dt, *ds = *st, *ss
 		},
 		anim: anim{kind: interpolated,
-			lerp: func(dst, a, b *style.Computed, t float32) bool {
+			lerp: func(dst, a, b *computed.Computed, t float32) bool {
 				at, as := get(a)
 				bt, bs := get(b)
 				if *as || *bs {
@@ -3933,12 +3941,12 @@ func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) pro
 				}
 				return ok
 			},
-			equal: func(a, b *style.Computed) bool {
+			equal: func(a, b *computed.Computed) bool {
 				at, as := get(a)
 				bt, bs := get(b)
 				return *as == *bs && trackLists.equal(*at, *bt)
 			},
-			add: func(dst, a, b *style.Computed, accumulate bool) bool {
+			add: func(dst, a, b *computed.Computed, accumulate bool) bool {
 				at, as := get(a)
 				bt, bs := get(b)
 				if *as || *bs {
@@ -3957,17 +3965,17 @@ func templateTracks(get func(*style.Computed) (*[]style.TrackRepeat, *bool)) pro
 
 // subgridNames are a subgrid's names of its lines, an entry a bracket or a
 // repeat() of them.
-func subgridNames(v []Component) []style.TrackRepeat {
-	var out []style.TrackRepeat
+func subgridNames(v []Component) []computed.TrackRepeat {
+	var out []computed.TrackRepeat
 	for _, c := range v {
 		if c.Kind == LBracket {
-			out = append(out, style.TrackRepeat{Count: 1, Names: [][]string{lineNames(c)}})
+			out = append(out, computed.TrackRepeat{Count: 1, Names: [][]string{lineNames(c)}})
 			continue
 		}
 		args := items(c.Args)
-		r := style.TrackRepeat{Count: int(args[0].Num)}
+		r := computed.TrackRepeat{Count: int(args[0].Num)}
 		if isWord(args[0], "auto-fill") {
-			r.Count = style.AutoFill
+			r.Count = computed.AutoFill
 		}
 		for _, n := range args[2:] {
 			r.Names = append(r.Names, lineNames(n))
@@ -3977,11 +3985,11 @@ func subgridNames(v []Component) []style.TrackRepeat {
 	return out
 }
 
-func (x *ctx) tracks(v []Component) []style.TrackRepeat {
+func (x *ctx) tracks(v []Component) []computed.TrackRepeat {
 	if isWord(v[0], kwNone) {
 		return nil
 	}
-	var out []style.TrackRepeat
+	var out []computed.TrackRepeat
 	var before []string
 	for _, c := range v {
 		switch {
@@ -3989,18 +3997,18 @@ func (x *ctx) tracks(v []Component) []style.TrackRepeat {
 			before = lineNames(c)
 			continue
 		case c.Kind != Function || !strings.EqualFold(c.Text, kwRepeat):
-			out = append(out, style.TrackRepeat{Count: 1, Tracks: []style.Track{x.track(c)}, Before: before})
+			out = append(out, computed.TrackRepeat{Count: 1, Tracks: []computed.Track{x.track(c)}, Before: before})
 			before = nil
 			continue
 		}
 		args := items(c.Args)
-		r := style.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
+		r := computed.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
 		before = nil
 		switch {
 		case isWord(args[0], "auto-fill"):
-			r.Count = style.AutoFill
+			r.Count = computed.AutoFill
 		case isWord(args[0], "auto-fit"):
-			r.Count = style.AutoFit
+			r.Count = computed.AutoFit
 		}
 		var names []string
 		named := false
@@ -4031,21 +4039,21 @@ func lineNames(c Component) []string {
 	return out
 }
 
-func (x *ctx) autoTracks(v []Component) []style.Track {
-	out := make([]style.Track, len(v))
+func (x *ctx) autoTracks(v []Component) []computed.Track {
+	out := make([]computed.Track, len(v))
 	for i, c := range v {
 		out[i] = x.track(c)
 	}
 	return out
 }
 
-func (x *ctx) shadows(v []Component) []style.Shadow {
+func (x *ctx) shadows(v []Component) []computed.Shadow {
 	if isWord(v[0], kwNone) {
 		return nil
 	}
-	var out []style.Shadow
+	var out []computed.Shadow
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-		s := style.Shadow{Color: x.c.Color, CurrentColor: true}
+		s := computed.Shadow{Color: x.c.Color, CurrentColor: true}
 		var ls []float32
 		for _, c := range part {
 			switch {
@@ -4066,47 +4074,47 @@ func (x *ctx) shadows(v []Component) []style.Shadow {
 }
 
 //nolint:gochecknoglobals // lookup table
-var blendModes = map[string]style.BlendMode{
-	"normal": style.BlendNormal, "multiply": style.BlendMultiply, "screen": style.BlendScreen,
-	"overlay": style.BlendOverlay, "darken": style.BlendDarken, "lighten": style.BlendLighten,
-	"color-dodge": style.BlendColorDodge, "color-burn": style.BlendColorBurn, "hard-light": style.BlendHardLight,
-	"soft-light": style.BlendSoftLight, "difference": style.BlendDifference, "exclusion": style.BlendExclusion,
-	"hue": style.BlendHue, "saturation": style.BlendSaturation, "color": style.BlendColor,
-	"luminosity": style.BlendLuminosity, "plus-lighter": style.BlendPlusLighter,
+var blendModes = map[string]computed.BlendMode{
+	"normal": computed.BlendNormal, "multiply": computed.BlendMultiply, "screen": computed.BlendScreen,
+	"overlay": computed.BlendOverlay, "darken": computed.BlendDarken, "lighten": computed.BlendLighten,
+	"color-dodge": computed.BlendColorDodge, "color-burn": computed.BlendColorBurn, "hard-light": computed.BlendHardLight,
+	"soft-light": computed.BlendSoftLight, "difference": computed.BlendDifference, "exclusion": computed.BlendExclusion,
+	"hue": computed.BlendHue, "saturation": computed.BlendSaturation, "color": computed.BlendColor,
+	"luminosity": computed.BlendLuminosity, "plus-lighter": computed.BlendPlusLighter,
 }
 
 //nolint:gochecknoglobals // lookup table
-var filterKinds = map[string]style.FilterKind{
-	"blur": style.Blur, "brightness": style.Brightness, "contrast": style.Contrast, "grayscale": style.Grayscale,
-	"hue-rotate": style.HueRotate, "invert": style.Invert, propOpacity: style.OpacityFilter, "saturate": style.Saturate,
-	"sepia": style.Sepia, "drop-shadow": style.DropShadow,
+var filterKinds = map[string]computed.FilterKind{
+	"blur": computed.Blur, "brightness": computed.Brightness, "contrast": computed.Contrast, "grayscale": computed.Grayscale,
+	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter, "saturate": computed.Saturate,
+	"sepia": computed.Sepia, "drop-shadow": computed.DropShadow,
 }
 
 // filters are filter's functions; grayscale, invert, opacity and sepia
 // past 100% are 100%, as Chrome computes them.
-func (x *ctx) filters(v []Component) []style.Filter {
+func (x *ctx) filters(v []Component) []computed.Filter {
 	if isWord(v[0], kwNone) {
 		return nil
 	}
-	out := make([]style.Filter, 0, len(v))
+	out := make([]computed.Filter, 0, len(v))
 	for _, c := range v {
 		if ref, ok := filterURL(c); ok {
-			out = append(out, style.Filter{Kind: style.FilterURL, Ref: strings.TrimPrefix(ref, "#")})
+			out = append(out, computed.Filter{Kind: computed.FilterURL, Ref: strings.TrimPrefix(ref, "#")})
 			continue
 		}
-		f := style.Filter{Kind: filterKinds[strings.ToLower(c.Text)], Amount: 1}
+		f := computed.Filter{Kind: filterKinds[strings.ToLower(c.Text)], Amount: 1}
 		args := items(c.Args)
 		switch f.Kind {
-		case style.Blur, style.HueRotate:
+		case computed.Blur, computed.HueRotate:
 			f.Amount = 0
-			if len(args) > 0 && f.Kind == style.Blur {
+			if len(args) > 0 && f.Kind == computed.Blur {
 				f.Amount = x.px(args[0])
 			} else if len(args) > 0 {
 				f.Amount = float32(x.angle(args[0]))
 			}
-		case style.DropShadow:
+		case computed.DropShadow:
 			f.Amount = 0
-			f.Shadow = style.Shadow{Color: x.c.Color, CurrentColor: true}
+			f.Shadow = computed.Shadow{Color: x.c.Color, CurrentColor: true}
 			var ls []float32
 			for _, a := range args {
 				if length(a) == nil {
@@ -4117,26 +4125,26 @@ func (x *ctx) filters(v []Component) []style.Filter {
 			}
 			ls = append(ls, 0)
 			f.Shadow.X, f.Shadow.Y, f.Shadow.Blur = ls[0], ls[1], ls[2]
-		case style.Grayscale, style.Invert, style.OpacityFilter, style.Sepia:
+		case computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Sepia:
 			if len(args) > 0 {
 				f.Amount = min(x.num(args[0]), 1)
 			}
-		case style.Brightness, style.Contrast, style.Saturate:
+		case computed.Brightness, computed.Contrast, computed.Saturate:
 			if len(args) > 0 {
 				f.Amount = x.num(args[0])
 			}
-		case style.FilterURL:
+		case computed.FilterURL:
 		}
 		out = append(out, f)
 	}
 	return out
 }
 
-func (x *ctx) transform(v []Component) []style.TransformOp {
+func (x *ctx) transform(v []Component) []computed.TransformOp {
 	if isWord(v[0], kwNone) {
 		return nil
 	}
-	var out []style.TransformOp
+	var out []computed.TransformOp
 	for _, c := range v {
 		args := items(c.Args)
 		var a []Component
@@ -4151,13 +4159,13 @@ func (x *ctx) transform(v []Component) []style.TransformOp {
 }
 
 // transformOp is the transform function name with its arguments a.
-func (x *ctx) transformOp(name string, a []Component) style.TransformOp {
+func (x *ctx) transformOp(name string, a []Component) computed.TransformOp {
 	rad := func(i int) float32 { return float32(x.angle(a[i]) * math.Pi / 180) }
-	var op style.TransformOp
+	var op computed.TransformOp
 	switch name {
 	case fnTranslate, fnTranslateX, fnTranslateY:
-		op.Kind = style.Translate
-		op.X, op.Y = style.Px(0), style.Px(0)
+		op.Kind = computed.Translate
+		op.X, op.Y = computed.Px(0), computed.Px(0)
 		if name == fnTranslateY {
 			op.Y = x.length(a[0])
 		} else {
@@ -4167,7 +4175,7 @@ func (x *ctx) transformOp(name string, a []Component) style.TransformOp {
 			}
 		}
 	case fnScale, fnScaleX, fnScaleY:
-		op.Kind = style.ScaleOp
+		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = 1, 1
 		switch name {
 		case fnScaleX:
@@ -4181,10 +4189,10 @@ func (x *ctx) transformOp(name string, a []Component) style.TransformOp {
 			}
 		}
 	case fnRotate:
-		op.Kind = style.Rotate
+		op.Kind = computed.Rotate
 		op.A[0] = rad(0)
 	case fnSkew, fnSkewX, fnSkewY:
-		op.Kind = style.Skew
+		op.Kind = computed.Skew
 		switch name {
 		case fnSkewY:
 			op.A[1] = rad(0)
@@ -4195,7 +4203,7 @@ func (x *ctx) transformOp(name string, a []Component) style.TransformOp {
 			}
 		}
 	case fnMatrix:
-		op.Kind = style.Matrix
+		op.Kind = computed.Matrix
 		for i := range 6 {
 			op.A[i] = float32(a[i].Num)
 		}
@@ -4205,11 +4213,11 @@ func (x *ctx) transformOp(name string, a []Component) style.TransformOp {
 	return op
 }
 
-func (x *ctx) translate(v []Component) style.Translation {
+func (x *ctx) translate(v []Component) computed.Translation {
 	if isWord(v[0], kwNone) {
-		return style.Translation{}
+		return computed.Translation{}
 	}
-	t := style.Translation{X: x.length(v[0]), Y: style.Px(0), Set: true}
+	t := computed.Translation{X: x.length(v[0]), Y: computed.Px(0), Set: true}
 	if len(v) > 1 {
 		t.Y = x.length(v[1])
 	}
@@ -4219,19 +4227,19 @@ func (x *ctx) translate(v []Component) style.Translation {
 	return t
 }
 
-func (x *ctx) rotate(v []Component) style.Rotation {
+func (x *ctx) rotate(v []Component) computed.Rotation {
 	if isWord(v[0], kwNone) {
-		return style.Rotation{}
+		return computed.Rotation{}
 	}
 	deg, axis, _ := rotation(v)
-	return style.Rotation{Deg: float32(x.angle(deg)), Axis: axis, Set: true}
+	return computed.Rotation{Deg: float32(x.angle(deg)), Axis: axis, Set: true}
 }
 
-func (x *ctx) scale(v []Component) style.Scaling {
+func (x *ctx) scale(v []Component) computed.Scaling {
 	if isWord(v[0], kwNone) {
-		return style.Scaling{}
+		return computed.Scaling{}
 	}
-	s := style.Scaling{X: x.num(v[0]), Z: 1, Set: true}
+	s := computed.Scaling{X: x.num(v[0]), Z: 1, Set: true}
 	s.Y = s.X
 	if len(v) > 1 {
 		s.Y = x.num(v[1])
@@ -4242,18 +4250,18 @@ func (x *ctx) scale(v []Component) style.Scaling {
 	return s
 }
 
-func (x *ctx) origin(v []Component) style.Size[style.Length] {
+func (x *ctx) origin(v []Component) computed.Size[computed.Length] {
 	pos := map[string]float32{kwLeft: 0, kwTop: 0, kwCenter: 50, kwRight: 100, kwBottom: 100}
-	at := func(c Component) style.Length {
+	at := func(c Component) computed.Length {
 		if c.Kind == Ident {
-			l := style.Percent(pos[strings.ToLower(c.Text)])
+			l := computed.Percent(pos[strings.ToLower(c.Text)])
 			l.IsPercent = true
 			return l
 		}
 		return x.length(c)
 	}
-	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
-	o := style.Size[style.Length]{Width: half, Height: half}
+	half := computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true}
+	o := computed.Size[computed.Length]{Width: half, Height: half}
 	if len(v) == 1 {
 		if isWord(v[0], kwTop, kwBottom) {
 			o.Height = at(v[0])

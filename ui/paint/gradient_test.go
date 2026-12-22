@@ -5,29 +5,31 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func stops(cs ...any) []style.Stop {
-	var out []style.Stop
+func stops(cs ...any) []computed.Stop {
+	var out []computed.Stop
 	for _, c := range cs {
 		switch v := c.(type) {
 		case color.Color:
-			out = append(out, style.Stop{Color: v})
-		case style.Length:
+			out = append(out, computed.Stop{Color: v})
+		case computed.Length:
 			out[len(out)-1].At, out[len(out)-1].Placed = v, true
 		}
 	}
 	return out
 }
 
-func pct(v float32) style.Length { return style.Length{Kind: style.Fixed, Percent: v, IsPercent: true} }
-func pxl(v float32) style.Length { return style.Length{Kind: style.Fixed, Px: v} }
+func pct(v float32) computed.Length {
+	return computed.Length{Kind: computed.Fixed, Percent: v, IsPercent: true}
+}
+func pxl(v float32) computed.Length { return computed.Length{Kind: computed.Fixed, Px: v} }
 
 func TestStopsArePlacedAsCSSPlacesThem(t *testing.T) {
-	at := func(g *style.Gradient, span float32) []float32 {
+	at := func(g *computed.Gradient, span float32) []float32 {
 		var u []float32
 		for _, s := range gradientSamples(g, span) {
 			if len(u) == 0 || s.u != u[len(u)-1] {
@@ -36,26 +38,26 @@ func TestStopsArePlacedAsCSSPlacesThem(t *testing.T) {
 		}
 		return u
 	}
-	g := &style.Gradient{Stops: stops(red, blue, white)}
+	g := &computed.Gradient{Stops: stops(red, blue, white)}
 	s := gradientSamples(g, 200)
 	assert.Equal(t, float32(0), s[0].u, "the first at the start")
 	assert.Equal(t, float32(200), s[len(s)-1].u, "the last at the end")
 	assert.Contains(t, at(g, 200), float32(100), "the middle one halfway")
 
-	g = &style.Gradient{Stops: stops(red, pct(50), blue, pxl(40), white)}
+	g = &computed.Gradient{Stops: stops(red, pct(50), blue, pxl(40), white)}
 	s = gradientSamples(g, 200)
 	assert.Equal(t, float32(100), s[0].u)
 	assert.Equal(t, float32(100), s[1].u, "a stop placed before another stands with it")
 	assert.Equal(t, float32(200), s[len(s)-1].u)
 
-	g = &style.Gradient{Stops: stops(red, pxl(20), blue, white, black, pxl(80))}
+	g = &computed.Gradient{Stops: stops(red, pxl(20), blue, white, black, pxl(80))}
 	u := at(g, 200)
 	assert.Contains(t, u, float32(40), "unplaced stops share the room between placed ones")
 	assert.Contains(t, u, float32(60))
 }
 
 func TestAGradientBlendsInEncodedSRGBAsChromeDoes(t *testing.T) {
-	g := &style.Gradient{Stops: stops(black, white)}
+	g := &computed.Gradient{Stops: stops(black, white)}
 	s := gradientSamples(g, 120)
 	mid := s[len(s)/2]
 	require.InDelta(t, 60, mid.u, 0.01)
@@ -65,12 +67,12 @@ func TestAGradientBlendsInEncodedSRGBAsChromeDoes(t *testing.T) {
 
 func TestACornersLineIsSquareToTheOtherDiagonal(t *testing.T) {
 	area := geom.Rect{W: 200, H: 100}
-	d := lineDirection(&style.Gradient{Corner: [2]int8{1, -1}}, area)
+	d := lineDirection(&computed.Gradient{Corner: [2]int8{1, -1}}, area)
 	diagonal := geom.V2(200, 100)
 	assert.InDelta(t, 0, d.Dot(diagonal), 1e-3, "the 50% line runs through the corners beside")
 	assert.Positive(t, d.X)
 	assert.Negative(t, d.Y)
-	d = lineDirection(&style.Gradient{Angle: 90}, area)
+	d = lineDirection(&computed.Gradient{Angle: 90}, area)
 	assert.InDelta(t, 1, d.X, 1e-6)
 }
 
@@ -78,7 +80,7 @@ func TestAGradientFillsItsRoundedPaddingBoxAndNothingOutside(t *testing.T) {
 	r := newRecorder()
 	p := &painter{s: r, base: geom.Identity2D()}
 	area := geom.Rect{X: 10, Y: 20, W: 100, H: 60}
-	p.gradient(area, radii{12, 12, 12, 12}, &style.Gradient{Angle: 90, Stops: stops(red, blue)}, 1)
+	p.gradient(area, radii{12, 12, 12, 12}, &computed.Gradient{Angle: 90, Stops: stops(red, blue)}, 1)
 	require.Len(t, r.ops, 3)
 	clip := r.ops[0]
 	assert.Equal(t, "push-round", clip.Kind, "the box's curve clips the bands, anti-aliased")
@@ -107,7 +109,7 @@ func TestATurnedGradientReachesPastItsBoxForItsClipToCut(t *testing.T) {
 	turn := geom.Transform2DFrom(geom.V2(50, 50), 0.5, 0, geom.V2(1, 1))
 	area := geom.Rect{X: 10, Y: 20, W: 100, H: 60}
 	past := geom.Rect{X: 9, Y: 19, W: 102, H: 62}
-	g := &style.Gradient{Angle: 90, Stops: stops(red, blue)}
+	g := &computed.Gradient{Angle: 90, Stops: stops(red, blue)}
 
 	r := newRecorder()
 	r.xf = turn
@@ -134,11 +136,11 @@ func TestTurnedGradientTilesMeetEdgeToEdgeAndReachPastTheirViewsClip(t *testing.
 	r := newRecorder()
 	r.xf = geom.Transform2DFrom(geom.Vec2{}, 0.5, 0, geom.V2(1, 1))
 	area := geom.Rect{W: 40, H: 20}
-	l := style.BackgroundLayer{
-		Image: style.Image{Gradient: &style.Gradient{Angle: 90, Stops: stops(red, blue)}},
-		Size:  sized(style.Px(20), style.Px(20)),
+	l := computed.BackgroundLayer{
+		Image: computed.Image{Gradient: &computed.Gradient{Angle: 90, Stops: stops(red, blue)}},
+		Size:  sized(computed.Px(20), computed.Px(20)),
 	}
-	st := style.Initial()
+	st := computed.Initial()
 	(&painter{s: r, base: geom.Identity2D()}).backgroundImage(area, area, radii{}, &l, st, 1)
 	tiles := r.of("gradient")
 	require.Len(t, tiles, 12, "a row and a column of tiles past each side, for the clip to smooth its edges")

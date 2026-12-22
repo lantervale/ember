@@ -5,14 +5,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func breakSpaces(w float32, edits ...func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
+func breakSpaces(w float32, edits ...func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
 		width(w)(st)
-		st.WhiteSpace = style.BreakSpaces
+		st.WhiteSpace = computed.BreakSpaces
 		for _, e := range edits {
 			e(st)
 		}
@@ -45,21 +45,21 @@ func TestBreakSpacesStartALineWithTheSpacesThatWrap(t *testing.T) {
 }
 
 func TestBreakSpacesBreakingAnywhere(t *testing.T) {
-	p := el(dom.P, breakSpaces(30, func(st *style.Computed) { st.LineBreak = style.LineBreakAnywhere }),
+	p := el(dom.P, breakSpaces(30, func(st *computed.Computed) { st.LineBreak = computed.LineBreakAnywhere }),
 		text("HHH  HHHH"))
 	tr := lay(el(dom.Div, block, p), 300)
 	assert.Equal(t, []string{"HHH", "  H", "HHH"}, lines(tr.Of[p]))
 }
 
 func TestBreakSpacesAreInTheContentSizes(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) {
-		st.Display, st.WhiteSpace = style.InlineBlock, style.BreakSpaces
+	p := el(dom.P, func(st *computed.Computed) {
+		st.Display, st.WhiteSpace = computed.InlineBlock, computed.BreakSpaces
 	}, text("HH   "))
 	tr := lay(el(dom.Div, block, p), 300)
 	assert.Equal(t, float32(50), tr.Of[p].Size.X)
 
-	p = el(dom.P, func(st *style.Computed) {
-		st.Display, st.WhiteSpace, st.Size.Width = style.Block, style.BreakSpaces, style.Length{Kind: style.MinContent}
+	p = el(dom.P, func(st *computed.Computed) {
+		st.Display, st.WhiteSpace, st.Size.Width = computed.Block, computed.BreakSpaces, computed.Length{Kind: computed.MinContent}
 	}, text("H  HHH  "))
 	tr = lay(el(dom.Div, block, p), 300)
 	assert.Equal(t, float32(40), tr.Of[p].Size.X, "HHH and the space after it")

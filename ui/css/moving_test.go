@@ -3,11 +3,11 @@ package css //nolint:testpackage // registers writers in the package's tables
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAWriterRegisteredWhileMovingLeavesTheStillValueAsDeclared(t *testing.T) {
-	write := func(*style.Computed) string { return "written" }
+	write := func(*computed.Computed) string { return "written" }
 	t.Cleanup(func() {
 		delete(movingText, "x-moving")
 		delete(writtenFromStyle, "x-moving")
@@ -30,9 +30,9 @@ func TestClipPathIsWrittenFromItsStyleAlways(t *testing.T) {
 }
 
 func TestARadiusIsWrittenOnceWhenRoundAndAsAPairWhenNot(t *testing.T) {
-	s := style.Blank()
-	s.Radius.TopLeft = style.Size[style.Length]{Width: style.Px(3), Height: style.Px(3)}
-	s.Radius.BottomLeft = style.Size[style.Length]{Width: style.Px(3), Height: style.Px(9)}
+	s := computed.Blank()
+	s.Radius.TopLeft = computed.Size[computed.Length]{Width: computed.Px(3), Height: computed.Px(3)}
+	s.Radius.BottomLeft = computed.Size[computed.Length]{Width: computed.Px(3), Height: computed.Px(9)}
 
 	round := radiusText(topLeftOf)(s)
 	elliptic := radiusText(bottomLeftOf)(s)

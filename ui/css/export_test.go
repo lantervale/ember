@@ -3,7 +3,7 @@ package css
 import (
 	"maps"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // What the chrome suite (package css_test) asks Chrome about.
@@ -109,10 +109,10 @@ func PseudoElements() []PseudoElement {
 }
 
 // ClipPathCSS is c as Chrome's getComputedStyle writes it.
-func ClipPathCSS(c style.ClipPath) string { return clipPathValue(c) }
+func ClipPathCSS(c computed.ClipPath) string { return clipPathValue(c) }
 
 // ClipCSS is c as Chrome's getComputedStyle writes clip.
-func ClipCSS(c style.ClipRect) string { return clipRectValue(c) }
+func ClipCSS(c computed.ClipRect) string { return clipRectValue(c) }
 
 // Represent is n written in the predefined counter style name, or in
 // its fallback.

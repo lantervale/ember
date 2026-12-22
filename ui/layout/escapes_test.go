@@ -5,15 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func absolute(st *style.Computed) {
-	st.Display = style.Block
-	st.Position = style.Absolute
-	st.Inset.Top = style.Px(0)
-	st.Size.Width, st.Size.Height = style.Px(10), style.Px(10)
+func absolute(st *computed.Computed) {
+	st.Display = computed.Block
+	st.Position = computed.Absolute
+	st.Inset.Top = computed.Px(0)
+	st.Size.Width, st.Size.Height = computed.Px(10), computed.Px(10)
 }
 
 func TestABoxPlacedFromAboveMarksTheBoxesItEscapes(t *testing.T) {
@@ -21,7 +21,7 @@ func TestABoxPlacedFromAboveMarksTheBoxesItEscapes(t *testing.T) {
 	cell := blockOf(20, nil, badge)
 	row := blockOf(20, nil, cell)
 	plain := blockOf(20, nil)
-	cb := blockOf(200, func(st *style.Computed) { st.Position = style.Relative }, plain, row)
+	cb := blockOf(200, func(st *computed.Computed) { st.Position = computed.Relative }, plain, row)
 	tr := lay(el(dom.Div, block, cb), 400)
 	assert.True(t, tr.Of[badge].Escapes, "the hoisted box")
 	assert.True(t, tr.Of[cell].Escapes)
@@ -33,7 +33,7 @@ func TestABoxPlacedFromAboveMarksTheBoxesItEscapes(t *testing.T) {
 func TestAKeptLayoutForgetsAnEscapeThatWent(t *testing.T) {
 	badge := el(dom.Div, absolute)
 	row := blockOf(20, nil, badge)
-	cb := blockOf(200, func(st *style.Computed) { st.Position = style.Relative }, row)
+	cb := blockOf(200, func(st *computed.Computed) { st.Position = computed.Relative }, row)
 	root := el(dom.Div, block, cb)
 	var r Retained
 	tr := layKept(&r, root, 400)

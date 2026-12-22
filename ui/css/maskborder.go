@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // mask-border and its longhands, the standard -webkit-mask-box-image.
@@ -27,15 +27,15 @@ var (
 	_ = writes(propMaskBorderMode, maskBorderModeText, always)
 )
 
-func maskBorderSliceText(s *style.Computed) string { return imageSliceText(s.MaskBorder.Image) }
+func maskBorderSliceText(s *computed.Computed) string { return imageSliceText(s.MaskBorder.Image) }
 
-func maskBorderWidthText(s *style.Computed) string { return imageWidthsText(s.MaskBorder.Width) }
+func maskBorderWidthText(s *computed.Computed) string { return imageWidthsText(s.MaskBorder.Width) }
 
-func maskBorderOutsetText(s *style.Computed) string { return imageWidthsText(s.MaskBorder.Outset) }
+func maskBorderOutsetText(s *computed.Computed) string { return imageWidthsText(s.MaskBorder.Outset) }
 
-func maskBorderRepeatText(s *style.Computed) string { return imageRepeatText(s.MaskBorder.Repeat) }
+func maskBorderRepeatText(s *computed.Computed) string { return imageRepeatText(s.MaskBorder.Repeat) }
 
-func maskBorderModeText(s *style.Computed) string {
+func maskBorderModeText(s *computed.Computed) string {
 	if s.MaskBorderLuminance {
 		return kwLuminance
 	}
@@ -44,7 +44,7 @@ func maskBorderModeText(s *style.Computed) string {
 
 // imageSliceText is a border image's slice as getComputedStyle writes
 // it: its sides as few as say them, then fill.
-func imageSliceText(img style.Image) string {
+func imageSliceText(img computed.Image) string {
 	sl := img.Slice
 	sides := shortSides([4]string{sliceText(sl.Top), sliceText(sl.Right), sliceText(sl.Bottom), sliceText(sl.Left)})
 	if img.Fill {
@@ -54,7 +54,7 @@ func imageSliceText(img style.Image) string {
 }
 
 // sliceText is one side of a slice: its number, or its percentage.
-func sliceText(s style.ImageSlice) string {
+func sliceText(s computed.ImageSlice) string {
 	if s.Pct {
 		return decimal(s.V) + "%"
 	}
@@ -63,23 +63,23 @@ func sliceText(s style.ImageSlice) string {
 
 // imageWidthsText is a border image's width or outset as getComputedStyle
 // writes it: numbers, lengths, percentages and auto, as few as say them.
-func imageWidthsText(w style.Sides[style.ImageWidth]) string {
+func imageWidthsText(w computed.Sides[computed.ImageWidth]) string {
 	sides := [4]string{imageWidthText(w.Top), imageWidthText(w.Right), imageWidthText(w.Bottom),
 		imageWidthText(w.Left)}
 	return shortSides(sides)
 }
 
-func imageWidthText(w style.ImageWidth) string {
+func imageWidthText(w computed.ImageWidth) string {
 	switch w.Kind {
-	case style.WidthAuto:
+	case computed.WidthAuto:
 		return kwAuto
-	case style.WidthLength:
+	case computed.WidthLength:
 		return decimal(w.V) + "px"
-	case style.WidthPercent:
+	case computed.WidthPercent:
 		return decimal(w.V) + "%"
-	case style.WidthMixed:
+	case computed.WidthMixed:
 		return mixedWidthText(w)
-	case style.WidthTimes:
+	case computed.WidthTimes:
 	}
 	return decimal(w.V)
 }
@@ -87,7 +87,7 @@ func imageWidthText(w style.ImageWidth) string {
 // mixedWidthText writes a length and a percentage together as Chrome
 // does, the percentage first: calc(7% + 6px), calc(0% + 20px); one
 // whose length is 0 is its percentage alone.
-func mixedWidthText(w style.ImageWidth) string {
+func mixedWidthText(w computed.ImageWidth) string {
 	if w.V == 0 {
 		return decimal(w.Pct) + "%"
 	}
@@ -95,15 +95,15 @@ func mixedWidthText(w style.ImageWidth) string {
 }
 
 //nolint:gochecknoglobals // lookup table
-var imageRepeatNames = map[style.ImageRepeat]string{
-	style.RepeatStretch: kwStretch,
-	style.RepeatTile:    kwRepeat,
-	style.RepeatRound:   kwRound,
-	style.RepeatSpace:   "space",
+var imageRepeatNames = map[computed.ImageRepeat]string{
+	computed.RepeatStretch: kwStretch,
+	computed.RepeatTile:    kwRepeat,
+	computed.RepeatRound:   kwRound,
+	computed.RepeatSpace:   "space",
 }
 
 // imageRepeatText is a border image's repeat, one word when both are one.
-func imageRepeatText(r [2]style.ImageRepeat) string {
+func imageRepeatText(r [2]computed.ImageRepeat) string {
 	across := imageRepeatNames[r[0]]
 	down := imageRepeatNames[r[1]]
 	if across == down {

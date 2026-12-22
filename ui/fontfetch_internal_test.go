@@ -16,8 +16,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // fontFiles is a font fetcher that notes what it was asked for and
@@ -129,8 +129,8 @@ span { font-family: Split, sans-serif; }`))
 	landAll(d)
 	assert.Equal(t, []string{"latin.ttf"}, a.asked(), "no text needs a Greek letter")
 
-	f := style.Font{Family: []string{"Split", "sans-serif"}, Size: 16, Weight: 400}
-	assert.Equal(t, d.fonts.Advance(style.Font{Family: []string{"Go"}, Size: 16, Weight: 700}, "abc"),
+	f := computed.Font{Family: []string{"Split", "sans-serif"}, Size: 16, Weight: 400}
+	assert.Equal(t, d.fonts.Advance(computed.Font{Family: []string{"Go"}, Size: 16, Weight: 700}, "abc"),
 		d.fonts.Advance(f, "abc"), "the Latin face measures Latin text")
 
 	greek.SetText("λ")
@@ -148,9 +148,9 @@ func TestAFaceIsNotUsedOutsideItsRange(t *testing.T) {
 span { font-family: Amp, sans-serif; }`))
 	d.Body().Append(Span(Text("a & b")))
 	landAll(d)
-	f := style.Font{Family: []string{"Amp", "sans-serif"}, Size: 16, Weight: 400}
-	regular := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
-	heavy := style.Font{Family: []string{"Go"}, Size: 16, Weight: 700}
+	f := computed.Font{Family: []string{"Amp", "sans-serif"}, Size: 16, Weight: 400}
+	regular := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	heavy := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 700}
 	assert.Equal(t, d.fonts.Advance(regular, "ab"), d.fonts.Advance(f, "ab"),
 		"the face has these letters, and its range has not: the next family draws them")
 	assert.Equal(t, d.fonts.Advance(heavy, "&"), d.fonts.Advance(f, "&"))
@@ -215,7 +215,7 @@ i { font-family: Icons; font-style: normal; }
 i::before { content: "\f002"; }`))
 	icon := I()
 	d.Body().Append(Div(icon))
-	f := style.Font{Family: []string{"Icons"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Icons"}, Size: 16, Weight: 400}
 
 	d.Layout(page)
 	assert.Zero(t, icon.Box().W, "a character only a font on its way may draw takes no room")
@@ -225,7 +225,7 @@ i::before { content: "\f002"; }`))
 	d.pageFonts.Wait()
 	d.Layout(page)
 	assert.Empty(t, d.Warnings())
-	assert.InDelta(t, d.fonts.Advance(style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}, "?"),
+	assert.InDelta(t, d.fonts.Advance(computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}, "?"),
 		icon.Box().W, 0.01, "the icon is the font's glyph: the fixture has Go's question mark there")
 	assert.True(t, d.face(f).Draws(""), "twod draws it with the font that landed")
 	assert.NotSame(t, waiting, d.face(f), "the face made before the font landed is not drawn with again")
@@ -289,8 +289,8 @@ func TestAStylesheetsFontsAreReadFromItsFilesInAnyFormat(t *testing.T) {
 	d.Body().Append(Div(packed), Div(ranged), Div(elsewhere))
 	d.Layout(page)
 	assert.Empty(t, d.Warnings())
-	regular := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
-	heavy := style.Font{Family: []string{"Go"}, Size: 16, Weight: 700}
+	regular := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	heavy := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 700}
 	assert.InDelta(t, d.fonts.Advance(regular, "text"), packed.Box().W, 0.02,
 		"a WOFF2 file of the sheet's files is read at once")
 	assert.InDelta(t, d.fonts.Advance(heavy, "A")+d.fonts.Advance(regular, "a"), ranged.Box().W, 0.02,

@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -51,17 +51,17 @@ func TestAnImageWithoutAPictureDrawsAsChromesBrokenImage(t *testing.T) {
 func TestObjectFitPlacesTheNaturalPicture(t *testing.T) {
 	box := geom.Rect{X: 10, Y: 10, W: 100, H: 50}
 	natural := geom.V2(10, 6)
-	centre := style.BackgroundPosition{X: style.Percent(50), Y: style.Percent(50)}
+	centre := computed.BackgroundPosition{X: computed.Percent(50), Y: computed.Percent(50)}
 	for _, c := range []struct {
-		fit  style.ObjectFit
+		fit  computed.ObjectFit
 		want geom.Rect
 		clip bool
 	}{
-		{style.FitFill, box, false},
-		{style.FitContain, geom.Rect{X: 10 + (100-50/6.0*10)/2, Y: 10, W: 50 / 6.0 * 10, H: 50}, false},
-		{style.FitCover, geom.Rect{X: 10, Y: 10 + (50-60)/2, W: 100, H: 60}, true},
-		{style.FitNone, geom.Rect{X: 10 + 45, Y: 10 + 22, W: 10, H: 6}, false},
-		{style.FitScaleDown, geom.Rect{X: 10 + 45, Y: 10 + 22, W: 10, H: 6}, false},
+		{computed.FitFill, box, false},
+		{computed.FitContain, geom.Rect{X: 10 + (100-50/6.0*10)/2, Y: 10, W: 50 / 6.0 * 10, H: 50}, false},
+		{computed.FitCover, geom.Rect{X: 10, Y: 10 + (50-60)/2, W: 100, H: 60}, true},
+		{computed.FitNone, geom.Rect{X: 10 + 45, Y: 10 + 22, W: 10, H: 6}, false},
+		{computed.FitScaleDown, geom.Rect{X: 10 + 45, Y: 10 + 22, W: 10, H: 6}, false},
 	} {
 		got, clip := objectFit(c.fit, box, natural, centre)
 		assert.InDelta(t, c.want.X, got.X, 1e-3, "fit %d", c.fit)
@@ -70,22 +70,22 @@ func TestObjectFitPlacesTheNaturalPicture(t *testing.T) {
 		assert.InDelta(t, c.want.H, got.H, 1e-3, "fit %d", c.fit)
 		assert.Equal(t, c.clip, clip, "fit %d", c.fit)
 	}
-	small, _ := objectFit(style.FitScaleDown, geom.Rect{W: 5, H: 3}, natural, centre)
+	small, _ := objectFit(computed.FitScaleDown, geom.Rect{W: 5, H: 3}, natural, centre)
 	assert.InDelta(t, 5, small.W, 1e-3, "scale-down shrinks like contain when the picture is bigger")
-	big, clip := objectFit(style.FitNone, geom.Rect{W: 5, H: 3}, natural, centre)
+	big, clip := objectFit(computed.FitNone, geom.Rect{W: 5, H: 3}, natural, centre)
 	assert.True(t, clip, "none overflowing a small box is clipped")
 	assert.Equal(t, float32(10), big.W)
-	topLeft, _ := objectFit(style.FitNone, box, natural, style.BackgroundPosition{X: style.Px(0), Y: style.Px(0)})
+	topLeft, _ := objectFit(computed.FitNone, box, natural, computed.BackgroundPosition{X: computed.Px(0), Y: computed.Px(0)})
 	assert.Equal(t, geom.V2(10, 10), geom.V2(topLeft.X, topLeft.Y), "object-position 0 0")
-	right, _ := objectFit(style.FitNone, box, natural,
-		style.BackgroundPosition{X: style.Px(4), Y: style.Percent(50), FromRight: true})
+	right, _ := objectFit(computed.FitNone, box, natural,
+		computed.BackgroundPosition{X: computed.Px(4), Y: computed.Percent(50), FromRight: true})
 	assert.Equal(t, float32(10+100-4-10), right.X, "right 4px")
 }
 
 func TestAnImageFollowsItsObjectFit(t *testing.T) {
 	b := ctl(dom.Img, 100, 50, "src", "arrow")
-	b.Style.ObjectFit = style.FitNone
-	b.Style.ObjectPosition = style.BackgroundPosition{X: style.Percent(50), Y: style.Percent(50)}
+	b.Style.ObjectFit = computed.FitNone
+	b.Style.ObjectPosition = computed.BackgroundPosition{X: computed.Percent(50), Y: computed.Percent(50)}
 	imgs := pictures(b).of("image")
 	require.Len(t, imgs, 1)
 	assert.Equal(t, geom.Rect{X: 10 + 45, Y: 10 + 22, W: 10, H: 6}, imgs[0].Rect, "its natural 10×6, centred")
@@ -96,7 +96,7 @@ func TestPixelatedPicturesSampleTheirNearestPixels(t *testing.T) {
 	smooth := pictures(b).of("image")[0].Tex
 	assert.Same(t, arrow, smooth, "auto: the texture as given")
 
-	b.Style.ImageRendering = style.RenderPixelated
+	b.Style.ImageRendering = computed.RenderPixelated
 	sharp := pictures(b).of("image")[0].Tex
 	assert.NotSame(t, arrow, sharp)
 	assert.Equal(t, render.FilterNearest, sharp.Filter)
@@ -106,13 +106,13 @@ func TestPixelatedPicturesSampleTheirNearestPixels(t *testing.T) {
 }
 
 func TestABackgroundImageIsPixelatedToo(t *testing.T) {
-	bg := withImage(40, 40, func(s *style.Computed, _ *style.BackgroundLayer) { s.ImageRendering = style.RenderPixelated })
+	bg := withImage(40, 40, func(s *computed.Computed, _ *computed.BackgroundLayer) { s.ImageRendering = computed.RenderPixelated })
 	assert.Equal(t, render.FilterNearest, pictures(bg).of("image")[0].Tex.Filter)
 }
 
 func TestATouchedPictureReachesItsSharpCopy(t *testing.T) {
 	b := ctl(dom.Img, 100, 50, "src", "arrow")
-	b.Style.ImageRendering = style.RenderPixelated
+	b.Style.ImageRendering = computed.RenderPixelated
 	before := pictures(b).of("image")[0].Tex.Version()
 	arrow.Touch()
 	assert.Greater(t, pictures(b).of("image")[0].Tex.Version(), before)

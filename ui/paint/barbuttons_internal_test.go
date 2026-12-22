@@ -5,29 +5,29 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A 100-point box scrolling both ways, its bars 12 thick, each bar with
 // a button of display: block in each of its four places, as Chrome lays
 // them: two at each end, the track between.
-func buttonedBars(t *testing.T, length style.Length) Bars {
+func buttonedBars(t *testing.T, length computed.Length) Bars {
 	t.Helper()
-	button := style.Initial()
-	button.Display = style.Block
-	button.Size = style.Size[style.Length]{Width: length, Height: length}
-	st := style.Initial()
-	st.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
+	button := computed.Initial()
+	button.Display = computed.Block
+	button.Size = computed.Size[computed.Length]{Width: length, Height: length}
+	st := computed.Initial()
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Scroll}
 	st.ScrollbarWidth, st.ScrollbarHeight = 12, 12
-	bar := style.BarParts{Buttons: [4]*style.Computed{button, button, button, button}}
-	st.Scrollbar = &style.ScrollbarParts{V: bar, H: bar}
+	bar := computed.BarParts{Buttons: [4]*computed.Computed{button, button, button, button}}
+	st.Scrollbar = &computed.ScrollbarParts{V: bar, H: bar}
 	b := &box.Box{Kind: box.Element, Style: st, Size: geom.V2(100, 100), Content: geom.V2(300, 300),
 		Scrollbar: geom.V2(12, 12)}
 	return BarsOf(b, geom.V2(0, 0))
 }
 
 func TestStyledButtonsStandAtTheBarsEndsAsChromes(t *testing.T) {
-	l := buttonedBars(t, style.Px(10))
+	l := buttonedBars(t, computed.Px(10))
 	want := [4]geom.Rect{{X: 88, Y: 0, W: 12, H: 10}, {X: 88, Y: 10, W: 12, H: 10}, {X: 88, Y: 68, W: 12, H: 10},
 		{X: 88, Y: 78, W: 12, H: 10}}
 	if l.VButtons != want {
@@ -39,25 +39,25 @@ func TestStyledButtonsStandAtTheBarsEndsAsChromes(t *testing.T) {
 	if want := (geom.Rect{X: 10, Y: 88, W: 10, H: 12}); l.HButtons[1] != want {
 		t.Errorf("horizontal button going forward at the start %v, want %v", l.HButtons[1], want)
 	}
-	if auto := buttonedBars(t, style.Length{Kind: style.Auto}); auto.VButtons[1].H != autoButton {
+	if auto := buttonedBars(t, computed.Length{Kind: computed.Auto}); auto.VButtons[1].H != autoButton {
 		t.Errorf("an auto button is %v long, want %v", auto.VButtons[1].H, autoButton)
 	}
-	if long := buttonedBars(t, style.Px(30)); long.VButtons != [4]geom.Rect{} || long.VTrack != long.VBar {
+	if long := buttonedBars(t, computed.Px(30)); long.VButtons != [4]geom.Rect{} || long.VTrack != long.VBar {
 		t.Errorf("buttons longer than the bar: %v, track %v", long.VButtons, long.VTrack)
 	}
 }
 
 func TestThePartUnderThePointerIsTold(t *testing.T) {
-	l := buttonedBars(t, style.Px(10))
-	for at, want := range map[geom.Vec2]style.BarPart{
-		geom.V2(94, 5):  style.BarBackStart,
-		geom.V2(94, 15): style.BarForwardStart,
-		geom.V2(94, 25): style.BarThumb,
-		geom.V2(94, 60): style.BarForwardTrack,
-		geom.V2(94, 85): style.BarForwardEnd,
-		geom.V2(5, 94):  style.BarBackStart | style.BarHorizontal,
-		geom.V2(94, 94): style.NoBarPart,
-		geom.V2(50, 50): style.NoBarPart,
+	l := buttonedBars(t, computed.Px(10))
+	for at, want := range map[geom.Vec2]computed.BarPart{
+		geom.V2(94, 5):  computed.BarBackStart,
+		geom.V2(94, 15): computed.BarForwardStart,
+		geom.V2(94, 25): computed.BarThumb,
+		geom.V2(94, 60): computed.BarForwardTrack,
+		geom.V2(94, 85): computed.BarForwardEnd,
+		geom.V2(5, 94):  computed.BarBackStart | computed.BarHorizontal,
+		geom.V2(94, 94): computed.NoBarPart,
+		geom.V2(50, 50): computed.NoBarPart,
 	} {
 		if got := l.PartAt(at); got != want {
 			t.Errorf("at %v: %v, want %v", at, got, want)
@@ -66,7 +66,7 @@ func TestThePartUnderThePointerIsTold(t *testing.T) {
 }
 
 func TestAClickOnAButtonScrollsALine(t *testing.T) {
-	l := buttonedBars(t, style.Px(10))
+	l := buttonedBars(t, computed.Px(10))
 	var s Scrolling
 	off, took := s.Input(l, Pointer{At: geom.V2(94, 85), Pressed: true, Down: true, Line: 40}, 16)
 	if !took || off != geom.V2(0, 40) {
