@@ -1666,11 +1666,6 @@ func (c *inlineContent) closeSpans(i int) {
 	}
 }
 
-// softBreaks finds UAX #14's line break opportunities inside words, run by run: soft[i][at]
-// is set when a line may break before byte at of run i's text. The runs are read as one text,
-// atoms as U+FFFC, so the rules see across run boundaries; breaks at spaces and newlines are
-// cut's own. As in Chrome, two printable ASCII characters break by its table instead, and
-// no word breaks after a carriage return.
 // runOf is the run byte pos of the runs' text read as one falls in, the runs starting at
 // starts (ascending): the last that starts at or before it.
 func runOf(starts []int, pos int) int {
@@ -1679,6 +1674,11 @@ func runOf(starts []int, pos int) int {
 	return max(after-1, 0)
 }
 
+// softBreaks finds UAX #14's line break opportunities inside words, run by run: soft[i][at]
+// is set when a line may break before byte at of run i's text. The runs are read as one text,
+// atoms as U+FFFC, so the rules see across run boundaries; breaks at spaces and newlines are
+// cut's own. As in Chrome, two printable ASCII characters break by its table instead, and
+// no word breaks after a carriage return.
 func (c *inlineContent) softBreaks() []map[int]bool {
 	var all, classes strings.Builder
 	starts := make([]int, len(c.runs))
