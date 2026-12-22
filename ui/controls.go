@@ -306,8 +306,8 @@ func (d *Document) SetValue(n *Node, v string) {
 			m.SetPicked(found[:min(len(found), 1)]...)
 		}
 	case *control.Range:
-		if f, err := strconv.ParseFloat(v, 64); err == nil {
-			m.SetValue(f)
+		if f, err := strconv.ParseFloat(v, 64); err == nil && m.SetValue(f) != 0 {
+			d.replay.repaint = true
 		}
 	case *control.Checkbox:
 		m.Checked = v != ""
