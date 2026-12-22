@@ -846,7 +846,8 @@ func (d *Document) keptWhole(c *twod.Canvas) {
 // replayed replays the last frame's recording when why says nothing asks
 // for a paint, its live parts drawn again on top or in their gaps, and
 // reports whether it did; otherwise why the frame paints. A replay that
-// changed nothing is a frame kept (drewKept).
+// changed nothing is a frame kept (drewKept): not one drawing a canvas
+// invalidated anew, which the window must present.
 func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (string, bool) {
 	live := &d.replay.live
 	switch {
@@ -854,7 +855,7 @@ func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (strin
 		return why, false
 	case live.Any() && d.replay.inPlace && d.replayAround(c):
 		count(c, replayedAround)
-		d.drewKept = d.liveKept()
+		d.drewKept = d.liveKept() && !invalidated
 		d.replay.replayedLast = true
 		return "", true
 	case live.Any() && d.replay.inPlace && live.Timed():
@@ -862,7 +863,7 @@ func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (strin
 	case live.Any() && d.replay.inPlace && invalidated:
 		return repaintCanvas, false
 	case c.Replay(&d.replay.last):
-		d.replayedWhole(c, live)
+		d.replayedWhole(c, live, invalidated)
 		return "", true
 	}
 
@@ -870,12 +871,13 @@ func (d *Document) replayed(c *twod.Canvas, why string, invalidated bool) (strin
 }
 
 // replayedWhole notes a frame replayed whole, its live parts drawn again
-// on top when they were kept apart.
-func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet) {
+// on top when they were kept apart: a frame kept unless one of them is a
+// canvas invalidated, drawn anew.
+func (d *Document) replayedWhole(c *twod.Canvas, live *paint.LiveSet, invalidated bool) {
 	if live.Any() && !d.replay.inPlace {
 		d.zoomed(c, func() { paint.PaintLive(c, live, d.clock, d.options()...) })
 		count(c, replayedLive)
-		d.drewKept = d.liveKept()
+		d.drewKept = d.liveKept() && !invalidated
 	} else {
 		count(c, replayed)
 		d.drewKept = true

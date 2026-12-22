@@ -3,6 +3,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
@@ -63,4 +64,20 @@ func TestAnAnimationInAnIframeAsksForTheFrames(t *testing.T) {
 
 	assert.True(t, now, "the Document in the iframe asks for its transition's frames")
 	assert.False(t, o.win.FrameKept())
+}
+
+func TestAnInvalidatedCanvasShowsItsNewPicture(t *testing.T) {
+	canvas := ui.Canvas(func(*twod.Canvas) {})
+	o := newOnDemand(t, nil, canvas)
+	o.frame()
+	assert.True(t, o.win.FrameKept(), "a canvas at rest changes nothing")
+
+	o.doc.Invalidate(canvas)
+	o.frame()
+
+	assert.False(t, o.win.FrameKept(), "drawn anew, the window presents it")
+
+	o.frame()
+
+	assert.True(t, o.win.FrameKept())
 }
