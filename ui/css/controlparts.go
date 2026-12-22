@@ -3,8 +3,8 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // nativeThumb is the side of Chrome's own range thumb, which a range
@@ -20,8 +20,8 @@ const rangeType = "range"
 // Chrome's shadow tree. A range of appearance none whose height is auto
 // is at least as tall as its track, which is as tall as its thumb unless
 // sized: its min-height, so its ::before and ::after can make it taller.
-func (r *restyler) controlParts(c *style.Computed, n *dom.Node, rem float32) {
-	var p style.ControlParts
+func (r *restyler) controlParts(c *computed.Computed, n *dom.Node, rem float32) {
+	var p computed.ControlParts
 	st := n.State()
 	in := func(hover, active dom.State) partState {
 		var s partState
@@ -35,7 +35,7 @@ func (r *restyler) controlParts(c *style.Computed, n *dom.Node, rem float32) {
 	}
 	outer, middle, inner := in(dom.ContainerHover, dom.ContainerActive), in(dom.TrackHover, dom.TrackActive),
 		in(dom.ThumbHover, dom.ThumbActive)
-	part := func(name string, in *style.Computed, s partState) *style.Computed {
+	part := func(name string, in *computed.Computed, s partState) *computed.Computed {
 		if in == nil {
 			in = c
 		}
@@ -63,7 +63,7 @@ func (r *restyler) controlParts(c *style.Computed, n *dom.Node, rem float32) {
 	default:
 		return
 	}
-	if p != (style.ControlParts{}) {
+	if p != (computed.ControlParts{}) {
 		c.Parts = &p
 	}
 }
@@ -72,13 +72,13 @@ func (r *restyler) controlParts(c *style.Computed, n *dom.Node, rem float32) {
 // across its track is auto at least as thick as its slider container,
 // round its track, whose thickness is its thumb's unless sized: its
 // min-height, its min-width where its lines are vertical.
-func minAcross(c, container, track, thumb *style.Computed) {
+func minAcross(c, container, track, thumb *computed.Computed) {
 	x := across{c.Mode.Vertical()}
-	if x.size(c).Kind != style.Auto {
+	if x.size(c).Kind != computed.Auto {
 		return
 	}
 	t := float32(nativeThumb)
-	if thumb != nil && !thumb.Appearance.Native() && thumb.Display != style.DisplayNone {
+	if thumb != nil && !thumb.Appearance.Native() && thumb.Display != computed.DisplayNone {
 		t = x.outer(thumb, 0)
 	}
 	if track != nil {
@@ -87,15 +87,15 @@ func minAcross(c, container, track, thumb *style.Computed) {
 	if container != nil {
 		t = x.outer(container, t)
 	}
-	if c.BoxSizing == style.BorderBox {
+	if c.BoxSizing == computed.BorderBox {
 		t += x.edges(c)
 	}
 	least := &c.MinSize.Height
 	if x.vertical {
 		least = &c.MinSize.Width
 	}
-	if m, ok := least.Resolve(0); least.Kind == style.Auto || ok && least.Percent == 0 && m < t {
-		*least = style.Px(t)
+	if m, ok := least.Resolve(0); least.Kind == computed.Auto || ok && least.Percent == 0 && m < t {
+		*least = computed.Px(t)
 	}
 }
 
@@ -104,7 +104,7 @@ func minAcross(c, container, track, thumb *style.Computed) {
 type across struct{ vertical bool }
 
 // size is st's height, its width across a vertical track.
-func (x across) size(st *style.Computed) style.Length {
+func (x across) size(st *computed.Computed) computed.Length {
 	if x.vertical {
 		return st.Size.Width
 	}
@@ -113,13 +113,13 @@ func (x across) size(st *style.Computed) style.Length {
 
 // outer is the thickness of a part of style st with its margins, its
 // content content thick when its size is auto.
-func (x across) outer(st *style.Computed, content float32) float32 {
+func (x across) outer(st *computed.Computed, content float32) float32 {
 	l := x.size(st)
 	v, ok := l.Resolve(0)
 	switch {
-	case !ok || l.Kind == style.Auto || l.Percent != 0:
+	case !ok || l.Kind == computed.Auto || l.Percent != 0:
 		v = content + x.edges(st)
-	case st.BoxSizing == style.ContentBox:
+	case st.BoxSizing == computed.ContentBox:
 		v += x.edges(st)
 	}
 	a, b := st.Margin.Top, st.Margin.Bottom
@@ -132,7 +132,7 @@ func (x across) outer(st *style.Computed, content float32) float32 {
 }
 
 // edges is st's padding and borders on either side of its content.
-func (x across) edges(st *style.Computed) float32 {
+func (x across) edges(st *computed.Computed) float32 {
 	if x.vertical {
 		l, _ := st.Padding.Left.Resolve(0)
 		r, _ := st.Padding.Right.Resolve(0)

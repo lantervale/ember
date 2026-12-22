@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestADisplayTransitionKeepsTheBoxToTheEnd(t *testing.T) {
@@ -15,13 +15,13 @@ func TestADisplayTransitionKeepsTheBoxToTheEnd(t *testing.T) {
 	tr.Compute(root, sheets)
 	tr.Step(0.9)
 	tr.Compute(root, sheets)
-	if styleOf(d).Display != style.Block {
+	if styleOf(d).Display != computed.Block {
 		t.Error("the box stays all along the transition")
 	}
 	opacityAt(t, "fading", d, 0.1)
 	tr.Step(0.2)
 	tr.Compute(root, sheets)
-	if styleOf(d).Display != style.DisplayNone {
+	if styleOf(d).Display != computed.DisplayNone {
 		t.Error("none once it ends")
 	}
 }
@@ -29,8 +29,8 @@ func TestADisplayTransitionKeepsTheBoxToTheEnd(t *testing.T) {
 func TestADiscreteValueFlipsHalfwayOnlyWhenAllowed(t *testing.T) {
 	for _, c := range []struct {
 		behavior string
-		mid      style.Float
-	}{{"allow-discrete", style.FloatLeft}, {"normal", style.FloatRight}} {
+		mid      computed.Float
+	}{{"allow-discrete", computed.FloatLeft}, {"normal", computed.FloatRight}} {
 		tr, root, d, sheets := animationPage(t, `div { float: left; transition: float 1s linear `+c.behavior+
 			` } div.on { float: right }`)
 		d.AddClass("on")
@@ -42,7 +42,7 @@ func TestADiscreteValueFlipsHalfwayOnlyWhenAllowed(t *testing.T) {
 		}
 		tr.Step(0.2)
 		tr.Compute(root, sheets)
-		if styleOf(d).Float != style.FloatRight {
+		if styleOf(d).Float != computed.FloatRight {
 			t.Errorf("%s at 0.6: the end's", c.behavior)
 		}
 	}
@@ -54,7 +54,7 @@ div { animation: k 1s linear }`)
 	for _, at := range []float32{0.1, 0.8} {
 		tr.Step(at - tr.anims[d].list[0].elapsed)
 		tr.Compute(root, sheets)
-		if styleOf(d).Display != style.FlexDisplay {
+		if styleOf(d).Display != computed.FlexDisplay {
 			t.Errorf("at %v: display %v", at, styleOf(d).Display)
 		}
 	}
@@ -123,8 +123,8 @@ div { width: 100px; animation: w 1s linear; animation-composition: %s }`
 }
 
 func TestAccumulatedTransformsSumFunctionByFunction(t *testing.T) {
-	a := []style.TransformOp{{Kind: style.ScaleOp, A: [6]float32{2, 2}}, {Kind: style.Rotate, A: [6]float32{0.1}}}
-	b := []style.TransformOp{{Kind: style.ScaleOp, A: [6]float32{3, 1}}, {Kind: style.Rotate, A: [6]float32{0.2}}}
+	a := []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{2, 2}}, {Kind: computed.Rotate, A: [6]float32{0.1}}}
+	b := []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{3, 1}}, {Kind: computed.Rotate, A: [6]float32{0.2}}}
 	sum, _ := addTransforms(a, b, true)
 	if sum[0].A[0] != 4 || sum[0].A[1] != 2 || !nearf(sum[1].A[0], 0.3) {
 		t.Errorf("accumulated: %+v", sum)

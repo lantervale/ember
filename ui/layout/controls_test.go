@@ -8,21 +8,21 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func inlineBlock(st *style.Computed) { st.Display = style.InlineBlock }
+func inlineBlock(st *computed.Computed) { st.Display = computed.InlineBlock }
 
 // control is a form control showing shown through its shadow text node.
-func control(tag dom.Tag, shown string, edit func(*style.Computed), children ...*dom.Node) (*dom.Node, *dom.Node) {
-	n := el(tag, func(st *style.Computed) {
+func control(tag dom.Tag, shown string, edit func(*computed.Computed), children ...*dom.Node) (*dom.Node, *dom.Node) {
+	n := el(tag, func(st *computed.Computed) {
 		inlineBlock(st)
 		if tag != dom.Textarea {
-			st.WhiteSpace = style.NoWrapSpace
+			st.WhiteSpace = computed.NoWrapSpace
 		} else {
-			st.WhiteSpace = style.PreWrap
-			st.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+			st.WhiteSpace = computed.PreWrap
+			st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 			st.ScrollbarWidth, st.ScrollbarHeight = 15, 15
 		}
 		if edit != nil {
@@ -53,8 +53,8 @@ func TestAValueNeverWidensAnInput(t *testing.T) {
 }
 
 func TestAnEmptyInputIsOneLineHigh(t *testing.T) {
-	in, _ := control(dom.Input, "", func(st *style.Computed) {
-		st.Padding = style.All(style.Px(2))
+	in, _ := control(dom.Input, "", func(st *computed.Computed) {
+		st.Padding = computed.All(computed.Px(2))
 	})
 	tr := lay(el(dom.Div, block, in), 400)
 	assert.Equal(t, float32(14), tr.Of[in].Size.Y)
@@ -73,7 +73,7 @@ func TestTheShadowIsTheInputsTextRun(t *testing.T) {
 }
 
 func TestAWidthOverridesTheInputsSize(t *testing.T) {
-	in, _ := control(dom.Input, "HI", func(st *style.Computed) { st.Size.Width = style.Px(50) })
+	in, _ := control(dom.Input, "HI", func(st *computed.Computed) { st.Size.Width = computed.Px(50) })
 	tr := lay(el(dom.Div, block, in), 400)
 	assert.Equal(t, float32(50), tr.Of[in].Size.X)
 }
@@ -93,9 +93,9 @@ func TestATextareaIsTwentyColumnsByTwoRows(t *testing.T) {
 }
 
 func TestATextareaWraps(t *testing.T) {
-	ta, _ := control(dom.Textarea, "HHHHHHHHHH HHHHHHHHHH HHHHHHHHHH", func(st *style.Computed) {
-		st.Size.Width = style.Px(150)
-		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	ta, _ := control(dom.Textarea, "HHHHHHHHHH HHHHHHHHHH HHHHHHHHHH", func(st *computed.Computed) {
+		st.Size.Width = computed.Px(150)
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	})
 	tr := lay(el(dom.Div, block, ta), 400)
 	require.Len(t, tr.Of[ta].Children, 1)
@@ -103,15 +103,15 @@ func TestATextareaWraps(t *testing.T) {
 	assert.Equal(t, float32(20), tr.Of[ta].Size.Y, "the box stays two rows; the rest overflows")
 }
 
-func tall(st *style.Computed) {
-	st.Size.Height = style.Px(32)
-	st.Padding = style.All(style.Px(3))
+func tall(st *computed.Computed) {
+	st.Size.Height = computed.Px(32)
+	st.Padding = computed.All(computed.Px(3))
 }
 
 func TestControlsCentreTheirLine(t *testing.T) {
 	in, _ := control(dom.Input, "HI", tall)
 	sel, _ := control(dom.Select, "H", tall, el(dom.Option, nil, text("H")))
-	btn := el(dom.Button, func(st *style.Computed) { inlineBlock(st); tall(st) }, text("OK"))
+	btn := el(dom.Button, func(st *computed.Computed) { inlineBlock(st); tall(st) }, text("OK"))
 	tr := lay(el(dom.Div, block, in, sel, btn), 600)
 	for _, n := range []*dom.Node{in, sel, btn} {
 		require.Len(t, tr.Of[n].Children, 1, "%v", n.Tag())
@@ -120,8 +120,8 @@ func TestControlsCentreTheirLine(t *testing.T) {
 }
 
 func TestAButtonCentresItsBlocks(t *testing.T) {
-	inner := el(dom.Div, func(st *style.Computed) { st.Display = style.Block; st.Size.Height = style.Px(10) })
-	btn := el(dom.Button, func(st *style.Computed) { inlineBlock(st); tall(st) }, inner)
+	inner := el(dom.Div, func(st *computed.Computed) { st.Display = computed.Block; st.Size.Height = computed.Px(10) })
+	btn := el(dom.Button, func(st *computed.Computed) { inlineBlock(st); tall(st) }, inner)
 	tr := lay(el(dom.Div, block, btn), 600)
 	assert.Equal(t, float32(11), tr.Of[inner].Pos.Y)
 }
@@ -132,9 +132,9 @@ func TestATextareaKeepsItsTextAtTheTop(t *testing.T) {
 	assert.Equal(t, float32(3), tr.Of[ta].Children[0].Pos.Y)
 }
 
-func sizedArea(st *style.Computed) {
-	st.Display = style.Block
-	st.Size = style.Size[style.Length]{Width: style.Px(100), Height: style.Px(20)}
+func sizedArea(st *computed.Computed) {
+	st.Display = computed.Block
+	st.Size = computed.Size[computed.Length]{Width: computed.Px(100), Height: computed.Px(20)}
 }
 
 func TestATextareasContentIsItsTextAtItsWidth(t *testing.T) {
@@ -157,18 +157,18 @@ func TestATextareaThatFitsKeepsItsWholeWidth(t *testing.T) {
 
 func TestATallControlsBaselineIsItsCentredTexts(t *testing.T) {
 	label := el(dom.Span, nil, text("HH"))
-	in, _ := control(dom.Input, "HH", func(st *style.Computed) { st.Size.Height = style.Px(30) })
+	in, _ := control(dom.Input, "HH", func(st *computed.Computed) { st.Size.Height = computed.Px(30) })
 	row := el(dom.Div,
-		func(st *style.Computed) { st.Display = style.FlexDisplay; st.AlignItems = style.AlignBaseline }, label, in)
+		func(st *computed.Computed) { st.Display = computed.FlexDisplay; st.AlignItems = computed.AlignBaseline }, label, in)
 	tr := lay(el(dom.Div, block, row), 400)
 	assert.Equal(t, float32(10), tr.Of[label].Pos.Y, "the label's baseline on the input's text, 10 down in its 30")
 }
 
 func TestARangeTakesChromesNaturalSize(t *testing.T) {
-	rng := func(edit func(*style.Computed)) *dom.Node {
-		n := el(dom.Input, func(st *style.Computed) {
+	rng := func(edit func(*computed.Computed)) *dom.Node {
+		n := el(dom.Input, func(st *computed.Computed) {
 			inlineBlock(st)
-			st.Appearance = style.AppearanceAuto
+			st.Appearance = computed.AppearanceAuto
 			if edit != nil {
 				edit(st)
 			}
@@ -177,15 +177,15 @@ func TestARangeTakesChromesNaturalSize(t *testing.T) {
 		return n
 	}
 	plain := rng(nil)
-	upright := rng(func(st *style.Computed) { st.Appearance = style.AppearanceSliderVertical })
-	vertical := rng(func(st *style.Computed) { st.Mode = style.VerticalRL })
-	bare := rng(func(st *style.Computed) { st.Appearance = style.AppearanceNone })
-	padded := rng(func(st *style.Computed) {
-		st.Appearance, st.BoxSizing = style.AppearanceSliderVertical, style.BorderBox
-		st.Padding = style.Sides[style.Length]{Top: style.Px(4), Right: style.Px(4), Bottom: style.Px(4), Left: style.Px(4)}
+	upright := rng(func(st *computed.Computed) { st.Appearance = computed.AppearanceSliderVertical })
+	vertical := rng(func(st *computed.Computed) { st.Mode = computed.VerticalRL })
+	bare := rng(func(st *computed.Computed) { st.Appearance = computed.AppearanceNone })
+	padded := rng(func(st *computed.Computed) {
+		st.Appearance, st.BoxSizing = computed.AppearanceSliderVertical, computed.BorderBox
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(4), Bottom: computed.Px(4), Left: computed.Px(4)}
 	})
-	stretched, blockRange := rng(nil), rng(func(st *style.Computed) { st.Display = style.Block })
-	grid := el(dom.Div, func(st *style.Computed) { st.Display = style.GridDisplay }, stretched)
+	stretched, blockRange := rng(nil), rng(func(st *computed.Computed) { st.Display = computed.Block })
+	grid := el(dom.Div, func(st *computed.Computed) { st.Display = computed.GridDisplay }, stretched)
 	tr := lay(el(dom.Div, block, el(dom.P, block, plain, upright, vertical, bare, padded), grid, blockRange), 400)
 	for name, c := range map[string]struct {
 		n    *dom.Node

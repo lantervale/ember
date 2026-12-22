@@ -3,8 +3,8 @@ package ui
 import (
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -152,7 +152,7 @@ func (s *serializer) shown(n *Node) bool {
 		return s.d.tree.Of[n] != nil
 	}
 	st := dom.Data(n).Style
-	return st != nil && st.Display != style.DisplayNone
+	return st != nil && st.Display != computed.DisplayNone
 }
 
 func (s *serializer) wraps(n *Node) bool {
@@ -263,9 +263,9 @@ func (d *Document) renderedText(n *Node, from, to int) string {
 		to = 1 << 30
 	}
 	c := copier{d: d, start: Position{Node: n, Offset: from}, end: Position{Node: n, Offset: to}}
-	if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.TextTransform != (style.TextTransform{}) {
+	if b := d.tree.Of[n]; b != nil && b.Style != nil && b.Style.TextTransform != (computed.TextTransform{}) {
 		uncased := b.Style.Clone()
-		uncased.TextTransform = style.TextTransform{}
+		uncased.TextTransform = computed.TextTransform{}
 		if m := d.mapOf(n); m != nil {
 			if src := []rune(layout.Shown(n, uncased, d.tr())); len(src) == len(m.src) {
 				c.source = src

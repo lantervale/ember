@@ -13,7 +13,7 @@ import (
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // maxShaped bounds the widths of shaped runs a set keeps.
@@ -261,7 +261,7 @@ func around(text string, run []shape.Glyph, before, after string) context {
 // a grapheme cluster stands at its start. starts reports for each place
 // whether a glyph's cluster starts there, as the text's end does: Chrome
 // breaks no line inside a ligature.
-func (s *Set) Carets(f style.Font, text, lead, trail, before, after string) ([]float32, []bool) {
+func (s *Set) Carets(f computed.Font, text, lead, trail, before, after string) ([]float32, []bool) {
 	n := utf8.RuneCountInString(text) + 1
 	xs, starts := make([]float32, 0, n), make([]bool, n)
 	// held are where the grapheme clusters drawn by the glyphs of the
@@ -302,7 +302,7 @@ func (s *Set) Carets(f style.Font, text, lead, trail, before, after string) ([]f
 // AdvanceAmid has it and how many glyphs start in it, text shaped once
 // whatever its length. Only capitals made of a scaled face, shaped apart
 // from the text beside them, are measured cluster by cluster.
-func (s *Set) eachAdvance(f style.Font, text, lead, trail, before, after string,
+func (s *Set) eachAdvance(f computed.Font, text, lead, trail, before, after string,
 	do func(cluster string, width float32, glyphs int)) {
 	whole := lead + text + trail
 	var t *tallies
@@ -336,7 +336,7 @@ func (s *Set) eachAdvance(f style.Font, text, lead, trail, before, after string,
 // either side of it, kerning or joining them, as Chrome then shapes the
 // whole run: a word's width takes its kerning with the space after it,
 // and the space's its kerning with the word after it.
-func (s *Set) SpaceTies(f style.Font) bool {
+func (s *Set) SpaceTies(f computed.Font) bool {
 	c := s.Face(f)
 	if ch := s.chained(f); ch != nil {
 		c = ch.first()
@@ -354,7 +354,7 @@ func (s *Set) SpaceTies(f style.Font) bool {
 // capsFeatures are the features that draw f's capitals with c, as
 // Chrome takes them from a face that has them: "" when c has none of
 // them, and f's capitals are synthesised.
-func capsFeatures(c *Face, f style.Font, script shape.Tag) string {
+func capsFeatures(c *Face, f computed.Font, script shape.Tag) string {
 	if c == nil || c.font == nil {
 		return ""
 	}
@@ -368,40 +368,40 @@ func capsFeatures(c *Face, f style.Font, script shape.Tag) string {
 		return true
 	}
 	switch f.Caps {
-	case style.SmallCaps:
+	case computed.SmallCaps:
 		if has(tagSmcp) {
 			return tagSmcp
 		}
-	case style.AllSmallCaps:
+	case computed.AllSmallCaps:
 		if has(tagSmcp, "c2sc") {
 			return smallCapitals
 		}
-	case style.PetiteCaps:
+	case computed.PetiteCaps:
 		if has("pcap") {
 			return "pcap"
 		}
 		if has(tagSmcp) {
 			return tagSmcp
 		}
-	case style.AllPetiteCaps:
+	case computed.AllPetiteCaps:
 		if has("pcap", "c2pc") {
 			return "pcap,c2pc"
 		}
 		if has(tagSmcp, "c2sc") {
 			return smallCapitals
 		}
-	case style.Unicase:
+	case computed.Unicase:
 		if has(tagUnic) {
 			return tagUnic
 		}
 		if has(tagSmcp, "c2sc") {
 			return smallCapitals
 		}
-	case style.TitlingCaps:
+	case computed.TitlingCaps:
 		if has("titl") {
 			return "titl"
 		}
-	case style.NormalCaps, style.UnicaseFeatures:
+	case computed.NormalCaps, computed.UnicaseFeatures:
 	}
 	return ""
 }
@@ -409,8 +409,8 @@ func capsFeatures(c *Face, f style.Font, script shape.Tag) string {
 // Caps is f as its text is drawn: its capitals turned into the
 // features of its face that draw them, when the face has them, else
 // left for SmallCaps to synthesise.
-func (s *Set) Caps(f style.Font, text string) style.Font {
-	if f.Caps == style.NormalCaps {
+func (s *Set) Caps(f computed.Font, text string) computed.Font {
+	if f.Caps == computed.NormalCaps {
 		return f
 	}
 	c := s.Face(f)
@@ -421,16 +421,16 @@ func (s *Set) Caps(f style.Font, text string) style.Font {
 	switch {
 	case feats == "":
 		return f
-	case f.Caps == style.Unicase && feats != tagUnic && f.Synthesis&style.NoSyntheticSmallCaps != 0:
+	case f.Caps == computed.Unicase && feats != tagUnic && f.Synthesis&computed.NoSyntheticSmallCaps != 0:
 		// Nothing made up: the lowercase takes the face's small capitals,
 		// as Chrome draws it.
 		feats = tagSmcp
-	case f.Caps == style.Unicase && feats != tagUnic:
+	case f.Caps == computed.Unicase && feats != tagUnic:
 		// What is not lowercase takes them, the rest as it is (SmallCaps).
-		f.Caps = style.UnicaseFeatures
+		f.Caps = computed.UnicaseFeatures
 		return f
 	}
-	f.Caps = style.NormalCaps
+	f.Caps = computed.NormalCaps
 	if strings.Contains(f.Features, "|") {
 		feats += "," + f.Features
 	} else {

@@ -3,8 +3,8 @@ package css //nolint:testpackage // swaps cacheOff and reads the cache
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -138,7 +138,7 @@ func TestElementsMatchedAlikeUnderOneParentHoldOneStyle(t *testing.T) {
 	if got := tr.Cached(); got != 9 {
 		t.Errorf("%d answered from the cache, want 9", got)
 	}
-	if styleOf(names[0]).Color != hex("#f00") || styleOf(items[0]).Margin.Top != style.Px(2) {
+	if styleOf(names[0]).Color != hex("#f00") || styleOf(items[0]).Margin.Top != computed.Px(2) {
 		t.Error("the shared styles are not the elements' own")
 	}
 }
@@ -172,8 +172,8 @@ func TestAnElementReadForItselfIsNotCached(t *testing.T) {
 	if styleOf(german) == styleOf(plain) || styleOf(german).Font.Lang != "de" {
 		t.Error("the lang is lost")
 	}
-	if styleOf(narrow) == styleOf(wide) || styleOf(narrow).Padding.Left != style.Px(3) ||
-		styleOf(wide).Padding.Left != style.Px(30) {
+	if styleOf(narrow) == styleOf(wide) || styleOf(narrow).Padding.Left != computed.Px(3) ||
+		styleOf(wide).Padding.Left != computed.Px(30) {
 		t.Errorf("attr() paddings %v and %v", styleOf(narrow).Padding.Left, styleOf(wide).Padding.Left)
 	}
 	if got := tr.Cached(); got != 0 {
@@ -201,7 +201,7 @@ func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
 			}
 		}
 	}
-	if styleOf(list.Children()[2]).Margin.Top != style.Px(5) {
+	if styleOf(list.Children()[2]).Margin.Top != computed.Px(5) {
 		t.Error("the new sheet's margin is lost")
 	}
 }
@@ -209,12 +209,12 @@ func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
 // Over its cap, the cache lets go of the entries a restyle did not use.
 func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 	c := &styleCache{}
-	parent := style.Blank()
+	parent := computed.Blank()
 	casc := cascaded{longhands: make([]*Declaration, len(longhands))}
 	c.open(nil, false)
 	for i := range cacheCap + 1 {
 		casc.custom = []*Declaration{{Name: "--v", Important: i%2 == 0}}
-		c.store(c.keyOf(parent, dom.Tag(i%200), casc), casc, style.Blank())
+		c.store(c.keyOf(parent, dom.Tag(i%200), casc), casc, computed.Blank())
 	}
 	c.open(nil, false)
 	kept := c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc)
@@ -247,7 +247,7 @@ func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
 	if styleOf(a) != styleOf(b) {
 		t.Error("the two icons hold two styles")
 	}
-	if styleOf(a).Size.Width != style.Px(16) || styleOf(a).VerticalAlign != style.AlignMiddle {
+	if styleOf(a).Size.Width != computed.Px(16) || styleOf(a).VerticalAlign != computed.AlignMiddle {
 		t.Errorf("the attributes are lost: width %v, vertical-align %v", styleOf(a).Size.Width, styleOf(a).VerticalAlign)
 	}
 	if got := len(tr.inlines.parsed); got != 2 {
@@ -310,8 +310,8 @@ func TestPseudoElementsOfElementsAlikeHoldOneStyle(t *testing.T) {
 `, with(el(dom.Ul, "", "list"), a, b, c, read))
 	_ = root
 
-	before := func(n *dom.Node) *style.Computed { return styleOf(dom.Data(n).Before) }
-	after := func(n *dom.Node) *style.Computed { return styleOf(dom.Data(n).After) }
+	before := func(n *dom.Node) *computed.Computed { return styleOf(dom.Data(n).Before) }
+	after := func(n *dom.Node) *computed.Computed { return styleOf(dom.Data(n).After) }
 	for _, n := range []*dom.Node{b, c} {
 		if before(n) != before(a) || after(n) != after(a) {
 			t.Errorf("%s: its pseudo-elements hold styles of their own", describe(n))

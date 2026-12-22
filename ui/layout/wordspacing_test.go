@@ -7,21 +7,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func wordSpaced(px float32, edits ...func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.WordSpacing = style.Spacing{Px: px}
+func wordSpaced(px float32, edits ...func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.WordSpacing = computed.Spacing{Px: px}
 		for _, e := range edits {
 			e(st)
 		}
 	}
 }
 
-func whiteSpace(ws style.WhiteSpace, edits ...func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
+func whiteSpace(ws computed.WhiteSpace, edits ...func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
 		st.WhiteSpace = ws
 		for _, e := range edits {
 			e(st)
@@ -52,7 +52,7 @@ func TestWordSpacingMovesWhereALineWraps(t *testing.T) {
 
 func TestASpaceThatEndsALineHangsWithItsWordSpacing(t *testing.T) {
 	p := el(dom.P, wordSpaced(30, width(50)), text("HH HHH "))
-	right := el(dom.P, wordSpaced(30, width(50), func(st *style.Computed) { st.TextAlign = style.Right }), text("HH HHH"))
+	right := el(dom.P, wordSpaced(30, width(50), func(st *computed.Computed) { st.TextAlign = computed.Right }), text("HH HHH"))
 	tr := lay(el(dom.Div, block, p, right), 200)
 	assert.Equal(t, []string{"HH", "HHH"}, lines(tr.Of[p]))
 	assert.Zero(t, tr.Of[p].Content.X-50, "nothing overflows")
@@ -64,9 +64,9 @@ func TestASpaceThatEndsALineHangsWithItsWordSpacing(t *testing.T) {
 
 func TestWordSpacingCountsInMinAndMaxContent(t *testing.T) {
 	hug := el(dom.Div, wordSpaced(5, inlineBlock), text("HH HHH H "))
-	narrow := el(dom.Div, wordSpaced(5, func(st *style.Computed) {
-		st.Display = style.InlineBlock
-		st.Size.Width = style.Length{Kind: style.MinContent}
+	narrow := el(dom.Div, wordSpaced(5, func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
+		st.Size.Width = computed.Length{Kind: computed.MinContent}
 	}), text("HH HHH H"))
 	tr := lay(el(dom.Div, block, el(dom.P, block, hug), el(dom.P, block, narrow)), 200)
 	assert.Equal(t, float32(90), tr.Of[hug].Size.X, "six glyphs, two spaces of 15, the last space collapsed away")
@@ -74,12 +74,12 @@ func TestWordSpacingCountsInMinAndMaxContent(t *testing.T) {
 }
 
 func TestEachPreservedSpaceTakesWordSpacingAndCollapsedOnesTakeItOnce(t *testing.T) {
-	pre := el(dom.Span, wordSpaced(5, whiteSpace(style.Pre)), text("H  H "))
-	wrap := el(dom.Span, wordSpaced(5, whiteSpace(style.PreWrap)), text(" H  H"))
+	pre := el(dom.Span, wordSpaced(5, whiteSpace(computed.Pre)), text("H  H "))
+	wrap := el(dom.Span, wordSpaced(5, whiteSpace(computed.PreWrap)), text(" H  H"))
 	normal := el(dom.Span, wordSpaced(5), text("H \n\t H"))
 	tr := lay(el(dom.Div, block,
-		el(dom.P, whiteSpace(style.Pre, block), pre),
-		el(dom.P, whiteSpace(style.PreWrap, block), wrap),
+		el(dom.P, whiteSpace(computed.Pre, block), pre),
+		el(dom.P, whiteSpace(computed.PreWrap, block), wrap),
 		el(dom.P, block, normal),
 	), 200)
 	assert.Equal(t, float32(65), tr.Of[pre].Size.X, "two glyphs and three spaces of 15")
@@ -105,7 +105,7 @@ func TestOtherSpacesTakeNoWordSpacing(t *testing.T) {
 }
 
 func TestJustifyingAddsToWordSpacing(t *testing.T) {
-	p := el(dom.P, wordSpaced(5, width(80), func(st *style.Computed) { st.TextAlign = style.Justify }),
+	p := el(dom.P, wordSpaced(5, width(80), func(st *computed.Computed) { st.TextAlign = computed.Justify }),
 		text("H H HH HH H"))
 	tr := lay(el(dom.Div, block, p), 200)
 	var first []float32
@@ -138,9 +138,9 @@ func TestASpaceTakesTheWordSpacingOfTheElementItIsIn(t *testing.T) {
 }
 
 func TestAChildKeepsItsParentsWordSpacingLengthAndTakesAPercentageOfItsOwnFont(t *testing.T) {
-	big := func(st *style.Computed) { st.Font.Size = 20 }
+	big := func(st *computed.Computed) { st.Font.Size = 20 }
 	length := el(dom.Span, wordSpaced(5, big), text("H H"))
-	pct := el(dom.Span, func(st *style.Computed) { big(st); st.WordSpacing = style.Spacing{Percent: 50} },
+	pct := el(dom.Span, func(st *computed.Computed) { big(st); st.WordSpacing = computed.Spacing{Percent: 50} },
 		text("H H"))
 	tr := lay(el(dom.Div, block, el(dom.P, block, length), el(dom.P, block, pct)), 200)
 	assert.Equal(t, float32(65), tr.Of[length].Size.X, "three glyphs of 20 and 5")
@@ -148,16 +148,16 @@ func TestAChildKeepsItsParentsWordSpacingLengthAndTakesAPercentageOfItsOwnFont(t
 }
 
 func TestWordsBrokenAnywhereKeepTheirWordSpacing(t *testing.T) {
-	p := el(dom.P, wordSpaced(5, width(200), func(st *style.Computed) { st.BreakWord = true }), text("H\u00a0HH H"))
+	p := el(dom.P, wordSpaced(5, width(200), func(st *computed.Computed) { st.BreakWord = true }), text("H\u00a0HH H"))
 	tr := lay(el(dom.Div, block, p), 200)
 	assert.Equal(t, float32(70), tr.Of[p].Children[0].Lines[0].Rect.W, "six glyphs, 5 after each of the two spaces")
 }
 
 func TestAnEllipsisCutsWordSpacedTextWhereItFits(t *testing.T) {
-	p := el(dom.P, wordSpaced(5, func(st *style.Computed) {
+	p := el(dom.P, wordSpaced(5, func(st *computed.Computed) {
 		width(55)(st)
-		st.WhiteSpace = style.NoWrapSpace
-		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		st.WhiteSpace = computed.NoWrapSpace
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		st.Ellipsis = true
 	}), text("H H H H H"))
 	tr := lay(el(dom.Div, block, p), 200)
@@ -167,7 +167,7 @@ func TestAnEllipsisCutsWordSpacedTextWhereItFits(t *testing.T) {
 }
 
 func TestANumberedMarkerIsAsWideAsItsWordSpacedText(t *testing.T) {
-	li := el(dom.Li, wordSpaced(5, listItem(style.ListCounter)), text("HH"))
+	li := el(dom.Li, wordSpaced(5, listItem(computed.ListCounter)), text("HH"))
 	dom.Data(li).MarkerText, dom.Data(li).HasMarkerText = "1. ", true
 	tr := lay(el(dom.Div, width(100), el(dom.Ol, block, li)), 200)
 	m := markerOfBox(tr.Of[li])
@@ -176,7 +176,7 @@ func TestANumberedMarkerIsAsWideAsItsWordSpacedText(t *testing.T) {
 }
 
 func TestTextIndentIsNotWordSpaced(t *testing.T) {
-	p := el(dom.P, wordSpaced(5, block, func(st *style.Computed) { st.TextIndent = style.Px(20) }), text("HH HH"))
+	p := el(dom.P, wordSpaced(5, block, func(st *computed.Computed) { st.TextIndent = computed.Px(20) }), text("HH HH"))
 	tr := lay(el(dom.Div, block, p), 200)
 	run := tr.Of[p].Children[0]
 	assert.Equal(t, float32(20), run.Pos.X)
@@ -186,7 +186,7 @@ func TestTextIndentIsNotWordSpaced(t *testing.T) {
 func TestSpacingFarBelowZeroLeavesNoNegativeWidth(t *testing.T) {
 	s := el(dom.Span, wordSpaced(-100), text("H H H"))
 	hug := el(dom.Div, inlineBlock, s)
-	tight := el(dom.Span, func(st *style.Computed) { st.LetterSpacing = style.Spacing{Px: -30} }, text("HHH"))
+	tight := el(dom.Span, func(st *computed.Computed) { st.LetterSpacing = computed.Spacing{Px: -30} }, text("HHH"))
 	none := el(dom.Div, inlineBlock, tight)
 	wrapped := el(dom.P, wordSpaced(-100, width(15)), text("H H H"))
 	tr := lay(el(dom.Div, block, el(dom.P, block, hug), el(dom.P, block, none), wrapped), 200)

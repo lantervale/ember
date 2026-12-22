@@ -2,8 +2,8 @@ package ui
 
 import (
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // boxSides are the margin and padding longhands by name: the side of a
@@ -37,7 +37,7 @@ func (d *Document) resolvedBoxSide(n *Node, name string) (string, bool) {
 		return "", false
 	}
 	st := dom.Data(n).Style
-	if st == nil || st.Display == style.Inline && len(b.Fragments) > 0 {
+	if st == nil || st.Display == computed.Inline && len(b.Fragments) > 0 {
 		return "", false
 	}
 	edges, given := b.Padding, st.Padding
@@ -45,10 +45,10 @@ func (d *Document) resolvedBoxSide(n *Node, name string) (string, bool) {
 		edges, given = b.Margin, st.Margin
 	}
 	l := sidesOf(given)[at.side]
-	if l.Kind == style.Fixed && !l.IsPercent && l.Calc == (style.Length{}).Calc {
+	if l.Kind == computed.Fixed && !l.IsPercent && l.Calc == (computed.Length{}).Calc {
 		return "", false
 	}
-	if l.Kind == style.Auto && !at.margin {
+	if l.Kind == computed.Auto && !at.margin {
 		return "", false
 	}
 	used := [4]float32{edges.Top, edges.Right, edges.Bottom, edges.Left}[at.side]

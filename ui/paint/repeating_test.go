@@ -8,7 +8,7 @@ import (
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,8 +25,8 @@ func dotted(b *box.Box) *recorder {
 }
 
 func TestATinyPictureTiledPastTheCapFillsItsBoxInOneDraw(t *testing.T) {
-	b := withImage(200, 200, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{}
+	b := withImage(200, 200, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{}
 	})
 	imgs := dotted(b).of("image")
 	require.Len(t, imgs, 1, "one draw, not one a copy")
@@ -40,9 +40,9 @@ func TestATinyPictureTiledPastTheCapFillsItsBoxInOneDraw(t *testing.T) {
 }
 
 func TestTheRepeatingDrawStartsAtThePlacedCopy(t *testing.T) {
-	b := withImage(200, 200, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{}
-		l.Position = style.BackgroundPosition{X: style.Px(4), Y: style.Px(3)}
+	b := withImage(200, 200, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{}
+		l.Position = computed.BackgroundPosition{X: computed.Px(4), Y: computed.Px(3)}
 	})
 	imgs := dotted(b).of("image")
 	require.Len(t, imgs, 1)
@@ -52,7 +52,7 @@ func TestTheRepeatingDrawStartsAtThePlacedCopy(t *testing.T) {
 }
 
 func TestARowOfTinyCopiesPastTheCapIsOneDrawToo(t *testing.T) {
-	b := withImage(5000, 10, func(_ *style.Computed, l *style.BackgroundLayer) {
+	b := withImage(5000, 10, func(_ *computed.Computed, l *computed.BackgroundLayer) {
 		l.Repeat = repeatX
 	})
 	imgs := dotted(b).of("image")
@@ -62,8 +62,8 @@ func TestARowOfTinyCopiesPastTheCapIsOneDrawToo(t *testing.T) {
 }
 
 func TestFewCopiesAreStillDrawnOneByOne(t *testing.T) {
-	b := withImage(20, 20, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{}
+	b := withImage(20, 20, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{}
 	})
 	imgs := dotted(b).of("image")
 	require.Len(t, imgs, 400, "twenty across, twenty down")
@@ -73,9 +73,9 @@ func TestFewCopiesAreStillDrawnOneByOne(t *testing.T) {
 }
 
 func TestAPixelatedTinyPictureKeepsItsTieBiasInOneDraw(t *testing.T) {
-	b := withImage(200, 200, func(s *style.Computed, l *style.BackgroundLayer) {
-		s.ImageRendering = style.RenderPixelated
-		l.Repeat = style.BackgroundRepeat{}
+	b := withImage(200, 200, func(s *computed.Computed, l *computed.BackgroundLayer) {
+		s.ImageRendering = computed.RenderPixelated
+		l.Repeat = computed.BackgroundRepeat{}
 	})
 	imgs := dotted(b).of("image")
 	require.Len(t, imgs, 1)

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,11 +14,11 @@ import (
 func TestEachClustersAdvanceIsItsOwnAmidTheText(t *testing.T) {
 	s, _ := featured(t)
 	s.SetEmoji(func(c string) bool { return c == "🔥" })
-	fonts := map[string]style.Font{
+	fonts := map[string]computed.Font{
 		"shaped":        {Family: []string{"Featured"}, Size: 20, Weight: 400},
 		"plain":         {Family: []string{"Go"}, Size: 17, Weight: 400},
-		"small caps":    {Family: []string{"Go"}, Size: 17, Weight: 400, Caps: style.SmallCaps},
-		"featured caps": {Family: []string{"Featured"}, Size: 20, Weight: 400, Caps: style.SmallCaps},
+		"small caps":    {Family: []string{"Go"}, Size: 17, Weight: 400, Caps: computed.SmallCaps},
+		"featured caps": {Family: []string{"Featured"}, Size: 20, Weight: 400, Caps: computed.SmallCaps},
 	}
 	texts := []string{
 		"office AVATAR To",
@@ -49,7 +49,7 @@ func TestEachClustersAdvanceIsItsOwnAmidTheText(t *testing.T) {
 
 func TestCaretsEndWhereALongTextDoes(t *testing.T) {
 	s, _ := featured(t)
-	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	text := strings.Repeat("office", 1000)
 	xs, _ := s.Carets(f, text, "", "", "", "")
 	require.Len(t, xs, len(text)+1)
@@ -60,7 +60,7 @@ func TestCaretsEndWhereALongTextDoes(t *testing.T) {
 func TestAPartBeforeAnEmojiIsItsGlyphsAlone(t *testing.T) {
 	s, _ := featured(t)
 	s.SetEmoji(func(c string) bool { return c == "🔥" })
-	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	assert.InDelta(t, s.Advance(f, "a"), s.AdvanceAmid(f, "a", "", "🔥bc", "", ""), 1e-3)
 }
 
@@ -68,7 +68,7 @@ func TestAPartBeforeAnEmojiIsItsGlyphsAlone(t *testing.T) {
 // glyphs still counts once, and starts a caret's place.
 func TestCaretsOfAFaceThatShapesNothingCountEachGlyphOnce(t *testing.T) {
 	s, _ := featured(t)
-	f := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
 	text := "abc"
 
 	s.counted = 0

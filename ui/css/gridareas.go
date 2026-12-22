@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // areaRows reads grid-template-areas' strings as rows of names, "" for a
@@ -34,8 +34,8 @@ func areaRows(v []Component) ([][]string, error) {
 }
 
 // gridAreas are the named areas of rows, each a rectangle of cells.
-func gridAreas(rows [][]string) ([]style.GridArea, error) {
-	var out []style.GridArea
+func gridAreas(rows [][]string) ([]computed.GridArea, error) {
+	var out []computed.GridArea
 	at := map[string]int{}
 	cells := map[string]int{}
 	for y, row := range rows {
@@ -47,7 +47,7 @@ func gridAreas(rows [][]string) ([]style.GridArea, error) {
 			if !ok {
 				i = len(out)
 				at[name] = i
-				out = append(out, style.GridArea{Name: name, Row: [2]int{y + 1, y + 2}, Column: [2]int{x + 1, x + 2}})
+				out = append(out, computed.GridArea{Name: name, Row: [2]int{y + 1, y + 2}, Column: [2]int{x + 1, x + 2}})
 			}
 			a := &out[i]
 			a.Row[1], a.Column[0], a.Column[1] = max(a.Row[1], y+2), min(a.Column[0], x+1), max(a.Column[1], x+2)
@@ -74,7 +74,7 @@ func checkTemplateAreas(v []Component) error {
 	return err
 }
 
-func templateAreas(_ *ctx, v []Component) []style.GridArea {
+func templateAreas(_ *ctx, v []Component) []computed.GridArea {
 	if isWord(v[0], kwNone) {
 		return nil
 	}

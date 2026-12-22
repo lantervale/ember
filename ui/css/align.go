@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // alignGrammar is what one of the alignment properties takes, as Chrome reads it: words
@@ -75,60 +75,60 @@ func (g alignGrammar) check(v []Component) error {
 
 // alignOf is the alignment a value of a checked grammar computes to: first baseline is
 // baseline, and anchor-center drops its overflow position.
-func alignOf(v []Component) style.Align {
+func alignOf(v []Component) computed.Align {
 	if side := legacySide(v); side != "" {
 		return alignWords4[side]
 	}
 	if len(v) == 2 && isWord(v[1], "baseline") {
 		if isWord(v[0], "last") {
-			return style.AlignLastBaseline
+			return computed.AlignLastBaseline
 		}
-		return style.AlignBaseline
+		return computed.AlignBaseline
 	}
-	var overflow style.Align
+	var overflow computed.Align
 	if len(v) == 2 {
 		if isWord(v[0], "safe") {
-			overflow = style.AlignSafe
+			overflow = computed.AlignSafe
 		} else {
-			overflow = style.AlignUnsafe
+			overflow = computed.AlignUnsafe
 		}
 		v = v[1:]
 	}
 	k := alignWords4[strings.ToLower(v[0].Text)]
-	if k == style.AlignAnchorCenter {
+	if k == computed.AlignAnchorCenter {
 		return k
 	}
 	return k | overflow
 }
 
 // justifyContentField is justify-content: left and right kept apart from start and end.
-func justifyContentField(get func(*style.Computed) *style.Align) prop {
-	return field(get, func(_ *ctx, v []Component) style.Align {
+func justifyContentField(get func(*computed.Computed) *computed.Align) prop {
+	return field(get, func(_ *ctx, v []Component) computed.Align {
 		a := alignOf(v)
 		if isWord(v[len(v)-1], kwLeft, kwRight) {
-			a |= style.AlignLineSide
+			a |= computed.AlignLineSide
 		}
 		return a
-	}, flips[style.Align]())
+	}, flips[computed.Align]())
 }
 
-func alignField(get func(*style.Computed) *style.Align) prop {
-	return field(get, func(_ *ctx, v []Component) style.Align { return alignOf(v) }, flips[style.Align]())
+func alignField(get func(*computed.Computed) *computed.Align) prop {
+	return field(get, func(_ *ctx, v []Component) computed.Align { return alignOf(v) }, flips[computed.Align]())
 }
 
 // selfAlignField is alignField for the self-alignment properties, whose self-start,
 // self-end, left and right keep the side they are taken on.
-func selfAlignField(get func(*style.Computed) *style.Align) prop {
-	return field(get, func(_ *ctx, v []Component) style.Align { return selfAlignOf(v) }, flips[style.Align]())
+func selfAlignField(get func(*computed.Computed) *computed.Align) prop {
+	return field(get, func(_ *ctx, v []Component) computed.Align { return selfAlignOf(v) }, flips[computed.Align]())
 }
 
-func selfAlignOf(v []Component) style.Align {
+func selfAlignOf(v []Component) computed.Align {
 	k := alignOf(v)
 	switch strings.ToLower(v[len(v)-1].Text) {
 	case kwSelfStart, kwSelfEnd:
-		k |= style.AlignOwnSide
+		k |= computed.AlignOwnSide
 	case kwLeft, kwRight:
-		k |= style.AlignLineSide
+		k |= computed.AlignLineSide
 	}
 	return k
 }

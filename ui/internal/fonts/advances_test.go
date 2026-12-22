@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestATextMeasuredAgainInTheSameFontIsNotShapedAgain(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
 
 	first := s.Advance(f, "office")
 	kept := s.advances.kept()
@@ -27,7 +27,7 @@ func TestATextMeasuredAgainInTheSameFontIsNotShapedAgain(t *testing.T) {
 
 func TestTheAdvancesKeptLeaveWhenAFaceArrives(t *testing.T) {
 	s, featuredTTF := featured(t)
-	f := style.Font{Family: []string{"Varied", "Go"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Varied", "Go"}, Size: 20, Weight: 400}
 	before := s.Advance(f, "office")
 
 	loaded(t, s, Descriptors{Family: "Varied", Weight: 400, WeightMax: 400, AutoWeight: true,
@@ -61,7 +61,7 @@ func TestTheAdvancesKeptAreBoundedTheOlderHalfLeavingFirst(t *testing.T) {
 
 func TestASetKeepsNoMeasureWhenToldToKeepNone(t *testing.T) {
 	s := Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
 
 	s.KeepMeasured(0)
 	s.Advance(f, "office")

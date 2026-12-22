@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // dispatchLimited lays n out, then again at the size its content-keyword
 // min and max sizes (min-content, max-content, fit-content, or calc-size()
@@ -35,8 +35,8 @@ func (t *tree) dispatchLimited(n *node, in input, ctx *blockContext) output {
 
 // hasContentLimit reports a style whose min or max width or height is a
 // content keyword.
-func hasContentLimit(st *style.Computed) bool {
-	for _, l := range []style.Length{st.MinSize.Width, st.MinSize.Height, st.MaxSize.Width, st.MaxSize.Height} {
+func hasContentLimit(st *computed.Computed) bool {
+	for _, l := range []computed.Length{st.MinSize.Width, st.MinSize.Height, st.MaxSize.Width, st.MaxSize.Height} {
 		if contentKeyword(l) {
 			return true
 		}
@@ -46,13 +46,13 @@ func hasContentLimit(st *style.Computed) bool {
 
 // contentKeyword reports a length that is min-content, max-content,
 // fit-content, or calc-size() of one: fit-content() of a length is none.
-func contentKeyword(l style.Length) bool {
+func contentKeyword(l computed.Length) bool {
 	switch l.Kind {
-	case style.MinContent, style.MaxContent:
+	case computed.MinContent, computed.MaxContent:
 		return true
-	case style.FitContent:
+	case computed.FitContent:
 		return l.Sized || l.Px == 0 && !hasPercent(l)
-	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch:
+	case computed.Auto, computed.Fixed, computed.Fr, computed.None, computed.Stretch:
 	}
 	return false
 }
@@ -80,7 +80,7 @@ func (t *tree) contentLimits(n *node, in input, w float32) (size, size) {
 // of parent, worked through its calc-size(): its own height transferred
 // through its aspect ratio where it has both, else its content's measured
 // at its own height, fit-content within stretch. None for any other l.
-func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch float32) float32 {
+func (t *tree) contentWidth(n *node, l computed.Length, parent, adj size, stretch float32) float32 {
 	if !contentKeyword(l) {
 		return none
 	}
@@ -101,11 +101,11 @@ func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch f
 	maxW := measure(maxContentSpace)
 	width := maxW
 	switch l.Kind {
-	case style.MinContent:
+	case computed.MinContent:
 		width = minW
-	case style.FitContent:
+	case computed.FitContent:
 		width = fmax(minW, mMin(maxW, stretch))
-	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch, style.MaxContent:
+	case computed.Auto, computed.Fixed, computed.Fr, computed.None, computed.Stretch, computed.MaxContent:
 	}
 
 	return sizedLength(l, width, adj.w, parent.w)
@@ -113,7 +113,7 @@ func (t *tree) contentWidth(n *node, l style.Length, parent, adj size, stretch f
 
 // contentHeight is the height l, a content keyword, gives n at a width of
 // w: its content's, worked through its calc-size(); none for any other l.
-func (t *tree) contentHeight(n *node, l style.Length, in input, w, adjH float32) float32 {
+func (t *tree) contentHeight(n *node, l computed.Length, in input, w, adjH float32) float32 {
 	if !contentKeyword(l) {
 		return none
 	}

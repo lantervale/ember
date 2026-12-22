@@ -7,8 +7,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -59,7 +59,7 @@ func TestBodysBackgroundPropagatesFromUnderTheRootsAnonymousBoxes(t *testing.T) 
 	html := page.Root
 	body := html.Children[0]
 	html.Children = nil
-	html.Append(&box.Box{Kind: box.AnonymousBlock, Style: style.Blank(), Children: []*box.Box{body}})
+	html.Append(&box.Box{Kind: box.AnonymousBlock, Style: computed.Blank(), Children: []*box.Box{body}})
 	inner := dom.NewElement(dom.Body)
 	body.Node.Append(inner)
 	r := newRecorder()
@@ -112,7 +112,7 @@ func TestAHostedCanvasIsTheHostsArea(t *testing.T) {
 
 func TestTheModalBackdropCoversTheViewport(t *testing.T) {
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Position, b.Style.ZAuto = style.FixedPosition, true
+	b.Style.Position, b.Style.ZAuto = computed.FixedPosition, true
 	withBackdrop(b)
 	m := &control.Dialog{}
 	m.ShowModal()
@@ -123,17 +123,17 @@ func TestTheModalBackdropCoversTheViewport(t *testing.T) {
 }
 
 func TestTheRootElementUnderItsViewportIsTheRootStackingContext(t *testing.T) {
-	body := el(0, 0, 100, 100, func(st *style.Computed) {
-		st.Background, st.Position, st.ZIndex, st.ZAuto = green, style.Relative, -1, false
+	body := el(0, 0, 100, 100, func(st *computed.Computed) {
+		st.Background, st.Position, st.ZIndex, st.ZAuto = green, computed.Relative, -1, false
 	})
 	body.Node = dom.NewElement(dom.Body)
-	html := el(0, 0, 100, 100, func(st *style.Computed) {
+	html := el(0, 0, 100, 100, func(st *computed.Computed) {
 		st.Background = white
-		st.Border, st.BorderStyle, st.BorderColor = style.All[float32](10), style.All(style.BorderSolid), style.All(red)
+		st.Border, st.BorderStyle, st.BorderColor = computed.All[float32](10), computed.All(computed.BorderSolid), computed.All(red)
 	}, body)
 	html.Node = dom.NewElement(dom.HTML)
 	html.Node.Append(body.Node)
-	port := style.Initial()
+	port := computed.Initial()
 	v := &box.Box{Kind: box.Viewport, Node: html.Node, Style: port, Size: geom.V2(400, 300)}
 	v.Append(html)
 	r := newRecorder()

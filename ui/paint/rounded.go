@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/outline"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // ringBand is a stretch of a rounded border between two curves, each the
@@ -22,7 +22,7 @@ type ringBand struct {
 // look is how one side of a rounded border is painted: its bands, or for
 // a dashed or dotted side its colour and the width its dashes are laid by.
 type look struct {
-	s     style.BorderStyle
+	s     computed.BorderStyle
 	bands []ringBand
 	c     color.Color
 	w     float32
@@ -32,7 +32,7 @@ func (l look) same(o look) bool {
 	if l.s != o.s || l.c != o.c || len(l.bands) != len(o.bands) {
 		return false
 	}
-	if (l.s == style.BorderDashed || l.s == style.BorderDotted) && l.w != o.w {
+	if (l.s == computed.BorderDashed || l.s == computed.BorderDotted) && l.w != o.w {
 		return false
 	}
 	for i := range l.bands {
@@ -56,13 +56,13 @@ func (l look) same(o look) bool {
 // Sides are painted as Chrome orders them: the more transparent first,
 // then dashed, dotted and double, then the shaded styles, then solid,
 // and top, bottom, right, left.
-func (p *painter) roundedBorder(r geom.Rect, w [4]float32, c [4]color.Color, styles [4]style.BorderStyle,
+func (p *painter) roundedBorder(r geom.Rect, w [4]float32, c [4]color.Color, styles [4]computed.BorderStyle,
 	radius radii) {
 	k := p.maskScale()
 	var looks [4]look
 	shown := [4]bool{}
 	for i := range 4 {
-		shown[i] = w[i] > 0 && styles[i] != style.BorderNone && c[i].A > 0
+		shown[i] = w[i] > 0 && styles[i] != computed.BorderNone && c[i].A > 0
 		if shown[i] {
 			looks[i] = lookOf(i, w, c[i], styles[i], k)
 		}
@@ -117,13 +117,13 @@ func (p *painter) roundedBorder(r geom.Rect, w [4]float32, c [4]color.Color, sty
 			parts = append(parts, maskPart{path: outline.Polygon(pts)})
 		}
 		l := looks[rn.first]
-		if l.s == style.BorderDashed || l.s == style.BorderDotted {
+		if l.s == computed.BorderDashed || l.s == computed.BorderDotted {
 			thick := l.w
 			for j := range rn.n {
 				i := (rn.first + j) % 4
 				thick = max(thick, w[(i+1)%4], w[(i+3)%4])
 			}
-			dashes := dashPath(r, w, radius, l.w, thick, k, l.s == style.BorderDotted)
+			dashes := dashPath(r, w, radius, l.w, thick, k, l.s == computed.BorderDotted)
 			p.maskedRect(append(append(parts, ring...), maskPart{path: dashes}), l.c, k)
 			continue
 		}
@@ -137,7 +137,7 @@ func (p *painter) roundedBorder(r geom.Rect, w [4]float32, c [4]color.Color, sty
 
 // lookOf is how side i of a rounded border of widths w is painted in
 // colour c and style s, at k device pixels a point.
-func lookOf(i int, w [4]float32, c color.Color, s style.BorderStyle, k float32) look {
+func lookOf(i int, w [4]float32, c color.Color, s computed.BorderStyle, k float32) look {
 	all := func(f func(w float32) float32) [4]float32 {
 		var out [4]float32
 		for j := range 4 {
@@ -148,21 +148,21 @@ func lookOf(i int, w [4]float32, c color.Color, s style.BorderStyle, k float32) 
 	none, whole := [4]float32{}, w
 	dark := i == 0 || i == 3
 	switch s {
-	case style.BorderInset, style.BorderOutset:
+	case computed.BorderInset, computed.BorderOutset:
 		darker, lighter := shades(c)
-		if (s == style.BorderInset) == dark {
+		if (s == computed.BorderInset) == dark {
 			return look{s: s, bands: []ringBand{{none, whole, darker}}}
 		}
 		return look{s: s, bands: []ringBand{{none, whole, lighter}}}
-	case style.BorderGroove, style.BorderRidge:
+	case computed.BorderGroove, computed.BorderRidge:
 		darker, lighter := shades(c)
 		first, second := lighter, darker
-		if (s == style.BorderGroove) == dark {
+		if (s == computed.BorderGroove) == dark {
 			first, second = darker, lighter
 		}
 		half := all(func(w float32) float32 { return w / 2 })
 		return look{s: s, bands: []ringBand{{none, half, first}, {half, whole, second}}}
-	case style.BorderDouble:
+	case computed.BorderDouble:
 		cut := func(inner bool) [4]float32 {
 			return all(func(w float32) float32 {
 				o, in, ok := doubleCut(w, k)
@@ -176,24 +176,24 @@ func lookOf(i int, w [4]float32, c color.Color, s style.BorderStyle, k float32) 
 			})
 		}
 		return look{s: s, bands: []ringBand{{none, cut(false), c}, {cut(true), whole, c}}}
-	case style.BorderDashed, style.BorderDotted:
+	case computed.BorderDashed, computed.BorderDotted:
 		return look{s: s, c: c, w: w[i]}
-	case style.BorderNone, style.BorderAuto, style.BorderSolid:
+	case computed.BorderNone, computed.BorderAuto, computed.BorderSolid:
 	}
 	return look{s: s, bands: []ringBand{{none, whole, c}}}
 }
 
 // stylePriority and sidePriority order the sides Chrome paints in one
 // opacity: the lowest first.
-func stylePriority(s style.BorderStyle) int {
+func stylePriority(s computed.BorderStyle) int {
 	switch s {
-	case style.BorderDotted, style.BorderDashed, style.BorderDouble:
+	case computed.BorderDotted, computed.BorderDashed, computed.BorderDouble:
 		return 1
-	case style.BorderInset, style.BorderGroove, style.BorderOutset, style.BorderRidge:
+	case computed.BorderInset, computed.BorderGroove, computed.BorderOutset, computed.BorderRidge:
 		return 2
-	case style.BorderSolid:
+	case computed.BorderSolid:
 		return 3
-	case style.BorderNone, style.BorderAuto:
+	case computed.BorderNone, computed.BorderAuto:
 	}
 	return 0
 }
@@ -442,11 +442,11 @@ func partsMask(parts []maskPart, r geom.Rect, w, h int) *image.RGBA {
 
 // oneRing reports a rounded border drawn as rings round the box: as wide
 // all round, solid or double on every side, and of one colour.
-func oneRing(w [4]float32, c [4]color.Color, s [4]style.BorderStyle) bool {
+func oneRing(w [4]float32, c [4]color.Color, s [4]computed.BorderStyle) bool {
 	for i := range 4 {
 		if w[i] != w[0] || c[i] != c[0] || s[i] != s[0] {
 			return false
 		}
 	}
-	return s[0] == style.BorderSolid || s[0] == style.BorderDouble
+	return s[0] == computed.BorderSolid || s[0] == computed.BorderDouble
 }

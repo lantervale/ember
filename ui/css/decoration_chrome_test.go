@@ -8,13 +8,13 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 //nolint:gochecknoglobals // the properties compared, a test table
-var decorationProps = map[string]func(s *style.Computed) string{
-	"color": func(s *style.Computed) string { return rgb(s.Color) },
-	"text-decoration-line": func(s *style.Computed) string {
+var decorationProps = map[string]func(s *computed.Computed) string{
+	"color": func(s *computed.Computed) string { return rgb(s.Color) },
+	"text-decoration-line": func(s *computed.Computed) string {
 		var lines []string
 		for i, name := range []string{"underline", "overline", "line-through"} {
 			if s.TextDecoration.Line&(1<<i) != 0 {
@@ -26,15 +26,15 @@ var decorationProps = map[string]func(s *style.Computed) string{
 		}
 		return strings.Join(lines, " ")
 	},
-	"text-decoration-style": func(s *style.Computed) string {
+	"text-decoration-style": func(s *computed.Computed) string {
 		return []string{"solid", "double", "dotted", "dashed"}[s.TextDecoration.Style]
 	},
-	"text-decoration-color": func(s *style.Computed) string { return rgb(s.TextDecoration.Color) },
-	"text-decoration-thickness": func(s *style.Computed) string {
+	"text-decoration-color": func(s *computed.Computed) string { return rgb(s.TextDecoration.Color) },
+	"text-decoration-thickness": func(s *computed.Computed) string {
 		switch t := s.TextDecoration.Thickness; {
-		case t.Kind == style.Auto:
+		case t.Kind == computed.Auto:
 			return "auto"
-		case t.Kind == style.None:
+		case t.Kind == computed.None:
 			return "from-font"
 		case t.IsPercent:
 			return num(t.Percent) + "%"
@@ -42,15 +42,15 @@ var decorationProps = map[string]func(s *style.Computed) string{
 			return px(t.Px)
 		}
 	},
-	"text-decoration-skip-ink": func(s *style.Computed) string { return [...]string{"auto", "none", "all"}[s.SkipInk] },
-	"text-underline-offset":    func(s *style.Computed) string { return lengthCSS(s.UnderlineOffset) },
-	"text-underline-position": func(s *style.Computed) string {
+	"text-decoration-skip-ink": func(s *computed.Computed) string { return [...]string{"auto", "none", "all"}[s.SkipInk] },
+	"text-underline-offset":    func(s *computed.Computed) string { return lengthCSS(s.UnderlineOffset) },
+	"text-underline-position": func(s *computed.Computed) string {
 		var words []string
 		for _, w := range []struct {
-			bit  style.UnderlinePosition
+			bit  computed.UnderlinePosition
 			name string
-		}{{style.UnderFromFont, "from-font"}, {style.UnderUnder, "under"}, {style.UnderLeft, "left"},
-			{style.UnderRight, "right"}} {
+		}{{computed.UnderFromFont, "from-font"}, {computed.UnderUnder, "under"}, {computed.UnderLeft, "left"},
+			{computed.UnderRight, "right"}} {
 			if s.UnderlinePosition&w.bit != 0 {
 				words = append(words, w.name)
 			}

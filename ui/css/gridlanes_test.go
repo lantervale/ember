@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestTheGridLanesLonghandsTakeWhatChromeTakes(t *testing.T) {
@@ -42,9 +42,9 @@ func TestTheGridLanesLonghandsCompute(t *testing.T) {
   fit-tolerance: 2em;
 }`)})
 	s := styleOf(d)
-	assert.Equal(t, style.LanesDirection{Row: true, TrackReverse: true, FillReverse: true}, s.Lanes)
+	assert.Equal(t, computed.LanesDirection{Row: true, TrackReverse: true, FillReverse: true}, s.Lanes)
 	assert.True(t, s.LanesDense)
-	assert.Equal(t, style.Px(20), s.FitTolerance.Length)
+	assert.Equal(t, computed.Px(20), s.FitTolerance.Length)
 	assert.Equal(t, "row fill-reverse track-reverse", lanesDirectionText(s), "fill-reverse first, as Chrome writes it")
 
 	plain := el(dom.Div, "p")

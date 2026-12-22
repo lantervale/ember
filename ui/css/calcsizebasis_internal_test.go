@@ -6,15 +6,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func calcSizeOf(t *testing.T, value string) style.Length {
+func calcSizeOf(t *testing.T, value string) computed.Length {
 	t.Helper()
 	sheet, warns := Parse("t.css", "p { height: "+value+" }")
 	require.Empty(t, warns, value)
 	v := sheet.Rules[0].Decls[0].Value
-	x := &ctx{c: style.Blank()}
+	x := &ctx{c: computed.Blank()}
 
 	return x.length(items(v)[0])
 }
@@ -32,6 +32,6 @@ func TestACalcSizeOfALengthBasisInterpolatesOnlyWithLengths(t *testing.T) {
 	assert.InDelta(t, 25, got.Px, 0.001)
 	assert.InDelta(t, 25, got.Percent, 0.001)
 
-	_, ok = lerpSizes(style.Px(100), half, 0.5, false)
+	_, ok = lerpSizes(computed.Px(100), half, 0.5, false)
 	assert.True(t, ok, "a length interpolates with a length basis")
 }

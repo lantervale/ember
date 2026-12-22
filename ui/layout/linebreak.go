@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 //go:generate go run -tags chrome ./gen -out asciibreaks_gen.go
@@ -24,20 +24,20 @@ const (
 // small kana and prolonged sound marks (UAX #14's CJ) but in strict,
 // iteration marks in loose, the wave dash and the double hyphen in the
 // CJK rules, and centred punctuation in loose CJK.
-func asIdeograph(r rune, s style.Strictness) bool {
+func asIdeograph(r rune, s computed.Strictness) bool {
 	switch {
-	case s == style.StrictnessStrict:
+	case s == computed.StrictnessStrict:
 		return false
 	case conditionalJapanese(r):
 		return true
-	case s == style.StrictnessNormal:
+	case s == computed.StrictnessNormal:
 		return false
 	case r == '〜' || r == '゠':
-		return s == style.StrictnessNormalCJK || s == style.StrictnessLooseCJK
+		return s == computed.StrictnessNormalCJK || s == computed.StrictnessLooseCJK
 	case strings.ContainsRune(iterationMarks, r):
-		return s == style.StrictnessLoose || s == style.StrictnessLooseCJK
+		return s == computed.StrictnessLoose || s == computed.StrictnessLooseCJK
 	case strings.ContainsRune("・：；‼⁇⁈⁉！？", r):
-		return s == style.StrictnessLooseCJK
+		return s == computed.StrictnessLooseCJK
 	}
 	return false
 }
@@ -58,15 +58,15 @@ func conditionalJapanese(r rune) bool {
 // startsNoLine reports whether s keeps a line from starting with letter
 // r, which word-break: break-all leaves it: a small kana or prolonged
 // sound mark in strict, an iteration mark but in loose.
-func startsNoLine(r rune, s style.Strictness) bool {
+func startsNoLine(r rune, s computed.Strictness) bool {
 	return (conditionalJapanese(r) || strings.ContainsRune(iterationMarks, r)) && !asIdeograph(r, s)
 }
 
 // writeStrict writes text to b with the characters s breaks around as
 // ideographs replaced by one, its first character by first's, and
 // reports whether it replaced any.
-func writeStrict(b *strings.Builder, text string, s, first style.Strictness) bool {
-	if s == style.StrictnessStrict && first == style.StrictnessStrict || !mayBreakApart(text) {
+func writeStrict(b *strings.Builder, text string, s, first computed.Strictness) bool {
+	if s == computed.StrictnessStrict && first == computed.StrictnessStrict || !mayBreakApart(text) {
 		b.WriteString(text)
 		return false
 	}
@@ -93,8 +93,8 @@ func writeStrict(b *strings.Builder, text string, s, first style.Strictness) boo
 // strictnesses are the strictness each run's text breaks by, and the one
 // its first character does: that of the text before it, as Chrome breaks
 // between two elements by the rules of the text before.
-func (c *inlineContent) strictnesses() ([]style.Strictness, []style.Strictness) {
-	own, first := make([]style.Strictness, len(c.runs)), make([]style.Strictness, len(c.runs))
+func (c *inlineContent) strictnesses() ([]computed.Strictness, []computed.Strictness) {
+	own, first := make([]computed.Strictness, len(c.runs)), make([]computed.Strictness, len(c.runs))
 	var last *textRun
 	for i, r := range c.runs {
 		if r.atomic != nil {
@@ -122,7 +122,7 @@ func (c *inlineContent) strictnesses() ([]style.Strictness, []style.Strictness) 
 // though UAX #14 breaks there: after a CJK hyphen a line may break
 // before, which stays with a letter after it as a word's first hyphen.
 // classed is text as writeStrict wrote it.
-func looseBreaks(text, classed string, strictness func(pos int) style.Strictness, fn, keep func(pos int)) {
+func looseBreaks(text, classed string, strictness func(pos int) computed.Strictness, fn, keep func(pos int)) {
 	if !mayBreakApart(text) {
 		return
 	}
@@ -134,14 +134,14 @@ func looseBreaks(text, classed string, strictness func(pos int) style.Strictness
 			continue
 		}
 		s := strictness(pos)
-		if s != style.StrictnessLoose && s != style.StrictnessLooseCJK {
+		if s != computed.StrictnessLoose && s != computed.StrictnessLooseCJK {
 			a, hyphenFirst = b, false
 			continue
 		}
 		before, _ := utf8.DecodeLastRuneInString(classed[:pos])
 		after, _ := utf8.DecodeRuneInString(classed[pos:])
 		breaks := inseparable(a) && inseparable(b)
-		if s == style.StrictnessLooseCJK {
+		if s == computed.StrictnessLooseCJK {
 			switch {
 			case b == '‐' || b == '–':
 				breaks = ideographic(before)
@@ -192,7 +192,7 @@ func (c *inlineContent) anywhereEnds(add func(pos int), starts []int) {
 		case r.text == "":
 			continue
 		}
-		if last != nil && last.st.LineBreak == style.LineBreakAnywhere {
+		if last != nil && last.st.LineBreak == computed.LineBreakAnywhere {
 			add(starts[i])
 		}
 		last = r

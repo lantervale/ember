@@ -2,7 +2,7 @@ package fonts
 
 import (
 	"github.com/lantervale/ember/caches"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // DefaultKeptMeasures is how much a Set's measured texts hold until
@@ -20,8 +20,8 @@ const measureCost = 120
 type fontKey struct {
 	chain    chainKey
 	size     float32
-	slant    style.FontSlant
-	caps     style.FontCaps
+	slant    computed.FontSlant
+	caps     computed.FontCaps
 	features string
 }
 
@@ -59,7 +59,7 @@ type advances struct {
 }
 
 // keyOf numbers f among the fonts seen and keys text in it.
-func (a *advances) keyOf(f style.Font, text, before, after string, own part) advanceKey {
+func (a *advances) keyOf(f computed.Font, text, before, after string, own part) advanceKey {
 	fk := fontKey{chain: keyOf(f), size: f.Size, slant: f.Slant, caps: f.Caps, features: f.Features}
 	id, ok := a.fonts[fk]
 	if !ok {

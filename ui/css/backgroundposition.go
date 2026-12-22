@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -29,20 +29,20 @@ func isYSide(c Component) bool { return isYEdge(c) || isWord(c, kwYStart, kwYEnd
 //
 //nolint:gochecknoglobals // values, fixed
 var (
-	xStart = style.BackgroundPosition{X: style.TopLeft.X}
-	yStart = style.BackgroundPosition{Y: style.TopLeft.Y}
+	xStart = computed.BackgroundPosition{X: computed.TopLeft.X}
+	yStart = computed.BackgroundPosition{Y: computed.TopLeft.Y}
 )
 
 func backgroundPositionProps() map[string]prop {
-	xs := func(c *style.Computed) *[]style.BackgroundPosition { return &c.BackgroundPositionsX }
-	ys := func(c *style.Computed) *[]style.BackgroundPosition { return &c.BackgroundPositionsY }
-	alongX := func(x *ctx, v []Component) style.BackgroundPosition {
+	xs := func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.BackgroundPositionsX }
+	ys := func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.BackgroundPositionsY }
+	alongX := func(x *ctx, v []Component) computed.BackgroundPosition {
 		at, end := x.positionAxis(v)
-		return style.BackgroundPosition{X: at, FromRight: end}
+		return computed.BackgroundPosition{X: at, FromRight: end}
 	}
-	alongY := func(x *ctx, v []Component) style.BackgroundPosition {
+	alongY := func(x *ctx, v []Component) computed.BackgroundPosition {
 		at, end := x.positionAxis(v)
-		return style.BackgroundPosition{Y: at, FromBottom: end}
+		return computed.BackgroundPosition{Y: at, FromBottom: end}
 	}
 
 	return map[string]prop{
@@ -54,7 +54,7 @@ func backgroundPositionProps() map[string]prop {
 // axisText is one layer's offset along an axis as getComputedStyle writes
 // it: from the axis's start, an offset from its end made one, so that
 // right 10px reads calc(100% - 10px).
-func axisText(at style.Length, fromEnd bool) string {
+func axisText(at computed.Length, fromEnd bool) string {
 	return lengthValue(fromStart(at, fromEnd))
 }
 
@@ -67,7 +67,7 @@ func layersText(n int, write func(i int) string) string {
 	return strings.Join(parts, ", ")
 }
 
-func backgroundPositionXText(s *style.Computed) string {
+func backgroundPositionXText(s *computed.Computed) string {
 	xs := s.BackgroundPositionsX
 	return layersText(max(len(xs), 1), func(i int) string {
 		p := layerAt(xs, i)
@@ -75,7 +75,7 @@ func backgroundPositionXText(s *style.Computed) string {
 	})
 }
 
-func backgroundPositionYText(s *style.Computed) string {
+func backgroundPositionYText(s *computed.Computed) string {
 	ys := s.BackgroundPositionsY
 	return layersText(max(len(ys), 1), func(i int) string {
 		p := layerAt(ys, i)
@@ -84,11 +84,11 @@ func backgroundPositionYText(s *style.Computed) string {
 }
 
 // layerAt is layer i of positions, the top left where it has none.
-func layerAt(positions []style.BackgroundPosition, i int) style.BackgroundPosition {
+func layerAt(positions []computed.BackgroundPosition, i int) computed.BackgroundPosition {
 	if i < len(positions) {
 		return positions[i]
 	}
-	return style.TopLeft
+	return computed.TopLeft
 }
 
 // backgroundPositionText writes background-position from its longhands'
@@ -104,19 +104,19 @@ func backgroundPositionText(values []string) string {
 
 // backgroundSizeText is background-size as getComputedStyle writes it:
 // cover or contain, else both sides, auto alone for two autos.
-func backgroundSizeText(s *style.Computed) string {
+func backgroundSizeText(s *computed.Computed) string {
 	sizes := s.BackgroundSizes
 	return layersText(max(len(sizes), 1), func(i int) string {
-		var size style.BackgroundSize
+		var size computed.BackgroundSize
 		if i < len(sizes) {
 			size = sizes[i]
 		}
 		switch size.Scale {
-		case style.ScaleCover:
+		case computed.ScaleCover:
 			return kwCover
-		case style.ScaleContain:
+		case computed.ScaleContain:
 			return kwContain
-		case style.ScaleNone:
+		case computed.ScaleNone:
 		}
 		width := lengthValue(size.Width)
 		height := lengthValue(size.Height)
@@ -132,7 +132,7 @@ func backgroundSizeText(s *style.Computed) string {
 
 // objectPositionText is object-position as getComputedStyle writes it:
 // each axis an offset from its start, as background-position's layers.
-func objectPositionText(s *style.Computed) string {
+func objectPositionText(s *computed.Computed) string {
 	p := s.ObjectPosition
 	return axisText(p.X, p.FromRight) + " " + axisText(p.Y, p.FromBottom)
 }

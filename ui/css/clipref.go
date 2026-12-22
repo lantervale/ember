@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/outline"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // reference is clip-path: url(), its address kept. One to a clipPath of
@@ -15,9 +15,9 @@ import (
 // shapes as a path() in the box's space (clipPathUnits userSpaceOnUse);
 // one to nothing, to anything else or to a clipPath of objectBoundingBox
 // units, which ember does not draw, clips nothing.
-func (r shapeReader) reference(u Component) style.ClipPath {
+func (r shapeReader) reference(u Component) computed.ClipPath {
 	address := urlText(u)
-	c := style.ClipPath{Ref: address}
+	c := computed.ClipPath{Ref: address}
 	id, local := strings.CutPrefix(address, "#")
 	if r.x == nil || r.x.node == nil || !local || id == "" {
 		return c
@@ -35,7 +35,7 @@ func (r shapeReader) reference(u Component) style.ClipPath {
 	if !parsed || data == "" {
 		return c
 	}
-	c.Shape = style.ShapePath
+	c.Shape = computed.ShapePath
 	c.Path = data
 	c.EvenOdd = evenOdd
 	return c
