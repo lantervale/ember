@@ -2,6 +2,7 @@ package kit_test
 
 import (
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/automation"
@@ -83,4 +84,32 @@ func TestDraggingASliderMovesItAndChangesItOnRelease(t *testing.T) {
 	s.in.SetMouseButton(input.MouseLeft, false)
 	s.frames(2)
 	assert.Len(t, *changed, 1, "one change on release")
+}
+
+func TestADraggedSliderPaintsTheFrame(t *testing.T) {
+	sl := kit.Slider(0, kit.Step(1))
+	s := show(t, sl)
+	r := sl.Box()
+	s.in.SetMouse(geom.V2(r.X+0.2*r.W, r.Y+r.H/2))
+	s.frames(1)
+	s.in.SetMouseButton(input.MouseLeft, true)
+	s.frames(1)
+	before := paintsOf(s)
+
+	s.in.SetMouse(geom.V2(r.X+0.6*r.W, r.Y+r.H/2))
+	s.frames(1)
+
+	assert.Equal(t, "60", s.doc.Value(sl), "it follows the pointer")
+	assert.Equal(t, before+1, paintsOf(s), "the thumb moved: painted, not replayed")
+}
+
+// paintsOf counts the frames s's Document painted rather than replayed.
+func paintsOf(s *shown) int {
+	n := 0
+	for _, c := range s.w.Stats().Counted() {
+		if strings.HasPrefix(c.Name, "ui repaints") {
+			n += c.N
+		}
+	}
+	return n
 }

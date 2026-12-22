@@ -42,8 +42,8 @@ func TestAMaskOfNoPictureMasksNothing(t *testing.T) {
 	assert.False(t, gridOf(t, "mask-image: none, none").Masked())
 	assert.True(t, gridOf(t, "mask-image: none, url(a.png)").Masked())
 
-	initial := gridOf(t, "")
-	l := initial.MaskLayer(0)
+	unset := gridOf(t, "")
+	l := unset.MaskLayer(0)
 	assert.Equal(t, style.TopLeft, l.Position)
 	assert.Equal(t, style.InitialBox, l.Origin, "the border box, for a mask")
 	assert.Equal(t, style.MaskMatchSource, l.Mode)

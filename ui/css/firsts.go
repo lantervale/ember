@@ -138,7 +138,7 @@ func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *style.Computed)
 		}
 		return
 	}
-	st := *line
+	st := line.Clone()
 	st.Opacity = 1
 	g := data.LineBack
 	if g == nil {
@@ -146,8 +146,8 @@ func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *style.Computed)
 		data.LineBack = g
 		relayout(n)
 	}
-	if gd := dom.Data(g); gd.Style == nil || !gd.Style.Equal(&st) {
-		gd.Style, gd.Shown = &st, &st
+	if gd := dom.Data(g); gd.Style == nil || !gd.Style.Equal(st) {
+		gd.Style, gd.Shown = st, st
 		relayout(n)
 	}
 }
@@ -191,11 +191,11 @@ func (r *restyler) firstStyle(n *dom.Node, parent *style.Computed, rem float32, 
 		return nil
 	}
 	casc := r.pm.cascadeFor(matched, name, parent)
-	c := initial
-	x := &ctx{c: &c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n,
+	c := style.Starting(initial, parent)
+	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n,
 		self: true}
 	x.cascaded(casc, false)
-	return &c
+	return c
 }
 
 // letterOf keeps n's ::first-letter: its style, inheriting from the

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lantervale/ember/clock"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
@@ -18,6 +19,11 @@ type Costs struct {
 	// LaidOut how many it gave a box anew and Pictures how many
 	// pictures arrived and were made textures in it.
 	Restyled, LaidOut, Pictures int
+	// WholeRestyles say why each restyle of the frame that covered the
+	// whole page ran, in order, each a css.Whole… constant: nil for none.
+	// A page restyled whole is the costliest kind of frame, and the
+	// cause names what to spare.
+	WholeRestyles []string
 	// Decode is the time the frame decoded pictures itself: those a
 	// data: address or the Document's own files hold. A fetched picture
 	// is decoded beside the frames, as it arrives.
@@ -33,7 +39,8 @@ type Costs struct {
 // Run is one run of a frame's work: Kind is style, layout, paint or
 // decode, Name what it worked on when it says (a decoded picture's
 // address), ID its number in the frame, from 1, and Parent the ID of the
-// run it ran within, 0 for none.
+// run it ran within, 0 for none. Began is a time of the clock package's:
+// place it among times read from there.
 type Run struct {
 	ID, Parent int
 	Kind, Name string
@@ -66,7 +73,7 @@ func (d *Document) begin(kind, name string) int {
 	if len(c.open) > 0 {
 		parent = c.open[len(c.open)-1]
 	}
-	c.now.Runs = append(c.now.Runs, Run{ID: id, Parent: parent, Kind: kind, Name: name, Began: time.Now()})
+	c.now.Runs = append(c.now.Runs, Run{ID: id, Parent: parent, Kind: kind, Name: name, Began: clock.Now()})
 	c.open = append(c.open, id)
 	return id
 }
@@ -75,7 +82,7 @@ func (d *Document) begin(kind, name string) int {
 func (d *Document) end(id int) time.Duration {
 	c := &d.costs
 	s := &c.now.Runs[id-1]
-	s.Took = time.Since(s.Began)
+	s.Took = clock.Since(s.Began)
 	c.open = c.open[:len(c.open)-1]
 	return s.Took
 }
@@ -101,6 +108,7 @@ func (d *Document) frameDrawn(id int) {
 	restyled := d.trans.Restyled()
 	d.costs.now.Restyled = restyled - d.costs.restyled
 	d.costs.restyled = restyled
+	d.costs.now.WholeRestyles = d.trans.WholeRestyles()
 	room := d.costs.last.Runs[:0]
 	d.costs.last = d.costs.now
 	d.costs.now = Costs{Runs: room}

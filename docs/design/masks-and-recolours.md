@@ -1,6 +1,6 @@
 # Tints, recolours and masks: variants of a picture without a new picture
 
-Status: **approved by the user (2026-11-13), with the answers under "Decided".** Nothing here is built. Decision
+Status: **approved by the user (2026-11-13), with the answers under "Decided".** Built: `twod.Recolour`, `twod.Masked`, and the `tint`, `recolour` and `mask` properties of Tiled maps. Decision
 number reserved: 0069.
 
 ## Why

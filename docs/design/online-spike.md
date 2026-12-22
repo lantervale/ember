@@ -1,6 +1,6 @@
 # Online spike: Lantervale headless, two clients
 
-Status: proposal for the CTO, no code before approval. Base: `wip` 24292a3b.
+Status: **dropped: ember has no networking ([decision 0266](../99-decisions/0266-ember-has-no-networking.md)).** A proposal for the CTO, never built. Base: `wip` 24292a3b.
 
 ## Goal
 

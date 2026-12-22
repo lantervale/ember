@@ -55,6 +55,10 @@ The name tag is the hero's child, so it walks with him.
 
 [main.go](../../examples/51-keyboard/main.go)
 
+## When a key does not arrive
+
+`EMBER_TRACE_INPUT=1` prints every key event the windows receive. `EMBER_TRACE_KEYS=1` follows each key through its stages, to the millisecond: the system's key event and the menu item it chose (macOS), GLFW's callback, the loop waking and taking it, each frame, the keys the focused text field saw and the edit it made.
+
 ## Testing
 
 `SetKey(key, down)` holds or lets go of a key, and `AddText(r)` types a character. The next frame sees both.

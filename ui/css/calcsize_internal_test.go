@@ -30,6 +30,6 @@ func TestCalcSizeComputes(t *testing.T) {
 	sheet, warns := Parse("t.css", `p { height: calc-size(calc-size(auto, size + 10px), size * 0.5 + 4px) }`)
 	assert.Empty(t, warns)
 	v := sheet.Rules[0].Decls[0].Value
-	x := &ctx{c: &style.Computed{}}
+	x := &ctx{c: style.Blank()}
 	assert.Equal(t, style.Length{Kind: style.Auto, Sized: true, Scale: 0.5, Px: 9}, x.length(items(v)[0]))
 }

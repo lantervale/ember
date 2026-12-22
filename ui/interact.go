@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -1706,8 +1707,10 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		Alt:     f.RawDown(int(input.KeyAlt)),
 		Super:   f.RawDown(int(input.KeySuper)),
 	}
+	traceFieldKeys(f, m)
 	prevented, typed, stays := d.fieldKeys(c, in, n, t)
 	if !stays {
+		keytrace.Printf("ui: the field lost the focus to a key handler")
 		return
 	}
 	if !m.Super && !m.Control {
@@ -2352,4 +2355,29 @@ func (d *Document) crossed(was, now []*Node) {
 			d.events = append(d.events, PointerEntered{n})
 		}
 	}
+}
+
+// traceFieldKeys traces, under EMBER_TRACE_KEYS, the keys a focused field
+// sees pressed this frame and the modifiers held with them.
+func traceFieldKeys(f inputfeed.Feed, m textedit.Mods) {
+	if !keytrace.On() {
+		return
+	}
+	var pressed []string
+	for _, k := range textedit.Keys {
+		if f.RawPressed(int(k)) || f.RawRepeated(int(k)) {
+			pressed = append(pressed, k.String())
+		}
+	}
+	if len(pressed) == 0 {
+		return
+	}
+	keytrace.Printf(
+		"ui: the focused field sees %v (super %t control %t shift %t alt %t)",
+		pressed,
+		m.Super,
+		m.Control,
+		m.Shift,
+		m.Alt,
+	)
 }

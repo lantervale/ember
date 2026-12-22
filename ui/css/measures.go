@@ -218,5 +218,5 @@ func (m *measures) initialStyle() *style.Computed {
 	if m.initial != nil {
 		return m.initial
 	}
-	return &initial
+	return initial
 }

@@ -13,7 +13,8 @@ import (
 // 300 by 150 without them, which CSS sizes as an img's. draw runs when the
 // canvas is first shown, after Invalidate, and when its box moves or
 // resizes; otherwise its last drawing is kept, and never while it isn't
-// shown. An ancestor's opacity below 1 doesn't fade what it draws yet.
+// shown. An ancestor's opacity below 1 fades it with all the ancestor
+// holds, as one picture.
 // Exported for Chrome, it shows ember's own snapshot of its content box,
 // which holds whatever ember painted over it there too.
 func Canvas(draw func(c *twod.Canvas), args ...Arg) *Node {
@@ -28,6 +29,7 @@ func (d *Document) Invalidate(n *Node) {
 	if m, ok := d.machine(n).(*control.Canvas); ok {
 		m.Invalidate()
 		d.replay.invalidated = true
+		d.asker.ask()
 	}
 }
 

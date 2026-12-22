@@ -209,7 +209,10 @@ func scrolledPage(t *testing.T, w *world.World, y float32) (*ui.Document, *platf
 	return doc, win
 }
 
-func TestAPlacedScrollFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
+// shooter is a World drawing through the 2D renderer into a target of 200
+// by 100, and shoot, which runs a frame and reads what it drew of win.
+func shooter(t *testing.T) (*world.World, func(win *platform.Window) *image.RGBA) {
+	t.Helper()
 	d := device(t)
 	r := &webgpu2D{}
 	if err := r.init(d); err != nil {
@@ -231,6 +234,12 @@ func TestAPlacedScrollFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
 
 		return shot
 	}
+
+	return w, shoot
+}
+
+func TestAPlacedScrollFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
+	w, shoot := shooter(t)
 	doc, win := scrolledPage(t, w, 0)
 	for range 3 {
 		shoot(win)
@@ -277,28 +286,24 @@ func stickyPage(t *testing.T, w *world.World, y float32) (*ui.Document, *platfor
 	return doc, win
 }
 
-func TestAPlacedStickyFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
-	d := device(t)
-	r := &webgpu2D{}
-	if err := r.init(d); err != nil {
-		t.Fatal(err)
-	}
-	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
-	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
-	shoot := func(win *platform.Window) *image.RGBA {
-		w.RunFrames(1)
-		r.count(w)
-		r.window(w, win, target, d.NewTimers(), draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
-		if err := wgpu.TakeError(); err != nil {
-			t.Fatal(err)
-		}
-		shot, err := d.Read(target)
-		if err != nil {
-			t.Fatal(err)
-		}
+// fixedPage is a Document whose viewport scrolls over a page 2,000 points
+// tall, in a window of 200 by 100, a gradient from black to white fixed
+// to the viewport as the background of on: html, or a div the page's
+// height.
+func fixedPage(t *testing.T, w *world.World, on string) (*ui.Document, *platform.Window) {
+	t.Helper()
+	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
+	sheet := "body { margin: 0 } div { height: 2000px } " + on + " { background: linear-gradient(#000, #fff) fixed }"
+	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc.Body().Append(ui.Div())
+	win.Add(doc)
+	w.AddEntities(win)
 
-		return shot
-	}
+	return doc, win
+}
+
+func TestAPlacedStickyFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
+	w, shoot := shooter(t)
 	doc, win := stickyPage(t, w, 0)
 	for range 3 {
 		shoot(win)
@@ -344,27 +349,7 @@ func slidingPage(t *testing.T, w *world.World, to string, still string) (*ui.Doc
 }
 
 func TestAPlacedTranslateFrameDrawsWhatAWholePaintAtItsTranslationDraws(t *testing.T) {
-	d := device(t)
-	r := &webgpu2D{}
-	if err := r.init(d); err != nil {
-		t.Fatal(err)
-	}
-	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
-	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
-	shoot := func(win *platform.Window) *image.RGBA {
-		w.RunFrames(1)
-		r.count(w)
-		r.window(w, win, target, d.NewTimers(), draw.PassesFor(w, win), draw.BackFor(w, win), draw.FrontFor(w, win))
-		if err := wgpu.TakeError(); err != nil {
-			t.Fatal(err)
-		}
-		shot, err := d.Read(target)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		return shot
-	}
+	w, shoot := shooter(t)
 	for _, to := range []string{"translateX(60px)", "translateX(61px)"} {
 		doc, mover, win := slidingPage(t, w, to, "")
 		for range 3 {
@@ -390,5 +375,30 @@ func TestAPlacedTranslateFrameDrawsWhatAWholePaintAtItsTranslationDraws(t *testi
 		if !bytes.Equal(placed.Pix, whole.Pix) {
 			t.Errorf("sliding to %s, at %s, the placed frame's pixels differ from a page painted there", to, value)
 		}
+	}
+}
+
+// reds are the red channel of the pixels at x 100 of rows 1, 50 and 98.
+func reds(shot *image.RGBA) [3]uint8 {
+	return [3]uint8{shot.RGBAAt(100, 1).R, shot.RGBAAt(100, 50).R, shot.RGBAAt(100, 98).R}
+}
+
+func TestABackgroundFixedToTheViewportStaysAsThePageScrolls(t *testing.T) {
+	w, shoot := shooter(t)
+	// a gradient from black to white over a window 100 tall, read there
+	want := [3]uint8{5, 129, 251}
+	for _, on := range []string{"html", "div"} {
+		doc, win := fixedPage(t, w, on)
+		for _, y := range []float32{0, 0, 0, 40, 40, 150} {
+			doc.SetScroll(doc.HTML(), geom.V2(0, y))
+			got := reds(shoot(win))
+			for i := range want {
+				if d := int(got[i]) - int(want[i]); d < -2 || d > 2 {
+					t.Errorf("%s, scrolled to %g: the gradient reads %v, not %v", on, y, got, want)
+					break
+				}
+			}
+		}
+		w.RemoveEntity(win)
 	}
 }
