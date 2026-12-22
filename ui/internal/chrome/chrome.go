@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
+	unattended "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/export"
@@ -351,20 +352,18 @@ func runAt(dir, address string, size geom.Vec2, action string, m css.Media) ([]b
 	// --run-all-compositor-stages-before-draw: headless shoots when the
 	// virtual time runs out, before its tiles are rasterized on a loaded
 	// machine, which left pages half drawn.
-	args := []string{"--headless=new",
+	args := append(unattended.Unattended(),
 		"--disable-gpu",
 		"--run-all-compositor-stages-before-draw",
 		fmt.Sprintf("--force-device-scale-factor=%g", deviceScale),
-		"--no-first-run",
-		"--no-default-browser-check",
 		"--disable-extensions",
-		"--user-data-dir=" + filepath.Join(dir, "profile"),
+		"--user-data-dir="+filepath.Join(dir, "profile"),
 		fmt.Sprintf("--window-size=%d,%d", int(size.X), int(size.Y)),
 		blinkSettings(m),
 		"--virtual-time-budget=10000",
 		action,
 		address,
-	}
+	)
 	if len(features) > 0 {
 		args = append([]string{"--enable-blink-features=" + strings.Join(features, ",")}, args...)
 	}
