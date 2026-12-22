@@ -30,7 +30,10 @@ type fontKey struct {
 type advanceKey struct {
 	font                uint32
 	text, before, after string
-	own                 part
+	// lead and trail are the text shaped round text as one with it, whose glyphs the
+	// measure leaves out (advanceAmid); own the part of text measured otherwise.
+	lead, trail string
+	own         part
 }
 
 // measured is an advance as it was measured: the width, and the glyphs
@@ -98,7 +101,7 @@ func (a *advances) put(k advanceKey, m measured) {
 		a.newer = map[advanceKey]measured{}
 	}
 	if _, kept := a.newer[k]; !kept {
-		a.newerBytes += measureCost + len(k.text) + len(k.before) + len(k.after)
+		a.newerBytes += measureCost + len(k.text) + len(k.lead) + len(k.trail) + len(k.before) + len(k.after)
 	}
 	a.newer[k] = m
 

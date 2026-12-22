@@ -94,6 +94,9 @@ type Set struct {
 	shapedRuns shapedRuns
 	run        []shape.Glyph
 	ids        []byte
+	// scratch is the copy of the run ShapeIn works on, which the shaped runs' glyphs
+	// read nothing of once measured.
+	scratch []shape.Glyph
 	// counted counts the glyphs measures count, each its own part's (Carets).
 	counted int
 	// tallies, set, take the advance of each cluster of the text measured.
@@ -426,10 +429,30 @@ func (s *Set) AdvanceAmid(f style.Font, text, lead, trail, before, after string)
 	if lead == "" && trail == "" {
 		return s.AdvanceIn(f, text, before, after)
 	}
-	if s.Caps(f, lead+text+trail).SmallCaps(text) != nil {
+	if f.Caps != style.NormalCaps && s.Caps(f, lead+text+trail).SmallCaps(text) != nil {
 		return s.AdvanceIn(f, text, before+lead, trail+after)
 	}
-	return s.advanceIn(f, lead+text+trail, before, after, part{len(lead), len(lead) + len(text)})
+	return s.advanceAmid(f, text, lead, trail, before, after)
+}
+
+// advanceAmid is advanceIn for text's own glyphs with lead and trail shaped round it,
+// keyed by the three apart, so that a text measured lately costs no joining of them.
+func (s *Set) advanceAmid(f style.Font, text, lead, trail, before, after string) float32 {
+	if !shape.JoinsAcross(before, after) {
+		before, after = "", ""
+	}
+	key := s.advances.keyOf(f, text, before, after, all)
+	key.lead, key.trail = lead, trail
+	if m, ok := s.advances.get(key); ok {
+		s.counted += m.counted
+		return m.width
+	}
+
+	counted := s.counted
+	w := s.measureIn(f, lead+text+trail, before, after, part{len(lead), len(lead) + len(text)})
+	s.advances.put(key, measured{width: w, counted: s.counted - counted})
+
+	return w
 }
 
 // advanceIn is the advance of the glyphs own has of text between before
