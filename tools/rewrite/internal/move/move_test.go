@@ -292,3 +292,46 @@ func TestAFolderDoesNotMoveOntoAnother(t *testing.T) {
 	require.ErrorContains(t, err, "both ui/kit and kit are there")
 	assert.Equal(t, before, read(t, dir))
 }
+
+func TestAMethodBecomesAFunctionOfItsReceiver(t *testing.T) {
+	root := fixtures(t)
+	dir := filepath.Join(root, "methods")
+	text := move.Rule{
+		Name: "text",
+		From: "github.com/lantervale/ember/ui",
+		To:   "github.com/lantervale/ember/css",
+		Names: map[string]string{
+			"Node.SetStyle":     "SetStyle",
+			"Document.AddSheet": "AddSheet",
+		},
+	}
+	want := read(t, dir)
+	for name, source := range read(t, filepath.Join(root, "want", "methods")) {
+		want[name] = source
+	}
+
+	report, err := move.Run(dir, []move.Rule{text}, true)
+
+	require.NoError(t, err)
+	got := read(t, dir)
+	for name := range want {
+		assert.Equal(t, want[name], got[name], name)
+	}
+	var left []string
+	for _, l := range report.Left {
+		left = append(left, l.String())
+		assert.Equal(t, l.File == "ui/ui.go", l.Expected, l.String())
+	}
+	assert.Equal(t, []string{
+		"docs/page.md:1:84: AddSheet: a method, not called on a name",
+		"docs/page.md:5:13: SetStyle: a method, not called on a name",
+		"ui/ui.go:22:26: SetStyle: ember/css imports this package, so it cannot import ember/css",
+		"uses/value.go:5:48: SetStyle: a method used as a value",
+	}, left)
+	vet(t, dir)
+
+	again, err := move.Run(dir, []move.Rule{text}, true)
+
+	require.NoError(t, err)
+	assert.Empty(t, again.Changed)
+}

@@ -18,8 +18,9 @@ type Rule struct {
 	// From and To are the import paths of the package that has the names
 	// and of the one that gets them.
 	From, To string
-	// Names are the names moved, each with what it is called in To. A rule
-	// without names moves the folder.
+	// Names are the names moved, each with what it is called in To. A method
+	// is written Type.Method, and becomes a function given its receiver
+	// first. A rule without names moves the folder.
 	Names map[string]string
 }
 
@@ -74,20 +75,38 @@ type symbol struct{ path, name string }
 type moves struct {
 	symbols map[symbol]symbol
 	folders []Rule
+	// left are the packages names leave.
+	left map[string]bool
 }
 
 func movesOf(rules []Rule) moves {
-	all := moves{symbols: map[symbol]symbol{}}
+	all := moves{
+		symbols: map[symbol]symbol{},
+		left:    map[string]bool{},
+	}
 	for _, r := range rules {
 		if r.wholeFolder() {
 			all.folders = append(all.folders, r)
 		}
 		for from, to := range r.Names {
+			all.left[r.From] = true
 			all.symbols[symbol{r.From, from}] = symbol{r.To, to}
 		}
 	}
 
 	return all
+}
+
+// methods are the names of the methods the rule moves, without their type.
+func (r Rule) methods() map[string]string {
+	methods := map[string]string{}
+	for from, to := range r.Names {
+		if _, method, ok := strings.Cut(from, "."); ok {
+			methods[method] = to
+		}
+	}
+
+	return methods
 }
 
 func (r Rule) wholeFolder() bool { return len(r.Names) == 0 }

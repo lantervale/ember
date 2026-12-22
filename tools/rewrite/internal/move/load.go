@@ -157,6 +157,8 @@ func (c *checker) check(p *listed, ours func(file string) bool) (*checked, error
 		Uses:      map[*ast.Ident]types.Object{},
 		Implicits: map[ast.Node]types.Object{},
 		Scopes:    map[ast.Node]*types.Scope{},
+
+		Selections: map[*ast.SelectorExpr]*types.Selection{},
 	}
 	var wrong []error
 	conf := c.config(p)
