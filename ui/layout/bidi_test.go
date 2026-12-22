@@ -168,3 +168,20 @@ func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
 	assert.Equal(t, float32(152), tr.Of[beta].Size.X)
 	assert.Len(t, tr.Of[beta].Fragments, 2)
 }
+
+func TestABoxAnchoredAfterTheDroppedSpaceOfAnRTLLineStandsAtItsTextsEnd(t *testing.T) {
+	abs := el(dom.Span, func(st *style.Computed) {
+		st.Display, st.StaticInline = style.Block, true
+		st.Position = style.Absolute
+		st.Size = style.Size[style.Length]{Width: style.Px(8), Height: style.Px(8)}
+	})
+	s := el(dom.Span, nil, text("ab "), abs)
+	p := el(dom.P, rtl(width(100)), s)
+	nodes := laidNodes(el(dom.Div, block, p), 200)
+
+	o := nodes[p].inline.oofOf(nodes[abs])
+	if !assert.NotNil(t, o) {
+		return
+	}
+	assert.Equal(t, point{80, 0}, o.static, "left of the Latin text, where its line ends, the space dropped")
+}
