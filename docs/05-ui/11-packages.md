@@ -1,6 +1,8 @@
 # The packages of ui
 
-Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet.
+Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 will have their own, decision 0300.
+
+Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. The other phases are not started.
 
 ![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 
@@ -15,6 +17,9 @@ Which package does what, and who imports which. The first table is true on `main
 | `ui/control` | what the form controls do, apart from any look |
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
+| `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
+| `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
+| `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 
 A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every such program links the CSS parser. `ui/kit` is used by the examples, the tile editor and the game. `light`, the browser, imports `ui/css` itself, for inspection and style text.
 
@@ -24,7 +29,7 @@ A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every
 |---|---|---|
 | `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` |
 | `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` |
-| `ui/selector`, `ui/media`, `ui/font` | selectors and states, the medium and its conditions, font faces; each used by rules and by code that is not style | `ui/internal` |
+| `ui/selector`, `ui/media`, `ui/font` | selectors and states, the medium and its conditions, font faces; each used by rules and by code that is not style. `ui/media` exists already, with the pieces above; the conditions and the others are not built | `ui/internal` |
 | `ui/internal` | the style engine, the animation engine, the computed style (`ui/internal/computed`) | nothing above it |
 | `css` | the language, one folder up: reads CSS text into the typed values, and every API that takes or gives CSS text, `css.Style` among them | `ui`, `ui/style`, `ui/selector`, `ui/media`, `ui/font` |
 | `html` | the element names (`html.Div`) and their default look as typed rules | `ui`, `ui/style` |
