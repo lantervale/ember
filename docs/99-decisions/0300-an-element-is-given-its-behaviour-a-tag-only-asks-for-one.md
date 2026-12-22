@@ -21,13 +21,17 @@ What a control does hangs on its tag: `ui`, `ui/layout` and `ui/paint` test for 
 | Behaviour | Argument | Tags that ask for it |
 | --- | --- | --- |
 | press | `ui.Press()` | `button`; `input` of type `button`, `submit`, `reset` |
-| text editing | `ui.EditLine()`, `ui.EditText()` | `input` of a text type; `textarea` |
+| text editing | `ui.EditLine()`, `ui.EditText()` | `input` of a text type, `number` one of them; `textarea` |
 | choice | `ui.Choose()` | `select` |
 | modal | `ui.Modal()` | `dialog` |
 | disclosure | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 | picture | `ui.ShowPicture()` | `img` |
 | progress | `ui.ShowProgress()` | `progress` |
 | label | `ui.Labels()` | `label` |
+| check | `ui.Check()` | `input` of type `checkbox`, a switch included |
+| range | `ui.Range()` | `input` of type `range` |
+
+Ten behaviours: the eight of the plan, and check and range, which the kit's checkbox, switch and slider need, with number entry a kind of text editing (Merlin, 22 December 2026). The other input types (`radio`, `file`, `color`…) stay their tag's until the later plan on the other tags.
 
 Press sets the pattern. The other names are a first pass, settled by each one's pull request.
 
@@ -35,7 +39,7 @@ Press sets the pattern. The other names are a first pass, settled by each one's 
 
 - Several behaviours on one element: an element that presses and edits text has no meaning, and each pair would need a rule for who takes the click and the keys. What is made of two is two elements, as in HTML.
 - A `role` or another attribute, as ARIA's: a typo gives an element that does nothing, without a word, and a page's `role="button"` would start pressing in light, where Chrome's does not.
-- An interface a program implements: open to a game's own controls, but it freezes what layout and paint ask of a control before the eight show what that is.
+- An interface a program implements: open to a game's own controls, but it freezes what layout and paint ask of a control before the ten show what that is.
 
 ## Consequences
 
