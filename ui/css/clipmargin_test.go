@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestOverflowClipMarginTakesABoxALengthOrBoth(t *testing.T) {
@@ -42,5 +42,5 @@ func TestOverflowClipMarginIsWrittenBoxFirst(t *testing.T) {
 func TestOverflowClipMarginComputesToItsBoxAndPixels(t *testing.T) {
 	_, _, d, _ := animationPage(t, "div { overflow-clip-margin: border-box 12px }")
 
-	assert.Equal(t, style.ClipMargin{Box: style.ClipFromBorder, Px: 12}, styleOf(d).ClipMargin)
+	assert.Equal(t, computed.ClipMargin{Box: computed.ClipFromBorder, Px: 12}, styleOf(d).ClipMargin)
 }

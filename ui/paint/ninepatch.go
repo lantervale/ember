@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // sliceSpan is a part of a slice along one axis: from and to where it is drawn,
@@ -40,20 +40,20 @@ func clamped(d0, d1, s0, s1, n, texel float32, out []sliceSpan) []sliceSpan {
 // of copies scaled to fill it (Round); or a whole number at their length
 // with the rest shared out as equal gaps (Space), none when one won't fit.
 // Copies beyond maxTiles are dropped.
-func tiles(d0, d1, length float32, repeat style.ImageRepeat, out [][2]float32) ([][2]float32, bool) {
+func tiles(d0, d1, length float32, repeat computed.ImageRepeat, out [][2]float32) ([][2]float32, bool) {
 	extent := d1 - d0
-	if extent <= 0 || length <= 0 || repeat == style.RepeatStretch {
+	if extent <= 0 || length <= 0 || repeat == computed.RepeatStretch {
 		return append(out, [2]float32{d0, d1}), false
 	}
 	switch repeat {
-	case style.RepeatRound:
+	case computed.RepeatRound:
 		n := max(float32(math.Round(float64(extent/length))), 1)
 		step := extent / n
 		for k := float32(0); k < n && len(out) < maxTiles; k++ {
 			out = append(out, [2]float32{d0 + k*step, d0 + (k+1)*step})
 		}
 		return out, false
-	case style.RepeatSpace:
+	case computed.RepeatSpace:
 		n := float32(math.Floor(float64(extent / length)))
 		gap := (extent - n*length) / (n + 1)
 		for k := float32(0); k < n && len(out) < maxTiles; k++ {
@@ -61,7 +61,7 @@ func tiles(d0, d1, length float32, repeat style.ImageRepeat, out [][2]float32) (
 			out = append(out, [2]float32{at, at + length})
 		}
 		return out, false
-	case style.RepeatStretch, style.RepeatTile:
+	case computed.RepeatStretch, computed.RepeatTile:
 	}
 	mid := (d0 + d1) / 2
 	at := mid - length/2 - float32(math.Ceil(float64((mid-length/2-d0)/length)))*length
@@ -77,7 +77,7 @@ func tiles(d0, d1, length float32, repeat style.ImageRepeat, out [][2]float32) (
 // within its slice and scaled as its edge is. Copies cut by the ends of
 // their part are clipped to it. The centre is drawn only when fill is.
 func (p *painter) ninePatch(
-	r geom.Rect, tex *twod.Texture, slice, widths style.Sides[float32], repeat [2]style.ImageRepeat,
+	r geom.Rect, tex *twod.Texture, slice, widths computed.Sides[float32], repeat [2]computed.ImageRepeat,
 	tint color.Color, fill bool,
 ) {
 	size, texel := tex.Size(), geom.V2(1, 1)
@@ -102,9 +102,9 @@ func (p *painter) ninePatch(
 		ratio(widths.Right, slice.Right)}
 	// Only the middle column and row are laid by repeat; the corners and
 	// the edges' thickness are stretched over theirs.
-	lay := func(d, s [4]float32, k int, how style.ImageRepeat, scale float32, out [][2]float32) ([][2]float32, bool) {
+	lay := func(d, s [4]float32, k int, how computed.ImageRepeat, scale float32, out [][2]float32) ([][2]float32, bool) {
 		if k != 1 {
-			how = style.RepeatStretch
+			how = computed.RepeatStretch
 		}
 		return tiles(d[k], d[k+1], (s[k+1]-s[k])*scale, how, out)
 	}

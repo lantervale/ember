@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // schemeOf styles a page holding p under sheet for a Document that
@@ -22,17 +22,17 @@ func schemeOf(t *testing.T, src string, dark bool, kids ...*dom.Node) *dom.Node 
 }
 
 func TestColorSchemeReadsItsNamesAndOnly(t *testing.T) {
-	for src, want := range map[string]style.ColorScheme{
+	for src, want := range map[string]computed.ColorScheme{
 		"normal":            0,
-		"light":             style.SchemeLight,
-		"dark":              style.SchemeDark,
-		"light dark":        style.SchemeLight | style.SchemeDark,
-		"dark light":        style.SchemeLight | style.SchemeDark,
-		"only dark":         style.SchemeDark | style.SchemeOnly,
-		"light only":        style.SchemeLight | style.SchemeOnly,
-		"sepia dark":        style.SchemeDark,
+		"light":             computed.SchemeLight,
+		"dark":              computed.SchemeDark,
+		"light dark":        computed.SchemeLight | computed.SchemeDark,
+		"dark light":        computed.SchemeLight | computed.SchemeDark,
+		"only dark":         computed.SchemeDark | computed.SchemeOnly,
+		"light only":        computed.SchemeLight | computed.SchemeOnly,
+		"sepia dark":        computed.SchemeDark,
 		"sepia":             0,
-		"only light custom": style.SchemeLight | style.SchemeOnly,
+		"only light custom": computed.SchemeLight | computed.SchemeOnly,
 	} {
 		p := el(dom.P, "p")
 		schemeOf(t, "#p { color-scheme: "+src+" }", false, p)
@@ -52,7 +52,7 @@ func TestColorSchemeIsInherited(t *testing.T) {
 	span := el(dom.Span, "s")
 	div := with(el(dom.Div, "d"), span)
 	schemeOf(t, "#d { color-scheme: dark }", false, div)
-	assert.Equal(t, style.SchemeDark, styleOf(span).ColorScheme)
+	assert.Equal(t, computed.SchemeDark, styleOf(span).ColorScheme)
 	assert.True(t, styleOf(span).Dark)
 }
 

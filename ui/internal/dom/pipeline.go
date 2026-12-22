@@ -3,7 +3,7 @@ package dom
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Dirty says what a change needs redone.
@@ -50,13 +50,13 @@ type Pipeline struct {
 	// its text had when css last styled it, "" for another element.
 	StyledDir string
 	// Style is the node's computed style; a text node's is its parent's.
-	Style *style.Computed
+	Style *computed.Computed
 	// TopLayer orders an open popover in the top layer, with the modal
 	// dialogs: the one shown last is the highest; 0 when it is not in it.
 	TopLayer uint64
 	// Shown is what paint draws: Style itself, or a copy with running
 	// transitions' values while any run; a text node's is its parent's.
-	Shown *style.Computed
+	Shown *computed.Computed
 	// Placed is the node's principal box after layout, which Node.Box
 	// asks for its border box in the document's space.
 	Placed interface{ Rect() geom.Rect }
@@ -74,17 +74,17 @@ type Pipeline struct {
 	// BarHover and BarPressed are the part of a scroll container's bars
 	// under the pointer and the one the left button holds, which its
 	// styled parts' :hover and :active read: the viewport's on the root.
-	BarHover, BarPressed style.BarPart
+	BarHover, BarPressed computed.BarPart
 	// BarsShown are its styled bars as last shown, BarsStale the parts
 	// a change of BarHover or BarPressed has to restyle, BarsInactive
 	// whether the window was inactive then and BarsOwn its
 	// ::-webkit-scrollbar in no part's state: Chrome restyles the other
 	// parts only once the element's own style changes, that style of its
 	// bars with it, or the window's focus.
-	BarsShown    *style.StyledBars
-	BarsStale    style.BarStale
+	BarsShown    *computed.StyledBars
+	BarsStale    computed.BarStale
 	BarsInactive bool
-	BarsOwn      *style.Computed
+	BarsOwn      *computed.Computed
 	// Shadow is the text an input, textarea or select shows: its value,
 	// the selected option's label, or its placeholder when Placeholder is
 	// set. The Document keeps it; layout lays it out as the element's only
@@ -105,7 +105,7 @@ type Pipeline struct {
 	// node inside it, the element's style on that line, inheriting from
 	// the first line's. A block whose first line is its parent's takes it
 	// too. nil elsewhere; css keeps it.
-	FirstLine *style.Computed
+	FirstLine *computed.Computed
 	// LineBack is, on a block whose first line has a background, the node
 	// of the box that paints it behind the line (NewGenerated).
 	LineBack *Node
@@ -132,7 +132,7 @@ type Pipeline struct {
 	// MarkerNode stands for that ::marker while a rule styles it, as a
 	// generated node does, its transitions kept by it and its Shown what
 	// paint draws.
-	Marker        *style.Computed
+	Marker        *computed.Computed
 	MarkerText    string
 	HasMarkerText bool
 	MarkerNode    *Node

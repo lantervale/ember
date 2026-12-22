@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A math function's specified value is serialized as CSS Values 4
@@ -473,24 +473,24 @@ func workedOut(n *calcNode) (*calcNode, bool) {
 	case fnRound:
 		op, ok := roundings[n.strategy]
 		if !ok {
-			op = style.CalcRoundNearest
+			op = computed.CalcRoundNearest
 		}
 
 		return &calcNode{num: op.Apply(args), unit: unit}, true
 	}
 	op := mathOps[n.name]
-	if op == style.CalcSign {
+	if op == computed.CalcSign {
 		return &calcNode{num: op.Apply(args)}, true
 	}
-	if op == style.CalcPow || op == style.CalcSqrt || op == style.CalcExp || op == style.CalcLog {
+	if op == computed.CalcPow || op == computed.CalcSqrt || op == computed.CalcExp || op == computed.CalcLog {
 		if unit != "" {
 			return nil, false
 		}
 
 		return &calcNode{num: op.Apply(args)}, true
 	}
-	if op == style.CalcMin || op == style.CalcMax || op == style.CalcHypot || op == style.CalcAbs ||
-		op == style.CalcMod || op == style.CalcRem {
+	if op == computed.CalcMin || op == computed.CalcMax || op == computed.CalcHypot || op == computed.CalcAbs ||
+		op == computed.CalcMod || op == computed.CalcRem {
 		return &calcNode{num: op.Apply(args), unit: unit}, true
 	}
 
@@ -616,18 +616,18 @@ func trigonometry(name, unit string, args []float64) (*calcNode, bool) {
 	op, ok := mathOps[name]
 	switch {
 	case !ok:
-	case op == style.CalcSin || op == style.CalcCos || op == style.CalcTan:
+	case op == computed.CalcSin || op == computed.CalcCos || op == computed.CalcTan:
 		if unit == unitDeg {
 			return &calcNode{num: op.Apply([]float64{args[0] * math.Pi / 180})}, true
 		}
 		if unit == "" {
 			return &calcNode{num: op.Apply(args)}, true
 		}
-	case op == style.CalcAsin || op == style.CalcAcos || op == style.CalcAtan:
+	case op == computed.CalcAsin || op == computed.CalcAcos || op == computed.CalcAtan:
 		if unit == "" {
 			return &calcNode{num: op.Apply(args) * 180 / math.Pi, unit: unitDeg}, true
 		}
-	case op == style.CalcAtan2:
+	case op == computed.CalcAtan2:
 		return &calcNode{num: math.Atan2(args[0], args[1]) * 180 / math.Pi, unit: unitDeg}, true
 	}
 
@@ -638,5 +638,5 @@ func trigonometry(name, unit string, args []float64) (*calcNode, bool) {
 func minOrMax(n *calcNode) bool {
 	op, ok := mathOps[n.name]
 
-	return ok && (op == style.CalcMin || op == style.CalcMax)
+	return ok && (op == computed.CalcMin || op == computed.CalcMax)
 }

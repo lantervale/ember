@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // column-wrap, written from the style it shows while an animation flips
 // it.
@@ -9,12 +9,12 @@ var _ = writes("column-wrap", columnWrapText, whileMoving)
 
 //nolint:gochecknoglobals // lookup tables
 var (
-	columnWraps = map[string]style.ColumnWrap{
-		kwAuto: style.ColumnWrapAuto, kwNowrap: style.ColumnWrapNowrap, kwWrap: style.ColumnWrapWrap,
+	columnWraps = map[string]computed.ColumnWrap{
+		kwAuto: computed.ColumnWrapAuto, kwNowrap: computed.ColumnWrapNowrap, kwWrap: computed.ColumnWrapWrap,
 	}
-	columnWrapNames = map[style.ColumnWrap]string{
-		style.ColumnWrapAuto: kwAuto, style.ColumnWrapNowrap: kwNowrap, style.ColumnWrapWrap: kwWrap,
+	columnWrapNames = map[computed.ColumnWrap]string{
+		computed.ColumnWrapAuto: kwAuto, computed.ColumnWrapNowrap: kwNowrap, computed.ColumnWrapWrap: kwWrap,
 	}
 )
 
-func columnWrapText(s *style.Computed) string { return columnWrapNames[s.ColumnWrap] }
+func columnWrapText(s *computed.Computed) string { return columnWrapNames[s.ColumnWrap] }

@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // LandImages waits for the pictures d is fetching, then lays it out at
@@ -155,7 +155,7 @@ func Framed(d *Document) bool { return d.framed != nil }
 func Bidi(n *Node) (string, string) {
 	st := dom.Data(n).Style
 	dir := "ltr"
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		dir = "rtl"
 	}
 	return dir, [...]string{"normal", "embed", "isolate", "bidi-override", "isolate-override", "plaintext"}[st.Bidi]

@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestRefreshFollowsANewScrollOffset(t *testing.T) {
@@ -39,19 +39,19 @@ func TestRefreshFollowsANewScrollOffset(t *testing.T) {
 }
 
 func TestBoxesPlacedFromAboveAScrollerStayPutAsItScrolls(t *testing.T) {
-	placed := func(p style.Position) func(*style.Computed) {
-		return func(st *style.Computed) {
+	placed := func(p computed.Position) func(*computed.Computed) {
+		return func(st *computed.Computed) {
 			st.Position = p
-			st.Inset.Top, st.Inset.Left = style.Px(5), style.Px(5)
-			st.Size.Width = style.Px(10)
+			st.Inset.Top, st.Inset.Left = computed.Px(5), computed.Px(5)
+			st.Size.Width = computed.Px(10)
 		}
 	}
-	fixed, abs := blockOf(10, placed(style.FixedPosition)), blockOf(10, placed(style.Absolute))
-	inner := blockOf(10, placed(style.Absolute))
-	sc := scrollBox(0, blockOf(20, nil), fixed, abs, blockOf(10, func(st *style.Computed) {
-		st.Position = style.Relative
+	fixed, abs := blockOf(10, placed(computed.FixedPosition)), blockOf(10, placed(computed.Absolute))
+	inner := blockOf(10, placed(computed.Absolute))
+	sc := scrollBox(0, blockOf(20, nil), fixed, abs, blockOf(10, func(st *computed.Computed) {
+		st.Position = computed.Relative
 	}, inner), blockOf(500, nil))
-	root := el(dom.Div, func(st *style.Computed) { st.Display, st.Position = style.Block, style.Relative }, sc)
+	root := el(dom.Div, func(st *computed.Computed) { st.Display, st.Position = computed.Block, computed.Relative }, sc)
 	tr := lay(root, 400)
 	at := func(n *dom.Node) float32 { return tr.Of[n].Rect().Y }
 	assert.Equal(t, [3]float32{5, 5, 25}, [3]float32{at(fixed), at(abs), at(inner)})

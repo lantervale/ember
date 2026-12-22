@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestContainTakesNoneAKeywordOrEachContainmentOnce(t *testing.T) {
@@ -40,15 +40,15 @@ func TestContainIsSpecifiedInItsCanonicalOrder(t *testing.T) {
 func TestContainComputesToItsShortestKeywords(t *testing.T) {
 	for _, c := range []struct {
 		src, want string
-		set       style.Containment
+		set       computed.Containment
 	}{
 		{"none", "none", 0},
-		{"strict", "strict", style.ContainSize | style.ContainLayout | style.ContainStyle | style.ContainPaint},
-		{"content", "content", style.ContainLayout | style.ContainStyle | style.ContainPaint},
-		{"style layout paint", "content", style.ContainLayout | style.ContainStyle | style.ContainPaint},
-		{"size layout paint", "size layout paint", style.ContainSize | style.ContainLayout | style.ContainPaint},
+		{"strict", "strict", computed.ContainSize | computed.ContainLayout | computed.ContainStyle | computed.ContainPaint},
+		{"content", "content", computed.ContainLayout | computed.ContainStyle | computed.ContainPaint},
+		{"style layout paint", "content", computed.ContainLayout | computed.ContainStyle | computed.ContainPaint},
+		{"size layout paint", "size layout paint", computed.ContainSize | computed.ContainLayout | computed.ContainPaint},
 		{"inline-size layout style paint", "inline-size layout style paint",
-			style.ContainInlineSize | style.ContainLayout | style.ContainStyle | style.ContainPaint},
+			computed.ContainInlineSize | computed.ContainLayout | computed.ContainStyle | computed.ContainPaint},
 	} {
 		tr, _, d, _ := animationPage(t, "div { contain: "+c.src+" }")
 

@@ -9,7 +9,7 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -17,24 +17,24 @@ import (
 
 // withLayers is a box of w×h at (10, 10) with a red background under these
 // layers, its pictures arrow.
-func withLayers(w, h float32, ls ...style.BackgroundLayer) *box.Box {
-	return el(10, 10, w, h, func(s *style.Computed) {
+func withLayers(w, h float32, ls ...computed.BackgroundLayer) *box.Box {
+	return el(10, 10, w, h, func(s *computed.Computed) {
 		s.Background = red
 		stacked(s, ls...)
 	})
 }
 
-func arrowLayer(edit func(l *style.BackgroundLayer)) style.BackgroundLayer {
-	l := style.BackgroundLayer{Image: style.Image{Source: "arrow"}, Repeat: style.NoRepeat, Position: style.TopLeft}
+func arrowLayer(edit func(l *computed.BackgroundLayer)) computed.BackgroundLayer {
+	l := computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat, Position: computed.TopLeft}
 	if edit != nil {
 		edit(&l)
 	}
 	return l
 }
 
-func gradientLayer() style.BackgroundLayer {
-	return style.BackgroundLayer{Image: style.Image{Gradient: &style.Gradient{Angle: 90, Stops: stops(red, blue)}},
-		Position: style.TopLeft}
+func gradientLayer() computed.BackgroundLayer {
+	return computed.BackgroundLayer{Image: computed.Image{Gradient: &computed.Gradient{Angle: 90, Stops: stops(red, blue)}},
+		Position: computed.TopLeft}
 }
 
 func TestTheFirstLayerIsPaintedLastOverTheColour(t *testing.T) {
@@ -48,10 +48,10 @@ func TestTheFirstLayerIsPaintedLastOverTheColour(t *testing.T) {
 
 func TestEachLayerIsPlacedAndTiledByItsOwnLonghands(t *testing.T) {
 	r := pictures(withLayers(120, 24,
-		arrowLayer(func(l *style.BackgroundLayer) {
-			l.Position = style.BackgroundPosition{X: style.Percent(100), Y: style.Percent(100)}
+		arrowLayer(func(l *computed.BackgroundLayer) {
+			l.Position = computed.BackgroundPosition{X: computed.Percent(100), Y: computed.Percent(100)}
 		}),
-		arrowLayer(func(l *style.BackgroundLayer) { l.Repeat = repeatX }),
+		arrowLayer(func(l *computed.BackgroundLayer) { l.Repeat = repeatX }),
 	))
 	imgs := r.of("image")
 	require.Len(t, imgs, 13, "twelve across for the last layer, then one at the bottom right")
@@ -62,8 +62,8 @@ func TestEachLayerIsPlacedAndTiledByItsOwnLonghands(t *testing.T) {
 
 func TestTheColourShowsInTheLastLayersClipBox(t *testing.T) {
 	b := withLayers(120, 40,
-		arrowLayer(func(l *style.BackgroundLayer) { l.Clip = style.UnderContent }),
-		arrowLayer(func(l *style.BackgroundLayer) { l.Clip = style.UnderPadding }),
+		arrowLayer(func(l *computed.BackgroundLayer) { l.Clip = computed.UnderContent }),
+		arrowLayer(func(l *computed.BackgroundLayer) { l.Clip = computed.UnderPadding }),
 	)
 	b.Border = box.Edges{Top: 2, Right: 2, Bottom: 2, Left: 2}
 	b.Padding = box.Edges{Top: 3, Right: 3, Bottom: 3, Left: 3}
@@ -76,15 +76,15 @@ func TestTheColourShowsInTheLastLayersClipBox(t *testing.T) {
 }
 
 func TestALayerOfNoneDrawsNothing(t *testing.T) {
-	r := pictures(withLayers(120, 24, style.BackgroundLayer{}, arrowLayer(nil)))
+	r := pictures(withLayers(120, 24, computed.BackgroundLayer{}, arrowLayer(nil)))
 	assert.Len(t, r.of("image"), 1)
 	assert.Len(t, r.of("rect"), 1)
 }
 
 func TestSpaceSharesTheRoomLeftBetweenWholeTiles(t *testing.T) {
-	spaced := arrowLayer(func(l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{X: style.TileSpace, Y: style.TileNoRepeat}
-		l.Position = style.BackgroundPosition{X: style.Percent(100), Y: style.Percent(0)}
+	spaced := arrowLayer(func(l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{X: computed.TileSpace, Y: computed.TileNoRepeat}
+		l.Position = computed.BackgroundPosition{X: computed.Percent(100), Y: computed.Percent(0)}
 	})
 	imgs := pictures(withLayers(45, 24, spaced)).of("image")
 	require.Len(t, imgs, 4, "four of 10 fit in 45")
@@ -100,8 +100,8 @@ func TestSpaceSharesTheRoomLeftBetweenWholeTiles(t *testing.T) {
 }
 
 func TestSpaceBothWaysFillsThePaddingBox(t *testing.T) {
-	imgs := pictures(withLayers(45, 20, arrowLayer(func(l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{X: style.TileSpace, Y: style.TileSpace}
+	imgs := pictures(withLayers(45, 20, arrowLayer(func(l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{X: computed.TileSpace, Y: computed.TileSpace}
 	}))).of("image")
 	require.Len(t, imgs, 4*3)
 	last := imgs[len(imgs)-1].Rect
@@ -110,8 +110,8 @@ func TestSpaceBothWaysFillsThePaddingBox(t *testing.T) {
 }
 
 func TestRoundScalesTheTileToAWholeNumberOfCopies(t *testing.T) {
-	imgs := pictures(withLayers(45, 24, arrowLayer(func(l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{X: style.TileRound, Y: style.TileNoRepeat}
+	imgs := pictures(withLayers(45, 24, arrowLayer(func(l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{X: computed.TileRound, Y: computed.TileNoRepeat}
 	}))).of("image")
 	require.Len(t, imgs, 5, "4.5 copies round to 5")
 	for i, o := range imgs {
@@ -120,16 +120,16 @@ func TestRoundScalesTheTileToAWholeNumberOfCopies(t *testing.T) {
 		assert.InDelta(t, 5.4, o.Rect.H, 1e-4, "an auto height keeps the picture's proportions")
 	}
 
-	both := pictures(withLayers(45, 20, arrowLayer(func(l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{X: style.TileRound, Y: style.TileRound}
+	both := pictures(withLayers(45, 20, arrowLayer(func(l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{X: computed.TileRound, Y: computed.TileRound}
 	}))).of("image")
 	require.Len(t, both, 5*3)
 	assert.InDelta(t, 9, both[0].Rect.W, 1e-4)
 	assert.InDelta(t, 20.0/3, both[0].Rect.H, 1e-4, "each side rounded on its own")
 
-	sized := pictures(withLayers(45, 24, arrowLayer(func(l *style.BackgroundLayer) {
-		l.Repeat = style.BackgroundRepeat{X: style.TileRound, Y: style.TileNoRepeat}
-		l.Size = style.BackgroundSize{Width: style.Px(10), Height: style.Px(8)}
+	sized := pictures(withLayers(45, 24, arrowLayer(func(l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{X: computed.TileRound, Y: computed.TileNoRepeat}
+		l.Size = computed.BackgroundSize{Width: computed.Px(10), Height: computed.Px(8)}
 	}))).of("image")
 	assert.InDelta(t, 8, sized[0].Rect.H, 1e-4, "a given height is kept")
 }
@@ -143,9 +143,9 @@ func TestLayersUnderOneClipShareABatch(t *testing.T) {
 	c := twod.CanvasFor(w, win)
 	require.NotNil(t, c)
 	other := twod.NewTexture(image.NewRGBA(image.Rect(0, 0, 4, 4)))
-	b := withLayers(120, 24, arrowLayer(nil), gradientLayer(), arrowLayer(func(l *style.BackgroundLayer) {
+	b := withLayers(120, 24, arrowLayer(nil), gradientLayer(), arrowLayer(func(l *computed.BackgroundLayer) {
 		l.Image.Source = "other"
-		l.Repeat = style.BackgroundRepeat{}
+		l.Repeat = computed.BackgroundRepeat{}
 	}))
 	Paint(c, tree(el(0, 0, 320, 200, nil, b)), Images(func(name string) *twod.Texture {
 		if name == "other" {

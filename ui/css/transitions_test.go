@@ -7,11 +7,11 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func shown(n *dom.Node) *style.Computed { return dom.Data(n).Shown }
+func shown(n *dom.Node) *computed.Computed { return dom.Data(n).Shown }
 
 func nearf(a, b float32) bool { return math.Abs(float64(a-b)) < 0.002 }
 
@@ -127,7 +127,7 @@ button { transition: transform 1s linear }
 	b.AddClass("b")
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
-	if ops = shown(b).Transform; len(ops) != 2 || ops[0].Kind != style.Translate {
+	if ops = shown(b).Transform; len(ops) != 2 || ops[0].Kind != computed.Translate {
 		t.Errorf("a list with %% can't be a matrix: switches at the end: %+v", ops)
 	}
 	tr.Step(1)
@@ -135,7 +135,7 @@ button { transition: transform 1s linear }
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 	ops = shown(b).Transform
-	if len(ops) != 1 || ops[0].Kind != style.Matrix {
+	if len(ops) != 1 || ops[0].Kind != computed.Matrix {
 		t.Fatalf("mismatched lists interpolate as a matrix: %+v", ops)
 	}
 	d := decompose(ops[0].A)
@@ -145,17 +145,17 @@ button { transition: transform 1s linear }
 }
 
 func TestTransformListsShareTheirCommonStart(t *testing.T) {
-	rotate := func(deg float32) style.TransformOp {
-		return style.TransformOp{Kind: style.Rotate, A: [6]float32{deg * math.Pi / 180}}
+	rotate := func(deg float32) computed.TransformOp {
+		return computed.TransformOp{Kind: computed.Rotate, A: [6]float32{deg * math.Pi / 180}}
 	}
-	move := style.TransformOp{Kind: style.Translate, X: style.Px(10), Y: style.Px(0)}
-	ops := lerpTransform([]style.TransformOp{rotate(10)}, []style.TransformOp{rotate(30), move}, 0.5)
-	if len(ops) != 2 || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != style.Translate || !nearf(ops[1].X.Px, 5) {
+	move := computed.TransformOp{Kind: computed.Translate, X: computed.Px(10), Y: computed.Px(0)}
+	ops := lerpTransform([]computed.TransformOp{rotate(10)}, []computed.TransformOp{rotate(30), move}, 0.5)
+	if len(ops) != 2 || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != computed.Translate || !nearf(ops[1].X.Px, 5) {
 		t.Errorf("the shorter list takes the longer's identities: %+v", ops)
 	}
-	skew := style.TransformOp{Kind: style.Skew, A: [6]float32{0.2}}
-	ops = lerpTransform([]style.TransformOp{rotate(10), move}, []style.TransformOp{rotate(30), skew}, 0.5)
-	if len(ops) != 2 || ops[0].Kind != style.Rotate || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != style.Matrix {
+	skew := computed.TransformOp{Kind: computed.Skew, A: [6]float32{0.2}}
+	ops = lerpTransform([]computed.TransformOp{rotate(10), move}, []computed.TransformOp{rotate(30), skew}, 0.5)
+	if len(ops) != 2 || ops[0].Kind != computed.Rotate || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != computed.Matrix {
 		t.Errorf("functions alike interpolate, the rest as a matrix: %+v", ops)
 	}
 }
@@ -285,9 +285,9 @@ func TestCurrentColorFollowsTheTransition(t *testing.T) {
 	srgbNear(t, "border top", s.BorderColor.Top, [4]float32{0.5, 0.5, 0.5, 1})
 	srgbNear(t, "outline", s.OutlineColor, [4]float32{0.5, 0.5, 0.5, 1})
 	srgbNear(t, "border left keeps its own colour", s.BorderColor.Left, [4]float32{1, 0, 0, 1})
-	marks := style.BorderTopCurrent | style.BorderRightCurrent | style.BorderBottomCurrent | style.OutlineCurrent |
-		style.DecorationCurrent | style.ColumnRuleCurrent | style.StrokeCurrent | style.RowRuleCurrent |
-		style.EmphasisCurrent
+	marks := computed.BorderTopCurrent | computed.BorderRightCurrent | computed.BorderBottomCurrent | computed.OutlineCurrent |
+		computed.DecorationCurrent | computed.ColumnRuleCurrent | computed.StrokeCurrent | computed.RowRuleCurrent |
+		computed.EmphasisCurrent
 	if styleOf(b).CurrentColor != marks {
 		t.Errorf("marks: %b", styleOf(b).CurrentColor)
 	}

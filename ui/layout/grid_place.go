@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 const (
 	minOZLine = -maxGridTracks
@@ -30,7 +30,7 @@ func (l lineSpan) span() int { return max(l.end-l.start, 0) }
 
 func clampOZ(l int) int { return min(max(l, minOZLine), maxOZLine) }
 
-func toOriginZero(g style.GridLine, explicit int) ozPlacement {
+func toOriginZero(g computed.GridLine, explicit int) ozPlacement {
 	switch {
 	case g.Line > 0:
 		return ozPlacement{placeLine, clampOZ(g.Line - 1)}
@@ -357,14 +357,16 @@ func (m *cellOccupancy) advanceCursor(primary axis, secondaryStart, primaryEnd i
 	}
 }
 
-func flowPrimary(f style.GridFlow) axis {
-	if f == style.FlowColumn || f == style.FlowColumnDense {
+func flowPrimary(f computed.GridFlow) axis {
+	if f == computed.FlowColumn || f == computed.FlowColumnDense {
 		return vertical
 	}
 	return horizontal
 }
 
-func flowDense(f style.GridFlow) bool { return f == style.FlowRowDense || f == style.FlowColumnDense }
+func flowDense(f computed.GridFlow) bool {
+	return f == computed.FlowRowDense || f == computed.FlowColumnDense
+}
 
 func indefiniteSpan(position, s int) lineSpan { return lineSpan{position, position + s} }
 
@@ -375,7 +377,7 @@ func indefiniteSpan(position, s int) lineSpan { return lineSpan{position, positi
 // last, while the walk goes on from where it was written; an item placed by the walk alone
 // takes the cell it walked to, past the tracks too, and is taken into them after, as Chrome
 // places them.
-func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacement, flow style.GridFlow,
+func placeGridItems(m *cellOccupancy, items []*gridItem, placements []itemPlacement, flow computed.GridFlow,
 	within [2]int) {
 	primary := flowPrimary(flow)
 	secondary := primary.other()
@@ -468,7 +470,7 @@ func clampSpan(s lineSpan) lineSpan {
 	return lineSpan{start, end}
 }
 
-func placeIndefinite(m *cellOccupancy, p itemPlacement, flow style.GridFlow, pos [2]int,
+func placeIndefinite(m *cellOccupancy, p itemPlacement, flow computed.GridFlow, pos [2]int,
 	within [2]int) (lineSpan, lineSpan) {
 	primary := flowPrimary(flow)
 	secondary := primary.other()

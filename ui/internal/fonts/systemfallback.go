@@ -8,7 +8,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // systemFallback is a Set's drawing of the characters no face of a font
@@ -129,7 +129,7 @@ func (s *Set) SystemFallback() bool { return s.fallback.on }
 type FallbackContext = fallbackContext
 
 // FallbackContext is f's.
-func (s *Set) FallbackContext(f style.Font) FallbackContext {
+func (s *Set) FallbackContext(f computed.Font) FallbackContext {
 	if !s.fallback.on || s.installed == nil {
 		return FallbackContext{}
 	}
@@ -150,7 +150,7 @@ type FallbackFace struct {
 // SystemFaces are the installed faces drawing what f lacks, in the
 // order they were first chosen, each with the characters it draws in
 // f's context so far: what layout measured them in.
-func (s *Set) SystemFaces(f style.Font) []FallbackFace {
+func (s *Set) SystemFaces(f computed.Font) []FallbackFace {
 	if !s.fallback.on || s.installed == nil {
 		return nil
 	}
@@ -182,10 +182,10 @@ func rangesOf(runes []rune) []Range {
 // contextOf is f's fallback context: its class is the generic family of
 // its list that comes before any family the set or the machine has,
 // sans-serif when none does.
-func (s *Set) contextOf(f style.Font) fallbackContext {
+func (s *Set) contextOf(f computed.Font) fallbackContext {
 	cx := fallbackContext{locale: localeOf(f.Lang), bold: f.Weight >= 600, italic: f.Italic}
 	for _, entry := range f.Family {
-		name, quoted := style.FamilyName(entry)
+		name, quoted := computed.FamilyName(entry)
 		generic := strings.ToLower(name)
 		if quoted {
 			generic = ""
@@ -200,7 +200,7 @@ func (s *Set) contextOf(f style.Font) fallbackContext {
 		case genericSans, "system-ui":
 			return cx
 		}
-		if !style.NamesFamily(entry) {
+		if !computed.NamesFamily(entry) {
 			continue
 		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
@@ -220,7 +220,7 @@ func fallsBack(r rune) bool {
 // systemGlyph is the installed face drawing r in f where no face of f
 // has it, and its glyph there: nil when the set has no such fallback,
 // the machine has no face for r, or the face is still being looked for.
-func (s *Set) systemGlyph(f style.Font, r rune) (*Face, sfnt.GlyphIndex) {
+func (s *Set) systemGlyph(f computed.Font, r rune) (*Face, sfnt.GlyphIndex) {
 	if !s.fallback.on || s.installed == nil || !fallsBack(r) {
 		return nil, 0
 	}

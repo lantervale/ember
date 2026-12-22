@@ -3,8 +3,8 @@ package css //nolint:testpackage // uses the unexported test helpers (sheet, pag
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestRevertRollsAnAuthorsDeclarationBackToTheUserAgents(t *testing.T) {
@@ -15,10 +15,10 @@ p, div { display: inline; margin-top: 3px; }
 #div { display: revert; margin-top: revert; }
 #short { margin: revert; }
 `)})
-	if s := styleOf(p); s.Display != style.Block || s.Margin.Top.Px != 16 {
+	if s := styleOf(p); s.Display != computed.Block || s.Margin.Top.Px != 16 {
 		t.Errorf("a p reverts to the user agent's block and margin: %v %+v", s.Display, s.Margin.Top)
 	}
-	if s := styleOf(div); s.Display != style.Block || s.Margin.Top.Px != 0 {
+	if s := styleOf(div); s.Display != computed.Block || s.Margin.Top.Px != 0 {
 		t.Errorf("a div reverts to the user agent's block and no margin: %v %+v", s.Display, s.Margin.Top)
 	}
 	if s := styleOf(short); s.Margin.Top.Px != 16 {

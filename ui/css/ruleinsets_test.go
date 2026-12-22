@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestARuleInsetShorthandSetsCapsThenJunctions(t *testing.T) {
@@ -57,10 +57,10 @@ func TestARuleInsetComputesToALengthOrOverlapJoin(t *testing.T) {
 	root := page(d)
 	Compute(root, []*Sheet{sheet(t, `#d { font-size: 10px; column-rule-inset: 2em 30% / overlap-join; }`)})
 	s := styleOf(d)
-	assert.Equal(t, style.Px(20), s.ColumnRuleInsets.CapStart.Length)
+	assert.Equal(t, computed.Px(20), s.ColumnRuleInsets.CapStart.Length)
 	assert.Equal(t, "30%", ruleInsetText(s.ColumnRuleInsets.CapEnd))
 	assert.True(t, s.ColumnRuleInsets.JunctionEnd.OverlapJoin)
-	noInset := style.RuleInset{Length: style.Px(0)}
-	initial := style.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
+	noInset := computed.RuleInset{Length: computed.Px(0)}
+	initial := computed.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	assert.Equal(t, initial, s.RowRuleInsets, "the row rules keep their initial 0px")
 }

@@ -4,16 +4,16 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const propClipMargin = "overflow-clip-margin"
 
 //nolint:gochecknoglobals // overflow-clip-margin's boxes
-var clipBoxes = map[string]style.ClipBox{
-	kwPaddingBox: style.ClipFromPadding,
-	kwContentBox: style.ClipFromContent,
-	kwBorderBox:  style.ClipFromBorder,
+var clipBoxes = map[string]computed.ClipBox{
+	kwPaddingBox: computed.ClipFromPadding,
+	kwContentBox: computed.ClipFromContent,
+	kwBorderBox:  computed.ClipFromBorder,
 }
 
 // clipMarginParts are the box and the length of an overflow-clip-margin:
@@ -84,9 +84,9 @@ func specifiedClipMargin(v []Component) string {
 }
 
 func clipMarginProp() prop {
-	get := func(c *style.Computed) *style.ClipMargin { return &c.ClipMargin }
-	set := func(x *ctx, v []Component) style.ClipMargin {
-		var margin style.ClipMargin
+	get := func(c *computed.Computed) *computed.ClipMargin { return &c.ClipMargin }
+	set := func(x *ctx, v []Component) computed.ClipMargin {
+		var margin computed.ClipMargin
 		box, length, _ := clipMarginParts(v)
 		if box != nil {
 			margin.Box = clipBoxes[strings.ToLower(box.Text)]
@@ -96,11 +96,11 @@ func clipMarginProp() prop {
 		}
 		return margin
 	}
-	return field(get, set, flips[style.ClipMargin]())
+	return field(get, set, flips[computed.ClipMargin]())
 }
 
 // clipMarginText is overflow-clip-margin as getComputedStyle writes it.
-func clipMarginText(s *style.Computed) string {
+func clipMarginText(s *computed.Computed) string {
 	margin := s.ClipMargin
 	boxWord := ""
 	for word, box := range clipBoxes {

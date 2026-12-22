@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // tree builds elements from lines of tag.class.class#id, each nested in
@@ -49,7 +49,7 @@ func tree(d *ui.Document, src string) {
 // colours are the properties the nesting suites compare.
 //
 //nolint:gochecknoglobals // the properties compared, a test table
-var colours = map[string]func(*style.Computed) string{
+var colours = map[string]func(*computed.Computed) string{
 	"color": compared["color"], "background-color": compared["background-color"],
 }
 
@@ -293,5 +293,5 @@ document.getElementById("c").classList.add("on");`
 		}
 		d.Layout(geom.V2(800, 600))
 	}
-	matchChromeShown(t, d, colours, 0, script, then, func(n *dom.Node) *style.Computed { return dom.Data(n).Style })
+	matchChromeShown(t, d, colours, 0, script, then, func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }

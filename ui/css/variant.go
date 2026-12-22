@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // variantGroups are, for each font-variant longhand kept as written, its
@@ -27,9 +27,9 @@ var variantGroups = map[string][][]string{
 // capsWords are font-variant-caps' keywords.
 //
 //nolint:gochecknoglobals // a grammar table
-var capsWords = map[string]style.FontCaps{kwNormal: style.NormalCaps, kwSmallCaps: style.SmallCaps,
-	"all-small-caps": style.AllSmallCaps, "petite-caps": style.PetiteCaps, "all-petite-caps": style.AllPetiteCaps,
-	"unicase": style.Unicase, "titling-caps": style.TitlingCaps}
+var capsWords = map[string]computed.FontCaps{kwNormal: computed.NormalCaps, kwSmallCaps: computed.SmallCaps,
+	"all-small-caps": computed.AllSmallCaps, "petite-caps": computed.PetiteCaps, "all-petite-caps": computed.AllPetiteCaps,
+	"unicase": computed.Unicase, "titling-caps": computed.TitlingCaps}
 
 // variantLonghands are font-variant's longhands, in the order they
 // serialise.
@@ -118,7 +118,7 @@ func expandVariant(v []Component, out map[string][]Component) error {
 		into := ""
 		switch {
 		case c.Kind != Ident:
-		case capsWords[strings.ToLower(c.Text)] != style.NormalCaps:
+		case capsWords[strings.ToLower(c.Text)] != computed.NormalCaps:
 			if out[propCaps] != nil {
 				return fmt.Errorf("font-variant: %q is a second capitals keyword", c.String())
 			}

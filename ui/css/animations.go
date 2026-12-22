@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ease"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // AnimationEventKind is what an AnimationEvent reports, as the DOM's
@@ -46,7 +46,7 @@ type nodeAnims struct {
 }
 
 type animation struct {
-	style.Animation
+	computed.Animation
 	elapsed float32
 	frames  *Keyframes
 	tracks  []track
@@ -86,7 +86,7 @@ type track struct {
 type key struct {
 	at     float32
 	easing ease.Func
-	s      *style.Computed
+	s      *computed.Computed
 	op     end
 }
 
@@ -95,33 +95,33 @@ type key struct {
 // keyframe, which is that value itself.
 type end uint8
 
-const implicit = end(style.ComposeAccumulate) + 1
+const implicit = end(computed.ComposeAccumulate) + 1
 
 // composite is how the two keyframes of an interval combine.
 type composite [2]end
 
 // replaces reports whether c is the keyframes' values alone.
 func (c composite) replaces() bool {
-	return c[0] == end(style.ComposeReplace) && c[1] == end(style.ComposeReplace)
+	return c[0] == end(computed.ComposeReplace) && c[1] == end(computed.ComposeReplace)
 }
 
 // composed writes into dst the longhand's value at t between a's and
 // b's, each combined with dst's own as c says.
-func (p *prop) composed(dst, a, b *style.Computed, t float32, c composite) {
+func (p *prop) composed(dst, a, b *computed.Computed, t float32, c composite) {
 	if c.replaces() {
 		p.blend(dst, a, b, t)
 		return
 	}
 	under := dst.Clone()
-	ends := [2]*style.Computed{a, b}
-	var sums [2]*style.Computed
+	ends := [2]*computed.Computed{a, b}
+	var sums [2]*computed.Computed
 	for i, op := range c {
 		switch {
 		case op == implicit:
 			ends[i] = under
-		case op != end(style.ComposeReplace) && p.anim.add != nil:
+		case op != end(computed.ComposeReplace) && p.anim.add != nil:
 			sums[i] = ends[i].Clone()
-			if p.anim.add(sums[i], under, ends[i], op == end(style.ComposeAccumulate)) {
+			if p.anim.add(sums[i], under, ends[i], op == end(computed.ComposeAccumulate)) {
 				ends[i] = sums[i]
 			}
 		}
@@ -133,14 +133,14 @@ func (p *prop) composed(dst, a, b *style.Computed, t float32, c composite) {
 // of two keyframes.
 type paintValue struct {
 	index    int
-	from, to *style.Computed
+	from, to *computed.Computed
 	e        float32
 	comp     composite
 }
 
 // on writes p's value into dst: the colours of the ends given as
 // currentColor are current, when set, the animated colour, as in Chrome.
-func (p paintValue) on(dst *style.Computed, current *color.Color) {
+func (p paintValue) on(dst *computed.Computed, current *color.Color) {
 	l := &longhands[p.index].prop
 	from, to := p.from, p.to
 	if f := l.anim.current; current != nil && f != 0 {
@@ -150,7 +150,7 @@ func (p paintValue) on(dst *style.Computed, current *color.Color) {
 }
 
 // following is s with c for its colour f, when that is currentColor.
-func following(s *style.Computed, f style.CurrentColorFields, c color.Color) *style.Computed {
+func following(s *computed.Computed, f computed.CurrentColorFields, c color.Color) *computed.Computed {
 	if s.CurrentColor&f == 0 {
 		return s
 	}
@@ -164,7 +164,7 @@ func following(s *style.Computed, f style.CurrentColorFields, c color.Color) *st
 // to; one that doesn't interpolate flips halfway.
 type override struct {
 	index   int
-	src, to *style.Computed
+	src, to *computed.Computed
 	t       float32
 	comp    composite
 	// custom names the custom property it sets instead, to text, or
@@ -176,7 +176,7 @@ type override struct {
 	tainted bool
 }
 
-func (o override) apply(c *style.Computed) {
+func (o override) apply(c *computed.Computed) {
 	p := &longhands[o.index].prop
 	if o.to == nil {
 		p.inherit(c, o.src)
@@ -206,7 +206,7 @@ func (t *Transitions) overrides(n *dom.Node) []override {
 
 // watch notes that n's style changed: its animation list is matched again
 // at the next animate.
-func (t *Transitions) watch(n *dom.Node, next *style.Computed) {
+func (t *Transitions) watch(n *dom.Node, next *computed.Computed) {
 	a := t.anims[n]
 	if a == nil {
 		if next.Animations == nil {
@@ -271,7 +271,7 @@ func (t *Transitions) animate() bool {
 // of a name with the first running, and works their keyframes out again.
 func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	a.restyled, a.hidden = false, hidden
-	var list []style.Animation
+	var list []computed.Animation
 	if !hidden {
 		list = dom.Data(n).Style.Animations
 	}
@@ -413,12 +413,12 @@ func (an *animation) add(name string, k key) {
 
 // probe is n's style with decls over its cascade, under its !important
 // declarations, as an animation's are; its own style with none.
-func (t *Transitions) probe(n *dom.Node, decls []Declaration) *style.Computed {
+func (t *Transitions) probe(n *dom.Node, decls []Declaration) *computed.Computed {
 	return t.probeIn(n, decls, t.off)
 }
 
 // probeIn is probe with the rules off sets off left out.
-func (t *Transitions) probeIn(n *dom.Node, decls []Declaration, off [][]bool) *style.Computed {
+func (t *Transitions) probeIn(n *dom.Node, decls []Declaration, off [][]bool) *computed.Computed {
 	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, &t.env, &t.env
 	r := restyler{sheets: t.all, m: &t.km, pm: &t.kpm, computed: &t.probed, overlay: t.overlay,
 		viewport: t.viewport, browser: t.browser, env: &t.env, keyframe: decls}
@@ -481,7 +481,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 // customOverride is the value of the custom property name t of the way
 // from its value in a to its value in b: interpolated as its
 // registration's type, flipping halfway otherwise.
-func (t *Transitions) customOverride(name string, a, b *style.Computed, e float32) override {
+func (t *Transitions) customOverride(name string, a, b *computed.Computed, e float32) override {
 	va, okA := a.Vars[name]
 	vb, okB := b.Vars[name]
 	from, fromOK := va, okA
@@ -554,11 +554,11 @@ func (an *animation) progress() (float32, bool) {
 	var overall float64
 	switch an.phaseNow() {
 	case before:
-		if an.Fill != style.FillBackwards && an.Fill != style.FillBoth {
+		if an.Fill != computed.FillBackwards && an.Fill != computed.FillBoth {
 			return 0, false
 		}
 	case after:
-		if an.Fill != style.FillForwards && an.Fill != style.FillBoth {
+		if an.Fill != computed.FillForwards && an.Fill != computed.FillBoth {
 			return 0, false
 		}
 		overall = float64(an.Iterations)
@@ -572,17 +572,17 @@ func (an *animation) progress() (float32, bool) {
 	}
 	odd := math.Mod(iteration, 2) == 1
 	switch an.Direction {
-	case style.AnimateReverse:
+	case computed.AnimateReverse:
 		simple = 1 - simple
-	case style.AnimateAlternate:
+	case computed.AnimateAlternate:
 		if odd {
 			simple = 1 - simple
 		}
-	case style.AnimateAlternateReverse:
+	case computed.AnimateAlternateReverse:
 		if !odd {
 			simple = 1 - simple
 		}
-	case style.AnimateNormal:
+	case computed.AnimateNormal:
 	}
 	directed := float32(simple)
 	if an.effect != nil {
@@ -640,7 +640,7 @@ func restyle(n *dom.Node) {
 // hiddenNode reports whether n or an element above it is display: none.
 func hiddenNode(n *dom.Node) bool {
 	for ; n != nil; n = n.Parent() {
-		if s := dom.Data(n).Style; s != nil && s.Display == style.DisplayNone {
+		if s := dom.Data(n).Style; s != nil && s.Display == computed.DisplayNone {
 			return true
 		}
 	}

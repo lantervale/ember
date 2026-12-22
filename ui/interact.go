@@ -14,8 +14,8 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/paint"
 	"github.com/lantervale/ember/world"
@@ -1300,7 +1300,7 @@ func (d *Document) appRegionPress(c *twod.Canvas, in *input.State) bool {
 // what clicks in it.
 func (d *Document) inDragRegion() bool {
 	for i, n := range d.hovered {
-		if st := dom.Data(n).Style; st == nil || st.AppRegion != style.AppRegionDrag {
+		if st := dom.Data(n).Style; st == nil || st.AppRegion != computed.AppRegionDrag {
 			return i > 0
 		}
 		if d.activates(n) {
@@ -2112,13 +2112,13 @@ func alongBlocks(s *box.Box, way geom.Vec2) geom.Vec2 {
 
 // blocksOf is the writing mode the blocks of the scroller s run in: its
 // own, a viewport's its root's.
-func blocksOf(s *box.Box) style.WritingMode {
+func blocksOf(s *box.Box) computed.WritingMode {
 	st := s.Style
 	if s.Kind == box.Viewport && len(s.Children) > 0 {
 		st = s.Children[0].Style
 	}
 	if st == nil {
-		return style.HorizontalTB
+		return computed.HorizontalTB
 	}
 	return st.Mode
 }
@@ -2303,7 +2303,7 @@ func scrollContainers(b *box.Box) []*box.Box {
 	return out
 }
 
-func scrolls(o style.Overflow) bool { return o == style.Scroll || o == style.OverflowAuto }
+func scrolls(o computed.Overflow) bool { return o == computed.Scroll || o == computed.OverflowAuto }
 
 // scroller is the box whose scroll offset n keeps: n's own, or for the
 // root element of a viewport that scrolls, the viewport's.

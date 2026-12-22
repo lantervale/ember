@@ -6,13 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fonts"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestInterceptsAreWhereDescendersCrossABand(t *testing.T) {
 	s := fonts.Builtin()
-	f := style.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 20, Weight: 400}
 	assert.Empty(t, s.Intercepts(f, "ace", 0, 0, 2, 3, false), "no descender reaches below the baseline")
 	in := s.Intercepts(f, "agp", 0, 0, 2, 3, false)
 	require.Len(t, in, 2, "g and p")

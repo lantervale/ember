@@ -13,8 +13,8 @@ import (
 
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -246,7 +246,7 @@ func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
 	assert.Contains(t, svg, `<circle cx="32" cy="10" r="7" fill="#ff0000"`, "the thumb on the value in the accent")
 
 	r.SetState(dom.Hover|dom.PartHover, true)
-	hovered := style.AccentShade(color.Hex("#ff0000"), style.ShadeHovered, false).Hex()
+	hovered := computed.AccentShade(color.Hex("#ff0000"), computed.ShadeHovered, false).Hex()
 	assert.Contains(t, svgOf(t, written(t, d)), `<circle cx="32" cy="10" r="7" fill="`+hovered+`"`,
 		"hovered: the accent's hovered shade")
 

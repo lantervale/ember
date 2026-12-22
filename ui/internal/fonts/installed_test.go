@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gobold"
@@ -126,7 +126,7 @@ func TestAnInstalledFamilyIsFoundInAnyCaseByWeightAndStyle(t *testing.T) {
 		{"gO", 700, true, gobolditalic.TTF},
 		{"go", 600, false, gobold.TTF},
 	} {
-		f := s.Face(style.Font{Family: []string{c.family}, Weight: float32(c.weight), Italic: c.italic})
+		f := s.Face(computed.Font{Family: []string{c.family}, Weight: float32(c.weight), Italic: c.italic})
 		require.NotNil(t, f)
 		assert.Equal(t, "Go", f.Family)
 		assert.Equal(t, c.italic, f.Italic)
@@ -140,7 +140,7 @@ func TestAFaceOfACollectionMeasuresAsItsFontAlone(t *testing.T) {
 	require.NoError(t, alone.Add("Go Mono", 700, true, gomonobolditalic.TTF))
 	require.NoError(t, alone.Add("Go Mono", 400, false, gomono.TTF))
 	const text = "A face of a collection, AVA."
-	for _, f := range []style.Font{
+	for _, f := range []computed.Font{
 		{Family: []string{"go mono"}, Size: 20, Weight: 700, Italic: true},
 		{Family: []string{"go mono"}, Size: 20, Weight: 400},
 	} {
@@ -157,9 +157,9 @@ func TestAFaceOfACollectionMeasuresAsItsFontAlone(t *testing.T) {
 func TestAFamilyTheMachineLacksFallsToTheNextName(t *testing.T) {
 	s := Builtin()
 	s.SetInstalled(Scan(fontDir(t, nil)))
-	assert.Equal(t, "Go Medium", s.Face(style.Font{Family: []string{"Nope", "go medium", "serif"}, Weight: 400}).Family)
-	assert.Equal(t, "Go", s.Face(style.Font{Family: []string{"Nope", "sans-serif"}, Weight: 400}).Family)
-	assert.Equal(t, goMono, s.Face(style.Font{Family: []string{"Nope", "monospace"}, Weight: 400}).Family)
+	assert.Equal(t, "Go Medium", s.Face(computed.Font{Family: []string{"Nope", "go medium", "serif"}, Weight: 400}).Family)
+	assert.Equal(t, "Go", s.Face(computed.Font{Family: []string{"Nope", "sans-serif"}, Weight: 400}).Family)
+	assert.Equal(t, goMono, s.Face(computed.Font{Family: []string{"Nope", "monospace"}, Weight: 400}).Family)
 	assert.Empty(t, s.Warnings())
 }
 
@@ -167,8 +167,8 @@ func TestTheSetsOwnFamiliesWinOverInstalledOnes(t *testing.T) {
 	s := Builtin()
 	require.NoError(t, s.Add("Go Medium", 400, false, gosmallcaps.TTF))
 	s.SetInstalled(Scan(fontDir(t, nil)))
-	assert.Equal(t, gosmallcaps.TTF, s.Face(style.Font{Family: []string{"Go Medium"}, Weight: 400}).TTF)
-	assert.Equal(t, gosmallcaps.TTF, s.Face(style.Font{Family: []string{"go medium"}, Weight: 400}).TTF,
+	assert.Equal(t, gosmallcaps.TTF, s.Face(computed.Font{Family: []string{"Go Medium"}, Weight: 400}).TTF)
+	assert.Equal(t, gosmallcaps.TTF, s.Face(computed.Font{Family: []string{"go medium"}, Weight: 400}).TTF,
 		"another case names the set's family, not the machine's")
 	assert.Len(t, s.Faces(), len(Builtin().Faces())+1)
 }
@@ -176,7 +176,7 @@ func TestTheSetsOwnFamiliesWinOverInstalledOnes(t *testing.T) {
 func TestNothingIsLookedUpWithoutAnIndex(t *testing.T) {
 	s := Builtin()
 	before := len(s.Faces())
-	assert.Equal(t, "Go", s.Face(style.Font{Family: []string{"Go Medium"}, Weight: 400}).Family)
+	assert.Equal(t, "Go", s.Face(computed.Font{Family: []string{"Go Medium"}, Weight: 400}).Family)
 	s.Await()
 	assert.False(t, s.Land())
 	assert.Len(t, s.Faces(), before)
@@ -185,11 +185,11 @@ func TestNothingIsLookedUpWithoutAnIndex(t *testing.T) {
 func TestAFontFileIsReadWhenItsFaceIsFirstDrawnWith(t *testing.T) {
 	s := installedOnly(fontDir(t, nil))
 	assert.Empty(t, s.Faces())
-	regular := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	regular := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
 	assert.Positive(t, s.Advance(regular, "Hello"))
 	require.Len(t, s.Faces(), 1)
 	assert.Equal(t, goregular.TTF, s.Faces()[0].TTF)
-	s.Face(style.Font{Family: []string{"Go"}, Weight: 700})
+	s.Face(computed.Font{Family: []string{"Go"}, Weight: 700})
 	assert.Len(t, s.Faces(), 2)
 }
 
@@ -197,7 +197,7 @@ func TestAFontThatCannotBeDrawnWithIsAWarningAndItsFamilyFallsThrough(t *testing
 	dir := fontDir(t, map[string][]byte{"Go-Medium.ttf": withoutCmap(t, gomedium.TTF)})
 	s := Builtin()
 	s.SetInstalled(Scan(dir))
-	f := style.Font{Family: []string{"Go Medium", "monospace"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Go Medium", "monospace"}, Size: 16, Weight: 400}
 	assert.Equal(t, goMono, s.Face(f).Family)
 	warns := s.Warnings()
 	require.Len(t, warns, 1)
@@ -223,7 +223,7 @@ func TestOfTwoFontsOfOneWeightTheNormalWidthIsKept(t *testing.T) {
 func TestAnInstalledFaceIsFoundWithoutAllocating(t *testing.T) {
 	s := Builtin()
 	s.SetInstalled(Scan(fontDir(t, nil)))
-	f := style.Font{Family: []string{"Nope", "go medium", "sans-serif"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Nope", "go medium", "sans-serif"}, Size: 16, Weight: 400}
 	s.Face(f)
 	assert.Zero(t, testing.AllocsPerRun(100, func() { s.Face(f) }))
 }
@@ -231,7 +231,7 @@ func TestAnInstalledFaceIsFoundWithoutAllocating(t *testing.T) {
 func TestAScanOffTheFrameLandsOnceItIsDone(t *testing.T) {
 	s := Builtin()
 	s.Scan(ScanDirs(fontDir(t, nil)))
-	f := style.Font{Family: []string{"Go Medium"}, Weight: 400}
+	f := computed.Font{Family: []string{"Go Medium"}, Weight: 400}
 	if !s.Land() {
 		assert.Equal(t, "Go", s.Face(f).Family)
 		s.Await()
@@ -286,8 +286,8 @@ func TestNameTablesPreferTheTypographicFamilyInEnglish(t *testing.T) {
 func TestAnInstalledFaceIsReadOnceAProcessWhateverTheSetsDrawingWithIt(t *testing.T) {
 	dir := fontDir(t, nil)
 	first, second := installedOnly(dir), installedOnly(dir)
-	regular := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
-	mono := style.Font{Family: []string{"Go Mono"}, Size: 16, Weight: 700, Italic: true}
+	regular := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	mono := computed.Font{Family: []string{"Go Mono"}, Size: 16, Weight: 700, Italic: true}
 	for _, s := range []*Set{first, second} {
 		assert.Positive(t, s.Advance(regular, "Hello"))
 		assert.Positive(t, s.Advance(mono, "Hello"))

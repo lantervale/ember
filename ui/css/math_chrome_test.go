@@ -8,7 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestMathFunctionsComputeAsInChrome compares the values math functions
@@ -38,12 +38,12 @@ func TestMathFunctionsComputeAsInChrome(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class(class)))
 	}
 	d.AddSheet(css)
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"width":       func(s *style.Computed) string { return lengthCSS(s.Size.Width) },
-		"opacity":     func(s *style.Computed) string { return num(s.Opacity) },
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"width":       func(s *computed.Computed) string { return lengthCSS(s.Size.Width) },
+		"opacity":     func(s *computed.Computed) string { return num(s.Opacity) },
 		"line-height": compared["line-height"],
-		"transform":   func(s *style.Computed) string { return matrixCSS(s.Transform) },
-		"flex-grow":   func(s *style.Computed) string { return num(s.Grow) },
+		"transform":   func(s *computed.Computed) string { return matrixCSS(s.Transform) },
+		"flex-grow":   func(s *computed.Computed) string { return num(s.Grow) },
 	}, 2)
 }
 
@@ -61,7 +61,7 @@ func TestMathFunctionsInShapesComputeAsInChrome(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class("s" + strconv.Itoa(i))))
 	}
 	d.AddSheet(sheet)
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"clip-path": func(s *style.Computed) string { return css.ClipPathCSS(s.ClipPath) },
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"clip-path": func(s *computed.Computed) string { return css.ClipPathCSS(s.ClipPath) },
 	}, 2)
 }

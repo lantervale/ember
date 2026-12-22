@@ -17,8 +17,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // counterStyles define a style of each system and each descriptor, and
@@ -458,14 +458,14 @@ func TestListTypeAttributesStyleAsChromes(t *testing.T) {
 }
 
 // listStyleType is st's list-style-type as getComputedStyle writes it.
-func listStyleType(st *style.Computed) string {
+func listStyleType(st *computed.Computed) string {
 	switch st.ListStyle {
-	case style.ListCounter:
+	case computed.ListCounter:
 		return st.ListName
-	case style.ListString:
+	case computed.ListString:
 		return strconv.Quote(st.ListName)
-	case style.ListDisc, style.ListNone, style.ListCircle, style.ListSquare, style.ListDisclosureClosed,
-		style.ListDisclosureOpen:
+	case computed.ListDisc, computed.ListNone, computed.ListCircle, computed.ListSquare, computed.ListDisclosureClosed,
+		computed.ListDisclosureOpen:
 	}
 	return []string{"disc", "none", "disclosure-closed", "disclosure-open", "circle", "square"}[st.ListStyle]
 }

@@ -18,10 +18,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fx"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Surface is what paint draws on; *twod.Canvas is one.
@@ -56,7 +56,7 @@ type Option func(p *painter)
 func Timed(timed func(e *dom.Node) func()) Option { return func(p *painter) { p.profile = timed } }
 
 // Faces picks the twod face a font draws with; twod.Regular() without it.
-func Faces(face func(f style.Font) *twod.Face) Option { return func(p *painter) { p.face = face } }
+func Faces(face func(f computed.Font) *twod.Face) Option { return func(p *painter) { p.face = face } }
 
 // Fonts gives the metrics and advances layout used, for what paint lays
 // out itself: an open select's rows. Text sits on layout's baselines.
@@ -244,7 +244,7 @@ type painter struct {
 	// profile is Timed's, nil without it.
 	profile func(e *dom.Node) func()
 	keep    *box.Box
-	face    func(style.Font) *twod.Face
+	face    func(computed.Font) *twod.Face
 	fonts   box.Fonts
 	image   func(string) *twod.Texture
 	// orientation is Orientations', nil without it.
@@ -311,7 +311,7 @@ type painter struct {
 	// scratch holds pieces' parts.
 	scratch []piece
 	// standings are the styles of glyphs standing in vertical lines, by their own.
-	standings map[*style.Computed]*style.Computed
+	standings map[*computed.Computed]*computed.Computed
 	// base is the surface's transform as painting starts: the root's
 	// space, where the viewport culls.
 	base geom.Transform2D
@@ -561,8 +561,8 @@ func (p *painter) canvasBackground(root *box.Box) {
 	}
 	for i := st.BackgroundLayers() - 1; i >= 0; i-- {
 		l := st.BackgroundLayer(i)
-		area, _ := backgroundBox(root, border, root.Border, radii{}, or(l.Origin, style.UnderPadding))
-		if l.Attachment == style.AttachFixed {
+		area, _ := backgroundBox(root, border, root.Border, radii{}, or(l.Origin, computed.UnderPadding))
+		if l.Attachment == computed.AttachFixed {
 			area = p.window
 			p.drewFixed()
 		}
@@ -578,9 +578,9 @@ func (p *painter) canvasBackground(root *box.Box) {
 // one repeating draw, and the window would show other triangles than a
 // paint of the window draws, sampling the tiles a level apart on their
 // seams. Any other picture is drawn once, over the whole viewport.
-func (p *painter) canvasPicture(area geom.Rect, l *style.BackgroundLayer, st *style.Computed) {
+func (p *painter) canvasPicture(area geom.Rect, l *computed.BackgroundLayer, st *computed.Computed) {
 	views := []geom.Rect{p.viewport}
-	if l.Repeat.X != style.TileNoRepeat && l.Repeat.Y != style.TileNoRepeat {
+	if l.Repeat.X != computed.TileNoRepeat && l.Repeat.Y != computed.TileNoRepeat {
 		views = roundWindow(p.viewport, p.window)
 	}
 	for _, view := range views {
@@ -629,7 +629,7 @@ func bodyUnder(b *box.Box, html *dom.Node) *box.Box {
 	return nil
 }
 
-func hasBackground(st *style.Computed) bool { return st.Background.A > 0 || st.HasBackgroundImage() }
+func hasBackground(st *computed.Computed) bool { return st.Background.A > 0 || st.HasBackgroundImage() }
 
 // entry is a box to paint, its border box's top-left in the root's space
 // and the clips of its ancestors within its stacking context.
@@ -777,7 +777,7 @@ func (p *painter) flowBoxes(e entry, l *layers, alpha float32) {
 
 // shaped is e cut by its clip-path, false where the clip-path leaves
 // nothing, and on a scan by its border box where it is masked.
-func (p *painter) shaped(e entry, st *style.Computed) (entry, bool) {
+func (p *painter) shaped(e entry, st *computed.Computed) (entry, bool) {
 	b := e.b
 	if s, ok := clipShapeOf(b, e.at, st); ok {
 		if s.bounds.W <= 0 || s.bounds.H <= 0 {
@@ -916,7 +916,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		p.reached++
 		st := shown(c)
 		ce := entry{b: c, at: at, clip: p.cutByClip(c, st, at, p.placedClip(c, st, inner))}
-		if st.TablePart == style.TableCaption && shown(b).Table {
+		if st.TablePart == computed.TableCaption && shown(b).Table {
 			ce.clip = e.clip
 		}
 		if c.Discarded {
@@ -935,13 +935,13 @@ func skipsContents(b *box.Box) bool {
 		return false
 	}
 	st := shown(b)
-	return st != nil && st.ContentVisibility == style.ContentHidden && st.Display != style.Inline
+	return st != nil && st.ContentVisibility == computed.ContentHidden && st.Display != computed.Inline
 }
 
 // sortChild puts ce, a box under b with style st, into the layer of own or
 // outer it paints in, then collects what it holds; items says b lays out
 // flex or grid items.
-func (p *painter) sortChild(ce entry, st *style.Computed, b *box.Box, items bool, own, outer *layers) {
+func (p *painter) sortChild(ce entry, st *computed.Computed, b *box.Box, items bool, own, outer *layers) {
 	c := ce.b
 	switch {
 	case isBackdrop(c), p.topLayer(c):
@@ -966,11 +966,11 @@ func (p *painter) sortChild(ce entry, st *style.Computed, b *box.Box, items bool
 		outer.positive = append(outer.positive, ce)
 	case startsContext(st):
 		outer.positioned = append(outer.positioned, ce)
-	case st.Position != style.Static:
+	case st.Position != computed.Static:
 		ce.pseudo = true
 		outer.positioned = append(outer.positioned, ce)
 		p.hoist(ce, outer)
-	case st.Float != style.FloatNone:
+	case st.Float != computed.FloatNone:
 		ce.pseudo = true
 		own.floats = append(own.floats, ce)
 		p.hoist(ce, outer)
@@ -995,17 +995,17 @@ func (p *painter) hoist(e entry, outer *layers) {
 
 // atomicInline reports a box laid out whole on a line, painted with its
 // line's text as CSS 2's appendix E paints an inline-block.
-func atomicInline(st *style.Computed) bool {
-	return st.Display == style.InlineBlock || st.Display == style.InlineFlex || st.Display == style.InlineGrid
+func atomicInline(st *computed.Computed) bool {
+	return st.Display == computed.InlineBlock || st.Display == computed.InlineFlex || st.Display == computed.InlineGrid
 }
 
 // holdsItems reports a flex or grid container, whose items paint as
 // inline-blocks do.
-func holdsItems(st *style.Computed) bool {
+func holdsItems(st *computed.Computed) bool {
 	switch st.Display {
-	case style.FlexDisplay, style.InlineFlex, style.GridDisplay, style.InlineGrid:
+	case computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid:
 		return true
-	case style.Inline, style.Block, style.InlineBlock, style.DisplayNone, style.Contents:
+	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
 	}
 	return false
 }
@@ -1017,7 +1017,7 @@ func (p *painter) collectPositioned(e entry, outer *layers) {
 	p.collect(e, &own, &held)
 	keep := func(to *[]entry, from []entry) {
 		for _, c := range from {
-			if shown(c.b).Position != style.Static {
+			if shown(c.b).Position != computed.Static {
 				*to = append(*to, c)
 			}
 		}
@@ -1031,13 +1031,13 @@ func (p *painter) collectPositioned(e entry, outer *layers) {
 // for an absolutely or fixed positioned box, the clips of the boxes under its
 // containing block, whose overflow it lies outside. A clip property's clip
 // stays, as Chrome keeps it on the fixed boxes inside.
-func (p *painter) placedClip(c *box.Box, st *style.Computed, inner *clip) *clip {
-	if c.Kind != box.Element || st.Position != style.Absolute && st.Position != style.FixedPosition {
+func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *clip {
+	if c.Kind != box.Element || st.Position != computed.Absolute && st.Position != computed.FixedPosition {
 		return inner
 	}
 	var kept []*clip
 	for a := c.Parent; inner != nil && a != nil && a.Parent != nil; a = a.Parent {
-		if as := shown(a); as.HoldsFixed() || st.Position == style.Absolute && as.Position != style.Static {
+		if as := shown(a); as.HoldsFixed() || st.Position == computed.Absolute && as.Position != computed.Static {
 			break
 		}
 		for inner != nil && inner.by == a {
@@ -1057,8 +1057,8 @@ func (p *painter) placedClip(c *box.Box, st *style.Computed, inner *clip) *clip 
 
 // cutByClip is inner cut to c's clip property, for an absolutely or fixed
 // positioned box with one, in the space of its own transform (decision 0246).
-func (p *painter) cutByClip(c *box.Box, st *style.Computed, at geom.Vec2, inner *clip) *clip {
-	if c.Kind != box.Element || !st.Clip.Set || st.Position != style.Absolute && st.Position != style.FixedPosition {
+func (p *painter) cutByClip(c *box.Box, st *computed.Computed, at geom.Vec2, inner *clip) *clip {
+	if c.Kind != box.Element || !st.Clip.Set || st.Position != computed.Absolute && st.Position != computed.FixedPosition {
 		return inner
 	}
 	r := st.Clip.In(c.Size.X, c.Size.Y)
@@ -1086,7 +1086,7 @@ func (p *painter) reachable(b *box.Box, origin geom.Vec2, c *clip) ([]*box.Box, 
 	prev, reach := float32(math.Inf(-1)), float32(0)
 	for _, k := range kids {
 		st := shown(k)
-		if k.Kind != box.Element || k.Escapes || k.Pos.Y < prev || st.Position != style.Static || st.Transformed() ||
+		if k.Kind != box.Element || k.Escapes || k.Pos.Y < prev || st.Position != computed.Static || st.Transformed() ||
 			k.Content.X > k.Size.X || k.Content.Y > k.Size.Y {
 			return kids, nil
 		}
@@ -1116,9 +1116,9 @@ const inkMargin = 48
 
 // inkReach is how far what a box of style st draws may reach past it: its
 // shadows, its outline, and its text's glyphs and shadows.
-func inkReach(st *style.Computed) float32 {
+func inkReach(st *computed.Computed) float32 {
 	r := max(shadowReach(st.Shadows), st.Font.Size+shadowReach(st.TextShadows)) + filterReach(st.Filters)
-	if st.OutlineStyle != style.BorderNone {
+	if st.OutlineStyle != computed.BorderNone {
 		r = max(r, outlineReach(st)-st.OutlineOffset+max(st.OutlineOffset, 0))
 	}
 	return r
@@ -1128,11 +1128,11 @@ func inkReach(st *style.Computed) float32 {
 // positioned one with a z-index, a fixed or sticky one whatever its
 // z-index, as Chrome's, or one less than opaque, transformed, clipped by
 // a clip-path, filtered, masked, mixed or isolated.
-func startsContext(st *style.Computed) bool {
-	return st.Position != style.Static && !st.ZAuto || st.Position == style.FixedPosition ||
-		st.Position == style.Sticky || st.Opacity < 1 || st.Transformed() ||
+func startsContext(st *computed.Computed) bool {
+	return st.Position != computed.Static && !st.ZAuto || st.Position == computed.FixedPosition ||
+		st.Position == computed.Sticky || st.Opacity < 1 || st.Transformed() ||
 		!st.ClipPath.None() || len(st.Filters) > 0 || len(st.BackdropFilters) > 0 || st.Masked() ||
-		st.BlendMode != style.BlendNormal || st.Isolate
+		st.BlendMode != computed.BlendNormal || st.Isolate
 }
 
 // zOf is b's z-index, that of the inline element stacking it for a block one holds.
@@ -1195,12 +1195,12 @@ const unbounded = 1e6
 func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	o := shown(b).Overflow
 	if b.Cut {
-		o = style.Size[style.Overflow]{Width: style.Clip, Height: style.Clip}
+		o = computed.Size[computed.Overflow]{Width: computed.Clip, Height: computed.Clip}
 	}
 	if paintContained(b) {
 		o = clipVisible(o)
 	}
-	if b.Kind != box.Element && b.Kind != box.Viewport || o.Width == style.Visible && o.Height == style.Visible ||
+	if b.Kind != box.Element && b.Kind != box.Viewport || o.Width == computed.Visible && o.Height == computed.Visible ||
 		paintsCells(shown(b)) {
 		return geom.Rect{}, false
 	}
@@ -1211,21 +1211,21 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	bar := b.Scrollbar
 	// A stable gutter no bar stands in clips nothing: the content shows
 	// under it, as in Chrome.
-	if oy := shown(b).Overflow.Height; b.Kind == box.Element && oy != style.Scroll &&
-		(oy != style.OverflowAuto || b.Content.Y <= r.H-bar.Y) {
+	if oy := shown(b).Overflow.Height; b.Kind == box.Element && oy != computed.Scroll &&
+		(oy != computed.OverflowAuto || b.Content.Y <= r.H-bar.Y) {
 		bar.X = 0
 	}
 	r.W, r.H = max(r.W-bar.X, 0), max(r.H-bar.Y, 0)
-	if shown(b).Dir == style.RTL {
+	if shown(b).Dir == computed.RTL {
 		r.X += bar.X
 	}
 	if !b.Cut {
 		r = withClipMargin(b, r)
 	}
-	if o.Width == style.Visible {
+	if o.Width == computed.Visible {
 		r.X, r.W = -unbounded, 2*unbounded
 	}
-	if o.Height == style.Visible {
+	if o.Height == computed.Visible {
 		r.Y, r.H = -unbounded, 2*unbounded
 	}
 	return r, true
@@ -1240,13 +1240,13 @@ func paintContained(b *box.Box) bool {
 		return false
 	}
 	st := shown(b)
-	if st == nil || st.Display == style.Inline || st.TablePart != style.NoTablePart {
+	if st == nil || st.Display == computed.Inline || st.TablePart != computed.NoTablePart {
 		return false
 	}
-	if st.Ruby == style.RubyText {
+	if st.Ruby == computed.RubyText {
 		return false
 	}
-	return st.Contain&style.ContainPaint != 0 || st.ContentVisibility != style.ContentVisible
+	return st.Contain&computed.ContainPaint != 0 || st.ContentVisibility != computed.ContentVisible
 }
 
 // withClipMargin is r, b's padding box clip, moved on each axis b's own
@@ -1256,23 +1256,23 @@ func paintContained(b *box.Box) bool {
 func withClipMargin(b *box.Box, r geom.Rect) geom.Rect {
 	st := shown(b)
 	margin := st.ClipMargin
-	if margin == (style.ClipMargin{}) {
+	if margin == (computed.ClipMargin{}) {
 		return r
 	}
 
 	from := r
 	switch margin.Box {
-	case style.ClipFromContent:
+	case computed.ClipFromContent:
 		from = geom.Rect{X: r.X + b.Padding.Left, Y: r.Y + b.Padding.Top,
 			W: r.W - b.Padding.Horizontal(), H: r.H - b.Padding.Vertical()}
-	case style.ClipFromBorder:
+	case computed.ClipFromBorder:
 		from = geom.Rect{X: r.X - b.Border.Left, Y: r.Y - b.Border.Top,
 			W: r.W + b.Border.Horizontal(), H: r.H + b.Border.Vertical()}
-	case style.ClipFromPadding:
+	case computed.ClipFromPadding:
 	}
 
 	contained := paintContained(b)
-	clips := func(o style.Overflow) bool { return o == style.Clip || contained && o == style.Visible }
+	clips := func(o computed.Overflow) bool { return o == computed.Clip || contained && o == computed.Visible }
 	if clips(st.Overflow.Width) {
 		r.X, r.W = from.X-margin.Px, max(from.W+2*margin.Px, 0)
 	}
@@ -1283,12 +1283,12 @@ func withClipMargin(b *box.Box, r geom.Rect) geom.Rect {
 }
 
 // clipVisible is o with each visible axis clipped.
-func clipVisible(o style.Size[style.Overflow]) style.Size[style.Overflow] {
-	if o.Width == style.Visible {
-		o.Width = style.Clip
+func clipVisible(o computed.Size[computed.Overflow]) computed.Size[computed.Overflow] {
+	if o.Width == computed.Visible {
+		o.Width = computed.Clip
 	}
-	if o.Height == style.Visible {
-		o.Height = style.Clip
+	if o.Height == computed.Visible {
+		o.Height = computed.Clip
 	}
 	return o
 }
@@ -1299,14 +1299,14 @@ func clipVisible(o style.Size[style.Overflow]) style.Size[style.Overflow] {
 // With an axis left visible its corners don't cut, and it has none.
 func clipRound(b *box.Box, at geom.Vec2) (geom.Rect, radii) {
 	st := shown(b)
-	if st.Overflow.Width == style.Visible || st.Overflow.Height == style.Visible {
+	if st.Overflow.Width == computed.Visible || st.Overflow.Height == computed.Visible {
 		return geom.Rect{}, radii{}
 	}
 	return padding(b, at), radiiOf(st, b.Size).inside(b.Border)
 }
 
-func scrolls(st *style.Computed) bool {
-	is := func(o style.Overflow) bool { return o == style.Scroll || o == style.OverflowAuto }
+func scrolls(st *computed.Computed) bool {
+	is := func(o computed.Overflow) bool { return o == computed.Scroll || o == computed.OverflowAuto }
 	return is(st.Overflow.Width) || is(st.Overflow.Height)
 }
 
@@ -1326,7 +1326,7 @@ func inlineBox(b *box.Box) bool { return b.Kind == box.Element && len(b.Fragment
 // running transitions' values, or for an anonymous box the nearest
 // node's; its Style when no node has one, and for a viewport, whose node
 // is the root element.
-func shown(b *box.Box) *style.Computed {
+func shown(b *box.Box) *computed.Computed {
 	if b.Kind == box.Viewport {
 		return b.Style
 	}
@@ -1435,10 +1435,10 @@ func movedByTheViewport(b *box.Box) bool {
 	if b.Style == nil {
 		return false
 	}
-	if b.Style.Position == style.FixedPosition || isBackdrop(b) {
+	if b.Style.Position == computed.FixedPosition || isBackdrop(b) {
 		return true
 	}
-	if b.Style.Position != style.Sticky {
+	if b.Style.Position != computed.Sticky {
 		return false
 	}
 	for a := b.Parent; a != nil; a = a.Parent {

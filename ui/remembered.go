@@ -3,8 +3,8 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // remember keeps, once a rendering ends, the last remembered size of
@@ -32,7 +32,7 @@ func (d *Document) remember() {
 
 func (d *Document) rememberBox(b *box.Box) {
 	st := b.Style
-	if st.ContentVisibility == style.ContentHidden {
+	if st.ContentVisibility == computed.ContentHidden {
 		return
 	}
 	inset := geom.V2(

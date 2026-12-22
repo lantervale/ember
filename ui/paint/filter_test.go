@@ -14,7 +14,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ Pictures = (*twod.Canvas)(nil)
@@ -147,8 +147,8 @@ func (r *picturing) steps() string {
 	return strings.Join(out, ", ")
 }
 
-func filtered(filters ...style.Filter) func(s *style.Computed) {
-	return func(s *style.Computed) {
+func filtered(filters ...computed.Filter) func(s *computed.Computed) {
+	return func(s *computed.Computed) {
 		s.Background = blue
 		s.Filters = filters
 	}
@@ -157,7 +157,7 @@ func filtered(filters ...style.Filter) func(s *style.Computed) {
 func TestAFilteredElementAndItsContentAreOnePictureShownThroughItsFilters(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,
-		el(10, 10, 100, 100, filtered(style.Filter{Kind: style.Blur, Amount: 2}, style.Filter{Kind: style.Grayscale,
+		el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 2}, computed.Filter{Kind: computed.Grayscale,
 			Amount: 1}), el(10, 10, 20, 20, bg(red))))), Scale(2))
 	assert.Equal(t, "begin, rect, rect, end 6, show(blur blur matrix)", r.steps())
 	require.Len(t, r.effects, 3)
@@ -172,9 +172,9 @@ func TestAFilteredElementAndItsContentAreOnePictureShownThroughItsFilters(t *tes
 
 func TestAFilterUnderATransformBlursAsFarAsItIsScaled(t *testing.T) {
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *style.Computed) {
-		filtered(style.Filter{Kind: style.Blur, Amount: 2})(s)
-		s.Transform = []style.TransformOp{{Kind: style.ScaleOp, A: [6]float32{3, 3}}}
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, func(s *computed.Computed) {
+		filtered(computed.Filter{Kind: computed.Blur, Amount: 2})(s)
+		s.Transform = []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{3, 3}}}
 	}))))
 	sigma, _ := r.effects[0].Uniform("uSigma")
 	assert.InDelta(t, 6, sigma, 1e-5)
@@ -182,7 +182,7 @@ func TestAFilterUnderATransformBlursAsFarAsItIsScaled(t *testing.T) {
 }
 
 func TestADropShadowShowsThePictureTwiceAndFiltersAfterItTheTwo(t *testing.T) {
-	shadow := style.Filter{Kind: style.DropShadow, Shadow: style.Shadow{X: 4, Y: -2, Blur: 6, Color: red}}
+	shadow := computed.Filter{Kind: computed.DropShadow, Shadow: computed.Shadow{X: 4, Y: -2, Blur: 6, Color: red}}
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(shadow)))))
 	assert.Equal(t, "begin, rect, end 13, show(shadow blur blur), show()", r.steps())
@@ -193,26 +193,26 @@ func TestADropShadowShowsThePictureTwiceAndFiltersAfterItTheTwo(t *testing.T) {
 
 	r = newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(
-		style.Filter{Kind: style.Invert, Amount: 1}, shadow, style.Filter{Kind: style.Blur, Amount: 1})))))
+		computed.Filter{Kind: computed.Invert, Amount: 1}, shadow, computed.Filter{Kind: computed.Blur, Amount: 1})))))
 	assert.Equal(t, "begin, begin, rect, end 13, show(matrix shadow blur blur), show(matrix), end 3, show(blur blur)",
 		r.steps(), "what comes before the shadow under both, the blur after it over the two")
 }
 
 func TestAFilteredPictureIsDrawnWithoutTheClipsAroundItAndShownInThem(t *testing.T) {
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(5, 5, 200, 200, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
-	}, el(10, 10, 100, 100, filtered(style.Filter{Kind: style.Sepia, Amount: 1}),
-		el(0, 0, 300, 50, func(s *style.Computed) {
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(5, 5, 200, 200, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+	}, el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Sepia, Amount: 1}),
+		el(0, 0, 300, 50, func(s *computed.Computed) {
 			s.Background = red
-			s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+			s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		}, el(0, 0, 400, 10, bg(green))))))))
 	assert.Equal(t, "begin, rect, rect, push 15, rect, pop, end 0, push 5, show(matrix), pop", r.steps())
 }
 
 func TestAFilteredElementIsCutByItsClipPathAfterItsFilters(t *testing.T) {
-	d := el(50, 50, 100, 100, func(s *style.Computed) {
-		filtered(style.Filter{Kind: style.Blur, Amount: 2})(s)
+	d := el(50, 50, 100, 100, func(s *computed.Computed) {
+		filtered(computed.Filter{Kind: computed.Blur, Amount: 2})(s)
 		s.OwnRare().ClipPath = circleOf(40)
 	}, el(-20, -20, 140, 140, bg(red)))
 	r := newPicturing()
@@ -225,9 +225,9 @@ func TestAFilteredElementIsCutByItsClipPathAfterItsFilters(t *testing.T) {
 func TestFiltersStartAStackingContext(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,
-		el(0, 0, 100, 100, filtered(style.Filter{Kind: style.Invert, Amount: 1}), el(0, 0, 10, 10, func(s *style.Computed) {
+		el(0, 0, 100, 100, filtered(computed.Filter{Kind: computed.Invert, Amount: 1}), el(0, 0, 10, 10, func(s *computed.Computed) {
 			s.Background = red
-			s.Position = style.Relative
+			s.Position = computed.Relative
 			s.ZIndex, s.ZAuto = -1, false
 		})),
 		el(0, 0, 100, 100, bg(green)))))
@@ -238,14 +238,14 @@ func TestFiltersStartAStackingContext(t *testing.T) {
 
 func TestASurfaceWithoutPicturesDrawsAFilteredElementUnfiltered(t *testing.T) {
 	r := newRecorder()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(style.Filter{Kind: style.Blur, Amount: 2})))))
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 2})))))
 	assert.Len(t, r.of("rect"), 1)
 }
 
 func TestFiltersGrowTheInkTheyBlurOrShadow(t *testing.T) {
-	blurred := el(10, 10, 100, 50, filtered(style.Filter{Kind: style.Blur, Amount: 2}))
-	shadowed := el(10, 100, 100, 50, filtered(style.Filter{Kind: style.DropShadow,
-		Shadow: style.Shadow{X: 10, Y: 20, Blur: 4, Color: red}}))
+	blurred := el(10, 10, 100, 50, filtered(computed.Filter{Kind: computed.Blur, Amount: 2}))
+	shadowed := el(10, 100, 100, 50, filtered(computed.Filter{Kind: computed.DropShadow,
+		Shadow: computed.Shadow{X: 10, Y: 20, Blur: 4, Color: red}}))
 	t1 := tree(el(0, 0, 400, 300, nil, blurred, shadowed))
 	inked(t1)
 	assert.Equal(t, geom.Rect{X: -6, Y: -6, W: 112, H: 62}, blurred.Ink)
@@ -254,7 +254,7 @@ func TestFiltersGrowTheInkTheyBlurOrShadow(t *testing.T) {
 
 func TestAFilterBlurringIntoViewIsPaintedThoughItsBoxIsOut(t *testing.T) {
 	r := newPicturing()
-	Paint(r, tree(el(0, 0, 400, 300, nil, el(0, 305, 100, 100, filtered(style.Filter{Kind: style.Blur, Amount: 4}),
+	Paint(r, tree(el(0, 0, 400, 300, nil, el(0, 305, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 4}),
 		el(0, 0, 10, 10, bg(red))))), Viewport(geom.Rect{W: 400, H: 300}))
 	assert.Equal(t, "begin, rect, rect, end 12, show(blur blur)", r.steps(),
 		"its blur reaches 12 points up, and its child too")
@@ -276,24 +276,24 @@ func apply(m [4][5]float32, c [4]float32) [4]float32 {
 func TestColourFiltersAreFilterEffectsMatrices(t *testing.T) {
 	red := [4]float32{1, 0, 0, 1}
 	for _, c := range []struct {
-		f    style.Filter
+		f    computed.Filter
 		in   [4]float32
 		want [4]float32
 	}{
-		{style.Filter{Kind: style.Grayscale, Amount: 1}, red, [4]float32{0.213, 0.213, 0.213, 1}},
-		{style.Filter{Kind: style.Grayscale}, red, red},
-		{style.Filter{Kind: style.Sepia, Amount: 1}, red, [4]float32{0.393, 0.349, 0.272, 1}},
-		{style.Filter{Kind: style.Saturate, Amount: 0}, red, [4]float32{0.213, 0.213, 0.213, 1}},
-		{style.Filter{Kind: style.Saturate, Amount: 1}, red, red},
-		{style.Filter{Kind: style.HueRotate, Amount: 0}, red, red},
-		{style.Filter{Kind: style.HueRotate, Amount: 360}, red, red},
-		{style.Filter{Kind: style.HueRotate, Amount: 180}, red, [4]float32{0, 0.426, 0.426, 1}},
-		{style.Filter{Kind: style.Invert, Amount: 1}, red, [4]float32{0, 1, 1, 1}},
-		{style.Filter{Kind: style.Invert, Amount: 0.5}, red, [4]float32{0.5, 0.5, 0.5, 1}},
-		{style.Filter{Kind: style.OpacityFilter, Amount: 0.25}, red, [4]float32{1, 0, 0, 0.25}},
-		{style.Filter{Kind: style.Brightness, Amount: 0.5}, red, [4]float32{0.5, 0, 0, 1}},
-		{style.Filter{Kind: style.Contrast, Amount: 0}, red, [4]float32{0.5, 0.5, 0.5, 1}},
-		{style.Filter{Kind: style.Contrast, Amount: 2}, [4]float32{0.6, 0.4, 0.5, 1}, [4]float32{0.7, 0.3, 0.5, 1}},
+		{computed.Filter{Kind: computed.Grayscale, Amount: 1}, red, [4]float32{0.213, 0.213, 0.213, 1}},
+		{computed.Filter{Kind: computed.Grayscale}, red, red},
+		{computed.Filter{Kind: computed.Sepia, Amount: 1}, red, [4]float32{0.393, 0.349, 0.272, 1}},
+		{computed.Filter{Kind: computed.Saturate, Amount: 0}, red, [4]float32{0.213, 0.213, 0.213, 1}},
+		{computed.Filter{Kind: computed.Saturate, Amount: 1}, red, red},
+		{computed.Filter{Kind: computed.HueRotate, Amount: 0}, red, red},
+		{computed.Filter{Kind: computed.HueRotate, Amount: 360}, red, red},
+		{computed.Filter{Kind: computed.HueRotate, Amount: 180}, red, [4]float32{0, 0.426, 0.426, 1}},
+		{computed.Filter{Kind: computed.Invert, Amount: 1}, red, [4]float32{0, 1, 1, 1}},
+		{computed.Filter{Kind: computed.Invert, Amount: 0.5}, red, [4]float32{0.5, 0.5, 0.5, 1}},
+		{computed.Filter{Kind: computed.OpacityFilter, Amount: 0.25}, red, [4]float32{1, 0, 0, 0.25}},
+		{computed.Filter{Kind: computed.Brightness, Amount: 0.5}, red, [4]float32{0.5, 0, 0, 1}},
+		{computed.Filter{Kind: computed.Contrast, Amount: 0}, red, [4]float32{0.5, 0.5, 0.5, 1}},
+		{computed.Filter{Kind: computed.Contrast, Amount: 2}, [4]float32{0.6, 0.4, 0.5, 1}, [4]float32{0.7, 0.3, 0.5, 1}},
 	} {
 		assert.Equal(t, c.want, apply(colorMatrix(c.f), c.in), "%+v", c.f)
 	}
@@ -326,7 +326,7 @@ func TestANarrowBlurIsOnePass(t *testing.T) {
 func TestAWideFilterBlurStepsFurtherEachPass(t *testing.T) {
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, nil,
-		el(10, 10, 100, 100, filtered(style.Filter{Kind: style.Blur, Amount: 32})))), Scale(2))
+		el(10, 10, 100, 100, filtered(computed.Filter{Kind: computed.Blur, Amount: 32})))), Scale(2))
 	assert.Equal(t, "begin, rect, end 96, show(blur blur blur blur blur blur)", r.steps())
 	var steps []geom.Vec2
 	var deviations []float32

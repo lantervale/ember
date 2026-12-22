@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestACalcWhereAnIntegerGoesIsRoundedToTheNearestOne(t *testing.T) {
@@ -27,9 +27,9 @@ func TestACalcWhereAnIntegerGoesIsRoundedToTheNearestOne(t *testing.T) {
 
 func TestACounterTakesACalcRoundedToTheNearestInteger(t *testing.T) {
 	s := columnsOf(t, "counter-increment: foo calc(1.1e1) bar; counter-reset: foo calc(10.1); counter-set: foo -2")
-	assert.Equal(t, []style.Counter{{Name: "foo", Value: 11}, {Name: "bar", Value: 1}}, s.CounterIncrement)
-	assert.Equal(t, []style.Counter{{Name: "foo", Value: 10}}, s.CounterReset)
-	assert.Equal(t, []style.Counter{{Name: "foo", Value: -2}}, s.CounterSet)
+	assert.Equal(t, []computed.Counter{{Name: "foo", Value: 11}, {Name: "bar", Value: 1}}, s.CounterIncrement)
+	assert.Equal(t, []computed.Counter{{Name: "foo", Value: 10}}, s.CounterReset)
+	assert.Equal(t, []computed.Counter{{Name: "foo", Value: -2}}, s.CounterSet)
 }
 
 func TestANumberThatIsNotAnIntegerTokenIsNotAnInteger(t *testing.T) {
