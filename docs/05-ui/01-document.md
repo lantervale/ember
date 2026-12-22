@@ -93,6 +93,7 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - A trackpad's two fingers and a smooth wheel's turns always move at once, by their points. They are told on macOS by AppKit, on Windows by a turn of part of a notch, on Wayland by one off the compositor's notches, and on the web by pixels that aren't whole notches. X11's wheel is always notches.
 - `doc.SetInstantScrolls(on)` changes it while the Document shows. The Document in the window rules those in its iframes.
 - `scroll-behavior: smooth` still glides the program's own scrolls.
+- `doc.Scrolled()` lists the elements whose content was scrolled so far, whatever scrolled it, and `doc.ScrollUnderWay(n)` tells whether a scroll of one is not over: it glides, or a gesture or a press on its scrollbar holds it. A program that follows every scroll reads `doc.Scroll(n)` of these alone.
 
 ### Render scale
 
@@ -257,6 +258,7 @@ Until a font lands, the text is laid out in the next family of its list and show
 
 - Once fonts land, the Document lays out and paints again, once a frame however many landed.
 - A text measured in a font is kept across the Document's layouts: a word a page brings again is not shaped again, until a face arrives, fails or is added. The texts kept hold `ui.DefaultKeptMeasuredText` (16 MB, some 120,000 words, a long article whole) or what `ui.KeepMeasuredText(bytes)` says for the Documents made after it (0 keeps none), the older half leaving first (decision [0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)).
+- Every cache of the engine is listed, measured and emptied through `caches` (decision 0295): `caches.Shared.Stats()` is what every Document and window share (the parsed sheets, the engine faces' glyph atlases), `doc.Caches().Stats()` a Document's own (its fonts' measured text and shaped runs, the glyph atlases of the faces built for it as one, what its cascade keeps), each a `caches.Stats` with its name, entries, bytes, limit, and its hits, misses and drops since it was last emptied; `Empty(name)` on a registry empties every cache so named, `EmptyAll()` all of them, at any time: the next frame draws the same pixels.
 - A Document laid out but never drawn has no clock, and takes its fonts whenever they land.
 - A character no family there draws, while a face that would is on its way (an icon of an icon font), shows as nothing and takes no room.
 - A fetch that fails, or bytes that are no font, are in `doc.Warnings()` once, with the address, and the text stays as it is.

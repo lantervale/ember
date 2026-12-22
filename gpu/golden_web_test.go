@@ -84,7 +84,7 @@ func TestGoldenInTheBrowser(t *testing.T) {
 				golden.Save(t, filepath.Join(out, s.Name+".png"), half)
 			}
 			ref := filepath.Join("testdata", "golden", s.Name+".png")
-			d, marks := golden.Compare(t, golden.Load(t, ref), half)
+			d, marks := golden.CompareWithin(t, golden.Load(t, ref), half, s.Apart())
 			allowed := 0
 			if share := golden.Share(t); share > 0 {
 				allowed = int(share * float64(d.Total))
@@ -94,7 +94,7 @@ func TestGoldenInTheBrowser(t *testing.T) {
 				s.Name,
 				d.Over,
 				d.Total,
-				golden.Levels,
+				s.Apart(),
 				d.Most,
 			)
 			golden.Report(t, fmt.Sprintf("| %s (web) | %d of %d | %d | %d | |", s.Name, d.Over, d.Total, d.Most, allowed))

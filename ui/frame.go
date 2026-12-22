@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -147,9 +148,11 @@ func frameDraw(n *Node) func(c *twod.Canvas) {
 		}
 		prev := c.SetScope(nil)
 		c.SetScope(append(slices.Clone(prev), path...))
-		if dom.Data(n).Guarded {
+		switch {
+		case kept.Holding() && child.drawHeld(c):
+		case dom.Data(n).Guarded:
 			guarded(c, n, child)
-		} else {
+		default:
 			child.Draw(c)
 		}
 		c.RestoreScope(prev)

@@ -28,10 +28,11 @@ func labelled(text string, opts ...platform.Option) *platform.Window {
 	return win
 }
 
-// drawn is how much ui win drew in the last frame.
+// drawn is how much ui win drew in the last frame, what it drew by
+// reference counted in (decision 0286).
 func drawn(w *world.World, win *platform.Window) int {
 	if l := draw.FrontFor(w, win); l != nil {
-		return len(l.Vertices)
+		return len(l.Flat().Vertices)
 	}
 	return 0
 }

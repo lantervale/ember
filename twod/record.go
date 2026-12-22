@@ -166,3 +166,34 @@ func (u *Canvas) takePictures(r *Recording) {
 	}
 	u.ended = append(u.ended, r.passes...)
 }
+
+// SameDrawing paints whole, through paint, after what u drew since m,
+// holds the two to each other triangle for triangle, and takes the whole
+// paint back, the pictures it opened with it: the check of a replay
+// against a whole paint of the same (decision 0286). It describes the
+// first difference.
+func (u *Canvas) SameDrawing(m Mark, paint func()) (string, bool) {
+	at := u.list.Mark()
+	pictures := u.pictureState(nil)
+	paint()
+	what, same := u.list.SameDrawing(m.m, at, u.list.Mark())
+
+	u.list.Truncate(at)
+	u.restorePictures(pictures)
+
+	return what, same
+}
+
+// restorePictures has u's pictures stand as at p again: its kept passes
+// and effects used as many times, the passes ended since dropped.
+func (u *Canvas) restorePictures(p pictureState) {
+	u.keptUsed = p.kept
+	for _, e := range u.effects {
+		e.used = 0
+	}
+	for _, s := range p.effects {
+		u.effects[s.shader].used = s.n
+	}
+	clear(u.ended[p.ended:])
+	u.ended = u.ended[:p.ended]
+}
