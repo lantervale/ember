@@ -1267,9 +1267,9 @@ func attrWritten(b Component, a selectors.Attribute) Component {
 	}
 	switch a.Case() {
 	case selectors.CaseByName:
-	case selectors.CaseIgnored:
+	case selectors.CaseInsensitive:
 		text += " i"
-	case selectors.CaseKept:
+	case selectors.CaseSensitive:
 		text += " s"
 	}
 	b.Args = []Component{{Token: Token{Kind: Delim, Text: text}}}

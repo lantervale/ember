@@ -866,13 +866,13 @@ func (s *subjects) add(c *Compound) {
 // namesID reports whether a is [id=value] as written: the element of that
 // id, as #value names it.
 func namesID(a selectors.Attribute) bool {
-	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseIgnored
+	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
 }
 
 // namesClass reports whether a is [class~=value] as written: the elements
 // of that class, as .value names them.
 func namesClass(a selectors.Attribute) bool {
-	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseIgnored
+	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
 }
 
 // addAlternatives has s hold what the subjects of an :is() or a :where()

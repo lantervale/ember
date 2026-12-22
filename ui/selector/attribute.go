@@ -19,3 +19,29 @@ type Attribute = selectors.Attribute
 
 // Attr is the selector of the elements with the attribute name, [name] in CSS.
 func Attr(name string) Attribute { return selectors.Attr(name) }
+
+// Comparison is how an attribute selector compares the value, as
+// Attribute.Comparison reads it back.
+type Comparison = selectors.Comparison
+
+const (
+	// Present asks for the attribute, whatever its value.
+	Present  = selectors.Present
+	Equals   = selectors.Equals
+	Word     = selectors.Word
+	Dash     = selectors.Dash
+	Starts   = selectors.Starts
+	Ends     = selectors.Ends
+	Contains = selectors.Contains
+)
+
+// Case is what an attribute selector says of the case of letters, as
+// Attribute.Case reads it back.
+type Case = selectors.Case
+
+const (
+	// CaseByName leaves it to the attribute, as a selector told nothing does.
+	CaseByName      = selectors.CaseByName
+	CaseInsensitive = selectors.CaseInsensitive
+	CaseSensitive   = selectors.CaseSensitive
+)

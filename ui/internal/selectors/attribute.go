@@ -42,8 +42,8 @@ const (
 	// CaseByName leaves it to the attribute: HTML compares the values of some,
 	// such as type, whatever their case.
 	CaseByName Case = iota
-	CaseIgnored
-	CaseKept
+	CaseInsensitive
+	CaseSensitive
 )
 
 // Attr is the selector of the elements with the attribute name, [name] in CSS.
@@ -85,7 +85,7 @@ func (a Attribute) compared(c Comparison, value string) Attribute {
 // CaseInsensitive compares ASCII letters whatever their case, the i flag of
 // CSS.
 func (a Attribute) CaseInsensitive() Attribute {
-	a.letterCase = CaseIgnored
+	a.letterCase = CaseInsensitive
 
 	return a
 }
@@ -93,7 +93,7 @@ func (a Attribute) CaseInsensitive() Attribute {
 // CaseSensitive compares letters with their case, even on an attribute HTML
 // compares without, the s flag of CSS.
 func (a Attribute) CaseSensitive() Attribute {
-	a.letterCase = CaseKept
+	a.letterCase = CaseSensitive
 
 	return a
 }
@@ -135,7 +135,7 @@ func (a Attribute) ignoresCaseOn(e *dom.Node) bool {
 		return a.caseless && e.Tag() != dom.Svg
 	}
 
-	return a.letterCase == CaseIgnored
+	return a.letterCase == CaseInsensitive
 }
 
 func (c Comparison) holds(value, want string) bool {
