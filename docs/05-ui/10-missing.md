@@ -313,6 +313,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a computed angle or length read through Typed OM at its full precision (`offset-rotate: 3.14rad` → 179.9087476710785) | read from the computed text, six significant digits (179.909) |
 | a computed value before `getComputedStyle` resolves it (`transform: translate(50%, 50%)`, an inset `auto` under `position-area`, a one-value `background-size`) | not given: ui hands a page the resolved value only, so light's `computedStyleMap()` reads a matrix, pixels and two values, where Chrome's reads the computed value |
 | `ex`, `ch` and the font's other units in a media query's length | measured in ui's initial font (Go, 16px), where Chrome measures in its default font (Times on macOS): a bound between the two is answered otherwise |
+| the media feature `resizable` | unknown: neither it nor its `not` holds, where the draft of the windowing controls has it say whether the window can be resized |
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
