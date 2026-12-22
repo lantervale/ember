@@ -1,0 +1,64 @@
+# The rewrite tool
+
+Status: **built, one kind of rule at a time** ([ember#870](https://github.com/lantervale/ember/issues/870)). It is run for real by the phases of [ember without CSS](https://github.com/lantervale/ember/issues/867) that need it, not before.
+
+`tools/rewrite` makes the mechanical changes of that plan: a name that leaves a package, or a package that changes folder, is renamed everywhere it is used, with the imports that go with it. ember, the game and light are rewritten by the same tool, so the three end up the same, and nobody edits call sites by hand.
+
+## Run it
+
+From ember's folder, on any module's folder:
+
+```sh
+go run ./tools/rewrite                                  # lists the rules
+go run ./tools/rewrite -rule elements .                 # ember: reports, changes nothing
+go run ./tools/rewrite -rule text,elements ../lantervale ../light   # the game and light
+go run ./tools/rewrite -w -rule elements .              # writes
+```
+
+It prints each file with how many references moved in it, then what it left, then a total. It exits with 0 when all is done, 1 when something is left to do by hand, and 2 when it could not run; then it has written nothing.
+
+The game and light need the version of ember that has the names' new home, through their pin or the workspace's `go.work`. That version may have dropped the old folder already: their imports of it are still understood.
+
+## The rules
+
+| Rule | What it does |
+|---|---|
+| `computed` | The folder `ui/internal/style` is `ui/internal/computed`: `style.Style` is `computed.Style`. |
+| `css` | The folder `ui/css` is `css`. |
+| `kit` | The folder `ui/kit` is `kit`. |
+| `text` | What takes CSS text leaves `ui` for `css`: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. |
+| `elements` | The 96 constructors named after a tag leave `ui` for `html`: `ui.Div` is `html.Div`, `ui.Canvas` is `html.Canvas`. `ui.Element` stays. |
+
+Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. A rule without names moves the whole folder: the folder itself, its package's name, and every import of it and of what is under it. The names are those of decision 0299.
+
+`css` and `kit` cannot build outside `ui` while they import `ui/internal`: they wait for phases 6 and 8.
+
+Still to come: methods that become functions (`node.SetStyle`).
+
+## What it can be trusted with
+
+- **It reads types, not text.** A variable called `ui`, a comment or a string is never taken for the package.
+- **Every file counts**: other systems, build tags, tests, and generators tagged `ignore`. It finds the builds that together hold every file, and needs no compiler for them.
+- **Only what moves changes.** The rest of a file keeps its layout, and a file gofmt accepted still is.
+- **Names never clash.** Where `html` or `css` already means something else, in any build of the package, the new import is called `emberhtml` or `embercss`; where the file already imports the package, its name for it is used.
+- **Running it again changes nothing.**
+- **It refuses rather than guesses**: a file to rewrite that does not type-check, or, with `-w`, a new home that does not have the names yet.
+
+## In Markdown
+
+A rule also rewrites the Go code in a module's pages: blocks marked `go`, and code between backquotes. Such code is seldom whole, so it is read without types: `ui.Div` is ember's `ui` unless the code gives `ui` another meaning. A block with imports gets its imports changed too.
+
+Decision records are not touched: each says what was decided with the names of its day.
+
+## What it leaves
+
+A reference it cannot rewrite is listed with its place and the reason:
+
+- a package the new home imports cannot import it back;
+- a name used through a dot import;
+- a folder that moves, named in a string, a comment, a page or a script: what stands there may be about a file that went elsewhere;
+- in a page, code where `ui`, or the name of the new home, is also a variable, and blocks that are not Go.
+
+`ui`'s own files and internal tests are listed apart, as `stays`, and do not make the run fail: `html` and `css` import `ui`, so it uses its own names until the last pull request moves the code itself.
+
+It does not touch comments, but for the one that presents a package, nor lines that become longer than the linter's 120 characters.

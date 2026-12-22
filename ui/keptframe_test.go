@@ -1,8 +1,11 @@
 package ui_test
 
 import (
+	"fmt"
 	"testing"
 
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
@@ -63,4 +66,41 @@ func TestAnAnimationInAnIframeAsksForTheFrames(t *testing.T) {
 
 	assert.True(t, now, "the Document in the iframe asks for its transition's frames")
 	assert.False(t, o.win.FrameKept())
+}
+
+func TestAScrollingPageAtRestKeepsItsWindowsFrame(t *testing.T) {
+	rows := make([]*ui.Node, 0, 40)
+	for i := range 40 {
+		rows = append(rows, ui.P(ui.Text(fmt.Sprintf("Row %d", i))))
+	}
+	o := newOnDemand(t, []ui.DocumentOption{ui.ScrollingViewport()}, rows...)
+
+	o.frame()
+
+	assert.True(t, o.win.FrameKept(), "its scrollbars are a gap of the frame, drawn again unchanged")
+
+	o.doc.SetScroll(o.doc.HTML(), geom.V2(0, 30))
+	o.frame()
+
+	assert.False(t, o.win.FrameKept(), "a scroll moves the page")
+
+	o.frame()
+
+	assert.True(t, o.win.FrameKept())
+}
+
+func TestAnInvalidatedCanvasShowsItsNewPicture(t *testing.T) {
+	canvas := ui.Canvas(func(*twod.Canvas) {})
+	o := newOnDemand(t, nil, canvas)
+	o.frame()
+	assert.True(t, o.win.FrameKept(), "a canvas at rest changes nothing")
+
+	o.doc.Invalidate(canvas)
+	o.frame()
+
+	assert.False(t, o.win.FrameKept(), "drawn anew in its gap, the window presents it")
+
+	o.frame()
+
+	assert.True(t, o.win.FrameKept())
 }
