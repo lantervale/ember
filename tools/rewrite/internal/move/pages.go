@@ -51,21 +51,13 @@ func (r *run) pages(rules []Rule) error {
 // markdown are the pages of the module in dir, those a tool keeps in a
 // hidden folder left out but for the ones people write.
 func markdown(dir string) ([]string, error) {
-	written := []string{".claude", ".github", ".hugo"}
 	var pages []string
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == decisions || d.Name() == "node_modules" {
-				return filepath.SkipDir
-			}
-			if slices.Contains(written, d.Name()) {
-				return nil
-			}
-
-			return enter(dir, path, d.Name())
+			return enterPages(dir, path, d.Name())
 		}
 		if filepath.Ext(path) == ".md" {
 			pages = append(pages, path)
@@ -75,6 +67,20 @@ func markdown(dir string) ([]string, error) {
 	})
 
 	return pages, err
+}
+
+// enterPages is enter for what is not Go code: it also skips decision
+// records and what npm installs, and goes in the hidden folders people
+// write in.
+func enterPages(root, path, name string) error {
+	if name == decisions || name == "node_modules" {
+		return filepath.SkipDir
+	}
+	if slices.Contains([]string{".claude", ".github", ".hugo"}, name) {
+		return nil
+	}
+
+	return enter(root, path, name)
 }
 
 // page is a page being rewritten.
@@ -282,9 +288,6 @@ func (s *snippet) means(name string) bool {
 // some.
 func (s *snippet) move() {
 	refs := s.references()
-	if len(refs) == 0 {
-		return
-	}
 	specs := s.specs()
 	names := map[string]string{}
 	var added []string
@@ -310,10 +313,56 @@ func (s *snippet) move() {
 		s.edits = append(s.edits, e)
 		moved++
 	}
-	s.page.references += moved
-	if len(specs) > 0 && moved > 0 {
-		s.reimport(specs, s.kept(specs, refs), added, names)
+	if len(specs) > 0 {
+		kept := slices.Clone(specs)
+		if moved > 0 {
+			kept = s.kept(specs, refs)
+		}
+		moved += s.relocate(kept)
+		s.reimport(specs, kept, added, names)
 	}
+	s.page.references += moved
+}
+
+// relocate gives the imports of a folder that moves their new path, and
+// their uses the package's new name. It says how many places changed.
+func (s *snippet) relocate(kept []spec) int {
+	changed := 0
+	for i := range kept {
+		to, moves := s.page.moves.folder(kept[i].path)
+		if !moves {
+			continue
+		}
+		old, name := packageName(kept[i].path), packageName(to)
+		kept[i].path = to
+		kept[i].text = strconv.Quote(to)
+		changed++
+		if kept[i].Name != nil {
+			kept[i].text = kept[i].Name.Name + " " + kept[i].text
+			continue
+		}
+		if name == old {
+			continue
+		}
+		if s.means(name) {
+			name = "ember" + name
+			kept[i].text = name + " " + kept[i].text
+		}
+		for w := range s.words {
+			if s.words[w].text == old && s.qualifies(w) {
+				start := s.words[w].at
+				s.edits = append(s.edits, edit{start: start, end: start + len(old), text: name})
+				changed++
+			}
+		}
+	}
+
+	return changed
+}
+
+// qualifies reports a word that is a package's name before one of its own.
+func (s *snippet) qualifies(i int) bool {
+	return i+1 < len(s.words) && s.names(i) && s.words[i+1].kind == token.PERIOD
 }
 
 // called is what the code calls the package at path, and whether it has
@@ -343,12 +392,13 @@ func (s *snippet) specs() []spec {
 	if !s.whole {
 		return nil
 	}
-	files := token.NewFileSet()
-	file, err := parser.ParseFile(files, "", s.source, parser.ImportsOnly|parser.ParseComments)
-	if err != nil {
+	file := s.parsed("")
+	if file == nil {
+		file = s.parsed("package p; ")
+	}
+	if file == nil {
 		return nil
 	}
-	s.tokens = files.File(file.FileStart)
 	var specs []spec
 	for _, decl := range file.Decls {
 		in, ok := decl.(*ast.GenDecl)
@@ -369,11 +419,26 @@ func (s *snippet) specs() []spec {
 	return specs
 }
 
+// parsed is the code read as a file up to its imports, with before put
+// before it, nil when it is none.
+func (s *snippet) parsed(before string) *ast.File {
+	files := token.NewFileSet()
+	source := append([]byte(before), s.source...)
+	file, err := parser.ParseFile(files, "", source, parser.ImportsOnly|parser.ParseComments)
+	if err != nil {
+		return nil
+	}
+	s.tokens = files.File(file.FileStart)
+	s.before = len(before)
+
+	return file
+}
+
 // kept are the imports the code still uses once refs have moved.
 func (s *snippet) kept(specs []spec, refs []mention) []spec {
 	left := map[string]int{}
 	for i := range s.words {
-		if i+1 < len(s.words) && s.names(i) && s.words[i+1].kind == token.PERIOD {
+		if s.qualifies(i) {
 			left[s.words[i].text]++
 		}
 	}
@@ -390,14 +455,15 @@ func (s *snippet) kept(specs []spec, refs []mention) []spec {
 // leave reports ref, at its place in the page.
 func (s *snippet) leave(ref mention, why string) {
 	dot := bytes.IndexByte(s.source[ref.start:], '.')
-	at := s.tokens.Position(s.tokens.Pos(ref.start + dot + 1))
-	column := at.Column
-	if at.Line == 1 {
+	before := s.source[:ref.start+dot+1]
+	line := bytes.Count(before, []byte("\n"))
+	column := len(before) - bytes.LastIndexByte(before, '\n')
+	if line == 0 {
 		column += s.column
 	}
 	left := Left{
 		File:   s.page.local(s.page.name),
-		Line:   s.number + at.Line - 1,
+		Line:   s.number + line,
 		Column: column,
 		Name:   ref.from.name,
 		Why:    why,

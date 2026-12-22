@@ -9,6 +9,24 @@ const ember = "github.com/lantervale/ember/"
 func rules() []move.Rule {
 	return []move.Rule{
 		{
+			Name:  "computed",
+			About: "the folder ui/internal/style is ui/internal/computed",
+			From:  ember + "ui/internal/style",
+			To:    ember + "ui/internal/computed",
+		},
+		{
+			Name:  "css",
+			About: "the folder ui/css is css",
+			From:  ember + "ui/css",
+			To:    ember + "css",
+		},
+		{
+			Name:  "kit",
+			About: "the folder ui/kit is kit",
+			From:  ember + "ui/kit",
+			To:    ember + "kit",
+		},
+		{
 			Name:  "text",
 			About: "what takes CSS text leaves ui for css: ui.Style is css.Style",
 			From:  ember + "ui",
