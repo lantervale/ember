@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A gap rule's insets (CSS Gaps) pull its ends in: at the container's
@@ -120,40 +120,40 @@ func insetPair(v []Component) (Component, Component, error) {
 }
 
 // ruleInsetField is one inset longhand, read from the field get finds.
-func ruleInsetField(get func(*style.Computed) *style.RuleInset) prop {
+func ruleInsetField(get func(*computed.Computed) *computed.RuleInset) prop {
 	return field(get, ruleInsetOf, insets)
 }
 
-func ruleInsetOf(x *ctx, v []Component) style.RuleInset {
+func ruleInsetOf(x *ctx, v []Component) computed.RuleInset {
 	if isWord(v[0], kwOverlapJoin) {
-		return style.RuleInset{OverlapJoin: true}
+		return computed.RuleInset{OverlapJoin: true}
 	}
-	return style.RuleInset{Length: x.length(v[0])}
+	return computed.RuleInset{Length: x.length(v[0])}
 }
 
 // insets interpolate as lengths; overlap-join flips halfway.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var insets = interp[style.RuleInset]{
-	lerp: func(a, b style.RuleInset, t float32) (style.RuleInset, bool) {
+var insets = interp[computed.RuleInset]{
+	lerp: func(a, b computed.RuleInset, t float32) (computed.RuleInset, bool) {
 		if a.OverlapJoin || b.OverlapJoin {
 			return a, false
 		}
 		l, ok := anyLength.lerp(a.Length, b.Length, t)
-		return style.RuleInset{Length: l}, ok
+		return computed.RuleInset{Length: l}, ok
 	},
-	equal: same[style.RuleInset],
-	add: func(a, b style.RuleInset, accumulate bool) (style.RuleInset, bool) {
+	equal: same[computed.RuleInset],
+	add: func(a, b computed.RuleInset, accumulate bool) (computed.RuleInset, bool) {
 		if a.OverlapJoin || b.OverlapJoin {
 			return a, false
 		}
 		l, ok := anyLength.add(a.Length, b.Length, accumulate)
-		return style.RuleInset{Length: l}, ok
+		return computed.RuleInset{Length: l}, ok
 	},
 }
 
 // ruleInsetText is an inset as getComputedStyle writes it.
-func ruleInsetText(in style.RuleInset) string {
+func ruleInsetText(in computed.RuleInset) string {
 	if in.OverlapJoin {
 		return kwOverlapJoin
 	}
@@ -164,29 +164,29 @@ func ruleInsetText(in style.RuleInset) string {
 // rules, with the field each is held in.
 //
 //nolint:gochecknoglobals,goconst // the inset longhands' fields
-var insetLonghands = map[string]func(*style.Computed) *style.RuleInset{
-	"column-rule-inset-cap-start": func(c *style.Computed) *style.RuleInset {
+var insetLonghands = map[string]func(*computed.Computed) *computed.RuleInset{
+	"column-rule-inset-cap-start": func(c *computed.Computed) *computed.RuleInset {
 		return &c.ColumnRuleInsets.CapStart
 	},
-	"column-rule-inset-cap-end": func(c *style.Computed) *style.RuleInset {
+	"column-rule-inset-cap-end": func(c *computed.Computed) *computed.RuleInset {
 		return &c.ColumnRuleInsets.CapEnd
 	},
-	"column-rule-inset-junction-start": func(c *style.Computed) *style.RuleInset {
+	"column-rule-inset-junction-start": func(c *computed.Computed) *computed.RuleInset {
 		return &c.ColumnRuleInsets.JunctionStart
 	},
-	"column-rule-inset-junction-end": func(c *style.Computed) *style.RuleInset {
+	"column-rule-inset-junction-end": func(c *computed.Computed) *computed.RuleInset {
 		return &c.ColumnRuleInsets.JunctionEnd
 	},
-	"row-rule-inset-cap-start": func(c *style.Computed) *style.RuleInset {
+	"row-rule-inset-cap-start": func(c *computed.Computed) *computed.RuleInset {
 		return &c.RowRuleInsets.CapStart
 	},
-	"row-rule-inset-cap-end": func(c *style.Computed) *style.RuleInset {
+	"row-rule-inset-cap-end": func(c *computed.Computed) *computed.RuleInset {
 		return &c.RowRuleInsets.CapEnd
 	},
-	"row-rule-inset-junction-start": func(c *style.Computed) *style.RuleInset {
+	"row-rule-inset-junction-start": func(c *computed.Computed) *computed.RuleInset {
 		return &c.RowRuleInsets.JunctionStart
 	},
-	"row-rule-inset-junction-end": func(c *style.Computed) *style.RuleInset {
+	"row-rule-inset-junction-end": func(c *computed.Computed) *computed.RuleInset {
 		return &c.RowRuleInsets.JunctionEnd
 	},
 }
@@ -197,7 +197,7 @@ var _ = writesInsets()
 // value.
 func writesInsets() bool {
 	for name, get := range insetLonghands {
-		write := func(s *style.Computed) string { return ruleInsetText(*get(s)) }
+		write := func(s *computed.Computed) string { return ruleInsetText(*get(s)) }
 		writes(name, write, whileMoving)
 	}
 	return true

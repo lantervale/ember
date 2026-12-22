@@ -4,7 +4,7 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Ink is where text's glyphs in f's own face draw along its line, text
@@ -13,7 +13,7 @@ import (
 // the second, glyph after glyph by their advances, kerning left out; a
 // cluster standing upright draws down its room, from its top; false when
 // the face draws none of it.
-func (s *Set) Ink(f style.Font, text string, o style.TextOrientation) (float32, float32, bool) {
+func (s *Set) Ink(f computed.Font, text string, o computed.TextOrientation) (float32, float32, bool) {
 	c := s.Face(f)
 	if c == nil || c.font == nil || c.upem <= 0 {
 		return 0, 0, false
@@ -28,7 +28,7 @@ func (s *Set) Ink(f style.Font, text string, o style.TextOrientation) (float32, 
 		}
 		lo, hi = min(lo, a), max(hi, b)
 	}
-	style.Oriented(text, o, func(part string, upright bool) {
+	computed.Oriented(text, o, func(part string, upright bool) {
 		if upright {
 			room, origin, drawn := s.Upright(f, part)
 			for _, r := range part {

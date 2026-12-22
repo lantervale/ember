@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func input(typ, class, inline string) *dom.Node {
@@ -31,24 +31,24 @@ func TestAppearanceNoneTakesAControlsOwnLookOff(t *testing.T) {
 	Compute(page(box, bare, checked, sized, compat, div),
 		[]*Sheet{sheet(t, `.bare { appearance: none; }`)})
 
-	if c := styleOf(box); c.Appearance != style.AppearanceAuto || c.Size.Width != style.Px(13) || c.Border.Top != 1 {
+	if c := styleOf(box); c.Appearance != computed.AppearanceAuto || c.Size.Width != computed.Px(13) || c.Border.Top != 1 {
 		t.Errorf("a checkbox: %v, width %v, border %v", c.Appearance, c.Size.Width, c.Border.Top)
 	}
 	for name, n := range map[string]*dom.Node{"bare": bare, "checked": checked} {
 		c := styleOf(n)
-		if c.Appearance != style.AppearanceNone || c.Size.Width.Kind != style.Auto || c.Border.Top != 0 ||
-			c.Background.A != 0 || c.Radius.TopLeft.Width != style.Px(0) {
+		if c.Appearance != computed.AppearanceNone || c.Size.Width.Kind != computed.Auto || c.Border.Top != 0 ||
+			c.Background.A != 0 || c.Radius.TopLeft.Width != computed.Px(0) {
 			t.Errorf("%s checkbox of appearance none: width %v, border %v, background %v, radius %v", name,
 				c.Size.Width, c.Border.Top, c.Background, c.Radius.TopLeft.Width)
 		}
 	}
-	if c := styleOf(sized); c.Size.Width != style.Px(20) || c.Size.Height.Kind != style.Auto {
+	if c := styleOf(sized); c.Size.Width != computed.Px(20) || c.Size.Height.Kind != computed.Auto {
 		t.Errorf("sized: %v × %v", c.Size.Width, c.Size.Height)
 	}
-	if c := styleOf(compat); c.Appearance != style.AppearanceCheckbox || c.Size.Width != style.Px(13) {
+	if c := styleOf(compat); c.Appearance != computed.AppearanceCheckbox || c.Size.Width != computed.Px(13) {
 		t.Errorf("appearance: checkbox keeps the look: %v, width %v", c.Appearance, c.Size.Width)
 	}
-	if c := styleOf(div); c.Appearance != style.AppearanceNone {
+	if c := styleOf(div); c.Appearance != computed.AppearanceNone {
 		t.Errorf("a div: %v", c.Appearance)
 	}
 }
@@ -60,28 +60,28 @@ func TestAppearanceNoneTakesAFieldsOwnLookOff(t *testing.T) {
 	sel, plain := el(dom.Select, "", ""), el(dom.Select, "", "bare")
 	btn, flatBtn := el(dom.Button, "", ""), el(dom.Button, "", "bare")
 	Compute(page(field, flat, sel, plain, btn, flatBtn), []*Sheet{sheet(t, `.bare { appearance: none; }`)})
-	if c := styleOf(field); c.Border.Top != 1 || c.Radius.TopLeft.Width != style.Px(2) {
+	if c := styleOf(field); c.Border.Top != 1 || c.Radius.TopLeft.Width != computed.Px(2) {
 		t.Errorf("a field: border %v, radius %v", c.Border.Top, c.Radius.TopLeft.Width)
 	}
-	if c := styleOf(flat); c.Border.Top != 2 || c.BorderStyle.Top != style.BorderInset ||
-		c.Radius.TopLeft.Width != style.Px(0) || c.Background != color.White {
+	if c := styleOf(flat); c.Border.Top != 2 || c.BorderStyle.Top != computed.BorderInset ||
+		c.Radius.TopLeft.Width != computed.Px(0) || c.Background != color.White {
 		t.Errorf("a field of appearance none: border %v %v, radius %v, background %v", c.Border.Top,
 			c.BorderStyle.Top, c.Radius.TopLeft.Width, c.Background)
 	}
 	if c := styleOf(plain); len(c.BackgroundImages) != 1 || c.BackgroundImages[0].Source != "" ||
-		c.Padding.Right != style.Px(2) {
+		c.Padding.Right != computed.Px(2) {
 		t.Errorf("a select of appearance none has no chevron: %v, padding %v", c.BackgroundImages, c.Padding.Right)
 	}
 	if c := styleOf(sel); len(c.BackgroundImages) != 1 || c.BackgroundImages[0].Source == "" ||
-		c.Padding.Right != style.Px(20) {
+		c.Padding.Right != computed.Px(20) {
 		t.Errorf("a select: %v, padding %v", c.BackgroundImages, c.Padding.Right)
 	}
-	if c := styleOf(flatBtn); c.Border.Top != 2 || c.BorderStyle.Top != style.BorderOutset ||
+	if c := styleOf(flatBtn); c.Border.Top != 2 || c.BorderStyle.Top != computed.BorderOutset ||
 		c.Background != color.Hex("#efefef") {
 		t.Errorf("a button of appearance none: border %v %v, background %v", c.Border.Top, c.BorderStyle.Top,
 			c.Background)
 	}
-	if c := styleOf(btn); c.Border.Top != 1 || c.BorderStyle.Top != style.BorderSolid {
+	if c := styleOf(btn); c.Border.Top != 1 || c.BorderStyle.Top != computed.BorderSolid {
 		t.Errorf("a button: border %v %v", c.Border.Top, c.BorderStyle.Top)
 	}
 }
@@ -122,13 +122,13 @@ meter::-webkit-meter-suboptimum-value { background-color: #f00; }`)})
 	}
 	for name, c := range map[string]struct {
 		n *dom.Node
-		h style.Length
-	}{"plain": {plain, style.Px(16)}, "short": {short, style.Px(8)}, "tall": {tall, style.Px(20)}} {
+		h computed.Length
+	}{"plain": {plain, computed.Px(16)}, "short": {short, computed.Px(8)}, "tall": {tall, computed.Px(20)}} {
 		if got := styleOf(c.n).MinSize.Height; got != c.h {
 			t.Errorf("%s: min-height %v, want %v", name, got, c.h)
 		}
 	}
-	if st := styleOf(own); st.Size.Height.Kind != style.Auto || st.Parts.Thumb.Appearance.Native() {
+	if st := styleOf(own); st.Size.Height.Kind != computed.Auto || st.Parts.Thumb.Appearance.Native() {
 		t.Errorf("a range of its own look: height %v, thumb %v", st.Size.Height, st.Parts.Thumb.Appearance)
 	}
 }
@@ -196,19 +196,19 @@ func TestARangesContainerAndVerticalLinesSizeIt(t *testing.T) {
 .pad::-webkit-slider-runnable-track { height: 8px; }
 .up { writing-mode: vertical-lr; }
 .up::-webkit-slider-thumb { appearance: none; width: 12px; height: 6px; }`)})
-	if got := styleOf(padded).MinSize.Height; got != style.Px(16) {
+	if got := styleOf(padded).MinSize.Height; got != computed.Px(16) {
 		t.Errorf("a padded container: min-height %v, want 16px", got)
 	}
-	if st := styleOf(upright); st.MinSize.Width != style.Px(12) || st.Size.Height.Kind != style.Auto ||
-		st.MinSize.Height.Kind != style.Auto {
+	if st := styleOf(upright); st.MinSize.Width != computed.Px(12) || st.Size.Height.Kind != computed.Auto ||
+		st.MinSize.Height.Kind != computed.Auto {
 		t.Errorf("vertical lines: min-width %v, height %v, min-height %v", st.MinSize.Width, st.Size.Height,
 			st.MinSize.Height)
 	}
-	if st := styleOf(own); st.Size.Width.Kind != style.Auto || st.Size.Height.Kind != style.Auto {
+	if st := styleOf(own); st.Size.Width.Kind != computed.Auto || st.Size.Height.Kind != computed.Auto {
 		t.Errorf("its own look in vertical lines, its sizes natural ones layout gives: %v × %v", st.Size.Width,
 			st.Size.Height)
 	}
-	if a := styleOf(sv).Appearance; a != style.AppearanceSliderVertical {
+	if a := styleOf(sv).Appearance; a != computed.AppearanceSliderVertical {
 		t.Errorf("appearance: slider-vertical computes as %v", a)
 	}
 }

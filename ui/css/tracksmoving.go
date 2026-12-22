@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unique"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A grid's template tracks, written from the style they show while a
@@ -17,14 +17,14 @@ var (
 	_ = writes("grid-template-rows", rowTracksText, always)
 )
 
-func columnTracksText(s *style.Computed) string {
+func columnTracksText(s *computed.Computed) string {
 	if s.Subgrid.Width {
 		return ""
 	}
 	return trackListText(s.Columns)
 }
 
-func rowTracksText(s *style.Computed) string {
+func rowTracksText(s *computed.Computed) string {
 	if s.Subgrid.Height {
 		return ""
 	}
@@ -33,7 +33,7 @@ func rowTracksText(s *style.Computed) string {
 
 // trackListText is a track list, none for no tracks; "" where one of its
 // tracks cannot be written.
-func trackListText(list []style.TrackRepeat) string {
+func trackListText(list []computed.TrackRepeat) string {
 	if len(list) == 0 {
 		return kwNone
 	}
@@ -53,16 +53,16 @@ func trackListText(list []style.TrackRepeat) string {
 
 // trackRepeatText is one entry of a track list: a track alone, or a
 // repeat() of tracks with the names of the lines between them.
-func trackRepeatText(r style.TrackRepeat) string {
+func trackRepeatText(r computed.TrackRepeat) string {
 	alone := r.Count == 1 && len(r.Tracks) == 1 && r.Names == nil && !r.Repeated
 	if alone {
 		return trackText(r.Tracks[0])
 	}
 	count := decimal(float32(r.Count))
 	switch r.Count {
-	case style.AutoFill:
+	case computed.AutoFill:
 		count = "auto-fill"
-	case style.AutoFit:
+	case computed.AutoFit:
 		count = "auto-fit"
 	}
 	var inner []string
@@ -84,7 +84,7 @@ func trackRepeatText(r style.TrackRepeat) string {
 
 // trackText is one track: its size, or minmax() of its two; "" for a
 // size a length cannot be written of.
-func trackText(t style.Track) string {
+func trackText(t computed.Track) string {
 	if t.Min == t.Max {
 		return trackSizeText(t.Min)
 	}
@@ -98,8 +98,8 @@ func trackText(t style.Track) string {
 
 // trackSizeText is one size of a track, fit-content() always with its
 // limit, lengths and percentages as gridLengthText.
-func trackSizeText(l style.Length) string {
-	if l.Kind == style.FitContent {
+func trackSizeText(l computed.Length) string {
+	if l.Kind == computed.FitContent {
 		limit := gridLengthPercent(l.Px, l.Percent, l.IsPercent)
 		return kwFitContent + "(" + limit + ")"
 	}
@@ -108,8 +108,8 @@ func trackSizeText(l style.Length) string {
 
 // gridLengthText is a length of a grid, a track's or fit-tolerance, as
 // Chrome writes it: a length and a percentage by gridLengthPercent.
-func gridLengthText(l style.Length) string {
-	plain := l.Kind == style.Fixed && l.Calc == (unique.Handle[style.Calc]{})
+func gridLengthText(l computed.Length) string {
+	plain := l.Kind == computed.Fixed && l.Calc == (unique.Handle[computed.Calc]{})
 	if !plain {
 		return lengthValue(l)
 	}

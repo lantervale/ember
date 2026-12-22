@@ -3,8 +3,8 @@ package paint
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // ControlPartsAt is what the pointer at at is over of b, a range, a
@@ -47,13 +47,13 @@ func ControlPartsAt(b *box.Box, origin, at geom.Vec2, opts ...Option) dom.State 
 		if !known {
 			f = 0
 		}
-		container, track, thumb = barRects(partRect(e, c), parts.Inner, parts.Bar, parts.Value, f, st.Dir == style.RTL,
+		container, track, thumb = barRects(partRect(e, c), parts.Inner, parts.Bar, parts.Value, f, st.Dir == computed.RTL,
 			false)
 	case n.Tag() == dom.Meter && !st.Appearance.Native():
 		m := meterOf(p.machine(n), n)
 		parts := partsOf(st)
 		container, track, thumb = barRects(partRect(e, c), parts.Inner, parts.Bar, parts.Regions[m.Region()],
-			float32(m.Fraction()), st.Dir == style.RTL, true)
+			float32(m.Fraction()), st.Dir == computed.RTL, true)
 	default:
 		return 0
 	}
@@ -109,7 +109,7 @@ func RangeAlong(b *box.Box, origin, at geom.Vec2, opts ...Option) float64 {
 }
 
 // trackOf is st's range track, nil where no rule styles it.
-func trackOf(st *style.Computed) *style.Computed {
+func trackOf(st *computed.Computed) *computed.Computed {
 	if st.Parts == nil {
 		return nil
 	}

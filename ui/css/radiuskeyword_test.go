@@ -3,11 +3,11 @@ package css //nolint:testpackage // tests the unexported interpolation
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func roundShapeOf(t *testing.T, value string) style.ClipPath {
+func roundShapeOf(t *testing.T, value string) computed.ClipPath {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetStyle("clip-path: " + value)

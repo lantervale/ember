@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestEnvMatchesChrome: a desktop page has no title bar area of its own
@@ -28,8 +28,8 @@ func TestEnvMatchesChrome(t *testing.T) {
 		d.Body().Append(ui.Div(ui.ID(fmt.Sprint("d", i))))
 	}
 	d.AddSheet(src)
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"margin-left":  func(s *style.Computed) string { return length(s.Margin.Left) },
-		"padding-left": func(s *style.Computed) string { return length(s.Padding.Left) },
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"margin-left":  func(s *computed.Computed) string { return length(s.Margin.Left) },
+		"padding-left": func(s *computed.Computed) string { return length(s.Padding.Left) },
 	}, 2)
 }

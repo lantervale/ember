@@ -7,14 +7,14 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func cutsBoth(s *style.Computed) {
-	s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+func cutsBoth(s *computed.Computed) {
+	s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 }
 
 func TestABoxsInkHoldsItsShadowsItsOutlineItsTextAndItsChildren(t *testing.T) {
@@ -22,14 +22,14 @@ func TestABoxsInkHoldsItsShadowsItsOutlineItsTextAndItsChildren(t *testing.T) {
 	bound(plain)
 	assert.Equal(t, geom.Rect{W: 100, H: 50}, plain.Ink, "its border box, in its own space")
 
-	shadowed := el(10, 20, 100, 50, func(s *style.Computed) {
-		s.Shadows = []style.Shadow{{Y: 4, Spread: 2, Color: black}}
+	shadowed := el(10, 20, 100, 50, func(s *computed.Computed) {
+		s.Shadows = []computed.Shadow{{Y: 4, Spread: 2, Color: black}}
 	})
 	bound(shadowed)
 	assert.Equal(t, geom.Rect{X: -6, Y: -6, W: 112, H: 62}, shadowed.Ink)
 
-	ringed := el(10, 20, 100, 50, func(s *style.Computed) {
-		s.OutlineStyle, s.OutlineWidth, s.OutlineOffset = style.BorderSolid, 2, 3
+	ringed := el(10, 20, 100, 50, func(s *computed.Computed) {
+		s.OutlineStyle, s.OutlineWidth, s.OutlineOffset = computed.BorderSolid, 2, 3
 	})
 	bound(ringed)
 	assert.Equal(t, geom.Rect{X: -5, Y: -5, W: 110, H: 60}, ringed.Ink)
@@ -65,13 +65,13 @@ func TestBoxesNoInkCanHoldAreLooseAndSoIsWhatHoldsThem(t *testing.T) {
 	escaping := el(0, 0, 10, 10, nil)
 	escaping.Escapes = true
 	for name, b := range map[string]*box.Box{
-		"absolute": el(0, 0, 10, 10, func(s *style.Computed) { s.Position = style.Absolute }),
-		"fixed":    el(0, 0, 10, 10, func(s *style.Computed) { s.Position = style.FixedPosition }),
-		"sticky":   el(0, 0, 10, 10, func(s *style.Computed) { s.Position = style.Sticky }),
-		"transformed": el(0, 0, 10, 10, func(s *style.Computed) {
-			s.Transform = []style.TransformOp{{Kind: style.Translate, X: style.Px(5), Y: style.Px(5)}}
+		"absolute": el(0, 0, 10, 10, func(s *computed.Computed) { s.Position = computed.Absolute }),
+		"fixed":    el(0, 0, 10, 10, func(s *computed.Computed) { s.Position = computed.FixedPosition }),
+		"sticky":   el(0, 0, 10, 10, func(s *computed.Computed) { s.Position = computed.Sticky }),
+		"transformed": el(0, 0, 10, 10, func(s *computed.Computed) {
+			s.Transform = []computed.TransformOp{{Kind: computed.Translate, X: computed.Px(5), Y: computed.Px(5)}}
 		}),
-		"cut on one axis": el(0, 0, 10, 10, func(s *style.Computed) { s.Overflow.Width = style.Hidden }),
+		"cut on one axis": el(0, 0, 10, 10, func(s *computed.Computed) { s.Overflow.Width = computed.Hidden }),
 		"a select":        tagged(dom.Select),
 		"a dialog":        tagged(dom.Dialog),
 		"on the way to the block that placed a box": escaping,
@@ -87,10 +87,10 @@ func TestBoxesNoInkCanHoldAreLooseAndSoIsWhatHoldsThem(t *testing.T) {
 	}
 	for name, b := range map[string]*box.Box{
 		"static":   el(0, 0, 10, 10, nil),
-		"relative": el(0, 0, 10, 10, func(s *style.Computed) { s.Position = style.Relative }),
-		"floated":  el(0, 0, 10, 10, func(s *style.Computed) { s.Float = style.FloatLeft }),
-		"cut on both axes": el(0, 0, 10, 10, func(s *style.Computed) {
-			s.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.Scroll}
+		"relative": el(0, 0, 10, 10, func(s *computed.Computed) { s.Position = computed.Relative }),
+		"floated":  el(0, 0, 10, 10, func(s *computed.Computed) { s.Float = computed.FloatLeft }),
+		"cut on both axes": el(0, 0, 10, 10, func(s *computed.Computed) {
+			s.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.Scroll}
 		}),
 	} {
 		bound(b)
@@ -106,9 +106,9 @@ func longPage(n int, y float32) (*box.Tree, int) {
 	body := el(0, 0, 400, float32(n*100), nil)
 	boxes := 2
 	for i := range n {
-		section := el(0, float32(i*100), 400, 100, func(s *style.Computed) {
+		section := el(0, float32(i*100), 400, 100, func(s *computed.Computed) {
 			if i%5 == 0 {
-				s.Position = style.Relative
+				s.Position = computed.Relative
 			}
 		})
 		head := el(0, 0, 400, 25, bg(blue))
@@ -121,13 +121,13 @@ func longPage(n int, y float32) (*box.Tree, int) {
 		}
 		boxes += 9
 		if i%7 == 0 {
-			section.Append(el(300, 30, 80, 60, func(s *style.Computed) { s.Float, s.Background = style.FloatRight, red }))
+			section.Append(el(300, 30, 80, 60, func(s *computed.Computed) { s.Float, s.Background = computed.FloatRight, red }))
 			boxes++
 		}
 		body.Append(section)
 	}
-	port := el(0, 0, 400, 300, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.OverflowAuto}
+	port := el(0, 0, 400, 300, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	}, body)
 	port.Kind = box.Viewport
 	port.Content, port.Scroll = geom.V2(400, float32(n*100)), geom.V2(0, y)
@@ -193,7 +193,7 @@ func TestInkIsWorkedOutOnceForATreeAndAgainWhenItSaysSo(t *testing.T) {
 	assert.True(t, tr.Inked)
 	assert.Empty(t, r.of("rect"), "below the viewport")
 
-	late.Style.Shadows = []style.Shadow{{Y: -900, Color: blue}}
+	late.Style.Shadows = []computed.Shadow{{Y: -900, Color: blue}}
 	tr.Inked = false
 	r = newRecorder()
 	Paint(r, tr)
@@ -214,9 +214,9 @@ func TestAScrollersBarsAreNotDrawnOutOfView(t *testing.T) {
 }
 
 func TestNothingShowsThroughClipsThatDoNotMeet(t *testing.T) {
-	shadowed := el(0, 0, 80, 10, func(s *style.Computed) {
+	shadowed := el(0, 0, 80, 10, func(s *computed.Computed) {
 		s.Background = red
-		s.Shadows = []style.Shadow{{Blur: 4, Color: color.Hex("#000000")}}
+		s.Shadows = []computed.Shadow{{Blur: 4, Color: color.Hex("#000000")}}
 	})
 	inner := el(0, 60, 100, 20, cutsBoth, shadowed)
 	frame := el(0, 0, 100, 50, cutsBoth, inner)

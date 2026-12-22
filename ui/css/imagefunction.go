@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const fnImage = "image"
@@ -87,7 +87,7 @@ func (x *ctx) imageAddress(fn imageFunction) string {
 
 // imageOf reads image() into img: its picture's address, its colour as
 // the picture where it has none and as the fallback where it has one.
-func (x *ctx) imageOf(c Component, img *style.Image) {
+func (x *ctx) imageOf(c Component, img *computed.Image) {
 	fn, err := imageParts(c)
 	if err != nil {
 		return
@@ -96,7 +96,7 @@ func (x *ctx) imageOf(c Component, img *style.Image) {
 	if !fn.hasFill {
 		return
 	}
-	solid := style.Solid(x.color(*fn.colour))
+	solid := computed.Solid(x.color(*fn.colour))
 	if fn.hasSrc {
 		img.Fallback = solid
 		return
@@ -115,8 +115,8 @@ func (x *ctx) imageFunctionSource(c Component) string {
 	if fn.hasSrc {
 		return x.imageAddress(fn)
 	}
-	fade := style.Fade{Color: x.color(*fn.colour), Colored: true}
-	return FadeSource([]style.Fade{fade})
+	fade := computed.Fade{Color: x.color(*fn.colour), Colored: true}
+	return FadeSource([]computed.Fade{fade})
 }
 
 // canonicalImageFunction writes image() as getComputedStyle does: its

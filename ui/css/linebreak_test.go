@@ -5,23 +5,23 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestLineBreakPicksItsRulesByTheLanguage(t *testing.T) {
 	values := []string{"auto", "loose", "normal", "strict", "anywhere"}
-	want := map[string][]style.Strictness{
-		"": {style.StrictnessNormal, style.StrictnessLoose, style.StrictnessNormal, style.StrictnessStrict,
-			style.StrictnessNormal},
-		"ja-JP": {style.StrictnessNormal, style.StrictnessLooseCJK, style.StrictnessNormalCJK, style.StrictnessStrict,
-			style.StrictnessNormal},
-		"zh-Hant": {style.StrictnessNormalCJK, style.StrictnessLooseCJK, style.StrictnessNormalCJK,
-			style.StrictnessStrict, style.StrictnessNormal},
-		"KO": {style.StrictnessNormal, style.StrictnessLooseCJK, style.StrictnessNormalCJK, style.StrictnessNormal,
-			style.StrictnessNormal},
-		"yue": {style.StrictnessNormal, style.StrictnessLoose, style.StrictnessNormal, style.StrictnessStrict,
-			style.StrictnessNormal},
+	want := map[string][]computed.Strictness{
+		"": {computed.StrictnessNormal, computed.StrictnessLoose, computed.StrictnessNormal, computed.StrictnessStrict,
+			computed.StrictnessNormal},
+		"ja-JP": {computed.StrictnessNormal, computed.StrictnessLooseCJK, computed.StrictnessNormalCJK, computed.StrictnessStrict,
+			computed.StrictnessNormal},
+		"zh-Hant": {computed.StrictnessNormalCJK, computed.StrictnessLooseCJK, computed.StrictnessNormalCJK,
+			computed.StrictnessStrict, computed.StrictnessNormal},
+		"KO": {computed.StrictnessNormal, computed.StrictnessLooseCJK, computed.StrictnessNormalCJK, computed.StrictnessNormal,
+			computed.StrictnessNormal},
+		"yue": {computed.StrictnessNormal, computed.StrictnessLoose, computed.StrictnessNormal, computed.StrictnessStrict,
+			computed.StrictnessNormal},
 	}
 	for lang, strictness := range want {
 		for i, v := range values {
@@ -48,10 +48,10 @@ func TestALanguageChangedAboveRestylesHowLinesBreak(t *testing.T) {
 	root.Walk(clean)
 	root.SetAttr("lang", "ja")
 	Compute(root, sheets)
-	assert.Equal(t, style.StrictnessLooseCJK, styleOf(p).Strictness)
+	assert.Equal(t, computed.StrictnessLooseCJK, styleOf(p).Strictness)
 	root.Walk(clean)
 	dom.SetLanguage(root, "zh")
 	root.RemoveAttr("lang")
 	Compute(root, sheets)
-	assert.Equal(t, style.StrictnessLooseCJK, styleOf(p).Strictness, "the Document's language")
+	assert.Equal(t, computed.StrictnessLooseCJK, styleOf(p).Strictness, "the Document's language")
 }

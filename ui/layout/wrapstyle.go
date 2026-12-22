@@ -4,7 +4,7 @@ import (
 	"math"
 	"unicode/utf8"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // text-wrap-style: balance and pretty, as Chrome 157 breaks them (decision
@@ -50,11 +50,11 @@ func (c *inlineContent) styled(width float32, lines []line) []line {
 		return lines
 	}
 	switch st.WrapStyle {
-	case style.WrapBalance:
+	case computed.WrapBalance:
 		return c.balance(width, lines)
-	case style.WrapPretty:
+	case computed.WrapPretty:
 		return c.pretty(width, lines)
-	case style.WrapAuto, style.WrapStable:
+	case computed.WrapAuto, computed.WrapStable:
 	}
 	return lines
 }
@@ -180,7 +180,7 @@ func (c *inlineContent) optimize(width float32, lines []line, from, end int, bal
 		return nil, false
 	}
 	st := c.owner.st
-	justified := st.TextAlign == style.Justify
+	justified := st.TextAlign == computed.Justify
 	hyphen := width * st.Font.Size * 2
 	if justified {
 		hyphen = width * st.Font.Size / 2

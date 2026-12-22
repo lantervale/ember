@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Markup is what an svg element holds: the SVG inside it, as text.
@@ -55,8 +55,8 @@ func Picture(n *Node) (string, bool) {
 // for any other element, and for a pseudo-element's box.
 func ContentPicture(n *Node) (string, bool) {
 	st := n.pipe.Style
-	if st == nil || st.Content.Kind != style.ContentItems || len(st.Content.Items) != 1 ||
-		st.Content.Items[0].Kind != style.ContentImage || n.gen != NoPseudo {
+	if st == nil || st.Content.Kind != computed.ContentItems || len(st.Content.Items) != 1 ||
+		st.Content.Items[0].Kind != computed.ContentImage || n.gen != NoPseudo {
 		return "", false
 	}
 	switch n.tag { //nolint:exhaustive // the elements ui draws whole

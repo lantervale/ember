@@ -2,8 +2,8 @@ package ui
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -21,7 +21,7 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 		return geom.Rect{}, false
 	}
 	for p := n; p != nil; p = p.Parent() {
-		if st := dom.Data(p).Style; st != nil && st.Display == style.DisplayNone {
+		if st := dom.Data(p).Style; st != nil && st.Display == computed.DisplayNone {
 			return geom.Rect{}, false
 		}
 	}

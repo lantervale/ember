@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // border-shape (CSS Borders 4): none, or a basic shape the border runs
@@ -19,12 +19,12 @@ var _ = writes("border-shape", borderShapeText, always)
 // borderShapeBoxes are the boxes a border-shape's shape is placed in.
 //
 //nolint:gochecknoglobals // lookup table
-var borderShapeBoxes = func() map[string]style.ShapeBox {
-	boxes := make(map[string]style.ShapeBox, len(shapeBoxes)+1)
+var borderShapeBoxes = func() map[string]computed.ShapeBox {
+	boxes := make(map[string]computed.ShapeBox, len(shapeBoxes)+1)
 	for name, box := range shapeBoxes {
 		boxes[name] = box
 	}
-	boxes["half-border-box"] = style.ShapeHalfBorderBox
+	boxes["half-border-box"] = computed.ShapeHalfBorderBox
 	return boxes
 }()
 
@@ -33,15 +33,15 @@ func checkBorderShape(v []Component) error {
 	return err
 }
 
-func borderShapeOf(x *ctx, v []Component) style.BorderShape {
+func borderShapeOf(x *ctx, v []Component) computed.BorderShape {
 	b, _ := readBorderShape(x, items(v))
 	return b
 }
 
 // readBorderShape reads none, or one or two shapes each followed by its
 // box or not.
-func readBorderShape(x *ctx, v []Component) (style.BorderShape, error) {
-	var b style.BorderShape
+func readBorderShape(x *ctx, v []Component) (computed.BorderShape, error) {
+	var b computed.BorderShape
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return b, nil
 	}
@@ -61,13 +61,13 @@ func readBorderShape(x *ctx, v []Component) (style.BorderShape, error) {
 		return b, errors.New("border-shape takes one or two basic shapes")
 	}
 
-	outer, err := readShapeHalf(x, halves[0], style.ShapeBorderBox)
+	outer, err := readShapeHalf(x, halves[0], computed.ShapeBorderBox)
 	if err != nil {
 		return b, err
 	}
 	b.Outer = outer
 	if len(halves) == 2 {
-		inner, innerErr := readShapeHalf(x, halves[1], style.ShapePaddingBox)
+		inner, innerErr := readShapeHalf(x, halves[1], computed.ShapePaddingBox)
 		if innerErr != nil {
 			return b, innerErr
 		}
@@ -78,15 +78,15 @@ func readBorderShape(x *ctx, v []Component) (style.BorderShape, error) {
 
 // readShapeHalf reads a basic shape and its box, unset where it is
 // fallback, the box a shape of its place takes when none is written.
-func readShapeHalf(x *ctx, half []Component, fallback style.ShapeBox) (style.ClipPath, error) {
+func readShapeHalf(x *ctx, half []Component, fallback computed.ShapeBox) (computed.ClipPath, error) {
 	if len(half) > 2 {
-		return style.ClipPath{}, errors.New("a border-shape's shape takes one box")
+		return computed.ClipPath{}, errors.New("a border-shape's shape takes one box")
 	}
 	shape, err := readClipPath(x, half[:1])
 	if err != nil {
 		return shape, err
 	}
-	if shape.Shape == style.ShapeNone {
+	if shape.Shape == computed.ShapeNone {
 		return shape, errors.New("expected a basic shape")
 	}
 	if len(half) == 2 {
@@ -97,7 +97,7 @@ func readShapeHalf(x *ctx, half []Component, fallback style.ShapeBox) (style.Cli
 		shape.Box = box
 	}
 	if shape.Box == fallback {
-		shape.Box = style.ShapeBoxUnset
+		shape.Box = computed.ShapeBoxUnset
 	}
 	return shape, nil
 }
@@ -106,24 +106,24 @@ func readShapeHalf(x *ctx, half []Component, fallback style.ShapeBox) (style.Cli
 // moves its shapes, one without an inner shape taking its outer one.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var borderShapes = interp[style.BorderShape]{
-	lerp: func(a, b style.BorderShape, t float32) (style.BorderShape, bool) {
+var borderShapes = interp[computed.BorderShape]{
+	lerp: func(a, b computed.BorderShape, t float32) (computed.BorderShape, bool) {
 		if a.None() || b.None() {
 			return a, false
 		}
 		a, b = boxedLike(a, b), boxedLike(b, a)
 		outer, outerOK := clipPaths.lerp(a.Outer, b.Outer, t)
 		inner, innerOK := clipPaths.lerp(innerShape(a), innerShape(b), t)
-		out := style.BorderShape{Outer: outer, Inner: inner, HasInner: a.HasInner || b.HasInner}
+		out := computed.BorderShape{Outer: outer, Inner: inner, HasInner: a.HasInner || b.HasInner}
 		return out, outerOK && innerOK
 	},
-	equal: func(a, b style.BorderShape) bool { return a.Equal(&b) },
+	equal: func(a, b computed.BorderShape) bool { return a.Equal(&b) },
 }
 
 // boxedLike is a, a lone shape written without its box taking the boxes
 // of other's two shapes, as Chrome moves one toward the other.
-func boxedLike(a, other style.BorderShape) style.BorderShape {
-	if a.HasInner || !other.HasInner || a.Outer.Box != style.ShapeBoxUnset {
+func boxedLike(a, other computed.BorderShape) computed.BorderShape {
+	if a.HasInner || !other.HasInner || a.Outer.Box != computed.ShapeBoxUnset {
 		return a
 	}
 	a.Inner = a.Outer
@@ -135,20 +135,20 @@ func boxedLike(a, other style.BorderShape) style.BorderShape {
 
 // innerShape is b's inner shape, or its outer one in the inner's place:
 // the border box written where it was the outer's unwritten box.
-func innerShape(b style.BorderShape) style.ClipPath {
+func innerShape(b computed.BorderShape) computed.ClipPath {
 	if b.HasInner {
 		return b.Inner
 	}
 	inner := b.Outer
-	if inner.Box == style.ShapeBoxUnset {
-		inner.Box = style.ShapeBorderBox
+	if inner.Box == computed.ShapeBoxUnset {
+		inner.Box = computed.ShapeBorderBox
 	}
 	return inner
 }
 
 // borderShapeText is border-shape as computed: none, or its shapes, each
 // with its box where it is not its place's own.
-func borderShapeText(s *style.Computed) string {
+func borderShapeText(s *computed.Computed) string {
 	b := s.BorderShape
 	if b.None() {
 		return kwNone
@@ -160,11 +160,11 @@ func borderShapeText(s *style.Computed) string {
 	return strings.Join(words, " ")
 }
 
-func shapeHalfText(c style.ClipPath) string {
+func shapeHalfText(c computed.ClipPath) string {
 	box := c.Box
-	c.Box = style.ShapeBoxUnset
+	c.Box = computed.ShapeBoxUnset
 	shape := clipPathValue(c)
-	if box == style.ShapeBoxUnset {
+	if box == computed.ShapeBoxUnset {
 		return shape
 	}
 	for name, b := range borderShapeBoxes {

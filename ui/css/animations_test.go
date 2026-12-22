@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func animationPage(t *testing.T, css string) (*Transitions, *dom.Node, *dom.Node, []*Sheet) {
@@ -91,10 +91,10 @@ func TestAnimationLonghandsAndShorthand(t *testing.T) {
 div { animation: a 2s ease-in 0.5s 3 alternate both paused, 300ms infinite reverse linear b;
   animation-timing-function: steps(2), ease; }`)
 	got := styleOf(d).Animations
-	want := []style.Animation{
-		{Name: "a", Duration: 2, Delay: 0.5, Easing: "steps(2)", Iterations: 3, Direction: style.AnimateAlternate,
-			Fill: style.FillBoth, Paused: true},
-		{Name: "b", Duration: 0.3, Easing: "ease", Iterations: float32(math.Inf(1)), Direction: style.AnimateReverse},
+	want := []computed.Animation{
+		{Name: "a", Duration: 2, Delay: 0.5, Easing: "steps(2)", Iterations: 3, Direction: computed.AnimateAlternate,
+			Fill: computed.FillBoth, Paused: true},
+		{Name: "b", Duration: 0.3, Easing: "ease", Iterations: float32(math.Inf(1)), Direction: computed.AnimateReverse},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("animations\n got %+v\nwant %+v", got, want)
@@ -236,22 +236,22 @@ func TestADiscretePropertyFlipsHalfway(t *testing.T) {
 	tr, root, d, sheets := animationPage(t, `@keyframes f {
   from { text-align: right; z-index: 3 } to { text-align: center } }
 div { position: relative; animation: f 1s linear }`)
-	if s := styleOf(d); s.TextAlign != style.Right || s.ZIndex != 3 {
+	if s := styleOf(d); s.TextAlign != computed.Right || s.ZIndex != 3 {
 		t.Errorf("at the start: align %v z %v", s.TextAlign, s.ZIndex)
 	}
 	tr.Step(0.49)
 	tr.Compute(root, sheets)
-	if styleOf(d).TextAlign != style.Right {
+	if styleOf(d).TextAlign != computed.Right {
 		t.Error("before half: the from value")
 	}
 	tr.Step(0.02)
 	tr.Compute(root, sheets)
-	if s := styleOf(d); s.TextAlign != style.Center || !s.ZAuto {
+	if s := styleOf(d); s.TextAlign != computed.Center || !s.ZAuto {
 		t.Errorf("past half: align %v, z-index back to auto %v", s.TextAlign, s.ZAuto)
 	}
 	tr.Step(1)
 	tr.Compute(root, sheets)
-	if styleOf(d).TextAlign != style.Start {
+	if styleOf(d).TextAlign != computed.Start {
 		t.Error("over: the cascade's value")
 	}
 }
@@ -280,7 +280,7 @@ div { font-size: 10px; width: auto; animation: grow 1s linear }`)
 		t.Fatal("a length that moves restyles the element")
 	}
 	tr.Compute(root, sheets)
-	if w := styleOf(d).Size.Width; w.Kind != style.Fixed || !nearf(w.Px, 25) {
+	if w := styleOf(d).Size.Width; w.Kind != computed.Fixed || !nearf(w.Px, 25) {
 		t.Errorf("width at a quarter: %+v", w)
 	}
 	if dom.Data(d).Dirty&dom.DirtyLayout == 0 {
@@ -288,7 +288,7 @@ div { font-size: 10px; width: auto; animation: grow 1s linear }`)
 	}
 	tr.Step(1)
 	tr.Compute(root, sheets)
-	if styleOf(d).Size.Width.Kind != style.Auto {
+	if styleOf(d).Size.Width.Kind != computed.Auto {
 		t.Error("over: auto again")
 	}
 }

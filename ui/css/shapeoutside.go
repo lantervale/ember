@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -19,11 +19,11 @@ var (
 )
 
 //nolint:gochecknoglobals // lookup table
-var floatBoxes = map[string]style.ShapeBox{
-	kwMarginBox:  style.ShapeMarginBox,
-	kwBorderBox:  style.ShapeBorderBox,
-	kwPaddingBox: style.ShapePaddingBox,
-	kwContentBox: style.ShapeContentBox,
+var floatBoxes = map[string]computed.ShapeBox{
+	kwMarginBox:  computed.ShapeMarginBox,
+	kwBorderBox:  computed.ShapeBorderBox,
+	kwPaddingBox: computed.ShapePaddingBox,
+	kwContentBox: computed.ShapeContentBox,
 }
 
 // checkShapeOutside takes none, a basic shape, a box, a shape and a box in
@@ -33,15 +33,15 @@ func checkShapeOutside(v []Component) error {
 	return err
 }
 
-func shapeOutside(x *ctx, v []Component) style.ClipPath {
+func shapeOutside(x *ctx, v []Component) computed.ClipPath {
 	c, _ := readShapeOutside(x, v)
 	return c
 }
 
 // readShapeOutside reads a shape-outside value: an image is none, which
 // the picture's own shape will stand for once floats wrap round it.
-func readShapeOutside(x *ctx, v []Component) (style.ClipPath, error) {
-	var c style.ClipPath
+func readShapeOutside(x *ctx, v []Component) (computed.ClipPath, error) {
+	var c computed.ClipPath
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return c, nil
 	}
@@ -58,22 +58,22 @@ func readShapeOutside(x *ctx, v []Component) (style.ClipPath, error) {
 			return c, err
 		}
 	}
-	if c.Box == style.ShapeMarginBox && c.Shape != style.ShapeNone {
-		c.Box = style.ShapeBoxUnset
+	if c.Box == computed.ShapeMarginBox && c.Shape != computed.ShapeNone {
+		c.Box = computed.ShapeBoxUnset
 	}
 	return c, nil
 }
 
-func (r shapeReader) shapeOutsidePart(c *style.ClipPath, part Component) error {
+func (r shapeReader) shapeOutsidePart(c *computed.ClipPath, part Component) error {
 	switch {
-	case part.Kind == Ident && c.Box == style.ShapeBoxUnset:
+	case part.Kind == Ident && c.Box == computed.ShapeBoxUnset:
 		box, ok := floatBoxes[strings.ToLower(part.Text)]
 		if !ok {
 			return fmt.Errorf("shape-outside: unknown box %q", part.Text)
 		}
 		c.Box = box
 		return nil
-	case part.Kind == Function && c.Shape == style.ShapeNone:
+	case part.Kind == Function && c.Shape == computed.ShapeNone:
 		err := r.shape(c, part)
 		if err != nil {
 			return fmt.Errorf("shape-outside: %s(): %w", strings.ToLower(part.Text), err)
@@ -90,9 +90,9 @@ func shapeImageThreshold(x *ctx, v []Component) float32 {
 // shapeOutsideText is shape-outside as getComputedStyle writes it: as
 // clip-path is, margin-box being the box left out; "" for an image, read
 // as declared.
-func shapeOutsideText(s *style.Computed) string {
+func shapeOutsideText(s *computed.Computed) string {
 	c := s.ShapeOutside
-	if c.Box == style.ShapeMarginBox && c.Shape == style.ShapeNone {
+	if c.Box == computed.ShapeMarginBox && c.Shape == computed.ShapeNone {
 		return kwMarginBox
 	}
 	if c.None() {
@@ -101,6 +101,6 @@ func shapeOutsideText(s *style.Computed) string {
 	return clipPathValue(c)
 }
 
-func shapeImageThresholdText(s *style.Computed) string {
+func shapeImageThresholdText(s *computed.Computed) string {
 	return decimal(s.ShapeImageThreshold)
 }

@@ -3,14 +3,14 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ = writes("text-shadow", textShadowText, always)
 
 // textShadowText is text-shadow as getComputedStyle writes it: each
 // shadow's colour first, then its offsets and blur radius in pixels.
-func textShadowText(s *style.Computed) string {
+func textShadowText(s *computed.Computed) string {
 	if len(s.TextShadows) == 0 {
 		return kwNone
 	}

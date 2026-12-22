@@ -5,29 +5,29 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAPercentageAndALengthImageWidthInterpolateIntoAMixedOne(t *testing.T) {
-	pct := style.ImageWidth{Kind: style.WidthPercent, V: 10}
-	px := style.ImageWidth{Kind: style.WidthLength, V: 20}
+	pct := computed.ImageWidth{Kind: computed.WidthPercent, V: 10}
+	px := computed.ImageWidth{Kind: computed.WidthLength, V: 20}
 
-	got, ok := imageWidths.lerp(style.All(pct), style.All(px), 0.3)
+	got, ok := imageWidths.lerp(computed.All(pct), computed.All(px), 0.3)
 
 	assert.True(t, ok, "a percentage and a length interpolate")
-	assert.Equal(t, style.ImageWidth{Kind: style.WidthMixed, V: 6, Pct: 7}, got.Top)
+	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthMixed, V: 6, Pct: 7}, got.Top)
 }
 
 func TestAMixedImageWidthIsWrittenAsChromeWritesIt(t *testing.T) {
 	for _, c := range []struct {
-		w    style.ImageWidth
+		w    computed.ImageWidth
 		want string
 	}{
-		{style.ImageWidth{Kind: style.WidthMixed, V: 6, Pct: 7}, "calc(7% + 6px)"},
-		{style.ImageWidth{Kind: style.WidthMixed, V: -6, Pct: 13}, "calc(13% + -6px)"},
-		{style.ImageWidth{Kind: style.WidthMixed, V: 20, Pct: 0}, "calc(0% + 20px)"},
-		{style.ImageWidth{Kind: style.WidthMixed, V: 0, Pct: 10}, "10%"},
+		{computed.ImageWidth{Kind: computed.WidthMixed, V: 6, Pct: 7}, "calc(7% + 6px)"},
+		{computed.ImageWidth{Kind: computed.WidthMixed, V: -6, Pct: 13}, "calc(13% + -6px)"},
+		{computed.ImageWidth{Kind: computed.WidthMixed, V: 20, Pct: 0}, "calc(0% + 20px)"},
+		{computed.ImageWidth{Kind: computed.WidthMixed, V: 0, Pct: 10}, "10%"},
 	} {
 		assert.Equal(t, c.want, imageWidthText(c.w))
 	}
@@ -40,7 +40,7 @@ func TestABorderImageWidthOfALengthAndAPercentageKeepsBoth(t *testing.T) {
 
 	got := styleOf(d).BorderImageWidth.Top
 
-	assert.Equal(t, style.ImageWidth{Kind: style.WidthMixed, V: 10, Pct: 20}, got)
+	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthMixed, V: 10, Pct: 20}, got)
 }
 
 func TestAColourChannelOfMathInEmResolvesOnTheElement(t *testing.T) {

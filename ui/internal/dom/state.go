@@ -1,6 +1,6 @@
 package dom
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // State is the set of an element's dynamic pseudo-classes.
 type State uint32
@@ -64,14 +64,14 @@ const (
 
 // Shade is the shade a control or its part in state s draws its accent
 // in: pressed while active holds, hovered while hover does.
-func (s State) Shade(hover, active State) style.Shade {
+func (s State) Shade(hover, active State) computed.Shade {
 	switch {
 	case s.Has(active):
-		return style.ShadePressed
+		return computed.ShadePressed
 	case s.Has(hover):
-		return style.ShadeHovered
+		return computed.ShadeHovered
 	}
-	return style.ShadeRest
+	return computed.ShadeRest
 }
 
 // PartsPressed are the Active states of the parts hovered in s, which a

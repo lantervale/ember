@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func modal(id string) *dom.Node {
@@ -19,7 +19,7 @@ func modal(id string) *dom.Node {
 	return d
 }
 
-func backdropOf(n *dom.Node) *style.Computed {
+func backdropOf(n *dom.Node) *computed.Computed {
 	g := dom.Data(n).Backdrop
 	if g == nil {
 		return nil
@@ -43,17 +43,17 @@ dialog::backdrop { visibility: visible; width: 100px; height: 50px; background-c
 
 	bd := backdropOf(boxed)
 	require.NotNil(t, bd, "a modal dialog has a backdrop")
-	assert.Equal(t, style.Absolute, bd.Position)
-	assert.Equal(t, style.Px(100), bd.Inset.Top)
-	assert.Equal(t, style.Px(30), bd.Inset.Left)
-	assert.Equal(t, style.Px(100), bd.Size.Width)
+	assert.Equal(t, computed.Absolute, bd.Position)
+	assert.Equal(t, computed.Px(100), bd.Inset.Top)
+	assert.Equal(t, computed.Px(30), bd.Inset.Left)
+	assert.Equal(t, computed.Px(100), bd.Size.Width)
 	assert.True(t, bd.Visible, "its own visibility over the element's")
 	assert.Equal(t, color.Hex("#008000"), bd.Background, "a custom property inherited from the dialog")
 	assert.Equal(t, "auto", bd.Overlay, "in the top layer")
 	assert.Equal(t, dom.Backdrop, dom.Data(boxed).Backdrop.Pseudo())
 
-	assert.Equal(t, style.Absolute, backdropOf(static).Position, "static computes to absolute")
-	assert.Equal(t, style.Absolute, backdropOf(rel).Position, "relative computes to absolute")
+	assert.Equal(t, computed.Absolute, backdropOf(static).Position, "static computes to absolute")
+	assert.Equal(t, computed.Absolute, backdropOf(rel).Position, "relative computes to absolute")
 }
 
 func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
@@ -63,11 +63,11 @@ func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
 
 	bd := backdropOf(d)
 	require.NotNil(t, bd)
-	assert.Equal(t, style.FixedPosition, bd.Position)
-	assert.Equal(t, style.Px(0), bd.Inset.Top)
-	assert.Equal(t, style.Px(0), bd.Inset.Right)
-	assert.Equal(t, style.Px(0), bd.Inset.Bottom)
-	assert.Equal(t, style.Px(0), bd.Inset.Left)
+	assert.Equal(t, computed.FixedPosition, bd.Position)
+	assert.Equal(t, computed.Px(0), bd.Inset.Top)
+	assert.Equal(t, computed.Px(0), bd.Inset.Right)
+	assert.Equal(t, computed.Px(0), bd.Inset.Bottom)
+	assert.Equal(t, computed.Px(0), bd.Inset.Left)
 	assert.Equal(t, color.RGBA(0, 0, 0, 0.1), bd.Background)
 }
 
@@ -124,10 +124,10 @@ dialog { position: static }
 #contents { display: contents }
 `)})
 
-	assert.Equal(t, style.Absolute, styleOf(static).Position)
-	assert.Equal(t, style.Absolute, styleOf(rel).Position)
-	assert.Equal(t, style.Block, styleOf(contents).Display)
-	assert.Equal(t, style.Static, styleOf(shown).Position, "not in the top layer")
+	assert.Equal(t, computed.Absolute, styleOf(static).Position)
+	assert.Equal(t, computed.Absolute, styleOf(rel).Position)
+	assert.Equal(t, computed.Block, styleOf(contents).Display)
+	assert.Equal(t, computed.Static, styleOf(shown).Position, "not in the top layer")
 }
 
 // TestAnOpenPopoversBackdropIsClear leaves a dialog shown as a popover a

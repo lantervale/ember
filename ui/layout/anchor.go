@@ -6,8 +6,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // ImplicitAnchors gives layout each element's implicit anchor, the
@@ -56,32 +56,32 @@ func (a *anchorsOf) equal(o *anchorsOf) bool {
 // anchorUser reports whether a positioned element of style st reads
 // anchors: by anchor() or anchor-size(), position-area, anchor-center, a
 // fallback, or a default anchor it hides with.
-func anchorUser(st *style.Computed) bool {
+func anchorUser(st *computed.Computed) bool {
 	a := &st.Anchoring
-	if a.Area.Set || len(a.Tries) > 0 || a.Anchor == style.AnchorNamed || a.Anchor == style.AnchorAuto ||
-		st.AlignSelf == style.AlignAnchorCenter || st.JustifySelf == style.AlignAnchorCenter {
+	if a.Area.Set || len(a.Tries) > 0 || a.Anchor == computed.AnchorNamed || a.Anchor == computed.AnchorAuto ||
+		st.AlignSelf == computed.AlignAnchorCenter || st.JustifySelf == computed.AlignAnchorCenter {
 		return true
 	}
-	return slices.ContainsFunc(anchoredLengths(st), style.Length.Anchored)
+	return slices.ContainsFunc(anchoredLengths(st), computed.Length.Anchored)
 }
 
-func anchoredLengths(st *style.Computed) []style.Length {
-	return []style.Length{st.Inset.Top, st.Inset.Right, st.Inset.Bottom, st.Inset.Left,
+func anchoredLengths(st *computed.Computed) []computed.Length {
+	return []computed.Length{st.Inset.Top, st.Inset.Right, st.Inset.Bottom, st.Inset.Left,
 		st.Size.Width, st.Size.Height, st.MinSize.Width, st.MinSize.Height, st.MaxSize.Width, st.MaxSize.Height,
 		st.Margin.Top, st.Margin.Right, st.Margin.Bottom, st.Margin.Left}
 }
 
 // names are the anchor names st and its fallbacks read.
-func names(st *style.Computed) []string {
+func names(st *computed.Computed) []string {
 	var out []string
-	add := func(s *style.Computed) {
-		if s.Anchoring.Anchor == style.AnchorNamed {
+	add := func(s *computed.Computed) {
+		if s.Anchoring.Anchor == computed.AnchorNamed {
 			out = append(out, s.Anchoring.AnchorName)
 		}
 		for _, l := range anchoredLengths(s) {
 			if l.Anchored() {
 				c := l.Calc.Value()
-				c.Anchors(func(fn style.AnchorFn) {
+				c.Anchors(func(fn computed.AnchorFn) {
 					if fn.Name != "" {
 						out = append(out, fn.Name)
 					}
@@ -169,15 +169,15 @@ func (t *tree) implicitAnchor(out *box.Tree, b, cb *box.Box, idx *anchorIndex) *
 func defaultAnchor(b, cb, implicit *box.Box, idx *anchorIndex) *box.Box {
 	a := &b.Style.Anchoring
 	switch a.Anchor {
-	case style.AnchorNamed:
+	case computed.AnchorNamed:
 		return idx.last(b, cb, a.AnchorName)
-	case style.AnchorAuto:
+	case computed.AnchorAuto:
 		return implicit
-	case style.AnchorNormal:
+	case computed.AnchorNormal:
 		if a.Area.Set {
 			return implicit
 		}
-	case style.AnchorNone:
+	case computed.AnchorNone:
 	}
 	return nil
 }
@@ -189,7 +189,7 @@ func defaultAnchor(b, cb, implicit *box.Box, idx *anchorIndex) *box.Box {
 // anchor sharing def's nearest one along an axis stays where it is
 // drawn, and any other, or every anchor without a default, stands
 // where the flow put it.
-func scrollBack(a, def, cb *box.Box, p style.Position) geom.Vec2 {
+func scrollBack(a, def, cb *box.Box, p computed.Position) geom.Vec2 {
 	if a == def {
 		return geom.Vec2{}
 	}
@@ -206,7 +206,7 @@ func scrollBack(a, def, cb *box.Box, p style.Position) geom.Vec2 {
 
 // scrollerBelow is the nearest box above a and below cb that scrolls
 // along the axis overflow reads, nil when none does.
-func scrollerBelow(a, cb *box.Box, overflow func(*style.Computed) style.Overflow) *box.Box {
+func scrollerBelow(a, cb *box.Box, overflow func(*computed.Computed) computed.Overflow) *box.Box {
 	for x := a.Parent; x != nil && x != cb; x = x.Parent {
 		if x.Style != nil && scrollContainer(overflow(x.Style)) {
 			return x
@@ -218,14 +218,14 @@ func scrollerBelow(a, cb *box.Box, overflow func(*style.Computed) style.Overflow
 // scrolledBetween is how far the scroll containers above a and below cb
 // scrolled, with cb's own when it is the viewport holding a fixed box
 // in place.
-func scrolledBetween(a, cb *box.Box, p style.Position) geom.Vec2 {
+func scrolledBetween(a, cb *box.Box, p computed.Position) geom.Vec2 {
 	var by geom.Vec2
 	for x := a.Parent; x != nil && x != cb; x = x.Parent {
 		if x.Style != nil && isScrollContainer(x.Style) {
 			by = by.Add(x.Scroll)
 		}
 	}
-	if cb != nil && cb.Kind == box.Viewport && p == style.FixedPosition {
+	if cb != nil && cb.Kind == box.Viewport && p == computed.FixedPosition {
 		by = by.Add(cb.Scroll)
 	}
 	return by
@@ -276,7 +276,7 @@ func (idx *anchorIndex) last(b, cb *box.Box, name string) *box.Box {
 // under it, under cb, and laid out before b: no box between a and cb is
 // positioned in cb after b in tree order.
 func acceptable(b, cb, a *box.Box, order map[*box.Box]int) bool {
-	if a == b || a.Style == nil || a.Style.Display == style.DisplayNone {
+	if a == b || a.Style == nil || a.Style.Display == computed.DisplayNone {
 		return false
 	}
 	for x := a; x != nil; x = x.Parent {
@@ -302,7 +302,7 @@ func inScope(a, b *box.Box, name string) bool {
 			continue
 		}
 		sc := &s.Style.Anchoring
-		if sc.Scope == style.ScopeAll || sc.Scope == style.ScopeNames && slices.Contains(sc.ScopeNames, name) {
+		if sc.Scope == computed.ScopeAll || sc.Scope == computed.ScopeNames && slices.Contains(sc.ScopeNames, name) {
 			for x := b; x != nil; x = x.Parent {
 				if x == s {
 					return true
@@ -333,13 +333,13 @@ func containingBox(b *box.Box) *box.Box {
 // space cb lays a box positioned p out in stands: its border box's
 // top-left, before its own scrolling; a scrolled viewport holds a fixed
 // box in place.
-func cbOrigin(cb *box.Box, p style.Position) geom.Vec2 {
+func cbOrigin(cb *box.Box, p computed.Position) geom.Vec2 {
 	if cb == nil {
 		return geom.Vec2{}
 	}
 	r := cb.Rect()
 	at := geom.V2(r.X, r.Y)
-	if cb.Kind == box.Viewport && p == style.FixedPosition {
+	if cb.Kind == box.Viewport && p == computed.FixedPosition {
 		return at
 	}
 	return at.Sub(cb.Scroll)
@@ -353,7 +353,7 @@ func clippedAway(a, cb *box.Box) bool {
 		if x.Style == nil || x.Kind != box.Element && x.Kind != box.Viewport {
 			continue
 		}
-		if x.Style.Overflow.Width == style.Visible && x.Style.Overflow.Height == style.Visible {
+		if x.Style.Overflow.Width == computed.Visible && x.Style.Overflow.Height == computed.Visible {
 			continue
 		}
 		port := scrollport(x)

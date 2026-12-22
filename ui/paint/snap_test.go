@@ -5,7 +5,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -13,10 +13,10 @@ import (
 // fractional is a box at a fractional place and size, red, with a 1pt
 // blue border.
 func fractional() *box.Box {
-	return el(10.3, 5.2, 50.4, 20.6, func(s *style.Computed) {
+	return el(10.3, 5.2, 50.4, 20.6, func(s *computed.Computed) {
 		s.Background = red
-		s.Border = style.All[float32](1)
-		s.BorderStyle, s.BorderColor = style.All(style.BorderSolid), style.All(blue)
+		s.Border = computed.All[float32](1)
+		s.BorderStyle, s.BorderColor = computed.All(computed.BorderSolid), computed.All(blue)
 	})
 }
 
@@ -55,7 +55,7 @@ func TestTextIsNeverSnapped(t *testing.T) {
 
 func TestATransformedBoxIsNotSnapped(t *testing.T) {
 	b := fractional()
-	b.Style.Transform = []style.TransformOp{{Kind: style.Rotate, A: [6]float32{0.3}}}
+	b.Style.Transform = []computed.TransformOp{{Kind: computed.Rotate, A: [6]float32{0.3}}}
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, b)), Scale(2))
 	for _, o := range r.of("rect") {
@@ -71,7 +71,7 @@ func TestAZoomedPaintSnapsToTheWindowsPixels(t *testing.T) {
 	// and is drawn from 80, a whole pixel, as Chrome draws it.
 	r := newRecorder()
 	r.SetTransform(geom.Transform2D{X: geom.V2(3, 0), Y: geom.V2(0, 3)})
-	b := el(10.5, 26.5, 48, 48.25, func(s *style.Computed) { s.Background = red })
+	b := el(10.5, 26.5, 48, 48.25, func(s *computed.Computed) { s.Background = red })
 	Paint(r, tree(el(0, 0, 200, 101, nil, b)), Scale(3))
 	var fill geom.Rect
 	for _, o := range r.of("rect") {
@@ -89,9 +89,9 @@ func TestAZoomedPaintSnapsToTheWindowsPixels(t *testing.T) {
 func TestATransformPastTheZoomIsNotSnapped(t *testing.T) {
 	r := newRecorder()
 	r.SetTransform(geom.Transform2D{X: geom.V2(3, 0), Y: geom.V2(0, 3)})
-	b := el(10.5, 26.5, 48, 48, func(s *style.Computed) {
+	b := el(10.5, 26.5, 48, 48, func(s *computed.Computed) {
 		s.Background = red
-		s.Transform = []style.TransformOp{{Kind: style.Rotate, A: [6]float32{0.1}}}
+		s.Transform = []computed.TransformOp{{Kind: computed.Rotate, A: [6]float32{0.1}}}
 	})
 	Paint(r, tree(el(0, 0, 200, 101, nil, b)), Scale(3))
 	for _, o := range r.of("rect") {

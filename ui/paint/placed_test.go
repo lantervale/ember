@@ -9,15 +9,15 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // stuck is a sticky header box of 380 by 20 at the top of a page, with
 // a node, as a page's sticky header is.
 func stuck(children ...*box.Box) *box.Box {
-	b := el(0, 0, 380, 20, func(s *style.Computed) {
-		s.Position, s.Inset.Top, s.Background = style.Sticky, style.Px(0), blue
+	b := el(0, 0, 380, 20, func(s *computed.Computed) {
+		s.Position, s.Inset.Top, s.Background = computed.Sticky, computed.Px(0), blue
 	}, children...)
 	b.Node = dom.NewElement(dom.Div)
 	return b
@@ -62,8 +62,8 @@ func TestAStickyHeaderIsAChunkKeptByReferenceAndPlacedByItsMove(t *testing.T) {
 }
 
 func TestAStickyBoxHoldingARaisedContextIsOneChunk(t *testing.T) {
-	raised := el(10, 0, 30, 10, func(s *style.Computed) {
-		s.Position, s.ZAuto, s.ZIndex, s.Background = style.Relative, false, 1, red
+	raised := el(10, 0, 30, 10, func(s *computed.Computed) {
+		s.Position, s.ZAuto, s.ZIndex, s.Background = computed.Relative, false, 1, red
 	})
 	tr := pageWith(stuck(raised))
 	c, _ := onCanvas(t)
@@ -75,8 +75,8 @@ func TestAStickyBoxHoldingARaisedContextIsOneChunk(t *testing.T) {
 }
 
 func TestAFixedBoxIsAChunkKeptByReference(t *testing.T) {
-	fixed := el(0, 0, 40, 40, func(s *style.Computed) {
-		s.Position, s.Inset.Top, s.Inset.Left, s.Background = style.FixedPosition, style.Px(10), style.Px(10), red
+	fixed := el(0, 0, 40, 40, func(s *computed.Computed) {
+		s.Position, s.Inset.Top, s.Inset.Left, s.Background = computed.FixedPosition, computed.Px(10), computed.Px(10), red
 	})
 	fixed.Node = dom.NewElement(dom.Div)
 	tr := pageWith(fixed)
@@ -99,7 +99,7 @@ func TestAStickyBoxMovedByAFractionalScrollIsDrawnOnThePixelTheScrollIs(t *testi
 	assert.Equal(t, geom.V2(0, 37), ScrollOf(tr.Root, 1), "the scroll is drawn at 37")
 	assert.Equal(t, geom.V2(10, 10), At(header, 1), "and so is the header's move: it stays at the top of the body")
 
-	inner := el(0, 100, 380, 60, func(s *style.Computed) { s.Overflow.Height = style.Scroll })
+	inner := el(0, 100, 380, 60, func(s *computed.Computed) { s.Overflow.Height = computed.Scroll })
 	nested := stuck()
 	inner.Append(nested)
 	tr.Root.Children[0].Children[0].Append(inner)
@@ -164,7 +164,7 @@ func TestALivePartOfAPlacedFrameIsDrawnWhereItsBoxIsNow(t *testing.T) {
 }
 
 func TestAtSnapsABoxUnderAFixedOneAsItsParentIs(t *testing.T) {
-	fixed := el(0, 0, 40, 40, func(s *style.Computed) { s.Position = style.FixedPosition })
+	fixed := el(0, 0, 40, 40, func(s *computed.Computed) { s.Position = computed.FixedPosition })
 	fixed.Node = dom.NewElement(dom.Div)
 	inner := el(5, 5, 10, 10, nil)
 	fixed.Append(inner)

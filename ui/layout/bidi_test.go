@@ -8,16 +8,16 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func rtl(edit func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
+func rtl(edit func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
 		if edit != nil {
 			edit(st)
 		}
-		st.Dir = style.RTL
+		st.Dir = computed.RTL
 	}
 }
 
@@ -31,12 +31,12 @@ func TestABreakEndsItsLineOnTheLineEndSide(t *testing.T) {
 }
 
 func TestARightToLeftItemsMarkerStandsOnItsRight(t *testing.T) {
-	a := el(dom.Li, rtl(listItem(style.ListDisc)), text("HH"))
-	b := el(dom.Li, rtl(listItem(style.ListDisc)), text("HH"))
+	a := el(dom.Li, rtl(listItem(computed.ListDisc)), text("HH"))
+	b := el(dom.Li, rtl(listItem(computed.ListDisc)), text("HH"))
 	dom.Data(b).MarkerText, dom.Data(b).HasMarkerText = "12. ", true
-	tr := lay(el(dom.Div, width(100), el(dom.Ol, rtl(func(st *style.Computed) {
-		st.Display = style.Block
-		st.Padding.Right = style.Px(40)
+	tr := lay(el(dom.Div, width(100), el(dom.Ol, rtl(func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Padding.Right = computed.Px(40)
 	}), a, b)), 200)
 	disc := markerOfBox(tr.Of[a])
 	assert.Greater(t, disc.Pos.X, float32(60), "past the content's right")
@@ -55,7 +55,7 @@ func TestVisualText(t *testing.T) {
 
 func TestAnOverrideControlStandsWithTheTextItOpens(t *testing.T) {
 	inner := text("\u202eTSET")
-	p := el(dom.P, func(st *style.Computed) { block(st); width(400)(st) }, text("TE"), inlineEl(inner),
+	p := el(dom.P, func(st *computed.Computed) { block(st); width(400)(st) }, text("TE"), inlineEl(inner),
 		text("\u202dST"))
 	lines := lay(p, 400).Of[inner].Lines
 	if assert.Len(t, lines, 1, "the control and its text one fragment, at one level") {
@@ -64,11 +64,11 @@ func TestAnOverrideControlStandsWithTheTextItOpens(t *testing.T) {
 }
 
 func TestABlockOverridingBidiShowsItsTextInItsDirection(t *testing.T) {
-	override := func(dir style.Direction) func(*style.Computed) {
-		return func(st *style.Computed) {
+	override := func(dir computed.Direction) func(*computed.Computed) {
+		return func(st *computed.Computed) {
 			st.Dir = dir
-			st.Bidi = style.BidiOverride
-			st.Display = style.Block
+			st.Bidi = computed.BidiOverride
+			st.Display = computed.Block
 		}
 	}
 	shown := func(b *box.Box) []string {
@@ -80,28 +80,28 @@ func TestABlockOverridingBidiShowsItsTextInItsDirection(t *testing.T) {
 		}
 		return out
 	}
-	rtlP := el(dom.P, override(style.RTL), text("txeT relliF"), el(dom.Br, nil), text("dc"))
-	ltrP := el(dom.P, override(style.LTR), text("ab אבג"))
+	rtlP := el(dom.P, override(computed.RTL), text("txeT relliF"), el(dom.Br, nil), text("dc"))
+	ltrP := el(dom.P, override(computed.LTR), text("ab אבג"))
 	tr := lay(el(dom.Div, block, rtlP, ltrP), 400)
 	assert.Equal(t, []string{"Filler Text", "cd"}, shown(tr.Of[rtlP]), "each line, past the break too")
 	assert.Equal(t, []string{"ab אבג"}, shown(tr.Of[ltrP]), "Hebrew left to right, as written")
 }
 
 func TestASpanBidiSplitsIsInPartsEachWithItsOwnEdges(t *testing.T) {
-	framed := func(st *style.Computed) {
-		st.Border, st.BorderStyle = style.All[float32](2), style.All(style.BorderSolid)
+	framed := func(st *computed.Computed) {
+		st.Border, st.BorderStyle = computed.All[float32](2), computed.All(computed.BorderSolid)
 	}
-	bdo := func(st *style.Computed) { st.Dir, st.Bidi = style.RTL, style.BidiOverride }
+	bdo := func(st *computed.Computed) { st.Dir, st.Bidi = computed.RTL, computed.BidiOverride }
 	span := el(dom.Span, framed, text("ab"), el(dom.Span, bdo, text("cd")))
-	tr := lay(el(dom.P, func(st *style.Computed) { block(st); width(400)(st) }, span, el(dom.Span, bdo, text("ef"))), 400)
+	tr := lay(el(dom.P, func(st *computed.Computed) { block(st); width(400)(st) }, span, el(dom.Span, bdo, text("ef"))), 400)
 	b := tr.Of[span]
 	require.Len(t, b.Fragments, 2, "ab, then fe of the other span, then dc")
 	assert.Nil(t, b.Ends, "its start before ab on the first, its end after dc on the last")
 	assert.Equal(t, float32(2*10+2), b.Fragments[0].W, "ab and its left border")
 	assert.Equal(t, b.Fragments[0].X+b.Fragments[0].W+2*10, b.Fragments[1].X, "fe stands between them")
 
-	rtlSpan := el(dom.Span, func(st *style.Computed) { framed(st); st.Dir = style.RTL }, text("aaaa bbbb"))
-	tr = lay(el(dom.P, func(st *style.Computed) { block(st); width(50)(st) }, rtlSpan), 400)
+	rtlSpan := el(dom.Span, func(st *computed.Computed) { framed(st); st.Dir = computed.RTL }, text("aaaa bbbb"))
+	tr = lay(el(dom.P, func(st *computed.Computed) { block(st); width(50)(st) }, rtlSpan), 400)
 	b = tr.Of[rtlSpan]
 	require.Len(t, b.Fragments, 2)
 	assert.Equal(t, []box.Ends{box.RightEnd, box.LeftEnd}, b.Ends,
@@ -109,26 +109,26 @@ func TestASpanBidiSplitsIsInPartsEachWithItsOwnEdges(t *testing.T) {
 }
 
 func TestLineAndParagraphSeparatorsEndTheirLines(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) { block(st); width(400)(st) }, text("ab\u2028cd \u2029 ef"))
+	p := el(dom.P, func(st *computed.Computed) { block(st); width(400)(st) }, text("ab\u2028cd \u2029 ef"))
 	assert.Equal(t, []string{"ab", "cd", "ef"}, lines(lay(p, 400).Of[p]), "a break each, the spaces after them dropped")
 }
 
 func TestIsolatesSideBySideAreOrderedApart(t *testing.T) {
-	bdo := func(st *style.Computed) { st.Dir, st.Bidi = style.RTL, style.BidiIsolateOverride }
+	bdo := func(st *computed.Computed) { st.Dir, st.Bidi = computed.RTL, computed.BidiIsolateOverride }
 	cd, ef := el(dom.Span, bdo, text("cd")), el(dom.Span, bdo, text("ef"))
-	tr := lay(el(dom.P, func(st *style.Computed) { block(st); width(400)(st) }, text("ab "), cd, ef), 400)
+	tr := lay(el(dom.P, func(st *computed.Computed) { block(st); width(400)(st) }, text("ab "), cd, ef), 400)
 	assert.Less(t, tr.Of[cd].Pos.X, tr.Of[ef].Pos.X,
 		"each its own isolate, in the order they come, as Chrome's bdo")
 }
 
 func TestASpansMarginsStandOnItsSidesInALineOfEvenLevelsUnderRTL(t *testing.T) {
-	margins := func(st *style.Computed) { st.Margin.Left, st.Margin.Right = style.Px(5), style.Px(5) }
-	marginLeft := func(st *style.Computed) { st.Margin.Left = style.Px(5) }
+	margins := func(st *computed.Computed) { st.Margin.Left, st.Margin.Right = computed.Px(5), computed.Px(5) }
+	marginLeft := func(st *computed.Computed) { st.Margin.Left = computed.Px(5) }
 	mid := el(dom.Span, rtl(margins), text("BB"))
 	last := el(dom.Span, rtl(marginLeft), text("B"))
-	isolated := func(st *style.Computed) {
+	isolated := func(st *computed.Computed) {
 		width(100)(st)
-		st.Bidi = style.BidiIsolate
+		st.Bidi = computed.BidiIsolate
 	}
 	p := el(dom.P, rtl(isolated), text("AA"), mid, text("A"))
 	q := el(dom.P, rtl(isolated), text("AA"), last)
@@ -142,25 +142,25 @@ func TestASpansMarginsStandOnItsSidesInALineOfEvenLevelsUnderRTL(t *testing.T) {
 }
 
 func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
-	spans := func(ws style.WhiteSpace) (*dom.Node, *dom.Node, *dom.Node) {
-		padded := rtl(func(st *style.Computed) {
-			st.Padding.Left, st.Padding.Right = style.Px(3), style.Px(3)
+	spans := func(ws computed.WhiteSpace) (*dom.Node, *dom.Node, *dom.Node) {
+		padded := rtl(func(st *computed.Computed) {
+			st.Padding.Left, st.Padding.Right = computed.Px(3), computed.Px(3)
 			st.WhiteSpace = ws
 		})
 		alpha, beta := el(dom.Span, padded, text("alpha")), el(dom.Span, padded, text("beta   "))
-		p := el(dom.P, rtl(func(st *style.Computed) { width(155)(st); st.WhiteSpace = ws }),
+		p := el(dom.P, rtl(func(st *computed.Computed) { width(155)(st); st.WhiteSpace = ws }),
 			alpha, text("  "), beta, text("    "), el(dom.Span, padded, text("gamma")))
 		return p, alpha, beta
 	}
 
-	p, alpha, beta := spans(style.Normal)
+	p, alpha, beta := spans(computed.Normal)
 	tr := lay(el(dom.Div, block, p), 200)
 	assert.Equal(t, geom.V2(43, 0), tr.Of[alpha].Pos, "alpha, a space and beta from the right: the last space is dropped")
 	assert.Equal(t, geom.V2(109, 0), tr.Of[beta].Pos, "beta's padding on both sides of its text")
 	assert.Equal(t, float32(46), tr.Of[beta].Size.X)
 	assert.Len(t, tr.Of[beta].Fragments, 1)
 
-	p, alpha, beta = spans(style.PreWrap)
+	p, alpha, beta = spans(computed.PreWrap)
 	tr = lay(el(dom.Div, block, p), 200)
 	assert.Equal(t, geom.V2(36, 0), tr.Of[alpha].Pos,
 		"the spaces kept after beta hang at the line's end, on the left, with beta's end padding")
@@ -170,10 +170,10 @@ func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
 }
 
 func TestABoxAnchoredAfterTheDroppedSpaceOfAnRTLLineStandsAtItsTextsEnd(t *testing.T) {
-	abs := el(dom.Span, func(st *style.Computed) {
-		st.Display, st.StaticInline = style.Block, true
-		st.Position = style.Absolute
-		st.Size = style.Size[style.Length]{Width: style.Px(8), Height: style.Px(8)}
+	abs := el(dom.Span, func(st *computed.Computed) {
+		st.Display, st.StaticInline = computed.Block, true
+		st.Position = computed.Absolute
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(8), Height: computed.Px(8)}
 	})
 	s := el(dom.Span, nil, text("ab "), abs)
 	p := el(dom.P, rtl(width(100)), s)

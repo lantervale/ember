@@ -5,18 +5,18 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func calcSized(scale, px float32, borderBox bool) func(*style.Computed) {
-	return func(st *style.Computed) {
+func calcSized(scale, px float32, borderBox bool) func(*computed.Computed) {
+	return func(st *computed.Computed) {
 		block(st)
-		st.Size.Height = style.Length{Kind: style.Auto, Sized: true, Scale: scale, Px: px}
-		st.Padding = style.All(style.Px(5))
-		st.BoxSizing = style.ContentBox
+		st.Size.Height = computed.Length{Kind: computed.Auto, Sized: true, Scale: scale, Px: px}
+		st.Padding = computed.All(computed.Px(5))
+		st.BoxSizing = computed.ContentBox
 		if borderBox {
-			st.BoxSizing = style.BorderBox
+			st.BoxSizing = computed.BorderBox
 		}
 	}
 }

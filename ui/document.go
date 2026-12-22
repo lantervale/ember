@@ -17,9 +17,9 @@ import (
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fonts"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -195,7 +195,7 @@ type Document struct {
 	wheel float32
 	// initialFont is font's initial value, which media queries measure
 	// their font units in (genericfamilies.go).
-	initialFont style.Font
+	initialFont computed.Font
 	// instant is whether the user's scrolls move at once (scrollmotion.go).
 	instant bool
 }
@@ -547,8 +547,8 @@ func contentBox(n *Node) (float32, float32, bool) {
 	if !placed || b == nil || b.Style == nil {
 		return 0, 0, false
 	}
-	if st := b.Style; st.Display == style.Inline || st.Display == style.Contents || st.Display == style.DisplayNone ||
-		st.Table || st.TablePart != style.NoTablePart {
+	if st := b.Style; st.Display == computed.Inline || st.Display == computed.Contents || st.Display == computed.DisplayNone ||
+		st.Table || st.TablePart != computed.NoTablePart {
 		return 0, 0, false
 	}
 	w := b.Size.X - b.Border.Horizontal() - b.Padding.Horizontal() - b.Scrollbar.X
@@ -568,11 +568,11 @@ func (d *Document) scrollState(n *Node) media.ScrollState {
 	}
 	s.Snapped, s.Scrolled = d.snappedOf(n), d.scrolledOf(n)
 	const near = 0.5
-	if b.Style.Position == style.Sticky {
+	if b.Style.Position == computed.Sticky {
 		s.Stuck |= side(b.Sticky.Y > near, media.SideTop) | side(b.Sticky.Y < -near, media.SideBottom) |
 			side(b.Sticky.X > near, media.SideLeft) | side(b.Sticky.X < -near, media.SideRight)
 	}
-	scrolls := func(o style.Overflow) bool { return o != style.Visible && o != style.Clip }
+	scrolls := func(o computed.Overflow) bool { return o != computed.Visible && o != computed.Clip }
 	if scrolls(b.Style.Overflow.Width) || scrolls(b.Style.Overflow.Height) {
 		client := b.Size.Sub(geom.V2(b.Border.Horizontal(), b.Border.Vertical())).Sub(b.Scrollbar)
 		from, to := b.ScrollStart, b.ScrollStart.Add(b.Content.Sub(client))
@@ -929,7 +929,7 @@ func (d *Document) drawSize(c *twod.Canvas) geom.Vec2 {
 	return size.Scale(1 / d.Zoom())
 }
 
-func (d *Document) face(f style.Font) *twod.Face {
+func (d *Document) face(f computed.Font) *twod.Face {
 	if gen := d.fonts.SystemGen(); gen != d.fallbackGen {
 		clear(d.faces)
 		d.pageFonts.chained = nil
@@ -945,7 +945,7 @@ func (d *Document) face(f style.Font) *twod.Face {
 	}
 	var opts []twod.FaceOption
 	if fb := d.fonts.Fallback(); fb != nil && fb != ff {
-		opts = append(opts, twod.Fallback(d.face(style.Font{Family: []string{fb.Family}, Weight: float32(fb.Weight)})))
+		opts = append(opts, twod.Fallback(d.face(computed.Font{Family: []string{fb.Family}, Weight: float32(fb.Weight)})))
 	}
 	if sys := d.systemFaces(f); len(sys) > 0 {
 		opts = append(opts, twod.Fallback(sys...))
@@ -968,7 +968,7 @@ func (d *Document) face(f style.Font) *twod.Face {
 
 // systemFaces are the machine's faces drawing what f's own lack, each
 // only the characters layout measured in it.
-func (d *Document) systemFaces(f style.Font) []*twod.Face {
+func (d *Document) systemFaces(f computed.Font) []*twod.Face {
 	var out []*twod.Face
 	for _, sf := range d.fonts.SystemFaces(f) {
 		df := d.pageFonts.drawFace(sf.Face)

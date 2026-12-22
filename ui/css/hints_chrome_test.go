@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // hintedTags are the elements whose presentational attributes Chrome reads under its own
@@ -30,41 +30,41 @@ for (const sheet of document.styleSheets) {
 }`
 
 //nolint:gochecknoglobals // the properties compared, a test table
-var hinted = map[string]func(s *style.Computed) string{
-	"color":            func(s *style.Computed) string { return rgb(s.Color) },
-	"background-color": func(s *style.Computed) string { return rgb(s.Background) },
-	"background-image": func(s *style.Computed) string {
+var hinted = map[string]func(s *computed.Computed) string{
+	"color":            func(s *computed.Computed) string { return rgb(s.Color) },
+	"background-color": func(s *computed.Computed) string { return rgb(s.Background) },
+	"background-image": func(s *computed.Computed) string {
 		if len(s.BackgroundImages) == 0 {
 			return "none"
 		}
 		return image(s.BackgroundImages[0].Source)
 	},
-	"border-top-width":    func(s *style.Computed) string { return px(s.Border.Top) },
-	"border-right-width":  func(s *style.Computed) string { return px(s.Border.Right) },
-	"border-bottom-width": func(s *style.Computed) string { return px(s.Border.Bottom) },
-	"border-left-width":   func(s *style.Computed) string { return px(s.Border.Left) },
-	"border-top-style":    func(s *style.Computed) string { return sideStyle(s, 0) },
-	"border-right-style":  func(s *style.Computed) string { return sideStyle(s, 1) },
-	"border-bottom-style": func(s *style.Computed) string { return sideStyle(s, 2) },
-	"border-left-style":   func(s *style.Computed) string { return sideStyle(s, 3) },
-	"border-top-color":    func(s *style.Computed) string { return rgb(s.BorderColor.Top) },
-	"border-left-color":   func(s *style.Computed) string { return rgb(s.BorderColor.Left) },
-	"border-collapse": func(s *style.Computed) string {
+	"border-top-width":    func(s *computed.Computed) string { return px(s.Border.Top) },
+	"border-right-width":  func(s *computed.Computed) string { return px(s.Border.Right) },
+	"border-bottom-width": func(s *computed.Computed) string { return px(s.Border.Bottom) },
+	"border-left-width":   func(s *computed.Computed) string { return px(s.Border.Left) },
+	"border-top-style":    func(s *computed.Computed) string { return sideStyle(s, 0) },
+	"border-right-style":  func(s *computed.Computed) string { return sideStyle(s, 1) },
+	"border-bottom-style": func(s *computed.Computed) string { return sideStyle(s, 2) },
+	"border-left-style":   func(s *computed.Computed) string { return sideStyle(s, 3) },
+	"border-top-color":    func(s *computed.Computed) string { return rgb(s.BorderColor.Top) },
+	"border-left-color":   func(s *computed.Computed) string { return rgb(s.BorderColor.Left) },
+	"border-collapse": func(s *computed.Computed) string {
 		return map[bool]string{true: "collapse", false: "separate"}[s.BorderCollapse]
 	},
-	"float": func(s *style.Computed) string { return []string{"none", "left", "right"}[s.Float] },
-	"clear": func(s *style.Computed) string { return []string{"none", "left", "right", "both"}[s.Clear] },
-	"vertical-align": func(s *style.Computed) string {
+	"float": func(s *computed.Computed) string { return []string{"none", "left", "right"}[s.Float] },
+	"clear": func(s *computed.Computed) string { return []string{"none", "left", "right", "both"}[s.Clear] },
+	"vertical-align": func(s *computed.Computed) string {
 		return []string{"baseline", "sub", "super", "text-top", "text-bottom", "middle", "top", "bottom",
 			px(s.VerticalShift.Px), "-webkit-baseline-middle"}[s.VerticalAlign]
 	},
-	"font-size":   func(s *style.Computed) string { return px(s.Font.Size) },
-	"font-family": func(s *style.Computed) string { return strings.Join(s.Font.Family, ", ") },
+	"font-size":   func(s *computed.Computed) string { return px(s.Font.Size) },
+	"font-family": func(s *computed.Computed) string { return strings.Join(s.Font.Family, ", ") },
 	"text-align":  compared["text-align"],
 }
 
-func sideStyle(s *style.Computed, side int) string {
-	st := [4]style.BorderStyle{s.BorderStyle.Top, s.BorderStyle.Right, s.BorderStyle.Bottom, s.BorderStyle.Left}
+func sideStyle(s *computed.Computed, side int) string {
+	st := [4]computed.BorderStyle{s.BorderStyle.Top, s.BorderStyle.Right, s.BorderStyle.Bottom, s.BorderStyle.Left}
 	hidden := [4]bool{s.BorderHidden.Top, s.BorderHidden.Right, s.BorderHidden.Bottom, s.BorderHidden.Left}
 	if hidden[side] {
 		return "hidden"
@@ -117,5 +117,5 @@ func TestPresentationalAttributesStyleAsChromes(t *testing.T) {
 			cell(a("bgcolor", "rgb(1, 2, 3)"))))),
 	)
 	d.Layout(geom.V2(800, 600))
-	matchChromeShown(t, d, hinted, 0, ownSheet, nil, func(n *dom.Node) *style.Computed { return dom.Data(n).Style })
+	matchChromeShown(t, d, hinted, 0, ownSheet, nil, func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }

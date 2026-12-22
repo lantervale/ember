@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 type blockItem struct {
@@ -21,14 +21,14 @@ type blockItem struct {
 	inSameBFC bool
 	// legend is a fieldset's legend, set on its top border.
 	legend                 bool
-	float                  style.Float
-	clear                  style.Clear
-	sizeStyle              style.Size[style.Length]
+	float                  computed.Float
+	clear                  computed.Clear
+	sizeStyle              computed.Size[computed.Length]
 	size, minSize, maxSize size
-	overflow               style.Size[style.Overflow]
-	position               style.Position
-	alignSelf              style.Align
-	justifySelf            style.Align
+	overflow               computed.Size[computed.Overflow]
+	position               computed.Position
+	alignSelf              computed.Align
+	justifySelf            computed.Align
 	padding, border        rect
 	pbSum                  size
 	staticPosition         point
@@ -40,17 +40,17 @@ type blockItem struct {
 	baseline float32
 }
 
-func blockEstablishesBFC(st *style.Computed) bool {
-	return isScrollContainer(st) || st.AlignContent != style.AlignNormal || st.FlowRoot || st.Table || st.Multicol() ||
-		st.ContainerType != style.ContainerNormal || st.LineClamp > 0 || st.ClampAuto
+func blockEstablishesBFC(st *computed.Computed) bool {
+	return isScrollContainer(st) || st.AlignContent != computed.AlignNormal || st.FlowRoot || st.Table || st.Multicol() ||
+		st.ContainerType != computed.ContainerNormal || st.LineClamp > 0 || st.ClampAuto
 }
 
 // ratioGrows reports a block whose height its aspect-ratio gives, its
 // height and min-height auto, and which is no scroll container: the
 // ratio's height is definite for what it holds, and its content may grow
 // it past it, its automatic minimum size, as CSS Sizing says.
-func ratioGrows(st *style.Computed, ratio float32) bool {
-	autoHeight := st.Size.Height.Kind == style.Auto && st.MinSize.Height.Kind == style.Auto
+func ratioGrows(st *computed.Computed, ratio float32) bool {
+	autoHeight := st.Size.Height.Kind == computed.Auto && st.MinSize.Height.Kind == computed.Auto
 	return some(ratio) && autoHeight && !isScrollContainer(st)
 }
 
@@ -136,7 +136,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 		in.collapsible[1] && !newBFC && !oof && padding.b == 0 && border.b == 0,
 	}
 	ownCollapse := [2]bool{adjoin[0], adjoin[1] && !some(sz.h)}
-	preventsCollapse := st.Display != style.Block || ctx.root || newBFC || oof ||
+	preventsCollapse := st.Display != computed.Block || ctx.root || newBFC || oof ||
 		padding.t > 0 || padding.b > 0 || border.t > 0 || border.b > 0
 
 	items := t.blockItems(n, contentBoxSize)
@@ -169,7 +169,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	}
 
 	clamp := clampFor(n, in.clamp)
-	if clamp.lines == style.ClampByHeight {
+	if clamp.lines == computed.ClampByHeight {
 		clamp.lines = linesHeld(or(known.h, maxSize.h), func(lines int) (float32, int) {
 			trial := clamp
 			trial.lines = lines
@@ -202,7 +202,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	constrainedByMax := some(maxSize.h) && sizedHeight(st, res.height, adj.h, in.parent.h) > maxSize.h
 	ownBottomCollapse := ownCollapse[1] && !constrainedByMin && !constrainedByMax
 	alignContent := contentAlign(n)
-	if alignContent != style.AlignNormal {
+	if alignContent != computed.AlignNormal {
 		innerH := outerH - rInset.vertical()
 		contentH := res.height - rInset.vertical()
 		free := innerH - contentH
@@ -250,7 +250,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	}
 	allCollapse := true
 	for _, it := range items {
-		if !outOfFlow(it.position) && it.float == style.FloatNone && !it.collapsesThrough {
+		if !outOfFlow(it.position) && it.float == computed.FloatNone && !it.collapsesThrough {
 			allCollapse = false
 		}
 	}
@@ -286,13 +286,13 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			inlineArea := span{rInset.l, outerW - rInset.r}
 			blockArea := span{it.staticPosition.y, it.staticPosition.y}
 			justify := it.justifySelf
-			if justify == style.AlignAuto {
+			if justify == computed.AlignAuto {
 				justify = st.JustifyItems
 			}
 			justify = sided(justify, it.node, n, horizontal)
 			self := it.alignSelf
-			if self == style.AlignAuto {
-				self = style.AlignNormal
+			if self == computed.AlignAuto {
+				self = computed.AlignNormal
 			}
 			self = sided(self, it.node, n, vertical)
 			candidates = append(candidates, oofCandidate{
@@ -315,7 +315,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	out.overflow = finalizeOverflow(res.overflow,
 		final.sub(rBorder.sum()).sub(gutter.sum()), fromEnd(st), isScrollContainer(st))
 	for i, k := range n.kids {
-		if k.st.Display == style.DisplayNone {
+		if k.st.Display == computed.DisplayNone {
 			k.unrounded = placed{order: uint32(i)}
 			t.performChildLayout(k, noSize, noSize, maxContentSpaces, inherentSize)
 		}
@@ -344,8 +344,8 @@ func (t *tree) sizedFloatWidth(it *blockItem, basisW float32, avail space, paren
 // box-sizing names (adj being the padding and border outside it), and h itself
 // for any other and for a table cell, whose calc-size() height Chrome lays out
 // as its keyword.
-func sizedHeight(st *style.Computed, h, adj, parent float32) float32 {
-	if st.TablePart == style.TableCell {
+func sizedHeight(st *computed.Computed, h, adj, parent float32) float32 {
+	if st.TablePart == computed.TableCell {
 		return h
 	}
 	return sizedLength(st.Size.Height, h, adj, parent)
@@ -355,11 +355,11 @@ func sizedHeight(st *style.Computed, h, adj, parent float32) float32 {
 // through l when l is calc-size() (adj being the padding and border
 // outside the box its box-sizing names), v itself otherwise, a
 // calc-size() of a length basis resolved as that length.
-func sizedLength(l style.Length, v, adj, parent float32) float32 {
-	if !l.Sized || l.Kind == style.Fixed {
+func sizedLength(l computed.Length, v, adj, parent float32) float32 {
+	if !l.Sized || l.Kind == computed.Fixed {
 		return v
 	}
-	if l.Calc != (style.Length{}).Calc {
+	if l.Calc != (computed.Length{}).Calc {
 		return calcOfSize(l, v-adj, parent) + adj
 	}
 	return l.Scale*(v-adj) + l.Px + l.Percent*or(parent, 0)/100 + adj
@@ -367,10 +367,10 @@ func sizedLength(l style.Length, v, adj, parent float32) float32 {
 
 // calcOfSize is the calculation a calc-size() keeps, worked with size, its
 // basis's size in the box its box-sizing names, and percentages of parent.
-func calcOfSize(l style.Length, size, parent float32) float32 {
+func calcOfSize(l computed.Length, size, parent float32) float32 {
 	c := l.Calc.Value()
-	v, _ := c.AtAnchors(or(parent, 0), func(fn style.AnchorFn) (float32, bool) {
-		return size, fn.Name == style.CalcSizeName
+	v, _ := c.AtAnchors(or(parent, 0), func(fn computed.AnchorFn) (float32, bool) {
+		return size, fn.Name == computed.CalcSizeName
 	})
 
 	return v
@@ -381,7 +381,7 @@ func renderedLegend(n *node, items []*blockItem) *blockItem {
 		return nil
 	}
 	it := items[0]
-	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) || it.float != style.FloatNone {
+	if e := it.node.box.Node; e == nil || e.Tag() != dom.Legend || outOfFlow(it.position) || it.float != computed.FloatNone {
 		return nil
 	}
 	return it
@@ -392,21 +392,21 @@ func negativeEdges(r rect) rect {
 }
 
 func staticFromAlignment(a alignment, area span) staticPosition {
-	edge := func(k style.Align) staticEdge {
+	edge := func(k computed.Align) staticEdge {
 		switch k {
-		case style.AlignCenter, style.AlignAnchorCenter:
+		case computed.AlignCenter, computed.AlignAnchorCenter:
 			return edgeCenter
-		case style.AlignEnd, style.AlignFlexEnd, style.AlignLastBaseline:
+		case computed.AlignEnd, computed.AlignFlexEnd, computed.AlignLastBaseline:
 			return edgeEnd
 		// they sit at the start
-		case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignStart, style.AlignFlexStart,
-			style.AlignBaseline, style.AlignSpaceBetween, style.AlignSpaceAround, style.AlignSpaceEvenly:
+		case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignStart, computed.AlignFlexStart,
+			computed.AlignBaseline, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 		}
 		return edgeStart
 	}
 	fallback := a.keyword
 	if a.safe {
-		fallback = style.AlignStart
+		fallback = computed.AlignStart
 	}
 	return staticPosition{area: area,
 		align: staticAlign{keyword: edge(a.keyword), safe: a.safe, unsafe: a.unsafe, fallback: edge(fallback)}}
@@ -418,7 +418,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 	order := uint32(0)
 	for _, k := range n.kids {
 		st := k.st
-		if st.Display == style.DisplayNone {
+		if st.Display == computed.DisplayNone {
 			continue
 		}
 		ratio := k.styledRatio()
@@ -430,7 +430,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledSize := ratioThrough(resolveSize(st.Size, inner).mAdd(adj), ratio, through)
 		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
-		same := st.Display == style.Block && !outOfFlow(st.Position) && st.Float == style.FloatNone &&
+		same := st.Display == computed.Block && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
 		stretchedMax := stretched(styledMax, st.MaxSize, st, inner)
@@ -474,7 +474,7 @@ func (n *node) refsToItems() []*blockItem {
 // contentLimited is limit, a block's min or max size, with its width taken
 // from its content where s names a content keyword (min-content,
 // max-content, fit-content, or calc-size() of one), in a container of inner.
-func (t *tree) contentLimited(n *node, limit size, s style.Size[style.Length], inner, adj size) size {
+func (t *tree) contentLimited(n *node, limit size, s computed.Size[computed.Length], inner, adj size) size {
 	width := t.contentWidth(n, s.Width, inner, adj, inner.w)
 	if some(width) {
 		limit.w = width
@@ -484,7 +484,7 @@ func (t *tree) contentLimited(n *node, limit size, s style.Size[style.Length], i
 }
 
 func relativeOffset(it *blockItem, parent size) point {
-	if it.position != style.Relative {
+	if it.position != computed.Relative {
 		return point{}
 	}
 	dir := it.node.st.Dir
@@ -497,7 +497,7 @@ func relativeOffset(it *blockItem, parent size) point {
 // insetOffset is how far position: relative moves a box of style st in a containing block
 // of size parent and direction dir: by left, else by right, the other way round in
 // right-to-left, where right wins over left.
-func insetOffset(st *style.Computed, parent size, dir style.Direction) point {
+func insetOffset(st *computed.Computed, parent size, dir computed.Direction) point {
 	l, r := resolve(st.Inset.Left, parent.w), resolve(st.Inset.Right, parent.w)
 	tp, b := resolve(st.Inset.Top, parent.h), resolve(st.Inset.Bottom, parent.h)
 	return point{relativeX(l, r, dir), or(tp, or(-b, 0))}
@@ -505,8 +505,8 @@ func insetOffset(st *style.Computed, parent size, dir style.Direction) point {
 
 // relativeX is how far left and right move a relatively positioned box in a containing
 // block of direction dir.
-func relativeX(l, r float32, dir style.Direction) float32 {
-	if dir == style.RTL && some(r) {
+func relativeX(l, r float32, dir computed.Direction) float32 {
+	if dir == computed.RTL && some(r) {
 		return -r
 	}
 	return or(l, or(-r, 0))
@@ -514,8 +514,8 @@ func relativeX(l, r float32, dir style.Direction) float32 {
 
 // inlineOffset is how far position: relative moves an inline element of style st, nothing
 // for another position.
-func inlineOffset(st *style.Computed, parent size) geom.Vec2 {
-	if st.Position != style.Relative {
+func inlineOffset(st *computed.Computed, parent size) geom.Vec2 {
+	if st.Position != computed.Relative {
 		return geom.Vec2{}
 	}
 	o := insetOffset(st, parent, st.Dir)
@@ -558,7 +558,7 @@ func (t *tree) blockContentWidth(items []*blockItem, availW space) float32 {
 			}
 		}
 		w = fmax(w, it.pbSum.w) + marginX
-		if it.float != style.FloatNone {
+		if it.float != computed.FloatNone {
 			floats.add(w, sideOf(it.float), it.clear)
 			continue
 		}
@@ -636,7 +636,7 @@ func (t *tree) slotBesideFloats(ctx *blockContext, it *blockItem, parent size, m
 
 //nolint:cyclop,funlen,gocognit,gocyclo,maintidx // Taffy's perform_final_layout_on_in_flow_children, kept in its shape
 func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, insetL float32,
-	rInset, rBorder, rPadding rect, st *style.Computed, ownCollapse [2]bool, scroll bool,
+	rInset, rBorder, rPadding rect, st *computed.Computed, ownCollapse [2]bool, scroll bool,
 	ctx *blockContext, clamp clampIn) blockResult {
 	innerW := fmax(outerW-rInset.horizontal(), 0)
 	container := overflowContainer{scroll: scroll, padded: scroll || paddedOverflow(st),
@@ -672,7 +672,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	}
 	lastInFlow := -1
 	for i, it := range items {
-		if !outOfFlow(it.position) && it.float == style.FloatNone {
+		if !outOfFlow(it.position) && it.float == computed.FloatNone {
 			lastInFlow = i
 		}
 	}
@@ -692,7 +692,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		g := scrollbarGutter(cst)
 		gutter := size{g.x, g.y}
 
-		if it.float != style.FloatNone {
+		if it.float != computed.FloatNone {
 			if run == performLayout {
 				it.node.discarded = clamp.hides && some(clampEnd)
 			}
@@ -786,16 +786,16 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			}
 		}
 		justify := it.justifySelf
-		if justify == style.AlignAuto {
+		if justify == computed.AlignAuto {
 			justify = st.JustifyItems
 		}
 		justify = sided(justify, it.node, it.node.parent, horizontal)
-		nonStretch := justify != style.AlignNormal && justify != style.AlignStretch
+		nonStretch := justify != computed.AlignNormal && justify != computed.AlignStretch
 		widthStyle := it.sizeStyle.Width
 		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
 			it.node.ranged()
-		if shrinks && widthStyle.Kind == style.Auto {
-			widthStyle = style.Length{Kind: style.FitContent, Sized: widthStyle.Sized}
+		if shrinks && widthStyle.Kind == computed.Auto {
+			widthStyle = computed.Length{Kind: computed.FitContent, Sized: widthStyle.Sized}
 		}
 		keywordW := none
 		availH := maxContentSpace
@@ -812,7 +812,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		case keywordNone:
 		}
 		known := it.size
-		if it.sizeStyle.Height.Kind == style.Stretch && some(percentH) {
+		if it.sizeStyle.Height.Kind == computed.Stretch && some(percentH) {
 			known.h = fmax(percentH-nonAuto.vertical(), 0)
 		}
 		basisW := or(or(known.w, keywordW), stretchW)
@@ -896,7 +896,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if autoCount == 0 {
 			resolved.l += blockAlignOffset(st, freeX)
 		}
-		if over := room - finalSize.w; over < 0 && st.Dir == style.RTL {
+		if over := room - finalSize.w; over < 0 && st.Dir == computed.RTL {
 			// over-constrained, the left margin gives way: the box overflows its left
 			resolved.l += over
 		}
@@ -958,19 +958,19 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			off := float32(0)
 			pos := justify.Position()
 			if justify.Safe() && free < 0 {
-				pos = style.AlignStart
+				pos = computed.AlignStart
 			}
 			switch pos {
-			case style.AlignCenter, style.AlignAnchorCenter:
+			case computed.AlignCenter, computed.AlignAnchorCenter:
 				off = free / 2
-			case style.AlignEnd, style.AlignFlexEnd:
+			case computed.AlignEnd, computed.AlignFlexEnd:
 				off = free
 			// they stay at the start
-			case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignStart, style.AlignFlexStart,
-				style.AlignBaseline, style.AlignLastBaseline, style.AlignSpaceBetween, style.AlignSpaceAround,
-				style.AlignSpaceEvenly:
+			case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignStart, computed.AlignFlexStart,
+				computed.AlignBaseline, computed.AlignLastBaseline, computed.AlignSpaceBetween, computed.AlignSpaceAround,
+				computed.AlignSpaceEvenly:
 			}
-			if st.Dir == style.RTL && pos != style.AlignCenter {
+			if st.Dir == computed.RTL && pos != computed.AlignCenter {
 				off = free - off
 			}
 			loc.x = start + nonAuto.l + insetOffset.x + off
@@ -1096,7 +1096,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 
 // estimatedLeft is how far right of its room a block with margins margin (left the
 // resolved left one) stands in a container of style st, free being the room it leaves.
-func estimatedLeft(st *style.Computed, margin rect, left, free float32) float32 {
+func estimatedLeft(st *computed.Computed, margin rect, left, free float32) float32 {
 	switch {
 	case !some(margin.l) && !some(margin.r):
 		return free / 2
@@ -1112,17 +1112,17 @@ func estimatedLeft(st *style.Computed, margin rect, left, free float32) float32 
 // no auto margin stands in the container of style st: at its end under direction rtl,
 // where the left margin gives way, unless the container's text-align places blocks
 // (-webkit-left, -webkit-center, -webkit-right).
-func blockAlignOffset(st *style.Computed, free float32) float32 {
+func blockAlignOffset(st *computed.Computed, free float32) float32 {
 	switch st.TextAlign {
-	case style.BlockCenter:
+	case computed.BlockCenter:
 		return free / 2
-	case style.BlockRight:
+	case computed.BlockRight:
 		return free
-	case style.BlockLeft:
+	case computed.BlockLeft:
 		return 0
-	case style.Start, style.End, style.Left, style.Right, style.Center, style.Justify:
+	case computed.Start, computed.End, computed.Left, computed.Right, computed.Center, computed.Justify:
 	}
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		return free
 	}
 	return 0
@@ -1142,7 +1142,7 @@ func (t *tree) raiseFloats(items []*blockItem, count int, anon *node, w float32)
 		return
 	}
 	for i := len(items) - 1; i >= 0 && count > 0; i-- {
-		if it := items[i]; it.float != style.FloatNone && !outOfFlow(it.position) && it.final != nil {
+		if it := items[i]; it.float != computed.FloatNone && !outOfFlow(it.position) && it.final != nil {
 			if lf := it.node.inLines; lf == nil || lf.first {
 				it.final.location.y -= top
 			}

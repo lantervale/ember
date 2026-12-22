@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const propFontSizeAdjust = "font-size-adjust"
@@ -14,12 +14,12 @@ var _ = writes(propFontSizeAdjust, fontSizeAdjustText, always)
 const kwFromFont = "from-font"
 
 //nolint:gochecknoglobals // the keywords of font-size-adjust's metrics
-var fontMetrics = map[string]style.FontMetric{
-	"ex-height":  style.ExHeight,
-	"cap-height": style.CapHeight,
-	"ch-width":   style.ChWidth,
-	"ic-width":   style.IcWidth,
-	"ic-height":  style.IcHeight,
+var fontMetrics = map[string]computed.FontMetric{
+	"ex-height":  computed.ExHeight,
+	"cap-height": computed.CapHeight,
+	"ch-width":   computed.ChWidth,
+	"ic-width":   computed.IcWidth,
+	"ic-height":  computed.IcHeight,
 }
 
 var errSizeAdjust = errors.New("expected none, or a metric then from-font or a number")
@@ -56,11 +56,11 @@ func lowerWord(c Component) string {
 
 // fontSizeAdjust is the value v computes to: from-font is the ratio of
 // the metric to the size in the element's font, a number at least 0.
-func (x *ctx) fontSizeAdjust(v []Component) style.FontSizeAdjust {
+func (x *ctx) fontSizeAdjust(v []Component) computed.FontSizeAdjust {
 	if isWord(v[0], kwNone) {
-		return style.FontSizeAdjust{}
+		return computed.FontSizeAdjust{}
 	}
-	adjust := style.FontSizeAdjust{Set: true}
+	adjust := computed.FontSizeAdjust{Set: true}
 	if len(v) == 2 {
 		adjust.Metric = fontMetrics[lowerWord(v[0])]
 		v = v[1:]
@@ -75,18 +75,18 @@ func (x *ctx) fontSizeAdjust(v []Component) style.FontSizeAdjust {
 }
 
 // fontRatio is metric over the size of the element's font.
-func (x *ctx) fontRatio(metric style.FontMetric) float32 {
+func (x *ctx) fontRatio(metric computed.FontMetric) float32 {
 	size := x.c.Font.Size
 	if size <= 0 {
 		return 0
 	}
 	units := x.env.fontUnits(x.c.Font)
-	measure := map[style.FontMetric]float32{
-		style.ExHeight:  units.Ex,
-		style.CapHeight: units.Cap,
-		style.ChWidth:   units.Ch,
-		style.IcWidth:   units.Ic,
-		style.IcHeight:  units.Ic,
+	measure := map[computed.FontMetric]float32{
+		computed.ExHeight:  units.Ex,
+		computed.CapHeight: units.Cap,
+		computed.ChWidth:   units.Ch,
+		computed.IcWidth:   units.Ic,
+		computed.IcHeight:  units.Ic,
 	}[metric]
 
 	return measure / size
@@ -96,16 +96,16 @@ func (x *ctx) fontRatio(metric style.FontMetric) float32 {
 // two metrics, flip.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
-var sizeAdjusts = interp[style.FontSizeAdjust]{
-	lerp: func(a, b style.FontSizeAdjust, t float32) (style.FontSizeAdjust, bool) {
+var sizeAdjusts = interp[computed.FontSizeAdjust]{
+	lerp: func(a, b computed.FontSizeAdjust, t float32) (computed.FontSizeAdjust, bool) {
 		if !a.Set || !b.Set || a.Metric != b.Metric {
 			return a, false
 		}
 		a.Value = max(lerpf(a.Value, b.Value, t), 0)
 		return a, true
 	},
-	equal: same[style.FontSizeAdjust],
-	add: func(a, b style.FontSizeAdjust, _ bool) (style.FontSizeAdjust, bool) {
+	equal: same[computed.FontSizeAdjust],
+	add: func(a, b computed.FontSizeAdjust, _ bool) (computed.FontSizeAdjust, bool) {
 		if !a.Set || !b.Set || a.Metric != b.Metric {
 			return b, false
 		}
@@ -116,13 +116,13 @@ var sizeAdjusts = interp[style.FontSizeAdjust]{
 
 // fontSizeAdjustText is font-size-adjust as getComputedStyle writes it,
 // ex-height unsaid.
-func fontSizeAdjustText(s *style.Computed) string {
+func fontSizeAdjustText(s *computed.Computed) string {
 	adjust := s.SizeAdjust
 	if !adjust.Set {
 		return kwNone
 	}
 	value := decimal(adjust.Value)
-	if adjust.Metric == style.ExHeight {
+	if adjust.Metric == computed.ExHeight {
 		return value
 	}
 	for name, metric := range fontMetrics {

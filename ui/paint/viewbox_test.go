@@ -7,17 +7,17 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func viewBoxInset(top, right, bottom, left float32) style.ObjectViewBox {
-	return style.ObjectViewBox{
-		Kind:   style.ViewBoxInset,
-		Values: [4]style.Length{style.Px(top), style.Px(right), style.Px(bottom), style.Px(left)},
+func viewBoxInset(top, right, bottom, left float32) computed.ObjectViewBox {
+	return computed.ObjectViewBox{
+		Kind:   computed.ViewBoxInset,
+		Values: [4]computed.Length{computed.Px(top), computed.Px(right), computed.Px(bottom), computed.Px(left)},
 	}
 }
 
@@ -36,8 +36,8 @@ func TestAnImgShowsItsViewBoxFilledIntoItsBox(t *testing.T) {
 func TestAnImgsViewBoxIsPlacedByObjectFit(t *testing.T) {
 	img := ctl(dom.Img, 50, 100, "src", "arrow")
 	img.Style.OwnRare().ObjectViewBox = viewBoxInset(3, 5, 0, 0)
-	img.Style.ObjectFit = style.FitContain
-	img.Style.ObjectPosition = style.TopLeft
+	img.Style.ObjectFit = computed.FitContain
+	img.Style.ObjectPosition = computed.TopLeft
 	r := pictures(img)
 
 	imgs := r.of("image")

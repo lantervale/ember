@@ -4,20 +4,20 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // gradientKinds are the gradient functions in the subset, by name.
 //
 //nolint:gochecknoglobals // lookup table
-var gradientKinds = map[string]style.GradientKind{
-	"linear-gradient": style.LinearGradient,
-	"conic-gradient":  style.ConicGradient,
-	"radial-gradient": style.RadialGradient,
+var gradientKinds = map[string]computed.GradientKind{
+	"linear-gradient": computed.LinearGradient,
+	"conic-gradient":  computed.ConicGradient,
+	"radial-gradient": computed.RadialGradient,
 }
 
 // gradientKind is the kind of gradient c is, false when it is none.
-func gradientKind(c Component) (style.GradientKind, bool) {
+func gradientKind(c Component) (computed.GradientKind, bool) {
 	if c.Kind != Function {
 		return 0, false
 	}
@@ -63,7 +63,7 @@ var gradientTerm = term(func(c Component) error {
 // checkStops checks a gradient's colour stops: two or more, each a colour
 // with up to two positions, a lone position between two of them a
 // transition hint.
-func checkStops(kind style.GradientKind, c Component, parts [][]Component) error {
+func checkStops(kind computed.GradientKind, c Component, parts [][]Component) error {
 	stops := 0
 	hinted := true
 	for i, p := range parts {
@@ -99,8 +99,8 @@ func checkStops(kind style.GradientKind, c Component, parts [][]Component) error
 
 // stopPosition checks a stop's position: a conic gradient's angle or
 // percentage, another's length or percentage.
-func stopPosition(kind style.GradientKind, c Component) error {
-	if kind == style.ConicGradient {
+func stopPosition(kind computed.GradientKind, c Component) error {
+	if kind == computed.ConicGradient {
 		if d, err := parseDim(c); err == nil && (d.typ == typeAngle || d.typ == typePercent) ||
 			c.Kind == Number && c.Num == 0 {
 			return nil
@@ -111,13 +111,13 @@ func stopPosition(kind style.GradientKind, c Component) error {
 }
 
 // prelude checks a gradient's first part, before its stops.
-func prelude(kind style.GradientKind, v []Component) error {
+func prelude(kind computed.GradientKind, v []Component) error {
 	switch kind {
-	case style.ConicGradient:
+	case computed.ConicGradient:
 		return conicPrelude(v)
-	case style.RadialGradient:
+	case computed.RadialGradient:
 		return radialPrelude(v)
-	case style.LinearGradient:
+	case computed.LinearGradient:
 		// a direction, as below
 	}
 	return direction(v)
@@ -252,12 +252,12 @@ func direction(v []Component) error {
 // the farthest corner from the middle; and its stops, a stop with two
 // positions counted as two, a conic one's angles made percentages of a
 // turn.
-func (x *ctx) gradient(c Component) *style.Gradient {
+func (x *ctx) gradient(c Component) *computed.Gradient {
 	kind, _ := gradientKind(c)
-	middle := style.BackgroundPosition{X: style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true},
-		Y: style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}}
-	g := &style.Gradient{Kind: kind, At: middle}
-	if kind == style.LinearGradient {
+	middle := computed.BackgroundPosition{X: computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true},
+		Y: computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true}}
+	g := &computed.Gradient{Kind: kind, At: middle}
+	if kind == computed.LinearGradient {
 		g.Angle = 180
 	}
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
@@ -277,11 +277,11 @@ func (x *ctx) gradient(c Component) *style.Gradient {
 		col := x.color(p[0])
 		own := x.colour(p[0])
 		if len(p) == 1 {
-			g.Stops = append(g.Stops, style.Stop{Color: col})
+			g.Stops = append(g.Stops, computed.Stop{Color: col})
 			written = append(written, own)
 		}
 		for _, at := range p[1:] {
-			g.Stops = append(g.Stops, style.Stop{Color: col, At: x.stopAt(kind, at), Placed: true})
+			g.Stops = append(g.Stops, computed.Stop{Color: col, At: x.stopAt(kind, at), Placed: true})
 			written = append(written, own)
 		}
 	}
@@ -304,31 +304,31 @@ func (x *ctx) colour(c Component) colour {
 }
 
 // prelude reads a gradient's first part into g.
-func (x *ctx) prelude(g *style.Gradient, d []Component) {
+func (x *ctx) prelude(g *computed.Gradient, d []Component) {
 	switch g.Kind {
-	case style.LinearGradient:
+	case computed.LinearGradient:
 		if len(d) == 1 {
 			g.Angle = float32(x.angle(d[0]))
 		} else {
 			g.Corner, g.Angle = toward(d[1:])
 		}
 		return
-	case style.ConicGradient:
+	case computed.ConicGradient:
 		if isWord(d[0], "from") {
 			g.Angle = float32(x.angle(d[1]))
 			d = d[2:]
 		}
-	case style.RadialGradient:
+	case computed.RadialGradient:
 		for len(d) > 0 && !isWord(d[0], "at") {
 			switch strings.ToLower(d[0].Text) {
 			case "circle":
 				g.Circle = true
 			case "closest-side":
-				g.Size = style.ClosestSide
+				g.Size = computed.ClosestSide
 			case "closest-corner":
-				g.Size = style.ClosestCorner
+				g.Size = computed.ClosestCorner
 			case "farthest-side":
-				g.Size = style.FarthestSide
+				g.Size = computed.FarthestSide
 			}
 			if sizeLP(d[0]) == nil {
 				d = d[radialSizes(d):]
@@ -344,11 +344,11 @@ func (x *ctx) prelude(g *style.Gradient, d []Component) {
 
 // stopAt is a stop's position: a conic gradient's angle as a percentage
 // of a turn.
-func (x *ctx) stopAt(kind style.GradientKind, c Component) style.Length {
-	if kind == style.ConicGradient {
+func (x *ctx) stopAt(kind computed.GradientKind, c Component) computed.Length {
+	if kind == computed.ConicGradient {
 		d, _ := parseDim(c)
 		turn := d.Absolute(x.units(&d)).Resolve(360)
-		return style.Length{Kind: style.Fixed, Percent: style.Finite(turn/3.6, style.MaxLength), IsPercent: true}
+		return computed.Length{Kind: computed.Fixed, Percent: computed.Finite(turn/3.6, computed.MaxLength), IsPercent: true}
 	}
 	return x.length(c)
 }
@@ -384,8 +384,8 @@ func toward(v []Component) ([2]int8, float32) {
 }
 
 // backgroundImage is background-image's url() or gradient.
-func backgroundImage(x *ctx, v []Component) style.Image {
-	var img style.Image
+func backgroundImage(x *ctx, v []Component) computed.Image {
+	var img computed.Image
 	if len(v) > 0 {
 		if _, ok := gradientKind(v[0]); ok {
 			img.Gradient = x.gradient(v[0])
