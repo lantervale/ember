@@ -9,11 +9,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/world"
 )
 
@@ -157,7 +157,7 @@ func TestASmoothScrollGlidesOnChromesCurve(t *testing.T) {
 	// 400 points take √400 frames of 1/60s: a third of a second, twenty
 	// frames of the World's step; the first frame starts it.
 	p.w.RunFrames(11)
-	curve := css.CubicBezier(0.4, 0, 0, 1)
+	curve := ease.CubicBezier(0.4, 0, 0, 1)
 	assert.InDelta(t, 400*curve(0.5), p.at(), 0.5, "half way through its time")
 	p.w.RunFrames(9)
 	assert.Less(t, p.at(), float32(400))

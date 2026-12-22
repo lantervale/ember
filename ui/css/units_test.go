@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/media"
 )
 
 // measured is a Transitions whose fonts say an x-height of 0.4em, a zero
@@ -15,8 +16,8 @@ import (
 // 1.5em apart, in a viewport of 800 by 600.
 func measured() *Transitions {
 	t := NewTransitions()
-	t.MeasureFonts(func(f style.Font) FontUnits {
-		return FontUnits{Ex: 0.4 * f.Size, Ch: 0.6 * f.Size, Cap: 0.7 * f.Size, Ic: 1.1 * f.Size, Line: 1.5 * f.Size}
+	t.MeasureFonts(func(f style.Font) media.FontUnits {
+		return media.FontUnits{Ex: 0.4 * f.Size, Ch: 0.6 * f.Size, Cap: 0.7 * f.Size, Ic: 1.1 * f.Size, Line: 1.5 * f.Size}
 	})
 	t.SetMedia(Media{Width: 800, Height: 600})
 	return t
@@ -186,7 +187,7 @@ func TestFontsThatChangeRestyleOnlyWhereTheirUnitsAreUsed(t *testing.T) {
 
 	sheets = []*Sheet{sheet(t, `#box { width: 10ex; }`)}
 	tr.Compute(root, sheets)
-	tr.MeasureFonts(func(f style.Font) FontUnits { return FontUnits{Ex: f.Size} })
+	tr.MeasureFonts(func(f style.Font) media.FontUnits { return media.FontUnits{Ex: f.Size} })
 	assert.True(t, tr.FontsChanged())
 	dom.Data(root).Dirty |= dom.DirtyStyle
 	tr.Compute(root, sheets)
