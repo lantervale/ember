@@ -232,7 +232,7 @@ func (t *Transitions) restyleViewportReaders() {
 // SetTitleBarArea gives env(titlebar-area-*) the window's title bar area,
 // and reports whether the next Compute restyles the tree: one that read
 // them since it was last styled whole, when the area changed.
-func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
+func (t *Transitions) SetTitleBarArea(a media.TitleBarArea) bool {
 	if a == t.env.titleBar {
 		return false
 	}
