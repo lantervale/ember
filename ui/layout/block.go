@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -10,6 +12,9 @@ import (
 type blockItem struct {
 	node  *node
 	order uint32
+	// ctx is the context the item is laid out in when it is in its parent's formatting
+	// context, held with the item (blockChildren).
+	ctx blockContext
 	// inSameBFC is a block laid out in its parent's formatting context: its margins
 	// collapse with its neighbours', its lines go round the floats and its own floats
 	// reach the blocks after it. The others stand beside the floats, whole.
@@ -407,8 +412,9 @@ func staticFromAlignment(a alignment, area span) staticPosition {
 		align: staticAlign{keyword: edge(a.keyword), safe: a.safe, unsafe: a.unsafe, fallback: edge(fallback)}}
 }
 
+// blockItems are n's children as block items, in the room of the last call's.
 func (t *tree) blockItems(n *node, inner size) []*blockItem {
-	var items []*blockItem
+	items := n.items[:0]
 	order := uint32(0)
 	for _, k := range n.kids {
 		st := k.st
@@ -428,7 +434,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
 		stretchedMax := stretched(styledMax, st.MaxSize, st, inner)
-		items = append(items, &blockItem{
+		items = append(items, blockItem{
 			node:        k,
 			order:       order,
 			inSameBFC:   same,
@@ -448,7 +454,21 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		})
 		order++
 	}
-	return items
+	clear(items[len(items):cap(items)])
+	n.items = items
+
+	return n.refsToItems()
+}
+
+// refsToItems is n's items by pointer, in the room of the last call's.
+func (n *node) refsToItems() []*blockItem {
+	refs := slices.Grow(n.itemRefs[:0], len(n.items))[:len(n.items)]
+	for i := range n.items {
+		refs[i] = &n.items[i]
+	}
+	n.itemRefs = refs
+
+	return refs
 }
 
 // contentLimited is limit, a block's min or max size, with its width taken
@@ -833,7 +853,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			left := estimatedLeft(st, margin, nonAuto.l, fmax(0, stretchW-width)) + insetL
 			estimated := committed + active.collapseWithMargin(nonAuto.t).resolve()
 			childY := fmax(estimated, clearPos)
-			child := ctx.sub(childY, [2]float32{left, outerW - width - left})
+			child := &it.ctx
+			ctx.sub(child, childY, [2]float32{left, outerW - width - left})
 			c := it.node.inline
 			if c.pendingFloats() {
 				c.floatsFrom = &floatsFrom{floats: ctx.bfc.floats.clone(), floatHeight: child.floatHeight}

@@ -62,6 +62,27 @@ func JoinsAcross(before, after string) bool {
 	return false
 }
 
+// JoinsAcrossRunes is JoinsAcross for the characters before and after,
+// each in the text's order.
+func JoinsAcrossRunes(before, after []rune) bool {
+	for i := len(before) - 1; i >= 0; i-- {
+		t := joiningOf(before[i])
+		if t == joinT {
+			continue
+		}
+		if t != joinU {
+			return true
+		}
+		break
+	}
+	for _, r := range after {
+		if t := joiningOf(r); t != joinT {
+			return t != joinU
+		}
+	}
+	return false
+}
+
 // form is the joined form a letter takes, the feature that draws it.
 type form uint8
 

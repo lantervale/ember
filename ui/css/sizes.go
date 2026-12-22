@@ -1,6 +1,10 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/media"
+)
 
 // Sizes is the sizes attribute of an img or a source, read: the width
 // of the slot its picture is chosen for, by media conditions.
@@ -87,7 +91,7 @@ func initialUnits(m Media) *Units {
 	const em = 16
 	u := &Units{Em: em, Rem: em}
 	in := [...]float64{unitEx: em / 2, unitCh: em / 2, unitCap: em, unitIc: em, unitLh: 1.2 * em}
-	if f := m.Font; f != (FontUnits{}) {
+	if f := m.Font; f != (media.FontUnits{}) {
 		in = [...]float64{unitEx: float64(f.Ex), unitCh: float64(f.Ch), unitCap: float64(f.Cap), unitIc: float64(f.Ic),
 			unitLh: float64(f.Line)}
 	}

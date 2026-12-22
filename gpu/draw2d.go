@@ -22,18 +22,21 @@ type geometry struct {
 type keptRange struct {
 	geometry
 	version uint64
+	// cut is what is drawn of a recording past the device's limits, nil
+	// when all of it is.
+	cut []draw.Batch
 }
 
 // drawer draws one list's batches into a pass, and what each batch
 // changes between two draws: the pipeline, the bind groups and the
-// buffers bound, and the uniform slot the next batch takes.
+// buffers bound, and the uniform slot the next batch takes, none from end.
 type drawer struct {
 	pass       *wgpu.Pass
 	size, fb   geom.Vec2
 	target     target2D
 	into       *render.Texture
 	time       float32
-	slot       int
+	slot, end  int
 	current    *wgpu.RenderPipeline
 	bound      *wgpu.BindGroup
 	lightBound bool
@@ -54,7 +57,7 @@ func (d *drawer) bind(g geometry) {
 // when writeAll has not.
 func (r *webgpu2D) ownRange(s span) geometry {
 	c := s.list
-	vbytes, ibytes := len(c.Vertices)*int(unsafe.Sizeof(draw.Vertex{})), len(c.Indices)*4
+	vbytes, ibytes := s.part.vertexBytes(), s.part.indexBytes()
 	if !s.written && vbytes > 0 && ibytes > 0 {
 		r.dev.WriteBuffer(r.vertices, s.vertices, unsafe.Pointer(&c.Vertices[0]), vbytes)
 		r.dev.WriteBuffer(r.indices, s.indices, unsafe.Pointer(&c.Indices[0]), ibytes)
@@ -72,9 +75,10 @@ func (r *webgpu2D) ownRange(s span) geometry {
 }
 
 // keptRange is what the GPU holds of rec, uploaded now when it holds
-// nothing of it or something older; false when rec draws nothing.
+// nothing of it or something older; false when rec draws nothing. What
+// passes the device's limits is left out and reported.
 func (r *webgpu2D) keptRange(rec *draw.Recording) (keptRange, bool) {
-	vs, is, _ := rec.Data()
+	vs, is, batches := rec.Data()
 	if len(vs) == 0 || len(is) == 0 {
 		return keptRange{}, false
 	}
@@ -82,7 +86,16 @@ func (r *webgpu2D) keptRange(rec *draw.Recording) (keptRange, bool) {
 	if ok && k.version == rec.Version() {
 		return k, true
 	}
-	vbytes, ibytes := len(vs)*int(unsafe.Sizeof(draw.Vertex{})), len(is)*4
+	drawn, err := wholeRoom().fit(len(vs), is, batches)
+	k.cut = nil
+	if err != nil {
+		r.fail(err)
+		k.cut = drawn.batches
+	}
+	if drawn.indices == 0 {
+		return keptRange{}, false
+	}
+	vbytes, ibytes := drawn.vertexBytes(), drawn.indexBytes()
 	k.vertices = r.grow(k.vertices, vbytes, wgpu.BufferVertex|wgpu.BufferCopyDst)
 	k.indices = r.grow(k.indices, ibytes, wgpu.BufferIndex|wgpu.BufferCopyDst)
 	r.dev.WriteBuffer(k.vertices, 0, unsafe.Pointer(&vs[0]), vbytes)
@@ -130,6 +143,9 @@ func (r *webgpu2D) drawKept(d *drawer, rec *draw.Recording) {
 		return
 	}
 	_, _, batches := rec.Data()
+	if k.cut != nil {
+		batches = k.cut
+	}
 	d.bind(k.geometry)
 	for i := range batches {
 		r.drawBatch(d, &batches[i])
@@ -140,6 +156,9 @@ func (r *webgpu2D) drawKept(d *drawer, rec *draw.Recording) {
 // and its clip, in the next uniform slot. Into a pass, it leaves out what
 // would show the pass in itself.
 func (r *webgpu2D) drawBatch(d *drawer, b *draw.Batch) {
+	if d.slot >= d.end {
+		return
+	}
 	at := d.slot * uniformStride
 	d.slot++
 	if b.Count == 0 || (d.into != nil && (b.Image() == d.into || b.Mask == d.into)) {
