@@ -50,12 +50,6 @@ func one[Specified any](read func(c Component) (Specified, bool)) func(v []Compo
 // stored as the box's width, interpolating as a size does.
 func widthProp() prop {
 	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
-	d := described[specifiedLength, computed.Length]{
-		read:    one(readLength),
-		resolve: (*ctx).resolveLength,
-		store:   width,
-		how:     sizeLength,
-	}
 
-	return sizeAnimated(d.prop(), width)
+	return sizeAnimated(describedLength(width, sizeLength).prop(), width)
 }

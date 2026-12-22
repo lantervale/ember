@@ -2143,7 +2143,7 @@ func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) 
 }
 
 func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
-	return field(get, func(x *ctx, v []Component) computed.Length { return x.length(v[0]) }, how)
+	return describedLength(get, how).prop()
 }
 
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
