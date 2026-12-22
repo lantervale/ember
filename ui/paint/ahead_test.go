@@ -49,19 +49,19 @@ func TestAPaintAheadDrawsWhatAScrollWouldBringIntoView(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 0, Y: -300, W: 385, H: 900}, fills(r)[1].Clip, "the viewport's clip grows with it")
 }
 
-func TestAPaintAheadLeavesTheViewportsBarsToBeDrawnApart(t *testing.T) {
+func TestAPaintAheadMakesTheViewportsBarsAChunkDrawnAgainEachFrame(t *testing.T) {
 	tr := rowedPage(0)
 	var set LiveSet
-	frame := Frame{Ahead: geom.V2(0, 300), Live: &set, Apart: true}
+	frame := Frame{Ahead: geom.V2(0, 300), Live: &set}
 
-	r := newRecorder()
-	Paint(r, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
-	before := len(r.ops)
-	PaintLive(r, &set, 0)
+	c, list := onCanvas(t)
+	Paint(c, tr, Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	before := len(list().Vertices)
 
-	require.True(t, set.Any(), "the bars are a live part")
-	assert.False(t, set.Covered(), "nothing covers them")
-	assert.Greater(t, len(r.ops), before, "drawn apart")
+	require.True(t, set.Any(), "the bars are a chunk")
+	require.Len(t, set.Gaps(), 1)
+	FillGap(c, &set, 0, 0)
+	assert.Greater(t, len(list().Vertices), before, "drawn again in their gap")
 }
 
 func TestAViewportsScrollIsOnWholeDevicePixelsAnElementsAsItIs(t *testing.T) {

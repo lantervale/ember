@@ -47,8 +47,9 @@ func TestAScrolledPageReplaysItsChunkPlaced(t *testing.T) {
 	assert.Equal(t, before, repaintsIn(w), "a scroll places the chunk, nothing repaints")
 	assert.True(t, doc.replay.replayedLast)
 	front := draw.FrontFor(w, win)
-	require.Len(t, front.Refs, 1)
+	require.Len(t, front.Refs, 2, "the page round its scrollbars' gap")
 	assert.Equal(t, geom.V2(0, -37), front.Refs[0].Placement.Offset, "the page moved up by the scroll")
+	assert.Equal(t, geom.V2(0, -37), front.Refs[1].Placement.Offset)
 	assert.True(t, front.Refs[0].Placement.Clipped)
 	assert.Equal(t, geom.Rect{W: 300, H: 200}, front.Refs[0].Placement.Clip, "cut to the viewport")
 
@@ -74,8 +75,9 @@ func TestAStillScrollingPageDrawsItsChunkCutToTheViewport(t *testing.T) {
 	_, win, w := tallPage(t)
 	front := draw.FrontFor(w, win)
 
-	require.Len(t, front.Refs, 1)
+	require.Len(t, front.Refs, 2, "the page round its scrollbars' gap")
 	assert.Equal(t, geom.Rect{W: 300, H: 200}, front.Refs[0].Placement.Clip)
+	assert.Equal(t, geom.Rect{W: 300, H: 200}, front.Refs[1].Placement.Clip)
 	extent, ok := front.Extent()
 	require.True(t, ok)
 	assert.Greater(t, extent.Y+extent.H, float32(300), "the chunk holds a screen below the viewport")
