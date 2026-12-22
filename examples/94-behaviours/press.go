@@ -13,7 +13,7 @@ var sheets embed.FS
 
 // press is a card bought by a click, Enter or Space: one element with
 // parts in it, which presses as a button does.
-func press() *ui.Node {
+func press(*ui.Document) *ui.Node {
 	owned := 0
 	count := ui.Span(
 		ui.Class("count"),

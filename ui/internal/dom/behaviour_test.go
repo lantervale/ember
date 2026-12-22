@@ -17,11 +17,12 @@ func TestATagAsksForItsBehaviour(t *testing.T) {
 
 func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 	types := map[string]dom.Behaviour{
-		"button": dom.Press,
-		"submit": dom.Press,
-		"RESET":  dom.Press,
-		"text":   dom.NoBehaviour,
-		"image":  dom.NoBehaviour,
+		"button":   dom.Press,
+		"submit":   dom.Press,
+		"RESET":    dom.Press,
+		"checkbox": dom.Check,
+		"text":     dom.NoBehaviour,
+		"image":    dom.NoBehaviour,
 	}
 	for typ, want := range types {
 		n := dom.NewElement(dom.Input)

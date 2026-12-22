@@ -166,7 +166,11 @@ func (d *Document) recorded(n *Node) recorded {
 		}
 		return recorded{automation.RoleButton, ariaLabelOr(n, label), nil, enabled, pressOnly()}
 	case *control.Checkbox:
-		return recorded{automation.RoleToggle, d.labelOf(n, d.shown), m.Checked, enabled, pressOrSet()}
+		label := d.labelOf(n, d.shown)
+		if label == "" {
+			label = visibleText(n, d.shown)
+		}
+		return recorded{automation.RoleToggle, label, m.Checked, enabled, pressOrSet()}
 	case *control.Select:
 		return d.recordedSelect(n, m, enabled)
 	case *control.Range:

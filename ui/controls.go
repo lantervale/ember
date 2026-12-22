@@ -43,8 +43,13 @@ func number(n *Node, name string, or float64) float64 {
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
-	if presses(n) {
+	switch n.Behaviour() {
+	case dom.Press:
 		return &control.Button{Disabled: disabled}
+	case dom.Check:
+		return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
+	case dom.NoBehaviour:
+		// its tag may still have a control
 	}
 	switch n.Tag() {
 	case dom.Canvas, dom.Iframe:
@@ -79,8 +84,6 @@ func newMachine(n *Node) any {
 		typ := inputType(n)
 		var t *control.Text
 		switch typ {
-		case typeCheckbox:
-			return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
 		case typeRadio:
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
 		case "range":

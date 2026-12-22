@@ -9,13 +9,15 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
+	"github.com/lantervale/ember/world"
 )
 
 func TestBehavioursLineUp(t *testing.T) {
 	for _, name := range names() {
 		t.Run(name, func(t *testing.T) {
-			doc := page(behaviours()[name]())
+			doc := page(behaviours()[name])
 			doc.Layout(geom.V2(windowWidth, windowHeight))
 
 			assert.Empty(t, align.Check(doc))
@@ -25,24 +27,61 @@ func TestBehavioursLineUp(t *testing.T) {
 }
 
 func TestTheCardIsBoughtByAClickAndByEnter(t *testing.T) {
-	card := press()
-	win := platform.NewWindow(platform.Size(windowWidth, windowHeight))
-	win.Add(page(card))
-	w := ember.New().AddEntities(win)
-	w.RunFrames(2)
-	in := win.Input()
+	s := show(press)
+	card := s.doc.ByID("lantern")
 
-	in.SetMouse(card.Box().Center())
-	w.RunFrames(1)
-	in.SetMouseButton(input.MouseLeft, true)
-	w.RunFrames(1)
-	in.SetMouseButton(input.MouseLeft, false)
-	w.RunFrames(2)
+	s.click(card)
 	assert.Contains(t, card.Text(), "1 owned")
 
-	in.SetKey(input.KeyEnter, true)
-	w.RunFrames(1)
-	in.SetKey(input.KeyEnter, false)
-	w.RunFrames(2)
+	s.key(input.KeyEnter)
 	assert.Contains(t, card.Text(), "2 owned")
+}
+
+func TestTheTorchIsLitAndPutOutByAClickAndBySpace(t *testing.T) {
+	s := show(check)
+	torch := s.doc.ByID("torch")
+	assert.True(t, s.doc.Checked(torch))
+
+	s.click(torch)
+	assert.False(t, s.doc.Checked(torch))
+	assert.Contains(t, torch.Text(), "out")
+
+	s.key(input.KeySpace)
+	assert.True(t, s.doc.Checked(torch))
+	assert.Contains(t, torch.Text(), "lit")
+}
+
+// shown is a behaviour's page in a running World.
+type shown struct {
+	doc *ui.Document
+	win *platform.Window
+	w   *world.World
+}
+
+func show(build func(*ui.Document) *ui.Node) *shown {
+	doc := page(build)
+	win := platform.NewWindow(platform.Size(windowWidth, windowHeight))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+
+	return &shown{doc: doc, win: win, w: w}
+}
+
+func (s *shown) click(n *ui.Node) {
+	in := s.win.Input()
+	in.SetMouse(n.Box().Center())
+	s.w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, true)
+	s.w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, false)
+	s.w.RunFrames(2)
+}
+
+func (s *shown) key(k input.Key) {
+	in := s.win.Input()
+	in.SetKey(k, true)
+	s.w.RunFrames(1)
+	in.SetKey(k, false)
+	s.w.RunFrames(2)
 }

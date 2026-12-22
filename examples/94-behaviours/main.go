@@ -22,8 +22,9 @@ const (
 )
 
 // behaviours builds the element shown for each behaviour, by its name.
-func behaviours() map[string]func() *ui.Node {
-	return map[string]func() *ui.Node{
+func behaviours() map[string]func(*ui.Document) *ui.Node {
+	return map[string]func(*ui.Document) *ui.Node{
+		"check": check,
 		"press": press,
 	}
 }
@@ -42,15 +43,15 @@ func main() {
 		platform.FixedSize(),
 		platform.Background(color.Hex("#1d1a22")),
 	)
-	win.Add(page(build()))
+	win.Add(page(build))
 
 	ember.New().AddEntities(win).MustRun()
 }
 
-// page is a Document showing n in the middle of the window.
-func page(n *ui.Node) *ui.Document {
+// page is a Document showing what build makes in the middle of the window.
+func page(build func(*ui.Document) *ui.Node) *ui.Document {
 	doc := ui.NewDocument(ui.Stylesheet(sheets, "behaviours.css"))
-	doc.Body().Append(n)
+	doc.Body().Append(build(doc))
 
 	return doc
 }

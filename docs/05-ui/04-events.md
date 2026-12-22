@@ -26,7 +26,7 @@ func (s *Settings) Update(f world.Frame) {
 |---|---|---|
 | `ui.OnClick` | `ui.Clicked{Node, Clicks}` | a button, an element given [`ui.Press()`](12-behaviours.md), a summary, a canvas or an element with a `tabindex` pressed: by the pointer, a key, a pad or automation. `Clicks` is 2 or 3 for a double or triple click |
 | `ui.OnInput` | `ui.Edited{Node}` | a value changing while edited: each keystroke, each step of a range, a checkbox toggled |
-| `ui.OnChange` | `ui.Changed{Node}` | a value committed: a checkbox toggled, an option chosen, a text field left or submitted after an edit |
+| `ui.OnChange` | `ui.Changed{Node}` | a value committed: a checkbox, or an element given [`ui.Check()`](12-behaviours.md#check), toggled, an option chosen, a text field left or submitted after an edit |
 | `ui.OnSubmit` | `ui.Submitted{Node}` | Enter in a one-line text field, or a textarea's submit shortcut; on a `form`, the form submitted and valid ([below](#forms)) |
 | `ui.OnToggle` | `ui.Toggled{Node}` | a `details` element opened or closed |
 | `ui.OnClose` | `ui.Closed{Node, Value}` | a dialog closed, with its return value, "" for Escape |
