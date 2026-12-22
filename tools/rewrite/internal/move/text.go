@@ -54,7 +54,13 @@ func (s *text) cutLines(n ast.Node) {
 
 // made is the text with its edits, as they were given.
 func (s *text) made() []byte {
-	slices.SortStableFunc(s.edits, func(a, b edit) int { return a.start - b.start })
+	slices.SortStableFunc(s.edits, func(a, b edit) int {
+		if a.start != b.start {
+			return a.start - b.start
+		}
+
+		return min(a.end-a.start, 1) - min(b.end-b.start, 1) // what is put before a text comes before it
+	})
 	var out bytes.Buffer
 	at := 0
 	for _, e := range s.edits {
