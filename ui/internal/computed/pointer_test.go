@@ -18,9 +18,9 @@ import (
 )
 
 const (
-	modulePath = "github.com/lantervale/ember"
-	uiPath     = modulePath + "/ui"
-	stylePath  = uiPath + "/internal/style"
+	modulePath   = "github.com/lantervale/ember"
+	uiPath       = modulePath + "/ui"
+	computedPath = uiPath + "/internal/computed"
 )
 
 // listed is what go list says of a package: its files, its export data
@@ -52,7 +52,7 @@ func TestAComputedStyleIsAlwaysBehindAPointer(t *testing.T) {
 		if p.ForTest != "" || strings.HasSuffix(p.ImportPath, ".test") {
 			continue
 		}
-		if !strings.HasPrefix(p.ImportPath, uiPath) || p.ImportPath == stylePath {
+		if !strings.HasPrefix(p.ImportPath, uiPath) || p.ImportPath == computedPath {
 			continue
 		}
 		own := append(slices.Clone(p.GoFiles), p.TestGoFiles...)
@@ -270,7 +270,7 @@ func holdsComputed(t types.Type) bool {
 	switch t := t.(type) {
 	case *types.Named:
 		obj := t.Obj()
-		return obj.Pkg() != nil && obj.Pkg().Path() == stylePath && obj.Name() == "Computed"
+		return obj.Pkg() != nil && obj.Pkg().Path() == computedPath && obj.Name() == "Computed"
 	case *types.Array:
 		return holdsComputed(t.Elem())
 	case *types.Slice:
