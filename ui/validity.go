@@ -386,7 +386,7 @@ func disabledField(n *Node) bool {
 	if has(n, "disabled") {
 		return true
 	}
-	if !slices.Contains(fieldsetted, n.Tag()) {
+	if !presses(n) && !slices.Contains(fieldsetted, n.Tag()) {
 		return false
 	}
 	for c, p := n, n.Parent(); p != nil; c, p = p, p.Parent() {
@@ -397,10 +397,11 @@ func disabledField(n *Node) bool {
 	return false
 }
 
-// fieldsetted are the elements a disabled fieldset disables.
+// fieldsetted are the elements a disabled fieldset disables, beside
+// those that press.
 //
 //nolint:gochecknoglobals // lookup table
-var fieldsetted = []dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea, dom.Fieldset}
+var fieldsetted = []dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Fieldset}
 
 // firstLegend is the fieldset f's first legend child.
 func firstLegend(f *Node) *Node {
@@ -445,7 +446,8 @@ func formOf(n *Node) *Node {
 	return nil
 }
 
-// submits reports whether n is a submit button.
+// submits reports whether n is a submit button: one that presses, of type
+// submit, which a button is unless its type says otherwise.
 func submits(n *Node) bool {
 	if n.Tag() == dom.Input {
 		t := inputType(n)
@@ -453,7 +455,11 @@ func submits(n *Node) bool {
 	}
 	t, _ := n.Attr("type")
 	t = strings.ToLower(t)
-	return n.Tag() == dom.Button && t != typeButton && t != typeReset
+	if n.Tag() == dom.Button {
+		return t != typeButton && t != typeReset
+	}
+
+	return presses(n) && t == typeSubmit
 }
 
 // inputType is an input's type in lower case, text for one HTML does not

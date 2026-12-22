@@ -43,14 +43,15 @@ func number(n *Node, name string, or float64) float64 {
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
+	if presses(n) {
+		return &control.Button{Disabled: disabled}
+	}
 	switch n.Tag() {
 	case dom.Canvas, dom.Iframe:
 		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}
-	case dom.Button:
-		return &control.Button{Disabled: disabled}
 	case dom.Textarea:
 		t := control.NewTextArea(n.Text())
 		t.SetReadOnly(has(n, "readonly"))
@@ -96,8 +97,6 @@ func newMachine(n *Node) any {
 			}
 			num.SetReadOnly(has(n, "readonly"))
 			return num
-		case typeButton, typeSubmit, typeReset:
-			return &control.Button{Disabled: disabled}
 		case typeSearch:
 			t = control.NewSearch(value)
 		case typePassword:
@@ -110,7 +109,7 @@ func newMachine(n *Node) any {
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Option, dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
+		dom.Button, dom.Option, dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
 		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
 		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,

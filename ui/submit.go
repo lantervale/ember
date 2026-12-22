@@ -22,7 +22,7 @@ func (d *Document) submit(form, submitter *Node) {
 	var first *Node
 	d.html.Walk(func(c *Node) bool {
 		if m := d.machine(c); m != nil && formOwner(c) == form {
-			if c.Tag() != dom.Button && !submits(c) {
+			if !presses(c) && !submits(c) {
 				d.used(c, changed)
 			}
 			if first == nil && d.fieldStates(c, m, d.groupNow)&dom.Invalid != 0 {

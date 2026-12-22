@@ -19,6 +19,9 @@ type Attr struct{ Name, Value string }
 // Node is an element or a text node.
 type Node struct {
 	tag Tag
+	// behaviour is what the element was given to do, NoBehaviour for its
+	// tag's own (Behaviour).
+	behaviour Behaviour
 	// name is an Unknown element's own tag name, in lower case.
 	name     string
 	text     string

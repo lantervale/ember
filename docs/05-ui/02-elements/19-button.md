@@ -23,6 +23,8 @@ ui.Button(ui.Text("Delete"), ui.Disabled())
 |---|---|
 | `ui.Clicked{Node}` | a click, Enter or Space while focused, the pad's South, or automation's press |
 
+What it does can be given to any element, with no look of its own: [`ui.Press()`](../12-behaviours.md#press).
+
 Automation: its `id`, else `data-name`, `aria-label`, then the slug of its text (`save`); `press`.
 
 ```
