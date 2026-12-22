@@ -16,14 +16,13 @@ type described[Specified, Computed any] struct {
 }
 
 // prop is d in the table's shape, until every longhand is described this way
-// and the table takes the three parts as they are. A value read gives nothing
-// leaves the field as it is, which the grammar's check keeps from happening.
+// and the table takes the three parts as they are. What read gives is resolved
+// and stored whether it read or not, as the table did before the split: the
+// grammar's check is what keeps a value that reads as nothing from the table,
+// and what read says of it is for the typed path, which has no such check.
 func (d described[Specified, Computed]) prop() prop {
 	set := func(x *ctx, v []Component) {
-		s, ok := d.read(v)
-		if !ok {
-			return
-		}
+		s, _ := d.read(v)
 		*d.store(x.c) = d.resolve(x, s)
 	}
 	inherit := func(dst, src *style.Computed) {

@@ -73,9 +73,6 @@ func TestWidthIsReadThenResolvedAndStored(t *testing.T) {
 	p := props["width"]
 	x := &ctx{c: style.Blank(), em: 10}
 
-	p.set(x, items(component(t, "width: 3em").Args)[0:0])
-	assert.Equal(t, style.Length{}, x.c.Size.Width, "nothing read from no component")
-
 	p.set(x, []Component{component(t, "width: 3em")})
 	assert.Equal(t, style.Length{Kind: style.Fixed, Px: 30}, x.c.Size.Width)
 
@@ -91,7 +88,7 @@ func TestWidthIsReadThenResolvedAndStored(t *testing.T) {
 	assert.Equal(t, style.Length{Kind: style.Fixed, Px: 40}, dst.Size.Width, "halfway from 30 to 50")
 }
 
-func TestAnEntryStoresNothingItCannotRead(t *testing.T) {
+func TestADescribedLonghandStoresWhatItReadAsTheTableDid(t *testing.T) {
 	e := described[int, int]{
 		read:    func(v []Component) (int, bool) { return len(v), len(v) > 1 },
 		resolve: func(_ *ctx, n int) int { return n * 10 },
@@ -103,7 +100,7 @@ func TestAnEntryStoresNothingItCannotRead(t *testing.T) {
 	x.c.ZIndex = 7
 
 	p.set(x, []Component{{}})
-	assert.Equal(t, 7, x.c.ZIndex, "one component does not read: the field is left")
+	assert.Equal(t, 10, x.c.ZIndex, "one component reads as nothing, and is stored all the same")
 
 	p.set(x, []Component{{}, {}})
 	assert.Equal(t, 20, x.c.ZIndex, "two read, resolved and stored")
