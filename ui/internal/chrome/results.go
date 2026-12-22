@@ -140,3 +140,17 @@ func thresholdFor(name string, given float64, overrides map[string]float64) floa
 	}
 	return given
 }
+
+// WithinClassicBars is Within on a Chrome drawing its classic bars, in
+// gutters beside the content, as ui draws a box's bars by default: those
+// of macOS, so it runs there alone; on Linux and Windows Chrome's
+// classic bars have a look of their own.
+func WithinClassicBars(t testing.TB, pkg string, w, h int, threshold float64) Diff {
+	t.Helper()
+	if runtime.GOOS != darwin {
+		t.Skip("chrome: classic bars are macOS's look on macOS alone")
+	}
+	classicBars = true
+	defer func() { classicBars = false }()
+	return Within(t, pkg, w, h, threshold)
+}

@@ -132,11 +132,11 @@ func (a *anchorsOf) defaultFor(st *style.Computed) (rect, bool) {
 // fallback its property's initial value, and anchor-center the largest
 // span centred on the anchor.
 func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame style.WritingMode) placedStyle {
-	s := *st
+	s := st.Clone()
 	def, hasDef := a.defaultFor(st)
 	var outer rect
 	if s.Anchoring.Area.Set && hasDef {
-		area, offset, outer = cutArea(&s, def, area, offset)
+		area, offset, outer = cutArea(s, def, area, offset)
 	}
 	rel := rect{l: def.l - offset.x, r: def.r - offset.x, t: def.t - offset.y, b: def.b - offset.y}
 	lookup := func(fn style.AnchorFn) (rect, bool) {
@@ -183,7 +183,7 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 	work(&s.Margin.Right, alongX, area.w, style.Px(0))
 	work(&s.Margin.Top, alongY, area.w, style.Px(0))
 	work(&s.Margin.Bottom, alongY, area.w, style.Px(0))
-	imcb := insetBox(&s, area)
+	imcb := insetBox(s, area)
 	if hasDef {
 		if s.JustifySelf == style.AlignAnchorCenter {
 			s.Inset.Left, s.Inset.Right, s.JustifySelf = anchorCenter(imcb.l, imcb.r, (rel.l+rel.r)/2, area.w)
@@ -198,7 +198,7 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 	if s.AlignSelf == style.AlignAnchorCenter {
 		s.AlignSelf = style.AlignCenter
 	}
-	return placedStyle{st: &s, area: area, offset: offset, imcb: imcb, outer: outer}
+	return placedStyle{st: s, area: area, offset: offset, imcb: imcb, outer: outer}
 }
 
 // cutArea is the cell of s's position-area in the grid an anchor at def

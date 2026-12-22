@@ -92,21 +92,21 @@ func TestVerticalLinesAreUnderlinedOffTheirCentralBaseline(t *testing.T) {
 	st := style.Initial()
 	st.Mode = style.VerticalRL
 	d := decoration(style.Underline, red)
-	dy, step := p.underline(&st, &d, 2)
+	dy, step := p.underline(st, &d, 2)
 	assert.InDelta(t, -4.8+9, dy, 1e-4, "half the em and a pixel left of the central baseline, 4.8 above the baseline")
 	assert.Positive(t, step)
 	d.Position = style.UnderRight
-	dy, step = p.underline(&st, &d, 2)
+	dy, step = p.underline(st, &d, 2)
 	assert.InDelta(t, -4.8-9-2, dy, 1e-4, "as far right of it")
 	assert.Negative(t, step, "a double line's second further right")
 	d.Position, d.RightInVertical = 0, true
-	right, _ := p.underline(&st, &d, 2)
+	right, _ := p.underline(st, &d, 2)
 	assert.InDelta(t, dy, right, 1e-4, "Japanese and Korean underline on the right")
 	d.Position = style.UnderLeft
-	left, _ := p.underline(&st, &d, 2)
+	left, _ := p.underline(st, &d, 2)
 	assert.InDelta(t, -4.8+9, left, 1e-4, "unless left")
 	st.Orientation = style.OrientSideways
 	d.Position = style.UnderRight
-	sideways, _ := p.underline(&st, &d, 2)
+	sideways, _ := p.underline(st, &d, 2)
 	assert.InDelta(t, 1, sideways, 1e-4, "sideways glyphs sit on their alphabetic baseline, left and right unread")
 }

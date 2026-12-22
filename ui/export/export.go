@@ -440,6 +440,9 @@ func marks(n *dom.Node, write func(name, value string)) {
 	if styledBars(n) {
 		write("data-ember-bars", "")
 	}
+	if darkScrolling(n) {
+		write("data-ember-dark-bars", "")
+	}
 	if bare(n) {
 		write("data-ember-bare", "")
 	}
@@ -834,16 +837,45 @@ const ScrollingViewport = "data-ember-scrolling-viewport"
 // the content.
 const overlayScrollbars = "::-webkit-scrollbar { width: 0; height: 0; }\n"
 
-// thumbs draws Chrome's scrollbar thumbs as paint draws ember's: 6 points
-// wide, 2 from the far edge and 4 from the track's ends, rounded by 3, in
-// white at a quarter; the transparent borders place it in the gutter.
-const thumbs = ownBars + "::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.25); " +
+// thumbs draws Chrome's classic bars as paint draws them, as parts every
+// Chrome draws alike: a track of #fafafa with a line along its side by
+// the content and one along its outer side, a thumb 8 points thick, 4 in
+// from the content's side and 3 from the outer one and the ends, round;
+// darker under the pointer or pressed; their dark colours on an element of
+// a dark color scheme (data-ember-dark-bars). The transparent borders
+// place the thumb on the bar.
+const thumbs = ownBars + "::-webkit-scrollbar { background-color: #fafafa; }\n" +
+	ownBars + "::-webkit-scrollbar-track:vertical { " +
+	"border-left: 1px solid #e8e8e8; border-right: 1px solid #ededed; }\n" +
+	ownBars + "::-webkit-scrollbar-track:horizontal { " +
+	"border-top: 1px solid #e8e8e8; border-bottom: 1px solid #ededed; }\n" +
+	ownBars + "::-webkit-scrollbar-thumb { background-color: #c1c1c1; " +
 	"background-clip: padding-box; border: solid transparent; }\n" +
-	ownBars + "::-webkit-scrollbar-thumb:vertical { border-width: 4px 2px 4px 7px; " +
-	"border-radius: 10px 5px 5px 10px / 7px; }\n" +
-	ownBars + "::-webkit-scrollbar-thumb:horizontal { border-width: 7px 4px 2px 4px; " +
-	"border-radius: 7px / 10px 10px 5px 5px; }\n" +
-	ownBars + "::-webkit-scrollbar-corner { background: transparent; }\n"
+	ownBars + "::-webkit-scrollbar-thumb:vertical { border-width: 3px 3px 3px 4px; " +
+	"border-radius: 8px 7px 7px 8px / 7px; }\n" +
+	ownBars + "::-webkit-scrollbar-thumb:horizontal { border-width: 4px 3px 3px 3px; " +
+	"border-radius: 7px / 8px 8px 7px 7px; }\n" +
+	ownBars + "::-webkit-scrollbar-thumb:hover, " +
+	ownBars + "::-webkit-scrollbar-thumb:active { background-color: #7d7d7d; }\n" +
+	ownBars + "::-webkit-scrollbar-corner { background-color: #fafafa; " +
+	"border-right: 1px solid #ededed; border-bottom: 1px solid #ededed; }\n" +
+	darkBars + "::-webkit-scrollbar, " +
+	darkBars + "::-webkit-scrollbar-corner { background-color: #2c2c2c; border-color: #515151; }\n" +
+	darkBars + "::-webkit-scrollbar-track { border-color: #515151; }\n" +
+	darkBars + "::-webkit-scrollbar-track:vertical { border-left-color: #3d3d3d; }\n" +
+	darkBars + "::-webkit-scrollbar-track:horizontal { border-top-color: #3d3d3d; }\n" +
+	darkBars + "::-webkit-scrollbar-thumb { background-color: #6b6b6b; }\n" +
+	darkBars + "::-webkit-scrollbar-thumb:hover, " +
+	darkBars + "::-webkit-scrollbar-thumb:active { background-color: #939393; }\n"
+
+// darkBars is an element of a dark color scheme whose bars ui draws, in
+// their dark look.
+const darkBars = ownBars + "[data-ember-dark-bars]"
+
+// OwnScrollbars is the rules the page of a Document with classic bars
+// holds to have Chrome draw them as paint does; without them, and run
+// with its classic bars, Chrome draws its own (chrome.WithinClassicBars).
+const OwnScrollbars = classicScrollbars
 
 // styledBars reports whether n's bars are drawn from its sheets, or n is
 // the root or body of a Document whose viewport's bars their rules
@@ -888,4 +920,16 @@ func registered(d *ui.Document) string {
 	}
 	b.WriteString("</script>\n")
 	return b.String()
+}
+
+// darkScrolling reports whether n scrolls in a dark color scheme: ui
+// draws its bars in Chrome's dark classic look.
+func darkScrolling(n *dom.Node) bool {
+	st := dom.Data(n).Style
+	if st == nil || !st.Dark {
+		return false
+	}
+	scrolls := func(o style.Overflow) bool { return o == style.Scroll || o == style.OverflowAuto }
+
+	return scrolls(st.Overflow.Width) || scrolls(st.Overflow.Height)
 }

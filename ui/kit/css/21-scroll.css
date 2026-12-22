@@ -1,1 +1,10 @@
 .kit-scroll { display: block; overflow: auto; min-width: 0; min-height: 0; }
+
+/* Kit's dark screens draw their scrolling boxes' bars in Chrome's dark classic look: color-scheme on the boxes, not the root, whose dark scheme would paint the canvas over the game. */
+.kit-scroll,
+.kit-text-area,
+.kit-table,
+.kit-sidebar,
+.kit-thumbnails {
+  color-scheme: dark;
+}

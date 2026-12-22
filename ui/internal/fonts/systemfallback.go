@@ -115,7 +115,10 @@ const (
 // has, nor the Fallback, with an installed face that has it, chosen as
 // Chrome on the machine's platform chooses it: once SetInstalled or Land
 // gives it the machine's fonts.
-func (s *Set) SetSystemFallback(on bool) { s.fallback.on = on }
+func (s *Set) SetSystemFallback(on bool) {
+	s.fallback.on = on
+	s.forget()
+}
 
 // SystemFallback reports whether SetSystemFallback turned it on.
 func (s *Set) SystemFallback() bool { return s.fallback.on }
@@ -261,6 +264,7 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 	}
 	d.runes[c] = append(d.runes[c], r)
 	s.fallback.gen++
+	s.forget()
 }
 
 // choose is the face drawing r in cx, settled false while the coverage

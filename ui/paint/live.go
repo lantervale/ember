@@ -50,9 +50,10 @@ type LiveSet struct {
 	// listsApart set.
 	lists      []livePart
 	listsApart bool
-	// viewport is the paint's window, which places an open list; view the
-	// viewport grown ahead, which culls what a chunk drawn again holds.
-	viewport, view geom.Rect
+	// viewport is the paint's, grown by what it drew ahead, which culls
+	// what a gap draws; window is the viewport before it grew, which
+	// places an open list.
+	viewport, window geom.Rect
 	// transformed is set when the paint drew a box under a CSS transform
 	// that turns or scales; fractionalText when a replay placed a chunk
 	// drawing text by a fraction of a pixel; placed when a replay placed a
@@ -253,7 +254,7 @@ func (p *painter) record(part livePart, _ geom.Rect) bool {
 	}
 	part.xf = p.s.Transform()
 	part.e.clip = p.live.keep(part.e.clip)
-	p.live.viewport, p.live.view = p.window, p.viewport
+	p.live.viewport, p.live.window = p.viewport, p.window
 	if part.kind == liveList && p.listsApart {
 		p.live.lists = append(p.live.lists, part)
 		return false
@@ -372,7 +373,7 @@ func (p *painter) endStackGap(at stackAt) {
 func (l *LiveSet) noteFrame(p *painter) {
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
 		moving: p.moving, translating: p.translating}
-	l.view = p.viewport
+	l.viewport, l.window = p.viewport, p.window
 }
 
 // keep is a copy of the clip chain c in l's slabs.
@@ -412,7 +413,7 @@ func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 		o(p)
 	}
 	p.time, p.timed = time, true
-	p.viewport, p.window = set.view, set.viewport
+	p.viewport, p.window = set.viewport, set.window
 	f := set.frame
 	p.keep, p.sel, p.inactive, p.system, p.canvas = f.keep, f.sel, f.inactive, f.system, f.canvas
 	p.moving, p.translating = f.moving, f.translating

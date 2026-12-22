@@ -86,6 +86,10 @@ type Declaration struct {
 	// without whitespace, when it has no var().
 	longhands map[string][]Component
 	vals      []Component
+	// text is a custom property's value as a computed value's text, once
+	// an element took it as it is written (customText).
+	text   string
+	texted bool
 	// base is where the sheet it came from is, for relative urls; nil
 	// for a style attribute's.
 	base *origin

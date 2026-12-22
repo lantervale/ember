@@ -18,6 +18,10 @@ A window is an entity: `platform.NewWindow` makes it from its options, and addin
 
 A window presents its frames in step with the display's refresh, unless it's given `platform.VSync(false)`. Then frames run as fast as they come, which suits measuring. The window still shows at most one frame each refresh and draws the others without showing them, so the window system never stalls the game.
 
+### Frames on demand
+
+A game moves every frame; a page mostly doesn't. A window given `platform.FramesOnDemand()` has the loop sleep between frames once every open window draws on demand: nothing ticks, draws or presents until an input event comes, or until something asks for a frame. Whatever changes the window's content off the frame asks for one itself, from any goroutine: `win.RequestFrame()` for a frame as soon as the loop can run one, `win.RequestFrameAt(t)` for one at a time, a caret's next blink. A Document asks for its own frames: its animations, its blinking caret, its pictures landing. A frame that runs for a pointer move and finds every Document drawing what it drew the frame before uploads and presents nothing: the window keeps showing its last frame. An event the World emits asks for the frame that reads it. On macOS, what the system hands the program between frames wakes the loop too: a menu, tray or Dock item chosen, a file dialog answered, a notification clicked, files or links opened. A hidden run (`EMBER_HIDDEN_FPS`) keeps its pace as a floor: a frame asked for comes no sooner than the pace since the one before. `EMBER_TRACE_WAKES=1` prints what asked for each frame of a window on demand: an event, a request, input, a time asked for. A frame nobody asked for never comes, so a program that counts on a tick every frame leaves the option off (decision [0287](../99-decisions/0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md)).
+
 ## Something to see
 
 The ground is a prop: a transform and a model.
@@ -109,6 +113,25 @@ A run killed from outside has no clean exit: it leaves the folder with an empty 
 ### In tests and captures
 
 A test or a capture that runs a program which may fail keeps the log out of the player's folder with `EMBER_CRASH_DIR=dir`: `dir` stands in for the config folder, so the log lands in `dir/ember-quest/crash.log`. A path given to `ember.CrashLog` still wins. `golden.Run` sets it for each scene, to `crash` in the scene's test folder, unless the scene's own `Env` names another.
+
+## Settings a run reads
+
+A program run on the desktop reads these variables from its environment, for tests, captures and finding out what a frame does:
+
+| Variable | What it does |
+|---|---|
+| `EMBER_HIDDEN=1` | Opens the windows invisible and plays no sound. |
+| `EMBER_SCALE=2` | In a hidden run, the pixels a point the windows draw at, whatever the screen's. |
+| `EMBER_HIDDEN_FPS=120` | In a hidden run, the most frames a second; without it a hidden run never waits. |
+| `EMBER_FRAMES=n` | Quits after `n` frames, drawing every frame to reach them, in a window on demand too. |
+| `EMBER_CRASH_DIR=dir` | The folder the crash and error logs go under, in place of the user's config folder. |
+| `EMBER_STATS=1` | Prints, on quitting, the GPU, the frame, tick and render times, each system and the GPU's passes. |
+| `EMBER_CPUPROFILE=file` | Writes a CPU profile of the frames after a warm-up of 60. |
+| `EMBER_TRACE_INPUT=1` | Prints every key event the windows receive. |
+| `EMBER_TRACE_WAKES=1` | Prints what asked for each frame of a window drawing on demand. |
+| `EMBER_TRACE_KEYS=1` | Prints each stage a key goes through, to the millisecond. |
+
+The `EMBER_CAPTURE` variables, which take the guide's pictures, are listed in the documentation of `platform/desktop`.
 
 ## Try it
 

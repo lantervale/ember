@@ -31,6 +31,11 @@ type Transitions struct {
 	m, pm   matcher
 	// computed counts the elements restyled, for tests.
 	computed int
+	// cache answers an element like one restyled before (stylecache.go),
+	// and inlines keeps the parsed style attributes.
+	cache   styleCache
+	inlines inlineCache
+	vars    varsCache
 	// inspected counts the cascades set up for an element's computed
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
@@ -55,6 +60,11 @@ type Transitions struct {
 	// unit some length is in stands for: the next Compute restyles the
 	// whole tree.
 	stale bool
+	// why says why the next Compute restyles the whole tree, the first
+	// cause since the last; wholes are the causes of the whole restyles
+	// Compute ran since WholeRestyles last took them.
+	why    string
+	wholes []string
 	// reaches are what the sheets added or removed since the last Compute
 	// can restyle, while not stale: their elements alone restyle.
 	reaches []reach
@@ -84,14 +94,14 @@ type Transitions struct {
 	km, kpm matcher
 	probed  int
 	// scratch is where a transition's ends are tried for interpolating.
-	scratch style.Computed
+	scratch *style.Computed
 	// defined are the custom properties RegisterProperty registered.
 	defined []*registration
 }
 
 // nodeAnim is one element's running transitions and the style it shows.
 type nodeAnim struct {
-	shown style.Computed
+	shown *style.Computed
 	// runs are the transitions by their longhand's place in longhands.
 	runs map[int]*run
 	// follows is set while the element shows an ancestor's colour
@@ -99,7 +109,7 @@ type nodeAnim struct {
 	follows, touched, built bool
 	// after is the style its transitions on Style run to, while ending
 	// is set.
-	after  style.Computed
+	after  *style.Computed
 	ending bool
 	// customs are the transitions of custom properties, by name.
 	customs map[string]*run
@@ -176,19 +186,36 @@ func (t *Transitions) SetMedia(m Media) bool {
 		return false
 	}
 	if on := counterStylesOn(t.all, m); !slices.Equal(on, t.stylesOn) {
-		t.stylesOn, t.styles, t.stale = on, nil, true
+		t.stylesOn, t.styles = on, nil
+		t.restyleWhole(WholeCounterStyles)
 	}
 	if off := mediaOff(t.all, m); !sameOff(off, t.off) {
-		t.off, t.stale, t.rekey = off, true, true
+		t.restyleFlipped(off)
+		t.off, t.rekey = off, true
 		t.startOff = rulesOff(t.all, m, true)
-	} else if t.env.mediaRead || resized && t.env.viewportUnplaced || flipped && t.env.prefersRead || rescaled ||
-		blurred && t.env.inactiveRead {
-		t.stale = true
+	}
+	if why := t.environmentWhy(resized, flipped, rescaled, blurred); why != "" {
+		t.restyleWhole(why)
 	} else if resized && len(t.env.viewportReaders) > 0 {
 		t.restyleViewportReaders()
 		return true
 	}
-	return t.stale
+	return t.stale || len(t.reaches) > 0
+}
+
+// restyleFlipped has the next Compute restyle what the rules the media
+// turned on or off reach, off the rules off from now on; the whole tree
+// where a flipped rule reaches beyond its keys.
+func (t *Transitions) restyleFlipped(off [][]bool) {
+	if t.stale {
+		return
+	}
+	reaches, ok := flippedReach(t.all, t.off, off)
+	if !ok {
+		t.restyleWhole(WholeMedia)
+		return
+	}
+	t.reaches = append(t.reaches, reaches...)
 }
 
 // restyleViewportReaders flags DirtyStyle the elements whose style read a
@@ -214,7 +241,7 @@ func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
 	t.touch()
 	t.env.titleBar = a
 	if t.env.titleBarRead {
-		t.stale = true
+		t.restyleWhole(WholeTitleBar)
 	}
 	return t.stale
 }
@@ -233,9 +260,9 @@ func (t *Transitions) MeasureFonts(font func(style.Font) FontUnits) {
 // none. Set it before the first Compute.
 func (t *Transitions) SetInitialFamily(family []string) {
 	t.touch()
-	c := initial
+	c := initial.Clone()
 	c.Font.Family = family
-	t.env.initial = &c
+	t.env.initial = c
 }
 
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
@@ -256,7 +283,7 @@ func (t *Transitions) FontsChanged() bool {
 	if t.env.used&fontUnits == 0 {
 		return false
 	}
-	t.stale = true
+	t.restyleWhole(WholeFonts)
 	return true
 }
 
@@ -273,7 +300,7 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 		if reaches, ok := sheetsReach(t.given, sheets); ok {
 			t.reaches = append(t.reaches, reaches...)
 		} else {
-			t.stale = true
+			t.restyleWhole(WholeSheets)
 		}
 	}
 	t.rekey = true
@@ -309,7 +336,8 @@ func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
 	t.defined = append(t.defined, r)
 	if t.all != nil {
 		t.env.props = newRegistry(t.all, t.defined)
-		t.stale, t.rekey = true, true
+		t.rekey = true
+		t.restyleWhole(WholeProperty)
 	}
 	return nil
 }
@@ -334,11 +362,19 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	}
 	r := restyler{sheets: t.all, styles: t.styles, changed: t.changed, m: &t.m, pm: &t.pm, over: t.overrides,
 		transit: t.transition, transits: t.Running, afterChange: t.after, computed: &t.computed, overlay: t.overlay,
-		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env}
+		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env, cache: &t.cache, inlines: &t.inlines,
+		vars: &t.vars}
+	if t.cache.open(t.all, t.stale) {
+		t.vars.clear()
+	}
+	defer t.cache.sweep()
 	if !t.stale && len(t.reaches) > 0 {
 		invalidate(root, t.reaches)
 	}
 	t.reaches = nil
+	if t.stale {
+		t.wholes = append(t.wholes, t.cause())
+	}
 	r.run(root, t.stale)
 	t.stale = false
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
@@ -348,9 +384,93 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	return r.warns
 }
 
+// Why a Compute restyles the whole tree, as WholeRestyles names them.
+const (
+	// WholeMedia: a media query answers otherwise, a rule on or off.
+	WholeMedia = "media"
+	// WholeCounterStyles: a @counter-style's media answers otherwise.
+	WholeCounterStyles = "counter-styles"
+	// WholeMediaRead: a computed value had read the media, through if()
+	// or a custom function.
+	WholeMediaRead = "media-read"
+	// WholeViewport: the viewport changed and a value reads it where the
+	// element cannot be told.
+	WholeViewport = "viewport"
+	// WholePreferences: the colour scheme or the motion preference flipped
+	// and a value had read it.
+	WholePreferences = "preferences"
+	// WholeScale: the device pixel ratio changed.
+	WholeScale = "scale"
+	// WholeFocus: the window's focus changed and a value had read it.
+	WholeFocus = "focus"
+	// WholeTitleBar: the title bar area changed and a value had read it.
+	WholeTitleBar = "title-bar"
+	// WholeFonts: a font landed and a length reads one.
+	WholeFonts = "fonts"
+	// WholeSheets: the sheets changed further than their keys reach.
+	WholeSheets = "sheets"
+	// WholeProperty: a property was registered.
+	WholeProperty = "property"
+	// WholeUnsaid: a cause no one named.
+	WholeUnsaid = "unsaid"
+)
+
+// restyleWhole has the next Compute restyle the whole tree, for why: the
+// first cause since the last whole restyle is the one it is named by.
+func (t *Transitions) restyleWhole(why string) {
+	t.stale = true
+	if t.why == "" {
+		t.why = why
+	}
+}
+
+// cause takes the cause of the whole restyle about to run.
+func (t *Transitions) cause() string {
+	why := t.why
+	t.why = ""
+	if why == "" {
+		return WholeUnsaid
+	}
+	return why
+}
+
+// environmentWhy says why a change of the media restyles the whole tree
+// without a rule going on or off, "" when it need not: a value had read
+// the media, the viewport resized where a reader cannot be told, the
+// preferences flipped and were read, the scale changed, or the focus
+// changed and was read.
+func (t *Transitions) environmentWhy(resized, flipped, rescaled, blurred bool) string {
+	switch {
+	case t.env.mediaRead:
+		return WholeMediaRead
+	case resized && t.env.viewportUnplaced:
+		return WholeViewport
+	case flipped && t.env.prefersRead:
+		return WholePreferences
+	case rescaled:
+		return WholeScale
+	case blurred && t.env.inactiveRead:
+		return WholeFocus
+	}
+	return ""
+}
+
+// WholeRestyles are the causes of the restyles of the whole tree Compute
+// ran since they were last taken, in order, each a Whole… constant; nil
+// for none. Nothing is kept beyond them: a profiler takes them each
+// frame.
+func (t *Transitions) WholeRestyles() []string {
+	wholes := t.wholes
+	t.wholes = nil
+	return wholes
+}
+
 // Restyled is how many elements Compute has worked the style of out so
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
+
+// Cached is how many of them its cache answered (decision 0285).
+func (t *Transitions) Cached() int { return t.cache.hits }
 
 // touch is a change of what t holds that a computed value may read: the
 // cascades set up for elements are set up again.
@@ -407,6 +527,24 @@ func (t *Transitions) Step(dt float32) bool {
 
 // Running reports whether n shows a transition.
 func (t *Transitions) Running(n *dom.Node) bool { return t.nodes[n] != nil }
+
+// Active reports whether a transition or an animation runs, which Step
+// moves on in the frames to come: what a frame that started one must
+// tell the loop.
+func (t *Transitions) Active() bool {
+	for _, a := range t.anims {
+		if slices.ContainsFunc(a.list, (*animation).running) {
+			return true
+		}
+	}
+	for _, a := range t.nodes {
+		if len(a.runs) > 0 || len(a.customs) > 0 {
+			return true
+		}
+	}
+
+	return false
+}
 
 // Moving are the nodes whose transitions or animations move what they
 // show (Shown) rather than their Style: what a paint alone draws again.
@@ -471,7 +609,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 	}
 	shown := old
 	if a != nil && a.built {
-		shown = &a.shown
+		shown = a.shown
 	}
 	var to *style.Computed
 	for _, i := range moving {
@@ -512,7 +650,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 		}
 	}
 	if a.ending = len(over) > 0; a.ending {
-		a.after = *next
+		style.Set(&a.after, next)
 	}
 	return over
 }
@@ -602,15 +740,15 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *sty
 			}
 			continue
 		}
-		start := *old
+		start := old.Clone()
 		start.Vars = map[string]string{}
 		start.Tainted = nil
 		if fromOK {
 			start.Vars[name] = from
 			start.Tainted = withTaint(nil, name, fromTainted)
 		}
-		end := *next
-		nr := &run{from: &start, to: &end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
+		end := next.Clone()
+		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
 		if a == nil {
 			a = &nodeAnim{runs: map[int]*run{}}
 			t.nodes[n] = a
@@ -644,7 +782,7 @@ func (r *run) customOverride(t *Transitions, name string) override {
 // runs.
 func (t *Transitions) after(n *dom.Node) *style.Computed {
 	if a := t.nodes[n]; a != nil && a.ending {
-		return &a.after
+		return a.after
 	}
 	return nil
 }
@@ -675,8 +813,7 @@ func (t *Transitions) retarget(i int, r *run, shown, next *style.Computed, to **
 		return nil, r == nil
 	}
 	if *to == nil {
-		copied := *next
-		*to = &copied
+		*to = next.Clone()
 	}
 	nr := &run{from: from, to: *to, reverseStart: from, factor: 1,
 		delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
@@ -701,8 +838,8 @@ func (t *Transitions) same(i int, a, b *style.Computed) bool {
 	if p.anim.equal != nil {
 		return p.anim.equal(a, b)
 	}
-	t.scratch = *b
-	p.inherit(&t.scratch, a)
+	style.Set(&t.scratch, b)
+	p.inherit(t.scratch, a)
 	return t.scratch.Equal(b)
 }
 
@@ -710,7 +847,8 @@ func (t *Transitions) same(i int, a, b *style.Computed) bool {
 // between a's value and b's, where it would otherwise flip.
 func (t *Transitions) interpolates(i int, a, b *style.Computed) bool {
 	an := &longhands[i].prop.anim
-	return an.kind != discrete && an.lerp != nil && an.lerp(&t.scratch, a, b, 0.5)
+	t.scratch = style.Ensure(t.scratch)
+	return an.kind != discrete && an.lerp != nil && an.lerp(t.scratch, a, b, 0.5)
 }
 
 // anyTransition reports whether list runs a transition on some property.
@@ -763,7 +901,7 @@ func (t *Transitions) ownColor(n *dom.Node, a *nodeAnim) bool {
 // then its transitions' over those, as CSS's cascade has them: a colour
 // first, which the others given as currentColor follow.
 func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
-	a.shown = *dom.Data(n).Style
+	style.Set(&a.shown, dom.Data(n).Style)
 	var paints []paintValue
 	if an := t.anims[n]; an != nil {
 		paints = an.paints
@@ -772,27 +910,27 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 	if t.ownColor(n, a) {
 		for _, p := range paints {
 			if p.index == colorIndex {
-				p.on(&a.shown, nil)
+				p.on(a.shown, nil)
 				current = &a.shown.Color
 			}
 		}
 		if r, ok := a.runs[colorIndex]; ok {
-			r.on(&a.shown, colorIndex)
+			r.on(a.shown, colorIndex)
 		}
 		a.shown.FollowColor(a.shown.Color)
 	}
 	for _, p := range paints {
 		if p.index != colorIndex {
-			p.on(&a.shown, current)
+			p.on(a.shown, current)
 		}
 	}
 	for i, r := range a.runs {
 		if i != colorIndex && longhands[i].prop.anim.kind == painted {
-			r.on(&a.shown, i)
+			r.on(a.shown, i)
 		}
 	}
 	a.touched, a.built = true, true
-	setShown(n, &a.shown)
+	setShown(n, a.shown)
 }
 
 // carry shows c as the colour of n's children that inherit it, and of
@@ -866,9 +1004,9 @@ func (r *run) on(dst *style.Computed, i int) {
 
 // now is under with the value r gives the longhand i now.
 func (r *run) now(i int, under *style.Computed) *style.Computed {
-	s := *under
-	r.on(&s, i)
-	return &s
+	s := under.Clone()
+	r.on(s, i)
+	return s
 }
 
 // override is what r sets on Style now.

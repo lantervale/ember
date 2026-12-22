@@ -10,7 +10,7 @@ import (
 )
 
 func TestSubgridLinesTakeTheGridsNamesAndTheirOwn(t *testing.T) {
-	st := &style.Computed{}
+	st := style.Blank()
 	st.Subgrid.Width = true
 	st.Columns = []style.TrackRepeat{
 		{Count: 1, Names: [][]string{{"a"}}},
