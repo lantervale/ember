@@ -205,7 +205,8 @@ func (x *ctx) content(v []Component) computed.Content {
 		case c.Kind == Ident:
 			out.Items = append(out.Items, computed.ContentItem{Kind: quoteWords[strings.ToLower(c.Text)]})
 		case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c):
-			out.Items = append(out.Items, computed.ContentItem{Kind: computed.ContentImage, Text: imageSource(x, []Component{c})})
+			out.Items = append(out.Items, computed.ContentItem{Kind: computed.ContentImage, Text: imageSource(x,
+				[]Component{c})})
 		case strings.EqualFold(c.Text, "attr"):
 			if x.node != nil {
 				x.perNode = true

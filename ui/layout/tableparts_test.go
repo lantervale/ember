@@ -180,7 +180,8 @@ func TestABaselineCellHoldingBlocksIsShiftedWhole(t *testing.T) {
 }
 
 func TestAnInlineTablesBaselineIsItsFirstRows(t *testing.T) {
-	c := el(dom.Span, part(computed.TableCell, func(st *computed.Computed) { st.Padding = computed.All(computed.Px(5)) }), text("H"))
+	c := el(dom.Span, part(computed.TableCell, func(st *computed.Computed) { st.Padding = computed.All(computed.Px(5)) }),
+		text("H"))
 	tb := el(dom.Span, func(st *computed.Computed) { st.Display, st.Table = computed.InlineBlock, true },
 		el(dom.Span, part(computed.TableRow), c), el(dom.Span, part(computed.TableRow),
 			el(dom.Span, part(computed.TableCell), text("H"))))
@@ -217,8 +218,11 @@ func TestAHeightGivenToATableCollapsingARowCountsFromBeforeTheCollapse(t *testin
 	gone := func(st *computed.Computed) { st.Collapse = true }
 	for name, container := range map[string]func(*computed.Computed){
 		"a flex column": func(st *computed.Computed) { st.Display, st.Direction = computed.FlexDisplay, computed.Column },
-		"a flex row":    func(st *computed.Computed) { st.Display, st.AlignItems = computed.FlexDisplay, computed.AlignFlexStart },
-		"a grid":        func(st *computed.Computed) { st.Display = computed.GridDisplay },
+		"a flex row": func(st *computed.Computed) {
+			st.Display, st.AlignItems = computed.FlexDisplay,
+				computed.AlignFlexStart
+		},
+		"a grid": func(st *computed.Computed) { st.Display = computed.GridDisplay },
 	} {
 		t.Run(name, func(t *testing.T) {
 			tb := table(row(cell("H")), el(dom.Tr, gone, cell("H")), row(cell("H")))

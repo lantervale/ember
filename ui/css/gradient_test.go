@@ -43,7 +43,8 @@ func TestALinearGradientsStopsKeepTheirPositions(t *testing.T) {
 	require.Len(t, g.Stops, 5, "a stop with two positions is two")
 	assert.Equal(t, hex("red"), g.Stops[0].Color)
 	assert.False(t, g.Stops[0].Placed)
-	assert.Equal(t, computed.Stop{Color: hex("#0f0"), At: computed.Length{Kind: computed.Fixed, Px: 20}, Placed: true}, g.Stops[1])
+	assert.Equal(t, computed.Stop{Color: hex("#0f0"), At: computed.Length{Kind: computed.Fixed, Px: 20}, Placed: true},
+		g.Stops[1])
 	assert.Equal(t, float32(40), g.Stops[2].At.Percent)
 	assert.Equal(t, hex("#0f0"), g.Stops[2].Color)
 	assert.Equal(t, float32(90), g.Stops[3].At.Percent)

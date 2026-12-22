@@ -27,7 +27,8 @@ func pictures(b *box.Box) *recorder {
 
 func withImage(w, h float32, edit func(s *computed.Computed, l *computed.BackgroundLayer)) *box.Box {
 	return el(10, 10, w, h, func(s *computed.Computed) {
-		l := computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat, Position: computed.TopLeft}
+		l := computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat,
+			Position: computed.TopLeft}
 		if edit != nil {
 			edit(s, &l)
 		}
@@ -83,7 +84,10 @@ func TestABackgroundImageIsPlacedInThePaddingBox(t *testing.T) {
 }
 
 func TestARepeatedBackgroundImageTilesThePaddingBoxClipped(t *testing.T) {
-	b := withImage(25, 10, func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Repeat = computed.BackgroundRepeat{} })
+	b := withImage(25, 10, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Repeat = computed.BackgroundRepeat{}
+	})
 	r := pictures(b)
 	imgs := r.of("image")
 	require.Len(t, imgs, 6, "three across, two down")
@@ -158,7 +162,8 @@ func TestTileSize(t *testing.T) {
 		want          geom.Vec2
 	}{
 		{"auto is the picture's own size", sized(auto, auto), picture, area, geom.V2(10, 6)},
-		{"a percentage is of the padding box", sized(computed.Percent(50), computed.Percent(50)), picture, area, geom.V2(60, 12)},
+		{"a percentage is of the padding box", sized(computed.Percent(50), computed.Percent(50)), picture, area, geom.V2(60,
+			12)},
 		{"a width alone keeps the proportions", sized(computed.Percent(50), auto), picture, area, geom.V2(60, 36)},
 		{"so does a height alone", sized(auto, computed.Percent(50)), picture, area, geom.V2(20, 12)},
 		{"a percentage and a length", sized(computed.Percent(25), computed.Px(10)), picture, area, geom.V2(30, 10)},
@@ -278,7 +283,8 @@ func TestTilesAreTheSizeBackgroundSizeGives(t *testing.T) {
 
 func TestABackgroundOfNoSizeDrawsNothing(t *testing.T) {
 	for _, size := range []computed.BackgroundSize{
-		sized(computed.Px(0), computed.Length{}), sized(computed.Length{}, computed.Percent(0)), sized(computed.Px(0), computed.Px(4)),
+		sized(computed.Px(0), computed.Length{}), sized(computed.Length{}, computed.Percent(0)), sized(computed.Px(0),
+			computed.Px(4)),
 	} {
 		r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
 			l.Size, l.Repeat = size, computed.BackgroundRepeat{}
@@ -346,7 +352,10 @@ func TestAGradientTakesItsBackgroundSizePositionAndRepeat(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 120, H: 24}, whole[0].Rect, "auto is the padding box")
 
 	for _, scale := range []computed.BackgroundScale{computed.ScaleCover, computed.ScaleContain} {
-		m := pictures(withGradient(func(_ *computed.Computed, l *computed.BackgroundLayer) { l.Size.Scale = scale })).of("gradient")
+		m := pictures(withGradient(func(_ *computed.Computed,
+			l *computed.BackgroundLayer) {
+			l.Size.Scale = scale
+		})).of("gradient")
 		require.Len(t, m, 1)
 		assert.Equal(t, whole[0].Rect, m[0].Rect, "cover and contain too")
 	}

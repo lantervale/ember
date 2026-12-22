@@ -94,7 +94,8 @@ func TestAKeptSubgridFollowsItsGrid(t *testing.T) {
 		"nothing": func(*dom.Node, *dom.Node) {},
 		"the grid's tracks": func(grid, _ *dom.Node) {
 			restyle(grid, func(st *computed.Computed) {
-				st.Columns = []computed.TrackRepeat{{Count: 1, Tracks: []computed.Track{{Min: computed.Px(90), Max: computed.Px(90)}}},
+				st.Columns = []computed.TrackRepeat{{Count: 1, Tracks: []computed.Track{{Min: computed.Px(90),
+					Max: computed.Px(90)}}},
 					{Count: 2, Tracks: []computed.Track{{}}}}
 			})
 		},

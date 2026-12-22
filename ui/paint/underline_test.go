@@ -43,7 +43,8 @@ func TestAnUnderlineOffsetTakesThePlaceOfItsGap(t *testing.T) {
 		{computed.Px(0), 15, "0: on the baseline, no gap"},
 		{computed.Px(3), 18, "a length below it"},
 		{computed.Px(2.6), 18, "in whole pixels"},
-		{computed.Length{Kind: computed.Fixed, Percent: 25, IsPercent: true}, 19, "a percentage of the decorating font's size"},
+		{computed.Length{Kind: computed.Fixed, Percent: 25, IsPercent: true}, 19,
+			"a percentage of the decorating font's size"},
 		{computed.Px(-2), 13, "above it"},
 	} {
 		d.Offset = c.offset

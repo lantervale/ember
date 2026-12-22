@@ -42,7 +42,8 @@ func fragments(b *box.Box) []fragmentAt {
 func TestABoxBesideFloatsFitsAllTheWayDown(t *testing.T) {
 	bfc := func() *dom.Node {
 		return el(dom.Div, func(st *computed.Computed) {
-			st.Display, st.Overflow = computed.Block, computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+			st.Display, st.Overflow = computed.Block, computed.Size[computed.Overflow]{Width: computed.Hidden,
+				Height: computed.Hidden}
 			st.Size.Width, st.Size.Height = computed.Px(200), computed.Px(50)
 		})
 	}
@@ -208,15 +209,24 @@ func TestAKeptLayoutWithFloatsMatchesAFreshOne(t *testing.T) {
 		return el(dom.Div, block, el(dom.Div, width(60), f, p, after)), f, p
 	}
 	changes := map[string]func(f, p *dom.Node){
-		"nothing":         func(*dom.Node, *dom.Node) {},
-		"the float grows": func(f, _ *dom.Node) { restyle(f, func(st *computed.Computed) { st.Size.Height = computed.Px(60) }) },
-		"the float moves": func(f, _ *dom.Node) { restyle(f, func(st *computed.Computed) { st.Float = computed.FloatRight }) },
+		"nothing": func(*dom.Node, *dom.Node) {},
+		"the float grows": func(f, _ *dom.Node) {
+			restyle(f,
+				func(st *computed.Computed) { st.Size.Height = computed.Px(60) })
+		},
+		"the float moves": func(f, _ *dom.Node) {
+			restyle(f,
+				func(st *computed.Computed) { st.Float = computed.FloatRight })
+		},
 		"the float stops floating": func(f, _ *dom.Node) {
 			restyle(f, func(st *computed.Computed) { st.Float = computed.FloatNone })
 		},
-		"the float leaves":    func(f, _ *dom.Node) { f.Parent().Remove(f) },
-		"the text changes":    func(_, p *dom.Node) { p.Children()[0].SetText("H H H H H H H H H H") },
-		"a float in the text": func(_, p *dom.Node) { p.Append(el(dom.Span, float(computed.FloatRight, 10, 40)), text(" HH")) },
+		"the float leaves": func(f, _ *dom.Node) { f.Parent().Remove(f) },
+		"the text changes": func(_, p *dom.Node) { p.Children()[0].SetText("H H H H H H H H H H") },
+		"a float in the text": func(_, p *dom.Node) {
+			p.Append(el(dom.Span, float(computed.FloatRight, 10, 40)),
+				text(" HH"))
+		},
 		"the paragraph clears": func(_, p *dom.Node) {
 			restyle(p, func(st *computed.Computed) { st.Clear = computed.ClearBoth })
 		},
@@ -287,7 +297,8 @@ func TestABreakThatClearsStartsTheNextLineBelowTheFloats(t *testing.T) {
 }
 
 func TestABreakClearingAtTheEndOfItsBlockMakesItHoldTheFloats(t *testing.T) {
-	p := el(dom.P, block, el(dom.Div, float(computed.FloatLeft, 10, 30)), text("H"), el(dom.Br, clearing(computed.ClearLeft)))
+	p := el(dom.P, block, el(dom.Div, float(computed.FloatLeft, 10, 30)), text("H"), el(dom.Br,
+		clearing(computed.ClearLeft)))
 	after := el(dom.P, block, text("H"))
 	tr := lay(el(dom.Div, width(60), p, after), 200)
 	assert.Equal(t, float32(30), tr.Of[p].Size.Y)
@@ -309,7 +320,8 @@ func TestBlocksAfterOneWhoseMarginsLeaveTheirParentClearItsFloatsWhereTheyStand(
 		st.Display, st.Margin.Top, st.Margin.Bottom = computed.Block, computed.Px(10), computed.Px(10)
 	}, f, text("H"))
 	outer := el(dom.Div, block, p)
-	cleared := el(dom.Div, func(st *computed.Computed) { st.Display, st.Clear = computed.Block, computed.ClearBoth }, text("H"))
+	cleared := el(dom.Div, func(st *computed.Computed) { st.Display, st.Clear = computed.Block, computed.ClearBoth },
+		text("H"))
 	tr := lay(el(dom.Div, width(60), outer, cleared), 200)
 	bottom := tr.Of[outer].Pos.Y + tr.Of[p].Pos.Y + tr.Of[f].Pos.Y + tr.Of[f].Size.Y
 	assert.Equal(t, bottom, tr.Of[cleared].Pos.Y)

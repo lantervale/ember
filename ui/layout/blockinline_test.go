@@ -43,7 +43,8 @@ func TestAnEmptyInlineWithRoomOnItsSidesKeepsALine(t *testing.T) {
 		return lay(root, 200).Of[root].Size.Y
 	}
 	assert.Equal(t, float32(10), framed(func(st *computed.Computed) { st.Border.Left = 3 }), "a border on its start")
-	assert.Equal(t, float32(10), framed(func(st *computed.Computed) { st.Padding.Right = computed.Px(2) }), "padding on its end")
+	assert.Equal(t, float32(10), framed(func(st *computed.Computed) { st.Padding.Right = computed.Px(2) }),
+		"padding on its end")
 	assert.Zero(t, framed(func(st *computed.Computed) { st.Border.Top, st.Padding.Bottom = 3, computed.Px(2) }),
 		"room above and below keeps none")
 	assert.Zero(t, framed(nil))
@@ -140,7 +141,8 @@ func TestACutInlineKeepsItsStartEdgeBeforeTheBlockAndItsEndEdgeAfter(t *testing.
 
 func TestABlockInAnInlineClearsTheFloatsBesideIt(t *testing.T) {
 	f := el(dom.Div, float(computed.FloatLeft, 60, 30))
-	foot := el(dom.Footer, func(st *computed.Computed) { st.Display, st.Clear = computed.Block, computed.ClearBoth }, text("HH"))
+	foot := el(dom.Footer, func(st *computed.Computed) { st.Display, st.Clear = computed.Block, computed.ClearBoth },
+		text("HH"))
 	main := el(dom.Div, nil, f, foot)
 	root := el(dom.Div, width(100), main)
 	tr := lay(root, 200)

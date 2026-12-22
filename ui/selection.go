@@ -1234,7 +1234,8 @@ func (c *copier) node(n *Node) {
 	}
 	st := dom.Data(n).Style
 	tag := n.Tag()
-	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || tag == dom.Textarea || tag == dom.Select
+	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || tag == dom.Textarea ||
+		tag == dom.Select
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
 		return
 	}
