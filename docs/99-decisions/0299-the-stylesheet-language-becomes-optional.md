@@ -7,7 +7,9 @@
 
 ## Context
 
-ember's interface engine cannot be built without CSS as a language: `ui/css` holds the tokenizer, the parser, the style engine and the animation engine together (176 files, 49,000 lines, and 231 test files), 119 of its files read tokens at the moment a style is computed, `ui` takes 58 names from it, and the engine's own look is CSS text parsed as a program starts. A program that writes its styles in Go still links the parser, and the default look of every element comes from a sheet. Merlin approved the plan on 22 December 2026 ([ember#867](https://github.com/lantervale/ember/issues/867)); this record is its home in the repository: the target layout, the names, the list of features, and the two guards. A lane that needs a new name adds it here first. The architecture diagram, today and after the move, is `docs/design/ember-without-css.svg`, landed by ember#872.
+ember's interface engine cannot be built without CSS as a language: `ui/css` holds the tokenizer, the parser, the style engine and the animation engine together (176 files, 49,000 lines, and 231 test files), 119 of its files read tokens at the moment a style is computed, `ui` takes 58 names from it, and the engine's own look is CSS text parsed as a program starts. A program that writes its styles in Go still links the parser, and the default look of every element comes from a sheet. Merlin approved the plan on 22 December 2026 ([ember#867](https://github.com/lantervale/ember/issues/867)); this record is its home in the repository: the target layout, the names, the list of features, and the two guards. A lane that needs a new name adds it here first.
+
+![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 
 ## Decision
 
