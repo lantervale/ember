@@ -179,7 +179,6 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 		if !own.has(int(g.Cluster)) {
 			continue
 		}
-		s.counted++
 		a, err := c.font.GlyphAdvance(&s.buf, sfnt.GlyphIndex(g.ID), ppem, font.HintingNone)
 		if err != nil {
 			a = 0
