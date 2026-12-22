@@ -55,7 +55,8 @@ func alignmentGutterAdjustment(a alignment, inner float32, estimate trackEstimat
 		outer, innerWeight = 1, 2
 	case computed.AlignSpaceEvenly:
 		outer, innerWeight = 1, 1
-	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignBaseline, computed.AlignLastBaseline:
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignBaseline,
+		computed.AlignLastBaseline:
 	}
 	if innerWeight == 0 || !some(inner) {
 		return 0

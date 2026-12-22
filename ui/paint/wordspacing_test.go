@@ -99,7 +99,8 @@ func TestSelectedWordSpacedTextIsDrawnSpacedInBothColours(t *testing.T) {
 func TestWordSpacedTextIsMeasuredByItsFaceWithoutFonts(t *testing.T) {
 	p := el(0, 0, 400, 20, func(st *computed.Computed) { st.Color = white; st.WordSpacing = computed.Spacing{Px: 5} })
 	p.Append(text(0, 0, "a b", p.Style))
-	plain := el(0, 0, 400, 20, func(st *computed.Computed) { st.Color = white; st.LetterSpacing = computed.Spacing{Px: 5} })
+	plain := el(0, 0, 400, 20,
+		func(st *computed.Computed) { st.Color = white; st.LetterSpacing = computed.Spacing{Px: 5} })
 	plain.Append(text(0, 0, "a b", plain.Style))
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 40, nil, p, plain)))

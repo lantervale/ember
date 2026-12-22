@@ -170,7 +170,8 @@ func TestBackgroundSizesAddWidthToWidthAndHeightToHeight(t *testing.T) {
 	sum, summed := repeatable(backgroundSizes, computed.BackgroundSize{}).add(added, under, false)
 	autos, autosSummed := backgroundSizes.add(size(auto, fixed(10)), size(auto, fixed(20)), false)
 	_, mixed := backgroundSizes.add(size(auto, fixed(10)), size(fixed(5), fixed(20)), false)
-	_, contained := backgroundSizes.add(computed.BackgroundSize{Scale: computed.ScaleContain}, size(fixed(5), fixed(5)), false)
+	_, contained := backgroundSizes.add(computed.BackgroundSize{Scale: computed.ScaleContain}, size(fixed(5), fixed(5)),
+		false)
 
 	assert.True(t, summed)
 	assert.Equal(t, []computed.BackgroundSize{size(fixed(100), fixed(100)), size(fixed(300), fixed(300))}, sum,

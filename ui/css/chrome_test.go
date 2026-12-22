@@ -638,7 +638,10 @@ var everything = func() map[string]func(s *computed.Computed) string {
 		"flex-direction": func(s *computed.Computed) string {
 			return []string{"row", "row-reverse", "column", "column-reverse"}[s.Direction]
 		},
-		"flex-wrap":             func(s *computed.Computed) string { return []string{"nowrap", "wrap", "wrap-reverse"}[s.Wrap] },
+		"flex-wrap": func(s *computed.Computed) string {
+			return []string{"nowrap", "wrap",
+				"wrap-reverse"}[s.Wrap]
+		},
 		"flex-basis":            func(s *computed.Computed) string { return lengthCSS(s.Basis) },
 		"row-gap":               func(s *computed.Computed) string { return gapCSS(s.Gap.Height) },
 		"align-items":           func(s *computed.Computed) string { return alignName(s.AlignItems) },

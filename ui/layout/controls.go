@@ -179,7 +179,8 @@ func contentAlign(n *node) computed.Align {
 		return computed.AlignCenter
 	case computed.AlignBottom:
 		return computed.AlignEnd
-	case computed.AlignBaselineText, computed.AlignSub, computed.AlignSuper, computed.AlignTextTop, computed.AlignTextBottom,
+	case computed.AlignBaselineText, computed.AlignSub, computed.AlignSuper, computed.AlignTextTop,
+		computed.AlignTextBottom,
 		computed.AlignTop, computed.AlignLength, computed.AlignBaselineMiddle:
 	}
 	return computed.AlignStart

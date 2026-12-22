@@ -19,7 +19,8 @@ var (
 	}
 	decorationThickness = either(dimTerm(allowPercent|nonNegative), words("auto", "from-font"))
 	underlinePositions  = map[string]computed.UnderlinePosition{
-		"from-font": computed.UnderFromFont, "under": computed.UnderUnder, "left": computed.UnderLeft, "right": computed.UnderRight,
+		"from-font": computed.UnderFromFont, "under": computed.UnderUnder, "left": computed.UnderLeft,
+		"right": computed.UnderRight,
 	}
 )
 
@@ -185,7 +186,8 @@ func stopsDecorations(c *computed.Computed) bool {
 	switch c.Display {
 	case computed.InlineBlock, computed.InlineFlex, computed.InlineGrid:
 		return true
-	case computed.Inline, computed.Block, computed.FlexDisplay, computed.GridDisplay, computed.DisplayNone, computed.Contents:
+	case computed.Inline, computed.Block, computed.FlexDisplay, computed.GridDisplay, computed.DisplayNone,
+		computed.Contents:
 		// in the flow of its parent's text
 	}
 	return c.Float != computed.FloatNone || c.Position == computed.Absolute || c.Position == computed.FixedPosition

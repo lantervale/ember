@@ -26,7 +26,8 @@ func strictLines(s computed.Strictness, content string) []string {
 }
 
 func TestStrictKeepsSmallKanaOffALinesStart(t *testing.T) {
-	for _, s := range []computed.Strictness{computed.StrictnessNormal, computed.StrictnessNormalCJK, computed.StrictnessLoose,
+	for _, s := range []computed.Strictness{computed.StrictnessNormal, computed.StrictnessNormalCJK,
+		computed.StrictnessLoose,
 		computed.StrictnessLooseCJK} {
 		assert.Equal(t, []string{"字字字字字", "ぁ字"}, strictLines(s, "字字字字字ぁ字"), "strictness %d", s)
 		assert.Equal(t, []string{"字字字字字", "ー字"}, strictLines(s, "字字字字字ー字"), "strictness %d", s)
