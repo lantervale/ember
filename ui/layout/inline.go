@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -3686,8 +3687,9 @@ func (t *tree) writeText(n *node) {
 		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects)
 		cb = cb.across()
 	}
-	origin := func(b *box.Box) geom.Vec2 {
-		if k := c.spanAt(b); k >= 0 && c.parts.seen[k] {
+	// origin is where the span k, -1 for the block, has its children's places from
+	origin := func(k int) geom.Vec2 {
+		if k >= 0 && c.parts.seen[k] {
 			r := c.parts.rects[k]
 			return geom.Vec2{X: r.X, Y: r.Y}
 		}
@@ -3698,10 +3700,10 @@ func (t *tree) writeText(n *node) {
 }
 
 // placeSpans gives each span its box from the rectangles its lines took (c.parts).
-func placeSpans(c *inlineContent, origin func(*box.Box) geom.Vec2, cb size) {
+func placeSpans(c *inlineContent, origin func(int) geom.Vec2, cb size) {
 	for k, s := range c.spans {
 		r := c.parts.rects[k]
-		o := origin(s.parent)
+		o := origin(s.up)
 		s.box.Pos = geom.Vec2{X: r.X - o.X, Y: r.Y - o.Y}.Add(inlineOffset(s.box.Style, cb))
 		s.box.Size = geom.Vec2{X: r.W, Y: r.H}
 		mode := frameOf(c.owner)
@@ -3733,13 +3735,14 @@ func placeSpans(c *inlineContent, origin func(*box.Box) geom.Vec2, cb size) {
 
 // attachInline places each run's box over its fragments and appends the runs, spans and
 // marker to their parents, in order.
-func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, origin func(*box.Box) geom.Vec2) {
+func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, origin func(int) geom.Vec2) {
 	add := func(parent, child *box.Box) { parent.Append(child) }
+	opens := c.parts.opening(c.spans)
 	openAt := func(i int) {
-		for k := len(c.spans) - 1; k >= 0; k-- {
-			if c.spans[k].first == i {
-				add(c.spans[k].parent, c.spans[k].box)
-			}
+		for len(opens) > 0 && c.spans[opens[0]].first == i {
+			k := opens[0]
+			opens = opens[1:]
+			add(c.spans[k].parent, c.spans[k].box)
 		}
 	}
 	if c.back != nil {
@@ -3754,7 +3757,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 			continue
 		}
 		rr := runRects[i]
-		o := origin(r.parent)
+		o := origin(r.span)
 		r.box.Pos = geom.Vec2{X: rr.X - o.X, Y: rr.Y - o.Y}
 		r.box.Size = geom.Vec2{X: rr.W, Y: rr.H}
 		if r.box.Node != nil {
@@ -4035,6 +4038,8 @@ type spanParts struct {
 	lines  [][]spanLine
 	hidden []int
 	at     []float32
+	// opens is the spans by the run they open at (opening).
+	opens []int
 }
 
 // reset empties the parts for n spans, keeping their room.
@@ -4065,15 +4070,18 @@ func (p *spanParts) places(n int) []float32 {
 	return p.at
 }
 
-// spanAt is the place among c's spans of the one whose box is b, -1 for a box of none.
-func (c *inlineContent) spanAt(b *box.Box) int {
-	for k, s := range c.spans {
-		if s.box == b {
-			return k
-		}
+// opening is the spans by the run each opens at, those opening at one run from the
+// last held to the first: the order they are appended to their parents in.
+func (p *spanParts) opening(spans []*inlineSpan) []int {
+	p.opens = slices.Grow(p.opens[:0], len(spans))[:len(spans)]
+	for k := range p.opens {
+		p.opens[k] = k
 	}
+	slices.SortStableFunc(p.opens, func(a, b int) int {
+		return cmp.Or(cmp.Compare(spans[a].first, spans[b].first), cmp.Compare(b, a))
+	})
 
-	return -1
+	return p.opens
 }
 
 // spanRects adds line l's parts of each span to its border box: from its start edge (or the
