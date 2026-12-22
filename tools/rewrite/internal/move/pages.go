@@ -28,6 +28,9 @@ func (r *run) pages(rules []Rule) error {
 		return err
 	}
 	for _, name := range names {
+		if slices.Contains(aboutTheMoves, r.local(name)) {
+			continue
+		}
 		source, unread := os.ReadFile(name)
 		if unread != nil {
 			return unread

@@ -28,10 +28,22 @@ func rules() []move.Rule {
 		},
 		{
 			Name:  "text",
-			About: "what takes CSS text leaves ui for css: ui.Style is css.Style",
+			About: "what takes or gives CSS text leaves ui for css: ui.Style is css.Style, n.SetStyle(s) is css.SetStyle(n, s)",
 			From:  ember + "ui",
 			To:    ember + "css",
-			Names: move.Same("CSS", "Style", "Stylesheet"),
+			Names: map[string]string{
+				"CSS":        "CSS",
+				"Style":      "Style",
+				"Stylesheet": "Stylesheet",
+
+				"Node.SetStyle":                      "SetStyle",
+				"Document.AddSheet":                  "AddSheet",
+				"Document.InsertSheet":               "InsertSheet",
+				"Document.ComputedStyle":             "ComputedStyle",
+				"Document.ComputedValue":             "ComputedValue",
+				"Document.ComputedValueBeforeLayout": "ComputedValueBeforeLayout",
+				"Document.ComputedPseudoValue":       "ComputedPseudoValue",
+			},
 		},
 		{
 			Name:  "elements",
