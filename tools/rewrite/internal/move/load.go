@@ -49,6 +49,9 @@ func (p *listed) path() string {
 	return path
 }
 
+// there reports a package go list found.
+func (p *listed) there() bool { return p != nil && (p.Error == nil || len(p.GoFiles) > 0) }
+
 // external reports a test's own package, which nothing imports.
 func (p *listed) external() bool { return p.ForTest != "" && p.path() == p.ForTest+"_test" }
 
@@ -127,14 +130,16 @@ type checker struct {
 	all   map[string]*listed
 	sizes types.Sizes
 	done  map[string]*types.Package
+	moves moves
 }
 
-func (c configuration) checker(all map[string]*listed) *checker {
+func (c configuration) checker(all map[string]*listed, moves moves) *checker {
 	return &checker{
 		files: token.NewFileSet(),
 		all:   all,
 		sizes: types.SizesFor("gc", c.arch),
 		done:  map[string]*types.Package{"unsafe": types.Unsafe},
+		moves: moves,
 	}
 }
 
@@ -177,10 +182,13 @@ func (c *checker) surface(id string) (*types.Package, error) {
 		return pkg, nil
 	}
 	p := c.all[id]
+	if to, moves := c.moves.folder(id); moves && !p.there() && c.all[to].there() {
+		return c.surface(to) // ember moved the folder, and this module is yet to follow
+	}
 	if p == nil {
 		return nil, fmt.Errorf("%s is not listed", id)
 	}
-	if p.Error != nil && len(p.GoFiles) == 0 {
+	if !p.there() {
 		return nil, errors.New(p.Error.Err)
 	}
 	syntax, err := c.parse(p, parser.SkipObjectResolution)
