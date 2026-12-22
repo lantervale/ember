@@ -1,0 +1,82 @@
+// Package move moves names of a Go package to another: it rewrites every
+// reference to them in a module, and the imports that go with them.
+package move
+
+import (
+	"fmt"
+	"path"
+	"strings"
+)
+
+// Rule moves names from one package to another.
+type Rule struct {
+	// Name is what the rule is called on the command line, and About what
+	// it does, in a line.
+	Name, About string
+	// From and To are the import paths of the package that has the names
+	// and of the one that gets them.
+	From, To string
+	// Names are the names moved, each with what it is called in To.
+	Names map[string]string
+}
+
+// Same are names that keep their spelling where they go.
+func Same(names ...string) map[string]string {
+	same := make(map[string]string, len(names))
+	for _, name := range names {
+		same[name] = name
+	}
+
+	return same
+}
+
+// Report is what a run did, or would do.
+type Report struct {
+	Changed []Change
+	Left    []Left
+}
+
+// Change is a file rewritten, and how many references moved in it.
+type Change struct {
+	File       string
+	References int
+}
+
+// Left is a reference a rule names and could not rewrite.
+type Left struct {
+	File         string
+	Line, Column int
+	Name, Why    string
+}
+
+func (l Left) String() string {
+	return fmt.Sprintf("%s:%d:%d: %s: %s", l.File, l.Line, l.Column, l.Name, l.Why)
+}
+
+// short is an import path as a person says it: its repository and folder.
+func short(importPath string) string {
+	parts := strings.SplitN(importPath, "/", 3)
+
+	return parts[len(parts)-1]
+}
+
+// symbol is a name of a package.
+type symbol struct{ path, name string }
+
+// moves are where each symbol goes, of all the rules of a run.
+type moves map[symbol]symbol
+
+func movesOf(rules []Rule) moves {
+	all := moves{}
+	for _, r := range rules {
+		for from, to := range r.Names {
+			all[symbol{r.From, from}] = symbol{r.To, to}
+		}
+	}
+
+	return all
+}
+
+// packageName is the name of the package at importPath, which ember's are
+// all named after their folder.
+func packageName(importPath string) string { return path.Base(importPath) }

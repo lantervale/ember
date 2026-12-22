@@ -105,7 +105,10 @@ type cacheEntry struct {
 // cache keeps entries of every sizing and margin-collapsing mode side by side, keyed by
 // it, so a flex item measured as content and then laid out as itself keeps both.
 type cache struct {
-	final    *output
+	// final is the last final layout, held in place (no copy of it a store), hasFinal
+	// whether one is held.
+	final    output
+	hasFinal bool
 	finalKey cacheKey
 	// finalSeen is what final was laid out among of its formatting
 	// context's floats, nil for none.
@@ -113,7 +116,8 @@ type cache struct {
 	// probe is the last baseline probe's layout. A probe that runs again
 	// rewrites the node's descendants, so it drops final, which then runs
 	// after it and writes them back.
-	probe    *output
+	probe    output
+	hasProbe bool
 	probeKey cacheKey
 	measures [cacheSize]cacheEntry
 	recent   uint16
@@ -127,12 +131,12 @@ func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
 	key := keyOf(in)
 	switch {
 	case in.run == performLayout && in.probe:
-		if c.probe != nil && c.probeKey == key {
-			return *c.probe, true
+		if c.hasProbe && c.probeKey == key {
+			return c.probe, true
 		}
 	case in.run == performLayout:
-		if c.final != nil && c.finalKey == key && c.finalSeen.same(seen) {
-			return *c.final, true
+		if c.hasFinal && c.finalKey == key && c.finalSeen.same(seen) {
+			return c.final, true
 		}
 	case in.run == computeSize:
 		for i, e := range c.measures {
@@ -158,12 +162,11 @@ func (c *cache) store(in input, out output, seen *floatsSeen) {
 	switch {
 	case in.run == performLayout && in.probe:
 		c.empty = false
-		o := out
-		c.probe, c.probeKey, c.final = &o, key, nil
+		c.probe, c.probeKey, c.hasProbe = out, key, true
+		c.hasFinal = false
 	case in.run == performLayout:
 		c.empty = false
-		o := out
-		c.final, c.finalKey, c.finalSeen = &o, key, seen
+		c.final, c.finalKey, c.finalSeen, c.hasFinal = out, key, seen, true
 	case in.run == computeSize:
 		if out.collapsesThrough || out.topMargin != (marginSet{}) || out.bottomMargin != (marginSet{}) ||
 			in.clamp.lines > 0 {
