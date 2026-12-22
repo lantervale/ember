@@ -188,6 +188,31 @@ func TestAPixelMatchesWithinOneLevelAndIsMarkedPast(t *testing.T) {
 	}
 }
 
+func TestASceneMayAllowAChannelTwoLevelsOff(t *testing.T) {
+	want := image.NewNRGBA(image.Rect(0, 0, 3, 1))
+	got := image.NewNRGBA(image.Rect(0, 0, 3, 1))
+	for x, d := range []uint8{1, 2, 3} {
+		want.SetNRGBA(x, 0, color.NRGBA{100, 100, 100, 255})
+		got.SetNRGBA(x, 0, color.NRGBA{100, 100, 100 + d, 255})
+	}
+
+	d, _ := CompareWithin(t, want, got, 2)
+	if d.Over != 1 || d.Most != 3 {
+		t.Fatalf("one pixel past two levels: %+v", d)
+	}
+
+	ref := filepath.Join(t.TempDir(), "scene.png")
+	Save(t, ref, want)
+	twoOff := image.NewNRGBA(want.Bounds())
+	for x := range 3 {
+		twoOff.SetNRGBA(x, 0, color.NRGBA{100, 100, 102, 255})
+	}
+	check(t, Scene{Name: "scene", Levels: 2}, ref, twoOff, 0) // every pixel two off passes: it would fail t
+	if (Scene{}).Apart() != Levels || (Scene{Levels: 2}).Apart() != 2 {
+		t.Fatal("a scene keeps Levels unless it says more")
+	}
+}
+
 func TestASceneLikeItsReferencePassesAndAPixelOffCounts(t *testing.T) {
 	ref := filepath.Join(t.TempDir(), "scene.png")
 	pic := image.NewNRGBA(image.Rect(0, 0, 2, 2))

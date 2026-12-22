@@ -63,6 +63,8 @@ type Pipeline struct {
 	// Scroll is a scroll container's offset, kept across layouts, which
 	// clamp it to the scrollable overflow and copy it to the Box.
 	Scroll geom.Vec2
+	// Moved is set while the Document lists the node among what scrolled.
+	Moved bool
 	// Remembered is the element's last remembered size, its content box
 	// inline then block as a rendering last showed it with
 	// contain-intrinsic-size: auto and its contents not skipped; Remembers

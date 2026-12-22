@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -269,15 +270,15 @@ func (d *Document) notePointer(in *input.State) {
 // Document, between its buttons, in the Document's points; none for a
 // Document in an iframe, or in a window whose system keeps its title bar
 // above the content (decision 0142).
-func (d *Document) titleBarArea(size geom.Vec2) css.TitleBarArea {
+func (d *Document) titleBarArea(size geom.Vec2) media.TitleBarArea {
 	win := d.owner.win
 	if d.framed != nil || win == nil {
-		return css.TitleBarArea{}
+		return media.TitleBarArea{}
 	}
 	a := win.TitleBarArea()
 	if a.Height <= 0 {
-		return css.TitleBarArea{}
+		return media.TitleBarArea{}
 	}
 	z := d.Zoom()
-	return css.TitleBarArea{X: a.Left / z, Width: max(size.X-(a.Left+a.Right)/z, 0), Height: a.Height / z}
+	return media.TitleBarArea{X: a.Left / z, Width: max(size.X-(a.Left+a.Right)/z, 0), Height: a.Height / z}
 }

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/media"
 )
 
 // Media is what @media rules are answered for: the viewport's size in
@@ -33,7 +34,7 @@ type Media struct {
 	// Font is what the font units of a media query's lengths (ex, ch,
 	// cap, ic, lh and their root ones) stand for: the initial font's, at
 	// 16 pixels; zero for CSS's fallbacks.
-	Font FontUnits
+	Font media.FontUnits
 	// Inactive is the Document's window not being the active one, which
 	// no media feature asks: ::selection:window-inactive holds then.
 	Inactive bool
@@ -121,15 +122,56 @@ type mediaBound struct {
 	value   mediaValue
 }
 
-// mediaValue is a number in the feature's own unit, or a length in units
-// its subject measures: the viewport's, a calc() of them included, or a
-// query container's.
+// mediaValue is a number in the feature's own unit, a length in units its
+// subject measures: the viewport's, a calc() of them included, or a query
+// container's, or a ratio.
 type mediaValue struct {
-	num float64
-	dim *Dim
+	num   float64
+	dim   *Dim
+	ratio *mediaRatioOf
+}
+
+// mediaRatioOf is a ratio, one number over another.
+type mediaRatioOf struct{ over, under Dim }
+
+// at is r for s. One over 0 is infinite, 0 over 0 too, as Chrome has it.
+func (r *mediaRatioOf) at(s *subject) float64 {
+	over := ratioNumber(r.over, s)
+	under := ratioNumber(r.under, s)
+	if under == 0 {
+		return math.Inf(1)
+	}
+
+	return over / under
+}
+
+// ratioNumber is d, a number of a ratio, for s: a calc() below 0, or that
+// is no number, is 0.
+func ratioNumber(d Dim, s *subject) float64 {
+	n := d.Num
+	if len(d.terms) > 0 {
+		n = d.Absolute(s.lengthUnits()).Resolve(0)
+	}
+	if n > 0 {
+		return n
+	}
+
+	return 0
+}
+
+// readsViewport reports whether v is in units of the viewport.
+func (v mediaValue) readsViewport() bool {
+	if v.ratio != nil {
+		return (v.ratio.over.rel|v.ratio.under.rel)&viewportUnits != 0
+	}
+
+	return v.dim != nil && v.dim.rel&viewportUnits != 0
 }
 
 func (v mediaValue) at(s *subject) float64 {
+	if v.ratio != nil {
+		return v.ratio.at(s)
+	}
 	if v.dim != nil {
 		return v.dim.Absolute(s.lengthUnits()).Resolve(0)
 	}
@@ -249,7 +291,7 @@ type subject struct {
 	units *Units
 	// scroll is a scroll-state container's state, nil for any other;
 	// rtl its direction.
-	scroll *ScrollState
+	scroll *media.ScrollState
 	rtl    bool
 }
 
@@ -678,12 +720,7 @@ func mediaValueOf(kind mediaValueKind, v []Component, bare bool) (mediaValue, bo
 	case mediaLength:
 		return mediaLengthOf(v)
 	case mediaRatio:
-		switch {
-		case len(v) == 1 && v[0].Kind == Number && v[0].Num >= 0:
-			return mediaValue{num: v[0].Num}, true
-		case len(v) == 3 && v[0].Kind == Number && isSlash(v[1]) && v[2].Kind == Number && v[0].Num >= 0 && v[2].Num > 0:
-			return mediaValue{num: v[0].Num / v[2].Num}, true
-		}
+		return mediaRatioValue(v)
 	case mediaResolution:
 		switch {
 		case len(v) != 1:
@@ -700,6 +737,39 @@ func mediaValueOf(kind mediaValueKind, v []Component, bare bool) (mediaValue, bo
 		// a word is no number
 	}
 	return mediaValue{}, false
+}
+
+// mediaRatioValue reads a ratio: a number, over 1, or two around a slash.
+func mediaRatioValue(v []Component) (mediaValue, bool) {
+	r := mediaRatioOf{under: Dim{Num: 1}}
+	var ok bool
+	if r.over, ok = ratioSide(v[0]); !ok {
+		return mediaValue{}, false
+	}
+
+	switch {
+	case len(v) == 1:
+		return mediaValue{ratio: &r}, true
+	case len(v) != 3 || !isSlash(v[1]):
+		return mediaValue{}, false
+	}
+	r.under, ok = ratioSide(v[2])
+
+	return mediaValue{ratio: &r}, ok
+}
+
+// ratioSide reads a number of a ratio, written out from 0 up, or as a
+// math function.
+func ratioSide(c Component) (Dim, bool) {
+	if c.Kind == Number {
+		return Dim{Num: c.Num}, c.Num >= 0
+	}
+	if c.Kind != Function {
+		return Dim{}, false
+	}
+	d, err := parseDim(c)
+
+	return d, err == nil && d.typ == typeNumber && !d.pct
 }
 
 // mediaLengthOf reads a length feature's value: a zero, or a length in

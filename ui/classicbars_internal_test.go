@@ -29,9 +29,10 @@ func scrollerPage(t *testing.T, sheet string) (*platform.Window, *world.World) {
 	return win, w
 }
 
-// drawsIn reports whether the window's drawing holds a vertex of colour c.
+// drawsIn reports whether the window's drawing, what it draws by reference
+// counted in, holds a vertex of colour c.
 func drawsIn(w *world.World, win *platform.Window, c color.Color) bool {
-	for _, v := range draw.FrontFor(w, win).Vertices {
+	for _, v := range draw.FrontFor(w, win).Flat().Vertices {
 		if v.Color == c {
 			return true
 		}

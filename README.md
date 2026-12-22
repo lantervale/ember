@@ -127,6 +127,12 @@ func main() {
 
 <img src=".github/readme/hello.png" width="480" alt="A window titled hello showing Hello, ember">
 
+## Planned: ember without CSS
+
+The interface engine, `ui`, imports the CSS package today, so every program that draws an interface links the parser. The plan, [ember#867](https://github.com/lantervale/ember/issues/867), moves CSS out of `ui` and makes it one way among others to write styles, beside typed Go styles, an `html` package for element names and a `kit` for game widgets. Nothing of it is on `main` yet.
+
+![ember's packages today, and after the interface engine stops depending on CSS](docs/design/ember-without-css.svg)
+
 ## Learn
 
 - 📖 [The guide](https://lantervale.github.io/ember/): one idea per page, its examples runnable in the page (`task docs` serves it locally)

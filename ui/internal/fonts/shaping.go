@@ -174,16 +174,17 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 		return w
 	}
 	ppem := fixed.I(int(c.upem))
-	var w fixed.Int26_6
+	var w int64
 	for _, g := range run {
 		if !own.has(int(g.Cluster)) {
 			continue
 		}
+		s.counted++
 		a, err := c.font.GlyphAdvance(&s.buf, sfnt.GlyphIndex(g.ID), ppem, font.HintingNone)
 		if err != nil {
 			a = 0
 		}
-		w += a
+		w += int64(a)
 		s.tally(int(g.Cluster), float32(a>>6))
 	}
 	return float32(w >> 6)

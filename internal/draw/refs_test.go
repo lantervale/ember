@@ -1,0 +1,200 @@
+package draw //nolint:testpackage // white-box: reaches draw's unexported state
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/render"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+// recorded is a recording of page drawn alone in a list, with img.
+func recorded(t *testing.T, img *render.Texture) *Recording {
+	t.Helper()
+	var c List
+	m := c.Mark()
+	page(&c, img)
+	r := &Recording{}
+	require.True(t, c.Record(m, r))
+
+	return r
+}
+
+func TestADrawingAfterAReplayStartsItsOwnBatch(t *testing.T) {
+	r := recorded(t, picture())
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	require.True(t, c.Replay(r))
+	c.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
+
+	require.Len(t, c.Batches, 2, "the rect after the replay never joins the one before it")
+	assert.Equal(t, 1, c.Refs[0].Batch, "the replay is drawn between them")
+	c.Rect(geom.Rect{X: 16, W: 4, H: 4}, color.White)
+	assert.Len(t, c.Batches, 2, "what follows joins the batch after the replay")
+}
+
+func TestARecordingOfARangeThatReplayedCopiesTheReplay(t *testing.T) {
+	inner := recorded(t, picture())
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	m := c.Mark()
+	c.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
+	require.True(t, c.Replay(inner))
+	c.Rect(geom.Rect{X: 16, W: 4, H: 4}, color.White)
+	var outer Recording
+	require.True(t, c.Record(m, &outer))
+
+	var want List
+	want.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
+	page(&want, picture())
+	want.Rect(geom.Rect{X: 16, W: 4, H: 4}, color.White)
+	var got List
+	require.True(t, got.Replay(&outer))
+	got.Inline()
+	assert.Equal(t, want.Unindexed(), got.Unindexed(), "the inner recording is part of the outer, in its place")
+}
+
+func TestTruncateTakesBackReferencesAndTrimsTheOpenBatch(t *testing.T) {
+	r := recorded(t, picture())
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	m := c.Mark()
+	c.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
+	require.True(t, c.Replay(r))
+	c.Rect(geom.Rect{X: 16, W: 4, H: 4}, color.White)
+
+	c.Truncate(m)
+
+	assert.Empty(t, c.Refs)
+	assert.Len(t, c.Vertices, 4)
+	require.Len(t, c.Batches, 1)
+	assert.Equal(t, 6, c.Batches[0].Count, "the batch that grew past the mark is cut back")
+	c.Rect(geom.Rect{X: 24, W: 4, H: 4}, color.White)
+	assert.Len(t, c.Batches, 1, "and takes what is drawn next")
+}
+
+func TestExtentCountsTheRecordingsReferredTo(t *testing.T) {
+	r := recorded(t, picture())
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	require.True(t, c.Replay(r))
+
+	var whole List
+	whole.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	page(&whole, picture())
+	want, _ := whole.Extent()
+
+	e, ok := c.Extent()
+
+	require.True(t, ok)
+	assert.Equal(t, want, e, "the page's reach, from the rect's corner")
+}
+
+func TestShiftInlinesTheReferences(t *testing.T) {
+	r := recorded(t, picture())
+	var c List
+	require.True(t, c.Replay(r))
+
+	before, _ := c.Extent()
+
+	c.Shift(geom.V2(100, 0))
+
+	assert.Empty(t, c.Refs)
+	e, _ := c.Extent()
+	before.X += 100
+	assert.Equal(t, before, e)
+}
+
+func TestSameDrawingHoldsAReplayToAWholeDrawing(t *testing.T) {
+	img := picture()
+	r := recorded(t, img)
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	a := c.Mark()
+	require.True(t, c.Replay(r))
+	b := c.Mark()
+	page(&c, img)
+
+	what, same := c.SameDrawing(a, b, c.Mark())
+
+	assert.True(t, same, what)
+	c.Truncate(b)
+	page(&c, img)
+	c.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
+	what, same = c.SameDrawing(a, b, c.Mark())
+	assert.False(t, same)
+	assert.Contains(t, what, "triangles")
+}
+
+func TestUnindexedIncludesTheReferences(t *testing.T) {
+	r := recorded(t, picture())
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	require.True(t, c.Replay(r))
+	var want List
+	want.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	page(&want, picture())
+
+	assert.Equal(t, want.Unindexed(), c.Unindexed())
+	assert.Len(t, c.Refs, 1, "the list itself is left as it was")
+}
+
+func TestARecordingsVersionMovesWhenItIsWritten(t *testing.T) {
+	var c List
+	m := c.Mark()
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	var r Recording
+	v0 := r.Version()
+	require.True(t, c.Record(m, &r))
+	v1 := r.Version()
+	assert.NotEqual(t, v0, v1)
+	c.SetModulate(color.RGBA(1, 1, 1, 0.5))
+	assert.False(t, c.Record(m, &r))
+	assert.NotEqual(t, v1, r.Version(), "emptied is a change too")
+	vs, is, bs := r.Data()
+	assert.Empty(t, vs)
+	assert.Empty(t, is)
+	assert.Empty(t, bs)
+}
+
+func TestFlatIsTheWholeDrawingAndLeavesTheListAsItIs(t *testing.T) {
+	img := picture()
+	r := recorded(t, img)
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	require.True(t, c.Replay(r))
+	var want List
+	want.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	page(&want, img)
+
+	flat := c.Flat()
+
+	assert.Equal(t, want.Vertices, flat.Vertices)
+	assert.Equal(t, want.Indices, flat.Indices)
+	assert.Len(t, c.Refs, 1)
+	assert.Len(t, c.Vertices, 4)
+}
+
+func TestFlatLeavesTheReferencesStanding(t *testing.T) {
+	r := recorded(t, picture())
+	var c List
+	require.True(t, c.Replay(r))
+
+	c.Flat()
+	c.Unindexed()
+
+	require.Len(t, c.Refs, 1)
+	assert.Same(t, r, c.Refs[0].Rec, "the list still refers to its recording")
+}
+
+func TestFlatSharesNothingWithItsList(t *testing.T) {
+	var c List
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+
+	flat := c.Flat()
+	c.Vertices[0].Pos = geom.V2(99, 99)
+
+	assert.Equal(t, geom.V2(0, 0), flat.Vertices[0].Pos, "a later change of the list leaves the copy")
+}

@@ -6,6 +6,9 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/media"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // holds answers query for m, as a sheet's @media rule would, with what
@@ -31,6 +34,34 @@ func TestMediaQueriesAreAnsweredAsChromeAnswers(t *testing.T) {
 			t.Errorf("@media %s: %v, want %v", c.query, got, c.want)
 		}
 	}
+}
+
+// TestARatioOfCalcIsReadAsTheStandardReadsIt holds the ratios Chrome 159
+// answers otherwise: it does not take a calc() below 0 for 0, compares a
+// divided one wrongly, and takes a length for a number.
+func TestARatioOfCalcIsReadAsTheStandardReadsIt(t *testing.T) {
+	for query, want := range map[string]bool{
+		"(min-aspect-ratio: calc(-1)/2)":      true,
+		"not (max-aspect-ratio: calc(-1)/2)":  true,
+		"(aspect-ratio > calc(-1))":           true,
+		"not (aspect-ratio < calc(-1))":       true,
+		"(min-aspect-ratio: calc(3 / 2))":     true,
+		"(min-aspect-ratio: calc(1px)/2)":     false,
+		"not (min-aspect-ratio: calc(1px)/2)": false,
+	} {
+		got, _ := holds(query, chromeViewport)
+		assert.Equal(t, want, got, query)
+	}
+}
+
+func TestARatioInTheViewportsUnitsFollowsIt(t *testing.T) {
+	query := "(aspect-ratio > calc(100vw / 500px))"
+
+	narrow, _ := holds(query, Media{Width: 400, Height: 400})
+	assert.True(t, narrow, "1 over 0.8")
+
+	wide, _ := holds(query, Media{Width: 800, Height: 800})
+	assert.False(t, wide, "1 under 1.6")
 }
 
 // TestWhatChromeAsksTheMachineFollowsTheMedium holds ui's answers where
@@ -149,6 +180,17 @@ var mediaCases = []struct {
 	{"(width < 800.5px)", true}, {"(MIN-WIDTH: 800PX)", true},
 	{"(min-aspect-ratio: 4/3)", true}, {"(aspect-ratio: 4/3)", false}, {"(max-aspect-ratio: 1/1)", false},
 	{"(min-aspect-ratio: 1)", true}, {"(aspect-ratio > 1.3)", true},
+	{"(min-aspect-ratio: calc(1)/2)", true}, {"(min-aspect-ratio: 4/calc(1 + 1))", false},
+	{"(aspect-ratio > min(1, 2))", true},
+	{"(aspect-ratio: calc(800)/calc(513))", true}, {"(calc(1)/2 < aspect-ratio)", true},
+	{"(min-aspect-ratio: calc(100vw / 1px))", false}, {"(max-aspect-ratio: calc(100vw / 1px))", true},
+	{"(min-aspect-ratio: 0/2)", true}, {"(max-aspect-ratio: 2/calc(-1))", true},
+	{"(aspect-ratio > 0)", true},
+	{"(aspect-ratio < calc(-1))", false}, {"(aspect-ratio > -1)", false}, {"not (aspect-ratio > -1)", false},
+	{"(max-aspect-ratio: 1/0)", true}, {"(min-aspect-ratio: 1/0)", false}, {"(max-aspect-ratio: 1/-1)", false},
+	{"(max-aspect-ratio: 0/0)", true}, {"(min-aspect-ratio: 0/0)", false}, {"not (aspect-ratio: 0/0)", true},
+	{"(max-aspect-ratio: calc(NaN))", false}, {"(min-aspect-ratio: calc(NaN))", true},
+	{"(max-aspect-ratio: calc(infinity))", true},
 	{"(orientation: landscape)", true}, {"(orientation: portrait)", false},
 	{"(min-width: 0)", true}, {"(min-width: 5)", false}, {"(min-width: 800)", false}, {"(min-width: -1px)", true},
 	{"(height >= 600px)", false}, {"(min-height: 601px)", false}, {"(height: 600px)", false},
@@ -171,7 +213,7 @@ var mediaCases = []struct {
 }
 
 func TestAMediaQueryFollowsTheViewport(t *testing.T) {
-	font := FontUnits{Ex: 8, Ch: 10, Cap: 11, Ic: 16, Line: 20}
+	font := media.FontUnits{Ex: 8, Ch: 10, Cap: 11, Ic: 16, Line: 20}
 	for _, c := range []struct {
 		query string
 		m     Media

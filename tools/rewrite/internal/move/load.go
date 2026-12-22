@@ -1,0 +1,238 @@
+package move
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"go/types"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// listed is a package as go list describes it.
+type listed struct {
+	ImportPath string            `json:"ImportPath"`
+	Dir        string            `json:"Dir"`
+	GoFiles    []string          `json:"GoFiles"`
+	CgoFiles   []string          `json:"CgoFiles"`
+	ImportMap  map[string]string `json:"ImportMap"`
+	Deps       []string          `json:"Deps"`
+	ForTest    string            `json:"ForTest"`
+	Module     *module           `json:"Module"`
+	Error      *failure          `json:"Error"`
+}
+
+// module is the module a package is in, and failure why it cannot be
+// loaded.
+type (
+	module struct {
+		GoVersion string `json:"GoVersion"`
+	}
+	failure struct {
+		Err string `json:"Err"`
+	}
+)
+
+// path is the package's import path without the test it was built for.
+func (p *listed) path() string {
+	path, _, _ := strings.Cut(p.ImportPath, " ")
+
+	return path
+}
+
+// external reports a test's own package, which nothing imports.
+func (p *listed) external() bool { return p.ForTest != "" && p.path() == p.ForTest+"_test" }
+
+// whole reports the package as all its files make it: with its tests, when
+// it has some, and not built again for another package's.
+func (p *listed) whole(all map[string]*listed) bool {
+	if p.ForTest != "" {
+		return p.path() == p.ForTest || p.external()
+	}
+	_, tested := all[p.ImportPath+" ["+p.ImportPath+".test]"]
+
+	return !tested && !strings.HasSuffix(p.ImportPath, ".test")
+}
+
+// files are the package's Go files, whole paths.
+func (p *listed) files() []string {
+	files := slices.Concat(p.GoFiles, p.CgoFiles)
+	for i, name := range files {
+		if !filepath.IsAbs(name) {
+			files[i] = filepath.Join(p.Dir, name)
+		}
+	}
+
+	return files
+}
+
+// list describes patterns and all they import, from dir, as c builds them.
+// It compiles nothing, so any system can be asked for.
+func (c configuration) list(dir string, patterns ...string) (map[string]*listed, error) {
+	args := []string{"list", "-e", "-deps", "-test", "-json", "-tags", strings.Join(c.tags, ",")}
+	if c.alone != "" {
+		patterns = []string{c.alone}
+	}
+	args = append(args, patterns...)
+	cmd := exec.CommandContext(context.Background(), "go", args...)
+	cmd.Dir = dir
+	cmd.Env = append(
+		os.Environ(),
+		"GOOS="+c.system,
+		"GOARCH="+c.arch,
+		"CGO_ENABLED=1",
+	)
+	var complaint bytes.Buffer
+	cmd.Stderr = &complaint
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("go list: %w: %s", err, complaint.String())
+	}
+
+	all := map[string]*listed{}
+	for decoder := json.NewDecoder(bytes.NewReader(out)); ; {
+		p := &listed{}
+		err = decoder.Decode(p)
+		if errors.Is(err, io.EOF) {
+			return all, nil
+		}
+		if err != nil {
+			return nil, fmt.Errorf("go list: %w", err)
+		}
+		all[p.ImportPath] = p
+	}
+}
+
+// checked is a package type-checked with the bodies of its functions.
+type checked struct {
+	*listed
+	files []*ast.File
+	types *types.Package
+	info  *types.Info
+}
+
+// checker type-checks packages from their source, so nothing needs to be
+// compiled first.
+type checker struct {
+	files *token.FileSet
+	all   map[string]*listed
+	sizes types.Sizes
+	done  map[string]*types.Package
+}
+
+func (c configuration) checker(all map[string]*listed) *checker {
+	return &checker{
+		files: token.NewFileSet(),
+		all:   all,
+		sizes: types.SizesFor("gc", c.arch),
+		done:  map[string]*types.Package{"unsafe": types.Unsafe},
+	}
+}
+
+// check type-checks p whole. An error in a file ours says is to be
+// rewritten counts: a rule is only sure of a reference in code that
+// type-checks. One elsewhere does not: a constant only a C compiler knows
+// makes some.
+func (c *checker) check(p *listed, ours func(file string) bool) (*checked, error) {
+	syntax, err := c.parse(p, parser.ParseComments)
+	if err != nil {
+		return nil, err
+	}
+	info := &types.Info{
+		Defs:      map[*ast.Ident]types.Object{},
+		Uses:      map[*ast.Ident]types.Object{},
+		Implicits: map[ast.Node]types.Object{},
+		Scopes:    map[ast.Node]*types.Scope{},
+	}
+	var wrong []error
+	conf := c.config(p)
+	conf.Error = func(err error) {
+		var at types.Error
+		if !errors.As(err, &at) || ours(at.Fset.Position(at.Pos).Filename) {
+			wrong = append(wrong, err)
+		}
+	}
+	pkg, _ := conf.Check(p.path(), c.files, syntax, info) // its error is the first conf.Error got
+	if len(wrong) > 0 {
+		return nil, fmt.Errorf("%s does not type-check: %w", p.path(), errors.Join(wrong...))
+	}
+
+	return &checked{listed: p, files: syntax, types: pkg, info: info}, nil
+}
+
+// surface type-checks what the package id declares, for those that import
+// it: not the bodies of its functions, and whatever is wrong in it is the
+// importer's to find.
+func (c *checker) surface(id string) (*types.Package, error) {
+	if pkg := c.done[id]; pkg != nil {
+		return pkg, nil
+	}
+	p := c.all[id]
+	if p == nil {
+		return nil, fmt.Errorf("%s is not listed", id)
+	}
+	if p.Error != nil && len(p.GoFiles) == 0 {
+		return nil, errors.New(p.Error.Err)
+	}
+	syntax, err := c.parse(p, parser.SkipObjectResolution)
+	if err != nil {
+		return nil, err
+	}
+	conf := c.config(p)
+	conf.IgnoreFuncBodies = true
+	conf.Error = func(error) {}
+	pkg, _ := conf.Check(p.path(), c.files, syntax, nil) // see above
+	c.done[id] = pkg
+
+	return pkg, nil
+}
+
+func (c *checker) parse(p *listed, mode parser.Mode) ([]*ast.File, error) {
+	var syntax []*ast.File
+	for _, name := range p.files() {
+		file, err := parser.ParseFile(c.files, name, nil, mode)
+		if err != nil {
+			return nil, err
+		}
+		syntax = append(syntax, file)
+	}
+
+	return syntax, nil
+}
+
+func (c *checker) config(p *listed) *types.Config {
+	conf := &types.Config{
+		Importer:    imports{checker: c, of: p},
+		Sizes:       c.sizes,
+		FakeImportC: true,
+	}
+	if p.Module != nil && p.Module.GoVersion != "" {
+		conf.GoVersion = "go" + p.Module.GoVersion
+	}
+
+	return conf
+}
+
+// imports are the packages one package imports.
+type imports struct {
+	checker *checker
+	of      *listed
+}
+
+func (i imports) Import(path string) (*types.Package, error) {
+	id := path
+	if mapped, ok := i.of.ImportMap[path]; ok {
+		id = mapped
+	}
+
+	return i.checker.surface(id)
+}

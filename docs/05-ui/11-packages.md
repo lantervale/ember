@@ -1,0 +1,44 @@
+# The packages of ui
+
+Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet.
+
+![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
+
+## Today
+
+| Package | What it is |
+|---|---|
+| `ui` | the elements, the Document, events, behaviours and the text APIs (`ui.Style`, `ui.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
+| `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, matching, cascade, transitions, animations |
+| `ui/internal` | the DOM and the computed style (`ui/internal/style`), and what the other packages share |
+| `ui/layout`, `ui/paint` | where boxes go, and how they are drawn on a canvas; both free of `ui/css` |
+| `ui/control` | what the form controls do, apart from any look |
+| `ui/kit` | ember's components and their look, built from the elements and written in CSS |
+| `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
+
+A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every such program links the CSS parser. `ui/kit` is used by the examples, the tile editor and the game. `light`, the browser, imports `ui/css` itself, for inspection and style text.
+
+## Planned
+
+| Package | What it will be | Imports |
+|---|---|---|
+| `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` |
+| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` |
+| `ui/selector`, `ui/media`, `ui/font` | selectors and states, the medium and its conditions, font faces; each used by rules and by code that is not style | `ui/internal` |
+| `ui/internal` | the style engine, the animation engine, the computed style (`ui/internal/computed`) | nothing above it |
+| `css` | the language, one folder up: reads CSS text into the typed values, and every API that takes or gives CSS text, `css.Style` among them | `ui`, `ui/style`, `ui/selector`, `ui/media`, `ui/font` |
+| `html` | the element names (`html.Div`) and their default look as typed rules | `ui`, `ui/style` |
+| `kit` | ember's components and look, one folder up, written with typed rules | `ui`, `ui/style` |
+
+The engine does not import `css`, `html` or `kit`. A program that never imports `css` loses no feature, since every style feature has a typed Go form and `css` reads text into the same values.
+
+### Who uses what, planned
+
+| Program | Takes |
+|---|---|
+| any program | the engine, and nothing else |
+| a game or a tool with ember's look | the engine and `kit` |
+| a program that writes styles as text | the engine and `css` |
+| a program showing web content, such as light | the engine, `html` and `css`, and its own choices for how a page looks |
+
+Light's own choices (the control font, the colours of fields) stay in light, and the kit takes the defaults a game wants. This page changes with each phase of the plan.
