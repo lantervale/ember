@@ -403,7 +403,7 @@ func paintLive(s Surface, set *LiveSet, gap int, time float32, opts []Option) {
 // blink, a caret that changes at each half second; move, a slide or an
 // open list drawn each frame. A canvas asks nothing: one drawn each frame
 // holds a Document, which asks for its own frames, and the others change
-// only when invalidated.
+// only when invalidated. Bars move with the scroll, which asks its frame.
 func (l *LiveSet) NeedsFrames() (bool, bool) {
 	blink, move := false, false
 	for _, p := range l.parts {
@@ -412,7 +412,7 @@ func (l *LiveSet) NeedsFrames() (bool, bool) {
 			blink = true
 		case liveSlide, liveList, liveStack:
 			move = true
-		case liveCanvas:
+		case liveCanvas, liveBars:
 		}
 	}
 
