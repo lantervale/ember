@@ -26,7 +26,7 @@ The game and light need the version of ember that has the names' new home, throu
 | `computed` | The folder `ui/internal/style` is `ui/internal/computed`: `style.Style` is `computed.Style`. |
 | `css` | The folder `ui/css` is `css`. |
 | `kit` | The folder `ui/kit` is `kit`. |
-| `text` | What takes or gives CSS text leaves `ui` for `css`. Functions: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. Methods become functions: `n.SetStyle(s)` is `css.SetStyle(n, s)`, and so are a Document's `AddSheet`, `InsertSheet`, `ComputedStyle`, `ComputedValue`, `ComputedValueBeforeLayout` and `ComputedPseudoValue`. |
+| `text` | What takes or gives CSS text leaves `ui` for `css`. Functions: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. Methods become functions: `n.SetStyle(s)` is `css.SetStyle(n, s)`, and so are a Document's `AddSheet`, `InsertSheet`, `ComputedStyle`, `ComputedValue`, `ComputedValueBeforeLayout` and `ComputedPseudoValue`, and a Sheet's `Replace`, `InsertRule`, `SetMedia` and `Text`. A Sheet's `Rule` and `Rules` stay. |
 | `elements` | The 96 constructors named after a tag leave `ui` for `html`: `ui.Div` is `html.Div`, `ui.Canvas` is `html.Canvas`. `ui.Element` stays. |
 
 Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. A method is written `Type.Method`; it becomes a function that takes its receiver first. A rule without names moves the whole folder: the folder itself, its package's name, and every import of it and of what is under it. The names are those of decision 0299.
@@ -44,7 +44,7 @@ Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule 
 
 ## In Markdown
 
-A rule also rewrites the Go code in a module's pages: blocks marked `go`, and code between backquotes. Such code is seldom whole, so it is read without types: `ui.Div` is ember's `ui` unless the code gives `ui` another meaning. A block with imports gets its imports changed too.
+A rule also rewrites the Go code in a module's pages: blocks marked `go`, and code between backquotes. Such code is seldom whole, so it is read without types: `ui.Div` is ember's `ui` unless the code gives `ui` another meaning. A block with imports gets its imports changed too. A method many types have, such as `Text`, is only rewritten on something called after its type: `sheet.Text()`.
 
 Decision records are not touched: each says what was decided with the names of its day.
 
@@ -60,4 +60,6 @@ A reference it cannot rewrite is listed with its place and the reason:
 
 `ui`'s own files and internal tests are listed apart, as `stays`, and do not make the run fail: `html` and `css` import `ui`, so it uses its own names until the last pull request moves the code itself.
 
-It does not touch comments, but for the one that presents a package, nor lines that become longer than the linter's 120 characters.
+Comments are not changed, but for the one that presents a package.
+
+**Long lines are not wrapped.** The new names are often longer, so some lines pass the linter's 120 characters: 200 or so in phase 2. The tool lists each one it made too long, once, in the run that writes it; where to break it is a person's choice. Commit the tool's run first, and wrap in a commit after it, so that other branches can take the run by itself. The linter alone is not enough to find them: it stops at 50 findings of a kind.

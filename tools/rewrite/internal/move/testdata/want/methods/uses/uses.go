@@ -22,13 +22,12 @@ func calls(n *ui.Node, p page, s screen) string {
 	css.SetStyle(ui.Div(), "")
 	css.AddSheet(p.screen.Document, "a", "b")
 	css.AddSheet(&s.value, "a")
-	css.SetStyle(p.Root(), css.AddSheet(p.screen.Document, "a").Text())
+	css.SetStyle(p.Root(), css.Text(css.AddSheet(p.screen.Document, "a")))
 	other{}.SetStyle("mine")
 	css.SetStyle(
 		n,
 		"height: 1px",
 	)
 
-	return css.AddSheet(s.Document, "a").
-		Text()
+	return css.Text(css.AddSheet(s.Document, "a"))
 }

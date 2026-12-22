@@ -281,7 +281,7 @@ func (s *snippet) methods() []mention {
 		for _, r := range s.page.rules {
 			to, moves := r.methods()[name.text]
 			on := s.words[i-2]
-			if !moves || on.text == packageName(r.To) {
+			if !moves || on.text == packageName(r.To) || r.others(on.text, name.text) {
 				continue
 			}
 			m := mention{
