@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/media"
 )
 
 // Transitions runs CSS transitions: Compute starts them where a style
@@ -231,7 +232,7 @@ func (t *Transitions) restyleViewportReaders() {
 // SetTitleBarArea gives env(titlebar-area-*) the window's title bar area,
 // and reports whether the next Compute restyles the tree: one that read
 // them since it was last styled whole, when the area changed.
-func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
+func (t *Transitions) SetTitleBarArea(a media.TitleBarArea) bool {
 	if a == t.env.titleBar {
 		return false
 	}
@@ -246,7 +247,7 @@ func (t *Transitions) SetTitleBarArea(a TitleBarArea) bool {
 // MeasureFonts has the units that read a font (ex, ch, cap, ic, lh and
 // the root's) ask font what they stand for; without it they are CSS's
 // fallbacks off the font size. Set it before the first Compute.
-func (t *Transitions) MeasureFonts(font func(style.Font) FontUnits) {
+func (t *Transitions) MeasureFonts(font func(style.Font) media.FontUnits) {
 	t.touch()
 	t.env.font = font
 }
@@ -1210,10 +1211,10 @@ func recompose(x decomposed) [6]float32 {
 
 //nolint:gochecknoglobals // CSS's named easing curves, fixed
 var (
-	easeCurve      = cubicBezier(0.25, 0.1, 0.25, 1)
-	easeInCurve    = cubicBezier(0.42, 0, 1, 1)
-	easeOutCurve   = cubicBezier(0, 0, 0.58, 1)
-	easeInOutCurve = cubicBezier(0.42, 0, 0.58, 1)
+	easeCurve      = ease.CubicBezier(0.25, 0.1, 0.25, 1)
+	easeInCurve    = ease.CubicBezier(0.42, 0, 1, 1)
+	easeOutCurve   = ease.CubicBezier(0, 0, 0.58, 1)
+	easeInOutCurve = ease.CubicBezier(0.42, 0, 0.58, 1)
 )
 
 // easing reads a transition-timing-function as written in the computed
@@ -1242,7 +1243,7 @@ func easing(src string) ease.Func {
 		switch strings.ToLower(c.Text) {
 		case "cubic-bezier":
 			if len(args) == 4 {
-				return cubicBezier(args[0][0].Num, args[1][0].Num, args[2][0].Num, args[3][0].Num)
+				return ease.CubicBezier(args[0][0].Num, args[1][0].Num, args[2][0].Num, args[3][0].Num)
 			}
 		case "steps":
 			pos := kwEnd
@@ -1253,47 +1254,6 @@ func easing(src string) ease.Func {
 		}
 	}
 	return easeCurve
-}
-
-// CubicBezier is CSS's cubic-bezier(x1, y1, x2, y2) as an easing.
-func CubicBezier(x1, y1, x2, y2 float64) ease.Func { return cubicBezier(x1, y1, x2, y2) }
-
-// cubicBezier is CSS's cubic-bezier(x1, y1, x2, y2): y for the curve's
-// point at x = t.
-func cubicBezier(x1, y1, x2, y2 float64) ease.Func {
-	bez := func(p1, p2, s float64) float64 {
-		return 3*(1-s)*(1-s)*s*p1 + 3*(1-s)*s*s*p2 + s*s*s
-	}
-	slope := func(p1, p2, s float64) float64 {
-		return 3*(1-s)*(1-s)*p1 + 6*(1-s)*s*(p2-p1) + 3*s*s*(1-p2)
-	}
-	return func(t float32) float32 {
-		x := float64(t)
-		if x <= 0 || x >= 1 {
-			return t
-		}
-		s := x
-		for range 8 {
-			d := slope(x1, x2, s)
-			if math.Abs(d) < 1e-7 {
-				break
-			}
-			s -= (bez(x1, x2, s) - x) / d
-		}
-		if math.Abs(bez(x1, x2, s)-x) > 1e-6 {
-			lo, hi := 0.0, 1.0
-			s = x
-			for range 40 {
-				if bez(x1, x2, s) < x {
-					lo = s
-				} else {
-					hi = s
-				}
-				s = (lo + hi) / 2
-			}
-		}
-		return float32(bez(y1, y2, s))
-	}
 }
 
 // steps is CSS's steps(n, position).

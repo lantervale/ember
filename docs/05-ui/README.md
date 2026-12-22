@@ -31,6 +31,22 @@ win.Add(doc)
 | [Matches Chrome](08-chrome.md) | how close each component is to Chrome's, measured |
 | [Walkthroughs](09-walkthroughs/README.md) | small programs, file by file |
 | [What is missing](10-missing.md) | the known gaps, where a page written for a browser expects more |
+| [The packages of ui](11-packages.md) | which package does what, who imports which, and what is planned |
+
+## Where it is going
+
+![ember's packages today, and after the interface engine stops depending on CSS: ui, ui/style, ui/selector, ui/media and ui/font stand alone, and kit, html and css sit beside them](../design/ember-without-css.svg)
+
+**Today (on main):** `ui` holds the elements, the documents and the events, and imports `ui/css`, the CSS language together with the style and animation engines (49,000 lines). The kit is `ui/kit`, and the element constructors such as `ui.Div` are in `ui`. Every program that draws an interface links the CSS parser.
+
+**Planned**, nothing of it on main yet: the plan is [ember#867](https://github.com/lantervale/ember/issues/867), approved on 22 December 2026.
+
+- The CSS package leaves `ui`, one folder up, and becomes `css`, one way among others to write styles. `css` imports the engine, and the engine does not import it.
+- Every style feature gets a typed Go form in `ui/style`, with `ui/selector`, `ui/media` and `ui/font` beside it. CSS text is read into the same typed values.
+- The element names and their default look leave `ui` for a new `html` package, and `ui` keeps one neutral element.
+- The kit moves out of `ui` too, is written with typed rules, and depends on `ui` alone.
+
+[The packages of ui](11-packages.md) is updated as each phase lands.
 
 ## Try it
 
