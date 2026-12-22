@@ -64,8 +64,8 @@ func (p *painter) chunkShaping(text string, a, b, from, to int) shaping {
 	lead := lastBytes(text[from:a])
 	trail := firstBytes(text[b:to])
 	if p.amid != [2]string{} {
-		lead = lastBytes(p.amid[0]+lastBytes(text[:a]))
-		trail = firstBytes(firstBytes(text[b:])+p.amid[1])
+		lead = lastBytes(p.amid[0] + lastBytes(text[:a]))
+		trail = firstBytes(firstBytes(text[b:]) + p.amid[1])
 	}
 
 	sh := shaping{lead: lead, trail: trail}
