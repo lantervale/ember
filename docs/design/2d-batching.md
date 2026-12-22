@@ -1,6 +1,6 @@
 # 2D rendering: batching and what each frame costs
 
-Status: **proposal, for the user's review.** Nothing here is built except item 0.
+Status: **items 0, 1 and 2 are built, and item 4's index buffer.** Written for the OpenGL renderer, which WebGPU replaced ([decision 0041](../99-decisions/0041-one-renderer-on-webgpu.md)); items 3, 5 and 6 and item 4's packed vertex were not taken further, and phase 2 of the rendering plan ([Kept paint](kept-paint.md)) takes up what a frame uploads.
 
 ## How a 2D frame is drawn today
 

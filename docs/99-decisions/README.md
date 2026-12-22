@@ -4,19 +4,19 @@ The choices that shape ember, one short file each: what was decided, what else w
 
 | # | Decision | Area |
 |---|---|---|
-| 0001 | [The server is authoritative](0001-the-server-is-authoritative.md) | net |
-| 0002 | [Fixed-step simulation with prediction](0002-fixed-step-simulation-with-prediction.md) | net |
+| 0001 | [The server is authoritative](0001-the-server-is-authoritative.md) (superseded by 0266) | net |
+| 0002 | [Fixed-step simulation with prediction](0002-fixed-step-simulation-with-prediction.md) (superseded by 0266) | net |
 | 0003 | [Tests need no GPU and no real time](0003-tests-need-no-gpu-and-no-real-time.md) | core |
-| 0004 | [Servers stay pure Go](0004-servers-stay-pure-go.md) | core |
-| 0005 | [Transports are pluggable, QUIC is opt-in](0005-transports-are-pluggable.md) | net |
+| 0004 | [Servers stay pure Go](0004-servers-stay-pure-go.md) (superseded by 0266) | core |
+| 0005 | [Transports are pluggable, QUIC is opt-in](0005-transports-are-pluggable.md) (superseded by 0266) | net |
 | 0006 | [The World is the centre](0006-the-world-is-the-centre.md) | core |
 | 0007 | [Public APIs take functional options](0007-public-apis-take-functional-options.md) | api |
 | 0008 | [Nothing is styled by default](0008-nothing-is-styled-by-default.md) | rendering |
 | 0009 | [Third-party formats are read in pure Go](0009-third-party-formats-are-read-in-pure-go.md) | assets |
-| 0010 | [Studio is the official tool](0010-studio-is-the-official-tool.md) | tools |
+| 0010 | [Studio is the official tool](0010-studio-is-the-official-tool.md) (superseded by 0016) | tools |
 | 0011 | [Scenes are glb files](0011-scenes-are-glb-files.md) | scenes |
 | 0012 | [Nodes reuse the engine](0012-nodes-reuse-the-engine.md) | scenes |
-| 0013 | [Every RPC uses Connect](0013-every-rpc-uses-connect.md) | tools |
+| 0013 | [Every RPC uses Connect](0013-every-rpc-uses-connect.md) (superseded by 0265) | tools |
 | 0014 | [The guide teaches by example](0014-the-guide-teaches-by-example.md) | docs |
 | 0015 | [The engine exposes no resources](0015-the-engine-exposes-no-resources.md) | api |
 | 0016 | [The editor and Studio are removed for now](0016-the-editor-and-studio-are-removed-for-now.md) | tools |
@@ -31,16 +31,16 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0025 | [UI scales by subtree](0025-ui-scales-by-subtree.md) | rendering |
 | 0026 | [Pads rumble through the platform's haptics](0026-pads-rumble-through-platform-haptics.md) | core |
 | 0027 | [Focus captures only what ui reads](0027-focus-captures-only-what-ui-reads.md) | api |
-| 0028 | [A soft crowd spreads by density](0028-a-soft-crowd-spreads-by-density.md) | core |
-| 0029 | [A flat tile draws its ground](0029-a-flat-tile-draws-its-ground.md) | rendering |
+| 0028 | [A soft crowd spreads by density](0028-a-soft-crowd-spreads-by-density.md) (superseded by 0074, then 0264) | core |
+| 0029 | [A flat tile draws its ground](0029-a-flat-tile-draws-its-ground.md) (superseded by 0034) | rendering |
 | 0030 | [Tiled flips are honoured](0030-tiled-flips-are-honoured.md) | assets |
 | 0031 | [A batch draws several textures](0031-a-batch-draws-several-textures.md) | rendering |
-| 0032 | [Lights see exact visibility polygons](0032-lights-see-exact-visibility-polygons.md) | core |
+| 0032 | [Lights see exact visibility polygons](0032-lights-see-exact-visibility-polygons.md) (superseded by 0037) | core |
 | 0033 | [A pictured layer can draw at a lower resolution](0033-a-pictured-layer-can-draw-at-a-lower-resolution.md) | rendering |
 | 0034 | [Every tile draws whole](0034-every-tile-draws-whole.md) | rendering |
-| 0035 | [A tile collides by its shapes](0035-a-tile-collides-by-its-shapes.md) | core |
-| 0036 | [A solid tile blocks its cell for paths](0036-a-solid-tile-blocks-its-cell-for-paths.md) | core |
-| 0037 | [Lights read the light maps](0037-lights-read-the-light-maps.md) | core |
+| 0035 | [A tile collides by its shapes](0035-a-tile-collides-by-its-shapes.md) (superseded by 0036) | core |
+| 0036 | [A solid tile blocks its cell for paths](0036-a-solid-tile-blocks-its-cell-for-paths.md) (superseded by 0040) | core |
+| 0037 | [Lights read the light maps](0037-lights-read-the-light-maps.md) (superseded by 0042) | core |
 | 0038 | [A flow field may build in the background, one call late](0038-a-flow-field-may-build-in-the-background.md) | core |
 | 0039 | [ui styling: boxes, classes and a cascade](0039-ui-styling-boxes-classes-and-a-cascade.md) | api |
 | 0040 | [Routing follows where a body fits, not whole solid tiles](0040-routing-follows-where-a-body-fits.md) | core |
@@ -60,15 +60,15 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0054 | [ember runs in the browser through WebAssembly and WebGPU](0054-ember-runs-in-the-browser-through-webassembly-and-webgpu.md) | rendering |
 | 0055 | [A UI layer covers what it is drawn over, for the pointer](0055-a-ui-layer-covers-what-it-is-drawn-over.md) | core |
 | 0056 | [uiv2 images filter in encoded sRGB, as CSS does](0056-uiv2-images-filter-in-encoded-srgb.md) | rendering |
-| 0057 | [uiv2 elements take callbacks over the World events](0057-uiv2-elements-take-callbacks-over-the-world-events.md) | api |
-| 0058 | [Rounded clips through a per-batch rounded rect](0058-rounded-clips-through-a-per-batch-rounded-rect.md) | rendering |
+| 0057 | [uiv2 elements take callbacks over the World events](0057-uiv2-elements-take-callbacks-over-the-world-events.md) (superseded by 0060) | api |
+| 0058 | [Rounded clips through a per-batch rounded rect](0058-rounded-clips-through-a-per-batch-rounded-rect.md) (superseded by 0216) | rendering |
 | 0059 | [ember/ui is uiv2: the old package removed, uiv2 renamed ui](0059-ember-ui-is-uiv2.md) | api |
 | 0060 | [Back and key callbacks bubble from the focused element](0060-back-and-key-callbacks-bubble.md) | api |
 | 0061 | [Picture cursors are Cursor values](0061-picture-cursors-are-cursor-values.md) | api |
 | 0062 | [ui elements take a right click and drag-and-drop of their own](0062-ui-elements-take-a-right-click-and-drag-and-drop-of-their-own.md) | api |
 | 0063 | [On the web, the page is the window's frame](0063-on-the-web-the-page-is-the-windows-frame.md) | platform |
-| 0064 | [A server World is ember.New without presenting](0064-a-server-world-is-ember-new-without-presenting.md) | net |
-| 0065 | [2D entities replicate on the ground plane](0065-2d-entities-replicate-on-the-ground-plane.md) | net |
+| 0064 | [A server World is ember.New without presenting](0064-a-server-world-is-ember-new-without-presenting.md) (superseded by 0266) | net |
+| 0065 | [2D entities replicate on the ground plane](0065-2d-entities-replicate-on-the-ground-plane.md) (superseded by 0266) | net |
 | 0066 | [A Tiled map loads only the tilesets it uses](0066-a-tiled-map-loads-only-the-tilesets-it-uses.md) (superseded by 0067) | assets |
 | 0067 | [A Tiled map reads only the tilesets it uses](0067-a-tiled-map-reads-only-the-tilesets-it-uses.md) | assets |
 | 0068 | [A Tiled map hides nothing](0068-a-tiled-map-hides-nothing.md) | assets |
@@ -77,12 +77,12 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0071 | [Each system reads its own tile properties](0071-each-system-reads-its-own-tile-properties.md) | assets |
 | 0072 | [A hidden capture draws only its frame](0072-a-hidden-capture-draws-only-its-frame.md) | rendering |
 | 0073 | [A focused element under another's modal looks unfocused](0073-a-focused-element-under-anothers-modal-looks-unfocused.md) | core |
-| 0074 | [A soft crowd never stacks on one point](0074-a-soft-crowd-never-stacks-on-one-point.md) | core |
+| 0074 | [A soft crowd never stacks on one point](0074-a-soft-crowd-never-stacks-on-one-point.md) (superseded by 0079, then 0264) | core |
 | 0075 | [A wall seen from above is lit from every side](0075-a-wall-seen-from-above-is-lit-from-every-side.md) | rendering |
 | 0076 | [A tile object casts as its tile](0076-a-tile-object-casts-as-its-tile.md) | rendering |
 | 0077 | [What is lit around takes light past its corners](0077-what-is-lit-around-takes-light-past-its-corners.md) | rendering |
 | 0078 | [A tile lit around is lit round its bodies too](0078-a-tile-lit-around-is-lit-round-its-bodies-too.md) | rendering |
-| 0079 | [A soft crowd presses body against body](0079-a-soft-crowd-presses-body-against-body.md) | core |
+| 0079 | [A soft crowd presses body against body](0079-a-soft-crowd-presses-body-against-body.md) (superseded by 0264) | core |
 | 0080 | [Floats are laid out, text going round them](0080-floats-are-laid-out-text-going-round-them.md) | api |
 | 0081 | [System fonts are an option of a Document](0081-system-fonts-are-an-option-of-a-document.md) | api |
 | 0082 | [ui has the text elements pages are written with](0082-ui-has-the-text-elements-pages-are-written-with.md) | api |
@@ -96,8 +96,8 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0090 | [A screen's text takes no selection until its sheet says so](0090-a-screens-text-takes-no-selection-until-its-sheet-says-so.md) | api |
 | 0091 | [A window keeps the system's frame under its own title bar](0091-a-window-keeps-the-systems-frame-under-its-own-title-bar.md) | api |
 | 0092 | [Presentational attributes are hints under every rule](0092-presentational-attributes-are-hints-under-every-rule.md) | api |
-| 0093 | [A mask image is the shape of the background colour](0093-a-mask-image-is-the-shape-of-the-background-colour.md) | rendering |
-| 0094 | [Display table off a table is a block that shrinks and holds its floats](0094-display-table-off-a-table-is-a-block-that-shrinks-and-holds-its-floats.md) | rendering |
+| 0093 | [A mask image is the shape of the background colour](0093-a-mask-image-is-the-shape-of-the-background-colour.md) (superseded by 0133) | rendering |
+| 0094 | [Display table off a table is a block that shrinks and holds its floats](0094-display-table-off-a-table-is-a-block-that-shrinks-and-holds-its-floats.md) (superseded by 0105) | rendering |
 | 0095 | [A Document answers what a tool asks about an element](0095-a-document-answers-what-a-tool-asks-about-an-element.md) | api |
 | 0096 | [WebP pictures are read with the pictures of the web](0096-webp-pictures-are-read-with-the-pictures-of-the-web.md) | assets |
 | 0097 | [A Document's sheets are changed through handles, once a frame](0097-a-documents-sheets-are-changed-through-handles-once-a-frame.md) | api |
@@ -116,7 +116,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0110 | [A Document scales what the wheel scrolls](0110-a-document-scales-what-the-wheel-scrolls.md) | api |
 | 0111 | [A program scrolls a Document by an element](0111-a-program-scrolls-a-document-by-an-element.md) | api |
 | 0112 | [Imported sheets are fetched, and spliced where the import stands](0112-imported-sheets-are-fetched-and-spliced-where-the-import-stands.md) | api |
-| 0113 | [:has() flags its anchors before the cascade](0113-has-flags-its-anchors-before-the-cascade.md) | api |
+| 0113 | [:has() flags its anchors before the cascade](0113-has-flags-its-anchors-before-the-cascade.md) (superseded by 0290 for an anchor's subtree) | api |
 | 0114 | [Animations run on transitions' clock, over the cascade](0114-animations-run-on-transitions-clock-over-the-cascade.md) | rendering |
 | 0115 | [An img chooses its picture as Chrome does](0115-an-img-chooses-its-picture-as-chrome-does.md) | api |
 | 0117 | [A background keeps each longhand's list and paints its layers one by one](0117-a-background-keeps-each-longhands-list-and-paints-its-layers-one-by-one.md) | rendering |
@@ -152,7 +152,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0147 | [Lines are clamped as Chrome clamps them](0147-lines-are-clamped-as-chrome-clamps-them.md) | api |
 | 0148 | [Variable fonts are read in pure Go, and font-display is timed on the Document's clock](0148-variable-fonts-are-read-in-pure-go-and-font-display-is-timed-on-the-documents-clock.md) | rendering |
 | 0149 | [Rounded sides are bands of the ring cut to their side, as Chrome paints them](0149-rounded-sides-are-bands-of-the-ring-cut-to-their-side-as-chrome-paints-them.md) | rendering |
-| 0150 | [SVG filters run on the CPU over the pixels they show at](0150-svg-filters-run-on-the-cpu-over-the-pixels-they-show-at.md) | assets |
+| 0150 | [SVG filters run on the CPU over the pixels they show at](0150-svg-filters-run-on-the-cpu-over-the-pixels-they-show-at.md) (superseded by 0161) | assets |
 | 0151 | [Stroked text is a font of its own, its glyphs' outlines stroked on the CPU](0151-stroked-text-is-a-font-of-its-own-glyphs-outlines.md) | rendering |
 | 0152 | [The old attributes of tables, rules and fonts are hints as Chrome's](0152-the-old-attributes-of-tables-rules-and-fonts-are-hints-as-chromes.md) | api |
 | 0153 | [Text is rasterized at its own size, and dashes are laid out in device pixels](0153-text-is-rasterized-at-its-own-size-and-dashes-are-laid-in-device-pixels.md) | rendering |
@@ -164,7 +164,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0159 | [A pattern is read as JavaScript, and a form is submitted by its button](0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md) | api |
 | 0160 | [A control of appearance: none is drawn from its CSS and its parts](0160-a-control-of-appearance-none-is-drawn-from-its-css-and-its-parts.md) | api |
 | 0161 | [SVG filters run in the element's own space, with every primitive Chrome draws](0161-svg-filters-run-in-the-elements-own-space-with-every-primitive-chrome-draws.md) | assets |
-| 0162 | [A copy puts the selection's markup beside its text](0162-a-copy-puts-the-selections-markup-beside-its-text.md) | api |
+| 0162 | [A copy puts the selection's markup beside its text](0162-a-copy-puts-the-selections-markup-beside-its-text.md) (superseded by 0224) | api |
 | 0163 | [Scrolls snap and glide as Chrome's strategies, on the Document's clock](0163-scrolls-snap-and-glide-as-chromes-strategies-on-the-documents-clock.md) | api |
 | 0164 | [Indic, Khmer, Myanmar and USE scripts are shaped by HarfBuzz's syllabic shapers](0164-indic-khmer-myanmar-and-use-scripts-are-shaped-by-harfbuzzs-syllabic-shapers.md) | rendering |
 | 0165 | [A filter element runs on the GPU over an element's picture, and a drop cap is a trimmed float](0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md) | rendering |
@@ -179,7 +179,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0174 | [Registered custom properties and the functions a cascade substitutes](0174-registered-custom-properties-and-the-functions-a-cascade-substitutes.md) | api |
 | 0175 | [Relative snaps keep their unsnapped axes, and a held track pages on](0175-relative-snaps-keep-their-unsnapped-axes-and-a-held-track-pages-on.md) | api |
 | 0176 | [Vertical writing modes are laid out turned into their own frame](0176-vertical-writing-modes-are-laid-out-turned-into-their-own-frame.md) | rendering |
-| 0177 | [Lines are chosen again after the greedy ones, and calc-size() is a keyword scaled](0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md) | api |
+| 0177 | [Lines are chosen again after the greedy ones, and calc-size() is a keyword scaled](0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md) (partly superseded by 0269) | api |
 | 0178 | [Spaces break-spaces keeps are units of a line, and break-all reads letters as ideographs](0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md) | api |
 | 0179 | [A collapsed column narrows a stretched table, but a flex row's](0179-a-collapsed-column-narrows-a-stretched-table-but-a-flex-rows.md) | api |
 | 0180 | [Characters stand by UAX #50, in their faces' vertical metrics](0180-characters-stand-by-uax-50-in-their-faces-vertical-metrics.md) | rendering |
@@ -214,7 +214,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0211 | [A face's chws spaces its pairs, and vertical text trims by vhal](0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md) | rendering |
 | 0212 | [A picture takes its natural size in its own writing mode](0212-a-picture-takes-its-natural-size-in-its-own-writing-mode.md) | rendering |
 | 0213 | [A page's textarea resizes, and sideways lines are spaced as horizontal ones](0213-a-pages-textarea-resizes-and-sideways-lines-are-spaced-as-horizontal-ones.md) | api |
-| 0214 | [translate, rotate and scale are their own values before transform](0214-translate-rotate-and-scale-are-their-own-values-before-transform.md) | rendering |
+| 0214 | [translate, rotate and scale are their own values before transform](0214-translate-rotate-and-scale-are-their-own-values-before-transform.md) (partly superseded by 0267) | rendering |
 | 0215 | [A subgrid's axes are its grid's by their frames](0215-a-subgrids-axes-are-its-grids-by-their-frames.md) | rendering |
 | 0216 | [A clip under a rotation or a skew cuts in its own space](0216-a-clip-under-a-rotation-or-a-skew-cuts-in-its-own-space.md) | rendering |
 | 0217 | [Line metrics round to device pixels as Chrome's](0217-line-metrics-round-to-device-pixels-as-chromes.md) | api |
@@ -234,13 +234,13 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0234 | [WPT reftests draw glyphs at their exact coverage](0234-wpt-reftests-draw-glyphs-at-their-exact-coverage.md) | tools |
 | 0242 | [Line and paragraph separators break their line, where Chrome does not](0242-line-and-paragraph-separators-break-their-line-where-chrome-does-not.md) | rendering |
 | 0246 | [clip cuts a positioned box to its rect, as an overflow clip its fixed boxes keep](0246-clip-cuts-a-positioned-box-to-its-rect-as-an-overflow-clip-its-fixed-boxes-keep.md) | rendering |
-| 0259 | [A browser's default monospace is 13px where no absolute size stands above it](0259-a-browsers-default-monospace-is-13px-where-no-absolute-size-stands-above-it.md) | rendering |
+| 0259 | [A browser's default monospace is 13px where no absolute size stands above it](0259-a-browsers-default-monospace-is-13px-where-no-absolute-size-stands-above-it.md) (superseded by 0263) | rendering |
 | 0263 | [The reftests' Chrome sizes its default monospace, and draws it in Go Mono](0263-the-reftests-chrome-sizes-its-default-monospace-and-draws-it-in-go-mono.md) | tools |
 | 0264 | [The soft crowd is removed](0264-the-soft-crowd-is-removed.md) | core |
 | 0265 | [Automation stays in the game's process](0265-automation-stays-in-the-games-process.md) | tools |
 | 0266 | [ember has no networking](0266-ember-has-no-networking.md) | core |
 | 0267 | [3D transform values are kept and drawn flattened](0267-3d-transform-values-are-kept-and-drawn-flattened.md) | rendering |
-| 0268 | [calc-size() widths are worked after their basis](0268-calc-size-widths-are-worked-after-their-basis.md) | api |
+| 0268 | [calc-size() widths are worked after their basis](0268-calc-size-widths-are-worked-after-their-basis.md) (superseded by 0269) | api |
 | 0269 | [calc-size() is worked in every place a size is chosen](0269-calc-size-is-worked-in-every-place-a-size-is-chosen.md) | api |
 | 0270 | [A file dialog answers in a later frame](0270-a-file-dialog-answers-in-a-later-frame.md) | core |
 | 0271 | [A notification is a notifier's, and macOS shows it from a bundle](0271-a-notification-is-a-notifiers-and-macos-shows-it-from-a-bundle.md) | api |
@@ -262,7 +262,12 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0287 | [A window on demand sleeps until something asks for a frame](0287-a-window-on-demand-sleeps-until-something-asks-for-a-frame.md) | core |
 | 0288 | [A stylesheet is parsed once, where its text arrives](0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md) | api |
 | 0289 | [Layout runs only where something changed](0289-layout-runs-only-where-something-changed.md) | rendering |
-| 0291 | [Every cache is listed, measured and emptied through one registry](0291-every-cache-is-listed-measured-and-emptied.md) | api |
+| 0290 | [A :has() above the subject restyles its subjects](0290-a-has-above-the-subject-restyles-its-subjects.md) | api |
+| 0291 | [Classic bars are drawn as Chrome's](0291-classic-bars-are-drawn-as-chromes.md) | api |
+| 0292 | [A window pops up the system's own menu between frames](0292-a-window-pops-up-the-systems-own-menu-between-frames.md) | api |
+| 0293 | [A frame's parts are timed by ember's own clock](0293-a-frames-parts-are-timed-by-embers-own-clock.md) | core |
+| 0294 | [The system's items on text come from a text view](0294-the-systems-items-on-text-come-from-a-text-view.md) | api |
+| 0295 | [Every cache is listed, measured and emptied through one registry](0295-every-cache-is-listed-measured-and-emptied.md) | api |
 
 ## Writing one
 

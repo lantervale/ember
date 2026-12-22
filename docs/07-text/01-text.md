@@ -49,6 +49,8 @@ A space character a face lacks (an em space, a thin space…) takes the room a b
 | `twod.Pixelated()` | Draws the glyphs unsmoothed on the pixel grid, for a pixel font such as Silkscreen at its own sizes. `Pixelated()` reads it back. |
 | `twod.ExactCoverage()` | Draws the glyphs as covered, without the stem darkening that gives text the weight of a browser's on macOS. `ExactCoverage()` reads it back. |
 
+A glyph is rasterized the first time the text needs it, at the size it is drawn, into its font's atlas, a picture the GPU holds. A frame that draws new text uploads only the rectangles of its new glyphs, a few hundred bytes for a word, not the whole atlas; the atlas goes up whole only when it grows into a larger picture.
+
 ### Shaping
 
 A face's OpenType features shape its text as a browser shapes it.

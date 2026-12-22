@@ -1,7 +1,7 @@
 // Package caches lists the caches of the engine, what each holds and did, and empties
 // them: a cache adds itself to a Registry as it is made, so the list needs no touching for
 // a later one. Shared holds what every Document and window share; a Document's own are its
-// Caches() (decision 0291).
+// Caches() (decision 0295).
 package caches
 
 import (

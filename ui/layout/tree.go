@@ -1318,7 +1318,8 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 }
 
 // writeBox writes n's box from its final placement: its size and place in its parent's
-// box (placed), its edges, what it scrolls, its bars, tracks and columns.
+// box (placed), its edges, what it scrolls, its bars, tracks and columns. It leaves the
+// placement in the node's own frame, for what the node holds to be written in.
 func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b := n.box
 	outer, in := frameOf(parent), size{}
@@ -1329,6 +1330,10 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	}
 	if n.placer != nil {
 		outer = frameOf(n.placer)
+	}
+	if n.still {
+		// no placing since the last write, which left it in its own frame
+		n.final = turnPlaced(n.final, frameOf(n), outer)
 	}
 	f := turnPlaced(n.final, outer, style.HorizontalTB)
 	b.Size = geom.Vec2{X: f.size.w, Y: f.size.h}
@@ -1681,6 +1686,13 @@ func (t *tree) stillAt(n *node, at point, u placed) bool {
 	n.at, n.as = at, u
 
 	return n.still
+}
+
+// moved says that columns place n, where they cut it and not where its parent has it: it
+// is not still, neither in this layout nor in the first one without them.
+func (n *node) moved() {
+	n.still = false
+	n.at = point{none, none}
 }
 
 // keepIn is keepLayout under a display: none ancestor when hidden, where out-of-flow

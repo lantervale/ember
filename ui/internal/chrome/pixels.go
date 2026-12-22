@@ -3,6 +3,7 @@
 package chrome
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -16,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/export"
 )
 
 // Diff is how two pictures of the same page differ.
@@ -144,6 +146,10 @@ func pixelsAt(t testing.TB, pkg string, w, h int, zoom float32, shots int, thres
 	html, err := os.ReadFile(page)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if classicBars {
+		// Chrome's own classic bars, not the parts drawn as paint draws them
+		html = bytes.Replace(html, []byte(export.OwnScrollbars), nil, 1)
 	}
 	scale := float32(a.Bounds().Dx()) / float32(w) * zoom
 	cpng := filepath.Join(dir, "chrome.png")

@@ -186,7 +186,7 @@ func (r *restyler) part(n *dom.Node, el *style.Computed, rem float32, name strin
 	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil
 	}
-	c := initial.Clone()
+	c := style.Starting(initial, el)
 	x := &ctx{c: c, parent: el, em: el.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n, self: true}
 	x.cascaded(casc, false)
 	return c

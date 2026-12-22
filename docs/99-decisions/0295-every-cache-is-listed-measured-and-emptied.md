@@ -1,4 +1,4 @@
-# 0291. Every cache is listed, measured and emptied through one registry
+# 0295. Every cache is listed, measured and emptied through one registry
 
 - Status: Accepted
 - Date: 2026-12-15
@@ -12,7 +12,7 @@ The engine keeps more and more between frames (parsed sheets, measured text, sha
 ## Decision
 
 - One pure package, `caches`: a `Cache` tells its `Stats` (name, owner, entries, bytes, limit and whether it bounds the bytes or the entries, hits, misses, drops since last emptied) and can `Empty` itself at any time, the next frame drawing the same pixels; a `Registry` lists caches and empties one name or all.
-- A cache adds itself to a registry as it is made, so a later one appears without touching any list: `caches.Shared` for what every Document and window share (the parsed sheets, the engine faces' glyph atlases), `doc.Caches()` for a Document's own (its fonts' measured text and shaped runs, its page fonts' atlases, what its cascade keeps).
+- A cache adds itself to a registry as it is made, so a later one appears without touching any list: `caches.Shared` for what every Document and window share (the parsed sheets, the engine faces' glyph atlases), `doc.Caches()` for a Document's own (its fonts' measured text and shaped runs, the atlases of the faces built for it, what its cascade keeps). A face twod builds on the program's (`NewFace`, `LoadFace`, an engine face `With` fallbacks) lists its atlases with the shared ones; one an engine package wraps for a Document is listed by that Document alone, as one cache with its fallbacks, so a closed window's faces go with it.
 - Counters are plain fields on the cache's own path: nothing locked, nothing allocated on a read.
 - Emptying a glyph atlas drops the face's fonts, not their atlases: whoever still holds a font draws on with it, and new text makes the font anew.
 

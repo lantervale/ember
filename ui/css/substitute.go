@@ -233,6 +233,7 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 	if x.node == nil {
 		return nil, false
 	}
+	x.perNode = true
 	text, ok := x.node.Attr(name)
 	if !ok {
 		return nil, false
@@ -327,10 +328,12 @@ func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
 		}
 		switch {
 		case isFn(*c, fnSiblingIndex) && len(trim(c.Args)) == 0:
+			x.perNode = true
 			at, _ := siblings(x.node)
 			*c = Component{Token: Token{Kind: Number, Num: float64(at), Int: true}}
 			continue
 		case isFn(*c, fnSiblingCount) && len(trim(c.Args)) == 0:
+			x.perNode = true
 			_, n := siblings(x.node)
 			*c = Component{Token: Token{Kind: Number, Num: float64(n), Int: true}}
 			continue
@@ -397,6 +400,7 @@ func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
 		key += s.scope
 	}
 	if s.element {
+		x.perNode = true
 		key += "@" + nodeKey(x.node) + x.invocation
 	}
 	base := randomBase(key)

@@ -1,6 +1,6 @@
 # Kept paint: chunks the GPU holds
 
-Status: **approved (decision 0286, ember#753); being built in the pull requests below.** Phase 2 of the rendering speed strategy (ember#748).
+Status: **approved (decision 0286, ember#753); being built.** On main (ember v0.2.6): PR 10, glyph rectangles (#797). Open: PRs 1 to 4 (#766, #773, #779, #788, #799, #802), PR 5 (#804, a draft) and PR 9 (#801). Not started: PRs 6, 7 and 8. Phase 2 of the rendering speed strategy (ember#748).
 
 ## The idea
 

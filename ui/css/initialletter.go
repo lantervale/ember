@@ -51,6 +51,7 @@ func initialLetterOf(_ *ctx, v []Component) style.InitialLetter {
 // capitals, so a font landing styles it again.
 func (r *restyler) dropCap(st, block *style.Computed, letter string) {
 	r.env.used |= 1 << unitCap
+	st.OwnText()
 	para := r.env.fontUnits(block.Font)
 	lh := para.Line
 	switch l := block.LineHeight; {

@@ -168,7 +168,7 @@ func TestAnImgOfShapesFollowsItsObjectFit(t *testing.T) {
 func TestABorderImageOfShapesIsDrawnAtTheSizeItAsksFor(t *testing.T) {
 	i := &icon{asks: asksBoth}
 	b := el(10, 10, 100, 40, func(s *style.Computed) {
-		s.BorderImage = style.Image{Source: "icon.svg"}
+		s.OwnRare().BorderImage = style.Image{Source: "icon.svg"}
 		s.Border = style.Sides[float32]{Top: 4, Right: 4, Bottom: 4, Left: 4}
 		solid := style.BorderSolid
 		s.BorderStyle = style.Sides[style.BorderStyle]{Top: solid, Right: solid, Bottom: solid, Left: solid}
