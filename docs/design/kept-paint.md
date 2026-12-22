@@ -50,5 +50,6 @@ PRs 1, 2 and 3b reach the scroll gate; 3a to 5 the hover gate; 6 the GitHub case
 
 - Paint order and clips: a chunk's clips are in its own space and move with its placement; a chunk under a turned transform keeps the rounded clip's local path of decision 0058. `check` mode holds every suite to a whole paint.
 - Text phase: a chunk translated by a fraction of a device pixel would shift its glyphs' phase; scroll placements snap, a `transform` animation shows the phase of the paint, as Chrome's composited layers do.
+- Glyph grid: glyph positions are quantized in the window's grid, not the drawing list's (decision 0295, ember#792), so a frame placed by whole device pixels under a fractional zoom or a translated transform draws what a whole paint at that place does; the kept-frame check can stop skipping placed frames once the chunks that place them are in.
 - Memory: a Document's chunks are bounded by what is painted plus one screen each way; a chunk whose element leaves the tree, or is not painted, frees its range.
 - The scroll gate counts layout's refresh on a scroll (sticky and fixed boxes); if that alone is near 0.5 ms, phase 4 takes it.
