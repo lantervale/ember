@@ -24,8 +24,10 @@ type LiveSet struct {
 	// owners are the boxes the parts belong to, whose own outlines ring
 	// them without covering them.
 	owners []*box.Box
-	// viewport is the paint's, which places an open list.
-	viewport geom.Rect
+	// viewport is the paint's, grown by what it drew ahead, which culls
+	// what a gap draws; window is the viewport before it grew, which
+	// places an open list.
+	viewport, window geom.Rect
 	// slabs hold the parts' clip chains, copied from the paint's, which
 	// the next paint reuses.
 	slabs [][]clip
@@ -69,6 +71,9 @@ const (
 	// liveStack is a stacking context holding live parts in a picture:
 	// drawn again whole, as the picture must be.
 	liveStack
+	// liveBars are a scrolling viewport's scrollbars in a paint ahead: drawn
+	// apart, over the replays a scroll places, where the thumb moved.
+	liveBars
 )
 
 type livePart struct {
@@ -169,7 +174,7 @@ func (p *painter) record(part livePart, area geom.Rect) bool {
 	part.xf = p.s.Transform()
 	part.e.clip = p.live.keep(part.e.clip)
 	p.live.parts = append(p.live.parts, part)
-	p.live.viewport = p.viewport
+	p.live.viewport, p.live.window = p.viewport, p.window
 	if part.xf != p.base || p.pictures > 0 && !p.paged || p.pictures > 1 {
 		p.live.covered = true
 	} else if part.kind != liveList {
@@ -283,7 +288,7 @@ func (p *painter) endStackGap(at stackAt) {
 		pseudo: at.pseudo,
 	})
 	p.live.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas}
-	p.live.viewport = p.viewport
+	p.live.viewport, p.live.window = p.viewport, p.window
 }
 
 // keep is a copy of the clip chain c in l's slabs.
@@ -362,6 +367,9 @@ func (p *painter) drawPart(part livePart) {
 	case liveStack:
 		p.use(part.e.clip)
 		p.stack(part.e, part.alpha, part.pseudo)
+	case liveBars:
+		p.use(part.e.clip)
+		p.bars(BarsOf(part.e.b, part.e.at), part.alpha)
 	}
 }
 
@@ -376,7 +384,7 @@ func paintLive(s Surface, set *LiveSet, gap int, time float32, opts []Option) {
 		o(p)
 	}
 	p.time, p.timed = time, true
-	p.viewport = set.viewport
+	p.viewport, p.window = set.viewport, set.window
 	saved := s.Transform()
 	if gap < 0 {
 		for _, part := range set.parts {
@@ -397,7 +405,7 @@ func paintLive(s Surface, set *LiveSet, gap int, time float32, opts []Option) {
 // blink, a caret that changes at each half second; move, a slide or an
 // open list drawn each frame. A canvas asks nothing: one drawn each frame
 // holds a Document, which asks for its own frames, and the others change
-// only when invalidated.
+// only when invalidated. Bars move with the scroll, which asks its frame.
 func (l *LiveSet) NeedsFrames() (bool, bool) {
 	blink, move := false, false
 	for _, p := range l.parts {
@@ -406,7 +414,7 @@ func (l *LiveSet) NeedsFrames() (bool, bool) {
 			blink = true
 		case liveSlide, liveList, liveStack:
 			move = true
-		case liveCanvas:
+		case liveCanvas, liveBars:
 		}
 	}
 

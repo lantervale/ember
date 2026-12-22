@@ -44,5 +44,5 @@ func (u *Canvas) KeepAround(m Mark, gaps []Gap, r *Recording) bool {
 // not what they were when r was recorded, or a fill left them otherwise
 // than it found them, which takes back what the replay drew.
 func (u *Canvas) ReplayAround(r *Recording, fill func(gap int)) bool {
-	return r.gapped && u.list.ReplayAround(r.parts, fill)
+	return u.ReplayAroundAt(r, Placing{}, fill)
 }
