@@ -30,8 +30,8 @@ type recorded struct {
 
 // leaf is n's own part of its automation ID: its id, else its data-name,
 // its aria-label, a grid row's first cell, the slug of its text (not a
-// textarea's, which is its value), its label's or its placeholder; "" for
-// an element automation doesn't see.
+// textarea's, which is its value), its label's or its placeholder, a
+// check's label before its text; "" for an element automation doesn't see.
 func (d *Document) leaf(n *Node) string {
 	if n.ID() != "" {
 		return n.ID()
@@ -51,13 +51,17 @@ func (d *Document) leaf(n *Node) string {
 	if isGridRow(n) {
 		return firstCellText(n, written)
 	}
+	label := d.labelOf(n, written)
+	if checks(n) && label != "" {
+		return label
+	}
 	if n.Tag() != dom.Textarea && n.Tag() != dom.Select {
 		if t := visibleText(n, written); t != "" {
 			return t
 		}
 	}
-	if l := d.labelOf(n, written); l != "" {
-		return l
+	if label != "" {
+		return label
 	}
 	p, _ := n.Attr("placeholder")
 	return p
