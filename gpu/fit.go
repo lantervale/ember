@@ -12,7 +12,8 @@ import (
 // that reads it aborts the process (decision 0296).
 const maxBuffer = 256 << 20
 
-// room is what is left of a window's buffers, in bytes.
+// room is what is left of a window's buffers, or of a recording's own, in
+// bytes.
 type room struct{ vertices, indices, uniforms int }
 
 func wholeRoom() room { return room{maxBuffer, maxBuffer, maxBuffer} }
@@ -46,27 +47,42 @@ func (r room) take(p part) room {
 	}
 }
 
-// fit is the part of c that fits in r: all of it, or else its first
-// batches, the last cut to whole triangles, with what is wrong.
-func (r room) fit(c *draw.List) (part, error) {
-	whole := part{vertices: len(c.Vertices), indices: len(c.Indices), batches: c.Batches}
+// slots is how many of n batches have room for their uniforms, with what
+// is wrong when not all do.
+func (r room) slots(n int) (int, error) {
+	most := r.uniforms / uniformStride
+	if n <= most {
+		return n, nil
+	}
+
+	return most, fmt.Errorf(
+		"a frame draws more than the GPU's buffers hold, and shows only in part: recordings of %d batches",
+		n,
+	)
+}
+
+// fit is the part of a drawing of so many vertices that fits in r: all of
+// it, or else its first batches, the last cut to whole triangles, with
+// what is wrong.
+func (r room) fit(vertices int, indices []uint32, batches []draw.Batch) (part, error) {
+	whole := part{vertices: vertices, indices: len(indices), batches: batches}
 	if r.fits(whole) {
 		return whole, nil
 	}
 
 	err := fmt.Errorf(
-		"a frame draws more than the GPU's buffers hold, and shows only in part: a list of %d vertices in %d batches",
-		len(c.Vertices), len(c.Batches),
+		"a frame draws more than the GPU's buffers hold, and shows only in part: %d vertices in %d batches",
+		vertices, len(batches),
 	)
 	most := r.vertices / bufferAlign * bufferAlign / int(unsafe.Sizeof(draw.Vertex{}))
-	indices := min(r.indices/bufferAlign*bufferAlign/int(unsafe.Sizeof(uint32(0))), len(c.Indices))
-	batches := min(r.uniforms/uniformStride, len(c.Batches))
+	readable := min(r.indices/bufferAlign*bufferAlign/int(unsafe.Sizeof(uint32(0))), len(indices))
+	drawable := min(r.uniforms/uniformStride, len(batches))
 
 	var cut part
-	for _, b := range c.Batches[:batches] {
+	for _, b := range batches[:drawable] {
 		count := 0
-		for count+3 <= b.Count && b.First+count+3 <= indices {
-			last := triangleEnd(c.Indices[b.First+count:])
+		for count+3 <= b.Count && b.First+count+3 <= readable {
+			last := triangleEnd(indices[b.First+count:])
 			if last > most {
 				break
 			}

@@ -504,6 +504,8 @@ func (r *webgpu2D) group(b draw.Batch) (*wgpu.BindGroup, uint32) {
 type span struct {
 	list                    *draw.List
 	vertices, indices, slot int
+	// slots is how many batches it may draw, its recordings' included.
+	slots int
 	// part is what of the list is drawn, all of it but past the device's
 	// limits.
 	part part
@@ -555,7 +557,7 @@ func (r *webgpu2D) plan(lists []*draw.List) []span {
 		if c == nil || (len(c.Vertices) == 0 || len(c.Indices) == 0) && len(c.Refs) == 0 {
 			continue
 		}
-		drawn, err := left.fit(c)
+		drawn, err := left.fit(len(c.Vertices), c.Indices, c.Batches)
 		if err != nil {
 			r.fail(err)
 		}
@@ -563,10 +565,16 @@ func (r *webgpu2D) plan(lists []*draw.List) []span {
 			continue
 		}
 		left = left.take(drawn)
-		spans = append(spans, span{list: c, vertices: v, indices: i, slot: slots, part: drawn})
+		replayed, err := left.slots(refBatches(c))
+		if err != nil {
+			r.fail(err)
+		}
+		left.uniforms -= replayed * uniformStride
+		taken := len(drawn.batches) + replayed
+		spans = append(spans, span{list: c, vertices: v, indices: i, slot: slots, slots: taken, part: drawn})
 		v += align(drawn.vertexBytes(), bufferAlign)
 		i += align(drawn.indexBytes(), bufferAlign)
-		slots += len(drawn.batches) + refBatches(c)
+		slots += taken
 	}
 	r.vertices = r.grow(r.vertices, v, wgpu.BufferVertex|wgpu.BufferCopyDst)
 	r.indices = r.grow(r.indices, i, wgpu.BufferIndex|wgpu.BufferCopyDst)
@@ -615,7 +623,16 @@ func align(n, to int) int { return (n + to - 1) / to * to }
 // leaves out what would show the pass in itself.
 func (r *webgpu2D) record(pass *wgpu.Pass, s span, size, fb geom.Vec2, t target2D, into *render.Texture) {
 	c := s.list
-	d := drawer{pass: pass, size: size, fb: fb, target: t, into: into, time: c.Time(), slot: s.slot}
+	d := drawer{
+		pass:   pass,
+		size:   size,
+		fb:     fb,
+		target: t,
+		into:   into,
+		time:   c.Time(),
+		slot:   s.slot,
+		end:    s.slot + s.slots,
+	}
 	own := r.ownRange(s)
 	ref := 0
 	for n := range s.part.batches {

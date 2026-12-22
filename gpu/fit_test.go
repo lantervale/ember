@@ -27,7 +27,7 @@ func squares(batches, n int) *draw.List {
 
 func TestAListThatFitsIsDrawnWhole(t *testing.T) {
 	c := squares(3, 10)
-	p, err := wholeRoom().fit(c)
+	p, err := wholeRoom().fit(len(c.Vertices), c.Indices, c.Batches)
 	require.NoError(t, err)
 	assert.Equal(t, len(c.Vertices), p.vertices)
 	assert.Equal(t, len(c.Indices), p.indices)
@@ -44,7 +44,7 @@ func TestAListPastTheBuffersIsCutToWholeTriangles(t *testing.T) {
 		"nothing":  {},
 	} {
 		t.Run(name, func(t *testing.T) {
-			p, err := r.fit(c)
+			p, err := r.fit(len(c.Vertices), c.Indices, c.Batches)
 			require.Error(t, err)
 			require.True(t, r.fits(p), "what is drawn fits")
 			if name == "nothing" {
@@ -61,4 +61,16 @@ func TestAListPastTheBuffersIsCutToWholeTriangles(t *testing.T) {
 		})
 	}
 	assert.Equal(t, 60, c.Batches[2].Count, "the list itself is left as it was")
+}
+
+func TestRecordingsTakeTheUniformsThatAreLeft(t *testing.T) {
+	r := room{uniforms: 3*uniformStride + 1}
+
+	n, err := r.slots(3)
+	require.NoError(t, err)
+	assert.Equal(t, 3, n)
+
+	n, err = r.slots(4)
+	require.Error(t, err)
+	assert.Equal(t, 3, n)
 }

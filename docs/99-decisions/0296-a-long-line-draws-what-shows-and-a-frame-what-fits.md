@@ -12,7 +12,7 @@ A line of 900,000 characters in a Document made four vertices a character, more 
 ## Decision
 
 - `ui/paint` draws a text of more than 4 kB in chunks of about 1 kB, and gives the surface those in view alone. Each is shaped as one with 32 bytes of the text on either side, so kerning, ligatures and joined letters hold across the cut.
-- The renderer lays a frame's lists in buffers of at most 256 MiB, what WebGPU grants a device that asks for no more. Past it, a frame draws the lists and triangles that fit, in order, and the error goes to `errors.log` once.
+- The renderer lays a frame's lists in buffers of at most 256 MiB, what WebGPU grants a device that asks for no more. Past it, a frame draws the lists and triangles that fit, in order, and the error goes to `errors.log` once. A recording's own buffers ([0286](0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md)) are held to the same limit, and its batches take what is left of the frame's uniforms.
 
 ## Alternatives
 
