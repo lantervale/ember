@@ -291,7 +291,7 @@ type subject struct {
 	units *Units
 	// scroll is a scroll-state container's state, nil for any other;
 	// rtl its direction.
-	scroll *ScrollState
+	scroll *media.ScrollState
 	rtl    bool
 }
 

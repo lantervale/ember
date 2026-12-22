@@ -45,7 +45,7 @@ type measures struct {
 	sizes                     map[*dom.Node][2]float32
 	// scroll is the state of the scroll-state containers
 	// (Transitions.RequeryScroll).
-	scroll map[*dom.Node]ScrollState
+	scroll map[*dom.Node]media.ScrollState
 	// titleBar is the env(titlebar-area-*) values, and titleBarRead
 	// whether one was read since the tree was last styled whole.
 	titleBar     TitleBarArea
