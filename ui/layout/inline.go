@@ -4143,6 +4143,42 @@ type spanParts struct {
 	// whether it took one yet (runs).
 	runRects []geom.Rect
 	runSeen  []bool
+	// byOpen are the spans in the order their start edges stand in the pieces, sorted at
+	// the first line of a write; active those with a piece on the line being written, and
+	// cursor the next of byOpen to come in as the lines advance (spansOn).
+	byOpen []int
+	sorted bool
+	active []int
+	cursor int
+}
+
+// spansOn are the spans with a piece on the line of pieces [lo, hi], in c.spans' order,
+// for the lines of a write given in order: the spans opened up to hi come in, those
+// closed before lo go out, so each line costs the spans on it, not all of them.
+func (c *inlineContent) spansOn(lo, hi int) []int {
+	p := &c.parts
+	if !p.sorted {
+		p.byOpen = slices.Grow(p.byOpen[:0], len(c.spans))[:len(c.spans)]
+		for k := range p.byOpen {
+			p.byOpen[k] = k
+		}
+		slices.SortStableFunc(p.byOpen, func(a, b int) int { return cmp.Compare(c.spans[a].open, c.spans[b].open) })
+		p.sorted = true
+	}
+	for p.cursor < len(p.byOpen) && c.spans[p.byOpen[p.cursor]].open <= hi {
+		p.active = append(p.active, p.byOpen[p.cursor])
+		p.cursor++
+	}
+	kept := p.active[:0]
+	for _, k := range p.active {
+		if c.spans[k].close >= lo {
+			kept = append(kept, k)
+		}
+	}
+	p.active = kept
+	slices.Sort(p.active)
+
+	return p.active
 }
 
 // runs is runRects and runSeen cleared for n runs, in their room.
@@ -4167,6 +4203,7 @@ func (p *spanParts) reset(n int) {
 	for k := range p.lines {
 		p.lines[k] = p.lines[k][:0]
 	}
+	p.sorted, p.active, p.cursor = false, p.active[:0], 0
 }
 
 // newLine forgets the rectangles, for parts gathered line by line, keeping the parts.
@@ -4209,7 +4246,8 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 		at[i] = walk.step(p, perGap)
 	}
 	at[len(pieces)] = walk.end()
-	for k, sp := range c.spans {
+	for _, k := range c.spansOn(l.from, l.from+len(pieces)-1) {
+		sp := c.spans[k]
 		lo, hi := max(sp.open, l.from), min(sp.close, l.from+len(pieces)-1)
 		if lo > hi {
 			continue

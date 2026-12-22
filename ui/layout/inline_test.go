@@ -2,6 +2,7 @@ package layout //nolint:testpackage // tests the layout tree and its unexported 
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -588,4 +589,28 @@ func TestSubAndSuperShiftByADevicePixelMoreCutToTheLayoutUnit(t *testing.T) {
 	assert.InDelta(t, 405.0/64, scriptShift(16, 3, 1), 1e-6, "16/3 + 1 is 6.333, cut to 405/64")
 	assert.InDelta(t, 746.0/128, scriptShift(16, 3, 2), 1e-6, "32/3 + 1 device pixels, cut to 746/64 of them")
 	assert.InDelta(t, 473.0/128, scriptShift(16, 5, 2), 1e-6, "7.4 device pixels")
+}
+
+func TestTheSpansOnALineAreThoseReachingItInOrder(t *testing.T) {
+	inner := el(dom.Span, nil, text("HH HH"))
+	outer := el(dom.Span, nil, text("H "), inner, text(" HHHH"))
+	root := el(dom.P, block, text("HHHHH "), outer, text(" "), el(dom.Span, nil, text("HHH HHHH")), text(" HH"))
+	kept := Retained{}
+	Layout(root, geom.V2(80, 600), ahemFonts{}, Retain(&kept))
+	c := kept.nodes[root].inline
+	require.NotNil(t, c)
+	ls := c.lines(80)
+	require.Greater(t, len(ls), 2, "the text wraps over several lines at 80 px")
+
+	c.parts.reset(len(c.spans))
+	for _, l := range ls {
+		var want []int
+		for k, sp := range c.spans {
+			if sp.open <= l.to-1 && sp.close >= l.from {
+				want = append(want, k)
+			}
+		}
+		got := slices.Clone(c.spansOn(l.from, l.to-1))
+		assert.Equal(t, want, got, "line %d..%d", l.from, l.to)
+	}
 }
