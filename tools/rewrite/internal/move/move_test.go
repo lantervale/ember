@@ -304,7 +304,9 @@ func TestAMethodBecomesAFunctionOfItsReceiver(t *testing.T) {
 		Names: map[string]string{
 			"Node.SetStyle":     "SetStyle",
 			"Document.AddSheet": "AddSheet",
+			"Sheet.Text":        "Text",
 		},
+		Common: []string{"Text"},
 	}
 	want := read(t, dir)
 	for name, source := range read(t, filepath.Join(root, "want", "methods")) {

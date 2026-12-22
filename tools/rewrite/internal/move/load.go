@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -143,10 +144,9 @@ func (c configuration) checker(all map[string]*listed, moves moves) *checker {
 	}
 }
 
-// check type-checks p whole. An error in a file ours says is to be
-// rewritten counts: a rule is only sure of a reference in code that
-// type-checks. One elsewhere does not: a constant only a C compiler knows
-// makes some.
+// check type-checks p whole. An error counts in a file ours says is to be
+// rewritten, when it could hide a reference from the rules. Others do not:
+// a constant only a C compiler knows makes some.
 func (c *checker) check(p *listed, ours func(file string) bool) (*checked, error) {
 	syntax, err := c.parse(p, parser.ParseComments)
 	if err != nil {
@@ -160,20 +160,50 @@ func (c *checker) check(p *listed, ours func(file string) bool) (*checked, error
 
 		Selections: map[*ast.SelectorExpr]*types.Selection{},
 	}
-	var wrong []error
+	found := map[string][]error{}
 	conf := c.config(p)
 	conf.Error = func(err error) {
-		var at types.Error
-		if !errors.As(err, &at) || ours(at.Fset.Position(at.Pos).Filename) {
-			wrong = append(wrong, err)
+		file := ""
+		if at := (types.Error{}); errors.As(err, &at) {
+			file = at.Fset.Position(at.Pos).Filename
 		}
+		found[file] = append(found[file], err)
 	}
 	pkg, _ := conf.Check(p.path(), c.files, syntax, info) // its error is the first conf.Error got
+	wrong := found[""]
+	for _, file := range syntax {
+		name := c.files.Position(file.FileStart).Filename
+		if ours(name) && c.hides(file, info) {
+			wrong = append(wrong, found[name]...)
+		}
+	}
 	if len(wrong) > 0 {
 		return nil, fmt.Errorf("%s does not type-check: %w", p.path(), errors.Join(wrong...))
 	}
 
 	return &checked{listed: p, files: syntax, types: pkg, info: info}, nil
+}
+
+// hides reports a file where what does not type-check could be a reference:
+// it imports a package the rules are about, or uses the name of a method
+// they move on something of no known type.
+func (c *checker) hides(file *ast.File, info *types.Info) bool {
+	for _, i := range file.Imports {
+		path, err := strconv.Unquote(i.Path.Value)
+		if _, moves := c.moves.folder(path); err != nil || moves || c.moves.left[path] {
+			return true
+		}
+	}
+	hidden := false
+	ast.Inspect(file, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok && info.Uses[sel.Sel] == nil && c.moves.method(sel.Sel.Name) {
+			hidden = true
+		}
+
+		return !hidden
+	})
+
+	return hidden
 }
 
 // surface type-checks what the package id declares, for those that import
