@@ -328,7 +328,7 @@ func (d *Document) revealRow(grid, row *Node) {
 	})
 	for i, s := range scrollContainers(b.Parent) {
 		bars := paint.BarsOf(s, origin(s))
-		r, v := b.Rect(), bars.View
+		r, v := b.Rect(), portOf(s, bars)
 		if i == 0 {
 			v.Y, v.H = v.Y+header, max(v.H-header, 0)
 		}
