@@ -701,6 +701,7 @@ func (s *Set) chainAdvance(ch *Chain, f style.Font, text, before, after string, 
 		if of != nil && len(run) > 0 {
 			w += s.shaped(of, script, f.Features, run, ch.Instance(of), around(text, run, before, after), own) *
 				f.Size * of.Look.adjust() / of.upem
+			s.tallyRun(f.Size*of.Look.adjust(), of.upem)
 		}
 		run = run[:0]
 	}
@@ -725,7 +726,7 @@ func (s *Set) chainAdvance(ch *Chain, f style.Font, text, before, after string, 
 				of = nil
 				if own.has(i) {
 					w += a
-					s.counted++
+					s.tallyPoints(i, a)
 				}
 				continue
 			}

@@ -98,6 +98,8 @@ type Set struct {
 	ids         []byte
 	// counted counts the glyphs measures count, each its own part's (Carets).
 	counted int
+	// tallies, set, take the advance of each cluster of the text measured.
+	tallies *tallies
 	// advances are the texts measured lately, kept across layouts.
 	advances advances
 	// uprights are the clusters set upright in vertical lines so far.
@@ -473,15 +475,20 @@ func (s *Set) measureIn(f style.Font, text, before, after string, own part) floa
 		c, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
 		if len(c) > 1 && s.emoji(c) {
 			w += s.advance(f, text[start:at], before+text[:start], text[at:]+after, own.in(start))
+			s.measuring(0)
 			if own.has(at) {
 				w += f.Size
-				s.counted++
+				s.tallyPoints(at, f.Size)
 			}
 			start = at + len(c)
+			s.measuring(start)
 		}
 		at += len(c)
 	}
-	return w + s.advance(f, text[start:], before+text[:start], after, own.in(start))
+	w += s.advance(f, text[start:], before+text[:start], after, own.in(start))
+	s.measuring(0)
+
+	return w
 }
 
 // SetEmoji has Advance measure each grapheme cluster has reports, and
@@ -567,8 +574,10 @@ func (s *Set) advance(f style.Font, text, before, after string, own part) float3
 	flush := func() {
 		if sys == nil {
 			w += s.shaped(c, script, f.Features, run, nil, around(text, run, before, after), own)
+			s.tallyRun(f.Size, c.upem)
 		} else if len(run) > 0 {
 			other += s.shaped(sys, script, f.Features, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
+			s.tallyRun(f.Size, sys.upem)
 		}
 		run, sys = run[:0], nil
 	}
@@ -605,7 +614,7 @@ func (s *Set) advance(f style.Font, text, before, after string, own part) float3
 		if apart {
 			if own.has(i) {
 				other += a
-				s.counted++
+				s.tallyPoints(i, a)
 			}
 			flush()
 			continue

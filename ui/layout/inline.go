@@ -31,6 +31,8 @@ type inlineContent struct {
 	pieces []piece
 	// parts is what the last write gathered of each span, kept for the next one's room.
 	parts spanParts
+	// splits are the words cut into a piece per grapheme.
+	splits []splitText
 	// fonts measured the pieces, and measure again what a line's ends ask (cuts).
 	fonts box.Fonts
 	// ties remembers, by style, whether the fonts shape a space with its words: every
@@ -266,15 +268,19 @@ type piece struct {
 	// whole numbers the text Chrome shapes as one (shapingRuns) that the piece is in,
 	// 0 where it cuts it.
 	whole int32
-	// cutStart and cutEnd are what a word's width gains shaped again without the text
-	// before it, where a line starts at it, and without the rest of its word after it,
-	// where a line breaks inside the word after it (cuts). cutLater says cutStart is to
+	// cutStart is what a word's width gains shaped again without the text before it,
+	// where a line starts at it (cuts). cutLater says cutStart is to
 	// be measured when a line starts at the piece, from shaped, its width amid its
 	// neighbours before spacing; unmeasured says the cut left the piece to joinRuns.
-	cutStart, cutEnd float32
-	shaped           float32
-	cutLater         bool
-	unmeasured       bool
+	// split numbers the word cut into graphemes the piece is of, in splits, 0 for none:
+	// what the piece gains at the ends of a line that breaks in it is measured there.
+	cutStart   float32
+	shaped     float32
+	cutLater   bool
+	unmeasured bool
+	split      int32
+	// amid says joinRuns measured the piece amid its neighbours, and its cutStart with it.
+	amid bool
 	// ligated marks a space a ligature draws that starts the word before it, with text
 	// of its run after it: no line breaks after it on a line the word starts
 	// (ligatureOpens).
@@ -721,12 +727,16 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 	c.shapingRuns()
 	wf, whole := fonts.(box.WholeFonts)
 	cf, joins := fonts.(box.ContextFonts)
+	run, runLength := -1, 0
 	for k := range c.pieces {
 		p := &c.pieces[k]
 		if p.kind != word && p.kind != gap {
 			continue
 		}
 		r := c.runs[p.run]
+		if p.run != run {
+			run, runLength = p.run, utf8.RuneCountInString(r.text)
+		}
 		text := unshown(p.text)
 		if whole && c.amid(fonts, k) {
 			lead, before := beside(c.pieces, k, -1, p.whole)
@@ -739,6 +749,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			}
 			// what the word gains starting a line is measured when one starts at it
 			p.shaped, p.cutStart, p.cutLater = w, 0, p.kind == word && lead != ""
+			p.amid = true
 			c.markLigated(fonts, k, lead, trail, before, after)
 			continue
 		}
@@ -753,7 +764,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			continue
 		}
 		end := p.at + int32(utf8.RuneCountInString(p.text)) //nolint:gosec // a text node's length
-		if p.at > 0 && int(end) < utf8.RuneCountInString(r.text) {
+		if p.at > 0 && int(end) < runLength {
 			continue
 		}
 		before, after := c.around(p.run, p.at, end)
@@ -1397,7 +1408,7 @@ func (c *inlineContent) anchorsAt(i int) {
 // its first's where fonts places carets. Between two, a line breaks where word-break:
 // break-all or line-break: anywhere let it, else in an emergency where overflow-wrap
 // does; two graphemes with neither, or that a ligature draws, stay one piece. A line
-// that breaks between two shapes their ends again, as Chrome does (cutStart, cutEnd).
+// that breaks between two shapes their ends again, as Chrome does (splitStart, cutEndOf).
 func (c *inlineContent) graphemes(fonts box.Fonts, st *style.Computed, i int, s string, from int32,
 	level bidi.Level) {
 	var xs []float32
@@ -1449,8 +1460,8 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *style.Computed, i int, s 
 		c.pieces = append(c.pieces, piece{kind: word, run: i, text: g, width: w, at: from, level: level})
 		from += int32(utf8.RuneCountInString(g)) //nolint:gosec // a text node's length
 	}
-	if wf, ok := fonts.(box.WholeFonts); ok && carets {
-		c.cutGraphemes(wf, st, s, first)
+	if _, ok := fonts.(box.WholeFonts); ok && carets {
+		c.splitWord(s, xs, first)
 	}
 }
 
@@ -1473,32 +1484,6 @@ func spacedEnds(before, s string) map[int]bool {
 	out := map[int]bool{}
 	shape.EachSpaced(before, s, func(end int) { out[end] = true })
 	return out
-}
-
-// cutGraphemes gives the pieces of word s from first on what their widths gain where a
-// line starts at one, shaped without the text before it, or ends inside the word after
-// one, shaped without the rest of the word: that text stays its context, which a joining
-// script's letters join across, as Chrome reshapes them.
-func (c *inlineContent) cutGraphemes(wf box.WholeFonts, st *style.Computed, s string, first int) {
-	before := c.textBefore(first)
-	at := 0
-	for k := first; k < len(c.pieces); k++ {
-		p := &c.pieces[k]
-		if p.kind != word {
-			continue
-		}
-		end := at + len(p.text)
-		if at > 0 || end < len(s) {
-			w := p.width - st.SpacingAfter(before+s[:at], p.text)
-			if at > 0 {
-				p.cutStart = wf.AdvanceAmid(st.Font, p.text, "", s[end:], s[:at], "") - w
-			}
-			if end < len(s) {
-				p.cutEnd = wf.AdvanceAmid(st.Font, p.text, s[:at], "", "", s[end:]) - w
-			}
-		}
-		at = end
-	}
 }
 
 // breaksAll reports whether word-break: break-all breaks between the graphemes a and b,
@@ -2367,7 +2352,7 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 	}
 	if k := l.to - 1; k >= l.from && l.to < len(c.pieces) && c.pieces[k].kind == word {
 		if b := c.pieces[l.to].kind; b == emergency || b == breakHere {
-			last, end = k, c.pieces[k].cutEnd
+			last, end = k, c.cutEndOf(k)
 		}
 	}
 	return first, start, last, end
@@ -2377,6 +2362,9 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 // for when one would: the word shaped without the text before it, its context kept.
 func (c *inlineContent) cutStartOf(k int) float32 {
 	p := &c.pieces[k]
+	if p.split > 0 && !p.amid {
+		return c.splitStart(k)
+	}
 	if !p.cutLater {
 		return p.cutStart
 	}
