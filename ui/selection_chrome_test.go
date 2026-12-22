@@ -15,8 +15,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 const selectionSheet = `body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; width: 300px; }
@@ -136,7 +136,7 @@ func TestUserSelectResolvesAsChromes(t *testing.T) {
 		for i := range want {
 			assert.Equal(t, want[i], got[i], "%s (%d), browser sheets %v", names[i], i, opts != nil)
 		}
-		assert.Equal(t, style.SelectAll, dom.Data(d.Body().Children()[2]).Style.UserSelect)
+		assert.Equal(t, computed.SelectAll, dom.Data(d.Body().Children()[2]).Style.UserSelect)
 	}
 }
 

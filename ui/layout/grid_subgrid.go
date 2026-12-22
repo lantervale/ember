@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // subgridAxis is what a grid hands a subgrid among its items in an axis the subgrid takes
@@ -21,7 +21,7 @@ type subgridAxis struct {
 // gridFrame is the frame a grid lays its tracks out in: its writing mode's, mirrored under
 // direction rtl.
 type gridFrame struct {
-	mode style.WritingMode
+	mode computed.WritingMode
 	rtl  bool
 }
 
@@ -30,7 +30,7 @@ func frameOfGrid(n *node) gridFrame {
 	if st == nil {
 		st = n.st
 	}
-	return gridFrame{st.Mode, st.Dir == style.RTL}
+	return gridFrame{st.Mode, st.Dir == computed.RTL}
 }
 
 // page is the page's axis a of the frame runs along, and whether it runs up or leftwards.
@@ -61,7 +61,7 @@ func (f gridFrame) from(o gridFrame, a axis) (axis, bool) {
 
 // edges are the margin, border and padding of a box of physical style st on each side of
 // the frame f.
-func (f gridFrame) edges(st *style.Computed, basis float32) rect {
+func (f gridFrame) edges(st *computed.Computed, basis float32) rect {
 	e := frameEdges(edges(st.Margin, basis).add(edges(st.Padding, basis)).add(borders(st)), f.mode)
 	if f.rtl {
 		e.l, e.r = e.r, e.l
@@ -82,8 +82,8 @@ func (n *node) subgridAxes() [2]bool {
 	st := n.st
 	switch {
 	case !st.Subgrid.Width && !st.Subgrid.Height, n.parent == nil, n.parent.context() != contextGrid,
-		st.Display != style.GridDisplay && st.Display != style.InlineGrid, outOfFlow(st.Position),
-		st.ContainerType != style.ContainerNormal, n.context() != contextGrid && (len(n.kids) > 0 || n.inline != nil):
+		st.Display != computed.GridDisplay && st.Display != computed.InlineGrid, outOfFlow(st.Position),
+		st.ContainerType != computed.ContainerNormal, n.context() != contextGrid && (len(n.kids) > 0 || n.inline != nil):
 		return [2]bool{}
 	}
 	own := [2]bool{st.Subgrid.Width, st.Subgrid.Height}
@@ -115,7 +115,7 @@ func (n *node) handed() [2]*subgridAxis {
 // usedGap is the gap between n's tracks in a: its own, else its grid's where it is a subgrid.
 func usedGap(n *node, a axis, basis float32) float32 {
 	_, _, gap := templateOf(n.st, a)
-	if gap.Kind == style.Auto {
+	if gap.Kind == computed.Auto {
 		if sub := n.handed()[a]; sub != nil {
 			return sub.gap
 		}
@@ -186,7 +186,7 @@ func subgridTracks(sub *subgridAxis, content span, gap float32) []gridTrack {
 	shift := (gap - sub.gap) / 2
 	last := len(sub.tracks) - 1
 	fixed := func(kind trackKind, v float32) gridTrack {
-		return gridTrack{kind: kind, min: style.Px(v), max: style.Px(v), fitContentLimit: inf}
+		return gridTrack{kind: kind, min: computed.Px(v), max: computed.Px(v), fitContentLimit: inf}
 	}
 	out := make([]gridTrack, 0, 2*len(sub.tracks)+1)
 	prev := float32(0)
@@ -341,7 +341,7 @@ func (p *gridPlan) placeItems(n *node, sub [2]*subgridAxis) []itemPlacement {
 	st := n.st
 	var placements []itemPlacement
 	for i, k := range n.kids {
-		if k.st.Display == style.DisplayNone || outOfFlow(k.st.Position) {
+		if k.st.Display == computed.DisplayNone || outOfFlow(k.st.Position) {
 			continue
 		}
 		at := itemPlacement{h: p.lines[horizontal].placement(k.st.Column), v: p.lines[vertical].placement(k.st.Row)}
@@ -406,7 +406,7 @@ func newHoisting(g *node, s *gridItem, gaps, parentGaps [2]float32, basis float3
 	for ax := range 2 {
 		h.ownAxis[ax], h.back[ax] = nf.from(gf, axis(ax))
 		h.own[ax] = parentGaps[ax]
-		if _, _, gap := templateOf(n.st, h.ownAxis[ax]); gap.Kind != style.Auto {
+		if _, _, gap := templateOf(n.st, h.ownAxis[ax]); gap.Kind != computed.Auto {
 			h.own[ax] = resolveOrZero(gap, basis)
 		}
 		h.half[ax] = (h.own[ax] - gaps[ax]) / 2
@@ -497,7 +497,7 @@ func (h *hoisting) edgeItems(a axis) [2]*gridItem {
 	var out [2]*gridItem
 	at, o := h.s.placement(a), a.other()
 	for i := range out {
-		e := &gridItem{st: style.Blank(), baseline: none, minContentCache: noSize, minimumCache: noSize,
+		e := &gridItem{st: computed.Blank(), baseline: none, minContentCache: noSize, minimumCache: noSize,
 			maxContentCache: noSize, loose: [2]bool{a == vertical, a == horizontal}}
 		e.setPlacement(o, h.s.placement(o))
 		if i == 0 {

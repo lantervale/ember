@@ -7,7 +7,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -19,7 +19,7 @@ func rowedPage(y float32) *box.Tree {
 	body := tr.Root.Children[0].Children[0]
 	body.Children = body.Children[:0]
 	for i := range 9 {
-		body.Append(el(0, float32(100*i+50), 380, 20, func(s *style.Computed) { s.Background = blue }))
+		body.Append(el(0, float32(100*i+50), 380, 20, func(s *computed.Computed) { s.Background = blue }))
 	}
 	body.Scrollbar = geom.Vec2{}
 	tr.Root.Scrollbar = geom.V2(15, 0)
@@ -78,8 +78,8 @@ func TestAViewportsScrollIsOnWholeDevicePixelsAnElementsAsItIs(t *testing.T) {
 // tiledPage is scrolledPage, its body given a picture repeating from the
 // page's top-left as the canvas's, as WPT's background-root tests give it.
 func tiledPage() *box.Tree {
-	tr, _ := scrolledPage(0, func(s *style.Computed) {
-		stacked(s, style.BackgroundLayer{Image: style.Image{Source: "tile"}, Position: style.TopLeft})
+	tr, _ := scrolledPage(0, func(s *computed.Computed) {
+		stacked(s, computed.BackgroundLayer{Image: computed.Image{Source: "tile"}, Position: computed.TopLeft})
 	})
 
 	return tr

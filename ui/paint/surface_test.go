@@ -8,7 +8,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ Surface = (*twod.Canvas)(nil)
@@ -201,9 +201,9 @@ var (
 )
 
 // el is an element box at pos of size, styled by edit.
-func el(x, y, w, h float32, edit func(s *style.Computed), children ...*box.Box) *box.Box {
-	s := style.Initial()
-	s.Display = style.Block
+func el(x, y, w, h float32, edit func(s *computed.Computed), children ...*box.Box) *box.Box {
+	s := computed.Initial()
+	s.Display = computed.Block
 	if edit != nil {
 		edit(s)
 	}
@@ -213,12 +213,12 @@ func el(x, y, w, h float32, edit func(s *style.Computed), children ...*box.Box) 
 	return b
 }
 
-func bg(c color.Color) func(s *style.Computed) {
-	return func(s *style.Computed) { s.Background = c }
+func bg(c color.Color) func(s *computed.Computed) {
+	return func(s *computed.Computed) { s.Background = c }
 }
 
 // text is a text run of one line at pos in its parent.
-func text(x, y float32, s string, parent *style.Computed) *box.Box {
+func text(x, y float32, s string, parent *computed.Computed) *box.Box {
 	b := &box.Box{Kind: box.TextRun, Style: parent, Pos: geom.V2(x, y), Size: geom.V2(float32(len(s))*8, 20)}
 	b.Lines = []box.Fragment{{Text: s, Rect: geom.Rect{W: float32(len(s)) * 8, H: 20}, Baseline: 15}}
 	return b

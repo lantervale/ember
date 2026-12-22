@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var (
@@ -170,7 +170,7 @@ func canonicalGradient(c Component, write func([]Component) string) string {
 	} else {
 		stops = parts
 	}
-	if kind, _ := gradientKind(c); kind == style.RadialGradient {
+	if kind, _ := gradientKind(c); kind == computed.RadialGradient {
 		own = withoutImpliedEllipse(own)
 	}
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -22,23 +22,23 @@ const (
 //nolint:gochecknoglobals // a fixed table
 var containWords = []struct {
 	word string
-	set  style.Containment
+	set  computed.Containment
 }{
-	{containSizeKw, style.ContainSize},
-	{kwInlineSize, style.ContainInlineSize},
-	{kwLayout, style.ContainLayout},
-	{containStyle, style.ContainStyle},
-	{kwPaint, style.ContainPaint},
+	{containSizeKw, computed.ContainSize},
+	{kwInlineSize, computed.ContainInlineSize},
+	{kwLayout, computed.ContainLayout},
+	{containStyle, computed.ContainStyle},
+	{kwPaint, computed.ContainPaint},
 }
 
 const (
-	containContent = style.ContainLayout | style.ContainStyle | style.ContainPaint
-	containStrict  = style.ContainSize | containContent
+	containContent = computed.ContainLayout | computed.ContainStyle | computed.ContainPaint
+	containStrict  = computed.ContainSize | containContent
 )
 
 // containmentOf is the set v names: none, strict or content alone, or
 // each containment at most once, size and inline-size not both.
-func containmentOf(v []Component) (style.Containment, error) {
+func containmentOf(v []Component) (computed.Containment, error) {
 	v = items(v)
 	bad := fmt.Errorf("contain takes none, strict, content, or size or inline-size, layout, style and paint, "+
 		"found %q", join(v))
@@ -53,7 +53,7 @@ func containmentOf(v []Component) (style.Containment, error) {
 		}
 	}
 
-	var set style.Containment
+	var set computed.Containment
 	for _, c := range v {
 		part, ok := containmentWord(c)
 		if !ok || set&part != 0 {
@@ -61,13 +61,13 @@ func containmentOf(v []Component) (style.Containment, error) {
 		}
 		set |= part
 	}
-	if set&style.ContainSize != 0 && set&style.ContainInlineSize != 0 {
+	if set&computed.ContainSize != 0 && set&computed.ContainInlineSize != 0 {
 		return 0, bad
 	}
 	return set, nil
 }
 
-func containmentWord(c Component) (style.Containment, bool) {
+func containmentWord(c Component) (computed.Containment, bool) {
 	if c.Kind != Ident {
 		return 0, false
 	}
@@ -87,7 +87,7 @@ func checkContain(v []Component) error {
 // containText writes the set as contain is written: its containments in
 // order, none for none; computed, strict and content stand for their
 // sets.
-func containText(set style.Containment, computed bool) string {
+func containText(set computed.Containment, computed bool) string {
 	switch {
 	case set == 0:
 		return kwNone
@@ -121,12 +121,12 @@ func specifiedContain(v []Component) string {
 }
 
 func containProp() prop {
-	set := func(_ *ctx, v []Component) style.Containment {
+	set := func(_ *ctx, v []Component) computed.Containment {
 		contained, _ := containmentOf(v)
 		return contained
 	}
-	get := func(c *style.Computed) *style.Containment { return &c.Contain }
-	return field(get, set, flips[style.Containment]())
+	get := func(c *computed.Computed) *computed.Containment { return &c.Contain }
+	return field(get, set, flips[computed.Containment]())
 }
 
-var _ = writes(propContain, func(s *style.Computed) string { return containText(s.Contain, true) }, always)
+var _ = writes(propContain, func(s *computed.Computed) string { return containText(s.Contain, true) }, always)

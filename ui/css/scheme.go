@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // systemColors are CSS's system colours and the deprecated ones that
@@ -161,16 +161,16 @@ func schemeResolved(c Component, dark bool) (Component, bool) {
 
 // colorScheme reads color-scheme: normal, or the schemes named, words
 // of the page's own among them, with only before or after.
-func colorScheme(v []Component) style.ColorScheme {
-	var s style.ColorScheme
+func colorScheme(v []Component) computed.ColorScheme {
+	var s computed.ColorScheme
 	for _, c := range v {
 		switch strings.ToLower(c.Text) {
 		case "light":
-			s |= style.SchemeLight
+			s |= computed.SchemeLight
 		case "dark":
-			s |= style.SchemeDark
+			s |= computed.SchemeDark
 		case "only":
-			s |= style.SchemeOnly
+			s |= computed.SchemeOnly
 		}
 	}
 	return s

@@ -5,14 +5,14 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
 // list is a 100×100 scroller of 400 points of content, scrolled to y.
 func list(y float32) *box.Box {
-	b := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.OverflowAuto}
+	b := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.OverflowAuto}
 	})
 	b.Content, b.Scroll = geom.V2(100, 400), geom.V2(0, y)
 	return b
@@ -27,8 +27,8 @@ func TestTheWheelScrollsThreeLinesAndShiftTurnsItSideways(t *testing.T) {
 	off, _ = s.Input(l, Pointer{At: geom.V2(50, 50), Wheel: geom.V2(0, 2)}, 10)
 	assert.Equal(t, geom.Vec2{}, off, "only while hovered")
 
-	wide := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.OverflowAuto, Height: style.Hidden}
+	wide := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.Hidden}
 	})
 	wide.Content = geom.V2(400, 100)
 	off, _ = s.Input(BarsOf(wide, geom.Vec2{}), Pointer{Hover: true, Shift: true, Wheel: geom.V2(0, 1)}, 10)
@@ -69,8 +69,8 @@ func TestDraggingTheThumbFollowsThePointer(t *testing.T) {
 }
 
 func TestScrollAlwaysShowsATrackButAThumbOnlyWhenItOverflows(t *testing.T) {
-	b := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
+	b := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Scroll}
 	})
 	b.Content = geom.V2(100, 100)
 	l := BarsOf(b, geom.Vec2{})
@@ -145,9 +145,9 @@ func TestAThumbIsSizedOnTheWholeBarAndInsetByItsEnds(t *testing.T) {
 }
 
 func TestARightToLeftScrollersBarStandsOnItsLeft(t *testing.T) {
-	b := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
-		s.Dir = style.RTL
+	b := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Scroll}
+		s.Dir = computed.RTL
 	})
 	b.Content, b.Scrollbar = geom.V2(400, 400), geom.V2(barSize, barSize)
 	l := BarsOf(b, geom.Vec2{})

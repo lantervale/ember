@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -20,39 +20,39 @@ func namesText(names []string) string {
 	return strings.Join(names, ", ")
 }
 
-func anchorNameText(s *style.Computed) string { return namesText(s.Anchoring.Names) }
+func anchorNameText(s *computed.Computed) string { return namesText(s.Anchoring.Names) }
 
-func anchorScopeText(s *style.Computed) string {
+func anchorScopeText(s *computed.Computed) string {
 	switch s.Anchoring.Scope {
-	case style.ScopeAll:
+	case computed.ScopeAll:
 		return kwAll
-	case style.ScopeNames:
+	case computed.ScopeNames:
 		return namesText(s.Anchoring.ScopeNames)
-	case style.ScopeNone:
+	case computed.ScopeNone:
 	}
 	return kwNone
 }
 
-func positionAnchorText(s *style.Computed) string {
+func positionAnchorText(s *computed.Computed) string {
 	switch s.Anchoring.Anchor {
-	case style.AnchorNone:
+	case computed.AnchorNone:
 		return kwNone
-	case style.AnchorAuto:
+	case computed.AnchorAuto:
 		return kwAuto
-	case style.AnchorNamed:
+	case computed.AnchorNamed:
 		return s.Anchoring.AnchorName
-	case style.AnchorNormal:
+	case computed.AnchorNormal:
 	}
 	return kwNormal
 }
 
-func tryOrderText(s *style.Computed) string {
+func tryOrderText(s *computed.Computed) string {
 	switch s.Anchoring.Order {
-	case style.TryMostWidth:
+	case computed.TryMostWidth:
 		return kwMostWidth
-	case style.TryMostHeight:
+	case computed.TryMostHeight:
 		return kwMostHeight
-	case style.TryNormal:
+	case computed.TryNormal:
 	}
 	return kwNormal
 }
@@ -77,16 +77,16 @@ func positionVisibilitySpecified(v []Component) string {
 	return strings.Join(words, " ")
 }
 
-func positionVisibilityText(s *style.Computed) string {
+func positionVisibilityText(s *computed.Computed) string {
 	visibility := s.Anchoring.Visibility
 	var words []string
-	if visibility&style.AnchorValid != 0 {
+	if visibility&computed.AnchorValid != 0 {
 		words = append(words, "anchor-valid")
 	}
-	if visibility&style.AnchorsVisible != 0 {
+	if visibility&computed.AnchorsVisible != 0 {
 		words = append(words, "anchor-visible")
 	}
-	if visibility&style.NoOverflow != 0 {
+	if visibility&computed.NoOverflow != 0 {
 		words = append(words, "no-overflow")
 	}
 	if len(words) == 0 {
@@ -96,13 +96,13 @@ func positionVisibilityText(s *style.Computed) string {
 }
 
 //nolint:gochecknoglobals // the try tactics' words
-var tacticWords = map[style.Flip]string{
-	style.FlipBlock: "flip-block", style.FlipInline: "flip-inline", style.FlipStart: "flip-start",
+var tacticWords = map[computed.Flip]string{
+	computed.FlipBlock: "flip-block", computed.FlipInline: "flip-inline", computed.FlipStart: "flip-start",
 }
 
 // tryFallbacksText is position-try-fallbacks, "" where a fallback is a
 // position-area, which it cannot write back.
-func tryFallbacksText(s *style.Computed) string {
+func tryFallbacksText(s *computed.Computed) string {
 	fallbacks := s.Anchoring.Fallbacks
 	if len(fallbacks) == 0 {
 		return kwNone
@@ -137,7 +137,7 @@ var (
 // physical value.
 //
 //nolint:gochecknoglobals // a fixed table
-var spanWords = map[style.AreaSpan][2]string{
+var spanWords = map[computed.AreaSpan][2]string{
 	startTrack:  {kwLeft, kwTop},
 	centerTrack: {kwCenter, kwCenter},
 	endTrack:    {kwRight, kwBottom},
@@ -149,7 +149,7 @@ var spanWords = map[style.AreaSpan][2]string{
 // positionAreaText is position-area as getComputedStyle writes the value
 // a transition or an animation gives it: physical keywords, which is what
 // the style keeps, horizontal first, written short as Chrome writes them.
-func positionAreaText(s *style.Computed) string {
+func positionAreaText(s *computed.Computed) string {
 	area := s.Anchoring.Area
 	if !area.Set {
 		return kwNone

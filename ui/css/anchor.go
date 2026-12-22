@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -15,22 +15,22 @@ const (
 
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
-	anchorSides = map[string]style.AnchorSide{
-		"top": style.AnchorTop, "right": style.AnchorRight, "bottom": style.AnchorBottom, "left": style.AnchorLeft,
-		"start": style.AnchorStart, "end": style.AnchorEnd, "self-start": style.AnchorSelfStart,
-		"self-end": style.AnchorSelfEnd, "inside": style.AnchorInside, kwOutside: style.AnchorOutside,
-		"center": style.AnchorCenter,
+	anchorSides = map[string]computed.AnchorSide{
+		"top": computed.AnchorTop, "right": computed.AnchorRight, "bottom": computed.AnchorBottom, "left": computed.AnchorLeft,
+		"start": computed.AnchorStart, "end": computed.AnchorEnd, "self-start": computed.AnchorSelfStart,
+		"self-end": computed.AnchorSelfEnd, "inside": computed.AnchorInside, kwOutside: computed.AnchorOutside,
+		"center": computed.AnchorCenter,
 	}
-	anchorSizes = map[string]style.AnchorSide{
-		"width": style.AnchorWidth, "height": style.AnchorHeight, "block": style.AnchorBlock,
-		"inline": style.AnchorInline, "self-block": style.AnchorSelfBlock, "self-inline": style.AnchorSelfInline,
+	anchorSizes = map[string]computed.AnchorSide{
+		"width": computed.AnchorWidth, "height": computed.AnchorHeight, "block": computed.AnchorBlock,
+		"inline": computed.AnchorInline, "self-block": computed.AnchorSelfBlock, "self-inline": computed.AnchorSelfInline,
 	}
 )
 
 // anchorFn reads what anchor() or anchor-size() name of anchor: its
 // name and side or size, in either order.
-func anchorFn(name string, size bool, v []Component) (style.AnchorFn, error) {
-	fn := style.AnchorFn{Size: size, Side: style.AnchorAxis}
+func anchorFn(name string, size bool, v []Component) (computed.AnchorFn, error) {
+	fn := computed.AnchorFn{Size: size, Side: computed.AnchorAxis}
 	sided := false
 	for _, c := range trim(v) {
 		switch {
@@ -43,7 +43,7 @@ func anchorFn(name string, size bool, v []Component) (style.AnchorFn, error) {
 				return fn, fmt.Errorf("anchor() takes a side, found %q", c.String())
 			}
 			// a math function of percentages alone is one against 100%
-			fn.Side, fn.Percent, sided = style.AnchorPercent, float32(d.Resolve(100)), true
+			fn.Side, fn.Percent, sided = computed.AnchorPercent, float32(d.Resolve(100)), true
 		case c.Kind == Ident && !sided:
 			side, ok := anchorSides[strings.ToLower(c.Text)]
 			if size {
@@ -79,9 +79,9 @@ func parseAnchor(size bool, args []Component) (Dim, error) {
 	if err != nil {
 		return Dim{}, err
 	}
-	t := mathTerm{factor: 1, op: style.CalcAnchor, anchor: fn}
+	t := mathTerm{factor: 1, op: computed.CalcAnchor, anchor: fn}
 	if size {
-		t.op = style.CalcAnchorSize
+		t.op = computed.CalcAnchorSize
 	}
 	out := Dim{typ: typeLength, pct: true}
 	if len(parts) == 2 {

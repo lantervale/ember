@@ -10,17 +10,17 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // el is an element with a computed style: Initial, 10px Ahem with a line height of 1, then
 // edit.
-func el(tag dom.Tag, edit func(*style.Computed), children ...*dom.Node) *dom.Node {
+func el(tag dom.Tag, edit func(*computed.Computed), children ...*dom.Node) *dom.Node {
 	n := dom.NewElement(tag)
-	st := style.Initial()
-	st.Font = style.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
-	st.LineHeight = style.LineHeight{Factor: 1}
+	st := computed.Initial()
+	st.Font = computed.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
+	st.LineHeight = computed.LineHeight{Factor: 1}
 	agentDisplay(tag, st)
 	if edit != nil {
 		edit(st)
@@ -29,7 +29,7 @@ func el(tag dom.Tag, edit func(*style.Computed), children ...*dom.Node) *dom.Nod
 	n.Append(children...)
 	for _, c := range n.Children() {
 		if d := dom.Data(c); !c.IsText() && d.Style == nil {
-			implied := style.Initial()
+			implied := computed.Initial()
 			agentDisplay(c.Tag(), implied)
 			d.Style = implied
 		}
@@ -38,28 +38,28 @@ func el(tag dom.Tag, edit func(*style.Computed), children ...*dom.Node) *dom.Nod
 }
 
 // agentDisplay gives st the display the user agent's sheet gives a table's elements.
-func agentDisplay(tag dom.Tag, st *style.Computed) {
-	parts := map[dom.Tag]style.TablePart{ //nolint:exhaustive // the table's elements alone
-		dom.Tr: style.TableRow, dom.Td: style.TableCell, dom.Th: style.TableCell, dom.Tbody: style.TableRowGroup,
-		dom.Thead: style.TableHeaderGroup, dom.Tfoot: style.TableFooterGroup, dom.Caption: style.TableCaption,
-		dom.Col: style.TableColumn, dom.Colgroup: style.TableColumnGroup,
+func agentDisplay(tag dom.Tag, st *computed.Computed) {
+	parts := map[dom.Tag]computed.TablePart{ //nolint:exhaustive // the table's elements alone
+		dom.Tr: computed.TableRow, dom.Td: computed.TableCell, dom.Th: computed.TableCell, dom.Tbody: computed.TableRowGroup,
+		dom.Thead: computed.TableHeaderGroup, dom.Tfoot: computed.TableFooterGroup, dom.Caption: computed.TableCaption,
+		dom.Col: computed.TableColumn, dom.Colgroup: computed.TableColumnGroup,
 	}
 	if part, ok := parts[tag]; ok {
-		st.Display, st.TablePart = style.Block, part
+		st.Display, st.TablePart = computed.Block, part
 	}
 	if tag == dom.Table {
-		st.Display, st.Table = style.Block, true
+		st.Display, st.Table = computed.Block, true
 	}
 }
 
 func text(s string) *dom.Node { return dom.NewText(s) }
 
-func block(st *style.Computed) { st.Display = style.Block }
+func block(st *computed.Computed) { st.Display = computed.Block }
 
-func width(w float32) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size.Width = style.Px(w)
+func width(w float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Width = computed.Px(w)
 	}
 }
 
@@ -96,9 +96,9 @@ func TestCollapsibleSpacesCollapse(t *testing.T) {
 }
 
 func TestNoWrapKeepsOneLine(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) {
+	p := el(dom.P, func(st *computed.Computed) {
 		width(30)(st)
-		st.WhiteSpace = style.NoWrapSpace
+		st.WhiteSpace = computed.NoWrapSpace
 	}, text("HH HH HH"))
 	tr := lay(el(dom.Div, block, p), 200)
 	assert.Equal(t, float32(10), tr.Of[p].Size.Y)
@@ -106,9 +106,9 @@ func TestNoWrapKeepsOneLine(t *testing.T) {
 }
 
 func TestPreBreaksAtNewlinesOnly(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) {
+	p := el(dom.P, func(st *computed.Computed) {
 		width(30)(st)
-		st.WhiteSpace = style.Pre
+		st.WhiteSpace = computed.Pre
 	}, text("HH  HH\nH"))
 	tr := lay(el(dom.Div, block, p), 200)
 	frags := tr.Of[p].Children[0].Lines
@@ -118,10 +118,10 @@ func TestPreBreaksAtNewlinesOnly(t *testing.T) {
 }
 
 func TestEllipsisCutsTheOverflowingLine(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) {
+	p := el(dom.P, func(st *computed.Computed) {
 		width(45)(st)
-		st.WhiteSpace = style.NoWrapSpace
-		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		st.WhiteSpace = computed.NoWrapSpace
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		st.Ellipsis = true
 	}, text("HHHHHHHH"))
 	tr := lay(el(dom.Div, block, p), 200)
@@ -133,10 +133,10 @@ func TestEllipsisCutsTheOverflowingLine(t *testing.T) {
 }
 
 func TestEllipsisStartCutsTheLinesStart(t *testing.T) {
-	cut := func(st *style.Computed) {
+	cut := func(st *computed.Computed) {
 		width(45)(st)
-		st.WhiteSpace = style.NoWrapSpace
-		st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		st.WhiteSpace = computed.NoWrapSpace
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		st.Ellipsis, st.EllipsisStart = true, true
 	}
 	p := el(dom.P, cut, text("ABCDEFGH"))
@@ -164,10 +164,10 @@ func TestEllipsisStartCutsTheLinesStart(t *testing.T) {
 
 func TestTextAlign(t *testing.T) {
 	for _, c := range []struct {
-		align style.TextAlign
+		align computed.TextAlign
 		x     float32
-	}{{style.Start, 0}, {style.Center, 15}, {style.Right, 30}} {
-		p := el(dom.P, func(st *style.Computed) {
+	}{{computed.Start, 0}, {computed.Center, 15}, {computed.Right, 30}} {
+		p := el(dom.P, func(st *computed.Computed) {
 			width(50)(st)
 			st.TextAlign = c.align
 		}, text("HH"))
@@ -188,10 +188,10 @@ func TestSpanCoversItsText(t *testing.T) {
 }
 
 func TestAtomicInlineSitsOnTheLine(t *testing.T) {
-	button := el(dom.Button, func(st *style.Computed) {
-		st.Display = style.InlineBlock
-		st.Padding = style.All(style.Px(4))
-		st.Border = style.All[float32](1)
+	button := el(dom.Button, func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
+		st.Padding = computed.All(computed.Px(4))
+		st.Border = computed.All[float32](1)
 	}, text("HH"))
 	p := el(dom.P, width(200), text("H "), button)
 	tr := lay(el(dom.Div, block, p), 200)
@@ -209,9 +209,9 @@ func TestAtomicInlineSitsOnTheLine(t *testing.T) {
 func TestAtomicInlinesWrap(t *testing.T) {
 	var buttons []*dom.Node
 	for range 3 {
-		buttons = append(buttons, el(dom.Button, func(st *style.Computed) {
-			st.Display = style.InlineBlock
-			st.Size.Width = style.Px(40)
+		buttons = append(buttons, el(dom.Button, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
+			st.Size.Width = computed.Px(40)
 		}, text("H")))
 	}
 	p := el(dom.P, width(100), buttons[0], buttons[1], buttons[2])
@@ -233,7 +233,7 @@ func TestTextBesideBlocksGetsAnAnonymousBlock(t *testing.T) {
 
 func TestFlexTextItem(t *testing.T) {
 	label := el(dom.Span, nil, text("HHHH"))
-	row := el(dom.Div, func(st *style.Computed) { st.Display = style.FlexDisplay }, label)
+	row := el(dom.Div, func(st *computed.Computed) { st.Display = computed.FlexDisplay }, label)
 	tr := lay(row, 200)
 	assert.Equal(t, geom.Vec2{X: 40, Y: 10}, tr.Of[label].Size, "an inline child of a flex container is blockified")
 }
@@ -253,17 +253,17 @@ func TestBreaksAcrossRuns(t *testing.T) {
 }
 
 func TestNoWrapKeepsHyphenatedWordsWhole(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) { width(40)(st); st.WhiteSpace = style.NoWrapSpace }, text("aa-bb-cc"))
+	p := el(dom.P, func(st *computed.Computed) { width(40)(st); st.WhiteSpace = computed.NoWrapSpace }, text("aa-bb-cc"))
 	tr := lay(el(dom.Div, block, p), 200)
 	assert.Equal(t, []string{"aa-bb-cc"}, lines(tr.Of[p]))
 }
 
 func TestSpanEdgesTakeRoom(t *testing.T) {
-	s := el(dom.Span, func(st *style.Computed) {
-		st.Padding = style.Sides[style.Length]{Top: style.Px(2), Right: style.Px(5), Bottom: style.Px(2), Left: style.Px(5)}
-		st.Margin.Left = style.Px(3)
-		st.Border = style.Sides[float32]{Left: 1, Right: 1}
-		st.BorderStyle = style.All(style.BorderSolid)
+	s := el(dom.Span, func(st *computed.Computed) {
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(2), Right: computed.Px(5), Bottom: computed.Px(2), Left: computed.Px(5)}
+		st.Margin.Left = computed.Px(3)
+		st.Border = computed.Sides[float32]{Left: 1, Right: 1}
+		st.BorderStyle = computed.All(computed.BorderSolid)
 	}, text("HH"))
 	p := el(dom.P, width(200), text("H"), s, text("H"))
 	tr := lay(el(dom.Div, block, p), 200)
@@ -287,15 +287,15 @@ func TestNestedSpansAreInTheTree(t *testing.T) {
 }
 
 func TestOverflowWrapBreaksLongWords(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) { width(30)(st); st.BreakWord = true }, text("HH HHHHHHHH H"))
+	p := el(dom.P, func(st *computed.Computed) { width(30)(st); st.BreakWord = true }, text("HH HHHHHHHH H"))
 	tr := lay(el(dom.Div, block, p), 200)
 	assert.Equal(t, []string{"HH", "HHH", "HHH", "HH", "H"}, lines(tr.Of[p]), "HH H would be 40 wide")
 }
 
 func TestOverflowWrapAndMinContent(t *testing.T) {
 	word := func(anywhere bool) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display = style.InlineBlock
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
 			st.BreakWord = true
 			st.BreakAnywhere = anywhere
 		}, text("HHHHHH"))
@@ -307,7 +307,7 @@ func TestOverflowWrapAndMinContent(t *testing.T) {
 }
 
 func TestJustify(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) { width(70)(st); st.TextAlign = style.Justify }, text("H H HH HH H"))
+	p := el(dom.P, func(st *computed.Computed) { width(70)(st); st.TextAlign = computed.Justify }, text("H H HH HH H"))
 	tr := lay(el(dom.Div, block, p), 200)
 	run := tr.Of[p].Children[0]
 	var firstLine []float32
@@ -322,11 +322,11 @@ func TestJustify(t *testing.T) {
 }
 
 func TestAtomsInsideSpansAreTheirChildren(t *testing.T) {
-	atom := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.InlineBlock
-		st.Size = style.Size[style.Length]{Width: style.Px(20), Height: style.Px(10)}
+	atom := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(10)}
 	})
-	s := el(dom.Span, func(st *style.Computed) { st.Padding.Left = style.Px(5) }, text("H"), atom)
+	s := el(dom.Span, func(st *computed.Computed) { st.Padding.Left = computed.Px(5) }, text("H"), atom)
 	p := el(dom.P, width(200), text("HH"), s)
 	tr := lay(el(dom.Div, block, p), 200)
 	assert.Same(t, tr.Of[s], tr.Of[atom].Parent)
@@ -334,15 +334,15 @@ func TestAtomsInsideSpansAreTheirChildren(t *testing.T) {
 }
 
 func TestAtomSizingKeywords(t *testing.T) {
-	atom := func(w style.Length) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display = style.InlineBlock
+	atom := func(w computed.Length) *dom.Node {
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
 			st.Size.Width = w
 		}, text("HH HHH H"))
 	}
-	minC := atom(style.Length{Kind: style.MinContent})
-	maxC := atom(style.Length{Kind: style.MaxContent})
-	fit := atom(style.Length{Kind: style.FitContent, Px: 45})
+	minC := atom(computed.Length{Kind: computed.MinContent})
+	maxC := atom(computed.Length{Kind: computed.MaxContent})
+	fit := atom(computed.Length{Kind: computed.FitContent, Px: 45})
 	tr := lay(el(dom.Div, width(50), minC, maxC, fit), 200)
 	assert.Equal(t, float32(30), tr.Of[minC].Size.X, "min-content: the widest word")
 	assert.Equal(t, float32(80), tr.Of[maxC].Size.X, "max-content: one line, wider than the 50 it sits in")
@@ -350,10 +350,10 @@ func TestAtomSizingKeywords(t *testing.T) {
 }
 
 func TestSpanEdgesAndFragments(t *testing.T) {
-	s := el(dom.Span, func(st *style.Computed) {
-		st.Padding = style.Sides[style.Length]{Top: style.Px(1), Right: style.Px(2), Bottom: style.Px(1), Left: style.Px(2)}
-		st.Border = style.Sides[float32]{Top: 1, Right: 1, Bottom: 1, Left: 1}
-		st.BorderStyle = style.All(style.BorderSolid)
+	s := el(dom.Span, func(st *computed.Computed) {
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(1), Right: computed.Px(2), Bottom: computed.Px(1), Left: computed.Px(2)}
+		st.Border = computed.Sides[float32]{Top: 1, Right: 1, Bottom: 1, Left: 1}
+		st.BorderStyle = computed.All(computed.BorderSolid)
 	}, text("HHH HHH"))
 	p := el(dom.P, width(60), text("HH "), s)
 	tr := lay(el(dom.Div, block, p), 200)
@@ -370,11 +370,15 @@ func TestSpanEdgesAndFragments(t *testing.T) {
 
 func TestSummaryMarker(t *testing.T) {
 	sum := el(dom.Summary,
-		func(st *style.Computed) { block(st); st.ListItem = true; st.ListStyle = style.ListDisclosureClosed }, text("HH"))
+		func(st *computed.Computed) {
+			block(st)
+			st.ListItem = true
+			st.ListStyle = computed.ListDisclosureClosed
+		}, text("HH"))
 	plain := el(dom.Summary,
-		func(st *style.Computed) { block(st); st.ListItem = true; st.ListStyle = style.ListNone }, text("HH"))
+		func(st *computed.Computed) { block(st); st.ListItem = true; st.ListStyle = computed.ListNone }, text("HH"))
 	asBlock := el(dom.Summary,
-		func(st *style.Computed) { block(st); st.ListStyle = style.ListDisclosureClosed }, text("HH"))
+		func(st *computed.Computed) { block(st); st.ListStyle = computed.ListDisclosureClosed }, text("HH"))
 	tr := lay(el(dom.Div, block, el(dom.Details, block, sum),
 		el(dom.Details, block, plain), el(dom.Details, block, asBlock)), 200)
 	b := tr.Of[sum]
@@ -399,7 +403,7 @@ func TestSummaryMarker(t *testing.T) {
 
 func TestAnOpenSummarysMarkerIsTheDownTriangle(t *testing.T) {
 	sum := el(dom.Summary,
-		func(st *style.Computed) { block(st); st.ListItem = true; st.ListStyle = style.ListDisclosureOpen }, text("HH"))
+		func(st *computed.Computed) { block(st); st.ListItem = true; st.ListStyle = computed.ListDisclosureOpen }, text("HH"))
 	m := lay(el(dom.Div, block, el(dom.Details, block, sum)), 200).Of[sum].Children[0]
 	require.Len(t, m.Lines, 1)
 	assert.Equal(t, "▾", m.Lines[0].Text)
@@ -426,18 +430,18 @@ func laidNodes(root *dom.Node, w float32) map[*dom.Node]*node {
 }
 
 func TestOutOfFlowInsideASpanIsAnchoredInItsLine(t *testing.T) {
-	abs := el(dom.Span, func(st *style.Computed) {
-		st.Display, st.StaticInline = style.Block, true
-		st.Position = style.Absolute
-		st.Size = style.Size[style.Length]{Width: style.Px(5), Height: style.Px(5)}
+	abs := el(dom.Span, func(st *computed.Computed) {
+		st.Display, st.StaticInline = computed.Block, true
+		st.Position = computed.Absolute
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(5), Height: computed.Px(5)}
 	})
-	s := el(dom.Span, func(st *style.Computed) {
-		st.Position = style.Relative
-		st.Padding.Left = style.Px(2)
+	s := el(dom.Span, func(st *computed.Computed) {
+		st.Position = computed.Relative
+		st.Padding.Left = computed.Px(2)
 	}, text("HH"), abs, text("H"))
-	plain := el(dom.Span, func(st *style.Computed) {
-		st.Display, st.StaticInline = style.Block, true
-		st.Position = style.Absolute
+	plain := el(dom.Span, func(st *computed.Computed) {
+		st.Display, st.StaticInline = computed.Block, true
+		st.Position = computed.Absolute
 	})
 	still := el(dom.Span, nil, text("H"), plain)
 	p := el(dom.P, width(200), text("HHH "), s, still)
@@ -459,36 +463,36 @@ func TestOutOfFlowInsideASpanIsAnchoredInItsLine(t *testing.T) {
 }
 
 func TestAPercentageInAnAnonymousBlockIsOfTheBoxRoundIt(t *testing.T) {
-	half := el(dom.Span, func(st *style.Computed) {
-		st.Display = style.InlineBlock
-		st.Size = style.Size[style.Length]{Width: style.Px(10), Height: style.Percent(50)}
+	half := el(dom.Span, func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
+		st.Size = computed.Size[computed.Length]{Width: computed.Px(10), Height: computed.Percent(50)}
 	})
-	div := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size.Height = style.Px(200)
+	div := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Px(200)
 	}, text("H "), half, el(dom.P, block, text("H")))
 	tr := lay(el(dom.Div, width(200), div), 200)
 	assert.Equal(t, float32(100), tr.Of[half].Rect().H, "half the div's 200 points, not the line's")
 }
 
 func TestAnInlineTextareaKeepsItsOverflow(t *testing.T) {
-	content := make(map[style.Display]geom.Vec2, 2)
-	for _, d := range []style.Display{style.Block, style.InlineBlock} {
-		ta, _ := control(dom.Textarea, "HHHHHHHHHH HHHHHHHHHH HHHHHHHHHH", func(st *style.Computed) {
+	content := make(map[computed.Display]geom.Vec2, 2)
+	for _, d := range []computed.Display{computed.Block, computed.InlineBlock} {
+		ta, _ := control(dom.Textarea, "HHHHHHHHHH HHHHHHHHHH HHHHHHHHHH", func(st *computed.Computed) {
 			st.Display = d
-			st.Size.Width = style.Px(150)
-			st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+			st.Size.Width = computed.Px(150)
+			st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 		})
 		content[d] = lay(el(dom.Div, block, ta), 400).Of[ta].Content
 	}
-	assert.NotZero(t, content[style.InlineBlock])
-	assert.Equal(t, content[style.Block], content[style.InlineBlock], "inline, its scrollable overflow is a block's")
+	assert.NotZero(t, content[computed.InlineBlock])
+	assert.Equal(t, content[computed.Block], content[computed.InlineBlock], "inline, its scrollable overflow is a block's")
 }
 
 func TestTextUnderDisplayNoneHasNoBoxes(t *testing.T) {
 	span := el(dom.Span, nil, text("HH"))
 	nested := el(dom.Span, nil, text("HH"))
-	hidden := el(dom.Div, func(st *style.Computed) { st.Display = style.DisplayNone }, span, el(dom.P, block, nested))
+	hidden := el(dom.Div, func(st *computed.Computed) { st.Display = computed.DisplayNone }, span, el(dom.P, block, nested))
 	tr := lay(el(dom.Div, block, hidden), 200)
 	for _, n := range []*dom.Node{span, nested} {
 		assert.Zero(t, tr.Of[n].Size, "a span under display: none")
@@ -496,25 +500,25 @@ func TestTextUnderDisplayNoneHasNoBoxes(t *testing.T) {
 	}
 }
 
-func transform(tt style.TextTransform) func(*style.Computed) {
-	return func(st *style.Computed) { block(st); st.TextTransform = tt }
+func transform(tt computed.TextTransform) func(*computed.Computed) {
+	return func(st *computed.Computed) { block(st); st.TextTransform = tt }
 }
 
 func TestTextTransformShowsCasedText(t *testing.T) {
-	up := el(dom.P, transform(style.TextTransform{Case: style.Uppercase}), text("straße"))
+	up := el(dom.P, transform(computed.TextTransform{Case: computed.Uppercase}), text("straße"))
 	tr := lay(el(dom.Div, block, up), 400)
 	frag := tr.Of[up].Children[0].Lines[0]
 	assert.Equal(t, "STRASSE", frag.Text, "ß becomes SS")
 	assert.Equal(t, float32(70), frag.Rect.W, "measured as shown")
 	assert.Equal(t, "straße", up.Children()[0].Text(), "the node keeps its text")
 
-	low := el(dom.P, transform(style.TextTransform{Case: style.Lowercase}), text("ÉCOLE"))
+	low := el(dom.P, transform(computed.TextTransform{Case: computed.Lowercase}), text("ÉCOLE"))
 	tr = lay(el(dom.Div, block, low), 400)
 	assert.Equal(t, "école", tr.Of[low].Children[0].Lines[0].Text)
 
-	capitalize := func(st *style.Computed) { st.TextTransform = style.TextTransform{Case: style.Capitalize} }
+	capitalize := func(st *computed.Computed) { st.TextTransform = computed.TextTransform{Case: computed.Capitalize} }
 	span := el(dom.Span, capitalize, text("lo wörld"))
-	capd := el(dom.P, transform(style.TextTransform{Case: style.Capitalize}), text("(hel"), span, text(" o'neil 3rd-rate"))
+	capd := el(dom.P, transform(computed.TextTransform{Case: computed.Capitalize}), text("(hel"), span, text(" o'neil 3rd-rate"))
 	tr = lay(el(dom.Div, block, capd), 400)
 	var got string
 	for _, b := range []*box.Box{tr.Of[capd].Children[0], tr.Of[span].Children[0], tr.Of[capd].Children[2]} {
@@ -525,14 +529,14 @@ func TestTextTransformShowsCasedText(t *testing.T) {
 }
 
 func TestAnEditableFieldShowsItsTextAsTyped(t *testing.T) {
-	upper := func(st *style.Computed) { st.TextTransform = style.TextTransform{Case: style.Uppercase} }
+	upper := func(st *computed.Computed) { st.TextTransform = computed.TextTransform{Case: computed.Uppercase} }
 	in, _ := control(dom.Input, "straße", upper)
 	tr := lay(el(dom.Div, block, in), 400)
 	assert.Equal(t, "straße", tr.Of[in].Children[0].Lines[0].Text, "edit fields stay untransformed for now")
 }
 
 func TestALineEndsAtASpaceBeforeTextThatDoesNotWrap(t *testing.T) {
-	nowrap := func(st *style.Computed) { st.WhiteSpace = style.NoWrapSpace }
+	nowrap := func(st *computed.Computed) { st.WhiteSpace = computed.NoWrapSpace }
 	item := func(s string) *dom.Node {
 		return el(dom.Span, nil, el(dom.A, nowrap, text(s)), el(dom.Span, nil, text(" - ")))
 	}
@@ -554,8 +558,8 @@ func TestALineEndsAtASpaceBeforeTextThatDoesNotWrap(t *testing.T) {
 }
 
 func TestHalfTheLeadingAboveTheGlyphsIsFlooredInDevicePixels(t *testing.T) {
-	st := style.Initial()
-	st.LineHeight = style.LineHeight{Px: 16.25}
+	st := computed.Initial()
+	st.LineHeight = computed.LineHeight{Px: 16.25}
 	m := box.Metrics{Ascent: 12.5, Descent: 2.5}
 	h, base := LineHeight(m, st, 1)
 	assert.InDelta(t, 16.25, h, 1e-6)
@@ -565,22 +569,22 @@ func TestHalfTheLeadingAboveTheGlyphsIsFlooredInDevicePixels(t *testing.T) {
 }
 
 func TestALineHeightIsFlooredToTheLayoutUnit(t *testing.T) {
-	st := style.Initial()
+	st := computed.Initial()
 	st.Font.Size = 8
-	st.LineHeight = style.LineHeight{Factor: 1.37}
+	st.LineHeight = computed.LineHeight{Factor: 1.37}
 	h, _ := LineHeight(box.Metrics{Ascent: 8, Descent: 2}, st, 1)
 	assert.InDelta(t, 701.0/64, h, 1e-6, "10.96 floors to 701/64")
-	st.LineHeight = style.LineHeight{Px: 10.99}
+	st.LineHeight = computed.LineHeight{Px: 10.99}
 	h, _ = LineHeight(box.Metrics{Ascent: 8, Descent: 2}, st, 2)
 	assert.InDelta(t, 1406.0/128, h, 1e-6, "21.98 device pixels floor to 1406/64")
 }
 
 func TestALeadingOfLessThanAUnitBelowNoneTakesNothingAbove(t *testing.T) {
-	st := style.Initial()
-	st.LineHeight = style.LineHeight{Px: 2367.0 / 64}
+	st := computed.Initial()
+	st.LineHeight = computed.LineHeight{Px: 2367.0 / 64}
 	_, base := LineHeight(box.Metrics{Ascent: 29, Descent: 8}, st, 1)
 	assert.InDelta(t, 29, base, 1e-6, "half of -1/64 truncates to none, as Chrome's LayoutUnit divides")
-	st.LineHeight = style.LineHeight{Px: 36}
+	st.LineHeight = computed.LineHeight{Px: 36}
 	_, base = LineHeight(box.Metrics{Ascent: 29, Descent: 8}, st, 1)
 	assert.InDelta(t, 28, base, 1e-6, "half of -1 floors to -1")
 }

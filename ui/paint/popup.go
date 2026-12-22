@@ -9,9 +9,9 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -56,7 +56,7 @@ type menu struct {
 
 // rowHeight is an option row's height: the font's line, and 2 points
 // above and below.
-func rowHeight(fonts box.Fonts, f style.Font) float32 {
+func rowHeight(fonts box.Fonts, f computed.Font) float32 {
 	line := f.Size * 1.25
 	if fonts != nil {
 		m := fonts.Metrics(f)
@@ -124,7 +124,7 @@ const groupIndent = "    "
 
 // lineText is the font and the text of a line of the list: a group's
 // label in bold, an option of a group indented.
-func lineText(st *style.Computed, m *control.Select, r control.Row) (style.Font, string) {
+func lineText(st *computed.Computed, m *control.Select, r control.Row) (computed.Font, string) {
 	switch {
 	case r.Option >= 0 && r.Group > 0:
 		return st.Font, groupIndent + m.Options[r.Option].Text()
@@ -252,7 +252,7 @@ func (p *painter) drawList(pp popup, l menu) {
 
 // hanSpacing is the room text-spacing-trim and text-autospace give a row
 // of an open select's list, text of style st in font f.
-func (p *painter) hanSpacing(st *style.Computed, f style.Font, text string) []box.Spacing {
+func (p *painter) hanSpacing(st *computed.Computed, f computed.Font, text string) []box.Spacing {
 	if p.fonts == nil {
 		return nil
 	}

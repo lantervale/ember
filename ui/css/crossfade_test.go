@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func imageOf(t *testing.T, src string) style.Image {
+func imageOf(t *testing.T, src string) computed.Image {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetStyle("background-image: " + src)

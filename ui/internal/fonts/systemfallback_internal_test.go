@@ -10,7 +10,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const shapeTestdata = "../../../internal/shape/testdata/"
@@ -93,8 +93,8 @@ func fallbackSet(t *testing.T, on bool) *Set {
 	return s
 }
 
-func goFont(lang string) style.Font {
-	return style.Font{Family: []string{"Go", "sans-serif"}, Size: 20, Weight: 400, Lang: lang}
+func goFont(lang string) computed.Font {
+	return computed.Font{Family: []string{"Go", "sans-serif"}, Size: 20, Weight: 400, Lang: lang}
 }
 
 const han = "漢字"
@@ -148,7 +148,7 @@ func TestArabicJoinsInItsFallbackFace(t *testing.T) {
 	assert.Greater(t, in, letters, "joined forms are wider in the test face")
 	own := Builtin()
 	require.NoError(t, own.Add("Ar", 400, false, renamed(t, shapeTestdata+"go-arabic.ttf", "Ar")))
-	assert.InDelta(t, own.Advance(style.Font{Family: []string{"Ar"}, Size: 20, Weight: 400}, word), in, 0.001,
+	assert.InDelta(t, own.Advance(computed.Font{Family: []string{"Ar"}, Size: 20, Weight: 400}, word), in, 0.001,
 		"as the face itself shapes it")
 }
 
@@ -192,7 +192,7 @@ func TestAWebFontsChainFallsBackToTheMachine(t *testing.T) {
 	file := &File{}
 	s.SetWeb([]*Face{s.AddWeb("Page", 400, 400, false, nil, file)})
 	s.Loaded(file, s.Fallback().TTF, s.Fallback().font)
-	f := style.Font{Family: []string{"Page"}, Size: 20, Weight: 400}
+	f := computed.Font{Family: []string{"Page"}, Size: 20, Weight: 400}
 	require.NotNil(t, s.Chained(f))
 	assert.True(t, s.Draws(f, han))
 	assert.InDelta(t, 2*f.Size, s.Advance(f, han), 0.01)

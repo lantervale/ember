@@ -8,7 +8,7 @@ import (
 	xbidi "golang.org/x/text/unicode/bidi"
 
 	"github.com/lantervale/ember/ui/internal/bidi"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The bidi controls an inline element's unicode-bidi stands for (CSS Writing Modes 3, 2.4.2).
@@ -25,11 +25,11 @@ const (
 
 // baseLevel is the paragraph level of a block container of style st: Auto under
 // unicode-bidi: plaintext.
-func baseLevel(st *style.Computed) bidi.Level {
+func baseLevel(st *computed.Computed) bidi.Level {
 	switch {
-	case st.Bidi == style.BidiPlaintext:
+	case st.Bidi == computed.BidiPlaintext:
 		return bidi.Auto
-	case st.Dir == style.RTL:
+	case st.Dir == computed.RTL:
 		return 1
 	default:
 		return 0
@@ -40,11 +40,11 @@ func baseLevel(st *style.Computed) bidi.Level {
 // inline elements is right to left or orders its content apart, or its text has a
 // right-to-left character or a bidi control.
 func (c *inlineContent) mixed() bool {
-	if c.owner.st.Dir == style.RTL || c.owner.st.Bidi == style.BidiPlaintext || c.owner.st.Bidi.Overrides() {
+	if c.owner.st.Dir == computed.RTL || c.owner.st.Bidi == computed.BidiPlaintext || c.owner.st.Bidi.Overrides() {
 		return true
 	}
 	for _, s := range c.spans {
-		if s.st.Dir == style.RTL || s.st.Bidi.Overrides() {
+		if s.st.Dir == computed.RTL || s.st.Bidi.Overrides() {
 			return true
 		}
 	}
@@ -60,8 +60,8 @@ func (c *inlineContent) mixed() bool {
 
 // opening is what an inline element of style st opens in the bidi text, its
 // unicode-bidi as controls.
-func opening(st *style.Computed) []rune {
-	rtl := st.Dir == style.RTL
+func opening(st *computed.Computed) []rune {
+	rtl := st.Dir == computed.RTL
 	pick := func(l, r rune) rune {
 		if rtl {
 			return r
@@ -69,31 +69,31 @@ func opening(st *style.Computed) []rune {
 		return l
 	}
 	switch st.Bidi {
-	case style.BidiEmbed:
+	case computed.BidiEmbed:
 		return []rune{pick(lre, rle)}
-	case style.BidiIsolate:
+	case computed.BidiIsolate:
 		return []rune{pick(lri, rli)}
-	case style.BidiOverride:
+	case computed.BidiOverride:
 		return []rune{pick(lro, rlo)}
-	case style.BidiIsolateOverride:
+	case computed.BidiIsolateOverride:
 		return []rune{pick(lri, rli), pick(lro, rlo)}
-	case style.BidiPlaintext:
+	case computed.BidiPlaintext:
 		return []rune{fsi}
-	case style.BidiNormal:
+	case computed.BidiNormal:
 	}
 	return nil
 }
 
 // closing is what an inline element of style st closes in the bidi text.
-func closing(st *style.Computed) []rune {
+func closing(st *computed.Computed) []rune {
 	switch st.Bidi {
-	case style.BidiEmbed, style.BidiOverride:
+	case computed.BidiEmbed, computed.BidiOverride:
 		return []rune{pdf}
-	case style.BidiIsolate, style.BidiPlaintext:
+	case computed.BidiIsolate, computed.BidiPlaintext:
 		return []rune{pdi}
-	case style.BidiIsolateOverride:
+	case computed.BidiIsolateOverride:
 		return []rune{pdf, pdi}
-	case style.BidiNormal:
+	case computed.BidiNormal:
 	}
 	return nil
 }
@@ -165,7 +165,7 @@ func (c *inlineContent) paragraphLevels(text []rune) []bidi.Level {
 	var override []rune
 	if c.owner.st.Bidi.Overrides() {
 		override = []rune{lro}
-		if c.owner.st.Dir == style.RTL {
+		if c.owner.st.Dir == computed.RTL {
 			override = []rune{rlo}
 		}
 	}
@@ -424,7 +424,7 @@ func (c *inlineContent) placeEdges(shown []piece, order []int, from int, shared 
 		shown[to], order[to] = p, o
 	}
 	for _, sp := range c.spans {
-		rtl := sp.st.Dir == style.RTL
+		rtl := sp.st.Dir == computed.RTL
 		for _, edgeAt := range []int{sp.open, sp.close} {
 			at, lo, hi := -1, -1, -1
 			for v := range shown {
@@ -483,10 +483,10 @@ func visualText(s string, base bidi.Level) string {
 
 // startSides are the margin m, border b and padding p a span of style st has at its
 // start, then at its end: its left then its right, the other way round under rtl.
-func startSides(st *style.Computed, m, b, p rect) (float32, float32) {
+func startSides(st *computed.Computed, m, b, p rect) (float32, float32) {
 	l := m.l + b.l + p.l
 	r := m.r + b.r + p.r
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		return r, l
 	}
 	return l, r

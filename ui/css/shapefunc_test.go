@@ -3,8 +3,8 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAShapeIsWrittenAsChromeWritesIt(t *testing.T) {
@@ -82,7 +82,7 @@ func TestAShapeIsDrawnAsPathData(t *testing.T) {
 	if got != want {
 		t.Errorf("%q, want %q", got, want)
 	}
-	if c.Shape != style.ShapeShape {
+	if c.Shape != computed.ShapeShape {
 		t.Errorf("shape %v", c.Shape)
 	}
 }

@@ -9,8 +9,8 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Translate lays text out as tr says it: each text node's text is one message, and the
@@ -56,28 +56,28 @@ func TranslatedAt(e *dom.Node, s string, tr func(message string) string) string 
 // measures and paint draws; the node keeps its own. inWord carries, from
 // one run to the next, whether the text so far ends inside a word, for
 // capitalize. An edit field shows what was typed.
-func shownText(text string, st *style.Computed, owner *dom.Node, inWord *bool) string {
+func shownText(text string, st *computed.Computed, owner *dom.Node, inWord *bool) string {
 	if owner != nil && (owner.Tag() == dom.Input || owner.Tag() == dom.Textarea) {
 		*inWord = endsInWord(text, *inWord)
 		return text
 	}
 	tt := st.TextTransform
-	if tt.FullWidth && st.WhiteSpace.Collapse() == style.CollapseSpaces {
+	if tt.FullWidth && st.WhiteSpace.Collapse() == computed.CollapseSpaces {
 		// Only the space left after collapsing turns ideographic, so
 		// collapse each run of white space first.
 		text = collapseRuns(text)
 	}
 	switch tt.Case {
-	case style.Uppercase:
+	case computed.Uppercase:
 		text = cases.Upper(language.Und).String(text)
-	case style.Lowercase:
+	case computed.Lowercase:
 		text = cases.Lower(language.Und).String(text)
-	case style.Capitalize:
+	case computed.Capitalize:
 		text = capitalize(text, inWord)
 		return MapCharacters(text, tt)
-	case style.MathAuto:
+	case computed.MathAuto:
 		text = mathItalic(text)
-	case style.NoTransform:
+	case computed.NoTransform:
 	}
 	*inWord = endsInWord(text, *inWord)
 	return MapCharacters(text, tt)
@@ -123,7 +123,7 @@ func endsInWord(text string, inWord bool) bool {
 // Fragment.Start counts in: as tr says it and as st cases it, its white
 // space not yet collapsed. The first letter of a capitalized run that
 // continues a word may differ in case.
-func Shown(text *dom.Node, st *style.Computed, tr func(message string) string) string {
+func Shown(text *dom.Node, st *computed.Computed, tr func(message string) string) string {
 	inWord := false
 	return shownText(Translated(text, tr), st, text.Parent(), &inWord)
 }
