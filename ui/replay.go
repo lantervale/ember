@@ -94,8 +94,11 @@ const (
 // repaintReason is why this frame must be painted, "" when only the clock
 // moved: nothing css or layout saw changed, no transition started or
 // stopped, those running moved only what the last paint drew apart, no
-// input arrived and the canvas is the same size and scale. The last frame
-// is then replayed, its live parts drawn again on top or in their gaps.
+// input arrived but a pointer move, and the canvas is the same size and
+// scale. The last frame is then replayed, its live parts drawn again on
+// top or in their gaps. A pointer move alone repaints nothing: where it
+// changed a hover, a cursor or a scroll, that change marked the Document
+// changed.
 func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool) string {
 	switch {
 	case kept.Now() == kept.Off:
@@ -106,12 +109,33 @@ func (d *Document) repaintReason(c *twod.Canvas, size geom.Vec2, animating bool)
 		return repaintChanged
 	case animating != d.replay.animating, animating && !d.movesApart():
 		return repaintTransition
-	case c.Input() != nil && inputfeed.Of(c.Input()).Changed():
+	case inputArrived(c):
 		return repaintInput
 	case size != d.replay.size || d.fonts.Scale() != d.replay.scale:
 		return repaintSize
 	}
 	return ""
+}
+
+// inputArrived reports whether input the paint may show arrived this
+// frame: anything but a pointer move alone, a drag among them, which
+// moves what it holds (a slider's thumb, a field's selection).
+func inputArrived(c *twod.Canvas) bool {
+	in := c.Input()
+	if in == nil {
+		return false
+	}
+	feed := inputfeed.Of(in)
+	if !feed.Changed() {
+		return false
+	}
+
+	return !feed.OnlyPointerMoved() || dragging(in)
+}
+
+// dragging reports a mouse button held.
+func dragging(in *input.State) bool {
+	return in.Down(input.MouseLeft) || in.Down(input.MouseRight) || in.Down(input.MouseMiddle)
 }
 
 // movesApart reports whether what moved this frame is only what elements
@@ -284,9 +308,13 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
 
 // chunked reports whether d's whole paints build a chunk: d is the
-// window's Document, its viewport scrolls, and frames are kept.
+// window's Document, its viewport scrolls, frames are kept, and the
+// last paint drew no background fixed to the viewport, which a chunk
+// placed by the scroll would move.
 func (d *Document) chunked() bool {
-	return d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport && kept.Now() != kept.Off
+	scrolls := d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport
+
+	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed
 }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
@@ -323,10 +351,11 @@ func (d *Document) placement(c *twod.Canvas) (twod.Placing, bool) {
 
 // cutBuilt cuts the frame paintWhole just painted a screen ahead to the
 // viewport: the recording keeps the whole chunk, the frame shows its
-// viewport. A frame that could not be kept builds no chunk.
+// viewport. A frame that could not be kept builds no chunk, nor does one
+// holding a background fixed to the viewport: placed, it would move.
 func (d *Document) cutBuilt(c *twod.Canvas, m twod.Mark) {
 	c.CutSince(m, d.placing(c, geom.Vec2{}).Clip)
-	if !d.replay.recorded {
+	if !d.replay.recorded || d.replay.frame.Fixed {
 		d.replay.chunk = scrollChunk{}
 	}
 }

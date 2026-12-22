@@ -27,8 +27,8 @@ func topLayered(backdrop func(*style.Computed)) (*dom.Node, *dom.Node) {
 	st := style.Initial()
 	st.Display = style.Block
 	st.Overlay = "auto"
-	backdrop(&st)
-	dom.Data(bd).Style = &st
+	backdrop(st)
+	dom.Data(bd).Style = st
 	dom.Data(d).Backdrop = bd
 
 	return d, bd

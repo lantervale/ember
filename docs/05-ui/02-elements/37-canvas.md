@@ -23,7 +23,7 @@ doc.Invalidate(minimap) // when what it draws changes
 | `doc.PointerOn(n)` | the pointer in its content box, in points; false off it |
 | `ui.OnClick(fn)` | runs on a click on it, with `doc.PointerOn(n)` where it was clicked |
 | `c.Image(r, tex, uv, tint)` | a texture over `r`, a render texture included: what a camera draws `twod.Into` it |
-| not yet | an ancestor's `opacity` below 1 doesn't fade it |
+| an ancestor's `opacity` | below 1, fades it with all the ancestor holds, as one picture |
 
 A minimap: a camera draws the world into a render texture, and the canvas shows it.
 

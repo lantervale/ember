@@ -1,6 +1,6 @@
 # One renderer on WebGPU
 
-Status: **approved by the user (2026-11-01), [decision 0041](../99-decisions/0041-one-renderer-on-webgpu.md): ember's own cgo binding to wgpu-native, WGSL effects.** Phase 1 (the 2D port) is done: all 43 2D scenes match OpenGL within one level (65430070). The user then decided to remove OpenGL entirely ("I do not want to maintain multiple gfx"): phase 2 ports 3D, keeps GL goldens, and deletes OpenGL.
+Status: **built, [decision 0041](../99-decisions/0041-one-renderer-on-webgpu.md): ember's own cgo binding to wgpu-native, WGSL effects.** Phase 1 ported 2D, all 43 2D scenes matching OpenGL within one level (65430070); phase 2 ported 3D, and OpenGL was removed (3868f136). Rendering is WebGPU only.
 
 The user wants ember to be their own engine, for several games, with 3D soon, and on every platform: Windows, macOS, Linux, then the web, Android and iOS. Today the renderer is OpenGL 4.1 core. Apple has deprecated OpenGL, which has no compute shaders on macOS. Windows VMs and machines without a proper driver get it only through emulation layers, and the web and mobile have no OpenGL 4.1 at all. This note proposes moving the renderer onto WebGPU before 3D resumes, so 3D is written once, on the renderer it will ship on.
 

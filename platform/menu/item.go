@@ -1,6 +1,10 @@
 package menu
 
-import "github.com/lantervale/ember/input"
+import (
+	"image"
+
+	"github.com/lantervale/ember/input"
+)
 
 // Item is one entry of a menu: a command, a submenu or a separator.
 type Item struct {
@@ -11,6 +15,7 @@ type Item struct {
 	checked   bool
 	separator bool
 	submenu   *Menu
+	icon      image.Image
 	role      Role
 	version   uint64
 }
@@ -65,6 +70,15 @@ func Disabled() Option {
 func Checked() Option {
 	return func(it *Item) { it.checked = true }
 }
+
+// Icon shows img beside the item's title, where the system's menu shows
+// pictures: a pop-up menu on macOS.
+func Icon(img image.Image) Option {
+	return func(it *Item) { it.icon = img }
+}
+
+// Icon is the picture beside the item's title, nil for none.
+func (it *Item) Icon() image.Image { return it.icon }
 
 // Title is the item's title.
 func (it *Item) Title() string { return it.title }

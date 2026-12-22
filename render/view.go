@@ -81,8 +81,11 @@ func (s *ViewSystem) Update(world.Frame) {
 			s.best[win] = c
 		}
 	}
-	for _, c := range s.best {
+	for win, c := range s.best {
 		c.GetCamera().presenting = true
+		if shown := wm.Resolve(s.world, win); shown != nil {
+			shown.DrewNew()
+		}
 	}
 }
 
