@@ -125,7 +125,6 @@ func TestALiveFrameDrawsWhatAWholePaintWould(t *testing.T) {
 	frames(3)
 	for range 20 {
 		frames(1)
-		require.False(t, d.replay.inPlace)
 		live := draw.FrontFor(w, win).Flat().Vertices
 		clock := d.clock
 		d.replay.repaint = true

@@ -8,13 +8,8 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/media"
 )
-
-// FontUnits are what the units that read a font stand for in one, in
-// points: its x-height (ex), the advance of its zero (ch), the height of
-// its capitals (cap), the advance of its 水 (ic) and the height of its
-// normal line (lh); and its ascent and descent, which place a drop cap.
-type FontUnits struct{ Ex, Ch, Cap, Ic, Line, Ascent, Descent float32 }
 
 // measures are what lengths are measured against besides font sizes:
 // the fonts, the viewport and the root's style.
@@ -22,7 +17,7 @@ type measures struct {
 	// initial is the initial style with the Document's own initial
 	// font-family, nil for CSS's.
 	initial *style.Computed
-	font    func(style.Font) FontUnits
+	font    func(style.Font) media.FontUnits
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
@@ -50,10 +45,10 @@ type measures struct {
 	sizes                     map[*dom.Node][2]float32
 	// scroll is the state of the scroll-state containers
 	// (Transitions.RequeryScroll).
-	scroll map[*dom.Node]ScrollState
+	scroll map[*dom.Node]media.ScrollState
 	// titleBar is the env(titlebar-area-*) values, and titleBarRead
 	// whether one was read since the tree was last styled whole.
-	titleBar     TitleBarArea
+	titleBar     media.TitleBarArea
 	titleBarRead bool
 	// props are the registered custom properties and the custom
 	// functions, and media what if()'s media() queries are answered for.
@@ -80,16 +75,6 @@ func (m *measures) readViewport(n *dom.Node) {
 		m.viewportReaders = map[*dom.Node]bool{}
 	}
 	m.viewportReaders[n] = true
-}
-
-// TitleBarArea is the part of a window's title bar a Document drawn under
-// it has for its own, beside the system's buttons, in its points: Chrome's
-// window controls overlay, read by env(titlebar-area-x), -y, -width and
-// -height. Its zero value is none, where the system keeps its title bar
-// above the page and those are undefined, as in Chrome without the
-// overlay.
-type TitleBarArea struct {
-	X, Y, Width, Height float32
 }
 
 // zeroEnv are the environment variables Chrome defines as 0px on a
@@ -136,9 +121,9 @@ func (m *measures) variable(name string) ([]Component, bool) {
 
 // fontUnits are f's, or what CSS has for a font that says nothing: half
 // an em for ex and ch, an em for cap and ic, and lines 1.2 em apart.
-func (m *measures) fontUnits(f style.Font) FontUnits {
+func (m *measures) fontUnits(f style.Font) media.FontUnits {
 	if m == nil || m.font == nil {
-		return FontUnits{Ex: f.Size / 2, Ch: f.Size / 2, Cap: f.Size, Ic: f.Size, Line: 1.2 * f.Size, Ascent: f.Size,
+		return media.FontUnits{Ex: f.Size / 2, Ch: f.Size / 2, Cap: f.Size, Ic: f.Size, Line: 1.2 * f.Size, Ascent: f.Size,
 			Descent: 0.2 * f.Size}
 	}
 	return m.font(f)

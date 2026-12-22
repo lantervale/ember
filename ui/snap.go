@@ -5,11 +5,11 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
+	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -737,40 +737,40 @@ func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 
 // snappedOf is the axes n is snapped to by its snap container, as
 // scroll-state(snapped) reads them.
-func (d *Document) snappedOf(n *Node) css.SnapAxes {
-	var on css.SnapAxes
+func (d *Document) snappedOf(n *Node) media.SnapAxes {
+	var on media.SnapAxes
 	for c, s := range d.scrollers {
 		if c == n || !d.inDocument(c) {
 			continue
 		}
 		if s.targets[0] == n {
-			on |= css.SnappedX
+			on |= media.SnappedX
 		}
 		if s.targets[1] == n {
-			on |= css.SnappedY
+			on |= media.SnappedY
 		}
 	}
 	return on
 }
 
 // scrolledOf is the sides n last scrolled toward by a relative scroll.
-func (d *Document) scrolledOf(n *Node) css.Sides {
+func (d *Document) scrolledOf(n *Node) media.Sides {
 	s := d.scrollers[n]
 	if s == nil {
 		return 0
 	}
-	var on css.Sides
+	var on media.Sides
 	switch s.scrolled[0] {
 	case 1:
-		on |= css.SideRight
+		on |= media.SideRight
 	case -1:
-		on |= css.SideLeft
+		on |= media.SideLeft
 	}
 	switch s.scrolled[1] {
 	case 1:
-		on |= css.SideBottom
+		on |= media.SideBottom
 	case -1:
-		on |= css.SideTop
+		on |= media.SideTop
 	}
 	return on
 }

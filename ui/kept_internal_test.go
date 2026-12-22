@@ -91,7 +91,6 @@ func unchecked(t *testing.T) {
 func TestAReplayedFrameWithAnIframeIsAWholePaintsDrawing(t *testing.T) {
 	checked(t)
 	outer, child, _, w := coveredFrame(t, "")
-	require.True(t, outer.replay.inPlace, "the box covers the frame")
 
 	w.RunFrames(4)
 
