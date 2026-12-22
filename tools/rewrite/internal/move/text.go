@@ -15,7 +15,12 @@ type text struct {
 	tokens *token.File
 	source []byte
 	edits  []edit
+	// before is how much was put before the source to have it parsed.
+	before int
 }
+
+// offset is where pos is in the source.
+func (s *text) offset(pos token.Pos) int { return max(0, s.tokens.Offset(pos)-s.before) }
 
 // edit replaces the bytes from start to end.
 type edit struct {
@@ -25,8 +30,8 @@ type edit struct {
 
 func (s *text) replace(n ast.Node, text string) {
 	e := edit{
-		start: s.tokens.Offset(n.Pos()),
-		end:   s.tokens.Offset(n.End()),
+		start: s.offset(n.Pos()),
+		end:   s.offset(n.End()),
 		text:  text,
 	}
 	s.edits = append(s.edits, e)
@@ -34,7 +39,7 @@ func (s *text) replace(n ast.Node, text string) {
 
 // lineOf is the offset of the start of pos's line.
 func (s *text) lineOf(pos token.Pos) int {
-	return s.tokens.Offset(s.tokens.LineStart(s.tokens.Line(pos)))
+	return s.offset(s.tokens.LineStart(s.tokens.Line(pos)))
 }
 
 // cutLines removes the lines n is on.
@@ -42,7 +47,7 @@ func (s *text) cutLines(n ast.Node) {
 	last := s.tokens.Line(n.End())
 	end := len(s.source)
 	if last < s.tokens.LineCount() {
-		end = s.tokens.Offset(s.tokens.LineStart(last + 1))
+		end = s.offset(s.tokens.LineStart(last + 1))
 	}
 	s.edits = append(s.edits, edit{start: s.lineOf(n.Pos()), end: end})
 }

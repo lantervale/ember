@@ -1,0 +1,127 @@
+// Cssmap measures what stops each file of ui/css from moving to the package
+// decision 0299 gives it, and writes the tables of
+// docs/design/ui-css-map.md.
+//
+//	go run ./tools/cssmap [-w] [-users light=../light]
+//
+// It is run from ember's folder. Without -w it prints the page.
+package main
+
+import (
+	"flag"
+	"fmt"
+	"io"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/lantervale/ember/tools/cssmap/internal/cut"
+)
+
+const (
+	folder     = "ui/css"
+	importPath = "github.com/lantervale/ember/ui/css"
+	page       = "docs/design/ui-css-map.md"
+)
+
+func main() {
+	if err := run(os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+func run(args []string, out io.Writer) error {
+	flags := flag.NewFlagSet("cssmap", flag.ContinueOnError)
+	write := flags.Bool("w", false, "write the page; without it, print it")
+	others := flags.String("users", "", "other modules that use ui/css, as name=folder, apart by commas")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+
+	study, err := measure()
+	if err != nil {
+		return err
+	}
+	users, err := usersOf(*others)
+	if err != nil {
+		return err
+	}
+
+	text, err := os.ReadFile(filepath.FromSlash(page))
+	if err != nil {
+		return err
+	}
+	filled, err := fill(string(text), tables(study, users))
+	if err != nil {
+		return err
+	}
+
+	if *write {
+		return os.WriteFile(filepath.FromSlash(page), []byte(filled), 0o600) //nolint:gosec // the page is a constant path
+	}
+	_, err = io.WriteString(out, filled)
+
+	return err
+}
+
+func measure() (*cut.Study, error) {
+	pkg, err := cut.Load(filepath.FromSlash(folder), importPath, marks())
+	if err != nil {
+		return nil, err
+	}
+
+	target := plan()
+	homeless := target.Homeless(pkg)
+	gone := target.Gone(pkg)
+	if len(homeless)+len(gone) > 0 {
+		return nil, fmt.Errorf("homes.go gives no home to %v and names %v, which are gone", homeless, gone)
+	}
+
+	return cut.NewStudy(pkg, target), nil
+}
+
+// usersOf are the users in ember and in others, given as name=folder.
+func usersOf(others string) (map[string][]string, error) {
+	users, err := cut.Users(".", "", importPath)
+	if err != nil || others == "" {
+		return users, err
+	}
+
+	for other := range strings.SplitSeq(others, ",") {
+		name, dir, ok := strings.Cut(other, "=")
+		if !ok {
+			return nil, fmt.Errorf("%q is not name=folder", other)
+		}
+		more, wrong := cut.Users(dir, name, importPath)
+		if wrong != nil {
+			return nil, wrong
+		}
+		for exported, by := range more {
+			users[exported] = append(users[exported], by...)
+		}
+	}
+
+	return users, nil
+}
+
+// fill puts each table between the marks of its name in text.
+func fill(text string, tables map[string]string) (string, error) {
+	for _, name := range slices.Sorted(maps.Keys(tables)) {
+		start := "<!-- cssmap: " + name + " -->\n"
+		end := "<!-- end -->"
+		before, rest, ok := strings.Cut(text, start)
+		if !ok {
+			return "", fmt.Errorf("the page has no place for %q", name)
+		}
+		_, after, ok := strings.Cut(rest, end)
+		if !ok {
+			return "", fmt.Errorf("the place for %q does not end", name)
+		}
+		text = before + start + "\n" + tables[name] + "\n" + end + after
+	}
+
+	return text, nil
+}

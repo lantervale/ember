@@ -35,14 +35,17 @@ func (s *text) reimport(specs, kept []spec, added []string, names map[string]str
 		had := slices.DeleteFunc(slices.Clone(specs), elsewhere)
 		keeps := slices.DeleteFunc(slices.Clone(kept), elsewhere)
 		gets := slices.DeleteFunc(slices.Clone(additions), func(a addition) bool { return a.beside.in != decl })
+		alone := !decl.Lparen.IsValid()
 		switch {
 		case len(had) == len(keeps) && len(gets) == 0:
+			s.repath(keeps)
 		case len(keeps)+len(gets) == 0:
 			s.cutLines(decl)
-		case decl.Lparen.IsValid():
-			s.relist(had, keeps, gets)
-		default:
+		case alone:
 			s.redeclare(decl, keeps, gets)
+		default:
+			s.relist(had, keeps, gets)
+			s.repath(keeps)
 		}
 	}
 }
@@ -72,9 +75,25 @@ func (s *text) relist(had, keeps []spec, gets []addition) {
 		s.edits = append(s.edits, edit{start: start, end: start, text: "\t" + a.line + "\n"})
 	}
 	for _, i := range had {
-		if !slices.Contains(keeps, i) {
+		same := func(k spec) bool { return k.ImportSpec == i.ImportSpec }
+		if !slices.ContainsFunc(keeps, same) {
 			s.cutLines(i)
 		}
+	}
+}
+
+// repath writes the imports whose folder moves.
+func (s *text) repath(keeps []spec) {
+	for _, i := range keeps {
+		if i.text == "" {
+			continue
+		}
+		e := edit{
+			start: s.offset(i.ImportSpec.Pos()),
+			end:   s.offset(i.Path.End()),
+			text:  i.text,
+		}
+		s.edits = append(s.edits, e)
 	}
 }
 
@@ -86,7 +105,11 @@ func (s *text) redeclare(decl *ast.GenDecl, keeps []spec, gets []addition) {
 		lines = append(lines, a.line)
 	}
 	for _, i := range keeps {
-		start, end := s.tokens.Offset(i.ImportSpec.Pos()), s.tokens.Offset(i.End())
+		if i.text != "" {
+			lines = append(lines, i.text)
+			continue
+		}
+		start, end := s.offset(i.ImportSpec.Pos()), s.offset(i.End())
 		lines = append(lines, string(s.source[start:end]))
 	}
 	if len(lines) == 1 {

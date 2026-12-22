@@ -94,10 +94,15 @@ func TestWhatWasRewrittenBuilds(t *testing.T) {
 	_, err := move.Run(dir, rules(), true)
 	require.NoError(t, err)
 
-	vet := exec.Command("go", "vet", "./...")
-	vet.Dir = dir
-	out, err := vet.CombinedOutput()
+	vet(t, dir)
+}
 
+// vet builds and vets the module in dir.
+func vet(t *testing.T, dir string) {
+	t.Helper()
+	cmd := exec.Command("go", "vet", "./...")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
 }
 
@@ -203,4 +208,87 @@ func TestCodeThatDoesNotTypeCheckIsRefused(t *testing.T) {
 
 	require.ErrorContains(t, err, "unknown")
 	assert.True(t, strings.Contains(read(t, dir)["main.go"], "ui.Div"), "nothing is half done")
+}
+
+// folders are both kinds of a folder that moves: one that changes name,
+// and one that keeps it.
+func folders() (move.Rule, move.Rule) {
+	computed := move.Rule{
+		Name: "computed",
+		From: "github.com/lantervale/ember/ui/internal/style",
+		To:   "github.com/lantervale/ember/ui/internal/computed",
+	}
+	kit := move.Rule{
+		Name: "kit",
+		From: "github.com/lantervale/ember/ui/kit",
+		To:   "github.com/lantervale/ember/kit",
+	}
+
+	return computed, kit
+}
+
+func TestAFolderMovesWithAllThatImportsIt(t *testing.T) {
+	root := fixtures(t)
+	dir := filepath.Join(root, "paths")
+	computed, _ := folders()
+
+	report, err := move.Run(dir, []move.Rule{computed}, true)
+
+	require.NoError(t, err)
+	want := read(t, filepath.Join(root, "want", "paths"))
+	got := read(t, dir)
+	require.Len(t, got, len(want))
+	for name := range want {
+		assert.Equal(t, want[name], got[name], name)
+	}
+	assert.FileExists(t, filepath.Join(dir, "ui/internal/computed/look.txt"))
+	assert.NoDirExists(t, filepath.Join(dir, "ui/internal/style"))
+	var left []string
+	for _, l := range report.Left {
+		left = append(left, l.String())
+	}
+	assert.Equal(t, []string{
+		"docs/page.md:3:15: ui/internal/style: the folder named by hand",
+		"ui/folder.go:3:14: ui/internal/style: the folder named by hand",
+		"ui/folder.go:4:17: ui/internal/style: the folder named by hand",
+	}, left)
+	vet(t, dir)
+
+	again, err := move.Run(dir, []move.Rule{computed}, true)
+
+	require.NoError(t, err)
+	assert.Empty(t, again.Changed)
+	assert.Equal(t, got, read(t, dir))
+}
+
+func TestAFolderThatKeepsItsNameOnlyChangesImports(t *testing.T) {
+	root := fixtures(t)
+	ember, player := filepath.Join(root, "paths"), filepath.Join(root, "player")
+	_, kit := folders()
+
+	_, early := move.Run(player, []move.Rule{kit}, true)
+	home, err := move.Run(ember, []move.Rule{kit}, true)
+	require.NoError(t, err)
+	away, err := move.Run(player, []move.Rule{kit}, true)
+	require.NoError(t, err)
+
+	require.ErrorContains(t, early, "ember/kit", "the game waits for an ember that has it")
+	assert.Equal(t, []move.Change{{File: "docs/page.md", References: 1}}, home.Changed)
+	assert.FileExists(t, filepath.Join(ember, "kit/kit.go"))
+	assert.Equal(t, []move.Change{{File: "main.go", References: 1}}, away.Changed)
+	assert.Contains(t, read(t, player)["main.go"], "\t\"github.com/lantervale/ember/kit\"\n")
+	vet(t, ember)
+	vet(t, player)
+}
+
+func TestAFolderDoesNotMoveOntoAnother(t *testing.T) {
+	dir := filepath.Join(fixtures(t), "paths")
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "kit"), 0o750))
+	before := read(t, dir)
+	_, kit := folders()
+
+	_, err := move.Run(dir, []move.Rule{kit}, true)
+
+	require.ErrorContains(t, err, "both ui/kit and kit are there")
+	assert.Equal(t, before, read(t, dir))
 }
