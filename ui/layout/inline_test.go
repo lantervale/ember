@@ -2,6 +2,7 @@ package layout //nolint:testpackage // tests the layout tree and its unexported 
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -588,4 +589,75 @@ func TestSubAndSuperShiftByADevicePixelMoreCutToTheLayoutUnit(t *testing.T) {
 	assert.InDelta(t, 405.0/64, scriptShift(16, 3, 1), 1e-6, "16/3 + 1 is 6.333, cut to 405/64")
 	assert.InDelta(t, 746.0/128, scriptShift(16, 3, 2), 1e-6, "32/3 + 1 device pixels, cut to 746/64 of them")
 	assert.InDelta(t, 473.0/128, scriptShift(16, 5, 2), 1e-6, "7.4 device pixels")
+}
+
+func TestTheSpansOnALineAreThoseReachingItInOrder(t *testing.T) {
+	inner := el(dom.Span, nil, text("HH HH"))
+	outer := el(dom.Span, nil, text("H "), inner, text(" HHHH"))
+	root := el(dom.P, block, text("HHHHH "), outer, text(" "), el(dom.Span, nil, text("HHH HHHH")), text(" HH"))
+	kept := Retained{}
+	Layout(root, geom.V2(80, 600), ahemFonts{}, Retain(&kept))
+	c := kept.nodes[root].inline
+	require.NotNil(t, c)
+	ls := c.lines(80)
+	require.Greater(t, len(ls), 2, "the text wraps over several lines at 80 px")
+
+	c.parts.reset(len(c.spans))
+	for _, l := range ls {
+		var want []int
+		for k, sp := range c.spans {
+			if sp.open <= l.to-1 && sp.close >= l.from {
+				want = append(want, k)
+			}
+		}
+		got := slices.Clone(c.spansOn(l.from, l.to-1))
+		assert.Equal(t, want, got, "line %d..%d", l.from, l.to)
+	}
+}
+
+func TestACutOpensAndClosesTheSpansAsAWalkOfEveryOneDoes(t *testing.T) {
+	empty := el(dom.Span, nil)
+	inner := el(dom.Span, nil, text("HH"))
+	outer := el(dom.Span, nil, inner, text(" H"))
+	twin := el(dom.Span, nil, el(dom.Span, nil, text("HHH")))
+	root := el(dom.P, block, text("H "), outer, empty, text(" "), twin, el(dom.Span, nil), text(" H"), el(dom.Span, nil))
+	kept := Retained{}
+	Layout(root, geom.V2(500, 600), ahemFonts{}, Retain(&kept))
+	c := kept.nodes[root].inline
+	require.NotNil(t, c)
+	require.Len(t, c.spans, 7)
+
+	type edgePiece struct {
+		run, span int
+		start     bool
+	}
+	var got []edgePiece
+	for _, p := range c.pieces {
+		if p.kind == edge {
+			got = append(got, edgePiece{p.run, p.span, p.start})
+		}
+	}
+	var want []edgePiece
+	open := func(i int) {
+		run := min(i, len(c.runs)-1)
+		for k := len(c.spans) - 1; k >= 0; k-- {
+			if s := c.spans[k]; s.first == i {
+				want = append(want, edgePiece{run, k, true})
+				if s.end == i {
+					want = append(want, edgePiece{run, k, false})
+				}
+			}
+		}
+	}
+	for i := range c.runs {
+		open(i)
+		for k, s := range c.spans {
+			if s.end == i+1 && s.first <= i {
+				want = append(want, edgePiece{i, k, false})
+			}
+		}
+	}
+	open(len(c.runs))
+	assert.Equal(t, want, got, "the edges stand as a walk of every span at each run puts them")
+	assert.Len(t, got, 14, "two edges a span")
 }

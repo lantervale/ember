@@ -74,6 +74,10 @@ type inlineContent struct {
 	flow              *blockContext
 	flowTop, flowLeft float32
 	flowed            bool
+	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
+	// and nextEnd the next of each as its runs advance (orderSpans).
+	byFirst, byEnd     []int
+	nextFirst, nextEnd int
 	// clearedAfter is how far below the last of those lines a br ending them clears the
 	// floats, which the owner's content holds, as Chrome's.
 	clearedAfter float32
@@ -665,6 +669,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 	case c.marker != nil:
 		c.pieces = append(c.pieces, piece{kind: marker, width: markerWidth(fonts, c.owner.st)})
 	}
+	c.orderSpans()
 	for i, r := range c.runs {
 		c.openSpans(i)
 		c.anchorsAt(i)
@@ -1603,11 +1608,28 @@ func (c *inlineContent) breaksAllBefore(text string) bool {
 	return breaksAll(c.pieces[k].text, g, st.Strictness)
 }
 
+// orderSpans lists the spans as cut opens and closes them run by run: byFirst by the run
+// they begin at, outer spans first there (c.spans lists inner spans first), and byEnd by
+// the run after their last, inner spans first there. openSpans and closeSpans take them
+// in turn as the runs advance, so a cut costs the spans, not the spans by the runs.
+func (c *inlineContent) orderSpans() {
+	c.byFirst = slices.Grow(c.byFirst[:0], len(c.spans))[:len(c.spans)]
+	c.byEnd = slices.Grow(c.byEnd[:0], len(c.spans))[:len(c.spans)]
+	for k := range c.spans {
+		c.byFirst[k], c.byEnd[k] = len(c.spans)-1-k, k
+	}
+	slices.SortStableFunc(c.byFirst, func(a, b int) int { return cmp.Compare(c.spans[a].first, c.spans[b].first) })
+	slices.SortStableFunc(c.byEnd, func(a, b int) int { return cmp.Compare(c.spans[a].end, c.spans[b].end) })
+	c.nextFirst, c.nextEnd = 0, 0
+}
+
 // openSpans adds the start edges of the spans whose runs begin at run i, outer spans first
 // (c.spans lists inner spans first), and both edges of the empty ones there.
 func (c *inlineContent) openSpans(i int) {
 	run := min(i, len(c.runs)-1)
-	for k := len(c.spans) - 1; k >= 0; k-- {
+	for c.nextFirst < len(c.byFirst) && c.spans[c.byFirst[c.nextFirst]].first <= i {
+		k := c.byFirst[c.nextFirst]
+		c.nextFirst++
 		s := c.spans[k]
 		if s.first != i {
 			continue
@@ -1621,13 +1643,18 @@ func (c *inlineContent) openSpans(i int) {
 	}
 }
 
-// closeSpans adds the end edges of the spans whose last run is i, inner spans first.
+// closeSpans adds the end edges of the spans whose last run is i, inner spans first; the
+// empty spans are closed where they open.
 func (c *inlineContent) closeSpans(i int) {
-	for k, s := range c.spans {
-		if s.end == i+1 && s.first <= i {
-			s.close = len(c.pieces)
-			c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
+	for c.nextEnd < len(c.byEnd) && c.spans[c.byEnd[c.nextEnd]].end <= i+1 {
+		k := c.byEnd[c.nextEnd]
+		c.nextEnd++
+		s := c.spans[k]
+		if s.end != i+1 || s.first > i {
+			continue
 		}
+		s.close = len(c.pieces)
+		c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
 	}
 }
 
@@ -2891,8 +2918,15 @@ func (c *inlineContent) lines(width float32) []line {
 	case width < unbounded && c.broken != nil && c.flowed && c.brokenAt-width < 0.01 && width-c.brokenAt < 0.01:
 		// lines broken round floats stand for their width, however it was reached
 		return c.broken
+	case c.refits(width):
+		c.refit(width)
+		return c.broken
 	}
 	b := breaker{c: c}
+	if width < unbounded {
+		// the lines broken last, which these replace, leave their room
+		b.out = c.broken[:0]
+	}
 	out := c.reshaped(c.styled(width, b.breakAll(width)))
 	if width >= unbounded {
 		c.unbroken = out
@@ -2900,6 +2934,38 @@ func (c *inlineContent) lines(width float32) []line {
 		c.broken, c.brokenAt = out, width
 	}
 	return out
+}
+
+// refits reports lines broken at brokenAt that break the same at width: none of them
+// wrapped, every one fits the room width leaves it, and nothing of their break but that
+// room read the width (no first-line styles, no balancing, no percentage indent, no
+// bracket trimmed to fit, no floats gone round).
+func (c *inlineContent) refits(width float32) bool {
+	st := c.owner.st
+	if c.broken == nil || c.flowed || c.brokenAt >= unbounded || width >= unbounded || c.hasFirst() ||
+		c.owner.control != noControl || st.WrapStyle == style.WrapBalance || st.WrapStyle == style.WrapPretty ||
+		hasPercent(st.TextIndent) {
+		return false
+	}
+	delta := width - c.brokenAt
+	last := len(c.broken) - 1
+	for i, l := range c.broken {
+		wrapped := !l.forced && i < last
+		if wrapped || l.closed || l.width > l.avail+delta+layoutEpsilon {
+			return false
+		}
+	}
+
+	return true
+}
+
+// refit moves the kept lines' room to width, their break the same (refits).
+func (c *inlineContent) refit(width float32) {
+	delta := width - c.brokenAt
+	for i := range c.broken {
+		c.broken[i].avail += delta
+	}
+	c.brokenAt = width
 }
 
 // edgesIn are the margin, border and padding of sp in style st, resolved against basis,
@@ -3850,8 +3916,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32) []geom.Rect {
 	f := n.final
 	ellipsis := n.st.Ellipsis && n.st.Overflow.Width != style.Visible
-	runRects := make([]geom.Rect, len(c.runs))
-	seen := make([]bool, len(c.runs))
+	runRects, seen := c.parts.runs(len(c.runs))
 	c.parts.reset(len(c.spans))
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
@@ -4105,6 +4170,56 @@ type spanParts struct {
 	at     []float32
 	// opens is the spans by the run they open at (opening).
 	opens []int
+	// runRects and runSeen are the rectangle each run's fragments took on the lines, and
+	// whether it took one yet (runs).
+	runRects []geom.Rect
+	runSeen  []bool
+	// byOpen are the spans in the order their start edges stand in the pieces, sorted at
+	// the first line of a write; active those with a piece on the line being written, and
+	// cursor the next of byOpen to come in as the lines advance (spansOn).
+	byOpen []int
+	sorted bool
+	active []int
+	cursor int
+}
+
+// spansOn are the spans with a piece on the line of pieces [lo, hi], in c.spans' order,
+// for the lines of a write given in order: the spans opened up to hi come in, those
+// closed before lo go out, so each line costs the spans on it, not all of them.
+func (c *inlineContent) spansOn(lo, hi int) []int {
+	p := &c.parts
+	if !p.sorted {
+		p.byOpen = slices.Grow(p.byOpen[:0], len(c.spans))[:len(c.spans)]
+		for k := range p.byOpen {
+			p.byOpen[k] = k
+		}
+		slices.SortStableFunc(p.byOpen, func(a, b int) int { return cmp.Compare(c.spans[a].open, c.spans[b].open) })
+		p.sorted = true
+	}
+	for p.cursor < len(p.byOpen) && c.spans[p.byOpen[p.cursor]].open <= hi {
+		p.active = append(p.active, p.byOpen[p.cursor])
+		p.cursor++
+	}
+	kept := p.active[:0]
+	for _, k := range p.active {
+		if c.spans[k].close >= lo {
+			kept = append(kept, k)
+		}
+	}
+	p.active = kept
+	slices.Sort(p.active)
+
+	return p.active
+}
+
+// runs is runRects and runSeen cleared for n runs, in their room.
+func (p *spanParts) runs(n int) ([]geom.Rect, []bool) {
+	p.runRects = slices.Grow(p.runRects[:0], n)[:n]
+	p.runSeen = slices.Grow(p.runSeen[:0], n)[:n]
+	clear(p.runRects)
+	clear(p.runSeen)
+
+	return p.runRects, p.runSeen
 }
 
 // reset empties the parts for n spans, keeping their room.
@@ -4119,6 +4234,7 @@ func (p *spanParts) reset(n int) {
 	for k := range p.lines {
 		p.lines[k] = p.lines[k][:0]
 	}
+	p.sorted, p.active, p.cursor = false, p.active[:0], 0
 }
 
 // newLine forgets the rectangles, for parts gathered line by line, keeping the parts.
@@ -4161,7 +4277,8 @@ func (t *tree) spanRects(c *inlineContent, l line, pieces []piece, order []int, 
 		at[i] = walk.step(p, perGap)
 	}
 	at[len(pieces)] = walk.end()
-	for k, sp := range c.spans {
+	for _, k := range c.spansOn(l.from, l.from+len(pieces)-1) {
+		sp := c.spans[k]
 		lo, hi := max(sp.open, l.from), min(sp.close, l.from+len(pieces)-1)
 		if lo > hi {
 			continue
