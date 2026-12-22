@@ -5,14 +5,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestACalcSizeOfAPercentageBasisInAnAutoHeightIsItsContents(t *testing.T) {
-	percent := el(dom.Div, func(st *style.Computed) {
+	percent := el(dom.Div, func(st *computed.Computed) {
 		block(st)
-		st.Size.Height = style.Length{Kind: style.Fixed, Sized: true, Percent: 31, IsPercent: true}
+		st.Size.Height = computed.Length{Kind: computed.Fixed, Sized: true, Percent: 31, IsPercent: true}
 	}, text("HH"))
 	tr := lay(el(dom.Div, block, percent), 200)
 

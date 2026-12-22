@@ -3,8 +3,8 @@ package css
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestTheSnapPropertiesComputeTheirShorthandsAndLogicalSides(t *testing.T) {
@@ -18,24 +18,24 @@ func TestTheSnapPropertiesComputeTheirShorthandsAndLogicalSides(t *testing.T) {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
 	Compute(page(box, area, rtl, plain), []*Sheet{s})
-	want := style.Snap{Type: style.SnapX | style.SnapY, Mandatory: true,
-		Padding: style.Sides[style.Length]{Top: style.Px(10), Right: style.Percent(5), Left: style.Px(3)},
-		Smooth:  true, OverscrollX: style.OverscrollContain, OverscrollY: style.OverscrollNone}
+	want := computed.Snap{Type: computed.SnapX | computed.SnapY, Mandatory: true,
+		Padding: computed.Sides[computed.Length]{Top: computed.Px(10), Right: computed.Percent(5), Left: computed.Px(3)},
+		Smooth:  true, OverscrollX: computed.OverscrollContain, OverscrollY: computed.OverscrollNone}
 	want.Padding.Right.IsPercent = true
 	if got := styleOf(box).Snap; got != want {
 		t.Errorf("the container: %+v, want %+v", got, want)
 	}
-	want = style.Snap{Type: style.SnapX, AlignY: style.SnapEnd, AlignX: style.SnapCenter, Always: true,
-		Margin:      style.Sides[style.Length]{Top: style.Px(4), Right: style.Px(4), Bottom: style.Px(4), Left: style.Px(7)},
-		OverscrollY: style.OverscrollContain}
+	want = computed.Snap{Type: computed.SnapX, AlignY: computed.SnapEnd, AlignX: computed.SnapCenter, Always: true,
+		Margin:      computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(4), Bottom: computed.Px(4), Left: computed.Px(7)},
+		OverscrollY: computed.OverscrollContain}
 	if got := styleOf(area).Snap; got != want {
 		t.Errorf("an area: %+v, want %+v", got, want)
 	}
-	if got := styleOf(rtl).Snap; got.AlignX != style.SnapStart || got.AlignY != style.SnapStart ||
-		got.Margin.Right != style.Px(7) || got.Margin.Left != style.Px(4) {
+	if got := styleOf(rtl).Snap; got.AlignX != computed.SnapStart || got.AlignY != computed.SnapStart ||
+		got.Margin.Right != computed.Px(7) || got.Margin.Left != computed.Px(4) {
 		t.Errorf("an rtl area takes its inline start on the right: %+v", got)
 	}
-	if got := styleOf(plain).Snap; got != (style.Snap{}) {
+	if got := styleOf(plain).Snap; got != (computed.Snap{}) {
 		t.Errorf("no rule: %+v", got)
 	}
 	for _, bad := range []string{"scroll-snap-type: mandatory", "scroll-snap-type: x y", "scroll-snap-align: left",

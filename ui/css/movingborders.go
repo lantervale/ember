@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // A border's widths are px held as numbers, and its corners' radii pairs
 // of lengths: they are written from their style while they move.
@@ -18,17 +18,17 @@ var (
 
 // borderWidthText writes the computed width of the side i, top first,
 // which a border-style of none leaves as it is.
-func borderWidthText(i int) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func borderWidthText(i int) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		width := *sideOf(&s.BorderWidth, i)
-		return lengthValue(style.Px(width))
+		return lengthValue(computed.Px(width))
 	}
 }
 
 // radiusText writes the radius of the corner corner reads: one length
 // when the corner is round, its width then its height when it is not.
-func radiusText(corner func(s *style.Computed) style.Size[style.Length]) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func radiusText(corner func(s *computed.Computed) computed.Size[computed.Length]) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		r := corner(s)
 		width := lengthValue(r.Width)
 		height := lengthValue(r.Height)
@@ -39,10 +39,10 @@ func radiusText(corner func(s *style.Computed) style.Size[style.Length]) func(s 
 	}
 }
 
-func topLeftOf(s *style.Computed) style.Size[style.Length] { return s.Radius.TopLeft }
+func topLeftOf(s *computed.Computed) computed.Size[computed.Length] { return s.Radius.TopLeft }
 
-func topRightOf(s *style.Computed) style.Size[style.Length] { return s.Radius.TopRight }
+func topRightOf(s *computed.Computed) computed.Size[computed.Length] { return s.Radius.TopRight }
 
-func bottomRightOf(s *style.Computed) style.Size[style.Length] { return s.Radius.BottomRight }
+func bottomRightOf(s *computed.Computed) computed.Size[computed.Length] { return s.Radius.BottomRight }
 
-func bottomLeftOf(s *style.Computed) style.Size[style.Length] { return s.Radius.BottomLeft }
+func bottomLeftOf(s *computed.Computed) computed.Size[computed.Length] { return s.Radius.BottomLeft }

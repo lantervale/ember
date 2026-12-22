@@ -4,12 +4,12 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // alignment is an align-* or justify-* value with its overflow safety.
 type alignment struct {
-	keyword style.Align
+	keyword computed.Align
 	safe    bool
 	unsafe  bool
 }
@@ -19,12 +19,12 @@ type alignment struct {
 // self-end are the container's start or end where item's own start or end stands, left
 // and right its start or end where the line's left or right does. A container of nil is
 // the initial containing block.
-func sided(k style.Align, item, container *node, a axis) style.Align {
-	pos, rest := k.Position(), k&(style.AlignSafe|style.AlignUnsafe)
-	if pos != style.AlignStart && pos != style.AlignEnd {
+func sided(k computed.Align, item, container *node, a axis) computed.Align {
+	pos, rest := k.Position(), k&(computed.AlignSafe|computed.AlignUnsafe)
+	if pos != computed.AlignStart && pos != computed.AlignEnd {
 		return k.Position() | rest
 	}
-	outer := gridFrame{mode: style.HorizontalTB}
+	outer := gridFrame{mode: computed.HorizontalTB}
 	if container != nil {
 		outer = frameOfGrid(container)
 	}
@@ -36,17 +36,17 @@ func sided(k style.Align, item, container *node, a axis) style.Align {
 		_, flip = frameOfGrid(item).from(outer, a)
 	}
 	if flip {
-		pos = style.AlignStart + style.AlignEnd - pos
+		pos = computed.AlignStart + computed.AlignEnd - pos
 	}
 	return pos | rest
 }
 
 // align is k's position and its overflow position.
-func align(k style.Align) alignment {
+func align(k computed.Align) alignment {
 	return alignment{keyword: k.Position(), safe: k.Safe(), unsafe: k.Unsafe()}
 }
 
-func childFirstBaseline(first, height float32, overflowY style.Overflow) float32 {
+func childFirstBaseline(first, height float32, overflowY computed.Overflow) float32 {
 	if scrollContainer(overflowY) {
 		return fmax(fmin(or(first, height), height), 0)
 	}
@@ -55,7 +55,7 @@ func childFirstBaseline(first, height float32, overflowY style.Overflow) float32
 
 // childLastAlignedBaseline is the last baseline a child laid out as out aligns by, its
 // first where it reports no last: a scroll container's held within its box, as Chrome's.
-func childLastAlignedBaseline(out output, height float32, overflowY style.Overflow) float32 {
+func childLastAlignedBaseline(out output, height float32, overflowY computed.Overflow) float32 {
 	last := out.lastBaseline
 	if !some(last) {
 		last = out.firstBaseline
@@ -83,7 +83,7 @@ func b2i(b bool) int {
 
 // childLastBaseline is the baseline of the last line in a child laid out as out, its first
 // where it reports no last; a scroll container's is its bottom, as Chrome's.
-func childLastBaseline(out output, height float32, overflowY style.Overflow) float32 {
+func childLastBaseline(out output, height float32, overflowY computed.Overflow) float32 {
 	switch {
 	case scrollContainer(overflowY):
 		return height
@@ -93,83 +93,83 @@ func childLastBaseline(out output, height float32, overflowY style.Overflow) flo
 	return out.firstBaseline
 }
 
-func resolveSelfAlignmentSafety(a alignment, overflows bool) style.Align {
+func resolveSelfAlignmentSafety(a alignment, overflows bool) computed.Align {
 	if a.safe && overflows {
-		return style.AlignStart
+		return computed.AlignStart
 	}
 	return a.keyword
 }
 
 // applyAlignmentFallback is the content-distribution fallback of CSS Box Alignment.
-func applyAlignmentFallback(free float32, items int, a alignment) style.Align {
+func applyAlignmentFallback(free float32, items int, a alignment) computed.Align {
 	k := a.keyword
-	if k == style.AlignNormal {
-		k = style.AlignStretch
+	if k == computed.AlignNormal {
+		k = computed.AlignStretch
 	}
 	safe := a.safe
 	if items <= 1 || free <= 0 {
 		switch k {
-		case style.AlignStretch:
-			k = style.AlignFlexStart
-		case style.AlignSpaceBetween:
-			k, safe = style.AlignFlexStart, true
-		case style.AlignSpaceAround, style.AlignSpaceEvenly:
-			k, safe = style.AlignCenter, true
-		case style.AlignNormal, style.AlignAuto, style.AlignStart, style.AlignEnd, style.AlignFlexStart, style.AlignFlexEnd,
-			style.AlignCenter, style.AlignAnchorCenter, style.AlignBaseline, style.AlignLastBaseline: // no fallback needed
+		case computed.AlignStretch:
+			k = computed.AlignFlexStart
+		case computed.AlignSpaceBetween:
+			k, safe = computed.AlignFlexStart, true
+		case computed.AlignSpaceAround, computed.AlignSpaceEvenly:
+			k, safe = computed.AlignCenter, true
+		case computed.AlignNormal, computed.AlignAuto, computed.AlignStart, computed.AlignEnd, computed.AlignFlexStart, computed.AlignFlexEnd,
+			computed.AlignCenter, computed.AlignAnchorCenter, computed.AlignBaseline, computed.AlignLastBaseline: // no fallback needed
 		}
 	}
 	if free <= 0 && safe {
-		k = style.AlignStart
+		k = computed.AlignStart
 	}
 	return k
 }
 
-func computeAlignmentOffset(free float32, items int, gap float32, k style.Align, reversed, first bool) float32 {
+func computeAlignmentOffset(free float32, items int, gap float32, k computed.Align, reversed, first bool) float32 {
 	if first {
 		switch k {
-		case style.AlignStart:
+		case computed.AlignStart:
 			return 0
-		case style.AlignFlexStart:
+		case computed.AlignFlexStart:
 			if reversed {
 				return free
 			}
 			return 0
-		case style.AlignEnd:
+		case computed.AlignEnd:
 			return free
-		case style.AlignFlexEnd:
+		case computed.AlignFlexEnd:
 			if reversed {
 				return 0
 			}
 			return free
-		case style.AlignCenter, style.AlignAnchorCenter:
+		case computed.AlignCenter, computed.AlignAnchorCenter:
 			return free / 2
-		case style.AlignSpaceAround:
+		case computed.AlignSpaceAround:
 			if free >= 0 {
 				return free / float32(items) / 2
 			}
 			return free / 2
-		case style.AlignSpaceEvenly:
+		case computed.AlignSpaceEvenly:
 			if free >= 0 {
 				return free / float32(items+1)
 			}
 			return free / 2
-		case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignBaseline, style.AlignLastBaseline,
-			style.AlignSpaceBetween:
+		case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignBaseline, computed.AlignLastBaseline,
+			computed.AlignSpaceBetween:
 		}
 		return 0
 	}
 	free = fmax(free, 0)
 	switch k {
-	case style.AlignSpaceBetween:
+	case computed.AlignSpaceBetween:
 		return gap + free/float32(items-1)
-	case style.AlignSpaceAround:
+	case computed.AlignSpaceAround:
 		return gap + free/float32(items)
-	case style.AlignSpaceEvenly:
+	case computed.AlignSpaceEvenly:
 		return gap + free/float32(items+1)
-	case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignStart, style.AlignEnd, style.AlignFlexStart,
-		style.AlignFlexEnd, style.AlignCenter, style.AlignAnchorCenter, style.AlignBaseline,
-		style.AlignLastBaseline: // only the gap
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignStart, computed.AlignEnd, computed.AlignFlexStart,
+		computed.AlignFlexEnd, computed.AlignCenter, computed.AlignAnchorCenter, computed.AlignBaseline,
+		computed.AlignLastBaseline: // only the gap
 	}
 	return gap
 }
@@ -189,8 +189,8 @@ type overflowContainer struct {
 // paddedOverflow reports a box whose scrollable overflow takes its end
 // padding past its in-flow content: a scroller, or one of layout
 // containment, as Chrome counts it.
-func paddedOverflow(st *style.Computed) bool {
-	return isScrollContainer(st) || st.Contain&style.ContainLayout != 0
+func paddedOverflow(st *computed.Computed) bool {
+	return isScrollContainer(st) || st.Contain&computed.ContainLayout != 0
 }
 
 // overflowContribution is what a child n of border box s at loc adds to
@@ -199,14 +199,14 @@ func paddedOverflow(st *style.Computed) bool {
 // width or no height adds nothing outside a scroller; in one it adds
 // its reach unless it has neither, as Chrome counts them.
 func overflowContribution(loc point, s size, childOverflow rect, border rect,
-	overflow style.Size[style.Overflow], n *node, c overflowContainer, margin rect) rect {
+	overflow computed.Size[computed.Overflow], n *node, c overflowContainer, margin rect) rect {
 	childOverflow = rect{
 		l: childOverflow.l + border.l, r: childOverflow.r + border.l,
 		t: childOverflow.t + border.t, b: childOverflow.b + border.t,
 	}
 	scroll := scrollContainer(overflow.Width) || scrollContainer(overflow.Height)
-	propX := !scroll && overflow.Width == style.Visible
-	propY := !scroll && overflow.Height == style.Visible
+	propX := !scroll && overflow.Width == computed.Visible
+	propY := !scroll && overflow.Height == computed.Visible
 	endW, endH := s.w, s.h
 	if propX {
 		endW = fmax(s.w, childOverflow.r)
@@ -329,7 +329,7 @@ func (c overflowContainer) reaches(r rect) bool {
 
 // transformedBounds is the rect round r, in the space of a border box of
 // size s in the frame of mode, once st's transforms turn it on the page.
-func transformedBounds(st *style.Computed, mode style.WritingMode, r rect, s size) rect {
+func transformedBounds(st *computed.Computed, mode computed.WritingMode, r rect, s size) rect {
 	page := s
 	if mode.Vertical() {
 		page = s.across()
@@ -346,7 +346,7 @@ func transformedBounds(st *style.Computed, mode style.WritingMode, r rect, s siz
 
 // standsIn is the frame n is laid out and placed in: its parent's
 // content's, or that of the containing block that placed it.
-func standsIn(n *node) style.WritingMode {
+func standsIn(n *node) computed.WritingMode {
 	if n.placer != nil {
 		return frameOf(n.placer)
 	}
@@ -381,16 +381,16 @@ const (
 
 // resolveSizingKeyword is what a min-content, max-content or fit-content size means: a
 // space to measure in. A calc-size() is its basis keyword's, worked out afterwards.
-func resolveSizingKeyword(l style.Length, stretch, basis float32) (keywordKind, space) {
+func resolveSizingKeyword(l computed.Length, stretch, basis float32) (keywordKind, space) {
 	if l.Sized {
-		l = style.Length{Kind: l.Kind}
+		l = computed.Length{Kind: l.Kind}
 	}
 	switch l.Kind {
-	case style.MinContent:
+	case computed.MinContent:
 		return keywordMeasure, minContentSpace
-	case style.MaxContent:
+	case computed.MaxContent:
 		return keywordMeasure, maxContentSpace
-	case style.FitContent:
+	case computed.FitContent:
 		if l.Px == 0 && !hasPercent(l) {
 			if some(stretch) {
 				return keywordMeasure, def(stretch)
@@ -403,18 +403,18 @@ func resolveSizingKeyword(l style.Length, stretch, basis float32) (keywordKind, 
 		if some(basis) {
 			return keywordMeasure, def(l.At(basis))
 		}
-	case style.Stretch:
+	case computed.Stretch:
 		if some(stretch) {
 			return keywordExact, def(stretch)
 		}
-	case style.Auto, style.Fixed, style.Fr, style.None:
+	case computed.Auto, computed.Fixed, computed.Fr, computed.None:
 	}
 	return keywordNone, space{}
 }
 
 // resolveAbsoluteSizingKeywords sizes an absolutely positioned box whose width or height
 // is a sizing keyword.
-func (t *tree) resolveAbsoluteSizingKeywords(n *node, known *size, sizeStyle style.Size[style.Length],
+func (t *tree) resolveAbsoluteSizingKeywords(n *node, known *size, sizeStyle computed.Size[computed.Length],
 	area size, inset, margin rect, minSize, maxSize size, mode sizingMode) {
 	stretch := size{
 		w: fmax(area.w-or(inset.l, 0)-or(inset.r, 0)-or(margin.l, 0)-or(margin.r, 0), 0),

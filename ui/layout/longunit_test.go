@@ -4,14 +4,14 @@ import (
 	"math/rand/v2"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
 // emergencies is a word of the given widths that an emergency may break
 // between any two.
 func emergencies(widths []float32) *inlineContent {
-	st := style.Initial()
+	st := computed.Initial()
 	c := &inlineContent{
 		unit:  64,
 		owner: &node{st: st},

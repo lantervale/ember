@@ -17,7 +17,7 @@ import (
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // inlineContent is a block container's inline formatting context: its text, the inline
@@ -37,9 +37,9 @@ type inlineContent struct {
 	fonts box.Fonts
 	// ties remembers, by style, whether the fonts shape a space with its words: every
 	// word and space of such a style is measured amid its neighbours (amid).
-	ties map[*style.Computed]bool
+	ties map[*computed.Computed]bool
 	// metrics caches each style's font metrics for this layout.
-	metrics map[*style.Computed]box.Metrics
+	metrics map[*computed.Computed]box.Metrics
 	// marker is a summary's disclosure triangle, or the ::marker of a list item whose
 	// marker stands inside it, which mark draws; nil elsewhere.
 	marker *box.Box
@@ -103,7 +103,7 @@ type inlineContent struct {
 	// elsewhere; firstPieces are the pieces as measured in the first line's styles, and
 	// firstOn is set while they, and each run's and span's first-line style, stand in
 	// for their own (useFirst). firstInWord is inWord for the first line's text.
-	line        *style.Computed
+	line        *computed.Computed
 	firstPieces []piece
 	firstOn     bool
 	firstInWord bool
@@ -157,7 +157,7 @@ func (c *inlineContent) oofOf(k *node) *inlineOOF {
 type textRun struct {
 	box    *box.Box
 	parent *box.Box
-	st     *style.Computed
+	st     *computed.Computed
 	text   string
 	atomic *atomicInline
 	// span is the innermost span holding the run, -1 for none.
@@ -169,7 +169,7 @@ type textRun struct {
 	// letter, which a ::first-letter box holds.
 	skip int32
 	// lineSt and lineText are the run's style and text on its block's first line.
-	lineSt   *style.Computed
+	lineSt   *computed.Computed
 	lineText string
 }
 
@@ -188,7 +188,7 @@ type inlineSpan struct {
 	box    *box.Box
 	parent *box.Box
 	runs   []int
-	st     *style.Computed
+	st     *computed.Computed
 	// first and end are the runs [first, end) inside it; open and close its edge pieces.
 	first, end  int
 	open, close int
@@ -209,7 +209,7 @@ type inlineSpan struct {
 	noStart, noEnd bool
 	// lineSt is the span's style on its block's first line, and lineMargin, lineBorder and
 	// linePadding its edges there.
-	lineSt                              *style.Computed
+	lineSt                              *computed.Computed
 	lineMargin, lineBorder, linePadding rect
 }
 
@@ -329,7 +329,7 @@ var blanks = strings.NewReplacer("\t", " ", "\r", " ", "\f", " ") //nolint:goche
 
 // collapsedBlanks is text with the whitespace ws collapses turned into spaces: newlines too,
 // unless ws is pre-line.
-func collapsedBlanks(text string, ws style.WhiteSpace) string {
+func collapsedBlanks(text string, ws computed.WhiteSpace) string {
 	if !collapses(ws) {
 		return text
 	}
@@ -340,12 +340,12 @@ func collapsedBlanks(text string, ws style.WhiteSpace) string {
 	return text
 }
 
-func collapses(ws style.WhiteSpace) bool { return !ws.KeepsSpaces() }
+func collapses(ws computed.WhiteSpace) bool { return !ws.KeepsSpaces() }
 
-func wraps(ws style.WhiteSpace) bool { return ws.Wraps() }
+func wraps(ws computed.WhiteSpace) bool { return ws.Wraps() }
 
-func isAtomicDisplay(d style.Display) bool {
-	return d == style.InlineBlock || d == style.InlineFlex || d == style.InlineGrid
+func isAtomicDisplay(d computed.Display) bool {
+	return d == computed.InlineBlock || d == computed.InlineFlex || d == computed.InlineGrid
 }
 
 // inlineOf gathers the inline content of items for owner, nil when it is only collapsible
@@ -409,9 +409,9 @@ func (c *inlineContent) framed() bool {
 
 // edgeRoom reports a margin, a padding or a border that is not 0 on the start of an
 // inline of style st, or its end: its right first in right-to-left.
-func edgeRoom(st *style.Computed, start bool) bool {
+func edgeRoom(st *computed.Computed, start bool) bool {
 	margin, padding, border := st.Margin.Left, st.Padding.Left, st.Border.Left
-	if start == (st.Dir == style.RTL) {
+	if start == (st.Dir == computed.RTL) {
 		margin, padding, border = st.Margin.Right, st.Padding.Right, st.Border.Right
 	}
 	return border != 0 || margin.Px != 0 || margin.Percent != 0 || padding.Px != 0 || padding.Percent != 0
@@ -441,14 +441,14 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			continue
 		}
 		st := styleOf(it.element)
-		if st.Display == style.DisplayNone {
+		if st.Display == computed.DisplayNone {
 			continue
 		}
-		if it.cut == nil && partOf(it.element) != style.NoTablePart {
+		if it.cut == nil && partOf(it.element) != computed.NoTablePart {
 			at = t.gatherTable(c, parent, items, at) - 1
 			continue
 		}
-		if st.Float != style.FloatNone {
+		if st.Float != computed.FloatNone {
 			// A float inside an inline element: its block container takes it from the
 			// owner's kids and places it before this content, among the lines when
 			// content stands before it.
@@ -478,14 +478,14 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		}
 		// an inline element of another writing mode than its line is laid out as an inline-block
 		if isAtomicDisplay(st.Display) ||
-			st.Display == style.Inline && (pictured(it.element) || st.Mode != frameOf(c.owner)) {
+			st.Display == computed.Inline && (pictured(it.element) || st.Mode != frameOf(c.owner)) {
 			n := t.build(it.element, c.owner)
 			n.atomic = true
 			c.runs = append(c.runs,
 				&textRun{box: n.box, parent: parent, st: st, lineSt: st, span: -1, atomic: &atomicInline{node: n}})
 			continue
 		}
-		if st.Ruby == style.RubyRoot && it.cut == nil {
+		if st.Ruby == computed.RubyRoot && it.cut == nil {
 			t.gatherRuby(c, parent, it.element, st)
 			continue
 		}
@@ -532,7 +532,7 @@ func droppedSpace(text *dom.Node) bool {
 
 // firstLineOf is the style of the first line of owner's block, nil where no
 // ::first-line styles it.
-func firstLineOf(owner *node) *style.Computed {
+func firstLineOf(owner *node) *computed.Computed {
 	e := owner.box.Node
 	if e == nil && owner.parent != nil {
 		e = owner.parent.box.Node
@@ -557,7 +557,7 @@ func lineBack(owner *node) *dom.Node {
 
 // lineStyle is the style on the first line of what e holds, of style st: the block's
 // first line's for its own text, e's there inside it.
-func (c *inlineContent) lineStyle(e *dom.Node, st *style.Computed) *style.Computed {
+func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.Computed {
 	if c.line == nil || e == nil {
 		return st
 	}
@@ -636,14 +636,14 @@ func (c *inlineContent) hold(s *inlineSpan, inner int) {
 }
 
 // lineBreak is a br: an inline box holding a line break that no white-space collapses.
-func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *style.Computed) {
+func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *computed.Computed) {
 	kept, ok := t.breakStyles[st]
 	if !ok {
 		pre := st.Clone()
-		pre.WhiteSpace = style.Pre
+		pre.WhiteSpace = computed.Pre
 		kept = pre
 		if t.breakStyles == nil {
-			t.breakStyles = map[*style.Computed]*style.Computed{}
+			t.breakStyles = map[*computed.Computed]*computed.Computed{}
 		}
 		t.breakStyles[st] = kept
 	}
@@ -823,7 +823,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 // characters may stand does: Chrome shapes it element by element.
 func (c *inlineContent) shapingRuns() {
 	var n int32
-	var last *style.Computed
+	var last *computed.Computed
 	var level bidi.Level
 	var lang string
 	open, run := false, -1
@@ -864,7 +864,7 @@ func (c *inlineContent) shapingRuns() {
 
 // sameShaping reports whether Chrome shapes text of styles a and b as one: of one font,
 // letter-spacing, word-spacing, text-rendering and -webkit-font-smoothing.
-func sameShaping(a, b *style.Computed) bool {
+func sameShaping(a, b *computed.Computed) bool {
 	return a == b || a.Font.Equal(b.Font) && a.LetterSpacing == b.LetterSpacing && a.WordSpacing == b.WordSpacing &&
 		a.TextRendering == b.TextRendering && a.PixelText == b.PixelText && a.ExactText == b.ExactText &&
 		a.SubpixelText == b.SubpixelText
@@ -893,20 +893,20 @@ func languageOf(n *dom.Node) string {
 func (c *inlineContent) cutsShaping(p *piece) bool {
 	sp := c.spans[p.span]
 	st := sp.st
-	if st.VerticalAlign != style.AlignBaselineText {
+	if st.VerticalAlign != computed.AlignBaselineText {
 		return true
 	}
 	if p.start && sp.noStart || !p.start && sp.noEnd {
 		return false
 	}
-	if p.start == (st.Dir == style.RTL) {
+	if p.start == (st.Dir == computed.RTL) {
 		return room(st.Margin.Right) || room(st.Padding.Right) || st.Border.Right != 0
 	}
 	return room(st.Margin.Left) || room(st.Padding.Left) || st.Border.Left != 0
 }
 
 // room reports whether a margin or padding of l takes room, or may.
-func room(l style.Length) bool {
+func room(l computed.Length) bool {
 	return l.At(0) != 0 || l.At(1000) != 0
 }
 
@@ -934,7 +934,7 @@ func (c *inlineContent) amid(fonts box.Fonts, k int) bool {
 
 // measure gives a word or a gap its width, unless fonts tie st's spaces to their words:
 // joinRuns then measures it amid its neighbours.
-func (c *inlineContent) measure(fonts box.Fonts, st *style.Computed, p *piece) {
+func (c *inlineContent) measure(fonts box.Fonts, st *computed.Computed, p *piece) {
 	switch {
 	case p.kind != word && p.kind != gap:
 	case c.tied(fonts, st):
@@ -947,7 +947,7 @@ func (c *inlineContent) measure(fonts box.Fonts, st *style.Computed, p *piece) {
 
 // tied reports whether fonts shape a space of st's font with the words round it, so that
 // every word and space of st is measured amid its neighbours: remembered by style.
-func (c *inlineContent) tied(fonts box.Fonts, st *style.Computed) bool {
+func (c *inlineContent) tied(fonts box.Fonts, st *computed.Computed) bool {
 	if tied, ok := c.ties[st]; ok {
 		return tied
 	}
@@ -955,7 +955,7 @@ func (c *inlineContent) tied(fonts box.Fonts, st *style.Computed) bool {
 	t, can := fonts.(spaceTies)
 	tied := whole && can && t.SpaceTies(st.Font)
 	if c.ties == nil {
-		c.ties = map[*style.Computed]bool{}
+		c.ties = map[*computed.Computed]bool{}
 	}
 	c.ties[st] = tied
 
@@ -1195,7 +1195,7 @@ func (c *inlineContent) swapStyles() {
 func (c *inlineContent) hasFirst() bool { return c.firstPieces != nil && !c.unindented }
 
 // rootStyle is the style of the line's own box: the owner's, or its first line's.
-func (c *inlineContent) rootStyle() *style.Computed {
+func (c *inlineContent) rootStyle() *computed.Computed {
 	if c.firstOn {
 		return c.line
 	}
@@ -1203,7 +1203,7 @@ func (c *inlineContent) rootStyle() *style.Computed {
 }
 
 // unspace takes word-spacing off gap p when its first space starts the content's text.
-func (c *inlineContent) unspace(p *piece, st *style.Computed) {
+func (c *inlineContent) unspace(p *piece, st *computed.Computed) {
 	if p.kind == gap && p.text[0] == ' ' && st.WordGap() != 0 && c.first() {
 		p.width -= st.WordGap()
 		p.unspaced = true
@@ -1284,7 +1284,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			b.WriteRune(' ')
 			emit(gap)
 			afterSpace = true
-		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != style.HyphensNone:
+		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse
 			c.pieces, afterSpace = append(c.pieces, breakAt(fonts, r.st, ch, i, n-1, level)), false
@@ -1324,7 +1324,7 @@ func (c *inlineContent) breakBeforeEdges(i int, p piece) {
 
 // breakAt is the piece a zero-width space or a soft hyphen ch of run i, of style st,
 // at character at, makes.
-func breakAt(fonts box.Fonts, st *style.Computed, ch rune, i int, at int32, level bidi.Level) piece {
+func breakAt(fonts box.Fonts, st *computed.Computed, ch rune, i int, at int32, level bidi.Level) piece {
 	if ch == softHyphenChar {
 		return piece{kind: softHyphen, run: i, at: at, level: level, hyphen: hyphenWidth(fonts, st)}
 	}
@@ -1334,14 +1334,14 @@ func breakAt(fonts box.Fonts, st *style.Computed, ch rune, i int, at int32, leve
 // spaceTies is fonts that know whether a face shapes a space with the words beside it
 // (fonts.Set.SpaceTies).
 type spaceTies interface {
-	SpaceTies(f style.Font) bool
+	SpaceTies(f computed.Font) bool
 }
 
 // tieSpaces gives the pieces of a run from first on the kerning across its spaces where
 // st's face kerns or joins a space with its words, as Chrome shapes the run whole: a
 // word takes its kerning with the space after it, a space its kerning with the word
 // after it.
-func (c *inlineContent) tieSpaces(fonts box.Fonts, st *style.Computed, first int) {
+func (c *inlineContent) tieSpaces(fonts box.Fonts, st *computed.Computed, first int) {
 	if _, whole := fonts.(box.WholeFonts); whole || st.Stands() {
 		return
 	}
@@ -1367,14 +1367,14 @@ func (c *inlineContent) tieSpaces(fonts box.Fonts, st *style.Computed, first int
 
 // splitsWords reports whether st's text may break inside a word: by overflow-wrap,
 // word-break or line-break.
-func splitsWords(st *style.Computed) bool {
-	return st.WrapsAnywhere() || st.WordBreak == style.BreakAll || st.LineBreak == style.LineBreakAnywhere
+func splitsWords(st *computed.Computed) bool {
+	return st.WrapsAnywhere() || st.WordBreak == computed.BreakAll || st.LineBreak == computed.LineBreakAnywhere
 }
 
 // control adds the tab ch of run i at character at, or the forced break of a newline or a
 // line or paragraph separator, and reports whether a collapsible space after it is
 // dropped: after a break.
-func (c *inlineContent) control(fonts box.Fonts, st *style.Computed, i int, at int32, ch rune,
+func (c *inlineContent) control(fonts box.Fonts, st *computed.Computed, i int, at int32, ch rune,
 	level bidi.Level) bool {
 	if ch != '\t' {
 		c.pieces = append(c.pieces, piece{kind: newline, run: i, level: level})
@@ -1409,7 +1409,7 @@ func (c *inlineContent) anchorsAt(i int) {
 // break-all or line-break: anywhere let it, else in an emergency where overflow-wrap
 // does; two graphemes with neither, or that a ligature draws, stay one piece. A line
 // that breaks between two shapes their ends again, as Chrome does (splitStart, cutEndOf).
-func (c *inlineContent) graphemes(fonts box.Fonts, st *style.Computed, i int, s string, from int32,
+func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int, s string, from int32,
 	level bidi.Level) {
 	var xs []float32
 	var starts []bool
@@ -1444,7 +1444,7 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *style.Computed, i int, s 
 			last = g
 			from += int32(utf8.RuneCountInString(g)) //nolint:gosec // a text node's length
 			continue
-		case st.LineBreak == style.LineBreakAnywhere || st.WordBreak == style.BreakAll && breaksAll(last, g, st.Strictness):
+		case st.LineBreak == computed.LineBreakAnywhere || st.WordBreak == computed.BreakAll && breaksAll(last, g, st.Strictness):
 			c.pieces = append(c.pieces, piece{kind: breakHere, run: i, level: level})
 		case st.WrapsAnywhere():
 			c.pieces = append(c.pieces, piece{kind: emergency, run: i, level: level})
@@ -1490,7 +1490,7 @@ func spacedEnds(before, s string) map[int]bool {
 // as Chrome breaks it: between two printable ASCII characters by its table, elsewhere by
 // UAX #14 with letters and digits read as ideographs, before a hyphen after a letter or a
 // digit, but never before a letter strictness s keeps off a line's start.
-func breaksAll(a, b string, s style.Strictness) bool {
+func breaksAll(a, b string, s computed.Strictness) bool {
 	if len(a) > 0 && len(b) > 0 && printableASCII(a[len(a)-1]) && printableASCII(b[0]) {
 		return tableBreak(&asciiBreaksAll, a[len(a)-1], b[0])
 	}
@@ -1509,7 +1509,7 @@ func breaksAll(a, b string, s style.Strictness) bool {
 
 // asIdeographs is s with its letters and digits turned into an ideograph, which UAX #14
 // breaks before and after, but those strictness keeps off a line's start.
-func asIdeographs(s string, strictness style.Strictness) string {
+func asIdeographs(s string, strictness computed.Strictness) string {
 	return strings.Map(func(r rune) rune {
 		if letterLike(r) && !startsNoLine(r, strictness) {
 			return '\u4e00'
@@ -1523,7 +1523,7 @@ func letterLike(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r)
 // hyphenText is the hyphen st's text shows where a line breaks at a soft hyphen:
 // hyphenate-character's, else U+2010 where its face draws it and a hyphen-minus
 // where not, as Chrome's.
-func hyphenText(fonts box.Fonts, st *style.Computed) string {
+func hyphenText(fonts box.Fonts, st *computed.Computed) string {
 	if st.HyphenChosen {
 		return st.HyphenChar
 	}
@@ -1536,26 +1536,26 @@ func hyphenText(fonts box.Fonts, st *style.Computed) string {
 }
 
 // hyphenWidth is the room hyphenText takes.
-func hyphenWidth(fonts box.Fonts, st *style.Computed) float32 {
+func hyphenWidth(fonts box.Fonts, st *computed.Computed) float32 {
 	h := hyphenText(fonts, st)
 	return advance(fonts, st, h) + st.Spacing(h)
 }
 
 // markerOf is the disclosure triangle list-style gives a ::marker, as
 // Chrome's text for it: "" for none.
-func markerOf(st *style.Computed) string {
+func markerOf(st *computed.Computed) string {
 	switch st.ListStyle {
-	case style.ListDisclosureClosed:
+	case computed.ListDisclosureClosed:
 		return "▸"
-	case style.ListDisclosureOpen:
+	case computed.ListDisclosureOpen:
 		return "▾"
-	case style.ListDisc, style.ListNone, style.ListCircle, style.ListSquare, style.ListCounter, style.ListString:
+	case computed.ListDisc, computed.ListNone, computed.ListCircle, computed.ListSquare, computed.ListCounter, computed.ListString:
 	}
 	return ""
 }
 
 // markerWidth is a summary's ::marker, the triangle and a space in its font.
-func markerWidth(fonts box.Fonts, st *style.Computed) float32 {
+func markerWidth(fonts box.Fonts, st *computed.Computed) float32 {
 	return fonts.Advance(st.Font, markerOf(st)+" ")
 }
 
@@ -1583,7 +1583,7 @@ func (c *inlineContent) breaksAllBefore(text string) bool {
 		return false
 	}
 	st := c.runs[c.pieces[k].run].st
-	if st.WordBreak != style.BreakAll || !wraps(st.WhiteSpace) {
+	if st.WordBreak != computed.BreakAll || !wraps(st.WhiteSpace) {
 		return false
 	}
 	g, _, _, _ := uniseg.FirstGraphemeClusterInString(text, -1)
@@ -1707,7 +1707,7 @@ func (c *inlineContent) softBreaks() []map[int]bool {
 		if asciiPair(text, pos) {
 			continue
 		}
-		if c.runs[run].atomic != nil || c.runs[run].st.WordBreak == style.KeepAll && keeps(text[:pos], rest) {
+		if c.runs[run].atomic != nil || c.runs[run].st.WordBreak == computed.KeepAll && keeps(text[:pos], rest) {
 			continue
 		}
 		if r, _ := utf8.DecodeLastRuneInString(text[:pos]); r == softHyphenChar && c.hyphensOff(starts, pos-1) ||
@@ -1717,14 +1717,14 @@ func (c *inlineContent) softBreaks() []map[int]bool {
 		mark(pos)
 	}
 	add := func(pos int) {
-		if k := runAt(pos); c.runs[k].atomic == nil && c.runs[k].st.WordBreak != style.KeepAll {
+		if k := runAt(pos); c.runs[k].atomic == nil && c.runs[k].st.WordBreak != computed.KeepAll {
 			mark(pos)
 		}
 	}
 	asciiBreaksIn(text, mark)
 	quoteBreaks(text, add)
 	c.anywhereEnds(add, starts)
-	looseBreaks(text, classedText, func(pos int) style.Strictness {
+	looseBreaks(text, classedText, func(pos int) computed.Strictness {
 		k := runAt(pos)
 		if pos == starts[k] {
 			return first[k]
@@ -1744,7 +1744,7 @@ func (c *inlineContent) hyphensOff(starts []int, at int) bool {
 	for i+1 < len(starts) && starts[i+1] <= at {
 		i++
 	}
-	return c.runs[i].atomic == nil && c.runs[i].st.Hyphens == style.HyphensNone
+	return c.runs[i].atomic == nil && c.runs[i].st.Hyphens == computed.HyphensNone
 }
 
 // keeps reports whether word-break: keep-all keeps the break between before and after:
@@ -1825,7 +1825,7 @@ func (t *tree) sizeAtomics(c *inlineContent, avail space, parent size) {
 		switch {
 		case isScrollContainer(st) && a.node.control != inputControl && a.node.control != selectControl,
 			a.node.slider:
-		case some(out.lastBaseline) && st.Display != style.InlineFlex && st.Display != style.InlineGrid:
+		case some(out.lastBaseline) && st.Display != computed.InlineFlex && st.Display != computed.InlineGrid:
 			a.baseline = lineBaseline(st, out.lastBaseline, a.height)
 		case out.synthetic > 0 && c.owner.st.Stands():
 			// a central line synthesizes it across the middle of the item, as Chrome
@@ -1841,8 +1841,8 @@ func (t *tree) sizeAtomics(c *inlineContent, avail space, parent size) {
 // lineBaseline is where a line's baseline b, measured from the frame's top of a box h tall
 // written in st, stands from the box's over side, as the line holding it aligns it: a
 // vertical-lr box's lines measure theirs from the frame's top, their over side its bottom.
-func lineBaseline(st *style.Computed, b, h float32) float32 {
-	if st.Mode == style.VerticalLR {
+func lineBaseline(st *computed.Computed, b, h float32) float32 {
+	if st.Mode == computed.VerticalLR {
 		return h - b
 	}
 	return b
@@ -2066,7 +2066,7 @@ func (c *inlineContent) lead() float32 {
 // startInset is how far right of its room's left a line indented by indent starts: the
 // indent itself, none under rtl, where the indent is on the right.
 func (c *inlineContent) startInset(indent float32) float32 {
-	if c.owner.st.Dir == style.RTL {
+	if c.owner.st.Dir == computed.RTL {
 		return 0
 	}
 	return indent
@@ -2076,7 +2076,7 @@ func (c *inlineContent) startInset(indent float32) float32 {
 // percentage being of the width, none where none is known. Controls take none.
 func (c *inlineContent) indent(width float32) float32 {
 	l := c.owner.st.TextIndent
-	if c.unindented || c.owner.control != noControl || l.Kind != style.Fixed {
+	if c.unindented || c.owner.control != noControl || l.Kind != computed.Fixed {
 		return 0
 	}
 	if width >= unbounded {
@@ -2135,7 +2135,7 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 		return 0, false
 	}
 	part := c.spans[p.span].st.Ruby
-	if part != style.RubyRoot {
+	if part != computed.RubyRoot {
 		return 0, false
 	}
 
@@ -2154,13 +2154,13 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 // break-spaces: it takes its room at a line's end too, and a line may break after it.
 func (c *inlineContent) held(i int) bool {
 	p := c.pieces[i]
-	return (p.kind == gap || p.kind == tab) && c.runs[p.run].st.WhiteSpace == style.BreakSpaces
+	return (p.kind == gap || p.kind == tab) && c.runs[p.run].st.WhiteSpace == computed.BreakSpaces
 }
 
 // anywhere reports whether piece i's text breaks between any two characters: line-break:
 // anywhere, which breaks before a space too.
 func (c *inlineContent) anywhere(i int) bool {
-	return c.runs[c.pieces[i].run].st.LineBreak == style.LineBreakAnywhere
+	return c.runs[c.pieces[i].run].st.LineBreak == computed.LineBreakAnywhere
 }
 
 // hyphenEnd is the soft hyphen a line ending before piece end ends at, -1 for none:
@@ -2833,7 +2833,7 @@ func (c *inlineContent) placeFloats(floats []*lineFloat, y float32) {
 // clearedBelow is where the line after l starts, l ending at y: below the floats a br
 // ending l clears.
 func (c *inlineContent) clearedBelow(l line, y float32) float32 {
-	if side := c.brClear(l); side != style.ClearNone {
+	if side := c.brClear(l); side != computed.ClearNone {
 		if below := c.flow.clearedThreshold(side); some(below) && below > y {
 			return below
 		}
@@ -2896,14 +2896,14 @@ func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, first 
 // brClear is the clear of the br line l ends with, none where it ends otherwise, the end
 // of an element the br is in included: the line after it starts below the floats it
 // names, as Chrome's.
-func (c *inlineContent) brClear(l line) style.Clear {
+func (c *inlineContent) brClear(l line) computed.Clear {
 	i := l.to - 2
 	if !l.forced || i < l.from || c.pieces[i].kind != newline || !c.edgeAt(i+1, false) {
-		return style.ClearNone
+		return computed.ClearNone
 	}
 	b := c.runs[c.pieces[i].run].parent
 	if b == nil || b.Node == nil || b.Node.Tag() != dom.Br || c.spans[c.pieces[i+1].span].box != b {
-		return style.ClearNone
+		return computed.ClearNone
 	}
 	return b.Style.Clear
 }
@@ -2946,7 +2946,7 @@ func (c *inlineContent) lines(width float32) []line {
 func (c *inlineContent) refits(width float32) bool {
 	st := c.owner.st
 	if c.broken == nil || c.flowed || c.brokenAt >= unbounded || width >= unbounded || c.hasFirst() ||
-		c.owner.control != noControl || st.WrapStyle == style.WrapBalance || st.WrapStyle == style.WrapPretty ||
+		c.owner.control != noControl || st.WrapStyle == computed.WrapBalance || st.WrapStyle == computed.WrapPretty ||
 		hasPercent(st.TextIndent) {
 		return false
 	}
@@ -2973,11 +2973,11 @@ func (c *inlineContent) refit(width float32) {
 
 // edgesIn are the margin, border and padding of sp in style st, resolved against basis,
 // none at a side where an element blocks cut has no edge.
-func (sp *inlineSpan) edgesIn(st *style.Computed, basis float32) (rect, rect, rect) {
+func (sp *inlineSpan) edgesIn(st *computed.Computed, basis float32) (rect, rect, rect) {
 	m, p := edges(st.Margin, basis), edges(st.Padding, basis)
 	b := rect{l: st.Border.Left, r: st.Border.Right, t: st.Border.Top, b: st.Border.Bottom}
 	left, right := sp.noStart, sp.noEnd
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		left, right = right, left
 	}
 	if left {
@@ -3040,12 +3040,12 @@ func (c *inlineContent) emergencyBreak(from, end int, width float32) (int, bool)
 }
 
 // metricsOf is st's font metrics, measured once per inline context and layout.
-func (t *tree) metricsOf(c *inlineContent, st *style.Computed) box.Metrics {
+func (t *tree) metricsOf(c *inlineContent, st *computed.Computed) box.Metrics {
 	if m, ok := c.metrics[st]; ok {
 		return m
 	}
 	if c.metrics == nil {
-		c.metrics = map[*style.Computed]box.Metrics{}
+		c.metrics = map[*computed.Computed]box.Metrics{}
 	}
 	m := t.fonts.Metrics(st.Font)
 	if st.Stands() {
@@ -3070,7 +3070,7 @@ func central(m box.Metrics, unit float32) box.Metrics {
 // alphabetic is how far below the baseline the inline boxes of st align on its glyphs'
 // alphabetic baseline stands: below the central one of vertical lines whose text may
 // stand, else none.
-func (t *tree) alphabetic(c *inlineContent, st *style.Computed) float32 {
+func (t *tree) alphabetic(c *inlineContent, st *computed.Computed) float32 {
 	if !st.Stands() {
 		return 0
 	}
@@ -3079,13 +3079,13 @@ func (t *tree) alphabetic(c *inlineContent, st *style.Computed) float32 {
 
 // lineHeight is one run's line height and the baseline's place in it (half-leading above
 // the ascent).
-func (t *tree) lineHeight(c *inlineContent, st *style.Computed) (float32, float32) {
+func (t *tree) lineHeight(c *inlineContent, st *computed.Computed) (float32, float32) {
 	return LineHeight(t.metricsOf(c, st), st, PixelsPerPoint(t.fonts))
 }
 
 // LineHeight is the line height a face with metrics m takes in a run of style st, and
 // the baseline's place in it, on a display of px device pixels per point.
-func LineHeight(m box.Metrics, st *style.Computed, px float32) (float32, float32) {
+func LineHeight(m box.Metrics, st *computed.Computed, px float32) (float32, float32) {
 	h := m.Ascent + m.Descent + m.LineGap
 	switch {
 	case st.LineHeight.Normal:
@@ -3115,7 +3115,7 @@ func (e extent) with(o extent, shift float32) extent {
 // the line.
 type pendingAlign struct {
 	span, run, by int
-	at            style.VerticalAlign
+	at            computed.VerticalAlign
 	extent        extent
 }
 
@@ -3209,7 +3209,7 @@ func (t *tree) whereTheyStood(c *inlineContent, lo, hi int, root *extent) {
 		j := k
 		for ; j >= 0; j = c.spans[j].up {
 			at := c.spans[j].st.VerticalAlign
-			if at == style.AlignTop || at == style.AlignBottom {
+			if at == computed.AlignTop || at == computed.AlignBottom {
 				break
 			}
 			shift += c.spans[j].shift
@@ -3300,9 +3300,9 @@ func (t *tree) outsidePictureTop(c *inlineContent) float32 {
 
 // listMarker is the ::marker style a rule gives the list item whose lines c holds,
 // nil for content of another owner or a marker in the item's own style.
-func (c *inlineContent) listMarker() *style.Computed {
+func (c *inlineContent) listMarker() *computed.Computed {
 	n := c.owner.box.Node
-	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == style.ListNone &&
+	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
 		!dom.Data(n).HasMarkerText {
 		return nil
 	}
@@ -3310,7 +3310,7 @@ func (c *inlineContent) listMarker() *style.Computed {
 }
 
 // styleAt is the style of span k, the owner's for -1.
-func (c *inlineContent) styleAt(k int) *style.Computed {
+func (c *inlineContent) styleAt(k int) *computed.Computed {
 	if k < 0 {
 		return c.rootStyle()
 	}
@@ -3320,21 +3320,21 @@ func (c *inlineContent) styleAt(k int) *style.Computed {
 // shiftOf is how far below its parent's baseline vertical-align puts the baseline of a
 // box of style st taking e around it, false for the values that wait for the parent's
 // size or the line's.
-func (t *tree) shiftOf(c *inlineContent, st, parent *style.Computed, e extent) (float32, bool) {
+func (t *tree) shiftOf(c *inlineContent, st, parent *computed.Computed, e extent) (float32, bool) {
 	switch st.VerticalAlign {
-	case style.AlignBaselineText:
-	case style.AlignSub:
+	case computed.AlignBaselineText:
+	case computed.AlignSub:
 		return scriptShift(parent.Font.Size, 5, PixelsPerPoint(t.fonts)), true
-	case style.AlignSuper:
+	case computed.AlignSuper:
 		return -scriptShift(parent.Font.Size, 3, PixelsPerPoint(t.fonts)), true
-	case style.AlignLength:
+	case computed.AlignLength:
 		h, _ := t.lineHeight(c, st)
 		return -st.VerticalShift.At(h), true
-	case style.AlignMiddle:
+	case computed.AlignMiddle:
 		return (e.above-e.below)/2 - t.metricsOf(c, parent).XHeight/2, true
-	case style.AlignBaselineMiddle:
+	case computed.AlignBaselineMiddle:
 		return (e.above - e.below) / 2, true
-	case style.AlignTextTop, style.AlignTextBottom, style.AlignTop, style.AlignBottom:
+	case computed.AlignTextTop, computed.AlignTextBottom, computed.AlignTop, computed.AlignBottom:
 		return 0, false
 	}
 	return 0, true
@@ -3349,12 +3349,12 @@ func scriptShift(size, by, px float32) float32 {
 
 // aligner is the box that places a box of style st inside span up once sized: its parent
 // for text-top and text-bottom, else the nearest span above that is top or bottom aligned.
-func (c *inlineContent) aligner(st *style.Computed, up int) int {
-	if st.VerticalAlign == style.AlignTextTop || st.VerticalAlign == style.AlignTextBottom {
+func (c *inlineContent) aligner(st *computed.Computed, up int) int {
+	if st.VerticalAlign == computed.AlignTextTop || st.VerticalAlign == computed.AlignTextBottom {
 		return up
 	}
 	for ; up >= 0; up = c.spans[up].up {
-		if at := c.spans[up].st.VerticalAlign; at == style.AlignTop || at == style.AlignBottom {
+		if at := c.spans[up].st.VerticalAlign; at == computed.AlignTop || at == computed.AlignBottom {
 			break
 		}
 	}
@@ -3373,16 +3373,16 @@ func (t *tree) alignPending(c *inlineContent, by int, e *extent) {
 			continue
 		}
 		switch p.at {
-		case style.AlignTextTop:
+		case computed.AlignTextTop:
 			c.settle(p, e, p.extent.above-m.Ascent)
-		case style.AlignTextBottom:
+		case computed.AlignTextBottom:
 			c.settle(p, e, m.Descent-p.extent.below)
-		case style.AlignTop:
+		case computed.AlignTop:
 			top = max(top, p.extent.above+p.extent.below)
-		case style.AlignBottom:
+		case computed.AlignBottom:
 			bottom = max(bottom, p.extent.above+p.extent.below)
-		case style.AlignBaselineText, style.AlignSub, style.AlignSuper, style.AlignMiddle, style.AlignLength,
-			style.AlignBaselineMiddle:
+		case computed.AlignBaselineText, computed.AlignSub, computed.AlignSuper, computed.AlignMiddle, computed.AlignLength,
+			computed.AlignBaselineMiddle:
 		}
 	}
 	grown := *e
@@ -3399,12 +3399,12 @@ func (t *tree) alignPending(c *inlineContent, by int, e *extent) {
 			continue
 		}
 		switch p.at {
-		case style.AlignTop:
+		case computed.AlignTop:
 			c.settle(p, e, p.extent.above-grown.above)
-		case style.AlignBottom:
+		case computed.AlignBottom:
 			c.settle(p, e, grown.below-p.extent.below)
-		case style.AlignBaselineText, style.AlignSub, style.AlignSuper, style.AlignMiddle, style.AlignLength,
-			style.AlignTextTop, style.AlignTextBottom, style.AlignBaselineMiddle:
+		case computed.AlignBaselineText, computed.AlignSub, computed.AlignSuper, computed.AlignMiddle, computed.AlignLength,
+			computed.AlignTextTop, computed.AlignTextBottom, computed.AlignBaselineMiddle:
 		}
 	}
 }
@@ -3425,7 +3425,7 @@ func (c *inlineContent) settle(p *pendingAlign, e *extent, shift float32) {
 // have fallbacks and its text needs them: Chrome stretches a line-height: normal line to
 // fit them, and ignores them under any other line-height. They are about the central
 // baseline where st's are (metricsOf).
-func (t *tree) fallbackMetrics(c *inlineContent, p piece, st *style.Computed) (box.Metrics, bool) {
+func (t *tree) fallbackMetrics(c *inlineContent, p piece, st *computed.Computed) (box.Metrics, bool) {
 	ff, ok := t.fonts.(box.FallbackFonts)
 	if !ok || p.kind != word || !st.LineHeight.Normal {
 		return box.Metrics{}, false
@@ -3447,12 +3447,12 @@ const asciiPrintables = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTU
 // asciiFallsBack reports whether some ASCII text in style st draws with a fallback face:
 // asked once a layout for each style, over every printable ASCII character, since a
 // word of them falls back only where they all do.
-func (t *tree) asciiFallsBack(ff box.FallbackFonts, st *style.Computed) bool {
+func (t *tree) asciiFallsBack(ff box.FallbackFonts, st *computed.Computed) bool {
 	if falls, ok := t.asciiFallback[st]; ok {
 		return falls
 	}
 	if t.asciiFallback == nil {
-		t.asciiFallback = map[*style.Computed]bool{}
+		t.asciiFallback = map[*computed.Computed]bool{}
 	}
 
 	_, falls := ff.FallbackMetrics(st.Font, asciiPrintables)
@@ -3520,7 +3520,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 			break
 		}
 		lh, lb := t.lineBox(c, l)
-		if c.owner.st.Mode == style.VerticalLR {
+		if c.owner.st.Mode == computed.VerticalLR {
 			// the line's over side is the frame's bottom, as turnLines mirrors it
 			lb = lh - lb
 		}
@@ -3574,18 +3574,18 @@ func (t *tree) trims(c *inlineContent, ls []line) (float32, float32) {
 
 // overEdge is how far above the baseline text-box-edge's edge over the text stands in
 // a face of metrics m, and underEdge how far below it its edge under the text does.
-func overEdge(m box.Metrics, e style.TextBoxEdge) float32 {
+func overEdge(m box.Metrics, e computed.TextBoxEdge) float32 {
 	switch {
-	case e.Named && e.Over == style.EdgeCap:
+	case e.Named && e.Over == computed.EdgeCap:
 		return m.CapHeight
-	case e.Named && e.Over == style.EdgeEx:
+	case e.Named && e.Over == computed.EdgeEx:
 		return m.XHeight
 	}
 	return m.Ascent
 }
 
-func underEdge(m box.Metrics, e style.TextBoxEdge) float32 {
-	if e.Named && e.Under == style.EdgeAlphabetic {
+func underEdge(m box.Metrics, e computed.TextBoxEdge) float32 {
+	if e.Named && e.Under == computed.EdgeAlphabetic {
 		return 0
 	}
 	return m.Descent
@@ -3599,10 +3599,10 @@ func trimmed(n *node) (*node, *node) {
 	var start, end *node
 	for k, first, last := n, true, true; k != nil && (first || last); k = k.parent {
 		trim := k.st.TextBoxTrim
-		if first && (trim == style.TrimStart || trim == style.TrimBoth) && start == nil {
+		if first && (trim == computed.TrimStart || trim == computed.TrimBoth) && start == nil {
 			start = k
 		}
-		if last && (trim == style.TrimEnd || trim == style.TrimBoth) && end == nil {
+		if last && (trim == computed.TrimEnd || trim == computed.TrimBoth) && end == nil {
 			end = k
 		}
 		p := k.parent
@@ -3618,11 +3618,11 @@ func trimmed(n *node) (*node, *node) {
 // flowsBlocks reports whether n lays its children out as blocks in a flow.
 func flowsBlocks(n *node) bool {
 	d := n.st.Display
-	return n.inline == nil && (d == style.Block || d == style.InlineBlock) && !n.st.Table && n.st.TablePart == 0
+	return n.inline == nil && (d == computed.Block || d == computed.InlineBlock) && !n.st.Table && n.st.TablePart == 0
 }
 
 func inFlow(n *node) bool {
-	return n.st.Float == style.FloatNone && !outOfFlow(n.st.Position)
+	return n.st.Float == computed.FloatNone && !outOfFlow(n.st.Position)
 }
 
 // firstInFlow and lastInFlow are n's first and last children in its flow.
@@ -3678,7 +3678,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 				a := c.runs[p.run].atomic
 				l := &a.node.unrounded
 				l.location = point{x + a.margin.l, y + lb + c.runs[p.run].shift - a.baseline}
-				if n.st.Mode == style.VerticalLR {
+				if n.st.Mode == computed.VerticalLR {
 					// its line's over side is the page's right, as turnLines mirrors the text:
 					// its margin box mirrored across the line, its margins on their sides
 					l.location.y = 2*y + lh - l.location.y - a.height - a.margin.b + a.margin.t
@@ -3715,10 +3715,10 @@ func (c *inlineContent) staticOf(k *node, l line, span int, at point, start, lh,
 		return at
 	}
 	static := point{left, at.y}
-	if c.owner.st.Dir == style.RTL {
+	if c.owner.st.Dir == computed.RTL {
 		static.x = left + content
 	}
-	if at.x > start && c.owner.st.Dir != style.RTL || c.showsBefore(l, span) {
+	if at.x > start && c.owner.st.Dir != computed.RTL || c.showsBefore(l, span) {
 		static.y += lh
 	}
 	return static
@@ -3745,7 +3745,7 @@ func (c *inlineContent) showsBefore(l line, k int) bool {
 
 // framedStart reports an inline box with a margin, a border or padding at its start.
 func (c *inlineContent) framedStart(sp *inlineSpan) bool {
-	if c.owner.st.Dir == style.RTL {
+	if c.owner.st.Dir == computed.RTL {
 		return sp.margin.r != 0 || sp.border.r != 0 || sp.padding.r != 0
 	}
 	return sp.margin.l != 0 || sp.border.l != 0 || sp.padding.l != 0
@@ -3764,7 +3764,7 @@ func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 	}
 	for k := o.span; k >= 0; k = c.spans[k].up {
 		sp := c.spans[k]
-		if sp.st.Position == style.Static {
+		if sp.st.Position == computed.Static {
 			continue
 		}
 		frags := c.parts.lines[k]
@@ -3790,7 +3790,7 @@ func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 // writeText writes the fragments of the laid-out text into the box tree.
 func (t *tree) writeText(n *node) {
 	for p := n; p != nil; p = p.parent {
-		if p.st.Display == style.DisplayNone {
+		if p.st.Display == computed.DisplayNone {
 			return
 		}
 	}
@@ -3918,7 +3918,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 // the runs and spans took, and how many of each span's lines are past a line-clamp's last.
 func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32) []geom.Rect {
 	f := n.final
-	ellipsis := n.st.Ellipsis && n.st.Overflow.Width != style.Visible
+	ellipsis := n.st.Ellipsis && n.st.Overflow.Width != computed.Visible
 	runRects, seen := c.parts.runs(len(c.runs))
 	c.parts.reset(len(c.spans))
 	c.back = nil
@@ -4109,7 +4109,7 @@ func runText(walk *pen, pieces []piece, i int, perGap float32) (string, float32,
 
 // fragment is a line's piece of a run's text at r, with the ellipsis where the line was
 // cut before or after it.
-func (t *tree) fragment(st *style.Computed, text string, r geom.Rect, baseline float32,
+func (t *tree) fragment(st *computed.Computed, text string, r geom.Rect, baseline float32,
 	cutBefore, cutAfter bool) box.Fragment {
 	frag := box.Fragment{Text: unshown(text), Rect: r, Baseline: baseline}
 	if cutBefore {
@@ -4142,7 +4142,7 @@ func (c *inlineContent) placeMarker(r geom.Rect, lb float32) {
 // its left, then flush with the content's right: the end of a line of direction rtl.
 func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left, content float32) ([]piece, float32,
 	bool, bool) {
-	if !n.st.EllipsisStart && n.st.Dir != style.RTL {
+	if !n.st.EllipsisStart && n.st.Dir != computed.RTL {
 		kept, cut := t.ellipsize(c, pieces, content)
 		return kept, x, cut, false
 	}
@@ -4336,13 +4336,13 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 	m := t.metricsOf(c, sp.st)
 	over, under := m.Ascent, m.Descent
 	switch e := sp.st.TextBoxEdge; sp.st.TextBoxTrim {
-	case style.TrimStart:
+	case computed.TrimStart:
 		over = overEdge(m, e)
-	case style.TrimEnd:
+	case computed.TrimEnd:
 		under = underEdge(m, e)
-	case style.TrimBoth:
+	case computed.TrimBoth:
 		over, under = overEdge(m, e), underEdge(m, e)
-	case style.TrimNone:
+	case computed.TrimNone:
 	}
 	top := y + lb + sp.shift - over - sp.padding.t - sp.border.t
 	bottom := y + lb + sp.shift + under + sp.padding.b + sp.border.b
@@ -4427,21 +4427,21 @@ func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width float32, t
 
 // align is where line l starts in free room and how much each of its spaces grows: justify
 // spreads the room over the spaces of every line but the last and those a newline ends.
-func (c *inlineContent) align(st *style.Computed, l line, last bool, free float32) (float32, float32) {
+func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
 	dir := st.Dir
-	if st.Bidi == style.BidiPlaintext {
+	if st.Bidi == computed.BidiPlaintext {
 		// the paragraph's own direction, read from its text
-		dir = style.LTR
+		dir = computed.LTR
 		if c.base%2 == 1 {
-			dir = style.RTL
+			dir = computed.RTL
 		}
 	}
-	if free < 0 && dir == style.RTL {
+	if free < 0 && dir == computed.RTL {
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
 	}
-	start := alignOffset(style.Start.Resolve(dir), free)
-	if a := st.TextAlign; a != style.Justify {
+	start := alignOffset(computed.Start.Resolve(dir), free)
+	if a := st.TextAlign; a != computed.Justify {
 		return alignOffset(a.Resolve(dir), free), 0
 	}
 	if last || l.forced || free <= 0 {
@@ -4461,7 +4461,7 @@ func (c *inlineContent) align(st *style.Computed, l line, last bool, free float3
 
 // fitPrefix is the longest run of whole graphemes at the start of text no wider than room,
 // and its width, found by bisection over the grapheme boundaries.
-func (t *tree) fitPrefix(st *style.Computed, text string, room float32) (string, float32) {
+func (t *tree) fitPrefix(st *computed.Computed, text string, room float32) (string, float32) {
 	var buf [64]int
 	ends := append(buf[:0], 0)
 	rest, state := text, -1
@@ -4489,7 +4489,7 @@ func (t *tree) fitPrefix(st *style.Computed, text string, room float32) (string,
 
 // fitSuffix is the longest run of whole graphemes at the end of text no wider than room,
 // and its width.
-func (t *tree) fitSuffix(st *style.Computed, text string, room float32) (string, float32) {
+func (t *tree) fitSuffix(st *computed.Computed, text string, room float32) (string, float32) {
 	var buf [64]int
 	starts := append(buf[:0], 0)
 	rest, state := text, -1
@@ -4515,16 +4515,16 @@ func (t *tree) fitSuffix(st *style.Computed, text string, room float32) (string,
 	return text[starts[lo]:], width(lo)
 }
 
-func alignOffset(a style.TextAlign, free float32) float32 {
+func alignOffset(a computed.TextAlign, free float32) float32 {
 	if free <= 0 {
 		return 0
 	}
 	switch a {
-	case style.Right, style.End, style.BlockRight:
+	case computed.Right, computed.End, computed.BlockRight:
 		return free
-	case style.Center, style.BlockCenter:
+	case computed.Center, computed.BlockCenter:
 		return free / 2
-	case style.Start, style.Left, style.Justify, style.BlockLeft:
+	case computed.Start, computed.Left, computed.Justify, computed.BlockLeft:
 	}
 	return 0
 }

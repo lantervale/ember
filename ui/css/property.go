@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // PropertyDefinition registers a custom property, as an @property rule
@@ -731,7 +731,7 @@ func readOne(kind syntaxKind, c Component) (typedValue, bool) {
 
 // current is v, a computed value of r, with currentcolor the colour of
 // s, as an interpolation of a <color> reads it.
-func (r *registration) current(v string, s *style.Computed) string {
+func (r *registration) current(v string, s *computed.Computed) string {
 	if r == nil || v != kwCurrentColor {
 		return v
 	}

@@ -12,7 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Intercepts are where the glyphs of text, drawn from 0 on its baseline
@@ -24,7 +24,7 @@ import (
 // shaped with f's features, its face's own small capitals among them.
 // The glyph of a character whose ink Chrome leaves whole (SkipsInk) has
 // none. A variable font's glyphs are those of the instance f draws.
-func (s *Set) Intercepts(f style.Font, text string, letter, word, top, bottom float32, all bool) [][2]float32 {
+func (s *Set) Intercepts(f computed.Font, text string, letter, word, top, bottom float32, all bool) [][2]float32 {
 	f = s.Caps(f, text)
 	if runs := f.SmallCaps(text); runs != nil {
 		var out [][2]float32
@@ -168,7 +168,7 @@ func (c *Face) outline(buf *sfnt.Buffer, g uint16, at varfont.Coords) (sfnt.Segm
 
 // fallbackGlyph is r's glyph in the Fallback face when c, f's face, lacks it and it has
 // it, else in the machine's face drawing it in f, else c's missing glyph.
-func (s *Set) fallbackGlyph(f style.Font, c *Face, r rune) (*Face, sfnt.GlyphIndex) {
+func (s *Set) fallbackGlyph(f computed.Font, c *Face, r rune) (*Face, sfnt.GlyphIndex) {
 	if fb := s.Fallback(); fb != nil && fb != c {
 		if g, err := fb.font.GlyphIndex(&s.buf, r); err == nil && g != 0 {
 			return fb, g
@@ -184,7 +184,7 @@ func spacing(text string, letter, word float32) float32 {
 	var w float32
 	for _, r := range text {
 		w += letter
-		if style.WordSeparator(r) {
+		if computed.WordSeparator(r) {
 			w += word
 		}
 	}

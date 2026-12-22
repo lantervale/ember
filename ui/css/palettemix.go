@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -254,7 +254,7 @@ func fontPaletteForm(v []Component) string {
 }
 
 // fontPaletteText is font-palette as getComputedStyle writes it.
-func fontPaletteText(s *style.Computed) string {
+func fontPaletteText(s *computed.Computed) string {
 	if s.Font.Palette == "" {
 		return kwNormal
 	}

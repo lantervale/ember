@@ -7,8 +7,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -16,16 +16,16 @@ import (
 func TestModalDialogsStackAboveEveryZIndexInShowModalOrder(t *testing.T) {
 	first, second := &control.Dialog{}, &control.Dialog{}
 	a := ctl(dom.Dialog, 100, 60)
-	a.Style.Background, a.Style.Position, a.Style.ZAuto = red, style.FixedPosition, true
+	a.Style.Background, a.Style.Position, a.Style.ZAuto = red, computed.FixedPosition, true
 	withBackdrop(a)
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto = blue, style.FixedPosition, true
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = blue, computed.FixedPosition, true
 	withBackdrop(b)
-	high := el(0, 0, 50, 50, func(s *style.Computed) {
-		s.Background, s.Position, s.ZAuto, s.ZIndex = green, style.Relative, false, 10
+	high := el(0, 0, 50, 50, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZAuto, s.ZIndex = green, computed.Relative, false, 10
 	})
-	inA := el(0, 0, 40, 40, func(s *style.Computed) {
-		s.Background, s.Position, s.ZAuto, s.ZIndex = white, style.Relative, false, 5
+	inA := el(0, 0, 40, 40, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZAuto, s.ZIndex = white, computed.Relative, false, 5
 	})
 	a.Append(inA)
 	second.ShowModal()
@@ -54,10 +54,10 @@ func TestModalDialogsStackAboveEveryZIndexInShowModalOrder(t *testing.T) {
 func TestAModalShownAgainPaintsOnTop(t *testing.T) {
 	first, second := &control.Dialog{}, &control.Dialog{}
 	a := ctl(dom.Dialog, 100, 60)
-	a.Style.Background, a.Style.Position, a.Style.ZAuto = red, style.FixedPosition, true
+	a.Style.Background, a.Style.Position, a.Style.ZAuto = red, computed.FixedPosition, true
 	withBackdrop(a)
 	b := ctl(dom.Dialog, 100, 60)
-	b.Style.Background, b.Style.Position, b.Style.ZAuto = blue, style.FixedPosition, true
+	b.Style.Background, b.Style.Position, b.Style.ZAuto = blue, computed.FixedPosition, true
 	withBackdrop(b)
 	first.ShowModal()
 	second.ShowModal()
@@ -83,13 +83,13 @@ func TestAModalShownAgainPaintsOnTop(t *testing.T) {
 
 func TestTheTopLayerTakesThePointerOverAnyZIndex(t *testing.T) {
 	dlg := ctl(dom.Dialog, 100, 60)
-	dlg.Style.Background, dlg.Style.Position = white, style.FixedPosition
+	dlg.Style.Background, dlg.Style.Position = white, computed.FixedPosition
 	dlg.Style.ZAuto = true
 	withBackdrop(dlg)
 	m := &control.Dialog{}
 	m.ShowModal()
-	high := el(0, 0, 50, 50, func(s *style.Computed) {
-		s.Background, s.Position, s.ZAuto, s.ZIndex = green, style.Relative, false, 10
+	high := el(0, 0, 50, 50, func(s *computed.Computed) {
+		s.Background, s.Position, s.ZAuto, s.ZIndex = green, computed.Relative, false, 10
 	})
 	find := Controls(func(n *dom.Node) any {
 		if n == dlg.Node {
@@ -108,8 +108,8 @@ func TestTheTopLayerTakesThePointerOverAnyZIndex(t *testing.T) {
 // the viewport, among b's children.
 func withBackdrop(b *box.Box) {
 	g := dom.NewGenerated(b.Node, dom.Backdrop)
-	bd := el(-b.Pos.X, -b.Pos.Y, 400, 300, func(s *style.Computed) {
-		s.Background, s.Position, s.Overlay = backdrop, style.FixedPosition, "auto"
+	bd := el(-b.Pos.X, -b.Pos.Y, 400, 300, func(s *computed.Computed) {
+		s.Background, s.Position, s.Overlay = backdrop, computed.FixedPosition, "auto"
 	})
 	bd.Kind, bd.Node = box.Element, g
 	bd.Parent = b
@@ -123,7 +123,7 @@ func TestABackdropIsABoxOfItsOwnUnderItsElement(t *testing.T) {
 	m := &control.Dialog{}
 	m.ShowModal()
 	d := ctl(dom.Dialog, 100, 60)
-	d.Style.Background, d.Style.Position, d.Style.ZAuto, d.Style.Opacity = red, style.FixedPosition, true, 0.5
+	d.Style.Background, d.Style.Position, d.Style.ZAuto, d.Style.Opacity = red, computed.FixedPosition, true, 0.5
 	withBackdrop(d)
 	bd := d.Children[0]
 	bd.Pos, bd.Size = geom.V2(90, 40), geom.V2(20, 10)
@@ -157,7 +157,7 @@ func TestTheTopLayerPaintsWhateverItsAncestorsAre(t *testing.T) {
 	outer := topDialog(100, blue)
 	outer.Append(inner)
 	faded := topDialog(30, green)
-	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
+	parent := el(200, 0, 50, 50, func(s *computed.Computed) { s.Opacity = 0 }, faded)
 	first.ShowModal()
 	second.ShowModal()
 	hidden.ShowModal()
@@ -188,7 +188,7 @@ func TestATreeWithNoTopLayerIsNotWalkedForOne(t *testing.T) {
 	m := &control.Dialog{}
 	m.ShowModal()
 	faded := topDialog(30, green)
-	parent := el(200, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 }, faded)
+	parent := el(200, 0, 50, 50, func(s *computed.Computed) { s.Opacity = 0 }, faded)
 	page := tree(el(0, 0, 400, 300, nil, parent))
 	find := Controls(func(*dom.Node) any { return m })
 
@@ -207,7 +207,7 @@ func TestATreeWithNoTopLayerIsNotWalkedForOne(t *testing.T) {
 func topDialog(size float32, c color.Color) *box.Box {
 	d := ctl(dom.Dialog, size, size)
 	d.Style.Background = c
-	d.Style.Position = style.FixedPosition
+	d.Style.Position = computed.FixedPosition
 	d.Style.ZAuto = true
 
 	return d

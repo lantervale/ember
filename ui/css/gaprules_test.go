@@ -6,8 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAGapRuleListTakesValuesAndRepeats(t *testing.T) {
@@ -81,9 +81,9 @@ func TestARuleIsDrawnWithItsListsFirstValue(t *testing.T) {
 }`)})
 	s := styleOf(d)
 	assert.InDelta(t, 4, s.ColumnRuleWidth, 0.01)
-	assert.Equal(t, style.BorderDotted, s.ColumnRuleStyle)
+	assert.Equal(t, computed.BorderDotted, s.ColumnRuleStyle)
 	assert.InDelta(t, 2, s.RowRuleWidth, 0.01)
-	assert.Equal(t, style.BorderDouble, s.RowRuleStyle)
+	assert.Equal(t, computed.BorderDouble, s.RowRuleStyle)
 	assert.InDelta(t, 1, s.RowRuleColor.B, 0.01)
 }
 
@@ -129,9 +129,9 @@ func TestWhereARuleIsCutAndBesideWhichItemsItShows(t *testing.T) {
   rule-overlap: column-over-row;
 }`)})
 	s := styleOf(d)
-	assert.Equal(t, style.RuleBreakIntersection, s.ColumnRuleBreak)
-	assert.Equal(t, style.RuleBreakNone, s.RowRuleBreak)
-	assert.Equal(t, style.RuleItemsBetween, s.ColumnRuleItems)
-	assert.Equal(t, style.RuleItemsAround, s.RowRuleItems)
+	assert.Equal(t, computed.RuleBreakIntersection, s.ColumnRuleBreak)
+	assert.Equal(t, computed.RuleBreakNone, s.RowRuleBreak)
+	assert.Equal(t, computed.RuleItemsBetween, s.ColumnRuleItems)
+	assert.Equal(t, computed.RuleItemsAround, s.RowRuleItems)
 	assert.True(t, s.ColumnOverRow)
 }

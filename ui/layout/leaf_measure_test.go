@@ -5,19 +5,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestALeafMeasuredAtAKnownWidthWrapsInsideItsPadding(t *testing.T) {
-	p := el(dom.P, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Padding.Left, st.Padding.Right = style.Px(5), style.Px(5)
+	p := el(dom.P, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Padding.Left, st.Padding.Right = computed.Px(5), computed.Px(5)
 	}, text("HH HHH"))
-	col := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.FlexDisplay
-		st.Direction = style.Column
-		st.Size.Width = style.Px(60)
+	col := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.FlexDisplay
+		st.Direction = computed.Column
+		st.Size.Width = computed.Px(60)
 	}, p)
 	tr := lay(el(dom.Div, block, col), 400)
 	assert.Equal(t, float32(20), tr.Of[p].Size.Y, "its 60 points less 10 of padding hold one word a line")

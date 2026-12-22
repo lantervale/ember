@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // resolved is src read and resolved against a 200px basis, an em of 10
@@ -225,8 +225,8 @@ func TestInfiniteLengthsAreTheLongestAndNaNIsZero(t *testing.T) {
 	Compute(root, []*Sheet{sheet(t, `#box { max-width: calc(infinity * 1px); margin-left: calc(-1px / 0);
 width: calc(NaN * 1px); min-width: min(NaN * 1%, 5px); opacity: calc(infinity); padding-top: calc(1px * sign(-0)) }`)})
 	s := styleOf(box)
-	assert.Equal(t, float32(style.MaxLength), s.MaxSize.Width.Px)
-	assert.Equal(t, float32(-style.MaxLength), s.Margin.Left.Px)
+	assert.Equal(t, float32(computed.MaxLength), s.MaxSize.Width.Px)
+	assert.Equal(t, float32(-computed.MaxLength), s.Margin.Left.Px)
 	assert.Zero(t, s.Size.Width.Px)
 	assert.Zero(t, s.MinSize.Width.At(100))
 	assert.Equal(t, float32(1), s.Opacity)

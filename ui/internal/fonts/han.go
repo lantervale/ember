@@ -7,7 +7,7 @@ import (
 
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // hanGlyph is box.HanGlyph in the face's units.
@@ -28,7 +28,7 @@ type hanKey struct {
 // HanGlyph is what text-spacing-trim reads of r's glyph in the face
 // drawing it in f, at f's size, standing upright in a vertical line when
 // upright: nothing where no face of f draws it.
-func (s *Set) HanGlyph(f style.Font, r rune, upright bool) box.HanGlyph {
+func (s *Set) HanGlyph(f computed.Font, r rune, upright bool) box.HanGlyph {
 	c, g := s.drawing(f, r)
 	if c == nil || c.upem <= 0 {
 		return box.HanGlyph{}
@@ -50,7 +50,7 @@ func (s *Set) HanGlyph(f style.Font, r rune, upright bool) box.HanGlyph {
 }
 
 // drawing is the face drawing r in f and its glyph there, nil for none.
-func (s *Set) drawing(f style.Font, r rune) (*Face, sfnt.GlyphIndex) {
+func (s *Set) drawing(f computed.Font, r rune) (*Face, sfnt.GlyphIndex) {
 	if ch := s.chained(f); ch != nil {
 		c, g, _ := ch.glyph(s, r)
 		return c, g
@@ -129,7 +129,7 @@ type hanPair struct {
 // by side by its chws feature, which Chrome spaces their punctuation by
 // where the face has it and halt: ok is false unless one such face draws
 // both at one size.
-func (s *Set) HanPair(fa style.Font, a rune, fb style.Font, b rune) (box.HanAdjust, box.HanAdjust, bool) {
+func (s *Set) HanPair(fa computed.Font, a rune, fb computed.Font, b rune) (box.HanAdjust, box.HanAdjust, bool) {
 	ca, ga := s.drawing(fa, a)
 	cb, gb := s.drawing(fb, b)
 	if ca == nil || ca != cb || ca.upem <= 0 || fa.Size != fb.Size {

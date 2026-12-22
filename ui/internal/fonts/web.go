@@ -15,7 +15,7 @@ import (
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
@@ -377,7 +377,7 @@ func (c *Face) Variable() *varfont.Font {
 // weight and width, kept within the face's, on wght and wdth, then
 // font-variation-settings' axes; nil for the default instance or a
 // face that is no variable font.
-func (c *Face) Instance(f style.Font) varfont.Coords {
+func (c *Face) Instance(f computed.Font) varfont.Coords {
 	vf := c.Variable()
 	if vf == nil {
 		return nil
@@ -453,12 +453,12 @@ const boldThreshold = 600
 // least 600 and c lighter than that, an italic one where f is italic
 // and c is not, unless font-synthesis forbids it (an italic, not an
 // oblique, under oblique-only).
-func (c *Face) Synthetic(f style.Font) (bool, bool) {
+func (c *Face) Synthetic(f computed.Font) (bool, bool) {
 	_, heaviest := c.weights()
 	bold := f.Weight >= boldThreshold && heaviest < boldThreshold &&
-		f.Synthesis&style.NoSyntheticBold == 0
-	italic := f.Italic && !c.Italic && f.Synthesis&style.NoSyntheticItalic == 0 &&
-		(f.Synthesis&style.ObliqueOnly == 0 || f.Slant.Oblique)
+		f.Synthesis&computed.NoSyntheticBold == 0
+	italic := f.Italic && !c.Italic && f.Synthesis&computed.NoSyntheticItalic == 0 &&
+		(f.Synthesis&computed.ObliqueOnly == 0 || f.Slant.Oblique)
 	return bold, italic
 }
 
@@ -469,7 +469,7 @@ func (c *Face) Synthetic(f style.Font) (bool, bool) {
 type Chain struct {
 	family []string
 	// font is the font the chain is of.
-	font    style.Font
+	font    computed.Font
 	entries []*Face
 	// base is the face that is no @font-face's, drawing what nothing
 	// else does.
@@ -505,7 +505,7 @@ type chainKey struct {
 	weight    int
 	italic    bool
 	stretch   float32
-	synthesis style.FontSynthesis
+	synthesis computed.FontSynthesis
 	palette   string
 	// locale is the language's, which picks the machine's faces.
 	locale locale
@@ -514,7 +514,7 @@ type chainKey struct {
 //nolint:gochecknoglobals // the seed every chain key is hashed with
 var chainSeed = maphash.MakeSeed()
 
-func keyOf(f style.Font) chainKey {
+func keyOf(f computed.Font) chainKey {
 	var h maphash.Hash
 	h.SetSeed(chainSeed)
 	for _, name := range f.Family {
@@ -531,7 +531,7 @@ func keyOf(f style.Font) chainKey {
 }
 
 // Chain is the faces f draws with.
-func (s *Set) Chain(f style.Font) *Chain {
+func (s *Set) Chain(f computed.Font) *Chain {
 	key := keyOf(f)
 	if ch, ok := s.chains[key]; ok && slices.Equal(ch.family, f.Family) && slices.Equal(ch.font.Variations, f.Variations) {
 		return ch
@@ -544,12 +544,12 @@ func (s *Set) Chain(f style.Font) *Chain {
 	return ch
 }
 
-func (s *Set) chain(f style.Font) *Chain {
+func (s *Set) chain(f computed.Font) *Chain {
 	ch := &Chain{family: slices.Clone(f.Family), font: f}
 	var plain []string
 	for _, entry := range f.Family {
-		name, _ := style.FamilyName(entry)
-		if !style.NamesFamily(entry) || !s.hasWeb(name) {
+		name, _ := computed.FamilyName(entry)
+		if !computed.NamesFamily(entry) || !s.hasWeb(name) {
 			plain = append(plain, entry)
 		}
 	}
@@ -562,8 +562,8 @@ func (s *Set) chain(f style.Font) *Chain {
 	ch.base = s.plainFace(rest)
 	based := false
 	for _, entry := range f.Family {
-		name, _ := style.FamilyName(entry)
-		if style.NamesFamily(entry) && s.hasWeb(name) {
+		name, _ := computed.FamilyName(entry)
+		if computed.NamesFamily(entry) && s.hasWeb(name) {
 			ch.entries = append(ch.entries, s.webFaces(name, f)...)
 			continue
 		}
@@ -601,7 +601,7 @@ func (s *Set) hasWeb(family string) bool {
 // webFaces are family's faces closest to f's width, style and weight,
 // one for each set of characters, the last declared first, as it wins a
 // character two of them draw.
-func (s *Set) webFaces(family string, f style.Font) []*Face {
+func (s *Set) webFaces(family string, f computed.Font) []*Face {
 	weight := int(f.Weight)
 	best := -1.0
 	for _, c := range s.web {
@@ -619,7 +619,7 @@ func (s *Set) webFaces(family string, f style.Font) []*Face {
 }
 
 // Font is the font the chain draws.
-func (ch *Chain) Font() style.Font { return ch.font }
+func (ch *Chain) Font() computed.Font { return ch.font }
 
 // Faces are the chain's faces that have their file, in order: what
 // draws its text now.
@@ -692,7 +692,7 @@ func (ch *Chain) first() *Face {
 
 // chainAdvance is text's width in f through ch: each character in the
 // first face that draws it, shaped with those beside it of one face.
-func (s *Set) chainAdvance(ch *Chain, f style.Font, text, before, after string, own part) float32 {
+func (s *Set) chainAdvance(ch *Chain, f computed.Font, text, before, after string, own part) float32 {
 	var w float32
 	var of *Face
 	script := shape.Script(text)
@@ -793,7 +793,7 @@ func (s *Set) chainDraws(ch *Chain, text string) bool {
 // whose file is fetched: such a font is measured and drawn through it.
 // Nil for any other font, which the set draws as it does without such
 // faces.
-func (s *Set) chained(f style.Font) *Chain {
+func (s *Set) chained(f computed.Font) *Chain {
 	if len(s.web) == 0 {
 		return nil
 	}
@@ -804,7 +804,7 @@ func (s *Set) chained(f style.Font) *Chain {
 }
 
 // Chained is f's Chain when it is drawn through one, nil otherwise.
-func (s *Set) Chained(f style.Font) *Chain { return s.chained(f) }
+func (s *Set) Chained(f computed.Font) *Chain { return s.chained(f) }
 
 // styleWords are the words a font's full name ends with, and the
 // weight and style each says.
@@ -872,7 +872,7 @@ func (s *Set) Local(name string, weight int, italic bool) func() ([]byte, error)
 // web that would draw one of its characters has its file, or never
 // will. With ask the files it waits for are asked for, as measuring
 // the text does.
-func (s *Set) Ready(f style.Font, text string, ask bool) bool {
+func (s *Set) Ready(f computed.Font, text string, ask bool) bool {
 	ch := s.chained(f)
 	if ch == nil {
 		return true

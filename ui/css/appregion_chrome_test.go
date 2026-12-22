@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestAppRegionComputesAsChromes: drag and no-drag are inherited, and none
@@ -20,8 +20,8 @@ func TestAppRegionComputesAsChromes(t *testing.T) {
 			ui.Div(ui.ID("back"), ui.I(ui.ID("deep")), ui.Div(ui.ID("again"), ui.B(ui.ID("dragged")))),
 			ui.Div(ui.ID("none"), ui.I(ui.ID("under-none")))),
 		ui.Div(ui.ID("plain")), ui.Div(ui.ID("plain-none")))
-	matchChromeProps(t, d, map[string]func(*style.Computed) string{
-		"app-region": func(s *style.Computed) string {
+	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
+		"app-region": func(s *computed.Computed) string {
 			return [...]string{"none", "drag", "no-drag"}[s.AppRegion]
 		},
 	}, 0)

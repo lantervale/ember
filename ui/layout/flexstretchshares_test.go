@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Stretched flex lines share the free cross space in the 1/64 steps
@@ -16,15 +16,15 @@ import (
 // whose reference is three floats 33.3333% wide).
 func TestStretchedFlexLinesShareTheFreeSpaceEquallyAndEndWithTheContainer(t *testing.T) {
 	item := func(h float32) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display = style.Block
-			st.Size = style.Size[style.Length]{Width: style.Px(20), Height: style.Px(h)}
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(h)}
 		})
 	}
 	a, b, c := item(290), item(290), item(290)
-	flex := el(dom.Div, func(st *style.Computed) {
-		st.Display, st.Direction, st.Wrap = style.FlexDisplay, style.ColumnReverse, style.Wrap
-		st.Size = style.Size[style.Length]{Height: style.Px(300)}
+	flex := el(dom.Div, func(st *computed.Computed) {
+		st.Display, st.Direction, st.Wrap = computed.FlexDisplay, computed.ColumnReverse, computed.Wrap
+		st.Size = computed.Size[computed.Length]{Height: computed.Px(300)}
 	}, a, b, c)
 	tr := lay(el(dom.Div, block, flex), 800)
 	third := float32(800) / 3

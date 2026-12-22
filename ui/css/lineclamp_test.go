@@ -3,11 +3,11 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func clampOfDecls(t *testing.T, decls string) *style.Computed {
+func clampOfDecls(t *testing.T, decls string) *computed.Computed {
 	t.Helper()
 	d := el(dom.Div, "d")
 	Compute(page(d), []*Sheet{sheet(t, "#d { "+decls+" }")})
@@ -17,29 +17,29 @@ func clampOfDecls(t *testing.T, decls string) *style.Computed {
 func TestLineClampComputesAsChromeLaysItOut(t *testing.T) {
 	cases := []struct {
 		decls    string
-		display  style.Display
+		display  computed.Display
 		flowRoot bool
 		lines    int
 		keeps    bool
 	}{
-		{"line-clamp: 3", style.Block, false, 3, false},
-		{"line-clamp: none", style.Block, false, 0, false},
-		{"display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2", style.Block, true, 2, true},
-		{"display: -webkit-inline-box; -webkit-box-orient: block-axis; -webkit-line-clamp: 1", style.InlineBlock,
+		{"line-clamp: 3", computed.Block, false, 3, false},
+		{"line-clamp: none", computed.Block, false, 0, false},
+		{"display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2", computed.Block, true, 2, true},
+		{"display: -webkit-inline-box; -webkit-box-orient: block-axis; -webkit-line-clamp: 1", computed.InlineBlock,
 			true, 1, true},
-		{"display: -webkit-box; -webkit-line-clamp: 2", style.FlexDisplay, false, 0, false},
-		{"display: -webkit-box; -webkit-box-orient: vertical", style.FlexDisplay, false, 0, false},
-		{"display: block; -webkit-box-orient: vertical; -webkit-line-clamp: 2", style.Block, false, 0, false},
-		{"display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 4", style.Block, true,
+		{"display: -webkit-box; -webkit-line-clamp: 2", computed.FlexDisplay, false, 0, false},
+		{"display: -webkit-box; -webkit-box-orient: vertical", computed.FlexDisplay, false, 0, false},
+		{"display: block; -webkit-box-orient: vertical; -webkit-line-clamp: 2", computed.Block, false, 0, false},
+		{"display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 4", computed.Block, true,
 			4, false},
-		{"line-clamp: auto", style.Block, false, style.ClampByHeight, false},
-		{"line-clamp: no-ellipsis", style.Block, false, style.ClampByHeight, false},
-		{"line-clamp: no-ellipsis auto", style.Block, false, style.ClampByHeight, false},
-		{"line-clamp: 2 auto", style.Block, false, 2, false},
-		{"line-clamp: 2 -webkit-legacy", style.Block, false, 0, false},
-		{"display: -webkit-box; -webkit-box-orient: vertical; line-clamp: 2 -webkit-legacy", style.Block, true, 2, true},
-		{"display: -webkit-box; -webkit-box-orient: vertical; line-clamp: auto -webkit-legacy", style.Block, true,
-			style.ClampByHeight, true},
+		{"line-clamp: auto", computed.Block, false, computed.ClampByHeight, false},
+		{"line-clamp: no-ellipsis", computed.Block, false, computed.ClampByHeight, false},
+		{"line-clamp: no-ellipsis auto", computed.Block, false, computed.ClampByHeight, false},
+		{"line-clamp: 2 auto", computed.Block, false, 2, false},
+		{"line-clamp: 2 -webkit-legacy", computed.Block, false, 0, false},
+		{"display: -webkit-box; -webkit-box-orient: vertical; line-clamp: 2 -webkit-legacy", computed.Block, true, 2, true},
+		{"display: -webkit-box; -webkit-box-orient: vertical; line-clamp: auto -webkit-legacy", computed.Block, true,
+			computed.ClampByHeight, true},
 	}
 	for _, c := range cases {
 		s := clampOfDecls(t, "display: block; "+c.decls)
@@ -49,7 +49,7 @@ func TestLineClampComputesAsChromeLaysItOut(t *testing.T) {
 				s.FlowRoot, lines, keeps, c.display, c.flowRoot, c.lines, c.keeps)
 		}
 	}
-	if s := clampOfDecls(t, "display: -webkit-box; -webkit-box-orient: vertical"); s.Direction != style.Column {
+	if s := clampOfDecls(t, "display: -webkit-box; -webkit-box-orient: vertical"); s.Direction != computed.Column {
 		t.Errorf("a vertical -webkit-box is a column: %v", s.Direction)
 	}
 }

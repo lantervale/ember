@@ -10,7 +10,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // crossFade is the picture of a cross-fade() named by its address:
@@ -19,8 +19,8 @@ import (
 // colours summed premultiplied, as CSS composes them; a colour is a
 // solid picture. It is nil while a picture is on its way. A gradient
 // in it is left out, with a warning: the CPU draws none.
-func (d *Document) crossFade(url string, fades []style.Fade) *twod.Texture {
-	shares := style.Shares(fades)
+func (d *Document) crossFade(url string, fades []computed.Fade) *twod.Texture {
+	shares := computed.Shares(fades)
 	var sum geom.Vec2
 	weight := float32(0)
 	for i, f := range fades {
@@ -66,7 +66,7 @@ const defaultPictureWidth, defaultPictureHeight = 300, 150
 
 // compose sums the pictures, each scaled to w by h and at its share, and
 // the colours at theirs, premultiplied, into one picture.
-func compose(fades []style.Fade, shares []float32, pictures []image.Image, w, h int) *image.RGBA {
+func compose(fades []computed.Fade, shares []float32, pictures []image.Image, w, h int) *image.RGBA {
 	acc := make([]float32, w*h*4)
 	for i, f := range fades {
 		share := shares[i]

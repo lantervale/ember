@@ -2,7 +2,7 @@ package paint
 
 import (
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // culled reports whether ink, in the root's space under the surface's
@@ -73,7 +73,7 @@ func overlaps(a, b geom.Rect) bool {
 
 // inkOf is what an element's decoration may cover: its border box grown
 // by its outer shadows' reach.
-func inkOf(e entry, st *style.Computed) geom.Rect {
+func inkOf(e entry, st *computed.Computed) geom.Rect {
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	for _, f := range e.b.Fragments {
 		r = union(r, geom.Rect{X: e.at.X + f.X, Y: e.at.Y + f.Y, W: f.W, H: f.H})
@@ -83,7 +83,7 @@ func inkOf(e entry, st *style.Computed) geom.Rect {
 
 // textInk is what a text run's lines may cover, glyphs overhanging their
 // line boxes by up to an em, its shadows included.
-func textInk(e entry, st *style.Computed) geom.Rect {
+func textInk(e entry, st *computed.Computed) geom.Rect {
 	var r geom.Rect
 	reach := max(st.Font.Size, decorationReach(st)) + max(shadowReach(st.TextShadows), shadowReach(st.SelectionShadows))
 	for i, f := range e.b.Lines {
@@ -101,7 +101,7 @@ func textInk(e entry, st *style.Computed) geom.Rect {
 }
 
 // shadowReach is how far outer shadows reach past their box.
-func shadowReach(shadows []style.Shadow) float32 {
+func shadowReach(shadows []computed.Shadow) float32 {
 	var d float32
 	for _, sh := range shadows {
 		if !sh.Inset {

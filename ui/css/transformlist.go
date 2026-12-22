@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ = writes("transform", transformText, always)
@@ -13,7 +13,7 @@ var _ = writes("transform", transformText, always)
 // made one matrix(), or matrix3d() when it moves the box out of the
 // page; "" while a translation holds a percentage, which only the box's
 // size resolves.
-func transformText(s *style.Computed) string {
+func transformText(s *computed.Computed) string {
 	if len(s.Transform) == 0 {
 		return kwNone
 	}
@@ -27,7 +27,7 @@ func transformText(s *style.Computed) string {
 // TransformAt is transform as getComputedStyle writes it for an element
 // laid out with a border box of size: its percentages resolved against
 // it, as Chrome resolves them.
-func TransformAt(s *style.Computed, size geom.Vec2) string {
+func TransformAt(s *computed.Computed, size geom.Vec2) string {
 	if len(s.Transform) == 0 {
 		return kwNone
 	}
@@ -37,7 +37,7 @@ func TransformAt(s *style.Computed, size geom.Vec2) string {
 
 // matrixText is m as matrix(), or matrix3d() when it moves the box out of
 // the page.
-func matrixText(m style.Matrix4) string {
+func matrixText(m computed.Matrix4) string {
 	if m.Is2D() {
 		entries := []float64{m[0], m[1], m[4], m[5], m[12], m[13]}
 		return "matrix(" + matrixEntries(entries) + ")"
