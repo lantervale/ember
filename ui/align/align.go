@@ -22,8 +22,8 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Tolerance is how far, in points, things may stray and still line up.
@@ -78,10 +78,10 @@ func Check(d *ui.Document) []Fault {
 		if b == nil {
 			return false
 		}
-		if b.Style != nil && b.Style.Display == style.Contents {
+		if b.Style != nil && b.Style.Display == computed.Contents {
 			return true
 		}
-		if b.Parent == nil && b != t.Root || b.Style == nil || b.Style.Display == style.DisplayNone {
+		if b.Parent == nil && b != t.Root || b.Style == nil || b.Style.Display == computed.DisplayNone {
 			return false
 		}
 		if c.outside(n, b) {
@@ -152,8 +152,8 @@ func (c *checker) name(n *dom.Node) string {
 // isRow reports whether b lays its children out in a flex row.
 func isRow(b *box.Box) bool {
 	st := b.Style
-	return st != nil && (st.Display == style.FlexDisplay || st.Display == style.InlineFlex) &&
-		(st.Direction == style.Row || st.Direction == style.RowReverse)
+	return st != nil && (st.Display == computed.FlexDisplay || st.Display == computed.InlineFlex) &&
+		(st.Direction == computed.Row || st.Direction == computed.RowReverse)
 }
 
 // isControl reports whether n is a control whose height its row shares:
@@ -187,7 +187,7 @@ func isWrapper(n *dom.Node) bool {
 // outOfFlow reports whether b is placed apart from its parent's flow, as
 // a menu, a tooltip or a suggestion list hanging off a control.
 func outOfFlow(b *box.Box) bool {
-	return b.Style != nil && (b.Style.Position == style.Absolute || b.Style.Position == style.FixedPosition)
+	return b.Style != nil && (b.Style.Position == computed.Absolute || b.Style.Position == computed.FixedPosition)
 }
 
 // inRow reports whether the row n sits in a row around it as one of its
@@ -300,8 +300,8 @@ func (c *checker) centred(n *dom.Node, b *box.Box) {
 		c.faultf("centre", n, dy, 0, "label %.2fpt below the middle of its %.2fpt box (%.2fpt off)", dy, pad.H, abs(dy))
 		return
 	}
-	if a := b.Style.TextAlign; n.Tag() == dom.Button && a != style.Left && a != style.Right && a != style.End &&
-		a != style.BlockLeft && a != style.BlockRight {
+	if a := b.Style.TextAlign; n.Tag() == dom.Button && a != computed.Left && a != computed.Right && a != computed.End &&
+		a != computed.BlockLeft && a != computed.BlockRight {
 		content := inFlowRect(b, text)
 		if dx := (content.X + content.W/2) - (pad.X + pad.W/2); abs(dx) > Tolerance {
 			c.faultf("centre", n, dx, 0, "label %.2fpt right of the middle of its %.2fpt box (%.2fpt off)", dx, pad.W, abs(dx))
@@ -317,9 +317,9 @@ func stacked(b *box.Box) bool {
 	if st == nil {
 		return false
 	}
-	column := (st.Display == style.FlexDisplay || st.Display == style.InlineFlex) &&
-		(st.Direction == style.Column || st.Direction == style.ColumnReverse)
-	flow := st.Display == style.Block || st.Display == style.InlineBlock
+	column := (st.Display == computed.FlexDisplay || st.Display == computed.InlineFlex) &&
+		(st.Direction == computed.Column || st.Direction == computed.ColumnReverse)
+	flow := st.Display == computed.Block || st.Display == computed.InlineBlock
 	blocks := 0
 	for _, c := range b.Children {
 		if outOfFlow(c) || c.Kind == box.TextRun {
@@ -333,8 +333,8 @@ func stacked(b *box.Box) bool {
 }
 
 // blockLevel reports whether d stands on a line of its own in block flow.
-func blockLevel(d style.Display) bool {
-	return d == style.Block || d == style.FlexDisplay || d == style.GridDisplay
+func blockLevel(d computed.Display) bool {
+	return d == computed.Block || d == computed.FlexDisplay || d == computed.GridDisplay
 }
 
 // lineRect is what line f of a text run at at shows: nothing when blank
@@ -398,7 +398,7 @@ func textRect(b *box.Box) (geom.Rect, bool) {
 				continue
 			}
 			cc, cl := clip, clipped
-			if c.Style != nil && c.Style.Overflow.Width != style.Visible {
+			if c.Style != nil && c.Style.Overflow.Width != computed.Visible {
 				p := c.Rect()
 				p = geom.Rect{X: p.X + c.Border.Left, Y: p.Y, W: p.W - c.Border.Horizontal(), H: p.H}
 				if cl {
@@ -509,7 +509,7 @@ func abs(v float32) float32 {
 }
 
 func isGrid(b *box.Box) bool {
-	return b.Style != nil && (b.Style.Display == style.GridDisplay || b.Style.Display == style.InlineGrid)
+	return b.Style != nil && (b.Style.Display == computed.GridDisplay || b.Style.Display == computed.InlineGrid)
 }
 
 // grid checks the baselines of each row of the grid n: in the order the
@@ -568,7 +568,7 @@ func ownsText(n *dom.Node) bool {
 // clipped reports whether a box around b scrolls or clips what overflows it.
 func clipped(b *box.Box) bool {
 	for a := b.Parent; a != nil; a = a.Parent {
-		if st := a.Style; st != nil && (st.Overflow.Width != style.Visible || st.Overflow.Height != style.Visible) {
+		if st := a.Style; st != nil && (st.Overflow.Width != computed.Visible || st.Overflow.Height != computed.Visible) {
 			return true
 		}
 	}
@@ -686,14 +686,14 @@ func spillPast(b *box.Box, axis int) (*box.Box, float32) {
 		if a.Kind != box.Element || st == nil || a.Node == nil {
 			continue
 		}
-		if st.Overflow.Width != style.Visible || st.Overflow.Height != style.Visible {
+		if st.Overflow.Width != computed.Visible || st.Overflow.Height != computed.Visible {
 			return nil, 0
 		}
 		size := st.Size.Width
 		if axis == 1 {
 			size = st.Size.Height
 		}
-		if size.Kind != style.Fixed {
+		if size.Kind != computed.Fixed {
 			continue
 		}
 		r, pad := b.Rect(), paddingBox(a)
@@ -707,11 +707,11 @@ func spillPast(b *box.Box, axis int) (*box.Box, float32) {
 
 // rowOf reports a table's row or row group, which a cell spanning rows
 // runs past: the table holds it.
-func rowOf(st *style.Computed) bool {
+func rowOf(st *computed.Computed) bool {
 	switch st.TablePart {
-	case style.TableRow, style.TableRowGroup, style.TableHeaderGroup, style.TableFooterGroup:
+	case computed.TableRow, computed.TableRowGroup, computed.TableHeaderGroup, computed.TableFooterGroup:
 		return true
-	case style.NoTablePart, style.TableCell, style.TableColumn, style.TableColumnGroup, style.TableCaption:
+	case computed.NoTablePart, computed.TableCell, computed.TableColumn, computed.TableColumnGroup, computed.TableCaption:
 	}
 	return false
 }
@@ -727,7 +727,7 @@ func (c *checker) holds(b *box.Box, r geom.Rect, seen map[*box.Box]bool) {
 			return
 		}
 		st := a.Style
-		if a.Node == nil || a.Kind != box.Element || st == nil || st.Display == style.Inline || rowOf(st) {
+		if a.Node == nil || a.Kind != box.Element || st == nil || st.Display == computed.Inline || rowOf(st) {
 			continue
 		}
 		box := a.Rect()

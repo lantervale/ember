@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // viewportOf is the style of the viewport root is laid out in when it
@@ -14,7 +14,7 @@ import (
 // overflow; nil when the viewport doesn't scroll. Its bars are styled
 // by body's rules, else the root's, as Chrome's: the same copy of it
 // while those styles are the same, in a retained layout.
-func (t *tree) viewportOf(root *dom.Node) *style.Computed {
+func (t *tree) viewportOf(root *dom.Node) *computed.Computed {
 	st := styleOf(root)
 	view, bars := st.Viewport, st.ViewportBars
 	for _, c := range root.Children() {
@@ -51,7 +51,7 @@ func (t *tree) viewportOf(root *dom.Node) *style.Computed {
 // the size of what scrolls and where its scrolling starts: below zero on
 // the side the root's blocks or lines start from when that is the right or
 // the bottom, as Chrome's.
-func (t *tree) viewport(n *node, whole size, st *style.Computed) (size, size, point) {
+func (t *tree) viewport(n *node, whole size, st *computed.Computed) (size, size, point) {
 	always := scrollbarGutter(st)
 	mode := frameOf(n)
 	var auto, content size
@@ -100,7 +100,7 @@ func unique(ns []*node) []*node {
 // lines and blocks, the root and its overflow as its transforms turn them. A
 // fixed box stays in the viewport and adds nothing, nor does an absolute one
 // empty on an axis.
-func scrollable(n *node, port size, mode style.WritingMode) (size, point) {
+func scrollable(n *node, port size, mode computed.WritingMode) (size, point) {
 	in := port
 	if mode.Vertical() {
 		in = port.across()
@@ -109,12 +109,12 @@ func scrollable(n *node, port size, mode style.WritingMode) (size, point) {
 	at := u.location
 	reach := rect{r: fmax(u.size.w, u.border.l+u.overflow.rect.r), b: fmax(u.size.h, u.border.t+u.overflow.rect.b)}
 	if n.st.Transformed() {
-		reach = transformedBounds(n.st, style.HorizontalTB, reach, u.size)
+		reach = transformedBounds(n.st, computed.HorizontalTB, reach, u.size)
 	}
 	r := at.x + reach.r + fmax(u.margin.r, 0)
 	b := at.y + reach.b + fmax(u.margin.b, 0)
 	for _, h := range n.hoisted {
-		if h.st.Position != style.Absolute || h.st.Display == style.DisplayNone || emptyReach(h) {
+		if h.st.Position != computed.Absolute || h.st.Display == computed.DisplayNone || emptyReach(h) {
 			continue
 		}
 		hu := h.unrounded
@@ -138,7 +138,7 @@ func emptyReach(h *node) bool {
 
 // fitViewport reports whether the viewport's overflow: auto bars no longer
 // suit content in port, and fixes their room in auto.
-func fitViewport(st *style.Computed, auto *size, content, port size) bool {
+func fitViewport(st *computed.Computed, auto *size, content, port size) bool {
 	if st.ScrollbarWidth == 0 {
 		return false
 	}
@@ -153,15 +153,15 @@ func fitViewport(st *style.Computed, auto *size, content, port size) bool {
 			changed = true
 		}
 	}
-	fit(st.Overflow.Height == style.OverflowAuto, &auto.w, st.ScrollbarWidth, content.h > port.h+slack)
-	fit(st.Overflow.Width == style.OverflowAuto, &auto.h, st.ScrollbarHeight, content.w > port.w+slack)
+	fit(st.Overflow.Height == computed.OverflowAuto, &auto.w, st.ScrollbarWidth, content.h > port.h+slack)
+	fit(st.Overflow.Width == computed.OverflowAuto, &auto.h, st.ScrollbarHeight, content.w > port.w+slack)
 	return changed
 }
 
 // viewportBox is the box of the viewport, holding the root's: a scroll
 // container of size whole, whose Node is the root element, which keeps its
 // scroll offset, scrolling from start.
-func (t *tree) viewportBox(root *box.Box, st *style.Computed, whole, gutter, content size, start point) *box.Box {
+func (t *tree) viewportBox(root *box.Box, st *computed.Computed, whole, gutter, content size, start point) *box.Box {
 	b := &box.Box{}
 	if t.keep != nil {
 		if t.keep.viewport == nil {

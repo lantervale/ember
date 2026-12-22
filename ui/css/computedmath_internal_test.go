@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
@@ -38,7 +38,7 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		decls, warns := ParseInline(c.declaration, Browser())
 		require.Empty(t, warns, c.declaration)
 		require.Len(t, decls, 1, c.declaration)
-		x := &ctx{c: style.Blank()}
+		x := &ctx{c: computed.Blank()}
 
 		got := x.computedText(decls[0].Name, items(decls[0].Value))
 

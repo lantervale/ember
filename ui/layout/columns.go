@@ -7,7 +7,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Multi-column layout. A multi-column container lays its content out once, as one column
@@ -101,7 +101,7 @@ func (c *columnSet) lower(offset float32) {
 
 // alignContentOffset is how far down align-content puts content with free room below
 // it, safe where it says nothing, as a block container's.
-func alignContentOffset(a style.Align, free float32) float32 {
+func alignContentOffset(a computed.Align, free float32) float32 {
 	alignment := align(a)
 	alignment.safe = !alignment.unsafe
 	k := applyAlignmentFallback(free, 1, alignment)
@@ -198,7 +198,7 @@ func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, en
 // columnar reports a node laid out as a multi-column container: a block container with
 // a column-count or a column-width.
 func (n *node) columnar() bool {
-	if n.replaced || n.control != noControl || n.role != roleNone || n.st.Display == style.DisplayNone {
+	if n.replaced || n.control != noControl || n.role != roleNone || n.st.Display == computed.DisplayNone {
 		return false
 	}
 	c := n.context()
@@ -207,9 +207,9 @@ func (n *node) columnar() bool {
 
 // usedColumns is the used column count and width in a content box of width avail, CSS
 // Multi-column's pseudo-algorithm.
-func usedColumns(st *style.Computed, avail, gap float32) (int, float32) {
+func usedColumns(st *computed.Computed, avail, gap float32) (int, float32) {
 	count := st.ColumnCount
-	if st.ColumnWidth.Kind != style.Auto {
+	if st.ColumnWidth.Kind != computed.Auto {
 		fit := max(1, int(math.Floor(float64((avail+gap)/(st.ColumnWidth.Px+gap)))))
 		if count == 0 || fit < count {
 			count = fit
@@ -220,8 +220,8 @@ func usedColumns(st *style.Computed, avail, gap float32) (int, float32) {
 }
 
 // columnGap is the used column-gap of a multi-column container: normal is 1em.
-func columnGap(st *style.Computed, avail float32) float32 {
-	if st.Gap.Width.Kind == style.Auto {
+func columnGap(st *computed.Computed, avail float32) float32 {
+	if st.Gap.Width.Kind == computed.Auto {
 		return st.Font.Size
 	}
 	return max(0, resolveOrZero(st.Gap.Width, or(avail, 0)))
@@ -229,18 +229,18 @@ func columnGap(st *style.Computed, avail float32) float32 {
 
 // flowStyle is st for laying a multi-column container's content out as one column: the
 // same box, sized by the caller alone.
-func (t *tree) flowStyle(st *style.Computed) *style.Computed {
+func (t *tree) flowStyle(st *computed.Computed) *computed.Computed {
 	if f := t.flowStyles[st]; f != nil {
 		return f
 	}
 	f := st.Clone()
-	f.ColumnCount, f.ColumnWidth = 0, style.Length{}
-	f.Size = style.Size[style.Length]{}
-	f.MinSize = style.Size[style.Length]{}
-	f.MaxSize = style.Size[style.Length]{Width: style.Length{Kind: style.None}, Height: style.Length{Kind: style.None}}
-	f.AspectRatio, f.AlignContent = style.Ratio{}, style.AlignNormal
+	f.ColumnCount, f.ColumnWidth = 0, computed.Length{}
+	f.Size = computed.Size[computed.Length]{}
+	f.MinSize = computed.Size[computed.Length]{}
+	f.MaxSize = computed.Size[computed.Length]{Width: computed.Length{Kind: computed.None}, Height: computed.Length{Kind: computed.None}}
+	f.AspectRatio, f.AlignContent = computed.Ratio{}, computed.AlignNormal
 	if t.flowStyles == nil {
-		t.flowStyles = map[*style.Computed]*style.Computed{}
+		t.flowStyles = map[*computed.Computed]*computed.Computed{}
 	}
 	t.flowStyles[st] = f
 	return f
@@ -352,7 +352,7 @@ func (t *tree) columns(n *node, in input) output {
 		if k := len(cs.starts); starts != nil {
 			for j, start := range starts {
 				x := float32(j) * cs.pitch()
-				if st.Dir == style.RTL {
+				if st.Dir == computed.RTL {
 					x = content - width - x
 				}
 				cs.starts = append(cs.starts, start)
@@ -376,7 +376,7 @@ func (t *tree) columns(n *node, in input) output {
 	placeWrappers(n, point{}, frags)
 
 	final := size{outerW, mMax(or(styled.h, mClamp(cs.height+inset.vertical(), minSize.h, maxSize.h)), pbSize.h)}
-	if st.AlignContent != style.AlignNormal {
+	if st.AlignContent != computed.AlignNormal {
 		free := final.h - inset.vertical() - cs.height
 		offset := alignContentOffset(st.AlignContent, free)
 		cs.lower(offset)
@@ -386,7 +386,7 @@ func (t *tree) columns(n *node, in input) output {
 		}
 	}
 	scroll := isScrollContainer(st)
-	reach := cs.reach(padding, scroll, content, len(parts) > 1, st.Dir == style.RTL)
+	reach := cs.reach(padding, scroll, content, len(parts) > 1, st.Dir == computed.RTL)
 	areaInset := border.add(gutter)
 	out := output{
 		size:          final,
@@ -426,7 +426,7 @@ type wrapView struct {
 // flows reports a part with something in the flow, which makes a row of columns.
 func (p columnPart) flows() bool {
 	return slices.ContainsFunc(p.kids, func(k *node) bool {
-		return k.st.Display != style.DisplayNone && !outOfFlow(k.st.Position)
+		return k.st.Display != computed.DisplayNone && !outOfFlow(k.st.Position)
 	})
 }
 
@@ -439,7 +439,7 @@ func (p columnPart) apply(t *tree) func() {
 	}
 	type was struct {
 		kids []*node
-		st   *style.Computed
+		st   *computed.Computed
 	}
 	saved := make([]was, len(p.views))
 	for i, v := range p.views {
@@ -457,16 +457,16 @@ func (p columnPart) apply(t *tree) func() {
 
 // sliced is st without its top margin, border and padding unless first, nor its bottom
 // ones unless last.
-func (t *tree) sliced(st *style.Computed, first, last bool) *style.Computed {
+func (t *tree) sliced(st *computed.Computed, first, last bool) *computed.Computed {
 	if first && last {
 		return st
 	}
 	f := st.Clone()
 	if !first {
-		f.Margin.Top, f.Padding.Top, f.Border.Top = style.Length{}, style.Length{}, 0
+		f.Margin.Top, f.Padding.Top, f.Border.Top = computed.Length{}, computed.Length{}, 0
 	}
 	if !last {
-		f.Margin.Bottom, f.Padding.Bottom, f.Border.Bottom = style.Length{}, style.Length{}, 0
+		f.Margin.Bottom, f.Padding.Bottom, f.Border.Bottom = computed.Length{}, computed.Length{}, 0
 	}
 	return f
 }
@@ -487,7 +487,7 @@ func (p columnPart) record(frags map[*node][]placed) {
 			switch {
 			case views[k]:
 				walk(k, l.location)
-			case k.st.Display != style.DisplayNone:
+			case k.st.Display != computed.DisplayNone:
 				k.unrounded.location.x += l.location.x
 				k.unrounded.location.y += l.location.y
 			}
@@ -518,7 +518,7 @@ func placeWrappers(p *node, at point, frags map[*node][]placed) {
 		l.padding.t, l.border.t, l.margin.t = first.padding.t, first.border.t, first.margin.t
 		w.unrounded = l
 		for _, k := range w.kids {
-			if _, wraps := frags[k]; !wraps && k.st.Display != style.DisplayNone {
+			if _, wraps := frags[k]; !wraps && k.st.Display != computed.DisplayNone {
 				k.unrounded.location.x -= abs.x
 				k.unrounded.location.y -= abs.y
 			}
@@ -531,8 +531,8 @@ func placeWrappers(p *node, at point, frags map[*node][]placed) {
 // box in the flow with column-span: all.
 func spans(k *node) bool {
 	st := k.st
-	return st.ColumnSpanAll && st.Float == style.FloatNone && !outOfFlow(st.Position) &&
-		(st.Display == style.Block || st.Display == style.FlexDisplay || st.Display == style.GridDisplay)
+	return st.ColumnSpanAll && st.Float == computed.FloatNone && !outOfFlow(st.Position) &&
+		(st.Display == computed.Block || st.Display == computed.FlexDisplay || st.Display == computed.GridDisplay)
 }
 
 // wrapsSpanner reports a block holding a spanner (column-span: all) a multi-column
@@ -540,12 +540,12 @@ func spans(k *node) bool {
 // positions any box.
 func wrapsSpanner(k *node) bool {
 	st := k.st
-	if st.Display != style.Block || k.role != roleNone || k.context() != contextBlock || blockEstablishesBFC(st) ||
-		st.Position != style.Static || st.Float != style.FloatNone || st.ColumnSpanAll {
+	if st.Display != computed.Block || k.role != roleNone || k.context() != contextBlock || blockEstablishesBFC(st) ||
+		st.Position != computed.Static || st.Float != computed.FloatNone || st.ColumnSpanAll {
 		return false
 	}
 	positions := slices.ContainsFunc(k.kids, func(c *node) bool {
-		return outOfFlow(c.st.Position) && c.st.Display != style.DisplayNone
+		return outOfFlow(c.st.Position) && c.st.Display != computed.DisplayNone
 	})
 	return !positions && slices.ContainsFunc(k.kids, func(c *node) bool { return spans(c) || wrapsSpanner(c) })
 }
@@ -752,7 +752,7 @@ func (t *tree) columnsWidth(n *node, in input, inset rect, parts []columnPart) f
 		column = max(column, t.flowOf(n, p.kids, in, none, measure).size.w-inset.horizontal())
 		undo()
 	}
-	if st.ColumnWidth.Kind != style.Auto {
+	if st.ColumnWidth.Kind != computed.Auto {
 		column = max(column, st.ColumnWidth.Px)
 	}
 	count := float32(max(st.ColumnCount, 1))
@@ -781,7 +781,7 @@ func (t *tree) touchFlow(n *node) {
 // touchPositioned is touchFlow for the positioned boxes n cuts with the flow.
 func (t *tree) touchPositioned(n *node) {
 	for _, h := range n.hoisted {
-		if h.st.Position == style.Absolute {
+		if h.st.Position == computed.Absolute {
 			h.performed = t.gen
 			if cuttable(h) {
 				t.touchFlow(h)
@@ -803,7 +803,7 @@ func breaksInside(n *node) bool { return !outOfFlow(n.st.Position) && cuttable(n
 func cuttable(n *node) bool {
 	st := n.st
 	if n.atomic || n.replaced || n.control != noControl ||
-		st.Display != style.Block && st.Display != style.FlexDisplay && st.Display != style.GridDisplay ||
+		st.Display != computed.Block && st.Display != computed.FlexDisplay && st.Display != computed.GridDisplay ||
 		st.BreakInsideAvoid && !forcesBreak(n) || st.Multicol() || isScrollContainer(st) {
 		return false
 	}
@@ -828,7 +828,7 @@ func cuttable(n *node) bool {
 func trailingSpacing(n *node) float32 {
 	st := n.st
 	if n.role != roleTable || st.BorderCollapse || slices.ContainsFunc(n.captions(), func(c *node) bool {
-		return c.st.CaptionSide == style.CaptionBottom
+		return c.st.CaptionSide == computed.CaptionBottom
 	}) {
 		return 0
 	}
@@ -840,10 +840,10 @@ func trailingSpacing(n *node) float32 {
 func forcesBreak(n *node) bool {
 	for _, k := range n.kids {
 		st := k.st
-		if st.Display == style.DisplayNone || outOfFlow(st.Position) {
+		if st.Display == computed.DisplayNone || outOfFlow(st.Position) {
 			continue
 		}
-		if st.BreakBefore == style.BreakColumn || st.BreakAfter == style.BreakColumn || forcesBreak(k) {
+		if st.BreakBefore == computed.BreakColumn || st.BreakAfter == computed.BreakColumn || forcesBreak(k) {
 			return true
 		}
 	}
@@ -853,7 +853,7 @@ func forcesBreak(n *node) bool {
 // relativeShift is how far position: relative moves n from its place in the flow.
 func relativeShift(n *node) point {
 	st := n.st
-	if st.Position != style.Relative {
+	if st.Position != computed.Relative {
 		return point{}
 	}
 	w := none
@@ -922,7 +922,7 @@ type unitWalk struct {
 	// top is the edge the next unit starts at, a block's border top above its first
 	// content, and pending the strongest break-before or break-after since the last unit.
 	top     float32
-	pending style.Break
+	pending computed.Break
 	keep    float32
 	paras   int
 	sorted  bool
@@ -940,13 +940,13 @@ func (w *unitWalk) emit(u flowUnit) {
 	}
 	u.appeal = appealPerfect
 	switch w.pending {
-	case style.BreakColumn:
+	case computed.BreakColumn:
 		u.forced, u.keep = true, w.keep
-	case style.BreakAvoid:
+	case computed.BreakAvoid:
 		u.appeal = appealAvoid
-	case style.BreakAuto:
+	case computed.BreakAuto:
 	}
-	w.pending, w.keep = style.BreakAuto, 0
+	w.pending, w.keep = computed.BreakAuto, 0
 	w.add(u)
 }
 
@@ -957,7 +957,7 @@ func (w *unitWalk) add(u flowUnit) {
 	w.units = append(w.units, u)
 }
 
-func (w *unitWalk) ask(b style.Break) {
+func (w *unitWalk) ask(b computed.Break) {
 	if b > w.pending {
 		w.pending = b
 	}
@@ -1045,7 +1045,7 @@ func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 		}
 	} else {
 		kids := slices.DeleteFunc(slices.Clone(n.kids), func(k *node) bool {
-			return k.st.Display == style.DisplayNone || outOfFlow(k.st.Position) || k.role == roleColumn ||
+			return k.st.Display == computed.DisplayNone || outOfFlow(k.st.Position) || k.role == roleColumn ||
 				k.role == roleColumnGroup
 		})
 		if n.role == roleTable {
@@ -1067,7 +1067,7 @@ func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 	}
 	for _, h := range n.hoisted {
 		switch {
-		case h.st.Position != style.Absolute || h.st.Display == style.DisplayNone:
+		case h.st.Position != computed.Absolute || h.st.Display == computed.DisplayNone:
 		case w.sides > 0:
 			w.box(h, y)
 		default:
@@ -1080,7 +1080,7 @@ func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 // flow, apart from the flow, as a lane of its own.
 func (w *unitWalk) beside(h *node, y float32) {
 	held, pending, keep, outer, sorted := w.top, w.pending, w.keep, w.units, w.sorted
-	w.units, w.sorted, w.top, w.pending, w.keep = nil, true, none, style.BreakAuto, 0
+	w.units, w.sorted, w.top, w.pending, w.keep = nil, true, none, computed.BreakAuto, 0
 	w.box(h, y)
 	units := settle(w.units, w.sorted)
 	w.top, w.pending, w.keep, w.units, w.sorted = held, pending, keep, outer, sorted
@@ -1095,15 +1095,15 @@ func (w *unitWalk) beside(h *node, y float32) {
 // trims each column's first and last lines, not those of boxes side by side.
 func (w *unitWalk) trims(c *inlineContent, lh, lb float32) (float32, float32) {
 	trim, e := w.root.st.TextBoxTrim, w.root.st.TextBoxEdge
-	if trim == style.TrimNone || w.sides > 0 {
+	if trim == computed.TrimNone || w.sides > 0 {
 		return 0, 0
 	}
 	m := w.t.metricsOf(c, c.owner.st)
 	var lead, tail float32
-	if trim == style.TrimStart || trim == style.TrimBoth {
+	if trim == computed.TrimStart || trim == computed.TrimBoth {
 		lead = lb - overEdge(m, e)
 	}
-	if trim == style.TrimEnd || trim == style.TrimBoth {
+	if trim == computed.TrimEnd || trim == computed.TrimBoth {
 		tail = lh - lb - underEdge(m, e)
 	}
 	return lead, tail
@@ -1114,7 +1114,7 @@ func (w *unitWalk) trims(c *inlineContent, lh, lb float32) (float32, float32) {
 func (w *unitWalk) kid(k *node, y float32) {
 	st := k.st
 	w.ask(st.BreakBefore)
-	if w.pending == style.BreakColumn {
+	if w.pending == computed.BreakColumn {
 		w.keep = fmax(k.unrounded.margin.t, 0)
 	}
 	w.box(k, y)
@@ -1125,7 +1125,7 @@ func (w *unitWalk) kid(k *node, y float32) {
 // forced break before it keeps.
 type walked struct {
 	lane
-	after    style.Break
+	after    computed.Break
 	keep, at float32
 }
 
@@ -1137,7 +1137,7 @@ func (w *unitWalk) side(kids []*node, y float32) {
 	ws := make([]walked, 0, len(kids))
 	w.sides++
 	for _, k := range kids {
-		w.units, w.sorted, w.top, w.pending, w.keep = nil, true, none, style.BreakAuto, 0
+		w.units, w.sorted, w.top, w.pending, w.keep = nil, true, none, computed.BreakAuto, 0
 		w.kid(k, y)
 		l := k.unrounded
 		top := y + l.location.y - relativeShift(k).y
@@ -1168,7 +1168,7 @@ func (w *unitWalk) side(kids []*node, y float32) {
 			}
 		}
 		var lanes []lane
-		after := style.BreakAuto
+		after := computed.BreakAuto
 		for _, s := range ws[i:j] {
 			if len(s.units) > 0 {
 				lanes = append(lanes, s.lane)
@@ -1237,15 +1237,15 @@ func (w *unitWalk) splice(units []flowUnit, margin float32) {
 		w.top = none
 	}
 	switch w.pending {
-	case style.BreakColumn:
+	case computed.BreakColumn:
 		if !u.forced {
 			u.forced, u.keep = true, margin
 		}
-	case style.BreakAvoid:
+	case computed.BreakAvoid:
 		u.appeal = min(u.appeal, appealAvoid)
-	case style.BreakAuto:
+	case computed.BreakAuto:
 	}
-	w.pending, w.keep = style.BreakAuto, 0
+	w.pending, w.keep = computed.BreakAuto, 0
 	for _, u := range units {
 		w.add(u)
 	}
@@ -1724,7 +1724,7 @@ func (t *tree) keepColumns(m *node) {
 		m.frag.ox = -cs.places[0].x
 	}
 	for _, c := range m.kids {
-		if !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
+		if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
 			t.keepFlow(c, m, cs, point{}, point{})
 		}
 	}
@@ -1736,7 +1736,7 @@ func (t *tree) keepColumns(m *node) {
 // keepFlow places n, a box of m's flow whose parent's border box is at flow there, less
 // the relative offsets above it, which add up to moved, cut by the columns cs.
 func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
-	if n.st.Display == style.DisplayNone {
+	if n.st.Display == computed.DisplayNone {
 		t.keepIn(n, n.parent.absolute, true)
 		return
 	}
@@ -1790,13 +1790,13 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 		return
 	case breaks:
 		for _, c := range n.kids {
-			if !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
+			if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
 				t.keepFlow(c, m, cs, at, moved)
 			}
 		}
 	default:
 		for _, c := range n.kids {
-			if !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
+			if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
 				t.keepIn(c, n.absolute, false)
 			}
 		}
@@ -1824,7 +1824,7 @@ func contentEnds(n *node, cs *columnSet, at point, first, last int) []float32 {
 		ends[i] = none
 	}
 	for _, k := range n.kids {
-		if k.st.Display == style.DisplayNone || outOfFlow(k.st.Position) {
+		if k.st.Display == computed.DisplayNone || outOfFlow(k.st.Position) {
 			continue
 		}
 		top := at.y + k.unrounded.location.y
@@ -1882,7 +1882,7 @@ func stretchEnds(n *node, cs *columnSet, l laneCut, first, last int) []float32 {
 // does; the others as keepIn.
 func (t *tree) keepPositioned(n, m *node, cs *columnSet, flow, moved point, cut bool) {
 	for _, c := range n.hoisted {
-		if cut && c.st.Position == style.Absolute {
+		if cut && c.st.Position == computed.Absolute {
 			t.keepFlow(c, m, cs, flow, moved)
 		} else {
 			t.keepIn(c, n.absolute, false)

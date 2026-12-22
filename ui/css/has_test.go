@@ -3,8 +3,8 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestHasMatchesByWhatIsBelowOrAfter(t *testing.T) {
@@ -377,13 +377,13 @@ func TestAutoDirFollowsTheTextBelow(t *testing.T) {
 	sheets := []*Sheet{sheet(t, "span, p, bdi { color: #000 } :dir(rtl) { color: #f00 }")}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
-	if styleOf(span).Color == red || styleOf(auto).Dir == style.RTL {
+	if styleOf(span).Color == red || styleOf(auto).Dir == computed.RTL {
 		t.Fatal("rtl before the change")
 	}
 	word.SetText("שלום")
 	bdi.Children()[0].SetText("עברית")
 	tr.Compute(root, sheets)
-	if styleOf(span).Color != red || styleOf(auto).Dir != style.RTL || styleOf(bdi).Color != red {
+	if styleOf(span).Color != red || styleOf(auto).Dir != computed.RTL || styleOf(bdi).Color != red {
 		t.Error("the text turning right to left restyles what reads :dir()")
 	}
 	if styleOf(inner).Color == red {
@@ -392,7 +392,7 @@ func TestAutoDirFollowsTheTextBelow(t *testing.T) {
 	span.Remove(word)
 	span.Append(dom.NewText("hi"))
 	tr.Compute(root, sheets)
-	if styleOf(span).Color == red || styleOf(auto).Dir != style.LTR {
+	if styleOf(span).Color == red || styleOf(auto).Dir != computed.LTR {
 		t.Error("new text left to right restyles it back")
 	}
 }

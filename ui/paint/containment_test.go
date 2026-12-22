@@ -7,26 +7,26 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestPaintContainmentClipsTheContentsToThePaddingBox(t *testing.T) {
 	for _, c := range []struct {
 		name string
-		edit func(*style.Computed)
+		edit func(*computed.Computed)
 		cuts bool
 	}{
-		{"contain: paint", func(s *style.Computed) { s.Contain = style.ContainPaint }, true},
-		{"content-visibility: auto", func(s *style.Computed) { s.ContentVisibility = style.ContentAuto }, true},
-		{"an inline box", func(s *style.Computed) {
-			s.Contain = style.ContainPaint
-			s.Display = style.Inline
+		{"contain: paint", func(s *computed.Computed) { s.Contain = computed.ContainPaint }, true},
+		{"content-visibility: auto", func(s *computed.Computed) { s.ContentVisibility = computed.ContentAuto }, true},
+		{"an inline box", func(s *computed.Computed) {
+			s.Contain = computed.ContainPaint
+			s.Display = computed.Inline
 		}, false},
-		{"a ruby's annotation", func(s *style.Computed) {
-			s.Contain = style.ContainPaint
-			s.Ruby = style.RubyText
+		{"a ruby's annotation", func(s *computed.Computed) {
+			s.Contain = computed.ContainPaint
+			s.Ruby = computed.RubyText
 		}, false},
-		{"no containment", func(*style.Computed) {}, false},
+		{"no containment", func(*computed.Computed) {}, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			child := el(80, 10, 50, 50, bg(color.Black))

@@ -6,9 +6,9 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/exif"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // defaultWidth and defaultHeight are the size CSS gives a replaced
@@ -44,7 +44,7 @@ func (t *tree) buildImage(n *node, e *dom.Node) {
 // what it asks for, sized being whether e has one. An img whose sizes start with auto is
 // 300 by 150 without proportions whatever its picture, as Chrome's sheet has it
 // (contain: size; contain-intrinsic-size: 300px 150px).
-func pictureOf(e *dom.Node, st *style.Computed, images box.Images, fonts box.Fonts) (size, box.Intrinsic, bool) {
+func pictureOf(e *dom.Node, st *computed.Computed, images box.Images, fonts box.Fonts) (size, box.Intrinsic, bool) {
 	if images == nil {
 		return size{}, box.Intrinsic{}, false
 	}
@@ -88,7 +88,7 @@ func pictureOf(e *dom.Node, st *style.Computed, images box.Images, fonts box.Fon
 // vectorPicture is what a picture drawn from shapes, asking for in at
 // density, gives its box: what it asks for, cut by st's view box only
 // where it has a natural size of its own.
-func vectorPicture(in box.Intrinsic, density float32, st *style.Computed) (size, box.Intrinsic) {
+func vectorPicture(in box.Intrinsic, density float32, st *computed.Computed) (size, box.Intrinsic) {
 	in.Width /= density
 	in.Height /= density
 	if fillsRoom(in) {
@@ -106,9 +106,9 @@ func vectorPicture(in box.Intrinsic, density float32, st *style.Computed) (size,
 // asStored reports a picture shown as its pixels are stored, st's
 // image-orientation none, whose sides its EXIF orientation swapped when
 // Images turned it upright.
-func asStored(images box.Images, src string, st *style.Computed) bool {
+func asStored(images box.Images, src string, st *computed.Computed) bool {
 	oriented, ok := images.(box.OrientedImages)
-	if !ok || st.ImageOrientation != style.OrientNone {
+	if !ok || st.ImageOrientation != computed.OrientNone {
 		return false
 	}
 
@@ -200,7 +200,7 @@ func buildCanvas(n *node, e *dom.Node) {
 // viewBoxed is the natural size of a picture of natural size as st's
 // object-view-box cuts it: the part it keeps, laid out and placed as the
 // whole picture; the picture's own size under none, or a box of no area.
-func viewBoxed(natural size, st *style.Computed) size {
+func viewBoxed(natural size, st *computed.Computed) size {
 	kept, ok := st.ObjectViewBox.In(geom.V2(natural.w, natural.h))
 	if !ok {
 		return natural
@@ -258,7 +258,7 @@ func (n *node) styledRatio() float32 { return ratioOf(n, n.st) }
 // ratioOf is the aspect-ratio st gives the box of n, which may be none:
 // none for a replaced box under aspect-ratio: auto with a ratio, which
 // keeps the proportions of its picture.
-func ratioOf(n *node, st *style.Computed) float32 {
+func ratioOf(n *node, st *computed.Computed) float32 {
 	if n != nil && st.AspectRatio.Auto && n.replaced {
 		return none
 	}
@@ -303,7 +303,7 @@ func (n *node) filled(avail space, pb size) size {
 // preferredIn is the size a replaced node of style st takes in the room avail with
 // neither side set, padding and border pb included: its natural size, its block size
 // through its aspect-ratio where one is set, as Chrome's.
-func (n *node) preferredIn(avail space, pb size, st *style.Computed) size {
+func (n *node) preferredIn(avail space, pb size, st *computed.Computed) size {
 	s := n.naturalIn(avail, pb)
 	r := n.styledRatio()
 	if !some(r) || s.w <= 0 || n.framed() {

@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var _ = writes("box-shadow", boxShadowText, always)
@@ -11,7 +11,7 @@ var _ = writes("box-shadow", boxShadowText, always)
 // boxShadowText is box-shadow as getComputedStyle writes it: each
 // shadow's colour first, then its offsets, blur radius and spread in
 // pixels, and inset last where it is one.
-func boxShadowText(s *style.Computed) string {
+func boxShadowText(s *computed.Computed) string {
 	if len(s.Shadows) == 0 {
 		return kwNone
 	}

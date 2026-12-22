@@ -3,8 +3,8 @@ package paint
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // inked works t's boxes' Ink and Loose out unless they stand (Inked).
@@ -28,12 +28,12 @@ func bound(b *box.Box) (bool, bool) {
 	var blends, backdrops bool
 	st := shown(b)
 	r, loose := ownInk(b, st), looseItself(b, st)
-	cuts := st.Overflow.Width != style.Visible && st.Overflow.Height != style.Visible &&
+	cuts := st.Overflow.Width != computed.Visible && st.Overflow.Height != computed.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
 	canvas := b.Kind == box.Element && b.Node != nil && (b.Node.Tag() == dom.Canvas || b.Node.Tag() == dom.Iframe)
 	// a clip widened by overflow-clip-margin shows its children up to it
 	margin, widened := clipRect(b, geom.Vec2{})
-	widened = cuts && widened && st.ClipMargin != (style.ClipMargin{})
+	widened = cuts && widened && st.ClipMargin != (computed.ClipMargin{})
 	for _, c := range b.Children {
 		bl, bd := bound(c)
 		blends, backdrops = blends || bl, backdrops || bd
@@ -61,7 +61,7 @@ func bound(b *box.Box) (bool, bool) {
 	if blends && isolates(st) || backdrops && backdropRoot(st) {
 		b.Group = true
 	}
-	blends = blends && !isolates(st) || st.BlendMode != style.BlendNormal
+	blends = blends && !isolates(st) || st.BlendMode != computed.BlendNormal
 	backdrops = backdrops && !backdropRoot(st) || len(st.BackdropFilters) > 0
 	return blends, backdrops
 }
@@ -69,7 +69,7 @@ func bound(b *box.Box) (bool, bool) {
 // ownInk is what b itself draws and is hit at, in its own space: an
 // element's or a marker's border box, fragments and shadows (inkOf) and
 // its outline's ring, a text run's lines (textInk).
-func ownInk(b *box.Box, st *style.Computed) geom.Rect {
+func ownInk(b *box.Box, st *computed.Computed) geom.Rect {
 	e := entry{b: b}
 	switch b.Kind {
 	case box.Element, box.Marker:
@@ -97,15 +97,15 @@ func ownInk(b *box.Box, st *style.Computed) geom.Rect {
 // drawn in a space the viewport doesn't cull in; one whose overflow cuts
 // a single axis, whose content a scroll moves past it; and a select or a
 // dialog, whose open list and modal layer paint finds wherever they lie.
-func looseItself(b *box.Box, st *style.Computed) bool {
-	if b.Escapes || b.Style != nil && b.Style.Position == style.Sticky {
+func looseItself(b *box.Box, st *computed.Computed) bool {
+	if b.Escapes || b.Style != nil && b.Style.Position == computed.Sticky {
 		return true
 	}
 	if b.Kind != box.Element {
 		return false
 	}
-	if st.Position == style.Absolute || st.Position == style.FixedPosition || st.Transformed() ||
-		(st.Overflow.Width == style.Visible) != (st.Overflow.Height == style.Visible) {
+	if st.Position == computed.Absolute || st.Position == computed.FixedPosition || st.Transformed() ||
+		(st.Overflow.Width == computed.Visible) != (st.Overflow.Height == computed.Visible) {
 		return true
 	}
 	return b.Node != nil && (b.Node.Tag() == dom.Select || b.Node.Tag() == dom.Dialog)

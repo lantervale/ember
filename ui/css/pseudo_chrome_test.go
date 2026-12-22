@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestChromeReadsThePseudoElementsOfTheTable(t *testing.T) {
@@ -127,7 +127,7 @@ return Array.from(document.body.querySelectorAll("*")).map(e => Object.fromEntri
 		t.Fatalf("ember has %d elements, Chrome %d", len(els), len(want))
 	}
 	checked := 0
-	check := func(n *dom.Node, pe string, st *style.Computed, chromes map[string]string, props []string) {
+	check := func(n *dom.Node, pe string, st *computed.Computed, chromes map[string]string, props []string) {
 		for _, p := range props {
 			if ours := compared[p](st); !same(p, ours, chromes[p]) {
 				t.Errorf("%s%s %s: ember %q, Chrome %q", where(n), pe, p, ours, chromes[p])
@@ -203,7 +203,7 @@ return Array.from(document.body.children).map(e => Object.fromEntries(
 	checked := 0
 	for i, n := range els {
 		data := dom.Data(n)
-		styles := map[string]*style.Computed{"::first-line": data.FirstLine}
+		styles := map[string]*computed.Computed{"::first-line": data.FirstLine}
 		if data.FirstLetter != nil {
 			styles["::first-letter"] = dom.Data(data.FirstLetter).Style
 		}
@@ -223,8 +223,8 @@ return Array.from(document.body.children).map(e => Object.fromEntries(
 				checked++
 			}
 			if pe == "::first-letter" {
-				float := map[style.Float]string{style.FloatNone: "none", style.FloatLeft: "left",
-					style.FloatRight: "right"}[st.Float]
+				float := map[computed.Float]string{computed.FloatNone: "none", computed.FloatLeft: "left",
+					computed.FloatRight: "right"}[st.Float]
 				if float != want[i][pe]["float"] {
 					t.Errorf("%s%s float: ember %q, Chrome %q", where(n), pe, float, want[i][pe]["float"])
 				}

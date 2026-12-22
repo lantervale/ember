@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // shapes are pictures drawn from shapes, by what each asks to be sized by.
@@ -24,18 +24,18 @@ func (s shapes) ImageIntrinsic(url string) (box.Intrinsic, bool) {
 	return in, ok
 }
 
-func layShape(in box.Intrinsic, edit func(*style.Computed)) geom.Vec2 {
+func layShape(in box.Intrinsic, edit func(*computed.Computed)) geom.Vec2 {
 	i := img("icon.svg", edit)
 	root := el(dom.Div, width(400), el(dom.P, block, i))
 	tr := Layout(root, geom.V2(600, 300), ahemFonts{}, Images(shapes{"icon.svg": in}))
 	return tr.Of[i].Size
 }
 
-func wide(v float32) func(*style.Computed) {
-	return func(st *style.Computed) { st.Size.Width = style.Px(v) }
+func wide(v float32) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.Size.Width = computed.Px(v) }
 }
-func high(v float32) func(*style.Computed) {
-	return func(st *style.Computed) { st.Size.Height = style.Px(v) }
+func high(v float32) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.Size.Height = computed.Px(v) }
 }
 
 func TestAPictureOfShapesAskingForItsSizeIsLaidOutAsOneOfPixels(t *testing.T) {
@@ -50,9 +50,9 @@ func TestAPictureWithProportionsAloneTakesTheWidthItIsGiven(t *testing.T) {
 	assert.Equal(t, geom.V2(400, 200), layShape(in, nil), "its block's width, as Chrome")
 	assert.Equal(t, geom.V2(120, 60), layShape(in, wide(120)))
 	assert.Equal(t, geom.V2(80, 40), layShape(in, high(40)))
-	assert.Equal(t, geom.V2(50, 25), layShape(in, func(st *style.Computed) { st.MaxSize.Width = style.Px(50) }))
-	assert.Equal(t, geom.V2(390, 185), layShape(in, func(st *style.Computed) {
-		st.Margin.Left, st.Padding.Right = style.Px(10), style.Px(20)
+	assert.Equal(t, geom.V2(50, 25), layShape(in, func(st *computed.Computed) { st.MaxSize.Width = computed.Px(50) }))
+	assert.Equal(t, geom.V2(390, 185), layShape(in, func(st *computed.Computed) {
+		st.Margin.Left, st.Padding.Right = computed.Px(10), computed.Px(20)
 	}), "less its margin, its padding around a picture of 370 by 185")
 }
 
@@ -60,7 +60,7 @@ func TestAPictureAskingForNothingIs300By150AndItsSidesDoNotHoldEachOther(t *test
 	assert.Equal(t, geom.V2(300, 150), layShape(box.Intrinsic{}, nil))
 	assert.Equal(t, geom.V2(100, 150), layShape(box.Intrinsic{}, wide(100)))
 	assert.Equal(t, geom.V2(300, 30), layShape(box.Intrinsic{}, high(30)))
-	narrow := func(st *style.Computed) { st.MaxSize.Width = style.Px(50) }
+	narrow := func(st *computed.Computed) { st.MaxSize.Width = computed.Px(50) }
 	assert.Equal(t, geom.V2(50, 150), layShape(box.Intrinsic{}, narrow))
 }
 
@@ -72,7 +72,7 @@ func TestAPictureAskingForOneSideTakes150Or300ForTheOther(t *testing.T) {
 }
 
 func TestABlockImgKeepsItsPicturesSizeAndOneThatFillsItsBlocksWidth(t *testing.T) {
-	asBlock := func(st *style.Computed) { st.Display = style.Block }
+	asBlock := func(st *computed.Computed) { st.Display = computed.Block }
 	lay := func(in box.Intrinsic) geom.Vec2 {
 		i := img("icon.svg", asBlock)
 		tr := Layout(el(dom.Div, width(400), i), geom.V2(600, 300), ahemFonts{}, Images(shapes{"icon.svg": in}))
@@ -97,20 +97,20 @@ func TestALineIsAsHighAsThePictureThatFillsIt(t *testing.T) {
 }
 
 func TestAPictureNarrowedByItsMaxWidthKeepsItsProportions(t *testing.T) {
-	lay := func(edit func(*style.Computed)) geom.Vec2 {
+	lay := func(edit func(*computed.Computed)) geom.Vec2 {
 		i := img("thumb.png", edit)
 		tr := Layout(el(dom.Div, width(300), i), geom.V2(600, 300), ahemFonts{},
 			Images(pictures{"thumb.png": geom.V2(1024, 576)}))
 		return tr.Of[i].Size
 	}
-	fit := func(st *style.Computed) {
-		st.Size.Width, st.MaxSize.Width = style.Px(800), style.Percent(100)
+	fit := func(st *computed.Computed) {
+		st.Size.Width, st.MaxSize.Width = computed.Px(800), computed.Percent(100)
 	}
 	assert.Equal(t, geom.V2(300, 168.75), lay(fit), "its height from the width it ends with, as Chrome")
-	assert.Equal(t, geom.V2(160, 90), lay(func(st *style.Computed) {
-		st.Size.Height, st.MaxSize.Height = style.Px(400), style.Px(90)
+	assert.Equal(t, geom.V2(160, 90), lay(func(st *computed.Computed) {
+		st.Size.Height, st.MaxSize.Height = computed.Px(400), computed.Px(90)
 	}))
-	assert.Equal(t, geom.V2(80, 45), lay(func(st *style.Computed) {
-		st.Size.Width, st.MinSize.Width = style.Px(40), style.Px(80)
+	assert.Equal(t, geom.V2(80, 45), lay(func(st *computed.Computed) {
+		st.Size.Width, st.MinSize.Width = computed.Px(40), computed.Px(80)
 	}))
 }

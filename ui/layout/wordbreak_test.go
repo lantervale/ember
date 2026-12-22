@@ -7,12 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func breaking(wb style.WordBreak, lb style.LineBreak, edits ...func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
+func breaking(wb computed.WordBreak, lb computed.LineBreak, edits ...func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
 		st.WordBreak, st.LineBreak = wb, lb
 		for _, e := range edits {
 			e(st)
@@ -20,24 +20,24 @@ func breaking(wb style.WordBreak, lb style.LineBreak, edits ...func(*style.Compu
 	}
 }
 
-func shrunk(st *style.Computed) {
-	st.Display = style.InlineBlock
-	st.Size.Width = style.Length{Kind: style.MinContent}
+func shrunk(st *computed.Computed) {
+	st.Display = computed.InlineBlock
+	st.Size.Width = computed.Length{Kind: computed.MinContent}
 }
 
 func TestBreakAllFillsEachLineBeforeBreakingAWord(t *testing.T) {
 	plain := el(dom.P, width(50), text("HH HHHHH"))
-	all := el(dom.P, breaking(style.BreakAll, style.LineBreakAuto, width(50)), text("HH HHHHH"))
+	all := el(dom.P, breaking(computed.BreakAll, computed.LineBreakAuto, width(50)), text("HH HHHHH"))
 	tr := lay(el(dom.Div, block, plain, all), 200)
 	assert.Equal(t, []string{"HH", "HHHHH"}, lines(tr.Of[plain]))
 	assert.Equal(t, []string{"HH HH", "HHH"}, lines(tr.Of[all]), "the long word is cut where the line ends")
 }
 
 func TestBreakAllAndAnywhereMakeMinContentOneGrapheme(t *testing.T) {
-	all := el(dom.Div, breaking(style.BreakAll, style.LineBreakAuto, shrunk), text("HHH HH"))
-	anywhere := el(dom.Div, breaking(style.WordBreakNormal, style.LineBreakAnywhere, shrunk), text("HHH HH"))
-	word := el(dom.Div, breaking(style.WordBreakBreakWord, style.LineBreakAuto, shrunk), text("HHH HH"))
-	keep := el(dom.Div, breaking(style.KeepAll, style.LineBreakAuto, shrunk), text("HHH HH"))
+	all := el(dom.Div, breaking(computed.BreakAll, computed.LineBreakAuto, shrunk), text("HHH HH"))
+	anywhere := el(dom.Div, breaking(computed.WordBreakNormal, computed.LineBreakAnywhere, shrunk), text("HHH HH"))
+	word := el(dom.Div, breaking(computed.WordBreakBreakWord, computed.LineBreakAuto, shrunk), text("HHH HH"))
+	keep := el(dom.Div, breaking(computed.KeepAll, computed.LineBreakAuto, shrunk), text("HHH HH"))
 	tr := lay(el(dom.Div, block, el(dom.P, block, all), el(dom.P, block, anywhere), el(dom.P, block, word),
 		el(dom.P, block, keep)), 200)
 	assert.Equal(t, float32(10), tr.Of[all].Size.X)
@@ -74,10 +74,10 @@ func rows(b *box.Box) []string {
 }
 
 func TestBreakAllBreaksBetweenElementsByTheTextBefore(t *testing.T) {
-	all := func(st *style.Computed) { st.WordBreak = style.BreakAll }
-	normal := func(st *style.Computed) { st.WordBreak = style.WordBreakNormal }
+	all := func(st *computed.Computed) { st.WordBreak = computed.BreakAll }
+	normal := func(st *computed.Computed) { st.WordBreak = computed.WordBreakNormal }
 	inner := el(dom.P, width(0), text("HI"), el(dom.Span, all, text("JK")), text("LM"))
-	outer := el(dom.P, breaking(style.BreakAll, style.LineBreakAuto, width(0)), text("HI"),
+	outer := el(dom.P, breaking(computed.BreakAll, computed.LineBreakAuto, width(0)), text("HI"),
 		el(dom.Span, normal, text("JK")), text("LM"))
 	tr := lay(el(dom.Div, block, inner, outer), 200)
 	assert.Equal(t, []string{"HIJ", "K", "LM"}, rows(tr.Of[inner]), "a break after the span's text, none before")
@@ -96,6 +96,6 @@ func TestBreakAllBreaksAsUAX14WithLettersAsIdeographs(t *testing.T) {
 		{"'", "b", false}, {"a", "/", false}, {"/", "b", true}, {"a", "_", true}, {"_", "b", true},
 		{"a", "。", false}, {"é́", "c", true}, {"a", "!", false},
 	} {
-		assert.Equal(t, c.breaks, breaksAll(c.a, c.b, style.StrictnessNormal), "%q %q", c.a, c.b)
+		assert.Equal(t, c.breaks, breaksAll(c.a, c.b, computed.StrictnessNormal), "%q %q", c.a, c.b)
 	}
 }

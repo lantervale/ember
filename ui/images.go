@@ -17,9 +17,9 @@ import (
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/exif"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // imageBytes is the file url names: one of css.DefaultImages, else a path
@@ -370,7 +370,7 @@ func (d *Document) image(url string) *twod.Texture {
 
 // composed is the cross-fade() url names, composed once its pictures
 // are in and kept; nil, and asked again, while one is on its way.
-func (d *Document) composed(url string, fades []style.Fade) *twod.Texture {
+func (d *Document) composed(url string, fades []computed.Fade) *twod.Texture {
 	tex := d.crossFade(url, fades)
 	if tex == nil {
 		return nil

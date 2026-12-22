@@ -3,8 +3,8 @@ package css
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // customDecl is the declaration of name in s's first rule.
@@ -307,14 +307,14 @@ func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
 
 	for _, n := range []*dom.Node{a, b, read} {
 		pad, width := styleOf(n).Padding, styleOf(n).Size.Width
-		if pad.Top != style.Px(4) || pad.Left != style.Px(1) || width != style.Px(4) {
+		if pad.Top != computed.Px(4) || pad.Left != computed.Px(1) || width != computed.Px(4) {
 			t.Errorf("%s: padding %v, width %v", describe(n), pad, width)
 		}
 	}
-	if styleOf(other).Padding.Top != style.Px(6) || styleOf(other).Size.Width != style.Px(6) {
+	if styleOf(other).Padding.Top != computed.Px(6) || styleOf(other).Size.Width != computed.Px(6) {
 		t.Errorf("the other item: padding %v, width %v", styleOf(other).Padding, styleOf(other).Size.Width)
 	}
-	if styleOf(read).Size.Height != style.Px(28) {
+	if styleOf(read).Size.Height != computed.Px(28) {
 		t.Errorf("the reading item's height is %v, want 28px", styleOf(read).Size.Height)
 	}
 	// a, b and read hold one map and the other item its own: a's padding

@@ -6,26 +6,26 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // columnsPage is a parent that may show its content in columns: a box first, a box of
 // its own size holding another, a paragraph, a box that breaks nowhere, and one placed
 // against the second.
-func columnsPage(mode style.WritingMode) (*dom.Node, map[string]*dom.Node) {
+func columnsPage(mode computed.WritingMode) (*dom.Node, map[string]*dom.Node) {
 	parts := map[string]*dom.Node{}
 	parts["first"] = blockOf(20, nil)
 	parts["inner"] = blockOf(30, nil)
 	parts["placed"] = el(dom.Div, absolute)
-	parts["sized"] = blockOf(80, func(st *style.Computed) {
-		st.Size.Width = style.Px(120)
-		st.Position = style.Relative
+	parts["sized"] = blockOf(80, func(st *computed.Computed) {
+		st.Size.Width = computed.Px(120)
+		st.Position = computed.Relative
 		st.Mode = mode
 	}, parts["inner"], parts["placed"])
 	parts["text"] = el(dom.P, block, text("HH HH HHHH HH HHHHHH HH HHH HH HHHH HH HHHHHH HH HHH"))
-	parts["whole"] = blockOf(40, func(st *style.Computed) {
-		st.Overflow.Width, st.Overflow.Height = style.Hidden, style.Hidden
+	parts["whole"] = blockOf(40, func(st *computed.Computed) {
+		st.Overflow.Width, st.Overflow.Height = computed.Hidden, computed.Hidden
 	}, blockOf(10, nil))
 	parts["parent"] = el(dom.Div, block, parts["first"], parts["sized"], parts["text"], parts["whole"])
 	root := el(dom.Div, block, blockOf(10, nil), parts["parent"])
@@ -33,18 +33,18 @@ func columnsPage(mode style.WritingMode) (*dom.Node, map[string]*dom.Node) {
 	return root, parts
 }
 
-func columnsOf(count int) func(*style.Computed) {
-	return func(st *style.Computed) { st.ColumnCount = count }
+func columnsOf(count int) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.ColumnCount = count }
 }
 
-func heightOf(h float32) func(*style.Computed) {
-	return func(st *style.Computed) { st.Size.Height = style.Px(h) }
+func heightOf(h float32) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.Size.Height = computed.Px(h) }
 }
 
 func TestAKeptLayoutMatchesAFreshOneAsColumnsComeAndGo(t *testing.T) {
 	type change struct {
 		part string
-		edit func(*style.Computed)
+		edit func(*computed.Computed)
 	}
 	for name, changes := range map[string][]change{
 		"columns come and go":      {{"parent", columnsOf(2)}, {"parent", columnsOf(0)}, {"parent", columnsOf(2)}},
@@ -60,7 +60,7 @@ func TestAKeptLayoutMatchesAFreshOneAsColumnsComeAndGo(t *testing.T) {
 			{"sized", columnsOf(0)},
 		},
 	} {
-		for _, mode := range []style.WritingMode{style.HorizontalTB, style.VerticalRL} {
+		for _, mode := range []computed.WritingMode{computed.HorizontalTB, computed.VerticalRL} {
 			for _, widths := range [][]float32{{640}, {640, 500, 640}, {300, 420}} {
 				t.Run(fmt.Sprintf("%s, mode %v, widths %v", name, mode, widths), func(t *testing.T) {
 					root, parts := columnsPage(mode)
@@ -82,7 +82,7 @@ func TestAKeptLayoutMatchesAFreshOneAsColumnsComeAndGo(t *testing.T) {
 }
 
 func TestColumnsStandStillAsWhatIsAroundThemChanges(t *testing.T) {
-	root, parts := columnsPage(style.HorizontalTB)
+	root, parts := columnsPage(computed.HorizontalTB)
 	after := blockOf(10, nil)
 	root.Append(after)
 	restyle(parts["parent"], columnsOf(2))

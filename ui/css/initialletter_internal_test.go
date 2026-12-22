@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestInitialLetterTakesASizeAndASink(t *testing.T) {
-	for v, want := range map[string]style.InitialLetter{
+	for v, want := range map[string]computed.InitialLetter{
 		"normal": {}, "3": {Size: 3, Sink: 3}, "2.5": {Size: 2.5, Sink: 2}, "3 2": {Size: 3, Sink: 2},
 		"2.7 drop": {Size: 2.7, Sink: 2}, "3 drop": {Size: 3, Sink: 3}, "2 raise": {Size: 2, Sink: 1},
 		"1.5 4": {Size: 1.5, Sink: 4},
@@ -36,9 +36,9 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 		.half::first-letter { initial-letter: 2.5; }`)})
 	st := dom.Data(dom.Data(p).FirstLetter).Style
 	// without fonts, a cap is an em tall and the ascent an em
-	assert.Equal(t, style.FloatLeft, st.Float)
+	assert.Equal(t, computed.FloatLeft, st.Float)
 	assert.InDelta(t, 50, st.Font.Size, 1e-4, "two lines and a cap of the paragraph")
-	assert.Equal(t, style.Px(50), st.Size.Height, "trimmed to its capitals")
+	assert.Equal(t, computed.Px(50), st.Size.Height, "trimmed to its capitals")
 	assert.InDelta(t, 2*20+(20-12)/2+10-50, st.Margin.Top.Px, 1e-4, "its baseline on the third line's")
 	assert.Zero(t, st.InitialLetter.Raise)
 
@@ -63,7 +63,7 @@ func TestADropCapLeavesItsParagraphsTextAlone(t *testing.T) {
 	para := dom.Data(p).Style
 	assert.InDelta(t, 50, letter.Font.Size, 1e-4)
 	assert.InDelta(t, 10, para.Font.Size, 1e-4, "the paragraph keeps its font size")
-	assert.Equal(t, style.LineHeight{Px: 20}, para.LineHeight, "and its line height")
+	assert.Equal(t, computed.LineHeight{Px: 20}, para.LineHeight, "and its line height")
 	assert.NotSame(t, para.Text, letter.Text, "the letter owns its text group")
 }
 
@@ -88,12 +88,12 @@ func TestAVerticalInitialLetterIsTheHorizontalOneTurned(t *testing.T) {
 		.rl { writing-mode: vertical-rl; } .lr { writing-mode: vertical-lr; }`)})
 	top := float32(2*20 + (20-12)/2 + 10 - 50)
 	st := dom.Data(dom.Data(rl).FirstLetter).Style
-	assert.Equal(t, style.Px(50), st.Size.Width, "its capitals across the lines")
+	assert.Equal(t, computed.Px(50), st.Size.Width, "its capitals across the lines")
 	assert.Zero(t, st.Size.Height.Px)
 	assert.InDelta(t, top-2, st.Margin.Right.Px, 1e-4, "its baseline on the third line's, from the right")
 	assert.Zero(t, st.Margin.Top.Px)
 
 	st = dom.Data(dom.Data(lr).FirstLetter).Style
-	assert.Equal(t, style.Px(50), st.Size.Width)
+	assert.Equal(t, computed.Px(50), st.Size.Width)
 	assert.InDelta(t, top-4, st.Margin.Left.Px, 1e-4, "from the left")
 }

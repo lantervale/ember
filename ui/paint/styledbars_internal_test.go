@@ -5,7 +5,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAStyledThumbIsSizedAndPlacedAsChromes(t *testing.T) {
@@ -29,12 +29,12 @@ func TestAStyledThumbIsSizedAndPlacedAsChromes(t *testing.T) {
 }
 
 func TestStyledBarsLieAlongThePaddingBoxLessTheCorner(t *testing.T) {
-	track := style.Initial()
-	track.Margin.Top, track.Margin.Bottom = style.Px(6), style.Px(4)
-	st := style.Initial()
-	st.Overflow = style.Size[style.Overflow]{Width: style.Scroll, Height: style.Scroll}
+	track := computed.Initial()
+	track.Margin.Top, track.Margin.Bottom = computed.Px(6), computed.Px(4)
+	st := computed.Initial()
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Scroll}
 	st.ScrollbarWidth, st.ScrollbarHeight = 12, 8
-	st.Scrollbar = &style.ScrollbarParts{V: style.BarParts{Track: track}}
+	st.Scrollbar = &computed.ScrollbarParts{V: computed.BarParts{Track: track}}
 	b := &box.Box{Kind: box.Element, Style: st, Size: geom.V2(100, 80), Content: geom.V2(200, 300),
 		Scrollbar: geom.V2(12, 8)}
 	l := BarsOf(b, geom.V2(10, 20))

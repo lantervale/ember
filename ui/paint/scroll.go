@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // barSize is the room a bar takes along its edge and barWidth how wide it
@@ -42,7 +42,7 @@ type Bars struct {
 	Overlay bool
 	// Parts are the parts its sheets style, drawn in VBar, HBar and Corner
 	// in place of ui's own look; nil for that look.
-	Parts              *style.ScrollbarParts
+	Parts              *computed.ScrollbarParts
 	VBar, HBar, Corner geom.Rect
 	// VButtons and HButtons are the bars' styled buttons, in the order of
 	// style.BarParts.Buttons, empty where none shows.
@@ -50,7 +50,7 @@ type Bars struct {
 	// ResizerAt is the corner of a box the user may resize, where a press
 	// drags its size, and Resizer its ::-webkit-resizer, drawn there; nil
 	// where no rule styles it, for Chrome's grip.
-	Resizer     *style.Computed
+	Resizer     *computed.Computed
 	ResizerAt   geom.Rect
 	ResizerLeft bool
 	// Thumb and Track are scrollbar-color's, Thumb nil for auto: the
@@ -95,8 +95,8 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 	l := Bars{View: view, Port: geom.V2(view.W-b.Scrollbar.X, view.H-b.Scrollbar.Y), Content: b.Content, Scroll: b.Scroll,
 		Start: b.ScrollStart, Overlay: st.ScrollbarOverlay}
 	o := st.Overflow
-	l.V = !st.ScrollbarNone && (o.Height == style.Scroll || o.Height == style.OverflowAuto && b.Content.Y > view.H)
-	l.H = !st.ScrollbarNone && (o.Width == style.Scroll || o.Width == style.OverflowAuto && b.Content.X > view.W)
+	l.V = !st.ScrollbarNone && (o.Height == computed.Scroll || o.Height == computed.OverflowAuto && b.Content.Y > view.H)
+	l.H = !st.ScrollbarNone && (o.Width == computed.Scroll || o.Width == computed.OverflowAuto && b.Content.X > view.W)
 	if st.Scrollbar != nil && !l.Overlay {
 		return l.styled(b, st)
 	}
@@ -109,7 +109,7 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 			l.VBar = geom.Rect{X: view.X + view.W - b.Scrollbar.X, Y: view.Y, W: b.Scrollbar.X, H: view.H - b.Scrollbar.Y}
 			l.HBar = geom.Rect{X: view.X, Y: view.Y + view.H - b.Scrollbar.Y, W: view.W - b.Scrollbar.X, H: b.Scrollbar.Y}
 			l.Corner = geom.Rect{X: l.VBar.X, Y: l.HBar.Y, W: b.Scrollbar.X, H: b.Scrollbar.Y}
-			if st.Dir == style.RTL {
+			if st.Dir == computed.RTL {
 				l.VBar.X, l.Corner.X, l.HBar.X = view.X, view.X, view.X+b.Scrollbar.X
 			}
 		}
@@ -120,7 +120,7 @@ func barsOf(b *box.Box, at geom.Vec2) Bars {
 		}
 		return 0
 	}
-	rtl := st.Dir == style.RTL
+	rtl := st.Dir == computed.RTL
 	if l.V {
 		l.VTrack = geom.Rect{X: view.X + view.W - barSize + 2, Y: view.Y + 4, W: barWidth, H: view.H - 8 - corner(l.H)}
 		if rtl {
@@ -159,23 +159,25 @@ const minStyledThumb = 26
 // the content in view, no shorter than its min-height, placed along the
 // track by the offset; none where it doesn't fit the track. A box the
 // user may resize keeps the corner beside one bar too.
-func (l Bars) styled(b *box.Box, st *style.Computed) Bars {
+func (l Bars) styled(b *box.Box, st *computed.Computed) Bars {
 	parts, view := st.Scrollbar, l.View
 	w, h := st.ScrollbarWidth, st.ScrollbarHeight
 	l.Parts = parts
 	l.V, l.H = l.V && w > 0, l.H && h > 0
 	port := geom.V2(view.W-b.Scrollbar.X, view.H-b.Scrollbar.Y)
-	rtl := st.Dir == style.RTL
+	rtl := st.Dir == computed.RTL
 	cw, ch := l.corner(st.Resizable(), w, h)
-	margin := func(m style.Length) float32 { v, _ := m.Resolve(0); return v }
+	margin := func(m computed.Length) float32 { v, _ := m.Resolve(0); return v }
 	if l.V {
 		l.VBar = geom.Rect{X: view.X + view.W - w, Y: view.Y, W: w, H: view.H - ch}
 		if rtl {
 			l.VBar.X = view.X
 		}
 		buttons, before, after, fits := buttonsAlong(parts.V.Buttons, l.VBar.Y, l.VBar.H,
-			func(t *style.Computed) style.Length { return t.Size.Height },
-			func(t *style.Computed) (style.Length, style.Length) { return t.MinSize.Height, t.MaxSize.Height })
+			func(t *computed.Computed) computed.Length { return t.Size.Height },
+			func(t *computed.Computed) (computed.Length, computed.Length) {
+				return t.MinSize.Height, t.MaxSize.Height
+			})
 		for i, r := range buttons {
 			if r.H > 0 {
 				l.VButtons[i] = geom.Rect{X: l.VBar.X, Y: r.Y, W: w, H: r.H}
@@ -188,8 +190,8 @@ func (l Bars) styled(b *box.Box, st *style.Computed) Bars {
 			l.VTrack.Y, l.VTrack.H = l.VTrack.Y+top, max(l.VTrack.H-top-bottom, 0)
 		}
 		if at, n, ok := thumbAlong(l.VTrack.Y, l.VTrack.H, port.Y, b.Content.Y, b.Scroll.Y-b.ScrollStart.Y,
-			minThumbOf(parts.V.Thumb, parts.V.Thumb != nil && parts.V.Thumb.MinSize.Height.Kind != style.Auto,
-				func(t *style.Computed) style.Length { return t.MinSize.Height })); ok {
+			minThumbOf(parts.V.Thumb, parts.V.Thumb != nil && parts.V.Thumb.MinSize.Height.Kind != computed.Auto,
+				func(t *computed.Computed) computed.Length { return t.MinSize.Height })); ok {
 			l.VThumb = geom.Rect{X: l.VBar.X, Y: at, W: w, H: n}
 		}
 	}
@@ -199,8 +201,8 @@ func (l Bars) styled(b *box.Box, st *style.Computed) Bars {
 			l.HBar.X += cw
 		}
 		buttons, before, after, fits := buttonsAlong(parts.H.Buttons, l.HBar.X, l.HBar.W,
-			func(t *style.Computed) style.Length { return t.Size.Width },
-			func(t *style.Computed) (style.Length, style.Length) { return t.MinSize.Width, t.MaxSize.Width })
+			func(t *computed.Computed) computed.Length { return t.Size.Width },
+			func(t *computed.Computed) (computed.Length, computed.Length) { return t.MinSize.Width, t.MaxSize.Width })
 		for i, r := range buttons {
 			if r.H > 0 {
 				l.HButtons[i] = geom.Rect{X: r.Y, Y: l.HBar.Y, W: r.H, H: h}
@@ -213,8 +215,8 @@ func (l Bars) styled(b *box.Box, st *style.Computed) Bars {
 			l.HTrack.X, l.HTrack.W = l.HTrack.X+left, max(l.HTrack.W-left-right, 0)
 		}
 		if at, n, ok := thumbAlong(l.HTrack.X, l.HTrack.W, port.X, b.Content.X, b.Scroll.X-b.ScrollStart.X,
-			minThumbOf(parts.H.Thumb, parts.H.Thumb != nil && parts.H.Thumb.MinSize.Width.Kind != style.Auto,
-				func(t *style.Computed) style.Length { return t.MinSize.Width })); ok {
+			minThumbOf(parts.H.Thumb, parts.H.Thumb != nil && parts.H.Thumb.MinSize.Width.Kind != computed.Auto,
+				func(t *computed.Computed) computed.Length { return t.MinSize.Width })); ok {
 			l.HThumb = geom.Rect{X: at, Y: l.HBar.Y, W: n, H: h}
 		}
 	}
@@ -231,7 +233,7 @@ func (l Bars) styled(b *box.Box, st *style.Computed) Bars {
 // its bars w and h thick, in the corner Chrome keeps for it: where the
 // bars meet, square beside a lone bar, and as thick as Chrome's own bars
 // with none.
-func (l Bars) resizer(st *style.Computed, w, h float32) Bars {
+func (l Bars) resizer(st *computed.Computed, w, h float32) Bars {
 	if !st.Resizable() {
 		return l
 	}
@@ -240,7 +242,7 @@ func (l Bars) resizer(st *style.Computed, w, h float32) Bars {
 	}
 	l.Resizer = st.Resizer
 	l.ResizerAt = geom.Rect{X: l.View.X + l.View.W - w, Y: l.View.Y + l.View.H - h, W: w, H: h}
-	if st.Dir == style.RTL {
+	if st.Dir == computed.RTL {
 		l.ResizerAt.X, l.ResizerLeft = l.View.X, true
 	}
 	return l
@@ -273,23 +275,23 @@ const autoButton = 16
 // whether they fit: when they are longer than the bar, none shows and
 // the track is the whole bar, its margins left out. A button shows only
 // with display: block, as on macOS, whose own bars have none.
-func buttonsAlong(buttons [4]*style.Computed, start, length float32, size func(*style.Computed) style.Length,
-	limits func(*style.Computed) (style.Length, style.Length)) ([4]geom.Rect, float32, float32, bool) {
+func buttonsAlong(buttons [4]*computed.Computed, start, length float32, size func(*computed.Computed) computed.Length,
+	limits func(*computed.Computed) (computed.Length, computed.Length)) ([4]geom.Rect, float32, float32, bool) {
 	var n [4]float32
 	for i, st := range buttons {
-		if st == nil || st.Display != style.Block {
+		if st == nil || st.Display != computed.Block {
 			continue
 		}
 		v := float32(autoButton)
-		if l := size(st); l.Kind != style.Auto {
+		if l := size(st); l.Kind != computed.Auto {
 			v, _ = l.Resolve(length)
 		}
 		least, most := limits(st)
-		if least.Kind != style.Auto {
+		if least.Kind != computed.Auto {
 			m, _ := least.Resolve(length)
 			v = max(v, m)
 		}
-		if most.Kind != style.None && most.Kind != style.Auto {
+		if most.Kind != computed.None && most.Kind != computed.Auto {
 			m, _ := most.Resolve(length)
 			v = min(v, m)
 		}
@@ -309,7 +311,7 @@ func buttonsAlong(buttons [4]*style.Computed, start, length float32, size func(*
 
 // minThumbOf is a styled thumb's least length: its min-height or
 // min-width when set, else minStyledThumb.
-func minThumbOf(t *style.Computed, set bool, get func(*style.Computed) style.Length) float32 {
+func minThumbOf(t *computed.Computed, set bool, get func(*computed.Computed) computed.Length) float32 {
 	if !set {
 		return minStyledThumb
 	}
@@ -377,7 +379,7 @@ func (p *painter) styledBars(l Bars, alpha float32) {
 	if p.probing {
 		return
 	}
-	bar := func(on bool, parts style.BarParts, whole, track, thumb geom.Rect, buttons [4]geom.Rect, vertical bool) {
+	bar := func(on bool, parts computed.BarParts, whole, track, thumb geom.Rect, buttons [4]geom.Rect, vertical bool) {
 		if !on {
 			return
 		}
@@ -413,8 +415,8 @@ func (p *painter) styledBars(l Bars, alpha float32) {
 // part paints a scrollbar's or a control's part of style st in r, as an
 // element's box: its shadows, backgrounds and borders. A hit test meets no
 // part: the pointer is on the element the part is of.
-func (p *painter) part(st *style.Computed, r geom.Rect, alpha float32) {
-	if p.probing || st == nil || r.W <= 0 || r.H <= 0 || st.Display == style.DisplayNone {
+func (p *painter) part(st *computed.Computed, r geom.Rect, alpha float32) {
+	if p.probing || st == nil || r.W <= 0 || r.H <= 0 || st.Display == computed.DisplayNone {
 		return
 	}
 	b := &box.Box{Kind: box.Element, Style: st, Size: geom.V2(r.W, r.H),
@@ -468,33 +470,33 @@ func (l Bars) Over(p geom.Vec2) bool {
 // PartAt is the part of l's styled bars at p, as Chrome tells it: a
 // button, the thumb, the track before or after it, or the bar off them;
 // none off the bars, and on ui's own bars, which no part styles.
-func (l Bars) PartAt(p geom.Vec2) style.BarPart {
+func (l Bars) PartAt(p geom.Vec2) computed.BarPart {
 	if l.Parts == nil && l.look == nil {
-		return style.NoBarPart
+		return computed.NoBarPart
 	}
-	part := func(track, thumb geom.Rect, buttons [4]geom.Rect, vertical bool) style.BarPart {
+	part := func(track, thumb geom.Rect, buttons [4]geom.Rect, vertical bool) computed.BarPart {
 		for i, r := range buttons {
 			if r.Contains(p) {
-				return style.BarBackStart + style.BarPart(i)
+				return computed.BarBackStart + computed.BarPart(i)
 			}
 		}
 		switch {
 		case thumb.Contains(p):
-			return style.BarThumb
+			return computed.BarThumb
 		case !track.Contains(p):
-			return style.BarBackground
+			return computed.BarBackground
 		case vertical && p.Y < thumb.Y || !vertical && p.X < thumb.X || thumb.W <= 0 || thumb.H <= 0:
-			return style.BarBackTrack
+			return computed.BarBackTrack
 		}
-		return style.BarForwardTrack
+		return computed.BarForwardTrack
 	}
 	switch {
 	case l.V && l.VBar.Contains(p):
 		return part(l.VTrack, l.VThumb, l.VButtons, true)
 	case l.H && l.HBar.Contains(p):
-		return part(l.HTrack, l.HThumb, l.HButtons, false) | style.BarHorizontal
+		return part(l.HTrack, l.HThumb, l.HButtons, false) | computed.BarHorizontal
 	}
-	return style.NoBarPart
+	return computed.NoBarPart
 }
 
 // Pointer is the mouse over a scroll container this frame.
@@ -573,7 +575,7 @@ func (s *Scrolling) press(l Bars, p Pointer, offset geom.Vec2) (geom.Vec2, bool)
 		}
 	case l.Over(p.At):
 		part := l.PartAt(p.At)
-		if by := p.Line * buttonWay(part); part&style.BarHorizontal != 0 {
+		if by := p.Line * buttonWay(part); part&computed.BarHorizontal != 0 {
 			offset.X += by
 		} else {
 			offset.Y += by
@@ -586,10 +588,10 @@ func (s *Scrolling) press(l Bars, p Pointer, offset geom.Vec2) (geom.Vec2, bool)
 
 // buttonWay is the way a press on part scrolls: back, on, or not at all
 // off the buttons.
-func buttonWay(part style.BarPart) float32 {
-	if p := part.Part(); p == style.BarBackStart || p == style.BarBackEnd {
+func buttonWay(part computed.BarPart) float32 {
+	if p := part.Part(); p == computed.BarBackStart || p == computed.BarBackEnd {
 		return -1
-	} else if p == style.BarForwardStart || p == style.BarForwardEnd {
+	} else if p == computed.BarForwardStart || p == computed.BarForwardEnd {
 		return 1
 	}
 	return 0
