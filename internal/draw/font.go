@@ -207,6 +207,13 @@ var Wrap func(f *Face) any //nolint:gochecknoglobals // a hook twod sets
 // *twod.Face, so it goes when the face does; twod sets it.
 var Kept func(face any) *any //nolint:gochecknoglobals // a hook twod sets
 
+// Unwrap is the Face a *twod.Face draws with, nil for anything else, for
+// the engine packages that list its atlases; twod sets it.
+var Unwrap func(face any) *Face //nolint:gochecknoglobals // a hook twod sets
+
+// Fallbacks are the faces drawing what f lacks, in order.
+func (f *Face) Fallbacks() []*Face { return f.fallbacks }
+
 // Draws reports whether the face draws text as written: a picture for
 // each cluster of several characters (a flag, a ZWJ family, a keycap),
 // else a glyph in the face or a fallback for a single character.

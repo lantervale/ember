@@ -218,7 +218,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	dom.Data(d.html).Root = true
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
-	d.pageFonts.kept = d.cacheList
+	d.cacheList.Add(pageAtlases{d})
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)
