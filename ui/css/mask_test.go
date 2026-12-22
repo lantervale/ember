@@ -93,7 +93,7 @@ func TestWhatAMaskDoesNotDrawIsRefused(t *testing.T) {
 }
 
 func TestChromesOwnMaskNamesAreReadAsTheirPlainOnes(t *testing.T) {
-	s := computed(t, `-webkit-mask: url(a.png) center / 10px no-repeat padding-box; -webkit-mask-position: 3px 4px;
+	s := computedOf(t, `-webkit-mask: url(a.png) center / 10px no-repeat padding-box; -webkit-mask-position: 3px 4px;
 		-webkit-mask-composite: xor; -webkit-mask-size: contain`)
 	l := s.MaskLayer(0)
 	assert.Equal(t, "a.png", l.Image.Source)
@@ -106,22 +106,22 @@ func TestChromesOwnMaskNamesAreReadAsTheirPlainOnes(t *testing.T) {
 		"source-over": style.CompositeSourceOver, "destination-in": style.CompositeDestinationIn,
 		"COPY": style.CompositeCopy, "plus-lighter": style.CompositePlusLighter,
 	} {
-		assert.Equal(t, as, computed(t, "-webkit-mask-composite: "+word).MaskLayer(0).Composite, word)
+		assert.Equal(t, as, computedOf(t, "-webkit-mask-composite: "+word).MaskLayer(0).Composite, word)
 	}
 	_, warns := Parse("t.css", "div { mask-composite: copy; -webkit-mask-composite: plus-darker; "+
 		"-webkit-mask: url(a.png) no-clip }", Browser())
 	assert.Len(t, warns, 3, "the plain property refuses the compositing words, as Chrome refuses plus-darker and no-clip")
-	l = computed(t, "-webkit-mask: url(a.png) right 4px top / 10px; "+
+	l = computedOf(t, "-webkit-mask: url(a.png) right 4px top / 10px; "+
 		"-webkit-mask-position: center bottom 3px, left 2px center").MaskLayer(0)
 	half := style.Length{Kind: style.Fixed, Percent: 50, IsPercent: true}
 	assert.Equal(t, style.BackgroundPosition{X: half, Y: style.Px(3), FromBottom: true}, l.Position)
 
-	s = computed(t, `-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	s = computedOf(t, `-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 		-webkit-mask-composite: xor; mask-composite: exclude`)
 	require.Equal(t, 2, s.MaskLayers(), "the gradient border")
 	assert.Equal(t, style.UnderContent, s.MaskLayer(0).Clip)
 	assert.Equal(t, style.CompositeExclude, s.MaskLayer(0).Composite)
-	l = computed(t, "-webkit-mask: url(a.png) right 4px top / 10px").MaskLayer(0)
+	l = computedOf(t, "-webkit-mask: url(a.png) right 4px top / 10px").MaskLayer(0)
 	top := style.Length{Kind: style.Fixed, IsPercent: true}
 	assert.Equal(t, style.BackgroundPosition{X: style.Px(4), Y: top, FromRight: true}, l.Position,
 		"three values, as Chrome's own longhands take them")
@@ -129,16 +129,16 @@ func TestChromesOwnMaskNamesAreReadAsTheirPlainOnes(t *testing.T) {
 
 func TestChromesMaskPositionAxesAreTheLonghandsOfMaskPosition(t *testing.T) {
 	percent := func(v float32) style.Length { return style.Length{Kind: style.Fixed, Percent: v, IsPercent: true} }
-	s := computed(t, `-webkit-mask-image: url(a.png), url(a.png), url(a.png);
+	s := computedOf(t, `-webkit-mask-image: url(a.png), url(a.png), url(a.png);
 		-webkit-mask-position: right 4px bottom; -webkit-mask-position-x: center, left 2px`)
 	bottom := style.BackgroundPosition{Y: percent(0), FromBottom: true}
 	assert.Equal(t, style.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(0).Position)
 	assert.Equal(t, style.BackgroundPosition{X: style.Px(2), Y: bottom.Y, FromBottom: true}, s.MaskLayer(1).Position)
 	assert.Equal(t, style.BackgroundPosition{X: percent(50), Y: bottom.Y, FromBottom: true}, s.MaskLayer(2).Position,
 		"the x list repeats")
-	l := computed(t, "-webkit-mask-position-y: bottom 3px; mask-position: 5px").MaskLayer(0)
+	l := computedOf(t, "-webkit-mask-position-y: bottom 3px; mask-position: 5px").MaskLayer(0)
 	assert.Equal(t, style.BackgroundPosition{X: style.Px(5), Y: percent(50)}, l.Position, "the shorthand later sets both")
-	l = computed(t, "-webkit-mask: url(a.png) left 2px top 3px; -webkit-mask-position-y: bottom 1px").MaskLayer(0)
+	l = computedOf(t, "-webkit-mask: url(a.png) left 2px top 3px; -webkit-mask-position-y: bottom 1px").MaskLayer(0)
 	assert.Equal(t, style.BackgroundPosition{X: style.Px(2), Y: style.Px(1), FromBottom: true}, l.Position)
 	for _, decl := range []string{"-webkit-mask-position-x: top", "-webkit-mask-position-y: left 2px",
 		"-webkit-mask-position-x: 1px 2px", "-webkit-mask-position-y: center 2px"} {
@@ -148,7 +148,7 @@ func TestChromesMaskPositionAxesAreTheLonghandsOfMaskPosition(t *testing.T) {
 }
 
 func TestChromesMaskBoxImageIsABorderImageThatMasks(t *testing.T) {
-	mb := computed(t, "-webkit-mask-box-image: url(m.png) 8 4 / 12px 2 / 3px round stretch").MaskBoxImage
+	mb := computedOf(t, "-webkit-mask-box-image: url(m.png) 8 4 / 12px 2 / 3px round stretch").MaskBoxImage
 	assert.Equal(t, "m.png", mb.Image.Source)
 	eight := style.ImageSlice{V: 8}
 	four := style.ImageSlice{V: 4}
@@ -158,19 +158,19 @@ func TestChromesMaskBoxImageIsABorderImageThatMasks(t *testing.T) {
 	assert.Equal(t, style.ImageWidth{Kind: style.WidthTimes, V: 2}, mb.Width.Left)
 	assert.Equal(t, style.ImageWidth{Kind: style.WidthLength, V: 3}, mb.Outset.Bottom)
 	assert.Equal(t, [2]style.ImageRepeat{style.RepeatRound, style.RepeatStretch}, mb.Repeat)
-	assert.True(t, computed(t, "-webkit-mask-box-image-source: url(m.png)").Masked())
+	assert.True(t, computedOf(t, "-webkit-mask-box-image-source: url(m.png)").Masked())
 
-	mb = computed(t, "-webkit-mask-box-image-source: url(m.png); -webkit-mask-box-image-slice: 8").MaskBoxImage
+	mb = computedOf(t, "-webkit-mask-box-image-source: url(m.png); -webkit-mask-box-image-slice: 8").MaskBoxImage
 	assert.False(t, mb.Image.Fill, "the longhand fills only with fill")
-	mb = computed(t, "").MaskBoxImage
+	mb = computedOf(t, "").MaskBoxImage
 	assert.True(t, mb.Image.Fill, "0 fill at first")
 	assert.Equal(t, style.WidthAuto, mb.Width.Right.Kind)
 	_, warns := Parse("t.css", "div { -webkit-mask-box-image: url(a.png) 8 / / ; }", Browser())
 	assert.Len(t, warns, 1)
 }
 
-// computed is the style of a div under decls, read as a browser's sheet.
-func computed(t *testing.T, decls string) *style.Computed {
+// computedOf is the style of a div under decls, read as a browser's sheet.
+func computedOf(t *testing.T, decls string) *style.Computed {
 	t.Helper()
 	sh, warns := Parse("b.css", "#d { "+decls+" }", Browser())
 	require.Empty(t, warns)
@@ -183,11 +183,11 @@ func TestABorderImageSourceIsAPictureOrAGradient(t *testing.T) {
 	_, warns := ParseInline("border-image-source: linear-gradient(45deg, blue, orange)", Browser())
 	assert.Empty(t, warns, "a gradient is an image")
 
-	gradient := computed(t, "border-image-source: linear-gradient(45deg, blue, orange)")
+	gradient := computedOf(t, "border-image-source: linear-gradient(45deg, blue, orange)")
 	assert.Empty(t, gradient.BorderImage.Source, "no picture named after the gradient's first argument")
 	assert.NotNil(t, gradient.BorderImage.Gradient)
 
-	picture := computed(t, "border-image-source: url(frame.png)")
+	picture := computedOf(t, "border-image-source: url(frame.png)")
 	assert.Equal(t, "frame.png", picture.BorderImage.Source)
 	assert.Nil(t, picture.BorderImage.Gradient)
 }

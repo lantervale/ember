@@ -1,5 +1,5 @@
 // Rewrite makes the mechanical changes of "ember without CSS" (ember#867)
-// in the Go code of a module: ember, the game or light, all the same way.
+// in the Go code of a module, its pages' included: ember, the game or light, all the same way.
 // Each change is a rule, run by its name; without one, it lists them.
 //
 //	go run ./tools/rewrite -rule text,elements [-w] [folder of a module]...
@@ -58,7 +58,7 @@ func run(args []string, out, complaints io.Writer) int {
 			return 2
 		}
 		tell(out, dir, report, *write)
-		if len(report.Left) > 0 {
+		if slices.ContainsFunc(report.Left, func(l move.Left) bool { return !l.Expected }) {
 			code = 1
 		}
 	}
@@ -87,8 +87,14 @@ func tell(out io.Writer, dir string, report move.Report, written bool) {
 		references += c.References
 		fmt.Fprintf(out, "%s: %d\n", c.File, c.References)
 	}
+	expected := 0
 	for _, l := range report.Left {
-		fmt.Fprintf(out, "left: %s\n", l)
+		kind := "left"
+		if l.Expected {
+			kind = "stays"
+			expected++
+		}
+		fmt.Fprintf(out, "%s: %s\n", kind, l)
 	}
 	done := "to rewrite"
 	if written {
@@ -96,11 +102,12 @@ func tell(out io.Writer, dir string, report move.Report, written bool) {
 	}
 	fmt.Fprintf(
 		out,
-		"%s: %d references %s in %d files, %d left\n",
+		"%s: %d references %s in %d files, %d left, %d stay in their own package\n",
 		dir,
 		references,
 		done,
 		len(report.Changed),
-		len(report.Left),
+		len(report.Left)-expected,
+		expected,
 	)
 }
