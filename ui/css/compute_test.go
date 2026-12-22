@@ -320,7 +320,8 @@ func TestComputedValues(t *testing.T) {
 		s.Flow != computed.FlowColumnDense {
 		t.Errorf("grid: %v %v %v", s.AutoRows, s.Column, s.Flow)
 	}
-	if s.Gap.Height != computed.Px(6) || s.Gap.Width != computed.Px(12) || s.Grow != 2 || s.Shrink != 1 || s.Basis != pct(0) {
+	if s.Gap.Height != computed.Px(6) || s.Gap.Width != computed.Px(12) || s.Grow != 2 || s.Shrink != 1 ||
+		s.Basis != pct(0) {
 		t.Errorf("flex: %v %v %v %v", s.Gap, s.Grow, s.Shrink, s.Basis)
 	}
 	if s.Overflow != (computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.OverflowAuto}) {
@@ -496,7 +497,8 @@ func TestBodyTakesItsOverflowBackOnceTheRootGivesItsOwn(t *testing.T) {
 	}
 	root.AddClass("own")
 	tr.Compute(root, sheets)
-	if b := styleOf(body); b.OverflowPropagated || b.Overflow.Height != computed.Hidden || !styleOf(root).OverflowPropagated {
+	if b := styleOf(body); b.OverflowPropagated || b.Overflow.Height != computed.Hidden ||
+		!styleOf(root).OverflowPropagated {
 		t.Errorf("body has %+v, given away: %v", b.Overflow, b.OverflowPropagated)
 	}
 }
@@ -1136,7 +1138,8 @@ func TestABorderWidthInheritsWhatBorderStyleNoneLeavesUnused(t *testing.T) {
 	if got := styleOf(parent).Border; got != (computed.Sides[float32]{}) {
 		t.Errorf("no style draws no border: %v", got)
 	}
-	if got, want := styleOf(child).Border, (computed.Sides[float32]{Top: 20, Right: 20, Bottom: 20, Left: 20}); got != want {
+	if got, want := styleOf(child).Border, (computed.Sides[float32]{Top: 20, Right: 20, Bottom: 20,
+		Left: 20}); got != want {
 		t.Errorf("inherited: %v, want the parent's computed %v, as Chrome", got, want)
 	}
 }

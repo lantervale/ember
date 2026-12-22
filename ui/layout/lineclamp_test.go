@@ -137,7 +137,8 @@ func TestLineClampAutoShowsTheLinesItsHeightHolds(t *testing.T) {
 	assert.Equal(t, []string{"HH HH", "HH HH…"}, lines(tr.Of[d]))
 
 	p := el(dom.P, block, text("HH HH HH HH"))
-	d = el(dom.Div, auto(func(st *computed.Computed) { st.Size.Height = computed.Px(15) }), p, el(dom.P, block, text("HH")))
+	d = el(dom.Div, auto(func(st *computed.Computed) { st.Size.Height = computed.Px(15) }), p, el(dom.P, block,
+		text("HH")))
 	tr = lay(el(dom.Div, block, d), 200)
 	assert.Equal(t, float32(15), tr.Of[d].Size.Y)
 	assert.Equal(t, float32(10), tr.Of[p].Size.Y, "the block ends below the one line 15 holds")

@@ -34,7 +34,8 @@ func TestEachCounterSystemWritesAValueAsCSSCounterStylesHasIt(t *testing.T) {
 	alpha := &computed.CounterStyle{System: computed.CounterAlphabetic, Symbols: abc}
 	assert.Equal(t, []string{"fallback", "a", "c", "aa", "ac", "ba", "aaa"}, written(alpha, 0, 1, 3, 4, 6, 7, 13))
 
-	binary := &computed.CounterStyle{System: computed.CounterNumeric, Symbols: []string{"0", "1"}, Negative: [2]string{"-"}}
+	binary := &computed.CounterStyle{System: computed.CounterNumeric, Symbols: []string{"0", "1"},
+		Negative: [2]string{"-"}}
 	assert.Equal(t, []string{"0", "1", "10", "101", "-11"}, written(binary, 0, 1, 2, 5, -3))
 
 	roman := &computed.CounterStyle{System: computed.CounterAdditive, Additive: []computed.AdditiveSymbol{

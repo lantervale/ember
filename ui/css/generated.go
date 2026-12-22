@@ -92,7 +92,8 @@ func inTopLayer(n *dom.Node) bool { return overlayOf(n) == kwAuto }
 // pseudoBox is the style of n's pseudo-element name when it generates a
 // box (generated), nil otherwise; whether the cache holds that style
 // (inCache, stored) is the pseudo-element's until keep reads it.
-func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *computed.Computed, rem float32, name string) *computed.Computed {
+func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *computed.Computed, rem float32,
+	name string) *computed.Computed {
 	r.inCache, r.stored = false, nil
 	if !on || !r.may(n, name) {
 		return nil
@@ -231,7 +232,8 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 			return
 		}
 		text, has = contentText(st.Content, nil), true
-	case data.Style.ListItem && (data.Style.ListStyle == computed.ListCounter || data.Style.ListStyle == computed.ListString):
+	case data.Style.ListItem && (data.Style.ListStyle == computed.ListCounter ||
+		data.Style.ListStyle == computed.ListString):
 		// the marker string, which counting works out
 		r.counts = true
 		return

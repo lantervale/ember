@@ -1,6 +1,6 @@
 # The rewrite tool
 
-Status: **built, one kind of rule at a time** ([ember#870](https://github.com/lantervale/ember/issues/870)). It is run for real by the phases of [ember without CSS](https://github.com/lantervale/ember/issues/867) that need it, not before.
+Status: **built** ([ember#870](https://github.com/lantervale/ember/issues/870)). It is run for real by the phases of [ember without CSS](https://github.com/lantervale/ember/issues/867) that need it, not before.
 
 `tools/rewrite` makes the mechanical changes of that plan: a name that leaves a package, or a package that changes folder, is renamed everywhere it is used, with the imports that go with it. ember, the game and light are rewritten by the same tool, so the three end up the same, and nobody edits call sites by hand.
 
@@ -26,14 +26,12 @@ The game and light need the version of ember that has the names' new home, throu
 | `computed` | The folder `ui/internal/style` is `ui/internal/computed`: `style.Style` is `computed.Style`. |
 | `css` | The folder `ui/css` is `css`. |
 | `kit` | The folder `ui/kit` is `kit`. |
-| `text` | What takes CSS text leaves `ui` for `css`: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. |
+| `text` | What takes or gives CSS text leaves `ui` for `css`. Functions: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. Methods become functions: `n.SetStyle(s)` is `css.SetStyle(n, s)`, and so are a Document's `AddSheet`, `InsertSheet`, `ComputedStyle`, `ComputedValue`, `ComputedValueBeforeLayout` and `ComputedPseudoValue`. |
 | `elements` | The 96 constructors named after a tag leave `ui` for `html`: `ui.Div` is `html.Div`, `ui.Canvas` is `html.Canvas`. `ui.Element` stays. |
 
-Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. A rule without names moves the whole folder: the folder itself, its package's name, and every import of it and of what is under it. The names are those of decision 0299.
+Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. A method is written `Type.Method`; it becomes a function that takes its receiver first. A rule without names moves the whole folder: the folder itself, its package's name, and every import of it and of what is under it. The names are those of decision 0299.
 
 `css` and `kit` cannot build outside `ui` while they import `ui/internal`: they wait for phases 6 and 8.
-
-Still to come: methods that become functions (`node.SetStyle`).
 
 ## What it can be trusted with
 
@@ -56,8 +54,9 @@ A reference it cannot rewrite is listed with its place and the reason:
 
 - a package the new home imports cannot import it back;
 - a name used through a dot import;
+- a method used as a value, not called;
 - a folder that moves, named in a string, a comment, a page or a script: what stands there may be about a file that went elsewhere;
-- in a page, code where `ui`, or the name of the new home, is also a variable, and blocks that are not Go.
+- in a page, a method called on anything but a name, and code where `ui`, or the name of the new home, is also a variable, and blocks that are not Go.
 
 `ui`'s own files and internal tests are listed apart, as `stays`, and do not make the run fail: `html` and `css` import `ui`, so it uses its own names until the last pull request moves the code itself.
 

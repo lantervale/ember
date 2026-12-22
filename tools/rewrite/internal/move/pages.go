@@ -28,6 +28,9 @@ func (r *run) pages(rules []Rule) error {
 		return err
 	}
 	for _, name := range names {
+		if slices.Contains(aboutTheMoves, r.local(name)) {
+			continue
+		}
 		source, unread := os.ReadFile(name)
 		if unread != nil {
 			return unread
@@ -216,6 +219,8 @@ type word struct {
 type mention struct {
 	start, end int
 	from, to   symbol
+	// receiver is what a method is called on.
+	receiver string
 }
 
 func (p *page) snippet(code []byte, number, column int) *snippet {
@@ -263,6 +268,44 @@ func (s *snippet) references() []mention {
 	return found
 }
 
+// methods are the methods the rules move, called on a name: n.SetStyle(…).
+// On anything else, without types, there is no telling where the receiver
+// begins, and it is left.
+func (s *snippet) methods() []mention {
+	var found []mention
+	for i := 2; i < len(s.words); i++ {
+		name := s.words[i]
+		if name.kind != token.IDENT || s.words[i-1].kind != token.PERIOD {
+			continue
+		}
+		for _, r := range s.page.rules {
+			to, moves := r.methods()[name.text]
+			on := s.words[i-2]
+			if !moves || on.text == packageName(r.To) {
+				continue
+			}
+			m := mention{
+				start:    on.at,
+				end:      name.at + len(name.text),
+				from:     symbol{r.From, name.text},
+				to:       symbol{r.To, to},
+				receiver: on.text,
+			}
+			if !s.names(i-2) || i+2 >= len(s.words) || s.words[i+1].kind != token.LPAREN {
+				s.leaveMethod(name)
+				continue
+			}
+			m.end = s.words[i+1].at + 1
+			if s.words[i+2].kind != token.RPAREN {
+				m.receiver += ", "
+			}
+			found = append(found, m)
+		}
+	}
+
+	return found
+}
+
 // names reports a word that is a name by itself, not one of something
 // else's: ui in ui.Div, not in x.ui.
 func (s *snippet) names(i int) bool {
@@ -287,13 +330,13 @@ func (s *snippet) means(name string) bool {
 // move rewrites the names the rules move, and the imports of code that has
 // some.
 func (s *snippet) move() {
-	refs := s.references()
+	refs := slices.Concat(s.references(), s.methods())
 	specs := s.specs()
 	names := map[string]string{}
 	var added []string
 	moved := 0
 	for _, ref := range refs {
-		if from := packageName(ref.from.path); s.means(from) && len(specs) == 0 {
+		if from := packageName(ref.from.path); ref.receiver == "" && s.means(from) && len(specs) == 0 {
 			s.leave(ref, from+" is something else in this code")
 			continue
 		}
@@ -310,6 +353,9 @@ func (s *snippet) move() {
 			continue
 		}
 		e := edit{start: ref.start, end: ref.end, text: name + "." + ref.to.name}
+		if ref.receiver != "" {
+			e.text += "(" + ref.receiver
+		}
 		s.edits = append(s.edits, e)
 		moved++
 	}
@@ -444,6 +490,9 @@ func (s *snippet) kept(specs []spec, refs []mention) []spec {
 	}
 	gone := map[string]bool{}
 	for _, ref := range refs {
+		if ref.receiver != "" {
+			continue
+		}
 		name := packageName(ref.from.path)
 		left[name]--
 		gone[ref.from.path] = left[name] == 0
@@ -454,10 +503,22 @@ func (s *snippet) kept(specs []spec, refs []mention) []spec {
 
 // leave reports ref, at its place in the page.
 func (s *snippet) leave(ref mention, why string) {
-	dot := bytes.IndexByte(s.source[ref.start:], '.')
-	before := s.source[:ref.start+dot+1]
+	at := ref.start
+	if ref.receiver == "" {
+		at += bytes.IndexByte(s.source[at:], '.') + 1
+	}
+	s.leaveAt(at, ref.from.name, why)
+}
+
+func (s *snippet) leaveMethod(name word) {
+	s.leaveAt(name.at, name.text, "a method, not called on a name")
+}
+
+// leaveAt reports name, at its place in the page.
+func (s *snippet) leaveAt(at int, name, why string) {
+	before := s.source[:at]
 	line := bytes.Count(before, []byte("\n"))
-	column := len(before) - bytes.LastIndexByte(before, '\n')
+	column := at - bytes.LastIndexByte(before, '\n')
 	if line == 0 {
 		column += s.column
 	}
@@ -465,7 +526,7 @@ func (s *snippet) leave(ref mention, why string) {
 		File:   s.page.local(s.page.name),
 		Line:   s.number + line,
 		Column: column,
-		Name:   ref.from.name,
+		Name:   name,
 		Why:    why,
 	}
 	s.page.report.Left = append(s.page.report.Left, left)
