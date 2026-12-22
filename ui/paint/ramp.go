@@ -7,6 +7,7 @@ import (
 	"math"
 	"sync"
 
+	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -30,6 +31,9 @@ const (
 	rampTexelsPerPixel = 2
 	maxRampWidth       = 8192
 )
+
+// rampRows are a ramp's rows: its colours, then its hard stops.
+const rampRows = 2
 
 // placed is a stop placed on the gradient line: at from its start, its
 // colour in encoded sRGB, premultiplied.
@@ -137,17 +141,31 @@ func rampKeyOf(stops []placed, length float32, width int) rampKey {
 	return rampKey{stops: string(b), width: width}
 }
 
-// ramps are the ramps drawn so far, shared by every paint and let go all
-// at once past rampCap, which the GPU follows (decision 0100).
+// rampCache keeps the ramps drawn so far, let go all at once past
+// rampCap, which the GPU follows (decision 0100).
 type rampCache struct {
 	mu      sync.Mutex
 	entries map[rampKey]*twod.Texture
+	bytes   int
+	// hits and misses count the ramps asked for that were held and were
+	// not, drops those let go past the cap.
+	hits, misses, drops uint64
 }
 
 const rampCap = 512
 
+// ramps are the ramps every paint shares.
+//
 //nolint:gochecknoglobals // one ramp per gradient, whichever Document draws it
-var ramps rampCache
+var ramps = sharedRampCache()
+
+// sharedRampCache is a ramp cache listed in caches.Shared.
+func sharedRampCache() *rampCache {
+	c := &rampCache{}
+	caches.Shared.Add(c)
+
+	return c
+}
 
 // ramp is the ramp of stops, length long and width texels wide, made
 // once.
@@ -156,15 +174,63 @@ func (c *rampCache) ramp(stops []placed, length float32, width int) *twod.Textur
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if tex, ok := c.entries[key]; ok {
+		c.hits++
+
 		return tex
 	}
-	if c.entries == nil || len(c.entries) >= rampCap {
+	c.misses++
+
+	if len(c.entries) >= rampCap {
+		c.drops += uint64(len(c.entries))
+		c.letGo()
+	}
+	if c.entries == nil {
 		c.entries = map[rampKey]*twod.Texture{}
 	}
+
 	tex := drawRamp(stops, length, width)
 	c.entries[key] = tex
+	c.bytes += rampBytes(width)
 
 	return tex
+}
+
+// letGo forgets every ramp; the caller holds the lock.
+func (c *rampCache) letGo() {
+	c.entries = nil
+	c.bytes = 0
+}
+
+// Stats is what the cache holds and did (caches.Cache): the limit is
+// ramps, the bytes their pixels.
+func (c *rampCache) Stats() caches.Stats {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return caches.Stats{
+		Name:    "gradient ramps",
+		Entries: len(c.entries),
+		Bytes:   c.bytes,
+		Limit:   rampCap,
+		Hits:    c.hits,
+		Misses:  c.misses,
+		Drops:   c.drops,
+	}
+}
+
+// Empty lets every ramp go and starts the counts over: a gradient drawn
+// again makes its ramp anew, to the same colours.
+func (c *rampCache) Empty() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.letGo()
+	c.hits, c.misses, c.drops = 0, 0, 0
+}
+
+// rampBytes is what a ramp's picture holds: rampRows rows of width
+// texels, four bytes each.
+func rampBytes(width int) int {
+	return width * rampRows * 4
 }
 
 // drawRamp is the ramp's picture: texel i of its first row the colour at
@@ -177,7 +243,7 @@ func drawRamp(stops []placed, length float32, width int) *twod.Texture {
 		onTexels[i] = placed{at: at, rgba: s.rgba}
 	}
 
-	img := image.NewRGBA(image.Rect(0, 0, width, 2))
+	img := image.NewRGBA(image.Rect(0, 0, width, rampRows))
 	for i := range width {
 		c := colourAt(onTexels, float32(i))
 		for k, v := range c {

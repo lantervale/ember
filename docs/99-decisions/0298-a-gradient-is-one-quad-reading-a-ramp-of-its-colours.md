@@ -15,7 +15,7 @@ A CSS gradient was cut on the CPU into bands of triangles, twelve an interval be
 - Its colours are a ramp: a row of texels, the gradient from the start of its line to its end, two texels a device pixel of the line (8,192 at most), blended between stops in encoded sRGB, premultiplied, and filtered as stored (decision 0056), so the GPU blends two texels as Chrome blends the gradient.
 - A second row of the picture marks each hard stop: the texel before it is opaque and holds, in two bytes, how far the stop is toward the next texel. The shader turns there and never blends across, so each pixel takes the colour its centre lies on, as Chrome draws it.
 - The fragment shader finds where the line lies under the pixel (its projection, its distance in radii, its turn) and reads the ramp there, at the texel centres.
-- Ramps are shared by their stops and width across every Document (`ui/paint/ramp.go`), let go all at once past a cap; the GPU holds a ramp while the program does (decision 0100).
+- Ramps are shared by their stops and width across every Document (`ui/paint/ramp.go`), let go all at once past a cap, and listed in `caches.Shared` as "gradient ramps" (decision 0295); the GPU holds a ramp while the program does (decision 0100).
 
 ## Alternatives
 
