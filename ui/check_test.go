@@ -218,3 +218,13 @@ func TestCheckGivesNoLook(t *testing.T) {
 	assert.Equal(t, plain.Box().W, checked.Box().W)
 	assert.Equal(t, plain.Box().H, checked.Box().H)
 }
+
+func TestALabelledChecksPathIsItsLabelsNotItsOwnText(t *testing.T) {
+	n := ui.Element("x-check", ui.Check(), ui.Text("lit"))
+	words := ui.Span(ui.Text("Torch"))
+	l := liveDoc(t, ui.Label(words, n))
+
+	l.act(t, "torch", automation.ActPress)
+
+	assert.True(t, l.doc.Checked(n))
+}
