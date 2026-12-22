@@ -208,6 +208,7 @@ func (x *ctx) content(v []Component) style.Content {
 			out.Items = append(out.Items, style.ContentItem{Kind: style.ContentImage, Text: imageSource(x, []Component{c})})
 		case strings.EqualFold(c.Text, "attr"):
 			if x.node != nil {
+				x.perNode = true
 				value, _ := x.node.Attr(strings.ToLower(items(c.Args)[0].Text))
 				text(value)
 			}

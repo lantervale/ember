@@ -51,6 +51,22 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 	assert.InDelta(t, 20+(20-12)/2+10-40, h.Margin.Top.Px, 1e-4, "its baseline on the second line's")
 }
 
+// A drop cap's style starts from its paragraph's and shares its text
+// group until it writes one: sizing the letter leaves the paragraph's
+// font and line height as they were.
+func TestADropCapLeavesItsParagraphsTextAlone(t *testing.T) {
+	p := with(el(dom.P, ""), txt("Down the stairs"))
+	root := page(p)
+	Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
+		p::first-letter { initial-letter: 3; }`)})
+	letter := dom.Data(dom.Data(p).FirstLetter).Style
+	para := dom.Data(p).Style
+	assert.InDelta(t, 50, letter.Font.Size, 1e-4)
+	assert.InDelta(t, 10, para.Font.Size, 1e-4, "the paragraph keeps its font size")
+	assert.Equal(t, style.LineHeight{Px: 20}, para.LineHeight, "and its line height")
+	assert.NotSame(t, para.Text, letter.Text, "the letter owns its text group")
+}
+
 func TestAFontLandingSizesADropCapAgain(t *testing.T) {
 	p := with(el(dom.P, ""), txt("Down the stairs"))
 	root := page(p)

@@ -4,6 +4,8 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+
+	"github.com/lantervale/ember/color"
 )
 
 // Equal reports whether s and o are the same style, each group by its
@@ -142,6 +144,12 @@ func (f Font) Equal(o Font) bool {
 		f.Palette == o.Palette && f.Lang == o.Lang
 }
 
+// Equal reports whether t and o are the same text group, by pointer
+// first.
+func (t *Text) Equal(o *Text) bool {
+	return t == o || t.equal(o)
+}
+
 //nolint:cyclop,gocyclo // one comparison a field
 func (t *Text) equal(o *Text) bool {
 	return t.Font.Equal(o.Font) &&
@@ -230,6 +238,12 @@ func (t *Text) equal(o *Text) bool {
 		t.UserSelect == o.UserSelect
 }
 
+// SameDecorations reports whether a and b are the same decorations, as
+// Equal compares them.
+func SameDecorations(a, b []Decoration) bool {
+	return sameSliceFunc(a, b, (*Decoration).equal)
+}
+
 func (d *Decoration) equal(o *Decoration) bool {
 	return d.TextDecoration == o.TextDecoration && d.Font.Equal(o.Font) && d.Offset == o.Offset &&
 		d.Position == o.Position && d.RightInVertical == o.RightInVertical
@@ -255,44 +269,13 @@ func (l *Look) equal(o *Look) bool {
 		sameSlice(l.BackgroundOrigins, o.BackgroundOrigins) &&
 		sameSlice(l.BackgroundClips, o.BackgroundClips) &&
 		sameSlice(l.BackgroundBlends, o.BackgroundBlends) &&
-		sameSliceFunc(l.MaskImages, o.MaskImages, (*Image).equal) &&
-		sameSlice(l.MaskSizes, o.MaskSizes) &&
-		sameSlice(l.MaskRepeats, o.MaskRepeats) &&
-		sameSlice(l.MaskPositionsX, o.MaskPositionsX) &&
-		sameSlice(l.MaskPositionsY, o.MaskPositionsY) &&
-		sameSlice(l.MaskOrigins, o.MaskOrigins) &&
-		sameSlice(l.MaskClips, o.MaskClips) &&
-		sameSlice(l.MaskModes, o.MaskModes) &&
-		sameSlice(l.MaskComposites, o.MaskComposites) &&
-		l.MaskBoxImage.Image.equal(&o.MaskBoxImage.Image) &&
-		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
-		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
-		l.MaskBorder.Image.equal(&o.MaskBorder.Image) &&
-		l.MaskBorder.Width == o.MaskBorder.Width && l.MaskBorder.Outset == o.MaskBorder.Outset &&
-		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
-		l.MaskBorderLuminance == o.MaskBorderLuminance &&
-		l.ClipPath.Equal(&o.ClipPath) &&
-		l.BorderShape.Equal(&o.BorderShape) &&
-		l.ShapeOutside.Equal(&o.ShapeOutside) &&
-		l.ShapeMargin == o.ShapeMargin &&
-		l.ShapeImageThreshold == o.ShapeImageThreshold &&
-		l.OffsetPath.Equal(&o.OffsetPath) &&
-		l.OffsetDistance == o.OffsetDistance &&
-		l.OffsetPosition == o.OffsetPosition &&
-		l.OffsetAnchor == o.OffsetAnchor &&
-		l.OffsetRotate == o.OffsetRotate &&
-		l.Clip == o.Clip &&
+		l.Rare.equal(o.Rare) &&
 		l.ObjectFit == o.ObjectFit &&
 		l.ObjectPosition == o.ObjectPosition &&
-		l.ObjectViewBox == o.ObjectViewBox &&
 		l.BorderColor == o.BorderColor &&
 		l.BorderStyle == o.BorderStyle &&
 		l.BorderHidden == o.BorderHidden &&
 		l.BorderWidth == o.BorderWidth &&
-		l.BorderImage.equal(&o.BorderImage) &&
-		l.BorderImageRepeat == o.BorderImageRepeat &&
-		l.BorderImageWidth == o.BorderImageWidth &&
-		l.BorderImageOutset == o.BorderImageOutset &&
 		l.Radius == o.Radius &&
 		l.CornerShapes == o.CornerShapes &&
 		sameSlice(l.Shadows, o.Shadows) &&
@@ -333,6 +316,56 @@ func (l *Look) equal(o *Look) bool {
 		sameSlice(l.Animations, o.Animations) &&
 		l.TextDecoration == o.TextDecoration &&
 		l.highlightsEqual(o)
+}
+
+// equal compares two rare looks, the shared one first by its pointer.
+func (l *Rare) equal(o *Rare) bool {
+	if l == o {
+		return true
+	}
+	return l.masksEqual(o) && l.shapesEqual(o)
+}
+
+// masksEqual compares the mask layers, the mask box images and the
+// border image.
+func (l *Rare) masksEqual(o *Rare) bool {
+	return sameSliceFunc(l.MaskImages, o.MaskImages, (*Image).equal) &&
+		sameSlice(l.MaskSizes, o.MaskSizes) &&
+		sameSlice(l.MaskRepeats, o.MaskRepeats) &&
+		sameSlice(l.MaskPositionsX, o.MaskPositionsX) &&
+		sameSlice(l.MaskPositionsY, o.MaskPositionsY) &&
+		sameSlice(l.MaskOrigins, o.MaskOrigins) &&
+		sameSlice(l.MaskClips, o.MaskClips) &&
+		sameSlice(l.MaskModes, o.MaskModes) &&
+		sameSlice(l.MaskComposites, o.MaskComposites) &&
+		l.MaskBoxImage.Image.equal(&o.MaskBoxImage.Image) &&
+		l.MaskBoxImage.Width == o.MaskBoxImage.Width && l.MaskBoxImage.Outset == o.MaskBoxImage.Outset &&
+		l.MaskBoxImage.Repeat == o.MaskBoxImage.Repeat &&
+		l.MaskBorder.Image.equal(&o.MaskBorder.Image) &&
+		l.MaskBorder.Width == o.MaskBorder.Width && l.MaskBorder.Outset == o.MaskBorder.Outset &&
+		l.MaskBorder.Repeat == o.MaskBorder.Repeat &&
+		l.MaskBorderLuminance == o.MaskBorderLuminance &&
+		l.BorderImage.equal(&o.BorderImage) &&
+		l.BorderImageRepeat == o.BorderImageRepeat &&
+		l.BorderImageWidth == o.BorderImageWidth &&
+		l.BorderImageOutset == o.BorderImageOutset
+}
+
+// shapesEqual compares the clip and shape paths, the border shape, the
+// motion path, the clip and the object view box.
+func (l *Rare) shapesEqual(o *Rare) bool {
+	return l.ClipPath.Equal(&o.ClipPath) &&
+		l.BorderShape.Equal(&o.BorderShape) &&
+		l.ShapeOutside.Equal(&o.ShapeOutside) &&
+		l.ShapeMargin == o.ShapeMargin &&
+		l.ShapeImageThreshold == o.ShapeImageThreshold &&
+		l.OffsetPath.Equal(&o.OffsetPath) &&
+		l.OffsetDistance == o.OffsetDistance &&
+		l.OffsetPosition == o.OffsetPosition &&
+		l.OffsetAnchor == o.OffsetAnchor &&
+		l.OffsetRotate == o.OffsetRotate &&
+		l.Clip == o.Clip &&
+		l.ObjectViewBox == o.ObjectViewBox
 }
 
 // highlightsEqual compares the ::placeholder and ::selection fields.
@@ -402,4 +435,57 @@ func sameMap[V comparable](a, b map[string]V) bool {
 		return false
 	}
 	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.Equal(a, b)
+}
+
+// LayoutEqual reports whether s and o are equal in what layout reads:
+// not in colours, backgrounds, borders' looks, shadows or opacity, which
+// paint reads through Shown. Transforms are read by both: their own
+// values grow a scroller's overflow, and their animations repaint. So is
+// image-orientation: none swaps a turned picture's sides, and
+// object-view-box is a picture's natural size. The groups are compared
+// by pointer first.
+func (s *Computed) LayoutEqual(o *Computed) bool {
+	if s == o {
+		return true
+	}
+	if s == nil || o == nil {
+		return false
+	}
+	return (s.Box == o.Box || s.Box.equal(o.Box)) &&
+		(s.Flex == o.Flex || *s.Flex == *o.Flex) &&
+		(s.Grid == o.Grid || s.Grid.equal(o.Grid)) &&
+		(s.Text == o.Text || s.Text.layoutEqual(o.Text)) &&
+		(s.Look == o.Look || s.Look.layoutEqual(o.Look))
+}
+
+// layoutEqual is equal but for the fields paint alone reads.
+func (t *Text) layoutEqual(o *Text) bool {
+	a, b := *t, *o
+	a.withoutPaint()
+	b.withoutPaint()
+
+	return a.equal(&b)
+}
+
+// withoutPaint zeroes the fields of the group paint alone reads.
+func (t *Text) withoutPaint() {
+	var zero color.Color
+	t.Color, t.AccentColor, t.CaretColor, t.EmphasisColor = zero, zero, zero, zero
+	t.AccentAuto, t.CaretAuto = false, false
+	t.TextStroke, t.TextFill, t.TextFilled = TextStroke{}, zero, false
+	t.TextShadows, t.Decorations = nil, nil
+	t.ColorScheme, t.Dark = 0, false
+	t.Visible, t.Collapse, t.PointerNone, t.AppRegion, t.Cursor, t.UserSelect = false, false, false, 0, "", 0
+	t.ImageRendering, t.ScrollbarColored, t.ScrollbarThumb, t.ScrollbarTrack = 0, false, zero, zero
+}
+
+// layoutEqual is equal on the fields layout reads of the group: the
+// transforms and object-view-box.
+func (l *Look) layoutEqual(o *Look) bool {
+	return sameSlice(l.Transform, o.Transform) &&
+		l.TransformOrigin == o.TransformOrigin &&
+		l.Translate == o.Translate &&
+		l.Rotate == o.Rotate &&
+		l.Scale == o.Scale &&
+		l.ObjectViewBox == o.ObjectViewBox
 }

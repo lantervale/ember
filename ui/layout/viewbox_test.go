@@ -12,7 +12,7 @@ import (
 )
 
 func cutBy(b style.ObjectViewBox) func(*style.Computed) {
-	return func(st *style.Computed) { st.ObjectViewBox = b }
+	return func(st *style.Computed) { st.OwnRare().ObjectViewBox = b }
 }
 
 func insetViewBox(top, right, bottom, left float32) style.ObjectViewBox {

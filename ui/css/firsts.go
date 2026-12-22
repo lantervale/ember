@@ -191,7 +191,7 @@ func (r *restyler) firstStyle(n *dom.Node, parent *style.Computed, rem float32, 
 		return nil
 	}
 	casc := r.pm.cascadeFor(matched, name, parent)
-	c := initial.Clone()
+	c := style.Starting(initial, parent)
 	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n,
 		self: true}
 	x.cascaded(casc, false)

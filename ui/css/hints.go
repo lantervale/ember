@@ -28,9 +28,20 @@ var hintedBelow = map[string]bool{
 // br's clear, hr's size, width, color and noshade, font's size, face
 // and color, the type of a list and a list item. What an attribute says
 // that the subset has no declaration for hints nothing.
+func hints(n *dom.Node) []Declaration {
+	src := hintSource(n)
+	if src == "" {
+		return nil
+	}
+	decls, _ := ParseInline(src)
+	return decls
+}
+
+// hintSource is the CSS text of n's presentational attributes, "" for
+// none.
 //
 //nolint:funlen,gocyclo,cyclop // one case per kind of element
-func hints(n *dom.Node) []Declaration {
+func hintSource(n *dom.Node) string {
 	var src strings.Builder
 	add := func(name, value string) {
 		if value != "" {
@@ -153,13 +164,9 @@ func hints(n *dom.Node) []Declaration {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Center, dom.Big, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
 		dom.PictureElement, dom.Source, dom.Optgroup:
-		return nil
+		return ""
 	}
-	if src.Len() == 0 {
-		return nil
-	}
-	decls, _ := ParseInline(src.String())
-	return decls
+	return src.String()
 }
 
 // replacedAlign is the align of a picture or a frame: left and right

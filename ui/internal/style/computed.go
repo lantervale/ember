@@ -35,34 +35,81 @@ type Computed struct {
 	// Tainted names the custom properties of Vars whose value attr() made:
 	// css refuses a url built from one (CSS Values 5, attr() security).
 	Tainted map[string]bool
+	// own is the allocation the style was made in, whose slots its
+	// groups fill when they are its own.
+	own *groups
+	// rare is the rare look the style made for itself (OwnRare), nil
+	// while its look's is another style's.
+	rare *Rare
+	// text is the text group the style made for itself (OwnText), nil
+	// while it shares its parent's; kept when the style is started again.
+	// flex and grid are the same for the flex and grid groups, shared
+	// with the initial style's until a rule writes one (OwnFlex, OwnGrid).
+	text *Text
+	flex *Flex
+	grid *Grid
 }
 
-// groups is a style and its five groups in one allocation.
+// groups is a style and the groups every style owns in one allocation:
+// the box and the look. The text group, which most styles share with
+// their parent's, the flex and grid groups, initial on most, and the
+// rare look are allocated apart when written (OwnText, OwnFlex, OwnGrid,
+// OwnRare).
 type groups struct {
 	style Computed
 	box   Box
-	flex  Flex
-	grid  Grid
-	text  Text
 	look  Look
 }
 
-// owning is a style whose groups are g's.
+// zeroRare is the rare look of zero values every Blank style points at
+// until it writes one; never written itself.
+//
+//nolint:gochecknoglobals // shared read-only
+var zeroRare Rare
+
+// zeroText, zeroFlex and zeroGrid are the groups of zero values a Bare
+// style points at until it is started or writes one; never written
+// themselves.
+//
+//nolint:gochecknoglobals // shared read-only
+var (
+	zeroText Text
+	zeroFlex Flex
+	zeroGrid Grid
+)
+
+// owning is a style whose box and look are g's, its other groups the
+// shared zero ones.
 func (g *groups) owning() *Computed {
+	g.style.own = g
+	g.look.Rare = &zeroRare
 	g.style.Box = &g.box
-	g.style.Flex = &g.flex
-	g.style.Grid = &g.grid
-	g.style.Text = &g.text
+	g.style.Flex = &zeroFlex
+	g.style.Grid = &zeroGrid
+	g.style.Text = &zeroText
 	g.style.Look = &g.look
 
 	return &g.style
 }
 
-// Blank is a style of zero values, its groups its own.
-func Blank() *Computed {
+// Bare is a style of zero values with no text, flex or grid group of its
+// own: the one the restyler starts from a parent (Start), which then
+// shares its parent's text and the initial flex and grid. Those groups
+// are written only through OwnText, OwnFlex and OwnGrid.
+func Bare() *Computed {
 	g := new(groups)
 
 	return g.owning()
+}
+
+// Blank is a style of zero values, every group its own.
+func Blank() *Computed {
+	c := Bare()
+	c.OwnText()
+	c.OwnFlex()
+	c.OwnGrid()
+
+	return c
 }
 
 // Clone is a copy of s, its groups copies of s's.
@@ -73,21 +120,146 @@ func (s *Computed) Clone() *Computed {
 	return c
 }
 
-// Assign gives s the values of o, group by group, into the groups s
-// owns; s's and o's groups stay apart.
+// Assign gives s the values of o, group by group, into groups of its
+// own: a group s shared is left as it was, and s's and o's groups stay
+// apart.
 func (s *Computed) Assign(o *Computed) {
-	if s.Box == nil {
+	if s.own == nil {
 		*s = *Blank()
 	}
-	*s.Box = *o.Box
-	*s.Flex = *o.Flex
-	*s.Grid = *o.Grid
-	*s.Text = *o.Text
-	*s.Look = *o.Look
+	g := s.own
+	g.box = *o.Box
+	g.look = *o.Look
+	s.Box, s.Look = &g.box, &g.look
+	s.Text, s.Flex, s.Grid = o.Text, o.Flex, o.Grid
+	s.OwnText()
+	s.OwnFlex()
+	s.OwnGrid()
+	s.rare = nil
+	if o.rare != nil {
+		// o may write its rare look again: s takes a copy, not o's.
+		s.OwnRare()
+	}
 	s.ColorInherited = o.ColorInherited
 	s.CurrentColor = o.CurrentColor
 	s.Vars = o.Vars
 	s.Tainted = o.Tainted
+}
+
+// OwnRare gives s a rare look of its own, a copy of the one it shared,
+// and is it; the one it has when it owns it already. Every write to a
+// Rare field goes through it.
+func (s *Computed) OwnRare() *Rare {
+	if s.rare == nil || s.Rare != s.rare {
+		r := new(Rare)
+		*r = *s.Rare
+		s.rare, s.Rare = r, r
+	}
+	return s.rare
+}
+
+// OwnsRare reports whether s's rare look is its own.
+func (s *Computed) OwnsRare() bool {
+	return s.rare != nil && s.Rare == s.rare
+}
+
+// SharedGroupsUntouched reports whether the rare look the Blank styles
+// share and the text group the Bare ones do still hold zero values: a
+// write to one, in place of OwnRare or OwnText, is a bug the tests of
+// every package writing styles check for at their end.
+func SharedGroupsUntouched() bool {
+	return zeroRare.equal(&Rare{}) && zeroText.Equal(&Text{}) && zeroFlex == Flex{} && zeroGrid.equal(&Grid{})
+}
+
+// Start gives s the values of initial but for its text group, which it
+// shares with parent: the inherited properties as the parent holds
+// them, until OwnText (decision 0285). A write to a shared group would
+// reach the parent, so css owns the group before one.
+func (s *Computed) Start(initial, parent *Computed) {
+	if s.own == nil {
+		*s = *Blank()
+	}
+	g := s.own
+	g.box = *initial.Box
+	g.look = *initial.Look
+	s.Box, s.Look = &g.box, &g.look
+	s.Flex, s.Grid = initial.Flex, initial.Grid
+	s.rare = nil
+	s.Text = parent.Text
+	s.ColorInherited = initial.ColorInherited
+	s.CurrentColor = initial.CurrentColor
+	s.Vars = initial.Vars
+	s.Tainted = initial.Tainted
+}
+
+// Starting is a style of initial's values whose text group is parent's
+// (Start).
+func Starting(initial, parent *Computed) *Computed {
+	c := Blank()
+	c.Start(initial, parent)
+
+	return c
+}
+
+// ShareText has s read its text group from o's in place of its own: the
+// inherited properties as o holds them, until OwnText.
+func (s *Computed) ShareText(o *Computed) {
+	s.Text = o.Text
+}
+
+// OwnText gives s a text group of its own, a copy of the one it shared,
+// in its own slot; nothing when it owns it already.
+func (s *Computed) OwnText() {
+	if !s.SharesText() {
+		return
+	}
+	if s.text == nil {
+		s.text = new(Text)
+	}
+	*s.text = *s.Text
+	s.Text = s.text
+}
+
+// SharesText reports whether s's text group is another style's.
+func (s *Computed) SharesText() bool {
+	return s.text == nil || s.Text != s.text
+}
+
+// OwnFlex gives s a flex group of its own, a copy of the one it shared,
+// and is it; the one it has when it owns it already.
+func (s *Computed) OwnFlex() *Flex {
+	if s.flex == nil || s.Flex != s.flex {
+		if s.flex == nil {
+			s.flex = new(Flex)
+		}
+		*s.flex = *s.Flex
+		s.Flex = s.flex
+	}
+	return s.flex
+}
+
+// OwnGrid gives s a grid group of its own, as OwnFlex does a flex one.
+func (s *Computed) OwnGrid() *Grid {
+	if s.grid == nil || s.Grid != s.grid {
+		if s.grid == nil {
+			s.grid = new(Grid)
+		}
+		*s.grid = *s.Grid
+		s.Grid = s.grid
+	}
+	return s.grid
+}
+
+// OwnsFlex and OwnsGrid report whether s's flex and grid groups are its
+// own.
+func (s *Computed) OwnsFlex() bool { return s.flex != nil && s.Flex == s.flex }
+func (s *Computed) OwnsGrid() bool { return s.grid != nil && s.Grid == s.grid }
+
+// Owned reports whether s was made in an allocation of its own with
+// slots for its groups (Blank, Initial, Clone, Start), rather than as a
+// header over another style's groups.
+func (s *Computed) Owned() bool {
+	return s.own != nil
 }
 
 // Zero gives s zero values, into the groups it owns.
@@ -150,28 +322,31 @@ func Initial() *Computed {
 		Look: &Look{
 			Opacity: 1, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
 			PerspectiveOrigin: Size[Length]{Percent(50), Percent(50)},
-			OffsetDistance:    Px(0),
-			OffsetRotate:      OffsetRotation{Auto: true},
-			BorderImage:       Image{Slice: WholeSlice()},
-			BorderImageWidth: Sides[ImageWidth]{
-				Top: ImageWidth{Kind: WidthTimes, V: 1}, Right: ImageWidth{Kind: WidthTimes, V: 1},
-				Bottom: ImageWidth{Kind: WidthTimes, V: 1}, Left: ImageWidth{Kind: WidthTimes, V: 1},
-			},
-			MaskBoxImage: MaskBoxImage{
-				Image: Image{Fill: true},
-				Width: Sides[ImageWidth]{
-					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
-					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+			Rare: &Rare{
+				OffsetDistance: Px(0),
+				OffsetRotate:   OffsetRotation{Auto: true},
+				BorderImage:    Image{Slice: WholeSlice()},
+				BorderImageWidth: Sides[ImageWidth]{
+					Top: ImageWidth{Kind: WidthTimes, V: 1}, Right: ImageWidth{Kind: WidthTimes, V: 1},
+					Bottom: ImageWidth{Kind: WidthTimes, V: 1}, Left: ImageWidth{Kind: WidthTimes, V: 1},
 				},
-			},
-			MaskBorder: MaskBoxImage{
-				Width: Sides[ImageWidth]{
-					Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
-					Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+				MaskBoxImage: MaskBoxImage{
+					Image: Image{Fill: true},
+					Width: Sides[ImageWidth]{
+						Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+						Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+					},
+				},
+				MaskBorder: MaskBoxImage{
+					Width: Sides[ImageWidth]{
+						Top: ImageWidth{Kind: WidthAuto}, Right: ImageWidth{Kind: WidthAuto},
+						Bottom: ImageWidth{Kind: WidthAuto}, Left: ImageWidth{Kind: WidthAuto},
+					},
 				},
 			},
 		},
 	})
+	c.OwnRare()
 
 	return c
 }
@@ -1838,78 +2013,21 @@ type Look struct {
 	// BackgroundBlends are background-blend-mode's: how each layer mixes
 	// with the layers and the colour under it.
 	BackgroundBlends []BlendMode
-	// MaskImages are mask-image's layers, the first on top, and the other
-	// lists their longhands', read as the background's are (MaskLayer):
-	// the pictures whose alpha, or luminance, the element and all it holds
-	// show through (decision 0133).
-	MaskImages  []Image
-	MaskSizes   []BackgroundSize
-	MaskRepeats []BackgroundRepeat
-	// MaskPositionsX and MaskPositionsY are mask-position's longhands:
-	// each layer's offset along one axis, the other zero.
-	MaskPositionsX         []BackgroundPosition
-	MaskPositionsY         []BackgroundPosition
-	MaskOrigins, MaskClips []BackgroundBox
-	MaskModes              []MaskMode
-	MaskComposites         []MaskComposite
-	// MaskBoxImage is -webkit-mask-box-image: a picture cut in nine as a
-	// border image is, over the border box grown by its outset, whose
-	// alpha the element shows through with its mask's layers.
-	MaskBoxImage MaskBoxImage
-	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
-	// slice without fill by default, and MaskBorderLuminance its mode:
-	// computed and animated, not yet drawn.
-	MaskBorder          MaskBoxImage
-	MaskBorderLuminance bool
-	// ClipPath is clip-path: the shape the element and all it holds are
-	// painted and hit in (decision 0119).
-	ClipPath ClipPath
-	// BorderShape is border-shape: the shapes a border runs between, not
-	// drawn yet.
-	BorderShape BorderShape
-	// ShapeOutside is shape-outside: the shape a float's neighbours
-	// wrap round, in its margin box when Box is unset; none for an
-	// image. It is computed and animated, but lines still wrap round a
-	// float's margin box. ShapeMargin and ShapeImageThreshold are
-	// shape-margin and shape-image-threshold.
-	ShapeOutside        ClipPath
-	ShapeMargin         Length
-	ShapeImageThreshold float32
-	// OffsetPath, OffsetDistance, OffsetPosition, OffsetAnchor and
-	// OffsetRotate are Motion Path's offset-*: computed and animated,
-	// but the box is not yet moved along its path.
-	OffsetPath     OffsetPath
-	OffsetDistance Length
-	OffsetPosition OffsetPlace
-	OffsetAnchor   OffsetPlace
-	OffsetRotate   OffsetRotation
-	// Clip is clip, read on absolutely and fixed positioned boxes alone.
-	Clip ClipRect
+	// Rare is the rarely set look longhands, shared with the initial style
+	// until one is written (OwnRare).
+	*Rare
 	// ObjectFit and ObjectPosition place a replaced element's picture
 	// (an img's) in its content box.
 	ObjectFit      ObjectFit
 	ObjectPosition BackgroundPosition
-	// ObjectViewBox is object-view-box: the part of a replaced element's
-	// picture shown as its picture.
-	ObjectViewBox ObjectViewBox
-	BorderColor   Sides[color.Color]
-	BorderStyle   Sides[BorderStyle]
+	BorderColor    Sides[color.Color]
+	BorderStyle    Sides[BorderStyle]
 	// BorderHidden marks the sides whose border-style is hidden: none, and
 	// in a table of collapsed borders no border at all on that edge.
 	BorderHidden Sides[bool]
 	// BorderWidth is the computed border widths, which border-style none
 	// leaves as they are: what border-width: inherit takes.
 	BorderWidth Sides[float32]
-	BorderImage Image
-	// BorderImageRepeat is border-image-repeat across and down.
-	BorderImageRepeat [2]ImageRepeat
-	// BorderImageWidth is border-image-width: how thick the border image's
-	// edges are drawn, side by side.
-	BorderImageWidth Sides[ImageWidth]
-	// BorderImageOutset is border-image-outset: how far past the border box
-	// the border image is drawn, side by side, lengths or times the border's
-	// width.
-	BorderImageOutset Sides[ImageWidth]
 	// Radius is each corner's horizontal and vertical radius.
 	Radius Corners[Size[Length]]
 	// CornerShapes are corner-shape: each corner's superellipse exponent,
@@ -2011,6 +2129,75 @@ type Look struct {
 	// Chrome, fills nothing: the selected glyphs take its color.
 	SelectionStroke    TextStroke
 	HasSelectionStroke bool
+}
+
+// Rare is the look longhands few rules set, 4.6 KB of a look's 6.6: the
+// masks, the clip and shape paths, the border shape, the motion path,
+// the border image and the object view box. A style points at the
+// initial style's until a rule writes one of them (OwnRare), so the
+// elements of a page keep one copy between them; its fields read as a
+// Look's through the embedding.
+type Rare struct {
+	// MaskImages are mask-image's layers, the first on top, and the other
+	// lists their longhands', read as the background's are (MaskLayer):
+	// the pictures whose alpha, or luminance, the element and all it holds
+	// show through (decision 0133).
+	MaskImages  []Image
+	MaskSizes   []BackgroundSize
+	MaskRepeats []BackgroundRepeat
+	// MaskPositionsX and MaskPositionsY are mask-position's longhands:
+	// each layer's offset along one axis, the other zero.
+	MaskPositionsX         []BackgroundPosition
+	MaskPositionsY         []BackgroundPosition
+	MaskOrigins, MaskClips []BackgroundBox
+	MaskModes              []MaskMode
+	MaskComposites         []MaskComposite
+	// MaskBoxImage is -webkit-mask-box-image: a picture cut in nine as a
+	// border image is, over the border box grown by its outset, whose
+	// alpha the element shows through with its mask's layers.
+	MaskBoxImage MaskBoxImage
+	// MaskBorder is mask-border, the standard -webkit-mask-box-image, its
+	// slice without fill by default, and MaskBorderLuminance its mode:
+	// computed and animated, not yet drawn.
+	MaskBorder          MaskBoxImage
+	MaskBorderLuminance bool
+	// ClipPath is clip-path: the shape the element and all it holds are
+	// painted and hit in (decision 0119).
+	ClipPath ClipPath
+	// BorderShape is border-shape: the shapes a border runs between, not
+	// drawn yet.
+	BorderShape BorderShape
+	// ShapeOutside is shape-outside: the shape a float's neighbours
+	// wrap round, in its margin box when Box is unset; none for an
+	// image. It is computed and animated, but lines still wrap round a
+	// float's margin box. ShapeMargin and ShapeImageThreshold are
+	// shape-margin and shape-image-threshold.
+	ShapeOutside        ClipPath
+	ShapeMargin         Length
+	ShapeImageThreshold float32
+	// OffsetPath, OffsetDistance, OffsetPosition, OffsetAnchor and
+	// OffsetRotate are Motion Path's offset-*: computed and animated,
+	// but the box is not yet moved along its path.
+	OffsetPath     OffsetPath
+	OffsetDistance Length
+	OffsetPosition OffsetPlace
+	OffsetAnchor   OffsetPlace
+	OffsetRotate   OffsetRotation
+	// Clip is clip, read on absolutely and fixed positioned boxes alone.
+	Clip ClipRect
+	// ObjectViewBox is object-view-box: the part of a replaced element's
+	// picture shown as its picture.
+	ObjectViewBox ObjectViewBox
+	BorderImage   Image
+	// BorderImageRepeat is border-image-repeat across and down.
+	BorderImageRepeat [2]ImageRepeat
+	// BorderImageWidth is border-image-width: how thick the border image's
+	// edges are drawn, side by side.
+	BorderImageWidth Sides[ImageWidth]
+	// BorderImageOutset is border-image-outset: how far past the border box
+	// the border image is drawn, side by side, lengths or times the border's
+	// width.
+	BorderImageOutset Sides[ImageWidth]
 }
 
 type TransformKind uint8
@@ -2234,6 +2421,9 @@ const (
 
 // FollowColor sets every colour marked currentColor to c, a decoration's
 // to -webkit-text-fill-color's when one is set.
+//
+// A colour already c is left as it is: the text group may be a shared
+// one, whose colours followed the same colour already.
 func (s *Computed) FollowColor(c color.Color) {
 	for _, f := range [...]struct {
 		field CurrentColorFields
@@ -2246,7 +2436,7 @@ func (s *Computed) FollowColor(c color.Color) {
 		{RowRuleCurrent, &s.RowRuleColor}, {EmphasisCurrent, &s.EmphasisColor},
 		{CaretCurrent, &s.CaretColor}, {AccentCurrent, &s.AccentColor},
 	} {
-		if s.CurrentColor&f.field != 0 {
+		if s.CurrentColor&f.field != 0 && *f.p != c {
 			*f.p = c
 		}
 	}

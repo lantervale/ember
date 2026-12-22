@@ -20,7 +20,7 @@ Only TrueType is read: OpenType with CFF outlines, font collections and web font
 
 ## Fallbacks and emoji
 
-A face draws only the characters it has. `With(twod.Fallback(other))` gives it faces to fall back on, character by character: that is how text holds emoji, other alphabets or symbols. Colour emoji are pictures, added with `twod.Emoji(set)`.
+A face draws only the characters it has. `With(twod.Fallback(other))` gives it faces to fall back on, character by character: that is how text holds emoji, other alphabets or symbols. Colour emoji are pictures, added with `twod.Emoji(set)`, or the glyphs of a colour font (COLR, sbix, CBDT), which draw in their own colours.
 
 ## Bitmap fonts
 

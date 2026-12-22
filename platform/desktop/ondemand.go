@@ -15,7 +15,7 @@ func (n *native) Wake() { glfw.PostEmptyEvent() }
 
 // demand reports whether the loop sleeps between frames, which it does
 // once every open window draws on demand (platform.FramesOnDemand) and
-// no capture is running, and then how long: none when a frame was asked
+// no capture runs nor a count of frames (EMBER_FRAMES), and then how long: none when a frame was asked
 // for or input arrived in the frame before, until the earliest time one
 // was asked for, or until an event, forever.
 func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
@@ -27,10 +27,10 @@ func (d *driver) demand(now time.Time) (bool, time.Duration, bool) {
 	return true, wait, forever
 }
 
-// onDemand reports whether every open window draws on demand and no
-// capture is running: the loop then sleeps between frames.
+// onDemand reports whether every open window draws on demand, and no
+// capture runs nor a count of frames: the loop then sleeps between frames.
 func (d *driver) onDemand() bool {
-	if len(d.natives) == 0 || d.capturing {
+	if len(d.natives) == 0 || d.capturing || d.counting {
 		return false
 	}
 	for _, n := range d.natives {

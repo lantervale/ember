@@ -71,7 +71,7 @@ func TestObjectViewBoxesOfOneFunctionInterpolate(t *testing.T) {
 		got, ok := viewBoxes.lerp(viewBoxOf(t, c.from), viewBoxOf(t, c.to), 0.5)
 		require.True(t, ok, c.from)
 		s := style.Blank()
-		s.ObjectViewBox = got
+		s.OwnRare().ObjectViewBox = got
 		assert.Equal(t, c.want, viewBoxText(s), c.from)
 	}
 

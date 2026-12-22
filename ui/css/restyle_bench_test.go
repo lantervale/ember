@@ -191,11 +191,50 @@ custom-card .title { font-weight: bold; }
 // BenchmarkRestyleArticle restyles the whole of a page made like a long
 // Wikipedia article (article) of about 6,000 elements.
 func BenchmarkRestyleArticle(b *testing.B) {
+	root, s := articlePage(b)
+	restyleWhole(b, root, []*Sheet{s})
+}
+
+// BenchmarkRestyleArticleRootClass restyles the article under a class
+// of its root toggled on each round (its night skin, whose rules read it
+// on every element): the subtree restyled for a class change of an
+// ancestor, as a page switching its theme or its menu does, and the
+// share of its elements the cache answered.
+func BenchmarkRestyleArticleRootClass(b *testing.B) {
+	root, s := articlePage(b)
+	sheets := []*Sheet{s}
+	tr := NewTransitions()
+	tr.BrowserSheets()
+	tr.ScrollingViewport()
+	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
+	tr.Compute(root, sheets)
+	laidOut(root)
+	count := elementCount(root)
+	b.ReportAllocs()
+	b.ResetTimer()
+	night := false
+	for b.Loop() {
+		night = !night
+		if night {
+			root.AddClass("skin-night")
+		} else {
+			root.RemoveClass("skin-night")
+		}
+		tr.Compute(root, sheets)
+	}
+	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/float64(count), "ns/element")
+	b.ReportMetric(float64(tr.Restyled())/float64(b.N), "restyled/round")
+	b.ReportMetric(100*float64(tr.Cached())/float64(tr.Restyled()), "%cached")
+}
+
+// articlePage is article's page of 60 sections, built, with its sheet.
+func articlePage(b *testing.B) (*dom.Node, *Sheet) {
+	b.Helper()
 	page, sheet := article(60)
 	root, _ := pageOf(b, page)
 	s, warns := Parse("article.css", sheet)
 	if len(warns) > 0 {
 		b.Fatal(warnings(warns))
 	}
-	restyleWhole(b, root, []*Sheet{s})
+	return root, s
 }

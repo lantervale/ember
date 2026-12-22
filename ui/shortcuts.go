@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/slot"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/internal/wm"
@@ -165,6 +166,7 @@ func (d *Document) shortcuts(c *twod.Canvas, in *input.State) {
 		f.CaptureKeys(d.armed...)
 	}
 	if chosen != nil {
+		keytrace.Printf("ui: a menu item's shortcut took the press")
 		d.claim(c, chosen)
 	}
 }
