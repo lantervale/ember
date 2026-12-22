@@ -1688,6 +1688,13 @@ func (t *tree) stillAt(n *node, at point, u placed) bool {
 	return n.still
 }
 
+// moved says that columns place n, where they cut it and not where its parent has it: it
+// is not still, neither in this layout nor in the first one without them.
+func (n *node) moved() {
+	n.still = false
+	n.at = point{none, none}
+}
+
 // keepIn is keepLayout under a display: none ancestor when hidden, where out-of-flow
 // boxes take their parent's place too, as no containing block places them.
 func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
