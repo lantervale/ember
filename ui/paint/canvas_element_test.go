@@ -94,7 +94,7 @@ func TestACanvasReplaysItsDrawingUntilInvalidated(t *testing.T) {
 	first := len(list().Vertices)
 	Paint(c, page, find)
 	assert.Len(t, *sizes, 1, "drawn once")
-	assert.Equal(t, 2*first, len(list().Vertices), "its drawing replayed the second time")
+	assert.Equal(t, 2*first, len(list().Flat().Vertices), "its drawing replayed the second time")
 
 	m.Invalidate()
 	Paint(c, page, find)

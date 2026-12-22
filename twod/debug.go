@@ -120,11 +120,12 @@ func debugHead(st *world.Stats) []string {
 		fmt.Sprintf("tick %5.2fms  render %5.2fms", ms(st.TickTime), ms(st.RenderTime)),
 		fmt.Sprintf("entities %d  draws %d  tris %dk", st.Entities(), st.DrawCalls, st.Triangles/1000),
 		fmt.Sprintf(
-			"2D draws %d  binds %d  verts %dk  passes %d",
+			"2D draws %d  binds %d  verts %dk  passes %d  up %dk",
 			st.Draws2D,
 			st.Binds2D,
 			st.Vertices2D/1000,
 			st.Passes2D,
+			st.Uploaded2D/1024,
 		),
 		"F4 gizmos",
 	}

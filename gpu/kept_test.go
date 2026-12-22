@@ -14,7 +14,7 @@ import (
 
 // swept sweeps k until it has dropped n textures, for a few seconds at
 // most: a picture nothing holds goes at a collection, some time after.
-func swept(k *kept[render.Texture], n int) int {
+func swept(k *kept[render.Texture, gpuTexture], n int) int {
 	dropped := 0
 	deadline := time.Now().Add(5 * time.Second)
 	for dropped < n && time.Now().Before(deadline) {
@@ -26,7 +26,7 @@ func swept(k *kept[render.Texture], n int) int {
 }
 
 func TestTheGPUHoldsAPictureOnlyWhileItLives(t *testing.T) {
-	k := newKept[render.Texture]()
+	k := newKept[render.Texture, gpuTexture]()
 	held := twod.NewTexture(image.NewRGBA(image.Rect(0, 0, 4, 4)))
 	k.set(&held.Texture, gpuTexture{version: 1})
 	func() {
@@ -50,7 +50,7 @@ func TestTheGPUHoldsAPictureOnlyWhileItLives(t *testing.T) {
 }
 
 func TestAPictureTheGPUNeverHeldIsNotThere(t *testing.T) {
-	k := newKept[render.Texture]()
+	k := newKept[render.Texture, gpuTexture]()
 	_, ok := k.get(&render.Texture{})
 	assert.False(t, ok)
 	assert.False(t, k.sweep(func(gpuTexture) { t.Error("nothing to drop") }))
