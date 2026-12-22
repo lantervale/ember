@@ -229,7 +229,7 @@ func valueUses(t *testing.T, p listed, files []string, exports map[string]string
 // groupNames are the fields of Computed that are groups.
 //
 //nolint:gochecknoglobals // a fixed list
-var groupNames = []string{"Box", "Flex", "Grid", "Text", "Look"}
+var groupNames = []string{"Box", "Flex", "Grid", "Text", "Look", "Rare"}
 
 // sharesGroup reports whether lhs is a group field of a style, which an
 // assignment would make another style's.

@@ -159,6 +159,7 @@ func emberDialogPath(number C.uintptr_t, path *C.char) {
 //export emberDialogDone
 func emberDialogDone(number C.uintptr_t) {
 	dialogDone(uintptr(number))
+	wakeLoop()
 }
 
 // dialogPath notes path as one of the answer of the dialog shown as

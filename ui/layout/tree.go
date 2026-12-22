@@ -171,9 +171,9 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		t.root(r, avail)
 	}
 	if rounding {
-		roundLayout(r, point{})
+		t.roundLayout(r)
 	} else {
-		keepLayout(r, point{})
+		t.keepLayout(r)
 	}
 	t.out.Root = r.box
 	t.write(r, nil)
@@ -182,7 +182,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		t.out.Root = t.viewportBox(r.box, port, avail.values(), gutter, content, start)
 	}
 	t.out.Live, t.out.Applied = t.out.Live[:0], t.out.Applied[:0]
-	collectLive(t.out.Root, t.out)
+	t.collectLive(t.out.Root)
 	t.markEscapes(r)
 	clean(root)
 	return t.out, t.regutter, t
@@ -248,6 +248,9 @@ type tree struct {
 	regutter []*dom.Node
 	// lookups, when set, counts the cache lookups of a layout, for tests.
 	lookups *int
+	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
+	// face (asciiFallsBack).
+	asciiFallback map[*style.Computed]bool
 	// translate, when set, is what each text node says, from its own text.
 	translate func(message string) string
 	// implicit gives an element's implicit anchor, and anchors are where
@@ -361,6 +364,18 @@ type node struct {
 	fresh     bool
 	performed uint32
 	reached   uint32
+	// touched is the last layout in which the node's layout ran, or one under it did.
+	// still is set by the placing pass of a kept layout when the node is untouched
+	// and stands where the last layout left it, as laid then (at, as): the passes after
+	// leave its subtree as it is, with what they gathered under it last time
+	// (liveBelow, rememberedBelow) or skip it (hoistsBelow unset).
+	touched         uint32
+	still           bool
+	at              point
+	as              placed
+	liveBelow       []*box.Box
+	rememberedBelow []*box.Box
+	hoistsBelow     bool
 	// contents are the display: contents elements it flattened, with their boxes;
 	// anonymous is set when it wraps inline content in anonymous blocks among its kids.
 	contents  []keyed
@@ -1261,7 +1276,51 @@ func (n *node) gridTracks() *box.GridTracks {
 // writeIn writes n's box and, when n is new or its layout ran in this one, rebuilds its
 // children and text; a kept node laid out from its cache keeps them. placed says n's
 // parent placed it this time: an atomic inline keeps its place in a kept span otherwise.
+// A still node's subtree is left as it is, what it remembered appended again; its own
+// box is written when its parent placed it, as the parent's atoms move into their spans
+// from where the write puts them.
 func (t *tree) writeIn(n *node, parent *node, placed bool) {
+	if n.still && !placed {
+		t.out.Remembering = append(t.out.Remembering, n.rememberedBelow...)
+		return
+	}
+	remembered := len(t.out.Remembering)
+	rewrite := t.keep == nil || n.fresh || n.performed == t.gen
+	n.fresh = false
+	t.writeBox(n, parent, placed)
+	if n.still {
+		t.out.Remembering = append(t.out.Remembering, n.rememberedBelow...)
+		return
+	}
+	t.remember(n)
+	defer func() { n.rememberedBelow = append(n.rememberedBelow[:0], t.out.Remembering[remembered:]...) }()
+	if !rewrite {
+		for _, c := range n.kids {
+			t.writeIn(c, n, false)
+		}
+		n.placeCuts(t.out.Of)
+		return
+	}
+	b := n.box
+	b.Children = b.Children[:0]
+	if n.inline != nil {
+		t.writeText(n)
+	}
+	for _, c := range n.kids {
+		if c.st.Display != style.DisplayNone {
+			b.Append(c.box)
+		}
+		t.writeIn(c, n, true)
+	}
+	t.atomsIntoSpans(n)
+	t.listMarker(n)
+	n.placeCuts(t.out.Of)
+}
+
+// writeBox writes n's box from its final placement: its size and place in its parent's
+// box (placed), its edges, what it scrolls, its bars, tracks and columns. It leaves the
+// placement in the node's own frame, for what the node holds to be written in.
+func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b := n.box
 	outer, in := frameOf(parent), size{}
 	if parent != nil {
@@ -1272,9 +1331,11 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	if n.placer != nil {
 		outer = frameOf(n.placer)
 	}
+	if n.still {
+		// no placing since the last write, which left it in its own frame
+		n.final = turnPlaced(n.final, frameOf(n), outer)
+	}
 	f := turnPlaced(n.final, outer, style.HorizontalTB)
-	rewrite := t.keep == nil || n.fresh || n.performed == t.gen
-	n.fresh = false
 	b.Size = geom.Vec2{X: f.size.w, Y: f.size.h}
 	var framed geom.Vec2
 	if n.st.Display != style.DisplayNone && (placed || !n.atomic) {
@@ -1307,27 +1368,6 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 		turnBroken(b, framed, in, outer)
 	}
 	n.final = turnPlaced(n.final, outer, frameOf(n))
-	t.remember(n)
-	if !rewrite {
-		for _, c := range n.kids {
-			t.writeIn(c, n, false)
-		}
-		n.placeCuts(t.out.Of)
-		return
-	}
-	b.Children = b.Children[:0]
-	if n.inline != nil {
-		t.writeText(n)
-	}
-	for _, c := range n.kids {
-		if c.st.Display != style.DisplayNone {
-			b.Append(c.box)
-		}
-		t.writeIn(c, n, true)
-	}
-	t.atomsIntoSpans(n)
-	t.listMarker(n)
-	n.placeCuts(t.out.Of)
 }
 
 // scrollRange is the size of what a box of style st, placed as f, scrolls
@@ -1634,30 +1674,53 @@ func firstLine(b *box.Box, at geom.Vec2) (box.Fragment, geom.Vec2, bool) {
 	return box.Fragment{}, geom.Vec2{}, false
 }
 
-// keepLayout places every box without rounding, for fixtures that turn it off.
-func keepLayout(n *node, cumulative point) { keepIn(n, cumulative, false) }
+// keepLayout places every box without rounding. In a kept layout a node untouched by
+// this one, laid and placed as the last one left it, is still: its subtree stands as the
+// last placing left it, and the passes after leave it alone.
+func (t *tree) keepLayout(n *node) { t.keepIn(n, point{}, false) }
+
+// stillAt reports whether n, placed at at as laid u, is still in this layout, and
+// notes both for the next.
+func (t *tree) stillAt(n *node, at point, u placed) bool {
+	n.still = t.keep != nil && n.touched != t.gen && !n.fresh && n.at == at && n.as == u
+	n.at, n.as = at, u
+
+	return n.still
+}
+
+// moved says that columns place n, where they cut it and not where its parent has it: it
+// is not still, neither in this layout nor in the first one without them.
+func (n *node) moved() {
+	n.still = false
+	n.at = point{none, none}
+}
 
 // keepIn is keepLayout under a display: none ancestor when hidden, where out-of-flow
 // boxes take their parent's place too, as no containing block places them.
-func keepIn(n *node, cumulative point, hidden bool) {
-	n.final = n.laid()
+func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
+	u := n.laid()
+	at := point{cumulative.x + n.unrounded.location.x, cumulative.y + n.unrounded.location.y}
+	if t.stillAt(n, at, u) {
+		return
+	}
+	n.final = u
 	n.final.scrollbar = n.barRoom(n.final.scrollbar)
-	n.absolute = point{cumulative.x + n.unrounded.location.x, cumulative.y + n.unrounded.location.y}
+	n.absolute = at
 	if n.frag != nil {
 		n.frag = nil
 	}
 	hidden = hidden || n.st.Display == style.DisplayNone
 	if n.columns != nil && !hidden {
-		keepColumns(n)
+		t.keepColumns(n)
 		return
 	}
 	for _, c := range n.kids {
 		if hidden || !outOfFlow(c.st.Position) || c.st.Display == style.DisplayNone {
-			keepIn(c, n.absolute, hidden)
+			t.keepIn(c, n.absolute, hidden)
 		}
 	}
 	for _, c := range n.hoisted {
-		keepIn(c, n.absolute, hidden)
+		t.keepIn(c, n.absolute, hidden)
 	}
 }
 
@@ -1674,17 +1737,26 @@ func (t *tree) markEscapes(root *node) {
 		}
 		marked = k.escaped[:0]
 	}
-	var walk func(n *node)
-	walk = func(n *node) {
+	var walk func(n *node) bool
+	walk = func(n *node) bool {
+		if n.still && !n.hoistsBelow {
+			return false
+		}
 		for _, h := range n.hoisted {
 			for b := h.box; b != nil && b != n.box; b = b.Parent {
 				b.Escapes = true
 				marked = append(marked, b)
 			}
 		}
+		hoists := len(n.hoisted) > 0
 		for _, k := range n.kids {
-			walk(k)
+			if walk(k) {
+				hoists = true
+			}
 		}
+		n.hoistsBelow = hoists
+
+		return hoists
 	}
 	walk(root)
 	if t.keep != nil {

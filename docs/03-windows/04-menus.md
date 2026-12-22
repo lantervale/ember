@@ -23,6 +23,8 @@ Every program gets the standard Edit menu: Undo, Redo, Cut, Copy, Paste and Sele
 - With one, the program's items come after the standard ones, past a line. Here that is Find.
 - An item of the program's titled like a standard one, such as Undo, takes that one's place.
 
+On a Mac the shortcuts are the Edit menu's: Command-Z, Command-Shift-Z, Command-X, Command-C, Command-V and Command-A. macOS hands them to the menu before the window sees them, and the item presses its keys into the focused text field, with the Command the hand already holds. The field acts at the first press, in a window drawing on demand too.
+
 ## Where it works
 
 The window gets its menus with `platform.Menus(m)`. `win.SetMenus` changes them while it runs.
@@ -33,6 +35,20 @@ The window gets its menus with `platform.Menus(m)`. `win.SetMenus` changes them 
 | Windows, Linux | the bar `kit.MenuBarOf(m)` draws: its `Node()` goes at the top of the page, and the bar is added to the World as a system so it follows the menus. On macOS it is empty and hidden. |
 
 A shortcut runs its item once, whichever bar shows it: on macOS the system takes the keys before the window sees them. Every feature by system is in [What each system gives](07-what-each-system-gives.md).
+
+## A menu at the pointer
+
+A context menu of the system's own pops up where the program says: `win.PopUpMenu(items, at)` takes the same items, `menu.Icon(img)` among their options, and the menu's top-left corner in the window's points. It shows between this frame and the next, then the chosen item's action runs and the World emits `platform.PopUpMenuClosed`, its `Item` nil when the user dismissed the menu ([decision 0292](../99-decisions/0292-a-window-pops-up-the-systems-own-menu-between-frames.md)).
+
+| System | A menu at the pointer |
+|---|---|
+| macOS | the system's own menu, icons shown |
+| Windows | the system's own menu, the shortcut written after the title; no icons yet |
+| Linux, the web | none: `PopUpMenu` is false, and the program draws its own |
+
+A hidden run and a capture pop up nothing either.
+
+Over text the user selected, `win.PopUpMenu(items, at, platform.SelectedText(text))` has macOS add its own items round the program's, as it does in its text views: Look Up and Translate first, Share and the user's Services last. The system carries them out: `PopUpMenuClosed` then comes with a nil `Item`, as for a menu dismissed ([decision 0294](../99-decisions/0294-the-systems-items-on-text-come-from-a-text-view.md)). Windows has no such items, and shows the program's alone.
 
 ## The World
 

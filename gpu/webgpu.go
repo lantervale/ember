@@ -384,13 +384,19 @@ func (r *webgpu2D) patch(t *render.Texture, g *wgpu.Texture) bool {
 	return true
 }
 
-// atlas is f's glyph atlas on the GPU, uploaded again when f adds glyphs.
+// atlas is f's glyph atlas on the GPU: the rectangles of the glyphs f
+// added since are uploaded into it, and it is made again, whole, when
+// the atlas grew.
 func (r *webgpu2D) atlas(f *draw.Font) *wgpu.Texture {
 	if f == nil {
 		return r.alpha
 	}
 	c, ok := r.atlases.get(f)
 	if ok && c.version == f.Version() {
+		return c.gpu
+	}
+	if ok && r.patchAtlas(f, c.gpu) {
+		r.atlases.set(f, gpuTexture{gpu: c.gpu, version: f.Version()})
 		return c.gpu
 	}
 	if ok {
@@ -400,8 +406,31 @@ func (r *webgpu2D) atlas(f *draw.Font) *wgpu.Texture {
 	a := f.Atlas
 	g := r.dev.CreateTexture(a.Rect.Dx(), a.Rect.Dy(), wgpu.R8Unorm, wgpu.UsageTextureBinding|wgpu.UsageCopyDst)
 	r.dev.WriteTexture(g, a.Pix, a.Stride)
+	f.Uploaded()
 	r.atlases.set(f, gpuTexture{gpu: g, version: f.Version()})
 	return g
+}
+
+// patchAtlas uploads the rectangles of f's atlas its new glyphs fill
+// into g, its texture on the GPU, and reports whether it could: the
+// atlas is still the picture g was made from, only grown glyph by glyph.
+func (r *webgpu2D) patchAtlas(f *draw.Font, g *wgpu.Texture) bool {
+	rects, regrown := f.Changes()
+	a := f.Atlas
+	if regrown || len(rects) == 0 || a.Rect.Dx() != g.Width || a.Rect.Dy() != g.Height {
+		return false
+	}
+	for _, rect := range rects {
+		rect = rect.Intersect(a.Rect)
+		if rect.Empty() {
+			continue
+		}
+		at := rect.Min.Y*a.Stride + rect.Min.X
+		end := (rect.Max.Y-1)*a.Stride + rect.Max.X
+		r.dev.WriteTextureRegion(g, rect.Min.X, rect.Min.Y, rect.Dx(), rect.Dy(), a.Pix[at:end], a.Stride)
+	}
+	f.Uploaded()
+	return true
 }
 
 // sweep releases the textures of the fonts and the pictures collected

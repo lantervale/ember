@@ -34,14 +34,16 @@ func borderImageSource() prop {
 				// colour is the composed picture of that colour.
 				img.Source, img.Gradient = x.imageFunctionSource(v[0]), nil
 			}
-			x.c.BorderImage.Source = img.Source
-			x.c.BorderImage.Gradient = img.Gradient
-			x.c.BorderImage.Text = img.Text
+			border := &x.c.OwnRare().BorderImage
+			border.Source = img.Source
+			border.Gradient = img.Gradient
+			border.Text = img.Text
 		},
 		inherit: func(dst, src *style.Computed) {
-			dst.BorderImage.Source = src.BorderImage.Source
-			dst.BorderImage.Gradient = src.BorderImage.Gradient
-			dst.BorderImage.Text = src.BorderImage.Text
+			border := &dst.OwnRare().BorderImage
+			border.Source = src.BorderImage.Source
+			border.Gradient = src.BorderImage.Gradient
+			border.Text = src.BorderImage.Text
 		},
 		anim: anim{kind: discrete},
 	}

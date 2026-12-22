@@ -212,6 +212,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	}
 	d.html.Append(d.body)
 	dom.Data(d.html).Root = true
+	d.keepMeasuredText()
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)

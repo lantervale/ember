@@ -8,8 +8,8 @@ import (
 
 func slice(v float32, fill bool) *style.Computed {
 	c := style.Blank()
-	c.MaskBorder.Image.Fill = fill
-	c.MaskBorder.Image.Slice = style.Sides[style.ImageSlice]{
+	c.OwnRare().MaskBorder.Image.Fill = fill
+	c.OwnRare().MaskBorder.Image.Slice = style.Sides[style.ImageSlice]{
 		Top:    style.ImageSlice{V: v},
 		Right:  style.ImageSlice{V: v},
 		Bottom: style.ImageSlice{V: v},

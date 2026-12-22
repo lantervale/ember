@@ -409,7 +409,7 @@ func laidNodes(root *dom.Node, w float32) map[*dom.Node]*node {
 	t := &tree{fonts: ahemFonts{}, out: &box.Tree{Of: map[*dom.Node]*box.Box{}}}
 	r := t.build(root, nil)
 	t.root(r, spaces{def(w), def(600)})
-	keepLayout(r, point{})
+	t.keepLayout(r)
 	out := map[*dom.Node]*node{}
 	var walk func(n *node)
 	walk = func(n *node) {

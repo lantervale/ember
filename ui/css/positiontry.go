@@ -104,7 +104,7 @@ func (r *restyler) tries(x *ctx, c *style.Computed, casc cascaded, root bool) {
 			}
 		}
 		y := *x
-		t := initial.Clone()
+		t := style.Starting(initial, x.parent)
 		y.c = t
 		y.transit, y.over = nil, nil
 		y.customs(casc)

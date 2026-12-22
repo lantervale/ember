@@ -1,0 +1,57 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/ui/internal/style"
+)
+
+// inheritedChanged reads what children inherit: the text group, the
+// custom properties and the currentcolor flags of inherited colours;
+// not the box or the look.
+func TestInheritedChangedReadsWhatChildrenInherit(t *testing.T) {
+	r := &restyler{}
+	a := initialStyle()
+	b := a.Clone()
+	b.Margin.Top = style.Px(7)
+	b.Opacity = 0.5
+	if r.inheritedChanged(a, b) {
+		t.Error("a margin and an opacity are not inherited")
+	}
+	b = a.Clone()
+	b.Color = hex("#f00")
+	if !r.inheritedChanged(a, b) {
+		t.Error("the colour is inherited")
+	}
+	b = a.Clone()
+	b.Vars = map[string]string{"--x": "1"}
+	if !r.inheritedChanged(a, b) {
+		t.Error("a custom property is inherited")
+	}
+	b = a.Clone()
+	b.CurrentColor |= style.CaretCurrent
+	if !r.inheritedChanged(a, b) {
+		t.Error("a caret colour of currentcolor is inherited")
+	}
+	b = a.Clone()
+	b.CurrentColor |= style.BorderTopCurrent
+	if r.inheritedChanged(a, b) {
+		t.Error("a border colour of currentcolor is not inherited")
+	}
+}
+
+// A longhand a sheet sets to inherit counts as inherited.
+func TestInheritedChangedReadsALonghandASheetInherits(t *testing.T) {
+	r := &restyler{sheets: []*Sheet{userAgent(), sheet(t, `.x { border-top-width: inherit; }`)}}
+	a := initialStyle()
+	b := a.Clone()
+	b.BorderWidth.Top = 7
+	if !r.inheritedChanged(a, b) {
+		t.Error("the border width a sheet inherits is read")
+	}
+	b = a.Clone()
+	b.BorderWidth.Left = 7
+	if r.inheritedChanged(a, b) {
+		t.Error("the border width no sheet inherits is not")
+	}
+}

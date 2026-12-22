@@ -15,7 +15,7 @@ import (
 func clippedAt(at style.Position, r style.ClipRect) func(s *style.Computed) {
 	return func(s *style.Computed) {
 		s.Position = at
-		s.Clip = r
+		s.OwnRare().Clip = r
 		s.Background = color.White
 	}
 }
