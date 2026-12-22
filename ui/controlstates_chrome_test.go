@@ -14,7 +14,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // Ranges whose lines are vertical, and of appearance slider-vertical, are
@@ -137,9 +137,9 @@ body { margin: 8px; }
 }
 
 // unhovered is s with its hover left out.
-func unhovered(s style.Shade) style.Shade {
-	if s == style.ShadeHovered {
-		return style.ShadeRest
+func unhovered(s computed.Shade) computed.Shade {
+	if s == computed.ShadeHovered {
+		return computed.ShadeRest
 	}
 	return s
 }
@@ -189,13 +189,13 @@ input { position: absolute; margin: 0; } [type=checkbox] { width: 20px; height: 
 			name             string
 			pointer          geom.Vec2
 			press            bool
-			thumb, fill, box style.Shade
+			thumb, fill, box computed.Shade
 		}{
-			{"over the thumb", thumb, false, style.ShadeHovered, style.ShadeHovered, style.ShadeRest},
-			{"over the track", geom.V2(120, y), false, style.ShadeRest, style.ShadeHovered, style.ShadeRest},
-			{"a press on the thumb", thumb, true, style.ShadePressed, style.ShadePressed, style.ShadeRest},
-			{"over the checkbox", box, false, style.ShadeRest, style.ShadeRest, style.ShadeHovered},
-			{"a press on the checkbox", box, true, style.ShadeRest, style.ShadeRest, style.ShadePressed},
+			{"over the thumb", thumb, false, computed.ShadeHovered, computed.ShadeHovered, computed.ShadeRest},
+			{"over the track", geom.V2(120, y), false, computed.ShadeRest, computed.ShadeHovered, computed.ShadeRest},
+			{"a press on the thumb", thumb, true, computed.ShadePressed, computed.ShadePressed, computed.ShadeRest},
+			{"over the checkbox", box, false, computed.ShadeRest, computed.ShadeRest, computed.ShadeHovered},
+			{"a press on the checkbox", box, true, computed.ShadeRest, computed.ShadeRest, computed.ShadePressed},
 		} {
 			if runtime.GOOS == "linux" {
 				// Chrome on Linux draws a hovered accent as at rest
@@ -207,9 +207,10 @@ input { position: absolute; margin: 0; } [type=checkbox] { width: 20px; height: 
 			if c.press {
 				s.Mouse("mousePressed", c.pointer, 1)
 			}
-			near(fmt.Sprintf("%s %s: the thumb", hex, c.name), at(thumb), style.AccentShade(a, c.thumb, style.LightRange(a)))
-			near(fmt.Sprintf("%s %s: the fill", hex, c.name), at(fill), style.AccentShade(a, c.fill, style.LightRange(a)))
-			near(fmt.Sprintf("%s %s: the box", hex, c.name), at(box), style.AccentShade(a, c.box, style.LightCheck(a)))
+			near(fmt.Sprintf("%s %s: the thumb", hex, c.name), at(thumb), computed.AccentShade(a, c.thumb,
+				computed.LightRange(a)))
+			near(fmt.Sprintf("%s %s: the fill", hex, c.name), at(fill), computed.AccentShade(a, c.fill, computed.LightRange(a)))
+			near(fmt.Sprintf("%s %s: the box", hex, c.name), at(box), computed.AccentShade(a, c.box, computed.LightCheck(a)))
 			if c.press {
 				s.Mouse("mouseReleased", c.pointer, 1)
 				if c.pointer == box {

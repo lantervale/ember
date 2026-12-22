@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/exif"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Shown has paint tell shown, for each picture Images finds that it
@@ -23,15 +23,15 @@ func Shown(shown func(name string, pixels geom.Vec2)) Option {
 // drew tells Shown that the picture name, found as tex for an element of
 // style st, is drawn size points large, its whole picture as it shows,
 // under the surface's transform.
-func (p *painter) drew(name string, tex *twod.Texture, st *style.Computed, size geom.Vec2) {
+func (p *painter) drew(name string, tex *twod.Texture, st *computed.Computed, size geom.Vec2) {
 	if p.shown == nil || name == "" || tex == nil {
 		return
 	}
 	px := size.Scale(p.pixelsAcross())
-	if st != nil && st.ImageRendering == style.RenderPixelated {
+	if st != nil && st.ImageRendering == computed.RenderPixelated {
 		px = tex.Size()
 	}
-	if st != nil && st.ImageOrientation == style.OrientNone && p.orientation != nil &&
+	if st != nil && st.ImageOrientation == computed.OrientNone && p.orientation != nil &&
 		exif.Swaps(p.orientation(name)) {
 		px = geom.V2(px.Y, px.X)
 	}
@@ -60,8 +60,8 @@ func (p *painter) pixelsAcross() float32 {
 // whole over r: each slice scaled as its side is drawn thick, the middle
 // column and row as they stretch, the edges along them; the largest of
 // those scales the whole picture.
-func borderShown(r geom.Rect, natural geom.Vec2, slice, widths style.Sides[float32]) geom.Vec2 {
-	if slice == (style.Sides[float32]{}) {
+func borderShown(r geom.Rect, natural geom.Vec2, slice, widths computed.Sides[float32]) geom.Vec2 {
+	if slice == (computed.Sides[float32]{}) {
 		return geom.V2(r.W, r.H)
 	}
 	k := max(ratioOf(widths.Top, slice.Top), ratioOf(widths.Bottom, slice.Bottom),

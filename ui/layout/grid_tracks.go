@@ -3,7 +3,7 @@ package layout
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const maxGridTracks = 10000
@@ -39,7 +39,7 @@ const (
 type gridTrack struct {
 	kind                       trackKind
 	collapsed                  bool
-	min, max                   style.Length
+	min, max                   computed.Length
 	offset                     float32
 	baseSize                   float32
 	growthLimit                float32
@@ -53,32 +53,32 @@ type gridTrack struct {
 
 var inf = float32(math.Inf(1)) //nolint:gochecknoglobals // +Inf is never a constant
 
-func newTrack(t style.Track) gridTrack {
+func newTrack(t computed.Track) gridTrack {
 	lo := t.Min
-	if lo.Kind == style.Fr || lo.Kind == style.FitContent || lo.Kind == style.None {
-		lo = style.Length{}
+	if lo.Kind == computed.Fr || lo.Kind == computed.FitContent || lo.Kind == computed.None {
+		lo = computed.Length{}
 	}
 	hi := t.Max
-	if hi.Kind == style.None {
-		hi = style.Length{}
+	if hi.Kind == computed.None {
+		hi = computed.Length{}
 	}
 	return gridTrack{kind: trackTrack, min: lo, max: hi, fitContentLimit: inf}
 }
 
-func gutterTrack(gap style.Length) gridTrack {
-	if gap.Kind != style.Fixed {
-		gap = style.Px(0)
+func gutterTrack(gap computed.Length) gridTrack {
+	if gap.Kind != computed.Fixed {
+		gap = computed.Px(0)
 	}
 	return gridTrack{kind: trackGutter, min: gap, max: gap, fitContentLimit: inf}
 }
 
 func (t *gridTrack) collapse() {
 	t.collapsed = true
-	t.min, t.max = style.Px(0), style.Px(0)
+	t.min, t.max = computed.Px(0), computed.Px(0)
 	t.fitContentLimit = inf
 }
 
-func (t *gridTrack) isFlexible() bool { return t.max.Kind == style.Fr }
+func (t *gridTrack) isFlexible() bool { return t.max.Kind == computed.Fr }
 
 func (t *gridTrack) usesPercentage() bool { return usesPercentage(t.min) || usesPercentage(t.max) }
 
@@ -95,7 +95,7 @@ func (t *gridTrack) fitContentLimitedGrowthLimit() float32 {
 }
 
 func (t *gridTrack) flexFactor() float32 {
-	if t.max.Kind == style.Fr {
+	if t.max.Kind == computed.Fr {
 		return t.max.Px
 	}
 	return 0
@@ -103,17 +103,17 @@ func (t *gridTrack) flexFactor() float32 {
 
 // Track sizing functions, as Taffy's Min/MaxTrackSizingFunction read them.
 
-func definiteValue(l style.Length, parent float32) float32 {
-	if l.Kind != style.Fixed {
+func definiteValue(l computed.Length, parent float32) float32 {
+	if l.Kind != computed.Fixed {
 		return none
 	}
 	return resolve(l, parent)
 }
 
-func hasDefiniteValue(l style.Length, parent float32) bool { return some(definiteValue(l, parent)) }
+func hasDefiniteValue(l computed.Length, parent float32) bool { return some(definiteValue(l, parent)) }
 
-func fitContentLimit(l style.Length, parent float32) float32 {
-	if l.Kind != style.FitContent {
+func fitContentLimit(l computed.Length, parent float32) float32 {
+	if l.Kind != computed.FitContent {
 		return none
 	}
 	if !hasPercent(l) {
@@ -125,40 +125,40 @@ func fitContentLimit(l style.Length, parent float32) float32 {
 	return l.At(parent)
 }
 
-func definiteLimit(l style.Length, parent float32) float32 {
-	if l.Kind == style.FitContent {
+func definiteLimit(l computed.Length, parent float32) float32 {
+	if l.Kind == computed.FitContent {
 		return fitContentLimit(l, parent)
 	}
 	return definiteValue(l, parent)
 }
 
-func isIntrinsic(l style.Length) bool {
+func isIntrinsic(l computed.Length) bool {
 	switch l.Kind {
-	case style.Auto, style.MinContent, style.MaxContent, style.FitContent:
+	case computed.Auto, computed.MinContent, computed.MaxContent, computed.FitContent:
 		return true
-	case style.Fixed, style.Fr, style.None, style.Stretch:
+	case computed.Fixed, computed.Fr, computed.None, computed.Stretch:
 	}
 	return false
 }
 
-func isMaxContentAlike(l style.Length) bool {
-	return l.Kind == style.Auto || l.Kind == style.MaxContent || l.Kind == style.FitContent
+func isMaxContentAlike(l computed.Length) bool {
+	return l.Kind == computed.Auto || l.Kind == computed.MaxContent || l.Kind == computed.FitContent
 }
 
-func isMaxOrFitContent(l style.Length) bool {
-	return l.Kind == style.MaxContent || l.Kind == style.FitContent
+func isMaxOrFitContent(l computed.Length) bool {
+	return l.Kind == computed.MaxContent || l.Kind == computed.FitContent
 }
 
-func isMinOrMaxContent(l style.Length) bool {
-	return l.Kind == style.MinContent || l.Kind == style.MaxContent
+func isMinOrMaxContent(l computed.Length) bool {
+	return l.Kind == computed.MinContent || l.Kind == computed.MaxContent
 }
 
-func usesPercentage(l style.Length) bool {
-	return (l.Kind == style.Fixed || l.Kind == style.FitContent) && hasPercent(l)
+func usesPercentage(l computed.Length) bool {
+	return (l.Kind == computed.Fixed || l.Kind == computed.FitContent) && hasPercent(l)
 }
 
-func behavesAsAuto(l style.Length, parent float32) bool {
-	return l.Kind == style.Auto || (!some(parent) && usesPercentage(l))
+func behavesAsAuto(l computed.Length, parent float32) bool {
+	return l.Kind == computed.Auto || (!some(parent) && usesPercentage(l))
 }
 
 type autoRepeatStrategy uint8
@@ -168,7 +168,7 @@ const (
 	minRepetitionsThatDoOverflow
 )
 
-func templateOf(st *style.Computed, a axis) ([]style.TrackRepeat, []style.Track, style.Length) {
+func templateOf(st *computed.Computed, a axis) ([]computed.TrackRepeat, []computed.Track, computed.Length) {
 	if a == horizontal {
 		if st.Subgrid.Width {
 			return nil, st.AutoColumns, st.Gap.Width
@@ -181,15 +181,15 @@ func templateOf(st *style.Computed, a axis) ([]style.TrackRepeat, []style.Track,
 	return st.Rows, st.AutoRows, st.Gap.Height
 }
 
-func isAutoRepeat(r style.TrackRepeat) bool {
-	return r.Count == style.AutoFill || r.Count == style.AutoFit
+func isAutoRepeat(r computed.TrackRepeat) bool {
+	return r.Count == computed.AutoFill || r.Count == computed.AutoFit
 }
 
 // explicitGridSize is how many times an auto-fill or auto-fit repeat() repeats, and the
 // explicit grid's track count, in one axis.
 //
 //nolint:funlen,gocognit,nestif // Taffy's compute_explicit_grid_size_in_axis, kept in its shape
-func explicitGridSize(st *style.Computed, containerSize float32, strategy autoRepeatStrategy,
+func explicitGridSize(st *computed.Computed, containerSize float32, strategy autoRepeatStrategy,
 	a axis) (int, int) {
 	template, _, gap := templateOf(st, a)
 	if len(template) == 0 {
@@ -207,7 +207,7 @@ func explicitGridSize(st *style.Computed, containerSize float32, strategy autoRe
 			nonAuto += r.Count * len(r.Tracks)
 		}
 		for _, tr := range r.Tracks {
-			if tr.Min.Kind != style.Fixed && tr.Max.Kind != style.Fixed {
+			if tr.Min.Kind != computed.Fixed && tr.Max.Kind != computed.Fixed {
 				allFixed = false
 			}
 		}
@@ -220,7 +220,7 @@ func explicitGridSize(st *style.Computed, containerSize float32, strategy autoRe
 		return 0, nonAuto
 	}
 	insertion := 0
-	var rep style.TrackRepeat
+	var rep computed.TrackRepeat
 	for _, r := range template {
 		if isAutoRepeat(r) {
 			rep = r
@@ -231,7 +231,7 @@ func explicitGridSize(st *style.Computed, containerSize float32, strategy autoRe
 	repTracks := len(rep.Tracks)
 	num := 1
 	if some(containerSize) {
-		trackValue := func(tr style.Track) float32 {
+		trackValue := func(tr computed.Track) float32 {
 			maxV := definiteValue(tr.Max, containerSize)
 			minV := definiteValue(tr.Min, containerSize)
 			if some(maxV) {
@@ -280,23 +280,23 @@ func explicitGridSize(st *style.Computed, containerSize float32, strategy autoRe
 // followed by a gutter, with auto-fit tracks that hold no item collapsed.
 //
 //nolint:nestif // Taffy's initialize_grid_tracks, kept in its shape
-func initializeGridTracks(counts trackCounts, st *style.Computed,
+func initializeGridTracks(counts trackCounts, st *computed.Computed,
 	a axis, autoRepetitions int, hasItems func(int) bool) []gridTrack {
 	template, autoTracks, gap := templateOf(st, a)
 	tracks := make([]gridTrack, 0, counts.len()*2+1)
 	tracks = append(tracks, gutterTrack(gap))
-	implicit := func(n int, next func(i int) style.Track) {
+	implicit := func(n int, next func(i int) computed.Track) {
 		for i := 0; i < n; i++ {
 			tracks = append(tracks, newTrack(next(i)), gutterTrack(gap))
 		}
 	}
-	auto := func(int) style.Track { return style.Track{} }
+	auto := func(int) computed.Track { return computed.Track{} }
 	if counts.negative > 0 {
 		if len(autoTracks) == 0 {
 			implicit(counts.negative, auto)
 		} else {
 			offset := len(autoTracks) - counts.negative%len(autoTracks)
-			implicit(counts.negative, func(i int) style.Track { return autoTracks[(offset+i)%len(autoTracks)] })
+			implicit(counts.negative, func(i int) computed.Track { return autoTracks[(offset+i)%len(autoTracks)] })
 		}
 	}
 	current := counts.negative
@@ -315,14 +315,14 @@ func initializeGridTracks(counts trackCounts, st *style.Computed,
 			for i := 0; i < n; i++ {
 				track := newTrack(r.Tracks[i%len(r.Tracks)])
 				gutter := gutterTrack(gap)
-				if r.Count == style.AutoFit && !hasItems(current) {
+				if r.Count == computed.AutoFit && !hasItems(current) {
 					track.collapse()
 					gutter.collapse()
 				}
 				tracks = append(tracks, track, gutter)
 				current++
 			}
-			if r.Count == style.AutoFit && current == counts.len() {
+			if r.Count == computed.AutoFit && current == counts.len() {
 				for i := len(tracks) - 1; i >= 0; i-- {
 					if tracks[i].kind == trackTrack && !tracks[i].collapsed {
 						break
@@ -336,7 +336,7 @@ func initializeGridTracks(counts trackCounts, st *style.Computed,
 	if len(autoTracks) == 0 {
 		implicit(counts.positive+areaTracks, auto)
 	} else {
-		implicit(counts.positive+areaTracks, func(i int) style.Track { return autoTracks[i%len(autoTracks)] })
+		implicit(counts.positive+areaTracks, func(i int) computed.Track { return autoTracks[i%len(autoTracks)] })
 	}
 	tracks[0].collapse()
 	tracks[len(tracks)-1].collapse()

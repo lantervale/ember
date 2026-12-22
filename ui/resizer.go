@@ -8,8 +8,8 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -51,13 +51,13 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 		return
 	}
 	move := at.Sub(g.from)
-	if b.Style.Dir == style.RTL {
+	if b.Style.Dir == computed.RTL {
 		move.X = -move.X
 	}
 	to := geom.V2(max(g.size.X+move.X, g.min.X), max(g.size.Y+move.Y, g.min.Y))
 	st, axes := b.Style, b.Style.Resize
 	inner := func(n float32, border, padding float32) string {
-		if st.BoxSizing != style.BorderBox {
+		if st.BoxSizing != computed.BorderBox {
 			n -= border + padding
 		}
 		return px(float32(math.Round(float64(n))))

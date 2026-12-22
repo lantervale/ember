@@ -5,7 +5,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -13,18 +13,18 @@ import (
 // roundPanel is a 100×80 box at 10, 10 with a 2-point border and 10-point
 // corners, clipping overflow on the axes given, holding a child that
 // covers it whole.
-func roundPanel(x, y style.Overflow) (*box.Box, *box.Box) {
+func roundPanel(x, y computed.Overflow) (*box.Box, *box.Box) {
 	child := el(0, 0, 100, 80, nil)
-	panel := el(10, 10, 100, 80, func(s *style.Computed) {
+	panel := el(10, 10, 100, 80, func(s *computed.Computed) {
 		rounded(10)(s)
-		s.Overflow = style.Size[style.Overflow]{Width: x, Height: y}
+		s.Overflow = computed.Size[computed.Overflow]{Width: x, Height: y}
 	}, child)
 	panel.Border = box.Edges{Top: 2, Right: 2, Bottom: 2, Left: 2}
 	return panel, child
 }
 
 func TestARoundedOverflowClipCutsToThePaddingBoxsInnerCurve(t *testing.T) {
-	panel, _ := roundPanel(style.Hidden, style.Hidden)
+	panel, _ := roundPanel(computed.Hidden, computed.Hidden)
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, panel)))
 	pushes := r.of("push-round", "push")
@@ -37,7 +37,7 @@ func TestARoundedOverflowClipCutsToThePaddingBoxsInnerCurve(t *testing.T) {
 }
 
 func TestAClipWithAVisibleAxisIsSquare(t *testing.T) {
-	panel, _ := roundPanel(style.Visible, style.Hidden)
+	panel, _ := roundPanel(computed.Visible, computed.Hidden)
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, panel)))
 	assert.Empty(t, r.of("push-round"), "with one axis visible, the corners cut nothing")
@@ -45,7 +45,7 @@ func TestAClipWithAVisibleAxisIsSquare(t *testing.T) {
 }
 
 func TestAPointerInARoundedClipsCutCornerMissesTheChild(t *testing.T) {
-	panel, child := roundPanel(style.Hidden, style.Hidden)
+	panel, child := roundPanel(computed.Hidden, computed.Hidden)
 	tr := tree(el(0, 0, 400, 300, nil, panel))
 	assert.Same(t, child, HitTest(tr, geom.V2(60, 50)), "inside the curve, the child")
 	assert.Same(t, child, HitTest(tr, geom.V2(20, 14)), "on a straight edge, still the child")

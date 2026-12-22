@@ -12,8 +12,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // ownListsSince is the first Chrome whose getComputedStyle writes each
@@ -23,7 +23,7 @@ const ownListsSince = 159
 
 // layersCSS writes each longhand of s's background as getComputedStyle
 // does: as long as the pictures' list, or as long as its own where own.
-func layersCSS(s *style.Computed, own bool) [8]string {
+func layersCSS(s *computed.Computed, own bool) [8]string {
 	lengths := [8]int{len(s.BackgroundImages), len(s.BackgroundPositionsX), len(s.BackgroundPositionsY),
 		len(s.BackgroundSizes), len(s.BackgroundRepeats), len(s.BackgroundAttachments), len(s.BackgroundOrigins),
 		len(s.BackgroundClips)}

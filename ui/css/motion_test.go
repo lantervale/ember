@@ -3,14 +3,14 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestOffsetPropertiesAreWrittenAsChromeWritesThem(t *testing.T) {
 	for _, tc := range []struct {
 		property, in, want string
-		write              func(*style.Computed) string
+		write              func(*computed.Computed) string
 	}{
 		{"offset-path", "ray(0rad closest-side)", "ray(0deg)", offsetPathText},
 		{"offset-path", "ray(0.25turn closest-corner contain)", "ray(90deg closest-corner contain)", offsetPathText},
@@ -76,9 +76,9 @@ func TestPathDataInterpolatesCommandByCommand(t *testing.T) {
 }
 
 func TestOffsetPathMovesARayOfOneSize(t *testing.T) {
-	from := style.OffsetPath{IsRay: true, Ray: style.Ray{Deg: 0, Size: style.RaySides}}
-	to := style.OffsetPath{IsRay: true, Ray: style.Ray{Deg: 80, Size: style.RaySides}}
-	other := style.OffsetPath{IsRay: true, Ray: style.Ray{Deg: 80}}
+	from := computed.OffsetPath{IsRay: true, Ray: computed.Ray{Deg: 0, Size: computed.RaySides}}
+	to := computed.OffsetPath{IsRay: true, Ray: computed.Ray{Deg: 80, Size: computed.RaySides}}
+	other := computed.OffsetPath{IsRay: true, Ray: computed.Ray{Deg: 80}}
 
 	moved, okMoved := lerpOffsetPath(from, to, 0.25)
 	_, okOther := lerpOffsetPath(from, other, 0.25)

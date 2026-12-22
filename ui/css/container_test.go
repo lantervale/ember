@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // boxes stands for a layout: the content box of each container laid
@@ -42,12 +42,13 @@ func TestContainerTypeAndNameAreLonghandsOfContainer(t *testing.T) {
 #upper { container-name: Card; }
 `)})
 	for i, want := range []struct {
-		kind  style.ContainerType
+		kind  computed.ContainerType
 		names []string
 	}{
-		{style.ContainerSize, nil}, {style.ContainerInlineSize, nil}, {style.ContainerNormal, []string{"card", "side"}},
-		{style.ContainerNormal, []string{"card"}}, {style.ContainerInlineSize, []string{"a", "b"}},
-		{style.ContainerSize, nil}, {style.ContainerNormal, []string{"Card"}},
+		{computed.ContainerSize, nil}, {computed.ContainerInlineSize, nil}, {computed.ContainerNormal, []string{"card",
+			"side"}},
+		{computed.ContainerNormal, []string{"card"}}, {computed.ContainerInlineSize, []string{"a", "b"}},
+		{computed.ContainerSize, nil}, {computed.ContainerNormal, []string{"Card"}},
 	} {
 		s := styleOf(kids[i])
 		if s.ContainerType != want.kind || !slices.Equal(s.ContainerNames, want.names) {

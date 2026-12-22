@@ -9,21 +9,21 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // emFonts draws every character an em wide, upright or turned.
 type emFonts struct{}
 
-func (emFonts) Metrics(f style.Font) box.Metrics { return box.Metrics{Ascent: f.Size} }
+func (emFonts) Metrics(f computed.Font) box.Metrics { return box.Metrics{Ascent: f.Size} }
 
-func (emFonts) Advance(f style.Font, text string) float32 {
+func (emFonts) Advance(f computed.Font, text string) float32 {
 	return f.Size * float32(utf8.RuneCountInString(text))
 }
 
 func TestAVerticalLinesPartsTakeTheirSpacing(t *testing.T) {
-	st := style.Initial()
-	st.Mode, st.Font.Size = style.VerticalRL, 20
+	st := computed.Initial()
+	st.Mode, st.Font.Size = computed.VerticalRL, 20
 	p := &painter{fonts: emFonts{}}
 	f := box.Fragment{Text: "漢」「AB漢", Rect: geom.Rect{W: 115, H: 20},
 		Spacing: []box.Spacing{{At: 6, Shift: -10, Space: -10}, {At: 9, Space: 2.5}, {At: 10, Space: 2.5}}}

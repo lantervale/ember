@@ -3,7 +3,7 @@ package css
 import (
 	"strconv"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The numbers of flex items and multi-column containers, written from
@@ -16,14 +16,14 @@ var (
 	_ = writes(propColumnCount, columnCountText, always)
 )
 
-func flexGrowText(s *style.Computed) string { return decimal(s.Grow) }
+func flexGrowText(s *computed.Computed) string { return decimal(s.Grow) }
 
-func flexShrinkText(s *style.Computed) string { return decimal(s.Shrink) }
+func flexShrinkText(s *computed.Computed) string { return decimal(s.Shrink) }
 
-func orderText(s *style.Computed) string { return strconv.Itoa(s.Order) }
+func orderText(s *computed.Computed) string { return strconv.Itoa(s.Order) }
 
 // columnCountText is column-count, 0 standing for auto.
-func columnCountText(s *style.Computed) string {
+func columnCountText(s *computed.Computed) string {
 	if s.ColumnCount == 0 {
 		return kwAuto
 	}

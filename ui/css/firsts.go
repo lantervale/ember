@@ -7,8 +7,8 @@ import (
 
 	"github.com/rivo/uniseg"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // firsts keeps, through the tree under root, the styles of the first
@@ -31,10 +31,10 @@ func (r *restyler) firsts(root *dom.Node) {
 // firstsOf keeps n's and its subtree's, line being the style of the first
 // line n's first line is, as the first block of a block whose first line
 // it holds, nil for none.
-func (r *restyler) firstsOf(n *dom.Node, line *style.Computed, rem float32) {
+func (r *restyler) firstsOf(n *dom.Node, line *computed.Computed, rem float32) {
 	data := dom.Data(n)
 	st := data.Style
-	if st == nil || st.Display == style.DisplayNone {
+	if st == nil || st.Display == computed.DisplayNone {
 		r.dropFirsts(n)
 		return
 	}
@@ -64,7 +64,7 @@ func (r *restyler) firstsOf(n *dom.Node, line *style.Computed, rem float32) {
 // n's style there (nil when n holds no first line), for block, whose
 // first line it is. open is set while nothing of the line came before: a
 // block then starts it.
-func (r *restyler) lineContent(n, block *dom.Node, line *style.Computed, rem float32, open *bool) {
+func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem float32, open *bool) {
 	for _, k := range n.Flow() {
 		if k.IsText() {
 			if strings.TrimLeft(k.Text(), " \t\n\r\f") != "" {
@@ -74,17 +74,17 @@ func (r *restyler) lineContent(n, block *dom.Node, line *style.Computed, rem flo
 		}
 		st := dom.Data(k).Style
 		switch {
-		case st == nil || st.Display == style.DisplayNone:
+		case st == nil || st.Display == computed.DisplayNone:
 			r.dropFirsts(k)
-		case st.Float != style.FloatNone || st.Position == style.Absolute || st.Position == style.FixedPosition:
+		case st.Float != computed.FloatNone || st.Position == computed.Absolute || st.Position == computed.FixedPosition:
 			r.firstsOf(k, nil, rem)
-		case k.Tag() != dom.Br && !laysOutText(k) || st.Display == style.InlineBlock ||
-			st.Display == style.InlineFlex || st.Display == style.InlineGrid:
+		case k.Tag() != dom.Br && !laysOutText(k) || st.Display == computed.InlineBlock ||
+			st.Display == computed.InlineFlex || st.Display == computed.InlineGrid:
 			*open = false
 			r.setLine(k, block, nil)
 			r.firstsOf(k, nil, rem)
-		case st.Display == style.Inline || st.Display == style.Contents:
-			var in *style.Computed
+		case st.Display == computed.Inline || st.Display == computed.Contents:
+			var in *computed.Computed
 			if line != nil {
 				in = r.underLine(n, k, line, rem)
 			}
@@ -94,7 +94,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *style.Computed, rem flo
 			}
 			r.lineContent(k, block, in, rem, open)
 		default:
-			var first *style.Computed
+			var first *computed.Computed
 			if *open {
 				first = line
 			}
@@ -106,7 +106,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *style.Computed, rem flo
 
 // underLine is the style of k, an inline element or a ::before or ::after
 // of n, on a first line: its own, inheriting from line, n's style there.
-func (r *restyler) underLine(n, k *dom.Node, line *style.Computed, rem float32) *style.Computed {
+func (r *restyler) underLine(n, k *dom.Node, line *computed.Computed, rem float32) *computed.Computed {
 	if p := k.Pseudo(); p != dom.NoPseudo {
 		if s := r.generated(n, line, rem, p.String()); s != nil {
 			return s
@@ -118,7 +118,7 @@ func (r *restyler) underLine(n, k *dom.Node, line *style.Computed, rem float32) 
 
 // setLine gives k the style line on block's first line, the one it had
 // kept when equal, and lays block out again when it changed.
-func (r *restyler) setLine(k, block *dom.Node, line *style.Computed) {
+func (r *restyler) setLine(k, block *dom.Node, line *computed.Computed) {
 	data := dom.Data(k)
 	if line == nil && data.FirstLine == nil || line != nil && data.FirstLine != nil && data.FirstLine.Equal(line) {
 		return
@@ -130,7 +130,7 @@ func (r *restyler) setLine(k, block *dom.Node, line *style.Computed) {
 // backOf keeps the node of the box behind n's first line while line has a
 // background or a box-shadow: the line's style less its opacity, which
 // Chrome draws nothing by there.
-func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *style.Computed) {
+func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *computed.Computed) {
 	if line == nil || line.Background.A <= 0 && len(line.BackgroundImages) == 0 && len(line.Shadows) == 0 {
 		if data.LineBack != nil {
 			data.LineBack = nil
@@ -185,13 +185,13 @@ func relayout(n *dom.Node) {
 
 // firstStyle is the style of n's pseudo-element name, inheriting from
 // parent, nil when no rule matches it.
-func (r *restyler) firstStyle(n *dom.Node, parent *style.Computed, rem float32, name string) *style.Computed {
+func (r *restyler) firstStyle(n *dom.Node, parent *computed.Computed, rem float32, name string) *computed.Computed {
 	matched := r.pm.matchedFor(n, r.sheets, nil, name)
 	if len(matched) == 0 {
 		return nil
 	}
 	casc := r.pm.cascadeFor(matched, name, parent)
-	c := style.Starting(initial, parent)
+	c := computed.Starting(initial, parent)
 	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n,
 		self: true}
 	x.cascaded(casc, false)
@@ -210,7 +210,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		// a block inside takes it with its own
 		text = nil
 	}
-	var st *style.Computed
+	var st *computed.Computed
 	if text != nil {
 		in := text.Parent()
 		parent := dom.Data(in).FirstLine
@@ -226,7 +226,7 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 		return
 	}
 	letter := r.textOf(text)[:end]
-	if dom.Data(text.Parent()).Style.WhiteSpace.Collapse() != style.Preserve {
+	if dom.Data(text.Parent()).Style.WhiteSpace.Collapse() != computed.Preserve {
 		letter = strings.TrimLeft(letter, " \t\n\r\f")
 	}
 	if st.InitialLetter.Size > 0 {
@@ -304,13 +304,13 @@ func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool)
 		}
 		st := dom.Data(k).Style
 		switch {
-		case st == nil || st.Display == style.DisplayNone || st.Float != style.FloatNone ||
-			st.Position == style.Absolute || st.Position == style.FixedPosition:
+		case st == nil || st.Display == computed.DisplayNone || st.Float != computed.FloatNone ||
+			st.Position == computed.Absolute || st.Position == computed.FixedPosition:
 			continue
-		case !laysOutText(k) || st.Display == style.InlineBlock || st.Display == style.InlineFlex ||
-			st.Display == style.InlineGrid:
+		case !laysOutText(k) || st.Display == computed.InlineBlock || st.Display == computed.InlineFlex ||
+			st.Display == computed.InlineGrid:
 			return nil, 0, true
-		case st.Display == style.Inline || st.Display == style.Contents || blockContainer(st):
+		case st.Display == computed.Inline || st.Display == computed.Contents || blockContainer(st):
 			if t, end, stop := letterIn(k, textOf); stop {
 				return t, end, true
 			}
@@ -364,13 +364,14 @@ func typographicSpace(c rune) bool { return c != '\u3000' && unicode.Is(unicode.
 // blockContainer reports whether st lays out a block container, which
 // has a first line: a block, a list item, an inline block, a cell or a
 // caption; not a flex or grid container, nor a table.
-func blockContainer(st *style.Computed) bool {
+func blockContainer(st *computed.Computed) bool {
 	switch st.Display {
-	case style.Block, style.InlineBlock:
-		return !st.Table && (st.TablePart == style.NoTablePart || st.TablePart == style.TableCell ||
-			st.TablePart == style.TableCaption)
-	case style.Inline, style.FlexDisplay, style.InlineFlex, style.GridDisplay, style.InlineGrid, style.DisplayNone,
-		style.Contents:
+	case computed.Block, computed.InlineBlock:
+		return !st.Table && (st.TablePart == computed.NoTablePart || st.TablePart == computed.TableCell ||
+			st.TablePart == computed.TableCaption)
+	case computed.Inline, computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid,
+		computed.DisplayNone,
+		computed.Contents:
 	}
 	return false
 }

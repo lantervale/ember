@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // stripe is a stretch across a side's width, from and to, measured from its
@@ -18,8 +18,8 @@ type stripe [2]float32
 // whole device pixels, the outer (w+1)/3 wide and the inner from (2w+1)/3
 // on, or the whole width for any other style and a double under 3 device
 // pixels wide.
-func lines(w float32, s style.BorderStyle, k float32) []stripe {
-	if s == style.BorderDouble {
+func lines(w float32, s computed.BorderStyle, k float32) []stripe {
+	if s == computed.BorderDouble {
 		if outer, inner, ok := doubleCut(w, k); ok {
 			return []stripe{{0, outer}, {inner, w}}
 		}
@@ -47,19 +47,19 @@ func doubleCut(w, k float32) (float32, float32, bool) {
 // each side is mitered and cut to its lines. It reports false when no
 // side is a double wide enough to show its gap.
 func (p *painter) doubleBorder(r geom.Rect, w [4]float32, c [4]color.Color, radius radii,
-	st style.Sides[style.BorderStyle]) bool {
-	styles := [4]style.BorderStyle{st.Top, st.Right, st.Bottom, st.Left}
+	st computed.Sides[computed.BorderStyle]) bool {
+	styles := [4]computed.BorderStyle{st.Top, st.Right, st.Bottom, st.Left}
 	var cuts [4][]stripe
 	split, solid, other := false, false, false
 	for i := range 4 {
 		cuts[i] = lines(w[i], styles[i], p.maskScale())
 		split = split || len(cuts[i]) == 2
 		if w[i] > 0 {
-			solid = solid || styles[i] == style.BorderSolid
-			other = other || styles[i] != style.BorderSolid && styles[i] != style.BorderDouble
+			solid = solid || styles[i] == computed.BorderSolid
+			other = other || styles[i] != computed.BorderSolid && styles[i] != computed.BorderDouble
 		}
-		if styles[i] == style.BorderDouble {
-			styles[i] = style.BorderSolid
+		if styles[i] == computed.BorderDouble {
+			styles[i] = computed.BorderSolid
 		}
 	}
 	if !split {
@@ -69,14 +69,14 @@ func (p *painter) doubleBorder(r geom.Rect, w [4]float32, c [4]color.Color, radi
 		p.mitres(r, w, c, cuts)
 		return true
 	}
-	lined := style.Blank()
-	lined.BorderStyle = style.Sides[style.BorderStyle]{
+	lined := computed.Blank()
+	lined.BorderStyle = computed.Sides[computed.BorderStyle]{
 		Top:    styles[0],
 		Right:  styles[1],
 		Bottom: styles[2],
 		Left:   styles[3],
 	}
-	lined.BorderColor = style.Sides[color.Color]{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
+	lined.BorderColor = computed.Sides[color.Color]{Top: c[0], Right: c[1], Bottom: c[2], Left: c[3]}
 	var out, gap, in box.Edges
 	side := func(e *box.Edges, i int) *float32 { return [4]*float32{&e.Top, &e.Right, &e.Bottom, &e.Left}[i] }
 	for i, b := range cuts {
@@ -339,9 +339,9 @@ func (p *painter) ring(r geom.Rect, radius radii, w float32, c color.Color) {
 
 // outlineReach is how far past the border box st's outline is drawn: its
 // offset and its width, and a focus ring's two strokes past the offset.
-func outlineReach(st *style.Computed) float32 {
+func outlineReach(st *computed.Computed) float32 {
 	reach := st.OutlineOffset + st.OutlineWidth
-	if st.OutlineStyle == style.BorderAuto {
+	if st.OutlineStyle == computed.BorderAuto {
 		inner, outer := focusStrokes(st.OutlineWidth)
 		reach = max(reach, st.OutlineOffset+inner/2+outer)
 	}

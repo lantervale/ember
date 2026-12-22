@@ -8,14 +8,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/caches"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestTheMeasuredTextIsACacheThatCountsAndEmpties(t *testing.T) {
 	s := Builtin()
 	var r caches.Registry
 	s.AddCaches(&r)
-	f := style.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Go"}, Size: 16, Weight: 400}
 
 	first := s.Advance(f, "measured")
 	s.Advance(f, "measured")
@@ -45,7 +45,7 @@ func TestTheShapedRunsAreACacheThatCountsAndEmpties(t *testing.T) {
 	require.NoError(t, s.Add("Featured", 400, false, ttf))
 	var r caches.Registry
 	s.AddCaches(&r)
-	f := style.Font{Family: []string{"Featured"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Featured"}, Size: 16, Weight: 400}
 
 	first := s.Advance(f, "office")
 	s.advances.Empty()

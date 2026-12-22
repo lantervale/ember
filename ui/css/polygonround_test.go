@@ -3,17 +3,17 @@ package css //nolint:testpackage // tests the unexported interpolation
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func polygonOf(t *testing.T, value string) (style.ClipPath, bool) {
+func polygonOf(t *testing.T, value string) (computed.ClipPath, bool) {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetStyle("clip-path: " + value)
 	Compute(page(d), nil)
 	c := styleOf(d).ClipPath
-	return c, c.Shape == style.ShapePolygon
+	return c, c.Shape == computed.ShapePolygon
 }
 
 func TestAPolygonIsRoundedByALength(t *testing.T) {

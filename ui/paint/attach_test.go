@@ -9,13 +9,13 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestTheCanvasPictureIsPlacedInTheRootsBox(t *testing.T) {
-	root := el(24, 14, 300, 200, func(s *style.Computed) {
-		stacked(s, style.BackgroundLayer{Image: style.Image{Source: "arrow"}, Repeat: style.NoRepeat,
-			Position: style.TopLeft})
+	root := el(24, 14, 300, 200, func(s *computed.Computed) {
+		stacked(s, computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat,
+			Position: computed.TopLeft})
 	})
 	root.Border = box.Edges{Top: 2, Left: 3}
 	r := newRecorder()
@@ -27,23 +27,29 @@ func TestTheCanvasPictureIsPlacedInTheRootsBox(t *testing.T) {
 }
 
 func TestAFixedPictureUnderATransformIsPlacedInItsBox(t *testing.T) {
-	b := withImage(100, 50, func(_ *style.Computed, l *style.BackgroundLayer) { l.Attachment = style.AttachFixed })
-	turned := el(20, 30, 200, 100, func(s *style.Computed) {
-		s.Transform = []style.TransformOp{{Kind: style.Translate}}
+	b := withImage(100, 50, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+	})
+	turned := el(20, 30, 200, 100, func(s *computed.Computed) {
+		s.Transform = []computed.TransformOp{{Kind: computed.Translate}}
 	}, b)
 	imgs := pictures(turned).of("image")
 	require.Len(t, imgs, 1)
 	assert.Equal(t, geom.V2(30, 40), geom.V2(imgs[0].Rect.X, imgs[0].Rect.Y), "as if it scrolled")
 
-	imgs = pictures(withImage(100, 50, func(_ *style.Computed, l *style.BackgroundLayer) {
-		l.Attachment = style.AttachFixed
+	imgs = pictures(withImage(100, 50, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
 	})).of("image")
 	require.Len(t, imgs, 1)
 	assert.Equal(t, geom.V2(0, 0), geom.V2(imgs[0].Rect.X, imgs[0].Rect.Y), "in the viewport without one")
 }
 
 func TestAFixedPictureIsPlacedInTheWindowNotThePaintAhead(t *testing.T) {
-	b := withImage(100, 50, func(_ *style.Computed, l *style.BackgroundLayer) { l.Attachment = style.AttachFixed })
+	b := withImage(100, 50, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+	})
 	frame := Frame{Ahead: geom.V2(0, 300)}
 
 	r := newRecorder()
@@ -56,9 +62,9 @@ func TestAFixedPictureIsPlacedInTheWindowNotThePaintAhead(t *testing.T) {
 }
 
 func TestTheCanvasPictureFixedIsPlacedInTheWindowNotThePaintAhead(t *testing.T) {
-	root := el(0, 0, 300, 200, func(s *style.Computed) {
-		stacked(s, style.BackgroundLayer{Image: style.Image{Source: "arrow"}, Repeat: style.NoRepeat,
-			Position: style.TopLeft, Attachment: style.AttachFixed})
+	root := el(0, 0, 300, 200, func(s *computed.Computed) {
+		stacked(s, computed.BackgroundLayer{Image: computed.Image{Source: "arrow"}, Repeat: computed.NoRepeat,
+			Position: computed.TopLeft, Attachment: computed.AttachFixed})
 	})
 	frame := Frame{Ahead: geom.V2(0, 300)}
 
@@ -78,9 +84,12 @@ func TestAPaintSaysNothingOfPicturesThatScroll(t *testing.T) {
 	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, withImage(100, 50, nil))), Each(&frame), images)
 	assert.False(t, frame.Fixed, "a picture that scrolls")
 
-	fixed := withImage(100, 50, func(_ *style.Computed, l *style.BackgroundLayer) { l.Attachment = style.AttachFixed })
-	turned := el(20, 30, 200, 100, func(s *style.Computed) {
-		s.Transform = []style.TransformOp{{Kind: style.Translate}}
+	fixed := withImage(100, 50, func(_ *computed.Computed,
+		l *computed.BackgroundLayer) {
+		l.Attachment = computed.AttachFixed
+	})
+	turned := el(20, 30, 200, 100, func(s *computed.Computed) {
+		s.Transform = []computed.TransformOp{{Kind: computed.Translate}}
 	}, fixed)
 	frame = Frame{Ahead: geom.V2(0, 300)}
 	Paint(newRecorder(), tree(el(0, 0, 400, 300, nil, turned)), Each(&frame), images)

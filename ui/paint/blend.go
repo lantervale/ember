@@ -7,21 +7,21 @@ import (
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/outline"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // isolates reports whether an element of style st is the group its
 // descendants' blend modes mix within: a stacking context, or isolated.
-func isolates(st *style.Computed) bool { return startsContext(st) || st.Isolate }
+func isolates(st *computed.Computed) bool { return startsContext(st) || st.Isolate }
 
 // backdropRoot reports whether an element of style st is where the
 // backdrop its descendants' backdrop filters read stops, as Chrome's
 // Backdrop Root: filtered, translucent, clipped by a clip-path, masked,
 // mixed, or filtering its own backdrop.
-func backdropRoot(st *style.Computed) bool {
+func backdropRoot(st *computed.Computed) bool {
 	return len(st.Filters) > 0 || st.Opacity < 1 || !st.ClipPath.None() || st.Masked() ||
-		st.BlendMode != style.BlendNormal || len(st.BackdropFilters) > 0
+		st.BlendMode != computed.BlendNormal || len(st.BackdropFilters) > 0
 }
 
 // grouping is an element drawn as a picture of its own, whole: shown at
@@ -47,12 +47,12 @@ type grouping struct {
 // translucent and drawn as a picture, which then shows at alpha, its
 // content at 1. None when the surface draws no pictures or a scan is
 // walking.
-func (p *painter) beginGroup(e entry, st *style.Computed, alpha *float32) *grouping {
+func (p *painter) beginGroup(e entry, st *computed.Computed, alpha *float32) *grouping {
 	on, ok := p.s.(Pictures)
 	if !ok || p.probing || e.b.Kind != box.Element {
 		return nil
 	}
-	mixes := st.BlendMode != style.BlendNormal && p.pictures > 0
+	mixes := st.BlendMode != computed.BlendNormal && p.pictures > 0
 	filters := len(st.BackdropFilters) > 0 && p.pictures > 0
 	whole := mixes || e.b.Group && len(st.Filters) == 0 ||
 		*alpha < 1 && (len(st.Filters) > 0 || e.b.Group || filters || e.b.Canvas)
@@ -86,7 +86,7 @@ func (p *painter) beginGroup(e entry, st *style.Computed, alpha *float32) *group
 
 // showBackdrop shows the backdrop g ended, filtered by st's backdrop
 // filters, in e's border box: after beginMask, so e's mask cuts it too.
-func (p *painter) showBackdrop(g *grouping, e entry, st *style.Computed) {
+func (p *painter) showBackdrop(g *grouping, e entry, st *computed.Computed) {
 	if g == nil || !g.filters {
 		return
 	}
@@ -108,7 +108,7 @@ func (p *painter) endGroup(g *grouping, c *clip) {
 	pic := g.on.EndPicture(0)
 	var fx []*render.Effect
 	if g.alpha < 1 {
-		fx = p.filterEffects(g.on, fx, style.Filter{Kind: style.OpacityFilter, Amount: g.alpha}, p.s.Transform())
+		fx = p.filterEffects(g.on, fx, computed.Filter{Kind: computed.OpacityFilter, Amount: g.alpha}, p.s.Transform())
 	}
 	p.use(c)
 	unname := p.because(g.cause)
@@ -126,7 +126,7 @@ func (p *painter) endGroup(g *grouping, c *clip) {
 // part under the box is cut out of back first, so the filters cost what
 // the box covers; a url() filter's graph may read further and keeps it
 // whole.
-func (p *painter) backdropFilter(on Pictures, e entry, st *style.Computed, back *twod.Picture) {
+func (p *painter) backdropFilter(on Pictures, e entry, st *computed.Computed, back *twod.Picture) {
 	if back == nil {
 		return
 	}
@@ -154,11 +154,11 @@ func (p *painter) backdropFilter(on Pictures, e entry, st *style.Computed, back 
 	}
 	var fx []*render.Effect
 	for _, f := range st.BackdropFilters {
-		if f.Kind == style.FilterURL {
+		if f.Kind == computed.FilterURL {
 			fx = nil
 			break
 		}
-		if f.Kind == style.Blur {
+		if f.Kind == computed.Blur {
 			fx = mirroredBlur(on, fx, f.Amount*p.pixelsUnder(xf), edges)
 			continue
 		}
@@ -173,9 +173,9 @@ func (p *painter) backdropFilter(on Pictures, e entry, st *style.Computed, back 
 // ellipticRadii are the radii, across and down, of the corners of a border
 // box of size, top-left, top-right, bottom-right, bottom-left: all
 // scaled down together where two on one side would overlap, as CSS does.
-func ellipticRadii(st *style.Computed, size geom.Vec2) [4]geom.Vec2 {
+func ellipticRadii(st *computed.Computed, size geom.Vec2) [4]geom.Vec2 {
 	var r [4]geom.Vec2
-	for i, c := range [4]style.Size[style.Length]{
+	for i, c := range [4]computed.Size[computed.Length]{
 		st.Radius.TopLeft, st.Radius.TopRight, st.Radius.BottomRight, st.Radius.BottomLeft,
 	} {
 		w, okW := c.Width.Resolve(size.X)
@@ -280,7 +280,7 @@ type layering struct {
 
 // beginLayers opens the picture st's background is drawn in when one of
 // its layers mixes; none, drawing straight, otherwise.
-func (p *painter) beginLayers(st *style.Computed) *layering {
+func (p *painter) beginLayers(st *computed.Computed) *layering {
 	on, ok := p.s.(Pictures)
 	if !ok || p.probing || !st.BackgroundBlended() {
 		return nil
@@ -293,8 +293,8 @@ func (p *painter) beginLayers(st *style.Computed) *layering {
 
 // layer draws one layer by draw, mixed by m with what the background drew
 // under it.
-func (l *layering) layer(m style.BlendMode, draw func()) {
-	if l == nil || m == style.BlendNormal {
+func (l *layering) layer(m computed.BlendMode, draw func()) {
+	if l == nil || m == computed.BlendNormal {
 		draw()
 		return
 	}

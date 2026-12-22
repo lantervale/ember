@@ -3,30 +3,30 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestTheDisplaysOfATablesPartsMakeAnyElementOne(t *testing.T) {
-	want := map[string]style.TablePart{
-		"table-row": style.TableRow, "table-cell": style.TableCell, "table-row-group": style.TableRowGroup,
-		"table-header-group": style.TableHeaderGroup, "table-footer-group": style.TableFooterGroup,
-		"table-column": style.TableColumn, "table-column-group": style.TableColumnGroup,
-		"table-caption": style.TableCaption,
+	want := map[string]computed.TablePart{
+		"table-row": computed.TableRow, "table-cell": computed.TableCell, "table-row-group": computed.TableRowGroup,
+		"table-header-group": computed.TableHeaderGroup, "table-footer-group": computed.TableFooterGroup,
+		"table-column": computed.TableColumn, "table-column-group": computed.TableColumnGroup,
+		"table-caption": computed.TableCaption,
 	}
 	for display, part := range want {
 		d := el(dom.Div, "d")
 		Compute(page(d), []*Sheet{sheet(t, "#d { display: "+display+" }")})
 		assert.Equal(t, part, styleOf(d).TablePart, display)
-		assert.Equal(t, style.Block, styleOf(d).Display, display)
+		assert.Equal(t, computed.Block, styleOf(d).Display, display)
 		assert.False(t, styleOf(d).Table, display)
 	}
 	table, inline := el(dom.Div, "table"), el(dom.Span, "inline")
 	Compute(page(table, inline), []*Sheet{sheet(t, "#table { display: table } #inline { display: inline-table }")})
 	assert.True(t, styleOf(table).Table)
-	assert.Equal(t, style.NoTablePart, styleOf(table).TablePart)
-	assert.Equal(t, style.InlineBlock, styleOf(inline).Display)
+	assert.Equal(t, computed.NoTablePart, styleOf(table).TablePart)
+	assert.Equal(t, computed.InlineBlock, styleOf(inline).Display)
 }
 
 func TestTableElementsAreTheirPartsUnlessASheetSaysOtherwise(t *testing.T) {
@@ -37,10 +37,11 @@ func TestTableElementsAreTheirPartsUnlessASheetSaysOtherwise(t *testing.T) {
 	table := with(el(dom.Table, "table"), caption, head, body, foot)
 	Compute(page(table), []*Sheet{sheet(t, "#block { display: block }")})
 	assert.True(t, styleOf(table).Table)
-	assert.Equal(t, style.Block, styleOf(table).Display)
-	for n, part := range map[*dom.Node]style.TablePart{
-		td: style.TableCell, th: style.TableCell, tr: style.TableRow, head: style.TableHeaderGroup,
-		body: style.TableRowGroup, foot: style.TableFooterGroup, caption: style.TableCaption, block: style.NoTablePart,
+	assert.Equal(t, computed.Block, styleOf(table).Display)
+	for n, part := range map[*dom.Node]computed.TablePart{
+		td: computed.TableCell, th: computed.TableCell, tr: computed.TableRow, head: computed.TableHeaderGroup,
+		body: computed.TableRowGroup, foot: computed.TableFooterGroup, caption: computed.TableCaption,
+		block: computed.NoTablePart,
 	} {
 		assert.Equal(t, part, styleOf(n).TablePart, describe(n))
 	}
@@ -56,9 +57,9 @@ func TestBorderCollapseInheritsAndHiddenIsANoneBorderThatIsKnown(t *testing.T) {
 	assert.True(t, styleOf(td).BorderCollapse, "inherited")
 	assert.False(t, styleOf(plain).BorderCollapse)
 	st := styleOf(td)
-	assert.Equal(t, style.Sides[bool]{Top: true, Right: true, Bottom: true}, st.BorderHidden)
-	assert.Equal(t, style.Sides[float32]{Left: 4}, st.Border, "hidden is none where borders are apart")
-	assert.Equal(t, style.BorderSolid, st.BorderStyle.Left)
+	assert.Equal(t, computed.Sides[bool]{Top: true, Right: true, Bottom: true}, st.BorderHidden)
+	assert.Equal(t, computed.Sides[float32]{Left: 4}, st.Border, "hidden is none where borders are apart")
+	assert.Equal(t, computed.BorderSolid, st.BorderStyle.Left)
 }
 
 func TestATablePartThatFloatsOrLeavesTheFlowOrIsAFlexItemIsABlock(t *testing.T) {
@@ -67,10 +68,10 @@ func TestATablePartThatFloatsOrLeavesTheFlowOrIsAFlexItemIsABlock(t *testing.T) 
 	Compute(page(float, abs, flex, cell), []*Sheet{sheet(t, `div { display: table-cell } #flex { display: flex }
 #float { float: left } #abs { position: absolute }`)})
 	for _, n := range []*dom.Node{float, abs, item} {
-		assert.Equal(t, style.NoTablePart, styleOf(n).TablePart, describe(n))
-		assert.Equal(t, style.Block, styleOf(n).Display, describe(n))
+		assert.Equal(t, computed.NoTablePart, styleOf(n).TablePart, describe(n))
+		assert.Equal(t, computed.Block, styleOf(n).Display, describe(n))
 	}
-	assert.Equal(t, style.TableCell, styleOf(cell).TablePart)
+	assert.Equal(t, computed.TableCell, styleOf(cell).TablePart)
 }
 
 func TestEmptyCellsInheritsAndCollapseIsAVisibilityThatHides(t *testing.T) {

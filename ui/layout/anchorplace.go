@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // placedStyle is one position option of an element its anchors placed:
@@ -11,7 +11,7 @@ import (
 // block a position-area cut, with the inset-modified containing block in
 // it, which the box must fit in for the option to be taken.
 type placedStyle struct {
-	st     *style.Computed
+	st     *computed.Computed
 	area   size
 	offset point
 	imcb   rect
@@ -38,7 +38,7 @@ const (
 // position options whose margin box fits its inset-modified containing
 // block, in the order position-try-order gives, else its own.
 func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
-	containerOverflow style.Size[style.Overflow], gridOwner *node) oofBoxLayout {
+	containerOverflow computed.Size[computed.Overflow], gridOwner *node) oofBoxLayout {
 	n := c.node
 	e := n.box.Node
 	if t.anchors == nil || e == nil || !anchorUser(n.st) {
@@ -51,7 +51,7 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	}
 	base := n.st
 	defer func() { n.st = base }()
-	options := append([]*style.Computed{base}, base.Anchoring.Tries...)
+	options := append([]*computed.Computed{base}, base.Anchoring.Tries...)
 	frame := frameOf(c.cb)
 	placed := make([]placedStyle, len(options))
 	for i, o := range options {
@@ -62,15 +62,15 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 		order[i] = i
 	}
 	switch base.Anchoring.Order {
-	case style.TryMostWidth:
+	case computed.TryMostWidth:
 		slices.SortStableFunc(order, func(a, b int) int {
 			return cmpDesc(placed[a].imcb.horizontalSpan(), placed[b].imcb.horizontalSpan())
 		})
-	case style.TryMostHeight:
+	case computed.TryMostHeight:
 		slices.SortStableFunc(order, func(a, b int) int {
 			return cmpDesc(placed[a].imcb.verticalSpan(), placed[b].imcb.verticalSpan())
 		})
-	case style.TryNormal:
+	case computed.TryNormal:
 	}
 	try := func(i int) (oofBoxLayout, bool) {
 		p := placed[i]
@@ -89,7 +89,7 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 		lb, _ = try(order[0])
 	}
 	vis := base.Anchoring.Visibility
-	n.discarded = vis&style.NoOverflow != 0 && !fits || vis&style.AnchorsVisible != 0 && env != nil && env.hidden
+	n.discarded = vis&computed.NoOverflow != 0 && !fits || vis&computed.AnchorsVisible != 0 && env != nil && env.hidden
 	return lb
 }
 
@@ -107,19 +107,19 @@ func (r rect) horizontalSpan() float32 { return r.r - r.l }
 func (r rect) verticalSpan() float32   { return r.b - r.t }
 
 // defaultFor is the default anchor st names, where a's layout placed it.
-func (a *anchorsOf) defaultFor(st *style.Computed) (rect, bool) {
+func (a *anchorsOf) defaultFor(st *computed.Computed) (rect, bool) {
 	if a == nil {
 		return rect{}, false
 	}
 	switch st.Anchoring.Anchor {
-	case style.AnchorNamed:
+	case computed.AnchorNamed:
 		r, ok := a.named[st.Anchoring.AnchorName]
 		return r, ok
-	case style.AnchorAuto:
+	case computed.AnchorAuto:
 		return a.implicit, a.hasImplicit
-	case style.AnchorNormal:
+	case computed.AnchorNormal:
 		return a.implicit, a.hasImplicit && st.Anchoring.Area.Set
-	case style.AnchorNone:
+	case computed.AnchorNone:
 	}
 	return rect{}, false
 }
@@ -131,7 +131,7 @@ func (a *anchorsOf) defaultFor(st *style.Computed) (rect, bool) {
 // worked out against that, a length whose anchor is missing and has no
 // fallback its property's initial value, and anchor-center the largest
 // span centred on the anchor.
-func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame style.WritingMode) placedStyle {
+func (a *anchorsOf) place(st *computed.Computed, area size, offset point, frame computed.WritingMode) placedStyle {
 	s := st.Clone()
 	def, hasDef := a.defaultFor(st)
 	var outer rect
@@ -139,7 +139,7 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 		area, offset, outer = cutArea(s, def, area, offset)
 	}
 	rel := rect{l: def.l - offset.x, r: def.r - offset.x, t: def.t - offset.y, b: def.b - offset.y}
-	lookup := func(fn style.AnchorFn) (rect, bool) {
+	lookup := func(fn computed.AnchorFn) (rect, bool) {
 		var r rect
 		ok := false
 		if fn.Name == "" {
@@ -149,12 +149,12 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 		}
 		return rect{l: r.l - offset.x, r: r.r - offset.x, t: r.t - offset.y, b: r.b - offset.y}, ok
 	}
-	rtl := st.Dir == style.RTL
-	work := func(l *style.Length, kind lengthKind, basis float32, initial style.Length) {
+	rtl := st.Dir == computed.RTL
+	work := func(l *computed.Length, kind lengthKind, basis float32, initial computed.Length) {
 		if !l.Anchored() {
 			return
 		}
-		v, ok := l.AtAnchors(basis, func(fn style.AnchorFn) (float32, bool) {
+		v, ok := l.AtAnchors(basis, func(fn computed.AnchorFn) (float32, bool) {
 			r, found := lookup(fn)
 			if !found {
 				return 0, false
@@ -163,12 +163,12 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 			return anchorValue(fn, r, kind, area, rtl)
 		})
 		if ok {
-			*l = style.Px(v)
+			*l = computed.Px(v)
 		} else {
 			*l = initial
 		}
 	}
-	auto, noMax := style.Length{}, style.Length{Kind: style.None}
+	auto, noMax := computed.Length{}, computed.Length{Kind: computed.None}
 	work(&s.Inset.Top, insetTop, area.h, auto)
 	work(&s.Inset.Bottom, insetBottom, area.h, auto)
 	work(&s.Inset.Left, insetLeft, area.w, auto)
@@ -179,24 +179,24 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 	work(&s.MinSize.Height, alongY, area.h, auto)
 	work(&s.MaxSize.Width, alongX, area.w, noMax)
 	work(&s.MaxSize.Height, alongY, area.h, noMax)
-	work(&s.Margin.Left, alongX, area.w, style.Px(0))
-	work(&s.Margin.Right, alongX, area.w, style.Px(0))
-	work(&s.Margin.Top, alongY, area.w, style.Px(0))
-	work(&s.Margin.Bottom, alongY, area.w, style.Px(0))
+	work(&s.Margin.Left, alongX, area.w, computed.Px(0))
+	work(&s.Margin.Right, alongX, area.w, computed.Px(0))
+	work(&s.Margin.Top, alongY, area.w, computed.Px(0))
+	work(&s.Margin.Bottom, alongY, area.w, computed.Px(0))
 	imcb := insetBox(s, area)
 	if hasDef {
-		if s.JustifySelf == style.AlignAnchorCenter {
+		if s.JustifySelf == computed.AlignAnchorCenter {
 			s.Inset.Left, s.Inset.Right, s.JustifySelf = anchorCenter(imcb.l, imcb.r, (rel.l+rel.r)/2, area.w)
 		}
-		if s.AlignSelf == style.AlignAnchorCenter {
+		if s.AlignSelf == computed.AlignAnchorCenter {
 			s.Inset.Top, s.Inset.Bottom, s.AlignSelf = anchorCenter(imcb.t, imcb.b, (rel.t+rel.b)/2, area.h)
 		}
 	}
-	if s.JustifySelf == style.AlignAnchorCenter {
-		s.JustifySelf = style.AlignCenter
+	if s.JustifySelf == computed.AlignAnchorCenter {
+		s.JustifySelf = computed.AlignCenter
 	}
-	if s.AlignSelf == style.AlignAnchorCenter {
-		s.AlignSelf = style.AlignCenter
+	if s.AlignSelf == computed.AlignAnchorCenter {
+		s.AlignSelf = computed.AlignCenter
 	}
 	return placedStyle{st: s, area: area, offset: offset, imcb: imcb, outer: outer}
 }
@@ -205,7 +205,7 @@ func (a *anchorsOf) place(st *style.Computed, area size, offset point, frame sty
 // cuts a containing block of padding box area at offset into, with the
 // containing block in its space; s's auto insets and margins become 0,
 // and its normal self-alignment the area's.
-func cutArea(s *style.Computed, def rect, area size, offset point) (size, point, rect) {
+func cutArea(s *computed.Computed, def rect, area size, offset point) (size, point, rect) {
 	at := rect{l: def.l - offset.x, r: def.r - offset.x, t: def.t - offset.y, b: def.b - offset.y}
 	xs := [4]float32{min(0, at.l), at.l, at.r, max(area.w, at.r)}
 	ys := [4]float32{min(0, at.t), at.t, at.b, max(area.h, at.b)}
@@ -213,22 +213,22 @@ func cutArea(s *style.Computed, def rect, area size, offset point) (size, point,
 	x0, x1 := xs[ar.X.From], xs[ar.X.To+1]
 	y0, y1 := ys[ar.Y.From], ys[ar.Y.To+1]
 	outer := rect{l: -x0, r: area.w - x0, t: -y0, b: area.h - y0}
-	normal := func(a style.Align) bool { return a == style.AlignNormal || a == style.AlignAuto }
+	normal := func(a computed.Align) bool { return a == computed.AlignNormal || a == computed.AlignAuto }
 	// One auto inset aligns the box to the other, as anywhere else.
-	if normal(s.JustifySelf) && (s.Inset.Left.Kind == style.Auto) == (s.Inset.Right.Kind == style.Auto) {
+	if normal(s.JustifySelf) && (s.Inset.Left.Kind == computed.Auto) == (s.Inset.Right.Kind == computed.Auto) {
 		s.JustifySelf = areaAlign(ar.X)
-		if k := s.JustifySelf; k == style.AlignStart || k == style.AlignEnd {
+		if k := s.JustifySelf; k == computed.AlignStart || k == computed.AlignEnd {
 			// the area's columns run from the left, whatever the direction
-			s.JustifySelf |= style.AlignLineSide
+			s.JustifySelf |= computed.AlignLineSide
 		}
 	}
-	if normal(s.AlignSelf) && (s.Inset.Top.Kind == style.Auto) == (s.Inset.Bottom.Kind == style.Auto) {
+	if normal(s.AlignSelf) && (s.Inset.Top.Kind == computed.Auto) == (s.Inset.Bottom.Kind == computed.Auto) {
 		s.AlignSelf = areaAlign(ar.Y)
 	}
-	for _, l := range []*style.Length{&s.Inset.Top, &s.Inset.Right, &s.Inset.Bottom, &s.Inset.Left,
+	for _, l := range []*computed.Length{&s.Inset.Top, &s.Inset.Right, &s.Inset.Bottom, &s.Inset.Left,
 		&s.Margin.Top, &s.Margin.Right, &s.Margin.Bottom, &s.Margin.Left} {
-		if l.Kind == style.Auto {
-			*l = style.Px(0)
+		if l.Kind == computed.Auto {
+			*l = computed.Px(0)
 		}
 	}
 	return size{max(x1-x0, 0), max(y1-y0, 0)}, point{offset.x + x0, offset.y + y0}, outer
@@ -237,29 +237,29 @@ func cutArea(s *style.Computed, def rect, area size, offset point) (size, point,
 // areaAlign is how a box aligns in a position-area's span of tracks when
 // its self-alignment is normal: towards the anchor, centred in the
 // anchor's track, and on the anchor across all three.
-func areaAlign(sp style.AreaSpan) style.Align {
+func areaAlign(sp computed.AreaSpan) computed.Align {
 	switch {
 	case sp.From == 0 && sp.To == 2:
-		return style.AlignAnchorCenter
+		return computed.AlignAnchorCenter
 	case sp.From == 1 && sp.To == 1:
-		return style.AlignCenter
+		return computed.AlignCenter
 	case sp.To <= 1:
-		return style.AlignEnd
+		return computed.AlignEnd
 	}
-	return style.AlignStart
+	return computed.AlignStart
 }
 
 // anchorCenter is the insets of the largest span within [start, end]
 // centred on c, the anchor's centre, in a containing block length long,
 // and the alignment that centres the box in it.
-func anchorCenter(start, end, c, length float32) (style.Length, style.Length, style.Align) {
+func anchorCenter(start, end, c, length float32) (computed.Length, computed.Length, computed.Align) {
 	half := max(min(c-start, end-c), 0)
-	return style.Px(c - half), style.Px(length - c - half), style.AlignCenter
+	return computed.Px(c - half), computed.Px(length - c - half), computed.AlignCenter
 }
 
 // anchorValue is what the anchor function fn makes of an anchor at r, in
 // the containing block's padding box of size cb, for a length of kind.
-func anchorValue(fn style.AnchorFn, r rect, kind lengthKind, cb size, rtl bool) (float32, bool) {
+func anchorValue(fn computed.AnchorFn, r rect, kind lengthKind, cb size, rtl bool) (float32, bool) {
 	alongXAxis := kind == insetLeft || kind == insetRight || kind == alongX
 	if fn.Size {
 		return anchorSize(fn.Side, r, alongXAxis)
@@ -283,27 +283,29 @@ func anchorValue(fn style.AnchorFn, r rect, kind lengthKind, cb size, rtl bool) 
 
 // anchorSize is the size of an anchor at r an anchor-size() reads, along
 // the x axis or not for one that names none.
-func anchorSize(side style.AnchorSide, r rect, alongXAxis bool) (float32, bool) {
+func anchorSize(side computed.AnchorSide, r rect, alongXAxis bool) (float32, bool) {
 	switch side {
-	case style.AnchorWidth, style.AnchorInline, style.AnchorSelfInline:
+	case computed.AnchorWidth, computed.AnchorInline, computed.AnchorSelfInline:
 		return r.r - r.l, true
-	case style.AnchorHeight, style.AnchorBlock, style.AnchorSelfBlock:
+	case computed.AnchorHeight, computed.AnchorBlock, computed.AnchorSelfBlock:
 		return r.b - r.t, true
-	case style.AnchorAxis:
+	case computed.AnchorAxis:
 		if alongXAxis {
 			return r.r - r.l, true
 		}
 		return r.b - r.t, true
-	case style.AnchorTop, style.AnchorRight, style.AnchorBottom, style.AnchorLeft, style.AnchorStart, style.AnchorEnd,
-		style.AnchorSelfStart, style.AnchorSelfEnd, style.AnchorInside, style.AnchorOutside, style.AnchorCenter,
-		style.AnchorPercent:
+	case computed.AnchorTop, computed.AnchorRight, computed.AnchorBottom, computed.AnchorLeft, computed.AnchorStart,
+		computed.AnchorEnd,
+		computed.AnchorSelfStart, computed.AnchorSelfEnd, computed.AnchorInside, computed.AnchorOutside,
+		computed.AnchorCenter,
+		computed.AnchorPercent:
 	}
 	return 0, false
 }
 
 // anchorEdge is where along its axis the side of an anchor at r an
 // anchor() in the inset kind reads stands.
-func anchorEdge(fn style.AnchorFn, r rect, kind lengthKind, rtl bool) (float32, bool) {
+func anchorEdge(fn computed.AnchorFn, r rect, kind lengthKind, rtl bool) (float32, bool) {
 	alongXAxis := kind == insetLeft || kind == insetRight
 	lo, hi := r.t, r.b
 	if alongXAxis {
@@ -313,40 +315,40 @@ func anchorEdge(fn style.AnchorFn, r rect, kind lengthKind, rtl bool) (float32, 
 	startSide := kind == insetTop || kind == insetLeft
 	var at float32
 	switch fn.Side {
-	case style.AnchorTop, style.AnchorBottom:
+	case computed.AnchorTop, computed.AnchorBottom:
 		if alongXAxis {
 			return 0, false
 		}
 		at = r.t
-		if fn.Side == style.AnchorBottom {
+		if fn.Side == computed.AnchorBottom {
 			at = r.b
 		}
-	case style.AnchorLeft, style.AnchorRight:
+	case computed.AnchorLeft, computed.AnchorRight:
 		if !alongXAxis {
 			return 0, false
 		}
 		at = r.l
-		if fn.Side == style.AnchorRight {
+		if fn.Side == computed.AnchorRight {
 			at = r.r
 		}
-	case style.AnchorStart, style.AnchorSelfStart:
+	case computed.AnchorStart, computed.AnchorSelfStart:
 		at = pick(flipped, hi, lo)
-	case style.AnchorEnd, style.AnchorSelfEnd:
+	case computed.AnchorEnd, computed.AnchorSelfEnd:
 		at = pick(flipped, lo, hi)
-	case style.AnchorInside:
+	case computed.AnchorInside:
 		at = pick(startSide, lo, hi)
-	case style.AnchorOutside:
+	case computed.AnchorOutside:
 		at = pick(startSide, hi, lo)
-	case style.AnchorCenter:
+	case computed.AnchorCenter:
 		at = (lo + hi) / 2
-	case style.AnchorPercent:
+	case computed.AnchorPercent:
 		if flipped {
 			at = hi - fn.Percent/100*(hi-lo)
 		} else {
 			at = lo + fn.Percent/100*(hi-lo)
 		}
-	case style.AnchorAxis, style.AnchorWidth, style.AnchorHeight, style.AnchorBlock, style.AnchorInline,
-		style.AnchorSelfBlock, style.AnchorSelfInline:
+	case computed.AnchorAxis, computed.AnchorWidth, computed.AnchorHeight, computed.AnchorBlock, computed.AnchorInline,
+		computed.AnchorSelfBlock, computed.AnchorSelfInline:
 		return 0, false
 	}
 	return at, true
@@ -361,7 +363,7 @@ func pick(first bool, a, b float32) float32 {
 
 // insetBox is the inset-modified containing block s's insets cut from a
 // containing block of padding box area, an auto inset at its edge.
-func insetBox(s *style.Computed, area size) rect {
+func insetBox(s *computed.Computed, area size) rect {
 	imcb := rect{l: 0, r: area.w, t: 0, b: area.h}
 	if v := resolve(s.Inset.Left, area.w); some(v) {
 		imcb.l = v

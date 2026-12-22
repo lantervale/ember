@@ -10,8 +10,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ease"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/media"
 )
 
@@ -25,7 +25,7 @@ type Transitions struct {
 	// given is the sheets the last Compute had, all the same behind the
 	// user agent's, kept so a frame like the last allocates nothing.
 	given, all []*Sheet
-	changed    func(n *dom.Node, old, next *style.Computed)
+	changed    func(n *dom.Node, old, next *computed.Computed)
 	m, pm      matcher
 	// computed counts the elements restyled, for tests.
 	computed int
@@ -92,14 +92,14 @@ type Transitions struct {
 	km, kpm matcher
 	probed  int
 	// scratch is where a transition's ends are tried for interpolating.
-	scratch *style.Computed
+	scratch *computed.Computed
 	// defined are the custom properties RegisterProperty registered.
 	defined []*registration
 }
 
 // nodeAnim is one element's running transitions and the style it shows.
 type nodeAnim struct {
-	shown *style.Computed
+	shown *computed.Computed
 	// runs are the transitions by their longhand's place in longhands.
 	runs map[int]*run
 	// follows is set while the element shows an ancestor's colour
@@ -107,7 +107,7 @@ type nodeAnim struct {
 	follows, touched, built bool
 	// after is the style its transitions on Style run to, while ending
 	// is set.
-	after  *style.Computed
+	after  *computed.Computed
 	ending bool
 	// customs are the transitions of custom properties, by name.
 	customs map[string]*run
@@ -116,7 +116,7 @@ type nodeAnim struct {
 // run is one transition, between the values of its longhand in two
 // styles.
 type run struct {
-	from, to, reverseStart *style.Computed
+	from, to, reverseStart *computed.Computed
 	factor                 float32
 	elapsed                float32
 	delay, length          float32
@@ -247,7 +247,7 @@ func (t *Transitions) SetTitleBarArea(a media.TitleBarArea) bool {
 // MeasureFonts has the units that read a font (ex, ch, cap, ic, lh and
 // the root's) ask font what they stand for; without it they are CSS's
 // fallbacks off the font size. Set it before the first Compute.
-func (t *Transitions) MeasureFonts(font func(style.Font) media.FontUnits) {
+func (t *Transitions) MeasureFonts(font func(computed.Font) media.FontUnits) {
 	t.touch()
 	t.env.font = font
 }
@@ -266,7 +266,8 @@ func (t *Transitions) SetInitialFamily(family []string) {
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
 // as long as the letters' advance.
-func (t *Transitions) MeasureInk(ink func(f style.Font, text string, o style.TextOrientation) (start, length float32,
+func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o computed.TextOrientation) (start,
+	length float32,
 	ok bool)) {
 	t.touch()
 	t.env.ink = ink
@@ -559,7 +560,7 @@ func (t *Transitions) attached(n *dom.Node) bool {
 
 // restyled watches n's animation list, and shows next while nothing runs
 // on n.
-func (t *Transitions) restyled(n *dom.Node, old, next *style.Computed) {
+func (t *Transitions) restyled(n *dom.Node, old, next *computed.Computed) {
 	t.watch(n, next)
 	if old == nil || t.nodes[n] == nil {
 		setShown(n, next)
@@ -569,12 +570,12 @@ func (t *Transitions) restyled(n *dom.Node, old, next *style.Computed) {
 // starting is the style n, which showed no box, starts from: its
 // starting style. It transitions nothing without one, nor from one that
 // shows no box either.
-func (t *Transitions) starting(n *dom.Node, next *style.Computed) (*style.Computed, bool) {
-	if !t.starts || next.Display == style.DisplayNone || !anyTransition(next.Transitions) {
+func (t *Transitions) starting(n *dom.Node, next *computed.Computed) (*computed.Computed, bool) {
+	if !t.starts || next.Display == computed.DisplayNone || !anyTransition(next.Transitions) {
 		return nil, false
 	}
 	start := t.probeIn(n, nil, t.startOff)
-	if start.Display == style.DisplayNone {
+	if start.Display == computed.DisplayNone {
 		return nil, false
 	}
 	return start, true
@@ -583,13 +584,13 @@ func (t *Transitions) starting(n *dom.Node, next *style.Computed) (*style.Comput
 // transition starts, retargets or cancels n's transitions as its style
 // goes to next, worked out with its animations and without its
 // transitions, and returns what those running on Style set on it now.
-func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
+func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []override {
 	old := dom.Data(n).Style
 	a := t.nodes[n]
 	if t.vanishes(n, a, next) {
 		return nil
 	}
-	if old == nil || old.Display == style.DisplayNone {
+	if old == nil || old.Display == computed.DisplayNone {
 		t.cancelAll(n, a)
 		delete(t.nodes, n)
 		a = nil
@@ -606,7 +607,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 	if a != nil && a.built {
 		shown = a.shown
 	}
-	var to *style.Computed
+	var to *computed.Computed
 	for _, i := range moving {
 		if t.animated(n, i) {
 			continue
@@ -645,7 +646,7 @@ func (t *Transitions) transition(n *dom.Node, next *style.Computed) []override {
 		}
 	}
 	if a.ending = len(over) > 0; a.ending {
-		style.Set(&a.after, next)
+		computed.Set(&a.after, next)
 	}
 	return over
 }
@@ -673,8 +674,8 @@ func (t *Transitions) replace(n *dom.Node, a *nodeAnim, i int, r, nr *run) *node
 // vanishes reports n made display: none by next, its transitions then
 // canceled, unless display itself moves under allow-discrete, which
 // keeps the box to the end.
-func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *style.Computed) bool {
-	if next.Display != style.DisplayNone {
+func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed) bool {
+	if next.Display != computed.DisplayNone {
 		return false
 	}
 	tr, ok := transitionFor(next.Transitions, "display", flowOf(next))
@@ -693,7 +694,7 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *style.Computed) b
 // registered property of a type that moves interpolates, any other
 // flips halfway, under allow-discrete only. It returns a, made when a
 // transition starts.
-func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *style.Computed) *nodeAnim {
+func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *computed.Computed) *nodeAnim {
 	var names []string
 	for _, tr := range next.Transitions {
 		if strings.HasPrefix(tr.Property, "--") && !slices.Contains(names, tr.Property) {
@@ -758,7 +759,7 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *sty
 
 // sameVar reports whether s's custom property name is v, or unset as v,
 // and tainted as v is.
-func sameVar(s *style.Computed, name, v string, ok, tainted bool) bool {
+func sameVar(s *computed.Computed, name, v string, ok, tainted bool) bool {
 	w, has := s.Vars[name]
 	return has == ok && w == v && s.Tainted[name] == tainted
 }
@@ -775,7 +776,7 @@ func (r *run) customOverride(t *Transitions, name string) override {
 
 // after is the style n's transitions on Style run to, nil while none
 // runs.
-func (t *Transitions) after(n *dom.Node) *style.Computed {
+func (t *Transitions) after(n *dom.Node) *computed.Computed {
 	if a := t.nodes[n]; a != nil && a.ending {
 		return a.after
 	}
@@ -786,7 +787,7 @@ func (t *Transitions) after(n *dom.Node) *style.Computed {
 // the style goes to next from shown, r running on it: keep when r runs
 // on, or none starts or stops; else the one that starts, nil when r stops.
 // to is next's copy the transitions that start end at, made by the first.
-func (t *Transitions) retarget(i int, r *run, shown, next *style.Computed, to **style.Computed) (*run, bool) {
+func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to **computed.Computed) (*run, bool) {
 	l := &longhands[i]
 	an := &l.prop.anim
 	tr, ok := transitionFor(next.Transitions, l.name, flowOf(next))
@@ -828,27 +829,27 @@ func (t *Transitions) retarget(i int, r *run, shown, next *style.Computed, to **
 
 // same reports whether a and b hold the same value of the longhand at
 // place i of longhands.
-func (t *Transitions) same(i int, a, b *style.Computed) bool {
+func (t *Transitions) same(i int, a, b *computed.Computed) bool {
 	p := &longhands[i].prop
 	if p.anim.equal != nil {
 		return p.anim.equal(a, b)
 	}
-	style.Set(&t.scratch, b)
+	computed.Set(&t.scratch, b)
 	p.inherit(t.scratch, a)
 	return t.scratch.Equal(b)
 }
 
 // interpolates reports whether the longhand at place i of longhands moves
 // between a's value and b's, where it would otherwise flip.
-func (t *Transitions) interpolates(i int, a, b *style.Computed) bool {
+func (t *Transitions) interpolates(i int, a, b *computed.Computed) bool {
 	an := &longhands[i].prop.anim
-	t.scratch = style.Ensure(t.scratch)
+	t.scratch = computed.Ensure(t.scratch)
 	return an.kind != discrete && an.lerp != nil && an.lerp(t.scratch, a, b, 0.5)
 }
 
 // anyTransition reports whether list runs a transition on some property.
-func anyTransition(list []style.Transition) bool {
-	return slices.ContainsFunc(list, func(t style.Transition) bool { return t.Duration+t.Delay > 0 })
+func anyTransition(list []computed.Transition) bool {
+	return slices.ContainsFunc(list, func(t computed.Transition) bool { return t.Duration+t.Delay > 0 })
 }
 
 // refresh rebuilds every animated element's Shown, then carries colour
@@ -896,7 +897,7 @@ func (t *Transitions) ownColor(n *dom.Node, a *nodeAnim) bool {
 // then its transitions' over those, as CSS's cascade has them: a colour
 // first, which the others given as currentColor follow.
 func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
-	style.Set(&a.shown, dom.Data(n).Style)
+	computed.Set(&a.shown, dom.Data(n).Style)
 	var paints []paintValue
 	if an := t.anims[n]; an != nil {
 		paints = an.paints
@@ -962,7 +963,7 @@ func (t *Transitions) carry(n *dom.Node, c color.Color) {
 }
 
 // setShown points n and its text nodes at s.
-func setShown(n *dom.Node, s *style.Computed) {
+func setShown(n *dom.Node, s *computed.Computed) {
 	dom.Data(n).Shown = s
 	for _, k := range n.Children() {
 		if k.IsText() {
@@ -988,7 +989,7 @@ func (r *run) progress() float32 {
 
 // on writes the value r gives the longhand i now into dst: its start
 // while it waits out its delay.
-func (r *run) on(dst *style.Computed, i int) {
+func (r *run) on(dst *computed.Computed, i int) {
 	p := &longhands[i].prop
 	if r.elapsed < r.delay {
 		p.inherit(dst, r.from)
@@ -998,7 +999,7 @@ func (r *run) on(dst *style.Computed, i int) {
 }
 
 // now is under with the value r gives the longhand i now.
-func (r *run) now(i int, under *style.Computed) *style.Computed {
+func (r *run) now(i int, under *computed.Computed) *computed.Computed {
 	s := under.Clone()
 	r.on(s, i)
 	return s
@@ -1017,14 +1018,14 @@ func clamp01f(v float32) float32 { return min(max(v, 0), 1) }
 // transitionFor finds the transition the list gives property name: the
 // last entry naming it, a shorthand of it or all, a logical name the
 // physical one it stands for, on the right under rtl.
-func transitionFor(list []style.Transition, name string, f flow) (style.Transition, bool) {
+func transitionFor(list []computed.Transition, name string, f flow) (computed.Transition, bool) {
 	for i := len(list) - 1; i >= 0; i-- {
 		p := physical(list[i].Property, f)
 		if p == name || p == kwAll || slices.Contains(shorthands[p], name) {
 			return list[i], list[i].Duration+list[i].Delay > 0
 		}
 	}
-	return style.Transition{}, false
+	return computed.Transition{}, false
 }
 
 //nolint:gochecknoglobals // derived from the longhands
@@ -1047,22 +1048,22 @@ var (
 )
 
 // identity is the neutral function of op's kind.
-func identity(op style.TransformOp) style.TransformOp {
+func identity(op computed.TransformOp) computed.TransformOp {
 	switch op.Kind {
-	case style.Translate:
-		return style.TransformOp{Kind: style.Translate, X: style.Px(0), Y: style.Px(0)}
-	case style.ScaleOp:
-		return style.TransformOp{Kind: style.ScaleOp, A: [6]float32{1, 1}}
-	case style.Matrix:
-		return style.TransformOp{Kind: style.Matrix, A: [6]float32{1, 0, 0, 1, 0, 0}}
-	case style.Rotate:
-		return style.TransformOp{Kind: style.Rotate, Axis: op.Axis}
-	case style.Matrix3D:
-		return style.TransformOp{Kind: style.Matrix3D, M: [16]float32{0: 1, 5: 1, 10: 1, 15: 1}}
-	case style.Skew, style.Perspective:
+	case computed.Translate:
+		return computed.TransformOp{Kind: computed.Translate, X: computed.Px(0), Y: computed.Px(0)}
+	case computed.ScaleOp:
+		return computed.TransformOp{Kind: computed.ScaleOp, A: [6]float32{1, 1}}
+	case computed.Matrix:
+		return computed.TransformOp{Kind: computed.Matrix, A: [6]float32{1, 0, 0, 1, 0, 0}}
+	case computed.Rotate:
+		return computed.TransformOp{Kind: computed.Rotate, Axis: op.Axis}
+	case computed.Matrix3D:
+		return computed.TransformOp{Kind: computed.Matrix3D, M: [16]float32{0: 1, 5: 1, 10: 1, 15: 1}}
+	case computed.Skew, computed.Perspective:
 		// zero angles and no perspective, as below
 	}
-	return style.TransformOp{Kind: op.Kind}
+	return computed.TransformOp{Kind: op.Kind}
 }
 
 // lerpTransform interpolates as CSS Transforms 2 says and Chrome does:
@@ -1071,7 +1072,7 @@ func identity(op style.TransformOp) style.TransformOp {
 // alike interpolate one by one, and what follows the first that differ as
 // decomposed matrices. Where a matrix can't be made (a percentage
 // translation), the lists switch at the end.
-func lerpTransform(a, b []style.TransformOp, t float32) []style.TransformOp {
+func lerpTransform(a, b []computed.TransformOp, t float32) []computed.TransformOp {
 	if len(a) == 0 && len(b) == 0 {
 		return nil
 	}
@@ -1080,7 +1081,7 @@ func lerpTransform(a, b []style.TransformOp, t float32) []style.TransformOp {
 	for same < len(pa) && pa[same].Kind == pb[same].Kind {
 		same++
 	}
-	out := make([]style.TransformOp, same, same+1)
+	out := make([]computed.TransformOp, same, same+1)
 	for i := range same {
 		out[i] = lerpOp(pa[i], pb[i], t)
 	}
@@ -1099,26 +1100,26 @@ func lerpTransform(a, b []style.TransformOp, t float32) []style.TransformOp {
 		return pb
 	}
 	m := recompose(decompose(ma).lerp(decompose(mb), t))
-	return append(out, style.TransformOp{Kind: style.Matrix, A: m})
+	return append(out, computed.TransformOp{Kind: computed.Matrix, A: m})
 }
 
 // padded is a with the identities of other's functions past its end.
-func padded(a, other []style.TransformOp) []style.TransformOp {
+func padded(a, other []computed.TransformOp) []computed.TransformOp {
 	if len(a) >= len(other) {
 		return a
 	}
 	return append(slices.Clone(a), identities(other[len(a):])...)
 }
 
-func identities(ops []style.TransformOp) []style.TransformOp {
-	out := make([]style.TransformOp, len(ops))
+func identities(ops []computed.TransformOp) []computed.TransformOp {
+	out := make([]computed.TransformOp, len(ops))
 	for i, op := range ops {
 		out[i] = identity(op)
 	}
 	return out
 }
 
-func sameKinds(a, b []style.TransformOp) bool {
+func sameKinds(a, b []computed.TransformOp) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -1130,25 +1131,25 @@ func sameKinds(a, b []style.TransformOp) bool {
 	return true
 }
 
-func lerpOp(a, b style.TransformOp, t float32) style.TransformOp {
+func lerpOp(a, b computed.TransformOp, t float32) computed.TransformOp {
 	switch a.Kind {
-	case style.Translate:
+	case computed.Translate:
 		x, _ := lerpLength(a.X, b.X, t, false)
 		y, _ := lerpLength(a.Y, b.Y, t, false)
 		depth := lerpf(a.Depth, b.Depth, t)
-		return style.TransformOp{Kind: style.Translate, X: x, Y: y, Depth: depth}
-	case style.Matrix:
-		return style.TransformOp{Kind: style.Matrix, A: recompose(decompose(a.A).lerp(decompose(b.A), t))}
-	case style.Rotate:
+		return computed.TransformOp{Kind: computed.Translate, X: x, Y: y, Depth: depth}
+	case computed.Matrix:
+		return computed.TransformOp{Kind: computed.Matrix, A: recompose(decompose(a.A).lerp(decompose(b.A), t))}
+	case computed.Rotate:
 		return lerpTurn(a, b, t)
-	case style.Perspective:
+	case computed.Perspective:
 		return lerpPerspective(a, b, t)
-	case style.Matrix3D:
+	case computed.Matrix3D:
 		return lerpMatrix3D(a, b, t)
-	case style.ScaleOp, style.Skew:
+	case computed.ScaleOp, computed.Skew:
 		// argument by argument, as below
 	}
-	out := style.TransformOp{Kind: a.Kind, Depth: lerpf(a.Depth, b.Depth, t)}
+	out := computed.TransformOp{Kind: a.Kind, Depth: lerpf(a.Depth, b.Depth, t)}
 	for i := range out.A {
 		out.A[i] = lerpf(a.A[i], b.A[i], t)
 	}
@@ -1157,7 +1158,7 @@ func lerpOp(a, b style.TransformOp, t float32) style.TransformOp {
 
 // toMatrix multiplies a list into one matrix(a, b, c, d, e, f), false
 // when a translation has a percentage.
-func toMatrix(ops []style.TransformOp) ([6]float32, bool) {
+func toMatrix(ops []computed.TransformOp) ([6]float32, bool) {
 	m, ok := listMatrix(ops)
 	if !ok {
 		return [6]float32{}, false

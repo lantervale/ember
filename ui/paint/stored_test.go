@@ -6,15 +6,15 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestImageOrientationNoneDrawsAPictureAsStored(t *testing.T) {
 	upright := twod.NewTexture(image.NewNRGBA(image.Rect(0, 0, 3, 5)), twod.Encoded())
-	b := withImage(40, 40, func(s *style.Computed, _ *style.BackgroundLayer) {
-		s.ImageOrientation = style.OrientNone
+	b := withImage(40, 40, func(s *computed.Computed, _ *computed.BackgroundLayer) {
+		s.ImageOrientation = computed.OrientNone
 	})
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, b)),

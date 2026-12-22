@@ -8,12 +8,12 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func listItem(ls style.ListStyle) func(*style.Computed) {
-	return func(st *style.Computed) { st.Display, st.ListItem, st.ListStyle = style.Block, true, ls }
+func listItem(ls computed.ListStyle) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.Display, st.ListItem, st.ListStyle = computed.Block, true, ls }
 }
 
 func markerOfBox(b *box.Box) *box.Box {
@@ -26,11 +26,11 @@ func markerOfBox(b *box.Box) *box.Box {
 }
 
 func TestAListItemsMarkerStandsOutsideItBesideItsFirstLine(t *testing.T) {
-	list := func(st *style.Computed) { st.Display = style.Block; st.Padding.Left = style.Px(40) }
-	a := el(dom.Li, listItem(style.ListDisc), text("HH HH"))
-	b := el(dom.Li, listItem(style.ListCounter), text("HH"))
-	c := el(dom.Li, listItem(style.ListCounter), el(dom.P, block, text("HH")))
-	none := el(dom.Li, listItem(style.ListNone), text("HH"))
+	list := func(st *computed.Computed) { st.Display = computed.Block; st.Padding.Left = computed.Px(40) }
+	a := el(dom.Li, listItem(computed.ListDisc), text("HH HH"))
+	b := el(dom.Li, listItem(computed.ListCounter), text("HH"))
+	c := el(dom.Li, listItem(computed.ListCounter), el(dom.P, block, text("HH")))
+	none := el(dom.Li, listItem(computed.ListNone), text("HH"))
 	ol := el(dom.Ol, list, a, b, c, none)
 	dom.Data(b).MarkerText, dom.Data(c).MarkerText = "8. ", "9. "
 	dom.Data(b).HasMarkerText, dom.Data(c).HasMarkerText = true, true
@@ -56,10 +56,10 @@ func TestAListItemsMarkerStandsOutsideItBesideItsFirstLine(t *testing.T) {
 }
 
 func TestAnEmptyListItemTakesTheLineOfItsMarker(t *testing.T) {
-	list := func(st *style.Computed) { st.Display = style.Block; st.Padding.Left = style.Px(40) }
-	a := el(dom.Li, listItem(style.ListCounter))
-	b := el(dom.Li, listItem(style.ListDisc))
-	none := el(dom.Li, listItem(style.ListNone))
+	list := func(st *computed.Computed) { st.Display = computed.Block; st.Padding.Left = computed.Px(40) }
+	a := el(dom.Li, listItem(computed.ListCounter))
+	b := el(dom.Li, listItem(computed.ListDisc))
+	none := el(dom.Li, listItem(computed.ListNone))
 	dom.Data(a).MarkerText, dom.Data(a).HasMarkerText = "1. ", true
 	tr := lay(el(dom.Div, width(100), el(dom.Ol, list, a, b, none)), 200)
 
@@ -103,15 +103,16 @@ func TestAnEmptyInlineAfterAnEndingBrStandsALineLower(t *testing.T) {
 }
 
 func TestAFieldsetsLegendStandsOnItsTopBorder(t *testing.T) {
-	legend := el(dom.Legend, func(st *style.Computed) {
-		st.Display = style.Block
-		st.Size.Width = style.Length{Kind: style.FitContent}
+	legend := el(dom.Legend, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Width = computed.Length{Kind: computed.FitContent}
 	}, text("HHH"))
-	p := el(dom.P, func(st *style.Computed) { st.Display = style.Block; st.Margin.Top = style.Px(6) }, text("HH"))
-	set := el(dom.Fieldset, func(st *style.Computed) {
-		st.Display, st.FlowRoot = style.Block, true
-		st.Border = style.Sides[float32]{Top: 2, Right: 2, Bottom: 2, Left: 2}
-		st.Padding = style.Sides[style.Length]{Top: style.Px(4), Right: style.Px(8), Bottom: style.Px(5), Left: style.Px(8)}
+	p := el(dom.P, func(st *computed.Computed) { st.Display = computed.Block; st.Margin.Top = computed.Px(6) }, text("HH"))
+	set := el(dom.Fieldset, func(st *computed.Computed) {
+		st.Display, st.FlowRoot = computed.Block, true
+		st.Border = computed.Sides[float32]{Top: 2, Right: 2, Bottom: 2, Left: 2}
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(4), Right: computed.Px(8), Bottom: computed.Px(5),
+			Left: computed.Px(8)}
 	}, legend, p)
 	tr := lay(el(dom.Div, width(100), set), 200)
 
@@ -122,9 +123,9 @@ func TestAFieldsetsLegendStandsOnItsTopBorder(t *testing.T) {
 	assert.Equal(t, float32(37), tr.Of[set].Size.Y)
 	assert.Equal(t, float32(4), tr.Of[set].Wrap.Top, "the border is drawn through the legend's middle")
 
-	bare := el(dom.Fieldset, func(st *style.Computed) {
-		st.Display, st.FlowRoot = style.Block, true
-		st.Border = style.Sides[float32]{Top: 2, Right: 2, Bottom: 2, Left: 2}
+	bare := el(dom.Fieldset, func(st *computed.Computed) {
+		st.Display, st.FlowRoot = computed.Block, true
+		st.Border = computed.Sides[float32]{Top: 2, Right: 2, Bottom: 2, Left: 2}
 	}, el(dom.P, block, text("HH")))
 	tr = lay(el(dom.Div, width(100), bare), 200)
 	assert.Equal(t, float32(14), tr.Of[bare].Size.Y, "without a legend, a plain bordered block")
@@ -150,8 +151,8 @@ func TestSubAndSuperShiftTheirTextFromTheBaseline(t *testing.T) {
 	tr := lay(el(dom.Div, width(200), plain), 200)
 	base := baselines(tr.Of[plain])["HH"]
 
-	sub := el(dom.Sub, func(st *style.Computed) { st.VerticalAlign = style.AlignSub }, text("HHH"))
-	sup := el(dom.Sup, func(st *style.Computed) { st.VerticalAlign = style.AlignSuper }, text("HHHH"))
+	sub := el(dom.Sub, func(st *computed.Computed) { st.VerticalAlign = computed.AlignSub }, text("HHH"))
+	sup := el(dom.Sup, func(st *computed.Computed) { st.VerticalAlign = computed.AlignSuper }, text("HHHH"))
 	p := el(dom.P, block, text("HH"), sub, sup)
 	tr = lay(el(dom.Div, width(200), p), 200)
 	got := baselines(tr.Of[p])

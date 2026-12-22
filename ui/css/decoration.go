@@ -5,29 +5,30 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 //nolint:gochecknoglobals,goconst // lookup tables and grammar terms, built once
 var (
-	decorationLines = map[string]style.DecorationLine{
-		"underline": style.Underline, "overline": style.Overline, "line-through": style.LineThrough,
+	decorationLines = map[string]computed.DecorationLine{
+		"underline": computed.Underline, "overline": computed.Overline, "line-through": computed.LineThrough,
 	}
-	decorationStyles = map[string]style.DecorationStyle{
-		"solid": style.DecorationSolid, "double": style.DecorationDouble,
-		"dotted": style.DecorationDotted, "dashed": style.DecorationDashed,
+	decorationStyles = map[string]computed.DecorationStyle{
+		"solid": computed.DecorationSolid, "double": computed.DecorationDouble,
+		"dotted": computed.DecorationDotted, "dashed": computed.DecorationDashed,
 	}
 	decorationThickness = either(dimTerm(allowPercent|nonNegative), words("auto", "from-font"))
-	underlinePositions  = map[string]style.UnderlinePosition{
-		"from-font": style.UnderFromFont, "under": style.UnderUnder, "left": style.UnderLeft, "right": style.UnderRight,
+	underlinePositions  = map[string]computed.UnderlinePosition{
+		"from-font": computed.UnderFromFont, "under": computed.UnderUnder, "left": computed.UnderLeft,
+		"right": computed.UnderRight,
 	}
 )
 
 // decorationThicknessOf is a thickness, from-font as a Length of Kind
 // None.
-func decorationThicknessOf(x *ctx, v []Component) style.Length {
+func decorationThicknessOf(x *ctx, v []Component) computed.Length {
 	if isWord(v[0], "from-font") {
-		return style.Length{Kind: style.None}
+		return computed.Length{Kind: computed.None}
 	}
 	return x.length(v[0])
 }
@@ -41,15 +42,15 @@ func checkUnderlinePosition(v []Component) error {
 	if len(v) == 0 || len(v) > 2 {
 		return fmt.Errorf("expected auto, from-font or under, and left or right")
 	}
-	var seen style.UnderlinePosition
+	var seen computed.UnderlinePosition
 	for _, c := range v {
 		p, ok := underlinePositions[strings.ToLower(c.Text)]
 		if c.Kind != Ident || !ok {
 			return fmt.Errorf("expected auto, from-font, under, left or right, found %q", c.String())
 		}
-		pair, name := style.UnderFromFont|style.UnderUnder, "from-font and under"
+		pair, name := computed.UnderFromFont|computed.UnderUnder, "from-font and under"
 		if p&pair == 0 {
-			pair, name = style.UnderLeft|style.UnderRight, "left and right"
+			pair, name = computed.UnderLeft|computed.UnderRight, "left and right"
 		}
 		if seen&pair != 0 {
 			return fmt.Errorf("%q is a second of %s", c.String(), name)
@@ -59,8 +60,8 @@ func checkUnderlinePosition(v []Component) error {
 	return nil
 }
 
-func underlinePosition(_ *ctx, v []Component) style.UnderlinePosition {
-	var p style.UnderlinePosition
+func underlinePosition(_ *ctx, v []Component) computed.UnderlinePosition {
+	var p computed.UnderlinePosition
 	for _, c := range v {
 		p |= underlinePositions[strings.ToLower(c.Text)]
 	}
@@ -83,7 +84,7 @@ func checkDecorationLine(v []Component) error {
 	if len(v) == 0 {
 		return fmt.Errorf("expected none, underline, overline or line-through")
 	}
-	var seen style.DecorationLine
+	var seen computed.DecorationLine
 	for _, c := range v {
 		l, ok := decorationLines[strings.ToLower(c.Text)]
 		switch {
@@ -101,8 +102,8 @@ func checkDecorationLine(v []Component) error {
 	return nil
 }
 
-func decorationLine(_ *ctx, v []Component) style.DecorationLine {
-	var l style.DecorationLine
+func decorationLine(_ *ctx, v []Component) computed.DecorationLine {
+	var l computed.DecorationLine
 	for _, c := range v {
 		l |= decorationLines[strings.ToLower(c.Text)]
 	}
@@ -150,19 +151,19 @@ func expandTextDecoration(v []Component, out map[string][]Component) error {
 // leave behind, then its own. A box that is not inline starts lines of
 // its own, whose root inline box decorates them, so those it takes are
 // drawn in its font. The parent's slice is kept where nothing changes.
-func (x *ctx) decorations() []style.Decoration {
+func (x *ctx) decorations() []computed.Decoration {
 	c := x.c
-	var out []style.Decoration
+	var out []computed.Decoration
 	if !stopsDecorations(c) {
 		out = x.parent.Decorations
-		if c.Display != style.Inline && c.Display != style.Contents {
+		if c.Display != computed.Inline && c.Display != computed.Contents {
 			out = decoratedIn(out, c.Font)
 		}
 	}
 	if c.TextDecoration.Line == 0 {
 		return out
 	}
-	return append(slices.Clip(out), style.Decoration{TextDecoration: c.TextDecoration, Font: c.Font,
+	return append(slices.Clip(out), computed.Decoration{TextDecoration: c.TextDecoration, Font: c.Font,
 		Offset: c.UnderlineOffset, Position: c.UnderlinePosition, RightInVertical: c.Stands() && x.rightUnderlined()})
 }
 
@@ -181,19 +182,20 @@ func (x *ctx) rightUnderlined() bool {
 	return false
 }
 
-func stopsDecorations(c *style.Computed) bool {
+func stopsDecorations(c *computed.Computed) bool {
 	switch c.Display {
-	case style.InlineBlock, style.InlineFlex, style.InlineGrid:
+	case computed.InlineBlock, computed.InlineFlex, computed.InlineGrid:
 		return true
-	case style.Inline, style.Block, style.FlexDisplay, style.GridDisplay, style.DisplayNone, style.Contents:
+	case computed.Inline, computed.Block, computed.FlexDisplay, computed.GridDisplay, computed.DisplayNone,
+		computed.Contents:
 		// in the flow of its parent's text
 	}
-	return c.Float != style.FloatNone || c.Position == style.Absolute || c.Position == style.FixedPosition
+	return c.Float != computed.FloatNone || c.Position == computed.Absolute || c.Position == computed.FixedPosition
 }
 
 // decoratedIn is ds with f as each one's font, in a copy when one changes.
-func decoratedIn(ds []style.Decoration, f style.Font) []style.Decoration {
-	var out []style.Decoration
+func decoratedIn(ds []computed.Decoration, f computed.Font) []computed.Decoration {
+	var out []computed.Decoration
 	for i := range ds {
 		if ds[i].Font.Equal(f) {
 			continue

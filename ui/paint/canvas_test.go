@@ -7,7 +7,7 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,9 +20,9 @@ func TestATreePaintsOntoAWindowsCanvas(t *testing.T) {
 	w.AddPlugins(twod.Plugin{})
 	w.Frame(1.0 / 60)
 
-	card := el(20, 20, 100, 60, func(s *style.Computed) {
+	card := el(20, 20, 100, 60, func(s *computed.Computed) {
 		s.Background = red
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	})
 	card.Append(text(4, 4, "hi", card.Style))
 	c := twod.CanvasFor(w, win)

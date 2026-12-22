@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // element is b as the element tag of id and classes.
@@ -21,11 +21,12 @@ func element(b *box.Box, tag dom.Tag, id string, classes ...string) *box.Box {
 }
 
 func TestAnElementsPicturesAreNamedAfterIt(t *testing.T) {
-	glow := element(el(10, 10, 20, 20, filtered(style.Filter{Kind: style.Blur, Amount: 2})), dom.Span, "", "glow", "big")
-	hero := element(el(0, 0, 200, 100, func(s *style.Computed) {
-		s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 50}}
+	glow := element(el(10, 10, 20, 20, filtered(computed.Filter{Kind: computed.Blur, Amount: 2})), dom.Span, "", "glow",
+		"big")
+	hero := element(el(0, 0, 200, 100, func(s *computed.Computed) {
+		s.BackdropFilters = []computed.Filter{{Kind: computed.Blur, Amount: 50}}
 	}, glow), dom.Div, "hero", "ignored")
-	plain := element(el(0, 120, 50, 50, filtered(style.Filter{Kind: style.Invert, Amount: 1})), dom.Div, "")
+	plain := element(el(0, 120, 50, 50, filtered(computed.Filter{Kind: computed.Invert, Amount: 1})), dom.Div, "")
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue), hero, plain)))
 	assert.Equal(t, []string{"", "div#hero", "filter span.glow.big", "filter div"}, r.begun,
@@ -35,13 +36,13 @@ func TestAnElementsPicturesAreNamedAfterIt(t *testing.T) {
 }
 
 func TestAnElementsPicturesAreNamedAfterWhatMakesThem(t *testing.T) {
-	glow := element(el(10, 10, 20, 20, filtered(style.Filter{Kind: style.Blur, Amount: 2})), dom.Span, "", "glow")
-	hero := element(el(0, 0, 200, 100, func(s *style.Computed) {
-		s.BackdropFilters = []style.Filter{{Kind: style.Blur, Amount: 50}}
+	glow := element(el(10, 10, 20, 20, filtered(computed.Filter{Kind: computed.Blur, Amount: 2})), dom.Span, "", "glow")
+	hero := element(el(0, 0, 200, 100, func(s *computed.Computed) {
+		s.BackdropFilters = []computed.Filter{{Kind: computed.Blur, Amount: 50}}
 	}, glow), dom.Div, "hero")
-	faded := element(el(0, 120, 50, 50, func(s *style.Computed) {
+	faded := element(el(0, 120, 50, 50, func(s *computed.Computed) {
 		s.Opacity = 0.5
-		s.Filters = []style.Filter{{Kind: style.Invert, Amount: 1}}
+		s.Filters = []computed.Filter{{Kind: computed.Invert, Amount: 1}}
 	}, el(5, 5, 10, 10, bg(red))), dom.Div, "faded")
 	r := newPicturing()
 	Paint(r, tree(el(0, 0, 400, 300, bg(blue), hero, faded)))

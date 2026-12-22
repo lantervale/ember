@@ -5,7 +5,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -13,11 +13,11 @@ import (
 // high in the first, from 20 down it, and 20 at the top of the second,
 // with a 2-point blue border on every side and a red background.
 func cutBlock() *box.Box {
-	b := el(10, 10, 210, 50, func(s *style.Computed) {
+	b := el(10, 10, 210, 50, func(s *computed.Computed) {
 		s.Background = red
-		s.Border = style.All[float32](2)
-		s.BorderStyle = style.All(style.BorderSolid)
-		s.BorderColor = style.All(blue)
+		s.Border = computed.All[float32](2)
+		s.BorderStyle = computed.All(computed.BorderSolid)
+		s.BorderColor = computed.All(blue)
 	})
 	b.Fragments = []geom.Rect{{X: 0, Y: 20, W: 100, H: 30}, {X: 110, Y: 0, W: 100, H: 20}}
 	b.Broken = true
@@ -59,11 +59,11 @@ func TestHitTestingACutBlockUsesItsParts(t *testing.T) {
 
 // ruled is a multi-column container at (10, 10) with 5 of padding: count
 // columns 80 wide, 20 apart and 60 high, a 4-point green rule between them.
-func ruled(count int, edit func(*style.Computed)) *box.Box {
-	b := el(10, 10, 290, 100, func(s *style.Computed) {
-		s.Padding = style.All(style.Px(5))
+func ruled(count int, edit func(*computed.Computed)) *box.Box {
+	b := el(10, 10, 290, 100, func(s *computed.Computed) {
+		s.Padding = computed.All(computed.Px(5))
 		s.ColumnCount = 3
-		s.ColumnRuleWidth, s.ColumnRuleStyle, s.ColumnRuleColor = 4, style.BorderSolid, green
+		s.ColumnRuleWidth, s.ColumnRuleStyle, s.ColumnRuleColor = 4, computed.BorderSolid, green
 		if edit != nil {
 			edit(s)
 		}
@@ -84,9 +84,9 @@ func TestARuleIsDrawnOnlyBetweenColumnsWithContent(t *testing.T) {
 }
 
 func TestARuleOfStyleNoneOrNoWidthDrawsNothing(t *testing.T) {
-	none := ruled(3, func(s *style.Computed) { s.ColumnRuleStyle = style.BorderNone })
+	none := ruled(3, func(s *computed.Computed) { s.ColumnRuleStyle = computed.BorderNone })
 	assert.Empty(t, coloured(paintOne(none), green))
-	thin := ruled(3, func(s *style.Computed) { s.ColumnRuleWidth = 0 })
+	thin := ruled(3, func(s *computed.Computed) { s.ColumnRuleWidth = 0 })
 	assert.Empty(t, coloured(paintOne(thin), green))
 }
 

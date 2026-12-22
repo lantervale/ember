@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestIndividualTransformsCompute(t *testing.T) {
@@ -15,14 +15,15 @@ func TestIndividualTransformsCompute(t *testing.T) {
 		t.Fatal(warnings(warns))
 	}
 	s := styleOf(d)
-	if want := (style.Translation{X: style.Percent(50), Y: style.Px(20), Set: true}); s.Translate.X.Percent != 50 ||
+	if want := (computed.Translation{X: computed.Percent(50), Y: computed.Px(20),
+		Set: true}); s.Translate.X.Percent != 50 ||
 		s.Translate.Y != want.Y || !s.Translate.Set {
 		t.Errorf("translate: %+v, want %+v", s.Translate, want)
 	}
-	if s.Rotate != (style.Rotation{Deg: 90, Axis: [3]float32{0, 0, -3}, Set: true}) {
+	if s.Rotate != (computed.Rotation{Deg: 90, Axis: [3]float32{0, 0, -3}, Set: true}) {
 		t.Errorf("rotate: %+v", s.Rotate)
 	}
-	if s.Scale != (style.Scaling{X: 1.5, Y: 1.5, Z: 1, Set: true}) {
+	if s.Scale != (computed.Scaling{X: 1.5, Y: 1.5, Z: 1, Set: true}) {
 		t.Errorf("scale: %+v", s.Scale)
 	}
 	if !s.Transformed() || len(s.Transform) > 0 {
@@ -50,7 +51,7 @@ func TestWhatIsNoIndividualTransformIsRefused(t *testing.T) {
 			t.Errorf("%s: warnings %q, want one saying %q", decl, got, refused)
 		}
 		s := styleOf(d)
-		if s.Translate.X != style.Px(4) || s.Rotate.Deg != 4 || s.Scale.X != 4 {
+		if s.Translate.X != computed.Px(4) || s.Rotate.Deg != 4 || s.Scale.X != 4 {
 			t.Errorf("%s: %+v %+v %+v, want the values before it", decl, s.Translate, s.Rotate, s.Scale)
 		}
 	}

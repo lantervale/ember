@@ -11,7 +11,7 @@ import (
 
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func loaded(t *testing.T, s *Set, d Descriptors, ttf []byte) *Face {
@@ -39,7 +39,7 @@ func TestAFaceIsChosenByWidthBeforeWeight(t *testing.T) {
 		{100, normal}, {0, normal}, {75, narrow}, {50, narrow}, {87.5, narrow}, {112.5, wide}, {200, wide},
 		{130, wide},
 	} {
-		got := s.Face(style.Font{Family: []string{"W"}, Size: 16, Weight: 400, Stretch: c.stretch})
+		got := s.Face(computed.Font{Family: []string{"W"}, Size: 16, Weight: 400, Stretch: c.stretch})
 		assert.Same(t, c.want, got, "font-stretch %v%%", c.stretch)
 	}
 }
@@ -47,22 +47,23 @@ func TestAFaceIsChosenByWidthBeforeWeight(t *testing.T) {
 func TestAFaceIsMadeBoldOrItalicWhereTheFamilyHasNone(t *testing.T) {
 	c := &Face{Weight: 400, WeightMax: 400}
 	for _, k := range []struct {
-		font         style.Font
+		font         computed.Font
 		bold, italic bool
 	}{
-		{style.Font{Weight: 700}, true, false},
-		{style.Font{Weight: 600}, true, false},
-		{style.Font{Weight: 500}, false, false},
-		{style.Font{Weight: 400, Italic: true}, false, true},
-		{style.Font{Weight: 700, Italic: true, Synthesis: style.NoSyntheticBold}, false, true},
-		{style.Font{Weight: 700, Italic: true, Synthesis: style.NoSyntheticBold | style.NoSyntheticItalic}, false, false},
+		{computed.Font{Weight: 700}, true, false},
+		{computed.Font{Weight: 600}, true, false},
+		{computed.Font{Weight: 500}, false, false},
+		{computed.Font{Weight: 400, Italic: true}, false, true},
+		{computed.Font{Weight: 700, Italic: true, Synthesis: computed.NoSyntheticBold}, false, true},
+		{computed.Font{Weight: 700, Italic: true, Synthesis: computed.NoSyntheticBold | computed.NoSyntheticItalic}, false,
+			false},
 	} {
 		bold, italic := c.Synthetic(k.font)
 		assert.Equal(t, k.bold, bold, "%+v", k.font)
 		assert.Equal(t, k.italic, italic, "%+v", k.font)
 	}
 	heavy := &Face{Weight: 100, WeightMax: 900, Italic: true}
-	bold, italic := heavy.Synthetic(style.Font{Weight: 700, Italic: true})
+	bold, italic := heavy.Synthetic(computed.Font{Weight: 700, Italic: true})
 	assert.False(t, bold || italic, "a variable face covering the weight, italic already")
 }
 
@@ -78,15 +79,15 @@ func TestAFacesMetricsAreItsOverridesScaledBySizeAdjust(t *testing.T) {
 	assert.InDelta(t, 0, m.Descent, 0.01)
 	assert.InDelta(t, 10, m.LineGap, 0.01)
 	assert.InDelta(t, 2*s.metricsOf(own, 20).XHeight, m.XHeight, 0.01)
-	ownFont := style.Font{Family: []string{"Own"}, Size: 20, Weight: 400}
-	overFont := style.Font{Family: []string{"Over"}, Size: 20, Weight: 400}
+	ownFont := computed.Font{Family: []string{"Own"}, Size: 20, Weight: 400}
+	overFont := computed.Font{Family: []string{"Over"}, Size: 20, Weight: 400}
 	assert.InDelta(t, 2*s.Advance(ownFont, "Handgloves"), s.Advance(overFont, "Handgloves"), 0.01)
 }
 
 func TestAFaceLeftOutOfTheSheetsDrawsNothing(t *testing.T) {
 	s := Builtin()
 	heavy := loaded(t, s, Descriptors{Family: "Heavy", Weight: 400, WeightMax: 400}, gobold.TTF)
-	font := style.Font{Family: []string{"Heavy", "Go"}, Size: 16, Weight: 400}
+	font := computed.Font{Family: []string{"Heavy", "Go"}, Size: 16, Weight: 400}
 	assert.Same(t, heavy, s.Face(font))
 	assert.True(t, s.SetWeb(nil))
 	assert.False(t, s.SetWeb(nil))
@@ -110,31 +111,31 @@ func TestAVariableFaceIsDrawnAtTheInstanceItsFontAsksWithinItsDescriptors(t *tes
 	require.NotNil(t, vf)
 	for _, k := range []struct {
 		face *Face
-		font style.Font
+		font computed.Font
 		want varfont.Coords
 	}{
-		{auto, style.Font{Weight: 400}, nil},
-		{auto, style.Font{Weight: 900, Stretch: 150}, vf.Normalize([]float32{900, 150})},
-		{auto, style.Font{Weight: 1000, Stretch: 30}, vf.Normalize([]float32{900, 50})},
-		{ranged, style.Font{Weight: 900, Stretch: 150}, vf.Normalize([]float32{700, 125})},
-		{ranged, style.Font{Weight: 100, Stretch: 50}, vf.Normalize([]float32{300, 75})},
-		{fixed, style.Font{Weight: 900, Stretch: 150}, nil},
-		{fixed, style.Font{Weight: 900, Variations: []style.FontVariation{{Tag: "wght", Value: 650},
+		{auto, computed.Font{Weight: 400}, nil},
+		{auto, computed.Font{Weight: 900, Stretch: 150}, vf.Normalize([]float32{900, 150})},
+		{auto, computed.Font{Weight: 1000, Stretch: 30}, vf.Normalize([]float32{900, 50})},
+		{ranged, computed.Font{Weight: 900, Stretch: 150}, vf.Normalize([]float32{700, 125})},
+		{ranged, computed.Font{Weight: 100, Stretch: 50}, vf.Normalize([]float32{300, 75})},
+		{fixed, computed.Font{Weight: 900, Stretch: 150}, nil},
+		{fixed, computed.Font{Weight: 900, Variations: []computed.FontVariation{{Tag: "wght", Value: 650},
 			{Tag: "wdth", Value: 60}, {Tag: "XXXX", Value: 1}}}, vf.Normalize([]float32{650, 60})},
-		{auto, style.Font{Weight: 200, Variations: []style.FontVariation{{Tag: "wght", Value: 800},
+		{auto, computed.Font{Weight: 200, Variations: []computed.FontVariation{{Tag: "wght", Value: 800},
 			{Tag: "wght", Value: 500}}}, vf.Normalize([]float32{500})},
 	} {
 		assert.Equal(t, k.want, k.face.Instance(k.font), "%s %+v", k.face.Family, k.font)
 	}
-	bold, _ := auto.Synthetic(style.Font{Weight: 700})
+	bold, _ := auto.Synthetic(computed.Font{Weight: 700})
 	assert.False(t, bold, "an auto weight covers the font's own")
-	bold, _ = fixed.Synthetic(style.Font{Weight: 700})
+	bold, _ = fixed.Synthetic(computed.Font{Weight: 700})
 	assert.True(t, bold, "a weight of 400 is made bold")
 	assert.Empty(t, auto.Descriptors(), "auto, as written")
 	assert.Equal(t, "font-weight: 400;", fixed.Descriptors())
 
-	at := style.Font{Family: []string{"Auto"}, Size: 20, Weight: 900}
-	plain := style.Font{Family: []string{"Auto"}, Size: 20, Weight: 400}
+	at := computed.Font{Family: []string{"Auto"}, Size: 20, Weight: 900}
+	plain := computed.Font{Family: []string{"Auto"}, Size: 20, Weight: 400}
 	assert.InDelta(t, s.Advance(plain, "AVOH")+4*2*varfonttest.Bolder*20.0/2048, s.Advance(at, "AVOH"), 1e-3)
 }
 
@@ -142,6 +143,6 @@ func TestAStaticFaceHasNoInstance(t *testing.T) {
 	s := Builtin()
 	c := loaded(t, s, Descriptors{Family: "Plain", Weight: 400, WeightMax: 400, AutoWeight: true}, goregular.TTF)
 	assert.Nil(t, c.Variable())
-	assert.Nil(t, c.Instance(style.Font{Weight: 900}))
+	assert.Nil(t, c.Instance(computed.Font{Weight: 900}))
 	assert.Equal(t, "font-weight: 400;", c.Descriptors(), "a static face's auto weight is normal")
 }

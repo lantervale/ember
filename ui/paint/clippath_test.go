@@ -10,20 +10,20 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func clipped(c style.ClipPath) func(s *style.Computed) {
-	return func(s *style.Computed) {
+func clipped(c computed.ClipPath) func(s *computed.Computed) {
+	return func(s *computed.Computed) {
 		s.OwnRare().ClipPath = c
 		s.Background = color.White
 	}
 }
 
-func circleOf(r float32) style.ClipPath {
-	return style.ClipPath{Shape: style.ShapeCircle,
-		Radius: [2]style.ShapeRadius{{Side: style.RadiusLength, Length: style.Px(r)}},
-		At:     [2]style.Length{style.Percent(50), style.Percent(50)}}
+func circleOf(r float32) computed.ClipPath {
+	return computed.ClipPath{Shape: computed.ShapeCircle,
+		Radius: [2]computed.ShapeRadius{{Side: computed.RadiusLength, Length: computed.Px(r)}},
+		At:     [2]computed.Length{computed.Percent(50), computed.Percent(50)}}
 }
 
 // disc is a 100×100 box at 50, 50 cut to a circle of radius 40 at its
@@ -96,15 +96,15 @@ func TestAClipPathsInkIsItsShapes(t *testing.T) {
 }
 
 func TestAPolygonsFillRuleCutsItsHole(t *testing.T) {
-	pts := func(xy ...float32) [][2]style.Length {
-		var out [][2]style.Length
+	pts := func(xy ...float32) [][2]computed.Length {
+		var out [][2]computed.Length
 		for i := 0; i < len(xy); i += 2 {
-			out = append(out, [2]style.Length{style.Px(xy[i]), style.Px(xy[i+1])})
+			out = append(out, [2]computed.Length{computed.Px(xy[i]), computed.Px(xy[i+1])})
 		}
 		return out
 	}
 	// A pentagram: its middle is wound twice.
-	star := style.ClipPath{Shape: style.ShapePolygon, Points: pts(50, 0, 79, 90, 2, 35, 98, 35, 21, 90)}
+	star := computed.ClipPath{Shape: computed.ShapePolygon, Points: pts(50, 0, 79, 90, 2, 35, 98, 35, 21, 90)}
 	for _, evenOdd := range []bool{false, true} {
 		star.EvenOdd = evenOdd
 		d := el(0, 0, 100, 100, clipped(star))
@@ -119,17 +119,17 @@ func TestAPolygonsFillRuleCutsItsHole(t *testing.T) {
 }
 
 func TestAClipPathIsPlacedInItsReferenceBox(t *testing.T) {
-	inset := style.ClipPath{Shape: style.ShapeInset}
-	for which, want := range map[style.ShapeBox]geom.Rect{
-		style.ShapeBoxUnset:      {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapeBorderBox:     {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapePaddingBox:    {X: 14, Y: 14, W: 92, H: 72},
-		style.ShapeContentBox:    {X: 20, Y: 20, W: 80, H: 60},
-		style.ShapeMarginBox:     {X: 5, Y: 5, W: 110, H: 90},
-		style.ShapeFillBox:       {X: 20, Y: 20, W: 80, H: 60},
-		style.ShapeStrokeBox:     {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapeViewBox:       {X: 10, Y: 10, W: 100, H: 80},
-		style.ShapeHalfBorderBox: {X: 12, Y: 12, W: 96, H: 76},
+	inset := computed.ClipPath{Shape: computed.ShapeInset}
+	for which, want := range map[computed.ShapeBox]geom.Rect{
+		computed.ShapeBoxUnset:      {X: 10, Y: 10, W: 100, H: 80},
+		computed.ShapeBorderBox:     {X: 10, Y: 10, W: 100, H: 80},
+		computed.ShapePaddingBox:    {X: 14, Y: 14, W: 92, H: 72},
+		computed.ShapeContentBox:    {X: 20, Y: 20, W: 80, H: 60},
+		computed.ShapeMarginBox:     {X: 5, Y: 5, W: 110, H: 90},
+		computed.ShapeFillBox:       {X: 20, Y: 20, W: 80, H: 60},
+		computed.ShapeStrokeBox:     {X: 10, Y: 10, W: 100, H: 80},
+		computed.ShapeViewBox:       {X: 10, Y: 10, W: 100, H: 80},
+		computed.ShapeHalfBorderBox: {X: 12, Y: 12, W: 96, H: 76},
 	} {
 		inset.Box = which
 		b := el(10, 10, 100, 80, clipped(inset))
@@ -144,22 +144,23 @@ func TestAClipPathIsPlacedInItsReferenceBox(t *testing.T) {
 }
 
 func TestAClipPathStartsAStackingContext(t *testing.T) {
-	s := style.Initial()
+	s := computed.Initial()
 	assert.False(t, startsContext(s))
-	s.OwnRare().ClipPath = style.ClipPath{Box: style.ShapeBorderBox}
+	s.OwnRare().ClipPath = computed.ClipPath{Box: computed.ShapeBorderBox}
 	assert.True(t, startsContext(s), "a box alone")
 	s.OwnRare().ClipPath = circleOf(4)
 	assert.True(t, startsContext(s))
 }
 
 func TestInsetsShortenTogetherWhereTheyMeet(t *testing.T) {
-	c := style.ClipPath{Shape: style.ShapeInset,
-		Inset: style.Sides[style.Length]{Top: style.Px(10), Right: style.Px(90), Bottom: style.Px(10), Left: style.Px(30)}}
+	c := computed.ClipPath{Shape: computed.ShapeInset,
+		Inset: computed.Sides[computed.Length]{Top: computed.Px(10), Right: computed.Px(90), Bottom: computed.Px(10),
+			Left: computed.Px(30)}}
 	b := el(0, 0, 100, 50, clipped(c))
 	s, ok := clipShapeOf(b, geom.Vec2{}, b.Style)
 	require.True(t, ok)
 	assert.Equal(t, geom.Rect{}, s.bounds, "30 and 90 over a width of 100 meet, and leave nothing")
-	c.Inset.Right = style.Px(20)
+	c.Inset.Right = computed.Px(20)
 	b = el(0, 0, 100, 50, clipped(c))
 	s, _ = clipShapeOf(b, geom.Vec2{}, b.Style)
 	assert.Equal(t, geom.Rect{X: 30, Y: 10, W: 50, H: 30}, s.bounds)

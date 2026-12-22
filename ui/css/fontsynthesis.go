@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -34,11 +34,11 @@ var synthesisLonghands = []struct{ name, word string }{
 // style.FontSynthesis they set; auto sets none.
 //
 //nolint:gochecknoglobals // a lookup table
-var synthesisWords = map[string]map[string]style.FontSynthesis{
-	propSynthWeight:    {kwAuto: 0, kwNone: style.NoSyntheticBold},
-	propSynthStyle:     {kwAuto: 0, kwNone: style.NoSyntheticItalic, kwObliqueOnly: style.ObliqueOnly},
-	propSynthSmallCaps: {kwAuto: 0, kwNone: style.NoSyntheticSmallCaps},
-	propSynthPosition:  {kwAuto: 0, kwNone: style.NoSyntheticPosition},
+var synthesisWords = map[string]map[string]computed.FontSynthesis{
+	propSynthWeight:    {kwAuto: 0, kwNone: computed.NoSyntheticBold},
+	propSynthStyle:     {kwAuto: 0, kwNone: computed.NoSyntheticItalic, kwObliqueOnly: computed.ObliqueOnly},
+	propSynthSmallCaps: {kwAuto: 0, kwNone: computed.NoSyntheticSmallCaps},
+	propSynthPosition:  {kwAuto: 0, kwNone: computed.NoSyntheticPosition},
 }
 
 var (
@@ -51,8 +51,8 @@ var (
 
 // synthesisBits are the bits of style.FontSynthesis the longhand name
 // sets.
-func synthesisBits(name string) style.FontSynthesis {
-	var bits style.FontSynthesis
+func synthesisBits(name string) computed.FontSynthesis {
+	var bits computed.FontSynthesis
 	for _, b := range synthesisWords[name] {
 		bits |= b
 	}
@@ -68,7 +68,7 @@ func synthesisProp(name string) prop {
 			s := &x.c.Font.Synthesis
 			*s = *s&^bits | synthesisWords[name][strings.ToLower(v[0].Text)]
 		},
-		inherit: func(dst, src *style.Computed) {
+		inherit: func(dst, src *computed.Computed) {
 			d := &dst.Font.Synthesis
 			*d = *d&^bits | src.Font.Synthesis&bits
 		},
@@ -77,9 +77,9 @@ func synthesisProp(name string) prop {
 }
 
 // synthesisText writes the longhand name from the style: its one word.
-func synthesisText(name string) func(s *style.Computed) string {
+func synthesisText(name string) func(s *computed.Computed) string {
 	bits := synthesisBits(name)
-	return func(s *style.Computed) string {
+	return func(s *computed.Computed) string {
 		value := s.Font.Synthesis & bits
 		for word, b := range synthesisWords[name] {
 			if b == value {

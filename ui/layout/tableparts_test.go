@@ -8,26 +8,26 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func part(p style.TablePart, edit ...func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display, st.TablePart = style.Block, p
+func part(p computed.TablePart, edit ...func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display, st.TablePart = computed.Block, p
 		for _, e := range edit {
 			e(st)
 		}
 	}
 }
 
-func asTable(st *style.Computed) { st.Display, st.Table = style.Block, true }
+func asTable(st *computed.Computed) { st.Display, st.Table = computed.Block, true }
 
 func TestAnyElementsAreATableByTheirDisplay(t *testing.T) {
-	a, b := el(dom.Div, part(style.TableCell), text("HH")), el(dom.Span, part(style.TableCell), text("HHHH"))
-	c, d := el(dom.Div, part(style.TableCell), text("H")), el(dom.Div, part(style.TableCell), text("HH"))
-	r0, r1 := el(dom.Div, part(style.TableRow), a, b), el(dom.P, part(style.TableRow), c, d)
-	tb := el(dom.Section, asTable, el(dom.Div, part(style.TableRowGroup), r0, r1))
+	a, b := el(dom.Div, part(computed.TableCell), text("HH")), el(dom.Span, part(computed.TableCell), text("HHHH"))
+	c, d := el(dom.Div, part(computed.TableCell), text("H")), el(dom.Div, part(computed.TableCell), text("HH"))
+	r0, r1 := el(dom.Div, part(computed.TableRow), a, b), el(dom.P, part(computed.TableRow), c, d)
+	tb := el(dom.Section, asTable, el(dom.Div, part(computed.TableRowGroup), r0, r1))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, geom.Vec2{X: 20 + 40, Y: 20}, tr.Of[tb].Size, "no spacing but a table's own")
 	assert.Equal(t, geom.Vec2{X: 20, Y: 10}, at(tr.Of[d]).Sub(at(tr.Of[tb])))
@@ -36,7 +36,7 @@ func TestAnyElementsAreATableByTheirDisplay(t *testing.T) {
 }
 
 func TestCellsWithoutARowOrATableStandSideBySideInAnonymousOnes(t *testing.T) {
-	a, b := el(dom.Div, part(style.TableCell), text("HH")), el(dom.Div, part(style.TableCell), text("HHH"))
+	a, b := el(dom.Div, part(computed.TableCell), text("HH")), el(dom.Div, part(computed.TableCell), text("HHH"))
 	after := el(dom.Div, block, text("H"))
 	root := el(dom.Div, block, a, text(" \n "), b, after)
 	tr := lay(root, 400)
@@ -50,18 +50,18 @@ func TestCellsWithoutARowOrATableStandSideBySideInAnonymousOnes(t *testing.T) {
 }
 
 func TestARowWithoutATableIsWrappedInOne(t *testing.T) {
-	a, b := el(dom.Div, part(style.TableCell), text("HH")), el(dom.Div, part(style.TableCell), text("H"))
-	r0 := el(dom.Div, part(style.TableRow), a)
-	r1 := el(dom.Div, part(style.TableRow), b)
+	a, b := el(dom.Div, part(computed.TableCell), text("HH")), el(dom.Div, part(computed.TableCell), text("H"))
+	r0 := el(dom.Div, part(computed.TableRow), a)
+	r1 := el(dom.Div, part(computed.TableRow), b)
 	tr := lay(el(dom.Div, block, r0, r1), 400)
 	assert.Equal(t, geom.Vec2{X: 0, Y: 10}, at(tr.Of[b]), "two rows of one table")
 	assert.Equal(t, float32(20), tr.Of[b].Size.X, "in one column")
 }
 
 func TestWhatIsNoCellInARowIsWrappedInAnAnonymousCell(t *testing.T) {
-	a := el(dom.Div, part(style.TableCell), text("HH"))
+	a := el(dom.Div, part(computed.TableCell), text("HH"))
 	loose, more := el(dom.Div, block, text("HHH")), el(dom.Span, nil, text("H"))
-	r := el(dom.Div, part(style.TableRow), text("  "), a, loose, more, text(" "))
+	r := el(dom.Div, part(computed.TableRow), text("  "), a, loose, more, text(" "))
 	tb := el(dom.Div, asTable, r)
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, geom.Vec2{X: 50, Y: 20}, tr.Of[tb].Size, "two columns, the second its block and its line")
@@ -81,8 +81,8 @@ func TestATableOfTextAloneShrinksRoundItsOneAnonymousCell(t *testing.T) {
 
 func TestACellShownAsABlockIsWrappedWithItsNeighbours(t *testing.T) {
 	a := cell("HH")
-	b := el(dom.Td, part(style.NoTablePart), text("H"))
-	c := el(dom.Td, part(style.NoTablePart), text("HHH"))
+	b := el(dom.Td, part(computed.NoTablePart), text("H"))
+	c := el(dom.Td, part(computed.NoTablePart), text("HHH"))
 	tb := table(row(a, b, c))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, geom.Vec2{X: 2 + 22 + 2, Y: 2}, at(tr.Of[b]).Sub(at(tr.Of[tb])), "in the second column")
@@ -92,35 +92,35 @@ func TestACellShownAsABlockIsWrappedWithItsNeighbours(t *testing.T) {
 }
 
 func TestARowGroupInACellIsATableOfItsOwn(t *testing.T) {
-	inner := el(dom.Div, part(style.TableCell), text("HH"))
-	group := el(dom.Div, part(style.TableRowGroup), el(dom.Div, part(style.TableRow), inner))
-	outer := el(dom.Div, part(style.TableCell), group)
-	tb := el(dom.Div, asTable, el(dom.Div, part(style.TableRow), outer))
+	inner := el(dom.Div, part(computed.TableCell), text("HH"))
+	group := el(dom.Div, part(computed.TableRowGroup), el(dom.Div, part(computed.TableRow), inner))
+	outer := el(dom.Div, part(computed.TableCell), group)
+	tb := el(dom.Div, asTable, el(dom.Div, part(computed.TableRow), outer))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, geom.Vec2{X: 20, Y: 10}, tr.Of[tb].Size)
 	assert.Equal(t, geom.Vec2{X: 20, Y: 10}, tr.Of[inner].Size)
 }
 
 func TestAnInlineTableStandsInItsLine(t *testing.T) {
-	c := el(dom.Span, part(style.TableCell), text("HH"))
-	tb := el(dom.Span, func(st *style.Computed) { st.Display, st.Table = style.InlineBlock, true }, c)
+	c := el(dom.Span, part(computed.TableCell), text("HH"))
+	tb := el(dom.Span, func(st *computed.Computed) { st.Display, st.Table = computed.InlineBlock, true }, c)
 	tr := lay(el(dom.Div, block, text("H"), tb, text("H")), 400)
 	assert.Equal(t, geom.Vec2{X: 10, Y: 0}, at(tr.Of[tb]))
 	assert.Equal(t, geom.Vec2{X: 20, Y: 10}, tr.Of[tb].Size)
 }
 
 func TestAnInlineTableOfEmptyBaselineCellsStandsOnTheirBottom(t *testing.T) {
-	empty := el(dom.Td, func(st *style.Computed) { st.VerticalAlign = style.AlignBaselineText })
-	tb := el(dom.Span, func(st *style.Computed) {
-		st.Display, st.Table = style.InlineBlock, true
-		st.Size.Height = style.Px(100)
+	empty := el(dom.Td, func(st *computed.Computed) { st.VerticalAlign = computed.AlignBaselineText })
+	tb := el(dom.Span, func(st *computed.Computed) {
+		st.Display, st.Table = computed.InlineBlock, true
+		st.Size.Height = computed.Px(100)
 	}, row(empty))
 	tr := lay(el(dom.Div, block, text("H"), tb), 400)
 	assert.Equal(t, float32(0), at(tr.Of[tb]).Y, "its baseline the cell's bottom, 100 down")
 }
 
 func TestCellsInAnInlineStandInAnAnonymousInlineTable(t *testing.T) {
-	b, c := el(dom.Span, part(style.TableCell), text("H")), el(dom.Span, part(style.TableCell), text("HH"))
+	b, c := el(dom.Span, part(computed.TableCell), text("H")), el(dom.Span, part(computed.TableCell), text("HH"))
 	d := el(dom.Span, nil, text("H"))
 	span := el(dom.Span, nil, text("H "), b, text(" "), c, text(" "), d)
 	tr := lay(el(dom.Div, block, span), 400)
@@ -133,18 +133,18 @@ func TestCellsInAnInlineStandInAnAnonymousInlineTable(t *testing.T) {
 }
 
 func TestWhiteSpaceAloneInARowIsNoCellWhateverItsWhiteSpace(t *testing.T) {
-	pre := func(st *style.Computed) { st.WhiteSpace = style.Pre }
-	a, b := el(dom.Div, part(style.TableCell), text("HH")), el(dom.Div, part(style.TableCell), text("H"))
-	r := el(dom.Div, part(style.TableRow, pre), text("\n  "), a, text("\t "), b, text(" "))
-	tb := el(dom.Div, func(st *style.Computed) { asTable(st); pre(st) }, r)
+	pre := func(st *computed.Computed) { st.WhiteSpace = computed.Pre }
+	a, b := el(dom.Div, part(computed.TableCell), text("HH")), el(dom.Div, part(computed.TableCell), text("H"))
+	r := el(dom.Div, part(computed.TableRow, pre), text("\n  "), a, text("\t "), b, text(" "))
+	tb := el(dom.Div, func(st *computed.Computed) { asTable(st); pre(st) }, r)
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, geom.Vec2{X: 30, Y: 10}, tr.Of[tb].Size, "two cells, no others")
 	assert.Equal(t, geom.Vec2{X: 20, Y: 0}, at(tr.Of[b]))
 }
 
-func baselineCell(s string, edit ...func(*style.Computed)) *dom.Node {
-	return el(dom.Td, func(st *style.Computed) {
-		st.VerticalAlign = style.AlignBaselineText
+func baselineCell(s string, edit ...func(*computed.Computed)) *dom.Node {
+	return el(dom.Td, func(st *computed.Computed) {
+		st.VerticalAlign = computed.AlignBaselineText
 		for _, e := range edit {
 			e(st)
 		}
@@ -152,10 +152,10 @@ func baselineCell(s string, edit ...func(*style.Computed)) *dom.Node {
 }
 
 func TestBaselineCellsOfARowPutTheirFirstLinesOnOneBaseline(t *testing.T) {
-	padded := baselineCell("H", func(st *style.Computed) { st.Padding.Top = style.Px(7) })
+	padded := baselineCell("H", func(st *computed.Computed) { st.Padding.Top = computed.Px(7) })
 	plain := baselineCell("H H")
-	big := baselineCell("H", func(st *style.Computed) { st.Font.Size = 20 })
-	top := baselineCell("H", func(st *style.Computed) { st.VerticalAlign = style.AlignTop })
+	big := baselineCell("H", func(st *computed.Computed) { st.Font.Size = 20 })
+	top := baselineCell("H", func(st *computed.Computed) { st.VerticalAlign = computed.AlignTop })
 	tb := el(dom.Table, nil, row(padded, plain, big, top))
 	tr := lay(el(dom.Div, width(200), tb), 400)
 	line := func(c *dom.Node) float32 { return at(tr.Of[c.Children()[0]]).Y }
@@ -168,9 +168,9 @@ func TestBaselineCellsOfARowPutTheirFirstLinesOnOneBaseline(t *testing.T) {
 }
 
 func TestABaselineCellHoldingBlocksIsShiftedWhole(t *testing.T) {
-	blocks := el(dom.Td, func(st *style.Computed) { st.VerticalAlign = style.AlignBaselineText },
+	blocks := el(dom.Td, func(st *computed.Computed) { st.VerticalAlign = computed.AlignBaselineText },
 		el(dom.Div, block, text("H")), el(dom.Div, block, text("H")))
-	big := baselineCell("H", func(st *style.Computed) { st.Font.Size = 20 })
+	big := baselineCell("H", func(st *computed.Computed) { st.Font.Size = 20 })
 	tb := el(dom.Table, nil, row(blocks, big))
 	tr := lay(el(dom.Div, width(200), tb), 400)
 	first, second := blocks.Children()[0], blocks.Children()[1]
@@ -180,10 +180,11 @@ func TestABaselineCellHoldingBlocksIsShiftedWhole(t *testing.T) {
 }
 
 func TestAnInlineTablesBaselineIsItsFirstRows(t *testing.T) {
-	c := el(dom.Span, part(style.TableCell, func(st *style.Computed) { st.Padding = style.All(style.Px(5)) }), text("H"))
-	tb := el(dom.Span, func(st *style.Computed) { st.Display, st.Table = style.InlineBlock, true },
-		el(dom.Span, part(style.TableRow), c), el(dom.Span, part(style.TableRow),
-			el(dom.Span, part(style.TableCell), text("H"))))
+	c := el(dom.Span, part(computed.TableCell, func(st *computed.Computed) { st.Padding = computed.All(computed.Px(5)) }),
+		text("H"))
+	tb := el(dom.Span, func(st *computed.Computed) { st.Display, st.Table = computed.InlineBlock, true },
+		el(dom.Span, part(computed.TableRow), c), el(dom.Span, part(computed.TableRow),
+			el(dom.Span, part(computed.TableCell), text("H"))))
 	before := el(dom.Span, nil, text("H"))
 	tr := lay(el(dom.Div, block, before, tb), 400)
 	assert.Equal(t, float32(5), at(tr.Of[before]).Y, "the text on the first row's baseline")
@@ -191,7 +192,7 @@ func TestAnInlineTablesBaselineIsItsFirstRows(t *testing.T) {
 }
 
 func TestColumnsStandOverTheirTracksAndSizeThem(t *testing.T) {
-	first := el(dom.Col, func(st *style.Computed) { st.Size.Width = style.Px(50) })
+	first := el(dom.Col, func(st *computed.Computed) { st.Size.Width = computed.Px(50) })
 	pair := el(dom.Col, nil)
 	pair.SetAttr("span", "2")
 	group := el(dom.Colgroup, nil, pair)
@@ -207,18 +208,21 @@ func TestColumnsStandOverTheirTracksAndSizeThem(t *testing.T) {
 }
 
 func TestColumnsWithoutCellsAreColumnsOfTheTable(t *testing.T) {
-	wide := el(dom.Col, func(st *style.Computed) { st.Size.Width = style.Px(40) })
+	wide := el(dom.Col, func(st *computed.Computed) { st.Size.Width = computed.Px(40) })
 	tb := table(el(dom.Col, nil), wide, row(cell("H")))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, float32(2+12+2+40+2), tr.Of[tb].Size.X)
 }
 
 func TestAHeightGivenToATableCollapsingARowCountsFromBeforeTheCollapse(t *testing.T) {
-	gone := func(st *style.Computed) { st.Collapse = true }
-	for name, container := range map[string]func(*style.Computed){
-		"a flex column": func(st *style.Computed) { st.Display, st.Direction = style.FlexDisplay, style.Column },
-		"a flex row":    func(st *style.Computed) { st.Display, st.AlignItems = style.FlexDisplay, style.AlignFlexStart },
-		"a grid":        func(st *style.Computed) { st.Display = style.GridDisplay },
+	gone := func(st *computed.Computed) { st.Collapse = true }
+	for name, container := range map[string]func(*computed.Computed){
+		"a flex column": func(st *computed.Computed) { st.Display, st.Direction = computed.FlexDisplay, computed.Column },
+		"a flex row": func(st *computed.Computed) {
+			st.Display, st.AlignItems = computed.FlexDisplay,
+				computed.AlignFlexStart
+		},
+		"a grid": func(st *computed.Computed) { st.Display = computed.GridDisplay },
 	} {
 		t.Run(name, func(t *testing.T) {
 			tb := table(row(cell("H")), el(dom.Tr, gone, cell("H")), row(cell("H")))
@@ -229,25 +233,25 @@ func TestAHeightGivenToATableCollapsingARowCountsFromBeforeTheCollapse(t *testin
 }
 
 func TestAStretchedTableNarrowsByItsCollapsedColumnButInAFlexRow(t *testing.T) {
-	gone := func(st *style.Computed) { st.Collapse = true }
+	gone := func(st *computed.Computed) { st.Collapse = true }
 	for name, c := range map[string]struct {
-		container func(*style.Computed)
+		container func(*computed.Computed)
 		narrows   bool
 	}{
-		"a grid": {func(st *style.Computed) { st.Display = style.GridDisplay }, true},
-		"a flex column": {func(st *style.Computed) {
-			st.Display, st.Direction = style.FlexDisplay, style.Column
+		"a grid": {func(st *computed.Computed) { st.Display = computed.GridDisplay }, true},
+		"a flex column": {func(st *computed.Computed) {
+			st.Display, st.Direction = computed.FlexDisplay, computed.Column
 		}, true},
-		"a flex row": {func(st *style.Computed) { st.Display = style.FlexDisplay }, false},
+		"a flex row": {func(st *computed.Computed) { st.Display = computed.FlexDisplay }, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			middle := cell("HH")
 			shown := table(row(cell("H"), middle, cell("H")))
 			collapsed := table(el(dom.Col, nil), el(dom.Col, gone), row(cell("H"), cell("HH"), cell("H")))
 			wrap := func(tb *dom.Node) *dom.Node {
-				return el(dom.Div, func(st *style.Computed) {
+				return el(dom.Div, func(st *computed.Computed) {
 					c.container(st)
-					st.Size.Width = style.Px(200)
+					st.Size.Width = computed.Px(200)
 				}, tb)
 			}
 			tr := lay(el(dom.Div, block, wrap(shown), wrap(collapsed)), 400)
@@ -264,7 +268,7 @@ func TestAStretchedTableNarrowsByItsCollapsedColumnButInAFlexRow(t *testing.T) {
 }
 
 func TestACollapsedRowGroupTakesItsAnonymousRowsWithIt(t *testing.T) {
-	gone := el(dom.Tbody, func(st *style.Computed) { st.Collapse = true }, el(dom.Div, block, text("H")))
+	gone := el(dom.Tbody, func(st *computed.Computed) { st.Collapse = true }, el(dom.Div, block, text("H")))
 	kept := el(dom.Tbody, nil, row(cell("H")))
 	tb := el(dom.Table, nil, gone, kept)
 	tr := lay(el(dom.Div, block, tb), 400)

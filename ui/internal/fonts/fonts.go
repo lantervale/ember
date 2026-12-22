@@ -16,7 +16,7 @@ import (
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/gobolditalic"
@@ -264,7 +264,7 @@ func (s *Set) found(name string) string {
 // Face is the face drawing f: the first family of its list the set has,
 // or the machine has once SetInstalled says what it holds, else Go, then
 // the closest weight in the asked style.
-func (s *Set) Face(f style.Font) *Face {
+func (s *Set) Face(f computed.Font) *Face {
 	if ch := s.chained(f); ch != nil {
 		return ch.first()
 	}
@@ -273,7 +273,7 @@ func (s *Set) Face(f style.Font) *Face {
 
 // plainFace is Face without the faces of the web: picked once for each font, until the
 // faces change.
-func (s *Set) plainFace(f style.Font) *Face {
+func (s *Set) plainFace(f computed.Font) *Face {
 	key := keyOf(f)
 	if c, ok := s.picked[key]; ok {
 		return c
@@ -290,7 +290,7 @@ func (s *Set) plainFace(f style.Font) *Face {
 
 // pickRead is the face pick chooses for f, its file read: a face whose file fails to
 // read leaves the set, and the next is chosen.
-func (s *Set) pickRead(f style.Font) *Face {
+func (s *Set) pickRead(f computed.Font) *Face {
 	for {
 		c := s.pick(f)
 		if c == nil || c.font != nil || s.read(c) {
@@ -306,7 +306,7 @@ func (s *Set) forget() {
 	clear(s.picked)
 }
 
-func (s *Set) pick(f style.Font) *Face {
+func (s *Set) pick(f computed.Font) *Face {
 	family := s.initialFamily()
 	for _, entry := range f.Family {
 		if found := s.familyOf(entry); found != "" {
@@ -336,11 +336,11 @@ func (s *Set) pick(f style.Font) *Face {
 // familyOf is the family drawing entry of a font-family list, "" when
 // the set has none.
 func (s *Set) familyOf(entry string) string {
-	name, quoted := style.FamilyName(entry)
+	name, quoted := computed.FamilyName(entry)
 	if g, ok := s.genericFace(name); ok && !quoted {
 		return s.found(g)
 	}
-	if !style.NamesFamily(entry) {
+	if !computed.NamesFamily(entry) {
 		return ""
 	}
 	return s.found(name)
@@ -357,7 +357,7 @@ func (s *Set) has(family string) bool {
 
 // Metrics are the face's hhea metrics at f.Size, ascent, descent and
 // line gap each rounded to whole device pixels as Chrome rounds them.
-func (s *Set) Metrics(f style.Font) box.Metrics { return s.metricsOf(s.Face(f), f.Size) }
+func (s *Set) Metrics(f computed.Font) box.Metrics { return s.metricsOf(s.Face(f), f.Size) }
 
 // metricsOf are c's metrics at size: its own, or those its @font-face
 // gives in their place, scaled by its size-adjust.
@@ -389,7 +389,7 @@ func (s *Set) metricsOf(c *Face, size float32) box.Metrics {
 }
 
 // Has reports whether f's own face has a glyph for r.
-func (s *Set) Has(f style.Font, r rune) bool { return s.hasGlyph(s.Face(f), r) }
+func (s *Set) Has(f computed.Font, r rune) bool { return s.hasGlyph(s.Face(f), r) }
 
 func round(v float32) float32 { return float32(int(v + 0.5)) }
 
@@ -409,18 +409,18 @@ var widenedAscent = [...]string{"Times", "Helvetica", "Courier"}
 
 // Advance is the width of text in f, kerning included; a character f's
 // face lacks takes the Fallback face's advance.
-func (s *Set) Advance(f style.Font, text string) float32 { return s.AdvanceIn(f, text, "", "") }
+func (s *Set) Advance(f computed.Font, text string) float32 { return s.AdvanceIn(f, text, "", "") }
 
 // AdvanceIn is Advance for text between before and after, which shape
 // it where its letters join with theirs (box.ContextFonts).
-func (s *Set) AdvanceIn(f style.Font, text, before, after string) float32 {
+func (s *Set) AdvanceIn(f computed.Font, text, before, after string) float32 {
 	return s.advanceIn(f, text, before, after, all)
 }
 
 // AdvanceAmid is the advance of text's own glyphs, text shaped as one
 // with lead before it and trail after it, between before and after
 // (box.WholeFonts): a glyph is text's where its cluster starts in it.
-func (s *Set) AdvanceAmid(f style.Font, text, lead, trail, before, after string) float32 {
+func (s *Set) AdvanceAmid(f computed.Font, text, lead, trail, before, after string) float32 {
 	if lead == "" && trail == "" {
 		return s.AdvanceIn(f, text, before, after)
 	}
@@ -432,7 +432,7 @@ func (s *Set) AdvanceAmid(f style.Font, text, lead, trail, before, after string)
 
 // advanceIn is the advance of the glyphs own has of text between before
 // and after.
-func (s *Set) advanceIn(f style.Font, text, before, after string, own part) float32 {
+func (s *Set) advanceIn(f computed.Font, text, before, after string, own part) float32 {
 	if !shape.JoinsAcross(before, after) {
 		before, after = "", ""
 	}
@@ -451,7 +451,7 @@ func (s *Set) advanceIn(f style.Font, text, before, after string, own part) floa
 
 // measureIn shapes text between before and after and sums the advances
 // of the glyphs own has: advanceIn, when the text was not measured lately.
-func (s *Set) measureIn(f style.Font, text, before, after string, own part) float32 {
+func (s *Set) measureIn(f computed.Font, text, before, after string, own part) float32 {
 	f = s.Caps(f, text)
 	if runs := f.SmallCaps(text); runs != nil {
 		var w float32
@@ -551,7 +551,7 @@ func (s *Set) spaceAdvance(c *Face, r rune, size float32) (float32, bool) {
 // advance is the width of the glyphs own has of text in f's face, shaped
 // with f's features between before and after, the fallback's characters
 // in it, and those the machine's faces draw in runs of each.
-func (s *Set) advance(f style.Font, text, before, after string, own part) float32 {
+func (s *Set) advance(f computed.Font, text, before, after string, own part) float32 {
 	if ch := s.chained(f); ch != nil {
 		return s.chainAdvance(ch, f, text, before, after, own)
 	}
@@ -623,7 +623,7 @@ func (s *Set) advance(f style.Font, text, before, after string, own part) float3
 // the Fallback face, else the machine's face drawing it and its glyph
 // there, else the advance of a space c lacks; ok false and no face for
 // none, drawn as c's missing glyph.
-func (s *Set) missing(f style.Font, c *Face, r rune) (*Face, sfnt.GlyphIndex, float32, bool) {
+func (s *Set) missing(f computed.Font, c *Face, r rune) (*Face, sfnt.GlyphIndex, float32, bool) {
 	if a, ok := s.fallbackAdvance(c, r, f.Size); ok {
 		return nil, 0, a, true
 	}
@@ -687,7 +687,7 @@ func (s *Set) FallbackRanges(c *Face) string {
 // FallbackMetrics are the largest metrics of the faces besides f's own
 // that draw some of text, the Fallback's and the machine's, as
 // box.FallbackFonts says.
-func (s *Set) FallbackMetrics(f style.Font, text string) (box.Metrics, bool) {
+func (s *Set) FallbackMetrics(f computed.Font, text string) (box.Metrics, bool) {
 	if ch := s.chained(f); ch != nil {
 		return s.chainFallbackMetrics(ch, f.Size, text)
 	}
@@ -716,7 +716,7 @@ func (s *Set) FallbackMetrics(f style.Font, text string) (box.Metrics, bool) {
 		if fb != nil {
 			if g, _ := fb.font.GlyphIndex(&s.buf, r); g != 0 {
 				if seen != fb {
-					add(s.Metrics(style.Font{Family: []string{fb.Family}, Size: f.Size, Weight: float32(fb.Weight)}))
+					add(s.Metrics(computed.Font{Family: []string{fb.Family}, Size: f.Size, Weight: float32(fb.Weight)}))
 					seen = fb
 				}
 				continue
@@ -736,7 +736,7 @@ var _ box.FallbackFonts = (*Set)(nil)
 // says: each grapheme cluster an emoji picture, or, when it is a single
 // character (a variation selector aside), a glyph of f's face or of the
 // fallback. A keycap, a toned emoji or a flag needs its picture.
-func (s *Set) Draws(f style.Font, text string) bool {
+func (s *Set) Draws(f computed.Font, text string) bool {
 	if ch := s.chained(f); ch != nil {
 		return s.chainDraws(ch, text)
 	}

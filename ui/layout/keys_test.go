@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func allKeys(of map[*dom.Node]*box.Box) map[*dom.Node]bool {
@@ -35,7 +35,7 @@ func keysOf(of map[*dom.Node]*box.Box) map[*dom.Node]bool {
 
 func underHidden(n *dom.Node) bool {
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if styleOf(p).Display == style.DisplayNone {
+		if styleOf(p).Display == computed.DisplayNone {
 			return true
 		}
 	}
@@ -48,8 +48,8 @@ func underHidden(n *dom.Node) bool {
 func keysPage() (*dom.Node, map[string]*dom.Node) {
 	parts := map[string]*dom.Node{}
 	at := func(name string, n *dom.Node) *dom.Node { parts[name] = n; return n }
-	contents := func(st *style.Computed) { st.Display = style.Contents }
-	outOfFlow := func(st *style.Computed) { st.Position = style.Absolute }
+	contents := func(st *computed.Computed) { st.Display = computed.Contents }
+	outOfFlow := func(st *computed.Computed) { st.Position = computed.Absolute }
 	root := el(dom.Div, block,
 		at("rows", el(dom.Div, block,
 			at("row0", el(dom.Div, block, text("first"))),
@@ -89,29 +89,29 @@ func TestAKeptLayoutsOfHoldsTheKeysOfAFreshOneAndDropsTheRest(t *testing.T) {
 		{"the text back", func(p map[string]*dom.Node) { p["words"].SetText("words again ") }},
 		{"a span's text removed", func(p map[string]*dom.Node) { p["span"].Remove(p["spanText"]) }},
 		{"an inline-block made a span", func(p map[string]*dom.Node) {
-			restyle(p["chip"], func(st *style.Computed) { st.Display = style.Inline })
+			restyle(p["chip"], func(st *computed.Computed) { st.Display = computed.Inline })
 		}},
 		{"a span made an inline-block", func(p map[string]*dom.Node) {
-			restyle(p["span"], func(st *style.Computed) { st.Display = style.InlineBlock })
+			restyle(p["span"], func(st *computed.Computed) { st.Display = computed.InlineBlock })
 		}},
 		{"the absolute box removed", func(p map[string]*dom.Node) { p["p"].Remove(p["abs"]) }},
 		{"a span beside a block hidden", func(p map[string]*dom.Node) {
-			restyle(p["loose"], func(st *style.Computed) { st.Display = style.DisplayNone })
+			restyle(p["loose"], func(st *computed.Computed) { st.Display = computed.DisplayNone })
 		}},
 		{"the span beside a block shown", func(p map[string]*dom.Node) {
-			restyle(p["loose"], func(st *style.Computed) { st.Display = style.Inline })
+			restyle(p["loose"], func(st *computed.Computed) { st.Display = computed.Inline })
 		}},
 		{"an absolute box out of a span beside a block", func(p map[string]*dom.Node) { p["loose"].Remove(p["spanAbs"]) }},
 		{"an absolute box beside a block removed", func(p map[string]*dom.Node) { p["mixed"].Remove(p["looseAbs"]) }},
 		{"the span beside a block emptied", func(p map[string]*dom.Node) { p["loose"].Children()[0].SetText(" ") }},
 		{"a row hidden", func(p map[string]*dom.Node) {
-			restyle(p["row0"], func(st *style.Computed) { st.Display = style.DisplayNone })
+			restyle(p["row0"], func(st *computed.Computed) { st.Display = computed.DisplayNone })
 		}},
 		{"the paragraph hidden", func(p map[string]*dom.Node) {
-			restyle(p["p"], func(st *style.Computed) { st.Display = style.DisplayNone })
+			restyle(p["p"], func(st *computed.Computed) { st.Display = computed.DisplayNone })
 		}},
 		{"the paragraph shown", func(p map[string]*dom.Node) {
-			restyle(p["p"], func(st *style.Computed) { st.Display = style.Block })
+			restyle(p["p"], func(st *computed.Computed) { st.Display = computed.Block })
 		}},
 		{"a row out of the contents wrapper", func(p map[string]*dom.Node) { p["wrap"].Remove(p["w1"]) }},
 		{"the contents wrapper removed", func(p map[string]*dom.Node) { p["wrap"].Parent().Remove(p["wrap"]) }},

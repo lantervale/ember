@@ -11,12 +11,12 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // filtersCSS writes filters as getComputedStyle does.
-func filtersCSS(fs []style.Filter) string {
+func filtersCSS(fs []computed.Filter) string {
 	if len(fs) == 0 {
 		return "none"
 	}
@@ -26,18 +26,19 @@ func filtersCSS(fs []style.Filter) string {
 	for _, f := range fs {
 		var arg string
 		switch f.Kind {
-		case style.FilterURL:
+		case computed.FilterURL:
 			parts = append(parts, `url("#`+f.Ref+`")`)
 			continue
-		case style.Blur:
+		case computed.Blur:
 			arg = px(f.Amount)
-		case style.HueRotate:
+		case computed.HueRotate:
 			arg = num(f.Amount) + "deg"
-		case style.DropShadow:
+		case computed.DropShadow:
 			s := f.Shadow
 			arg = fmt.Sprintf("%s %s %s %s", rgb(s.Color), px(s.X), px(s.Y), px(s.Blur))
-		case style.Brightness, style.Contrast, style.Grayscale, style.Invert, style.OpacityFilter, style.Saturate,
-			style.Sepia:
+		case computed.Brightness, computed.Contrast, computed.Grayscale, computed.Invert, computed.OpacityFilter,
+			computed.Saturate,
+			computed.Sepia:
 			arg = num(f.Amount)
 		}
 		parts = append(parts, names[f.Kind]+"("+arg+")")
