@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
@@ -118,4 +119,24 @@ func TestIsolatesSideBySideAreOrderedApart(t *testing.T) {
 	tr := lay(el(dom.P, func(st *style.Computed) { block(st); width(400)(st) }, text("ab "), cd, ef), 400)
 	assert.Less(t, tr.Of[cd].Pos.X, tr.Of[ef].Pos.X,
 		"each its own isolate, in the order they come, as Chrome's bdo")
+}
+
+func TestASpansMarginsStandOnItsSidesInALineOfEvenLevelsUnderRTL(t *testing.T) {
+	margins := func(st *style.Computed) { st.Margin.Left, st.Margin.Right = style.Px(5), style.Px(5) }
+	marginLeft := func(st *style.Computed) { st.Margin.Left = style.Px(5) }
+	mid := el(dom.Span, rtl(margins), text("BB"))
+	last := el(dom.Span, rtl(marginLeft), text("B"))
+	isolated := func(st *style.Computed) {
+		width(100)(st)
+		st.Bidi = style.BidiIsolate
+	}
+	p := el(dom.P, rtl(isolated), text("AA"), mid, text("A"))
+	q := el(dom.P, rtl(isolated), text("AA"), last)
+	tr := lay(el(dom.Div, block, p, q), 200)
+
+	assert.Equal(t, geom.V2(65, 0), tr.Of[mid].Pos, "AA at the right, then its margin, its text, its margin, A")
+	assert.Equal(t, float32(20), tr.Of[mid].Size.X, "the margins stand outside the span's box")
+	assert.Equal(t, geom.V2(90, 0), tr.Of[last].Pos, "its margin-left on its left, the line's end side")
+	assert.Equal(t, float32(10), tr.Of[last].Size.X)
+	assert.Equal(t, geom.Rect{W: 10, H: 10}, tr.Of[last].Children[0].Lines[0].Rect, "the text stands where the box does")
 }
