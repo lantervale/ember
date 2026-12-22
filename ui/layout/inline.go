@@ -289,7 +289,7 @@ const (
 // unshown drops from s the characters that take no room and show nothing: zero-width
 // spaces, soft hyphens and the carriage returns of text that keeps them.
 func unshown(s string) string {
-	if !strings.ContainsAny(s, zeroWidthSpace+string(softHyphenChar)+"\r") {
+	if !mayHide(s) || !strings.ContainsAny(s, zeroWidthSpace+string(softHyphenChar)+"\r") {
 		return s
 	}
 	return strings.Map(func(r rune) rune {
@@ -298,6 +298,18 @@ func unshown(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// mayHide reports whether s holds a byte of a character unshown drops: a carriage return,
+// or the start of a character beyond ASCII.
+func mayHide(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 || s[i] == '\r' {
+			return true
+		}
+	}
+
+	return false
 }
 
 // blanks turns the whitespace that collapses like a space into one.
