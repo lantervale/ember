@@ -59,7 +59,8 @@ func TestBreakSpacesAreInTheContentSizes(t *testing.T) {
 	assert.Equal(t, float32(50), tr.Of[p].Size.X)
 
 	p = el(dom.P, func(st *computed.Computed) {
-		st.Display, st.WhiteSpace, st.Size.Width = computed.Block, computed.BreakSpaces, computed.Length{Kind: computed.MinContent}
+		st.Display, st.WhiteSpace, st.Size.Width = computed.Block, computed.BreakSpaces,
+			computed.Length{Kind: computed.MinContent}
 	}, text("H  HHH  "))
 	tr = lay(el(dom.Div, block, p), 300)
 	assert.Equal(t, float32(40), tr.Of[p].Size.X, "HHH and the space after it")

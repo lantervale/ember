@@ -12,7 +12,8 @@ func TestSizesInterpolateThroughCalcSize(t *testing.T) {
 	auto := computed.Length{}
 	got, ok := lerpSizes(computed.Px(0), auto, 0.25, true)
 	assert.True(t, ok)
-	assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.25}, got, "0 to auto: a quarter of auto's size")
+	assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.25}, got,
+		"0 to auto: a quarter of auto's size")
 
 	_, ok = lerpSizes(computed.Px(0), auto, 0.25, false)
 	assert.False(t, ok, "without interpolate-size: allow-keywords, a keyword flips")

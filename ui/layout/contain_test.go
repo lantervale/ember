@@ -119,7 +119,8 @@ func TestASizeContainedGridKeepsItsExplicitTracks(t *testing.T) {
 	grid := el(dom.Div, func(st *computed.Computed) {
 		st.Display = computed.GridDisplay
 		st.Contain = computed.ContainSize
-		st.Columns = []computed.TrackRepeat{{Count: 2, Tracks: []computed.Track{{Min: computed.Px(40), Max: computed.Px(40)}}}}
+		st.Columns = []computed.TrackRepeat{{Count: 2, Tracks: []computed.Track{{Min: computed.Px(40),
+			Max: computed.Px(40)}}}}
 		st.Rows = px(50)
 		st.Gap = computed.Size[computed.Length]{Width: computed.Px(10), Height: computed.Px(5)}
 	}, el(dom.Div, func(st *computed.Computed) { st.Display = computed.Block; st.Size = sizeOf(500, 500) }))

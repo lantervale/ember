@@ -66,7 +66,8 @@ var (
 
 func TestABackgroundOfShapesIsSizedByWhatItAsksFor(t *testing.T) {
 	auto, area := computed.Length{}, geom.V2(120, 30)
-	cover, contain := computed.BackgroundSize{Scale: computed.ScaleCover}, computed.BackgroundSize{Scale: computed.ScaleContain}
+	cover, contain := computed.BackgroundSize{Scale: computed.ScaleCover},
+		computed.BackgroundSize{Scale: computed.ScaleContain}
 	for _, c := range []struct {
 		why  string
 		size computed.BackgroundSize

@@ -31,7 +31,8 @@ func quoted(c Component) error {
 
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
-	whiteSpaces = map[string]computed.WhiteSpace{"normal": computed.Normal, "nowrap": computed.NoWrapSpace, "pre": computed.Pre,
+	whiteSpaces = map[string]computed.WhiteSpace{"normal": computed.Normal, "nowrap": computed.NoWrapSpace,
+		"pre":      computed.Pre,
 		"pre-wrap": computed.PreWrap, "pre-line": computed.PreLine, kwBreakSpaces: computed.BreakSpaces}
 	collapses = map[string]computed.Collapse{kwCollapseSpaces: computed.CollapseSpaces, "preserve": computed.Preserve,
 		"preserve-breaks": computed.PreserveBreaks, kwBreakSpaces: computed.CollapseBreakSpaces}

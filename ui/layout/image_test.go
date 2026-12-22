@@ -82,7 +82,10 @@ func TestAMissingImageIsSizedAsChromesBrokenImage(t *testing.T) {
 	empty := img("nope.png", nil)
 	empty.SetAttr("alt", "")
 	assert.Equal(t, geom.V2(0, 0), layImages(el(dom.P, block, empty))[empty], "an empty alt shows nothing")
-	sized := img("nope.png", func(st *computed.Computed) { st.Size.Width, st.Size.Height = computed.Px(60), computed.Px(40) })
+	sized := img("nope.png", func(st *computed.Computed) {
+		st.Size.Width, st.Size.Height = computed.Px(60),
+			computed.Px(40)
+	})
 	assert.Equal(t, geom.V2(60, 40), layImages(el(dom.P, block, sized))[sized], "a size it's given holds")
 }
 
@@ -108,7 +111,8 @@ func TestAPictureOfAPercentageWidthGivesWayToAShrunkBox(t *testing.T) {
 		st.Display = computed.Block
 		st.Size.Width = computed.Length{Kind: computed.Fixed, Percent: 100, IsPercent: true}
 	})
-	f := el(dom.Div, func(st *computed.Computed) { st.Display = computed.Block; st.Float = computed.FloatLeft }, i, text("HH"))
+	f := el(dom.Div, func(st *computed.Computed) { st.Display = computed.Block; st.Float = computed.FloatLeft }, i,
+		text("HH"))
 	sizes := layImages(el(dom.Div, width(30), f))
 	assert.Equal(t, geom.V2(30, 15), sizes[i], "the float is as wide as its room, not the picture's")
 	assert.Equal(t, float32(30), sizes[f].X)
@@ -116,7 +120,8 @@ func TestAPictureOfAPercentageWidthGivesWayToAShrunkBox(t *testing.T) {
 
 func TestAnImageInAFlexRow(t *testing.T) {
 	i := img("tile.png", func(st *computed.Computed) { st.Size.Height = computed.Px(30) })
-	row := el(dom.Div, func(st *computed.Computed) { st.Display = computed.FlexDisplay; st.AlignItems = computed.AlignStart }, i)
+	row := el(dom.Div,
+		func(st *computed.Computed) { st.Display = computed.FlexDisplay; st.AlignItems = computed.AlignStart }, i)
 	assert.Equal(t, geom.V2(60, 30), layImages(el(dom.Div, block, row))[i])
 }
 
