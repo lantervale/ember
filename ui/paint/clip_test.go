@@ -9,11 +9,11 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-func clippedAt(at style.Position, r style.ClipRect) func(s *style.Computed) {
-	return func(s *style.Computed) {
+func clippedAt(at computed.Position, r computed.ClipRect) func(s *computed.Computed) {
+	return func(s *computed.Computed) {
 		s.Position = at
 		s.OwnRare().Clip = r
 		s.Background = color.White
@@ -23,10 +23,10 @@ func clippedAt(at style.Position, r style.ClipRect) func(s *style.Computed) {
 // clipBox is a 100×100 box at 50, 50 positioned at and clipped by r,
 // holding a child that covers it whole and spills past it, and a fixed
 // box inside it.
-func clipBox(at style.Position, r style.ClipRect) (*box.Box, *box.Box, *box.Box) {
+func clipBox(at computed.Position, r computed.ClipRect) (*box.Box, *box.Box, *box.Box) {
 	child := el(-20, -20, 140, 140, bg(color.Black))
-	fixed := el(40, 40, 50, 50, func(s *style.Computed) {
-		s.Position = style.FixedPosition
+	fixed := el(40, 40, 50, 50, func(s *computed.Computed) {
+		s.Position = computed.FixedPosition
 		s.Background = color.Black
 	})
 	c := el(50, 50, 100, 100, clippedAt(at, r), child, fixed)
@@ -34,8 +34,8 @@ func clipBox(at style.Position, r style.ClipRect) (*box.Box, *box.Box, *box.Box)
 }
 
 func TestAClipCutsAPositionedBoxAndAllItHoldsToItsRect(t *testing.T) {
-	r := style.ClipRect{Set: true, Edges: style.Sides[float32]{Top: 10, Right: 60, Bottom: 70, Left: 20}}
-	root, _, _ := clipBox(style.Absolute, r)
+	r := computed.ClipRect{Set: true, Edges: computed.Sides[float32]{Top: 10, Right: 60, Bottom: 70, Left: 20}}
+	root, _, _ := clipBox(computed.Absolute, r)
 	rec := newRecorder()
 	Paint(rec, tree(root))
 	rects := rec.of("rect")
@@ -47,9 +47,9 @@ func TestAClipCutsAPositionedBoxAndAllItHoldsToItsRect(t *testing.T) {
 }
 
 func TestAClipsAutoEdgesAreTheBorderBoxs(t *testing.T) {
-	r := style.ClipRect{Set: true, Edges: style.Sides[float32]{Top: -50, Left: -50},
-		Auto: style.Sides[bool]{Right: true, Bottom: true}}
-	root, _, _ := clipBox(style.Absolute, r)
+	r := computed.ClipRect{Set: true, Edges: computed.Sides[float32]{Top: -50, Left: -50},
+		Auto: computed.Sides[bool]{Right: true, Bottom: true}}
+	root, _, _ := clipBox(computed.Absolute, r)
 	rec := newRecorder()
 	Paint(rec, tree(root))
 	for _, o := range rec.of("rect") {
@@ -58,8 +58,8 @@ func TestAClipsAutoEdgesAreTheBorderBoxs(t *testing.T) {
 }
 
 func TestAnEmptyClipShowsNothing(t *testing.T) {
-	r := style.ClipRect{Set: true, Edges: style.Sides[float32]{Top: 96, Right: 96, Bottom: 96, Left: 96}}
-	root, c, _ := clipBox(style.Absolute, r)
+	r := computed.ClipRect{Set: true, Edges: computed.Sides[float32]{Top: 96, Right: 96, Bottom: 96, Left: 96}}
+	root, c, _ := clipBox(computed.Absolute, r)
 	rec := newRecorder()
 	Paint(rec, tree(root))
 	for _, o := range rec.of("rect") {
@@ -69,8 +69,8 @@ func TestAnEmptyClipShowsNothing(t *testing.T) {
 }
 
 func TestAClipCutsOnlyPositionedBoxes(t *testing.T) {
-	r := style.ClipRect{Set: true, Edges: style.Sides[float32]{Right: 1, Bottom: 1}}
-	root, _, child := clipBox(style.Static, r)
+	r := computed.ClipRect{Set: true, Edges: computed.Sides[float32]{Right: 1, Bottom: 1}}
+	root, _, child := clipBox(computed.Static, r)
 	rec := newRecorder()
 	Paint(rec, tree(root))
 	for _, o := range rec.of("rect") {
@@ -80,8 +80,8 @@ func TestAClipCutsOnlyPositionedBoxes(t *testing.T) {
 }
 
 func TestAPointerOutsideAClipMissesWhatItCuts(t *testing.T) {
-	r := style.ClipRect{Set: true, Edges: style.Sides[float32]{Top: 10, Right: 60, Bottom: 70, Left: 20}}
-	root, _, child := clipBox(style.FixedPosition, r)
+	r := computed.ClipRect{Set: true, Edges: computed.Sides[float32]{Top: 10, Right: 60, Bottom: 70, Left: 20}}
+	root, _, child := clipBox(computed.FixedPosition, r)
 	tr := tree(root)
 	assert.Same(t, child, HitTest(tr, geom.V2(80, 80)), "in the rect, the child")
 	assert.Same(t, root, HitTest(tr, geom.V2(130, 130)), "in the box, outside the rect, what is under it")

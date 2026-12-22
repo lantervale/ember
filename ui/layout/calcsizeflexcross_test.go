@@ -5,25 +5,25 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func crossSized(height style.Length) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display = style.Block
+func crossSized(height computed.Length) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display = computed.Block
 		st.Size.Height = height
-		st.Padding = style.All(style.Px(5))
-		st.BoxSizing = style.ContentBox
+		st.Padding = computed.All(computed.Px(5))
+		st.BoxSizing = computed.ContentBox
 	}
 }
 
 func TestCalcSizeWorksOnAFlexItemsCrossSize(t *testing.T) {
-	half := el(dom.Div, crossSized(style.Length{Kind: style.Auto, Sized: true, Scale: 0.5}), text("HH"))
-	less := el(dom.Div, crossSized(style.Length{Kind: style.Stretch, Sized: true, Scale: 1, Px: -30}), text("HH"))
-	row := func(st *style.Computed) {
-		st.Display = style.FlexDisplay
-		st.Size.Height = style.Px(120)
+	half := el(dom.Div, crossSized(computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.5}), text("HH"))
+	less := el(dom.Div, crossSized(computed.Length{Kind: computed.Stretch, Sized: true, Scale: 1, Px: -30}), text("HH"))
+	row := func(st *computed.Computed) {
+		st.Display = computed.FlexDisplay
+		st.Size.Height = computed.Px(120)
 	}
 	tr := lay(el(dom.Div, block, el(dom.Div, row, half), el(dom.Div, row, less)), 400)
 

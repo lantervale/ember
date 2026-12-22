@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -320,7 +320,7 @@ func (d *Document) revealRow(grid, row *Node) {
 	header := float32(0)
 	grid.Walk(func(n *Node) bool {
 		if n.Tag() == dom.Th && inHead(n) {
-			if hb := d.tree.Of[n]; hb != nil && hb.Style != nil && hb.Style.Position == style.Sticky {
+			if hb := d.tree.Of[n]; hb != nil && hb.Style != nil && hb.Style.Position == computed.Sticky {
 				header = max(header, hb.Rect().H)
 			}
 		}

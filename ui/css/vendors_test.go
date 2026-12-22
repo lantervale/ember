@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // asBrowser parses src as a browser's sheet and returns it with its
@@ -301,7 +301,7 @@ func TestAStyleAttributeIsReadAsABrowsers(t *testing.T) {
 	if warns := tr.Compute(page(p), nil); len(warns) > 0 {
 		t.Errorf("warnings: %s", warnings(warns))
 	}
-	if s := styleOf(p); len(s.Transform) != 1 || s.Display != style.FlexDisplay {
+	if s := styleOf(p); len(s.Transform) != 1 || s.Display != computed.FlexDisplay {
 		t.Errorf("transform %v, display %v", s.Transform, s.Display)
 	}
 	q := el(dom.P, "q")

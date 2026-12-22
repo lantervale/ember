@@ -6,21 +6,21 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestABackgroundIsClippedToText(t *testing.T) {
 	s := computedOf(t, "background: linear-gradient(red, blue); background-clip: text")
-	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip)
+	assert.Equal(t, computed.UnderText, s.BackgroundLayer(0).Clip)
 	s = computedOf(t, "background: linear-gradient(red, blue) text")
-	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip, "the shorthand's text clips")
-	assert.Equal(t, style.InitialBox, s.BackgroundLayer(0).Origin, "and leaves the origin")
+	assert.Equal(t, computed.UnderText, s.BackgroundLayer(0).Clip, "the shorthand's text clips")
+	assert.Equal(t, computed.InitialBox, s.BackgroundLayer(0).Origin, "and leaves the origin")
 	s = computedOf(t, "background: linear-gradient(red, blue) content-box text")
-	assert.Equal(t, style.UnderContent, s.BackgroundLayer(0).Origin, "a box beside it is the origin")
-	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip)
+	assert.Equal(t, computed.UnderContent, s.BackgroundLayer(0).Origin, "a box beside it is the origin")
+	assert.Equal(t, computed.UnderText, s.BackgroundLayer(0).Clip)
 	s = computedOf(t, "background: linear-gradient(red, blue); -webkit-background-clip: text")
-	assert.Equal(t, style.UnderText, s.BackgroundLayer(0).Clip, "Chrome's prefixed spelling")
+	assert.Equal(t, computed.UnderText, s.BackgroundLayer(0).Clip, "Chrome's prefixed spelling")
 }
 
 func TestTextFillColourFillsTheGlyphs(t *testing.T) {

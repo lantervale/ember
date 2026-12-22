@@ -5,21 +5,21 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestCalcSizeWorksOnMinAndMaxSizes(t *testing.T) {
-	atLeast := el(dom.Div, func(st *style.Computed) {
+	atLeast := el(dom.Div, func(st *computed.Computed) {
 		block(st)
-		st.Size.Width = style.Px(100)
-		st.MinSize.Width = style.Length{Kind: style.Auto, Sized: true, Scale: 1, Px: 150}
+		st.Size.Width = computed.Px(100)
+		st.MinSize.Width = computed.Length{Kind: computed.Auto, Sized: true, Scale: 1, Px: 150}
 	}, text("HH"))
-	atMost := el(dom.Div, func(st *style.Computed) {
+	atMost := el(dom.Div, func(st *computed.Computed) {
 		block(st)
-		st.MaxSize.Width = style.Length{Kind: style.Stretch, Sized: true, Scale: 0.5}
-		st.Padding = style.All(style.Px(5))
-		st.BoxSizing = style.ContentBox
+		st.MaxSize.Width = computed.Length{Kind: computed.Stretch, Sized: true, Scale: 0.5}
+		st.Padding = computed.All(computed.Px(5))
+		st.BoxSizing = computed.ContentBox
 	}, text("HH"))
 	tr := lay(el(dom.Div, block, atLeast, atMost), 200)
 

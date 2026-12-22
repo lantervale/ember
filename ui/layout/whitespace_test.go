@@ -7,15 +7,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func padRight(px float32) func(*style.Computed) {
-	return func(st *style.Computed) { st.Padding.Right = style.Px(px) }
+func padRight(px float32) func(*computed.Computed) {
+	return func(st *computed.Computed) { st.Padding.Right = computed.Px(px) }
 }
 
-func padLeft5(st *style.Computed) { st.Padding.Left = style.Px(5) }
+func padLeft5(st *computed.Computed) { st.Padding.Left = computed.Px(5) }
 
 func TestASpanAloneInItsBlockIsAsWideAsItsWords(t *testing.T) {
 	a := el(dom.Span, nil, text("\n\t\t\tHH HH\t\t\t"))
@@ -120,24 +120,24 @@ func TestASpanStartingWithASpaceAtAWrap(t *testing.T) {
 }
 
 func TestPreservedSpacesStayAtASpansEdges(t *testing.T) {
-	for _, ws := range []style.WhiteSpace{style.Pre, style.PreWrap} {
-		keep := func(st *style.Computed) { st.WhiteSpace = ws }
+	for _, ws := range []computed.WhiteSpace{computed.Pre, computed.PreWrap} {
+		keep := func(st *computed.Computed) { st.WhiteSpace = ws }
 		s := el(dom.Span, keep, text(" H "))
-		tr := lay(el(dom.Div, block, el(dom.P, func(st *style.Computed) { block(st); keep(st) }, s)), 200)
+		tr := lay(el(dom.Div, block, el(dom.P, func(st *computed.Computed) { block(st); keep(st) }, s)), 200)
 		assert.Equal(t, float32(30), tr.Of[s].Size.X)
 	}
 }
 
 func TestContentWidthsLeaveOutSpacesAtASpansEdges(t *testing.T) {
-	sized := func(w style.Length, kids ...*dom.Node) *dom.Node {
-		return el(dom.Div, func(st *style.Computed) {
-			st.Display = style.InlineBlock
+	sized := func(w computed.Length, kids ...*dom.Node) *dom.Node {
+		return el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
 			st.Size.Width = w
 		}, kids...)
 	}
-	fit := sized(style.Length{}, el(dom.Span, nil, text(" HH HHH ")))
-	minC := sized(style.Length{Kind: style.MinContent}, text("H "), el(dom.Span, padRight(5), text("HH HHH ")))
-	lead := sized(style.Length{Kind: style.MinContent}, text("HHH"), el(dom.Span, padLeft5, text(" H")))
+	fit := sized(computed.Length{}, el(dom.Span, nil, text(" HH HHH ")))
+	minC := sized(computed.Length{Kind: computed.MinContent}, text("H "), el(dom.Span, padRight(5), text("HH HHH ")))
+	lead := sized(computed.Length{Kind: computed.MinContent}, text("HHH"), el(dom.Span, padLeft5, text(" H")))
 	tr := lay(el(dom.Div, block, el(dom.Div, block, fit), el(dom.Div, block, minC), el(dom.Div, block, lead)), 200)
 	assert.Equal(t, float32(60), tr.Of[fit].Size.X, "shrunk to its words")
 	assert.Equal(t, float32(35), tr.Of[minC].Size.X, "HHH and the padding at the span's end")
@@ -145,16 +145,16 @@ func TestContentWidthsLeaveOutSpacesAtASpansEdges(t *testing.T) {
 }
 
 func TestSpacesAtASpansEdgesAlign(t *testing.T) {
-	aligned := func(a style.TextAlign, kids ...*dom.Node) *dom.Node {
-		return el(dom.P, func(st *style.Computed) { width(100)(st); st.TextAlign = a }, kids...)
+	aligned := func(a computed.TextAlign, kids ...*dom.Node) *dom.Node {
+		return el(dom.P, func(st *computed.Computed) { width(100)(st); st.TextAlign = a }, kids...)
 	}
 	right := el(dom.Span, nil, text(" HH "))
 	centre := el(dom.Span, nil, text(" HH "))
 	first := el(dom.Span, nil, text("HH HH "))
 	tr := lay(el(dom.Div, block,
-		aligned(style.Right, right),
-		aligned(style.Center, centre),
-		aligned(style.Justify, text("HH "), first, text("HHHHHH")),
+		aligned(computed.Right, right),
+		aligned(computed.Center, centre),
+		aligned(computed.Justify, text("HH "), first, text("HHHHHH")),
 	), 200)
 	assert.Equal(t, float32(80), tr.Of[right].Rect().X)
 	assert.Equal(t, float32(40), tr.Of[centre].Rect().X)

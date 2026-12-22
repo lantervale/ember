@@ -5,13 +5,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func flexItemOf(width, basis style.Length) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display = style.Block
+func flexItemOf(width, basis computed.Length) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display = computed.Block
 		st.Size.Width = width
 		st.Basis = basis
 		st.Shrink = 0
@@ -19,11 +19,11 @@ func flexItemOf(width, basis style.Length) func(*style.Computed) {
 }
 
 func TestCalcSizeWorksOnAFlexItemsMainSize(t *testing.T) {
-	auto := style.Length{Kind: style.Auto}
+	auto := computed.Length{Kind: computed.Auto}
 	plain := el(dom.Div, flexItemOf(auto, auto), text("HH"))
-	wider := el(dom.Div, flexItemOf(style.Length{Kind: style.Auto, Sized: true, Scale: 1, Px: 20}, auto), text("HH"))
-	based := el(dom.Div, flexItemOf(auto, style.Length{Kind: style.MaxContent, Sized: true, Scale: 2}), text("HH"))
-	row := func(st *style.Computed) { st.Display = style.FlexDisplay }
+	wider := el(dom.Div, flexItemOf(computed.Length{Kind: computed.Auto, Sized: true, Scale: 1, Px: 20}, auto), text("HH"))
+	based := el(dom.Div, flexItemOf(auto, computed.Length{Kind: computed.MaxContent, Sized: true, Scale: 2}), text("HH"))
+	row := func(st *computed.Computed) { st.Display = computed.FlexDisplay }
 	tr := lay(el(dom.Div, block, el(dom.Div, row, plain), el(dom.Div, row, wider), el(dom.Div, row, based)), 400)
 
 	assert.InDelta(t, tr.Of[plain].Size.X+20, tr.Of[wider].Size.X, 0.001, "its content's width and 20 more")

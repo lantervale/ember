@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Declared is one property as a rule or a style attribute declares it,
@@ -426,7 +426,7 @@ func quotedFamily(name string) string {
 
 // genericFamily reports a generic font family's keyword.
 func genericFamily(s string) bool {
-	return style.GenericFamily(s)
+	return computed.GenericFamily(s)
 }
 
 // FontFamily writes a list of font families as Chrome serialises one:
@@ -435,7 +435,7 @@ func genericFamily(s string) bool {
 func FontFamily(names []string) string {
 	out := make([]string, len(names))
 	for i, entry := range names {
-		name, quoted := style.FamilyName(entry)
+		name, quoted := computed.FamilyName(entry)
 		out[i] = name
 		if quoted || !isIdentifier(name) {
 			out[i] = Token{Kind: String, Text: name}.String()

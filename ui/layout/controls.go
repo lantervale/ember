@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 type controlKind uint8
@@ -80,8 +80,8 @@ func (t *tree) buildSelectParts(n *node) {
 		flow = append(flow, t.flatten(n, []*dom.Node{d.Before})...)
 	}
 
-	st := style.Initial()
-	st.Display = style.Block
+	st := computed.Initial()
+	st.Display = computed.Block
 	label := &node{
 		box:    &box.Box{Kind: box.AnonymousBlock, Style: st},
 		st:     st,
@@ -99,8 +99,8 @@ func (t *tree) buildSelectParts(n *node) {
 
 // baseSelectParted reports a select of appearance base-select with a ::before or an
 // ::after, laid out round its label by buildSelectParts.
-func baseSelectParted(e *dom.Node, st *style.Computed) bool {
-	if e.Tag() != dom.Select || st.Appearance != style.AppearanceBaseSelect {
+func baseSelectParted(e *dom.Node, st *computed.Computed) bool {
+	if e.Tag() != dom.Select || st.Appearance != computed.AppearanceBaseSelect {
 		return false
 	}
 	d := dom.Data(e)
@@ -112,7 +112,7 @@ func baseSelectParted(e *dom.Node, st *style.Computed) bool {
 func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	st := styleOf(shadow).Clone()
 	if kind != textareaControl {
-		st.WhiteSpace = style.Pre
+		st.WhiteSpace = computed.Pre
 	}
 	text := Translated(shadow, t.translate)
 	if kind == textareaControl && strings.HasSuffix(text, "\n") {
@@ -167,29 +167,29 @@ func centresContent(n *node) bool {
 // contentAlign is where n's content stands in its height: where its align-content says,
 // else in the middle of a button, input or select, and where its vertical-align says in
 // a cell (top, middle or bottom; baseline and the rest as top).
-func contentAlign(n *node) style.Align {
-	if n.st.AlignContent != style.AlignNormal || !centresContent(n) {
+func contentAlign(n *node) computed.Align {
+	if n.st.AlignContent != computed.AlignNormal || !centresContent(n) {
 		return n.st.AlignContent
 	}
 	if !n.cell {
-		return style.AlignCenter
+		return computed.AlignCenter
 	}
 	switch n.st.VerticalAlign {
-	case style.AlignMiddle:
-		return style.AlignCenter
-	case style.AlignBottom:
-		return style.AlignEnd
-	case style.AlignBaselineText, style.AlignSub, style.AlignSuper, style.AlignTextTop, style.AlignTextBottom,
-		style.AlignTop, style.AlignLength, style.AlignBaselineMiddle:
+	case computed.AlignMiddle:
+		return computed.AlignCenter
+	case computed.AlignBottom:
+		return computed.AlignEnd
+	case computed.AlignBaselineText, computed.AlignSub, computed.AlignSuper, computed.AlignTextTop, computed.AlignTextBottom,
+		computed.AlignTop, computed.AlignLength, computed.AlignBaselineMiddle:
 	}
-	return style.AlignStart
+	return computed.AlignStart
 }
 
 // onBaseline reports a cell whose first line stands on its row's baseline: one with a
 // vertical-align that is not top, middle or bottom, and no align-content.
 func onBaseline(n *node) bool {
-	return n.cell && n.st.AlignContent == style.AlignNormal && n.st.VerticalAlign != style.AlignTop &&
-		contentAlign(n) == style.AlignStart
+	return n.cell && n.st.AlignContent == computed.AlignNormal && n.st.VerticalAlign != computed.AlignTop &&
+		contentAlign(n) == computed.AlignStart
 }
 
 // lower sets how far a cell's content stands below its content box's top, its layouts
@@ -225,13 +225,13 @@ func contentShare(n *node) float32 {
 		return 0
 	}
 	switch contentAlign(n).Position() {
-	case style.AlignStart, style.AlignFlexStart, style.AlignBaseline:
+	case computed.AlignStart, computed.AlignFlexStart, computed.AlignBaseline:
 		return 0
-	case style.AlignEnd, style.AlignFlexEnd, style.AlignLastBaseline:
+	case computed.AlignEnd, computed.AlignFlexEnd, computed.AlignLastBaseline:
 		return 1
-	case style.AlignNormal, style.AlignAuto, style.AlignStretch, style.AlignCenter, style.AlignAnchorCenter,
-		style.AlignSpaceBetween,
-		style.AlignSpaceAround, style.AlignSpaceEvenly:
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignCenter, computed.AlignAnchorCenter,
+		computed.AlignSpaceBetween,
+		computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 	}
 	return 0.5
 }
@@ -295,7 +295,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 		w = float32(math.Ceil(float64(avg*float32(intAttr(e, "size", 20))))) + (maxCharFactor-1)*avg
 	case textareaControl:
 		w = avg * float32(intAttr(e, "cols", 20))
-		if st.Overflow.Height != style.Hidden && st.Overflow.Height != style.Clip {
+		if st.Overflow.Height != computed.Hidden && st.Overflow.Height != computed.Clip {
 			w += textareaCaret
 			if n.ownGutter().x == 0 {
 				w += st.ScrollbarWidth
@@ -336,7 +336,7 @@ func (t *tree) textareaText(n *node, s size, pb rect, gutter point) (size, point
 		return m.mMax(box)
 	}
 	m := wrap(gutter)
-	if n.st.Overflow.Height == style.OverflowAuto && gutter.x == 0 && m.h > s.h-pb.vertical()-gutter.y {
+	if n.st.Overflow.Height == computed.OverflowAuto && gutter.x == 0 && m.h > s.h-pb.vertical()-gutter.y {
 		gutter.x = n.st.ScrollbarWidth
 		m = wrap(gutter)
 	}

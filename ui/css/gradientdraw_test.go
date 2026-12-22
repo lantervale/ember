@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAGradientInALongerHueIsDrawnTheLongWayRound(t *testing.T) {
@@ -94,7 +94,7 @@ func TestAStopAddedOnAGradientsPathLeavesItsMixedStopsAsTheyWere(t *testing.T) {
 	if len(a) != mixedSteps+1 {
 		t.Fatalf("%d stops, want the two written and the line's cuts", len(a))
 	}
-	withMiddleAt := map[float32]style.Stop{}
+	withMiddleAt := map[float32]computed.Stop{}
 	for _, s := range b {
 		withMiddleAt[s.At.Px] = s
 	}

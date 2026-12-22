@@ -1,15 +1,15 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/style"
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // gridItem is an in-flow grid item, Taffy's GridItem.
 type gridItem struct {
 	node                   *node
-	st                     *style.Computed
+	st                     *computed.Computed
 	sourceOrder            int
 	row, column            lineSpan
-	alignSelf              style.Align
-	justifySelf            style.Align
+	alignSelf              computed.Align
+	justifySelf            computed.Align
 	baseline, lastBaseline float32
 	// shim is the more margin baseline alignment gives the item in each axis: before it
 	// in a first-baseline group, after it in a last.
@@ -45,19 +45,19 @@ type gridItem struct {
 	// item is sized in when it isn't that of its parent's content: a subgrid's item hoisted
 	// to a grid of another.
 	localAxis axis
-	frame     *style.WritingMode
+	frame     *computed.WritingMode
 	hoisted   bool
 	// fixed is the extent of local where owner's tracks there are of fixed sizes.
 	fixed float32
 }
 
-func newGridItem(n *node, alignItems, justifyItems style.Align, order int) *gridItem {
+func newGridItem(n *node, alignItems, justifyItems computed.Align, order int) *gridItem {
 	st := n.st
 	self, justify := st.AlignSelf, st.JustifySelf
-	if self == style.AlignAuto {
+	if self == computed.AlignAuto {
 		self = alignItems
 	}
-	if justify == style.AlignAuto {
+	if justify == computed.AlignAuto {
 		justify = justifyItems
 	}
 	self, justify = sided(self, n, n.parent, vertical), sided(justify, n, n.parent, horizontal)
@@ -79,7 +79,7 @@ func newGridItem(n *node, alignItems, justifyItems style.Align, order int) *grid
 
 // justifyAligned is the item's justify-self, the other baseline when it shares one
 // turned against its column.
-func (it *gridItem) justifyAligned() style.Align {
+func (it *gridItem) justifyAligned() computed.Align {
 	if it.turnedBaseline && it.baselineAlignedIn(horizontal) {
 		return oppositeBaseline(it.justifySelf)
 	}
@@ -87,34 +87,34 @@ func (it *gridItem) justifyAligned() style.Align {
 }
 
 // oppositeBaseline is the last baseline for the first, and the first for the last.
-func oppositeBaseline(a style.Align) style.Align {
-	if a == style.AlignLastBaseline {
-		return style.AlignBaseline
+func oppositeBaseline(a computed.Align) computed.Align {
+	if a == computed.AlignLastBaseline {
+		return computed.AlignBaseline
 	}
-	return style.AlignLastBaseline
+	return computed.AlignLastBaseline
 }
 
 // baselineFallback is a, or where a is a baseline the alignment it falls back to: start
 // for the first, end for the last.
-func baselineFallback(a style.Align) style.Align {
-	if a == style.AlignLastBaseline {
-		return style.AlignEnd
+func baselineFallback(a computed.Align) computed.Align {
+	if a == computed.AlignLastBaseline {
+		return computed.AlignEnd
 	}
-	if a == style.AlignBaseline {
-		return style.AlignStart
+	if a == computed.AlignBaseline {
+		return computed.AlignStart
 	}
 	return a
 }
 
-func normalAsStart(a style.Align) style.Align {
-	if a == style.AlignNormal {
-		return style.AlignStart
+func normalAsStart(a computed.Align) computed.Align {
+	if a == computed.AlignNormal {
+		return computed.AlignStart
 	}
 	return a
 }
 
 func (it *gridItem) hasAutoBlockMargin() bool {
-	return it.st.Margin.Top.Kind == style.Auto || it.st.Margin.Bottom.Kind == style.Auto
+	return it.st.Margin.Top.Kind == computed.Auto || it.st.Margin.Bottom.Kind == computed.Auto
 }
 
 func (it *gridItem) baselineAligned() bool { return it.baselineAlignedIn(vertical) }
@@ -125,7 +125,7 @@ func (it *gridItem) baselineAlignedIn(a axis) bool {
 	if a == horizontal {
 		m := it.st.Margin
 		cyclic := hasPercent(it.st.Size.Width) && (it.crossesIntrinsicColumn || it.crossesFlexibleColumn)
-		return it.justifySelf.Baseline() && m.Left.Kind != style.Auto && m.Right.Kind != style.Auto && !cyclic
+		return it.justifySelf.Baseline() && m.Left.Kind != computed.Auto && m.Right.Kind != computed.Auto && !cyclic
 	}
 	cyclic := hasPercent(it.st.Size.Height) && (it.crossesIntrinsicRow || it.crossesFlexibleRow)
 	return it.alignSelf.Baseline() && !it.hasAutoBlockMargin() && !cyclic && !it.subgrid[vertical]
@@ -141,9 +141,9 @@ func (it *gridItem) sharesItsGrids() bool {
 // lastIn reports whether the item aligns on its last baseline in a.
 func (it *gridItem) lastIn(a axis) bool {
 	if a == horizontal {
-		return it.justifySelf == style.AlignLastBaseline != it.turnedBaseline
+		return it.justifySelf == computed.AlignLastBaseline != it.turnedBaseline
 	}
-	return it.alignSelf == style.AlignLastBaseline
+	return it.alignSelf == computed.AlignLastBaseline
 }
 
 // shimSpan is the item's shim in a before and after it.
@@ -209,7 +209,7 @@ func (it *gridItem) crossesIntrinsic(a axis) bool {
 }
 
 func (it *gridItem) spannedLimit(a axis, tracks []gridTrack,
-	parent float32, f func(style.Length, float32) float32) float32 {
+	parent float32, f func(computed.Length, float32) float32) float32 {
 	from, to := it.trackRange(a)
 	sum := float32(0)
 	for i := from; i < to; i++ {
@@ -232,7 +232,9 @@ func (it *gridItem) paddingBorderSize(basis float32) size {
 	return edges(it.st.Padding, basis).add(it.node.borders()).sum()
 }
 
-func isSelfStretch(a style.Align) bool { return a == style.AlignStretch || a == style.AlignNormal }
+func isSelfStretch(a computed.Align) bool {
+	return a == computed.AlignStretch || a == computed.AlignNormal
+}
 
 func (it *gridItem) knownDimensions(area size) size {
 	if it.knownCache != nil && sameSize(it.knownCache[0], area) {
@@ -262,20 +264,20 @@ func (it *gridItem) computeKnownDimensions(area size) size {
 	w := inherent.w
 	if !some(w) {
 		switch {
-		case st.Size.Width.Kind == style.Stretch:
+		case st.Size.Width.Kind == computed.Stretch:
 			w = inner.w
 		case isSizingKeyword(st.Size.Width):
-		case st.Margin.Left.Kind != style.Auto && st.Margin.Right.Kind != style.Auto && isSelfStretch(it.justifySelf):
+		case st.Margin.Left.Kind != computed.Auto && st.Margin.Right.Kind != computed.Auto && isSelfStretch(it.justifySelf):
 			w = inner.w
 		}
 	}
 	s := size{w, inherent.h}.withAspectRatio(ratio)
 	if !some(s.h) {
 		switch {
-		case st.Size.Height.Kind == style.Stretch:
+		case st.Size.Height.Kind == computed.Stretch:
 			s.h = inner.h
 		case isSizingKeyword(st.Size.Height):
-		case st.Margin.Top.Kind != style.Auto && st.Margin.Bottom.Kind != style.Auto && isSelfStretch(it.alignSelf):
+		case st.Margin.Top.Kind != computed.Auto && st.Margin.Bottom.Kind != computed.Auto && isSelfStretch(it.alignSelf):
 			s.h = inner.h
 		}
 	}
@@ -468,7 +470,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 		sizeStyle, minStyle, maxStyle = st.Size.Height, st.MinSize.Height, st.MaxSize.Height
 	}
 	if v := resolveSize(st.Size, area).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
-		if minStyle.Kind == style.Auto && (maxStyle.Kind == style.Auto || maxStyle.Kind == style.None) {
+		if minStyle.Kind == computed.Auto && (maxStyle.Kind == computed.Auto || maxStyle.Kind == computed.None) {
 			return v
 		}
 		basis := area.get(a)
@@ -481,11 +483,11 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	}
 	// a keyword minimum is the content size it names, whatever tracks the item spans
 	switch minStyle.Kind {
-	case style.MinContent, style.FitContent:
+	case computed.MinContent, computed.FitContent:
 		return t.minContentContributionCached(it, a, area, area)
-	case style.MaxContent:
+	case computed.MaxContent:
 		return t.maxContentContributionCached(it, a, area, area)
-	case style.Auto, style.Fixed, style.Fr, style.None, style.Stretch:
+	case computed.Auto, computed.Fixed, computed.Fr, computed.None, computed.Stretch:
 	}
 	if v := resolveMinSize(st, area.or(size{})).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
 		return v
@@ -499,7 +501,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 		if behavesAsAuto(tracks[i].min, inner.get(a)) {
 			spansAuto = true
 		}
-		if tracks[i].max.Kind == style.Fr {
+		if tracks[i].max.Kind == computed.Fr {
 			anyFr = true
 		}
 	}

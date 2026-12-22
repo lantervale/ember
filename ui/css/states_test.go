@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // menuPage is a page of two menus, what follows the first, and a details:
@@ -43,7 +43,7 @@ func menuPage() (*dom.Node, map[string]*dom.Node) {
 // styled is what css keeps of an element: its style and those of its
 // generated boxes.
 type styled struct {
-	own, before, after *style.Computed
+	own, before, after *computed.Computed
 	has                [2]bool
 }
 
@@ -391,17 +391,17 @@ li:hover ul { display: block }
 func TestAClosedDetailsStillHidesItsContentWhenItsStateMoves(t *testing.T) {
 	root, ids := menuPage()
 	Compute(root, nil)
-	if styleOf(ids["body"]).Display != style.DisplayNone {
+	if styleOf(ids["body"]).Display != computed.DisplayNone {
 		t.Fatal("closed: its content shows")
 	}
 	ids["more"].SetState(dom.Open, true)
 	Compute(root, nil)
-	if styleOf(ids["body"]).Display == style.DisplayNone || styleOf(ids["sum"]).Display == style.DisplayNone {
+	if styleOf(ids["body"]).Display == computed.DisplayNone || styleOf(ids["sum"]).Display == computed.DisplayNone {
 		t.Error("open: its content is hidden")
 	}
 	ids["more"].SetState(dom.Open, false)
 	Compute(root, nil)
-	if styleOf(ids["body"]).Display != style.DisplayNone {
+	if styleOf(ids["body"]).Display != computed.DisplayNone {
 		t.Error("closed again: its content shows")
 	}
 }

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // styleGroup is one of the parts of style.Computed a longhand writes
@@ -30,8 +30,8 @@ const (
 // from a style whose every field is set, and those of that full style
 // that change once the longhand is inherited from a zero one (a field
 // of bits whose full value reads as none).
-func groupsWritten(name string, filled *style.Computed) []styleGroup {
-	zero, intoZero := style.Blank(), style.Blank()
+func groupsWritten(name string, filled *computed.Computed) []styleGroup {
+	zero, intoZero := computed.Blank(), computed.Blank()
 	props[name].inherit(intoZero, filled)
 	intoFull := filled.Clone()
 	props[name].inherit(intoFull, zero)
@@ -57,14 +57,14 @@ func groupsWritten(name string, filled *style.Computed) []styleGroup {
 }
 
 // ownFields are Computed's fields outside its groups.
-func ownFields(c *style.Computed) any {
+func ownFields(c *computed.Computed) any {
 	return []any{c.ColorInherited, c.CurrentColor, c.Vars, c.Tainted}
 }
 
 // filledStyle is a style whose every settable field holds a value other
 // than zero, so that copying any one field out of it shows.
-func filledStyle() *style.Computed {
-	c := style.Blank()
+func filledStyle() *computed.Computed {
+	c := computed.Blank()
 	fill(reflect.ValueOf(c).Elem(), 0)
 
 	return c

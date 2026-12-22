@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // corner-shape (CSS Borders 4): each corner's shape as a superellipse of
@@ -36,11 +36,11 @@ const (
 // order, by the field each sets.
 //
 //nolint:gochecknoglobals,goconst // the corners' table
-var cornerShapeLonghands = map[string]func(c *style.Computed) *float32{
-	"corner-top-left-shape":     func(c *style.Computed) *float32 { return &c.CornerShapes.TopLeft },
-	"corner-top-right-shape":    func(c *style.Computed) *float32 { return &c.CornerShapes.TopRight },
-	"corner-bottom-right-shape": func(c *style.Computed) *float32 { return &c.CornerShapes.BottomRight },
-	"corner-bottom-left-shape":  func(c *style.Computed) *float32 { return &c.CornerShapes.BottomLeft },
+var cornerShapeLonghands = map[string]func(c *computed.Computed) *float32{
+	"corner-top-left-shape":     func(c *computed.Computed) *float32 { return &c.CornerShapes.TopLeft },
+	"corner-top-right-shape":    func(c *computed.Computed) *float32 { return &c.CornerShapes.TopRight },
+	"corner-bottom-right-shape": func(c *computed.Computed) *float32 { return &c.CornerShapes.BottomRight },
+	"corner-bottom-left-shape":  func(c *computed.Computed) *float32 { return &c.CornerShapes.BottomLeft },
 }
 
 // cornerShapeKeywords are the exponents the keywords stand for.
@@ -171,8 +171,8 @@ func exponentOf(half float32) float32 {
 
 // cornerShapeText writes the corner get reads as computed:
 // superellipse() of its exponent.
-func cornerShapeText(get func(c *style.Computed) *float32) func(s *style.Computed) string {
-	return func(s *style.Computed) string {
+func cornerShapeText(get func(c *computed.Computed) *float32) func(s *computed.Computed) string {
+	return func(s *computed.Computed) string {
 		k := float64(*get(s))
 		exponent := decimal(float32(k))
 		switch {

@@ -4,48 +4,48 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // inspectorTree is shaped like the tileset inspector: a title, a max-content 1fr grid of
 // names and values, and rows of buttons.
 func inspectorTree() *dom.Node {
-	grid := el(dom.Div, func(st *style.Computed) {
-		st.Display = style.GridDisplay
-		st.Columns = []style.TrackRepeat{
-			{Count: 1, Tracks: []style.Track{{
-				Min: style.Length{Kind: style.MaxContent},
-				Max: style.Length{Kind: style.MaxContent},
+	grid := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.GridDisplay
+		st.Columns = []computed.TrackRepeat{
+			{Count: 1, Tracks: []computed.Track{{
+				Min: computed.Length{Kind: computed.MaxContent},
+				Max: computed.Length{Kind: computed.MaxContent},
 			}}},
-			{Count: 1, Tracks: []style.Track{{
-				Min: style.Length{Kind: style.Fr, Px: 1},
-				Max: style.Length{Kind: style.Fr, Px: 1},
+			{Count: 1, Tracks: []computed.Track{{
+				Min: computed.Length{Kind: computed.Fr, Px: 1},
+				Max: computed.Length{Kind: computed.Fr, Px: 1},
 			}}},
 		}
-		st.Gap = style.Size[style.Length]{Width: style.Px(12), Height: style.Px(6)}
+		st.Gap = computed.Size[computed.Length]{Width: computed.Px(12), Height: computed.Px(6)}
 	})
 	for i := range 24 {
 		grid.Append(
 			el(dom.Span, nil, text(fmt.Sprintf("property_%d", i))),
-			el(dom.Div, func(st *style.Computed) {
-				st.Display = style.Block
-				st.MinSize.Width = style.Px(0)
-				st.WhiteSpace = style.NoWrapSpace
-				st.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+			el(dom.Div, func(st *computed.Computed) {
+				st.Display = computed.Block
+				st.MinSize.Width = computed.Px(0)
+				st.WhiteSpace = computed.NoWrapSpace
+				st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 				st.Ellipsis = true
 			}, text("a value that may be long enough to cut")),
 		)
 	}
 	row := func() *dom.Node {
-		r := el(dom.Div, func(st *style.Computed) {
-			st.Display = style.FlexDisplay
-			st.Gap.Width = style.Px(8)
+		r := el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.FlexDisplay
+			st.Gap.Width = computed.Px(8)
 		})
 		for range 3 {
-			r.Append(el(dom.Button, func(st *style.Computed) {
-				st.Display = style.InlineBlock
-				st.Padding = style.All(style.Px(4))
+			r.Append(el(dom.Button, func(st *computed.Computed) {
+				st.Display = computed.InlineBlock
+				st.Padding = computed.All(computed.Px(4))
 			}, text("Action")))
 		}
 		return r

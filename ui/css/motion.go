@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -25,12 +25,12 @@ var (
 )
 
 //nolint:gochecknoglobals // lookup table
-var raySizes = map[string]style.RaySize{
-	kwClosestSide:     style.RayClosestSide,
-	"closest-corner":  style.RayClosestCorner,
-	kwFarthestSide:    style.RayFarthestSide,
-	"farthest-corner": style.RayFarthestCorner,
-	"sides":           style.RaySides,
+var raySizes = map[string]computed.RaySize{
+	kwClosestSide:     computed.RayClosestSide,
+	"closest-corner":  computed.RayClosestCorner,
+	kwFarthestSide:    computed.RayFarthestSide,
+	"farthest-corner": computed.RayFarthestCorner,
+	"sides":           computed.RaySides,
 }
 
 func checkOffsetPath(v []Component) error {
@@ -53,15 +53,15 @@ func filledPath(v []Component) bool {
 	return false
 }
 
-func offsetPath(x *ctx, v []Component) style.OffsetPath {
+func offsetPath(x *ctx, v []Component) computed.OffsetPath {
 	p, _ := readOffsetPath(x, v)
 	return p
 }
 
 // readOffsetPath reads none, a ray() and a box in either order, or
 // what clip-path takes but a url(), which is refused.
-func readOffsetPath(x *ctx, v []Component) (style.OffsetPath, error) {
-	var p style.OffsetPath
+func readOffsetPath(x *ctx, v []Component) (computed.OffsetPath, error) {
+	var p computed.OffsetPath
 	rayAt := -1
 	for i, part := range v {
 		if part.Kind == Function && strings.EqualFold(part.Text, "ray") {
@@ -98,7 +98,7 @@ func readOffsetPath(x *ctx, v []Component) (style.OffsetPath, error) {
 		if rest[0].Kind != Ident || !ok {
 			return p, fmt.Errorf("offset-path: unknown box %q", rest[0].String())
 		}
-		if box != style.ShapeBorderBox {
+		if box != computed.ShapeBorderBox {
 			p.Shape.Box = box
 		}
 	}
@@ -107,8 +107,8 @@ func readOffsetPath(x *ctx, v []Component) (style.OffsetPath, error) {
 
 // readRay reads ray()'s angle, size and contain in any order, then its
 // start after at.
-func readRay(x *ctx, args []Component) (style.Ray, error) {
-	var ray style.Ray
+func readRay(x *ctx, args []Component) (computed.Ray, error) {
+	var ray computed.Ray
 	var rest []Component
 	for i := 0; i < len(args); i++ {
 		if !isWord(args[i], "at") || ray.AtSet {
@@ -172,12 +172,12 @@ func isPositionPart(c Component) bool {
 
 // readPlaceAt reads a position of one, two or four values, from the box's
 // top-left.
-func readPlaceAt(x *ctx, v []Component) ([2]style.Length, error) {
-	var at [2]style.Length
+func readPlaceAt(x *ctx, v []Component) ([2]computed.Length, error) {
+	var at [2]computed.Length
 	if len(v) == 3 || len(v) == 0 {
 		return at, errors.New("a position takes one, two or four values")
 	}
-	var shape style.ClipPath
+	var shape computed.ClipPath
 	if err := (shapeReader{x}).centre(&shape, v); err != nil {
 		return at, err
 	}
@@ -194,15 +194,15 @@ func checkOffsetPlace(keywords ...string) check {
 	}
 }
 
-func offsetPlace(x *ctx, v []Component) style.OffsetPlace {
+func offsetPlace(x *ctx, v []Component) computed.OffsetPlace {
 	switch {
 	case isWord(v[0], kwAuto):
-		return style.OffsetPlace{Kind: style.PlaceAuto}
+		return computed.OffsetPlace{Kind: computed.PlaceAuto}
 	case isWord(v[0], kwNormal):
-		return style.OffsetPlace{Kind: style.PlaceNormal}
+		return computed.OffsetPlace{Kind: computed.PlaceNormal}
 	}
 	at, _ := readPlaceAt(x, v)
-	return style.OffsetPlace{Kind: style.PlaceAt, At: at}
+	return computed.OffsetPlace{Kind: computed.PlaceAt, At: at}
 }
 
 func checkOffsetRotate(v []Component) error {
@@ -210,15 +210,15 @@ func checkOffsetRotate(v []Component) error {
 	return err
 }
 
-func offsetRotate(x *ctx, v []Component) style.OffsetRotation {
+func offsetRotate(x *ctx, v []Component) computed.OffsetRotation {
 	r, _ := readOffsetRotate(x, v)
 	return r
 }
 
 // readOffsetRotate reads auto or reverse, an angle, or both in either
 // order; reverse is auto 180deg more.
-func readOffsetRotate(x *ctx, v []Component) (style.OffsetRotation, error) {
-	var r style.OffsetRotation
+func readOffsetRotate(x *ctx, v []Component) (computed.OffsetRotation, error) {
+	var r computed.OffsetRotation
 	if len(v) == 0 || len(v) > 2 {
 		return r, errors.New("offset-rotate takes auto or reverse, an angle, or both")
 	}
@@ -246,20 +246,20 @@ func readOffsetRotate(x *ctx, v []Component) (style.OffsetRotation, error) {
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
-var offsetPaths = interp[style.OffsetPath]{
+var offsetPaths = interp[computed.OffsetPath]{
 	lerp:  lerpOffsetPath,
-	equal: func(a, b style.OffsetPath) bool { return a.Equal(&b) },
+	equal: func(a, b computed.OffsetPath) bool { return a.Equal(&b) },
 }
 
 // lerpOffsetPath moves two rays of one size, contain and start alike, or
 // two shapes as clip-path does; any other two flip.
-func lerpOffsetPath(a, b style.OffsetPath, t float32) (style.OffsetPath, bool) {
+func lerpOffsetPath(a, b computed.OffsetPath, t float32) (computed.OffsetPath, bool) {
 	if a.IsRay != b.IsRay || a.Shape.Box != b.Shape.Box {
 		return a, false
 	}
 	if !a.IsRay {
 		shape, ok := clipPaths.lerp(a.Shape, b.Shape, t)
-		return style.OffsetPath{Shape: shape}, ok
+		return computed.OffsetPath{Shape: shape}, ok
 	}
 
 	ra, rb := a.Ray, b.Ray
@@ -275,35 +275,35 @@ func lerpOffsetPath(a, b style.OffsetPath, t float32) (style.OffsetPath, bool) {
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
-var offsetPlaces = interp[style.OffsetPlace]{
-	lerp: func(a, b style.OffsetPlace, t float32) (style.OffsetPlace, bool) {
-		if a.Kind != style.PlaceAt || b.Kind != style.PlaceAt {
+var offsetPlaces = interp[computed.OffsetPlace]{
+	lerp: func(a, b computed.OffsetPlace, t float32) (computed.OffsetPlace, bool) {
+		if a.Kind != computed.PlaceAt || b.Kind != computed.PlaceAt {
 			return a, a == b
 		}
-		out := style.OffsetPlace{Kind: style.PlaceAt}
+		out := computed.OffsetPlace{Kind: computed.PlaceAt}
 		for i := range out.At {
 			out.At[i], _ = lerpLength(a.At[i], b.At[i], t, false)
 		}
 		return out, true
 	},
-	equal: same[style.OffsetPlace],
+	equal: same[computed.OffsetPlace],
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
-var offsetRotations = interp[style.OffsetRotation]{
-	lerp: func(a, b style.OffsetRotation, t float32) (style.OffsetRotation, bool) {
+var offsetRotations = interp[computed.OffsetRotation]{
+	lerp: func(a, b computed.OffsetRotation, t float32) (computed.OffsetRotation, bool) {
 		if a.Auto != b.Auto {
 			return a, false
 		}
-		return style.OffsetRotation{Auto: a.Auto, Deg: lerpf(a.Deg, b.Deg, t)}, true
+		return computed.OffsetRotation{Auto: a.Auto, Deg: lerpf(a.Deg, b.Deg, t)}, true
 	},
-	equal: same[style.OffsetRotation],
+	equal: same[computed.OffsetRotation],
 }
 
 // offsetPathText is offset-path as getComputedStyle writes it: a ray's
 // size left out when closest-side, then its box when not border-box;
 // any other value as clip-path is written.
-func offsetPathText(s *style.Computed) string {
+func offsetPathText(s *computed.Computed) string {
 	p := s.OffsetPath
 	if !p.IsRay {
 		return clipPathValue(p.Shape)
@@ -311,7 +311,7 @@ func offsetPathText(s *style.Computed) string {
 
 	ray := p.Ray
 	args := []string{angleText(ray.Deg)}
-	if ray.Size != style.RayClosestSide {
+	if ray.Size != computed.RayClosestSide {
 		args = append(args, raySizeName(ray.Size))
 	}
 	if ray.Contain {
@@ -321,13 +321,13 @@ func offsetPathText(s *style.Computed) string {
 		args = append(args, "at", lengthValue(ray.At[0]), lengthValue(ray.At[1]))
 	}
 	text := "ray(" + strings.Join(args, " ") + ")"
-	if p.Shape.Box == style.ShapeBoxUnset {
+	if p.Shape.Box == computed.ShapeBoxUnset {
 		return text
 	}
 	return text + " " + shapeBoxName(p.Shape.Box)
 }
 
-func raySizeName(size style.RaySize) string {
+func raySizeName(size computed.RaySize) string {
 	for name, s := range raySizes {
 		if s == size {
 			return name
@@ -336,24 +336,24 @@ func raySizeName(size style.RaySize) string {
 	return ""
 }
 
-func offsetPositionText(s *style.Computed) string { return offsetPlaceText(s.OffsetPosition) }
+func offsetPositionText(s *computed.Computed) string { return offsetPlaceText(s.OffsetPosition) }
 
-func offsetAnchorText(s *style.Computed) string { return offsetPlaceText(s.OffsetAnchor) }
+func offsetAnchorText(s *computed.Computed) string { return offsetPlaceText(s.OffsetAnchor) }
 
-func offsetPlaceText(p style.OffsetPlace) string {
+func offsetPlaceText(p computed.OffsetPlace) string {
 	switch p.Kind {
-	case style.PlaceAuto:
+	case computed.PlaceAuto:
 		return kwAuto
-	case style.PlaceNormal:
+	case computed.PlaceNormal:
 		return kwNormal
-	case style.PlaceAt:
+	case computed.PlaceAt:
 	}
 	return lengthValue(p.At[0]) + " " + lengthValue(p.At[1])
 }
 
 // offsetRotateText is offset-rotate as getComputedStyle writes it: auto
 // with its angle, reverse being auto 180deg more.
-func offsetRotateText(s *style.Computed) string {
+func offsetRotateText(s *computed.Computed) string {
 	r := s.OffsetRotate
 	if r.Auto {
 		return kwAuto + " " + angleText(r.Deg)

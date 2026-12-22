@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // gridLines is one axis of a grid's explicit grid: its track count, and the lines from zero
@@ -34,7 +34,7 @@ func (g *gridLines) add(line int, names []string) {
 }
 
 // finish names the edges of st's areas, and sorts each name's lines.
-func (g *gridLines) finish(st *style.Computed, a axis) {
+func (g *gridLines) finish(st *computed.Computed, a axis) {
 	for _, area := range st.Areas {
 		edges := area.Row
 		if a == horizontal {
@@ -52,7 +52,7 @@ func (g *gridLines) finish(st *style.Computed, a axis) {
 // subgridLines are the lines of a subgrid in an axis it takes its grid's tracks in: the names
 // its grid gives them, those of its own list, its repeat(auto-fill) as many times as its lines
 // hold, and those of its areas' edges.
-func subgridLines(st *style.Computed, a axis, sub *subgridAxis) gridLines {
+func subgridLines(st *computed.Computed, a axis, sub *subgridAxis) gridLines {
 	g := gridLines{explicit: sub.span}
 	for n, lines := range sub.names {
 		for _, l := range lines {
@@ -65,14 +65,14 @@ func subgridLines(st *style.Computed, a axis, sub *subgridAxis) gridLines {
 	}
 	fixed := 0
 	for _, r := range list {
-		if r.Count != style.AutoFill {
+		if r.Count != computed.AutoFill {
 			fixed += r.Count * len(r.Names)
 		}
 	}
 	line := 0
 	for _, r := range list {
 		count := r.Count
-		if count == style.AutoFill {
+		if count == computed.AutoFill {
 			count = max(sub.span+1-fixed, 0) / len(r.Names)
 		}
 		for range min(count, maxGridTracks) {
@@ -103,7 +103,7 @@ func (g gridLines) within(s lineSpan) map[string][]int {
 	return out
 }
 
-func newGridLines(st *style.Computed, a axis, autoRepetitions, explicit int) gridLines {
+func newGridLines(st *computed.Computed, a axis, autoRepetitions, explicit int) gridLines {
 	g := gridLines{explicit: explicit}
 	add := g.add
 	template, _, _ := templateOf(st, a)
@@ -135,7 +135,7 @@ func newGridLines(st *style.Computed, a axis, autoRepetitions, explicit int) gri
 }
 
 // templateAreaTracks is how many tracks of an axis the areas of grid-template-areas take.
-func templateAreaTracks(areas []style.GridArea, a axis) int {
+func templateAreaTracks(areas []computed.GridArea, a axis) int {
 	n := 0
 	for _, area := range areas {
 		if a == horizontal {
@@ -151,7 +151,7 @@ func templateAreaTracks(areas []style.GridArea, a axis) int {
 // first line; when there are fewer lines of a name than counted, every implicit line on the
 // side counted towards bears it. A span to a name counts from the other end, a span of 1 when
 // that end is auto.
-func (g gridLines) placement(lines [2]style.GridLine) ozLines {
+func (g gridLines) placement(lines [2]computed.GridLine) ozLines {
 	p := ozLines{g.line(lines[0], "-start"), g.line(lines[1], "-end")}
 	if p.start.kind == placeSpan && p.end.kind == placeSpan {
 		p.end = ozPlacement{}
@@ -169,7 +169,7 @@ func (g gridLines) placement(lines [2]style.GridLine) ozLines {
 	return p
 }
 
-func (g gridLines) line(l style.GridLine, side string) ozPlacement {
+func (g gridLines) line(l computed.GridLine, side string) ozPlacement {
 	switch {
 	case l.Name == "":
 		return toOriginZero(l, g.explicit)
@@ -196,7 +196,7 @@ func (g gridLines) line(l style.GridLine, side string) ozPlacement {
 
 // spanTo is the line a span to a name reaches from the other end, forward from a start or
 // back from an end.
-func (g gridLines) spanTo(l style.GridLine, from ozPlacement, forward bool) ozPlacement {
+func (g gridLines) spanTo(l computed.GridLine, from ozPlacement, forward bool) ozPlacement {
 	if from.kind != placeLine {
 		return ozPlacement{placeSpan, 1}
 	}

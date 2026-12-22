@@ -9,7 +9,7 @@ import (
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -39,19 +39,19 @@ func (m *caseMap) valueAt(j int) int {
 
 // fieldCase is text as tt draws it in an edit field, cluster by cluster,
 // and the map between them; nil when nothing changes.
-func fieldCase(text string, tt style.TextTransform) (string, *caseMap) {
-	if tt == (style.TextTransform{}) || text == "" {
+func fieldCase(text string, tt computed.TextTransform) (string, *caseMap) {
+	if tt == (computed.TextTransform{}) || text == "" {
 		return text, nil
 	}
 	var upper, lower, title cases.Caser
 	switch tt.Case {
-	case style.Uppercase:
+	case computed.Uppercase:
 		upper = cases.Upper(language.Und)
-	case style.Lowercase:
+	case computed.Lowercase:
 		lower = cases.Lower(language.Und)
-	case style.Capitalize:
+	case computed.Capitalize:
 		title = cases.Title(language.Und, cases.NoLower)
-	case style.NoTransform, style.MathAuto:
+	case computed.NoTransform, computed.MathAuto:
 	}
 	var b strings.Builder
 	m := &caseMap{toDrawn: []int{0}, toValue: []int{0}}
@@ -84,15 +84,15 @@ func fieldCase(text string, tt style.TextTransform) (string, *caseMap) {
 			g, tail, _, _ := uniseg.FirstGraphemeClusterInString(word, -1)
 			shown := g
 			switch tt.Case {
-			case style.Uppercase:
+			case computed.Uppercase:
 				shown = upper.String(g)
-			case style.Lowercase:
+			case computed.Lowercase:
 				shown = lower.String(g)
-			case style.Capitalize:
+			case computed.Capitalize:
 				if first && unicode.IsLetter(r) {
 					shown = title.String(g)
 				}
-			case style.NoTransform, style.MathAuto:
+			case computed.NoTransform, computed.MathAuto:
 			}
 			add(g, layout.MapCharacters(shown, tt))
 			word, first = tail, false

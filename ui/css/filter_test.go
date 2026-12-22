@@ -5,25 +5,25 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestFilterFunctionsAreReadInOrder(t *testing.T) {
 	s := gridOf(t, "color: #0f0; filter: blur(2px) brightness(150%) contrast(0.5) grayscale() hue-rotate(0.5turn) "+
 		"invert(2) opacity(40%) saturate(3) sepia(1) drop-shadow(#f00 2px 3px 4px) drop-shadow(1px -1px)")
-	want := []style.Filter{
-		{Kind: style.Blur, Amount: 2},
-		{Kind: style.Brightness, Amount: 1.5},
-		{Kind: style.Contrast, Amount: 0.5},
-		{Kind: style.Grayscale, Amount: 1},
-		{Kind: style.HueRotate, Amount: 180},
-		{Kind: style.Invert, Amount: 1},
-		{Kind: style.OpacityFilter, Amount: 0.4},
-		{Kind: style.Saturate, Amount: 3},
-		{Kind: style.Sepia, Amount: 1},
-		{Kind: style.DropShadow, Shadow: style.Shadow{X: 2, Y: 3, Blur: 4, Color: hex("#f00")}},
-		{Kind: style.DropShadow, Shadow: style.Shadow{X: 1, Y: -1, Color: hex("#0f0"), CurrentColor: true}},
+	want := []computed.Filter{
+		{Kind: computed.Blur, Amount: 2},
+		{Kind: computed.Brightness, Amount: 1.5},
+		{Kind: computed.Contrast, Amount: 0.5},
+		{Kind: computed.Grayscale, Amount: 1},
+		{Kind: computed.HueRotate, Amount: 180},
+		{Kind: computed.Invert, Amount: 1},
+		{Kind: computed.OpacityFilter, Amount: 0.4},
+		{Kind: computed.Saturate, Amount: 3},
+		{Kind: computed.Sepia, Amount: 1},
+		{Kind: computed.DropShadow, Shadow: computed.Shadow{X: 2, Y: 3, Blur: 4, Color: hex("#f00")}},
+		{Kind: computed.DropShadow, Shadow: computed.Shadow{X: 1, Y: -1, Color: hex("#0f0"), CurrentColor: true}},
 	}
 	if len(s.Filters) != len(want) {
 		t.Fatalf("filters %+v", s.Filters)
@@ -37,8 +37,8 @@ func TestFilterFunctionsAreReadInOrder(t *testing.T) {
 	if none := gridOf(t, "filter: blur(1px); filter: none"); none.Filters != nil {
 		t.Errorf("none: %+v", none.Filters)
 	}
-	if bare := gridOf(t, "filter: blur() hue-rotate() brightness()"); !slices.Equal(bare.Filters, []style.Filter{
-		{Kind: style.Blur}, {Kind: style.HueRotate}, {Kind: style.Brightness, Amount: 1},
+	if bare := gridOf(t, "filter: blur() hue-rotate() brightness()"); !slices.Equal(bare.Filters, []computed.Filter{
+		{Kind: computed.Blur}, {Kind: computed.HueRotate}, {Kind: computed.Brightness, Amount: 1},
 	}) {
 		t.Errorf("without arguments, each its default: %+v", bare.Filters)
 	}
@@ -126,11 +126,11 @@ func TestFilterTransitionsRunFunctionByFunction(t *testing.T) {
 	}
 
 	tr, _, b, _ := filterPage(t, `button { filter: blur(2px) } .on { filter: sepia(1) }`)
-	if f = shown(b).Filters; len(f) != 1 || f[0].Kind != style.Sepia {
+	if f = shown(b).Filters; len(f) != 1 || f[0].Kind != computed.Sepia {
 		t.Errorf("other functions switch halfway: %+v", f)
 	}
 	tr.Step(0.1)
-	if f = shown(b).Filters; len(f) != 1 || f[0].Kind != style.Sepia {
+	if f = shown(b).Filters; len(f) != 1 || f[0].Kind != computed.Sepia {
 		t.Errorf("and stay: %+v", f)
 	}
 }
@@ -148,15 +148,15 @@ func TestAURLFilterNamesAFilterElementOfThePage(t *testing.T) {
 	d := el(dom.Div, "d")
 	Compute(page(d), []*Sheet{sheet(t, `#d { filter: url(#soft) blur(2px) url("#glow"); backdrop-filter: url(#a) }`)})
 	f := styleOf(d).Filters
-	if len(f) != 3 || f[0] != (style.Filter{Kind: style.FilterURL, Ref: "soft"}) || f[1].Kind != style.Blur ||
+	if len(f) != 3 || f[0] != (computed.Filter{Kind: computed.FilterURL, Ref: "soft"}) || f[1].Kind != computed.Blur ||
 		f[2].Ref != "glow" {
 		t.Errorf("filters %+v", f)
 	}
 	if b := styleOf(d).BackdropFilters; len(b) != 1 || b[0].Ref != "a" {
 		t.Errorf("backdrop filters %+v", b)
 	}
-	a := []style.Filter{{Kind: style.FilterURL, Ref: "a"}}
-	if _, ok := lerpFilters(a, []style.Filter{{Kind: style.FilterURL, Ref: "b"}}, 0.5); ok {
+	a := []computed.Filter{{Kind: computed.FilterURL, Ref: "a"}}
+	if _, ok := lerpFilters(a, []computed.Filter{{Kind: computed.FilterURL, Ref: "b"}}, 0.5); ok {
 		t.Error("two filter elements flip")
 	}
 	if got, ok := lerpFilters(a, a, 0.5); !ok || got[0] != a[0] {

@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestMain fails the package's tests when one wrote the rare look or
@@ -13,7 +13,7 @@ import (
 // (style.OwnRare, style.OwnText).
 func TestMain(m *testing.M) {
 	code := m.Run()
-	if !style.SharedGroupsUntouched() {
+	if !computed.SharedGroupsUntouched() {
 		fmt.Fprintln(os.Stderr, "a test wrote a shared group: write through OwnRare or OwnText")
 		if code == 0 {
 			code = 1

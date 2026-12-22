@@ -6,8 +6,8 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // retainedMeasure is what a page's elements keep for their styles once a
@@ -19,7 +19,7 @@ type retainedMeasure struct {
 	elements, pseudos int
 	// holders counts the elements (and pseudo-elements) holding each
 	// distinct style.
-	holders map[*style.Computed]int
+	holders map[*computed.Computed]int
 	// owned counts the distinct styles made in a block of their own,
 	// textShared those of them whose text group is another's (the rest
 	// made one), and rareOwned, flexOwned and gridOwned those with a rare
@@ -36,13 +36,13 @@ type retainedMeasure struct {
 //
 //nolint:gochecknoglobals // sizes, read only
 var (
-	headerSize = reflect.TypeOf((*style.Computed)(nil)).Elem().Size()
+	headerSize = reflect.TypeOf((*computed.Computed)(nil)).Elem().Size()
 	groupSizes = map[string]uintptr{
-		"box": unsafe.Sizeof(style.Box{}), "flex": unsafe.Sizeof(style.Flex{}), "grid": unsafe.Sizeof(style.Grid{}),
-		"text": unsafe.Sizeof(style.Text{}), "look": unsafe.Sizeof(style.Look{}),
+		"box": unsafe.Sizeof(computed.Box{}), "flex": unsafe.Sizeof(computed.Flex{}), "grid": unsafe.Sizeof(computed.Grid{}),
+		"text": unsafe.Sizeof(computed.Text{}), "look": unsafe.Sizeof(computed.Look{}),
 	}
 	blockSize = headerSize + groupSizes["box"] + groupSizes["look"]
-	rareSize  = reflect.TypeOf((*style.Rare)(nil)).Elem().Size()
+	rareSize  = reflect.TypeOf((*computed.Rare)(nil)).Elem().Size()
 )
 
 // varsEntryBytes is what one entry of a custom property map costs,
@@ -60,7 +60,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
 	tr.Compute(root, sheets)
 
-	m := retainedMeasure{holders: map[*style.Computed]int{}, initialGroup: map[string]int{}, varsMaps: map[uintptr]int{}}
+	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{}, varsMaps: map[uintptr]int{}}
 	first := initialStyle()
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
@@ -87,7 +87,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 
 // hold counts s as held once more; the first time, reads what it owns
 // against first, the initial style.
-func (m *retainedMeasure) hold(s *style.Computed, first *style.Computed) {
+func (m *retainedMeasure) hold(s *computed.Computed, first *computed.Computed) {
 	if s == nil {
 		return
 	}

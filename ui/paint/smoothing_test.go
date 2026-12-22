@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -12,20 +12,20 @@ import (
 func TestTextIsDrawnWithItsFontSmoothing(t *testing.T) {
 	cases := []struct {
 		name         string
-		edit         func(*style.Computed)
+		edit         func(*computed.Computed)
 		pixel, exact bool
 	}{
-		{"auto", func(*style.Computed) {}, false, false},
-		{"none", func(st *style.Computed) { st.PixelText = true }, true, false},
-		{"antialiased", func(st *style.Computed) { st.ExactText = true }, false, true},
+		{"auto", func(*computed.Computed) {}, false, false},
+		{"none", func(st *computed.Computed) { st.PixelText = true }, true, false},
+		{"antialiased", func(st *computed.Computed) { st.ExactText = true }, false, true},
 	}
 	for _, c := range cases {
-		p := el(0, 0, 400, 40, func(st *style.Computed) {
+		p := el(0, 0, 400, 40, func(st *computed.Computed) {
 			st.Color = white
 			st.Font.Size = 10
-			st.WordSpacing = style.Spacing{Px: 5}
-			st.ListItem, st.ListStyle = true, style.ListCounter
-			st.TextShadows = []style.Shadow{{X: 1, Y: 1, Color: white}}
+			st.WordSpacing = computed.Spacing{Px: 5}
+			st.ListItem, st.ListStyle = true, computed.ListCounter
+			st.TextShadows = []computed.Shadow{{X: 1, Y: 1, Color: white}}
 			c.edit(st)
 		})
 		p.Append(text(0, 0, "ab cd", p.Style), &box.Box{Kind: box.Marker, Style: p.Style, Size: p.Size})

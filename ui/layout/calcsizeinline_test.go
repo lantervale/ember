@@ -5,23 +5,23 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func inlineBlockOf(width style.Length) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Display = style.InlineBlock
+func inlineBlockOf(width computed.Length) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display = computed.InlineBlock
 		st.Size.Width = width
-		st.Padding = style.All(style.Px(5))
-		st.BoxSizing = style.ContentBox
+		st.Padding = computed.All(computed.Px(5))
+		st.BoxSizing = computed.ContentBox
 	}
 }
 
 func TestCalcSizeWorksOnAnInlineBlocksWidth(t *testing.T) {
-	plain := el(dom.Span, inlineBlockOf(style.Length{Kind: style.Auto}), text("HH"))
-	more := el(dom.Span, inlineBlockOf(style.Length{Kind: style.Auto, Sized: true, Scale: 1, Px: 20}), text("HH"))
-	half := el(dom.Span, inlineBlockOf(style.Length{Kind: style.Stretch, Sized: true, Scale: 0.5}), text("HH"))
+	plain := el(dom.Span, inlineBlockOf(computed.Length{Kind: computed.Auto}), text("HH"))
+	more := el(dom.Span, inlineBlockOf(computed.Length{Kind: computed.Auto, Sized: true, Scale: 1, Px: 20}), text("HH"))
+	half := el(dom.Span, inlineBlockOf(computed.Length{Kind: computed.Stretch, Sized: true, Scale: 0.5}), text("HH"))
 	tr := lay(el(dom.Div, block, el(dom.Div, block, plain), el(dom.Div, block, more), el(dom.Div, block, half)), 200)
 
 	assert.InDelta(t, tr.Of[plain].Size.X+20, tr.Of[more].Size.X, 0.001, "its shrink-to-fit width and 20 more")
@@ -29,9 +29,9 @@ func TestCalcSizeWorksOnAnInlineBlocksWidth(t *testing.T) {
 }
 
 func TestInlineBlocksOfAWidthHangingOnTheLineStayOnOneLine(t *testing.T) {
-	for _, l := range []style.Length{
-		{Kind: style.Fixed, Percent: 25, IsPercent: true},
-		{Kind: style.MaxContent, Sized: true, Scale: 1, Percent: 10, IsPercent: true},
+	for _, l := range []computed.Length{
+		{Kind: computed.Fixed, Percent: 25, IsPercent: true},
+		{Kind: computed.MaxContent, Sized: true, Scale: 1, Percent: 10, IsPercent: true},
 	} {
 		a := el(dom.Span, inlineBlockOf(l), text("HH HH"))
 		b := el(dom.Span, inlineBlockOf(l), text("HH HH"))

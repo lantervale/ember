@@ -5,23 +5,23 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestAContentKeywordLimitsABlocksWidth(t *testing.T) {
-	plain := el(dom.Div, func(st *style.Computed) {
+	plain := el(dom.Div, func(st *computed.Computed) {
 		block(st)
-		st.Size.Width = style.Length{Kind: style.MaxContent}
+		st.Size.Width = computed.Length{Kind: computed.MaxContent}
 	}, text("HH HH"))
-	atLeast := el(dom.Div, func(st *style.Computed) {
+	atLeast := el(dom.Div, func(st *computed.Computed) {
 		block(st)
-		st.Size.Width = style.Px(20)
-		st.MinSize.Width = style.Length{Kind: style.MaxContent}
+		st.Size.Width = computed.Px(20)
+		st.MinSize.Width = computed.Length{Kind: computed.MaxContent}
 	}, text("HH HH"))
-	atMost := el(dom.Div, func(st *style.Computed) {
+	atMost := el(dom.Div, func(st *computed.Computed) {
 		block(st)
-		st.MaxSize.Width = style.Length{Kind: style.MaxContent, Sized: true, Scale: 1, Px: 10}
+		st.MaxSize.Width = computed.Length{Kind: computed.MaxContent, Sized: true, Scale: 1, Px: 10}
 	}, text("HH HH"))
 	tr := lay(el(dom.Div, block, plain, atLeast, atMost), 400)
 

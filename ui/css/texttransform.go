@@ -3,7 +3,7 @@ package css
 import (
 	"errors"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -14,7 +14,7 @@ const (
 )
 
 var (
-	_ = writes(propTextTransform, func(s *style.Computed) string { return s.TextTransform.String() }, always)
+	_ = writes(propTextTransform, func(s *computed.Computed) string { return s.TextTransform.String() }, always)
 	_ = specifiedForm(propTextTransform, textTransformForm)
 )
 
@@ -22,39 +22,39 @@ var errTextTransform = errors.New("expected none, math-auto, or capitalize, uppe
 	"full-width and full-size-kana, each once")
 
 //nolint:gochecknoglobals // the cases text-transform names
-var textCases = map[string]style.TextCase{"capitalize": style.Capitalize, "uppercase": style.Uppercase,
-	"lowercase": style.Lowercase}
+var textCases = map[string]computed.TextCase{"capitalize": computed.Capitalize, "uppercase": computed.Uppercase,
+	"lowercase": computed.Lowercase}
 
 // readTextTransform reads none, math-auto, or a case, full-width and
 // full-size-kana, each at most once, in any order.
-func readTextTransform(v []Component) (style.TextTransform, error) {
+func readTextTransform(v []Component) (computed.TextTransform, error) {
 	given := items(v)
 	if len(given) == 1 && isWord(given[0], kwNone, kwMathAuto) {
 		if isWord(given[0], kwMathAuto) {
-			return style.TextTransform{Case: style.MathAuto}, nil
+			return computed.TextTransform{Case: computed.MathAuto}, nil
 		}
-		return style.TextTransform{}, nil
+		return computed.TextTransform{}, nil
 	}
 
-	var tt style.TextTransform
+	var tt computed.TextTransform
 	for _, c := range given {
 		word := lowerWord(c)
 		textCase, isCase := textCases[word]
 		switch {
 		case c.Kind != Ident:
-			return style.TextTransform{}, errTextTransform
-		case isCase && tt.Case == style.NoTransform:
+			return computed.TextTransform{}, errTextTransform
+		case isCase && tt.Case == computed.NoTransform:
 			tt.Case = textCase
 		case word == kwFullWidth && !tt.FullWidth:
 			tt.FullWidth = true
 		case word == kwFullSizeKana && !tt.FullSizeKana:
 			tt.FullSizeKana = true
 		default:
-			return style.TextTransform{}, errTextTransform
+			return computed.TextTransform{}, errTextTransform
 		}
 	}
-	if tt == (style.TextTransform{}) {
-		return style.TextTransform{}, errTextTransform
+	if tt == (computed.TextTransform{}) {
+		return computed.TextTransform{}, errTextTransform
 	}
 
 	return tt, nil
@@ -67,7 +67,7 @@ func checkTextTransform(v []Component) error {
 }
 
 // textTransformOf is text-transform's computed value.
-func textTransformOf(_ *ctx, v []Component) style.TextTransform {
+func textTransformOf(_ *ctx, v []Component) computed.TextTransform {
 	tt, _ := readTextTransform(v)
 
 	return tt

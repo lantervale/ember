@@ -5,8 +5,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -14,7 +14,7 @@ import (
 func TestPaintDrawsWhatATransitionShowsNotTheCascadesStyle(t *testing.T) {
 	div, txt := dom.NewElement(dom.Div), dom.NewText("hi")
 	div.Append(txt)
-	b := el(0, 0, 100, 20, func(s *style.Computed) { s.Background, s.Color = red, red })
+	b := el(0, 0, 100, 20, func(s *computed.Computed) { s.Background, s.Color = red, red })
 	b.Node = div
 	run := text(0, 0, "hi", b.Style)
 	run.Node = txt
