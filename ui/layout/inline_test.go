@@ -661,3 +661,29 @@ func TestACutOpensAndClosesTheSpansAsAWalkOfEveryOneDoes(t *testing.T) {
 	assert.Equal(t, want, got, "the edges stand as a walk of every span at each run puts them")
 	assert.Len(t, got, 14, "two edges a span")
 }
+
+func TestTheRunOfABytePositionIsTheLastStartingAtOrBeforeIt(t *testing.T) {
+	starts := []int{0, 0, 5, 12, 12, 20}
+	linear := func(pos int) int {
+		k := 0
+		for k+1 < len(starts) && starts[k+1] <= pos {
+			k++
+		}
+		return k
+	}
+	for pos := range 25 {
+		assert.Equal(t, linear(pos), runOf(starts, pos), "byte %d", pos)
+	}
+	assert.Equal(t, 0, runOf([]int{0}, 3))
+}
+
+func TestACutGrowsItsPiecesOnce(t *testing.T) {
+	root := el(dom.P, block, text("HH HH HH "), el(dom.Span, nil, text("H H")), text(" HHH"))
+	kept := Retained{}
+	Layout(root, geom.V2(500, 600), ahemFonts{}, Retain(&kept))
+	c := kept.nodes[root].inline
+	require.NotNil(t, c)
+
+	assert.GreaterOrEqual(t, c.piecesAbout(), len(c.pieces), "the estimate holds every piece cut")
+	assert.Less(t, c.piecesAbout(), 2*len(c.pieces), "without doubling the room")
+}

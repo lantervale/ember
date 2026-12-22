@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"math"
 	"slices"
+	"sort"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -654,7 +655,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *sty
 // across runs too, so one space separates two runs at most; each span's start and end are
 // edge pieces around its runs.
 func (c *inlineContent) cut(fonts box.Fonts) {
-	c.pieces, c.broken, c.unbroken = c.pieces[:0], nil, nil
+	c.pieces, c.broken, c.unbroken = slices.Grow(c.pieces[:0], c.piecesAbout()), nil, nil
 	c.fonts, c.ties = fonts, nil
 	c.space = advance(fonts, c.owner.st, " ")
 	afterSpace := true
@@ -1608,6 +1609,17 @@ func (c *inlineContent) breaksAllBefore(text string) bool {
 	return breaksAll(c.pieces[k].text, g, st.Strictness)
 }
 
+// piecesAbout is about how many pieces cut makes: a word and a gap round each space of
+// the runs, and the spans' two edges, so the pieces grow once instead of doubling.
+func (c *inlineContent) piecesAbout() int {
+	n := 2 * len(c.spans)
+	for _, r := range c.runs {
+		n += 2*strings.Count(r.text, " ") + 2
+	}
+
+	return n
+}
+
 // orderSpans lists the spans as cut opens and closes them run by run: byFirst by the run
 // they begin at, outer spans first there (c.spans lists inner spans first), and byEnd by
 // the run after their last, inner spans first there. openSpans and closeSpans take them
@@ -1658,6 +1670,14 @@ func (c *inlineContent) closeSpans(i int) {
 	}
 }
 
+// runOf is the run byte pos of the runs' text read as one falls in, the runs starting at
+// starts (ascending): the last that starts at or before it.
+func runOf(starts []int, pos int) int {
+	after := sort.SearchInts(starts, pos+1)
+
+	return max(after-1, 0)
+}
+
 // softBreaks finds UAX #14's line break opportunities inside words, run by run: soft[i][at]
 // is set when a line may break before byte at of run i's text. The runs are read as one text,
 // atoms as U+FFFC, so the rules see across run boundaries; breaks at spaces and newlines are
@@ -1683,13 +1703,7 @@ func (c *inlineContent) softBreaks() []map[int]bool {
 	if classed {
 		classedText = classes.String()
 	}
-	runAt := func(pos int) int {
-		k := 0
-		for k+1 < len(c.runs) && starts[k+1] <= pos {
-			k++
-		}
-		return k
-	}
+	runAt := func(pos int) int { return runOf(starts, pos) }
 	mark := func(pos int) {
 		k := runAt(pos)
 		if soft[k] == nil {
