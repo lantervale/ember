@@ -2278,7 +2278,7 @@ func (c *inlineContent) shown(l line) []piece {
 	}
 	drop := func(i int) {
 		if pieces[i].kind == gap {
-			set(i, piece{kind: breakHere, run: pieces[i].run})
+			set(i, piece{kind: breakHere, run: pieces[i].run, level: pieces[i].level})
 		}
 	}
 	for i := 0; i < len(pieces) && c.passes(pieces[i]); i++ {
