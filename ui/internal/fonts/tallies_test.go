@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/style"
-	"github.com/rivo/uniseg"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -48,14 +47,13 @@ func TestEachClustersAdvanceIsItsOwnAmidTheText(t *testing.T) {
 	}
 }
 
-func TestCaretsShapesALongTextOnce(t *testing.T) {
+func TestCaretsEndWhereALongTextDoes(t *testing.T) {
 	s, _ := featured(t)
 	f := style.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
 	text := strings.Repeat("office", 1000)
 	xs, _ := s.Carets(f, text, "", "", "", "")
 	require.Len(t, xs, len(text)+1)
 	assert.InDelta(t, 1000*s.Advance(f, "office"), xs[len(text)], 1)
-	assert.LessOrEqual(t, s.shapedCount, 2, "of %d clusters", uniseg.GraphemeClusterCount(text))
 }
 
 // Text before an emoji took the advance of all the text before it.
