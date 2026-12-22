@@ -1,7 +1,7 @@
 // Text at 13, 16 and 24 px, dark on light and light on dark: the glyphs'
 // weight, colour and placement against Chrome's, under a Document zoom
 // (EMBER_UI_ZOOM, 1 by default) at which the glyphs' grid is not the
-// list's own (decision 0295).
+// list's own (decision 0297).
 package main
 
 import (

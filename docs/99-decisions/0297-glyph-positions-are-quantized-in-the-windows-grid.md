@@ -1,4 +1,4 @@
-# 0295. Glyph positions are quantized in the window's grid
+# 0297. Glyph positions are quantized in the window's grid
 
 - Status: Accepted
 - Date: 2026-12-22
