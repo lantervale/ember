@@ -13,11 +13,7 @@ import (
 // when it has no point. Ink not culled is checked against the live parts
 // drawn before it (cover).
 func (p *painter) culled(e entry, ink geom.Rect) bool {
-	if p.missed(e, ink) {
-		return true
-	}
-	p.cover(e.b, ink, false)
-	return false
+	return p.missed(e, ink)
 }
 
 // missed is culled's test alone, for ink that must not count as covering

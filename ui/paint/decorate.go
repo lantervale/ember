@@ -338,7 +338,8 @@ func (p *painter) backgroundLayer(b *box.Box, r, strip geom.Rect, edges box.Edge
 	switch l.Attachment {
 	case style.AttachFixed:
 		if !transformed(b) {
-			area = p.viewport
+			area = p.window
+			p.drewFixed()
 		}
 	case style.AttachLocal:
 		pad := inside(r, edges)
@@ -1863,7 +1864,6 @@ func (p *painter) outline(e entry, alpha float32) {
 	if !outlined(b) || p.missed(e, ring) {
 		return
 	}
-	p.cover(b, ring, true)
 	c := fade(st.OutlineColor, alpha)
 	if c.A <= 0 {
 		return

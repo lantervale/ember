@@ -130,3 +130,77 @@ func TestACanvasReplaysThePicturesItRecordedOnlyWhereTheyStandAsThen(t *testing.
 	c.DrawPicture(c.EndPicture(0))
 	assert.False(t, c.Replay(&r), "not once another drawing took its kept pass")
 }
+
+func TestACanvasReplaysARecordingPlaced(t *testing.T) {
+	w, _, _ := app()
+	w.RunFrames(1)
+	c := CanvasFor(w, nil)
+	m := c.Mark()
+	c.Rect(geom.Rect{X: 10, Y: 10, W: 40, H: 20}, color.White)
+	var r Recording
+	require.True(t, c.Keep(m, &r))
+	c.list.Truncate(m.m)
+
+	require.True(t, c.ReplayAt(&r, Placing{Offset: geom.V2(0, -15), Clip: geom.Rect{W: 100, H: 10}, Clipped: true}))
+	drawn := c.list.Unindexed()
+
+	require.Len(t, drawn, 6)
+	assert.Equal(t, geom.V2(10, -5), drawn[0].Pos, "moved up by the placement")
+	assert.Equal(t, geom.Rect{W: 100, H: 10}, c.list.Flat().Batches[0].Clip, "cut to it")
+}
+
+func TestACanvasTakesBackWhatItDrewSinceAMark(t *testing.T) {
+	w, _, _ := app()
+	w.RunFrames(1)
+	c := CanvasFor(w, nil)
+	c.Rect(geom.Rect{X: 1, Y: 1, W: 4, H: 4}, color.White)
+	m := c.Mark()
+	drawn, ended := len(c.list.Vertices), len(c.ended)
+	c.BeginPicture()
+	c.Rect(geom.Rect{X: 10, Y: 10, W: 40, H: 20}, color.White)
+	c.DrawPicture(c.EndPicture(0))
+
+	c.Truncate(m)
+
+	assert.Len(t, c.list.Vertices, drawn, "the drawing since the mark is gone")
+	assert.Len(t, c.ended, ended, "its picture with it")
+	assert.Zero(t, c.keptUsed, "its kept pass given back")
+}
+
+func TestACanvasKeepsARangeBetweenTwoMarksRoundItsGapsWithItsPictures(t *testing.T) {
+	w, _, _ := app()
+	w.RunFrames(1)
+	c := CanvasFor(w, nil)
+	c.Rect(geom.Rect{W: 4, H: 4}, color.White)
+	from := c.Mark()
+	c.BeginPicture()
+	c.Rect(geom.Rect{X: 10, Y: 10, W: 40, H: 20}, color.White)
+	c.DrawPicture(c.EndPicture(0))
+	gapFrom := c.Mark()
+	c.Rect(geom.Rect{X: 20, Y: 20, W: 8, H: 8}, color.RGB(1, 0, 0))
+	gap := Gap{From: gapFrom, To: c.Mark()}
+	c.Text(geom.V2(12, 25), "Save", FontSize(15), Baseline())
+	to := c.Mark()
+	c.Rect(geom.Rect{X: 300, W: 4, H: 4}, color.White)
+	ended := slices.Clone(c.ended)
+
+	var r Recording
+	require.True(t, c.KeepBetween(from, to, []Gap{gap}, &r), "a range showing its own picture is kept round its gap")
+	require.Len(t, r.parts, 2)
+	assert.Len(t, r.parts[0].passes, 1, "the first part drew the picture")
+	assert.Empty(t, r.parts[1].passes)
+
+	c.resetPictures()
+	filled := 0
+	require.True(t, c.ReplayAround(&r, func(int) {
+		filled++
+		c.Rect(geom.Rect{X: 20, Y: 20, W: 8, H: 8}, color.RGB(1, 0, 0))
+	}))
+	assert.Equal(t, 1, filled)
+	assert.Equal(t, ended, c.ended, "the part's pass is handed to the GPU again")
+
+	c.PushClip(geom.Rect{W: 10, H: 10})
+	defer c.PopClip()
+	shifted := c.Mark()
+	assert.False(t, c.KeepBetween(from, shifted, nil, &r), "not a range whose ends are under different states")
+}
