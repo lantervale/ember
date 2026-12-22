@@ -307,15 +307,29 @@ func (d *Document) SetScroll(n *Node, off geom.Vec2) {
 // layout put it. The viewport is the root element (HTML). A program that
 // follows every scroll compares Scroll of these alone.
 func (d *Document) Scrolled() []*Node {
-	d.moved = slices.DeleteFunc(d.moved, func(n *Node) bool { return !d.inDocument(n) })
+	d.forgetMoved()
 	return slices.Clone(d.moved)
 }
 
 // noteMoved adds n to what Scrolled lists.
 func (d *Document) noteMoved(n *Node) {
-	if !slices.Contains(d.moved, n) {
-		d.moved = append(d.moved, n)
+	data := dom.Data(n)
+	if data.Moved {
+		return
 	}
+	data.Moved = true
+	d.moved = append(d.moved, n)
+}
+
+// forgetMoved lets go of those that left the Document.
+func (d *Document) forgetMoved() {
+	d.moved = slices.DeleteFunc(d.moved, func(n *Node) bool {
+		gone := !d.inDocument(n)
+		if gone {
+			dom.Data(n).Moved = false
+		}
+		return gone
+	})
 }
 
 // ScrollUnderWay reports whether a scroll of n's content is not over: a
