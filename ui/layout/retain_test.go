@@ -195,3 +195,32 @@ func TestAChangedCellOfABaselineRowAloneIsLaidOutAgain(t *testing.T) {
 	}
 	assert.Equal(t, boxes(lay(root, 300)), kept, "and the grid lays out as a fresh one, the row on its new baseline")
 }
+
+func TestAKeptLayoutWritesItsListsInTheRoomOfTheLast(t *testing.T) {
+	root, rows := page()
+	var r Retained
+	first := layKept(&r, root, 300)
+	require.NotEmpty(t, first.Written)
+	room := &first.Written[0]
+	restyle(rows[3].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(5)) })
+	second := layKept(&r, root, 300)
+
+	require.NotEmpty(t, second.Written)
+	assert.Same(t, room, &second.Written[0], "the list of the nodes written is kept for its room")
+	assert.Contains(t, second.Written, rows[3].Children()[1], "and lists what this layout wrote")
+	assert.Less(t, len(second.Written), len(first.Written), "the path to the change alone")
+
+	col := rows[4].Parent()
+	col.Remove(rows[4])
+	dom.Data(col).Dirty |= dom.DirtyLayout
+	for p := col.Parent(); p != nil; p = p.Parent() {
+		dom.Data(p).Dirty |= dom.DirtyDescendant
+	}
+	third := layKept(&r, root, 300)
+	assert.Contains(t, third.Dropped, rows[4], "the nodes dropped are listed the same way")
+	dropped := &third.Dropped[0]
+	restyle(rows[3].Children()[1], func(st *style.Computed) { st.Padding = style.All(style.Px(6)) })
+	fourth := layKept(&r, root, 300)
+	assert.Empty(t, fourth.Dropped)
+	assert.Same(t, dropped, &fourth.Dropped[:1][0], "its room kept too")
+}

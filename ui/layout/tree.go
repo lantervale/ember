@@ -41,9 +41,13 @@ type Retained struct {
 	// escaped are the boxes the last layout marked Escapes, cleared before
 	// the next marks its own, as kept boxes aren't written again.
 	escaped []*box.Box
-	// replaced and gone are the sweep's lists, kept for their room.
+	// replaced and gone are the sweep's lists, kept for their room, as are written and
+	// dropped, the last layout's Written and Dropped: the tree handed back lists them in
+	// that room, read before the next layout.
 	replaced []keyed
 	gone     []*node
+	written  []*dom.Node
+	dropped  []*dom.Node
 	// viewport is the box of a viewport that scrolls, and viewportGutter
 	// the room its overflow: auto bars took in the last layout.
 	viewport       *box.Box
@@ -88,8 +92,16 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 	var out *box.Tree
 	var written, dropped []*dom.Node
 	for pass := 0; ; pass++ {
+		if pass == 1 {
+			// the passes after the first write in the room the first's lists stand in
+			written, dropped = slices.Clone(written), slices.Clone(dropped)
+		}
 		next, regutter, t := layoutOnce(root, avail, fonts, rounding, anchors, opts...)
-		written, dropped = append(written, next.Written...), append(dropped, next.Dropped...)
+		if pass == 0 {
+			written, dropped = next.Written, next.Dropped
+		} else {
+			written, dropped = append(written, next.Written...), append(dropped, next.Dropped...)
+		}
 		out = next
 		again := regutter
 		if pass > 0 {
@@ -115,7 +127,7 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 	if len(written)+len(dropped) == len(out.Written)+len(out.Dropped) {
 		return out
 	}
-	out.Written, out.Dropped = nil, nil
+	out.Written, out.Dropped = out.Written[:0], out.Dropped[:0]
 	for _, k := range written {
 		if _, ok := out.Of[k]; ok && !slices.Contains(out.Written, k) {
 			out.Written = append(out.Written, k)
@@ -145,7 +157,9 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		}
 		t.gen = k.gen + 1
 		t.replaced, t.gone = k.replaced[:0], k.gone[:0]
+		t.out.Written, t.out.Dropped = k.written[:0], k.dropped[:0]
 		k.nodes, k.of, k.gen, k.unit = t.nodes, t.out.Of, t.gen, unitsPerPoint(fonts)
+		defer func() { k.written, k.dropped = t.out.Written, t.out.Dropped }()
 		t.prevTurns = k.turns
 		defer func() { k.turns = t.turns }()
 	}
