@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 )
 
 // sheet is one Go file being rewritten.
@@ -63,6 +65,7 @@ func (s *sheet) rewrite() error {
 	}
 	name := s.tokens.Name()
 	s.written[name] = source
+	s.tooLong(s.source, source)
 	change := Change{File: s.local(name), References: changed}
 	s.report.Changed = append(s.report.Changed, change)
 
@@ -166,6 +169,34 @@ func (s *sheet) leaveAt(id *ast.Ident, why string) {
 	left.Why = why
 	left.Expected = s.pkg.info.Uses[id].Pkg().Path() == s.pkg.path() || s.moves.left[s.pkg.path()]
 	s.report.Left = append(s.report.Left, left)
+}
+
+// lineLimit is the longest line the linter takes, in all three modules.
+const lineLimit = 120
+
+// tooLong lists the lines the rewriting made longer than the linter takes:
+// where to wrap one is a person's to say. A line is known by how far it is
+// from the end, as what comes in is imports, at the top.
+func (s *sheet) tooLong(before, after []byte) {
+	was := strings.Split(string(before), "\n")
+	lines := strings.Split(string(after), "\n")
+	for i, line := range lines {
+		size := utf8.RuneCountInString(line)
+		if size <= lineLimit {
+			continue
+		}
+		if old := len(was) - len(lines) + i; old >= 0 && utf8.RuneCountInString(was[old]) > lineLimit {
+			continue
+		}
+		left := Left{
+			File:   s.local(s.tokens.Name()),
+			Line:   i + 1,
+			Column: lineLimit + 1,
+			Name:   "the line",
+			Why:    fmt.Sprintf("%d characters now, over %d: to wrap", size, lineLimit),
+		}
+		s.report.Left = append(s.report.Left, left)
+	}
 }
 
 // at is the place of pos in the module.

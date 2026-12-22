@@ -60,4 +60,6 @@ A reference it cannot rewrite is listed with its place and the reason:
 
 `ui`'s own files and internal tests are listed apart, as `stays`, and do not make the run fail: `html` and `css` import `ui`, so it uses its own names until the last pull request moves the code itself.
 
-It does not touch comments, but for the one that presents a package, nor lines that become longer than the linter's 120 characters.
+Comments are not changed, but for the one that presents a package.
+
+**Long lines are not wrapped.** The new names are often longer, so some lines pass the linter's 120 characters: 200 or so in phase 2. The tool lists each one it made too long, once, in the run that writes it; where to break it is a person's choice. Commit the tool's run first, and wrap in a commit after it, so that other branches can take the run by itself. The linter alone is not enough to find them: it stops at 50 findings of a kind.
