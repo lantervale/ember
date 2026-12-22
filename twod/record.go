@@ -1,6 +1,8 @@
 package twod
 
 import (
+	"unsafe"
+
 	"runtime/debug"
 
 	"github.com/lantervale/ember/geom"
@@ -41,6 +43,18 @@ type Recording struct {
 	// replay takes them again, kept passes and effects as they were left.
 	from, to pictureState
 	passes   []*draw.Pass
+}
+
+// Room is the memory r holds for what it recorded, in bytes, its parts'
+// and its spare room included: what a frame kept costs, and what a chunk
+// rebuilt again and again must not grow.
+func (r *Recording) Room() int {
+	room := r.r.Room()
+	for i := range r.parts {
+		room += r.parts[i].Room()
+	}
+
+	return room + cap(r.parts)*int(unsafe.Sizeof(Recording{}))
 }
 
 // Mark is where u's drawing is now.
