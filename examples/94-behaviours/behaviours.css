@@ -86,3 +86,28 @@ body {
 	outline: 2px solid #f0a04b;
 	outline-offset: 2px;
 }
+
+.volume {
+	display: block;
+	width: 200px;
+	height: 24px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+	overflow: hidden;
+}
+
+.volume:hover {
+	border-color: #a99d8c;
+}
+
+.volume:focus-visible {
+	outline: 2px solid #f0a04b;
+	outline-offset: 2px;
+}
+
+.fill {
+	display: block;
+	height: 100%;
+	background-color: #f0a04b;
+}

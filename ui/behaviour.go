@@ -23,6 +23,16 @@ func Press() Arg { return behaviour(dom.Press) }
 // element no look, a switch being a check that looks like one.
 func Check() Arg { return behaviour(dom.Check) }
 
+// Range has an element of any tag do what a range input does: it takes
+// the focus and holds a number, which a press or a drag along its content
+// box, the arrows, Home, End, the pages or automation's set change, an
+// Edited at each step and a Changed once let go. It runs as its text does:
+// from the right in a right-to-left element, down a vertical one. It reads
+// a range's attributes: min (0), max (100), step (1), Value and Disabled.
+// Document.Value and SetValue read and set it. It gives the element no
+// look: what shows the value is the program's.
+func Range() Arg { return behaviour(dom.Range) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -33,6 +43,9 @@ func presses(n *Node) bool { return n.Behaviour() == dom.Press }
 // checks reports whether n does what a checkbox does.
 func checks(n *Node) bool { return n.Behaviour() == dom.Check }
 
+// slides reports whether n does what a range input does.
+func slides(n *Node) bool { return n.Behaviour() == dom.Range }
+
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.
-func operated(n *Node) bool { return presses(n) || checks(n) }
+func operated(n *Node) bool { return presses(n) || checks(n) || slides(n) }

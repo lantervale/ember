@@ -203,7 +203,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 // validates reports whether constraint validation reads n: a field, or
 // a submit button, neither disabled nor read-only.
 func (d *Document) validates(n *Node, kind string) bool {
-	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || checks(n) || submits(n)
+	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || checks(n) || slides(n) || submits(n)
 	if n.Tag() == dom.Input {
 		reads = kind != typeHidden && kind != typeReset && kind != typeButton
 	}

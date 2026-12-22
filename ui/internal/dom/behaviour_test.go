@@ -21,6 +21,7 @@ func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 		"submit":   dom.Press,
 		"RESET":    dom.Press,
 		"checkbox": dom.Check,
+		"range":    dom.Range,
 		"text":     dom.NoBehaviour,
 		"image":    dom.NoBehaviour,
 	}

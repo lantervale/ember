@@ -63,7 +63,7 @@ A range's `background-color` paints its track and its `color` its idle thumb.
 | `ui.Submitted{Node}` | Enter in a text, number, search or password field |
 | `ui.Clicked{Node}` | a click on a button, submit or reset input, or Enter or Space while it has the focus |
 
-What a checkbox does can be given to any element, with no look of its own: [`ui.Check()`](../12-behaviours.md#check).
+What a checkbox or a range does can be given to any element, with no look of its own: [`ui.Check()`](../12-behaviours.md#check), [`ui.Range()`](../12-behaviours.md#range).
 
 Automation: its `id`, else `data-name`, `aria-label`, its label's text, then its placeholder (`name`); a text field `type`, `set`, `select-all`, `submit`; a checkbox `press`, `set` (true or false); a range `set` (a number); a button input `press`, its label its value.
 

@@ -14,6 +14,8 @@ const (
 	Press
 	// Check is checked and unchecked by a click, the keys or automation.
 	Check
+	// Range holds a number between two bounds, dragged, stepped or set.
+	Range
 	behaviourCount
 )
 
@@ -21,6 +23,7 @@ const (
 var behaviourNames = [behaviourCount]string{
 	Press: "press",
 	Check: "check",
+	Range: "range",
 }
 
 // String is the behaviour's name, "" for none.
@@ -40,6 +43,7 @@ var inputBehaviours = map[string]Behaviour{
 	"submit":   Press,
 	"reset":    Press,
 	"checkbox": Check,
+	"range":    Range,
 }
 
 // Behaviour is what n does: what it was given (SetBehaviour), else what
