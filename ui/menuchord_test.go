@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -32,6 +33,7 @@ func TestAMenuChordSelectsAllInAFocusedField(t *testing.T) {
 		{"heard", []ui.Arg{ui.OnKey(func() {})}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			ui.SetPlatform(t, textedit.Mac)
 			field := ui.Input(c.args...)
 			l := liveDoc(t, field)
 			l.doc.Focus(field)
