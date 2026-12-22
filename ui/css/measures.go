@@ -8,13 +8,8 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/media"
 )
-
-// FontUnits are what the units that read a font stand for in one, in
-// points: its x-height (ex), the advance of its zero (ch), the height of
-// its capitals (cap), the advance of its 水 (ic) and the height of its
-// normal line (lh); and its ascent and descent, which place a drop cap.
-type FontUnits struct{ Ex, Ch, Cap, Ic, Line, Ascent, Descent float32 }
 
 // measures are what lengths are measured against besides font sizes:
 // the fonts, the viewport and the root's style.
@@ -22,7 +17,7 @@ type measures struct {
 	// initial is the initial style with the Document's own initial
 	// font-family, nil for CSS's.
 	initial *style.Computed
-	font    func(style.Font) FontUnits
+	font    func(style.Font) media.FontUnits
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
@@ -136,9 +131,9 @@ func (m *measures) variable(name string) ([]Component, bool) {
 
 // fontUnits are f's, or what CSS has for a font that says nothing: half
 // an em for ex and ch, an em for cap and ic, and lines 1.2 em apart.
-func (m *measures) fontUnits(f style.Font) FontUnits {
+func (m *measures) fontUnits(f style.Font) media.FontUnits {
 	if m == nil || m.font == nil {
-		return FontUnits{Ex: f.Size / 2, Ch: f.Size / 2, Cap: f.Size, Ic: f.Size, Line: 1.2 * f.Size, Ascent: f.Size,
+		return media.FontUnits{Ex: f.Size / 2, Ch: f.Size / 2, Cap: f.Size, Ic: f.Size, Line: 1.2 * f.Size, Ascent: f.Size,
 			Descent: 0.2 * f.Size}
 	}
 	return m.font(f)
