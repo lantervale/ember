@@ -85,7 +85,7 @@ func (p *painter) place(pp popup) menu {
 				2*optionPad+2*l.border)
 		}
 	}
-	vp := p.viewport
+	vp := p.window
 	if p.lists {
 		vp = p.listsIn
 	}

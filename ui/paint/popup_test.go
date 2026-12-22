@@ -240,3 +240,15 @@ func TestAListApartIsLeftForDrawLists(t *testing.T) {
 	assert.Equal(t, float32(284), rects[0].Y, "below, in the larger rect")
 	assert.Equal(t, listBg(over).Rect, rects[0])
 }
+
+func TestAListOpensWithinTheWindowNotThePaintAhead(t *testing.T) {
+	tr, _, m, find := selectPage(20, 260, three()...)
+	m.Do(control.Activate)
+	frame := Frame{Ahead: geom.V2(0, 300)}
+
+	r := newRecorder()
+	Paint(r, tr, find, Fonts(ahem{}), Each(&frame))
+
+	bg := listBg(r)
+	assert.Equal(t, float32(260), bg.Rect.Y+bg.Rect.H, "above the select: the screen painted ahead is no room to open in")
+}

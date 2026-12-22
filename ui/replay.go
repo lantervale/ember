@@ -295,9 +295,13 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 func (d *Document) drawHeld(c *twod.Canvas) bool { return d.replayAround(c) }
 
 // chunked reports whether d's whole paints build a chunk: d is the
-// window's Document, its viewport scrolls, and frames are kept.
+// window's Document, its viewport scrolls, frames are kept, and the
+// last paint drew no background fixed to the viewport, which a chunk
+// placed by the scroll would move.
 func (d *Document) chunked() bool {
-	return d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport && kept.Now() != kept.Off
+	scrolls := d.framed == nil && d.tree != nil && d.tree.Root.Kind == box.Viewport
+
+	return scrolls && kept.Now() != kept.Off && !d.replay.frame.Fixed
 }
 
 // snappedScroll is the viewport's scroll as paint applies it, on device
@@ -334,10 +338,11 @@ func (d *Document) placement(c *twod.Canvas) (twod.Placing, bool) {
 
 // cutBuilt cuts the frame paintWhole just painted a screen ahead to the
 // viewport: the recording keeps the whole chunk, the frame shows its
-// viewport. A frame that could not be kept builds no chunk.
+// viewport. A frame that could not be kept builds no chunk, nor does one
+// holding a background fixed to the viewport: placed, it would move.
 func (d *Document) cutBuilt(c *twod.Canvas, m twod.Mark) {
 	c.CutSince(m, d.placing(c, geom.Vec2{}).Clip)
-	if !d.replay.recorded {
+	if !d.replay.recorded || d.replay.frame.Fixed {
 		d.replay.chunk = scrollChunk{}
 	}
 }

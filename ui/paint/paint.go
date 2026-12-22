@@ -121,6 +121,10 @@ type Frame struct {
 	// grow by it, and the viewport's scrollbars are a live part, drawn
 	// apart over the replays a scroll places (decision 0286).
 	Ahead geom.Vec2
+	// Fixed is the paint's answer: it drew a background fixed to the viewport
+	// (background-attachment: fixed, under no transform), which placing the
+	// frame by a scroll would move: such a frame is not one to place.
+	Fixed bool
 }
 
 // Highlight is the colours a system selects text in, as
@@ -174,6 +178,8 @@ func Each(f *Frame) Option {
 		}
 		p.moving = f.Moving
 		p.ahead = f.Ahead
+		f.Fixed = false
+		p.frame = f
 	}
 }
 
@@ -269,6 +275,8 @@ type painter struct {
 	ahead  geom.Vec2
 	window geom.Rect
 	canvas *box.Box
+	// frame is the Frame Each gave, told what the paint drew (Fixed).
+	frame *Frame
 	// found is the last element box a hit test's walk met holding point,
 	// and probe its surface.
 	found *box.Box
@@ -449,6 +457,13 @@ func (p *painter) start(root *box.Box) {
 	p.viewport = ahead(p.viewport, p.ahead)
 }
 
+// drewFixed notes a background fixed to the viewport in the frame.
+func (p *painter) drewFixed() {
+	if p.frame != nil {
+		p.frame.Fixed = true
+	}
+}
+
 // ahead is r grown by by on each side.
 func ahead(r geom.Rect, by geom.Vec2) geom.Rect {
 	return geom.Rect{X: r.X - by.X, Y: r.Y - by.Y, W: r.W + 2*by.X, H: r.H + 2*by.Y}
@@ -514,7 +529,8 @@ func (p *painter) canvasBackground(root *box.Box) {
 		l := st.BackgroundLayer(i)
 		area, _ := backgroundBox(root, border, root.Border, radii{}, or(l.Origin, style.UnderPadding))
 		if l.Attachment == style.AttachFixed {
-			area = p.viewport
+			area = p.window
+			p.drewFixed()
 		}
 		mixing.layer(l.Blend, func() { p.backgroundImage(p.viewport, area, radii{}, &l, st, 1) })
 	}

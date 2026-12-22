@@ -338,7 +338,8 @@ func (p *painter) backgroundLayer(b *box.Box, r, strip geom.Rect, edges box.Edge
 	switch l.Attachment {
 	case style.AttachFixed:
 		if !transformed(b) {
-			area = p.viewport
+			area = p.window
+			p.drewFixed()
 		}
 	case style.AttachLocal:
 		pad := inside(r, edges)
