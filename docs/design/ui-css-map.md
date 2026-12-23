@@ -8,7 +8,7 @@ Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888
 go run ./tools/cssmap -w -users light=../light
 ```
 
-The home of each file is a table by hand, `tools/cssmap/homes.go`: a file is listed where most of it goes. Whatever names `Token` or `Component` goes to `css`, from any file. A pull request that adds a file to `ui/css` leaves that table alone: the file is *unplaced*, which fails nothing, until doc-writer places it with the next measure. One that removes or renames a file takes its old name out of the table, and a test says so when it does not. To see today's numbers without writing them, run the command without `-w`.
+The home of each file is a table by hand, `tools/cssmap/homes.go`: a file is listed where most of it goes. Whatever names `Token` or `Component` goes to `css`, from any file. **No pull request that adds, renames or removes a file of `ui/css` touches that table.** A new file is *unplaced* and an old name is *gone*: the tool warns of both, nothing fails, and doc-writer puts them right with the next measure. To see today's numbers without writing them, run the command without `-w`.
 
 ## What it says
 
