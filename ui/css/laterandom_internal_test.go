@@ -1,0 +1,129 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/dom"
+)
+
+// A width holding random() settles late, where the token path worked it out
+// before: the term keeps the key, the element gives its number.
+func TestAWidthHoldingARandomIsLateAtParse(t *testing.T) {
+	t.Parallel()
+
+	for _, text := range []string{
+		"width: random(--k, 1px, 2px)",
+		"width: random(1em, 2em)",
+		"width: var(--w) random(--k, 1px, 2px)",
+		"width: calc(random(1px, 2px) * sibling-index())",
+	} {
+		d := declaration(t, text)
+		assert.NotNil(t, d.Late(), text)
+		_, read := d.Specified()
+		assert.False(t, read, text)
+	}
+}
+
+// A late random() draws the number the token path draws for the same key:
+// a width settled late and a height worked out on the tokens agree, and a
+// named key is shared by the elements, as before.
+func TestALateRandomDrawsTheNumberTheTokenPathDraws(t *testing.T) {
+	t.Parallel()
+
+	widths := widthsAndHeightsUnder(t, `
+		#a, #b { width: random(--k, 10px, 100px); height: random(--k, 10px, 100px) }
+		#c { width: random(property-scoped, 10px, 100px) }
+		#d { width: random(property-scoped, 10px, 100px) }
+	`, "a", "b", "c", "d")
+
+	assert.Equal(t, widths["a"].height, widths["a"].width, "the late width and the token path's height agree")
+	assert.Equal(t, widths["a"].width, widths["b"].width, "a name alone: shared everywhere")
+	assert.Equal(t, widths["c"].width, widths["d"].width, "property-scoped: shared by the elements")
+	assert.InDelta(t, 55, widths["a"].width.Px, 45, "between the bounds")
+}
+
+// A random() keyed to the element differs from one element to the next, and
+// from one property to the next unless element-scoped.
+func TestALateRandomKeyedToTheElementIsTheElementsOwn(t *testing.T) {
+	t.Parallel()
+
+	sizes := widthsAndHeightsUnder(t, `
+		#a, #b { width: random(1px, 100px); height: random(1px, 100px) }
+		#c, #d { width: random(element-scoped, 1px, 100px); height: random(element-scoped, 1px, 100px) }
+	`, "a", "b", "c", "d")
+
+	assert.NotEqual(t, sizes["a"].width, sizes["b"].width, "no key: one element's differs from another's")
+	assert.NotEqual(t, sizes["a"].width, sizes["a"].height, "no key: one property's from another's")
+	assert.Equal(t, sizes["c"].width, sizes["c"].height, "element-scoped: shared by the element's properties")
+	assert.NotEqual(t, sizes["c"].width, sizes["d"].width, "element-scoped: not by another element")
+}
+
+// The bounds of a late random() are worked out in the element's units
+// before their order is known: 2em to 1em is 2em, the minimum.
+func TestALateRandomOfRelativeBoundsIsDrawnInTheElementsUnits(t *testing.T) {
+	t.Parallel()
+
+	widths := widthsUnder(t, `
+		#a { font-size: 16px; width: random(2em, 1em) }
+		#b { font-size: 10px; width: random(--k, 1em, 2em) }
+		#c { font-size: 20px; width: random(--k, 1em, 2em) }
+	`, "a", "b", "c")
+
+	assert.Equal(t, float32(32), widths["a"].Px)
+	assert.InDelta(t, widths["b"].Px*2, widths["c"].Px, 1e-3, "one number, each element's font")
+}
+
+// A late random() of percentages is a percentage; mixed with lengths it is
+// the minimum plus the number of the way to the maximum, a sum layout
+// finishes, as the token path had it (randomBetween).
+func TestALateRandomOfPercentagesWaitsForWhatTheyStandFor(t *testing.T) {
+	t.Parallel()
+
+	widths := widthsUnder(t, `
+		#a { width: random(fixed 0.5, 10%, 50%) }
+		#b { width: random(fixed 0.5, 10px, 50%) }
+		#c { width: random(--k, 10px, 50%); height: random(--k, 10px, 50%) }
+	`, "a", "b", "c")
+
+	a := widths["a"]
+	assert.True(t, a.IsPercent)
+	assert.Equal(t, float32(30), a.Percent)
+
+	b := widths["b"]
+	assert.True(t, b.IsPercent)
+	assert.Equal(t, float32(5), b.Px, "half of 10px")
+	assert.Equal(t, float32(25), b.Percent, "half of 50%")
+
+	c := widths["c"]
+	assert.True(t, c.IsPercent, "a key answered by the element, then the same sum")
+	assert.InDelta(t, 10*(1-c.Percent/50), c.Px, 1e-3, "n of the way from 10px to 50%: (1 - n) 10px + n 50%")
+}
+
+type widthAndHeight struct {
+	width, height computed.Length
+}
+
+// widthsAndHeightsUnder are the widths and heights of the divs with the
+// given ids under sheet.
+func widthsAndHeightsUnder(t *testing.T, sheet string, ids ...string) map[string]widthAndHeight {
+	t.Helper()
+	sh, warns := Parse("late.css", sheet, Browser())
+	require.Empty(t, warns)
+	divs := make([]*dom.Node, len(ids))
+	for i, id := range ids {
+		divs[i] = el(dom.Div, id)
+	}
+	Compute(page(divs...), []*Sheet{sh})
+
+	sizes := map[string]widthAndHeight{}
+	for i, id := range ids {
+		size := styleOf(divs[i]).Size
+		sizes[id] = widthAndHeight{width: size.Width, height: size.Height}
+	}
+
+	return sizes
+}

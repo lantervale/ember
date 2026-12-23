@@ -228,6 +228,9 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	if len(parts) < 3 || len(parts) > 4 {
 		return Dim{}, fmt.Errorf("random() takes a key, a minimum, a maximum and a step")
 	}
+	if key, keyed := randomKeyed(parts[0]); keyed {
+		return parseKeyedRandom(key, parts[1:])
+	}
 	n, err := randomFixed(parts[0])
 	if err != nil {
 		return Dim{}, err
@@ -268,6 +271,49 @@ func parseRandom(parts [][]Component) (Dim, error) {
 		return randomBetween(n, lo, hi, step, stepped, typ)
 	}
 	return values.Of(typ, randomValue(n, lv, hv, step, stepped)), nil
+}
+
+// randomKeyed is the sharing key of a random() the element gives its
+// number to, written key "…" by the late path (keyedRandoms); false for
+// any other first argument.
+func randomKeyed(part []Component) (string, bool) {
+	key := items(part)
+	if len(key) != 2 || !isWord(key[0], kwKey) || key[1].Kind != String {
+		return "", false
+	}
+
+	return key[1].Text, true
+}
+
+// parseKeyedRandom reads a random() whose number the element gives: its
+// bounds and its step as maths, into a term that waits for the element
+// (values.RandomTerm).
+func parseKeyedRandom(key string, parts [][]Component) (Dim, error) {
+	lo, err := parseCalc(parts[0])
+	if err != nil {
+		return Dim{}, fmt.Errorf("random(): %w", err)
+	}
+	hi, err := parseCalc(parts[1])
+	if err != nil {
+		return Dim{}, fmt.Errorf("random(): %w", err)
+	}
+	typ, ok := values.Unify(lo.Type(), hi.Type())
+	if !ok {
+		return Dim{}, fmt.Errorf("random() takes values of one type, found %s and %s", lo.Type(), hi.Type())
+	}
+	var step *Dim
+	if len(parts) == 3 {
+		s, stepErr := parseCalc(parts[2])
+		if stepErr != nil {
+			return Dim{}, fmt.Errorf("random(): %w", stepErr)
+		}
+		if _, same := values.Unify(typ, s.Type()); !same {
+			return Dim{}, fmt.Errorf("random()'s step is a value of its type")
+		}
+		step = &s
+	}
+
+	return values.RandomTerm(values.Random{Key: key}, lo, hi, step), nil
 }
 
 // randomFixed is the number of random()'s key, fixed n, clamped to
