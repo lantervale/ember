@@ -8,15 +8,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 
-// PositionTry is an @position-try rule: the insets, margins, sizes,
-// self-alignment, position-anchor and position-area a fallback of
-// position-try-fallbacks naming it gives the element.
-type PositionTry struct {
-	Name  string
-	Decls []Declaration
-	Pos   Pos
-}
-
 //nolint:gochecknoglobals,goconst // the longhands an @position-try rule may set
 var tryLonghands = map[string]bool{
 	"top": true, "right": true, "bottom": true, "left": true,
@@ -45,7 +36,7 @@ func (p *parser) positionTry(t Token) {
 		p.warnf(t.Pos, "@position-try: %q is no --name; the rule is dropped", strings.TrimSpace(join(prelude)))
 		return
 	}
-	pt := PositionTry{Name: name[0].Text, Pos: t.Pos}
+	var kept []Declaration
 	for _, d := range p.declarations(body) {
 		switch {
 		case d.Important():
@@ -53,18 +44,20 @@ func (p *parser) positionTry(t Token) {
 		case !slices.ContainsFunc(longhandsOf(d.Name()), func(l string) bool { return tryLonghands[l] }):
 			p.warnf(d.Pos(), "@position-try can't set %s", d.Name())
 		default:
-			pt.Decls = append(pt.Decls, d)
+			kept = append(kept, d)
 		}
 	}
-	p.sheet.PositionTries = append(p.sheet.PositionTries, pt)
+
+	rule := rules.NewPositionTry(name[0].Text, kept)
+	p.sheet.PositionTries = append(p.sheet.PositionTries, rule)
 }
 
 // positionTryNamed is the last @position-try rule named name.
-func (r *restyler) positionTryNamed(name string) *PositionTry {
-	var found *PositionTry
+func (r *restyler) positionTryNamed(name string) *rules.PositionTry {
+	var found *rules.PositionTry
 	for _, s := range r.sheets {
 		for i := range s.PositionTries {
-			if s.PositionTries[i].Name == name {
+			if s.PositionTries[i].Name() == name {
 				found = &s.PositionTries[i]
 			}
 		}
@@ -94,8 +87,9 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 			if rule == nil {
 				continue
 			}
-			for i := range rule.Decls {
-				d := &rule.Decls[i]
+			decls := rule.Declarations()
+			for i := range decls {
+				d := &decls[i]
 				for _, name := range longhandsOf(d.Name()) {
 					name = casc.flow.place(name, d)
 					if w := long[orderIndex[name]]; w == nil || !w.Important() {

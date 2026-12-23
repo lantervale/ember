@@ -674,16 +674,24 @@ func (p *parser) keyframes(t Token, in scope) {
 		p.skipBlock()
 		return
 	}
-	k := Keyframes{Name: name[0].Text, Pos: t.Pos, media: in.media, written: name[0].String()}
+	var frames []rules.Keyframe
+	keep := func() {
+		p.sheet.Keyframes = append(p.sheet.Keyframes, keyframesRule{
+			Keyframes: rules.NewKeyframes(name[0].Text, frames),
+			media:     in.media,
+			written:   name[0].String(),
+		})
+	}
+
 	var sel []Component
 	for kind := p.peek().Kind; kind != EOF; kind = p.peek().Kind {
 		switch kind {
 		case RBrace:
 			p.next()
-			p.sheet.Keyframes = append(p.sheet.Keyframes, k)
+			keep()
 			return
 		case LBrace:
-			k.Frames = append(k.Frames, p.keyframe(sel, p.component().Args)...)
+			frames = append(frames, p.keyframe(sel, p.component().Args)...)
 			sel = nil
 			continue
 		case EOF, Ident, Function, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
@@ -692,14 +700,14 @@ func (p *parser) keyframes(t Token, in scope) {
 		}
 		sel = append(sel, p.component())
 	}
-	p.sheet.Keyframes = append(p.sheet.Keyframes, k)
+	keep()
 }
 
 // keyframe reads one keyframe: a keyframe for each offset sel gives,
 // none when one of them is no offset. Its declarations leave out what
 // a keyframe can't set: !important, which Chrome ignores there, and the
 // properties that don't animate.
-func (p *parser) keyframe(sel, block []Component) []Keyframe {
+func (p *parser) keyframe(sel, block []Component) []rules.Keyframe {
 	var at []float32
 	for _, part := range splitOn(sel, func(c Component) bool { return c.Kind == Comma }) {
 		cs := items(part)
@@ -730,9 +738,9 @@ func (p *parser) keyframe(sel, block []Component) []Keyframe {
 			decls = append(decls, d)
 		}
 	}
-	out := make([]Keyframe, len(at))
+	out := make([]rules.Keyframe, len(at))
 	for i, a := range at {
-		out[i] = Keyframe{At: a, Decls: decls}
+		out[i] = rules.NewKeyframe(a, decls)
 	}
 	return out
 }

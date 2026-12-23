@@ -112,9 +112,9 @@ func sheetWritten(s *Sheet) string {
 			b.WriteString("@media " + s.media[m].Written() + " { ")
 		}
 		b.WriteString("@keyframes " + k.written + " {")
-		for _, f := range k.Frames {
-			b.WriteString(" " + strconv.FormatFloat(float64(f.At)*100, 'f', -1, 32) + "% {")
-			for _, d := range f.Decls {
+		for _, f := range k.Frames() {
+			b.WriteString(" " + strconv.FormatFloat(float64(f.At())*100, 'f', -1, 32) + "% {")
+			for _, d := range f.Declarations() {
 				b.WriteString(" " + declarationText(&d) + ";")
 			}
 			b.WriteString(" }")
@@ -122,8 +122,8 @@ func sheetWritten(s *Sheet) string {
 		b.WriteString(" }" + strings.Repeat(" }", len(k.media)) + "\n")
 	}
 	for _, pt := range s.PositionTries {
-		b.WriteString("@position-try " + pt.Name + " {")
-		for _, d := range pt.Decls {
+		b.WriteString("@position-try " + pt.Name() + " {")
+		for _, d := range pt.Declarations() {
 			b.WriteString(" " + declarationText(&d) + ";")
 		}
 		b.WriteString(" }\n")
