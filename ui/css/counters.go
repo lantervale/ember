@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -83,7 +84,7 @@ func (c *counting) element(n *dom.Node, depth int) {
 	if g := data.Before; g != nil {
 		c.generated(n, g, depth+1)
 	}
-	for _, k := range n.Children() {
+	for _, k := range dom.ShownChildren(n) {
 		if !k.IsText() {
 			c.element(k, depth+1)
 		}
@@ -135,7 +136,7 @@ func (c *counting) item(n *dom.Node, data *dom.Pipeline, st *computed.Computed, 
 	case m != nil && m.Content.Kind != computed.ContentNormal:
 		text, has = contentText(m.Content, c.text(m)), true
 	case st.ListStyle == computed.ListCounter:
-		text, has = c.r.counterStyles().marker(st.ListName, ordinal), true
+		text, has = c.r.counterStyles().Marker(st.ListName, ordinal), true
 	case st.ListStyle == computed.ListString:
 		text, has = st.ListName, true
 	}
@@ -371,7 +372,7 @@ func (c *counting) represent(name string, n int) string {
 	case kwNone:
 		return ""
 	}
-	return c.r.counterStyles().represent(name, n)
+	return c.r.counterStyles().Represent(name, n)
 }
 
 // autoQuotes are quotes: auto's marks, English's as Chrome's.

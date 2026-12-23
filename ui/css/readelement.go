@@ -324,7 +324,11 @@ func readGridLine(v []Component) (specifiedGridLine, bool) {
 			g.name = c.Text
 		default:
 			g.numbered = true
-			g.n, _ = readWhole(c)
+			var ok bool
+			g.n, ok = readWhole(c)
+			if !ok {
+				return specifiedGridLine{}, false
+			}
 		}
 	}
 
@@ -375,9 +379,10 @@ func readSizeAdjust(v []Component) (specifiedSizeAdjust, bool) {
 		s.fromFont = true
 		return s, true
 	}
-	s.value, _ = readNumber(v[0])
+	value, ok := readNumber(v[0])
+	s.value = value
 
-	return s, true
+	return s, ok
 }
 
 // specifiedEmphasis is text-emphasis-style as declared: a string, none,
@@ -430,7 +435,11 @@ func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
 			chars.auto[i] = true
 			continue
 		}
-		chars.limits[i], _ = readWhole(c)
+		limit, ok := readWhole(c)
+		if !ok {
+			return specifiedHyphenChars{}, false
+		}
+		chars.limits[i] = limit
 	}
 
 	return chars, true

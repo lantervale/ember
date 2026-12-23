@@ -9,7 +9,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 21 |
 | [Layout](#layout) | 50 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 15 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 16 |
 | [Styles](#styles) | 110 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
@@ -77,7 +77,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | fonts a script loads (Typekit…) | ui runs no script: a sheet a browser's script adds gives its `@font-face` rules as any other, but a `FontFace` a script makes itself is not known, and the next family of the list is used |
 | some installed fonts | `ui.SystemFonts()` skips a file it cannot read; nothing waits for the scan in the public API |
 | PingFang, Heiti and Songti TC as a fallback on macOS | passed over: PingFang's outlines are Apple's `hvgl`, which no reader but CoreText's draws, and `sfnt` refuses Heiti's and Songti TC's cmaps; Chinese outside `serif` falls back to Hiragino Sans GB where Chrome draws PingFang, its lines up to 6 points apart in a paragraph, and Traditional Chinese in `serif` to Songti SC ([decision 0227](../99-decisions/0227-what-no-face-has-falls-back-to-the-machines-faces-as-chrome-asks-the-platform.md)) |
-| the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans, where Chrome's run of Han takes its punctuation into PingFang SC; a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
+| the face of punctuation and marks amid another script's fallback | each character's face chosen once by script and language: CJK punctuation without a language falls to Hiragino Sans before macOS 26.6, where Chrome's run of Han takes its punctuation into PingFang SC, and from 26.6 to PingFang SC with the kana, as the platform's cascade does, Hiragino Sans GB standing for it with lines of its own height (the Japanese without a language is not compared with Chrome there); a character of no script (an Arabic comma, a combining mark) takes the first face already chosen that has it, and a mark is drawn in its base's face, as Chrome shapes a run, though layout measures it in its own |
 | a fallback face's weight between regular and bold, or in italic | the regular face up to 599, the bold from 600 (Hiragino W3 and W6, Apple SD Gothic Neo Regular and Bold), upright: Chrome on macOS draws 500 in Hiragino W4 or Apple SD Gothic Neo Medium, and slants an italic |
 | the platform fallback on Linux and Windows | tables of the families Chrome gets there (Noto CJK, WenQuanYi, DejaVu; Yu Gothic, Microsoft YaHei, Malgun Gothic, Segoe UI…), not compared with Chrome: the comparisons run on macOS, whose runner has Hiragino, Apple SD Gothic Neo, Geeza Pro and Songti; the Ubuntu and Windows runners' fonts are not checked |
 | Korean in `serif` | its lines a point taller than Chrome's where `serif` is ember's Go, whose ascent stands above AppleMyungjo's, where Chrome's is Times, whose ascent does not; `ui.GenericFamilies` with Times draws it as Chrome |
@@ -108,10 +108,8 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
-| a `toggle` event once `open` is set or removed on a `details` | it opens or closes with no `ui.Toggled`; light fires `toggle` for popovers alone, never for a `details` |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key) | only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)); read in the code, not tried with an input method |
-| `:enabled`, `:optional`, `:required`, `:read-only`, `:read-write` and a value's `:dir()` on an element given a [behaviour](12-behaviours.md) | matched by the tag, so an element of another tag counts as no control ([ember#892](https://github.com/lantervale/ember/issues/892)) |
 | a space typed while finding a select's option, and typing in an open select's list | the space passed over (it opens a dropdown, turns a listbox's option on or off), the open list's highlight moved as a closed select's choice; not compared: Chrome on macOS shows the list as a native menu, and its rule for a space amid type-ahead was not measured ([decision 0206](../99-decisions/0206-a-selects-type-ahead-and-a-listboxs-autoscroll-follow-chromes.md)) |
 | an empty listbox's rows | as tall as ui's line of the font and a point, a point more than Chrome's for Arial at 13.33px |
 | a control's 13.33px Arial under `ui.BrowserSheets()` (a bare `select` dropdown's or a text field's height, a bold select's text) | drawn and measured in Go, ember shipping no Arial and `ui.SystemFonts()` not waited for: Go's normal line is 16 points where Chrome's Arial's is 15, so a bare dropdown or a text field is a point taller than Chrome's, and Go Bold's "Wand" 36.3 points wide where Arial Bold's is 35.8; the listbox geometry test sets its dropdowns' height and names its bold option "Staff" to step round it |
@@ -185,7 +183,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a `details` whose `summary` is not its first child | the `summary` stands where it is written, where Chrome puts it first |
+| the box Chrome puts round what a `details` shows after its `summary` (`::details-content`) | none: in a flex `details` each child is an item, where Chrome has one for them all; an inline `summary`, or a `::after` past bare text, shares a line with it, where Chrome starts another |
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
 | `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
 | lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |
@@ -368,6 +366,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| the focus on an element that is no control, given a `tabindex` or an `href`, with a `disabled` attribute | it takes none, though a click still reaches it; in Chrome the attribute means nothing there and it takes both |
 | a `pattern` of a property of strings (`\p{RGI_Emoji}`), an emoji or case-mapping property (`\p{Emoji}`, `\p{Cased}`), a script's short name (`\p{sc=Grek}`) or `Script_Extensions`, or a group name used twice | constrains nothing, where Chrome reads it ([decision 0159](../99-decisions/0159-a-pattern-is-read-as-javascript-and-a-form-is-submitted-by-its-button.md)) |
 | a typed email's `Value` | the address as typed, where Chrome's value holds its domain in punycode |
 | a form's submission | Chrome's validation bubble is not shown, and nothing is sent: `action`, `method`, `formaction`, `target` are the program's to read |

@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // described is a longhand described once, in three parts (decision 0299, phase
@@ -48,6 +50,34 @@ func (d described[Specified, Computed]) prop() prop {
 	return prop{set: set, inherit: inherit, anim: d.how.on(d.store), read: read, place: place}
 }
 
+// lateProp is prop for a longhand whose value read through variables the
+// element settles as a late value (late.go): late makes it at parse, of the
+// longhand's own specified type, and settle opens it on the element, giving
+// what read gives, or the keyword of the cascade it settled to.
+func (d described[Specified, Computed]) lateProp() prop {
+	p := d.prop()
+	p.late = func(name string, v []Component) any {
+		return lateOf(name, v, d.read)
+	}
+	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
+		ours, isOurs := late.(*style.Late[Specified])
+		if !isOurs {
+			panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
+		}
+		settled, ok := ours.For(x)
+		switch {
+		case !ok:
+			return nil, rules.NoKeyword, false
+		case settled.Keyword != rules.NoKeyword:
+			return nil, settled.Keyword, true
+		default:
+			return settled.Specified, rules.NoKeyword, true
+		}
+	}
+
+	return p
+}
+
 // one reads a value of one component with read; a value of none reads as
 // nothing.
 func one[Specified any](read func(c Component) (Specified, bool)) func(v []Component) (Specified, bool) {
@@ -67,5 +97,5 @@ func one[Specified any](read func(c Component) (Specified, bool)) func(v []Compo
 func widthProp() prop {
 	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
 
-	return sizeAnimated(describedLength(width, sizeLength).prop(), width)
+	return sizeAnimated(describedLength(width, sizeLength).lateProp(), width)
 }

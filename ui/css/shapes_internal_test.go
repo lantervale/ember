@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestABasicShapeIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -115,8 +116,9 @@ func TestTheShapesReadOnceAtParse(t *testing.T) {
 		"offset-rotate: auto", "clip: rect(1px auto auto 2px)", "object-view-box: xywh(0 0 10px 10px)"}
 	for _, text := range texts {
 		d := declaration(t, text)
-		assert.True(t, d.read, text)
-		assert.NotNil(t, d.specified, text)
+		value, read := d.Specified()
+		assert.True(t, read, text)
+		assert.NotNil(t, value, text)
 	}
 }
 
@@ -131,8 +133,9 @@ clip: rect(1em 2em 3em 4em); object-view-box: inset(1em); border-shape: inset(1e
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)

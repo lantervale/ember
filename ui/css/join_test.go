@@ -36,7 +36,7 @@ func TestParseRulesGivesEachTopLevelRuleItsOwnSheetAndText(t *testing.T) {
 		`p::before { content: "} {" }`,
 	}, texts)
 	require.Len(t, parts[1].Rules, 2)
-	assert.Equal(t, Pos{3, 29}, parts[1].Rules[0].Pos, "a rule stands where it does in the whole text")
+	assert.Equal(t, Pos{Line: 3, Col: 29}, parts[1].Rules[0].Pos(), "a rule stands where it does in the whole text")
 }
 
 func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {
@@ -47,10 +47,10 @@ func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {
 	require.Len(t, joined.Rules, len(whole.Rules))
 	for i, r := range whole.Rules {
 		got := joined.Rules[i]
-		assert.Equal(t, r.Pos, got.Pos)
+		assert.Equal(t, r.Pos(), got.Pos())
 		assert.Len(t, got.media, len(r.media), "rule %d", i)
 		for j := range r.media {
-			assert.Equal(t, whole.media[r.media[j]].text, joined.media[got.media[j]].text)
+			assert.Equal(t, whole.media[r.media[j]].Written(), joined.media[got.media[j]].Written())
 		}
 	}
 	assert.Equal(t, layerRanks([]*Sheet{whole}), layerRanks([]*Sheet{joined}))
@@ -67,7 +67,7 @@ func TestJoinPutsEveryRuleInTheMediaItIsGiven(t *testing.T) {
 	wide := mediaOff([]*Sheet{joined}, Media{Width: 700, Height: 500})
 	assert.Equal(t, [][]bool{{true, true}}, narrow)
 	assert.Equal(t, [][]bool{{false, false}}, wide)
-	assert.True(t, joined.Rules[0].Selectors[0].Matches(p))
+	assert.True(t, joined.Rules[0].Selectors()[0].Matches(p))
 	assert.Contains(t, joined.String(), "@media (min-width: 600px) { p {")
 
 	_, warns = Join("style", "(what", parts)

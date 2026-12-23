@@ -17,7 +17,7 @@ func TestEveryLengthLonghandIsReadThenResolvedAndStored(t *testing.T) {
 
 	s, ok := d.read([]Component{component(t, "margin-top: 2em")})
 	assert.True(t, ok)
-	assert.Equal(t, 2.0, s.dim.Em, "read with nothing of the element")
+	assert.Equal(t, 2.0, s.Em(), "read with nothing of the element")
 
 	x := &ctx{c: computed.Blank(), em: 10}
 	p := lengthField(margin, anyLength)

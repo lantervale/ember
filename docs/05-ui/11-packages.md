@@ -1,8 +1,18 @@
 # The packages of ui
 
-Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
+Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and each package under that heading says how far it is. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
 
-Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. Phase 7 is begun: an element of any tag can be given [press, check, range, label, text to edit, modal, choice, disclosure, progress and picture](12-behaviours.md), what a button, a checkbox, a slider, a label, a text input, a textarea, a dialog, a select, a details, a progress and an img do. The other phases are not started.
+Where the plan stands, from its pull requests on `main` `ce6bf7bd` (23 December):
+
+- **Done:** phase 0 (the guard), phase 1 (the loose pieces), phase 2 (the computed style is `ui/internal/computed`, and `ui/style` exists), and phase 7 (the [ten behaviours](12-behaviours.md) on any element).
+- **Begun:** phase 3 (each longhand read once, resolved, stored: the maths of a value, the colour maths and tree, the colour longhands and the length and keyword longhands are in, the plain longhands and the element's lengths are read once at parse, a specified length is 56 bytes, and a declaration reads its value once, at parse; the number and shadow longhands are pull requests), phase 4 (selectors, conditions, rules, font faces: `ui/selector`, the conditions, the counter styles, the font faces and their palettes, the declaration, the style rule with its scope, and keyframes and position tries are on `main`, and so is the split of a `Sheet` in two; sheets and transitions are not started), phase 5 (late values: the length longhands and the plain ones settled on the element when they hold `var()`, `env()`, `attr()`, the sibling functions or `random()`, through `style.Late`; a `random()` is a term of the maths, its key answered by the element) and phase 8 (the look without a parser: every rule of the kit's look, 346 of them, is written in Go, its declarations still CSS text).
+- **Not started:** the typed properties and rules of `ui/style`, the move of the language to `css`, the element names to `html` and the kit one folder up.
+
+Rulings of 23 December, not on `main` yet (ember#867):
+
+- `style.Rule` and `style.Sheet` are the functions that make a rule and a sheet, and `style.Ruleset` and `style.Stylesheet` their types (Merlin).
+- A typed property is a function call, one shape for every property: `style.Width(style.Px(120))`, `style.MaxWidth(style.Inherit)`, `style.Color(style.Var(accent))`. Its argument is a value of the property's kind, a keyword of the cascade or a late value; a property has no `Is`, `Px` or `As` method (Merlin).
+- The default rank of a cascade is given by `ui.Defaults(sets...)`, with `html.Defaults()`, `html.Controls()` (the look of bare buttons, inputs, selects and the other controls) and `kit.Base()` as sets. These are working names (CTO).
 
 ![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 
@@ -12,13 +22,15 @@ Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. Pha
 |---|---|
 | `ui` | the elements, the Document, events, behaviours and the text APIs (`ui.Style`, `ui.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
 | `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, cascade, transitions, animations |
-| `ui/internal` | the DOM, the computed style (`ui/internal/computed`), the selectors and their matching (`ui/internal/selectors`), and what the other packages share |
+| `ui/internal` | the DOM, the computed style (`ui/internal/computed`), the selectors and their matching (`ui/internal/selectors`), the maths of a value (`values`), the declaration, the style rule and its scope (`rules`), the conditions of `@media` and `@container` (`conditions`), counter styles (`counterstyles`), font faces (`fontfaces`), and what the other packages share |
 | `ui/layout`, `ui/paint` | where boxes go, and how they are drawn on a canvas; both free of `ui/css` |
 | `ui/control` | what the form controls do, apart from any look |
-| `ui/kit` | ember's components and their look, built from the elements and written in CSS |
+| `ui/kit` | ember's components and their look, built from the elements; each rule of the look is written in Go, its declarations still CSS text, parsed at start |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
-| `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
-| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; no rule takes one yet |
+| `ui/media` | what a style asks of its surroundings: font units, scroll and snap state, the title bar's area, and the conditions of `@media` and `@container` |
+| `ui/font` | font faces, named by rules |
+| `ui/style` | the typed vocabulary of style, begun: the documentation, `style.Value`, `style.Late`, `style.Keyword` and `style.Element` |
+| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; the engine matches elements against them alone, and no rule takes one yet |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 
@@ -26,15 +38,19 @@ A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every
 
 ## Planned
 
-| Package | What it will be | Imports |
-|---|---|---|
-| `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` |
-| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` |
-| `ui/selector`, `ui/media`, `ui/font` | selectors and states, the medium and its conditions, font faces; each used by rules and by code that is not style. `ui/media` and `ui/selector` exist already, with the pieces above; the rest is not built | `ui/internal` |
-| `ui/internal` | the style engine, the animation engine, the computed style (`ui/internal/computed`) | nothing above it |
-| `css` | the language, one folder up: reads CSS text into the typed values, and every API that takes or gives CSS text, `css.Style` among them | `ui`, `ui/style`, `ui/selector`, `ui/media`, `ui/font` |
-| `html` | the element names (`html.Div`) and their default look as typed rules | `ui`, `ui/style` |
-| `kit` | ember's components and look, one folder up, written with typed rules | `ui`, `ui/style` |
+The last column is the state of each, from its pull requests on `main` `ce6bf7bd`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
+
+| Package | What it will be | Imports | State |
+|---|---|---|---|
+| `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` | the behaviours are on main; the neutral element is not started |
+| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` | values begun: `Value`, `Late`, `Keyword` and `Element` are on main; properties, rules, sheets, keyframes and transitions are not started |
+| `ui/selector` | selectors, their states and pseudo-elements, used by rules and by code that is not style | `ui/internal` | on main |
+| `ui/media` | the medium and its conditions | `ui/internal` | on main: font units, scroll and snap state, the title bar's area and the conditions |
+| `ui/font` | font faces and palettes, named by rules | `ui/internal` | on main |
+| `ui/internal` | the style engine, the animation engine, the computed style (`ui/internal/computed`) | nothing above it | on main: the computed style, the selectors, `conditions`, `counterstyles`, `fontfaces`, the maths and the colours of a value in `values`, and the declaration, the style rule, keyframes and position tries in `rules`; the two engines are still in `ui/css` |
+| `css` | the language, one folder up: reads CSS text into the typed values, and every API that takes or gives CSS text, `css.Style` among them | `ui`, `ui/style`, `ui/selector`, `ui/media`, `ui/font` | not started |
+| `html` | the element names (`html.Div`) and their default look as typed rules | `ui`, `ui/style` | not started |
+| `kit` | ember's components and look, one folder up, written with typed rules | `ui`, `ui/style` | begun in place: the rules are written in Go in `ui/kit`, with CSS text declarations; the move and the typed rules are not started |
 
 The engine does not import `css`, `html` or `kit`. A program that never imports `css` loses no feature, since every style feature has a typed Go form and `css` reads text into the same values.
 

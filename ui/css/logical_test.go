@@ -17,8 +17,8 @@ margin-inline: auto; padding-block: 1px 2px; inset-inline: 0 }`)
 	assert.Empty(t, warns)
 	require.Len(t, sheet.Rules, 1)
 	var names []string
-	for _, d := range sheet.Rules[0].Decls {
-		names = append(names, d.Name)
+	for _, d := range sheet.Rules[0].Declarations() {
+		names = append(names, d.Name())
 	}
 	assert.Equal(t, []string{"margin-left", "margin-bottom", "padding-right", "top", "right", "width", "max-height",
 		"min-width", "border-left", "border-bottom-width", "border-top-right-radius",
@@ -35,8 +35,8 @@ overflow-inline: hidden; overflow-block: scroll }`)
 	assert.Empty(t, warns)
 	require.Len(t, sheet.Rules, 1)
 	var names []string
-	for _, d := range sheet.Rules[0].Decls {
-		names = append(names, d.Name)
+	for _, d := range sheet.Rules[0].Declarations() {
+		names = append(names, d.Name())
 	}
 	assert.Equal(t, []string{"border-inline", "border-block", "border-inline-width", "border-block-style",
 		"border-block-color", "overflow-x", "overflow-y"}, names)

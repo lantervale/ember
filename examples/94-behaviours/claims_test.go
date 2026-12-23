@@ -1,0 +1,165 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/world"
+)
+
+// stage is a Document of the elements a claim is about, in a window of a
+// running World, with no sheet: what an element does, not how it looks.
+type stage struct {
+	doc *ui.Document
+	win *platform.Window
+	w   *world.World
+}
+
+func stageOf(nodes ...*ui.Node) *stage {
+	return stageWith(nil, nodes...)
+}
+
+// stageWith is a stage whose Document finds pictures in the example's own.
+func stageWith(options []ui.DocumentOption, nodes ...*ui.Node) *stage {
+	doc := ui.NewDocument(options...)
+	for _, n := range nodes {
+		doc.Body().Append(n)
+	}
+
+	win := platform.NewWindow(platform.Size(windowWidth, windowHeight))
+	win.Add(doc)
+
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+
+	return &stage{doc: doc, win: win, w: w}
+}
+
+func (s *stage) frames(n int) {
+	s.w.RunFrames(n)
+}
+
+func (s *stage) click(n *ui.Node) {
+	in := s.win.Input()
+	in.SetMouse(n.Box().Center())
+	s.w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, true)
+	s.w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, false)
+	s.w.RunFrames(2)
+}
+
+func (s *stage) key(k input.Key) {
+	in := s.win.Input()
+	in.SetKey(k, true)
+	s.w.RunFrames(1)
+	in.SetKey(k, false)
+	s.w.RunFrames(2)
+}
+
+func (s *stage) typed(text string) {
+	for _, letter := range text {
+		s.win.Input().AddText(letter)
+	}
+	s.w.RunFrames(2)
+}
+
+// matches reports whether the selector picks n once a frame has run.
+func (s *stage) matches(sel selector.Selector, n *ui.Node) bool {
+	s.frames(1)
+
+	return sel.Matches(n)
+}
+
+// counter is a callback that counts its calls.
+type counter struct{ n int }
+
+func (c *counter) call() { c.n++ }
+
+func TestAnElementHasOneBehaviourAndTheLastGivenHolds(t *testing.T) {
+	button := ui.Button(ui.Check())
+
+	assert.Equal(t, "check", button.Behaviour().String())
+}
+
+func TestATagAsksForItsBehaviourTheSameWay(t *testing.T) {
+	assert.Equal(t, "press", ui.Button().Behaviour().String())
+	assert.Equal(t, "press", ui.Element("card", ui.Press()).Behaviour().String())
+}
+
+func TestABehaviourGivesNoLook(t *testing.T) {
+	card := ui.Element("shop-card", ui.Press())
+	s := stageOf(card)
+
+	display, _ := s.doc.ComputedValue(card, "display")
+
+	assert.Equal(t, "inline", display)
+}
+
+func TestEachTagAsksForTheBehaviourTheTableSays(t *testing.T) {
+	tests := []struct {
+		name string
+		node *ui.Node
+		want string
+	}{
+		{"button", ui.Button(), "press"},
+		{"input button", ui.Input(ui.Type("button")), "press"},
+		{"input submit", ui.Input(ui.Type("submit")), "press"},
+		{"input reset", ui.Input(ui.Type("reset")), "press"},
+		{"input checkbox", ui.Input(ui.Type("checkbox")), "check"},
+		{"input range", ui.Input(ui.Type("range")), "range"},
+		{"label", ui.Label(), "label"},
+		{"input text", ui.Input(ui.Type("text")), "edit-line"},
+		{"input search", ui.Input(ui.Type("search")), "edit-line"},
+		{"input password", ui.Input(ui.Type("password")), "edit-line"},
+		{"input email", ui.Input(ui.Type("email")), "edit-line"},
+		{"input url", ui.Input(ui.Type("url")), "edit-line"},
+		{"input tel", ui.Input(ui.Type("tel")), "edit-line"},
+		{"input number", ui.Input(ui.Type("number")), "edit-line"},
+		{"input of a type HTML does not know", ui.Input(ui.Type("lantern")), "edit-line"},
+		{"textarea", ui.Textarea(), "edit-text"},
+		{"dialog", ui.Dialog(), "modal"},
+		{"select", ui.Select(), "choice"},
+		{"details", ui.Details(), "disclosure"},
+		{"summary", ui.Summary(), "discloser"},
+		{"progress", ui.Progress(), "progress"},
+		{"img", ui.Img(), "picture"},
+		{"input radio", ui.Input(ui.Type("radio")), ""},
+		{"input file", ui.Input(ui.Type("file")), ""},
+		{"input color", ui.Input(ui.Type("color")), ""},
+		{"div", ui.Div(), ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, tt.node.Behaviour().String())
+		})
+	}
+}
+
+func TestEachArgumentGivesItsBehaviour(t *testing.T) {
+	tests := map[string]ui.Arg{
+		"press":      ui.Press(),
+		"check":      ui.Check(),
+		"range":      ui.Range(),
+		"label":      ui.Labels(),
+		"edit-line":  ui.EditLine(),
+		"edit-text":  ui.EditText(),
+		"modal":      ui.Modal(),
+		"choice":     ui.Choose(),
+		"disclosure": ui.Disclose(),
+		"discloser":  ui.Discloser(),
+		"progress":   ui.ShowProgress(),
+		"picture":    ui.ShowPicture(),
+	}
+	for name, arg := range tests {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, name, ui.Element("any", arg).Behaviour().String())
+		})
+	}
+}

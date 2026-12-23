@@ -1,0 +1,93 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+)
+
+// displayOf is the seven fields of c display sets, as one.
+func displayOf(c *computed.Computed) computedDisplay {
+	return computedDisplay{
+		display:   c.Display,
+		listItem:  c.ListItem,
+		flowRoot:  c.FlowRoot,
+		table:     c.Table,
+		tablePart: c.TablePart,
+		ruby:      c.Ruby,
+		webkitBox: c.WebkitBox,
+	}
+}
+
+func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
+	t.Parallel()
+	d := describedDisplay()
+
+	_, ok := d.read(nil)
+	assert.False(t, ok, "a value of no component reads as nothing")
+	_, ok = readDisplay(word("ruby-base"))
+	assert.False(t, ok, "a word that is no display reads as nothing")
+
+	cell, ok := readDisplay(component(t, "display: table-cell"))
+	assert.True(t, ok)
+	assert.Equal(t, computedDisplay{display: computed.Block, tablePart: computed.TableCell}, cell,
+		"a table part is a block with its part beside, read with nothing of the element")
+	inlineTable, _ := readDisplay(component(t, "display: inline-table"))
+	assert.Equal(t, computedDisplay{display: computed.InlineBlock, table: true}, inlineTable)
+	box, _ := readDisplay(component(t, "display: -webkit-inline-box"))
+	assert.Equal(t, computedDisplay{display: computed.InlineFlex, webkitBox: true}, box)
+
+	x := &ctx{c: computed.Blank()}
+	assert.Equal(t, cell, d.resolve(x, cell), "display is its own computed value")
+
+	p := displayProp()
+	p.set(x, []Component{component(t, "display: list-item")})
+	assert.Equal(t, computedDisplay{display: computed.Block, listItem: true}, displayOf(x.c),
+		"the table's entry is the described one")
+	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
+
+	child := computed.Blank()
+	p.inherit(child, x.c)
+	assert.Equal(t, displayOf(x.c), displayOf(child), "inherited whole")
+}
+
+// What the table's entry reads at parse and places on the element is what
+// its set gives, for every word of display.
+func TestADisplayPlacedIsTheDisplaySet(t *testing.T) {
+	t.Parallel()
+	p := displayProp()
+	for name := range displays {
+		v := []Component{word(name)}
+		set := &ctx{c: computed.Blank()}
+		p.set(set, v)
+
+		s, ok := p.read(v)
+		require.True(t, ok, name)
+		placed := &ctx{c: computed.Blank()}
+		p.place(placed, s)
+
+		assert.Equal(t, displayOf(set.c), displayOf(placed.c), name)
+	}
+}
+
+// A display that moves keeps the element's box to the end: from none the
+// box shows all along, to none it shows until the end.
+func TestADisplayMovingKeepsTheBox(t *testing.T) {
+	t.Parallel()
+	none, block := computed.Blank(), computed.Blank()
+	none.Display = computed.DisplayNone
+	block.Display, block.FlowRoot = computed.Block, true
+	p := displayProp()
+	assert.Equal(t, discrete, p.anim.kind)
+
+	dst := computed.Blank()
+	p.anim.lerp(dst, none, block, 0.1)
+	assert.Equal(t, displayOf(block), displayOf(dst), "from none, the box is there from the start")
+	p.anim.lerp(dst, block, none, 0.9)
+	assert.Equal(t, displayOf(block), displayOf(dst), "to none, the box stays to the end")
+	p.anim.lerp(dst, block, none, 1)
+	assert.Equal(t, displayOf(none), displayOf(dst))
+}

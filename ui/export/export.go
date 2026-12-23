@@ -454,9 +454,9 @@ func marks(n *dom.Node, write func(name, value string)) {
 // agentSheet is ui's user agent sheet for d as the page holds it, its own
 // pseudo-classes as the attributes export writes.
 func agentSheet(d *ui.Document) string {
-	agent := strings.ReplaceAll(css.Default, ":"+nativeClass, ownLookOn) + listTypes
+	agent := strings.ReplaceAll(css.Default(), ":"+nativeClass, ownLookOn) + listTypes
 	if d.BrowserSheets() {
-		agent += css.BrowserDefault
+		agent += css.BrowserDefault()
 	} else {
 		agent += generatedBoxes
 	}
