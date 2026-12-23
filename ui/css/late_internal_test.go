@@ -24,6 +24,8 @@ func (c customs) Custom(name string) (any, bool) {
 	return parsedVar(text), true
 }
 
+func (customs) Environment(string) (any, bool) { return nil, false }
+
 // lateWidth is the late value of a width declaration.
 func lateWidth(t *testing.T, text string) *style.Late[specifiedLength] {
 	t.Helper()
@@ -123,7 +125,8 @@ func TestOnlyAWidthReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"width: var(--w, var(--v))":                    true,
 		"width: calc(attr(data-w type(<length>)) * 2)": false,
 		"width: calc(sibling-index() * 10px)":          false,
-		"width: calc(env(safe-area-inset-left) + 1px)": false,
+		"width: calc(env(safe-area-inset-left) + 1px)": true,
+		"width: env(titlebar-area-width, var(--w))":    true,
 		"width: var(--w) random(--k, 1px, 2px)":        false,
 		"width: --double(var(--w))":                    false,
 		"width: if(style(--x): 1px; else: var(--w))":   false,

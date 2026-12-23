@@ -155,14 +155,14 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 }
 
 // lateOnce is the late value of the described longhand d names, when the
-// element settles its value through variables alone (late.go); nil where the
-// longhand keeps the token path.
+// element settles its value through variables and the environment alone
+// (late.go); nil where the longhand keeps the token path.
 func (d *draft) lateOnce() any {
 	entry, described := props[d.name]
 	if !described || entry.late == nil || d.flow || colored[d.name] {
 		return nil
 	}
-	if !variablesOnly(d.value) {
+	if !settlesLate(d.value) {
 		return nil
 	}
 

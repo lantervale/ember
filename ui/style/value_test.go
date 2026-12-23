@@ -17,6 +17,8 @@ func (t table) Custom(name string) (any, bool) {
 	return value, set
 }
 
+func (table) Environment(string) (any, bool) { return nil, false }
+
 func TestALateValueIsSettledOnAnElement(t *testing.T) {
 	t.Parallel()
 

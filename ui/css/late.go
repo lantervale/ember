@@ -8,21 +8,21 @@ import (
 )
 
 // A late value is one only an element can settle (decision 0299, phase 5): a
-// declaration read through var() keeps, beside its tokens, a style.Late of the
-// property's own type, made once at parse. The engine calls it on each element
-// and handles no token for it: what comes back is a specified value it places,
-// a keyword of the cascade, or false, the property then unset. Today a width
-// read through variables alone is late this way; the other late functions
-// stay on the token path.
+// declaration read through var() or env() keeps, beside its tokens, a
+// style.Late of the property's own type, made once at parse. The engine calls
+// it on each element and handles no token for it: what comes back is a
+// specified value it places, a keyword of the cascade, or false, the property
+// then unset. Today a width read through variables and the environment is
+// late this way; the other late functions stay on the token path.
 
-// variablesOnly reports whether the late functions of v, at any depth, are
-// var() alone.
-func variablesOnly(v []Component) bool {
+// settlesLate reports whether the late functions of v, at any depth, are
+// those a late value replaces: var() and env().
+func settlesLate(v []Component) bool {
 	for _, c := range v {
-		if c.Kind == Function && substitutes(c) && !isFn(c, "var") {
+		if c.Kind == Function && substitutes(c) && !isFn(c, "var") && !isFn(c, "env") {
 			return false
 		}
-		if !variablesOnly(c.Args) {
+		if !settlesLate(c.Args) {
 			return false
 		}
 	}
@@ -31,9 +31,10 @@ func variablesOnly(v []Component) bool {
 }
 
 // lateOf is the late value of the described longhand name whose value v is
-// read through variables: on an element, the var() of v are replaced by the
-// element's custom properties, the result is held to the property's grammar
-// as a substituted value is, then read with the property's own read.
+// read through variables and the environment: on an element, the var() and
+// env() of v are replaced by what the element answers, the result is held to
+// the property's grammar as a substituted value is, then read with the
+// property's own read.
 func lateOf[Specified any](
 	name string,
 	v []Component,
@@ -70,21 +71,21 @@ func lateOf[Specified any](
 	return &style.Late[Specified]{For: settle}
 }
 
-// replaceVariables is v with each var() replaced by what it stands for on
-// el, at any depth; false where one stands for nothing. A value that is one
-// var() is what it stands for, nothing copied.
+// replaceVariables is v with each var() and env() replaced by what it stands
+// for on el, at any depth; false where one stands for nothing. A value that
+// is one such function is what it stands for, nothing copied.
 func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	if !hasVar(v) {
 		return v, true
 	}
-	if whole, alone := soleWord(v); alone && whole.Kind == Function && isFn(whole, "var") {
-		return variableValue(el, whole)
+	if whole, alone := soleWord(v); alone && whole.Kind == Function && (isFn(whole, "var") || isFn(whole, "env")) {
+		return replacedValue(el, whole)
 	}
 	out := make([]Component, 0, len(v))
 	for _, c := range v {
 		switch {
-		case c.Kind == Function && isFn(c, "var"):
-			value, ok := variableValue(el, c)
+		case c.Kind == Function && (isFn(c, "var") || isFn(c, "env")):
+			value, ok := replacedValue(el, c)
 			if !ok {
 				return nil, false
 			}
@@ -104,15 +105,27 @@ func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	return out, true
 }
 
-// variableValue is what var() c stands for on el: the custom property it
-// names, tainted whole when any part of it is, else its fallback with its
-// own var() replaced; false when it has neither.
-func variableValue(el style.Element, c Component) ([]Component, bool) {
+// replacedValue is what var() or env() c stands for on el: the custom
+// property or the environment variable it names, a custom property tainted
+// whole when any part of it is, else its fallback with its own functions
+// replaced; false when it has neither.
+func replacedValue(el style.Element, c Component) ([]Component, bool) {
 	args := trim(c.Args)
-	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
+	if len(args) == 0 || args[0].Kind != Ident {
 		return nil, false
 	}
-	if kept, set := el.Custom(args[0].Text); set {
+	name := args[0].Text
+	var kept any
+	var answered bool
+	switch {
+	case isFn(c, "var") && strings.HasPrefix(name, "--"):
+		kept, answered = el.Custom(name)
+	case isFn(c, "env"):
+		kept, answered = el.Environment(name)
+	default:
+		return nil, false
+	}
+	if answered {
 		value, ours := kept.([]Component)
 		if !ours {
 			return nil, false
@@ -128,6 +141,15 @@ func variableValue(el style.Element, c Component) ([]Component, bool) {
 	return replaceVariables(el, trim(rest[1:]))
 }
 
+// lateAsks is what the element noted of the questions a late value asked
+// while it was settled: tokenPath when a variable it read holds what the
+// token path works out on the element (the sibling functions, random());
+// unshared when an answer was the document's and not the custom
+// properties' (the environment), so the value is kept for no other element.
+type lateAsks struct {
+	tokenPath, unshared bool
+}
+
 // Custom is style.Element's: the custom property name on the element, as the
 // language keeps it ([]Component behind the interface), false where it is not
 // set or in a cycle. In the model the custom properties are the one question
@@ -135,14 +157,29 @@ func variableValue(el style.Element, c Component) ([]Component, bool) {
 // settled value is shared by the elements whose map it is (settled), and a
 // property set later gives the element another map. A value that holds the
 // sibling functions or random(), which the element answers where the value
-// is used, is noted (lateOwn): the token path works it out, as before.
+// is used, is noted (lateAsks): the token path works it out, as before.
 func (x *ctx) Custom(name string) (any, bool) {
 	value, ok := x.lookup(name)
 	if !ok {
 		return nil, false
 	}
 	if readsElement(value) {
-		x.lateOwn = true
+		x.late.tokenPath = true
+	}
+
+	return value, true
+}
+
+// Environment is style.Element's: the environment variable name, as the
+// language keeps it, false where the environment defines no such name. Its
+// answer is the document's, not the custom properties': noted (lateAsks),
+// so the settled value is kept for no other element, as a substituted one
+// that read the environment was not.
+func (x *ctx) Environment(name string) (any, bool) {
+	x.late.unshared = true
+	value, ok := x.env.variable(name)
+	if !ok {
+		return nil, false
 	}
 
 	return value, true
@@ -150,10 +187,11 @@ func (x *ctx) Custom(name string) (any, bool) {
 
 // settled is d's late value settled on the element (prop.settle), kept for
 // the elements whose custom properties are the same map as the substituted
-// values are (subCache); settled on each element when the cache is off.
-// False in the last place when a variable it read holds what the element
-// itself answers (lateOwn): the value is then the token path's, and kept
-// for no one.
+// values are (subCache); settled on each element when the cache is off, or
+// when an answer was not the custom properties' (lateAsks.unshared). False
+// in the last place when a variable it read holds what the element itself
+// answers (lateAsks.tokenPath): the value is then the token path's, and
+// kept for no one.
 func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
@@ -161,13 +199,14 @@ func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, boo
 			return e.specified, e.keyword, e.ok, true
 		}
 	}
-	x.lateOwn = false
+	x.late = lateAsks{}
 	specified, keyword, ok := p.settle(x, late)
-	if x.lateOwn {
-		x.lateOwn = false
+	asked := x.late
+	x.late = lateAsks{}
+	if asked.tokenPath {
 		return nil, rules.NoKeyword, false, false
 	}
-	if keyed {
+	if keyed && !asked.unshared {
 		x.varsCache.subs.storeSettled(key, lateEntry{specified: specified, keyword: keyword, ok: ok})
 	}
 
