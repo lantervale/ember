@@ -1539,6 +1539,10 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if x.placed(l, d) {
 		return
 	}
+	if keyword := d.Keyword(); keyword != rules.NoKeyword && d.Source() == nil {
+		x.applyValue(l, keyword.String(), nil)
+		return
+	}
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
@@ -1556,9 +1560,16 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if !ok {
 		kw = kwUnset
 	}
+	x.applyValue(l, kw, v)
+}
+
+// applyValue is applyAs for what l's declaration gives it: a color given a
+// keyword notes whether it is inherited, which a value says itself, as it is
+// stored.
+func (x *ctx) applyValue(l *longhand, kw string, v []Component) {
 	x.applyAs(l, kw, v)
-	if name == "color" && kw != "" {
-		x.c.ColorInherited = kw == kwInherit || kw == kwUnset // a value says it itself, as it is stored
+	if l.name == "color" && kw != "" {
+		x.c.ColorInherited = kw == kwInherit || kw == kwUnset
 	}
 }
 
