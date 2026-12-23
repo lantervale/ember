@@ -1,9 +1,6 @@
 package css
 
 import (
-	"errors"
-	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -34,8 +31,15 @@ var raySizes = map[string]computed.RaySize{
 }
 
 func checkOffsetPath(v []Component) error {
-	_, err := readOffsetPath(nil, v)
+	_, err := readOffsetPath(v)
 	return err
+}
+
+// readOffsetPathValue reads an offset-path value as its described entry does.
+func readOffsetPathValue(v []Component) (specifiedOffsetPath, bool) {
+	p, err := readOffsetPath(v)
+
+	return p, err == nil
 }
 
 // filledPath reports a path() in v given a fill rule, which clip-path
@@ -53,114 +57,6 @@ func filledPath(v []Component) bool {
 	return false
 }
 
-func offsetPath(x *ctx, v []Component) computed.OffsetPath {
-	p, _ := readOffsetPath(x, v)
-	return p
-}
-
-// readOffsetPath reads none, a ray() and a box in either order, or
-// what clip-path takes but a url(), which is refused.
-func readOffsetPath(x *ctx, v []Component) (computed.OffsetPath, error) {
-	var p computed.OffsetPath
-	rayAt := -1
-	for i, part := range v {
-		if part.Kind == Function && strings.EqualFold(part.Text, "ray") {
-			rayAt = i
-		}
-	}
-	if rayAt < 0 {
-		if filledPath(v) {
-			return p, errors.New("offset-path: path() takes no fill rule here")
-		}
-		if slices.ContainsFunc(v, func(c Component) bool { return urlTerm(c) == nil }) {
-			return p, errors.New("offset-path: url() is not supported; use a basic shape")
-		}
-		shape, err := readClipPath(x, v)
-		if err != nil {
-			return p, fmt.Errorf("offset-path: %w", err)
-		}
-		p.Shape = shape
-		return p, nil
-	}
-
-	p.IsRay = true
-	ray, err := readRay(x, items(v[rayAt].Args))
-	if err != nil {
-		return p, fmt.Errorf("offset-path: ray(): %w", err)
-	}
-	p.Ray = ray
-	rest := append(append([]Component{}, v[:rayAt]...), v[rayAt+1:]...)
-	switch {
-	case len(rest) > 1:
-		return p, errors.New("offset-path: a ray takes one box at most")
-	case len(rest) == 1:
-		box, ok := shapeBoxes[strings.ToLower(rest[0].Text)]
-		if rest[0].Kind != Ident || !ok {
-			return p, fmt.Errorf("offset-path: unknown box %q", rest[0].String())
-		}
-		if box != computed.ShapeBorderBox {
-			p.Shape.Box = box
-		}
-	}
-	return p, nil
-}
-
-// readRay reads ray()'s angle, size and contain in any order, then its
-// start after at.
-func readRay(x *ctx, args []Component) (computed.Ray, error) {
-	var ray computed.Ray
-	var rest []Component
-	for i := 0; i < len(args); i++ {
-		if !isWord(args[i], "at") || ray.AtSet {
-			rest = append(rest, args[i])
-			continue
-		}
-		end := i + 1
-		for end < len(args) && isPositionPart(args[end]) {
-			end++
-		}
-		start, err := readPlaceAt(x, args[i+1:end])
-		if err != nil {
-			return ray, err
-		}
-		ray.At, ray.AtSet = start, true
-		i = end - 1
-	}
-
-	angled, sized := false, false
-	for _, a := range rest {
-		size, isSize := raySizes[strings.ToLower(a.Text)]
-		switch {
-		case a.Kind == Ident && isSize && !sized:
-			ray.Size, sized = size, true
-		case isWord(a, "contain") && !ray.Contain:
-			ray.Contain = true
-		case !angled:
-			deg, err := rayAngle(x, a)
-			if err != nil {
-				return ray, err
-			}
-			ray.Deg, angled = deg, true
-		default:
-			return ray, fmt.Errorf("unexpected %q", a.String())
-		}
-	}
-	if !angled {
-		return ray, errors.New("a ray needs an angle")
-	}
-	return ray, nil
-}
-
-func rayAngle(x *ctx, a Component) (float32, error) {
-	if _, err := angle(a); err != nil || a.Kind == Number {
-		return 0, fmt.Errorf("expected an angle, found %q", a.String())
-	}
-	if x == nil {
-		return 0, nil
-	}
-	return float32(x.angle(a)), nil
-}
-
 // isPositionPart reports whether c can be part of a position: a keyword
 // of one, a length or a percentage, not an angle.
 func isPositionPart(c Component) bool {
@@ -171,17 +67,14 @@ func isPositionPart(c Component) bool {
 }
 
 // readPlaceAt reads a position of one, two or four values, from the box's
-// top-left.
+// top-left, on x; with x nil it only checks it.
 func readPlaceAt(x *ctx, v []Component) ([2]computed.Length, error) {
-	var at [2]computed.Length
-	if len(v) == 3 || len(v) == 0 {
-		return at, errors.New("a position takes one, two or four values")
+	at, err := readPlace(v)
+	if err != nil || x == nil {
+		return [2]computed.Length{}, err
 	}
-	var shape computed.ClipPath
-	if err := (shapeReader{x}).centre(&shape, v); err != nil {
-		return at, err
-	}
-	return shape.At, nil
+
+	return x.resolvePoint(at), nil
 }
 
 func checkOffsetPlace(keywords ...string) check {
@@ -189,60 +82,21 @@ func checkOffsetPlace(keywords ...string) check {
 		if len(v) == 1 && isWord(v[0], keywords...) {
 			return nil
 		}
-		_, err := readPlaceAt(nil, v)
+		_, err := readPlace(v)
 		return err
 	}
 }
 
-func offsetPlace(x *ctx, v []Component) computed.OffsetPlace {
-	switch {
-	case isWord(v[0], kwAuto):
-		return computed.OffsetPlace{Kind: computed.PlaceAuto}
-	case isWord(v[0], kwNormal):
-		return computed.OffsetPlace{Kind: computed.PlaceNormal}
-	}
-	at, _ := readPlaceAt(x, v)
-	return computed.OffsetPlace{Kind: computed.PlaceAt, At: at}
-}
-
 func checkOffsetRotate(v []Component) error {
-	_, err := readOffsetRotate(nil, v)
+	_, err := readOffsetRotate(v)
 	return err
 }
 
-func offsetRotate(x *ctx, v []Component) computed.OffsetRotation {
-	r, _ := readOffsetRotate(x, v)
-	return r
-}
+// readOffsetRotateValue reads an offset-rotate value as its described entry does.
+func readOffsetRotateValue(v []Component) (specifiedOffsetRotation, bool) {
+	r, err := readOffsetRotate(v)
 
-// readOffsetRotate reads auto or reverse, an angle, or both in either
-// order; reverse is auto 180deg more.
-func readOffsetRotate(x *ctx, v []Component) (computed.OffsetRotation, error) {
-	var r computed.OffsetRotation
-	if len(v) == 0 || len(v) > 2 {
-		return r, errors.New("offset-rotate takes auto or reverse, an angle, or both")
-	}
-	keyword, angled := false, false
-	for _, c := range v {
-		switch {
-		case isWord(c, kwAuto, kwReverse) && !keyword:
-			keyword = true
-			r.Auto = true
-			if isWord(c, kwReverse) {
-				r.Deg += 180
-			}
-		case !angled:
-			deg, err := rayAngle(x, c)
-			if err != nil {
-				return r, err
-			}
-			angled = true
-			r.Deg += deg
-		default:
-			return r, fmt.Errorf("offset-rotate: unexpected %q", c.String())
-		}
-	}
-	return r, nil
+	return r, err == nil
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
