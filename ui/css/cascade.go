@@ -246,8 +246,8 @@ func (x *index) indexHas(sel Selector, ri int) {
 // indexScope notes in x what the @scope rules r, the rule ri, stands in
 // read: their roots and ends stand above the elements r styles, so a
 // change of what they read restyles those under it.
-func (x *index) indexScope(r Rule, ri int) {
-	for _, s := range rules.ScopeChain(r.scoped) {
+func (x *index) indexScope(r *rules.Rule, ri int) {
+	for _, s := range rules.ScopeChain(r.Scope()) {
 		for _, sel := range rules.ScopeSelectors(s) {
 			selectors.Walk(sel, func(c *selectors.Compound) {
 				selectors.Keys(*c, func(k string) { x.above[k] = true })
@@ -259,8 +259,8 @@ func (x *index) indexScope(r Rule, ri int) {
 					return
 				}
 				x.aboveStates |= states
-				for i := range r.Selectors {
-					subject := selectors.SubjectCompound(r.Selectors[i])
+				for i := range r.Selectors() {
+					subject := selectors.SubjectCompound(r.Selectors()[i])
 					x.reads = append(x.reads, stateRead{states: states, on: []*selectors.Compound{c}, subject: subject, rule: ri})
 				}
 			})
@@ -280,7 +280,7 @@ func (s *Sheet) indexed() *index {
 		x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
 			beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
 		for ri, r := range s.Rules {
-			for si, sel := range r.Selectors {
+			for si, sel := range r.Selectors() {
 				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
 				x.indexAbove(sel)
 				x.places |= selectors.PlacesAbove(sel)
@@ -309,8 +309,8 @@ func (s *Sheet) indexed() *index {
 				}
 				into.add(sel, e)
 			}
-			x.indexScope(r, ri)
-			for _, d := range r.Decls {
+			x.indexScope(&r.Rule, ri)
+			for _, d := range r.Declarations() {
 				p, ok := properties[d.Name()]
 				if ok && p.inherited || !d.MayInherit() {
 					continue
@@ -496,8 +496,9 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 			if l := s.Rules[r].layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
-			for di := range s.Rules[r].Decls {
-				d := &s.Rules[r].Decls[di]
+			decls := s.Rules[r].Declarations()
+			for di := range decls {
+				d := &decls[di]
 				m.out = append(m.out, applied{decl: d, level: levelOf(si == 0, d.Important()), layer: layer,
 					spec: m.best[r].spec, near: m.best[r].near, order: order})
 				order++
@@ -532,13 +533,13 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 			continue
 		}
 		r := &s.Rules[en.rule]
-		sel := r.Selectors[en.sel]
+		sel := r.Selectors()[en.sel]
 		if !m.active(sel) {
 			continue
 		}
 		rank := ranked{spec: sel.Specificity()}
-		if r.scoped != nil {
-			n, ok := rules.MatchesInScope(r.scoped, sel, e)
+		if r.Scope() != nil {
+			n, ok := rules.MatchesInScope(r.Scope(), sel, e)
 			if !ok {
 				continue
 			}
@@ -546,7 +547,7 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		} else if !sel.Matches(e) {
 			continue
 		}
-		if len(r.containers) > 0 && !m.contained(r, e) {
+		if len(r.Containers()) > 0 && !m.contained(&r.Rule, e) {
 			continue
 		}
 		if was, ok := m.best[en.rule]; !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
@@ -575,8 +576,8 @@ func (m *matcher) active(sel Selector) bool {
 	return m.env.inactive
 }
 
-func (m *matcher) contained(r *Rule, e *dom.Node) bool {
-	for _, c := range r.containers {
+func (m *matcher) contained(r *rules.Rule, e *dom.Node) bool {
+	for _, c := range r.Containers() {
 		if !conditions.Contained(c, e, m.self, m.env) {
 			return false
 		}

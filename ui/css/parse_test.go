@@ -27,28 +27,28 @@ func TestParseRules(t *testing.T) {
 		t.Fatalf("got %d rules", len(sheet.Rules))
 	}
 	r := sheet.Rules[0]
-	if r.Pos != (Pos{Line: 2, Col: 1}) || len(r.Selectors) != 1 || selectorWritten(r.Selectors[0]) != ".props" {
-		t.Errorf("rule 0: %v %v", r.Pos, r.Selectors)
+	if r.Pos() != (Pos{Line: 2, Col: 1}) || len(r.Selectors()) != 1 || selectorWritten(r.Selectors()[0]) != ".props" {
+		t.Errorf("rule 0: %v %v", r.Pos(), r.Selectors())
 	}
 	var decls []string
-	for _, d := range r.Decls {
+	for _, d := range r.Declarations() {
 		decls = append(decls, declarationText(&d))
 	}
 	if got := strings.Join(decls, "; "); got != "display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px" {
 		t.Errorf("decls: %s", got)
 	}
 	r = sheet.Rules[1]
-	if len(r.Selectors) != 2 || selectorWritten(r.Selectors[0]) != ".props > *" ||
-		selectorWritten(r.Selectors[1]) != "#main" {
-		t.Errorf("selectors: %v", r.Selectors)
+	if len(r.Selectors()) != 2 || selectorWritten(r.Selectors()[0]) != ".props > *" ||
+		selectorWritten(r.Selectors()[1]) != "#main" {
+		t.Errorf("selectors: %v", r.Selectors())
 	}
-	if d := r.Decls[0]; !d.Important() || declarationText(&d) != "min-width: 0 !important" {
+	if d := r.Declarations()[0]; !d.Important() || declarationText(&d) != "min-width: 0 !important" {
 		t.Errorf("important: %v", d)
 	}
-	if d := r.Decls[1]; d.Name() != "color" || !d.Important() || join(sourceOf(&d).value) != "var(--Ink)" {
+	if d := r.Declarations()[1]; d.Name() != "color" || !d.Important() || join(sourceOf(&d).value) != "var(--Ink)" {
 		t.Errorf("color: %v", d)
 	}
-	if d := sheet.Rules[2].Decls[0]; d.Name() != "--Ink" || join(sourceOf(&d).value) != "#f7efdd" {
+	if d := sheet.Rules[2].Declarations()[0]; d.Name() != "--Ink" || join(sourceOf(&d).value) != "#f7efdd" {
 		t.Errorf("custom: %v", d)
 	}
 }
@@ -115,7 +115,8 @@ func TestParseKeepsGoodDeclarations(t *testing.T) {
 	if len(warns) != 1 {
 		t.Fatalf("warnings: %s", warnings(warns))
 	}
-	if len(sheet.Rules) != 2 || len(sheet.Rules[0].Decls) != 1 || sheet.Rules[0].Decls[0].Name() != "color" {
+	if len(sheet.Rules) != 2 || len(sheet.Rules[0].Declarations()) != 1 ||
+		sheet.Rules[0].Declarations()[0].Name() != "color" {
 		t.Errorf("rules: %+v", sheet.Rules)
 	}
 }

@@ -294,7 +294,7 @@ func (p *parser) styleRule(in scope) {
 	p.texts = append(p.texts, text)
 	p.depth++
 	p.holding++
-	nested := p.nestedRules(inner, &Rule{Selectors: sels, Pos: pos})
+	nested := p.nestedRules(inner, &rules.RuleParts{Selectors: sels, Pos: pos})
 	p.holding--
 	p.depth--
 	p.texts = p.texts[:len(p.texts)-1]
@@ -320,8 +320,8 @@ func (p *parser) written(start, from int, in scope, cssom string) {
 	}
 	first := p.sheet.Rules[from]
 	n := nest{text: strings.TrimSpace(text.String()), media: len(first.media) - len(in.media),
-		containers: len(first.containers) - len(in.containers), starting: first.starting && !in.starting,
-		scopes: len(rules.ScopeChain(first.scoped)) - len(rules.ScopeChain(in.scoped)), cssom: cssom}
+		containers: len(first.Containers()) - len(in.containers), starting: first.Starting() && !in.starting,
+		scopes: len(rules.ScopeChain(first.Scope())) - len(rules.ScopeChain(in.scoped)), cssom: cssom}
 	p.sheet.written.nests = append(p.sheet.written.nests, n)
 	for i := from; i < len(p.sheet.Rules); i++ {
 		p.sheet.Rules[i].nest = len(p.sheet.written.nests)
@@ -382,23 +382,27 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 // its own in its place, of the selectors of the rule it stands in, as
 // Chrome's CSSNestedDeclarations. It reports whether anything was
 // nested.
-func (p *parser) nestedRules(in scope, lead *Rule) bool {
+func (p *parser) nestedRules(in scope, lead *rules.RuleParts) bool {
 	var decls []Declaration
 	nested := false
 	flush := func() {
 		switch {
 		case lead != nil:
-			lead.Decls = p.taken(lead.Selectors, decls)
+			lead.Declarations = p.taken(lead.Selectors, decls)
 			p.add(*lead, in)
-			if len(lead.Decls) > 0 {
-				p.part(declsText(lead.Decls))
+			if len(lead.Declarations) > 0 {
+				p.part(declsText(lead.Declarations))
 			}
 			lead = nil
 		case len(decls) > 0:
-			r := Rule{Selectors: in.nest.sels, Decls: p.taken(in.nest.sels, decls), Pos: decls[0].Pos()}
+			r := rules.RuleParts{
+				Selectors:    in.nest.sels,
+				Declarations: p.taken(in.nest.sels, decls),
+				Pos:          decls[0].Pos(),
+			}
 			p.add(r, in)
-			if len(r.Decls) > 0 {
-				p.part(declsText(r.Decls))
+			if len(r.Declarations) > 0 {
+				p.part(declsText(r.Declarations))
 			}
 		}
 		decls = nil
@@ -444,10 +448,17 @@ func (p *parser) nestedRules(in scope, lead *Rule) bool {
 	}
 }
 
-// add puts r in the sheet, in what in stands for.
-func (p *parser) add(r Rule, in scope) {
-	r.media, r.containers, r.layer, r.starting, r.scoped = in.media, in.containers, in.layer, in.starting, in.scoped
-	p.sheet.Rules = append(p.sheet.Rules, r)
+// add puts the rule of parts in the sheet, in what in stands for.
+func (p *parser) add(parts rules.RuleParts, in scope) {
+	parts.Containers = in.containers
+	parts.Starting = in.starting
+	parts.Scope = in.scoped
+
+	p.sheet.Rules = append(p.sheet.Rules, sheetRule{
+		Rule:  rules.NewRule(parts),
+		media: in.media,
+		layer: in.layer,
+	})
 }
 
 // nestedDeclaration reads a declaration where a nested rule may stand

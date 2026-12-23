@@ -61,8 +61,8 @@ func ruleWritten(s *Sheet) string {
 	if !plain {
 		return s.written.rule
 	}
-	written := make([]string, len(s.Rules[0].Selectors))
-	for i, sel := range s.Rules[0].Selectors {
+	written := make([]string, len(s.Rules[0].Selectors()))
+	for i, sel := range s.Rules[0].Selectors() {
 		written[i] = selectorWritten(sel)
 	}
 
@@ -147,28 +147,30 @@ func sheetWritten(s *Sheet) string {
 
 // writeRule writes r, a rule of s, in the rules it stands in; the first
 // rule read from a nest stands for the whole nest, as written.
-func writeRule(b *strings.Builder, s *Sheet, r Rule) {
+func writeRule(b *strings.Builder, s *Sheet, r sheetRule) {
 	var n nest
+	containers, starting, scope := r.Containers(), r.Starting(), r.Scope()
 	if r.nest > 0 {
 		n = s.written.nests[r.nest-1]
-		r.media, r.containers = r.media[:len(r.media)-n.media], r.containers[:len(r.containers)-n.containers]
-		r.starting = r.starting && !n.starting
+		r.media = r.media[:len(r.media)-n.media]
+		containers = containers[:len(containers)-n.containers]
+		starting = starting && !n.starting
 		for range n.scopes {
-			r.scoped = r.scoped.Parent()
+			scope = scope.Parent()
 		}
 	}
 	for _, m := range r.media {
 		b.WriteString("@media " + s.media[m].Written() + " { ")
 	}
-	closing := len(r.media) + len(r.containers)
-	if r.starting {
+	closing := len(r.media) + len(containers)
+	if starting {
 		b.WriteString("@starting-style { ")
 		closing++
 	}
-	for _, c := range r.containers {
+	for _, c := range containers {
 		b.WriteString("@container " + c.Written() + " { ")
 	}
-	for _, sr := range rules.ScopeChain(r.scoped) {
+	for _, sr := range rules.ScopeChain(scope) {
 		b.WriteString("@scope " + sr.Written() + " { ")
 		closing++
 	}
@@ -176,14 +178,14 @@ func writeRule(b *strings.Builder, s *Sheet, r Rule) {
 		b.WriteString(n.text + strings.Repeat(" }", closing) + "\n")
 		return
 	}
-	for i, sel := range r.Selectors {
+	for i, sel := range r.Selectors() {
 		if i > 0 {
 			b.WriteString(", ")
 		}
 		b.WriteString(selectorWritten(sel))
 	}
 	b.WriteString(" {")
-	for _, d := range r.Decls {
+	for _, d := range r.Declarations() {
 		b.WriteString(" " + declarationText(&d) + ";")
 	}
 	b.WriteString(" }" + strings.Repeat(" }", closing) + "\n")
