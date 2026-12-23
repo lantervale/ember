@@ -70,8 +70,8 @@ func filesOf() map[cut.Home]string {
 			cornershorthands counterlonghand counterstyle crossfade cssom cursor
 			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
-			flexwrap fontface fontmoving fontshorthand fontsizeadjust fontstretch
-			fontstyle fontsynthesis fontvariations fontweight function
+			flexwrap fontface fontmoving fontpalette fontshorthand fontsizeadjust
+			fontstretch fontstyle fontsynthesis fontvariations fontweight function
 			gapmoving gaprules gradient gradientmethod grammar gridareas
 			gridlanes hyphenation imagefunction import individualtransforms
 			initialletter inspect interactivity join justification keywords late
@@ -99,7 +99,6 @@ func filesOf() map[cut.Home]string {
 			varscache`,
 		typed:  `property sheet`,
 		medium: `sizes`,
-		fonts:  `fontpalette`,
 		markup: `default hints`,
 	}
 }

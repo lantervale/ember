@@ -42,7 +42,7 @@ The last column is the state of each, from its pull requests on `main` `7d6d9972
 | `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` | values begun: `Value`, `Late`, `Keyword` and `Element` are on main; properties, rules, sheets, keyframes and transitions are not started |
 | `ui/selector` | selectors, their states and pseudo-elements, used by rules and by code that is not style | `ui/internal` | on main |
 | `ui/media` | the medium and its conditions | `ui/internal` | on main: font units, scroll and snap state, the title bar's area and the conditions |
-| `ui/font` | font faces, named by rules | `ui/internal` | on main |
+| `ui/font` | font faces and palettes, named by rules | `ui/internal` | on main |
 | `ui/internal` | the style engine, the animation engine, the computed style (`ui/internal/computed`) | nothing above it | on main: the computed style, the selectors, `conditions`, `counterstyles`, `fontfaces`, the maths of a value in `values` and the declaration in `rules`; open: the colour maths and tree (#943) and the style rule (#968); the two engines are still in `ui/css` |
 | `css` | the language, one folder up: reads CSS text into the typed values, and every API that takes or gives CSS text, `css.Style` among them | `ui`, `ui/style`, `ui/selector`, `ui/media`, `ui/font` | not started |
 | `html` | the element names (`html.Div`) and their default look as typed rules | `ui`, `ui/style` | not started |
