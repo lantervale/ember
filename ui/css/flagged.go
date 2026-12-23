@@ -4,6 +4,8 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // describedFlagged is a longhand whose computed value is several fields of
@@ -50,4 +52,30 @@ func (d describedFlagged[Specified, Computed]) prop() prop {
 		place:   place,
 		write:   checkedWriter(nil, d.read),
 	}
+}
+
+// lateProp is prop for a longhand whose value read through variables the
+// element settles as a late value (late.go), as described.lateProp is.
+func (d describedFlagged[Specified, Computed]) lateProp() prop {
+	p := d.prop()
+	p.late = func(name string, v []Component) any {
+		return lateOf(name, v, d.read)
+	}
+	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
+		ours, isOurs := late.(*style.Late[Specified])
+		if !isOurs {
+			panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
+		}
+		settled, ok := ours.For(x)
+		switch {
+		case !ok:
+			return nil, rules.NoKeyword, false
+		case settled.Keyword != rules.NoKeyword:
+			return nil, settled.Keyword, true
+		default:
+			return settled.Specified, rules.NoKeyword, true
+		}
+	}
+
+	return p
 }
