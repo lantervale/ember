@@ -132,6 +132,9 @@ func TestAValueIsWrittenByItsType(t *testing.T) {
 		"justify-content: space-between":                          "space-between",
 		"justify-content: right":                                  "right",
 		"align-content: unsafe center":                            "unsafe center",
+		"display: none":                                           "none",
+		"display: inline-table":                                   "inline-table",
+		"display: -webkit-box":                                    "-webkit-box",
 		"flex-grow: 2.5":                                          "2.5",
 		"flex-shrink: calc(1 + 1)":                                "2",
 		"font-weight: bolder":                                     "bolder",
@@ -166,5 +169,16 @@ func TestAValueIsWrittenByItsType(t *testing.T) {
 
 			assert.Equal(t, want, typedValueText(&decls[0]))
 		})
+	}
+}
+
+func TestEveryDisplayIsWrittenAsItsOwnWord(t *testing.T) {
+	t.Parallel()
+
+	for name := range displays {
+		display, read := readDisplay(word(name))
+		require.True(t, read, name)
+
+		assert.Equal(t, name, displayDeclared(display))
 	}
 }

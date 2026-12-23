@@ -38,6 +38,8 @@ func valueDeclared(specified any) string {
 		return weightDeclared(value)
 	case Dim:
 		return numberDeclared(value)
+	case computedDisplay:
+		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
 	case []specifiedShadow:
@@ -469,4 +471,15 @@ func shadowDeclared(s specifiedShadow) string {
 	parts = append(parts, colour)
 
 	return strings.Join(parts, " ")
+}
+
+// displayDeclared is display's word: the one that reads as d.
+func displayDeclared(d computedDisplay) string {
+	for name := range displays {
+		if named, _ := readDisplay(word(name)); named == d {
+			return name
+		}
+	}
+
+	return ""
 }
