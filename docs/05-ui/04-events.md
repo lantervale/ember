@@ -118,7 +118,7 @@ ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(
 | a press inside the selection, moved 3 points | drags its text ([below](#dragging-selected-text)) |
 | a press inside the selection, let go | clears it, as a click elsewhere |
 | a finger held half a second on a touchscreen | selects the word under it, in the page or a field. The page's selection shows a handle at each end that a finger drags along, and a tap clears it |
-| a press on a button, a link, a control, a `summary`, a `label`, an element with a `tabindex`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
+| a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
 | Cmd+C (Ctrl+C elsewhere) | copies it, while no field has the focus |
 | Cmd+A (Ctrl+A elsewhere) | selects all the Document's text that can be, while no field has the focus |
 | Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end |

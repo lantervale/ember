@@ -21,6 +21,7 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [press](#press) | `ui.Press()` | `button`; `input` of type `button`, `submit` or `reset` |
 | [check](#check) | `ui.Check()` | `input` of type `checkbox`, with `switch` or without |
 | [range](#range) | `ui.Range()` | `input` of type `range` |
+| [label](#label) | `ui.Labels()` | `label` |
 
 The other controls (text fields, selects, dialogs…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
@@ -103,6 +104,24 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 - It runs as its text does: from the right in a `direction: rtl` element, down one whose `writing-mode` is vertical.
 - Automation names it by its label or its `aria-label`, not by the text in it.
 
+## Label
+
+![A settings line: Fullscreen, and an empty box at its end](labels.png "ember · label")
+
+```go
+ui.Element("setting-row", ui.Labels(),
+	ui.Span(ui.Text("Fullscreen")),
+	ui.Element("check-box", ui.Check()),
+)
+```
+
+A click anywhere on it gives the focus to the control it labels and clicks it. That control is the one `ui.For(id)` names, else the first inside it, whatever its tag: a control of HTML, or an element given press, check or range. The label's own text names the control to automation.
+
+- It takes no focus itself, and sends no `ui.Clicked` of its own.
+- A click on the control inside works it once.
+- A label cannot name another label: such a `for` names nothing, as in HTML.
+- The argument is `ui.Labels()`, for what the element does. `ui.Label(args…)` builds HTML's `label`.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -112,6 +131,8 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 [check.go](../../examples/94-behaviours/check.go)
 
 [range.go](../../examples/94-behaviours/range.go)
+
+[label.go](../../examples/94-behaviours/label.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

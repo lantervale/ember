@@ -50,6 +50,8 @@ func newMachine(n *Node) any {
 		return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
 	case dom.Range:
 		return newRange(n, disabled)
+	case dom.Labels:
+		return nil
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}

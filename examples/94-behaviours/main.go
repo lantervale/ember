@@ -25,6 +25,7 @@ const (
 func behaviours() map[string]func(*ui.Document) *ui.Node {
 	return map[string]func(*ui.Document) *ui.Node{
 		"check": check,
+		"label": setting,
 		"press": press,
 		"range": volume,
 	}
