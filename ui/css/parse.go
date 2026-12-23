@@ -95,8 +95,7 @@ type Declaration struct {
 	// specified is what a described longhand read of vals, once, at parse,
 	// behind an interface its entry turns back into its own type; read says
 	// it did. Each element then places it without reading again. A keyword
-	// of the cascade, a logical declaration and a colour, which the scheme
-	// still rewrites per element, are not read here.
+	// of the cascade and a logical declaration are not read here.
 	specified any
 	read      bool
 	// base is where the sheet it came from is, for relative urls; nil
@@ -1524,7 +1523,7 @@ func (d *Declaration) resolve() {
 // nothing of the element can change the reading.
 func (d *Declaration) readOnce() {
 	entry, described := props[d.Name]
-	if !described || entry.read == nil || d.flow || colored[d.Name] {
+	if !described || entry.read == nil || d.flow {
 		return
 	}
 	if len(d.vals) == 0 || globalKeyword(d.vals) != "" {

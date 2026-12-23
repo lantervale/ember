@@ -6,13 +6,13 @@ import (
 	"strings"
 )
 
-// specifiedColour writes c, a colour of lab(), lch(), oklab(), oklch()
+// specifiedColourText writes c, a colour of lab(), lch(), oklab(), oklch()
 // or color(), as the CSSOM serializes a specified colour: a channel
 // written as a math function as calc() of its simplified value,
 // unclamped, in its own unit; the other channels as computed writes
 // them. A relative colour, and a math function not simplified yet (in
 // em), are no such colour.
-func specifiedColour(c Component) (string, bool) {
+func specifiedColourText(c Component) (string, bool) {
 	if c.Kind != Function || !modernColorFunction(strings.ToLower(c.Text)) {
 		return "", false
 	}

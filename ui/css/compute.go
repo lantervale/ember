@@ -643,7 +643,9 @@ var leading = []string{
 }
 
 // colored are the longhands whose values take colours, where a system
-// colour's name and light-dark() are resolved in the element's scheme.
+// colour's name and light-dark() are resolved in the element's scheme: by
+// the longhand itself where it is described (the colour longhands), by a
+// rewrite of the value before it is set where it is not.
 //
 //nolint:gochecknoglobals,goconst // a fixed set
 var colored = map[string]bool{
@@ -679,7 +681,9 @@ var order, orderIndex = func() ([]string, map[string]int) {
 
 // longhand is one of order's longhands with what every element's
 // computation reads of it, looked up once: how it is set and inherited,
-// whether it is inherited, and whether its initial value is currentcolor.
+// whether it is inherited, whether its initial value is currentcolor, and
+// whether its value is rewritten in the element's scheme before it is set
+// (colored), which a described longhand does itself.
 type longhand struct {
 	name                        string
 	prop                        prop
@@ -694,7 +698,7 @@ var longhands = func() []longhand {
 	for i, name := range order {
 		p := properties[name]
 		out[i] = longhand{name: name, prop: props[name], inherited: p.inherited, current: p.initial == kwCurrentColor,
-			colored: colored[name]}
+			colored: colored[name] && props[name].read == nil}
 	}
 	return out
 }()
@@ -1548,10 +1552,10 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if !ok {
 		kw = kwUnset
 	}
-	if name == "color" {
-		x.c.ColorInherited = kw == kwInherit || kw == kwUnset || kw == "" && isWord(v[0], kwCurrentColor)
-	}
 	x.applyAs(l, kw, v)
+	if name == "color" && kw != "" {
+		x.c.ColorInherited = kw == kwInherit || kw == kwUnset // a value says it itself, as it is stored
+	}
 }
 
 // applyAs computes a longhand as the keyword of the cascade kw says, or
@@ -1711,7 +1715,7 @@ func (x *ctx) reset(l *longhand) {
 	case l.current:
 		l.prop.set(x, currentColor)
 	case l.name == "color":
-		l.prop.set(x, inScheme(canvasText, x.c.Dark))
+		l.prop.set(x, canvasText)
 	default:
 		l.prop.inherit(x.c, x.env.initialStyle())
 	}
@@ -2173,40 +2177,32 @@ func lengthField(get func(*computed.Computed) *computed.Length, how interp[compu
 }
 
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
-	return field(get, func(x *ctx, v []Component) color.Color { return x.color(v[0]) }, how)
+	return describedColor(get, how).prop()
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
 func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
-	p := colorField(get, colors)
-	return prop{
-		set: func(x *ctx, v []Component) {
-			p.set(x, v)
-			x.c.CurrentColor &^= f
-			if isWord(v[0], kwCurrentColor) {
-				x.c.CurrentColor |= f
-			}
+	return describedCurrentColor(f, get).prop()
+}
+
+// currentColorMoving is how a colour that may be currentColor, marked by
+// f, moves: interpolated, two currentColors equal.
+func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) anim {
+	return anim{kind: interpolated, current: f,
+		lerp: func(dst, a, b *computed.Computed, t float32) bool {
+			*get(dst) = lerpColor(*get(a), *get(b), t)
+			dst.CurrentColor &^= f
+			return true
 		},
-		inherit: func(dst, src *computed.Computed) {
-			p.inherit(dst, src)
-			dst.CurrentColor = dst.CurrentColor&^f | src.CurrentColor&f
+		equal: func(a, b *computed.Computed) bool {
+			ca, cb := a.CurrentColor&f != 0, b.CurrentColor&f != 0
+			return ca == cb && (ca || *get(a) == *get(b))
 		},
-		anim: anim{kind: interpolated, current: f,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				*get(dst) = lerpColor(*get(a), *get(b), t)
-				dst.CurrentColor &^= f
-				return true
-			},
-			equal: func(a, b *computed.Computed) bool {
-				ca, cb := a.CurrentColor&f != 0, b.CurrentColor&f != 0
-				return ca == cb && (ca || *get(a) == *get(b))
-			},
-			add: func(dst, a, b *computed.Computed, _ bool) bool {
-				*get(dst) = addColor(*get(a), *get(b))
-				dst.CurrentColor &^= f
-				return true
-			},
+		add: func(dst, a, b *computed.Computed, _ bool) bool {
+			*get(dst) = addColor(*get(a), *get(b))
+			dst.CurrentColor &^= f
+			return true
 		},
 	}
 }
@@ -2356,14 +2352,13 @@ func linear(c Component, cur color.Color) color.Color {
 func linearWith(c Component, cur color.Color, units elementUnits) color.Color {
 	var s Color
 	if c.Kind == Function {
-		in := cur.SRGB()
-		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, units)
+		in := sRGBOf(cur)
+		s, _ = colourIn(c, &in, units)
 	} else {
 		s, _ = parseColor(c)
 	}
-	l := color.FromSRGB([3]float32{float32(s.R), float32(s.G), float32(s.B)})
-	l.A = float32(s.A)
-	return l
+
+	return linearOf(colour{ch: [3]float64{s.R, s.G, s.B}, alpha: s.A})
 }
 
 //nolint:gochecknoglobals // lookup table
@@ -2945,15 +2940,7 @@ var props = func() map[string]prop {
 			(*ctx).spacing, textSpacings),
 		"word-spacing": field(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
 			(*ctx).spacing, textSpacings),
-		"color": field(
-			func(c *computed.Computed) *color.Color { return &c.Color },
-			func(x *ctx, v []Component) color.Color {
-				if isWord(v[0], "currentcolor") {
-					return x.parent.Color
-				}
-				return x.linear(v[0], x.parent.Color)
-			}, colors,
-		).painted(),
+		"color": describedTextColor().prop(),
 		propColorScheme: field(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			func(_ *ctx, v []Component) computed.ColorScheme { return colorScheme(v) }, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": {
@@ -3499,59 +3486,44 @@ func scrollbarColor() prop {
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
 func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			c, auto := get(x.c)
-			*auto = isWord(v[0], "auto")
-			x.c.CurrentColor &^= f
-			switch {
-			case *auto:
-			case isWord(v[0], kwCurrentColor):
-				*c = x.c.Color
-				x.c.CurrentColor |= f
-			default:
-				*c = x.linear(v[0], x.c.Color)
+	return describedAutoColor(f, get).prop()
+}
+
+// autoColorMoving is how a colour that may be auto or currentColor, marked
+// by f, moves: interpolated between two colours, not from or to auto.
+func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) anim {
+	return anim{kind: interpolated, current: f,
+		lerp: func(dst, a, b *computed.Computed, t float32) bool {
+			ca, aa := get(a)
+			cb, ab := get(b)
+			if *aa || *ab {
+				return false
 			}
-		},
-		inherit: func(dst, src *computed.Computed) {
 			dc, da := get(dst)
-			sc, sa := get(src)
-			*dc, *da = *sc, *sa
-			dst.CurrentColor = dst.CurrentColor&^f | src.CurrentColor&f
+			*dc, *da = lerpColor(*ca, *cb, t), false
+			dst.CurrentColor &^= f
+			return true
 		},
-		anim: anim{kind: interpolated, current: f,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				ca, aa := get(a)
-				cb, ab := get(b)
-				if *aa || *ab {
-					return false
-				}
-				dc, da := get(dst)
-				*dc, *da = lerpColor(*ca, *cb, t), false
-				dst.CurrentColor &^= f
-				return true
-			},
-			equal: func(a, b *computed.Computed) bool {
-				ca, aa := get(a)
-				cb, ab := get(b)
-				currentA := a.CurrentColor&f != 0
-				currentB := b.CurrentColor&f != 0
-				if *aa != *ab || currentA != currentB {
-					return false
-				}
-				return *aa || currentA || *ca == *cb
-			},
-			add: func(dst, a, b *computed.Computed, _ bool) bool {
-				ca, aa := get(a)
-				cb, ab := get(b)
-				if *aa || *ab {
-					return false
-				}
-				dc, da := get(dst)
-				*dc, *da = addColor(*ca, *cb), false
-				dst.CurrentColor &^= f
-				return true
-			},
+		equal: func(a, b *computed.Computed) bool {
+			ca, aa := get(a)
+			cb, ab := get(b)
+			currentA := a.CurrentColor&f != 0
+			currentB := b.CurrentColor&f != 0
+			if *aa != *ab || currentA != currentB {
+				return false
+			}
+			return *aa || currentA || *ca == *cb
+		},
+		add: func(dst, a, b *computed.Computed, _ bool) bool {
+			ca, aa := get(a)
+			cb, ab := get(b)
+			if *aa || *ab {
+				return false
+			}
+			dc, da := get(dst)
+			*dc, *da = addColor(*ca, *cb), false
+			dst.CurrentColor &^= f
+			return true
 		},
 	}
 }
