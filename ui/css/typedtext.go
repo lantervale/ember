@@ -1,0 +1,557 @@
+//ember:token-free
+package css
+
+import (
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
+)
+
+// The texts of specified values that have no source, those of a rule written in
+// Go. Each is "" for a value it cannot say. Numbers keep every digit, where the
+// CSSOM's six would read back as another value.
+
+// valueDeclared is specified, a value of any longhand, by its type.
+func valueDeclared(specified any) string {
+	switch value := specified.(type) {
+	case specifiedLength:
+		return sizeDeclared(value)
+	case specifiedColour:
+		return colourDeclared(value)
+	case specifiedWidth:
+		return widthDeclared(value)
+	case specifiedThickness:
+		return thicknessDeclared(value)
+	case specifiedCorner:
+		return cornerDeclared(value)
+	case specifiedPosition:
+		return positionDeclared(value)
+	case specifiedLineHeight:
+		return lineHeightDeclared(value)
+	case specifiedStretch:
+		return stretchDeclared(value)
+	case specifiedWeight:
+		return weightDeclared(value)
+	case Dim:
+		return numberDeclared(value)
+	case computed.TextTransform:
+		return textTransformDeclared(value)
+	case computed.ColorScheme:
+		return colorSchemeDeclared(value)
+	case values.Display:
+		return displayDeclared(value)
+	case computed.Align:
+		return alignText(value)
+	case []specifiedTrack:
+		return tracksDeclared(value)
+	case []specifiedShadow:
+		return shadowsDeclared(value)
+	case specifiedTabSize:
+		return tabSizeDeclared(value)
+	case specifiedTolerance:
+		return toleranceDeclared(value)
+	default:
+		return ""
+	}
+}
+
+// exactMaths writes a calculation that reads back as the same value.
+//
+//nolint:gochecknoglobals // a fixed value
+var exactMaths = mathWriter{number: exactNumber, zeroPercent: true}
+
+// exactNumber is v with every digit it takes to read it back, and no exponent.
+func exactNumber(v float64) string {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return calcNumber(v)
+	}
+	if v == 0 {
+		return "0" // never -0
+	}
+
+	return strconv.FormatFloat(v, 'f', -1, 64)
+}
+
+// sizeDeclared is s as a declaration says it.
+func sizeDeclared(s specifiedLength) string {
+	if s.Sized() != nil {
+		return calcSizeDeclared(s.Sized())
+	}
+
+	if s.Kind() == computed.Fixed {
+		return lengthSumText(s)
+	}
+	if s == values.NewSize(computed.FitContent, Dim{}) {
+		return kwFitContent
+	}
+	if s.Kind() == computed.FitContent {
+		return kwFitContent + "(" + lengthSumText(s) + ")"
+	}
+
+	return sizingWord(s.Kind())
+}
+
+// sizingWord is the keyword of the kind, "" for a kind no keyword names.
+func sizingWord(kind computed.LengthKind) string {
+	words := []string{kwAuto, kwNone, kwMinContent, kwMaxContent, kwStretch}
+	for _, word := range words {
+		if sizingKeywordOf(word) == kind {
+			return word
+		}
+	}
+
+	return ""
+}
+
+// lengthSumText is the length-percentage of s: alone when it is one length or
+// percentage, else in calc().
+func lengthSumText(s specifiedLength) string {
+	sum := s.Maths()
+	if sum == nil {
+		common := commonSum(s)
+		sum = &common
+	}
+	if sum.IsFlex() {
+		return exactNumber(sum.Fr) + "fr"
+	}
+
+	parts := len(exactMaths.constants(*sum)) + len(sum.Terms())
+	switch {
+	case parts == 0:
+		return zeroPx
+	case parts == 1 && !sum.HasTerms() && !math.IsInf(sum.Value(), 0) && !math.IsNaN(sum.Value()):
+		return exactMaths.text(*sum)
+	default:
+		return fnCalc + "(" + exactMaths.text(*sum) + ")"
+	}
+}
+
+// commonSum is the common value of s, a sum of pixels, ems, rems and a
+// percentage, as a calculation.
+func commonSum(s specifiedLength) Dim {
+	sum := values.Pixels(s.Px())
+	parts := []Dim{values.Ems(s.Em()), values.Rems(s.Rem())}
+	if percent, isPercent := s.Percent(); isPercent {
+		parts = append(parts, values.Pct(percent))
+	}
+	for _, part := range parts {
+		sum, _ = sum.Add(part, 1)
+	}
+
+	return sum
+}
+
+// calcSizeDeclared is c as calc-size() says it, its calculation as a multiple of
+// size plus the rest; "" for one that is no line through size.
+func calcSizeDeclared(c *specifiedCalcSize) string {
+	zero, one := c.Line()
+	_, bends := c.Bent()
+	if bends || zero.Maths() != nil || one.Maths() != nil {
+		return ""
+	}
+
+	basis := "any"
+	if !c.Any() {
+		basis = sizeDeclared(c.Basis())
+	}
+	if basis == "" {
+		return ""
+	}
+
+	rest := exactMaths.text(commonSum(zero))
+	if zero == values.NewSize(computed.Fixed, Dim{}) {
+		rest = zeroPx
+	}
+	multiple := one.Px() - zero.Px()
+	if multiple == 0 {
+		return "calc-size(" + basis + ", " + rest + ")"
+	}
+
+	return "calc-size(" + basis + ", size * " + exactNumber(multiple) + " + " + rest + ")"
+}
+
+// colourDeclared is s as a declaration says it.
+func colourDeclared(s specifiedColour) string {
+	switch s.kind {
+	case colourPlain:
+		return plainColourText(s.plain)
+	case colourCurrent:
+		return kwCurrentColor
+	case colourAuto:
+		return kwAuto
+	case colourWritten:
+	}
+
+	return colourExprText(s.expr)
+}
+
+// colourExprText is e, a colour that waits for the element, as a declaration
+// says it: a system colour, light-dark() and currentcolor, "" for the others.
+func colourExprText(e colourExpr) string {
+	switch e := e.(type) {
+	case plainExpr:
+		return plainColourText(e.C)
+	case currentExpr:
+		return kwCurrentColor
+	case systemExpr:
+		return systemColourName(e)
+	case lightDarkExpr:
+		light, dark := colourExprText(e.Light), colourExprText(e.Dark)
+		if light == "" || dark == "" {
+			return ""
+		}
+
+		return "light-dark(" + light + ", " + dark + ")"
+	default:
+		return ""
+	}
+}
+
+// systemColourName is the name of the system colour e is, the first in the
+// alphabet of those that are the same.
+func systemColourName(e systemExpr) string {
+	names := make([]string, 0, len(systemColors))
+	for name := range systemColors {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+
+	for _, name := range names {
+		light, _ := systemColor(word(name), false)
+		dark, _ := systemColor(word(name), true)
+		if e == (systemExpr{Light: light, Dark: dark}) {
+			return name
+		}
+	}
+
+	return ""
+}
+
+// plainColourText is c in rgb() when that says it whole, else in the function
+// of its space with every digit.
+func plainColourText(c colour) string {
+	short := rgbText(c.SRGB())
+	read, err := colourParser{}.read(componentsOf(short)[0])
+	if err == nil && read == c {
+		return short
+	}
+
+	parts := make([]string, 0, 6)
+	fn := spaceFunctions[c.Space]
+	if fn == "" {
+		fn = fnColor
+		parts = append(parts, colorSpaceNames[c.Space])
+	}
+	for i, channel := range c.Ch {
+		text := exactChannel(channel, c.Missing[i])
+		if percented := (c.Space == spaceHSL || c.Space == spaceHWB) && i > 0; percented && !c.Missing[i] {
+			text += "%"
+		}
+		parts = append(parts, text)
+	}
+	if c.Missing[3] || c.Alpha != 1 {
+		parts = append(parts, "/", exactChannel(c.Alpha, c.Missing[3]))
+	}
+
+	return fn + "(" + strings.Join(parts, " ") + ")"
+}
+
+// exactChannel is a colour's channel v with every digit, none when missing.
+func exactChannel(v float64, missing bool) string {
+	switch {
+	case missing:
+		return kwNone
+	case math.IsInf(v, 0) || math.IsNaN(v):
+		return fnCalc + "(" + exactNumber(v) + ")"
+	default:
+		return exactNumber(v)
+	}
+}
+
+// familiesDeclared are the families of font-family, a name quoted where it would read
+// as something else.
+func familiesDeclared(families []string) string {
+	written := make([]string, len(families))
+	for i, name := range families {
+		written[i] = familyWritten(name)
+	}
+
+	return strings.Join(written, ", ")
+}
+
+// familyWritten is one family as font-family says it: a generic one by its
+// keyword.
+func familyWritten(name string) string {
+	if genericFamily(name) {
+		return name
+	}
+
+	bare, _ := computed.FamilyName(name)
+
+	return quotedFamily(bare)
+}
+
+// widthDeclared is a border's width, one named by its word.
+func widthDeclared(s specifiedWidth) string {
+	if !s.named {
+		return sizeDeclared(s.length)
+	}
+
+	switch s.pixels {
+	case 1:
+		return "thin"
+	case 3:
+		return kwMedium
+	case 5:
+		return "thick"
+	default:
+		return ""
+	}
+}
+
+// spacingDeclared is a letter or word spacing, normal where nothing is added.
+func spacingDeclared(s specifiedLength) string {
+	if s == (specifiedLength{}) {
+		return kwNormal
+	}
+
+	return sizeDeclared(s)
+}
+
+func thicknessDeclared(s specifiedThickness) string {
+	if s.fromFont {
+		return kwFromFont
+	}
+
+	return sizeDeclared(s.length)
+}
+
+// cornerDeclared is a corner's radii, one for a round corner.
+func cornerDeclared(s specifiedCorner) string {
+	width, height := sizeDeclared(s[0]), sizeDeclared(s[1])
+	switch {
+	case width == "" || height == "":
+		return ""
+	case width == height:
+		return width
+	default:
+		return width + " " + height
+	}
+}
+
+// positionDeclared is a position's two offsets, each after its side where one is
+// from the right or the bottom.
+func positionDeclared(s specifiedPosition) string {
+	x, y := sizeDeclared(s.x), sizeDeclared(s.y)
+	if x == "" || y == "" {
+		return ""
+	}
+	if !s.right && !s.bot {
+		return x + " " + y
+	}
+
+	fromX, fromY := kwLeft, kwTop
+	if s.right {
+		fromX = kwRight
+	}
+	if s.bot {
+		fromY = kwBottom
+	}
+
+	return fromX + " " + x + " " + fromY + " " + y
+}
+
+func lineHeightDeclared(s specifiedLineHeight) string {
+	switch s.kind {
+	case lineHeightNormal:
+		return kwNormal
+	case lineHeightFactor:
+		return strconv.FormatFloat(float64(s.factor), 'f', -1, 32)
+	case lineHeightMath:
+		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	case lineHeightLength:
+	}
+
+	return sizeDeclared(s.length)
+}
+
+// tabSizeDeclared is a number of spaces, or a length.
+func tabSizeDeclared(s specifiedTabSize) string {
+	if !s.spaces {
+		return sizeDeclared(s.length)
+	}
+
+	return numberDeclared(s.count)
+}
+
+// numberDeclared is the number d, or the calculation that gives one.
+func numberDeclared(d Dim) string {
+	if d.HasTerms() || !d.IsNumber() {
+		return fnCalc + "(" + exactMaths.text(d) + ")"
+	}
+
+	return exactNumber(d.Value())
+}
+
+// stretchDeclared is font-stretch, a word as the percentage it stands for.
+func stretchDeclared(s specifiedStretch) string {
+	if s.kind == stretchMath {
+		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	}
+
+	return strconv.FormatFloat(float64(s.percent), 'f', -1, 32) + "%"
+}
+
+func weightDeclared(s specifiedWeight) string {
+	switch s.kind {
+	case weightNormal:
+		return kwNormal
+	case weightBold:
+		return "bold"
+	case weightBolder:
+		return "bolder"
+	case weightLighter:
+		return "lighter"
+	case weightMath:
+		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	case weightNumber:
+	}
+
+	return strconv.FormatFloat(float64(s.number), 'f', -1, 32)
+}
+
+func toleranceDeclared(s specifiedTolerance) string {
+	switch {
+	case s.normal:
+		return kwNormal
+	case s.infinite:
+		return kwInfinite
+	default:
+		return sizeDeclared(s.length)
+	}
+}
+
+// shadowsDeclared are the shadows of text-shadow or box-shadow, none for none.
+func shadowsDeclared(shadows []specifiedShadow) string {
+	if len(shadows) == 0 {
+		return kwNone
+	}
+
+	written := make([]string, len(shadows))
+	for i, shadow := range shadows {
+		written[i] = shadowDeclared(shadow)
+		if written[i] == "" {
+			return ""
+		}
+	}
+
+	return strings.Join(written, ", ")
+}
+
+// shadowDeclared is one shadow: inset, its lengths, then its colour, which goes
+// unsaid when it is currentcolor.
+func shadowDeclared(s specifiedShadow) string {
+	var parts []string
+	if s.inset {
+		parts = append(parts, kwInset)
+	}
+	for _, length := range s.lengths {
+		text := sizeDeclared(length)
+		if text == "" {
+			return ""
+		}
+		parts = append(parts, text)
+	}
+
+	if s.colour.kind == colourCurrent {
+		return strings.Join(parts, " ")
+	}
+	colour := colourDeclared(s.colour)
+	if colour == "" {
+		return ""
+	}
+	parts = append(parts, colour)
+
+	return strings.Join(parts, " ")
+}
+
+// displayDeclared is display's word: the one that reads as d.
+func displayDeclared(d values.Display) string {
+	for name := range displays {
+		if named, _ := readDisplay(word(name)); named == d {
+			return name
+		}
+	}
+
+	return ""
+}
+
+func textTransformDeclared(t computed.TextTransform) string {
+	var words []string
+	if t.Case != computed.NoTransform {
+		words = append(words, keywordWriter(textCases)(t.Case))
+	}
+	if t.FullWidth {
+		words = append(words, kwFullWidth)
+	}
+	if t.FullSizeKana {
+		words = append(words, kwFullSizeKana)
+	}
+
+	switch {
+	case t.Case == computed.MathAuto:
+		return kwMathAuto
+	case len(words) == 0:
+		return kwNone
+	default:
+		return strings.Join(words, " ")
+	}
+}
+
+func colorSchemeDeclared(s computed.ColorScheme) string {
+	var words []string
+	if s&computed.SchemeOnly != 0 {
+		words = append(words, "only")
+	}
+	if s&computed.SchemeLight != 0 {
+		words = append(words, "light")
+	}
+	if s&computed.SchemeDark != 0 {
+		words = append(words, "dark")
+	}
+	if len(words) == 0 {
+		return kwNormal
+	}
+
+	return strings.Join(words, " ")
+}
+
+// tracksDeclared are the sizes of grid tracks, side by side.
+func tracksDeclared(tracks []specifiedTrack) string {
+	written := make([]string, len(tracks))
+	for i, track := range tracks {
+		written[i] = trackDeclared(track)
+		if written[i] == "" {
+			return ""
+		}
+	}
+
+	return strings.Join(written, " ")
+}
+
+// trackDeclared is one track's size, a minmax() where its bounds differ.
+func trackDeclared(t specifiedTrack) string {
+	lower, upper := sizeDeclared(t.min), sizeDeclared(t.max)
+	switch {
+	case lower == "" || upper == "":
+		return ""
+	case lower == upper:
+		return lower
+	default:
+		return "minmax(" + lower + ", " + upper + ")"
+	}
+}

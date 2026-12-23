@@ -12,7 +12,8 @@ import (
 )
 
 // saysAsWritten holds each declaration written in Go to the name, the value and
-// the keyword of the cascade its text is read as.
+// the keyword of the cascade its text is read as, and to be written back as that
+// text.
 func saysAsWritten(t *testing.T, typed map[string]style.Declaration) {
 	t.Helper()
 	for text, declaration := range typed {
@@ -30,6 +31,10 @@ func saysAsWritten(t *testing.T, typed map[string]style.Declaration) {
 			assert.Equal(t, writtenValue, value)
 			assert.Equal(t, written[0].Keyword(), declaration.Keyword())
 			assert.Equal(t, written[0].MayInherit(), declaration.MayInherit())
+
+			said, err := css.RuleText(style.Rule(selector.Any(), declaration))
+			require.NoError(t, err)
+			assert.Equal(t, "* { "+text+"; }", said)
 		})
 	}
 }

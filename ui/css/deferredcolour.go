@@ -1,6 +1,8 @@
 package css
 
 import (
+	"math"
+	"slices"
 	"sort"
 	"strings"
 
@@ -162,13 +164,25 @@ func channelDim(c Component) (Dim, bool) {
 	return Dim{}, false
 }
 
-// mathText writes d as the terms of a calc(), in Chrome's order: its
-// numbers, then its percentages, then its dimensions by unit, then its
-// functions; a negative term subtracted.
-func mathText(d Dim) string {
-	parts := constantTexts(d)
+// mathText writes d as the terms of a calc(), as the CSSOM does: its numbers
+// with six significant digits.
+func mathText(d Dim) string { return mathWriter{number: calcNumber}.text(d) }
+
+// mathWriter writes a calculation, each of its numbers as number does.
+type mathWriter struct {
+	number func(v float64) string
+	// zeroPercent has a percentage of 0 written too, since it makes a length
+	// one that depends on what contains the element.
+	zeroPercent bool
+}
+
+// text is d as the terms of a calc(), in Chrome's order: its numbers, then its
+// percentages, then its dimensions by unit, then its functions; a negative term
+// subtracted.
+func (w mathWriter) text(d Dim) string {
+	parts := w.constants(d)
 	for _, t := range d.Terms() {
-		parts = append(parts, deferredTermText(t))
+		parts = append(parts, w.term(t))
 	}
 	if len(parts) == 0 {
 		return "0"
@@ -188,15 +202,15 @@ func mathText(d Dim) string {
 	return b.String()
 }
 
-// constantTexts are d's constants as written in a calc(): a number, a
+// constants are d's constants as written in a calc(): a number, a
 // percentage, then each dimension with its unit, alphabetically.
-func constantTexts(d Dim) []string {
+func (w mathWriter) constants(d Dim) []string {
 	var parts []string
 	if d.Num != 0 {
-		parts = append(parts, calcNumber(d.Num))
+		parts = append(parts, w.number(d.Num))
 	}
-	if d.Pct != 0 {
-		parts = append(parts, calcNumber(d.Pct)+"%")
+	if d.Pct != 0 || w.zeroPercent && ownPercent(d) {
+		parts = append(parts, w.quantity(d.Pct, "%"))
 	}
 	type unit struct {
 		name string
@@ -209,33 +223,53 @@ func constantTexts(d Dim) []string {
 	sort.Slice(units, func(i, j int) bool { return units[i].name < units[j].name })
 	for _, u := range units {
 		if u.v != 0 {
-			parts = append(parts, calcNumber(u.v)+u.name)
+			parts = append(parts, w.quantity(u.v, u.name))
 		}
 	}
 	return parts
 }
 
-// deferredTermText writes one term of a calc() that waits for the
+// quantity is v of the unit; NaN and the infinities, which no unit follows, times
+// one of it.
+func (w mathWriter) quantity(v float64, unit string) string {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return w.number(v) + " * 1" + unit
+	}
+
+	return w.number(v) + unit
+}
+
+// ownPercent reports whether d has a percentage that none of its functions
+// brought.
+func ownPercent(d Dim) bool {
+	brought := slices.ContainsFunc(d.Terms(), func(t values.Term) bool {
+		return slices.ContainsFunc(t.Args, Dim.HasPercent)
+	})
+
+	return d.HasPercent() && !brought
+}
+
+// term writes one term of a calc() that waits for the
 // element: a product in parentheses, its constant first; a function by
 // its name, times its factor in parentheses where that is not 1.
-func deferredTermText(t values.Term) string {
+func (w mathWriter) term(t values.Term) string {
 	if t.Op == computed.CalcMul {
 		args := make([]string, 0, len(t.Args))
 		for _, a := range sortedFactors(t.Args) {
-			args = append(args, mathText(a))
+			args = append(args, w.text(a))
 		}
 		return "(" + strings.Join(args, " * ") + ")"
 	}
 	name := mathOpName(t.Op)
 	args := make([]string, 0, len(t.Args))
 	for _, a := range t.Args {
-		args = append(args, mathText(a))
+		args = append(args, w.text(a))
 	}
 	fn := name + "(" + strings.Join(args, ", ") + ")"
 	if t.Factor == 1 {
 		return fn
 	}
-	return "(" + calcNumber(t.Factor) + " * " + fn + ")"
+	return "(" + w.number(t.Factor) + " * " + fn + ")"
 }
 
 // sortedFactors are a product's factors with the constants first, then
@@ -258,15 +292,42 @@ func mathOpName(op computed.CalcOp) string {
 	return fnCalc
 }
 
-// relUnitNames are the font and viewport units by their place in Dim.Rel.
+// relUnitNames are the font and viewport units by their place in Dim.Rel, a
+// unit of the viewport or of a container by the side it measures: vw, where vi
+// is the same.
 //
 //nolint:gochecknoglobals // fixed names
 var relUnitNames = func() [relUnits]string {
 	var names [relUnits]string
-	for name, u := range relativeUnits {
-		if names[u] == "" || len(name) < len(names[u]) || len(name) == len(names[u]) && name < names[u] {
-			names[u] = name
+	for name, unit := range relativeUnits {
+		if names[unit] == "" || readsBefore(name, names[unit]) {
+			names[unit] = name
 		}
 	}
+
 	return names
 }()
+
+// readsBefore reports whether the unit a is the one to write of a and b, which
+// are the same.
+func readsBefore(a, b string) bool {
+	if byLine(a) != byLine(b) {
+		return byLine(b)
+	}
+	if len(a) != len(b) {
+		return len(a) < len(b)
+	}
+
+	return a < b
+}
+
+// byLine reports whether a unit goes by the direction of the lines: vi, cqb.
+func byLine(unit string) bool {
+	for _, end := range []string{"vi", "vb", "cqi", "cqb"} {
+		if strings.HasSuffix(unit, end) {
+			return true
+		}
+	}
+
+	return false
+}

@@ -13,10 +13,10 @@ import (
 //
 //nolint:gochecknoglobals // lookup table
 var refusedAligns = map[string][]computed.Align{
-	"align-items": {
+	propAlignItems: {
 		computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
-	"justify-content": {
+	propJustifyContent: {
 		computed.AlignAuto, computed.AlignBaseline, computed.AlignLastBaseline,
 	},
 }

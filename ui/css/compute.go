@@ -2164,6 +2164,9 @@ type prop struct {
 	// nil until the longhand is described in three parts.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
+	// write is a specified value as a declaration says it, "" for one with no
+	// text; nil for a longhand that writes none.
+	write func(specified any) string
 	// late is the late value of a declaration read through variables, made
 	// at parse (late.go), and settle what it settles to on the element: the
 	// specified value to place, or the keyword of the cascade; false where
@@ -2662,10 +2665,10 @@ var props = func() map[string]prop {
 		"column-gap": lengthField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Width
 		}, sizeLength),
-		"align-items":   selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
+		propAlignItems:  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
 		"align-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
 		"align-content": alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),
-		"justify-content": justifyContentField(func(c *computed.Computed) *computed.Align {
+		propJustifyContent: justifyContentField(func(c *computed.Computed) *computed.Align {
 			return &c.OwnFlex().JustifyContent
 		}),
 		"justify-items": selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
@@ -2795,9 +2798,12 @@ var props = func() map[string]prop {
 		"grid-row-end": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
 			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
 
-		"font-family": plain(
-			func(c *computed.Computed) *[]string { return &c.Font.Family },
-			familiesOf, flips[[]string](),
+		"font-family": writtenBy(
+			plain(
+				func(c *computed.Computed) *[]string { return &c.Font.Family },
+				familiesOf, flips[[]string](),
+			),
+			familiesDeclared,
 		),
 		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
@@ -2820,16 +2826,16 @@ var props = func() map[string]prop {
 		"line-height": onElement(func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
 			one(readLineHeight), (*ctx).resolveLineHeight, lineHeights),
 		propCaps: keyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }, capsWords),
-		propLigatures: plain(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
-			variantField(propLigatures), flips[string]()),
-		propNumeric: plain(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
-			variantField(propNumeric), flips[string]()),
-		propEastAsian: plain(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
-			variantField(propEastAsian), flips[string]()),
-		propAlternates: plain(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
-			variantField(propAlternates), flips[string]()),
-		propPosition: plain(func(c *computed.Computed) *string { return &c.FontVariant.Position },
-			variantField(propPosition), flips[string]()),
+		propLigatures: variantProp(propLigatures,
+			func(c *computed.Computed) *string { return &c.FontVariant.Ligatures }),
+		propNumeric: variantProp(propNumeric,
+			func(c *computed.Computed) *string { return &c.FontVariant.Numeric }),
+		propEastAsian: variantProp(propEastAsian,
+			func(c *computed.Computed) *string { return &c.FontVariant.EastAsian }),
+		propAlternates: variantProp(propAlternates,
+			func(c *computed.Computed) *string { return &c.FontVariant.Alternates }),
+		propPosition: variantProp(propPosition,
+			func(c *computed.Computed) *string { return &c.FontVariant.Position }),
 		propFeatures: plain(func(c *computed.Computed) *string { return &c.FeatureSettings },
 			featureSettings, flips[string]()),
 		propOpticalSizing: keyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing },
@@ -2841,10 +2847,16 @@ var props = func() map[string]prop {
 			readHyphenChars, (*ctx).resolveHyphenChars, hyphenCharsMoving),
 		propHyphenateLines: onElement(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
 			one(readLines), (*ctx).resolveLines, hyphenLinesMoving),
-		"letter-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
-			one(readLength), (*ctx).resolveSpacing, textSpacings),
-		"word-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
-			one(readLength), (*ctx).resolveSpacing, textSpacings),
+		"letter-spacing": writtenBy(
+			onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
+				one(readLength), (*ctx).resolveSpacing, textSpacings),
+			spacingDeclared,
+		),
+		"word-spacing": writtenBy(
+			onElement(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
+				one(readLength), (*ctx).resolveSpacing, textSpacings),
+			spacingDeclared,
+		),
 		"color": describedTextColor().prop(),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
@@ -2926,9 +2938,14 @@ var props = func() map[string]prop {
 		"scrollbar-width":  scrollbarWidthProp(),
 		"scrollbar-gutter": scrollbarGutterProp(),
 		"scrollbar-color":  scrollbarColor(),
-		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
-			return isWord(v[0], "ellipsis")
-		}, flips[bool]()),
+		"text-overflow": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.Ellipsis },
+				func(v []Component) bool { return isWord(v[0], "ellipsis") },
+				flips[bool](),
+			),
+			"clip", "ellipsis",
+		),
 		"list-style-image": {
 			set: func(x *ctx, v []Component) {
 				x.c.ListImage, x.c.ListGradient = "", nil
@@ -2957,12 +2974,18 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
 			anim:    visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
 		},
-		"pointer-events": plain(func(c *computed.Computed) *bool { return &c.PointerNone },
-			func(v []Component) bool { return isWord(v[0], "none") }, flips[bool]()),
+		"pointer-events": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.PointerNone },
+				func(v []Component) bool { return isWord(v[0], kwNone) },
+				flips[bool](),
+			),
+			kwAuto, kwNone,
+		),
 		"app-region": keyword(func(c *computed.Computed) *computed.AppRegion { return &c.AppRegion },
 			map[string]computed.AppRegion{"drag": computed.AppRegionDrag, "no-drag": computed.AppRegionNoDrag,
 				"none": computed.AppRegionNoDrag}),
-		"user-select": plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
+		"user-select": inWords(plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
 			func(v []Component) computed.UserSelect {
 				switch strings.ToLower(v[0].Text) {
 				case "text":
@@ -2974,8 +2997,8 @@ var props = func() map[string]prop {
 				}
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
-			}, flips[computed.UserSelect]()),
-		"cursor": plain(func(c *computed.Computed) *computed.Cursor {
+			}, flips[computed.UserSelect]()), "text", kwNone, kwAll),
+		"cursor": inWords(plain(func(c *computed.Computed) *computed.Cursor {
 			return &c.Cursor
 		}, func(v []Component) computed.Cursor {
 			// the keyword ends the list; its images ui does not draw
@@ -2984,7 +3007,7 @@ var props = func() map[string]prop {
 				return ""
 			}
 			return computed.Cursor(strings.ToLower(keyword.Text))
-		}, flips[computed.Cursor]()),
+		}, flips[computed.Cursor]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages },
