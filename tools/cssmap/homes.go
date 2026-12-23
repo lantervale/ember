@@ -73,7 +73,7 @@ func filesOf() map[cut.Home]string {
 			gradientmethod grammar gridareas gridlanes hyphenation imagefunction import individualtransforms
 			initialletter inspect interactivity join justification keywords late legacygradient maskborder
 			math media motion moving movingborders movingcolours movingimages movingoutline named nesting
-			objectviewbox opticalsizing origins overlay palettemix parse pseudo radius random readdisplay
+			objectviewbox opticalsizing origins overlay palettemix parse pseudo radius random readalign
 			readelement readlength relativespecified ruleinsets rulelists scheme scrollstate selector
 			shapefunc shapeoutside shapespecified sheettext shorthandtext shorthandtext_grid sizetext snap
 			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
@@ -83,12 +83,12 @@ func filesOf() map[cut.Home]string {
 			whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade colourexpr colourfamily compute conditionreader containerstate
-			controlparts counters counterstyleset cycles described displayfamily elementfamily firsts
-			flagged fontfacerules generated gradientdraw interpolate keyframesrules keywordfamily
-			lengthfamily linebreak logical measures mediarules pathdata pathshape plainfamily positiontry
-			properties resolveelement resolvelength rotate3d runningtransitions scope scripted scrollbar
-			sheetchange stylecache transform3d transitionevents transitions unmatrix varscache`,
+			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader
+			containerstate controlparts counters counterstyleset cycles described elementfamily firsts
+			fontfacerules generated gradientdraw interpolate keyframesrules keywordfamily lengthfamily
+			linebreak logical measures mediarules pathdata pathshape plainfamily positiontry properties
+			resolveelement resolvelength rotate3d runningtransitions scope scripted scrollbar sheetchange
+			stylecache transform3d transitionevents transitions unmatrix varscache`,
 		typed:  `property sheet`,
 		medium: `sizes`,
 		markup: `default hints`,

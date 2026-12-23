@@ -12,7 +12,6 @@ func rootLook() []rule {
 			`font-family: "Go", sans-serif`,
 			"font-size: 16px",
 			"line-height: normal",
-			"color: CanvasText",
 		),
 	}
 }
@@ -41,7 +40,6 @@ func code() []rule {
 func fieldsOfTheirParent() []rule {
 	return []rule{
 		onEach(tags("button", "input", "select", "textarea"),
-			"appearance: auto",
 			"margin: 0",
 			"padding: 0",
 			"border: 0",

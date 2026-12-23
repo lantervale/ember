@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 // The keywords, functions and property names the computation reads
