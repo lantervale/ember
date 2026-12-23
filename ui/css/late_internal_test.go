@@ -26,6 +26,8 @@ func (c customs) Custom(name string) (any, bool) {
 
 func (customs) Environment(string) (any, bool) { return nil, false }
 
+func (customs) Attribute(string) (string, bool) { return "", false }
+
 // lateWidth is the late value of a width declaration.
 func lateWidth(t *testing.T, text string) *style.Late[specifiedLength] {
 	t.Helper()

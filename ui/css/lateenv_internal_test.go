@@ -17,6 +17,8 @@ type environment map[string]string
 
 func (environment) Custom(string) (any, bool) { return nil, false }
 
+func (environment) Attribute(string) (string, bool) { return "", false }
+
 func (e environment) Environment(name string) (any, bool) {
 	text, defined := e[name]
 	if !defined {
