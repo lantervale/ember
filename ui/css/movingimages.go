@@ -39,3 +39,9 @@ func imagesText(images []computed.Image) string {
 	}
 	return strings.Join(texts, ", ")
 }
+
+// fadeGradientText is a gradient of a cross-fade() as computed, which
+// names it in the cross-fade's own address.
+func (x *ctx) fadeGradientText(v []Component) string {
+	return canonicalGradient(v[0], x.computedWords)
+}
