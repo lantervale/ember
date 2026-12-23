@@ -63,7 +63,7 @@ func initialStyle() *computed.Computed {
 
 func userAgent() *Sheet {
 	agentOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default)
+		s, warns := Parse("user-agent.css", Default())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet: ", warns))
 		}
@@ -80,10 +80,10 @@ const rootFamily = `font-family: "Go", sans-serif; `
 // family, so a page that names none draws in it.
 func ownFamilyAgent(browser bool) *Sheet {
 	i := 0
-	text := Default
+	text := Default()
 	if browser {
 		i = 1
-		text += BrowserDefault
+		text += BrowserDefault()
 	}
 	ownFamilyOnce[i].Do(func() {
 		text = strings.Replace(text, rootFamily, "", 1)
@@ -100,7 +100,7 @@ func ownFamilyAgent(browser bool) *Sheet {
 // read as a browser's: Default, then BrowserDefault.
 func browserAgent() *Sheet {
 	browserOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default+BrowserDefault)
+		s, warns := Parse("user-agent.css", Default()+BrowserDefault())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the browser's user-agent sheet: ", warns))
 		}
@@ -2404,35 +2404,6 @@ var verticalAligns = map[string]computed.VerticalAlign{
 	kwTop: computed.AlignTop, kwBottom: computed.AlignBottom, "-webkit-baseline-middle": computed.AlignBaselineMiddle,
 }
 
-//nolint:gochecknoglobals,goconst // lookup table
-var displays = map[string]computed.Display{
-	"inline": computed.Inline, "block": computed.Block, "inline-block": computed.InlineBlock,
-	"flex": computed.FlexDisplay, "inline-flex": computed.InlineFlex, "grid": computed.GridDisplay,
-	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, "contents": computed.Contents,
-	"list-item": computed.Block, "flow-root": computed.Block, "table": computed.Block,
-	"inline-table": computed.InlineBlock,
-	"table-row":    computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
-	"table-header-group": computed.Block, "table-footer-group": computed.Block, "table-column": computed.Block,
-	"table-column-group": computed.Block, "table-caption": computed.Block,
-	"-webkit-box": computed.FlexDisplay, "-webkit-inline-box": computed.InlineFlex,
-	kwRuby:      computed.Inline,
-	"ruby-text": computed.Block,
-}
-
-//nolint:gochecknoglobals // lookup table
-var rubyParts = map[string]computed.RubyPart{
-	kwRuby:      computed.RubyRoot,
-	"ruby-text": computed.RubyText,
-}
-
-//nolint:gochecknoglobals // lookup table
-var tableParts = map[string]computed.TablePart{
-	"table-row": computed.TableRow, "table-cell": computed.TableCell, "table-row-group": computed.TableRowGroup,
-	"table-header-group": computed.TableHeaderGroup, "table-footer-group": computed.TableFooterGroup,
-	"table-column": computed.TableColumn, "table-column-group": computed.TableColumnGroup,
-	"table-caption": computed.TableCaption,
-}
-
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
 	alignWords4 = map[string]computed.Align{
@@ -2528,30 +2499,6 @@ func firstRule(p prop) prop {
 	return p
 }
 
-func inheritDisplay(dst, src *computed.Computed) {
-	dst.Display, dst.ListItem, dst.FlowRoot, dst.Table = src.Display, src.ListItem, src.FlowRoot, src.Table
-	dst.TablePart, dst.WebkitBox = src.TablePart, src.WebkitBox
-	dst.Ruby = src.Ruby
-}
-
-// boxed reports whether display at t between a's and b's is b's: as
-// any discrete value from halfway, but all inside the interval when a's is
-// none and b's is not, and none of it when b's is none and a's is not, so
-// the element shows a box all along.
-func boxed(a, b *computed.Computed, t float32) bool {
-	switch none := computed.DisplayNone; {
-	case t <= 0:
-		return false
-	case t >= 1:
-		return true
-	case a.Display == none && b.Display != none:
-		return true
-	case b.Display == none && a.Display != none:
-		return false
-	}
-	return t >= 0.5
-}
-
 func sideProps(prefix, suffix string, how interp[computed.Length],
 	get func(*computed.Computed) *computed.Sides[computed.Length]) map[string]prop {
 	return map[string]prop{
@@ -2565,26 +2512,7 @@ func sideProps(prefix, suffix string, how interp[computed.Length],
 //nolint:gochecknoglobals,goconst // the longhands' table
 var props = func() map[string]prop {
 	m := map[string]prop{
-		"display": {
-			set: func(x *ctx, v []Component) {
-				x.c.Display = displays[strings.ToLower(v[0].Text)]
-				x.c.ListItem = isWord(v[0], "list-item")
-				x.c.FlowRoot = isWord(v[0], "flow-root")
-				x.c.Table = isWord(v[0], "table") || isWord(v[0], "inline-table")
-				x.c.TablePart = tableParts[strings.ToLower(v[0].Text)]
-				x.c.Ruby = rubyParts[strings.ToLower(v[0].Text)]
-				x.c.WebkitBox = isWord(v[0], "-webkit-box", "-webkit-inline-box")
-			},
-			inherit: inheritDisplay,
-			anim: anim{kind: discrete, lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				src := a
-				if boxed(a, b, t) {
-					src = b
-				}
-				inheritDisplay(dst, src)
-				return true
-			}},
-		},
+		"display": displayProp(),
 		propInitialLetter: field(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
 		"float": field(func(c *computed.Computed) *computed.Float { return &c.Float },
@@ -2592,26 +2520,14 @@ var props = func() map[string]prop {
 				return sided(x, v[0], map[string]computed.Float{"none": computed.FloatNone, "left": computed.FloatLeft,
 					"right": computed.FloatRight}, computed.FloatLeft, computed.FloatRight)
 			}, flips[computed.Float]()),
-		"direction": {
-			set:     func(x *ctx, v []Component) { x.c.Dir = directions[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Dir = src.Dir },
-			anim:    anim{kind: still},
-		},
-		propWritingMode: {
-			set:     func(x *ctx, v []Component) { x.c.Mode = writingModes[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Mode = src.Mode },
-			anim:    anim{kind: still},
-		},
+		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
+		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
 			map[string]computed.TextOrientation{"mixed": computed.OrientMixed, "upright": computed.OrientUpright,
 				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
-		"unicode-bidi": {
-			set:     func(x *ctx, v []Component) { x.c.Bidi = unicodeBidis[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Bidi = src.Bidi },
-			anim:    anim{kind: still},
-		},
+		"unicode-bidi": stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": {
 			set: func(x *ctx, v []Component) {
 				x.c.VerticalShift = computed.Length{}
@@ -3010,16 +2926,8 @@ var props = func() map[string]prop {
 		"line-break": keyword(func(c *computed.Computed) *computed.LineBreak { return &c.LineBreak },
 			map[string]computed.LineBreak{"auto": computed.LineBreakAuto, "loose": computed.LineBreakLoose,
 				"normal": computed.LineBreakNormal, "strict": computed.LineBreakStrict, "anywhere": computed.LineBreakAnywhere}),
-		"scrollbar-width": {
-			set: func(x *ctx, v []Component) {
-				x.c.ScrollbarNone, x.c.ScrollbarThin = isWord(v[0], "none"), isWord(v[0], "thin")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.ScrollbarNone, dst.ScrollbarThin = src.ScrollbarNone, src.ScrollbarThin
-			},
-			anim: anim{kind: discrete},
-		},
-		"scrollbar-gutter": scrollbarGutter(),
+		"scrollbar-width":  scrollbarWidthProp(),
+		"scrollbar-gutter": scrollbarGutterProp(),
 		"scrollbar-color":  scrollbarColor(),
 		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
 			return isWord(v[0], "ellipsis")
@@ -3429,20 +3337,6 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 		return filters
 	}
 	return out
-}
-
-// scrollbarGutter is scrollbar-gutter: stable, and both-edges beside it.
-func scrollbarGutter() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			x.c.GutterStable = !isWord(v[0], "auto")
-			x.c.GutterBothEdges = len(v) == 2
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.GutterStable, dst.GutterBothEdges = src.GutterStable, src.GutterBothEdges
-		},
-		anim: anim{kind: discrete},
-	}
 }
 
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
