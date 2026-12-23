@@ -55,7 +55,7 @@ func (d *Document) leaf(n *Node) string {
 	if checks(n) && label != "" {
 		return label
 	}
-	if n.Tag() != dom.Select && !slides(n) && !edits(n) {
+	if !chooses(n) && !slides(n) && !edits(n) {
 		if t := visibleText(n, written); t != "" {
 			return t
 		}

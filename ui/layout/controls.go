@@ -39,20 +39,21 @@ func controlOf(e *dom.Node) controlKind {
 		return inputControl
 	case dom.EditText:
 		return textareaControl
+	case dom.Choice:
+		if dom.ListBox(e) {
+			return noControl
+		}
+
+		return selectControl
 	}
 	switch e.Tag() {
 	case dom.Input:
 		return inputControl
-	case dom.Select:
-		if dom.ListBox(e) {
-			return noControl
-		}
-		return selectControl
 	// no control
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Option, dom.Textarea,
+		dom.Option, dom.Textarea, dom.Select,
 		dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
 		dom.Progress, dom.Meter, dom.Img, dom.Svg, dom.Hr, dom.Canvas, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,

@@ -1147,7 +1147,9 @@ func inFlowBlock(e *dom.Node) bool {
 // container's lines.
 func isInline(e *dom.Node) bool {
 	st := styleOf(e)
-	return st.Display == computed.Inline && !outOfFlow(st.Position) && st.Float == computed.FloatNone && !isTable(e)
+	flows := st.Display == computed.Inline && !outOfFlow(st.Position) && st.Float == computed.FloatNone
+
+	return flows && !isTable(e) && !isField(e)
 }
 
 // cutByBlocks reports an inline element holding a block in the flow, through the inline
@@ -1236,6 +1238,9 @@ func floatedLetter(text *dom.Node) bool {
 // floatInside reports a float under the inline element e, through the inline elements
 // it holds.
 func floatInside(e *dom.Node) bool {
+	if isField(e) {
+		return false
+	}
 	for _, c := range e.Flow() {
 		if c.IsText() {
 			if floatedLetter(c) {

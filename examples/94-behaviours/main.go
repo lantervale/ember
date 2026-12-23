@@ -25,6 +25,7 @@ const (
 func behaviours() map[string]func(*ui.Document) *ui.Node {
 	return map[string]func(*ui.Document) *ui.Node{
 		"check":       check,
+		"choose":      calling,
 		"edit-line":   naming,
 		"edit-number": pricing,
 		"edit-text":   noting,

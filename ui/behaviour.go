@@ -72,6 +72,18 @@ func EditText() Arg { return behaviour(dom.EditText) }
 // where its style says so.
 func Modal() Arg { return behaviour(dom.OpensModal) }
 
+// Choose has an element of any tag do what a select does: it takes the
+// focus and offers the Option elements inside it, in Optgroups or not, an
+// Edited and a Changed each time another is chosen. It shows the chosen
+// one's text, and a click, Enter, Space or a pad's South opens their list;
+// with multiple, or a size above 1, they are rows of the page instead,
+// chosen there. It reads a select's attributes: Placeholder, multiple,
+// size, required and Disabled. Document.Selected and SetSelected, and
+// Value, read and set it. It gives the element no look, not even the arrow
+// of a select; the list that opens wears the element's own font, colours
+// and border.
+func Choose() Arg { return behaviour(dom.Choice) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -98,8 +110,11 @@ func edits(n *Node) bool { return n.Behaviour().EditsText() }
 // opens reports whether n does what a dialog does.
 func opens(n *Node) bool { return n.Behaviour() == dom.OpensModal }
 
+// chooses reports whether n does what a select does.
+func chooses(n *Node) bool { return n.Behaviour() == dom.Choice }
+
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.
 func operated(n *Node) bool {
-	return presses(n) || checks(n) || slides(n) || edits(n)
+	return presses(n) || checks(n) || slides(n) || edits(n) || chooses(n)
 }

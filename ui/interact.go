@@ -458,7 +458,7 @@ func focusable(n *Node) (int, bool) {
 	if isLink(n) {
 		return 0, true
 	}
-	controls := []dom.Tag{dom.Input, dom.Select, dom.Summary, dom.Iframe}
+	controls := []dom.Tag{dom.Input, dom.Summary, dom.Iframe}
 	if !operated(n) && !slices.Contains(controls, n.Tag()) {
 		return 0, false
 	}
@@ -2374,8 +2374,7 @@ func (d *Document) labelled(l *Node) *Node {
 		if found != nil {
 			return false
 		}
-		fields := []dom.Tag{dom.Input, dom.Select}
-		if operated(n) || slices.Contains(fields, n.Tag()) {
+		if operated(n) || n.Tag() == dom.Input {
 			found = n
 			return false
 		}
