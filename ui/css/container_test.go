@@ -179,7 +179,7 @@ func TestWhatAContainerQueryCannotAnswerIsAWarning(t *testing.T) {
 	for _, prelude := range []string{"none (width > 0)", "and (width > 0)", "", "card card", "(width > 0) card",
 		"not card"} {
 		s, warns := Parse("t.css", "@container "+prelude+" { p { color: #f00 } } a { color: #0f0 }")
-		if len(warns) != 1 || len(s.Rules) != 1 || selectorWritten(s.Rules[0].Selectors[0]) != "a" {
+		if len(warns) != 1 || len(s.Rules) != 1 || selectorWritten(s.Rules[0].Selectors()[0]) != "a" {
 			t.Errorf("@container %s: dropped whole, the rule after it kept: %s %d", prelude, warnings(warns),
 				len(s.Rules))
 		}

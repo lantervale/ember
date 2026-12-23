@@ -35,7 +35,7 @@ func TestAppRegionIsReadPlainAndAsWebkits(t *testing.T) {
 		t.Errorf("app-region: move gave %d warnings, want 1", len(warns))
 	}
 	s, warns := Parse("t.css", "p { -webkit-app-region: drag }", Browser())
-	if len(warns) != 0 || len(s.Rules) != 1 || s.Rules[0].Decls[0].Name() != "app-region" {
+	if len(warns) != 0 || len(s.Rules) != 1 || s.Rules[0].Declarations()[0].Name() != "app-region" {
 		t.Errorf("-webkit-app-region: %s", warnings(warns))
 	}
 }

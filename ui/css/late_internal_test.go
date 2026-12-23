@@ -207,8 +207,8 @@ func countingWidth(t *testing.T, sh *Sheet) *int {
 	t.Helper()
 	settled := 0
 	for r := range sh.Rules {
-		for i := range sh.Rules[r].Decls {
-			d := &sh.Rules[r].Decls[i]
+		for i := range sh.Rules[r].Declarations() {
+			d := &sh.Rules[r].Declarations()[i]
 			late, isWidth := d.Late().(*style.Late[specifiedLength])
 			if !isWidth {
 				continue

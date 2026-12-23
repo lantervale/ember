@@ -74,10 +74,10 @@ func reachOf(s *Sheet) reach {
 		r.frames[k.Name] = true
 	}
 	for _, rule := range s.Rules {
-		if rule.starting || len(rule.containers) > 0 || rule.scoped != nil {
+		if rule.Starting() || len(rule.Containers()) > 0 || rule.Scope() != nil {
 			return reach{full: true}
 		}
-		for _, sel := range rule.Selectors {
+		for _, sel := range rule.Selectors() {
 			if !r.keyed(sel) {
 				return reach{full: true}
 			}
@@ -171,10 +171,10 @@ func flippedReach(sheets []*Sheet, old, now [][]bool) ([]reach, bool) {
 				continue
 			}
 			rule := &s.Rules[ri]
-			if len(rule.containers) > 0 || rule.scoped != nil {
+			if len(rule.Containers()) > 0 || rule.Scope() != nil {
 				return nil, false
 			}
-			for _, sel := range rule.Selectors {
+			for _, sel := range rule.Selectors() {
 				if !r.keyed(sel) {
 					return nil, false
 				}
