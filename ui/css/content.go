@@ -41,21 +41,6 @@ func checkListImage(v []Component) error {
 	return fmt.Errorf("expected none, url() or a gradient, found %q", join(v))
 }
 
-// listStyle computes list-style-type.
-func listStyle(x *ctx, v []Component) {
-	c := v[0]
-	x.c.ListName = ""
-	if c.Kind == String {
-		x.c.ListStyle, x.c.ListName = computed.ListString, c.Text
-		return
-	}
-	if ls, ok := listStyles[strings.ToLower(c.Text)]; ok && c.Kind == Ident {
-		x.c.ListStyle = ls
-		return
-	}
-	x.c.ListStyle, x.c.ListName = computed.ListCounter, counterStyleRef(c)
-}
-
 //nolint:gochecknoglobals // lookup table
 var quoteWords = map[string]computed.ContentItemKind{
 	"open-quote": computed.ContentOpenQuote, "close-quote": computed.ContentCloseQuote,
@@ -179,89 +164,13 @@ func checkQuotes(v []Component) error {
 	return nil
 }
 
-// content computes a content value; attr() reads the element's attribute.
-func (x *ctx) content(v []Component) computed.Content {
-	switch {
-	case len(v) == 1 && isWord(v[0], "normal"):
-		return computed.Content{}
-	case len(v) == 1 && isWord(v[0], kwNone):
-		return computed.Content{Kind: computed.ContentNone}
-	}
-	out := computed.Content{Kind: computed.ContentItems}
-	text := func(s string) {
-		if n := len(out.Items); n > 0 && out.Items[n-1].Kind == computed.ContentString {
-			out.Items[n-1].Text += s
-			return
-		}
-		out.Items = append(out.Items, computed.ContentItem{Kind: computed.ContentString, Text: s})
-	}
-	for _, c := range v {
-		if isSlash(c) {
-			break
-		}
-		switch {
-		case c.Kind == String:
-			text(c.Text)
-		case c.Kind == Ident:
-			out.Items = append(out.Items, computed.ContentItem{Kind: quoteWords[strings.ToLower(c.Text)]})
-		case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c):
-			out.Items = append(out.Items, computed.ContentItem{Kind: computed.ContentImage, Text: imageSource(x,
-				[]Component{c})})
-		case strings.EqualFold(c.Text, "attr"):
-			if x.node != nil {
-				x.perNode = true
-				value, _ := x.node.Attr(strings.ToLower(items(c.Args)[0].Text))
-				text(value)
-			}
-		default:
-			out.Items = append(out.Items, counterItem(c))
-		}
-	}
-	return out
-}
-
-func counterItem(c Component) computed.ContentItem {
-	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-	it := computed.ContentItem{Kind: computed.ContentCounter, Name: parts[0][0].Text}
-	at := 1
-	if strings.EqualFold(c.Text, "counters") {
-		it.Kind, it.Text, at = computed.ContentCounters, parts[1][0].Text, 2
-	}
-	if len(parts) > at {
-		it.Style = counterStyleRef(parts[at][0])
-	}
-	return it
-}
-
-// counters computes a counter property's list; a name without a number
-// gets missing, and a math function counts rounded to the nearest integer.
-func (x *ctx) counters(v []Component, missing int) []computed.Counter {
-	if len(v) == 1 && isWord(v[0], kwNone) {
-		return nil
-	}
-	var out []computed.Counter
-	for _, c := range v {
-		if c.Kind == Ident {
-			out = append(out, computed.Counter{Name: c.Text, Value: missing})
-		} else if len(out) > 0 {
-			out[len(out)-1].Value = x.whole(c)
-		}
-	}
-	return out
-}
-
 func contentProps() map[string]prop {
-	list := func(get func(*computed.Computed) *[]computed.Counter, missing int) prop {
-		return field(get, func(x *ctx, v []Component) []computed.Counter { return x.counters(v, missing) },
-			flips[[]computed.Counter]())
-	}
 	//nolint:goconst // the content properties' table
 	return map[string]prop{
-		"content": field(func(c *computed.Computed) *computed.Content { return &c.Content }, (*ctx).content,
-			flips[computed.Content]()),
-		"counter-reset":     list(func(c *computed.Computed) *[]computed.Counter { return &c.CounterReset }, 0),
-		"counter-increment": list(func(c *computed.Computed) *[]computed.Counter { return &c.CounterIncrement }, 1),
-		"counter-set":       list(func(c *computed.Computed) *[]computed.Counter { return &c.CounterSet }, 0),
+		"content":           contentProp(),
+		"counter-reset":     countersProp(func(c *computed.Computed) *[]computed.Counter { return &c.CounterReset }, 0),
+		"counter-increment": countersProp(func(c *computed.Computed) *[]computed.Counter { return &c.CounterIncrement }, 1),
+		"counter-set":       countersProp(func(c *computed.Computed) *[]computed.Counter { return &c.CounterSet }, 0),
 		"quotes":            quotesProp(),
 	}
 }
