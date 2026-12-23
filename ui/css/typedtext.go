@@ -178,9 +178,9 @@ func calcSizeDeclared(c *specifiedCalcSize) string {
 
 // colourDeclared is s as a declaration says it.
 func colourDeclared(s specifiedColour) string {
-	switch s.kind {
+	switch s.Kind {
 	case colourPlain:
-		return plainColourText(s.plain)
+		return plainColourText(s.Plain)
 	case colourCurrent:
 		return kwCurrentColor
 	case colourAuto:
@@ -188,7 +188,7 @@ func colourDeclared(s specifiedColour) string {
 	case colourWritten:
 	}
 
-	return colourExprText(s.expr)
+	return colourExprText(s.Expr)
 }
 
 // colourExprText is e, a colour that waits for the element, as a declaration
@@ -483,7 +483,7 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.colour.kind == colourCurrent {
+	if s.colour.Kind == colourCurrent {
 		return strings.Join(parts, " ")
 	}
 	colour := colourDeclared(s.colour)

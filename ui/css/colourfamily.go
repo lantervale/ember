@@ -10,34 +10,6 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// colourKind is how a colour longhand's value is written.
-type colourKind uint8
-
-const (
-	// colourPlain is a colour that needs nothing of the element, in plain.
-	colourPlain colourKind = iota
-	// colourWritten is a colour that waits for the element, in expr.
-	colourWritten
-	// colourCurrent is currentcolor.
-	colourCurrent
-	// colourAuto is auto, of accent-color and caret-color.
-	colourAuto
-)
-
-// specifiedColour is a colour longhand's specified value: a colour read
-// with nothing of the element, as it is when it needs nothing of the
-// element, else as the tree that waits for it, currentcolor, or auto.
-type specifiedColour struct {
-	kind  colourKind
-	plain colour
-	expr  colourExpr
-	// modern marks a colour written in a form that computes in its own
-	// space (a colour function of another space, color(), a mix, a
-	// relative colour), where a legacy one, a name, a hex, rgb(), hsl() or
-	// hwb(), computes in hexadecimal: the text writers tell them apart.
-	modern bool
-}
-
 // computedColour is a colour longhand's computed value: the colour, and
 // whether it is currentcolor or auto, which the computed style keeps
 // beside the colour.
@@ -139,15 +111,15 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 	return func(c Component) (specifiedColour, bool) {
 		switch {
 		case isWord(c, kwCurrentColor):
-			return specifiedColour{kind: colourCurrent}, true
+			return specifiedColour{Kind: colourCurrent}, true
 		case auto && isWord(c, "auto"):
-			return specifiedColour{kind: colourAuto}, true
+			return specifiedColour{Kind: colourAuto}, true
 		case c.Kind != Function && !isSystemColor(c):
 			plain, err := plainColourOf(c)
 			if err != nil {
 				return specifiedColour{}, false
 			}
-			return specifiedColour{kind: colourPlain, plain: plain}, true
+			return specifiedColour{Kind: colourPlain, Plain: plain}, true
 		}
 
 		x, err := readColour(c, false)
@@ -156,10 +128,10 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 		}
 		modern := c.Kind == Function && !legacyColourSyntax(c) && !strings.EqualFold(c.Text, fnContrastColor)
 		if p, fixed := x.(plainExpr); fixed {
-			return specifiedColour{kind: colourPlain, plain: p.C, modern: modern}, true
+			return specifiedColour{Kind: colourPlain, Plain: p.C, Modern: modern}, true
 		}
 
-		return specifiedColour{kind: colourWritten, expr: x, modern: modern}, true
+		return specifiedColour{Kind: colourWritten, Expr: x, Modern: modern}, true
 	}
 }
 
@@ -175,25 +147,25 @@ func isSystemColor(c Component) bool {
 // in a colour function too, a colour that waits for the element is
 // worked out in its used scheme and its units.
 func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
-	switch s.kind {
+	switch s.Kind {
 	case colourPlain:
-		return computedColour{c: linearOf(s.plain)}
+		return computedColour{c: linearOf(s.Plain)}
 	case colourCurrent:
 		return computedColour{c: cur, current: true}
 	case colourAuto:
 		return computedColour{auto: true}
 	case colourWritten:
 	}
-	if s.expr == nil {
+	if s.Expr == nil {
 		return computedColour{}
 	}
-	if _, isCurrent := sideOfScheme(s.expr, x.c.Dark).(currentExpr); isCurrent {
+	if _, isCurrent := sideOfScheme(s.Expr, x.c.Dark).(currentExpr); isCurrent {
 		return computedColour{c: cur, current: true}
 	}
 
 	env := colourEnv{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
-	return computedColour{c: linearOf(s.expr.Eval(env))}
+	return computedColour{c: linearOf(s.Expr.Eval(env))}
 }
 
 // sideOfScheme is the expression e stands for in a scheme: the side of

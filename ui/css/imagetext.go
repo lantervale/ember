@@ -245,20 +245,20 @@ func (x *ctx) turnText(d *Dim) string {
 // color(srgb) when mixed in sRGB, hsl or hwb; a relative colour of a
 // legacy syntax in color(srgb); currentcolor the element's colour.
 func (x *ctx) colourTextOf(s specifiedColour) string {
-	switch s.kind {
+	switch s.Kind {
 	case colourCurrent:
 		return hexOf(sRGBOf(x.c.Color))
 	case colourPlain:
-		return imageColourText(s.plain, s.modern)
+		return imageColourText(s.Plain, s.Modern)
 	case colourAuto:
 		return ""
 	case colourWritten:
 	}
-	if s.expr == nil {
+	if s.Expr == nil {
 		return ""
 	}
 	env := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true, Units: x, Dark: x.c.Dark}
-	expr := sideOfScheme(s.expr, x.c.Dark)
+	expr := sideOfScheme(s.Expr, x.c.Dark)
 	switch e := expr.(type) {
 	case contrastExpr, currentExpr, systemExpr:
 		return hexOf(e.Eval(env).SRGB())
@@ -272,7 +272,7 @@ func (x *ctx) colourTextOf(s specifiedColour) string {
 		return imageColourText(e.C, false)
 	}
 
-	return imageColourText(expr.Eval(env), s.modern)
+	return imageColourText(expr.Eval(env), s.Modern)
 }
 
 // functionColourText is a colour function worked out on the element: a
