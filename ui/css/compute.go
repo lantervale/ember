@@ -575,12 +575,11 @@ type ctx struct {
 	// stack are the custom properties being resolved, the innermost last,
 	// after font-size or line-height while their var()s are; cyclic are
 	// those found in a cycle, which compute as invalid.
-	stack     []string
-	cyclic    map[string]bool
-	raw       map[string]*Declaration
-	trans     [5][]Component
-	anims     [8][]Component
-	composite []Component
+	stack  []string
+	cyclic map[string]bool
+	raw    map[string]*Declaration
+	trans  specifiedTransitions
+	anims  specifiedAnimations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -2045,104 +2044,22 @@ func blockified(d computed.Display) computed.Display {
 }
 
 func (x *ctx) transitions() {
-	if !slices.ContainsFunc(x.trans[:], func(v []Component) bool { return v != nil }) {
+	if !x.trans.given() {
 		x.c.Transitions = initialTransitions()
 		return
 	}
-	x.c.Transitions = transitionList(x.trans)
+
+	x.c.Transitions = transitionList(&x.trans)
 }
 
-// animations is the animation list from the animation longhands' values,
-// unset ones initial: one entry for each name, none where there is no
-// name, the other lists repeated or cut to its length.
+// animations is the animation list from the animation longhands' values; what
+// is inherited stays where the element sets no name.
 func (x *ctx) animations() {
-	names := x.anims[len(x.anims)-1]
-	if names == nil {
+	if x.anims.names == nil {
 		return
 	}
-	var lists [8][][]Component
-	for i, v := range x.anims {
-		if v == nil {
-			v = initialValue(shorthands[shortAnimation][i])
-		}
-		lists[i] = splitOn(v, func(c Component) bool { return c.Kind == Comma })
-	}
-	at := func(l, i int) Component { return lists[l][i%len(lists[l])][0] }
-	var composites [][]Component
-	if x.composite != nil {
-		composites = splitOn(x.composite, func(c Component) bool { return c.Kind == Comma })
-	}
-	var out []computed.Animation
-	for i, n := range lists[7] {
-		if isWord(n[0], kwNone) {
-			continue
-		}
-		a := computed.Animation{Name: n[0].Text, Easing: at(1, i).String(), Iterations: float32(math.Inf(1))}
-		dur, _ := duration(at(0, i))
-		delay, _ := duration(at(2, i))
-		a.Duration, a.Delay = float32(max(dur, 0)), float32(delay)
-		if c := at(3, i); c.Kind == Number {
-			a.Iterations = float32(c.Num)
-		}
-		for d := computed.AnimateNormal; d <= computed.AnimateAlternateReverse; d++ {
-			if isWord(at(4, i), animationDirections[d]) {
-				a.Direction = d
-			}
-		}
-		for f := computed.FillNone; f <= computed.FillBoth; f++ {
-			if isWord(at(5, i), animationFills[f]) {
-				a.Fill = f
-			}
-		}
-		a.Paused = isWord(at(6, i), kwPaused)
-		if len(composites) > 0 {
-			a.Composite = compositeOf(composites[i%len(composites)][0])
-		}
-		out = append(out, a)
-	}
-	x.c.Animations = out
-}
 
-// compositeOf reads an animation-composition keyword.
-func compositeOf(c Component) computed.Composite {
-	switch {
-	case isWord(c, "add"):
-		return computed.ComposeAdd
-	case isWord(c, "accumulate"):
-		return computed.ComposeAccumulate
-	}
-	return computed.ComposeReplace
-}
-
-// transitionList is the transition list from the transition longhands'
-// values, unset ones initial.
-func transitionList(trans [5][]Component) []computed.Transition {
-	lists := make([][][]Component, len(trans))
-	for i, v := range trans {
-		if v == nil {
-			v = initialValue(shorthands["transition"][i])
-		}
-		lists[i] = splitOn(v, func(c Component) bool { return c.Kind == Comma })
-	}
-	props := lists[0]
-	if len(props) == 1 && len(props[0]) == 1 && isWord(props[0][0], kwNone) {
-		return nil
-	}
-	var out []computed.Transition
-	for i, p := range props {
-		t := computed.Transition{Property: p[0].Text}
-		if !strings.HasPrefix(t.Property, "--") {
-			t.Property = strings.ToLower(t.Property)
-		}
-		dur, _ := duration(lists[1][i%len(lists[1])][0])
-		t.Duration = float32(max(dur, 0))
-		t.Easing = lists[2][i%len(lists[2])][0].String()
-		delay, _ := duration(lists[3][i%len(lists[3])][0])
-		t.Delay = float32(delay)
-		t.Discrete = isWord(lists[4][i%len(lists[4])][0], kwAllowDiscrete)
-		out = append(out, t)
-	}
-	return out
+	x.c.Animations = animationList(&x.anims)
 }
 
 // initialTransitions is the transition list of an element that sets
@@ -2150,7 +2067,7 @@ func transitionList(trans [5][]Component) []computed.Transition {
 //
 //nolint:gochecknoglobals // worked out once
 var initialTransitions = sync.OnceValue(func() []computed.Transition {
-	return transitionList([5][]Component{})
+	return transitionList(&specifiedTransitions{})
 })
 
 // prop is how one longhand is set from its value, copied when inherited,
@@ -3232,25 +3149,7 @@ var props = func() map[string]prop {
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())
 	maps.Copy(m, textWrapProps())
-	for i, n := range shorthands["transition"] {
-		m[n] = prop{
-			set:     func(x *ctx, v []Component) { x.trans[i] = v },
-			inherit: func(dst, src *computed.Computed) { dst.Transitions = src.Transitions },
-			anim:    anim{kind: still},
-		}
-	}
-	for i, n := range shorthands[shortAnimation] {
-		m[n] = prop{
-			set:     func(x *ctx, v []Component) { x.anims[i] = v },
-			inherit: func(dst, src *computed.Computed) { dst.Animations = src.Animations },
-			anim:    anim{kind: still},
-		}
-	}
-	m[propAnimationComposition] = prop{
-		set:     func(x *ctx, v []Component) { x.composite = v },
-		inherit: func(dst, src *computed.Computed) { dst.Animations = src.Animations },
-		anim:    anim{kind: still},
-	}
+	maps.Copy(m, timesProps())
 	for name, get := range insetLonghands {
 		m[name] = ruleInsetField(get)
 	}
