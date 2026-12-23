@@ -1,6 +1,7 @@
 package css
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -38,14 +39,51 @@ func sourceOf(d *Declaration) *source {
 	return kept
 }
 
-// declarationText is d as it was written, without its semicolon.
+// declarationText is d without its semicolon: as it was written, or from its
+// value for one written in Go, a comment naming the property where that value
+// has no text.
 func declarationText(d *Declaration) string {
-	text := d.WrittenName() + ": " + join(sourceOf(d).value)
+	text, err := declarationWritten(d)
+	if err != nil {
+		return "/* " + err.Error() + " */"
+	}
+
+	return text
+}
+
+// declarationWritten is declarationText, with an error for a declaration written
+// in Go whose value has no text.
+func declarationWritten(d *Declaration) (string, error) {
+	value := join(sourceOf(d).value)
+	if d.Source() == nil {
+		value = typedValueText(d)
+	}
+	if value == "" && d.Source() == nil {
+		return "", fmt.Errorf("css: the value of %s has no text", d.WrittenName())
+	}
+
+	text := d.WrittenName() + ": " + value
 	if d.Important() {
 		text += " !important"
 	}
 
-	return text
+	return text, nil
+}
+
+// typedValueText is the value of d from what it is, not from its tokens; "" for
+// one with no text.
+func typedValueText(d *Declaration) string {
+	if d.Keyword() != rules.NoKeyword {
+		return d.Keyword().String()
+	}
+
+	specified, read := d.Specified()
+	write := props[d.Name()].write
+	if !read || write == nil {
+		return ""
+	}
+
+	return write(specified)
 }
 
 // keywordOf is the keyword of the cascade v is alone.

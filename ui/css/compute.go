@@ -2169,6 +2169,9 @@ type prop struct {
 	// nil until the longhand is described in three parts.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
+	// write is a specified value as a declaration says it, "" for one with no
+	// text; nil for a longhand that writes none.
+	write func(specified any) string
 	// late is the late value of a declaration read through variables, made
 	// at parse (late.go), and settle what it settles to on the element: the
 	// specified value to place, or the keyword of the cascade; false where

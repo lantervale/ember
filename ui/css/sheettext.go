@@ -182,7 +182,7 @@ func writeRule(b *strings.Builder, s *Sheet, r sheetRule) {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(selectorWritten(sel))
+		b.WriteString(selectorWritten(sel) + lookWritten(r.Look()))
 	}
 	b.WriteString(" {")
 	for _, d := range r.Declarations() {

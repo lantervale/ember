@@ -15,5 +15,6 @@ func describedLength(
 		resolve: (*ctx).resolveLength,
 		store:   get,
 		how:     how,
+		write:   sizeText,
 	}
 }
