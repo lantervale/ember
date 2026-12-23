@@ -32,11 +32,21 @@ func readImageSlice(v []Component) (specifiedImageSlice, bool) {
 	return s, true
 }
 
-// readSourceImage reads a single-image longhand's value: none or one image.
-// A gradient keeps its first word as its address too, which mask-border-source
-// takes for one, as imageSource did (docs/05-ui/10-missing.md).
+// readSourceImage reads a coloured single-image longhand's value,
+// border-image-source's: none or one image, in the element's scheme as
+// readImage reads it.
 func readSourceImage(v []Component) (specifiedImage, bool) {
-	s, ok := readImage(v)
+	return readImage(v)
+}
+
+// readSourceAsWritten reads a single-image longhand the token path never
+// rewrote in the element's scheme, mask-border-source and list-style-image:
+// none or one image as written, its light-dark() and system colours left.
+// A gradient keeps its first word as its address too, which
+// mask-border-source takes for one, as imageSource did
+// (docs/05-ui/10-missing.md).
+func readSourceAsWritten(v []Component) (specifiedImage, bool) {
+	s, ok := readImageAsWritten(v)
 	if ok && s.kind == imgGradient {
 		s.address = addressOf(v[0])
 	}

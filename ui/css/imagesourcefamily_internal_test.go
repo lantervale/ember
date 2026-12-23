@@ -23,6 +23,8 @@ var singleImageValues = []string{
 	"image(red)",
 	"image(url(a.png), red)",
 	`image("a.png")`,
+	"linear-gradient(light-dark(red, blue), Canvas)",
+	"image(light-dark(red, blue))",
 }
 
 // singleImage parses one declaration of name into its components.
@@ -45,33 +47,41 @@ func imageContext() *ctx {
 // border-image-source keeps the image's address, gradient and text, an
 // image() of a colour as the address of its composed picture, as the
 // one-walk reader did; a declaration set or placed is one.
+// border-image-source is a coloured longhand: the token path rewrote its
+// value in the element's scheme before it was set, so it reads as
+// background-image does, the dark reading beside the light one.
 func TestBorderImageSourceIsDescribed(t *testing.T) {
 	t.Parallel()
 
 	p := props["border-image-source"]
 	require.NotNil(t, p.read)
-	for _, value := range singleImageValues {
-		v := singleImage(t, "border-image-source", value)
-		x := imageContext()
-		s, ok := readImage(v)
-		require.True(t, ok, value)
-		want := x.resolveImage(s)
-		if isImageFunction(v[0]) {
-			want.Source, want.Gradient = x.imageFunctionSource(v[0]), nil
-		}
+	for _, dark := range []bool{false, true} {
+		for _, value := range singleImageValues {
+			v := singleImage(t, "border-image-source", value)
+			x := imageContext()
+			x.c.Dark = dark
+			schemed := inScheme(v, dark)
+			s, ok := readImageAsWritten(schemed)
+			require.True(t, ok, value)
+			want := x.resolveImage(s)
+			if isImageFunction(v[0]) {
+				want.Source, want.Gradient = x.imageFunctionSource(schemed[0]), nil
+			}
 
-		set, placed := imageContext(), imageContext()
-		p.set(set, v)
-		read, ok := p.read(v)
-		require.True(t, ok, value)
-		p.place(placed, read)
+			set, placed := imageContext(), imageContext()
+			set.c.Dark, placed.c.Dark = dark, dark
+			p.set(set, v)
+			read, ok := p.read(v)
+			require.True(t, ok, value)
+			p.place(placed, read)
 
-		for _, c := range []*computed.Computed{set.c, placed.c} {
-			got := c.BorderImage
-			assert.Equal(t, want.Source, got.Source, value)
-			assert.Equal(t, want.Gradient, got.Gradient, value)
-			assert.Equal(t, want.Text, got.Text, value)
-			assert.Zero(t, got.Slice, "the slice is another longhand's")
+			for _, c := range []*computed.Computed{set.c, placed.c} {
+				got := c.BorderImage
+				assert.Equal(t, want.Source, got.Source, "dark=%v %s", dark, value)
+				assert.Equal(t, want.Gradient, got.Gradient, "dark=%v %s", dark, value)
+				assert.Equal(t, want.Text, got.Text, "dark=%v %s", dark, value)
+				assert.Zero(t, got.Slice, "the slice is another longhand's")
+			}
 		}
 	}
 }
@@ -104,6 +114,14 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 	gradient := imageContext()
 	p.set(gradient, singleImage(t, propMaskBorderSource, "linear-gradient(red, blue)"))
 	assert.Equal(t, "red", gradient.c.MaskBorder.Image.Source, "a gradient's first word for an address: a gap")
+
+	schemed := imageContext()
+	schemed.c.Dark = true
+	v := singleImage(t, propMaskBorderSource, "image(light-dark(red, blue))")
+	p.set(schemed, v)
+	assert.Equal(t, imageSource(schemed, v), schemed.c.MaskBorder.Image.Source,
+		"never rewritten in the element's scheme, as the token path left it")
+	assert.Equal(t, "cross-fade(#ff0000)", schemed.c.MaskBorder.Image.Source, "the light side, in a dark scheme")
 }
 
 // list-style-image keeps a gradient as the marker's gradient and any other

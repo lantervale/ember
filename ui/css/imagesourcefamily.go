@@ -10,6 +10,7 @@ import "github.com/lantervale/ember/ui/internal/computed"
 func borderImageSourceProp() prop {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
+		s = x.schemed(s)
 		img := x.resolveImage(s)
 		if s.kind == imgFunction {
 			img.Source, img.Gradient = x.imageFunctionAddress(s.function), nil
@@ -25,9 +26,16 @@ func borderImageSourceProp() prop {
 		store(dst, src.BorderImage)
 	}
 
-	return describedFlagged[specifiedImage, computed.Image]{
+	p := describedFlagged[specifiedImage, computed.Image]{
 		read: readSourceImage, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.prop()
+	p.set = func(x *ctx, v []Component) {
+		// on the element, read in its scheme alone, as the token path did
+		s, _ := readImageAsWritten(inScheme(v, x.c.Dark))
+		store(x.c, resolve(x, s))
+	}
+
+	return p
 }
 
 // maskBorderSourceProp is mask-border-source: the image's address and its
@@ -46,7 +54,7 @@ func maskBorderSourceProp() prop {
 	}
 
 	return describedFlagged[specifiedImage, computed.Image]{
-		read: readSourceImage, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
+		read: readSourceAsWritten, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.prop()
 }
 
@@ -79,13 +87,13 @@ func listStyleImageProp() prop {
 	}
 
 	return describedFlagged[specifiedImage, listImage]{
-		read: readSourceImage, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
+		read: readSourceAsWritten, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.prop()
 }
 
 // sourceAddress is an image as an address for the places that keep one: a
 // url()'s joined to its sheet's, a cross-fade()'s own, an image()'s
-// picture's or its colour's, a gradient's first word (readSourceImage).
+// picture's or its colour's, a gradient's first word (readSourceAsWritten).
 func (x *ctx) sourceAddress(s specifiedImage) string {
 	switch s.kind {
 	case imgFade:

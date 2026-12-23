@@ -9,7 +9,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 21 |
 | [Layout](#layout) | 50 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 17 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 16 |
 | [Styles](#styles) | 110 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
