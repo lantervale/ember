@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -266,7 +267,7 @@ type Sheet struct {
 	Keyframes     []Keyframes
 	CounterStyles []CounterStyle
 	PositionTries []PositionTry
-	faces         []FontFace
+	faces         []fontFaceRule
 	palettes      []FontPaletteValues
 	once          sync.Once
 	index         *index
@@ -911,8 +912,8 @@ func (p *parser) atRule(t Token, in scope) {
 		p.importRule(t)
 	case name == "font-face":
 		if f, ok := p.fontFace(t.Pos); ok {
-			f.layer = in.layer
-			p.sheet.faces = append(p.sheet.faces, f)
+			rule := fontFaceRule{face: f, layer: in.layer}
+			p.sheet.faces = append(p.sheet.faces, rule)
 		}
 	case name == "font-palette-values":
 		p.fontPaletteValues(t)
@@ -1173,7 +1174,7 @@ func supportedIn(c Component) bool {
 		return err == nil
 	case c.Kind == Function && strings.EqualFold(c.Text, "font-tech"):
 		tech := items(trim(c.Args))
-		return len(tech) == 1 && tech[0].Kind == Ident && colourTech(tech[0].Text)
+		return len(tech) == 1 && tech[0].Kind == Ident && fontfaces.ColourTech(tech[0].Text)
 	case c.Kind != LParen:
 		return false
 	}

@@ -71,7 +71,8 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | Element states: tree, link, form, focus, hover, `:target`, `:lang()`, `:dir()`, `:heading` | `ui/selector` | exists (ember#892) |
 | Pseudo-elements: `::before`, `::after`, `::marker`, `::placeholder`, `::selection`, `::first-line`, `::first-letter`, `::backdrop`, the parts of a scrollbar, a range, a progress and a meter; `::part()`, `::slotted()` and `::highlight()`, which match nothing, and `::details-content`, which is refused, have no typed form | `ui/selector` | exists (ember#892) |
 | Media queries, `@container` (size, style, scroll state), `@supports` | `ui/media` | not yet |
-| Font faces (`@font-face`, sources, unicode ranges), `@font-palette-values` | `ui/font` | not yet |
+| Font faces (`@font-face`, sources, unicode ranges) | `ui/font` | exists (ember#892) |
+| `@font-palette-values` | `ui/font` | not yet |
 | The default look, the counter styles, the presentational attributes | `html`, light, the kit | not yet (phase 8) |
 | `@import`, `@charset`, a sheet's bytes decoded | `css` | text by nature |
 | Values written back as text, the inspection devtools use, warnings | `css` | text by nature |
