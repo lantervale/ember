@@ -38,6 +38,7 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.Equal(t, computed.Filter{Kind: computed.Grayscale, Amount: 1}, out[2], "clamped to 1")
 	assert.Equal(t, computed.Filter{Kind: computed.Brightness, Amount: 1}, out[3], "1 when nothing is written")
 	assert.Equal(t, computed.Filter{Kind: computed.FilterURL, Ref: "soft"}, out[4])
+	assert.Zero(t, out[4].Amount, "a url() filter has no amount")
 }
 
 func readFiltersOf(t *testing.T, text string) []specifiedFilter {
