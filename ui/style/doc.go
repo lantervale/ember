@@ -4,6 +4,6 @@
 // values, and the engine computes from them alone. The types the engine works
 // on are defined under ui/internal and named here by alias, with their
 // constructors, as they come: a rule (Rule), a sheet of rules (Sheet), and the
-// properties Width, Display, Cursor, Position, TextAlign, AlignItems and
-// JustifyContent today.
+// properties Width, Display, Cursor, Position, TextAlign, AlignItems,
+// JustifyContent, Color and BackgroundColor today.
 package style

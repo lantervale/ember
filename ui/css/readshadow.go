@@ -1,5 +1,7 @@
 package css
 
+import "github.com/lantervale/ember/ui/internal/values"
+
 // specifiedShadow is one shadow of text-shadow or box-shadow as declared:
 // its two to four lengths in the order written, its colour, currentcolor
 // when none is written, and inset.
@@ -28,7 +30,7 @@ func readShadows(v []Component) ([]specifiedShadow, bool) {
 
 // readShadow reads one shadow: inset, lengths, and a colour, in any order.
 func readShadow(part []Component) specifiedShadow {
-	s := specifiedShadow{colour: specifiedColour{kind: colourCurrent}}
+	s := specifiedShadow{colour: values.CurrentColourValue()}
 	for _, c := range part {
 		switch {
 		case isWord(c, kwInset):
@@ -50,7 +52,7 @@ func readShadow(part []Component) specifiedShadow {
 func readShadowColour(c Component) specifiedColour {
 	s, ok := readColourValue(false)(c)
 	if !ok {
-		return specifiedColour{kind: colourPlain}
+		return specifiedColour{}
 	}
 
 	return s

@@ -26,7 +26,7 @@ func TestAPaletteIsTheEnginesOwn(t *testing.T) {
 		Name:      "--night",
 		Families:  []string{"Icons"},
 		Dark:      true,
-		Overrides: []font.PaletteOverride{{Index: 2, Color: style.Color{R: 1, A: 1}}},
+		Overrides: []font.PaletteOverride{{Index: 2, Color: style.SRGB{R: 1, A: 1}}},
 	}
 
 	assert.IsType(t, fontfaces.Palette{}, palette)

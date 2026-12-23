@@ -11,6 +11,6 @@ type Dim = values.Dim
 // points.
 type Units = values.Units
 
-// Color is a colour in sRGB, each channel 0 to 1, as the typed styles and
-// the font palettes carry one.
-type Color = values.Color
+// SRGB is a colour in sRGB, each channel 0 to 1, as the font palettes carry
+// one. A property takes an AnyColor.
+type SRGB = values.Color
