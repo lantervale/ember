@@ -44,7 +44,7 @@ func valueDeclared(specified any) string {
 		return textTransformDeclared(value)
 	case computed.ColorScheme:
 		return colorSchemeDeclared(value)
-	case computedDisplay:
+	case values.Display:
 		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
@@ -99,6 +99,15 @@ func sizeDeclared(s specifiedLength) string {
 	}
 
 	return sizingWord(s.Kind())
+}
+
+// gapDeclared is a gap as a declaration says it, auto being its normal.
+func gapDeclared(s specifiedLength) string {
+	if s == (specifiedLength{}) {
+		return kwNormal
+	}
+
+	return sizeDeclared(s)
 }
 
 // sizingWord is the keyword of the kind, "" for a kind no keyword names.
@@ -500,7 +509,7 @@ func shadowDeclared(s specifiedShadow) string {
 }
 
 // displayDeclared is display's word: the one that reads as d.
-func displayDeclared(d computedDisplay) string {
+func displayDeclared(d values.Display) string {
 	for name := range displays {
 		if named, _ := readDisplay(word(name)); named == d {
 			return name

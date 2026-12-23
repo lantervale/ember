@@ -2,7 +2,6 @@ package css
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -40,7 +39,7 @@ func checkPositionArea(v []Component) error {
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return nil
 	}
-	_, err := positionArea(v, flow{})
+	_, err := areaWords(v)
 	return err
 }
 
@@ -55,7 +54,7 @@ func checkTryFallbacks(v []Component) error {
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return nil
 	}
-	_, err := tryFallbacks(v, flow{})
+	_, err := fallbacksOf(v)
 	return err
 }
 
@@ -92,41 +91,6 @@ const propPositionTry = "position-try"
 
 //nolint:gochecknoglobals // position-try-order's keywords
 var tryOrders = []string{kwNormal, kwMostWidth, kwMostHeight, "most-block-size", "most-inline-size"}
-
-// areaWord is one keyword of a position-area: the span it gives its axis,
-// which axis that is, and whether it counts from the start of that axis in
-// the element's writing mode and direction rather than from its left or top.
-type areaWord struct {
-	span    computed.AreaSpan
-	axis    areaAxis
-	logical bool
-}
-
-type areaAxis uint8
-
-const (
-	// anyAxis is center, span-all, and start and end alone: the axis
-	// their place in the value gives them.
-	anyAxis areaAxis = iota
-	xAxis
-	yAxis
-	inlineArea
-	blockArea
-)
-
-//nolint:gochecknoglobals // the span each track keyword stands for
-var (
-	startTrack  = computed.AreaSpan{From: 0, To: 0}
-	centerTrack = computed.AreaSpan{From: 1, To: 1}
-	endTrack    = computed.AreaSpan{From: 2, To: 2}
-	spanStart   = computed.AreaSpan{From: 0, To: 1}
-	spanEnd     = computed.AreaSpan{From: 1, To: 2}
-	spanAll     = computed.AreaSpan{From: 0, To: 2}
-)
-
-func mirror(s computed.AreaSpan) computed.AreaSpan {
-	return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From}
-}
 
 // areaWordOf is the keyword w of a position-area.
 //
@@ -188,134 +152,6 @@ func areaWordOf(w string) (areaWord, bool) {
 	return areaWord{}, false
 }
 
-// onPage is w with its inline or block axis the physical one f gives it.
-func (w areaWord) onPage(f flow) areaWord {
-	switch {
-	case w.axis == inlineArea && !f.mode.Vertical(), w.axis == blockArea && f.mode.Vertical():
-		w.axis = xAxis
-	case w.axis == inlineArea, w.axis == blockArea:
-		w.axis = yAxis
-	}
-	return w
-}
-
-// placed is the span w gives physical axis a, counted from a's start in f
-// when w is logical: the right under rtl or in vertical-rl, the bottom in
-// sideways-lr or under rtl in vertical lines.
-func (w areaWord) placed(a areaAxis, f flow) computed.AreaSpan {
-	if !w.logical {
-		return w.span
-	}
-	reversed := f.rtl
-	switch {
-	case a == xAxis && f.mode.Vertical():
-		reversed = f.mode.BlockFromRight()
-	case a == yAxis && !f.mode.Vertical():
-		reversed = false
-	case a == yAxis:
-		reversed = f.rtl != f.mode.Upward()
-	}
-	if reversed {
-		return mirror(w.span)
-	}
-	return w.span
-}
-
-// positionArea reads a position-area of one or two keywords for an element
-// of flow f: one of an axis alone spans the whole other axis, one of either
-// axis stands for both, and two of either axis are the block axis's then the
-// inline axis's.
-func positionArea(v []Component, f flow) (computed.PositionArea, error) {
-	words, _, err := areaKeywords(v)
-	if err != nil {
-		return computed.PositionArea{}, err
-	}
-	var ws []areaWord
-	for _, word := range words {
-		w, _ := areaWordOf(word)
-		ws = append(ws, w.onPage(f))
-	}
-	inlineX := !f.mode.Vertical()
-	a := computed.PositionArea{Set: true}
-	set := func(axis areaAxis, w areaWord) {
-		if axis == xAxis {
-			a.X = w.placed(xAxis, f)
-		} else {
-			a.Y = w.placed(yAxis, f)
-		}
-	}
-	other := func(axis areaAxis) areaAxis {
-		if axis == xAxis {
-			return yAxis
-		}
-		return xAxis
-	}
-	block, inline := yAxis, xAxis
-	if !inlineX {
-		block, inline = xAxis, yAxis
-	}
-	if len(ws) == 1 {
-		w := ws[0]
-		if w.axis == anyAxis {
-			set(xAxis, w)
-			set(yAxis, w)
-			return a, nil
-		}
-		set(w.axis, w)
-		set(other(w.axis), areaWord{span: spanAll})
-		return a, nil
-	}
-	first, second := ws[0], ws[1]
-	switch {
-	case first.axis == anyAxis && second.axis == anyAxis:
-		set(block, first)
-		set(inline, second)
-	case first.axis == anyAxis:
-		set(second.axis, second)
-		set(other(second.axis), first)
-	case second.axis == anyAxis:
-		set(first.axis, first)
-		set(other(first.axis), second)
-	default:
-		set(first.axis, first)
-		set(second.axis, second)
-	}
-	return a, nil
-}
-
-// tryFallbacks reads position-try-fallbacks: between commas, an
-// @position-try name and flips in any order, or a position-area.
-func tryFallbacks(v []Component, f flow) ([]computed.PositionTry, error) {
-	var out []computed.PositionTry
-	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-		if len(part) == 0 {
-			return nil, fmt.Errorf("position-try-fallbacks has an empty fallback")
-		}
-		var t computed.PositionTry
-		tactics := true
-		for _, c := range part {
-			f, flip := tryFlips[strings.ToLower(c.Text)]
-			switch {
-			case c.Kind == Ident && flip && !slices.Contains(t.Flips, f):
-				t.Flips = append(t.Flips, f)
-			case dashed(c) && t.Name == "":
-				t.Name = c.Text
-			default:
-				tactics = false
-			}
-		}
-		if !tactics {
-			a, err := positionArea(part, f)
-			if err != nil {
-				return nil, fmt.Errorf("position-try-fallbacks: %q is no fallback", join(part))
-			}
-			t = computed.PositionTry{Area: a}
-		}
-		out = append(out, t)
-	}
-	return out, nil
-}
-
 //nolint:gochecknoglobals // the try tactics
 var tryFlips = map[string]computed.Flip{
 	"flip-block": computed.FlipBlock, "flip-inline": computed.FlipInline, "flip-start": computed.FlipStart,
@@ -332,54 +168,15 @@ func dashedNames(v []Component) []string {
 	return names
 }
 
-func anchorProp(set func(x *ctx, v []Component), copyOf func(dst, src *computed.Anchoring)) prop {
-	return prop{
-		set:     set,
-		inherit: func(dst, src *computed.Computed) { copyOf(&dst.Anchoring, &src.Anchoring) },
-		anim:    anim{kind: discrete},
-	}
-}
-
 //nolint:goconst // the anchor properties' table
 func anchorProps() map[string]prop {
 	return map[string]prop{
-		"anchor-name":     anchorNameProp(),
-		"anchor-scope":    anchorScopeProp(),
-		"position-anchor": positionAnchorProp(),
-		propPositionArea: anchorProp(func(x *ctx, v []Component) {
-			x.c.Anchoring.Area = computed.PositionArea{}
-			if !isWord(v[0], kwNone) {
-				x.c.Anchoring.Area, _ = positionArea(v, x.flow)
-			}
-		}, func(dst, src *computed.Anchoring) { dst.Area = src.Area }),
-		"position-try-fallbacks": anchorProp(func(x *ctx, v []Component) {
-			x.c.Anchoring.Fallbacks = nil
-			if !isWord(v[0], kwNone) {
-				x.c.Anchoring.Fallbacks, _ = tryFallbacks(v, x.flow)
-			}
-		}, func(dst, src *computed.Anchoring) { dst.Fallbacks = src.Fallbacks }),
-		"position-try-order": anchorProp(func(x *ctx, v []Component) {
-			switch strings.ToLower(v[0].Text) {
-			case kwMostWidth, "most-inline-size":
-				x.c.Anchoring.Order = computed.TryMostWidth
-			case kwMostHeight, "most-block-size":
-				x.c.Anchoring.Order = computed.TryMostHeight
-			default:
-				x.c.Anchoring.Order = computed.TryNormal
-			}
-		}, func(dst, src *computed.Anchoring) { dst.Order = src.Order }),
-		"position-visibility": anchorProp(func(x *ctx, v []Component) {
-			x.c.Anchoring.Visibility = computed.VisibleAlways
-			for _, c := range v {
-				switch {
-				case isWord(c, "anchor-valid"):
-					x.c.Anchoring.Visibility |= computed.AnchorValid
-				case isWord(c, "anchor-visible"):
-					x.c.Anchoring.Visibility |= computed.AnchorsVisible
-				case isWord(c, "no-overflow"):
-					x.c.Anchoring.Visibility |= computed.NoOverflow
-				}
-			}
-		}, func(dst, src *computed.Anchoring) { dst.Visibility = src.Visibility }),
+		"anchor-name":            anchorNameProp(),
+		"anchor-scope":           anchorScopeProp(),
+		"position-anchor":        positionAnchorProp(),
+		propPositionArea:         describedPositionArea().prop(),
+		"position-try-fallbacks": describedTryFallbacks().prop(),
+		"position-try-order":     describedTryOrder().prop(),
+		"position-visibility":    describedPositionVisibility().prop(),
 	}
 }

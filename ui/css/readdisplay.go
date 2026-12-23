@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // kwTable is display: table, a block laid out as a table (readDisplay).
@@ -45,20 +46,20 @@ var tableParts = map[string]computed.TablePart{
 // readDisplay reads display's word as the display type it lays out as and
 // what the word says beside it, with nothing of the element; a word that
 // is no display reads as nothing, the inline of no flag.
-func readDisplay(c Component) (computedDisplay, bool) {
+func readDisplay(c Component) (values.Display, bool) {
 	word := strings.ToLower(c.Text)
 	display, ok := displays[word]
 	if !ok {
-		return computedDisplay{}, false
+		return values.Display{}, false
 	}
 
-	return computedDisplay{
-		display:   display,
-		listItem:  word == "list-item",
-		flowRoot:  word == "flow-root",
-		table:     word == kwTable || word == "inline-table",
-		tablePart: tableParts[word],
-		ruby:      rubyParts[word],
-		webkitBox: word == "-webkit-box" || word == "-webkit-inline-box",
-	}, true
+	return values.NewDisplay(values.DisplayParts{
+		Type:      display,
+		ListItem:  word == "list-item",
+		FlowRoot:  word == "flow-root",
+		Table:     word == kwTable || word == "inline-table",
+		TablePart: tableParts[word],
+		Ruby:      rubyParts[word],
+		WebkitBox: word == "-webkit-box" || word == "-webkit-inline-box",
+	}), true
 }

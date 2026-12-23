@@ -7,19 +7,20 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // displayOf is the seven fields of c display sets, as one.
-func displayOf(c *computed.Computed) computedDisplay {
-	return computedDisplay{
-		display:   c.Display,
-		listItem:  c.ListItem,
-		flowRoot:  c.FlowRoot,
-		table:     c.Table,
-		tablePart: c.TablePart,
-		ruby:      c.Ruby,
-		webkitBox: c.WebkitBox,
-	}
+func displayOf(c *computed.Computed) values.Display {
+	return values.NewDisplay(values.DisplayParts{
+		Type:      c.Display,
+		ListItem:  c.ListItem,
+		FlowRoot:  c.FlowRoot,
+		Table:     c.Table,
+		TablePart: c.TablePart,
+		Ruby:      c.Ruby,
+		WebkitBox: c.WebkitBox,
+	})
 }
 
 func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
@@ -33,19 +34,19 @@ func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
 
 	cell, ok := readDisplay(component(t, "display: table-cell"))
 	assert.True(t, ok)
-	assert.Equal(t, computedDisplay{display: computed.Block, tablePart: computed.TableCell}, cell,
+	assert.Equal(t, values.NewDisplay(values.DisplayParts{Type: computed.Block, TablePart: computed.TableCell}), cell,
 		"a table part is a block with its part beside, read with nothing of the element")
 	inlineTable, _ := readDisplay(component(t, "display: inline-table"))
-	assert.Equal(t, computedDisplay{display: computed.InlineBlock, table: true}, inlineTable)
+	assert.Equal(t, values.NewDisplay(values.DisplayParts{Type: computed.InlineBlock, Table: true}), inlineTable)
 	box, _ := readDisplay(component(t, "display: -webkit-inline-box"))
-	assert.Equal(t, computedDisplay{display: computed.InlineFlex, webkitBox: true}, box)
+	assert.Equal(t, values.NewDisplay(values.DisplayParts{Type: computed.InlineFlex, WebkitBox: true}), box)
 
 	x := &ctx{c: computed.Blank()}
 	assert.Equal(t, cell, d.resolve(x, cell), "display is its own computed value")
 
 	p := displayProp()
 	p.set(x, []Component{component(t, "display: list-item")})
-	assert.Equal(t, computedDisplay{display: computed.Block, listItem: true}, displayOf(x.c),
+	assert.Equal(t, values.NewDisplay(values.DisplayParts{Type: computed.Block, ListItem: true}), displayOf(x.c),
 		"the table's entry is the described one")
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
 

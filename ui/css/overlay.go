@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -45,16 +46,6 @@ func byNode(c *computed.Computed, n *dom.Node) {
 	if c.Display == computed.Contents {
 		c.Display = computed.Block
 	}
-}
-
-// overlayDeclared is what a declaration of overlay computes to: what the
-// browser's sheet says over it.
-func overlayDeclared(x *ctx, _ []Component) string {
-	if x.node == nil {
-		return ""
-	}
-	x.perNode = true
-	return overlayOf(x.node)
 }
 
 // overlayText is overlay as getComputedStyle writes it.
