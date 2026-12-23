@@ -2,6 +2,7 @@ package css
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -442,4 +443,48 @@ func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
 	}
 
 	return chars, true
+}
+
+// fontSizeKind is how font-size was declared.
+type fontSizeKind uint8
+
+const (
+	// fontSizeLength is a length-percentage.
+	fontSizeLength fontSizeKind = iota
+	// fontSizeKeyword is one of the eight absolute-size keywords.
+	fontSizeKeyword
+	fontSizeSmaller
+	fontSizeLarger
+)
+
+// specifiedFontSize is font-size as declared: a keyword of the table,
+// smaller or larger, or a length-percentage, absolute when its unit is
+// not the font's own.
+type specifiedFontSize struct {
+	kind         fontSizeKind
+	keyword      int8
+	length       specifiedLength
+	absoluteUnit bool
+}
+
+// readFontSize reads a keyword, smaller, larger or a length-percentage.
+func readFontSize(c Component) (specifiedFontSize, bool) {
+	if c.Kind == Ident {
+		switch w := strings.ToLower(c.Text); w {
+		case "smaller":
+			return specifiedFontSize{kind: fontSizeSmaller}, true
+		case "larger":
+			return specifiedFontSize{kind: fontSizeLarger}, true
+		default:
+			i := slices.Index(fontKeywords, w)
+			if i < 0 {
+				return specifiedFontSize{}, false
+			}
+			return specifiedFontSize{kind: fontSizeKeyword, keyword: int8(i + 1)}, true //nolint:gosec // one of eight
+		}
+	}
+	l, ok := readLength(c)
+	absolute := c.Kind == Dimension && !fontRelative(strings.ToLower(c.Unit))
+
+	return specifiedFontSize{kind: fontSizeLength, length: l, absoluteUnit: absolute}, ok
 }

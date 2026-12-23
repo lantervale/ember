@@ -2799,8 +2799,8 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *[]string { return &c.Font.Family },
 			familiesOf, flips[[]string](),
 		),
-		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
-			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
+		"font-size": onElement(func(c *computed.Computed) *float32 { return &c.Font.Size },
+			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
 		propFontStyle: fontStyleProp(),
@@ -3630,31 +3630,6 @@ func fontRelative(unit string) bool {
 	default:
 		return u == unitEx || u == unitCh || u == unitCap || u == unitIc || u == unitLh
 	}
-}
-
-func (x *ctx) fontSize(v []Component) float32 {
-	c := v[0]
-	f, p := &x.c.Font, x.parent.Font
-	if x.root {
-		p = x.env.initialStyle().Font
-	}
-	f.Keyword = 0
-	if c.Kind == Ident {
-		switch w := strings.ToLower(c.Text); w {
-		case "smaller":
-			return x.parent.Font.Size / 1.2
-		case "larger":
-			return x.parent.Font.Size * 1.2
-		default:
-			f.Absolute = false
-			i := slices.Index(fontKeywords, w)
-			f.Keyword = int8(i + 1) //nolint:gosec // one of eight
-			return x.keywordSize(f.Keyword, x.monospace(f))
-		}
-	}
-	f.Absolute = p.Absolute || c.Kind == Dimension && !fontRelative(strings.ToLower(c.Unit))
-	l := x.length(c)
-	return l.Px + l.Percent*x.parent.Font.Size/100
 }
 
 // keywordSize is the size of font-size's keyword k, in the default
