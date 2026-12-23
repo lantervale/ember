@@ -19,8 +19,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | Behaviour | Argument | Tags that have it |
 |---|---|---|
 | [press](#press) | `ui.Press()` | `button`; `input` of type `button`, `submit` or `reset` |
+| [check](#check) | `ui.Check()` | `input` of type `checkbox`, with `switch` or without |
 
-The other controls (text fields, selects, dialogs, checkboxes…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other controls (text fields, selects, dialogs, sliders…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -43,11 +44,45 @@ Two things are a `button`'s alone:
 
 `ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no `disabled`, no form, dialog or popover, and no label.
 
+## Check
+
+![A torch toggle, lit: its flame and its border are orange](check.png "ember · check")
+
+```go
+torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(say),
+	ui.Span(ui.Class("flame")),
+	ui.Span(ui.Text("Torch")),
+)
+```
+
+A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it.
+
+| Attribute | |
+|---|---|
+| `ui.Checked(on)` | starts checked |
+| `ui.Disabled()` | keeps its state and takes no focus, as in a disabled `fieldset`; `:disabled` |
+| `required` | holds its form's submission until it is checked; `:valid`, `:invalid` |
+
+`doc.Checked(n)` reads it and `doc.SetChecked(n, on)` sets it, without events. `doc.SetIndeterminate(n, true)` shows it as neither until its next click. Style it by `:checked` and `:indeterminate`:
+
+```css
+.torch:checked .flame {
+	background-color: #f0a04b;
+}
+```
+
+- A switch is a check that looks like one. The tick and the thumb are the `input`'s own look: another element draws its own.
+- Automation names it by its label, as a checkbox, else by its own text.
+- A `button` given `ui.Check()` submits no form.
+- `:required` still matches by tag, so it leaves out an element given `ui.Check()`. Write `[required]`.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
 
 [press.go](../../examples/94-behaviours/press.go)
+
+[check.go](../../examples/94-behaviours/check.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

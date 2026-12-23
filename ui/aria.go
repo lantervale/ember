@@ -25,7 +25,6 @@ const (
 	typeEmail    = "email"
 	typeURL      = "url"
 	typeNumber   = "number"
-	typeCheckbox = "checkbox"
 	typeRadio    = "radio"
 	typeHidden   = "hidden"
 	typeButton   = "button"

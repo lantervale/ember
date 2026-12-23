@@ -203,7 +203,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 // validates reports whether constraint validation reads n: a field, or
 // a submit button, neither disabled nor read-only.
 func (d *Document) validates(n *Node, kind string) bool {
-	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || submits(n)
+	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || checks(n) || submits(n)
 	if n.Tag() == dom.Input {
 		reads = kind != typeHidden && kind != typeReset && kind != typeButton
 	}
@@ -386,7 +386,7 @@ func disabledField(n *Node) bool {
 	if has(n, "disabled") {
 		return true
 	}
-	if !presses(n) && !slices.Contains(fieldsetted, n.Tag()) {
+	if !operated(n) && !slices.Contains(fieldsetted, n.Tag()) {
 		return false
 	}
 	for c, p := n, n.Parent(); p != nil; c, p = p, p.Parent() {
@@ -398,7 +398,7 @@ func disabledField(n *Node) bool {
 }
 
 // fieldsetted are the elements a disabled fieldset disables, beside
-// those that press.
+// those operated by their behaviour.
 //
 //nolint:gochecknoglobals // lookup table
 var fieldsetted = []dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Fieldset}
@@ -451,15 +451,19 @@ func formOf(n *Node) *Node {
 func submits(n *Node) bool {
 	if n.Tag() == dom.Input {
 		t := inputType(n)
-		return t == typeSubmit || t == typeImage
+		return t == typeImage || t == typeSubmit && presses(n)
 	}
+	if !presses(n) {
+		return false
+	}
+
 	t, _ := n.Attr("type")
 	t = strings.ToLower(t)
 	if n.Tag() == dom.Button {
 		return t != typeButton && t != typeReset
 	}
 
-	return presses(n) && t == typeSubmit
+	return t == typeSubmit
 }
 
 // inputType is an input's type in lower case, text for one HTML does not

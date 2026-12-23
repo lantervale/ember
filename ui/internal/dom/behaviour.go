@@ -12,12 +12,15 @@ const (
 	NoBehaviour Behaviour = iota
 	// Press is clicked by the pointer, the keys, a pad or automation.
 	Press
+	// Check is checked and unchecked by a click, the keys or automation.
+	Check
 	behaviourCount
 )
 
 //nolint:gochecknoglobals // lookup table
 var behaviourNames = [behaviourCount]string{
 	Press: "press",
+	Check: "check",
 }
 
 // String is the behaviour's name, "" for none.
@@ -33,9 +36,10 @@ var tagBehaviours = [tagCount]Behaviour{
 
 //nolint:gochecknoglobals // lookup table
 var inputBehaviours = map[string]Behaviour{
-	"button": Press,
-	"submit": Press,
-	"reset":  Press,
+	"button":   Press,
+	"submit":   Press,
+	"reset":    Press,
+	"checkbox": Check,
 }
 
 // Behaviour is what n does: what it was given (SetBehaviour), else what

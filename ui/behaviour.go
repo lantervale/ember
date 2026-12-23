@@ -15,9 +15,24 @@ type Behaviour = dom.Behaviour
 // a type it submits no form.
 func Press() Arg { return behaviour(dom.Press) }
 
+// Check has an element of any tag do what a checkbox does: it takes the
+// focus, and a click, Space, a pad's South or automation's press or set
+// checks or unchecks it, an Edited and a Changed each time. It reads a
+// checkbox's attributes: Checked, Disabled and required. Document.Checked
+// and SetChecked read and set it, and :checked styles it: it gives the
+// element no look, a switch being a check that looks like one.
+func Check() Arg { return behaviour(dom.Check) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
 
 // presses reports whether n does what a button does.
 func presses(n *Node) bool { return n.Behaviour() == dom.Press }
+
+// checks reports whether n does what a checkbox does.
+func checks(n *Node) bool { return n.Behaviour() == dom.Check }
+
+// operated reports whether what n does is worked by the user: it takes the
+// focus, a label works it, and a disabled fieldset disables it.
+func operated(n *Node) bool { return presses(n) || checks(n) }

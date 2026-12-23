@@ -31,7 +31,7 @@ ui.Section(ui.Class("kit-panel"),
 | `ID(id)`, `Class(names…)`, `Style(css)`, `Attr(name, value)` | identity and look |
 | `Text(s)` | its text |
 | `Type(t)`, `Value(v)`, `Placeholder(s)`, `Checked(on)`, `Selected()`, `Disabled()`, `Open()`, `For(id)`, `TabIndex(i)` | controls |
-| `Press()` | what a button does, on any element ([behaviours](../12-behaviours.md)) |
+| `Press()`, `Check()` | what a button or a checkbox does, on any element ([behaviours](../12-behaviours.md)) |
 
 ## Changing it
 
