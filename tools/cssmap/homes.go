@@ -92,7 +92,7 @@ func filesOf() map[cut.Home]string {
 			ancestors animations cascade colourexpr colourfamily compute controlparts
 			counters cycles described firsts generated gradientdraw interpolate keywordfamily
 			lengthfamily linebreak logical measures pathdata pathshape
-			positiontry properties resolvelength rotate3d
+			plainfamily positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix varscache`,
 		typed:  `property`,
