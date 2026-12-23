@@ -57,7 +57,7 @@ func TranslatedAt(e *dom.Node, s string, tr func(message string) string) string 
 // one run to the next, whether the text so far ends inside a word, for
 // capitalize. An edit field shows what was typed.
 func shownText(text string, st *computed.Computed, owner *dom.Node, inWord *bool) string {
-	if owner != nil && (owner.Behaviour() == dom.EditLine || owner.Tag() == dom.Input || owner.Tag() == dom.Textarea) {
+	if owner != nil && (owner.Behaviour().EditsText() || owner.Tag() == dom.Input) {
 		*inWord = endsInWord(text, *inWord)
 		return text
 	}

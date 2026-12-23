@@ -9,12 +9,12 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// TestATextInputSetInlineStandsWholeAsChrome holds a text input a page sets to
+// TestATextFieldSetInlineStandsWholeAsChrome holds a text field a page sets to
 // display: inline to Chrome's, which lays it out as an inline-block: its own width and
 // height, its margins and padding taking room on the line.
-func TestATextInputSetInlineStandsWholeAsChrome(t *testing.T) {
+func TestATextFieldSetInlineStandsWholeAsChrome(t *testing.T) {
 	const sheet = `body { font: 16px Go; line-height: 20px }
-input { display: inline; font: 16px Go }
+input, textarea { display: inline; font: 16px Go }
 .sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
 
 	inlined := func(nodes ...*ui.Node) *ui.Document {
@@ -52,6 +52,13 @@ input { display: inline; font: 16px Go }
 					ui.Text("before "),
 					ui.Input(ui.Class("sized")),
 				),
+				ui.Text(" after"),
+			),
+		),
+		"a textarea": inlined(
+			ui.P(
+				ui.Text("before "),
+				ui.Textarea(ui.Class("sized"), ui.Text("Ember")),
 				ui.Text(" after"),
 			),
 		),

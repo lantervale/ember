@@ -51,6 +51,8 @@ func newMachine(n *Node) any {
 		return newRange(n, disabled)
 	case dom.EditLine:
 		return newEditLine(n, value)
+	case dom.EditText:
+		return newEditText(n)
 	case dom.Labels:
 		return nil
 	case dom.NoBehaviour:
@@ -62,10 +64,6 @@ func newMachine(n *Node) any {
 			return m
 		}
 		return &control.Canvas{}
-	case dom.Textarea:
-		t := control.NewTextArea(n.Text())
-		t.SetReadOnly(has(n, "readonly"))
-		return t
 	case dom.Details:
 		return &control.Details{Open: has(n, "open")}
 	case dom.Dialog:
@@ -94,7 +92,8 @@ func newMachine(n *Node) any {
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Button, dom.Option, dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
+		dom.Button, dom.Option, dom.Textarea,
+		dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
 		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
 		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
@@ -124,6 +123,20 @@ func newEditLine(n *Node, value string) any {
 	default:
 		t = control.NewText(value)
 	}
+	t.SetReadOnly(has(n, "readonly"))
+
+	return t
+}
+
+// newEditText is the text of several lines n starts with: its value's, but
+// a textarea's, which has none in HTML, else the text inside it.
+func newEditText(n *Node) *control.Text {
+	start, given := n.Attr("value")
+	if !given || n.Tag() == dom.Textarea {
+		start = n.Text()
+	}
+
+	t := control.NewTextArea(start)
 	t.SetReadOnly(has(n, "readonly"))
 
 	return t

@@ -31,7 +31,7 @@ ui.Section(ui.Class("kit-panel"),
 | `ID(id)`, `Class(names…)`, `Style(css)`, `Attr(name, value)` | identity and look |
 | `Text(s)` | its text |
 | `Type(t)`, `Value(v)`, `Placeholder(s)`, `Checked(on)`, `Selected()`, `Disabled()`, `Open()`, `For(id)`, `TabIndex(i)` | controls |
-| `Press()`, `Check()`, `Range()`, `Labels()`, `EditLine()` | what a button, a checkbox, a slider, a label or a text input does, on any element ([behaviours](../12-behaviours.md)) |
+| `Press()`, `Check()`, `Range()`, `Labels()`, `EditLine()`, `EditText()` | what a button, a checkbox, a slider, a label, a text input or a textarea does, on any element ([behaviours](../12-behaviours.md)) |
 
 ## Changing it
 

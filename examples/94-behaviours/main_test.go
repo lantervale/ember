@@ -80,6 +80,22 @@ func TestTheTagIsRenamedInPlace(t *testing.T) {
 	assert.Equal(t, "Ember of dawn II", s.doc.Value(tag))
 }
 
+func TestANoteIsAddedOnALineOfItsOwn(t *testing.T) {
+	s := show(noting)
+	page := s.doc.ByID("page")
+
+	s.click(page)
+	s.key(input.KeyPageDown)
+	s.key(input.KeyEnd)
+	s.key(input.KeyEnter)
+	for _, letter := range "Go." {
+		s.win.Input().AddText(letter)
+	}
+	s.w.RunFrames(2)
+
+	assert.Equal(t, "Find the old well.\nBring a rope.\nGo.", s.doc.Value(page))
+}
+
 func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 	s := show(volume)
 	bar := s.doc.ByID("volume")
