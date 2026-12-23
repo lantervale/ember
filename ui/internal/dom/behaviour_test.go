@@ -23,7 +23,12 @@ func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 		"RESET":    dom.Press,
 		"checkbox": dom.Check,
 		"range":    dom.Range,
-		"text":     dom.NoBehaviour,
+		"text":     dom.EditLine,
+		"Password": dom.EditLine,
+		"number":   dom.EditLine,
+		"unheard":  dom.EditLine,
+		"radio":    dom.NoBehaviour,
+		"date":     dom.NoBehaviour,
 		"image":    dom.NoBehaviour,
 	}
 	for typ, want := range types {
@@ -33,7 +38,7 @@ func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 		assert.Equal(t, want, n.Behaviour(), typ)
 	}
 
-	assert.Equal(t, dom.NoBehaviour, dom.NewElement(dom.Input).Behaviour(), "no type is text")
+	assert.Equal(t, dom.EditLine, dom.NewElement(dom.Input).Behaviour(), "no type is text")
 }
 
 func TestABehaviourGivenHoldsOverTheTags(t *testing.T) {

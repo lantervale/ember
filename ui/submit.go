@@ -63,7 +63,7 @@ func (d *Document) implicitSubmit(n *Node) {
 			if button == nil && submits(c) {
 				button = c
 			}
-			if c.Tag() == dom.Input && blocksImplicit[inputType(c)] {
+			if (c.Tag() == dom.Input || editsLine(c)) && blocksImplicit[inputType(c)] {
 				fields++
 			}
 		}

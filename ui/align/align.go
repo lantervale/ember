@@ -175,7 +175,7 @@ func isControl(n *dom.Node) bool {
 		return isWrapper(n)
 	}
 
-	return n.Behaviour() == dom.Press || isWrapper(n)
+	return n.Behaviour() == dom.Press || n.Behaviour() == dom.EditLine || isWrapper(n)
 }
 
 // isWrapper reports whether n is a kit field wrapping a control, which

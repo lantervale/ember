@@ -39,7 +39,6 @@ func number(n *Node, name string, or float64) float64 {
 	return or
 }
 
-//nolint:funlen // one case per tag that has a control
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
@@ -50,6 +49,8 @@ func newMachine(n *Node) any {
 		return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
 	case dom.Range:
 		return newRange(n, disabled)
+	case dom.EditLine:
+		return newEditLine(n, value)
 	case dom.Labels:
 		return nil
 	case dom.NoBehaviour:
@@ -85,28 +86,11 @@ func newMachine(n *Node) any {
 		s.Disabled = disabled
 		return s
 	case dom.Input:
-		typ := inputType(n)
-		var t *control.Text
-		switch typ {
-		case typeRadio:
+		if inputType(n) == typeRadio {
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
-		case typeNumber:
-			num := control.NewNumber(value)
-			num.Min, num.Max, num.Step = number(n, "min", math.NaN()), number(n, "max", math.NaN()), number(n, "step", 1)
-			if v, _ := n.Attr("step"); v == "any" {
-				num.Step = 0
-			}
-			num.SetReadOnly(has(n, "readonly"))
-			return num
-		case typeSearch:
-			t = control.NewSearch(value)
-		case typePassword:
-			t = control.NewPassword(value)
-		default:
-			t = control.NewText(value)
 		}
-		t.SetReadOnly(has(n, "readonly"))
-		return t
+
+		return newEditLine(n, value)
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
@@ -122,6 +106,41 @@ func newMachine(n *Node) any {
 		// no control of their own
 	}
 	return nil
+}
+
+// newEditLine is the line of text n's attributes set, of the kind its type
+// says, holding value.
+func newEditLine(n *Node, value string) any {
+	if inputType(n) == typeNumber {
+		return newNumber(n, value)
+	}
+
+	var t *control.Text
+	switch inputType(n) {
+	case typeSearch:
+		t = control.NewSearch(value)
+	case typePassword:
+		t = control.NewPassword(value)
+	default:
+		t = control.NewText(value)
+	}
+	t.SetReadOnly(has(n, "readonly"))
+
+	return t
+}
+
+// newNumber is the number entry n's attributes set, holding value.
+func newNumber(n *Node, value string) *control.Number {
+	num := control.NewNumber(value)
+	num.Min = number(n, "min", math.NaN())
+	num.Max = number(n, "max", math.NaN())
+	num.Step = number(n, "step", 1)
+	if v, _ := n.Attr("step"); v == "any" {
+		num.Step = 0
+	}
+	num.SetReadOnly(has(n, "readonly"))
+
+	return num
 }
 
 // newRange is the range n's attributes set, in its middle without a value.

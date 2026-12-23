@@ -737,7 +737,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
 		d.used(n, changed)
-		if n.Tag() == dom.Input {
+		if n.Tag() == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
 	}
