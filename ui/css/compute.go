@@ -2139,6 +2139,11 @@ func lengthField(get func(*computed.Computed) *computed.Length, how interp[compu
 	return describedLength(get, how).lateProp()
 }
 
+// gapField is row-gap or column-gap: a length, or normal, which reads as auto.
+func gapField(get func(*computed.Computed) *computed.Length) prop {
+	return writtenBy(lengthField(get, sizeLength), gapDeclared)
+}
+
 // colorField is a colour longhand of the table, settled late on the element
 // where its value is read through variables (late.go), as width is.
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
@@ -2444,45 +2449,8 @@ var props = func() map[string]prop {
 				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
-		"unicode-bidi": stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
-		"vertical-align": {
-			set: func(x *ctx, v []Component) {
-				x.c.VerticalShift = computed.Length{}
-				if v[0].Kind == Ident {
-					x.c.VerticalAlign = verticalAligns[strings.ToLower(v[0].Text)]
-					return
-				}
-				x.c.VerticalAlign, x.c.VerticalShift = computed.AlignLength, x.length(v[0])
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.VerticalAlign, dst.VerticalShift = src.VerticalAlign, src.VerticalShift
-			},
-			anim: anim{kind: interpolated,
-				lerp: func(dst, a, b *computed.Computed, t float32) bool {
-					if a.VerticalAlign != computed.AlignLength || b.VerticalAlign != computed.AlignLength {
-						return false
-					}
-					l, ok := lerpLength(a.VerticalShift, b.VerticalShift, t, false)
-					if ok {
-						dst.VerticalAlign, dst.VerticalShift = computed.AlignLength, l
-					}
-					return ok
-				},
-				equal: func(a, b *computed.Computed) bool {
-					return a.VerticalAlign == b.VerticalAlign && a.VerticalShift == b.VerticalShift
-				},
-				add: func(dst, a, b *computed.Computed, _ bool) bool {
-					if a.VerticalAlign != computed.AlignLength || b.VerticalAlign != computed.AlignLength {
-						return false
-					}
-					l, ok := addLength(a.VerticalShift, b.VerticalShift)
-					if ok {
-						dst.VerticalAlign, dst.VerticalShift = computed.AlignLength, l
-					}
-					return ok
-				},
-			},
-		},
+		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
+		"vertical-align": writtenBy(describedVerticalAlign().prop(), verticalAlignDeclared),
 		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
 			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
 		"container-type": {
@@ -2566,16 +2534,16 @@ var props = func() map[string]prop {
 		"flex-shrink": onElement(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
 			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"flex-basis": sizeProp(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Basis }),
-		"row-gap": lengthField(func(c *computed.Computed) *computed.Length {
+		"row-gap": gapField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Height
-		}, sizeLength),
-		"column-gap": lengthField(func(c *computed.Computed) *computed.Length {
+		}),
+		"column-gap": gapField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Width
-		}, sizeLength),
-		"align-items":   selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
+		}),
+		propAlignItems:  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
 		"align-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
 		"align-content": alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),
-		"justify-content": justifyContentField(func(c *computed.Computed) *computed.Align {
+		propJustifyContent: justifyContentField(func(c *computed.Computed) *computed.Align {
 			return &c.OwnFlex().JustifyContent
 		}),
 		"justify-items": selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
@@ -2614,24 +2582,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
 		"break-before": keyword(func(c *computed.Computed) *computed.Break { return &c.BreakBefore }, breaks),
 		"break-after":  keyword(func(c *computed.Computed) *computed.Break { return &c.BreakAfter }, breaks),
-		"line-clamp": {
-			set: func(x *ctx, v []Component) {
-				x.c.LineClamp, x.c.NoEllipsis, x.c.ClampAuto, x.c.ClampLegacy = 0, false, false, false
-				for _, c := range v {
-					if c.Kind == Number {
-						x.c.LineClamp = int(c.Num)
-					}
-					x.c.NoEllipsis = x.c.NoEllipsis || isWord(c, "no-ellipsis")
-					x.c.ClampLegacy = x.c.ClampLegacy || isWord(c, "-webkit-legacy")
-				}
-				x.c.ClampAuto = x.c.LineClamp == 0 && !isWord(v[0], "none")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.LineClamp, dst.NoEllipsis = src.LineClamp, src.NoEllipsis
-				dst.ClampAuto, dst.ClampLegacy = src.ClampAuto, src.ClampLegacy
-			},
-			anim: anim{kind: discrete},
-		},
+		"line-clamp":   writtenBy(describedLineClamp().prop(), lineClampDeclared),
 		"-webkit-line-clamp": plain(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
 			flips[int]()),
 		"-webkit-box-orient": plain(func(c *computed.Computed) *bool { return &c.BoxVertical },
@@ -2712,15 +2663,15 @@ var props = func() map[string]prop {
 			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
-		propFontStyle: fontStyleProp(),
+		propFontStyle: writtenBy(describedFontStyle().prop(), fontStyleDeclared),
 		propFontPalette: plain(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
-		propSynthWeight:    synthesisProp(propSynthWeight),
-		propSynthStyle:     synthesisProp(propSynthStyle),
-		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
-		propSynthPosition:  synthesisProp(propSynthPosition),
+		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).prop(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).prop(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).prop(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).prop(), kwAuto, kwNone, kwObliqueOnly),
 		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
@@ -2763,16 +2714,13 @@ var props = func() map[string]prop {
 		"color": describedTextColor().lateProp(),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
-		"-webkit-font-smoothing": {
-			set: func(x *ctx, v []Component) {
-				kw := strings.ToLower(v[0].Text)
-				x.c.PixelText, x.c.ExactText, x.c.SubpixelText = kw == kwNone, kw == "antialiased", kw == "subpixel-antialiased"
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.PixelText, dst.ExactText, dst.SubpixelText = src.PixelText, src.ExactText, src.SubpixelText
-			},
-			anim: anim{kind: discrete},
-		},
+		"-webkit-font-smoothing": inWords(
+			describedSmoothing().prop(),
+			kwAuto,
+			kwNone,
+			"antialiased",
+			"subpixel-antialiased",
+		),
 		"text-rendering": keyword(func(c *computed.Computed) *computed.TextRendering { return &c.TextRendering },
 			map[string]computed.TextRendering{"auto": computed.TextRenderingAuto, "optimizespeed": computed.OptimizeSpeed,
 				"optimizelegibility": computed.OptimizeLegibility, "geometricprecision": computed.GeometricPrecision}),
@@ -2783,7 +2731,7 @@ var props = func() map[string]prop {
 		propTextJustify: plain(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
 		propInteractivity: plain(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
-		propOverlay: field(func(c *computed.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
+		propOverlay: onElement(overlayValue, one(readWord), (*ctx).resolveOverlay, flips[string]()),
 		propAlignmentBaseline: plain(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
 		propDominantBaseline: plain(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
@@ -2799,7 +2747,7 @@ var props = func() map[string]prop {
 				"right":  computed.Right,
 				"center": computed.Center, "justify": computed.Justify, "-webkit-left": computed.BlockLeft,
 				"-webkit-right": computed.BlockRight, "-webkit-center": computed.BlockCenter}),
-		"text-indent": textIndentProp(),
+		"text-indent": writtenBy(describedIndent().prop(), indentDeclared),
 		"caption-side": keyword(func(c *computed.Computed) *computed.CaptionSide { return &c.CaptionSide },
 			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
 		"empty-cells": plain(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
@@ -2820,14 +2768,12 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.BorderSpacing = src.BorderSpacing },
 			anim:    spacings.on(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing }),
 		},
-		"overflow-wrap": {
-			set: func(x *ctx, v []Component) {
-				x.c.BreakWord = !isWord(v[0], "normal")
-				x.c.BreakAnywhere = isWord(v[0], "anywhere")
-			},
-			inherit: func(dst, src *computed.Computed) { dst.BreakWord, dst.BreakAnywhere = src.BreakWord, src.BreakAnywhere },
-			anim:    anim{kind: discrete},
-		},
+		"overflow-wrap": inWords(
+			describedOverflowWrap().prop(),
+			kwNormal,
+			"break-word",
+			"anywhere",
+		),
 		"text-decoration-skip-ink": keyword(func(c *computed.Computed) *computed.SkipInk { return &c.SkipInk },
 			map[string]computed.SkipInk{"auto": computed.SkipInkAuto, "all": computed.SkipInkAll, "none": computed.SkipInkNone}),
 		"tab-size": onElement(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
@@ -2852,11 +2798,8 @@ var props = func() map[string]prop {
 		"list-style-image": listStyleImageProp(),
 		"list-style-position": plain(func(c *computed.Computed) *bool { return &c.ListInside },
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
-		propListStyleType: {
-			set:     listStyle,
-			inherit: func(dst, src *computed.Computed) { dst.ListStyle, dst.ListName = src.ListStyle, src.ListName },
-			anim:    anim{kind: discrete},
-		},
+		propListStyleType: listStyleTypeProp(),
+
 		"visibility": {
 			set: func(x *ctx, v []Component) {
 				x.c.Visible, x.c.Collapse = isWord(v[0], "visible"), isWord(v[0], "collapse")
@@ -2888,14 +2831,16 @@ var props = func() map[string]prop {
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
 			}, flips[computed.UserSelect]()), "text", kwNone, kwAll),
-		"cursor": inWords(plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
+		"cursor": inWords(plain(func(c *computed.Computed) *computed.Cursor {
+			return &c.Cursor
+		}, func(v []Component) computed.Cursor {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
 				return ""
 			}
-			return strings.ToLower(keyword.Text)
-		}, flips[string]()), cursorWords...),
+			return computed.Cursor(strings.ToLower(keyword.Text))
+		}, flips[computed.Cursor]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": backgroundImageProp(),
@@ -2967,7 +2912,7 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
 		),
 
-		"-webkit-text-fill-color": textFill(),
+		"-webkit-text-fill-color": describedTextFill().prop(),
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
@@ -3267,28 +3212,6 @@ func imageRepeatsOf(v []Component) [2]computed.ImageRepeat {
 	return [2]computed.ImageRepeat{across, down}
 }
 
-// textFill is -webkit-text-fill-color: a colour, or currentColor, which
-// leaves the glyphs to color, as the element's own, inherited or not.
-func textFill() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			if x.c.TextFilled = !isWord(v[0], kwCurrentColor); x.c.TextFilled {
-				x.c.TextFill = x.linear(v[0], x.c.Color)
-			}
-		},
-		inherit: func(dst, src *computed.Computed) { dst.TextFill, dst.TextFilled = src.TextFill, src.TextFilled },
-		anim: anim{kind: interpolated,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				dst.TextFill, dst.TextFilled = lerpColor(a.Fill(), b.Fill(), t), true
-				return true
-			},
-			equal: func(a, b *computed.Computed) bool {
-				return a.TextFilled == b.TextFilled && (!a.TextFilled || a.TextFill == b.TextFill)
-			},
-		},
-	}
-}
-
 func sideOf[T any](s *computed.Sides[T], i int) *T {
 	switch i {
 	case 0:
@@ -3388,92 +3311,6 @@ func (x *ctx) monospaced() {
 	default:
 		f.Size *= fontSizes[3] / monospaceSizes[3]
 	}
-}
-
-// templateTracks is grid-template-columns or -rows, whether subgrid
-// beside its tracks: two track lists interpolate and add up as
-// trackLists, a subgrid flips.
-func templateTracks(get func(*computed.Computed) (*[]computed.TrackRepeat, *bool)) prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			tracks, sub := get(x.c)
-			*sub = isWord(v[0], kwSubgrid)
-			if *sub {
-				*tracks = subgridNames(v[1:])
-				return
-			}
-			*tracks = x.resolveTrackList(readTrackList(v))
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dt, ds := get(dst)
-			st, ss := get(src)
-			*dt, *ds = *st, *ss
-		},
-		anim: anim{kind: interpolated,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				at, as := get(a)
-				bt, bs := get(b)
-				if *as || *bs {
-					return false
-				}
-				v, ok := trackLists.lerp(*at, *bt, t)
-				if ok {
-					dt, ds := get(dst)
-					*dt, *ds = v, false
-				}
-				return ok
-			},
-			equal: func(a, b *computed.Computed) bool {
-				at, as := get(a)
-				bt, bs := get(b)
-				return *as == *bs && trackLists.equal(*at, *bt)
-			},
-			add: func(dst, a, b *computed.Computed, accumulate bool) bool {
-				at, as := get(a)
-				bt, bs := get(b)
-				if *as || *bs {
-					return false
-				}
-				v, ok := trackLists.add(*at, *bt, accumulate)
-				if ok {
-					dt, ds := get(dst)
-					*dt, *ds = v, false
-				}
-				return ok
-			},
-		},
-	}
-}
-
-// subgridNames are a subgrid's names of its lines, an entry a bracket or a
-// repeat() of them.
-func subgridNames(v []Component) []computed.TrackRepeat {
-	var out []computed.TrackRepeat
-	for _, c := range v {
-		if c.Kind == LBracket {
-			out = append(out, computed.TrackRepeat{Count: 1, Names: [][]string{lineNames(c)}})
-			continue
-		}
-		args := items(c.Args)
-		r := computed.TrackRepeat{Count: int(args[0].Num)}
-		if isWord(args[0], "auto-fill") {
-			r.Count = computed.AutoFill
-		}
-		for _, n := range args[2:] {
-			r.Names = append(r.Names, lineNames(n))
-		}
-		out = append(out, r)
-	}
-	return out
-}
-
-// lineNames are the names in a bracket, nil for none.
-func lineNames(c Component) []string {
-	var out []string
-	for _, n := range items(c.Args) {
-		out = append(out, n.Text)
-	}
-	return out
 }
 
 //nolint:gochecknoglobals // lookup table

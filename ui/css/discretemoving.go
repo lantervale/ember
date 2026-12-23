@@ -14,7 +14,7 @@ import (
 // value they show, not the one declared.
 
 var (
-	_ = writes("align-items", alignedBy(alignItemsOf), whileMoving)
+	_ = writes(propAlignItems, alignedBy(alignItemsOf), whileMoving)
 	_ = writes("align-self", alignedBy(alignSelfOf), whileMoving)
 	_ = writes("align-content", alignedBy(alignContentOf), whileMoving)
 	_ = writes("justify-items", alignedBy(justifyItemsOf), whileMoving)

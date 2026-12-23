@@ -1366,7 +1366,7 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 
 // cursorAt is the cursor property of what the pointer is over: the box
 // hit's ::marker, else the hovered element.
-func (d *Document) cursorAt(hit *box.Box) string {
+func (d *Document) cursorAt(hit *box.Box) computed.Cursor {
 	for b := hit; b != nil; b = b.Parent {
 		if b.Kind == box.Marker && b.Style != nil {
 			return b.Style.Cursor
@@ -1383,7 +1383,7 @@ func (d *Document) cursorAt(hit *box.Box) string {
 	return ""
 }
 
-var cssCursors = map[string]platform.Cursor{ //nolint:gochecknoglobals // a read-only table
+var cssCursors = map[computed.Cursor]platform.Cursor{ //nolint:gochecknoglobals // a read-only table
 	"default": platform.CursorArrow, "pointer": platform.CursorHand,
 	"text": platform.CursorText, "none": platform.CursorHidden,
 	"ew-resize": platform.CursorResizeEW, "col-resize": platform.CursorResizeEW,

@@ -54,61 +54,33 @@ func checkSlant(c Component) error {
 	return nil
 }
 
-// fontStyleProp is font-style: a slant moves and adds by its angle,
+// slantMoves is how font-style moves: a slant moves and adds by its angle,
 // normal standing at 0deg, and italic flips.
-func fontStyleProp() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			x.c.Font.Italic, x.c.Font.Slant = fontStyleOf(x, items(v))
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.Font.Italic, dst.Font.Slant = src.Font.Italic, src.Font.Slant
-		},
-		anim: anim{
-			kind: interpolated,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				from, to, ok := slantAngles(a, b)
-				if !ok {
-					return false
-				}
-				setSlant(dst, lerpf(from, to, t))
+func slantMoves() anim {
+	return anim{
+		kind: interpolated,
+		lerp: func(dst, a, b *computed.Computed, t float32) bool {
+			from, to, ok := slantAngles(a, b)
+			if !ok {
+				return false
+			}
+			setSlant(dst, lerpf(from, to, t))
 
-				return true
-			},
-			equal: func(a, b *computed.Computed) bool {
-				return a.Font.Italic == b.Font.Italic && a.Font.Slant == b.Font.Slant
-			},
-			add: func(dst, a, b *computed.Computed, _ bool) bool {
-				under, over, ok := slantAngles(a, b)
-				if !ok {
-					return false
-				}
-				setSlant(dst, under+over)
+			return true
+		},
+		equal: func(a, b *computed.Computed) bool {
+			return a.Font.Italic == b.Font.Italic && a.Font.Slant == b.Font.Slant
+		},
+		add: func(dst, a, b *computed.Computed, _ bool) bool {
+			under, over, ok := slantAngles(a, b)
+			if !ok {
+				return false
+			}
+			setSlant(dst, under+over)
 
-				return true
-			},
+			return true
 		},
 	}
-}
-
-// fontStyleOf is font-style's computed value: whether a slanted face is
-// wanted, and the slant. An oblique of 0deg is normal.
-func fontStyleOf(x *ctx, v []Component) (bool, computed.FontSlant) {
-	switch {
-	case isWord(v[0], kwNormal):
-		return false, computed.FontSlant{}
-	case isWord(v[0], kwItalic):
-		return true, computed.FontSlant{}
-	case len(v) == 1:
-		return true, computed.FontSlant{Oblique: true, Angle: obliqueAngle}
-	}
-
-	angle := clampf(float32(x.angle(v[1])), -slantLimit, slantLimit)
-	if angle == 0 {
-		return false, computed.FontSlant{}
-	}
-
-	return true, computed.FontSlant{Oblique: true, Angle: angle, Given: true}
 }
 
 // slantAngles are the slants of a and b in degrees, when both move: an

@@ -47,6 +47,9 @@ const (
 	kwLegacy       = "legacy"
 	kwSelfStart    = "self-start"
 	kwSelfEnd      = "self-end"
+
+	propAlignItems     = "align-items"
+	propJustifyContent = "justify-content"
 )
 
 // check takes a whole value of g.
