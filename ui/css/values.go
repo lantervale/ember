@@ -302,7 +302,7 @@ func plainColor(c Component) (Color, error) {
 		if strings.EqualFold(c.Text, "transparent") {
 			return Color{}, nil
 		}
-		if v, ok := named[strings.ToLower(c.Text)]; ok {
+		if v, ok := values.NamedColour(strings.ToLower(c.Text)); ok {
 			return Color{R: float64(v>>16) / 255, G: float64(v>>8&0xff) / 255, B: float64(v&0xff) / 255, A: 1}, nil
 		}
 		if sys, ok := systemColor(c, false); ok {

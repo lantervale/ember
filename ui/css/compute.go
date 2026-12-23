@@ -745,7 +745,7 @@ func (r *restyler) dropCtx() { r.depth-- }
 
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
-	r.m.hints = r.hintsOf(n)
+	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
 	if root {
@@ -835,29 +835,24 @@ func (r *restyler) inlineOf(n *dom.Node) []Declaration {
 	return decls
 }
 
-// hintsOf is the declarations of n's presentational attributes (hints),
-// parsed once for each text when the restyler keeps them, as the style
-// attributes are.
-func (r *restyler) hintsOf(n *dom.Node) []Declaration {
-	src := hintSource(n)
-	if src == "" {
-		return nil
-	}
+// hintsOf adds to list the declarations of n's presentational attributes
+// (hints), made once for each value when the restyler keeps them, as the
+// style attributes are.
+func (r *restyler) hintsOf(list []*Declaration, n *dom.Node) []*Declaration {
 	if r.inlines == nil {
-		decls, _ := ParseInline(src)
-		return decls
+		return append(list, hints(n)...)
 	}
-	if p, ok := r.inlines.parsed[src]; ok {
-		return p.decls
-	}
-	decls, warns := ParseInline(src)
-	r.inlines.keep(src, decls, warns)
-	return decls
+
+	list = appendTypedHints(list, n, &r.inlines.hints)
+
+	return appendDeclarations(list, writtenHints(n, r.inlines))
 }
 
-// inlineCache keeps the declarations of style attributes by their text.
+// inlineCache keeps the declarations of style attributes by their text, and
+// those of the typed hints by their value.
 type inlineCache struct {
 	parsed map[string]inlineParsed
+	hints  keptHints
 }
 
 type inlineParsed struct {

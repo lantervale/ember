@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
@@ -22,26 +23,45 @@ var hintedBelow = map[string]bool{
 }
 
 // hints are the declarations an element's presentational attributes
-// stand for, as HTML maps them and Chrome reads them: the width and
-// height of a picture (those of the source it chose by, when it has
-// them), a table or a cell, bgcolor, background, align, a cell's valign
-// and nowrap, a table's border, bordercolor, frame, rules and
-// cellspacing, with what its border, rules and cellpadding say of its
-// cells and groups, body's text, a picture's border, hspace and vspace,
-// br's clear, hr's size, width, color and noshade, font's size, face
-// and color, the type of a list and a list item. What an attribute says
-// that the subset has no declaration for hints nothing.
-func hints(n *dom.Node) []Declaration {
+// stand for, as HTML maps them and Chrome reads them: those already
+// typed (agent.Hints), then those still written as CSS text
+// (hintSource). No property is set by both on one element. What an
+// attribute says that the subset has no declaration for hints nothing.
+func hints(n *dom.Node) []*Declaration {
+	list := appendTypedHints(nil, n, nil)
+
+	return appendDeclarations(list, writtenHints(n, nil))
+}
+
+// writtenHints are the declarations of n's attributes whose hints are
+// still CSS text, read once for each text when kept is not nil.
+func writtenHints(n *dom.Node, kept *inlineCache) []Declaration {
 	src := hintSource(n)
 	if src == "" {
 		return nil
 	}
-	decls, _ := ParseInline(src)
-	return decls
+	if kept == nil {
+		declarations, _ := ParseInline(src)
+
+		return declarations
+	}
+	if known, ok := kept.parsed[src]; ok {
+		return known.decls
+	}
+
+	declarations, warnings := ParseInline(src)
+	kept.keep(src, declarations, warnings)
+
+	return declarations
 }
 
-// hintSource is the CSS text of n's presentational attributes, "" for
-// none.
+// hintSource is the CSS text of n's presentational attributes that are not
+// typed yet, "" for none: the width and height of a picture (those of the
+// source it chose by, when it has them), a table or a cell, align, a cell's
+// valign and nowrap, a table's border, bordercolor, frame, rules and
+// cellspacing, with what its border, rules and cellpadding say of its cells and
+// groups, a picture's border, hspace and vspace, br's clear, hr's size, width,
+// color and noshade, font's size and face, the type of a list and a list item.
 //
 //nolint:funlen,gocyclo,cyclop // one case per kind of element
 func hintSource(n *dom.Node) string {
@@ -84,15 +104,9 @@ func hintSource(n *dom.Node) string {
 	case dom.Svg:
 		add(propWidth, hintedLength(attr("width")))
 		add(propHeight, hintedLength(attr("height")))
-	case dom.Body:
-		add("background-color", hintedColor(attr("bgcolor")))
-		add("background-image", hintedImage(attr("background")))
-		add("color", hintedColor(attr("text")))
 	case dom.Table:
 		add(propWidth, hintedSize(attr("width"), false))
 		add(propHeight, hintedSize(attr("height"), false))
-		add("background-color", hintedColor(attr("bgcolor")))
-		add("background-image", hintedImage(attr("background")))
 		add("border-spacing", hintedPixels(attr("cellspacing")))
 		switch align := strings.ToLower(strings.TrimSpace(attr("align"))); align {
 		case kwCenter:
@@ -103,8 +117,6 @@ func hintSource(n *dom.Node) string {
 		}
 		tableBorders(n, add)
 	case dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr:
-		add("background-color", hintedColor(attr("bgcolor")))
-		add("background-image", hintedImage(attr("background")))
 		add(propTextAlign, hintedAlign(attr("align")))
 		add("vertical-align", hintedCellAlign(attr("valign")))
 		add(propHeight, hintedRowHeight(n))
@@ -114,8 +126,6 @@ func hintSource(n *dom.Node) string {
 		}
 	case dom.Col, dom.Colgroup:
 		add(propWidth, hintedSize(attr("width"), false))
-		add("background-color", hintedColor(attr("bgcolor")))
-		add("background-image", hintedImage(attr("background")))
 		add(propTextAlign, hintedAlign(attr("align")))
 		add("vertical-align", hintedCellAlign(attr("valign")))
 		if n.Tag() == dom.Colgroup && tableRules(tableOf(n)) == rulesGroups {
@@ -125,8 +135,6 @@ func hintSource(n *dom.Node) string {
 	case dom.Td, dom.Th:
 		add(propWidth, hintedSize(attr("width"), false))
 		add(propHeight, hintedSize(attr("height"), false))
-		add("background-color", hintedColor(attr("bgcolor")))
-		add("background-image", hintedImage(attr("background")))
 		add(propTextAlign, hintedAlign(attr("align")))
 		if _, ok := n.Attr("nowrap"); ok {
 			add("white-space", "nowrap")
@@ -149,7 +157,6 @@ func hintSource(n *dom.Node) string {
 	case dom.Font:
 		add("font-size", hintedFontSize(attr("size")))
 		add("font-family", hintedFamily(attr("face")))
-		add("color", hintedColor(attr("color")))
 	case dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
 		add(propTextAlign, hintedAlign(attr("align")))
 	case dom.Ol:
@@ -166,7 +173,7 @@ func hintSource(n *dom.Node) string {
 		dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Center, dom.Big, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.PictureElement, dom.Source, dom.Optgroup:
+		dom.PictureElement, dom.Source, dom.Optgroup, dom.Body:
 		return ""
 	}
 	return src.String()
@@ -444,14 +451,6 @@ func cssString(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
 }
 
-// hintedImage is a background attribute as a background-image.
-func hintedImage(v string) string {
-	if v = strings.TrimSpace(v); v == "" {
-		return ""
-	}
-	return "url(" + cssString(v) + ")"
-}
-
 // tableOf is the table a cell, a row, a row group, a column or a column
 // group belongs to.
 func tableOf(n *dom.Node) *dom.Node {
@@ -530,57 +529,15 @@ func hintedPixels(v string) string {
 	return strconv.Itoa(n) + "px"
 }
 
-// hintedColor is a colour attribute as a colour, by HTML's rules for
-// parsing a legacy colour value: a named colour, #rgb, or else any text
-// read as three runs of hexadecimal digits, what is not one counting 0.
+// hintedColor is a colour attribute as a colour, by HTML's rules for parsing a
+// legacy colour value.
 func hintedColor(v string) string {
-	v = strings.Trim(v, " \t\r\n\f")
-	if v == "" || strings.EqualFold(v, "transparent") {
+	colour, given := agent.LegacyColour(v)
+	if !given {
 		return ""
 	}
-	if _, ok := named[strings.ToLower(v)]; ok {
-		return strings.ToLower(v)
-	}
-	if len(v) == 4 && v[0] == '#' && strings.IndexFunc(v[1:], func(r rune) bool { return !isHex(r) }) < 0 {
-		return v
-	}
-	var digits []byte
-	for _, r := range v {
-		switch {
-		case r > 0xffff:
-			digits = append(digits, '0', '0')
-		case isHex(r):
-			digits = append(digits, byte(r)) //nolint:gosec // a hexadecimal digit, ASCII
-		default:
-			digits = append(digits, '0')
-		}
-	}
-	if len(digits) > 128 {
-		digits = digits[:128]
-	}
-	if len(digits) > 0 && v[0] == '#' {
-		digits = digits[1:]
-	}
-	for len(digits) == 0 || len(digits)%3 != 0 {
-		digits = append(digits, '0')
-	}
-	size := len(digits) / 3
-	parts := [3][]byte{digits[:size], digits[size : 2*size], digits[2*size:]}
-	skip := max(size-8, 0)
-	size -= skip
-	for size > 2 && parts[0][skip] == '0' && parts[1][skip] == '0' && parts[2][skip] == '0' {
-		skip++
-		size--
-	}
-	var rgb [3]uint64
-	for i, p := range parts {
-		p = p[skip:]
-		if len(p) > 2 {
-			p = p[:2]
-		}
-		rgb[i], _ = strconv.ParseUint(string(p), 16, 8)
-	}
-	return fmt.Sprintf("#%02x%02x%02x", rgb[0], rgb[1], rgb[2])
+
+	return fmt.Sprintf("#%06x", colour)
 }
 
 // hintedAlign is an align attribute as a text-align: left, right and
