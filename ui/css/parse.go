@@ -7,9 +7,7 @@ import (
 	"net/url"
 	"path"
 	"slices"
-	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/selectors"
@@ -77,368 +75,6 @@ func join(cs []Component) string {
 	return b.String()
 }
 
-// Declaration is one property and its value. Name is lowercase, except a
-// custom property's, which keeps its case. Value has no surrounding
-// whitespace and no !important.
-type Declaration struct {
-	Name      string
-	Value     []Component
-	Important bool
-	Pos       Pos
-	// longhands is a shorthand's expansion, and vals a longhand's value
-	// without whitespace, when it has no var().
-	longhands map[string][]Component
-	vals      []Component
-	// text is a custom property's value as a computed value's text, once
-	// an element took it as it is written (customText).
-	text   string
-	texted bool
-	// specified is what a described longhand read of vals, once, at parse,
-	// behind an interface its entry turns back into its own type; read says
-	// it did. Each element then places it without reading again. A keyword
-	// of the cascade, a logical declaration and a colour, which the scheme
-	// still rewrites per element, are not read here.
-	specified any
-	read      bool
-	// base is where the sheet it came from is, for relative urls; nil
-	// for a style attribute's.
-	base *origin
-	// flow is set on a logical declaration, named as in horizontal
-	// left-to-right lines: an element of another writing-mode or of
-	// direction rtl gives its value to the physical longhand it stands for.
-	flow bool
-	// logical is the name a logical declaration was written with.
-	logical string
-}
-
-// origin is where a sheet is: its directory in its file system, or the
-// address it was fetched from (From).
-type origin struct {
-	dir  string
-	from *url.URL
-}
-
-// resolve is the url src of a sheet at o as the Document's images are
-// named: as written when it has a scheme (ember:, data:, https:), from
-// the sheet's address when it has one, in its directory otherwise.
-func (o *origin) resolve(src string) string {
-	switch {
-	case src == "" || o == nil || strings.Contains(src, ":"):
-		return src
-	case o.from != nil:
-		if at, err := o.from.Parse(src); err == nil {
-			return at.String()
-		}
-		return src
-	case o.dir == "":
-		return src
-	}
-	return path.Join(o.dir, src)
-}
-
-func (d Declaration) String() string {
-	name := d.Name
-	if d.logical != "" {
-		name = d.logical
-	}
-	s := name + ": " + join(d.Value)
-	if d.Important {
-		s += " !important"
-	}
-	return s
-}
-
-// Rule is a style rule: its selectors and its declarations.
-type Rule struct {
-	Selectors []Selector
-	Decls     []Declaration
-	Pos       Pos
-	// media are the @media rules it stands in, the outermost first, as
-	// places in its sheet's list: it applies while they all hold.
-	media []int
-	// containers are the @container rules it stands in, the outermost
-	// first: it applies to an element while they all hold for it.
-	containers []*conditions.ContainerRule
-	// layer is the @layer it stands in, as a place from 1 in its sheet's
-	// list; 0 in none.
-	layer int
-	// in is the sheet an @import brought it from, nil for its sheet's
-	// own.
-	in *Sheet
-	// starting is set in an @starting-style rule: it applies only to the
-	// style a transition starts from where an element had none.
-	starting bool
-	// scoped is the innermost @scope rule it stands in: it applies to an
-	// element in the scope of one of that rule's roots.
-	scoped *scopeRule
-	// nest is, from 1, the place in its sheet's nests of the outermost
-	// rule holding others it was read from, 0 for none.
-	nest int
-}
-
-// nest is a style rule with rules nested in it, or an @scope rule, as
-// written: the first rule read from it stands in its media, containers,
-// @starting-style and @scope rules, and as many more of each as it
-// opened itself before that rule.
-type nest struct {
-	text              string
-	media, containers int
-	starting          bool
-	scopes            int
-	// cssom is the nest as CSSOM writes a rule holding rules: Written.
-	cssom string
-}
-
-// nestText is the CSSOM text of a rule holding rules, built as the rule
-// is read: its head (a style rule's selectors as CSSOM writes them, a
-// group rule's name and prelude as written) and its parts, each a run
-// of declarations or a rule, in order.
-type nestText struct {
-	head  string
-	parts []string
-	// group is set for a group rule, whose empty block CSSOM writes on
-	// two lines, where a style rule's is one.
-	group bool
-}
-
-// String is the text as CSSOM writes a rule holding rules: each part on
-// a line of its own, two spaces in; a rule holding none in one line, a
-// group rule holding none on two.
-func (n *nestText) String() string {
-	if len(n.parts) == 0 && n.group {
-		return n.head + " {\n}"
-	}
-	if len(n.parts) == 0 {
-		return n.head + " { }"
-	}
-	var b strings.Builder
-	b.WriteString(n.head + " {\n")
-	for _, part := range n.parts {
-		b.WriteString("  " + part + "\n")
-	}
-	b.WriteString("}")
-	return b.String()
-}
-
-// line is the text as CSSOM writes a style rule holding no rule: its
-// declarations in one line.
-func (n *nestText) line() string {
-	if len(n.parts) == 0 {
-		return n.head + " { }"
-	}
-	return n.head + " { " + strings.Join(n.parts, " ") + " }"
-}
-
-// declsText is decls as CSSOM writes a run of them.
-func declsText(decls []Declaration) string {
-	written := make([]string, len(decls))
-	for i, d := range decls {
-		written[i] = d.String() + ";"
-	}
-	return strings.Join(written, " ")
-}
-
-// Keyframes is an @keyframes rule: what the animations naming it run
-// through, a keyframe for each offset its selectors give, in the order
-// written.
-type Keyframes struct {
-	Name   string
-	Frames []Keyframe
-	Pos    Pos
-	// media are the @media rules it stands in, as a Rule's, and written
-	// its name as written.
-	media   []int
-	written string
-}
-
-// Keyframe is the declarations of one offset of an @keyframes rule, from
-// 0 to 1, with the animation-timing-function of the interval it begins
-// among them.
-type Keyframe struct {
-	At    float32
-	Decls []Declaration
-}
-
-// Sheet is a parsed stylesheet. Name is the file it came from.
-type Sheet struct {
-	Name          string
-	Rules         []Rule
-	Keyframes     []Keyframes
-	CounterStyles []CounterStyle
-	PositionTries []PositionTry
-	faces         []FontFace
-	palettes      []FontPaletteValues
-	once          sync.Once
-	index         *index
-	// media are its @media rules' queries, in the order they open.
-	media []*conditions.List
-	// layers are the full names of its cascade layers (theme.dark), in
-	// the order they are first named; one without a name begins with
-	// anonymous.
-	layers []string
-	// nests are its style rules with rules nested in them, and its
-	// @scope rules, which it writes back as they were written.
-	nests []nest
-	// block is where the rule's { stands in text, for a sheet ParseRules
-	// read holding one rule with a block; 0 for none.
-	block int
-	// browser is whether it was read as a browser reads it (Browser), src
-	// its text then, and from the address it came from (From).
-	browser bool
-	src     string
-	from    string
-	origin  *origin
-	// refused is set for a sheet ParseRules read whose rule is a style
-	// rule a browser refuses whole, its selector being none.
-	refused bool
-	// text is the text of a sheet ParseRules read, joined the sheets a
-	// sheet Join made stands for, and within the media query list Join
-	// put them all in.
-	text   string
-	joined []*Sheet
-	within string
-	// imports are its @import rules; a sheet Imported made has none, and
-	// stands for base with the sheets spliced in.
-	imports []Import
-	base    *Sheet
-	spliced []splice
-	// properties are its @property rules, and functions its @function
-	// rules, in order.
-	properties []*registration
-	functions  []*customFunction
-}
-
-// anonymous begins the name a layer without one goes by.
-const anonymous = "\x00"
-
-// Browser reports whether the sheet was read as a browser reads it.
-func (s *Sheet) Browser() bool { return s.browser }
-
-// From is the address the sheet came from, "" when it was given none.
-func (s *Sheet) From() string { return s.from }
-
-// URL is the picture a url(ref) of the sheet names, as the Document's
-// images are named: ref itself when it has a scheme, from the sheet's
-// address when it has one (From), beside the sheet's file otherwise.
-func (s *Sheet) URL(ref string) string { return s.origin.resolve(ref) }
-
-// String writes the sheet's rules back as CSS, each in the @media rules
-// it stands in, without what was dropped or its @font-face rules. A
-// sheet read as a browser's is its own text, as it was written: what ui
-// dropped of it is a browser's to read.
-func (s *Sheet) String() string {
-	if s.browser && s.base != nil {
-		return s.importedText()
-	}
-	if s.browser && s.joined != nil {
-		var b strings.Builder
-		for _, part := range s.joined {
-			b.WriteString(part.String())
-			b.WriteString("\n")
-		}
-		if s.within != "" {
-			return "@media " + s.within + " {\n" + b.String() + "}\n"
-		}
-		return b.String()
-	}
-	if s.browser {
-		if s.text != "" {
-			return s.text
-		}
-		return s.src
-	}
-	var b strings.Builder
-	b.WriteString(paletteRules(s.palettes))
-	written := make([]bool, len(s.nests))
-	for _, r := range s.Rules {
-		if r.nest > 0 {
-			if written[r.nest-1] {
-				continue
-			}
-			written[r.nest-1] = true
-		}
-		s.writeRule(&b, r)
-	}
-	for _, k := range s.Keyframes {
-		for _, m := range k.media {
-			b.WriteString("@media " + s.media[m].Written() + " { ")
-		}
-		b.WriteString("@keyframes " + k.written + " {")
-		for _, f := range k.Frames {
-			b.WriteString(" " + strconv.FormatFloat(float64(f.At)*100, 'f', -1, 32) + "% {")
-			for _, d := range f.Decls {
-				b.WriteString(" " + d.String() + ";")
-			}
-			b.WriteString(" }")
-		}
-		b.WriteString(" }" + strings.Repeat(" }", len(k.media)) + "\n")
-	}
-	for _, pt := range s.PositionTries {
-		b.WriteString("@position-try " + pt.Name + " {")
-		for _, d := range pt.Decls {
-			b.WriteString(" " + d.String() + ";")
-		}
-		b.WriteString(" }\n")
-	}
-	for _, cs := range s.CounterStyles {
-		for _, m := range cs.media {
-			b.WriteString("@media " + s.media[m].Written() + " { ")
-		}
-		b.WriteString(cs.String() + strings.Repeat(" }", len(cs.media)) + "\n")
-	}
-	for _, r := range s.properties {
-		b.WriteString(r.written + "\n")
-	}
-	for _, f := range s.functions {
-		b.WriteString(f.written + "\n")
-	}
-	return b.String()
-}
-
-// writeRule writes r in the rules it stands in; the first rule read from
-// a nest stands for the whole nest, as written.
-func (s *Sheet) writeRule(b *strings.Builder, r Rule) {
-	var n nest
-	if r.nest > 0 {
-		n = s.nests[r.nest-1]
-		r.media, r.containers = r.media[:len(r.media)-n.media], r.containers[:len(r.containers)-n.containers]
-		r.starting = r.starting && !n.starting
-		for range n.scopes {
-			r.scoped = r.scoped.parent
-		}
-	}
-	for _, m := range r.media {
-		b.WriteString("@media " + s.media[m].Written() + " { ")
-	}
-	closing := len(r.media) + len(r.containers)
-	if r.starting {
-		b.WriteString("@starting-style { ")
-		closing++
-	}
-	for _, c := range r.containers {
-		b.WriteString("@container " + c.Written() + " { ")
-	}
-	for _, sr := range r.scoped.chain() {
-		b.WriteString("@scope " + sr.text + " { ")
-		closing++
-	}
-	if r.nest > 0 {
-		b.WriteString(n.text + strings.Repeat(" }", closing) + "\n")
-		return
-	}
-	for i, sel := range r.Selectors {
-		if i > 0 {
-			b.WriteString(", ")
-		}
-		b.WriteString(selectorWritten(sel))
-	}
-	b.WriteString(" {")
-	for _, d := range r.Decls {
-		b.WriteString(" " + d.String() + ";")
-	}
-	b.WriteString(" }" + strings.Repeat(" }", closing) + "\n")
-}
-
 // Warning is something a sheet says that ui drops: a syntax error, an
 // unknown property, a value or selector outside the subset.
 type Warning struct { //nolint:errname // a dropped declaration, reported, never returned as a failure
@@ -492,7 +128,7 @@ func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
 	}
 	p.sheet = &Sheet{Name: name, browser: p.browser}
 	if p.browser {
-		p.sheet.src = src
+		p.sheet.written.src = src
 	}
 	if name != "" {
 		p.origin = &origin{dir: path.Dir(name)}
@@ -685,9 +321,9 @@ func (p *parser) written(start, from int, in scope, cssom string) {
 	n := nest{text: strings.TrimSpace(text.String()), media: len(first.media) - len(in.media),
 		containers: len(first.containers) - len(in.containers), starting: first.starting && !in.starting,
 		scopes: len(first.scoped.chain()) - len(in.scoped.chain()), cssom: cssom}
-	p.sheet.nests = append(p.sheet.nests, n)
+	p.sheet.written.nests = append(p.sheet.written.nests, n)
 	for i := from; i < len(p.sheet.Rules); i++ {
-		p.sheet.Rules[i].nest = len(p.sheet.nests)
+		p.sheet.Rules[i].nest = len(p.sheet.written.nests)
 	}
 }
 
@@ -720,7 +356,7 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 		var kept treatment
 		prelude, kept = vendorSelectors(prelude)
 		if kept == dropped && top {
-			p.sheet.refused = true
+			p.sheet.written.refused = true
 		}
 		if kept != warned {
 			return nil, nil, false
@@ -733,16 +369,11 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 	sels, err := parseSelectors(prelude)
 	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
-		p.sheet.refused = p.sheet.refused || top && !err.unmatched
+		p.sheet.written.refused = p.sheet.written.refused || top && !err.unmatched
 		return nil, nil, false
 	}
 	return sels, trim(prelude), true
 }
-
-// Refused reports whether the one rule of a sheet ParseRules read is a
-// style rule a browser refuses whole, its selector being none: a
-// selector naming an element ui has none of is no reason.
-func (s *Sheet) Refused() bool { return s.refused }
 
 // nestedRules reads the block of a style rule, or of a group rule in
 // one, up to its end. lead, the style rule, takes the declarations
