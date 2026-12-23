@@ -209,8 +209,8 @@ func TestAColourReadOnceIsWorkedOutOnEachElement(t *testing.T) {
 		env  colourEnv
 		want Color
 	}{
-		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{cur: &blue}, Color{B: 0.5, A: 1}},
-		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{cur: &red}, Color{R: 1, A: 1}},
+		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{cur: blue, hasCur: true}, Color{B: 0.5, A: 1}},
+		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{cur: red, hasCur: true}, Color{R: 1, A: 1}},
 		{"rgb(from currentcolor r g b)", colourEnv{}, Color{A: 1}},
 		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{units: unitsFunc(twelve)}, Color{R: 1, A: 1}},
 		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{}, Color{A: 1}},

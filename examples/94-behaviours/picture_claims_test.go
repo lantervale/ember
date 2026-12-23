@@ -1,0 +1,74 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestAPictureTakesNoFocus(t *testing.T) {
+	frame := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("alt", "A framed panel"))
+	first := ui.Input(ui.Type("text"))
+	s := stageOf(first, frame)
+	s.click(first)
+
+	s.key(input.KeyTab)
+
+	assert.False(t, s.doc.Focused(frame))
+}
+
+func TestAnImgGivenPressPressesAndShowsNoPicture(t *testing.T) {
+	var pressed counter
+	img := ui.Img(ui.Press(), ui.Attr("alt", "Lantern"), ui.Text("x"), ui.OnClick(pressed.call))
+	s := stageOf(img)
+
+	s.click(img)
+
+	assert.Equal(t, "press", img.Behaviour().String())
+	assert.Equal(t, 1, pressed.n)
+}
+
+func TestAPictureOnePressesIsAnElementThatPressesWithThePictureInIt(t *testing.T) {
+	var pressed counter
+	picture := ui.Img(ui.Attr("alt", "Lantern"))
+	card := ui.Element("shop-card", ui.Press(), ui.Text("x"), ui.OnClick(pressed.call), picture)
+	s := stageOf(card)
+
+	s.click(card)
+
+	assert.Equal(t, 1, pressed.n)
+	assert.Equal(t, "picture", picture.Behaviour().String())
+}
+
+func pictureStage(nodes ...*ui.Node) {
+	stageWith([]ui.DocumentOption{ui.Images(sheets)}, nodes...)
+}
+
+func TestAPictureIsAsBigAsItsPictureOrWhatTheStyleGivesKeepingItsRatio(t *testing.T) {
+	natural := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"))
+	wide := ui.Element(
+		"wall-frame",
+		ui.ShowPicture(),
+		ui.Attr("src", "panel.png"),
+		ui.Attr("alt", "A panel"),
+		ui.Style("width: 72px"),
+	)
+	pictureStage(natural, wide)
+
+	assert.InDelta(t, 24, natural.Box().W, 0.01)
+	assert.InDelta(t, 24, natural.Box().H, 0.01)
+	assert.InDelta(t, 72, wide.Box().W, 0.01)
+	assert.InDelta(t, 72, wide.Box().H, 0.01, "its ratio is kept where one side is set")
+}
+
+func TestWhatIsInsideAPictureIsNotShown(t *testing.T) {
+	caption := ui.Span(ui.Text("A long caption that would be wide"))
+	frame := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), caption)
+	pictureStage(frame)
+
+	assert.InDelta(t, 24, frame.Box().W, 0.01)
+	assert.Zero(t, caption.Box().W)
+}

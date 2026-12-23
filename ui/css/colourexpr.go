@@ -18,14 +18,15 @@ type colourExpr interface {
 }
 
 // colourEnv is what the element gives a colour: cur is what currentcolor
-// stands for, nil where it is not known yet, and taken as black; units
-// works out a channel's math with the element's font-relative units, nil
-// where nothing is known yet, which leaves such a channel 0; dark is the
+// stands for when hasCur, black where it is not known yet; units works
+// out a channel's math with the element's font-relative units, nil where
+// nothing is known yet, which leaves such a channel 0; dark is the
 // element's used scheme.
 type colourEnv struct {
-	cur   *Color
-	units elementUnits
-	dark  bool
+	cur    Color
+	hasCur bool
+	units  elementUnits
+	dark   bool
 }
 
 // elementUnits works a Dim out in the element's units: the ctx of the
@@ -50,7 +51,7 @@ func (plainExpr) fixed() bool             { return true }
 type currentExpr struct{}
 
 func (currentExpr) eval(e colourEnv) colour {
-	if e.cur == nil {
+	if !e.hasCur {
 		return colour{alpha: 1}
 	}
 
