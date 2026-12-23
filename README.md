@@ -129,7 +129,7 @@ func main() {
 
 ## Planned: ember without CSS
 
-The interface engine, `ui`, imports the CSS package today, so every program that draws an interface links the parser. The plan, [ember#867](https://github.com/lantervale/ember/issues/867), moves CSS out of `ui` and makes it one way among others to write styles, beside typed Go styles, an `html` package for element names and a `kit` for game widgets. Nothing of it is on `main` yet.
+The interface engine, `ui`, imports the CSS package today, so every program that draws an interface links the parser. The plan, [ember#867](https://github.com/lantervale/ember/issues/867), moves CSS out of `ui` and makes it one way among others to write styles, beside typed Go styles, an `html` package for element names and a `kit` for game widgets. Begun: the computed style has its own package, `ui/internal/computed`, `ui/selector` holds selectors written from Go, `ui/media` the pieces a style asks of its surroundings, and an element can be given what a button, a slider or a dialog does without being one. `css`, `html`, `kit` and the typed styles are not started; [the packages of ui](docs/05-ui/11-packages.md) marks every box.
 
 ![ember's packages today, and after the interface engine stops depending on CSS](docs/design/ember-without-css.svg)
 

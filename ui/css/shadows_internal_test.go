@@ -8,7 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -17,7 +17,8 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	require.Len(t, list, 2)
 	assert.True(t, list[0].inset)
 	assert.Len(t, list[0].lengths, 3)
-	assert.InDelta(t, 1, list[0].lengths[0].dim.Em, 1e-9, "its em waiting for the element")
+	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
+	assert.InDelta(t, 10, em10.resolveLength(list[0].lengths[0]).Px, 1e-6, "its em waiting for the element")
 	assert.Equal(t, colourCurrent, list[0].colour.kind, "no colour written is currentcolor")
 	assert.Equal(t, colourPlain, list[1].colour.kind, "red is a plain colour")
 
@@ -30,7 +31,12 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
 	x.c.Color = hex("#123")
-	lengths := []specifiedLength{{kind: computed.Fixed, dim: values.Ems(1)}, {kind: computed.Fixed, dim: values.Pixels(2)}}
+	lengthOf := func(text string) specifiedLength {
+		l, _ := readLength(items(componentsOf(text))[0])
+
+		return l
+	}
+	lengths := []specifiedLength{lengthOf("1em"), lengthOf("2px")}
 	current := specifiedColour{kind: colourCurrent}
 	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
 	require.Len(t, shadows, 1)
@@ -42,8 +48,9 @@ func TestTheShadowListsReadOnceAtParse(t *testing.T) {
 	texts := []string{"text-shadow: 1px 1px light-dark(#100, #200)", "box-shadow: inset 0 0 2px 1px CanvasText"}
 	for _, text := range texts {
 		d := declaration(t, text)
-		require.True(t, d.read, text)
-		list := specifiedAs[[]specifiedShadow](t, d.specified)
+		value, read := d.Specified()
+		require.True(t, read, text)
+		list := specifiedAs[[]specifiedShadow](t, value)
 		require.Len(t, list, 1, text)
 		assert.Equal(t, colourWritten, list[0].colour.kind, "a colour of the scheme waits for the element")
 	}
@@ -60,8 +67,9 @@ text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)
@@ -83,4 +91,27 @@ text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 
 
 	assert.Equal(t, read.TextShadows, placed.TextShadows)
 	assert.Equal(t, read.Shadows, placed.Shadows)
+}
+
+// A shadow whose colour is currentcolor inside light-dark() keeps the
+// mark, as a colour longhand does: the mark comes from the colour's
+// resolve, not from the shape of what was written.
+func TestAShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
+	t.Parallel()
+
+	for _, decls := range []string{
+		"text-shadow: 1px 1px light-dark(currentcolor, red)",
+		"box-shadow: 1px 1px currentcolor",
+	} {
+		c := computedOf(t, decls)
+		shadows := c.TextShadows
+		if len(shadows) == 0 {
+			shadows = c.Shadows
+		}
+		require.Len(t, shadows, 1, decls)
+		assert.True(t, shadows[0].CurrentColor, decls)
+	}
+	plain := computedOf(t, "box-shadow: 1px 1px light-dark(red, currentcolor)")
+	require.Len(t, plain.Shadows, 1)
+	assert.False(t, plain.Shadows[0].CurrentColor, "the light side is red")
 }

@@ -412,7 +412,7 @@ func TestContentKeepsItsWarningsOutOfElements(t *testing.T) {
 	if got := warnings(warns); got != "" {
 		t.Errorf("warnings: %s", got)
 	}
-	if !strings.Contains(Default, "q::before { content: open-quote; }") {
+	if !strings.Contains(Default(), "q::before { content: open-quote; }") {
 		t.Error("the user agent's q stands between quotes through ::before and ::after")
 	}
 }

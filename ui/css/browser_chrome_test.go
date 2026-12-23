@@ -319,7 +319,7 @@ for (const tag of `+string(tagList)+`) sizing(doc.createElement(tag), tag);
 for (const type of `+string(typeList)+`) { const e = doc.createElement("input"); e.type = type;
 	sizing(e, 'input[type="' + type + '"]'); }
 return out;`, &chromes)
-	_, rule, _ := strings.Cut(css.BrowserDefault, "}")
+	_, rule, _ := strings.Cut(css.BrowserDefault(), "}")
 	selectors, _, _ := strings.Cut(rule, "{")
 	list := strings.Join(strings.Fields(selectors), " ")
 	if want := strings.Join(chromes, ", "); list != want {

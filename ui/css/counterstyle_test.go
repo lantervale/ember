@@ -16,8 +16,8 @@ func TestCounterStyleRulesAreReadDescriptorByDescriptor(t *testing.T) {
 @media (min-width: 10px) { @counter-style wide { system: fixed 3; symbols: a b; } }
 `)
 	require.Len(t, s.CounterStyles, 2)
-	assert.Equal(t, "paren", s.CounterStyles[0].Name)
-	assert.NotContains(t, s.CounterStyles[0].Descs, "pad", "a descriptor that doesn't check is dropped")
+	assert.Equal(t, "paren", s.CounterStyles[0].rule.Name())
+	assert.NotContains(t, s.CounterStyles[0].String(), "pad", "a descriptor that doesn't check is dropped")
 	var msgs []string
 	for _, w := range warns {
 		msgs = append(msgs, w.Msg)
@@ -46,16 +46,16 @@ func TestCounterStylesResolveWhatTheyExtendAndFallBack(t *testing.T) {
 @counter-style few { system: numeric; symbols: "0"; }
 `)
 	styles := authorStyles([]*Sheet{s}, Media{})
-	assert.Equal(t, "(L) ", styles.marker("paren", 2), "what a style extends is the author's where it redefines it")
-	assert.Equal(t, "a", styles.represent("short", 1))
-	assert.Equal(t, "L", styles.represent("short", 5), "out of its range, its fallback's representation")
-	assert.Equal(t, "7. ", styles.marker("loop1", 7), "a loop of extends extends decimal")
-	assert.Equal(t, "7", styles.represent("few", 7), "too few symbols define no style: decimal")
-	assert.Equal(t, "7", styles.represent("nothing", 7))
-	assert.Equal(t, "vii", styles.represent("lower-roman", 7))
-	assert.Equal(t, "-7", styles.represent("lower-roman", -7), "lower-roman falls back to decimal below 1")
-	assert.Equal(t, "η", styles.represent("lower-greek", 7))
-	assert.True(t, strings.HasSuffix(styles.marker("hiragana", 1), "、"))
+	assert.Equal(t, "(L) ", styles.Marker("paren", 2), "what a style extends is the author's where it redefines it")
+	assert.Equal(t, "a", styles.Represent("short", 1))
+	assert.Equal(t, "L", styles.Represent("short", 5), "out of its range, its fallback's representation")
+	assert.Equal(t, "7. ", styles.Marker("loop1", 7), "a loop of extends extends decimal")
+	assert.Equal(t, "7", styles.Represent("few", 7), "too few symbols define no style: decimal")
+	assert.Equal(t, "7", styles.Represent("nothing", 7))
+	assert.Equal(t, "vii", styles.Represent("lower-roman", 7))
+	assert.Equal(t, "-7", styles.Represent("lower-roman", -7), "lower-roman falls back to decimal below 1")
+	assert.Equal(t, "η", styles.Represent("lower-greek", 7))
+	assert.True(t, strings.HasSuffix(styles.Marker("hiragana", 1), "、"))
 }
 
 func TestAMathFunctionWeightCountsAsAWholeNumberAtLeastZero(t *testing.T) {
@@ -65,9 +65,9 @@ func TestAMathFunctionWeightCountsAsAWholeNumberAtLeastZero(t *testing.T) {
 `)
 	require.Empty(t, warns)
 	styles := authorStyles([]*Sheet{s}, Media{})
-	assert.Equal(t, "X", styles.represent("foo", 0), "calc(-1) is 0")
-	assert.Equal(t, "I", styles.represent("foo", 1))
-	assert.Equal(t, "VI", styles.represent("bar", 4), "calc(2.6) rounds to 3")
+	assert.Equal(t, "X", styles.Represent("foo", 0), "calc(-1) is 0")
+	assert.Equal(t, "I", styles.Represent("foo", 1))
+	assert.Equal(t, "VI", styles.Represent("bar", 4), "calc(2.6) rounds to 3")
 }
 
 func TestComplexPredefinedStylesWriteByTheirAlgorithm(t *testing.T) {
@@ -99,7 +99,7 @@ func TestComplexPredefinedStylesWriteByTheirAlgorithm(t *testing.T) {
 		{"ethiopic-numeric", 0, "0"},
 		{"cjk-decimal", 2025, "二〇二五"},
 	} {
-		assert.Equal(t, c.want, predefined().represent(c.name, c.n), "%s %d", c.name, c.n)
+		assert.Equal(t, c.want, predefined().Represent(c.name, c.n), "%s %d", c.name, c.n)
 	}
 }
 
@@ -114,12 +114,12 @@ func TestSymbolsMakesAnAnonymousCounterStyle(t *testing.T) {
 	name, err := ref(`SYMBOLS(Cyclic '*' "+")`)
 	require.NoError(t, err)
 	assert.Equal(t, `symbols(cyclic "*" "+")`, name, "written as getComputedStyle writes it")
-	assert.Equal(t, "+", predefined().represent(name, 4))
-	assert.Equal(t, "+ ", predefined().marker(name, 4), "no prefix, a space after")
+	assert.Equal(t, "+", predefined().Represent(name, 4))
+	assert.Equal(t, "+ ", predefined().Marker(name, 4), "no prefix, a space after")
 	name, err = ref(`symbols("*")`)
 	require.NoError(t, err)
-	assert.Equal(t, "**", predefined().represent(name, 2), "symbolic when no system is given")
-	assert.Equal(t, "-1", predefined().represent(name, -1), "decimal where it can't write")
+	assert.Equal(t, "**", predefined().Represent(name, 2), "symbolic when no system is given")
+	assert.Equal(t, "-1", predefined().Represent(name, -1), "decimal where it can't write")
 	for _, bad := range []string{`symbols(alphabetic "x")`, `symbols()`, `symbols(cyclic x)`, `symbols(url(a.png))`,
 		`symbols(extends "a")`} {
 		_, err = ref(bad)
