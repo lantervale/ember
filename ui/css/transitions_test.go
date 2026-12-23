@@ -524,3 +524,16 @@ func TestAnElementMovingByItsTransformAloneSaysSo(t *testing.T) {
 		t.Error("the colour moves too")
 	}
 }
+
+func TestTellNamesEachElementAComputeRestyles(t *testing.T) {
+	tr, root, b, sheets := transitionPage(t, `button { color: #000 } button.on { color: #fff }`)
+	var told []*dom.Node
+	tr.Tell(func(n *dom.Node) { told = append(told, n) })
+	tr.Compute(root, sheets)
+	told = told[:0]
+	b.AddClass("on")
+	tr.Compute(root, sheets)
+	if len(told) != 1 || told[0] != b {
+		t.Errorf("a class flipped on the button restyles it alone, got %d", len(told))
+	}
+}

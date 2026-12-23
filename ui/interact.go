@@ -578,7 +578,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	d.syncFrames()
 	d.shield = d.shielded() || d.overlaid(c)
 	d.claimed(c)
-	if d.replay.repaint || d.retargeting || !d.targeted {
+	if d.replay.repaint || d.replay.changed || d.retargeting || !d.targeted {
 		d.retarget()
 	}
 	d.revealPending()

@@ -164,6 +164,10 @@ type Document struct {
 	interaction
 	validity
 	replay replay
+	// changes are the elements css restyled since the last frame drew,
+	// and laid whether a layout ran since: what the frame's paint must
+	// draw again (decision 0286).
+	changes changes
 	// placed counts the nodes Layout pointed at their boxes, for tests.
 	placed int
 	// translator shows the text, said remembers what it said, and relayout
@@ -231,6 +235,8 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.trans.Tell(d.changes.restyled)
+
 	return d
 }
 
@@ -467,7 +473,7 @@ func (d *Document) Layout(size geom.Vec2) {
 		d.refresh(size, media)
 		return
 	}
-	d.replay.repaint = true
+	d.replay.changed = true
 	d.scrolled = false
 	d.lay(size)
 	d.requery(size)
@@ -500,6 +506,7 @@ func (d *Document) lay(size geom.Vec2) {
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
 	}
 	d.laidAt, d.laidScale = size, d.fonts.Scale()
+	d.changes.laid = true
 	for _, n := range d.tree.Written {
 		b := d.tree.Of[n]
 		if b == nil {
@@ -621,7 +628,7 @@ func (d *Document) style() {
 	if dom.Data(d.html).Dirty == 0 {
 		return
 	}
-	d.replay.repaint = true
+	d.replay.changed = true
 	for _, w := range d.trans.Compute(d.html, d.sheets) {
 		d.warn(w)
 	}
@@ -793,16 +800,19 @@ func (d *Document) draw(c *twod.Canvas) {
 	defer d.frameDrawn(d.begin("paint", ""))
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
+	if d.rebuilds(why, animating) {
+		why = ""
+	}
 	d.replay.animating = animating
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
 	m := c.Mark()
 	why, kept := d.replayed(c, m, why, invalidated)
-	if kept {
-		return
+	if !kept {
+		count(c, why)
+		d.paintWhole(c, m, size)
 	}
-	count(c, why)
-	d.paintWhole(c, m, size)
+	d.changes.reset()
 }
 
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
@@ -818,14 +828,14 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
 		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Translating: d.translating,
-		Ahead: k.ahead}
+		Ahead: k.ahead, Composed: true}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m)
 	if k.built {
 		d.cutBuilt(c, m)
 	}
 	d.replay.replayedLast, d.replay.scrolled = false, false
-	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
+	d.replay.repaint, d.replay.changed, d.replay.size, d.replay.scale = d.unsettled, false, size, d.fonts.Scale()
 }
 
 // liveKept reports whether the live parts drawn again over this frame's
@@ -881,6 +891,9 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 		return repaintRefused, false
 	}
 	switch {
+	case d.replay.rebuilt:
+		count(c, replayedRebuilt)
+		d.drewKept = false
 	case d.replay.scrolled:
 		count(c, replayedScrolled)
 		d.drewKept = false

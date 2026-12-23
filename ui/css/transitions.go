@@ -26,7 +26,10 @@ type Transitions struct {
 	// user agent's, kept so a frame like the last allocates nothing.
 	given, all []*Sheet
 	changed    func(n *dom.Node, old, next *computed.Computed)
-	m, pm      matcher
+	// watcher is called with each element Compute restyles, for the
+	// Document to know what changed in a frame (Tell).
+	watcher func(n *dom.Node)
+	m, pm   matcher
 	// computed counts the elements restyled, for tests.
 	computed int
 	// cache answers an element like one restyled before (stylecache.go),
@@ -561,6 +564,9 @@ func (t *Transitions) attached(n *dom.Node) bool {
 // restyled watches n's animation list, and shows next while nothing runs
 // on n.
 func (t *Transitions) restyled(n *dom.Node, old, next *computed.Computed) {
+	if t.watcher != nil {
+		t.watcher(n)
+	}
 	t.watch(n, next)
 	if old == nil || t.nodes[n] == nil {
 		setShown(n, next)
@@ -1304,3 +1310,8 @@ func (t *Transitions) MovesOnlyBy(n *dom.Node, name string) bool {
 
 	return true
 }
+
+// Tell has f called with each element Compute works the style of out, as
+// it does: what a frame's changes touched, for the paint to draw again
+// only the chunks that hold them (decision 0286).
+func (t *Transitions) Tell(f func(n *dom.Node)) { t.watcher = f }

@@ -167,3 +167,7 @@ func (s sight) misses(c *box.Box, at geom.Vec2) bool {
 	}
 	return s.bounded && !shows(r, s.view)
 }
+
+// Inked works t's boxes' ink out unless it stands, as a paint does first:
+// for a frame that draws chunks of t again without one.
+func Inked(t *box.Tree) { inked(t) }
