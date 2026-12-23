@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // AnimationEventKind is what an AnimationEvent reports, as the DOM's
@@ -48,7 +49,7 @@ type nodeAnims struct {
 type animation struct {
 	computed.Animation
 	elapsed float32
-	frames  *Keyframes
+	frames  *rules.Keyframes
 	tracks  []track
 	// phase and iteration are where the last update found it, for its
 	// events: none before the first.
@@ -312,14 +313,14 @@ func (t *Transitions) cancel(n *dom.Node, list []*animation) {
 
 // keyframes is the @keyframes rule the name runs: the last of the
 // sheets' whose @media rules hold.
-func (t *Transitions) keyframes(name string) *Keyframes {
+func (t *Transitions) keyframes(name string) *rules.Keyframes {
 	if t.frames == nil {
-		t.frames = map[string]*Keyframes{}
+		t.frames = map[string]*rules.Keyframes{}
 		for _, s := range t.given {
 			for i := range s.Keyframes {
 				k := &s.Keyframes[i]
 				if !slices.ContainsFunc(k.media, func(m int) bool { return !matches(s.media[m], t.media) }) {
-					t.frames[k.Name] = k
+					t.frames[k.Name()] = &k.Keyframes
 				}
 			}
 		}
@@ -333,12 +334,12 @@ func (t *Transitions) keyframes(name string) *Keyframes {
 // take n's own value.
 func (t *Transitions) resolve(n *dom.Node, an *animation) {
 	base := t.probe(n, nil)
-	frames := slices.Clone(an.frames.Frames)
-	slices.SortStableFunc(frames, func(a, b Keyframe) int {
+	frames := slices.Clone(an.frames.Frames())
+	slices.SortStableFunc(frames, func(a, b rules.Keyframe) int {
 		switch {
-		case a.At < b.At:
+		case a.At() < b.At():
 			return -1
-		case a.At > b.At:
+		case a.At() > b.At():
 			return 1
 		}
 		return 0
@@ -348,7 +349,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 	for _, f := range frames {
 		var decls []Declaration
 		fe, op := defaultEasing, end(an.Composite)
-		for _, d := range f.Decls {
+		for _, d := range f.Declarations() {
 			switch d.Name() {
 			case propAnimationTiming:
 				fe = easing(join(sourceOf(&d).value))
@@ -365,7 +366,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		for _, d := range decls {
 			for _, name := range longhandsOf(d.Name()) {
 				name = flowOf(s).place(name, &d)
-				an.add(name, key{at: f.At, easing: fe, s: s, op: op})
+				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
 			}
 		}
 	}
