@@ -107,31 +107,6 @@ func superellipseExponent(c Component) error {
 	return errors.New("expected a number, infinity or -infinity")
 }
 
-// cornerShapeOf is the exponent of a corner's shape.
-func cornerShapeOf(x *ctx, v []Component) float32 {
-	c := v[0]
-	if c.Kind == Ident {
-		return cornerShapeKeywords[strings.ToLower(c.Text)]
-	}
-	arg := items(c.Args)[0]
-	switch {
-	case isWord(arg, kwInfinity):
-		return float32(math.Inf(1))
-	case isWord(arg, "-"+kwInfinity):
-		return float32(math.Inf(-1))
-	}
-	return x.num(arg)
-}
-
-// cornerShapeProps are the four corners' longhands.
-func cornerShapeProps() map[string]prop {
-	m := make(map[string]prop, len(cornerShapeLonghands))
-	for name, get := range cornerShapeLonghands {
-		m[name] = field(get, cornerShapeOf, cornerShapes)
-	}
-	return m
-}
-
 // cornerShapes interpolates two corners' shapes by their half corners.
 //
 //nolint:gochecknoglobals // an interpolation, fixed

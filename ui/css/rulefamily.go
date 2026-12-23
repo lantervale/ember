@@ -79,14 +79,17 @@ func resolveRuleList[S any, T comparable](
 ) computed.RuleList[T] {
 	var l computed.RuleList[T]
 	for _, entry := range s.entries {
+		if !entry.repeat {
+			l = appendRule(l, each(x, entry.values[0]))
+
+			continue
+		}
 		values := make([]T, 0, len(entry.values))
 		for _, v := range entry.values {
 			values = append(values, each(x, v))
 		}
 
 		switch {
-		case !entry.repeat:
-			l = appendRule(l, values[0])
 		case entry.auto:
 			l.Auto = values
 		default:
@@ -128,14 +131,14 @@ func (x *ctx) resolveRuleInset(s specifiedRuleInset) computed.RuleInset {
 }
 
 // ruleWidthList is a gap rule's width longhand: its first value described as
-// a border width, the whole list read value by value.
+// a width (readWidth), the whole list read value by value.
 func ruleWidthList(
 	first func(*computed.Computed) *float32,
 	list func(*computed.Computed) *computed.RuleList[float32],
 ) prop {
-	head := firstRule(onElement(first, one(readBorderWidth), (*ctx).resolveBorderWidth, widths))
+	head := firstRule(onElement(first, one(readWidth), (*ctx).resolveWidth, widths))
 
-	return movingRuleList(head, list, first, readBorderWidth, (*ctx).resolveBorderWidth, widths)
+	return movingRuleList(head, list, first, readWidth, (*ctx).resolveWidth, widths)
 }
 
 // ruleColourList is a gap rule's colour longhand: its first value described
