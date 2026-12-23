@@ -245,7 +245,7 @@ func TestChromeDrawsTheLegacyGradientsAsTheirPlainOnes(t *testing.T) {
 		if len(warns) > 0 || len(s.Rules) != 1 {
 			t.Fatalf("%s: %v", l, warns)
 		}
-		written := css.DeclarationText(&s.Rules[0].Decls[0])
+		written := css.DeclarationText(&s.Rules[0].Declarations()[0])
 		plain := strings.TrimPrefix(written, "background-image: ")
 		fmt.Fprintf(&page, `<div style="background-image: %s"></div><div style="background-image: %s"></div>`, l, plain)
 	}

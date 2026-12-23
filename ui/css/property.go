@@ -451,7 +451,7 @@ func (x *ctx) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bool
 		if err != nil {
 			return "", false
 		}
-		return col.String(), true
+		return rgbText(col), true
 	case synResolution:
 		return x.resolution(c)
 	case synTransformFunction:
@@ -728,7 +728,7 @@ func (r *registration) current(v string, s *computed.Computed) string {
 		return v
 	}
 	rgb := s.Color.SRGB()
-	return Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)}.String()
+	return rgbText(Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)})
 }
 
 // moves reports whether r interpolates between a and b, two of its
@@ -787,7 +787,7 @@ func lerpTyped(a, b typedValue, t float64) (string, bool) {
 		if alpha > 0 {
 			c.R, c.G, c.B = clamp01(f(pa[0], pb[0])/alpha), clamp01(f(pa[1], pb[1])/alpha), clamp01(f(pa[2], pb[2])/alpha)
 		}
-		return c.String(), true
+		return rgbText(c), true
 	case synTransformFunction:
 		if !strings.EqualFold(a.fn, b.fn) || len(a.args) != len(b.args) {
 			return "", false

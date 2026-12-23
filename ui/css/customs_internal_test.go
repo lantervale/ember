@@ -11,8 +11,8 @@ import (
 func customDecl(t *testing.T, s *Sheet, name string) *Declaration {
 	t.Helper()
 	for i := range s.Rules {
-		for j := range s.Rules[i].Decls {
-			if d := &s.Rules[i].Decls[j]; d.Name() == name {
+		for j := range s.Rules[i].Declarations() {
+			if d := &s.Rules[i].Declarations()[j]; d.Name() == name {
 				return d
 			}
 		}
