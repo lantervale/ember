@@ -38,6 +38,10 @@ func valueDeclared(specified any) string {
 		return weightDeclared(value)
 	case Dim:
 		return numberDeclared(value)
+	case computed.TextTransform:
+		return textTransformDeclared(value)
+	case computed.ColorScheme:
+		return colorSchemeDeclared(value)
 	case computedDisplay:
 		return displayDeclared(value)
 	case computed.Align:
@@ -482,4 +486,44 @@ func displayDeclared(d computedDisplay) string {
 	}
 
 	return ""
+}
+
+func textTransformDeclared(t computed.TextTransform) string {
+	var words []string
+	if t.Case != computed.NoTransform {
+		words = append(words, keywordWriter(textCases)(t.Case))
+	}
+	if t.FullWidth {
+		words = append(words, kwFullWidth)
+	}
+	if t.FullSizeKana {
+		words = append(words, kwFullSizeKana)
+	}
+
+	switch {
+	case t.Case == computed.MathAuto:
+		return kwMathAuto
+	case len(words) == 0:
+		return kwNone
+	default:
+		return strings.Join(words, " ")
+	}
+}
+
+func colorSchemeDeclared(s computed.ColorScheme) string {
+	var words []string
+	if s&computed.SchemeOnly != 0 {
+		words = append(words, "only")
+	}
+	if s&computed.SchemeLight != 0 {
+		words = append(words, "light")
+	}
+	if s&computed.SchemeDark != 0 {
+		words = append(words, "dark")
+	}
+	if len(words) == 0 {
+		return kwNormal
+	}
+
+	return strings.Join(words, " ")
 }
