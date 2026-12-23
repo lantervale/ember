@@ -1,4 +1,3 @@
-//ember:token-free
 package css
 
 import (
