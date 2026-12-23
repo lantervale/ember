@@ -82,7 +82,7 @@ func filesOf() map[cut.Home]string {
 			textwrap token tracksmoving transformlist urlparam values variant vendors webkitmask
 			whitespacetrim zindexmoving
 			laterandom readdisplay readfilter readnames readscrollbar readshadow readsnap readtracks
-			readtransform readwhitespace`,
+			readtransform readwhitespace readimage`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader
@@ -92,7 +92,7 @@ func filesOf() map[cut.Home]string {
 			resolveelement resolvelength rotate3d runningtransitions scope scripted scrollbar sheetchange
 			stylecache transform3d transitionevents transitions unmatrix varscache
 			displayfamily flagged namesfamily resolvefilter resolveshadow resolvetracks resolvetransform
-			scrollbarfamily snapfamily stillkeyword whitespacefamily`,
+			scrollbarfamily snapfamily stillkeyword whitespacefamily imagefamily`,
 		typed:  `property sheet sheetof`,
 		medium: `sizes`,
 		markup: `default hints`,
