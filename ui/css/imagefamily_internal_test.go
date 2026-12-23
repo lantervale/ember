@@ -70,9 +70,11 @@ func imageLayers(t *testing.T, value string) [][]Component {
 	return splitOn(v, func(c Component) bool { return c.Kind == Comma })
 }
 
-// A background image read then resolved is the image the one-walk reader read
-// on the element in one walk: its address, its gradient, its fades, its
-// fallback and its text, on every kind of image.
+// A background image read then resolved is the image the one-walk reader
+// read on the element, of the value rewritten in the element's scheme as
+// applyAs rewrote a coloured longhand's: its address, its gradient, its
+// fades, its fallback and its text, on every kind of image, in both
+// schemes.
 func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 	t.Parallel()
 
@@ -82,7 +84,7 @@ func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 			x.c.Color = hex("#123456")
 			x.c.Dark = dark
 			for _, layer := range imageLayers(t, value) {
-				want := oneWalkImage(x, layer)
+				want := oneWalkImage(x, inScheme(layer, dark))
 				s, ok := readImage(layer)
 				require.True(t, ok, value)
 				got := x.resolveImage(s)
@@ -125,22 +127,32 @@ func TestWhatIsNoImageReadsAsNothing(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// A gap held until after the refactor (docs/05-ui/10-missing.md,
-// Backgrounds and borders): a gradient's light-dark() and system colours
-// take the light side in a dark scheme.
-func TestAGradientsColoursTakeTheLightSideInADarkSchemeWhichIsAGap(t *testing.T) {
+// An image whose scheme changes its colours is read twice, the dark
+// reading beside the light one, and the element takes its scheme's; one
+// the scheme changes nothing of is read once.
+func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 	t.Parallel()
 
-	x := &ctx{c: computed.Blank()}
-	x.c.Dark = true
 	s, ok := readImage(imageLayers(t, "linear-gradient(light-dark(red, blue), Canvas)")[0])
 	require.True(t, ok)
-	g := x.resolveImage(s).Gradient
+	require.NotNil(t, s.dark, "light-dark() and Canvas make another image in the dark scheme")
+	assert.NotEqual(t, s.gradient.stops[0].colour, s.dark.gradient.stops[0].colour, "two readings of the first stop")
+	assert.Nil(t, s.dark.dark, "read in two schemes, no further")
 
-	assert.Equal(t, hex("red"), g.Stops[0].Color, "the light side, in a dark scheme: a gap")
-	light, _ := systemColor(component(t, "color: Canvas"), false)
-	lightCanvas := linearOf(colour{Ch: [3]float64{light.R, light.G, light.B}, Alpha: light.A})
-	assert.Equal(t, lightCanvas, g.Stops[len(g.Stops)-1].Color, "the light scheme's Canvas, in a dark scheme: a gap")
+	plain, ok := readImage(imageLayers(t, "linear-gradient(red, blue)")[0])
+	require.True(t, ok)
+	assert.Nil(t, plain.dark, "the scheme changes nothing: read once")
+
+	for _, dark := range []bool{false, true} {
+		x := &ctx{c: computed.Blank()}
+		x.c.Dark = dark
+		g := x.resolveImage(s).Gradient
+		want := hex("red")
+		if dark {
+			want = hex("blue")
+		}
+		assert.Equal(t, want, g.Stops[0].Color, "dark=%v: the element's scheme", dark)
+	}
 }
 
 // oneWalkImage reads and works an image out in one walk on the element, as
