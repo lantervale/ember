@@ -46,16 +46,18 @@ var singleLonghands = map[string][]string{
 	"quotes":                 {"auto", "none", `"«" "»"`, `"a" "b" "c" "d"`},
 	"scroll-snap-align":      {"none", "start", "center end"},
 	"scroll-snap-type":       {"none", "x mandatory", "both proximity", "block"},
-	"scrollbar-color":        {"auto", "red blue", "currentcolor transparent"},
-	"scrollbar-gutter":       {"auto", "stable", "stable both-edges"},
-	"scrollbar-width":        {"auto", "thin", "none"},
-	"text-indent":            {"0", "2em", "10%", "1em hanging", "5px each-line hanging"},
-	"text-wrap-mode":         {"wrap", "nowrap"},
-	"transform-origin":       {"50% 50%", "left top", "10px 20px 5px", "center bottom"},
-	"vertical-align":         {"baseline", "sub", "super", "middle", "2px", "-10%"},
-	"visibility":             {"visible", "hidden", "collapse"},
-	"white-space-collapse":   {"collapse", "preserve", "break-spaces"},
-	"z-index":                {"auto", "0", "3", "-1", "calc(1 + 2)"},
+	"scrollbar-color": {
+		"auto", "red blue", "currentcolor transparent", "light-dark(red, blue) Canvas", "currentcolor light-dark(red, blue)",
+	},
+	"scrollbar-gutter":     {"auto", "stable", "stable both-edges"},
+	"scrollbar-width":      {"auto", "thin", "none"},
+	"text-indent":          {"0", "2em", "10%", "1em hanging", "5px each-line hanging"},
+	"text-wrap-mode":       {"wrap", "nowrap"},
+	"transform-origin":     {"50% 50%", "left top", "10px 20px 5px", "center bottom"},
+	"vertical-align":       {"baseline", "sub", "super", "middle", "2px", "-10%"},
+	"visibility":           {"visible", "hidden", "collapse"},
+	"white-space-collapse": {"collapse", "preserve", "break-spaces"},
+	"z-index":              {"auto", "0", "3", "-1", "calc(1 + 2)"},
 }
 
 // Every single longhand read through variables settles late; a plain value
