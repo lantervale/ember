@@ -52,6 +52,10 @@ func valueDeclared(specified any) string {
 		return tracksDeclared(value)
 	case []specifiedShadow:
 		return shadowsDeclared(value)
+	case []specifiedLayerSize:
+		return layerSizesDeclared(value)
+	case []computed.BackgroundRepeat:
+		return tilingsDeclared(value)
 	case specifiedTabSize:
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
