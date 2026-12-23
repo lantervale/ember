@@ -93,11 +93,11 @@ func TestAMarkerTakesWordSpacing(t *testing.T) {
 }
 
 func TestControlsTakeThePagesWordSpacingAsItsLetterSpacing(t *testing.T) {
-	if !strings.Contains(Default, "word-spacing: inherit") {
+	if !strings.Contains(Default(), "word-spacing: inherit") {
 		t.Fatal("the agent's sheet leaves the controls' word-spacing out of what they inherit")
 	}
 	in := el(dom.Input, "in")
-	sheets := []*Sheet{sheet(t, Default), sheet(t, `body { word-spacing: 6px; }`)}
+	sheets := []*Sheet{sheet(t, Default()), sheet(t, `body { word-spacing: 6px; }`)}
 	Compute(page(in), sheets)
 	if got := styleOf(in).WordSpacing; got != (computed.Spacing{Px: 6}) {
 		t.Errorf("input: %+v", got)
