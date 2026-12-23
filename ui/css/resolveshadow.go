@@ -1,7 +1,6 @@
 package css
 
 import (
-	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
@@ -24,6 +23,7 @@ func (x *ctx) resolveShadows(list []specifiedShadow) []computed.Shadow {
 // resolveShadow is one shadow on the element: its lengths in the order
 // written, offsets then blur then spread, the missing ones 0.
 func (x *ctx) resolveShadow(s specifiedShadow) computed.Shadow {
+	colour := x.resolveColour(s.colour, x.c.Color)
 	var px [4]float32
 	for i, l := range s.lengths {
 		if i == len(px) {
@@ -37,15 +37,8 @@ func (x *ctx) resolveShadow(s specifiedShadow) computed.Shadow {
 		Y:            px[1],
 		Blur:         px[2],
 		Spread:       px[3],
-		Color:        x.resolveShadowColour(s.colour),
-		CurrentColor: s.colour.kind == colourCurrent,
+		Color:        colour.c,
+		CurrentColor: colour.current,
 		Inset:        s.inset,
 	}
-}
-
-// resolveShadowColour is a shadow's colour on the element, as a colour
-// longhand's is: currentcolor the element's colour, in a colour function
-// too, a system colour and light-dark() in the element's scheme.
-func (x *ctx) resolveShadowColour(s specifiedColour) color.Color {
-	return x.resolveColour(s, x.c.Color).c
 }

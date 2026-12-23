@@ -84,3 +84,26 @@ text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 
 	assert.Equal(t, read.TextShadows, placed.TextShadows)
 	assert.Equal(t, read.Shadows, placed.Shadows)
 }
+
+// A shadow whose colour is currentcolor inside light-dark() keeps the
+// mark, as a colour longhand does: the mark comes from the colour's
+// resolve, not from the shape of what was written.
+func TestAShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
+	t.Parallel()
+
+	for _, decls := range []string{
+		"text-shadow: 1px 1px light-dark(currentcolor, red)",
+		"box-shadow: 1px 1px currentcolor",
+	} {
+		c := computedOf(t, decls)
+		shadows := c.TextShadows
+		if len(shadows) == 0 {
+			shadows = c.Shadows
+		}
+		require.Len(t, shadows, 1, decls)
+		assert.True(t, shadows[0].CurrentColor, decls)
+	}
+	plain := computedOf(t, "box-shadow: 1px 1px light-dark(red, currentcolor)")
+	require.Len(t, plain.Shadows, 1)
+	assert.False(t, plain.Shadows[0].CurrentColor, "the light side is red")
+}
