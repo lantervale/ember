@@ -19,9 +19,9 @@ const (
 
 //nolint:gochecknoglobals // the words of a line width
 var lineWidths = map[string]lineWidth{
-	"thin":   lineWidthThin,
+	kwThin:   lineWidthThin,
 	kwMedium: lineWidthMedium,
-	"thick":  lineWidthThick,
+	kwThick:  lineWidthThick,
 }
 
 // specifiedBorderWidth is a border-*-width as declared: thin, medium or thick
