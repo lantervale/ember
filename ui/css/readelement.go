@@ -91,13 +91,6 @@ func readTabSize(c Component) (specifiedTabSize, bool) {
 	return specifiedTabSize{length: length}, ok
 }
 
-// specifiedPosition is a position as declared: its two offsets, each from
-// the left or the right, the top or the bottom.
-type specifiedPosition struct {
-	x, y       specifiedLength
-	right, bot bool
-}
-
 // readPosition reads one to four values of a position.
 func readPosition(v []Component) (specifiedPosition, bool) {
 	p, err := parsePosition(v)
@@ -107,7 +100,7 @@ func readPosition(v []Component) (specifiedPosition, bool) {
 	x, okX := readLength(p.x)
 	y, okY := readLength(p.y)
 
-	return specifiedPosition{x: x, y: y, right: p.right, bot: p.bot}, okX && okY
+	return specifiedPosition{X: x, Y: y, Right: p.right, Bottom: p.bot}, okX && okY
 }
 
 // specifiedTolerance is fit-tolerance as declared: normal, infinite, or a

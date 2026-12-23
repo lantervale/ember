@@ -2,24 +2,13 @@ package css
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/style"
 )
-
-// The kinds of a specifiedColour.
-const (
-	colourPlain   = values.PlainColour
-	colourWritten = values.WrittenColour
-	colourCurrent = values.CurrentColour
-	colourAuto    = values.AutoColour
-)
-
-// specifiedColour is a colour longhand's specified value: a colour read
-// with nothing of the element, as it is when it needs nothing of the
-// element, else as the tree that waits for it, currentcolor, or auto.
-type specifiedColour = values.ColourValue
 
 // computedColour is a colour longhand's computed value: the colour, and
 // whether it is currentcolor or auto, which the computed style keeps
@@ -77,6 +66,42 @@ func (d describedColour) prop() prop {
 	}
 }
 
+// lateProp is prop for a colour longhand whose value read through
+// variables the element settles as a late value (late.go), as
+// described.lateProp is: the colour read then resolves light-dark() and
+// the system colours in the element's scheme itself, so a late value
+// settles as a value read at parse does.
+func (d describedColour) lateProp() prop {
+	p := d.prop()
+	p.late = func(name string, v []Component) any {
+		return lateOf(name, v, d.read)
+	}
+	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
+		ours, isOurs := late.(*style.Late[specifiedColour])
+		if !isOurs {
+			panic(fmt.Sprintf("css: a %T settled on a colour longhand", late))
+		}
+		settled, ok := ours.For(x)
+		switch {
+		case !ok:
+			return nil, rules.NoKeyword, false
+		case settled.Keyword != rules.NoKeyword:
+			return nil, settled.Keyword, true
+		default:
+			return settled.Specified, rules.NoKeyword, true
+		}
+	}
+
+	return p
+}
+
+// legacyColourSyntax reports c, a colour function, written in a legacy
+// syntax, rgb(), hsl() or hwb() with every channel and no origin, which
+// computes in hexadecimal, as contrast-color() does.
+func legacyColourSyntax(c Component) bool {
+	return legacyColorFunction(strings.ToLower(c.Text)) && !hasWord(c.Args, kwNone, "from")
+}
+
 // readColourValue reads a colour longhand's value: currentcolor, auto
 // where the longhand takes it, or a colour, read with nothing of the
 // element; a colour written plain, a name or a hex, takes no tree. A
@@ -86,26 +111,27 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 	return func(c Component) (specifiedColour, bool) {
 		switch {
 		case isWord(c, kwCurrentColor):
-			return values.CurrentColourValue(), true
+			return specifiedColour{Kind: colourCurrent}, true
 		case auto && isWord(c, "auto"):
-			return values.AutoColourValue(), true
+			return specifiedColour{Kind: colourAuto}, true
 		case c.Kind != Function && !isSystemColor(c):
 			plain, err := plainColourOf(c)
 			if err != nil {
 				return specifiedColour{}, false
 			}
-			return values.PlainOf(plain), true
+			return specifiedColour{Kind: colourPlain, Plain: plain}, true
 		}
 
 		x, err := readColour(c, false)
 		if err != nil {
 			return specifiedColour{}, false
 		}
+		modern := c.Kind == Function && !legacyColourSyntax(c) && !strings.EqualFold(c.Text, fnContrastColor)
 		if p, fixed := x.(plainExpr); fixed {
-			return values.PlainOf(p.C), true
+			return specifiedColour{Kind: colourPlain, Plain: p.C, Modern: modern}, true
 		}
 
-		return values.WrittenAs(x), true
+		return specifiedColour{Kind: colourWritten, Expr: x, Modern: modern}, true
 	}
 }
 
@@ -121,25 +147,25 @@ func isSystemColor(c Component) bool {
 // in a colour function too, a colour that waits for the element is
 // worked out in its used scheme and its units.
 func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
-	switch s.Kind() {
+	switch s.Kind {
 	case colourPlain:
-		return computedColour{c: linearOf(s.Plain())}
+		return computedColour{c: linearOf(s.Plain)}
 	case colourCurrent:
 		return computedColour{c: cur, current: true}
 	case colourAuto:
 		return computedColour{auto: true}
 	case colourWritten:
 	}
-	if s.Expr() == nil {
+	if s.Expr == nil {
 		return computedColour{}
 	}
-	if _, isCurrent := sideOfScheme(s.Expr(), x.c.Dark).(currentExpr); isCurrent {
+	if _, isCurrent := sideOfScheme(s.Expr, x.c.Dark).(currentExpr); isCurrent {
 		return computedColour{c: cur, current: true}
 	}
 
 	env := colourEnv{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
-	return computedColour{c: linearOf(s.Expr().Eval(env))}
+	return computedColour{c: linearOf(s.Expr.Eval(env))}
 }
 
 // sideOfScheme is the expression e stands for in a scheme: the side of

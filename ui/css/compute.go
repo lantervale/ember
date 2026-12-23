@@ -1616,9 +1616,9 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	specified, keyword, ok := x.settled(p, d, late)
 	switch {
 	case !ok:
-		x.applyAs(l, kwUnset, nil)
+		x.applyValue(l, kwUnset, nil)
 	case keyword != rules.NoKeyword:
-		x.applyAs(l, keyword.String(), nil)
+		x.applyValue(l, keyword.String(), nil)
 	default:
 		p.place(x, specified)
 	}
@@ -2227,14 +2227,16 @@ func gapField(get func(*computed.Computed) *computed.Length) prop {
 	return writtenBy(lengthField(get, sizeLength), gapDeclared)
 }
 
+// colorField is a colour longhand of the table, settled late on the element
+// where its value is read through variables (late.go), as width is.
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
-	return describedColor(get, how).prop()
+	return describedColor(get, how).lateProp()
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
 func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
-	return describedCurrentColor(f, get).prop()
+	return describedCurrentColor(f, get).lateProp()
 }
 
 // currentColorMoving is how a colour that may be currentColor, marked by
@@ -2792,7 +2794,7 @@ var props = func() map[string]prop {
 				one(readLength), (*ctx).resolveSpacing, textSpacings),
 			spacingDeclared,
 		),
-		"color": describedTextColor().prop(),
+		"color": describedTextColor().lateProp(),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
@@ -3258,7 +3260,7 @@ func scrollbarColor() prop {
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
 func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
-	return describedAutoColor(f, get).prop()
+	return describedAutoColor(f, get).lateProp()
 }
 
 // autoColorMoving is how a colour that may be auto or currentColor, marked
@@ -3381,7 +3383,7 @@ func (x *ctx) position(v []Component) computed.BackgroundPosition {
 
 func imageSource(x *ctx, v []Component) string {
 	if x != nil && isCrossFade(v[0]) {
-		return FadeSource(x.fades(v[0]))
+		return FadeSource(x.resolveFades(readFades(v[0])))
 	}
 	if x != nil && isImageFunction(v[0]) {
 		return x.imageFunctionSource(v[0])

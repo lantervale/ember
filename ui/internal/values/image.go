@@ -1,0 +1,106 @@
+package values
+
+import "github.com/lantervale/ember/ui/internal/computed"
+
+// ImageKind is which kind of image an Image is.
+type ImageKind uint8
+
+const (
+	ImageNone ImageKind = iota
+	// ImageAddress is a url(), by its address as written.
+	ImageAddress
+	ImageGradient
+	// ImageFade is a cross-fade().
+	ImageFade
+	// ImageFunction is image().
+	ImageFunction
+	// ImageColour is a colour where an image goes: a picture of a
+	// cross-fade().
+	ImageColour
+)
+
+// Image is an image read with nothing of the element: none, a url() by
+// its address as written, a gradient, a cross-fade(), an image(), or, as a
+// picture of a cross-fade(), a colour. The zero value is none. It is the
+// type at the seam between the language and a picture given from Go, as
+// ColourValue is for a colour.
+type Image struct {
+	Kind     ImageKind
+	Address  string
+	Gradient *Gradient
+	Fades    []Fade
+	Function *ImageFn
+	Colour   ColourValue
+	// Dark is the image read in the dark scheme, where light-dark() or a
+	// system colour makes it another; nil where the scheme changes nothing.
+	Dark *Image
+}
+
+// Gradient is a gradient read with nothing of the element: its kind, its
+// first part, its colour interpolation method and its stops.
+type Gradient struct {
+	Kind computed.GradientKind
+	// Sizes are a radial gradient's explicit size, one length for a
+	// circle or two for an ellipse, kept for the text; drawn as the
+	// farthest corner.
+	Sizes []Size
+	// Angle is a linear gradient's angle or a conic one's from angle, set
+	// when one is written; a number written there is 0.
+	Angle  *Dim
+	Angled bool
+	// Toward is a linear gradient's "to" side or corner when one is
+	// written: the corner, or the side's angle.
+	Toward    bool
+	Corner    [2]int8
+	SideAngle float32
+	// Circle and Size are a radial gradient's shape and extent.
+	Circle bool
+	Size   computed.RadialSize
+	// At is a conic or radial gradient's centre, nil for the middle.
+	At     *Position
+	Method *Interpolation
+	Legacy bool
+	Stops  []Stop
+}
+
+// Stop is a colour stop: its colour and, when placed, where it stands, a
+// conic gradient's as the angle or percentage of a turn written; or a
+// transition hint, a position alone between two stops, which the text
+// keeps and the drawing leaves out.
+type Stop struct {
+	Colour ColourValue
+	At     Size
+	Turn   *Dim
+	Placed bool
+	Hint   bool
+}
+
+// Fade is one picture of a cross-fade(): the picture and its share of the
+// whole, when one is written.
+type Fade struct {
+	Picture Image
+	Share   *Dim
+}
+
+// ImageFn is image() read: its direction tag, its picture's address
+// as written and its colour, each where it is.
+type ImageFn struct {
+	Tag     string
+	Address string
+	Colour  ColourValue
+	HasSrc  bool
+	HasFill bool
+}
+
+// Interpolation is a gradient's colour interpolation method: its space,
+// and for a polar one its hue method, "" when shorter.
+type Interpolation struct {
+	Space, Hue string
+}
+
+// Position is a position as declared: its two offsets, each from the left
+// or the right, the top or the bottom.
+type Position struct {
+	X, Y          Size
+	Right, Bottom bool
+}

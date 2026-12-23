@@ -24,7 +24,7 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.True(t, list[2].given)
 	assert.False(t, list[3].given, "brightness() with nothing written")
 	assert.Equal(t, computed.DropShadow, list[4].kind)
-	assert.Equal(t, colourPlain, list[4].shadow.colour.Kind())
+	assert.Equal(t, colourPlain, list[4].shadow.colour.Kind)
 	assert.Equal(t, computed.FilterURL, list[5].kind)
 	assert.Equal(t, "soft", list[5].ref)
 

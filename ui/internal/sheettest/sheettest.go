@@ -20,9 +20,7 @@ import (
 // text takes them out.
 //
 //nolint:gochecknoglobals // a constant list
-var unwritten = []string{
-	"background-image",
-}
+var unwritten = []string{}
 
 // WritesItsValues writes each value sheet reads at parse from that value alone,
 // as a rule written in Go has it, and holds the text to say the same value. It

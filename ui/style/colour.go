@@ -18,7 +18,7 @@ type AnyColor = values.ColourValue
 var (
 	// CurrentColor is the colour of the element's text; for Color itself, its
 	// parent's.
-	CurrentColor = values.CurrentColourValue()
+	CurrentColor = AnyColor{Kind: values.ColourCurrent}
 	// Transparent lets what is behind show through.
 	Transparent = AnyColor{}
 )
@@ -59,10 +59,13 @@ func Hex(text string) AnyColor {
 }
 
 func inSRGB(c SRGB) AnyColor {
-	return values.PlainOf(values.Colour{
-		Ch:    [3]float64{c.R, c.G, c.B},
-		Alpha: c.A,
-	})
+	return AnyColor{
+		Kind: values.ColourPlain,
+		Plain: values.Colour{
+			Ch:    [3]float64{c.R, c.G, c.B},
+			Alpha: c.A,
+		},
+	}
 }
 
 // ColorValue is what a property that takes a colour is given: the colour, a keyword

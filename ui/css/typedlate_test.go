@@ -1,0 +1,50 @@
+package css_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
+
+// settledTo is a value settled to value on every element.
+func settledTo[Specified any](value Specified) *style.Late[Specified] {
+	return &style.Late[Specified]{
+		For: func(style.Element) (style.Value[Specified], bool) {
+			return style.Value[Specified]{Specified: value}, true
+		},
+	}
+}
+
+func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
+	t.Parallel()
+	red := style.RGB(255, 0, 0)
+	wide := style.Px(6)
+	item := selector.Class("item")
+
+	for name, c := range map[string]struct {
+		late, plain style.Setting
+	}{
+		"color":            {style.Color(settledTo(red)), style.Color(red)},
+		"background-color": {style.BackgroundColor(settledTo(red)), style.BackgroundColor(red)},
+		"padding":          {style.Padding(settledTo(wide)), style.Padding(wide)},
+		"margin":           {style.Margin(settledTo(wide)), style.Margin(wide)},
+		"gap":              {style.Gap(settledTo(wide)), style.Gap(wide)},
+		"border-radius":    {style.BorderRadius(settledTo(wide)), style.BorderRadius(wide)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			late, warns := css.SheetOf("late", style.Rule(item, c.late))
+			require.Empty(t, warns)
+			plain, warns := css.SheetOf("plain", style.Rule(item, c.plain))
+			require.Empty(t, warns)
+
+			assert.Equal(t, boxUnder(t, plain), boxUnder(t, late))
+			assert.NotEqual(t, boxUnder(t), boxUnder(t, late))
+		})
+	}
+}

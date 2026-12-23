@@ -118,7 +118,7 @@ func describedTextFill() describedFlagged[specifiedColour, computedFill] {
 	return describedFlagged[specifiedColour, computedFill]{
 		read: one(readColourValue(false)),
 		resolve: func(x *ctx, s specifiedColour) computedFill {
-			if s.Kind() == colourCurrent {
+			if s.Kind == colourCurrent {
 				return computedFill{}
 			}
 

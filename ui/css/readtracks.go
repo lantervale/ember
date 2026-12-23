@@ -165,15 +165,30 @@ func lineNames(c Component) []string {
 // specifiedImageWidth is one side of a border or mask image's width as
 // declared: auto, a number of times the slice, a percentage, or a length.
 type specifiedImageWidth struct {
-	auto   bool
-	times  bool
-	pct    bool
-	value  float32
+	auto  bool
+	times bool
+	pct   bool
+	value float32
+	// math is a number of border widths worked out on the element, a
+	// calc() or a random() of numbers; nil where value holds the number.
+	math   *Dim
 	length specifiedLength
 }
 
+// numberMaths reports a math function of numbers alone, calc(2) or
+// random(1, 3): a number of border widths, as a bare number is.
+func numberMaths(c Component) bool {
+	if c.Kind != Function {
+		return false
+	}
+	d, err := parseDim(c)
+
+	return err == nil && d.Type() == typeNumber
+}
+
 // readImageWidths reads one to four image widths into the four sides, as
-// the margins' shorthand assigns them.
+// the margins' shorthand assigns them; a math function of numbers is a
+// number of border widths, as a bare number is.
 func readImageWidths(v []Component) ([4]specifiedImageWidth, bool) {
 	if len(v) == 0 || len(v) > 4 {
 		return [4]specifiedImageWidth{}, false
@@ -188,6 +203,9 @@ func readImageWidths(v []Component) ([4]specifiedImageWidth, bool) {
 			w = append(w, specifiedImageWidth{times: true, value: float32(c.Num)})
 		case c.Kind == Percentage:
 			w = append(w, specifiedImageWidth{pct: true, value: float32(c.Num)})
+		case numberMaths(c):
+			d, _ := parseDim(c)
+			w = append(w, specifiedImageWidth{times: true, math: &d})
 		default:
 			l, _ := readLength(c)
 			w = append(w, specifiedImageWidth{length: l})
