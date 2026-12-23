@@ -3248,8 +3248,8 @@ var props = func() map[string]prop {
 		propOpacity: field(func(c *computed.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
 			return float32(clamp01(float64(x.num(v[0]))))
 		}, numbers(0, 1)).painted(),
-		"transform": field(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
-			(*ctx).transform, transforms).painted(),
+		"transform": onElement(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
+			readTransforms, (*ctx).resolveTransforms, transforms).painted(),
 		"filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.Filters },
 			readFilters, (*ctx).resolveFilters, filters).painted(),
 		"backdrop-filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.BackdropFilters },
@@ -3269,12 +3269,12 @@ var props = func() map[string]prop {
 			return &c.PerspectiveOrigin
 		},
 			perspectiveOrigin, pairs(anyLength)),
-		"translate": field(func(c *computed.Computed) *computed.Translation { return &c.Translate },
-			(*ctx).translate, translations).painted(),
-		"rotate": field(func(c *computed.Computed) *computed.Rotation { return &c.Rotate },
-			(*ctx).rotate, rotations).painted(),
-		"scale": field(func(c *computed.Computed) *computed.Scaling { return &c.Scale },
-			(*ctx).scale, scalings).painted(),
+		"translate": onElement(func(c *computed.Computed) *computed.Translation { return &c.Translate },
+			readTranslation, (*ctx).resolveTranslation, translations).painted(),
+		"rotate": onElement(func(c *computed.Computed) *computed.Rotation { return &c.Rotate },
+			readRotation, (*ctx).resolveRotation, rotations).painted(),
+		"scale": onElement(func(c *computed.Computed) *computed.Scaling { return &c.Scale },
+			readScaling, (*ctx).resolveScaling, scalings).painted(),
 		"appearance": keyword(func(c *computed.Computed) *computed.Appearance { return &c.Appearance }, appearances),
 		"resize": keyword(func(c *computed.Computed) *computed.Resize { return &c.Resize },
 			map[string]computed.Resize{"none": computed.ResizeNone, "both": computed.ResizeBoth,
@@ -4001,116 +4001,6 @@ var filterKinds = map[string]computed.FilterKind{
 	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter,
 	"saturate": computed.Saturate,
 	"sepia":    computed.Sepia, "drop-shadow": computed.DropShadow,
-}
-
-func (x *ctx) transform(v []Component) []computed.TransformOp {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	var out []computed.TransformOp
-	for _, c := range v {
-		args := items(c.Args)
-		var a []Component
-		for _, arg := range args {
-			if arg.Kind != Comma {
-				a = append(a, arg)
-			}
-		}
-		out = append(out, x.transformOp(strings.ToLower(c.Text), a))
-	}
-	return out
-}
-
-// transformOp is the transform function name with its arguments a.
-func (x *ctx) transformOp(name string, a []Component) computed.TransformOp {
-	rad := func(i int) float32 { return float32(x.angle(a[i]) * math.Pi / 180) }
-	var op computed.TransformOp
-	switch name {
-	case fnTranslate, fnTranslateX, fnTranslateY:
-		op.Kind = computed.Translate
-		op.X, op.Y = computed.Px(0), computed.Px(0)
-		if name == fnTranslateY {
-			op.Y = x.length(a[0])
-		} else {
-			op.X = x.length(a[0])
-			if len(a) > 1 {
-				op.Y = x.length(a[1])
-			}
-		}
-	case fnScale, fnScaleX, fnScaleY:
-		op.Kind = computed.ScaleOp
-		op.A[0], op.A[1] = 1, 1
-		switch name {
-		case fnScaleX:
-			op.A[0] = x.num(a[0])
-		case fnScaleY:
-			op.A[1] = x.num(a[0])
-		default:
-			op.A[0], op.A[1] = x.num(a[0]), x.num(a[0])
-			if len(a) > 1 {
-				op.A[1] = x.num(a[1])
-			}
-		}
-	case fnRotate:
-		op.Kind = computed.Rotate
-		op.A[0] = rad(0)
-	case fnSkew, fnSkewX, fnSkewY:
-		op.Kind = computed.Skew
-		switch name {
-		case fnSkewY:
-			op.A[1] = rad(0)
-		default:
-			op.A[0] = rad(0)
-			if len(a) > 1 {
-				op.A[1] = rad(1)
-			}
-		}
-	case fnMatrix:
-		op.Kind = computed.Matrix
-		for i := range 6 {
-			op.A[i] = float32(a[i].Num)
-		}
-	default:
-		return x.transformOp3D(name, a)
-	}
-	return op
-}
-
-func (x *ctx) translate(v []Component) computed.Translation {
-	if isWord(v[0], kwNone) {
-		return computed.Translation{}
-	}
-	t := computed.Translation{X: x.length(v[0]), Y: computed.Px(0), Set: true}
-	if len(v) > 1 {
-		t.Y = x.length(v[1])
-	}
-	if len(v) > 2 {
-		t.Z = x.px(v[2])
-	}
-	return t
-}
-
-func (x *ctx) rotate(v []Component) computed.Rotation {
-	if isWord(v[0], kwNone) {
-		return computed.Rotation{}
-	}
-	deg, axis, _ := rotation(v)
-	return computed.Rotation{Deg: float32(x.angle(deg)), Axis: axis, Set: true}
-}
-
-func (x *ctx) scale(v []Component) computed.Scaling {
-	if isWord(v[0], kwNone) {
-		return computed.Scaling{}
-	}
-	s := computed.Scaling{X: x.num(v[0]), Z: 1, Set: true}
-	s.Y = s.X
-	if len(v) > 1 {
-		s.Y = x.num(v[1])
-	}
-	if len(v) > 2 {
-		s.Z = x.num(v[2])
-	}
-	return s
 }
 
 func (x *ctx) origin(v []Component) computed.Size[computed.Length] {

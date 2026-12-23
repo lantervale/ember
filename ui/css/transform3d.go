@@ -42,53 +42,6 @@ func transformArg(name string, i int) term {
 	}
 }
 
-// transformOp3D is the transform function name that moves the box out of
-// the page, with its arguments a.
-func (x *ctx) transformOp3D(name string, a []Component) computed.TransformOp {
-	op := computed.TransformOp{X: computed.Px(0), Y: computed.Px(0)}
-	switch name {
-	case fnTranslateZ:
-		op.Kind = computed.Translate
-		op.Depth = x.px(a[0])
-	case fnTranslate3D:
-		op.Kind = computed.Translate
-		op.X = x.length(a[0])
-		op.Y = x.length(a[1])
-		op.Depth = x.px(a[2])
-	case fnScaleZ:
-		op.Kind = computed.ScaleOp
-		op.A[0], op.A[1] = 1, 1
-		op.Depth = x.num(a[0]) - 1
-	case fnScale3D:
-		op.Kind = computed.ScaleOp
-		op.A[0], op.A[1] = x.num(a[0]), x.num(a[1])
-		op.Depth = x.num(a[2]) - 1
-	case fnRotateX, fnRotateY, fnRotateZ:
-		op.Kind = computed.Rotate
-		op.A[0] = x.radians(a[0])
-		op.Axis = namedAxes[name[len(name)-1:]]
-	case fnRotate3D:
-		op.Kind = computed.Rotate
-		op.Axis = [3]float32{x.num(a[0]), x.num(a[1]), x.num(a[2])}
-		op.A[0] = x.radians(a[3])
-	case fnPerspective:
-		op.Kind = computed.Perspective
-		if !isWord(a[0], kwNone) {
-			op.A[0] = x.px(a[0])
-		}
-	case fnMatrix3D:
-		op.Kind = computed.Matrix3D
-		for i := range op.M {
-			op.M[i] = float32(a[i].Num)
-		}
-	}
-	return op
-}
-
-func (x *ctx) radians(c Component) float32 {
-	return float32(x.angle(c) * math.Pi / 180)
-}
-
 // lerpTurn is t of the way between two rotate3d()s: their angle about a
 // shared axis, z for none, and the shortest way between two axes.
 func lerpTurn(a, b computed.TransformOp, t float32) computed.TransformOp {

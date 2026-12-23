@@ -21,7 +21,8 @@ func (x *ctx) resolveFilters(list []specifiedFilter) []computed.Filter {
 }
 
 // resolveFilter is one filter function on the element: its amount worked
-// out in its kind's shape, 1 when none is written, blur and hue-rotate 0.
+// out in its kind's shape, 1 when none is written, blur, hue-rotate and
+// url() 0.
 func (x *ctx) resolveFilter(s specifiedFilter) computed.Filter {
 	f := computed.Filter{Kind: s.kind, Amount: 1, Ref: s.ref}
 	switch s.kind {
@@ -48,6 +49,7 @@ func (x *ctx) resolveFilter(s specifiedFilter) computed.Filter {
 			f.Amount = x.resolveNumber(s.amount)
 		}
 	case computed.FilterURL:
+		f.Amount = 0
 	}
 
 	return f
