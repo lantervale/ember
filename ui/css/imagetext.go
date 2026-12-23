@@ -286,10 +286,6 @@ func functionColourText(e functionExpr, c colour) string {
 	return computedColourText(c)
 }
 
-// plainColourText is a colour that needs nothing of the element: a legacy
-// syntax in hexadecimal, unless a channel is missing; another space in its
-// own function.
-
 // imageColourText is a colour worked out: one written in a legacy syntax
 // in hexadecimal, unless a channel is missing; one written in a modern
 // form, or of another space, in its own function, a mix in hsl or hwb in

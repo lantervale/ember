@@ -66,8 +66,6 @@ func isPositionPart(c Component) bool {
 	return lengthPercent(c) == nil
 }
 
-// readPlaceAt reads a position of one, two or four values, from the box's
-// top-left, on x; with x nil it only checks it.
 func checkOffsetPlace(keywords ...string) check {
 	return func(v []Component) error {
 		if len(v) == 1 && isWord(v[0], keywords...) {

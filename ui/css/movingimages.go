@@ -14,9 +14,6 @@ var (
 	_ = writes(propMaskBorderSource, func(s *computed.Computed) string { return s.MaskBorder.Image.Text }, always)
 )
 
-// imageText is an image or a list of them as getComputedStyle writes
-// it: its colours computed in the element's scheme, currentColor its
-// colour, then its gradients written as computedImages does.
 // imagesText is background-image's or mask-image's layers as their
 // cascade wrote them: none with no layer, the initial value, and ""
 // where one has no text.
@@ -33,6 +30,3 @@ func imagesText(images []computed.Image) string {
 	}
 	return strings.Join(texts, ", ")
 }
-
-// fadeGradientText is a gradient of a cross-fade() as computed, which
-// names it in the cross-fade's own address.

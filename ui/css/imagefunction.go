@@ -119,8 +119,6 @@ func (x *ctx) imageFunctionSource(c Component) string {
 	return FadeSource([]computed.Fade{fade})
 }
 
-// canonicalImageFunction writes image() as getComputedStyle does: its
-// tag, its picture as url("…"), its colour as computed.
 // tagged is picture after the function's direction tag, where it has one.
 func (fn imageFunction) tagged(picture string) string {
 	if fn.tag == "" {

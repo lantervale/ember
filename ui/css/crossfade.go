@@ -84,17 +84,3 @@ func isShare(c Component) bool {
 	d, err := dimOf(c)
 	return err == nil && d.Type() == typePercent
 }
-
-// fades reads cross-fade()'s pictures: each a picture by its address, a
-// gradient or a colour, with its share of the whole, 0 to 1, held to the
-// whole where its percentage is over or under it.
-// shareOf is a cross-fade() picture's percentage c as a share of 1, a
-// math function of it resolved on the element.
-// fadeOf is the picture c of a cross-fade(): a gradient, a url() or a
-// colour.
-// canonicalCrossFade writes c, a cross-fade(), as getComputedStyle does:
-// each picture as computed, then its percentage where one is written,
-// held to 0-100.
-// computedPicture writes one picture of a cross-fade() as computed.
-// withCurrentColourWithin is c with current in place of currentcolor at
-// any depth of its arguments.

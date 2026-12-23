@@ -205,13 +205,6 @@ func withoutImpliedEllipse(v []Component) []Component {
 	return v
 }
 
-// computedImages is background-image or mask-image, its colours already
-// computed, as getComputedStyle writes it: each gradient's interpolation
-// method after its own words, its default left out, its lengths in
-// pixels and its position from the box's top-left.
-// computedWords are a gradient's words as computed: colours as they
-// compute, lengths in pixels, and a position after at from the box's
-// top-left.
 func holdsNone(args []Component) bool {
 	for _, a := range args {
 		if isWord(a, kwNone) {
