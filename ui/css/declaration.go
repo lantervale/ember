@@ -1,19 +1,20 @@
 package css
 
 import (
-	"net/url"
-	"path"
+	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
-// Declaration is one property and its value. Name is lowercase, except a
-// custom property's, which keeps its case. Value has no surrounding
-// whitespace and no !important.
-type Declaration struct {
-	Name      string
-	Value     []Component
-	Important bool
-	Pos       Pos
+// Declaration is one property and its value, as the engine applies it
+// (decision 0299). The value's tokens are the language's: sourceOf.
+type Declaration = rules.Declaration
+
+// source is what the language keeps of a declaration's value.
+type source struct {
+	// value has no surrounding whitespace and no !important.
+	value []Component
 	// longhands is a shorthand's expansion, and vals a longhand's value
 	// without whitespace, when it has no var().
 	longhands map[string][]Component
@@ -22,56 +23,146 @@ type Declaration struct {
 	// an element took it as it is written (customText).
 	text   string
 	texted bool
-	// specified is what a described longhand read of vals, once, at parse,
-	// behind an interface its entry turns back into its own type; read says
-	// it did. Each element then places it without reading again. A keyword
-	// of the cascade and a logical declaration are not read here.
-	specified any
-	read      bool
-	// base is where the sheet it came from is, for relative urls; nil
-	// for a style attribute's.
-	base *origin
-	// flow is set on a logical declaration, named as in horizontal
-	// left-to-right lines: an element of another writing-mode or of
-	// direction rtl gives its value to the physical longhand it stands for.
-	flow bool
-	// logical is the name a logical declaration was written with.
-	logical string
 }
 
-func (d Declaration) String() string {
-	name := d.Name
-	if d.logical != "" {
-		name = d.logical
+// unwritten is the source of a declaration the language did not write.
+var unwritten = &source{} //nolint:gochecknoglobals // never written to
+
+// sourceOf is what d keeps of its text.
+func sourceOf(d *Declaration) *source {
+	kept, ours := d.Source().(*source)
+	if !ours {
+		return unwritten
 	}
-	s := name + ": " + join(d.Value)
-	if d.Important {
-		s += " !important"
+
+	return kept
+}
+
+// declarationText is d as it was written, without its semicolon.
+func declarationText(d *Declaration) string {
+	text := d.WrittenName() + ": " + join(sourceOf(d).value)
+	if d.Important() {
+		text += " !important"
 	}
-	return s
+
+	return text
 }
 
-// origin is where a sheet is: its directory in its file system, or the
-// address it was fetched from (From).
-type origin struct {
-	dir  string
-	from *url.URL
+// keywordOf is the keyword of the cascade v is alone.
+func keywordOf(v []Component) rules.Keyword {
+	word, alone := soleWord(v)
+	if !alone || word.Kind != Ident {
+		return rules.NoKeyword
+	}
+
+	return rules.KeywordNamed(strings.ToLower(word.Text))
 }
 
-// resolve is the url src of a sheet at o as the Document's images are
-// named: as written when it has a scheme (ember:, data:, https:), from
-// the sheet's address when it has one, in its directory otherwise.
-func (o *origin) resolve(src string) string {
-	switch {
-	case src == "" || o == nil || strings.Contains(src, ":"):
-		return src
-	case o.from != nil:
-		if at, err := o.from.Parse(src); err == nil {
-			return at.String()
+// soleWord is the one component of v that is not whitespace, when there
+// is exactly one.
+func soleWord(v []Component) (Component, bool) {
+	var word Component
+	found := false
+	for _, c := range v {
+		if c.Kind == Whitespace {
+			continue
 		}
-		return src
-	case o.dir == "":
-		return src
+		if found {
+			return Component{}, false
+		}
+		word, found = c, true
 	}
-	return path.Join(o.dir, src)
+	return word, found
+}
+
+// namesInherit reports whether v names inherit, alone or beside a var() that
+// may leave it alone once substituted.
+func namesInherit(v []Component) bool {
+	return slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwInherit) })
+}
+
+// draft is a declaration while it is read: its name and its value change as
+// what a vendor wrote, and what a logical property stands for, are read.
+type draft struct {
+	name    string
+	logical string
+	flow    bool
+
+	value     []Component
+	important bool
+	pos       Pos
+}
+
+// withoutImportant is value without the !important it may end with, and whether
+// it did.
+func withoutImportant(value []Component) ([]Component, bool) {
+	last := len(value) - 1
+	if last < 1 || !isWord(value[last], "important") {
+		return value, false
+	}
+
+	bang := last - 1
+	for bang >= 0 && value[bang].Kind == Whitespace {
+		bang--
+	}
+	if bang < 0 || value[bang].Kind != Delim || value[bang].Text != "!" {
+		return value, false
+	}
+
+	return trim(value[:bang]), true
+}
+
+// standPhysically names a logical property by the physical one it is in
+// horizontal left-to-right lines, and keeps the name it was written with.
+func (d *draft) standPhysically() {
+	physical, isLogical := logical[d.name]
+	if isLogical {
+		d.logical, d.name = d.name, physical
+	}
+
+	d.flow = isLogical || flowShorthands[d.name]
+}
+
+// declaration is d as the cascade reads it, of a sheet at origin: a shorthand's
+// value by longhand, a described longhand's as read; late, one the element
+// settles, is kept as it was written.
+func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
+	parts := rules.Parts{
+		Name:       d.name,
+		Logical:    d.logical,
+		Flow:       d.flow,
+		Important:  d.important,
+		Pos:        d.pos,
+		Origin:     origin,
+		Keyword:    keywordOf(d.value),
+		MayInherit: namesInherit(d.value),
+	}
+
+	kept := &source{value: d.value}
+	_, shorthand := shorthands[d.name]
+	switch {
+	case late:
+	case shorthand:
+		kept.longhands, _ = expand(d.name, items(d.value))
+	default:
+		kept.vals = items(d.value)
+		parts.Specified, parts.Read = d.readOnce(kept.vals)
+	}
+	parts.Source = kept
+
+	return rules.NewDeclaration(parts)
+}
+
+// readOnce is what the described longhand d names reads of vals, when nothing
+// of the element can change the reading.
+func (d *draft) readOnce(vals []Component) (any, bool) {
+	entry, described := props[d.name]
+	if !described || entry.read == nil || d.flow {
+		return nil, false
+	}
+	if len(vals) == 0 || globalKeyword(vals) != "" {
+		return nil, false
+	}
+
+	return entry.read(vals)
 }

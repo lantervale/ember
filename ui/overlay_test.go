@@ -39,7 +39,7 @@ func TestOverlayParsesNoneOrAuto(t *testing.T) {
 		ds, _ := css.ParseInline(decl)
 		got := ""
 		if len(ds) == 1 {
-			got = ds[0].Specified()
+			got = css.SpecifiedOf(ds[0])
 		}
 		assert.Equal(t, want, got, decl)
 	}

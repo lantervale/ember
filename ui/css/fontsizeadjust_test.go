@@ -11,7 +11,7 @@ func TestASpecifiedFontSizeAdjustLeavesExHeightUnsaid(t *testing.T) {
 	} {
 		decls, _ := ParseInline("font-size-adjust: " + c.written)
 
-		got := decls[0].Specified()
+		got := SpecifiedOf(decls[0])
 
 		if got != c.want {
 			t.Errorf("%s: got %q, want %q", c.written, got, c.want)

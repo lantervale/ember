@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -130,13 +131,13 @@ func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
 		p.sheet.written.src = src
 	}
 	if name != "" {
-		p.origin = &origin{dir: path.Dir(name)}
+		p.origin = rules.InDirectory(path.Dir(name))
 	}
 	if p.from != "" {
 		if at, err := url.Parse(p.from); err == nil {
-			p.origin, p.sheet.from = &origin{from: at}, p.from
+			p.origin, p.sheet.from = rules.AtAddress(at), p.from
 		} else {
-			p.warnf(Pos{1, 1}, "the sheet's address %q is no address: %v", p.from, err)
+			p.warnf(Pos{Line: 1, Col: 1}, "the sheet's address %q is no address: %v", p.from, err)
 		}
 	}
 	p.sheet.origin = p.origin
@@ -171,7 +172,7 @@ type parser struct {
 	browser bool
 	from    string
 	sheet   *Sheet
-	origin  *origin
+	origin  *rules.Origin
 	// depth counts the @media, @supports and @layer blocks being read,
 	// and begun is whether a rule an @import must come before was read.
 	depth int
@@ -393,7 +394,7 @@ func (p *parser) nestedRules(in scope, lead *Rule) bool {
 			}
 			lead = nil
 		case len(decls) > 0:
-			r := Rule{Selectors: in.nest.sels, Decls: p.taken(in.nest.sels, decls), Pos: decls[0].Pos}
+			r := Rule{Selectors: in.nest.sels, Decls: p.taken(in.nest.sels, decls), Pos: decls[0].Pos()}
 			p.add(r, in)
 			if len(r.Decls) > 0 {
 				p.part(declsText(r.Decls))
@@ -489,8 +490,8 @@ func (p *parser) taken(sels []Selector, decls []Declaration) []Declaration {
 	}
 	kept := decls[:0]
 	for _, d := range decls {
-		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name) }) {
-			p.warnf(d.Pos, "::%s does not take %s", sels[0].PseudoElement(), d.Name)
+		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name()) }) {
+			p.warnf(d.Pos(), "::%s does not take %s", sels[0].PseudoElement(), d.Name())
 			continue
 		}
 		kept = append(kept, d)
@@ -719,10 +720,10 @@ func (p *parser) keyframe(sel, block []Component) []Keyframe {
 	var decls []Declaration
 	for _, d := range p.declarations(block) {
 		switch {
-		case d.Important:
-			p.warnf(d.Pos, "!important in a keyframe is ignored, as in Chrome: %s dropped", d.Name)
-		case !animates(d.Name):
-			p.warnf(d.Pos, "%s does not animate in a keyframe", d.Name)
+		case d.Important():
+			p.warnf(d.Pos(), "!important in a keyframe is ignored, as in Chrome: %s dropped", d.Name())
+		case !animates(d.Name()):
+			p.warnf(d.Pos(), "%s does not animate in a keyframe", d.Name())
 		default:
 			decls = append(decls, d)
 		}
@@ -1028,44 +1029,31 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnf(name.Pos, "expected ':' after %q", name.Text)
 		return Declaration{}, false
 	}
-	d := Declaration{Name: name.Text, Value: trim(rest[1:]), Pos: name.Pos, base: p.origin}
-	if n := len(d.Value); n >= 2 && d.Value[n-1].Kind == Ident && strings.EqualFold(d.Value[n-1].Text, "important") {
-		bang := n - 2
-		for bang >= 0 && d.Value[bang].Kind == Whitespace {
-			bang--
-		}
-		if bang >= 0 && d.Value[bang].Kind == Delim && d.Value[bang].Text == "!" {
-			d.Important = true
-			d.Value = trim(d.Value[:bang])
-		}
+	d := draft{pos: name.Pos}
+	d.value, d.important = withoutImportant(trim(rest[1:]))
+	d.name = name.Text
+	custom := strings.HasPrefix(d.name, "--")
+	if !custom {
+		d.name = strings.ToLower(d.name)
 	}
-	if !strings.HasPrefix(d.Name, "--") {
-		d.Name = strings.ToLower(d.Name)
-	}
-	if len(d.Value) == 0 && !strings.HasPrefix(d.Name, "--") {
-		p.warnf(name.Pos, "%s has no value", d.Name)
+	if len(d.value) == 0 && !custom {
+		p.warnf(name.Pos, "%s has no value", d.name)
 		return Declaration{}, false
 	}
-	custom := strings.HasPrefix(d.Name, "--")
-	written, foreign := d.Name, false
-	if !p.vendorProperty(&d, name.Pos) {
+	written, foreign := d.name, false
+	if !p.vendorProperty(&d) {
 		return Declaration{}, false
 	}
-	if as, ok := logical[d.Name]; ok {
-		d.logical = d.Name
-		d.Name, d.flow = as, true
-	} else if flowShorthands[d.Name] {
-		d.flow = true
-	}
-	if d.Name == "page-break-inside" {
+	d.standPhysically()
+	if d.name == "page-break-inside" {
 		// the old name, its auto and avoid break-inside's too
-		d.Name = propBreakInside
+		d.name = propBreakInside
 	}
 	if p.browser && !custom {
-		foreign = vendorValues(d.Value)
+		foreign = vendorValues(d.value)
 	}
-	if msg := checkProperty(d.Name); msg != "" {
-		if d.Name != written {
+	if msg := checkProperty(d.name); msg != "" {
+		if d.name != written {
 			msg = written + ": " + msg
 		}
 		p.warnf(name.Pos, "%s", msg)
@@ -1074,37 +1062,37 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 	if !custom && !p.keyRandoms(&d) {
 		return Declaration{}, false
 	}
-	if !custom && !hasVar(d.Value) {
-		if err := validate(d.Name, d.Value); err != nil {
+	late := custom || hasVar(d.value)
+	if !late {
+		if err := validate(d.name, d.value); err != nil {
 			if !foreign {
-				p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
+				p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
 			}
 			return Declaration{}, false
 		}
-		d.resolve()
 	}
-	return d, true
+	return d.declaration(p.origin, late), true
 }
 
 // keyRandoms checks the random()s of d, a declaration of a property,
 // and gives each the key Chrome writes for it, keyed to the property's
 // unprefixed name, logical or physical as written; false, with a
 // warning, where one is not a random() the property takes.
-func (p *parser) keyRandoms(d *Declaration) bool {
-	if !hasRandom(d.Value) || !onlyRandom(d.Value) {
+func (p *parser) keyRandoms(d *draft) bool {
+	if !hasRandom(d.value) || !onlyRandom(d.value) {
 		return true // one that substitutes is keyed then (substituteKeyed)
 	}
-	if err := checkRandoms(d.Value); err != nil {
-		p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
+	if err := checkRandoms(d.value); err != nil {
+		p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
 		return false
 	}
-	keyed := d.Name
+	keyed := d.name
 	if d.logical != "" {
 		keyed = d.logical
 	}
-	d.Value = keyRandoms(d.Value, keyed)
-	if !randomFits(d.Name, d.Value) {
-		p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
+	d.value = keyRandoms(d.value, keyed)
+	if !randomFits(d.name, d.value) {
+		p.warnf(d.value[0].Pos, "%s takes no random() of this type", d.name)
 		return false
 	}
 	return true
@@ -1113,56 +1101,31 @@ func (p *parser) keyRandoms(d *Declaration) bool {
 // vendorProperty reads d, a declaration of a vendor's property in a
 // browser's sheet, as the plain one the vendor reads it as, and reports
 // false when the vendor drops it.
-func (p *parser) vendorProperty(d *Declaration, at Pos) bool {
-	if as, ok := oldNames[d.Name]; ok && p.browser {
-		d.Name = as
+func (p *parser) vendorProperty(d *draft) bool {
+	if as, ok := oldNames[d.name]; ok && p.browser {
+		d.name = as
 		return true
 	}
-	v, plain := vendorOf(d.Name)
+	v, plain := vendorOf(d.name)
 	if v == nil || !p.browser {
 		return true
 	}
-	written := d.Name
+	written := d.name
 	as, other := v.property(plain)
 	if as == "" {
 		return other != dropped
 	}
-	d.Name = as
-	v.plainWords(plain, d.Value)
+	d.name = as
+	v.plainWords(plain, d.value)
 	if v != &webkit {
 		return true
 	}
 	var err error
-	if d.Value, err = webkitMask(plain, d.Value); err != nil {
-		p.warnf(at, "%s: %v", written, err)
+	if d.value, err = webkitMask(plain, d.value); err != nil {
+		p.warnf(d.pos, "%s: %v", written, err)
 		return false
 	}
 	return true
-}
-
-// resolve keeps a checked value as the cascade reads it: a shorthand's
-// by longhand, a described longhand's as read.
-func (d *Declaration) resolve() {
-	if _, ok := shorthands[d.Name]; ok {
-		d.longhands, _ = expand(d.Name, items(d.Value))
-		return
-	}
-	d.vals = items(d.Value)
-	d.readOnce()
-}
-
-// readOnce keeps what the described longhand d names reads of vals, when
-// nothing of the element can change the reading.
-func (d *Declaration) readOnce() {
-	entry, described := props[d.Name]
-	if !described || entry.read == nil || d.flow {
-		return
-	}
-	if len(d.vals) == 0 || globalKeyword(d.vals) != "" {
-		return
-	}
-
-	d.specified, d.read = entry.read(d.vals)
 }
 
 // pseudoCount counts the pseudo-element selectors in sels.

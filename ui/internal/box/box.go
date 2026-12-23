@@ -312,6 +312,10 @@ type Tree struct {
 	// until the Document settles them at its next frame (decision 0286).
 	ViewportScrolled, Shifted bool
 	Moved                     []*Box
+	// ScrollerMoved is set by Refresh when a scroller other than the
+	// viewport scrolled: its content moved inside its box, which no
+	// placement of the box draws.
+	ScrollerMoved bool
 	// Remembering are the element boxes of contain-intrinsic-size: auto
 	// on an axis, whose content boxes a rendering keeps as their last
 	// remembered sizes.
