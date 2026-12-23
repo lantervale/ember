@@ -1,6 +1,10 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/selectors"
+)
 
 // nesting is the style rule, or the @scope rule, that the rules being
 // read stand in.
@@ -101,7 +105,7 @@ func (n *nesting) inline(first bool) bool {
 		return false
 	}
 	s := n.sels[0]
-	if len(s.Compounds) != 1 || s.PseudoElement != "" || s.inactive || s.part != 0 {
+	if len(s.Compounds()) != 1 || s.PseudoElement() != "" || selectors.WhileInactive(s) || selectors.PartStates(s) != 0 {
 		return false
 	}
 	typed := len(n.written) > 0 && (n.written[0].Kind == Ident || n.written[0].Kind == Delim && n.written[0].Text == "*")

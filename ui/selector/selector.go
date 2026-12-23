@@ -1,0 +1,44 @@
+package selector
+
+import "github.com/lantervale/ember/ui/internal/selectors"
+
+// Selector names elements by what they are and where they stand. Any, Tag, Class
+// and ID begin one; its methods ask for more of the element (Class, ID, Attr,
+// Is, Where, Not, Has) or go on to another (Child, Descendant, Next, Later),
+// each returning a new selector:
+//
+//	selector.Tag("a").Class("external")
+//	selector.ID("menu").Child(selector.Class("item").Not(selector.Class("off")))
+type Selector = selectors.Selector
+
+// Compound is the part of a selector about one element, between two
+// combinators, as Selector.Compounds reads it back.
+type Compound = selectors.Compound
+
+// Specificity is a selector's weight: its ids, then its classes, then its types.
+type Specificity = selectors.Specificity
+
+// Combinator joins the parts of a selector: Selector.Has takes one, and
+// Selector.Combinators reads them back.
+type Combinator = selectors.Combinator
+
+const (
+	Descendant = selectors.Descendant
+	Child      = selectors.Child
+	// Next is the element right after another, and Later any after it under the
+	// same parent.
+	Next  = selectors.Next
+	Later = selectors.Later
+)
+
+// Any selects every element, * in CSS.
+func Any() Selector { return selectors.Any() }
+
+// Tag selects the elements of the name, whatever its case.
+func Tag(name string) Selector { return selectors.Tag(name) }
+
+// Class selects the elements with the class, .name in CSS.
+func Class(name string) Selector { return selectors.Class(name) }
+
+// ID selects the element with the id, #name in CSS.
+func ID(name string) Selector { return selectors.ID(name) }

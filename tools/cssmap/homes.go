@@ -78,7 +78,7 @@ func filesOf() map[cut.Home]string {
 			legacygradient maskborder math motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
-			radius random relativespecified ruleinsets rulelists scheme
+			radius random relativespecified ruleinsets rulelists scheme selector
 			shapefunc shapeoutside shapespecified shorthandtext
 			shorthandtext_grid sizetext snap spacingmoving specified_align
 			specified_anchor specified_fonts specified_gaprules
@@ -96,7 +96,7 @@ func filesOf() map[cut.Home]string {
 			transform3d transitionevents transitions unmatrix values
 			varscache`,
 		typed:     `property`,
-		selectors: `selector pseudo`,
+		selectors: `pseudo`,
 		medium:    `container media scrollstate sizes stylerange`,
 		fonts:     `fontface fontpalette`,
 		markup:    `counterstyle default hints`,

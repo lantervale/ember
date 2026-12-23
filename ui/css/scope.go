@@ -76,8 +76,8 @@ func (p *parser) scopeSelectors(c Component, n *nesting) ([]Selector, bool) {
 	sels, err := parseSelectors(list)
 	if err == nil {
 		for _, s := range sels {
-			if s.PseudoElement != "" {
-				err = selErr(c, "::%s in @scope", s.PseudoElement)
+			if s.PseudoElement() != "" {
+				err = selErr(c, "::%s in @scope", s.PseudoElement())
 			}
 		}
 	}

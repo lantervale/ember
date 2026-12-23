@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // keys are the ids, classes and tags of compounds: a key of an element
@@ -16,23 +17,23 @@ type keys struct {
 
 // add keys c by its first id, else its first class, else its tag, as the
 // sheets' buckets do, and reports whether c has one.
-func (k *keys) add(c Compound) bool {
+func (k *keys) add(c selectors.Compound) bool {
 	switch {
-	case len(c.IDs) > 0:
+	case len(c.IDs()) > 0:
 		if k.ids == nil {
 			k.ids = map[string]bool{}
 		}
-		k.ids[c.IDs[0]] = true
-	case len(c.Classes) > 0:
+		k.ids[c.IDs()[0]] = true
+	case len(c.Classes()) > 0:
 		if k.classes == nil {
 			k.classes = map[string]bool{}
 		}
-		k.classes[c.Classes[0]] = true
-	case c.Tag != dom.TextTag:
+		k.classes[c.Classes()[0]] = true
+	case selectors.TagOf(&c) != dom.TextTag:
 		if k.tags == nil {
 			k.tags = make(map[dom.Tag]bool)
 		}
-		k.tags[c.Tag] = true
+		k.tags[selectors.TagOf(&c)] = true
 	default:
 		return false
 	}
@@ -92,31 +93,31 @@ func reachOf(s *Sheet) reach {
 // class anywhere narrows more than a tag: .menu a keys .menu, not every
 // link.
 func (r *reach) keyed(sel Selector) bool {
-	if sel.PseudoElement == "slotted" || sel.PseudoElement == "part" ||
-		slices.ContainsFunc(sel.Compounds, func(c Compound) bool { return c.nesting }) {
+	if sel.PseudoElement() == "slotted" || sel.PseudoElement() == "part" ||
+		slices.ContainsFunc(sel.Compounds(), func(c selectors.Compound) bool { return selectors.Nests(&c) }) {
 		return false
 	}
-	last := len(sel.Compounds) - 1
-	named := func(c Compound) bool { return len(c.IDs) > 0 || len(c.Classes) > 0 }
+	last := len(sel.Compounds()) - 1
+	named := func(c selectors.Compound) bool { return len(c.IDs()) > 0 || len(c.Classes()) > 0 }
 	above := func(i int) *keys {
-		if sel.Combinators[i].sibling() {
+		if sel.Combinators()[i].Sibling() {
 			return &r.after
 		}
 		return &r.under
 	}
-	if named(sel.Compounds[last]) {
-		return r.subject.add(sel.Compounds[last])
+	if named(sel.Compounds()[last]) {
+		return r.subject.add(sel.Compounds()[last])
 	}
 	for i := last - 1; i >= 0; i-- {
-		if named(sel.Compounds[i]) {
-			return above(i).add(sel.Compounds[i])
+		if named(sel.Compounds()[i]) {
+			return above(i).add(sel.Compounds()[i])
 		}
 	}
-	if r.subject.add(sel.Compounds[last]) {
+	if r.subject.add(sel.Compounds()[last]) {
 		return true
 	}
 	for i := last - 1; i >= 0; i-- {
-		if above(i).add(sel.Compounds[i]) {
+		if above(i).add(sel.Compounds()[i]) {
 			return true
 		}
 	}

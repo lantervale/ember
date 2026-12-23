@@ -5,6 +5,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // random() is read as Chrome 158 reads it (CSS Values 5): an optional
@@ -377,7 +379,7 @@ func randomKeySpecified(name string, s randomSharing, c Component) string {
 		if b.Len() > 0 {
 			b.WriteByte(' ')
 		}
-		b.WriteString(identifier(w.Text))
+		b.WriteString(selectors.Identifier(w.Text))
 	}
 	return b.String()
 }

@@ -5,15 +5,8 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
-
-// hasEvaluated is how many answers has() has worked out so far.
-func hasEvaluated() int {
-	pass.Lock()
-	defer pass.Unlock()
-
-	return pass.evaluated
-}
 
 // A rule's :has() on an ancestor is asked of it once through a pass,
 // whatever the number of subjects under it: css/selectors/invalidation/
@@ -41,11 +34,11 @@ div, span { color: #808080 }
 	const hasRules = 7
 
 	compute := func(step string, want string) {
-		before := hasEvaluated()
+		before := selectors.Evaluated()
 		start := time.Now()
 		Compute(root, sheets)
 		took := time.Since(start)
-		evaluated := hasEvaluated() - before
+		evaluated := selectors.Evaluated() - before
 
 		t.Logf("%s in %s, has() worked out %d times", step, took, evaluated)
 		if evaluated > hasRules {

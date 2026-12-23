@@ -126,7 +126,7 @@ func TestEnumeratedAttributesCompareWhateverTheCase(t *testing.T) {
 func TestTheFormPseudoClassesWeighAsAClass(t *testing.T) {
 	for _, src := range []string{":valid", ":invalid", ":user-valid", ":user-invalid", ":required", ":optional",
 		":in-range", ":out-of-range", ":placeholder-shown", ":default", ":indeterminate", ":dir(rtl)", ":autofill"} {
-		if got := mustSelector(t, src).Specificity; got != (Specificity{0, 1, 0}) {
+		if got := mustSelector(t, src).Specificity(); got != (Specificity{0, 1, 0}) {
 			t.Errorf("%s weighs %v", src, got)
 		}
 	}
