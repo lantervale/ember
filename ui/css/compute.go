@@ -3193,10 +3193,10 @@ var props = func() map[string]prop {
 		}, numbers(0, 1)).painted(),
 		"transform": field(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
 			(*ctx).transform, transforms).painted(),
-		"filter": field(func(c *computed.Computed) *[]computed.Filter { return &c.Filters }, (*ctx).filters,
-			filters).painted(),
-		"backdrop-filter": field(func(c *computed.Computed) *[]computed.Filter { return &c.BackdropFilters }, (*ctx).filters,
-			filters).painted(),
+		"filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.Filters },
+			readFilters, (*ctx).resolveFilters, filters).painted(),
+		"backdrop-filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.BackdropFilters },
+			readFilters, (*ctx).resolveFilters, filters).painted(),
 		"mix-blend-mode": keyword(func(c *computed.Computed) *computed.BlendMode { return &c.BlendMode }, blendModes),
 		"isolation": keyword(func(c *computed.Computed) *bool { return &c.Isolate },
 			map[string]bool{"auto": false, "isolate": true}),
@@ -3930,56 +3930,6 @@ var filterKinds = map[string]computed.FilterKind{
 	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter,
 	"saturate": computed.Saturate,
 	"sepia":    computed.Sepia, "drop-shadow": computed.DropShadow,
-}
-
-// filters are filter's functions; grayscale, invert, opacity and sepia
-// past 100% are 100%, as Chrome computes them.
-func (x *ctx) filters(v []Component) []computed.Filter {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	out := make([]computed.Filter, 0, len(v))
-	for _, c := range v {
-		if ref, ok := filterURL(c); ok {
-			out = append(out, computed.Filter{Kind: computed.FilterURL, Ref: strings.TrimPrefix(ref, "#")})
-			continue
-		}
-		f := computed.Filter{Kind: filterKinds[strings.ToLower(c.Text)], Amount: 1}
-		args := items(c.Args)
-		switch f.Kind {
-		case computed.Blur, computed.HueRotate:
-			f.Amount = 0
-			if len(args) > 0 && f.Kind == computed.Blur {
-				f.Amount = x.px(args[0])
-			} else if len(args) > 0 {
-				f.Amount = float32(x.angle(args[0]))
-			}
-		case computed.DropShadow:
-			f.Amount = 0
-			f.Shadow = computed.Shadow{Color: x.c.Color, CurrentColor: true}
-			var ls []float32
-			for _, a := range args {
-				if length(a) == nil {
-					ls = append(ls, x.px(a))
-				} else {
-					f.Shadow.Color, f.Shadow.CurrentColor = x.color(a), isWord(a, kwCurrentColor)
-				}
-			}
-			ls = append(ls, 0)
-			f.Shadow.X, f.Shadow.Y, f.Shadow.Blur = ls[0], ls[1], ls[2]
-		case computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Sepia:
-			if len(args) > 0 {
-				f.Amount = min(x.num(args[0]), 1)
-			}
-		case computed.Brightness, computed.Contrast, computed.Saturate:
-			if len(args) > 0 {
-				f.Amount = x.num(args[0])
-			}
-		case computed.FilterURL:
-		}
-		out = append(out, f)
-	}
-	return out
 }
 
 func (x *ctx) transform(v []Component) []computed.TransformOp {
