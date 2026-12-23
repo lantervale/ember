@@ -70,7 +70,7 @@ func imageLayers(t *testing.T, value string) [][]Component {
 	return splitOn(v, func(c Component) bool { return c.Kind == Comma })
 }
 
-// A background image read then resolved is the image backgroundImage reads
+// A background image read then resolved is the image the one-walk reader read
 // on the element in one walk: its address, its gradient, its fades, its
 // fallback and its text, on every kind of image.
 func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
@@ -82,7 +82,7 @@ func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 			x.c.Color = hex("#123456")
 			x.c.Dark = dark
 			for _, layer := range imageLayers(t, value) {
-				want := backgroundImage(x, layer)
+				want := oneWalkImage(x, layer)
 				s, ok := readImage(layer)
 				require.True(t, ok, value)
 				got := x.resolveImage(s)
@@ -141,4 +141,29 @@ func TestAGradientsColoursTakeTheLightSideInADarkSchemeWhichIsAGap(t *testing.T)
 	light, _ := systemColor(component(t, "color: Canvas"), false)
 	lightCanvas := linearOf(colour{Ch: [3]float64{light.R, light.G, light.B}, Alpha: light.A})
 	assert.Equal(t, lightCanvas, g.Stops[len(g.Stops)-1].Color, "the light scheme's Canvas, in a dark scheme: a gap")
+}
+
+// oneWalkImage reads and works an image out in one walk on the element, as
+// backgroundImage did before the images were described: the oracle of the
+// parity test.
+func oneWalkImage(x *ctx, v []Component) computed.Image {
+	var img computed.Image
+	if len(v) > 0 {
+		if _, ok := gradientKind(v[0]); ok {
+			img.Gradient = x.gradient(v[0])
+		}
+		if x != nil && isCrossFade(v[0]) {
+			img.Fades = x.fades(v[0])
+		}
+		if x != nil && isImageFunction(v[0]) {
+			x.imageOf(v[0], &img)
+		}
+	}
+	if img.Gradient == nil && img.Source == "" {
+		img.Source = imageSource(x, v)
+	}
+	if x != nil {
+		img.Text = x.imageText(v)
+	}
+	return img
 }

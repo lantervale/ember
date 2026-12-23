@@ -1,0 +1,45 @@
+package css
+
+import "github.com/lantervale/ember/ui/internal/computed"
+
+const kwFill = "fill"
+
+// specifiedImageSlice is border-image-slice read: its slices side by side
+// and whether the middle is drawn too.
+type specifiedImageSlice struct {
+	sides computed.Sides[computed.ImageSlice]
+	fill  bool
+}
+
+// readImageSlice reads a slice longhand: one to four numbers or
+// percentages, side by side as the sides go, and fill first or last.
+func readImageSlice(v []Component) (specifiedImageSlice, bool) {
+	var s specifiedImageSlice
+	var n []computed.ImageSlice
+	for _, c := range v {
+		if isWord(c, kwFill) {
+			s.fill = true
+			continue
+		}
+		n = append(n, computed.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage})
+	}
+	if len(n) == 0 || len(n) > 4 {
+		return specifiedImageSlice{}, false
+	}
+	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
+	s.sides = computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
+
+	return s, true
+}
+
+// readSourceImage reads a single-image longhand's value: none or one image.
+// A gradient keeps its first word as its address too, which mask-border-source
+// takes for one, as imageSource did (docs/05-ui/10-missing.md).
+func readSourceImage(v []Component) (specifiedImage, bool) {
+	s, ok := readImage(v)
+	if ok && s.kind == imgGradient {
+		s.address = addressOf(v[0])
+	}
+
+	return s, ok
+}
