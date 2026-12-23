@@ -15,22 +15,22 @@ import (
 func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
 
-	s, ok := readRuleList(items(componentsOf("thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px")), readBorderWidth)
+	s, ok := readRuleList(items(componentsOf("thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedBorderWidth{word: lineWidthThin}, s.first, "the first value, by firstRuleValue")
+	assert.Equal(t, specifiedWidth{named: true, pixels: 1}, s.first, "the first value, by firstRuleValue")
 	require.Len(t, s.entries, 4)
 	assert.True(t, s.entries[2].auto)
-	l := resolveRuleList(x, s, (*ctx).resolveBorderWidth)
+	l := resolveRuleList(x, s, (*ctx).resolveWidth)
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{1, 4, 10, 4, 10}, Auto: []float32{2},
 		Trailing: []float32{3}}, l, "a repeat() of a number written out, the em on the element")
 
-	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readBorderWidth)
+	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedBorderWidth{length: lengthOf(t, "5px")}, s.first, "the first value inside a repeat()")
-	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveBorderWidth),
+	assert.Equal(t, specifiedWidth{length: lengthOf(t, "5px")}, s.first, "the first value inside a repeat()")
+	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveWidth),
 		"a count worked out")
 
-	_, ok = readRuleList(items(componentsOf("thin, wide")), readBorderWidth)
+	_, ok = readRuleList(items(componentsOf("thin, wide")), readWidth)
 	assert.False(t, ok, "a value that does not read")
 
 	x.c.Color = hex("#abc")
