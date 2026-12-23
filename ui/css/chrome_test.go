@@ -462,7 +462,10 @@ input[type=range][title] { background-color: RebeccaPurple; border-top: 2px soli
 		),
 		ui.Div(ui.Class("vars", "cycle"), ui.Span(ui.Class("hidden"), ui.Text("vars"))),
 		ui.Div(ui.Class("folded"), ui.Span(ui.Text("inherits collapse and hide, not the span"))),
-		ui.Div(embercss.Style("font-size: 20px; --ink: #0ff"), ui.P(embercss.Style("color: var(--ink)"), ui.Text("inline var"))),
+		ui.Div(
+			embercss.Style("font-size: 20px; --ink: #0ff"),
+			ui.P(embercss.Style("color: var(--ink)"), ui.Text("inline var")),
+		),
 		ui.Div(
 			ui.Input(ui.Type("checkbox")),
 			ui.Input(ui.Type("range"), ui.Attr("title", "tip")),
@@ -912,7 +915,8 @@ func TestComputedValuesMatchChrome(t *testing.T) {
 			ui.Div(ui.Class("x1")), ui.Div(ui.Class("x2")),
 			ui.Div(ui.Class("f1")), ui.Div(ui.Class("f2")),
 			ui.Div(ui.Class("ts"), ui.Span(embercss.Style("color: #0f0"))),
-			ui.Details(ui.Summary(ui.Text("list item"))), ui.Details(ui.Summary(embercss.Style("display: block"), ui.Text("block"))),
+			ui.Details(ui.Summary(ui.Text("list item"))),
+			ui.Details(ui.Summary(embercss.Style("display: block"), ui.Text("block"))),
 		),
 	)
 	matchChromeProps(t, d, everything, 2)

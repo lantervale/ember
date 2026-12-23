@@ -272,8 +272,10 @@ func TestInlineTextMatchesChrome(t *testing.T) {
 			ui.Div(css.Style("width: 126px; word-spacing: 30px"), ui.Span(ui.Text("aaa bbb ccc"))),
 		),
 		"ellipses": page(
-			ui.Div(css.Style("width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px"),
-				ui.Text(sentence)),
+			ui.Div(
+				css.Style("width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 1px"),
+				ui.Text(sentence),
+			),
 			ui.Div(css.Style("width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"),
 				ui.Text("Item: "), ui.Span(css.Style("font-weight: bold"), ui.Text("grass_corner_north_east_long"))),
 		),

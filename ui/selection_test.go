@@ -388,7 +388,10 @@ func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 	var lines []ui.Arg
 	for range 30 {
-		lines = append(lines, ui.P(embercss.Style("margin: 0; height: 40px; scroll-snap-align: start"), ui.Text("a line of text")))
+		lines = append(lines, ui.P(
+			embercss.Style("margin: 0; height: 40px; scroll-snap-align: start"),
+			ui.Text("a line of text"),
+		))
 	}
 	scroller := ui.Div(append(lines, embercss.Style("height: 100px; overflow: auto; scroll-snap-type: y mandatory"))...)
 	l := selectableDoc(t, "", scroller)

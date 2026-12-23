@@ -116,7 +116,12 @@ func TestSpacesAtLineEdgesMatchChrome(t *testing.T) {
 		"text-align": page(
 			ui.P(css.Style("text-align: right"), ui.Span(ui.Text(" right "))),
 			ui.P(css.Style("text-align: center"), ui.Span(ui.Text(" center "))),
-			ui.P(css.Style("text-align: right; width: 90px"), ui.Text("aaa "), ui.Span(ui.Text(" bbb ccc ")), ui.Text("ddd eee")),
+			ui.P(
+				css.Style("text-align: right; width: 90px"),
+				ui.Text("aaa "),
+				ui.Span(ui.Text(" bbb ccc ")),
+				ui.Text("ddd eee"),
+			),
 			ui.P(css.Style("text-align: center; width: 90px"), ui.Text("aaa "), ui.Span(ui.Text(" bbb ccc ")),
 				ui.Text("ddd eee")),
 			ui.P(css.Style("text-align: justify; width: 90px"), ui.Text("aaa "), ui.Span(ui.Text(" bbb ccc ")),

@@ -29,7 +29,7 @@ ui.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px;
 
 ## Where styles come from
 
-Stylesheets come from `css.Stylesheet(fsys, name)`, after the user-agent sheet; `ui.Style(css)` is an element's style attribute, adding to what earlier arguments, such as `kit.Padding`, set. What a sheet gets wrong is in `doc.Warnings()`, never a crash.
+Stylesheets come from `css.Stylesheet(fsys, name)`, after the user-agent sheet; `css.Style(text)` is an element's style attribute, adding to what earlier arguments, such as `kit.Padding`, set. What a sheet gets wrong is in `doc.Warnings()`, never a crash.
 
 The presentational attributes of old pages style their element as Chrome reads them, under every rule of the sheets (decision 0092):
 
@@ -1191,13 +1191,13 @@ doc := ui.NewDocument(
 - An imported sheet's own imports are followed from its address. An import of a sheet it is imported through (`a.css` importing `b.css` importing `a.css`) stops there with a warning, as Chrome stops it.
 - An `@import` after any rule but `@charset` and `@layer` statements, or inside a block, is ignored with a warning, as browsers ignore it.
 - A sheet's bytes, a `Stylesheet`'s, an imported one's, are decoded as CSS Syntax decodes them (`css.Decode`): its byte order mark, then its `@charset "…";` (UTF-16 read as UTF-8), then the encoding of the sheet that imports it, then UTF-8, by the Encoding Standard's labels. `ui.Encoding(label)` names the encoding a sheet given as text was decoded from (a linked sheet's, or the page's of a style element), which its imports fall back to. A fetcher that got a charset with a sheet gives it back as UTF-8 behind a byte order mark, which wins ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)).
-- A sheet is fetched once per Document, however many imports name it, and stands in each of their places. Until it lands the Document shows without it, then styles again, once a frame for all that landed. Its warnings, its `@font-face` rules and a failed fetch are the Document's, each with the sheet's address, and `doc.MatchedRules` names an imported rule by the sheet it came from.
+- A sheet is fetched once per Document, however many imports name it, and stands in each of their places. Until it lands the Document shows without it, then styles again, once a frame for all that landed. Its warnings, its `@font-face` rules and a failed fetch are the Document's, each with the sheet's address, and `css.MatchedRules` names an imported rule by the sheet it came from.
 - Without `css.FetchSheets`, an `@import` no file system holds is a warning, and the sheet shows without it.
 - `TestImportsCascadeAsChromes` (package `ui/web`) has Chrome and ui follow the same imports from a local server: order, a layer named before the import, media at two widths, `supports()`, a nested import, a cycle, a sheet imported twice, a sheet of the wrong type, one missing, one after a rule.
 
 ## Sheets changed while a Document shows
 
-A Document's stylesheets are `*ui.Sheet`s, in the order the cascade takes them: those its options gave, and those added since. A tool that edits a screen's look, or a page whose scripts write its styles, changes them there ([decision 0097](../99-decisions/0097-a-documents-sheets-are-changed-through-handles-once-a-frame.md)):
+A Document's stylesheets are `*css.Sheet`s, in the order the cascade takes them: those its options gave, and those added since. A tool that edits a screen's look, or a page whose scripts write its styles, changes them there ([decision 0097](../99-decisions/0097-a-documents-sheets-are-changed-through-handles-once-a-frame.md)):
 
 ```go
 theme := css.AddSheet(doc, `.card { width: 260px; }`)                  // after the others: wins at equal specificity
@@ -1222,7 +1222,7 @@ reset.Remove()
 
 - However many sheets change between two frames, and however often, the Document works its cascade out once, at the next frame, and lays out only what the new styles move. A thousand rules inserted one by one cost about 5 ms to read.
 - A run-time sheet is read as the Document's others: under `ui.BrowserSheets()` as a browser's, its `@media` answered for the viewport as it is resized, its `@layer` names shared with the other sheets, its warnings in `doc.Warnings()`. An `@font-face` in it is read as in `css.CSS`, one inserted as a rule too, and its face goes with the sheet removed or disabled, or the rule deleted, each file read or fetched once however often its face comes back; its `@import` rules are followed as `css.CSS`'s.
-- `doc.MatchedRules` and `doc.ComputedStyle` read the sheets as they stand, without waiting for the frame. A rule of a run-time sheet is named by its sheet (`style`, with its `From`), and one inserted alone stands at line 1 of its own text.
+- `css.MatchedRules` and `css.ComputedStyle` read the sheets as they stand, without waiting for the frame. A rule of a run-time sheet is named by its sheet (`style`, with its `From`), and one inserted alone stands at line 1 of its own text.
 - Each step of `TestSheetsChangedWhileADocumentShowsLayOutAsChromes` lays out as Chrome given the same sheets: a rule added later wins or loses by order, specificity and importance, and a removed sheet leaves the look before it.
 
 ## Browser sheets

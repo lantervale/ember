@@ -27,8 +27,9 @@ func gradientPage(t *testing.T, background string) *image.RGBA {
 	}
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
-	doc := ui.NewDocument(css.CSS(`html { background: #000; } body { margin: 0; width: 200px; height: 100px; background: ` +
-		background + `; }`))
+	doc := ui.NewDocument(css.CSS(
+		`html { background: #000; } body { margin: 0; width: 200px; height: 100px; background: ` + background + `; }`,
+	))
 	win.Add(doc)
 	w.AddEntities(win)
 	w.RunFrames(2)

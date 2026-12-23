@@ -105,7 +105,11 @@ func TestNestedRulesInsertedAndDeletedLayOutAsChromes(t *testing.T) {
 			step("as made")
 			s := css.AddSheet(d, `.card { > .in { width: 70px; } }`)
 			step("a sheet of a nested rule added")
-			require.NoError(t, css.InsertRule(s, 0, `@scope (.card) to (.deep) { .in { height: 9px; } :scope { height: 50px; } }`))
+			require.NoError(t, css.InsertRule(
+				s,
+				0,
+				`@scope (.card) to (.deep) { .in { height: 9px; } :scope { height: 50px; } }`,
+			))
 			require.NoError(t, css.InsertRule(s, 2,
 				`.card { @media (min-width: 700px) { padding: 3px; .in { width: 90px; } } height: 30px; }`))
 			step("an @scope and a rule nesting an @media inserted")

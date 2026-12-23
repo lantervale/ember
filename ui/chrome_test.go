@@ -66,7 +66,10 @@ func TestOverlayScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 	d.Body().Append(
 		ui.Div(embercss.Style("width: 100px; height: 50px; overflow-y: scroll"), ui.Div(embercss.Style("height: 10px"))),
 		ui.Div(embercss.Style("width: 100px; height: 50px; overflow: auto"), ui.Div(embercss.Style("height: 90px"))),
-		ui.Textarea(embercss.Style("width: 100px; height: 40px"), ui.Text("one two three four five six seven eight nine ten")),
+		ui.Textarea(
+			embercss.Style("width: 100px; height: 40px"),
+			ui.Text("one two three four five six seven eight nine ten"),
+		),
 		ui.Div(embercss.Style("height: 900px")))
 	chrome.Match(t, d, geom.V2(640, 400))
 }

@@ -35,8 +35,10 @@ div { margin: 2px 0; background: #ddd; }
 		)
 	}
 	wrap := ui.NewDocument()
-	wrap.Body().Append(ui.Div(embercss.Style("height: 300px"), ui.Div(embercss.Style("height: calc-size(auto, size + 10%)"),
-		ui.Text(sentence))))
+	wrap.Body().Append(ui.Div(
+		embercss.Style("height: 300px"),
+		ui.Div(embercss.Style("height: calc-size(auto, size + 10%)"), ui.Text(sentence)),
+	))
 	for _, doc := range []*ui.Document{d, wrap} {
 		r := chrome.Match(t, doc, geom.V2(800, 600))
 		t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

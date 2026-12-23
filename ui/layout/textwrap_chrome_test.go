@@ -86,7 +86,10 @@ func TestTextWrapBalanceBreaksAsChrome(t *testing.T) {
 func TestTextWrapPrettyBreaksAsChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"a short last line": page(
-			ui.P(css.Style("width: 200px; text-wrap: pretty"), ui.Text("The keep's lantern swings over the gate all night long")),
+			ui.P(
+				css.Style("width: 200px; text-wrap: pretty"),
+				ui.Text("The keep's lantern swings over the gate all night long"),
+			),
 			ui.P(css.Style("width: 150px; text-wrap: pretty"), ui.Text(middleText)),
 			ui.P(css.Style("width: 230px; text-wrap: pretty"), ui.Text(middleText)),
 			ui.P(css.Style("width: 170px; text-wrap: pretty"), ui.Text(sentence)),

@@ -63,7 +63,10 @@ func TestACardOfStackedBlocksHasNoLabelToCentre(t *testing.T) {
 	column := ui.Button(css.Style("display: flex; flex-direction: column; width: 120px; height: 120px"),
 		part("Volley"), part("Lv.1"), part("A ring of arrows"))
 	flow := ui.Button(css.Style("display: block; width: 120px; height: 120px"), part("Longbow"), part("A heavy arrow"))
-	pushed := ui.Button(css.Style("display: flex; flex-direction: column; height: 50px; padding-top: 24px"), part("Pushed"))
+	pushed := ui.Button(
+		css.Style("display: flex; flex-direction: column; height: 50px; padding-top: 24px"),
+		part("Pushed"),
+	)
 	row := ui.Button(css.Style("display: flex; height: 50px; padding-top: 24px"),
 		ui.Span(ui.Text("★")), ui.Span(ui.Text("Starred")))
 	assert.ElementsMatch(t, []string{"centre pushed", "centre starred"},

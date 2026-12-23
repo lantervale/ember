@@ -340,7 +340,10 @@ func TestLayoutMatchesChrome(t *testing.T) {
 		),
 		"a footer group written first": page(
 			ui.Table(
-				ui.Tfoot(ui.Tr(ui.Td(css.Style("padding: 1px"), ui.Text("total")), ui.Td(css.Style("padding: 1px"), ui.Text("19")))),
+				ui.Tfoot(ui.Tr(
+					ui.Td(css.Style("padding: 1px"), ui.Text("total")),
+					ui.Td(css.Style("padding: 1px"), ui.Text("19")),
+				)),
 				ui.Thead(ui.Tr(ui.Td(css.Style("padding: 1px"), ui.Text("name")),
 					ui.Td(css.Style("padding: 1px"), ui.Text("score")))),
 				ui.Tbody(ui.Tr(ui.Td(css.Style("padding: 1px"), ui.Text("Ada")), ui.Td(css.Style("padding: 1px"), ui.Text("12")))),

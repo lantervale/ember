@@ -33,7 +33,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 |---|---|
 | `ui.ID(id)`, `ui.Class(names...)` | selectors, `doc.ByID`, automation paths |
 | `ui.Text(s)` | a text child |
-| `ui.Style(css)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
+| `css.Style(text)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
 | `ui.Attr(name, value)`, `ui.Type(t)`, `ui.Value(v)`, `ui.Placeholder(s)`, `ui.For(id)` | attributes |
 | `ui.Checked(on)`, `ui.Open()`, `ui.Disabled()`, `ui.Selected()`, `ui.Draggable()`, `ui.TabIndex(i)` | flags |
 | `ui.Attr("autofocus", "")` | the first focus |
@@ -127,7 +127,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | Need | API |
 |---|---|
 | text | `n.SetText(s)`, read with `n.Text()` |
-| attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.SetStyle(css)` |
+| attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `css.SetStyle(n, text)` |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
 | add, remove | `n.Append(children...)`, `n.Remove(child)` |

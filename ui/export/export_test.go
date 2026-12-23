@@ -387,7 +387,8 @@ func TestASheetsURLsTravelFromItsAddress(t *testing.T) {
 }
 
 func TestColumnsTravelForChromeToLayOut(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`.m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }
+	d := ui.NewDocument(embercss.CSS(`
+.m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }
 p { break-inside: avoid; orphans: 3; widows: 3; page-break-inside: avoid; break-before: column; }`))
 	d.Body().Append(ui.Div(embercss.Style("column-count: 3")))
 	got := written(t, d)

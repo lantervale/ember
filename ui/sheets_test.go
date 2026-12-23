@@ -193,7 +193,10 @@ func TestARunTimeSheetIsReadAsTheDocumentsOthers(t *testing.T) {
 	assert.Equal(t, "https://cdn.test/art/a.png", d.Sheets()[1].URL("../art/a.png"))
 
 	plain, _ := sheetsDoc()
-	css.AddSheet(plain, `@supports (display: grid) { .box { width: 1px; } } @font-face { font-family: "X"; src: url(x.ttf) }`)
+	css.AddSheet(
+		plain,
+		`@supports (display: grid) { .box { width: 1px; } } @font-face { font-family: "X"; src: url(x.ttf) }`,
+	)
 	plain.Layout(geom.V2(800, 600))
 	require.Len(t, plain.Warnings(), 2)
 	assert.ErrorContains(t, plain.Warnings()[0], "@supports is not supported")

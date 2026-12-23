@@ -32,7 +32,10 @@ func TestBoxOfIsAnElementsContentBoxAndFollowsAResize(t *testing.T) {
 }
 
 func TestAClickPassesThroughAPointerEventsNoneOverlay(t *testing.T) {
-	under := ui.Button(css.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"), ui.Text("Under"))
+	under := ui.Button(
+		css.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"),
+		ui.Text("Under"),
+	)
 	glass := ui.Div(css.Style("position: absolute; inset: 0; pointer-events: none"))
 	solid := ui.Div(css.Style("position: absolute; left: 200px; top: 0; width: 200px; height: 200px"))
 	blocked := ui.Button(css.Style("position: absolute; left: 210px; top: 10px; width: 100px; height: 40px"),
@@ -44,7 +47,10 @@ func TestAClickPassesThroughAPointerEventsNoneOverlay(t *testing.T) {
 }
 
 func TestPointerEventsSetAtRunTimeLetsTheNextClickThrough(t *testing.T) {
-	under := ui.Button(css.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"), ui.Text("Under"))
+	under := ui.Button(
+		css.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"),
+		ui.Text("Under"),
+	)
 	glass := ui.Div(css.Style("position: absolute; inset: 0"))
 	l := liveDoc(t, under, glass)
 	l.clickAt(under)
