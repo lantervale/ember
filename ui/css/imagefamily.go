@@ -46,7 +46,7 @@ func describedLayers[Specified, Computed any](
 	}
 	d := described[[]Specified, []Computed]{read: readAll, resolve: resolveAll, store: get, how: how}
 
-	p := d.prop()
+	p := d.lateProp()
 	p.set = func(x *ctx, v []Component) {
 		parts := layers(v)
 		out := make([]Computed, len(parts))
