@@ -44,6 +44,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 | `ui.EditLine()` | what a text `input` does, on any element, with no look: a line the user edits, its text its `ui.Value` and never its children; give it `overflow: hidden` so a long line follows the caret |
 | `ui.EditText()` | the same on several lines, what a `textarea` does; give it `overflow: auto` so tall text scrolls to the caret |
 | `ui.Modal()` | what a `dialog` does, on any element, opened by `doc.ShowModal(n)`; its sheet must hide it closed (`:not([open]) { display: none }`) and place it |
+| `ui.Choose()` | what a `select` does, on any element, its options `ui.Option` children: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
 
 ## The kit catalogue
 

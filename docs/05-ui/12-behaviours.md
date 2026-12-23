@@ -25,8 +25,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [edit line](#edit-line) | `ui.EditLine()` | `input` of type `text`, `search`, `password`, `email`, `url`, `tel` or `number`, or of a type HTML does not know |
 | [edit text](#edit-text) | `ui.EditText()` | `textarea` |
 | [modal](#modal) | `ui.Modal()` | `dialog` |
+| [choice](#choice) | `ui.Choose()` | `select` |
 
-The other controls (selects, details, pictures…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other controls (details, pictures, progress bars…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -254,6 +255,35 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 - Its place is yours too. `:modal` matches it while it is modal, and `::backdrop` dims the page: clear until your sheet gives it a colour.
 - Automation names it by its `aria-label` or its first heading.
 
+## Choice
+
+![Pick a class over an open list of Warrior, Mage and Thief, Warrior highlighted](choose.png "ember · choose")
+
+```go
+class := ui.Element("class-pick", ui.Choose(), ui.Placeholder("Pick a class"),
+	ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
+	ui.Option(ui.Value("mage"), ui.Text("Mage")),
+	ui.OnChange(changed),
+)
+doc.Value(class)
+```
+
+It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`optgroup`](02-elements/88-optgroup.md) or not, and shows the text of the one chosen. A click, Enter, Space or the pad's South opens their list. There a click, or the arrows then Enter, chooses; Escape leaves the choice as it was. Typing finds an option by its first letters. Another option chosen sends `ui.Edited` then `ui.Changed`. A `label` gives it the focus and names it.
+
+| Attribute | |
+|---|---|
+| `ui.Placeholder(s)` | starts with nothing chosen and shows `s` |
+| `multiple`, or a `size` above 1 | a listbox: its options are rows of the page, chosen there as in [a select's](02-elements/21-select.md) |
+| `required` | `:invalid` until an option is chosen |
+| `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset` |
+
+`doc.Selected(n)` and `doc.SetSelected(n, i)` read and set it by place, `doc.SelectedOptions(n)` and `doc.SetSelectedOptions(n, is...)` in a listbox. Automation's `select` chooses by place, value or text.
+
+- It is as wide as its widest option until your style gives it a width.
+- It has no arrow. Draw one with a `background-image`, and keep its room with `padding-right`.
+- The list that opens wears the element's font, colours, background and border. `accent-color` is the highlighted option's.
+- A listbox scrolls only where its style says `overflow: auto`, and `option:checked` shows what is selected: it has no colour of its own.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -273,6 +303,8 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 [editnumber.go](../../examples/94-behaviours/editnumber.go)
 
 [modal.go](../../examples/94-behaviours/modal.go)
+
+[choose.go](../../examples/94-behaviours/choose.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

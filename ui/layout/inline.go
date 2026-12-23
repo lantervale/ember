@@ -428,9 +428,18 @@ func framedCut(items []item) bool {
 }
 
 // standsWhole reports an inline element laid out as an inline-block on owner's lines: a
-// picture, text to edit, or one of another writing mode than its line.
+// picture, text to edit, a choice, or one of another writing mode than its line.
 func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
-	return pictured(e) || e.Behaviour().EditsText() || st.Mode != frameOf(owner)
+	return pictured(e) || isField(e) || st.Mode != frameOf(owner)
+}
+
+// isField reports an element that shows what it holds in place of its children: text to
+// edit, or a choice, whose rows are inside it when it is a listbox. It never spreads over
+// its line's boxes.
+func isField(e *dom.Node) bool {
+	does := e.Behaviour()
+
+	return does.EditsText() || does == dom.Choice
 }
 
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {

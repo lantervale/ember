@@ -110,6 +110,18 @@ func TestThePriceIsSteppedAndHeldInItsBounds(t *testing.T) {
 	assert.Equal(t, "100", s.doc.Value(price), "200 typed")
 }
 
+func TestTheClassIsChosenFromItsList(t *testing.T) {
+	s := show(calling)
+	class := s.doc.ByID("class")
+	assert.Equal(t, -1, s.doc.Selected(class))
+
+	s.click(class)
+	s.key(input.KeyDown)
+	s.key(input.KeyEnter)
+
+	assert.Equal(t, "mage", s.doc.Value(class))
+}
+
 func TestTheQuestionOpensOverThePageAndClosesByAnAnswer(t *testing.T) {
 	s := show(quitting)
 	question := s.doc.ByID("question")

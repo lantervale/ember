@@ -220,7 +220,7 @@ func (d *Document) textRuns() []*Node {
 			}
 			return false
 		}
-		if t := n.Tag(); t == dom.Input || t == dom.Select || edits(n) {
+		if n.Tag() == dom.Input || chooses(n) || edits(n) {
 			return false
 		}
 		st := dom.Data(n).Style
@@ -1237,7 +1237,7 @@ func (c *copier) node(n *Node) {
 	}
 	st := dom.Data(n).Style
 	tag := n.Tag()
-	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || tag == dom.Select ||
+	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || chooses(n) ||
 		edits(n)
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
 		return

@@ -53,6 +53,8 @@ func newMachine(n *Node) any {
 		return newEditLine(n, value)
 	case dom.EditText:
 		return newEditText(n)
+	case dom.Choice:
+		return newChoice(n, disabled)
 	case dom.OpensModal:
 		return &control.Dialog{Open: has(n, "open")}
 	case dom.Labels:
@@ -68,21 +70,6 @@ func newMachine(n *Node) any {
 		return &control.Canvas{}
 	case dom.Details:
 		return &control.Details{Open: has(n, "open")}
-	case dom.Select:
-		opts, groups, selected := listOf(n)
-		s := control.NewSelect(opts...)
-		s.Groups = groups
-		switch {
-		case dom.ListBox(n):
-			s.SetListBox(true, has(n, "multiple"), dom.ListBoxRows(n))
-			s.SetPicked(selected...)
-		case len(selected) > 0:
-			s.Selected, s.Highlight = selected[len(selected)-1], selected[len(selected)-1]
-		case has(n, "placeholder"):
-			s.Selected, s.Highlight = -1, -1
-		}
-		s.Disabled = disabled
-		return s
 	case dom.Input:
 		if inputType(n) == typeRadio {
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
@@ -92,7 +79,7 @@ func newMachine(n *Node) any {
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Button, dom.Option, dom.Textarea, dom.Dialog,
+		dom.Button, dom.Option, dom.Textarea, dom.Dialog, dom.Select,
 		dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
 		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
@@ -169,6 +156,30 @@ func newRange(n *Node, disabled bool) *control.Range {
 	r.SetValue(number(n, "value", middle))
 
 	return r
+}
+
+// newChoice is the machine of n's options: a list that opens, or a listbox.
+func newChoice(n *Node, disabled bool) *control.Select {
+	opts, groups, selected := listOf(n)
+
+	s := control.NewSelect(opts...)
+	s.Groups = groups
+	s.Disabled = disabled
+
+	switch {
+	case dom.ListBox(n):
+		s.SetListBox(true, has(n, "multiple"), dom.ListBoxRows(n))
+		s.SetPicked(selected...)
+	case len(selected) > 0:
+		last := selected[len(selected)-1]
+		s.Selected = last
+		s.Highlight = last
+	case has(n, "placeholder"):
+		s.Selected = -1
+		s.Highlight = -1
+	}
+
+	return s
 }
 
 // listOf is what the select n offers: its options, its optgroups, each

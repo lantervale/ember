@@ -25,6 +25,8 @@ const (
 	// OpensModal is closed until the program opens it, over the page, which
 	// it holds the focus and the pointer from while it is modal.
 	OpensModal
+	// Choice offers the options inside it, in a list that opens or as rows.
+	Choice
 	behaviourCount
 )
 
@@ -37,6 +39,7 @@ var behaviourNames = [behaviourCount]string{
 	EditLine:   "edit-line",
 	EditText:   "edit-text",
 	OpensModal: "modal",
+	Choice:     "choice",
 }
 
 // String is the behaviour's name, "" for none.
@@ -55,6 +58,7 @@ var tagBehaviours = [tagCount]Behaviour{
 	Label:    Labels,
 	Textarea: EditText,
 	Dialog:   OpensModal,
+	Select:   Choice,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

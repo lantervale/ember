@@ -69,7 +69,8 @@ func marked(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	if b.Node.Behaviour().EditsText() {
+	does := b.Node.Behaviour()
+	if does.EditsText() || does == dom.Choice {
 		return true
 	}
 	t := b.Node.Tag()
@@ -77,7 +78,7 @@ func marked(b *box.Box) bool {
 		return true
 	}
 	return t == dom.Input || t == dom.Progress || t == dom.Meter ||
-		t == dom.Select || t == dom.Img || t == dom.Svg || t == dom.Canvas || t == dom.Iframe
+		t == dom.Img || t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
 // modal reports whether b is a dialog shown modal, with a backdrop.
@@ -159,7 +160,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	if p.culled(e, inkOf(e, st)) {
-		if n.Tag() == dom.Select {
+		if n.Behaviour() == dom.Choice {
 			p.open(e)
 		}
 		return
@@ -173,6 +174,10 @@ func (p *painter) marks(e entry, alpha float32) {
 	own := st.Appearance.Native()
 	if n.Behaviour().EditsText() {
 		p.caret(e, caretInk(st, alpha))
+		return
+	}
+	if n.Behaviour() == dom.Choice {
+		p.open(e)
 		return
 	}
 	switch n.Tag() {
@@ -207,12 +212,10 @@ func (p *painter) marks(e entry, alpha float32) {
 		}
 	case dom.Canvas, dom.Iframe:
 		p.canvasElement(e, c)
-	case dom.Select:
-		p.open(e)
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Option, dom.Textarea,
+		dom.Option, dom.Textarea, dom.Select,
 		dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
 		dom.Hr,
 		dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
