@@ -301,7 +301,7 @@ doc.Open(quest)
 
 It takes two elements: one that opens and closes, and one of its children that does it. A click on that child, Enter or Space while it has the focus, the pad's South or automation's `press` opens or closes the other. The child sends `ui.Clicked`, the one it opens `ui.Toggled`.
 
-Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide.
+Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide. Open, its children stand in the order you wrote them; only a `details` shows its `summary` first wherever it is written.
 
 | Attribute | |
 |---|---|
