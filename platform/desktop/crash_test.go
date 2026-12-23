@@ -120,9 +120,11 @@ func TestWithoutAnAdapterThePlayerIsToldWhichBackendsWereTried(t *testing.T) {
 	)
 }
 
-// failing is a hidden driver whose game is titled title, writing its
-// crash log to path.
-func failing(_ *testing.T, path string) *driver {
+// failing is a hidden driver of a game that writes its crash log to path,
+// whatever EMBER_CRASH_DIR says where the tests run.
+func failing(t *testing.T, path string) *driver {
+	t.Helper()
+	t.Setenv("EMBER_CRASH_DIR", "")
 	w := world.New().AddPlugins(wm.Plugin{})
 	w.AddEntities(platform.NewWindow(platform.Title("Ember Survivors")))
 	return &driver{world: w, hidden: true, crashLog: path}
@@ -136,6 +138,20 @@ func TestAFailedStartIsLoggedAndStillReturned(t *testing.T) {
 	got, rerr := os.ReadFile(path)
 	require.NoError(t, rerr)
 	assert.Contains(t, string(got), "WebGPU tried Vulkan or OpenGL.")
+}
+
+func TestTheseTestsKeepTheirLogsWithACrashFolderSet(t *testing.T) {
+	elsewhere := t.TempDir()
+	t.Setenv("EMBER_CRASH_DIR", elsewhere)
+	path := filepath.Join(t.TempDir(), "crash.log")
+
+	err := failing(t, path).guard(func() error { return errors.New("boom") })
+
+	require.Error(t, err)
+	assert.FileExists(t, path)
+	left, err := os.ReadDir(elsewhere)
+	require.NoError(t, err)
+	assert.Empty(t, left, "nothing goes in the folder of whoever runs the tests")
 }
 
 func TestAPanicIsLoggedWithItsStackAndGoesOn(t *testing.T) {
