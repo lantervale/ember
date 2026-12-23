@@ -24,6 +24,12 @@ func (c customs) Custom(name string) (any, bool) {
 	return parsedVar(text), true
 }
 
+func (customs) Environment(string) (any, bool) { return nil, false }
+
+func (customs) Attribute(string) (string, bool) { return "", false }
+
+func (customs) SiblingPlace() (int, int) { return 1, 1 }
+
 // lateWidth is the late value of a width declaration.
 func lateWidth(t *testing.T, text string) *style.Late[specifiedLength] {
 	t.Helper()
@@ -122,8 +128,9 @@ func TestOnlyAWidthReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"width: calc(1px + var(--w))":                  true,
 		"width: var(--w, var(--v))":                    true,
 		"width: calc(attr(data-w type(<length>)) * 2)": false,
-		"width: calc(sibling-index() * 10px)":          false,
-		"width: calc(env(safe-area-inset-left) + 1px)": false,
+		"width: calc(sibling-index() * 10px)":          true,
+		"width: calc(env(safe-area-inset-left) + 1px)": true,
+		"width: env(titlebar-area-width, var(--w))":    true,
 		"width: var(--w) random(--k, 1px, 2px)":        false,
 		"width: --double(var(--w))":                    false,
 		"width: if(style(--x): 1px; else: var(--w))":   false,
@@ -262,8 +269,9 @@ func TestSettingACustomPropertyLaterRestylesALateWidth(t *testing.T) {
 	assert.Equal(t, float32(20), styleOf(d).Size.Width.Px, "changed")
 }
 
-// A variable may hold what the element settles on the token path still:
-// the sibling functions and random(), worked out where the value is used.
+// A variable may hold what the element answers where the value is used:
+// the sibling functions, settled late since the element answers its place,
+// and random(), which the token path still works out.
 func TestAVariableHoldingElementMathsKeepsTheTokenPath(t *testing.T) {
 	sh, warns := Parse("late.css", `
 		.i { --w: calc(sibling-index() * 10px); width: var(--w) }

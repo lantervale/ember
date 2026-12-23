@@ -67,10 +67,10 @@ func filesOf() map[cut.Home]string {
 			calcsize calcsizemoving clip clipmargin clipmask clippath clipref
 			colorlayers colors colourread columnwrap computedmath container containintrinsic
 			containment content contentvisibility contrastcolor cornershape
-			cornershorthands counterlonghand crossfade cssom cursor
+			cornershorthands counterlonghand counterstyle crossfade cssom cursor
 			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
-			flexwrap fontmoving fontshorthand fontsizeadjust fontstretch
+			flexwrap fontface fontmoving fontshorthand fontsizeadjust fontstretch
 			fontstyle fontsynthesis fontvariations fontweight function
 			gapmoving gaprules gradient gradientmethod grammar gridareas
 			gridlanes hyphenation imagefunction import individualtransforms
@@ -85,22 +85,22 @@ func filesOf() map[cut.Home]string {
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix stylerange subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
-			textwrap token tracksmoving transformlist urlparam variant vendors
+			textwrap token tracksmoving transformlist urlparam values variant vendors
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			ancestors animations cascade colourexpr colourfamily compute
-			conditionreader containerstate controlparts counters cycles
-			described firsts generated gradientdraw interpolate keywordfamily
+			conditionreader containerstate controlparts counters counterstyleset cycles
+			described firsts fontfacerules generated gradientdraw interpolate keywordfamily
 			lengthfamily linebreak logical measures mediarules pathdata pathshape
 			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
-			transform3d transitionevents transitions unmatrix values
+			transform3d transitionevents transitions unmatrix
 			varscache`,
 		typed:  `property sheet`,
 		medium: `sizes`,
-		fonts:  `fontface fontpalette`,
-		markup: `counterstyle default hints`,
+		fonts:  `fontpalette`,
+		markup: `default hints`,
 	}
 }
 

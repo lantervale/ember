@@ -333,13 +333,13 @@ func isPercentage(c Component) bool {
 		return false
 	}
 	d, err := dimOf(c)
-	return err == nil && d.typ == typePercent
+	return err == nil && d.Type() == typePercent
 }
 
 // mixPercent reads a color-mix() percentage, 0% to 100%.
 func mixPercent(c Component) (float64, error) {
 	d, err := dimOf(c)
-	if err != nil || d.typ != typePercent {
+	if err != nil || d.Type() != typePercent {
 		return 0, fmt.Errorf("expected a percentage, found %q", c.String())
 	}
 	v := d.Resolve(100)

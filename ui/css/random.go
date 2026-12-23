@@ -1,6 +1,8 @@
 package css
 
 import (
+	"github.com/lantervale/ember/ui/internal/values"
+
 	"fmt"
 	"math"
 	"strconv"
@@ -48,7 +50,7 @@ func readRandomSharing(part []Component) (randomSharing, bool) {
 			return randomSharing{}, false
 		}
 		d, err := parseCalc(randomPlaceholders(rest))
-		if err != nil || d.typ != typeNumber {
+		if err != nil || d.Type() != typeNumber {
 			return randomSharing{}, false
 		}
 		if len(rest) == 1 && rest[0].Kind == Number && (rest[0].Num < 0 || rest[0].Num > 1) {
@@ -165,12 +167,12 @@ func checkRandom(c Component, channels bool) error {
 			return fmt.Errorf("random(): %w", err)
 		}
 		if i == 0 {
-			typ = d.typ
+			typ = d.Type()
 			continue
 		}
-		t, ok := unify(typ, d.typ)
+		t, ok := values.Unify(typ, d.Type())
 		if !ok {
-			return fmt.Errorf("random() takes values of one type, found %s and %s", typ, d.typ)
+			return fmt.Errorf("random() takes values of one type, found %s and %s", typ, d.Type())
 		}
 		typ = t
 	}
@@ -407,9 +409,9 @@ func (x *ctx) randomLiteral(c Component, wrap bool) (Component, bool) {
 	for i := 1; i < len(parts); i++ {
 		// lengths in em, rem or the viewport's units worked out, so
 		// that their order is known
-		if a, err := parseCalc(parts[i]); err == nil && a.typ == typeLength {
+		if a, err := parseCalc(parts[i]); err == nil && a.Type() == typeLength {
 			a = a.Absolute(x.units(&a))
-			if px, known := a.constant(); known {
+			if px, known := a.Constant(); known {
 				parts[i] = []Component{{Token: Token{Kind: Dimension, Num: px, Unit: "px"}}}
 			}
 		}
@@ -418,12 +420,12 @@ func (x *ctx) randomLiteral(c Component, wrap bool) (Component, bool) {
 	if err != nil {
 		return Component{}, false
 	}
-	v, ok := d.constant()
+	v, ok := d.Constant()
 	if !ok || math.IsNaN(v) || math.IsInf(v, 0) {
 		return Component{}, false
 	}
 	var unit string
-	switch d.typ {
+	switch d.Type() {
 	case typeNumber:
 		if v == math.Trunc(v) && math.Abs(v) < 1<<53 {
 			return Component{Token: Token{Kind: Number, Num: v, Int: true, Text: strconv.FormatFloat(v, 'f', -1, 64)}}, true
@@ -483,7 +485,7 @@ func percentRandom(v []Component) bool {
 		}
 		if parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma }); isFn(c, fnRandom) && len(parts) > 1 {
 			for _, p := range parts[1:] {
-				if d, err := parseCalc(p); err == nil && d.pct {
+				if d, err := parseCalc(p); err == nil && d.HasPercent() {
 					return true
 				}
 			}
@@ -529,7 +531,7 @@ func (x *ctx) randomText(c Component) string {
 			n := 0.0
 			if key := trim(p); len(key) > 1 {
 				if d, err := parseCalc(key[1:]); err == nil {
-					n, _ = d.constant()
+					n, _ = d.Constant()
 				}
 			}
 			out = append(out, kwFixed+" "+decimal(float32(min(max(n, 0), 1))))

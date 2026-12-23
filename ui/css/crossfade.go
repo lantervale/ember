@@ -84,7 +84,7 @@ func isShare(c Component) bool {
 		return false
 	}
 	d, err := dimOf(c)
-	return err == nil && d.typ == typePercent
+	return err == nil && d.Type() == typePercent
 }
 
 // fades reads cross-fade()'s pictures: each a picture by its address, a

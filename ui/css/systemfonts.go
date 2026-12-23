@@ -1,6 +1,8 @@
 package css
 
-import "strings"
+import (
+	"strings"
+)
 
 var _ = writesShorthand(shortVariant, fontVariantText)
 

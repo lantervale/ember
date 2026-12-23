@@ -255,16 +255,16 @@ func walkChannelValue(
 		if resolve != nil {
 			d = resolve(d)
 		}
-		if deferred(d) {
+		if d.Deferred() {
 			return 0, false, nil
 		}
-		v, ok := d.constant()
+		v, ok := d.Constant()
 		switch {
-		case d.typ == typePercent && pct != 0:
+		case d.Type() == typePercent && pct != 0:
 			return notNaN(d.Resolve(100) / 100 * pct), false, nil
-		case d.typ == typeNumber && !d.pct:
+		case d.Type() == typeNumber && !d.HasPercent():
 			return notNaN(v), false, walkOkErr(ok, c)
-		case d.typ == typeAngle && pct == 0 && !d.pct:
+		case d.Type() == typeAngle && pct == 0 && !d.HasPercent():
 			return notNaN(v), false, walkOkErr(ok, c)
 		}
 	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma,
@@ -324,7 +324,7 @@ func (p oneWalk) legacy(sp space, toks []Component) (colour, error) {
 		}
 		kinds[i] = typeNumber
 		if d, derr := dimOf(t); derr == nil {
-			kinds[i] = d.typ
+			kinds[i] = d.Type()
 		}
 		col.ch[i] = v / channelScale(sp)
 	}

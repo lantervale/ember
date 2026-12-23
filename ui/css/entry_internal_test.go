@@ -45,7 +45,7 @@ func TestALengthIsReadWithNothingOfTheElement(t *testing.T) {
 	bent, _ := readLength(component(t, "width: calc-size(auto, min(size, 100px))"))
 	require.NotNil(t, bent.sized)
 	assert.True(t, bent.sized.bends, "size inside min() is no line through size")
-	assert.Len(t, bent.sized.kept.dim.terms, 1, "the calculation is kept whole, size a term of it")
+	assert.Len(t, bent.sized.kept.dim.Terms(), 1, "the calculation is kept whole, size a term of it")
 }
 
 func TestAReadLengthResolvesOnTheElement(t *testing.T) {

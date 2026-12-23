@@ -101,7 +101,7 @@ func checkStops(kind computed.GradientKind, c Component, parts [][]Component) er
 // percentage, another's length or percentage.
 func stopPosition(kind computed.GradientKind, c Component) error {
 	if kind == computed.ConicGradient {
-		if d, err := parseDim(c); err == nil && (d.typ == typeAngle || d.typ == typePercent) ||
+		if d, err := parseDim(c); err == nil && (d.Type() == typeAngle || d.Type() == typePercent) ||
 			c.Kind == Number && c.Num == 0 {
 			return nil
 		}
@@ -193,7 +193,7 @@ func isPercentSize(c Component) bool {
 		return true
 	}
 	d, err := dimOf(c)
-	return err == nil && (d.typ == typePercent || d.pct)
+	return err == nil && (d.Type() == typePercent || d.HasPercent())
 }
 
 // radialSizes is how many sizes a radial gradient's explicit size takes

@@ -985,7 +985,7 @@ func (x *ctx) resolvedWidth(name string, c Component) Component {
 		return c
 	}
 	d, err := parseDim(c)
-	if err != nil || d.typ != typeLength || d.HasPercent() {
+	if err != nil || d.Type() != typeLength || d.HasPercent() {
 		return c
 	}
 	px := max(d.Absolute(x.units(&d)).Px, 0)

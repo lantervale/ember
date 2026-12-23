@@ -115,9 +115,9 @@ func dimTerm(flags int) term {
 		switch {
 		case d.IsAngle():
 			return fmt.Errorf("expected a length, found %q", c.String())
-		case d.typ == typeLength && flags&noLength != 0:
+		case d.Type() == typeLength && flags&noLength != 0:
 			return fmt.Errorf("expected a number, found %q", c.String())
-		case d.typ == typeNumber && flags&allowNumber == 0 && !(c.Kind == Number && c.Num == 0):
+		case d.Type() == typeNumber && flags&allowNumber == 0 && !(c.Kind == Number && c.Num == 0):
 			return fmt.Errorf("%q needs a unit", c.String())
 		case d.IsFlex() && flags&allowFlex == 0:
 			return fmt.Errorf("fr is only for grid tracks")
@@ -1634,7 +1634,7 @@ func pair(v []Component) (Component, Component, bool) {
 
 // anchored reports whether d holds an anchor function flags don't allow.
 func anchored(d Dim, flags int) bool {
-	anchor, size := d.anchors()
+	anchor, size := d.Anchors()
 	return anchor && flags&allowAnchor == 0 || size && flags&allowAnchorSize == 0
 }
 

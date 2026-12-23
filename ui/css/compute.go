@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/counterstyles"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
@@ -213,7 +214,7 @@ type restyler struct {
 	before, after, marker, firstLine, firstLetter bool
 	// styles are the sheets' counter styles, worked out when first asked
 	// for (counterStyles).
-	styles *counterStyles
+	styles *counterstyles.Set
 	// counts is set once an element counts: a numbered list item, a
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
@@ -234,7 +235,7 @@ type restyler struct {
 // run restyles the tree under root, all of it when stale, then counts
 // its counters again where they may have moved.
 // counterStyles are the counter styles of r's sheets.
-func (r *restyler) counterStyles() *counterStyles {
+func (r *restyler) counterStyles() *counterstyles.Set {
 	if r.styles == nil {
 		r.styles = authorStyles(r.sheets, Media{})
 	}
@@ -601,9 +602,9 @@ type ctx struct {
 	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
-	// lateOwn is set while a late value is settled once a variable it read
-	// holds what the element itself answers (late.go, Custom).
-	lateOwn bool
+	// late is what the element noted of the questions a late value asked
+	// while it was settled (late.go).
+	late lateAsks
 	// cacheable is set for an element the cache may hold, key its key,
 	// and perNode once its style read something of the element itself
 	// (attr(), container units…), which keeps it out. pending are the
@@ -2280,18 +2281,18 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
-	if d.rel == 0 {
+	if d.RelMask() == 0 {
 		return u
 	}
 	if x.env != nil {
-		x.env.used |= d.rel
+		x.env.used |= d.RelMask()
 	}
-	if x.env != nil && d.rel&viewportUnits != 0 {
+	if x.env != nil && d.RelMask()&viewportUnits != 0 {
 		x.env.readViewport(x.node)
 		x.perNode = true
 	}
 	for i := range relUnits {
-		if d.rel&(1<<i) != 0 {
+		if d.RelMask()&(1<<i) != 0 {
 			u.Rel[i] = float64(x.unit(i))
 		}
 	}
@@ -2935,7 +2936,7 @@ var props = func() map[string]prop {
 				case v[0].Kind == Function:
 					d, _ := parseDim(v[0])
 					v := computed.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
-					if d.typ == typeNumber {
+					if d.Type() == typeNumber {
 						return computed.LineHeight{Factor: v}
 					}
 					return computed.LineHeight{Px: max(v, 0)}
@@ -3046,7 +3047,7 @@ var props = func() map[string]prop {
 			map[string]computed.SkipInk{"auto": computed.SkipInkAuto, "all": computed.SkipInkAll, "none": computed.SkipInkNone}),
 		"tab-size": field(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
 			func(x *ctx, v []Component) computed.TabSize {
-				if d, err := parseDim(v[0]); err == nil && d.typ == typeNumber {
+				if d, err := parseDim(v[0]); err == nil && d.Type() == typeNumber {
 					return computed.TabSize{Spaces: x.number(v[0], 0)}
 				}
 				return computed.TabSize{Px: x.px(v[0]), Length: true}

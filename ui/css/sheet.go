@@ -14,7 +14,7 @@ type Sheet struct {
 	Keyframes     []Keyframes
 	CounterStyles []CounterStyle
 	PositionTries []PositionTry
-	faces         []FontFace
+	faces         []fontFaceRule
 	palettes      []FontPaletteValues
 	once          sync.Once
 	index         *index
