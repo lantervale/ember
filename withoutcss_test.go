@@ -27,7 +27,7 @@ var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
 var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
 	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "cascade.go", "clipmask.go", "colourexpr.go",
 	"columnwrap.go", "conditionreader.go", "containerstate.go",
-	"contentvisibility.go", "controlparts.go", "counters.go", "decode.go",
+	"contentvisibility.go", "controlparts.go", "counters.go", "counterstyleset.go", "decode.go",
 	"default.go", "discretemoving.go", "fadesource.go", "filtertext.go", "firsts.go",
 	"flexmoving.go", "fontmoving.go", "fontvariations.go", "fontweight.go", "gapmoving.go",
 	"generated.go", "gradientdraw.go", "hints.go", "individualtransforms.go", "interactivity.go",

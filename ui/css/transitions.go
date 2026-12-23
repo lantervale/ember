@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/ui/internal/counterstyles"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
 
@@ -79,7 +80,7 @@ type Transitions struct {
 	// styles are the sheets' counter styles, worked out again once the
 	// sheets or which of their @counter-style rules hold (stylesOn)
 	// change.
-	styles   *counterStyles
+	styles   *counterstyles.Set
 	stylesOn []bool
 	// anims are the animations of the elements whose style has an
 	// animation list, events what they did since Events, and frames the

@@ -67,7 +67,7 @@ func filesOf() map[cut.Home]string {
 			calcsize calcsizemoving clip clipmargin clipmask clippath clipref
 			colorlayers colors colourread columnwrap computedmath container containintrinsic
 			containment content contentvisibility contrastcolor cornershape
-			cornershorthands counterlonghand crossfade cssom cursor
+			cornershorthands counterlonghand counterstyle crossfade cssom cursor
 			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
 			flexwrap fontmoving fontshorthand fontsizeadjust fontstretch
@@ -90,7 +90,7 @@ func filesOf() map[cut.Home]string {
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			ancestors animations cascade colourexpr colourfamily compute
-			conditionreader containerstate controlparts counters cycles
+			conditionreader containerstate controlparts counters counterstyleset cycles
 			described firsts generated gradientdraw interpolate keywordfamily
 			lengthfamily linebreak logical measures mediarules pathdata pathshape
 			positiontry properties resolvelength rotate3d
@@ -100,7 +100,7 @@ func filesOf() map[cut.Home]string {
 		typed:  `property sheet`,
 		medium: `sizes`,
 		fonts:  `fontface fontpalette`,
-		markup: `counterstyle default hints`,
+		markup: `default hints`,
 	}
 }
 

@@ -3,12 +3,14 @@ package css
 import (
 	_ "embed"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
 	"sync"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/counterstyles"
 )
 
 // predefinedStyles are the counter styles CSS Counter Styles predefines,
@@ -20,12 +22,11 @@ var predefinedStyles string
 // predefinedSheet is the name of the sheet predefinedStyles is read as.
 const predefinedSheet = "ember:counter-styles"
 
-// CounterStyle is an @counter-style rule: its name and its descriptors,
-// each checked, by name.
+// CounterStyle is an @counter-style rule of a sheet.
 type CounterStyle struct {
-	Name  string
-	Pos   Pos
-	Descs map[string][]Component
+	rule *counterstyles.Rule
+	// written is the rule as CSS.
+	written string
 	// media are the @media rules it stands in, as a Rule's.
 	media []int
 }
@@ -35,30 +36,21 @@ type CounterStyle struct {
 //nolint:gochecknoglobals // a fixed list
 var fixedStyles = []string{kwDecimal, kwDisc, kwSquare, kwCircle, "disclosure-open", "disclosure-closed"}
 
-// counterStyleDescriptors check each descriptor of an @counter-style.
+// counterStyleDescriptors read each descriptor of an @counter-style. speak-as
+// only stays in the rule's text: nothing speaks here.
 //
 //nolint:gochecknoglobals // lookup table
-var counterStyleDescriptors = map[string]func([]Component) error{
-	"system":           checkSystem,
-	"symbols":          checkSymbols,
-	"additive-symbols": checkAdditiveSymbols,
-	"negative": func(v []Component) error {
-		if len(v) < 1 || len(v) > 2 || !allSymbols(v) {
-			return fmt.Errorf("expected one or two symbols")
-		}
-		return nil
-	},
-	"prefix":   checkOneSymbol,
-	"suffix":   checkOneSymbol,
-	"range":    checkRange,
-	"pad":      checkPad,
-	"fallback": checkStyleName,
-	"speak-as": func(v []Component) error {
-		if len(v) != 1 || v[0].Kind != Ident {
-			return fmt.Errorf("expected auto, bullets, numbers, words, spell-out or a counter style's name")
-		}
-		return nil
-	},
+var counterStyleDescriptors = map[string]func([]Component) (counterstyles.Descriptor, error){
+	"system":           readSystem,
+	"symbols":          readSymbols,
+	"additive-symbols": readAdditiveSymbols,
+	"negative":         readNegative,
+	"prefix":           readOneSymbol(counterstyles.Prefix),
+	"suffix":           readOneSymbol(counterstyles.Suffix),
+	"range":            readRange,
+	"pad":              readPad,
+	"fallback":         readFallback,
+	"speak-as":         readSpeakAs,
 }
 
 // counterStyle reads an @counter-style rule: a name, then a block of
@@ -76,9 +68,9 @@ func (p *parser) counterStyle(t Token, in scope) {
 		p.skipBlock()
 		return
 	}
-	cs := CounterStyle{Name: styleName(name[0].Text), Pos: t.Pos, Descs: map[string][]Component{}, media: in.media}
-	if slices.Contains(fixedStyles, cs.Name) && p.sheet.Name != predefinedSheet {
-		p.warnf(t.Pos, "@counter-style %s: %s can't be redefined; the rule is dropped", cs.Name, cs.Name)
+	defined := styleName(name[0].Text)
+	if slices.Contains(fixedStyles, defined) && p.sheet.Name != predefinedSheet {
+		p.warnf(t.Pos, "@counter-style %s: %s can't be redefined; the rule is dropped", defined, defined)
 		p.skipBlock()
 		return
 	}
@@ -87,6 +79,8 @@ func (p *parser) counterStyle(t Token, in scope) {
 		body = append(body, p.component())
 	}
 	p.next()
+	var given []counterstyles.Descriptor
+	written := map[string][]Component{}
 	for _, part := range splitOn(body, func(c Component) bool { return c.Kind == Semicolon }) {
 		part = trim(part)
 		if len(part) == 0 {
@@ -98,42 +92,51 @@ func (p *parser) counterStyle(t Token, in scope) {
 			continue
 		}
 		desc := strings.ToLower(part[0].Text)
-		check, ok := counterStyleDescriptors[desc]
+		read, ok := counterStyleDescriptors[desc]
 		if !ok {
 			p.warnf(part[0].Pos, "@counter-style: %s is no descriptor", part[0].Text)
 			continue
 		}
 		v = items(trim(v[1:]))
-		if _, _, internal := internalSystem(v); internal && desc == "system" && p.sheet.Name == predefinedSheet {
-			cs.Descs[desc] = v
+		if desc == "system" && p.sheet.Name == predefinedSheet {
+			read = readPredefinedSystem
+		}
+
+		descriptor, err := read(v)
+		if err != nil {
+			p.warnf(part[0].Pos, "@counter-style %s: %s: %v", defined, desc, err)
 			continue
 		}
-		if err := check(v); err != nil {
-			p.warnf(part[0].Pos, "@counter-style %s: %s: %v", cs.Name, desc, err)
-			continue
+		written[desc] = v
+		if descriptor != nil {
+			given = append(given, descriptor)
 		}
-		cs.Descs[desc] = v
 	}
-	p.sheet.CounterStyles = append(p.sheet.CounterStyles, cs)
+
+	p.sheet.CounterStyles = append(p.sheet.CounterStyles, CounterStyle{
+		rule:    counterstyles.NewRule(defined, given...),
+		written: writtenCounterStyle(defined, written),
+		media:   in.media,
+	})
 }
 
 // String is the rule as CSS.
-func (cs *CounterStyle) String() string {
+func (cs *CounterStyle) String() string { return cs.written }
+
+func writtenCounterStyle(name string, descriptors map[string][]Component) string {
 	var b strings.Builder
-	b.WriteString("@counter-style " + cs.Name + " {")
-	names := make([]string, 0, len(cs.Descs))
-	for name := range cs.Descs {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	for _, name := range names {
-		parts := make([]string, len(cs.Descs[name]))
-		for i, c := range cs.Descs[name] {
+	b.WriteString("@counter-style " + name + " {")
+	for _, descriptor := range slices.Sorted(maps.Keys(descriptors)) {
+		value := descriptors[descriptor]
+		parts := make([]string, len(value))
+		for i, c := range value {
 			parts[i] = c.String()
 		}
-		b.WriteString(" " + name + ": " + strings.ReplaceAll(strings.Join(parts, " "), " ,", ",") + ";")
+		text := strings.ReplaceAll(strings.Join(parts, " "), " ,", ",")
+		b.WriteString(" " + descriptor + ": " + text + ";")
 	}
 	b.WriteString(" }")
+
 	return b.String()
 }
 
@@ -154,16 +157,30 @@ func checkStyleName(v []Component) error {
 	return nil
 }
 
-func checkSystem(v []Component) error {
+func readSystem(v []Component) (counterstyles.Descriptor, error) {
 	switch {
 	case len(v) == 1 && isWord(v[0], "cyclic", "numeric", "alphabetic", "symbolic", "additive", kwFixed):
-		return nil
+		return counterstyles.System(systemOf(v)), nil
 	case len(v) == 2 && isWord(v[0], kwFixed) && v[1].Kind == Number && v[1].Int:
-		return nil
+		return counterstyles.System(systemOf(v)), nil
 	case len(v) == 2 && isWord(v[0], "extends") && checkStyleName(v[1:]) == nil:
-		return nil
+		return counterstyles.Extends(styleName(v[1].Text)), nil
 	}
-	return fmt.Errorf("expected cyclic, numeric, alphabetic, symbolic, additive, fixed or extends a name")
+
+	return nil, fmt.Errorf("expected cyclic, numeric, alphabetic, symbolic, additive, fixed or extends a name")
+}
+
+// readPredefinedSystem also takes the systems only the predefined styles name.
+func readPredefinedSystem(v []Component) (counterstyles.Descriptor, error) {
+	system, words, internal := internalSystem(v)
+	switch {
+	case !internal:
+		return readSystem(v)
+	case words == nil:
+		return counterstyles.System(system, 0), nil
+	}
+
+	return counterstyles.Longhand(words), nil
 }
 
 func isSymbol(c Component) bool { return c.Kind == String || c.Kind == Ident }
@@ -172,33 +189,76 @@ func allSymbols(v []Component) bool {
 	return !slices.ContainsFunc(v, func(c Component) bool { return !isSymbol(c) })
 }
 
-func checkSymbols(v []Component) error {
+func readSymbols(v []Component) (counterstyles.Descriptor, error) {
 	if len(v) == 0 || !allSymbols(v) {
-		return fmt.Errorf("expected strings or names; ui takes no picture for a symbol")
+		return nil, fmt.Errorf("expected strings or names; ui takes no picture for a symbol")
 	}
-	return nil
+
+	written := make([]string, len(v))
+	for i, c := range v {
+		written[i] = c.Text
+	}
+
+	return counterstyles.Symbols(written...), nil
 }
 
-func checkOneSymbol(v []Component) error {
-	if len(v) != 1 || !isSymbol(v[0]) {
-		return fmt.Errorf("expected a string or a name")
+func readNegative(v []Component) (counterstyles.Descriptor, error) {
+	if len(v) < 1 || len(v) > 2 || !allSymbols(v) {
+		return nil, fmt.Errorf("expected one or two symbols")
 	}
-	return nil
+
+	after := ""
+	if len(v) == 2 {
+		after = v[1].Text
+	}
+
+	return counterstyles.Negative(v[0].Text, after), nil
 }
 
-func checkAdditiveSymbols(v []Component) error {
+func readOneSymbol(
+	descriptor func(string) counterstyles.Descriptor,
+) func([]Component) (counterstyles.Descriptor, error) {
+	return func(v []Component) (counterstyles.Descriptor, error) {
+		if len(v) != 1 || !isSymbol(v[0]) {
+			return nil, fmt.Errorf("expected a string or a name")
+		}
+
+		return descriptor(v[0].Text), nil
+	}
+}
+
+func readFallback(v []Component) (counterstyles.Descriptor, error) {
+	if err := checkStyleName(v); err != nil {
+		return nil, err
+	}
+
+	return counterstyles.Fallback(styleName(v[0].Text)), nil
+}
+
+func readSpeakAs(v []Component) (counterstyles.Descriptor, error) {
+	if len(v) != 1 || v[0].Kind != Ident {
+		return nil, fmt.Errorf("expected auto, bullets, numbers, words, spell-out or a counter style's name")
+	}
+
+	return nil, nil //nolint:nilnil // it is checked, and says nothing of how values are written
+}
+
+func readAdditiveSymbols(v []Component) (counterstyles.Descriptor, error) {
+	var symbols []computed.AdditiveSymbol
 	last := math.MaxInt
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-		w, _, ok := weighted(part)
+		weight, symbol, ok := weighted(part)
 		if !ok {
-			return fmt.Errorf("expected a whole number at least 0 and a symbol, found %q", join(part))
+			return nil, fmt.Errorf("expected a whole number at least 0 and a symbol, found %q", join(part))
 		}
-		if w >= last {
-			return fmt.Errorf("the weights must go down")
+		if weight >= last {
+			return nil, fmt.Errorf("the weights must go down")
 		}
-		last = w
+		last = weight
+		symbols = append(symbols, computed.AdditiveSymbol{Weight: weight, Symbol: symbol})
 	}
-	return nil
+
+	return counterstyles.Additive(symbols...), nil
 }
 
 // weighted reads a whole number at least 0 and a symbol, in either order,
@@ -232,27 +292,33 @@ func weighted(part []Component) (int, string, bool) {
 	return int(n.Num), s.Text, true
 }
 
-func checkPad(v []Component) error {
-	if _, _, ok := weighted(v); !ok {
-		return fmt.Errorf("expected a whole number at least 0 and a symbol")
+func readPad(v []Component) (counterstyles.Descriptor, error) {
+	length, symbol, ok := weighted(v)
+	if !ok {
+		return nil, fmt.Errorf("expected a whole number at least 0 and a symbol")
 	}
-	return nil
+
+	return counterstyles.Pad(length, symbol), nil
 }
 
-func checkRange(v []Component) error {
+func readRange(v []Component) (counterstyles.Descriptor, error) {
 	if len(v) == 1 && isWord(v[0], kwAuto) {
-		return nil
+		return counterstyles.Ranges(), nil
 	}
+
+	var ranges [][2]int
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		r, ok := bounds(part)
 		if !ok {
-			return fmt.Errorf("expected auto, or pairs of whole numbers or infinite, found %q", join(part))
+			return nil, fmt.Errorf("expected auto, or pairs of whole numbers or infinite, found %q", join(part))
 		}
 		if r[0] > r[1] {
-			return fmt.Errorf("a range's lower bound is above its upper one")
+			return nil, fmt.Errorf("a range's lower bound is above its upper one")
 		}
+		ranges = append(ranges, r)
 	}
-	return nil
+
+	return counterstyles.Ranges(ranges...), nil
 }
 
 func bounds(part []Component) ([2]int, bool) {
@@ -276,24 +342,6 @@ func bounds(part []Component) ([2]int, bool) {
 	return r, true
 }
 
-// counterStyles are the counter styles one set of sheets defines over
-// those CSS predefines, each resolved once asked for.
-type counterStyles struct {
-	rules    map[string]*CounterStyle
-	resolved map[string]*computed.CounterStyle
-	// up is the set the names this one doesn't define go to: the
-	// predefined styles' for an author's set, nil for those.
-	up *counterStyles
-}
-
-//nolint:gochecknoglobals // the predefined styles, read once
-var predefinedOnce = sync.OnceValue(func() *counterStyles {
-	s, _ := Parse(predefinedSheet, predefinedStyles)
-	return newCounterStyles(s.CounterStyles, nil)
-})
-
-func predefined() *counterStyles { return predefinedOnce() }
-
 //nolint:gochecknoglobals // the predefined styles' names, read once
 var predefinedNames = sync.OnceValue(func() map[string]bool {
 	names := map[string]bool{}
@@ -304,158 +352,6 @@ var predefinedNames = sync.OnceValue(func() map[string]bool {
 	}
 	return names
 })
-
-func newCounterStyles(rules []CounterStyle, up *counterStyles) *counterStyles {
-	cs := &counterStyles{rules: map[string]*CounterStyle{}, resolved: map[string]*computed.CounterStyle{}, up: up}
-	for i := range rules {
-		cs.rules[rules[i].Name] = &rules[i]
-	}
-	return cs
-}
-
-// counterStylesOn says, rule by rule, which @counter-style rules of
-// sheets stand in @media rules that hold for m; nil when none stands in
-// any.
-func counterStylesOn(sheets []*Sheet, m Media) []bool {
-	var on []bool
-	for _, s := range sheets {
-		for _, cs := range s.CounterStyles {
-			if len(cs.media) > 0 {
-				on = append(on, !slices.ContainsFunc(cs.media, func(i int) bool { return !matches(s.media[i], m) }))
-			}
-		}
-	}
-	return on
-}
-
-// authorStyles are the counter styles of sheets, the @counter-style rules
-// whose @media rules hold for m, the last of a name winning.
-func authorStyles(sheets []*Sheet, m Media) *counterStyles {
-	var rules []CounterStyle
-	for _, s := range sheets {
-		for _, cs := range s.CounterStyles {
-			if !slices.ContainsFunc(cs.media, func(i int) bool { return !matches(s.media[i], m) }) {
-				rules = append(rules, cs)
-			}
-		}
-	}
-	if len(rules) == 0 {
-		return predefined()
-	}
-	return newCounterStyles(rules, predefined())
-}
-
-// get is the counter style name stands for: the one symbols() made, or
-// decimal when no rule defines it, or the rule doesn't define one.
-func (cs *counterStyles) get(name string) *computed.CounterStyle {
-	if s := symbolsStyle(name); s != nil {
-		return s
-	}
-	if s := cs.lookup(name, nil); s != nil {
-		return s
-	}
-	return predefined().lookup(kwDecimal, nil)
-}
-
-// lookup resolves name, nil when nothing defines it; extending are the
-// names being resolved that extend it, whose loop makes each extend
-// decimal.
-func (cs *counterStyles) lookup(name string, extending []string) *computed.CounterStyle {
-	if s, ok := cs.resolved[name]; ok {
-		return s
-	}
-	r := cs.rules[name]
-	if r == nil {
-		if cs.up != nil {
-			return cs.up.lookup(name, extending)
-		}
-		return nil
-	}
-	if slices.Contains(extending, name) {
-		return nil
-	}
-	s := cs.resolve(r, append(extending, name))
-	cs.resolved[name] = s
-	return s
-}
-
-// resolve works r out: its descriptors over those of the style it
-// extends, or over CSS's initial ones. A rule whose system lacks the
-// symbols it needs defines none.
-func (cs *counterStyles) resolve(r *CounterStyle, extending []string) *computed.CounterStyle {
-	out := cs.system(r, extending)
-	if out == nil {
-		return nil
-	}
-	out.Name = r.Name
-	cs.descriptors(r, out)
-	return out
-}
-
-// system is r's style from its system and symbols alone, nil when they
-// define none: what it extends, or its own symbols over CSS's initial
-// descriptors.
-func (cs *counterStyles) system(r *CounterStyle, extending []string) *computed.CounterStyle {
-	out := &computed.CounterStyle{Negative: [2]string{"-"}, Suffix: ". ", Fallback: kwDecimal}
-	system := r.Descs["system"]
-	if len(system) == 2 && isWord(system[0], "extends") {
-		if r.Descs["symbols"] != nil || r.Descs["additive-symbols"] != nil {
-			return nil
-		}
-		base := cs.lookup(styleName(system[1].Text), extending)
-		if base == nil {
-			base = predefined().lookup(kwDecimal, nil)
-		}
-		*out = *base
-		return out
-	}
-	if sys, l, ok := internalSystem(system); ok {
-		out.System, out.Longhand = sys, l
-		return out
-	}
-	out.System, out.First = systemOf(system)
-	for _, c := range r.Descs["symbols"] {
-		out.Symbols = append(out.Symbols, c.Text)
-	}
-	for _, part := range splitOn(r.Descs["additive-symbols"], func(c Component) bool { return c.Kind == Comma }) {
-		w, s, _ := weighted(part)
-		out.Additive = append(out.Additive, computed.AdditiveSymbol{Weight: w, Symbol: s})
-	}
-	if !enoughSymbols(out) {
-		return nil
-	}
-	return out
-}
-
-func (cs *counterStyles) descriptors(r *CounterStyle, out *computed.CounterStyle) {
-	if v := r.Descs["negative"]; v != nil {
-		out.Negative = [2]string{v[0].Text}
-		if len(v) == 2 {
-			out.Negative[1] = v[1].Text
-		}
-	}
-	if v := r.Descs["prefix"]; v != nil {
-		out.Prefix = v[0].Text
-	}
-	if v := r.Descs["suffix"]; v != nil {
-		out.Suffix = v[0].Text
-	}
-	if v := r.Descs["range"]; v != nil {
-		out.Ranges = nil
-		if !isWord(v[0], kwAuto) {
-			for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-				b, _ := bounds(part)
-				out.Ranges = append(out.Ranges, b)
-			}
-		}
-	}
-	if v := r.Descs["pad"]; v != nil {
-		out.Pad, out.PadSymbol, _ = weighted(v)
-	}
-	if v := r.Descs["fallback"]; v != nil {
-		out.Fallback = styleName(v[0].Text)
-	}
-}
 
 func systemOf(v []Component) (computed.CounterSystem, int) {
 	if len(v) == 0 {
@@ -477,54 +373,4 @@ func systemOf(v []Component) (computed.CounterSystem, int) {
 		return computed.CounterFixed, 1
 	}
 	return computed.CounterSymbolic, 0
-}
-
-func enoughSymbols(s *computed.CounterStyle) bool {
-	switch s.System {
-	case computed.CounterAlphabetic, computed.CounterNumeric:
-		return len(s.Symbols) >= 2
-	case computed.CounterAdditive:
-		return len(s.Additive) > 0
-	case computed.CounterLonghand, computed.CounterEthiopic:
-		return true
-	case computed.CounterCyclic, computed.CounterFixed, computed.CounterSymbolic:
-	}
-	return len(s.Symbols) > 0
-}
-
-// represent writes n in the style name, or in its fallbacks where it
-// can't, decimal last.
-func (cs *counterStyles) represent(name string, n int) string {
-	s := cs.get(name)
-	for seen := []string{}; ; {
-		if text, ok := s.Represent(n); ok {
-			return text
-		}
-		seen = append(seen, s.Name)
-		if slices.Contains(seen, s.Fallback) {
-			s = predefined().lookup(kwDecimal, nil)
-			continue
-		}
-		s = cs.get(s.Fallback)
-	}
-}
-
-// marker is a list item's marker string for n in the style name: its
-// representation between the style's prefix and suffix.
-func (cs *counterStyles) marker(name string, n int) string {
-	s := cs.get(name)
-	return s.Prefix + cs.represent(name, n) + s.Suffix
-}
-
-// counterStylesWithin is keyframesWithin for @counter-style rules.
-func counterStylesWithin(rules []CounterStyle, outer []int, base int) []CounterStyle {
-	out := make([]CounterStyle, len(rules))
-	for i, r := range rules {
-		r.media = append(slices.Clone(outer), r.media...)
-		for j := len(outer); j < len(r.media); j++ {
-			r.media[j] += base
-		}
-		out[i] = r
-	}
-	return out
 }
