@@ -23,7 +23,7 @@ func varsCompared(names []string) map[string]func(*computed.Computed) string {
 		props[name] = func(s *computed.Computed) string {
 			custom, _ := s.Customs.Get(name)
 
-			return custom.Text
+			return fmt.Sprint(custom.Value)
 		}
 	}
 	return props

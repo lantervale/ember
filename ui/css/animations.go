@@ -169,11 +169,11 @@ type override struct {
 	src, to *computed.Computed
 	t       float32
 	comp    composite
-	// custom names the custom property it sets instead, to text, or
+	// custom names the custom property it sets instead, to value, or
 	// to the guaranteed-invalid value when unset; tainted when either
 	// end's value attr() made.
 	custom  string
-	text    string
+	value   any
 	unset   bool
 	tainted bool
 }
@@ -486,16 +486,14 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 func (t *Transitions) customOverride(name string, a, b *computed.Computed, e float32) override {
 	customA, okA := a.Customs.Get(name)
 	customB, okB := b.Customs.Get(name)
-	va, vb := customA.Text, customB.Text
-	from, fromOK := va, okA
+	from, fromOK := customA.Value, okA
 	if e >= 0.5 {
-		from, fromOK = vb, okB
+		from, fromOK = customB.Value, okB
 	}
 	if okA && okB {
-		r := t.env.props.get(name)
-		from = r.interpolate(r.current(va, a), r.current(vb, b), e)
+		from, _ = t.env.props.motion(name)(customA.Value, customB.Value, e, a, b)
 	}
-	return override{index: -1, custom: name, text: from, unset: !fromOK, tainted: customA.Tainted || customB.Tainted}
+	return override{index: -1, custom: name, value: from, unset: !fromOK, tainted: customA.Tainted || customB.Tainted}
 }
 
 // stack puts v, a value of an animation later in the list than those of

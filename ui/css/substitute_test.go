@@ -39,7 +39,7 @@ p { --t: --twice(3); --u: --twice(x); --r: random(0, 10); --sib: sibling-index()
 		t.Errorf("--twice(3) = %q, want 6", customTextOf(vars, "--t"))
 	}
 	if u, ok := vars.Customs.Get("--u"); ok {
-		t.Errorf("--twice(x) = %q, want the guaranteed-invalid value", u.Text)
+		t.Errorf("--twice(x) = %v, want the guaranteed-invalid value", u.Value)
 	}
 	if customTextOf(vars, "--sib") != "sibling-index()" || !strings.HasPrefix(customTextOf(vars, "--r"), "random(") {
 		t.Errorf("a custom property keeps math functions as written: %v", maps.Collect(vars.Customs.All()))

@@ -326,7 +326,7 @@ func newRegistry(sheets []*Sheet, defined []*registration) *registry {
 	if g == nil {
 		return nil
 	}
-	initials := map[string]string{}
+	initials := map[string]any{}
 	for _, r := range g.props {
 		if !r.unset {
 			initials[r.name] = r.initial
@@ -593,7 +593,7 @@ func (x *ctx) registered(r *registration, v []Component, ok bool) (string, bool,
 			return r.initial, !r.unset, false
 		}
 		out, has := x.parent.Customs.Get(r.name)
-		return out.Text, has, out.Tainted
+		return customValueText(out.Value), has, out.Tainted
 	}
 	return r.initial, !r.unset, false
 }
@@ -698,27 +698,6 @@ func (r *registration) current(v string, s *computed.Computed) string {
 	}
 	rgb := s.Color.SRGB()
 	return rgbText(Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)})
-}
-
-// moves reports whether r interpolates between a and b, two of its
-// computed values, where they would otherwise flip.
-func (r *registration) moves(a, b string) bool {
-	_, ok := r.lerp(a, b, 0.5)
-	return ok
-}
-
-// interpolate is the value of r t of the way from a to b, two of its
-// computed values: item by item where both are the same part of its
-// syntax, of a type that moves, with as many items; flipping halfway
-// otherwise.
-func (r *registration) interpolate(a, b string, t float32) string {
-	if v, ok := r.lerp(a, b, t); ok {
-		return v
-	}
-	if t < 0.5 {
-		return a
-	}
-	return b
 }
 
 // lerp is interpolate where a and b move, false where they flip.

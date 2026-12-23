@@ -315,7 +315,7 @@ func (t *Transitions) Computed(n *dom.Node) []Property {
 	customs := dom.Data(n).Style.Customs
 	for _, name := range slices.Sorted(customs.Names()) {
 		custom, _ := customs.Get(name)
-		out = append(out, Property{Name: name, Value: custom.Text, Declared: true})
+		out = append(out, Property{Name: name, Value: customValueText(custom.Value), Declared: true})
 	}
 	return out
 }
@@ -344,7 +344,7 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 	}
 	if strings.HasPrefix(name, "--") {
 		v, ok := dom.Data(n).Style.Customs.Get(name)
-		return v.Text, ok
+		return customValueText(v.Value), ok
 	}
 	if _, ok := shorthandText[name]; ok {
 		return t.shorthandValue(n, name)
@@ -447,7 +447,7 @@ func shownCustoms(c, shown *computed.Computed) []override {
 		if ok && have == value {
 			continue
 		}
-		over = append(over, override{index: -1, custom: name, text: value.Text, tainted: value.Tainted})
+		over = append(over, override{index: -1, custom: name, value: value.Value, tainted: value.Tainted})
 	}
 	for name := range c.Customs.Names() {
 		if _, ok := shown.Customs.Get(name); !ok {

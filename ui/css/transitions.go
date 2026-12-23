@@ -741,7 +741,7 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 		}
 		tr, ok := transitionFor(next.Transitions, name, flow{})
 		toCustom, toOK := next.Customs.Get(name)
-		to, toTainted := toCustom.Text, toCustom.Tainted
+		to, toTainted := toCustom.Value, toCustom.Tainted
 		switch {
 		case r != nil && sameVar(r.to, name, to, toOK, toTainted):
 			continue
@@ -749,13 +749,15 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			continue
 		}
 		fromCustom, fromOK := old.Customs.Get(name)
-		from, fromTainted := fromCustom.Text, fromCustom.Tainted
+		from, fromTainted := fromCustom.Value, fromCustom.Tainted
 		if r != nil {
 			o := r.customOverride(t, name)
-			from, fromOK, fromTainted = o.text, !o.unset, o.tainted
+			from, fromOK, fromTainted = o.value, !o.unset, o.tainted
 		}
-		reg := t.env.props.get(name)
-		moves := fromOK && toOK && reg != nil && reg.moves(reg.current(from, old), reg.current(to, next))
+		moves := false
+		if fromOK && toOK && t.env.props.get(name) != nil {
+			_, moves = t.env.props.motion(name)(from, to, 0.5, old, next)
+		}
 		if !ok || !moves && !tr.Discrete {
 			if a != nil {
 				delete(a.customs, name)
@@ -763,9 +765,9 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			continue
 		}
 		start := old.Clone()
-		start.Customs = computed.NewCustoms(map[string]string{}, nil)
+		start.Customs = computed.NewCustoms(map[string]any{}, nil)
 		if fromOK {
-			start.Customs = computed.NewCustoms(map[string]string{name: from}, withTaint(nil, name, fromTainted))
+			start.Customs = computed.NewCustoms(map[string]any{name: from}, withTaint(nil, name, fromTainted))
 		}
 		end := next.Clone()
 		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
@@ -783,9 +785,9 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 
 // sameVar reports whether s's custom property name is v, or unset as v,
 // and tainted as v is.
-func sameVar(s *computed.Computed, name, v string, ok, tainted bool) bool {
+func sameVar(s *computed.Computed, name string, v any, ok, tainted bool) bool {
 	w, has := s.Customs.Get(name)
-	return has == ok && w.Text == v && w.Tainted == tainted
+	return has == ok && w.Value == v && w.Tainted == tainted
 }
 
 // customOverride is what r, a transition of the custom property name,

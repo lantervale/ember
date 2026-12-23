@@ -206,7 +206,7 @@ func (r *conditionReader) rangeSide(side []Component) (Dim, bool) {
 		if !ok {
 			return nil, false
 		}
-		return componentsOf(v.Text), true
+		return componentsOf(customValueText(v.Value)), true
 	}
 	v, ok := withCustomProperties(side, lookup)
 	if !ok {

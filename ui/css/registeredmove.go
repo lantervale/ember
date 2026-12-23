@@ -1,0 +1,24 @@
+package css
+
+import "github.com/lantervale/ember/ui/internal/computed"
+
+// motion is how the custom property name moves between two of its
+// computed values: item by item where both are the same part of its
+// registered syntax, of a type that moves, with as many items; flipping
+// halfway otherwise, and always when it is not registered.
+func (g *registry) motion(name string) customMove {
+	r := g.get(name)
+
+	return func(a, b any, t float32, from, to *computed.Computed) (any, bool) {
+		va := r.current(customValueText(a), from)
+		vb := r.current(customValueText(b), to)
+		if v, ok := r.lerp(va, vb, t); ok {
+			return v, true
+		}
+		if t < 0.5 {
+			return va, false
+		}
+
+		return vb, false
+	}
+}

@@ -127,7 +127,7 @@ func fill(t *testing.T, v reflect.Value, styles int) {
 		return
 	}
 	if v.Type() == reflect.TypeFor[computed.Customs]() {
-		v.Set(reflect.ValueOf(computed.NewCustoms(map[string]string{"--x": "1"}, nil)))
+		v.Set(reflect.ValueOf(computed.NewCustoms(map[string]any{"--x": "1"}, nil)))
 		return
 	}
 	require.True(t, v.CanSet(), "an unexported field of %s", v.Type())
@@ -200,8 +200,8 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 		return
 	}
 	if v.Type() == reflect.TypeFor[computed.Customs]() {
-		try(" another", reflect.ValueOf(computed.NewCustoms(map[string]string{"--x": "2"}, nil)))
-		try(" tainted", reflect.ValueOf(computed.NewCustoms(map[string]string{"--x": "1"}, map[string]bool{"--x": true})))
+		try(" another", reflect.ValueOf(computed.NewCustoms(map[string]any{"--x": "2"}, nil)))
+		try(" tainted", reflect.ValueOf(computed.NewCustoms(map[string]any{"--x": "1"}, map[string]bool{"--x": true})))
 		customs, _ := v.Interface().(computed.Customs)
 		if customs.Len() > 0 {
 			try(" none", reflect.Zero(v.Type()))

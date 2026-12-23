@@ -1328,12 +1328,12 @@ func (x *ctx) customs(casc cascaded) {
 		if o.unset {
 			edit.Unset(o.custom)
 		} else {
-			edit.Set(o.custom, computed.Custom{Text: o.text, Tainted: o.tainted})
+			edit.Set(o.custom, computed.Custom{Value: o.value, Tainted: o.tainted})
 		}
 		if x.vars != nil {
 			x.vars[o.custom] = nil
 			if !o.unset {
-				x.vars[o.custom] = taintOf(parsedVar(o.text), o.tainted)
+				x.vars[o.custom] = taintOf(parsedVar(customValueText(o.value)), o.tainted)
 			}
 		}
 	}
@@ -1349,7 +1349,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	d, own := x.raw[name]
 	if !own {
 		if custom, ok := x.c.Customs.Get(name); ok {
-			return taintOf(parsedVar(custom.Text), custom.Tainted), true
+			return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted), true
 		}
 		return nil, false
 	}
@@ -1397,7 +1397,7 @@ func (x *ctx) customKeyword(name string, v []Component, ok bool) ([]Component, b
 		return nil, false
 	}
 	if custom, has := x.parent.Customs.Get(name); has {
-		return taintOf(parsedVar(custom.Text), custom.Tainted), true
+		return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted), true
 	}
 	return nil, false
 }
@@ -1654,27 +1654,27 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 			own.Unset(name)
 			continue
 		}
-		own.Set(name, computed.Custom{Text: customText(d, v), Tainted: anyTainted(v)})
+		own.Set(name, computed.Custom{Value: customValue(d, v), Tainted: anyTainted(v)})
 	}
 	customs := own.Customs()
 	x.c.Customs = customs
 	x.keepVars(decls, perNodeBefore, customs)
 }
 
-// customText is the text of v, the computed value of the custom property
-// d declares: when v is d's value as written (no var() to substitute, no
-// registration), the text is worked out once and kept on d, which every
-// element matched by the rule reads.
-func customText(d *Declaration, v []Component) string {
+// customValue is the computed value css keeps of v, the value of the
+// custom property d declares: its text. When v is d's value as written
+// (no var() to substitute, no registration), it is worked out once and
+// kept on d, which every element matched by the rule reads.
+func customValue(d *Declaration, v []Component) any {
 	src := sourceOf(d)
 	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
 	if !asWritten {
 		return join(v)
 	}
-	if !src.texted {
-		src.text, src.texted = join(v), true
+	if !src.hasComputed {
+		src.computed, src.hasComputed = join(v), true
 	}
-	return src.text
+	return src.computed
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
