@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -30,7 +31,7 @@ func TestTypingRestylesAFieldByItsValidity(t *testing.T) {
 	name := ui.Input(ui.Attr("required", ""), ui.Attr("pattern", "[a-z]+"), ui.Placeholder("Name"))
 	tip := ui.Span(ui.Text("!"))
 	form := ui.Form(name, tip)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input:invalid { color: #f00; }
 input:valid { color: #0f0; }
 input:placeholder-shown { background-color: #00f; }
@@ -62,7 +63,7 @@ form { color: #0f0; }
 func TestUserInvalidWaitsForTheFieldsChange(t *testing.T) {
 	field := ui.Input(ui.Type("email"))
 	other := ui.Input()
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input { color: #00f; }
 input:user-invalid { color: #f00; }
 input:user-valid { color: #0f0; }
@@ -96,7 +97,7 @@ func TestMinlengthWaitsForThePlayersEdit(t *testing.T) {
 func TestANumberIsInRangeOrOut(t *testing.T) {
 	age := ui.Input(ui.Type("number"), ui.Attr("min", "0"), ui.Attr("max", "120"), ui.Attr("step", "1"))
 	other := ui.Input()
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input:in-range { color: #0f0; }
 input:out-of-range { color: #f00; }
 `)}, age, other)
@@ -120,7 +121,7 @@ func TestCheckedStatesRestyle(t *testing.T) {
 	b := ui.Input(ui.Type("radio"), ui.Attr("name", "size"))
 	pick := ui.Select(ui.Attr("required", ""),
 		ui.Option(ui.Value(""), ui.Text("Choose")), ui.Option(ui.Text("One")))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 :invalid { color: #f00; }
 :valid { color: #0f0; }
 :indeterminate { color: #00f; }
@@ -151,7 +152,7 @@ option:checked { color: #00f; }
 func TestADisabledFieldsetDisablesItsFieldsButItsLegends(t *testing.T) {
 	inLegend, inside := ui.Input(), ui.Input()
 	fs := ui.Fieldset(ui.Disabled(), ui.Legend(inLegend), inside)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input:disabled { color: #f00; }
 input:enabled { color: #0f0; }
 `)}, fs)
@@ -171,7 +172,7 @@ func TestDirFollowsTheAttributeAboveAndWhatIsTyped(t *testing.T) {
 	field := ui.Input(ui.Attr("dir", "auto"))
 	word := ui.Span(ui.Text("word"))
 	box := ui.Div(word)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 :dir(rtl) { color: #f00; }
 :dir(ltr) { color: #0f0; }
 `)}, field, box)

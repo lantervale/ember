@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -12,7 +13,7 @@ import (
 const pageLook = "display: block; width: 200px; height: 90px; overflow: auto; overflow-wrap: break-word; cursor: text"
 
 func logPage(args ...ui.Arg) *ui.Node {
-	all := []ui.Arg{ui.EditText(), ui.Style(pageLook)}
+	all := []ui.Arg{ui.EditText(), css.Style(pageLook)}
 
 	return ui.Element("log-page", append(all, args...)...)
 }

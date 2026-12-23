@@ -3,7 +3,7 @@
 ![A hero's stats, three lines in a dashed box](div.png "ember · div")
 
 ```go
-ui.Div(ui.Style("border: 1px dashed #999; padding: 8px"),
+ui.Div(css.Style("border: 1px dashed #999; padding: 8px"),
 	ui.Div(ui.Text("Health 80 / 100")),
 	ui.Div(ui.Text("Mana 35 / 50")),
 	ui.Div(ui.Text("Gold 120")),

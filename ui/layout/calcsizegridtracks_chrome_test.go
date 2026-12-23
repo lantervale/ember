@@ -5,13 +5,14 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeItemsSizeIntrinsicGridTracksAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .grid { display: grid; margin: 2px 0; justify-items: start; }
 .auto { grid-template-columns: auto auto; }
 .content { grid-template-columns: min-content max-content; }
@@ -22,8 +23,8 @@ span { background: #ddd; }
 		"calc-size(min-content, size + 10px)"} {
 		for _, tracks := range []string{"auto", "content"} {
 			d.Body().Append(ui.Div(ui.Class("grid", tracks),
-				ui.Span(ui.Style("width: "+s), ui.Text("Two words")),
-				ui.Span(ui.Class("pad"), ui.Style("width: "+s), ui.Text("Two words")),
+				ui.Span(css.Style("width: "+s), ui.Text("Two words")),
+				ui.Span(ui.Class("pad"), css.Style("width: "+s), ui.Text("Two words")),
 			))
 		}
 	}

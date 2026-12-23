@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -46,10 +47,10 @@ func TestGridItemsSynthesizeColumnBaselinesOnTheLineUnderSide(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.mode, func(t *testing.T) {
-			short := ui.Div(ui.Style(c.short))
-			long := ui.Div(ui.Style(c.long))
+			short := ui.Div(css.Style(c.short))
+			long := ui.Div(css.Style(c.long))
 			grid := ui.Div(
-				ui.Style("display: grid; float: left; justify-items: baseline; writing-mode: "+c.mode),
+				css.Style("display: grid; float: left; justify-items: baseline; writing-mode: "+c.mode),
 				short,
 				long,
 			)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -12,15 +13,15 @@ import (
 
 func TestAClassOnTheRootRedefiningCustomPropertiesRepaintsWhatReadsThem(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(`
+	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(`
 :root { --bg: #f7f4ee; --card: #ffffff }
 :root.dark { --bg: #0b0c0f; --card: #15171b }
 body { background: var(--bg) }
 .card { background: var(--card); transition: box-shadow .6s ease }
 :root.dark .card { box-shadow: 0 4px 8px #000 }
 `))
-	card := ui.Div(ui.Class("card"), ui.Style("height: 20px"))
-	inner := ui.Div(ui.Style("height: 10px; background: var(--bg)"))
+	card := ui.Div(ui.Class("card"), css.Style("height: 20px"))
+	inner := ui.Div(css.Style("height: 10px; background: var(--bg)"))
 	card.Append(inner)
 	doc.Body().Append(ui.Div(card))
 	win.Add(doc)
@@ -43,7 +44,7 @@ body { background: var(--bg) }
 
 func TestComputedStyleReadsAClassTheRootTookSinceTheLastFrame(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(`
+	doc := ui.NewDocument(css.CSS(`
 :root { --bg: #f7f4ee } :root.dark { --bg: #0b0c0f }
 body { background: var(--bg) } p { color: var(--bg) }
 `))
@@ -54,13 +55,13 @@ body { background: var(--bg) } p { color: var(--bg) }
 	w.RunFrames(2)
 
 	doc.HTML().SetAttr("class", "dark")
-	bg, _ := doc.ComputedValue(doc.Body(), "background-color")
-	ink, _ := doc.ComputedValue(p, "color")
-	v, _ := doc.ComputedValue(p, "--bg")
+	bg, _ := css.ComputedValue(doc, doc.Body(), "background-color")
+	ink, _ := css.ComputedValue(doc, p, "color")
+	v, _ := css.ComputedValue(doc, p, "--bg")
 	assert.Equal(t, []string{"#0b0c0f", "#0b0c0f", "#0b0c0f"}, []string{bg, ink, v},
 		"body's background, p's colour and the custom property under the root")
 	var all string
-	for _, prop := range doc.ComputedStyle(doc.Body()) {
+	for _, prop := range css.ComputedStyle(doc, doc.Body()) {
 		if prop.Name == "background-color" {
 			all = prop.Value
 		}

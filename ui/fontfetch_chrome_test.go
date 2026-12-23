@@ -14,6 +14,7 @@ import (
 	"golang.org/x/image/font/gofont/gobold"
 	"golang.org/x/image/font/gofont/gomono"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
@@ -80,7 +81,7 @@ const fetchedProse = "A page's own font, fetched while the page shows, wraps its
 	"wraps them with the same file: every word is measured in it, and kerned by it."
 
 func TestAFetchedWebFontWrapsAndMeasuresAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Packed2; src: url(go-regular-latin.eot), url(go-regular-latin.woff2) format("woff2"); }
 @font-face { font-family: Packed; src: url(go-regular-latin.woff) format("woff"); }
 @font-face { font-family: Heavy; src: url(heavy.ttf); font-weight: 400; }
@@ -105,7 +106,7 @@ span { display: inline-block; }`))
 }
 
 func TestACharacterAFetchedFontLacksIsTheNextFamilysAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Latin; src: url(go-regular-latin.woff2); }
 @font-face { font-family: Split; src: url(mono.ttf); unicode-range: U+30-39; }
 @font-face { font-family: Split; src: url(heavy.ttf); unicode-range: U+41-5A, U+61-7A; }
@@ -124,7 +125,7 @@ span { display: inline-block; font-size: 18px; }
 }
 
 func TestAnIconFontsGlyphInThePrivateUseAreaIsSizedAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Icons; src: url(go-icons.woff2) format("woff2"); font-display: block; }
 .icon { display: inline-block; font: normal 24px/1 Icons; }
 .search::before { content: "\f002"; }
@@ -143,7 +144,7 @@ button { font-size: 14px; }`))
 }
 
 func TestAFetchedFontKernedByGPOSIsMeasuredAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Kerned; src: url(kerned.ttf); }
 span { display: inline-block; font: 40px Kerned, monospace; }`))
 	d.Body().Append(

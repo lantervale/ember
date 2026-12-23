@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -81,7 +82,7 @@ func choice(*gallery) *ui.Node {
 		swatches = append(
 			swatches,
 			ui.Span(
-				ui.Style("display: block; width: 18px; height: 18px; border-radius: 3px; background-color: "+c.hex),
+				css.Style("display: block; width: 18px; height: 18px; border-radius: 3px; background-color: "+c.hex),
 			),
 		)
 	}

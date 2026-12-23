@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
@@ -11,7 +12,7 @@ import (
 func TestAResetButtonEmptiesItsFieldAndShowsOnlyWhileASearchHoldsText(t *testing.T) {
 	field := ui.Input(ui.ID("q"), ui.Type("search"), ui.Value("crypt"))
 	reset := ui.Button(ui.Type("reset"), ui.Attr("aria-controls", "q"), ui.Attr("aria-label", "clear"),
-		ui.Style("width: 14px; height: 14px"))
+		css.Style("width: 14px; height: 14px"))
 	l := liveDoc(t, field, reset)
 	assert.Greater(t, reset.Box().W, float32(0), "shown while the search holds text")
 	assert.Contains(t, l.roles(automation.RoleButton), "clear", "named by its aria-label")

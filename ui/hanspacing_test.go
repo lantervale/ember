@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -20,7 +21,7 @@ func TestTheSelectionFollowsTrimmedPunctuationAndAutospace(t *testing.T) {
 p { font: 20px Han; white-space: nowrap; text-autospace: normal; }
 .all { text-spacing-trim: space-all; text-autospace: no-autospace; }`
 	plain, spaced := ui.P(ui.Class("all"), ui.Text("」「漢A")), ui.P(ui.Text("」「漢A"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.Stylesheet(fstest.MapFS{
+	l := liveDocWith(t, []ui.DocumentOption{css.Stylesheet(fstest.MapFS{
 		"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face},
 	}, "page.css")}, plain, spaced)
 	for i, d := range []float32{0, 0, -10, -7.5} {
@@ -40,7 +41,7 @@ func TestAFieldsCaretFollowsTrimmedPunctuationAndAutospace(t *testing.T) {
 	face, err := os.ReadFile("../internal/shape/testdata/go-han.ttf")
 	require.NoError(t, err)
 	caret := func(class, value string, at int) float32 {
-		d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
+		d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
 @font-face { font-family: Han; src: url(han.ttf); }
 body { margin: 0; } input, textarea { font: 20px Han; padding: 0; border: none; width: 300px; }
 .auto { text-autospace: normal; } .all { text-spacing-trim: space-all; }`)}, "han.ttf": {Data: face}}, "page.css"))

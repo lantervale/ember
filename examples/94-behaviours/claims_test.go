@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -97,7 +98,7 @@ func TestABehaviourGivesNoLook(t *testing.T) {
 	card := ui.Element("shop-card", ui.Press())
 	s := stageOf(card)
 
-	display, _ := s.doc.ComputedValue(card, "display")
+	display, _ := css.ComputedValue(s.doc, card, "display")
 
 	assert.Equal(t, "inline", display)
 }

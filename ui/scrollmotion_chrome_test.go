@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -58,12 +59,12 @@ var twoAxisSteps = []snapStep{
 // land on: Chrome lands where the areas it snaps to on each axis are
 // both seen, else on an area aligned on both nearest its corridor.
 func TestTwoAxisSnapsLandWhereChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(twoAxisSnapSheet))
+	d := ui.NewDocument(css.CSS(twoAxisSnapSheet))
 	var outer []*ui.Node
 	for i, areas := range twoAxisAreas {
 		room := ui.Div(ui.Class("room"))
 		for _, at := range areas {
-			room.Append(ui.Div(ui.Class("a"), ui.Style(fmt.Sprintf("left: %gpx; top: %gpx", at[0], at[1]))))
+			room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at[0], at[1]))))
 		}
 		g := ui.Div(ui.ID(fmt.Sprint("g", i)), ui.Class("g"), room)
 		outer = append(outer, g)

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -28,12 +29,12 @@ func main() {
 		zoom = z
 	}
 	d := ui.NewDocument(
-		ui.Stylesheet(fstest.MapFS{"glyphs.css": {Data: []byte(sheet)}}, "glyphs.css"),
+		css.Stylesheet(fstest.MapFS{"glyphs.css": {Data: []byte(sheet)}}, "glyphs.css"),
 		ui.Zoom(float32(zoom)),
 	)
 	for _, tone := range []string{"dark", "light"} {
 		for _, size := range []int{13, 16, 24} {
-			d.Body().Append(ui.Div(ui.Class("case", tone), ui.Style(fmt.Sprintf("font-size: %dpx", size)),
+			d.Body().Append(ui.Div(ui.Class("case", tone), css.Style(fmt.Sprintf("font-size: %dpx", size)),
 				ui.Text("Handgloves")))
 		}
 	}

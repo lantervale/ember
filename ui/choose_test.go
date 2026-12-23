@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -17,7 +18,7 @@ const choiceBox = "display: inline-block; box-sizing: border-box; width: 120px; 
 
 func choiceSelect(args ...ui.Arg) *ui.Node {
 	given := append(
-		[]ui.Arg{ui.Style(choiceBox)},
+		[]ui.Arg{css.Style(choiceBox)},
 		args...,
 	)
 
@@ -29,7 +30,7 @@ func neutralChoice(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Choose(),
-			ui.Style(choiceBox),
+			css.Style(choiceBox),
 		},
 		args...,
 	)
@@ -112,7 +113,7 @@ func TestAChoiceShowsItsPlaceholderUntilOneIsChosen(t *testing.T) {
 	const sheet = ":invalid { color: rgb(255, 0, 0) !important }"
 	onEachChoice(t, func(t *testing.T, build liner) {
 		n := build(classOptions(ui.Placeholder("Pick one"), ui.Attr("required", ""))...)
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.Equal(t, -1, l.doc.Selected(n))
 		assert.Equal(t, paintedRed, l.colorOf(t, n), "required and empty")
 
@@ -170,9 +171,9 @@ func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 	const natural = "width: auto"
 	wide := func() ui.Arg { return ui.Option(ui.Text("A much longer option")) }
 
-	short := neutralChoice(classOptions(ui.Style(natural))...)
-	long := neutralChoice(classOptions(ui.Style(natural), wide())...)
-	tag := choiceSelect(classOptions(ui.Style(natural), wide())...)
+	short := neutralChoice(classOptions(css.Style(natural))...)
+	long := neutralChoice(classOptions(css.Style(natural), wide())...)
+	tag := choiceSelect(classOptions(css.Style(natural), wide())...)
 	liveDoc(t, ui.Div(short), ui.Div(long), ui.Div(tag))
 
 	assert.Greater(t, long.Box().W, short.Box().W)
@@ -220,16 +221,16 @@ func TestChooseReadsBackAndGivesNoLook(t *testing.T) {
 	assert.Equal(t, ui.Select().Behaviour(), neutralChoice().Behaviour())
 	assert.Equal(t, "choice", neutralChoice().Behaviour().String())
 
-	bare := ui.Element("x-bare", ui.Choose(), ui.Style("font: 16px Go"), ui.Option(ui.Text("Mage")))
-	word := ui.Span(ui.Style("font: 16px Go"), ui.Text("Mage"))
+	bare := ui.Element("x-bare", ui.Choose(), css.Style("font: 16px Go"), ui.Option(ui.Text("Mage")))
+	word := ui.Span(css.Style("font: 16px Go"), ui.Text("Mage"))
 	liveDoc(t, ui.Div(bare), ui.Div(word))
 	assert.InDelta(t, word.Box().W, bare.Box().W, 1, "no room for an arrow, no border")
 }
 
 func TestAnInlineFieldKeepsTheBlocksInsideItOffThePage(t *testing.T) {
-	inlined := ui.Style("display: inline")
-	block := func() *ui.Node { return ui.Div(ui.Style("height: 90px"), ui.Text("inside")) }
-	floated := func() *ui.Node { return ui.Div(ui.Style("float: left; height: 90px"), ui.Text("inside")) }
+	inlined := css.Style("display: inline")
+	block := func() *ui.Node { return ui.Div(css.Style("height: 90px"), ui.Text("inside")) }
+	floated := func() *ui.Node { return ui.Div(css.Style("float: left; height: 90px"), ui.Text("inside")) }
 
 	for name, inside := range map[string]*ui.Node{"block": block(), "float": floated()} {
 		t.Run(name, func(t *testing.T) {

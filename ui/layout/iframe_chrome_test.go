@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -30,7 +31,7 @@ func TestAnIframesBoxMatchesChromes(t *testing.T) {
 		"aspect-ratio": styled(`.r { aspect-ratio: 16 / 9; width: 320px } .rh { aspect-ratio: 2 / 1; height: 60px }
 			.block { display: block; aspect-ratio: 16 / 9; width: 100%; height: auto }`,
 			ui.Div(frame(ui.Class("r")), frame(ui.Class("rh"))),
-			ui.Div(ui.Style("width: 480px"), frame(ui.Class("block")))),
+			ui.Div(css.Style("width: 480px"), frame(ui.Class("block")))),
 		"display": styled(`.none { display: none } .block { display: block } .flex { display: flex; gap: 8px }
 			.grow { flex: 1 } .abs { position: absolute; right: 10px; bottom: 10px; width: 100px; height: 50px }`,
 			ui.P(ui.Text("gone "), frame(ui.Class("none")), ui.Text(" here")),

@@ -9,6 +9,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -31,7 +32,7 @@ p { margin: 0 0 8px; white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"stroke.css": {Data: []byte(sheet)}}, "stroke.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"stroke.css": {Data: []byte(sheet)}}, "stroke.css"))
 	sel := ui.P(ui.Class("sel"), ui.Text("Selected in the middle"))
 	d.Body().Append(
 		ui.P(ui.Class("thin"), ui.Text("A one pixel red stroke on dark text")),

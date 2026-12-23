@@ -4,6 +4,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -16,12 +17,12 @@ func popoverDoc(t *testing.T, nodes ...*ui.Node) *live {
 	t.Helper()
 	sheet := `.b { position: absolute; width: 80px; height: 24px }
 .p { position-area: bottom; width: 100px; height: 40px }`
-	return liveDocWith(t, []ui.DocumentOption{ui.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css")},
+	return liveDocWith(t, []ui.DocumentOption{css.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css")},
 		nodes...)
 }
 
 func TestAPopovertargetButtonTogglesItsPopoverUnderIt(t *testing.T) {
-	open := ui.Button(ui.Class("b"), ui.Style("left: 100px; top: 40px"), ui.Attr("popovertarget", "menu"))
+	open := ui.Button(ui.Class("b"), css.Style("left: 100px; top: 40px"), ui.Attr("popovertarget", "menu"))
 	menu := ui.Div(ui.ID("menu"), ui.Class("p"), ui.Attr("popover", ""), ui.Text("menu"))
 	l := popoverDoc(t, open, menu)
 	require.Zero(t, menu.Box().W, "hidden, it is not displayed")
@@ -40,9 +41,9 @@ func TestAPopovertargetButtonTogglesItsPopoverUnderIt(t *testing.T) {
 }
 
 func TestPopovertargetactionShowsOrHides(t *testing.T) {
-	show := ui.Button(ui.Class("b"), ui.Style("left: 0"), ui.Attr("popovertarget", "p"),
+	show := ui.Button(ui.Class("b"), css.Style("left: 0"), ui.Attr("popovertarget", "p"),
 		ui.Attr("popovertargetaction", "show"))
-	hide := ui.Button(ui.Class("b"), ui.Style("left: 200px"), ui.Attr("popovertarget", "p"),
+	hide := ui.Button(ui.Class("b"), css.Style("left: 200px"), ui.Attr("popovertarget", "p"),
 		ui.Attr("popovertargetaction", "hide"))
 	p := ui.Div(ui.ID("p"), ui.Attr("popover", "manual"), ui.Text("p"))
 	l := popoverDoc(t, show, hide, p)
@@ -54,12 +55,12 @@ func TestPopovertargetactionShowsOrHides(t *testing.T) {
 }
 
 func TestAutoPopoversLightDismissAndEscape(t *testing.T) {
-	outside := ui.Button(ui.Class("b"), ui.Style("left: 500px; top: 300px"))
+	outside := ui.Button(ui.Class("b"), css.Style("left: 500px; top: 300px"))
 	inner := ui.Button(ui.Text("in"))
 	a := ui.Div(ui.ID("a"), ui.Attr("popover", "auto"), inner,
 		ui.Button(ui.Attr("popovertarget", "nested"), ui.Text("more")))
 	nested := ui.Div(ui.ID("nested"), ui.Attr("popover", ""), ui.Text("nested"))
-	manual := ui.Div(ui.ID("m"), ui.Attr("popover", "manual"), ui.Style("inset: auto; left: 0; top: 0"),
+	manual := ui.Div(ui.ID("m"), ui.Attr("popover", "manual"), css.Style("inset: auto; left: 0; top: 0"),
 		ui.Text("manual"))
 	other := ui.Div(ui.ID("o"), ui.Attr("popover", ""), ui.Text("other"))
 	l := popoverDoc(t, outside, a, nested, manual, other)

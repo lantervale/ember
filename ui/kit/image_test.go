@@ -5,6 +5,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -12,9 +13,9 @@ import (
 )
 
 func TestAColorRectFillsItsBox(t *testing.T) {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(".swatch { flex: 1 }")}}, "t.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(".swatch { flex: 1 }")}}, "t.css"))
 	r := kit.ColorRect("#ffce76", ui.Class("swatch"))
-	d.Body().Append(ui.Div(ui.Style("width: 40px; height: 20px; display: flex"), r))
+	d.Body().Append(ui.Div(css.Style("width: 40px; height: 20px; display: flex"), r))
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, d.Warnings())
 	assert.Equal(t, float32(40), r.Box().W)
@@ -29,11 +30,11 @@ func TestANinePatchKeepsItsMarginsAndHoldsItsChildrenInside(t *testing.T) {
 		t.Fatal(err)
 	}
 	files["panel.png"] = &fstest.MapFile{Data: panel}
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(files, "t.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(files, "t.css"))
 	child := kit.Label("inside")
 	p := kit.NinePatch("panel.png", 8, 6, 10, 4, child)
 	empty := kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("narrow"))
-	d.Body().Append(ui.Div(ui.Style("width: 120px"), p), ui.Div(empty))
+	d.Body().Append(ui.Div(css.Style("width: 120px"), p), ui.Div(empty))
 	d.Layout(geom.V2(200, 100))
 	assert.Equal(t, float32(8), child.Box().X-p.Box().X, "left margin")
 	assert.Equal(t, float32(6), child.Box().Y-p.Box().Y, "top margin")
@@ -50,7 +51,7 @@ func TestAnImageIsAsLargeAsItsPictureUnlessStretched(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := fstest.MapFS{"t.css": {Data: []byte(".wide { width: 60px; height: 30px; }")}, "panel.png": {Data: panel}}
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(files, "t.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(files, "t.css"))
 	natural := kit.Image("panel.png")
 	wide := kit.Image("panel.png", ui.Class("wide", "kit-keep-aspect-centered"))
 	tile := kit.TileImage("panel.png", ui.Class("wide"))

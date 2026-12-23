@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -67,7 +68,7 @@ func TestPressTakesItsPlaceInTheTabOrder(t *testing.T) {
 }
 
 func TestADisabledPressTakesNoClickAndNoFocus(t *testing.T) {
-	sheet := ui.CSS(".p { color: #00f } .p:disabled { color: #f00 }")
+	sheet := css.CSS(".p { color: #00f } .p:disabled { color: #f00 }")
 	onEachPresser(t, func(t *testing.T, press presser) {
 		off := press(ui.Class("p"), ui.Text("off"), ui.Disabled())
 		on := press(ui.Class("p"), ui.Text("on"))
@@ -88,7 +89,7 @@ func TestADisabledPressTakesNoClickAndNoFocus(t *testing.T) {
 }
 
 func TestPressIsStyledByItsStates(t *testing.T) {
-	sheet := ui.CSS(".p { color: #00f } .p:hover { color: #0f0 } .p:active { color: #f00 }")
+	sheet := css.CSS(".p { color: #00f } .p:hover { color: #0f0 } .p:active { color: #f00 }")
 	onEachPresser(t, func(t *testing.T, press presser) {
 		n := press(ui.Class("p"), ui.Text("Go"))
 		l := liveDocWith(t, []ui.DocumentOption{sheet}, n)

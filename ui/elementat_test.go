@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -12,9 +13,9 @@ import (
 
 func TestElementAtIsTheInnermostElementUnderAPoint(t *testing.T) {
 	word := ui.Span(ui.Text("door"))
-	card := ui.Div(ui.Style("position: absolute; left: 10px; top: 20px; width: 200px; height: 100px"), word)
-	over := ui.Div(ui.Style("position: absolute; left: 150px; top: 20px; width: 100px; height: 100px"))
-	glass := ui.Div(ui.Style("position: absolute; inset: 0; pointer-events: none"))
+	card := ui.Div(css.Style("position: absolute; left: 10px; top: 20px; width: 200px; height: 100px"), word)
+	over := ui.Div(css.Style("position: absolute; left: 150px; top: 20px; width: 100px; height: 100px"))
+	glass := ui.Div(css.Style("position: absolute; inset: 0; pointer-events: none"))
 	l := liveDoc(t, card, over, glass)
 
 	assert.Same(t, word, l.doc.ElementAt(geom.V2(12, 25)),
@@ -27,7 +28,7 @@ func TestElementAtIsTheInnermostElementUnderAPoint(t *testing.T) {
 }
 
 func TestElementAtTakesWindowPointsUnderAZoom(t *testing.T) {
-	card := ui.Div(ui.Style("position: absolute; left: 100px; top: 0; width: 50px; height: 50px"))
+	card := ui.Div(css.Style("position: absolute; left: 100px; top: 0; width: 50px; height: 50px"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.Zoom(2)}, card)
 	assert.Same(t, card, l.doc.ElementAt(geom.V2(250, 50)))
 	assert.NotSame(t, card, l.doc.ElementAt(geom.V2(120, 20)))

@@ -3,6 +3,7 @@ package kit_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 
 	"github.com/lantervale/ember/ui"
@@ -38,7 +39,7 @@ func TestASearchFieldsCaretAwayFromItsClearButtonReplays(t *testing.T) {
 
 func TestACaretUnderTheClearButtonReplaysRoundIt(t *testing.T) {
 	field := kit.SearchField("crypt")
-	field.Children()[1].SetStyle("left: 22px; right: auto")
+	css.SetStyle(field.Children()[1], "left: 22px; right: auto")
 	assert.Equal(t, 5, liveFrames(t, field, input.KeyHome, 5),
 		"the × moved over the text's start, where the caret is: drawn again in its gap, under the ×")
 }

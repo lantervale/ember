@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -40,7 +41,7 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 	}
 	for _, page := range []float32{0, 120} {
 		t.Run(fmt.Sprint("the page scrolled ", page), func(t *testing.T) {
-			d := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+			d := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
 			var all []string
 			var lists []*ui.Node
 			for i, tr := range transforms {
@@ -49,7 +50,7 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 				list := ui.Div(ui.Class("list"), ui.Div(ui.Class("row")),
 					ui.Div(ui.ID(id[3]), ui.Class("fixed")), ui.Div(ui.ID(id[4]), ui.Class("abs")), ui.Div(ui.Class("row")))
 				lists = append(lists, list)
-				d.Body().Append(ui.Div(ui.ID(id[0]), ui.Class("t"), ui.Style(tr),
+				d.Body().Append(ui.Div(ui.ID(id[0]), ui.Class("t"), css.Style(tr),
 					ui.Div(ui.ID(id[1]), ui.Class("fixed")), ui.Div(ui.ID(id[2]), ui.Class("abs")), list))
 			}
 			d.Body().Append(ui.Div(ui.Class("tall")))
@@ -107,18 +108,18 @@ func TestTransformsGrowOverflowInLinesAndVerticalScrollersAsChromes(t *testing.T
 		{"l", "translate: -100px -80px", false, false, false},
 		{"l", "rotate: 30deg; scale: 2", false, false, false},
 	}
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	for _, c := range cases {
-		child := ui.Div(ui.Style(c.style))
+		child := ui.Div(css.Style(c.style))
 		if c.inline {
-			child = ui.Span(ui.Style(c.style))
+			child = ui.Span(css.Style(c.style))
 		}
 		if c.wide {
 			child.Append(ui.Div(ui.Class("wide")))
 		}
 		s := ui.Div(ui.Class("s", c.mode))
 		if c.text {
-			s.Append(ui.Span(ui.Style("display: inline; width: auto; height: auto"), ui.Text("text ")))
+			s.Append(ui.Span(css.Style("display: inline; width: auto; height: auto"), ui.Text("text ")))
 		}
 		s.Append(child)
 		d.Body().Append(s)
@@ -153,7 +154,7 @@ func TestTheRootsTransformGrowsTheViewportsOverflowAsChromes(t *testing.T) {
 		"html { translate: 100px; overflow: hidden }",
 	} {
 		t.Run(c, func(t *testing.T) {
-			d := ui.NewDocument(ui.ScrollingViewport(), ui.CSS("body { margin: 0; } .b { width: 400px; height: 250px; } "+c))
+			d := ui.NewDocument(ui.ScrollingViewport(), css.CSS("body { margin: 0; } .b { width: 400px; height: 250px; } "+c))
 			d.Body().Append(ui.Div(ui.Class("b")))
 			size := geom.V2(500, 300)
 			out, err := chrome.Eval(d, size, `const e = document.scrollingElement; return [e.scrollWidth, e.scrollHeight];`)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -49,10 +50,10 @@ func TestAColumnFlexItemsContentMinHeightIsMeasuredAtItsStretchedWidth(t *testin
 		t.Run(c.name, func(t *testing.T) {
 			picture := ui.Img(
 				ui.Attr("src", pictureOf(t, 300, 150)),
-				ui.Style(c.item),
+				css.Style(c.item),
 			)
 			flexbox := ui.Div(
-				ui.Style("display: flex; flex-direction: column; "+c.flexbox),
+				css.Style("display: flex; flex-direction: column; "+c.flexbox),
 				picture,
 			)
 			d := ui.NewDocument(ui.BrowserSheets())

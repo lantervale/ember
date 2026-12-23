@@ -5,7 +5,7 @@ A Document is one screen of UI: a tree of elements, the stylesheets that style i
 ![The settings panel, one Document in its window](settings.png "ember · settings")
 
 ```go
-doc := ui.NewDocument(kit.Theme(), ui.Stylesheet(files, "game.css"))
+doc := ui.NewDocument(kit.Theme(), css.Stylesheet(files, "game.css"))
 doc.Body().Append(panel)
 win.Add(doc)
 ```
@@ -19,10 +19,10 @@ win.Add(doc)
 | Option | What it adds |
 |---|---|
 | `kit.Theme()` | ember's look: the kit's stylesheet and pictures |
-| `ui.Stylesheet(fsys, name)` | a CSS file, after the sheets before it. Its `@font-face` files are read from `fsys`: TrueType, OpenType, WOFF or WOFF2 |
-| `ui.CSS(text)` | a sheet written in the code, as a `<style>` element, after the sheets before it. An `@font-face` in it is a warning unless `ui.FetchFonts` fetches its file |
-| `ui.CSS(text, ui.From(address))` | a sheet fetched from elsewhere: its `url()`s are fetched from its address ([CSS](03-css.md#where-a-sheet-came-from)) |
-| `ui.CSS(text, ui.Media(query))` | a sheet whose rules apply only while the query holds, as a `style` element's `media` |
+| `css.Stylesheet(fsys, name)` | a CSS file, after the sheets before it. Its `@font-face` files are read from `fsys`: TrueType, OpenType, WOFF or WOFF2 |
+| `css.CSS(text)` | a sheet written in the code, as a `<style>` element, after the sheets before it. An `@font-face` in it is a warning unless `ui.FetchFonts` fetches its file |
+| `css.CSS(text, ui.From(address))` | a sheet fetched from elsewhere: its `url()`s are fetched from its address ([CSS](03-css.md#where-a-sheet-came-from)) |
+| `css.CSS(text, css.InMedia(query))` | a sheet whose rules apply only while the query holds, as a `style` element's `media` |
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
@@ -33,7 +33,7 @@ win.Add(doc)
 |---|---|
 | `ui.FetchImages(fetch)` | the pictures no file system of the Document holds, off the frame: `ui.FetchImages(web.Images(base))` for pictures on the web ([below](#pictures-that-arent-files)) |
 | `ui.FetchFonts(fetch)` | the fonts of the `@font-face` rules no file system holds, off the frame, when text first needs them: `ui.FetchFonts(web.Fonts(base))` for a page's fonts ([below](#fonts-that-arent-files)) |
-| `ui.FetchSheets(fetch)` | the sheets `@import` rules name, off the frame, each standing where its import is: `ui.FetchSheets(web.Sheets(base))` ([CSS](03-css.md#imported-sheets)) |
+| `css.FetchSheets(fetch)` | the sheets `@import` rules name, off the frame, each standing where its import is: `css.FetchSheets(web.Sheets(base))` ([CSS](03-css.md#imported-sheets)) |
 | `ui.SystemFonts()` | the fonts installed on the machine ([below](#installed-fonts)) |
 
 ### Scrolling and selecting
@@ -131,9 +131,9 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 
 | Styles, for tools | |
 |---|---|
-| `doc.MatchedRules(n)` | the rules that match an element, the strongest first, as a browser's tools show them. Each is a `css.Match`: its origin (`css.Author`, `Agent`, `Inline` for the style attribute, `Hint` for presentational attributes), its sheet, selector, place in the sheet, `@media`, `@container`, `@scope` and `@layer`, and its declarations as written, `Overridden` on those another one wins over. Read-only and made when asked, so not for a frame's work |
-| `doc.ComputedStyle(n)`, `doc.ComputedValue(n, name)` | every longhand of an element after the cascade, by name, then its custom properties (`css.Property`): the winning declaration's value with `var()` replaced and lengths in `px`, else an inherited or initial value; `Declared` tells a declared one. `ComputedValue` is one of them. Colours and keywords stay as written. While a transition or an animation moves a longhand, it is that value now (`calc(7.5% + 7.5px)` a quarter of the way from `10px` to `30%`), for every longhand held as a length and every one with a writer in `movingText` (`ui/css/moving.go`); the others read as declared. A grid container's `grid-template-columns` and `-rows` read as its tracks as the last layout sized them, in px with the names of their lines, as Chrome resolves them, and a laid out element's `transform` as one `matrix()` or `matrix3d()` with its percentages resolved against its border box, and a positioned element's `top`, `right`, `bottom` and `left` in px as CSSOM resolves them: an absolutely or fixed positioned box's auto side where layout placed it, a relative box's the negation of the side across, a sticky box's auto kept |
-| `doc.AddSheet(text, opts…)`, `doc.InsertSheet(before, text, opts…)`, `doc.StyleSheets()` | a stylesheet added while the Document shows, after the others or before one of them, and all of them in cascade order, each a `*ui.Sheet` to change ([CSS](03-css.md#sheets-changed-while-a-document-shows)) |
+| `css.MatchedRules(doc, n)` | the rules that match an element, the strongest first, as a browser's tools show them. Each is a `css.Match`: its origin (`css.Author`, `Agent`, `Inline` for the style attribute, `Hint` for presentational attributes), its sheet, selector, place in the sheet, `@media`, `@container`, `@scope` and `@layer`, and its declarations as written, `Overridden` on those another one wins over. Read-only and made when asked, so not for a frame's work |
+| `css.ComputedStyle(doc, n)`, `css.ComputedValue(doc, n, name)` | every longhand of an element after the cascade, by name, then its custom properties (`css.Property`): the winning declaration's value with `var()` replaced and lengths in `px`, else an inherited or initial value; `Declared` tells a declared one. `ComputedValue` is one of them. Colours and keywords stay as written. While a transition or an animation moves a longhand, it is that value now (`calc(7.5% + 7.5px)` a quarter of the way from `10px` to `30%`), for every longhand held as a length and every one with a writer in `movingText` (`ui/css/moving.go`); the others read as declared. A grid container's `grid-template-columns` and `-rows` read as its tracks as the last layout sized them, in px with the names of their lines, as Chrome resolves them, and a laid out element's `transform` as one `matrix()` or `matrix3d()` with its percentages resolved against its border box, and a positioned element's `top`, `right`, `bottom` and `left` in px as CSSOM resolves them: an absolutely or fixed positioned box's auto side where layout placed it, a relative box's the negation of the side across, a sticky box's auto kept |
+| `css.AddSheet(doc, text, opts…)`, `css.InsertSheet(doc, before, text, opts…)`, `doc.StyleSheets()` | a stylesheet added while the Document shows, after the others or before one of them, and all of them in cascade order, each a `*ui.Sheet` to change ([CSS](03-css.md#sheets-changed-while-a-document-shows)) |
 
 | Costs, for profilers | |
 |---|---|
@@ -166,7 +166,7 @@ A `url()` background or an `img`'s `src` is looked for in the Document's file sy
 
 ```go
 doc := ui.NewDocument(
-	ui.CSS(`#banner { background-image: url(https://art.example/banner.jpg); }`),
+	css.CSS(`#banner { background-image: url(https://art.example/banner.jpg); }`),
 	ui.FetchImages(web.Images("https://art.example/news/")),
 )
 doc.Body().Append(ui.Div(ui.ID("banner")), ui.Img(ui.Attr("src", "today.png")))
@@ -181,8 +181,8 @@ The fetcher is any function, so a game can read from its own cache or a save fol
 
 ```go
 doc := ui.NewDocument(kit.Theme(), ui.FetchImages(pictures.fetch))
-portrait := ui.Img(ui.Attr("src", "portrait.png"), ui.Style("width: 72px"))
-wall := ui.Div(ui.Style("height: 72px; background-image: url(wall.png)"))
+portrait := ui.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
+wall := ui.Div(css.Style("height: 72px; background-image: url(wall.png)"))
 ```
 
 ```
@@ -226,7 +226,7 @@ An `@font-face` of a `Stylesheet` reads its file from the sheet's file system. W
 
 ```go
 doc := ui.NewDocument(
-	ui.CSS(sheet, ui.From("https://site.example/css/site.css")),
+	css.CSS(sheet, ui.From("https://site.example/css/site.css")),
 	ui.FetchFonts(web.Fonts("https://site.example/")),
 )
 ```

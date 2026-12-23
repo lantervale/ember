@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
@@ -52,14 +53,14 @@ func (l *late) Update(world.Frame) {
 // background. Each stands on a plain colour until then.
 func fetchedImages(*gallery) *ui.Node {
 	const waiting = "background-color: #3a3f4b; image-rendering: pixelated"
-	return kit.Panel(ui.Style("width: 380px; padding: 20px 24px"),
-		ui.H2(ui.Text("Fetched pictures"), ui.Style("margin: 0 0 12px")),
+	return kit.Panel(css.Style("width: 380px; padding: 20px 24px"),
+		ui.H2(ui.Text("Fetched pictures"), css.Style("margin: 0 0 12px")),
 		kit.Column(kit.Gap(12),
 			kit.Row(kit.Gap(16),
-				ui.Div(ui.Style("width: 72px; height: 72px; "+waiting),
+				ui.Div(css.Style("width: 72px; height: 72px; "+waiting),
 					ui.Img(ui.ID("portrait"), ui.Attr("src", "portrait.png"), ui.Attr("alt", ""),
-						ui.Style("display: block; width: 72px; image-rendering: pixelated"))),
-				ui.Div(ui.ID("wall"), ui.Style("flex: 1; height: 72px; background-image: url(wall.png); "+waiting)),
+						css.Style("display: block; width: 72px; image-rendering: pixelated"))),
+				ui.Div(ui.ID("wall"), css.Style("flex: 1; height: 72px; background-image: url(wall.png); "+waiting)),
 			),
 			kit.Label("An img after a second, a background after two."),
 		),

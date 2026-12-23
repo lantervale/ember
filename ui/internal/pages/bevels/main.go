@@ -6,6 +6,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -25,7 +26,7 @@ body { padding: 12px; margin: 0; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	row := ui.Div(ui.Class("row"))
 	for _, c := range []string{"in", "out", "red-in", "red-out", "black-in", "thin-in", "thin-out"} {
 		row.Append(ui.Div(ui.Class("box", c)))

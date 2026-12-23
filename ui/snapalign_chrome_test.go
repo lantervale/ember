@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -56,7 +57,7 @@ var snapAlignSteps = []snapStep{
 // and compares where both land: the first value aligns the area
 // vertically, the second horizontally, end against the padded end.
 func TestSnapAlignsLandWhereChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(snapAlignSheet))
+	d := ui.NewDocument(css.CSS(snapAlignSheet))
 	var outer []*ui.Node
 	var names []string
 	for _, kind := range snapAlignTypes {
@@ -65,7 +66,7 @@ func TestSnapAlignsLandWhereChromes(t *testing.T) {
 				room := ui.Div(ui.Class("room"))
 				for _, at := range [][2]float32{{200, 300}, {350, 100}} {
 					room.Append(ui.Div(ui.Class("a"),
-						ui.Style(fmt.Sprintf("left: %gpx; top: %gpx; scroll-snap-align: %s", at[0], at[1], align))))
+						css.Style(fmt.Sprintf("left: %gpx; top: %gpx; scroll-snap-align: %s", at[0], at[1], align))))
 				}
 				classes := []string{"g"}
 				if pad {
@@ -155,7 +156,7 @@ func TestScatteredSnapsLandWhereChromes(t *testing.T) {
 	const containers, steps = 90, 8
 	r := rand.New(rand.NewPCG(1, 7))
 	aligns := []string{"start", "end", "center", "start end", "end start", "center start"}
-	d := ui.NewDocument(ui.CSS(scatteredSnapSheet))
+	d := ui.NewDocument(css.CSS(scatteredSnapSheet))
 	var outer []*ui.Node
 	var names []string
 	var scrolls [][]snapStep
@@ -166,7 +167,7 @@ func TestScatteredSnapsLandWhereChromes(t *testing.T) {
 			x, y := r.IntN(55)*10, r.IntN(55)*10
 			w, h := 20+r.IntN(8)*10, 20+r.IntN(8)*10
 			align := aligns[r.IntN(len(aligns))]
-			room.Append(ui.Div(ui.Class("a"), ui.Style(fmt.Sprintf(
+			room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf(
 				"left: %dpx; top: %dpx; width: %dpx; height: %dpx; scroll-snap-align: %s", x, y, w, h, align))))
 			areas = append(areas, fmt.Sprintf("%d,%d %dx%d %s", x, y, w, h, align))
 		}

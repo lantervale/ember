@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/kit"
@@ -25,7 +26,7 @@ type readRule struct {
 func rulesOf(t *testing.T, text string) []readRule {
 	t.Helper()
 	d := ui.NewDocument()
-	sheet := d.AddSheet(text)
+	sheet := embercss.AddSheet(d, text)
 	require.Empty(t, d.Warnings())
 
 	var rules []readRule

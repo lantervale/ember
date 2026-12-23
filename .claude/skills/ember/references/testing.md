@@ -44,6 +44,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -64,7 +65,7 @@ func TestTheRulesStayOnTheBoard(t *testing.T) {
 func TestTheArrowsMoveAndTheHUDCounts(t *testing.T) {
 	win := platform.NewWindow(platform.Size(640, 360))
 	game := &Game{}
-	hud := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	hud := ui.NewDocument(kit.Theme(), css.CSS(page))
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(play.moves))
 	win.Add(twod.Build(&Board{Item: twod.Base(), game: game}, "board"), hud)

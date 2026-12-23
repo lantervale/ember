@@ -5,6 +5,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -28,10 +29,10 @@ func TestBoxesPlacedFromAboveAScrollerMatchChrome(t *testing.T) {
 		"the list and page scrolled": {200, 60},
 	} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+			d := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
 			list := ui.Div(ui.ID("list"), ui.Div(ui.Class("row")), ui.Div(ui.ID("fixed")), ui.Div(ui.ID("abs")),
-				ui.Div(ui.ID("static")), ui.Div(ui.ID("inside"), ui.Div(ui.ID("inner"))), ui.Div(ui.Style("height: 400px")))
-			d.Body().Append(ui.Div(ui.ID("wrap"), list), ui.Div(ui.Style("height: 1200px")))
+				ui.Div(ui.ID("static")), ui.Div(ui.ID("inside"), ui.Div(ui.ID("inner"))), ui.Div(css.Style("height: 400px")))
+			d.Body().Append(ui.Div(ui.ID("wrap"), list), ui.Div(css.Style("height: 1200px")))
 			dom.Data(d.HTML()).Scroll = geom.V2(0, c.page)
 			dom.Data(list).Scroll = geom.V2(0, c.list)
 			r := chrome.Match(t, d, geom.V2(640, 400))

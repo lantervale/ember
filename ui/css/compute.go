@@ -2489,18 +2489,6 @@ func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 	return m[word]
 }
 
-func borderWidthOf(x *ctx, v []Component) float32 {
-	switch {
-	case isWord(v[0], "thin"):
-		return 1
-	case isWord(v[0], "medium"):
-		return 3
-	case isWord(v[0], "thick"):
-		return 5
-	}
-	return x.px(v[0])
-}
-
 // firstRule has p set from the first value of a gap rule list: the one
 // a rule is drawn with.
 func firstRule(p prop) prop {
@@ -2686,18 +2674,14 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
 		"column-span": plain(func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
 			func(v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
-		propColumnRuleWidth: movingRuleList(firstRule(field(columnRuleWidth, borderWidthOf, widths)),
-			columnRuleWidths, columnRuleWidth, ruleWidthOf, widths),
+		propColumnRuleWidth: ruleWidthList(columnRuleWidth, columnRuleWidths),
 		"column-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
 			borderStyles)),
-		"column-rule-color": movingRuleList(firstRule(currentField(computed.ColumnRuleCurrent, columnRuleColor)),
-			columnRuleColors, columnRuleColor, ruleColorOf, colors),
-		propRowRuleWidth: movingRuleList(firstRule(field(rowRuleWidth, borderWidthOf, widths)),
-			rowRuleWidths, rowRuleWidth, ruleWidthOf, widths),
+		"column-rule-color": ruleColourList(computed.ColumnRuleCurrent, columnRuleColor, columnRuleColors),
+		propRowRuleWidth:    ruleWidthList(rowRuleWidth, rowRuleWidths),
 		"row-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
 			borderStyles)),
-		"row-rule-color": movingRuleList(firstRule(currentField(computed.RowRuleCurrent, rowRuleColor)),
-			rowRuleColors, rowRuleColor, ruleColorOf, colors),
+		"row-rule-color": ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
 		"column-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 			ruleBreaks),
 		"row-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.RowRuleBreak }, ruleBreaks),
@@ -3227,19 +3211,7 @@ var props = func() map[string]prop {
 		maps.Copy(m, sideProps(prefix, "", how[prefix], get))
 	}
 	for i, side := range []string{"top", "right", "bottom", "left"} {
-		width := field(func(c *computed.Computed) *float32 { return sideOf(&c.BorderWidth, i) }, borderWidthOf, widths)
-		m["border-"+side+"-width"] = width
-		m["border-"+side+"-style"] = prop{
-			set: func(x *ctx, v []Component) {
-				*sideOf(&x.c.BorderStyle, i) = borderStyles[strings.ToLower(v[0].Text)]
-				*sideOf(&x.c.BorderHidden, i) = isWord(v[0], "hidden")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				*sideOf(&dst.BorderStyle, i) = *sideOf(&src.BorderStyle, i)
-				*sideOf(&dst.BorderHidden, i) = *sideOf(&src.BorderHidden, i)
-			},
-			anim: anim{kind: discrete},
-		}
+		maps.Copy(m, borderSideProps(i, side))
 		m["border-"+side+"-color"] = currentField(computed.BorderTopCurrent<<i,
 			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}

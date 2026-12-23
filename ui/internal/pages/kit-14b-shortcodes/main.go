@@ -7,6 +7,7 @@ import (
 
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/emojinames"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -24,7 +25,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	d := ui.NewDocument(kit.Theme(), ui.Emoji(set), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
+	d := ui.NewDocument(kit.Theme(), ui.Emoji(set), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
 		"page.css"))
 	field := kit.ShortcodeField(kit.TextInput("Nice one :th"))
 	list := kit.SuggestionList(field)

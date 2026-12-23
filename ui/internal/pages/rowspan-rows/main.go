@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,7 +24,7 @@ td { width: 60px; height: 24px; padding: 0; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"rows.css": {Data: []byte(sheet)}}, "rows.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"rows.css": {Data: []byte(sheet)}}, "rows.css"))
 	table := func(class string) *ui.Node {
 		return ui.Table(ui.Class(class), ui.Tbody(
 			ui.Tr(ui.Class("black"), ui.Td(ui.Attr("rowspan", "2")), ui.Td(), ui.Td()),
@@ -32,6 +33,6 @@ func main() {
 			ui.Tr(ui.Class("black"), ui.Td(), ui.Td()),
 		))
 	}
-	d.Body().Append(ui.Div(ui.Style("display: flex; gap: 16px; align-items: flex-start"), table(""), table("gaps")))
+	d.Body().Append(ui.Div(css.Style("display: flex; gap: 16px; align-items: flex-start"), table(""), table("gaps")))
 	pages.Run(d, 460, 160)
 }
