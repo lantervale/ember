@@ -27,7 +27,7 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 145 | 30355 | 34 | 49 | 11 | 51 |
+| `css` | 145 | 30578 | 34 | 49 | 11 | 51 |
 | `ui/internal` | 43 | 15848 | 32 | 1 | 2 | 8 |
 | `ui/style` | 2 | 913 | 1 | 0 | 0 | 1 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -57,8 +57,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `ui/media` | `css` | no | 3 | `Media` |
 | `ui/internal` | `html` | no | 2 | `hintSource`, `hintedBelow` |
 | `ui/style` | `ui/font` | no | 1 | `FontPaletteValues` |
-| `ui/font` | `ui/style` | no | 1 | `Sheet` |
 | `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
+| `ui/font` | `ui/style` | no | 1 | `Sheet` |
 | `css` | `ui/style` | yes | 103 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `Rule`, `parseSyntax`, `syntaxKind`, `CounterStyle` and 14 more |
 | `ui/style` | `ui/internal` | yes | 22 | `Color`, `Color.String`, `Dim`, `Dim.Absolute`, `Dim.constant`, `clamp01`, `ctx.units`, `fontFaceRule` and 10 more |
 | `css` | `ui/selector` | yes | 14 | `Selector` |
@@ -66,8 +66,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `css` | `ui/font` | yes | 4 | `FontPaletteValues`, `PaletteOverride`, `paletteRules` |
 | `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
 | `ui/font` | `ui/internal` | yes | 2 | `Color`, `Color.String` |
-| `html` | `ui/style` | yes | 1 | `Declaration` |
 | `ui/style` | `ui/selector` | yes | 1 | `Selector` |
+| `html` | `ui/style` | yes | 1 | `Declaration` |
 
 <!-- end -->
 
@@ -180,7 +180,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `keyframesrules` | 32 | `ui/internal` | token-free |  |  |
 | `keywordfamily` | 22 | `ui/internal` | engine, token leak | 1 of 1 |  |
 | `keywords` | 171 | `css` | token-free |  |  |
-| `late` | 175 | `css` | both |  | imports `rules` |
+| `late` | 398 | `css` | both |  | imports `dom`, `rules` |
 | `legacygradient` | 128 | `css` | readers |  |  |
 | `lengthfamily` | 19 | `ui/internal` | token-free |  | → `css`: compute, described, readlength |
 | `linebreak` | 41 | `ui/internal` | token-free |  | methods of `ctx`; → `css`: compute |
@@ -424,7 +424,7 @@ A knot is a group of declarations that name each other in a circle, a type and i
 
 | Declarations | Files | Homes | Types to part from their methods, and the largest knot then left |
 |---|---|---|---|
-| 510 | `align`, `anchorprops`, `animations`, `aspectratio`, `backgroundposition`, `baselines`, `borderimage`, `bordershape` and 91 more | `css` 391, `ui/internal` 103, `ui/style` 15, `ui/font` 1 | `ctx` 418, `parser` 306, `Sheet` 284, `measures` 263, `registration` 224, `override` 28, `shapeReader` 18 |
+| 517 | `align`, `anchorprops`, `animations`, `aspectratio`, `backgroundposition`, `baselines`, `borderimage`, `bordershape` and 91 more | `css` 398, `ui/internal` 103, `ui/style` 15, `ui/font` 1 | `ctx` 422, `parser` 310, `Sheet` 288, `measures` 267, `registration` 244, `override` 35, `index` 28, `shapeReader` 18 |
 | 100 | `animations`, `containerstate`, `declared`, `inspect`, `moving`, `runningtransitions`, `scripted`, `shorthandtext` and 2 more | `css` 18, `ui/internal` 82 | `Transitions` 10 |
 | 89 | `compute`, `controlparts`, `counters`, `firsts`, `generated`, `initialletter`, `positiontry`, `scrollbar` and 1 more | `css` 1, `ui/internal` 88 | `restyler` 13 |
 | 20 | `property`, `values` | `ui/internal` 19, `ui/style` 1 | `Dim` 2 |
