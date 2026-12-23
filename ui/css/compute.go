@@ -2373,7 +2373,7 @@ func (x *ctx) color(c Component) color.Color {
 // linear is the colour c on the element, currentcolor in it standing for
 // cur, a channel's math worked out with the element's units.
 func (x *ctx) linear(c Component, cur color.Color) color.Color {
-	return linearWith(c, cur, x.absolute)
+	return linearWith(c, cur, x)
 }
 
 // absolute is d with the element's font-relative units worked out.
@@ -2386,12 +2386,12 @@ func linear(c Component, cur color.Color) color.Color {
 	return linearWith(c, cur, nil)
 }
 
-// linearWith is linear, a channel's math resolved by resolve when given.
-func linearWith(c Component, cur color.Color, resolve func(Dim) Dim) color.Color {
+// linearWith is linear, a channel's math worked out in units when given.
+func linearWith(c Component, cur color.Color, units elementUnits) color.Color {
 	var s Color
 	if c.Kind == Function {
 		in := cur.SRGB()
-		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, resolve)
+		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, units)
 	} else {
 		s, _ = parseColor(c)
 	}
