@@ -56,21 +56,6 @@ func checkHyphenateChars(v []Component) error {
 	return nil
 }
 
-// hyphensOf is hyphens' computed value: its keyword.
-func hyphensOf(_ *ctx, v []Component) string {
-	return strings.ToLower(v[0].Text)
-}
-
-// hyphenCharacterOf is hyphenate-character's computed value as
-// getComputedStyle writes it: auto, or the string quoted.
-func hyphenCharacterOf(_ *ctx, v []Component) string {
-	if isWord(v[0], kwAuto) {
-		return kwAuto
-	}
-
-	return cssString(v[0].Text)
-}
-
 // hyphenChars is hyphenate-limit-chars' computed value: the second limit
 // auto when unsaid, the third the second, and what follows from the
 // others left unsaid.

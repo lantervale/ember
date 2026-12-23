@@ -230,7 +230,7 @@ func checkPalette(c Component) error {
 }
 
 // paletteOf is font-palette's computed value: "" for normal.
-func paletteOf(_ *ctx, v []Component) string {
+func paletteOf(v []Component) string {
 	palette, _ := paletteName(v[0])
 	if palette == kwNormal {
 		return ""

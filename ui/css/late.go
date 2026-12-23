@@ -23,7 +23,7 @@ import (
 // sibling-index() and sibling-count().
 func settlesLate(v []Component) bool {
 	for _, c := range v {
-		if c.Kind == Function && substitutes(c) && !replacesLate(c) {
+		if c.Kind == Function && substitutes(c) && !replacesLate(c) && !isFn(c, fnRandom) {
 			return false
 		}
 		if !settlesLate(c.Args) {
@@ -76,6 +76,7 @@ func lateOf[Specified any](
 		if urlTainted(substituted, false) {
 			return none, false
 		}
+		substituted = keyedRandoms(name, substituted)
 		if grammar != nil && grammar(substituted) != nil {
 			return none, false
 		}
@@ -301,12 +302,11 @@ func siblingValue(el style.Element, c Component) []Component {
 }
 
 // lateAsks is what the element noted of the questions a late value asked
-// while it was settled: tokenPath when a variable it read holds what the
-// token path works out on the element (random()); unshared when an answer
-// was not the custom properties' (the environment, an attribute, the place
-// among the siblings), so the value is kept for no other element.
+// while it was settled: unshared when an answer was not the custom
+// properties' (the environment, an attribute, the place among the
+// siblings), so the value is kept for no other element.
 type lateAsks struct {
-	tokenPath, unshared bool
+	unshared bool
 }
 
 // Custom is style.Element's: the custom property name on the element, as the
@@ -315,15 +315,12 @@ type lateAsks struct {
 // a late value asks, and the map that holds them is the record of it: a
 // settled value is shared by the elements whose map it is (settled), and a
 // property set later gives the element another map. A value that holds
-// random(), which the element answers where the value is used, is noted
-// (lateAsks): the token path works it out, as before.
+// random() is read as any other: its key is kept in the maths, and the
+// element gives the number where the value is resolved (RandomNumber).
 func (x *ctx) Custom(name string) (any, bool) {
 	value, ok := x.lookup(name)
 	if !ok {
 		return nil, false
-	}
-	if hasRandom(value) {
-		x.late.tokenPath = true
 	}
 
 	return value, true
@@ -372,27 +369,21 @@ func (x *ctx) SiblingPlace() (int, int) {
 // settled is d's late value settled on the element (prop.settle), kept for
 // the elements whose custom properties are the same map as the substituted
 // values are (subCache); settled on each element when the cache is off, or
-// when an answer was not the custom properties' (lateAsks.unshared). False
-// in the last place when a variable it read holds what the element itself
-// answers (lateAsks.tokenPath): the value is then the token path's, and
-// kept for no one.
-func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool, bool) {
+// when an answer was not the custom properties' (lateAsks.unshared).
+func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
 		if e, found := x.varsCache.subs.findSettled(key); found {
-			return e.specified, e.keyword, e.ok, true
+			return e.specified, e.keyword, e.ok
 		}
 	}
 	x.late = lateAsks{}
 	specified, keyword, ok := p.settle(x, late)
 	asked := x.late
 	x.late = lateAsks{}
-	if asked.tokenPath {
-		return nil, rules.NoKeyword, false, false
-	}
 	if keyed && !asked.unshared {
 		x.varsCache.subs.storeSettled(key, lateEntry{specified: specified, keyword: keyword, ok: ok})
 	}
 
-	return specified, keyword, ok, true
+	return specified, keyword, ok
 }

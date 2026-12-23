@@ -61,6 +61,7 @@ const (
 	kwSquare        = "square"
 	kwDecimal       = "decimal"
 	kwFixed         = "fixed"
+	kwKey           = "key"
 	kwMarker        = "marker"
 	kwBackdrop      = "backdrop"
 	kwStatic        = "static"

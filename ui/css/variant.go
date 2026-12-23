@@ -146,6 +146,6 @@ func expandVariant(v []Component, out map[string][]Component) error {
 }
 
 // variantField computes the font-variant longhand name as written back.
-func variantField(name string) func(_ *ctx, v []Component) string {
-	return func(_ *ctx, v []Component) string { return variantText(name, v) }
+func variantField(name string) func(v []Component) string {
+	return func(v []Component) string { return variantText(name, v) }
 }

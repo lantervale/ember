@@ -131,7 +131,7 @@ func TestOnlyAWidthReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"width: calc(sibling-index() * 10px)":          true,
 		"width: calc(env(safe-area-inset-left) + 1px)": true,
 		"width: env(titlebar-area-width, var(--w))":    true,
-		"width: var(--w) random(--k, 1px, 2px)":        false,
+		"width: var(--w) random(--k, 1px, 2px)":        true,
 		"width: --double(var(--w))":                    false,
 		"width: if(style(--x): 1px; else: var(--w))":   false,
 		"inline-size: var(--w)":                        false,
@@ -271,8 +271,9 @@ func TestSettingACustomPropertyLaterRestylesALateWidth(t *testing.T) {
 
 // A variable may hold what the element answers where the value is used:
 // the sibling functions, settled late since the element answers its place,
-// and random(), which the token path still works out.
-func TestAVariableHoldingElementMathsKeepsTheTokenPath(t *testing.T) {
+// and random(), whose key the maths keep and whose number the element gives
+// where the width is resolved.
+func TestAVariableHoldingElementMathsSettlesLate(t *testing.T) {
 	sh, warns := Parse("late.css", `
 		.i { --w: calc(sibling-index() * 10px); width: var(--w) }
 		.r { --r: random(1px, 100px); width: var(--r) }
@@ -290,8 +291,14 @@ func TestAVariableHoldingElementMathsKeepsTheTokenPath(t *testing.T) {
 		assert.Equal(t, float32(10*(i+1)), styleOf(item).Size.Width.Px, "sibling %d", i+1)
 	}
 	assert.Equal(t, computed.Fixed, styleOf(random).Size.Width.Kind, "a random width is a length")
+	assert.NotZero(t, styleOf(random).Size.Width.Px)
 	assert.LessOrEqual(t, *settled, 4, "asked once an element at most")
+	shared := 0
 	for _, e := range tr.vars.subs.entries {
-		assert.False(t, e.isSettled, "nothing the element itself answers is kept for others")
+		if e.isSettled {
+			shared++
+		}
 	}
+	assert.LessOrEqual(t, shared, 1,
+		"the siblings' place is kept for no one; the random's key may be, its number is drawn on each element")
 }

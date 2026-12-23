@@ -1599,8 +1599,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // reports whether it did: the specified value d read at parse, placed; or
 // d's late value, settled on the element, then placed, or applied as the
 // keyword of the cascade it settled to, or unset where it is invalid here.
-// A longhand in a cycle is left to the token path, which unsets it, and so
-// is a late value whose variable holds what the element answers itself.
+// A longhand in a cycle is left to the token path, which unsets it.
 func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	p := l.prop
 	if x.cyclic[l.name] {
@@ -1614,10 +1613,7 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if late == nil || p.settle == nil {
 		return false
 	}
-	specified, keyword, ok, here := x.settled(p, d, late)
-	if !here {
-		return false
-	}
+	specified, keyword, ok := x.settled(p, d, late)
 	switch {
 	case !ok:
 		x.applyAs(l, kwUnset, nil)
@@ -2294,6 +2290,7 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
+	u.Random = x
 	if d.RelMask() == 0 {
 		return u
 	}
@@ -2527,7 +2524,7 @@ func sideProps(prefix, suffix string, how interp[computed.Length],
 var props = func() map[string]prop {
 	m := map[string]prop{
 		"display": displayProp(),
-		propInitialLetter: field(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
+		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
 		"float": field(func(c *computed.Computed) *computed.Float { return &c.Float },
 			func(x *ctx, v []Component) computed.Float {
@@ -2657,7 +2654,7 @@ var props = func() map[string]prop {
 		"flex-direction": keyword(func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]computed.FlexDirection{"row": computed.Row, "row-reverse": computed.RowReverse,
 				"column": computed.Column, "column-reverse": computed.ColumnReverse}),
-		propFlexWrap: field(
+		propFlexWrap: plain(
 			func(c *computed.Computed) *computed.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[computed.FlexWrap]()),
 		propFlexLineCount: field(func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
 			lineCountOf, integers(1)),
@@ -2820,7 +2817,7 @@ var props = func() map[string]prop {
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
 		propFontStyle: fontStyleProp(),
-		propFontPalette: field(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
+		propFontPalette: plain(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
@@ -2828,23 +2825,23 @@ var props = func() map[string]prop {
 		propSynthStyle:     synthesisProp(propSynthStyle),
 		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
 		propSynthPosition:  synthesisProp(propSynthPosition),
-		propFontVariations: field(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
-			func(_ *ctx, v []Component) []computed.FontVariation {
+		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
+			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
 				return out
 			}, fontVariationsMoving),
 		"line-height": onElement(func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
 			one(readLineHeight), (*ctx).resolveLineHeight, lineHeights),
 		propCaps: keyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }, capsWords),
-		propLigatures: field(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
+		propLigatures: plain(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			variantField(propLigatures), flips[string]()),
-		propNumeric: field(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
+		propNumeric: plain(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
 			variantField(propNumeric), flips[string]()),
-		propEastAsian: field(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
+		propEastAsian: plain(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
 			variantField(propEastAsian), flips[string]()),
-		propAlternates: field(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
+		propAlternates: plain(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
 			variantField(propAlternates), flips[string]()),
-		propPosition: field(func(c *computed.Computed) *string { return &c.FontVariant.Position },
+		propPosition: plain(func(c *computed.Computed) *string { return &c.FontVariant.Position },
 			variantField(propPosition), flips[string]()),
 		propFeatures: field(func(c *computed.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
@@ -2853,10 +2850,6 @@ var props = func() map[string]prop {
 		propKerning: keyword(func(c *computed.Computed) *computed.FontKerning { return &c.Kerning }, kerningWords),
 		propFontSizeAdjust: field(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
 			(*ctx).fontSizeAdjust, sizeAdjusts),
-		propHyphens: field(func(c *computed.Computed) *string { return &c.Hyphenation.Hyphens }, hyphensOf,
-			flips[string]()),
-		propHyphenateCharacter: field(func(c *computed.Computed) *string { return &c.Hyphenation.Character },
-			hyphenCharacterOf, flips[string]()),
 		propHyphenateChars: field(func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
 			(*ctx).hyphenChars, hyphenCharsMoving),
 		propHyphenateLines: field(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
@@ -2872,8 +2865,8 @@ var props = func() map[string]prop {
 			spacingDeclared,
 		),
 		"color": describedTextColor().prop(),
-		propColorScheme: field(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
-			func(_ *ctx, v []Component) computed.ColorScheme { return colorScheme(v) }, flips[computed.ColorScheme]()),
+		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
+			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": {
 			set: func(x *ctx, v []Component) {
 				kw := strings.ToLower(v[0].Text)
@@ -2887,19 +2880,19 @@ var props = func() map[string]prop {
 		"text-rendering": keyword(func(c *computed.Computed) *computed.TextRendering { return &c.TextRendering },
 			map[string]computed.TextRendering{"auto": computed.TextRenderingAuto, "optimizespeed": computed.OptimizeSpeed,
 				"optimizelegibility": computed.OptimizeLegibility, "geometricprecision": computed.GeometricPrecision}),
-		propTextTransform: field(func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
+		propTextTransform: plain(func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
 			textTransformOf, flips[computed.TextTransform]()),
-		propTextAlignLast: field(func(c *computed.Computed) *string { return &c.AlignLast }, lowerKeyword,
+		propTextAlignLast: plain(func(c *computed.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
-		propTextJustify: field(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
-		propInteractivity: field(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
+		propTextJustify: plain(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
+		propInteractivity: plain(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
 		propOverlay: field(func(c *computed.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
-		propAlignmentBaseline: field(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
+		propAlignmentBaseline: plain(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
-		propDominantBaseline: field(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
+		propDominantBaseline: plain(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
 			flips[string]()),
-		propBaselineSource: field(func(c *computed.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
+		propBaselineSource: plain(func(c *computed.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
 			flips[string]()),
 		propBaselineShift: field(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			baselineShiftOf, baselineShiftMoving),
