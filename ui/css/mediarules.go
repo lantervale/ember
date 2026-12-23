@@ -1,7 +1,11 @@
 //ember:token-free
 package css
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/ui/internal/rules"
+)
 
 // mediaOff is, for each of sheets with @media rules, the rules whose
 // queries don't all hold for m; nil when no sheet has any.
@@ -14,20 +18,20 @@ func mediaOff(sheets []*Sheet, m Media) [][]bool {
 func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
 	var off [][]bool
 	for si, s := range sheets {
-		if len(s.media) == 0 && (starting || !slices.ContainsFunc(s.Rules, func(r sheetRule) bool { return r.Starting() })) {
+		if len(s.Media) == 0 && (starting || !hasStarting(s)) {
 			continue
 		}
 		if off == nil {
 			off = make([][]bool, len(sheets))
 		}
-		holds := make([]bool, len(s.media))
-		for i, l := range s.media {
+		holds := make([]bool, len(s.Media))
+		for i, l := range s.Media {
 			holds[i] = matches(l, m)
 		}
 		off[si] = make([]bool, len(s.Rules))
 		for ri := range s.Rules {
 			off[si][ri] = s.Rules[ri].Starting() && !starting
-			for _, i := range s.Rules[ri].media {
+			for _, i := range s.Rules[ri].Media {
 				if !holds[i] {
 					off[si][ri] = true
 				}
@@ -37,11 +41,14 @@ func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
 	return off
 }
 
+// hasStarting reports whether some rule of s is in @starting-style.
+func hasStarting(s *Sheet) bool {
+	return slices.ContainsFunc(s.Rules, func(r rules.SheetRule) bool { return r.Starting() })
+}
+
 // startingRules reports whether some rule of sheets is in @starting-style.
 func startingRules(sheets []*Sheet) bool {
-	return slices.ContainsFunc(sheets, func(s *Sheet) bool {
-		return slices.ContainsFunc(s.Rules, func(r sheetRule) bool { return r.Starting() })
-	})
+	return slices.ContainsFunc(sheets, hasStarting)
 }
 
 func sameOff(a, b [][]bool) bool {

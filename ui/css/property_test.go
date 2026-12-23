@@ -20,8 +20,8 @@ func TestAnInvalidPropertyRuleIsDropped(t *testing.T) {
 		`@property --a { syntax: "inherit"; inherits: false; initial-value: inherit; }`:        "no syntax component",
 	} {
 		s, warns := Parse("t.css", src)
-		if len(s.properties) != 0 || len(warns) != 1 || !strings.Contains(warns[0].Msg, why) {
-			t.Errorf("%s: %d rules kept, warnings %v; want one saying %q", src, len(s.properties), warns, why)
+		if len(definitionsOf(s).properties) != 0 || len(warns) != 1 || !strings.Contains(warns[0].Msg, why) {
+			t.Errorf("%s: %d rules kept, warnings %v; want one saying %q", src, len(definitionsOf(s).properties), warns, why)
 		}
 	}
 }
@@ -29,12 +29,12 @@ func TestAnInvalidPropertyRuleIsDropped(t *testing.T) {
 func TestTheLastPropertyRuleOfANameWins(t *testing.T) {
 	s := sheet(t, `@property --a { syntax: "<length>"; inherits: false; initial-value: 1px; }
 @property --a { syntax: "<number>"; inherits: true; initial-value: 2; }`)
-	g := newRegistry([]*Sheet{s}, nil)
+	g := newRegistry([]*Sheet{s}, nil, Media{})
 	if r := g.get("--a"); r == nil || r.initial != "2" || !r.inherits {
 		t.Fatalf("--a registered as %+v, want the second rule", r)
 	}
-	if !strings.Contains(s.String(), `@property --a { syntax: "<number>"; inherits: true; initial-value: 2; }`) {
-		t.Errorf("the sheet writes back\n%s", s.String())
+	if !strings.Contains(SheetText(s), `@property --a { syntax: "<number>"; inherits: true; initial-value: 2; }`) {
+		t.Errorf("the sheet writes back\n%s", SheetText(s))
 	}
 }
 

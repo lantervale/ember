@@ -16,8 +16,8 @@ func TestCounterStyleRulesAreReadDescriptorByDescriptor(t *testing.T) {
 @media (min-width: 10px) { @counter-style wide { system: fixed 3; symbols: a b; } }
 `)
 	require.Len(t, s.CounterStyles, 2)
-	assert.Equal(t, "paren", s.CounterStyles[0].rule.Name())
-	assert.NotContains(t, s.CounterStyles[0].String(), "pad", "a descriptor that doesn't check is dropped")
+	assert.Equal(t, "paren", s.CounterStyles[0].Rule.Name())
+	assert.NotContains(t, s.CounterStyles[0].Written, "pad", "a descriptor that doesn't check is dropped")
 	var msgs []string
 	for _, w := range warns {
 		msgs = append(msgs, w.Msg)
@@ -28,7 +28,7 @@ func TestCounterStyleRulesAreReadDescriptorByDescriptor(t *testing.T) {
 		"@counter-style decimal: decimal can't be redefined; the rule is dropped",
 		`@counter-style: "none" is no counter style name; the rule is dropped`,
 	}, msgs)
-	text := s.String()
+	text := SheetText(s)
 	assert.Contains(t, text, `@counter-style paren { prefix: "("; suffix: ") "; system: extends lower-alpha; }`)
 	assert.Contains(t, text, "@media (min-width: 10px) { @counter-style wide { symbols: a b; system: fixed 3; } }")
 	again, warns := Parse("again.css", text)

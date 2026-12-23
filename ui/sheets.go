@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // Sheet is one stylesheet of a Document, there to be changed while the
@@ -20,12 +21,12 @@ type Sheet struct {
 	doc *Document
 	// whole is the sheet read in one piece, src its text, and rules the
 	// same rule by rule, read the first time one is asked for.
-	whole *css.Sheet
+	whole *rules.Sheet
 	src   string
-	rules []*css.Sheet
+	rules []*rules.Sheet
 	split bool
 	// read is what the cascade reads of it, nil until made again.
-	read *css.Sheet
+	read *rules.Sheet
 	// fsys is the file system a Stylesheet was read from, where its
 	// imports are read first; nil for a sheet given as text.
 	fsys     fs.FS
@@ -114,7 +115,7 @@ func (s *Sheet) Replace(text string) {
 		return
 	}
 	key := sheetKey{text: text, from: s.from, browser: s.doc.browserSheets}
-	whole, warns := parsedSheets.read(key, func() (*css.Sheet, []css.Warning) {
+	whole, warns := parsedSheets.read(key, func() (*rules.Sheet, []css.Warning) {
 		return css.Parse(s.name, text, s.parsing()...)
 	})
 	s.take(whole, warns, text)
@@ -123,7 +124,7 @@ func (s *Sheet) Replace(text string) {
 // take has the sheet be whole, read from text with warns: the Document
 // is told the warnings and the font faces, and reads its sheets again
 // at the next frame.
-func (s *Sheet) take(whole *css.Sheet, warns []css.Warning, text string) {
+func (s *Sheet) take(whole *rules.Sheet, warns []css.Warning, text string) {
 	d := s.doc
 	for _, w := range warns {
 		d.warn(w)
@@ -163,7 +164,7 @@ func (s *Sheet) Rules() []string {
 	s.byRule()
 	out := make([]string, len(s.rules))
 	for i, r := range s.rules {
-		out[i] = r.Written()
+		out[i] = css.RuleWritten(r)
 	}
 	return out
 }
@@ -175,7 +176,7 @@ func (s *Sheet) Rule(i int) string {
 	if i < 0 || i >= len(s.rules) {
 		return ""
 	}
-	return s.rules[i].Written()
+	return css.RuleWritten(s.rules[i])
 }
 
 // ErrNoRule is the error of InsertRule and DeleteRule for a place that
@@ -201,7 +202,7 @@ func (s *Sheet) InsertRule(i int, text string) error {
 		(!strings.HasPrefix(trimmed, "@") || !strings.HasSuffix(trimmed, ";")) {
 		return fmt.Errorf("ui: %q is not one rule", text)
 	}
-	if parts[0].Refused() {
+	if css.Refused(parts[0]) {
 		return fmt.Errorf("ui: the selector of %q is none", text)
 	}
 	for _, w := range warns {
@@ -231,7 +232,7 @@ func (s *Sheet) byRule() {
 		return
 	}
 	parts, _ := css.ParseRules(s.name, s.src, s.parsing()...)
-	s.rules = slices.DeleteFunc(parts, (*css.Sheet).Refused)
+	s.rules = slices.DeleteFunc(parts, css.Refused)
 	s.split, s.whole = true, nil
 	s.read = nil
 }
@@ -256,7 +257,7 @@ func (s *Sheet) changed() {
 }
 
 // sheet is what the cascade reads of s.
-func (s *Sheet) sheet() *css.Sheet {
+func (s *Sheet) sheet() *rules.Sheet {
 	if s.read != nil {
 		return s.read
 	}
@@ -264,7 +265,7 @@ func (s *Sheet) sheet() *css.Sheet {
 	if s.whole == nil || strings.TrimSpace(s.media) != "" {
 		parts := s.rules
 		if s.whole != nil {
-			parts = []*css.Sheet{s.whole}
+			parts = []*rules.Sheet{s.whole}
 		}
 		var warns []css.Warning
 		read, warns = css.Join(s.name, s.media, parts)
@@ -287,7 +288,7 @@ func (d *Document) take() {
 		return
 	}
 	d.resheet = false
-	d.sheets = make([]*css.Sheet, 0, len(d.authored))
+	d.sheets = make([]*rules.Sheet, 0, len(d.authored))
 	for _, s := range d.authored {
 		if !s.disabled {
 			d.sheets = append(d.sheets, s.sheet())

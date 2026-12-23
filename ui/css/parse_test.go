@@ -150,7 +150,7 @@ func TestPropertiesForChromeTravelInTheSheet(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	if got := sheet.String(); got != "textarea { resize: none; appearance: textfield; }\n" {
+	if got := SheetText(sheet); got != "textarea { resize: none; appearance: textfield; }\n" {
 		t.Errorf("sheet: %q", got)
 	}
 }

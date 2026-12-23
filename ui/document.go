@@ -20,6 +20,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fonts"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -64,7 +65,7 @@ type Document struct {
 	// cascade reads of those not disabled, and resheet is set once one
 	// changed: the next frame takes them again (take).
 	authored []*Sheet
-	sheets   []*css.Sheet
+	sheets   []*rules.Sheet
 	resheet  bool
 	warns    []error
 	warned   map[string]bool

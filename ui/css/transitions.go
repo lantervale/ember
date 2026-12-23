@@ -86,6 +86,9 @@ type Transitions struct {
 	// change.
 	styles   *counterstyles.Set
 	stylesOn []bool
+	// definedOn is which @property and @function rules put under media
+	// query lists stand.
+	definedOn []bool
 	// anims are the animations of the elements whose style has an
 	// animation list, events what they did since Events, and frames the
 	// @keyframes rules by name, worked out again once rekey is set.
@@ -209,6 +212,12 @@ func (t *Transitions) SetMedia(m Media) bool {
 	if on := counterStylesOn(t.all, m); !slices.Equal(on, t.stylesOn) {
 		t.stylesOn, t.styles = on, nil
 		t.restyleWhole(WholeCounterStyles)
+	}
+	if on := definitionsOn(t.all, m); !slices.Equal(on, t.definedOn) {
+		t.definedOn = on
+		t.env.props = newRegistry(t.all, t.defined, m)
+		t.rekey = true
+		t.restyleWhole(WholeProperty)
 	}
 	if off := mediaOff(t.all, m); !sameOff(off, t.off) {
 		t.restyleFlipped(off)
@@ -339,7 +348,8 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
-	t.env.props = newRegistry(t.all, t.defined)
+	t.definedOn = definitionsOn(t.all, t.media)
+	t.env.props = newRegistry(t.all, t.defined, t.media)
 }
 
 // RegisterProperty registers a custom property as CSS.registerProperty
@@ -357,7 +367,7 @@ func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
 	}
 	t.defined = append(t.defined, r)
 	if t.all != nil {
-		t.env.props = newRegistry(t.all, t.defined)
+		t.env.props = newRegistry(t.all, t.defined, t.media)
 		t.rekey = true
 		t.restyleWhole(WholeProperty)
 	}
@@ -432,7 +442,8 @@ const (
 	WholeFonts = "fonts"
 	// WholeSheets: the sheets changed further than their keys reach.
 	WholeSheets = "sheets"
-	// WholeProperty: a property was registered.
+	// WholeProperty: a property was registered, or the media of a rule
+	// defining one answers otherwise.
 	WholeProperty = "property"
 	// WholeUnsaid: a cause no one named.
 	WholeUnsaid = "unsaid"

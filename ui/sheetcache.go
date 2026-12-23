@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // DefaultKeptSheets is how much stylesheet text the parsed sheets kept
@@ -55,7 +56,7 @@ type sheetKey struct {
 // told to each Document that takes it.
 type parsedSheet struct {
 	key   sheetKey
-	sheet *css.Sheet
+	sheet *rules.Sheet
 	warns []css.Warning
 }
 
@@ -78,7 +79,7 @@ func newSheetCache(limit int) *sheetCache {
 
 // read is the sheet of key, parsed by parse when the cache holds it not;
 // a sheet larger than the whole cache is parsed and not kept.
-func (c *sheetCache) read(key sheetKey, parse func() (*css.Sheet, []css.Warning)) (*css.Sheet, []css.Warning) {
+func (c *sheetCache) read(key sheetKey, parse func() (*rules.Sheet, []css.Warning)) (*rules.Sheet, []css.Warning) {
 	if sheet, warns, ok := c.get(key); ok {
 		return sheet, warns
 	}
@@ -89,7 +90,7 @@ func (c *sheetCache) read(key sheetKey, parse func() (*css.Sheet, []css.Warning)
 }
 
 // get is the sheet kept for key, now the most recently read.
-func (c *sheetCache) get(key sheetKey) (*css.Sheet, []css.Warning, bool) {
+func (c *sheetCache) get(key sheetKey) (*rules.Sheet, []css.Warning, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.entries[key]
@@ -106,7 +107,7 @@ func (c *sheetCache) get(key sheetKey) (*css.Sheet, []css.Warning, bool) {
 
 // put keeps sheet for key, the least recently read leaving while the
 // text held is over the limit; a key kept meanwhile keeps its own.
-func (c *sheetCache) put(key sheetKey, sheet *css.Sheet, warns []css.Warning) {
+func (c *sheetCache) put(key sheetKey, sheet *rules.Sheet, warns []css.Warning) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if _, ok := c.entries[key]; ok || len(key.text) > c.limit {

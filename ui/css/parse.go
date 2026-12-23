@@ -128,21 +128,21 @@ func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
 	for _, o := range opts {
 		o(&p)
 	}
-	p.sheet = &Sheet{Name: name, browser: p.browser}
+	p.sheet = &Sheet{Name: name, AsBrowser: p.browser, Source: &sheetText{}}
 	if p.browser {
-		p.sheet.written.src = src
+		sourceText(p.sheet).src = src
 	}
 	if name != "" {
 		p.origin = rules.InDirectory(path.Dir(name))
 	}
 	if p.from != "" {
 		if at, err := url.Parse(p.from); err == nil {
-			p.origin, p.sheet.from = rules.AtAddress(at), p.from
+			p.origin, p.sheet.Address = rules.AtAddress(at), p.from
 		} else {
 			p.warnf(Pos{Line: 1, Col: 1}, "the sheet's address %q is no address: %v", p.from, err)
 		}
 	}
-	p.sheet.origin = p.origin
+	p.sheet.Origin = p.origin
 	p.rules(scope{})
 	return p.sheet, p.warns
 }
@@ -320,12 +320,13 @@ func (p *parser) written(start, from int, in scope, cssom string) {
 		text.WriteString(t.String())
 	}
 	first := p.sheet.Rules[from]
-	n := nest{text: strings.TrimSpace(text.String()), media: len(first.media) - len(in.media),
+	n := nest{text: strings.TrimSpace(text.String()), media: len(first.Media) - len(in.media),
 		containers: len(first.Containers()) - len(in.containers), starting: first.Starting() && !in.starting,
 		scopes: len(rules.ScopeChain(first.Scope())) - len(rules.ScopeChain(in.scoped)), cssom: cssom}
-	p.sheet.written.nests = append(p.sheet.written.nests, n)
+	kept := sourceText(p.sheet)
+	kept.nests = append(kept.nests, n)
 	for i := from; i < len(p.sheet.Rules); i++ {
-		p.sheet.Rules[i].nest = len(p.sheet.written.nests)
+		p.sheet.Rules[i].Nest = len(kept.nests)
 	}
 }
 
@@ -358,7 +359,7 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 		var kept treatment
 		prelude, kept = vendorSelectors(prelude)
 		if kept == dropped && top {
-			p.sheet.written.refused = true
+			sourceText(p.sheet).refused = true
 		}
 		if kept != warned {
 			return nil, nil, false
@@ -371,7 +372,8 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 	sels, err := parseSelectors(prelude)
 	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
-		p.sheet.written.refused = p.sheet.written.refused || top && !err.unmatched
+		kept := sourceText(p.sheet)
+		kept.refused = kept.refused || top && !err.unmatched
 		return nil, nil, false
 	}
 	return sels, trim(prelude), true
@@ -455,10 +457,10 @@ func (p *parser) add(parts rules.RuleParts, in scope) {
 	parts.Starting = in.starting
 	parts.Scope = in.scoped
 
-	p.sheet.Rules = append(p.sheet.Rules, sheetRule{
+	p.sheet.Rules = append(p.sheet.Rules, rules.SheetRule{
 		Rule:  rules.NewRule(parts),
-		media: in.media,
-		layer: in.layer,
+		Media: in.media,
+		Layer: in.layer,
 	})
 }
 
@@ -549,8 +551,8 @@ func (p *parser) atRule(t Token, in scope) {
 		p.importRule(t)
 	case name == "font-face":
 		if f, ok := p.fontFace(t.Pos); ok {
-			rule := fontFaceRule{face: f, layer: in.layer}
-			p.sheet.faces = append(p.sheet.faces, rule)
+			rule := rules.SheetFontFace{Face: f, Layer: in.layer}
+			p.sheet.Faces = append(p.sheet.Faces, rule)
 		}
 	case name == "font-palette-values":
 		p.fontPaletteValues(t)
@@ -629,8 +631,8 @@ func (p *parser) media(t Token, in scope) {
 		return
 	}
 	queries := mediaParser{browser: p.browser, warn: p.warnf}
-	p.sheet.media = append(p.sheet.media, queries.list(prelude))
-	in.media = append(slices.Clip(in.media), len(p.sheet.media)-1)
+	p.sheet.Media = append(p.sheet.Media, queries.list(prelude))
+	in.media = append(slices.Clip(in.media), len(p.sheet.Media)-1)
 	p.block(in)
 }
 
@@ -681,10 +683,10 @@ func (p *parser) keyframes(t Token, in scope) {
 	}
 	var frames []rules.Keyframe
 	keep := func() {
-		p.sheet.Keyframes = append(p.sheet.Keyframes, keyframesRule{
+		p.sheet.Keyframes = append(p.sheet.Keyframes, rules.SheetKeyframes{
 			Keyframes: rules.NewKeyframes(name[0].Text, frames),
-			media:     in.media,
-			written:   name[0].String(),
+			Media:     in.media,
+			Written:   name[0].String(),
 		})
 	}
 
@@ -860,7 +862,7 @@ func (p *parser) layer(t Token, in scope) {
 	default:
 		p.begun = true
 		if names[0] == "" {
-			names[0] = fmt.Sprint(anonymous, len(p.sheet.layers))
+			names[0] = fmt.Sprint(anonymous, len(p.sheet.Layers))
 		}
 		in.layer = p.declare(in.layer, names[0])
 		p.block(in)
@@ -889,15 +891,15 @@ func layerName(cs []Component) (string, bool) {
 func (p *parser) declare(parent int, name string) int {
 	full := ""
 	if parent > 0 {
-		full = p.sheet.layers[parent-1] + "."
+		full = p.sheet.Layers[parent-1] + "."
 	}
 	at := 0
 	for _, part := range strings.Split(name, ".") {
 		full += part
-		at = slices.Index(p.sheet.layers, full) + 1
+		at = slices.Index(p.sheet.Layers, full) + 1
 		if at == 0 {
-			p.sheet.layers = append(p.sheet.layers, full)
-			at = len(p.sheet.layers)
+			p.sheet.Layers = append(p.sheet.Layers, full)
+			at = len(p.sheet.Layers)
 		}
 		full += "."
 	}

@@ -119,7 +119,7 @@ func browserAgent() *Sheet {
 // answered for its own, through Transitions.
 func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
-	env := &measures{props: newRegistry(all, nil)}
+	env := &measures{props: newRegistry(all, nil, Media{})}
 	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, m: m, pm: pm, computed: new(int), env: env}
@@ -247,7 +247,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	defer r.dropAncestors()
 
 	for _, s := range r.sheets {
-		x := s.indexed()
+		x := indexed(s)
 		r.before = r.before || x.pseudos["before"] != nil
 		r.after = r.after || x.pseudos["after"] != nil
 		r.marker = r.marker || x.pseudos["marker"] != nil
@@ -509,7 +509,7 @@ func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
 func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 	started := false
 	for _, s := range r.sheets {
-		for _, name := range s.indexed().inherited {
+		for _, name := range indexed(s).inherited {
 			if !started {
 				computed.Reset(&r.la)
 				computed.Reset(&r.lb)
@@ -526,7 +526,7 @@ func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 // explicitInherit reports whether some declaration in sheets (the user
 // agent's first) sets a shorthand or a custom property to inherit.
 func explicitInherit(sheets []*Sheet) bool {
-	return slices.ContainsFunc(sheets, func(s *Sheet) bool { return s.indexed().inherits })
+	return slices.ContainsFunc(sheets, func(s *Sheet) bool { return indexed(s).inherits })
 }
 
 // ctx is one element's computation.
@@ -1213,7 +1213,7 @@ func fadeColor(c color.Color, opacity float32) color.Color {
 // name: one names it, in a bucket n is in.
 func (r *restyler) may(n *dom.Node, name string) bool {
 	for _, s := range r.sheets {
-		if b := s.indexed().pseudos[name]; b != nil && b.may(n) {
+		if b := indexed(s).pseudos[name]; b != nil && b.may(n) {
 			return true
 		}
 	}
@@ -3653,7 +3653,7 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 		if r.m.off != nil {
 			off = r.m.off[si]
 		}
-		x := s.indexed()
+		x := indexed(s)
 		for i := range x.reads {
 			rd := &x.reads[i]
 			if rd.states&moved != 0 && rd.beside == beside && (off == nil || !off[rd.rule]) && rd.names(n) {
@@ -3735,7 +3735,7 @@ func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
 		if r.m.off != nil {
 			off = r.m.off[si]
 		}
-		x := s.indexed()
+		x := indexed(s)
 		for i := range x.has {
 			h := &x.has[i]
 			if h.beside == beside && (off == nil || !off[h.rule]) && h.turnedBy(turn) && h.names(a) {
@@ -3769,13 +3769,13 @@ func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 // readAwayInHas reports whether an :is() in some :has() reads the class,
 // id or attribute a dom.Pipeline.Changed key names away from its subject.
 func (r *restyler) readAwayInHas(key string) bool {
-	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return s.indexed().hasAway[key] })
+	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return indexed(s).hasAway[key] })
 }
 
 // readInHas reports whether some :has() reads the class, id or attribute
 // a dom.Pipeline.Changed key names.
 func (r *restyler) readInHas(key string) bool {
-	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return s.indexed().hasKeys[key] })
+	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return indexed(s).hasKeys[key] })
 }
 
 // reached reports whether n may be the subject of a selector in r.reach.
@@ -3795,7 +3795,7 @@ func (r *restyler) movesSiblings(c *dom.Node) bool {
 	}
 	for _, k := range data.Changed {
 		for _, sh := range r.sheets {
-			if sh.indexed().beside[k] {
+			if indexed(sh).beside[k] {
 				return true
 			}
 		}
@@ -3809,7 +3809,7 @@ func (r *restyler) movesSiblings(c *dom.Node) bool {
 func (r *restyler) names(changed []string) {
 	for _, k := range changed {
 		for _, sh := range r.sheets {
-			if s := sh.indexed().subjects[k]; s != nil {
+			if s := indexed(sh).subjects[k]; s != nil {
 				r.named = append(r.named, s)
 			}
 		}
@@ -3880,7 +3880,7 @@ func (r *restyler) movedFrom(n *dom.Node, first int) int {
 func (r *restyler) readAbove(changed []string) bool {
 	for _, k := range changed {
 		for _, sh := range r.sheets {
-			if sh.indexed().above[k] {
+			if indexed(sh).above[k] {
 				return true
 			}
 		}

@@ -458,11 +458,11 @@ func TestTheStatesASelectorReadsAwayFromItsSubject(t *testing.T) {
 }
 
 func TestASheetIndexesItsStateReads(t *testing.T) {
-	x := sheet(t, `
+	x := indexed(sheet(t, `
 a:hover, .b:focus { color: #f00 }
 .menu:hover .item, .tab:active + .tab { color: #f00 }
 @media (min-width: 10px) { input:checked ~ label span { color: #f00 } }
-`).indexed()
+`))
 	if x.aboveStates != dom.Hover || x.besideStates != dom.Active|dom.Checked {
 		t.Errorf("above %b, beside %b", x.aboveStates, x.besideStates)
 	}
@@ -478,7 +478,7 @@ a:hover, .b:focus { color: #f00 }
 	if !slices.Equal(got, want) {
 		t.Errorf("reads %q, want %q", got, want)
 	}
-	if ua := userAgent().indexed(); ua.aboveStates&dom.Hover != 0 || ua.besideStates != 0 {
+	if ua := indexed(userAgent()); ua.aboveStates&dom.Hover != 0 || ua.besideStates != 0 {
 		t.Errorf("the user agent's sheet reads hover above (%b) or a state beside (%b): every Document would pay for it",
 			ua.aboveStates, ua.besideStates)
 	}

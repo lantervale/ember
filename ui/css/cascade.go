@@ -276,52 +276,58 @@ type entry struct {
 	anc []uint32
 }
 
-func (s *Sheet) indexed() *index {
-	s.once.Do(func() {
-		x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
-			beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
-		for ri, r := range s.Rules {
-			for si, sel := range r.Selectors() {
-				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
-				x.indexAbove(sel)
-				x.places |= selectors.PlacesAbove(sel)
-				selectors.LastAbove(sel, x.lastOn.add)
-				x.indexHas(sel, ri)
-				if selectors.HasSiblings(sel) {
-					x.siblings = true
-					selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
-				}
-				subject := selectors.SubjectCompound(sel)
-				selectors.StateReads(sel, func(on []*selectors.Compound, states dom.State, beside bool) {
-					x.reads = append(x.reads, stateRead{states: states, on: on, subject: subject, beside: beside, rule: ri})
-					if beside {
-						x.besideStates |= states
-					} else {
-						x.aboveStates |= states
-					}
-				})
-				into := &x.buckets
-				if sel.PseudoElement() != "" {
-					into = x.pseudos[sel.PseudoElement()]
-					if into == nil {
-						into = &buckets{}
-						x.pseudos[sel.PseudoElement()] = into
-					}
-				}
-				into.add(sel, e)
+// indexed is what the cascade finds the rules of s by, made once.
+func indexed(s *Sheet) *index {
+	made, _ := s.Index(newIndex).(*index)
+
+	return made
+}
+
+// newIndex is the index of s.
+func newIndex(s *Sheet) any {
+	x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
+		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
+	for ri, r := range s.Rules {
+		for si, sel := range r.Selectors() {
+			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
+			x.indexAbove(sel)
+			x.places |= selectors.PlacesAbove(sel)
+			selectors.LastAbove(sel, x.lastOn.add)
+			x.indexHas(sel, ri)
+			if selectors.HasSiblings(sel) {
+				x.siblings = true
+				selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
 			}
-			x.indexScope(&r.Rule, ri)
-			for _, d := range r.Declarations() {
-				p, ok := properties[d.Name()]
-				if ok && p.inherited || !d.MayInherit() {
-					continue
+			subject := selectors.SubjectCompound(sel)
+			selectors.StateReads(sel, func(on []*selectors.Compound, states dom.State, beside bool) {
+				x.reads = append(x.reads, stateRead{states: states, on: on, subject: subject, beside: beside, rule: ri})
+				if beside {
+					x.besideStates |= states
+				} else {
+					x.aboveStates |= states
 				}
-				x.inheritFrom(d.Name())
+			})
+			into := &x.buckets
+			if sel.PseudoElement() != "" {
+				into = x.pseudos[sel.PseudoElement()]
+				if into == nil {
+					into = &buckets{}
+					x.pseudos[sel.PseudoElement()] = into
+				}
 			}
+			into.add(sel, e)
 		}
-		s.index = x
-	})
-	return s.index
+		x.indexScope(&r.Rule, ri)
+		for _, d := range r.Declarations() {
+			p, ok := properties[d.Name()]
+			if ok && p.inherited || !d.MayInherit() {
+				continue
+			}
+			x.inheritFrom(d.Name())
+		}
+	}
+
+	return x
 }
 
 // inheritFrom notes that a declaration sets name to inherit: the
@@ -469,9 +475,9 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 		}
 	}
 	for si, s := range sheets {
-		x := &s.indexed().buckets
+		x := &indexed(s).buckets
 		if pseudo != "" {
-			if x = s.indexed().pseudos[pseudo]; x == nil {
+			if x = indexed(s).pseudos[pseudo]; x == nil {
 				continue
 			}
 		}
@@ -497,7 +503,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 		slices.Sort(m.rules)
 		for _, r := range m.rules {
 			var layer int32
-			if l := s.Rules[r].layer; l > 0 && m.ranks != nil {
+			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
 			decls := s.Rules[r].Declarations()
@@ -759,7 +765,7 @@ func layerRanks(sheets []*Sheet) [][]int32 {
 		return strings.ReplaceAll(full, anonymous, fmt.Sprint(anonymous, si, ":"))
 	}
 	for si, s := range sheets {
-		for _, full := range s.layers {
+		for _, full := range s.Layers {
 			if tree == nil {
 				tree = map[string]*node{"": {}}
 			}
@@ -790,7 +796,7 @@ func layerRanks(sheets []*Sheet) [][]int32 {
 	walk("")
 	ranks := make([][]int32, len(sheets))
 	for si, s := range sheets {
-		for _, full := range s.layers {
+		for _, full := range s.Layers {
 			ranks[si] = append(ranks[si], tree[name(si, full)].rank)
 		}
 	}
