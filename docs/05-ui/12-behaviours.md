@@ -49,7 +49,7 @@ Two things are a `button`'s alone:
 - With no type, a `button` in a form submits it. An element given `ui.Press()` does so only with `ui.Type("submit")`.
 - A `button`'s label stands in the middle of its height. Another element says so with `align-content: center`, or lays its parts out as it likes.
 
-`:enabled` and `:optional` still match by tag, so they leave out an element given `ui.Press()`. Write `:not(:disabled)`.
+`:enabled` and `:optional` match it, as they do a `button`; `:required` never does.
 
 `ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no `disabled`, no form, dialog or popover, and no label.
 
@@ -83,7 +83,7 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 - A switch is a check that looks like one. The tick and the thumb are the `input`'s own look: another element draws its own.
 - Automation names it by its label, as a checkbox, else by its own text.
 - A `button` given `ui.Check()` submits no form.
-- `:required` still matches by tag, so it leaves out an element given `ui.Check()`. Write `[required]`.
+- `:required` matches it with the `required` attribute, `:optional` without, and `:enabled` until it is disabled.
 
 ## Range
 
@@ -166,7 +166,7 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 - `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
 - It shows its value, never its children: an icon or a clear button goes beside it.
 - Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
-- `:required`, `:optional`, `:enabled`, `:read-only` and `:read-write` still match by tag. Write `[required]`, `:not(:disabled)` and `[readonly]`.
+- `:required`, `:optional`, `:enabled`, `:read-only`, `:read-write` and `:dir()` match it as they match an `input`.
 
 ### A number
 

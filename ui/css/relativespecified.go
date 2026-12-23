@@ -17,7 +17,7 @@ func specifiedRelative(name string, c Component) (string, bool) {
 	if !ok && fn != fnColor {
 		return "", false
 	}
-	if _, err := (colourParser{}).read(c, false); err != nil {
+	if _, err := (colourParser{}).read(c); err != nil {
 		return "", false
 	}
 	toks := items(c.Args)

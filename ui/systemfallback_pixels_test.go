@@ -16,7 +16,8 @@ import (
 // Han of the line without a language, which Chrome draws in PingFang SC
 // and ui in Hiragino Sans GB, and Geeza Pro's Arabic, which Chrome joins
 // by its morx table and ui by its presentation forms (0.0104 measured
-// with Chrome 158).
+// with Chrome 158). From macOS 26.6 the machine draws that line's kana in
+// PingFang SC too, and the page leaves the line out (0.0079 measured).
 func TestTheSystemFallbackLooksLikeChrome(t *testing.T) {
 	if runtime.GOOS != "darwin" {
 		t.Skip("the platform's fallback is compared on macOS")
