@@ -7,13 +7,20 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
+// The gradient functions' names.
+const (
+	fnLinearGradient = "linear-gradient"
+	fnRadialGradient = "radial-gradient"
+	fnConicGradient  = "conic-gradient"
+)
+
 // gradientKinds are the gradient functions in the subset, by name.
 //
 //nolint:gochecknoglobals // lookup table
 var gradientKinds = map[string]computed.GradientKind{
-	"linear-gradient": computed.LinearGradient,
-	"conic-gradient":  computed.ConicGradient,
-	"radial-gradient": computed.RadialGradient,
+	fnLinearGradient: computed.LinearGradient,
+	fnConicGradient:  computed.ConicGradient,
+	fnRadialGradient: computed.RadialGradient,
 }
 
 // gradientKind is the kind of gradient c is, false when it is none.

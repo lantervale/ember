@@ -2,6 +2,7 @@ package css
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -30,6 +31,11 @@ type specifiedColour struct {
 	kind  colourKind
 	plain colour
 	expr  colourExpr
+	// modern marks a colour written in a form that computes in its own
+	// space (a colour function of another space, color(), a mix, a
+	// relative colour), where a legacy one, a name, a hex, rgb(), hsl() or
+	// hwb(), computes in hexadecimal: the text writers tell them apart.
+	modern bool
 }
 
 // computedColour is a colour longhand's computed value: the colour, and
@@ -117,6 +123,13 @@ func (d describedColour) lateProp() prop {
 	return p
 }
 
+// legacyColourSyntax reports c, a colour function, written in a legacy
+// syntax, rgb(), hsl() or hwb() with every channel and no origin, which
+// computes in hexadecimal, as contrast-color() does.
+func legacyColourSyntax(c Component) bool {
+	return legacyColorFunction(strings.ToLower(c.Text)) && !hasWord(c.Args, kwNone, "from")
+}
+
 // readColourValue reads a colour longhand's value: currentcolor, auto
 // where the longhand takes it, or a colour, read with nothing of the
 // element; a colour written plain, a name or a hex, takes no tree. A
@@ -141,11 +154,12 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 		if err != nil {
 			return specifiedColour{}, false
 		}
+		modern := c.Kind == Function && !legacyColourSyntax(c) && !strings.EqualFold(c.Text, fnContrastColor)
 		if p, fixed := x.(plainExpr); fixed {
-			return specifiedColour{kind: colourPlain, plain: p.C}, true
+			return specifiedColour{kind: colourPlain, plain: p.C, modern: modern}, true
 		}
 
-		return specifiedColour{kind: colourWritten, expr: x}, true
+		return specifiedColour{kind: colourWritten, expr: x, modern: modern}, true
 	}
 }
 

@@ -94,7 +94,7 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	case imgFunction:
 		x.resolveImageFunction(s.function, &img)
 	}
-	img.Text = x.imageText(s.written)
+	img.Text = x.imageTextOf(s)
 
 	return img
 }
@@ -187,6 +187,9 @@ func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 	written := make([]colour, 0, len(s.stops))
 	mixing := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true}
 	for _, stop := range s.stops {
+		if stop.hint {
+			continue
+		}
 		drawn := x.drawnColour(stop.colour)
 		g.Stops = append(g.Stops, computed.Stop{Color: drawn, At: x.resolveStopAt(stop), Placed: stop.placed})
 		written = append(written, x.writtenColour(stop.colour, mixing))
@@ -244,7 +247,7 @@ func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
 			return computed.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
 		}
 	case imgGradient:
-		return computed.Fade{Gradient: x.resolveGradient(s.gradient), Text: x.fadeGradientText(s.written)}
+		return computed.Fade{Gradient: x.resolveGradient(s.gradient), Text: x.gradientTextOf(s.gradient)}
 	case imgAddress:
 		return computed.Fade{Source: x.base.Resolve(s.address)}
 	case imgNone, imgFade, imgColour:

@@ -41,7 +41,7 @@ func borderImageSourceProp() prop {
 func maskBorderSourceProp() prop {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
-		return computed.Image{Source: x.sourceAddress(s), Text: x.imageText(s.written)}
+		return computed.Image{Source: x.sourceAddress(s), Text: x.imageTextOf(s)}
 	}
 	store := func(c *computed.Computed, img computed.Image) {
 		mask := get(c)
