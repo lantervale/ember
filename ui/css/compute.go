@@ -542,21 +542,10 @@ type ctx struct {
 	// line-height are known: until then the units of the font and lh read
 	// the parent's. root is set for the root, whose root units are its own.
 	sized, lined, root bool
-	// fontRead is set once a registered custom property read a unit of
-	// the element's font, lineRead once one read lh.
-	fontRead, lineRead bool
-	vars               map[string][]Component
 	// inherited are the custom properties the element starts from.
 	inherited computed.Customs
-	resolving map[string]bool
-	// stack are the custom properties being resolved, the innermost last,
-	// after font-size or line-height while their var()s are; cyclic are
-	// those found in a cycle, which compute as invalid.
-	stack  []string
-	cyclic map[string]bool
-	raw    map[string]*Declaration
-	trans  specifiedTransitions
-	anims  specifiedAnimations
+	trans     specifiedTransitions
+	anims     specifiedAnimations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -1040,7 +1029,7 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 // height when one read lh, so that unit is the element's own, as in
 // Chrome.
 func (x *ctx) fontFirst(casc cascaded, root bool) {
-	if !x.fontRead || x.sized {
+	if !x.reading.fontRead || x.sized {
 		return
 	}
 	x.c.OwnText()
@@ -1056,7 +1045,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	saved, savedLine := x.c.Font, x.c.LineHeight
 	x.c.Font = c.Font
 	x.customs(casc)
-	if x.lineRead {
+	if x.reading.lineRead {
 		y = *x
 		y.c = c
 		i := orderIndex[propLineHeight]
@@ -1065,7 +1054,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 		x.customs(casc)
 	}
 	x.c.Font, x.c.LineHeight = saved, savedLine
-	x.em, x.sized, x.lined, x.fontRead, x.lineRead = x.parent.Font.Size, false, false, false, false
+	x.em, x.sized, x.lined, x.reading.fontRead, x.reading.lineRead = x.parent.Font.Size, false, false, false, false
 	if root {
 		x.rem = initial.Font.Size
 	}
@@ -1300,10 +1289,10 @@ func (x *ctx) customs(casc cascaded) {
 	decls := casc.custom
 	x.inherited = x.env.props.inheritedCustoms(x.parent.Customs, x.root)
 	x.c.Customs = x.inherited
-	x.cyclic, x.varsKeyed = nil, false
+	x.varsKeyed = false
+	x.reader().forgetCustoms()
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
-		x.raw, x.vars = nil, nil
 	} else if len(decls) > 0 {
 		x.ownVars(casc, decls)
 	}
@@ -1322,76 +1311,11 @@ func (x *ctx) customs(casc cascaded) {
 		} else {
 			edit.Set(o.custom, computed.Custom{Value: o.value, Tainted: o.tainted})
 		}
-		if x.vars != nil {
-			x.vars[o.custom] = nil
-			if !o.unset {
-				x.vars[o.custom] = taintOf(parsedVar(customValueText(o.value)), o.tainted)
-			}
-		}
+		x.reader().overrideCustom(o)
 	}
 	if edited {
 		x.c.Customs = edit.Customs()
 	}
-}
-
-func (x *ctx) lookup(name string) ([]Component, bool) {
-	if v, ok := x.vars[name]; ok {
-		return v, v != nil
-	}
-	d, own := x.raw[name]
-	if !own {
-		if custom, ok := x.c.Customs.Get(name); ok {
-			return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted), true
-		}
-		return nil, false
-	}
-	if x.resolving[name] {
-		x.cycle(name)
-		return nil, false
-	}
-	x.resolving[name] = true
-	x.stack = append(x.stack, name)
-	prop, calls, at := x.reading.randomProp, x.reading.calls, x.reading.randomAt
-	x.reading.randomProp, x.reading.calls, x.reading.randomAt = name, 0, 0
-	v, ok := x.reader().substitute(sourceOf(d).value)
-	x.reading.randomProp, x.reading.calls, x.reading.randomAt = prop, calls, at
-	r := x.env.props.get(name)
-	if ok && r != nil && len(x.stack) > 1 {
-		x.unitCycle(v)
-	}
-	x.stack = x.stack[:len(x.stack)-1]
-	x.resolving[name] = false
-	if x.cyclic[name] {
-		v, ok = nil, false
-	}
-	if r != nil {
-		var text string
-		var taint bool
-		if ok {
-			v = percentLiterals(x.reader().elementMath(v, name), false)
-		}
-		text, ok, taint = x.registered(r, v, ok)
-		v = nil
-		if ok {
-			v = taintOf(parsedVar(text), taint)
-		}
-	} else if !ok || globalKeyword(v) != "" {
-		v, ok = x.customKeyword(name, v, ok)
-	}
-	x.vars[name] = v
-	return v, ok
-}
-
-// customKeyword handles inherit, initial and unset on a custom property,
-// and an invalid value, which is the guaranteed-invalid value.
-func (x *ctx) customKeyword(name string, v []Component, ok bool) ([]Component, bool) {
-	if !ok || globalKeyword(v) == kwInitial {
-		return nil, false
-	}
-	if custom, has := x.parent.Customs.Get(name); has {
-		return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted), true
-	}
-	return nil, false
 }
 
 // apply computes one longhand from its winning declaration, or from
@@ -1432,7 +1356,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
-		ok = len(v) > 0 && !x.cyclic[name]
+		ok = len(v) > 0 && !x.reading.cyclic[name]
 	}
 	kw := ""
 	if ok {
@@ -1488,7 +1412,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // A longhand in a cycle is left to the token path, which unsets it.
 func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	p := l.prop
-	if x.cyclic[l.name] {
+	if x.reading.cyclic[l.name] {
 		return false
 	}
 	if specified, read := d.Specified(); read {
@@ -1525,31 +1449,26 @@ func (x *ctx) unsetInherited(name string) {
 	}
 }
 
-// ownVars works out the custom properties decls set on the element over
-// the inherited ones, into a map of the element's own, kept for the
-// elements alike (keepVars).
+// ownVars works out the custom properties decls set on the element over the
+// inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
-	x.raw = map[string]*Declaration{}
-	for _, d := range decls {
-		x.raw[d.Name()] = d
-	}
-	x.vars = map[string][]Component{}
-	x.resolving = map[string]bool{}
-	x.stack = x.stack[:0]
-	x.unitCycles(casc)
-	own := x.inherited.Edit(len(decls))
-	for name, d := range x.raw {
-		v, ok := x.lookup(name)
-		if !ok {
-			own.Unset(name)
-			continue
-		}
-		own.Set(name, computed.Custom{Value: customValue(d, v), Tainted: anyTainted(v)})
-	}
-	customs := own.Customs()
+	customs := x.reader().declaredCustoms(decls, x.fontDeclared(casc), x.inherited)
 	x.c.Customs = customs
 	x.keepVars(decls, perNodeBefore, customs)
+}
+
+// fontDeclared are the element's font-size and line-height, for the cycles a
+// registered custom property makes with them: none where none is registered.
+func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
+	if x.env.props == nil {
+		return fontDeclarations{}
+	}
+
+	return fontDeclarations{
+		size:       casc.longhands[orderIndex[propFontSize]],
+		lineHeight: casc.longhands[orderIndex[propLineHeight]],
+	}
 }
 
 // customValue is the computed value css keeps of v, the value of the

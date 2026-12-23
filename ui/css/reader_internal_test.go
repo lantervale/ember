@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/conditions"
 )
 
@@ -17,17 +18,22 @@ type answered struct {
 	wide       bool
 }
 
-func (a answered) lookup(name string) ([]Component, bool) {
+func (a answered) settledCustom(name string) (computed.Custom, bool) {
 	text, set := a.customs[name]
-	if !set {
-		return nil, false
-	}
 
-	return parsedVar(text), true
+	return computed.Custom{Value: text}, set
 }
 
+func (a answered) parentCustom(name string) (computed.Custom, bool) {
+	return a.settledCustom(name)
+}
+
+func (a answered) isRoot() bool { return false }
+
 func (a answered) Custom(name string) (any, bool) {
-	return a.lookup(name)
+	custom, set := a.settledCustom(name)
+
+	return parsedVar(customValueText(custom.Value)), set
 }
 
 func (a answered) Environment(name string) (any, bool) {
@@ -53,8 +59,6 @@ func (a answered) function(string) *customFunction { return nil }
 func (a answered) typed(syntax, []Component) (string, bool) { return "", false }
 
 func (a answered) units(*Dim) *Units { return &Units{} }
-
-func (a answered) readFont([]Component) {}
 
 func (a answered) mediumMatches(*conditions.List) bool { return a.wide }
 

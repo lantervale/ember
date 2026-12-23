@@ -318,7 +318,7 @@ type lateAsks struct {
 // random() is read as any other: its key is kept in the maths, and the
 // element gives the number where the value is resolved (RandomNumber).
 func (x *ctx) Custom(name string) (any, bool) {
-	value, ok := x.lookup(name)
+	value, ok := x.reader().lookup(name)
 	if !ok {
 		return nil, false
 	}
