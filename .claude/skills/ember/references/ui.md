@@ -41,6 +41,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 | `ui.Check()` | what a checkbox does, on any element, with no look: `ui.Checked(on)`, `ui.OnChange`, `doc.Checked(n)`, `:checked` |
 | `ui.Range()` | what a slider does, on any element, with no look: `ui.Value(v)`, `kit.Range(lo, hi)`, `kit.Step(s)`, `ui.OnInput`, `doc.Value(n)`; the program sets what shows the value |
 | `ui.Labels()` | what a `label` does, on any element, with no look: a click works the control `ui.For(id)` names, else the first inside it |
+| `ui.EditLine()` | what a text `input` does, on any element, with no look: a line the user edits, its text its `ui.Value` and never its children; give it `overflow: hidden` so a long line follows the caret |
 
 ## The kit catalogue
 
@@ -109,7 +110,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | stop a Back or key going up | `e.StopPropagation()`; Back and keys bubble from the focused element to its ancestors, clicks don't |
 | from code that didn't build the element | World events `ui.Clicked`, `Changed`, `Edited`, `Submitted`, `Toggled`, `BackPressed`, `Closed` |
 
-- A click reaches the innermost element with behaviour: a control, an element given `ui.Press()`, `ui.Check()` or `ui.Range()`, a canvas, a `label` (or an element given `ui.Labels()`), a `summary` or an element with a `tabindex`. A plain `div` needs `ui.TabIndex(0)` for its OnClick.
+- A click reaches the innermost element with behaviour: a control, an element given `ui.Press()`, `ui.Check()`, `ui.Range()` or `ui.EditLine()`, a canvas, a `label` (or an element given `ui.Labels()`), a `summary` or an element with a `tabindex`. A plain `div` needs `ui.TabIndex(0)` for its OnClick.
 - What a callback changes shows the next frame.
 - A menu of the screen's own on a right click: `ui.OnContextMenu` on the root (it bubbles; Control+click on macOS too), `e.At` for where (the Document's points), `doc.ElementAt(at) *ui.Node` for what is under a point (window points, as `BoxOf`; nil where no box takes the pointer).
 - A text field's selection: `doc.SelectionRange(n) (from, to int)`, `doc.SetSelectionRange(n, from, to)`, in characters of `doc.Value(n)`.

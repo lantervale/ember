@@ -39,6 +39,18 @@ func Range() Arg { return behaviour(dom.Range) }
 // the first inside it. It takes no focus and gives the element no look.
 func Labels() Arg { return behaviour(dom.Labels) }
 
+// EditLine has an element of any tag do what a text input does: it takes
+// the focus and holds a line of text, edited by the keys, the pointer, the
+// clipboard and automation, an Edited at each edit, a Changed once left
+// and a Submitted on Enter. What it holds is its Value, never its
+// children, which are not shown. It reads a text input's attributes:
+// Value, placeholder, readonly, maxlength, required, pattern, Disabled and
+// a Type of "text", "search", "password", "email", "url" or "tel".
+// Document.Value and SetValue read and set it. It gives the element no
+// look: a line longer than its box is cut and scrolled only where its
+// style says overflow: hidden.
+func EditLine() Arg { return behaviour(dom.EditLine) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -55,6 +67,11 @@ func slides(n *Node) bool { return n.Behaviour() == dom.Range }
 // labels reports whether n does what a label does.
 func labels(n *Node) bool { return n.Behaviour() == dom.Labels }
 
+// editsLine reports whether n does what a text input does.
+func editsLine(n *Node) bool { return n.Behaviour() == dom.EditLine }
+
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.
-func operated(n *Node) bool { return presses(n) || checks(n) || slides(n) }
+func operated(n *Node) bool {
+	return presses(n) || checks(n) || slides(n) || editsLine(n)
+}

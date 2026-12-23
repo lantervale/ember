@@ -147,3 +147,31 @@ body {
 	outline: 2px solid #f0a04b;
 	outline-offset: 2px;
 }
+
+.tag {
+	display: block;
+	width: 200px;
+	padding: 12px 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+	caret-color: #f0a04b;
+	cursor: text;
+	overflow: hidden;
+}
+
+.tag:hover {
+	border-color: #a99d8c;
+}
+
+.tag:focus {
+	border-color: #f0a04b;
+}
+
+.tag::placeholder {
+	color: #a99d8c;
+}
+
+.tag::selection {
+	background-color: #6b4a2a;
+}

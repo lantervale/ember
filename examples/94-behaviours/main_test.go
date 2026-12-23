@@ -65,6 +65,21 @@ func TestAClickOnTheSettingsWordsChecksItsBox(t *testing.T) {
 	assert.False(t, s.doc.Checked(box))
 }
 
+func TestTheTagIsRenamedInPlace(t *testing.T) {
+	s := show(naming)
+	tag := s.doc.ByID("tag")
+	assert.Equal(t, "Ember of dawn", s.doc.Value(tag))
+
+	s.click(tag)
+	s.key(input.KeyEnd)
+	for _, letter := range " II" {
+		s.win.Input().AddText(letter)
+	}
+	s.w.RunFrames(2)
+
+	assert.Equal(t, "Ember of dawn II", s.doc.Value(tag))
+}
+
 func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 	s := show(volume)
 	bar := s.doc.ByID("volume")
