@@ -16,7 +16,7 @@ func longhandsOf(t *testing.T, declaration string) []css.Longhand {
 	require.Empty(t, warns)
 	require.Len(t, decls, 1)
 
-	return decls[0].Longhands()
+	return css.DeclaredLonghands(decls[0])
 }
 
 func TestAShorthandsWideKeywordReachesEachLonghandAsWritten(t *testing.T) {
@@ -124,7 +124,7 @@ func TestADeclarationIsSerializedAsTheCSSOMReadsIt(t *testing.T) {
 		decls, warns := css.ParseInline(declaration, css.Browser())
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
-		assert.Equal(t, want, decls[0].Specified(), declaration)
+		assert.Equal(t, want, css.SpecifiedOf(decls[0]), declaration)
 	}
 }
 
@@ -144,7 +144,7 @@ func TestASpecifiedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
 
-		got := decls[0].Specified()
+		got := css.SpecifiedOf(decls[0])
 
 		assert.Equal(t, want, got, declaration)
 	}
@@ -187,7 +187,7 @@ func TestASpecifiedColourKeepsEachMathChannelSimplified(t *testing.T) {
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
 
-		got := decls[0].Specified()
+		got := css.SpecifiedOf(decls[0])
 
 		assert.Equal(t, c.want, got, declaration)
 	}
@@ -216,7 +216,7 @@ func TestAValueWithAVariableKeepsItsWhitespaceAsWritten(t *testing.T) {
 		decls, warns := css.ParseInline(declaration, css.Browser())
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
-		assert.Equal(t, want, decls[0].Specified(), declaration)
+		assert.Equal(t, want, css.SpecifiedOf(decls[0]), declaration)
 	}
 }
 
@@ -237,7 +237,7 @@ func TestASpecifiedColourMixPutsEachPercentageAfterItsColour(t *testing.T) {
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
 
-		got := decls[0].Specified()
+		got := css.SpecifiedOf(decls[0])
 
 		assert.Equal(t, c.want, got, declaration)
 	}

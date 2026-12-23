@@ -318,7 +318,7 @@ func (t *Transitions) keyframes(name string) *Keyframes {
 		for _, s := range t.given {
 			for i := range s.Keyframes {
 				k := &s.Keyframes[i]
-				if !slices.ContainsFunc(k.media, func(m int) bool { return !s.media[m].matches(t.media) }) {
+				if !slices.ContainsFunc(k.media, func(m int) bool { return !matches(s.media[m], t.media) }) {
 					t.frames[k.Name] = k
 				}
 			}
@@ -349,11 +349,11 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		var decls []Declaration
 		fe, op := defaultEasing, end(an.Composite)
 		for _, d := range f.Decls {
-			switch d.Name {
+			switch d.Name() {
 			case propAnimationTiming:
-				fe = easing(join(d.Value))
+				fe = easing(join(sourceOf(&d).value))
 			case propAnimationComposition:
-				op = end(compositeOf(d.Value[0]))
+				op = end(compositeOf(sourceOf(&d).value[0]))
 			default:
 				decls = append(decls, d)
 			}
@@ -363,7 +363,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		}
 		s := t.probe(n, decls)
 		for _, d := range decls {
-			for _, name := range longhandsOf(d.Name) {
+			for _, name := range longhandsOf(d.Name()) {
 				name = flowOf(s).place(name, &d)
 				an.add(name, key{at: f.At, easing: fe, s: s, op: op})
 			}

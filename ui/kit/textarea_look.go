@@ -1,0 +1,52 @@
+package kit
+
+import "github.com/lantervale/ember/ui/selector"
+
+func textAreaLook() []rule {
+	area := selector.Class("kit-text-area")
+
+	return []rule{
+		on(area,
+			"width: 240px",
+			"min-width: 120px",
+			"height: 102px",
+			"padding: 5px 7px",
+			"line-height: 18px",
+			"border: 1px solid var(--border-color)",
+			"border-radius: 4px",
+			"background-color: rgba(40, 33, 25, 0.95)",
+			"color: var(--light-text)",
+			"caret-color: var(--accent-color)",
+			"white-space: pre-wrap",
+			"overflow: auto",
+			"resize: none",
+		),
+		on(area.Class("kit-no-wrap"),
+			"white-space: pre",
+		),
+		on(area.Placeholder(),
+			"color: var(--muted-color)",
+		),
+		on(area.Hover(),
+			"border-color: #cdb58f",
+		),
+		on(area.Focus(),
+			"border-color: var(--accent-color)",
+		),
+		// A read-only field keeps a dimmed border and shows no caret; a disabled one is greyed as a
+		// disabled button.
+		on(area.Attr(selector.Attr("readonly")),
+			"border-color: rgba(173, 151, 115, 0.45)",
+			"caret-color: transparent",
+		),
+		on(area.Disabled(),
+			"border-color: rgba(173, 151, 115, 0.45)",
+			"background-color: var(--disabled-color)",
+			"color: var(--muted-color)",
+		),
+		on(area.FocusVisible(),
+			"outline: 2px solid var(--accent-color)",
+			"outline-offset: 0",
+		),
+	}
+}

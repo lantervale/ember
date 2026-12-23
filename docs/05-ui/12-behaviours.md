@@ -40,7 +40,7 @@ A click, Enter or Space while it has the focus, the pad's South and automation's
 |---|---|
 | `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset`; `:disabled` |
 | `ui.Type("submit")` | submits its form, and Enter in a field of the form presses it |
-| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it |
+| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it. An `input` of type `reset` presses and empties nothing |
 | `ui.Attr("popovertarget", id)` | shows or hides that popover |
 | `ui.Attr("formmethod", "dialog")` | closes the dialog it is in, with its `ui.Value(v)` |
 
@@ -49,9 +49,9 @@ Two things are a `button`'s alone:
 - With no type, a `button` in a form submits it. An element given `ui.Press()` does so only with `ui.Type("submit")`.
 - A `button`'s label stands in the middle of its height. Another element says so with `align-content: center`, or lays its parts out as it likes.
 
-`:enabled` and `:optional` still match by tag, so they leave out an element given `ui.Press()`. Write `:not(:disabled)`.
+`:enabled` and `:optional` match it, as they do a `button`; `:required` never does.
 
-`ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no `disabled`, no form, dialog or popover, and no label.
+`ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no form, dialog or popover, no label, and no `disabled`: with that attribute it loses the focus and keeps the click ([a gap](10-missing.md#forms)).
 
 ## Check
 
@@ -83,7 +83,7 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 - A switch is a check that looks like one. The tick and the thumb are the `input`'s own look: another element draws its own.
 - Automation names it by its label, as a checkbox, else by its own text.
 - A `button` given `ui.Check()` submits no form.
-- `:required` still matches by tag, so it leaves out an element given `ui.Check()`. Write `[required]`.
+- `:required` matches it with the `required` attribute, `:optional` without, and `:enabled` until it is disabled.
 
 ## Range
 
@@ -166,7 +166,7 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 - `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
 - It shows its value, never its children: an icon or a clear button goes beside it.
 - Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
-- `:required`, `:optional`, `:enabled`, `:read-only` and `:read-write` still match by tag. Write `[required]`, `:not(:disabled)` and `[readonly]`.
+- `:required`, `:optional`, `:enabled`, `:read-only`, `:read-write` and `:dir()` match it as they match an `input`.
 
 ### A number
 
@@ -301,11 +301,11 @@ doc.Open(quest)
 
 It takes two elements: one that opens and closes, and one of its children that does it. A click on that child, Enter or Space while it has the focus, the pad's South or automation's `press` opens or closes the other. The child sends `ui.Clicked`, the one it opens `ui.Toggled`.
 
-Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide.
+Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide. Open, its children stand in the order you wrote them; only a `details` shows its `summary` first wherever it is written.
 
 | Attribute | |
 |---|---|
-| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it |
+| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it and sends `ui.Toggled` |
 
 `doc.Open(n)` and `doc.SetOpen(n, on)` read and set it, without events.
 

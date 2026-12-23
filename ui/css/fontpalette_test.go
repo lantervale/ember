@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 )
 
 func TestFontPaletteValuesAreReadAndWrittenBack(t *testing.T) {
@@ -41,7 +43,7 @@ func TestFontPaletteIsInheritedAndTakesItsWords(t *testing.T) {
 func TestColourTechsAreReadButSVGs(t *testing.T) {
 	for tech, reads := range map[string]bool{"color-COLRv0": true, "color-colrv1": true, "color-sbix": true,
 		"color-CBDT": true, "color-SVG": false} {
-		assert.Equal(t, reads, FontSource{URL: "f.ttf", Tech: []string{tech}}.Reads(), tech)
+		assert.Equal(t, reads, fontfaces.Reads(fontfaces.Source{URL: "f.ttf", Tech: []string{tech}}), tech)
 		assert.Equal(t, reads, supported(componentsOf("font-tech("+tech+")")), tech)
 	}
 }
