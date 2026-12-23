@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 
@@ -15,7 +16,7 @@ type Sheet struct {
 	CounterStyles []CounterStyle
 	PositionTries []rules.PositionTry
 	faces         []fontFaceRule
-	palettes      []FontPaletteValues
+	palettes      []fontfaces.Palette
 	once          sync.Once
 	index         *index
 	// media are its @media rules' queries, in the order they open.

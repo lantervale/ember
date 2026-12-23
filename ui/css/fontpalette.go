@@ -3,51 +3,21 @@ package css
 import (
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 )
 
-// FontPaletteValues is an @font-palette-values rule: a palette, named
-// for font-palette, of the colour fonts of Families, Base or the first
-// for a light or dark background, its entries changed by Overrides.
-type FontPaletteValues struct {
-	Name     string
-	Families []string
-	// Base is base-palette's index, 0 without one.
-	Base        int
-	Light, Dark bool
-	Overrides   []PaletteOverride
-}
-
-// PaletteOverride is a palette entry's colour in place of the font's.
-type PaletteOverride struct {
-	Index int
-	Color Color
-}
-
-// FontPaletteValues lists the sheet's @font-palette-values rules in
-// order.
-func (s *Sheet) FontPaletteValues() []FontPaletteValues { return s.palettes }
-
-// For reports whether the palette is one of family's.
-func (v FontPaletteValues) For(family string) bool {
-	for _, f := range v.Families {
-		if strings.EqualFold(f, family) {
-			return true
-		}
-	}
-	return false
-}
-
-// paletteRules writes rules back as CSS.
-func paletteRules(rules []FontPaletteValues) string {
+// paletteRules writes palettes back as CSS.
+func paletteRules(palettes []fontfaces.Palette) string {
 	var b strings.Builder
-	for _, v := range rules {
-		b.WriteString(v.String())
+	for _, v := range palettes {
+		b.WriteString(paletteText(v))
 	}
 	return b.String()
 }
 
-// String writes the rule back as CSS.
-func (v FontPaletteValues) String() string {
+// paletteText writes v back as CSS.
+func paletteText(v fontfaces.Palette) string {
 	var b strings.Builder
 	b.WriteString("@font-palette-values " + v.Name + " { font-family: ")
 	for i, f := range v.Families {
@@ -102,7 +72,7 @@ func (p *parser) fontPaletteValues(t Token) {
 		p.warnf(t.Pos, "@font-palette-values needs a --name; dropped")
 		return
 	}
-	v := FontPaletteValues{Name: name}
+	v := fontfaces.Palette{Name: name}
 	for _, part := range splitOn(block, func(c Component) bool { return c.Kind == Semicolon }) {
 		part = trim(part)
 		if len(part) == 0 {
@@ -126,7 +96,7 @@ func (p *parser) fontPaletteValues(t Token) {
 	p.sheet.palettes = append(p.sheet.palettes, v)
 }
 
-func (p *parser) paletteDescriptor(v *FontPaletteValues, desc string, raw []Component) bool {
+func (p *parser) paletteDescriptor(v *fontfaces.Palette, desc string, raw []Component) bool {
 	switch desc {
 	case propFontFamily:
 		var families []string
@@ -157,7 +127,7 @@ func (p *parser) paletteDescriptor(v *FontPaletteValues, desc string, raw []Comp
 			return false
 		}
 	case "override-colors":
-		var out []PaletteOverride
+		var out []fontfaces.PaletteOverride
 		for _, entry := range splitOn(raw, func(c Component) bool { return c.Kind == Comma }) {
 			it := items(trim(entry))
 			if len(it) != 2 || it[0].Kind != Number {
@@ -171,7 +141,7 @@ func (p *parser) paletteDescriptor(v *FontPaletteValues, desc string, raw []Comp
 			if err != nil {
 				return false
 			}
-			out = append(out, PaletteOverride{n, c})
+			out = append(out, fontfaces.PaletteOverride{Index: n, Color: c})
 		}
 		v.Overrides = out
 	default:
