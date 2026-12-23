@@ -18,10 +18,7 @@ func TestTheKitsRulesAreWrittenFromTheirValues(t *testing.T) {
 		sheet, warns := css.Parse(name, text)
 		require.Empty(t, warns)
 
-		said, unsaid := sheettest.WritesItsValues(t, sheet)
-
-		assert.Empty(t, unsaid, "properties of %s whose values have no text", name)
-		total += said
+		total += sheettest.WritesItsValues(t, sheet)
 	}
 
 	assert.Greater(t, total, 100)

@@ -15,13 +15,22 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
+// unwritten are the properties whose values have no text yet. A family of
+// values that becomes typed before its text is written adds its names here; the
+// text takes them out.
+//
+//nolint:gochecknoglobals // a constant list
+var unwritten = []string{
+	"background-image",
+}
+
 // WritesItsValues writes each value sheet reads at parse from that value alone,
 // as a rule written in Go has it, and holds the text to say the same value. It
-// is how many it wrote, and the properties whose values have no text, each once.
-func WritesItsValues(t *testing.T, sheet *css.Sheet) (int, []string) {
+// is how many it wrote. A value with no text fails, but for those of the
+// properties unwritten names, and a value of these that has one fails too.
+func WritesItsValues(t *testing.T, sheet *css.Sheet) int {
 	t.Helper()
 	said := 0
-	var unsaid []string
 	for _, rule := range sheet.Rules {
 		for _, declaration := range rule.Declarations() {
 			value, read := declaration.Specified()
@@ -30,8 +39,11 @@ func WritesItsValues(t *testing.T, sheet *css.Sheet) (int, []string) {
 			}
 
 			text, err := css.RuleText(style.Rule(selector.Any(), withoutSource(&declaration)))
-			if err != nil {
-				unsaid = append(unsaid, declaration.Name())
+			if read && slices.Contains(unwritten, declaration.Name()) {
+				assert.Error(t, err, "%s has a text now: take it out of unwritten", declaration.Name())
+				continue
+			}
+			if !assert.NoError(t, err, "write its text, or name it in unwritten") {
 				continue
 			}
 
@@ -44,9 +56,8 @@ func WritesItsValues(t *testing.T, sheet *css.Sheet) (int, []string) {
 			said++
 		}
 	}
-	slices.Sort(unsaid)
 
-	return said, slices.Compact(unsaid)
+	return said
 }
 
 // withoutSource is d with its value alone, not the text it was read from.

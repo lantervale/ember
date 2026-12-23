@@ -120,8 +120,8 @@ func browserAgent() *Sheet {
 func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
 	env := &measures{props: newRegistry(all, nil)}
-	m := &matcher{off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
-	pm := &matcher{off: m.off, ranks: m.ranks, env: env}
+	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
+	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
 	return r.warns
@@ -2805,8 +2805,8 @@ var props = func() map[string]prop {
 			),
 			familiesDeclared,
 		),
-		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
-			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
+		"font-size": onElement(func(c *computed.Computed) *float32 { return &c.Font.Size },
+			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
 		propFontStyle: fontStyleProp(),
@@ -2946,20 +2946,7 @@ var props = func() map[string]prop {
 			),
 			"clip", "ellipsis",
 		),
-		"list-style-image": {
-			set: func(x *ctx, v []Component) {
-				x.c.ListImage, x.c.ListGradient = "", nil
-				switch {
-				case isWord(v[0], kwNone):
-				case gradientTerm(v[0]) == nil:
-					x.c.ListGradient = x.gradient(v[0])
-				default:
-					x.c.ListImage = imageSource(x, v)
-				}
-			},
-			inherit: func(dst, src *computed.Computed) { dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient },
-			anim:    anim{kind: discrete},
-		},
+		"list-style-image": listStyleImageProp(),
 		"list-style-position": plain(func(c *computed.Computed) *bool { return &c.ListInside },
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: {
@@ -3010,8 +2997,7 @@ var props = func() map[string]prop {
 		}, flips[computed.Cursor]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
-		"background-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages },
-			backgroundImage, flips[[]computed.Image]()),
+		"background-image": backgroundImageProp(),
 		"background-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.BackgroundSizes },
 			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
 		"background-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.BackgroundRepeats },
@@ -3030,8 +3016,7 @@ var props = func() map[string]prop {
 				"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
 				"text": computed.UnderText,
 			}), flips[[]computed.BackgroundBox]()),
-		"mask-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages },
-			backgroundImage, flips[[]computed.Image]()),
+		"mask-image": maskImageProp(),
 		"mask-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.OwnRare().MaskSizes },
 			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
 		"mask-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
@@ -3060,35 +3045,29 @@ var props = func() map[string]prop {
 			}), flips[[]computed.MaskMode]()),
 		"mask-composite": layered(func(c *computed.Computed) *[]computed.MaskComposite { return &c.OwnRare().MaskComposites },
 			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
-		"clip-path": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
-			clipPaths).painted(),
-		"border-shape": field(func(c *computed.Computed) *computed.BorderShape {
-			return &c.OwnRare().BorderShape
-		}, borderShapeOf,
-			borderShapes),
-		"shape-outside": field(func(c *computed.Computed) *computed.ClipPath {
-			return &c.OwnRare().ShapeOutside
-		}, shapeOutside,
-			clipPaths),
+		"clip-path": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath },
+			readClipPath, (*ctx).resolveShape, clipPaths).painted(),
+		"border-shape": onElement(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape },
+			readBorderShapeValue, (*ctx).resolveBorderShape, borderShapes),
+		"shape-outside": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ShapeOutside },
+			readShapeOutsideValue, (*ctx).resolveShape, clipPaths),
 		"shape-margin": lengthField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnRare().ShapeMargin
 		}, sizeLength),
-		"offset-path": field(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
-			offsetPaths),
+		"offset-path": onElement(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath },
+			readOffsetPathValue, (*ctx).resolveOffsetPath, offsetPaths),
 		"offset-distance": lengthField(
 			func(c *computed.Computed) *computed.Length { return &c.OwnRare().OffsetDistance }, anyLength),
-		"offset-position": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
-			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *computed.Computed) *computed.OffsetPlace {
-			return &c.OwnRare().OffsetAnchor
-		}, offsetPlace,
-			offsetPlaces),
-		"offset-rotate": field(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
-			offsetRotate, offsetRotations),
+		"offset-position": onElement(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
+			readOffsetPlace, (*ctx).resolveOffsetPlace, offsetPlaces),
+		"offset-anchor": onElement(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetAnchor },
+			readOffsetPlace, (*ctx).resolveOffsetPlace, offsetPlaces),
+		"offset-rotate": onElement(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
+			readOffsetRotateValue, (*ctx).resolveOffsetRotate, offsetRotations),
 		"shape-image-threshold": onElement(func(c *computed.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
 			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)),
-		"clip": field(
-			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
+		"clip": onElement(func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip },
+			readClipRectValue, (*ctx).resolveClipRect, clipRects).painted(),
 		"text-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows },
 			readShadows, (*ctx).resolveShadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
@@ -3137,17 +3116,13 @@ var props = func() map[string]prop {
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
-		"object-view-box": field(
-			func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
-			viewBoxes),
+		"object-view-box": onElement(func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox },
+			readViewBoxValue, (*ctx).resolveViewBox, viewBoxes),
 		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
-			map[string]computed.ObjectFit{"fill": computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
+			map[string]computed.ObjectFit{kwFill: computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
 				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),
-		"border-image-source": borderImageSource(),
-		"border-image-slice": filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }, field(
-			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
-			imageSlicesOf, imageSlices,
-		)),
+		"border-image-source": borderImageSourceProp(),
+		"border-image-slice":  borderImageSliceProp(),
 		"border-image-width": onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
@@ -3157,13 +3132,7 @@ var props = func() map[string]prop {
 		),
 		propMaskBoxSource: field(func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
-		propMaskBoxSlice: filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image }, field(
-			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
-				return &c.OwnRare().MaskBoxImage.Image.Slice
-			},
-			imageSlicesOf,
-			imageSlices,
-		)),
+		propMaskBoxSlice: maskBoxSliceProp(),
 		propMaskBoxWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Width
@@ -3178,17 +3147,8 @@ var props = func() map[string]prop {
 			return &c.OwnRare().MaskBoxImage.Repeat
 		},
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderSource: imageSourceField(func(c *computed.Computed) *computed.Image {
-			return &c.OwnRare().MaskBorder.Image
-		}),
-		propMaskBorderSlice: filled(func(c *computed.Computed) *computed.Image {
-			return &c.OwnRare().MaskBorder.Image
-		}, field(
-			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
-				return &c.OwnRare().MaskBorder.Image.Slice
-			}, imageSlicesOf,
-			imageSlices,
-		)),
+		propMaskBorderSource: maskBorderSourceProp(),
+		propMaskBorderSlice:  maskBorderSliceProp(),
 		propMaskBorderWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
 			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
@@ -3431,7 +3391,7 @@ func filled(get func(*computed.Computed) *computed.Image, p prop) prop {
 	set, inherit := p.set, p.inherit
 	p.set = func(x *ctx, v []Component) {
 		set(x, v)
-		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, "fill") })
+		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwFill) })
 	}
 	p.inherit = func(dst, src *computed.Computed) {
 		inherit(dst, src)
@@ -3462,21 +3422,6 @@ func withFill(
 		get(dst).Fill = fill
 		return true
 	}
-}
-
-// imageSlicesOf is a border image's slice, side by side; 100% alone is
-// the whole picture, none cut.
-func imageSlicesOf(_ *ctx, v []Component) computed.Sides[computed.ImageSlice] {
-	var n []computed.ImageSlice
-	for _, c := range v {
-		if isWord(c, "fill") {
-			continue
-		}
-		slice := computed.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage}
-		n = append(n, slice)
-	}
-	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
-	return computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 }
 
 // imageRepeatsOf is a border image's repeat across and down.
@@ -3558,25 +3503,6 @@ func imageSource(x *ctx, v []Component) string {
 		return src
 	}
 	return x.base.Resolve(src)
-}
-
-// imageSourceField is border-image-source or mask-border-source: the
-// source of the image get reads, and its text, flipping halfway.
-func imageSourceField(get func(*computed.Computed) *computed.Image) prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			img := get(x.c)
-			img.Source = imageSource(x, v)
-			img.Text = x.imageText(v)
-		},
-		inherit: func(dst, src *computed.Computed) {
-			from := get(src)
-			to := get(dst)
-			to.Source = from.Source
-			to.Text = from.Text
-		},
-		anim: anim{kind: discrete},
-	}
 }
 
 func (x *ctx) backgroundSize(v []Component) computed.BackgroundSize {
@@ -3664,31 +3590,6 @@ func fontRelative(unit string) bool {
 	default:
 		return u == unitEx || u == unitCh || u == unitCap || u == unitIc || u == unitLh
 	}
-}
-
-func (x *ctx) fontSize(v []Component) float32 {
-	c := v[0]
-	f, p := &x.c.Font, x.parent.Font
-	if x.root {
-		p = x.env.initialStyle().Font
-	}
-	f.Keyword = 0
-	if c.Kind == Ident {
-		switch w := strings.ToLower(c.Text); w {
-		case "smaller":
-			return x.parent.Font.Size / 1.2
-		case "larger":
-			return x.parent.Font.Size * 1.2
-		default:
-			f.Absolute = false
-			i := slices.Index(fontKeywords, w)
-			f.Keyword = int8(i + 1) //nolint:gosec // one of eight
-			return x.keywordSize(f.Keyword, x.monospace(f))
-		}
-	}
-	f.Absolute = p.Absolute || c.Kind == Dimension && !fontRelative(strings.ToLower(c.Unit))
-	l := x.length(c)
-	return l.Px + l.Percent*x.parent.Font.Size/100
 }
 
 // keywordSize is the size of font-size's keyword k, in the default

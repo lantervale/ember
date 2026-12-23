@@ -5,41 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/outline"
 )
-
-// reference is clip-path: url(), its address kept. One to a clipPath of
-// an svg element of the page, by its fragment, clips by that clipPath's
-// shapes as a path() in the box's space (clipPathUnits userSpaceOnUse);
-// one to nothing, to anything else or to a clipPath of objectBoundingBox
-// units, which ember does not draw, clips nothing.
-func (r shapeReader) reference(u Component) computed.ClipPath {
-	address := urlText(u)
-	c := computed.ClipPath{Ref: address}
-	id, local := strings.CutPrefix(address, "#")
-	if r.x == nil || r.x.node == nil || !local || id == "" {
-		return c
-	}
-	r.x.perNode = true
-	markup, ok := clipPathMarkup(r.x.node, id)
-	if !ok {
-		return c
-	}
-	d, evenOdd, userSpace := clipPathData(markup)
-	if !userSpace {
-		return c
-	}
-	_, data, parsed := outline.Parse(d)
-	if !parsed || data == "" {
-		return c
-	}
-	c.Shape = computed.ShapePath
-	c.Path = data
-	c.EvenOdd = evenOdd
-	return c
-}
 
 func urlText(u Component) string {
 	if u.Kind == URL {

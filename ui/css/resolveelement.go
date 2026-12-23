@@ -338,3 +338,30 @@ func (x *ctx) resolvePerspectiveOrigin(s specifiedPosition) computed.Size[comput
 
 	return at
 }
+
+// resolveFontSize is font-size on the element, and sets the font's keyword
+// and whether its size is absolute as it goes: a keyword's size from its
+// table, smaller and larger a fifth off or on the parent's, a length on the
+// element, a percentage of the parent's size.
+func (x *ctx) resolveFontSize(s specifiedFontSize) float32 {
+	f, p := &x.c.Font, x.parent.Font
+	if x.root {
+		p = x.env.initialStyle().Font
+	}
+	f.Keyword = 0
+	switch s.kind {
+	case fontSizeSmaller:
+		return x.parent.Font.Size / 1.2
+	case fontSizeLarger:
+		return x.parent.Font.Size * 1.2
+	case fontSizeKeyword:
+		f.Absolute = false
+		f.Keyword = s.keyword
+		return x.keywordSize(s.keyword, x.monospace(f))
+	case fontSizeLength:
+	}
+	f.Absolute = p.Absolute || s.absoluteUnit
+	l := x.resolveLength(s.length)
+
+	return l.Px + l.Percent*x.parent.Font.Size/100
+}
