@@ -57,16 +57,16 @@ Each time a declaration names one of another home. A constant is left out here a
 | `html` | `css` | no | 3 | `ParseInline`, `isHex`, `named` |
 | `ui/internal` | `html` | no | 2 | `hintSource`, `hintedBelow` |
 | `ui/font` | `css` | no | 2 | `Color`, `Color.String` |
+| `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
 | `ui/style` | `ui/font` | no | 1 | `FontPaletteValues` |
 | `ui/font` | `ui/style` | no | 1 | `Sheet` |
-| `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
 | `css` | `ui/style` | yes | 105 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `sheetRule`, `parseSyntax`, `syntaxKind`, `CounterStyle` and 18 more |
 | `css` | `ui/selector` | yes | 14 | `Selector` |
 | `ui/style` | `ui/internal` | yes | 6 | `ctx.units`, `fontFaceRule`, `index`, `initialStyle`, `measures`, `takesDeclared` |
 | `css` | `ui/font` | yes | 4 | `FontPaletteValues`, `PaletteOverride`, `paletteRules` |
 | `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
-| `ui/style` | `ui/selector` | yes | 2 | `Selector` |
 | `ui/media` | `ui/internal` | yes | 2 | `matches`, `viewportSubject` |
+| `ui/style` | `ui/selector` | yes | 2 | `Selector` |
 | `html` | `ui/style` | yes | 1 | `Declaration` |
 
 <!-- end -->
