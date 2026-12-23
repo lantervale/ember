@@ -3235,19 +3235,7 @@ var props = func() map[string]prop {
 		maps.Copy(m, sideProps(prefix, "", how[prefix], get))
 	}
 	for i, side := range []string{"top", "right", "bottom", "left"} {
-		width := field(func(c *computed.Computed) *float32 { return sideOf(&c.BorderWidth, i) }, borderWidthOf, widths)
-		m["border-"+side+"-width"] = width
-		m["border-"+side+"-style"] = prop{
-			set: func(x *ctx, v []Component) {
-				*sideOf(&x.c.BorderStyle, i) = borderStyles[strings.ToLower(v[0].Text)]
-				*sideOf(&x.c.BorderHidden, i) = isWord(v[0], "hidden")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				*sideOf(&dst.BorderStyle, i) = *sideOf(&src.BorderStyle, i)
-				*sideOf(&dst.BorderHidden, i) = *sideOf(&src.BorderHidden, i)
-			},
-			anim: anim{kind: discrete},
-		}
+		maps.Copy(m, borderSideProps(i, side))
 		m["border-"+side+"-color"] = currentField(computed.BorderTopCurrent<<i,
 			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
