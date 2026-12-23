@@ -5,6 +5,8 @@ package rules
 // every sheet (decision 0092).
 type Hint struct {
 	// Elements are the names of the elements it is read on.
+	// Elements are the names of its elements, OtherElements for those ember has none
+	// for.
 	Elements  []string
 	Attribute string
 	// OfSource is set for the size of a picture: the source element it chose its
@@ -14,3 +16,6 @@ type Hint struct {
 	// says nothing. The same value always gives the same declarations.
 	Declares func(value string) []Declaration
 }
+
+// OtherElements stands for every element whose name ember does not know.
+const OtherElements = "*"

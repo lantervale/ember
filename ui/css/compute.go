@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 //nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
@@ -2184,8 +2185,15 @@ var props = func() map[string]prop {
 		"display": displayProp(),
 		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
-		"float": onElement(func(c *computed.Computed) *computed.Float { return &c.Float },
-			one(readWord), (*ctx).resolveFloat, flips[computed.Float]()),
+		"float": writtenBy(
+			onElement(
+				func(c *computed.Computed) *computed.Float { return &c.Float },
+				one(readSide[values.FloatSide]),
+				(*ctx).resolveFloat,
+				flips[computed.Float](),
+			),
+			sideDeclared[values.FloatSide],
+		),
 		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
 		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
@@ -2195,8 +2203,15 @@ var props = func() map[string]prop {
 			map[string]bool{"none": false, "all": true}),
 		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": writtenBy(describedVerticalAlign().lateProp(), verticalAlignDeclared),
-		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
-			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
+		"clear": writtenBy(
+			onElement(
+				func(c *computed.Computed) *computed.Clear { return &c.Clear },
+				one(readSide[values.ClearSide]),
+				(*ctx).resolveClear,
+				flips[computed.Clear](),
+			),
+			sideDeclared[values.ClearSide],
+		),
 		"container-type": describedContainerType().lateProp(),
 		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(v []Component) []string {
@@ -2446,8 +2461,14 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
-		propWhiteSpaceTrim: plain(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
-			whiteSpaceTrimOf, flips[string]()),
+		propWhiteSpaceTrim: writtenBy(
+			plain(
+				func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
+				whiteSpaceTrimOf,
+				flips[string](),
+			),
+			trimText,
+		),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
 			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left,
 				"right":  computed.Right,

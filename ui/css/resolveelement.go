@@ -6,6 +6,7 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // The specified values of readelement.go worked out on the element.
@@ -267,19 +268,19 @@ func (x *ctx) resolveEmphasis(s specifiedEmphasis) string {
 
 // resolveFloat is float: its side, inline-start and inline-end by the
 // element's direction.
-func (x *ctx) resolveFloat(word string) computed.Float {
+func (x *ctx) resolveFloat(side values.FloatSide) computed.Float {
 	sides := map[string]computed.Float{
 		kwNone:  computed.FloatNone,
 		kwLeft:  computed.FloatLeft,
 		kwRight: computed.FloatRight,
 	}
 
-	return sidedWord(x, word, sides, computed.FloatLeft, computed.FloatRight)
+	return sidedWord(x, string(side), sides, computed.FloatLeft, computed.FloatRight)
 }
 
 // resolveClear is clear: its side, inline-start and inline-end by the
 // element's direction.
-func (x *ctx) resolveClear(word string) computed.Clear {
+func (x *ctx) resolveClear(side values.ClearSide) computed.Clear {
 	sides := map[string]computed.Clear{
 		kwNone:  computed.ClearNone,
 		kwLeft:  computed.ClearLeft,
@@ -287,7 +288,7 @@ func (x *ctx) resolveClear(word string) computed.Clear {
 		"both":  computed.ClearBoth,
 	}
 
-	return sidedWord(x, word, sides, computed.ClearLeft, computed.ClearRight)
+	return sidedWord(x, string(side), sides, computed.ClearLeft, computed.ClearRight)
 }
 
 // resolveLineCount is flex-line-count on the element: at least 1, a

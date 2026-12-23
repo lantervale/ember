@@ -24,7 +24,10 @@ var hintsByTag = sync.OnceValue(func() [][]placedHint {
 	byTag := make([][]placedHint, dom.Unknown+1)
 	for place, hint := range agent.Hints() {
 		for _, name := range hint.Elements {
-			tag, _ := dom.TagNamed(name)
+			tag, known := dom.TagNamed(name)
+			if !known {
+				tag = dom.Unknown
+			}
 			byTag[tag] = append(byTag[tag], placedHint{Hint: hint, place: place})
 		}
 	}

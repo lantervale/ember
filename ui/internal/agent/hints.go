@@ -10,6 +10,7 @@ import (
 const (
 	widthAttribute  = "width"
 	heightAttribute = "height"
+	alignAttribute  = "align"
 )
 
 // Hints are the attributes that style their element, for html's defaults as the
@@ -22,6 +23,9 @@ func Hints() []rules.Hint {
 	pictures := []string{"img"}
 	frames := []string{"iframe"}
 	drawings := []string{"svg"}
+	rows := []string{"thead", "tbody", "tfoot", "tr", "col", "colgroup", "td", "th"}
+	blocks := []string{"div", "p", "h1", "h2", "h3", "h4", "h5", "h6", rules.OtherElements}
+	cells := []string{"td", "th"}
 
 	width, height := style.Width[style.Size], style.Height[style.Size]
 	left, right := style.MarginLeft[style.Size], style.MarginRight[style.Size]
@@ -45,6 +49,15 @@ func Hints() []rules.Hint {
 		{Elements: columns, Attribute: widthAttribute, Declares: sized(tableDimension, width)},
 		{Elements: []string{"tr"}, Attribute: heightAttribute, Declares: sized(tableDimension, height)},
 		{Elements: []string{"hr"}, Attribute: widthAttribute, Declares: sized(lineWidth, width)},
+		{Elements: pictures, Attribute: alignAttribute, Declares: pictureAlignOf},
+		{Elements: frames, Attribute: alignAttribute, Declares: pictureAlignOf},
+		{Elements: []string{"table"}, Attribute: alignAttribute, Declares: tableAlignOf},
+		{Elements: rows, Attribute: alignAttribute, Declares: linesOf},
+		{Elements: rows, Attribute: "valign", Declares: cellPlaceOf},
+		{Elements: cells, Attribute: "nowrap", Declares: unwrapped},
+		{Elements: blocks, Attribute: alignAttribute, Declares: linesOf},
+		{Elements: []string{"hr"}, Attribute: alignAttribute, Declares: lineAlignOf},
+		{Elements: []string{"br"}, Attribute: "clear", Declares: clearedOf},
 	}
 }
 

@@ -56,9 +56,9 @@ func writtenHints(n *dom.Node, kept *inlineCache) []Declaration {
 }
 
 // hintSource is the CSS text of n's presentational attributes that are not
-// typed yet, "" for none: align, a cell's valign and nowrap, a table's border,
+// typed yet, "" for none: a table's border,
 // bordercolor, frame, rules and cellspacing, with what its border, rules and
-// cellpadding say of its cells and groups, a picture's border, br's clear, hr's
+// cellpadding say of its cells and groups, a picture's border, hr's
 // size, color and noshade, font's size and face, the type of a list and a list
 // item.
 //
@@ -76,64 +76,36 @@ func hintSource(n *dom.Node) string {
 	}
 	switch n.Tag() {
 	case dom.Img:
-		replacedAlign(attr("align"), add)
 		if v, ok := n.Attr("border"); ok {
 			if w, digits := leadingInt(v); digits {
 				add("border-width", strconv.Itoa(w)+"px")
 				add("border-style", kwSolid)
 			}
 		}
-	case dom.Iframe:
-		replacedAlign(attr("align"), add)
 	case dom.Table:
 		add("border-spacing", hintedPixels(attr("cellspacing")))
-		switch align := strings.ToLower(strings.TrimSpace(attr("align"))); align {
-		case kwCenter:
-			add("margin-left", "auto")
-			add("margin-right", "auto")
-		case kwLeft, kwRight:
-			add("float", align)
-		}
 		tableBorders(n, add)
 	case dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr:
-		add(propTextAlign, hintedAlign(attr("align")))
-		add("vertical-align", hintedCellAlign(attr("valign")))
 		if n.Tag() != dom.Tr && tableRules(tableOf(n)) == rulesGroups {
 			add("border-top", "1px solid")
 			add("border-bottom", "1px solid")
 		}
-	case dom.Col, dom.Colgroup:
-		add(propTextAlign, hintedAlign(attr("align")))
-		add("vertical-align", hintedCellAlign(attr("valign")))
-		if n.Tag() == dom.Colgroup && tableRules(tableOf(n)) == rulesGroups {
+	case dom.Colgroup:
+		if tableRules(tableOf(n)) == rulesGroups {
 			add("border-left", "1px solid")
 			add("border-right", "1px solid")
 		}
 	case dom.Td, dom.Th:
-		add(propTextAlign, hintedAlign(attr("align")))
-		if _, ok := n.Attr("nowrap"); ok {
-			add("white-space", "nowrap")
-		}
-		add("vertical-align", hintedCellAlign(attr("valign")))
 		if table := tableOf(n); table != nil {
 			v, _ := table.Attr("cellpadding")
 			add("padding", hintedPixels(v))
 			cellBorders(table, add)
-		}
-	case dom.Br:
-		switch v := strings.ToLower(strings.TrimSpace(attr("clear"))); v {
-		case kwAll, kwBoth:
-			add("clear", kwBoth)
-		case kwLeft, kwRight, kwNone:
-			add("clear", v)
 		}
 	case dom.Hr:
 		ruleHints(n, add)
 	case dom.Font:
 		add("font-size", hintedFontSize(attr("size")))
 		add("font-family", hintedFamily(attr("face")))
-	case dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6:
-		add(propTextAlign, hintedAlign(attr("align")))
 	case dom.Ol:
 		add(propListStyleType, hintedListType(attr("type"), true, false))
 	case dom.Ul:
@@ -148,53 +120,19 @@ func hintSource(n *dom.Node) string {
 		dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Center, dom.Big, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.PictureElement, dom.Source, dom.Optgroup, dom.Body, dom.Svg:
+		dom.PictureElement, dom.Source, dom.Optgroup, dom.Body, dom.Svg,
+		dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6, dom.Iframe, dom.Br, dom.Col:
 		return ""
 	}
 	return src.String()
 }
 
-// replacedAlign is the align of a picture or a frame: left and right
-// float it at the top of its line, the rest stand it on its line.
-func replacedAlign(v string, add func(name, value string)) {
-	switch v = strings.ToLower(strings.TrimSpace(v)); v {
-	case kwLeft, kwRight:
-		add("float", v)
-		add("vertical-align", kwTop)
-	case kwTop, kwBaseline:
-		add("vertical-align", v)
-	case kwBottom:
-		add("vertical-align", kwBaseline)
-	case "texttop":
-		add("vertical-align", "text-top")
-	case kwCenter, kwMiddle:
-		add("vertical-align", "-webkit-baseline-middle")
-	case "absmiddle", "abscenter":
-		add("vertical-align", kwMiddle)
-	case "absbottom":
-		add("vertical-align", kwBottom)
-	}
-}
-
-// ruleHints are a rule's: align its margins, size its
-// thickness, and color or noshade a flat colour for its bevel.
+// ruleHints are a rule's: size its thickness, and color or noshade a flat
+// colour for its bevel.
 func ruleHints(n *dom.Node, add func(name, value string)) {
 	attr := func(name string) string {
 		v, _ := n.Attr(name)
 		return v
-	}
-	if v, ok := n.Attr("align"); ok {
-		switch strings.ToLower(strings.TrimSpace(v)) {
-		case kwLeft:
-			add("margin-left", "0")
-			add("margin-right", "auto")
-		case kwRight:
-			add("margin-left", "auto")
-			add("margin-right", "0")
-		default:
-			add("margin-left", "auto")
-			add("margin-right", "auto")
-		}
 	}
 	if c := hintedColor(attr("color")); c != "" {
 		add("border-style", kwSolid)
@@ -467,28 +405,4 @@ func hintedColor(v string) string {
 	}
 
 	return fmt.Sprintf("#%06x", colour)
-}
-
-// hintedAlign is an align attribute as a text-align: left, right and
-// center place blocks too, as Chrome's -webkit- values.
-func hintedAlign(v string) string {
-	switch v = strings.ToLower(strings.TrimSpace(v)); v {
-	case kwCenter, kwMiddle:
-		return "-webkit-center"
-	case kwLeft, kwRight:
-		return "-webkit-" + v
-	case "justify":
-		return v
-	}
-	return ""
-}
-
-// hintedCellAlign is the vertical-align a valign says, a cell's own or the one its row
-// or row group hands down.
-func hintedCellAlign(v string) string {
-	switch v = strings.ToLower(strings.TrimSpace(v)); v {
-	case kwTop, kwBaseline, kwMiddle, kwBottom:
-		return v
-	}
-	return ""
 }

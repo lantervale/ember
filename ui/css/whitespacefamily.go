@@ -35,12 +35,16 @@ func describedWrapMode() describedFlagged[bool, bool] {
 
 // collapseProp is white-space-collapse's entry of the table, the described one.
 func collapseProp() prop {
-	return describedCollapse().lateProp()
+	p := describedCollapse().lateProp()
+
+	return inWords(p, kwCollapse, "preserve", "preserve-breaks", "break-spaces")
 }
 
 // textWrapModeProp is text-wrap-mode's entry of the table, the described one.
 func textWrapModeProp() prop {
-	return describedWrapMode().lateProp()
+	p := describedWrapMode().lateProp()
+
+	return inWords(p, kwWrap, "nowrap")
 }
 
 func storeCollapse(c *computed.Computed, collapse computed.Collapse) {
