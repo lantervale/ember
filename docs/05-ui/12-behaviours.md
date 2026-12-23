@@ -40,7 +40,7 @@ A click, Enter or Space while it has the focus, the pad's South and automation's
 |---|---|
 | `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset`; `:disabled` |
 | `ui.Type("submit")` | submits its form, and Enter in a field of the form presses it |
-| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it |
+| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it. An `input` of type `reset` presses and empties nothing |
 | `ui.Attr("popovertarget", id)` | shows or hides that popover |
 | `ui.Attr("formmethod", "dialog")` | closes the dialog it is in, with its `ui.Value(v)` |
 
