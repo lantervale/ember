@@ -101,3 +101,65 @@ func (x *ctx) resolveLineHeight(s specifiedLineHeight) computed.LineHeight {
 
 	return computed.LineHeight{Px: x.resolveLength(s.length).At(x.em)}
 }
+
+// resolveNumber is a number on the element, its math worked out.
+func (x *ctx) resolveNumber(d Dim) float32 {
+	return computed.Finite(d.Absolute(x.units(&d)).Resolve(1), math.MaxFloat32)
+}
+
+// resolveFraction is a number on the element clamped to 0–1.
+func (x *ctx) resolveFraction(d Dim) float32 {
+	return float32(clamp01(float64(x.resolveNumber(d))))
+}
+
+// resolveStretch is font-stretch's percentage, math worked out on the
+// element against 100 and never below 0.
+func (x *ctx) resolveStretch(s specifiedStretch) float32 {
+	if s.kind == stretchMath {
+		d := s.math
+		percent := d.Absolute(x.units(&d)).Resolve(100)
+
+		return computed.Finite(max(percent, 0), math.MaxFloat32)
+	}
+
+	return s.percent
+}
+
+// resolveWeight is font-weight: a number, normal, bold, or a step from
+// the parent's weight.
+func (x *ctx) resolveWeight(s specifiedWeight) float32 {
+	p := x.parent.Font.Weight
+	switch s.kind {
+	case weightNormal:
+		return 400
+	case weightBold:
+		return 700
+	case weightBolder:
+		switch {
+		case p < 350:
+			return 400
+		case p < 550:
+			return 700
+		case p < 900:
+			return 900
+		}
+
+		return p
+	case weightLighter:
+		switch {
+		case p < 100:
+			return p
+		case p < 550:
+			return 100
+		case p < 750:
+			return 400
+		}
+
+		return 700
+	case weightMath:
+		return clampf(x.resolveNumber(s.math), 1, 1000)
+	case weightNumber:
+	}
+
+	return s.number
+}

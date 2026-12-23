@@ -100,7 +100,7 @@ type Stop struct {
 // Stop is what keeps the file from its home, told of the declarations that
 // follow it there.
 func (s *Study) Stop(file string) Stop {
-	home := s.Plan.Files[file]
+	home := s.Plan.Place(file)
 	stop := Stop{Names: map[Home][]string{}}
 	for _, d := range s.in(file) {
 		if s.Plan.Of(d) != home {
@@ -148,15 +148,15 @@ type Edge struct {
 	Names []string
 }
 
-// Edges are the edges between the homes, constants left out: those the
-// layout refuses first, the largest first.
+// Edges are the edges between the homes, constants and what is unplaced
+// left out: those the layout refuses first, the largest first.
 func (s *Study) Edges() []Edge {
 	type pair struct{ from, to Home }
 	named := map[pair]map[string]int{}
 	for _, d := range s.Decls {
 		for _, n := range d.Names {
 			p := pair{s.Plan.Of(d), s.Plan.Of(n)}
-			if p.from == p.to || n.Constant {
+			if p.from == p.to || n.Constant || p.from == Unplaced || p.to == Unplaced {
 				continue
 			}
 			if named[p] == nil {
@@ -205,7 +205,8 @@ func mostFirst(counted map[string]int) []string {
 type Knot struct {
 	Decls []*Decl
 	Files []string
-	// Homes counts the declarations by where they are to go.
+	// Homes counts the declarations by where they are to go, those
+	// unplaced left out.
 	Homes map[Home]int
 	// Hinges are the types that hold it together, the one to loosen first
 	// ahead.
@@ -229,8 +230,10 @@ func (s *Study) Knots() []Knot {
 	for _, group := range Cycles(s.Decls, s.bound(nil)) {
 		k := Knot{Decls: group, Homes: map[Home]int{}}
 		for _, d := range group {
-			k.Homes[s.Plan.Of(d)]++
 			k.Files = insert(k.Files, d.File)
+			if home := s.Plan.Of(d); home != Unplaced {
+				k.Homes[home]++
+			}
 		}
 		if len(k.Homes) < 2 {
 			continue
@@ -362,7 +365,8 @@ func (s *Study) Ready() []string {
 	ready := map[string]bool{}
 	for _, f := range s.Files {
 		stop := s.Stop(f.Name)
-		ready[f.Name] = stop.Leaves == 0 && len(stop.Parted)+len(stop.Names)+len(stop.Internal) == 0
+		free := stop.Leaves == 0 && len(stop.Parted)+len(stop.Names)+len(stop.Internal) == 0
+		ready[f.Name] = free && s.Plan.Place(f.Name) != Unplaced
 	}
 
 	bound := s.bound(nil)

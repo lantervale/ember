@@ -2731,10 +2731,10 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *computed.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[computed.FlexWrap]()),
 		propFlexLineCount: field(func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
 			lineCountOf, integers(1)),
-		"flex-grow": field(func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow },
-			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"flex-shrink": field(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
-			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
+		"flex-grow": onElement(func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow },
+			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
+		"flex-shrink": onElement(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
+			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"flex-basis": sizeProp(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Basis }),
 		"row-gap": lengthField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Height
@@ -2823,8 +2823,8 @@ var props = func() map[string]prop {
 				"center": computed.AlignCenter, "baseline": computed.AlignBaseline, "stretch": computed.AlignStretch}),
 		"-webkit-box-direction": plain(func(c *computed.Computed) *bool { return &c.BoxReverse },
 			func(v []Component) bool { return isWord(v[0], "reverse") }, flips[bool]()),
-		"-webkit-box-flex": field(func(c *computed.Computed) *float32 { return &c.BoxFlex },
-			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
+		"-webkit-box-flex": onElement(func(c *computed.Computed) *float32 { return &c.BoxFlex },
+			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"-webkit-box-ordinal-group": plain(func(c *computed.Computed) *int { return &c.BoxOrdinal },
 			func(v []Component) int { return int(v[0].Num) }, integers(1)),
 		propOrphans: field(func(c *computed.Computed) *int { return &c.Orphans },
@@ -2884,20 +2884,13 @@ var props = func() map[string]prop {
 		),
 		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
-		"font-weight": field(func(c *computed.Computed) *float32 { return &c.Font.Weight }, (*ctx).fontWeight, weights),
+		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
+			one(readWeight), (*ctx).resolveWeight, weights),
 		propFontStyle: fontStyleProp(),
 		propFontPalette: field(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
-		"font-stretch": field(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
-			func(x *ctx, v []Component) float32 {
-				if v[0].Kind == Function {
-					return x.stretchOf(v[0])
-				}
-				if w, ok := fontStretch(v[0]); ok {
-					return w
-				}
-				return 100
-			}, numbers(0, math.MaxFloat32)),
+		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
+			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
 		propSynthWeight:    synthesisProp(propSynthWeight),
 		propSynthStyle:     synthesisProp(propSynthStyle),
 		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
@@ -3160,8 +3153,8 @@ var props = func() map[string]prop {
 			offsetPlaces),
 		"offset-rotate": field(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
 			offsetRotate, offsetRotations),
-		"shape-image-threshold": field(func(c *computed.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
-			shapeImageThreshold, numbers(0, 1)),
+		"shape-image-threshold": onElement(func(c *computed.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
+			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)),
 		"clip": field(
 			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
 		"text-shadow": field(func(c *computed.Computed) *[]computed.Shadow {
@@ -3875,40 +3868,6 @@ func (x *ctx) monospaced() {
 	default:
 		f.Size *= fontSizes[3] / monospaceSizes[3]
 	}
-}
-
-func (x *ctx) fontWeight(v []Component) float32 {
-	p := x.parent.Font.Weight
-	switch {
-	case isWord(v[0], "normal"):
-		return 400
-	case isWord(v[0], "bold"):
-		return 700
-	case isWord(v[0], "bolder"):
-		switch {
-		case p < 350:
-			return 400
-		case p < 550:
-			return 700
-		case p < 900:
-			return 900
-		}
-		return p
-	case isWord(v[0], "lighter"):
-		switch {
-		case p < 100:
-			return p
-		case p < 550:
-			return 100
-		case p < 750:
-			return 400
-		}
-		return 700
-	}
-	if v[0].Kind == Function {
-		return clampf(x.num(v[0]), 1, 1000)
-	}
-	return float32(math.Round(v[0].Num))
 }
 
 func (x *ctx) track(c Component) computed.Track {
