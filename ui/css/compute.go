@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/counterstyles"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
@@ -212,7 +213,7 @@ type restyler struct {
 	before, after, marker, firstLine, firstLetter bool
 	// styles are the sheets' counter styles, worked out when first asked
 	// for (counterStyles).
-	styles *counterStyles
+	styles *counterstyles.Set
 	// counts is set once an element counts: a numbered list item, a
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
@@ -233,7 +234,7 @@ type restyler struct {
 // run restyles the tree under root, all of it when stale, then counts
 // its counters again where they may have moved.
 // counterStyles are the counter styles of r's sheets.
-func (r *restyler) counterStyles() *counterStyles {
+func (r *restyler) counterStyles() *counterstyles.Set {
 	if r.styles == nil {
 		r.styles = authorStyles(r.sheets, Media{})
 	}
