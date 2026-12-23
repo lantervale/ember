@@ -47,16 +47,6 @@ func byNode(c *computed.Computed, n *dom.Node) {
 	}
 }
 
-// overlayDeclared is what a declaration of overlay computes to: what the
-// browser's sheet says over it.
-func overlayDeclared(x *ctx, _ []Component) string {
-	if x.node == nil {
-		return ""
-	}
-	x.perNode = true
-	return overlayOf(x.node)
-}
-
 // overlayText is overlay as getComputedStyle writes it.
 func overlayText(s *computed.Computed) string {
 	if s.Overlay == "" {
