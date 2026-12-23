@@ -74,7 +74,7 @@ func checkTemplateAreas(v []Component) error {
 	return err
 }
 
-func templateAreas(_ *ctx, v []Component) []computed.GridArea {
+func templateAreas(v []Component) []computed.GridArea {
 	if isWord(v[0], kwNone) {
 		return nil
 	}

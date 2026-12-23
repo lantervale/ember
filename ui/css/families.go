@@ -9,7 +9,7 @@ import (
 // familiesOf is font-family's computed value: each family's name, a
 // quoted one with a generic family's keyword kept quoted, as it names a
 // family and never the generic one.
-func familiesOf(_ *ctx, v []Component) []string {
+func familiesOf(v []Component) []string {
 	var out []string
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		out = append(out, familyEntry(items(part)))
