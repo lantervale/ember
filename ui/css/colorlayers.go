@@ -1,9 +1,6 @@
 package css
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/lantervale/ember/internal/blend"
 )
 
@@ -23,40 +20,6 @@ var layerModes = map[string]blend.Mode{
 	"color-burn": blend.ColorBurn, "hard-light": blend.HardLight, "soft-light": blend.SoftLight,
 	"difference": blend.Difference, "exclusion": blend.Exclusion, "hue": blend.Hue,
 	"saturation": blend.Saturation, modeColor: blend.Color, "luminosity": blend.Luminosity,
-}
-
-// layers reads color-layers(): a blend mode or none, normal, then one
-// colour or more, the first on top, as background layers are; each is
-// blended onto the ones under it, in sRGB.
-func (p colourParser) layers(args []Component) (colour, error) {
-	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	mode := blend.Normal
-	first := items(parts[0])
-	if len(first) == 1 && first[0].Kind == Ident {
-		if m, ok := layerModes[strings.ToLower(first[0].Text)]; ok {
-			mode = m
-			parts = parts[1:]
-		}
-	}
-	if len(parts) == 0 {
-		return colour{}, fmt.Errorf("color-layers() takes one colour or more")
-	}
-
-	var under [4]float32
-	for i := len(parts) - 1; i >= 0; i-- {
-		toks := items(parts[i])
-		if len(toks) != 1 {
-			return colour{}, fmt.Errorf("color-layers() takes colours, found %q", join(parts[i]))
-		}
-		layer, err := p.read(toks[0], true)
-		if err != nil {
-			return colour{}, fmt.Errorf("color-layers(): %w", err)
-		}
-		over := premultiplied(layer.sRGB())
-		under = blend.Pixel(over, under, mode)
-	}
-
-	return straight(under), nil
 }
 
 // premultiplied is c with its channels times its alpha.

@@ -65,7 +65,7 @@ func filesOf() map[cut.Home]string {
 			align anchor anchorarea anchormoving anchorprops anplusb aspectratio
 			backgroundposition baselines borderimage bordershape boxshadow
 			calcsize calcsizemoving clip clipmargin clipmask clippath clipref
-			colorlayers colors columnwrap computedmath container containintrinsic
+			colorlayers colors colourread columnwrap computedmath container containintrinsic
 			containment content contentvisibility contrastcolor cornershape
 			cornershorthands counterlonghand counterstyle crossfade cssom cursor
 			declared decode decoration deferredcolour discretemoving
@@ -89,7 +89,7 @@ func filesOf() map[cut.Home]string {
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade compute conditionreader
+			ancestors animations cascade colourexpr compute conditionreader
 			containerstate controlparts counters counterstyleset cycles
 			described firsts fontfacerules generated gradientdraw interpolate keywordfamily
 			lengthfamily linebreak logical measures mediarules

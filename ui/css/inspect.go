@@ -733,7 +733,7 @@ func mixedColour(c Component) (Component, bool) {
 	if strings.Contains(written, kwCurrentColor) {
 		return Component{}, false
 	}
-	col, err := colourParser{}.read(c, false)
+	col, err := colourParser{}.read(c)
 	if err != nil {
 		return Component{}, false
 	}
@@ -756,7 +756,7 @@ func relativeColour(c Component) (Component, bool) {
 	if strings.Contains(written, kwCurrentColor) {
 		return Component{}, false
 	}
-	col, err := colourParser{}.read(c, false)
+	col, err := colourParser{}.read(c)
 	if err != nil {
 		return Component{}, false
 	}
@@ -775,7 +775,7 @@ func ownSpace(c Component) (Component, bool) {
 	if hasWord(c.Args, "from") {
 		return Component{}, false
 	}
-	col, err := colourParser{}.read(c, false)
+	col, err := colourParser{}.read(c)
 	if err != nil {
 		return Component{}, false
 	}

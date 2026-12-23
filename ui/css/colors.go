@@ -130,10 +130,10 @@ func (c colour) polar() int {
 // stands for, nil where it is not known yet, and taken as black.
 type colourParser struct {
 	cur *Color
-	// resolve works out a channel's math on the element, its font-relative
+	// units works out a channel's math on the element, its font-relative
 	// units known; nil where nothing is known yet, which leaves such a
 	// channel 0 and the colour valid.
-	resolve func(Dim) Dim
+	units elementUnits
 }
 
 // colorIn is parseColor with currentcolor standing for cur inside the
@@ -142,91 +142,39 @@ func colorIn(c Component, cur *Color) (Color, error) {
 	return colourIn(c, cur, nil)
 }
 
-// colourIn is colorIn with the element's resolve for a channel's math.
-func colourIn(c Component, cur *Color, resolve func(Dim) Dim) (Color, error) {
-	col, err := colourParser{cur: cur, resolve: resolve}.read(c, false)
+// colourIn is colorIn with the element's units for a channel's math.
+func colourIn(c Component, cur *Color, units elementUnits) (Color, error) {
+	col, err := colourParser{cur: cur, units: units}.read(c)
 	if err != nil {
 		return Color{}, err
 	}
 	return col.sRGB(), nil
 }
 
-// read reads c as a colour, currentcolor among them when inner.
-func (p colourParser) read(c Component, inner bool) (colour, error) {
-	if inner && isWord(c, kwCurrentColor) {
-		if p.cur == nil {
-			return colour{alpha: 1}, nil
-		}
-		return colour{ch: [3]float64{p.cur.R, p.cur.G, p.cur.B}, alpha: p.cur.A}, nil
+// read reads c as a colour, worked out with what p knows of the element.
+// A colour written plain, a name or a hex, is read as it is, with no tree
+// to hold: the tree is for the functions.
+func (p colourParser) read(c Component) (colour, error) {
+	if c.Kind != Function {
+		return plainColourOf(c)
 	}
-	if c.Kind == Function {
-		name := strings.ToLower(c.Text)
-		if sp, ok := functionSpaces[name]; ok {
-			return p.function(name, sp, c.Args)
-		}
-		switch name {
-		case fnColor:
-			return p.colorFunction(c.Args)
-		case "color-mix":
-			return p.mix(c.Args)
-		case fnContrastColor:
-			return p.contrast(c.Args)
-		case kwAlpha:
-			return p.alphaFunction(c.Args)
-		case fnColorLayers:
-			return p.layers(c.Args)
-		case "light-dark":
-			light, dark, ok := lightDark(c.Args)
-			if !ok {
-				return colour{}, fmt.Errorf("light-dark() takes two colours, separated by a comma")
-			}
-			if _, err := p.read(dark, true); err != nil {
-				return colour{}, fmt.Errorf("light-dark(): %w", err)
-			}
-			col, err := p.read(light, true)
-			if err != nil {
-				return colour{}, fmt.Errorf("light-dark(): %w", err)
-			}
-			return col, nil
-		}
+	x, err := readColour(c, false)
+	if err != nil {
+		return colour{}, err
 	}
+
+	return x.eval(colourEnv{cur: p.cur, units: p.units}), nil
+}
+
+// plainColourOf is c, a colour written plain, a name or a hex, in sRGB; a
+// system colour in the light scheme.
+func plainColourOf(c Component) (colour, error) {
 	s, err := plainColor(c)
 	if err != nil {
 		return colour{}, err
 	}
-	return colour{ch: [3]float64{s.R, s.G, s.B}, alpha: s.A}, nil
-}
 
-// function reads name(), a function of space sp: its channels in the
-// modern form, rgb() and hsl() in the legacy one too, or relative to an
-// origin colour after from.
-func (p colourParser) function(name string, sp space, args []Component) (colour, error) {
-	toks := items(args)
-	if len(toks) > 0 && isWord(toks[0], "from") {
-		if len(toks) < 2 {
-			return colour{}, fmt.Errorf("%s(): from needs a colour", name)
-		}
-		origin, err := p.read(toks[1], true)
-		if err != nil {
-			return colour{}, fmt.Errorf("%s(): %w", name, err)
-		}
-		col, err := p.channels(sp, channelScale(sp), toks[2:], &origin)
-		if err != nil {
-			return colour{}, fmt.Errorf("%s(): %w", name, err)
-		}
-		return col, nil
-	}
-	var col colour
-	var err error
-	if (sp == spaceSRGB || sp == spaceHSL) && containsComma(toks) {
-		col, err = p.legacy(sp, toks)
-	} else {
-		col, err = p.channels(sp, channelScale(sp), toks, nil)
-	}
-	if err != nil {
-		return colour{}, fmt.Errorf("%s(): %w", name, err)
-	}
-	return col, nil
+	return colour{ch: [3]float64{s.R, s.G, s.B}, alpha: s.A}, nil
 }
 
 func containsComma(toks []Component) bool {
@@ -236,131 +184,6 @@ func containsComma(toks []Component) bool {
 		}
 	}
 	return false
-}
-
-// colorFunction reads color(): a predefinedSpaces space and its channels,
-// relative to an origin colour after from or not.
-func (p colourParser) colorFunction(args []Component) (colour, error) {
-	toks := items(args)
-	var origin *colour
-	if len(toks) > 0 && isWord(toks[0], "from") {
-		if len(toks) < 2 {
-			return colour{}, fmt.Errorf("color(): from needs a colour")
-		}
-		o, err := p.read(toks[1], true)
-		if err != nil {
-			return colour{}, fmt.Errorf("color(): %w", err)
-		}
-		origin, toks = &o, toks[2:]
-	}
-	if len(toks) == 0 || toks[0].Kind != Ident {
-		return colour{}, fmt.Errorf("color() takes a colour space first")
-	}
-	sp, ok := predefinedSpaces[strings.ToLower(toks[0].Text)]
-	if !ok {
-		return colour{}, fmt.Errorf("color(): unknown colour space %q", toks[0].Text)
-	}
-	col, err := p.channels(sp, 1, toks[1:], origin)
-	if err != nil {
-		return colour{}, fmt.Errorf("color(): %w", err)
-	}
-	return col, nil
-}
-
-// channels reads three channels and an optional alpha after '/', in the
-// modern form, each a number, a percentage, none, a hue's angle or a
-// math function of them, written scale times the space's own; relative
-// to origin, the channels' names stand for its channels in sp, as
-// numbers.
-func (p colourParser) channels(sp space, scale float64, toks []Component, origin *colour) (colour, error) {
-	info := spaces[sp]
-	var names map[string]float64
-	nones := map[string]bool{}
-	alpha := 1.0
-	if origin != nil {
-		o := origin.to(sp)
-		names = map[string]float64{kwAlpha: o.alpha}
-		nones[kwAlpha] = o.missing[3]
-		for i, n := range info.names {
-			v := o.ch[i]
-			if o.missing[i] || math.IsNaN(v) {
-				v = 0
-			}
-			names[n] = v * scale
-			nones[n] = o.missing[i]
-		}
-		alpha = o.alpha
-	}
-	missingAlpha := origin != nil && nones[kwAlpha]
-	n := len(toks)
-	var alphaTok *Component
-	if n >= 2 && isSlash(toks[n-2]) {
-		alphaTok, toks = &toks[n-1], toks[:n-2]
-	}
-	if len(toks) != 3 {
-		return colour{}, fmt.Errorf("expected three channels, found %d", len(toks))
-	}
-	col := colour{sp: sp, alpha: alpha}
-	col.missing[3] = missingAlpha
-	for i, t := range toks {
-		v, none, err := channelValue(t, info.pct[i]*scale, names, p.resolve)
-		if err != nil {
-			return colour{}, err
-		}
-		col.ch[i], col.missing[i] = v/scale, none || namesNone(t, nones)
-	}
-	if alphaTok != nil {
-		v, none, err := channelValue(*alphaTok, 1, names, p.resolve)
-		if err != nil {
-			return colour{}, err
-		}
-		col.alpha, col.missing[3] = v, none || namesNone(*alphaTok, nones)
-	}
-	col.alpha = clamp01(col.alpha)
-	col.clampChannels()
-	if scale == rgbScale && origin == nil {
-		col.clampGamut() // a relative colour keeps what its origin's gamut gives
-	}
-	return col, nil
-}
-
-// namesNone reports t a channel's name alone whose origin channel is
-// none: the relative colour's channel is none too. In a math function the
-// name stands for 0.
-func namesNone(t Component, nones map[string]bool) bool {
-	if t.Kind != Ident {
-		return false
-	}
-	name := strings.ToLower(t.Text)
-	return nones[name]
-}
-
-// alphaFunction reads alpha(): a colour after from, in its own space,
-// with the alpha after the slash, which it must have, where alpha names
-// the colour's own.
-func (p colourParser) alphaFunction(args []Component) (colour, error) {
-	toks := items(args)
-	if len(toks) < 2 || !isWord(toks[0], "from") {
-		return colour{}, fmt.Errorf("alpha() takes from and a colour")
-	}
-	origin, err := p.read(toks[1], true)
-	if err != nil {
-		return colour{}, fmt.Errorf("alpha(): %w", err)
-	}
-	rest := toks[2:]
-	if len(rest) != 2 || !isSlash(rest[0]) {
-		return colour{}, fmt.Errorf("alpha() takes a slash and an alpha after its colour")
-	}
-	names := map[string]float64{kwAlpha: origin.alpha}
-	nones := map[string]bool{kwAlpha: origin.missing[3]}
-	v, none, err := channelValue(rest[1], 1, names, p.resolve)
-	if err != nil {
-		return colour{}, fmt.Errorf("alpha(): %w", err)
-	}
-	col := origin
-	col.alpha = clamp01(v)
-	col.missing[3] = none || namesNone(rest[1], nones)
-	return col, nil
 }
 
 // channelScale is how many times the space's own its function writes the
@@ -418,56 +241,6 @@ func normalHue(h float64) float64 {
 	return h
 }
 
-// channelValue reads one channel: a number, a percentage of pct, a hue
-// (pct 0) in degrees, none, a channel's name where names has it, or a
-// math function of them, resolved on the element by resolve where it
-// holds font-relative units; with no resolve such a channel is 0.
-func channelValue(c Component, pct float64, names map[string]float64, resolve func(Dim) Dim) (float64, bool, error) {
-	switch c.Kind {
-	case Number:
-		return c.Num, false, nil
-	case Percentage:
-		if pct == 0 {
-			return 0, false, fmt.Errorf("a hue takes no percentage")
-		}
-		return c.Num / 100 * pct, false, nil
-	case Ident:
-		if isWord(c, kwNone) {
-			return 0, true, nil
-		}
-		if v, ok := names[strings.ToLower(c.Text)]; ok {
-			return v, false, nil
-		}
-	case Dimension, Function:
-		if c.Kind == Function {
-			c = withChannels(c, names)
-		}
-		d, err := dimOf(c)
-		if err != nil {
-			return 0, false, fmt.Errorf("bad colour channel %q", c.String())
-		}
-		if resolve != nil {
-			d = resolve(d)
-		}
-		if deferred(d) {
-			return 0, false, nil
-		}
-		v, ok := d.constant()
-		switch {
-		case d.typ == typePercent && pct != 0:
-			return notNaN(d.Resolve(100) / 100 * pct), false, nil
-		case d.typ == typeNumber && !d.pct:
-			return notNaN(v), false, okErr(ok, c)
-		case d.typ == typeAngle && pct == 0 && !d.pct:
-			return notNaN(v), false, okErr(ok, c)
-		}
-	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma,
-		LBracket, RBracket, LParen, RParen, LBrace, RBrace:
-		// nothing special for these tokens
-	}
-	return 0, false, fmt.Errorf("bad colour channel %q", c.String())
-}
-
 // notNaN is v, 0 where a math function made it NaN, as a colour's
 // channel takes it.
 func notNaN(v float64) float64 {
@@ -475,81 +248,6 @@ func notNaN(v float64) float64 {
 		return 0
 	}
 	return v
-}
-
-func okErr(ok bool, c Component) error {
-	if ok {
-		return nil
-	}
-	return fmt.Errorf("bad colour channel %q", c.String())
-}
-
-// withChannels is c with the channels' names in it, at any depth, made the
-// numbers they stand for.
-func withChannels(c Component, names map[string]float64) Component {
-	if len(names) == 0 || len(c.Args) == 0 {
-		return c
-	}
-	args := make([]Component, len(c.Args))
-	for i, a := range c.Args {
-		switch {
-		case a.Kind == Ident:
-			if v, ok := names[strings.ToLower(a.Text)]; ok {
-				a = Component{Token: Token{Kind: Number, Num: v, Pos: a.Pos, Text: fmt.Sprint(v)}}
-			}
-		case len(a.Args) > 0:
-			a = withChannels(a, names)
-		}
-		args[i] = a
-	}
-	c.Args = args
-	return c
-}
-
-// legacy reads rgb()'s and hsl()'s channels separated by commas: rgb()'s
-// all numbers or all percentages, hsl()'s a hue then percentages, and an
-// optional alpha.
-func (p colourParser) legacy(sp space, toks []Component) (colour, error) {
-	if !commasBetweenItems(toks) || len(toks) != 5 && len(toks) != 7 {
-		return colour{}, fmt.Errorf("bad commas in colour")
-	}
-	info := spaces[sp]
-	col := colour{sp: sp, alpha: 1}
-	var kinds [3]dimType
-	for i := range 3 {
-		t := toks[2*i]
-		if isWord(t, kwNone) {
-			return colour{}, fmt.Errorf("none can't be used with commas")
-		}
-		v, _, err := channelValue(t, info.pct[i]*channelScale(sp), nil, p.resolve)
-		if err != nil {
-			return colour{}, err
-		}
-		kinds[i] = typeNumber
-		if d, derr := dimOf(t); derr == nil {
-			kinds[i] = d.typ
-		}
-		col.ch[i] = v / channelScale(sp)
-	}
-	if sp == spaceSRGB && (kinds[1] != kinds[0] || kinds[2] != kinds[0]) {
-		return colour{}, fmt.Errorf("legacy channels must all be numbers or all percentages")
-	}
-	if sp == spaceHSL && (kinds[1] != typePercent || kinds[2] != typePercent) {
-		return colour{}, fmt.Errorf("legacy saturation and lightness are percentages")
-	}
-	if len(toks) == 7 {
-		v, none, err := channelValue(toks[6], 1, nil, p.resolve)
-		if err != nil || none {
-			return colour{}, fmt.Errorf("bad alpha %q", toks[6].String())
-		}
-		col.alpha = v
-	}
-	col.alpha = clamp01(col.alpha)
-	col.clampChannels()
-	if sp == spaceSRGB {
-		col.clampGamut()
-	}
-	return col, nil
 }
 
 func commasBetweenItems(toks []Component) bool {
@@ -565,37 +263,6 @@ func commasBetweenItems(toks []Component) bool {
 //
 //nolint:gochecknoglobals // lookup table
 var hueMethods = []string{"shorter", "longer", "increasing", "decreasing"}
-
-// mix reads color-mix(): an interpolation method, in oklab when it is
-// left out, then one colour or more, each with a percentage or not.
-func (p colourParser) mix(args []Component) (colour, error) {
-	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	sp, method := spaceOklab, 0
-	head := items(parts[0])
-	if len(head) > 0 && isWord(head[0], "in") {
-		var err error
-		sp, method, err = mixMethod(head)
-		if err != nil {
-			return colour{}, err
-		}
-		parts = parts[1:]
-	}
-	if len(parts) == 0 || len(items(parts[0])) == 0 {
-		return colour{}, fmt.Errorf("color-mix() takes one colour or more")
-	}
-	cols := make([]colour, len(parts))
-	pcts := make([]float64, len(parts))
-	given := make([]bool, len(parts))
-	for i, part := range parts {
-		col, pct, has, err := p.mixed(part)
-		if err != nil {
-			return colour{}, fmt.Errorf("color-mix(): %w", err)
-		}
-		cols[i], pcts[i], given[i] = col, pct, has
-	}
-	pcts = mixPercents(pcts, given)
-	return mixColours(cols, pcts, sp, method), nil
-}
 
 // mixMethod reads color-mix()'s interpolation method: in, a colour space
 // and, for a polar one, a hue interpolation method.
@@ -625,28 +292,6 @@ func mixMethod(head []Component) (space, int, error) {
 		}
 	}
 	return sp, method, nil
-}
-
-// mixed reads one colour of color-mix() and its percentage, given or not.
-func (p colourParser) mixed(part []Component) (colour, float64, bool, error) {
-	toks := items(part)
-	switch len(toks) {
-	case 1:
-		col, err := p.read(toks[0], true)
-		return col, 0, false, err
-	case 2:
-		c, pc := toks[0], toks[1]
-		if isPercentage(c) {
-			c, pc = pc, c
-		}
-		col, err := p.read(c, true)
-		if err != nil {
-			return colour{}, 0, false, err
-		}
-		pct, err := mixPercent(pc)
-		return col, pct, true, err
-	}
-	return colour{}, 0, false, fmt.Errorf("expected a colour and a percentage, found %q", join(part))
 }
 
 // mixPercents gives each colour left without a percentage an equal share
@@ -1299,7 +944,7 @@ func (c colour) legacyComputed() string {
 // unless a channel or the alpha is none, which hsl() and hwb() say in
 // their own function and rgb() in color(srgb).
 func specifiedLegacy(c Component) (string, bool) {
-	col, err := colourParser{}.read(c, false)
+	col, err := colourParser{}.read(c)
 	if err != nil {
 		return "", false
 	}

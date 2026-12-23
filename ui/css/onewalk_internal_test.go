@@ -1,0 +1,460 @@
+package css
+
+import (
+	"fmt"
+	"math"
+	"strings"
+
+	"github.com/lantervale/ember/internal/blend"
+)
+
+// oneWalk is the reading of a colour before decision 0299's split of it
+// into readColour and colourExpr.eval: one walk over the components that
+// parsed and worked the colour out at once, kept here as it was, as the
+// oracle of TestTheColourTreeEvaluatesAsTheOneWalkRead. cur is what
+// currentcolor stands for, nil where it is not known yet, and taken as
+// black; resolve works out a channel's math on the element.
+type oneWalk struct {
+	cur     *Color
+	resolve func(Dim) Dim
+}
+
+// read reads c as a colour, currentcolor among them when inner.
+func (p oneWalk) read(c Component, inner bool) (colour, error) {
+	if inner && isWord(c, kwCurrentColor) {
+		if p.cur == nil {
+			return colour{alpha: 1}, nil
+		}
+		return colour{ch: [3]float64{p.cur.R, p.cur.G, p.cur.B}, alpha: p.cur.A}, nil
+	}
+	if c.Kind == Function {
+		name := strings.ToLower(c.Text)
+		if sp, ok := functionSpaces[name]; ok {
+			return p.function(name, sp, c.Args)
+		}
+		switch name {
+		case fnColor:
+			return p.colorFunction(c.Args)
+		case "color-mix":
+			return p.mix(c.Args)
+		case fnContrastColor:
+			return p.contrast(c.Args)
+		case kwAlpha:
+			return p.alphaFunction(c.Args)
+		case fnColorLayers:
+			return p.layers(c.Args)
+		case "light-dark":
+			light, dark, ok := lightDark(c.Args)
+			if !ok {
+				return colour{}, fmt.Errorf("light-dark() takes two colours, separated by a comma")
+			}
+			if _, err := p.read(dark, true); err != nil {
+				return colour{}, fmt.Errorf("light-dark(): %w", err)
+			}
+			col, err := p.read(light, true)
+			if err != nil {
+				return colour{}, fmt.Errorf("light-dark(): %w", err)
+			}
+			return col, nil
+		}
+	}
+	s, err := plainColor(c)
+	if err != nil {
+		return colour{}, err
+	}
+	return colour{ch: [3]float64{s.R, s.G, s.B}, alpha: s.A}, nil
+}
+
+// function reads name(), a function of space sp: its channels in the
+// modern form, rgb() and hsl() in the legacy one too, or relative to an
+// origin colour after from.
+func (p oneWalk) function(name string, sp space, args []Component) (colour, error) {
+	toks := items(args)
+	if len(toks) > 0 && isWord(toks[0], "from") {
+		if len(toks) < 2 {
+			return colour{}, fmt.Errorf("%s(): from needs a colour", name)
+		}
+		origin, err := p.read(toks[1], true)
+		if err != nil {
+			return colour{}, fmt.Errorf("%s(): %w", name, err)
+		}
+		col, err := p.channels(sp, channelScale(sp), toks[2:], &origin)
+		if err != nil {
+			return colour{}, fmt.Errorf("%s(): %w", name, err)
+		}
+		return col, nil
+	}
+	var col colour
+	var err error
+	if (sp == spaceSRGB || sp == spaceHSL) && containsComma(toks) {
+		col, err = p.legacy(sp, toks)
+	} else {
+		col, err = p.channels(sp, channelScale(sp), toks, nil)
+	}
+	if err != nil {
+		return colour{}, fmt.Errorf("%s(): %w", name, err)
+	}
+	return col, nil
+}
+
+// colorFunction reads color(): a predefinedSpaces space and its channels,
+// relative to an origin colour after from or not.
+func (p oneWalk) colorFunction(args []Component) (colour, error) {
+	toks := items(args)
+	var origin *colour
+	if len(toks) > 0 && isWord(toks[0], "from") {
+		if len(toks) < 2 {
+			return colour{}, fmt.Errorf("color(): from needs a colour")
+		}
+		o, err := p.read(toks[1], true)
+		if err != nil {
+			return colour{}, fmt.Errorf("color(): %w", err)
+		}
+		origin, toks = &o, toks[2:]
+	}
+	if len(toks) == 0 || toks[0].Kind != Ident {
+		return colour{}, fmt.Errorf("color() takes a colour space first")
+	}
+	sp, ok := predefinedSpaces[strings.ToLower(toks[0].Text)]
+	if !ok {
+		return colour{}, fmt.Errorf("color(): unknown colour space %q", toks[0].Text)
+	}
+	col, err := p.channels(sp, 1, toks[1:], origin)
+	if err != nil {
+		return colour{}, fmt.Errorf("color(): %w", err)
+	}
+	return col, nil
+}
+
+// channels reads three channels and an optional alpha after '/', in the
+// modern form, each a number, a percentage, none, a hue's angle or a
+// math function of them, written scale times the space's own; relative
+// to origin, the channels' names stand for its channels in sp, as
+// numbers.
+func (p oneWalk) channels(sp space, scale float64, toks []Component, origin *colour) (colour, error) {
+	info := spaces[sp]
+	var names map[string]float64
+	nones := map[string]bool{}
+	alpha := 1.0
+	if origin != nil {
+		o := origin.to(sp)
+		names = map[string]float64{kwAlpha: o.alpha}
+		nones[kwAlpha] = o.missing[3]
+		for i, n := range info.names {
+			v := o.ch[i]
+			if o.missing[i] || math.IsNaN(v) {
+				v = 0
+			}
+			names[n] = v * scale
+			nones[n] = o.missing[i]
+		}
+		alpha = o.alpha
+	}
+	missingAlpha := origin != nil && nones[kwAlpha]
+	n := len(toks)
+	var alphaTok *Component
+	if n >= 2 && isSlash(toks[n-2]) {
+		alphaTok, toks = &toks[n-1], toks[:n-2]
+	}
+	if len(toks) != 3 {
+		return colour{}, fmt.Errorf("expected three channels, found %d", len(toks))
+	}
+	col := colour{sp: sp, alpha: alpha}
+	col.missing[3] = missingAlpha
+	for i, t := range toks {
+		v, none, err := walkChannelValue(t, info.pct[i]*scale, names, p.resolve)
+		if err != nil {
+			return colour{}, err
+		}
+		col.ch[i], col.missing[i] = v/scale, none || walkNamesNone(t, nones)
+	}
+	if alphaTok != nil {
+		v, none, err := walkChannelValue(*alphaTok, 1, names, p.resolve)
+		if err != nil {
+			return colour{}, err
+		}
+		col.alpha, col.missing[3] = v, none || walkNamesNone(*alphaTok, nones)
+	}
+	col.alpha = clamp01(col.alpha)
+	col.clampChannels()
+	if scale == rgbScale && origin == nil {
+		col.clampGamut() // a relative colour keeps what its origin's gamut gives
+	}
+	return col, nil
+}
+
+// namesNone reports t a channel's name alone whose origin channel is
+// none: the relative colour's channel is none too. In a math function the
+// name stands for 0.
+func walkNamesNone(t Component, nones map[string]bool) bool {
+	if t.Kind != Ident {
+		return false
+	}
+	name := strings.ToLower(t.Text)
+	return nones[name]
+}
+
+// alphaFunction reads alpha(): a colour after from, in its own space,
+// with the alpha after the slash, which it must have, where alpha names
+// the colour's own.
+func (p oneWalk) alphaFunction(args []Component) (colour, error) {
+	toks := items(args)
+	if len(toks) < 2 || !isWord(toks[0], "from") {
+		return colour{}, fmt.Errorf("alpha() takes from and a colour")
+	}
+	origin, err := p.read(toks[1], true)
+	if err != nil {
+		return colour{}, fmt.Errorf("alpha(): %w", err)
+	}
+	rest := toks[2:]
+	if len(rest) != 2 || !isSlash(rest[0]) {
+		return colour{}, fmt.Errorf("alpha() takes a slash and an alpha after its colour")
+	}
+	names := map[string]float64{kwAlpha: origin.alpha}
+	nones := map[string]bool{kwAlpha: origin.missing[3]}
+	v, none, err := walkChannelValue(rest[1], 1, names, p.resolve)
+	if err != nil {
+		return colour{}, fmt.Errorf("alpha(): %w", err)
+	}
+	col := origin
+	col.alpha = clamp01(v)
+	col.missing[3] = none || walkNamesNone(rest[1], nones)
+	return col, nil
+}
+
+// channelValue reads one channel: a number, a percentage of pct, a hue
+// (pct 0) in degrees, none, a channel's name where names has it, or a
+// math function of them, resolved on the element by resolve where it
+// holds font-relative units; with no resolve such a channel is 0.
+func walkChannelValue(
+	c Component, pct float64, names map[string]float64, resolve func(Dim) Dim,
+) (float64, bool, error) {
+	switch c.Kind {
+	case Number:
+		return c.Num, false, nil
+	case Percentage:
+		if pct == 0 {
+			return 0, false, fmt.Errorf("a hue takes no percentage")
+		}
+		return c.Num / 100 * pct, false, nil
+	case Ident:
+		if isWord(c, kwNone) {
+			return 0, true, nil
+		}
+		if v, ok := names[strings.ToLower(c.Text)]; ok {
+			return v, false, nil
+		}
+	case Dimension, Function:
+		if c.Kind == Function {
+			c = walkWithChannels(c, names)
+		}
+		d, err := dimOf(c)
+		if err != nil {
+			return 0, false, fmt.Errorf("bad colour channel %q", c.String())
+		}
+		if resolve != nil {
+			d = resolve(d)
+		}
+		if deferred(d) {
+			return 0, false, nil
+		}
+		v, ok := d.constant()
+		switch {
+		case d.typ == typePercent && pct != 0:
+			return notNaN(d.Resolve(100) / 100 * pct), false, nil
+		case d.typ == typeNumber && !d.pct:
+			return notNaN(v), false, walkOkErr(ok, c)
+		case d.typ == typeAngle && pct == 0 && !d.pct:
+			return notNaN(v), false, walkOkErr(ok, c)
+		}
+	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma,
+		LBracket, RBracket, LParen, RParen, LBrace, RBrace:
+		// nothing special for these tokens
+	}
+	return 0, false, fmt.Errorf("bad colour channel %q", c.String())
+}
+
+func walkOkErr(ok bool, c Component) error {
+	if ok {
+		return nil
+	}
+	return fmt.Errorf("bad colour channel %q", c.String())
+}
+
+// withChannels is c with the channels' names in it, at any depth, made the
+// numbers they stand for.
+func walkWithChannels(c Component, names map[string]float64) Component {
+	if len(names) == 0 || len(c.Args) == 0 {
+		return c
+	}
+	args := make([]Component, len(c.Args))
+	for i, a := range c.Args {
+		switch {
+		case a.Kind == Ident:
+			if v, ok := names[strings.ToLower(a.Text)]; ok {
+				a = Component{Token: Token{Kind: Number, Num: v, Pos: a.Pos, Text: fmt.Sprint(v)}}
+			}
+		case len(a.Args) > 0:
+			a = walkWithChannels(a, names)
+		}
+		args[i] = a
+	}
+	c.Args = args
+	return c
+}
+
+// legacy reads rgb()'s and hsl()'s channels separated by commas: rgb()'s
+// all numbers or all percentages, hsl()'s a hue then percentages, and an
+// optional alpha.
+func (p oneWalk) legacy(sp space, toks []Component) (colour, error) {
+	if !commasBetweenItems(toks) || len(toks) != 5 && len(toks) != 7 {
+		return colour{}, fmt.Errorf("bad commas in colour")
+	}
+	info := spaces[sp]
+	col := colour{sp: sp, alpha: 1}
+	var kinds [3]dimType
+	for i := range 3 {
+		t := toks[2*i]
+		if isWord(t, kwNone) {
+			return colour{}, fmt.Errorf("none can't be used with commas")
+		}
+		v, _, err := walkChannelValue(t, info.pct[i]*channelScale(sp), nil, p.resolve)
+		if err != nil {
+			return colour{}, err
+		}
+		kinds[i] = typeNumber
+		if d, derr := dimOf(t); derr == nil {
+			kinds[i] = d.typ
+		}
+		col.ch[i] = v / channelScale(sp)
+	}
+	if sp == spaceSRGB && (kinds[1] != kinds[0] || kinds[2] != kinds[0]) {
+		return colour{}, fmt.Errorf("legacy channels must all be numbers or all percentages")
+	}
+	if sp == spaceHSL && (kinds[1] != typePercent || kinds[2] != typePercent) {
+		return colour{}, fmt.Errorf("legacy saturation and lightness are percentages")
+	}
+	if len(toks) == 7 {
+		v, none, err := walkChannelValue(toks[6], 1, nil, p.resolve)
+		if err != nil || none {
+			return colour{}, fmt.Errorf("bad alpha %q", toks[6].String())
+		}
+		col.alpha = v
+	}
+	col.alpha = clamp01(col.alpha)
+	col.clampChannels()
+	if sp == spaceSRGB {
+		col.clampGamut()
+	}
+	return col, nil
+}
+
+// mix reads color-mix(): an interpolation method, in oklab when it is
+// left out, then one colour or more, each with a percentage or not.
+func (p oneWalk) mix(args []Component) (colour, error) {
+	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
+	sp, method := spaceOklab, 0
+	head := items(parts[0])
+	if len(head) > 0 && isWord(head[0], "in") {
+		var err error
+		sp, method, err = mixMethod(head)
+		if err != nil {
+			return colour{}, err
+		}
+		parts = parts[1:]
+	}
+	if len(parts) == 0 || len(items(parts[0])) == 0 {
+		return colour{}, fmt.Errorf("color-mix() takes one colour or more")
+	}
+	cols := make([]colour, len(parts))
+	pcts := make([]float64, len(parts))
+	given := make([]bool, len(parts))
+	for i, part := range parts {
+		col, pct, has, err := p.mixed(part)
+		if err != nil {
+			return colour{}, fmt.Errorf("color-mix(): %w", err)
+		}
+		cols[i], pcts[i], given[i] = col, pct, has
+	}
+	pcts = mixPercents(pcts, given)
+	return mixColours(cols, pcts, sp, method), nil
+}
+
+// mixed reads one colour of color-mix() and its percentage, given or not.
+func (p oneWalk) mixed(part []Component) (colour, float64, bool, error) {
+	toks := items(part)
+	switch len(toks) {
+	case 1:
+		col, err := p.read(toks[0], true)
+		return col, 0, false, err
+	case 2:
+		c, pc := toks[0], toks[1]
+		if isPercentage(c) {
+			c, pc = pc, c
+		}
+		col, err := p.read(c, true)
+		if err != nil {
+			return colour{}, 0, false, err
+		}
+		pct, err := mixPercent(pc)
+		return col, pct, true, err
+	}
+	return colour{}, 0, false, fmt.Errorf("expected a colour and a percentage, found %q", join(part))
+}
+
+// contrast reads contrast-color(): white or black, whichever contrasts
+// more with its colour by WCAG's luminance, white on a tie.
+func (p oneWalk) contrast(args []Component) (colour, error) {
+	toks := items(args)
+	if len(toks) != 1 {
+		return colour{}, fmt.Errorf("contrast-color() takes one colour")
+	}
+	col, err := p.read(toks[0], true)
+	if err != nil {
+		return colour{}, fmt.Errorf("contrast-color(): %w", err)
+	}
+
+	lum := luminance(col.sRGB())
+	againstWhite := 1.05 / (lum + 0.05)
+	againstBlack := (lum + 0.05) / 0.05
+
+	out := colour{sp: spaceSRGB, alpha: 1}
+	if againstWhite >= againstBlack {
+		out.ch = [3]float64{1, 1, 1}
+	}
+	return out, nil
+}
+
+// layers reads color-layers(): a blend mode or none, normal, then one
+// colour or more, the first on top, as background layers are; each is
+// blended onto the ones under it, in sRGB.
+func (p oneWalk) layers(args []Component) (colour, error) {
+	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
+	mode := blend.Normal
+	first := items(parts[0])
+	if len(first) == 1 && first[0].Kind == Ident {
+		if m, ok := layerModes[strings.ToLower(first[0].Text)]; ok {
+			mode = m
+			parts = parts[1:]
+		}
+	}
+	if len(parts) == 0 {
+		return colour{}, fmt.Errorf("color-layers() takes one colour or more")
+	}
+
+	var under [4]float32
+	for i := len(parts) - 1; i >= 0; i-- {
+		toks := items(parts[i])
+		if len(toks) != 1 {
+			return colour{}, fmt.Errorf("color-layers() takes colours, found %q", join(parts[i]))
+		}
+		layer, err := p.read(toks[0], true)
+		if err != nil {
+			return colour{}, fmt.Errorf("color-layers(): %w", err)
+		}
+		over := premultiplied(layer.sRGB())
+		under = blend.Pixel(over, under, mode)
+	}
+
+	return straight(under), nil
+}
