@@ -28,7 +28,7 @@ func checkFeatures(v []Component) error {
 // featureSettings is font-feature-settings as Chrome writes it back: each
 // tag once, its last value, in the order of the tags; each quoted, its
 // value after it unless 1; "" for normal.
-func featureSettings(_ *ctx, v []Component) string {
+func featureSettings(v []Component) string {
 	feats, _ := fontFeatures(v)
 	values := map[string]int{}
 	for _, f := range feats {

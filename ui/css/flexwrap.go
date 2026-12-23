@@ -2,7 +2,6 @@ package css
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -68,19 +67,6 @@ func flexWrapOf(v []Component) computed.FlexWrap {
 		w += computed.BalanceWrap - computed.Wrap
 	}
 	return w
-}
-
-// lineCountOf is a flex-line-count: a calculation rounded, and one at
-// least, NaN's included.
-func lineCountOf(x *ctx, v []Component) int {
-	f := float64(x.num(v[0]))
-	if v[0].Kind == Number {
-		f = v[0].Num
-	}
-	if math.IsNaN(f) || f < 1 {
-		return 1
-	}
-	return int(math.Floor(min(f, math.MaxInt32) + 0.5))
 }
 
 // expandFlexFlow takes a flex-direction and a flex-wrap of one or two
