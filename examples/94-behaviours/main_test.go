@@ -96,6 +96,20 @@ func TestANoteIsAddedOnALineOfItsOwn(t *testing.T) {
 	assert.Equal(t, "Find the old well.\nBring a rope.\nGo.", s.doc.Value(page))
 }
 
+func TestThePriceIsSteppedAndHeldInItsBounds(t *testing.T) {
+	s := show(pricing)
+	price := s.doc.ByID("price")
+
+	s.click(price)
+	s.key(input.KeyUp)
+	assert.Equal(t, "20", s.doc.Value(price))
+
+	s.key(input.KeyEnd)
+	s.win.Input().AddText('0')
+	s.key(input.KeyEnter)
+	assert.Equal(t, "100", s.doc.Value(price), "200 typed")
+}
+
 func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 	s := show(volume)
 	bar := s.doc.ByID("volume")
