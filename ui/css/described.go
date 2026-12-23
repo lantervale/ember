@@ -1,6 +1,10 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import (
+	"fmt"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+)
 
 // described is a longhand described once, in three parts (decision 0299, phase
 // 3): read turns the components of a declaration into its specified value, with
@@ -20,6 +24,7 @@ type described[Specified, Computed any] struct {
 // and stored whether it read or not, as the table did before the split: the
 // grammar's check is what keeps a value that reads as nothing from the table,
 // and what read says of it is for the typed path, which has no such check.
+// A declaration reads once, at parse, and each element places what it read.
 func (d described[Specified, Computed]) prop() prop {
 	set := func(x *ctx, v []Component) {
 		s, _ := d.read(v)
@@ -28,12 +33,19 @@ func (d described[Specified, Computed]) prop() prop {
 	inherit := func(dst, src *computed.Computed) {
 		*d.store(dst) = *d.store(src)
 	}
-	reads := func(v []Component) bool {
-		_, ok := d.read(v)
-		return ok
+	read := func(v []Component) (any, bool) {
+		return d.read(v)
+	}
+	place := func(x *ctx, s any) {
+		specified, ours := s.(Specified)
+		if !ours {
+			panic(fmt.Sprintf("css: a %T placed on a longhand reading %T", s, specified))
+		}
+
+		*d.store(x.c) = d.resolve(x, specified)
 	}
 
-	return prop{set: set, inherit: inherit, anim: d.how.on(d.store), reads: reads}
+	return prop{set: set, inherit: inherit, anim: d.how.on(d.store), read: read, place: place}
 }
 
 // one reads a value of one component with read; a value of none reads as
