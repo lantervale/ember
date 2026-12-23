@@ -55,41 +55,27 @@ func newMachine(n *Node) any {
 		return newEditText(n)
 	case dom.Choice:
 		return newChoice(n, disabled)
+	case dom.Disclosure:
+		return &control.Details{Open: has(n, "open")}
 	case dom.OpensModal:
 		return &control.Dialog{Open: has(n, "open")}
-	case dom.Labels:
+	case dom.Labels, dom.Discloser:
 		return nil
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}
-	switch n.Tag() {
+	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
 	case dom.Canvas, dom.Iframe:
 		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}
-	case dom.Details:
-		return &control.Details{Open: has(n, "open")}
 	case dom.Input:
 		if inputType(n) == typeRadio {
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
 		}
 
 		return newEditLine(n, value)
-	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
-		dom.Unknown,
-		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Button, dom.Option, dom.Textarea, dom.Dialog, dom.Select,
-		dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
-		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
-		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
-		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
-		dom.Abbr, dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
-		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
-		dom.Br,
-		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup:
-		// no control of their own
 	}
 	return nil
 }

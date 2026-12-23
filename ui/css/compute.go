@@ -391,7 +391,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 // the sheets read.
 func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
 	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
-	return opened && n.Tag() == dom.Details
+	return opened && n.Behaviour() == dom.Disclosure
 }
 
 // unstyled reports whether n, of pipeline data, whose states moved, needs
@@ -4561,14 +4561,14 @@ func (r *restyler) readAbove(changed []string) bool {
 // its first summary: Chrome shows none of that, whatever its display.
 func closedSlot(n *dom.Node) bool {
 	p := n.Parent()
-	if p == nil || p.Tag() != dom.Details {
+	if p == nil || p.Behaviour() != dom.Disclosure {
 		return false
 	}
 	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
 		return false
 	}
 	for _, c := range p.Children() {
-		if !c.IsText() && c.Tag() == dom.Summary {
+		if !c.IsText() && c.Behaviour() == dom.Discloser {
 			return c != n
 		}
 	}

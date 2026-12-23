@@ -159,7 +159,7 @@ func (d *Document) recorded(n *Node) recorded {
 	if isAriaRadio(n) {
 		return recorded{automation.RoleSelect, say(n, d.shown), d.radioChecked(n), enabled, []string{automation.ActPress}}
 	}
-	if n.Tag() == dom.Summary {
+	if toggles(n) {
 		return recorded{automation.RoleButton, visibleText(n, d.shown), nil, true, []string{automation.ActPress}}
 	}
 	switch m := d.machine(n).(type) {

@@ -122,6 +122,18 @@ func TestTheClassIsChosenFromItsList(t *testing.T) {
 	assert.Equal(t, "mage", s.doc.Value(class))
 }
 
+func TestTheQuestShowsItsTextOnceItsTitleIsPressed(t *testing.T) {
+	s := show(questing)
+	quest := s.doc.ByID("quest")
+	closed := quest.Box().H
+
+	s.click(s.doc.ByID("quest-title"))
+
+	assert.True(t, s.doc.Open(quest))
+	assert.Greater(t, quest.Box().H, closed)
+	assert.Empty(t, align.Check(s.doc))
+}
+
 func TestTheQuestionOpensOverThePageAndClosesByAnAnswer(t *testing.T) {
 	s := show(quitting)
 	question := s.doc.ByID("question")

@@ -1,0 +1,39 @@
+//go:build chrome
+
+package layout_test
+
+import (
+	"testing"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+)
+
+// TestAClosedDetailsHidesItsBareTextAsChrome holds a details with text straight inside it
+// to Chrome's, which shows that text only while it is open.
+func TestAClosedDetailsHidesItsBareTextAsChrome(t *testing.T) {
+	const sheet = "body { font: 16px Go; line-height: 20px } summary { display: block }"
+
+	details := func(args ...ui.Arg) *ui.Document {
+		inside := []ui.Arg{
+			ui.Summary(ui.Text("The old well")),
+			ui.Text("Bring three buckets of water"),
+		}
+		after := ui.P(ui.Text("after"))
+
+		d := ui.NewDocument(ui.CSS(sheet))
+		d.Body().Append(
+			ui.Details(append(args, inside...)...),
+			after,
+		)
+
+		return d
+	}
+
+	cases := map[string]*ui.Document{
+		"closed": details(),
+		"open":   details(ui.Open()),
+	}
+
+	matchAll(t, cases, geom.V2(400, 200))
+}

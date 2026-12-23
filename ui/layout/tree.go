@@ -573,8 +573,29 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildOptgroup(n)
 		return n
 	}
-	t.buildChildren(n, e.Flow())
+	t.buildChildren(n, shownFlow(e))
 	return n
+}
+
+// shownFlow is what e's boxes hold of its Flow: all of it, but a closed disclosure's own
+// text, which has no style to hide it by.
+func shownFlow(e *dom.Node) []*dom.Node {
+	flow := e.Flow()
+	if e.Behaviour() != dom.Disclosure {
+		return flow
+	}
+	if _, open := e.Attr("open"); open || e.State().Has(dom.Open) {
+		return flow
+	}
+
+	shown := make([]*dom.Node, 0, len(flow))
+	for _, c := range flow {
+		if !c.IsText() {
+			shown = append(shown, c)
+		}
+	}
+
+	return shown
 }
 
 // kept is e's node from the last layout when nothing under e changed since.
@@ -1036,7 +1057,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 		owner.cuts = append(owner.cuts, cut)
 		owner.contents = append(owner.contents, keyed{it.element, b})
 		part := item{element: it.element, cut: cut, first: true}
-		for _, in := range t.lift(owner, t.flatten(owner, it.element.Flow())) {
+		for _, in := range t.lift(owner, t.flatten(owner, shownFlow(it.element))) {
 			if in.cut != nil || in.element == nil || !inFlowBlock(in.element) || partOf(in.element) != computed.NoTablePart {
 				part.inside = append(part.inside, in)
 				continue
@@ -1188,7 +1209,7 @@ func (t *tree) flatten(owner *node, children []*dom.Node) []item {
 			b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
 			t.place(c, b)
 			owner.contents = append(owner.contents, keyed{c, b})
-			items = append(items, t.flatten(owner, c.Flow())...)
+			items = append(items, t.flatten(owner, shownFlow(c))...)
 			continue
 		}
 		items = append(items, item{element: c})

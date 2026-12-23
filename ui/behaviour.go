@@ -84,6 +84,21 @@ func Modal() Arg { return behaviour(dom.OpensModal) }
 // and border.
 func Choose() Arg { return behaviour(dom.Choice) }
 
+// Disclose has an element of any tag do what a details does: closed, it
+// shows nothing of what is inside it but the first of its children given
+// Discloser, whatever their style; open, it shows everything. A press on
+// that child opens and closes it, a Toggled each time. Its open attribute
+// is set while it is open, and starts it open; :open matches it then.
+// Document.Open and SetOpen read and set it. It gives the element no look.
+func Disclose() Arg { return behaviour(dom.Disclosure) }
+
+// Discloser has an element of any tag do what a summary does: it takes the
+// focus, and a click, Enter, Space, a pad's South or automation's press is
+// a Clicked, which opens or closes the element given Disclose that it is a
+// child of. It gives the element no look, not even the triangle of a
+// summary.
+func Discloser() Arg { return behaviour(dom.Discloser) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -112,6 +127,12 @@ func opens(n *Node) bool { return n.Behaviour() == dom.OpensModal }
 
 // chooses reports whether n does what a select does.
 func chooses(n *Node) bool { return n.Behaviour() == dom.Choice }
+
+// discloses reports whether n does what a details does.
+func discloses(n *Node) bool { return n.Behaviour() == dom.Disclosure }
+
+// toggles reports whether n does what a summary does.
+func toggles(n *Node) bool { return n.Behaviour() == dom.Discloser }
 
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.
