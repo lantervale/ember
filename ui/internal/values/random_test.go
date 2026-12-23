@@ -12,6 +12,18 @@ import (
 
 func fixed(n float64) values.Random { return values.Random{N: n} }
 
+// numberFor answers every key with n and keeps the key asked.
+type numberFor struct {
+	n     float64
+	asked string
+}
+
+func (s *numberFor) RandomNumber(key string) float64 {
+	s.asked = key
+
+	return s.n
+}
+
 func keyed(key string) values.Random { return values.Random{Key: key} }
 
 func TestARandomOfKnownBoundsAndANumberIsWorkedOutAtOnce(t *testing.T) {
@@ -60,12 +72,9 @@ func TestARandomOfAKeyWaitsForTheElementsNumber(t *testing.T) {
 	assert.True(t, left.HasTerms(), "no element, no number: the term waits")
 	assert.InDelta(t, 0, left.Resolve(0), 1e-9, "and counts for nothing meanwhile")
 
-	asked := ""
-	answered := d.Absolute(&values.Units{Random: func(key string) float64 {
-		asked = key
-		return 0.75
-	}})
-	assert.Equal(t, "--k", asked)
+	source := &numberFor{n: 0.75}
+	answered := d.Absolute(&values.Units{Random: source})
+	assert.Equal(t, "--k", source.asked)
 	assert.False(t, answered.HasTerms())
 	assert.InDelta(t, 40, answered.Resolve(0), 1e-9)
 }
@@ -80,7 +89,7 @@ func TestARandomOfPercentagesResolvesAgainstWhatTheyStandFor(t *testing.T) {
 	assert.InDelta(t, 60, absolute.Resolve(200), 1e-9, "30% of 200")
 
 	keyedPct := values.RandomTerm(keyed("--k"), values.Pct(10), values.Pct(50), nil)
-	drawn := keyedPct.Absolute(&values.Units{Random: func(string) float64 { return 0 }})
+	drawn := keyedPct.Absolute(&values.Units{Random: &numberFor{}})
 	assert.InDelta(t, 20, drawn.Resolve(200), 1e-9, "the key answered, the percentages still wait: 10% of 200")
 }
 

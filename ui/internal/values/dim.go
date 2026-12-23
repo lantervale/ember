@@ -199,12 +199,19 @@ var RelativeUnits = func() map[string]RelUnit {
 }()
 
 // Units are what the relative units of a Dim stand for, in points, and
-// Random the number in [0, 1) the element gives a random() term's key;
-// nil where no term needs the element, which leaves such a term as it is.
+// Random what gives a random() term's key its number, the element; nil
+// where no term needs the element, which leaves such a term as it is.
 type Units struct {
 	Em, Rem float64
 	Rel     [RelUnits]float64
-	Random  func(key string) float64
+	Random  RandomSource
+}
+
+// RandomSource gives a random() term's sharing key its number in [0, 1):
+// the ctx of the element is one, held as it is, so working a term out
+// allocates nothing for it.
+type RandomSource interface {
+	RandomNumber(key string) float64
 }
 
 // Num is the number n.

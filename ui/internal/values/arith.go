@@ -135,14 +135,14 @@ func (d Dim) Absolute(u *Units) Dim {
 // drawn is d with each random() term's key answered by random, at any
 // depth: the term then keeps its number alone. A nil random leaves every
 // key waiting.
-func (d Dim) drawn(random func(key string) float64) Dim {
+func (d Dim) drawn(random RandomSource) Dim {
 	if random == nil || len(d.terms) == 0 {
 		return d
 	}
 	terms := make([]term, len(d.terms))
 	for i, t := range d.terms {
 		if t.random != nil && t.random.Key != "" {
-			t.random = &Random{N: random(t.random.Key)}
+			t.random = &Random{N: random.RandomNumber(t.random.Key)}
 		}
 		args := make([]Dim, len(t.args))
 		for j, a := range t.args {
