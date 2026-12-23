@@ -26,11 +26,13 @@ var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
 // list only grows, as the readers are split from what resolves and stores.
 var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
 	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "cascade.go", "clipmask.go", "colourexpr.go",
-	"columnwrap.go", "contentvisibility.go", "controlparts.go", "counters.go", "decode.go",
+	"columnwrap.go", "conditionreader.go", "containerstate.go",
+	"contentvisibility.go", "controlparts.go", "counters.go", "decode.go",
 	"default.go", "discretemoving.go", "fadesource.go", "filtertext.go", "firsts.go",
 	"flexmoving.go", "fontmoving.go", "fontvariations.go", "fontweight.go", "gapmoving.go",
 	"generated.go", "gradientdraw.go", "hints.go", "individualtransforms.go", "interactivity.go",
-	"interpolate.go", "keywords.go", "lengthfamily.go", "linebreak.go", "logical.go", "maskborder.go",
+	"interpolate.go", "keywords.go", "lengthfamily.go",
+	"linebreak.go", "logical.go", "maskborder.go", "mediarules.go",
 	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
 	"pathdata.go", "pathshape.go", "properties.go", "resolvelength.go", "rotate3d.go", "runningtransitions.go",
 	"scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheettext.go", "shorthandtext_grid.go",

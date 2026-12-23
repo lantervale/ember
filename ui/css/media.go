@@ -1,396 +1,38 @@
 package css
 
 import (
-	"math"
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/media"
+	"github.com/lantervale/ember/ui/internal/conditions"
 )
 
-// Media is what @media rules are answered for: the viewport's size in
-// CSS pixels and the device pixels per CSS pixel, 1 when 0, what the
-// user prefers and points with, and the initial font. ui knows no
-// screen, so the device-* features are the viewport's, and it is a
-// colour screen.
-type Media struct {
-	Width, Height float32
-	Resolution    float32
-	// ReducedMotion answers prefers-reduced-motion: reduce, Dark
-	// prefers-color-scheme: dark, and ForcedColors forced-colors: active.
-	ReducedMotion bool
-	Dark          bool
-	ForcedColors  bool
-	// Contrast is the word prefers-contrast answers, more, less or
-	// custom; "" for no-preference.
-	Contrast string
-	// Touch is a pointer that is a finger on the screen: pointer is
-	// coarse and hover none. Else it is a mouse, fine and hovering, which
-	// any-pointer and any-hover find, any-pointer a coarse one beside it
-	// under Touch. TouchOnly is a finger and no mouse at all: any-pointer
-	// finds only the coarse one, and any-hover none.
-	Touch, TouchOnly bool
-	// Font is what the font units of a media query's lengths (ex, ch,
-	// cap, ic, lh and their root ones) stand for: the initial font's, at
-	// 16 pixels; zero for CSS's fallbacks.
-	Font media.FontUnits
-	// Inactive is the Document's window not being the active one, which
-	// no media feature asks: ::selection:window-inactive holds then.
-	Inactive bool
-}
+// Media is what @media rules are answered for.
+type Media = conditions.Media
 
-func (m Media) dppx() float64 {
-	if m.Resolution <= 0 {
-		return 1
-	}
-	return float64(m.Resolution)
-}
-
-// tri is a media condition's answer, as Media Queries 4 has it: a
-// feature ui doesn't know is neither true nor false, and stays so under
-// not.
-type tri int8
-
-const (
-	no tri = iota - 1
-	unknown
-	yes
-)
-
-func triOf(b bool) tri {
-	if b {
-		return yes
-	}
-	return no
-}
-
-// mediaList is an @media rule's queries, one of which must hold. text is
-// the list as written.
-type mediaList struct {
-	text    string
-	queries []mediaQuery
-}
-
-// mediaQuery is one query: [not | only] type [and condition], or a
-// condition alone. A malformed one never holds.
-type mediaQuery struct {
-	bad, not bool
-	// kind is the media type in lower case, "" for none.
-	kind string
-	cond *mediaCond
-}
-
-type mediaOp uint8
-
-const (
-	mediaFeature mediaOp = iota
-	mediaNot
-	mediaAnd
-	mediaOr
-	// mediaUnknown is a feature, a value or a form ui doesn't read.
-	mediaUnknown
-	// mediaStyle is a container's custom property, asked in style().
-	mediaStyle
-	// mediaStyleRange compares values in style(): rng holds the query.
-	mediaStyleRange
-	// mediaScrollState is a feature of a container's scroll state, asked
-	// in scroll-state().
-	mediaScrollState
-)
-
-type mediaCond struct {
-	op   mediaOp
-	kids []mediaCond
-	// spec and bounds are a feature's: every bound must hold; none asks
-	// whether the feature is on at all.
-	spec   *mediaSpec
-	bounds []mediaBound
-	// word is the value asked of a feature that has words, or of the
-	// custom property name names in style(), valued then.
-	word   string
-	name   string
-	valued bool
-	rng    *rangeQuery
-}
-
-// mediaBound is one side of a range: the feature compared with a value.
-type mediaBound struct {
-	// cmp is '<', '>' or '=', orEqual adding equality to the first two.
-	cmp     byte
-	orEqual bool
-	value   mediaValue
-}
-
-// mediaValue is a number in the feature's own unit, a length in units its
-// subject measures: the viewport's, a calc() of them included, or a query
-// container's, or a ratio.
-type mediaValue struct {
-	num   float64
-	dim   *Dim
-	ratio *mediaRatioOf
-}
-
-// mediaRatioOf is a ratio, one number over another.
-type mediaRatioOf struct{ over, under Dim }
-
-// at is r for s. One over 0 is infinite, 0 over 0 too, as Chrome has it.
-func (r *mediaRatioOf) at(s *subject) float64 {
-	over := ratioNumber(r.over, s)
-	under := ratioNumber(r.under, s)
-	if under == 0 {
-		return math.Inf(1)
-	}
-
-	return over / under
-}
-
-// ratioNumber is d, a number of a ratio, for s: a calc() below 0, or that
-// is no number, is 0.
-func ratioNumber(d Dim, s *subject) float64 {
-	n := d.Num
-	if len(d.terms) > 0 {
-		n = d.Absolute(s.lengthUnits()).Resolve(0)
-	}
-	if n > 0 {
-		return n
-	}
-
-	return 0
-}
-
-// readsViewport reports whether v is in units of the viewport.
-func (v mediaValue) readsViewport() bool {
-	if v.ratio != nil {
-		return (v.ratio.over.rel|v.ratio.under.rel)&viewportUnits != 0
-	}
-
-	return v.dim != nil && v.dim.rel&viewportUnits != 0
-}
-
-func (v mediaValue) at(s *subject) float64 {
-	if v.ratio != nil {
-		return v.ratio.at(s)
-	}
-	if v.dim != nil {
-		return v.dim.Absolute(s.lengthUnits()).Resolve(0)
-	}
-	return v.num
-}
-
-type mediaValueKind uint8
-
-const (
-	mediaLength mediaValueKind = iota
-	mediaRatio
-	mediaResolution
-	mediaInteger
-	mediaWord
-)
-
-// mediaSpec is a feature ui answers: a number of its kind, or one of its
-// words, none of them the one that means off. A container's reads its
-// sizes on axes, unknown where it is no size container.
-type mediaSpec struct {
-	axes  sizeAxes
-	kind  mediaValueKind
-	of    func(m Media) float64
-	word  func(m Media) string
-	words []string
-	off   string
-	// also is a word that holds beside word's, "" for none: an any-
-	// feature's second device.
-	also func(m Media) string
-}
-
-func fixedNumber(n float64) func(Media) float64 { return func(Media) float64 { return n } }
-
-// wordIf is a feature's word: yes where on holds for m, else no.
-func wordIf(on func(Media) bool, yes, no string) func(Media) string {
-	return func(m Media) string {
-		if on(m) {
-			return yes
-		}
-		return no
-	}
-}
-
-func (m Media) reduced() bool { return m.ReducedMotion }
-func (m Media) dark() bool    { return m.Dark }
-func (m Media) touch() bool   { return m.Touch || m.TouchOnly }
-func (m Media) mouse() bool   { return !m.TouchOnly }
-func (m Media) forced() bool  { return m.ForcedColors }
-
-func (m Media) contrast() string {
-	if m.Contrast == "" {
-		return mediaNoPreference
-	}
-	return m.Contrast
-}
-
-func viewportRatio(m Media) float64 {
-	if m.Height <= 0 {
-		return math.Inf(1)
-	}
-	return float64(m.Width) / float64(m.Height)
-}
-
-const (
-	mediaNone         = "none"
-	mediaNoPreference = "no-preference"
-)
-
-// mediaSpecs are the features ui answers.
+// mediaFeatures are the features ui answers for the medium, by name.
 //
 //nolint:gochecknoglobals,goconst // the media features' table
-var mediaSpecs = map[string]*mediaSpec{
-	"width":               {kind: mediaLength, of: func(m Media) float64 { return float64(m.Width) }},
-	"height":              {kind: mediaLength, of: func(m Media) float64 { return float64(m.Height) }},
-	"device-width":        {kind: mediaLength, of: func(m Media) float64 { return float64(m.Width) }},
-	"device-height":       {kind: mediaLength, of: func(m Media) float64 { return float64(m.Height) }},
-	"aspect-ratio":        {kind: mediaRatio, of: viewportRatio},
-	"device-aspect-ratio": {kind: mediaRatio, of: viewportRatio},
-	nameResolution:        {kind: mediaResolution, of: Media.dppx},
-	"color":               {kind: mediaInteger, of: fixedNumber(8)},
-	"monochrome":          {kind: mediaInteger, of: fixedNumber(0)},
-	"grid":                {kind: mediaInteger, of: fixedNumber(0)},
-	"orientation": {kind: mediaWord, words: []string{"portrait", "landscape"}, word: func(m Media) string {
-		if m.Height >= m.Width {
-			return "portrait"
-		}
-		return "landscape"
-	}},
-	"prefers-color-scheme": {kind: mediaWord, words: []string{"light", "dark"}, word: wordIf(Media.dark, "dark", "light")},
-	"prefers-reduced-motion": {kind: mediaWord, words: []string{mediaNoPreference, "reduce"},
-		word: wordIf(Media.reduced, "reduce", mediaNoPreference), off: mediaNoPreference},
-	"prefers-contrast": {kind: mediaWord, words: []string{mediaNoPreference, "more", "less", "custom"},
-		word: Media.contrast, off: mediaNoPreference},
-	"forced-colors": {kind: mediaWord, words: []string{mediaNone, "active"},
-		word: wordIf(Media.forced, "active", mediaNone), off: mediaNone},
-	"hover": {kind: mediaWord, words: []string{mediaNone, "hover"}, word: wordIf(Media.touch, mediaNone, "hover"),
-		off: mediaNone},
-	"any-hover": {kind: mediaWord, words: []string{mediaNone, "hover"}, word: wordIf(Media.mouse, "hover", mediaNone),
-		off: mediaNone},
-	"pointer": {kind: mediaWord, words: []string{mediaNone, "coarse", "fine"},
-		word: wordIf(Media.touch, "coarse", "fine"), off: mediaNone},
-	"any-pointer": {kind: mediaWord, words: []string{mediaNone, "coarse", "fine"}, word: wordIf(Media.mouse, "fine", ""),
-		also: wordIf(Media.touch, "coarse", ""), off: mediaNone},
-}
-
-// subject is what a condition is answered for: the viewport, or a query
-// container's content box, whose sizes are known on its sized axes.
-type subject struct {
-	m     Media
-	sized sizeAxes
-	// vars are the container's custom properties, and units what a
-	// container query's lengths stand for there, worked out from of the
-	// first time a length is read.
-	vars  map[string]string
-	of    *dom.Node
-	env   *measures
-	units *Units
-	// scroll is a scroll-state container's state, nil for any other;
-	// rtl its direction.
-	scroll *media.ScrollState
-	rtl    bool
-}
-
-func viewportSubject(m Media) *subject {
-	return &subject{m: m, sized: bothAxes, units: initialUnits(m)}
-}
-
-func (s *subject) lengthUnits() *Units {
-	if s.units == nil {
-		s.units = s.env.unitsAt(s.of)
-	}
-	return s.units
-}
-
-// matches reports whether one of l's queries holds for m; a list with
-// none always does.
-func (l *mediaList) matches(m Media) bool {
-	if len(l.queries) == 0 {
-		return true
-	}
-	return slices.ContainsFunc(l.queries, func(q mediaQuery) bool { return q.matches(m) })
-}
-
-func (q mediaQuery) matches(m Media) bool {
-	if q.bad {
-		return false
-	}
-	result := triOf(q.kind == "" || q.kind == kwAll || q.kind == "screen")
-	if q.cond != nil {
-		result = min(result, q.cond.eval(viewportSubject(m)))
-	}
-	if q.not {
-		result = -result
-	}
-	return result == yes
-}
-
-func (c *mediaCond) eval(s *subject) tri {
-	switch c.op {
-	case mediaNot:
-		return -c.kids[0].eval(s)
-	case mediaAnd:
-		result := yes
-		for i := range c.kids {
-			result = min(result, c.kids[i].eval(s))
-		}
-		return result
-	case mediaOr:
-		result := no
-		for i := range c.kids {
-			result = max(result, c.kids[i].eval(s))
-		}
-		return result
-	case mediaUnknown:
-		return unknown
-	case mediaStyle:
-		v, has := s.vars[c.name]
-		return triOf(has && (!c.valued || v == c.word))
-	case mediaStyleRange:
-		return triOf(c.rng.holds(s.rangeSide))
-	case mediaScrollState:
-		return c.scrollEval(s)
-	case mediaFeature:
-		// below
-	}
-	if c.spec.axes&^s.sized != 0 {
-		return unknown
-	}
-	m := s.m
-	if c.spec.kind == mediaWord {
-		is, also := c.spec.word(m), ""
-		if c.spec.also != nil {
-			also = c.spec.also(m)
-		}
-		if c.word == "" {
-			return triOf(is != c.spec.off)
-		}
-		return triOf(is == c.word || also == c.word)
-	}
-	is := c.spec.of(m)
-	if len(c.bounds) == 0 {
-		return triOf(is != 0)
-	}
-	for _, b := range c.bounds {
-		v := b.value.at(s)
-		holds := b.orEqual && is == v
-		switch b.cmp {
-		case '<':
-			holds = holds || is < v
-		case '>':
-			holds = holds || is > v
-		case '=':
-			holds = is == v
-		}
-		if !holds {
-			return no
-		}
-	}
-	return yes
+var mediaFeatures = map[string]*conditions.Feature{
+	"width":                  conditions.Width,
+	"height":                 conditions.Height,
+	"device-width":           conditions.Width,
+	"device-height":          conditions.Height,
+	"aspect-ratio":           conditions.AspectRatio,
+	"device-aspect-ratio":    conditions.AspectRatio,
+	nameResolution:           conditions.Resolution,
+	"color":                  conditions.ColorBits,
+	"monochrome":             conditions.Monochrome,
+	"grid":                   conditions.Grid,
+	"orientation":            conditions.Orientation,
+	"prefers-color-scheme":   conditions.ColorScheme,
+	"prefers-reduced-motion": conditions.ReducedMotion,
+	"prefers-contrast":       conditions.Contrast,
+	"forced-colors":          conditions.ForcedColors,
+	"hover":                  conditions.Hover,
+	"any-hover":              conditions.AnyHover,
+	"pointer":                conditions.Pointer,
+	"any-pointer":            conditions.AnyPointer,
 }
 
 // mediaParser reads media queries, or container queries when container
@@ -421,76 +63,88 @@ func (p *mediaParser) kind() string {
 	return atMedia
 }
 
-func (p *mediaParser) specs() map[string]*mediaSpec {
+func (p *mediaParser) features() map[string]*conditions.Feature {
 	if p.container {
-		return containerSpecs
+		return containerFeatures
 	}
-	return mediaSpecs
+	return mediaFeatures
 }
 
 // list reads an @media rule's prelude.
-func (p *mediaParser) list(prelude []Component) *mediaList {
-	l := &mediaList{text: strings.TrimSpace(join(prelude))}
+func (p *mediaParser) list(prelude []Component) *conditions.List {
+	written := strings.TrimSpace(join(prelude))
 	if len(trim(prelude)) == 0 {
-		return l
+		return conditions.NewList(written)
 	}
+
+	var queries []conditions.Query
 	for _, part := range splitOn(prelude, func(c Component) bool { return c.Kind == Comma }) {
 		q, ok := p.query(items(part))
 		if !ok {
-			pos := Pos{Line: 1, Col: 1}
-			if len(prelude) > 0 {
-				pos = prelude[0].Pos
-			}
-			if len(trim(part)) > 0 {
-				pos = trim(part)[0].Pos
+			pos := prelude[0].Pos
+			if given := trim(part); len(given) > 0 {
+				pos = given[0].Pos
 			}
 			p.warn(pos, "@media: %q is no media query, and never holds", strings.TrimSpace(join(part)))
-			q = mediaQuery{bad: true}
+			q = conditions.Malformed()
 		}
-		l.queries = append(l.queries, q)
+		queries = append(queries, q)
 	}
-	return l
+
+	return conditions.NewList(written, queries...)
 }
 
 func reservedMediaWord(c Component) bool { return isWord(c, "and", "or", "not", "only", "layer") }
 
-func (p *mediaParser) query(toks []Component) (mediaQuery, bool) {
-	var q mediaQuery
+func (p *mediaParser) query(toks []Component) (conditions.Query, bool) {
+	var none conditions.Query
 	if len(toks) == 0 {
-		return q, false
+		return none, false
 	}
 	typed := toks
+	negated := false
 	switch {
 	case isWord(toks[0], "not") && len(toks) > 1 && toks[1].Kind == Ident:
-		q.not, typed = true, toks[1:]
+		negated, typed = true, toks[1:]
 	case isWord(toks[0], "only"):
 		typed = toks[1:]
 		if len(typed) == 0 || typed[0].Kind != Ident {
-			return q, false
+			return none, false
 		}
 	}
 	if typed[0].Kind != Ident || isWord(typed[0], "not") {
 		cond, ok := p.condition(toks, true)
-		q.cond = cond
-		return q, ok
+
+		return conditions.NewQuery(cond), ok
 	}
 	if reservedMediaWord(typed[0]) {
-		return q, false
+		return none, false
 	}
-	q.kind = strings.ToLower(typed[0].Text)
-	if len(typed) == 1 {
-		return q, true
+
+	var cond *conditions.Condition
+	if len(typed) > 1 {
+		if !isWord(typed[1], "and") || len(typed) == 2 {
+			return none, false
+		}
+		var ok bool
+		if cond, ok = p.condition(typed[2:], false); !ok {
+			return none, false
+		}
 	}
-	if !isWord(typed[1], "and") || len(typed) == 2 {
-		return q, false
+
+	q := conditions.NewQuery(cond)
+	if !isWord(typed[0], kwAll, "screen") {
+		q = q.Elsewhere()
 	}
-	cond, ok := p.condition(typed[2:], false)
-	q.cond = cond
-	return q, ok
+	if negated {
+		q = q.Not()
+	}
+
+	return q, true
 }
 
 // condition reads not (…), or (…) joined by and, or by or where orOK.
-func (p *mediaParser) condition(toks []Component, orOK bool) (*mediaCond, bool) {
+func (p *mediaParser) condition(toks []Component, orOK bool) (*conditions.Condition, bool) {
 	if len(toks) == 0 {
 		return nil, false
 	}
@@ -499,8 +153,11 @@ func (p *mediaParser) condition(toks []Component, orOK bool) (*mediaCond, bool) 
 			return nil, false
 		}
 		kid, ok := p.inParens(toks[1])
-		return &mediaCond{op: mediaNot, kids: []mediaCond{kid}}, ok
+		negated := conditions.Not(kid)
+
+		return &negated, ok
 	}
+
 	first, ok := p.inParens(toks[0])
 	if !ok {
 		return nil, false
@@ -508,25 +165,31 @@ func (p *mediaParser) condition(toks []Component, orOK bool) (*mediaCond, bool) 
 	if len(toks) == 1 {
 		return &first, true
 	}
-	c := &mediaCond{op: mediaAnd, kids: []mediaCond{first}}
-	if isWord(toks[1], "or") && orOK {
-		c.op = mediaOr
+
+	joiner := kwAnd
+	joined := conditions.All
+	if orOK && isWord(toks[1], "or") {
+		joiner = "or"
+		joined = conditions.AnyOf
 	}
+
+	kids := []conditions.Condition{first}
 	for i := 1; i < len(toks); i += 2 {
-		joins := isWord(toks[i], "and") && c.op == mediaAnd || isWord(toks[i], "or") && c.op == mediaOr
-		if !joins || i+1 >= len(toks) {
+		if !isWord(toks[i], joiner) || i+1 >= len(toks) {
 			return nil, false
 		}
 		kid, kidOK := p.inParens(toks[i+1])
 		if !kidOK {
 			return nil, false
 		}
-		c.kids = append(c.kids, kid)
+		kids = append(kids, kid)
 	}
-	return c, true
+	c := joined(kids...)
+
+	return &c, true
 }
 
-func (p *mediaParser) inParens(c Component) (mediaCond, bool) {
+func (p *mediaParser) inParens(c Component) (conditions.Condition, bool) {
 	switch {
 	case c.Kind == Function && p.container && !p.inStyle && !p.inScrollState && strings.EqualFold(c.Text, fnStyle):
 		return p.styleQuery(c), true
@@ -535,9 +198,9 @@ func (p *mediaParser) inParens(c Component) (mediaCond, bool) {
 		return p.scrollStateQuery(c), true
 	case c.Kind == Function:
 		p.warn(c.Pos, "%s: %s() is not supported; its query never holds", p.rule(), c.Text)
-		return mediaCond{op: mediaUnknown}, true
+		return conditions.Unknown(), true
 	case c.Kind != LParen:
-		return mediaCond{}, false
+		return conditions.Unknown(), false
 	}
 	inner := items(c.Args)
 	nested := len(inner) > 0 && (inner[0].Kind == LParen ||
@@ -545,7 +208,7 @@ func (p *mediaParser) inParens(c Component) (mediaCond, bool) {
 	if nested || len(inner) > 1 && isWord(inner[0], "not") {
 		cond, ok := p.condition(inner, true)
 		if !ok {
-			return mediaCond{}, false
+			return conditions.Unknown(), false
 		}
 		return *cond, true
 	}
@@ -560,12 +223,11 @@ func (p *mediaParser) inParens(c Component) (mediaCond, bool) {
 
 // feature reads (name), (name: value) or a range such as
 // (400px <= width < 900px). What ui doesn't read is unknown.
-func (p *mediaParser) feature(at Component, toks []Component) mediaCond {
-	unknownFeature := mediaCond{op: mediaUnknown}
+func (p *mediaParser) feature(at Component, toks []Component) conditions.Condition {
+	unknownFeature := conditions.Unknown()
 	isCmp := func(c Component) bool {
 		return c.Kind == Delim && strings.ContainsAny(c.Text, "<>=") && len(c.Text) == 1
 	}
-	var c mediaCond
 	var name string
 	switch {
 	case len(toks) == 1 && toks[0].Kind == Ident:
@@ -582,42 +244,38 @@ func (p *mediaParser) feature(at Component, toks []Component) mediaCond {
 	if !known {
 		return unknownFeature
 	}
-	bound := byte(0)
-	specs := p.specs()
-	spec := specs[plain]
-	if rest, ok := strings.CutPrefix(plain, "min-"); ok && spec == nil {
-		bound, spec = '>', specs[rest]
-	} else if rest, ok = strings.CutPrefix(plain, "max-"); ok && spec == nil {
-		bound, spec = '<', specs[rest]
+	bound := conditions.Equal
+	features := p.features()
+	feature := features[plain]
+	if rest, ok := strings.CutPrefix(plain, "min-"); ok && feature == nil {
+		bound, feature = conditions.GreaterOrEqual, features[rest]
+	} else if rest, ok = strings.CutPrefix(plain, "max-"); ok && feature == nil {
+		bound, feature = conditions.LessOrEqual, features[rest]
 	}
-	if spec == nil || bound != 0 && (spec.kind == mediaWord || len(toks) == 1) {
+	if feature == nil || bound != conditions.Equal && (feature.Kind() == conditions.Word || len(toks) == 1) {
 		p.warn(at.Pos, "%s: the %s feature is not supported; its query never holds", p.rule(), name)
 		return unknownFeature
 	}
-	c.spec = spec
 	if len(toks) == 1 {
-		return c
+		return conditions.On(feature)
 	}
 	value := toks[2:]
-	if spec.kind == mediaWord {
-		if len(value) != 1 || !isWord(value[0], spec.words...) {
+	if feature.Kind() == conditions.Word {
+		if len(value) != 1 || !isWord(value[0], feature.Words()...) {
 			p.warn(value[0].Pos, "%s: %s takes %s; its query never holds", p.rule(), name,
-				strings.Join(spec.words, ", "))
+				strings.Join(feature.Words(), ", "))
 			return unknownFeature
 		}
-		c.word = strings.ToLower(value[0].Text)
-		return c
+
+		return conditions.Is(feature, strings.ToLower(value[0].Text))
 	}
-	v, ok := p.valueOf(spec.kind, value, bare)
+	v, ok := p.valueOf(feature.Kind(), value, bare)
 	if !ok {
 		p.warn(value[0].Pos, "%s: %s can't take %s; its query never holds", p.rule(), name, join(value))
 		return unknownFeature
 	}
-	if bound == 0 {
-		bound = '='
-	}
-	c.bounds = []mediaBound{{cmp: bound, orEqual: true, value: v}}
-	return c
+
+	return conditions.Within(feature, conditions.NewBound(bound, v))
 }
 
 // vendorFeature is the feature name stands for, bare when its value is a
@@ -639,23 +297,19 @@ func (p *mediaParser) vendorFeature(name string) (string, bool, bool) {
 
 // rangeFeature reads width > 400px, 400px < width and
 // 400px < width <= 900px.
-func (p *mediaParser) rangeFeature(at Component, toks []Component, isCmp func(Component) bool) mediaCond {
-	unknownFeature := mediaCond{op: mediaUnknown}
-	type operator struct {
-		cmp     byte
-		orEqual bool
-	}
+func (p *mediaParser) rangeFeature(at Component, toks []Component, isCmp func(Component) bool) conditions.Condition {
+	unknownFeature := conditions.Unknown()
 	var operands [][]Component
-	var ops []operator
+	var ops []conditions.Comparison
 	start := 0
 	for i := 0; i < len(toks); i++ {
 		if !isCmp(toks[i]) {
 			continue
 		}
 		operands = append(operands, toks[start:i])
-		op := operator{cmp: toks[i].Text[0]}
-		if op.cmp != '=' && i+1 < len(toks) && toks[i+1].Kind == Delim && toks[i+1].Text == "=" {
-			op.orEqual = true
+		op := comparisons[toks[i].Text]
+		if op != conditions.Equal && i+1 < len(toks) && toks[i+1].Kind == Delim && toks[i+1].Text == "=" {
+			op = orEqual(op)
 			i++
 		}
 		ops = append(ops, op)
@@ -663,37 +317,82 @@ func (p *mediaParser) rangeFeature(at Component, toks []Component, isCmp func(Co
 	}
 	operands = append(operands, toks[start:])
 	named := slices.IndexFunc(operands, func(o []Component) bool { return len(o) == 1 && o[0].Kind == Ident })
-	bad := named < 0 || len(ops) > 2 || len(ops) == 2 && (named != 1 || ops[0].cmp != ops[1].cmp || ops[0].cmp == '=')
+	bad := named < 0 || len(ops) > 2 || len(ops) == 2 && (named != 1 || !sameWay(ops[0], ops[1]))
 	if bad || len(ops) == 1 && named > 1 {
 		p.warn(at.Pos, "%s: %s is no %s feature; its query never holds", p.rule(), at.String(), p.kind())
 		return unknownFeature
 	}
 	name := strings.ToLower(operands[named][0].Text)
-	spec := p.specs()[name]
-	if spec == nil || spec.kind == mediaWord {
+	feature := p.features()[name]
+	if feature == nil || feature.Kind() == conditions.Word {
 		p.warn(at.Pos, "%s: the %s feature is not supported in a range; its query never holds", p.rule(), name)
 		return unknownFeature
 	}
-	c := mediaCond{spec: spec}
+	var bounds []conditions.Bound
 	for i, op := range ops {
 		side := operands[i+1]
 		if i < named {
 			// The feature stands on the right: its comparison turns round.
 			side = operands[i]
-			switch op.cmp {
-			case '<':
-				op.cmp = '>'
-			case '>':
-				op.cmp = '<'
-			}
+			op = turned(op)
 		}
-		v, ok := p.valueOf(spec.kind, side, false)
+		v, ok := p.valueOf(feature.Kind(), side, false)
 		if !ok {
 			p.warn(at.Pos, "%s: %s can't take %s; its query never holds", p.rule(), name, join(side))
 			return unknownFeature
 		}
-		c.bounds = append(c.bounds, mediaBound{cmp: op.cmp, orEqual: op.orEqual || op.cmp == '=', value: v})
+		bounds = append(bounds, conditions.NewBound(op, v))
 	}
+
+	return conditions.Within(feature, bounds...)
+}
+
+// comparisons are a range's operators, without the equality some add.
+//
+//nolint:gochecknoglobals // lookup table
+var comparisons = map[string]conditions.Comparison{
+	"=": conditions.Equal,
+	"<": conditions.Less,
+	">": conditions.Greater,
+}
+
+func orEqual(c conditions.Comparison) conditions.Comparison {
+	if c == conditions.Less {
+		return conditions.LessOrEqual
+	}
+
+	return conditions.GreaterOrEqual
+}
+
+func points(c conditions.Comparison) (bool, bool) {
+	less := c == conditions.Less || c == conditions.LessOrEqual
+	greater := c == conditions.Greater || c == conditions.GreaterOrEqual
+
+	return less, greater
+}
+
+// sameWay reports whether both a and b say less, or both say greater.
+func sameWay(a, b conditions.Comparison) bool {
+	less, greater := points(a)
+	alsoLess, alsoGreater := points(b)
+
+	return less && alsoLess || greater && alsoGreater
+}
+
+// turned is c with its two sides exchanged.
+func turned(c conditions.Comparison) conditions.Comparison {
+	switch c {
+	case conditions.Less:
+		return conditions.Greater
+	case conditions.LessOrEqual:
+		return conditions.GreaterOrEqual
+	case conditions.Greater:
+		return conditions.Less
+	case conditions.GreaterOrEqual:
+		return conditions.LessOrEqual
+	case conditions.Equal:
+	}
+
 	return c
 }
 
@@ -702,8 +401,8 @@ var resolutionUnits = map[string]float64{unitDppx: 1, "x": 1, "dpi": 1.0 / 96, "
 
 // valueOf reads a feature's value: a container query's lengths are in
 // any unit its container measures.
-func (p *mediaParser) valueOf(kind mediaValueKind, v []Component, bare bool) (mediaValue, bool) {
-	if p.container && kind == mediaLength {
+func (p *mediaParser) valueOf(kind conditions.Kind, v []Component, bare bool) (conditions.Value, bool) {
+	if p.container && kind == conditions.Length {
 		return containerLengthOf(v)
 	}
 	return mediaValueOf(kind, v, bare)
@@ -711,51 +410,51 @@ func (p *mediaParser) valueOf(kind mediaValueKind, v []Component, bare bool) (me
 
 // mediaValueOf reads a feature's value; bare takes a resolution as a
 // bare number of dppx.
-func mediaValueOf(kind mediaValueKind, v []Component, bare bool) (mediaValue, bool) {
+func mediaValueOf(kind conditions.Kind, v []Component, bare bool) (conditions.Value, bool) {
 	if len(v) == 0 {
-		return mediaValue{}, false
+		return conditions.Value{}, false
 	}
 	unit := strings.ToLower(v[0].Unit)
 	switch kind {
-	case mediaLength:
+	case conditions.Length:
 		return mediaLengthOf(v)
-	case mediaRatio:
+	case conditions.Ratio:
 		return mediaRatioValue(v)
-	case mediaResolution:
+	case conditions.Density:
 		switch {
 		case len(v) != 1:
 		case bare && v[0].Kind == Number:
-			return mediaValue{num: v[0].Num}, true
+			return conditions.Number(v[0].Num), true
 		case v[0].Kind == Dimension && resolutionUnits[unit] != 0:
-			return mediaValue{num: v[0].Num * resolutionUnits[unit]}, true
+			return conditions.Number(v[0].Num * resolutionUnits[unit]), true
 		}
-	case mediaInteger:
+	case conditions.Integer:
 		if len(v) == 1 && v[0].Kind == Number && v[0].Int {
-			return mediaValue{num: v[0].Num}, true
+			return conditions.Number(v[0].Num), true
 		}
-	case mediaWord:
+	case conditions.Word:
 		// a word is no number
 	}
-	return mediaValue{}, false
+	return conditions.Value{}, false
 }
 
 // mediaRatioValue reads a ratio: a number, over 1, or two around a slash.
-func mediaRatioValue(v []Component) (mediaValue, bool) {
-	r := mediaRatioOf{under: Dim{Num: 1}}
+func mediaRatioValue(v []Component) (conditions.Value, bool) {
+	r := writtenRatio{under: Dim{Num: 1}}
 	var ok bool
 	if r.over, ok = ratioSide(v[0]); !ok {
-		return mediaValue{}, false
+		return conditions.Value{}, false
 	}
 
 	switch {
 	case len(v) == 1:
-		return mediaValue{ratio: &r}, true
+		return r.value(), true
 	case len(v) != 3 || !isSlash(v[1]):
-		return mediaValue{}, false
+		return conditions.Value{}, false
 	}
 	r.under, ok = ratioSide(v[2])
 
-	return mediaValue{ratio: &r}, ok
+	return r.value(), ok
 }
 
 // ratioSide reads a number of a ratio, written out from 0 up, or as a
@@ -776,65 +475,20 @@ func ratioSide(c Component) (Dim, bool) {
 // absolute units, em and rem of 16 pixels, the initial font's other
 // units, and the viewport's, the small, large and dynamic viewports being
 // the one, alone or in a calc(), min(), max() or clamp().
-func mediaLengthOf(v []Component) (mediaValue, bool) {
+func mediaLengthOf(v []Component) (conditions.Value, bool) {
 	switch {
 	case len(v) != 1:
 	case v[0].Kind == Number && v[0].Num == 0:
-		return mediaValue{}, true
+		return conditions.Value{}, true
 	case v[0].Kind == Dimension || v[0].Kind == Function:
 		d, err := parseDim(v[0])
 		if err != nil || d.typ != typeLength || d.pct {
 			break
 		}
 		if d.rel == 0 && len(d.terms) == 0 {
-			return mediaValue{num: d.Px + 16*(d.Em+d.Rem)}, true
+			return conditions.Number(d.Px + 16*(d.Em+d.Rem)), true
 		}
-		return mediaValue{dim: &d}, true
+		return measuredLength(d), true
 	}
-	return mediaValue{}, false
-}
-
-// mediaOff is, for each of sheets with @media rules, the rules whose
-// queries don't all hold for m; nil when no sheet has any.
-func mediaOff(sheets []*Sheet, m Media) [][]bool {
-	return rulesOff(sheets, m, false)
-}
-
-// rulesOff is mediaOff with the rules of @starting-style on when
-// starting is set, else off.
-func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
-	var off [][]bool
-	for si, s := range sheets {
-		if len(s.media) == 0 && (starting || !slices.ContainsFunc(s.Rules, func(r Rule) bool { return r.starting })) {
-			continue
-		}
-		if off == nil {
-			off = make([][]bool, len(sheets))
-		}
-		holds := make([]bool, len(s.media))
-		for i, l := range s.media {
-			holds[i] = l.matches(m)
-		}
-		off[si] = make([]bool, len(s.Rules))
-		for ri := range s.Rules {
-			off[si][ri] = s.Rules[ri].starting && !starting
-			for _, i := range s.Rules[ri].media {
-				if !holds[i] {
-					off[si][ri] = true
-				}
-			}
-		}
-	}
-	return off
-}
-
-// startingRules reports whether some rule of sheets is in @starting-style.
-func startingRules(sheets []*Sheet) bool {
-	return slices.ContainsFunc(sheets, func(s *Sheet) bool {
-		return slices.ContainsFunc(s.Rules, func(r Rule) bool { return r.starting })
-	})
-}
-
-func sameOff(a, b [][]bool) bool {
-	return slices.EqualFunc(a, b, slices.Equal[[]bool])
+	return conditions.Value{}, false
 }
