@@ -3,6 +3,7 @@ package kit
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -22,6 +23,6 @@ func Image(src string, args ...ui.Arg) *ui.Node {
 // "kit-tile-image" repeating src across its box. Give it a size: tiles have
 // none of their own.
 func TileImage(src string, args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-tile-image"), ui.Style(fmt.Sprintf("background-image: url(%q)", src))},
+	return ui.Div(append([]ui.Arg{ui.Class("kit-tile-image"), css.Style(fmt.Sprintf("background-image: url(%q)", src))},
 		args...)...)
 }

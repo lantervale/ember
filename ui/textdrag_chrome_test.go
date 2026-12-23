@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/goregular"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -124,7 +125,7 @@ func TestADragOfSelectedTextIsChromes(t *testing.T) {
 }
 
 func textDragOptions() []ui.DocumentOption {
-	return []ui.DocumentOption{ui.CSS(textDragSheet),
+	return []ui.DocumentOption{css.CSS(textDragSheet),
 		ui.FetchFonts(func(_, _ string) ([]byte, error) { return goregular.TTF, nil })}
 }
 

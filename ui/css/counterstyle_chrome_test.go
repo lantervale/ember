@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -42,11 +43,11 @@ func TestComplexCounterStylesWriteAsChromes(t *testing.T) {
 			text := css.Represent(name, n)
 			pairs = append(pairs, pair{name, n, text})
 			ps = append(ps, ui.P(
-				ui.Span(ui.Class(fmt.Sprintf("s%d", i)), ui.Style(fmt.Sprintf("counter-reset: n %d", n))),
+				ui.Span(ui.Class(fmt.Sprintf("s%d", i)), embercss.Style(fmt.Sprintf("counter-reset: n %d", n))),
 				ui.Span(ui.Text(text))))
 		}
 	}
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(embercss.CSS(sheet))
 	d.Body().Append(ps...)
 	raw, err := chrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("p")).map(p =>
 		[p.children[0].getBoundingClientRect().width, p.children[1].getBoundingClientRect().width])`)

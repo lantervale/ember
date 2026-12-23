@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -18,7 +19,7 @@ import (
 // rows is a paragraph of n one-word lines, broken by newlines: Chrome reports a br that
 // follows a column break from its paragraph's first column.
 func rows(style string, n int) *ui.Node {
-	args := []ui.Arg{ui.Style("white-space: pre; " + style)}
+	args := []ui.Arg{css.Style("white-space: pre; " + style)}
 	for i := range n {
 		if i > 0 {
 			args = append(args, ui.Text("\n"))
@@ -44,7 +45,7 @@ func TestColumnsMatchChrome(t *testing.T) {
 p { margin: 0 0 10px; background: #cdf; } .tall { height: 130px; background: #fcc; }
 .box { width: 50px; height: 50px; background: #888; }`
 	m := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("m"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("m"), css.Style(style)}, kids...)...)
 	}
 	cases := map[string]*ui.Document{
 		"blocks balanced over two columns": styled(base,
@@ -58,7 +59,7 @@ p { margin: 0 0 10px; background: #cdf; } .tall { height: 130px; background: #fc
 			m("", words("", prose(3))),
 			m("column-count: 3", words("text-align: justify", prose(4)), words("text-align: right", prose(2))),
 			m("padding: 5px; border: 3px solid", rows("padding: 4px; border: 2px solid red", 6)),
-			m("", rows("margin: 0", 3), ui.Div(ui.Style("padding: 10px; border: 1px solid"), rows("margin: 0", 3))),
+			m("", rows("margin: 0", 3), ui.Div(css.Style("padding: 10px; border: 1px solid"), rows("margin: 0", 3))),
 		),
 		"text of the container itself": styled(base,
 			m("", ui.Text(prose(3))),
@@ -66,8 +67,8 @@ p { margin: 0 0 10px; background: #cdf; } .tall { height: 130px; background: #fc
 		),
 		"empty room is cut anywhere": styled(base,
 			m("", ui.Div(ui.Class("tall"))),
-			m("", rows("", 3), ui.Div(ui.Class("tall"), ui.Style("height: 50px")), rows("", 2)),
-			m("column-count: 3", ui.Div(ui.Class("tall"), ui.Style("height: 100px; padding: 6px; border: 2px solid")),
+			m("", rows("", 3), ui.Div(ui.Class("tall"), css.Style("height: 50px")), rows("", 2)),
+			m("column-count: 3", ui.Div(ui.Class("tall"), css.Style("height: 100px; padding: 6px; border: 2px solid")),
 				rows("margin: 0", 2)),
 		),
 		"orphans and widows": styled(base+` p { margin: 0; }`,
@@ -79,11 +80,11 @@ p { margin: 0 0 10px; background: #cdf; } .tall { height: 130px; background: #fc
 			m("column-count: 3", rows("orphans: 3; widows: 3", 8)),
 		),
 		"monolithic boxes and break-inside": styled(base+` p { margin: 0; }`,
-			m("", ui.Img(ui.Style("display: block; width: 50px; height: 70px")), rows("", 2)),
-			m("", rows("", 2), ui.Div(ui.Style("overflow: hidden; height: 70px")), rows("", 1)),
+			m("", ui.Img(css.Style("display: block; width: 50px; height: 70px")), rows("", 2)),
+			m("", rows("", 2), ui.Div(css.Style("overflow: hidden; height: 70px")), rows("", 1)),
 			m("", rows("", 2), rows("break-inside: avoid", 4), rows("", 2)),
 			m("", rows("", 2), rows("page-break-inside: avoid", 4), rows("", 2)),
-			m("", rows("", 3), ui.Div(ui.Style("display: inline-block; width: 30px; height: 45px; background: #888")),
+			m("", rows("", 3), ui.Div(css.Style("display: inline-block; width: 30px; height: 45px; background: #888")),
 				rows("", 2)),
 		),
 		"forced and avoided breaks": styled(base+` p { margin: 0; }`,
@@ -102,7 +103,7 @@ p { margin: 0 0 10px; background: #cdf; } .tall { height: 130px; background: #fc
 			m("", rows("", 2), rows("break-before: page", 2), rows("", 2)),
 			m("", rows("", 2), rows("break-inside: avoid", 9)),
 			m("", ui.Div(ui.Class("f"), rows("", 2), rows("break-before: column", 2), rows("", 1))),
-			m("column-count: 3", rows("", 1), ui.Div(ui.Style("break-inside: avoid"), rows("", 2),
+			m("column-count: 3", rows("", 1), ui.Div(css.Style("break-inside: avoid"), rows("", 2),
 				rows("break-before: column", 2))),
 		),
 		"a height, column-fill and columns that overflow": styled(base+` p { margin: 0; }`,
@@ -126,73 +127,73 @@ p { margin: 0 0 10px; background: #cdf; } .tall { height: 130px; background: #fc
 		),
 		"a container that shrinks to its columns": styled(base+` p { margin: 0; } .m { width: auto; }`,
 			m("display: inline-block", ui.P(ui.Text("hello world")), ui.P(ui.Text("hello"))),
-			ui.Div(ui.Style("overflow: hidden"),
+			ui.Div(css.Style("overflow: hidden"),
 				m("float: left; columns: 100px", ui.P(ui.Text("hello world")), ui.P(ui.Text("hello"))),
 				m("float: left; clear: left; columns: 2 100px", ui.P(ui.Text("hello world")), ui.P(ui.Text("hello")))),
-			ui.Div(ui.Style("position: relative; height: 40px"),
+			ui.Div(css.Style("position: relative; height: 40px"),
 				m("position: absolute; column-count: 3", ui.P(ui.Text("hello world")), ui.P(ui.Text("hello")),
 					ui.P(ui.Text("you")))),
 		),
 		"positioned boxes": styled(base+` p { margin: 0; } .m { position: relative; }
 .abs { position: absolute; width: 10px; height: 10px; background: #f00; }`,
-			m("", ui.Div(ui.Class("abs"), ui.Style("top: 3px; right: 4px")), rows("", 3),
-				ui.P(ui.Style("white-space: pre"), ui.Span(ui.Text("one"), ui.Span(ui.Class("abs"))), ui.Text("\ntwo\nthree"))),
+			m("", ui.Div(ui.Class("abs"), css.Style("top: 3px; right: 4px")), rows("", 3),
+				ui.P(css.Style("white-space: pre"), ui.Span(ui.Text("one"), ui.Span(ui.Class("abs"))), ui.Text("\ntwo\nthree"))),
 			m("", rows("", 3), rows("position: relative; top: 5px; left: 5px", 3)),
-			m("", rows("", 3), ui.Div(ui.Class("abs"), ui.Style("position: absolute")), rows("", 3)),
-			m("", rows("", 2), ui.Div(ui.Style("position: relative"), rows("", 2),
-				ui.Div(ui.Class("abs"), ui.Style("bottom: 0; right: 0")))),
+			m("", rows("", 3), ui.Div(ui.Class("abs"), css.Style("position: absolute")), rows("", 3)),
+			m("", rows("", 2), ui.Div(css.Style("position: relative"), rows("", 2),
+				ui.Div(ui.Class("abs"), css.Style("bottom: 0; right: 0")))),
 		),
 		"floats in columns": styled(base+` p { margin: 0; }`,
-			m("", ui.Div(ui.Class("box"), ui.Style("float: left")), rows("", 6)),
-			m("", rows("", 3), ui.Div(ui.Class("box"), ui.Style("float: right")), rows("", 3)),
-			m("", ui.Div(ui.Class("box"), ui.Style("float: left; margin-right: 6px")), words("", prose(3))),
+			m("", ui.Div(ui.Class("box"), css.Style("float: left")), rows("", 6)),
+			m("", rows("", 3), ui.Div(ui.Class("box"), css.Style("float: right")), rows("", 3)),
+			m("", ui.Div(ui.Class("box"), css.Style("float: left; margin-right: 6px")), words("", prose(3))),
 		),
 		"a table cut between rows": styled(base+` p { margin: 0; } table { border-spacing: 0; background: #cdf; }
 td { padding: 0; }`,
 			m("", ui.Table(tableRows("r", 6)...)),
 			m("", rows("", 3), ui.Table(tableRows("r", 4)...), rows("", 2)),
 			m("", ui.Table(ui.Thead(ui.Tr(ui.Td(ui.Text("head")))), ui.Tbody(tableRows("r", 5)...))),
-			m("", ui.Table(ui.Style("border: 2px solid; padding: 3px"), ui.Tbody(tableRows("r", 4)...),
+			m("", ui.Table(css.Style("border: 2px solid; padding: 3px"), ui.Tbody(tableRows("r", 4)...),
 				ui.Tbody(tableRows("s", 3)...))),
-			m("", ui.Table(ui.Style("break-inside: avoid"), ui.Tbody(tableRows("r", 4)...)), rows("", 2)),
+			m("", ui.Table(css.Style("break-inside: avoid"), ui.Tbody(tableRows("r", 4)...)), rows("", 2)),
 		),
 		"a flex container cut between its items and lines": styled(base+` p { margin: 0; }
 .f { display: flex; background: #cdf; } .w { width: 45px; height: 30px; background: #888; }`,
-			m("", ui.Div(ui.Class("f"), ui.Style("flex-direction: column"), rows("", 2), rows("", 2), rows("", 2))),
-			m("", ui.Div(ui.Class("f"), ui.Style("flex-wrap: wrap; width: 100px"), ui.Div(ui.Class("w")),
+			m("", ui.Div(ui.Class("f"), css.Style("flex-direction: column"), rows("", 2), rows("", 2), rows("", 2))),
+			m("", ui.Div(ui.Class("f"), css.Style("flex-wrap: wrap; width: 100px"), ui.Div(ui.Class("w")),
 				ui.Div(ui.Class("w")), ui.Div(ui.Class("w")), ui.Div(ui.Class("w")), ui.Div(ui.Class("w")),
 				ui.Div(ui.Class("w")))),
 			m("", ui.Div(ui.Class("f"), rows("", 4), rows("", 2))),
-			m("", rows("", 3), ui.Div(ui.Class("f"), ui.Style("padding: 4px; border: 2px solid; gap: 6px"),
+			m("", rows("", 3), ui.Div(ui.Class("f"), css.Style("padding: 4px; border: 2px solid; gap: 6px"),
 				rows("", 3), ui.Div(ui.Class("w"))), rows("", 1)),
-			m("", ui.Div(ui.Class("f"), ui.Style("break-inside: avoid"), rows("", 4)), rows("", 2)),
+			m("", ui.Div(ui.Class("f"), css.Style("break-inside: avoid"), rows("", 4)), rows("", 2)),
 		),
 		"a positioned box cut": styled(base+` p { margin: 0; } .m { position: relative; }
 .abs { position: absolute; top: 10px; left: 0; width: 60px; background: #f00; }`,
 			m("", rows("position: relative; top: 4px", 6)),
-			m("", ui.Div(ui.Style("position: relative"), rows("", 2), ui.Div(ui.Class("abs"), rows("", 4)))),
+			m("", ui.Div(css.Style("position: relative"), rows("", 2), ui.Div(ui.Class("abs"), rows("", 4)))),
 			m("height: 60px; column-fill: auto", ui.Div(ui.Class("abs"), rows("", 6))),
 		),
 		"a table's spacing and captions cut": styled(base+` p { margin: 0; } table { background: #cdf; }
 td { padding: 0; } caption { background: #fc8; }`,
-			m("", ui.Table(ui.Style("border-spacing: 0 6px"), ui.Tbody(tableRows("r", 6)...))),
-			m("", ui.Table(ui.Style("border-spacing: 4px; border: 2px solid"), ui.Tbody(tableRows("r", 5)...))),
-			m("", ui.Table(ui.Style("border-spacing: 0"), ui.Caption(ui.Text("caption")), ui.Tbody(tableRows("r", 6)...))),
-			m("", ui.Table(ui.Style("border-spacing: 0; caption-side: bottom"), ui.Caption(ui.Text("below")),
+			m("", ui.Table(css.Style("border-spacing: 0 6px"), ui.Tbody(tableRows("r", 6)...))),
+			m("", ui.Table(css.Style("border-spacing: 4px; border: 2px solid"), ui.Tbody(tableRows("r", 5)...))),
+			m("", ui.Table(css.Style("border-spacing: 0"), ui.Caption(ui.Text("caption")), ui.Tbody(tableRows("r", 6)...))),
+			m("", ui.Table(css.Style("border-spacing: 0; caption-side: bottom"), ui.Caption(ui.Text("below")),
 				ui.Tbody(tableRows("r", 6)...))),
 		),
 		"a grid cut between its rows": styled(base+` p { margin: 0; } .g { display: grid; background: #cdf;
 grid-template-columns: 1fr 1fr; } .w { height: 30px; background: #888; }`,
 			m("", ui.Div(ui.Class("g"), ui.Div(ui.Class("w")), ui.Div(ui.Class("w")), ui.Div(ui.Class("w")),
 				ui.Div(ui.Class("w")), ui.Div(ui.Class("w")), ui.Div(ui.Class("w")))),
-			m("", rows("", 3), ui.Div(ui.Class("g"), ui.Style("row-gap: 6px; padding: 4px"), ui.Div(ui.Class("w")),
+			m("", rows("", 3), ui.Div(ui.Class("g"), css.Style("row-gap: 6px; padding: 4px"), ui.Div(ui.Class("w")),
 				ui.Div(ui.Class("w")), ui.Div(ui.Class("w")), ui.Div(ui.Class("w"))), rows("", 2)),
 		),
 		"a spanner deeper down": styled(base+` p { margin: 0; } .s { column-span: all; background: #cfc; }`,
 			m("", ui.Div(rows("", 3), ui.Div(ui.Class("s"), ui.Text("across")), rows("", 4))),
-			m("", rows("", 2), ui.Section(ui.Div(rows("", 2), ui.H3(ui.Class("s"), ui.Style("margin: 0"),
+			m("", rows("", 2), ui.Section(ui.Div(rows("", 2), ui.H3(ui.Class("s"), css.Style("margin: 0"),
 				ui.Text("deep")), rows("", 2))), rows("", 2)),
-			m("", ui.Div(ui.Style("background: #fcc"), rows("margin: 10px 0", 3), ui.H3(ui.Class("s"),
+			m("", ui.Div(css.Style("background: #fcc"), rows("margin: 10px 0", 3), ui.H3(ui.Class("s"),
 				ui.Text("margins")), rows("margin: 10px 0", 3))),
 		),
 		"a nested multi-column container": styled(base+` p { margin: 0; }`,
@@ -202,19 +203,19 @@ grid-template-columns: 1fr 1fr; } .w { height: 30px; background: #888; }`,
 background: #cfc; } .m { padding: 5px; border: 2px solid; }`,
 			m("", rows("", 3), ui.H3(ui.Class("s"), ui.Text("Across")), rows("", 4), rows("", 2)),
 			m("", ui.Div(ui.Class("s"), ui.Text("first")), rows("", 3),
-				ui.Div(ui.Class("s"), ui.Style("width: 50%; margin: 5px auto"), ui.Text("narrow")),
+				ui.Div(ui.Class("s"), css.Style("width: 50%; margin: 5px auto"), ui.Text("narrow")),
 				ui.Div(ui.Class("s"), ui.Text("last"))),
 			m("height: 200px", rows("", 4), ui.Div(ui.Class("s"), ui.Text("middle")), rows("", 5)),
 			m("height: 200px; column-fill: auto", rows("", 4), ui.Div(ui.Class("s"), ui.Text("middle")), rows("", 5)),
 			m("column-count: 3; column-rule: 2px solid", words("", prose(2)), ui.H2(ui.Class("s"), ui.Text("Heading")),
-				words("", prose(2)), ui.Div(ui.Class("s"), ui.Style("display: flex"), ui.Span(ui.Text("a flex")),
+				words("", prose(2)), ui.Div(ui.Class("s"), css.Style("display: flex"), ui.Span(ui.Text("a flex")),
 					ui.Span(ui.Text("row")))),
-			m("", ui.Div(ui.Class("s"), ui.Style("float: left; width: 40px; margin: 0"), ui.Text("float")), rows("", 4)),
+			m("", ui.Div(ui.Class("s"), css.Style("float: left; width: 40px; margin: 0"), ui.Text("float")), rows("", 4)),
 		),
 		"spanners and positioned boxes": styled(base+` p { margin: 0; } .m { position: relative; }
 .s { column-span: all; background: #cfc; } .abs { position: absolute; width: 10px; height: 10px; background: #f00; }`,
 			m("", rows("", 4), ui.Div(ui.Class("s"), ui.Span(ui.Text("span"), ui.Span(ui.Class("abs")))), rows("", 2),
-				ui.Div(ui.Class("abs"), ui.Style("bottom: 0; left: 0"))),
+				ui.Div(ui.Class("abs"), css.Style("bottom: 0; left: 0"))),
 			m("display: inline-block; width: auto", rows("", 2), ui.Div(ui.Class("s"), ui.Text("a wider spanner"))),
 		),
 		"lists and headings": styled(base+` p { margin: 0; }`,
@@ -231,11 +232,11 @@ background: #cfc; } .m { padding: 5px; border: 2px solid; }`,
 			m("direction: rtl; columns: 3 100px; column-gap: 7px", rows("", 3), ui.Div(ui.Class("s"), ui.Text("across")),
 				rows("", 5)),
 			m("direction: rtl; height: 60px; column-fill: auto", rows("", 7)),
-			m("direction: rtl", ui.Div(ui.Class("box"), ui.Style("float: right")), rows("", 6)),
-			m("direction: rtl", rows("", 3), ui.P(ui.Style("white-space: pre"), ui.Text("one\n"),
+			m("direction: rtl", ui.Div(ui.Class("box"), css.Style("float: right")), rows("", 6)),
+			m("direction: rtl", rows("", 3), ui.P(css.Style("white-space: pre"), ui.Text("one\n"),
 				ui.Span(ui.Text("two"), ui.Span(ui.Class("abs"))), ui.Text("\nthree"))),
 			m("direction: rtl; display: inline-block; width: auto", rows("", 2), rows("", 2)),
-			m("direction: rtl; column-count: auto", rows("", 3), ui.P(ui.Style("white-space: pre"), ui.Text("one\n"),
+			m("direction: rtl; column-count: auto", rows("", 3), ui.P(css.Style("white-space: pre"), ui.Text("one\n"),
 				ui.Span(ui.Text("two"), ui.Span(ui.Class("abs"))), ui.Text("\nthree"))),
 		),
 	}
@@ -301,35 +302,35 @@ p { margin: 0; background: #cdf; } .s { column-span: all; background: #cfc; }
 .f { display: flex; background: #cdf; } .g { display: grid; grid-template-columns: 1fr 1fr; background: #cdf; }
 table { border-spacing: 0; background: #cdf; } td { padding: 0; vertical-align: top; }`
 	m := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("m"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("m"), css.Style(style)}, kids...)...)
 	}
 	cases := map[string]*ui.Document{
 		"a spanner in a framed block": styled(base,
-			m("", ui.Div(ui.Style("padding: 5px; border: 2px solid; background: #fcc"), rows("", 3),
+			m("", ui.Div(css.Style("padding: 5px; border: 2px solid; background: #fcc"), rows("", 3),
 				ui.Div(ui.Class("s"), ui.Text("across")), rows("", 4))),
-			m("", ui.Div(ui.Style("margin: 8px 0; background: #fcc"), rows("", 3),
+			m("", ui.Div(css.Style("margin: 8px 0; background: #fcc"), rows("", 3),
 				ui.Div(ui.Class("s"), ui.Text("across")), rows("", 4))),
-			m("", rows("", 2), ui.Div(ui.Style("padding: 4px 10px; margin: 6px 12px; border: 3px solid"),
-				ui.Div(ui.Style("padding: 3px"), rows("", 2), ui.H3(ui.Class("s"), ui.Style("margin: 0"),
+			m("", rows("", 2), ui.Div(css.Style("padding: 4px 10px; margin: 6px 12px; border: 3px solid"),
+				ui.Div(css.Style("padding: 3px"), rows("", 2), ui.H3(ui.Class("s"), css.Style("margin: 0"),
 					ui.Text("deep")), rows("", 2))), rows("", 2)),
 		),
 		"a table row cut": styled(base,
 			m("", ui.Table(ui.Tr(ui.Td(rows("", 6)), ui.Td(rows("", 2))))),
-			m("", rows("", 2), ui.Table(ui.Style("border: 2px solid; border-spacing: 3px"),
+			m("", rows("", 2), ui.Table(css.Style("border: 2px solid; border-spacing: 3px"),
 				ui.Tr(ui.Td(rows("", 2))), ui.Tr(ui.Td(rows("", 5)), ui.Td(rows("line-height: 25px", 3))))),
 		),
 		"boxes side by side whose lines don't line up": styled(base,
 			m("", ui.Div(ui.Class("f"), rows("line-height: 23px", 5), rows("", 6))),
 			m("", ui.Div(ui.Class("g"), rows("line-height: 23px", 5), rows("", 6))),
-			m("", rows("", 1), ui.Div(ui.Class("f"), ui.Style("padding: 3px; gap: 4px"),
+			m("", rows("", 1), ui.Div(ui.Class("f"), css.Style("padding: 3px; gap: 4px"),
 				rows("line-height: 13px", 7), rows("line-height: 21px", 4))),
 		),
 		"empty floats cut beside the lines": styled(base+`
 .fl { float: left; width: 15px; height: 150px; background: #fc8; } .fr { float: right; width: 15px; height: 120px; }`,
-			m("", ui.Div(ui.Class("fl")), ui.Div(ui.Class("fr")), ui.Div(ui.Style("border-bottom: 3px solid"),
+			m("", ui.Div(ui.Class("fl")), ui.Div(ui.Class("fr")), ui.Div(css.Style("border-bottom: 3px solid"),
 				ui.Br(ui.Attr("clear", "all")))),
 			m("", ui.Div(ui.Class("fl")), rows("", 2)),
-			m("height: 50px; column-fill: auto", ui.Div(ui.Class("fr")), ui.Div(ui.Style("clear: both; height: 5px"))),
+			m("height: 50px; column-fill: auto", ui.Div(ui.Class("fr")), ui.Div(css.Style("clear: both; height: 5px"))),
 		),
 	}
 	for name, page := range cases {
@@ -349,8 +350,8 @@ background: #eee; margin-bottom: 10px; } p { margin: 0; background: #cdf; }`
 	page := func() (*ui.Document, []*ui.Node) {
 		s := []*ui.Node{
 			ui.Div(ui.Class("m"), rows("", 9)),
-			ui.Div(ui.Class("m"), ui.Style("padding: 3px 7px; column-count: 3; border-left: 4px solid"), rows("", 12)),
-			ui.Div(ui.Class("m"), ui.Style("column-fill: auto"), rows("", 7)),
+			ui.Div(ui.Class("m"), css.Style("padding: 3px 7px; column-count: 3; border-left: 4px solid"), rows("", 12)),
+			ui.Div(ui.Class("m"), css.Style("column-fill: auto"), rows("", 7)),
 		}
 		return styled(sheet, s...), s
 	}
@@ -381,7 +382,7 @@ table { border-spacing: 0; background: #cdf; } td { padding: 0; vertical-align: 
 .br { break-before: column; }`
 	const trim = "text-box: trim-both cap alphabetic"
 	m := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("m"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("m"), css.Style(style)}, kids...)...)
 	}
 	forced := func(a, b int) *ui.Node {
 		return ui.Div(rows("", a), ui.P(ui.Class("br"), ui.Text("after")), rows("", b))
@@ -402,10 +403,10 @@ table { border-spacing: 0; background: #cdf; } td { padding: 0; vertical-align: 
 		"a forced break in framed boxes side by side": styled(base+`.f > div { padding: 4px; border: 2px solid; }`,
 			m("", ui.Div(ui.Class("f"), forced(2, 2), rows("", 6))),
 			m("", ui.Div(ui.Class("f"), rows("", 1), forced(1, 3), rows("", 5))),
-			m("", ui.Div(ui.Class("g"), ui.Style("padding: 4px; gap: 4px"), forced(1, 3), rows("", 5))),
-			m("", ui.Table(ui.Style("border-spacing: 4px; border: 2px solid"),
-				ui.Tr(ui.Td(ui.Style("padding: 4px; border: 2px solid"), forced(1, 3)),
-					ui.Td(ui.Style("padding: 4px; border: 2px solid"), rows("", 5))))),
+			m("", ui.Div(ui.Class("g"), css.Style("padding: 4px; gap: 4px"), forced(1, 3), rows("", 5))),
+			m("", ui.Table(css.Style("border-spacing: 4px; border: 2px solid"),
+				ui.Tr(ui.Td(css.Style("padding: 4px; border: 2px solid"), forced(1, 3)),
+					ui.Td(css.Style("padding: 4px; border: 2px solid"), rows("", 5))))),
 		),
 		"a forced break beside a framed item that ends first": styled(`body { font-size: 12px; line-height: 16px; }
 p { margin: 0; } .m { columns: 2; column-gap: 24px; padding: 6px; } .br { break-before: column; }
@@ -423,7 +424,7 @@ p { margin: 0; } .m { columns: 2; column-gap: 24px; padding: 6px; } .br { break-
 		"trim before padding": styled(base,
 			m(trim, rows("padding-bottom: 6px", 3), rows("", 3)),
 			m(trim, rows("border-bottom: 4px solid", 3), rows("", 4)),
-			m(trim, ui.Div(ui.Style("padding-bottom: 5px"), rows("", 3)), rows("", 4)),
+			m(trim, ui.Div(css.Style("padding-bottom: 5px"), rows("", 3)), rows("", 4)),
 			m(trim, rows("padding-bottom: 6px", 7)),
 		),
 		"trim in lanes": styled(base,
@@ -433,16 +434,16 @@ p { margin: 0; } .m { columns: 2; column-gap: 24px; padding: 6px; } .br { break-
 			m(trim, ui.Table(ui.Tr(ui.Td(rows("", 6)), ui.Td(rows("", 3))))),
 		),
 		"a positioned box beside lines": styled(base,
-			m("", ui.Div(ui.Style("position: relative; padding-right: 150px"), rows("", 7),
-				ui.Div(ui.Style("position: absolute; top: 0; right: 0; width: 140px; background: #fcc"),
+			m("", ui.Div(css.Style("position: relative; padding-right: 150px"), rows("", 7),
+				ui.Div(css.Style("position: absolute; top: 0; right: 0; width: 140px; background: #fcc"),
 					rows("line-height: 23px", 5)))),
-			m("height: 54px; column-fill: auto", ui.Div(ui.Style("position: relative"), rows("", 2),
-				ui.Div(ui.Style("position: absolute; top: 9px; left: 60px; width: 100px; background: #fcc"),
+			m("height: 54px; column-fill: auto", ui.Div(css.Style("position: relative"), rows("", 2),
+				ui.Div(css.Style("position: absolute; top: 9px; left: 60px; width: 100px; background: #fcc"),
 					rows("", 8)))),
 		),
 		"a positioned box lower down beside lines": styled(base,
-			m("", ui.Div(ui.Style("position: relative; padding-right: 150px"), rows("", 9),
-				ui.Div(ui.Style("position: absolute; top: 30px; right: 0; width: 140px; background: #fcc"),
+			m("", ui.Div(css.Style("position: relative; padding-right: 150px"), rows("", 9),
+				ui.Div(css.Style("position: absolute; top: 30px; right: 0; width: 140px; background: #fcc"),
 					rows("line-height: 13px", 6)))),
 		),
 	}

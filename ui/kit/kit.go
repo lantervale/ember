@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -20,7 +21,7 @@ var pictures embed.FS
 // Theme is ember's look for a Document: the palette as CSS variables
 // named as the old ember/ui's theme names them, then each component's rules.
 func Theme() ui.DocumentOption {
-	return ui.Stylesheet(themeFS(), "ember.css")
+	return css.Stylesheet(themeFS(), "ember.css")
 }
 
 // componentLook is the rules of one component, under its name.

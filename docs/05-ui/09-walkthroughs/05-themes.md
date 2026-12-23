@@ -12,13 +12,13 @@ The same dialog in four looks, switched with T: the kit's own, a warm one writte
 
 ## A look written in Go
 
-A look is a rule for a class. The kit draws from custom properties, `--panel-color`, `--border-color`, `--button-color`, `--hover-color`, `--accent-color` and the rest of its palette ([Kit](../07-kit/README.md)), so setting them on `.ember` recolours every kit control inside, as CSS variables inherit. The sheet goes in with `ui.CSS(emberLook)`.
+A look is a rule for a class. The kit draws from custom properties, `--panel-color`, `--border-color`, `--button-color`, `--hover-color`, `--accent-color` and the rest of its palette ([Kit](../07-kit/README.md)), so setting them on `.ember` recolours every kit control inside, as CSS variables inherit. The sheet goes in with `css.CSS(emberLook)`.
 
 [themes.go](../../../examples/19-themes/themes.go)
 
 ## A look from a file
 
-`ui.Stylesheet(files, "frost.css")` reads the same from a file, so the look changes without a rebuild. One rule reaches further in: `.frost .kit-button` rounds the kit's buttons ([CSS](../03-css.md) has the selectors).
+`css.Stylesheet(files, "frost.css")` reads the same from a file, so the look changes without a rebuild. One rule reaches further in: `.frost .kit-button` rounds the kit's buttons ([CSS](../03-css.md) has the selectors).
 
 [frost.css](../../../examples/19-themes/frost.css)
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -23,13 +24,13 @@ func TestAKeywordMinimumGrowsTheFlexibleTracksAnItemSpans(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.tracks, func(t *testing.T) {
-			content := ui.Div(ui.Style("width: 100px; height: 100px"))
+			content := ui.Div(css.Style("width: 100px; height: 100px"))
 			item := ui.Div(
-				ui.Style("grid-column: span 2; grid-row: span 2; min-width: min-content; min-height: 100px"),
+				css.Style("grid-column: span 2; grid-row: span 2; min-width: min-content; min-height: 100px"),
 				content,
 			)
 			grid := ui.Div(
-				ui.Style("display: grid; width: 60px; height: 60px; grid-template-columns: "+c.tracks+
+				css.Style("display: grid; width: 60px; height: 60px; grid-template-columns: "+c.tracks+
 					"; grid-template-rows: "+c.tracks),
 				item,
 			)
@@ -37,8 +38,8 @@ func TestAKeywordMinimumGrowsTheFlexibleTracksAnItemSpans(t *testing.T) {
 			d.Body().Append(grid)
 			d.Layout(geom.V2(800, 600))
 
-			columns, _ := d.ComputedValue(grid, "grid-template-columns")
-			rows, _ := d.ComputedValue(grid, "grid-template-rows")
+			columns, _ := css.ComputedValue(d, grid, "grid-template-columns")
+			rows, _ := css.ComputedValue(d, grid, "grid-template-rows")
 
 			assert.Equal(t, c.want, columns)
 			assert.Equal(t, c.want, rows)

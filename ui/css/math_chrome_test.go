@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -37,7 +38,7 @@ func TestMathFunctionsComputeAsInChrome(t *testing.T) {
 			"; transform: " + v.transform + "; flex-grow: " + v.grow + "; }\n"
 		d.Body().Append(ui.Div(ui.Class(class)))
 	}
-	d.AddSheet(css)
+	embercss.AddSheet(d, css)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
 		"width":       func(s *computed.Computed) string { return lengthCSS(s.Size.Width) },
 		"opacity":     func(s *computed.Computed) string { return num(s.Opacity) },
@@ -60,7 +61,7 @@ func TestMathFunctionsInShapesComputeAsInChrome(t *testing.T) {
 		sheet += ".s" + strconv.Itoa(i) + " { clip-path: " + s + "; }\n"
 		d.Body().Append(ui.Div(ui.Class("s" + strconv.Itoa(i))))
 	}
-	d.AddSheet(sheet)
+	embercss.AddSheet(d, sheet)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
 		"clip-path": func(s *computed.Computed) string { return css.ClipPathCSS(s.ClipPath) },
 	}, 2)

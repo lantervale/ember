@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -14,7 +15,7 @@ import (
 // inline-block ::before stands on the legend's line before its text, as
 // Chrome lays out a fieldset's legend.
 func TestALegendsGeneratedInlineBlockStaysOnItsLine(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 0; font-size: 10px; line-height: 20px; }
 legend::before { content: "+"; display: inline-block; width: 12px; height: 12px; }
 `))

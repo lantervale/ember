@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,17 +28,17 @@ p { margin: 0 0 10px; width: 300px; }
 .gb { font-family: "Hiragino Sans GB"; }
 ` + sheet
 	d := ui.NewDocument(ui.SystemFonts(), ui.Language("ja"),
-		ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(nodes...)
 	fonts.Of(d).Await()
 	return d
 }
 
 func hanP(style string, args ...ui.Arg) *ui.Node {
-	return ui.P(append([]ui.Arg{ui.Style(style)}, args...)...)
+	return ui.P(append([]ui.Arg{css.Style(style)}, args...)...)
 }
 
-func hanSpan(style, text string) *ui.Node { return ui.Span(ui.Style(style), ui.Text(text)) }
+func hanSpan(style, text string) *ui.Node { return ui.Span(css.Style(style), ui.Text(text)) }
 
 // TestHanPunctuationTrimsAsChrome compares text-spacing-trim with
 // Chrome's: full-width punctuation side by side set half its width by
@@ -153,7 +154,7 @@ p { margin: 0 0 10px; width: 300px; }
 .w { width: 100px; }
 .auto { text-autospace: normal; }`
 	const pairs = "漢」「字。「か、」字」」（「カ：「漢・「字」』漢。。字：：字　「字"
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
 		"page.css"))
 	d.Body().Append(
 		hanP("", ui.Text(pairs)), hanP("text-spacing-trim: space-all", ui.Text(pairs)),
@@ -181,7 +182,7 @@ func TestHanSpacingByAFacesChwsAsChrome(t *testing.T) {
 body { font-family: Han; font-size: 20px; margin: 8px; }
 p { margin: 0 0 10px; width: 300px; }
 .w { width: 100px; }`
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
 		"page.css"))
 	d.Body().Append(
 		hanP("", ui.Text("漢」「漢。「漢、」漢」」漢「「漢・「漢」・漢")),

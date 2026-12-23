@@ -5,13 +5,14 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestContentKeywordMinAndMaxSizesOfEveryBoxLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .box { background: #ddd; }
 .float { float: left; clear: left; }
 .inline { display: inline-block; }
@@ -24,15 +25,15 @@ func TestContentKeywordMinAndMaxSizesOfEveryBoxLayOutAsChrome(t *testing.T) {
 		"width: 20px; min-width: calc-size(max-content, size + 10px)", "height: 4px; min-height: max-content",
 		"height: 4px; min-height: calc-size(min-content, size + 6px)"}
 	for _, s := range limits {
-		item := func() *ui.Node { return ui.Div(ui.Class("box"), ui.Style(s), ui.Text("Two words here")) }
+		item := func() *ui.Node { return ui.Div(ui.Class("box"), css.Style(s), ui.Text("Two words here")) }
 		floated := item()
 		floated.Append()
 		d.Body().Append(
-			ui.Div(ui.Div(ui.Class("box", "float"), ui.Style(s), ui.Text("Two words here"))),
-			ui.Div(ui.Span(ui.Class("box", "inline"), ui.Style(s), ui.Text("Two words here"))),
+			ui.Div(ui.Div(ui.Class("box", "float"), css.Style(s), ui.Text("Two words here"))),
+			ui.Div(ui.Span(ui.Class("box", "inline"), css.Style(s), ui.Text("Two words here"))),
 			ui.Div(ui.Class("flex"), item()),
-			ui.Div(ui.Class("grid"), ui.Div(ui.Class("box"), ui.Style(s+"; justify-self: start"), ui.Text("Two words here"))),
-			ui.Div(ui.Class("cb"), ui.Div(ui.Class("box", "abs"), ui.Style(s), ui.Text("Two words here"))),
+			ui.Div(ui.Class("grid"), ui.Div(ui.Class("box"), css.Style(s+"; justify-self: start"), ui.Text("Two words here"))),
+			ui.Div(ui.Class("cb"), ui.Div(ui.Class("box", "abs"), css.Style(s), ui.Text("Two words here"))),
 			ui.Div(item()),
 		)
 	}

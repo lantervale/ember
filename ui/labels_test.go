@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -93,7 +94,7 @@ func TestALabellerOfADisabledControlDoesNothing(t *testing.T) {
 func TestADragFromALabellerSelectsNoText(t *testing.T) {
 	onEachLabeller(t, func(t *testing.T, build labeller) {
 		naming := build(ui.Text("one two three"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(selectable)}, naming, ui.P(ui.Text("after")))
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, naming, ui.P(ui.Text("after")))
 
 		l.drag(alongOf(naming, 0.1, 0.5), alongOf(naming, 0.9, 0.5))
 

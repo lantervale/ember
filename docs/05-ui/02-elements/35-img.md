@@ -6,7 +6,7 @@
 doc := ui.NewDocument(ui.Images(fstest.MapFS{"panel.png": {Data: panelPNG}}))
 
 ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"))
-ui.Img(ui.Attr("src", "panel.png"), ui.Style("width: 72px; image-rendering: pixelated"))
+ui.Img(ui.Attr("src", "panel.png"), css.Style("width: 72px; image-rendering: pixelated"))
 ```
 
 | Attribute | |

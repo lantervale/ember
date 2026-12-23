@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -13,7 +14,7 @@ import (
 func volume(doc *ui.Document) *ui.Node {
 	fill := ui.Span(
 		ui.Class("fill"),
-		ui.Style("width: 70%"),
+		css.Style("width: 70%"),
 	)
 
 	bar := ui.Element(
@@ -27,7 +28,7 @@ func volume(doc *ui.Document) *ui.Node {
 	)
 
 	show := func() {
-		fill.SetStyle(fmt.Sprintf("width: %s%%", doc.Value(bar)))
+		css.SetStyle(fill, fmt.Sprintf("width: %s%%", doc.Value(bar)))
 	}
 	ui.OnInput(show).Apply(bar)
 
