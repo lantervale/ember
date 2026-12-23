@@ -69,20 +69,21 @@ func marked(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	if b.Node.Behaviour() == dom.EditLine {
+	does := b.Node.Behaviour()
+	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
 		return true
 	}
 	t := b.Node.Tag()
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
 		return true
 	}
-	return t == dom.Input || t == dom.Textarea || t == dom.Progress || t == dom.Meter ||
-		t == dom.Select || t == dom.Img || t == dom.Svg || t == dom.Canvas || t == dom.Iframe
+	return t == dom.Input || t == dom.Progress || t == dom.Meter ||
+		t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
 // modal reports whether b is a dialog shown modal, with a backdrop.
 func (p *painter) modal(b *box.Box) bool {
-	if b.Kind != box.Element || b.Node == nil || b.Node.Tag() != dom.Dialog {
+	if b.Kind != box.Element || b.Node == nil || b.Node.Behaviour() != dom.OpensModal {
 		return false
 	}
 	d, ok := p.machine(b.Node).(*control.Dialog)
@@ -159,20 +160,28 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	if p.culled(e, inkOf(e, st)) {
-		if n.Tag() == dom.Select {
+		if n.Behaviour() == dom.Choice {
 			p.open(e)
 		}
 		return
 	}
 	ink := fade(st.Color, alpha)
 	c := content(e)
-	if _, replaced := dom.ContentPicture(n); replaced && n.Tag() != dom.Img {
+	if n.Behaviour() == dom.ShowsPicture {
+		p.elementPicture(e, alpha)
+		return
+	}
+	if _, replaced := dom.ContentPicture(n); replaced {
 		p.img(e, alpha)
 		return
 	}
 	own := st.Appearance.Native()
-	if n.Behaviour() == dom.EditLine {
+	if n.Behaviour().EditsText() {
 		p.caret(e, caretInk(st, alpha))
+		return
+	}
+	if n.Behaviour() == dom.Choice {
+		p.open(e)
 		return
 	}
 	switch n.Tag() {
@@ -191,8 +200,6 @@ func (p *painter) marks(e entry, alpha float32) {
 		default:
 			p.caret(e, caretInk(st, alpha))
 		}
-	case dom.Textarea:
-		p.caret(e, caretInk(st, alpha))
 	case dom.Progress:
 		p.progress(e, c, st, alpha)
 	case dom.Meter:
@@ -200,21 +207,16 @@ func (p *painter) marks(e entry, alpha float32) {
 			c = partRect(e, c)
 		}
 		p.meter(n, c, st, alpha)
-	case dom.Img, dom.Svg:
-		p.img(e, alpha)
-		if p.sel != nil && p.sel.Holds(e.b.Node) {
-			// a picture inside a selection is tinted with it, as Chrome's
-			back, _ := p.selectionColors(shown(e.b), color.Color{}, alpha)
-			p.s.Rect(p.snap(content(e)), back)
-		}
+	case dom.Svg:
+		p.elementPicture(e, alpha)
 	case dom.Canvas, dom.Iframe:
 		p.canvasElement(e, c)
-	case dom.Select:
-		p.open(e)
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Option, dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Hr,
+		dom.Option, dom.Textarea, dom.Select,
+		dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
+		dom.Hr,
 		dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
 		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
@@ -222,7 +224,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Br,
 		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup: // only marked controls come here
+		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Img: // only marked controls come here
 	}
 }
 

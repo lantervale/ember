@@ -24,7 +24,7 @@ func (s Selector) textFrom(first int) string {
 	}
 
 	text := b.String()
-	if s.pseudoElement != "" && Subject(s).String() == "*" {
+	if s.pseudoElement != "" && SubjectCompound(s).String() == "*" {
 		text = strings.TrimSuffix(text, "*")
 	}
 

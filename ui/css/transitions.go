@@ -26,7 +26,10 @@ type Transitions struct {
 	// user agent's, kept so a frame like the last allocates nothing.
 	given, all []*Sheet
 	changed    func(n *dom.Node, old, next *computed.Computed)
-	m, pm      matcher
+	// watcher is called with each element Compute restyles, for the
+	// Document to know what changed in a frame (Tell).
+	watcher func(n *dom.Node)
+	m, pm   matcher
 	// computed counts the elements restyled, for tests.
 	computed int
 	// cache answers an element like one restyled before (stylecache.go),
@@ -561,6 +564,9 @@ func (t *Transitions) attached(n *dom.Node) bool {
 // restyled watches n's animation list, and shows next while nothing runs
 // on n.
 func (t *Transitions) restyled(n *dom.Node, old, next *computed.Computed) {
+	if t.watcher != nil {
+		t.watcher(n)
+	}
 	t.watch(n, next)
 	if old == nil || t.nodes[n] == nil {
 		setShown(n, next)
@@ -1278,3 +1284,34 @@ func steps(n int, pos string) ease.Func {
 		return float32(min(step, float64(jumps)) / float64(jumps))
 	}
 }
+
+// MovesOnlyBy reports whether what n shows moves by the longhand called
+// name alone: every transition it runs is of that longhand, none of a
+// custom property or followed from an ancestor, and no animation runs
+// on it. A paint keeps such an element's drawing and places it when the
+// longhand is its transform (decision 0286).
+func (t *Transitions) MovesOnlyBy(n *dom.Node, name string) bool {
+	a := t.nodes[n]
+	if a == nil || a.follows || len(a.customs) > 0 || len(a.runs) == 0 {
+		return false
+	}
+	if anims := t.anims[n]; anims != nil && (len(anims.list) > 0 || len(anims.scripted) > 0) {
+		return false
+	}
+	i, known := orderIndex[name]
+	if !known {
+		return false
+	}
+	for j := range a.runs {
+		if j != i {
+			return false
+		}
+	}
+
+	return true
+}
+
+// Tell has f called with each element Compute works the style of out, as
+// it does: what a frame's changes touched, for the paint to draw again
+// only the chunks that hold them (decision 0286).
+func (t *Transitions) Tell(f func(n *dom.Node)) { t.watcher = f }

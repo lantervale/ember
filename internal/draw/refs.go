@@ -2,8 +2,10 @@ package draw
 
 import (
 	"fmt"
+	"math"
 	"slices"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/render"
 )
 
@@ -240,17 +242,125 @@ func anyPass(t *render.Texture) *render.Texture {
 
 // SameDrawing reports whether what c drew from a to b is what it drew
 // from b to end, triangle for triangle, each with the batch it is drawn
-// in: a replay held to a whole drawing of the same. The first difference
-// is described.
-func (c *List) SameDrawing(a, b, end Mark) (string, bool) {
-	got, want := c.triangles(a, b), c.triangles(b, end)
+// in, the vertices within points of each other: a replay held to a whole
+// drawing of the same, placed on a translation rounded as a float is. The
+// first difference is described.
+func (c *List) SameDrawing(a, b, end Mark, within float32) (string, bool) {
+	return sameTriangles(c.triangles(a, b), c.triangles(b, end), within)
+}
+
+// SameDrawingInside is SameDrawing of what shows inside: the triangles
+// touching it alone, each cut to it. A frame drawn a screen ahead of its
+// viewport and placed, against a whole drawing a screen ahead of the same
+// viewport: the two reach different lengths past it, under clips of
+// different reaches, and show the same in it.
+func (c *List) SameDrawingInside(a, b, end Mark, within float32, inside geom.Rect) (string, bool) {
+	got := cutTo(c.triangles(a, b), inside, within)
+	want := cutTo(c.triangles(b, end), inside, within)
+
+	return sameTriangles(got, want, within)
+}
+
+// cutTo keeps the triangles of ts whose bounds come within tol of r, so
+// that one on its edge is kept whichever way it rounds, each clipped to r
+// and its vertices brought into r: a solid drawn past r on one side and
+// further on the other shows the same in r. What a vertex carries besides
+// its position stays, so a shade or a picture reaching differently past r
+// still differs.
+func cutTo(ts []triangle, r geom.Rect, tol float32) []triangle {
+	near := geom.Rect{X: r.X - tol, Y: r.Y - tol, W: r.W + 2*tol, H: r.H + 2*tol}
+	out := ts[:0]
+	for _, t := range ts {
+		if !t.touches(near) {
+			continue
+		}
+		if t.b.Clipped {
+			t.b.Clip = intersect(t.b.Clip, r)
+		} else {
+			t.b.Clip, t.b.Clipped = r, true
+		}
+		for i := range t.v {
+			t.v[i].Pos.X = min(max(t.v[i].Pos.X, r.X), r.X+r.W)
+			t.v[i].Pos.Y = min(max(t.v[i].Pos.Y, r.Y), r.Y+r.H)
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
+// touches reports whether t's bounds meet r.
+func (t triangle) touches(r geom.Rect) bool {
+	minX, maxX := t.v[0].Pos.X, t.v[0].Pos.X
+	minY, maxY := t.v[0].Pos.Y, t.v[0].Pos.Y
+	for _, v := range t.v[1:] {
+		minX, maxX = min(minX, v.Pos.X), max(maxX, v.Pos.X)
+		minY, maxY = min(minY, v.Pos.Y), max(maxY, v.Pos.Y)
+	}
+	return maxX >= r.X && minX <= r.X+r.W && maxY >= r.Y && minY <= r.Y+r.H
+}
+
+// sameTriangles holds got to want, each within points of the other.
+func sameTriangles(got, want []triangle, within float32) (string, bool) {
 	if len(got) != len(want) {
-		return fmt.Sprintf("%d triangles, a whole drawing has %d", len(got), len(want)), false
+		for i := range min(len(got), len(want)) {
+			if !got[i].within(want[i], within) {
+				return fmt.Sprintf("%d triangles, a whole drawing has %d; the first apart, %d: %+v, a whole drawing has %+v",
+					len(got), len(want), i, got[i], want[i]), false
+			}
+		}
+		more, side := want, "a whole drawing"
+		if len(got) > len(want) {
+			more, side = got, "the replay"
+		}
+		return fmt.Sprintf("%d triangles, a whole drawing has %d; %s goes on with %+v",
+			len(got), len(want), side, more[min(len(got), len(want))]), false
 	}
 	for i := range got {
-		if got[i] != want[i] {
+		if !got[i].within(want[i], within) {
 			return fmt.Sprintf("triangle %d of %d: %+v, a whole drawing has %+v", i, len(got), got[i], want[i]), false
 		}
 	}
 	return "", true
+}
+
+// within reports whether t is o, its vertices and what a placement moves
+// in its batch (Place) at most tol points from o's, the rest the same.
+func (t triangle) within(o triangle, tol float32) bool {
+	for i := range t.v {
+		a, b := t.v[i], o.v[i]
+		if !closeTo(a.Pos, b.Pos, tol) {
+			return false
+		}
+		a.Pos = b.Pos
+		if a != b {
+			return false
+		}
+	}
+
+	return t.b.within(o.b, tol)
+}
+
+// within reports whether b is o, the clips and origins a placement moves
+// at most tol points from o's, the rest the same.
+func (b Batch) within(o Batch, tol float32) bool {
+	near := closeTo(geom.V2(b.Clip.X, b.Clip.Y), geom.V2(o.Clip.X, o.Clip.Y), tol) &&
+		closeTo(geom.V2(b.Round.Rect.X, b.Round.Rect.Y), geom.V2(o.Round.Rect.X, o.Round.Rect.Y), tol) &&
+		closeTo(b.Round.ToLocal.Origin, o.Round.ToLocal.Origin, tol) &&
+		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
+		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
+	if !near {
+		return false
+	}
+	b.Clip.X, b.Clip.Y = o.Clip.X, o.Clip.Y
+	b.Round.Rect.X, b.Round.Rect.Y = o.Round.Rect.X, o.Round.Rect.Y
+	b.Round.ToLocal.Origin = o.Round.ToLocal.Origin
+	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
+	b.ToBackdrop.Origin = o.ToBackdrop.Origin
+
+	return b == o
+}
+
+// closeTo reports whether a and b are at most tol apart on each axis.
+func closeTo(a, b geom.Vec2, tol float32) bool {
+	return math.Abs(float64(a.X-b.X)) <= float64(tol) && math.Abs(float64(a.Y-b.Y)) <= float64(tol)
 }

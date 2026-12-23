@@ -2,7 +2,6 @@ package ui
 
 import (
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Closed is a dialog closed: by Close, or by Escape or the pad's east
@@ -85,10 +84,42 @@ func (d *Document) SetOpen(n *Node, on bool) {
 	}
 }
 
+// toggle opens or closes the disclosure n is the first discloser of, if
+// any: as in HTML, another one inside it opens and closes nothing.
+func (d *Document) toggle(n *Node) {
+	p := n.Parent()
+	m, ok := d.machine(p).(*control.Details)
+	if !ok || firstDiscloser(p) != n {
+		return
+	}
+
+	toggled := m.Click()
+	d.sync(p, m)
+	d.fire(p, toggled)
+}
+
+// firstDiscloser is the first child of the disclosure p that opens it.
+func firstDiscloser(p *Node) *Node {
+	for _, c := range p.Children() {
+		if !c.IsText() && toggles(c) {
+			return c
+		}
+	}
+
+	return nil
+}
+
 // followOpen follows a change a page's script made to the open attribute
-// of the dialog n since it was last synced: set, it opens n, not modal;
-// removed, it closes n without Closed, as HTML does.
+// of n since it was last synced: set, it opens the disclosure n, or the
+// dialog n, not modal; removed, it closes n. A disclosure sends a Toggled,
+// as HTML has it; a dialog sends no Closed.
 func (d *Document) followOpen(n *Node, m any) {
+	if fold, ok := m.(*control.Details); ok {
+		toggled := fold.SetOpen(has(n, "open"))
+		d.fire(n, toggled)
+		return
+	}
+
 	dialog, ok := m.(*control.Dialog)
 	if !ok || has(n, "open") == dialog.Open {
 		return
@@ -119,7 +150,7 @@ func (d *Document) closed(n *Node, m *control.Dialog) {
 // open modal dialog holding it, 0 for the page.
 func (d *Document) scopeOf(n *Node) int {
 	for p := n; p != nil; p = p.Parent() {
-		if p.Tag() != dom.Dialog {
+		if !opens(p) {
 			continue
 		}
 		for i, m := range d.modals {
@@ -174,7 +205,7 @@ func (d *Document) dialogClick(n *Node) {
 		return
 	}
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Tag() == dom.Dialog {
+		if opens(p) {
 			v, _ := n.Attr("value")
 			d.Close(p, v)
 			return

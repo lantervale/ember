@@ -341,7 +341,15 @@ func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 }
 
 func TestAModalDialogDimsTheWholeViewportBehindIt(t *testing.T) {
-	b := ctl(dom.Dialog, 100, 60)
+	neutral := ctl(dom.Unknown, 100, 60)
+	neutral.Node.SetBehaviour(dom.OpensModal)
+
+	t.Run("dialog", func(t *testing.T) { dimsBehind(t, ctl(dom.Dialog, 100, 60)) })
+	t.Run("neutral", func(t *testing.T) { dimsBehind(t, neutral) })
+}
+
+func dimsBehind(t *testing.T, b *box.Box) {
+	t.Helper()
 	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, computed.FixedPosition, true
 	withBackdrop(b)
 	m := &control.Dialog{}
@@ -638,7 +646,7 @@ func TestAChunkTreeSaysWhatFramesItNeeds(t *testing.T) {
 
 	var still LiveSet
 	frame := Frame{Ahead: geom.V2(0, 300), Live: &still}
-	Paint(newRecorder(), rowedPage(0), Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
+	Paint(newRecorder(), rowedPage(), Viewport(geom.Rect{W: 400, H: 300}), Each(&frame))
 	blink, move = still.NeedsFrames()
 	assert.False(t, blink || move, "the bars of a paint ahead move only with a scroll")
 }

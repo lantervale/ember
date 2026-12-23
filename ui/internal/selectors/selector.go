@@ -130,8 +130,8 @@ func (s Selector) Specificity() Specificity { return s.specificity }
 // PseudoElement is the pseudo-element of s, without its colons, empty for none.
 func (s Selector) PseudoElement() string { return s.pseudoElement }
 
-// Subject is the compound of the elements s selects, its last.
-func Subject(s Selector) *Compound { return &s.compounds[len(s.compounds)-1] }
+// SubjectCompound is the compound of the elements s selects, its last.
+func SubjectCompound(s Selector) *Compound { return &s.compounds[len(s.compounds)-1] }
 
 // WhileInactive reports whether s holds only while the window is not the active
 // one.

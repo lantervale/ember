@@ -20,7 +20,7 @@ type buckets struct {
 }
 
 func (b *buckets) add(sel Selector, e entry) {
-	last := selectors.Subject(sel)
+	last := selectors.SubjectCompound(sel)
 	switch {
 	case len(last.IDs()) > 0:
 		if b.byID == nil {
@@ -192,7 +192,7 @@ var inheritedAttrs = map[string]bool{
 // can be under its element, as a class read above does (indexAbove); one
 // before it, the elements after.
 func (x *index) indexHas(sel Selector, ri int) {
-	subject := selectors.Subject(sel)
+	subject := selectors.SubjectCompound(sel)
 	selectors.HasReads(sel, func(on []*selectors.Compound, rels []Selector, away, beside bool) {
 		switch {
 		case away && beside:
@@ -258,7 +258,7 @@ func (x *index) indexScope(r Rule, ri int) {
 				}
 				x.aboveStates |= states
 				for i := range r.Selectors {
-					subject := selectors.Subject(r.Selectors[i])
+					subject := selectors.SubjectCompound(r.Selectors[i])
 					x.reads = append(x.reads, stateRead{states: states, on: []*selectors.Compound{c}, subject: subject, rule: ri})
 				}
 			})
@@ -288,7 +288,7 @@ func (s *Sheet) indexed() *index {
 					x.siblings = true
 					selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
 				}
-				subject := selectors.Subject(sel)
+				subject := selectors.SubjectCompound(sel)
 				selectors.StateReads(sel, func(on []*selectors.Compound, states dom.State, beside bool) {
 					x.reads = append(x.reads, stateRead{states: states, on: on, subject: subject, beside: beside, rule: ri})
 					if beside {
@@ -819,7 +819,7 @@ func layerRanks(sheets []*Sheet) [][]int32 {
 // its subject, with what its subject can be; those read as a string,
 // with what any element can be.
 func (x *index) indexAbove(sel Selector) {
-	subject := selectors.Subject(sel)
+	subject := selectors.SubjectCompound(sel)
 	selectors.AboveKeys(sel, func(k string) {
 		if k == dom.ClassChanged || k == dom.IDChanged {
 			x.above[k] = true
@@ -908,7 +908,7 @@ func (s *subjects) addAlternatives(c *selectors.Compound) bool {
 		}
 		alternatives := &subjects{}
 		for _, sel := range p.Selectors() {
-			alternatives.add(selectors.Subject(sel))
+			alternatives.add(selectors.SubjectCompound(sel))
 		}
 		if alternatives.any {
 			continue

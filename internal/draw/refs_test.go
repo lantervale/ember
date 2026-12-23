@@ -117,13 +117,13 @@ func TestSameDrawingHoldsAReplayToAWholeDrawing(t *testing.T) {
 	b := c.Mark()
 	page(&c, img)
 
-	what, same := c.SameDrawing(a, b, c.Mark())
+	what, same := c.SameDrawing(a, b, c.Mark(), 0)
 
 	assert.True(t, same, what)
 	c.Truncate(b)
 	page(&c, img)
 	c.Rect(geom.Rect{X: 8, W: 4, H: 4}, color.White)
-	what, same = c.SameDrawing(a, b, c.Mark())
+	what, same = c.SameDrawing(a, b, c.Mark(), 0)
 	assert.False(t, same)
 	assert.Contains(t, what, "triangles")
 }
@@ -197,4 +197,51 @@ func TestFlatSharesNothingWithItsList(t *testing.T) {
 	c.Vertices[0].Pos = geom.V2(99, 99)
 
 	assert.Equal(t, geom.V2(0, 0), flat.Vertices[0].Pos, "a later change of the list leaves the copy")
+}
+
+func TestSameDrawingHoldsVerticesWithinATolerance(t *testing.T) {
+	img := picture()
+	r := recorded(t, img)
+	var c List
+	a := c.Mark()
+	require.True(t, c.ReplayAt(r, Placement{Offset: geom.V2(0.001, 0)}))
+	b := c.Mark()
+	page(&c, img)
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.False(t, same, "a thousandth of a point apart, exact")
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.True(t, same, what)
+}
+
+func TestSameDrawingInsideHoldsWhatShowsInARect(t *testing.T) {
+	var c List
+	a := c.Mark()
+	c.PushClip(geom.Rect{X: -100, Y: -100, W: 400, H: 400})
+	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.Rect(geom.Rect{X: 300, W: 10, H: 10}, color.White)
+	c.PopClip()
+	b := c.Mark()
+	c.PushClip(geom.Rect{W: 200, H: 200})
+	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.Rect(geom.Rect{X: 150, W: 10, H: 10}, color.White)
+	c.PopClip()
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.False(t, same, "the clips and the far rectangles differ")
+	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100})
+	assert.True(t, same, what)
+	_, same = c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 200, H: 200})
+	assert.False(t, same, "the second rectangle shows in a wider rect")
+}
+
+func TestSameDrawingInsideCutsWhatReachesPastTheRect(t *testing.T) {
+	var c List
+	a := c.Mark()
+	c.Rect(geom.Rect{X: -100, Y: -300, W: 400, H: 800}, color.White)
+	b := c.Mark()
+	c.Rect(geom.Rect{X: -300, Y: -100, W: 800, H: 400}, color.White)
+
+	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100})
+	assert.True(t, same, what)
 }
