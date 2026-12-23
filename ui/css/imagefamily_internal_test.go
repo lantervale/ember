@@ -124,3 +124,21 @@ func TestWhatIsNoImageReadsAsNothing(t *testing.T) {
 	_, ok = readImage([]Component{component(t, "width: 12px")})
 	assert.False(t, ok)
 }
+
+// A gap held until after the refactor (docs/05-ui/10-missing.md,
+// Backgrounds and borders): a gradient's light-dark() and system colours
+// take the light side in a dark scheme.
+func TestAGradientsColoursTakeTheLightSideInADarkSchemeWhichIsAGap(t *testing.T) {
+	t.Parallel()
+
+	x := &ctx{c: computed.Blank()}
+	x.c.Dark = true
+	s, ok := readImage(imageLayers(t, "linear-gradient(light-dark(red, blue), Canvas)")[0])
+	require.True(t, ok)
+	g := x.resolveImage(s).Gradient
+
+	assert.Equal(t, hex("red"), g.Stops[0].Color, "the light side, in a dark scheme: a gap")
+	light, _ := systemColor(component(t, "color: Canvas"), false)
+	lightCanvas := linearOf(colour{Ch: [3]float64{light.R, light.G, light.B}, Alpha: light.A})
+	assert.Equal(t, lightCanvas, g.Stops[len(g.Stops)-1].Color, "the light scheme's Canvas, in a dark scheme: a gap")
+}

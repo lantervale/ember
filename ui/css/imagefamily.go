@@ -7,19 +7,25 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-// describedLayers describes a longhand of layers, a comma-separated list:
-// each layer read by read with nothing of the element, resolved on it by
-// resolve, the list stored where get says, moving as how says. A layer that
-// reads as nothing makes the list read as nothing, which the grammar's
-// check never passes.
+// describedLayers is a longhand of layers, a comma-separated list,
+// described in the table's shape: each layer read by read with nothing of
+// the element, resolved on it by resolve, the list stored where get says,
+// moving as how says. A layer that reads as nothing makes the list read
+// as nothing, which the grammar's check never passes. An element a
+// declaration is applied to from its tokens reads and resolves layer by
+// layer into the stored list, as the table did before the split, with no
+// list of the read in between.
 func describedLayers[Specified, Computed any](
 	get func(*computed.Computed) *[]Computed,
 	read func([]Component) (Specified, bool),
 	resolve func(*ctx, Specified) Computed,
 	how interp[[]Computed],
-) described[[]Specified, []Computed] {
+) prop {
+	layers := func(v []Component) [][]Component {
+		return splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
+	}
 	readAll := func(v []Component) ([]Specified, bool) {
-		parts := splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
+		parts := layers(v)
 		out := make([]Specified, len(parts))
 		ok := true
 		for i, part := range parts {
@@ -38,22 +44,34 @@ func describedLayers[Specified, Computed any](
 
 		return out
 	}
+	d := described[[]Specified, []Computed]{read: readAll, resolve: resolveAll, store: get, how: how}
 
-	return described[[]Specified, []Computed]{read: readAll, resolve: resolveAll, store: get, how: how}
+	p := d.prop()
+	p.set = func(x *ctx, v []Component) {
+		parts := layers(v)
+		out := make([]Computed, len(parts))
+		for i, part := range parts {
+			s, _ := read(part)
+			out[i] = resolve(x, s)
+		}
+		*get(x.c) = out
+	}
+
+	return p
 }
 
 // backgroundImageProp is background-image: its layers described.
 func backgroundImageProp() prop {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
 
-	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]()).prop()
+	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]())
 }
 
 // maskImageProp is mask-image: its layers described.
 func maskImageProp() prop {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages }
 
-	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]()).prop()
+	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]())
 }
 
 // resolveImage works an image out on the element: a url()'s address

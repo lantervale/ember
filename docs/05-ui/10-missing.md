@@ -9,7 +9,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 21 |
 | [Layout](#layout) | 50 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 15 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 16 |
 | [Styles](#styles) | 110 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
@@ -246,6 +246,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `corner-shape` and the `corner` shorthands drawing a corner as its superellipse (a bevel, a scoop, a notch, a squircle) | read, computed and interpolated as Chrome's, every rounded corner drawn round |
 | `border-shape` drawing the border between its outer and its inner shape, and hit testing by them | read, computed and interpolated as Chrome's, the border drawn and hit by the box |
 | a gradient, or a picture spaced out by `background-repeat: space`, tiled more than 4,096 times over its box | stops at the 4,096th copy, where Chrome tiles the box whole; a picture repeated edge to edge past that many is drawn once, repeating, and fills the box |
+| a gradient's or a `cross-fade()`'s `light-dark()` and system colours in a dark scheme | drawn in the light side, whatever the element's scheme; their text follows the scheme |
 
 ## Styles
 

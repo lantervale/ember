@@ -6,6 +6,8 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
+const kwClosestCorner = "closest-corner"
+
 // imageKind is which kind of image a specifiedImage is.
 type imageKind uint8
 
@@ -191,13 +193,13 @@ func (g *specifiedGradient) readPrelude(d []Component) {
 	case computed.RadialGradient:
 		for len(d) > 0 && !isWord(d[0], "at") {
 			switch strings.ToLower(d[0].Text) {
-			case "circle":
+			case kwCircle:
 				g.circle = true
-			case "closest-side":
+			case kwClosestSide:
 				g.size = computed.ClosestSide
-			case "closest-corner":
+			case kwClosestCorner:
 				g.size = computed.ClosestCorner
-			case "farthest-side":
+			case kwFarthestSide:
 				g.size = computed.FarthestSide
 			}
 			if sizeLP(d[0]) == nil {
