@@ -56,16 +56,25 @@ func valueDeclared(specified any) string {
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
 		return toleranceDeclared(value)
+	case specifiedImage:
+		return imageDeclared(value)
+	case []specifiedImage:
+		return imagesDeclared(value)
+	default:
+		return boxValueDeclared(specified)
+	}
+}
+
+// boxValueDeclared is specified, a value of the longhands of the box and its
+// stacking, by its type; "" for one no writer says.
+func boxValueDeclared(specified any) string {
+	switch value := specified.(type) {
 	case specifiedBorderSpacing:
 		return borderSpacingDeclared(value)
 	case specifiedZIndex:
 		return zIndexDeclared(value)
 	case specifiedVisibility:
 		return visibilityDeclared(value)
-	case specifiedImage:
-		return imageDeclared(value)
-	case []specifiedImage:
-		return imagesDeclared(value)
 	default:
 		return ""
 	}
