@@ -7,15 +7,15 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // lineShown is what a 400-point view shows of a line of text moved left
 // by scroll, its style edited by edit.
-func lineShown(s string, scroll float32, rtl bool, edit func(*style.Computed)) *recorder {
-	st := style.Initial()
+func lineShown(s string, scroll float32, rtl bool, edit func(*computed.Computed)) *recorder {
+	st := computed.Initial()
 	st.Font.Size = 20
 	if edit != nil {
 		edit(st)
@@ -34,11 +34,11 @@ func lineShown(s string, scroll float32, rtl bool, edit func(*style.Computed)) *
 func TestALongLineDrawsOnlyWhatShows(t *testing.T) {
 	const unit = "AVA office To. "
 	line := strings.Repeat(unit, 2000)
-	for name, edit := range map[string]func(*style.Computed){
+	for name, edit := range map[string]func(*computed.Computed){
 		"plain":    nil,
-		"spaced":   func(s *style.Computed) { s.WordSpacing = style.Spacing{Px: 3} },
-		"letters":  func(s *style.Computed) { s.LetterSpacing = style.Spacing{Px: 2} },
-		"shadowed": func(s *style.Computed) { s.TextShadows = []style.Shadow{{X: 1, Y: 1}} },
+		"spaced":   func(s *computed.Computed) { s.WordSpacing = computed.Spacing{Px: 3} },
+		"letters":  func(s *computed.Computed) { s.LetterSpacing = computed.Spacing{Px: 2} },
+		"shadowed": func(s *computed.Computed) { s.TextShadows = []computed.Shadow{{X: 1, Y: 1}} },
 		"rtl":      nil,
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -103,9 +103,9 @@ func TestChunksEndBetweenGraphemes(t *testing.T) {
 }
 
 func TestALongDottedUnderlineDrawsOnlyTheDotsThatShow(t *testing.T) {
-	underline := func(s *style.Computed) {
-		s.TextDecoration = style.TextDecoration{Line: style.Underline, Style: style.DecorationDotted, Color: red}
-		s.Decorations = []style.Decoration{{TextDecoration: s.TextDecoration, Font: s.Font}}
+	underline := func(s *computed.Computed) {
+		s.TextDecoration = computed.TextDecoration{Line: computed.Underline, Style: computed.DecorationDotted, Color: red}
+		s.Decorations = []computed.Decoration{{TextDecoration: s.TextDecoration, Font: s.Font}}
 	}
 	r := lineShown(strings.Repeat("abcdefghi ", 5000), 100000, false, underline)
 

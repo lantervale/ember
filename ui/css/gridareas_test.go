@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func gridOf(t *testing.T, decls string) *style.Computed {
+func gridOf(t *testing.T, decls string) *computed.Computed {
 	t.Helper()
 	d := el(dom.Div, "d")
 	Compute(page(d), []*Sheet{sheet(t, "#d { "+decls+" }")})
@@ -18,7 +18,7 @@ func gridOf(t *testing.T, decls string) *style.Computed {
 
 func TestGridTemplateAreas(t *testing.T) {
 	s := gridOf(t, "grid-template-areas: 'head head' 'side main' '... main'")
-	want := []style.GridArea{
+	want := []computed.GridArea{
 		{Name: "head", Row: [2]int{1, 2}, Column: [2]int{1, 3}},
 		{Name: "side", Row: [2]int{2, 3}, Column: [2]int{1, 2}},
 		{Name: "main", Row: [2]int{2, 4}, Column: [2]int{2, 3}},
@@ -45,9 +45,9 @@ func TestGridTemplateAreas(t *testing.T) {
 }
 
 func TestGridArea(t *testing.T) {
-	name := func(n string) style.GridLine { return style.GridLine{Name: n} }
-	line := func(n int) style.GridLine { return style.GridLine{Line: n} }
-	cases := map[string][4]style.GridLine{
+	name := func(n string) computed.GridLine { return computed.GridLine{Name: n} }
+	line := func(n int) computed.GridLine { return computed.GridLine{Line: n} }
+	cases := map[string][4]computed.GridLine{
 		"main":             {name("main"), name("main"), name("main"), name("main")},
 		"a / b":            {name("a"), name("b"), name("a"), name("b")},
 		"2 / side":         {line(2), name("side"), {}, name("side")},
@@ -60,7 +60,7 @@ func TestGridArea(t *testing.T) {
 	}
 	for src, want := range cases {
 		s := gridOf(t, "grid-area: "+src)
-		if got := [4]style.GridLine{s.Row[0], s.Column[0], s.Row[1], s.Column[1]}; got != want {
+		if got := [4]computed.GridLine{s.Row[0], s.Column[0], s.Row[1], s.Column[1]}; got != want {
 			t.Errorf("grid-area: %s: %v, want %v", src, got, want)
 		}
 	}
@@ -75,7 +75,7 @@ func TestGridTemplate(t *testing.T) {
 		t.Errorf("rows / columns: %v / %v, areas %v", s.Rows, s.Columns, s.Areas)
 	}
 	s = gridOf(t, "grid-template: 'head head' 40px 'side main' / 100px 1fr")
-	if len(s.Rows) != 2 || s.Rows[0].Tracks[0].Min != style.Px(40) || s.Rows[1].Tracks[0].Min.Kind != style.Auto ||
+	if len(s.Rows) != 2 || s.Rows[0].Tracks[0].Min != computed.Px(40) || s.Rows[1].Tracks[0].Min.Kind != computed.Auto ||
 		len(s.Columns) != 2 || len(s.Areas) != 3 {
 		t.Errorf("strings: %v / %v, areas %v", s.Rows, s.Columns, s.Areas)
 	}

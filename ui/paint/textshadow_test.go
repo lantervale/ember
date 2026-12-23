@@ -5,13 +5,13 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func shadowed(shadows ...style.Shadow) *recorder {
-	p := el(0, 0, 100, 20, func(s *style.Computed) { s.Color = white; s.TextShadows = shadows })
+func shadowed(shadows ...computed.Shadow) *recorder {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) { s.Color = white; s.TextShadows = shadows })
 	p.Append(text(0, 0, "hi", p.Style))
 	r := newRecorder()
 	Paint(r, tree(p))
@@ -19,7 +19,7 @@ func shadowed(shadows ...style.Shadow) *recorder {
 }
 
 func TestASharpTextShadowIsTheTextMovedInItsColourUnderneath(t *testing.T) {
-	ts := shadowed(style.Shadow{X: 1, Y: 1.5, Color: color.RGBA(0, 0, 0, 0.8)}).of("text")
+	ts := shadowed(computed.Shadow{X: 1, Y: 1.5, Color: color.RGBA(0, 0, 0, 0.8)}).of("text")
 	require.Len(t, ts, 2)
 	assert.Equal(t, geom.V2(1, 16.5), ts[0].At)
 	assert.Equal(t, color.RGBA(0, 0, 0, 0.8), ts[0].Color)
@@ -28,19 +28,19 @@ func TestASharpTextShadowIsTheTextMovedInItsColourUnderneath(t *testing.T) {
 }
 
 func TestTheFirstTextShadowIsOnTopOfTheOthers(t *testing.T) {
-	ts := shadowed(style.Shadow{X: 1, Color: red}, style.Shadow{X: 2, Color: blue}).of("text")
+	ts := shadowed(computed.Shadow{X: 1, Color: red}, computed.Shadow{X: 2, Color: blue}).of("text")
 	require.Len(t, ts, 3)
 	assert.Equal(t, []color.Color{blue, red, white}, []color.Color{ts[0].Color, ts[1].Color, ts[2].Color})
 }
 
 func TestACurrentColorTextShadowTakesTheTextsColour(t *testing.T) {
-	ts := shadowed(style.Shadow{Y: 2, CurrentColor: true}).of("text")
+	ts := shadowed(computed.Shadow{Y: 2, CurrentColor: true}).of("text")
 	require.Len(t, ts, 2)
 	assert.Equal(t, white, ts[0].Color)
 }
 
 func TestABlurredTextShadowSpreadsItsInkOverTaps(t *testing.T) {
-	ts := shadowed(style.Shadow{X: 2, Y: 2, Blur: 4, Color: black}).of("text")
+	ts := shadowed(computed.Shadow{X: 2, Y: 2, Blur: 4, Color: black}).of("text")
 	require.Greater(t, len(ts), 2)
 	taps := ts[:len(ts)-1]
 	var sum float32
@@ -56,5 +56,5 @@ func TestABlurredTextShadowSpreadsItsInkOverTaps(t *testing.T) {
 }
 
 func TestATransparentTextShadowDrawsNothing(t *testing.T) {
-	assert.Len(t, shadowed(style.Shadow{X: 1, Color: color.RGBA(0, 0, 0, 0)}).of("text"), 1)
+	assert.Len(t, shadowed(computed.Shadow{X: 1, Color: color.RGBA(0, 0, 0, 0)}).of("text"), 1)
 }

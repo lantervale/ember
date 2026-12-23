@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // buckets hold selectors by their rightmost compound's id, else a class,
@@ -584,13 +584,13 @@ type cascaded struct {
 
 // cascade puts each longhand's winner at its place in order, under a
 // parent of style parent. The result lives until the next call.
-func (m *matcher) cascade(list []applied, parent *style.Computed) cascaded {
+func (m *matcher) cascade(list []applied, parent *computed.Computed) cascaded {
 	return m.cascadeFor(list, "", parent)
 }
 
 // cascadeFor is cascade for a pseudo-element, which leaves out the
 // declarations of the properties it doesn't take.
-func (m *matcher) cascadeFor(list []applied, pseudo string, parent *style.Computed) cascaded {
+func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Computed) cascaded {
 	if m.long == nil {
 		m.long = make([]*Declaration, len(order))
 	}
@@ -599,7 +599,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *style.Comput
 		m.at = make([]int, len(order))
 	}
 	m.custom = m.custom[:0]
-	f := flow{mode: writingModeIn(list, parent.Mode), rtl: directionIn(list, parent.Dir) == style.RTL}
+	f := flow{mode: writingModeIn(list, parent.Mode), rtl: directionIn(list, parent.Dir) == computed.RTL}
 	reverts := false
 	for k, a := range list {
 		d := a.decl
@@ -634,14 +634,14 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *style.Comput
 
 // writingModeIn is the writing-mode the last declaration of list sets,
 // mode where none does or it inherits; a var() in it reads as inherit.
-func writingModeIn(list []applied, mode style.WritingMode) style.WritingMode {
+func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMode {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].decl
 		if d.Name != propWritingMode {
 			continue
 		}
 		if len(d.vals) == 1 && isWord(d.vals[0], "initial") {
-			return style.HorizontalTB
+			return computed.HorizontalTB
 		}
 		if len(d.vals) == 1 {
 			if v, ok := writingModes[strings.ToLower(d.vals[0].Text)]; ok {
@@ -655,14 +655,14 @@ func writingModeIn(list []applied, mode style.WritingMode) style.WritingMode {
 
 // directionIn is the direction the last declaration of list sets, dir
 // where none does or it inherits; a var() in it reads as inherit.
-func directionIn(list []applied, dir style.Direction) style.Direction {
+func directionIn(list []applied, dir computed.Direction) computed.Direction {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].decl
 		if d.Name != propDirection {
 			continue
 		}
 		if len(d.vals) == 1 && isWord(d.vals[0], "initial") {
-			return style.LTR
+			return computed.LTR
 		}
 		if len(d.vals) == 1 {
 			if v, ok := directions[strings.ToLower(d.vals[0].Text)]; ok {

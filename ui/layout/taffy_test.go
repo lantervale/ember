@@ -9,19 +9,19 @@ import (
 	"unicode/utf8"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // ahemFonts measures as Chrome draws the Ahem font: every glyph a square of the font size,
 // ascent 0.8 em, descent 0.2 em, and zero-width spaces taking no room.
 type ahemFonts struct{}
 
-func (ahemFonts) Metrics(f style.Font) box.Metrics {
+func (ahemFonts) Metrics(f computed.Font) box.Metrics {
 	return box.Metrics{Ascent: 0.8 * f.Size, Descent: 0.2 * f.Size, XHeight: 0.8 * f.Size}
 }
 
-func (ahemFonts) Advance(f style.Font, text string) float32 {
+func (ahemFonts) Advance(f computed.Font, text string) float32 {
 	n := utf8.RuneCountInString(strings.ReplaceAll(text, ahemBreak, ""))
 	return float32(n) * f.Size
 }
@@ -120,7 +120,7 @@ func runFixture(f taffyFixture) (msg string) { //nolint:nonamedreturns // the de
 					got.Width, got.Height, n.Want.X, n.Want.Y, n.Want.Width, n.Want.Height))
 		}
 		next := offsetParent
-		if offsetParent == nil || nodes[n] == nil || dom.Data(nodes[n]).Style.Position != style.Static {
+		if offsetParent == nil || nodes[n] == nil || dom.Data(nodes[n]).Style.Position != computed.Static {
 			next = b
 		}
 		for i, c := range n.Children {
@@ -150,18 +150,18 @@ func dumpBoxes(b *box.Box, indent string) {
 // positioned flex container aligning its item at the start, sized by the viewport.
 func viewportDiv(root *dom.Node, avail spaces) *dom.Node {
 	v := dom.NewElement(dom.Div)
-	st := style.Initial()
-	st.Display = style.FlexDisplay
-	st.Position = style.Absolute
-	st.AlignItems = style.AlignStart
-	st.JustifyContent = style.AlignStart
-	st.Size = style.Size[style.Length]{Width: style.Length{Kind: style.MaxContent},
-		Height: style.Length{Kind: style.MaxContent}}
+	st := computed.Initial()
+	st.Display = computed.FlexDisplay
+	st.Position = computed.Absolute
+	st.AlignItems = computed.AlignStart
+	st.JustifyContent = computed.AlignStart
+	st.Size = computed.Size[computed.Length]{Width: computed.Length{Kind: computed.MaxContent},
+		Height: computed.Length{Kind: computed.MaxContent}}
 	if avail.w.definite() {
-		st.Size.Width = style.Px(avail.w.v)
+		st.Size.Width = computed.Px(avail.w.v)
 	}
 	if avail.h.definite() {
-		st.Size.Height = style.Px(avail.h.v)
+		st.Size.Height = computed.Px(avail.h.v)
 	}
 	dom.Data(v).Style = st
 	v.Append(root)
@@ -187,27 +187,27 @@ func viewportSpace(v string) space {
 // height of 1, and the root is absolutely positioned.
 func fixtureDOM(fn *fixtureNode, isRoot bool) (*dom.Node, map[*fixtureNode]*dom.Node, error) {
 	nodes := map[*fixtureNode]*dom.Node{}
-	var build func(fn *fixtureNode, isRoot bool, container style.Display) (*dom.Node, error)
-	build = func(fn *fixtureNode, isRoot bool, container style.Display) (*dom.Node, error) {
+	var build func(fn *fixtureNode, isRoot bool, container computed.Display) (*dom.Node, error)
+	build = func(fn *fixtureNode, isRoot bool, container computed.Display) (*dom.Node, error) {
 		e := dom.NewElement(dom.Div)
-		st := style.Initial()
-		st.Display = style.FlexDisplay
+		st := computed.Initial()
+		st.Display = computed.FlexDisplay
 		if isRoot {
-			st.Position = style.Absolute
+			st.Position = computed.Absolute
 		}
-		st.Font = style.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
-		st.LineHeight = style.LineHeight{Factor: 1}
+		st.Font = computed.Font{Family: []string{"ahem"}, Size: 10, Weight: 400}
+		st.LineHeight = computed.LineHeight{Factor: 1}
 		for k, v := range fn.Style {
 			if err := applyFixtureStyle(st, k, v); err != nil {
 				return nil, fmt.Errorf("%s=%q: %w", k, v, err)
 			}
 		}
 		// As the cascade does: a float applies in a block container's flow, and is a block.
-		if container == style.FlexDisplay || container == style.GridDisplay || outOfFlow(st.Position) {
-			st.Float = style.FloatNone
+		if container == computed.FlexDisplay || container == computed.GridDisplay || outOfFlow(st.Position) {
+			st.Float = computed.FloatNone
 		}
-		if st.Float != style.FloatNone && st.Display == style.Inline {
-			st.Display = style.Block
+		if st.Float != computed.FloatNone && st.Display == computed.Inline {
+			st.Display = computed.Block
 		}
 		dom.Data(e).Style = st
 		nodes[fn] = e
@@ -226,43 +226,43 @@ func fixtureDOM(fn *fixtureNode, isRoot bool) (*dom.Node, map[*fixtureNode]*dom.
 		}
 		return e, nil
 	}
-	root, err := build(fn, isRoot, style.Block)
+	root, err := build(fn, isRoot, computed.Block)
 	return root, nodes, err
 }
 
-func parseLength(v string) (style.Length, error) {
+func parseLength(v string) (computed.Length, error) {
 	v = strings.TrimSpace(v)
 	switch v {
 	case "auto":
-		return style.Length{}, nil
+		return computed.Length{}, nil
 	case "min-content":
-		return style.Length{Kind: style.MinContent}, nil
+		return computed.Length{Kind: computed.MinContent}, nil
 	case "max-content":
-		return style.Length{Kind: style.MaxContent}, nil
+		return computed.Length{Kind: computed.MaxContent}, nil
 	case "fit-content":
-		return style.Length{Kind: style.FitContent}, nil
+		return computed.Length{Kind: computed.FitContent}, nil
 	case "content":
-		return style.Length{Kind: style.MaxContent}, nil
+		return computed.Length{Kind: computed.MaxContent}, nil
 	case "none":
-		return style.Length{Kind: style.None}, nil
+		return computed.Length{Kind: computed.None}, nil
 	}
 	if inner, ok := strings.CutPrefix(v, "fit-content("); ok {
 		l, err := parseLength(strings.TrimSuffix(inner, ")"))
-		l.Kind = style.FitContent
+		l.Kind = computed.FitContent
 		return l, err
 	}
 	if s, ok := strings.CutSuffix(v, "fr"); ok {
 		f, err := strconv.ParseFloat(s, 32)
-		return style.Length{Kind: style.Fr, Px: float32(f)}, err
+		return computed.Length{Kind: computed.Fr, Px: float32(f)}, err
 	}
 	if s, ok := strings.CutSuffix(v, "%"); ok {
 		f, err := strconv.ParseFloat(s, 32)
-		l := style.Percent(float32(f))
+		l := computed.Percent(float32(f))
 		l.IsPercent = true
 		return l, err
 	}
 	f, err := strconv.ParseFloat(strings.TrimSuffix(v, "px"), 32)
-	return style.Px(float32(f)), err
+	return computed.Px(float32(f)), err
 }
 
 func parseNumber(v string) (float32, error) {
@@ -270,15 +270,15 @@ func parseNumber(v string) (float32, error) {
 	return float32(f), err
 }
 
-var aligns = map[string]style.Align{ //nolint:gochecknoglobals // a read-only test table
-	"normal": style.AlignNormal, "auto": style.AlignAuto, "stretch": style.AlignStretch,
-	"start": style.AlignStart, "end": style.AlignEnd, "flex-start": style.AlignFlexStart,
-	"flex-end": style.AlignFlexEnd, "center": style.AlignCenter, "baseline": style.AlignBaseline,
-	"space-between": style.AlignSpaceBetween, "space-around": style.AlignSpaceAround,
-	"space-evenly": style.AlignSpaceEvenly, "left": style.AlignStart, "right": style.AlignEnd,
+var aligns = map[string]computed.Align{ //nolint:gochecknoglobals // a read-only test table
+	"normal": computed.AlignNormal, "auto": computed.AlignAuto, "stretch": computed.AlignStretch,
+	"start": computed.AlignStart, "end": computed.AlignEnd, "flex-start": computed.AlignFlexStart,
+	"flex-end": computed.AlignFlexEnd, "center": computed.AlignCenter, "baseline": computed.AlignBaseline,
+	"space-between": computed.AlignSpaceBetween, "space-around": computed.AlignSpaceAround,
+	"space-evenly": computed.AlignSpaceEvenly, "left": computed.AlignStart, "right": computed.AlignEnd,
 }
 
-func parseAlign(v string) (style.Align, error) {
+func parseAlign(v string) (computed.Align, error) {
 	a, ok := aligns[v]
 	if !ok {
 		return 0, fmt.Errorf("unknown alignment")
@@ -287,29 +287,29 @@ func parseAlign(v string) (style.Align, error) {
 }
 
 //nolint:cyclop,gocyclo // one case per fixture attribute
-func applyFixtureStyle(st *style.Computed, k, v string) error {
+func applyFixtureStyle(st *computed.Computed, k, v string) error {
 	var err error
-	length := func(dst *style.Length) {
+	length := func(dst *computed.Length) {
 		*dst, err = parseLength(v)
 	}
 	number := func(dst *float32) {
 		*dst, err = parseNumber(v)
 	}
-	alignment := func(dst *style.Align) {
+	alignment := func(dst *computed.Align) {
 		*dst, err = parseAlign(v)
 	}
-	overflow := func(dst *style.Overflow) {
+	overflow := func(dst *computed.Overflow) {
 		switch v {
 		case "visible":
-			*dst = style.Visible
+			*dst = computed.Visible
 		case "hidden":
-			*dst = style.Hidden
+			*dst = computed.Hidden
 		case "clip":
-			*dst = style.Clip
+			*dst = computed.Clip
 		case "scroll":
-			*dst = style.Scroll
+			*dst = computed.Scroll
 		case "auto":
-			*dst = style.OverflowAuto
+			*dst = computed.OverflowAuto
 		default:
 			err = fmt.Errorf("unknown overflow")
 		}
@@ -318,54 +318,54 @@ func applyFixtureStyle(st *style.Computed, k, v string) error {
 	case "display":
 		switch v {
 		case "flex":
-			st.Display = style.FlexDisplay
+			st.Display = computed.FlexDisplay
 		case "grid":
-			st.Display = style.GridDisplay
+			st.Display = computed.GridDisplay
 		case "block":
-			st.Display = style.Block
+			st.Display = computed.Block
 		case "flow-root":
-			st.Display, st.FlowRoot = style.Block, true
+			st.Display, st.FlowRoot = computed.Block, true
 		case "none":
-			st.Display = style.DisplayNone
+			st.Display = computed.DisplayNone
 		default:
 			err = fmt.Errorf("unknown display")
 		}
 	case "position":
 		switch v {
 		case "absolute":
-			st.Position = style.Absolute
+			st.Position = computed.Absolute
 		case "relative":
-			st.Position = style.Relative
+			st.Position = computed.Relative
 		case "static":
-			st.Position = style.Static
+			st.Position = computed.Static
 		case "fixed":
-			st.Position = style.FixedPosition
+			st.Position = computed.FixedPosition
 		case "sticky":
-			st.Position = style.Sticky
+			st.Position = computed.Sticky
 		}
 	case "float":
 		switch v {
 		case "left":
-			st.Float = style.FloatLeft
+			st.Float = computed.FloatLeft
 		case "right":
-			st.Float = style.FloatRight
+			st.Float = computed.FloatRight
 		default:
 			err = fmt.Errorf("unknown float")
 		}
 	case "clear":
 		switch v {
 		case "left":
-			st.Clear = style.ClearLeft
+			st.Clear = computed.ClearLeft
 		case "right":
-			st.Clear = style.ClearRight
+			st.Clear = computed.ClearRight
 		case "both":
-			st.Clear = style.ClearBoth
+			st.Clear = computed.ClearBoth
 		default:
 			err = fmt.Errorf("unknown clear")
 		}
 	case "box-sizing":
 		if v == "content-box" {
-			st.BoxSizing = style.ContentBox
+			st.BoxSizing = computed.ContentBox
 		}
 	case "width":
 		length(&st.Size.Width)
@@ -417,22 +417,22 @@ func applyFixtureStyle(st *style.Computed, k, v string) error {
 	case "flex-direction":
 		switch v {
 		case "row":
-			st.Direction = style.Row
+			st.Direction = computed.Row
 		case "row-reverse":
-			st.Direction = style.RowReverse
+			st.Direction = computed.RowReverse
 		case "column":
-			st.Direction = style.Column
+			st.Direction = computed.Column
 		case "column-reverse":
-			st.Direction = style.ColumnReverse
+			st.Direction = computed.ColumnReverse
 		}
 	case "flex-wrap":
 		switch v {
 		case "wrap":
-			st.Wrap = style.Wrap
+			st.Wrap = computed.Wrap
 		case "wrap-reverse":
-			st.Wrap = style.WrapReverse
+			st.Wrap = computed.WrapReverse
 		case "nowrap":
-			st.Wrap = style.NoWrap
+			st.Wrap = computed.NoWrap
 		}
 	case "flex-grow":
 		number(&st.Grow)
@@ -474,13 +474,13 @@ func applyFixtureStyle(st *style.Computed, k, v string) error {
 	case "grid-auto-flow":
 		switch v {
 		case "row":
-			st.Flow = style.FlowRow
+			st.Flow = computed.FlowRow
 		case "column":
-			st.Flow = style.FlowColumn
+			st.Flow = computed.FlowColumn
 		case "row dense", "dense":
-			st.Flow = style.FlowRowDense
+			st.Flow = computed.FlowRowDense
 		case "column dense":
-			st.Flow = style.FlowColumnDense
+			st.Flow = computed.FlowColumnDense
 		}
 	case "grid-column-start":
 		st.Column[0], err = parseGridLine(v)
@@ -496,8 +496,8 @@ func applyFixtureStyle(st *style.Computed, k, v string) error {
 	return err
 }
 
-func parseGridLine(v string) (style.GridLine, error) {
-	var g style.GridLine
+func parseGridLine(v string) (computed.GridLine, error) {
+	var g computed.GridLine
 	span, n := false, 0
 	for _, w := range strings.Fields(v) {
 		switch {
@@ -546,25 +546,25 @@ func splitTopLevel(v string) []string {
 	return out
 }
 
-func parseTrack(v string) (style.Track, error) {
+func parseTrack(v string) (computed.Track, error) {
 	if inner, ok := strings.CutPrefix(v, "minmax("); ok {
 		parts := strings.SplitN(strings.TrimSuffix(inner, ")"), ",", 2)
 		if len(parts) != 2 {
-			return style.Track{}, fmt.Errorf("bad minmax")
+			return computed.Track{}, fmt.Errorf("bad minmax")
 		}
 		lo, err := parseLength(parts[0])
 		if err != nil {
-			return style.Track{}, err
+			return computed.Track{}, err
 		}
 		hi, err := parseLength(parts[1])
-		return style.Track{Min: lo, Max: hi}, err
+		return computed.Track{Min: lo, Max: hi}, err
 	}
 	l, err := parseLength(v)
-	return style.Track{Min: l, Max: l}, err
+	return computed.Track{Min: l, Max: l}, err
 }
 
-func parseTracks(v string) ([]style.Track, error) {
-	var out []style.Track
+func parseTracks(v string) ([]computed.Track, error) {
+	var out []computed.Track
 	for _, p := range splitTopLevel(v) {
 		tr, err := parseTrack(p)
 		if err != nil {
@@ -575,11 +575,11 @@ func parseTracks(v string) ([]style.Track, error) {
 	return out, nil
 }
 
-func parseTrackList(v string) ([]style.TrackRepeat, error) {
+func parseTrackList(v string) ([]computed.TrackRepeat, error) {
 	if v == "none" {
 		return nil, nil
 	}
-	var out []style.TrackRepeat
+	var out []computed.TrackRepeat
 	var before []string
 	for _, p := range splitTopLevel(v) {
 		if names, ok := lineNamesOf(p); ok {
@@ -589,7 +589,7 @@ func parseTrackList(v string) ([]style.TrackRepeat, error) {
 		if inner, ok := strings.CutPrefix(p, "repeat("); ok {
 			inner = strings.TrimSuffix(inner, ")")
 			count, rest, _ := strings.Cut(inner, ",")
-			r := style.TrackRepeat{Before: before}
+			r := computed.TrackRepeat{Before: before}
 			before = nil
 			var names []string
 			named := false
@@ -612,9 +612,9 @@ func parseTrackList(v string) ([]style.TrackRepeat, error) {
 			var err error
 			switch strings.TrimSpace(count) {
 			case "auto-fill":
-				r.Count = style.AutoFill
+				r.Count = computed.AutoFill
 			case "auto-fit":
-				r.Count = style.AutoFit
+				r.Count = computed.AutoFit
 			default:
 				r.Count, err = strconv.Atoi(strings.TrimSpace(count))
 				if err != nil {
@@ -628,7 +628,7 @@ func parseTrackList(v string) ([]style.TrackRepeat, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, style.TrackRepeat{Count: 1, Tracks: []style.Track{tr}, Before: before})
+		out = append(out, computed.TrackRepeat{Count: 1, Tracks: []computed.Track{tr}, Before: before})
 		before = nil
 	}
 	if len(out) > 0 {

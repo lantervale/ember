@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -84,7 +84,7 @@ func visibleText(n *Node, text func(*Node) string) string {
 			if h, _ := c.Attr("aria-hidden"); h == attrTrue {
 				continue
 			}
-			if st := dom.Data(c).Style; st != nil && st.Display == style.DisplayNone {
+			if st := dom.Data(c).Style; st != nil && st.Display == computed.DisplayNone {
 				continue
 			}
 		}
@@ -306,7 +306,7 @@ func (d *Document) record(c *twod.Canvas) {
 		if n.IsText() {
 			return false
 		}
-		if st := dom.Data(n).Style; st != nil && st.Display == style.Contents {
+		if st := dom.Data(n).Style; st != nil && st.Display == computed.Contents {
 			return true
 		}
 		if n.Box() == (geom.Rect{}) && n != d.html {

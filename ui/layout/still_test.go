@@ -8,26 +8,26 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // livelyHalf is a column holding what the passes after layout gather: a scroller, a
 // sticky box, a badge placed from above, a box that remembers its size, and a label.
 func livelyHalf() (*dom.Node, map[string]*dom.Node) {
 	parts := map[string]*dom.Node{}
-	parts["scroller"] = blockOf(40, func(st *style.Computed) {
-		st.Overflow.Height = style.Scroll
-		st.Overflow.Width = style.Hidden
+	parts["scroller"] = blockOf(40, func(st *computed.Computed) {
+		st.Overflow.Height = computed.Scroll
+		st.Overflow.Width = computed.Hidden
 	}, blockOf(200, nil))
-	parts["sticky"] = blockOf(20, func(st *style.Computed) {
-		st.Position = style.Sticky
-		st.Inset.Top = style.Px(0)
+	parts["sticky"] = blockOf(20, func(st *computed.Computed) {
+		st.Position = computed.Sticky
+		st.Inset.Top = computed.Px(0)
 	})
 	parts["badge"] = el(dom.Div, absolute)
 	parts["row"] = blockOf(20, nil, parts["badge"])
-	parts["cb"] = blockOf(60, func(st *style.Computed) { st.Position = style.Relative }, parts["row"])
-	parts["remembers"] = blockOf(30, func(st *style.Computed) { st.ContainIntrinsic.Height.Auto = true })
+	parts["cb"] = blockOf(60, func(st *computed.Computed) { st.Position = computed.Relative }, parts["row"])
+	parts["remembers"] = blockOf(30, func(st *computed.Computed) { st.ContainIntrinsic.Height.Auto = true })
 	parts["label"] = el(dom.P, block, text("HH HH"))
 	half := el(dom.Div, block,
 		parts["scroller"],
@@ -69,7 +69,7 @@ func TestAKeptLayoutLeavesAStillSubtreeAsItIsAndGathersTheSame(t *testing.T) {
 		leftBoxes[name] = r.of[e]
 	}
 
-	restyle(rightParts["label"], func(st *style.Computed) { st.Size.Height = style.Px(50) })
+	restyle(rightParts["label"], func(st *computed.Computed) { st.Size.Height = computed.Px(50) })
 	kept := layKept(&r, root, 400)
 	fresh := lay(root, 400)
 
@@ -99,7 +99,7 @@ func TestAStillSubtreeMovedWholeIsRoundedAgain(t *testing.T) {
 	var r Retained
 	layKept(&r, root, 400)
 
-	restyle(first, func(st *style.Computed) { st.Size.Height = style.Px(20.4) })
+	restyle(first, func(st *computed.Computed) { st.Size.Height = computed.Px(20.4) })
 	kept := layKept(&r, root, 400)
 	fresh := lay(root, 400)
 
@@ -111,21 +111,21 @@ func TestAStillSubtreeMovedWholeIsRoundedAgain(t *testing.T) {
 // A box whose lines run across its parent's is written again when its parent is laid out
 // anew, though nothing changed in it: at a new width, as a window resized gives.
 func TestAStillBoxOfAnotherWritingModeKeepsItsSizeAsItsParentIsLaidOutAgain(t *testing.T) {
-	for name, mode := range map[string]style.WritingMode{
-		"horizontal-tb": style.HorizontalTB,
-		"vertical-rl":   style.VerticalRL,
-		"vertical-lr":   style.VerticalLR,
-		"sideways-rl":   style.SidewaysRL,
-		"sideways-lr":   style.SidewaysLR,
+	for name, mode := range map[string]computed.WritingMode{
+		"horizontal-tb": computed.HorizontalTB,
+		"vertical-rl":   computed.VerticalRL,
+		"vertical-lr":   computed.VerticalLR,
+		"sideways-rl":   computed.SidewaysRL,
+		"sideways-lr":   computed.SidewaysLR,
 	} {
 		t.Run(name, func(t *testing.T) {
-			sideways := el(dom.Div, func(st *style.Computed) {
-				st.Display = style.Block
+			sideways := el(dom.Div, func(st *computed.Computed) {
+				st.Display = computed.Block
 				st.Mode = mode
-				st.Size.Width, st.Size.Height = style.Px(120), style.Px(80)
-				st.Overflow.Width, st.Overflow.Height = style.Scroll, style.Scroll
-				st.Padding.Left, st.Padding.Top = style.Px(7), style.Px(3)
-				st.Margin.Left = style.Px(11)
+				st.Size.Width, st.Size.Height = computed.Px(120), computed.Px(80)
+				st.Overflow.Width, st.Overflow.Height = computed.Scroll, computed.Scroll
+				st.Padding.Left, st.Padding.Top = computed.Px(7), computed.Px(3)
+				st.Margin.Left = computed.Px(11)
 			}, blockOf(300, nil), el(dom.P, block, text("HH HH")))
 			root := el(dom.Div, block, blockOf(20, nil), sideways)
 			var r Retained

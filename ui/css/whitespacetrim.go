@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const (
@@ -15,7 +15,7 @@ const (
 )
 
 var (
-	_ = writes(propWhiteSpaceTrim, func(s *style.Computed) string { return trimText(s.WhiteSpaceTrim) }, always)
+	_ = writes(propWhiteSpaceTrim, func(s *computed.Computed) string { return trimText(s.WhiteSpaceTrim) }, always)
 	_ = writesShorthand(shortWhiteSpace, whiteSpaceText)
 	_ = specifiedForm(shortWhiteSpace, whiteSpaceForm)
 	_ = specifiedForm(propWhiteSpaceTrim, trimForm)

@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 const (
@@ -46,7 +46,7 @@ func (d *Document) resolvedOrigin(n *Node, name string) (string, bool) {
 	return text, true
 }
 
-func resolvedLength(l style.Length, ref float32) float32 {
+func resolvedLength(l computed.Length, ref float32) float32 {
 	v, _ := l.Resolve(ref)
 	return v
 }

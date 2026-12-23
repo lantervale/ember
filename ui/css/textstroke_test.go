@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 func TestTextStrokeAndFillAreInheritedAndFollowTheColor(t *testing.T) {
@@ -18,13 +18,13 @@ func TestTextStrokeAndFillAreInheritedAndFollowTheColor(t *testing.T) {
 #plain { -webkit-text-stroke-width: medium; -webkit-text-stroke-color: #0f0 }
 #own { -webkit-text-stroke: #0f0 2.5px; -webkit-text-fill-color: #ff0 }`)})
 	red, blue, green := color.RGB8(255, 0, 0), color.RGB8(0, 0, 255), color.RGB8(0, 255, 0)
-	assert.Equal(t, style.TextStroke{Width: 1, Color: red}, styleOf(outer).TextStroke)
+	assert.Equal(t, computed.TextStroke{Width: 1, Color: red}, styleOf(outer).TextStroke)
 	assert.Equal(t, red, styleOf(outer).Fill(), "currentcolor")
 	assert.False(t, styleOf(outer).TextFilled)
-	assert.Equal(t, style.TextStroke{Width: 1, Color: blue}, styleOf(inner).TextStroke, "inherited as currentcolor")
+	assert.Equal(t, computed.TextStroke{Width: 1, Color: blue}, styleOf(inner).TextStroke, "inherited as currentcolor")
 	assert.Equal(t, color.Color{}, styleOf(inner).Fill())
-	assert.Equal(t, style.TextStroke{Width: 3, Color: green}, styleOf(plain).TextStroke)
-	assert.Equal(t, style.TextStroke{Width: 2.5, Color: green}, styleOf(own).TextStroke, "either order")
+	assert.Equal(t, computed.TextStroke{Width: 3, Color: green}, styleOf(plain).TextStroke)
+	assert.Equal(t, computed.TextStroke{Width: 2.5, Color: green}, styleOf(own).TextStroke, "either order")
 	assert.Equal(t, color.RGB8(255, 255, 0), styleOf(own).Fill())
 	big := el(dom.P, "big")
 	Compute(page(big), []*Sheet{sheet(t, `#big { -webkit-text-stroke: thick; font-size: 24px }`)})
@@ -38,8 +38,8 @@ func TestTheSelectionsStrokeAndFillAreItsOwnOrTheTexts(t *testing.T) {
 	Compute(page(with(el(dom.Div, "outer"), a, b, c)), []*Sheet{sheet(t, `#outer { -webkit-text-stroke: 2px #f00 }
 #a::selection { color: #00f; -webkit-text-fill-color: transparent; -webkit-text-stroke-color: currentcolor }
 #b::selection { -webkit-text-stroke-width: 4px }`)})
-	assert.Equal(t, style.TextStroke{Width: 2, Color: color.RGB8(0, 0, 255)}, styleOf(a).SelectionStroke,
+	assert.Equal(t, computed.TextStroke{Width: 2, Color: color.RGB8(0, 0, 255)}, styleOf(a).SelectionStroke,
 		"the text's width, the selection's colour")
-	assert.Equal(t, style.TextStroke{Width: 4, Color: color.RGB8(255, 0, 0)}, styleOf(b).SelectionStroke)
+	assert.Equal(t, computed.TextStroke{Width: 4, Color: color.RGB8(255, 0, 0)}, styleOf(b).SelectionStroke)
 	assert.False(t, styleOf(c).HasSelectionStroke)
 }

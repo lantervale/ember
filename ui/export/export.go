@@ -20,10 +20,10 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/srcset"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -323,8 +323,8 @@ func controlSized(n *dom.Node) string {
 		return ""
 	}
 	s := layout.RangeNatural(st)
-	if st.BoxSizing == style.BorderBox {
-		pad := func(l style.Length) float32 { v, _ := l.Resolve(0); return v }
+	if st.BoxSizing == computed.BorderBox {
+		pad := func(l computed.Length) float32 { v, _ := l.Resolve(0); return v }
 		s.X += st.Border.Left + st.Border.Right + pad(st.Padding.Left) + pad(st.Padding.Right)
 		s.Y += st.Border.Top + st.Border.Bottom + pad(st.Padding.Top) + pad(st.Padding.Bottom)
 	}
@@ -334,10 +334,10 @@ func controlSized(n *dom.Node) string {
 	generated := dom.Data(n).Before != nil || dom.Data(n).After != nil
 	vertical := st.Mode.Vertical()
 	var sized []string
-	if st.Size.Width.Kind == style.Auto && (vertical || generated) {
+	if st.Size.Width.Kind == computed.Auto && (vertical || generated) {
 		sized = append(sized, fmt.Sprintf("min-width: %gpx", s.X))
 	}
-	if st.Size.Height.Kind == style.Auto && (!vertical || generated) {
+	if st.Size.Height.Kind == computed.Auto && (!vertical || generated) {
 		sized = append(sized, fmt.Sprintf("min-height: %gpx", s.Y))
 	}
 	return strings.Join(sized, "; ")
@@ -409,8 +409,8 @@ func switchThumb(d *ui.Document, n *dom.Node) string {
 	if !ok || st.Size.Height.Percent != 0 {
 		return ""
 	}
-	pad := func(l style.Length) float32 { v, _ := l.Resolve(0); return v }
-	if st.BoxSizing == style.BorderBox {
+	pad := func(l computed.Length) float32 { v, _ := l.Resolve(0); return v }
+	if st.BoxSizing == computed.BorderBox {
 		h -= st.Border.Top + st.Border.Bottom + pad(st.Padding.Top) + pad(st.Padding.Bottom)
 	}
 	r := max(h/2-2, 1)
@@ -497,7 +497,7 @@ func accentLook(d *ui.Document, n *dom.Node) string {
 	if st == nil || st.AccentAuto || !st.Appearance.Native() || n.Tag() != dom.Input || !d.Checked(n) {
 		return ""
 	}
-	a := style.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), style.LightCheck(st.AccentColor)).Hex()
+	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), computed.LightCheck(st.AccentColor)).Hex()
 	switch strings.ToLower(typ) {
 	case checkboxType:
 		return "background-color: " + a + " !important; border-color: " + a + " !important"
@@ -538,7 +538,7 @@ func barLook(d *ui.Document, n *dom.Node) string {
 		return ""
 	}
 	r := n.Box()
-	pad := func(l style.Length) float32 { v, _ := l.Resolve(r.W); return v }
+	pad := func(l computed.Length) float32 { v, _ := l.Resolve(r.W); return v }
 	x0 := st.Border.Left + pad(st.Padding.Left)
 	y0 := st.Border.Top + pad(st.Padding.Top)
 	w := r.W - x0 - st.Border.Right - pad(st.Padding.Right)
@@ -574,7 +574,7 @@ func barLook(d *ui.Document, n *dom.Node) string {
 // n's states; down the box where it runs vertically, from the end where
 // reversed. It is an SVG border image outset by the thumb's overhang at
 // either end, in place of any border.
-func rangeLook(n *dom.Node, st *style.Computed, f, w, h float32, track, accent color.Color) string {
+func rangeLook(n *dom.Node, st *computed.Computed, f, w, h float32, track, accent color.Color) string {
 	vertical, reversed := rangeRuns(st)
 	along, across := w, h
 	if vertical {
@@ -600,13 +600,13 @@ func rangeLook(n *dom.Node, st *style.Computed, f, w, h float32, track, accent c
 		fmt.Fprintf(&svg, `<rect x="%g" y="%g" width="%g" height="%g" rx="%g" %s/>`, x, y, w, h, th/2, svgFill(c))
 	}
 	rect(out, (across-th)/2, along, th, track)
-	light, s := style.LightRange(accent), n.State()
+	light, s := computed.LightRange(accent), n.State()
 	if f > 0 {
-		rect(out+from, (across-th)/2, along*f, th, style.AccentShade(accent, s.Shade(dom.Hover, dom.Active), light))
+		rect(out+from, (across-th)/2, along*f, th, computed.AccentShade(accent, s.Shade(dom.Hover, dom.Active), light))
 	}
 	cx, cy, _, _ := xy(out+along*at, across/2, 0, 0)
 	fmt.Fprintf(&svg, `<circle cx="%g" cy="%g" r="%g" %s/>`, cx, cy, out,
-		svgFill(style.AccentShade(accent, s.Shade(dom.ThumbHover, dom.ThumbActive), light)))
+		svgFill(computed.AccentShade(accent, s.Shade(dom.ThumbHover, dom.ThumbActive), light)))
 	svg.WriteString("</svg>")
 	outset := fmt.Sprintf("0 %gpx", out)
 	if vertical {
@@ -630,14 +630,14 @@ func svgURL(svg string) string {
 // rangeRuns is the way a range of its own look and style st runs, as
 // paint draws it: down its box where it is vertical, from the end where
 // reversed.
-func rangeRuns(st *style.Computed) (bool, bool) {
+func rangeRuns(st *computed.Computed) (bool, bool) {
 	switch {
 	case st.Mode.Vertical():
-		return true, (st.Dir == style.RTL) != st.Mode.Upward()
-	case st.Appearance == style.AppearanceSliderVertical:
+		return true, (st.Dir == computed.RTL) != st.Mode.Upward()
+	case st.Appearance == computed.AppearanceSliderVertical:
 		return true, true
 	}
-	return false, st.Dir == style.RTL
+	return false, st.Dir == computed.RTL
 }
 
 // rangeFraction is where a range's value lies between its min and max,
@@ -929,7 +929,7 @@ func darkScrolling(n *dom.Node) bool {
 	if st == nil || !st.Dark {
 		return false
 	}
-	scrolls := func(o style.Overflow) bool { return o == style.Scroll || o == style.OverflowAuto }
+	scrolls := func(o computed.Overflow) bool { return o == computed.Scroll || o == computed.OverflowAuto }
 
 	return scrolls(st.Overflow.Width) || scrolls(st.Overflow.Height)
 }

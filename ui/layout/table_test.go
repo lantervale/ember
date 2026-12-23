@@ -7,14 +7,14 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
-func cell(s string, edit ...func(*style.Computed)) *dom.Node {
-	return el(dom.Td, func(st *style.Computed) {
-		st.Padding = style.All(style.Px(1))
-		st.VerticalAlign = style.AlignMiddle
+func cell(s string, edit ...func(*computed.Computed)) *dom.Node {
+	return el(dom.Td, func(st *computed.Computed) {
+		st.Padding = computed.All(computed.Px(1))
+		st.VerticalAlign = computed.AlignMiddle
 		for _, e := range edit {
 			e(st)
 		}
@@ -28,7 +28,7 @@ func row(cells ...*dom.Node) *dom.Node { return el(dom.Tr, nil, cells...) }
 
 // table is a table with the user agent's 2 of border-spacing.
 func table(children ...*dom.Node) *dom.Node {
-	return el(dom.Table, func(st *style.Computed) { st.BorderSpacing = [2]float32{2, 2} }, children...)
+	return el(dom.Table, func(st *computed.Computed) { st.BorderSpacing = [2]float32{2, 2} }, children...)
 }
 
 func TestTableColumnsTakeTheirMaxContent(t *testing.T) {
@@ -55,7 +55,7 @@ func TestATableShrinksBetweenMinAndMaxContent(t *testing.T) {
 }
 
 func TestTableCellsCentreTheirContent(t *testing.T) {
-	tall := cell("H", func(st *style.Computed) { st.Size.Height = style.Px(30) })
+	tall := cell("H", func(st *computed.Computed) { st.Size.Height = computed.Px(30) })
 	short := cell("H")
 	tb := table(row(tall, short))
 	tr := lay(el(dom.Div, block, tb), 400)
@@ -64,29 +64,29 @@ func TestTableCellsCentreTheirContent(t *testing.T) {
 }
 
 func TestACellsVerticalAlignPlacesItsContent(t *testing.T) {
-	tall := cell("H", func(st *style.Computed) { st.Size.Height = style.Px(30) })
+	tall := cell("H", func(st *computed.Computed) { st.Size.Height = computed.Px(30) })
 	// On the baseline the text's first line stands on the row's, which the cell of a
 	// block alone sets at its content box's bottom, 11 down: the text 2 lower.
 	wants := []struct {
-		at          style.VerticalAlign
+		at          computed.VerticalAlign
 		text, block float32
 	}{
-		{style.AlignTop, 1, 1}, {style.AlignMiddle, 10, 10}, {style.AlignBottom, 19, 19},
-		{style.AlignBaselineText, 3, 1}, {style.AlignSub, 3, 1}, {style.AlignLength, 3, 1},
+		{computed.AlignTop, 1, 1}, {computed.AlignMiddle, 10, 10}, {computed.AlignBottom, 19, 19},
+		{computed.AlignBaselineText, 3, 1}, {computed.AlignSub, 3, 1}, {computed.AlignLength, 3, 1},
 	}
-	padded := func(st *style.Computed) { st.Padding = style.All(style.Px(1)) }
+	padded := func(st *computed.Computed) { st.Padding = computed.All(computed.Px(1)) }
 	for _, w := range wants {
 		at := w.at
 		words := cell("H", valign(at))
-		blocks := el(dom.Td, valign(at, padded), el(dom.Div, func(st *style.Computed) {
+		blocks := el(dom.Td, valign(at, padded), el(dom.Div, func(st *computed.Computed) {
 			block(st)
-			st.Size.Height = style.Px(10)
+			st.Size.Height = computed.Px(10)
 		}))
 		tr := lay(el(dom.Div, block, table(row(tall, words, blocks))), 400)
 		assert.Equal(t, w.text, tr.Of[words].Children[0].Pos.Y, "text, vertical-align %v", at)
 		assert.Equal(t, w.block, tr.Of[blocks].Children[0].Pos.Y, "a block, vertical-align %v", at)
 	}
-	said := cell("H", valign(style.AlignTop), func(st *style.Computed) { st.AlignContent = style.AlignEnd })
+	said := cell("H", valign(computed.AlignTop), func(st *computed.Computed) { st.AlignContent = computed.AlignEnd })
 	tr := lay(el(dom.Div, block, table(row(tall, said))), 400)
 	assert.Equal(t, float32(19), tr.Of[said].Children[0].Pos.Y, "align-content says first")
 }
@@ -95,7 +95,7 @@ func TestBorderSpacingSetsTheRoomBetweenCells(t *testing.T) {
 	a, b := cell("HH"), cell("HHHH")
 	c, d := cell("H"), cell("HH")
 	r0, r1 := row(a, b), row(c, d)
-	tb := el(dom.Table, func(st *style.Computed) { st.BorderSpacing = [2]float32{4, 0} }, el(dom.Tbody, nil, r0, r1))
+	tb := el(dom.Table, func(st *computed.Computed) { st.BorderSpacing = [2]float32{4, 0} }, el(dom.Tbody, nil, r0, r1))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, geom.Vec2{X: 22 + 42 + 3*4, Y: 12 * 2}, tr.Of[tb].Size, "4 across, none down")
 	assert.Equal(t, geom.Vec2{X: 4, Y: 0}, at(tr.Of[r0]).Sub(at(tr.Of[tb])))
@@ -103,16 +103,16 @@ func TestBorderSpacingSetsTheRoomBetweenCells(t *testing.T) {
 }
 
 func TestATableKeepsToItsMinAndMaxSizes(t *testing.T) {
-	sized := func(edit func(st *style.Computed)) *dom.Node {
-		return el(dom.Table, func(st *style.Computed) {
-			st.TableLayout = style.TableFixed
+	sized := func(edit func(st *computed.Computed)) *dom.Node {
+		return el(dom.Table, func(st *computed.Computed) {
+			st.TableLayout = computed.TableFixed
 			edit(st)
 		}, row(el(dom.Td, nil)))
 	}
-	narrowed := sized(func(st *style.Computed) { st.Size.Width, st.MaxSize.Width = style.Px(300), style.Px(100) })
-	widened := sized(func(st *style.Computed) { st.MinSize.Width = style.Px(100) })
-	tall := sized(func(st *style.Computed) { st.MinSize.Height = style.Px(50) })
-	held := sized(func(st *style.Computed) { st.Size.Height, st.MaxSize.Height = style.Px(300), style.Px(40) })
+	narrowed := sized(func(st *computed.Computed) { st.Size.Width, st.MaxSize.Width = computed.Px(300), computed.Px(100) })
+	widened := sized(func(st *computed.Computed) { st.MinSize.Width = computed.Px(100) })
+	tall := sized(func(st *computed.Computed) { st.MinSize.Height = computed.Px(50) })
+	held := sized(func(st *computed.Computed) { st.Size.Height, st.MaxSize.Height = computed.Px(300), computed.Px(40) })
 	tr := lay(el(dom.Div, block, narrowed, widened, tall, held), 400)
 	assert.Equal(t, float32(100), tr.Of[narrowed].Size.X, "max-width over width")
 	assert.Equal(t, float32(100), tr.Of[widened].Size.X, "min-width over an auto width")
@@ -122,15 +122,15 @@ func TestATableKeepsToItsMinAndMaxSizes(t *testing.T) {
 
 func TestACollapsedTableIsItsWidthAndHalfItsOuterBorders(t *testing.T) {
 	collapsed := func(group, own float32) *dom.Node {
-		return el(dom.Table, func(st *style.Computed) {
-			st.BorderCollapse, st.BoxSizing, st.Size.Width = true, style.ContentBox, style.Px(100)
-			st.Border = style.Sides[float32]{Top: own, Right: own, Bottom: own, Left: own}
-			st.BorderStyle = style.Sides[style.BorderStyle]{Top: style.BorderSolid, Right: style.BorderSolid,
-				Bottom: style.BorderSolid, Left: style.BorderSolid}
-		}, el(dom.Tbody, func(st *style.Computed) {
-			st.Border = style.Sides[float32]{Top: group, Right: group, Bottom: group, Left: group}
-			st.BorderStyle = style.Sides[style.BorderStyle]{Top: style.BorderSolid, Right: style.BorderSolid,
-				Bottom: style.BorderSolid, Left: style.BorderSolid}
+		return el(dom.Table, func(st *computed.Computed) {
+			st.BorderCollapse, st.BoxSizing, st.Size.Width = true, computed.ContentBox, computed.Px(100)
+			st.Border = computed.Sides[float32]{Top: own, Right: own, Bottom: own, Left: own}
+			st.BorderStyle = computed.Sides[computed.BorderStyle]{Top: computed.BorderSolid, Right: computed.BorderSolid,
+				Bottom: computed.BorderSolid, Left: computed.BorderSolid}
+		}, el(dom.Tbody, func(st *computed.Computed) {
+			st.Border = computed.Sides[float32]{Top: group, Right: group, Bottom: group, Left: group}
+			st.BorderStyle = computed.Sides[computed.BorderStyle]{Top: computed.BorderSolid, Right: computed.BorderSolid,
+				Bottom: computed.BorderSolid, Left: computed.BorderSolid}
 		}, row(cell(""), cell(""))))
 	}
 	byGroup, byTable := collapsed(4, 0), collapsed(0, 6)
@@ -141,9 +141,9 @@ func TestACollapsedTableIsItsWidthAndHalfItsOuterBorders(t *testing.T) {
 
 func TestAColumnKeepsToItsMinAndMaxWidths(t *testing.T) {
 	a, b := cell(""), cell("")
-	tb := el(dom.Table, func(st *style.Computed) { st.TableLayout = style.TableFixed },
-		el(dom.Col, func(st *style.Computed) { st.Size.Width, st.MaxSize.Width = style.Px(300), style.Px(60) }),
-		el(dom.Col, func(st *style.Computed) { st.MinSize.Width = style.Px(40) }),
+	tb := el(dom.Table, func(st *computed.Computed) { st.TableLayout = computed.TableFixed },
+		el(dom.Col, func(st *computed.Computed) { st.Size.Width, st.MaxSize.Width = computed.Px(300), computed.Px(60) }),
+		el(dom.Col, func(st *computed.Computed) { st.MinSize.Width = computed.Px(40) }),
 		row(a, b))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, float32(60), tr.Of[a].Size.X)
@@ -151,22 +151,22 @@ func TestAColumnKeepsToItsMinAndMaxWidths(t *testing.T) {
 }
 
 func TestAColumnWithAWidthTakesNoExtra(t *testing.T) {
-	name, size := cell("HH"), cell("H", func(st *style.Computed) { st.Size.Width = style.Px(30) })
-	tb := el(dom.Table, func(st *style.Computed) { st.Size.Width = style.Px(200) }, row(name, size))
+	name, size := cell("HH"), cell("H", func(st *computed.Computed) { st.Size.Width = computed.Px(30) })
+	tb := el(dom.Table, func(st *computed.Computed) { st.Size.Width = computed.Px(200) }, row(name, size))
 	tr := lay(el(dom.Div, block, tb), 400)
 	assert.Equal(t, float32(30), tr.Of[size].Size.X, "the sized column keeps its width")
 	assert.Equal(t, float32(170), tr.Of[name].Size.X, "the rest goes to the auto column")
 }
 
 func fixedTable(w float32, children ...*dom.Node) *dom.Node {
-	return el(dom.Table, func(st *style.Computed) {
-		st.TableLayout, st.Size.Width = style.TableFixed, style.Px(w)
+	return el(dom.Table, func(st *computed.Computed) {
+		st.TableLayout, st.Size.Width = computed.TableFixed, computed.Px(w)
 	}, children...)
 }
 
-func padded(p float32, edit ...func(*style.Computed)) func(*style.Computed) {
-	return func(st *style.Computed) {
-		st.Padding, st.BoxSizing = style.All(style.Px(p)), style.ContentBox
+func padded(p float32, edit ...func(*computed.Computed)) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Padding, st.BoxSizing = computed.All(computed.Px(p)), computed.ContentBox
 		for _, e := range edit {
 			e(st)
 		}
@@ -175,7 +175,7 @@ func padded(p float32, edit ...func(*style.Computed)) func(*style.Computed) {
 
 func TestAFixedTablesFirstRowSizesColumnsWithTheirPadding(t *testing.T) {
 	a, c := el(dom.Td, padded(10)), el(dom.Td, padded(10))
-	b := el(dom.Td, padded(10, func(st *style.Computed) { st.Size.Width = style.Px(40) }), text("H"))
+	b := el(dom.Td, padded(10, func(st *computed.Computed) { st.Size.Width = computed.Px(40) }), text("H"))
 	tr := lay(el(dom.Div, block, fixedTable(300, row(a, b, c))), 400)
 	assert.Equal(t, float32(60), tr.Of[b].Size.X, "40 of content and 20 of padding")
 	assert.Equal(t, float32(120), tr.Of[a].Size.X, "the rest shared evenly")
@@ -184,7 +184,7 @@ func TestAFixedTablesFirstRowSizesColumnsWithTheirPadding(t *testing.T) {
 
 func TestAFixedTablesPercentageTakesItsCellsPaddingToo(t *testing.T) {
 	a, c := el(dom.Td, padded(25)), el(dom.Td, padded(25))
-	b := el(dom.Td, padded(25, func(st *style.Computed) { st.Size.Width = style.Percent(50) }))
+	b := el(dom.Td, padded(25, func(st *computed.Computed) { st.Size.Width = computed.Percent(50) }))
 	tr := lay(el(dom.Div, block, fixedTable(100, row(a, b, c))), 400)
 	assert.Equal(t, float32(100), tr.Of[b].Size.X, "half the table and 50 of padding")
 	assert.Equal(t, float32(0), tr.Of[a].Size.X, "nothing left, whatever the padding")
@@ -192,10 +192,10 @@ func TestAFixedTablesPercentageTakesItsCellsPaddingToo(t *testing.T) {
 }
 
 func TestATablesHeightIsHeldToItsMaxHeightAndLeavesItsCaptionsOut(t *testing.T) {
-	sized := func(h, maxH float32) func(*style.Computed) {
-		return func(st *style.Computed) {
+	sized := func(h, maxH float32) func(*computed.Computed) {
+		return func(st *computed.Computed) {
 			st.BorderSpacing = [2]float32{0, 0}
-			st.Size.Height, st.MaxSize.Height = style.Px(h), style.Px(maxH)
+			st.Size.Height, st.MaxSize.Height = computed.Px(h), computed.Px(maxH)
 		}
 	}
 	tb := el(dom.Table, sized(200, 80), row(cell("H")))
@@ -211,10 +211,10 @@ func TestATablesHeightIsHeldToItsMaxHeightAndLeavesItsCaptionsOut(t *testing.T) 
 }
 
 func TestATableWhoseBordersCollapseHasNoPadding(t *testing.T) {
-	collapsed := func(st *style.Computed) {
-		st.BorderCollapse, st.BoxSizing = true, style.ContentBox
-		st.Size.Width, st.Size.Height = style.Px(100), style.Px(100)
-		st.Padding = style.All(style.Px(100))
+	collapsed := func(st *computed.Computed) {
+		st.BorderCollapse, st.BoxSizing = true, computed.ContentBox
+		st.Size.Width, st.Size.Height = computed.Px(100), computed.Px(100)
+		st.Padding = computed.All(computed.Px(100))
 	}
 	empty := el(dom.Table, collapsed)
 	full := el(dom.Table, collapsed, row(cell("H")))
@@ -224,19 +224,19 @@ func TestATableWhoseBordersCollapseHasNoPadding(t *testing.T) {
 }
 
 func TestACellsMaxWidthHoldsTheWidthItAsksFor(t *testing.T) {
-	for name, layout := range map[string]style.TableLayout{"auto": style.TableAuto, "fixed": style.TableFixed} {
-		c := el(dom.Td, func(st *style.Computed) {
-			st.Size.Width, st.Size.Height, st.MaxSize.Width = style.Px(288), style.Px(96), style.Px(96)
+	for name, layout := range map[string]computed.TableLayout{"auto": computed.TableAuto, "fixed": computed.TableFixed} {
+		c := el(dom.Td, func(st *computed.Computed) {
+			st.Size.Width, st.Size.Height, st.MaxSize.Width = computed.Px(288), computed.Px(96), computed.Px(96)
 		})
-		tb := el(dom.Table, func(st *style.Computed) { st.TableLayout = layout }, row(c))
+		tb := el(dom.Table, func(st *computed.Computed) { st.TableLayout = layout }, row(c))
 		tr := lay(el(dom.Div, block, tb), 600)
 		assert.Equal(t, float32(96), tr.Of[c].Size.X, "%s: as Chrome's", name)
 	}
 }
 
 func TestAnEmptyCellStandsOnNoBaselineBesideCellsHoldingSomething(t *testing.T) {
-	onBase := func(st *style.Computed) { st.VerticalAlign = style.AlignBaselineText }
-	tallCell := func(st *style.Computed) { onBase(st); st.Size.Height = style.Px(40) }
+	onBase := func(st *computed.Computed) { st.VerticalAlign = computed.AlignBaselineText }
+	tallCell := func(st *computed.Computed) { onBase(st); st.Size.Height = computed.Px(40) }
 	empty := el(dom.Td, tallCell)
 	r := row(cell("H", onBase), empty)
 	tr := lay(el(dom.Div, block, table(r)), 400)

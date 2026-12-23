@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 var (
@@ -14,7 +14,7 @@ var (
 
 // translateText is translate as getComputedStyle writes it: its z left
 // out when it is none, then its y too.
-func translateText(s *style.Computed) string {
+func translateText(s *computed.Computed) string {
 	t := s.Translate
 	if !t.Set {
 		return kwNone
@@ -24,7 +24,7 @@ func translateText(s *style.Computed) string {
 	switch {
 	case t.Z != 0:
 		return x + " " + y + " " + decimal(t.Z) + "px"
-	case t.Y == style.Px(0):
+	case t.Y == computed.Px(0):
 		return x
 	}
 	return x + " " + y
@@ -33,7 +33,7 @@ func translateText(s *style.Computed) string {
 // rotateText is rotate as getComputedStyle writes it: an axis along x, y
 // or z named, z left out, a negative one turning the angle the other
 // way; any other axis as written.
-func rotateText(s *style.Computed) string {
+func rotateText(s *computed.Computed) string {
 	r := s.Rotate
 	if !r.Set {
 		return kwNone
@@ -62,7 +62,7 @@ func sign(v float32) float32 {
 
 // scaleText is scale as getComputedStyle writes it: its z left out when
 // it is one, then its y too when it is x's.
-func scaleText(s *style.Computed) string {
+func scaleText(s *computed.Computed) string {
 	sc := s.Scale
 	if !sc.Set {
 		return kwNone

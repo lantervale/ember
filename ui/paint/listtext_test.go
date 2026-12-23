@@ -7,16 +7,16 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func widelySpaced(st *style.Computed) {
+func widelySpaced(st *computed.Computed) {
 	st.Font.Size = 10
-	st.LetterSpacing = style.Spacing{Px: 1}
-	st.WordSpacing = style.Spacing{Px: 5}
+	st.LetterSpacing = computed.Spacing{Px: 1}
+	st.WordSpacing = computed.Spacing{Px: 5}
 	st.ExactText = true
 }
 
@@ -42,7 +42,7 @@ func TestASelectsListSpacesAndSmoothsItsOptionsAsTheSelect(t *testing.T) {
 // em wide, an opening one moved half an em back.
 type hanAhem struct{ ahem }
 
-func (hanAhem) HanGlyph(f style.Font, r rune, _ bool) box.HanGlyph {
+func (hanAhem) HanGlyph(f computed.Font, r rune, _ bool) box.HanGlyph {
 	g := box.HanGlyph{Halt: true, Full: true}
 	switch r {
 	case '「':
@@ -102,7 +102,7 @@ func textsOf(r *recorder) []string {
 
 func TestASelectsListDrawsItsOptionsInSmallCapitals(t *testing.T) {
 	tr, sel, m, find := selectPage(20, 50, control.Option{Label: "Ab"})
-	sel.Style.Font.Caps = style.SmallCaps
+	sel.Style.Font.Caps = computed.SmallCaps
 	m.Do(control.Activate)
 	r := newRecorder()
 	Paint(r, tr, find, Fonts(ahem{}))
@@ -113,7 +113,7 @@ func TestASelectsListDrawsItsOptionsInSmallCapitals(t *testing.T) {
 
 func TestAltTextIsDrawnInSmallCapitals(t *testing.T) {
 	b := ctl(dom.Img, 300, 50, "src", "missing", "alt", "Ab")
-	b.Style.Font.Caps = style.SmallCaps
+	b.Style.Font.Caps = computed.SmallCaps
 	r := newRecorder()
 	Paint(r, tree(el(0, 0, 400, 300, nil, b)), Images(func(string) *twod.Texture { return nil }), Fonts(ahem{}))
 	assert.Equal(t, []string{"A", "B"}, textsOf(r))

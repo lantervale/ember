@@ -3,7 +3,7 @@ package layout
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // claims is which out-of-flow boxes a containing block lays out.
@@ -22,13 +22,13 @@ func (c claims) takes(o oofCandidate) bool {
 	return o.area != nil || c.take(o.position)
 }
 
-func (c claims) take(p style.Position) bool {
+func (c claims) take(p computed.Position) bool {
 	switch p {
-	case style.Absolute:
+	case computed.Absolute:
 		return c.absolute
-	case style.FixedPosition:
+	case computed.FixedPosition:
 		return c.fixed
-	case style.Static, style.Relative, style.Sticky:
+	case computed.Static, computed.Relative, computed.Sticky:
 	}
 	return false
 }
@@ -36,9 +36,9 @@ func (c claims) take(p style.Position) bool {
 // containingBlockClaims is which out-of-flow boxes a node of style st
 // lays out: the absolute ones when it is positioned, and the fixed ones
 // too when it holds them, as Chrome does.
-func containingBlockClaims(st *style.Computed) claims {
+func containingBlockClaims(st *computed.Computed) claims {
 	holds := st.HoldsFixed()
-	return claims{absolute: st.Position != style.Static || holds, fixed: holds}
+	return claims{absolute: st.Position != computed.Static || holds, fixed: holds}
 }
 
 func alignInLine(container span, s float32, e staticEdge) float32 {
@@ -62,18 +62,18 @@ const (
 	oofEnd
 )
 
-func oofAlignmentOf(a style.Align) oofAlignment {
+func oofAlignmentOf(a computed.Align) oofAlignment {
 	switch a {
-	case style.AlignNormal, style.AlignAuto:
+	case computed.AlignNormal, computed.AlignAuto:
 		return oofNormal
-	case style.AlignStretch:
+	case computed.AlignStretch:
 		return oofStretch
-	case style.AlignCenter, style.AlignAnchorCenter:
+	case computed.AlignCenter, computed.AlignAnchorCenter:
 		return oofCenter
-	case style.AlignEnd, style.AlignFlexEnd, style.AlignLastBaseline:
+	case computed.AlignEnd, computed.AlignFlexEnd, computed.AlignLastBaseline:
 		return oofEnd
-	case style.AlignStart, style.AlignFlexStart, style.AlignBaseline, style.AlignSpaceBetween, style.AlignSpaceAround,
-		style.AlignSpaceEvenly: // at the start
+	case computed.AlignStart, computed.AlignFlexStart, computed.AlignBaseline, computed.AlignSpaceBetween, computed.AlignSpaceAround,
+		computed.AlignSpaceEvenly: // at the start
 	}
 	return oofStart
 }
@@ -273,7 +273,7 @@ func (t *tree) oofLayout(n *node, out *output) {
 // in another frame than cb's is laid out and written in cb's, as Chrome places it in
 // its containing block's writing mode.
 func (t *tree) layoutOOFBoxIn(cb *node, c oofCandidate, area size, offset point,
-	containerOverflow style.Size[style.Overflow], gridOwner *node) oofBoxLayout {
+	containerOverflow computed.Size[computed.Overflow], gridOwner *node) oofBoxLayout {
 	n := c.node
 	mode := frameOf(cb)
 	if n.placer == nil && mode == frameOf(n.parent) {
@@ -296,14 +296,14 @@ func (t *tree) layoutOOFBoxIn(cb *node, c oofCandidate, area size, offset point,
 type oofBoxLayout struct {
 	layout   placed
 	surfaced []oofCandidate
-	overflow style.Size[style.Overflow]
+	overflow computed.Size[computed.Overflow]
 }
 
 // placeOOFBox sizes and places one absolutely positioned box in its containing block, and
 // reports whether its margin box fits in the inset-modified containing block of p, a
 // position option of an element its anchors place, when given.
 func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
-	containerOverflow style.Size[style.Overflow], gridOwner *node, p *placedStyle) (oofBoxLayout, bool) {
+	containerOverflow computed.Size[computed.Overflow], gridOwner *node, p *placedStyle) (oofBoxLayout, bool) {
 	n := c.node
 	st := n.st
 	if gridOwner != nil && gridOwner.grid != nil {
@@ -328,7 +328,7 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 		static:    staticPosition{area: span{c.x.area.start - offset.x, c.x.area.end - offset.x}, align: c.x.align},
 		alignment: oofAlignmentOf(justifySelf.Position()), safe: justifySelf.Safe(), unsafe: justifySelf.Unsafe(),
 		isInline:   true,
-		reversed:   c.cb != nil && c.cb.st.Dir == style.RTL,
+		reversed:   c.cb != nil && c.cb.st.Dir == computed.RTL,
 		scrollAxis: scrollContainer(containerOverflow.Width), outer: p.outerSpan(true),
 	}
 	v := oofAxis{
@@ -400,7 +400,7 @@ func (t *tree) placeOOFBox(c oofCandidate, area size, offset point,
 
 // sizedOOF is measured, a positioned box's size, with each calc-size() of
 // its width and height worked on it, its min and max sizes clamping them.
-func sizedOOF(st *style.Computed, measured, adj, area, minSize, maxSize size) size {
+func sizedOOF(st *computed.Computed, measured, adj, area, minSize, maxSize size) size {
 	final := measured
 	if st.Size.Width.Sized {
 		sizedW := sizedLength(st.Size.Width, measured.w, adj.w, area.w)
@@ -450,7 +450,7 @@ func (t *tree) unshifted(n *node, loc point) point {
 // surface in turn; it returns the boxes it hoisted, the ones it left for an ancestor, and
 // their scrollable overflow.
 func (t *tree) performOOF(n *node, candidates []oofCandidate, area size, offset point, cl claims,
-	containerOverflow style.Size[style.Overflow], reversed [2]bool) ([]*node, []oofCandidate, rect) {
+	containerOverflow computed.Size[computed.Overflow], reversed [2]bool) ([]*node, []oofCandidate, rect) {
 	var overflow rect
 	var hoisted []*node
 	var unclaimed []oofCandidate

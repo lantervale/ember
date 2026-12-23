@@ -6,8 +6,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fx"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // The shaders of a filter element's primitives, on premultiplied colours.
@@ -112,9 +112,9 @@ fn effect(vUV: vec2f) -> vec4f {
 const maxTable = 32
 
 // urlFilters reports whether filters name a filter element.
-func urlFilters(filters []style.Filter) bool {
+func urlFilters(filters []computed.Filter) bool {
 	for _, f := range filters {
-		if f.Kind == style.FilterURL {
+		if f.Kind == computed.FilterURL {
 			return true
 		}
 	}
@@ -124,10 +124,10 @@ func urlFilters(filters []style.Filter) bool {
 // graphs are the filter elements st's filters name, read for e's box;
 // ok is false when one names none, and the whole list is then left out,
 // as Chrome leaves it.
-func (p *painter) graphs(e entry, st *style.Computed) ([]*fx.Graph, bool) {
+func (p *painter) graphs(e entry, st *computed.Computed) ([]*fx.Graph, bool) {
 	out := make([]*fx.Graph, len(st.Filters))
 	for i, f := range st.Filters {
-		if f.Kind != style.FilterURL {
+		if f.Kind != computed.FilterURL {
 			continue
 		}
 		if p.graph == nil {
@@ -143,7 +143,7 @@ func (p *painter) graphs(e entry, st *style.Computed) ([]*fx.Graph, bool) {
 // graphReach is how far, in the element's points, what the filters from
 // i on draw may reach past the element of size: each function's reach,
 // and each filter element's region past the box.
-func graphReach(filters []style.Filter, graphs []*fx.Graph, i int, size geom.Vec2) float32 {
+func graphReach(filters []computed.Filter, graphs []*fx.Graph, i int, size geom.Vec2) float32 {
 	var d float32
 	for k := i; k < len(filters); k++ {
 		if g := graphs[k]; g != nil {
@@ -170,7 +170,7 @@ func (p *painter) endGraphs(f *filtering, c *clip) {
 			continue
 		}
 		f.on.BeginPicture()
-		if fl.Kind == style.DropShadow {
+		if fl.Kind == computed.DropShadow {
 			f.on.DrawPicture(pic, p.filterEffects(f.on, nil, fl, xf)...)
 			f.on.DrawPicture(pic)
 		} else {
@@ -186,11 +186,11 @@ func (p *painter) endGraphs(f *filtering, c *clip) {
 
 // backdropGraphs is back, what lies under e, through filters, a list
 // naming a filter element: each filter in turn, nil when one names none.
-func (p *painter) backdropGraphs(on Pictures, e entry, filters []style.Filter, back *twod.Picture,
+func (p *painter) backdropGraphs(on Pictures, e entry, filters []computed.Filter, back *twod.Picture,
 	xf geom.Transform2D) *twod.Picture {
 	f := &filtering{on: on, filters: filters, at: e.at, size: e.b.Size}
 	for _, fl := range filters {
-		if fl.Kind != style.FilterURL {
+		if fl.Kind != computed.FilterURL {
 			on.BeginPicture()
 			on.DrawPicture(back, p.filterEffects(on, nil, fl, xf)...)
 			back = on.EndPicture(0)

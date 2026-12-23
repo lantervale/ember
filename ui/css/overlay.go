@@ -1,8 +1,8 @@
 package css
 
 import (
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 const propOverlay = "overlay"
@@ -27,9 +27,9 @@ func overlayOf(n *dom.Node) string {
 // display: contents to block, as CSS Positioned Layout says and Chrome
 // does. One that left the top layer keeps the overlay its cascade gives,
 // none, or auto while a transition of overlay holds it there.
-func byNode(c *style.Computed, n *dom.Node) {
+func byNode(c *computed.Computed, n *dom.Node) {
 	if closedSlot(n) {
-		c.Display = style.DisplayNone
+		c.Display = computed.DisplayNone
 	}
 	if top := overlayOf(n); top != "" {
 		c.Overlay = top
@@ -38,12 +38,12 @@ func byNode(c *style.Computed, n *dom.Node) {
 		return
 	}
 	switch c.Position {
-	case style.Static, style.Relative, style.Sticky:
-		c.Position = style.Absolute
-	case style.Absolute, style.FixedPosition:
+	case computed.Static, computed.Relative, computed.Sticky:
+		c.Position = computed.Absolute
+	case computed.Absolute, computed.FixedPosition:
 	}
-	if c.Display == style.Contents {
-		c.Display = style.Block
+	if c.Display == computed.Contents {
+		c.Display = computed.Block
 	}
 }
 
@@ -58,7 +58,7 @@ func overlayDeclared(x *ctx, _ []Component) string {
 }
 
 // overlayText is overlay as getComputedStyle writes it.
-func overlayText(s *style.Computed) string {
+func overlayText(s *computed.Computed) string {
 	if s.Overlay == "" {
 		return kwNone
 	}

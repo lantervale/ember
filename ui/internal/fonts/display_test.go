@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gobold"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // waiting is a set ticked to start with a face of display whose file
@@ -19,7 +19,7 @@ func waiting(t *testing.T, display Display) (*Set, *Face, *Chain, *File) {
 	s.Tick(10)
 	file := &File{}
 	c := s.AddFace(Descriptors{Family: "Heavy", Weight: 400, WeightMax: 400, Display: display}, file)
-	f := style.Font{Family: []string{"Heavy", "Go"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Heavy", "Go"}, Size: 16, Weight: 400}
 	s.Advance(f, "AVATAR")
 	require.Equal(t, []*File{file}, s.Wanted())
 	s.Tick(10)
@@ -89,7 +89,7 @@ func TestWithoutAClockAFaceIsInTheStartOfItsPeriods(t *testing.T) {
 	s := Builtin()
 	file := &File{}
 	c := s.AddFace(Descriptors{Family: "Heavy", Weight: 400, WeightMax: 400, Display: DisplayOptional}, file)
-	f := style.Font{Family: []string{"Heavy", "Go"}, Size: 16, Weight: 400}
+	f := computed.Font{Family: []string{"Heavy", "Go"}, Size: 16, Weight: 400}
 	s.Advance(f, "AVATAR")
 	parsed, err := Parse(gobold.TTF)
 	require.NoError(t, err)

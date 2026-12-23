@@ -5,14 +5,14 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestHitTestingFindsTheTopmostBoxInPaintOrder(t *testing.T) {
 	under := el(0, 0, 50, 50, nil)
-	over := el(0, 0, 50, 50, func(s *style.Computed) { s.Position, s.ZIndex, s.ZAuto = style.Relative, 1, false })
+	over := el(0, 0, 50, 50, func(s *computed.Computed) { s.Position, s.ZIndex, s.ZAuto = computed.Relative, 1, false })
 	flow := el(0, 0, 50, 50, nil)
 	root := el(0, 0, 200, 200, nil, under, over, flow)
 	tr := tree(root)
@@ -24,7 +24,7 @@ func TestHitTestingFindsTheTopmostBoxInPaintOrder(t *testing.T) {
 func TestHitTestingSkipsTextRunsAndHiddenBoxes(t *testing.T) {
 	p := el(0, 0, 100, 20, nil)
 	p.Append(text(0, 0, "hello", p.Style))
-	gone := el(0, 0, 100, 20, func(s *style.Computed) { s.Visible = false })
+	gone := el(0, 0, 100, 20, func(s *computed.Computed) { s.Visible = false })
 	root := el(0, 0, 200, 200, nil, p, gone)
 	assert.Same(t, p, HitTest(tree(root), geom.V2(5, 5)), "the text's element, never its run, nor a hidden box")
 }
@@ -32,8 +32,8 @@ func TestHitTestingSkipsTextRunsAndHiddenBoxes(t *testing.T) {
 func TestHitTestingPassesThroughPointerEventsNone(t *testing.T) {
 	under := el(0, 0, 100, 100, nil)
 	back := el(0, 0, 20, 20, nil)
-	over := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Position, s.ZIndex, s.ZAuto, s.PointerNone = style.Relative, 1, false, true
+	over := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Position, s.ZIndex, s.ZAuto, s.PointerNone = computed.Relative, 1, false, true
 	}, back)
 	root := el(0, 0, 200, 200, nil, under, over)
 	tr := tree(root)
@@ -43,12 +43,12 @@ func TestHitTestingPassesThroughPointerEventsNone(t *testing.T) {
 
 func TestHitTestingHonoursClipsScrollAndTransforms(t *testing.T) {
 	item := el(0, 0, 100, 300, nil)
-	sc := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	sc := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, item)
 	sc.Scroll = geom.V2(0, 50)
-	turned := el(200, 0, 40, 20, func(s *style.Computed) {
-		s.Transform = []style.TransformOp{{Kind: style.Rotate, A: [6]float32{geom.Pi / 2}}}
+	turned := el(200, 0, 40, 20, func(s *computed.Computed) {
+		s.Transform = []computed.TransformOp{{Kind: computed.Rotate, A: [6]float32{geom.Pi / 2}}}
 	})
 	root := el(0, 0, 400, 400, nil, sc, turned)
 	tr := tree(root)
@@ -59,7 +59,7 @@ func TestHitTestingHonoursClipsScrollAndTransforms(t *testing.T) {
 }
 
 func TestHitTestingAZeroOpacityBoxStillTakesThePointer(t *testing.T) {
-	ghost := el(0, 0, 50, 50, func(s *style.Computed) { s.Opacity = 0 })
+	ghost := el(0, 0, 50, 50, func(s *computed.Computed) { s.Opacity = 0 })
 	root := el(0, 0, 100, 100, nil, ghost)
 	assert.Same(t, ghost, HitTest(&box.Tree{Root: root}, geom.V2(5, 5)), "as in CSS: opacity 0 is still there")
 }
@@ -72,10 +72,10 @@ func TestAHitTestReadsTheShownStyleOfRowsOutOfView(t *testing.T) {
 	moved := rows[35]
 	moved.Node = dom.NewElement(dom.Div)
 	st := moved.Style.Clone()
-	st.Transform = []style.TransformOp{{Kind: style.Translate, X: style.Px(0), Y: style.Px(-700)}}
+	st.Transform = []computed.TransformOp{{Kind: computed.Translate, X: computed.Px(0), Y: computed.Px(-700)}}
 	dom.Data(moved.Node).Shown = st
-	list := el(0, 0, 100, 100, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	list := el(0, 0, 100, 100, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, rows...)
 	assert.Same(t, moved, HitTest(tree(el(0, 0, 400, 300, nil, list)), geom.V2(50, 10)),
 		"the row a transform set at run time brought into view, though its layout style has none")
@@ -90,8 +90,8 @@ func TestHitTestingTakesABoxsRightAndBottomEdgesAsOutsideAsChromeDoes(t *testing
 	assert.Same(t, below, HitTest(tr, geom.V2(120, 50)), "its bottom edge is the next box's top")
 	assert.Same(t, root, HitTest(tr, geom.V2(140, 30)), "its right edge is out")
 	clipped := el(0, 0, 100, 100, nil)
-	sc := el(0, 0, 50, 50, func(s *style.Computed) {
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+	sc := el(0, 0, 50, 50, func(s *computed.Computed) {
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, clipped)
 	outer := el(0, 0, 200, 200, nil, sc)
 	assert.Same(t, outer, HitTest(tree(outer), geom.V2(50, 20)), "a clip's right edge is out too")
@@ -112,11 +112,11 @@ func TestAPointHitsThroughATransformByItsPixelSquare(t *testing.T) {
 }
 
 func TestATablesClipLeavesItsCaptionsOut(t *testing.T) {
-	caption := el(0, 0, 100, 10, func(s *style.Computed) { s.TablePart = style.TableCaption })
+	caption := el(0, 0, 100, 10, func(s *computed.Computed) { s.TablePart = computed.TableCaption })
 	above := el(0, 10, 100, 40, nil)
-	table := el(0, 0, 100, 60, func(s *style.Computed) {
+	table := el(0, 0, 100, 60, func(s *computed.Computed) {
 		s.Table = true
-		s.Overflow = style.Size[style.Overflow]{Width: style.Hidden, Height: style.Hidden}
+		s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, caption, above)
 	table.Wrap = box.Edges{Top: 20}
 	root := el(0, 0, 200, 200, nil, table)

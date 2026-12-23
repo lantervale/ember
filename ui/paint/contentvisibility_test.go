@@ -7,13 +7,13 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestContentVisibilityHiddenNeitherDrawsNorHitsItsContents(t *testing.T) {
 	child := el(10, 10, 50, 50, bg(color.Black))
-	hidden := el(20, 20, 100, 100, func(s *style.Computed) {
-		s.ContentVisibility = style.ContentHidden
+	hidden := el(20, 20, 100, 100, func(s *computed.Computed) {
+		s.ContentVisibility = computed.ContentHidden
 		s.Background = color.White
 	}, child)
 	root := el(0, 0, 400, 300, nil, hidden)
@@ -27,9 +27,9 @@ func TestContentVisibilityHiddenNeitherDrawsNorHitsItsContents(t *testing.T) {
 
 func TestContentVisibilityHiddenSkipsNothingInAnInlineBox(t *testing.T) {
 	child := el(10, 10, 50, 50, bg(color.Black))
-	inline := el(20, 20, 100, 100, func(s *style.Computed) {
-		s.ContentVisibility = style.ContentHidden
-		s.Display = style.Inline
+	inline := el(20, 20, 100, 100, func(s *computed.Computed) {
+		s.ContentVisibility = computed.ContentHidden
+		s.Display = computed.Inline
 	}, child)
 	root := el(0, 0, 400, 300, nil, inline)
 

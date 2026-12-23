@@ -7,22 +7,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/cull"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // inky is ahem whose first glyph's ink crosses every band from 3 to 5.
 type inky struct{ ahem }
 
-func (inky) Intercepts(style.Font, string, float32, float32, float32, float32, bool) [][2]float32 {
+func (inky) Intercepts(computed.Font, string, float32, float32, float32, float32, bool) [][2]float32 {
 	return [][2]float32{{3, 5}}
 }
 
 func TestAnUnderlineSkipsTheInkItCrosses(t *testing.T) {
 	r := newRecorder()
-	p := el(0, 0, 100, 20, func(s *style.Computed) {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Color = white
-		s.Decorations = []style.Decoration{decoration(style.Underline, red)}
+		s.Decorations = []computed.Decoration{decoration(computed.Underline, red)}
 	})
 	p.Append(text(0, 0, "hi", p.Style))
 	Paint(r, tree(p), Fonts(inky{}))
@@ -35,10 +35,10 @@ func TestAnUnderlineSkipsTheInkItCrosses(t *testing.T) {
 
 func TestSkipInkNoneDrawsTheLineThrough(t *testing.T) {
 	r := newRecorder()
-	p := el(0, 0, 100, 20, func(s *style.Computed) {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Color = white
-		s.SkipInk = style.SkipInkNone
-		s.Decorations = []style.Decoration{decoration(style.Underline|style.LineThrough, red)}
+		s.SkipInk = computed.SkipInkNone
+		s.Decorations = []computed.Decoration{decoration(computed.Underline|computed.LineThrough, red)}
 	})
 	p.Append(text(0, 0, "hi", p.Style))
 	Paint(r, tree(p), Fonts(inky{}))
@@ -48,10 +48,10 @@ func TestSkipInkNoneDrawsTheLineThrough(t *testing.T) {
 
 func TestADecorationCastsTheTextsShadow(t *testing.T) {
 	r := newRecorder()
-	p := el(0, 0, 100, 20, func(s *style.Computed) {
+	p := el(0, 0, 100, 20, func(s *computed.Computed) {
 		s.Color = white
-		s.TextShadows = []style.Shadow{{X: 2, Y: 3, Color: blue}}
-		s.Decorations = []style.Decoration{decoration(style.Underline|style.LineThrough, red)}
+		s.TextShadows = []computed.Shadow{{X: 2, Y: 3, Color: blue}}
+		s.Decorations = []computed.Decoration{decoration(computed.Underline|computed.LineThrough, red)}
 	})
 	p.Append(text(0, 0, "hi", p.Style))
 	Paint(r, tree(p), Fonts(ahem{}))
@@ -74,7 +74,7 @@ type inkyAll struct {
 	all *[]bool
 }
 
-func (i inkyAll) Intercepts(f style.Font, s string, letter, word, top, bottom float32, all bool) [][2]float32 {
+func (i inkyAll) Intercepts(f computed.Font, s string, letter, word, top, bottom float32, all bool) [][2]float32 {
 	*i.all = append(*i.all, all)
 	return i.inky.Intercepts(f, s, letter, word, top, bottom, all)
 }
@@ -82,14 +82,14 @@ func (i inkyAll) Intercepts(f style.Font, s string, letter, word, top, bottom fl
 func TestSkipInkAllAsksForEveryGlyphsInkAndLeavesLinesThroughWhole(t *testing.T) {
 	defer cull.Set(cull.On, nil)()
 	for _, c := range []struct {
-		skip style.SkipInk
+		skip computed.SkipInk
 		all  bool
-	}{{style.SkipInkAuto, false}, {style.SkipInkAll, true}} {
+	}{{computed.SkipInkAuto, false}, {computed.SkipInkAll, true}} {
 		r := newRecorder()
-		p := el(0, 0, 100, 20, func(s *style.Computed) {
+		p := el(0, 0, 100, 20, func(s *computed.Computed) {
 			s.Color = white
 			s.SkipInk = c.skip
-			s.Decorations = []style.Decoration{decoration(style.Underline|style.Overline|style.LineThrough, red)}
+			s.Decorations = []computed.Decoration{decoration(computed.Underline|computed.Overline|computed.LineThrough, red)}
 		})
 		p.Append(text(0, 0, "hi", p.Style))
 		var asked []bool

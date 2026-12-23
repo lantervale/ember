@@ -3,8 +3,8 @@ package layout
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // Refresh brings a laid-out tree up to date with what can change without a layout: the
@@ -99,10 +99,10 @@ func (t *tree) nodeOf(b *box.Box) *node {
 	return n
 }
 
-func isSticky(b *box.Box) bool { return b.Style != nil && b.Style.Position == style.Sticky }
+func isSticky(b *box.Box) bool { return b.Style != nil && b.Style.Position == computed.Sticky }
 
 func isFixed(b *box.Box) bool {
-	return b.Kind == box.Element && b.Style != nil && b.Style.Position == style.FixedPosition
+	return b.Kind == box.Element && b.Style != nil && b.Style.Position == computed.FixedPosition
 }
 
 // scrollsItself reports whether b's node's scroll offset is b's own: an
@@ -140,7 +140,7 @@ func held(b *box.Box) *box.Box {
 // answers for.
 func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 	if b.Kind != box.Element || b.Style == nil ||
-		b.Style.Position != style.Absolute && b.Style.Position != style.FixedPosition {
+		b.Style.Position != computed.Absolute && b.Style.Position != computed.FixedPosition {
 		return geom.Vec2{}, false
 	}
 	var by geom.Vec2
@@ -150,7 +150,7 @@ func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 		if st == nil {
 			continue
 		}
-		if st.HoldsFixed() || isFixed(a) || b.Style.Position == style.Absolute && st.Position != style.Static {
+		if st.HoldsFixed() || isFixed(a) || b.Style.Position == computed.Absolute && st.Position != computed.Static {
 			break
 		}
 		if isScrollContainer(st) {
@@ -196,7 +196,7 @@ func scrollport(b *box.Box) geom.Rect {
 // clampScroll is a scroll container's kept offset within its scrollable overflow beyond
 // the scrollport; anything else does not scroll, nor does an axis the container clips.
 func clampScroll(b *box.Box) geom.Vec2 {
-	if b.Style == nil || !isScrollContainer(b.Style) || b.Style.Display == style.DisplayNone {
+	if b.Style == nil || !isScrollContainer(b.Style) || b.Style.Display == computed.DisplayNone {
 		return geom.Vec2{}
 	}
 	port := scrollport(b)
@@ -207,7 +207,7 @@ func clampScroll(b *box.Box) geom.Vec2 {
 
 // stilled is off with each axis st does not scroll along held at its start: a scroll
 // container with overflow: clip on one axis scrolls nothing there, as Chrome.
-func stilled(off, start geom.Vec2, st *style.Computed) geom.Vec2 {
+func stilled(off, start geom.Vec2, st *computed.Computed) geom.Vec2 {
 	if !scrollContainer(st.Overflow.Width) {
 		off.X = start.X
 	}
@@ -239,7 +239,7 @@ func stickyOffset(b *box.Box) geom.Vec2 {
 	if parent == nil {
 		return geom.Vec2{}
 	}
-	if b.Style != nil && b.Style.TablePart == style.TableCell {
+	if b.Style != nil && b.Style.TablePart == computed.TableCell {
 		for parent.Parent != nil && (parent.Style == nil || !parent.Style.Table) {
 			parent = parent.Parent
 		}
@@ -255,7 +255,7 @@ func stickyOffset(b *box.Box) geom.Vec2 {
 		stickyPort(across, true),
 		m.Left, m.Right,
 		inset.Left, inset.Right,
-		parent.Style != nil && parent.Style.Dir == style.RTL,
+		parent.Style != nil && parent.Style.Dir == computed.RTL,
 	)
 	down := nearestScroller(b.Parent, overflowDown)
 	y := stickyAxis(
@@ -270,13 +270,13 @@ func stickyOffset(b *box.Box) geom.Vec2 {
 	return geom.Vec2{X: x, Y: y}
 }
 
-func overflowAcross(st *style.Computed) style.Overflow { return st.Overflow.Width }
+func overflowAcross(st *computed.Computed) computed.Overflow { return st.Overflow.Width }
 
-func overflowDown(st *style.Computed) style.Overflow { return st.Overflow.Height }
+func overflowDown(st *computed.Computed) computed.Overflow { return st.Overflow.Height }
 
 // nearestScroller is the nearest box, from b up, that scrolls along the axis overflow
 // reads, the root's when none does.
-func nearestScroller(b *box.Box, overflow func(*style.Computed) style.Overflow) *box.Box {
+func nearestScroller(b *box.Box, overflow func(*computed.Computed) computed.Overflow) *box.Box {
 	sc := b
 	for sc.Parent != nil && (sc.Style == nil || !scrollContainer(overflow(sc.Style))) {
 		sc = sc.Parent
@@ -333,7 +333,7 @@ func stickyBlock(parent, sc *box.Box, horizontal bool) span {
 // that axis. The inset that holds last wins where the box is too large for both: the
 // start one, or the end one where endWins, the containing block's inline-start being
 // its right side, as CSS Positioned Layout says.
-func stickyAxis(el, cb, port span, marginStart, marginEnd float32, insetStart, insetEnd style.Length,
+func stickyAxis(el, cb, port span, marginStart, marginEnd float32, insetStart, insetEnd computed.Length,
 	endWins bool) float32 {
 	length := port.end - port.start
 	toStart := func(d float32) float32 {

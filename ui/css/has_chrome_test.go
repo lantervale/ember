@@ -13,8 +13,8 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/style"
 )
 
 // TestTheNewPseudoClassesMatchWhatChromeMatches asks Chrome which elements
@@ -110,7 +110,7 @@ i:empty { padding-left: 5px; }
 		ui.Input(ui.Class("i")),
 		ui.I(),
 	)
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"color": compared["color"], "background-color": compared["background-color"],
 		"padding-left": compared["padding-left"],
 	}
@@ -226,12 +226,12 @@ section:has(:target) p { padding-left: 4px; }
 			t.Error("the Document's target is not the one set")
 		}
 	}
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"color": compared["color"], "background-color": compared["background-color"],
 		"padding-left": compared["padding-left"],
 	}
 	matchChromeShown(t, d, props, 2, `location.hash = "#t"; document.querySelector("input").focus();`, then,
-		func(n *dom.Node) *style.Computed { return dom.Data(n).Style })
+		func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }
 
 // TestWhatHasAndDirReadAboveOrBelowRestylesAsInChrome changes what an
@@ -272,11 +272,11 @@ div, p, span, b { color: #000; }
 		bdi.Children()[0].SetText("עברית")
 		w.RunFrames(2)
 	}
-	props := map[string]func(*style.Computed) string{
+	props := map[string]func(*computed.Computed) string{
 		"color": compared["color"], "background-color": compared["background-color"],
 		"padding-left": compared["padding-left"], "padding-top": compared["padding-top"],
-		"direction": func(c *style.Computed) string {
-			if c.Dir == style.RTL {
+		"direction": func(c *computed.Computed) string {
+			if c.Dir == computed.RTL {
 				return "rtl"
 			}
 			return "ltr"
@@ -291,5 +291,5 @@ const autos = document.querySelectorAll("[dir=auto]");
 autos[0].firstElementChild.firstChild.data = "שלום";
 autos[1].firstChild.remove();
 document.querySelector("bdi").firstChild.data = "עברית";`, then,
-		func(n *dom.Node) *style.Computed { return dom.Data(n).Style })
+		func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }

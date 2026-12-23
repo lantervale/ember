@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/style"
+	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAspectRatioTakesAutoARatioOrBoth(t *testing.T) {
@@ -20,13 +20,13 @@ func TestAspectRatioTakesAutoARatioOrBoth(t *testing.T) {
 func TestAspectRatioComputesToARatio(t *testing.T) {
 	for _, c := range []struct {
 		value, want string
-		ratio       style.Ratio
+		ratio       computed.Ratio
 	}{
-		{"auto", "auto", style.Ratio{}},
-		{"0.5", "0.5 / 1", style.Ratio{W: 0.5, H: 1}},
-		{"1 / 2", "1 / 2", style.Ratio{W: 1, H: 2}},
-		{"1 / 2 auto", "auto 1 / 2", style.Ratio{W: 1, H: 2, Auto: true}},
-		{"1 / 0", "1 / 0", style.Ratio{W: 1, H: 0}},
+		{"auto", "auto", computed.Ratio{}},
+		{"0.5", "0.5 / 1", computed.Ratio{W: 0.5, H: 1}},
+		{"1 / 2", "1 / 2", computed.Ratio{W: 1, H: 2}},
+		{"1 / 2 auto", "auto 1 / 2", computed.Ratio{W: 1, H: 2, Auto: true}},
+		{"1 / 0", "1 / 0", computed.Ratio{W: 1, H: 0}},
 	} {
 		tr, _, d, _ := animationPage(t, "div { aspect-ratio: "+c.value+" }")
 
