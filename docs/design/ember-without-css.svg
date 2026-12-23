@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1180" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" aria-label="After the move, html and css sit beside the engine and nothing below imports them">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1260" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13" aria-label="After the move, html and css sit beside the engine and nothing below imports them">
 <style>
   .bg { fill: #ffffff; }
   .ink { fill: #1f1b24; }
@@ -39,9 +39,9 @@
   }
 </style>
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
-<rect class="bg" width="760" height="1180"/>
+<rect class="bg" width="760" height="1260"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main b9be65e3, 23 December, 17:43</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main d39db388, 23 December, 18:27</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
@@ -156,7 +156,7 @@
 <text class="small ink" x="482" y="738" text-anchor="middle">Keyframes</text>
 <rect class="todo" x="536" y="722" width="96" height="24" rx="12"/>
 <text class="small ink" x="584" y="738" text-anchor="middle">Transitions</text>
-<text class="tiny quiet" x="380" y="760" text-anchor="middle">72 of 328 properties still read at the cascade; late values: 61 on main, 143 with open batches</text>
+<text class="tiny quiet" x="380" y="760" text-anchor="middle">late values: 143 on main; 72 of 328 properties were still read at the cascade at b9be65e3</text>
 <rect class="card" x="40" y="800" width="216" height="96" rx="8"/>
 <text class="name ink" x="148" y="824" text-anchor="middle">ui/selector</text>
 <rect class="done" x="52" y="838" width="68" height="24" rx="12"/>
