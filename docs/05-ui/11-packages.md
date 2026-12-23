@@ -18,7 +18,7 @@ Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. Pha
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
-| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover())`; the pseudo-elements are not built, and no rule takes one yet |
+| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; no rule takes one yet |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 

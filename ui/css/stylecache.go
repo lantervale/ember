@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // styleCache answers an element matched by the same declarations as an
@@ -240,7 +241,7 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []Declaration) bool {
 	if closedSlot(n) || overlayOf(n) != "" || hasClass(n, "truncate-start") {
 		return false
 	}
-	return !r.pseudoRuleMatches(n, "selection") && !r.pseudoRuleMatches(n, webkitScrollbar)
+	return !r.pseudoRuleMatches(n, "selection") && !r.pseudoRuleMatches(n, selectors.Scrollbar)
 }
 
 // pseudoRuleMatches reports whether a rule of the pseudo-element name

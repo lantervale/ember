@@ -79,7 +79,7 @@ func (s Selector) with(p PseudoClass) Selector {
 func (s Selector) refined(change func(*Compound)) Selector {
 	s.compounds = slices.Clone(s.compounds)
 
-	subject := Subject(s)
+	subject := SubjectCompound(s)
 	change(subject)
 	subject.written = ""
 
