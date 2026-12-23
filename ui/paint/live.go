@@ -333,7 +333,7 @@ var painters = sync.Pool{New: func() any { return new(painter) }}
 // stacking context whole, its own chunks with it.
 func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 	p := pooled[painter](&painters)
-	defer painters.Put(p)
+	defer p.free(&painters)
 	*p = painter{
 		s: s, base: s.Transform(),
 		scratch: p.scratch[:0], chain: p.chain[:0], popups: p.popups[:0], top: p.top[:0], slabs: p.slabs,
