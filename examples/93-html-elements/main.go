@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg" // the svg element's pictures
@@ -45,7 +46,7 @@ func page(e element) *ui.Document {
 	doc := ui.NewDocument(ui.Images(pictures()))
 	shown := e.build(doc)
 	logEvents(shown)
-	doc.Body().Append(ui.Div(ui.Style("padding: 8px"), shown))
+	doc.Body().Append(ui.Div(css.Style("padding: 8px"), shown))
 	return doc
 }
 

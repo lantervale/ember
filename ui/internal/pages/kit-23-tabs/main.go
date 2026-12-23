@@ -5,6 +5,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -17,7 +18,7 @@ body { background-color: var(--window-color); padding: 16px; display: flex; flex
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	tabs := kit.Tabs(
 		kit.Tab("Video", kit.Label("Resolution, VSync and scale")),
 		kit.Tab("Audio", kit.Label("Master, music and effects volumes")),

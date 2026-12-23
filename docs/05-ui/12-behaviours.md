@@ -90,10 +90,10 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 ![A volume bar filled in orange to seven tenths](range.png "ember · range")
 
 ```go
-fill := ui.Span(ui.Class("fill"), ui.Style("width: 70%"))
+fill := ui.Span(ui.Class("fill"), css.Style("width: 70%"))
 bar := ui.Element("volume-bar", ui.Range(), ui.Value("70"), fill)
 
-show := func() { fill.SetStyle(fmt.Sprintf("width: %s%%", doc.Value(bar))) }
+show := func() { css.SetStyle(fill, fmt.Sprintf("width: %s%%", doc.Value(bar))) }
 ui.OnInput(show).Apply(bar)
 ```
 

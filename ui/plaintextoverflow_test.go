@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,8 +27,8 @@ func TestAPlaintextParagraphOverflowsWhereItsScrollerDoesNotScroll(t *testing.T)
 	white-space: nowrap;
 }`
 	text := "اسماء.شبكة/%20/test/"
-	doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(sheet))
-	plaintext := ui.Div(ui.Class("scroller"), ui.Style("unicode-bidi: plaintext"), ui.Text(text))
+	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(sheet))
+	plaintext := ui.Div(ui.Class("scroller"), css.Style("unicode-bidi: plaintext"), ui.Text(text))
 	auto := ui.Div(ui.Class("scroller"), ui.Attr("dir", "auto"), ui.Text(text))
 	doc.Body().Append(plaintext, auto)
 

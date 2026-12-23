@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +25,7 @@ pre, p { margin: 0; font: inherit; inline-size: 200px; border: 1px solid #c8473d
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"marks.css": {Data: []byte(sheet)}}, "marks.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"marks.css": {Data: []byte(sheet)}}, "marks.css"))
 	first := ui.Pre(ui.Class("rl"), ui.Text("pre text\n\nwith empty\tlines\n\n\nbetween"))
 	last := ui.Pre(ui.Class("slr", "ink"), ui.Text("up the\tlines\n\nand a\ttab\n\nending"))
 	d.Body().Append(

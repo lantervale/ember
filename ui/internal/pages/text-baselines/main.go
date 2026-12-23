@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -18,11 +19,11 @@ div { position: absolute; left: 8px; white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"baselines.css": {Data: []byte(sheet)}}, "baselines.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"baselines.css": {Data: []byte(sheet)}}, "baselines.css"))
 	top := float32(8)
 	for _, size := range []int{13, 16, 20} {
 		for _, frac := range []float32{0, 0.25, 0.3, 0.5, 0.6, 0.75} {
-			d.Body().Append(ui.Div(ui.Style(fmt.Sprintf("top: %gpx; font-size: %dpx", top+frac, size)),
+			d.Body().Append(ui.Div(css.Style(fmt.Sprintf("top: %gpx; font-size: %dpx", top+frac, size)),
 				ui.Text(fmt.Sprintf("█▀▄ Handgloves %g", frac))))
 			top += float32(size) + 6
 		}

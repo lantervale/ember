@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -18,7 +19,7 @@ import (
 func pictures() (*ui.Node, []*ui.Node) {
 	var opts []*ui.Node
 	lb := ui.Div(ui.Attr("role", "listbox"),
-		ui.Style("display: grid; grid-template-columns: repeat(3, 80px); grid-auto-rows: 60px; "+
+		css.Style("display: grid; grid-template-columns: repeat(3, 80px); grid-auto-rows: 60px; "+
 			"width: 260px; height: 100px; overflow-y: auto"))
 	for _, name := range []string{"walls", "floor", "props", "flags", "old", "dungeon", "crypt"} {
 		o := ui.Div(ui.Attr("role", "option"), ui.Span(ui.Text(name)))
@@ -83,13 +84,13 @@ func TestAListboxsOptionsAreSelectablesForAutomation(t *testing.T) {
 }
 
 func TestALineOfOptionsLeavesUpAndDownToTheFocus(t *testing.T) {
-	opts := []ui.Arg{ui.Attr("role", "listbox"), ui.TabIndex(0), ui.Style("display: flex; gap: 4px")}
+	opts := []ui.Arg{ui.Attr("role", "listbox"), ui.TabIndex(0), css.Style("display: flex; gap: 4px")}
 	for _, name := range []string{"Fox", "Gladiator", "+"} {
-		opts = append(opts, ui.Div(ui.Attr("role", "option"), ui.Style("width: 40px; height: 40px"), ui.Text(name)))
+		opts = append(opts, ui.Div(ui.Attr("role", "option"), css.Style("width: 40px; height: 40px"), ui.Text(name)))
 	}
 	lb := ui.Div(opts...)
 	play := ui.Button(ui.Text("Play"))
-	l := liveDoc(t, ui.Div(ui.Style("display: flex; flex-direction: column; align-items: center; gap: 12px"), lb, play))
+	l := liveDoc(t, ui.Div(css.Style("display: flex; flex-direction: column; align-items: center; gap: 12px"), lb, play))
 	l.doc.Focus(lb)
 	l.frames(1)
 	l.key(input.KeyRight)
@@ -106,7 +107,7 @@ func TestALineOfOptionsLeavesUpAndDownToTheFocus(t *testing.T) {
 // own option colours, focused or not, as Chrome's sheet sets them important
 // (WPT's list-box-important-colors).
 func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
-	sheet := ui.CSS(`option {
+	sheet := css.CSS(`option {
 	background-color: green;
 	color: blue;
 }`)
@@ -131,10 +132,10 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 		}
 		doc.Layout(geom.V2(400, 300))
 
-		pageBackground, _ := doc.ComputedValue(plain, "background-color")
-		pageColor, _ := doc.ComputedValue(plain, "color")
-		background, _ := doc.ComputedValue(checked, "background-color")
-		color, _ := doc.ComputedValue(checked, "color")
+		pageBackground, _ := css.ComputedValue(doc, plain, "background-color")
+		pageColor, _ := css.ComputedValue(doc, plain, "color")
+		background, _ := css.ComputedValue(doc, checked, "background-color")
+		color, _ := css.ComputedValue(doc, checked, "color")
 
 		assert.NotEqual(t, pageBackground, background, "the checked option's background, focused %v", focused)
 		assert.NotEqual(t, pageColor, color, "the checked option's text, focused %v", focused)

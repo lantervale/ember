@@ -5,6 +5,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -15,7 +16,7 @@ import (
 // hidden, and two pairs in one ruby, text round them. The width of an rb
 // and of an rtc are ui's own (docs/05-ui/10-missing.md).
 func TestRubyElementsLookAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body {
   margin: 0;
   padding: 8px;

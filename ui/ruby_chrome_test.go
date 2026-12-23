@@ -5,6 +5,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -21,7 +22,7 @@ import (
 // annotation reach into the margin above its line and into the leading
 // of the line before (docs/05-ui/10-missing.md).
 func TestARubyStandsItsAnnotationsOverItsBasesAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body {
   margin: 0;
   padding: 8px;

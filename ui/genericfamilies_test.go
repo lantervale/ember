@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -12,9 +13,9 @@ import (
 // draw with; a generic it leaves out stays the engine's.
 func TestTheGenericFamiliesDrawWithTheFacesTheProgramNames(t *testing.T) {
 	text := "iiiiiiii"
-	serif := ui.Span(ui.Style("font-family: serif"), ui.Text(text))
-	sans := ui.Span(ui.Style("font-family: sans-serif"), ui.Text(text))
-	initial := ui.Span(ui.Style("font-family: initial"), ui.Text(text))
+	serif := ui.Span(css.Style("font-family: serif"), ui.Text(text))
+	sans := ui.Span(css.Style("font-family: sans-serif"), ui.Text(text))
+	initial := ui.Span(css.Style("font-family: initial"), ui.Text(text))
 	opts := []ui.DocumentOption{
 		ui.GenericFamilies(ui.Families{
 			Serif:   []string{"Times", "Go Mono"},
@@ -28,14 +29,14 @@ func TestTheGenericFamiliesDrawWithTheFacesTheProgramNames(t *testing.T) {
 	mono := serif.Box().W
 	assert.Greater(t, mono, sans.Box().W, "serif draws in Go Mono, wider than Go's i")
 	assert.InDelta(t, mono, initial.Box().W, 0.01)
-	family, _ := l.doc.ComputedValue(initial, "font-family")
+	family, _ := css.ComputedValue(l.doc, initial, "font-family")
 	assert.Equal(t, `"Go Mono"`, family)
 }
 
 // Without the option every generic family is the engine's Go.
 func TestTheGenericFamiliesAreGoByDefault(t *testing.T) {
-	serif := ui.Span(ui.Style("font-family: serif"), ui.Text("iiii"))
-	sans := ui.Span(ui.Style("font-family: sans-serif"), ui.Text("iiii"))
+	serif := ui.Span(css.Style("font-family: serif"), ui.Text("iiii"))
+	sans := ui.Span(css.Style("font-family: sans-serif"), ui.Text("iiii"))
 	l := liveDoc(t, ui.P(serif), ui.P(sans))
 
 	l.frames(1)
@@ -54,6 +55,6 @@ func TestAPageThatNamesNoFamilyDrawsInTheInitialOne(t *testing.T) {
 
 	l.frames(1)
 
-	family, _ := l.doc.ComputedValue(p, "font-family")
+	family, _ := css.ComputedValue(l.doc, p, "font-family")
 	assert.Equal(t, `"Go Mono"`, family)
 }

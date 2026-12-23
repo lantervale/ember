@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -60,12 +61,12 @@ func TestSubgridsLayOutAsInChrome(t *testing.T) {
 	justify-content: start; position: relative }
 .s { display: grid; grid-template-columns: subgrid; grid-column: span 2; background: #eee }
 .x { width: 30px; height: 10px; background: #888 }`
-	x := func(style string) *ui.Node { return ui.Div(ui.Class("x"), ui.Style(style)) }
+	x := func(style string) *ui.Node { return ui.Div(ui.Class("x"), css.Style(style)) }
 	sub := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("s"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("s"), css.Style(style)}, kids...)...)
 	}
 	grid := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("g"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("g"), css.Style(style)}, kids...)...)
 	}
 	cases := map[string]*ui.Document{
 		"columns": styled(page, grid("width: 400px; justify-content: normal",
@@ -101,7 +102,7 @@ func TestSubgridsLayOutAsInChrome(t *testing.T) {
 			x("grid-column: a"), ui.Div(ui.Class("s", "n"), x("grid-column: c"), x("grid-column: y / z"),
 				x("grid-column: x"), x("grid-column: c / d; width: 80px"))),
 			grid("", ui.Div(ui.Class("s"),
-				ui.Style("grid-template-columns: subgrid repeat(auto-fill, [r]); grid-column: span 3"),
+				css.Style("grid-template-columns: subgrid repeat(auto-fill, [r]); grid-column: span 3"),
 				x("grid-column: r 2"), x("grid-column: r 3 / r 4; width: 60px")))),
 		"areas": styled(page+`.g { grid-template-areas: 'l c r' }
 .n { grid-column: 1 / 3; grid-template-areas: 'p q' }`, grid("",
@@ -117,7 +118,7 @@ func TestSubgridsLayOutAsInChrome(t *testing.T) {
 			grid("grid-template-rows: auto auto auto", sub("", x("height: 30px"), x(""), x(""), x("height: 25px")),
 				x(""), x("grid-row: 2"), x("grid-row: 3"))),
 		"absolute in a subgrid": styled(page+`.s { position: relative } .a { position: absolute; inset: 0 }`, grid("",
-			sub("", x(""), x("width: 60px"), ui.Div(ui.Class("x", "a"), ui.Style("grid-column: 2"))), x(""))),
+			sub("", x(""), x("width: 60px"), ui.Div(ui.Class("x", "a"), css.Style("grid-column: 2"))), x(""))),
 		"items with margins, spanning": styled(page, grid("",
 			sub("grid-column: span 3", x("margin-left: 25px"), x("grid-column: span 2; width: 90px; margin: 0 5px 0 15px")),
 			x(""), x("margin-right: 40px"), x(""))),
@@ -145,13 +146,13 @@ func TestSubgridsLayOutAsInChrome(t *testing.T) {
 			grid("", ui.Div(ui.Class("s", "q"), x(""), x("width: 50px")), x("")),
 			grid("", ui.Div(ui.Class("s", "ab"), x(""), x("width: 50px")), x(""), x("")),
 			ui.Div(ui.Class("lone"), x(""), x("")),
-			ui.Div(ui.Style("display: flex"), ui.Div(ui.Class("lone"), x(""), x("")))),
+			ui.Div(css.Style("display: flex"), ui.Div(ui.Class("lone"), x(""), x("")))),
 		"rows only, text wrapping in its own columns": styled(page+`.r { display: grid; grid-template-rows: subgrid;
 	grid-row: span 2; grid-template-columns: 50px 1fr; column-gap: 4px }`,
 			grid("grid-template-columns: 220px 100px; grid-template-rows: auto auto",
 				ui.Div(ui.Class("r"), ui.Div(ui.Text("several short words wrap here")), ui.Div(ui.Text("one line")),
-					ui.Div(ui.Style("grid-column: 2"), ui.Text("a longer text that wraps in its column too"))),
-				ui.Div(ui.Text("beside")), ui.Div(ui.Style("grid-column: 2"), ui.Text("below")))),
+					ui.Div(css.Style("grid-column: 2"), ui.Text("a longer text that wraps in its column too"))),
+				ui.Div(ui.Text("beside")), ui.Div(css.Style("grid-column: 2"), ui.Text("below")))),
 		"fr tracks of a grid as wide as its content": styled(page+`
 .g { display: inline-grid; grid-template-columns: 1fr 2fr auto }`,
 			grid("", sub("", ui.Div(ui.Text("alpha beta")), ui.Div(ui.Text("gamma"))), ui.Div(ui.Text("delta")))),
@@ -187,10 +188,10 @@ func TestSubgridBaselinesAsInChrome(t *testing.T) {
 .big { font-size: 30px } .small { font-size: 12px }`
 	text := func(class, s string) *ui.Node { return ui.Div(ui.Class(class), ui.Text(s)) }
 	sub := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("s"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("s"), css.Style(style)}, kids...)...)
 	}
 	grid := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("g"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("g"), css.Style(style)}, kids...)...)
 	}
 	cases := map[string]*ui.Document{
 		"rows and columns": styled(page, grid("",
@@ -217,9 +218,9 @@ func TestSubgridItemsSizedByTheirRowsAsInChrome(t *testing.T) {
 .s { display: grid; grid-template-columns: subgrid; grid-column: span 2; grid-template-rows: 60px 30px;
 	background: #eee }
 .x { background: #888 }`
-	x := func(style string) *ui.Node { return ui.Div(ui.Class("x"), ui.Style(style)) }
+	x := func(style string) *ui.Node { return ui.Div(ui.Class("x"), css.Style(style)) }
 	cases := map[string]*ui.Document{
-		"aspect ratio, a grid alone": styled(page, ui.Div(ui.Class("g"), ui.Style("grid-template-rows: 60px 30px"),
+		"aspect ratio, a grid alone": styled(page, ui.Div(ui.Class("g"), css.Style("grid-template-rows: 60px 30px"),
 			x("aspect-ratio: 1; justify-self: start"), x("grid-row: 2; aspect-ratio: 2; justify-self: start"))),
 		"aspect ratio": styled(page, ui.Div(ui.Class("g"),
 			ui.Div(ui.Class("s"), x("aspect-ratio: 1; justify-self: start"),

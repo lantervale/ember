@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -21,7 +22,7 @@ textarea { font: 14px/18px Go; width: 120px; height: 60px; margin: 0; color: #2b
 `
 
 func main() {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
 		ui.Textarea(ui.Text("a page's textarea")),
 		ui.Textarea(ui.Attr("dir", "rtl"), ui.Text("right to left")),

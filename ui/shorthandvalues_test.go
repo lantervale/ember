@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -13,12 +14,12 @@ import (
 // styled by style.
 func computedShorthand(t *testing.T, style, name string) string {
 	t.Helper()
-	box := ui.Div(ui.Style(style))
+	box := ui.Div(css.Style(style))
 	d := ui.NewDocument()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, ok := d.ComputedValue(box, name)
+	value, ok := css.ComputedValue(d, box, name)
 
 	assert.True(t, ok, "%s is read", name)
 	return value

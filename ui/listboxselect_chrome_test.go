@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -25,14 +26,14 @@ func listBoxes() []*ui.Node {
 		ui.Select(multiple(), opt("Fists"),
 			ui.Optgroup("Blades", opt("Sword"), opt("Dagger", ui.Disabled())),
 			ui.Optgroup("Cursed", ui.Disabled(), opt("Skull"))),
-		ui.Select(multiple(), ui.Style("font-size: 20px"), opt("Aa")),
+		ui.Select(multiple(), css.Style("font-size: 20px"), opt("Aa")),
 		ui.Select(ui.Attr("size", "2"), opt("x")),
-		ui.Select(ui.Attr("size", "3"), ui.Style("font-size: 20px; line-height: 40px"), opt("A"), ui.Optgroup("x")),
-		ui.Select(multiple(), ui.Style("font-weight: 700"), opt("Sword"),
+		ui.Select(ui.Attr("size", "3"), css.Style("font-size: 20px; line-height: 40px"), opt("A"), ui.Optgroup("x")),
+		ui.Select(multiple(), css.Style("font-weight: 700"), opt("Sword"),
 			ui.Optgroup("G", opt("Bow", ui.Selected()), opt("Staff", ui.Selected(), ui.Disabled()))),
-		ui.Select(ui.Attr("size", "2"), ui.Style("height: 60px; width: 90px"), opt("Tall")),
-		ui.Div(ui.Select(ui.Attr("size", "1"), ui.Style("height: 24px"), opt("Dropdown")),
-			ui.Select(ui.Attr("size", "0"), ui.Style("height: 24px"), opt("Dropdown"))),
+		ui.Select(ui.Attr("size", "2"), css.Style("height: 60px; width: 90px"), opt("Tall")),
+		ui.Div(ui.Select(ui.Attr("size", "1"), css.Style("height: 24px"), opt("Dropdown")),
+			ui.Select(ui.Attr("size", "0"), css.Style("height: 24px"), opt("Dropdown"))),
 	}
 }
 

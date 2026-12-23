@@ -3,9 +3,9 @@
 ![A shop's goods, a tip in a grey dashed box beside them](aside.png "ember · aside")
 
 ```go
-ui.Div(ui.Style("display: flex; gap: 12px"),
+ui.Div(css.Style("display: flex; gap: 12px"),
 	ui.Div(ui.H3(ui.Text("Shop")), ui.P(ui.Text("Potion, 10 gold"))),
-	ui.Aside(ui.Style("width: 160px"),
+	ui.Aside(css.Style("width: 160px"),
 		ui.P(ui.Text("Tip: lanterns light the crypt for ten minutes.")),
 	),
 )

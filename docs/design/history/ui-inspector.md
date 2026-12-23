@@ -13,7 +13,7 @@ Rows, columns, grids and scrolls; titled panels that fold, close, move and resiz
 "Be inspired more by HTML… the coloured rectangle is a div with CSS." Instead of one element per visual idea, the ui gets one generic box and CSS-like styling:
 
 - **`ui.NewBox(opts…)`, the div.** A box holds children, has no behaviour of its own, and draws what its style says. Panels, cards, swatches, badges and dividers are boxes with different styles.
-- **Style properties, inline or in the theme**, with the same names in both: `Background(colour or gradient)`, `Border(width, colour, dashed)`, `Radius`, `Padding`, `Gap`, `Width`/`Height` (fixed, fill, or fit), `Opacity`, `Shadow`. `ui.Style(props…)` on any element is the inline `style=""`.
+- **Style properties, inline or in the theme**, with the same names in both: `Background(colour or gradient)`, `Border(width, colour, dashed)`, `Radius`, `Padding`, `Gap`, `Width`/`Height` (fixed, fill, or fit), `Opacity`, `Shadow`. `css.Style(props…)` on any element is the inline `style=""`.
 - **Classes.** `ui.Class("swatch", "selected")` on any element; the theme styles classes as well as kinds, `ui.ForClass("swatch", props…)`, and more specific rules win (kind < class < inline), as in CSS.
 - **States as pseudo-classes:** hover, pressed, focus, selected, disabled, checked. `ui.ForClass("card", ui.On(ui.Hover, props…))` is `.card:hover`.
 - **Text styles cascade:** colour, size, face, tracking and caps are inherited by children unless a child sets its own, so a section's labels follow it.

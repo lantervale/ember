@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -49,7 +50,7 @@ body { padding: 8px; font: 20px Go; color: #000; margin: 0; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"page.css":    {Data: []byte(sheet)},
 		"weighty.ttf": {Data: varfonttest.Weighty()},
 	}, "page.css"))
@@ -80,7 +81,7 @@ func main() {
 				line("none double under small", "double under"),
 				ui.Div(ui.Class("none", "pc", "keep"), ui.Text("20% "), ui.Span(ui.Text("its own"))),
 				line("weighty", "gjpq ygg"),
-				ui.Div(ui.Class("weighty"), ui.Style("font-weight: 900"), ui.Text("gjpq ygg")),
+				ui.Div(ui.Class("weighty"), css.Style("font-weight: 900"), ui.Text("gjpq ygg")),
 			),
 		),
 		ui.Div(ui.Class("vert"),
