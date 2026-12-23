@@ -40,7 +40,7 @@ A click, Enter or Space while it has the focus, the pad's South and automation's
 |---|---|
 | `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset`; `:disabled` |
 | `ui.Type("submit")` | submits its form, and Enter in a field of the form presses it |
-| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it |
+| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it. An `input` of type `reset` presses and empties nothing |
 | `ui.Attr("popovertarget", id)` | shows or hides that popover |
 | `ui.Attr("formmethod", "dialog")` | closes the dialog it is in, with its `ui.Value(v)` |
 
@@ -301,7 +301,7 @@ doc.Open(quest)
 
 It takes two elements: one that opens and closes, and one of its children that does it. A click on that child, Enter or Space while it has the focus, the pad's South or automation's `press` opens or closes the other. The child sends `ui.Clicked`, the one it opens `ui.Toggled`.
 
-Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide.
+Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide. Open, its children stand in the order you wrote them; only a `details` shows its `summary` first wherever it is written.
 
 | Attribute | |
 |---|---|

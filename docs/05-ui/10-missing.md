@@ -183,7 +183,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| a `details` whose `summary` is not its first child | the `summary` stands where it is written, where Chrome puts it first |
+| the box Chrome puts round what a `details` shows after its `summary` (`::details-content`) | none: in a flex `details` each child is an item, where Chrome has one for them all; an inline `summary`, or a `::after` past bare text, shares a line with it, where Chrome starts another |
 | `alignment-baseline`, `dominant-baseline`, `baseline-source` and `baseline-shift` | computed, animated and read back; an inline box lines up by `vertical-align` alone |
 | `text-indent`'s `hanging` and `each-line` | computed, moved and read back; the first line alone is indented, by the length as given |
 | lines beside a float with a `shape-outside` | go round the float's margin box, where Chrome wraps them round its shape, grown by `shape-margin`, or round its picture's pixels above `shape-image-threshold` |

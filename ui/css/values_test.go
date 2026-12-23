@@ -9,10 +9,10 @@ import (
 func valueOf(t *testing.T, src string) Component {
 	t.Helper()
 	decls, warns := ParseInline("--v: " + src)
-	if len(warns) > 0 || len(decls) != 1 || len(decls[0].Value) != 1 {
+	if len(warns) > 0 || len(decls) != 1 || len(sourceOf(&decls[0]).value) != 1 {
 		t.Fatalf("%q: %v %v", src, decls, warns)
 	}
-	return decls[0].Value[0]
+	return sourceOf(&decls[0]).value[0]
 }
 
 func TestParseDim(t *testing.T) {
@@ -188,7 +188,7 @@ func TestColorLayersIsWrittenWithoutItsNormalMode(t *testing.T) {
 			t.Errorf("%s: %v", declaration, warns)
 			continue
 		}
-		if got := decls[0].Specified(); got != want {
+		if got := SpecifiedOf(decls[0]); got != want {
 			t.Errorf("%s: got %q, want %q", declaration, got, want)
 		}
 	}

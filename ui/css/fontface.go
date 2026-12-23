@@ -25,10 +25,10 @@ func (p *parser) fontFace(pos Pos) (fontfaces.Face, bool) {
 	if !ok {
 		return fontfaces.Face{}, false
 	}
+
 	f := fontfaces.Initial()
-	if p.origin != nil && p.origin.from != nil {
-		f.From = p.origin.from.String()
-	}
+	f.From = p.origin.Address()
+
 	for _, part := range splitOn(block, func(c Component) bool { return c.Kind == Semicolon }) {
 		part = trim(part)
 		if len(part) == 0 {
@@ -190,7 +190,7 @@ func (p *parser) fontSources(v []Component) []fontfaces.Source {
 		case first.Kind == Function && strings.EqualFold(first.Text, "local"):
 			s.Local = familyName(items(first.Args))
 		case urlTerm(first) == nil:
-			s.URL = p.origin.resolve(imageSource(nil, part[:1]))
+			s.URL = p.origin.Resolve(imageSource(nil, part[:1]))
 		}
 		if s.URL == "" && s.Local == "" {
 			continue

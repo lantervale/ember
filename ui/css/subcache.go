@@ -68,7 +68,7 @@ func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
 // the same map; nil when the substitution read the element itself or
 // something else than its custom properties, or d has no var().
 func (x *ctx) substituted(d *Declaration) ([]Component, bool, *subEntry) {
-	if !hasVar(d.Value) {
+	if !hasVar(sourceOf(d).value) {
 		v, ok := x.substituteKeyed(d)
 		return v, ok, nil
 	}
@@ -105,7 +105,7 @@ func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
 	}
 	var long map[string][]Component
 	if subOK && !urlTainted(sub, false) {
-		long, _ = expand(d.Name, items(x.elementMath(sub, d.Name)))
+		long, _ = expand(d.Name(), items(x.elementMath(sub, d.Name())))
 	}
 	if e != nil {
 		e.long, e.expanded = long, true

@@ -91,7 +91,7 @@ func TestASubstitutionFunctionKeepsItsEscapes(t *testing.T) {
 		decls, _ := ParseInline(src, Browser())
 		_, value, _ := strings.Cut(src, ": ")
 
-		assert.Equal(t, value, decls[0].Specified(), src)
+		assert.Equal(t, value, SpecifiedOf(decls[0]), src)
 	}
 }
 
@@ -108,7 +108,7 @@ func TestAURLParamIsWrittenAsChromeWritesIt(t *testing.T) {
 	} {
 		decls, warns := ParseInline("background-image: "+src, Browser())
 		if assert.Len(t, decls, 1, src) && assert.Empty(t, warns, src) {
-			assert.Equal(t, want, decls[0].Specified(), src)
+			assert.Equal(t, want, SpecifiedOf(decls[0]), src)
 		}
 	}
 	_, warns := ParseInline(`background-image: url("icon.svg" param(--c <notatype>: green))`, Browser())
