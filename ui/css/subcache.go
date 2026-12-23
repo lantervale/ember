@@ -1,5 +1,7 @@
 package css
 
+import "github.com/lantervale/ember/ui/internal/rules"
+
 // A declaration written with var() is substituted for each element it
 // applies to, then expanded when it is a shorthand: on a page of design
 // tokens, nearly every declaration, for every element restyled. Its
@@ -24,6 +26,17 @@ type subEntry struct {
 	ok       bool
 	long     map[string][]Component
 	expanded bool
+	// settled is a late value settled instead (late.go), isSettled set.
+	settled   lateEntry
+	isSettled bool
+}
+
+// lateEntry is a late value settled on an element: the specified value, or
+// the keyword of the cascade, or neither where it was invalid.
+type lateEntry struct {
+	specified any
+	keyword   rules.Keyword
+	ok        bool
 }
 
 // subCap is how many entries the cache holds before it starts over.
@@ -45,6 +58,23 @@ func (c *subCache) store(key subKey, e *subEntry) {
 		clear(c.entries)
 	}
 	c.entries[key] = e
+}
+
+// findSettled is the late value settled under key, when one is.
+func (c *subCache) findSettled(key subKey) (lateEntry, bool) {
+	e := c.entries[key]
+	if e == nil || !e.isSettled {
+		return lateEntry{}, false
+	}
+	c.hits++
+
+	return e.settled, true
+}
+
+// storeSettled keeps settled, a late value settled, under key: a
+// declaration is late or substituted, never both, so the entry is its own.
+func (c *subCache) storeSettled(key subKey, settled lateEntry) {
+	c.store(key, &subEntry{settled: settled, isSettled: true})
 }
 
 func (c *subCache) clear() {

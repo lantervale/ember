@@ -1504,7 +1504,7 @@ func (x *ctx) envValue(c Component) ([]Component, bool) {
 // apply computes one longhand from its winning declaration, or from
 // inheritance or its initial value when it has none.
 func (x *ctx) apply(l *longhand, d *Declaration) {
-	name, p := l.name, l.prop
+	name := l.name
 	if d == nil && l.inherited && !x.root && !applyEvery {
 		x.unsetInherited(name)
 		return
@@ -1529,7 +1529,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		return
 	}
 	x.base = d.Origin()
-	if x.placed(p, d, name) {
+	if x.placed(l, d) {
 		return
 	}
 	v, ok := x.valueOf(name, d)
@@ -1577,14 +1577,33 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 	}
 }
 
-// placed computes a longhand from what its declaration read once, at
-// parse, when it did and the longhand is in no cycle: true when it did.
-func (x *ctx) placed(p prop, d *Declaration, name string) bool {
-	specified, read := d.Specified()
-	if !read || x.cyclic[name] {
+// placed computes l from what its declaration d holds besides tokens, and
+// reports whether it did: the specified value d read at parse, placed; or
+// d's late value, settled on the element, then placed, or applied as the
+// keyword of the cascade it settled to, or unset where it is invalid here.
+// A longhand in a cycle is left to the token path, which unsets it.
+func (x *ctx) placed(l *longhand, d *Declaration) bool {
+	p := l.prop
+	if x.cyclic[l.name] {
 		return false
 	}
-	p.place(x, specified)
+	if specified, read := d.Specified(); read {
+		p.place(x, specified)
+		return true
+	}
+	late := d.Late()
+	if late == nil || p.settle == nil {
+		return false
+	}
+	specified, keyword, ok := x.settled(p, d, late)
+	switch {
+	case !ok:
+		x.applyAs(l, kwUnset, nil)
+	case keyword != rules.NoKeyword:
+		x.applyAs(l, keyword.String(), nil)
+	default:
+		p.place(x, specified)
+	}
 
 	return true
 }
@@ -2127,6 +2146,13 @@ type prop struct {
 	// nil until the longhand is described in three parts.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
+	// late is the late value of a declaration read through variables, made
+	// at parse (late.go), and settle what it settles to on the element: the
+	// specified value to place, or the keyword of the cascade; false where
+	// it is invalid there. Both are nil until the longhand settles late
+	// values itself (lateProp).
+	late   func(name string, v []Component) any
+	settle func(x *ctx, late any) (any, rules.Keyword, bool)
 }
 
 // painted has p interpolate in Shown alone.
