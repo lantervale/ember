@@ -9,7 +9,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // A colour declaration reads once, at parse: a colour, currentcolor, auto
@@ -20,7 +19,7 @@ func TestAColourDeclarationReadsOnceAtParse(t *testing.T) {
 
 	for _, c := range []struct {
 		text string
-		kind values.ColourKind
+		kind colourKind
 	}{
 		{"color: red", colourPlain},
 		{"background-color: rgb(from red r g b / 50%)", colourPlain},
