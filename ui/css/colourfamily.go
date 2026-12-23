@@ -5,6 +5,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // colourKind is how a colour longhand's value is written.
@@ -77,6 +79,35 @@ func (d describedColour) prop() prop {
 	}
 
 	return prop{set: set, inherit: d.inherit, anim: d.anim, read: read, place: place}
+}
+
+// lateProp is prop for a colour longhand whose value read through
+// variables the element settles as a late value (late.go), as
+// described.lateProp is: the colour read then resolves light-dark() and
+// the system colours in the element's scheme itself, so a late value
+// settles as a value read at parse does.
+func (d describedColour) lateProp() prop {
+	p := d.prop()
+	p.late = func(name string, v []Component) any {
+		return lateOf(name, v, d.read)
+	}
+	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
+		ours, isOurs := late.(*style.Late[specifiedColour])
+		if !isOurs {
+			panic(fmt.Sprintf("css: a %T settled on a colour longhand", late))
+		}
+		settled, ok := ours.For(x)
+		switch {
+		case !ok:
+			return nil, rules.NoKeyword, false
+		case settled.Keyword != rules.NoKeyword:
+			return nil, settled.Keyword, true
+		default:
+			return settled.Specified, rules.NoKeyword, true
+		}
+	}
+
+	return p
 }
 
 // readColourValue reads a colour longhand's value: currentcolor, auto

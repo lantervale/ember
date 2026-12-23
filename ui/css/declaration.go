@@ -159,7 +159,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 // (late.go); nil where the longhand keeps the token path.
 func (d *draft) lateOnce() any {
 	entry, described := props[d.name]
-	if !described || entry.late == nil || d.flow || colored[d.name] {
+	if !described || entry.late == nil || d.flow {
 		return nil
 	}
 	if !settlesLate(d.value) {
