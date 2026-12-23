@@ -296,7 +296,7 @@ func (x *ctx) colour(c Component) colour {
 		return colourOfLinear(x.c.Color)
 	}
 	cur := colourOfLinear(x.c.Color).sRGB()
-	own, err := colourParser{cur: &cur}.read(c, false)
+	own, err := colourParser{cur: &cur}.read(c)
 	if err != nil {
 		return colourOfLinear(x.color(c))
 	}
