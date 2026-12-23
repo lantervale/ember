@@ -601,9 +601,9 @@ type ctx struct {
 	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
-	// lateOwn is set while a late value is settled once a variable it read
-	// holds what the element itself answers (late.go, Custom).
-	lateOwn bool
+	// late is what the element noted of the questions a late value asked
+	// while it was settled (late.go).
+	late lateAsks
 	// cacheable is set for an element the cache may hold, key its key,
 	// and perNode once its style read something of the element itself
 	// (attr(), container units…), which keeps it out. pending are the
