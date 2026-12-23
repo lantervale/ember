@@ -36,9 +36,8 @@ type answers interface {
 	registration(name string) *registration
 	// function is the custom function name, nil when none is defined.
 	function(name string) *customFunction
-	// typed is v computed on the element as s says, false where it is not
-	// of s.
-	typed(s syntax, v []Component) (string, bool)
+	// dark reports whether the element's colours are those of a dark scheme.
+	dark() bool
 	// units are what the units of d stand for on the element.
 	units(d *Dim) *Units
 	// mediumMatches reports whether one of queries holds on the medium.

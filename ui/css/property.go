@@ -202,7 +202,7 @@ func register(def PropertyDefinition) (*registration, error) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
 		x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
-		v, ok := x.typed(syn, init)
+		v, ok := x.reader().typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
 		}
@@ -357,7 +357,7 @@ func (g *registry) get(name string) *registration {
 
 // typed is v computed as the first part of s it matches, written as
 // getComputedStyle writes it; false when it matches none.
-func (x *ctx) typed(s syntax, v []Component) (string, bool) {
+func (r reader) typed(s syntax, v []Component) (string, bool) {
 	v = trim(v)
 	if s.universal {
 		return join(v), true
@@ -366,14 +366,14 @@ func (x *ctx) typed(s syntax, v []Component) (string, bool) {
 		return "", false
 	}
 	for _, p := range s.parts {
-		if out, ok := x.typedPart(p, v); ok {
+		if out, ok := r.typedPart(p, v); ok {
 			return out, true
 		}
 	}
 	return "", false
 }
 
-func (x *ctx) typedPart(p syntaxPart, v []Component) (string, bool) {
+func (r reader) typedPart(p syntaxPart, v []Component) (string, bool) {
 	var list [][]Component
 	sep := " "
 	switch {
@@ -400,7 +400,7 @@ func (x *ctx) typedPart(p syntaxPart, v []Component) (string, bool) {
 		if len(cs) != 1 {
 			return "", false
 		}
-		w, ok := x.typedOne(p, kind, cs[0])
+		w, ok := r.typedOne(p, kind, cs[0])
 		if !ok {
 			return "", false
 		}
@@ -410,7 +410,7 @@ func (x *ctx) typedPart(p syntaxPart, v []Component) (string, bool) {
 }
 
 // typedOne is c computed as kind, written back.
-func (x *ctx) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bool) {
+func (r reader) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bool) {
 	switch kind {
 	case synKeyword:
 		return c.Text, c.Kind == Ident && c.Text == p.keyword
@@ -422,16 +422,16 @@ func (x *ctx) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bool
 		if isWord(c, kwCurrentColor) {
 			return kwCurrentColor, true
 		}
-		c = inScheme([]Component{c}, x.c.Dark)[0]
+		c = inScheme([]Component{c}, r.on.dark())[0]
 		col, err := parseColor(c)
 		if err != nil {
 			return "", false
 		}
 		return rgbText(col), true
 	case synResolution:
-		return x.resolution(c)
+		return r.resolution(c)
 	case synTransformFunction:
-		return x.transformFunction(c)
+		return r.transformFunction(c)
 	case synLength, synNumber, synPercentage, synLengthPercentage, synInteger, synAngle, synTime, synTransformList:
 	}
 	if kind == synLength && c.Kind == Number && c.Num == 0 {
@@ -447,7 +447,7 @@ func (x *ctx) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bool
 	if err != nil {
 		return "", false
 	}
-	return x.dim(kind, d)
+	return r.dim(kind, d)
 }
 
 // written is c as a <string>, a <url> or an <image>, which compute as
@@ -473,8 +473,8 @@ func written(kind syntaxKind, c Component) (string, bool) {
 }
 
 // dim is d computed as kind.
-func (x *ctx) dim(kind syntaxKind, d Dim) (string, bool) {
-	d = d.Absolute(x.units(&d))
+func (r reader) dim(kind syntaxKind, d Dim) (string, bool) {
+	d = d.Absolute(r.on.units(&d))
 	switch kind {
 	case synLength, synLengthPercentage:
 		if d.Type() != typeLength && (kind != synLengthPercentage || d.Type() != typePercent) {
@@ -532,7 +532,7 @@ func writeLP(px, pct float64, hasPx, hasPct bool) string {
 //nolint:gochecknoglobals // lookup table
 var dppxUnits = map[string]float64{unitDppx: 1, "x": 1, "dpi": 1.0 / 96, "dpcm": 2.54 / 96}
 
-func (x *ctx) resolution(c Component) (string, bool) {
+func (r reader) resolution(c Component) (string, bool) {
 	if c.Kind != Dimension {
 		return "", false
 	}
@@ -542,7 +542,7 @@ func (x *ctx) resolution(c Component) (string, bool) {
 
 // transformFunction is a 2D transform function, its lengths in pixels
 // and its angles in degrees.
-func (x *ctx) transformFunction(c Component) (string, bool) {
+func (r reader) transformFunction(c Component) (string, bool) {
 	if c.Kind != Function || checkTransform([]Component{c}) != nil {
 		return "", false
 	}
@@ -553,7 +553,7 @@ func (x *ctx) transformFunction(c Component) (string, bool) {
 		if err != nil {
 			return "", false
 		}
-		d = d.Absolute(x.units(&d))
+		d = d.Absolute(r.on.units(&d))
 		switch d.Type() {
 		case typeAngle:
 			v, _ := d.Constant()
@@ -590,7 +590,7 @@ func (r reader) registered(registered *registration, v []Component, ok bool) (st
 	}
 	if kw == "" {
 		r.readFont(v)
-		if out, typed := r.on.typed(registered.syntax, v); typed && !urlTainted(v, false) {
+		if out, typed := r.typed(registered.syntax, v); typed && !urlTainted(v, false) {
 			return out, true, anyTainted(v)
 		}
 		kw = kwUnset
@@ -626,7 +626,7 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 	v := trim(componentsOf(text))
 	x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
 	for i, p := range s.parts {
-		if _, ok := x.typedPart(p, v); !ok {
+		if _, ok := x.reader().typedPart(p, v); !ok {
 			continue
 		}
 		if !p.kind.interpolable() {
