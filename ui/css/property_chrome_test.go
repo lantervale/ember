@@ -23,8 +23,9 @@ func varsCompared(names []string) map[string]func(*computed.Computed) string {
 	for _, name := range names {
 		props[name] = func(s *computed.Computed) string {
 			custom, _ := s.Customs.Get(name)
+			text, _ := custom.Value.(string)
 
-			return fmt.Sprint(custom.Value)
+			return text
 		}
 	}
 	return props
