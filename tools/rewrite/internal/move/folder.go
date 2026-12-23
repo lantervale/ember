@@ -170,8 +170,8 @@ func (r *run) moveFolders() error {
 	return nil
 }
 
-// aboutTheMoves is what names the folders because it moves them: this tool
-// and its page.
+// aboutTheMoves is what has the old names because it is about them: this
+// tool and its page.
 //
 //nolint:gochecknoglobals // a constant list
 var aboutTheMoves = []string{"tools/rewrite", "docs/design/rewrite-tool.md"}

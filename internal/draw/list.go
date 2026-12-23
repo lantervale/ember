@@ -43,6 +43,14 @@ const (
 	// KindSmoothImage is an image whose edges, the bounds of its UV in
 	// Shape.Y, Z, W and Extra, are anti-aliased (SmoothImage).
 	KindSmoothImage = 8
+	// KindGradientLinear, KindGradientRadial and KindGradientConic are a
+	// gradient, one quad whose fragment reads a ramp picture of its
+	// colours (the batch's image) where its line lies under the pixel:
+	// the UV is the pixel in the gradient's space, Shape.YZW its line
+	// (Gradient), Extra the ramp's width in texels.
+	KindGradientLinear = 10
+	KindGradientRadial = 11
+	KindGradientConic  = 12
 	// KindRegionImage is an image sampled only inside the bounds of its UV
 	// in Shape.Y, Z, W and Extra, half a texel in (RegionImage).
 	KindRegionImage = 9
@@ -768,6 +776,28 @@ func (c *List) Image(r geom.Rect, tex *render.Texture, uv geom.Rect, tint color.
 	c.batchImage(nil, tex, 4, 6)
 }
 
+// GradientRamp fills r with a gradient whose colours ramp holds along its
+// line, kind one of the gradient kinds: uv is r's corners in the
+// gradient's space, shape.YZW the line (linear: its direction over its
+// length, from the UV's origin; radial: the radii's inverses and one
+// over the reach the ramp spans, round the UV's origin; conic: the from
+// angle in radians, round the UV's origin), and width the ramp's texels.
+func (c *List) GradientRamp(
+	r geom.Rect,
+	uv [4]float32,
+	ramp *render.Texture,
+	kind int,
+	shape geom.Vec3,
+	width float32,
+	tint color.Color,
+) {
+	c.vertices(r, uv, tint, geom.Vec4{X: float32(kind), Y: shape.X, Z: shape.Y, W: shape.Z})
+	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
+		c.Vertices[i].Extra = width
+	}
+	c.batchImage(nil, ramp, 4, 6)
+}
+
 // SmoothImage draws as Image, but where a rotation or a skew slants its
 // edges they are anti-aliased (decision 0220): its quad reaches a point
 // past r on the screen, its UV carrying on, and the GPU covers each pixel
@@ -1289,18 +1319,16 @@ func (c *List) Text(p geom.Vec2, text string, s Style) geom.Vec2 {
 		col = color.White
 	}
 	drawn, scale := f, c.textScale()
+	if scale <= 0 {
+		scale = 1
+	}
 	if scale > 1.01 {
 		big := s
 		big.Size = f.size / s.over(f) * scale
 		drawn = big.Font()
-	} else {
-		scale = 1
 	}
 	k := s.over(drawn)
-	grid := k
-	if s.over(f) != 1 {
-		grid = scale
-	}
+	grid := scale
 	if s.Shadow {
 		c.glyphs(drawn, k, grid, p.Add(geom.V2(1, 1.5)), text, color.RGBA(0, 0, 0, col.A*0.8), false, s)
 	}
@@ -1320,9 +1348,11 @@ func (c *List) textScale() float32 {
 // cluster. The baseline lies on a whole pixel of a grid of oversample*grid
 // to the point and each glyph's quad too, the glyph rasterized at the
 // phase of its exact position, so text keeps the font's advances. grid is
-// k for a text of a size a face keeps, whose grid is the atlas's pixels:
-// it is drawn 1:1, never blurred. A size between two keeps the grid of
-// the screen, its glyphs scaled onto it by a hair.
+// the window's: oversample cells a point of it, however c's transform
+// scales and moves the text (lineGrid), as Chrome quantizes a glyph's
+// position in device space, so a drawing moved by whole pixels is drawn
+// the same wherever it lands (decision 0286). A font drawn 1:1, k equal
+// to grid, is never blurred; one a hair off is scaled onto the grid.
 func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col color.Color, pictures bool, s Style) {
 	px := oversample * grid
 	on := c.lineGrid(px)
@@ -1331,7 +1361,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 		top -= f.ascent / k
 	}
 	baseline := float64((top + f.ascent/k) * px)
-	y := float32(roundGrid(baseline)) / px
+	y := float32(roundGrid(baseline-on.across)+on.across) / px
 	across := 0
 	if on.turned {
 		var whole float64
@@ -1411,13 +1441,14 @@ func phased(at float64) (float64, int) {
 	return whole, phase
 }
 
-// lineGrid is where the device grid lies in the frame of a line drawn
+// lineGrid is where the window's grid lies in the frame of a line drawn
 // under c's transform, in pixels of the glyphs' grid: the offset of its
-// pixels along the line and across it from the frame's origin. turned is
-// a frame turned a quarter onto the page, a vertical line's, whose glyphs
-// are rasterized at a phase across the line too, as they are along it,
-// so they stand where a horizontal line's would. Any other frame keeps
-// the grid on its origin.
+// pixels along the line and across it from the frame's origin, for an
+// upright frame moved and scaled, or one turned a quarter onto the page.
+// turned is the latter, a vertical line's, whose glyphs are rasterized at
+// a phase across the line too, as they are along it, so they stand where
+// a horizontal line's would. Any other frame keeps the grid on its
+// origin.
 type lineGrid struct {
 	along, across float64
 	turned        bool
@@ -1425,6 +1456,12 @@ type lineGrid struct {
 
 func (c *List) lineGrid(px float32) lineGrid {
 	t := c.Transform()
+	if t.X.Y == 0 && t.Y.X == 0 && t.X.X > 0 && t.Y.Y > 0 {
+		along := -float64(t.Origin.X) * float64(px/t.X.X)
+		across := -float64(t.Origin.Y) * float64(px/t.Y.Y)
+
+		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
+	}
 	if t.X.X != 0 || t.Y.Y != 0 || t.Y.X == 0 {
 		return lineGrid{}
 	}

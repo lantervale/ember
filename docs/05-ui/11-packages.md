@@ -18,6 +18,7 @@ Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. The
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
+| `ui/selector` | selectors written from Go, begun: the attribute selector, `selector.Attr("type").Equals("text")`; no rule takes one yet |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 
@@ -29,7 +30,7 @@ A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every
 |---|---|---|
 | `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` |
 | `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` |
-| `ui/selector`, `ui/media`, `ui/font` | selectors and states, the medium and its conditions, font faces; each used by rules and by code that is not style. `ui/media` exists already, with the pieces above; the conditions and the others are not built | `ui/internal` |
+| `ui/selector`, `ui/media`, `ui/font` | selectors and states, the medium and its conditions, font faces; each used by rules and by code that is not style. `ui/media` and `ui/selector` exist already, with the pieces above; the rest is not built | `ui/internal` |
 | `ui/internal` | the style engine, the animation engine, the computed style (`ui/internal/computed`) | nothing above it |
 | `css` | the language, one folder up: reads CSS text into the typed values, and every API that takes or gives CSS text, `css.Style` among them | `ui`, `ui/style`, `ui/selector`, `ui/media`, `ui/font` |
 | `html` | the element names (`html.Div`) and their default look as typed rules | `ui`, `ui/style` |
