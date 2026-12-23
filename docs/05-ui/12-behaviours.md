@@ -27,8 +27,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [modal](#modal) | `ui.Modal()` | `dialog` |
 | [choice](#choice) | `ui.Choose()` | `select` |
 | [disclosure](#disclosure) | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
+| [progress](#progress) | `ui.ShowProgress()` | `progress` |
 
-The other controls (pictures, progress bars…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+Pictures still belong to their tags, the last to become a behaviour ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -311,6 +312,37 @@ Closed, it shows its first `ui.Discloser()` child and nothing else, text include
 - It has no triangle. Draw a mark with `::before`, another while it is `:open`.
 - Its text names it to automation.
 
+## Progress
+
+![A bar filled in orange to two fifths](show-progress.png "ember · progress")
+
+```go
+bar := ui.Element("load-bar", ui.ShowProgress(), ui.Value("40"), ui.Attr("max", "100"),
+	ui.Element("load-fill"),
+)
+bar.SetAttr("value", "75")
+```
+
+It says how far something is. Automation records it as a bar, its value from 0 to 1, named by its `label` or its `aria-label` and never by the text in it. It takes no focus and no press.
+
+| Attribute | |
+|---|---|
+| `ui.Value(v)` | how far, from 0 to `max`; without it nothing is known but that it goes on, and `:indeterminate` matches |
+| `max` | the end (1) |
+
+What shows it is yours: ui draws neither track nor fill. Your sheet can size a fill from the attributes alone, and follows them as they change:
+
+```css
+load-bar {
+	--share: calc(attr(value type(<number>), 0) / attr(max type(<number>), 1));
+}
+
+load-fill {
+	display: block;
+	width: calc(var(--share) * 100%);
+}
+```
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -334,6 +366,8 @@ Closed, it shows its first `ui.Discloser()` child and nothing else, text include
 [choose.go](../../examples/94-behaviours/choose.go)
 
 [disclose.go](../../examples/94-behaviours/disclose.go)
+
+[progress.go](../../examples/94-behaviours/progress.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

@@ -134,6 +134,22 @@ func TestTheQuestShowsItsTextOnceItsTitleIsPressed(t *testing.T) {
 	assert.Empty(t, align.Check(s.doc))
 }
 
+func TestTheBarFillsByItsValue(t *testing.T) {
+	s := show(loading)
+	bar := s.doc.ByID("loading")
+	fill := bar.Children()[0]
+	whole := bar.Box().W - 2
+	assert.InDelta(t, 0.4*whole, fill.Box().W, 0.01)
+
+	bar.SetAttr("value", "75")
+	s.w.RunFrames(2)
+	assert.InDelta(t, 0.75*whole, fill.Box().W, 0.01)
+
+	bar.RemoveAttr("value")
+	s.w.RunFrames(2)
+	assert.InDelta(t, whole, fill.Box().W, 0.01, "with no value it is full and faded")
+}
+
 func TestTheQuestionOpensOverThePageAndClosesByAnAnswer(t *testing.T) {
 	s := show(quitting)
 	question := s.doc.ByID("question")

@@ -7,7 +7,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | Section | Gaps |
 |---|---|
 | [Text](#text) | 53 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 20 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 21 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 15 |
 | [Styles](#styles) | 110 |
@@ -108,6 +108,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
+| a `toggle` event once `open` is set or removed on a `details` | it opens or closes with no `ui.Toggled`; light fires `toggle` for popovers alone, never for a `details` |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key) | only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)); read in the code, not tried with an input method |
 | `:enabled`, `:optional`, `:required`, `:read-only`, `:read-write` and a value's `:dir()` on an element given a [behaviour](12-behaviours.md) | matched by the tag, so an element of another tag counts as no control ([ember#892](https://github.com/lantervale/ember/issues/892)) |

@@ -59,7 +59,7 @@ func newMachine(n *Node) any {
 		return &control.Details{Open: has(n, "open")}
 	case dom.OpensModal:
 		return &control.Dialog{Open: has(n, "open")}
-	case dom.Labels, dom.Discloser:
+	case dom.Labels, dom.Discloser, dom.ShowsProgress:
 		return nil
 	case dom.NoBehaviour:
 		// its tag may still have a control

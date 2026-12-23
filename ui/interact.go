@@ -2353,6 +2353,14 @@ func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
 	d.scrolled = true
 }
 
+// labelable reports whether a label can name n: a control, or what shows
+// a value, as in HTML.
+func labelable(n *Node) bool {
+	t := n.Tag()
+
+	return operated(n) || progresses(n) || t == dom.Input || t == dom.Meter
+}
+
 // labelled is the control label l names: the one its for attribute gives,
 // else the first one inside it, as HTML's implicit label. A label is
 // nothing a label can name, as in HTML, so no click goes round a loop.
@@ -2370,7 +2378,7 @@ func (d *Document) labelled(l *Node) *Node {
 		if found != nil {
 			return false
 		}
-		if operated(n) || n.Tag() == dom.Input {
+		if labelable(n) {
 			found = n
 			return false
 		}

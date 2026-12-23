@@ -55,7 +55,8 @@ func (d *Document) leaf(n *Node) string {
 	if checks(n) && label != "" {
 		return label
 	}
-	if !chooses(n) && !slides(n) && !edits(n) {
+	valued := chooses(n) || slides(n) || edits(n) || progresses(n)
+	if !valued {
 		if t := visibleText(n, written); t != "" {
 			return t
 		}
@@ -204,13 +205,10 @@ func (d *Document) recorded(n *Node) recorded {
 	if r, ok := d.ariaWidget(n); ok {
 		return r
 	}
+	if progresses(n) {
+		return d.recordedProgress(n)
+	}
 	switch n.Tag() {
-	case dom.Progress:
-		var value any
-		if v, ok := n.Attr("value"); ok {
-			value = progressShare(v, number(n, "max", 1))
-		}
-		return recorded{automation.RoleBar, ariaLabelOr(n, d.labelOf(n, d.shown)), value, true, nil}
 	case dom.Meter:
 		return recorded{automation.RoleMeter, ariaLabelOr(n, d.labelOf(n, d.shown)), number(n, "value", 0), true, nil}
 	case dom.Img:
@@ -230,7 +228,7 @@ func (d *Document) recorded(n *Node) recorded {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Br,
 		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend, dom.Iframe,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup:
+		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Progress:
 		// the others record by their role, tabindex or text below
 	}
 	if pressable(n) {
@@ -612,6 +610,19 @@ func (d *Document) ariaWidget(n *Node) (recorded, bool) {
 		return recorded{automation.RoleBar, label, value, true, nil}, true
 	}
 	return recorded{automation.RoleSlider, label, value, !ariaDisabled(n), nil}, true
+}
+
+// recordedProgress is the bar n is to automation, with no value where it
+// only says that it goes on.
+func (d *Document) recordedProgress(n *Node) recorded {
+	label := ariaLabelOr(n, d.labelOf(n, d.shown))
+
+	var share any
+	if v, ok := n.Attr("value"); ok {
+		share = progressShare(v, number(n, "max", 1))
+	}
+
+	return recorded{automation.RoleBar, label, share, true, nil}
 }
 
 // progressShare is a progress's value over its max, 0 to 1, as HTML reads
