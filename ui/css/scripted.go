@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // ScriptKeyframe is a keyframe of an animation a script gives an element,
@@ -44,6 +45,7 @@ type Scripted struct {
 // script animations it already runs. It has no effect until Seek.
 func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing ScriptTiming) *Scripted {
 	t.touch()
+	run := rules.NewKeyframes("", scriptFrames(frames))
 	an := &animation{
 		Animation: computed.Animation{
 			Duration:   timing.Duration,
@@ -55,7 +57,7 @@ func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing Scrip
 			Paused:     true,
 			Composite:  compositeNamed(timing.Composite),
 		},
-		frames:   &Keyframes{Frames: scriptFrames(frames)},
+		frames:   &run,
 		effect:   easing(timing.Easing),
 		scripted: true,
 		off:      true,
@@ -100,8 +102,8 @@ func (s *Scripted) Remove() {
 // scriptFrames are a script's keyframes as an @keyframes rule's, their
 // easing and composite as the declarations a keyframe of a rule sets
 // them with.
-func scriptFrames(given []ScriptKeyframe) []Keyframe {
-	frames := make([]Keyframe, 0, len(given))
+func scriptFrames(given []ScriptKeyframe) []rules.Keyframe {
+	frames := make([]rules.Keyframe, 0, len(given))
 	for _, g := range given {
 		decls, _ := ParseInline(g.Declarations)
 		if g.Easing != "" {
@@ -112,7 +114,7 @@ func scriptFrames(given []ScriptKeyframe) []Keyframe {
 			composition, _ := ParseInline("animation-composition: " + g.Composite)
 			decls = append(decls, composition...)
 		}
-		frames = append(frames, Keyframe{At: g.Offset, Decls: decls})
+		frames = append(frames, rules.NewKeyframe(g.Offset, decls))
 	}
 
 	return frames

@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/counterstyles"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // Transitions runs CSS transitions: Compute starts them where a style
@@ -87,7 +88,7 @@ type Transitions struct {
 	// @keyframes rules by name, worked out again once rekey is set.
 	anims  map[*dom.Node]*nodeAnims
 	events []AnimationEvent
-	frames map[string]*Keyframes
+	frames map[string]*rules.Keyframes
 	// told are what the transitions did since TransitionEvents.
 	told  []TransitionEvent
 	rekey bool
