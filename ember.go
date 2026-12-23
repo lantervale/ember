@@ -48,10 +48,10 @@ func Automation(auto *automation.Automation) Option {
 // CrashLog is where the desktop runner writes what went wrong when the
 // game fails to start or panics, such as the game's save folder. Without
 // it, crash.log goes in the user's config folder under the slug of the
-// primary window's title, or under EMBER_CRASH_DIR when a test or a
-// capture sets it. A program that takes a folder for its data gives a path
-// in it. A hidden run never writes in the user's config folder, even when
-// path is there: its log goes in a temporary folder.
+// primary window's title. A program that takes a folder for its data gives
+// a path in it. EMBER_CRASH_DIR, set by whoever starts the program, wins
+// over path. A hidden run without it never writes in the user's config
+// folder, even when path is there: its log goes in a temporary folder.
 func CrashLog(path string) Option { return func(c *options) { c.crashLog = path } }
 
 // New returns a World with the full presentation stack.

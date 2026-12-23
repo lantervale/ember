@@ -114,7 +114,7 @@ A run killed from outside has no clean exit: it leaves the folder with an empty 
 
 A hidden run (`EMBER_HIDDEN=1`) never writes in the player's config folder, even when `ember.CrashLog` names a path in it. Its log goes to a temporary folder of its own, and a run that fails prints where.
 
-A test or a capture chooses the folder with `EMBER_CRASH_DIR=dir`: `dir` stands in for the config folder, so the log lands in `dir/ember-quest/crash.log`. A path given to `ember.CrashLog` still wins, unless the run is hidden and the path is in the config folder. `golden.Run` sets it for each scene, to `crash` in the scene's test folder, unless the scene's own `Env` names another.
+A test or a capture chooses the folder with `EMBER_CRASH_DIR=dir`: `dir` stands in for the config folder, so the log lands in `dir/ember-quest/crash.log`. It wins over a path given to `ember.CrashLog`: whoever starts the program chooses, not the program. `golden.Run` sets it for each scene, to `crash` in the scene's test folder, unless the scene's own `Env` names another.
 
 ## Settings a run reads
 
@@ -126,7 +126,7 @@ A program run on the desktop reads these variables from its environment, for tes
 | `EMBER_SCALE=2` | In a hidden run, the pixels a point the windows draw at, whatever the screen's. |
 | `EMBER_HIDDEN_FPS=120` | In a hidden run, the most frames a second; without it a hidden run never waits. |
 | `EMBER_FRAMES=n` | Quits after `n` frames, drawing every frame to reach them, in a window on demand too. |
-| `EMBER_CRASH_DIR=dir` | The folder the crash and error logs go under, in place of the user's config folder. |
+| `EMBER_CRASH_DIR=dir` | The folder the crash and error logs go under, in place of the user's config folder and of `ember.CrashLog`'s path. |
 | `EMBER_STATS=1` | Prints, on quitting, the GPU, the frame, tick and render times, each system and the GPU's passes. |
 | `EMBER_CPUPROFILE=file` | Writes a CPU profile of the frames after a warm-up of 60. |
 | `EMBER_TRACE_INPUT=1` | Prints every key event the windows receive. |
