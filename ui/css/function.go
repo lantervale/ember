@@ -240,7 +240,7 @@ func (r reader) call(c Component) ([]Component, bool) {
 		return nil, false
 	}
 	if !f.returns.universal {
-		r.on.readFont(v)
+		r.readFont(v)
 		// a typed result works out its random()s, keyed to the function
 		v = r.elementMath(v, f.name+" result")
 		text, typed := r.on.typed(f.returns, v)
@@ -282,7 +282,7 @@ func (r reader) argument(fn string, prm funcParam, arg []Component, given bool) 
 	if prm.syntax.universal {
 		return v
 	}
-	r.on.readFont(v)
+	r.readFont(v)
 	// a typed parameter works out its random()s, keyed to the function
 	v = r.elementMath(v, fn+" "+prm.name)
 	text, typed := r.on.typed(prm.syntax, v)
