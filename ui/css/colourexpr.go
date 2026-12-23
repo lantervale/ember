@@ -140,18 +140,18 @@ func (ch channelExpr) on(e colourEnv, origin *boundOrigin) (float64, bool) {
 
 	d := ch.math
 	if origin != nil {
-		d = d.bind(origin.names)
+		d = d.Bind(origin.names)
 	}
 	if e.units != nil {
 		d = e.units.absolute(d)
 	}
-	if deferred(d) {
+	if d.Deferred() {
 		return 0, false
 	}
 	if ch.form == channelMathPct {
 		return notNaN(d.Resolve(100) / 100 * ch.pct), false
 	}
-	v, _ := d.constant()
+	v, _ := d.Constant()
 
 	return notNaN(v), false
 }
@@ -161,7 +161,7 @@ func (ch channelExpr) on(e colourEnv, origin *boundOrigin) (float64, bool) {
 func (ch channelExpr) fixed() bool {
 	switch ch.form {
 	case channelMath, channelMathPct, channelMathAngle:
-		return !deferred(ch.math)
+		return !ch.math.Deferred()
 	case channelNumber, channelNone, channelNamed:
 	}
 

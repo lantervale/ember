@@ -501,13 +501,13 @@ func (x *ctx) dim(kind syntaxKind, d Dim) (string, bool) {
 	d = d.Absolute(x.units(&d))
 	switch kind {
 	case synLength, synLengthPercentage:
-		if d.typ != typeLength && (kind != synLengthPercentage || d.typ != typePercent) {
+		if d.Type() != typeLength && (kind != synLengthPercentage || d.Type() != typePercent) {
 			return "", false
 		}
-		if len(d.terms) > 0 {
+		if d.HasTerms() {
 			return "", false
 		}
-		if !d.pct {
+		if !d.HasPercent() {
 			return cssNum(d.Px) + "px", true
 		}
 		if kind == synLength {
@@ -515,11 +515,11 @@ func (x *ctx) dim(kind syntaxKind, d Dim) (string, bool) {
 		}
 		return writeLP(d.Px, d.Pct, d.Px != 0, true), true
 	case synPercentage:
-		v, ok := d.constantPct()
-		return cssNum(v) + "%", ok && d.typ == typePercent
+		v, ok := d.ConstantPct()
+		return cssNum(v) + "%", ok && d.Type() == typePercent
 	case synNumber, synInteger:
-		v, ok := d.constant()
-		if !ok || d.typ != typeNumber {
+		v, ok := d.Constant()
+		if !ok || d.Type() != typeNumber {
 			return "", false
 		}
 		if kind == synInteger {
@@ -527,23 +527,15 @@ func (x *ctx) dim(kind syntaxKind, d Dim) (string, bool) {
 		}
 		return cssNum(v), true
 	case synAngle:
-		v, ok := d.constant()
-		return cssNum(v) + unitDeg, ok && d.typ == typeAngle
+		v, ok := d.Constant()
+		return cssNum(v) + unitDeg, ok && d.Type() == typeAngle
 	case synTime:
-		v, ok := d.constant()
-		return cssNum(v) + "s", ok && d.typ == typeTime
+		v, ok := d.Constant()
+		return cssNum(v) + "s", ok && d.Type() == typeTime
 	case synKeyword, synColor, synImage, synURL, synResolution, synTransformFunction, synCustomIdent, synTransformList,
 		synString:
 	}
 	return "", false
-}
-
-// constantPct is d's percentage when nothing else is in it.
-func (d Dim) constantPct() (float64, bool) {
-	if len(d.terms) > 0 || d.Px != 0 || d.Num != 0 || d.Deg != 0 {
-		return 0, false
-	}
-	return d.Pct, true
 }
 
 // writeLP writes a length-percentage as Chrome computes it: a
@@ -586,17 +578,17 @@ func (x *ctx) transformFunction(c Component) (string, bool) {
 			return "", false
 		}
 		d = d.Absolute(x.units(&d))
-		switch d.typ {
+		switch d.Type() {
 		case typeAngle:
-			v, _ := d.constant()
+			v, _ := d.Constant()
 			out[i] = cssNum(v) + unitDeg
 		case typeLength, typePercent:
-			if len(d.terms) > 0 {
+			if d.HasTerms() {
 				return "", false
 			}
-			out[i] = writeLP(d.Px, d.Pct, d.typ == typeLength, d.pct)
+			out[i] = writeLP(d.Px, d.Pct, d.Type() == typeLength, d.HasPercent())
 		default:
-			v, _ := d.constant()
+			v, _ := d.Constant()
 			out[i] = cssNum(v)
 		}
 	}

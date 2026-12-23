@@ -246,12 +246,12 @@ func readChannelMath(c Component, pct float64, allowed map[string]bool) (channel
 
 	ch := channelExpr{math: d, pct: pct}
 	switch {
-	case d.typ == typePercent && pct != 0:
+	case d.Type() == typePercent && pct != 0:
 		ch.form = channelMathPct
 		return ch, nil
-	case d.typ == typeNumber && !d.pct:
+	case d.Type() == typeNumber && !d.HasPercent():
 		ch.form = channelMath
-	case d.typ == typeAngle && pct == 0 && !d.pct:
+	case d.Type() == typeAngle && pct == 0 && !d.HasPercent():
 		ch.form = channelMathAngle
 	default:
 		return channelExpr{}, fmt.Errorf("bad colour channel %q", c.String())
@@ -266,8 +266,8 @@ func readChannelMath(c Component, pct float64, allowed map[string]bool) (channel
 // worksOut reports whether d, its channels' names bound and its units
 // known, is one number: an anchor() in it is not.
 func worksOut(d Dim) bool {
-	probe := d.bind(nil).Absolute(&Units{}) // a name unbound stands for 0
-	_, ok := probe.constant()
+	probe := d.Bind(nil).Absolute(&Units{}) // a name unbound stands for 0
+	_, ok := probe.Constant()
 
 	return ok
 }
@@ -318,7 +318,7 @@ func readLegacy(sp space, toks []Component) (functionExpr, error) {
 		}
 		kinds[i] = typeNumber
 		if d, derr := dimOf(t); derr == nil {
-			kinds[i] = d.typ
+			kinds[i] = d.Type()
 		}
 		f.channels[i] = ch
 	}

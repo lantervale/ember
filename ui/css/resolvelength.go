@@ -20,11 +20,11 @@ func (x *ctx) resolveLength(s specifiedLength) computed.Length {
 
 	d = d.Absolute(x.units(&d))
 	l := computed.Length{Kind: s.kind, IsPercent: d.HasPercent()}
-	if len(d.terms) > 0 {
+	if d.HasTerms() {
 		l.Px, l.IsPercent, l.Calc = computed.Finite(d.Resolve(0), computed.MaxLength), true, calcOf(d)
 		return l
 	}
-	l.Px, l.Percent = computed.Finite(d.value(), computed.MaxLength), computed.Finite(d.Pct, computed.MaxLength)
+	l.Px, l.Percent = computed.Finite(d.Value(), computed.MaxLength), computed.Finite(d.Pct, computed.MaxLength)
 
 	return l
 }
