@@ -27,8 +27,8 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 146 | 30872 | 34 | 49 | 11 | 52 |
-| `ui/internal` | 41 | 14979 | 31 | 1 | 2 | 7 |
+| `css` | 146 | 30847 | 34 | 49 | 11 | 52 |
+| `ui/internal` | 41 | 15002 | 31 | 1 | 2 | 7 |
 | `ui/style` | 2 | 915 | 1 | 0 | 0 | 1 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/media` | 1 | 122 | 0 | 1 | 0 | 0 |
@@ -48,7 +48,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | From | To | 0299 allows it | Times | What is named, the most first |
 |---|---|---|---|---|
 | `css` | `ui/internal` | no | 402 | `shorthands`, `interp`, `Transitions`, `anim`, `same`, `lerpf`, `colourExpr`, `ctx.units` and 159 more |
-| `ui/internal` | `css` | no | 250 | `ctx`, `colour`, `Media`, `Dim`, `prop`, `Warning`, `sourceOf`, `Parse` and 87 more |
+| `ui/internal` | `css` | no | 251 | `ctx`, `colour`, `Media`, `Dim`, `prop`, `Warning`, `sourceOf`, `Parse` and 86 more |
 | `ui/internal` | `ui/style` | no | 101 | `Declaration`, `Sheet`, `Keyframes`, `newRegistry`, `registry.get`, `CounterStyle`, `Keyframe`, `registration` and 9 more |
 | `ui/style` | `css` | no | 28 | `Color`, `customFunction`, `Color.String`, `Pos`, `ctx`, `Dim`, `Tokenize`, `clamp01` and 13 more |
 | `ui/internal` | `ui/selector` | no | 8 | `Selector`, `Specificity` |
@@ -57,9 +57,9 @@ Each time a declaration names one of another home. A constant is left out here a
 | `html` | `css` | no | 3 | `ParseInline`, `isHex`, `named` |
 | `ui/internal` | `html` | no | 2 | `hintSource`, `hintedBelow` |
 | `ui/font` | `css` | no | 2 | `Color`, `Color.String` |
-| `ui/style` | `ui/font` | no | 1 | `FontPaletteValues` |
 | `ui/font` | `ui/style` | no | 1 | `Sheet` |
 | `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
+| `ui/style` | `ui/font` | no | 1 | `FontPaletteValues` |
 | `css` | `ui/style` | yes | 103 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `sheetRule`, `parseSyntax`, `syntaxKind`, `CounterStyle` and 16 more |
 | `css` | `ui/selector` | yes | 14 | `Selector` |
 | `ui/style` | `ui/internal` | yes | 5 | `ctx.units`, `fontFaceRule`, `index`, `initialStyle`, `measures` |
@@ -210,9 +210,9 @@ Each time a declaration names one of another home. A constant is left out here a
 | `pseudo` | 373 | `css` | readers | 3 of 28 | imports `selectors` |
 | `radius` | 130 | `css` | readers |  | → `ui/internal`: logical, properties |
 | `random` | 548 | `css` | both |  | → `ui/internal`: compute; imports `selectors`, `values` |
-| `readlength` | 102 | `css` | readers |  | imports `computed` |
+| `readlength` | 77 | `css` | readers |  | imports `computed`, `values` |
 | `relativespecified` | 68 | `css` | readers |  |  |
-| `resolvelength` | 64 | `ui/internal` | token-free |  | methods of `ctx`; → `css`: calcsize, compute, readlength |
+| `resolvelength` | 87 | `ui/internal` | token-free |  | methods of `ctx`; → `css`: calcsize, compute, readlength |
 | `rotate3d` | 142 | `ui/internal` | token-free |  |  |
 | `ruleinsets` | 204 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
 | `rulelists` | 294 | `css` | engine, token leak |  | → `ui/internal`: interpolate, measures; imports `computed` |
@@ -424,7 +424,7 @@ A knot is a group of declarations that name each other in a circle, a type and i
 
 | Declarations | Files | Homes | Types to part from their methods, and the largest knot then left |
 |---|---|---|---|
-| 517 | `align`, `anchorprops`, `animations`, `aspectratio`, `backgroundposition`, `baselines`, `borderimage`, `bordershape` and 91 more | `css` 398, `ui/internal` 103, `ui/style` 15, `ui/font` 1 | `ctx` 422, `parser` 310, `Sheet` 288, `measures` 267, `registration` 244, `override` 35, `index` 28, `shapeReader` 18 |
+| 518 | `align`, `anchorprops`, `animations`, `aspectratio`, `backgroundposition`, `baselines`, `borderimage`, `bordershape` and 91 more | `css` 398, `ui/internal` 104, `ui/style` 15, `ui/font` 1 | `ctx` 423, `parser` 311, `Sheet` 289, `measures` 268, `registration` 245, `override` 35, `index` 28, `shapeReader` 18 |
 | 100 | `animations`, `containerstate`, `declared`, `inspect`, `moving`, `runningtransitions`, `scripted`, `shorthandtext` and 2 more | `css` 18, `ui/internal` 82 | `Transitions` 10 |
 | 89 | `compute`, `controlparts`, `counters`, `firsts`, `generated`, `initialletter`, `positiontry`, `scrollbar` and 1 more | `css` 1, `ui/internal` 88 | `restyler` 13 |
 | 2 | `counterstyle` | `css` 1, `ui/style` 1 | `CounterStyle` 1 |

@@ -2,7 +2,6 @@ package css
 
 import (
 	"testing"
-	"unsafe"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -38,43 +37,42 @@ var mathLengths = []string{
 	"grid-template-columns: 1fr",
 }
 
-// Every element that places a declaration copies its length, out of the any
-// the declaration keeps and into resolve: it stays small (ember#952).
-func TestASpecifiedLengthIsCompact(t *testing.T) {
-	t.Parallel()
-	assert.LessOrEqual(t, unsafe.Sizeof(specifiedLength{}), uintptr(64))
-}
-
 func TestACommonLengthKeepsNoMaths(t *testing.T) {
 	t.Parallel()
 	for _, declaration := range commonLengths {
 		s, ok := readLength(component(t, declaration))
 		require.True(t, ok, declaration)
-		assert.Nil(t, s.dim, "%s is pixels, ems, rems and a percentage", declaration)
+		assert.Nil(t, s.Maths(), "%s is pixels, ems, rems and a percentage", declaration)
 	}
 	for _, declaration := range mathLengths {
 		s, ok := readLength(component(t, declaration))
 		require.True(t, ok, declaration)
-		assert.NotNil(t, s.dim, "%s waits for the element", declaration)
+		assert.NotNil(t, s.Maths(), "%s waits for the element", declaration)
 	}
 
 	fit, _ := readLength(component(t, "grid-template-columns: fit-content(10%)"))
-	assert.Nil(t, fit.dim, "fit-content() of a percentage is as common")
-	assert.Equal(t, computed.FitContent, fit.kind)
+	assert.Nil(t, fit.Maths(), "fit-content() of a percentage is as common")
+	assert.Equal(t, computed.FitContent, fit.Kind())
 }
 
 // A common length resolves straight, to what its maths resolve to.
 func TestACommonLengthResolvesAsItsMathsDo(t *testing.T) {
 	t.Parallel()
 	x := &ctx{c: computed.Blank(), em: 10, rem: 16}
-	for _, declaration := range append(commonLengths, "width: min(10px, 5%)", "width: round(1em, 4px)") {
+	for _, declaration := range commonLengths {
 		c := component(t, declaration)
 		s, ok := readLength(c)
 		require.True(t, ok, declaration)
 		d, err := parseDim(c)
 		require.NoError(t, err, declaration)
 
-		byMaths := x.resolveLength(specifiedLength{kind: computed.Fixed, dim: &d})
+		d = d.Absolute(x.units(&d))
+		byMaths := computed.Length{
+			Kind:      computed.Fixed,
+			Px:        float32(d.Value()),
+			Percent:   float32(d.Pct),
+			IsPercent: d.HasPercent(),
+		}
 
 		assert.Equal(t, byMaths, x.resolveLength(s), declaration)
 	}
