@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -19,8 +20,8 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.Len(t, list[0].lengths, 3)
 	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
 	assert.InDelta(t, 10, em10.resolveLength(list[0].lengths[0]).Px, 1e-6, "its em waiting for the element")
-	assert.Equal(t, colourCurrent, list[0].colour.kind, "no colour written is currentcolor")
-	assert.Equal(t, colourPlain, list[1].colour.kind, "red is a plain colour")
+	assert.Equal(t, colourCurrent, list[0].colour.Kind(), "no colour written is currentcolor")
+	assert.Equal(t, colourPlain, list[1].colour.Kind(), "red is a plain colour")
 
 	list, ok = readShadows(items(componentsOf("none")))
 	assert.True(t, ok)
@@ -37,7 +38,7 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 		return l
 	}
 	lengths := []specifiedLength{lengthOf("1em"), lengthOf("2px")}
-	current := specifiedColour{kind: colourCurrent}
+	current := values.CurrentColourValue()
 	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
 	require.Len(t, shadows, 1)
 	want := computed.Shadow{X: 10, Y: 2, Color: hex("#123"), CurrentColor: true}
@@ -52,7 +53,7 @@ func TestTheShadowListsReadOnceAtParse(t *testing.T) {
 		require.True(t, read, text)
 		list := specifiedAs[[]specifiedShadow](t, value)
 		require.Len(t, list, 1, text)
-		assert.Equal(t, colourWritten, list[0].colour.kind, "a colour of the scheme waits for the element")
+		assert.Equal(t, colourWritten, list[0].colour.Kind(), "a colour of the scheme waits for the element")
 	}
 }
 
