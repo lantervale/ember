@@ -170,6 +170,9 @@ func (t *Transitions) AddDefault(sheet *Sheet) {
 	t.defaults = append(t.defaults, sheet)
 }
 
+// Defaults are the sheets AddDefault added, in order.
+func (t *Transitions) Defaults() []*Sheet { return slices.Clone(t.defaults) }
+
 // defaultCount is how many sheets stand at the default's rank, the first of
 // all: the user agent's and those added.
 func (t *Transitions) defaultCount() int { return 1 + len(t.defaults) }

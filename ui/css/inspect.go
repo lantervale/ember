@@ -157,8 +157,8 @@ func (in *inspection) found(n *dom.Node) []found {
 			decls := s.Rules[r].Declarations()
 			for di := range decls {
 				d := &decls[di]
-				level := levelOf(si < m.defaults, d.Important())
-				won := applied{decl: d, level: level, layer: layer, spec: m.best[r].spec, near: m.best[r].near}
+				rank := levelOf(si < m.defaults, d.Important())
+				won := applied{decl: d, level: rank, layer: layer, spec: m.best[r].spec, near: m.best[r].near}
 				add(found{applied: won, sheet: s, rule: r})
 			}
 		}

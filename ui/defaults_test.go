@@ -113,3 +113,18 @@ func TestADefaultAPseudoElementDoesNotTakeIsAWarning(t *testing.T) {
 	assert.Contains(t, first.Warnings()[0].Error(), "::placeholder does not take width")
 	assert.Len(t, second.Warnings(), 1, "every Document that takes the set says so")
 }
+
+func TestADocumentListsItsDefaultSheetsApartFromItsAuthors(t *testing.T) {
+	t.Parallel()
+	first := style.Sheet("first", style.Rule(selector.Class("item"), style.Width(style.Px(1))))
+	second := style.Sheet("second", style.Rule(selector.Class("item"), style.Width(style.Px(2))))
+
+	doc := ui.NewDocument(ui.CSS("div { width: 50px }"), ui.Defaults(first, second))
+
+	defaults := doc.DefaultSheets()
+	require.Len(t, defaults, 2)
+	assert.Equal(t, "first", defaults[0].Name)
+	assert.Equal(t, "second", defaults[1].Name)
+	assert.Len(t, doc.Sheets(), 1)
+	assert.Empty(t, ui.NewDocument().DefaultSheets())
+}
