@@ -36,7 +36,7 @@ func TestParseRulesGivesEachTopLevelRuleItsOwnSheetAndText(t *testing.T) {
 		`p::before { content: "} {" }`,
 	}, texts)
 	require.Len(t, parts[1].Rules, 2)
-	assert.Equal(t, Pos{3, 29}, parts[1].Rules[0].Pos, "a rule stands where it does in the whole text")
+	assert.Equal(t, Pos{Line: 3, Col: 29}, parts[1].Rules[0].Pos, "a rule stands where it does in the whole text")
 }
 
 func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {
@@ -50,7 +50,7 @@ func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {
 		assert.Equal(t, r.Pos, got.Pos)
 		assert.Len(t, got.media, len(r.media), "rule %d", i)
 		for j := range r.media {
-			assert.Equal(t, whole.media[r.media[j]].text, joined.media[got.media[j]].text)
+			assert.Equal(t, whole.media[r.media[j]].Written(), joined.media[got.media[j]].Written())
 		}
 	}
 	assert.Equal(t, layerRanks([]*Sheet{whole}), layerRanks([]*Sheet{joined}))

@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/woff"
 	"golang.org/x/image/font/sfnt"
@@ -61,10 +62,10 @@ type pageFonts struct {
 	// files are the fonts by their src list, so the faces that share
 	// one share its file; sources are the entries to try for each.
 	files   map[string]*fonts.File
-	sources map[*fonts.File][]css.FontSource
+	sources map[*fonts.File][]fontfaces.Source
 	// asked are the weight and style each file's first face is of, for
 	// its local() entries.
-	asked map[*fonts.File]css.FontFace
+	asked map[*fonts.File]fontfaces.Face
 	// rules are the faces of the @font-face rules read so far, by what
 	// each says, nil for one that gives none.
 	rules map[string]*fonts.Face
@@ -95,7 +96,7 @@ type landedFont struct {
 // from fsys, the sheet's file system, when it holds it; otherwise, and
 // for a sheet with none (fsys nil), it is fetched when text needs it. A
 // rule read before is the same face, its file read or fetched once.
-func (d *Document) addFontFaces(faces []css.FontFace, fsys fs.FS) []*fonts.Face {
+func (d *Document) addFontFaces(faces []fontfaces.Face, fsys fs.FS) []*fonts.Face {
 	p := &d.pageFonts
 	out := make([]*fonts.Face, len(faces))
 	for i, f := range faces {
@@ -115,13 +116,13 @@ func (d *Document) addFontFaces(faces []css.FontFace, fsys fs.FS) []*fonts.Face 
 	return out
 }
 
-func (d *Document) addFontFace(f css.FontFace, fsys fs.FS) *fonts.Face {
+func (d *Document) addFontFace(f fontfaces.Face, fsys fs.FS) *fonts.Face {
 	if fsys != nil {
 		if c, held := d.readFontFace(f, fsys); held {
 			return c
 		}
 	}
-	sources := f.Readable()
+	sources := fontfaces.Readable(f.Sources)
 	if !d.fetchable(sources) {
 		if fsys != nil {
 			d.warn(fmt.Errorf("css: @font-face %q: no file %s", f.Family, f.Src))
@@ -136,7 +137,7 @@ func (d *Document) addFontFace(f css.FontFace, fsys fs.FS) *fonts.Face {
 }
 
 // faceDescriptors are what f says of its face, as the font set reads it.
-func faceDescriptors(f css.FontFace) fonts.Descriptors {
+func faceDescriptors(f fontfaces.Face) fonts.Descriptors {
 	look := fonts.Look{SizeAdjust: f.SizeAdjust}
 	if look.SizeAdjust == 1 {
 		look.SizeAdjust = 0
@@ -168,8 +169,8 @@ var displays = map[string]fonts.Display{"auto": fonts.DisplayAuto, "block": font
 // readFontFace adds f from the first of its files fsys holds, and
 // reports whether it held one; a file that is no font is a warning, and
 // gives no face.
-func (d *Document) readFontFace(f css.FontFace, fsys fs.FS) (*fonts.Face, bool) {
-	for _, s := range f.Readable() {
+func (d *Document) readFontFace(f fontfaces.Face, fsys fs.FS) (*fonts.Face, bool) {
+	for _, s := range fontfaces.Readable(f.Sources) {
 		if s.URL == "" {
 			continue
 		}
@@ -243,7 +244,7 @@ func (d *Document) takeFontFaces() {
 
 // fetchable reports whether one of sources may give a font: a data
 // URL, an address with a fetcher, an installed font with SystemFonts.
-func (d *Document) fetchable(sources []css.FontSource) bool {
+func (d *Document) fetchable(sources []fontfaces.Source) bool {
 	for _, s := range sources {
 		_, inline := dataURL(s.URL)
 		if inline || (s.URL != "" && d.pageFonts.fetch != nil) || (s.Local != "" && d.systemFonts) {
@@ -262,7 +263,7 @@ func unfragmented(url string) string {
 	return url
 }
 
-func fontRanges(ranges []css.UnicodeRange) []fonts.Range {
+func fontRanges(ranges []fontfaces.Range) []fonts.Range {
 	if len(ranges) == 0 {
 		return nil
 	}
@@ -275,7 +276,7 @@ func fontRanges(ranges []css.UnicodeRange) []fonts.Range {
 
 // file is the file of the faces whose src is sources, f the first of
 // them.
-func (p *pageFonts) file(f css.FontFace, sources []css.FontSource) *fonts.File {
+func (p *pageFonts) file(f fontfaces.Face, sources []fontfaces.Source) *fonts.File {
 	var key strings.Builder
 	for _, s := range sources {
 		key.WriteString(s.URL + "\x00" + s.Local + "\x00")
@@ -285,7 +286,7 @@ func (p *pageFonts) file(f css.FontFace, sources []css.FontSource) *fonts.File {
 	}
 	if p.files == nil {
 		p.files = map[string]*fonts.File{}
-		p.sources, p.asked = map[*fonts.File][]css.FontSource{}, map[*fonts.File]css.FontFace{}
+		p.sources, p.asked = map[*fonts.File][]fontfaces.Source{}, map[*fonts.File]fontfaces.Face{}
 	}
 	file := &fonts.File{}
 	p.files[key.String()], p.sources[file], p.asked[file] = file, sources, f

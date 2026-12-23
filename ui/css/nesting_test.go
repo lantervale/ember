@@ -18,7 +18,7 @@ func selectorsOf(s *Sheet) []string {
 		}
 		var decls []string
 		for _, d := range r.Decls {
-			decls = append(decls, d.String())
+			decls = append(decls, declarationText(&d))
 		}
 		out = append(out, strings.Join(sels, ", ")+" {"+strings.Join(decls, "; ")+"}")
 	}

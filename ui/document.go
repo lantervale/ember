@@ -1055,18 +1055,22 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 // refresh is Layout for a frame in which no node is dirty and the
 // viewport is the same: the scroll offsets are brought up to date, and
 // what moved decides the frame's drawing. A frame in which the viewport
-// alone scrolled places the chunk again (decision 0286); any other move
-// paints again, and one that brings new pictures or a scroll-driven
-// query into view lays the page out again.
+// alone scrolled places the chunk again (decision 0286), unless a select
+// shows its list, a live part a placed frame would draw where it was, or
+// a scroller of the page scrolled too, whose content moved inside a box
+// a placement leaves as it was; any other move paints again, and one
+// that brings new pictures or a scroll-driven query into view lays the
+// page out again.
 func (d *Document) refresh(size geom.Vec2, media css.Media) {
 	moved, _ := layout.Refresh(d.tree, d.html)
-	viewportScrolled, shifted := layout.Settle(d.tree)
+	viewportScrolled, scrollerMoved, shifted := layout.Settle(d.tree)
 	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
 	d.scrolled = false
 	if !moved || d.reanchored(size) {
 		return
 	}
-	if viewportScrolled && d.chunked() && d.replay.live.PlacesAll(shifted) {
+	places := viewportScrolled && !scrollerMoved && !d.listOpen()
+	if places && d.chunked() && d.replay.live.PlacesAll(shifted) {
 		d.replay.scrolled = true
 	} else {
 		d.replay.repaint = true
