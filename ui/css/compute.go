@@ -1588,8 +1588,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // reports whether it did: the specified value d read at parse, placed; or
 // d's late value, settled on the element, then placed, or applied as the
 // keyword of the cascade it settled to, or unset where it is invalid here.
-// A longhand in a cycle is left to the token path, which unsets it, and so
-// is a late value whose variable holds what the element answers itself.
+// A longhand in a cycle is left to the token path, which unsets it.
 func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	p := l.prop
 	if x.cyclic[l.name] {
@@ -1603,10 +1602,7 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if late == nil || p.settle == nil {
 		return false
 	}
-	specified, keyword, ok, here := x.settled(p, d, late)
-	if !here {
-		return false
-	}
+	specified, keyword, ok := x.settled(p, d, late)
 	switch {
 	case !ok:
 		x.applyAs(l, kwUnset, nil)
@@ -2280,6 +2276,7 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
+	u.Random = x
 	if d.RelMask() == 0 {
 		return u
 	}

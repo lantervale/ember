@@ -384,9 +384,44 @@ func siblings(n *dom.Node) (int, int) {
 // function's place in the value, so the one random() keeps its value on
 // the element.
 func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
+	key, element, fixed, parts := sharingKey(args, prop, at)
+	if fixed {
+		return args
+	}
+	if element {
+		key = x.elementKey(key)
+	}
+	base := randomBase(key)
+
+	return withKey(fixedKey(base), parts)
+}
+
+// elementKey is key made the element's own: the element's path and the
+// invocation of the custom function being called, if any, added to it.
+func (x *ctx) elementKey(key string) string {
+	x.perNode = true
+
+	return key + "@" + nodeKey(x.node) + x.invocation
+}
+
+// RandomNumber is values.RandomSource's: the number in [0, 1) of a
+// random() term's sharing key on the element, the key made the element's
+// own first, as an element-scoped key is.
+func (x *ctx) RandomNumber(key string) float64 {
+	return randomBase(x.elementKey(key))
+}
+
+// sharingKey is the key random()'s arguments share their number by, from
+// its <dashed-ident> and its ua- identifier, with the element where
+// element-scoped; one with no key (from a var() or a custom property) is
+// keyed to the element, the property and the function's place in the
+// value, so the one random() keeps its value on the element. The results
+// are the key, whether the element is part of it, whether the key is
+// written fixed already, and the arguments after the key.
+func sharingKey(args []Component, prop string, at int) (string, bool, bool, [][]Component) {
 	s, keyed, parts := randomParts(Component{Args: args})
 	if s.fixed != nil {
-		return args
+		return "", false, true, parts
 	}
 	key := s.name + "|"
 	switch {
@@ -399,16 +434,23 @@ func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
 	default:
 		key += s.scope
 	}
-	if s.element {
-		x.perNode = true
-		key += "@" + nodeKey(x.node) + x.invocation
-	}
-	base := randomBase(key)
-	out := []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: base, Text: specifiedNumber(base)}}}
+
+	return key, s.element, false, parts
+}
+
+// fixedKey is random()'s first argument fixed to base.
+func fixedKey(base float64) []Component {
+	return []Component{word(kwFixed), wsComp(), {Token: Token{Kind: Number, Num: base, Text: specifiedNumber(base)}}}
+}
+
+// withKey is random()'s arguments: key, then each of parts after a comma.
+func withKey(key []Component, parts [][]Component) []Component {
+	out := key
 	for _, p := range parts {
 		out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		out = append(out, p...)
 	}
+
 	return out
 }
 
