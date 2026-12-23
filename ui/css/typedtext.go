@@ -58,6 +58,10 @@ func valueDeclared(specified any) string {
 		return toleranceDeclared(value)
 	case specifiedBorderSpacing:
 		return borderSpacingDeclared(value)
+	case specifiedZIndex:
+		return zIndexDeclared(value)
+	case specifiedVisibility:
+		return visibilityDeclared(value)
 	default:
 		return ""
 	}
@@ -585,5 +589,29 @@ func borderSpacingDeclared(s specifiedBorderSpacing) string {
 		return horizontal
 	default:
 		return horizontal + " " + vertical
+	}
+}
+
+// zIndexDeclared is a z-index: auto, or its whole number as written.
+func zIndexDeclared(s specifiedZIndex) string {
+	switch {
+	case s.auto:
+		return kwAuto
+	case s.n.plain:
+		return exactNumber(s.n.num)
+	default:
+		return numberDeclared(s.n.math)
+	}
+}
+
+// visibilityDeclared is a visibility's word.
+func visibilityDeclared(s specifiedVisibility) string {
+	switch {
+	case s.visible:
+		return kwVisible
+	case s.collapse:
+		return kwCollapse
+	default:
+		return kwHidden
 	}
 }

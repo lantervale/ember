@@ -179,6 +179,10 @@ func TestAValueIsWrittenByItsType(t *testing.T) {
 		"tab-size: 12px":                                          "12px",
 		"border-spacing: 2px":                                     "2px",
 		"border-spacing: 2px 0.5em":                               "2px 0.5em",
+		"z-index: 3":                                              "3",
+		"z-index: auto":                                           "auto",
+		"visibility: hidden":                                      "hidden",
+		"visibility: collapse":                                    "collapse",
 		"fit-tolerance: infinite":                                 "infinite",
 		"-webkit-text-stroke-width: medium":                       "medium",
 	}
