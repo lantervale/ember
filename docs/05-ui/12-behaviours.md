@@ -24,8 +24,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [label](#label) | `ui.Labels()` | `label` |
 | [edit line](#edit-line) | `ui.EditLine()` | `input` of type `text`, `search`, `password`, `email`, `url`, `tel` or `number`, or of a type HTML does not know |
 | [edit text](#edit-text) | `ui.EditText()` | `textarea` |
+| [modal](#modal) | `ui.Modal()` | `dialog` |
 
-The other controls (selects, dialogs…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other controls (selects, details, pictures…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -214,6 +215,45 @@ It is [edit line](#edit-line) on several lines, wrapped in its width, as a `text
 - Its text never makes it taller.
 - Its spaces and its line breaks show whatever its `white-space`. `white-space: nowrap` only stops it wrapping.
 
+## Modal
+
+![A question over a dimmed page: Put the lantern out? with Stay and Quit under it](modal.png "ember · modal")
+
+```go
+question := ui.Element("quit-panel", ui.Modal(),
+	ui.Span(ui.Text("Put the lantern out?")),
+	ui.Element("quit-answer", ui.Press(),
+		ui.Attr("formmethod", "dialog"), ui.Value("quit"), ui.Text("Quit")),
+)
+doc.ShowModal(question)
+```
+
+It is closed until the program opens it, as a `dialog`. `doc.ShowModal(n)` opens it above everything else: the page under it takes neither the pointer nor the focus, which goes to its `autofocus` or its first control. `doc.Show(n)` opens it with the page live round it.
+
+Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button in it with `formmethod="dialog"` closes it, and sends `ui.Closed` with its value. The focus goes back where it was. `doc.Open(n)` reads it, and its `open` attribute is set while it is open.
+
+```css
+.panel {
+	position: fixed;
+	inset: 0;
+	width: 200px;
+	height: fit-content;
+	margin: auto;
+}
+
+.panel:not([open]) {
+	display: none;
+}
+
+.panel::backdrop {
+	background-color: rgba(0, 0, 0, 0.5);
+}
+```
+
+- **Hide it while it is closed**: `:not([open]) { display: none }` is a `dialog`'s own look. Without it, the element shows where it stands.
+- Its place is yours too. `:modal` matches it while it is modal, and `::backdrop` dims the page: clear until your sheet gives it a colour.
+- Automation names it by its `aria-label` or its first heading.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -231,6 +271,8 @@ It is [edit line](#edit-line) on several lines, wrapped in its width, as a `text
 [edittext.go](../../examples/94-behaviours/edittext.go)
 
 [editnumber.go](../../examples/94-behaviours/editnumber.go)
+
+[modal.go](../../examples/94-behaviours/modal.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

@@ -82,7 +82,7 @@ func marked(b *box.Box) bool {
 
 // modal reports whether b is a dialog shown modal, with a backdrop.
 func (p *painter) modal(b *box.Box) bool {
-	if b.Kind != box.Element || b.Node == nil || b.Node.Tag() != dom.Dialog {
+	if b.Kind != box.Element || b.Node == nil || b.Node.Behaviour() != dom.OpensModal {
 		return false
 	}
 	d, ok := p.machine(b.Node).(*control.Dialog)

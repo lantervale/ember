@@ -62,6 +62,16 @@ func EditLine() Arg { return behaviour(dom.EditLine) }
 // taller than its box scrolls only where its style says overflow: auto.
 func EditText() Arg { return behaviour(dom.EditText) }
 
+// Modal has an element of any tag do what a dialog does: it is closed until
+// Document.ShowModal opens it over the page, which then takes neither the
+// pointer nor the focus, or Show opens it beside the page. Escape, the
+// pad's east button, Document.Close or a button in it with
+// formmethod="dialog" closes it, a Closed each time. Its open attribute is
+// set while it is open, and :modal matches it while it is modal. It gives
+// the element no look: a closed one is hidden, and an open one placed, only
+// where its style says so.
+func Modal() Arg { return behaviour(dom.OpensModal) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -84,6 +94,9 @@ func editsLine(n *Node) bool { return n.Behaviour() == dom.EditLine }
 // edits reports whether n holds text the user edits, on one line or
 // several.
 func edits(n *Node) bool { return n.Behaviour().EditsText() }
+
+// opens reports whether n does what a dialog does.
+func opens(n *Node) bool { return n.Behaviour() == dom.OpensModal }
 
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.

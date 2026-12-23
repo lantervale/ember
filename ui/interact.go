@@ -452,7 +452,7 @@ func focusable(n *Node) (int, bool) {
 	if isTab(n) || isGrid(n) || isListbox(n) {
 		return 0, true
 	}
-	if n.Tag() == dom.Dialog {
+	if opens(n) {
 		return -1, true
 	}
 	if isLink(n) {
@@ -869,7 +869,7 @@ func chain(n *Node) []*Node {
 // menu item, a grid row, a sort header or an option.
 func (d *Document) activates(n *Node) bool {
 	switch {
-	case d.machine(n) != nil && n.Tag() != dom.Details && n.Tag() != dom.Dialog:
+	case d.machine(n) != nil && n.Tag() != dom.Details && !opens(n):
 		return true
 	case n.Tag() == dom.Summary || labels(n) || pressable(n):
 		return true
@@ -1036,7 +1036,7 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 	d.pressOpened = d.pressOpen(d.target(d.hovered))
 	var takes *Node
 	for _, h := range d.hovered {
-		if _, ok := focusable(h); ok && h.Tag() != dom.Dialog {
+		if _, ok := focusable(h); ok && !opens(h) {
 			takes = h
 			break
 		}

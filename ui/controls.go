@@ -53,6 +53,8 @@ func newMachine(n *Node) any {
 		return newEditLine(n, value)
 	case dom.EditText:
 		return newEditText(n)
+	case dom.OpensModal:
+		return &control.Dialog{Open: has(n, "open")}
 	case dom.Labels:
 		return nil
 	case dom.NoBehaviour:
@@ -66,8 +68,6 @@ func newMachine(n *Node) any {
 		return &control.Canvas{}
 	case dom.Details:
 		return &control.Details{Open: has(n, "open")}
-	case dom.Dialog:
-		return &control.Dialog{Open: has(n, "open")}
 	case dom.Select:
 		opts, groups, selected := listOf(n)
 		s := control.NewSelect(opts...)
@@ -92,7 +92,7 @@ func newMachine(n *Node) any {
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Button, dom.Option, dom.Textarea,
+		dom.Button, dom.Option, dom.Textarea, dom.Dialog,
 		dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
 		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,

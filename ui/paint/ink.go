@@ -108,7 +108,7 @@ func looseItself(b *box.Box, st *computed.Computed) bool {
 		(st.Overflow.Width == computed.Visible) != (st.Overflow.Height == computed.Visible) {
 		return true
 	}
-	return b.Node != nil && (b.Node.Tag() == dom.Select || b.Node.Tag() == dom.Dialog)
+	return b.Node != nil && (b.Node.Tag() == dom.Select || b.Node.Behaviour() == dom.OpensModal)
 }
 
 // inkSlack is how far a box's Ink is grown where it is tested: it is

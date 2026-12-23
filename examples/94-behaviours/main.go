@@ -29,6 +29,7 @@ func behaviours() map[string]func(*ui.Document) *ui.Node {
 		"edit-number": pricing,
 		"edit-text":   noting,
 		"label":       setting,
+		"modal":       quitting,
 		"press":       press,
 		"range":       volume,
 	}

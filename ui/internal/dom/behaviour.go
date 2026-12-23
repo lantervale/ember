@@ -22,17 +22,21 @@ const (
 	EditLine
 	// EditText holds text of several lines the user edits.
 	EditText
+	// OpensModal is closed until the program opens it, over the page, which
+	// it holds the focus and the pointer from while it is modal.
+	OpensModal
 	behaviourCount
 )
 
 //nolint:gochecknoglobals // lookup table
 var behaviourNames = [behaviourCount]string{
-	Press:    "press",
-	Check:    "check",
-	Range:    "range",
-	Labels:   "label",
-	EditLine: "edit-line",
-	EditText: "edit-text",
+	Press:      "press",
+	Check:      "check",
+	Range:      "range",
+	Labels:     "label",
+	EditLine:   "edit-line",
+	EditText:   "edit-text",
+	OpensModal: "modal",
 }
 
 // String is the behaviour's name, "" for none.
@@ -50,6 +54,7 @@ var tagBehaviours = [tagCount]Behaviour{
 	Button:   Press,
 	Label:    Labels,
 	Textarea: EditText,
+	Dialog:   OpensModal,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

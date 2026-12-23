@@ -110,6 +110,27 @@ func TestThePriceIsSteppedAndHeldInItsBounds(t *testing.T) {
 	assert.Equal(t, "100", s.doc.Value(price), "200 typed")
 }
 
+func TestTheQuestionOpensOverThePageAndClosesByAnAnswer(t *testing.T) {
+	s := show(quitting)
+	question := s.doc.ByID("question")
+	assert.False(t, s.doc.Open(question))
+	assert.Zero(t, question.Box().W)
+
+	s.click(s.doc.ByID("quit"))
+	assert.True(t, s.doc.Open(question))
+	assert.True(t, s.doc.Focused(s.doc.ByID("answer-stay")))
+
+	s.click(s.doc.ByID("answer-quit"))
+	assert.False(t, s.doc.Open(question))
+}
+
+func TestTheOpenQuestionLinesUp(t *testing.T) {
+	s := show(quitting)
+	s.click(s.doc.ByID("quit"))
+
+	assert.Empty(t, align.Check(s.doc))
+}
+
 func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 	s := show(volume)
 	bar := s.doc.ByID("volume")
