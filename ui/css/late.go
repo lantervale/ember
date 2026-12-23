@@ -8,21 +8,25 @@ import (
 )
 
 // A late value is one only an element can settle (decision 0299, phase 5): a
-// declaration read through var() keeps, beside its tokens, a style.Late of the
-// property's own type, made once at parse. The engine calls it on each element
-// and handles no token for it: what comes back is a specified value it places,
-// a keyword of the cascade, or false, the property then unset. Today a width
-// read through variables alone is late this way; the other late functions
-// stay on the token path.
+// declaration read through var(), env(), attr() or the sibling functions
+// keeps, beside its tokens, a style.Late of the property's own type, made
+// once at parse. The engine calls it on each element and handles no token
+// for it: what comes back is a specified value it places, a keyword of the
+// cascade, or false, the property then unset. Today a width read through
+// variables, the environment, the element's attributes and its place among
+// its siblings is late this way; the other late functions stay on the token
+// path, and so does an attr() typed by a syntax, type(<…>), whose check
+// reads the scheme and the medium through the context.
 
-// variablesOnly reports whether the late functions of v, at any depth, are
-// var() alone.
-func variablesOnly(v []Component) bool {
+// settlesLate reports whether the late functions of v, at any depth, are
+// those a late value replaces: var(), env(), an attr() without type(),
+// sibling-index() and sibling-count().
+func settlesLate(v []Component) bool {
 	for _, c := range v {
-		if c.Kind == Function && substitutes(c) && !isFn(c, "var") {
+		if c.Kind == Function && substitutes(c) && !replacesLate(c) {
 			return false
 		}
-		if !variablesOnly(c.Args) {
+		if !settlesLate(c.Args) {
 			return false
 		}
 	}
@@ -30,10 +34,26 @@ func variablesOnly(v []Component) bool {
 	return true
 }
 
+// replacesLate reports whether a late value replaces function c itself.
+func replacesLate(c Component) bool {
+	switch {
+	case isFn(c, "var"), isFn(c, "env"):
+		return true
+	case isFn(c, "attr"):
+		_, kind, _, _ := attrArgs(c)
+		return kind.Kind != Function || !isFn(kind, "type")
+	case isFn(c, fnSiblingIndex), isFn(c, fnSiblingCount):
+		return len(trim(c.Args)) == 0
+	default:
+		return false
+	}
+}
+
 // lateOf is the late value of the described longhand name whose value v is
-// read through variables: on an element, the var() of v are replaced by the
-// element's custom properties, the result is held to the property's grammar
-// as a substituted value is, then read with the property's own read.
+// read through variables and the environment: on an element, the var() and
+// env() of v are replaced by what the element answers, the result is held to
+// the property's grammar as a substituted value is, then read with the
+// property's own read.
 func lateOf[Specified any](
 	name string,
 	v []Component,
@@ -70,21 +90,22 @@ func lateOf[Specified any](
 	return &style.Late[Specified]{For: settle}
 }
 
-// replaceVariables is v with each var() replaced by what it stands for on
-// el, at any depth; false where one stands for nothing. A value that is one
-// var() is what it stands for, nothing copied.
+// replaceVariables is v with each var(), env(), attr() and sibling function
+// replaced by what it stands for on el, at any depth; false where one stands
+// for nothing. A value that is one such function is what it stands for,
+// nothing copied.
 func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	if !hasVar(v) {
 		return v, true
 	}
-	if whole, alone := soleWord(v); alone && whole.Kind == Function && isFn(whole, "var") {
-		return variableValue(el, whole)
+	if whole, alone := soleWord(v); alone && whole.Kind == Function && replacesLate(whole) {
+		return replacedValue(el, whole)
 	}
 	out := make([]Component, 0, len(v))
 	for _, c := range v {
 		switch {
-		case c.Kind == Function && isFn(c, "var"):
-			value, ok := variableValue(el, c)
+		case c.Kind == Function && replacesLate(c):
+			value, ok := replacedValue(el, c)
 			if !ok {
 				return nil, false
 			}
@@ -104,23 +125,51 @@ func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	return out, true
 }
 
-// variableValue is what var() c stands for on el: the custom property it
-// names, tainted whole when any part of it is, else its fallback with its
-// own var() replaced; false when it has neither.
-func variableValue(el style.Element, c Component) ([]Component, bool) {
+// replacedValue is what var(), env(), attr() or a sibling function c stands
+// for on el: the custom property, the environment variable or the attribute
+// it names, or the element's place; a custom property tainted whole when
+// any part of it is, the sibling functions it holds answered too
+// (replaceSiblings);
+// else the fallback with its own functions replaced; false when it has
+// neither.
+func replacedValue(el style.Element, c Component) ([]Component, bool) {
+	switch {
+	case isFn(c, "attr"):
+		return attributeValue(el, c)
+	case isFn(c, fnSiblingIndex), isFn(c, fnSiblingCount):
+		return siblingValue(el, c), true
+	}
 	args := trim(c.Args)
-	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
+	if len(args) == 0 || args[0].Kind != Ident {
 		return nil, false
 	}
-	if kept, set := el.Custom(args[0].Text); set {
+	name := args[0].Text
+	rest := trim(args[1:])
+	if isFn(c, "env") && len(rest) > 0 && rest[0].Kind != Comma {
+		// envValue refuses it before it looks the name up
+		return nil, false
+	}
+	var kept any
+	var answered bool
+	switch {
+	case isFn(c, "var") && strings.HasPrefix(name, "--"):
+		kept, answered = el.Custom(name)
+	case isFn(c, "env"):
+		kept, answered = el.Environment(name)
+	default:
+		return nil, false
+	}
+	if answered {
 		value, ours := kept.([]Component)
 		if !ours {
 			return nil, false
 		}
+		if isFn(c, "var") && readsElement(value) {
+			return replaceSiblings(el, taintedWhole(value)), true
+		}
 
 		return taintedWhole(value), true
 	}
-	rest := trim(args[1:])
 	if len(rest) == 0 || rest[0].Kind != Comma {
 		return nil, false
 	}
@@ -128,32 +177,205 @@ func variableValue(el style.Element, c Component) ([]Component, bool) {
 	return replaceVariables(el, trim(rest[1:]))
 }
 
+// attrArgs are the parts of attr() c: the attribute's name, the kind its
+// value is read as (none for a string), its fallback and whether it has
+// one; ok false where the arguments are not attr()'s.
+func attrArgs(c Component) (string, Component, []Component, bool) {
+	args := trim(c.Args)
+	if len(args) == 0 || args[0].Kind != Ident {
+		return "", Component{}, nil, false
+	}
+	name := args[0].Text
+	var kind Component
+	rest := trim(args[1:])
+	if len(rest) > 0 && rest[0].Kind != Comma {
+		kind, rest = rest[0], trim(rest[1:])
+	}
+	if len(rest) == 0 {
+		return name, kind, nil, true
+	}
+	if rest[0].Kind != Comma {
+		return "", Component{}, nil, false
+	}
+
+	return name, kind, trim(rest[1:]), true
+}
+
+// attributeValue is what attr() c stands for on el, as attrValue reads it on
+// the token path: the attribute as a string without a kind or as
+// raw-string, else as a number in the unit, the percentage or the plain
+// number the kind names; else the fallback, with its own functions
+// replaced; else the empty string where a string was asked. What an
+// attribute gives is tainted, so no address is built from it.
+func attributeValue(el style.Element, c Component) ([]Component, bool) {
+	name, kind, fallback, ok := attrArgs(c)
+	if !ok {
+		return nil, false
+	}
+	asString := kind.Kind == EOF || isWord(kind, "raw-string")
+	if text, set := el.Attribute(name); set {
+		if asString {
+			return tainted([]Component{{Token: Token{Kind: String, Text: text}}}), true
+		}
+		if value, read := attributeIn(text, kind); read {
+			return tainted(value), true
+		}
+	}
+	if fallback != nil {
+		replaced, replacedOK := replaceVariables(el, fallback)
+		return tainted(replaced), replacedOK
+	}
+	if asString {
+		return tainted([]Component{{Token: Token{Kind: String}}}), true
+	}
+
+	return nil, false
+}
+
+// attributeIn is the attribute text text read as the number kind names:
+// a percentage with %, a plain number with number, else a dimension in
+// the unit kind is.
+func attributeIn(text string, kind Component) ([]Component, bool) {
+	var unit string
+	switch {
+	case kind.Kind == Ident:
+		unit = kind.Text
+	case kind.Kind == Delim && kind.Text == "%":
+		unit = "%"
+	default:
+		return nil, false
+	}
+	v := trim(componentsOf(text))
+	if len(v) != 1 || v[0].Kind != Number {
+		return nil, false
+	}
+	n := v[0]
+	switch unit {
+	case "%":
+		n.Kind = Percentage
+		return []Component{n}, true
+	case kwNumber:
+		return []Component{n}, true
+	}
+	if _, err := dimOf(Component{Token: Token{Kind: Dimension, Num: 1, Unit: unit}}); err != nil {
+		return nil, false
+	}
+	n.Kind, n.Unit = Dimension, unit
+
+	return []Component{n}, true
+}
+
+// replaceSiblings is v, a custom property's value that reads the element,
+// with each bare sibling function replaced by what it stands for on el, at
+// any depth; nothing else of it is replaced, as the token path works out the
+// element maths of a substituted value alone (elementMath).
+func replaceSiblings(el style.Element, v []Component) []Component {
+	out := make([]Component, 0, len(v))
+	for _, c := range v {
+		switch {
+		case c.Kind == Function && (isFn(c, fnSiblingIndex) || isFn(c, fnSiblingCount)) && len(trim(c.Args)) == 0:
+			out = append(out, siblingValue(el, c)...)
+		case len(c.Args) > 0:
+			c.Args = replaceSiblings(el, c.Args)
+			out = append(out, c)
+		default:
+			out = append(out, c)
+		}
+	}
+
+	return out
+}
+
+// siblingValue is the number sibling-index() or sibling-count() c stands
+// for on el, tainted as c is.
+func siblingValue(el style.Element, c Component) []Component {
+	index, count := el.SiblingPlace()
+	n := index
+	if isFn(c, fnSiblingCount) {
+		n = count
+	}
+	number := Component{Token: Token{Kind: Number, Num: float64(n), Int: true}}
+	number.Tainted = c.Tainted
+
+	return []Component{number}
+}
+
+// lateAsks is what the element noted of the questions a late value asked
+// while it was settled: tokenPath when a variable it read holds what the
+// token path works out on the element (random()); unshared when an answer
+// was not the custom properties' (the environment, an attribute, the place
+// among the siblings), so the value is kept for no other element.
+type lateAsks struct {
+	tokenPath, unshared bool
+}
+
 // Custom is style.Element's: the custom property name on the element, as the
 // language keeps it ([]Component behind the interface), false where it is not
 // set or in a cycle. In the model the custom properties are the one question
 // a late value asks, and the map that holds them is the record of it: a
 // settled value is shared by the elements whose map it is (settled), and a
-// property set later gives the element another map. A value that holds the
-// sibling functions or random(), which the element answers where the value
-// is used, is noted (lateOwn): the token path works it out, as before.
+// property set later gives the element another map. A value that holds
+// random(), which the element answers where the value is used, is noted
+// (lateAsks): the token path works it out, as before.
 func (x *ctx) Custom(name string) (any, bool) {
 	value, ok := x.lookup(name)
 	if !ok {
 		return nil, false
 	}
-	if readsElement(value) {
-		x.lateOwn = true
+	if hasRandom(value) {
+		x.late.tokenPath = true
 	}
 
 	return value, true
 }
 
+// Environment is style.Element's: the environment variable name, as the
+// language keeps it, false where the environment defines no such name. Its
+// answer is the document's, not the custom properties': noted (lateAsks),
+// so the settled value is kept for no other element, as a substituted one
+// that read the environment was not.
+func (x *ctx) Environment(name string) (any, bool) {
+	x.late.unshared = true
+	value, ok := x.env.variable(name)
+	if !ok {
+		return nil, false
+	}
+
+	return value, true
+}
+
+// Attribute is style.Element's: the element's attribute name as written,
+// false where it has none. The answer is the element's own: noted as
+// unshared (lateAsks), and the whole style as the element's (perNode), so
+// the style cache holds it for no other element, as attrValue did.
+func (x *ctx) Attribute(name string) (string, bool) {
+	if x.node == nil {
+		return "", false
+	}
+	x.perNode = true
+	x.late.unshared = true
+
+	return x.node.Attr(name)
+}
+
+// SiblingPlace is style.Element's: the element's place among its parent's
+// elements, from 1, and how many they are (siblings). The answer is the
+// element's own: noted as unshared (lateAsks) and the whole style as the
+// element's (perNode), as rewriteMath noted it.
+func (x *ctx) SiblingPlace() (int, int) {
+	x.perNode = true
+	x.late.unshared = true
+
+	return siblings(x.node)
+}
+
 // settled is d's late value settled on the element (prop.settle), kept for
 // the elements whose custom properties are the same map as the substituted
-// values are (subCache); settled on each element when the cache is off.
-// False in the last place when a variable it read holds what the element
-// itself answers (lateOwn): the value is then the token path's, and kept
-// for no one.
+// values are (subCache); settled on each element when the cache is off, or
+// when an answer was not the custom properties' (lateAsks.unshared). False
+// in the last place when a variable it read holds what the element itself
+// answers (lateAsks.tokenPath): the value is then the token path's, and
+// kept for no one.
 func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
@@ -161,13 +383,14 @@ func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, boo
 			return e.specified, e.keyword, e.ok, true
 		}
 	}
-	x.lateOwn = false
+	x.late = lateAsks{}
 	specified, keyword, ok := p.settle(x, late)
-	if x.lateOwn {
-		x.lateOwn = false
+	asked := x.late
+	x.late = lateAsks{}
+	if asked.tokenPath {
 		return nil, rules.NoKeyword, false, false
 	}
-	if keyed {
+	if keyed && !asked.unshared {
 		x.varsCache.subs.storeSettled(key, lateEntry{specified: specified, keyword: keyword, ok: ok})
 	}
 

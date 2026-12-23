@@ -179,13 +179,3 @@ func (p *parser) paletteDescriptor(v *FontPaletteValues, desc string, raw []Comp
 	}
 	return true
 }
-
-// colourTech reports whether ui draws a font of the colour technology
-// tech (color-COLRv0…), as Chrome does: all of them but SVG's.
-func colourTech(tech string) bool {
-	switch strings.ToLower(tech) {
-	case "color-colrv0", "color-colrv1", "color-sbix", "color-cbdt":
-		return true
-	}
-	return false
-}
