@@ -23,7 +23,7 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | `ember/ui/style` (new) | The typed vocabulary: properties and their values, rules, sheets, keyframes, transitions, registered properties, the late value. No text | `ui/selector`, `ui/media`, `ui/internal` |
 | `ember/ui/selector` (new) | Selectors and element states, and the matching of an element against them | `ui/internal` |
 | `ember/ui/media` (new) | The medium and the conditions asked of it: the window, the scheme, motion, contrast, the font units of the root, the scroll state, the title bar area | `ui/internal` |
-| `ember/ui/font` (new) | Font faces: a family, its files, the characters they cover | `ui/internal` |
+| `ember/ui/font` (new) | Font faces: a family, its files, the characters they cover; the palettes of colour fonts | `ui/internal` |
 | `ember/ui/internal` | The style engine (matching, cascade, resolve, store, style cache), the animation engine, the computed style (`ui/internal/computed`), the value and matrix maths, and the types the engine works on, each in the package of its kind: declarations, sheets, rules, keyframes, selectors and compounds, the medium, `Dim` for a value's maths. Not private to `ui`: the packages below name them | nothing above it |
 | `ember/ui` | The neutral element, documents, events, behaviours | the five above |
 | `ember/html` (new) | Every constructor named after a tag, `Svg`, `Optgroup`, `Canvas` and `Iframe` included, the default look the standard gives them as typed rules, the attributes that style, a place to plug a reader of style text | `ui`, `ui/style` |
@@ -72,7 +72,7 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | Pseudo-elements: `::before`, `::after`, `::marker`, `::placeholder`, `::selection`, `::first-line`, `::first-letter`, `::backdrop`, the parts of a scrollbar, a range, a progress and a meter; `::part()`, `::slotted()` and `::highlight()`, which match nothing, and `::details-content`, which is refused, have no typed form | `ui/selector` | exists (ember#892) |
 | Media queries, `@container` (size, style, scroll state), `@supports` | `ui/media` | not yet |
 | Font faces (`@font-face`, sources, unicode ranges) | `ui/font` | exists (ember#892) |
-| `@font-palette-values` | `ui/font` | not yet |
+| `@font-palette-values` | `ui/font` | exists (ember#892) |
 | The default look, the counter styles, the presentational attributes | `html`, light, the kit | not yet (phase 8) |
 | `@import`, `@charset`, a sheet's bytes decoded | `css` | text by nature |
 | Values written back as text, the inspection devtools use, warnings | `css` | text by nature |
