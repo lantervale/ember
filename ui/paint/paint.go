@@ -39,6 +39,8 @@ type Surface interface {
 	Text(at geom.Vec2, text string, opts ...twod.TextOption) geom.Vec2
 	Image(r geom.Rect, tex *twod.Texture, uv geom.Rect, tint color.Color)
 	SmoothImage(r geom.Rect, tex *twod.Texture, uv geom.Rect, tint color.Color)
+	GradientRamp(
+		r geom.Rect, uv [4]float32, ramp *twod.Texture, kind int, shape geom.Vec3, width float32, tint color.Color)
 	NinePatch(r geom.Rect, tex *twod.Texture, left, top, right, bottom float32, tint color.Color)
 	PushClip(r geom.Rect)
 	PushClipRounded(r geom.Rect, radii [4]float32)
@@ -360,6 +362,36 @@ func (p *painter) newClip(c clip) *clip {
 	return &p.slabs[i][j]
 }
 
+// free empties p of the page it walked, keeping its room, and puts it back
+// in pool: walked again and again for another page, it would hold this
+// one's boxes, and the Document they are of, for as long.
+func (p *painter) free(pool *sync.Pool) {
+	taken := (p.used + slab - 1) / slab
+	for _, clips := range p.slabs[:taken] {
+		clear(clips)
+	}
+
+	clear(p.chain[:cap(p.chain)])
+	clear(p.popups[:cap(p.popups)])
+	clear(p.top[:cap(p.top)])
+
+	if p.probe != nil {
+		clips := p.probe.clips
+		clear(clips[:cap(clips)])
+		*p.probe = probe{clips: clips[:0]}
+	}
+
+	*p = painter{
+		probe:   p.probe,
+		scratch: p.scratch[:0],
+		chain:   p.chain[:0],
+		popups:  p.popups[:0],
+		top:     p.top[:0],
+		slabs:   p.slabs,
+	}
+	pool.Put(p)
+}
+
 // clip is one overflow clip inside its parent's, in the space of xf: the
 // transform of the stacking context it was met in. round and radii, when
 // radii aren't all zero, are the curve it also cuts to (decision 0058):
@@ -400,7 +432,7 @@ func Paint(s Surface, t *box.Tree, opts ...Option) {
 func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	inked(t)
 	p := pooled[painter](&painters)
-	defer painters.Put(p)
+	defer p.free(&painters)
 	*p = painter{
 		s: s, base: s.Transform(), whole: whole,
 		scratch: p.scratch[:0], chain: p.chain[:0], popups: p.popups[:0], top: p.top[:0], slabs: p.slabs,

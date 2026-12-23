@@ -67,8 +67,10 @@
 //	EMBER_FRAMES=n          quit after n frames, drawing every frame to reach
 //	                        them, in a window on demand too
 //	EMBER_CRASH_DIR=dir     the folder crash.log and errors.log go under, in
-//	                        place of the user's config folder, when the game
-//	                        gave no CrashLog: a test's or a capture's own
+//	                        place of the user's config folder and of the
+//	                        game's CrashLog: a test's or a capture's own. A
+//	                        hidden run never writes them in the config folder:
+//	                        without it, they go in a temporary one
 //	EMBER_STATS=1           print, on quitting, the GPU and the backend it drew
 //	                        through, the frame, tick and render times, each
 //	                        system and the GPU's passes, averaged over the
@@ -130,10 +132,10 @@ func init() {
 //
 // CrashLog is where a failure to start or a panic while running is
 // written, with the Go, GLFW and wgpu-native versions, the backend and the
-// GPU; empty, it is
-// crash.log in the user's config folder (EMBER_CRASH_DIR when set) under
-// the slug of the primary window's title. On Windows a message box says
-// why as well.
+// GPU; empty, it is crash.log in the user's config folder under the slug
+// of the primary window's title. EMBER_CRASH_DIR, when set, names the
+// folder in place of both. A hidden run writes in a temporary folder rather
+// than in the config folder. On Windows a message box says why as well.
 type Plugin struct{ CrashLog string }
 
 func (p Plugin) Build(w *world.World) {
@@ -192,7 +194,7 @@ func (d *driver) title() string {
 	return d.lastTitle
 }
 
-func (d *driver) crashPath() string { return crashPath(d.crashLog, d.title()) }
+func (d *driver) crashPath() string { return crashPath(d.crashLog, d.title(), d.hidden) }
 
 // fail writes the crash log for reason and tells the player where it is.
 func (d *driver) fail(reason string, stack []byte) {
