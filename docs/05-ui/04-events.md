@@ -28,7 +28,7 @@ func (s *Settings) Update(f world.Frame) {
 | `ui.OnInput` | `ui.Edited{Node}` | a value changing while edited: each keystroke, each step of a range, a checkbox toggled |
 | `ui.OnChange` | `ui.Changed{Node}` | a value committed: a checkbox, or an element given [`ui.Check()`](12-behaviours.md#check), toggled, an option chosen, a text field left or submitted after an edit |
 | `ui.OnSubmit` | `ui.Submitted{Node}` | Enter in a one-line text field, or a textarea's submit shortcut; on a `form`, the form submitted and valid ([below](#forms)) |
-| `ui.OnToggle` | `ui.Toggled{Node}` | a `details` element opened or closed |
+| `ui.OnToggle` | `ui.Toggled{Node}` | a `details`, or an element given [`ui.Disclose()`](12-behaviours.md#disclosure), opened or closed: by a press, or by its `open` attribute set or removed |
 | `ui.OnClose` | `ui.Closed{Node, Value}` | a dialog closed, with its return value, "" for Escape |
 | `ui.OnSort` | `ui.Sorted{Node, Column, Descending}` | a table's column header pressed |
 | `ui.OnKey` | `ui.KeyPressed{Node, Key, Text, Command, Shift, Alt, Control, Super, Pad}` | a key nothing took, on the focused element or the open modal dialog ([below](#keys)) |
