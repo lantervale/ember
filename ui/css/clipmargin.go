@@ -85,18 +85,8 @@ func specifiedClipMargin(v []Component) string {
 
 func clipMarginProp() prop {
 	get := func(c *computed.Computed) *computed.ClipMargin { return &c.ClipMargin }
-	set := func(x *ctx, v []Component) computed.ClipMargin {
-		var margin computed.ClipMargin
-		box, length, _ := clipMarginParts(v)
-		if box != nil {
-			margin.Box = clipBoxes[strings.ToLower(box.Text)]
-		}
-		if length != nil {
-			margin.Px = x.length(*length).Px
-		}
-		return margin
-	}
-	return field(get, set, flips[computed.ClipMargin]())
+
+	return onElement(get, readClipMargin, (*ctx).resolveClipMargin, flips[computed.ClipMargin]())
 }
 
 // clipMarginText is overflow-clip-margin as getComputedStyle writes it.

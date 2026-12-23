@@ -121,12 +121,14 @@ func specifiedContain(v []Component) string {
 }
 
 func containProp() prop {
-	set := func(_ *ctx, v []Component) computed.Containment {
+	read := func(v []Component) computed.Containment {
 		contained, _ := containmentOf(v)
+
 		return contained
 	}
 	get := func(c *computed.Computed) *computed.Containment { return &c.Contain }
-	return field(get, set, flips[computed.Containment]())
+
+	return plain(get, read, flips[computed.Containment]())
 }
 
 var _ = writes(propContain, func(s *computed.Computed) string { return containText(s.Contain, true) }, always)

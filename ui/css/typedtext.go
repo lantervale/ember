@@ -56,6 +56,8 @@ func valueDeclared(specified any) string {
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
 		return toleranceDeclared(value)
+	case specifiedBorderSpacing:
+		return borderSpacingDeclared(value)
 	default:
 		return ""
 	}
@@ -569,5 +571,19 @@ func trackDeclared(t specifiedTrack) string {
 		return lower
 	default:
 		return "minmax(" + lower + ", " + upper + ")"
+	}
+}
+
+// borderSpacingDeclared is a border-spacing: one length where both axes share
+// it, else the horizontal then the vertical.
+func borderSpacingDeclared(s specifiedBorderSpacing) string {
+	horizontal, vertical := sizeDeclared(s[0]), sizeDeclared(s[1])
+	switch {
+	case horizontal == "" || vertical == "":
+		return ""
+	case horizontal == vertical:
+		return horizontal
+	default:
+		return horizontal + " " + vertical
 	}
 }

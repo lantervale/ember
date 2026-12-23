@@ -65,11 +65,13 @@ var ratios = interp[computed.Ratio]{
 
 func aspectRatioProp() prop {
 	get := func(c *computed.Computed) *computed.Ratio { return &c.AspectRatio }
-	set := func(_ *ctx, v []Component) computed.Ratio {
+	read := func(v []Component) computed.Ratio {
 		r, _ := ratioParts(v)
+
 		return r
 	}
-	return field(get, set, ratios)
+
+	return plain(get, read, ratios)
 }
 
 // aspectRatioText is aspect-ratio as getComputedStyle writes it.
