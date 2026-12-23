@@ -76,20 +76,36 @@ func readBorderStyle(c Component) (specifiedBorderStyle, bool) {
 	return specifiedBorderStyle{style: style, hidden: isWord(c, kwHidden)}, ok
 }
 
-// resolveBorderStyleOn is the resolve of the border style of one side: the
-// style, with the side's hidden mark set beside it on the element.
-func resolveBorderStyleOn(side int) func(x *ctx, s specifiedBorderStyle) computed.BorderStyle {
-	return func(x *ctx, s specifiedBorderStyle) computed.BorderStyle {
-		*sideOf(&x.c.BorderHidden, side) = s.hidden
+// resolveBorderStyle is s as computed: a keyword needs nothing of the element.
+func (*ctx) resolveBorderStyle(s specifiedBorderStyle) specifiedBorderStyle {
+	return s
+}
 
-		return s.style
+// describedBorderStyle is the border style of one side, a flagged family: the
+// style and its hidden mark stored side by side, inherited together, flipping
+// halfway when animated, as the entry did.
+func describedBorderStyle(side int) describedFlagged[specifiedBorderStyle, specifiedBorderStyle] {
+	style := func(c *computed.Computed) *computed.BorderStyle { return sideOf(&c.BorderStyle, side) }
+	hidden := func(c *computed.Computed) *bool { return sideOf(&c.BorderHidden, side) }
+
+	return describedFlagged[specifiedBorderStyle, specifiedBorderStyle]{
+		read:    one(readBorderStyle),
+		resolve: (*ctx).resolveBorderStyle,
+		store: func(c *computed.Computed, v specifiedBorderStyle) {
+			*style(c) = v.style
+			*hidden(c) = v.hidden
+		},
+		inherit: func(dst, src *computed.Computed) {
+			*style(dst) = *style(src)
+			*hidden(dst) = *hidden(src)
+		},
+		anim: anim{kind: discrete},
 	}
 }
 
 // borderSideProps is border-<name>-width and border-<name>-style of the side,
 // described: the width read as a word or a length and resolved in pixels, the
-// style read as its word and stored with its hidden mark, which the keyword
-// inherit copies along.
+// style read as its word with its hidden mark.
 func borderSideProps(side int, name string) map[string]prop {
 	width := onElement(
 		func(c *computed.Computed) *float32 { return sideOf(&c.BorderWidth, side) },
@@ -97,16 +113,7 @@ func borderSideProps(side int, name string) map[string]prop {
 		(*ctx).resolveBorderWidth,
 		widths,
 	)
-	style := onElement(
-		func(c *computed.Computed) *computed.BorderStyle { return sideOf(&c.BorderStyle, side) },
-		one(readBorderStyle),
-		resolveBorderStyleOn(side),
-		flips[computed.BorderStyle](),
-	)
-	style.inherit = func(dst, src *computed.Computed) {
-		*sideOf(&dst.BorderStyle, side) = *sideOf(&src.BorderStyle, side)
-		*sideOf(&dst.BorderHidden, side) = *sideOf(&src.BorderHidden, side)
-	}
+	style := describedBorderStyle(side).prop()
 
 	return map[string]prop{
 		"border-" + name + "-width": width,
