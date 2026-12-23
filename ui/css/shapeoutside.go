@@ -83,10 +83,6 @@ func (r shapeReader) shapeOutsidePart(c *computed.ClipPath, part Component) erro
 	return fmt.Errorf("shape-outside: unexpected %q", part.String())
 }
 
-func shapeImageThreshold(x *ctx, v []Component) float32 {
-	return float32(clamp01(float64(x.num(v[0]))))
-}
-
 // shapeOutsideText is shape-outside as getComputedStyle writes it: as
 // clip-path is, margin-box being the box left out; "" for an image, read
 // as declared.
