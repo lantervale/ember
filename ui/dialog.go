@@ -111,11 +111,12 @@ func firstDiscloser(p *Node) *Node {
 
 // followOpen follows a change a page's script made to the open attribute
 // of n since it was last synced: set, it opens the disclosure n, or the
-// dialog n, not modal; removed, it closes n. It sends no Toggled, nor a
-// Closed.
+// dialog n, not modal; removed, it closes n. A disclosure sends a Toggled,
+// as HTML has it; a dialog sends no Closed.
 func (d *Document) followOpen(n *Node, m any) {
 	if fold, ok := m.(*control.Details); ok {
-		fold.Open = has(n, "open")
+		toggled := fold.SetOpen(has(n, "open"))
+		d.fire(n, toggled)
 		return
 	}
 
