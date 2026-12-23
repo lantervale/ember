@@ -1,6 +1,7 @@
 package css
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/lantervale/ember/color"
@@ -40,10 +41,6 @@ func columnRuleColor(c *computed.Computed) *color.Color { return &c.ColumnRuleCo
 
 func rowRuleColor(c *computed.Computed) *color.Color { return &c.RowRuleColor }
 
-func ruleWidthOf(x *ctx, c Component) float32 { return borderWidthOf(x, []Component{c}) }
-
-func ruleColorOf(x *ctx, c Component) color.Color { return x.color(c) }
-
 func columnRuleStyle(c *computed.Computed) computed.BorderStyle { return c.ColumnRuleStyle }
 
 func rowRuleStyle(c *computed.Computed) computed.BorderStyle { return c.RowRuleStyle }
@@ -82,15 +79,17 @@ func colourText(c color.Color) string {
 	return write(nil)
 }
 
-// movingRuleList is the longhand of a gap rule list: first, the prop of its
-// first value, the one a rule is drawn with, and the whole list, read
-// value by value by each, which transitions and animations move by how.
-// Two lists of one value each move as first does.
-func movingRuleList[T comparable](
+// movingRuleList is the longhand of a gap rule list: first, the described
+// prop of its first value, the one a rule is drawn with, and the whole
+// list, read value by value by readEach and resolved by resolveEach, which
+// transitions and animations move by how. Two lists of one value each move
+// as first does.
+func movingRuleList[S any, T comparable](
 	first prop,
 	list func(*computed.Computed) *computed.RuleList[T],
 	firstOf func(*computed.Computed) *T,
-	each func(x *ctx, c Component) T,
+	readEach func(c Component) (S, bool),
+	resolveEach func(x *ctx, s S) T,
 	how interp[T],
 ) prop {
 	lists := ruleLists(how)
@@ -134,58 +133,34 @@ func movingRuleList[T comparable](
 		return ok
 	}
 
-	return prop{
-		set: func(x *ctx, v []Component) {
-			first.set(x, v)
-			*list(x.c) = ruleListOf(x, v, each)
-		},
-		inherit: func(dst, src *computed.Computed) {
-			first.inherit(dst, src)
-			*list(dst) = *list(src)
-		},
-		anim: moves,
+	set := func(x *ctx, v []Component) {
+		first.set(x, v)
+		s, _ := readRuleList(v, readEach)
+		*list(x.c) = resolveRuleList(x, s, resolveEach)
 	}
+	inherit := func(dst, src *computed.Computed) {
+		first.inherit(dst, src)
+		*list(dst) = *list(src)
+	}
+	read := func(v []Component) (any, bool) {
+		return readRuleList(v, readEach)
+	}
+	place := func(x *ctx, s any) {
+		specified, ours := s.(specifiedRuleList[S])
+		if !ours {
+			panic(fmt.Sprintf("css: a %T placed on a gap rule list", s))
+		}
+		first.place(x, specified.first)
+		*list(x.c) = resolveRuleList(x, specified, resolveEach)
+	}
+
+	return prop{set: set, inherit: inherit, anim: moves, read: read, place: place}
 }
 
 // wholeList is l, or the list of first alone where l is empty.
 func wholeList[T comparable](l computed.RuleList[T], first T) computed.RuleList[T] {
 	if l.Empty() {
 		return computed.RuleList[T]{Leading: []T{first}}
-	}
-	return l
-}
-
-// ruleListOf reads a gap rule list, each value by each, a repeat() of a
-// number of times written out that many times.
-func ruleListOf[T comparable](x *ctx, v []Component, each func(x *ctx, c Component) T) computed.RuleList[T] {
-	var l computed.RuleList[T]
-	for _, part := range splitOn(items(v), isComma) {
-		if len(part) != 1 {
-			continue
-		}
-		if !isRepeat(part[0]) {
-			l = appendRule(l, each(x, part[0]))
-			continue
-		}
-
-		r, err := splitRepeat(part[0])
-		if err != nil {
-			continue
-		}
-		values := make([]T, 0, len(r.entries))
-		for _, entry := range r.entries {
-			values = append(values, each(x, entry[0]))
-		}
-		if r.auto {
-			l.Auto = values
-			continue
-		}
-		times := int(x.num(r.count))
-		for range times {
-			for _, value := range values {
-				l = appendRule(l, value)
-			}
-		}
 	}
 	return l
 }
