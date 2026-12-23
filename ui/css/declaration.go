@@ -83,7 +83,19 @@ func typedValueText(d *Declaration) string {
 		return ""
 	}
 
-	return write(specified)
+	text := write(specified)
+	if text == "" || !accepts(d.Name(), text) {
+		return ""
+	}
+
+	return text
+}
+
+// accepts reports whether the grammar of the longhand name takes text.
+func accepts(name, text string) bool {
+	check, known := checks[name]
+
+	return !known || check(items(componentsOf(text))) == nil
 }
 
 // keywordOf is the keyword of the cascade v is alone.

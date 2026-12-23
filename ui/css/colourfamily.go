@@ -82,7 +82,7 @@ func (d describedColour) prop() prop {
 		anim:    d.anim,
 		read:    read,
 		place:   place,
-		write:   checkedWriter(colourValueText, d.read),
+		write:   checkedWriter(nil, d.read),
 	}
 }
 

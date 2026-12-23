@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // TestASizeWrittenFromItsValueReadsAsTheSame writes sizes with nothing but what
@@ -45,7 +47,7 @@ func TestASizeWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 			value, ok := readLength(componentsOf(source)[0])
 			require.True(t, ok)
 
-			text := sizeText(value)
+			text := sizeDeclared(value)
 			again, ok := readLength(componentsOf(text)[0])
 
 			assert.Equal(t, want, text)
@@ -82,7 +84,7 @@ func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 			value, ok := read(componentsOf(source)[0])
 			require.True(t, ok)
 
-			text := colourValueText(value)
+			text := colourDeclared(value)
 			again, ok := read(componentsOf(text)[0])
 
 			assert.Equal(t, want, text)
@@ -92,12 +94,19 @@ func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	}
 }
 
+func TestAValueThePropertyDoesNotTakeHasNoText(t *testing.T) {
+	t.Parallel()
+	auto := rules.NewDeclaration(rules.Parts{Name: "padding-top", Specified: specifiedLength{}, Read: true})
+
+	assert.Empty(t, typedValueText(&auto))
+}
+
 func TestAValueTheWriterCannotSayHasNoText(t *testing.T) {
 	t.Parallel()
 	mixed, ok := readColourValue(false)(componentsOf("color-mix(in srgb, currentcolor, red)")[0])
 	require.True(t, ok)
 
-	assert.Empty(t, colourValueText(mixed))
+	assert.Empty(t, colourDeclared(mixed))
 }
 
 func TestAFontFamilyWrittenFromItsValueReadsAsTheSame(t *testing.T) {
@@ -105,8 +114,41 @@ func TestAFontFamilyWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	source := `Go, "Go Mono", "serif", serif, "2nd face", "inherit"`
 	families := familiesOf(items(componentsOf(source)))
 
-	text := familiesText(families)
+	text := familiesDeclared(families)
 
 	assert.Equal(t, `Go, "Go Mono", "serif", serif, "2nd face", "inherit"`, text)
 	assert.Equal(t, families, familiesOf(items(componentsOf(text))))
+}
+
+func TestAValueIsWrittenByItsType(t *testing.T) {
+	t.Parallel()
+	tests := map[string]string{
+		"outline-offset: 2px":                  "2px",
+		"text-decoration-thickness: from-font": "from-font",
+		"border-top-left-radius: 4px 4px":      "4px",
+		"border-top-left-radius: 50% 1em":      "50% 1em",
+		"object-position: center":              "50% 50%",
+		"object-position: right 10px top":      "right 10px top 0%",
+		"letter-spacing: normal":               "normal",
+		"word-spacing: 0.1em":                  "0.1em",
+		"line-height: normal":                  "normal",
+		"line-height: 1.4":                     "1.4",
+		"line-height: calc(1.2 * 1)":           "calc(1.2)",
+		"line-height: calc(1em + 4px)":         "calc(1em + 4px)",
+		"line-height: 20px":                    "20px",
+		"tab-size: 4":                          "4",
+		"tab-size: 12px":                       "12px",
+		"fit-tolerance: infinite":              "infinite",
+		"-webkit-text-stroke-width: medium":    "medium",
+	}
+
+	for text, want := range tests {
+		t.Run(text, func(t *testing.T) {
+			t.Parallel()
+			decls := sheet(t, "p { "+text+" }").Rules[0].Declarations()
+			require.Len(t, decls, 1)
+
+			assert.Equal(t, want, typedValueText(&decls[0]))
+		})
+	}
 }

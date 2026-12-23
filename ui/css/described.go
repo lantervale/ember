@@ -21,7 +21,8 @@ type described[Specified, Computed any] struct {
 	store   func(c *computed.Computed) *Computed
 	how     interp[Computed]
 	// write is a specified value as a declaration says it, "" for one it cannot
-	// say; nil until the longhand has one.
+	// say; nil for a longhand whose values are written by their type
+	// (valueDeclared).
 	write func(s Specified) string
 }
 
@@ -69,7 +70,7 @@ func checkedWriter[Specified any](
 	read func(v []Component) (Specified, bool),
 ) func(specified any) string {
 	if write == nil {
-		return nil
+		write = func(s Specified) string { return valueDeclared(s) }
 	}
 
 	return func(specified any) string {

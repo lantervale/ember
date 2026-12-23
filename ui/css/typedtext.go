@@ -14,6 +14,32 @@ import (
 // Go. Each is "" for a value it cannot say. Numbers keep every digit, where the
 // CSSOM's six would read back as another value.
 
+// valueDeclared is specified, a value of any longhand, by its type.
+func valueDeclared(specified any) string {
+	switch value := specified.(type) {
+	case specifiedLength:
+		return sizeDeclared(value)
+	case specifiedColour:
+		return colourDeclared(value)
+	case specifiedWidth:
+		return widthDeclared(value)
+	case specifiedThickness:
+		return thicknessDeclared(value)
+	case specifiedCorner:
+		return cornerDeclared(value)
+	case specifiedPosition:
+		return positionDeclared(value)
+	case specifiedLineHeight:
+		return lineHeightDeclared(value)
+	case specifiedTabSize:
+		return tabSizeDeclared(value)
+	case specifiedTolerance:
+		return toleranceDeclared(value)
+	default:
+		return ""
+	}
+}
+
 // exactMaths writes a calculation that reads back as the same value.
 //
 //nolint:gochecknoglobals // a fixed value
@@ -31,10 +57,10 @@ func exactNumber(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }
 
-// sizeText is s as a declaration says it.
-func sizeText(s specifiedLength) string {
+// sizeDeclared is s as a declaration says it.
+func sizeDeclared(s specifiedLength) string {
 	if s.Sized() != nil {
-		return calcSizeText(s.Sized())
+		return calcSizeDeclared(s.Sized())
 	}
 
 	if s.Kind() == computed.Fixed {
@@ -100,9 +126,9 @@ func commonSum(s specifiedLength) Dim {
 	return sum
 }
 
-// calcSizeText is c as calc-size() says it, its calculation as a multiple of
+// calcSizeDeclared is c as calc-size() says it, its calculation as a multiple of
 // size plus the rest; "" for one that is no line through size.
-func calcSizeText(c *specifiedCalcSize) string {
+func calcSizeDeclared(c *specifiedCalcSize) string {
 	zero, one := c.Line()
 	_, bends := c.Bent()
 	if bends || zero.Maths() != nil || one.Maths() != nil {
@@ -111,7 +137,7 @@ func calcSizeText(c *specifiedCalcSize) string {
 
 	basis := "any"
 	if !c.Any() {
-		basis = sizeText(c.Basis())
+		basis = sizeDeclared(c.Basis())
 	}
 	if basis == "" {
 		return ""
@@ -129,8 +155,8 @@ func calcSizeText(c *specifiedCalcSize) string {
 	return "calc-size(" + basis + ", size * " + exactNumber(multiple) + " + " + rest + ")"
 }
 
-// colourValueText is s as a declaration says it.
-func colourValueText(s specifiedColour) string {
+// colourDeclared is s as a declaration says it.
+func colourDeclared(s specifiedColour) string {
 	switch s.kind {
 	case colourPlain:
 		return plainColourText(s.plain)
@@ -227,9 +253,9 @@ func exactChannel(v float64, missing bool) string {
 	}
 }
 
-// familiesText are the families of font-family, a name quoted where it would read
+// familiesDeclared are the families of font-family, a name quoted where it would read
 // as something else.
-func familiesText(families []string) string {
+func familiesDeclared(families []string) string {
 	written := make([]string, len(families))
 	for i, name := range families {
 		written[i] = familyWritten(name)
@@ -248,4 +274,111 @@ func familyWritten(name string) string {
 	bare, _ := computed.FamilyName(name)
 
 	return quotedFamily(bare)
+}
+
+// widthDeclared is a border's width, one named by its word.
+func widthDeclared(s specifiedWidth) string {
+	if !s.named {
+		return sizeDeclared(s.length)
+	}
+
+	switch s.pixels {
+	case 1:
+		return "thin"
+	case 3:
+		return "medium"
+	case 5:
+		return "thick"
+	default:
+		return ""
+	}
+}
+
+// spacingDeclared is a letter or word spacing, normal where nothing is added.
+func spacingDeclared(s specifiedLength) string {
+	if s == (specifiedLength{}) {
+		return kwNormal
+	}
+
+	return sizeDeclared(s)
+}
+
+func thicknessDeclared(s specifiedThickness) string {
+	if s.fromFont {
+		return kwFromFont
+	}
+
+	return sizeDeclared(s.length)
+}
+
+// cornerDeclared is a corner's radii, one for a round corner.
+func cornerDeclared(s specifiedCorner) string {
+	width, height := sizeDeclared(s[0]), sizeDeclared(s[1])
+	switch {
+	case width == "" || height == "":
+		return ""
+	case width == height:
+		return width
+	default:
+		return width + " " + height
+	}
+}
+
+// positionDeclared is a position's two offsets, each after its side where one is
+// from the right or the bottom.
+func positionDeclared(s specifiedPosition) string {
+	x, y := sizeDeclared(s.x), sizeDeclared(s.y)
+	if x == "" || y == "" {
+		return ""
+	}
+	if !s.right && !s.bot {
+		return x + " " + y
+	}
+
+	fromX, fromY := kwLeft, kwTop
+	if s.right {
+		fromX = kwRight
+	}
+	if s.bot {
+		fromY = kwBottom
+	}
+
+	return fromX + " " + x + " " + fromY + " " + y
+}
+
+func lineHeightDeclared(s specifiedLineHeight) string {
+	switch s.kind {
+	case lineHeightNormal:
+		return kwNormal
+	case lineHeightFactor:
+		return strconv.FormatFloat(float64(s.factor), 'f', -1, 32)
+	case lineHeightMath:
+		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	case lineHeightLength:
+	}
+
+	return sizeDeclared(s.length)
+}
+
+// tabSizeDeclared is a number of spaces, or a length.
+func tabSizeDeclared(s specifiedTabSize) string {
+	if !s.spaces {
+		return sizeDeclared(s.length)
+	}
+	if s.count.HasTerms() {
+		return fnCalc + "(" + exactMaths.text(s.count) + ")"
+	}
+
+	return exactNumber(s.count.Value())
+}
+
+func toleranceDeclared(s specifiedTolerance) string {
+	switch {
+	case s.normal:
+		return kwNormal
+	case s.infinite:
+		return kwInfinite
+	default:
+		return sizeDeclared(s.length)
+	}
 }
