@@ -167,3 +167,20 @@ func TestATabIndexGivesAnyElementTheFocusAndAClick(t *testing.T) {
 	assert.Equal(t, 1, clicked.n)
 	assert.Equal(t, "", plain.Behaviour().String(), "and nothing more")
 }
+
+// TestAGapATabIndexElementWithDisabledTakesNoFocusButOneClick holds today's
+// behaviour of a gap (docs/05-ui/10-missing.md, Forms): in Chrome such an
+// element still takes the focus. Whoever fixes it changes this test.
+func TestAGapATabIndexElementWithDisabledTakesNoFocusButOneClick(t *testing.T) {
+	var clicked counter
+	plain := ui.Element("plain", ui.TabIndex(0), ui.Disabled(), ui.Text("Plain"), ui.OnClick(clicked.call))
+	first := ui.Input(ui.Type("text"))
+	s := stageOf(first, plain)
+	s.click(first)
+
+	s.key(input.KeyTab)
+	assert.False(t, s.doc.Focused(plain))
+
+	s.click(plain)
+	assert.Equal(t, 1, clicked.n)
+}
