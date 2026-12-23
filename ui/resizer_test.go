@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -15,11 +16,11 @@ import (
 // box; a press beside the corner, or on a box that doesn't clip, resizes
 // nothing.
 func TestAResizerDragsItsBoxsSize(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 0; }
+	d := ui.NewDocument(css.CSS(`body { margin: 0; }
 .r { width: 100px; height: 60px; overflow: hidden; resize: both; }
 .v { resize: vertical; overflow: visible; }`))
 	clicks := 0
-	r := ui.Div(ui.Class("r"), ui.Style("color: red"), ui.OnClick(func() { clicks++ }))
+	r := ui.Div(ui.Class("r"), css.Style("color: red"), ui.OnClick(func() { clicks++ }))
 	v := ui.Div(ui.Class("r", "v"))
 	d.Body().Append(r, v)
 	win := platform.NewWindow(platform.Size(400, 300))
@@ -69,10 +70,10 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 	}{
 		{"page", []ui.DocumentOption{ui.BrowserSheets()}, true},
 		{"screen", nil, false},
-		{"screen asking", []ui.DocumentOption{ui.CSS("textarea { resize: auto; }")}, true},
+		{"screen asking", []ui.DocumentOption{css.CSS("textarea { resize: auto; }")}, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := ui.NewDocument(append(c.opts, ui.CSS("body { margin: 0; }"))...)
+			d := ui.NewDocument(append(c.opts, css.CSS("body { margin: 0; }"))...)
 			ta := ui.Textarea()
 			d.Body().Append(ta)
 			win := platform.NewWindow(platform.Size(400, 300))

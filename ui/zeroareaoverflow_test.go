@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -49,8 +50,8 @@ func scrollSizeOf(d *ui.Document, n *ui.Node) geom.Vec2 {
 
 func TestAZeroAreaBoxCountsInScrollableOverflowAsChromeCountsIt(t *testing.T) {
 	for _, c := range zeroAreaCases() {
-		box := ui.Div(ui.Style(c.box), ui.Div(ui.Style(c.child)))
-		d := ui.NewDocument(ui.BrowserSheets(), ui.OverlayScrollbars(), ui.CSS("body { margin: 0 } div { line-height: 0 }"))
+		box := ui.Div(css.Style(c.box), ui.Div(css.Style(c.child)))
+		d := ui.NewDocument(ui.BrowserSheets(), ui.OverlayScrollbars(), css.CSS("body { margin: 0 } div { line-height: 0 }"))
 		d.Body().Append(box)
 		d.Layout(geom.V2(800, 600))
 
@@ -60,7 +61,7 @@ func TestAZeroAreaBoxCountsInScrollableOverflowAsChromeCountsIt(t *testing.T) {
 
 func TestAnEmptyRelativeBlockShiftedAsideWidensNoPage(t *testing.T) {
 	d := ui.NewDocument(ui.BrowserSheets())
-	run := ui.Div(ui.Text("Run-in header"), ui.Div(ui.Style("position: relative; top: 2em; left: 3em")))
+	run := ui.Div(ui.Text("Run-in header"), ui.Div(css.Style("position: relative; top: 2em; left: 3em")))
 	d.Body().Append(run, ui.Div(ui.Text("Some text.")))
 	d.Layout(geom.V2(800, 600))
 

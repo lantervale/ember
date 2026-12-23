@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -24,8 +25,8 @@ func TestAGridLonghandTransitionsFromItsInitialValue(t *testing.T) {
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))
 
-			box.SetStyle(c.name + ": " + c.value + "; transition: all 100s linear -30s allow-discrete")
-			value, _ := d.ComputedValue(box, c.name)
+			css.SetStyle(box, c.name+": "+c.value+"; transition: all 100s linear -30s allow-discrete")
+			value, _ := css.ComputedValue(d, box, c.name)
 
 			assert.Equal(t, c.before, value)
 		})

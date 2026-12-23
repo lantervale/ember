@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -66,7 +67,7 @@ func TestAFilledChoiceSharesItsWidthAmongItsItems(t *testing.T) {
 			args = append(args, kit.Segmented())
 		}
 		c := kit.Choice(0, []*ui.Node{kit.Label("Off"), kit.Label("Light"), kit.Label("Occluders")}, args...)
-		s := show(t, kit.Column(ui.Style("width: 300px"), c))
+		s := show(t, kit.Column(css.Style("width: 300px"), c))
 		box, _ := s.doc.BoxOf(c)
 		items := c.Children()
 		first, _ := s.doc.BoxOf(items[0])

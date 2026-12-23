@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -221,7 +222,7 @@ func TestAModalWithoutControlsFocusesItselfAsChromeDoes(t *testing.T) {
 
 func TestAClickOnADialogsEmptyPartFocusesNothingNew(t *testing.T) {
 	field := ui.Input(ui.Value("Heron"))
-	dlg := ui.Dialog(ui.Style("width: 200px; height: 120px"), field)
+	dlg := ui.Dialog(css.Style("width: 200px; height: 120px"), field)
 	l := liveDoc(t, dlg)
 	l.doc.ShowModal(dlg)
 	l.frames(2)

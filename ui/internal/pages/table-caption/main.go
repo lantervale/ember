@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -22,7 +23,7 @@ caption { padding: 4px; background-color: #fde9c8; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"table-caption.css": {Data: []byte(sheet)}}, "table-caption.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"table-caption.css": {Data: []byte(sheet)}}, "table-caption.css"))
 	cell := func(text string, attrs ...string) *ui.Node {
 		args := []ui.Arg{ui.Text(text)}
 		for i := 0; i+1 < len(attrs); i += 2 {

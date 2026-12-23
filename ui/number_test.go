@@ -3,6 +3,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -129,7 +130,7 @@ func TestANumberOutOfItsBoundsIsOutOfRange(t *testing.T) {
 	const sheet = ":in-range { width: 60px !important } :out-of-range { width: 80px !important }"
 	onEachNumber(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("min", "0"), ui.Attr("max", "10"), ui.Value("5"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.InDelta(t, 60, n.Box().W, 0.01)
 
 		l.doc.SetValue(n, "20")

@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -59,7 +60,7 @@ func sky() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"t.css":   {Data: []byte(sheet)},
 		"sky.png": {Data: sky()},
 	}, "t.css"))

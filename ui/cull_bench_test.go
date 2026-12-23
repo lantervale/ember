@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
@@ -37,7 +38,7 @@ func longPage(tb testing.TB, sections int) (*ui.Document, *world.World, *platfor
 // longPageUnder is longPage under top, an element over its sections.
 func longPageUnder(tb testing.TB, sections int, top *ui.Node) (*ui.Document, *world.World, *platform.Window) {
 	tb.Helper()
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(longSheet))
+	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(longSheet))
 	if top != nil {
 		doc.Body().Append(top)
 	}
@@ -96,9 +97,9 @@ func BenchmarkLongPageScrollFrame(b *testing.B) {
 // page, the header and the badge, and paints nothing (decision 0286).
 func BenchmarkStickyPageScrollFrame(b *testing.B) {
 	eachWalk(b, func(b *testing.B) {
-		top := ui.Div(ui.Style("position: sticky; top: 0; height: 40px; background: #246"),
+		top := ui.Div(css.Style("position: sticky; top: 0; height: 40px; background: #246"),
 			ui.Text("A header stuck to the top"),
-			ui.Div(ui.Style("position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; background: #c33")))
+			ui.Div(css.Style("position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; background: #c33")))
 		doc, w, win := longPageUnder(b, 1000, top)
 		high := ui.ScrollSize(doc, doc.HTML()).Y - 700
 		vertices := 0
@@ -154,7 +155,7 @@ func hoverPage(tb testing.TB, sections int, raised bool) (*world.World, *platfor
 	if raised {
 		sheet += ".section { position: relative; z-index: 0; }"
 	}
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
 	var links [2]*ui.Node
 	for i := range sections {
 		section := ui.Div(ui.Class("section"), ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))

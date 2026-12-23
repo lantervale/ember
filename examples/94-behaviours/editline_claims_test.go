@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -13,7 +14,7 @@ import (
 const lineLook = "display: block; width: 200px; overflow: hidden; cursor: text"
 
 func nameTag(args ...ui.Arg) *ui.Node {
-	all := []ui.Arg{ui.EditLine(), ui.Style(lineLook)}
+	all := []ui.Arg{ui.EditLine(), css.Style(lineLook)}
 
 	return ui.Element("name-tag", append(all, args...)...)
 }

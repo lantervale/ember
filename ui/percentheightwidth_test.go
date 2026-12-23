@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -29,10 +30,10 @@ func TestABoxMeasuresItsWidthAtItsOwnHeight(t *testing.T) {
 		"width: max-content; height: 100px",
 		"width: fit-content; height: 100px",
 	} {
-		picture := ui.Img(ui.Attr("src", src), ui.Style("display: block; height: 100%"))
-		fieldset := ui.Fieldset(ui.Style("margin: 0; border: 0; padding: 0; "+own), picture)
+		picture := ui.Img(ui.Attr("src", src), css.Style("display: block; height: 100%"))
+		fieldset := ui.Fieldset(css.Style("margin: 0; border: 0; padding: 0; "+own), picture)
 		d := ui.NewDocument(ui.BrowserSheets())
-		d.Body().Append(ui.Div(ui.Style("width: 300px"), fieldset))
+		d.Body().Append(ui.Div(css.Style("width: 300px"), fieldset))
 		d.Layout(geom.V2(800, 600))
 
 		pictureBoxes, ok := d.BoxesOf(picture)

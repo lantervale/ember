@@ -9,6 +9,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -31,7 +32,7 @@ body { margin: 0; padding: 8px; display: flex; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(ui.Div(ui.Class("s"), ui.Div()), ui.Div(ui.Class("s", "t"), ui.Div()))
 	pages.Run(d, 260, 140)
 }

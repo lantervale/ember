@@ -5,19 +5,20 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestColumnsComputeWithTheirHeight(t *testing.T) {
-	box := ui.Div(ui.Style("font-size: 40px; columns: 2 0.25em / 2.5em"))
+	box := ui.Div(css.Style("font-size: 40px; columns: 2 0.25em / 2.5em"))
 	d := ui.NewDocument()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	columns, _ := d.ComputedValue(box, "columns")
-	height, _ := d.ComputedValue(box, "column-height")
-	wrap, _ := d.ComputedValue(box, "column-wrap")
+	columns, _ := css.ComputedValue(d, box, "columns")
+	height, _ := css.ComputedValue(d, box, "column-height")
+	wrap, _ := css.ComputedValue(d, box, "column-wrap")
 
 	assert.Equal(t, "10px 2 / 100px", columns)
 	assert.Equal(t, "100px", height)
@@ -28,11 +29,11 @@ func TestAColumnHeightMovesAsALength(t *testing.T) {
 	sheet := "@keyframes taller { from { column-height: 100px } to { column-height: 200px } }\n" +
 		"div { animation: taller 100s linear -50s }"
 	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	height, _ := d.ComputedValue(box, "column-height")
+	height, _ := css.ComputedValue(d, box, "column-height")
 
 	assert.Equal(t, "150px", height)
 }

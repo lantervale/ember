@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -29,7 +30,7 @@ func hoverDoc(t *testing.T, sheet string) *hovering {
 	h := &hovering{item: ui.Span(ui.Class("item")), label: ui.Span(ui.Class("label")), inside: ui.Span(ui.Class("item"))}
 	h.menu = ui.Div(ui.Class("menu"), h.item, h.label)
 	h.after = ui.P(ui.Class("after"), h.inside)
-	h.live = liveDocWith(t, []ui.DocumentOption{ui.CSS(boxes + sheet)}, h.menu, h.after)
+	h.live = liveDocWith(t, []ui.DocumentOption{css.CSS(boxes + sheet)}, h.menu, h.after)
 	return h
 }
 
@@ -66,7 +67,7 @@ func TestASheetReadingHoverAboveIsFollowedFromTheFrameItComes(t *testing.T) {
 	h.over(h.item)
 	require.False(t, red(h.item))
 
-	s := h.doc.AddSheet(`.menu:hover .item { background-color: #f00; }`)
+	s := css.AddSheet(h.doc, `.menu:hover .item { background-color: #f00; }`)
 	h.frames(1)
 	assert.True(t, red(h.item), "a sheet added under the pointer")
 	h.over(nil)
@@ -74,20 +75,20 @@ func TestASheetReadingHoverAboveIsFollowedFromTheFrameItComes(t *testing.T) {
 	h.over(h.label)
 	assert.True(t, red(h.item), "and when it comes back")
 
-	s.SetMedia("(min-width: 5000px)")
+	css.SetMedia(s, "(min-width: 5000px)")
 	h.frames(1)
 	assert.False(t, red(h.item), "the sheet's media no longer holds")
 	h.over(nil)
 	h.over(h.label)
 	assert.False(t, red(h.item))
-	s.SetMedia("")
+	css.SetMedia(s, "")
 	h.frames(1)
 	assert.True(t, red(h.item), "it holds again")
 
 	require.NoError(t, s.DeleteRule(0))
 	h.frames(1)
 	assert.False(t, red(h.item), "the rule deleted")
-	require.NoError(t, s.InsertRule(0, `.menu:hover + p > .item { background-color: #f00; }`))
+	require.NoError(t, css.InsertRule(s, 0, `.menu:hover + p > .item { background-color: #f00; }`))
 	h.frames(1)
 	assert.True(t, red(h.inside), "another put in its place")
 	h.over(nil)
@@ -106,7 +107,7 @@ func TestASheetReadingHoverAboveIsFollowedFromTheFrameItComes(t *testing.T) {
 func TestAMediaRuleTurnsAHoverReadAboveOnAndOff(t *testing.T) {
 	item := ui.Span(ui.Class("item"))
 	menu := ui.Div(ui.Class("menu"), item)
-	d := ui.NewDocument(ui.CSS(boxes + `@media (min-width: 500px) { .menu:hover .item { background-color: #f00; } }`))
+	d := ui.NewDocument(css.CSS(boxes + `@media (min-width: 500px) { .menu:hover .item { background-color: #f00; } }`))
 	d.Body().Append(menu)
 	hover := func(on bool) {
 		for n := menu; n != nil; n = n.Parent() {
@@ -135,7 +136,7 @@ func TestThePointerOverABigContainerRestylesOnlyWhatIsUnderIt(t *testing.T) {
 		list.Append(ui.Div(ui.Class("row"), ui.Span(ui.Class("item"), ui.Text("row")), ui.Span(ui.Class("label"))))
 	}
 	side := ui.Div(ui.Class("side"), ui.Span(ui.Class("item")))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`.side, .row { height: 20px; }
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`.side, .row { height: 20px; }
 a:hover, .row:hover { background-color: #eee; }
 .side:hover .item, .tab:hover + .tab, li:hover > ul { background-color: #f00; }`)}, side, list)
 	move := func(at geom.Vec2) int {

@@ -5,6 +5,7 @@
 package main
 
 import (
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -33,16 +34,16 @@ func controls(off bool) *ui.Node {
 		ui.Input(arg(ui.Type("range"), ui.Value("30"))...),
 		ui.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", ""))...),
 		ui.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""))...),
-		ui.Input(arg(ui.Style("width: 60px"))...),
-		ui.Button(arg(ui.Style("width: 40px; height: 22px"))...),
+		ui.Input(arg(css.Style("width: 60px"))...),
+		ui.Button(arg(css.Style("width: 40px; height: 22px"))...),
 	)
 }
 
 func main() {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(sheet))
+	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(sheet))
 	d.Body().Append(
 		ui.Div(ui.Class("row"), ui.Div(ui.Class("card")), ui.Div(ui.Class("light")),
-			ui.Mark(ui.Style("display: inline-block; width: 30px; height: 16px")),
+			ui.Mark(css.Style("display: inline-block; width: 30px; height: 16px")),
 			ui.Progress(ui.Value("40"), ui.Attr("max", "100"))),
 		controls(false), controls(true),
 	)
