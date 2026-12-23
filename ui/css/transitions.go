@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -770,7 +771,7 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			start.Tainted = withTaint(nil, name, fromTainted)
 		}
 		end := next.Clone()
-		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
+		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func()}
 		if a == nil {
 			a = &nodeAnim{runs: map[int]*run{}}
 			t.nodes[n] = a
@@ -838,7 +839,7 @@ func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to
 		*to = next.Clone()
 	}
 	nr := &run{from: from, to: *to, reverseStart: from, factor: 1,
-		delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
+		delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func()}
 	if r != nil && t.same(i, r.reverseStart, next) {
 		nr.reverseStart = r.to
 		nr.factor = clamp01f(r.easing(r.progress())*r.factor + 1 - r.factor)
@@ -1233,75 +1234,6 @@ func recompose(x decomposed) [6]float32 {
 		float32(cs * x.sx), float32(sn * x.sx),
 		float32(cs*shear - sn*x.sy), float32(sn*shear + cs*x.sy),
 		float32(x.tx), float32(x.ty),
-	}
-}
-
-//nolint:gochecknoglobals // CSS's named easing curves, fixed
-var (
-	easeCurve      = ease.CubicBezier(0.25, 0.1, 0.25, 1)
-	easeInCurve    = ease.CubicBezier(0.42, 0, 1, 1)
-	easeOutCurve   = ease.CubicBezier(0, 0, 0.58, 1)
-	easeInOutCurve = ease.CubicBezier(0.42, 0, 0.58, 1)
-)
-
-// easing reads a transition-timing-function as written in the computed
-// style.
-func easing(src string) ease.Func {
-	cs := items(componentsOf(src))
-	if len(cs) != 1 {
-		return easeCurve
-	}
-	c := cs[0]
-	switch {
-	case isWord(c, "linear"):
-		return ease.Linear
-	case isWord(c, "ease-in"):
-		return easeInCurve
-	case isWord(c, "ease-out"):
-		return easeOutCurve
-	case isWord(c, "ease-in-out"):
-		return easeInOutCurve
-	case isWord(c, "step-start"):
-		return steps(1, kwStart)
-	case isWord(c, "step-end"):
-		return steps(1, kwEnd)
-	case c.Kind == Function:
-		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-		switch strings.ToLower(c.Text) {
-		case "cubic-bezier":
-			if len(args) == 4 {
-				return ease.CubicBezier(args[0][0].Num, args[1][0].Num, args[2][0].Num, args[3][0].Num)
-			}
-		case "steps":
-			pos := kwEnd
-			if len(args) == 2 {
-				pos = strings.ToLower(args[1][0].Text)
-			}
-			return steps(int(args[0][0].Num), pos)
-		}
-	}
-	return easeCurve
-}
-
-// steps is CSS's steps(n, position).
-func steps(n int, pos string) ease.Func {
-	jumps := n
-	switch pos {
-	case "jump-both":
-		jumps = n + 1
-	case "jump-none":
-		jumps = max(n-1, 1)
-	}
-	start := pos == kwStart || pos == "jump-start" || pos == "jump-both"
-	return func(t float32) float32 {
-		step := math.Floor(float64(t) * float64(n))
-		if start {
-			step++
-		}
-		if t >= 0 && step < 0 {
-			step = 0
-		}
-		return float32(min(step, float64(jumps)) / float64(jumps))
 	}
 }
 

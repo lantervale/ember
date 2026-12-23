@@ -799,7 +799,7 @@ var (
 )
 
 func timingFunction(c Component) error {
-	if isWord(c, "ease", "linear", "ease-in", "ease-out", "ease-in-out", "step-start", "step-end") {
+	if isWord(c, kwEase, kwLinear, kwEaseIn, kwEaseOut, kwEaseInOut, kwStepStart, kwStepEnd) {
 		return nil
 	}
 	if c.Kind != Function {
@@ -807,7 +807,7 @@ func timingFunction(c Component) error {
 	}
 	args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 	switch strings.ToLower(c.Text) {
-	case "cubic-bezier":
+	case fnCubicBezier:
 		if len(args) != 4 {
 			return fmt.Errorf("cubic-bezier() takes four numbers")
 		}
@@ -817,12 +817,13 @@ func timingFunction(c Component) error {
 			}
 		}
 		return nil
-	case "steps":
+	case fnSteps:
 		if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 || integer(args[0][0]) != nil || args[0][0].Num < 1 {
 			return fmt.Errorf("steps() takes a positive integer")
 		}
 		if len(args) == 2 &&
-			(len(args[1]) != 1 || !isWord(args[1][0], "jump-start", "jump-end", "jump-none", "jump-both", kwStart, kwEnd)) {
+			(len(args[1]) != 1 ||
+				!isWord(args[1][0], kwJumpStart, kwJumpEnd, kwJumpNone, kwJumpBoth, kwStart, kwEnd)) {
 			return fmt.Errorf("bad steps() position")
 		}
 		return nil

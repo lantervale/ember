@@ -345,8 +345,8 @@ func lookOf(t *testing.T, s *computed.Computed) {
 	if len(s.Transform) != 3 || s.Transform[0].Y != pct(50) || s.Transform[1].A[0] < 3.14 || s.Transform[2].A[1] != 2 {
 		t.Errorf("transform: %+v", s.Transform)
 	}
-	want := []computed.Transition{{Property: "opacity", Duration: 0.2, Easing: "ease"},
-		{Property: "color", Duration: 1, Delay: 0.5, Easing: "ease-in"}}
+	want := []computed.Transition{{Property: "opacity", Duration: 0.2},
+		{Property: "color", Duration: 1, Delay: 0.5, Easing: computed.Easing{Kind: computed.EaseIn}}}
 	if len(s.Transitions) != 2 || s.Transitions[0] != want[0] || s.Transitions[1] != want[1] {
 		t.Errorf("transitions: %+v", s.Transitions)
 	}

@@ -93,9 +93,10 @@ div { animation: a 2s ease-in 0.5s 3 alternate both paused, 300ms infinite rever
   animation-timing-function: steps(2), ease; }`)
 	got := styleOf(d).Animations
 	want := []computed.Animation{
-		{Name: "a", Duration: 2, Delay: 0.5, Easing: "steps(2)", Iterations: 3, Direction: computed.AnimateAlternate,
+		{Name: "a", Duration: 2, Delay: 0.5, Easing: computed.Easing{Kind: computed.Stepped, Steps: 2},
+			Iterations: 3, Direction: computed.AnimateAlternate,
 			Fill: computed.FillBoth, Paused: true},
-		{Name: "b", Duration: 0.3, Easing: "ease", Iterations: float32(math.Inf(1)), Direction: computed.AnimateReverse},
+		{Name: "b", Duration: 0.3, Iterations: float32(math.Inf(1)), Direction: computed.AnimateReverse},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("animations\n got %+v\nwant %+v", got, want)

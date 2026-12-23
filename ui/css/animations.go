@@ -345,7 +345,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		}
 		return 0
 	})
-	defaultEasing := easing(an.Easing)
+	defaultEasing := an.Easing.Func()
 	an.tracks = an.tracks[:0]
 	for _, f := range frames {
 		var decls []Declaration
@@ -353,9 +353,9 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		for _, d := range f.Declarations() {
 			switch d.Name() {
 			case propAnimationTiming:
-				fe = easing(join(sourceOf(&d).value))
+				fe = keyframeEasing(&d).Func()
 			case propAnimationComposition:
-				op = end(compositeOf(sourceOf(&d).value[0]))
+				op = end(keyframeComposite(&d))
 			default:
 				decls = append(decls, d)
 			}

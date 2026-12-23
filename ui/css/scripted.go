@@ -51,7 +51,7 @@ func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing Scrip
 		Animation: computed.Animation{
 			Duration:   timing.Duration,
 			Delay:      timing.Delay,
-			Easing:     "linear",
+			Easing:     computed.Easing{Kind: computed.Linear},
 			Iterations: timing.Iterations,
 			Direction:  playDirection(timing.Direction),
 			Fill:       fillOf(timing.Fill),
@@ -59,7 +59,7 @@ func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing Scrip
 			Composite:  compositeNamed(timing.Composite),
 		},
 		frames:   &run,
-		effect:   easing(timing.Easing),
+		effect:   easingOf(timing.Easing).Func(),
 		scripted: true,
 		off:      true,
 	}

@@ -48,6 +48,8 @@ func valueDeclared(specified any) string {
 		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
+	case []computed.Easing:
+		return easingsDeclared(value)
 	case []specifiedTrack:
 		return tracksDeclared(value)
 	case []specifiedShadow:

@@ -66,9 +66,73 @@ func readTime(c Component) (float32, bool) {
 	return float32(seconds), err == nil
 }
 
-// readEasing reads one timing function, kept as its text.
-func readEasing(c Component) (string, bool) {
-	return c.String(), true
+// namedEasings are the timing functions a word names.
+//
+//nolint:gochecknoglobals // lookup table
+var namedEasings = map[string]computed.Easing{
+	kwEase:      {},
+	kwLinear:    {Kind: computed.Linear},
+	kwEaseIn:    {Kind: computed.EaseIn},
+	kwEaseOut:   {Kind: computed.EaseOut},
+	kwEaseInOut: {Kind: computed.EaseInOut},
+	kwStepStart: {Kind: computed.Stepped, Steps: 1, Jump: computed.JumpStart},
+	kwStepEnd:   {Kind: computed.Stepped, Steps: 1, Jump: computed.JumpEnd},
+}
+
+// stepJumps are the positions steps() takes.
+//
+//nolint:gochecknoglobals // lookup table
+var stepJumps = map[string]computed.StepJump{
+	kwStart:     computed.JumpStart,
+	kwJumpStart: computed.JumpStart,
+	kwEnd:       computed.JumpEnd,
+	kwJumpEnd:   computed.JumpEnd,
+	kwJumpNone:  computed.JumpNone,
+	kwJumpBoth:  computed.JumpBoth,
+}
+
+// readEasing reads one timing function.
+func readEasing(c Component) (computed.Easing, bool) {
+	if timingFunction(c) != nil {
+		return computed.Easing{}, false
+	}
+
+	name := strings.ToLower(c.Text)
+	if c.Kind != Function {
+		return namedEasings[name], true
+	}
+
+	args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
+	if name == fnCubicBezier {
+		curve := computed.Easing{Kind: computed.CubicBezier}
+		for i, arg := range args {
+			curve.Curve[i] = arg[0].Num
+		}
+
+		return curve, true
+	}
+
+	stepped := computed.Easing{
+		Kind:  computed.Stepped,
+		Steps: int(args[0][0].Num),
+	}
+	if len(args) == 2 {
+		position := strings.ToLower(args[1][0].Text)
+		stepped.Jump = stepJumps[position]
+	}
+
+	return stepped, true
+}
+
+// easingOf is the timing function text writes, ease where it writes none.
+func easingOf(text string) computed.Easing {
+	written := items(componentsOf(text))
+	if len(written) != 1 {
+		return computed.Easing{}
+	}
+	easing, _ := readEasing(written[0])
+
+	return easing
 }
 
 // readTransitionTarget reads what one entry of transition-property names, a

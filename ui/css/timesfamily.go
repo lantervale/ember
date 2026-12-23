@@ -9,7 +9,7 @@ import "github.com/lantervale/ember/ui/internal/computed"
 type specifiedTransitions struct {
 	properties []string
 	durations  []float32
-	easings    []string
+	easings    []computed.Easing
 	delays     []float32
 	discrete   []bool
 }
@@ -28,7 +28,7 @@ func (s *specifiedTransitions) given() bool {
 type specifiedAnimations struct {
 	names      []specifiedAnimationName
 	durations  []float32
-	easings    []string
+	easings    []computed.Easing
 	delays     []float32
 	iterations []float32
 	directions []computed.AnimationDirection
@@ -55,7 +55,7 @@ func timesProps() map[string]prop {
 		),
 		propTransitionTiming: describedTimes(
 			readEasing,
-			func(x *ctx) *[]string { return &x.trans.easings },
+			func(x *ctx) *[]computed.Easing { return &x.trans.easings },
 			transitions,
 		),
 		propTransitionDelay: describedTimes(
@@ -80,7 +80,7 @@ func timesProps() map[string]prop {
 		),
 		propAnimationTiming: describedTimes(
 			readEasing,
-			func(x *ctx) *[]string { return &x.anims.easings },
+			func(x *ctx) *[]computed.Easing { return &x.anims.easings },
 			animations,
 		),
 		propAnimationDelay: describedTimes(
@@ -143,7 +143,7 @@ func transitionList(s *specifiedTransitions) []computed.Transition {
 		out[i] = computed.Transition{
 			Property: property,
 			Duration: max(entryAt(s.durations, i, 0), 0),
-			Easing:   entryAt(s.easings, i, kwEase),
+			Easing:   entryAt(s.easings, i, computed.Easing{}),
 			Delay:    entryAt(s.delays, i, 0),
 			Discrete: entryAt(s.discrete, i, false),
 		}
@@ -164,7 +164,7 @@ func animationList(s *specifiedAnimations) []computed.Animation {
 		out = append(out, computed.Animation{
 			Name:       given.name,
 			Duration:   max(entryAt(s.durations, i, 0), 0),
-			Easing:     entryAt(s.easings, i, kwEase),
+			Easing:     entryAt(s.easings, i, computed.Easing{}),
 			Delay:      entryAt(s.delays, i, 0),
 			Iterations: entryAt(s.iterations, i, 1),
 			Direction:  entryAt(s.directions, i, computed.AnimateNormal),
@@ -175,4 +175,25 @@ func animationList(s *specifiedAnimations) []computed.Animation {
 	}
 
 	return out
+}
+
+// keyframeEasing is the easing d, a keyframe's animation-timing-function,
+// gives the interval the keyframe begins: ease where it is not one easing.
+func keyframeEasing(d *Declaration) computed.Easing {
+	specified, _ := d.Specified()
+	easings, _ := specified.([]computed.Easing)
+	if len(easings) != 1 {
+		return computed.Easing{}
+	}
+
+	return easings[0]
+}
+
+// keyframeComposite is how d, a keyframe's animation-composition, has the
+// keyframe's values combine: the first it lists, replace where it lists none.
+func keyframeComposite(d *Declaration) computed.Composite {
+	specified, _ := d.Specified()
+	composites, _ := specified.([]computed.Composite)
+
+	return entryAt(composites, 0, computed.ComposeReplace)
 }

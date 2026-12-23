@@ -87,7 +87,7 @@ func TestDelayEasingAndPremultiplied(t *testing.T) {
 	tr.Step(0.5)
 	srgbNear(t, "in the delay", shown(b).Background, [4]float32{1, 0, 0, 0})
 	tr.Step(1.5)
-	e := easeInCurve(0.5)
+	e := computed.Easing{Kind: computed.EaseIn}.Func()(0.5)
 	srgbNear(t, "eased half", shown(b).Background, [4]float32{0, 0, 1, e})
 }
 
@@ -271,7 +271,7 @@ func TestEasings(t *testing.T) {
 		{"ease", 1, 1},
 	}
 	for _, c := range cases {
-		if got := easing(c.src)(c.t); !nearf(got, c.want) {
+		if got := easingOf(c.src).Func()(c.t); !nearf(got, c.want) {
 			t.Errorf("%s(%v) = %v, want %v", c.src, c.t, got, c.want)
 		}
 	}
