@@ -100,3 +100,14 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 	assert.Equal(t, read.Filters, placed.Filters)
 	assert.Equal(t, read.BackdropFilters, placed.BackdropFilters)
 }
+
+// A drop-shadow() whose colour is currentcolor inside light-dark() keeps the
+// mark, as the shadow lists do: the mark comes from the colour's resolve.
+func TestADropShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
+	t.Parallel()
+
+	c := computedOf(t, "color: #abc; filter: drop-shadow(1px 1px light-dark(currentcolor, red))")
+	require.Len(t, c.Filters, 1)
+	assert.True(t, c.Filters[0].Shadow.CurrentColor)
+	assert.Equal(t, hex("#abc"), c.Filters[0].Shadow.Color)
+}
