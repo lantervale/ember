@@ -341,7 +341,15 @@ func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 }
 
 func TestAModalDialogDimsTheWholeViewportBehindIt(t *testing.T) {
-	b := ctl(dom.Dialog, 100, 60)
+	neutral := ctl(dom.Unknown, 100, 60)
+	neutral.Node.SetBehaviour(dom.OpensModal)
+
+	t.Run("dialog", func(t *testing.T) { dimsBehind(t, ctl(dom.Dialog, 100, 60)) })
+	t.Run("neutral", func(t *testing.T) { dimsBehind(t, neutral) })
+}
+
+func dimsBehind(t *testing.T, b *box.Box) {
+	t.Helper()
 	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, computed.FixedPosition, true
 	withBackdrop(b)
 	m := &control.Dialog{}

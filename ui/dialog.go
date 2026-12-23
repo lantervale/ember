@@ -2,7 +2,6 @@ package ui
 
 import (
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Closed is a dialog closed: by Close, or by Escape or the pad's east
@@ -119,7 +118,7 @@ func (d *Document) closed(n *Node, m *control.Dialog) {
 // open modal dialog holding it, 0 for the page.
 func (d *Document) scopeOf(n *Node) int {
 	for p := n; p != nil; p = p.Parent() {
-		if p.Tag() != dom.Dialog {
+		if !opens(p) {
 			continue
 		}
 		for i, m := range d.modals {
@@ -174,7 +173,7 @@ func (d *Document) dialogClick(n *Node) {
 		return
 	}
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Tag() == dom.Dialog {
+		if opens(p) {
 			v, _ := n.Attr("value")
 			d.Close(p, v)
 			return

@@ -205,3 +205,51 @@ body {
 .page::selection {
 	background-color: #6b4a2a;
 }
+
+.panel {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	position: fixed;
+	inset: 0;
+	width: 200px;
+	height: fit-content;
+	margin: auto;
+	padding: 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+}
+
+.panel:not([open]) {
+	display: none;
+}
+
+.panel::backdrop {
+	background-color: rgba(0, 0, 0, 0.5);
+}
+
+.panel > span {
+	grid-column: 1 / -1;
+	text-align: center;
+}
+
+.link,
+.answer {
+	display: block;
+	padding: 6px 12px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	text-align: center;
+}
+
+.link:hover,
+.answer:hover {
+	background-color: #3a3142;
+}
+
+.link:focus-visible,
+.answer:focus-visible {
+	outline: 2px solid #f0a04b;
+	outline-offset: 2px;
+}
