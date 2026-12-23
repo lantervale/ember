@@ -1,34 +1,10 @@
 package css
 
 import (
-	"fmt"
 	"strings"
 )
 
 const fnContrastColor = "contrast-color"
-
-// contrast reads contrast-color(): white or black, whichever contrasts
-// more with its colour by WCAG's luminance, white on a tie.
-func (p colourParser) contrast(args []Component) (colour, error) {
-	toks := items(args)
-	if len(toks) != 1 {
-		return colour{}, fmt.Errorf("contrast-color() takes one colour")
-	}
-	col, err := p.read(toks[0], true)
-	if err != nil {
-		return colour{}, fmt.Errorf("contrast-color(): %w", err)
-	}
-
-	lum := luminance(col.sRGB())
-	againstWhite := 1.05 / (lum + 0.05)
-	againstBlack := (lum + 0.05) / 0.05
-
-	out := colour{sp: spaceSRGB, alpha: 1}
-	if againstWhite >= againstBlack {
-		out.ch = [3]float64{1, 1, 1}
-	}
-	return out, nil
-}
 
 // luminance is c's relative luminance as WCAG measures it, its channels
 // held to sRGB's gamut.
