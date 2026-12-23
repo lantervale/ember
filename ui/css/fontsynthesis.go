@@ -59,23 +59,6 @@ func synthesisBits(name string) computed.FontSynthesis {
 	return bits
 }
 
-// synthesisProp is the longhand name, which sets its own bits of the
-// font's Synthesis and leaves the others.
-func synthesisProp(name string) prop {
-	bits := synthesisBits(name)
-	return prop{
-		set: func(x *ctx, v []Component) {
-			s := &x.c.Font.Synthesis
-			*s = *s&^bits | synthesisWords[name][strings.ToLower(v[0].Text)]
-		},
-		inherit: func(dst, src *computed.Computed) {
-			d := &dst.Font.Synthesis
-			*d = *d&^bits | src.Font.Synthesis&bits
-		},
-		anim: anim{kind: discrete},
-	}
-}
-
 // synthesisText writes the longhand name from the style: its one word.
 func synthesisText(name string) func(s *computed.Computed) string {
 	bits := synthesisBits(name)
