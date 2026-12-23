@@ -297,7 +297,7 @@ func parseColor(c Component) (Color, error) { return colorIn(c, nil) }
 func plainColor(c Component) (Color, error) {
 	switch c.Kind {
 	case Hash:
-		return parseHex(c.Text)
+		return values.ParseHex(c.Text)
 	case Ident:
 		if strings.EqualFold(c.Text, "transparent") {
 			return Color{}, nil
@@ -316,30 +316,6 @@ func plainColor(c Component) (Color, error) {
 		// nothing special for these tokens
 	}
 	return Color{}, fmt.Errorf("expected a colour, found %q", c.String())
-}
-
-func parseHex(s string) (Color, error) {
-	v := [4]float64{3: 1}
-	switch len(s) {
-	case 3, 4:
-		for i, r := range s {
-			if !isHex(r) {
-				return Color{}, fmt.Errorf("bad hex colour #%s", s)
-			}
-			v[i] = float64(hexVal(r)*17) / 255
-		}
-	case 6, 8:
-		for i := 0; i < len(s); i += 2 {
-			a, b := rune(s[i]), rune(s[i+1])
-			if !isHex(a) || !isHex(b) {
-				return Color{}, fmt.Errorf("bad hex colour #%s", s)
-			}
-			v[i/2] = float64(hexVal(a)*16+hexVal(b)) / 255
-		}
-	default:
-		return Color{}, fmt.Errorf("bad hex colour #%s", s)
-	}
-	return Color{R: v[0], G: v[1], B: v[2], A: v[3]}, nil
 }
 
 // angle reads an angle in degrees: 0, an angle or a math function of

@@ -1,30 +1,19 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
-
-// computedDisplay is display as the computed style keeps it, in seven
-// fields: the display type the element lays out as, and what its word says
-// beside it, a list item's marker, a flow root, a table and its part, a
-// ruby part, a -webkit-box. The zero value is inline.
-type computedDisplay struct {
-	display   computed.Display
-	listItem  bool
-	flowRoot  bool
-	table     bool
-	tablePart computed.TablePart
-	ruby      computed.RubyPart
-	webkitBox bool
-}
+import (
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
+)
 
 // describedDisplay is display described in three parts: read as the display
 // type and flags its word names (readDisplay), resolved as it is, since
 // display needs nothing of the element, stored in the seven fields, inherited
 // whole, and moved as a box that stays to the end (displayMoves).
-func describedDisplay() describedFlagged[computedDisplay, computedDisplay] {
-	resolve := func(_ *ctx, d computedDisplay) computedDisplay { return d }
+func describedDisplay() describedFlagged[values.Display, values.Display] {
+	resolve := func(_ *ctx, d values.Display) values.Display { return d }
 
-	return describedFlagged[computedDisplay, computedDisplay]{
+	return describedFlagged[values.Display, values.Display]{
 		read:    one(readDisplay),
 		resolve: resolve,
 		store:   storeDisplay,
@@ -39,14 +28,15 @@ func displayProp() prop {
 }
 
 // storeDisplay writes d into the seven fields of c.
-func storeDisplay(c *computed.Computed, d computedDisplay) {
-	c.Display = d.display
-	c.ListItem = d.listItem
-	c.FlowRoot = d.flowRoot
-	c.Table = d.table
-	c.TablePart = d.tablePart
-	c.Ruby = d.ruby
-	c.WebkitBox = d.webkitBox
+func storeDisplay(c *computed.Computed, d values.Display) {
+	parts := d.Parts()
+	c.Display = parts.Type
+	c.ListItem = parts.ListItem
+	c.FlowRoot = parts.FlowRoot
+	c.Table = parts.Table
+	c.TablePart = parts.TablePart
+	c.Ruby = parts.Ruby
+	c.WebkitBox = parts.WebkitBox
 }
 
 func inheritDisplay(dst, src *computed.Computed) {

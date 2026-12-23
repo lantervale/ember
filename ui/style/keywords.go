@@ -1,0 +1,200 @@
+package style
+
+import (
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
+)
+
+// DisplayKind is what Display takes: how an element is laid out, and how its
+// children are.
+type DisplayKind = values.Display
+
+// The kinds of display.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	DisplayInline      = displayOf(computed.Inline)
+	DisplayBlock       = displayOf(computed.Block)
+	DisplayInlineBlock = displayOf(computed.InlineBlock)
+	DisplayFlex        = displayOf(computed.FlexDisplay)
+	DisplayInlineFlex  = displayOf(computed.InlineFlex)
+	DisplayGrid        = displayOf(computed.GridDisplay)
+	DisplayInlineGrid  = displayOf(computed.InlineGrid)
+	// DisplayContents lays the children out in the element's place, which has
+	// no box of its own.
+	DisplayContents = displayOf(computed.Contents)
+	// DisplayNone leaves the element and what it holds out of the page.
+	DisplayNone = displayOf(computed.DisplayNone)
+	// DisplayListItem is a block with a marker beside it.
+	DisplayListItem = values.NewDisplay(values.DisplayParts{
+		Type:     computed.Block,
+		ListItem: true,
+	})
+	// DisplayFlowRoot is a block that keeps its floats and margins inside.
+	DisplayFlowRoot = values.NewDisplay(values.DisplayParts{
+		Type:     computed.Block,
+		FlowRoot: true,
+	})
+)
+
+func displayOf(kind computed.Display) DisplayKind {
+	return values.NewDisplay(values.DisplayParts{Type: kind})
+}
+
+// DisplayValue is what Display is given: a DisplayKind, a keyword of the
+// cascade, or a late value.
+type DisplayValue interface {
+	DisplayKind | Keyword | *Late[DisplayKind]
+}
+
+// Display is how an element is laid out.
+func Display[V DisplayValue](value V) Declaration {
+	return declare[DisplayKind]("display", value)
+}
+
+// CursorShape is what Cursor takes: the pointer's shape over an element.
+type CursorShape = computed.Cursor
+
+// The shapes of the pointer.
+const (
+	// CursorAuto leaves the shape to what is under the pointer.
+	CursorAuto         CursorShape = ""
+	CursorDefault      CursorShape = "default"
+	CursorNone         CursorShape = "none"
+	CursorContextMenu  CursorShape = "context-menu"
+	CursorHelp         CursorShape = "help"
+	CursorPointer      CursorShape = "pointer"
+	CursorProgress     CursorShape = "progress"
+	CursorWait         CursorShape = "wait"
+	CursorCell         CursorShape = "cell"
+	CursorCrosshair    CursorShape = "crosshair"
+	CursorText         CursorShape = "text"
+	CursorVerticalText CursorShape = "vertical-text"
+	CursorAlias        CursorShape = "alias"
+	CursorCopy         CursorShape = "copy"
+	CursorMove         CursorShape = "move"
+	CursorNoDrop       CursorShape = "no-drop"
+	CursorNotAllowed   CursorShape = "not-allowed"
+	CursorGrab         CursorShape = "grab"
+	CursorGrabbing     CursorShape = "grabbing"
+	CursorEResize      CursorShape = "e-resize"
+	CursorNResize      CursorShape = "n-resize"
+	CursorNEResize     CursorShape = "ne-resize"
+	CursorNWResize     CursorShape = "nw-resize"
+	CursorSResize      CursorShape = "s-resize"
+	CursorSEResize     CursorShape = "se-resize"
+	CursorSWResize     CursorShape = "sw-resize"
+	CursorWResize      CursorShape = "w-resize"
+	CursorEWResize     CursorShape = "ew-resize"
+	CursorNSResize     CursorShape = "ns-resize"
+	CursorNESWResize   CursorShape = "nesw-resize"
+	CursorNWSEResize   CursorShape = "nwse-resize"
+	CursorColResize    CursorShape = "col-resize"
+	CursorRowResize    CursorShape = "row-resize"
+	CursorAllScroll    CursorShape = "all-scroll"
+	CursorZoomIn       CursorShape = "zoom-in"
+	CursorZoomOut      CursorShape = "zoom-out"
+)
+
+// CursorValue is what Cursor is given: a CursorShape, a keyword of the cascade,
+// or a late value.
+type CursorValue interface {
+	CursorShape | Keyword | *Late[CursorShape]
+}
+
+// Cursor is the pointer's shape over an element.
+func Cursor[V CursorValue](value V) Declaration {
+	return declare[CursorShape]("cursor", value)
+}
+
+// PositionKind is what Position takes: what an element is placed from.
+type PositionKind = computed.Position
+
+// The kinds of position.
+const (
+	PositionStatic = computed.Static
+	// PositionRelative moves the element from its place, which it keeps.
+	PositionRelative = computed.Relative
+	// PositionAbsolute places it in its nearest positioned ancestor.
+	PositionAbsolute = computed.Absolute
+	// PositionFixed places it in the window.
+	PositionFixed = computed.FixedPosition
+	// PositionSticky keeps it in view while its container scrolls.
+	PositionSticky = computed.Sticky
+)
+
+// PositionValue is what Position is given: a PositionKind, a keyword of the
+// cascade, or a late value.
+type PositionValue interface {
+	PositionKind | Keyword | *Late[PositionKind]
+}
+
+// Position is what an element is placed from.
+func Position[V PositionValue](value V) Declaration {
+	return declare[PositionKind]("position", value)
+}
+
+// TextAlignment is what TextAlign takes: the side the lines of a block keep to.
+type TextAlignment = computed.TextAlign
+
+// The alignments of text. Start and End follow the direction of the text.
+const (
+	TextAlignStart   = computed.Start
+	TextAlignEnd     = computed.End
+	TextAlignLeft    = computed.Left
+	TextAlignRight   = computed.Right
+	TextAlignCenter  = computed.Center
+	TextAlignJustify = computed.Justify
+)
+
+// TextAlignValue is what TextAlign is given: a TextAlignment, a keyword of the
+// cascade, or a late value.
+type TextAlignValue interface {
+	TextAlignment | Keyword | *Late[TextAlignment]
+}
+
+// TextAlign is the side the lines of a block keep to.
+func TextAlign[V TextAlignValue](value V) Declaration {
+	return declare[TextAlignment]("text-align", value)
+}
+
+// Alignment is what AlignItems and JustifyContent take: where items stand in the
+// room there is. A sheet drops one its property does not take, with a warning.
+type Alignment = computed.Align
+
+// The alignments.
+const (
+	// AlignNormal leaves the alignment to the layout.
+	AlignNormal    = computed.AlignNormal
+	AlignStretch   = computed.AlignStretch
+	AlignStart     = computed.AlignStart
+	AlignEnd       = computed.AlignEnd
+	AlignFlexStart = computed.AlignFlexStart
+	AlignFlexEnd   = computed.AlignFlexEnd
+	AlignCenter    = computed.AlignCenter
+	// AlignBaseline is AlignItems's alone: the items' first lines share theirs.
+	AlignBaseline = computed.AlignBaseline
+	// AlignSpaceBetween, AlignSpaceAround and AlignSpaceEvenly are
+	// JustifyContent's alone: the room left is shared between the items.
+	AlignSpaceBetween = computed.AlignSpaceBetween
+	AlignSpaceAround  = computed.AlignSpaceAround
+	AlignSpaceEvenly  = computed.AlignSpaceEvenly
+)
+
+// AlignmentValue is what an alignment property is given: an Alignment, a keyword
+// of the cascade, or a late value.
+type AlignmentValue interface {
+	Alignment | Keyword | *Late[Alignment]
+}
+
+// AlignItems is where the items of a flex or grid container stand across its
+// lines.
+func AlignItems[V AlignmentValue](value V) Declaration {
+	return declare[Alignment]("align-items", value)
+}
+
+// JustifyContent is where the items of a flex or grid container stand along its
+// lines.
+func JustifyContent[V AlignmentValue](value V) Declaration {
+	return declare[Alignment]("justify-content", value)
+}

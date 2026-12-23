@@ -711,7 +711,7 @@ var everything = func() map[string]func(s *computed.Computed) string {
 			if s.Cursor == "" {
 				return "auto"
 			}
-			return s.Cursor
+			return string(s.Cursor)
 		},
 		"transition-property": func(s *computed.Computed) string {
 			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return t.Property })

@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // Declared is one property as a rule or a style attribute declares it,
@@ -203,7 +204,7 @@ func specifiedComponent(name string, c Component) string {
 	case Ident:
 		return selectors.Identifier(identCase(name, c.Text))
 	case Hash:
-		if col, err := parseHex(c.Text); err == nil {
+		if col, err := values.ParseHex(c.Text); err == nil {
 			return rgbText(col)
 		}
 	case Number:
