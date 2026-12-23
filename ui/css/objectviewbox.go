@@ -1,8 +1,6 @@
 package css
 
 import (
-	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -22,96 +20,15 @@ var viewBoxKinds = map[string]computed.ViewBoxKind{
 // checkObjectViewBox takes none or one of inset(), rect() and xywh(),
 // with no rounded corners.
 func checkObjectViewBox(v []Component) error {
-	_, err := readViewBox(nil, v)
+	_, err := readViewBox(v)
 	return err
 }
 
-func objectViewBox(x *ctx, v []Component) computed.ObjectViewBox {
-	b, _ := readViewBox(x, v)
-	return b
-}
+// readViewBoxValue reads an object-view-box value as its described entry does.
+func readViewBoxValue(v []Component) (specifiedViewBox, bool) {
+	b, err := readViewBox(v)
 
-// readViewBox reads an object-view-box value, given without whitespace,
-// measuring its lengths on x; with x nil it only checks it.
-func readViewBox(x *ctx, v []Component) (computed.ObjectViewBox, error) {
-	var b computed.ObjectViewBox
-	if len(v) != 1 {
-		return b, errors.New("object-view-box takes none or one of inset(), rect() and xywh()")
-	}
-	if isWord(v[0], kwNone) {
-		return b, nil
-	}
-	f := v[0]
-	kind, ok := viewBoxKinds[strings.ToLower(f.Text)]
-	if f.Kind != Function || !ok {
-		return b, fmt.Errorf("object-view-box: unexpected %q", f.String())
-	}
-	b.Kind = kind
-	args := items(f.Args)
-	r := shapeReader{x}
-	var err error
-	switch kind {
-	case computed.ViewBoxInset:
-		err = r.viewBoxInset(&b, args)
-	case computed.ViewBoxRect:
-		err = r.viewBoxRect(&b, args)
-	case computed.ViewBoxXywh:
-		err = r.viewBoxXywh(&b, args)
-	case computed.ViewBoxNone:
-	}
-	if err != nil {
-		return computed.ObjectViewBox{}, fmt.Errorf("object-view-box: %s(): %w", strings.ToLower(f.Text), err)
-	}
-
-	return b, nil
-}
-
-// viewBoxInset reads inset()'s one to four sides, repeated as a box's.
-func (r shapeReader) viewBoxInset(b *computed.ObjectViewBox, args []Component) error {
-	sides, err := r.sides(args, lengthPercent)
-	b.Values = sides
-	return err
-}
-
-// viewBoxRect reads rect()'s four edges, each a length or auto.
-func (r shapeReader) viewBoxRect(b *computed.ObjectViewBox, args []Component) error {
-	if len(args) != 4 {
-		return fmt.Errorf("expected 4 values, found %d", len(args))
-	}
-	for i, a := range args {
-		if isWord(a, kwAuto) {
-			b.Auto[i] = true
-			continue
-		}
-		l, err := r.length(a, lengthPercent)
-		if err != nil {
-			return err
-		}
-		b.Values[i] = l
-	}
-
-	return nil
-}
-
-// viewBoxXywh reads xywh()'s x, y, width and height, the sides never
-// negative.
-func (r shapeReader) viewBoxXywh(b *computed.ObjectViewBox, args []Component) error {
-	if len(args) != 4 {
-		return fmt.Errorf("expected 4 values, found %d", len(args))
-	}
-	for i, a := range args {
-		t := lengthPercent
-		if i >= 2 {
-			t = sizeLP
-		}
-		l, err := r.length(a, t)
-		if err != nil {
-			return err
-		}
-		b.Values[i] = l
-	}
-
-	return nil
+	return b, err == nil
 }
 
 var _ = writes(propObjectViewBox, viewBoxText, always)

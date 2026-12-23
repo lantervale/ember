@@ -3008,8 +3008,7 @@ var props = func() map[string]prop {
 		}, flips[string]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
-		"background-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages },
-			backgroundImage, flips[[]computed.Image]()),
+		"background-image": backgroundImageProp(),
 		"background-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.BackgroundSizes },
 			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
 		"background-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.BackgroundRepeats },
@@ -3028,8 +3027,7 @@ var props = func() map[string]prop {
 				"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
 				"text": computed.UnderText,
 			}), flips[[]computed.BackgroundBox]()),
-		"mask-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages },
-			backgroundImage, flips[[]computed.Image]()),
+		"mask-image": maskImageProp(),
 		"mask-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.OwnRare().MaskSizes },
 			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
 		"mask-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
@@ -3058,35 +3056,29 @@ var props = func() map[string]prop {
 			}), flips[[]computed.MaskMode]()),
 		"mask-composite": layered(func(c *computed.Computed) *[]computed.MaskComposite { return &c.OwnRare().MaskComposites },
 			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
-		"clip-path": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
-			clipPaths).painted(),
-		"border-shape": field(func(c *computed.Computed) *computed.BorderShape {
-			return &c.OwnRare().BorderShape
-		}, borderShapeOf,
-			borderShapes),
-		"shape-outside": field(func(c *computed.Computed) *computed.ClipPath {
-			return &c.OwnRare().ShapeOutside
-		}, shapeOutside,
-			clipPaths),
+		"clip-path": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath },
+			readClipPath, (*ctx).resolveShape, clipPaths).painted(),
+		"border-shape": onElement(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape },
+			readBorderShapeValue, (*ctx).resolveBorderShape, borderShapes),
+		"shape-outside": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ShapeOutside },
+			readShapeOutsideValue, (*ctx).resolveShape, clipPaths),
 		"shape-margin": lengthField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnRare().ShapeMargin
 		}, sizeLength),
-		"offset-path": field(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
-			offsetPaths),
+		"offset-path": onElement(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath },
+			readOffsetPathValue, (*ctx).resolveOffsetPath, offsetPaths),
 		"offset-distance": lengthField(
 			func(c *computed.Computed) *computed.Length { return &c.OwnRare().OffsetDistance }, anyLength),
-		"offset-position": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
-			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *computed.Computed) *computed.OffsetPlace {
-			return &c.OwnRare().OffsetAnchor
-		}, offsetPlace,
-			offsetPlaces),
-		"offset-rotate": field(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
-			offsetRotate, offsetRotations),
+		"offset-position": onElement(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
+			readOffsetPlace, (*ctx).resolveOffsetPlace, offsetPlaces),
+		"offset-anchor": onElement(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetAnchor },
+			readOffsetPlace, (*ctx).resolveOffsetPlace, offsetPlaces),
+		"offset-rotate": onElement(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
+			readOffsetRotateValue, (*ctx).resolveOffsetRotate, offsetRotations),
 		"shape-image-threshold": onElement(func(c *computed.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
 			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)),
-		"clip": field(
-			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
+		"clip": onElement(func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip },
+			readClipRectValue, (*ctx).resolveClipRect, clipRects).painted(),
 		"text-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows },
 			readShadows, (*ctx).resolveShadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
@@ -3135,9 +3127,8 @@ var props = func() map[string]prop {
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
-		"object-view-box": field(
-			func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
-			viewBoxes),
+		"object-view-box": onElement(func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox },
+			readViewBoxValue, (*ctx).resolveViewBox, viewBoxes),
 		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
 			map[string]computed.ObjectFit{"fill": computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
 				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),

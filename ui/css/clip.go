@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -13,50 +12,15 @@ import (
 // all split by commas or all by whitespace, as Chrome takes them
 // (decision 0246).
 func checkClip(v []Component) error {
-	_, err := readClipRect(nil, v)
+	_, err := readClipRect(v)
 	return err
 }
 
-func clipRect(x *ctx, v []Component) computed.ClipRect {
-	r, _ := readClipRect(x, v)
-	return r
-}
+// readClipRectValue reads a clip value as its described entry does.
+func readClipRectValue(v []Component) (specifiedClipRect, bool) {
+	r, err := readClipRect(v)
 
-// readClipRect reads a clip value, measuring its lengths on x; with x
-// nil it only checks them.
-func readClipRect(x *ctx, v []Component) (computed.ClipRect, error) {
-	var r computed.ClipRect
-	switch {
-	case len(v) == 1 && isWord(v[0], "auto"):
-		return r, nil
-	case len(v) != 1 || v[0].Kind != Function || !strings.EqualFold(v[0].Text, kwRect):
-		return r, errors.New("clip takes auto or rect()")
-	}
-	edges, err := rectEdges(v[0].Args)
-	if err != nil {
-		return r, fmt.Errorf("clip: rect(): %w", err)
-	}
-	r.Set = true
-	sides := [4]struct {
-		edge *float32
-		auto *bool
-	}{
-		{&r.Edges.Top, &r.Auto.Top}, {&r.Edges.Right, &r.Auto.Right},
-		{&r.Edges.Bottom, &r.Auto.Bottom}, {&r.Edges.Left, &r.Auto.Left},
-	}
-	for i, e := range edges {
-		if isWord(e, "auto") {
-			*sides[i].auto = true
-			continue
-		}
-		if err = length(e); err != nil {
-			return r, fmt.Errorf("clip: rect(): %w", err)
-		}
-		if x != nil {
-			*sides[i].edge = x.length(e).At(0)
-		}
-	}
-	return r, nil
+	return r, err == nil
 }
 
 // rectEdges are rect()'s four arguments, split by commas or, where it
