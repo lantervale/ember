@@ -91,9 +91,9 @@ func filesOf() map[cut.Home]string {
 		engine: `
 			ancestors animations cascade colourexpr colourfamily compute conditionreader containerstate
 			controlparts counters counterstyleset cycles described elementfamily firsts fontfacerules
-			generated gradientdraw interpolate keywordfamily lengthfamily linebreak logical measures
-			mediarules pathdata pathshape plainfamily positiontry properties resolveelement resolvelength
-			resolveshadow rotate3d
+			generated gradientdraw interpolate keyframesrules keywordfamily lengthfamily linebreak logical
+			measures mediarules pathdata pathshape plainfamily positiontry properties resolveelement
+			resolvelength resolveshadow rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix
 			varscache`,
@@ -113,7 +113,7 @@ func declsOf() map[cut.Home]string {
 		engine:    `takesProperty takesDeclared tableName`,
 		selectors: `Selector Specificity`,
 		typed: `
-			Declaration Rule Sheet Keyframes Keyframe PositionTry
+			Declaration Rule Sheet
 			PropertyDefinition CounterStyle`,
 	}
 }

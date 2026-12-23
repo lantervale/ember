@@ -33,18 +33,20 @@ A selector's methods ask for more of the element it picks, and each returns a ne
 
 ## States and places
 
-An element can be asked what it is doing, what it holds and where it stands. There are 42 such methods, and each is the CSS pseudo-class of its name:
+An element can be asked what it is doing, what it holds and where it stands. There are 43 such methods, and each but `ListBox` is the CSS pseudo-class of its name:
 
 | Kind | Methods |
 |---|---|
 | What the user does | `Hover`, `Active`, `Focus`, `FocusVisible`, `FocusWithin`, `Target` |
 | What is open | `Open`, `Modal`, `PopoverOpen` |
-| What a control is | `Enabled`, `Disabled`, `Checked`, `Indeterminate`, `Default`, `Required`, `Optional`, `ReadOnly`, `ReadWrite` |
+| What a control is | `Enabled`, `Disabled`, `Checked`, `Indeterminate`, `ListBox`, `Default`, `Required`, `Optional`, `ReadOnly`, `ReadWrite` |
 | What a field holds | `PlaceholderShown`, `Valid`, `Invalid`, `UserValid`, `UserInvalid`, `InRange`, `OutOfRange` |
 | Where it stands | `Root`, `Scope`, `Empty`, `FirstChild`, `LastChild`, `OnlyChild`, `NthChild`, `NthLastChild`, `FirstOfType`, `LastOfType`, `OnlyOfType`, `NthOfType`, `NthLastOfType` |
 | What it is in | `Link`, `Lang`, `Dir`, `Heading` |
 
 `NthChild(a, b)`, `NthLastChild`, `NthOfType` and `NthLastOfType` take the `an+b` of CSS: `NthChild(2, 1)` is every odd child, `NthChild(0, 2)` the second. `Lang(tag)` takes a language, `Dir(selector.RTL)` a direction, `Heading(levels...)` the levels of a heading.
+
+`ListBox` has no name in CSS: it picks a select shown as [rows of the page](02-elements/21-select.md#a-listbox-multiple-or-a-size), one with `multiple` or a `size` above 1.
 
 A state is the Document's to know: what is hovered, focused, disabled or checked is set as it lays itself out, so ask `Matches` after `doc.Layout` or a frame. The example does, and an element is never hovered in it, as no pointer is over the page.
 

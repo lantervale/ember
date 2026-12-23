@@ -32,7 +32,7 @@ var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
 	"flexmoving.go", "fontfacerules.go", "fontmoving.go", "fontstretch.go", "fontvariations.go",
 	"fontweight.go", "gapmoving.go",
 	"generated.go", "gradientdraw.go", "hints.go", "individualtransforms.go", "interactivity.go",
-	"interpolate.go", "keywords.go", "lengthfamily.go",
+	"interpolate.go", "keyframesrules.go", "keywords.go", "lengthfamily.go",
 	"linebreak.go", "logical.go", "maskborder.go", "mediarules.go",
 	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
 	"pathdata.go", "pathshape.go", "properties.go", "resolveelement.go", "resolvelength.go", "resolveshadow.go",

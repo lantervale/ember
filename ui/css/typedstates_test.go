@@ -35,7 +35,9 @@ func statesPage() []*dom.Node {
 	waiting := dom.NewElement(dom.Progress)
 	link := dom.NewElement(dom.A)
 	link.SetAttr("href", "/")
-	page.Append(needed, fixed, waiting, link)
+	rows := dom.NewElement(dom.Select)
+	rows.SetAttr("multiple", "")
+	page.Append(needed, fixed, waiting, link, rows)
 
 	section := dom.NewElement(dom.Section)
 	section.SetAttr("lang", "he")
@@ -74,6 +76,7 @@ func TestAStateAskedInGoIsItsPseudoClass(t *testing.T) {
 		`:disabled`:               every.Disabled(),
 		`:checked`:                every.Checked(),
 		`:indeterminate`:          every.Indeterminate(),
+		`:-ember-listbox`:         every.ListBox(),
 		`:default`:                every.Default(),
 		`:required`:               every.Required(),
 		`:optional`:               every.Optional(),

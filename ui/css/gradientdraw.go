@@ -37,7 +37,7 @@ func mixedStops(stops []computed.Stop, written []colour, method *interpolation, 
 		placed:  placeStops(stops),
 		written: written,
 		sp:      sp,
-		hue:     max(slices.Index(hueMethods, method.hue), 0),
+		hue:     max(slices.Index(hueMethods[:], method.hue), 0),
 	}
 	if !oneUnit(m.placed) {
 		return m.betweenPairs()
