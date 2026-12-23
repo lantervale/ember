@@ -3,6 +3,7 @@ package kit
 import (
 	"strconv"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -43,5 +44,5 @@ func (d declaration) Apply(n *ui.Node) {
 	if s != "" {
 		s += "; "
 	}
-	n.SetStyle(s + d.property + ": " + d.value)
+	css.SetStyle(n, s+d.property+": "+d.value)
 }

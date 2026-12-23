@@ -236,6 +236,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
+| a gradient as `mask-border-source` | its first word taken for the picture's address, joined to the sheet's; read back as written |
 | a gradient in a `cross-fade()` anywhere but a background | left out of the picture composed on the CPU (a border image, a mask, `content`, a list marker), with a warning; a background draws it on the GPU |
 | a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
 | a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |

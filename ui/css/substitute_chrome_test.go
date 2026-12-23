@@ -5,6 +5,7 @@ package css_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -15,7 +16,7 @@ import (
 // progress() and random() with a fixed key compute to with Chrome.
 func TestSubstitutionFunctionsComputeAsInChrome(t *testing.T) {
 	d := ui.NewDocument()
-	d.AddSheet(`
+	css.AddSheet(d, `
 @property --len { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @function --double(--x) { result: calc(var(--x) * 2); }
 @function --pick(--a <length>, --b: 3px) returns <length> {
@@ -83,7 +84,7 @@ func TestSubstitutionFunctionsComputeAsInChrome(t *testing.T) {
 // sibling-count() read again as elements come and go.
 func TestSiblingFunctionsFollowTheTree(t *testing.T) {
 	d := ui.NewDocument()
-	d.AddSheet(`li { width: calc(10px * sibling-index()); height: calc(1px * sibling-count()); }`)
+	css.AddSheet(d, `li { width: calc(10px * sibling-index()); height: calc(1px * sibling-count()); }`)
 	list := ui.Ul()
 	for range 3 {
 		list.Append(ui.Li(ui.Text("x")))

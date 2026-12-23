@@ -5,6 +5,7 @@
 package main
 
 import (
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -49,8 +50,8 @@ body { margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(4,
 `
 
 func main() {
-	d := ui.NewDocument(ui.CSS(sheet))
-	d.Body().Append(ui.Svg(filters, ui.Style("position: absolute; width: 0; height: 0")))
+	d := ui.NewDocument(css.CSS(sheet))
+	d.Body().Append(ui.Svg(filters, css.Style("position: absolute; width: 0; height: 0")))
 	for _, c := range []struct{ filter, text, class string }{
 		{"url(#blur)", "blur", card}, {"url(#srgb)", "sRGB", card}, {"url(#shadow)", "shadow", card},
 		{"url(#glow)", "glow", card}, {"url(#matrix)", "matrix", card}, {"url(#transfer)", "transfer", card},
@@ -59,10 +60,10 @@ func main() {
 		{"url(#blur) grayscale(1)", "then", card}, {"sepia(1) url(#shadow)", "before", card},
 		{"url(#missing)", "missing", card}, {"url(#cut) drop-shadow(3px 3px 0 #000)", "both", card},
 	} {
-		d.Body().Append(ui.Div(ui.Class(c.class), ui.Style("filter: "+c.filter), ui.Text(c.text)))
+		d.Body().Append(ui.Div(ui.Class(c.class), css.Style("filter: "+c.filter), ui.Text(c.text)))
 	}
 	for _, f := range []string{"url(#blur)", "url(#matrix)", "url(#dilate) invert(1)", "url(#missing)"} {
-		d.Body().Append(ui.Div(ui.Class("pane"), ui.Div(ui.Style("backdrop-filter: "+f))))
+		d.Body().Append(ui.Div(ui.Class("pane"), ui.Div(css.Style("backdrop-filter: "+f))))
 	}
 	pages.Run(d, 500, 410)
 }

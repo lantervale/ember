@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -13,11 +14,11 @@ import (
 func TestAFormLinesItsLabelsAndFieldsUp(t *testing.T) {
 	name, volume := kit.TextInput("Ayla"), kit.TextInput("0.6")
 	music := kit.Check("On")
-	sized := kit.TextInput("", ui.Style("width: 90px"))
+	sized := kit.TextInput("", css.Style("width: 90px"))
 	rule := kit.Separator(ui.Class("kit-divider"))
 	form := kit.Form(kit.Field("Name", name), kit.Field("Volume", volume), rule, kit.Field("Music", music),
 		kit.Field("Seed", sized))
-	form.SetStyle("width: 320px")
+	css.SetStyle(form, "width: 320px")
 	s := show(t, form)
 
 	nameLabel, musicLabel := kit.FieldLabel(name), kit.FieldLabel(music)

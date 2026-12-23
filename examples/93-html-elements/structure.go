@@ -5,6 +5,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -111,7 +112,7 @@ func img(*ui.Document) *ui.Node {
 	return ui.Div(
 		ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel")),
 		ui.Text(" "),
-		ui.Img(ui.Attr("src", "panel.png"), ui.Style("width: 72px; image-rendering: pixelated")),
+		ui.Img(ui.Attr("src", "panel.png"), css.Style("width: 72px; image-rendering: pixelated")),
 	)
 }
 
@@ -121,7 +122,7 @@ func img(*ui.Document) *ui.Node {
 func picture(*ui.Document) *ui.Node {
 	return ui.Picture(
 		ui.Source(ui.Attr("media", "(min-width: 100px)"), ui.Attr("srcset", "panel.png 0.5x")),
-		ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), ui.Style("image-rendering: pixelated")),
+		ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), css.Style("image-rendering: pixelated")),
 	)
 }
 
@@ -130,17 +131,17 @@ func picture(*ui.Document) *ui.Node {
 func svg(*ui.Document) *ui.Node {
 	const compass = `<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>` +
 		`<path d="M12 4l3 8-3 8-3-8z" fill="currentColor"/>`
-	return ui.Div(ui.Style("color: #e0a040"),
+	return ui.Div(css.Style("color: #e0a040"),
 		ui.Svg(compass, ui.Attr("viewBox", "0 0 24 24"), ui.Attr("width", "24")),
 		ui.Text(" "),
-		ui.Svg(compass, ui.Attr("viewBox", "0 0 24 24"), ui.Style("width: 72px; color: #7fb0d8")),
+		ui.Svg(compass, ui.Attr("viewBox", "0 0 24 24"), css.Style("width: 72px; color: #7fb0d8")),
 	)
 }
 
 // iframe is a help page in a frame: a Document of its own, laid out in
 // the frame's box and scrolled there.
 func iframe(*ui.Document) *ui.Node {
-	help := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(`
+	help := ui.NewDocument(ui.ScrollingViewport(), css.CSS(`
 		html { background-color: #1d2129; color: #d8d2c4; }
 		body { margin: 12px; }
 		h3 { margin: 0 0 8px; color: #e0a040; }
@@ -157,7 +158,7 @@ func iframe(*ui.Document) *ui.Node {
 
 // hr is a pause menu split in two by a rule.
 func hr(*ui.Document) *ui.Node {
-	return ui.Div(ui.Style("width: 120px"),
+	return ui.Div(css.Style("width: 120px"),
 		ui.Div(ui.Text("Resume")),
 		ui.Div(ui.Text("Settings")),
 		ui.Hr(),

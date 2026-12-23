@@ -374,6 +374,6 @@ func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(comput
 func (r *restyler) anonymous(n *dom.Node, parent *computed.Computed) *computed.Computed {
 	c := computed.Starting(initial, parent)
 	x := &ctx{c: c, parent: parent, em: parent.Font.Size, rem: parent.Font.Size, env: r.env, node: n}
-	x.cascaded(r.pm.cascade(r.pm.matched(n, r.sheets[:1], nil), parent), false)
+	x.cascaded(r.pm.cascade(r.pm.matched(n, r.sheets[:r.pm.defaults], nil), parent), false)
 	return c
 }

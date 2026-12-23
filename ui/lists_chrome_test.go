@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -60,12 +61,12 @@ func TestCounterStylesWriteEachValueAsChromes(t *testing.T) {
 	for _, name := range names {
 		p := ui.P()
 		for v := -3; v <= 14; v++ {
-			p.Append(ui.Span(ui.Class("c-"+name), ui.Style(fmt.Sprintf("counter-reset: n %d", v)), ui.Text("|")))
+			p.Append(ui.Span(ui.Class("c-"+name), css.Style(fmt.Sprintf("counter-reset: n %d", v)), ui.Text("|")))
 		}
 		ps = append(ps, p)
 		sheet += fmt.Sprintf(".c-%s::before { content: counter(n, %s); }\n", name, name)
 	}
-	d := ui.NewDocument(ui.CSS(counterStyles + sheet))
+	d := ui.NewDocument(css.CSS(counterStyles + sheet))
 	d.Body().Append(ps...)
 	r := chrome.Match(t, d, geom.V2(900, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -85,7 +86,7 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 	for i, f := range funcs {
 		p := ui.P()
 		for v := -3; v <= 14; v++ {
-			p.Append(ui.Span(ui.Class(fmt.Sprintf("c%d", i)), ui.Style(fmt.Sprintf("counter-reset: n %d", v)),
+			p.Append(ui.Span(ui.Class(fmt.Sprintf("c%d", i)), css.Style(fmt.Sprintf("counter-reset: n %d", v)),
 				ui.Text("|")))
 		}
 		ol := ui.Ol(ui.Class(fmt.Sprintf("l%d", i)), ui.Attr("start", "-1"))
@@ -95,7 +96,7 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 		nodes = append(nodes, p, ol)
 		sheet += fmt.Sprintf(".c%d::before { content: counter(n, %s); }\n.l%d { list-style-type: %s; }\n", i, f, i, f)
 	}
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	d.Body().Append(nodes...)
 	r := chrome.Match(t, d, geom.V2(700, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -119,7 +120,7 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 // strings, ::marker's content, pictures and gradients, in an empty item
 // and on a line of their own before a block, and gradients outside.
 func TestInsideMarkersStandFirstOnTheirLineAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 ul { margin: 0; padding: 0 0 0 40px; list-style-position: inside; }
 .big { font-size: 22px; }
@@ -155,7 +156,7 @@ ul { margin: 0; padding: 0 0 0 40px; list-style-position: inside; }
 // one device pixel a point and at two.
 func TestAnOutsidePictureMarkerHoldsItsItemsFirstLineAsChromes(t *testing.T) {
 	for _, scale := range []float32{1, 2} {
-		d := ui.NewDocument(ui.CSS(`
+		d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 div { display: list-item; margin-left: 96px; }
 .pic { list-style-image: url(pic.png); }
@@ -179,7 +180,7 @@ div { display: list-item; margin-left: 96px; }
 // reversed() (CSS.supports says false), so the declaration is dropped and
 // the counter made where it is first incremented.
 func TestReversedCountersAreDroppedAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 20px; }
 ol, ul { margin: 0 0 4px; }
 li::before { content: counter(list-item) " " counter(c) "|"; display: inline-block; }
@@ -231,7 +232,7 @@ func TestReversedListItemCountersAsChromes(t *testing.T) {
 // its numbers written in roman and in letters as well, for their widths
 // to tell them apart.
 func listItemCounters() *ui.Document {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 14px; }
 ol, ul { margin: 0 0 4px; padding: 0; display: flex; gap: 12px; list-style: upper-roman inside; }
 li::before {
@@ -248,7 +249,7 @@ li::before {
 		}
 		return args
 	}
-	style := ui.Style
+	style := css.Style
 	rev := func(start string, args ...ui.Arg) *ui.Node {
 		return ui.Ol(append([]ui.Arg{ui.Attr("reversed", ""), ui.Attr("start", start)}, args...)...)
 	}
@@ -286,7 +287,7 @@ li::before {
 // numbers, strings, ::marker's content and pictures, before a block and
 // beside text whose bidi reorders it.
 func TestInsideMarkersOfRightToLeftItemsAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 ul, ol { margin: 0 0 6px; padding: 0 40px 0 0; list-style-position: inside; }
 .d { list-style-type: decimal; } .c { list-style-type: circle; } .str { list-style-type: "->"; }
@@ -308,7 +309,7 @@ ul, ol { margin: 0 0 6px; padding: 0 40px 0 0; list-style-position: inside; }
 			li("d narrow", ui.Span(ui.Text("words that wrap past the first line"))),
 			li("d center", x()), li("d start", x()),
 		),
-		ui.Ol(li("", ui.Attr("dir", "rtl"), x()), li("", ui.Style("direction: rtl"), ui.Text("item"))),
+		ui.Ol(li("", ui.Attr("dir", "rtl"), x()), li("", css.Style("direction: rtl"), ui.Text("item"))),
 	)
 	r := chrome.Match(t, d, geom.V2(500, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -320,7 +321,7 @@ ul, ol { margin: 0 0 6px; padding: 0 40px 0 0; list-style-position: inside; }
 // as the bullet and the space after it, the line's height, a picture's
 // over the picture.
 func TestMarkersTakeThePointerAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 ul, ol { margin: 0 0 6px; padding: 0 60px; }
 li { margin-bottom: 4px; }
@@ -424,7 +425,7 @@ return e ? e.id : "";
 // TestListTypeAttributesStyleAsChromes compares the list-style-type the
 // type attributes of ol, ul and li give with getComputedStyle's.
 func TestListTypeAttributesStyleAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(".greek { list-style-type: lower-greek; }"))
+	d := ui.NewDocument(css.CSS(".greek { list-style-type: lower-greek; }"))
 	li := func(args ...ui.Arg) *ui.Node { return ui.Li(append(args, ui.Text("x"))...) }
 	d.Body().Append(
 		ui.Ol(ui.Attr("type", "a"), li(), li(ui.Attr("type", "I")), li(ui.Attr("type", "disc"))),
@@ -474,7 +475,7 @@ func listStyleType(st *computed.Computed) string {
 // replace an element by its picture, sized as an img; content of a string,
 // or of a url() and more, leaves an element as it is.
 func TestContentURLReplacesAnElementAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 .pic { content: url(pic.png); }
 .framed { border: 3px solid; padding: 2px; }
@@ -505,7 +506,7 @@ body { margin: 8px; font-size: 16px; }
 func TestCheckboxesAndRadiosTakeBeforeAndAfterAsChromes(t *testing.T) {
 	for _, display := range []string{"inline", "inline-block; width: 10px; height: 6px"} {
 		t.Run(display, func(t *testing.T) {
-			d := ui.NewDocument(ui.CSS(`
+			d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 p { margin: 0 0 10px; }
 input[type=text] { width: 120px; }

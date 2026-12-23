@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +25,7 @@ func opt(text string, args ...ui.Arg) *ui.Node {
 
 func main() {
 	multiple := ui.Attr("multiple", "")
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("row"),
 			ui.Select(multiple, opt("Sword"), opt("Bow", ui.Selected()), opt("Wand", ui.Selected()), opt("Staff")),

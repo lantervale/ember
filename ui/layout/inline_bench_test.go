@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -16,8 +17,8 @@ func BenchmarkInlineText(b *testing.B) {
 	const words = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
 	d := ui.NewDocument()
 	for range 50 {
-		d.Body().Append(ui.P(ui.Style("width: 240px"), ui.Text(words+" "),
-			ui.Span(ui.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
+		d.Body().Append(ui.P(css.Style("width: 240px"), ui.Text(words+" "),
+			ui.Span(css.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
 	}
 	size := geom.V2(800, 600)
 	d.Layout(size)
@@ -35,7 +36,7 @@ func BenchmarkAWidthResizeOfProse(b *testing.B) {
 	d := ui.NewDocument()
 	for range 50 {
 		d.Body().Append(ui.P(ui.Text(words+" "),
-			ui.Span(ui.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
+			ui.Span(css.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
 	}
 	widths := []float32{800, 700}
 	d.Layout(geom.V2(widths[0], 600))
@@ -57,9 +58,9 @@ func preOfManySpannedLines() *ui.Document {
 	var lines []ui.Arg
 	for i := range 6000 {
 		lines = append(lines,
-			ui.Span(ui.Style("color: #246"), ui.Text("func line"+strconv.Itoa(i)+"() {")),
+			ui.Span(css.Style("color: #246"), ui.Text("func line"+strconv.Itoa(i)+"() {")),
 			ui.Text("  "),
-			ui.Span(ui.Style("font-weight: bold"), ui.Text("return "+strconv.Itoa(i*7))),
+			ui.Span(css.Style("font-weight: bold"), ui.Text("return "+strconv.Itoa(i*7))),
 			ui.Text("\n"))
 	}
 	d.Body().Append(ui.Pre(lines...))

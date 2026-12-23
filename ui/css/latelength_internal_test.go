@@ -1,6 +1,7 @@
 package css
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -12,16 +13,39 @@ import (
 )
 
 // lengthLonghands are the length longhands of the table beside width, the
-// sides, the gaps and the sizes among them (lengthField).
+// sides, the gaps and the sizes among them: every one built with
+// lengthField, which TestTheLengthLonghandsAreThese holds.
 //
 //nolint:gochecknoglobals // a test corpus
 var lengthLonghands = []string{
 	"margin-top", "margin-right", "margin-bottom", "margin-left",
 	"padding-top", "padding-right", "padding-bottom", "padding-left",
 	"top", "right", "bottom", "left",
+	"scroll-margin-top", "scroll-margin-right", "scroll-margin-bottom", "scroll-margin-left",
+	"scroll-padding-top", "scroll-padding-right", "scroll-padding-bottom", "scroll-padding-left",
 	"row-gap", "column-gap", "column-width", "column-height",
 	"shape-margin", "offset-distance", "text-underline-offset", "perspective",
 	"height", "min-width", "min-height", "max-width", "max-height", "flex-basis",
+}
+
+// The length longhands are those of the table whose late value is a width's
+// kind, lengthField's, and width itself.
+func TestTheLengthLonghandsAreThese(t *testing.T) {
+	t.Parallel()
+
+	widthDecl := declaration(t, "width: var(--w)")
+	width := widthDecl.Late()
+	var found []string
+	for name, p := range props {
+		if p.late == nil || name == "width" {
+			continue
+		}
+		if reflect.TypeOf(p.late(name, nil)) == reflect.TypeOf(width) {
+			found = append(found, name)
+		}
+	}
+
+	assert.ElementsMatch(t, lengthLonghands, found)
 }
 
 // Every length longhand read through variables settles late, as width does;

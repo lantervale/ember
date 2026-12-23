@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -16,7 +17,7 @@ func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
 	sheet := `.body { display: flex; flex-direction: column; height: 150px; overflow-y: auto; gap: 4px; width: 300px; }
 .slots { column-gap: 12px; row-gap: 4px; }
 .fill { width: 100%; }`
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css"))
 	g := kit.Grid(3, kit.Columns("max-content 1fr 64px"), ui.Class("slots"))
 	var fields []*ui.Node
 	for i := range 4 {
@@ -24,7 +25,7 @@ func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
 		g.Append(kit.Label(fmt.Sprint(i)), kit.Label("Bow"), f)
 		fields = append(fields, f)
 	}
-	d.Body().Append(ui.Div(ui.Class("body"), g, ui.Div(ui.Style("height: 400px; flex: none"))))
+	d.Body().Append(ui.Div(ui.Class("body"), g, ui.Div(css.Style("height: 400px; flex: none"))))
 	d.Layout(geom.V2(640, 360))
 	for i := 1; i < len(fields); i++ {
 		above, below := fields[i-1].Box(), fields[i].Box()

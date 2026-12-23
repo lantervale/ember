@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -15,13 +16,13 @@ func TestWebkitBoxMatchesChrome(t *testing.T) {
 .b > div { width: 40px; height: 30px; background: #888 } .b > .a { width: auto; height: auto }
 .v { -webkit-box-orient: vertical } .n { width: 100px }`
 	box := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("b"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
 	}
 	item := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{css.Style(style)}, kids...)...)
 	}
 	auto := func(style, text string) *ui.Node {
-		return ui.Div(ui.Class("a"), ui.Style(style), ui.Text(text))
+		return ui.Div(ui.Class("a"), css.Style(style), ui.Text(text))
 	}
 	cases := map[string]*ui.Document{
 		"-webkit-box-pack": styled(sheet,
@@ -76,7 +77,7 @@ func TestWebkitBoxMatchesChrome(t *testing.T) {
 			box("width: 200px", ui.I(ui.Text("some")), ui.Text(" "), ui.I(ui.Text("text")), ui.Text(" "),
 				ui.Span(ui.I(ui.Text("inline")), ui.Text(" "), ui.I(ui.Text("span"))), ui.Text(" "), ui.B(ui.Text("bold"))),
 			box("width: 200px", ui.Text("some text inline span bold"), auto("", "blk"), ui.Text("more text here")),
-			ui.Span(ui.Class("b"), ui.Style("display: -webkit-inline-box; width: auto; height: auto"),
+			ui.Span(ui.Class("b"), css.Style("display: -webkit-inline-box; width: auto; height: auto"),
 				item("-webkit-box-flex: 1", ui.Text("a")), item("", ui.Text("b")))),
 	}
 	for name, d := range cases {

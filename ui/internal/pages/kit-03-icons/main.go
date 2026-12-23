@@ -6,6 +6,7 @@ import (
 	"embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -25,17 +26,17 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	d := ui.NewDocument(kit.Theme(), set.Sheet(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
+	d := ui.NewDocument(kit.Theme(), set.Sheet(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
 		"page.css"))
 	row := func(name string, n *ui.Node) {
 		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(ui.Class("box"), n))
 	}
 	row("icon", kit.NewIcon(set, "square"))
-	row("13px", kit.NewIcon(set, "triangle", ui.Style("font-size: 13px")))
-	row("20px", kit.NewIcon(set, "triangle", ui.Style("font-size: 20px")))
-	row("30px", kit.NewIcon(set, "square", ui.Style("font-size: 30px")))
-	row("accent", kit.NewIcon(set, "square", ui.Style("color: var(--accent-color)")))
-	row("muted", kit.NewIcon(set, "triangle", ui.Style("color: var(--muted-color)")))
+	row("13px", kit.NewIcon(set, "triangle", css.Style("font-size: 13px")))
+	row("20px", kit.NewIcon(set, "triangle", css.Style("font-size: 20px")))
+	row("30px", kit.NewIcon(set, "square", css.Style("font-size: 30px")))
+	row("accent", kit.NewIcon(set, "square", css.Style("color: var(--accent-color)")))
+	row("muted", kit.NewIcon(set, "triangle", css.Style("color: var(--muted-color)")))
 	row("label", kit.Label("Save", kit.Icon(set, "triangle")))
 	row("caps", kit.Label("TILES", ui.Class("kit-caps"), kit.Icon(set, "square")))
 	row("rich text", kit.RichText("[b]Bold[/b] after", kit.Icon(set, "square")))

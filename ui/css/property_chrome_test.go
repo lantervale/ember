@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -30,7 +31,7 @@ func varsCompared(names []string) map[string]func(*computed.Computed) string {
 // where the rule says so.
 func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
 	d := ui.NewDocument()
-	d.AddSheet(registeredSheet)
+	embercss.AddSheet(d, registeredSheet)
 	d.Body().Append(
 		ui.Div(ui.Class("a"), ui.Div(ui.Class("b"), ui.Span(ui.Text("x")))),
 		ui.Div(ui.Class("a", "c"), ui.Div(ui.Class("d"))),
@@ -43,13 +44,13 @@ func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
 // its name.
 func TestRegisterPropertyAsChromesRegisterProperty(t *testing.T) {
 	d := ui.NewDocument()
-	d.AddSheet(`@property --w { syntax: "<color>"; inherits: true; initial-value: red; }
+	embercss.AddSheet(d, `@property --w { syntax: "<color>"; inherits: true; initial-value: red; }
 div { --w: 2em; --g: calc(1em * 2); font-size: 12px; }`)
 	for _, def := range []css.PropertyDefinition{
 		{Name: "--w", Syntax: "<length>", Initial: "1px"},
 		{Name: "--g", Syntax: "<length> | <percentage>", Inherits: true, Initial: "50%"},
 	} {
-		if err := d.RegisterProperty(def); err != nil {
+		if err := embercss.RegisterProperty(d, def); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -78,7 +79,7 @@ func TestRegisteredPropertiesTransitionAsInChrome(t *testing.T) {
 	for _, at := range []float32{2.5, 7.5} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := ui.NewDocument()
-			d.AddSheet(src)
+			embercss.AddSheet(d, src)
 			d.Body().Append(ui.Div(ui.Class("a", "e")), ui.Div(ui.Class("a", "f")))
 			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
@@ -119,7 +120,7 @@ func TestCustomPropertiesAnimateAsInChrome(t *testing.T) {
 	for _, at := range []float32{2.5, 7.5} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := ui.NewDocument()
-			d.AddSheet(src)
+			embercss.AddSheet(d, src)
 			d.Body().Append(ui.Div(ui.Class("g"), ui.Span(ui.Text("x"))))
 			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())

@@ -8,6 +8,7 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +25,7 @@ div { white-space: nowrap; margin-bottom: 2px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"page.css":     {Data: []byte(sheet)},
 		"featured.ttf": {Data: featured},
 	}, "page.css"))
@@ -40,7 +41,7 @@ func main() {
 		{"font-variant-numeric: diagonal-fractions", "1/2 3/4 7/8"},
 		{`font-feature-settings: "smcp", "tnum"; font-size: 14px`, "settings: office 1024"},
 	} {
-		d.Body().Append(ui.Div(ui.Style(line[0]), ui.Text(line[1])))
+		d.Body().Append(ui.Div(css.Style(line[0]), ui.Text(line[1])))
 	}
 	pages.Run(d, 440, 360)
 }

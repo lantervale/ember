@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -381,7 +382,7 @@ for (const type of `+string(typeList)+`) { const e = doc.createElement("input");
 for (const tag of ["textarea", "select", "button", "p"]) read(doc.createElement(tag));
 return out;`, &chromes)
 	d := ui.NewDocument(ui.BrowserSheets())
-	d.Body().SetStyle(look)
+	embercss.SetStyle(d.Body(), look)
 	for _, typ := range types {
 		d.Body().Append(ui.Input(ui.Type(typ)))
 	}
@@ -430,7 +431,7 @@ const sel = doc.createElement("select"), opt = doc.createElement("option");
 sel.appendChild(opt); add(sel); read(opt);
 return out;`, &chromes)
 	d := ui.NewDocument(ui.BrowserSheets())
-	d.Body().SetStyle(look)
+	embercss.SetStyle(d.Body(), look)
 	for _, typ := range types {
 		d.Body().Append(ui.Input(ui.Type(typ)))
 	}

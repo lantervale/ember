@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -13,14 +14,14 @@ import (
 
 // settings is a small settings screen: a heading, a form and two buttons.
 func settings(*gallery) *ui.Node {
-	return kit.Panel(ui.Style("width: 380px; padding: 20px 24px"),
-		ui.H2(ui.Text("Settings"), ui.Style("margin: 0 0 12px")),
+	return kit.Panel(css.Style("width: 380px; padding: 20px 24px"),
+		ui.H2(ui.Text("Settings"), css.Style("margin: 0 0 12px")),
 		kit.Form(
 			kit.Field("Name", kit.TextInput("Ayla", ui.ID("name"))),
 			kit.Field("Volume", kit.Slider(60, ui.ID("volume"))),
 			kit.Field("Music", kit.Switch("", ui.ID("music"), ui.Checked(true))),
 		),
-		kit.Row(kit.Gap(8), kit.JustifyEnd(), ui.Style("margin-top: 12px"),
+		kit.Row(kit.Gap(8), kit.JustifyEnd(), css.Style("margin-top: 12px"),
 			kit.Button("Cancel"),
 			kit.Button("Save", kit.Primary(), ui.ID("save")),
 		),
@@ -30,13 +31,13 @@ func settings(*gallery) *ui.Node {
 // styled is plain elements given their look by the style attribute.
 func styled(*gallery) *ui.Node {
 	return ui.Div(
-		ui.Style(
+		css.Style(
 			"display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; align-items: center; padding: 12px; "+
 				"border: 1px solid #8a7a5a; border-radius: 8px; background-color: #2b2f3a; width: 280px",
 		),
-		ui.Div(ui.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
-		ui.Strong(ui.Text("Ember Quest"), ui.Style("color: #f2e6c9; font-size: 18px")),
-		ui.Span(ui.Text("Area 2 · 1.5k to home"), ui.Style("color: #9a9384; font-size: 13px")),
+		ui.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
+		ui.Strong(ui.Text("Ember Quest"), css.Style("color: #f2e6c9; font-size: 18px")),
+		ui.Span(ui.Text("Area 2 · 1.5k to home"), css.Style("color: #9a9384; font-size: 13px")),
 	)
 }
 
@@ -45,18 +46,18 @@ func styled(*gallery) *ui.Node {
 // reward that clears them both.
 func floated(*gallery) *ui.Node {
 	return ui.Div(
-		ui.Style("display: flow-root; width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
+		css.Style("display: flow-root; width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
 			"background-color: #2b2f3a; color: #d8ceb4; font-size: 13px; line-height: 18px; text-indent: 16px"),
-		ui.Div(ui.ID("portrait"), ui.Style("float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; "+
+		ui.Div(ui.ID("portrait"), css.Style("float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; "+
 			"border-radius: 8px; background-color: #e0a040")),
-		ui.P(ui.ID("first"), ui.Style("margin: 0 0 6px"), ui.Text("The lamplighter of Lantervale has lost her ember. "+
+		ui.P(ui.ID("first"), css.Style("margin: 0 0 6px"), ui.Text("The lamplighter of Lantervale has lost her ember. "+
 			"She last had it at the mill, before the fog came down from the hills and the road went dark. "+
 			"Find it before the night bell, and the lamps of the old bridge will burn again.")),
-		ui.Div(ui.ID("tip"), ui.Style("float: right; width: 96px; margin: 2px 0 6px 12px; padding: 6px 8px; "+
+		ui.Div(ui.ID("tip"), css.Style("float: right; width: 96px; margin: 2px 0 6px 12px; padding: 6px 8px; "+
 			"border-radius: 6px; background-color: #3a4152; color: #9a9384; font-size: 12px; text-indent: 0"),
 			ui.Text("Tip: the miller only talks after dusk, and never for free.")),
-		ui.P(ui.ID("second"), ui.Style("margin: 0 0 6px"), ui.Text("Ask at the mill first.")),
-		ui.Div(ui.ID("reward"), ui.Style("clear: both; padding-top: 6px; border-top: 1px solid #4a4f5c; "+
+		ui.P(ui.ID("second"), css.Style("margin: 0 0 6px"), ui.Text("Ask at the mill first.")),
+		ui.Div(ui.ID("reward"), css.Style("clear: both; padding-top: 6px; border-top: 1px solid #4a4f5c; "+
 			"color: #f2e6c9; text-indent: 0"), ui.Strong(ui.Text("Reward")), ui.Text(" · 40 gold and a lit lantern")),
 	)
 }
@@ -66,12 +67,12 @@ func floated(*gallery) *ui.Node {
 // avoid kept whole.
 func columned(*gallery) *ui.Node {
 	entry := func(id, style, day, text string) *ui.Node {
-		return ui.P(ui.ID(id), ui.Style("margin: 0 0 8px; "+style), ui.Strong(ui.Text(day), ui.Style("color: #f2e6c9")),
+		return ui.P(ui.ID(id), css.Style("margin: 0 0 8px; "+style), ui.Strong(ui.Text(day), css.Style("color: #f2e6c9")),
 			ui.Text(" "+text))
 	}
 	return ui.Div(
 		ui.ID("journal"),
-		ui.Style("width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
+		css.Style("width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
 			"background-color: #2b2f3a; color: #d8ceb4; font-size: 13px; line-height: 18px; "+
 			"column-count: 2; column-gap: 24px; column-rule: 1px solid #4a4f5c"),
 		entry("monday", "", "Monday.", "Left the mill at dawn with the lamplighter's map. The fog sat low on the "+
@@ -128,7 +129,7 @@ func mapCanvas(g *gallery) *ui.Node {
 			c.Circle(at, 5, color.Hex("#e0a040"))
 		}
 	}, ui.ID("minimap"), ui.Attr("width", "200"), ui.Attr("height", "150"),
-		ui.Style("border: 1px solid #8a7a5a; border-radius: 6px"))
+		css.Style("border: 1px solid #8a7a5a; border-radius: 6px"))
 	return minimap
 }
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -17,7 +18,7 @@ import (
 // where it was taken.
 func TestThePointerHoversAndPressesARangesParts(t *testing.T) {
 	r := ui.Input(ui.Type("range"), ui.Value("20"), ui.Class("r"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`body { margin: 0; }
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`body { margin: 0; }
 .r { appearance: none; margin: 0; width: 200px; }
 .r::-webkit-slider-runnable-track { height: 8px; }
 .r::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -6px; }`)}, r)
@@ -48,7 +49,7 @@ func TestThePointerHoversAndPressesARangesParts(t *testing.T) {
 func TestAVerticalRangeIsDraggedDownIt(t *testing.T) {
 	down := ui.Input(ui.Type("range"), ui.Value("0"), ui.Class("v"))
 	up := ui.Input(ui.Type("range"), ui.Value("0"), ui.Class("v"), ui.Attr("dir", "rtl"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`body { margin: 0; display: flex; }
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`body { margin: 0; display: flex; }
 .v { writing-mode: vertical-lr; margin: 0; height: 100px; }`)}, down, up)
 	l.frames(2)
 	l.dragged(geom.V2(8, 10), geom.V2(8, 75))

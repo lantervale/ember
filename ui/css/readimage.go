@@ -101,7 +101,7 @@ type specifiedImageFn struct {
 // none of them reads as nothing, which the grammar's check never passes.
 func readImage(v []Component) (specifiedImage, bool) {
 	light := inScheme(v, false)
-	s, ok := readSchemedImage(light)
+	s, ok := readImageAsWritten(light)
 	if !ok {
 		return s, false
 	}
@@ -109,7 +109,7 @@ func readImage(v []Component) (specifiedImage, bool) {
 	if sameComponents(dark, light) {
 		return s, true
 	}
-	schemed, _ := readSchemedImage(dark)
+	schemed, _ := readImageAsWritten(dark)
 	s.dark = &schemed
 
 	return s, true
@@ -125,9 +125,10 @@ func sameComponents(a, b []Component) bool {
 	return len(a) == 0 || &a[0] == &b[0]
 }
 
-// readSchemedImage is readImage of a value whose light-dark() and system
-// colours are resolved in one scheme already (inScheme).
-func readSchemedImage(v []Component) (specifiedImage, bool) {
+// readImageAsWritten is readImage of a value as written: its light-dark()
+// and system colours resolved in one scheme already (inScheme), or left as
+// they are for a longhand the token path never rewrote.
+func readImageAsWritten(v []Component) (specifiedImage, bool) {
 	if len(v) == 0 {
 		return specifiedImage{}, false
 	}

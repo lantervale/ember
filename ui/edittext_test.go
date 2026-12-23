@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -17,7 +18,7 @@ const pageBox = "display: inline-block; box-sizing: border-box; width: 100px; he
 
 func textArea(args ...ui.Arg) *ui.Node {
 	given := append(
-		[]ui.Arg{ui.Style(pageBox)},
+		[]ui.Arg{css.Style(pageBox)},
 		args...,
 	)
 
@@ -29,7 +30,7 @@ func neutralPage(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.EditText(),
-			ui.Style(pageBox),
+			css.Style(pageBox),
 		},
 		args...,
 	)
@@ -129,7 +130,7 @@ func TestATextReadsATextareasAttributes(t *testing.T) {
 		n := build(ui.Placeholder("Notes"), ui.Attr("required", ""), ui.Attr("maxlength", "3"))
 		fixed := build(ui.Attr("readonly", ""), ui.Text("kept"))
 		off := build(ui.Disabled(), ui.Text("off"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n, fixed, off)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n, fixed, off)
 		assert.InDelta(t, 60, n.Box().W, 0.01, ":placeholder-shown")
 		assert.InDelta(t, 30, n.Box().H, 0.01, ":invalid while a required text is empty")
 
@@ -186,7 +187,7 @@ func TestADisabledFieldsetDisablesItsTexts(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		n := build(ui.Text("kept"))
 		set := ui.Fieldset(ui.Attr("disabled", ""), n)
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, set)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, set)
 
 		l.clickAt(n)
 		l.typed("!")
@@ -205,7 +206,7 @@ func TestADisabledFieldsetDisablesItsTexts(t *testing.T) {
 func TestADragSelectsATextsLinesAlone(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		n := build(ui.Text("one\ntwo"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(selectable)}, ui.P(ui.Text("before")), n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, ui.P(ui.Text("before")), n)
 
 		l.drag(alongOf(n, 0, 0.1), alongOf(n, 0.9, 0.5))
 		assert.Empty(t, l.doc.Selection().Text, "the page's selection leaves it out")
@@ -218,8 +219,8 @@ func TestADragSelectsATextsLinesAlone(t *testing.T) {
 func TestATextIsAsBigAsATextareaUntilItsStyleSaysOtherwise(t *testing.T) {
 	const plain = "font: 16px Go; line-height: 20px; padding: 0; border: 0; overflow: auto"
 	sizes := map[string][]ui.Arg{
-		"20 by 2":           {ui.Style(plain)},
-		"its rows and cols": {ui.Style(plain), ui.Attr("rows", "5"), ui.Attr("cols", "8")},
+		"20 by 2":           {css.Style(plain)},
+		"its rows and cols": {css.Style(plain), ui.Attr("rows", "5"), ui.Attr("cols", "8")},
 	}
 	for name, args := range sizes {
 		t.Run(name, func(t *testing.T) {
@@ -248,7 +249,7 @@ func TestANeutralTextStartsWithItsValueElseTheTextInside(t *testing.T) {
 func TestANeutralTextKeepsItsBreaksWhateverItsWhiteSpace(t *testing.T) {
 	for _, space := range []string{"normal", "nowrap", "pre-wrap", "pre-line"} {
 		t.Run(space, func(t *testing.T) {
-			n := neutralPage(ui.Style("white-space: "+space), ui.Text("a\nb\nc\nd\ne\nf"))
+			n := neutralPage(css.Style("white-space: "+space), ui.Text("a\nb\nc\nd\ne\nf"))
 			l := liveDoc(t, n)
 			l.doc.Focus(n)
 			l.frames(1)
@@ -264,7 +265,7 @@ func TestANeutralTextKeepsItsBreaksWhateverItsWhiteSpace(t *testing.T) {
 func TestANeutralTextKeepsItsSpacesWhateverItsWhiteSpace(t *testing.T) {
 	for _, space := range []string{"normal", "nowrap", "pre-wrap", "pre-line"} {
 		t.Run(space, func(t *testing.T) {
-			n := neutralPage(ui.Style("white-space: "+space), ui.Text("a          b"))
+			n := neutralPage(css.Style("white-space: "+space), ui.Text("a          b"))
 			l := liveDoc(t, n)
 
 			l.clickAt(n)

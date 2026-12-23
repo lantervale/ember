@@ -20,6 +20,7 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -123,7 +124,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 			return goregular.TTF, nil
 		}
 		return gobold.TTF, nil
-	}), ui.CSS(sheet))
+	}), css.CSS(sheet))
 	for _, f := range lateFaces {
 		d.Body().Append(ui.Div(ui.Span(ui.ID(f.id()), ui.Text(lateText))))
 	}

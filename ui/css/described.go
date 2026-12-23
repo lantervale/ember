@@ -2,6 +2,7 @@ package css
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/rules"
@@ -19,6 +20,10 @@ type described[Specified, Computed any] struct {
 	resolve func(x *ctx, s Specified) Computed
 	store   func(c *computed.Computed) *Computed
 	how     interp[Computed]
+	// write is a specified value as a declaration says it, "" for one it cannot
+	// say; nil for a longhand whose values are written by their type
+	// (valueDeclared).
+	write func(s Specified) string
 }
 
 // prop is d in the table's shape, until every longhand is described this way
@@ -47,7 +52,45 @@ func (d described[Specified, Computed]) prop() prop {
 		*d.store(x.c) = d.resolve(x, specified)
 	}
 
-	return prop{set: set, inherit: inherit, anim: d.how.on(d.store), read: read, place: place}
+	return prop{
+		set:     set,
+		inherit: inherit,
+		anim:    d.how.on(d.store),
+		read:    read,
+		place:   place,
+		write:   checkedWriter(d.write, d.read),
+	}
+}
+
+// checkedWriter is write for a specified value behind an interface, its text
+// kept only when read gives the same value of it: a value with no text is an
+// error for its caller, a wrong one would go unseen.
+func checkedWriter[Specified any](
+	write func(s Specified) string,
+	read func(v []Component) (Specified, bool),
+) func(specified any) string {
+	if write == nil {
+		write = func(s Specified) string { return valueDeclared(s) }
+	}
+
+	return func(specified any) string {
+		value, ours := specified.(Specified)
+		if !ours {
+			return ""
+		}
+
+		text := write(value)
+		if text == "" {
+			return ""
+		}
+
+		again, ok := read(items(componentsOf(text)))
+		if !ok || !reflect.DeepEqual(again, value) {
+			return ""
+		}
+
+		return text
+	}
 }
 
 // lateProp is prop for a longhand whose value read through variables the

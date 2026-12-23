@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -20,7 +21,7 @@ import (
 // OldHebrew, OldArabic).
 func scripted(t *testing.T, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Thai; src: url(thai.ttf); }
 @font-face { font-family: Lao; src: url(lao.ttf); }
 @font-face { font-family: Hebrew; src: url(hebrew.ttf); }
@@ -32,7 +33,7 @@ div { margin: 0 0 4px; }
 span { display: inline-block; font-size: 24px; }
 `))
 	for _, s := range spans {
-		d.Body().Append(ui.Div(ui.Span(ui.Style("font-family: "+s[0]), ui.Text(s[1]))))
+		d.Body().Append(ui.Div(ui.Span(css.Style("font-family: "+s[0]), ui.Text(s[1]))))
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)
@@ -99,7 +100,7 @@ func TestAVariationSequenceTakesItsGlyphAsInChrome(t *testing.T) {
 // colour, against Chrome, which shapes each with its paragraph's text
 // round it: the letters keep their joined forms.
 func TestAnArabicWordCutByElementsJoinsAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Joined; src: url(arabic.ttf); }
 div { margin: 0 0 4px; font: 24px Joined, monospace; }
 .big { font-size: 30px; }

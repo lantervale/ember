@@ -48,7 +48,7 @@ A program that draws its own header, as a browser draws its tabs, gives its wind
 win := platform.NewWindow(platform.Title("explorer"), platform.OwnTitleBar())
 
 area := win.TitleBarArea() // read each frame: zero in fullscreen
-header.SetStyle(fmt.Sprintf("height: %gpx; padding-left: %gpx", area.Height, area.Left)) // 40 and 84 on macOS 26
+css.SetStyle(header, fmt.Sprintf("height: %gpx; padding-left: %gpx", area.Height, area.Left)) // 40 and 84 on macOS 26
 ```
 
 | Method | What it does |

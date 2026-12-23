@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -112,7 +113,7 @@ return `+string(list)+`.map(d => {
 });`, &want)
 	d := ui.NewDocument()
 	for _, dc := range decls {
-		d.Body().Append(ui.Div(ui.Style(dc.Prop + ": " + dc.Value)))
+		d.Body().Append(ui.Div(css.Style(dc.Prop + ": " + dc.Value)))
 	}
 	d.Layout(geom.V2(400, 300))
 	for i, n := range d.Body().Children() {
@@ -158,12 +159,12 @@ return `+string(list)+`.map(d => {
 });`, &want)
 	d := ui.NewDocument()
 	for _, dc := range decls {
-		d.Body().Append(ui.Div(ui.Style(dc.Prop + ": " + dc.Value)))
+		d.Body().Append(ui.Div(css.Style(dc.Prop + ": " + dc.Value)))
 	}
 	d.Layout(geom.V2(400, 300))
 	for i, n := range d.Body().Children() {
 		for k, p := range alignLonghands {
-			got, _ := d.ComputedValue(n, p)
+			got, _ := css.ComputedValue(d, n, p)
 			if got != want[i][k] {
 				t.Errorf("%s: %s: %s reads %q, Chrome's %q", decls[i].Prop, decls[i].Value, p, got, want[i][k])
 			}
