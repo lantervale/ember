@@ -318,7 +318,7 @@ func (t *Transitions) keyframes(name string) *Keyframes {
 		for _, s := range t.given {
 			for i := range s.Keyframes {
 				k := &s.Keyframes[i]
-				if !slices.ContainsFunc(k.media, func(m int) bool { return !s.media[m].matches(t.media) }) {
+				if !slices.ContainsFunc(k.media, func(m int) bool { return !matches(s.media[m], t.media) }) {
 					t.frames[k.Name] = k
 				}
 			}

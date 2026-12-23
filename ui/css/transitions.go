@@ -11,8 +11,8 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/media"
 )
 
 // Transitions runs CSS transitions: Compute starts them where a style
@@ -74,7 +74,7 @@ type Transitions struct {
 	env measures
 	// queries are the sheets' @container rules, and queried the
 	// viewport Requery last answered them in.
-	queries []*containerRule
+	queries []*conditions.ContainerRule
 	queried [2]float32
 	// styles are the sheets' counter styles, worked out again once the
 	// sheets or which of their @counter-style rules hold (stylesOn)
@@ -235,7 +235,7 @@ func (t *Transitions) restyleViewportReaders() {
 // SetTitleBarArea gives env(titlebar-area-*) the window's title bar area,
 // and reports whether the next Compute restyles the tree: one that read
 // them since it was last styled whole, when the area changed.
-func (t *Transitions) SetTitleBarArea(a media.TitleBarArea) bool {
+func (t *Transitions) SetTitleBarArea(a conditions.TitleBarArea) bool {
 	if a == t.env.titleBar {
 		return false
 	}
@@ -250,7 +250,7 @@ func (t *Transitions) SetTitleBarArea(a media.TitleBarArea) bool {
 // MeasureFonts has the units that read a font (ex, ch, cap, ic, lh and
 // the root's) ask font what they stand for; without it they are CSS's
 // fallbacks off the font size. Set it before the first Compute.
-func (t *Transitions) MeasureFonts(font func(computed.Font) media.FontUnits) {
+func (t *Transitions) MeasureFonts(font func(computed.Font) conditions.FontUnits) {
 	t.touch()
 	t.env.font = font
 }

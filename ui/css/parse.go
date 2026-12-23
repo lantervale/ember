@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
@@ -228,7 +229,7 @@ func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
 // rule stands in, and the style rule it is nested in.
 type scope struct {
 	media      []int
-	containers []*containerRule
+	containers []*conditions.ContainerRule
 	layer      int
 	starting   bool
 	scoped     *rules.Scope
@@ -782,7 +783,7 @@ func supported(cond []Component) bool {
 			return false
 		}
 		joined = strings.ToLower(cs[i].Text)
-		if next := supportedIn(cs[i+1]); joined == "and" {
+		if next := supportedIn(cs[i+1]); joined == kwAnd {
 			result = result && next
 		} else {
 			result = result || next
