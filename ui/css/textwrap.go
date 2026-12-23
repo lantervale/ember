@@ -121,8 +121,14 @@ func textWrapProps() map[string]prop {
 		propBoxTrim: keyword(func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
 			map[string]computed.TextBoxTrim{"none": computed.TrimNone, "trim-start": computed.TrimStart,
 				"trim-end": computed.TrimEnd, "trim-both": computed.TrimBoth}),
-		propBoxEdge: plain(func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge }, readTextBoxEdge,
-			flips[computed.TextBoxEdge]()),
+		propBoxEdge: writtenBy(
+			plain(
+				func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge },
+				readTextBoxEdge,
+				flips[computed.TextBoxEdge](),
+			),
+			boxEdgeDeclared,
+		),
 		"text-spacing-trim": keyword(func(c *computed.Computed) *computed.SpacingTrim { return &c.SpacingTrim },
 			map[string]computed.SpacingTrim{"normal": computed.SpacingTrimNormal, "space-all": computed.SpaceAll,
 				"space-first": computed.SpaceFirst, "trim-start": computed.TrimStartSpacing}),
