@@ -35,20 +35,20 @@ func TestARuleWrittenInGoStylesAsItsTextDoes(t *testing.T) {
 	item := selector.Class("item")
 
 	for text, rule := range map[string]style.Ruleset{
-		".item { width: 120px }":           style.Rule(item, style.Width.Px(120)),
-		".item { width: 2em }":             style.Rule(item, style.Width.Is(style.Em(2))),
-		".item { width: 2rem }":            style.Rule(item, style.Width.Is(style.Rem(2))),
-		".item { width: 50% }":             style.Rule(item, style.Width.Is(style.Percent(50))),
-		".item { width: auto }":            style.Rule(item, style.Width.Is(style.Auto)),
-		".item { width: min-content }":     style.Rule(item, style.Width.Is(style.MinContent)),
-		".item { width: max-content }":     style.Rule(item, style.Width.Is(style.MaxContent)),
-		".item { width: fit-content }":     style.Rule(item, style.Width.Is(style.FitContent)),
-		".item { width: stretch }":         style.Rule(item, style.Width.Is(style.Stretch)),
-		".item { width: inherit }":         style.Rule(item, style.Width.As(style.Inherit)),
-		".item { width: initial }":         style.Rule(item, style.Width.As(style.Initial)),
-		".item { width: unset }":           style.Rule(item, style.Width.As(style.Unset)),
-		".none, .item { width: 7px }":      style.Rule(selector.Class("none"), style.Width.Px(7)).Also(item),
-		".item { width: 1px; width: 2px }": style.Rule(item, style.Width.Px(1), style.Width.Px(2)),
+		".item { width: 120px }":           style.Rule(item, style.Width(style.Px(120))),
+		".item { width: 2em }":             style.Rule(item, style.Width(style.Em(2))),
+		".item { width: 2rem }":            style.Rule(item, style.Width(style.Rem(2))),
+		".item { width: 50% }":             style.Rule(item, style.Width(style.Percent(50))),
+		".item { width: auto }":            style.Rule(item, style.Width(style.Auto)),
+		".item { width: min-content }":     style.Rule(item, style.Width(style.MinContent)),
+		".item { width: max-content }":     style.Rule(item, style.Width(style.MaxContent)),
+		".item { width: fit-content }":     style.Rule(item, style.Width(style.FitContent)),
+		".item { width: stretch }":         style.Rule(item, style.Width(style.Stretch)),
+		".item { width: inherit }":         style.Rule(item, style.Width(style.Inherit)),
+		".item { width: initial }":         style.Rule(item, style.Width(style.Initial)),
+		".item { width: unset }":           style.Rule(item, style.Width(style.Unset)),
+		".none, .item { width: 7px }":      style.Rule(selector.Class("none"), style.Width(style.Px(7))).Also(item),
+		".item { width: 1px; width: 2px }": style.Rule(item, style.Width(style.Px(1)), style.Width(style.Px(2))),
 	} {
 		t.Run(text, func(t *testing.T) {
 			t.Parallel()
@@ -63,11 +63,42 @@ func TestARuleWrittenInGoStylesAsItsTextDoes(t *testing.T) {
 	}
 }
 
+// lateWidth is a width settled to value on every element, or invalid there.
+func lateWidth(value style.Value[style.Size], valid bool) style.Declaration {
+	return style.Width(&style.Late[style.Size]{
+		For: func(style.Element) (style.Value[style.Size], bool) { return value, valid },
+	})
+}
+
+func TestALateWidthWrittenInGoIsSettledOnTheElement(t *testing.T) {
+	t.Parallel()
+	item := selector.Class("item")
+
+	for name, c := range map[string]struct {
+		late style.Declaration
+		as   style.Declaration
+	}{
+		"a size":    {lateWidth(style.Value[style.Size]{Specified: style.Em(2)}, true), style.Width(style.Em(2))},
+		"a keyword": {lateWidth(style.Value[style.Size]{Keyword: style.Inherit}, true), style.Width(style.Inherit)},
+		"invalid":   {lateWidth(style.Value[style.Size]{}, false), style.Width(style.Unset)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			late, warns := css.SheetOf("late", style.Rule(item, c.late))
+			require.Empty(t, warns)
+			plain, warns := css.SheetOf("plain", style.Rule(item, c.as))
+			require.Empty(t, warns)
+
+			assert.Equal(t, itemUnder(t, plain), itemUnder(t, late))
+		})
+	}
+}
+
 func TestARevertedWidthWrittenInGoIsTheUserAgents(t *testing.T) {
 	t.Parallel()
 	dialog := selector.Tag("dialog")
-	wide := style.Rule(dialog, style.Width.Px(8))
-	reverted := style.Rule(dialog, style.Width.As(style.Revert))
+	wide := style.Rule(dialog, style.Width(style.Px(8)))
+	reverted := style.Rule(dialog, style.Width(style.Revert))
 
 	set, warns := css.SheetOf("author", wide)
 	require.Empty(t, warns)
@@ -91,7 +122,7 @@ func dialogUnder(sheet *css.Sheet) computed.Length {
 func TestAPropertyThePseudoElementDoesNotTakeIsDroppedWithTheParsersWarning(t *testing.T) {
 	t.Parallel()
 	placeholder := selector.Any().Placeholder()
-	rule := style.Rule(placeholder, style.Width.Px(1))
+	rule := style.Rule(placeholder, style.Width(style.Px(1)))
 	_, wanted := css.Parse("item", "::placeholder { width: 1px }")
 	require.Len(t, wanted, 1)
 
@@ -105,7 +136,7 @@ func TestAPropertyThePseudoElementDoesNotTakeIsDroppedWithTheParsersWarning(t *t
 
 func TestAPropertyOneOfTheSelectorsTakesIsKept(t *testing.T) {
 	t.Parallel()
-	rule := style.Rule(selector.Any().Placeholder(), style.Width.Px(9)).Also(selector.Class("item"))
+	rule := style.Rule(selector.Any().Placeholder(), style.Width(style.Px(9))).Also(selector.Class("item"))
 
 	sheet, warns := css.SheetOf("item", rule)
 
@@ -133,7 +164,7 @@ func selectUnder(t *testing.T, author string, given ...style.Ruleset) float32 {
 
 func TestARuleHoldsWhileTheControlHasItsLook(t *testing.T) {
 	t.Parallel()
-	rule := style.Rule(selector.Tag("select"), style.Width.Px(5))
+	rule := style.Rule(selector.Tag("select"), style.Width(style.Px(5)))
 	native := rule.While(style.NativeLook)
 	base := rule.While(style.BaseSelectLook)
 
@@ -148,10 +179,10 @@ func TestARuleHoldsWhileTheControlHasItsLook(t *testing.T) {
 func TestARuleOfALookWeighsAClassMore(t *testing.T) {
 	t.Parallel()
 	control := selector.Tag("select")
-	plain := style.Rule(control, style.Width.Px(20))
-	ofClass := style.Rule(control.Class("wide"), style.Width.Px(30))
-	native := style.Rule(control, style.Width.Px(10)).While(style.NativeLook)
-	base := style.Rule(control, style.Width.Px(10)).While(style.BaseSelectLook)
+	plain := style.Rule(control, style.Width(style.Px(20)))
+	ofClass := style.Rule(control.Class("wide"), style.Width(style.Px(30)))
+	native := style.Rule(control, style.Width(style.Px(10))).While(style.NativeLook)
+	base := style.Rule(control, style.Width(style.Px(10))).While(style.BaseSelectLook)
 
 	assert.Equal(t, float32(10), selectUnder(t, "", native, plain))
 	assert.Equal(t, float32(10), selectUnder(t, "select { appearance: base-select }", base, plain))
