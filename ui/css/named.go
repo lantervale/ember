@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 // named is CSS's named colours, as 0xRRGGBB.

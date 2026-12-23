@@ -21,27 +21,11 @@ var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
 	"ui", "ui/export", "ui/internal/assets", "ui/internal/chrome", "ui/internal/reftest", "ui/kit",
 }
 
-// tokenFree are the files of ui/css that touch no CSS token: they name neither
-// Token nor Component, so they belong to the engine, not to the language. The
-// list only grows, as the readers are split from what resolves and stores.
-var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
-	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "cascade.go", "clipmask.go", "colourexpr.go",
-	"columnwrap.go", "conditionreader.go", "containerstate.go",
-	"contentvisibility.go", "controlparts.go", "counters.go", "counterstyleset.go", "decode.go",
-	"default.go", "discretemoving.go", "fadesource.go", "filtertext.go", "firsts.go",
-	"flexmoving.go", "fontfacerules.go", "fontmoving.go", "fontstretch.go", "fontvariations.go",
-	"fontweight.go", "gapmoving.go",
-	"generated.go", "gradientdraw.go", "hints.go", "individualtransforms.go", "interactivity.go",
-	"interpolate.go", "keyframesrules.go", "keywords.go", "lengthfamily.go",
-	"linebreak.go", "logical.go", "maskborder.go", "mediarules.go",
-	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
-	"pathdata.go", "pathshape.go", "properties.go", "resolveelement.go", "resolvelength.go", "rotate3d.go",
-	"runningtransitions.go", "scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheettext.go",
-	"shorthandtext.go", "shorthandtext_grid.go", "sizetext.go", "spacingmoving.go", "specified_fonts.go",
-	"stylecache.go", "textmoving.go",
-	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
-	"varscache.go", "zindexmoving.go",
-}
+// tokenFreeMark is the line, above its package clause, of a file of ui/css that
+// touches no CSS token: it names neither Token nor Component, so it belongs to
+// the engine, not to the language. Each file carries its own mark, so that two
+// pull requests freeing two files change nothing in common.
+const tokenFreeMark = "//ember:token-free"
 
 // TestOnlyTheListedPackagesImportTheCSSPackage reads every Go file of the
 // module but the tests, whatever its build tags, and compares the packages that
@@ -87,42 +71,83 @@ func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	}
 }
 
-// TestTheTokenFreeFilesOfTheCSSPackageAreListed parses every file of ui/css but
-// the tests and compares those naming neither Token nor Component with
-// tokenFree: a listed file that took a token up fails, as a step back, and an
-// unlisted file free of them fails too, so the list stays the measure.
-func TestTheTokenFreeFilesOfTheCSSPackageAreListed(t *testing.T) {
-	dir := filepath.FromSlash("ui/css")
-	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
+// TestTheTokenFreeFilesOfTheCSSPackageAreMarked parses every file of ui/css but
+// the tests: a marked file that took a token up fails, as a step back, and one
+// free of them without the mark fails too, so the marks stay the measure.
+func TestTheTokenFreeFilesOfTheCSSPackageAreMarked(t *testing.T) {
+	paths, err := filepath.Glob(filepath.FromSlash("ui/css/*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	free := map[string]bool{}
+	read := 0
 	files := token.NewFileSet()
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		f, perr := parser.ParseFile(files, path, nil, parser.SkipObjectResolution)
+		f, perr := parser.ParseFile(files, path, nil, parser.ParseComments|parser.SkipObjectResolution)
 		if perr != nil {
 			t.Fatal(perr)
 		}
-		if !namesAToken(f) {
-			free[filepath.Base(path)] = true
+		read++
+		if fault := markFault(f); fault != "" {
+			t.Errorf("%s %s", filepath.ToSlash(path), fault)
 		}
+	}
+	if read == 0 {
+		t.Error("ui/css has no file to read: move this guard with it")
+	}
+}
+
+func TestAMarkIsHeldToWhatTheFileNames(t *testing.T) {
+	const marked = tokenFreeMark + "\npackage css\n"
+	cases := []struct{ name, source, fault string }{
+		{"marked and free", marked + "type a int\n", ""},
+		{"not marked, with a token", "package css\ntype a Token\n", ""},
+		{"marked, with a token", marked + "type a Token\n", "names Token or Component again"},
+		{"marked, with a component", marked + "var a []Component\n", "names Token or Component again"},
+		{"free, not marked", "package css\ntype a int\n", "touches no token: put " + tokenFreeMark},
+		{"the mark under the clause", "package css\n\n" + tokenFreeMark + "\ntype a int\n", "touches no token"},
+		{"marked under other words", "// Package css is CSS.\n//\n" + marked, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f, err := parser.ParseFile(token.NewFileSet(), "a.go", c.source, parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			fault := markFault(f)
+
+			if (fault == "") != (c.fault == "") || !strings.Contains(fault, c.fault) {
+				t.Errorf("%q, want %q", fault, c.fault)
+			}
+		})
+	}
+}
+
+// markFault is what is wrong with the mark of a file of ui/css, or with its
+// absence, "" when it says what the file is.
+func markFault(f *ast.File) string {
+	marked := hasTokenFreeMark(f)
+	reads := namesAToken(f)
+	switch {
+	case marked && reads:
+		return "names Token or Component again"
+	case !marked && !reads:
+		return "touches no token: put " + tokenFreeMark + " on the line above its package clause"
 	}
 
-	for name := range free {
-		if !slices.Contains(tokenFree, name) {
-			t.Errorf("ui/css/%s touches no token: add it to tokenFree", name)
-		}
+	return ""
+}
+
+func hasTokenFreeMark(f *ast.File) bool {
+	if f.Doc == nil {
+		return false
 	}
-	for _, name := range tokenFree {
-		if !free[name] {
-			t.Errorf("ui/css/%s names Token or Component again", name)
-		}
-	}
+
+	return slices.ContainsFunc(f.Doc.List, func(c *ast.Comment) bool { return c.Text == tokenFreeMark })
 }
 
 // namesAToken reports whether a file of ui/css uses the type of a CSS token or
