@@ -59,10 +59,10 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		"object-position: right 10px bottom": func(t *testing.T, s any) {
 			t.Helper()
 			pos := specifiedAs[specifiedPosition](t, s)
-			assert.True(t, pos.right, "the offset is from the right")
-			assert.False(t, pos.bot, "bottom alone is the bottom edge, 100% from the top")
-			assert.InDelta(t, 10, x.resolveLength(pos.x).Px, 1e-6)
-			assert.InDelta(t, 100, x.resolveLength(pos.y).Percent, 1e-6)
+			assert.True(t, pos.Right, "the offset is from the right")
+			assert.False(t, pos.Bottom, "bottom alone is the bottom edge, 100% from the top")
+			assert.InDelta(t, 10, x.resolveLength(pos.X).Px, 1e-6)
+			assert.InDelta(t, 100, x.resolveLength(pos.Y).Percent, 1e-6)
 		},
 		"fit-tolerance: infinite": func(t *testing.T, s any) {
 			t.Helper()

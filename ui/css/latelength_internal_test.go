@@ -2,6 +2,7 @@ package css
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,8 +29,15 @@ var lengthLonghands = []string{
 	"height", "min-width", "min-height", "max-width", "max-height", "flex-basis",
 }
 
-// The length longhands are those of the table whose late value is a width's
-// kind, lengthField's, and width itself.
+// elementLengths are the lengths of the element (onElement over readLength,
+// lateelement_internal_test.go) whose late value is a width's kind too.
+//
+//nolint:gochecknoglobals // a test corpus
+var elementLengths = []string{"letter-spacing", "word-spacing", "outline-offset"}
+
+// The longhands of the table whose late value is a width's kind are the
+// length longhands, lengthField's, width itself, and the three lengths of
+// the element read as one length.
 func TestTheLengthLonghandsAreThese(t *testing.T) {
 	t.Parallel()
 
@@ -45,7 +53,8 @@ func TestTheLengthLonghandsAreThese(t *testing.T) {
 		}
 	}
 
-	assert.ElementsMatch(t, lengthLonghands, found)
+	expected := append(slices.Clone(lengthLonghands), elementLengths...)
+	assert.ElementsMatch(t, expected, found)
 }
 
 // Every length longhand read through variables settles late, as width does;

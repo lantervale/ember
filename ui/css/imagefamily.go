@@ -46,7 +46,7 @@ func describedLayers[Specified, Computed any](
 	}
 	d := described[[]Specified, []Computed]{read: readAll, resolve: resolveAll, store: get, how: how}
 
-	p := d.prop()
+	p := d.lateProp()
 	p.set = func(x *ctx, v []Component) {
 		parts := layers(v)
 		out := make([]Computed, len(parts))
@@ -82,19 +82,19 @@ func maskImageProp() prop {
 func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	s = x.schemed(s)
 	var img computed.Image
-	switch s.kind {
+	switch s.Kind {
 	case imgNone, imgColour:
 	case imgAddress:
-		img.Source = x.base.Resolve(s.address)
+		img.Source = x.base.Resolve(s.Address)
 	case imgGradient:
-		img.Gradient = x.resolveGradient(s.gradient)
+		img.Gradient = x.resolveGradient(s.Gradient)
 	case imgFade:
-		img.Fades = x.resolveFades(s.fades)
+		img.Fades = x.resolveFades(s.Fades)
 		img.Source = FadeSource(img.Fades)
 	case imgFunction:
-		x.resolveImageFunction(s.function, &img)
+		x.resolveImageFunction(s.Function, &img)
 	}
-	img.Text = x.imageText(s.written)
+	img.Text = x.imageTextOf(s)
 
 	return img
 }
@@ -102,8 +102,8 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 // schemed is the reading of s for the element's scheme: the dark one where
 // the value has one and the element is dark, s itself otherwise.
 func (x *ctx) schemed(s specifiedImage) specifiedImage {
-	if x.c.Dark && s.dark != nil {
-		return *s.dark
+	if x.c.Dark && s.Dark != nil {
+		return *s.Dark
 	}
 
 	return s
@@ -116,14 +116,14 @@ func (x *ctx) resolveImageFunction(fn *specifiedImageFn, img *computed.Image) {
 	if fn == nil {
 		return
 	}
-	if fn.hasSrc {
-		img.Source = x.base.Resolve(fn.address)
+	if fn.HasSrc {
+		img.Source = x.base.Resolve(fn.Address)
 	}
-	if !fn.hasFill {
+	if !fn.HasFill {
 		return
 	}
-	solid := computed.Solid(x.drawnColour(fn.colour))
-	if fn.hasSrc {
+	solid := computed.Solid(x.drawnColour(fn.Colour))
+	if fn.HasSrc {
 		img.Fallback = solid
 		return
 	}
@@ -135,7 +135,7 @@ func (x *ctx) resolveImageFunction(fn *specifiedImageFn, img *computed.Image) {
 // whatever the element's, and through its sRGB encoding, which rounds it
 // as drawing did.
 func (x *ctx) drawnColour(s specifiedColour) color.Color {
-	if s.kind == colourCurrent {
+	if s.Kind == colourCurrent {
 		return x.c.Color
 	}
 	env := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true, Units: x}
@@ -147,14 +147,14 @@ func (x *ctx) drawnColour(s specifiedColour) color.Color {
 // writtenColour is s as written, worked out in env in its own space and
 // unclipped, for mixing; currentcolor is the element's colour.
 func (x *ctx) writtenColour(s specifiedColour, env colourEnv) colour {
-	switch s.kind {
+	switch s.Kind {
 	case colourPlain:
-		return s.plain
+		return s.Plain
 	case colourCurrent:
 		return colourOfLinear(x.c.Color)
 	case colourWritten:
-		if s.expr != nil {
-			return s.expr.Eval(env)
+		if s.Expr != nil {
+			return s.Expr.Eval(env)
 		}
 	case colourAuto:
 	}
@@ -169,29 +169,32 @@ func (x *ctx) writtenColour(s specifiedColour, env colourEnv) colour {
 // stops, mixed as its method says.
 func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 	middle := computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
-	g := &computed.Gradient{Kind: s.kind, At: middle, Circle: s.circle, Size: s.size}
+	g := &computed.Gradient{Kind: s.Kind, At: middle, Circle: s.Circle, Size: s.Size}
 	switch {
-	case s.angled:
-		if s.angle != nil {
-			g.Angle = float32(x.resolveAngle(*s.angle))
+	case s.Angled:
+		if s.Angle != nil {
+			g.Angle = float32(x.resolveAngle(*s.Angle))
 		}
-	case s.toward:
-		g.Corner, g.Angle = s.corner, s.sideAngle
-	case s.kind == computed.LinearGradient:
+	case s.Toward:
+		g.Corner, g.Angle = s.Corner, s.SideAngle
+	case s.Kind == computed.LinearGradient:
 		g.Angle = 180
 	}
-	if s.at != nil {
-		g.At = x.resolvePosition(*s.at)
+	if s.At != nil {
+		g.At = x.resolvePosition(*s.At)
 	}
-	g.Stops = make([]computed.Stop, 0, len(s.stops))
-	written := make([]colour, 0, len(s.stops))
+	g.Stops = make([]computed.Stop, 0, len(s.Stops))
+	written := make([]colour, 0, len(s.Stops))
 	mixing := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true}
-	for _, stop := range s.stops {
-		drawn := x.drawnColour(stop.colour)
-		g.Stops = append(g.Stops, computed.Stop{Color: drawn, At: x.resolveStopAt(stop), Placed: stop.placed})
-		written = append(written, x.writtenColour(stop.colour, mixing))
+	for _, stop := range s.Stops {
+		if stop.Hint {
+			continue
+		}
+		drawn := x.drawnColour(stop.Colour)
+		g.Stops = append(g.Stops, computed.Stop{Color: drawn, At: x.resolveStopAt(stop), Placed: stop.Placed})
+		written = append(written, x.writtenColour(stop.Colour, mixing))
 	}
-	g.Stops = mixedStops(g.Stops, written, s.method, s.legacy)
+	g.Stops = mixedStops(g.Stops, written, s.Method, s.Legacy)
 
 	return g
 }
@@ -199,13 +202,13 @@ func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 // resolveStopAt is a stop's position on the element: a conic gradient's
 // angle as a percentage of a turn, another's length or percentage.
 func (x *ctx) resolveStopAt(s specifiedStop) computed.Length {
-	if s.turn != nil {
-		turn := s.turn.Absolute(x.units(s.turn)).Resolve(360)
+	if s.Turn != nil {
+		turn := s.Turn.Absolute(x.units(s.Turn)).Resolve(360)
 
 		return percentLength(computed.Finite(turn/3.6, computed.MaxLength))
 	}
 
-	return x.resolveLength(s.at)
+	return x.resolveLength(s.At)
 }
 
 // resolveFades works cross-fade()'s pictures out: each by its address, a
@@ -217,9 +220,9 @@ func (x *ctx) resolveFades(fades []specifiedFade) []computed.Fade {
 	}
 	out := make([]computed.Fade, 0, len(fades))
 	for _, fade := range fades {
-		f := x.resolveFadePicture(fade.picture)
-		if fade.share != nil {
-			share := computed.Finite(fade.share.Absolute(x.units(fade.share)).Resolve(1), math.MaxFloat32)
+		f := x.resolveFadePicture(fade.Picture)
+		if fade.Share != nil {
+			share := computed.Finite(fade.Share.Absolute(x.units(fade.Share)).Resolve(1), math.MaxFloat32)
 			f.Share = clamp01f(share)
 			f.Shared = true
 		}
@@ -233,10 +236,10 @@ func (x *ctx) resolveFades(fades []specifiedFade) []computed.Fade {
 // by its picture or its colour, a gradient with its text, a url() by its
 // address, a colour.
 func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
-	switch s.kind {
+	switch s.Kind {
 	case imgFunction:
 		var img computed.Image
-		x.resolveImageFunction(s.function, &img)
+		x.resolveImageFunction(s.Function, &img)
 		if img.Source != "" {
 			return computed.Fade{Source: img.Source}
 		}
@@ -244,11 +247,11 @@ func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
 			return computed.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
 		}
 	case imgGradient:
-		return computed.Fade{Gradient: x.resolveGradient(s.gradient), Text: x.fadeGradientText(s.written)}
+		return computed.Fade{Gradient: x.resolveGradient(s.Gradient), Text: x.gradientTextOf(s.Gradient)}
 	case imgAddress:
-		return computed.Fade{Source: x.base.Resolve(s.address)}
+		return computed.Fade{Source: x.base.Resolve(s.Address)}
 	case imgNone, imgFade, imgColour:
 	}
 
-	return computed.Fade{Color: x.drawnColour(s.colour), Colored: true}
+	return computed.Fade{Color: x.drawnColour(s.Colour), Colored: true}
 }

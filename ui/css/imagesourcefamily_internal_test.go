@@ -98,13 +98,14 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 	for _, value := range singleImageValues {
 		v := singleImage(t, propMaskBorderSource, value)
 		x := imageContext()
-		wantSource, wantText := imageSource(x, v), x.imageText(v)
-
 		set, placed := imageContext(), imageContext()
 		p.set(set, v)
 		read, ok := p.read(v)
 		require.True(t, ok, value)
 		p.place(placed, read)
+		readImage, isImage := read.(specifiedImage)
+		require.True(t, isImage, value)
+		wantSource, wantText := imageSource(x, v), x.imageTextOf(readImage)
 
 		for _, c := range []*computed.Computed{set.c, placed.c} {
 			assert.Equal(t, wantSource, c.MaskBorder.Image.Source, value)
