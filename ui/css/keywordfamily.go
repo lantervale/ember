@@ -18,5 +18,26 @@ func describedKeyword[T comparable](get func(*computed.Computed) *T, m map[strin
 	}
 	resolve := func(_ *ctx, value T) T { return value }
 
-	return described[T, T]{read: one(read), resolve: resolve, store: get, how: flips[T]()}
+	return described[T, T]{
+		read:    one(read),
+		resolve: resolve,
+		store:   get,
+		how:     flips[T](),
+		write:   keywordWriter(m),
+	}
+}
+
+// keywordWriter writes a value as the word m gives it by, the first in the alphabet
+// where several do.
+func keywordWriter[T comparable](m map[string]T) func(value T) string {
+	return func(value T) string {
+		found := ""
+		for word, named := range m {
+			if named == value && (found == "" || word < found) {
+				found = word
+			}
+		}
+
+		return found
+	}
 }

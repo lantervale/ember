@@ -42,5 +42,12 @@ func (d describedFlagged[Specified, Computed]) prop() prop {
 		d.store(x.c, d.resolve(x, specified))
 	}
 
-	return prop{set: set, inherit: d.inherit, anim: d.anim, read: read, place: place}
+	return prop{
+		set:     set,
+		inherit: d.inherit,
+		anim:    d.anim,
+		read:    read,
+		place:   place,
+		write:   checkedWriter(nil, d.read),
+	}
 }
