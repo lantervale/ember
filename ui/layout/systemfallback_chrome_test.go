@@ -60,6 +60,27 @@ func needs(t *testing.T, families ...string) {
 	}
 }
 
+// withoutPingFang is texts less the one without a language where the
+// machine's cascade draws its kana in PingFang SC (macOS 26.6 on), a face
+// ember cannot draw: Hiragino Sans GB stands for it with lines of its own
+// height, as the Chinese comparison allows (10-missing.md).
+func withoutPingFang(t *testing.T, texts map[string]string) map[string]string {
+	t.Helper()
+	if !fonts.KanaCascadesToPingFang() {
+		return texts
+	}
+	kept := map[string]string{}
+	for lang, text := range texts {
+		if lang == "" {
+			t.Log("the text without a language is left out: this macOS draws its kana in PingFang SC")
+			continue
+		}
+		kept[lang] = text
+	}
+
+	return kept
+}
+
 // TestTextNoFaceOfTheListHasFallsBackAsInChrome compares the boxes of
 // Japanese, Korean and Arabic, in the engine's face, in sans-serif and
 // in serif, with Chrome's, which asks macOS for a face that has their
@@ -83,7 +104,7 @@ func TestTextNoFaceOfTheListHasFallsBackAsInChrome(t *testing.T) {
 		{"Arabic in sans-serif", "sans-serif", map[string]string{"ar": arabic}, chrome.Tolerance},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := fallbackPage(t, c.family, c.texts)
+			d := fallbackPage(t, c.family, withoutPingFang(t, c.texts))
 			r := chrome.MatchWithin(t, d, geom.V2(400, 600), c.within)
 			t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
 			for _, w := range d.Warnings() {
