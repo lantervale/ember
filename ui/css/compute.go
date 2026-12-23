@@ -2538,26 +2538,14 @@ var props = func() map[string]prop {
 				return sided(x, v[0], map[string]computed.Float{"none": computed.FloatNone, "left": computed.FloatLeft,
 					"right": computed.FloatRight}, computed.FloatLeft, computed.FloatRight)
 			}, flips[computed.Float]()),
-		"direction": {
-			set:     func(x *ctx, v []Component) { x.c.Dir = directions[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Dir = src.Dir },
-			anim:    anim{kind: still},
-		},
-		propWritingMode: {
-			set:     func(x *ctx, v []Component) { x.c.Mode = writingModes[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Mode = src.Mode },
-			anim:    anim{kind: still},
-		},
+		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
+		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
 			map[string]computed.TextOrientation{"mixed": computed.OrientMixed, "upright": computed.OrientUpright,
 				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
-		"unicode-bidi": {
-			set:     func(x *ctx, v []Component) { x.c.Bidi = unicodeBidis[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Bidi = src.Bidi },
-			anim:    anim{kind: still},
-		},
+		"unicode-bidi": stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": {
 			set: func(x *ctx, v []Component) {
 				x.c.VerticalShift = computed.Length{}
@@ -2986,16 +2974,8 @@ var props = func() map[string]prop {
 		"line-break": keyword(func(c *computed.Computed) *computed.LineBreak { return &c.LineBreak },
 			map[string]computed.LineBreak{"auto": computed.LineBreakAuto, "loose": computed.LineBreakLoose,
 				"normal": computed.LineBreakNormal, "strict": computed.LineBreakStrict, "anywhere": computed.LineBreakAnywhere}),
-		"scrollbar-width": {
-			set: func(x *ctx, v []Component) {
-				x.c.ScrollbarNone, x.c.ScrollbarThin = isWord(v[0], "none"), isWord(v[0], "thin")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.ScrollbarNone, dst.ScrollbarThin = src.ScrollbarNone, src.ScrollbarThin
-			},
-			anim: anim{kind: discrete},
-		},
-		"scrollbar-gutter": scrollbarGutter(),
+		"scrollbar-width":  scrollbarWidthProp(),
+		"scrollbar-gutter": scrollbarGutterProp(),
 		"scrollbar-color":  scrollbarColor(),
 		"text-overflow": field(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(_ *ctx, v []Component) bool {
 			return isWord(v[0], "ellipsis")
@@ -3409,20 +3389,6 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 		return filters
 	}
 	return out
-}
-
-// scrollbarGutter is scrollbar-gutter: stable, and both-edges beside it.
-func scrollbarGutter() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			x.c.GutterStable = !isWord(v[0], "auto")
-			x.c.GutterBothEdges = len(v) == 2
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.GutterStable, dst.GutterBothEdges = src.GutterStable, src.GutterBothEdges
-		},
-		anim: anim{kind: discrete},
-	}
 }
 
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
