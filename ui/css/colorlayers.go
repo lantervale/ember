@@ -22,25 +22,6 @@ var layerModes = map[string]blend.Mode{
 	"saturation": blend.Saturation, modeColor: blend.Color, "luminosity": blend.Luminosity,
 }
 
-// premultiplied is c with its channels times its alpha.
-func premultiplied(c Color) [4]float32 {
-	a := float32(c.A)
-	return [4]float32{float32(c.R) * a, float32(c.G) * a, float32(c.B) * a, a}
-}
-
-// straight is a premultiplied colour as an sRGB colour of its own.
-func straight(px [4]float32) colour {
-	a := float64(px[3])
-	col := colour{sp: spaceSRGB, alpha: min(max(a, 0), 1)}
-	if a <= 0 {
-		return col
-	}
-	for i := range 3 {
-		col.ch[i] = min(max(float64(px[i])/a, 0), 1)
-	}
-	return col
-}
-
 // withoutNormalMode is color-layers()'s arguments with a leading normal
 // and its comma left out, as the CSSOM writes them.
 func withoutNormalMode(args []Component) []Component {

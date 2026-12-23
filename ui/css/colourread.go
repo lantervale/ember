@@ -1,6 +1,8 @@
 package css
 
 import (
+	"github.com/lantervale/ember/ui/internal/values"
+
 	"fmt"
 	"strings"
 )
@@ -14,8 +16,8 @@ func readColour(c Component, inner bool) (colourExpr, error) {
 	if err != nil {
 		return nil, err
 	}
-	if x.fixed() {
-		return plainExpr{c: x.eval(colourEnv{})}, nil
+	if x.Fixed() {
+		return plainExpr{C: x.Eval(colourEnv{})}, nil
 	}
 
 	return x, nil
@@ -32,7 +34,7 @@ func exprOf(c Component, inner bool) (colourExpr, error) {
 	}
 	if light, ok := systemColor(c, false); ok {
 		dark, _ := systemColor(c, true)
-		return systemExpr{light: light, dark: dark}, nil
+		return systemExpr{Light: light, Dark: dark}, nil
 	}
 
 	plain, err := plainColourOf(c)
@@ -40,7 +42,7 @@ func exprOf(c Component, inner bool) (colourExpr, error) {
 		return nil, err
 	}
 
-	return plainExpr{c: plain}, nil
+	return plainExpr{C: plain}, nil
 }
 
 // readColourFunction reads a function colour by its name.
@@ -83,7 +85,7 @@ func readLightDark(args []Component) (colourExpr, error) {
 		return nil, fmt.Errorf("light-dark(): %w", err)
 	}
 
-	return lightDarkExpr{light: l, dark: d}, nil
+	return lightDarkExpr{Light: l, Dark: d}, nil
 }
 
 // readFunction reads name(), a function of space sp: its channels in the
@@ -99,7 +101,7 @@ func readFunction(name string, sp space, args []Component) (colourExpr, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s(): %w", name, err)
 		}
-		f, err := readChannels(sp, channelScale(sp), toks[2:], origin)
+		f, err := readChannels(sp, values.ChannelScale(sp), toks[2:], origin)
 		if err != nil {
 			return nil, fmt.Errorf("%s(): %w", name, err)
 		}
@@ -112,7 +114,7 @@ func readFunction(name string, sp space, args []Component) (colourExpr, error) {
 	if (sp == spaceSRGB || sp == spaceHSL) && containsComma(toks) {
 		f, err = readLegacy(sp, toks)
 	} else {
-		f, err = readChannels(sp, channelScale(sp), toks, nil)
+		f, err = readChannels(sp, values.ChannelScale(sp), toks, nil)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("%s(): %w", name, err)
@@ -157,7 +159,7 @@ func readColorFunction(args []Component) (colourExpr, error) {
 // math function of them, written scale times the space's own; relative
 // to origin, the channels' names stand for its channels in sp.
 func readChannels(sp space, scale float64, toks []Component, origin colourExpr) (functionExpr, error) {
-	info := spaces[sp]
+	info := values.Spaces[sp]
 	var allowed map[string]bool
 	if origin != nil {
 		allowed = channelNames(sp)
@@ -171,20 +173,20 @@ func readChannels(sp space, scale float64, toks []Component, origin colourExpr) 
 		return functionExpr{}, fmt.Errorf("expected three channels, found %d", len(toks))
 	}
 
-	f := functionExpr{sp: sp, scale: scale, origin: origin}
+	f := functionExpr{Space: sp, Scale: scale, Origin: origin}
 	for i, t := range toks {
-		ch, err := readChannel(t, info.pct[i]*scale, allowed)
+		ch, err := readChannel(t, info.Pct[i]*scale, allowed)
 		if err != nil {
 			return functionExpr{}, err
 		}
-		f.channels[i] = ch
+		f.Channels[i] = ch
 	}
 	if alphaTok != nil {
 		ch, err := readChannel(*alphaTok, 1, allowed)
 		if err != nil {
 			return functionExpr{}, err
 		}
-		f.alpha = &ch
+		f.Alpha = &ch
 	}
 
 	return f, nil
@@ -194,7 +196,7 @@ func readChannels(sp space, scale float64, toks []Component, origin colourExpr) 
 // the space's own and alpha.
 func channelNames(sp space) map[string]bool {
 	allowed := map[string]bool{kwAlpha: true}
-	for _, n := range spaces[sp].names {
+	for _, n := range values.Spaces[sp].Names {
 		allowed[n] = true
 	}
 
@@ -207,18 +209,18 @@ func channelNames(sp space) map[string]bool {
 func readChannel(c Component, pct float64, allowed map[string]bool) (channelExpr, error) {
 	switch c.Kind {
 	case Number:
-		return channelExpr{form: channelNumber, number: c.Num}, nil
+		return channelExpr{Form: channelNumber, Number: c.Num}, nil
 	case Percentage:
 		if pct == 0 {
 			return channelExpr{}, fmt.Errorf("a hue takes no percentage")
 		}
-		return channelExpr{form: channelNumber, number: c.Num / 100 * pct}, nil
+		return channelExpr{Form: channelNumber, Number: c.Num / 100 * pct}, nil
 	case Ident:
 		if isWord(c, kwNone) {
-			return channelExpr{form: channelNone}, nil
+			return channelExpr{Form: channelNone}, nil
 		}
 		if name := strings.ToLower(c.Text); allowed[name] {
-			return channelExpr{form: channelNamed, name: name}, nil
+			return channelExpr{Form: channelNamed, Name: name}, nil
 		}
 	case Dimension, Function:
 		return readChannelMath(c, pct, allowed)
@@ -244,15 +246,15 @@ func readChannelMath(c Component, pct float64, allowed map[string]bool) (channel
 		return channelExpr{}, fmt.Errorf("bad colour channel %q", c.String())
 	}
 
-	ch := channelExpr{math: d, pct: pct}
+	ch := channelExpr{Math: d, Pct: pct}
 	switch {
 	case d.Type() == typePercent && pct != 0:
-		ch.form = channelMathPct
+		ch.Form = channelMathPct
 		return ch, nil
 	case d.Type() == typeNumber && !d.HasPercent():
-		ch.form = channelMath
+		ch.Form = channelMath
 	case d.Type() == typeAngle && pct == 0 && !d.HasPercent():
-		ch.form = channelMathAngle
+		ch.Form = channelMathAngle
 	default:
 		return channelExpr{}, fmt.Errorf("bad colour channel %q", c.String())
 	}
@@ -304,15 +306,15 @@ func readLegacy(sp space, toks []Component) (functionExpr, error) {
 	if !commasBetweenItems(toks) || len(toks) != 5 && len(toks) != 7 {
 		return functionExpr{}, fmt.Errorf("bad commas in colour")
 	}
-	info := spaces[sp]
-	f := functionExpr{sp: sp, scale: channelScale(sp)}
+	info := values.Spaces[sp]
+	f := functionExpr{Space: sp, Scale: values.ChannelScale(sp)}
 	var kinds [3]dimType
 	for i := range 3 {
 		t := toks[2*i]
 		if isWord(t, kwNone) {
 			return functionExpr{}, fmt.Errorf("none can't be used with commas")
 		}
-		ch, err := readChannel(t, info.pct[i]*f.scale, nil)
+		ch, err := readChannel(t, info.Pct[i]*f.Scale, nil)
 		if err != nil {
 			return functionExpr{}, err
 		}
@@ -320,7 +322,7 @@ func readLegacy(sp space, toks []Component) (functionExpr, error) {
 		if d, derr := dimOf(t); derr == nil {
 			kinds[i] = d.Type()
 		}
-		f.channels[i] = ch
+		f.Channels[i] = ch
 	}
 	if sp == spaceSRGB && (kinds[1] != kinds[0] || kinds[2] != kinds[0]) {
 		return functionExpr{}, fmt.Errorf("legacy channels must all be numbers or all percentages")
@@ -330,10 +332,10 @@ func readLegacy(sp space, toks []Component) (functionExpr, error) {
 	}
 	if len(toks) == 7 {
 		ch, err := readChannel(toks[6], 1, nil)
-		if err != nil || ch.form == channelNone {
+		if err != nil || ch.Form == channelNone {
 			return functionExpr{}, fmt.Errorf("bad alpha %q", toks[6].String())
 		}
-		f.alpha = &ch
+		f.Alpha = &ch
 	}
 
 	return f, nil
@@ -360,7 +362,7 @@ func readAlpha(args []Component) (colourExpr, error) {
 		return nil, fmt.Errorf("alpha(): %w", err)
 	}
 
-	return alphaExpr{origin: origin, alpha: ch}, nil
+	return alphaExpr{Origin: origin, Alpha: ch}, nil
 }
 
 // readMix reads color-mix(): an interpolation method, in oklab when it is
@@ -381,7 +383,7 @@ func readMix(args []Component) (colourExpr, error) {
 		return nil, fmt.Errorf("color-mix() takes one colour or more")
 	}
 
-	m := mixExpr{sp: sp, method: method, parts: make([]colourExpr, len(parts))}
+	m := mixExpr{Space: sp, Method: method, Parts: make([]colourExpr, len(parts))}
 	pcts := make([]float64, len(parts))
 	given := make([]bool, len(parts))
 	for i, part := range parts {
@@ -389,9 +391,9 @@ func readMix(args []Component) (colourExpr, error) {
 		if err != nil {
 			return nil, fmt.Errorf("color-mix(): %w", err)
 		}
-		m.parts[i], pcts[i], given[i] = x, pct, has
+		m.Parts[i], pcts[i], given[i] = x, pct, has
 	}
-	m.pcts = mixPercents(pcts, given)
+	m.Pcts = values.MixPercents(pcts, given)
 
 	return m, nil
 }
@@ -431,18 +433,18 @@ func readContrast(args []Component) (colourExpr, error) {
 		return nil, fmt.Errorf("contrast-color(): %w", err)
 	}
 
-	return contrastExpr{of: x}, nil
+	return contrastExpr{Of: x}, nil
 }
 
 // readLayers reads color-layers(): a blend mode or none, normal, then one
 // colour or more, the first on top.
 func readLayers(args []Component) (colourExpr, error) {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
-	l := layersExpr{mode: layerModes[kwNormal]}
+	l := layersExpr{Mode: layerModes[kwNormal]}
 	first := items(parts[0])
 	if len(first) == 1 && first[0].Kind == Ident {
 		if m, ok := layerModes[strings.ToLower(first[0].Text)]; ok {
-			l.mode = m
+			l.Mode = m
 			parts = parts[1:]
 		}
 	}
@@ -450,7 +452,7 @@ func readLayers(args []Component) (colourExpr, error) {
 		return nil, fmt.Errorf("color-layers() takes one colour or more")
 	}
 
-	l.parts = make([]colourExpr, len(parts))
+	l.Parts = make([]colourExpr, len(parts))
 	for i, part := range parts {
 		toks := items(part)
 		if len(toks) != 1 {
@@ -460,7 +462,7 @@ func readLayers(args []Component) (colourExpr, error) {
 		if err != nil {
 			return nil, fmt.Errorf("color-layers(): %w", err)
 		}
-		l.parts[i] = x
+		l.Parts[i] = x
 	}
 
 	return l, nil

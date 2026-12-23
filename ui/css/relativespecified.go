@@ -1,6 +1,10 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/values"
+)
 
 // specifiedRelative writes c, a relative colour (a colour function's
 // from), as Chrome serializes it specified: the function's modern name
@@ -30,14 +34,14 @@ func specifiedRelative(name string, c Component) (string, bool) {
 		sp = predefinedSpaces[strings.ToLower(toks[0].Text)]
 		parts = append(parts, colorSpaceNames[sp])
 		toks = toks[1:]
-	} else if spaces[sp].fn != "" {
-		fn = spaces[sp].fn
+	} else if spaceFunctions[sp] != "" {
+		fn = spaceFunctions[sp]
 	}
 	if sp == spaceSRGB && fn != fnColor {
 		fn = fnRGB
 	}
 	scope := mathScope{channels: map[string]bool{kwAlpha: true}}
-	for _, n := range spaces[sp].names {
+	for _, n := range values.Spaces[sp].Names {
 		scope.channels[n] = true
 	}
 	for _, t := range toks {
