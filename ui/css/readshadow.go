@@ -28,7 +28,7 @@ func readShadows(v []Component) ([]specifiedShadow, bool) {
 
 // readShadow reads one shadow: inset, lengths, and a colour, in any order.
 func readShadow(part []Component) specifiedShadow {
-	s := specifiedShadow{colour: specifiedColour{kind: colourCurrent}}
+	s := specifiedShadow{colour: specifiedColour{Kind: colourCurrent}}
 	for _, c := range part {
 		switch {
 		case isWord(c, kwInset):
@@ -50,7 +50,7 @@ func readShadow(part []Component) specifiedShadow {
 func readShadowColour(c Component) specifiedColour {
 	s, ok := readColourValue(false)(c)
 	if !ok {
-		return specifiedColour{kind: colourPlain}
+		return specifiedColour{Kind: colourPlain}
 	}
 
 	return s

@@ -135,7 +135,7 @@ func (x *ctx) resolveImageFunction(fn *specifiedImageFn, img *computed.Image) {
 // whatever the element's, and through its sRGB encoding, which rounds it
 // as drawing did.
 func (x *ctx) drawnColour(s specifiedColour) color.Color {
-	if s.kind == colourCurrent {
+	if s.Kind == colourCurrent {
 		return x.c.Color
 	}
 	env := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true, Units: x}
@@ -147,14 +147,14 @@ func (x *ctx) drawnColour(s specifiedColour) color.Color {
 // writtenColour is s as written, worked out in env in its own space and
 // unclipped, for mixing; currentcolor is the element's colour.
 func (x *ctx) writtenColour(s specifiedColour, env colourEnv) colour {
-	switch s.kind {
+	switch s.Kind {
 	case colourPlain:
-		return s.plain
+		return s.Plain
 	case colourCurrent:
 		return colourOfLinear(x.c.Color)
 	case colourWritten:
-		if s.expr != nil {
-			return s.expr.Eval(env)
+		if s.Expr != nil {
+			return s.Expr.Eval(env)
 		}
 	case colourAuto:
 	}

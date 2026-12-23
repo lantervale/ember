@@ -86,7 +86,7 @@ func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 
 			text := colourDeclared(value)
 			again, ok := read(componentsOf(text)[0])
-			again.modern = value.modern
+			again.Modern = value.Modern
 
 			assert.Equal(t, want, text)
 			assert.True(t, ok)
