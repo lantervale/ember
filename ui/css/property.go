@@ -34,34 +34,6 @@ type registration struct {
 	written string
 }
 
-// definitions are a sheet's @property rules and its @function rules, in
-// order: its Definitions.
-type definitions struct {
-	properties []*registration
-	functions  []*customFunction
-}
-
-// definitionsOf are the definitions of s, empty for a sheet without any.
-func definitionsOf(s *Sheet) definitions {
-	kept, _ := s.Definitions.(*definitions)
-	if kept == nil {
-		return definitions{}
-	}
-
-	return *kept
-}
-
-// define has add put a definition in those of s, a sheet being read.
-func define(s *Sheet, add func(d *definitions)) {
-	kept, _ := s.Definitions.(*definitions)
-	if kept == nil {
-		kept = &definitions{}
-		s.Definitions = kept
-	}
-
-	add(kept)
-}
-
 // registry is the custom properties registered, by name, and those of
 // them that don't inherit.
 type registry struct {
@@ -322,13 +294,15 @@ func (p *parser) propertyRule(t Token) {
 		p.warnf(t.Pos, "@property %s: %v; the rule is dropped", def.Name, err)
 		return
 	}
-	define(p.sheet, func(d *definitions) { d.properties = append(d.properties, r) })
+	define(p.sheet, func(d *definitions) {
+		d.properties = append(d.properties, definition[*registration]{rule: r})
+	})
 }
 
 // newRegistry is the custom properties defined registers and those the
-// sheets' @property rules do, the last rule of a name winning, a
-// definition over any rule.
-func newRegistry(sheets []*Sheet, defined []*registration) *registry {
+// sheets' @property rules standing for m do, the last rule of a name
+// winning, a definition over any rule.
+func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
 	var g *registry
 	made := func() {
 		if g == nil {
@@ -340,12 +314,17 @@ func newRegistry(sheets []*Sheet, defined []*registration) *registry {
 		g.props[r.name] = r
 	}
 	for _, s := range sheets {
-		for _, r := range definitionsOf(s).properties {
-			add(r)
+		given := definitionsOf(s)
+		for _, d := range given.properties {
+			if d.holds(s, m) {
+				add(d.rule)
+			}
 		}
-		for _, f := range definitionsOf(s).functions {
-			made()
-			g.functions[f.name] = f
+		for _, d := range given.functions {
+			if d.holds(s, m) {
+				made()
+				g.functions[d.rule.name] = d.rule
+			}
 		}
 	}
 	for _, r := range defined {

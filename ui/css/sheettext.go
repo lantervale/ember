@@ -147,13 +147,24 @@ func SheetText(s *Sheet) string {
 		}
 		b.WriteString(cs.Written + strings.Repeat(" }", len(cs.Media)) + "\n")
 	}
-	for _, r := range definitionsOf(s).properties {
-		b.WriteString(r.written + "\n")
+	given := definitionsOf(s)
+	for _, d := range given.properties {
+		b.WriteString(withinMedia(s, d.media, d.rule.written) + "\n")
 	}
-	for _, f := range definitionsOf(s).functions {
-		b.WriteString(f.written + "\n")
+	for _, d := range given.functions {
+		b.WriteString(withinMedia(s, d.media, d.rule.written) + "\n")
 	}
 	return b.String()
+}
+
+// withinMedia is rule in the @media rules of s at the places media.
+func withinMedia(s *Sheet, media []int, rule string) string {
+	open := ""
+	for _, at := range media {
+		open += "@media " + s.Media[at].Written() + " { "
+	}
+
+	return open + rule + strings.Repeat(" }", len(media))
 }
 
 // writeRule writes r, a rule of s, in the rules it stands in; the first
