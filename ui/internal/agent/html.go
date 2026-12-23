@@ -2,6 +2,15 @@ package agent
 
 import "github.com/lantervale/ember/ui/selector"
 
+// rootColour is the text's colour, by the scheme the page is in.
+func rootColour() []rule {
+	return []rule{
+		on(selector.Tag("html"),
+			"color: CanvasText",
+		),
+	}
+}
+
 // boxes are the elements that stand on lines of their own, and those hidden.
 func boxes() []rule {
 	return []rule{
@@ -406,9 +415,6 @@ func embedded() []rule {
 	iframe := selector.Tag("iframe")
 
 	return []rule{
-		onEach(tags("progress", "meter"),
-			"appearance: auto",
-		),
 		onEach(
 			subjects(
 				selector.Tag("button"),
