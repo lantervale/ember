@@ -21,6 +21,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -104,11 +105,11 @@ func runTo(w *world.World, s float64) {
 func TestAnAnimationOutOfViewStandsAndComesBackAsChromes(t *testing.T) {
 	files := map[string][]byte{"top.gif": flagGIF(t, 40), "below.gif": flagGIF(t, 40)}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), ui.CSS(`
+		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; left: 0; width: 40px; height: 40px; }`))...)
-		d.Body().Append(ui.Img(ui.Attr("src", "top.gif"), ui.Style("top: 0")),
-			ui.Img(ui.Attr("src", "below.gif"), ui.Style("top: 3000px")))
+		d.Body().Append(ui.Img(ui.Attr("src", "top.gif"), css.Style("top: 0")),
+			ui.Img(ui.Attr("src", "below.gif"), css.Style("top: 3000px")))
 		return d
 	}
 	// Each step scrolls to its offset s seconds after the page loaded,
@@ -219,10 +220,10 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 	lazyImg := func(name string, x, y int) *ui.Node {
 		files[name] = b.Bytes()
 		return ui.Img(ui.Attr("src", name), ui.Attr("loading", "lazy"),
-			ui.Style(fmt.Sprintf("left: %dpx; top: %dpx", x, y)))
+			css.Style(fmt.Sprintf("left: %dpx; top: %dpx", x, y)))
 	}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), ui.CSS(`
+		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; width: 10px; height: 10px; }
 			.list { position: absolute; left: 100px; top: 100px; width: 200px; height: 100px; overflow: auto; }

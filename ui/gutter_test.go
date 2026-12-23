@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -18,10 +19,10 @@ func scrollingPanel(style string) (*ui.Document, *ui.Node) {
 	var lines []ui.Arg
 	for i := range 20 {
 		lines = append(lines,
-			ui.P(ui.Style("margin: 0; white-space: nowrap"), ui.Text(fmt.Sprintf("line %d of the panel", i))))
+			ui.P(css.Style("margin: 0; white-space: nowrap"), ui.Text(fmt.Sprintf("line %d of the panel", i))))
 	}
-	body := ui.Div(append([]ui.Arg{ui.Style("overflow-y: auto; flex: 1; min-height: 0")}, lines...)...)
-	panel := ui.Div(ui.Style(style), body)
+	body := ui.Div(append([]ui.Arg{css.Style("overflow-y: auto; flex: 1; min-height: 0")}, lines...)...)
+	panel := ui.Div(css.Style(style), body)
 	d := ui.NewDocument()
 	d.Body().Append(panel)
 	return d, panel
@@ -31,7 +32,7 @@ func TestAShrinkToFitBoxTakesItsBodysNewScrollbarInAtOnce(t *testing.T) {
 	d, panel := scrollingPanel(shrinkToFit)
 	d.Layout(geom.V2(640, 360))
 	wide := panel.Box().W
-	panel.SetStyle(shrinkToFit + "; max-height: 120px")
+	css.SetStyle(panel, shrinkToFit+"; max-height: 120px")
 	d.Layout(geom.V2(640, 360))
 	assert.InDelta(t, wide+15, panel.Box().W, 0.01, "held short, it widens by its body's scrollbar in the same layout")
 

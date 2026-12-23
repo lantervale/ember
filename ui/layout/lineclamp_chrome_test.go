@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -52,7 +53,7 @@ func TestWebkitLineClampMatchesChrome(t *testing.T) {
 			clamp("s", ui.Text(long)), clamp("m", ui.Text(long)),
 			clamp("one", ui.Text("first line second line third line "), ui.B(ui.Text("bold")))),
 		"an inline box clamped": styled(clampSheet+` .ib { display: -webkit-inline-box; width: 100px }`,
-			ui.Div(ui.Class("ib", "one"), ui.Style("-webkit-box-orient: vertical"), ui.Text(long)), ui.Span(ui.Text(" after"))),
+			ui.Div(ui.Class("ib", "one"), css.Style("-webkit-box-orient: vertical"), ui.Text(long)), ui.Span(ui.Text(" after"))),
 		"no clamp without a vertical box": styled(`div { width: 100px; -webkit-line-clamp: 1 }
 .v { -webkit-box-orient: vertical } .w { display: -webkit-box }`,
 			ui.Div(ui.Class("v"), ui.Text("one two three four five six")),
@@ -79,7 +80,7 @@ p { margin: 4px 0 } .three { line-clamp: 3 } .s { height: 10px; padding: 5px }`
 				ui.Div(ui.Class("framed"), ui.Text(long)), ui.P(ui.Text("after"))),
 			ui.Div(ui.Class("c"), ui.P(ui.Text("first")), ui.P(ui.Text("second")))),
 		"sizes of its own": styled(sheet, ui.Div(ui.Class("c", "s"), ui.Text(long)),
-			ui.Div(ui.Class("c"), ui.Style("display: inline-block"), ui.Text(long))),
+			ui.Div(ui.Class("c"), css.Style("display: inline-block"), ui.Text(long))),
 		"no ellipsis": styled(sheet+` .n { line-clamp: 2 no-ellipsis } .k { line-clamp: no-ellipsis 2 }`,
 			ui.Div(ui.Class("c", "n"), ui.Span(ui.Text(long))), ui.Div(ui.Class("c", "k"), ui.Text(long))),
 		"no ellipsis ending inside a block": styled(sheet+` .n { line-clamp: 2 no-ellipsis } .b { margin: 6px 0 9px }`,
@@ -95,7 +96,7 @@ p { margin: 4px 0 } .three { line-clamp: 3 } .s { height: 10px; padding: 5px }`
 			ui.Div(ui.Class("c", "a"), ui.Text(long)),
 			ui.Div(ui.Class("c", "a", "m"), ui.Text("one two")),
 			ui.Div(ui.Class("c", "n", "m"), ui.Text(long+" "+long)),
-			ui.Div(ui.Class("c", "a", "framed"), ui.Style("max-height: 80px"), ui.P(ui.Text("one")),
+			ui.Div(ui.Class("c", "a", "framed"), css.Style("max-height: 80px"), ui.P(ui.Text("one")),
 				ui.Div(ui.Class("framed"), ui.Text(long)), ui.P(ui.Text("after")))),
 		"-webkit-legacy clamps a vertical -webkit-box alone": styled(sheet+` .l { line-clamp: 2 -webkit-legacy }
 .v { display: -webkit-box; -webkit-box-orient: vertical }`,

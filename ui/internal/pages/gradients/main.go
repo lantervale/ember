@@ -5,6 +5,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -18,9 +19,9 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"gradients.css": {Data: []byte(sheet)}}, "gradients.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"gradients.css": {Data: []byte(sheet)}}, "gradients.css"))
 	g := func(class, bg string) *ui.Node {
-		return ui.Div(ui.Class("g", class), ui.Style("background-image: "+bg))
+		return ui.Div(ui.Class("g", class), css.Style("background-image: "+bg))
 	}
 	d.Body().Append(
 		ui.Div(ui.Class("row"),
@@ -40,9 +41,9 @@ func main() {
 		ui.Div(ui.Class("row"),
 			g("ring", "linear-gradient(#ff7e5f, #feb47b)"),
 			g("ring", "linear-gradient(to right, #43cea2, #185a9d)"),
-			ui.Div(ui.Class("g"), ui.Style("border-radius: 22px; background-image: linear-gradient(135deg, #667eea, #764ba2)")),
+			ui.Div(ui.Class("g"), css.Style("border-radius: 22px; background-image: linear-gradient(135deg, #667eea, #764ba2)")),
 			ui.Div(ui.Class("g"),
-				ui.Style("border-radius: 10px; background: linear-gradient(to top, #000 0%, #555 40%, #eee 100%)")),
+				css.Style("border-radius: 10px; background: linear-gradient(to top, #000 0%, #555 40%, #eee 100%)")),
 		),
 	)
 	pages.Run(d, 520, 240)

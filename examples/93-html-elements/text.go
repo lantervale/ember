@@ -1,6 +1,9 @@
 package main
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/ui"
+)
 
 func texts() map[string]element {
 	return map[string]element{
@@ -90,7 +93,7 @@ func h4(*ui.Document) *ui.Node {
 func span(*ui.Document) *ui.Node {
 	return ui.P(
 		ui.Text("Gold: "),
-		ui.Span(ui.Style("color: #b8860b"), ui.Text("1,250")),
+		ui.Span(css.Style("color: #b8860b"), ui.Text("1,250")),
 	)
 }
 

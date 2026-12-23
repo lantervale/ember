@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -14,9 +15,9 @@ import (
 // container of two lines, aligned by alignContent, starts below its top.
 func columnsTop(t *testing.T, alignContent string) float32 {
 	t.Helper()
-	first := ui.Div(ui.Style("height: 10px"))
-	container := ui.Div(ui.Style("width: 400px; height: 90px; columns: 2; align-content: "+alignContent),
-		first, ui.Div(ui.Style("height: 10px")))
+	first := ui.Div(css.Style("height: 10px"))
+	container := ui.Div(css.Style("width: 400px; height: 90px; columns: 2; align-content: "+alignContent),
+		first, ui.Div(css.Style("height: 10px")))
 	d := ui.NewDocument()
 	d.Body().Append(container)
 	d.Layout(geom.V2(800, 600))

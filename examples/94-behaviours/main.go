@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -60,7 +61,7 @@ func main() {
 
 // page is a Document showing what build makes in the middle of the window.
 func page(build func(*ui.Document) *ui.Node) *ui.Document {
-	doc := ui.NewDocument(ui.Stylesheet(sheets, "behaviours.css"))
+	doc := ui.NewDocument(css.Stylesheet(sheets, "behaviours.css"))
 	doc.Body().Append(build(doc))
 
 	return doc

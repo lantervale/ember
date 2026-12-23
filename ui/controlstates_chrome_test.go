@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,7 +28,7 @@ func TestVerticalRangesAreSizedAsChromes(t *testing.T) {
 .c::-webkit-slider-container { padding: 3px; border: 1px solid #000; }
 .t::-webkit-slider-runnable-track { width: 6px; height: 6px; }
 .th::-webkit-slider-thumb { appearance: none; width: 12px; height: 4px; }`
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	rng := func(class ...string) *ui.Node { return ui.Input(ui.Type("range"), ui.Class(class...)) }
 	d.Body().Append(
 		ui.Div(ui.Text("x"), rng("lr"), rng("rl"), rng("sl"), rng("sv"), ui.Text("x")),
@@ -74,7 +75,7 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 .tall::before, .tall::after { content: ""; display: inline-block; width: 4px; height: 30px; }`
 	var page strings.Builder
 	page.WriteString(`<!DOCTYPE html><html><head><style>` + sheet + `</style></head><body>`)
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	ranges := make([]*ui.Node, len(styles))
 	for i, s := range styles {
 		class := ""
@@ -82,7 +83,7 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 			class, s = "tall", rest
 		}
 		fmt.Fprintf(&page, `<div><input type="range" class="%s" style="%s"></div>`, class, s)
-		ranges[i] = ui.Input(ui.Type("range"), ui.Class(class), ui.Style(s))
+		ranges[i] = ui.Input(ui.Type("range"), ui.Class(class), css.Style(s))
 		d.Body().Append(ui.Div(ranges[i]))
 	}
 	page.WriteString("</body></html>")
@@ -116,7 +117,7 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 // Ranges of ui's look whose sizes are auto stretch in a grid and a flexbox
 // past their natural size as Chrome's own, exported or not.
 func TestRangesOfAnAutoSizeStretchAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; }
 .g { display: grid; grid-template-columns: 100px minmax(0, 1fr); width: 320px; }
 .g input { width: auto; justify-self: stretch; }
@@ -126,11 +127,11 @@ body { margin: 8px; }
 `))
 	d.Body().Append(
 		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"), ui.Style("height: auto"))),
+		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"), css.Style("height: auto"))),
 		ui.Div(ui.Class("c"), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Class("r"), ui.Input(ui.Type("range"), ui.Style("flex-grow: 1"))),
+		ui.Div(ui.Class("r"), ui.Input(ui.Type("range"), css.Style("flex-grow: 1"))),
 		ui.Div(ui.Class("v"), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Input(ui.Type("range"), ui.Style("display: block"))),
+		ui.Div(ui.Input(ui.Type("range"), css.Style("display: block"))),
 	)
 	r := chrome.Match(t, d, geom.V2(400, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

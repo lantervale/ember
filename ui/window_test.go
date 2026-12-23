@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -39,7 +40,7 @@ func win(extra ...ui.Arg) (*ui.Node, *ui.Node, map[string]*ui.Node) {
 
 func windowDoc(t *testing.T, nodes ...*ui.Node) *live {
 	t.Helper()
-	l := &live{doc: ui.NewDocument(ui.Stylesheet(fstest.MapFS{"w.css": {Data: []byte(windowSheet)}}, "w.css")),
+	l := &live{doc: ui.NewDocument(css.Stylesheet(fstest.MapFS{"w.css": {Data: []byte(windowSheet)}}, "w.css")),
 		win: platform.NewWindow(platform.Size(640, 360))}
 	l.doc.Body().Append(nodes...)
 	l.win.Add(l.doc)
@@ -136,7 +137,7 @@ func TestTheCursorShowsHowAnEdgeResizes(t *testing.T) {
 
 func TestAPressRaisesAWindowOverTheOthers(t *testing.T) {
 	a, _, _ := win()
-	b, _, _ := win(ui.Style("left: 300px"))
+	b, _, _ := win(css.Style("left: 300px"))
 	l := windowDoc(t, a, b)
 	l.clickAt(a.Children()[1])
 	za := styleOf(a, "z-index")
@@ -181,8 +182,8 @@ func TestTheZoomLightFillsTheWindowOverMinimised(t *testing.T) {
 func hasAttr(n *ui.Node, name string) bool { _, ok := n.Attr(name); return ok }
 
 func TestACSSCursorShowsOverAnyElement(t *testing.T) {
-	link := ui.Div(ui.Style("width: 80px; height: 20px; cursor: pointer"))
-	plain := ui.Div(ui.Style("width: 80px; height: 20px"))
+	link := ui.Div(css.Style("width: 80px; height: 20px; cursor: pointer"))
+	plain := ui.Div(css.Style("width: 80px; height: 20px"))
 	l := liveDoc(t, link, plain)
 	l.win.Input().SetMouse(link.Box().Center())
 	l.frames(2)
@@ -194,7 +195,7 @@ func TestACSSCursorShowsOverAnyElement(t *testing.T) {
 
 func TestAPressOnAControlInTheBarClicksItRatherThanDragging(t *testing.T) {
 	w, bar, _ := win()
-	back := ui.Button(ui.Text("Back"), ui.Style("width: 40px; height: 16px"))
+	back := ui.Button(ui.Text("Back"), css.Style("width: 40px; height: 16px"))
 	bar.Append(back)
 	l := windowDoc(t, w)
 	b := back.Box()
@@ -230,7 +231,7 @@ func TestAnEdgeDragTellsTheWindowsNewSize(t *testing.T) {
 }
 
 func TestAnEdgeDragTellsTheSizeTheWindowTookWithinItsLimits(t *testing.T) {
-	w, _, _ := win(ui.Attr("data-resizable", ""), ui.Style("max-width: 220px; max-height: 130px"))
+	w, _, _ := win(ui.Attr("data-resizable", ""), css.Style("max-width: 220px; max-height: 130px"))
 	l := windowDoc(t, w)
 	r := w.Box()
 	l.drag(geom.V2(r.X+r.W-2, r.Y+r.H-2), geom.V2(r.X+r.W+148, r.Y+r.H+128))

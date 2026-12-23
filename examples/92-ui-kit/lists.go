@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -31,9 +32,9 @@ func tooltip(*gallery) *ui.Node {
 
 // scroll is a long log of what happened in a run, in a short box.
 func scroll(*gallery) *ui.Node {
-	args := []ui.Arg{ui.Style("height: 200px; width: 260px")}
+	args := []ui.Arg{css.Style("height: 200px; width: 260px")}
 	for i := range 30 {
-		args = append(args, kit.Label(fmt.Sprintf("Wave %d cleared", i+1), ui.Style("display: block")))
+		args = append(args, kit.Label(fmt.Sprintf("Wave %d cleared", i+1), css.Style("display: block")))
 	}
 	return kit.Scroll(args...)
 }
@@ -55,7 +56,7 @@ func form(*gallery) *ui.Node {
 	kit.SetLabelWidth(player, 110)
 	kit.SetLabelWidth(tile, 110)
 	kit.SetFieldWidth(tile, 120)
-	return kit.Column(kit.Gap(18), ui.Style("width: 320px"), player, tile)
+	return kit.Column(kit.Gap(18), css.Style("width: 320px"), player, tile)
 }
 
 // tabs is a settings window's pages.
@@ -97,7 +98,7 @@ func sidebar(g *gallery) *ui.Node {
 		kit.SidebarSection("Places", kit.SidebarItem("Home"), kit.SidebarItem("Desktop"), kit.SidebarItem("Tilesets")),
 		kit.SidebarSection("Recent", kit.SidebarItem("walls.tsj"), kit.SidebarItem("props.tsj")),
 	)
-	s.SetStyle("width: 180px")
+	css.SetStyle(s, "width: 180px")
 	d.SetSelected(s, 2)
 	return s
 }

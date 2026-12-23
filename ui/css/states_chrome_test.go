@@ -5,6 +5,7 @@ package css_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/assets"
@@ -16,7 +17,7 @@ import (
 // on the menu and the focus in a field, and compares what the restyle of
 // those states alone leaves with Chrome's styles of the page in them.
 func TestStatesReadAwayFromTheSubjectStyleWhatChromeStyles(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 span, a, b, input { display: inline-block; }
 .menu:hover .item { background-color: #f00; }
 .menu:hover > .label { color: #0a0; }

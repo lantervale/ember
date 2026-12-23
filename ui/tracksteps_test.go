@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -13,13 +14,13 @@ import (
 // transition from one track list to another.
 func transitionedTracks(t *testing.T, from, to string) string {
 	t.Helper()
-	box := ui.Div(ui.Style("grid-template-columns: " + from))
+	box := ui.Div(css.Style("grid-template-columns: " + from))
 	d := ui.NewDocument()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	box.SetStyle("grid-template-columns: " + to + "; transition: all 100s linear -40s")
-	value, _ := d.ComputedValue(box, "grid-template-columns")
+	css.SetStyle(box, "grid-template-columns: "+to+"; transition: all 100s linear -40s")
+	value, _ := css.ComputedValue(d, box, "grid-template-columns")
 	return value
 }
 

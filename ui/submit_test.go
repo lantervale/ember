@@ -3,6 +3,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -30,7 +31,7 @@ func TestASubmitButtonMarksItsFormsFieldsAndStopsOnTheFirstInvalid(t *testing.T)
 	send := ui.Button(ui.Text("Send"))
 	form := ui.Form(name, code, note, send)
 	outside := ui.Input(ui.Attr("required", ""))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(userValiditySheet)}, form, outside)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(userValiditySheet)}, form, outside)
 	assert.Equal(t, paintedBlue, l.colorOf(t, name), "nothing before the submission")
 
 	l.clickAt(send)
@@ -52,7 +53,7 @@ func TestEnterInAFieldClicksItsFormsSubmitButton(t *testing.T) {
 	other := ui.Input(ui.Attr("required", ""))
 	send := ui.Button(ui.Text("Send"))
 	form := ui.Form(name, other, send)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(userValiditySheet)}, form)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(userValiditySheet)}, form)
 	l.clickAt(name)
 	l.typed("a")
 	l.key(input.KeyEnter)
@@ -101,7 +102,7 @@ func TestNovalidateSubmitsAnInvalidFormButMarksItsFields(t *testing.T) {
 	plain := ui.Input(ui.Attr("required", ""))
 	skip := ui.Button(ui.Attr("formnovalidate", ""), ui.Text("Skip"))
 	other := ui.Form(plain, skip)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(userValiditySheet)}, form, other)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(userValiditySheet)}, form, other)
 	l.doc.RequestSubmit(form)
 	l.frames(1)
 	assert.Equal(t, paintedRed, l.colorOf(t, name))

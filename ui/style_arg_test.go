@@ -5,14 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
-	child := ui.Div(ui.Style("height: 10px"))
-	p := kit.Panel(kit.Padding(24), ui.Style("width: 380px"), ui.Style("padding-top: 4px"), child)
+	child := ui.Div(css.Style("height: 10px"))
+	p := kit.Panel(kit.Padding(24), css.Style("width: 380px"), css.Style("padding-top: 4px"), child)
 	assert.Contains(t, p.Style(), "padding: 24px")
 	assert.Contains(t, p.Style(), "width: 380px")
 

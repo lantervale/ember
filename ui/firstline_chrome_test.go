@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -35,7 +36,7 @@ func words(text string) []ui.Arg {
 }
 
 func TestFirstLettersMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 10px; }
 .big::first-letter { font-size: 200%; color: #a00; }
@@ -63,11 +64,11 @@ li::first-letter { font-size: 22px; }
 		ui.P(ui.Class("big"), ui.B(ui.Text("Bold")), ui.Text(" "), ui.Span(ui.Text("start")), ui.Text(" "),
 			ui.Span(ui.Text("here"))),
 		ui.P(append([]ui.Arg{ui.Class("before")}, words("upon a time")...)...),
-		ui.Div(ui.Class("outer"), ui.P(append([]ui.Arg{ui.Style("margin: 0")}, words("nested block")...)...)),
+		ui.Div(ui.Class("outer"), ui.P(append([]ui.Arg{css.Style("margin: 0")}, words("nested block")...)...)),
 		ui.Ol(ui.Li(words("listed one")...), ui.Li(words("(second) one")...)),
 		ui.Div(ui.Div(ui.Class("cell"), ui.Span(ui.Text("cell")), ui.Text(" "), ui.Span(ui.Text("text")))),
 		ui.Div(ui.Span(ui.Class("ib"), ui.Span(ui.Text("inline")), ui.Text(" "), ui.Span(ui.Text("block")))),
-		ui.P(ui.Class("none"), ui.Img(ui.Style("width: 10px; height: 10px")), ui.Span(ui.Text("after")),
+		ui.P(ui.Class("none"), ui.Img(css.Style("width: 10px; height: 10px")), ui.Span(ui.Text("after")),
 			ui.Text(" "), ui.Span(ui.Text("picture"))),
 	)
 	r := chrome.Match(t, d, geom.V2(400, 900))
@@ -75,7 +76,7 @@ li::first-letter { font-size: 22px; }
 }
 
 func TestInitialLettersMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 12px; }
 .i3::first-letter { initial-letter: 3; }
@@ -108,7 +109,7 @@ func TestFractionalInitialLettersMatchChrome(t *testing.T) {
 	chrome.UnlikePinned(t, "a fractional initial-letter sinks its size rounded up")
 	for _, size := range []string{"1.5", "2.3", "2.5", "2.7", "3.5", "2.5 drop", "2.5 raise", "2.5 3"} {
 		t.Run(size, func(t *testing.T) {
-			d := ui.NewDocument(ui.CSS(`
+			d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 12px; }
 .x::first-letter { initial-letter: ` + size + `; }
@@ -125,7 +126,7 @@ p { margin: 0 0 12px; }
 }
 
 func TestFirstLinesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 10px; }
 .big::first-line { font-size: 22px; letter-spacing: 1px; }
@@ -149,7 +150,7 @@ li::first-line { font-size: 20px; }
 		ui.P(append([]ui.Arg{ui.Class("small")}, words(prose)...)...),
 		ui.P(append([]ui.Arg{ui.Class("ems")}, words(prose)...)...),
 		ui.P(append([]ui.Arg{ui.Class("cased")}, words(prose)...)...),
-		ui.Div(ui.Class("outer"), ui.P(append([]ui.Arg{ui.Style("margin: 0")}, words(prose)...)...)),
+		ui.Div(ui.Class("outer"), ui.P(append([]ui.Arg{css.Style("margin: 0")}, words(prose)...)...)),
 		ui.P(append([]ui.Arg{ui.Class("both")}, words(prose+" "+prose)...)...),
 		ui.Ul(ui.Li(words(prose)...)),
 		ui.Div(ui.Span(append([]ui.Arg{ui.Class("ib")}, words("an inline block of a few words")...)...)),
@@ -164,7 +165,7 @@ li::first-line { font-size: 20px; }
 // elements on it resolved in its font; and vertical-align on a first
 // line, which Chrome reads and lays out nothing by.
 func TestFirstLineSizesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 380px; }
 p { margin: 0; }
 .big::first-line { font-size: 30px; }
@@ -206,7 +207,7 @@ p { margin: 0; }
 // it into its box, in its size; and the first letter of text a
 // translation changes, taken from what the translation says.
 func TestFirstLettersAfterKeptSpacesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 380px; }
 p { margin: 0 0 6px; float: left; clear: left; }
 p::first-letter { font-size: 32px; }

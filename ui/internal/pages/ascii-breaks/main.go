@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,7 +24,7 @@ p { margin: 0; width: 110px; background: #f1ece4; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	texts := []string{
 		"https://example.com/path/to/page?query=a&b=c#frag",
 		"if(a<b&&c>d){return f(x[i],y[j]);}else{x+=1;}",
@@ -33,7 +34,7 @@ func main() {
 	row := func(style string) *ui.Node {
 		r := ui.Div(ui.Class("row"))
 		for _, s := range texts {
-			r.Append(ui.P(ui.Style(style), ui.Text(s)))
+			r.Append(ui.P(css.Style(style), ui.Text(s)))
 		}
 		return r
 	}
@@ -47,7 +48,7 @@ func main() {
 				ui.Text("?x"), ui.Span(ui.Class("box"), ui.Text("$$")), ui.Text("<y>")),
 			ui.P(ui.Class("under"), ui.Text("see "), ui.Span(ui.Class("red"), ui.Text("www.example.org/a_b")),
 				ui.Text(", then (or) [and] {more}!")),
-			ui.Div(ui.Style("display: inline-block; width: min-content; background: #f1ece4"),
+			ui.Div(css.Style("display: inline-block; width: min-content; background: #f1ece4"),
 				ui.Text("x->y a=b+c f(x)")),
 		),
 	)

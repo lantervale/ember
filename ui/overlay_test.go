@@ -5,25 +5,26 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
 
 func TestOverlayIsNoneUnlessInTheTopLayer(t *testing.T) {
-	author := ui.Div(ui.Style("overlay: auto"))
+	author := ui.Div(embercss.Style("overlay: auto"))
 	plain := ui.Div()
-	wrong := ui.Div(ui.Style("overlay: normal"))
-	pop := ui.Div(ui.Attr("popover", "manual"), ui.Style("overlay: none"))
+	wrong := ui.Div(embercss.Style("overlay: normal"))
+	pop := ui.Div(ui.Attr("popover", "manual"), embercss.Style("overlay: none"))
 	d := ui.NewDocument()
 	d.Body().Append(author, plain, wrong, pop)
 	d.ShowPopover(pop, nil)
 	d.Layout(geom.V2(800, 600))
 
-	declared, _ := d.ComputedValue(author, "overlay")
-	initial, _ := d.ComputedValue(plain, "overlay")
-	invalid, _ := d.ComputedValue(wrong, "overlay")
-	open, _ := d.ComputedValue(pop, "overlay")
+	declared, _ := embercss.ComputedValue(d, author, "overlay")
+	initial, _ := embercss.ComputedValue(d, plain, "overlay")
+	invalid, _ := embercss.ComputedValue(d, wrong, "overlay")
+	open, _ := embercss.ComputedValue(d, pop, "overlay")
 
 	assert.Equal(t, "none", declared, "the browser's overlay: none !important wins over a page's auto")
 	assert.Equal(t, "none", initial)

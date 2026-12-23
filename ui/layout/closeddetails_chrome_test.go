@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -21,7 +22,7 @@ func TestAClosedDetailsHidesItsBareTextAsChrome(t *testing.T) {
 		}
 		after := ui.P(ui.Text("after"))
 
-		d := ui.NewDocument(ui.CSS(sheet))
+		d := ui.NewDocument(css.CSS(sheet))
 		d.Body().Append(
 			ui.Details(append(args, inside...)...),
 			after,

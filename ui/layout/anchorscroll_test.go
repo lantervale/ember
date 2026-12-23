@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -24,12 +25,12 @@ func TestBoxesFollowTheirScrolledAnchor(t *testing.T) {
 .a { width: 80px; height: 40px; margin-left: 90px; anchor-name: --a }
 .p { position: absolute; position-anchor: --a; width: 50px; height: 30px }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	size := geom.V2(800, 600)
 	scrolled := func(by geom.Vec2, positioned ...*ui.Node) {
 		sc := el("sc", "", el("tall", "", el("a", "")))
-		d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+		d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 		d.Body().Append(append([]*ui.Node{sc}, positioned...)...)
 		d.Layout(size)
 		d.SetScroll(sc, by)
@@ -55,14 +56,14 @@ func TestPositionVisibilityHidesTheBox(t *testing.T) {
 .a { width: 80px; height: 40px; margin-top: 20px; anchor-name: --a }
 .p { position: absolute; position-anchor: --a; top: anchor(bottom); left: anchor(left); width: 50px; height: 30px }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	sc := el("sc", "", el("tall", "", el("a", "")))
 	visible := el("p", "")
 	always := el("p", "position-visibility: always")
 	overflowing := el("p", "position-visibility: no-overflow; top: anchor(top); width: 900px")
 	fits := el("p", "position-visibility: no-overflow")
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 	d.Body().Append(sc, visible, always, overflowing, fits)
 	size := geom.V2(800, 600)
 	d.Layout(size)
@@ -91,7 +92,7 @@ func TestAnchorsFollowTheScrollTheDefaultAnchorShares(t *testing.T) {
 .a { position: absolute; top: 100px; left: 100px }
 .p { position: fixed }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	size := geom.V2(800, 600)
 	at := func(n *ui.Node) geom.Vec2 {
@@ -101,7 +102,7 @@ func TestAnchorsFollowTheScrollTheDefaultAnchorShares(t *testing.T) {
 	scrolled := func(inner string, popups ...*ui.Node) {
 		in := el("sc", inner, el("sp", ""), el("a", "anchor-name: --default"))
 		out := el("sc", "", in, el("sp", ""), el("a", "anchor-name: --target"))
-		d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+		d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 		d.Body().Append(append([]*ui.Node{out}, popups...)...)
 		d.Layout(size)
 		d.SetScroll(out, geom.V2(50, 50))
@@ -139,7 +140,7 @@ func TestAScrollNeverGrowsTheOverflowItScrollsThrough(t *testing.T) {
 	size := geom.V2(800, 600)
 	tall := el("p")
 	sc := el("sc", el("a"), tall)
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 	d.Body().Append(sc)
 	d.Layout(size)
 	before, _ := d.BoxesOf(sc)

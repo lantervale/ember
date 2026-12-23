@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/image/font/gofont/goregular"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -40,7 +41,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"glyphs.css":   {Data: []byte(sheet)},
 		"vertical.ttf": {Data: vertical},
 		"origins.ttf":  {Data: origins},

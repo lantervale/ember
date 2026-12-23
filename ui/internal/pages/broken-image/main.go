@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -18,9 +19,9 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"broken-image.css": {Data: []byte(sheet)}}, "broken-image.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"broken-image.css": {Data: []byte(sheet)}}, "broken-image.css"))
 	img := func(style string, attrs ...string) *ui.Node {
-		args := []ui.Arg{ui.Attr("src", "missing.png"), ui.Style(style)}
+		args := []ui.Arg{ui.Attr("src", "missing.png"), css.Style(style)}
 		for i := 0; i+1 < len(attrs); i += 2 {
 			args = append(args, ui.Attr(attrs[i], attrs[i+1]))
 		}

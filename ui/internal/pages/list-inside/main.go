@@ -12,6 +12,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -49,7 +50,7 @@ func picture(w, h int, c color.NRGBA) []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"list-inside.css": {Data: []byte(sheet)}}, "list-inside.css"),
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"list-inside.css": {Data: []byte(sheet)}}, "list-inside.css"),
 		ui.Images(fstest.MapFS{
 			"dot.png": {Data: picture(8, 8, color.NRGBA{R: 0x3c, G: 0x8a, B: 0x4f, A: 0xff})},
 		}))
