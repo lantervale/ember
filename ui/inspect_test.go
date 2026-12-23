@@ -118,6 +118,29 @@ func TestMatchedRulesNameTheLayerOfARule(t *testing.T) {
 	assert.Equal(t, []bool{false, true, true}, lost)
 }
 
+func TestMatchedRulesGiveWhatAnAttributeStandsFor(t *testing.T) {
+	cell := ui.Td(ui.Attr("bgcolor", "red"), ui.Attr("background", "a.png"), ui.Attr("width", "40"))
+	l := liveDocWith(t, []ui.DocumentOption{embercss.CSS("td { background-color: blue }")},
+		ui.Table(ui.Tbody(ui.Tr(cell))))
+
+	var hinted []css.Match
+	for _, m := range embercss.MatchedRules(l.doc, cell) {
+		if m.Origin == css.Hint {
+			hinted = append(hinted, m)
+		}
+	}
+	require.Len(t, hinted, 1, "all the attributes are one match")
+
+	hint := hinted[0]
+	assert.Empty(t, hint.Layer)
+	assert.Empty(t, hint.Media)
+	assert.Equal(t, "rgb(255, 0, 0)", declared(&hint, "background-color").Value, "a typed value has its text")
+	assert.True(t, declared(&hint, "background-color").Overridden)
+	assert.Equal(t, `url("a.png")`, declared(&hint, "background-image").Value)
+	assert.False(t, declared(&hint, "background-image").Overridden)
+	assert.Equal(t, "40px", declared(&hint, "width").Value)
+}
+
 func TestMatchedRulesOfWhatHasNoneAreEmpty(t *testing.T) {
 	doc, _, inner := inspected(t)
 	assert.Empty(t, embercss.MatchedRules(doc, inner.Children()[0]), "a text node matches no rule")
