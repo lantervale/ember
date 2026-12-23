@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -31,21 +32,21 @@ td { border: 1px solid #2b2722; padding: 2px 6px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
 	rtl := ui.Attr("dir", "rtl")
 	d.Body().Append(
 		ui.P(rtl, ui.Class("box"), ui.Text("Words of a paragraph from the right, "),
 			ui.Span(ui.Class("pad"), ui.Text("a padded span")), ui.Text(" and the rest (in brackets).")),
 		ui.P(ui.Class("box"), ui.Text("Ahead "), ui.Bdo(rtl, ui.Text("reversed (text) here")), ui.Text(" behind.")),
-		ui.P(ui.Class("box"), ui.Span(ui.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Text("drawn [backwards]")),
+		ui.P(ui.Class("box"), ui.Span(css.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Text("drawn [backwards]")),
 			ui.Text(" then forwards.")),
 		ui.Ul(rtl, ui.Class("box"), ui.Li(ui.Text("first")), ui.Li(ui.Text("second"))),
 		ui.Ol(rtl, ui.Class("box"), ui.Li(ui.Text("first")), ui.Li(ui.Text("second"))),
 		ui.Ul(rtl, ui.Class("box"), ui.Class("dots"), ui.Li(ui.Text("pictured"))),
 		ui.Ol(rtl, ui.Class("box"), ui.Class("roman"), ui.Attr("start", "4"), ui.Li(ui.Text("fourth"))),
 		ui.Table(rtl, ui.Tr(ui.Td(ui.Text("one")), ui.Td(ui.Text("two")), ui.Td(ui.Text("three")))),
-		ui.Div(rtl, ui.Class("row"), ui.Div(ui.Style("width: 40px")), ui.Div(ui.Style("width: 80px")),
-			ui.Div(ui.Style("flex: 1"))),
+		ui.Div(rtl, ui.Class("row"), ui.Div(css.Style("width: 40px")), ui.Div(css.Style("width: 80px")),
+			ui.Div(css.Style("flex: 1"))),
 		ui.Div(rtl, ui.Class("grid"), ui.Div(), ui.Div(), ui.Div()),
 	)
 	pages.Run(d, 400, 400)

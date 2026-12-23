@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -71,7 +72,7 @@ q { color: #3c8a4f; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "beach.png": {Data: beach}},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "beach.png": {Data: beach}},
 		"page.css"))
 	designs := ui.Ul(ui.Class("designs"))
 	for i, name := range []string{"Mid Century", "Garments", "Steel", "Apothecary"} {

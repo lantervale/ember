@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -69,7 +70,7 @@ func frame() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "frame.png": {Data: frame()}},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "frame.png": {Data: frame()}},
 		"page.css"))
 	for _, how := range []string{"plain", "thin", "thick", "thick-repeat", "number", "pct", "auto", "shrink", "band"} {
 		d.Body().Append(ui.Div(ui.Class("f", how)))

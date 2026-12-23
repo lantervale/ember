@@ -6,13 +6,14 @@ import (
 	"encoding/json"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
 
 func TestTextWrapPropertiesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(embercss.CSS(`
 .balance { text-wrap: balance; }
 .pretty { text-wrap: nowrap pretty; }
 .after { text-wrap: balance; white-space: pre; }
@@ -55,7 +56,7 @@ func TestTextWrapPropertiesMatchChrome(t *testing.T) {
 		ui.Div(ui.Class("first"), ui.Text("first")),
 		ui.Div(ui.Class("bs"), ui.Text("bs"), ui.Span(ui.Class("wrap"), ui.Text("inherited"))),
 		ui.Div(ui.Class("bsn"), ui.Text("bsn")),
-		ui.Div(ui.Class("bsw"), ui.Text("bsw"), ui.Span(ui.Style("text-wrap-mode: wrap"), ui.Text("wrap"))),
+		ui.Div(ui.Class("bsw"), ui.Text("bsw"), ui.Span(embercss.Style("text-wrap-mode: wrap"), ui.Text("wrap"))),
 	)
 	matchChrome(t, d)
 }

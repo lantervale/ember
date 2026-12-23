@@ -5,13 +5,14 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeHeightsOfPositionedBoxesLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .cb { position: relative; height: 200px; margin: 2px 0; }
 span { position: absolute; left: 0; background: #ddd; }
 .pad { padding: 5px; border: 2px solid; }
@@ -28,7 +29,7 @@ span { position: absolute; left: 0; background: #ddd; }
 					classes = append(classes, "between")
 				}
 				left := []string{"0", "120px", "240px"}[i]
-				cb.Append(ui.Span(ui.Class(classes...), ui.Style("height: "+s+"; left: "+left), ui.Text("Two words")))
+				cb.Append(ui.Span(ui.Class(classes...), css.Style("height: "+s+"; left: "+left), ui.Text("Two words")))
 			}
 			d.Body().Append(cb)
 		}

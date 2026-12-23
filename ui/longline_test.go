@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
@@ -18,7 +19,7 @@ import (
 // linePage is a page of one unwrapped line of text styled by css, its
 // first frame drawn.
 func linePage(text, css string) (*world.World, *platform.Window, *ui.Document) {
-	sheet := ui.CSS("p { white-space: pre; " + css + " }")
+	sheet := embercss.CSS("p { white-space: pre; " + css + " }")
 	doc := ui.NewDocument(ui.ScrollingViewport(), sheet)
 	doc.Body().Append(ui.P(ui.Text(text)))
 	win := platform.NewWindow(platform.Size(800, 600))

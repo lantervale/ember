@@ -14,6 +14,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/examples/internal/lucide"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -86,7 +87,7 @@ func page(build func(*gallery) *ui.Node) (*gallery, error) {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panelPNG}}
 	pictures := newLate()
 	g := &gallery{
-		doc: ui.NewDocument(kit.Theme(), icons.Sheet(), ui.Stylesheet(files, "page.css"),
+		doc: ui.NewDocument(kit.Theme(), icons.Sheet(), css.Stylesheet(files, "page.css"),
 			ui.FetchImages(pictures.fetch)),
 		icons:   icons,
 		systems: []world.System{pictures},

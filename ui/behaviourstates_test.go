@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -12,7 +13,7 @@ import (
 // once a frame has run.
 func matched(l *live, n *ui.Node, property string) bool {
 	l.frames(1)
-	value, _ := l.doc.ComputedValue(n, property)
+	value, _ := css.ComputedValue(l.doc, n, property)
 
 	return value == "7px"
 }
@@ -52,7 +53,7 @@ func TestALineToEditFollowsItsStatesAsAnInput(t *testing.T) {
 	for name, build := range builds {
 		t.Run(name, func(t *testing.T) {
 			n := build(ui.ID("it"), ui.Attr("dir", "auto"))
-			l := liveDocWith(t, []ui.DocumentOption{ui.CSS(statesSheet)}, ui.Fieldset(n))
+			l := liveDocWith(t, []ui.DocumentOption{css.CSS(statesSheet)}, ui.Fieldset(n))
 
 			assert.True(t, matched(l, n, "padding-top"), "enabled")
 			assert.True(t, matched(l, n, "padding-bottom"), "optional")
@@ -77,7 +78,7 @@ func TestALineToEditFollowsItsStatesAsAnInput(t *testing.T) {
 
 func TestProgressGivenToAnElementIsIndeterminateUntilItsValue(t *testing.T) {
 	n := ui.Element("x-loading", ui.ID("it"), ui.ShowProgress())
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(statesSheet)}, n)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(statesSheet)}, n)
 
 	assert.True(t, matched(l, n, "margin-top"))
 

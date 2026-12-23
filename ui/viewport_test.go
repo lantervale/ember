@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -38,11 +39,11 @@ func newTallPage(t *testing.T, sheet string, opts ...ui.DocumentOption) *tallPag
 	t.Helper()
 	p := &tallPage{
 		top: ui.Button(ui.Text("Top")), header: ui.Div(ui.ID("header")), badge: ui.Div(ui.ID("badge")),
-		list:   ui.Div(ui.ID("list"), ui.Div(ui.Style("height: 400px"))),
+		list:   ui.Div(ui.ID("list"), ui.Div(css.Style("height: 400px"))),
 		filler: ui.Div(ui.ID("filler")),
 	}
 	p.end = ui.Button(ui.ID("end"), ui.Text("End"), ui.OnClick(func() { p.clicks++ }))
-	p.doc = ui.NewDocument(append([]ui.DocumentOption{ui.CSS(tallSheet + sheet)}, opts...)...)
+	p.doc = ui.NewDocument(append([]ui.DocumentOption{css.CSS(tallSheet + sheet)}, opts...)...)
 	p.doc.Body().Append(ui.Div(ui.ID("lead"), p.top), p.header, p.badge, p.list, p.filler, p.end)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(p.doc)
@@ -275,9 +276,9 @@ func TestFocusAndScrollIntoViewRevealThroughTheViewport(t *testing.T) {
 }
 
 func TestAutomationSeesAnElementWhereThePageScrolledIt(t *testing.T) {
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.OverlayScrollbars(), ui.CSS("body { margin: 0; }"))
-	low := ui.Button(ui.ID("low"), ui.Style("display: block; width: 80px; height: 30px"), ui.Text("Low"))
-	doc.Body().Append(ui.Div(ui.Style("height: 1000px")), low)
+	doc := ui.NewDocument(ui.ScrollingViewport(), ui.OverlayScrollbars(), css.CSS("body { margin: 0; }"))
+	low := ui.Button(ui.ID("low"), css.Style("display: block; width: 80px; height: 30px"), ui.Text("Low"))
+	doc.Body().Append(ui.Div(css.Style("height: 1000px")), low)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(doc)
 	auto := automation.New(automation.Recording())

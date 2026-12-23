@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -15,7 +16,7 @@ import (
 // would share a cell. Chrome's rows, from WPT's subgrid
 // orthogonal-writing-mode-005.
 func TestItemsPastASubgridAreClampedBeforeTheyArePlaced(t *testing.T) {
-	sheet := ui.CSS(`.grid {
+	sheet := css.CSS(`.grid {
 	display: grid;
 	grid-template-columns: repeat(4, 15px);
 	grid-auto-rows: 8px;
@@ -28,9 +29,9 @@ func TestItemsPastASubgridAreClampedBeforeTheyArePlaced(t *testing.T) {
 	grid-auto-rows: 8px;
 }`)
 	doc := ui.NewDocument(sheet)
-	last := ui.Div(ui.Style("grid-column: 4"))
-	past := ui.Div(ui.Style("grid-column: 5"))
-	further := ui.Div(ui.Style("grid-column: 6"))
+	last := ui.Div(css.Style("grid-column: 4"))
+	past := ui.Div(css.Style("grid-column: 5"))
+	further := ui.Div(css.Style("grid-column: 6"))
 	subgrid := ui.Div(
 		ui.Class("subgrid"),
 		last,

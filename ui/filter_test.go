@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -18,7 +19,7 @@ func TestAFilteredElementHoldsItsFixedAndAbsoluteDescendants(t *testing.T) {
 	assert.InDelta(t, pageHeight-30-p.scrolled(), p.badge.Box().Y, 1e-3, "and scrolls with it")
 
 	q := newTallPage(t, "#lead { filter: blur(1px); margin-left: 7px; } #lead > div { position: absolute; top: 3px; }")
-	in := ui.Div(ui.Style("width: 5px; height: 5px"))
+	in := ui.Div(css.Style("width: 5px; height: 5px"))
 	q.doc.Body().Children()[0].Append(in)
 	q.w.RunFrames(2)
 	assert.Equal(t, geom.Rect{X: 7, Y: 3, W: 5, H: 5}, in.Box(), "an absolute box too, though it is static")

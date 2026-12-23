@@ -3,6 +3,7 @@ package kit
 import (
 	"strconv"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
@@ -16,7 +17,7 @@ func TableColumn(title string, args ...ui.Arg) *ui.Node {
 // ColumnWidth gives a column at least w points; the others share the
 // rest.
 func ColumnWidth(w float32) ui.Arg {
-	return ui.Style("width: " + strconv.FormatFloat(float64(w), 'f', -1, 32) + "px")
+	return css.Style("width: " + strconv.FormatFloat(float64(w), 'f', -1, 32) + "px")
 }
 
 // ColumnAlign aligns a column's title and cells: "right" for sizes, or

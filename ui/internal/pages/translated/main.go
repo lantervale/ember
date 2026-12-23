@@ -5,6 +5,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -28,7 +29,7 @@ func (f french) Tr(m string) string {
 }
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(sheet)}}, "t.css"),
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(sheet)}}, "t.css"),
 		ui.WithTranslator(french{
 			"Your changes to the level are kept until you leave.": "Vos modifications du niveau sont gardées jusqu'à votre " +
 				"départ.",

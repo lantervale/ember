@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -29,7 +30,7 @@ p { margin: 0 0 10px; } h2 { margin: 0 0 6px; font-size: 16px; } ul { margin: 0 
 // selectionPage is a page of the text a copy must write as Chrome does,
 // and the text nodes its selections end in.
 func selectionPage() (*ui.Document, map[string]*ui.Node) {
-	d := ui.NewDocument(ui.CSS(selectionSheet))
+	d := ui.NewDocument(css.CSS(selectionSheet))
 	texts, wanted := map[string]*ui.Node{}, map[string]string{}
 	named := func(name, s string) ui.Arg {
 		wanted[s] = name
@@ -52,7 +53,7 @@ func selectionPage() (*ui.Document, map[string]*ui.Node) {
 		ui.Div(ui.Text("x "), ui.Input(ui.Attr("value", "typed")), ui.Text(" y "), ui.Button(ui.Text("btn")),
 			ui.Text(" z "), ui.Textarea(ui.Text("area")), ui.Text(" w")),
 		ui.Div(ui.Text("in "), ui.Span(ui.Class("box"), ui.Text("a box")), ui.Text(" line"),
-			ui.Img(ui.Attr("alt", "a picture"), ui.Style("width: 10px; height: 10px")), ui.Text("tail")),
+			ui.Img(ui.Attr("alt", "a picture"), css.Style("width: 10px; height: 10px")), ui.Text("tail")),
 		ui.Div(ui.Class("row"), ui.Div(ui.Text("flex one")), ui.Div(ui.Text("flex two"))),
 		ui.Pre(ui.Class("pre"), ui.Text("pre  two\n  lines")),
 		ui.Div(ui.Text("non breaking"), ui.Div(ui.Text("a block in a div")), named("last", "the last")),
@@ -99,7 +100,7 @@ func TestTheCopiedTextIsChromesSelectionToString(t *testing.T) {
 
 func TestUserSelectResolvesAsChromes(t *testing.T) {
 	for _, opts := range [][]ui.DocumentOption{nil, {ui.BrowserSheets()}} {
-		d := ui.NewDocument(append(opts, ui.CSS(`.none { user-select: none; } .all { user-select: all; }
+		d := ui.NewDocument(append(opts, css.CSS(`.none { user-select: none; } .all { user-select: all; }
 .text { user-select: text; } .auto { user-select: auto; }`))...)
 		d.Body().Append(
 			ui.P(ui.Text("plain"), ui.Span(ui.Text("span"))),
@@ -194,7 +195,7 @@ func TestTheSelectionsRectanglesAreChromesRangeRects(t *testing.T) {
 func TestARightToLeftSelectionsRectanglesAreChromes(t *testing.T) {
 	font := hebrewFont(t)
 	d := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
-		ui.CSS(selectionSheet+`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
+		css.CSS(selectionSheet+`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
 	d.Body().Append(ui.P(ui.Attr("dir", "rtl"), ui.Text("אבג דהו זחט יכל מנס עפצ קרש תאב גדה וזח טיכ")),
 		ui.P(ui.Attr("dir", "rtl"), ui.Text("שלום abc def עולם")),
 		ui.P(ui.Text("abc "), ui.Span(ui.Attr("dir", "rtl"), ui.Text("שלום עולם")), ui.Text(" def")),
@@ -317,7 +318,7 @@ func TestADoubleClickTakesChromesWord(t *testing.T) {
 // alone and with its neighbours: its room is selected, between the
 // characters around it, and copied as a tab.
 func TestASelectedTabsRoomIsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 8px; user-select: text; font-size: 16px; }
+	d := ui.NewDocument(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; }
 pre { margin: 0 0 6px; font: inherit; } .wrap { white-space: pre-wrap; } .line { white-space: pre-line; }`))
 	d.Body().Append(ui.Pre(ui.Text("a\tb")), ui.Div(ui.Class("wrap"), ui.Text("one\t\ttwo")),
 		ui.Div(ui.Class("line"), ui.Text("x\ty")))
@@ -336,7 +337,7 @@ pre { margin: 0 0 6px; font: inherit; } .wrap { white-space: pre-wrap; } .line {
 // letter a ::first-letter box shows, floated, boxed, inline and taking
 // quotes with it, from its start and from inside the letter's part.
 func TestAFirstLetterIsSelectedAndCopiedWithItsText(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; width: 300px; }
+	d := ui.NewDocument(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; width: 300px; }
 p { margin: 0 0 8px; }
 .drop::first-letter { float: left; font-size: 40px; line-height: 34px; margin-right: 4px; }
 .boxed::first-letter { font-size: 22px; padding: 1px 5px; margin-right: 3px; border: 2px solid #234; }

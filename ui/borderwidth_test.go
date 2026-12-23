@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -32,7 +33,7 @@ func TestAWidthKeywordComputesToItsLength(t *testing.T) {
 	doc := ui.NewDocument(ui.BrowserSheets())
 	nodes := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		nodes[i] = ui.Div(ui.Style(c.style))
+		nodes[i] = ui.Div(css.Style(c.style))
 		doc.Body().Append(nodes[i])
 	}
 
@@ -41,13 +42,13 @@ func TestAWidthKeywordComputesToItsLength(t *testing.T) {
 	for i, c := range cases {
 		var got [3]string
 		for j, name := range []string{"border-top-width", "outline-width", "column-rule-width"} {
-			got[j], _ = doc.ComputedValue(nodes[i], name)
+			got[j], _ = css.ComputedValue(doc, nodes[i], name)
 		}
 		assert.Equal(t, c.widths, got, c.because)
 	}
-	thin := ui.Div(ui.Style("scrollbar-width: thin"))
+	thin := ui.Div(css.Style("scrollbar-width: thin"))
 	doc.Body().Append(thin)
 	doc.Layout(geom.V2(800, 600))
-	scrollbar, _ := doc.ComputedValue(thin, "scrollbar-width")
+	scrollbar, _ := css.ComputedValue(doc, thin, "scrollbar-width")
 	assert.Equal(t, "thin", scrollbar, "scrollbar-width is no line width")
 }

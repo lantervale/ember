@@ -5,13 +5,14 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeSizesOfGridItemsLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .grid { display: grid; grid-template-columns: 300px 200px; grid-auto-rows: 80px; margin: 2px 0; }
 span { background: #ddd; }
 .pad { padding: 5px; border: 2px solid; }
@@ -23,9 +24,9 @@ span { background: #ddd; }
 		"height: calc-size(auto, size * 0.5)", "height: calc-size(fit-content, size + 10px)",
 	} {
 		d.Body().Append(ui.Div(ui.Class("grid"),
-			ui.Span(ui.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad"), ui.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad", "bb"), ui.Style(s), ui.Text("Two words")),
+			ui.Span(css.Style(s), ui.Text("Two words")),
+			ui.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
+			ui.Span(ui.Class("pad", "bb"), css.Style(s), ui.Text("Two words")),
 		))
 	}
 	r := chrome.Match(t, d, geom.V2(800, 1200))

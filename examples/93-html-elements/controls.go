@@ -1,6 +1,9 @@
 package main
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/ui"
+)
 
 func controls() map[string]element {
 	return map[string]element{
@@ -31,7 +34,7 @@ func form(cells ...ui.Arg) *ui.Node {
 	return ui.Div(
 		append(
 			[]ui.Arg{
-				ui.Style(
+				css.Style(
 					"display: grid; width: max-content; grid-template-columns: max-content 180px; " +
 						"gap: 6px 10px; align-items: baseline",
 				),
@@ -49,18 +52,18 @@ const (
 func input(*ui.Document) *ui.Node {
 	return form(
 		ui.Label(ui.For("name"), ui.Text("Name")),
-		ui.Input(ui.ID("name"), ui.Style(field), ui.Value("Ayla")),
+		ui.Input(ui.ID("name"), css.Style(field), ui.Value("Ayla")),
 		ui.Label(ui.For("gold"), ui.Text("Gold")),
-		ui.Input(ui.ID("gold"), ui.Style(field), ui.Type("number"), ui.Value("250"), ui.Attr("min", "0")),
-		ui.Label(ui.For("volume"), ui.Text("Volume"), ui.Style(beside)),
-		ui.Input(ui.ID("volume"), ui.Style(ownSize+"; width: 100%"), ui.Type("range"), ui.Value("70")),
-		ui.Label(ui.For("subtitles"), ui.Text("Subtitles"), ui.Style(beside)),
-		ui.Input(ui.ID("subtitles"), ui.Style(ownSize), ui.Type("checkbox"), ui.Checked(true)),
-		ui.Label(ui.For("music"), ui.Text("Music"), ui.Style(beside)),
-		ui.Input(ui.ID("music"), ui.Style(ownSize), ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true)),
-		ui.Label(ui.Text("Camera"), ui.Style(beside)),
+		ui.Input(ui.ID("gold"), css.Style(field), ui.Type("number"), ui.Value("250"), ui.Attr("min", "0")),
+		ui.Label(ui.For("volume"), ui.Text("Volume"), css.Style(beside)),
+		ui.Input(ui.ID("volume"), css.Style(ownSize+"; width: 100%"), ui.Type("range"), ui.Value("70")),
+		ui.Label(ui.For("subtitles"), ui.Text("Subtitles"), css.Style(beside)),
+		ui.Input(ui.ID("subtitles"), css.Style(ownSize), ui.Type("checkbox"), ui.Checked(true)),
+		ui.Label(ui.For("music"), ui.Text("Music"), css.Style(beside)),
+		ui.Input(ui.ID("music"), css.Style(ownSize), ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true)),
+		ui.Label(ui.Text("Camera"), css.Style(beside)),
 		ui.Div(
-			ui.Style(beside),
+			css.Style(beside),
 			ui.Label(
 				ui.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.Checked(true)),
 				ui.Text(" Follow "),
@@ -68,9 +71,9 @@ func input(*ui.Document) *ui.Node {
 			ui.Label(ui.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("free")), ui.Text(" Free")),
 		),
 		ui.Label(ui.For("search"), ui.Text("Search")),
-		ui.Input(ui.ID("search"), ui.Style(field), ui.Type("search"), ui.Placeholder("Item name")),
+		ui.Input(ui.ID("search"), css.Style(field), ui.Type("search"), ui.Placeholder("Item name")),
 		ui.Label(ui.For("password"), ui.Text("Password")),
-		ui.Input(ui.ID("password"), ui.Style(field), ui.Type("password"), ui.Value("dragon")),
+		ui.Input(ui.ID("password"), css.Style(field), ui.Type("password"), ui.Value("dragon")),
 	)
 }
 
@@ -78,13 +81,13 @@ func input(*ui.Document) *ui.Node {
 func selectElement(*ui.Document) *ui.Node {
 	return form(
 		ui.Label(ui.For("difficulty"), ui.Text("Difficulty")),
-		ui.Select(ui.ID("difficulty"), ui.Style(field),
+		ui.Select(ui.ID("difficulty"), css.Style(field),
 			ui.Option(ui.Text("Easy")),
 			ui.Option(ui.Text("Normal"), ui.Selected()),
 			ui.Option(ui.Text("Hard")),
 		),
 		ui.Label(ui.For("class"), ui.Text("Class")),
-		ui.Select(ui.ID("class"), ui.Style(field), ui.Placeholder("Pick one"),
+		ui.Select(ui.ID("class"), css.Style(field), ui.Placeholder("Pick one"),
 			ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
 			ui.Option(ui.Value("mage"), ui.Text("Mage")),
 			ui.Option(ui.Value("rogue"), ui.Text("Rogue")),
@@ -104,7 +107,7 @@ func option(*ui.Document) *ui.Node {
 // optgroup is a hero's weapon, chosen among groups, one of them locked,
 // with room below for its open list.
 func optgroup(*ui.Document) *ui.Node {
-	return ui.Label(ui.Style("display: block; height: 220px"), ui.Text("Weapon "), ui.Select(
+	return ui.Label(css.Style("display: block; height: 220px"), ui.Text("Weapon "), ui.Select(
 		ui.Option(ui.Text("Fists")),
 		ui.Optgroup("Blades", ui.Option(ui.Text("Sword")), ui.Option(ui.Text("Dagger"), ui.Selected())),
 		ui.Optgroup("Magic", ui.Option(ui.Text("Wand")), ui.Option(ui.Text("Staff"))),
@@ -121,10 +124,10 @@ func textarea(*ui.Document) *ui.Node {
 // progress is a download at 70% and a wait of unknown length.
 func progress(*ui.Document) *ui.Node {
 	return form(
-		ui.Label(ui.For("download"), ui.Text("Download"), ui.Style(beside)),
-		ui.Progress(ui.ID("download"), ui.Style(ownSize), ui.Value("70"), ui.Attr("max", "100")),
-		ui.Label(ui.For("waiting"), ui.Text("Waiting"), ui.Style(beside)),
-		ui.Progress(ui.ID("waiting"), ui.Style(ownSize)),
+		ui.Label(ui.For("download"), ui.Text("Download"), css.Style(beside)),
+		ui.Progress(ui.ID("download"), css.Style(ownSize), ui.Value("70"), ui.Attr("max", "100")),
+		ui.Label(ui.For("waiting"), ui.Text("Waiting"), css.Style(beside)),
+		ui.Progress(ui.ID("waiting"), css.Style(ownSize)),
 	)
 }
 
@@ -137,10 +140,10 @@ func meter(*ui.Document) *ui.Node {
 	for _, need := range needs {
 		cells = append(
 			cells,
-			ui.Label(ui.For(need.id), ui.Text(need.name), ui.Style(beside)),
+			ui.Label(ui.For(need.id), ui.Text(need.name), css.Style(beside)),
 			ui.Meter(
 				ui.ID(need.id),
-				ui.Style(ownSize),
+				css.Style(ownSize),
 				ui.Value(need.value),
 				ui.Attr("low", "0.3"),
 				ui.Attr("high", "0.7"),

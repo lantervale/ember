@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,12 +25,12 @@ body { padding: 8px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"smoothing.css": {Data: []byte(sheet)}}, "smoothing.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"smoothing.css": {Data: []byte(sheet)}}, "smoothing.css"))
 	exact := ui.Div(ui.Class("exact"))
 	for _, tone := range []string{"dark", "light"} {
 		for _, size := range []int{13, 16, 24, 25} {
-			exact.Append(ui.Div(ui.Class("case", tone), ui.Style(fmt.Sprintf("font-size: %dpx", size)),
-				ui.Text("█ █▌■ Handgloves "), ui.Span(ui.Style("font-weight: bold"), ui.Text("bold"))))
+			exact.Append(ui.Div(ui.Class("case", tone), css.Style(fmt.Sprintf("font-size: %dpx", size)),
+				ui.Text("█ █▌■ Handgloves "), ui.Span(css.Style("font-weight: bold"), ui.Text("bold"))))
 		}
 	}
 	exact.Append(

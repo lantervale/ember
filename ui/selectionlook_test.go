@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
@@ -61,7 +62,7 @@ func TestADoubleClickTakesAWordInlineElementsCut(t *testing.T) {
 
 func TestAnEmptyLinesBreakIsMarkedASpaceWide(t *testing.T) {
 	p := ui.P(ui.Text("a"), ui.Br(), ui.Br(), ui.Br(), ui.Text("b"))
-	pre := ui.P(ui.Style("white-space: pre"), ui.Text("x\n\n\ny"))
+	pre := ui.P(css.Style("white-space: pre"), ui.Text("x\n\n\ny"))
 	l := selectableDoc(t, "", p, pre)
 	space := func() float32 {
 		l.doc.Select(ui.Position{Node: textOf(pre), Offset: 0}, ui.Position{Node: textOf(pre), Offset: 1})
@@ -96,7 +97,7 @@ func TestAnEmptyLinesBreakIsMarkedASpaceWide(t *testing.T) {
 
 func TestADragPastAScrollersSideScrollsItSideways(t *testing.T) {
 	long := ui.P(ui.Text("a line far too long for the scroller it is in, so it scrolls sideways"))
-	scroller := ui.Div(ui.Style("width: 120px; overflow: auto; white-space: nowrap"), long)
+	scroller := ui.Div(css.Style("width: 120px; overflow: auto; white-space: nowrap"), long)
 	l := selectableDoc(t, "", scroller)
 	l.down(l.at(t, long, 2))
 	for range 30 {

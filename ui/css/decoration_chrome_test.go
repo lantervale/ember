@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -80,7 +81,7 @@ body { color: #2b2722; font-size: 20px; }
 .skip-all { text-decoration-skip-ink: all; }
 .skip-none { text-decoration-skip-ink: NONE; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "decoration.css"))
+	d := ui.NewDocument(css.Stylesheet(fsys, "decoration.css"))
 	d.Body().Append(
 		ui.P(ui.Class("under"), ui.Text("underlined "), ui.Span(ui.Text("and its span, which sets none")),
 			ui.Span(ui.Class("none"), ui.Text("none")), ui.Span(ui.Class("float"), ui.Text("a float"))),
@@ -90,7 +91,7 @@ body { color: #2b2722; font-size: 20px; }
 		ui.P(ui.Class("colour"), ui.Text("a colour alone")),
 		ui.P(ui.Class("longhands"), ui.Span(ui.Class("red"), ui.Text("currentcolor is each element's own"))),
 		ui.P(ui.Class("reset"), ui.Text("the shorthand resets the rest")),
-		ui.P(ui.Style("text-decoration: overline #00f"), ui.Text("a style attribute")),
+		ui.P(css.Style("text-decoration: overline #00f"), ui.Text("a style attribute")),
 		ui.P(ui.Class("under", "skip-all"), ui.Text("skips all ink "), ui.Span(ui.Text("inherited")),
 			ui.Span(ui.Class("skip-none"), ui.Text("or none"))),
 	)
@@ -114,7 +115,7 @@ body { font-size: 20px; text-decoration: underline; }
 .thick { text-decoration-thickness: from-font; }
 .big { font-size: 40px; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "underline.css"))
+	d := ui.NewDocument(css.Stylesheet(fsys, "underline.css"))
 	d.Body().Append(
 		ui.P(ui.Class("offset"), ui.Text("3px "), ui.Span(ui.Class("big"), ui.Text("inherited")),
 			ui.Span(ui.Class("auto"), ui.Text("auto"))),

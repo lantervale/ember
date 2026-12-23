@@ -6,6 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -13,7 +14,7 @@ import (
 
 // aligning is a page of sheet with a picture to show.
 func aligning(sheet string, nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "tile.png": {Data: tilePNG()}},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "tile.png": {Data: tilePNG()}},
 		"page.css"))
 	d.Body().Append(nodes...)
 	return d
@@ -29,23 +30,23 @@ func TestVerticalAlignMatchesChrome(t *testing.T) {
 		for _, lh := range []string{"1.2", "40px", "normal", "8px"} {
 			p := "width: 400px; line-height: " + lh
 			ps = append(ps,
-				ui.P(ui.Style(p), ui.Text("Hxg "), ui.Span(ui.Style(at+"; font-size: 24px"), ui.Text("big span")),
-					ui.Text(" then "), ui.Span(ui.Style(at+"; font-size: 9px; line-height: 30px"), ui.Text("small")),
+				ui.P(css.Style(p), ui.Text("Hxg "), ui.Span(css.Style(at+"; font-size: 24px"), ui.Text("big span")),
+					ui.Text(" then "), ui.Span(css.Style(at+"; font-size: 9px; line-height: 30px"), ui.Text("small")),
 					ui.Text(" end")),
-				ui.P(ui.Style(p), ui.Text("Hxg "),
-					ui.Label(ui.Style(at+"; display: inline-block; width: 20px; height: 34px; background: #888")),
+				ui.P(css.Style(p), ui.Text("Hxg "),
+					ui.Label(css.Style(at+"; display: inline-block; width: 20px; height: 34px; background: #888")),
 					ui.Text(" then "),
-					ui.Label(ui.Style(at+"; display: inline-block; width: 40px; font-size: 10px; margin: 3px 0 5px"),
+					ui.Label(css.Style(at+"; display: inline-block; width: 40px; font-size: 10px; margin: 3px 0 5px"),
 						ui.Text("two lines")),
 					ui.Text(" end")),
-				ui.P(ui.Style(p), ui.Text("Hxg "), ui.Img(src, ui.Style(at+"; width: 16px; height: 30px")),
-					ui.Text(" then "), ui.Img(src, ui.Style(at+"; width: 6px; height: 6px; margin: 2px")), ui.Text(" end")),
+				ui.P(css.Style(p), ui.Text("Hxg "), ui.Img(src, css.Style(at+"; width: 16px; height: 30px")),
+					ui.Text(" then "), ui.Img(src, css.Style(at+"; width: 6px; height: 6px; margin: 2px")), ui.Text(" end")),
 			)
 		}
 		cases[v] = aligning("", ps...)
 	}
 	slab := func(h, at string) *ui.Node {
-		return ui.Label(ui.Style("display: inline-block; width: 10px; background: #888; height: " + h +
+		return ui.Label(css.Style("display: inline-block; width: 10px; background: #888; height: " + h +
 			"; vertical-align: " + at))
 	}
 	cases["top and bottom"] = aligning("p { font-size: 20px; line-height: 30px; }",
@@ -62,50 +63,50 @@ func TestVerticalAlignMatchesChrome(t *testing.T) {
 		ui.P(ui.Text("x"), slab("50px", "text-top"), slab("80px", "bottom"), slab("44px", "text-bottom")),
 	)
 	cases["nested"] = aligning("p { font-size: 20px; line-height: 30px; }",
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: super"), ui.Text("y"), slab("40px", "middle"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: top"), ui.Text("y"), slab("60px", "baseline"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: top"), ui.Text("y"), slab("60px", "top"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: top"), ui.Text("y"), slab("60px", "bottom"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: bottom"), ui.Text("y"), slab("60px", "top"),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: super"), ui.Text("y"), slab("40px", "middle"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: top"), ui.Text("y"), slab("60px", "baseline"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: top"), ui.Text("y"), slab("60px", "top"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: top"), ui.Text("y"), slab("60px", "bottom"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: bottom"), ui.Text("y"), slab("60px", "top"),
 			ui.Span(ui.Text("z"), slab("70px", "bottom")))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: 10px"), ui.Text("y"), slab("70px", "bottom"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: sub"), ui.Text("y"), slab("70px", "top"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: -10px"), ui.Text("y"), slab("20px", "text-top"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: middle"), ui.Text("y"), slab("60px", "baseline"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: text-top"), ui.Text("y"), slab("60px", "baseline"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: sub"), ui.Text("y"),
-			ui.Span(ui.Style("vertical-align: sub; font-size: 12px"), ui.Text("z"),
-				ui.Span(ui.Style("vertical-align: 50%"), ui.Text("w"))))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: text-bottom; font-size: 30px"), ui.Text("y"),
-			ui.Span(ui.Style("vertical-align: text-top; font-size: 10px"), ui.Text("z")))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: 10px"), ui.Text("y"), slab("70px", "bottom"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: sub"), ui.Text("y"), slab("70px", "top"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: -10px"), ui.Text("y"), slab("20px", "text-top"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: middle"), ui.Text("y"), slab("60px", "baseline"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: text-top"), ui.Text("y"), slab("60px", "baseline"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: sub"), ui.Text("y"),
+			ui.Span(css.Style("vertical-align: sub; font-size: 12px"), ui.Text("z"),
+				ui.Span(css.Style("vertical-align: 50%"), ui.Text("w"))))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: text-bottom; font-size: 30px"), ui.Text("y"),
+			ui.Span(css.Style("vertical-align: text-top; font-size: 10px"), ui.Text("z")))),
 	)
 	cases["lines of their own"] = aligning("p { width: 150px; font-size: 14px; }",
-		ui.P(ui.Text("Words before "), ui.Span(ui.Style("vertical-align: middle; font-size: 22px"),
+		ui.P(ui.Text("Words before "), ui.Span(css.Style("vertical-align: middle; font-size: 22px"),
 			ui.Text("a middle span that wraps to more lines "), slab("40px", "top"), ui.Text(" with a tall box on one")),
 			ui.Text(" and after.")),
-		ui.P(ui.Text("One "), ui.Span(ui.Style("vertical-align: 6px; border: 1px solid; padding: 2px"),
+		ui.P(ui.Text("One "), ui.Span(css.Style("vertical-align: 6px; border: 1px solid; padding: 2px"),
 			ui.Text("raised and boxed over a break")), ui.Text(" end")),
 	)
 	cases["empty boxes"] = aligning("p { font-size: 20px; line-height: 30px; }",
-		ui.P(ui.Text("x"), ui.Span(ui.Style("font-size: 60px; line-height: 90px"))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("font-size: 60px; line-height: 90px"), slab("10px", "baseline"))),
-		ui.P(ui.Style("width: 100px"), ui.Span(ui.Style("line-height: 50px"),
-			ui.Span(ui.Style("line-height: 20px"), ui.Text("an inner span that wraps inside a taller one")))),
-		ui.P(ui.Text("x"), ui.Span(ui.Style("vertical-align: top; line-height: 70px"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("font-size: 60px; line-height: 90px"))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("font-size: 60px; line-height: 90px"), slab("10px", "baseline"))),
+		ui.P(css.Style("width: 100px"), ui.Span(css.Style("line-height: 50px"),
+			ui.Span(css.Style("line-height: 20px"), ui.Text("an inner span that wraps inside a taller one")))),
+		ui.P(ui.Text("x"), ui.Span(css.Style("vertical-align: top; line-height: 70px"))),
 	)
 	cases["baselines of inline-blocks"] = aligning(
 		"p { font-size: 20px; line-height: 30px; } p label { display: inline-block; font-size: 10px; line-height: 14px; }",
 		ui.P(ui.Text("x"), ui.Label(ui.Text("a"), ui.Br(), ui.Text("b"))),
-		ui.P(ui.Text("x"), ui.Label(ui.Style("overflow: hidden"), ui.Text("a"), ui.Br(), ui.Text("b"))),
-		ui.P(ui.Text("x"), ui.Label(ui.Style("width: 10px; height: 20px; margin: 3px 0 5px"))),
-		ui.P(ui.Text("x"), ui.Label(ui.Style("width: 10px; height: 60px; margin: 3px 0 5px; vertical-align: top"))),
-		ui.P(ui.Text("x"), ui.Label(ui.Style("width: 10px; height: 60px; margin: 3px 0 5px; vertical-align: bottom"))),
-		ui.P(ui.Text("x"), ui.Label(ui.Style("vertical-align: middle; padding: 4px; border: 2px solid"), ui.Text("a"),
+		ui.P(ui.Text("x"), ui.Label(css.Style("overflow: hidden"), ui.Text("a"), ui.Br(), ui.Text("b"))),
+		ui.P(ui.Text("x"), ui.Label(css.Style("width: 10px; height: 20px; margin: 3px 0 5px"))),
+		ui.P(ui.Text("x"), ui.Label(css.Style("width: 10px; height: 60px; margin: 3px 0 5px; vertical-align: top"))),
+		ui.P(ui.Text("x"), ui.Label(css.Style("width: 10px; height: 60px; margin: 3px 0 5px; vertical-align: bottom"))),
+		ui.P(ui.Text("x"), ui.Label(css.Style("vertical-align: middle; padding: 4px; border: 2px solid"), ui.Text("a"),
 			ui.Br(), ui.Text("b"))),
-		ui.P(ui.Text("x"), ui.Label(ui.Style("display: inline-flex; vertical-align: text-top"), ui.Label(ui.Text("flex")))),
-		ui.P(ui.Text("x"), ui.Input(ui.Style("vertical-align: middle; width: 120px")),
-			ui.Button(ui.Style("vertical-align: top"), ui.Text("go")),
-			ui.Input(ui.Attr("type", "checkbox"), ui.Style("vertical-align: -3px"))),
+		ui.P(ui.Text("x"), ui.Label(css.Style("display: inline-flex; vertical-align: text-top"), ui.Label(ui.Text("flex")))),
+		ui.P(ui.Text("x"), ui.Input(css.Style("vertical-align: middle; width: 120px")),
+			ui.Button(css.Style("vertical-align: top"), ui.Text("go")),
+			ui.Input(ui.Attr("type", "checkbox"), css.Style("vertical-align: -3px"))),
 	)
 	cases["generated, markers and floats"] = aligning(`
 p, li { font-size: 16px; line-height: 24px; width: 220px; }
@@ -148,15 +149,15 @@ td { width: 70px; padding: 2px; }
 // overflowing its own height; a scroll container among them gives its bottom.
 func TestAnInlineBlockOfBlocksStandsOnItsLastLineAsChromes(t *testing.T) {
 	block := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Label(append([]ui.Arg{ui.Style("display: block; " + style)}, kids...)...)
+		return ui.Label(append([]ui.Arg{css.Style("display: block; " + style)}, kids...)...)
 	}
-	ib := ui.Style("display: inline-block; width: 60px")
+	ib := css.Style("display: inline-block; width: 60px")
 	d := aligning("p { font-size: 16px; } .s { font-size: 10px; }",
 		ui.P(ui.Text("Hxg"), ui.Label(ib, block("", ui.Text("one")), block("", ui.Text("two"))), ui.Text("end")),
 		ui.P(ui.Text("Hxg"), ui.Label(ib, block("", ui.Text("one")), block("height: 20px")), ui.Text("end")),
 		ui.P(ui.Text("Hxg"), ui.Label(ib, block("", block("", ui.Text("a"))), block("", block("", ui.Text("b"),
 			ui.Span(ui.Class("s"), ui.Text("small"))))), ui.Text("end")),
-		ui.P(ui.Text("Hxg"), ui.Label(ui.Style("display: inline-block; width: 60px; height: 10px"),
+		ui.P(ui.Text("Hxg"), ui.Label(css.Style("display: inline-block; width: 60px; height: 10px"),
 			block("", ui.Text("one")), block("", ui.Text("two"))), ui.Text("end")),
 		ui.P(ui.Text("Hxg"), ui.Label(ib, block("", ui.Text("one")), block("overflow: hidden", ui.Text("two"))),
 			ui.Text("end")),

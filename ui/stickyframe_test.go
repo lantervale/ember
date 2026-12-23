@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -26,10 +27,10 @@ type stickyTab struct {
 func newStickyTab(t *testing.T, bars ...ui.DocumentOption) *stickyTab {
 	t.Helper()
 	s := &stickyTab{header: ui.Div(ui.ID("header"))}
-	s.child = ui.NewDocument(append([]ui.DocumentOption{ui.ScrollingViewport(), ui.CSS(`body { margin: 0 }
+	s.child = ui.NewDocument(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(`body { margin: 0 }
 #lead { height: 40px } #header { position: sticky; top: 0; height: 20px } #filler { height: 2000px }`)}, bars...)...)
 	s.child.Body().Append(ui.Div(ui.ID("lead")), s.header, ui.Div(ui.ID("filler")))
-	host := ui.NewDocument(ui.CSS(`html, body { margin: 0; height: 100% }
+	host := ui.NewDocument(css.CSS(`html, body { margin: 0; height: 100% }
 #tab { display: block; width: 400px; height: 300px; border: 0 }`))
 	host.Body().Append(ui.Iframe(s.child, ui.ID("tab")))
 	win := platform.NewWindow(platform.Size(400, 300))

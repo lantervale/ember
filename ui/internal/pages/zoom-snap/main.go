@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -62,7 +63,7 @@ func main() {
 		zoom = z
 	}
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "frame.png": {Data: frame()}}
-	d := ui.NewDocument(ui.Stylesheet(files, "page.css"), ui.Zoom(float32(zoom)))
+	d := ui.NewDocument(css.Stylesheet(files, "page.css"), ui.Zoom(float32(zoom)))
 	for _, class := range []string{"panel", "bordered", "filled"} {
 		d.Body().Append(ui.Div(ui.Class("column"), ui.Div(ui.Class(class))))
 	}

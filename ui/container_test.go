@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func TestAContainerQueryIsAnsweredInTheLayoutThatSizesItsContainer(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 0; }
 .side { container: side / inline-size; width: 50%; }
 .card { height: 10px; }
@@ -27,13 +28,13 @@ body { margin: 0; }
 	d.Layout(geom.V2(700, 600))
 	assert.Equal(t, geom.Rect{W: 175, H: 20}, card.Box())
 	assert.Empty(t, d.Warnings())
-	matched := d.MatchedRules(card)
+	matched := css.MatchedRules(d, card)
 	require.NotEmpty(t, matched)
 	assert.Equal(t, []string{"side (width > 300px)"}, matched[0].Containers, "a tool sees where a rule stands")
 }
 
 func TestNestedContainersAreAnsweredOutsideIn(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 0; }
 .c { container-type: inline-size; width: 50%; }
 @container (width > 300px) { .c { width: 90%; } }
@@ -50,7 +51,7 @@ body { margin: 0; }
 }
 
 func TestASizeContainersSizeIsNotItsContents(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 0; font-size: 16px; line-height: 20px; }
 .ib { display: inline-block; container-type: inline-size; padding: 5px; }
 .size { container-type: size; width: 200px; }
@@ -76,7 +77,7 @@ p { margin: 20px 0; }
 }
 
 func TestARequeryLaysOutOnlyWhenAnAnswerMoves(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .c { container-type: inline-size; }
 @container (width > 300px) { p { color: #f00; } }
 `))

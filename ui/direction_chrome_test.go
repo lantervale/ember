@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -15,7 +16,7 @@ import (
 // unicode-bidi from the dir attribute, bdo, bdi, dir="auto" read from
 // the text, inheritance and declarations, and ember match each.
 func TestChromeComputesDirection(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(".r { direction: rtl } .l { direction: ltr } .e { unicode-bidi: embed } " +
+	doc := ui.NewDocument(css.CSS(".r { direction: rtl } .l { direction: ltr } .e { unicode-bidi: embed } " +
 		".o { unicode-bidi: bidi-override } .i { direction: inherit } .n { direction: initial }"))
 	rtl := ui.Attr("dir", "rtl")
 	doc.Body().Append(
@@ -61,8 +62,8 @@ func TestChromeComputesDirection(t *testing.T) {
 var rtlCases = map[string]func() []*ui.Node{
 	"logical margins, paddings, borders and insets": func() []*ui.Node {
 		box := func(dir, style string) *ui.Node {
-			return ui.Div(ui.Attr("dir", dir), ui.Style("position: relative; width: 300px; height: 40px"),
-				ui.Div(ui.Style("width: 100px; height: 10px; "+style)))
+			return ui.Div(ui.Attr("dir", dir), css.Style("position: relative; width: 300px; height: 40px"),
+				ui.Div(css.Style("width: 100px; height: 10px; "+style)))
 		}
 		var out []*ui.Node
 		for _, dir := range []string{"ltr", "rtl"} {
@@ -75,10 +76,10 @@ var rtlCases = map[string]func() []*ui.Node{
 				box(dir, "position: absolute; inset-inline: 5px auto"),
 				box(dir, "margin-left: 20px; margin-inline-start: 40px"),
 				box(dir, "margin-inline-start: 40px; margin-left: 20px"),
-				ui.Div(ui.Attr("dir", dir), ui.Style("width: 300px"),
-					ui.Div(ui.Style("float: inline-start; width: 50px; height: 10px")),
-					ui.Div(ui.Style("float: inline-end; width: 60px; height: 10px")),
-					ui.Div(ui.Style("clear: inline-end; height: 5px"))),
+				ui.Div(ui.Attr("dir", dir), css.Style("width: 300px"),
+					ui.Div(css.Style("float: inline-start; width: 50px; height: 10px")),
+					ui.Div(css.Style("float: inline-end; width: 60px; height: 10px")),
+					ui.Div(css.Style("clear: inline-end; height: 5px"))),
 			)
 		}
 		return out
@@ -86,56 +87,56 @@ var rtlCases = map[string]func() []*ui.Node{
 	"lines of a right-to-left paragraph": func() []*ui.Node {
 		words := func() []ui.Arg {
 			return []ui.Arg{ui.Span(ui.Text("Lead")), ui.Text(" words "), ui.Span(ui.Text("then")),
-				ui.Text(" a "), ui.Span(ui.Style("padding: 0 10px 0 4px; border-left: 3px solid; margin-right: 6px"),
+				ui.Text(" a "), ui.Span(css.Style("padding: 0 10px 0 4px; border-left: 3px solid; margin-right: 6px"),
 					ui.Text("padded")), ui.Text(" span that wraps "), ui.Span(ui.Text("twice over."))}
 		}
 		var out []*ui.Node
 		for _, align := range []string{"start", "end", "left", "right", "center", "justify"} {
 			out = append(out, ui.P(append(words(), ui.Attr("dir", "rtl"),
-				ui.Style("width: 140px; text-align: "+align))...))
+				css.Style("width: 140px; text-align: "+align))...))
 		}
 		return append(out,
-			ui.P(append(words(), ui.Attr("dir", "rtl"), ui.Style("width: 160px; text-indent: 20px"))...),
-			ui.P(append(words(), ui.Style("width: 160px; direction: rtl; unicode-bidi: plaintext"))...),
-			ui.Div(ui.Attr("dir", "rtl"), ui.Style("width: 150px"), ui.Span(ui.Text("one")), ui.Br(),
+			ui.P(append(words(), ui.Attr("dir", "rtl"), css.Style("width: 160px; text-indent: 20px"))...),
+			ui.P(append(words(), css.Style("width: 160px; direction: rtl; unicode-bidi: plaintext"))...),
+			ui.Div(ui.Attr("dir", "rtl"), css.Style("width: 150px"), ui.Span(ui.Text("one")), ui.Br(),
 				ui.Span(ui.Text("two")), ui.Text(" "), ui.Span(ui.Text("three"))),
 		)
 	},
 	"flex and grid from the right": func() []*ui.Node {
-		item := func(style string) *ui.Node { return ui.Div(ui.Style("height: 10px; " + style)) }
+		item := func(style string) *ui.Node { return ui.Div(css.Style("height: 10px; " + style)) }
 		rtl := ui.Attr("dir", "rtl")
 		return []*ui.Node{
-			ui.Div(rtl, ui.Style("display: flex; width: 300px; gap: 5px; padding: 0 3px 0 11px; border-left: 4px solid"),
+			ui.Div(rtl, css.Style("display: flex; width: 300px; gap: 5px; padding: 0 3px 0 11px; border-left: 4px solid"),
 				item("width: 40px; margin-left: 7px"), item("width: 50px; margin-inline-start: 9px"), item("flex: 1")),
-			ui.Div(rtl, ui.Style("display: flex; width: 300px; justify-content: flex-end"),
+			ui.Div(rtl, css.Style("display: flex; width: 300px; justify-content: flex-end"),
 				item("width: 40px"), item("width: 50px")),
-			ui.Div(rtl, ui.Style("display: flex; width: 300px; justify-content: space-between; flex-direction: row-reverse"),
+			ui.Div(rtl, css.Style("display: flex; width: 300px; justify-content: space-between; flex-direction: row-reverse"),
 				item("width: 40px"), item("width: 50px"), item("width: 60px")),
-			ui.Div(rtl, ui.Style("display: flex; width: 200px; flex-wrap: wrap"),
+			ui.Div(rtl, css.Style("display: flex; width: 200px; flex-wrap: wrap"),
 				item("width: 80px"), item("width: 90px"), item("width: 70px; margin-left: auto")),
-			ui.Div(rtl, ui.Style("display: flex; flex-direction: column; width: 200px; align-items: flex-start"),
+			ui.Div(rtl, css.Style("display: flex; flex-direction: column; width: 200px; align-items: flex-start"),
 				item("width: 80px"), item("width: 90px; align-self: flex-end"), item("width: 70px; align-self: center")),
-			ui.Div(rtl, ui.Style("display: grid; width: 300px; grid-template-columns: 50px 1fr 70px; gap: 4px 6px"),
+			ui.Div(rtl, css.Style("display: grid; width: 300px; grid-template-columns: 50px 1fr 70px; gap: 4px 6px"),
 				item(""), item(""), item(""), item("grid-column: 1 / 3"), item("justify-self: start; width: 20px")),
-			ui.Div(rtl, ui.Style("display: grid; width: 300px; grid-template-columns: repeat(3, 60px); "+
+			ui.Div(rtl, css.Style("display: grid; width: 300px; grid-template-columns: repeat(3, 60px); "+
 				"justify-content: start; padding-right: 13px"), item(""), item("justify-self: end; width: 10px")),
-			ui.Div(rtl, ui.Style("position: relative; display: flex; width: 300px; height: 30px"),
+			ui.Div(rtl, css.Style("position: relative; display: flex; width: 300px; height: 30px"),
 				item("width: 30px"), item("position: absolute; width: 20px")),
 		}
 	},
 	"tables and lists from the right": func() []*ui.Node {
 		cell := func(w string, args ...ui.Arg) *ui.Node {
-			return ui.Td(append(args, ui.Div(ui.Style("height: 10px; width: "+w)))...)
+			return ui.Td(append(args, ui.Div(css.Style("height: 10px; width: "+w)))...)
 		}
 		return []*ui.Node{
-			ui.Table(ui.Attr("dir", "rtl"), ui.Style("border-spacing: 3px; padding-left: 9px; border: 1px solid"),
+			ui.Table(ui.Attr("dir", "rtl"), css.Style("border-spacing: 3px; padding-left: 9px; border: 1px solid"),
 				ui.Caption(ui.Text("cap")),
 				ui.Colgroup(ui.Col(), ui.Col(ui.Attr("span", "2"))),
 				ui.Tbody(ui.Tr(cell("20px"), cell("30px"), cell("40px")),
 					ui.Tr(cell("20px", ui.Attr("colspan", "2")), cell("10px"))),
 				ui.Tr(cell("5px"), cell("6px"), cell("7px"))),
-			ui.Table(ui.Attr("dir", "rtl"), ui.Style("width: 300px"),
-				ui.Tr(ui.Td(ui.Text("one")), ui.Td(ui.Style("width: 100px"), ui.Text("two")))),
+			ui.Table(ui.Attr("dir", "rtl"), css.Style("width: 300px"),
+				ui.Tr(ui.Td(ui.Text("one")), ui.Td(css.Style("width: 100px"), ui.Text("two")))),
 			ui.Ul(ui.Attr("dir", "rtl"), ui.Li(ui.Text("one")), ui.Li(ui.Text("two"))),
 			ui.Ol(ui.Attr("dir", "rtl"), ui.Li(ui.Text("one")), ui.Dl(ui.Dd(ui.Text("two")))),
 		}
@@ -143,44 +144,44 @@ var rtlCases = map[string]func() []*ui.Node{
 	"positioned boxes and scrollers": func() []*ui.Node {
 		rtl := ui.Attr("dir", "rtl")
 		return []*ui.Node{
-			ui.Div(rtl, ui.Style("position: relative; width: 300px; height: 40px; padding-left: 5px"),
-				ui.Div(ui.Style("height: 10px")),
-				ui.Div(ui.Style("position: absolute; width: 20px; height: 10px")),
-				ui.Span(ui.Text("ab "), ui.Span(ui.Style("position: absolute; width: 8px; height: 8px")))),
-			ui.Div(rtl, ui.Style("overflow-y: scroll; width: 200px; height: 50px"),
-				ui.Div(ui.Style("height: 80px")), ui.Div(ui.Style("width: 50px; height: 10px"))),
-			ui.Div(rtl, ui.Style("overflow-y: scroll; width: 200px; height: 50px; display: flex"),
-				ui.Div(ui.Style("width: 50px; height: 80px"))),
-			ui.Div(rtl, ui.Style("overflow-y: scroll; width: 200px; height: 50px; display: grid; "+
+			ui.Div(rtl, css.Style("position: relative; width: 300px; height: 40px; padding-left: 5px"),
+				ui.Div(css.Style("height: 10px")),
+				ui.Div(css.Style("position: absolute; width: 20px; height: 10px")),
+				ui.Span(ui.Text("ab "), ui.Span(css.Style("position: absolute; width: 8px; height: 8px")))),
+			ui.Div(rtl, css.Style("overflow-y: scroll; width: 200px; height: 50px"),
+				ui.Div(css.Style("height: 80px")), ui.Div(css.Style("width: 50px; height: 10px"))),
+			ui.Div(rtl, css.Style("overflow-y: scroll; width: 200px; height: 50px; display: flex"),
+				ui.Div(css.Style("width: 50px; height: 80px"))),
+			ui.Div(rtl, css.Style("overflow-y: scroll; width: 200px; height: 50px; display: grid; "+
 				"grid-template-columns: 50px 30px"),
-				ui.Div(ui.Style("height: 80px")), ui.Div(ui.Style("height: 10px"))),
-			ui.Div(rtl, ui.Style("overflow-y: auto; scrollbar-gutter: stable both-edges; width: 200px; "+
+				ui.Div(css.Style("height: 80px")), ui.Div(css.Style("height: 10px"))),
+			ui.Div(rtl, css.Style("overflow-y: auto; scrollbar-gutter: stable both-edges; width: 200px; "+
 				"height: 50px; display: flex"),
-				ui.Div(ui.Style("width: 50px; height: 80px"))),
+				ui.Div(css.Style("width: 50px; height: 80px"))),
 		}
 	},
 	"atoms and spans reordered": func() []*ui.Node {
 		block := func(w string) *ui.Node {
-			return ui.Span(ui.Style("display: inline-block; height: 10px; width: " + w))
+			return ui.Span(css.Style("display: inline-block; height: 10px; width: " + w))
 		}
 		return []*ui.Node{
-			ui.Div(ui.Attr("dir", "rtl"), ui.Style("width: 300px"), block("20px"), ui.Text(" "), block("30px"),
+			ui.Div(ui.Attr("dir", "rtl"), css.Style("width: 300px"), block("20px"), ui.Text(" "), block("30px"),
 				ui.Text(" "), block("40px")),
-			ui.Div(ui.Style("width: 300px"), ui.Text("ab "),
+			ui.Div(css.Style("width: 300px"), ui.Text("ab "),
 				ui.Span(ui.Attr("dir", "rtl"), block("20px"), ui.Text(" "), block("30px")), ui.Text(" cd")),
-			ui.Div(ui.Style("width: 300px"), ui.Bdo(ui.Attr("dir", "rtl"), ui.Span(ui.Text("abc")),
-				ui.Span(ui.Text("def")), ui.Text(" "), ui.Span(ui.Style("padding-left: 5px"), ui.Text("gh")))),
-			ui.Div(ui.Style("width: 300px"), ui.Span(ui.Text("one ")),
-				ui.Span(ui.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Span(ui.Text("two")),
+			ui.Div(css.Style("width: 300px"), ui.Bdo(ui.Attr("dir", "rtl"), ui.Span(ui.Text("abc")),
+				ui.Span(ui.Text("def")), ui.Text(" "), ui.Span(css.Style("padding-left: 5px"), ui.Text("gh")))),
+			ui.Div(css.Style("width: 300px"), ui.Span(ui.Text("one ")),
+				ui.Span(css.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Span(ui.Text("two")),
 					ui.Span(ui.Text("three"))), ui.Span(ui.Text(" four"))),
-			ui.Div(ui.Attr("dir", "rtl"), ui.Style("width: 300px"), ui.Span(ui.Text("one ")),
-				ui.Span(ui.Style("unicode-bidi: isolate; direction: ltr"), block("10px"), block("20px")),
-				ui.Span(ui.Style("unicode-bidi: embed; direction: ltr"), block("12px"), block("22px"))),
-			ui.Div(ui.Style("width: 300px"), ui.Span(ui.Text("ab "), ui.Bdo(ui.Attr("dir", "rtl"), ui.Text("cd"))),
+			ui.Div(ui.Attr("dir", "rtl"), css.Style("width: 300px"), ui.Span(ui.Text("one ")),
+				ui.Span(css.Style("unicode-bidi: isolate; direction: ltr"), block("10px"), block("20px")),
+				ui.Span(css.Style("unicode-bidi: embed; direction: ltr"), block("12px"), block("22px"))),
+			ui.Div(css.Style("width: 300px"), ui.Span(ui.Text("ab "), ui.Bdo(ui.Attr("dir", "rtl"), ui.Text("cd"))),
 				ui.Bdo(ui.Attr("dir", "rtl"), ui.Text("ef")), ui.Bdi(ui.Attr("dir", "rtl"), ui.Text("gh"))),
-			ui.Div(ui.Attr("dir", "rtl"), ui.Style("width: 300px"),
-				ui.Span(ui.Style("padding-left: 10px; padding-right: 20px; border: 2px solid"), ui.Text("abc")),
-				ui.Text(" "), ui.Span(ui.Style("direction: ltr; padding-left: 7px"), block("15px"))),
+			ui.Div(ui.Attr("dir", "rtl"), css.Style("width: 300px"),
+				ui.Span(css.Style("padding-left: 10px; padding-right: 20px; border: 2px solid"), ui.Text("abc")),
+				ui.Text(" "), ui.Span(css.Style("direction: ltr; padding-left: 7px"), block("15px"))),
 		}
 	},
 }
@@ -191,7 +192,7 @@ var rtlCases = map[string]func() []*ui.Node{
 func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 	font := hebrewFont(t)
 	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
-		ui.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
+		css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
 	words := func(ws ...string) []ui.Arg {
 		var out []ui.Arg
 		for i, w := range ws {
@@ -203,7 +204,7 @@ func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 		return out
 	}
 	p := func(dir string, ws ...string) *ui.Node {
-		return ui.P(append(words(ws...), ui.Attr("dir", dir), ui.Style("width: 220px"))...)
+		return ui.P(append(words(ws...), ui.Attr("dir", dir), css.Style("width: 220px"))...)
 	}
 	doc.Body().Append(
 		p("rtl", "שלום", "עולם"),
@@ -213,9 +214,9 @@ func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 		p("rtl", "(abc)", "שלום", "[עולם]", "1,5%"),
 		p("auto", "שלום", "abc"),
 		p("rtl", "אבג", "דהו", "זחט", "יכל", "מנס", "עפצ", "קרש", "abc", "def", "ghi"),
-		ui.P(ui.Attr("dir", "rtl"), ui.Style("width: 220px"), ui.Text("שלום "),
+		ui.P(ui.Attr("dir", "rtl"), css.Style("width: 220px"), ui.Text("שלום "),
 			ui.Span(ui.Text("abc"), ui.Span(ui.Text("עולם")), ui.Text("def")), ui.Text(" xyz")),
-		ui.P(ui.Style("width: 220px"), ui.Text("abc "),
+		ui.P(css.Style("width: 220px"), ui.Text("abc "),
 			ui.Span(ui.Attr("dir", "rtl"), ui.Span(ui.Text("12")), ui.Text(" "), ui.Span(ui.Text("שלום"))),
 			ui.Text(" def")),
 	)
@@ -241,7 +242,7 @@ func TestChromeLaysOutRightToLeft(t *testing.T) {
 // in a font both draw alike, a first letter floated to the start.
 func TestFirstLettersAndLinesRightToLeftMatchChrome(t *testing.T) {
 	font := hebrewFont(t)
-	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }), ui.CSS(`
+	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }), css.CSS(`
 @font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { font-family: Hebrew; margin: 8px; font-size: 16px; width: 300px; }
 p { margin: 0 0 10px; }
@@ -270,20 +271,20 @@ p { margin: 0 0 10px; }
 func TestChromeScrollsRightToLeft(t *testing.T) {
 	scrollers := func() (*ui.Document, []*ui.Node) {
 		rtl := ui.Attr("dir", "rtl")
-		box := func(style string) *ui.Node { return ui.Div(ui.Style("height: 20px; " + style)) }
+		box := func(style string) *ui.Node { return ui.Div(css.Style("height: 20px; " + style)) }
 		s := []*ui.Node{
-			ui.Div(rtl, ui.Style("overflow-x: auto; width: 200px; height: 60px"), box("width: 350px"), box("width: 50px")),
-			ui.Div(rtl, ui.Style("overflow: scroll; width: 200px; height: 60px; padding: 4px 10px 6px 7px; border: 3px solid"),
+			ui.Div(rtl, css.Style("overflow-x: auto; width: 200px; height: 60px"), box("width: 350px"), box("width: 50px")),
+			ui.Div(rtl, css.Style("overflow: scroll; width: 200px; height: 60px; padding: 4px 10px 6px 7px; border: 3px solid"),
 				box("width: 300px; margin-left: 15px"), box("height: 90px")),
-			ui.Div(rtl, ui.Style("overflow-x: auto; width: 150px; white-space: nowrap; padding: 0 5px"),
+			ui.Div(rtl, css.Style("overflow-x: auto; width: 150px; white-space: nowrap; padding: 0 5px"),
 				ui.Span(ui.Text("a line of text far too long for its box")), ui.Text(" and more")),
-			ui.Div(rtl, ui.Style("overflow-x: auto; width: 200px; display: flex; gap: 10px"),
+			ui.Div(rtl, css.Style("overflow-x: auto; width: 200px; display: flex; gap: 10px"),
 				box("flex: none; width: 120px"), box("flex: none; width: 140px")),
-			ui.Div(rtl, ui.Style("overflow-x: auto; width: 200px; display: grid; grid-template-columns: 130px 130px"),
+			ui.Div(rtl, css.Style("overflow-x: auto; width: 200px; display: grid; grid-template-columns: 130px 130px"),
 				box(""), box("")),
-			ui.Div(rtl, ui.Style("overflow: auto; width: 200px; height: 50px; position: relative"),
+			ui.Div(rtl, css.Style("overflow: auto; width: 200px; height: 50px; position: relative"),
 				box("width: 100px"), box("position: absolute; top: 0; left: -120px; width: 30px")),
-			ui.Div(rtl, ui.Style("overflow-x: auto; width: 200px"), box("width: 100px")),
+			ui.Div(rtl, css.Style("overflow-x: auto; width: 200px"), box("width: 100px")),
 		}
 		d := ui.NewDocument()
 		d.Body().Append(s...)
@@ -310,7 +311,7 @@ func TestChromeScrollsRightToLeft(t *testing.T) {
 func TestChromeLaysOutControlsRightToLeft(t *testing.T) {
 	font := hebrewFont(t)
 	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
-		ui.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
+		css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { font-family: Hebrew; } input, select, textarea, button { width: 160px; display: block; margin-bottom: 4px; }
 select { line-height: 18px; }`))
 	rtl := ui.Attr("dir", "rtl")
@@ -318,17 +319,17 @@ select { line-height: 18px; }`))
 		ui.Input(rtl, ui.Attr("value", "שלום abc")),
 		ui.Input(rtl, ui.Attr("placeholder", "abc שלום")),
 		ui.Input(rtl, ui.Attr("value", "a value far too long for the width of its field")),
-		ui.Input(ui.Attr("value", "שלום עולם"), ui.Style("direction: rtl; text-align: left")),
+		ui.Input(ui.Attr("value", "שלום עולם"), css.Style("direction: rtl; text-align: left")),
 		ui.Textarea(rtl, ui.Text("שלום\nabc def")),
 		ui.Select(rtl, ui.Option(ui.Text("שלום"))),
-		ui.Select(rtl, ui.Style("width: auto; display: inline-block"), ui.Option(ui.Text("abc")),
+		ui.Select(rtl, css.Style("width: auto; display: inline-block"), ui.Option(ui.Text("abc")),
 			ui.Option(ui.Text("a longer option"))),
 		ui.Button(rtl, ui.Text("שלום abc")),
-		ui.Button(rtl, ui.Style("width: auto; display: inline-block; padding-left: 20px"), ui.Text("abc")),
+		ui.Button(rtl, css.Style("width: auto; display: inline-block; padding-left: 20px"), ui.Text("abc")),
 		ui.Input(rtl, ui.Attr("type", "button"), ui.Attr("value", "abc שלום"),
-			ui.Style("width: auto; display: inline-block")),
+			css.Style("width: auto; display: inline-block")),
 		ui.Div(rtl, ui.Input(ui.Attr("type", "checkbox")), ui.Input(ui.Attr("type", "radio")),
-			ui.Input(ui.Style("display: inline-block; width: 50px"))),
+			ui.Input(css.Style("display: inline-block; width: 50px"))),
 	)
 	size := geom.V2(400, 500)
 	landed(t, doc, size)

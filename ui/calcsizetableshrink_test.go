@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -25,7 +26,7 @@ func TestAShrinkToFitBoxHoldsABoxAsWideAsItsCalcSizeWidth(t *testing.T) {
 	}
 	for width, want := range cases {
 		t.Run(width, func(t *testing.T) {
-			doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`.shrink {
+			doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`.shrink {
 	display: inline-block;
 }
 
@@ -39,7 +40,7 @@ td {
 	height: 20px;
 }`))
 			table := ui.Table(
-				ui.Style("width: "+width),
+				css.Style("width: "+width),
 				ui.Tr(ui.Td()),
 			)
 			shrink := ui.Div(
@@ -54,7 +55,7 @@ td {
 			assert.InDelta(t, want, shrink.Box().W, 0.01, "the box around it")
 		})
 		t.Run(width+" of a block", func(t *testing.T) {
-			doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`.shrink {
+			doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`.shrink {
 	display: inline-block;
 }
 
@@ -64,7 +65,7 @@ td {
 	height: 20px;
 }`))
 			block := ui.Div(
-				ui.Style("width: "+width),
+				css.Style("width: "+width),
 				ui.Span(ui.Class("cell")),
 			)
 			shrink := ui.Div(

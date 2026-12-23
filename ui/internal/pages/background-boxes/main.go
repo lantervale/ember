@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -59,7 +60,7 @@ func mark() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"background-boxes.css": {Data: []byte(sheet)},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"background-boxes.css": {Data: []byte(sheet)},
 		"mark.png": {Data: mark()}}, "background-boxes.css"))
 	box := func(class ...string) *ui.Node { return ui.Div(ui.Class(append([]string{"box"}, class...)...)) }
 	scroller := func(class string) *ui.Node {

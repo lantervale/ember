@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -12,7 +13,7 @@ import (
 const barLook = "display: block; width: 200px; height: 20px"
 
 func volumeBar(args ...ui.Arg) *ui.Node {
-	all := []ui.Arg{ui.Range(), ui.Style(barLook), ui.Text(" ")}
+	all := []ui.Arg{ui.Range(), css.Style(barLook), ui.Text(" ")}
 
 	return ui.Element("volume-bar", append(all, args...)...)
 }
@@ -130,7 +131,7 @@ func TestSetValueSetsARangeWithoutEvents(t *testing.T) {
 }
 
 func TestARangeRunsFromTheRightInADirectionRtlElement(t *testing.T) {
-	bar := volumeBar(ui.Style(barLook + "; direction: rtl"))
+	bar := volumeBar(css.Style(barLook + "; direction: rtl"))
 	s := stageOf(bar)
 	box := bar.Box()
 	left := box.Center()

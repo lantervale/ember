@@ -3,6 +3,7 @@ package kit_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
@@ -11,7 +12,7 @@ import (
 func TestAStatusBarReadsItsTextAndDotsUnsavedWork(t *testing.T) {
 	zoom := kit.Label("100%")
 	bar := kit.StatusBar("walls.tsj · 41 tiles · 3 shapes", zoom)
-	bar.SetStyle("width: 300px")
+	css.SetStyle(bar, "width: 300px")
 	s := show(t, bar)
 	assert.Equal(t, "walls.tsj · 41 tiles · 3 shapes", kit.Status(bar))
 	assert.False(t, kit.Dot(bar))
@@ -35,7 +36,7 @@ func TestAStatusBarReadsItsTextAndDotsUnsavedWork(t *testing.T) {
 
 func TestALongStatusIsCutAtItsEnd(t *testing.T) {
 	bar := kit.StatusBar("rooms-of-the-long-forgotten-ossuary.tsj · 412 tiles · 38 shapes · edited")
-	bar.SetStyle("width: 200px")
+	css.SetStyle(bar, "width: 200px")
 	show(t, bar)
 	text := bar.Children()[0]
 	assert.LessOrEqual(t, text.Box().X+text.Box().W, bar.Box().X+bar.Box().W, "the text stays in the bar")

@@ -5,18 +5,19 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func computedFont(t *testing.T, declarations string) string {
 	t.Helper()
-	box := ui.Div(ui.Style(declarations))
+	box := ui.Div(css.Style(declarations))
 	d := ui.NewDocument()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "font")
+	value, _ := css.ComputedValue(d, box, "font")
 
 	return value
 }

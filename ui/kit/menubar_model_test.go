@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform/menu"
 	"github.com/lantervale/ember/ui"
@@ -183,7 +184,7 @@ func TestAModelEditItemEditsTheFieldTheMenusTookTheFocusFrom(t *testing.T) {
 		),
 	)
 	bar := kit.MenuBarFor(model, false)
-	field := ui.Input(ui.Style("display: block; margin-top: 200px"))
+	field := ui.Input(css.Style("display: block; margin-top: 200px"))
 	s := show(t, bar.Node(), field)
 	s.w.AddSystems(bar)
 	body := s.doc.Body()

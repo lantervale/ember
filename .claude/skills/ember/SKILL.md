@@ -23,7 +23,7 @@ ember is a Go game engine on its own ECS. Read this page first, then the referen
 - **Options, not structs.** Constructors take options (`platform.Size(640, 360)`, `twod.At(x, y)`); every option has a getter of the same name, setters exist where change at run time is meant.
 - **`Add` returns the parent**, so windows, twod entities and ui containers chain: `win.Add(doc)`, `ember.New().AddEntities(win)`.
 - **ui reacts by callbacks** on the element (`ui.OnClick(fn)`), not by reading `ui.Clicked` events in a loop.
-- **`kit.Theme()` goes first** in `ui.NewDocument`; the game's `ui.CSS` or `Stylesheet` after it.
+- **`kit.Theme()` goes first** in `ui.NewDocument`; the game's `css.CSS` or `Stylesheet` after it.
 - **A plain div takes `OnClick` only with `ui.TabIndex(0)`**; controls, canvases, labels and summaries take it as they are.
 - **A `ui.Canvas` (a HUD widget only) draws again only after `doc.Invalidate(node)`**; a twod entity's `Draw` runs every frame.
 - **Input is read in `PreUpdate` or `Update`**; `Pressed` is true for one frame, `Down` while held.
@@ -55,6 +55,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -121,7 +122,7 @@ func main() {
 	win := platform.NewWindow(platform.Title("skeleton"), platform.Size(640, 360), platform.FixedSize())
 	game := &Game{}
 	board := twod.Build(&Board{Item: twod.Base(), game: game}, "board", twod.At(64, 52))
-	hud := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	hud := ui.NewDocument(kit.Theme(), css.CSS(page))
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(kit.Padding(16), kit.Column(kit.Gap(8),
 		kit.Label("Moves"), play.moves, kit.Label("Arrows move"))))

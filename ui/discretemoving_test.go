@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -16,11 +17,11 @@ func flippedAt(t *testing.T, name, value, delay string) string {
 	sheet := "@keyframes flip { from { " + name + ": initial } to { " + name + ": " + value + " } }\n" +
 		"div { animation: flip 100s linear " + delay + " }"
 	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	got, _ := d.ComputedValue(box, name)
+	got, _ := css.ComputedValue(d, box, name)
 	return got
 }
 

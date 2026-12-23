@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -36,7 +37,7 @@ p { background: #888; margin: 0; }
 		"the last declared wins, logical or not": styled(`p { width: 200px; margin: 0; background: #888; }
 .a { margin-left: 10px; margin-inline-start: 30px; } .b { margin-inline-start: 30px; margin-left: 10px; }
 .c { margin-inline: 40px; margin-right: 0; width: auto; }`,
-			ui.Div(ui.Style("width: 300px"), ui.P(ui.Class("a"), ui.Text("a")), ui.P(ui.Class("b"), ui.Text("b")),
+			ui.Div(css.Style("width: 300px"), ui.P(ui.Class("a"), ui.Text("a")), ui.P(ui.Class("b"), ui.Text("b")),
 				ui.P(ui.Class("c"), ui.Text("c"))),
 		),
 	}

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -53,7 +54,7 @@ func TestAPictureTakesItsPicturesSizeAndKeepsItsRatio(t *testing.T) {
 		}
 		for name, c := range cases {
 			t.Run(name, func(t *testing.T) {
-				n := build(ui.Attr("src", "wall.png"), ui.Style(c.style))
+				n := build(ui.Attr("src", "wall.png"), css.Style(c.style))
 				l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(n))
 
 				assert.Equal(t, c.want, pictureSize(n))
@@ -101,7 +102,7 @@ func TestALazyPictureWaitsToBeNear(t *testing.T) {
 		far := build(ui.Attr("src", "bow.png"), ui.Attr("loading", "lazy"))
 		liveDocWith(t, []ui.DocumentOption{gallery()},
 			ui.Div(near),
-			ui.Div(ui.Style("height: 5000px")),
+			ui.Div(css.Style("height: 5000px")),
 			ui.Div(far),
 		)
 
@@ -159,7 +160,7 @@ func TestShowPictureReadsBackAndHidesWhatIsInside(t *testing.T) {
 	assert.Equal(t, "picture", neutralPicture().Behaviour().String())
 
 	block := ui.Div(ui.Text("a block"))
-	floated := ui.Div(ui.Style("float: left"), ui.Text("a float"))
+	floated := ui.Div(css.Style("float: left"), ui.Text("a float"))
 	n := neutralPicture(ui.Attr("src", "wall.png"), ui.Text("behind the picture"), block, floated)
 	words := n.Children()[0]
 	l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(ui.Text("before "), n, ui.Text(" after")))
@@ -182,7 +183,7 @@ func TestTheWidthAndHeightAttributesSizeAnImgAlone(t *testing.T) {
 
 func TestAPictureInAWordEndsWhatADoubleClickTakes(t *testing.T) {
 	onEachPicture(t, func(t *testing.T, build liner) {
-		p := ui.P(ui.Text("lan"), build(ui.Style("display: inline")), ui.Text("tern"))
+		p := ui.P(ui.Text("lan"), build(css.Style("display: inline")), ui.Text("tern"))
 		l := selectableDoc(t, "", p)
 		first := p.Children()[0]
 		l.doc.Select(ui.Position{Node: first, Offset: 1}, ui.Position{Node: first, Offset: 2})
@@ -201,7 +202,7 @@ func TestAPictureInAWordEndsWhatADoubleClickTakes(t *testing.T) {
 
 func TestAnImgGivenAnotherBehaviourShowsNoPicture(t *testing.T) {
 	bare := ui.Img(ui.Press(), ui.Attr("src", "wall.png"))
-	pressed := ui.Img(ui.Press(), ui.Attr("src", "wall.png"), ui.Style("width: 30px; height: 30px"))
+	pressed := ui.Img(ui.Press(), ui.Attr("src", "wall.png"), css.Style("width: 30px; height: 30px"))
 	l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(bare), ui.Div(pressed))
 
 	assert.Equal(t, ui.Button().Behaviour(), pressed.Behaviour())

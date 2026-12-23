@@ -28,7 +28,7 @@ doc.Body().Append(kit.Button("Save", kit.Primary()))
 | [Row and Column](06-row-and-column.md) | `kit.Footer(kit.JustifyEnd(), cancel, apply)` |
 | [Grid](07-grid.md) | `kit.Grid(2, kit.Columns("max-content 1fr"), name, grass, solid, no)` |
 | [Panel](08-panel.md) | `kit.Panel(kit.Title("Settings"), content)` |
-| [Scroll](21-scroll.md) | `kit.Scroll(ui.Style("height: 200px"), lines...)` |
+| [Scroll](21-scroll.md) | `kit.Scroll(css.Style("height: 200px"), lines...)` |
 
 ## Controls
 

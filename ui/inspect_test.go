@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -28,9 +29,9 @@ div { display: flex; color: black; }
 func inspected(t *testing.T) (*ui.Document, *ui.Node, *ui.Node) {
 	t.Helper()
 	inner := ui.Span(ui.Text("text"))
-	one := ui.Div(ui.ID("one"), ui.Class("card"), ui.Style("width: 100px; padding-left: 9px"), inner)
+	one := ui.Div(ui.ID("one"), ui.Class("card"), embercss.Style("width: 100px; padding-left: 9px"), inner)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(ui.CSS(inspectedSheet))
+	doc := ui.NewDocument(embercss.CSS(inspectedSheet))
 	doc.Body().Append(one)
 	win.Add(doc)
 	ember.New().AddEntities(win).RunFrames(2)
@@ -58,7 +59,7 @@ func declared(m *css.Match, name string) *css.MatchedDeclaration {
 
 func TestMatchedRulesAreTheRulesOfAnElementTheStrongestFirst(t *testing.T) {
 	doc, one, _ := inspected(t)
-	matches := doc.MatchedRules(one)
+	matches := embercss.MatchedRules(doc, one)
 	require.NotEmpty(t, matches)
 
 	var selectors []string
@@ -104,10 +105,10 @@ func TestMatchedRulesAreTheRulesOfAnElementTheStrongestFirst(t *testing.T) {
 func TestMatchedRulesNameTheLayerOfARule(t *testing.T) {
 	box := ui.Div(ui.ID("box"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(),
-		ui.CSS("@layer base { #box { color: red; } }\n@layer { #box { color: blue; } }\ndiv { color: green; }")}, box)
+		embercss.CSS("@layer base { #box { color: red; } }\n@layer { #box { color: blue; } }\ndiv { color: green; }")}, box)
 	var layers []string
 	var lost []bool
-	for _, m := range l.doc.MatchedRules(box) {
+	for _, m := range embercss.MatchedRules(l.doc, box) {
 		if m.Origin == css.Author {
 			layers = append(layers, m.Layer)
 			lost = append(lost, m.Declarations[0].Overridden)
@@ -119,10 +120,10 @@ func TestMatchedRulesNameTheLayerOfARule(t *testing.T) {
 
 func TestMatchedRulesOfWhatHasNoneAreEmpty(t *testing.T) {
 	doc, _, inner := inspected(t)
-	assert.Empty(t, doc.MatchedRules(inner.Children()[0]), "a text node matches no rule")
-	assert.Empty(t, doc.MatchedRules(ui.Div()), "nor an element outside the Document")
-	assert.Empty(t, doc.MatchedRules(nil))
-	for _, m := range doc.MatchedRules(inner) {
+	assert.Empty(t, embercss.MatchedRules(doc, inner.Children()[0]), "a text node matches no rule")
+	assert.Empty(t, embercss.MatchedRules(doc, ui.Div()), "nor an element outside the Document")
+	assert.Empty(t, embercss.MatchedRules(doc, nil))
+	for _, m := range embercss.MatchedRules(doc, inner) {
 		assert.Equal(t, css.Agent, m.Origin, "a span has only the agent's rules here: %s", m.Selector)
 	}
 }
@@ -138,7 +139,7 @@ func valueOf(props []css.Property, name string) (css.Property, bool) {
 
 func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 	doc, one, inner := inspected(t)
-	props := doc.ComputedStyle(one)
+	props := embercss.ComputedStyle(doc, one)
 	require.NotEmpty(t, props)
 	for i := 1; i < len(props); i++ {
 		if props[i].Name[:2] != "--" && props[i-1].Name[:2] != "--" {
@@ -169,42 +170,42 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 	position, _ := valueOf(props, "position")
 	assert.False(t, position.Declared, "the initial value")
 
-	child := doc.ComputedStyle(inner)
+	child := embercss.ComputedStyle(doc, inner)
 	colour, _ := valueOf(child, "color")
 	assert.Equal(t, "#008000", colour.Value, "inherited")
 	padding, _ := valueOf(child, "padding-left")
 	assert.Equal(t, "0px", padding.Value, "padding is not")
 
-	assert.Empty(t, doc.ComputedStyle(ui.Div()), "an element outside the Document has none")
+	assert.Empty(t, embercss.ComputedStyle(doc, ui.Div()), "an element outside the Document has none")
 }
 
 func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
 	doc, one, inner := inspected(t)
 	for _, n := range []*ui.Node{one, inner, doc.Body()} {
-		for _, p := range doc.ComputedStyle(n) {
-			got, ok := doc.ComputedValue(n, p.Name)
+		for _, p := range embercss.ComputedStyle(doc, n) {
+			got, ok := embercss.ComputedValue(doc, n, p.Name)
 			assert.True(t, ok, p.Name)
 			assert.Equal(t, p.Value, got, p.Name)
 		}
 	}
-	_, ok := doc.ComputedValue(one, "no-such-property")
+	_, ok := embercss.ComputedValue(doc, one, "no-such-property")
 	assert.False(t, ok)
-	_, ok = doc.ComputedValue(ui.Div(), "display")
+	_, ok = embercss.ComputedValue(doc, ui.Div(), "display")
 	assert.False(t, ok)
 }
 
 func TestTheComputedValueBeforeLayoutKeepsWhatLayoutWouldResolve(t *testing.T) {
-	anchor := ui.Div(ui.Style("anchor-name: --a; width: 50px; height: 50px"))
-	placed := ui.Div(ui.Style("position: absolute; position-anchor: --a; position-area: bottom; width: 20px"))
-	moved := ui.Div(ui.Style("width: 200px; height: 100px; margin-left: 10%; transform: translate(50%, 10%)"))
+	anchor := ui.Div(embercss.Style("anchor-name: --a; width: 50px; height: 50px"))
+	placed := ui.Div(embercss.Style("position: absolute; position-anchor: --a; position-area: bottom; width: 20px"))
+	moved := ui.Div(embercss.Style("width: 200px; height: 100px; margin-left: 10%; transform: translate(50%, 10%)"))
 	d := ui.NewDocument()
 	d.Body().Append(anchor, placed, moved)
 	d.Layout(geom.V2(800, 600))
 
-	transform, _ := d.ComputedValueBeforeLayout(moved, "transform")
-	margin, _ := d.ComputedValueBeforeLayout(moved, "margin-left")
-	top, _ := d.ComputedValueBeforeLayout(placed, "top")
-	resolved, _ := d.ComputedValue(moved, "transform")
+	transform, _ := embercss.ComputedValueBeforeLayout(d, moved, "transform")
+	margin, _ := embercss.ComputedValueBeforeLayout(d, moved, "margin-left")
+	top, _ := embercss.ComputedValueBeforeLayout(d, placed, "top")
+	resolved, _ := embercss.ComputedValue(d, moved, "transform")
 
 	assert.Equal(t, "translate(50%, 10%)", transform)
 	assert.Equal(t, "10%", margin)
@@ -215,25 +216,25 @@ func TestTheComputedValueBeforeLayoutKeepsWhatLayoutWouldResolve(t *testing.T) {
 func TestTheComputedValueBeforeLayoutOfWhatIsNoPropertyIsFalse(t *testing.T) {
 	doc, one, _ := inspected(t)
 
-	_, named := doc.ComputedValueBeforeLayout(one, "no-such-property")
-	_, styled := doc.ComputedValueBeforeLayout(ui.Div(), "display")
+	_, named := embercss.ComputedValueBeforeLayout(doc, one, "no-such-property")
+	_, styled := embercss.ComputedValueBeforeLayout(doc, ui.Div(), "display")
 
 	assert.False(t, named)
 	assert.False(t, styled)
 }
 
 func TestAVendorsNameOfAPropertyReadsThePlainOnesComputedValue(t *testing.T) {
-	box := ui.Div(ui.Style("appearance: none"))
+	box := ui.Div(embercss.Style("appearance: none"))
 	d := ui.NewDocument(ui.BrowserSheets())
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	plain, _ := d.ComputedValue(box, "appearance")
-	prefixed, ok := d.ComputedValue(box, "-webkit-appearance")
+	plain, _ := embercss.ComputedValue(d, box, "appearance")
+	prefixed, ok := embercss.ComputedValue(d, box, "-webkit-appearance")
 
 	assert.True(t, ok)
 	assert.Equal(t, plain, prefixed)
-	_, ok = d.ComputedValue(box, "-webkit-no-such-property")
+	_, ok = embercss.ComputedValue(d, box, "-webkit-no-such-property")
 	assert.False(t, ok)
 }
 
@@ -253,11 +254,11 @@ func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 }
 
 func TestBoxesOfTellWhatScrollsInThePaddingBox(t *testing.T) {
-	inner := ui.Div(ui.Style("margin: -100px; width: 300px; height: 300px"))
+	inner := ui.Div(embercss.Style("margin: -100px; width: 300px; height: 300px"))
 	framed := "width: 80px; height: 80px; padding: 1px 4px 8px 16px; " +
 		"border: solid; border-width: 1px 50px 40px 4px; overflow: hidden"
-	wrapper := ui.Div(ui.Style(framed), inner)
-	scrolled := ui.Div(ui.Style("width: 80px; height: 80px; overflow: scroll"))
+	wrapper := ui.Div(embercss.Style(framed), inner)
+	scrolled := ui.Div(embercss.Style("width: 80px; height: 80px; overflow: scroll"))
 	d := ui.NewDocument(ui.BrowserSheets())
 	d.Body().Append(wrapper, scrolled)
 	d.Layout(geom.V2(800, 600))
@@ -287,12 +288,12 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 		"lab(50 20 30)":                "lab(50 20 30)",
 	}
 	for written, want := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { color: " + written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, "color")
+		got, _ := embercss.ComputedValue(doc, target, "color")
 
 		assert.Equal(t, want, got, written)
 	}
@@ -314,12 +315,12 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		"lab(from red l a b)":                  "lab(54.2905 80.8049 69.891)",
 	}
 	for written, want := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { color: " + written + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { color: " + written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, "color")
+		got, _ := embercss.ComputedValue(doc, target, "color")
 
 		assert.Equal(t, want, got, written)
 	}
@@ -335,12 +336,12 @@ func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
 		{"border-left-style: solid", "border-left-color", "#008000"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { color: green; " + c.declaration + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { color: green; " + c.declaration + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, c.property)
+		got, _ := embercss.ComputedValue(doc, target, c.property)
 
 		assert.Equal(t, c.want, got, c.declaration)
 	}
@@ -357,12 +358,12 @@ func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
 		{"color-mix(in xyz, color(xyz 0.1 0.2 0.3), color(xyz 0.3 0.4 0.5))", "color(xyz-d65 0.2 0.3 0.4)"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { color: " + c.mix + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { color: " + c.mix + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, "color")
+		got, _ := embercss.ComputedValue(doc, target, "color")
 
 		assert.Equal(t, c.want, got, c.mix)
 	}
@@ -380,12 +381,12 @@ func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
 		{"oklch(from oklch(0.5 0.1 30) l c calc(h + 10))", "oklch(0.5 0.1 40)"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { color: " + c.relative + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { color: " + c.relative + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, "color")
+		got, _ := embercss.ComputedValue(doc, target, "color")
 
 		assert.Equal(t, c.want, got, c.relative)
 	}
@@ -401,12 +402,12 @@ func TestAComputedAlphaFunctionIsItsColourWithThatAlpha(t *testing.T) {
 		{"alpha(from lab(50 20 30) / none)", "lab(50 20 30 / none)"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { color: " + c.written + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { color: " + c.written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, "color")
+		got, _ := embercss.ComputedValue(doc, target, "color")
 
 		assert.Equal(t, c.want, got, c.written)
 	}
@@ -421,12 +422,12 @@ func TestAComputedContrastColourIsBlackOrWhite(t *testing.T) {
 		{"contrast-color(contrast-color(white))", "#ffffff"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(ui.CSS("#t { background-color: " + c.written + " }"))
+		doc := ui.NewDocument(embercss.CSS("#t { background-color: " + c.written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
-		got, _ := doc.ComputedValue(target, "background-color")
+		got, _ := embercss.ComputedValue(doc, target, "background-color")
 
 		assert.Equal(t, c.want, got, c.written)
 	}
