@@ -18,7 +18,8 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	require.Len(t, list, 2)
 	assert.True(t, list[0].inset)
 	assert.Len(t, list[0].lengths, 3)
-	assert.InDelta(t, 1, list[0].lengths[0].dim.Em, 1e-9, "its em waiting for the element")
+	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
+	assert.InDelta(t, 10, em10.resolveLength(list[0].lengths[0]).Px, 1e-6, "its em waiting for the element")
 	assert.Equal(t, colourCurrent, list[0].colour.kind, "no colour written is currentcolor")
 	assert.Equal(t, colourPlain, list[1].colour.kind, "red is a plain colour")
 
@@ -31,7 +32,7 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
 	x.c.Color = hex("#123")
-	lengths := []specifiedLength{{kind: computed.Fixed, dim: values.Ems(1)}, {kind: computed.Fixed, dim: values.Pixels(2)}}
+	lengths := []specifiedLength{fixedLength(values.Ems(1)), fixedLength(values.Pixels(2))}
 	current := specifiedColour{kind: colourCurrent}
 	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
 	require.Len(t, shadows, 1)
