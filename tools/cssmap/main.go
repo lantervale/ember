@@ -4,7 +4,8 @@
 //
 //	go run ./tools/cssmap [-w] [-users light=../light]
 //
-// It is run from ember's folder. Without -w it prints the page.
+// It is run from ember's folder. Without -w it prints the page. With it,
+// it is doc-writer's to run: a pull request never carries the page.
 package main
 
 import (
@@ -27,13 +28,13 @@ const (
 )
 
 func main() {
-	if err := run(os.Args[1:], os.Stdout); err != nil {
+	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string, out io.Writer) error {
+func run(args []string, out, complaints io.Writer) error {
 	flags := flag.NewFlagSet("cssmap", flag.ContinueOnError)
 	write := flags.Bool("w", false, "write the page; without it, print it")
 	others := flags.String("users", "", "other modules that use ui/css, as name=folder, apart by commas")
@@ -43,6 +44,9 @@ func run(args []string, out io.Writer) error {
 
 	study, err := measure()
 	if err != nil {
+		return err
+	}
+	if _, err = io.WriteString(complaints, warnings(study)); err != nil {
 		return err
 	}
 	users, err := usersOf(*others)
@@ -73,14 +77,21 @@ func measure() (*cut.Study, error) {
 		return nil, err
 	}
 
-	target := plan()
-	homeless := target.Homeless(pkg)
-	gone := target.Gone(pkg)
-	if len(homeless)+len(gone) > 0 {
-		return nil, fmt.Errorf("homes.go gives no home to %v and names %v, which are gone", homeless, gone)
+	return cut.NewStudy(pkg, plan()), nil
+}
+
+// warnings are a line on the files homes.go does not place and one on
+// those it places that are gone, "" when it is true to the package.
+func warnings(s *cut.Study) string {
+	var lines strings.Builder
+	if unplaced := s.Plan.Homeless(s.Package); len(unplaced) > 0 {
+		lines.WriteString("warning: homes.go does not place: " + strings.Join(bare(unplaced), ", ") + "\n")
+	}
+	if gone := s.Plan.Gone(s.Package); len(gone) > 0 {
+		lines.WriteString("warning: homes.go places what is gone: " + strings.Join(bare(gone), ", ") + "\n")
 	}
 
-	return cut.NewStudy(pkg, target), nil
+	return lines.String()
 }
 
 // usersOf are the users in ember and in others, given as name=folder.

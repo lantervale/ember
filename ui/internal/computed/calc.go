@@ -61,6 +61,10 @@ const (
 	// step's Anchor says which, its fallback, if any, its one argument.
 	CalcAnchor
 	CalcAnchorSize
+	// CalcRandom is random(): its arguments the minimum, the maximum and
+	// the step where one is written, its number the term's own (values),
+	// never a step of a Calc: it is worked out before layout.
+	CalcRandom
 )
 
 // NewCalc is the Calc of steps.

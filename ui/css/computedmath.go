@@ -198,7 +198,7 @@ func mathName(op computed.CalcOp) string {
 		computed.CalcCos,
 		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcPow,
 		computed.CalcSqrt,
-		computed.CalcExp, computed.CalcLog, computed.CalcAnchor, computed.CalcAnchorSize:
+		computed.CalcExp, computed.CalcLog, computed.CalcAnchor, computed.CalcAnchorSize, computed.CalcRandom:
 	}
 	for name, known := range mathOps {
 		if known == op {

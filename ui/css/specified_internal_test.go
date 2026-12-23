@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // declaration parses one declaration as a sheet does.
@@ -24,13 +25,15 @@ func TestADescribedDeclarationReadsOnceAtParse(t *testing.T) {
 	t.Parallel()
 
 	width := declaration(t, "width: 2em")
-	require.True(t, width.read)
-	asRead, _ := readLength(items(width.Value)[0])
-	assert.Equal(t, asRead, width.specified)
+	placed, read := width.Specified()
+	require.True(t, read)
+	asRead, _ := readLength(items(sourceOf(&width).value)[0])
+	assert.Equal(t, asRead, placed)
 
 	overflow := declaration(t, "overflow-x: Hidden")
-	require.True(t, overflow.read)
-	assert.Equal(t, computed.Hidden, overflow.specified)
+	placed, read = overflow.Specified()
+	require.True(t, read)
+	assert.Equal(t, computed.Hidden, placed)
 }
 
 func TestWhatTheElementCanChangeIsNotReadAtParse(t *testing.T) {
@@ -51,8 +54,9 @@ func TestWhatTheElementCanChangeIsNotReadAtParse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			d := declaration(t, text)
-			assert.False(t, d.read, text)
-			assert.Nil(t, d.specified, text)
+			specified, read := d.Specified()
+			assert.False(t, read, text)
+			assert.Nil(t, specified, text)
 		})
 	}
 }
@@ -64,9 +68,9 @@ func TestPlacingWhatWasReadComputesAsReadingDoes(t *testing.T) {
 	sh, warns := Parse("read.css", "#d { "+decls+" }", Browser())
 	require.Empty(t, warns)
 	for r := range sh.Rules {
-		for i := range sh.Rules[r].Decls {
-			d := &sh.Rules[r].Decls[i]
-			d.read, d.specified = false, nil
+		for i := range sh.Rules[r].Declarations() {
+			d := &sh.Rules[r].Declarations()[i]
+			*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source()})
 		}
 	}
 	d := el(dom.Div, "d")
@@ -98,12 +102,25 @@ func TestAChangedDeclarationPlacesNothingStale(t *testing.T) {
 
 	edited, warns := ParseInline("width: 3em", Browser())
 	require.Empty(t, warns)
-	sh.Rules[0].Decls[1] = edited[0]
+	sh.Rules[0].Declarations()[1] = edited[0]
 	assert.Equal(t, float32(30), widthUnder(t, sh), "the new declaration read its own value")
 
-	byHand := Declaration{Name: "width", Value: items(edited[0].Value)}
-	byHand.Value = []Component{{Kind: Dimension, Text: "4em", Num: 4, Unit: "em"}}
-	sh.Rules[0].Decls[1] = byHand
-	assert.False(t, byHand.read)
+	fourEm := []Component{{Token: Token{Kind: Dimension, Text: "4em", Num: 4, Unit: "em"}}}
+	byHand := rules.NewDeclaration(rules.Parts{Name: "width", Source: &source{value: fourEm}})
+	sh.Rules[0].Declarations()[1] = byHand
 	assert.Equal(t, float32(40), widthUnder(t, sh), "a declaration the parser did not make is read on the element")
+}
+
+// TestADeclarationWithoutTextStyles is what a rule written in Go gives the
+// engine: a value of the property's own type, and nothing of the language.
+func TestADeclarationWithoutTextStyles(t *testing.T) {
+	sh, warns := Parse("page.css", "#d { font-size: 10px; width: 1px }", Browser())
+	require.Empty(t, warns)
+	threeEm := declaration(t, "width: 3em")
+	specified, read := threeEm.Specified()
+	require.True(t, read)
+
+	sh.Rules[0].Declarations()[1] = rules.NewDeclaration(rules.Parts{Name: "width", Specified: specified, Read: true})
+
+	assert.Equal(t, float32(30), widthUnder(t, sh))
 }

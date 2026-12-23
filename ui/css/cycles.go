@@ -15,11 +15,11 @@ func (x *ctx) unitCycles(casc cascaded) {
 	}
 	for _, name := range [...]string{propFontSize, propLineHeight} {
 		d := casc.longhands[orderIndex[name]]
-		if d == nil || !hasVar(d.Value) {
+		if d == nil || !hasVar(sourceOf(d).value) {
 			continue
 		}
 		x.stack = append(x.stack, name)
-		x.substitute(d.Value)
+		x.substitute(sourceOf(d).value)
 		x.stack = x.stack[:len(x.stack)-1]
 	}
 }

@@ -234,3 +234,90 @@ func TestTheBareTextFollowsSetOpenAndTheOpenAttribute(t *testing.T) {
 		}
 	})
 }
+
+func TestADisclosureTellsThatItsOpenAttributeOpenedOrClosedIt(t *testing.T) {
+	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
+		var told []bool
+		n := fold(title(ui.Text("The old well")), ui.Text("Bring three buckets."))
+		l := liveDoc(t, n)
+		ui.OnToggle(func() { told = append(told, l.doc.Open(n)) }).Apply(n)
+
+		n.SetAttr("open", "")
+		l.frames(3)
+		assert.Equal(t, []bool{true}, told, "set, once")
+
+		n.SetAttr("open", "open")
+		l.frames(3)
+		assert.Equal(t, []bool{true}, told, "another value changes nothing")
+
+		n.RemoveAttr("open")
+		l.frames(3)
+		assert.Equal(t, []bool{true, false}, told, "removed")
+
+		n.SetAttr("open", "")
+		n.RemoveAttr("open")
+		l.frames(3)
+		assert.Equal(t, []bool{true, false}, told, "set and removed between two frames")
+	})
+}
+
+func TestADisclosureSaysNothingOfStartingOpenNorOfSetOpen(t *testing.T) {
+	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
+		toggled := 0
+		n := fold(ui.Open(), title(ui.Text("The old well")), ui.OnToggle(func() { toggled++ }))
+		l := liveDoc(t, n)
+		l.frames(2)
+		assert.Zero(t, toggled, "started open")
+
+		l.doc.SetOpen(n, false)
+		l.frames(2)
+		l.doc.SetOpen(n, true)
+		l.frames(2)
+		assert.Zero(t, toggled, "SetOpen")
+	})
+}
+
+func TestASummaryStandsFirstWhereverItIsWritten(t *testing.T) {
+	above := ui.Button(ui.Text("Above"))
+	head := ui.Summary(ui.Text("The old well"))
+	below := ui.Button(ui.Text("Below"))
+	n := ui.Details(ui.Text("\n"), ui.Div(above), head, ui.Div(below))
+	l := liveDoc(t, n)
+	assert.Zero(t, above.Box().H, "closed")
+	top := head.Box().Y
+
+	l.clickAt(head)
+	assert.InDelta(t, top, head.Box().Y, 0.01, "the summary stays")
+	assert.Greater(t, above.Box().Y, head.Box().Y)
+	assert.Greater(t, below.Box().Y, above.Box().Y)
+
+	for _, next := range []*ui.Node{above, below} {
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(next), "Tab goes on in the order shown")
+	}
+}
+
+func TestASummaryFollowsTheChangesRoundIt(t *testing.T) {
+	first := ui.Summary(ui.Text("First"))
+	text := ui.P(ui.Text("Bring three buckets."))
+	n := ui.Details(ui.Open(), text, first)
+	l := liveDoc(t, n)
+	assert.Greater(t, text.Box().Y, first.Box().Y)
+
+	second := ui.Summary(ui.Text("Second"))
+	n.Append(second)
+	l.frames(2)
+	assert.Greater(t, second.Box().Y, text.Box().Y, "a second one stands where it is written")
+
+	n.Remove(first)
+	l.frames(2)
+	assert.Greater(t, text.Box().Y, second.Box().Y, "now the first")
+}
+
+func TestANeutralDisclosureKeepsTheOrderItIsWrittenIn(t *testing.T) {
+	text := ui.Div(ui.Text("Bring three buckets."))
+	head := neutralDiscloser(ui.Text("The old well"))
+	liveDoc(t, neutralDisclosure(ui.Open(), text, head))
+
+	assert.Greater(t, head.Box().Y, text.Box().Y)
+}

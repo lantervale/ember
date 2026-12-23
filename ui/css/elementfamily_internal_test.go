@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
@@ -16,10 +17,10 @@ func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 
 	value, ok := d.read([]Component{component(t, "letter-spacing: 0.5em")})
 	assert.True(t, ok)
-	assert.Equal(t, computed.Fixed, value.kind, "read as a length, with nothing of the element")
-	assert.InDelta(t, 0.5, value.dim.Em, 1e-9, "its em waiting for the element")
+	assert.Equal(t, computed.Fixed, value.Kind(), "read as a length, with nothing of the element")
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 20, rem: 16}
+	assert.InDelta(t, 10, x.resolveLength(value).Px, 1e-6, "its em waiting for the element")
 	assert.Equal(t, computed.Spacing{Px: 10}, d.resolve(x, value), "resolved in the element's font size")
 
 	p := onElement(spacing, one(readLength), (*ctx).resolveSpacing, textSpacings)
@@ -31,10 +32,11 @@ func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 // The longhands of the element read at parse, each in its own type, the
 // element left for resolve.
 func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
+	x := &ctx{c: computed.Blank(), em: 10, rem: 16}
 	cases := map[string]func(t *testing.T, s any){
 		"word-spacing: calc(1em + 2px)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.True(t, specifiedAs[specifiedLength](t, s).dim.HasPercent() == false, "a calc() of lengths")
+			assert.False(t, x.resolveLength(specifiedAs[specifiedLength](t, s)).IsPercent, "a calc() of lengths")
 		},
 		"text-decoration-thickness: from-font": func(t *testing.T, s any) {
 			t.Helper()
@@ -47,8 +49,8 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		"border-top-left-radius: 2px 50%": func(t *testing.T, s any) {
 			t.Helper()
 			corner := specifiedAs[specifiedCorner](t, s)
-			assert.InDelta(t, 2, corner[0].dim.Px, 1e-9)
-			assert.InDelta(t, 50, corner[1].dim.Pct, 1e-9)
+			assert.InDelta(t, 2, x.resolveLength(corner[0]).Px, 1e-6)
+			assert.InDelta(t, 50, x.resolveLength(corner[1]).Percent, 1e-6)
 		},
 		"tab-size: 4": func(t *testing.T, s any) {
 			t.Helper()
@@ -59,8 +61,8 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 			pos := specifiedAs[specifiedPosition](t, s)
 			assert.True(t, pos.right, "the offset is from the right")
 			assert.False(t, pos.bot, "bottom alone is the bottom edge, 100% from the top")
-			assert.InDelta(t, 10, pos.x.dim.Px, 1e-9)
-			assert.InDelta(t, 100, pos.y.dim.Pct, 1e-9)
+			assert.InDelta(t, 10, x.resolveLength(pos.x).Px, 1e-6)
+			assert.InDelta(t, 100, x.resolveLength(pos.y).Percent, 1e-6)
 		},
 		"fit-tolerance: infinite": func(t *testing.T, s any) {
 			t.Helper()
@@ -76,13 +78,14 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"outline-offset: 2rem": func(t *testing.T, s any) {
 			t.Helper()
-			assert.InDelta(t, 2, specifiedAs[specifiedLength](t, s).dim.Rem, 1e-9)
+			assert.InDelta(t, 32, x.resolveLength(specifiedAs[specifiedLength](t, s)).Px, 1e-6, "2rem at a 16px root")
 		},
 	}
 	for text, check := range cases {
 		d := declaration(t, text)
-		require.True(t, d.read, text)
-		check(t, d.specified)
+		value, read := d.Specified()
+		require.True(t, read, text)
+		check(t, value)
 	}
 }
 
@@ -97,8 +100,9 @@ outline-offset: 1em; object-position: right 1em bottom 10%; fit-tolerance: 2em`
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)

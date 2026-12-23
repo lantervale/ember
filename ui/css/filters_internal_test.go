@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -16,7 +17,8 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	require.True(t, ok)
 	require.Len(t, list, 6)
 	assert.Equal(t, computed.Blur, list[0].kind)
-	assert.InDelta(t, 1, list[0].length.dim.Em, 1e-9, "its em waiting for the element")
+	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
+	assert.InDelta(t, 10, em10.resolveLength(list[0].length).Px, 1e-6, "its em waiting for the element")
 	assert.Equal(t, computed.HueRotate, list[1].kind)
 	assert.Equal(t, computed.Grayscale, list[2].kind)
 	assert.True(t, list[2].given)
@@ -38,6 +40,7 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.Equal(t, computed.Filter{Kind: computed.Grayscale, Amount: 1}, out[2], "clamped to 1")
 	assert.Equal(t, computed.Filter{Kind: computed.Brightness, Amount: 1}, out[3], "1 when nothing is written")
 	assert.Equal(t, computed.Filter{Kind: computed.FilterURL, Ref: "soft"}, out[4])
+	assert.Zero(t, out[4].Amount, "a url() filter has no amount")
 }
 
 func readFiltersOf(t *testing.T, text string) []specifiedFilter {
@@ -53,8 +56,9 @@ func TestTheFilterListsReadOnceAtParse(t *testing.T) {
 	texts := []string{"filter: blur(2px) drop-shadow(1px 1px currentcolor)", "backdrop-filter: saturate(calc(1 + 1))"}
 	for _, text := range texts {
 		d := declaration(t, text)
-		require.True(t, d.read, text)
-		list := specifiedAs[[]specifiedFilter](t, d.specified)
+		value, read := d.Specified()
+		require.True(t, read, text)
+		list := specifiedAs[[]specifiedFilter](t, value)
 		assert.NotEmpty(t, list, text)
 	}
 }
@@ -71,8 +75,9 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)
@@ -94,4 +99,15 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 
 	assert.Equal(t, read.Filters, placed.Filters)
 	assert.Equal(t, read.BackdropFilters, placed.BackdropFilters)
+}
+
+// A drop-shadow() whose colour is currentcolor inside light-dark() keeps the
+// mark, as the shadow lists do: the mark comes from the colour's resolve.
+func TestADropShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
+	t.Parallel()
+
+	c := computedOf(t, "color: #abc; filter: drop-shadow(1px 1px light-dark(currentcolor, red))")
+	require.Len(t, c.Filters, 1)
+	assert.True(t, c.Filters[0].Shadow.CurrentColor)
+	assert.Equal(t, hex("#abc"), c.Filters[0].Shadow.Color)
 }

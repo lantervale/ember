@@ -2,7 +2,6 @@ package selectors
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
 )
@@ -19,39 +18,67 @@ var stateNames = map[string]dom.State{
 
 func hasAttr(e *dom.Node, name string) bool { _, ok := e.Attr(name); return ok }
 
-// fields are the elements :optional is about.
-//
-//nolint:gochecknoglobals // lookup table
-var fields = []dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea}
+// field reports whether e holds or gives a value, what :optional is about: by
+// what it does, or an input of a type that has no behaviour.
+func field(e *dom.Node) bool {
+	switch e.Behaviour() {
+	case dom.Press, dom.Check, dom.Range, dom.EditLine, dom.EditText, dom.Choice:
+		return true
+	case dom.NoBehaviour:
+		return e.Tag() == dom.Input
+	case dom.Labels, dom.OpensModal, dom.Disclosure, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
+	}
 
-// required reports whether e is :required: a select, a textarea, or an
-// input of a type a value is asked of, with the required attribute.
-func required(e *dom.Node) bool {
-	if !hasAttr(e, "required") {
-		return false
-	}
-	if e.Tag() == dom.Input {
-		kind, _ := e.Attr("type")
-		return !slices.Contains(unrequired, ASCIILower(kind))
-	}
-	return e.Tag() == dom.Select || e.Tag() == dom.Textarea
+	return false
 }
 
-// unrequired are the types of input required does not apply to.
+// control reports whether e can be disabled, what :enabled is about.
+func control(e *dom.Node) bool {
+	return field(e) || slices.Contains(grouping, e.Tag())
+}
+
+// grouping are the elements beside the fields that can be disabled.
 //
 //nolint:gochecknoglobals // lookup table
-var unrequired = strings.Fields("hidden range color submit image reset button")
+var grouping = []dom.Tag{dom.Option, dom.Optgroup, dom.Fieldset}
+
+// required reports whether e is :required: a field a value is asked of, with
+// the required attribute.
+func required(e *dom.Node) bool {
+	if !hasAttr(e, "required") || !field(e) {
+		return false
+	}
+
+	does := e.Behaviour()
+	if does == dom.NoBehaviour {
+		return !slices.Contains(unrequired, inputType(e))
+	}
+
+	return does != dom.Press && does != dom.Range
+}
+
+// unrequired are the types of input without a behaviour that required does not
+// apply to.
+//
+//nolint:gochecknoglobals // lookup table
+var unrequired = []string{"hidden", "color", "image"}
+
+func inputType(e *dom.Node) string {
+	kind, _ := e.Attr("type")
+
+	return ASCIILower(kind)
+}
 
 // editable reports whether the user can edit e, what :read-write
-// matches: a text field neither read-only nor disabled, or an element a
-// contenteditable on it or above it makes editable.
+// matches: a text field neither read-only nor disabled, or an element, no
+// input, that a contenteditable on it or above it makes editable.
 func editable(e *dom.Node) bool {
-	if e.Tag() == dom.Input {
-		kind, _ := e.Attr("type")
-		return !slices.Contains(uneditable, ASCIILower(kind)) && usable(e)
-	}
-	if e.Tag() == dom.Textarea {
+	if e.Behaviour().EditsText() {
 		return usable(e)
+	}
+	if e.Tag() == dom.Input {
+		typed := e.Behaviour() == dom.NoBehaviour && slices.Contains(dates, inputType(e))
+		return typed && usable(e)
 	}
 	for p := e; p != nil; p = p.Parent() {
 		if v, ok := p.Attr("contenteditable"); ok {
@@ -73,15 +100,10 @@ func usable(e *dom.Node) bool {
 	return !ro && !off && !e.State().Has(dom.Disabled)
 }
 
-// uneditable are the types of input no text is typed in.
+// dates are the types of input without a behaviour a value is typed in.
 //
 //nolint:gochecknoglobals // lookup table
-var uneditable = []string{"checkbox", "radio", "range", "color", "file", "hidden", "submit", "reset", "button", "image"}
-
-// controls are the elements :enabled is about.
-//
-//nolint:gochecknoglobals // lookup table
-var controls = []dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea, dom.Option, dom.Optgroup, dom.Fieldset}
+var dates = []string{"date", "datetime-local", "month", "time", "week"}
 
 // StateNamed is the state the pseudo-class name asks for, and whether one is
 // named so.

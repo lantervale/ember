@@ -4,60 +4,34 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // specifiedLength is a length-percentage or a sizing keyword as a declaration
-// says it, read with nothing of the element: its relative units wait for the
-// element (dim), as do the sizes a calc-size() works on (sized). The zero value
-// is auto.
-type specifiedLength struct {
-	// kind is Fixed for a length-percentage, else the keyword; FitContent
-	// with a dim for fit-content(<length-percentage>).
-	kind computed.LengthKind
-	dim  Dim
-	// sized is a calc-size(), kind and dim then unused.
-	sized *specifiedCalcSize
-}
+// says it, values.Size: the language reads it here, the engine resolves it.
+type specifiedLength = values.Size
 
-// specifiedCalcSize is calc-size() as read: its basis and its calculation, the
-// calculation already worked at size 0 and size 1 when it is a line through
-// size, kept whole with size as a term when it bends.
-type specifiedCalcSize struct {
-	// any is a basis of any: the calculation's rest alone.
-	any   bool
-	basis specifiedLength
-	// zero and one are the calculation with size 0 and size 1px.
-	zero, one specifiedLength
-	// bends is a calculation that is no line through size, kept whole in
-	// kept, size the anchor-size() layout answers with the basis's size.
-	bends bool
-	kept  specifiedLength
-}
-
-// keyword reports a basis written as a sizing keyword.
-func (s specifiedLength) keyword() bool {
-	return s.sized == nil && s.kind != computed.Fixed
-}
+type specifiedCalcSize = values.CalcSize
 
 // readLength reads one component as a length-percentage or a sizing keyword,
 // math functions, fit-content() and calc-size() included; false for a
 // component that is none of them, which the grammar's check never passes.
 func readLength(c Component) (specifiedLength, bool) {
 	if c.Kind == Ident {
-		return specifiedLength{kind: sizingKeywordOf(c.Text)}, true
+		return values.NewSize(sizingKeywordOf(c.Text), Dim{}), true
 	}
 	if isCalcSize(c) {
 		return readCalcSize(c)
 	}
 	if c.Kind == Function && strings.EqualFold(c.Text, kwFitContent) {
 		inner, ok := readLength(items(c.Args)[0])
-		inner.kind = computed.FitContent
-		return inner, ok
+
+		return values.FitContent(inner), ok
 	}
 
 	d, err := parseDim(c)
 
-	return specifiedLength{kind: computed.Fixed, dim: d}, err == nil
+	return values.NewSize(computed.Fixed, d), err == nil
 }
 
 // sizingKeywordOf is the kind a sizing keyword names, Auto for any other word.
@@ -86,17 +60,18 @@ func readCalcSize(c Component) (specifiedLength, bool) {
 	if !ok {
 		return specifiedLength{}, true
 	}
-	s := &specifiedCalcSize{any: isWord(basis, "any")}
-	if !s.any {
-		s.basis, _ = readLength(basis)
+	var s values.CalcSizeParts
+	s.Any = isWord(basis, "any")
+	if !s.Any {
+		s.Basis, _ = readLength(basis)
 	}
-	if bentOnSize(calc) && s.basis.keyword() && !s.any {
-		s.bends = true
-		s.kept, _ = readLength(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: sizeAsTerm(calc)})
-		return specifiedLength{sized: s}, true
+	if bentOnSize(calc) && s.Basis.Keyword() && !s.Any {
+		s.Bends = true
+		s.Kept, _ = readLength(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: sizeAsTerm(calc)})
+		return values.NewCalcSize(s), true
 	}
-	s.zero, _ = readLength(withSize(calc, 0))
-	s.one, _ = readLength(withSize(calc, 1))
+	s.Zero, _ = readLength(withSize(calc, 0))
+	s.One, _ = readLength(withSize(calc, 1))
 
-	return specifiedLength{sized: s}, true
+	return values.NewCalcSize(s), true
 }

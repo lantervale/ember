@@ -129,7 +129,7 @@ func parseSelectors(cs []Component) ([]Selector, *SelectorError) {
 		}
 		part := trim(cs[start:i])
 		if len(part) == 0 {
-			at := Component{Token: Token{Pos: Pos{1, 1}}}
+			at := Component{Token: Token{Pos: Pos{Line: 1, Col: 1}}}
 			switch {
 			case i < len(cs):
 				at = cs[i]
@@ -254,7 +254,7 @@ func cs0Pos(cs []Component) Pos {
 	if len(cs) > 0 {
 		return cs[len(cs)-1].Pos
 	}
-	return Pos{1, 1}
+	return Pos{Line: 1, Col: 1}
 }
 
 // parseCompound reads the compound cs starts with and how many of its

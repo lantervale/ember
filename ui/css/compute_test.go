@@ -30,7 +30,7 @@ func page(kids ...*dom.Node) *dom.Node {
 }
 
 func TestDefaultParses(t *testing.T) {
-	if _, warns := Parse("ua", Default); len(warns) > 0 {
+	if _, warns := Parse("ua", Default()); len(warns) > 0 {
 		t.Fatal(warnings(warns))
 	}
 }
@@ -824,7 +824,7 @@ func TestUserSelectReadsChromesValues(t *testing.T) {
 		t.Errorf("contain, which Chrome refuses, warns once: %s", warnings(warns))
 	}
 	s, warns := Parse("t.css", "p { -webkit-user-select: none }", Browser())
-	if len(warns) != 0 || len(s.Rules) != 1 || s.Rules[0].Decls[0].Name != "user-select" {
+	if len(warns) != 0 || len(s.Rules) != 1 || s.Rules[0].Declarations()[0].Name() != "user-select" {
 		t.Errorf("-webkit-user-select: %s", warnings(warns))
 	}
 }

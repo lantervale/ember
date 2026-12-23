@@ -25,7 +25,7 @@ func TestAShapeIsSpecifiedInItsCanonicalForm(t *testing.T) {
 			t.Fatalf("%s: %d declarations", value, len(declarations))
 		}
 
-		if got := declarations[0].Specified(); got != want {
+		if got := SpecifiedOf(declarations[0]); got != want {
 			t.Errorf("%s:\n got %q\nwant %q", value, got, want)
 		}
 	}
@@ -38,7 +38,7 @@ func TestAValueWithoutAShapeIsSpecifiedAsWritten(t *testing.T) {
 		t.Fatalf("%d declarations", len(declarations))
 	}
 
-	if got := declarations[0].Specified(); got != value {
+	if got := SpecifiedOf(declarations[0]); got != value {
 		t.Errorf("%q, want %q", got, value)
 	}
 }
@@ -57,7 +57,7 @@ func TestACircleAnEllipseAndAnInsetAreSpecifiedInTheirCanonicalForm(t *testing.T
 			t.Fatalf("%s: %d declarations", value, len(declarations))
 		}
 
-		if got := declarations[0].Specified(); got != want {
+		if got := SpecifiedOf(declarations[0]); got != want {
 			t.Errorf("%s:\n got %q\nwant %q", value, got, want)
 		}
 	}

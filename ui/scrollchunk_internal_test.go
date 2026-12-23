@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/world"
@@ -95,4 +96,60 @@ func TestAPageWithABackgroundFixedToTheViewportBuildsNoChunk(t *testing.T) {
 	assert.Equal(t, before+1, repaintsIn(w), "a scroll paints the page again")
 	w.RunFrames(2)
 	assert.Equal(t, before+1, repaintsIn(w), "then it replays")
+}
+
+// openSelect clicks the select of doc open, scrolled into view first.
+func openSelect(t *testing.T, doc *Document, win *platform.Window, w *world.World, choice *Node) {
+	t.Helper()
+	doc.ScrollIntoView(choice)
+	w.RunFrames(2)
+	area, ok := doc.BoxOf(choice)
+	require.True(t, ok)
+	in := win.Input()
+	in.SetMouse(area.Center())
+	w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, true)
+	w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, false)
+	w.RunFrames(2)
+	require.True(t, doc.listOpen(), "the select shows its list")
+}
+
+func TestAScrollOfAPageWithAnOpenListPaintsWhole(t *testing.T) {
+	checked(t)
+	doc, win, w := tallPage(t)
+	choice := Select(Option(Text("one")), Option(Text("two")), Option(Text("three")))
+	doc.Body().Append(Div(choice), P(Text("after")))
+	openSelect(t, doc, win, w, choice)
+	before := repaintsIn(w)
+
+	at := doc.Scroll(doc.HTML())
+	doc.setScroll(doc.scroller(doc.HTML()), geom.V2(0, at.Y-100))
+	w.RunFrames(1)
+
+	assert.Equal(t, before+1, repaintsIn(w), "the list, drawn apart in its gap, moves only with a whole paint")
+	assert.False(t, doc.replay.replayedLast)
+}
+
+func TestAScrollOfTheViewportAndAScrollerInOneFramePaintsWhole(t *testing.T) {
+	checked(t)
+	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 30px }
+		.scroll { overflow: auto; height: 60px; position: relative; z-index: 1 } .scroll > div { height: 500px }`))
+	inner := Div(Class("scroll"), Div(P(Text("inside")), P(Text("the scroller")), P(Text("further"))))
+	doc.Body().Append(inner)
+	for i := range 100 {
+		doc.Body().Append(P(Text(fmt.Sprintf("row %d of the page", i))))
+	}
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(3)
+	before := repaintsIn(w)
+
+	doc.setScroll(doc.scroller(doc.HTML()), geom.V2(0, 37))
+	doc.setScroll(doc.scroller(inner), geom.V2(0, 40))
+	w.RunFrames(1)
+
+	assert.Equal(t, before+1, repaintsIn(w), "the scroller's content moved: a placed frame would show it where it was")
+	assert.False(t, doc.replay.replayedLast)
 }

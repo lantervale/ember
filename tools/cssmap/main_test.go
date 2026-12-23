@@ -19,6 +19,39 @@ func TestEachFileHasOneHome(t *testing.T) {
 	assert.Len(t, plan().Files, listed)
 }
 
+func TestWhatHomesGoMissesIsAWarning(t *testing.T) {
+	pkg := &cut.Package{Files: []cut.File{
+		{Name: "align.go", Lines: 12},
+		{Name: "fresh.go", Lines: 30, TokenFree: true},
+	}}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Homes: []cut.Home{language},
+		Files: map[string]cut.Home{
+			"align.go": language,
+			"old.go":   language,
+			"older.go": language,
+		},
+	})
+
+	assert.Equal(t,
+		"warning: homes.go does not place: fresh\n"+
+			"warning: homes.go places what is gone: old, older\n",
+		warnings(study))
+	assert.Contains(t, unplacedTable(study), "| `fresh` | 30 | token-free |\n")
+	assert.Contains(t, filesTable(study), "| `fresh` | 30 | `unplaced` |")
+	assert.NotContains(t, filesTable(study), "`old`")
+}
+
+func TestWithEachFilePlacedThereIsNoWarning(t *testing.T) {
+	pkg := &cut.Package{Files: []cut.File{{Name: "align.go"}}}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Files: map[string]cut.Home{"align.go": language},
+	})
+
+	assert.Empty(t, warnings(study))
+	assert.Equal(t, "None.\n", unplacedTable(study))
+}
+
 func TestTheTablesGoInTheirPlaces(t *testing.T) {
 	text := "Before\n<!-- cssmap: sets -->\n\nold\n\n<!-- end -->\nafter\n"
 
@@ -36,7 +69,7 @@ func TestAPageWithoutThePlaceIsRefused(t *testing.T) {
 
 func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	target := plan()
-	typeOfEngine := &cut.Decl{Name: "Dim", File: "values.go"}
+	typeOfEngine := &cut.Decl{Name: "ctx", File: "compute.go"}
 	reader := &cut.Decl{
 		Name:     "alignOf",
 		File:     "align.go",
@@ -50,7 +83,7 @@ func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	}, target)
 
 	assert.Contains(t, filesTable(study),
-		"| `align` | 12 | `css` | readers |  | → `ui/internal`: values; imports `style` |\n")
+		"| `align` | 12 | `css` | readers |  | → `ui/internal`: compute; imports `style` |\n")
 }
 
 func TestALongListIsCutShort(t *testing.T) {
