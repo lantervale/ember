@@ -405,11 +405,14 @@ func (a applied) less(b applied) bool {
 // matcher keeps the buffers matching and cascading use from one element
 // to the next, so a restyle allocates per changed style, not per step.
 type matcher struct {
-	best   map[int]ranked
-	rules  []int
-	out    []applied
-	long   []*Declaration
-	custom []*Declaration
+	// defaults is how many of the sheets matched, the first ones, stand at
+	// the default's rank: the user agent's, then those given (AddDefault).
+	defaults int
+	best     map[int]ranked
+	rules    []int
+	out      []applied
+	long     []*Declaration
+	custom   []*Declaration
 	// off are, sheet by sheet, the rules whose @media rules don't hold
 	// (mediaOff), and ranks each sheet's layers' depths (layerRanks);
 	// both nil when no sheet has any.
@@ -443,7 +446,7 @@ type matcher struct {
 }
 
 // matched lists the declarations that apply to e, least important first.
-// sheets[0] is the user agent's. The list lives until the next call.
+// The first m.defaults of sheets are the default's. The list lives until the next call.
 func (m *matcher) matched(e *dom.Node, sheets []*Sheet, inline []Declaration) []applied {
 	return m.matchedFor(e, sheets, inline, "")
 }
@@ -500,7 +503,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 			decls := s.Rules[r].Declarations()
 			for di := range decls {
 				d := &decls[di]
-				m.out = append(m.out, applied{decl: d, level: levelOf(si == 0, d.Important()), layer: layer,
+				m.out = append(m.out, applied{decl: d, level: levelOf(si < m.defaults, d.Important()), layer: layer,
 					spec: m.best[r].spec, near: m.best[r].near, order: order})
 				order++
 			}
