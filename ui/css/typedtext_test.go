@@ -67,8 +67,5 @@ func TestTheDefaultSheetIsWrittenFromItsValues(t *testing.T) {
 	sheet, warns := css.Parse("default.css", css.Default()+css.BrowserDefault())
 	require.Empty(t, warns)
 
-	said, unsaid := sheettest.WritesItsValues(t, sheet)
-
-	assert.Empty(t, unsaid, "properties whose values have no text")
-	assert.Greater(t, said, 100)
+	assert.Greater(t, sheettest.WritesItsValues(t, sheet), 100)
 }
