@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -592,7 +593,7 @@ type ctx struct {
 	// from the style worked out under it.
 	afterParent *computed.Computed
 	// base is where the sheet the declaration being applied came from is.
-	base     *origin
+	base     *rules.Origin
 	expanded map[*Declaration]map[string][]Component
 	// beyondVars is set while a substitution reads something else than
 	// the element's custom properties (env(), if(), attr(), a custom
@@ -938,15 +939,15 @@ func (r *restyler) transitOf(x *ctx, n *dom.Node) {
 func (r *restyler) overKeyframe(casc *cascaded) {
 	for i := range r.keyframe {
 		d := &r.keyframe[i]
-		if strings.HasPrefix(d.Name, "--") {
-			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name == d.Name && c.Important }) {
+		if strings.HasPrefix(d.Name(), "--") {
+			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name() == d.Name() && c.Important() }) {
 				casc.custom = append(casc.custom, d)
 			}
 			continue
 		}
-		for _, name := range longhandsOf(d.Name) {
+		for _, name := range longhandsOf(d.Name()) {
 			name = casc.flow.place(name, d)
-			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important {
+			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important() {
 				casc.longhands[orderIndex[name]] = d
 			}
 		}
@@ -1358,7 +1359,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	x.stack = append(x.stack, name)
 	prop, calls, at := x.randomProp, x.calls, x.randomAt
 	x.randomProp, x.calls, x.randomAt = name, 0, 0
-	v, ok := x.substitute(d.Value)
+	v, ok := x.substitute(sourceOf(d).value)
 	x.randomProp, x.calls, x.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
@@ -1527,7 +1528,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		}
 		return
 	}
-	x.base = d.base
+	x.base = d.Origin()
 	if x.placed(p, d, name) {
 		return
 	}
@@ -1540,7 +1541,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if ok {
 		kw = globalKeyword(v)
 	}
-	if ok && kw == "" && hasVar(d.Value) {
+	if ok && kw == "" && hasVar(sourceOf(d).value) {
 		if chk := checks[name]; chk != nil && chk(v) != nil {
 			ok = false
 		}
@@ -1579,10 +1580,11 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // placed computes a longhand from what its declaration read once, at
 // parse, when it did and the longhand is in no cycle: true when it did.
 func (x *ctx) placed(p prop, d *Declaration, name string) bool {
-	if !d.read || x.cyclic[name] {
+	specified, read := d.Specified()
+	if !read || x.cyclic[name] {
 		return false
 	}
-	p.place(x, d.specified)
+	p.place(x, specified)
 
 	return true
 }
@@ -1607,7 +1609,7 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
 	x.raw = map[string]*Declaration{}
 	for _, d := range decls {
-		x.raw[d.Name] = d
+		x.raw[d.Name()] = d
 	}
 	x.vars = map[string][]Component{}
 	x.resolving = map[string]bool{}
@@ -1637,28 +1639,30 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 // registration), the text is worked out once and kept on d, which every
 // element matched by the rule reads.
 func customText(d *Declaration, v []Component) string {
-	asWritten := len(v) > 0 && len(d.Value) == len(v) && &v[0] == &d.Value[0]
+	src := sourceOf(d)
+	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
 	if !asWritten {
 		return join(v)
 	}
-	if !d.texted {
-		d.text, d.texted = join(v), true
+	if !src.texted {
+		src.text, src.texted = join(v), true
 	}
-	return d.text
+	return src.text
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
 // false when they leave none.
 func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	key := x.keyOf(name, d)
+	src := sourceOf(d)
 	switch {
-	case d.longhands != nil:
-		return d.longhands[key], true
-	case d.Name != key:
+	case src.longhands != nil:
+		return src.longhands[key], true
+	case d.Name() != key:
 		long := x.expandedOf(d)
 		return long[key], long != nil
-	case d.vals != nil:
-		return d.vals, true
+	case src.vals != nil:
+		return src.vals, true
 	default:
 		x.inContent = name == kwContent
 		v, ok, _ := x.substituted(d)
@@ -1675,14 +1679,11 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 // attr() brought in is keyed only once substituted; a typed attr()'s own
 // random()s are keyed ua-early-<property>-<n>.
 func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
-	prop := d.Name
-	if d.logical != "" {
-		prop = d.logical
-	}
+	prop, value := d.WrittenName(), sourceOf(d).value
 	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
-	v, ok := x.substitute(d.Value)
+	v, ok := x.substitute(value)
 	x.randomProp = ""
-	if ok && hasRandom(v) && !onlyRandom(d.Value) {
+	if ok && hasRandom(v) && !onlyRandom(value) {
 		v = keyRandoms(v, prop)
 	}
 	return v, ok
@@ -3720,7 +3721,7 @@ func imageSource(x *ctx, v []Component) string {
 	if x == nil {
 		return src
 	}
-	return x.base.resolve(src)
+	return x.base.Resolve(src)
 }
 
 // imageSourceField is border-image-source or mask-border-source: the

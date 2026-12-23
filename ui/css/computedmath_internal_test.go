@@ -40,7 +40,7 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		require.Len(t, decls, 1, c.declaration)
 		x := &ctx{c: computed.Blank()}
 
-		got := x.computedText(decls[0].Name, items(decls[0].Value))
+		got := x.computedText(decls[0].Name(), items(sourceOf(&decls[0]).value))
 
 		assert.Equal(t, c.want, got, c.declaration)
 	}

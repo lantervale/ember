@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // ParseRules reads a stylesheet as Parse does, each of its top-level
@@ -21,16 +23,16 @@ func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 	}
 	from := ""
 	if name != "" {
-		p.origin = &origin{dir: path.Dir(name)}
+		p.origin = rules.InDirectory(path.Dir(name))
 	}
 	if p.from != "" {
 		if at, err := url.Parse(p.from); err == nil {
-			p.origin, from = &origin{from: at}, p.from
+			p.origin, from = rules.AtAddress(at), p.from
 		} else {
-			p.warnf(Pos{1, 1}, "the sheet's address %q is no address: %v", p.from, err)
+			p.warnf(Pos{Line: 1, Col: 1}, "the sheet's address %q is no address: %v", p.from, err)
 		}
 	}
-	at := cursor{src: preprocess(src), pos: Pos{1, 1}}
+	at := cursor{src: preprocess(src), pos: Pos{Line: 1, Col: 1}}
 	var parts []*Sheet
 	for {
 		for k := p.peek().Kind; k == Whitespace || k == CDO || k == CDC; k = p.peek().Kind {
@@ -64,7 +66,7 @@ func (c *cursor) offset(pos Pos) int {
 		r, w := utf8.DecodeRuneInString(c.src[c.i:])
 		c.i += w
 		if r == '\n' {
-			c.pos = Pos{c.pos.Line + 1, 1}
+			c.pos = Pos{Line: c.pos.Line + 1, Col: 1}
 		} else {
 			c.pos.Col++
 		}

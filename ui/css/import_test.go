@@ -30,7 +30,7 @@ p { color: #f00 }
 		"https://site.test/css/reset.css", "https://site.test/css/theme/dark.css", "https://site.test/css/print.css",
 		"https://cdn.test/grid.css", "https://site.test/css/flex.css",
 	}, urls)
-	assert.Equal(t, Pos{3, 1}, got[0].Pos)
+	assert.Equal(t, Pos{Line: 3, Col: 1}, got[0].Pos)
 	assert.Empty(t, got[0].media)
 	require.Len(t, got[1].media, 1)
 	assert.Equal(t, "screen and (min-width: 600px)", s.media[got[1].media[0]].text)
@@ -124,7 +124,7 @@ func TestImportedRulesStandWhereTheImportIs(t *testing.T) {
 		})
 	var widths []string
 	for _, r := range s.Rules {
-		widths = append(widths, r.Decls[0].String())
+		widths = append(widths, declarationText(&r.Decls[0]))
 	}
 	assert.Equal(t, []string{"width: 1px", "height: 1px", "width: 2px", "width: 3px"}, widths)
 	require.Len(t, s.Rules[1].media, 1)
@@ -203,7 +203,7 @@ func TestJoinKeepsEachSheetsImports(t *testing.T) {
 	a, _ := Parse("a.css", `p { width: 1px }`, Browser())
 	s := joined.Imported([]*Sheet{a})
 	require.Len(t, s.Rules, 2)
-	assert.Equal(t, "width: 1px", s.Rules[0].Decls[0].String())
+	assert.Equal(t, "width: 1px", declarationText(&s.Rules[0].Decls[0]))
 	var media []string
 	for _, m := range s.Rules[0].media {
 		media = append(media, s.media[m].text)

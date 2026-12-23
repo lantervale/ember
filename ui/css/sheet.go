@@ -1,6 +1,10 @@
 package css
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/lantervale/ember/ui/internal/rules"
+)
 
 // Sheet is a parsed stylesheet. Name is the file it came from.
 type Sheet struct {
@@ -23,7 +27,7 @@ type Sheet struct {
 	// from the address it came from (From).
 	browser bool
 	from    string
-	origin  *origin
+	origin  *rules.Origin
 	// properties are its @property rules, and functions its @function
 	// rules, in order.
 	properties []*registration
@@ -45,7 +49,7 @@ func (s *Sheet) From() string { return s.from }
 // URL is the picture a url(ref) of the sheet names, as the Document's
 // images are named: ref itself when it has a scheme, from the sheet's
 // address when it has one (From), beside the sheet's file otherwise.
-func (s *Sheet) URL(ref string) string { return s.origin.resolve(ref) }
+func (s *Sheet) URL(ref string) string { return s.origin.Resolve(ref) }
 
 // Rule is a style rule: its selectors and its declarations.
 type Rule struct {

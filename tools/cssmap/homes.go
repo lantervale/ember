@@ -65,10 +65,10 @@ func filesOf() map[cut.Home]string {
 			align anchor anchorarea anchormoving anchorprops anplusb aspectratio
 			backgroundposition baselines borderimage bordershape boxshadow
 			calcsize calcsizemoving clip clipmargin clipmask clippath clipref
-			colorlayers colors columnwrap computedmath containintrinsic
+			colorlayers colors colourread columnwrap computedmath containintrinsic
 			containment content contentvisibility contrastcolor cornershape
 			cornershorthands counterlonghand crossfade cssom cursor
-			declared decode decoration deferredcolour discretemoving
+			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
 			flexwrap fontmoving fontshorthand fontsizeadjust fontstretch
 			fontstyle fontsynthesis fontvariations fontweight function
@@ -89,14 +89,14 @@ func filesOf() map[cut.Home]string {
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade compute controlparts counters cycles
+			ancestors animations cascade colourexpr compute controlparts counters cycles
 			described firsts generated gradientdraw interpolate keywordfamily
 			lengthfamily linebreak logical measures pathdata pathshape
 			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix values
 			varscache`,
-		typed:  `declaration property sheet`,
+		typed:  `property sheet`,
 		medium: `container media scrollstate sizes stylerange`,
 		fonts:  `fontface fontpalette`,
 		markup: `counterstyle default hints`,
