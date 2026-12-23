@@ -45,11 +45,11 @@ func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
 // of a sheet for print never.
 func TestPropertiesOfASheetUnderMediaRegisterAsInChrome(t *testing.T) {
 	d := ui.NewDocument()
-	d.AddSheet(`@property --len { syntax: "<length>"; inherits: false; initial-value: 1px; }
+	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 1px; }
 .a { --inh: 2em; font-size: 10px; }`)
-	d.AddSheet(`@property --len { syntax: "<length>"; inherits: false; initial-value: 7px; }
-@property --inh { syntax: "<length>"; inherits: false; initial-value: 3px; }`, ui.Media("(min-width: 1px)"))
-	d.AddSheet(`@property --len { syntax: "<length>"; inherits: false; initial-value: 90px; }`, ui.Media("print"))
+	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 7px; }
+@property --inh { syntax: "<length>"; inherits: false; initial-value: 3px; }`, embercss.InMedia("(min-width: 1px)"))
+	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 90px; }`, embercss.InMedia("print"))
 	d.Body().Append(ui.Div(ui.Class("a"), ui.Div(ui.Text("x"))))
 
 	compared := ""
