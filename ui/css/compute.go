@@ -2897,53 +2897,7 @@ var props = func() map[string]prop {
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": backgroundImageProp(),
-		"background-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.BackgroundSizes },
-			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
-		"background-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.BackgroundRepeats },
-			tiling, flips[[]computed.BackgroundRepeat]()),
-		"background-attachment": layered(
-			func(c *computed.Computed) *[]computed.BackgroundAttachment { return &c.BackgroundAttachments },
-			wordOf(map[string]computed.BackgroundAttachment{
-				"scroll": computed.AttachScroll, "fixed": computed.AttachFixed, "local": computed.AttachLocal,
-			}), flips[[]computed.BackgroundAttachment]()),
-		"background-origin": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.BackgroundOrigins },
-			wordOf(map[string]computed.BackgroundBox{
-				"padding-box": computed.InitialBox, "border-box": computed.UnderBorder, "content-box": computed.UnderContent,
-			}), flips[[]computed.BackgroundBox]()),
-		"background-clip": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.BackgroundClips },
-			wordOf(map[string]computed.BackgroundBox{
-				"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
-				"text": computed.UnderText,
-			}), flips[[]computed.BackgroundBox]()),
-		"mask-image": maskImageProp(),
-		"mask-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.OwnRare().MaskSizes },
-			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
-		"mask-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
-			tiling, flips[[]computed.BackgroundRepeat]()),
-		propMaskPositionX: layered(func(c *computed.Computed) *[]computed.BackgroundPosition {
-			return &c.OwnRare().MaskPositionsX
-		},
-			func(x *ctx, v []Component) computed.BackgroundPosition {
-				at, end := x.positionAxis(v)
-				return computed.BackgroundPosition{X: at, FromRight: end}
-			}, repeatable(positions, xStart)),
-		propMaskPositionY: layered(func(c *computed.Computed) *[]computed.BackgroundPosition {
-			return &c.OwnRare().MaskPositionsY
-		},
-			func(x *ctx, v []Component) computed.BackgroundPosition {
-				at, end := x.positionAxis(v)
-				return computed.BackgroundPosition{Y: at, FromBottom: end}
-			}, repeatable(positions, yStart)),
-		"mask-origin": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.OwnRare().MaskOrigins },
-			wordOf(maskBoxes), flips[[]computed.BackgroundBox]()),
-		"mask-clip": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.OwnRare().MaskClips },
-			wordOf(maskBoxes), flips[[]computed.BackgroundBox]()),
-		"mask-mode": layered(func(c *computed.Computed) *[]computed.MaskMode { return &c.OwnRare().MaskModes },
-			wordOf(map[string]computed.MaskMode{
-				"match-source": computed.MaskMatchSource, "alpha": computed.MaskAlpha, "luminance": computed.MaskLuminance,
-			}), flips[[]computed.MaskMode]()),
-		"mask-composite": layered(func(c *computed.Computed) *[]computed.MaskComposite { return &c.OwnRare().MaskComposites },
-			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
+		"mask-image":       maskImageProp(),
 		"clip-path": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath },
 			readClipPath, (*ctx).resolveShape, clipPaths).painted(),
 		"border-shape": onElement(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape },
@@ -3029,9 +2983,8 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
 		),
-		propMaskBoxSource: field(func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
-			imageSource, flips[string]()),
-		propMaskBoxSlice: maskBoxSliceProp(),
+		propMaskBoxSource: maskBoxSourceProp(),
+		propMaskBoxSlice:  maskBoxSliceProp(),
 		propMaskBoxWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Width
@@ -3082,8 +3035,6 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"backface-visibility": keyword(func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 			map[string]bool{"visible": false, "hidden": true}),
-		"background-blend-mode": layered(func(c *computed.Computed) *[]computed.BlendMode { return &c.BackgroundBlends },
-			wordOf(blendModes), flips[[]computed.BlendMode]()),
 		"transform-origin": withDepth(field(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin },
 			(*ctx).origin, pairs(anyLength))),
@@ -3137,7 +3088,7 @@ var props = func() map[string]prop {
 		readImageWidths, (*ctx).resolveImageWidths, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
-	maps.Copy(m, backgroundPositionProps())
+	maps.Copy(m, layerProps())
 	m[propContain] = containProp()
 	m[propClipMargin] = clipMarginProp()
 	m[propContentVisibility] = contentVisibilityProp()
@@ -3372,70 +3323,6 @@ func imageSource(x *ctx, v []Component) string {
 		return src
 	}
 	return x.base.Resolve(src)
-}
-
-func (x *ctx) backgroundSize(v []Component) computed.BackgroundSize {
-	v = items(v)
-	switch {
-	case isWord(v[0], "cover"):
-		return computed.BackgroundSize{Scale: computed.ScaleCover}
-	case isWord(v[0], "contain"):
-		return computed.BackgroundSize{Scale: computed.ScaleContain}
-	}
-	size := computed.BackgroundSize{Width: x.length(v[0])}
-	if len(v) > 1 {
-		size.Height = x.length(v[1])
-	}
-	return size
-}
-
-// layered is a background longhand: the list of its layers' values, each
-// read by each from its part of the value.
-func layered[T any](get func(*computed.Computed) *[]T, each func(x *ctx, v []Component) T, how interp[[]T]) prop {
-	return field(get, func(x *ctx, v []Component) []T {
-		parts := splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
-		out := make([]T, len(parts))
-		for i, part := range parts {
-			out[i] = each(x, part)
-		}
-		return out
-	}, how)
-}
-
-func wordOf[T any](m map[string]T) func(*ctx, []Component) T {
-	return func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }
-}
-
-// maskBoxes are the boxes mask-origin and mask-clip name; the border box
-// is both one's initial.
-//
-//nolint:gochecknoglobals // lookup table
-var maskBoxes = map[string]computed.BackgroundBox{
-	"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
-	"fill-box": computed.FillBox, "stroke-box": computed.StrokeBox, "view-box": computed.ViewBox,
-	"no-clip": computed.NoClip,
-}
-
-//nolint:gochecknoglobals // lookup table
-var tilings = map[string]computed.Tiling{
-	kwRepeat: computed.TileRepeat, "no-repeat": computed.TileNoRepeat, "space": computed.TileSpace,
-	kwRound: computed.TileRound,
-}
-
-// tiling is a layer of background-repeat, or mask-repeat: how the
-// picture fills each axis.
-func tiling(_ *ctx, v []Component) computed.BackgroundRepeat {
-	if len(v) == 2 {
-		return computed.BackgroundRepeat{X: tilings[strings.ToLower(v[0].Text)], Y: tilings[strings.ToLower(v[1].Text)]}
-	}
-	switch strings.ToLower(v[0].Text) {
-	case "repeat-x":
-		return computed.BackgroundRepeat{X: computed.TileRepeat, Y: computed.TileNoRepeat}
-	case "repeat-y":
-		return computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat}
-	}
-	t := tilings[strings.ToLower(v[0].Text)]
-	return computed.BackgroundRepeat{X: t, Y: t}
 }
 
 // fontKeywords are font-size's keywords, Font.Keyword counting from 1,

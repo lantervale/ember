@@ -56,6 +56,13 @@ func maskBorderSourceProp() prop {
 	}.prop()
 }
 
+// maskBoxSourceProp is -webkit-mask-box-image-source: a picture's address.
+func maskBoxSourceProp() prop {
+	get := func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source }
+
+	return onElement(get, readSourceAsWritten, (*ctx).sourceAddress, flips[string]())
+}
+
 // listImage is list-style-image computed: the marker's picture by its
 // address, or its gradient.
 type listImage struct {
