@@ -268,9 +268,9 @@ func (x *ctx) resolveEmphasis(s specifiedEmphasis) string {
 // element's direction.
 func (x *ctx) resolveFloat(word string) computed.Float {
 	sides := map[string]computed.Float{
-		"none":  computed.FloatNone,
-		"left":  computed.FloatLeft,
-		"right": computed.FloatRight,
+		kwNone:  computed.FloatNone,
+		kwLeft:  computed.FloatLeft,
+		kwRight: computed.FloatRight,
 	}
 
 	return sidedWord(x, word, sides, computed.FloatLeft, computed.FloatRight)
@@ -280,9 +280,9 @@ func (x *ctx) resolveFloat(word string) computed.Float {
 // element's direction.
 func (x *ctx) resolveClear(word string) computed.Clear {
 	sides := map[string]computed.Clear{
-		"none":  computed.ClearNone,
-		"left":  computed.ClearLeft,
-		"right": computed.ClearRight,
+		kwNone:  computed.ClearNone,
+		kwLeft:  computed.ClearLeft,
+		kwRight: computed.ClearRight,
 		"both":  computed.ClearBoth,
 	}
 
