@@ -236,7 +236,7 @@ func specifiedComponent(name string, c Component) string {
 				return written
 			}
 		}
-		if written, ok := specifiedColour(c); ok {
+		if written, ok := specifiedColourText(c); ok {
 			return written
 		}
 		if written, ok := ownSpace(c); ok {

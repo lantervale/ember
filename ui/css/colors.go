@@ -163,7 +163,12 @@ func (p colourParser) read(c Component) (colour, error) {
 		return colour{}, err
 	}
 
-	return x.eval(colourEnv{cur: p.cur, units: p.units}), nil
+	env := colourEnv{hasCur: p.cur != nil, units: p.units}
+	if p.cur != nil {
+		env.cur = *p.cur
+	}
+
+	return x.eval(env), nil
 }
 
 // plainColourOf is c, a colour written plain, a name or a hex, in sRGB; a
