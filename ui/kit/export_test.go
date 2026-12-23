@@ -14,8 +14,8 @@ func ShortcutOf(chord menu.Chord) string { return shortcutOf(chord) }
 // LooksInGo is the text of each component's rules written in Go, by name.
 func LooksInGo() map[string]string {
 	texts := map[string]string{}
-	for name, rules := range looks() {
-		texts[name] = textOf(rules)
+	for _, component := range looks() {
+		texts[component.name] = textOf(component.rules)
 	}
 
 	return texts
