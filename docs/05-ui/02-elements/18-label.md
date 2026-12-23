@@ -12,7 +12,7 @@ ui.Input(ui.ID("name"), ui.Value("Ayla"))
 | `ui.For(id)` | the control it is for; without it, the first control inside it |
 | `ui.Text(s)` | its text; children may be any inline elements |
 
-A click on it focuses and clicks its control, as in HTML.
+A click on it focuses and clicks its control, as in HTML. A `for` that names a label names nothing.
 
 | Default CSS | |
 |---|---|

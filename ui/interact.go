@@ -2358,10 +2358,16 @@ func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
 }
 
 // labelled is the control label l names: the one its for attribute gives,
-// else the first one inside it, as HTML's implicit label.
+// else the first one inside it, as HTML's implicit label. A label is
+// nothing a label can name, as in HTML, so no click goes round a loop.
 func (d *Document) labelled(l *Node) *Node {
 	if id, ok := l.Attr("for"); ok {
-		return d.byID(id)
+		named := d.byID(id)
+		if named != nil && named.Tag() == dom.Label {
+			return nil
+		}
+
+		return named
 	}
 	var found *Node
 	l.Walk(func(n *Node) bool {

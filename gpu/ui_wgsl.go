@@ -350,6 +350,37 @@ fn mixed(t: vec4f, pos: vec2f) -> vec4f {
 	return vec4f(((1.0 - b.a) * s + b.a * m) * t.a, t.a);
 }
 
+// gradientAt is how far along its line a gradient's pixel p, in the
+// gradient's space, lies, 0 at the first texel of its ramp and 1 at the
+// last: a linear gradient's projection on its line (shape.yz the
+// direction over the length), a radial one's distance from the centre in
+// radii (shape.yz the radii's inverses, shape.w one over the reach), a
+// conic one's turn from its angle (shape.y), 0 up and clockwise.
+fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
+	if (kind == 10u) {
+		return dot(p, shape.yz);
+	}
+	if (kind == 11u) {
+		return length(p * shape.yz) * shape.w;
+	}
+	return fract((atan2(p.x, -p.y) - shape.y) / 6.2831853);
+}
+
+// rampAt is where a ramp width texels long is read at along its line, 0
+// its first texel's centre and 1 its last's: between two texels, or, where
+// its second row marks a hard stop between them (an opaque texel, the
+// stop's place in red and green), at the one on the pixel's side of it.
+fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
+	let x = clamp(along, 0.0, 1.0) * (width - 1.0);
+	let texel = min(floor(x), width - 2.0);
+	var past = x - texel;
+	let hard = image(slot, vec2f((texel + 0.5) / width, 0.75));
+	if (hard.a > 0.5) {
+		past = step((hard.r * 256.0 + hard.g) / 257.0, past);
+	}
+	return vec2f((texel + past + 0.5) / width, 0.25);
+}
+
 @fragment
 fn fs(in: VertexOut) -> @location(0) vec4f {
 	let bits = u32(in.shape.x + 0.5);
@@ -370,10 +401,13 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 	} else if (kind == 4u) {
 		let t = in.shape.w;
 		c.a *= cover(abs(length(in.uv) - (hs.x - t * 0.5)) - t * 0.5);
-	} else if (kind == 6u || kind == 8u || kind == 9u) {
+	} else if (kind == 6u || kind == 8u || kind == 9u || kind >= 10u) {
 		var uv = in.uv;
 		var edge = 1.0;
-		if (kind == 9u) {
+		if (kind >= 10u) {
+			// a gradient: its ramp read where its line lies under the pixel
+			uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
+		} else if (kind == 9u) {
 			// a region of its picture, a tile or a frame of a sheet: read
 			// only half a texel inside its bounds, never its neighbours
 			uv = clamp(uv, in.shape.yz, vec2f(in.shape.w, in.extra));
