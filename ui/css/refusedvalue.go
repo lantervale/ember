@@ -21,6 +21,77 @@ var refusedAligns = map[string][]computed.Align{
 	},
 }
 
+// sizeUse is what a property takes of the sizes besides a length or a
+// percentage of 0 or more, which each takes.
+type sizeUse struct {
+	auto bool
+	// sizing is the other sizing keywords, and calc-size().
+	sizing   bool
+	negative bool
+}
+
+// sizeUses are the properties of a rule written in Go that take a size.
+//
+//nolint:gochecknoglobals,goconst // lookup table
+var sizeUses = map[string]sizeUse{
+	"width": {auto: true, sizing: true},
+
+	"padding-top":    {},
+	"padding-right":  {},
+	"padding-bottom": {},
+	"padding-left":   {},
+
+	"margin-top":    {auto: true, negative: true},
+	"margin-right":  {auto: true, negative: true},
+	"margin-bottom": {auto: true, negative: true},
+	"margin-left":   {auto: true, negative: true},
+
+	"row-gap":    {auto: true},
+	"column-gap": {auto: true},
+
+	"border-top-left-radius":     {},
+	"border-top-right-radius":    {},
+	"border-bottom-right-radius": {},
+	"border-bottom-left-radius":  {},
+}
+
+// takes reports whether the property takes size.
+func (u sizeUse) takes(size specifiedLength) bool {
+	switch {
+	case size.Sized() != nil:
+		return u.sizing
+	case size.Kind() == computed.Auto:
+		return u.auto
+	case size.Keyword():
+		return u.sizing
+	default:
+		return u.negative || !belowZero(size)
+	}
+}
+
+// belowZero reports whether size is one length or percentage below 0. A sum may
+// come to more on an element, and is held to 0 there, as CSS does.
+func belowZero(size specifiedLength) bool {
+	if size.Maths() != nil {
+		return false
+	}
+
+	percent, _ := size.Percent()
+	below := false
+	for _, part := range []float64{size.Px(), size.Em(), size.Rem(), percent} {
+		switch {
+		case part > 0:
+			return false
+		case part < 0 && below:
+			return false
+		case part < 0:
+			below = true
+		}
+	}
+
+	return below
+}
+
 // withoutRefused is decls without those whose property does not take their value,
 // and what to say of each.
 func withoutRefused(decls []Declaration) ([]Declaration, []refusedValue) {
@@ -52,10 +123,23 @@ type refusedValue struct {
 // take it, else "".
 func refusedText(d *Declaration) string {
 	specified, _ := d.Specified()
-	align, isAlign := specified.(computed.Align)
-	if !isAlign || !slices.Contains(refusedAligns[d.Name()], align.Position()) {
-		return ""
+	switch value := specified.(type) {
+	case computed.Align:
+		if slices.Contains(refusedAligns[d.Name()], value.Position()) {
+			return alignText(value)
+		}
+	case specifiedLength:
+		use, known := sizeUses[d.Name()]
+		if known && !use.takes(value) {
+			return sizeDeclared(value)
+		}
+	case specifiedCorner:
+		use, known := sizeUses[d.Name()]
+		taken := use.takes(value[0]) && use.takes(value[1])
+		if known && !taken {
+			return cornerDeclared(value)
+		}
 	}
 
-	return alignText(align)
+	return ""
 }

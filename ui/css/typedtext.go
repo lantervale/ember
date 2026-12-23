@@ -97,6 +97,15 @@ func sizeDeclared(s specifiedLength) string {
 	return sizingWord(s.Kind())
 }
 
+// gapDeclared is a gap as a declaration says it, auto being its normal.
+func gapDeclared(s specifiedLength) string {
+	if s == (specifiedLength{}) {
+		return kwNormal
+	}
+
+	return sizeDeclared(s)
+}
+
 // sizingWord is the keyword of the kind, "" for a kind no keyword names.
 func sizingWord(kind computed.LengthKind) string {
 	words := []string{kwAuto, kwNone, kwMinContent, kwMaxContent, kwStretch}
