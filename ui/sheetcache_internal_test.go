@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
@@ -29,8 +30,8 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 func TestTheSheetsKeptAreBoundedTheLeastRecentlyReadLeavingFirst(t *testing.T) {
 	c := newSheetCache(30)
 	parsed := 0
-	parse := func(text string) func() (*css.Sheet, []css.Warning) {
-		return func() (*css.Sheet, []css.Warning) {
+	parse := func(text string) func() (*rules.Sheet, []css.Warning) {
+		return func() (*rules.Sheet, []css.Warning) {
 			parsed++
 			return css.Parse("t", text)
 		}
@@ -58,8 +59,8 @@ func TestTheSheetsKeptAreBoundedTheLeastRecentlyReadLeavingFirst(t *testing.T) {
 
 func TestTheLimitOfTheKeptSheetsIsSetAndZeroKeepsNone(t *testing.T) {
 	c := newSheetCache(100)
-	parse := func(text string) func() (*css.Sheet, []css.Warning) {
-		return func() (*css.Sheet, []css.Warning) { return css.Parse("t", text) }
+	parse := func(text string) func() (*rules.Sheet, []css.Warning) {
+		return func() (*rules.Sheet, []css.Warning) { return css.Parse("t", text) }
 	}
 	c.read(sheetKey{text: "a{color:red}"}, parse("a{color:red}"))
 	c.read(sheetKey{text: "b{color:red}"}, parse("b{color:red}"))

@@ -1926,7 +1926,7 @@ type Stop struct {
 type Transition struct {
 	Property        string
 	Duration, Delay float32
-	Easing          string
+	Easing          Easing
 	// Discrete is transition-behavior: allow-discrete: the property
 	// transitions between values that don't interpolate, flipping.
 	Discrete bool
@@ -1937,7 +1937,7 @@ type Transition struct {
 type Animation struct {
 	Name            string
 	Duration, Delay float32
-	Easing          string
+	Easing          Easing
 	Iterations      float32
 	Direction       AnimationDirection
 	Fill            AnimationFill

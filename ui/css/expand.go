@@ -656,7 +656,7 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 		one := []Component{c}
 		switch {
 		case isSlash(c):
-			if posEnd != i || out["background-size"] != nil {
+			if posEnd != i || out[propBackgroundSize] != nil {
 				return fmt.Errorf("background: a size follows a position, as in center / cover")
 			}
 			n := 0
@@ -666,23 +666,23 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 			if n == 0 {
 				return fmt.Errorf("background: expected a size after /")
 			}
-			out["background-size"] = v[i+1 : i+1+n]
+			out[propBackgroundSize] = v[i+1 : i+1+n]
 			i += n
 		case out["background-color"] == nil && colorTerm(c) == nil:
 			out["background-color"] = one
 		case out["background-image"] == nil && (isWord(c, kwNone) || imageTerm(c) == nil):
 			out["background-image"] = one
-		case out["background-repeat"] == nil && checkTiling(one) == nil:
-			out["background-repeat"] = one
+		case out[propBackgroundRepeat] == nil && checkTiling(one) == nil:
+			out[propBackgroundRepeat] = one
 			if i+1 < len(v) && checkTiling(v[i:i+2]) == nil {
-				out["background-repeat"] = v[i : i+2]
+				out[propBackgroundRepeat] = v[i : i+2]
 				i++
 			}
-		case out["background-attachment"] == nil && checks["background-attachment"](one) == nil:
-			out["background-attachment"] = one
+		case out[propBackgroundAttachment] == nil && checks[propBackgroundAttachment](one) == nil:
+			out[propBackgroundAttachment] = one
 		case len(boxes) < 3 && (backgroundBox(c) == nil || isWord(c, "text")):
 			boxes = append(boxes, c)
-		case out["background-size"] != nil && posEnd >= 0:
+		case out[propBackgroundSize] != nil && posEnd >= 0:
 			return fmt.Errorf("background: %s after the size", c.String())
 		case posEnd >= 0 && posEnd != i:
 			return fmt.Errorf("background: %s is not part of a background", c.String())
@@ -721,12 +721,12 @@ func backgroundBoxes(all []Component, out map[string][]Component) error {
 	case text != nil && len(boxes) > 1:
 		return fmt.Errorf("background: text after two boxes")
 	case text != nil:
-		out["background-clip"] = text
+		out[propBackgroundClip] = text
 		if len(boxes) > 0 {
-			out["background-origin"] = boxes
+			out[propBackgroundOrigin] = boxes
 		}
 	case len(boxes) > 0:
-		out["background-origin"], out["background-clip"] = boxes[:1], boxes[len(boxes)-1:]
+		out[propBackgroundOrigin], out[propBackgroundClip] = boxes[:1], boxes[len(boxes)-1:]
 	}
 	return nil
 }
@@ -767,7 +767,7 @@ func maskLayer(v []Component, out map[string][]Component) error {
 		one := []Component{c}
 		switch {
 		case isSlash(c):
-			if posEnd != i || out["mask-size"] != nil {
+			if posEnd != i || out[propMaskSize] != nil {
 				return fmt.Errorf("mask: a size follows a position, as in center / contain")
 			}
 			n := 0
@@ -777,23 +777,23 @@ func maskLayer(v []Component, out map[string][]Component) error {
 			if n == 0 {
 				return fmt.Errorf("mask: expected a size after /")
 			}
-			out["mask-size"] = v[i+1 : i+1+n]
+			out[propMaskSize] = v[i+1 : i+1+n]
 			i += n
 		case out["mask-image"] == nil && (isWord(c, kwNone) || imageTerm(c) == nil):
 			out["mask-image"] = one
-		case out["mask-repeat"] == nil && checkTiling(one) == nil:
-			out["mask-repeat"] = one
+		case out[propMaskRepeat] == nil && checkTiling(one) == nil:
+			out[propMaskRepeat] = one
 			if i+1 < len(v) && checkTiling(v[i:i+2]) == nil {
-				out["mask-repeat"] = v[i : i+2]
+				out[propMaskRepeat] = v[i : i+2]
 				i++
 			}
 		case out["mask-composite"] == nil && checks["mask-composite"](one) == nil:
 			out["mask-composite"] = one
-		case out["mask-mode"] == nil && checks["mask-mode"](one) == nil:
-			out["mask-mode"] = one
+		case out[propMaskMode] == nil && checks[propMaskMode](one) == nil:
+			out[propMaskMode] = one
 		case len(boxes) < 2 && maskBox(c) == nil, len(boxes) < 2 && isWord(c, "no-clip"):
 			boxes = append(boxes, c)
-		case out["mask-size"] != nil && posEnd >= 0:
+		case out[propMaskSize] != nil && posEnd >= 0:
 			return fmt.Errorf("mask: %s after the size", c.String())
 		case posEnd >= 0 && posEnd != i:
 			return fmt.Errorf("mask: %s is not part of a mask", c.String())
@@ -819,9 +819,9 @@ func maskOriginAndClip(boxes []Component, out map[string][]Component) error {
 		if len(boxes) > 1 {
 			return fmt.Errorf("mask: no-clip is the clip alone")
 		}
-		out["mask-clip"] = boxes
+		out[propMaskClip] = boxes
 	default:
-		out["mask-origin"], out["mask-clip"] = boxes[:1], boxes[len(boxes)-1:]
+		out[propMaskOrigin], out[propMaskClip] = boxes[:1], boxes[len(boxes)-1:]
 	}
 	return nil
 }

@@ -83,8 +83,8 @@ func TestATransitionStartsFromTheStartingStyle(t *testing.T) {
 func TestStartingStyleRulesApplyToNothingElse(t *testing.T) {
 	s := sheet(t, `@starting-style { div { opacity: 0 } }
 @media (min-width: 1px) { @starting-style { p { color: red } } }`)
-	if !strings.Contains(s.String(), "@starting-style { div { opacity: 0; } }") {
-		t.Errorf("written back: %s", s.String())
+	if !strings.Contains(SheetText(s), "@starting-style { div { opacity: 0; } }") {
+		t.Errorf("written back: %s", SheetText(s))
 	}
 	tr, _, d, _ := animationPage(t, `@starting-style { div { opacity: 0 } }`)
 	opacityAt(t, "styled", d, 1)
@@ -98,7 +98,7 @@ func TestANestedStartingStyleStartsItsRulesSelectors(t *testing.T) {
 	if len(s.Rules) != 3 || !s.Rules[1].Starting() || s.Rules[0].Starting() || s.Rules[2].Starting() ||
 		len(s.Rules[1].Selectors()) != 2 || len(s.Rules[2].Selectors()) != 2 ||
 		s.Rules[2].Declarations()[0].Name() != "color" {
-		t.Fatalf("read as %s", s.String())
+		t.Fatalf("read as %s", SheetText(s))
 	}
 	tr, root, _, sheets := animationPage(t,
 		`div { opacity: 1; transition: opacity 1s linear; @starting-style { opacity: 0 } }`)

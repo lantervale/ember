@@ -4,6 +4,7 @@ package css_test
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	embercss "github.com/lantervale/ember/css"
@@ -37,6 +38,34 @@ func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
 		ui.Div(ui.Class("a", "c"), ui.Div(ui.Class("d"))),
 	)
 	matchChromeProps(t, d, varsCompared(registeredNames), 1)
+}
+
+// TestPropertiesOfASheetUnderMediaRegisterAsInChrome has the @property rule
+// of a sheet given a media query list register while the list holds, the one
+// of a sheet for print never.
+func TestPropertiesOfASheetUnderMediaRegisterAsInChrome(t *testing.T) {
+	d := ui.NewDocument()
+	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 1px; }
+.a { --inh: 2em; font-size: 10px; }`)
+	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 7px; }
+@property --inh { syntax: "<length>"; inherits: false; initial-value: 3px; }`, embercss.InMedia("(min-width: 1px)"))
+	embercss.AddSheet(
+		d,
+		`@property --len { syntax: "<length>"; inherits: false; initial-value: 90px; }`,
+		embercss.InMedia("print"),
+	)
+	d.Body().Append(ui.Div(ui.Class("a"), ui.Div(ui.Text("x"))))
+
+	compared := ""
+	for _, sheet := range d.Sheets() {
+		compared += css.SheetText(sheet)
+	}
+	for _, initial := range []string{"1px", "7px", "3px", "90px"} {
+		if !strings.Contains(compared, "initial-value: "+initial) {
+			t.Fatalf("the page Chrome reads has lost the rule of initial value %s:\n%s", initial, compared)
+		}
+	}
+	matchChromeProps(t, d, varsCompared([]string{"--len", "--inh"}), 0)
 }
 
 // TestRegisterPropertyAsChromesRegisterProperty registers properties

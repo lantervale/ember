@@ -294,13 +294,15 @@ func (p *parser) propertyRule(t Token) {
 		p.warnf(t.Pos, "@property %s: %v; the rule is dropped", def.Name, err)
 		return
 	}
-	p.sheet.properties = append(p.sheet.properties, r)
+	define(p.sheet, func(d *definitions) {
+		d.properties = append(d.properties, definition[*registration]{rule: r})
+	})
 }
 
 // newRegistry is the custom properties defined registers and those the
-// sheets' @property rules do, the last rule of a name winning, a
-// definition over any rule.
-func newRegistry(sheets []*Sheet, defined []*registration) *registry {
+// sheets' @property rules standing for m do, the last rule of a name
+// winning, a definition over any rule.
+func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
 	var g *registry
 	made := func() {
 		if g == nil {
@@ -312,12 +314,17 @@ func newRegistry(sheets []*Sheet, defined []*registration) *registry {
 		g.props[r.name] = r
 	}
 	for _, s := range sheets {
-		for _, r := range s.properties {
-			add(r)
+		given := definitionsOf(s)
+		for _, d := range given.properties {
+			if d.holds(s, m) {
+				add(d.rule)
+			}
 		}
-		for _, f := range s.functions {
-			made()
-			g.functions[f.name] = f
+		for _, d := range given.functions {
+			if d.holds(s, m) {
+				made()
+				g.functions[d.rule.name] = d.rule
+			}
 		}
 	}
 	for _, r := range defined {

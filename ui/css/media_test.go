@@ -15,7 +15,7 @@ import (
 // the sheet warned of.
 func holds(query string, m Media, opts ...ParseOption) (bool, string) {
 	s, warns := Parse("t.css", "@media "+query+" { p { color: #f00 } }", opts...)
-	return matches(s.media[0], m), warnings(warns)
+	return matches(s.Media[0], m), warnings(warns)
 }
 
 // chromeViewport is the viewport headless Chrome 157 answered the
@@ -399,18 +399,18 @@ a { color: #400; }`)
 @media screen and (min-width: 600px) , print { @media (hover) { a { color: #300; } } }
 a { color: #400; }
 `
-	if got := s.String(); got != want {
+	if got := SheetText(s); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
-	again, warns := Parse("t.css", s.String())
-	if len(warns) > 0 || again.String() != want {
-		t.Errorf("read again: %s\n%s", warnings(warns), again.String())
+	again, warns := Parse("t.css", SheetText(s))
+	if len(warns) > 0 || SheetText(again) != want {
+		t.Errorf("read again: %s\n%s", warnings(warns), SheetText(again))
 	}
 }
 
 func TestMediaTextKeepsItsCase(t *testing.T) {
 	s := sheet(t, "@media (MIN-WIDTH: 10PX) { p { color: #f00 } }")
-	if !strings.Contains(s.String(), "@media (MIN-WIDTH: 10PX) {") {
-		t.Errorf("got %s", s.String())
+	if !strings.Contains(SheetText(s), "@media (MIN-WIDTH: 10PX) {") {
+		t.Errorf("got %s", SheetText(s))
 	}
 }

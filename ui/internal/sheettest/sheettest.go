@@ -26,7 +26,7 @@ var unwritten = []string{}
 // as a rule written in Go has it, and holds the text to say the same value. It
 // is how many it wrote. A value with no text fails, but for those of the
 // properties unwritten names, and a value of these that has one fails too.
-func WritesItsValues(t *testing.T, sheet *css.Sheet) int {
+func WritesItsValues(t *testing.T, sheet *rules.Sheet) int {
 	t.Helper()
 	said := 0
 	for _, rule := range sheet.Rules {

@@ -215,21 +215,3 @@ func positionAxes(v []Component) ([]Component, []Component) {
 	}
 	return x, y
 }
-
-// positionAxis is one layer of background-position-x or -y, or of
-// -webkit-mask-position-x or -y: an offset from the axis's start, or from
-// its end.
-func (x *ctx) positionAxis(v []Component) (computed.Length, bool) {
-	v = items(v)
-	switch {
-	case len(v) == 2:
-		return x.length(v[1]), isWord(v[0], kwRight, kwBottom, kwXEnd, kwYEnd)
-	case isWord(v[0], kwCenter):
-		return x.length(fifty), false
-	case isWord(v[0], kwRight, kwBottom, kwXEnd, kwYEnd):
-		return x.length(hundredPct), false
-	case isWord(v[0], kwLeft, kwTop, kwXStart, kwYStart):
-		return x.length(zeroPct), false
-	}
-	return x.length(v[0]), false
-}

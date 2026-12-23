@@ -48,7 +48,6 @@ func TestWhatTheElementCanChangeIsNotReadAtParse(t *testing.T) {
 		"a sibling's place":       "width: calc(sibling-index() * 10px)",
 		"a rolled back value":     "width: revert",
 		"a logical longhand":      "margin-inline-start: 2px",
-		"a longhand by hand":      "background-attachment: fixed",
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {
