@@ -362,19 +362,19 @@ func cornerDeclared(s specifiedCorner) string {
 // positionDeclared is a position's two offsets, each after its side where one is
 // from the right or the bottom.
 func positionDeclared(s specifiedPosition) string {
-	x, y := sizeDeclared(s.x), sizeDeclared(s.y)
+	x, y := sizeDeclared(s.X), sizeDeclared(s.Y)
 	if x == "" || y == "" {
 		return ""
 	}
-	if !s.right && !s.bot {
+	if !s.Right && !s.Bottom {
 		return x + " " + y
 	}
 
 	fromX, fromY := kwLeft, kwTop
-	if s.right {
+	if s.Right {
 		fromX = kwRight
 	}
-	if s.bot {
+	if s.Bottom {
 		fromY = kwBottom
 	}
 

@@ -158,13 +158,13 @@ func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 
 	s, ok := readImage(imageLayers(t, "linear-gradient(light-dark(red, blue), Canvas)")[0])
 	require.True(t, ok)
-	require.NotNil(t, s.dark, "light-dark() and Canvas make another image in the dark scheme")
-	assert.NotEqual(t, s.gradient.stops[0].colour, s.dark.gradient.stops[0].colour, "two readings of the first stop")
-	assert.Nil(t, s.dark.dark, "read in two schemes, no further")
+	require.NotNil(t, s.Dark, "light-dark() and Canvas make another image in the dark scheme")
+	assert.NotEqual(t, s.Gradient.Stops[0].Colour, s.Dark.Gradient.Stops[0].Colour, "two readings of the first stop")
+	assert.Nil(t, s.Dark.Dark, "read in two schemes, no further")
 
 	plain, ok := readImage(imageLayers(t, "linear-gradient(red, blue)")[0])
 	require.True(t, ok)
-	assert.Nil(t, plain.dark, "the scheme changes nothing: read once")
+	assert.Nil(t, plain.Dark, "the scheme changes nothing: read once")
 
 	for _, dark := range []bool{false, true} {
 		x := &ctx{c: computed.Blank()}
