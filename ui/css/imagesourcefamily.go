@@ -28,7 +28,7 @@ func borderImageSourceProp() prop {
 
 	p := describedFlagged[specifiedImage, computed.Image]{
 		read: readSourceImage, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.prop()
+	}.lateProp()
 	p.set = settingSourceInScheme(func(x *ctx, s specifiedImage) {
 		store(x.c, resolve(x, s))
 	})
@@ -53,7 +53,7 @@ func maskBorderSourceProp() prop {
 
 	return describedFlagged[specifiedImage, computed.Image]{
 		read: readSourceAsWritten, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.prop()
+	}.lateProp()
 }
 
 // listImage is list-style-image computed: the marker's picture by its
@@ -86,7 +86,7 @@ func listStyleImageProp() prop {
 
 	return describedFlagged[specifiedImage, listImage]{
 		read: readSourceAsWritten, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.prop()
+	}.lateProp()
 }
 
 // sourceAddress is an image as an address for the places that keep one: a
@@ -137,7 +137,7 @@ func sliceProp(get func(*computed.Computed) *computed.Image) prop {
 
 	return describedFlagged[specifiedImageSlice, specifiedImageSlice]{
 		read: readImageSlice, resolve: resolve, store: store, inherit: inherit, anim: moving,
-	}.prop()
+	}.lateProp()
 }
 
 func borderImageSliceProp() prop {
