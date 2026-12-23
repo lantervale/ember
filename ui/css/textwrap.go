@@ -131,17 +131,7 @@ func textWrapProps() map[string]prop {
 				"under": computed.RubyUnder,
 			},
 		),
-		"hyphenate-character": {
-			set: func(x *ctx, v []Component) {
-				x.c.HyphenChosen = v[0].Kind == String
-				x.c.HyphenChar = ""
-				if x.c.HyphenChosen {
-					x.c.HyphenChar = v[0].Text
-				}
-			},
-			inherit: func(dst, src *computed.Computed) { dst.HyphenChar, dst.HyphenChosen = src.HyphenChar, src.HyphenChosen },
-			anim:    anim{kind: discrete},
-		},
+		"hyphenate-character": hyphenateCharacterProp(),
 		propBoxTrim: keyword(func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
 			map[string]computed.TextBoxTrim{"none": computed.TrimNone, "trim-start": computed.TrimStart,
 				"trim-end": computed.TrimEnd, "trim-both": computed.TrimBoth}),
