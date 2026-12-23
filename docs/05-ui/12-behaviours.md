@@ -20,8 +20,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 |---|---|---|
 | [press](#press) | `ui.Press()` | `button`; `input` of type `button`, `submit` or `reset` |
 | [check](#check) | `ui.Check()` | `input` of type `checkbox`, with `switch` or without |
+| [range](#range) | `ui.Range()` | `input` of type `range` |
 
-The other controls (text fields, selects, dialogs, sliders…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other controls (text fields, selects, dialogs…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -76,6 +77,32 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 - A `button` given `ui.Check()` submits no form.
 - `:required` still matches by tag, so it leaves out an element given `ui.Check()`. Write `[required]`.
 
+## Range
+
+![A volume bar filled in orange to seven tenths](range.png "ember · range")
+
+```go
+fill := ui.Span(ui.Class("fill"), ui.Style("width: 70%"))
+bar := ui.Element("volume-bar", ui.Range(), ui.Value("70"), fill)
+
+show := func() { fill.SetStyle(fmt.Sprintf("width: %s%%", doc.Value(bar))) }
+ui.OnInput(show).Apply(bar)
+```
+
+It holds a number. A press or a drag puts the number where the pointer is along the element's content box, whatever it holds; Left and Right step it, Home and End go to its ends, Page Up and Page Down go by a tenth; automation's `set` takes a number. Each step sends `ui.Edited`; letting go, or a key, sends `ui.Changed`. It takes its place in the Tab order, and its `label` gives it the focus.
+
+| Attribute | |
+|---|---|
+| `ui.Value(v)` | its starting number, its middle without one |
+| `min`, `max`, `step` | its bounds and its step: 0, 100 and 1. `kit.Range(lo, hi)` and `kit.Step(s)` write them |
+| `ui.Disabled()` | keeps its number and takes no focus, as in a disabled `fieldset`; `:disabled` |
+
+`doc.Value(n)` reads the number and `doc.SetValue(n, v)` sets it, without events.
+
+- What shows the number is yours: ui draws neither track nor thumb, and the parts (`::-webkit-slider-thumb`…) are the `input`'s. Set your own fill in `OnInput`, and after a `SetValue`.
+- It runs as its text does: from the right in a `direction: rtl` element, down one whose `writing-mode` is vertical.
+- Automation names it by its label or its `aria-label`, not by the text in it.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -83,6 +110,8 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 [press.go](../../examples/94-behaviours/press.go)
 
 [check.go](../../examples/94-behaviours/check.go)
+
+[range.go](../../examples/94-behaviours/range.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

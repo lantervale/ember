@@ -51,6 +51,20 @@ func TestTheTorchIsLitAndPutOutByAClickAndBySpace(t *testing.T) {
 	assert.Contains(t, torch.Text(), "lit")
 }
 
+func TestTheVolumesFillFollowsItsValue(t *testing.T) {
+	s := show(volume)
+	bar := s.doc.ByID("volume")
+	fill := bar.Children()[0]
+
+	s.click(bar)
+	assert.Equal(t, "50", s.doc.Value(bar))
+	assert.InDelta(t, 0.5, fill.Box().W/bar.Box().W, 0.01)
+
+	s.key(input.KeyRight)
+	assert.Equal(t, "51", s.doc.Value(bar))
+	assert.Equal(t, "width: 51%", fill.Style())
+}
+
 // shown is a behaviour's page in a running World.
 type shown struct {
 	doc *ui.Document

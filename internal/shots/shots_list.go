@@ -5,6 +5,7 @@ const (
 	htmlElements   = "./examples/93-html-elements"
 	uiKit          = "./examples/92-ui-kit"
 	behaviours     = "./examples/94-behaviours"
+	behaviour      = "-behaviour"
 	element        = "-element"
 	tilesetTool    = "./tools/tileset"
 	walls          = "{tmp}/crypt/tiled/walls.tsj"
@@ -287,8 +288,9 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 			CaptureMouse: "230,88@0;230,88@6;left:3-4",
 		},
 	},
-	{Out: "05-ui/check.png", Run: behaviours, Args: []string{"-behaviour", "check"}},
-	{Out: "05-ui/press.png", Run: behaviours, Args: []string{"-behaviour", "press"}},
+	{Out: "05-ui/check.png", Run: behaviours, Args: []string{behaviour, "check"}},
+	{Out: "05-ui/press.png", Run: behaviours, Args: []string{behaviour, "press"}},
+	{Out: "05-ui/range.png", Run: behaviours, Args: []string{behaviour, "range"}},
 	{
 		Out:  "05-ui/settings.png",
 		Run:  uiKit,

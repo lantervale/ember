@@ -48,6 +48,8 @@ func newMachine(n *Node) any {
 		return &control.Button{Disabled: disabled}
 	case dom.Check:
 		return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
+	case dom.Range:
+		return newRange(n, disabled)
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}
@@ -86,12 +88,6 @@ func newMachine(n *Node) any {
 		switch typ {
 		case typeRadio:
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
-		case "range":
-			r := &control.Range{
-				Min: number(n, "min", 0), Max: number(n, "max", 100), Step: number(n, "step", 1), Disabled: disabled,
-			}
-			r.SetValue(number(n, "value", r.Min+(r.Max-r.Min)/2))
-			return r
 		case typeNumber:
 			num := control.NewNumber(value)
 			num.Min, num.Max, num.Step = number(n, "min", math.NaN()), number(n, "max", math.NaN()), number(n, "step", 1)
@@ -124,6 +120,21 @@ func newMachine(n *Node) any {
 		// no control of their own
 	}
 	return nil
+}
+
+// newRange is the range n's attributes set, in its middle without a value.
+func newRange(n *Node, disabled bool) *control.Range {
+	r := &control.Range{
+		Min:      number(n, "min", 0),
+		Max:      number(n, "max", 100),
+		Step:     number(n, "step", 1),
+		Disabled: disabled,
+	}
+
+	middle := r.Min + (r.Max-r.Min)/2
+	r.SetValue(number(n, "value", middle))
+
+	return r
 }
 
 // listOf is what the select n offers: its options, its optgroups, each
