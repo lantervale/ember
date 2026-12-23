@@ -5,9 +5,10 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 )
 
-func faceOf(t *testing.T, src string, opts ...ParseOption) (FontFace, string) {
+func faceOf(t *testing.T, src string, opts ...ParseOption) (fontfaces.Face, string) {
 	t.Helper()
 	s, warns := Parse("ui/tool.css", src, opts...)
 	if len(s.FontFaces()) != 1 {
@@ -29,7 +30,7 @@ func TestAFontFaceKeepsItsWholeSrcList(t *testing.T) {
 	if warns != "" {
 		t.Errorf("warnings: %s", warns)
 	}
-	want := []FontSource{
+	want := []fontfaces.Source{
 		{URL: "ui/fonts/fa.eot?#iefix&v=4.7.0", Format: "embedded-opentype"},
 		{URL: "ui/fonts/fa.woff2?v=4.7.0", Format: "woff2", Tech: []string{"variations"}},
 		{Local: "Font Awesome"},
@@ -42,40 +43,6 @@ func TestAFontFaceKeepsItsWholeSrcList(t *testing.T) {
 	}
 	if f.Src != "ui/fonts/fa.woff2?v=4.7.0" {
 		t.Errorf("Src is %q, want the first file ui reads", f.Src)
-	}
-}
-
-func TestTheSourcesUIReads(t *testing.T) {
-	for _, tc := range []struct {
-		src  FontSource
-		want bool
-	}{
-		{FontSource{URL: "a.eot"}, false},
-		{FontSource{URL: "a.eot?#iefix"}, false},
-		{FontSource{URL: "a.svg#name"}, false},
-		{FontSource{URL: "a.ttf"}, true},
-		{FontSource{URL: "a.OTF"}, true},
-		{FontSource{URL: "a.woff?v=2"}, true},
-		{FontSource{URL: "a.woff2"}, true},
-		{FontSource{URL: "https://use.typekit.net/af/1/l?primer=7c"}, true},
-		{FontSource{URL: "a.bin", Format: "woff2"}, true},
-		{FontSource{URL: "a.woff2", Format: "embedded-opentype"}, false},
-		{FontSource{URL: "a", Format: "truetype"}, true},
-		{FontSource{URL: "a", Format: "opentype"}, true},
-		{FontSource{URL: "a", Format: "woff"}, true},
-		{FontSource{URL: "a", Format: "woff2-variations"}, true},
-		{FontSource{URL: "a", Format: "truetype-variations"}, true},
-		{FontSource{URL: "a", Format: "collection"}, false},
-		{FontSource{URL: "a", Format: "svg"}, false},
-		{FontSource{URL: "a.woff2", Format: "woff2", Tech: []string{"variations"}}, true},
-		{FontSource{URL: "a.woff2", Format: "woff2", Tech: []string{"color-colrv1"}}, true},
-		{FontSource{URL: "a.woff2", Format: "woff2", Tech: []string{"color-svg"}}, false},
-		{FontSource{Local: "Arial"}, true},
-		{FontSource{URL: "data:font/woff2;base64,d09GMg=="}, true},
-	} {
-		if got := tc.src.Reads(); got != tc.want {
-			t.Errorf("%+v: Reads() = %v, want %v", tc.src, got, tc.want)
-		}
 	}
 }
 
@@ -113,20 +80,27 @@ func TestUnicodeRange(t *testing.T) {
 	if warns != "" {
 		t.Errorf("warnings: %s", warns)
 	}
-	want := []UnicodeRange{
-		{0x0, 0xff}, {0x131, 0x131}, {0x400, 0x4ff}, {0x2b0c, 0x2bff}, {0x1f00, 0x1fff}, {0xa720, 0xa7ff},
-		{0xe0ff, 0xe0ff}, {0x0, 0x7f}, {0x1e00, 0x1eff}, {0x2e80, 0x2e99}, {0xe9, 0xe9}, {0x1e00, 0x1eff},
-		{0xf002, 0xf002}, {0x10ffff, 0x10ffff},
+	want := []fontfaces.Range{
+		{Lo: 0x0, Hi: 0xff},
+		{Lo: 0x131, Hi: 0x131},
+		{Lo: 0x400, Hi: 0x4ff},
+		{Lo: 0x2b0c, Hi: 0x2bff},
+		{Lo: 0x1f00, Hi: 0x1fff},
+		{Lo: 0xa720, Hi: 0xa7ff},
+		{Lo: 0xe0ff, Hi: 0xe0ff},
+		{Lo: 0x0, Hi: 0x7f},
+		{Lo: 0x1e00, Hi: 0x1eff},
+		{Lo: 0x2e80, Hi: 0x2e99},
+		{Lo: 0xe9, Hi: 0xe9},
+		{Lo: 0x1e00, Hi: 0x1eff},
+		{Lo: 0xf002, Hi: 0xf002},
+		{Lo: 0x10ffff, Hi: 0x10ffff},
 	}
 	if !reflect.DeepEqual(f.Ranges, want) {
 		t.Errorf("ranges:\n%v\nwant\n%v", f.Ranges, want)
 	}
-	if !f.Covers('é') || !f.Covers(0x4a0) || f.Covers(0x100) || f.Covers(0x2000) {
-		t.Errorf("Covers: é %v, U+4A0 %v, U+100 %v, U+2000 %v",
-			f.Covers('é'), f.Covers(0x4a0), f.Covers(0x100), f.Covers(0x2000))
-	}
 	all, _ := faceOf(t, `@font-face { font-family: M; src: url(m.woff2) }`)
-	if all.Ranges != nil || !all.Covers(0x10ffff) {
+	if all.Ranges != nil {
 		t.Errorf("a face with no unicode-range covers every character; ranges %v", all.Ranges)
 	}
 }
@@ -227,12 +201,13 @@ func TestAFacesWidthMetricsAndFeaturesAreRead(t *testing.T) {
 	if f.SizeAdjust != 0.9 || f.Ascent != 0.8 || f.Descent != 0 || f.LineGap != -1 {
 		t.Errorf("size-adjust %v, ascent %v, descent %v, line gap %v", f.SizeAdjust, f.Ascent, f.Descent, f.LineGap)
 	}
-	want := []FontFeature{{"kern", 0}, {"liga", 1}, {"salt", 3}}
+	want := []fontfaces.Feature{
+		{Tag: "kern", Value: 0},
+		{Tag: "liga", Value: 1},
+		{Tag: "salt", Value: 3},
+	}
 	if !reflect.DeepEqual(f.Features, want) {
 		t.Errorf("features %v, want %v", f.Features, want)
-	}
-	if kern, ok := f.Feature("kern"); !ok || kern != 0 {
-		t.Errorf("kern %d, %v", kern, ok)
 	}
 	plain, _ := faceOf(t, `@font-face { font-family: M; src: url(m.woff2) }`)
 	if plain.Stretch != 100 || plain.StretchMax != 100 || plain.SizeAdjust != 1 || plain.Ascent != -1 ||

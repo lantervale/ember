@@ -33,6 +33,6 @@ func TestPositionVisibilityTakesChromesKeywordsInItsOrder(t *testing.T) {
 func TestPositionVisibilityIsSpecifiedInItsOrder(t *testing.T) {
 	ds, _ := css.ParseInline("position-visibility: no-overflow anchor-visible anchor-valid")
 	if assert.Len(t, ds, 1) {
-		assert.Equal(t, "anchor-valid anchor-visible no-overflow", ds[0].Specified())
+		assert.Equal(t, "anchor-valid anchor-visible no-overflow", css.SpecifiedOf(ds[0]))
 	}
 }

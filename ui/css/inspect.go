@@ -149,7 +149,7 @@ func (in *inspection) found(n *dom.Node) []found {
 			}
 			for di := range s.Rules[r].Decls {
 				d := &s.Rules[r].Decls[di]
-				add(found{applied: applied{decl: d, level: levelOf(si == 0, d.Important), layer: layer, spec: m.best[r].spec,
+				add(found{applied: applied{decl: d, level: levelOf(si == 0, d.Important()), layer: layer, spec: m.best[r].spec,
 					near: m.best[r].near},
 					sheet: s, rule: r})
 			}
@@ -157,7 +157,7 @@ func (in *inspection) found(n *dom.Node) []found {
 	}
 	for i := range in.inline {
 		d := &in.inline[i]
-		add(found{applied: applied{decl: d, level: levelOf(false, d.Important), inline: true}, rule: -1})
+		add(found{applied: applied{decl: d, level: levelOf(false, d.Important()), inline: true}, rule: -1})
 	}
 	slices.SortStableFunc(out, func(a, b found) int {
 		switch {
@@ -187,10 +187,10 @@ func mapKeys(m map[int]ranked) func(yield func(int) bool) {
 
 // sets are the properties d sets: its longhands, or itself.
 func sets(d *Declaration) []string {
-	if long, ok := shorthands[d.Name]; ok {
+	if long, ok := shorthands[d.Name()]; ok {
 		return long
 	}
-	return []string{d.Name}
+	return []string{d.Name()}
 }
 
 // Matched is what applies to the element n as the last Compute found
@@ -230,7 +230,7 @@ func (t *Transitions) Matched(n *dom.Node) []Match {
 		m := &out[at[key{f.sheet, f.rule, f.inline, f.hint}]]
 		d := f.decl
 		m.Declarations = append(m.Declarations, MatchedDeclaration{
-			Name: d.Name, Value: join(d.Value), Important: d.Important, Pos: d.Pos,
+			Name: d.Name(), Value: join(sourceOf(d).value), Important: d.Important(), Pos: d.Pos(),
 			Overridden: !slices.ContainsFunc(sets(d), func(name string) bool { return winner[name] == d }),
 		})
 	}
@@ -267,10 +267,10 @@ func (t *Transitions) match(f found) Match {
 	}
 	m.Selector = strings.Join(written, ", ")
 	for _, i := range r.media {
-		m.Media = append(m.Media, s.media[i].text)
+		m.Media = append(m.Media, s.media[i].Written())
 	}
 	for _, c := range r.containers {
-		m.Containers = append(m.Containers, c.text)
+		m.Containers = append(m.Containers, c.Written())
 	}
 	for _, sc := range r.scoped.chain() {
 		m.Scopes = append(m.Scopes, sc.text)
@@ -639,7 +639,7 @@ func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
 	if kw := globalKeyword(v); kw != "" {
 		return nil, kw
 	}
-	if hasVar(d.Value) {
+	if hasVar(sourceOf(d).value) {
 		if chk := checks[name]; chk != nil && chk(v) != nil {
 			return nil, kwUnset
 		}

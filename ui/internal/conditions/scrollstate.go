@@ -1,4 +1,4 @@
-package media
+package conditions
 
 // Sides are the physical sides of a box, a bit each.
 type Sides uint8
