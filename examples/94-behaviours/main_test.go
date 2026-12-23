@@ -80,6 +80,106 @@ func TestTheTagIsRenamedInPlace(t *testing.T) {
 	assert.Equal(t, "Ember of dawn II", s.doc.Value(tag))
 }
 
+func TestANoteIsAddedOnALineOfItsOwn(t *testing.T) {
+	s := show(noting)
+	page := s.doc.ByID("page")
+
+	s.click(page)
+	s.key(input.KeyPageDown)
+	s.key(input.KeyEnd)
+	s.key(input.KeyEnter)
+	for _, letter := range "Go." {
+		s.win.Input().AddText(letter)
+	}
+	s.w.RunFrames(2)
+
+	assert.Equal(t, "Find the old well.\nBring a rope.\nGo.", s.doc.Value(page))
+}
+
+func TestThePriceIsSteppedAndHeldInItsBounds(t *testing.T) {
+	s := show(pricing)
+	price := s.doc.ByID("price")
+
+	s.click(price)
+	s.key(input.KeyUp)
+	assert.Equal(t, "20", s.doc.Value(price))
+
+	s.key(input.KeyEnd)
+	s.win.Input().AddText('0')
+	s.key(input.KeyEnter)
+	assert.Equal(t, "100", s.doc.Value(price), "200 typed")
+}
+
+func TestTheClassIsChosenFromItsList(t *testing.T) {
+	s := show(calling)
+	class := s.doc.ByID("class")
+	assert.Equal(t, -1, s.doc.Selected(class))
+
+	s.click(class)
+	s.key(input.KeyDown)
+	s.key(input.KeyEnter)
+
+	assert.Equal(t, "mage", s.doc.Value(class))
+}
+
+func TestTheQuestShowsItsTextOnceItsTitleIsPressed(t *testing.T) {
+	s := show(questing)
+	quest := s.doc.ByID("quest")
+	closed := quest.Box().H
+
+	s.click(s.doc.ByID("quest-title"))
+
+	assert.True(t, s.doc.Open(quest))
+	assert.Greater(t, quest.Box().H, closed)
+	assert.Empty(t, align.Check(s.doc))
+}
+
+func TestTheFrameShowsItsPictureThreeTimesItsSize(t *testing.T) {
+	s := show(framing)
+	frame := s.doc.ByID("frame")
+
+	assert.InDelta(t, 72, frame.Box().W, 0.01)
+	assert.InDelta(t, 72, frame.Box().H, 0.01, "its height keeps the picture's ratio")
+	assert.Empty(t, s.doc.Warnings())
+}
+
+func TestTheBarFillsByItsValue(t *testing.T) {
+	s := show(loading)
+	bar := s.doc.ByID("loading")
+	fill := bar.Children()[0]
+	whole := bar.Box().W - 2
+	assert.InDelta(t, 0.4*whole, fill.Box().W, 0.01)
+
+	bar.SetAttr("value", "75")
+	s.w.RunFrames(2)
+	assert.InDelta(t, 0.75*whole, fill.Box().W, 0.01)
+
+	bar.RemoveAttr("value")
+	s.w.RunFrames(2)
+	assert.InDelta(t, whole, fill.Box().W, 0.01, "with no value it is full and faded")
+}
+
+func TestTheQuestionOpensOverThePageAndClosesByAnAnswer(t *testing.T) {
+	s := show(quitting)
+	question := s.doc.ByID("question")
+	assert.False(t, s.doc.Open(question))
+	assert.Zero(t, question.Box().W)
+
+	s.click(s.doc.ByID("quit"))
+	assert.True(t, s.doc.Open(question))
+	assert.True(t, s.doc.Focused(s.doc.ByID("answer-stay")))
+
+	s.click(s.doc.ByID("answer-quit"))
+	assert.False(t, s.doc.Open(question))
+}
+
+func TestTheOpenQuestionLinesUp(t *testing.T) {
+	s := show(quitting)
+	s.click(s.doc.ByID("quit"))
+
+	assert.Empty(t, align.Check(s.doc))
+}
+
 func TestTheVolumesFillFollowsItsValue(t *testing.T) {
 	s := show(volume)
 	bar := s.doc.ByID("volume")

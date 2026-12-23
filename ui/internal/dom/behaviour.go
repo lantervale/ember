@@ -20,28 +20,61 @@ const (
 	Labels
 	// EditLine holds a line of text the user edits.
 	EditLine
+	// EditText holds text of several lines the user edits.
+	EditText
+	// OpensModal is closed until the program opens it, over the page, which
+	// it holds the focus and the pointer from while it is modal.
+	OpensModal
+	// Choice offers the options inside it, in a list that opens or as rows.
+	Choice
+	// Disclosure shows what is inside it only while it is open.
+	Disclosure
+	// Discloser opens and closes the disclosure it is a child of.
+	Discloser
+	// ShowsProgress says how far something is, out of its max.
+	ShowsProgress
+	// ShowsPicture shows the picture its src names in place of its children.
+	ShowsPicture
 	behaviourCount
 )
 
 //nolint:gochecknoglobals // lookup table
 var behaviourNames = [behaviourCount]string{
-	Press:    "press",
-	Check:    "check",
-	Range:    "range",
-	Labels:   "label",
-	EditLine: "edit-line",
+	Press:         "press",
+	Check:         "check",
+	Range:         "range",
+	Labels:        "label",
+	EditLine:      "edit-line",
+	EditText:      "edit-text",
+	OpensModal:    "modal",
+	Choice:        "choice",
+	Disclosure:    "disclosure",
+	Discloser:     "discloser",
+	ShowsProgress: "progress",
+	ShowsPicture:  "picture",
 }
 
 // String is the behaviour's name, "" for none.
 func (b Behaviour) String() string { return behaviourNames[b] }
+
+// EditsText reports whether an element of b holds text the user edits, on
+// one line or several.
+func (b Behaviour) EditsText() bool { return b == EditLine || b == EditText }
 
 // tagBehaviours is the behaviour each tag asks for, an input's being its
 // type's (inputBehaviours): the one place that maps a tag to what it does.
 //
 //nolint:gochecknoglobals // lookup table
 var tagBehaviours = [tagCount]Behaviour{
-	Button: Press,
-	Label:  Labels,
+	Button:   Press,
+	Label:    Labels,
+	Textarea: EditText,
+	Dialog:   OpensModal,
+	Select:   Choice,
+	Details:  Disclosure,
+	Summary:  Discloser,
+	Progress: ShowsProgress,
+	Img:      ShowsPicture,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

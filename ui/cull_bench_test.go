@@ -31,7 +31,16 @@ a:hover { text-decoration: underline; }
 // as a long encyclopedia article has.
 func longPage(tb testing.TB, sections int) (*ui.Document, *world.World, *platform.Window) {
 	tb.Helper()
+	return longPageUnder(tb, sections, nil)
+}
+
+// longPageUnder is longPage under top, an element over its sections.
+func longPageUnder(tb testing.TB, sections int, top *ui.Node) (*ui.Document, *world.World, *platform.Window) {
+	tb.Helper()
 	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(longSheet))
+	if top != nil {
+		doc.Body().Append(top)
+	}
 	for i := range sections {
 		doc.Body().Append(ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))
 		for range 3 {
@@ -82,6 +91,28 @@ func BenchmarkLongPageScrollFrame(b *testing.B) {
 	})
 }
 
+// BenchmarkStickyPageScrollFrame is BenchmarkLongPageScrollFrame on a
+// page with a sticky header and a fixed badge: a scroll frame places the
+// page, the header and the badge, and paints nothing (decision 0286).
+func BenchmarkStickyPageScrollFrame(b *testing.B) {
+	eachWalk(b, func(b *testing.B) {
+		top := ui.Div(ui.Style("position: sticky; top: 0; height: 40px; background: #246"),
+			ui.Text("A header stuck to the top"),
+			ui.Div(ui.Style("position: fixed; right: 20px; bottom: 20px; width: 40px; height: 40px; background: #c33")))
+		doc, w, win := longPageUnder(b, 1000, top)
+		high := ui.ScrollSize(doc, doc.HTML()).Y - 700
+		vertices := 0
+		b.ReportAllocs()
+		b.ResetTimer()
+		for i := range b.N {
+			ui.ScrollTo(doc, doc.HTML(), geom.V2(0, float32(i*37%int(high))))
+			w.RunFrames(1)
+			vertices += len(draw.FrontFor(w, win).Vertices)
+		}
+		b.ReportMetric(float64(vertices)/float64(b.N), "vertices/frame")
+	})
+}
+
 // BenchmarkLongPagePointerFrame is a whole frame of a long page, scrolled
 // to its middle, in which the pointer moved.
 func BenchmarkLongPagePointerFrame(b *testing.B) {
@@ -111,4 +142,71 @@ func BenchmarkLongPageElementAt(b *testing.B) {
 			doc.ElementAt(geom.V2(float32(40+i*13%900), float32(30+i*7%640)))
 		}
 	})
+}
+
+// hoverPage is a long article whose sections are each a div, raised into
+// a stacking context of its own when raised: a hover inside one draws
+// that section's chunk again and replays the rest (decision 0286). It
+// returns two links of the middle of the page, in view, to hover in turn.
+func hoverPage(tb testing.TB, sections int, raised bool) (*world.World, *platform.Window, [2]*ui.Node) {
+	tb.Helper()
+	sheet := longSheet + "a:hover { color: #c33; }"
+	if raised {
+		sheet += ".section { position: relative; z-index: 0; }"
+	}
+	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	var links [2]*ui.Node
+	for i := range sections {
+		section := ui.Div(ui.Class("section"), ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))
+		for j := range 3 {
+			link := ui.A(ui.Attr("href", "#"), ui.Text("a link"))
+			if j == 0 && (i == sections/2 || i == sections/2+1) {
+				links[i-sections/2] = link
+			}
+			section.Append(ui.P(
+				ui.Text("A paragraph of the article, long enough to wrap over a few lines of the window, with "),
+				link, ui.Text(" in it and a note"),
+				ui.Span(ui.Class("note"), ui.Text("[1]")),
+				ui.Text(" after which the text goes on for a while, as an article's does, to the end of its paragraph.")))
+		}
+		doc.Body().Append(section)
+	}
+	win := platform.NewWindow(platform.Size(1000, 700))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(3)
+	ui.ScrollTo(doc, doc.HTML(), geom.V2(0, links[0].Box().Y-100))
+	w.RunFrames(2)
+
+	return w, win, links
+}
+
+// BenchmarkLongPageHoverFrame is a whole frame of a long page in which the
+// pointer moves from one link to another each frame: the hover restyles
+// the two links; in a page of raised sections the section's chunk is
+// drawn again and the rest replayed, in a plain page the frame paints
+// whole (the kept-paint plan's PR 4; PR 5 cuts the plain page into slabs).
+func BenchmarkLongPageHoverFrame(b *testing.B) {
+	for _, page := range []struct {
+		name   string
+		raised bool
+	}{{"raised-sections", true}, {"plain", false}} {
+		b.Run(page.name, func(b *testing.B) {
+			w, win, links := hoverPage(b, 1000, page.raised)
+			at := [2]geom.Vec2{}
+			for i, link := range links {
+				r := link.Box()
+				at[i] = geom.V2(r.X+r.W/2, r.Y+r.H/2)
+			}
+			vertices := 0
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := range b.N {
+				win.Input().SetMouse(at[i%2])
+				w.RunFrames(1)
+				vertices += len(draw.FrontFor(w, win).Vertices)
+			}
+			b.ReportMetric(float64(vertices)/float64(b.N), "vertices/frame")
+		})
+	}
 }

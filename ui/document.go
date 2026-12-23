@@ -164,6 +164,10 @@ type Document struct {
 	interaction
 	validity
 	replay replay
+	// changes are the elements css restyled since the last frame drew,
+	// and laid whether a layout ran since: what the frame's paint must
+	// draw again (decision 0286).
+	changes changes
 	// placed counts the nodes Layout pointed at their boxes, for tests.
 	placed int
 	// translator shows the text, said remembers what it said, and relayout
@@ -231,6 +235,8 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.trans.Tell(d.changes.restyled)
+
 	return d
 }
 
@@ -467,7 +473,7 @@ func (d *Document) Layout(size geom.Vec2) {
 		d.refresh(size, media)
 		return
 	}
-	d.replay.repaint = true
+	d.replay.changed = true
 	d.scrolled = false
 	d.lay(size)
 	d.requery(size)
@@ -500,6 +506,7 @@ func (d *Document) lay(size geom.Vec2) {
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
 	}
 	d.laidAt, d.laidScale = size, d.fonts.Scale()
+	d.changes.laid = true
 	for _, n := range d.tree.Written {
 		b := d.tree.Of[n]
 		if b == nil {
@@ -613,18 +620,7 @@ func (d *Document) style() {
 		d.choices.imgs, d.choices.stale = d.choices.imgs[:0], true
 		d.prioritized = d.prioritized[:0]
 		d.html.Walk(func(n *Node) bool {
-			if dom.Data(n).Dirty&dom.DirtyTree != 0 {
-				d.restructure = true
-			}
-			if m := d.machine(n); m != nil {
-				d.controls = append(d.controls, n)
-				d.followOpen(n, m)
-				d.sync(n, m)
-			}
-			if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
-				d.forms = append(d.forms, n)
-			}
-			d.noteImg(n)
+			d.collect(n)
 			return !n.IsText()
 		})
 	}
@@ -632,7 +628,7 @@ func (d *Document) style() {
 	if dom.Data(d.html).Dirty == 0 {
 		return
 	}
-	d.replay.repaint = true
+	d.replay.changed = true
 	for _, w := range d.trans.Compute(d.html, d.sheets) {
 		d.warn(w)
 	}
@@ -651,10 +647,10 @@ func (d *Document) style() {
 	}
 }
 
-// noteImg keeps an img n among those that choose their picture, styled
+// noteImg keeps n, which shows a picture, among those that choose their picture, styled
 // again when the source it chose by changed, or has it show its src.
 func (d *Document) noteImg(n *Node) {
-	if n.Tag() != dom.Img {
+	if !pictures(n) {
 		return
 	}
 	if _, ok := n.Attr("fetchpriority"); ok {
@@ -671,6 +667,30 @@ func (d *Document) noteImg(n *Node) {
 	if s := dom.ChosenSource(n); s != nil && dom.Data(s).Dirty&dom.DirtyStyle != 0 {
 		dom.Data(n).Dirty |= dom.DirtyStyle | dom.DirtyLayout
 	}
+}
+
+// collect notes what the walk of a changed tree finds n to be, a control,
+// a form or a picture, and shows the state it is in.
+func (d *Document) collect(n *Node) {
+	if dom.Data(n).Dirty&dom.DirtyTree != 0 {
+		d.restructure = true
+	}
+
+	if m := d.machine(n); m != nil {
+		d.controls = append(d.controls, n)
+		d.followOpen(n, m)
+		d.sync(n, m)
+	}
+
+	if progresses(n) {
+		n.SetState(dom.Indeterminate, !has(n, "value"))
+	}
+
+	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
+		d.forms = append(d.forms, n)
+	}
+
+	d.noteImg(n)
 }
 
 // syncControls syncs the controls the last walk of the tree found in it.
@@ -780,16 +800,19 @@ func (d *Document) draw(c *twod.Canvas) {
 	defer d.frameDrawn(d.begin("paint", ""))
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
+	if d.rebuilds(why, animating) {
+		why = ""
+	}
 	d.replay.animating = animating
 	invalidated := d.replay.invalidated
 	d.replay.invalidated = false
 	m := c.Mark()
 	why, kept := d.replayed(c, m, why, invalidated)
-	if kept {
-		return
+	if !kept {
+		count(c, why)
+		d.paintWhole(c, m, size)
 	}
-	count(c, why)
-	d.paintWhole(c, m, size)
+	d.changes.reset()
 }
 
 // paintWhole paints d afresh, laid out at size, from m on c, and keeps
@@ -804,14 +827,15 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Ahead: k.ahead}
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Translating: d.translating,
+		Ahead: k.ahead, Composed: true}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m)
 	if k.built {
 		d.cutBuilt(c, m)
 	}
 	d.replay.replayedLast, d.replay.scrolled = false, false
-	d.replay.repaint, d.replay.size, d.replay.scale = d.unsettled, size, d.fonts.Scale()
+	d.replay.repaint, d.replay.changed, d.replay.size, d.replay.scale = d.unsettled, false, size, d.fonts.Scale()
 }
 
 // liveKept reports whether the live parts drawn again over this frame's
@@ -867,6 +891,9 @@ func (d *Document) replayed(c *twod.Canvas, m twod.Mark, why string, invalidated
 		return repaintRefused, false
 	}
 	switch {
+	case d.replay.rebuilt:
+		count(c, replayedRebuilt)
+		d.drewKept = false
 	case d.replay.scrolled:
 		count(c, replayedScrolled)
 		d.drewKept = false
@@ -896,6 +923,7 @@ func (d *Document) paintBegins() {
 // replay.
 func (d *Document) keep(c *twod.Canvas, m twod.Mark) {
 	d.replay.recorded = c.KeepAround(m, d.replay.live.Gaps(), &d.replay.last)
+	d.replay.live.Keep(c)
 }
 
 // tick moves the document's clock to the World's real time and steps its
@@ -1033,12 +1061,12 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 func (d *Document) refresh(size geom.Vec2, media css.Media) {
 	moved, _ := layout.Refresh(d.tree, d.html)
 	viewportScrolled, shifted := layout.Settle(d.tree)
-	moved = moved || d.scrolled || viewportScrolled || shifted
+	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0
 	d.scrolled = false
 	if !moved || d.reanchored(size) {
 		return
 	}
-	if viewportScrolled && !shifted && d.chunked() {
+	if viewportScrolled && d.chunked() && d.replay.live.PlacesAll(shifted) {
 		d.replay.scrolled = true
 	} else {
 		d.replay.repaint = true
@@ -1058,6 +1086,11 @@ func (d *Document) refresh(size geom.Vec2, media css.Media) {
 		d.requery(size)
 	}
 }
+
+// translating reports an element whose shown values move by its transform
+// alone: paint keeps its context by reference and places it (decision
+// 0286).
+func (d *Document) translating(n *dom.Node) bool { return d.trans.MovesOnlyBy(n, "transform") }
 
 // Caches lists the Document's own caches: the text measured and the runs shaped in its
 // fonts, its page fonts' glyph atlases, and what the cascade keeps; each added as it is

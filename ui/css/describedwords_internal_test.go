@@ -37,7 +37,7 @@ func TestDescribedReadsEveryWordTheGrammarAccepts(t *testing.T) {
 	grammars := 0
 	for name, chk := range checks {
 		p, described := props[name]
-		if !described || p.reads == nil {
+		if !described || p.read == nil {
 			continue
 		}
 		words := wordsAccepted(chk)
@@ -47,7 +47,7 @@ func TestDescribedReadsEveryWordTheGrammarAccepts(t *testing.T) {
 		grammars++
 
 		for _, w := range words {
-			if !p.reads([]Component{{Kind: Ident, Text: w}}) {
+			if _, ok := p.read([]Component{{Kind: Ident, Text: w}}); !ok {
 				t.Errorf("%s: the grammar accepts %q, read does not", name, w)
 			}
 		}

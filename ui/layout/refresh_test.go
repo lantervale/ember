@@ -163,8 +163,25 @@ func TestTheMovesSinceTheLastFrameAreSettledTogether(t *testing.T) {
 
 	assert.False(t, moved, "the second refresh finds the scroll applied")
 	assert.True(t, viewportScrolled, "but the move since the last frame is kept")
-	assert.False(t, shifted)
+	assert.Empty(t, shifted)
 	viewportScrolled, shifted = Settle(tr)
 	assert.False(t, viewportScrolled, "settled")
-	assert.False(t, shifted)
+	assert.Empty(t, shifted)
+}
+
+func TestSettleNamesTheBoxesAScrollMoved(t *testing.T) {
+	header := blockOf(10, stickyTop(0))
+	fixed := blockOf(10, fixedAt(5, 10))
+	root := scrollingRoot(0, 0, header, fixed, blockOf(2000, nil))
+	tr := lay(root, 400)
+
+	dom.Data(root).Scroll = geom.V2(0, 50)
+	Refresh(tr, root)
+	viewportScrolled, moved := Settle(tr)
+
+	assert.True(t, viewportScrolled)
+	assert.Equal(t, []*dom.Node{header, fixed}, nodesOf(moved),
+		"the header stuck and the fixed box held: both moved in the page")
+	_, moved = Settle(tr)
+	assert.Empty(t, moved, "settled")
 }

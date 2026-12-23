@@ -392,7 +392,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 // the sheets read.
 func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
 	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
-	return opened && n.Tag() == dom.Details
+	return opened && n.Behaviour() == dom.Disclosure
 }
 
 // unstyled reports whether n, of pipeline data, whose states moved, needs
@@ -1528,6 +1528,9 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		return
 	}
 	x.base = d.base
+	if x.placed(p, d, name) {
+		return
+	}
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
@@ -1548,6 +1551,12 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if name == "color" {
 		x.c.ColorInherited = kw == kwInherit || kw == kwUnset || kw == "" && isWord(v[0], kwCurrentColor)
 	}
+	x.applyAs(l, kw, v)
+}
+
+// applyAs computes a longhand as the keyword of the cascade kw says, or
+// from its value v when kw is none.
+func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 	switch kw {
 	case kwInherit:
 		x.inherit(l)
@@ -1563,8 +1572,19 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		if l.colored {
 			v = inScheme(v, x.c.Dark)
 		}
-		p.set(x, v)
+		l.prop.set(x, v)
 	}
+}
+
+// placed computes a longhand from what its declaration read once, at
+// parse, when it did and the longhand is in no cycle: true when it did.
+func (x *ctx) placed(p prop, d *Declaration, name string) bool {
+	if !d.read || x.cyclic[name] {
+		return false
+	}
+	p.place(x, d.specified)
+
+	return true
 }
 
 // unsetInherited is apply for an inherited longhand no declaration sets:
@@ -2101,9 +2121,11 @@ type prop struct {
 	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
-	// reads reports whether v reads as a specified value; nil until the
-	// longhand is described in three parts.
-	reads func(v []Component) bool
+	// read is the specified value v reads as, behind an interface, and
+	// whether it read; place resolves and stores a value read. Both are
+	// nil until the longhand is described in three parts.
+	read  func(v []Component) (any, bool)
+	place func(x *ctx, s any)
 }
 
 // painted has p interpolate in Shown alone.
@@ -4570,14 +4592,14 @@ func (r *restyler) readAbove(changed []string) bool {
 // its first summary: Chrome shows none of that, whatever its display.
 func closedSlot(n *dom.Node) bool {
 	p := n.Parent()
-	if p == nil || p.Tag() != dom.Details {
+	if p == nil || p.Behaviour() != dom.Disclosure {
 		return false
 	}
 	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
 		return false
 	}
 	for _, c := range p.Children() {
-		if !c.IsText() && c.Tag() == dom.Summary {
+		if !c.IsText() && c.Behaviour() == dom.Discloser {
 			return c != n
 		}
 	}

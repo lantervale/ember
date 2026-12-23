@@ -98,20 +98,23 @@ func TestAPageWhoseOneElementPulsesReplaysRoundIt(t *testing.T) {
 	}
 }
 
-func TestAPulseThatCanNotBeDrawnApartRepaints(t *testing.T) {
-	for name, css := range map[string]string{
-		"in a filtered page":     "body { filter: blur(1px); }",
-		"of no stack of its own": ".dot { position: static; animation: tint 1s linear infinite; }",
-	} {
-		t.Run(name, func(t *testing.T) {
-			_, _, w := pulsing(t, css)
-			repaints := repaintsIn(w)
+func TestAPulseThatCanNotBeDrawnApartIsDrawnAgainInItsContextsChunk(t *testing.T) {
+	_, _, w := pulsing(t, "body { filter: blur(1px); }")
+	repaints, rebuilt := repaintsIn(w), rebuiltIn(w)
 
-			w.RunFrames(10)
+	w.RunFrames(10)
 
-			assert.Equal(t, 10, repaintsIn(w)-repaints)
-		})
-	}
+	assert.Equal(t, 0, repaintsIn(w)-repaints, "no whole paint")
+	assert.Equal(t, 10, rebuiltIn(w)-rebuilt, "the filtered body's chunk drawn again each frame")
+}
+
+func TestAPulseInNoContextButThePageRepaints(t *testing.T) {
+	_, _, w := pulsing(t, ".dot { position: static; animation: tint 1s linear infinite; }")
+	repaints := repaintsIn(w)
+
+	w.RunFrames(10)
+
+	assert.Equal(t, 10, repaintsIn(w)-repaints)
 }
 
 func TestAPulseReplayedShowsWhatAWholePaintWould(t *testing.T) {

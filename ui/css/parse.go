@@ -92,6 +92,13 @@ type Declaration struct {
 	// an element took it as it is written (customText).
 	text   string
 	texted bool
+	// specified is what a described longhand read of vals, once, at parse,
+	// behind an interface its entry turns back into its own type; read says
+	// it did. Each element then places it without reading again. A keyword
+	// of the cascade, a logical declaration and a colour, which the scheme
+	// still rewrites per element, are not read here.
+	specified any
+	read      bool
 	// base is where the sheet it came from is, for relative urls; nil
 	// for a style attribute's.
 	base *origin
@@ -1503,13 +1510,28 @@ func (p *parser) vendorProperty(d *Declaration, at Pos) bool {
 }
 
 // resolve keeps a checked value as the cascade reads it: a shorthand's
-// by longhand.
+// by longhand, a described longhand's as read.
 func (d *Declaration) resolve() {
 	if _, ok := shorthands[d.Name]; ok {
 		d.longhands, _ = expand(d.Name, items(d.Value))
 		return
 	}
 	d.vals = items(d.Value)
+	d.readOnce()
+}
+
+// readOnce keeps what the described longhand d names reads of vals, when
+// nothing of the element can change the reading.
+func (d *Declaration) readOnce() {
+	entry, described := props[d.Name]
+	if !described || entry.read == nil || d.flow || colored[d.Name] {
+		return
+	}
+	if len(d.vals) == 0 || globalKeyword(d.vals) != "" {
+		return
+	}
+
+	d.specified, d.read = entry.read(d.vals)
 }
 
 // pseudoCount counts the pseudo-element selectors in sels.

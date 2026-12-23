@@ -78,9 +78,9 @@ func filesOf() map[cut.Home]string {
 			legacygradient maskborder math motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
-			radius random relativespecified ruleinsets rulelists scheme selector
-			shapefunc shapeoutside shapespecified shorthandtext
-			shorthandtext_grid sizetext snap spacingmoving specified_align
+			pseudo radius random readlength relativespecified ruleinsets
+			rulelists scheme selector shapefunc shapeoutside shapespecified
+			shorthandtext shorthandtext_grid sizetext snap spacingmoving specified_align
 			specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix subcache substitute symbols
@@ -90,16 +90,16 @@ func filesOf() map[cut.Home]string {
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			ancestors animations cascade compute controlparts counters cycles
-			firsts generated gradientdraw interpolate linebreak logical
-			measures pathdata pathshape positiontry properties rotate3d
+			described firsts generated gradientdraw interpolate keywordfamily
+			lengthfamily linebreak logical measures pathdata pathshape
+			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix values
 			varscache`,
-		typed:     `property`,
-		selectors: `pseudo`,
-		medium:    `container media scrollstate sizes stylerange`,
-		fonts:     `fontface fontpalette`,
-		markup:    `counterstyle default hints`,
+		typed:  `property`,
+		medium: `container media scrollstate sizes stylerange`,
+		fonts:  `fontface fontpalette`,
+		markup: `counterstyle default hints`,
 	}
 }
 
@@ -108,6 +108,9 @@ func filesOf() map[cut.Home]string {
 func declsOf() map[cut.Home]string {
 	return map[cut.Home]string{
 		language: `ParseMediaQueries`,
+		// The properties a pseudo-element takes go with the property table.
+		engine:    `takesProperty takesDeclared tableName`,
+		selectors: `Selector Specificity`,
 		typed: `
 			Declaration Rule Sheet Keyframes Keyframe PositionTry
 			PropertyDefinition CounterStyle`,
