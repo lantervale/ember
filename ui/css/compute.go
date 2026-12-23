@@ -2213,8 +2213,10 @@ func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) 
 	}
 }
 
+// lengthField is a length longhand of the table, settled late on the element
+// where its value is read through variables (late.go), as width is.
 func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
-	return describedLength(get, how).prop()
+	return describedLength(get, how).lateProp()
 }
 
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
