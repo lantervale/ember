@@ -7,6 +7,7 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // calc-size() (decision 0177): a size keyword's size, the size a box would take
@@ -98,11 +99,7 @@ func sizeAsTerm(cs []Component) []Component {
 }
 
 // sizeTerm is the size of a calc-size() as a term of its calculation.
-func sizeTerm() Dim {
-	t := mathTerm{factor: 1, op: computed.CalcAnchorSize, anchor: computed.AnchorFn{Size: true,
-		Name: computed.CalcSizeName}}
-	return Dim{typ: typeLength, pct: true, terms: []mathTerm{t}}
-}
+func sizeTerm() Dim { return values.SizeTerm() }
 
 func mentionsSize(cs []Component) bool {
 	for _, c := range cs {

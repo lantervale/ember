@@ -1,24 +1,21 @@
 // Package kit is ember's components on ui: each is an element with a
 // class, or a small composite where HTML has none, styled by the shared
 // sheet Theme gives a Document. A component lives in its own file here, its
-// rules beside it (button.go, button_look.go), or still as CSS in css/ under
-// its number and name.
+// rules beside it (button.go, button_look.go).
 package kit
 
 import (
 	"embed"
 	"io/fs"
-	"maps"
 	"path"
-	"slices"
 	"strings"
 	"testing/fstest"
 
 	"github.com/lantervale/ember/ui"
 )
 
-//go:embed css/*.css images/*.png
-var sheets embed.FS
+//go:embed images/*.png
+var pictures embed.FS
 
 // Theme is ember's look for a Document: the palette as CSS variables
 // named as the old ember/ui's theme names them, then each component's rules.
@@ -26,39 +23,60 @@ func Theme() ui.DocumentOption {
 	return ui.Stylesheet(themeFS(), "ember.css")
 }
 
-// looks are the components whose rules are written in Go, by the number and
-// name a sheet of css/ would have.
-func looks() map[string][]rule {
-	return map[string][]rule{
-		"09-button": buttonLook(),
-		"10-check":  checkLook(),
+// componentLook is the rules of one component, under its name.
+type componentLook struct {
+	name  string
+	rules []rule
+}
+
+// looks are kit's rules, component by component. Their order counts: of two
+// rules of one weight, the later wins.
+func looks() []componentLook {
+	return []componentLook{
+		{"00-base", baseLook()},
+		{"01-label", labelLook()},
+		{"03-icons", iconLook()},
+		{"04-image", imageLook()},
+		{"05-separator", separatorLook()},
+		{"06-row-column", rowColumnLook()},
+		{"07-grid", gridLook()},
+		{"08-panel", panelLook()},
+		{"09-button", buttonLook()},
+		{"10-check", checkLook()},
+		{"11-switch", switchLook()},
+		{"12-slider", sliderLook()},
+		{"13-progress", progressLook()},
+		{"14-textinput", textInputLook()},
+		{"14b-shortcodes", shortcodesLook()},
+		{"15-textarea", textAreaLook()},
+		{"16-number-field", numberFieldLook()},
+		{"17-choice", choiceLook()},
+		{"18-popup", popUpLook()},
+		{"19-path-pop-up", pathPopUpLook()},
+		{"20-tooltip", tooltipLook()},
+		{"21-scroll", scrollLook()},
+		{"22-form", formLook()},
+		{"23-tabs", tabsLook()},
+		{"24-table", tableLook()},
+		{"25-sidebar", sidebarLook()},
+		{"26-thumbnails", thumbnailsLook()},
+		{"27-status-bar", statusBarLook()},
+		{"28-menu", menuLook()},
+		{"29-menu-bar", menuBarLook()},
+		{"30-window", windowLook()},
+		{"31-alert", alertLook()},
+		{"32-file-dialog", fileDialogLook()},
+		{"33-hint", hintLook()},
 	}
 }
 
-// look is kit's rules as one CSS text: the sheets of css/ and those written in
-// Go, in the order of their names.
+// look is kit's rules as one CSS text.
 func look() string {
-	texts := map[string]string{}
-	for name, rules := range looks() {
-		texts[name] = textOf(rules)
-	}
-
-	entries, err := fs.ReadDir(sheets, "css")
-	if err != nil {
-		panic(err)
-	}
-	for _, e := range entries {
-		var data []byte
-		data, err = fs.ReadFile(sheets, path.Join("css", e.Name()))
-		if err != nil {
-			panic(err)
-		}
-		texts[strings.TrimSuffix(e.Name(), ".css")] = string(data)
-	}
-
 	var b strings.Builder
-	for _, name := range slices.Sorted(maps.Keys(texts)) {
-		b.WriteString("/* " + name + " */\n" + texts[name] + "\n")
+	for _, component := range looks() {
+		b.WriteString("/* " + component.name + " */\n")
+		b.WriteString(textOf(component.rules))
+		b.WriteString("\n")
 	}
 
 	return b.String()
@@ -68,14 +86,14 @@ func look() string {
 // names, under images/.
 func themeFS() fs.FS {
 	files := fstest.MapFS{"ember.css": {Data: []byte(look())}}
-	pictures, err := fs.ReadDir(sheets, "images")
+	entries, err := fs.ReadDir(pictures, "images")
 	if err != nil {
 		panic(err)
 	}
-	for _, e := range pictures {
+	for _, e := range entries {
 		name := path.Join("images", e.Name())
 		var data []byte
-		data, err = fs.ReadFile(sheets, name)
+		data, err = fs.ReadFile(pictures, name)
 		if err != nil {
 			panic(err)
 		}

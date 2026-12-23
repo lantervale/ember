@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 const (
@@ -40,7 +41,7 @@ func anchorFn(name string, size bool, v []Component) (computed.AnchorFn, error) 
 			fn.Name = c.Text
 		case !size && !sided && (c.Kind == Percentage || c.Kind == Function):
 			d, err := dimOf(c)
-			if err != nil || d.typ != typePercent {
+			if err != nil || d.Type() != typePercent {
 				return fn, fmt.Errorf("anchor() takes a side, found %q", c.String())
 			}
 			// a math function of percentages alone is one against 100%
@@ -80,25 +81,19 @@ func parseAnchor(size bool, args []Component) (Dim, error) {
 	if err != nil {
 		return Dim{}, err
 	}
-	t := mathTerm{factor: 1, op: computed.CalcAnchor, anchor: fn}
-	if size {
-		t.op = computed.CalcAnchorSize
+	if len(parts) < 2 {
+		return values.AnchorTerm(fn, size, nil), nil
 	}
-	out := Dim{typ: typeLength, pct: true}
-	if len(parts) == 2 {
-		fb, fbErr := parseCalc(parts[1])
-		if fbErr != nil {
-			return Dim{}, fmt.Errorf("%s(): %w", name, fbErr)
-		}
-		switch {
-		case fb.typ == typeNumber && !fb.pct && len(fb.terms) == 0 && fb.Num == 0:
-			fb.typ = typeLength
-		case fb.typ != typeLength && fb.typ != typePercent:
-			return Dim{}, fmt.Errorf("%s() falls back to a length-percentage, found %s", name, fb.typ)
-		}
-		t.args = []Dim{fb}
-		out.rel = fb.rel
+	fb, fbErr := parseCalc(parts[1])
+	if fbErr != nil {
+		return Dim{}, fmt.Errorf("%s(): %w", name, fbErr)
 	}
-	out.terms = []mathTerm{t}
-	return out, nil
+	switch {
+	case fb.Type() == typeNumber && !fb.HasPercent() && !fb.HasTerms() && fb.Num == 0:
+		fb = fb.As(typeLength)
+	case fb.Type() != typeLength && fb.Type() != typePercent:
+		return Dim{}, fmt.Errorf("%s() falls back to a length-percentage, found %s", name, fb.Type())
+	}
+
+	return values.AnchorTerm(fn, size, &fb), nil
 }

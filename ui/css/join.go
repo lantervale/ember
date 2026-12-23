@@ -97,7 +97,7 @@ func blockOf(toks []Token) (Token, bool) {
 
 // nestedFrom is r in a sheet that holds its sheet's nests base places
 // further on.
-func (r Rule) nestedFrom(base int) Rule {
+func (r sheetRule) nestedFrom(base int) sheetRule {
 	if r.nest > 0 {
 		r.nest += base
 	}

@@ -138,7 +138,7 @@ func TestMathFunctionsAreTypedAsChromeTypesThem(t *testing.T) {
 	for src, want := range types {
 		d, err := parseDim(valueOf(t, src))
 		require.NoError(t, err, src)
-		assert.Equal(t, want, d.typ, src)
+		assert.Equal(t, want, d.Type(), src)
 	}
 	for _, src := range []string{"clamp(10%, 0.5, 20%)", "calc(sqrt(4px * 4px))", "calc(1px * -pi)", "round(13px)",
 		"calc(10deg + 5px)", "calc(1px + 2)", "calc(50% + 0.1)", "min(50%, 0.3)", "calc(2px * 3px)", "calc(1fr * 2)",
@@ -254,7 +254,7 @@ func TestMathFunctionsInBasicShapesWaitForTheReferenceBox(t *testing.T) {
 func TestMathFunctionsReadContainerUnits(t *testing.T) {
 	d, err := parseDim(valueOf(t, "round(up, calc(50cqw + 1em * sign(10cqh - 5px)), 7px)"))
 	require.NoError(t, err)
-	assert.NotZero(t, d.rel&containerUnits, "the units a container measures are read")
+	assert.NotZero(t, d.RelMask()&containerUnits, "the units a container measures are read")
 	u := &Units{Em: 10}
 	u.Rel[unitCqw], u.Rel[unitCqh] = 3, 2
 	assert.InDelta(t, 161, d.Absolute(u).Resolve(0), 1e-9)

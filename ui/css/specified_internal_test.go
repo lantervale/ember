@@ -68,8 +68,8 @@ func TestPlacingWhatWasReadComputesAsReadingDoes(t *testing.T) {
 	sh, warns := Parse("read.css", "#d { "+decls+" }", Browser())
 	require.Empty(t, warns)
 	for r := range sh.Rules {
-		for i := range sh.Rules[r].Decls {
-			d := &sh.Rules[r].Decls[i]
+		for i := range sh.Rules[r].Declarations() {
+			d := &sh.Rules[r].Declarations()[i]
 			*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source()})
 		}
 	}
@@ -102,12 +102,12 @@ func TestAChangedDeclarationPlacesNothingStale(t *testing.T) {
 
 	edited, warns := ParseInline("width: 3em", Browser())
 	require.Empty(t, warns)
-	sh.Rules[0].Decls[1] = edited[0]
+	sh.Rules[0].Declarations()[1] = edited[0]
 	assert.Equal(t, float32(30), widthUnder(t, sh), "the new declaration read its own value")
 
 	fourEm := []Component{{Token: Token{Kind: Dimension, Text: "4em", Num: 4, Unit: "em"}}}
 	byHand := rules.NewDeclaration(rules.Parts{Name: "width", Source: &source{value: fourEm}})
-	sh.Rules[0].Decls[1] = byHand
+	sh.Rules[0].Declarations()[1] = byHand
 	assert.Equal(t, float32(40), widthUnder(t, sh), "a declaration the parser did not make is read on the element")
 }
 
@@ -120,7 +120,7 @@ func TestADeclarationWithoutTextStyles(t *testing.T) {
 	specified, read := threeEm.Specified()
 	require.True(t, read)
 
-	sh.Rules[0].Decls[1] = rules.NewDeclaration(rules.Parts{Name: "width", Specified: specified, Read: true})
+	sh.Rules[0].Declarations()[1] = rules.NewDeclaration(rules.Parts{Name: "width", Specified: specified, Read: true})
 
 	assert.Equal(t, float32(30), widthUnder(t, sh))
 }

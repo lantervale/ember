@@ -70,7 +70,7 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 			append(out.PositionTries, in.PositionTries...)
 	}
 	nameOwn(len(s.layers))
-	ownRule := func(r Rule) Rule {
+	ownRule := func(r sheetRule) sheetRule {
 		if r.layer > 0 {
 			r.layer = own[r.layer-1]
 		}

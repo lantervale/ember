@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // mathConstants are the numbers a math function may name.
@@ -53,7 +54,7 @@ func parseMath(name string, args []Component) (Dim, error) {
 	case fnCalc:
 		return parseCalc(args)
 	case fnChannel:
-		return channelName(args[0].Text), nil
+		return values.ChannelName(args[0].Text), nil
 	case "anchor", fnAnchorSize:
 		return parseAnchor(name == fnAnchorSize, args)
 	case computed.CalcSizeName:
@@ -93,10 +94,10 @@ func parseMath(name string, args []Component) (Dim, error) {
 	if len(ds) < lo || hi > 0 && len(ds) > hi {
 		return Dim{}, fmt.Errorf("%s() takes %s", name, arity(lo, hi))
 	}
-	typ := ds[0].typ
+	typ := ds[0].Type()
 	for _, d := range ds[1:] {
-		if typ, ok = unify(typ, d.typ); !ok {
-			return Dim{}, fmt.Errorf("%s() takes values of one type, found %s and %s", name, ds[0].typ, d.typ)
+		if typ, ok = values.Unify(typ, d.Type()); !ok {
+			return Dim{}, fmt.Errorf("%s() takes values of one type, found %s and %s", name, ds[0].Type(), d.Type())
 		}
 	}
 	return typed(name, op, typ, ds)
@@ -115,7 +116,7 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 	case computed.CalcSin, computed.CalcCos, computed.CalcTan:
 		switch typ {
 		case typeAngle:
-			ds[0] = ds[0].scale(math.Pi / 180)
+			ds[0] = ds[0].Scale(math.Pi / 180)
 		case typeNumber:
 		default:
 			return Dim{}, fmt.Errorf("%s() takes an angle or a number, found %s", name, typ)
@@ -125,9 +126,9 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 		if typ != typeNumber {
 			return Dim{}, fmt.Errorf("%s() takes a number, found %s", name, typ)
 		}
-		return node(op, typeAngle, ds...).scale(180 / math.Pi), nil
+		return values.Node(op, typeAngle, ds...).Scale(180 / math.Pi), nil
 	case computed.CalcAtan2:
-		return node(op, typeAngle, ds...).scale(180 / math.Pi), nil
+		return values.Node(op, typeAngle, ds...).Scale(180 / math.Pi), nil
 	case computed.CalcPow, computed.CalcSqrt, computed.CalcExp, computed.CalcLog:
 		if typ != typeNumber {
 			return Dim{}, fmt.Errorf("%s() takes numbers, found %s", name, typ)
@@ -137,7 +138,7 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcHypot,
 		computed.CalcAnchor, computed.CalcAnchorSize:
 	}
-	return node(op, typ, ds...), nil
+	return values.Node(op, typ, ds...), nil
 }
 
 // parseClamp reads clamp(): a minimum, a value and a maximum, the bounds
@@ -160,7 +161,7 @@ func parseClamp(parts [][]Component) (Dim, error) {
 		}
 		ds[i] = d
 		if i == 1 {
-			typ = d.typ
+			typ = d.Type()
 		}
 	}
 	for i := range ds {
@@ -168,16 +169,16 @@ func parseClamp(parts [][]Component) (Dim, error) {
 			continue
 		}
 		var ok bool
-		if typ, ok = unify(typ, ds[i].typ); !ok {
-			return Dim{}, fmt.Errorf("clamp() takes values of one type, found %s and %s", ds[1].typ, ds[i].typ)
+		if typ, ok = values.Unify(typ, ds[i].Type()); !ok {
+			return Dim{}, fmt.Errorf("clamp() takes values of one type, found %s and %s", ds[1].Type(), ds[i].Type())
 		}
 	}
 	v := ds[1]
 	if !none[2] {
-		v = node(computed.CalcMin, typ, v, ds[2])
+		v = values.Node(computed.CalcMin, typ, v, ds[2])
 	}
 	if !none[0] {
-		v = node(computed.CalcMax, typ, ds[0], v)
+		v = values.Node(computed.CalcMax, typ, ds[0], v)
 	}
 	return v, nil
 }
@@ -196,26 +197,26 @@ func parseProgress(parts [][]Component) (Dim, error) {
 		}
 		ds[i] = d
 	}
-	if _, ok := unify(ds[0].typ, ds[1].typ); !ok {
-		return Dim{}, fmt.Errorf("progress() takes values of one type, found %s and %s", ds[0].typ, ds[1].typ)
+	if _, ok := values.Unify(ds[0].Type(), ds[1].Type()); !ok {
+		return Dim{}, fmt.Errorf("progress() takes values of one type, found %s and %s", ds[0].Type(), ds[1].Type())
 	}
-	if _, ok := unify(ds[0].typ, ds[2].typ); !ok {
-		return Dim{}, fmt.Errorf("progress() takes values of one type, found %s and %s", ds[0].typ, ds[2].typ)
+	if _, ok := values.Unify(ds[0].Type(), ds[2].Type()); !ok {
+		return Dim{}, fmt.Errorf("progress() takes values of one type, found %s and %s", ds[0].Type(), ds[2].Type())
 	}
-	from, err := ds[0].add(ds[1], -1)
+	from, err := addDims(ds[0], ds[1], -1)
 	if err != nil {
 		return Dim{}, err
 	}
-	span, err := ds[2].add(ds[1], -1)
+	span, err := addDims(ds[2], ds[1], -1)
 	if err != nil {
 		return Dim{}, err
 	}
-	p, err := from.multiply(span, true)
+	p, err := multiplyDims(from, span, true)
 	if err != nil {
 		return Dim{}, err
 	}
-	return node(computed.CalcMax, typeNumber, dimValue(typeNumber, 0), node(computed.CalcMin, typeNumber, p,
-		dimValue(typeNumber, 1))), nil
+	return values.Node(computed.CalcMax, typeNumber, values.Of(typeNumber, 0), values.Node(computed.CalcMin, typeNumber, p,
+		values.Of(typeNumber, 1))), nil
 }
 
 // parseRandom reads random(fixed n, min, max, step), the form the
@@ -239,9 +240,9 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	if err != nil {
 		return Dim{}, fmt.Errorf("random(): %w", err)
 	}
-	typ, ok := unify(lo.typ, hi.typ)
+	typ, ok := values.Unify(lo.Type(), hi.Type())
 	if !ok {
-		return Dim{}, fmt.Errorf("random() takes values of one type, found %s and %s", lo.typ, hi.typ)
+		return Dim{}, fmt.Errorf("random() takes values of one type, found %s and %s", lo.Type(), hi.Type())
 	}
 	var step Dim
 	stepped := len(parts) == 4
@@ -249,24 +250,24 @@ func parseRandom(parts [][]Component) (Dim, error) {
 		if step, err = parseCalc(parts[3]); err != nil {
 			return Dim{}, fmt.Errorf("random(): %w", err)
 		}
-		if _, same := unify(typ, step.typ); !same {
+		if _, same := values.Unify(typ, step.Type()); !same {
 			return Dim{}, fmt.Errorf("random()'s step is a value of its type")
 		}
 	}
 	if lp, hp, pure := percentsOnly(lo, hi); pure {
 		if sp, okS := percentOnly(step); stepped && okS {
-			step = dimValue(typeNumber, sp)
+			step = values.Of(typeNumber, sp)
 		}
 		out := lo
 		out.Pct = randomValue(n, lp, hp, step, stepped)
 		return out, nil
 	}
-	lv, okL := lo.constant()
-	hv, okH := hi.constant()
+	lv, okL := lo.Constant()
+	hv, okH := hi.Constant()
 	if !okL || !okH {
 		return randomBetween(n, lo, hi, step, stepped, typ)
 	}
-	return dimValue(typ, randomValue(n, lv, hv, step, stepped)), nil
+	return values.Of(typ, randomValue(n, lv, hv, step, stepped)), nil
 }
 
 // randomFixed is the number of random()'s key, fixed n, clamped to
@@ -280,8 +281,8 @@ func randomFixed(part []Component) (float64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("random(): %w", err)
 	}
-	n, known := fixed.constant()
-	if !known || fixed.typ != typeNumber {
+	n, known := fixed.Constant()
+	if !known || fixed.Type() != typeNumber {
 		return 0, fmt.Errorf("random()'s key is a number")
 	}
 	return min(max(n, 0), 1), nil
@@ -290,23 +291,23 @@ func randomFixed(part []Component) (float64, error) {
 // randomBetween is random() at n between lo and hi of which one is not
 // known yet: n of the way, or of the steps that fit there.
 func randomBetween(n float64, lo, hi, step Dim, stepped bool, typ dimType) (Dim, error) {
-	span, err := hi.add(lo, -1)
+	span, err := addDims(hi, lo, -1)
 	if err != nil {
 		return Dim{}, err
 	}
 	if !stepped {
-		return lo.add(span.scale(n), 1)
+		return addDims(lo, span.Scale(n), 1)
 	}
-	sv, okS := step.constant()
-	wv, okW := span.constant()
+	sv, okS := step.Constant()
+	wv, okW := span.Constant()
 	if !okS || !okW {
 		return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
 	}
 	if sv <= 0 || math.IsInf(sv, 1) {
-		return lo.add(span.scale(n), 1)
+		return addDims(lo, span.Scale(n), 1)
 	}
 	steps := math.Floor(wv/sv + 1e-9)
-	return lo.add(dimValue(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
+	return addDims(lo, values.Of(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
 }
 
 // percentsOnly are lo's and hi's percentages where each is one alone.
@@ -318,8 +319,8 @@ func percentsOnly(lo, hi Dim) (float64, float64, bool) {
 
 // percentOnly is d's percentage where d is one alone.
 func percentOnly(d Dim) (float64, bool) {
-	if !d.pct || d.Px != 0 || d.Em != 0 || d.Rem != 0 || d.rel != 0 || d.Num != 0 || d.Deg != 0 ||
-		len(d.terms) > 0 {
+	if !d.HasPercent() || d.Px != 0 || d.Em != 0 || d.Rem != 0 || d.RelMask() != 0 || d.Num != 0 || d.Deg != 0 ||
+		d.HasTerms() {
 		return 0, false
 	}
 	return d.Pct, true
@@ -339,7 +340,7 @@ func randomValue(n, lo, hi float64, step Dim, stepped bool) float64 {
 		return math.NaN()
 	}
 	if stepped {
-		sv, _ := step.constant()
+		sv, _ := step.Constant()
 		switch {
 		case math.IsNaN(sv):
 			return math.NaN()

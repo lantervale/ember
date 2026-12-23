@@ -2,10 +2,11 @@ package css
 
 import "github.com/lantervale/ember/ui/internal/computed"
 
-// resolveLength is a specified length on the element: its relative units in
-// the element's, its math functions worked out but those over a percentage,
-// kept as a Calc, and a calc-size() as its multiple of the basis's size plus
-// the rest.
+// resolveLength is a specified length on the element: the common value's
+// ems and rems in the element's font, straight; the relative units of a value
+// with maths in the element's, its math functions worked out but those over a
+// percentage, kept as a Calc; and a calc-size() as its multiple of the basis's
+// size plus the rest.
 func (x *ctx) resolveLength(s specifiedLength) computed.Length {
 	if s.sized != nil {
 		return x.resolveCalcSize(s.sized)
@@ -13,20 +14,39 @@ func (x *ctx) resolveLength(s specifiedLength) computed.Length {
 	if s.kind != computed.Fixed && s.kind != computed.FitContent {
 		return computed.Length{Kind: s.kind}
 	}
-	d := s.dim
+	if s.dim == nil {
+		return x.resolveCommonLength(s)
+	}
+	d := *s.dim
 	if d.IsFlex() {
 		return computed.Length{Kind: computed.Fr, Px: float32(d.Fr)}
 	}
 
 	d = d.Absolute(x.units(&d))
 	l := computed.Length{Kind: s.kind, IsPercent: d.HasPercent()}
-	if len(d.terms) > 0 {
+	if d.HasTerms() {
 		l.Px, l.IsPercent, l.Calc = computed.Finite(d.Resolve(0), computed.MaxLength), true, calcOf(d)
 		return l
 	}
-	l.Px, l.Percent = computed.Finite(d.value(), computed.MaxLength), computed.Finite(d.Pct, computed.MaxLength)
+	l.Px, l.Percent = computed.Finite(d.Value(), computed.MaxLength), computed.Finite(d.Pct, computed.MaxLength)
 
 	return l
+}
+
+// resolveCommonLength is a sum of pixels, ems, rems and a percentage on the
+// element, as Absolute then Resolve of its maths give it.
+func (x *ctx) resolveCommonLength(s specifiedLength) computed.Length {
+	px := s.px
+	if s.em != 0 || s.rem != 0 {
+		px += s.em*float64(x.em) + s.rem*float64(x.rem)
+	}
+
+	return computed.Length{
+		Kind:      s.kind,
+		Px:        computed.Finite(px, computed.MaxLength),
+		Percent:   computed.Finite(s.pct, computed.MaxLength),
+		IsPercent: s.percent,
+	}
 }
 
 // resolveCalcSize is calc-size()'s value: its calculation's multiple of size

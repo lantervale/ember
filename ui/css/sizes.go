@@ -1,6 +1,8 @@
 package css
 
 import (
+	"github.com/lantervale/ember/ui/internal/values"
+
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/conditions"
@@ -55,13 +57,13 @@ func ParseSizes(text string) Sizes {
 // not below 0, a function only of CSS's maths.
 func sourceSizeValue(c Component) (Dim, bool) {
 	if c.Kind == Number && c.Num == 0 {
-		return Dim{typ: typeLength}, true
+		return values.Pixels(0), true
 	}
 	if c.Kind != Dimension && c.Kind != Function {
 		return Dim{}, false
 	}
 	d, err := parseDim(c)
-	if err != nil || d.typ != typeLength || d.pct || c.Kind == Dimension && c.Num < 0 {
+	if err != nil || d.Type() != typeLength || d.HasPercent() || c.Kind == Dimension && c.Num < 0 {
 		return Dim{}, false
 	}
 	return d, true

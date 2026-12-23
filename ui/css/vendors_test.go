@@ -24,7 +24,7 @@ func read(decl string, opts ...ParseOption) string {
 	s, warns := Parse("t.css", "p { "+decl+" }", opts...)
 	var out []string
 	if len(s.Rules) == 1 {
-		for _, d := range s.Rules[0].Decls {
+		for _, d := range s.Rules[0].Declarations() {
 			out = append(out, declarationText(&d))
 		}
 	}

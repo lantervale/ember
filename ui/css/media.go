@@ -468,7 +468,7 @@ func ratioSide(c Component) (Dim, bool) {
 	}
 	d, err := parseDim(c)
 
-	return d, err == nil && d.typ == typeNumber && !d.pct
+	return d, err == nil && d.Type() == typeNumber && !d.HasPercent()
 }
 
 // mediaLengthOf reads a length feature's value: a zero, or a length in
@@ -482,10 +482,10 @@ func mediaLengthOf(v []Component) (conditions.Value, bool) {
 		return conditions.Value{}, true
 	case v[0].Kind == Dimension || v[0].Kind == Function:
 		d, err := parseDim(v[0])
-		if err != nil || d.typ != typeLength || d.pct {
+		if err != nil || d.Type() != typeLength || d.HasPercent() {
 			break
 		}
-		if d.rel == 0 && len(d.terms) == 0 {
+		if d.RelMask() == 0 && !d.HasTerms() {
 			return conditions.Number(d.Px + 16*(d.Em+d.Rem)), true
 		}
 		return measuredLength(d), true

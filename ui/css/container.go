@@ -71,10 +71,10 @@ func containerLengthOf(v []Component) (conditions.Value, bool) {
 		return conditions.Value{}, true
 	}
 	d, err := parseDim(v[0])
-	if err != nil || d.typ != typeLength || d.pct {
+	if err != nil || d.Type() != typeLength || d.HasPercent() {
 		return conditions.Value{}, false
 	}
-	if d.Em == 0 && d.Rem == 0 && d.rel == 0 && len(d.terms) == 0 {
+	if d.Em == 0 && d.Rem == 0 && d.RelMask() == 0 && !d.HasTerms() {
 		return conditions.Number(d.Px), true
 	}
 	return measuredLength(d), true

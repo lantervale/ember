@@ -85,7 +85,7 @@ func filesOf() map[cut.Home]string {
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix stylerange subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
-			textwrap token tracksmoving transformlist urlparam variant vendors
+			textwrap token tracksmoving transformlist urlparam values variant vendors
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
@@ -95,7 +95,7 @@ func filesOf() map[cut.Home]string {
 			lengthfamily linebreak logical measures mediarules pathdata pathshape
 			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
-			transform3d transitionevents transitions unmatrix values
+			transform3d transitionevents transitions unmatrix
 			varscache`,
 		typed:  `property sheet`,
 		medium: `sizes`,

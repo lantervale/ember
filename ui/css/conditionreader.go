@@ -79,14 +79,14 @@ func (r *conditionReader) Compare(v conditions.Unread) bool {
 
 // measuredLength is d as a condition holds it.
 func measuredLength(d Dim) conditions.Value {
-	return conditions.Measured(&d, d.rel&viewportUnits != 0)
+	return conditions.Measured(&d, d.RelMask()&viewportUnits != 0)
 }
 
 // writtenRatio is a ratio, one number over another.
 type writtenRatio struct{ over, under Dim }
 
 func (w writtenRatio) value() conditions.Value {
-	return conditions.Measured(&w, (w.over.rel|w.under.rel)&viewportUnits != 0)
+	return conditions.Measured(&w, (w.over.RelMask()|w.under.RelMask())&viewportUnits != 0)
 }
 
 // at is w for r's subject. One over 0 is infinite, 0 over 0 too, as Chrome
@@ -105,7 +105,7 @@ func (w *writtenRatio) at(r *conditionReader) float64 {
 // number, is 0.
 func (r *conditionReader) ratioNumber(d Dim) float64 {
 	n := d.Num
-	if len(d.terms) > 0 {
+	if d.HasTerms() {
 		n = d.Absolute(r.lengthUnits()).Resolve(0)
 	}
 	if n > 0 {

@@ -236,16 +236,16 @@ func TestAColourReadOnceIsWorkedOutOnEachElement(t *testing.T) {
 func TestAChannelsNameInMathIsBoundWhenTheColourIsWorkedOut(t *testing.T) {
 	d, err := dimOf(withChannelNames(value2("calc(r * 2 + sign(g - 10))"), channelNames(spaceSRGB)))
 	require.NoError(t, err)
-	_, known := d.constant()
+	_, known := d.Constant()
 	assert.False(t, known, "the names wait")
 
-	bound := d.bind(map[string]float64{"r": 100, "g": 20})
-	v, known := bound.constant()
+	bound := d.Bind(map[string]float64{"r": 100, "g": 20})
+	v, known := bound.Constant()
 	assert.True(t, known)
 	assert.InDelta(t, 201, v, 1e-9)
 
-	unbound := d.bind(nil)
-	v, known = unbound.constant()
+	unbound := d.Bind(nil)
+	v, known = unbound.Constant()
 	assert.True(t, known)
 	assert.InDelta(t, -1, v, 1e-9, "a name not bound stands for 0")
 }
