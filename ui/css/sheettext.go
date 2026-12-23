@@ -115,7 +115,7 @@ func sheetWritten(s *Sheet) string {
 		for _, f := range k.Frames {
 			b.WriteString(" " + strconv.FormatFloat(float64(f.At)*100, 'f', -1, 32) + "% {")
 			for _, d := range f.Decls {
-				b.WriteString(" " + d.String() + ";")
+				b.WriteString(" " + declarationText(&d) + ";")
 			}
 			b.WriteString(" }")
 		}
@@ -124,7 +124,7 @@ func sheetWritten(s *Sheet) string {
 	for _, pt := range s.PositionTries {
 		b.WriteString("@position-try " + pt.Name + " {")
 		for _, d := range pt.Decls {
-			b.WriteString(" " + d.String() + ";")
+			b.WriteString(" " + declarationText(&d) + ";")
 		}
 		b.WriteString(" }\n")
 	}
@@ -182,7 +182,7 @@ func writeRule(b *strings.Builder, s *Sheet, r Rule) {
 	}
 	b.WriteString(" {")
 	for _, d := range r.Decls {
-		b.WriteString(" " + d.String() + ";")
+		b.WriteString(" " + declarationText(&d) + ";")
 	}
 	b.WriteString(" }" + strings.Repeat(" }", closing) + "\n")
 }
@@ -285,7 +285,7 @@ func (n *nestText) line() string {
 func declsText(decls []Declaration) string {
 	written := make([]string, len(decls))
 	for i, d := range decls {
-		written[i] = d.String() + ";"
+		written[i] = declarationText(&d) + ";"
 	}
 	return strings.Join(written, " ")
 }

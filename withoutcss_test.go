@@ -25,7 +25,7 @@ var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
 // Token nor Component, so they belong to the engine, not to the language. The
 // list only grows, as the readers are split from what resolves and stores.
 var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
-	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "clipmask.go", "colourexpr.go",
+	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "cascade.go", "clipmask.go", "colourexpr.go",
 	"columnwrap.go", "conditionreader.go", "containerstate.go",
 	"contentvisibility.go", "controlparts.go", "counters.go", "decode.go",
 	"default.go", "discretemoving.go", "fadesource.go", "filtertext.go", "firsts.go",
