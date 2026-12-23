@@ -70,7 +70,7 @@ func TestAPlacedReplayIsAWholeDrawingAtItsPlace(t *testing.T) {
 	c.Rect(geom.Rect{X: 10, Y: -5, W: 40, H: 20}, color.White)
 	c.PopClip()
 
-	what, same := c.SameDrawing(m, at, c.Mark())
+	what, same := c.SameDrawing(m, at, c.Mark(), 0)
 
 	assert.True(t, same, what)
 }

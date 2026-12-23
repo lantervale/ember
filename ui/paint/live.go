@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
 
@@ -41,6 +42,8 @@ type LiveSet struct {
 	// what a gap draws; window is the viewport before it grew, which
 	// places an open list.
 	viewport, window geom.Rect
+	// transformed is set when the paint drew a box under a CSS transform.
+	transformed bool
 	// slabs hold the chunks' clip chains, copied from the paint's, which
 	// the next paint reuses.
 	slabs [][]clip
@@ -60,9 +63,13 @@ type chunk struct {
 	kids     []int
 	// moving is a stacking context whose shown values move, pictured one
 	// holding a live part in a picture: each is drawn again whole each
-	// frame, its own chunks with it. chunk is set once a context is one
-	// of the tree, not a context the paint only watched.
-	moving, pictured, chunk bool
+	// frame, its own chunks with it. placeable is a sticky or fixed box
+	// (decision 0286), kept by reference (rec, kept by Keep) and drawn
+	// again placed by its move. chunk is set once a context is one of the
+	// tree, not a context the paint only watched.
+	moving, pictured, placeable, chunk bool
+	rec                                twod.Recording
+	kept                               bool
 }
 
 // liveFrame is what a stacking context drawn again in its gap takes of
@@ -164,6 +171,7 @@ func (l *LiveSet) Gaps() []twod.Gap {
 }
 
 func (l *LiveSet) reset() {
+	l.transformed = false
 	clear(l.nodes)
 	l.nodes = append(l.nodes[:0], chunk{chunk: true})
 	l.open = append(l.open[:0], 0)
@@ -268,7 +276,7 @@ func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo b
 	// under the state a replay of its chunk begins in: its own clips
 	p.use(e.clip)
 	part := livePart{kind: liveStack, e: e, xf: xf, alpha: alpha, pseudo: pseudo}
-	at := p.live.add(chunk{from: p.mark(), part: part, moving: moving})
+	at := p.live.add(chunk{from: p.mark(), part: part, moving: moving, placeable: placeable(e.b)})
 	p.live.open = append(p.live.open, at)
 
 	return stackAt{at: at, open: true}
@@ -284,8 +292,8 @@ func (p *painter) movesApart(b *box.Box, pseudo bool) bool {
 
 // endStackGap ends the watch of the stacking context begun at: it is a
 // chunk when it moves, or a part was drawn in a picture inside it, drawn
-// again whole in its gap; else its kids become those of the context
-// round it.
+// again whole in its gap, or when it is placeable; else its kids become
+// those of the context round it.
 func (p *painter) endStackGap(at stackAt) {
 	if !at.open {
 		return
@@ -295,7 +303,7 @@ func (p *painter) endStackGap(at stackAt) {
 	k := &l.nodes[at.at]
 	k.to = p.mark()
 	parent := &l.nodes[l.open[len(l.open)-1]]
-	if !k.moving && !k.pictured {
+	if !k.moving && !k.pictured && !k.placeable {
 		parent.kids = parent.kids[:len(parent.kids)-1]
 		parent.kids = append(parent.kids, k.kids...)
 		return
@@ -330,7 +338,8 @@ var painters = sync.Pool{New: func() any { return new(painter) }}
 // FillGap draws set's top chunk i again on s, in the gap a recording of the
 // frame round set.Gaps() left for it: a live part as Paint with opts drew
 // it at the clock's time seconds, under its own clips and transform; a
-// stacking context whole, its own chunks with it.
+// stacking context whole, its own chunks with it, or, kept by reference
+// on a canvas given PlaceBy, placed by its box's move.
 func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 	p := pooled[painter](&painters)
 	defer p.free(&painters)
@@ -346,7 +355,7 @@ func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 	f := set.frame
 	p.keep, p.sel, p.inactive, p.system, p.canvas = f.keep, f.sel, f.inactive, f.system, f.canvas
 	saved := s.Transform()
-	p.drawPart(set.nodes[set.nodes[0].kids[i]].part)
+	p.fillChunk(set, set.nodes[0].kids[i])
 	p.use(nil)
 	s.SetTransform(saved)
 }
@@ -354,7 +363,9 @@ func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 // drawPart draws part as paint drew it, under its own clips and
 // transform.
 func (p *painter) drawPart(part livePart) {
-	p.s.SetTransform(part.xf)
+	xf := part.xf
+	xf.Origin = xf.Origin.Add(p.shift)
+	p.s.SetTransform(xf)
 	switch part.kind {
 	case liveCaret:
 		p.use(part.e.clip)
@@ -403,3 +414,130 @@ func (l *LiveSet) NeedsFrames() (bool, bool) {
 
 	return blink, move
 }
+
+// placeable reports whether b is drawn as a chunk of its own to be placed
+// by its move (decision 0286): a sticky box, a fixed one or a ::backdrop,
+// each moved in the page by a scroll and nothing else. Each starts a
+// stacking context, so its drawing is all of it: nothing of it is
+// hoisted out.
+func placeable(b *box.Box) bool {
+	if b.Kind != box.Element || b.Node == nil || b.Style == nil {
+		return false
+	}
+	return b.Style.Position == computed.Sticky || b.Style.Position == computed.FixedPosition || isBackdrop(b)
+}
+
+// Keep records each placeable chunk round its kids' gaps, on the canvas c
+// the paint drew on, to be drawn again by reference, placed. One it
+// cannot keep is drawn again whole.
+func (l *LiveSet) Keep(c *twod.Canvas) {
+	if !l.Kept() {
+		return
+	}
+	for i := 1; i < len(l.nodes); i++ {
+		k := &l.nodes[i]
+		k.kept = false
+		if !k.chunk || !k.placeable || k.moving || k.pictured {
+			continue
+		}
+		k.kept = c.KeepBetween(k.from, k.to, l.gapsOf(k), &k.rec)
+	}
+}
+
+// gapsOf is where k's kids lie in its drawing.
+func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
+	gaps := make([]twod.Gap, 0, len(k.kids))
+	for _, i := range k.kids {
+		kid := &l.nodes[i]
+		gaps = append(gaps, twod.Gap{From: kid.from, To: kid.to})
+	}
+	return gaps
+}
+
+// PlacesAll reports whether each of boxes is a chunk kept by reference,
+// which a replay draws again placed by its move: a frame in which only
+// they and the viewport's scroll moved places everything, painting
+// nothing.
+func (l *LiveSet) PlacesAll(boxes []*box.Box) bool {
+	for _, b := range boxes {
+		if !l.places(b) {
+			return false
+		}
+	}
+	return true
+}
+
+func (l *LiveSet) places(b *box.Box) bool {
+	for i := 1; i < len(l.nodes); i++ {
+		k := &l.nodes[i]
+		if k.kept && k.part.e.b == b {
+			return true
+		}
+	}
+	return false
+}
+
+// Placed has FillGap draw a chunk kept by reference by reference, placed
+// by its box's move since the paint; without it, or PlacedIn, a kept
+// chunk is drawn again whole.
+func Placed() Option {
+	return func(p *painter) { p.placing, p.placedClipped = true, false }
+}
+
+// PlacedIn is Placed with the chunk cut to clip, the viewport in the
+// canvas's pixels: for a frame painted a screen ahead of it.
+func PlacedIn(clip geom.Rect) Option {
+	return func(p *painter) { p.placing, p.placedIn, p.placedClipped = true, clip, true }
+}
+
+// At is where paint draws b's border box's top-left, in the root's
+// space: its position under its ancestors, each scrolled as ScrollOf
+// says at scale pixels a point and snapped as stickySnap says, b too.
+func At(b *box.Box, scale float32) geom.Vec2 {
+	at := b.Pos.Add(stickySnap(b, scale))
+	for a := b.Parent; a != nil; a = a.Parent {
+		at = at.Add(a.Pos).Sub(ScrollOf(a, scale)).Add(stickySnap(a, scale))
+	}
+	return at
+}
+
+// fillChunk draws chunk k again where its box is now: in a placed frame,
+// moved from where the frame was built by its box's move since (the
+// page's scroll, a sticky box's hold). One kept by reference is replayed
+// placed by that move, when the surface is a canvas placing it; else the
+// chunk is drawn again whole under it.
+func (p *painter) fillChunk(set *LiveSet, k int) {
+	node := &set.nodes[k]
+	move := geom.Vec2{}
+	if p.placing && node.part.e.b != nil {
+		// an open list has no box: it is placed by its own place()
+		move = node.part.xf.BasisXform(At(node.part.e.b, p.scale).Sub(node.part.e.at))
+	}
+	c, ok := p.s.(*twod.Canvas)
+	if node.kept && ok && p.placing {
+		placing := twod.Placing{Offset: move, Clip: p.placedIn, Clipped: p.placedClipped}
+		under := func() {
+			p.shift = geom.Vec2{}
+			p.use(nil)
+			c.SetTransform(node.part.xf)
+			p.use(node.part.e.clip)
+		}
+		under()
+		replayed := c.ReplayAroundAt(&node.rec, placing, func(gap int) {
+			p.fillChunk(set, node.kids[gap])
+			under()
+		})
+		if replayed {
+			return
+		}
+	}
+	p.use(nil)
+	p.shift = move
+	p.drawPart(node.part)
+	p.use(nil)
+	p.shift = geom.Vec2{}
+}
+
+// Transformed reports whether the paint drew a box under a CSS transform,
+// whose glyphs lie on a grid of their own, not the pixels'.
+func (l *LiveSet) Transformed() bool { return l.transformed }

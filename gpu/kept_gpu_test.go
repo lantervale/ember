@@ -263,6 +263,29 @@ func TestAPlacedScrollFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
 	}
 }
 
+// stickyPage is scrolledPage with a sticky header over its rows and a
+// fixed badge in its corner.
+func stickyPage(t *testing.T, w *world.World, y float32) (*ui.Document, *platform.Window) {
+	t.Helper()
+	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
+	sheet := `body { color: #fff; font-size: 13px; margin: 0 } p { margin: 0; height: 22px }
+		header { position: sticky; top: 0; height: 16px; background: #246 }
+		.badge { position: fixed; right: 10px; bottom: 8px; width: 20px; height: 20px; background: #c33 }`
+	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc.Body().Append(ui.Header(ui.Text("Stuck")))
+	for i := range 40 {
+		doc.Body().Append(ui.P(ui.Text(fmt.Sprintf("Row %d kept", i))))
+	}
+	doc.Body().Append(ui.Div(ui.Class("badge")))
+	win.Add(doc)
+	w.AddEntities(win)
+	if y != 0 {
+		doc.SetScroll(doc.HTML(), geom.V2(0, y))
+	}
+
+	return doc, win
+}
+
 // fixedPage is a Document whose viewport scrolls over a page 2,000 points
 // tall, in a window of 200 by 100, a gradient from black to white fixed
 // to the viewport as the background of on: html, or a div the page's
@@ -277,6 +300,31 @@ func fixedPage(t *testing.T, w *world.World, on string) (*ui.Document, *platform
 	w.AddEntities(win)
 
 	return doc, win
+}
+
+func TestAPlacedStickyFrameDrawsWhatAWholePaintAtItsScrollDraws(t *testing.T) {
+	w, shoot := shooter(t)
+	doc, win := stickyPage(t, w, 0)
+	for range 3 {
+		shoot(win)
+	}
+	still := w.Stats().Uploaded2D
+
+	for _, y := range []float32{37, 37.3} {
+		doc.SetScroll(doc.HTML(), geom.V2(0, y))
+		placed := shoot(win)
+		uploaded := w.Stats().Uploaded2D
+		_, fresh := stickyPage(t, w, y)
+		whole := shoot(fresh)
+		w.RemoveEntity(fresh)
+
+		if uploaded != still {
+			t.Errorf("scrolled to %g, the placed frame uploaded %d bytes, a still frame %d (its scrollbars)", y, uploaded, still)
+		}
+		if !bytes.Equal(placed.Pix, whole.Pix) {
+			t.Errorf("scrolled to %g, the placed frame's pixels differ from a page painted at that scroll", y)
+		}
+	}
 }
 
 // reds are the red channel of the pixels at x 100 of rows 1, 50 and 98.

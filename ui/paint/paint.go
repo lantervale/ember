@@ -317,8 +317,15 @@ type painter struct {
 	point              geom.Vec2
 	// live, if set, keeps the chunks drawn apart from the rest.
 	live *LiveSet
-	// moving is Frame.Moving.
-	moving func(*dom.Node) bool
+	// moving is Frame.Moving; placing is Placed or PlacedIn, placedClipped
+	// and placedIn the latter's clip. shift is how far, in the surface's
+	// pixels, the part drawn again in a placed frame and the clips of the
+	// boxes scrolled with it are moved from where the frame was built.
+	moving        func(*dom.Node) bool
+	placing       bool
+	placedClipped bool
+	placedIn      geom.Rect
+	shift         geom.Vec2
 	// chain is use's room for a clip chain.
 	chain []*clip
 	// glyphsOnly draws text as the shape of its glyphs and decorations,
@@ -345,6 +352,7 @@ const slab = 64
 // newClip is c kept in the painter's slabs, which never move, so the
 // clip chains pointing into them hold for the walk.
 func (p *painter) newClip(c clip) *clip {
+	c.placed = p.shift != (geom.Vec2{})
 	i, j := p.used/slab, p.used%slab
 	if i == len(p.slabs) {
 		p.slabs = append(p.slabs, make([]clip, slab))
@@ -401,6 +409,9 @@ type clip struct {
 	by      *box.Box
 	shape   *clipShape
 	cssClip bool
+	// placed marks a clip made while a part is drawn again moved in a
+	// placed frame (painter.shift): it carries the move already.
+	placed bool
 }
 
 // Paint draws t onto s.
@@ -471,7 +482,7 @@ func (p *painter) page(t *box.Tree) {
 		p.top = slices.Delete(p.top, i, i+1)
 		saved := p.s.Transform()
 		p.s.SetTransform(p.base)
-		if bd, ok := backdropOf(e); ok && !p.probing {
+		if bd, ok := backdropOf(e, p.scale); ok && !p.probing {
 			p.context(bd, 1)
 		}
 		p.context(e, 1)
@@ -519,7 +530,19 @@ func ScrollOf(b *box.Box, scale float32) geom.Vec2 {
 
 // snapped is v, in points, on the nearest whole pixel at scale pixels a point.
 func snapped(v, scale float32) float32 {
-	return float32(math.Round(float64(v*scale))) / scale
+	return float32(roundPixel(float64(v*scale))) / scale
+}
+
+// roundPixel is v, in device pixels, rounded to the nearest whole one: a
+// half rounds up, and so does a value a hair under one. An edge on a
+// half pixel in exact arithmetic lands on the same pixel whatever the
+// float noise of the scroll it came through, so a frame placed by a
+// scroll draws it where a whole paint at that scroll does (decision
+// 0286).
+func roundPixel(v float64) float64 {
+	const hair = 1.0 / 2048
+
+	return math.Floor(v + 0.5 + hair)
 }
 
 // canvasBackground paints the root's background over the whole viewport,
@@ -810,6 +833,9 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	saved, around := p.s.Transform(), e.clip
 	if b.Transformable() && st.Transformed() {
 		p.s.SetTransform(saved.Mul(st.TransformAt(e.at, b.Size)))
+		if p.live != nil {
+			p.live.transformed = true
+		}
 	}
 	e, shows := p.shaped(e, st)
 	if !shows {
@@ -907,7 +933,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 	see := p.sight(inner)
 	items := b.Kind == box.Element && holdsItems(shown(b))
 	for _, c := range run {
-		at := origin.Add(c.Pos)
+		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
 		if see.misses(c, at) {
 			continue
 		}
@@ -1161,7 +1187,7 @@ func (p *painter) use(c *clip) {
 	}
 	xf := p.s.Transform()
 	for i := len(p.chain) - 1; i >= 0; i-- {
-		p.s.SetTransform(p.chain[i].xf)
+		p.s.SetTransform(p.shifted(p.chain[i]))
 		if k := p.chain[i]; k.shape != nil {
 			if s, ok := p.s.(shaped); ok {
 				s.pushShape(k.shape)
@@ -1367,7 +1393,7 @@ func (p *painter) onPixel(v, origin float32) float32 {
 	// k is device pixels per point of the space the base draws into: the
 	// window's, when the base is a Document's zoom.
 	k := p.scale / xf.X.X
-	return (float32(math.Round(float64((v*xf.X.X+origin)*k)))/k - origin) / xf.X.X
+	return (float32(roundPixel(float64((v*xf.X.X+origin)*k)))/k - origin) / xf.X.X
 }
 
 // snapScale is how many device pixels a point of what is drawn takes, 0
@@ -1389,11 +1415,11 @@ func isBackdrop(b *box.Box) bool {
 
 // backdropOf is the entry of the ::backdrop box of e, an element of the
 // top layer, placed as its children are.
-func backdropOf(e entry) (entry, bool) {
+func backdropOf(e entry, scale float32) (entry, bool) {
 	origin := e.at.Sub(e.b.Scroll)
 	for _, c := range e.b.Children {
 		if isBackdrop(c) {
-			return entry{b: c, at: origin.Add(c.Pos)}, true
+			return entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, scale))}, true
 		}
 	}
 	return entry{}, false
@@ -1404,10 +1430,61 @@ func backdropOf(e entry) (entry, bool) {
 func (p *painter) gatherTop(e entry) {
 	origin := e.at.Sub(p.scrollOf(e.b))
 	for _, c := range e.b.Children {
-		ce := entry{b: c, at: origin.Add(c.Pos)}
+		ce := entry{b: c, at: origin.Add(c.Pos).Add(stickySnap(c, p.scale))}
 		if !isBackdrop(c) && p.topLayer(c) {
 			p.top = append(p.top, ce)
 		}
 		p.gatherTop(ce)
 	}
+}
+
+// stickySnap is how far b, moved by the viewport's scroll as a sticky or a
+// fixed box, is drawn from where layout put it: the viewport's scroll is
+// drawn snapped to device pixels (ScrollOf), so the move it gave b is
+// too, and b lands where it did at a whole scroll. A box moved by
+// another scroller's scroll, drawn unsnapped, moves unsnapped.
+func stickySnap(b *box.Box, scale float32) geom.Vec2 {
+	if b.Sticky == (geom.Vec2{}) || scale <= 0 || !movedByTheViewport(b) {
+		return geom.Vec2{}
+	}
+	snappedMove := geom.V2(snapped(b.Sticky.X, scale), snapped(b.Sticky.Y, scale))
+
+	return snappedMove.Sub(b.Sticky)
+}
+
+// movedByTheViewport reports whether the scroll that moves b is the
+// viewport's: b is fixed or a ::backdrop, or sticky with no scroll
+// container between it and the viewport.
+func movedByTheViewport(b *box.Box) bool {
+	if b.Style == nil {
+		return false
+	}
+	if b.Style.Position == computed.FixedPosition || isBackdrop(b) {
+		return true
+	}
+	if b.Style.Position != computed.Sticky {
+		return false
+	}
+	for a := b.Parent; a != nil; a = a.Parent {
+		if a.Kind == box.Viewport {
+			return true
+		}
+		if a.Kind == box.Element && a.Style != nil && scrolls(a.Style) && a.Parent != nil && a.Parent.Kind != box.Viewport {
+			return false
+		}
+	}
+	return false
+}
+
+// shifted is the transform clip c is pushed under: its own, moved by the
+// shift of a part drawn again in a placed frame when c scrolls with the
+// page, which the viewport's clip and a clip made under the shift do not.
+func (p *painter) shifted(c *clip) geom.Transform2D {
+	xf := c.xf
+	if p.shift == (geom.Vec2{}) || c.placed || c.by != nil && c.by.Kind == box.Viewport {
+		return xf
+	}
+	xf.Origin = xf.Origin.Add(p.shift)
+
+	return xf
 }
