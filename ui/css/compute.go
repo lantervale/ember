@@ -2213,8 +2213,10 @@ func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) 
 	}
 }
 
+// lengthField is a length longhand of the table, settled late on the element
+// where its value is read through variables (late.go), as width is.
 func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
-	return describedLength(get, how).prop()
+	return describedLength(get, how).lateProp()
 }
 
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
@@ -2647,8 +2649,8 @@ var props = func() map[string]prop {
 				"column": computed.Column, "column-reverse": computed.ColumnReverse}),
 		propFlexWrap: plain(
 			func(c *computed.Computed) *computed.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[computed.FlexWrap]()),
-		propFlexLineCount: field(func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
-			lineCountOf, integers(1)),
+		propFlexLineCount: onElement(func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
+			one(readWhole), (*ctx).resolveLineCount, integers(1)),
 		"flex-grow": onElement(func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow },
 			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"flex-shrink": onElement(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
@@ -2828,15 +2830,15 @@ var props = func() map[string]prop {
 			variantField(propAlternates), flips[string]()),
 		propPosition: plain(func(c *computed.Computed) *string { return &c.FontVariant.Position },
 			variantField(propPosition), flips[string]()),
-		propFeatures: field(func(c *computed.Computed) *string { return &c.FeatureSettings }, featureSettings,
-			flips[string]()),
+		propFeatures: plain(func(c *computed.Computed) *string { return &c.FeatureSettings },
+			featureSettings, flips[string]()),
 		propOpticalSizing: keyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing },
 			map[string]bool{kwAuto: false, kwNone: true}),
 		propKerning: keyword(func(c *computed.Computed) *computed.FontKerning { return &c.Kerning }, kerningWords),
 		propFontSizeAdjust: onElement(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
 			readSizeAdjust, (*ctx).resolveSizeAdjust, sizeAdjusts),
-		propHyphenateChars: field(func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
-			(*ctx).hyphenChars, hyphenCharsMoving),
+		propHyphenateChars: onElement(func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
+			readHyphenChars, (*ctx).resolveHyphenChars, hyphenCharsMoving),
 		propHyphenateLines: onElement(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
 			one(readLines), (*ctx).resolveLines, hyphenLinesMoving),
 		"letter-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
@@ -2875,8 +2877,8 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
-		propWhiteSpaceTrim: field(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
-			flips[string]()),
+		propWhiteSpaceTrim: plain(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
+			whiteSpaceTrimOf, flips[string]()),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
 			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left,
 				"right":  computed.Right,
@@ -3018,35 +3020,29 @@ var props = func() map[string]prop {
 			}), flips[[]computed.MaskMode]()),
 		"mask-composite": layered(func(c *computed.Computed) *[]computed.MaskComposite { return &c.OwnRare().MaskComposites },
 			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
-		"clip-path": field(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath }, clipPath,
-			clipPaths).painted(),
-		"border-shape": field(func(c *computed.Computed) *computed.BorderShape {
-			return &c.OwnRare().BorderShape
-		}, borderShapeOf,
-			borderShapes),
-		"shape-outside": field(func(c *computed.Computed) *computed.ClipPath {
-			return &c.OwnRare().ShapeOutside
-		}, shapeOutside,
-			clipPaths),
+		"clip-path": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath },
+			readClipPath, (*ctx).resolveShape, clipPaths).painted(),
+		"border-shape": onElement(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape },
+			readBorderShapeValue, (*ctx).resolveBorderShape, borderShapes),
+		"shape-outside": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ShapeOutside },
+			readShapeOutsideValue, (*ctx).resolveShape, clipPaths),
 		"shape-margin": lengthField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnRare().ShapeMargin
 		}, sizeLength),
-		"offset-path": field(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath }, offsetPath,
-			offsetPaths),
+		"offset-path": onElement(func(c *computed.Computed) *computed.OffsetPath { return &c.OwnRare().OffsetPath },
+			readOffsetPathValue, (*ctx).resolveOffsetPath, offsetPaths),
 		"offset-distance": lengthField(
 			func(c *computed.Computed) *computed.Length { return &c.OwnRare().OffsetDistance }, anyLength),
-		"offset-position": field(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
-			offsetPlace, offsetPlaces),
-		"offset-anchor": field(func(c *computed.Computed) *computed.OffsetPlace {
-			return &c.OwnRare().OffsetAnchor
-		}, offsetPlace,
-			offsetPlaces),
-		"offset-rotate": field(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
-			offsetRotate, offsetRotations),
+		"offset-position": onElement(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetPosition },
+			readOffsetPlace, (*ctx).resolveOffsetPlace, offsetPlaces),
+		"offset-anchor": onElement(func(c *computed.Computed) *computed.OffsetPlace { return &c.OwnRare().OffsetAnchor },
+			readOffsetPlace, (*ctx).resolveOffsetPlace, offsetPlaces),
+		"offset-rotate": onElement(func(c *computed.Computed) *computed.OffsetRotation { return &c.OwnRare().OffsetRotate },
+			readOffsetRotateValue, (*ctx).resolveOffsetRotate, offsetRotations),
 		"shape-image-threshold": onElement(func(c *computed.Computed) *float32 { return &c.OwnRare().ShapeImageThreshold },
 			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)),
-		"clip": field(
-			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
+		"clip": onElement(func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip },
+			readClipRectValue, (*ctx).resolveClipRect, clipRects).painted(),
 		"text-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows },
 			readShadows, (*ctx).resolveShadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
@@ -3068,7 +3064,7 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *color.Color { return &c.EmphasisColor }),
 		propEmphasisStyle: onElement(func(c *computed.Computed) *string { return &c.EmphasisStyle },
 			readEmphasis, (*ctx).resolveEmphasis, flips[string]()),
-		propEmphasisPosition: field(func(c *computed.Computed) *string { return &c.EmphasisPosition },
+		propEmphasisPosition: plain(func(c *computed.Computed) *string { return &c.EmphasisPosition },
 			emphasisPositionOf, flips[string]()),
 		"text-decoration-thickness": onElement(
 			func(c *computed.Computed) *computed.Length { return &c.TextDecoration.Thickness },
@@ -3095,9 +3091,8 @@ var props = func() map[string]prop {
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
-		"object-view-box": field(
-			func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
-			viewBoxes),
+		"object-view-box": onElement(func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox },
+			readViewBoxValue, (*ctx).resolveViewBox, viewBoxes),
 		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
 			map[string]computed.ObjectFit{kwFill: computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
 				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),
@@ -3169,10 +3164,9 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin },
 			(*ctx).origin, pairs(anyLength))),
 		"perspective": lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
-		"perspective-origin": field(func(c *computed.Computed) *computed.Size[computed.Length] {
-			return &c.PerspectiveOrigin
-		},
-			perspectiveOrigin, pairs(anyLength)),
+		"perspective-origin": onElement(
+			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.PerspectiveOrigin },
+			readPosition, (*ctx).resolvePerspectiveOrigin, pairs(anyLength)),
 		"translate": onElement(func(c *computed.Computed) *computed.Translation { return &c.Translate },
 			readTranslation, (*ctx).resolveTranslation, translations).painted(),
 		"rotate": onElement(func(c *computed.Computed) *computed.Rotation { return &c.Rotate },

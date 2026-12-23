@@ -165,11 +165,12 @@ func (x *ctx) resolveWeight(s specifiedWeight) float32 {
 	return s.number
 }
 
-// resolveWhole is an integer on the element: as written, or its math
-// worked out and rounded to the nearest, halves up.
+// resolveWhole is an integer on the element: the number written cut to
+// its integer, or its math worked out and rounded to the nearest, halves
+// up.
 func (x *ctx) resolveWhole(s specifiedWhole) int {
 	if s.plain {
-		return s.n
+		return int(s.num)
 	}
 
 	return int(math.Floor(float64(x.resolveNumber(s.math)) + 0.5))
@@ -287,4 +288,53 @@ func (x *ctx) resolveClear(word string) computed.Clear {
 	}
 
 	return sidedWord(x, word, sides, computed.ClearLeft, computed.ClearRight)
+}
+
+// resolveLineCount is flex-line-count on the element: at least 1, a
+// value beyond int32 held there.
+func (x *ctx) resolveLineCount(s specifiedWhole) int {
+	f := s.num
+	if !s.plain {
+		f = float64(x.resolveNumber(s.math))
+	}
+	if math.IsNaN(f) || f < 1 {
+		return 1
+	}
+
+	return int(math.Floor(min(f, math.MaxInt32) + 0.5))
+}
+
+// resolveHyphenChars is hyphenate-limit-chars on the element: the limits
+// given, the ones left unsaid auto or copied as the shorthand's rule says.
+func (x *ctx) resolveHyphenChars(s specifiedHyphenChars) computed.HyphenChars {
+	chars := computed.HyphenChars{Count: s.count}
+	for i := range s.count {
+		if s.auto[i] {
+			chars.Limits[i] = computed.HyphenLimit{Auto: true}
+			continue
+		}
+		chars.Limits[i] = computed.HyphenLimit{N: x.resolveWhole(s.limits[i])}
+	}
+	if s.count < 2 {
+		chars.Limits[1] = computed.HyphenLimit{Auto: true}
+	}
+	if s.count < 3 {
+		chars.Limits[2] = chars.Limits[1]
+	}
+
+	return unsaid(chars)
+}
+
+// resolvePerspectiveOrigin is perspective-origin on the element: the
+// position, an offset from the right or the bottom turned round.
+func (x *ctx) resolvePerspectiveOrigin(s specifiedPosition) computed.Size[computed.Length] {
+	at := computed.Size[computed.Length]{Width: x.resolveLength(s.x), Height: x.resolveLength(s.y)}
+	if s.right {
+		at.Width = rest(at.Width)
+	}
+	if s.bot {
+		at.Height = rest(at.Height)
+	}
+
+	return at
 }

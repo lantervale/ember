@@ -2,7 +2,6 @@ package style
 
 import (
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/values"
 )
 
@@ -38,32 +37,14 @@ func Rem(n float64) Size { return values.NewSize(computed.Fixed, values.Rems(n))
 // Percent is n percent of what contains the element.
 func Percent(n float64) Size { return values.NewSize(computed.Fixed, values.Pct(n)) }
 
-// SizeProperty is a property that takes a Size.
-type SizeProperty struct {
-	name string
+// SizeValue is what a property that takes a Size is given: the Size, a keyword of
+// the cascade, or a late value, a Size only an element can settle.
+type SizeValue interface {
+	Size | Keyword | *Late[Size]
 }
 
-// Width is the width of an element's content box, or of what its box-sizing
+// Width is the width of an element's content box, or of the box its box-sizing
 // names.
-var Width = SizeProperty{name: "width"} //nolint:gochecknoglobals // a constant of a struct type
-
-// Is gives the property size.
-func (p SizeProperty) Is(size Size) Declaration {
-	return rules.NewDeclaration(rules.Parts{
-		Name:      p.name,
-		Specified: size,
-		Read:      true,
-	})
-}
-
-// Px gives the property n pixels.
-func (p SizeProperty) Px(n float64) Declaration { return p.Is(Px(n)) }
-
-// As gives the property a keyword of the cascade, Inherit or another.
-func (p SizeProperty) As(keyword Keyword) Declaration {
-	return rules.NewDeclaration(rules.Parts{
-		Name:       p.name,
-		Keyword:    keyword,
-		MayInherit: keyword == Inherit,
-	})
+func Width[V SizeValue](value V) Declaration {
+	return declare[Size]("width", value)
 }

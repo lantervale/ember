@@ -13,7 +13,7 @@ import (
 func TestARuleGivesASelectorItsDeclarations(t *testing.T) {
 	t.Parallel()
 
-	rule := style.Rule(selector.Class("item"), style.Width.Px(120))
+	rule := style.Rule(selector.Class("item"), style.Width(style.Px(120)))
 
 	require.Len(t, rule.Selectors(), 1)
 	assert.Equal(t, selector.Class("item"), rule.Selectors()[0])
@@ -27,7 +27,7 @@ func TestARuleGivesASelectorItsDeclarations(t *testing.T) {
 
 func TestAGroupGivesARuleItsDeclarationsInTheirPlace(t *testing.T) {
 	t.Parallel()
-	first, second, third := style.Width.Px(1), style.Width.Px(2), style.Width.Px(3)
+	first, second, third := style.Width(style.Px(1)), style.Width(style.Px(2)), style.Width(style.Px(3))
 
 	rule := style.Rule(selector.Any(), style.Group{first, second}, third)
 
@@ -36,7 +36,7 @@ func TestAGroupGivesARuleItsDeclarationsInTheirPlace(t *testing.T) {
 
 func TestAlsoAddsSelectorsAndLeavesTheRuleAsItWas(t *testing.T) {
 	t.Parallel()
-	item := style.Rule(selector.Class("item"), style.Width.Px(120))
+	item := style.Rule(selector.Class("item"), style.Width(style.Px(120)))
 
 	both := item.Also(selector.Class("card"), selector.Any().Before())
 	other := item.Also(selector.Class("other"))
@@ -51,7 +51,7 @@ func TestAlsoAddsSelectorsAndLeavesTheRuleAsItWas(t *testing.T) {
 
 func TestWhileGivesTheRuleItsLookAndLeavesTheFirstAsItWas(t *testing.T) {
 	t.Parallel()
-	item := style.Rule(selector.Class("item"), style.Width.Px(120))
+	item := style.Rule(selector.Class("item"), style.Width(style.Px(120)))
 
 	native := item.While(style.NativeLook)
 
@@ -59,17 +59,43 @@ func TestWhileGivesTheRuleItsLookAndLeavesTheFirstAsItWas(t *testing.T) {
 	assert.Equal(t, style.NativeLook, native.Look())
 }
 
-func TestAWidthTakesASizeOrAKeyword(t *testing.T) {
+func TestAWidthTakesASize(t *testing.T) {
 	t.Parallel()
 
-	half := style.Width.Is(style.Percent(50))
-	inherited := style.Width.As(style.Inherit)
+	half := style.Width(style.Percent(50))
 
 	specified, read := half.Specified()
 	assert.True(t, read)
 	assert.Equal(t, style.Percent(50), specified)
-	_, read = inherited.Specified()
+	assert.Equal(t, style.NoKeyword, half.Keyword())
+	assert.Nil(t, half.Late())
+}
+
+func TestAWidthTakesAKeywordOfTheCascade(t *testing.T) {
+	t.Parallel()
+
+	inherited := style.Width(style.Inherit)
+	unset := style.Width(style.Unset)
+
+	_, read := inherited.Specified()
 	assert.False(t, read)
 	assert.Equal(t, style.Inherit, inherited.Keyword())
 	assert.True(t, inherited.MayInherit())
+	assert.False(t, unset.MayInherit())
+}
+
+func TestAWidthTakesALateValue(t *testing.T) {
+	t.Parallel()
+	late := &style.Late[style.Size]{
+		For: func(style.Element) (style.Value[style.Size], bool) {
+			return style.Value[style.Size]{Specified: style.Px(3)}, true
+		},
+	}
+
+	width := style.Width(late)
+
+	_, read := width.Specified()
+	assert.False(t, read, "it is read on each element")
+	assert.Same(t, late, width.Late())
+	assert.True(t, width.MayInherit(), "it may settle to inherit")
 }
