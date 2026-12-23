@@ -180,7 +180,7 @@ func TestAHitTestWalksTheBoxesUnderThePointerNotThePage(t *testing.T) {
 func TestOnlyLooseBoxesAreWalkedLookingForAnOpenSelect(t *testing.T) {
 	tr, _ := longPage(3000, 0)
 	pt := scan(tr, nil, geom.Vec2{}, false, false)
-	defer scanners.Put(pt)
+	defer pt.free(&scanners)
 	assert.Zero(t, pt.reached, "the page holds nothing loose")
 }
 
