@@ -51,6 +51,12 @@ func TestALateWidthAsksTheElementItsEnvironment(t *testing.T) {
 	_, ok = lateWidth(t, "width: env(titlebar-area-width,)").For(environment{})
 	assert.False(t, ok, "an empty fallback is nothing")
 
+	defined := environment{"safe-area-inset-left": "0px"}
+	_, ok = lateWidth(t, "width: env(safe-area-inset-left 1, 7px)").For(defined)
+	assert.False(t, ok, "anything but a comma after the name is refused before the name is looked up")
+	_, ok = lateWidth(t, "width: env(safe-area-inset-left 1)").For(defined)
+	assert.False(t, ok)
+
 	_, ok = lateWidth(t, "width: env(nope)").For(environment{})
 	assert.False(t, ok, "a name nothing defines is late all the same, invalid without a fallback")
 }
@@ -65,7 +71,9 @@ func TestAnEnvironmentWidthComputesAsSubstitutingDid(t *testing.T) {
 		#d { width: env(KEYBOARD-INSET-TOP, 1px) }
 		#e { width: calc(env(safe-area-inset-left) + 5px) }
 		#f { width: env(titlebar-area-width) }
-	`, "a", "b", "c", "d", "e", "f")
+		#g { width: env(safe-area-inset-left 1, 7px) }
+		#h { width: calc(env(safe-area-inset-left 1) + 1px) }
+	`, "a", "b", "c", "d", "e", "f", "g", "h")
 
 	assert.Equal(t, float32(0), widths["a"].Px, "a desktop has no notch: 0px, not the fallback")
 	assert.Equal(t, computed.Fixed, widths["a"].Kind)
@@ -74,6 +82,8 @@ func TestAnEnvironmentWidthComputesAsSubstitutingDid(t *testing.T) {
 	assert.Equal(t, float32(1), widths["d"].Px, "a name in another case is another name")
 	assert.Equal(t, float32(5), widths["e"].Px)
 	assert.Equal(t, computed.Auto, widths["f"].Kind, "no title bar area: undefined")
+	assert.Equal(t, computed.Auto, widths["g"].Kind, "a word after the name: refused, the fallback unread")
+	assert.Equal(t, computed.Auto, widths["h"].Kind, "the same inside calc()")
 }
 
 func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
