@@ -1,0 +1,86 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/values"
+)
+
+func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
+	list, ok := readShadows(items(componentsOf("1em 2px 3px inset, 4px 5px red")))
+	require.True(t, ok)
+	require.Len(t, list, 2)
+	assert.True(t, list[0].inset)
+	assert.Len(t, list[0].lengths, 3)
+	assert.InDelta(t, 1, list[0].lengths[0].dim.Em, 1e-9, "its em waiting for the element")
+	assert.Equal(t, colourCurrent, list[0].colour.kind, "no colour written is currentcolor")
+	assert.Equal(t, colourPlain, list[1].colour.kind, "red is a plain colour")
+
+	list, ok = readShadows(items(componentsOf("none")))
+	assert.True(t, ok)
+	assert.Nil(t, list, "none is no shadow")
+
+	_, ok = readShadows(nil)
+	assert.False(t, ok, "a value of nothing")
+
+	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
+	x.c.Color = hex("#123")
+	lengths := []specifiedLength{{kind: computed.Fixed, dim: values.Ems(1)}, {kind: computed.Fixed, dim: values.Pixels(2)}}
+	current := specifiedColour{kind: colourCurrent}
+	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
+	require.Len(t, shadows, 1)
+	want := computed.Shadow{X: 10, Y: 2, Color: hex("#123"), CurrentColor: true}
+	assert.Equal(t, want, shadows[0], "1em of 10px, the element's colour")
+}
+
+func TestTheShadowListsReadOnceAtParse(t *testing.T) {
+	texts := []string{"text-shadow: 1px 1px light-dark(#100, #200)", "box-shadow: inset 0 0 2px 1px CanvasText"}
+	for _, text := range texts {
+		d := declaration(t, text)
+		require.True(t, d.read, text)
+		list := specifiedAs[[]specifiedShadow](t, d.specified)
+		require.Len(t, list, 1, text)
+		assert.Equal(t, colourWritten, list[0].colour.kind, "a colour of the scheme waits for the element")
+	}
+}
+
+// Placing what a shadow list read computes as reading it on the element
+// did: lengths in the element's units, currentcolor its colour, the
+// scheme's colours in its scheme.
+func TestPlacingAShadowListComputesAsReadingDoes(t *testing.T) {
+	t.Parallel()
+
+	decls := `color: #abc; font-size: 20px; color-scheme: dark;
+text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 0 1em 2px CanvasText, 1px 2px red`
+	placed := computedOf(t, decls)
+
+	fresh := sheet(t, "p { "+decls+" }")
+	for i := range fresh.Rules[0].Decls {
+		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	}
+	p := el(dom.P, "p")
+	root := page(p)
+	tr := NewTransitions()
+	tr.SetMedia(Media{Width: 400, Height: 300})
+	tr.Compute(root, []*Sheet{fresh})
+	read := styleOf(p)
+
+	require.Len(t, placed.TextShadows, 2)
+	first := computed.Shadow{X: 10, Y: 1, Blur: 2, Color: hex("#abc"), CurrentColor: true}
+	assert.Equal(t, first, placed.TextShadows[0])
+	assert.Equal(t, hex("#200"), placed.TextShadows[1].Color, "light-dark() in the dark scheme")
+	require.Len(t, placed.Shadows, 2)
+	assert.True(t, placed.Shadows[0].Inset)
+	assert.InDelta(t, 20, placed.Shadows[0].Blur, 1e-6)
+	assert.InDelta(t, 2, placed.Shadows[0].Spread, 1e-6)
+	assert.Equal(t, hex("#fff"), placed.Shadows[0].Color, "CanvasText in the dark scheme")
+	assert.Equal(t, hex("#f00"), placed.Shadows[1].Color)
+
+	assert.Equal(t, read.TextShadows, placed.TextShadows)
+	assert.Equal(t, read.Shadows, placed.Shadows)
+}

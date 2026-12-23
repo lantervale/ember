@@ -3124,9 +3124,8 @@ var props = func() map[string]prop {
 			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)),
 		"clip": field(
 			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
-		"text-shadow": field(func(c *computed.Computed) *[]computed.Shadow {
-			return &c.TextShadows
-		}, (*ctx).shadows, shadows),
+		"text-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows },
+			readShadows, (*ctx).resolveShadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
 		// 48ths of the font size
@@ -3238,8 +3237,8 @@ var props = func() map[string]prop {
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
 		propMaskBorderMode: keyword(func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
-		"box-shadow": field(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
-			(*ctx).shadows, shadows).painted(),
+		"box-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
+			readShadows, (*ctx).resolveShadows, shadows).painted(),
 		propOutlineWidth: field(func(c *computed.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
 		"outline-style":  keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
 		"outline-color": currentField(computed.OutlineCurrent,
@@ -3981,32 +3980,6 @@ func (x *ctx) autoTracks(v []Component) []computed.Track {
 	out := make([]computed.Track, len(v))
 	for i, c := range v {
 		out[i] = x.track(c)
-	}
-	return out
-}
-
-func (x *ctx) shadows(v []Component) []computed.Shadow {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	var out []computed.Shadow
-	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-		s := computed.Shadow{Color: x.c.Color, CurrentColor: true}
-		var ls []float32
-		for _, c := range part {
-			switch {
-			case isWord(c, kwInset):
-				s.Inset = true
-			case length(c) == nil:
-				ls = append(ls, x.px(c))
-			default:
-				s.Color = x.color(c)
-				s.CurrentColor = isWord(c, kwCurrentColor)
-			}
-		}
-		ls = append(ls, 0, 0)
-		s.X, s.Y, s.Blur, s.Spread = ls[0], ls[1], ls[2], ls[3]
-		out = append(out, s)
 	}
 	return out
 }
