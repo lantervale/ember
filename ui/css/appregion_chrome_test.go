@@ -5,6 +5,7 @@ package css_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -13,7 +14,7 @@ import (
 // set on a box computes no-drag, so a box in a drag region set to none
 // leaves it as one set to no-drag does.
 func TestAppRegionComputesAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`#bar { app-region: drag } #back { app-region: no-drag } #none { app-region: none }
+	d := ui.NewDocument(css.CSS(`#bar { app-region: drag } #back { app-region: no-drag } #none { app-region: none }
 #again { app-region: drag } #plain-none { app-region: none }`))
 	d.Body().Append(
 		ui.Div(ui.ID("bar"), ui.Span(ui.ID("inner")),

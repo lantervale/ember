@@ -22,6 +22,7 @@ import (
 
 	_ "golang.org/x/image/webp" // and WebP
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/ico"
@@ -93,7 +94,7 @@ const MaxSheetBytes = 8 << 20
 // Chrome, it takes a sheet served as text/css or as no type: another
 // type is an error, as are an answer that isn't a success, a sheet over
 // MaxSheetBytes, and every fetch when base is no http or https address.
-func Sheets(base string) ui.SheetFetcher {
+func Sheets(base string) css.SheetFetcher {
 	f := newFetcher(base)
 	return func(ref, sheet string) ([]byte, error) {
 		return f.fetch(ref, sheet, "text/css,*/*;q=0.1", MaxSheetBytes, "sheet")

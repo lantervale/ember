@@ -5,13 +5,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 )
 
 func loadBar(args ...ui.Arg) *ui.Node {
-	all := []ui.Arg{ui.ShowProgress(), ui.Style("display: block; width: 100px; height: 10px"), ui.Text(" ")}
+	all := []ui.Arg{ui.ShowProgress(), css.Style("display: block; width: 100px; height: 10px"), ui.Text(" ")}
 
 	return ui.Element("load-bar", append(all, args...)...)
 }

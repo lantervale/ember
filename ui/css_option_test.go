@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestASheetWrittenInTheCodeStylesTheDocument(t *testing.T) {
 	box := ui.Div(ui.ID("box"))
-	d := ui.NewDocument(ui.CSS(`#box { width: 120px; height: 30px; }`))
+	d := ui.NewDocument(css.CSS(`#box { width: 120px; height: 30px; }`))
 	d.Body().Append(box)
 	d.Layout(geom.V2(300, 200))
 	assert.Equal(t, float32(120), box.Box().W)

@@ -121,14 +121,7 @@ func insetPair(v []Component) (Component, Component, error) {
 
 // ruleInsetField is one inset longhand, read from the field get finds.
 func ruleInsetField(get func(*computed.Computed) *computed.RuleInset) prop {
-	return field(get, ruleInsetOf, insets)
-}
-
-func ruleInsetOf(x *ctx, v []Component) computed.RuleInset {
-	if isWord(v[0], kwOverlapJoin) {
-		return computed.RuleInset{OverlapJoin: true}
-	}
-	return computed.RuleInset{Length: x.length(v[0])}
+	return onElement(get, one(readRuleInset), (*ctx).resolveRuleInset, insets)
 }
 
 // insets interpolate as lengths; overlap-join flips halfway.

@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -87,7 +88,7 @@ type cullPage struct {
 
 func newCullPage(t *testing.T, zoom float32) *cullPage {
 	t.Helper()
-	p := &cullPage{doc: ui.NewDocument(ui.ScrollingViewport(), ui.Zoom(zoom), ui.CSS(cullSheet))}
+	p := &cullPage{doc: ui.NewDocument(ui.ScrollingViewport(), ui.Zoom(zoom), embercss.CSS(cullSheet))}
 	fill := func() *ui.Node { return ui.Div(ui.Class("fill"), ui.Text("filler")) }
 	words := strings.Repeat("words that wrap over several lines ", 12)
 	p.inner = ui.Div(ui.Class("scroll"), ui.Div(ui.Text(words),
@@ -99,7 +100,7 @@ func newCullPage(t *testing.T, zoom float32) *cullPage {
 	orb := ui.Canvas(func(c *twod.Canvas) {
 		c.Circle(geom.V2(30, -150), 40, color.Hex("#ff8800"))
 		c.Rect(geom.Rect{X: -20, Y: 10, W: 400, H: 300}, color.Hex("#0088ff"))
-	}, ui.Style("display: block; width: 60px; height: 40px"))
+	}, embercss.Style("display: block; width: 60px; height: 40px"))
 	rows := []*ui.Node{
 		ui.Div(ui.Class("ring"), ui.Text("outline")),
 		ui.Div(ui.Class("shadow"), ui.Text("box shadows")),
@@ -111,7 +112,7 @@ func newCullPage(t *testing.T, zoom float32) *cullPage {
 		ui.Div(ui.Class("after"), ui.Text("generated after, placed")),
 		ui.Div(ui.Class("shift"), ui.Text("translated up")),
 		ui.Div(ui.Class("turn"), ui.Text("turned"), ui.Div()),
-		ui.Div(ui.Class("clipped-turn"), ui.Div(ui.Style("height: 400px"), ui.Text("translated and clipped"))),
+		ui.Div(ui.Class("clipped-turn"), ui.Div(embercss.Style("height: 400px"), ui.Text("translated and clipped"))),
 		ui.Div(ui.Class("held"), ui.Div(ui.Class("rel"), ui.Text("relative")), ui.Div(ui.Class("abs"), ui.Text("absolute"))),
 		ui.Div(ui.Class("free"), ui.Text("free")),
 		ui.Div(ui.Class("fixed"), ui.Text("fixed")),
@@ -201,7 +202,7 @@ func TestCullingChangesNothingAPageDrawsOrHits(t *testing.T) {
 // bars, are drawn as boxes of their own but hit as the control.
 func TestAControlsPartsAreHitAsTheControl(t *testing.T) {
 	bothWays(t)
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(embercss.CSS(`
 body { margin: 0; }
 input, progress { appearance: none; display: block; width: 120px; }
 input::-webkit-slider-runnable-track { background: #99cc66; }
@@ -290,7 +291,7 @@ func randomTree(r *rand.Rand, depth int, scrollers *[]*ui.Node) *ui.Node {
 	add(0.05, "column-count: 2")
 	add(0.05, "visibility: hidden")
 	add(0.05, "pointer-events: none")
-	args := []ui.Arg{ui.Style(strings.Join(css, "; "))}
+	args := []ui.Arg{embercss.Style(strings.Join(css, "; "))}
 	if r.Float64() < 0.5 {
 		args = append(args, ui.Text(pick("text", "a longer line of text that may wrap where its box is narrow", "x")))
 	}
@@ -311,7 +312,7 @@ func TestCullingChangesNothingRandomPagesDrawOrHit(t *testing.T) {
 	for seed := range uint64(40) {
 		r := rand.New(rand.NewPCG(seed, 7))
 		doc := ui.NewDocument(ui.ScrollingViewport(), ui.Zoom([]float32{1, 1.25, 2}[seed%3]),
-			ui.CSS("body { margin: 0; color: #ffffff; }"))
+			embercss.CSS("body { margin: 0; color: #ffffff; }"))
 		var scrollers []*ui.Node
 		for range 12 {
 			doc.Body().Append(randomTree(r, 4, &scrollers))

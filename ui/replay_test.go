@@ -5,6 +5,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
@@ -29,7 +30,7 @@ type replayed struct {
 
 func replayPage(t *testing.T, nodes ...*ui.Node) *replayed {
 	t.Helper()
-	p := &replayed{doc: ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(replaySheet)}}, "a.css")),
+	p := &replayed{doc: ui.NewDocument(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(replaySheet)}}, "a.css")),
 		win: platform.NewWindow(platform.Size(400, 300))}
 	p.doc.Body().Append(nodes...)
 	p.win.Add(p.doc)
@@ -95,7 +96,7 @@ func TestGameChangesRepaint(t *testing.T) {
 	p.doc.SetValue(in, "Crane")
 	_, repaints := p.frames(1)
 	assert.Equal(t, 1, repaints)
-	in.SetStyle("width: 80px")
+	css.SetStyle(in, "width: 80px")
 	_, repaints = p.frames(1)
 	assert.Equal(t, 1, repaints)
 }
@@ -112,7 +113,7 @@ func TestAFocusedFieldReplaysRoundItsCaret(t *testing.T) {
 
 func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
 	in := ui.Input(ui.Value("Heron"))
-	pop := ui.Div(ui.Style("position: absolute; left: 0; top: 0; width: 200px; height: 60px; background-color: #222222"))
+	pop := ui.Div(css.Style("position: absolute; left: 0; top: 0; width: 200px; height: 60px; background-color: #222222"))
 	p := replayPage(t, in, pop)
 	p.doc.Focus(in)
 	p.frames(3)
@@ -124,7 +125,7 @@ func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
 }
 
 func TestInputRepaints(t *testing.T) {
-	sc := ui.Div(ui.Style("height: 100px; overflow: auto"), ui.Div(ui.Style("height: 1000px")))
+	sc := ui.Div(css.Style("height: 100px; overflow: auto"), ui.Div(css.Style("height: 1000px")))
 	p := replayPage(t, sc)
 	p.win.Input().SetMouse(geom.V2(50, 50))
 	p.frames(3)
@@ -139,7 +140,7 @@ func TestInputRepaints(t *testing.T) {
 func TestARunningTransitionRepaintsUntilItEnds(t *testing.T) {
 	b := ui.Button(ui.Class("fade"), ui.Text("Save"))
 	p := replayPage(t, b)
-	b.SetStyle("background-color: #0000ff")
+	css.SetStyle(b, "background-color: #0000ff")
 	replays, _ := p.frames(5)
 	assert.Zero(t, replays)
 }
@@ -153,7 +154,7 @@ func TestAResizedWindowRepaints(t *testing.T) {
 }
 
 func TestAZoomedDocumentDrawsAtTheZoomedSize(t *testing.T) {
-	box := ui.Div(ui.Style("position: absolute; left: 10px; top: 20px; width: 30px; height: 40px; " +
+	box := ui.Div(css.Style("position: absolute; left: 10px; top: 20px; width: 30px; height: 40px; " +
 		"background-color: #ff0000"))
 	p := replayPage(t, box)
 	p.doc.SetZoom(2)

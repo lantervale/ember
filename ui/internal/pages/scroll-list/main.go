@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -13,11 +14,11 @@ import (
 
 func main() {
 	d := ui.NewDocument(kit.Theme())
-	d.HTML().SetStyle("background-color: var(--window-color)")
+	css.SetStyle(d.HTML(), "background-color: var(--window-color)")
 	col := kit.Column()
 	for i := range 1000 {
 		col.Append(kit.Row(kit.Label(fmt.Sprintf("tile %d", i)), kit.Button("Edit")))
 	}
-	d.Body().Append(kit.Scroll(ui.Style("height: 600px; background-color: var(--window-color)"), col))
+	d.Body().Append(kit.Scroll(css.Style("height: 600px; background-color: var(--window-color)"), col))
 	pages.Run(d, 800, 600)
 }

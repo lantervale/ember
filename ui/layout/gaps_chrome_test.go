@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -23,7 +24,7 @@ func smallPNG() []byte {
 }
 
 func pictured(sheet string, nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "small.png": {Data: smallPNG()},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "small.png": {Data: smallPNG()},
 		"wide.png": {Data: widePNG()}}, "page.css"))
 	d.Body().Append(nodes...)
 	return d
@@ -53,17 +54,17 @@ img { width: 100%; height: auto } .half img { width: 50% } .broken img { display
 			ui.Div(ui.Class("broken"), ui.Img(missing, ui.Attr("width", "50%"), ui.Attr("height", "80")))),
 		"a block picture of a percentage width in a float": pictured(`.f { float: left; margin-right: 8px }
 img { display: block } .full { width: 100% } .most { max-width: 100% }`,
-			ui.Div(ui.Style("width: 600px"),
+			ui.Div(css.Style("width: 600px"),
 				ui.Div(ui.Class("f"), ui.Img(small, ui.Class("full")), ui.Text("caption")),
 				ui.Div(ui.Class("f"), ui.Img(wide, ui.Class("most")), ui.Text("a longer caption")),
-				ui.Div(ui.Style("display: inline-block"), ui.Img(small, ui.Class("full")), ui.Text("in an inline block")))),
+				ui.Div(css.Style("display: inline-block"), ui.Img(small, ui.Class("full")), ui.Text("in an inline block")))),
 		"a block picture of a percentage width at a shrunk box's narrowest": pictured(`img { display: block }
 .full { width: 100% } .most { max-width: 100% } .narrow { width: 60px } .f { float: left }
 .row { display: flex; width: 120px } .grid { display: grid; grid-template-columns: min-content auto; width: 400px }`,
 			ui.Div(ui.Class("narrow"), ui.Div(ui.Class("f"), ui.Img(small, ui.Class("full")), ui.Text("a few words"))),
-			ui.Div(ui.Style("clear: both")),
+			ui.Div(css.Style("clear: both")),
 			ui.Div(ui.Class("narrow"), ui.Div(ui.Class("f"), ui.Img(wide, ui.Class("most")), ui.Text("a few words"))),
-			ui.Div(ui.Style("clear: both")),
+			ui.Div(css.Style("clear: both")),
 			ui.Div(ui.Class("row"), ui.Div(ui.Img(wide, ui.Class("full")), ui.Text("one")), ui.Div(ui.Text("two words here"))),
 			ui.Div(ui.Class("grid"), ui.Div(ui.Img(small, ui.Class("full")), ui.Text("one")), ui.Div(ui.Text("two")))),
 		"a block picture of a percentage width in a flex item and a grid track": pictured(`img { display: block; width: 100% }
@@ -84,21 +85,21 @@ func TestAFloatAndItsTextInAShrunkBoxMatchChrome(t *testing.T) {
 .r { float: right; width: 30px; height: 10px }`
 	cases := map[string]*ui.Document{
 		"in a float": styled(page,
-			ui.Div(ui.Style("float: left"), ui.Div(ui.Class("f")), ui.Text("text beside"))),
+			ui.Div(css.Style("float: left"), ui.Div(ui.Class("f")), ui.Text("text beside"))),
 		"in an inline block": styled(page,
-			ui.Div(ui.Style("display: inline-block"), ui.Div(ui.Class("f")), ui.Text("text beside"))),
+			ui.Div(css.Style("display: inline-block"), ui.Div(ui.Class("f")), ui.Text("text beside"))),
 		"in a table": styled(page,
-			ui.Div(ui.Style("display: table"), ui.Div(ui.Class("f")), ui.Text("text beside"))),
+			ui.Div(css.Style("display: table"), ui.Div(ui.Class("f")), ui.Text("text beside"))),
 		"two floats and text": styled(page,
-			ui.Div(ui.Style("float: left"), ui.Div(ui.Class("f")), ui.Div(ui.Class("r")), ui.Text("text between"))),
+			ui.Div(css.Style("float: left"), ui.Div(ui.Class("f")), ui.Div(ui.Class("r")), ui.Text("text between"))),
 		"a float in a paragraph": styled(page,
-			ui.Div(ui.Style("display: inline-block"), ui.P(ui.Span(ui.Class("f")), ui.Text("some words")),
+			ui.Div(css.Style("display: inline-block"), ui.P(ui.Span(ui.Class("f")), ui.Text("some words")),
 				ui.P(ui.Text("short")))),
 		"a float before a block": styled(page,
-			ui.Div(ui.Style("float: left"), ui.Div(ui.Class("f")), ui.Div(ui.Text("a block beside")))),
+			ui.Div(css.Style("float: left"), ui.Div(ui.Class("f")), ui.Div(ui.Text("a block beside")))),
 		"a float wider than the room": styled(page,
-			ui.Div(ui.Style("width: 200px"),
-				ui.Div(ui.Style("float: left"), ui.Div(ui.Class("f")), ui.Text(sentence)))),
+			ui.Div(css.Style("width: 200px"),
+				ui.Div(css.Style("float: left"), ui.Div(ui.Class("f")), ui.Text(sentence)))),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {

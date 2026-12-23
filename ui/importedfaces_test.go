@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/gomono"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -20,8 +21,8 @@ func TestAnImportedSheetsFontFaceIsAskedForByTheTextNamingIt(t *testing.T) {
 		return []byte("@font-face { font-family: Later; src: url(later.ttf); }"), nil
 	}
 	fonts := func(_, _ string) ([]byte, error) { return gomono.TTF, nil }
-	d := ui.NewDocument(ui.FetchFonts(fonts), ui.FetchSheets(sheets),
-		ui.CSS(`@import "later.css"; span { font: 20px Later, sans-serif }`))
+	d := ui.NewDocument(ui.FetchFonts(fonts), css.FetchSheets(sheets),
+		css.CSS(`@import "later.css"; span { font: 20px Later, sans-serif }`))
 	text := ui.Span(ui.Text("iiii"))
 	d.Body().Append(ui.P(text))
 	size := geom.V2(800, 600)

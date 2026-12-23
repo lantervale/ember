@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,17 +25,17 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"corners.css": {Data: []byte(sheet)}}, "corners.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"corners.css": {Data: []byte(sheet)}}, "corners.css"))
 	for _, kind := range []string{"fill", "b1", "b2"} {
 		row := ui.Div(ui.Class("row"))
 		for _, r := range []int{2, 4, 8, 12} {
-			row.Append(ui.Div(ui.Class("box", kind), ui.Style(fmt.Sprintf("border-radius: %dpx", r))))
+			row.Append(ui.Div(ui.Class("box", kind), css.Style(fmt.Sprintf("border-radius: %dpx", r))))
 		}
 		d.Body().Append(row)
 	}
 	dark := ui.Div(ui.Class("row", "dark"))
 	for _, r := range []int{2, 4, 8, 12} {
-		dark.Append(ui.Div(ui.Class("box", "panel"), ui.Style(fmt.Sprintf("border-radius: %dpx", r))))
+		dark.Append(ui.Div(ui.Class("box", "panel"), css.Style(fmt.Sprintf("border-radius: %dpx", r))))
 	}
 	d.Body().Append(dark)
 	pages.Run(d, 360, 270)

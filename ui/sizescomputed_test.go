@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -41,8 +42,8 @@ func TestASizeOfACalculationComputesToItsPixels(t *testing.T) {
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))
 
-			box.SetStyle("font-size: 40px; " + c.name + ": " + c.value)
-			got, _ := d.ComputedValue(box, c.name)
+			css.SetStyle(box, "font-size: 40px; "+c.name+": "+c.value)
+			got, _ := css.ComputedValue(d, box, c.name)
 
 			assert.Equal(t, c.want, got)
 		})

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -23,7 +24,7 @@ func TestASelectsTextDoesNotOverflowItsScroller(t *testing.T) {
 select {
 	width: 100%;
 }`
-	doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(sheet))
+	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(sheet))
 	text := "this is a long long long long text this is a long long long long text"
 	scroller := ui.Div(ui.Class("scroller"), ui.Div(ui.Select(ui.Option(ui.Text(text)))))
 	doc.Body().Append(scroller)

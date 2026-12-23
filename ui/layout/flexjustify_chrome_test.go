@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -19,7 +20,7 @@ func TestFlexJustifyLeftAndRightMatchChrome(t *testing.T) {
 .cr { flex-direction: column-reverse } .rr { flex-direction: row-reverse } .rtl { direction: rtl }
 .v { writing-mode: vertical-rl } .vl { writing-mode: vertical-lr }`
 	box := func(classes, justify string) *ui.Node {
-		return ui.Div(ui.Class(strings.Fields(classes)...), ui.Style("justify-content: "+justify), ui.Div(), ui.Div())
+		return ui.Div(ui.Class(strings.Fields(classes)...), css.Style("justify-content: "+justify), ui.Div(), ui.Div())
 	}
 	var rows []*ui.Node
 	for _, classes := range []string{"f", "f rtl", "f rr", "f rr rtl", "f c", "f c rtl", "f cr", "f v", "f v rtl",

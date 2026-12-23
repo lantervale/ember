@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -14,7 +15,7 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 	item := ui.Li(ui.ID("item"), ui.Text("item"))
 	list := ui.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(ui.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase;
+	doc := ui.NewDocument(css.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase;
   text-indent: 1px; text-align: center; }
 #item::marker { font-size: 25px; color: rgb(0, 100, 200); display: none; position: absolute; }
 #item::first-line { background-color: rgb(10, 20, 30); letter-spacing: 12px; margin-left: 9px; }
@@ -22,7 +23,7 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 	doc.Body().Append(list)
 	win.Add(doc)
 	ember.New().AddEntities(win).RunFrames(2)
-	weight, _ := doc.ComputedValue(item, "font-weight")
+	weight, _ := css.ComputedValue(doc, item, "font-weight")
 
 	for _, c := range []struct{ pseudo, name, want string }{
 		{"marker", "font-size", "25px"},
@@ -42,14 +43,14 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 		{"before", "content", `"a"`},
 		{"after", "color", "#010203"},
 	} {
-		got, ok := doc.ComputedPseudoValue(item, c.pseudo, c.name)
+		got, ok := css.ComputedPseudoValue(doc, item, c.pseudo, c.name)
 		assert.True(t, ok, c.pseudo+" "+c.name)
 		assert.Equal(t, c.want, got, c.pseudo+" "+c.name)
 	}
 
-	_, ok := doc.ComputedPseudoValue(item, "no-such-pseudo", "color")
+	_, ok := css.ComputedPseudoValue(doc, item, "no-such-pseudo", "color")
 	assert.False(t, ok, "a pseudo-element ui does not know")
-	_, ok = doc.ComputedPseudoValue(item, "marker", "no-such-property")
+	_, ok = css.ComputedPseudoValue(doc, item, "marker", "no-such-property")
 	assert.False(t, ok, "a property ui does not know")
 }
 
@@ -57,7 +58,7 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 	item := ui.Li(ui.ID("item"), ui.Text("item"))
 	list := ui.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(ui.CSS(`#item::marker { font-kerning: none; font-variant-caps: small-caps;
+	doc := ui.NewDocument(css.CSS(`#item::marker { font-kerning: none; font-variant-caps: small-caps;
   direction: rtl; hyphens: none; word-break: break-all; tab-size: 10; animation-duration: 2s; }
 #item::first-line { background-blend-mode: hue; font-feature-settings: "smcp"; text-underline-position: under; }
 #item::first-letter { font-size-adjust: 0.5; animation-name: foo; }`))
@@ -79,7 +80,7 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 		{"first-letter", "font-size-adjust", "0.5"},
 		{"first-letter", "animation-name", "foo"},
 	} {
-		got, _ := doc.ComputedPseudoValue(item, c.pseudo, c.name)
+		got, _ := css.ComputedPseudoValue(doc, item, c.pseudo, c.name)
 		assert.Equal(t, c.want, got, c.pseudo+" "+c.name)
 	}
 }
@@ -90,7 +91,7 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 func TestABackdropReadsAsItComputes(t *testing.T) {
 	dialog := ui.Dialog(ui.Text("dialog"))
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(ui.CSS(`dialog { display: contents; position: static }
+	doc := ui.NewDocument(css.CSS(`dialog { display: contents; position: static }
 dialog::backdrop { display: contents; position: static }`))
 	doc.Body().Append(dialog)
 	win.Add(doc)
@@ -104,12 +105,12 @@ dialog::backdrop { display: contents; position: static }`))
 		{"position", "absolute"},
 		{"background-color", "#0000001a"},
 	} {
-		got, ok := doc.ComputedPseudoValue(dialog, "backdrop", c.name)
+		got, ok := css.ComputedPseudoValue(doc, dialog, "backdrop", c.name)
 		assert.True(t, ok, c.name)
 		assert.Equal(t, c.want, got, c.name)
 	}
-	display, _ := doc.ComputedValue(dialog, "display")
+	display, _ := css.ComputedValue(doc, dialog, "display")
 	assert.Equal(t, "block", display, "the dialog itself, in the top layer")
-	position, _ := doc.ComputedValue(dialog, "position")
+	position, _ := css.ComputedValue(doc, dialog, "position")
 	assert.Equal(t, "absolute", position, "the dialog itself, in the top layer")
 }

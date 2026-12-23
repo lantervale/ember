@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -21,10 +22,10 @@ const replacedSVG = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' 
 func TestAMarginTakenOffLeavesTheLayoutOfAPageWithout(t *testing.T) {
 	size := geom.V2(800, 600)
 	build := func(margin string) (*ui.Document, *ui.Node, *ui.Node) {
-		img := ui.Img(ui.Attr("src", replacedSVG), ui.Style("height: 100%"))
-		item := ui.Div(ui.Style("height: 100%; margin-bottom: "+margin), img)
+		img := ui.Img(ui.Attr("src", replacedSVG), css.Style("height: 100%"))
+		item := ui.Div(css.Style("height: 100%; margin-bottom: "+margin), img)
 		d := ui.NewDocument()
-		d.Body().Append(ui.Div(ui.Style("display: inline-grid; width: 100px"), item))
+		d.Body().Append(ui.Div(css.Style("display: inline-grid; width: 100px"), item))
 		return d, item, img
 	}
 	fresh, _, want := build("0")
@@ -33,7 +34,7 @@ func TestAMarginTakenOffLeavesTheLayoutOfAPageWithout(t *testing.T) {
 	d, item, img := build("50px")
 	d.Layout(size)
 	for _, m := range []string{"0", "50px", "0"} {
-		item.SetStyle("height: 100%; margin-bottom: " + m)
+		css.SetStyle(item, "height: 100%; margin-bottom: "+m)
 		d.Layout(size)
 	}
 	assert.Equal(t, want.Box(), img.Box())

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -56,23 +57,23 @@ func schemePage(doc *ui.Document) {
 			if !sharedColours(scheme, name) {
 				continue
 			}
-			body.Append(ui.Div(ui.Style(fmt.Sprintf("color-scheme: %s; color: %s; background-color: %s",
+			body.Append(ui.Div(css.Style(fmt.Sprintf("color-scheme: %s; color: %s; background-color: %s",
 				scheme, name, name))))
 		}
 	}
 	for _, scheme := range []string{"normal", "light", "dark", "light dark", "dark light", "only dark", "light only",
 		"sepia", "sepia dark"} {
-		body.Append(ui.Div(ui.Style("color-scheme: " + scheme +
+		body.Append(ui.Div(css.Style("color-scheme: " + scheme +
 			"; color: light-dark(#f00, #00f); background-color: Canvas; border-top-color: light-dark(Field, LinkText)")))
 	}
 	body.Append(
-		ui.Div(ui.Style("color-scheme: dark; color: CanvasText"), ui.Span(ui.Style("color-scheme: light"))),
-		ui.Div(ui.Style("color-scheme: dark; color: light-dark(red, CanvasText)"),
-			ui.Span(ui.Style("color-scheme: light"))),
-		ui.Div(ui.Style("color-scheme: dark; --ink: light-dark(red, blue)"),
-			ui.Span(ui.Style("color-scheme: light; color: var(--ink)")),
-			ui.Span(ui.Style("color: var(--ink); background-color: light-dark(rgb(1 2 3 / 50%), Mark)"))),
-		ui.Div(ui.Style("color-scheme: dark"), ui.Span(ui.Style("color: initial"))),
+		ui.Div(css.Style("color-scheme: dark; color: CanvasText"), ui.Span(css.Style("color-scheme: light"))),
+		ui.Div(css.Style("color-scheme: dark; color: light-dark(red, CanvasText)"),
+			ui.Span(css.Style("color-scheme: light"))),
+		ui.Div(css.Style("color-scheme: dark; --ink: light-dark(red, blue)"),
+			ui.Span(css.Style("color-scheme: light; color: var(--ink)")),
+			ui.Span(css.Style("color: var(--ink); background-color: light-dark(rgb(1 2 3 / 50%), Mark)"))),
+		ui.Div(css.Style("color-scheme: dark"), ui.Span(css.Style("color: initial"))),
 	)
 }
 
@@ -123,7 +124,7 @@ func TestChromeResolvesSystemColoursInEachScheme(t *testing.T) {
 	for _, prefers := range []platform.Appearance{platform.AppearanceLight, platform.AppearanceDark} {
 		for _, root := range []string{"normal", "light dark", "dark"} {
 			t.Run(fmt.Sprintf("%v %s", prefers, root), func(t *testing.T) {
-				doc := ui.NewDocument(ui.ColorScheme(prefers), ui.CSS(":root { color-scheme: "+root+" }"))
+				doc := ui.NewDocument(ui.ColorScheme(prefers), css.CSS(":root { color-scheme: "+root+" }"))
 				schemePage(doc)
 				size := geom.V2(400, 300)
 				doc.Layout(size)
@@ -163,7 +164,7 @@ func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 			if !sharedColours(scheme, "ButtonFace") {
 				t.Skip("Chrome's light controls take the system's colours here")
 			}
-			doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
+			doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
 			off := ui.Attr("disabled", "")
 			doc.Body().Append(
 				ui.Button(ui.Text("Go")), ui.Button(off, ui.Text("Go")), ui.Input(), ui.Input(off),

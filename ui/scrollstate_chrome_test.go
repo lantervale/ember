@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -52,7 +53,7 @@ func TestScrollStateQueriesAnswerAsChromes(t *testing.T) {
 		return out
 	}
 	scrolls := []geom.Vec2{{}, {Y: 40}, {X: 30}, {X: 30, Y: 400}, {}, {X: -30}, {}}
-	d := ui.NewDocument(ui.CSS(scrollStateSheet))
+	d := ui.NewDocument(css.CSS(scrollStateSheet))
 	var scrollers []*ui.Node
 	for i := range scrolls {
 		args := []ui.Arg{ui.Class("scroller", "self")}

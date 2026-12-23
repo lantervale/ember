@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -16,7 +17,7 @@ func neutralDisclosure(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Disclose(),
-			ui.Style("display: block"),
+			css.Style("display: block"),
 		},
 		args...,
 	)
@@ -29,7 +30,7 @@ func neutralDiscloser(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Discloser(),
-			ui.Style("display: block"),
+			css.Style("display: block"),
 		},
 		args...,
 	)
@@ -76,7 +77,7 @@ func TestAClosedDisclosureHidesEverythingButItsFirstDiscloser(t *testing.T) {
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		first := title(ui.Text("First"))
 		second := title(ui.Text("Second"))
-		shown := ui.Div(ui.Style("display: block !important"), ui.Text("inside"))
+		shown := ui.Div(css.Style("display: block !important"), ui.Text("inside"))
 		n := fold(first, ui.Text("bare text"), second, shown)
 		l := liveDoc(t, n)
 		assert.InDelta(t, first.Box().H, n.Box().H, 0.01, "its bare text takes no room")
@@ -94,7 +95,7 @@ func TestTheBareTextOfADisclosureShowsOnlyWhileItIsOpen(t *testing.T) {
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		for _, display := range []string{"block", "inline", "flex", "contents"} {
 			head := title(ui.Text("The old well"))
-			n := fold(ui.Style("display: "+display), head, ui.Text("Bring three buckets."))
+			n := fold(css.Style("display: "+display), head, ui.Text("Bring three buckets."))
 			bare := n.Children()[1]
 			l := liveDoc(t, ui.Div(n))
 			shown := func() bool {
@@ -115,7 +116,7 @@ func TestADisclosuresOpenAttributeAndStateFollowIt(t *testing.T) {
 	const sheet = ":open { color: rgb(255, 0, 0) }"
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		n := fold(ui.Open(), title(ui.Text("The old well")))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.True(t, l.doc.Open(n), "started open")
 		assert.Equal(t, paintedRed, l.colorOf(t, n))
 
