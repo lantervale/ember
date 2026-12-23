@@ -579,7 +579,7 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 			longhands[orderIndex[name]].prop.set(x, v)
 			out[name] = cascadedValue{text: pixels(float64(x.env.snap(c.OutlineWidth, true))), declared: true}
 		case name == propFlexWrap:
-			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(x, v)], declared: true}
+			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}
 		case name == propFlexLineCount:
 			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
 		case percentRandom(v) && !colored[name]:
