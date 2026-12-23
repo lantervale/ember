@@ -102,20 +102,20 @@ func TestAButtonWithNoTypeSubmitsItsFormAndAPressDoesNot(t *testing.T) {
 
 func TestATypeResetEmptiesTheFieldItsAriaControlsNames(t *testing.T) {
 	field := ui.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ember"))
-	clear := ui.Element("clear-button", ui.Press(), ui.Type("reset"), ui.Attr("aria-controls", "name"), ui.Text("Clear"))
-	s := stageOf(field, clear)
+	wipe := ui.Element("wipe-button", ui.Press(), ui.Type("reset"), ui.Attr("aria-controls", "name"), ui.Text("Clear"))
+	s := stageOf(field, wipe)
 
-	s.click(clear)
+	s.click(wipe)
 
 	assert.Empty(t, s.doc.Value(field))
 }
 
 func TestATypeResetEmptiesTheFieldBesideIt(t *testing.T) {
 	field := ui.Input(ui.Type("text"), ui.Value("Ember"))
-	clear := ui.Element("clear-button", ui.Press(), ui.Type("reset"), ui.Text("Clear"))
-	s := stageOf(ui.Div(field, clear))
+	wipe := ui.Element("wipe-button", ui.Press(), ui.Type("reset"), ui.Text("Clear"))
+	s := stageOf(ui.Div(field, wipe))
 
-	s.click(clear)
+	s.click(wipe)
 
 	assert.Empty(t, s.doc.Value(field))
 }

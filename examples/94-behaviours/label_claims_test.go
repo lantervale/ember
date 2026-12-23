@@ -33,9 +33,9 @@ func TestALabelsControlIsTheFirstInsideItWithoutFor(t *testing.T) {
 
 func TestALabelsControlCanBeAnyTagOfHTMLOrAGivenBehaviour(t *testing.T) {
 	box := ui.Input(ui.Type("checkbox"))
-	range_ := ui.Element("volume", ui.Range(), ui.Style(barLook), ui.Text(" "))
+	slider := ui.Element("volume", ui.Range(), ui.Style(barLook), ui.Text(" "))
 	line := ui.Input(ui.Type("text"))
-	tests := map[string]*ui.Node{"checkbox": box, "range": range_, "text": line}
+	tests := map[string]*ui.Node{"checkbox": box, "range": slider, "text": line}
 	for name, control := range tests {
 		t.Run(name, func(t *testing.T) {
 			row := ui.Element("row", ui.Labels(), ui.Span(ui.Text("Name")), control)

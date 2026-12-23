@@ -43,13 +43,19 @@ func TestAPictureOnePressesIsAnElementThatPressesWithThePictureInIt(t *testing.T
 	assert.Equal(t, "picture", picture.Behaviour().String())
 }
 
-func pictureStage(nodes ...*ui.Node) *stage {
-	return stageWith([]ui.DocumentOption{ui.Images(sheets)}, nodes...)
+func pictureStage(nodes ...*ui.Node) {
+	stageWith([]ui.DocumentOption{ui.Images(sheets)}, nodes...)
 }
 
 func TestAPictureIsAsBigAsItsPictureOrWhatTheStyleGivesKeepingItsRatio(t *testing.T) {
 	natural := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"))
-	wide := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), ui.Style("width: 72px"))
+	wide := ui.Element(
+		"wall-frame",
+		ui.ShowPicture(),
+		ui.Attr("src", "panel.png"),
+		ui.Attr("alt", "A panel"),
+		ui.Style("width: 72px"),
+	)
 	pictureStage(natural, wide)
 
 	assert.InDelta(t, 24, natural.Box().W, 0.01)
