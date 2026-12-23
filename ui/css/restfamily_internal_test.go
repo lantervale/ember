@@ -176,3 +176,20 @@ func TestTheLastFlaggedEntriesInheritWhole(t *testing.T) {
 	assert.Equal(t, 7, style.ZIndex)
 	assert.False(t, style.ZAuto)
 }
+
+// scrollbar-color is resolved in the element's scheme as every colour longhand:
+// the dark side of light-dark() and the dark system colours under a dark
+// scheme, where the old entry read its colours outside the scheme.
+func TestScrollbarColoursFollowTheScheme(t *testing.T) {
+	t.Parallel()
+
+	src := `p { scrollbar-color: light-dark(red, blue) Canvas }
+#d { color-scheme: dark }`
+	l, d := el(dom.P, "l"), el(dom.P, "d")
+	schemeOf(t, src, false, l, d)
+
+	assert.Equal(t, hex("#f00"), styleOf(l).ScrollbarThumb)
+	assert.Equal(t, hex("#fff"), styleOf(l).ScrollbarTrack)
+	assert.Equal(t, hex("#00f"), styleOf(d).ScrollbarThumb)
+	assert.Equal(t, hex("#121212"), styleOf(d).ScrollbarTrack)
+}
