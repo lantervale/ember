@@ -160,12 +160,12 @@ func unitsOf(f func(Dim) Dim) elementUnits {
 // channel of calc(0 / 0) is one.
 func assertSameColour(t *testing.T, want, got colour, msg string) {
 	t.Helper()
-	assert.Equal(t, want.sp, got.sp, msg+": space")
-	assert.Equal(t, want.missing, got.missing, msg+": none channels")
+	assert.Equal(t, want.Space, got.Space, msg+": space")
+	assert.Equal(t, want.Missing, got.Missing, msg+": none channels")
 	for i := range 3 {
-		assertSameNumber(t, want.ch[i], got.ch[i], msg+": channel")
+		assertSameNumber(t, want.Ch[i], got.Ch[i], msg+": channel")
 	}
-	assertSameNumber(t, want.alpha, got.alpha, msg+": alpha")
+	assertSameNumber(t, want.Alpha, got.Alpha, msg+": alpha")
 }
 
 func assertSameNumber(t *testing.T, want, got float64, msg string) {
@@ -193,7 +193,7 @@ func TestAColourThatNeedsNothingOfTheElementIsReadAsItsColour(t *testing.T) {
 		x, err := readColour(value2(src), false)
 		require.NoError(t, err, src)
 		assert.NotEqual(t, plainExpr{}, x, src)
-		assert.False(t, x.fixed(), src)
+		assert.False(t, x.Fixed(), src)
 	}
 }
 
@@ -209,20 +209,20 @@ func TestAColourReadOnceIsWorkedOutOnEachElement(t *testing.T) {
 		env  colourEnv
 		want Color
 	}{
-		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{cur: blue, hasCur: true}, Color{B: 0.5, A: 1}},
-		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{cur: red, hasCur: true}, Color{R: 1, A: 1}},
+		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{Cur: blue, HasCur: true}, Color{B: 0.5, A: 1}},
+		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{Cur: red, HasCur: true}, Color{R: 1, A: 1}},
 		{"rgb(from currentcolor r g b)", colourEnv{}, Color{A: 1}},
-		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{units: unitsFunc(twelve)}, Color{R: 1, A: 1}},
+		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{Units: unitsFunc(twelve)}, Color{R: 1, A: 1}},
 		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{}, Color{A: 1}},
-		{"light-dark(red, blue)", colourEnv{dark: true}, blue},
+		{"light-dark(red, blue)", colourEnv{Dark: true}, blue},
 		{"light-dark(red, blue)", colourEnv{}, red},
-		{"Canvas", colourEnv{dark: true}, Color{R: 0x12 / 255.0, G: 0x12 / 255.0, B: 0x12 / 255.0, A: 1}},
+		{"Canvas", colourEnv{Dark: true}, Color{R: 0x12 / 255.0, G: 0x12 / 255.0, B: 0x12 / 255.0, A: 1}},
 		{"Canvas", colourEnv{}, Color{R: 1, G: 1, B: 1, A: 1}},
-		{"color-mix(in srgb, light-dark(red, blue), light-dark(red, blue))", colourEnv{dark: true}, blue},
+		{"color-mix(in srgb, light-dark(red, blue), light-dark(red, blue))", colourEnv{Dark: true}, blue},
 	} {
 		x, err := readColour(value2(c.src), false)
 		require.NoError(t, err, c.src)
-		got := x.eval(c.env).sRGB()
+		got := x.Eval(c.env).SRGB()
 		assert.InDelta(t, c.want.R, got.R, 1e-9, "%s: red", c.src)
 		assert.InDelta(t, c.want.G, got.G, 1e-9, "%s: green", c.src)
 		assert.InDelta(t, c.want.B, got.B, 1e-9, "%s: blue", c.src)

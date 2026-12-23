@@ -2385,6 +2385,10 @@ func (x *ctx) linear(c Component, cur color.Color) color.Color {
 }
 
 // absolute is d with the element's font-relative units worked out.
+// Absolute is absolute for the colour tree, which works a channel's math
+// out in the element's units (values.ElementUnits).
+func (x *ctx) Absolute(d Dim) Dim { return x.absolute(d) }
+
 func (x *ctx) absolute(d Dim) Dim {
 	return d.Absolute(x.units(&d))
 }
@@ -2404,7 +2408,7 @@ func linearWith(c Component, cur color.Color, units elementUnits) color.Color {
 		s, _ = parseColor(c)
 	}
 
-	return linearOf(colour{ch: [3]float64{s.R, s.G, s.B}, alpha: s.A})
+	return linearOf(colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A})
 }
 
 //nolint:gochecknoglobals // lookup table

@@ -739,10 +739,10 @@ func mixedColour(c Component) (Component, bool) {
 	if err != nil {
 		return Component{}, false
 	}
-	if col.sp == spaceHSL || col.sp == spaceHWB {
-		col = col.to(spaceSRGB)
+	if col.Space == spaceHSL || col.Space == spaceHWB {
+		col = col.To(spaceSRGB)
 	}
-	mixed := Component{Token: Token{Kind: Ident, Text: col.computed()}}
+	mixed := Component{Token: Token{Kind: Ident, Text: computedColourText(col)}}
 	return mixed, true
 }
 
@@ -762,9 +762,9 @@ func relativeColour(c Component) (Component, bool) {
 	if err != nil {
 		return Component{}, false
 	}
-	text := col.computed()
+	text := computedColourText(col)
 	if legacyColorFunction(strings.ToLower(c.Text)) {
-		text = col.legacyComputed()
+		text = legacyComputedText(col)
 	}
 	made := Component{Token: Token{Kind: Ident, Text: text}}
 	return made, true
@@ -781,7 +781,7 @@ func ownSpace(c Component) (Component, bool) {
 	if err != nil {
 		return Component{}, false
 	}
-	written := Component{Token: Token{Kind: Ident, Text: col.computed()}}
+	written := Component{Token: Token{Kind: Ident, Text: computedColourText(col)}}
 	return written, true
 }
 

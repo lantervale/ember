@@ -295,7 +295,7 @@ func (x *ctx) colour(c Component) colour {
 	if isWord(c, kwCurrentColor) {
 		return colourOfLinear(x.c.Color)
 	}
-	cur := colourOfLinear(x.c.Color).sRGB()
+	cur := colourOfLinear(x.c.Color).SRGB()
 	own, err := colourParser{cur: &cur}.read(c)
 	if err != nil {
 		return colourOfLinear(x.color(c))
