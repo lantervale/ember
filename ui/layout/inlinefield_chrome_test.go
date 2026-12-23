@@ -17,7 +17,7 @@ func TestATextInputSetInlineStandsWholeAsChrome(t *testing.T) {
 input { display: inline; font: 16px Go }
 .sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
 
-	page := func(nodes ...*ui.Node) *ui.Document {
+	inlined := func(nodes ...*ui.Node) *ui.Document {
 		d := ui.NewDocument(ui.CSS(sheet))
 		d.Body().Append(nodes...)
 
@@ -25,28 +25,28 @@ input { display: inline; font: 16px Go }
 	}
 
 	cases := map[string]*ui.Document{
-		"in a line of text": page(
+		"in a line of text": inlined(
 			ui.P(
 				ui.Text("before "),
 				ui.Input(ui.Value("Ember")),
 				ui.Text(" after"),
 			),
 		),
-		"empty": page(
+		"empty": inlined(
 			ui.P(
 				ui.Text("before "),
 				ui.Input(),
 				ui.Text(" after"),
 			),
 		),
-		"of a width, a height and margins": page(
+		"of a width, a height and margins": inlined(
 			ui.P(
 				ui.Text("before "),
 				ui.Input(ui.Class("sized"), ui.Value("Ember")),
 				ui.Text(" after"),
 			),
 		),
-		"inside a span": page(
+		"inside a span": inlined(
 			ui.P(
 				ui.Span(
 					ui.Text("before "),
@@ -55,7 +55,7 @@ input { display: inline; font: 16px Go }
 				ui.Text(" after"),
 			),
 		),
-		"wrapping": page(
+		"wrapping": inlined(
 			ui.P(
 				ui.Style("width: 150px"),
 				ui.Text("a few words before "),
