@@ -1,0 +1,95 @@
+package values_test
+
+import (
+	"math"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/values"
+)
+
+func fixed(n float64) values.Random { return values.Random{N: n} }
+
+func keyed(key string) values.Random { return values.Random{Key: key} }
+
+func TestARandomOfKnownBoundsAndANumberIsWorkedOutAtOnce(t *testing.T) {
+	t.Parallel()
+
+	d := values.RandomTerm(fixed(0.25), values.Pixels(10), values.Pixels(50), nil)
+	assert.False(t, d.HasTerms())
+	assert.Equal(t, values.Length, d.Type())
+	assert.InDelta(t, 20, d.Resolve(0), 1e-9, "a quarter of the way")
+
+	step := values.Pixels(15)
+	d = values.RandomTerm(fixed(0.5), values.Pixels(10), values.Pixels(50), &step)
+	assert.InDelta(t, 25, d.Resolve(0), 1e-9, "by steps of 15: 10, 25, 40; half of the way is the second")
+
+	assert.InDelta(t, 50, values.RandomTerm(fixed(0.5), values.Pixels(50), values.Pixels(10), nil).Resolve(0), 1e-9,
+		"a maximum below the minimum is the minimum")
+	infinite := values.Of(values.Length, math.Inf(1))
+	assert.True(t, math.IsNaN(values.RandomTerm(fixed(0.5), values.Pixels(0), infinite, nil).Resolve(0)),
+		"an infinite range is NaN")
+	assert.InDelta(t, 10, values.RandomTerm(fixed(0.5), values.Pixels(10), values.Pixels(50), &infinite).Resolve(0), 1e-9,
+		"an infinite step is the minimum")
+	zero := values.Pixels(0)
+	assert.InDelta(t, 30, values.RandomTerm(fixed(0.5), values.Pixels(10), values.Pixels(50), &zero).Resolve(0), 1e-9,
+		"a step of zero is no step")
+}
+
+func TestARandomOfRelativeBoundsWaitsForTheElementsUnits(t *testing.T) {
+	t.Parallel()
+
+	d := values.RandomTerm(fixed(0.5), values.Ems(2), values.Ems(1), nil)
+	require.True(t, d.HasTerms(), "the bounds' order waits for the font")
+	assert.True(t, d.Deferred())
+
+	absolute := d.Absolute(&values.Units{Em: 16, Rem: 16})
+	assert.False(t, absolute.HasTerms())
+	assert.InDelta(t, 32, absolute.Resolve(0), 1e-9, "32px is below 16px once known, so the minimum, 32px")
+}
+
+func TestARandomOfAKeyWaitsForTheElementsNumber(t *testing.T) {
+	t.Parallel()
+
+	d := values.RandomTerm(keyed("--k"), values.Pixels(10), values.Pixels(50), nil)
+	require.True(t, d.HasTerms(), "the number waits for the element")
+
+	left := d.Absolute(&values.Units{})
+	assert.True(t, left.HasTerms(), "no element, no number: the term waits")
+	assert.InDelta(t, 0, left.Resolve(0), 1e-9, "and counts for nothing meanwhile")
+
+	asked := ""
+	answered := d.Absolute(&values.Units{Random: func(key string) float64 {
+		asked = key
+		return 0.75
+	}})
+	assert.Equal(t, "--k", asked)
+	assert.False(t, answered.HasTerms())
+	assert.InDelta(t, 40, answered.Resolve(0), 1e-9)
+}
+
+func TestARandomOfPercentagesResolvesAgainstWhatTheyStandFor(t *testing.T) {
+	t.Parallel()
+
+	d := values.RandomTerm(fixed(0.5), values.Pct(10), values.Pct(50), nil)
+	assert.True(t, d.HasPercent())
+	absolute := d.Absolute(&values.Units{})
+	require.True(t, absolute.HasTerms(), "a percentage of something waits for the thing")
+	assert.InDelta(t, 60, absolute.Resolve(200), 1e-9, "30% of 200")
+
+	keyedPct := values.RandomTerm(keyed("--k"), values.Pct(10), values.Pct(50), nil)
+	drawn := keyedPct.Absolute(&values.Units{Random: func(string) float64 { return 0 }})
+	assert.InDelta(t, 20, drawn.Resolve(200), 1e-9, "the key answered, the percentages still wait: 10% of 200")
+}
+
+func TestARandomInsideAFunctionFoldsWithIt(t *testing.T) {
+	t.Parallel()
+
+	inner := values.RandomTerm(fixed(0.5), values.Ems(1), values.Ems(3), nil)
+	d, ok := values.Pixels(4).Add(inner, 1)
+	require.True(t, ok)
+	assert.True(t, d.HasTerms())
+	assert.InDelta(t, 4+20, d.Absolute(&values.Units{Em: 10}).Resolve(0), 1e-9)
+}
