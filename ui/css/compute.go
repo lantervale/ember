@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -592,7 +593,7 @@ type ctx struct {
 	// from the style worked out under it.
 	afterParent *computed.Computed
 	// base is where the sheet the declaration being applied came from is.
-	base     *origin
+	base     *rules.Origin
 	expanded map[*Declaration]map[string][]Component
 	// beyondVars is set while a substitution reads something else than
 	// the element's custom properties (env(), if(), attr(), a custom
@@ -600,6 +601,9 @@ type ctx struct {
 	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
+	// lateOwn is set while a late value is settled once a variable it read
+	// holds what the element itself answers (late.go, Custom).
+	lateOwn bool
 	// cacheable is set for an element the cache may hold, key its key,
 	// and perNode once its style read something of the element itself
 	// (attr(), container units…), which keeps it out. pending are the
@@ -942,15 +946,15 @@ func (r *restyler) transitOf(x *ctx, n *dom.Node) {
 func (r *restyler) overKeyframe(casc *cascaded) {
 	for i := range r.keyframe {
 		d := &r.keyframe[i]
-		if strings.HasPrefix(d.Name, "--") {
-			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name == d.Name && c.Important }) {
+		if strings.HasPrefix(d.Name(), "--") {
+			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name() == d.Name() && c.Important() }) {
 				casc.custom = append(casc.custom, d)
 			}
 			continue
 		}
-		for _, name := range longhandsOf(d.Name) {
+		for _, name := range longhandsOf(d.Name()) {
 			name = casc.flow.place(name, d)
-			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important {
+			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important() {
 				casc.longhands[orderIndex[name]] = d
 			}
 		}
@@ -1362,7 +1366,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	x.stack = append(x.stack, name)
 	prop, calls, at := x.randomProp, x.calls, x.randomAt
 	x.randomProp, x.calls, x.randomAt = name, 0, 0
-	v, ok := x.substitute(d.Value)
+	v, ok := x.substitute(sourceOf(d).value)
 	x.randomProp, x.calls, x.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
@@ -1507,7 +1511,7 @@ func (x *ctx) envValue(c Component) ([]Component, bool) {
 // apply computes one longhand from its winning declaration, or from
 // inheritance or its initial value when it has none.
 func (x *ctx) apply(l *longhand, d *Declaration) {
-	name, p := l.name, l.prop
+	name := l.name
 	if d == nil && l.inherited && !x.root && !applyEvery {
 		x.unsetInherited(name)
 		return
@@ -1531,8 +1535,8 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		}
 		return
 	}
-	x.base = d.base
-	if x.placed(p, d, name) {
+	x.base = d.Origin()
+	if x.placed(l, d) {
 		return
 	}
 	v, ok := x.valueOf(name, d)
@@ -1544,7 +1548,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if ok {
 		kw = globalKeyword(v)
 	}
-	if ok && kw == "" && hasVar(d.Value) {
+	if ok && kw == "" && hasVar(sourceOf(d).value) {
 		if chk := checks[name]; chk != nil && chk(v) != nil {
 			ok = false
 		}
@@ -1580,13 +1584,37 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 	}
 }
 
-// placed computes a longhand from what its declaration read once, at
-// parse, when it did and the longhand is in no cycle: true when it did.
-func (x *ctx) placed(p prop, d *Declaration, name string) bool {
-	if !d.read || x.cyclic[name] {
+// placed computes l from what its declaration d holds besides tokens, and
+// reports whether it did: the specified value d read at parse, placed; or
+// d's late value, settled on the element, then placed, or applied as the
+// keyword of the cascade it settled to, or unset where it is invalid here.
+// A longhand in a cycle is left to the token path, which unsets it, and so
+// is a late value whose variable holds what the element answers itself.
+func (x *ctx) placed(l *longhand, d *Declaration) bool {
+	p := l.prop
+	if x.cyclic[l.name] {
 		return false
 	}
-	p.place(x, d.specified)
+	if specified, read := d.Specified(); read {
+		p.place(x, specified)
+		return true
+	}
+	late := d.Late()
+	if late == nil || p.settle == nil {
+		return false
+	}
+	specified, keyword, ok, here := x.settled(p, d, late)
+	if !here {
+		return false
+	}
+	switch {
+	case !ok:
+		x.applyAs(l, kwUnset, nil)
+	case keyword != rules.NoKeyword:
+		x.applyAs(l, keyword.String(), nil)
+	default:
+		p.place(x, specified)
+	}
 
 	return true
 }
@@ -1611,7 +1639,7 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
 	x.raw = map[string]*Declaration{}
 	for _, d := range decls {
-		x.raw[d.Name] = d
+		x.raw[d.Name()] = d
 	}
 	x.vars = map[string][]Component{}
 	x.resolving = map[string]bool{}
@@ -1641,28 +1669,30 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 // registration), the text is worked out once and kept on d, which every
 // element matched by the rule reads.
 func customText(d *Declaration, v []Component) string {
-	asWritten := len(v) > 0 && len(d.Value) == len(v) && &v[0] == &d.Value[0]
+	src := sourceOf(d)
+	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
 	if !asWritten {
 		return join(v)
 	}
-	if !d.texted {
-		d.text, d.texted = join(v), true
+	if !src.texted {
+		src.text, src.texted = join(v), true
 	}
-	return d.text
+	return src.text
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
 // false when they leave none.
 func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	key := x.keyOf(name, d)
+	src := sourceOf(d)
 	switch {
-	case d.longhands != nil:
-		return d.longhands[key], true
-	case d.Name != key:
+	case src.longhands != nil:
+		return src.longhands[key], true
+	case d.Name() != key:
 		long := x.expandedOf(d)
 		return long[key], long != nil
-	case d.vals != nil:
-		return d.vals, true
+	case src.vals != nil:
+		return src.vals, true
 	default:
 		x.inContent = name == kwContent
 		v, ok, _ := x.substituted(d)
@@ -1679,14 +1709,11 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 // attr() brought in is keyed only once substituted; a typed attr()'s own
 // random()s are keyed ua-early-<property>-<n>.
 func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
-	prop := d.Name
-	if d.logical != "" {
-		prop = d.logical
-	}
+	prop, value := d.WrittenName(), sourceOf(d).value
 	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
-	v, ok := x.substitute(d.Value)
+	v, ok := x.substitute(value)
 	x.randomProp = ""
-	if ok && hasRandom(v) && !onlyRandom(d.Value) {
+	if ok && hasRandom(v) && !onlyRandom(value) {
 		v = keyRandoms(v, prop)
 	}
 	return v, ok
@@ -2130,6 +2157,13 @@ type prop struct {
 	// nil until the longhand is described in three parts.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
+	// late is the late value of a declaration read through variables, made
+	// at parse (late.go), and settle what it settles to on the element: the
+	// specified value to place, or the keyword of the cascade; false where
+	// it is invalid there. Both are nil until the longhand settles late
+	// values itself (lateProp).
+	late   func(name string, v []Component) any
+	settle func(x *ctx, late any) (any, rules.Keyword, bool)
 }
 
 // painted has p interpolate in Shown alone.
@@ -3696,7 +3730,7 @@ func imageSource(x *ctx, v []Component) string {
 	if x == nil {
 		return src
 	}
-	return x.base.resolve(src)
+	return x.base.Resolve(src)
 }
 
 // imageSourceField is border-image-source or mask-border-source: the
@@ -4574,10 +4608,6 @@ func closedSlot(n *dom.Node) bool {
 	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
 		return false
 	}
-	for _, c := range p.Children() {
-		if !c.IsText() && c.Behaviour() == dom.Discloser {
-			return c != n
-		}
-	}
-	return true
+
+	return dom.FirstDiscloser(p) != n
 }

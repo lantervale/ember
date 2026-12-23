@@ -18,6 +18,6 @@ func TestAWidthTakesCalcSize(t *testing.T) {
 		decls, warns := css.ParseInline(declaration, css.Browser())
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
-		assert.Equal(t, declaration[len("width: "):], decls[0].Specified(), declaration)
+		assert.Equal(t, declaration[len("width: "):], css.SpecifiedOf(decls[0]), declaration)
 	}
 }

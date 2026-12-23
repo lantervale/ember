@@ -7,7 +7,9 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -309,12 +311,11 @@ func (s *Sheet) indexed() *index {
 			}
 			x.indexScope(r, ri)
 			for _, d := range r.Decls {
-				p, ok := properties[d.Name]
-				if ok && p.inherited ||
-					!slices.ContainsFunc(items(d.Value), func(c Component) bool { return isWord(c, "inherit") }) {
+				p, ok := properties[d.Name()]
+				if ok && p.inherited || !d.MayInherit() {
 					continue
 				}
-				x.inheritFrom(d.Name)
+				x.inheritFrom(d.Name())
 			}
 		}
 		s.index = x
@@ -497,7 +498,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 			}
 			for di := range s.Rules[r].Decls {
 				d := &s.Rules[r].Decls[di]
-				m.out = append(m.out, applied{decl: d, level: levelOf(si == 0, d.Important), layer: layer,
+				m.out = append(m.out, applied{decl: d, level: levelOf(si == 0, d.Important()), layer: layer,
 					spec: m.best[r].spec, near: m.best[r].near, order: order})
 				order++
 			}
@@ -505,7 +506,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 	}
 	for i := range inline {
 		d := &inline[i]
-		m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important), inline: true, order: order})
+		m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important()), inline: true, order: order})
 		order++
 	}
 	slices.SortStableFunc(m.out, func(a, b applied) int {
@@ -576,7 +577,7 @@ func (m *matcher) active(sel Selector) bool {
 
 func (m *matcher) contained(r *Rule, e *dom.Node) bool {
 	for _, c := range r.containers {
-		if !c.holds(e, m.self, m.env) {
+		if !conditions.Contained(c, e, m.self, m.env) {
 			return false
 		}
 	}
@@ -626,12 +627,12 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	reverts := false
 	for k, a := range list {
 		d := a.decl
-		if strings.HasPrefix(d.Name, "--") {
+		if strings.HasPrefix(d.Name(), "--") {
 			m.custom = append(m.custom, d)
 			continue
 		}
-		reverts = reverts || revertOf(d) != ""
-		if long, ok := shorthands[d.Name]; ok {
+		reverts = reverts || d.Keyword().RollsBack()
+		if long, ok := shorthands[d.Name()]; ok {
 			for _, l := range long {
 				l = f.place(l, d)
 				if pseudo == "" || takesProperty(pseudo, l) {
@@ -640,14 +641,14 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 			}
 			continue
 		}
-		name := f.place(d.Name, d)
+		name := f.place(d.Name(), d)
 		if pseudo == "" || takesProperty(pseudo, name) {
 			m.long[orderIndex[name]], m.at[orderIndex[name]] = d, k
 		}
 	}
 	if reverts {
 		for i, d := range m.long {
-			if d != nil && revertOf(d) != "" {
+			if d != nil && d.Keyword().RollsBack() {
 				m.long[i] = rolledBack(list, m.at[i], order[i])
 			}
 		}
@@ -660,14 +661,14 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMode {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].decl
-		if d.Name != propWritingMode {
+		if d.Name() != propWritingMode {
 			continue
 		}
-		if len(d.vals) == 1 && isWord(d.vals[0], "initial") {
+		if d.Keyword() == rules.Initial {
 			return computed.HorizontalTB
 		}
-		if len(d.vals) == 1 {
-			if v, ok := writingModes[strings.ToLower(d.vals[0].Text)]; ok {
+		if vals := sourceOf(d).vals; len(vals) == 1 {
+			if v, ok := writingModes[strings.ToLower(vals[0].Text)]; ok {
 				return v
 			}
 		}
@@ -681,48 +682,20 @@ func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMo
 func directionIn(list []applied, dir computed.Direction) computed.Direction {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].decl
-		if d.Name != propDirection {
+		if d.Name() != propDirection {
 			continue
 		}
-		if len(d.vals) == 1 && isWord(d.vals[0], "initial") {
+		if d.Keyword() == rules.Initial {
 			return computed.LTR
 		}
-		if len(d.vals) == 1 {
-			if v, ok := directions[strings.ToLower(d.vals[0].Text)]; ok {
+		if vals := sourceOf(d).vals; len(vals) == 1 {
+			if v, ok := directions[strings.ToLower(vals[0].Text)]; ok {
 				return v
 			}
 		}
 		return dir
 	}
 	return dir
-}
-
-// revertOf is revert or revert-layer when d's value is that keyword
-// alone, "" otherwise.
-func revertOf(d *Declaration) string {
-	word, alone := soleWord(d.Value)
-	if alone && isWord(word, kwRevert, kwRevertLayer) {
-		return strings.ToLower(word.Text)
-	}
-	return ""
-}
-
-// soleWord is the one component of v that is not whitespace, when there
-// is exactly one; copying nothing, for the cascade asks it of every
-// declaration of every element.
-func soleWord(v []Component) (Component, bool) {
-	var word Component
-	found := false
-	for _, c := range v {
-		if c.Kind == Whitespace {
-			continue
-		}
-		if found {
-			return Component{}, false
-		}
-		word, found = c, true
-	}
-	return word, found
 }
 
 // rolledBack is the declaration of the longhand name that wins once
@@ -737,7 +710,7 @@ func rolledBack(list []applied, at int, name string) *Declaration {
 		if !setsLonghand(b.decl, name) || !survives(a, b) {
 			continue
 		}
-		if revertOf(b.decl) != "" {
+		if b.decl.Keyword().RollsBack() {
 			a = b
 			continue
 		}
@@ -748,14 +721,14 @@ func rolledBack(list []applied, at int, name string) *Declaration {
 
 // survives reports whether b, ranked under a, is left by a's rollback.
 func survives(a, b applied) bool {
-	if revertOf(a.decl) == kwRevertLayer && b.level == a.level && (b.layer != a.layer || b.inline != a.inline) {
+	if a.decl.Keyword() == rules.RevertLayer && b.level == a.level && (b.layer != a.layer || b.inline != a.inline) {
 		return true
 	}
 	return (a.level == authorNormal || a.level == authorImportant) && b.level == agentNormal
 }
 
 func setsLonghand(d *Declaration, name string) bool {
-	return d.Name == name || slices.Contains(shorthands[d.Name], name)
+	return d.Name() == name || slices.Contains(shorthands[d.Name()], name)
 }
 
 // declared reports whether the last cascade has a declaration of the

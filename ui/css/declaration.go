@@ -1,0 +1,184 @@
+package css
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/rules"
+)
+
+// Declaration is one property and its value, as the engine applies it
+// (decision 0299). The value's tokens are the language's: sourceOf.
+type Declaration = rules.Declaration
+
+// source is what the language keeps of a declaration's value.
+type source struct {
+	// value has no surrounding whitespace and no !important.
+	value []Component
+	// longhands is a shorthand's expansion, and vals a longhand's value
+	// without whitespace, when it has no var().
+	longhands map[string][]Component
+	vals      []Component
+	// text is a custom property's value as a computed value's text, once
+	// an element took it as it is written (customText).
+	text   string
+	texted bool
+}
+
+// unwritten is the source of a declaration the language did not write.
+var unwritten = &source{} //nolint:gochecknoglobals // never written to
+
+// sourceOf is what d keeps of its text.
+func sourceOf(d *Declaration) *source {
+	kept, ours := d.Source().(*source)
+	if !ours {
+		return unwritten
+	}
+
+	return kept
+}
+
+// declarationText is d as it was written, without its semicolon.
+func declarationText(d *Declaration) string {
+	text := d.WrittenName() + ": " + join(sourceOf(d).value)
+	if d.Important() {
+		text += " !important"
+	}
+
+	return text
+}
+
+// keywordOf is the keyword of the cascade v is alone.
+func keywordOf(v []Component) rules.Keyword {
+	word, alone := soleWord(v)
+	if !alone || word.Kind != Ident {
+		return rules.NoKeyword
+	}
+
+	return rules.KeywordNamed(strings.ToLower(word.Text))
+}
+
+// soleWord is the one component of v that is not whitespace, when there
+// is exactly one.
+func soleWord(v []Component) (Component, bool) {
+	var word Component
+	found := false
+	for _, c := range v {
+		if c.Kind == Whitespace {
+			continue
+		}
+		if found {
+			return Component{}, false
+		}
+		word, found = c, true
+	}
+	return word, found
+}
+
+// namesInherit reports whether v names inherit, alone or beside a var() that
+// may leave it alone once substituted.
+func namesInherit(v []Component) bool {
+	return slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwInherit) })
+}
+
+// draft is a declaration while it is read: its name and its value change as
+// what a vendor wrote, and what a logical property stands for, are read.
+type draft struct {
+	name    string
+	logical string
+	flow    bool
+
+	value     []Component
+	important bool
+	pos       Pos
+}
+
+// withoutImportant is value without the !important it may end with, and whether
+// it did.
+func withoutImportant(value []Component) ([]Component, bool) {
+	last := len(value) - 1
+	if last < 1 || !isWord(value[last], "important") {
+		return value, false
+	}
+
+	bang := last - 1
+	for bang >= 0 && value[bang].Kind == Whitespace {
+		bang--
+	}
+	if bang < 0 || value[bang].Kind != Delim || value[bang].Text != "!" {
+		return value, false
+	}
+
+	return trim(value[:bang]), true
+}
+
+// standPhysically names a logical property by the physical one it is in
+// horizontal left-to-right lines, and keeps the name it was written with.
+func (d *draft) standPhysically() {
+	physical, isLogical := logical[d.name]
+	if isLogical {
+		d.logical, d.name = d.name, physical
+	}
+
+	d.flow = isLogical || flowShorthands[d.name]
+}
+
+// declaration is d as the cascade reads it, of a sheet at origin: a shorthand's
+// value by longhand, a described longhand's as read; late, one the element
+// settles, is kept as it was written.
+func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
+	parts := rules.Parts{
+		Name:       d.name,
+		Logical:    d.logical,
+		Flow:       d.flow,
+		Important:  d.important,
+		Pos:        d.pos,
+		Origin:     origin,
+		Keyword:    keywordOf(d.value),
+		MayInherit: namesInherit(d.value),
+	}
+
+	kept := &source{value: d.value}
+	_, shorthand := shorthands[d.name]
+	switch {
+	case late:
+		parts.Late = d.lateOnce()
+	case shorthand:
+		kept.longhands, _ = expand(d.name, items(d.value))
+	default:
+		kept.vals = items(d.value)
+		parts.Specified, parts.Read = d.readOnce(kept.vals)
+	}
+	parts.Source = kept
+
+	return rules.NewDeclaration(parts)
+}
+
+// lateOnce is the late value of the described longhand d names, when the
+// element settles its value through variables alone (late.go); nil where the
+// longhand keeps the token path.
+func (d *draft) lateOnce() any {
+	entry, described := props[d.name]
+	if !described || entry.late == nil || d.flow || colored[d.name] {
+		return nil
+	}
+	if !variablesOnly(d.value) {
+		return nil
+	}
+
+	return entry.late(d.name, d.value)
+}
+
+// readOnce is what the described longhand d names reads of vals, when nothing
+// of the element can change the reading.
+func (d *draft) readOnce(vals []Component) (any, bool) {
+	entry, described := props[d.name]
+	if !described || entry.read == nil || d.flow {
+		return nil, false
+	}
+	if len(vals) == 0 || globalKeyword(vals) != "" {
+		return nil, false
+	}
+
+	return entry.read(vals)
+}

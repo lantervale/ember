@@ -100,7 +100,7 @@ func (x *ctx) condition(cs []Component) (bool, bool) {
 		joined = strings.ToLower(cs[i].Text)
 		var next bool
 		next, ok = x.test(cs[i+1])
-		if joined == "and" {
+		if joined == kwAnd {
 			result = result && next
 		} else {
 			result = result || next
@@ -127,7 +127,7 @@ func (x *ctx) test(c Component) (bool, bool) {
 		if feature(items(q)) {
 			q = []Component{{Token: Token{Kind: LParen}, Args: q}}
 		}
-		return p.list(q).matches(x.env.media), true
+		return matches(p.list(q), x.env.media), true
 	case atSupports:
 		args := trim(c.Args)
 		if len(args) == 1 && args[0].Kind == Function {

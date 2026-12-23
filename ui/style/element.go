@@ -1,0 +1,13 @@
+package style
+
+// Element is what a late value may ask of the element it is settled on. The
+// engine implements it and records each question asked, so it knows which
+// elements can share the answer. Each kind of question comes with the late
+// value that needs it; custom properties first.
+type Element interface {
+	// Custom is the value of the custom property name on the element, as
+	// the language that wrote it keeps it, opaque to the engine: false
+	// where the property is not set, or is in a cycle. The question is
+	// recorded whatever the answer: setting the property later changes it.
+	Custom(name string) (any, bool)
+}

@@ -3,9 +3,11 @@ package css //nolint:testpackage // swaps cacheOff and reads the cache
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/stretchr/testify/assert"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // The cache computes the styles computing each element does (decision
@@ -213,7 +215,8 @@ func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 	casc := cascaded{longhands: make([]*Declaration, len(longhands))}
 	c.open(nil, false)
 	for i := range cacheCap + 1 {
-		casc.custom = []*Declaration{{Name: "--v", Important: i%2 == 0}}
+		custom := rules.NewDeclaration(rules.Parts{Name: "--v", Important: i%2 == 0})
+		casc.custom = []*Declaration{&custom}
 		c.store(c.keyOf(parent, dom.Tag(i%200), casc), casc, computed.Blank())
 	}
 	c.open(nil, false)

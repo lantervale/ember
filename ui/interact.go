@@ -493,7 +493,7 @@ func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
 		d.radios = d.radios[:0]
-		d.html.Walk(d.found)
+		dom.WalkShown(d.html, d.found)
 		d.restructure = false
 	}
 	for _, n := range d.shows {

@@ -7,8 +7,8 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/media"
 )
 
 // measures are what lengths are measured against besides font sizes:
@@ -17,7 +17,7 @@ type measures struct {
 	// initial is the initial style with the Document's own initial
 	// font-family, nil for CSS's.
 	initial *computed.Computed
-	font    func(computed.Font) media.FontUnits
+	font    func(computed.Font) conditions.FontUnits
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
@@ -45,10 +45,10 @@ type measures struct {
 	sizes                     map[*dom.Node][2]float32
 	// scroll is the state of the scroll-state containers
 	// (Transitions.RequeryScroll).
-	scroll map[*dom.Node]media.ScrollState
+	scroll map[*dom.Node]conditions.ScrollState
 	// titleBar is the env(titlebar-area-*) values, and titleBarRead
 	// whether one was read since the tree was last styled whole.
-	titleBar     media.TitleBarArea
+	titleBar     conditions.TitleBarArea
 	titleBarRead bool
 	// props are the registered custom properties and the custom
 	// functions, and media what if()'s media() queries are answered for.
@@ -121,10 +121,17 @@ func (m *measures) variable(name string) ([]Component, bool) {
 
 // fontUnits are f's, or what CSS has for a font that says nothing: half
 // an em for ex and ch, an em for cap and ic, and lines 1.2 em apart.
-func (m *measures) fontUnits(f computed.Font) media.FontUnits {
+func (m *measures) fontUnits(f computed.Font) conditions.FontUnits {
 	if m == nil || m.font == nil {
-		return media.FontUnits{Ex: f.Size / 2, Ch: f.Size / 2, Cap: f.Size, Ic: f.Size, Line: 1.2 * f.Size, Ascent: f.Size,
-			Descent: 0.2 * f.Size}
+		return conditions.FontUnits{
+			Ex:      f.Size / 2,
+			Ch:      f.Size / 2,
+			Cap:     f.Size,
+			Ic:      f.Size,
+			Line:    1.2 * f.Size,
+			Ascent:  f.Size,
+			Descent: 0.2 * f.Size,
+		}
 	}
 	return m.font(f)
 }
