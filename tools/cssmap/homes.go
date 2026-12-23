@@ -89,7 +89,7 @@ func filesOf() map[cut.Home]string {
 			linebreak logical measures mediarules pathdata pathshape plainfamily positiontry properties
 			resolveelement resolvelength rotate3d runningtransitions scope scripted scrollbar sheetchange
 			stylecache transform3d transitionevents transitions unmatrix varscache`,
-		typed:  `property sheet sheetof`,
+		typed:  `property sheet`,
 		medium: `sizes`,
 		markup: `default hints`,
 	}

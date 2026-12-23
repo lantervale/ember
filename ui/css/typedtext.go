@@ -46,6 +46,8 @@ func valueDeclared(specified any) string {
 		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
+	case []specifiedTrack:
+		return tracksDeclared(value)
 	case []specifiedShadow:
 		return shadowsDeclared(value)
 	case specifiedTabSize:
@@ -526,4 +528,30 @@ func colorSchemeDeclared(s computed.ColorScheme) string {
 	}
 
 	return strings.Join(words, " ")
+}
+
+// tracksDeclared are the sizes of grid tracks, side by side.
+func tracksDeclared(tracks []specifiedTrack) string {
+	written := make([]string, len(tracks))
+	for i, track := range tracks {
+		written[i] = trackDeclared(track)
+		if written[i] == "" {
+			return ""
+		}
+	}
+
+	return strings.Join(written, " ")
+}
+
+// trackDeclared is one track's size, a minmax() where its bounds differ.
+func trackDeclared(t specifiedTrack) string {
+	lower, upper := sizeDeclared(t.min), sizeDeclared(t.max)
+	switch {
+	case lower == "" || upper == "":
+		return ""
+	case lower == upper:
+		return lower
+	default:
+		return "minmax(" + lower + ", " + upper + ")"
+	}
 }
