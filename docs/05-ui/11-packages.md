@@ -25,7 +25,7 @@ Merlin's ruling of 23 December: `style.Rule` and `style.Sheet` are the functions
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings: font units, scroll and snap state, the title bar's area, and the conditions of `@media` and `@container` |
 | `ui/font` | font faces, named by rules |
-| `ui/style` | the typed vocabulary of style, begun: `style.Rule(selector.Class("item"), style.Width.Px(120))`, which no Document takes yet, and `style.Value`, `style.Late`, `style.Keyword` and `style.Element` |
+| `ui/style` | the typed vocabulary of style, begun: `style.Rule(selector.Class("item"), style.Width(style.Px(120)))`, which no Document takes yet, and `style.Value`, `style.Late`, `style.Keyword` and `style.Element` |
 | `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; the engine matches elements against them alone, and `style.Rule` takes them |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
