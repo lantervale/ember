@@ -127,17 +127,22 @@ func setAside(path, last string) bool {
 	return err == nil
 }
 
-// crashPath is where a crash log goes: path when the game gave one, else
-// crash.log in the user's config folder under the slug of title, the
-// primary window's, such as ember-survivors for "Ember Survivors"; the
-// temporary folder when there is no config folder. EMBER_CRASH_DIR names
-// a folder that stands in for the config folder, for the tests and
-// captures that run a program which may fail.
+// crashPath is where a crash log goes: under the folder EMBER_CRASH_DIR
+// names, which whoever starts the program chose for this run; else path,
+// when the game gave one; else crash.log in the user's config folder, or
+// the temporary folder when there is none. Without path it goes under the
+// slug of title, the primary window's, such as ember-survivors for "Ember
+// Survivors".
 //
 // The config folder holds the logs of the programs the user runs, so a
 // hidden run never writes there, not even when path is in it: its log goes
-// under EMBER_CRASH_DIR, else in a temporary folder of its own.
+// in a temporary folder of its own.
 func crashPath(path, title string, hidden bool) string {
+	name := slug(title)
+	if dir := os.Getenv("EMBER_CRASH_DIR"); dir != "" {
+		return filepath.Join(dir, name, "crash.log")
+	}
+
 	config, err := os.UserConfigDir()
 	if err != nil {
 		config = os.TempDir()
@@ -145,11 +150,6 @@ func crashPath(path, title string, hidden bool) string {
 	refused := hidden && err == nil && within(config, path)
 	if path != "" && !refused {
 		return path
-	}
-
-	name := slug(title)
-	if dir := os.Getenv("EMBER_CRASH_DIR"); dir != "" {
-		return filepath.Join(dir, name, "crash.log")
 	}
 	if hidden {
 		own := name + "-" + strconv.Itoa(os.Getpid())

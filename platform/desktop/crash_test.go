@@ -47,6 +47,7 @@ func TestTheCrashLogSaysWhatWentWrongAndOnWhat(t *testing.T) {
 }
 
 func TestTheCrashLogGoesInTheGamesFolder(t *testing.T) {
+	t.Setenv("EMBER_CRASH_DIR", "")
 	assert.Equal(t, "/saves/crash.log", crashPath("/saves/crash.log", "Ember Survivors", false), "the game's own path")
 	config, err := os.UserConfigDir()
 	require.NoError(t, err)
@@ -71,9 +72,9 @@ func TestEmberCrashDirStandsInForTheConfigFolder(t *testing.T) {
 	)
 	assert.Equal(
 		t,
-		"/saves/crash.log",
+		filepath.Join(dir, "ember-survivors", "crash.log"),
 		crashPath("/saves/crash.log", "Ember Survivors", false),
-		"the game's own path wins",
+		"and out of the folder the game names",
 	)
 }
 
