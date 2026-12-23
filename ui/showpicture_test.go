@@ -198,3 +198,50 @@ func TestAPictureInAWordEndsWhatADoubleClickTakes(t *testing.T) {
 		assert.Equal(t, "lan", l.doc.Selection().Text)
 	})
 }
+
+func TestAnImgGivenAnotherBehaviourShowsNoPicture(t *testing.T) {
+	bare := ui.Img(ui.Press(), ui.Attr("src", "wall.png"))
+	pressed := ui.Img(ui.Press(), ui.Attr("src", "wall.png"), ui.Style("width: 30px; height: 30px"))
+	l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(bare), ui.Div(pressed))
+
+	assert.Equal(t, ui.Button().Behaviour(), pressed.Behaviour())
+	assert.Equal(t, geom.V2(0, 0), pictureSize(bare), "no picture gives it a size")
+
+	l.doc.Focus(pressed)
+	l.key(input.KeyEnter)
+	assert.Equal(t, []*ui.Node{pressed}, l.clicks)
+}
+
+func TestAPictureOnePressesIsAnImgInAnElementGivenPress(t *testing.T) {
+	onEachPicture(t, func(t *testing.T, build liner) {
+		n := build(ui.Attr("src", "wall.png"), ui.Attr("alt", "The wall"))
+		card := ui.Element("x-card", ui.Press(), n)
+		l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(card))
+		assert.Equal(t, geom.V2(40, 20), pictureSize(n))
+
+		l.clickAt(n)
+		l.key(input.KeyEnter)
+		assert.Equal(t, []*ui.Node{card, card}, l.clicks, "the click on the picture, then Enter")
+	})
+}
+
+func TestNoAttributeTakesAnImgsPictureFromIt(t *testing.T) {
+	attributes := map[string]string{
+		"type":            "checkbox",
+		"usemap":          "#map",
+		"ismap":           "",
+		"contenteditable": "true",
+		"role":            "button",
+		"tabindex":        "0",
+		"popovertarget":   "menu",
+	}
+	for name, value := range attributes {
+		t.Run(name, func(t *testing.T) {
+			n := ui.Img(ui.Attr("src", "wall.png"), ui.Attr(name, value))
+			liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(n))
+
+			assert.Equal(t, ui.Img().Behaviour(), n.Behaviour())
+			assert.Equal(t, geom.V2(40, 20), pictureSize(n))
+		})
+	}
+}

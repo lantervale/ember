@@ -30,6 +30,10 @@ func TestAnElementGivenAPictureDrawsItAsAnImgDoes(t *testing.T) {
 	require.Len(t, imgs, 1)
 	assert.Equal(t, pictures(ctl(dom.Img, 100, 50, "src", "arrow")).of("image"), imgs)
 	assert.Empty(t, pictures(ctl(dom.Unknown, 100, 50, "src", "arrow")).of("image"), "given nothing")
+
+	pressed := ctl(dom.Img, 100, 50, "src", "arrow")
+	pressed.Node.SetBehaviour(dom.Press)
+	assert.Empty(t, pictures(pressed).of("image"), "an img given another behaviour")
 }
 
 func TestAnImageWithoutAPictureDrawsAsChromesBrokenImage(t *testing.T) {

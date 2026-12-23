@@ -110,7 +110,9 @@ func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
 // picture its src names, or the one it chooses from its srcset or from the
 // Sources before it in a Picture, at the picture's size unless its style
 // gives it one. Its alt names it to automation and stands in for a picture
-// that isn't found. What is inside it is not shown.
+// that isn't found. What is inside it is not shown. A picture one presses is
+// an element given Press with the picture in it: an Img given Press shows
+// none.
 func ShowPicture() Arg { return behaviour(dom.ShowsPicture) }
 
 func behaviour(b Behaviour) Arg {

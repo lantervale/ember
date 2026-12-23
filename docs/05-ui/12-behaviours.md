@@ -365,6 +365,14 @@ It shows a picture at the picture's own size, or at the size your sheet gives it
 | `alt` | its name, and its words while it has no picture |
 
 - What is inside it is not shown: a caption goes beside it.
+- An element has one behaviour, so `ui.Img(ui.Press())` presses and shows no picture, which leaves it no size either. A picture one presses is an element that presses, with the picture in it:
+
+  ```go
+  card := ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
+  	ui.Img(ui.Attr("src", "lantern.png"), ui.Attr("alt", "Lantern")),
+  )
+  ```
+
 - `width` and `height` as attributes size an `img` alone. Write them in your sheet.
 - `object-fit`, `object-position` and `image-rendering` place and draw it.
 - A copy as HTML writes the element as it is, which a browser shows no picture for. Use `ui.Img` for what is meant to be copied.
