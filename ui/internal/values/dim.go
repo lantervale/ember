@@ -380,30 +380,61 @@ func RandomTerm(r Random, lo, hi Dim, step *Dim) Dim {
 		out.rel |= a.rel
 		out.pct = out.pct || a.pct
 	}
-	if vals, known := randomArgs(t); known {
-		return Of(typ, randomValue(r.N, vals))
+	if folded, known := randomFolded(t, out.typ); known {
+		return folded
 	}
 	out.terms = []term{t}
 
 	return out
 }
 
-// randomArgs are a random() term's arguments' values, known when its
-// number is and every argument is a constant.
-func randomArgs(t term) ([]float64, bool) {
+// randomFolded is what a random() term of type typ works out to once its
+// number is known: its value where its bounds and step are constants; a
+// percentage where each is a percentage alone, as Chrome keeps
+// random(10%, 50%) a percentage; else, with no step and nothing that waits
+// for the element's units, the minimum plus the number of the way to the
+// maximum, a sum of lengths and percentages for layout to finish; false
+// where the number, a unit or a step's range waits.
+func randomFolded(t term, typ Type) (Dim, bool) {
 	if t.random == nil || t.random.Key != "" {
-		return nil, false
+		return Dim{}, false
 	}
+	n := t.random.N
 	vals := make([]float64, len(t.args))
+	constant := true
 	for i, a := range t.args {
 		var ok bool
 		vals[i], ok = a.Constant()
-		if !ok {
-			return nil, false
+		constant = constant && ok
+	}
+	if constant {
+		return Of(typ, randomValue(n, vals)), true
+	}
+	for _, a := range t.args {
+		if a.Deferred() {
+			return Dim{}, false
 		}
 	}
+	percents := make([]float64, len(t.args))
+	pure := true
+	for i, a := range t.args {
+		var ok bool
+		percents[i], ok = a.ConstantPct()
+		pure = pure && ok
+	}
+	if pure {
+		return Pct(randomValue(n, percents)), true
+	}
+	if len(t.args) != 2 {
+		return Dim{}, false
+	}
+	span, ok := t.args[1].Add(t.args[0], -1)
+	if !ok {
+		return Dim{}, false
+	}
+	sum, ok := t.args[0].Add(span.Scale(n), 1)
 
-	return vals, true
+	return sum, ok
 }
 
 // randomValue is random() at n between the first two of vals, by the

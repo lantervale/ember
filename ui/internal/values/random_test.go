@@ -84,9 +84,16 @@ func TestARandomOfPercentagesResolvesAgainstWhatTheyStandFor(t *testing.T) {
 
 	d := values.RandomTerm(fixed(0.5), values.Pct(10), values.Pct(50), nil)
 	assert.True(t, d.HasPercent())
-	absolute := d.Absolute(&values.Units{})
-	require.True(t, absolute.HasTerms(), "a percentage of something waits for the thing")
-	assert.InDelta(t, 60, absolute.Resolve(200), 1e-9, "30% of 200")
+	assert.False(t, d.HasTerms(), "percentages alone fold to a percentage, 30%")
+	assert.InDelta(t, 60, d.Resolve(200), 1e-9, "30% of 200")
+
+	mixed := values.RandomTerm(fixed(0.5), values.Pixels(10), values.Pct(50), nil)
+	assert.False(t, mixed.HasTerms(), "a length and a percentage fold to their sum, layout finishing it")
+	assert.InDelta(t, 5+50, mixed.Resolve(200), 1e-9, "half of 10px plus half of 50% of 200")
+
+	stepped := values.RandomTerm(fixed(0.5), values.Pixels(10), values.Pct(50), &values.Dim{Px: 5})
+	assert.True(t, stepped.HasTerms(), "a step over a range only layout knows keeps the term")
+	assert.InDelta(t, 55, stepped.Resolve(200), 1e-9, "resolved against 200: from 10 to 100 in fives, 55")
 
 	keyedPct := values.RandomTerm(keyed("--k"), values.Pct(10), values.Pct(50), nil)
 	drawn := keyedPct.Absolute(&values.Units{Random: &numberFor{}})

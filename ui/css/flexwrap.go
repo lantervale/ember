@@ -52,7 +52,7 @@ func checkFlexWrap(v []Component) error {
 }
 
 // flexWrapOf is the flex-wrap its words say, in either order.
-func flexWrapOf(_ *ctx, v []Component) computed.FlexWrap {
+func flexWrapOf(v []Component) computed.FlexWrap {
 	w, balance := computed.Wrap, false
 	for _, c := range v {
 		switch {

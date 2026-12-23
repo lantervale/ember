@@ -223,10 +223,16 @@ func parseProgress(parts [][]Component) (Dim, error) {
 // cascade gives every random() on an element (randomKey): min, plus n of
 // the way to max, or of the steps that fit there, as Chrome works it
 // out: min where max is below it, NaN over an infinite range, min for an
-// infinite step, and a step of zero or less no step.
+// infinite step, and a step of zero or less no step. Bounds that wait for
+// the element's units are kept as a term, folded once they are known
+// (values.RandomTerm); random(key "…", …), the late path's form, keeps
+// the key in the term for the element to answer (parseKeyedRandom).
 func parseRandom(parts [][]Component) (Dim, error) {
 	if len(parts) < 3 || len(parts) > 4 {
 		return Dim{}, fmt.Errorf("random() takes a key, a minimum, a maximum and a step")
+	}
+	if key, keyed := randomKeyed(parts[0]); keyed {
+		return parseKeyedRandom(key, parts[1:])
 	}
 	n, err := randomFixed(parts[0])
 	if err != nil {
@@ -264,10 +270,80 @@ func parseRandom(parts [][]Component) (Dim, error) {
 	}
 	lv, okL := lo.Constant()
 	hv, okH := hi.Constant()
-	if !okL || !okH {
-		return randomBetween(n, lo, hi, step, stepped, typ)
+	if okL && okH {
+		return values.Of(typ, randomValue(n, lv, hv, step, stepped)), nil
 	}
-	return values.Of(typ, randomValue(n, lv, hv, step, stepped)), nil
+	if stepped && !steppable(lo, hi, step) {
+		return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
+	}
+	var stepTerm *Dim
+	if stepped {
+		stepTerm = &step
+	}
+
+	return values.RandomTerm(values.Random{N: n}, lo, hi, stepTerm), nil
+}
+
+// randomKeyed is the sharing key of a random() the element gives its
+// number to, written key "…" by the late path (keyedRandoms); false for
+// any other first argument.
+func randomKeyed(part []Component) (string, bool) {
+	key := items(part)
+	if len(key) != 2 || !isWord(key[0], kwKey) || key[1].Kind != String {
+		return "", false
+	}
+
+	return key[1].Text, true
+}
+
+// parseKeyedRandom reads a random() whose number the element gives: its
+// bounds and its step as maths, into a term that waits for the element
+// (values.RandomTerm).
+func parseKeyedRandom(key string, parts [][]Component) (Dim, error) {
+	lo, err := parseCalc(parts[0])
+	if err != nil {
+		return Dim{}, fmt.Errorf("random(): %w", err)
+	}
+	hi, err := parseCalc(parts[1])
+	if err != nil {
+		return Dim{}, fmt.Errorf("random(): %w", err)
+	}
+	typ, ok := values.Unify(lo.Type(), hi.Type())
+	if !ok {
+		return Dim{}, fmt.Errorf("random() takes values of one type, found %s and %s", lo.Type(), hi.Type())
+	}
+	var step *Dim
+	if len(parts) == 3 {
+		s, stepErr := parseCalc(parts[2])
+		if stepErr != nil {
+			return Dim{}, fmt.Errorf("random(): %w", stepErr)
+		}
+		if _, same := values.Unify(typ, s.Type()); !same {
+			return Dim{}, fmt.Errorf("random()'s step is a value of its type")
+		}
+		if !steppable(lo, hi, s) {
+			return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
+		}
+		step = &s
+	}
+
+	return values.RandomTerm(values.Random{Key: key}, lo, hi, step), nil
+}
+
+// steppable reports whether a random() from lo to hi in steps of step has a
+// range its step can count once the element's units are known: percentages
+// alone, or no percentage in the range or the step; a step over a range
+// only layout knows is refused, as the token path refused it.
+func steppable(lo, hi, step Dim) bool {
+	if _, _, pure := percentsOnly(lo, hi); pure {
+		return true
+	}
+	span, ok := hi.Add(lo, -1)
+	if !ok {
+		return false
+	}
+
+	return !span.HasPercent() && !step.HasPercent()
 }
 
 // randomFixed is the number of random()'s key, fixed n, clamped to
@@ -286,28 +362,6 @@ func randomFixed(part []Component) (float64, error) {
 		return 0, fmt.Errorf("random()'s key is a number")
 	}
 	return min(max(n, 0), 1), nil
-}
-
-// randomBetween is random() at n between lo and hi of which one is not
-// known yet: n of the way, or of the steps that fit there.
-func randomBetween(n float64, lo, hi, step Dim, stepped bool, typ dimType) (Dim, error) {
-	span, err := addDims(hi, lo, -1)
-	if err != nil {
-		return Dim{}, err
-	}
-	if !stepped {
-		return addDims(lo, span.Scale(n), 1)
-	}
-	sv, okS := step.Constant()
-	wv, okW := span.Constant()
-	if !okS || !okW {
-		return Dim{}, fmt.Errorf("random()'s step is a known value of its type")
-	}
-	if sv <= 0 || math.IsInf(sv, 1) {
-		return addDims(lo, span.Scale(n), 1)
-	}
-	steps := math.Floor(wv/sv + 1e-9)
-	return addDims(lo, values.Of(typ, sv*math.Min(math.Floor(n*(steps+1)), steps)), 1)
 }
 
 // percentsOnly are lo's and hi's percentages where each is one alone.

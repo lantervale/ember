@@ -227,21 +227,35 @@ func (d Dim) folded(f func(Dim) Dim) Dim {
 			known = known && ok
 		}
 		if t.op == computed.CalcRandom {
-			known = known && t.random != nil && t.random.Key == ""
-		}
-		if !known {
-			d.terms = append(d.terms, term{factor: t.factor, op: t.op, args: args, anchor: t.anchor, name: t.name,
-				random: t.random})
+			d = d.withRandom(term{factor: t.factor, op: t.op, args: args, random: t.random})
 			continue
 		}
-		if t.op == computed.CalcRandom {
-			d.addValue(t.factor * randomValue(t.random.N, vals))
+		if !known {
+			d.terms = append(d.terms, term{factor: t.factor, op: t.op, args: args, anchor: t.anchor, name: t.name})
 			continue
 		}
 		d.addValue(t.factor * t.op.Apply(vals))
 	}
 
 	return d
+}
+
+// withRandom is d plus the random() term t, its arguments worked out
+// already: what the term folds to (randomFolded) where its number is
+// known, the term kept otherwise.
+func (d Dim) withRandom(t term) Dim {
+	folded, known := randomFolded(t, d.typ)
+	if !known {
+		d.terms = append(d.terms, t)
+		return d
+	}
+	sum, ok := d.Add(folded.Scale(t.factor), 1)
+	if !ok {
+		d.terms = append(d.terms, t)
+		return d
+	}
+
+	return sum
 }
 
 // Simplified is d with each function worked out whose arguments are
@@ -337,6 +351,13 @@ func (d Dim) Steps(steps []computed.CalcStep) []computed.CalcStep {
 		summed++
 	}
 	for _, t := range d.terms {
+		if t.op == computed.CalcRandom {
+			// a random() left with its key waits for an element layout
+			// never meets: it counts for nothing
+			steps = append(steps, computed.CalcStep{Op: computed.CalcPush})
+			summed++
+			continue
+		}
 		for _, a := range t.args {
 			steps = a.Steps(steps)
 		}
