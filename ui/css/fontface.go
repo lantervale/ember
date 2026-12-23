@@ -190,7 +190,7 @@ func (p *parser) fontSources(v []Component) []fontfaces.Source {
 		case first.Kind == Function && strings.EqualFold(first.Text, "local"):
 			s.Local = familyName(items(first.Args))
 		case urlTerm(first) == nil:
-			s.URL = p.origin.Resolve(imageSource(nil, part[:1]))
+			s.URL = p.origin.Resolve(sourceAddress(part[:1]))
 		}
 		if s.URL == "" && s.Local == "" {
 			continue

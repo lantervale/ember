@@ -1960,15 +1960,6 @@ func (x *ctx) length(c Component) computed.Length {
 	return x.resolveLength(s)
 }
 
-// angle is c in degrees on the element.
-func (x *ctx) angle(c Component) float64 {
-	if c.Kind == Number {
-		return 0
-	}
-	d, _ := parseDim(c)
-	return float64(computed.Finite(d.Absolute(x.units(&d)).Resolve(0), math.MaxFloat32))
-}
-
 // units are what d's relative units stand for on the element.
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
@@ -2907,30 +2898,17 @@ func sideOf[T any](s *computed.Sides[T], i int) *T {
 	return &s.Left
 }
 
-// imageSource is an image's url: kept as written when it has a scheme (ember:, data:),
-// joined to the sheet's directory otherwise.
-func (x *ctx) position(v []Component) computed.BackgroundPosition {
-	p, _ := parsePosition(v)
-	return computed.BackgroundPosition{X: x.length(p.x), Y: x.length(p.y), FromRight: p.right, FromBottom: p.bot}
-}
-
-func imageSource(x *ctx, v []Component) string {
-	if x != nil && isCrossFade(v[0]) {
-		return FadeSource(x.resolveFades(readFades(v[0])))
-	}
-	if x != nil && isImageFunction(v[0]) {
-		return x.imageFunctionSource(v[0])
-	}
-	src := ""
+// sourceAddress is the address an image's url() or string names, as
+// written: resolved against the sheet's origin by whoever keeps it.
+func sourceAddress(v []Component) string {
 	if v[0].Kind == URL {
-		src = v[0].Text
-	} else if a := items(v[0].Args); v[0].Kind == Function && len(a) > 0 {
-		src = a[0].Text
+		return v[0].Text
 	}
-	if x == nil {
-		return src
+	if a := items(v[0].Args); v[0].Kind == Function && len(a) > 0 {
+		return a[0].Text
 	}
-	return x.base.Resolve(src)
+
+	return ""
 }
 
 // fontKeywords are font-size's keywords, Font.Keyword counting from 1,
