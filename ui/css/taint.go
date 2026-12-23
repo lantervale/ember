@@ -1,12 +1,10 @@
 package css
 
-import "maps"
-
 // A value attr() produces is tainted: a url() built from one would send
 // an element's attributes anywhere a sheet names (CSS Values 5, attr()
 // security). The taint marks each component a substitution gives, takes
 // a var() or if() value as a whole once any part read one, follows a
-// custom property as it inherits, animates and transits (style.Computed
+// custom property as it inherits, animates and transits (its Custom's
 // Tainted), and makes a declaration invalid at computed-value time when
 // a url is read from a tainted part.
 
@@ -107,29 +105,4 @@ func (x *ctx) noteTaint(v []Component) {
 	if anyTainted(v) {
 		x.readTainted = true
 	}
-}
-
-// inheritedTaint is the taint an element's custom properties start with:
-// the parent's, less the registered ones that don't inherit.
-func (g *registry) inheritedTaint(parent map[string]bool, root bool) map[string]bool {
-	if g == nil || len(parent) == 0 {
-		return parent
-	}
-	if root {
-		return nil
-	}
-	out := parent
-	for _, r := range g.reset {
-		if !out[r.name] {
-			continue
-		}
-		if len(out) == len(parent) {
-			out = maps.Clone(parent)
-		}
-		delete(out, r.name)
-	}
-	if len(out) == 0 {
-		return nil
-	}
-	return out
 }

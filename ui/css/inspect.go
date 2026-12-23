@@ -312,15 +312,10 @@ func (t *Transitions) Computed(n *dom.Node) []Property {
 	for _, name := range longhandNames {
 		out = append(out, Property{Name: name, Value: values[name].text, Declared: values[name].declared})
 	}
-	vars := dom.Data(n).Style.Vars
-	for _, name := range slices.Sorted(func(yield func(string) bool) {
-		for name := range vars {
-			if !yield(name) {
-				return
-			}
-		}
-	}) {
-		out = append(out, Property{Name: name, Value: vars[name], Declared: true})
+	customs := dom.Data(n).Style.Customs
+	for _, name := range slices.Sorted(customs.Names()) {
+		custom, _ := customs.Get(name)
+		out = append(out, Property{Name: name, Value: custom.Text, Declared: true})
 	}
 	return out
 }
@@ -348,8 +343,8 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 		return "", false
 	}
 	if strings.HasPrefix(name, "--") {
-		v, ok := dom.Data(n).Style.Vars[name]
-		return v, ok
+		v, ok := dom.Data(n).Style.Customs.Get(name)
+		return v.Text, ok
 	}
 	if _, ok := shorthandText[name]; ok {
 		return t.shorthandValue(n, name)
@@ -447,16 +442,15 @@ func shownCustoms(c, shown *computed.Computed) []override {
 		return nil
 	}
 	var over []override
-	for name, text := range shown.Vars {
-		tainted := shown.Tainted[name]
-		have, ok := c.Vars[name]
-		if ok && have == text && c.Tainted[name] == tainted {
+	for name, value := range shown.Customs.All() {
+		have, ok := c.Customs.Get(name)
+		if ok && have == value {
 			continue
 		}
-		over = append(over, override{index: -1, custom: name, text: text, tainted: tainted})
+		over = append(over, override{index: -1, custom: name, text: value.Text, tainted: value.Tainted})
 	}
-	for name := range c.Vars {
-		if _, ok := shown.Vars[name]; !ok {
+	for name := range c.Customs.Names() {
+		if _, ok := shown.Customs.Get(name); !ok {
 			over = append(over, override{index: -1, custom: name, unset: true})
 		}
 	}

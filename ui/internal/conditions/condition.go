@@ -116,9 +116,9 @@ func (c *Condition) answer(s *Subject) answer {
 	case opFeature:
 		return c.featureAnswer(s)
 	case opProperty:
-		value, has := s.vars[c.name]
+		value, has := s.vars.Get(c.name)
 
-		return answerOf(has && (!c.valued || value == c.word))
+		return answerOf(has && (!c.valued || value.Text == c.word))
 	case opCompare:
 		return answerOf(s.reader.Compare(c.comparison))
 	case opScroll:

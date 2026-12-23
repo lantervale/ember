@@ -58,7 +58,7 @@ func groupsWritten(name string, filled *computed.Computed) []styleGroup {
 
 // ownFields are Computed's fields outside its groups.
 func ownFields(c *computed.Computed) any {
-	return []any{c.ColorInherited, c.CurrentColor, c.Vars, c.Tainted}
+	return []any{c.ColorInherited, c.CurrentColor, c.Customs}
 }
 
 // filledStyle is a style whose every settable field holds a value other

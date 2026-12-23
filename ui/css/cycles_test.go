@@ -22,7 +22,7 @@ p { --l: 2lh; padding-left: var(--l); line-height: 7px; }`)
 		p:  {"--l": "14px"},
 	} {
 		for name, v := range want {
-			if got := styleOf(n).Vars[name]; got != v {
+			if got := customTextOf(styleOf(n), name); got != v {
 				t.Errorf("%s %s = %q, want %q", n.Tag(), name, got, v)
 			}
 		}

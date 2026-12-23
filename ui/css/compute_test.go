@@ -155,7 +155,7 @@ func TestVars(t *testing.T) {
 	if s := styleOf(c); s.Margin.Top != computed.Px(6) || s.Border.Left != 6 || s.BorderColor.Left != hex("#0f0") {
 		t.Errorf("c, shorthand with var: %v %v %v", s.Margin.Top, s.Border.Left, s.BorderColor.Left)
 	}
-	if v := styleOf(a).Vars["--both"]; v != "4px 8px" {
+	if v := customTextOf(styleOf(a), "--both"); v != "4px 8px" {
 		t.Errorf("--both is %q", v)
 	}
 }

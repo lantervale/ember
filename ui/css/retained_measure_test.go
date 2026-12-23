@@ -28,7 +28,7 @@ type retainedMeasure struct {
 	// initialGroup counts, by group, the owned styles whose group equals
 	// the initial style's: a slot a shared group could stand for.
 	initialGroup map[string]int
-	// varsMaps counts the entries of each distinct custom property map.
+	// varsMaps counts the entries of each distinct Customs.
 	varsMaps map[uintptr]int
 }
 
@@ -96,8 +96,8 @@ func (m *retainedMeasure) hold(s *computed.Computed, first *computed.Computed) {
 	if m.holders[s] > 1 {
 		return
 	}
-	if s.Vars != nil {
-		m.varsMaps[reflect.ValueOf(s.Vars).Pointer()] = len(s.Vars)
+	if s.Customs.Identity() != 0 {
+		m.varsMaps[s.Customs.Identity()] = s.Customs.Len()
 	}
 	if !s.Owned() {
 		return

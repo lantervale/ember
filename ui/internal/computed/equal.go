@@ -1,8 +1,6 @@
 package computed
 
 import (
-	"maps"
-	"reflect"
 	"slices"
 
 	"github.com/lantervale/ember/color"
@@ -27,8 +25,7 @@ func (s *Computed) Equal(o *Computed) bool {
 		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
 		s.CurrentColor == o.CurrentColor &&
-		sameMap(s.Vars, o.Vars) &&
-		sameMap(s.Tainted, o.Tainted)
+		s.Customs.Equal(o.Customs)
 }
 
 //nolint:cyclop,gocyclo // one comparison a field
@@ -426,15 +423,6 @@ func sameSliceFunc[T any](a, b []T, equal func(a, b *T) bool) bool {
 		}
 	}
 	return true
-}
-
-// sameMap is true at once for one map held by both, as an inherited Vars
-// is.
-func sameMap[V comparable](a, b map[string]V) bool {
-	if len(a) != len(b) || (a == nil) != (b == nil) {
-		return false
-	}
-	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.Equal(a, b)
 }
 
 // LayoutEqual reports whether s and o are equal in what layout reads:

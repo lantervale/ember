@@ -55,7 +55,7 @@ span { --w: nonsense; }`)
 		sp:   {"--w": "auto"},
 	} {
 		for name, v := range want {
-			if got := styleOf(n).Vars[name]; got != v {
+			if got := customTextOf(styleOf(n), name); got != v {
 				t.Errorf("%s %s = %q, want %q", n.Tag(), name, got, v)
 			}
 		}

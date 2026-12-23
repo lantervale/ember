@@ -108,7 +108,7 @@ func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Compu
 	if len(casc.custom) > 0 {
 		m.withCustom++
 	}
-	m.vars += len(dom.Data(n).Style.Vars)
+	m.vars += dom.Data(n).Style.Customs.Len()
 	if dom.Data(n).Style.SharesText() {
 		m.sharedNow++
 	}

@@ -29,12 +29,9 @@ type Computed struct {
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
-	// Vars is the custom properties (--name) as CSS text, set and inherited
-	// by css.
-	Vars map[string]string
-	// Tainted names the custom properties of Vars whose value attr() made:
-	// css refuses a url built from one (CSS Values 5, attr() security).
-	Tainted map[string]bool
+	// Customs are the custom properties (--name), their text and taint, set
+	// and inherited by css; shared by the elements alike.
+	Customs Customs
 	// own is the allocation the style was made in, whose slots its
 	// groups fill when they are its own.
 	own *groups
@@ -142,8 +139,7 @@ func (s *Computed) Assign(o *Computed) {
 	}
 	s.ColorInherited = o.ColorInherited
 	s.CurrentColor = o.CurrentColor
-	s.Vars = o.Vars
-	s.Tainted = o.Tainted
+	s.Customs = o.Customs
 }
 
 // OwnRare gives s a rare look of its own, a copy of the one it shared,
@@ -188,8 +184,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
 	s.CurrentColor = initial.CurrentColor
-	s.Vars = initial.Vars
-	s.Tainted = initial.Tainted
+	s.Customs = initial.Customs
 }
 
 // Starting is a style of initial's values whose text group is parent's

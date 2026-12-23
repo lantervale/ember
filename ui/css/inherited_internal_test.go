@@ -24,7 +24,7 @@ func TestInheritedChangedReadsWhatChildrenInherit(t *testing.T) {
 		t.Error("the colour is inherited")
 	}
 	b = a.Clone()
-	b.Vars = map[string]string{"--x": "1"}
+	b.Customs = computed.NewCustoms(map[string]string{"--x": "1"}, nil)
 	if !r.inheritedChanged(a, b) {
 		t.Error("a custom property is inherited")
 	}

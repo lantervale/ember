@@ -21,7 +21,11 @@ var registeredNames = []string{"--len", "--lp", "--ang", "--t", "--col", "--int"
 func varsCompared(names []string) map[string]func(*computed.Computed) string {
 	props := map[string]func(*computed.Computed) string{}
 	for _, name := range names {
-		props[name] = func(s *computed.Computed) string { return s.Vars[name] }
+		props[name] = func(s *computed.Computed) string {
+			custom, _ := s.Customs.Get(name)
+
+			return custom.Text
+		}
 	}
 	return props
 }
