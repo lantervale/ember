@@ -62,6 +62,10 @@ func valueDeclared(specified any) string {
 		return zIndexDeclared(value)
 	case specifiedVisibility:
 		return visibilityDeclared(value)
+	case specifiedImage:
+		return imageDeclared(value)
+	case []specifiedImage:
+		return imagesDeclared(value)
 	default:
 		return ""
 	}
@@ -184,9 +188,9 @@ func calcSizeDeclared(c *specifiedCalcSize) string {
 
 // colourDeclared is s as a declaration says it.
 func colourDeclared(s specifiedColour) string {
-	switch s.kind {
+	switch s.Kind {
 	case colourPlain:
-		return plainColourText(s.plain)
+		return plainColourText(s.Plain)
 	case colourCurrent:
 		return kwCurrentColor
 	case colourAuto:
@@ -194,7 +198,7 @@ func colourDeclared(s specifiedColour) string {
 	case colourWritten:
 	}
 
-	return colourExprText(s.expr)
+	return colourExprText(s.Expr)
 }
 
 // colourExprText is e, a colour that waits for the element, as a declaration
@@ -368,19 +372,19 @@ func cornerDeclared(s specifiedCorner) string {
 // positionDeclared is a position's two offsets, each after its side where one is
 // from the right or the bottom.
 func positionDeclared(s specifiedPosition) string {
-	x, y := sizeDeclared(s.x), sizeDeclared(s.y)
+	x, y := sizeDeclared(s.X), sizeDeclared(s.Y)
 	if x == "" || y == "" {
 		return ""
 	}
-	if !s.right && !s.bot {
+	if !s.Right && !s.Bottom {
 		return x + " " + y
 	}
 
 	fromX, fromY := kwLeft, kwTop
-	if s.right {
+	if s.Right {
 		fromX = kwRight
 	}
-	if s.bot {
+	if s.Bottom {
 		fromY = kwBottom
 	}
 
@@ -489,7 +493,7 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.colour.kind == colourCurrent {
+	if s.colour.Kind == colourCurrent {
 		return strings.Join(parts, " ")
 	}
 	colour := colourDeclared(s.colour)

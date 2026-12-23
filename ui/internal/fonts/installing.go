@@ -52,7 +52,7 @@ func (s *Set) Land() bool {
 
 // landCoverage reports whether the coverage of every installed font a
 // character waited for has just been read: the text it is in was
-// measured without its face.
+// measured without its face, and is measured again.
 func (s *Set) landCoverage() bool {
 	if !s.fallback.waiting || s.installed == nil {
 		return false
@@ -61,6 +61,8 @@ func (s *Set) landCoverage() bool {
 		return false
 	}
 	s.fallback.waiting = false
+	s.forget()
+
 	return true
 }
 

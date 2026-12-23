@@ -37,13 +37,13 @@ func imageAt(t *testing.T, property, to string, at float64) string {
 
 func TestAnAnimatedImageReadsAsTheEndItShows(t *testing.T) {
 	for _, property := range []string{"background-image", "mask-image", "border-image-source", "mask-border-source"} {
-		before := imageAt(t, property, "url(b.png)", -30)
-		early := imageAt(t, property, "url(b.png)", 30)
-		late := imageAt(t, property, "url(b.png)", 70)
+		before := imageAt(t, property, `url("b.png")`, -30)
+		early := imageAt(t, property, `url("b.png")`, 30)
+		late := imageAt(t, property, `url("b.png")`, 70)
 
-		assert.Equal(t, "url(a.png)", before, property)
-		assert.Equal(t, "url(a.png)", early, property)
-		assert.Equal(t, "url(b.png)", late, property)
+		assert.Equal(t, `url("a.png")`, before, property)
+		assert.Equal(t, `url("a.png")`, early, property)
+		assert.Equal(t, `url("b.png")`, late, property)
 	}
 }
 

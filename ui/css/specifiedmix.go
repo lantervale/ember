@@ -99,7 +99,7 @@ func mixMethodWritten(method []Component) []Component {
 	if err != nil || m == nil {
 		return withSpaces(method)
 	}
-	text := m.text(false)
+	text := interpolationText(m, false)
 	if text == "" {
 		return nil
 	}

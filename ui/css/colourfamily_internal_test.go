@@ -35,7 +35,7 @@ func TestAColourDeclarationReadsOnceAtParse(t *testing.T) {
 		require.True(t, read, c.text)
 		specified, ok := value.(specifiedColour)
 		require.True(t, ok, c.text)
-		assert.Equal(t, c.kind, specified.kind, c.text)
+		assert.Equal(t, c.kind, specified.Kind, c.text)
 	}
 	for _, text := range []string{"color: var(--c)", "color: inherit", "background-color: rgb(from var(--c) r g b)"} {
 		d := declaration(t, text)
