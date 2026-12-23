@@ -10,7 +10,7 @@ import (
 // left-to-right lines, where a block's start is its top and an inline
 // start its left. A logical declaration takes the place of the physical
 // one its element's writing-mode and direction give it in the cascade
-// (Declaration.flow), as in a browser. The shorthands of two sides
+// (Declaration.Flow), as in a browser. The shorthands of two sides
 // (margin-inline…) are in shorthands.
 //
 //nolint:gochecknoglobals,goconst // the logical properties' table
@@ -98,7 +98,7 @@ func (f flow) written(name string) string {
 
 // place is the longhand d gives its value to in f, name being one it names.
 func (f flow) place(name string, d *Declaration) string {
-	if !d.flow {
+	if !d.Flow() {
 		return name
 	}
 	return f.physical(name)
@@ -106,7 +106,7 @@ func (f flow) place(name string, d *Declaration) string {
 
 // key is the longhand of d's expansion holding what d gives name in f.
 func (f flow) key(name string, d *Declaration) string {
-	if !d.flow {
+	if !d.Flow() {
 		return name
 	}
 	return f.written(name)

@@ -206,7 +206,7 @@ func (p *parser) importRule(t Token) {
 		}
 		rest = trim(rest[1:])
 	}
-	imp := Import{URL: p.origin.resolve(ref), Pos: t.Pos}
+	imp := Import{URL: p.origin.Resolve(ref), Pos: t.Pos}
 	if layered {
 		if layer == "" {
 			layer = fmt.Sprint(anonymous, len(p.sheet.layers))

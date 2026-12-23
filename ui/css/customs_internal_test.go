@@ -12,7 +12,7 @@ func customDecl(t *testing.T, s *Sheet, name string) *Declaration {
 	t.Helper()
 	for i := range s.Rules {
 		for j := range s.Rules[i].Decls {
-			if d := &s.Rules[i].Decls[j]; d.Name == name {
+			if d := &s.Rules[i].Decls[j]; d.Name() == name {
 				return d
 			}
 		}
@@ -39,10 +39,10 @@ func TestACustomPropertyWrittenPlainKeepsItsTextOnTheDeclaration(t *testing.T) {
 	tr.Compute(root, []*Sheet{s})
 
 	x, y := customDecl(t, s, "--x"), customDecl(t, s, "--y")
-	if !x.texted || x.text != "1px solid red" {
-		t.Errorf("--x: texted %v, text %q", x.texted, x.text)
+	if !sourceOf(x).texted || sourceOf(x).text != "1px solid red" {
+		t.Errorf("--x: texted %v, text %q", sourceOf(x).texted, sourceOf(x).text)
 	}
-	if y.texted {
+	if sourceOf(y).texted {
 		t.Error("--y, written with a var(), has a text kept")
 	}
 	for _, n := range []*dom.Node{one, two} {

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // Kind is the kind of a Token.
@@ -57,9 +59,7 @@ func (k Kind) String() string {
 }
 
 // Pos is a place in a source: 1-based line and column, counted in runes.
-type Pos struct {
-	Line, Col int
-}
+type Pos = rules.Pos
 
 // Token is one CSS token. Text is the ident, function or at-keyword name,
 // the hash name, the string or url value, the delim, or a number's source;
@@ -176,7 +176,7 @@ func (z *tokenizer) next() Token {
 			}
 		}
 	}
-	pos := Pos{z.line, z.col}
+	pos := Pos{Line: z.line, Col: z.col}
 	tok := z.consume()
 	tok.Pos = pos
 	return tok

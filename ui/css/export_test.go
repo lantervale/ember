@@ -120,3 +120,6 @@ func Represent(name string, n int) string { return predefined().Represent(name, 
 
 // SelectorText is s as CSSOM writes it.
 func SelectorText(s Selector) string { return selectorWritten(s) }
+
+// DeclarationText is declarationText, for the tests against Chrome.
+func DeclarationText(d *Declaration) string { return declarationText(d) }

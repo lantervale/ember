@@ -25,7 +25,7 @@ func read(decl string, opts ...ParseOption) string {
 	var out []string
 	if len(s.Rules) == 1 {
 		for _, d := range s.Rules[0].Decls {
-			out = append(out, d.String())
+			out = append(out, declarationText(&d))
 		}
 	}
 	return strings.Join(append(out, warnings(warns)), " | ")
@@ -263,7 +263,7 @@ func foreign(t *testing.T, v *vendor) {
 		t.Errorf("a query on a %s feature holds", x)
 	}
 	decls, warns := ParseInline(x+"transform: none; color: #f00", Browser())
-	if len(decls) != 1 || decls[0].Name != "color" || len(warns) != 0 {
+	if len(decls) != 1 || decls[0].Name() != "color" || len(warns) != 0 {
 		t.Errorf("a style attribute: %v %s", decls, warnings(warns))
 	}
 }
