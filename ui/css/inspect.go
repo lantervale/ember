@@ -589,7 +589,8 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 		case name == propFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}
 		case name == propFlexLineCount:
-			out[name] = cascadedValue{text: strconv.Itoa(lineCountOf(x, v)), declared: true}
+			count, _ := readWhole(v[0])
+			out[name] = cascadedValue{text: strconv.Itoa(x.resolveLineCount(count)), declared: true}
 		case percentRandom(v) && !colored[name]:
 			// a random() left for a percentage, as Chrome keeps it
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}

@@ -56,28 +56,6 @@ func checkHyphenateChars(v []Component) error {
 	return nil
 }
 
-// hyphenChars is hyphenate-limit-chars' computed value: the second limit
-// auto when unsaid, the third the second, and what follows from the
-// others left unsaid.
-func (x *ctx) hyphenChars(v []Component) computed.HyphenChars {
-	chars := computed.HyphenChars{Count: len(v)}
-	for i, c := range v {
-		if isWord(c, kwAuto) {
-			chars.Limits[i] = computed.HyphenLimit{Auto: true}
-			continue
-		}
-		chars.Limits[i] = computed.HyphenLimit{N: x.whole(c)}
-	}
-	if len(v) < 2 {
-		chars.Limits[1] = computed.HyphenLimit{Auto: true}
-	}
-	if len(v) < 3 {
-		chars.Limits[2] = chars.Limits[1]
-	}
-
-	return unsaid(chars)
-}
-
 // unsaid is chars with the limits that follow from the others left
 // unsaid: a third that is the second, then a second that is auto.
 func unsaid(chars computed.HyphenChars) computed.HyphenChars {

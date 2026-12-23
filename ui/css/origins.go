@@ -60,10 +60,3 @@ func perspectiveText(s *computed.Computed) string {
 	}
 	return lengthValue(s.Perspective)
 }
-
-// perspectiveOrigin reads a position of one, two or four values, from the
-// box's top-left.
-func perspectiveOrigin(x *ctx, v []Component) computed.Size[computed.Length] {
-	at, _ := readPlaceAt(x, v)
-	return computed.Size[computed.Length]{Width: at[0], Height: at[1]}
-}
