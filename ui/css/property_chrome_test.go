@@ -49,7 +49,11 @@ func TestPropertiesOfASheetUnderMediaRegisterAsInChrome(t *testing.T) {
 .a { --inh: 2em; font-size: 10px; }`)
 	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 7px; }
 @property --inh { syntax: "<length>"; inherits: false; initial-value: 3px; }`, embercss.InMedia("(min-width: 1px)"))
-	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 90px; }`, embercss.InMedia("print"))
+	embercss.AddSheet(
+		d,
+		`@property --len { syntax: "<length>"; inherits: false; initial-value: 90px; }`,
+		embercss.InMedia("print"),
+	)
 	d.Body().Append(ui.Div(ui.Class("a"), ui.Div(ui.Text("x"))))
 
 	compared := ""
