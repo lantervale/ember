@@ -31,6 +31,12 @@ func valueDeclared(specified any) string {
 		return positionDeclared(value)
 	case specifiedLineHeight:
 		return lineHeightDeclared(value)
+	case specifiedStretch:
+		return stretchDeclared(value)
+	case specifiedWeight:
+		return weightDeclared(value)
+	case Dim:
+		return numberDeclared(value)
 	case specifiedTabSize:
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
@@ -286,7 +292,7 @@ func widthDeclared(s specifiedWidth) string {
 	case 1:
 		return "thin"
 	case 3:
-		return "medium"
+		return kwMedium
 	case 5:
 		return "thick"
 	default:
@@ -365,11 +371,44 @@ func tabSizeDeclared(s specifiedTabSize) string {
 	if !s.spaces {
 		return sizeDeclared(s.length)
 	}
-	if s.count.HasTerms() {
-		return fnCalc + "(" + exactMaths.text(s.count) + ")"
+
+	return numberDeclared(s.count)
+}
+
+// numberDeclared is the number d, or the calculation that gives one.
+func numberDeclared(d Dim) string {
+	if d.HasTerms() || !d.IsNumber() {
+		return fnCalc + "(" + exactMaths.text(d) + ")"
 	}
 
-	return exactNumber(s.count.Value())
+	return exactNumber(d.Value())
+}
+
+// stretchDeclared is font-stretch, a word as the percentage it stands for.
+func stretchDeclared(s specifiedStretch) string {
+	if s.kind == stretchMath {
+		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	}
+
+	return strconv.FormatFloat(float64(s.percent), 'f', -1, 32) + "%"
+}
+
+func weightDeclared(s specifiedWeight) string {
+	switch s.kind {
+	case weightNormal:
+		return kwNormal
+	case weightBold:
+		return "bold"
+	case weightBolder:
+		return "bolder"
+	case weightLighter:
+		return "lighter"
+	case weightMath:
+		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	case weightNumber:
+	}
+
+	return strconv.FormatFloat(float64(s.number), 'f', -1, 32)
 }
 
 func toleranceDeclared(s specifiedTolerance) string {
