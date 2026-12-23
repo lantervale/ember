@@ -47,6 +47,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 | `ui.Choose()` | what a `select` does, on any element, its options `ui.Option` children: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
 | `ui.Disclose()`, `ui.Discloser()` | what a `details` and its `summary` do: closed, the first shows only its first `ui.Discloser()` child, whose press opens it; `doc.Open(n)`, `doc.SetOpen(n, on)` |
 | `ui.ShowProgress()` | what a `progress` says, on any element: `value` out of `max` to automation, `:indeterminate` without a value; its sheet draws it |
+| `ui.ShowPicture()` | what an `img` shows, on any element: `src`, `srcset`, `alt`; sized by its picture or its sheet, never by `width`/`height` attributes |
 
 ## The kit catalogue
 

@@ -640,10 +640,10 @@ func (d *Document) style() {
 	}
 }
 
-// noteImg keeps an img n among those that choose their picture, styled
+// noteImg keeps n, which shows a picture, among those that choose their picture, styled
 // again when the source it chose by changed, or has it show its src.
 func (d *Document) noteImg(n *Node) {
-	if n.Tag() != dom.Img {
+	if !pictures(n) {
 		return
 	}
 	if _, ok := n.Attr("fetchpriority"); ok {

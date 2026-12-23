@@ -41,6 +41,18 @@ func (p *painter) img(e entry, alpha float32) {
 	p.s.SmoothImage(place.whole, tex, texels(tex), fade(color.White, alpha))
 }
 
+// elementPicture draws the picture of e, tinted where a selection holds it, as
+// Chrome's.
+func (p *painter) elementPicture(e entry, alpha float32) {
+	p.img(e, alpha)
+	if p.sel == nil || !p.sel.Holds(e.b.Node) {
+		return
+	}
+
+	back, _ := p.selectionColors(shown(e.b), color.Color{}, alpha)
+	p.s.Rect(p.snap(content(e)), back)
+}
+
 // placement is where a replaced element's picture is drawn: whole, the
 // picture's own rectangle, cut to clip where clipped.
 type placement struct {

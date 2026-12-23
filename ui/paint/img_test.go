@@ -21,6 +21,21 @@ func TestAnImageFillsItsContentBoxByDefault(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 50}, imgs[0].Rect)
 }
 
+func TestAnElementGivenAPictureDrawsItAsAnImgDoes(t *testing.T) {
+	neutral := ctl(dom.Unknown, 100, 50, "src", "arrow")
+	neutral.Node.SetBehaviour(dom.ShowsPicture)
+
+	imgs := pictures(neutral).of("image")
+
+	require.Len(t, imgs, 1)
+	assert.Equal(t, pictures(ctl(dom.Img, 100, 50, "src", "arrow")).of("image"), imgs)
+	assert.Empty(t, pictures(ctl(dom.Unknown, 100, 50, "src", "arrow")).of("image"), "given nothing")
+
+	pressed := ctl(dom.Img, 100, 50, "src", "arrow")
+	pressed.Node.SetBehaviour(dom.Press)
+	assert.Empty(t, pictures(pressed).of("image"), "an img given another behaviour")
+}
+
 func TestAnImageWithoutAPictureDrawsAsChromesBrokenImage(t *testing.T) {
 	broken := func(attrs ...string) *recorder {
 		b := ctl(dom.Img, 100, 50, append([]string{"src", "missing"}, attrs...)...)

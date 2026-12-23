@@ -764,11 +764,11 @@ func plainInline(e *Node) bool {
 	if st == nil || st.Display != computed.Inline && st.Display != computed.Contents || flexItem(e) {
 		return false
 	}
-	if edits(e) {
+	if edits(e) || pictures(e) {
 		return false
 	}
 	switch e.Tag() { //nolint:exhaustive // the inline elements that break a stretch of text
-	case dom.Br, dom.Img, dom.Svg, dom.Input, dom.Select, dom.Button, dom.Canvas, dom.Iframe:
+	case dom.Br, dom.Svg, dom.Input, dom.Select, dom.Button, dom.Canvas, dom.Iframe:
 		return false
 	}
 	_, pictured := dom.ContentPicture(e)

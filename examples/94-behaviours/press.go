@@ -8,7 +8,7 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-//go:embed behaviours.css
+//go:embed behaviours.css panel.png
 var sheets embed.FS
 
 // press is a card bought by a click, Enter or Space: one element with
