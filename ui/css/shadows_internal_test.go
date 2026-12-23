@@ -9,7 +9,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/internal/values"
 )
 
 func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -32,7 +31,12 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
 	x.c.Color = hex("#123")
-	lengths := []specifiedLength{fixedLength(values.Ems(1)), fixedLength(values.Pixels(2))}
+	lengthOf := func(text string) specifiedLength {
+		l, _ := readLength(items(componentsOf(text))[0])
+
+		return l
+	}
+	lengths := []specifiedLength{lengthOf("1em"), lengthOf("2px")}
 	current := specifiedColour{kind: colourCurrent}
 	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
 	require.Len(t, shadows, 1)
