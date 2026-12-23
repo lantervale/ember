@@ -1,0 +1,177 @@
+html,
+body {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #f3e9d8;
+}
+
+.card {
+	display: grid;
+	gap: 4px;
+	width: 160px;
+	padding: 12px 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+}
+
+.card:hover {
+	background-color: #3a3142;
+}
+
+.card:active {
+	background-color: #241f29;
+}
+
+.card:focus-visible {
+	outline: 2px solid #f0a04b;
+	outline-offset: 2px;
+}
+
+.name {
+	font-weight: bold;
+}
+
+.price {
+	color: #f0a04b;
+}
+
+.count {
+	color: #a99d8c;
+	font-size: 13px;
+}
+
+.torch {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	width: 160px;
+	padding: 12px 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+}
+
+.torch .name {
+	flex: 1;
+}
+
+.flame {
+	align-self: center;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background-color: #4a4152;
+}
+
+.torch:checked {
+	border-color: #f0a04b;
+}
+
+.torch:checked .flame {
+	background-color: #f0a04b;
+}
+
+.torch:hover {
+	background-color: #3a3142;
+}
+
+.torch:focus-visible {
+	outline: 2px solid #f0a04b;
+	outline-offset: 2px;
+}
+
+.volume {
+	display: block;
+	width: 200px;
+	height: 24px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+	overflow: hidden;
+}
+
+.volume:hover {
+	border-color: #a99d8c;
+}
+
+.volume:focus-visible {
+	outline: 2px solid #f0a04b;
+	outline-offset: 2px;
+}
+
+.fill {
+	display: block;
+	height: 100%;
+	background-color: #f0a04b;
+}
+
+.setting {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 200px;
+	padding: 12px 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+}
+
+.setting:hover {
+	background-color: #3a3142;
+}
+
+.setting .name {
+	flex: 1;
+}
+
+.box {
+	width: 16px;
+	height: 16px;
+	border: 2px solid #a99d8c;
+	border-radius: 4px;
+}
+
+.box:checked {
+	border-color: #f0a04b;
+	background-color: #f0a04b;
+}
+
+.box:focus-visible {
+	outline: 2px solid #f0a04b;
+	outline-offset: 2px;
+}
+
+.tag {
+	display: block;
+	width: 200px;
+	padding: 12px 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+	caret-color: #f0a04b;
+	cursor: text;
+	overflow: hidden;
+}
+
+.tag:hover {
+	border-color: #a99d8c;
+}
+
+.tag:focus {
+	border-color: #f0a04b;
+}
+
+.tag::placeholder {
+	color: #a99d8c;
+}
+
+.tag::selection {
+	background-color: #6b4a2a;
+}

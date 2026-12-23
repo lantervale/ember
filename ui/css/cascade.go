@@ -20,23 +20,23 @@ type buckets struct {
 }
 
 func (b *buckets) add(sel Selector, e entry) {
-	last := sel.Compounds[len(sel.Compounds)-1]
+	last := selectors.Subject(sel)
 	switch {
-	case len(last.IDs) > 0:
+	case len(last.IDs()) > 0:
 		if b.byID == nil {
 			b.byID = map[string][]entry{}
 		}
-		b.byID[last.IDs[0]] = append(b.byID[last.IDs[0]], e)
-	case len(last.Classes) > 0:
+		b.byID[last.IDs()[0]] = append(b.byID[last.IDs()[0]], e)
+	case len(last.Classes()) > 0:
 		if b.byClass == nil {
 			b.byClass = map[string][]entry{}
 		}
-		b.byClass[last.Classes[0]] = append(b.byClass[last.Classes[0]], e)
-	case last.Tag != dom.TextTag:
+		b.byClass[last.Classes()[0]] = append(b.byClass[last.Classes()[0]], e)
+	case selectors.TagOf(last) != dom.TextTag:
 		if b.byTag == nil {
 			b.byTag = make(map[dom.Tag][]entry)
 		}
-		b.byTag[last.Tag] = append(b.byTag[last.Tag], e)
+		b.byTag[selectors.TagOf(last)] = append(b.byTag[selectors.TagOf(last)], e)
 	default:
 		b.any = append(b.any, e)
 	}
@@ -88,7 +88,7 @@ type index struct {
 	// (:nth-child(), :last-child…) the selectors make above their
 	// subjects: adding or removing a child then restyles the subtrees of
 	// the siblings whose place they read moved.
-	places places
+	places selectors.Places
 	// lastOn are what the elements can be whose being the last child a
 	// selector reads above its subject (:last-child): a child added
 	// after one of those restyles its subtree.
@@ -119,7 +119,7 @@ type index struct {
 // beside, of one of the states or the classes, ids and attributes it
 // reads (keys, as dom.Pipeline.Changed).
 type hasRead struct {
-	on     []*Compound
+	on     []*selectors.Compound
 	beside bool
 	rule   int
 	states dom.State
@@ -148,7 +148,29 @@ func (h *hasRead) turnedBy(t turning) bool {
 
 // names reports whether e has what the compounds holding the :has() name.
 func (h *hasRead) names(e *dom.Node) bool {
-	return !slices.ContainsFunc(h.on, func(c *Compound) bool { return !c.names(e) })
+	return !slices.ContainsFunc(h.on, func(c *selectors.Compound) bool { return !selectors.Names(c, e) })
+}
+
+// stateRead is a state a selector reads on an element other than its
+// subject, :not(), :is() and :where() included: a change of it there may
+// change what the selector matches.
+type stateRead struct {
+	states dom.State
+	// on is the compound that reads it, after those holding it in a
+	// pseudo-class of theirs on the same element, and subject the
+	// selector's last.
+	on      []*selectors.Compound
+	subject *selectors.Compound
+	// beside is set when the first combinator from on toward the subject
+	// is a sibling's: the selector then matches among the elements after
+	// the one in the state and under them, else under that one.
+	beside bool
+	rule   int
+}
+
+// names reports whether e has what the compounds reading the state name.
+func (r *stateRead) names(e *dom.Node) bool {
+	return !slices.ContainsFunc(r.on, func(c *selectors.Compound) bool { return !selectors.Names(c, e) })
 }
 
 // inheritedAttrs are the attributes whose value an element's descendants read
@@ -157,11 +179,11 @@ func (h *hasRead) names(e *dom.Node) bool {
 //
 //nolint:gochecknoglobals // lookup table
 var inheritedAttrs = map[string]bool{
-	langChanged:          true,
-	"[contenteditable":   true,
-	"[dir":               true,
-	headingOffsetChanged: true,
-	headingResetChanged:  true,
+	selectors.LangChanged:          true,
+	"[contenteditable":             true,
+	"[dir":                         true,
+	selectors.HeadingOffsetChanged: true,
+	selectors.HeadingResetChanged:  true,
 }
 
 // indexHas notes in x what the :has() pseudo-classes of sel, a selector of
@@ -170,8 +192,8 @@ var inheritedAttrs = map[string]bool{
 // can be under its element, as a class read above does (indexAbove); one
 // before it, the elements after.
 func (x *index) indexHas(sel Selector, ri int) {
-	subject := &sel.Compounds[len(sel.Compounds)-1]
-	sel.hasReads(func(on []*Compound, rels []Selector, away, beside bool) {
+	subject := selectors.Subject(sel)
+	selectors.HasReads(sel, func(on []*selectors.Compound, rels []Selector, away, beside bool) {
 		switch {
 		case away && beside:
 			x.beside[":has"], x.siblings = true, true
@@ -179,20 +201,20 @@ func (x *index) indexHas(sel Selector, ri int) {
 			x.subjectsOf(":has").add(subject)
 		}
 		for _, r := range rels {
-			h := hasRead{on: on, beside: r.Combinators[0].sibling(), rule: ri}
-			r.walk(func(c *Compound) {
-				c.keys(func(k string) {
+			h := hasRead{on: on, beside: r.Combinators()[0].Sibling(), rule: ri}
+			selectors.Walk(r, func(c *selectors.Compound) {
+				selectors.Keys(*c, func(k string) {
 					x.hasKeys[k] = true
 					h.keys = addTo(h.keys, k)
 				})
-				for i := range c.pseudos {
-					h.states |= c.pseudos[i].reads()
+				for i := range selectors.PseudoClasses(c) {
+					h.states |= selectors.PseudoClasses(c)[i].StatesRead()
 				}
 			})
-			for i := range r.Compounds {
-				for _, p := range r.Compounds[i].pseudos {
-					for _, n := range p.nested() {
-						n.awayReads(func(k string) {
+			for i := range r.Compounds() {
+				for _, p := range selectors.PseudoClasses(&r.Compounds()[i]) {
+					for _, n := range p.Nested() {
+						selectors.AwayReads(n, func(k string) {
 							x.hasAway[k] = true
 							h.keys = addTo(h.keys, k)
 						}, func(s dom.State) {
@@ -206,11 +228,11 @@ func (x *index) indexHas(sel Selector, ri int) {
 			x.has = append(x.has, h)
 		}
 	})
-	sel.walk(func(c *Compound) {
-		for i := range c.pseudos {
-			p := &c.pseudos[i]
-			x.empty = x.empty || p.kind == pseudoState && p.state&dom.Empty != 0
-			for _, k := range p.attrs() {
+	selectors.Walk(sel, func(c *selectors.Compound) {
+		for i := range selectors.PseudoClasses(c) {
+			p := &selectors.PseudoClasses(c)[i]
+			x.empty = x.empty || p.Kind() == selectors.KindState && p.State()&dom.Empty != 0
+			for _, k := range p.AttributesRead() {
 				if inheritedAttrs[k] {
 					x.above[k] = true
 				}
@@ -225,19 +247,19 @@ func (x *index) indexHas(sel Selector, ri int) {
 func (x *index) indexScope(r Rule, ri int) {
 	for _, s := range r.scoped.chain() {
 		for _, sel := range slices.Concat(s.start, s.end) {
-			sel.walk(func(c *Compound) {
-				c.keys(func(k string) { x.above[k] = true })
+			selectors.Walk(sel, func(c *selectors.Compound) {
+				selectors.Keys(*c, func(k string) { x.above[k] = true })
 				var states dom.State
-				for i := range c.pseudos {
-					states |= c.pseudos[i].reads()
+				for i := range selectors.PseudoClasses(c) {
+					states |= selectors.PseudoClasses(c)[i].StatesRead()
 				}
 				if states == 0 {
 					return
 				}
 				x.aboveStates |= states
 				for i := range r.Selectors {
-					subject := &r.Selectors[i].Compounds[len(r.Selectors[i].Compounds)-1]
-					x.reads = append(x.reads, stateRead{states: states, on: []*Compound{c}, subject: subject, rule: ri})
+					subject := selectors.Subject(r.Selectors[i])
+					x.reads = append(x.reads, stateRead{states: states, on: []*selectors.Compound{c}, subject: subject, rule: ri})
 				}
 			})
 		}
@@ -259,15 +281,15 @@ func (s *Sheet) indexed() *index {
 			for si, sel := range r.Selectors {
 				e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
 				x.indexAbove(sel)
-				x.places |= sel.placesAbove()
-				sel.lastAbove(x.lastOn.add)
+				x.places |= selectors.PlacesAbove(sel)
+				selectors.LastAbove(sel, x.lastOn.add)
 				x.indexHas(sel, ri)
-				if sel.siblings() {
+				if selectors.HasSiblings(sel) {
 					x.siblings = true
-					sel.besideKeys(func(k string) { x.beside[k] = true })
+					selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
 				}
-				subject := &sel.Compounds[len(sel.Compounds)-1]
-				sel.stateReads(func(on []*Compound, states dom.State, beside bool) {
+				subject := selectors.Subject(sel)
+				selectors.StateReads(sel, func(on []*selectors.Compound, states dom.State, beside bool) {
 					x.reads = append(x.reads, stateRead{states: states, on: on, subject: subject, beside: beside, rule: ri})
 					if beside {
 						x.besideStates |= states
@@ -276,11 +298,11 @@ func (s *Sheet) indexed() *index {
 					}
 				})
 				into := &x.buckets
-				if sel.PseudoElement != "" {
-					into = x.pseudos[sel.PseudoElement]
+				if sel.PseudoElement() != "" {
+					into = x.pseudos[sel.PseudoElement()]
 					if into == nil {
 						into = &buckets{}
-						x.pseudos[sel.PseudoElement] = into
+						x.pseudos[sel.PseudoElement()] = into
 					}
 				}
 				into.add(sel, e)
@@ -405,7 +427,7 @@ type matcher struct {
 	hints []Declaration
 	// part is the state of the scrollbar part being matched: a selector
 	// asking for states it is not in holds nothing.
-	part partState
+	part selectors.PartState
 	// bare leaves out the rules of a control's own look, for one whose
 	// appearance is none; native is set once such a rule matched.
 	bare, native bool
@@ -513,7 +535,7 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		if !m.active(sel) {
 			continue
 		}
-		rank := ranked{spec: sel.Specificity}
+		rank := ranked{spec: sel.Specificity()}
 		if r.scoped != nil {
 			n, ok := r.scoped.matchesScoped(sel, e)
 			if !ok {
@@ -529,20 +551,20 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		if was, ok := m.best[en.rule]; !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
 			m.best[en.rule] = rank
 		}
-		m.native = m.native || sel.native
+		m.native = m.native || selectors.OfNativeLook(sel)
 	}
 }
 
 // active reports whether sel holds as the window stands: one with
 // :window-inactive only while it is inactive, which the cascade then reads.
 func (m *matcher) active(sel Selector) bool {
-	if sel.part&^m.part != 0 || sel.native && m.bare {
+	if selectors.PartStates(sel)&^m.part != 0 || selectors.OfNativeLook(sel) && m.bare {
 		return false
 	}
-	if sel.baseSelect && !m.baseSelect {
+	if selectors.OfBaseSelect(sel) && !m.baseSelect {
 		return false
 	}
-	if !sel.inactive {
+	if !selectors.WhileInactive(sel) {
 		return true
 	}
 	if m.env == nil {
@@ -797,8 +819,8 @@ func layerRanks(sheets []*Sheet) [][]int32 {
 // its subject, with what its subject can be; those read as a string,
 // with what any element can be.
 func (x *index) indexAbove(sel Selector) {
-	subject := &sel.Compounds[len(sel.Compounds)-1]
-	sel.aboveKeys(func(k string) {
+	subject := selectors.Subject(sel)
+	selectors.AboveKeys(sel, func(k string) {
 		if k == dom.ClassChanged || k == dom.IDChanged {
 			x.above[k] = true
 			return
@@ -835,28 +857,28 @@ type subjects struct {
 // what the subjects of an :is() or a :where() of it can each be; any
 // element when it names none of those, or stands for the rule round it
 // (&).
-func (s *subjects) add(c *Compound) {
+func (s *subjects) add(c *selectors.Compound) {
 	switch {
 	case s.any:
-	case c.nesting:
+	case selectors.Nests(c):
 		s.any = true
-	case len(c.IDs) > 0:
-		s.ids = addTo(s.ids, c.IDs[0])
-	case len(c.Classes) > 0:
-		s.classes = addTo(s.classes, c.Classes[0])
-	case c.Tag == dom.Unknown:
-		s.names = addTo(s.names, c.name)
-	case c.Tag != dom.TextTag:
+	case len(c.IDs()) > 0:
+		s.ids = addTo(s.ids, c.IDs()[0])
+	case len(c.Classes()) > 0:
+		s.classes = addTo(s.classes, c.Classes()[0])
+	case selectors.TagOf(c) == dom.Unknown:
+		s.names = addTo(s.names, c.Type())
+	case selectors.TagOf(c) != dom.TextTag:
 		if s.tags == nil {
 			s.tags = make(map[dom.Tag]bool)
 		}
-		s.tags[c.Tag] = true
-	case len(c.Attrs) > 0 && namesID(c.Attrs[0]):
-		s.ids = addTo(s.ids, c.Attrs[0].Value())
-	case len(c.Attrs) > 0 && namesClass(c.Attrs[0]):
-		s.classes = addTo(s.classes, c.Attrs[0].Value())
-	case len(c.Attrs) > 0 && c.Attrs[0].Name() != "class" && c.Attrs[0].Name() != "id":
-		s.attrs = addTo(s.attrs, c.Attrs[0].Name())
+		s.tags[selectors.TagOf(c)] = true
+	case len(c.Attributes()) > 0 && namesID(c.Attributes()[0]):
+		s.ids = addTo(s.ids, c.Attributes()[0].Value())
+	case len(c.Attributes()) > 0 && namesClass(c.Attributes()[0]):
+		s.classes = addTo(s.classes, c.Attributes()[0].Value())
+	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != "class" && c.Attributes()[0].Name() != "id":
+		s.attrs = addTo(s.attrs, c.Attributes()[0].Name())
 	case s.addAlternatives(c):
 	default:
 		s.any = true
@@ -866,27 +888,27 @@ func (s *subjects) add(c *Compound) {
 // namesID reports whether a is [id=value] as written: the element of that
 // id, as #value names it.
 func namesID(a selectors.Attribute) bool {
-	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseIgnored
+	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
 }
 
 // namesClass reports whether a is [class~=value] as written: the elements
 // of that class, as .value names them.
 func namesClass(a selectors.Attribute) bool {
-	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseIgnored
+	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
 }
 
 // addAlternatives has s hold what the subjects of an :is() or a :where()
 // of c can be, when each of them names something, and reports whether
 // one did.
-func (s *subjects) addAlternatives(c *Compound) bool {
-	for i := range c.pseudos {
-		p := &c.pseudos[i]
-		if p.kind != pseudoIs && p.kind != pseudoWhere {
+func (s *subjects) addAlternatives(c *selectors.Compound) bool {
+	for i := range selectors.PseudoClasses(c) {
+		p := &selectors.PseudoClasses(c)[i]
+		if p.Kind() != selectors.KindIs && p.Kind() != selectors.KindWhere {
 			continue
 		}
 		alternatives := &subjects{}
-		for _, sel := range p.sels {
-			alternatives.add(&sel.Compounds[len(sel.Compounds)-1])
+		for _, sel := range p.Selectors() {
+			alternatives.add(selectors.Subject(sel))
 		}
 		if alternatives.any {
 			continue

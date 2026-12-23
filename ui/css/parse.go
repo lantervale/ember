@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // Component is a component value: a token, or a function or a block with
@@ -57,7 +59,7 @@ func asWritten(cs []Component) string {
 		case Whitespace:
 			b.WriteString(cmp.Or(c.Text, " "))
 		case Ident:
-			b.WriteString(identifier(c.Text))
+			b.WriteString(selectors.Identifier(c.Text))
 		case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
 			CDO, CDC, Colon, Semicolon, Comma, RBracket, RParen, RBrace:
 			b.WriteString(c.String())
@@ -427,7 +429,7 @@ func (s *Sheet) writeRule(b *strings.Builder, r Rule) {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(sel.String())
+		b.WriteString(selectorWritten(sel))
 	}
 	b.WriteString(" {")
 	for _, d := range r.Decls {
@@ -580,7 +582,7 @@ func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
 	}
 	written := make([]string, len(sels))
 	for i, sel := range sels {
-		written[i] = sel.String()
+		written[i] = selectorWritten(sel)
 	}
 	return strings.Join(written, ", ")
 }
@@ -856,8 +858,8 @@ func (p *parser) taken(sels []Selector, decls []Declaration) []Declaration {
 	}
 	kept := decls[:0]
 	for _, d := range decls {
-		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement, d.Name) }) {
-			p.warnf(d.Pos, "::%s does not take %s", sels[0].PseudoElement, d.Name)
+		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name) }) {
+			p.warnf(d.Pos, "::%s does not take %s", sels[0].PseudoElement(), d.Name)
 			continue
 		}
 		kept = append(kept, d)
@@ -1536,7 +1538,7 @@ func (d *Declaration) readOnce() {
 func pseudoCount(sels []Selector) int {
 	n := 0
 	for _, s := range sels {
-		if s.PseudoElement != "" {
+		if s.PseudoElement() != "" {
 			n++
 		}
 	}

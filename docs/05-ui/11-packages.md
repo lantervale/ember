@@ -1,8 +1,8 @@
 # The packages of ui
 
-Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 will have their own, decision 0300.
+Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
 
-Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. The other phases are not started.
+Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. Phase 7 is begun: an element of any tag can be given [press, check, range, label and a line to edit](12-behaviours.md), what a button, a checkbox, a slider, a label and a text input do. The other phases are not started.
 
 ![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 
@@ -11,14 +11,14 @@ Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. The
 | Package | What it is |
 |---|---|
 | `ui` | the elements, the Document, events, behaviours and the text APIs (`ui.Style`, `ui.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
-| `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, matching, cascade, transitions, animations |
-| `ui/internal` | the DOM and the computed style (`ui/internal/computed`), and what the other packages share |
+| `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, cascade, transitions, animations |
+| `ui/internal` | the DOM, the computed style (`ui/internal/computed`), the selectors and their matching (`ui/internal/selectors`), and what the other packages share |
 | `ui/layout`, `ui/paint` | where boxes go, and how they are drawn on a canvas; both free of `ui/css` |
 | `ui/control` | what the form controls do, apart from any look |
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
-| `ui/selector` | selectors written from Go, begun: the attribute selector, `selector.Attr("type").Equals("text")`; no rule takes one yet |
+| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item"))`; the states and the pseudo-elements are not built, and no rule takes one yet |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 

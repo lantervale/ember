@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 //nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
@@ -138,7 +139,7 @@ type restyler struct {
 	treeStates, besideStates dom.State
 	// reach are the subjects of the selectors that read a state that
 	// moved on an element above the one visited, or before one above.
-	reach []*Compound
+	reach []*selectors.Compound
 	// named are what the subjects can be of the selectors that read a
 	// class, an id or an attribute that changed on an element above the
 	// one visited (subjects).
@@ -149,7 +150,7 @@ type restyler struct {
 	siblings bool
 	// places are the reads of a child's place the selectors make above
 	// their subjects (index.places).
-	places places
+	places selectors.Places
 	// lastOn are what the elements can be whose being the last child a
 	// selector reads above its subject (index.lastOn).
 	lastOn []*subjects
@@ -240,8 +241,8 @@ func (r *restyler) counterStyles() *counterStyles {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
-	beginPass()
-	defer endPass()
+	selectors.BeginPass()
+	defer selectors.EndPass()
 	defer r.dropAncestors()
 
 	for _, s := range r.sheets {
@@ -342,7 +343,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	inherits := false
 	if force || deep || r.unstyled(n, data, moved) {
 		inherits = r.restyle(n, data, parent, rem)
-		data.StyledDir = autoDirection(n)
+		data.StyledDir = selectors.AutoDirection(n)
 	}
 	data.StyledState = n.State()
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
@@ -406,7 +407,7 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 // answers in its subtree changed.
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
-		autoDirection(n) != data.StyledDir
+		selectors.AutoDirection(n) != data.StyledDir
 }
 
 // children visits n's children, whose parent's style is parent, and
@@ -2338,7 +2339,7 @@ func (x *ctx) color(c Component) color.Color {
 // linear is the colour c on the element, currentcolor in it standing for
 // cur, a channel's math worked out with the element's units.
 func (x *ctx) linear(c Component, cur color.Color) color.Color {
-	return linearWith(c, cur, x.absolute)
+	return linearWith(c, cur, x)
 }
 
 // absolute is d with the element's font-relative units worked out.
@@ -2351,12 +2352,12 @@ func linear(c Component, cur color.Color) color.Color {
 	return linearWith(c, cur, nil)
 }
 
-// linearWith is linear, a channel's math resolved by resolve when given.
-func linearWith(c Component, cur color.Color, resolve func(Dim) Dim) color.Color {
+// linearWith is linear, a channel's math worked out in units when given.
+func linearWith(c Component, cur color.Color, units elementUnits) color.Color {
 	var s Color
 	if c.Kind == Function {
 		in := cur.SRGB()
-		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, resolve)
+		s, _ = colourIn(c, &Color{float64(in[0]), float64(in[1]), float64(in[2]), float64(cur.A)}, units)
 	} else {
 		s, _ = parseColor(c)
 	}
@@ -2451,7 +2452,7 @@ var breaks = map[string]computed.Break{
 
 //nolint:gochecknoglobals // lookup tables
 var (
-	directions   = map[string]computed.Direction{dirLTR: computed.LTR, dirRTL: computed.RTL}
+	directions   = map[string]computed.Direction{"ltr": computed.LTR, "rtl": computed.RTL}
 	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB,
 		"vertical-rl": computed.VerticalRL,
 		"vertical-lr": computed.VerticalLR, "sideways-rl": computed.SidewaysRL, "sideways-lr": computed.SidewaysLR,
@@ -4413,7 +4414,7 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 			r.flag(x, false, turn)
 		}
 		if r.hasBeside {
-			for _, b := range elementsBefore(x) {
+			for _, b := range selectors.ElementsBefore(x) {
 				if !b.IsText() {
 					r.flag(b, true, turn)
 				}
@@ -4476,7 +4477,7 @@ func (r *restyler) readInHas(key string) bool {
 
 // reached reports whether n may be the subject of a selector in r.reach.
 func (r *restyler) reached(n *dom.Node) bool {
-	return slices.ContainsFunc(r.reach, func(c *Compound) bool { return c.names(n) })
+	return slices.ContainsFunc(r.reach, func(c *selectors.Compound) bool { return selectors.Names(c, n) })
 }
 
 // movesSiblings reports whether a class, an id or an attribute that
@@ -4533,10 +4534,10 @@ func (r *restyler) deepFrom(n *dom.Node, data *dom.Pipeline, moved bool) int {
 // from the last, or being the only one, which only a parent of one or
 // two elements left can change.
 func (r *restyler) movesAll(n *dom.Node) bool {
-	if r.places&placeBefore != 0 {
+	if r.places&selectors.PlaceBefore != 0 {
 		return true
 	}
-	if r.places&placeOnly == 0 {
+	if r.places&selectors.PlaceOnly == 0 {
 		return false
 	}
 	elements := 0
@@ -4554,7 +4555,7 @@ func (r *restyler) movesAll(n *dom.Node) bool {
 // the element before them too when a selector reads whether a child is
 // the last.
 func (r *restyler) movedFrom(n *dom.Node, first int) int {
-	if r.places&placeLast == 0 {
+	if r.places&selectors.PlaceLast == 0 {
 		return first
 	}
 	kids := n.Children()

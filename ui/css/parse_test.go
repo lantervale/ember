@@ -27,7 +27,7 @@ func TestParseRules(t *testing.T) {
 		t.Fatalf("got %d rules", len(sheet.Rules))
 	}
 	r := sheet.Rules[0]
-	if r.Pos != (Pos{2, 1}) || len(r.Selectors) != 1 || r.Selectors[0].String() != ".props" {
+	if r.Pos != (Pos{2, 1}) || len(r.Selectors) != 1 || selectorWritten(r.Selectors[0]) != ".props" {
 		t.Errorf("rule 0: %v %v", r.Pos, r.Selectors)
 	}
 	var decls []string
@@ -38,7 +38,8 @@ func TestParseRules(t *testing.T) {
 		t.Errorf("decls: %s", got)
 	}
 	r = sheet.Rules[1]
-	if len(r.Selectors) != 2 || r.Selectors[0].String() != ".props > *" || r.Selectors[1].String() != "#main" {
+	if len(r.Selectors) != 2 || selectorWritten(r.Selectors[0]) != ".props > *" ||
+		selectorWritten(r.Selectors[1]) != "#main" {
 		t.Errorf("selectors: %v", r.Selectors)
 	}
 	if d := r.Decls[0]; !d.Important || d.String() != "min-width: 0 !important" {

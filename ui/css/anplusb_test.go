@@ -1,6 +1,10 @@
 package css //nolint:testpackage // reads the unexported An+B reader and writer
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/lantervale/ember/ui/internal/selectors"
+)
 
 func TestAnPlusBIsReadAsCSSSyntaxHasIt(t *testing.T) {
 	for src, want := range map[string]string{
@@ -26,7 +30,7 @@ func TestAnPlusBIsReadAsCSSSyntaxHasIt(t *testing.T) {
 			t.Errorf("%q is refused", src)
 			continue
 		}
-		if got := anPlusBText(a, b); got != want {
+		if got := selectors.AnPlusB(a, b); got != want {
 			t.Errorf("%q is written %q, want %q", src, got, want)
 		}
 	}
@@ -53,7 +57,7 @@ func TestAnNthSelectorIsWrittenWithItsArgumentInItsShortestForm(t *testing.T) {
 			t.Errorf("%q: %v", src, err)
 			continue
 		}
-		if got := sels[0].String(); got != want {
+		if got := selectorWritten(sels[0]); got != want {
 			t.Errorf("%q is written %q, want %q", src, got, want)
 		}
 	}
@@ -100,7 +104,7 @@ func TestASelectorIsWrittenAsCSSOMWritesIt(t *testing.T) {
 			t.Errorf("%q: %v", src, err)
 			continue
 		}
-		if got := sels[0].String(); got != want {
+		if got := selectorWritten(sels[0]); got != want {
 			t.Errorf("%q is written %q, want %q", src, got, want)
 		}
 	}

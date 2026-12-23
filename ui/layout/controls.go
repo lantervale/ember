@@ -34,6 +34,9 @@ func controlOf(e *dom.Node) controlKind {
 	if dom.Data(e).Shadow == nil {
 		return noControl
 	}
+	if e.Behaviour() == dom.EditLine {
+		return inputControl
+	}
 	switch e.Tag() {
 	case dom.Input:
 		return inputControl

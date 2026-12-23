@@ -19,7 +19,7 @@ func specifiedColour(c Component) (string, bool) {
 	if hasWord(c.Args, "from") {
 		return "", false
 	}
-	col, err := colourParser{}.read(c, false)
+	col, err := colourParser{}.read(c)
 	if err != nil {
 		return "", false
 	}

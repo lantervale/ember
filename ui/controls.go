@@ -39,18 +39,29 @@ func number(n *Node, name string, or float64) float64 {
 	return or
 }
 
-//nolint:funlen // one case per tag that has a control
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
+	switch n.Behaviour() {
+	case dom.Press:
+		return &control.Button{Disabled: disabled}
+	case dom.Check:
+		return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
+	case dom.Range:
+		return newRange(n, disabled)
+	case dom.EditLine:
+		return newEditLine(n, value)
+	case dom.Labels:
+		return nil
+	case dom.NoBehaviour:
+		// its tag may still have a control
+	}
 	switch n.Tag() {
 	case dom.Canvas, dom.Iframe:
 		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}
-	case dom.Button:
-		return &control.Button{Disabled: disabled}
 	case dom.Textarea:
 		t := control.NewTextArea(n.Text())
 		t.SetReadOnly(has(n, "readonly"))
@@ -75,42 +86,15 @@ func newMachine(n *Node) any {
 		s.Disabled = disabled
 		return s
 	case dom.Input:
-		typ := inputType(n)
-		var t *control.Text
-		switch typ {
-		case typeCheckbox:
-			return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
-		case typeRadio:
+		if inputType(n) == typeRadio {
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
-		case "range":
-			r := &control.Range{
-				Min: number(n, "min", 0), Max: number(n, "max", 100), Step: number(n, "step", 1), Disabled: disabled,
-			}
-			r.SetValue(number(n, "value", r.Min+(r.Max-r.Min)/2))
-			return r
-		case typeNumber:
-			num := control.NewNumber(value)
-			num.Min, num.Max, num.Step = number(n, "min", math.NaN()), number(n, "max", math.NaN()), number(n, "step", 1)
-			if v, _ := n.Attr("step"); v == "any" {
-				num.Step = 0
-			}
-			num.SetReadOnly(has(n, "readonly"))
-			return num
-		case typeButton, typeSubmit, typeReset:
-			return &control.Button{Disabled: disabled}
-		case typeSearch:
-			t = control.NewSearch(value)
-		case typePassword:
-			t = control.NewPassword(value)
-		default:
-			t = control.NewText(value)
 		}
-		t.SetReadOnly(has(n, "readonly"))
-		return t
+
+		return newEditLine(n, value)
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Option, dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
+		dom.Button, dom.Option, dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
 		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
 		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
@@ -122,6 +106,56 @@ func newMachine(n *Node) any {
 		// no control of their own
 	}
 	return nil
+}
+
+// newEditLine is the line of text n's attributes set, of the kind its type
+// says, holding value.
+func newEditLine(n *Node, value string) any {
+	if inputType(n) == typeNumber {
+		return newNumber(n, value)
+	}
+
+	var t *control.Text
+	switch inputType(n) {
+	case typeSearch:
+		t = control.NewSearch(value)
+	case typePassword:
+		t = control.NewPassword(value)
+	default:
+		t = control.NewText(value)
+	}
+	t.SetReadOnly(has(n, "readonly"))
+
+	return t
+}
+
+// newNumber is the number entry n's attributes set, holding value.
+func newNumber(n *Node, value string) *control.Number {
+	num := control.NewNumber(value)
+	num.Min = number(n, "min", math.NaN())
+	num.Max = number(n, "max", math.NaN())
+	num.Step = number(n, "step", 1)
+	if v, _ := n.Attr("step"); v == "any" {
+		num.Step = 0
+	}
+	num.SetReadOnly(has(n, "readonly"))
+
+	return num
+}
+
+// newRange is the range n's attributes set, in its middle without a value.
+func newRange(n *Node, disabled bool) *control.Range {
+	r := &control.Range{
+		Min:      number(n, "min", 0),
+		Max:      number(n, "max", 100),
+		Step:     number(n, "step", 1),
+		Disabled: disabled,
+	}
+
+	middle := r.Min + (r.Max-r.Min)/2
+	r.SetValue(number(n, "value", middle))
+
+	return r
 }
 
 // listOf is what the select n offers: its options, its optgroups, each

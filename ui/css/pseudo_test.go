@@ -51,8 +51,8 @@ func TestPseudoElementSelectors(t *testing.T) {
 			continue // ui has no video element
 		}
 		s := mustSelector(t, src)
-		if s.PseudoElement != want.pseudo || s.Specificity != want.spec || s.String() != want.text {
-			t.Errorf("%q: ::%s %v %q, want ::%s %v %q", src, s.PseudoElement, s.Specificity, s.String(), want.pseudo,
+		if s.PseudoElement() != want.pseudo || s.Specificity() != want.spec || selectorWritten(s) != want.text {
+			t.Errorf("%q: ::%s %v %q, want ::%s %v %q", src, s.PseudoElement(), s.Specificity(), selectorWritten(s), want.pseudo,
 				want.spec, want.text)
 		}
 	}
