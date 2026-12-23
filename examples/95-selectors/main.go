@@ -7,6 +7,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/lantervale/ember/geom"
@@ -15,7 +16,7 @@ import (
 )
 
 func main() {
-	fmt.Print(report())
+	fmt.Fprint(os.Stdout, report())
 }
 
 // report is each group of selectors, then the parts, as the program prints
