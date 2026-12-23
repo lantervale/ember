@@ -1527,6 +1527,9 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		return
 	}
 	x.base = d.base
+	if x.placed(p, d, name) {
+		return
+	}
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
@@ -1547,6 +1550,12 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if name == "color" {
 		x.c.ColorInherited = kw == kwInherit || kw == kwUnset || kw == "" && isWord(v[0], kwCurrentColor)
 	}
+	x.applyAs(l, kw, v)
+}
+
+// applyAs computes a longhand as the keyword of the cascade kw says, or
+// from its value v when kw is none.
+func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 	switch kw {
 	case kwInherit:
 		x.inherit(l)
@@ -1562,8 +1571,19 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		if l.colored {
 			v = inScheme(v, x.c.Dark)
 		}
-		p.set(x, v)
+		l.prop.set(x, v)
 	}
+}
+
+// placed computes a longhand from what its declaration read once, at
+// parse, when it did and the longhand is in no cycle: true when it did.
+func (x *ctx) placed(p prop, d *Declaration, name string) bool {
+	if !d.read || x.cyclic[name] {
+		return false
+	}
+	p.place(x, d.specified)
+
+	return true
 }
 
 // unsetInherited is apply for an inherited longhand no declaration sets:
@@ -2100,9 +2120,11 @@ type prop struct {
 	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
-	// reads reports whether v reads as a specified value; nil until the
-	// longhand is described in three parts.
-	reads func(v []Component) bool
+	// read is the specified value v reads as, behind an interface, and
+	// whether it read; place resolves and stores a value read. Both are
+	// nil until the longhand is described in three parts.
+	read  func(v []Component) (any, bool)
+	place func(x *ctx, s any)
 }
 
 // painted has p interpolate in Shown alone.
