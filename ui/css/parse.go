@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // Component is a component value: a token, or a function or a block with
@@ -57,7 +59,7 @@ func asWritten(cs []Component) string {
 		case Whitespace:
 			b.WriteString(cmp.Or(c.Text, " "))
 		case Ident:
-			b.WriteString(identifier(c.Text))
+			b.WriteString(selectors.Identifier(c.Text))
 		case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
 			CDO, CDC, Colon, Semicolon, Comma, RBracket, RParen, RBrace:
 			b.WriteString(c.String())
@@ -90,6 +92,13 @@ type Declaration struct {
 	// an element took it as it is written (customText).
 	text   string
 	texted bool
+	// specified is what a described longhand read of vals, once, at parse,
+	// behind an interface its entry turns back into its own type; read says
+	// it did. Each element then places it without reading again. A keyword
+	// of the cascade, a logical declaration and a colour, which the scheme
+	// still rewrites per element, are not read here.
+	specified any
+	read      bool
 	// base is where the sheet it came from is, for relative urls; nil
 	// for a style attribute's.
 	base *origin
@@ -420,7 +429,7 @@ func (s *Sheet) writeRule(b *strings.Builder, r Rule) {
 		if i > 0 {
 			b.WriteString(", ")
 		}
-		b.WriteString(sel.String())
+		b.WriteString(selectorWritten(sel))
 	}
 	b.WriteString(" {")
 	for _, d := range r.Decls {
@@ -573,7 +582,7 @@ func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
 	}
 	written := make([]string, len(sels))
 	for i, sel := range sels {
-		written[i] = sel.String()
+		written[i] = selectorWritten(sel)
 	}
 	return strings.Join(written, ", ")
 }
@@ -849,8 +858,8 @@ func (p *parser) taken(sels []Selector, decls []Declaration) []Declaration {
 	}
 	kept := decls[:0]
 	for _, d := range decls {
-		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement, d.Name) }) {
-			p.warnf(d.Pos, "::%s does not take %s", sels[0].PseudoElement, d.Name)
+		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name) }) {
+			p.warnf(d.Pos, "::%s does not take %s", sels[0].PseudoElement(), d.Name)
 			continue
 		}
 		kept = append(kept, d)
@@ -1501,20 +1510,35 @@ func (p *parser) vendorProperty(d *Declaration, at Pos) bool {
 }
 
 // resolve keeps a checked value as the cascade reads it: a shorthand's
-// by longhand.
+// by longhand, a described longhand's as read.
 func (d *Declaration) resolve() {
 	if _, ok := shorthands[d.Name]; ok {
 		d.longhands, _ = expand(d.Name, items(d.Value))
 		return
 	}
 	d.vals = items(d.Value)
+	d.readOnce()
+}
+
+// readOnce keeps what the described longhand d names reads of vals, when
+// nothing of the element can change the reading.
+func (d *Declaration) readOnce() {
+	entry, described := props[d.Name]
+	if !described || entry.read == nil || d.flow || colored[d.Name] {
+		return
+	}
+	if len(d.vals) == 0 || globalKeyword(d.vals) != "" {
+		return
+	}
+
+	d.specified, d.read = entry.read(d.vals)
 }
 
 // pseudoCount counts the pseudo-element selectors in sels.
 func pseudoCount(sels []Selector) int {
 	n := 0
 	for _, s := range sels {
-		if s.PseudoElement != "" {
+		if s.PseudoElement() != "" {
 			n++
 		}
 	}

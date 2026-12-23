@@ -452,13 +452,14 @@ func focusable(n *Node) (int, bool) {
 	if isTab(n) || isGrid(n) || isListbox(n) {
 		return 0, true
 	}
-	if n.Tag() == dom.Dialog {
+	if opens(n) {
 		return -1, true
 	}
 	if isLink(n) {
 		return 0, true
 	}
-	if !slices.Contains([]dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea, dom.Summary, dom.Iframe}, n.Tag()) {
+	controls := []dom.Tag{dom.Input, dom.Iframe}
+	if !operated(n) && !toggles(n) && !slices.Contains(controls, n.Tag()) {
 		return 0, false
 	}
 	if t, _ := n.Attr("type"); t == "hidden" {
@@ -577,7 +578,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 	d.syncFrames()
 	d.shield = d.shielded() || d.overlaid(c)
 	d.claimed(c)
-	if d.replay.repaint || d.retargeting || !d.targeted {
+	if d.replay.repaint || d.replay.changed || d.retargeting || !d.targeted {
 		d.retarget()
 	}
 	d.revealPending()
@@ -725,6 +726,9 @@ func (d *Document) fire(n *Node, e control.Events) {
 		if v, _ := n.Attr("dir"); strings.EqualFold(v, "auto") {
 			dom.Invalidate(n, "[dir")
 		}
+		if _, ok := d.machine(n).(*control.Range); ok {
+			d.replay.repaint = true // its number is in no node
+		}
 	}
 	if e.Has(control.Changed) {
 		d.events = append(d.events, Changed{n})
@@ -733,7 +737,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
 		d.used(n, changed)
-		if n.Tag() == dom.Input {
+		if n.Tag() == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
 	}
@@ -791,19 +795,15 @@ func (d *Document) click(n *Node) {
 	if d.resetField(n) != nil {
 		d.reset(n)
 	}
-	if n.Tag() == dom.Label {
+	if labels(n) {
 		if t := d.labelled(n); t != nil {
 			d.moveFocus(func() bool { return d.focus.Set(t, false) })
 			d.click(t)
 		}
 		return
 	}
-	if n.Tag() == dom.Summary {
-		if p := n.Parent(); p != nil && p.Tag() == dom.Details {
-			if m, ok := d.machine(p).(*control.Details); ok {
-				d.fire(p, m.Click())
-			}
-		}
+	if toggles(n) {
+		d.toggle(n)
 		d.fire(n, control.Clicked)
 		return
 	}
@@ -865,9 +865,9 @@ func chain(n *Node) []*Node {
 // menu item, a grid row, a sort header or an option.
 func (d *Document) activates(n *Node) bool {
 	switch {
-	case d.machine(n) != nil && n.Tag() != dom.Details && n.Tag() != dom.Dialog:
+	case d.machine(n) != nil && !discloses(n) && !opens(n):
 		return true
-	case n.Tag() == dom.Summary || n.Tag() == dom.Label || pressable(n):
+	case toggles(n) || labels(n) || pressable(n):
 		return true
 	}
 	return isMenuItem(n) || isGridRow(n) || isSortHeader(n) || isOption(n)
@@ -1032,7 +1032,7 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 	d.pressOpened = d.pressOpen(d.target(d.hovered))
 	var takes *Node
 	for _, h := range d.hovered {
-		if _, ok := focusable(h); ok && h.Tag() != dom.Dialog {
+		if _, ok := focusable(h); ok && !opens(h) {
 			takes = h
 			break
 		}
@@ -1702,7 +1702,7 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 		Handles(control.Intent) bool
 		Do(control.Intent) control.Events
 	}
-	if n.Tag() == dom.Summary && i == control.Activate {
+	if toggles(n) && i == control.Activate {
 		d.click(n)
 		return true
 	}
@@ -2353,18 +2353,32 @@ func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
 	d.scrolled = true
 }
 
+// labelable reports whether a label can name n: a control, or what shows
+// a value, as in HTML.
+func labelable(n *Node) bool {
+	t := n.Tag()
+
+	return operated(n) || progresses(n) || t == dom.Input || t == dom.Meter
+}
+
 // labelled is the control label l names: the one its for attribute gives,
-// else the first one inside it, as HTML's implicit label.
+// else the first one inside it, as HTML's implicit label. A label is
+// nothing a label can name, as in HTML, so no click goes round a loop.
 func (d *Document) labelled(l *Node) *Node {
 	if id, ok := l.Attr("for"); ok {
-		return d.byID(id)
+		named := d.byID(id)
+		if named != nil && labels(named) {
+			return nil
+		}
+
+		return named
 	}
 	var found *Node
 	l.Walk(func(n *Node) bool {
 		if found != nil {
 			return false
 		}
-		if slices.Contains([]dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Button}, n.Tag()) {
+		if labelable(n) {
 			found = n
 			return false
 		}

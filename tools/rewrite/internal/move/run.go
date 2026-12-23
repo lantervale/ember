@@ -106,6 +106,7 @@ func (r *run) build(c configuration) error {
 		return err
 	}
 	check := c.checker(all, r.moves)
+	r.moves.resolve(check)
 	waits := func(file string) bool { return r.waiting[file] }
 	for _, id := range slices.Sorted(maps.Keys(all)) {
 		p := all[id]

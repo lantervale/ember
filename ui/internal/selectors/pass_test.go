@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reaches the restyle pass's memory
+package selectors //nolint:testpackage // reaches the restyle pass's memory
 
 import (
 	"testing"
@@ -9,9 +9,9 @@ import (
 // An element's place among many siblings is found once for them all
 // through a restyle pass, and afresh outside one, where the tree moves.
 func TestASiblingsPlaceIsRememberedThroughAPass(t *testing.T) {
-	parent := el(dom.Div, "parent")
+	parent := dom.NewElement(dom.Div)
 	for range 12 {
-		parent.Append(el(dom.Span, ""))
+		parent.Append(dom.NewElement(dom.Span))
 	}
 	kids := parent.Children()
 	places := func(when string) {
@@ -23,9 +23,9 @@ func TestASiblingsPlaceIsRememberedThroughAPass(t *testing.T) {
 	}
 
 	places("outside a pass")
-	beginPass()
+	BeginPass()
 	places("in a pass")
-	endPass()
+	EndPass()
 
 	parent.Remove(kids[3])
 	kids = parent.Children()

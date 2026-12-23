@@ -61,7 +61,7 @@ func barOf(w *Node) *Node {
 // windowOf is the window n is in, or is, nil for none.
 func windowOf(n *Node) *Node {
 	for p := n; p != nil; p = p.Parent() {
-		if p.Tag() == dom.Dialog && barOf(p) != nil {
+		if opens(p) && barOf(p) != nil {
 			return p
 		}
 	}

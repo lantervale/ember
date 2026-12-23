@@ -45,6 +45,23 @@ func TestALongWordWrapsWithoutShapingItForEachCharacter(t *testing.T) {
 	}
 }
 
+// A line of a word only an emergency breaks costs what it holds, not what
+// is left of the word (ember#846): 64,000 characters took seven times what
+// they take under break-all.
+func TestALongWordBrokenInAnEmergencyWrapsAsFastAsBreakAll(t *testing.T) {
+	timed := func(name string) (time.Duration, float32) {
+		start := time.Now()
+		height := wrapWord(64000, wordBreaks[name])
+
+		return time.Since(start), height
+	}
+	breakAll, want := timed("break-all")
+	anywhere, height := timed("anywhere")
+
+	assert.InDelta(t, want, height, 0, "the same lines")
+	assert.Less(t, anywhere, 3*breakAll, "break-all took %v", breakAll)
+}
+
 func BenchmarkWrapALongWord(b *testing.B) {
 	for name, css := range wordBreaks {
 		b.Run(name, func(b *testing.B) {

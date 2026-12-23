@@ -19,6 +19,9 @@ type Attr struct{ Name, Value string }
 // Node is an element or a text node.
 type Node struct {
 	tag Tag
+	// behaviour is what the element was given to do, NoBehaviour for its
+	// tag's own (Behaviour).
+	behaviour Behaviour
 	// name is an Unknown element's own tag name, in lower case.
 	name     string
 	text     string
@@ -137,7 +140,7 @@ func (n *Node) Index() int {
 // ListBox reports a select shown as a listbox, its options rows of the
 // page: one with multiple or a size above 1.
 func ListBox(n *Node) bool {
-	if n == nil || n.tag != Select {
+	if n == nil || n.Behaviour() != Choice {
 		return false
 	}
 	_, multiple := n.Attr("multiple")
@@ -188,7 +191,7 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	visit = func(d *Node) {
 		for _, c := range d.children {
 			switch {
-			case c.tag == Select:
+			case c.Behaviour() == Choice:
 			case c.tag == Option:
 				fn(c, group)
 			case c.tag == Optgroup && group == nil:

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // hintedBelow are the attributes that hint an element's descendants, a
@@ -15,7 +16,8 @@ import (
 //
 //nolint:gochecknoglobals // lookup table
 var hintedBelow = map[string]bool{
-	"[cellpadding": true, "[valign": true, "[border": true, "[bordercolor": true, "[rules": true, langChanged: true,
+	"[cellpadding": true, "[valign": true, "[border": true, "[bordercolor": true, "[rules": true,
+	selectors.LangChanged: true,
 }
 
 // hints are the declarations an element's presentational attributes

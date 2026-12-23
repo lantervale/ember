@@ -39,89 +39,133 @@ func number(n *Node, name string, or float64) float64 {
 	return or
 }
 
-//nolint:funlen // one case per tag that has a control
 func newMachine(n *Node) any {
 	value, _ := n.Attr("value")
 	disabled := has(n, "disabled")
-	switch n.Tag() {
+	switch n.Behaviour() {
+	case dom.Press:
+		return &control.Button{Disabled: disabled}
+	case dom.Check:
+		return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
+	case dom.Range:
+		return newRange(n, disabled)
+	case dom.EditLine:
+		return newEditLine(n, value)
+	case dom.EditText:
+		return newEditText(n)
+	case dom.Choice:
+		return newChoice(n, disabled)
+	case dom.Disclosure:
+		return &control.Details{Open: has(n, "open")}
+	case dom.OpensModal:
+		return &control.Dialog{Open: has(n, "open")}
+	case dom.Labels, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
+		return nil
+	case dom.NoBehaviour:
+		// its tag may still have a control
+	}
+	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
 	case dom.Canvas, dom.Iframe:
 		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}
-	case dom.Button:
-		return &control.Button{Disabled: disabled}
-	case dom.Textarea:
-		t := control.NewTextArea(n.Text())
-		t.SetReadOnly(has(n, "readonly"))
-		return t
-	case dom.Details:
-		return &control.Details{Open: has(n, "open")}
-	case dom.Dialog:
-		return &control.Dialog{Open: has(n, "open")}
-	case dom.Select:
-		opts, groups, selected := listOf(n)
-		s := control.NewSelect(opts...)
-		s.Groups = groups
-		switch {
-		case dom.ListBox(n):
-			s.SetListBox(true, has(n, "multiple"), dom.ListBoxRows(n))
-			s.SetPicked(selected...)
-		case len(selected) > 0:
-			s.Selected, s.Highlight = selected[len(selected)-1], selected[len(selected)-1]
-		case has(n, "placeholder"):
-			s.Selected, s.Highlight = -1, -1
-		}
-		s.Disabled = disabled
-		return s
 	case dom.Input:
-		typ := inputType(n)
-		var t *control.Text
-		switch typ {
-		case typeCheckbox:
-			return &control.Checkbox{Checked: has(n, "checked"), Disabled: disabled}
-		case typeRadio:
+		if inputType(n) == typeRadio {
 			return &control.Radio{Checked: has(n, "checked"), Disabled: disabled}
-		case "range":
-			r := &control.Range{
-				Min: number(n, "min", 0), Max: number(n, "max", 100), Step: number(n, "step", 1), Disabled: disabled,
-			}
-			r.SetValue(number(n, "value", r.Min+(r.Max-r.Min)/2))
-			return r
-		case typeNumber:
-			num := control.NewNumber(value)
-			num.Min, num.Max, num.Step = number(n, "min", math.NaN()), number(n, "max", math.NaN()), number(n, "step", 1)
-			if v, _ := n.Attr("step"); v == "any" {
-				num.Step = 0
-			}
-			num.SetReadOnly(has(n, "readonly"))
-			return num
-		case typeButton, typeSubmit, typeReset:
-			return &control.Button{Disabled: disabled}
-		case typeSearch:
-			t = control.NewSearch(value)
-		case typePassword:
-			t = control.NewPassword(value)
-		default:
-			t = control.NewText(value)
 		}
-		t.SetReadOnly(has(n, "readonly"))
-		return t
-	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
-		dom.Unknown,
-		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
-		dom.Option, dom.Summary, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Progress, dom.Meter,
-		dom.Img, dom.Svg, dom.Hr, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
-		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
-		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
-		dom.Abbr, dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
-		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
-		dom.Br,
-		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup:
-		// no control of their own
+
+		return newEditLine(n, value)
 	}
 	return nil
+}
+
+// newEditLine is the line of text n's attributes set, of the kind its type
+// says, holding value.
+func newEditLine(n *Node, value string) any {
+	if inputType(n) == typeNumber {
+		return newNumber(n, value)
+	}
+
+	var t *control.Text
+	switch inputType(n) {
+	case typeSearch:
+		t = control.NewSearch(value)
+	case typePassword:
+		t = control.NewPassword(value)
+	default:
+		t = control.NewText(value)
+	}
+	t.SetReadOnly(has(n, "readonly"))
+
+	return t
+}
+
+// newEditText is the text of several lines n starts with: its value's, but
+// a textarea's, which has none in HTML, else the text inside it.
+func newEditText(n *Node) *control.Text {
+	start, given := n.Attr("value")
+	if !given || n.Tag() == dom.Textarea {
+		start = n.Text()
+	}
+
+	t := control.NewTextArea(start)
+	t.SetReadOnly(has(n, "readonly"))
+
+	return t
+}
+
+// newNumber is the number entry n's attributes set, holding value.
+func newNumber(n *Node, value string) *control.Number {
+	num := control.NewNumber(value)
+	num.Min = number(n, "min", math.NaN())
+	num.Max = number(n, "max", math.NaN())
+	num.Step = number(n, "step", 1)
+	if v, _ := n.Attr("step"); v == "any" {
+		num.Step = 0
+	}
+	num.SetReadOnly(has(n, "readonly"))
+
+	return num
+}
+
+// newRange is the range n's attributes set, in its middle without a value.
+func newRange(n *Node, disabled bool) *control.Range {
+	r := &control.Range{
+		Min:      number(n, "min", 0),
+		Max:      number(n, "max", 100),
+		Step:     number(n, "step", 1),
+		Disabled: disabled,
+	}
+
+	middle := r.Min + (r.Max-r.Min)/2
+	r.SetValue(number(n, "value", middle))
+
+	return r
+}
+
+// newChoice is the machine of n's options: a list that opens, or a listbox.
+func newChoice(n *Node, disabled bool) *control.Select {
+	opts, groups, selected := listOf(n)
+
+	s := control.NewSelect(opts...)
+	s.Groups = groups
+	s.Disabled = disabled
+
+	switch {
+	case dom.ListBox(n):
+		s.SetListBox(true, has(n, "multiple"), dom.ListBoxRows(n))
+		s.SetPicked(selected...)
+	case len(selected) > 0:
+		last := selected[len(selected)-1]
+		s.Selected = last
+		s.Highlight = last
+	case has(n, "placeholder"):
+		s.Selected = -1
+		s.Highlight = -1
+	}
+
+	return s
 }
 
 // listOf is what the select n offers: its options, its optgroups, each
@@ -304,8 +348,8 @@ func (d *Document) SetValue(n *Node, v string) {
 			m.SetPicked(found[:min(len(found), 1)]...)
 		}
 	case *control.Range:
-		if f, err := strconv.ParseFloat(v, 64); err == nil {
-			m.SetValue(f)
+		if f, err := strconv.ParseFloat(v, 64); err == nil && m.SetValue(f) != 0 {
+			d.replay.repaint = true
 		}
 	case *control.Checkbox:
 		m.Checked = v != ""

@@ -433,6 +433,21 @@ func framedCut(items []item) bool {
 	return false
 }
 
+// standsWhole reports an inline element laid out as an inline-block on owner's lines: a
+// picture, text to edit, a choice, or one of another writing mode than its line.
+func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
+	return pictured(e) || isField(e) || st.Mode != frameOf(owner)
+}
+
+// isField reports an element that shows what it holds in place of its children: text to
+// edit, a picture, or a choice, whose rows are inside it when it is a listbox. It never spreads over
+// its line's boxes.
+func isField(e *dom.Node) bool {
+	does := e.Behaviour()
+
+	return does.EditsText() || does == dom.Choice || does == dom.ShowsPicture
+}
+
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 	for at := 0; at < len(items); at++ {
 		it := items[at]
@@ -476,9 +491,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			t.lineBreak(c, parent, it.element, st)
 			continue
 		}
-		// an inline element of another writing mode than its line is laid out as an inline-block
-		if isAtomicDisplay(st.Display) ||
-			st.Display == computed.Inline && (pictured(it.element) || st.Mode != frameOf(c.owner)) {
+		if isAtomicDisplay(st.Display) || st.Display == computed.Inline && standsWhole(it.element, st, c.owner) {
 			n := t.build(it.element, c.owner)
 			n.atomic = true
 			c.runs = append(c.runs,
@@ -495,7 +508,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			it.cut.parts = append(it.cut.parts, b)
 		} else {
 			t.place(it.element, b)
-			inside = t.flatten(c.owner, it.element.Flow())
+			inside = t.flatten(c.owner, shownFlow(it.element))
 		}
 		first, inner := len(c.runs), len(c.spans)
 		t.gather(c, b, inside)
@@ -2457,6 +2470,8 @@ type breaker struct {
 	// it may end before.
 	stop int
 	seen func(i int)
+	// narrowing is what overflow knows of the pieces.
+	narrowing lastNarrowing
 }
 
 func (b *breaker) finish(next int) {
@@ -2508,6 +2523,9 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 		if b.between(i) {
 			i++
 			continue
+		}
+		if read, ok := b.overflow(i, width); ok {
+			return b.breakInside(i, read, width)
 		}
 		end, hung := c.unitEnd(i), false
 		if b.pending >= 0 && (p.kind == edge || p.kind == anchor) {

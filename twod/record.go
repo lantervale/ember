@@ -1,6 +1,8 @@
 package twod
 
 import (
+	"unsafe"
+
 	"runtime/debug"
 
 	"github.com/lantervale/ember/geom"
@@ -41,6 +43,18 @@ type Recording struct {
 	// replay takes them again, kept passes and effects as they were left.
 	from, to pictureState
 	passes   []*draw.Pass
+}
+
+// Room is the memory r holds for what it recorded, in bytes, its parts'
+// and its spare room included: what a frame kept costs, and what a chunk
+// rebuilt again and again must not grow.
+func (r *Recording) Room() int {
+	room := r.r.Room()
+	for i := range r.parts {
+		room += r.parts[i].Room()
+	}
+
+	return room + cap(r.parts)*int(unsafe.Sizeof(Recording{}))
 }
 
 // Mark is where u's drawing is now.
@@ -177,10 +191,32 @@ func (u *Canvas) takePictures(r *Recording) {
 // against a whole paint of the same (decision 0286). It describes the
 // first difference.
 func (u *Canvas) SameDrawing(m Mark, paint func()) (string, bool) {
+	return u.SameDrawingWithin(m, 0, paint)
+}
+
+// SameDrawingWithin is SameDrawing with the vertices held to within
+// points of each other: a replay placed on a translation, rounded as a
+// float is, against a whole paint at the place.
+func (u *Canvas) SameDrawingWithin(m Mark, within float32, paint func()) (string, bool) {
 	at := u.list.Mark()
 	pictures := u.pictureState(nil)
 	paint()
-	what, same := u.list.SameDrawing(m.m, at, u.list.Mark())
+	what, same := u.list.SameDrawing(m.m, at, u.list.Mark(), within)
+
+	u.list.Truncate(at)
+	u.restorePictures(pictures)
+
+	return what, same
+}
+
+// SameDrawingInside is SameDrawingWithin of what touches inside alone, in
+// u's pixels: a frame drawn a screen ahead of its viewport and placed,
+// against a whole paint a screen ahead of the same viewport.
+func (u *Canvas) SameDrawingInside(m Mark, within float32, inside geom.Rect, paint func()) (string, bool) {
+	at := u.list.Mark()
+	pictures := u.pictureState(nil)
+	paint()
+	what, same := u.list.SameDrawingInside(m.m, at, u.list.Mark(), within, inside)
 
 	u.list.Truncate(at)
 	u.restorePictures(pictures)
@@ -271,3 +307,16 @@ func (u *Canvas) Truncate(m Mark) {
 // page painted past the viewport, to be placed by a scroll later, shows
 // only its viewport now.
 func (u *Canvas) CutSince(m Mark, clip geom.Rect) { u.list.CutSince(m.m, clip) }
+
+// Glyphs reports whether r, or a part of it, draws text.
+func (r *Recording) Glyphs() bool {
+	if r.r.Glyphs() {
+		return true
+	}
+	for i := range r.parts {
+		if r.parts[i].Glyphs() {
+			return true
+		}
+	}
+	return false
+}

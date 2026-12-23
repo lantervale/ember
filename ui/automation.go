@@ -30,8 +30,8 @@ type recorded struct {
 
 // leaf is n's own part of its automation ID: its id, else its data-name,
 // its aria-label, a grid row's first cell, the slug of its text (not a
-// textarea's, which is its value), its label's or its placeholder; "" for
-// an element automation doesn't see.
+// textarea's or a range's, which is its value), its label's or its placeholder, a
+// check's label before its text; "" for an element automation doesn't see.
 func (d *Document) leaf(n *Node) string {
 	if n.ID() != "" {
 		return n.ID()
@@ -45,19 +45,24 @@ func (d *Document) leaf(n *Node) string {
 	if l, ok := n.Attr("aria-label"); ok && l != "" {
 		return l
 	}
-	if alt, ok := n.Attr("alt"); ok && n.Tag() == dom.Img && alt != "" {
+	if alt, ok := n.Attr("alt"); ok && pictures(n) && alt != "" {
 		return alt
 	}
 	if isGridRow(n) {
 		return firstCellText(n, written)
 	}
-	if n.Tag() != dom.Textarea && n.Tag() != dom.Select {
+	label := d.labelOf(n, written)
+	if checks(n) && label != "" {
+		return label
+	}
+	valued := chooses(n) || slides(n) || edits(n) || progresses(n) || pictures(n)
+	if !valued {
 		if t := visibleText(n, written); t != "" {
 			return t
 		}
 	}
-	if l := d.labelOf(n, written); l != "" {
-		return l
+	if label != "" {
+		return label
 	}
 	p, _ := n.Attr("placeholder")
 	return p
@@ -155,7 +160,7 @@ func (d *Document) recorded(n *Node) recorded {
 	if isAriaRadio(n) {
 		return recorded{automation.RoleSelect, say(n, d.shown), d.radioChecked(n), enabled, []string{automation.ActPress}}
 	}
-	if n.Tag() == dom.Summary {
+	if toggles(n) {
 		return recorded{automation.RoleButton, visibleText(n, d.shown), nil, true, []string{automation.ActPress}}
 	}
 	switch m := d.machine(n).(type) {
@@ -166,7 +171,11 @@ func (d *Document) recorded(n *Node) recorded {
 		}
 		return recorded{automation.RoleButton, ariaLabelOr(n, label), nil, enabled, pressOnly()}
 	case *control.Checkbox:
-		return recorded{automation.RoleToggle, d.labelOf(n, d.shown), m.Checked, enabled, pressOrSet()}
+		label := d.labelOf(n, d.shown)
+		if label == "" {
+			label = visibleText(n, d.shown)
+		}
+		return recorded{automation.RoleToggle, label, m.Checked, enabled, pressOrSet()}
 	case *control.Select:
 		return d.recordedSelect(n, m, enabled)
 	case *control.Range:
@@ -196,20 +205,15 @@ func (d *Document) recorded(n *Node) recorded {
 	if r, ok := d.ariaWidget(n); ok {
 		return r
 	}
+	if progresses(n) {
+		return d.recordedProgress(n)
+	}
+	if r, ok := d.recordedPicture(n); ok {
+		return r
+	}
 	switch n.Tag() {
-	case dom.Progress:
-		var value any
-		if v, ok := n.Attr("value"); ok {
-			value = progressShare(v, number(n, "max", 1))
-		}
-		return recorded{automation.RoleBar, ariaLabelOr(n, d.labelOf(n, d.shown)), value, true, nil}
 	case dom.Meter:
 		return recorded{automation.RoleMeter, ariaLabelOr(n, d.labelOf(n, d.shown)), number(n, "value", 0), true, nil}
-	case dom.Img:
-		alt, _ := n.Attr("alt")
-		if alt != "" || n.ID() != "" {
-			return recorded{automation.RoleLabel, ariaLabelOr(n, layout.TranslatedAt(n, alt, d.tr())), nil, true, nil}
-		}
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label,
@@ -222,7 +226,7 @@ func (d *Document) recorded(n *Node) recorded {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Br,
 		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend, dom.Iframe,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup:
+		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Progress, dom.Img:
 		// the others record by their role, tabindex or text below
 	}
 	if pressable(n) {
@@ -255,7 +259,7 @@ func textOnly(n *Node) bool {
 func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	text = without(n, text)
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Tag() == dom.Label {
+		if labels(p) {
 			if _, ok := p.Attr("for"); !ok && d.labelled(p) == n {
 				return say(p, text)
 			}
@@ -266,7 +270,7 @@ func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	}
 	label := ""
 	d.html.Walk(func(l *Node) bool {
-		if f, ok := l.Attr("for"); ok && l.Tag() == dom.Label && f == n.ID() {
+		if f, ok := l.Attr("for"); ok && labels(l) && f == n.ID() {
 			label = say(l, text)
 		}
 		return label == ""
@@ -604,6 +608,32 @@ func (d *Document) ariaWidget(n *Node) (recorded, bool) {
 		return recorded{automation.RoleBar, label, value, true, nil}, true
 	}
 	return recorded{automation.RoleSlider, label, value, !ariaDisabled(n), nil}, true
+}
+
+// recordedProgress is the bar n is to automation, with no value where it
+// only says that it goes on.
+func (d *Document) recordedProgress(n *Node) recorded {
+	label := ariaLabelOr(n, d.labelOf(n, d.shown))
+
+	var share any
+	if v, ok := n.Attr("value"); ok {
+		share = progressShare(v, number(n, "max", 1))
+	}
+
+	return recorded{automation.RoleBar, label, share, true, nil}
+}
+
+// recordedPicture is the label the picture n is to automation, not ok for
+// one that nothing names.
+func (d *Document) recordedPicture(n *Node) (recorded, bool) {
+	alt, _ := n.Attr("alt")
+	if !pictures(n) || alt == "" && n.ID() == "" {
+		return recorded{}, false
+	}
+
+	label := ariaLabelOr(n, layout.TranslatedAt(n, alt, d.tr()))
+
+	return recorded{automation.RoleLabel, label, nil, true, nil}, true
 }
 
 // progressShare is a progress's value over its max, 0 to 1, as HTML reads

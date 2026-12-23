@@ -5,16 +5,17 @@ import (
 	"github.com/lantervale/ember/ui/internal/dom"
 )
 
-// A reset button is a button of type reset whose aria-controls names a
+// A reset button presses, is of type reset, and its aria-controls names a
 // text field, or without one sits beside it: a click empties that field, as HTML's reset brings a form's
 // fields back, and the field emits Edited and Changed; the focus stays
 // where it was. One that controls a search field shows only while the
 // search holds text, as a search field's clear button.
 
 // resetField is the text field the reset button n empties, nil when n
-// isn't one.
+// isn't one. An input of type reset presses and empties nothing: in HTML
+// it resets its form, which ui does not do.
 func (d *Document) resetField(n *Node) *Node {
-	if n == nil || n.IsText() || n.Tag() != dom.Button {
+	if n == nil || n.IsText() || n.Tag() == dom.Input || !presses(n) {
 		return nil
 	}
 	if t, _ := n.Attr("type"); t != typeReset {

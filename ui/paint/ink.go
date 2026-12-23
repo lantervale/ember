@@ -108,7 +108,12 @@ func looseItself(b *box.Box, st *computed.Computed) bool {
 		(st.Overflow.Width == computed.Visible) != (st.Overflow.Height == computed.Visible) {
 		return true
 	}
-	return b.Node != nil && (b.Node.Tag() == dom.Select || b.Node.Tag() == dom.Dialog)
+	if b.Node == nil {
+		return false
+	}
+	does := b.Node.Behaviour()
+
+	return does == dom.Choice || does == dom.OpensModal
 }
 
 // inkSlack is how far a box's Ink is grown where it is tested: it is
@@ -162,3 +167,7 @@ func (s sight) misses(c *box.Box, at geom.Vec2) bool {
 	}
 	return s.bounded && !shows(r, s.view)
 }
+
+// Inked works t's boxes' ink out unless it stands, as a paint does first:
+// for a frame that draws chunks of t again without one.
+func Inked(t *box.Tree) { inked(t) }

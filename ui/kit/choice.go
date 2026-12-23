@@ -35,7 +35,7 @@ func Choice(selected int, items []*ui.Node, args ...ui.Arg) *ui.Node {
 func Chosen(choice *ui.Node) int {
 	i := 0
 	for _, c := range choice.Children() {
-		if c.IsText() || c.Tag() != dom.Button {
+		if c.Behaviour() != dom.Press {
 			continue
 		}
 		if v, _ := c.Attr("aria-checked"); v == "true" {
@@ -56,7 +56,7 @@ func ChoiceItem(content *ui.Node, args ...ui.Arg) *ui.Node {
 func SetChosen(choice *ui.Node, i int) {
 	k := 0
 	for _, c := range choice.Children() {
-		if c.IsText() || c.Tag() != dom.Button {
+		if c.Behaviour() != dom.Press {
 			continue
 		}
 		if k == i {

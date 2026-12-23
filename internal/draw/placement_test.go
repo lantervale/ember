@@ -221,3 +221,96 @@ func TestATurnedGlyphIsRasterizedAtThePhaseAcrossItsLine(t *testing.T) {
 	assert.InDelta(t, left0+0.5, left1, 1e-4, "moved by that pixel")
 	assert.True(t, leftq == left0 || leftq == left1, "the phase is in the raster, the quad stays on the grid")
 }
+
+// onGrid holds v, a position in the window's points (the vertices' space,
+// c's transform applied), to the glyphs' grid of oversample cells a point.
+func onGrid(t *testing.T, v float32, what string) {
+	t.Helper()
+	cells := float64(v) * oversample
+	assert.InDelta(t, math.Round(cells), cells, 1e-3, what)
+}
+
+func TestGlyphsDrawnOneToOneUnderAScaleSitOnTheWindowsGrid(t *testing.T) {
+	// 13 points at 1.5 is 19.5, a size the face keeps: the font is drawn 1:1
+	var c List
+	c.SetTransform(geom.Transform2D{X: geom.V2(1.5, 0), Y: geom.V2(0, 1.5)})
+	c.Text(geom.V2(10.3, 20.1), "Handgloves", Style{Size: 13})
+	rects, _ := quads(&c)
+	require.NotEmpty(t, rects)
+	for _, r := range rects {
+		onGrid(t, r.X, "the quad's left, in the window")
+		onGrid(t, r.Y, "and its top")
+	}
+}
+
+func TestGlyphsUnderATranslationSitOnTheWindowsGrid(t *testing.T) {
+	var c List
+	c.SetTransform(geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(0.3, 0.1)})
+	c.Text(geom.V2(10, 20), "Handgloves", Style{Size: 13})
+	rects, _ := quads(&c)
+	require.NotEmpty(t, rects)
+	for _, r := range rects {
+		onGrid(t, r.X, "the quad's left, in the window, whatever the frame's origin")
+		onGrid(t, r.Y, "and its top")
+	}
+}
+
+func TestTextMovedByAGridCellIsDrawnTheSameUnderAScale(t *testing.T) {
+	for _, scale := range []float32{0.75, 1.3, 1.5} {
+		at := func(x float32) ([]geom.Rect, []geom.Vec4) {
+			var c List
+			c.SetTransform(geom.Transform2D{X: geom.V2(scale, 0), Y: geom.V2(0, scale)})
+			c.Text(geom.V2(x, 20.1), "Handgloves", Style{Size: 13})
+			return quads(&c)
+		}
+		// a cell of the window's grid is half a point of it: so much less of the list's at the scale
+		const cell = 1.0 / oversample
+		r0, uv0 := at(10.3)
+		r1, uv1 := at(10.3 + cell/scale)
+		require.Len(t, r1, len(r0))
+		assert.Equal(t, uv0, uv1, "scale %v: the same rasters, as a frame placed by whole pixels needs", scale)
+		for i := range r0 {
+			assert.InDelta(t, r0[i].X+cell, r1[i].X, 1e-3, "scale %v: glyph %d moved by the cell", scale, i)
+			assert.InDelta(t, r0[i].Y, r1[i].Y, 1e-5, "scale %v: glyph %d on its line", scale, i)
+		}
+	}
+}
+
+func TestAKeptTextPlacedByWholePixelsIsDrawnAsAFreshTextThere(t *testing.T) {
+	// a frame whose origin lies off the pixel, as a scrolled page's does, with
+	// a baseline on the edge between two cells of the glyphs' grid: the exact
+	// case a float's noise decides either way
+	frame := geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(0.3, 0.1)}
+	style := Style{Size: 13}
+	var measure List
+	measure.SetTransform(frame)
+	on := measure.lineGrid(oversample)
+	top := (60.5+float32(on.across))/oversample - style.Font().ascent
+
+	var recording List
+	recording.SetTransform(frame)
+	m := recording.Mark()
+	recording.Text(geom.V2(10, top), "Handgloves", style)
+	kept := &Recording{}
+	require.True(t, recording.Record(m, kept))
+
+	for scroll := 1; scroll <= 64; scroll++ {
+		var placed List
+		placed.SetTransform(frame)
+		require.True(t, placed.ReplayAt(kept, Placement{Offset: geom.V2(0, -float32(scroll))}))
+		got, gotUV := quads(placed.Flat())
+
+		var fresh List
+		fresh.SetTransform(frame)
+		fresh.Text(geom.V2(10, top-float32(scroll)), "Handgloves", style)
+		want, wantUV := quads(&fresh)
+
+		require.Len(t, got, len(want))
+		assert.Equal(t, wantUV, gotUV, "scroll %d: the same rasters", scroll)
+		for i := range want {
+			onGrid(t, want[i].Y, "the fresh glyph's top, on the window's grid")
+			assert.InDelta(t, want[i].X, got[i].X, 1e-3, "scroll %d: glyph %d placed where a fresh one is", scroll, i)
+			assert.InDelta(t, want[i].Y, got[i].Y, 1e-3, "scroll %d: glyph %d placed on the fresh one's line", scroll, i)
+		}
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 //nolint:gochecknoglobals,goconst // lookup tables and grammar terms, built once
@@ -173,7 +174,7 @@ func (x *ctx) rightUnderlined() bool {
 	if x.node == nil {
 		return false
 	}
-	lang := strings.ToLower(language(x.node))
+	lang := strings.ToLower(selectors.Language(x.node))
 	for _, l := range []string{"ja", "ko"} {
 		if lang == l || strings.HasPrefix(lang, l+"-") {
 			return true
