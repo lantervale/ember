@@ -62,7 +62,7 @@ type reach struct {
 // reachOf is s's reach.
 func reachOf(s *Sheet) reach {
 	var r reach
-	if len(s.layers) > 0 || len(s.imports) > 0 || len(s.faces) > 0 || len(s.palettes) > 0 ||
+	if len(s.layers) > 0 || len(s.written.imports) > 0 || len(s.faces) > 0 || len(s.palettes) > 0 ||
 		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || len(s.properties) > 0 || len(s.functions) > 0 ||
 		len(s.indexed().has) > 0 {
 		return reach{full: true}
@@ -71,13 +71,13 @@ func reachOf(s *Sheet) reach {
 		if r.frames == nil {
 			r.frames = map[string]bool{}
 		}
-		r.frames[k.Name] = true
+		r.frames[k.Name()] = true
 	}
 	for _, rule := range s.Rules {
-		if rule.starting || len(rule.containers) > 0 || rule.scoped != nil {
+		if rule.Starting() || len(rule.Containers()) > 0 || rule.Scope() != nil {
 			return reach{full: true}
 		}
-		for _, sel := range rule.Selectors {
+		for _, sel := range rule.Selectors() {
 			if !r.keyed(sel) {
 				return reach{full: true}
 			}
@@ -171,10 +171,10 @@ func flippedReach(sheets []*Sheet, old, now [][]bool) ([]reach, bool) {
 				continue
 			}
 			rule := &s.Rules[ri]
-			if len(rule.containers) > 0 || rule.scoped != nil {
+			if len(rule.Containers()) > 0 || rule.Scope() != nil {
 				return nil, false
 			}
-			for _, sel := range rule.Selectors {
+			for _, sel := range rule.Selectors() {
 				if !r.keyed(sel) {
 					return nil, false
 				}

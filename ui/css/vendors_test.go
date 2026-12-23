@@ -24,8 +24,8 @@ func read(decl string, opts ...ParseOption) string {
 	s, warns := Parse("t.css", "p { "+decl+" }", opts...)
 	var out []string
 	if len(s.Rules) == 1 {
-		for _, d := range s.Rules[0].Decls {
-			out = append(out, d.String())
+		for _, d := range s.Rules[0].Declarations() {
+			out = append(out, declarationText(&d))
 		}
 	}
 	return strings.Join(append(out, warnings(warns)), " | ")
@@ -210,7 +210,7 @@ func plainRules(s *Sheet) string {
 
 func TestWebkitAtRules(t *testing.T) {
 	s, warns := asBrowser("@-webkit-keyframes spin { from { opacity: 0 } } p { color: #f00 }")
-	if warns != "" || len(s.Rules) != 1 || len(s.Keyframes) != 1 || s.Keyframes[0].Name != "spin" {
+	if warns != "" || len(s.Rules) != 1 || len(s.Keyframes) != 1 || s.Keyframes[0].Name() != "spin" {
 		t.Errorf("@-webkit-keyframes is @keyframes: %q, %d rules, %+v", warns, len(s.Rules), s.Keyframes)
 	}
 	for _, src := range []string{"@-webkit-viewport { width: device-width }",
@@ -259,11 +259,11 @@ func foreign(t *testing.T, v *vendor) {
 		}
 	}
 	s, _ := asBrowser("@media (" + x + "min-device-pixel-ratio: 0) { p { color: #f00 } }")
-	if s.media[0].matches(Media{Width: 800, Height: 600}) {
+	if matches(s.media[0], Media{Width: 800, Height: 600}) {
 		t.Errorf("a query on a %s feature holds", x)
 	}
 	decls, warns := ParseInline(x+"transform: none; color: #f00", Browser())
-	if len(decls) != 1 || decls[0].Name != "color" || len(warns) != 0 {
+	if len(decls) != 1 || decls[0].Name() != "color" || len(warns) != 0 {
 		t.Errorf("a style attribute: %v %s", decls, warnings(warns))
 	}
 }

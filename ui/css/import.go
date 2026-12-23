@@ -25,7 +25,7 @@ type Import struct {
 // those written before any rule but @charset and @layer statements,
 // whose supports() holds. Imported puts the sheets they name in their
 // places.
-func (s *Sheet) Imports() []Import { return s.imports }
+func (s *Sheet) Imports() []Import { return s.written.imports }
 
 // Imported is the sheet with the sheet each of its imports names in
 // its place, sheets[i] for Imports()[i]: its rules as if they stood
@@ -34,8 +34,7 @@ func (s *Sheet) Imports() []Import { return s.imports }
 // there (on its way, failed, a cycle), imports nothing. Each of sheets
 // is one whose own imports are already in it.
 func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
-	out := &Sheet{Name: s.Name, browser: s.browser, src: s.src, from: s.from, origin: s.origin, text: s.text,
-		joined: s.joined, within: s.within, media: slices.Clone(s.media), base: s, nests: slices.Clone(s.nests)}
+	out := beforeImports(s)
 	own := make([]int, len(s.layers))
 	named := 0
 	nameOwn := func(upto int) {
@@ -51,7 +50,7 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 		as    []int
 	}
 	var put []placed
-	for i, imp := range s.imports {
+	for i, imp := range s.written.imports {
 		nameOwn(imp.layers)
 		if i >= len(sheets) || sheets[i] == nil { //nolint:gosec // i is checked against sheets first
 			continue
@@ -61,19 +60,17 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 		if imp.layer > 0 {
 			prefix = s.layers[imp.layer-1] + "."
 		}
-		as := make([]int, len(in.layers))
-		for k, full := range in.layers {
-			as[k] = out.declared(prefix + strings.ReplaceAll(full, anonymous, fmt.Sprint(anonymous, "import", i, "-")))
-		}
-		put = append(put, placed{imp: imp, sheet: in, media: len(out.media), nests: len(out.nests), as: as})
-		out.palettes, out.Keyframes, out.nests = append(out.palettes, in.palettes...),
-			append(out.Keyframes, keyframesWithin(in.Keyframes, imp.media, len(out.media))...), append(out.nests, in.nests...)
+		as := out.declaredUnder(prefix, i, in.layers)
+		put = append(put, placed{imp: imp, sheet: in, media: len(out.media), nests: len(out.written.nests), as: as})
+		out.palettes = append(out.palettes, in.palettes...)
+		out.Keyframes = append(out.Keyframes, keyframesWithin(in.Keyframes, imp.media, len(out.media))...)
+		out.written.nests = append(out.written.nests, in.written.nests...)
 		out.CounterStyles, out.media, out.PositionTries = append(out.CounterStyles,
 			counterStylesWithin(in.CounterStyles, imp.media, len(out.media))...), append(out.media, in.media...),
 			append(out.PositionTries, in.PositionTries...)
 	}
 	nameOwn(len(s.layers))
-	ownRule := func(r Rule) Rule {
+	ownRule := func(r sheetRule) sheetRule {
 		if r.layer > 0 {
 			r.layer = own[r.layer-1]
 		}
@@ -102,8 +99,8 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 			}
 			out.Rules = append(out.Rules, r.nestedFrom(p.nests))
 		}
-		out.faces, out.spliced = append(out.faces, facesIn(p.sheet.faces, p.as, placeIn(own, p.imp.layer))...),
-			append(out.spliced, splice{imp: p.imp, sheet: p.sheet})
+		out.faces, out.written.spliced = append(out.faces, facesIn(p.sheet.faces, p.as, placeIn(own, p.imp.layer))...),
+			append(out.written.spliced, splice{imp: p.imp, sheet: p.sheet})
 	}
 	for ; read < len(s.Rules); read++ {
 		out.Rules = append(out.Rules, ownRule(s.Rules[read]))
@@ -115,10 +112,26 @@ func (s *Sheet) Imported(sheets []*Sheet) *Sheet {
 	return out
 }
 
-// splice is a sheet Imported put where its import stands.
-type splice struct {
-	imp   Import
-	sheet *Sheet
+// beforeImports is the sheet Imported fills: what s says of itself and
+// keeps of its text, with none of its rules yet.
+func beforeImports(s *Sheet) *Sheet {
+	text := sheetText{
+		src:    s.written.src,
+		rule:   s.written.rule,
+		nests:  slices.Clone(s.written.nests),
+		joined: s.written.joined,
+		within: s.written.within,
+		base:   s,
+	}
+
+	return &Sheet{
+		Name:    s.Name,
+		browser: s.browser,
+		from:    s.from,
+		origin:  s.origin,
+		media:   slices.Clone(s.media),
+		written: text,
+	}
 }
 
 // declared is the place from 1 of the layer full in the sheet's list,
@@ -131,39 +144,19 @@ func (s *Sheet) declared(full string) int {
 	return len(s.layers)
 }
 
-// importedText is a sheet Imported made as a browser's sheet written
-// out: its named layers in their order, each imported sheet's text in
-// its import's layer and media, then its own text.
-func (s *Sheet) importedText() string {
-	var b strings.Builder
-	var names []string
-	for _, full := range s.layers {
-		if !strings.Contains(full, anonymous) {
-			names = append(names, full)
-		}
+// declaredUnder is the places from 1 of the layers of the sheet's import
+// at place at, named under prefix, the import's own layer: one without a
+// name keeps apart from the other imports'.
+func (s *Sheet) declaredUnder(prefix string, at int, layers []string) []int {
+	unnamed := fmt.Sprint(anonymous, "import", at, "-")
+
+	places := make([]int, len(layers))
+	for i, full := range layers {
+		name := strings.ReplaceAll(full, anonymous, unnamed)
+		places[i] = s.declared(prefix + name)
 	}
-	if len(names) > 0 {
-		b.WriteString("@layer " + strings.Join(names, ", ") + ";\n")
-	}
-	for _, sp := range s.spliced {
-		var open, closing string
-		if sp.imp.layer > 0 {
-			name := s.base.layers[sp.imp.layer-1]
-			if strings.Contains(name, anonymous) {
-				name = ""
-			} else {
-				name += " "
-			}
-			open, closing = "@layer "+name+"{\n", "}\n"
-		}
-		for _, m := range sp.imp.media {
-			open += "@media " + s.media[m].text + " {\n"
-			closing += "}\n"
-		}
-		b.WriteString(open + strings.TrimSpace(sp.sheet.String()) + "\n" + closing)
-	}
-	b.WriteString(s.base.String())
-	return b.String()
+
+	return places
 }
 
 // importRule reads an @import rule: @import url [layer | layer(name)]
@@ -213,7 +206,7 @@ func (p *parser) importRule(t Token) {
 		}
 		rest = trim(rest[1:])
 	}
-	imp := Import{URL: p.origin.resolve(ref), Pos: t.Pos}
+	imp := Import{URL: p.origin.Resolve(ref), Pos: t.Pos}
 	if layered {
 		if layer == "" {
 			layer = fmt.Sprint(anonymous, len(p.sheet.layers))
@@ -226,7 +219,7 @@ func (p *parser) importRule(t Token) {
 		imp.media = []int{len(p.sheet.media) - 1}
 	}
 	imp.layers, imp.rules = len(p.sheet.layers), len(p.sheet.Rules)
-	p.sheet.imports = append(p.sheet.imports, imp)
+	p.sheet.written.imports = append(p.sheet.written.imports, imp)
 }
 
 // importedSheet is the address an @import's prelude begins with: a url

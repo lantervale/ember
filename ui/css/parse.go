@@ -7,10 +7,11 @@ import (
 	"net/url"
 	"path"
 	"slices"
-	"strconv"
 	"strings"
-	"sync"
 
+	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -76,367 +77,6 @@ func join(cs []Component) string {
 	return b.String()
 }
 
-// Declaration is one property and its value. Name is lowercase, except a
-// custom property's, which keeps its case. Value has no surrounding
-// whitespace and no !important.
-type Declaration struct {
-	Name      string
-	Value     []Component
-	Important bool
-	Pos       Pos
-	// longhands is a shorthand's expansion, and vals a longhand's value
-	// without whitespace, when it has no var().
-	longhands map[string][]Component
-	vals      []Component
-	// text is a custom property's value as a computed value's text, once
-	// an element took it as it is written (customText).
-	text   string
-	texted bool
-	// specified is what a described longhand read of vals, once, at parse,
-	// behind an interface its entry turns back into its own type; read says
-	// it did. Each element then places it without reading again. A keyword
-	// of the cascade and a logical declaration are not read here.
-	specified any
-	read      bool
-	// base is where the sheet it came from is, for relative urls; nil
-	// for a style attribute's.
-	base *origin
-	// flow is set on a logical declaration, named as in horizontal
-	// left-to-right lines: an element of another writing-mode or of
-	// direction rtl gives its value to the physical longhand it stands for.
-	flow bool
-	// logical is the name a logical declaration was written with.
-	logical string
-}
-
-// origin is where a sheet is: its directory in its file system, or the
-// address it was fetched from (From).
-type origin struct {
-	dir  string
-	from *url.URL
-}
-
-// resolve is the url src of a sheet at o as the Document's images are
-// named: as written when it has a scheme (ember:, data:, https:), from
-// the sheet's address when it has one, in its directory otherwise.
-func (o *origin) resolve(src string) string {
-	switch {
-	case src == "" || o == nil || strings.Contains(src, ":"):
-		return src
-	case o.from != nil:
-		if at, err := o.from.Parse(src); err == nil {
-			return at.String()
-		}
-		return src
-	case o.dir == "":
-		return src
-	}
-	return path.Join(o.dir, src)
-}
-
-func (d Declaration) String() string {
-	name := d.Name
-	if d.logical != "" {
-		name = d.logical
-	}
-	s := name + ": " + join(d.Value)
-	if d.Important {
-		s += " !important"
-	}
-	return s
-}
-
-// Rule is a style rule: its selectors and its declarations.
-type Rule struct {
-	Selectors []Selector
-	Decls     []Declaration
-	Pos       Pos
-	// media are the @media rules it stands in, the outermost first, as
-	// places in its sheet's list: it applies while they all hold.
-	media []int
-	// containers are the @container rules it stands in, the outermost
-	// first: it applies to an element while they all hold for it.
-	containers []*containerRule
-	// layer is the @layer it stands in, as a place from 1 in its sheet's
-	// list; 0 in none.
-	layer int
-	// in is the sheet an @import brought it from, nil for its sheet's
-	// own.
-	in *Sheet
-	// starting is set in an @starting-style rule: it applies only to the
-	// style a transition starts from where an element had none.
-	starting bool
-	// scoped is the innermost @scope rule it stands in: it applies to an
-	// element in the scope of one of that rule's roots.
-	scoped *scopeRule
-	// nest is, from 1, the place in its sheet's nests of the outermost
-	// rule holding others it was read from, 0 for none.
-	nest int
-}
-
-// nest is a style rule with rules nested in it, or an @scope rule, as
-// written: the first rule read from it stands in its media, containers,
-// @starting-style and @scope rules, and as many more of each as it
-// opened itself before that rule.
-type nest struct {
-	text              string
-	media, containers int
-	starting          bool
-	scopes            int
-	// cssom is the nest as CSSOM writes a rule holding rules: Written.
-	cssom string
-}
-
-// nestText is the CSSOM text of a rule holding rules, built as the rule
-// is read: its head (a style rule's selectors as CSSOM writes them, a
-// group rule's name and prelude as written) and its parts, each a run
-// of declarations or a rule, in order.
-type nestText struct {
-	head  string
-	parts []string
-	// group is set for a group rule, whose empty block CSSOM writes on
-	// two lines, where a style rule's is one.
-	group bool
-}
-
-// String is the text as CSSOM writes a rule holding rules: each part on
-// a line of its own, two spaces in; a rule holding none in one line, a
-// group rule holding none on two.
-func (n *nestText) String() string {
-	if len(n.parts) == 0 && n.group {
-		return n.head + " {\n}"
-	}
-	if len(n.parts) == 0 {
-		return n.head + " { }"
-	}
-	var b strings.Builder
-	b.WriteString(n.head + " {\n")
-	for _, part := range n.parts {
-		b.WriteString("  " + part + "\n")
-	}
-	b.WriteString("}")
-	return b.String()
-}
-
-// line is the text as CSSOM writes a style rule holding no rule: its
-// declarations in one line.
-func (n *nestText) line() string {
-	if len(n.parts) == 0 {
-		return n.head + " { }"
-	}
-	return n.head + " { " + strings.Join(n.parts, " ") + " }"
-}
-
-// declsText is decls as CSSOM writes a run of them.
-func declsText(decls []Declaration) string {
-	written := make([]string, len(decls))
-	for i, d := range decls {
-		written[i] = d.String() + ";"
-	}
-	return strings.Join(written, " ")
-}
-
-// Keyframes is an @keyframes rule: what the animations naming it run
-// through, a keyframe for each offset its selectors give, in the order
-// written.
-type Keyframes struct {
-	Name   string
-	Frames []Keyframe
-	Pos    Pos
-	// media are the @media rules it stands in, as a Rule's, and written
-	// its name as written.
-	media   []int
-	written string
-}
-
-// Keyframe is the declarations of one offset of an @keyframes rule, from
-// 0 to 1, with the animation-timing-function of the interval it begins
-// among them.
-type Keyframe struct {
-	At    float32
-	Decls []Declaration
-}
-
-// Sheet is a parsed stylesheet. Name is the file it came from.
-type Sheet struct {
-	Name          string
-	Rules         []Rule
-	Keyframes     []Keyframes
-	CounterStyles []CounterStyle
-	PositionTries []PositionTry
-	faces         []FontFace
-	palettes      []FontPaletteValues
-	once          sync.Once
-	index         *index
-	// media are its @media rules' queries, in the order they open.
-	media []*mediaList
-	// layers are the full names of its cascade layers (theme.dark), in
-	// the order they are first named; one without a name begins with
-	// anonymous.
-	layers []string
-	// nests are its style rules with rules nested in them, and its
-	// @scope rules, which it writes back as they were written.
-	nests []nest
-	// block is where the rule's { stands in text, for a sheet ParseRules
-	// read holding one rule with a block; 0 for none.
-	block int
-	// browser is whether it was read as a browser reads it (Browser), src
-	// its text then, and from the address it came from (From).
-	browser bool
-	src     string
-	from    string
-	origin  *origin
-	// refused is set for a sheet ParseRules read whose rule is a style
-	// rule a browser refuses whole, its selector being none.
-	refused bool
-	// text is the text of a sheet ParseRules read, joined the sheets a
-	// sheet Join made stands for, and within the media query list Join
-	// put them all in.
-	text   string
-	joined []*Sheet
-	within string
-	// imports are its @import rules; a sheet Imported made has none, and
-	// stands for base with the sheets spliced in.
-	imports []Import
-	base    *Sheet
-	spliced []splice
-	// properties are its @property rules, and functions its @function
-	// rules, in order.
-	properties []*registration
-	functions  []*customFunction
-}
-
-// anonymous begins the name a layer without one goes by.
-const anonymous = "\x00"
-
-// Browser reports whether the sheet was read as a browser reads it.
-func (s *Sheet) Browser() bool { return s.browser }
-
-// From is the address the sheet came from, "" when it was given none.
-func (s *Sheet) From() string { return s.from }
-
-// URL is the picture a url(ref) of the sheet names, as the Document's
-// images are named: ref itself when it has a scheme, from the sheet's
-// address when it has one (From), beside the sheet's file otherwise.
-func (s *Sheet) URL(ref string) string { return s.origin.resolve(ref) }
-
-// String writes the sheet's rules back as CSS, each in the @media rules
-// it stands in, without what was dropped or its @font-face rules. A
-// sheet read as a browser's is its own text, as it was written: what ui
-// dropped of it is a browser's to read.
-func (s *Sheet) String() string {
-	if s.browser && s.base != nil {
-		return s.importedText()
-	}
-	if s.browser && s.joined != nil {
-		var b strings.Builder
-		for _, part := range s.joined {
-			b.WriteString(part.String())
-			b.WriteString("\n")
-		}
-		if s.within != "" {
-			return "@media " + s.within + " {\n" + b.String() + "}\n"
-		}
-		return b.String()
-	}
-	if s.browser {
-		if s.text != "" {
-			return s.text
-		}
-		return s.src
-	}
-	var b strings.Builder
-	b.WriteString(paletteRules(s.palettes))
-	written := make([]bool, len(s.nests))
-	for _, r := range s.Rules {
-		if r.nest > 0 {
-			if written[r.nest-1] {
-				continue
-			}
-			written[r.nest-1] = true
-		}
-		s.writeRule(&b, r)
-	}
-	for _, k := range s.Keyframes {
-		for _, m := range k.media {
-			b.WriteString("@media " + s.media[m].text + " { ")
-		}
-		b.WriteString("@keyframes " + k.written + " {")
-		for _, f := range k.Frames {
-			b.WriteString(" " + strconv.FormatFloat(float64(f.At)*100, 'f', -1, 32) + "% {")
-			for _, d := range f.Decls {
-				b.WriteString(" " + d.String() + ";")
-			}
-			b.WriteString(" }")
-		}
-		b.WriteString(" }" + strings.Repeat(" }", len(k.media)) + "\n")
-	}
-	for _, pt := range s.PositionTries {
-		b.WriteString("@position-try " + pt.Name + " {")
-		for _, d := range pt.Decls {
-			b.WriteString(" " + d.String() + ";")
-		}
-		b.WriteString(" }\n")
-	}
-	for _, cs := range s.CounterStyles {
-		for _, m := range cs.media {
-			b.WriteString("@media " + s.media[m].text + " { ")
-		}
-		b.WriteString(cs.String() + strings.Repeat(" }", len(cs.media)) + "\n")
-	}
-	for _, r := range s.properties {
-		b.WriteString(r.written + "\n")
-	}
-	for _, f := range s.functions {
-		b.WriteString(f.written + "\n")
-	}
-	return b.String()
-}
-
-// writeRule writes r in the rules it stands in; the first rule read from
-// a nest stands for the whole nest, as written.
-func (s *Sheet) writeRule(b *strings.Builder, r Rule) {
-	var n nest
-	if r.nest > 0 {
-		n = s.nests[r.nest-1]
-		r.media, r.containers = r.media[:len(r.media)-n.media], r.containers[:len(r.containers)-n.containers]
-		r.starting = r.starting && !n.starting
-		for range n.scopes {
-			r.scoped = r.scoped.parent
-		}
-	}
-	for _, m := range r.media {
-		b.WriteString("@media " + s.media[m].text + " { ")
-	}
-	closing := len(r.media) + len(r.containers)
-	if r.starting {
-		b.WriteString("@starting-style { ")
-		closing++
-	}
-	for _, c := range r.containers {
-		b.WriteString("@container " + c.text + " { ")
-	}
-	for _, sr := range r.scoped.chain() {
-		b.WriteString("@scope " + sr.text + " { ")
-		closing++
-	}
-	if r.nest > 0 {
-		b.WriteString(n.text + strings.Repeat(" }", closing) + "\n")
-		return
-	}
-	for i, sel := range r.Selectors {
-		if i > 0 {
-			b.WriteString(", ")
-		}
-		b.WriteString(selectorWritten(sel))
-	}
-	b.WriteString(" {")
-	for _, d := range r.Decls {
-		b.WriteString(" " + d.String() + ";")
-	}
-	b.WriteString(" }" + strings.Repeat(" }", closing) + "\n")
-}
-
 // Warning is something a sheet says that ui drops: a syntax error, an
 // unknown property, a value or selector outside the subset.
 type Warning struct { //nolint:errname // a dropped declaration, reported, never returned as a failure
@@ -490,16 +130,16 @@ func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
 	}
 	p.sheet = &Sheet{Name: name, browser: p.browser}
 	if p.browser {
-		p.sheet.src = src
+		p.sheet.written.src = src
 	}
 	if name != "" {
-		p.origin = &origin{dir: path.Dir(name)}
+		p.origin = rules.InDirectory(path.Dir(name))
 	}
 	if p.from != "" {
 		if at, err := url.Parse(p.from); err == nil {
-			p.origin, p.sheet.from = &origin{from: at}, p.from
+			p.origin, p.sheet.from = rules.AtAddress(at), p.from
 		} else {
-			p.warnf(Pos{1, 1}, "the sheet's address %q is no address: %v", p.from, err)
+			p.warnf(Pos{Line: 1, Col: 1}, "the sheet's address %q is no address: %v", p.from, err)
 		}
 	}
 	p.sheet.origin = p.origin
@@ -534,7 +174,7 @@ type parser struct {
 	browser bool
 	from    string
 	sheet   *Sheet
-	origin  *origin
+	origin  *rules.Origin
 	// depth counts the @media, @supports and @layer blocks being read,
 	// and begun is whether a rule an @import must come before was read.
 	depth int
@@ -590,10 +230,10 @@ func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
 // rule stands in, and the style rule it is nested in.
 type scope struct {
 	media      []int
-	containers []*containerRule
+	containers []*conditions.ContainerRule
 	layer      int
 	starting   bool
-	scoped     *scopeRule
+	scoped     *rules.Scope
 	nest       *nesting
 }
 
@@ -655,7 +295,7 @@ func (p *parser) styleRule(in scope) {
 	p.texts = append(p.texts, text)
 	p.depth++
 	p.holding++
-	nested := p.nestedRules(inner, &Rule{Selectors: sels, Pos: pos})
+	nested := p.nestedRules(inner, &rules.RuleParts{Selectors: sels, Pos: pos})
 	p.holding--
 	p.depth--
 	p.texts = p.texts[:len(p.texts)-1]
@@ -681,11 +321,11 @@ func (p *parser) written(start, from int, in scope, cssom string) {
 	}
 	first := p.sheet.Rules[from]
 	n := nest{text: strings.TrimSpace(text.String()), media: len(first.media) - len(in.media),
-		containers: len(first.containers) - len(in.containers), starting: first.starting && !in.starting,
-		scopes: len(first.scoped.chain()) - len(in.scoped.chain()), cssom: cssom}
-	p.sheet.nests = append(p.sheet.nests, n)
+		containers: len(first.Containers()) - len(in.containers), starting: first.Starting() && !in.starting,
+		scopes: len(rules.ScopeChain(first.Scope())) - len(rules.ScopeChain(in.scoped)), cssom: cssom}
+	p.sheet.written.nests = append(p.sheet.written.nests, n)
 	for i := from; i < len(p.sheet.Rules); i++ {
-		p.sheet.Rules[i].nest = len(p.sheet.nests)
+		p.sheet.Rules[i].nest = len(p.sheet.written.nests)
 	}
 }
 
@@ -718,7 +358,7 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 		var kept treatment
 		prelude, kept = vendorSelectors(prelude)
 		if kept == dropped && top {
-			p.sheet.refused = true
+			p.sheet.written.refused = true
 		}
 		if kept != warned {
 			return nil, nil, false
@@ -731,16 +371,11 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 	sels, err := parseSelectors(prelude)
 	if err != nil {
 		p.warnf(err.Pos, "%s; rule dropped", err.Msg)
-		p.sheet.refused = p.sheet.refused || top && !err.unmatched
+		p.sheet.written.refused = p.sheet.written.refused || top && !err.unmatched
 		return nil, nil, false
 	}
 	return sels, trim(prelude), true
 }
-
-// Refused reports whether the one rule of a sheet ParseRules read is a
-// style rule a browser refuses whole, its selector being none: a
-// selector naming an element ui has none of is no reason.
-func (s *Sheet) Refused() bool { return s.refused }
 
 // nestedRules reads the block of a style rule, or of a group rule in
 // one, up to its end. lead, the style rule, takes the declarations
@@ -748,23 +383,27 @@ func (s *Sheet) Refused() bool { return s.refused }
 // its own in its place, of the selectors of the rule it stands in, as
 // Chrome's CSSNestedDeclarations. It reports whether anything was
 // nested.
-func (p *parser) nestedRules(in scope, lead *Rule) bool {
+func (p *parser) nestedRules(in scope, lead *rules.RuleParts) bool {
 	var decls []Declaration
 	nested := false
 	flush := func() {
 		switch {
 		case lead != nil:
-			lead.Decls = p.taken(lead.Selectors, decls)
+			lead.Declarations = p.taken(lead.Selectors, decls)
 			p.add(*lead, in)
-			if len(lead.Decls) > 0 {
-				p.part(declsText(lead.Decls))
+			if len(lead.Declarations) > 0 {
+				p.part(declsText(lead.Declarations))
 			}
 			lead = nil
 		case len(decls) > 0:
-			r := Rule{Selectors: in.nest.sels, Decls: p.taken(in.nest.sels, decls), Pos: decls[0].Pos}
+			r := rules.RuleParts{
+				Selectors:    in.nest.sels,
+				Declarations: p.taken(in.nest.sels, decls),
+				Pos:          decls[0].Pos(),
+			}
 			p.add(r, in)
-			if len(r.Decls) > 0 {
-				p.part(declsText(r.Decls))
+			if len(r.Declarations) > 0 {
+				p.part(declsText(r.Declarations))
 			}
 		}
 		decls = nil
@@ -810,10 +449,17 @@ func (p *parser) nestedRules(in scope, lead *Rule) bool {
 	}
 }
 
-// add puts r in the sheet, in what in stands for.
-func (p *parser) add(r Rule, in scope) {
-	r.media, r.containers, r.layer, r.starting, r.scoped = in.media, in.containers, in.layer, in.starting, in.scoped
-	p.sheet.Rules = append(p.sheet.Rules, r)
+// add puts the rule of parts in the sheet, in what in stands for.
+func (p *parser) add(parts rules.RuleParts, in scope) {
+	parts.Containers = in.containers
+	parts.Starting = in.starting
+	parts.Scope = in.scoped
+
+	p.sheet.Rules = append(p.sheet.Rules, sheetRule{
+		Rule:  rules.NewRule(parts),
+		media: in.media,
+		layer: in.layer,
+	})
 }
 
 // nestedDeclaration reads a declaration where a nested rule may stand
@@ -857,8 +503,8 @@ func (p *parser) taken(sels []Selector, decls []Declaration) []Declaration {
 	}
 	kept := decls[:0]
 	for _, d := range decls {
-		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name) }) {
-			p.warnf(d.Pos, "::%s does not take %s", sels[0].PseudoElement(), d.Name)
+		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name()) }) {
+			p.warnf(d.Pos(), "::%s does not take %s", sels[0].PseudoElement(), d.Name())
 			continue
 		}
 		kept = append(kept, d)
@@ -909,8 +555,8 @@ func (p *parser) atRule(t Token, in scope) {
 		p.importRule(t)
 	case name == "font-face":
 		if f, ok := p.fontFace(t.Pos); ok {
-			f.layer = in.layer
-			p.sheet.faces = append(p.sheet.faces, f)
+			rule := fontFaceRule{face: f, layer: in.layer}
+			p.sheet.faces = append(p.sheet.faces, rule)
 		}
 	case name == "font-palette-values":
 		p.fontPaletteValues(t)
@@ -1039,16 +685,24 @@ func (p *parser) keyframes(t Token, in scope) {
 		p.skipBlock()
 		return
 	}
-	k := Keyframes{Name: name[0].Text, Pos: t.Pos, media: in.media, written: name[0].String()}
+	var frames []rules.Keyframe
+	keep := func() {
+		p.sheet.Keyframes = append(p.sheet.Keyframes, keyframesRule{
+			Keyframes: rules.NewKeyframes(name[0].Text, frames),
+			media:     in.media,
+			written:   name[0].String(),
+		})
+	}
+
 	var sel []Component
 	for kind := p.peek().Kind; kind != EOF; kind = p.peek().Kind {
 		switch kind {
 		case RBrace:
 			p.next()
-			p.sheet.Keyframes = append(p.sheet.Keyframes, k)
+			keep()
 			return
 		case LBrace:
-			k.Frames = append(k.Frames, p.keyframe(sel, p.component().Args)...)
+			frames = append(frames, p.keyframe(sel, p.component().Args)...)
 			sel = nil
 			continue
 		case EOF, Ident, Function, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Number, Percentage, Dimension,
@@ -1057,14 +711,14 @@ func (p *parser) keyframes(t Token, in scope) {
 		}
 		sel = append(sel, p.component())
 	}
-	p.sheet.Keyframes = append(p.sheet.Keyframes, k)
+	keep()
 }
 
 // keyframe reads one keyframe: a keyframe for each offset sel gives,
 // none when one of them is no offset. Its declarations leave out what
 // a keyframe can't set: !important, which Chrome ignores there, and the
 // properties that don't animate.
-func (p *parser) keyframe(sel, block []Component) []Keyframe {
+func (p *parser) keyframe(sel, block []Component) []rules.Keyframe {
 	var at []float32
 	for _, part := range splitOn(sel, func(c Component) bool { return c.Kind == Comma }) {
 		cs := items(part)
@@ -1087,17 +741,17 @@ func (p *parser) keyframe(sel, block []Component) []Keyframe {
 	var decls []Declaration
 	for _, d := range p.declarations(block) {
 		switch {
-		case d.Important:
-			p.warnf(d.Pos, "!important in a keyframe is ignored, as in Chrome: %s dropped", d.Name)
-		case !animates(d.Name):
-			p.warnf(d.Pos, "%s does not animate in a keyframe", d.Name)
+		case d.Important():
+			p.warnf(d.Pos(), "!important in a keyframe is ignored, as in Chrome: %s dropped", d.Name())
+		case !animates(d.Name()):
+			p.warnf(d.Pos(), "%s does not animate in a keyframe", d.Name())
 		default:
 			decls = append(decls, d)
 		}
 	}
-	out := make([]Keyframe, len(at))
+	out := make([]rules.Keyframe, len(at))
 	for i, a := range at {
-		out[i] = Keyframe{At: a, Decls: decls}
+		out[i] = rules.NewKeyframe(a, decls)
 	}
 	return out
 }
@@ -1149,7 +803,7 @@ func supported(cond []Component) bool {
 			return false
 		}
 		joined = strings.ToLower(cs[i].Text)
-		if next := supportedIn(cs[i+1]); joined == "and" {
+		if next := supportedIn(cs[i+1]); joined == kwAnd {
 			result = result && next
 		} else {
 			result = result || next
@@ -1171,7 +825,7 @@ func supportedIn(c Component) bool {
 		return err == nil
 	case c.Kind == Function && strings.EqualFold(c.Text, "font-tech"):
 		tech := items(trim(c.Args))
-		return len(tech) == 1 && tech[0].Kind == Ident && colourTech(tech[0].Text)
+		return len(tech) == 1 && tech[0].Kind == Ident && fontfaces.ColourTech(tech[0].Text)
 	case c.Kind != LParen:
 		return false
 	}
@@ -1396,44 +1050,31 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnf(name.Pos, "expected ':' after %q", name.Text)
 		return Declaration{}, false
 	}
-	d := Declaration{Name: name.Text, Value: trim(rest[1:]), Pos: name.Pos, base: p.origin}
-	if n := len(d.Value); n >= 2 && d.Value[n-1].Kind == Ident && strings.EqualFold(d.Value[n-1].Text, "important") {
-		bang := n - 2
-		for bang >= 0 && d.Value[bang].Kind == Whitespace {
-			bang--
-		}
-		if bang >= 0 && d.Value[bang].Kind == Delim && d.Value[bang].Text == "!" {
-			d.Important = true
-			d.Value = trim(d.Value[:bang])
-		}
+	d := draft{pos: name.Pos}
+	d.value, d.important = withoutImportant(trim(rest[1:]))
+	d.name = name.Text
+	custom := strings.HasPrefix(d.name, "--")
+	if !custom {
+		d.name = strings.ToLower(d.name)
 	}
-	if !strings.HasPrefix(d.Name, "--") {
-		d.Name = strings.ToLower(d.Name)
-	}
-	if len(d.Value) == 0 && !strings.HasPrefix(d.Name, "--") {
-		p.warnf(name.Pos, "%s has no value", d.Name)
+	if len(d.value) == 0 && !custom {
+		p.warnf(name.Pos, "%s has no value", d.name)
 		return Declaration{}, false
 	}
-	custom := strings.HasPrefix(d.Name, "--")
-	written, foreign := d.Name, false
-	if !p.vendorProperty(&d, name.Pos) {
+	written, foreign := d.name, false
+	if !p.vendorProperty(&d) {
 		return Declaration{}, false
 	}
-	if as, ok := logical[d.Name]; ok {
-		d.logical = d.Name
-		d.Name, d.flow = as, true
-	} else if flowShorthands[d.Name] {
-		d.flow = true
-	}
-	if d.Name == "page-break-inside" {
+	d.standPhysically()
+	if d.name == "page-break-inside" {
 		// the old name, its auto and avoid break-inside's too
-		d.Name = propBreakInside
+		d.name = propBreakInside
 	}
 	if p.browser && !custom {
-		foreign = vendorValues(d.Value)
+		foreign = vendorValues(d.value)
 	}
-	if msg := checkProperty(d.Name); msg != "" {
-		if d.Name != written {
+	if msg := checkProperty(d.name); msg != "" {
+		if d.name != written {
 			msg = written + ": " + msg
 		}
 		p.warnf(name.Pos, "%s", msg)
@@ -1442,37 +1083,37 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 	if !custom && !p.keyRandoms(&d) {
 		return Declaration{}, false
 	}
-	if !custom && !hasVar(d.Value) {
-		if err := validate(d.Name, d.Value); err != nil {
+	late := custom || hasVar(d.value)
+	if !late {
+		if err := validate(d.name, d.value); err != nil {
 			if !foreign {
-				p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
+				p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
 			}
 			return Declaration{}, false
 		}
-		d.resolve()
 	}
-	return d, true
+	return d.declaration(p.origin, late), true
 }
 
 // keyRandoms checks the random()s of d, a declaration of a property,
 // and gives each the key Chrome writes for it, keyed to the property's
 // unprefixed name, logical or physical as written; false, with a
 // warning, where one is not a random() the property takes.
-func (p *parser) keyRandoms(d *Declaration) bool {
-	if !hasRandom(d.Value) || !onlyRandom(d.Value) {
+func (p *parser) keyRandoms(d *draft) bool {
+	if !hasRandom(d.value) || !onlyRandom(d.value) {
 		return true // one that substitutes is keyed then (substituteKeyed)
 	}
-	if err := checkRandoms(d.Value); err != nil {
-		p.warnf(d.Value[0].Pos, "%s: %v", d.Name, err)
+	if err := checkRandoms(d.value); err != nil {
+		p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
 		return false
 	}
-	keyed := d.Name
+	keyed := d.name
 	if d.logical != "" {
 		keyed = d.logical
 	}
-	d.Value = keyRandoms(d.Value, keyed)
-	if !randomFits(d.Name, d.Value) {
-		p.warnf(d.Value[0].Pos, "%s takes no random() of this type", d.Name)
+	d.value = keyRandoms(d.value, keyed)
+	if !randomFits(d.name, d.value) {
+		p.warnf(d.value[0].Pos, "%s takes no random() of this type", d.name)
 		return false
 	}
 	return true
@@ -1481,56 +1122,31 @@ func (p *parser) keyRandoms(d *Declaration) bool {
 // vendorProperty reads d, a declaration of a vendor's property in a
 // browser's sheet, as the plain one the vendor reads it as, and reports
 // false when the vendor drops it.
-func (p *parser) vendorProperty(d *Declaration, at Pos) bool {
-	if as, ok := oldNames[d.Name]; ok && p.browser {
-		d.Name = as
+func (p *parser) vendorProperty(d *draft) bool {
+	if as, ok := oldNames[d.name]; ok && p.browser {
+		d.name = as
 		return true
 	}
-	v, plain := vendorOf(d.Name)
+	v, plain := vendorOf(d.name)
 	if v == nil || !p.browser {
 		return true
 	}
-	written := d.Name
+	written := d.name
 	as, other := v.property(plain)
 	if as == "" {
 		return other != dropped
 	}
-	d.Name = as
-	v.plainWords(plain, d.Value)
+	d.name = as
+	v.plainWords(plain, d.value)
 	if v != &webkit {
 		return true
 	}
 	var err error
-	if d.Value, err = webkitMask(plain, d.Value); err != nil {
-		p.warnf(at, "%s: %v", written, err)
+	if d.value, err = webkitMask(plain, d.value); err != nil {
+		p.warnf(d.pos, "%s: %v", written, err)
 		return false
 	}
 	return true
-}
-
-// resolve keeps a checked value as the cascade reads it: a shorthand's
-// by longhand, a described longhand's as read.
-func (d *Declaration) resolve() {
-	if _, ok := shorthands[d.Name]; ok {
-		d.longhands, _ = expand(d.Name, items(d.Value))
-		return
-	}
-	d.vals = items(d.Value)
-	d.readOnce()
-}
-
-// readOnce keeps what the described longhand d names reads of vals, when
-// nothing of the element can change the reading.
-func (d *Declaration) readOnce() {
-	entry, described := props[d.Name]
-	if !described || entry.read == nil || d.flow {
-		return
-	}
-	if len(d.vals) == 0 || globalKeyword(d.vals) != "" {
-		return
-	}
-
-	d.specified, d.read = entry.read(d.vals)
 }
 
 // pseudoCount counts the pseudo-element selectors in sels.

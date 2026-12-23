@@ -89,7 +89,7 @@ func ChannelScale(sp Space) float64 {
 	return 1
 }
 
-// clampGamut clamps the channels of rgb(), which writes only colours of
+// ClampGamut clamps the channels of rgb(), which writes only colours of
 // sRGB's gamut, where color(srgb) writes any.
 func (c *Colour) ClampGamut() {
 	for i := range c.Ch {
@@ -97,7 +97,7 @@ func (c *Colour) ClampGamut() {
 	}
 }
 
-// clampChannels clamps what the space's function clamps when it reads
+// ClampChannels clamps what the space's function clamps when it reads
 // its channels, and turns a hue into 0–360.
 func (c *Colour) ClampChannels() {
 	switch c.Space {
@@ -282,7 +282,7 @@ func (c *Colour) Set(i int, v float64) {
 	c.Ch[i] = v
 }
 
-// to is c in sp, its missing components carried to the analogous ones of
+// To is c in sp, its missing components carried to the analogous ones of
 // sp, and a hue made missing where the colour has none.
 func (c Colour) To(sp Space) Colour {
 	if c.Space == sp {
@@ -306,7 +306,7 @@ func (c Colour) To(sp Space) Colour {
 	case (sp == Lab || sp == Oklab) && gone[ChanColorfulness] && gone[ChanHue]:
 		out.Missing[1], out.Missing[2] = true, true
 	}
-	if h := out.Polar(); h >= 0 && out.Powerless() {
+	if h := out.Polar(); h >= 0 && out.powerless() {
 		out.Missing[h] = true
 	}
 	return out
@@ -355,7 +355,7 @@ func converted(c Colour, sp Space) [3]float64 {
 
 // powerless reports whether the colour, in a polar space, is grey, its
 // hue meaning nothing.
-func (c Colour) Powerless() bool {
+func (c Colour) powerless() bool {
 	const eps = 1e-6
 	switch c.Space {
 	case LCH:
@@ -373,7 +373,7 @@ func (c Colour) Powerless() bool {
 	return false
 }
 
-// sRGB is c in sRGB, clipped to its gamut.
+// SRGB is c in sRGB, clipped to its gamut.
 func (c Colour) SRGB() Color {
 	s := c.To(SRGB)
 	if c.Space == SRGB {
@@ -740,7 +740,7 @@ func Luminance(c Color) float64 {
 	return 0.2126*r + 0.7152*g + 0.0722*b
 }
 
-// premultiplied is c with its channels times its alpha.
+// Premultiplied is c with its channels times its alpha.
 func Premultiplied(c Color) [4]float32 {
 	a := float32(c.A)
 	return [4]float32{float32(c.R) * a, float32(c.G) * a, float32(c.B) * a, a}

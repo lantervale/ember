@@ -61,8 +61,8 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 func TestASideShorthandIsDeclaredAsItsSides(t *testing.T) {
 	sheet, _ := Parse("t", "p { margin: 0 1px 2px; padding-block: 3px; border: 1px solid; }")
 	var got []Declared
-	for i := range sheet.Rules[0].Decls {
-		got = declare(got, &sheet.Rules[0].Decls[i])
+	for i := range sheet.Rules[0].Declarations() {
+		got = declare(got, &sheet.Rules[0].Declarations()[i])
 	}
 	assert.Equal(t, []Declared{
 		{Name: "margin-top", Value: "0px"}, {Name: "margin-right", Value: "1px"},
@@ -75,8 +75,8 @@ func TestASideShorthandIsDeclaredAsItsSides(t *testing.T) {
 func TestALaterDeclarationTakesTheFirstOnesPlace(t *testing.T) {
 	sheet, _ := Parse("t", "p { color: red; font-size: 50%; color: blue !important; }")
 	var got []Declared
-	for i := range sheet.Rules[0].Decls {
-		got = declare(got, &sheet.Rules[0].Decls[i])
+	for i := range sheet.Rules[0].Declarations() {
+		got = declare(got, &sheet.Rules[0].Declarations()[i])
 	}
 	assert.Equal(t, []Declared{{Name: "color", Value: "blue", Important: true},
 		{Name: "font-size", Value: "50%", Percent: true}}, got)
@@ -91,7 +91,7 @@ func TestASubstitutionFunctionKeepsItsEscapes(t *testing.T) {
 		decls, _ := ParseInline(src, Browser())
 		_, value, _ := strings.Cut(src, ": ")
 
-		assert.Equal(t, value, decls[0].Specified(), src)
+		assert.Equal(t, value, SpecifiedOf(decls[0]), src)
 	}
 }
 
@@ -108,7 +108,7 @@ func TestAURLParamIsWrittenAsChromeWritesIt(t *testing.T) {
 	} {
 		decls, warns := ParseInline("background-image: "+src, Browser())
 		if assert.Len(t, decls, 1, src) && assert.Empty(t, warns, src) {
-			assert.Equal(t, want, decls[0].Specified(), src)
+			assert.Equal(t, want, SpecifiedOf(decls[0]), src)
 		}
 	}
 	_, warns := ParseInline(`background-image: url("icon.svg" param(--c <notatype>: green))`, Browser())
