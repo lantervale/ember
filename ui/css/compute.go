@@ -120,8 +120,8 @@ func browserAgent() *Sheet {
 func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
 	env := &measures{props: newRegistry(all, nil)}
-	m := &matcher{off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
-	pm := &matcher{off: m.off, ranks: m.ranks, env: env}
+	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
+	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
 	return r.warns

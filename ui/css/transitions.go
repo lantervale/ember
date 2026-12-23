@@ -25,9 +25,11 @@ type Transitions struct {
 	nodes map[*dom.Node]*nodeAnim
 	root  *dom.Node
 	// given is the sheets the last Compute had, all the same behind the
-	// user agent's, kept so a frame like the last allocates nothing.
+	// default's, kept so a frame like the last allocates nothing.
 	given, all []*Sheet
-	changed    func(n *dom.Node, old, next *computed.Computed)
+	// defaults are the sheets given at the default's rank (AddDefault).
+	defaults []*Sheet
+	changed  func(n *dom.Node, old, next *computed.Computed)
 	// watcher is called with each element Compute restyles, for the
 	// Document to know what changed in a frame (Tell).
 	watcher func(n *dom.Node)
@@ -159,6 +161,18 @@ func (t *Transitions) BrowserSheets() {
 	t.touch()
 	t.browser = true
 }
+
+// AddDefault has the cascade read sheet at the default's rank, under every
+// author's rule, after the user agent's sheet and those added before. Add it
+// before the first Compute.
+func (t *Transitions) AddDefault(sheet *Sheet) {
+	t.touch()
+	t.defaults = append(t.defaults, sheet)
+}
+
+// defaultCount is how many sheets stand at the default's rank, the first of
+// all: the user agent's and those added.
+func (t *Transitions) defaultCount() int { return 1 + len(t.defaults) }
 
 // ShowText has a ::first-letter take its letter from what shown says a
 // text node shows, a translation of its text, in place of its text.
@@ -316,7 +330,7 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 	case t.browser:
 		agent = browserAgent()
 	}
-	t.all = append([]*Sheet{agent}, sheets...)
+	t.all = slices.Concat([]*Sheet{agent}, t.defaults, sheets)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
@@ -357,6 +371,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 		return nil
 	}
 	t.SetSheets(sheets)
+	t.m.defaults, t.pm.defaults = t.defaultCount(), t.defaultCount()
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
 	if t.changed == nil {
 		t.changed = t.restyled
