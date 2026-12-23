@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -54,8 +55,9 @@ func TestTheFilterListsReadOnceAtParse(t *testing.T) {
 	texts := []string{"filter: blur(2px) drop-shadow(1px 1px currentcolor)", "backdrop-filter: saturate(calc(1 + 1))"}
 	for _, text := range texts {
 		d := declaration(t, text)
-		require.True(t, d.read, text)
-		list := specifiedAs[[]specifiedFilter](t, d.specified)
+		value, read := d.Specified()
+		require.True(t, read, text)
+		list := specifiedAs[[]specifiedFilter](t, value)
 		assert.NotEmpty(t, list, text)
 	}
 }
@@ -72,8 +74,9 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)

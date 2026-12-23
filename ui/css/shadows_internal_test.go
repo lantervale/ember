@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/values"
 )
 
@@ -42,8 +43,9 @@ func TestTheShadowListsReadOnceAtParse(t *testing.T) {
 	texts := []string{"text-shadow: 1px 1px light-dark(#100, #200)", "box-shadow: inset 0 0 2px 1px CanvasText"}
 	for _, text := range texts {
 		d := declaration(t, text)
-		require.True(t, d.read, text)
-		list := specifiedAs[[]specifiedShadow](t, d.specified)
+		value, read := d.Specified()
+		require.True(t, read, text)
+		list := specifiedAs[[]specifiedShadow](t, value)
 		require.Len(t, list, 1, text)
 		assert.Equal(t, colourWritten, list[0].colour.kind, "a colour of the scheme waits for the element")
 	}
@@ -60,8 +62,9 @@ text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)

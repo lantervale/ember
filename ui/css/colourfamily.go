@@ -135,10 +135,28 @@ func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
 	if s.expr == nil {
 		return computedColour{}
 	}
+	if _, isCurrent := sideOfScheme(s.expr, x.c.Dark).(currentExpr); isCurrent {
+		return computedColour{c: cur, current: true}
+	}
 
 	env := colourEnv{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
 	return computedColour{c: linearOf(s.expr.Eval(env))}
+}
+
+// sideOfScheme is the expression e stands for in a scheme: the side of
+// light-dark() that scheme picks, through nested ones; e itself otherwise.
+func sideOfScheme(e colourExpr, dark bool) colourExpr {
+	for {
+		pair, isPair := e.(lightDarkExpr)
+		if !isPair {
+			return e
+		}
+		e = pair.Light
+		if dark {
+			e = pair.Dark
+		}
+	}
 }
 
 // sRGBOf is c, a linear colour, as the sRGB colour the colour functions

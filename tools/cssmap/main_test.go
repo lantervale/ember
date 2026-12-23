@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,6 +18,16 @@ func TestEachFileHasOneHome(t *testing.T) {
 	}
 
 	assert.Len(t, plan().Files, listed)
+}
+
+// The page is measured on purpose only, so this is what keeps homes.go
+// true between two measures.
+func TestEachFileOfTheRealPackageHasAHome(t *testing.T) {
+	t.Chdir(filepath.Join("..", ".."))
+
+	_, err := measure()
+
+	assert.NoError(t, err)
 }
 
 func TestTheTablesGoInTheirPlaces(t *testing.T) {
@@ -36,7 +47,7 @@ func TestAPageWithoutThePlaceIsRefused(t *testing.T) {
 
 func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	target := plan()
-	typeOfEngine := &cut.Decl{Name: "Dim", File: "values.go"}
+	typeOfEngine := &cut.Decl{Name: "ctx", File: "compute.go"}
 	reader := &cut.Decl{
 		Name:     "alignOf",
 		File:     "align.go",
@@ -50,7 +61,7 @@ func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	}, target)
 
 	assert.Contains(t, filesTable(study),
-		"| `align` | 12 | `css` | readers |  | → `ui/internal`: values; imports `style` |\n")
+		"| `align` | 12 | `css` | readers |  | → `ui/internal`: compute; imports `style` |\n")
 }
 
 func TestALongListIsCutShort(t *testing.T) {

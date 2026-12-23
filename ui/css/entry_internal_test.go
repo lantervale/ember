@@ -16,14 +16,14 @@ func component(t *testing.T, declaration string) Component {
 	require.Empty(t, warns)
 	require.Len(t, decls, 1)
 
-	return items(decls[0].Value)[0]
+	return items(sourceOf(&decls[0]).value)[0]
 }
 
 func TestALengthIsReadWithNothingOfTheElement(t *testing.T) {
 	plain, ok := readLength(component(t, "width: 2em"))
 	assert.True(t, ok)
 	assert.Equal(t, computed.Fixed, plain.kind)
-	assert.Equal(t, 2.0, plain.dim.Em, "the unit waits for the element")
+	assert.Equal(t, 2.0, plain.em, "the unit waits for the element")
 
 	keyword, _ := readLength(component(t, "width: min-content"))
 	assert.Equal(t, specifiedLength{kind: computed.MinContent}, keyword)
@@ -33,19 +33,20 @@ func TestALengthIsReadWithNothingOfTheElement(t *testing.T) {
 
 	fit, _ := readLength(component(t, "grid-template-columns: fit-content(10%)"))
 	assert.Equal(t, computed.FitContent, fit.kind)
-	assert.Equal(t, 10.0, fit.dim.Pct)
+	assert.Equal(t, 10.0, fit.pct)
 
 	sized, _ := readLength(component(t, "width: calc-size(auto, size * 2 + 4px)"))
 	require.NotNil(t, sized.sized)
 	assert.Equal(t, specifiedLength{}, sized.sized.basis, "the basis is read as a length")
-	assert.Equal(t, 4.0, sized.sized.zero.dim.Px, "the calculation at size 0")
-	assert.Equal(t, 6.0, sized.sized.one.dim.Px, "and at size 1px")
+	assert.Equal(t, 4.0, sized.sized.zero.px, "the calculation at size 0")
+	assert.Equal(t, 6.0, sized.sized.one.px, "and at size 1px")
 	assert.False(t, sized.sized.bends)
 
 	bent, _ := readLength(component(t, "width: calc-size(auto, min(size, 100px))"))
 	require.NotNil(t, bent.sized)
 	assert.True(t, bent.sized.bends, "size inside min() is no line through size")
-	assert.Len(t, bent.sized.kept.dim.Terms(), 1, "the calculation is kept whole, size a term of it")
+	require.NotNil(t, bent.sized.kept.dim, "the calculation is kept whole")
+	assert.Len(t, bent.sized.kept.dim.Terms(), 1, "size a term of it")
 }
 
 func TestAReadLengthResolvesOnTheElement(t *testing.T) {

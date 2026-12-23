@@ -3,6 +3,8 @@ package css
 import (
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/conditions"
 )
 
 // customFunction is an @function rule: its parameters, the type its
@@ -27,7 +29,7 @@ type funcParam struct {
 type funcDecl struct {
 	name  string
 	value []Component
-	media []*mediaList
+	media []*conditions.List
 }
 
 // maxCallDepth bounds custom functions calling custom functions.
@@ -125,7 +127,7 @@ func typeOf(cs []Component) (syntax, bool) {
 
 // functionBody reads the declarations of a function's body, those of
 // its @media rules under them, and of its @supports rules that hold.
-func (p *parser) functionBody(f *customFunction, body []Component, media []*mediaList) {
+func (p *parser) functionBody(f *customFunction, body []Component, media []*conditions.List) {
 	for i := 0; i < len(body); {
 		c := body[i]
 		if c.Kind == Whitespace || c.Kind == Semicolon {
@@ -249,10 +251,10 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 }
 
 // holds reports whether every query list of media holds.
-func (x *ctx) holds(media []*mediaList) bool {
+func (x *ctx) holds(media []*conditions.List) bool {
 	for _, m := range media {
 		x.env.mediaRead = true
-		if !m.matches(x.env.media) {
+		if !matches(m, x.env.media) {
 			return false
 		}
 	}

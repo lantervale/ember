@@ -81,7 +81,7 @@ func TestARandomIsWrittenWithItsKey(t *testing.T) {
 	} {
 		decls, warns := ParseInline(c.name+": "+c.src, Browser())
 		if assert.Len(t, decls, 1, c.src) && assert.Empty(t, warns, c.src) {
-			assert.Equal(t, c.want, decls[0].Specified(), "%s: %s", c.name, c.src)
+			assert.Equal(t, c.want, SpecifiedOf(decls[0]), "%s: %s", c.name, c.src)
 		}
 	}
 }
@@ -185,10 +185,10 @@ div { --n: random(300, 100); --m: random(0, 300000); z-index: random(0, 300000) 
 
 	decls, _ := ParseInline("-webkit-animation-delay: random(10s, 30s)", Browser())
 	require.Len(t, decls, 1)
-	assert.Equal(t, "random(element-scoped ua-animation-delay-1, 10s, 30s)", decls[0].Specified())
+	assert.Equal(t, "random(element-scoped ua-animation-delay-1, 10s, 30s)", SpecifiedOf(decls[0]))
 	decls, _ = ParseInline("inset-inline-start: random(1px, 2px)", Browser())
 	require.Len(t, decls, 1)
-	assert.Equal(t, "random(element-scoped ua-inset-inline-start-1, 1px, 2px)", decls[0].Specified())
+	assert.Equal(t, "random(element-scoped ua-inset-inline-start-1, 1px, 2px)", SpecifiedOf(decls[0]))
 }
 
 // A typed @function result works out its random() keyed to the function,
