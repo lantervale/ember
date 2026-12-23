@@ -23,7 +23,10 @@ p { font-palette: --blue; }`)
 	assert.True(t, blue.For("Two Words"))
 	assert.False(t, blue.For("Other"))
 	assert.Equal(t, 2, blue.Base)
-	assert.Equal(t, []PaletteOverride{{0, Color{0, 0, 1, 1}}, {3, Color{1, 0, 0, 1}}}, blue.Overrides)
+	assert.Equal(t, []fontfaces.PaletteOverride{
+		{Index: 0, Color: Color{B: 1, A: 1}},
+		{Index: 3, Color: Color{R: 1, A: 1}},
+	}, blue.Overrides)
 	assert.True(t, sh.FontPaletteValues()[1].Dark)
 	assert.Empty(t, sh.FontPaletteValues()[2].Overrides, "currentcolor is refused")
 	assert.Len(t, warns, 3, "a rule without a --name, and the override")

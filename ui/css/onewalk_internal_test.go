@@ -1,6 +1,8 @@
 package css
 
 import (
+	"github.com/lantervale/ember/ui/internal/values"
+
 	"fmt"
 	"math"
 	"strings"
@@ -23,9 +25,9 @@ type oneWalk struct {
 func (p oneWalk) read(c Component, inner bool) (colour, error) {
 	if inner && isWord(c, kwCurrentColor) {
 		if p.cur == nil {
-			return colour{alpha: 1}, nil
+			return colour{Alpha: 1}, nil
 		}
-		return colour{ch: [3]float64{p.cur.R, p.cur.G, p.cur.B}, alpha: p.cur.A}, nil
+		return colour{Ch: [3]float64{p.cur.R, p.cur.G, p.cur.B}, Alpha: p.cur.A}, nil
 	}
 	if c.Kind == Function {
 		name := strings.ToLower(c.Text)
@@ -62,7 +64,7 @@ func (p oneWalk) read(c Component, inner bool) (colour, error) {
 	if err != nil {
 		return colour{}, err
 	}
-	return colour{ch: [3]float64{s.R, s.G, s.B}, alpha: s.A}, nil
+	return colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A}, nil
 }
 
 // function reads name(), a function of space sp: its channels in the
@@ -78,7 +80,7 @@ func (p oneWalk) function(name string, sp space, args []Component) (colour, erro
 		if err != nil {
 			return colour{}, fmt.Errorf("%s(): %w", name, err)
 		}
-		col, err := p.channels(sp, channelScale(sp), toks[2:], &origin)
+		col, err := p.channels(sp, values.ChannelScale(sp), toks[2:], &origin)
 		if err != nil {
 			return colour{}, fmt.Errorf("%s(): %w", name, err)
 		}
@@ -89,7 +91,7 @@ func (p oneWalk) function(name string, sp space, args []Component) (colour, erro
 	if (sp == spaceSRGB || sp == spaceHSL) && containsComma(toks) {
 		col, err = p.legacy(sp, toks)
 	} else {
-		col, err = p.channels(sp, channelScale(sp), toks, nil)
+		col, err = p.channels(sp, values.ChannelScale(sp), toks, nil)
 	}
 	if err != nil {
 		return colour{}, fmt.Errorf("%s(): %w", name, err)
@@ -132,23 +134,23 @@ func (p oneWalk) colorFunction(args []Component) (colour, error) {
 // to origin, the channels' names stand for its channels in sp, as
 // numbers.
 func (p oneWalk) channels(sp space, scale float64, toks []Component, origin *colour) (colour, error) {
-	info := spaces[sp]
+	info := values.Spaces[sp]
 	var names map[string]float64
 	nones := map[string]bool{}
 	alpha := 1.0
 	if origin != nil {
-		o := origin.to(sp)
-		names = map[string]float64{kwAlpha: o.alpha}
-		nones[kwAlpha] = o.missing[3]
-		for i, n := range info.names {
-			v := o.ch[i]
-			if o.missing[i] || math.IsNaN(v) {
+		o := origin.To(sp)
+		names = map[string]float64{kwAlpha: o.Alpha}
+		nones[kwAlpha] = o.Missing[3]
+		for i, n := range info.Names {
+			v := o.Ch[i]
+			if o.Missing[i] || math.IsNaN(v) {
 				v = 0
 			}
 			names[n] = v * scale
-			nones[n] = o.missing[i]
+			nones[n] = o.Missing[i]
 		}
-		alpha = o.alpha
+		alpha = o.Alpha
 	}
 	missingAlpha := origin != nil && nones[kwAlpha]
 	n := len(toks)
@@ -159,26 +161,26 @@ func (p oneWalk) channels(sp space, scale float64, toks []Component, origin *col
 	if len(toks) != 3 {
 		return colour{}, fmt.Errorf("expected three channels, found %d", len(toks))
 	}
-	col := colour{sp: sp, alpha: alpha}
-	col.missing[3] = missingAlpha
+	col := colour{Space: sp, Alpha: alpha}
+	col.Missing[3] = missingAlpha
 	for i, t := range toks {
-		v, none, err := walkChannelValue(t, info.pct[i]*scale, names, p.resolve)
+		v, none, err := walkChannelValue(t, info.Pct[i]*scale, names, p.resolve)
 		if err != nil {
 			return colour{}, err
 		}
-		col.ch[i], col.missing[i] = v/scale, none || walkNamesNone(t, nones)
+		col.Ch[i], col.Missing[i] = v/scale, none || walkNamesNone(t, nones)
 	}
 	if alphaTok != nil {
 		v, none, err := walkChannelValue(*alphaTok, 1, names, p.resolve)
 		if err != nil {
 			return colour{}, err
 		}
-		col.alpha, col.missing[3] = v, none || walkNamesNone(*alphaTok, nones)
+		col.Alpha, col.Missing[3] = v, none || walkNamesNone(*alphaTok, nones)
 	}
-	col.alpha = clamp01(col.alpha)
-	col.clampChannels()
+	col.Alpha = clamp01(col.Alpha)
+	col.ClampChannels()
 	if scale == rgbScale && origin == nil {
-		col.clampGamut() // a relative colour keeps what its origin's gamut gives
+		col.ClampGamut() // a relative colour keeps what its origin's gamut gives
 	}
 	return col, nil
 }
@@ -210,15 +212,15 @@ func (p oneWalk) alphaFunction(args []Component) (colour, error) {
 	if len(rest) != 2 || !isSlash(rest[0]) {
 		return colour{}, fmt.Errorf("alpha() takes a slash and an alpha after its colour")
 	}
-	names := map[string]float64{kwAlpha: origin.alpha}
-	nones := map[string]bool{kwAlpha: origin.missing[3]}
+	names := map[string]float64{kwAlpha: origin.Alpha}
+	nones := map[string]bool{kwAlpha: origin.Missing[3]}
 	v, none, err := walkChannelValue(rest[1], 1, names, p.resolve)
 	if err != nil {
 		return colour{}, fmt.Errorf("alpha(): %w", err)
 	}
 	col := origin
-	col.alpha = clamp01(v)
-	col.missing[3] = none || walkNamesNone(rest[1], nones)
+	col.Alpha = clamp01(v)
+	col.Missing[3] = none || walkNamesNone(rest[1], nones)
 	return col, nil
 }
 
@@ -261,11 +263,11 @@ func walkChannelValue(
 		v, ok := d.Constant()
 		switch {
 		case d.Type() == typePercent && pct != 0:
-			return notNaN(d.Resolve(100) / 100 * pct), false, nil
+			return values.NotNaN(d.Resolve(100) / 100 * pct), false, nil
 		case d.Type() == typeNumber && !d.HasPercent():
-			return notNaN(v), false, walkOkErr(ok, c)
+			return values.NotNaN(v), false, walkOkErr(ok, c)
 		case d.Type() == typeAngle && pct == 0 && !d.HasPercent():
-			return notNaN(v), false, walkOkErr(ok, c)
+			return values.NotNaN(v), false, walkOkErr(ok, c)
 		}
 	case EOF, AtKeyword, Hash, String, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma,
 		LBracket, RBracket, LParen, RParen, LBrace, RBrace:
@@ -310,15 +312,15 @@ func (p oneWalk) legacy(sp space, toks []Component) (colour, error) {
 	if !commasBetweenItems(toks) || len(toks) != 5 && len(toks) != 7 {
 		return colour{}, fmt.Errorf("bad commas in colour")
 	}
-	info := spaces[sp]
-	col := colour{sp: sp, alpha: 1}
+	info := values.Spaces[sp]
+	col := colour{Space: sp, Alpha: 1}
 	var kinds [3]dimType
 	for i := range 3 {
 		t := toks[2*i]
 		if isWord(t, kwNone) {
 			return colour{}, fmt.Errorf("none can't be used with commas")
 		}
-		v, _, err := walkChannelValue(t, info.pct[i]*channelScale(sp), nil, p.resolve)
+		v, _, err := walkChannelValue(t, info.Pct[i]*values.ChannelScale(sp), nil, p.resolve)
 		if err != nil {
 			return colour{}, err
 		}
@@ -326,7 +328,7 @@ func (p oneWalk) legacy(sp space, toks []Component) (colour, error) {
 		if d, derr := dimOf(t); derr == nil {
 			kinds[i] = d.Type()
 		}
-		col.ch[i] = v / channelScale(sp)
+		col.Ch[i] = v / values.ChannelScale(sp)
 	}
 	if sp == spaceSRGB && (kinds[1] != kinds[0] || kinds[2] != kinds[0]) {
 		return colour{}, fmt.Errorf("legacy channels must all be numbers or all percentages")
@@ -339,12 +341,12 @@ func (p oneWalk) legacy(sp space, toks []Component) (colour, error) {
 		if err != nil || none {
 			return colour{}, fmt.Errorf("bad alpha %q", toks[6].String())
 		}
-		col.alpha = v
+		col.Alpha = v
 	}
-	col.alpha = clamp01(col.alpha)
-	col.clampChannels()
+	col.Alpha = clamp01(col.Alpha)
+	col.ClampChannels()
 	if sp == spaceSRGB {
-		col.clampGamut()
+		col.ClampGamut()
 	}
 	return col, nil
 }
@@ -376,8 +378,8 @@ func (p oneWalk) mix(args []Component) (colour, error) {
 		}
 		cols[i], pcts[i], given[i] = col, pct, has
 	}
-	pcts = mixPercents(pcts, given)
-	return mixColours(cols, pcts, sp, method), nil
+	pcts = values.MixPercents(pcts, given)
+	return values.MixColours(cols, pcts, sp, method), nil
 }
 
 // mixed reads one colour of color-mix() and its percentage, given or not.
@@ -414,13 +416,13 @@ func (p oneWalk) contrast(args []Component) (colour, error) {
 		return colour{}, fmt.Errorf("contrast-color(): %w", err)
 	}
 
-	lum := luminance(col.sRGB())
+	lum := values.Luminance(col.SRGB())
 	againstWhite := 1.05 / (lum + 0.05)
 	againstBlack := (lum + 0.05) / 0.05
 
-	out := colour{sp: spaceSRGB, alpha: 1}
+	out := colour{Space: spaceSRGB, Alpha: 1}
 	if againstWhite >= againstBlack {
-		out.ch = [3]float64{1, 1, 1}
+		out.Ch = [3]float64{1, 1, 1}
 	}
 	return out, nil
 }
@@ -452,9 +454,9 @@ func (p oneWalk) layers(args []Component) (colour, error) {
 		if err != nil {
 			return colour{}, fmt.Errorf("color-layers(): %w", err)
 		}
-		over := premultiplied(layer.sRGB())
+		over := values.Premultiplied(layer.SRGB())
 		under = blend.Pixel(over, under, mode)
 	}
 
-	return straight(under), nil
+	return values.Straight(under), nil
 }

@@ -24,7 +24,7 @@ func read(decl string, opts ...ParseOption) string {
 	s, warns := Parse("t.css", "p { "+decl+" }", opts...)
 	var out []string
 	if len(s.Rules) == 1 {
-		for _, d := range s.Rules[0].Decls {
+		for _, d := range s.Rules[0].Declarations() {
 			out = append(out, declarationText(&d))
 		}
 	}
@@ -210,7 +210,7 @@ func plainRules(s *Sheet) string {
 
 func TestWebkitAtRules(t *testing.T) {
 	s, warns := asBrowser("@-webkit-keyframes spin { from { opacity: 0 } } p { color: #f00 }")
-	if warns != "" || len(s.Rules) != 1 || len(s.Keyframes) != 1 || s.Keyframes[0].Name != "spin" {
+	if warns != "" || len(s.Rules) != 1 || len(s.Keyframes) != 1 || s.Keyframes[0].Name() != "spin" {
 		t.Errorf("@-webkit-keyframes is @keyframes: %q, %d rules, %+v", warns, len(s.Rules), s.Keyframes)
 	}
 	for _, src := range []string{"@-webkit-viewport { width: device-width }",
