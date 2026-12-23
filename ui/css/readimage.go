@@ -38,6 +38,9 @@ type specifiedImage struct {
 	function *specifiedImageFn
 	colour   specifiedColour
 	written  []Component
+	// dark is the image read in the dark scheme, where light-dark() or a
+	// system colour makes it another; nil where the scheme changes nothing.
+	dark *specifiedImage
 }
 
 // specifiedGradient is a gradient read with nothing of the element: its
@@ -90,10 +93,41 @@ type specifiedImageFn struct {
 }
 
 // readImage reads one layer of an image longhand with nothing of the
-// element: none, a url(), a gradient, a cross-fade() or an image(). A value
-// that is none of them reads as nothing, which the grammar's check never
-// passes.
+// element: none, a url(), a gradient, a cross-fade() or an image(), its
+// light-dark() and system colours resolved in the light scheme, as the
+// token path rewrote a coloured longhand's value before it was set
+// (inScheme), and read once more in the dark scheme where that makes it
+// another (dark), for the element to take its scheme's. A value that is
+// none of them reads as nothing, which the grammar's check never passes.
 func readImage(v []Component) (specifiedImage, bool) {
+	light := inScheme(v, false)
+	s, ok := readSchemedImage(light)
+	if !ok {
+		return s, false
+	}
+	dark := inScheme(v, true)
+	if sameComponents(dark, light) {
+		return s, true
+	}
+	schemed, _ := readSchemedImage(dark)
+	s.dark = &schemed
+
+	return s, true
+}
+
+// sameComponents reports whether a and b are one value: the same slice,
+// or both empty.
+func sameComponents(a, b []Component) bool {
+	if len(a) != len(b) {
+		return false
+	}
+
+	return len(a) == 0 || &a[0] == &b[0]
+}
+
+// readSchemedImage is readImage of a value whose light-dark() and system
+// colours are resolved in one scheme already (inScheme).
+func readSchemedImage(v []Component) (specifiedImage, bool) {
 	if len(v) == 0 {
 		return specifiedImage{}, false
 	}

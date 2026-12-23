@@ -74,11 +74,15 @@ func maskImageProp() prop {
 	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]())
 }
 
-// resolveImage works an image out on the element: a url()'s address
-// joined to its sheet's, a gradient's geometry and stops, a cross-fade()'s
-// pictures and its address made of them, an image()'s picture and colour;
-// and its text as getComputedStyle writes it.
+// resolveImage works an image out on the element, the reading of its
+// scheme (specifiedImage.dark): a url()'s address joined to its sheet's, a
+// gradient's geometry and stops, a cross-fade()'s pictures and its address
+// made of them, an image()'s picture and colour; and its text as
+// getComputedStyle writes it.
 func (x *ctx) resolveImage(s specifiedImage) computed.Image {
+	if x.c.Dark && s.dark != nil {
+		s = *s.dark
+	}
 	var img computed.Image
 	switch s.kind {
 	case imgNone, imgColour:
