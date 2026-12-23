@@ -2289,24 +2289,6 @@ func (x *ctx) length(c Component) computed.Length {
 	return x.resolveLength(s)
 }
 
-// number is c as a number on the element, a percentage of 1, against
-// basis when what is a number depends on a percentage.
-func (x *ctx) number(c Component, basis float64) float32 {
-	d, _ := parseDim(c)
-	return computed.Finite(d.Absolute(x.units(&d)).Resolve(basis), math.MaxFloat32)
-}
-
-func (x *ctx) num(c Component) float32 { return x.number(c, 1) }
-
-// whole is c, an integer or a math function of numbers, rounded to the
-// nearest integer, halves up.
-func (x *ctx) whole(c Component) int {
-	if c.Kind == Number {
-		return int(c.Num)
-	}
-	return int(math.Floor(float64(x.num(c)) + 0.5))
-}
-
 // angle is c in degrees on the element.
 func (x *ctx) angle(c Component) float64 {
 	if c.Kind == Number {
