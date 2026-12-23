@@ -2794,10 +2794,12 @@ var props = func() map[string]prop {
 		}),
 		"grid-template-areas": plain(func(c *computed.Computed) *[]computed.GridArea { return &c.OwnGrid().Areas },
 			templateAreas, flips[[]computed.GridArea]()),
-		"grid-auto-columns": field(func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoColumns },
-			(*ctx).autoTracks, flips[[]computed.Track]()),
-		"grid-auto-rows": field(func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoRows },
-			(*ctx).autoTracks, flips[[]computed.Track]()),
+		"grid-auto-columns": onElement(
+			func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoColumns },
+			readAutoTracks, (*ctx).resolveAutoTracks, flips[[]computed.Track]()),
+		"grid-auto-rows": onElement(
+			func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoRows },
+			readAutoTracks, (*ctx).resolveAutoTracks, flips[[]computed.Track]()),
 		"grid-lanes-direction": plain(func(c *computed.Computed) *computed.LanesDirection { return &c.OwnGrid().Lanes },
 			lanesDirectionOf, flips[computed.LanesDirection]()),
 		"grid-lanes-pack": plain(func(c *computed.Computed) *bool { return &c.OwnGrid().LanesDense },
@@ -3168,10 +3170,9 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
 			imageSlicesOf, imageSlices,
 		)),
-		"border-image-width": field(
+		"border-image-width": onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
-			(*ctx).imageWidthsOf, imageWidths,
-		),
+			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
 		"border-image-repeat": plain(
 			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
@@ -3185,16 +3186,16 @@ var props = func() map[string]prop {
 			imageSlicesOf,
 			imageSlices,
 		)),
-		propMaskBoxWidth: field(
+		propMaskBoxWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Width
 			},
-			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxOutset: field(
+			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
+		propMaskBoxOutset: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Outset
 			},
-			(*ctx).imageWidthsOf, imageWidths),
+			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
 		propMaskBoxRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
 			return &c.OwnRare().MaskBoxImage.Repeat
 		},
@@ -3210,12 +3211,12 @@ var props = func() map[string]prop {
 			}, imageSlicesOf,
 			imageSlices,
 		)),
-		propMaskBorderWidth: field(
+		propMaskBorderWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
-			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBorderOutset: field(
+			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
+		propMaskBorderOutset: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
-			(*ctx).imageWidthsOf, imageWidths),
+			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
 		propMaskBorderRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
 			return &c.OwnRare().MaskBorder.Repeat
 		},
@@ -3307,9 +3308,9 @@ var props = func() map[string]prop {
 		m["border-"+side+"-color"] = currentField(computed.BorderTopCurrent<<i,
 			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
-	m[propBorderImageOutset] = field(
+	m[propBorderImageOutset] = onElement(
 		func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageOutset },
-		(*ctx).imageWidthsOf, imageWidths)
+		readImageWidths, (*ctx).resolveImageWidths, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, backgroundPositionProps())
@@ -3513,38 +3514,6 @@ func imageSlicesOf(_ *ctx, v []Component) computed.Sides[computed.ImageSlice] {
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
 	return computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
-}
-
-// imageWidthOf is one side of a border image's width written as a
-// length or a math function: a length, a percentage, or both together.
-func (x *ctx) imageWidthOf(c Component) computed.ImageWidth {
-	l := x.length(c)
-	switch {
-	case l.IsPercent && l.Px != 0:
-		return computed.ImageWidth{Kind: computed.WidthMixed, V: l.Px, Pct: l.Percent}
-	case l.IsPercent:
-		return computed.ImageWidth{Kind: computed.WidthPercent, V: l.Percent}
-	}
-	return computed.ImageWidth{Kind: computed.WidthLength, V: l.Px}
-}
-
-// imageWidthsOf is a border image's width or outset, side by side.
-func (x *ctx) imageWidthsOf(v []Component) computed.Sides[computed.ImageWidth] {
-	var w []computed.ImageWidth
-	for _, c := range v {
-		switch {
-		case isWord(c, "auto"):
-			w = append(w, computed.ImageWidth{Kind: computed.WidthAuto})
-		case c.Kind == Number:
-			w = append(w, computed.ImageWidth{Kind: computed.WidthTimes, V: float32(c.Num)})
-		case c.Kind == Percentage:
-			w = append(w, computed.ImageWidth{Kind: computed.WidthPercent, V: float32(c.Num)})
-		default:
-			w = append(w, x.imageWidthOf(c))
-		}
-	}
-	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(w)-1]
-	return computed.Sides[computed.ImageWidth]{Top: w[pick[0]], Right: w[pick[1]], Bottom: w[pick[2]], Left: w[pick[3]]}
 }
 
 // imageRepeatsOf is a border image's repeat across and down.
@@ -3799,15 +3768,6 @@ func (x *ctx) monospaced() {
 	}
 }
 
-func (x *ctx) track(c Component) computed.Track {
-	if c.Kind == Function && strings.EqualFold(c.Text, "minmax") {
-		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
-		return computed.Track{Min: x.length(args[0][0]), Max: x.length(args[1][0])}
-	}
-	l := x.length(c)
-	return computed.Track{Min: l, Max: l}
-}
-
 // templateTracks is grid-template-columns or -rows, whether subgrid
 // beside its tracks: two track lists interpolate and add up as
 // trackLists, a subgrid flips.
@@ -3820,7 +3780,7 @@ func templateTracks(get func(*computed.Computed) (*[]computed.TrackRepeat, *bool
 				*tracks = subgridNames(v[1:])
 				return
 			}
-			*tracks = x.tracks(v)
+			*tracks = x.resolveTrackList(readTrackList(v))
 		},
 		inherit: func(dst, src *computed.Computed) {
 			dt, ds := get(dst)
@@ -3885,64 +3845,11 @@ func subgridNames(v []Component) []computed.TrackRepeat {
 	return out
 }
 
-func (x *ctx) tracks(v []Component) []computed.TrackRepeat {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	var out []computed.TrackRepeat
-	var before []string
-	for _, c := range v {
-		switch {
-		case c.Kind == LBracket:
-			before = lineNames(c)
-			continue
-		case c.Kind != Function || !strings.EqualFold(c.Text, kwRepeat):
-			out = append(out, computed.TrackRepeat{Count: 1, Tracks: []computed.Track{x.track(c)}, Before: before})
-			before = nil
-			continue
-		}
-		args := items(c.Args)
-		r := computed.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
-		before = nil
-		switch {
-		case isWord(args[0], "auto-fill"):
-			r.Count = computed.AutoFill
-		case isWord(args[0], "auto-fit"):
-			r.Count = computed.AutoFit
-		}
-		var names []string
-		named := false
-		for _, t := range args[2:] {
-			if t.Kind == LBracket {
-				names, named = lineNames(t), true
-				continue
-			}
-			r.Names = append(r.Names, names)
-			r.Tracks = append(r.Tracks, x.track(t))
-			names = nil
-		}
-		if r.Names = append(r.Names, names); !named {
-			r.Names = nil
-		}
-		out = append(out, r)
-	}
-	out[len(out)-1].After = before
-	return out
-}
-
 // lineNames are the names in a bracket, nil for none.
 func lineNames(c Component) []string {
 	var out []string
 	for _, n := range items(c.Args) {
 		out = append(out, n.Text)
-	}
-	return out
-}
-
-func (x *ctx) autoTracks(v []Component) []computed.Track {
-	out := make([]computed.Track, len(v))
-	for i, c := range v {
-		out[i] = x.track(c)
 	}
 	return out
 }
