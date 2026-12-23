@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -77,7 +78,7 @@ func BenchmarkScale(b *testing.B) {
 // BenchmarkScrolling measures a frame of a 1,000-row list scrolling in a kit.Scroll.
 func BenchmarkScrolling(b *testing.B) {
 	content, _ := list(3000)
-	sc := kit.Scroll(ui.Style("height: 400px"), content)
+	sc := kit.Scroll(css.Style("height: 400px"), content)
 	d := laidOutDocument(sc)
 	b.ReportAllocs()
 	y := float32(0)

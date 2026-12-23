@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
@@ -31,7 +32,7 @@ div { width: 200px; position: relative; }
 `
 
 func generatedDoc() (*ui.Document, map[string]*ui.Node) {
-	d := ui.NewDocument(ui.CSS(generatedSheet))
+	d := ui.NewDocument(css.CSS(generatedSheet))
 	by := map[string]*ui.Node{}
 	for _, id := range []string{"block", "inline", "atom", "abs", "float", "flex", "grid", "none", "normal", "gone"} {
 		by[id] = ui.Div(ui.ID(id), ui.Span(ui.Text("text")))
@@ -89,7 +90,7 @@ func TestBeforeAndAfterMakeABoxOfEveryDisplay(t *testing.T) {
 
 func TestGeneratedContentIsNoTextOfItsElement(t *testing.T) {
 	b := ui.Button(ui.Text("Save"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(
 		`button::before { content: "> "; } button::after { content: " <"; }`)}, b)
 	r, text, ok := ui.Generated(l.doc, b, false)
 	require.True(t, ok)
@@ -105,7 +106,7 @@ func TestAClickOnAGeneratedBoxIsItsElements(t *testing.T) {
 	tab := ui.Attr("tabindex", "0")
 	inner := ui.Div(ui.ID("inner"), tab, ui.OnClick(func() { got += "inner" }), ui.Text("x"))
 	outer := ui.Div(ui.ID("outer"), tab, ui.OnClick(func() { got += "outer" }), inner)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 body { margin: 0; }
 #outer { width: 300px; height: 100px; }
 #inner { width: 100px; height: 20px; position: relative; }
@@ -124,7 +125,7 @@ body { margin: 0; }
 
 func TestAHoverMakesAndUnmakesAGeneratedBox(t *testing.T) {
 	item := ui.Div(ui.ID("item"), ui.Text("x"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 body { margin: 0; font-size: 10px; line-height: 20px; }
 #item { width: 100px; }
 #item:hover::before { content: "hovered"; display: block; height: 30px; }
@@ -152,7 +153,7 @@ body { margin: 0; font-size: 10px; line-height: 20px; }
 
 func TestAGeneratedBoxTransitions(t *testing.T) {
 	item := ui.Div(ui.ID("item"), ui.Text("x"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(`
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 #item::before {
 	content: ""; display: block; height: 10px; background-color: #000; transition: background-color 1s linear;
 }
@@ -173,7 +174,7 @@ func TestListsNumberThroughTheListItemCounter(t *testing.T) {
 	a, b, c := li(), li(ui.Attr("value", "9")), li(ui.ID("c"))
 	roman := li(ui.ID("roman"))
 	own := li(ui.ID("own"))
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 #roman { list-style-type: upper-roman; }
 #own::marker { content: "→ "; color: #f00; }
 #c::marker { font-size: 30px; }
@@ -232,7 +233,7 @@ div::before { content: ""; display: block; width: 28px; height: 20px; padding: 2
 		{nil, geom.V2(28, 20)},
 		{[]ui.DocumentOption{ui.BrowserSheets()}, geom.V2(42, 26)},
 	} {
-		d := ui.NewDocument(append(c.opts, ui.CSS(sheet))...)
+		d := ui.NewDocument(append(c.opts, css.CSS(sheet))...)
 		div := ui.Div()
 		d.Body().Append(div)
 		d.Layout(geom.V2(300, 200))
@@ -245,7 +246,7 @@ div::before { content: ""; display: block; width: 28px; height: 20px; padding: 2
 func TestGeneratedTextFollowsItsAttributeAndIsNotTranslated(t *testing.T) {
 	tr := newFrench(saveWords())
 	d := ui.NewDocument(ui.WithTranslator(tr),
-		ui.CSS(`p::before { content: "Save"; } p::after { content: attr(data-n); }`))
+		css.CSS(`p::before { content: "Save"; } p::after { content: attr(data-n); }`))
 	p := ui.P(ui.Attr("data-n", "1"), ui.Text("Save"))
 	d.Body().Append(p)
 	d.Layout(geom.V2(300, 200))

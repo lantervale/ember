@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -27,8 +28,8 @@ func TestAnAspectRatioSizesTheBoxBoxSizingNames(t *testing.T) {
 	leaves := make([]*ui.Node, len(cases))
 	blocks := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		leaves[i] = ui.Div(ui.Style("width: 50px; padding-left: 50px; " + c.style))
-		blocks[i] = ui.Div(ui.Style("width: 50px; padding-left: 50px; "+c.style), ui.Div())
+		leaves[i] = ui.Div(css.Style("width: 50px; padding-left: 50px; " + c.style))
+		blocks[i] = ui.Div(css.Style("width: 50px; padding-left: 50px; "+c.style), ui.Div())
 		doc.Body().Append(leaves[i], blocks[i])
 	}
 
@@ -47,12 +48,12 @@ func TestAnAspectRatioSizesTheBoxBoxSizingNames(t *testing.T) {
 func TestContentGrowsABlockPastItsRatio(t *testing.T) {
 	doc := ui.NewDocument(ui.BrowserSheets())
 	box := ui.Div(
-		ui.Style("width: 100px; aspect-ratio: auto 1/1; box-sizing: border-box; padding-top: 10px; padding-left: 50px"),
-		ui.Div(ui.Style("height: 90px")),
+		css.Style("width: 100px; aspect-ratio: auto 1/1; box-sizing: border-box; padding-top: 10px; padding-left: 50px"),
+		ui.Div(css.Style("height: 90px")),
 	)
 	scroller := ui.Div(
-		ui.Style("width: 100px; aspect-ratio: 1/1; overflow: hidden"),
-		ui.Div(ui.Style("height: 300px")),
+		css.Style("width: 100px; aspect-ratio: 1/1; overflow: hidden"),
+		ui.Div(css.Style("height: 300px")),
 	)
 	doc.Body().Append(box, scroller)
 

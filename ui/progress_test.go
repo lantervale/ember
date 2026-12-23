@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -14,7 +15,7 @@ const progressBox = "display: inline-block; width: 100px; height: 10px"
 
 func progressTag(args ...ui.Arg) *ui.Node {
 	given := append(
-		[]ui.Arg{ui.Style(progressBox)},
+		[]ui.Arg{css.Style(progressBox)},
 		args...,
 	)
 
@@ -27,7 +28,7 @@ func neutralProgress(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.ShowProgress(),
-			ui.Style(progressBox),
+			css.Style(progressBox),
 		},
 		args...,
 	)
@@ -95,7 +96,7 @@ func TestAProgressWithoutAValueIsIndeterminate(t *testing.T) {
 	const sheet = ":indeterminate { color: rgb(255, 0, 0) !important }"
 	onEachProgress(t, func(t *testing.T, build liner) {
 		n := build(ui.ID("load"))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.Equal(t, paintedRed, l.colorOf(t, n))
 		assert.Nil(t, recordedAs(t, l, "load").Value)
 
@@ -167,7 +168,7 @@ func TestASheetSizesAProgresssFillByItsValue(t *testing.T) {
 x-bar { --share: calc(attr(value type(<number>), 0) / attr(max type(<number>), 1)) }`
 	fill := ui.Span(ui.Class("fill"))
 	n := neutralProgress(ui.Value("30"), ui.Attr("max", "120"), fill)
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 	assert.InDelta(t, 25, fill.Box().W, 0.01)
 
 	n.SetAttr("value", "90")

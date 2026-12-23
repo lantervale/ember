@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -22,15 +23,15 @@ func cells(row []ui.Arg, cells ...*ui.Node) *ui.Node {
 }
 
 func block(w, h string) *ui.Node {
-	return ui.Div(ui.Style("width: " + w + "; height: " + h + "; background: #888"))
+	return ui.Div(css.Style("width: " + w + "; height: " + h + "; background: #888"))
 }
 
 func TestPresentationalAttributesLayOutAsInChrome(t *testing.T) {
 	field := func() *ui.Node {
-		return ui.Div(ui.Style("display: inline-block; width: 300px; height: 30px; background: #888"))
+		return ui.Div(css.Style("display: inline-block; width: 300px; height: 30px; background: #888"))
 	}
 	search := func(width string) *ui.Node {
-		return ui.Div(ui.Style("width: "+width),
+		return ui.Div(css.Style("width: "+width),
 			ui.Table(ui.Attr("cellpadding", "0"), ui.Attr("cellspacing", "0"), cells([]ui.Arg{ui.Attr("valign", "top")},
 				ui.Td(ui.Attr("width", "25%"), ui.Text(" ")),
 				ui.Td(ui.Attr("align", "center"), ui.Attr("nowrap", ""), field(), ui.Br(), ui.Text("two buttons")),
@@ -39,7 +40,7 @@ func TestPresentationalAttributesLayOutAsInChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"a hidden field": page(
 			ui.Form(ui.Input(ui.Type("hidden"), ui.Attr("value", "fr")),
-				ui.Input(ui.Attr("value", "q"), ui.Style("width: 120px")), ui.Input(ui.Type("hidden")), ui.Text(" after"))),
+				ui.Input(ui.Attr("value", "q"), css.Style("width: 120px")), ui.Input(ui.Type("hidden")), ui.Text(" after"))),
 		"absolute units": styled(`div { height: 10pt; margin: 2mm 0; background: #888 }
 .pt { width: 72pt } .pc { width: 6pc } .in { width: 1.5in } .cm { width: 2.54cm } .mm { width: 30mm } .q { width: 120Q }
 p { font-size: 10pt; line-height: 14pt; padding: 0 1pc }`,
@@ -53,7 +54,7 @@ p { font-size: 10pt; line-height: 14pt; padding: 0 1pc }`,
 				ui.Td(ui.Text("padded")), ui.Td(ui.Text("cells")))),
 			ui.Table(ui.Attr("cellspacing", "9"), ui.Attr("height", "60"), cells(nil,
 				ui.Td(ui.Text("spaced")), ui.Td(ui.Text("cells")))),
-			ui.Div(ui.Style("width: 120px"), ui.Table(cells(nil,
+			ui.Div(css.Style("width: 120px"), ui.Table(cells(nil,
 				ui.Td(ui.Attr("nowrap", ""), ui.Text("a cell that does not wrap its text")), ui.Td(ui.Text(sentence))))),
 		),
 		"percentage columns": page(
@@ -72,7 +73,7 @@ p { font-size: 10pt; line-height: 14pt; padding: 0 1pc }`,
 		"aligned blocks": page(
 			ui.Div(ui.Attr("align", "center"), block("100px", "20px"), ui.Text("centred"),
 				ui.Table(cells(nil, ui.Td(ui.Text("a table")))), ui.P(ui.Text("and a paragraph")),
-				ui.Div(ui.Style("margin-left: 30px; width: 50px; height: 10px"))),
+				ui.Div(css.Style("margin-left: 30px; width: 50px; height: 10px"))),
 			ui.Div(ui.Attr("align", "right"), block("100px", "20px"), ui.Text("to the right"),
 				ui.Table(cells(nil, ui.Td(ui.Text("a table"))))),
 			ui.P(ui.Attr("align", "center"), ui.Text("a paragraph")),
@@ -83,7 +84,7 @@ p { font-size: 10pt; line-height: 14pt; padding: 0 1pc }`,
 				ui.Td(block("80px", "20px"), ui.Text("left")))),
 			ui.Table(ui.Attr("align", "center"), cells(nil, ui.Td(ui.Text("a centred table")))),
 			ui.Center(ui.Table(cells(nil, ui.Td(ui.Text("in a center")))), block("120px", "20px"), ui.Text("text"),
-				ui.Div(ui.Div(ui.Style("width: 60px; height: 10px")))),
+				ui.Div(ui.Div(css.Style("width: 60px; height: 10px")))),
 		),
 		"valign": page(
 			ui.Table(cells([]ui.Arg{ui.Attr("valign", "top")},
@@ -127,9 +128,9 @@ func TestTheOldAttributesOfTablesRulesAndPicturesLayOutAsInChrome(t *testing.T) 
 				ui.Tbody(ui.Tr(ui.Td(ui.Text("c")), ui.Td(ui.Text("d"))))),
 		),
 		"floated tables and pictures": aligning("",
-			ui.Div(ui.Style("width: 500px"), grid(a("align", "left")), grid(a("align", "right")), ui.Text(sentence),
+			ui.Div(css.Style("width: 500px"), grid(a("align", "left")), grid(a("align", "right")), ui.Text(sentence),
 				ui.Br(a("clear", "all")), ui.Text("below both")),
-			ui.Div(ui.Style("width: 500px"), ui.Img(src, a("align", "left"), a("hspace", "10"), a("vspace", "5")),
+			ui.Div(css.Style("width: 500px"), ui.Img(src, a("align", "left"), a("hspace", "10"), a("vspace", "5")),
 				ui.Img(src, a("align", "right"), a("border", "2")), ui.Text(sentence+" "+sentence),
 				ui.Br(a("clear", "left")), ui.Text("after")),
 			ui.P(ui.Text("Hxg "), ui.Img(src, a("align", "top")), ui.Text(" "), ui.Img(src, a("align", "absmiddle")),

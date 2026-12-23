@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -13,16 +14,16 @@ import (
 // sides.
 func insetsOf(t *testing.T, container string, style string) [4]string {
 	t.Helper()
-	box := ui.Div(ui.Style(style))
+	box := ui.Div(css.Style(style))
 	holderStyle := "box-sizing: content-box; width: 200px; height: 100px; padding: 5px; border: 2px solid; " + container
-	holder := ui.Div(ui.Style(holderStyle), box)
+	holder := ui.Div(css.Style(holderStyle), box)
 	d := ui.NewDocument()
 	d.Body().Append(holder)
 	d.Layout(geom.V2(800, 600))
 
 	var sides [4]string
 	for i, name := range []string{"top", "right", "bottom", "left"} {
-		sides[i], _ = d.ComputedValue(box, name)
+		sides[i], _ = css.ComputedValue(d, box, name)
 	}
 	return sides
 }

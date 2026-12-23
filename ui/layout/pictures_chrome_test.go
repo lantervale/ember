@@ -11,6 +11,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -71,7 +72,7 @@ func TestPicturesSizedByTheirContainerMatchChrome(t *testing.T) {
 	}
 	for name, nodes := range cases {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}, "wide.png": {Data: widePNG()}},
+			d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}, "wide.png": {Data: widePNG()}},
 				"s.css"))
 			d.Body().Append(nodes(ui.Attr("src", "wide.png"))...)
 			r := chrome.Match(t, d, geom.V2(800, 600))

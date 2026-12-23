@@ -8,6 +8,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -34,7 +35,7 @@ const story = "The lantern swung over the crypt stairs, and every step below it 
 	"the three who went down into the dark."
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"first.css": {Data: []byte(sheet)}}, "first.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"first.css": {Data: []byte(sheet)}}, "first.css"))
 	d.Body().Append(
 		ui.P(ui.Class("shadow"), ui.Text(story)),
 		ui.P(ui.Class("bare"), ui.Text(story)),

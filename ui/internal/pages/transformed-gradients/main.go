@@ -9,6 +9,7 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -40,7 +41,7 @@ body { margin: 0; padding: 20px; display: grid; grid-template-columns: repeat(6,
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"t.css":     {Data: []byte(sheet)},
 		"beach.png": {Data: beach},
 	}, "t.css"))

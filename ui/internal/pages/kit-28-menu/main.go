@@ -5,6 +5,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -14,7 +15,7 @@ import (
 const sheet = `body { background-color: var(--window-color); padding: 16px; }`
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	rename := kit.MenuItem("Rename…", kit.Shortcut("F2"))
 	recent := kit.SubMenu("Move to", kit.MenuItem("Walls"), kit.MenuItem("Floors"), kit.MenuItem("Props"))
 	menu := kit.Menu(

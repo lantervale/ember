@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/wgpu"
@@ -75,8 +76,8 @@ func TestAReplayedFrameUploadsNothingAndDrawsTheSame(t *testing.T) {
 	}
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
-	doc := ui.NewDocument(ui.CSS("body { color: #fff; font-size: 14px; margin: 8px }"))
-	doc.Body().Append(ui.P(ui.Text("Kept on the GPU")), ui.Div(ui.Style("width: 60px; height: 20px; background: #c33")))
+	doc := ui.NewDocument(css.CSS("body { color: #fff; font-size: 14px; margin: 8px }"))
+	doc.Body().Append(ui.P(ui.Text("Kept on the GPU")), ui.Div(css.Style("width: 60px; height: 20px; background: #c33")))
 	win.Add(doc)
 	w.AddEntities(win)
 	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)
@@ -196,7 +197,7 @@ func scrolledPage(t *testing.T, w *world.World, y float32) (*ui.Document, *platf
 	t.Helper()
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
 	sheet := "body { color: #fff; font-size: 13px; margin: 0 } p { margin: 0; height: 22px }"
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
 	for i := range 40 {
 		doc.Body().Append(ui.P(ui.Text(fmt.Sprintf("Row %d kept", i))))
 	}
@@ -271,7 +272,7 @@ func stickyPage(t *testing.T, w *world.World, y float32) (*ui.Document, *platfor
 	sheet := `body { color: #fff; font-size: 13px; margin: 0 } p { margin: 0; height: 22px }
 		header { position: sticky; top: 0; height: 16px; background: #246 }
 		.badge { position: fixed; right: 10px; bottom: 8px; width: 20px; height: 20px; background: #c33 }`
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
 	doc.Body().Append(ui.Header(ui.Text("Stuck")))
 	for i := range 40 {
 		doc.Body().Append(ui.P(ui.Text(fmt.Sprintf("Row %d kept", i))))
@@ -294,7 +295,7 @@ func fixedPage(t *testing.T, w *world.World, on string) (*ui.Document, *platform
 	t.Helper()
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
 	sheet := "body { margin: 0 } div { height: 2000px } " + on + " { background: linear-gradient(#000, #fff) fixed }"
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.CSS(sheet))
+	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
 	doc.Body().Append(ui.Div())
 	win.Add(doc)
 	w.AddEntities(win)
@@ -335,10 +336,10 @@ func slidingPage(t *testing.T, w *world.World, to string, still string) (*ui.Doc
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
 	sheet := `body { color: #fff; font-size: 13px; margin: 0 } p { margin: 0 }
 		.m { position: relative; width: 60px; height: 20px; background: #246; transition: transform 1s linear }`
-	doc := ui.NewDocument(ui.CSS(sheet))
+	doc := ui.NewDocument(css.CSS(sheet))
 	mover := ui.Div(ui.Class("m"))
 	if still != "" {
-		mover = ui.Div(ui.Class("m"), ui.Style("transition: none; transform: "+still))
+		mover = ui.Div(ui.Class("m"), css.Style("transition: none; transform: "+still))
 	}
 	doc.Body().Append(mover, ui.P(ui.Text("Row kept below")))
 	win.Add(doc)
@@ -356,14 +357,14 @@ func TestAPlacedTranslateFrameDrawsWhatAWholePaintAtItsTranslationDraws(t *testi
 			shoot(win)
 		}
 		still := w.Stats().Uploaded2D
-		mover.SetStyle("transform: " + to)
+		css.SetStyle(mover, "transform: "+to)
 		shoot(win)
 		for range 20 {
 			shoot(win)
 		}
 		placed := shoot(win)
 		uploaded := w.Stats().Uploaded2D
-		value, _ := doc.ComputedValue(mover, "transform")
+		value, _ := css.ComputedValue(doc, mover, "transform")
 		_, _, freshWin := slidingPage(t, w, to, value)
 		whole := shoot(freshWin)
 		w.RemoveEntity(freshWin)

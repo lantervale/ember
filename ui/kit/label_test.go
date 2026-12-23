@@ -3,6 +3,7 @@ package kit_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -15,8 +16,8 @@ func TestALabelStaysOnOneLineUnlessItWraps(t *testing.T) {
 	one := kit.Label(long)
 	wrapped := kit.Label(long, ui.Class("kit-wrap"))
 	cut := kit.Label(long, ui.Class("kit-truncate"))
-	d.Body().Append(ui.Div(ui.Style("width: 120px"), one), ui.Div(ui.Style("width: 120px"), wrapped),
-		ui.Div(ui.Style("width: 120px"), cut))
+	d.Body().Append(ui.Div(css.Style("width: 120px"), one), ui.Div(css.Style("width: 120px"), wrapped),
+		ui.Div(css.Style("width: 120px"), cut))
 	d.Layout(geom.V2(400, 300))
 
 	assert.Greater(t, one.Box().W, float32(120), "one line, past its box")

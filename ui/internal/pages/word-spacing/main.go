@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -33,7 +34,7 @@ li::marker { color: #c8473d; }
 const sentence = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"word-spacing.css": {Data: []byte(sheet)}}, "word-spacing.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"word-spacing.css": {Data: []byte(sheet)}}, "word-spacing.css"))
 	d.Body().Append(
 		ui.P(ui.Text("Words as the font spaces them, for scale.")),
 		ui.P(ui.Class("wide"), ui.Text("Words twelve points further apart.")),
@@ -42,7 +43,7 @@ func main() {
 			ui.Span(ui.Class("big"), ui.Text("half a bigger em")), ui.Text(" and back.")),
 		ui.P(ui.Class("wide"), ui.Text("No\u00a0break\u00a0spaces widen, "),
 			ui.Span(ui.Class("red"), ui.Text("a span's spaces too, ")),
-			ui.Span(ui.Style("word-spacing: normal"), ui.Text("and these do not."))),
+			ui.Span(css.Style("word-spacing: normal"), ui.Text("and these do not."))),
 		ui.P(ui.Class("wide", "under"), ui.Text("A line under "),
 			ui.Span(ui.Class("through"), ui.Text("the wider spaces")), ui.Text(" as well.")),
 		ui.P(ui.Class("wide", "shadow"), ui.Text("A shadow spaced as its text.")),

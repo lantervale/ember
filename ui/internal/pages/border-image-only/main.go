@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -50,7 +51,7 @@ func frame() []byte {
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "frame.png": {Data: frame()}}
-	d := ui.NewDocument(ui.Stylesheet(files, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(files, "page.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("framed", "box")),
 		ui.Button(ui.Class("framed")),

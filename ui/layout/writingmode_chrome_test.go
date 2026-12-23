@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -99,7 +100,7 @@ func TestVerticalFormattingContextsMatchChrome(t *testing.T) {
 		"percentages of a vertical box": styled(`
 .v { writing-mode: vertical-rl; width: 400px; height: 200px; }
 .v > div { inline-size: 50%; block-size: 25%; margin-block-start: 10px; background: #ccc; }`,
-			ui.Div(ui.Class("v"), ui.Div(), ui.Div(ui.Style("width: 10%; height: 30%"))),
+			ui.Div(ui.Class("v"), ui.Div(), ui.Div(css.Style("width: 10%; height: 30%"))),
 		),
 		"floats in a vertical-rl box": styled(`
 .v { writing-mode: vertical-rl; height: 200px; }

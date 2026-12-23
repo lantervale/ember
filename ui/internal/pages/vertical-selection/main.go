@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +25,7 @@ p { margin: 0; block-size: 92px; inline-size: 190px; border: 1px solid #c8473d; 
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"vertical.css": {Data: []byte(sheet)}}, "vertical.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"vertical.css": {Data: []byte(sheet)}}, "vertical.css"))
 	first := ui.P(ui.Class("rl"), ui.Text("Lantern light over the crypt stairs, © § ± signs standing"))
 	last := ui.P(ui.Class("slr"), ui.Text("Every step rang hollow below the hall"))
 	d.Body().Append(

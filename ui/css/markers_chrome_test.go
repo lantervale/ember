@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -20,7 +21,7 @@ import (
 // Chrome and ui for its colour, its size and its cursor, and for the
 // element over its bullet.
 func TestAMarkersCursorAndTransitionsAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 li::marker { color: #000; font-size: 10px; cursor: pointer;
 	transition: color 1000s linear -500s, font-size 1000s linear -500s; }
 li.on::marker { color: #fff; font-size: 20px; }
@@ -71,7 +72,7 @@ return [s.color, s.fontSize, s.cursor, at.tagName.toLowerCase(), r.left, r.top +
 // without a colour of its own, and once with one, and asks Chrome and ui
 // for each marker's colour.
 func TestAMarkerFollowsItsItemsColourTransitionAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 li { color: #000; transition: color 1000s linear -500s; }
 li.on { color: #fff; }
 li::marker { font-size: 20px; }

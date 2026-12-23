@@ -10,6 +10,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -29,7 +30,7 @@ col.tint { background-color: #9cf; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"table-collapse.css": {Data: []byte(sheet)}}, "table-collapse.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"table-collapse.css": {Data: []byte(sheet)}}, "table-collapse.css"))
 	td := func(text string, args ...ui.Arg) *ui.Node { return ui.Td(append([]ui.Arg{ui.Text(text)}, args...)...) }
 	d.Body().Append(
 		ui.Table(ui.Class("hide"), ui.Colgroup(ui.Col(), ui.Col(ui.Class("lit")), ui.Col()),

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -54,11 +55,11 @@ func TestAmongDefaultsWeightDecidesThenOrder(t *testing.T) {
 func TestAnAuthorRuleStandsAboveEveryDefault(t *testing.T) {
 	t.Parallel()
 	heavy := ui.Defaults(widthOf(selector.Tag("div").Class("item"), 20))
-	author := ui.CSS("div { width: 50px }")
+	author := embercss.CSS("div { width: 50px }")
 
 	assert.Equal(t, float32(50), itemWidth(t, heavy, author))
 	assert.Equal(t, float32(50), itemWidth(t, author, heavy), "wherever the option stands")
-	assert.Equal(t, float32(20), itemWidth(t, heavy, ui.CSS("div { width: 50px } .item { width: revert }")),
+	assert.Equal(t, float32(20), itemWidth(t, heavy, embercss.CSS("div { width: 50px } .item { width: revert }")),
 		"what the author gives up is the default's")
 }
 
@@ -67,7 +68,7 @@ func TestADefaultStandsAfterTheEnginesOwnSheet(t *testing.T) {
 	dialog := ui.Dialog(ui.Attr("open", ""))
 	doc := ui.NewDocument(
 		ui.Defaults(widthOf(selector.Tag("dialog"), 200)),
-		ui.CSS("dialog { padding: 0; border: 0 }"),
+		embercss.CSS("dialog { padding: 0; border: 0 }"),
 	)
 	doc.Body().Append(dialog)
 	doc.Layout(geom.V2(400, 300))
@@ -81,11 +82,11 @@ func TestADefaultStandsAfterTheEnginesOwnSheet(t *testing.T) {
 func TestARuleOfADefaultIsReportedAsTheUserAgents(t *testing.T) {
 	t.Parallel()
 	item := ui.Div(ui.Class("item"))
-	doc := ui.NewDocument(ui.Defaults(widthOf(selector.Class("item"), 20)), ui.CSS(".item { height: 5px }"))
+	doc := ui.NewDocument(ui.Defaults(widthOf(selector.Class("item"), 20)), embercss.CSS(".item { height: 5px }"))
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 
-	matched := doc.MatchedRules(item)
+	matched := embercss.MatchedRules(doc, item)
 
 	require.GreaterOrEqual(t, len(matched), 2)
 	assert.Equal(t, css.Author, matched[0].Origin)
@@ -119,7 +120,7 @@ func TestADocumentListsItsDefaultSheetsApartFromItsAuthors(t *testing.T) {
 	first := style.Sheet("first", style.Rule(selector.Class("item"), style.Width(style.Px(1))))
 	second := style.Sheet("second", style.Rule(selector.Class("item"), style.Width(style.Px(2))))
 
-	doc := ui.NewDocument(ui.CSS("div { width: 50px }"), ui.Defaults(first, second))
+	doc := ui.NewDocument(embercss.CSS("div { width: 50px }"), ui.Defaults(first, second))
 
 	defaults := doc.DefaultSheets()
 	require.Len(t, defaults, 2)

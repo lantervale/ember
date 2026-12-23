@@ -4,6 +4,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -32,7 +33,7 @@ func TestAnIconDrawsInItsFontAtItsElementsSize(t *testing.T) {
 	set := testIcons(t)
 	d := ui.NewDocument(kit.Theme(), set.Sheet())
 	small := kit.NewIcon(set, "square")
-	big := kit.NewIcon(set, "square", ui.Style("font-size: 30px"))
+	big := kit.NewIcon(set, "square", css.Style("font-size: 30px"))
 	label := kit.Label("Save", kit.Icon(set, "triangle"))
 	d.Body().Append(ui.Div(small), ui.Div(big), ui.Div(label))
 	d.Layout(geom.V2(400, 300))
