@@ -10,7 +10,7 @@ import (
 // left-to-right lines, where a block's start is its top and an inline
 // start its left. A logical declaration takes the place of the physical
 // one its element's writing-mode and direction give it in the cascade
-// (Declaration.flow), as in a browser. The shorthands of two sides
+// (Declaration.Flow), as in a browser. The shorthands of two sides
 // (margin-inline…) are in shorthands.
 //
 //nolint:gochecknoglobals,goconst // the logical properties' table
