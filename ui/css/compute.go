@@ -2458,7 +2458,7 @@ var (
 		"plaintext":        computed.BidiPlaintext}
 )
 
-// sided is the keyword c of m, inline-start and inline-end the left or
+// sidedWord is the keyword word of m, inline-start and inline-end the left or
 // the right side as the element's direction has them.
 func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 	switch word {
