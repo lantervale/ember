@@ -25,15 +25,6 @@ var (
 	}
 )
 
-// decorationThicknessOf is a thickness, from-font as a Length of Kind
-// None.
-func decorationThicknessOf(x *ctx, v []Component) computed.Length {
-	if isWord(v[0], "from-font") {
-		return computed.Length{Kind: computed.None}
-	}
-	return x.length(v[0])
-}
-
 // checkUnderlinePosition takes auto, or from-font or under, left or
 // right, or one of each pair in any order.
 func checkUnderlinePosition(v []Component) error {
@@ -61,7 +52,7 @@ func checkUnderlinePosition(v []Component) error {
 	return nil
 }
 
-func underlinePosition(_ *ctx, v []Component) computed.UnderlinePosition {
+func underlinePosition(v []Component) computed.UnderlinePosition {
 	var p computed.UnderlinePosition
 	for _, c := range v {
 		p |= underlinePositions[strings.ToLower(c.Text)]
@@ -103,7 +94,7 @@ func checkDecorationLine(v []Component) error {
 	return nil
 }
 
-func decorationLine(_ *ctx, v []Component) computed.DecorationLine {
+func decorationLine(v []Component) computed.DecorationLine {
 	var l computed.DecorationLine
 	for _, c := range v {
 		l |= decorationLines[strings.ToLower(c.Text)]
