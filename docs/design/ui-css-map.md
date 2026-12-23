@@ -27,7 +27,7 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 137 | 28376 | 34 | 43 | 11 | 49 |
+| `css` | 137 | 28384 | 34 | 43 | 11 | 49 |
 | `ui/internal` | 35 | 14612 | 25 | 1 | 2 | 7 |
 | `ui/style` | 2 | 933 | 1 | 0 | 0 | 1 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -50,8 +50,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `css` | `ui/internal` | no | 586 | `Dim`, `shorthands`, `interp`, `anim`, `Transitions`, `typePercent`, `typeNumber`, `Dim.Absolute` and 166 more |
 | `ui/internal` | `css` | no | 174 | `ctx`, `prop`, `Warning`, `sourceOf`, `calcParser`, `colour`, `easing`, `Parse` and 70 more |
 | `ui/internal` | `ui/style` | no | 90 | `Declaration`, `Sheet`, `Keyframes`, `newRegistry`, `registry.get`, `Keyframe`, `Rule`, `registration` and 8 more |
-| `css` | `html` | no | 19 | `styleName`, `cssString`, `counterStyles`, `counterStylesWithin`, `enoughSymbols`, `CounterStyle.String`, `counterStyles.lookup`, `fixedStyles` and 3 more |
 | `ui/style` | `css` | no | 19 | `Pos`, `customFunction`, `ctx`, `Component`, `Tokenize`, `componentsOf`, `ctx.typed`, `dependent` and 5 more |
+| `css` | `html` | no | 19 | `styleName`, `cssString`, `counterStyles`, `counterStylesWithin`, `enoughSymbols`, `CounterStyle.String`, `counterStyles.lookup`, `fixedStyles` and 3 more |
 | `ui/internal` | `ui/media` | no | 18 | `Media`, `mediaOff`, `rulesOff`, `containerQueries`, `containerRule`, `containerRule.holds`, `measures.contain`, `measures.containerUnit` and 3 more |
 | `ui/internal` | `html` | no | 11 | `counterStyles`, `authorStyles`, `counterStylesOn`, `counterStyles.marker`, `counterStyles.represent`, `hintSource`, `hintedBelow` |
 | `ui/internal` | `ui/selector` | no | 10 | `Selector`, `Specificity` |
@@ -61,7 +61,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `html` | `ui/media` | no | 4 | `Media`, `mediaList.matches` |
 | `ui/font` | `ui/style` | no | 3 | `Sheet` |
 | `ui/style` | `ui/font` | no | 2 | `FontFace`, `FontPaletteValues` |
-| `css` | `ui/style` | yes | 105 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `Rule`, `CounterStyle`, `parseSyntax`, `syntaxKind` and 17 more |
+| `css` | `ui/style` | yes | 106 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `Rule`, `CounterStyle`, `parseSyntax`, `syntaxKind` and 17 more |
 | `css` | `ui/media` | yes | 69 | `mediaParser`, `mediaCond`, `mediaValue`, `mediaList`, `mediaParser.rule`, `containerRule`, `mediaBound`, `mediaList.matches` and 18 more |
 | `ui/media` | `ui/internal` | yes | 47 | `measures`, `Dim`, `Units`, `Dim.Absolute`, `Dim.Resolve`, `Transitions`, `relUnit`, `Transitions.attached` and 10 more |
 | `ui/style` | `ui/internal` | yes | 20 | `Color`, `Color.String`, `Dim`, `Dim.Absolute`, `Dim.constant`, `clamp01`, `ctx.units`, `index` and 8 more |
@@ -125,7 +125,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `cssom` | 172 | `css` | readers |  | → `ui/internal`: logical, properties; imports `rules` |
 | `cursor` | 99 | `css` | readers |  |  |
 | `cycles` | 84 | `ui/internal` | both | 3 of 5 | methods of `ctx`; → `css`: compute, declaration, grammar |
-| `declaration` | 160 | `css` | readers | 1 of 13 | → `ui/internal`: compute, logical, properties; imports `rules` |
+| `declaration` | 168 | `css` | readers | 1 of 13 | → `ui/internal`: compute, logical, properties; imports `rules` |
 | `declared` | 434 | `css` | both |  | methods of `Transitions`; → `ui/internal`: properties, transitions, values; → `html`: counterstyle; imports `computed`, `dom`, `rules`, `selectors` |
 | `decode` | 80 | `css` | token-free |  |  |
 | `decoration` | 213 | `css` | both |  | imports `computed`, `selectors` |
@@ -223,7 +223,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `shapespecified` | 278 | `css` | readers |  |  |
 | `sheet` | 101 | `ui/style` | token-free |  | → `css`: function, sheettext, token; → `ui/font`: fontface, fontpalette |
 | `sheetchange` | 238 | `ui/internal` | token-free |  | → `ui/style`: sheet; → `ui/selector`: selector |
-| `sheettext` | 291 | `css` | token-free |  | methods of `Sheet`; → `ui/internal`: scope; → `html`: counterstyle; imports `rules` |
+| `sheettext` | 291 | `css` | token-free |  | methods of `Sheet`; → `ui/internal`: scope; → `html`: counterstyle |
 | `shorthandtext` | 97 | `css` | token-free |  | methods of `Transitions`; → `ui/internal`: logical, properties, transitions; imports `dom` |
 | `shorthandtext_grid` | 249 | `css` | token-free |  | → `ui/internal`: properties |
 | `sizes` | 120 | `ui/media` | readers | 3 of 9 |  |
@@ -354,6 +354,7 @@ A method goes with its type and is not listed. The game uses none.
 | `BrowserDefault` | `html` | `ui/export` |
 | `Declaration` | `ui/style` | `light/internal/dom` |
 | `Declared` | `css` | `ui` |
+| `DeclaredLonghands` | `css` | `light/internal/dom` |
 | `Decode` | `css` | `ui`, `ui/internal/reftest` |
 | `Default` | `html` | `ui/export` |
 | `DefaultImages` | `html` | `ui` |
@@ -389,6 +390,7 @@ A method goes with its type and is not listed. The game uses none.
 | `Sheet` | `ui/style` | `ui` |
 | `ShorthandOf` | `css` | `light/internal/dom` |
 | `SideShorthands` | `css` | `ui` |
+| `SpecifiedOf` | `css` | `light/internal/dom` |
 | `TransformAt` | `css` | `ui` |
 | `TransitionCancel` | `ui/internal` | `ui` |
 | `TransitionEnd` | `ui/internal` | `ui` |
@@ -398,7 +400,7 @@ A method goes with its type and is not listed. The game uses none.
 | `UnicodeRange` | `ui/font` | `ui` |
 | `Warning` | `css` | `ui` |
 
-Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `CounterStyle`, `DeclaredLonghands`, `Delim`, `Dim`, `Dimension`, `EOF`, `FadeSource`, `FontFeature`, `FontPaletteValues`, `Function`, `Hash`, `Ident`, `Import`, `IsFadeSource`, `Keyframe`, `Keyframes`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Longhand`, `MatchedDeclaration`, `Number`, `Origin`, `PaletteOverride`, `Percentage`, `Pos`, `PositionTry`, `RBrace`, `RBracket`, `RParen`, `Rule`, `SelectorError`, `Semicolon`, `Sizes`, `Specificity`, `Specified`, `SpecifiedOf`, `String`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
+Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `CounterStyle`, `Delim`, `Dim`, `Dimension`, `EOF`, `FadeSource`, `FontFeature`, `FontPaletteValues`, `Function`, `Hash`, `Ident`, `Import`, `IsFadeSource`, `Keyframe`, `Keyframes`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Longhand`, `MatchedDeclaration`, `Number`, `Origin`, `PaletteOverride`, `Percentage`, `Pos`, `PositionTry`, `RBrace`, `RBracket`, `RParen`, `Rule`, `SelectorError`, `Semicolon`, `Sizes`, `Specificity`, `Specified`, `String`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
 
 <!-- end -->
 

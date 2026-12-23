@@ -50,7 +50,7 @@ func TestADeclarationIsNamedAsWrittenAndAsItStands(t *testing.T) {
 	assert.Equal(t, "margin-left", logical.Name())
 	assert.Equal(t, "margin-inline-start", logical.WrittenName())
 	assert.True(t, logical.Flow())
-	assert.Equal(t, "margin-inline-start: 2px !important", logical.String())
+	assert.Equal(t, "margin-inline-start: 2px !important", declarationText(&logical))
 
 	sides := declaration(t, "margin-inline: 2px")
 	assert.Equal(t, "margin-inline", sides.Name())

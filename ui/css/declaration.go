@@ -25,8 +25,6 @@ type source struct {
 	texted bool
 }
 
-func (s *source) String() string { return join(s.value) }
-
 // unwritten is the source of a declaration the language did not write.
 var unwritten = &source{} //nolint:gochecknoglobals // never written to
 
@@ -38,6 +36,16 @@ func sourceOf(d *Declaration) *source {
 	}
 
 	return kept
+}
+
+// declarationText is d as it was written, without its semicolon.
+func declarationText(d *Declaration) string {
+	text := d.WrittenName() + ": " + join(sourceOf(d).value)
+	if d.Important() {
+		text += " !important"
+	}
+
+	return text
 }
 
 // keywordOf is the keyword of the cascade v is alone.

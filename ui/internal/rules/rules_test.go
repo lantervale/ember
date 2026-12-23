@@ -10,10 +10,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 
-type text string
-
-func (t text) String() string { return string(t) }
-
 func TestADeclarationIsReadBack(t *testing.T) {
 	origin := rules.InDirectory("ui")
 	d := rules.NewDeclaration(rules.Parts{
@@ -27,7 +23,7 @@ func TestADeclarationIsReadBack(t *testing.T) {
 		MayInherit: true,
 		Specified:  4,
 		Read:       true,
-		Source:     text("inherit"),
+		Source:     "inherit",
 	})
 
 	specified, read := d.Specified()
@@ -42,8 +38,7 @@ func TestADeclarationIsReadBack(t *testing.T) {
 	assert.True(t, d.MayInherit())
 	assert.Equal(t, 4, specified)
 	assert.True(t, read)
-	assert.Equal(t, text("inherit"), d.Source())
-	assert.Equal(t, "inline-size: inherit !important", d.String())
+	assert.Equal(t, "inherit", d.Source())
 }
 
 func TestAnEmptyDeclarationHoldsNothing(t *testing.T) {
@@ -54,7 +49,6 @@ func TestAnEmptyDeclarationHoldsNothing(t *testing.T) {
 	assert.False(t, read)
 	assert.Nil(t, d.Source())
 	assert.Equal(t, "width", d.WrittenName())
-	assert.Equal(t, "width: ", d.String())
 }
 
 func TestAKeywordGoesByItsName(t *testing.T) {

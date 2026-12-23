@@ -25,7 +25,7 @@ func read(decl string, opts ...ParseOption) string {
 	var out []string
 	if len(s.Rules) == 1 {
 		for _, d := range s.Rules[0].Decls {
-			out = append(out, d.String())
+			out = append(out, declarationText(&d))
 		}
 	}
 	return strings.Join(append(out, warnings(warns)), " | ")

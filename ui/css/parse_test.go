@@ -32,7 +32,7 @@ func TestParseRules(t *testing.T) {
 	}
 	var decls []string
 	for _, d := range r.Decls {
-		decls = append(decls, d.String())
+		decls = append(decls, declarationText(&d))
 	}
 	if got := strings.Join(decls, "; "); got != "display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px" {
 		t.Errorf("decls: %s", got)
@@ -42,7 +42,7 @@ func TestParseRules(t *testing.T) {
 		selectorWritten(r.Selectors[1]) != "#main" {
 		t.Errorf("selectors: %v", r.Selectors)
 	}
-	if d := r.Decls[0]; !d.Important() || d.String() != "min-width: 0 !important" {
+	if d := r.Decls[0]; !d.Important() || declarationText(&d) != "min-width: 0 !important" {
 		t.Errorf("important: %v", d)
 	}
 	if d := r.Decls[1]; d.Name() != "color" || !d.Important() || join(sourceOf(&d).value) != "var(--Ink)" {
@@ -125,7 +125,7 @@ func TestParseInline(t *testing.T) {
 	if got := warnings(warns); got != `style:1:39: zoom is not supported; use transform: scale()` {
 		t.Errorf("warnings: %s", got)
 	}
-	if len(decls) != 2 || decls[0].String() != "width: 50%" || !decls[1].Important() {
+	if len(decls) != 2 || declarationText(&decls[0]) != "width: 50%" || !decls[1].Important() {
 		t.Errorf("decls: %v", decls)
 	}
 }

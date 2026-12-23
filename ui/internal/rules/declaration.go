@@ -35,14 +35,9 @@ type Parts struct {
 	// in the property's own type; Read says it was read.
 	Specified any
 	Read      bool
-	// Source is what the language keeps of the value; nil for none.
-	Source Source
-}
-
-// Source is a value as the language that wrote it keeps it. The engine writes
-// it back, and only that language opens it.
-type Source interface {
-	String() string
+	// Source is the value as the language that wrote it keeps it, which only
+	// that language opens; nil for none.
+	Source any
 }
 
 // NewDeclaration is the declaration made of parts.
@@ -86,18 +81,5 @@ func (d *Declaration) MayInherit() bool { return d.parts.MayInherit }
 // the value is read on each element.
 func (d *Declaration) Specified() (any, bool) { return d.parts.Specified, d.parts.Read }
 
-// Source is what the language keeps of the value, nil for none.
-func (d *Declaration) Source() Source { return d.parts.Source }
-
-// String writes the declaration back as it was written, without its semicolon.
-func (d *Declaration) String() string {
-	text := d.WrittenName() + ": "
-	if d.parts.Source != nil {
-		text += d.parts.Source.String()
-	}
-	if d.parts.Important {
-		text += " !important"
-	}
-
-	return text
-}
+// Source is the value as the language that wrote it keeps it, nil for none.
+func (d *Declaration) Source() any { return d.parts.Source }
