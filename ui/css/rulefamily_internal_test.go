@@ -30,7 +30,7 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveWidth),
 		"a count worked out")
 
-	_, ok = readRuleList(items(componentsOf("thin, wide")), readWidth)
+	_, ok = readRuleList(items(componentsOf(`thin, "wide"`)), readWidth)
 	assert.False(t, ok, "a value that does not read")
 
 	x.c.Color = hex("#abc")
