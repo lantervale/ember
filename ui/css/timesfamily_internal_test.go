@@ -27,20 +27,32 @@ func TestTheTransitionAndAnimationLonghandsAreReadAtParse(t *testing.T) {
 	t.Parallel()
 	infinite := float32(math.Inf(1))
 	for declaration, want := range map[string]any{
-		"transition-property: opacity, WIDTH, --Own":      []string{"opacity", "width", "--Own"},
-		"transition-duration: 1s, 200ms, calc(-1s)":       []float32{1, 0.2, -1},
-		"transition-delay: -2s":                           []float32{-2},
-		"transition-timing-function: ease-in, steps(3)":   []string{"ease-in", "steps(3)"},
-		"transition-behavior: normal, allow-discrete":     []bool{false, true},
-		"animation-duration: calc(1s + 500ms)":            []float32{1.5},
-		"animation-delay: 1s":                             []float32{1},
-		"animation-timing-function: linear":               []string{"linear"},
-		"animation-iteration-count: 2.5, infinite":        []float32{2.5, infinite},
-		"animation-direction: reverse, alternate-reverse": []computed.AnimationDirection{computed.AnimateReverse, computed.AnimateAlternateReverse},
-		"animation-fill-mode: both, none":                 []computed.AnimationFill{computed.FillBoth, computed.FillNone},
-		"animation-play-state: paused, running":           []bool{true, false},
-		"animation-composition: add, accumulate, replace": []computed.Composite{computed.ComposeAdd, computed.ComposeAccumulate, computed.ComposeReplace},
-		`animation-name: spin, none, "none", "two words"`: []specifiedAnimationName{{name: "spin"}, {none: true}, {name: "none"}, {name: "two words"}},
+		"transition-property: opacity, WIDTH, --Own":    []string{"opacity", "width", "--Own"},
+		"transition-duration: 1s, 200ms, calc(-1s)":     []float32{1, 0.2, -1},
+		"transition-delay: -2s":                         []float32{-2},
+		"transition-timing-function: ease-in, steps(3)": []string{"ease-in", "steps(3)"},
+		"transition-behavior: normal, allow-discrete":   []bool{false, true},
+		"animation-duration: calc(1s + 500ms)":          []float32{1.5},
+		"animation-delay: 1s":                           []float32{1},
+		"animation-timing-function: linear":             []string{"linear"},
+		"animation-iteration-count: 2.5, infinite":      []float32{2.5, infinite},
+		"animation-direction: reverse, alternate-reverse": []computed.AnimationDirection{
+			computed.AnimateReverse,
+			computed.AnimateAlternateReverse,
+		},
+		"animation-fill-mode: both, none":       []computed.AnimationFill{computed.FillBoth, computed.FillNone},
+		"animation-play-state: paused, running": []bool{true, false},
+		"animation-composition: add, accumulate, replace": []computed.Composite{
+			computed.ComposeAdd,
+			computed.ComposeAccumulate,
+			computed.ComposeReplace,
+		},
+		`animation-name: spin, none, "none", "two words"`: []specifiedAnimationName{
+			{name: "spin"},
+			{none: true},
+			{name: "none"},
+			{name: "two words"},
+		},
 	} {
 		assert.Equal(t, want, readAtParse(t, declaration), declaration)
 	}
