@@ -17,7 +17,7 @@ func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 
 	value, ok := d.read([]Component{component(t, "letter-spacing: 0.5em")})
 	assert.True(t, ok)
-	assert.Equal(t, computed.Fixed, value.kind, "read as a length, with nothing of the element")
+	assert.Equal(t, computed.Fixed, value.Kind(), "read as a length, with nothing of the element")
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 20, rem: 16}
 	assert.InDelta(t, 10, x.resolveLength(value).Px, 1e-6, "its em waiting for the element")
