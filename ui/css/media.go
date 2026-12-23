@@ -149,7 +149,7 @@ func (r *mediaRatioOf) at(s *subject) float64 {
 // is no number, is 0.
 func ratioNumber(d Dim, s *subject) float64 {
 	n := d.Num
-	if len(d.terms) > 0 {
+	if d.HasTerms() {
 		n = d.Absolute(s.lengthUnits()).Resolve(0)
 	}
 	if n > 0 {
@@ -162,10 +162,10 @@ func ratioNumber(d Dim, s *subject) float64 {
 // readsViewport reports whether v is in units of the viewport.
 func (v mediaValue) readsViewport() bool {
 	if v.ratio != nil {
-		return (v.ratio.over.rel|v.ratio.under.rel)&viewportUnits != 0
+		return (v.ratio.over.RelMask()|v.ratio.under.RelMask())&viewportUnits != 0
 	}
 
-	return v.dim != nil && v.dim.rel&viewportUnits != 0
+	return v.dim != nil && v.dim.RelMask()&viewportUnits != 0
 }
 
 func (v mediaValue) at(s *subject) float64 {
@@ -769,7 +769,7 @@ func ratioSide(c Component) (Dim, bool) {
 	}
 	d, err := parseDim(c)
 
-	return d, err == nil && d.typ == typeNumber && !d.pct
+	return d, err == nil && d.Type() == typeNumber && !d.HasPercent()
 }
 
 // mediaLengthOf reads a length feature's value: a zero, or a length in
@@ -783,10 +783,10 @@ func mediaLengthOf(v []Component) (mediaValue, bool) {
 		return mediaValue{}, true
 	case v[0].Kind == Dimension || v[0].Kind == Function:
 		d, err := parseDim(v[0])
-		if err != nil || d.typ != typeLength || d.pct {
+		if err != nil || d.Type() != typeLength || d.HasPercent() {
 			break
 		}
-		if d.rel == 0 && len(d.terms) == 0 {
+		if d.RelMask() == 0 && !d.HasTerms() {
 			return mediaValue{num: d.Px + 16*(d.Em+d.Rem)}, true
 		}
 		return mediaValue{dim: &d}, true

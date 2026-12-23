@@ -40,7 +40,7 @@ func checkFontStyle(v []Component) error {
 // to 90deg.
 func checkSlant(c Component) error {
 	d, err := dimOf(c)
-	if err != nil || d.typ != typeAngle {
+	if err != nil || d.Type() != typeAngle {
 		return errFontStyle
 	}
 	if c.Kind == Function {

@@ -2246,18 +2246,18 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
-	if d.rel == 0 {
+	if d.RelMask() == 0 {
 		return u
 	}
 	if x.env != nil {
-		x.env.used |= d.rel
+		x.env.used |= d.RelMask()
 	}
-	if x.env != nil && d.rel&viewportUnits != 0 {
+	if x.env != nil && d.RelMask()&viewportUnits != 0 {
 		x.env.readViewport(x.node)
 		x.perNode = true
 	}
 	for i := range relUnits {
-		if d.rel&(1<<i) != 0 {
+		if d.RelMask()&(1<<i) != 0 {
 			u.Rel[i] = float64(x.unit(i))
 		}
 	}
@@ -2901,7 +2901,7 @@ var props = func() map[string]prop {
 				case v[0].Kind == Function:
 					d, _ := parseDim(v[0])
 					v := computed.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
-					if d.typ == typeNumber {
+					if d.Type() == typeNumber {
 						return computed.LineHeight{Factor: v}
 					}
 					return computed.LineHeight{Px: max(v, 0)}
@@ -3012,7 +3012,7 @@ var props = func() map[string]prop {
 			map[string]computed.SkipInk{"auto": computed.SkipInkAuto, "all": computed.SkipInkAll, "none": computed.SkipInkNone}),
 		"tab-size": field(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
 			func(x *ctx, v []Component) computed.TabSize {
-				if d, err := parseDim(v[0]); err == nil && d.typ == typeNumber {
+				if d, err := parseDim(v[0]); err == nil && d.Type() == typeNumber {
 					return computed.TabSize{Spaces: x.number(v[0], 0)}
 				}
 				return computed.TabSize{Px: x.px(v[0]), Length: true}

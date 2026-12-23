@@ -171,30 +171,7 @@ func (m *measures) rootStyle() *computed.Computed {
 
 // calcOf is d, absolute and with terms left, as layout reads it.
 func calcOf(d Dim) unique.Handle[computed.Calc] {
-	return unique.Make(computed.NewCalc(calcSteps(nil, d)))
-}
-
-// calcSteps adds to steps those that leave d's value on the stack.
-func calcSteps(steps []computed.CalcStep, d Dim) []computed.CalcStep {
-	summed := 0
-	if v := d.value(); v != 0 || d.Pct != 0 || len(d.terms) == 0 {
-		steps = append(steps, computed.CalcStep{Op: computed.CalcPush, Px: v, Percent: d.Pct})
-		summed++
-	}
-	for _, t := range d.terms {
-		for _, a := range t.args {
-			steps = calcSteps(steps, a)
-		}
-		steps = append(steps, computed.CalcStep{Op: t.op, N: len(t.args), Anchor: t.anchor})
-		if t.factor != 1 {
-			steps = append(steps, computed.CalcStep{Op: computed.CalcScale, Px: t.factor})
-		}
-		summed++
-	}
-	if summed > 1 {
-		steps = append(steps, computed.CalcStep{Op: computed.CalcSum, N: summed})
-	}
-	return steps
+	return unique.Make(computed.NewCalc(d.Steps(nil)))
 }
 
 // initialStyle is the initial style, with the Document's own initial

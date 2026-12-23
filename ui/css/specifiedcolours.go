@@ -92,15 +92,15 @@ func mathChannel(written Component) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	switch d.typ {
+	switch d.Type() {
 	case typePercent:
-		pct, ok := d.constantPct()
+		pct, ok := d.ConstantPct()
 		return "calc(" + calcNumber(pct) + "%)", ok
 	case typeAngle:
-		deg, ok := d.constant()
+		deg, ok := d.Constant()
 		return "calc(" + calcNumber(deg) + "deg)", ok
 	case typeNumber:
-		v, ok := d.constant()
+		v, ok := d.Constant()
 		return "calc(" + calcNumber(v) + ")", ok
 	}
 	return "", false

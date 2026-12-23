@@ -4,6 +4,8 @@ import (
 	"math"
 	"reflect"
 	"testing"
+
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 func valueOf(t *testing.T, src string) Component {
@@ -15,25 +17,35 @@ func valueOf(t *testing.T, src string) Component {
 	return decls[0].Value[0]
 }
 
+// sum is the Dims added, as calc() reads a sum.
+func sum(ds ...Dim) Dim {
+	total := ds[0]
+	for _, d := range ds[1:] {
+		total, _ = total.Add(d, 1)
+	}
+
+	return total
+}
+
 func TestParseDim(t *testing.T) {
 	cases := []struct {
 		src  string
 		want Dim
 	}{
-		{"12px", Dim{Px: 12, typ: typeLength}},
-		{"50%", Dim{Pct: 50, typ: typePercent, pct: true}},
-		{"1.5em", Dim{Em: 1.5, typ: typeLength}},
-		{"2rem", Dim{Rem: 2, typ: typeLength}},
-		{"1fr", Dim{Fr: 1, typ: typeFlex}},
-		{"12pt", Dim{Px: 16, typ: typeLength}},
-		{"2pc", Dim{Px: 32, typ: typeLength}},
-		{"0.5IN", Dim{Px: 48, typ: typeLength}},
-		{"calc(1in + 3pt)", Dim{Px: 100, typ: typeLength}},
+		{"12px", values.Pixels(12)},
+		{"50%", values.Pct(50)},
+		{"1.5em", values.Ems(1.5)},
+		{"2rem", values.Rems(2)},
+		{"1fr", values.Flexes(1)},
+		{"12pt", values.Pixels(16)},
+		{"2pc", values.Pixels(32)},
+		{"0.5IN", values.Pixels(48)},
+		{"calc(1in + 3pt)", values.Pixels(100)},
 		{"3", Dim{Num: 3}},
-		{"calc(100% - 2rem)", Dim{Pct: 100, Rem: -2, typ: typeLength, pct: true}},
-		{"calc(4px * 3 + 1em / 2)", Dim{Px: 12, Em: 0.5, typ: typeLength}},
-		{"calc(2 * (10px + 5%))", Dim{Px: 20, Pct: 10, typ: typeLength, pct: true}},
-		{"calc(calc(1px + 1px) * 2)", Dim{Px: 4, typ: typeLength}},
+		{"calc(100% - 2rem)", sum(values.Pct(100), values.Rems(-2))},
+		{"calc(4px * 3 + 1em / 2)", sum(values.Pixels(12), values.Ems(0.5))},
+		{"calc(2 * (10px + 5%))", sum(values.Pixels(20), values.Pct(10))},
+		{"calc(calc(1px + 1px) * 2)", values.Pixels(4)},
 		{"calc(1 + 2 * 3)", Dim{Num: 7}},
 	}
 	for _, c := range cases {

@@ -5,23 +5,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
-
-// deferred reports whether d holds math that waits for the element: a
-// font-relative unit, in it or in a function it holds.
-func deferred(d Dim) bool {
-	if d.Em != 0 || d.Rem != 0 || d.rel != 0 {
-		return true
-	}
-	for _, t := range d.terms {
-		for _, a := range t.args {
-			if deferred(a) {
-				return true
-			}
-		}
-	}
-	return false
-}
 
 // legacySpaces are the legacy colour functions' spaces by name.
 //
@@ -123,17 +108,17 @@ func deferredChannel(c Component, sp space, i int) (string, bool, bool) {
 	if !ok {
 		return "", false, false
 	}
-	if deferred(d) {
+	if d.Deferred() {
 		return "calc(" + mathText(d) + ")", true, true
 	}
-	v := d.value()
-	if d.typ == typePercent {
+	v := d.Value()
+	if d.Type() == typePercent {
 		v = d.Resolve(100)
 	}
 	hue := sp != spaceSRGB && i == 0
 	switch {
 	case hue:
-	case sp == spaceSRGB && d.typ == typePercent:
+	case sp == spaceSRGB && d.Type() == typePercent:
 		v = min(max(v*255/100, 0), 255)
 	case sp == spaceSRGB:
 		v = min(max(v, 0), 255)
@@ -150,11 +135,11 @@ func deferredAlpha(c Component) (string, bool, bool) {
 	if !ok {
 		return "", false, false
 	}
-	if deferred(d) {
+	if d.Deferred() {
 		return "calc(" + mathText(d) + ")", true, true
 	}
-	v := d.value()
-	if d.typ == typePercent {
+	v := d.Value()
+	if d.Type() == typePercent {
 		v = d.Resolve(100) / 100
 	}
 	v = min(max(v, 0), 1)
@@ -182,7 +167,7 @@ func channelDim(c Component) (Dim, bool) {
 // functions; a negative term subtracted.
 func mathText(d Dim) string {
 	parts := constantTexts(d)
-	for _, t := range d.terms {
+	for _, t := range d.Terms() {
 		parts = append(parts, deferredTermText(t))
 	}
 	if len(parts) == 0 {
@@ -233,24 +218,24 @@ func constantTexts(d Dim) []string {
 // deferredTermText writes one term of a calc() that waits for the
 // element: a product in parentheses, its constant first; a function by
 // its name, times its factor in parentheses where that is not 1.
-func deferredTermText(t mathTerm) string {
-	if t.op == computed.CalcMul {
-		args := make([]string, 0, len(t.args))
-		for _, a := range sortedFactors(t.args) {
+func deferredTermText(t values.Term) string {
+	if t.Op == computed.CalcMul {
+		args := make([]string, 0, len(t.Args))
+		for _, a := range sortedFactors(t.Args) {
 			args = append(args, mathText(a))
 		}
 		return "(" + strings.Join(args, " * ") + ")"
 	}
-	name := mathOpName(t.op)
-	args := make([]string, 0, len(t.args))
-	for _, a := range t.args {
+	name := mathOpName(t.Op)
+	args := make([]string, 0, len(t.Args))
+	for _, a := range t.Args {
 		args = append(args, mathText(a))
 	}
 	fn := name + "(" + strings.Join(args, ", ") + ")"
-	if t.factor == 1 {
+	if t.Factor == 1 {
 		return fn
 	}
-	return "(" + calcNumber(t.factor) + " * " + fn + ")"
+	return "(" + calcNumber(t.Factor) + " * " + fn + ")"
 }
 
 // sortedFactors are a product's factors with the constants first, then
@@ -258,7 +243,7 @@ func deferredTermText(t mathTerm) string {
 func sortedFactors(args []Dim) []Dim {
 	out := make([]Dim, len(args))
 	copy(out, args)
-	sort.SliceStable(out, func(i, j int) bool { return len(out[i].terms) == 0 && len(out[j].terms) > 0 })
+	sort.SliceStable(out, func(i, j int) bool { return !out[i].HasTerms() && out[j].HasTerms() })
 	return out
 }
 

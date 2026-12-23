@@ -171,10 +171,10 @@ func containerLengthOf(v []Component) (mediaValue, bool) {
 		return mediaValue{}, true
 	}
 	d, err := parseDim(v[0])
-	if err != nil || d.typ != typeLength || d.pct {
+	if err != nil || d.Type() != typeLength || d.HasPercent() {
 		return mediaValue{}, false
 	}
-	if d.Em == 0 && d.Rem == 0 && d.rel == 0 && len(d.terms) == 0 {
+	if d.Em == 0 && d.Rem == 0 && d.RelMask() == 0 && !d.HasTerms() {
 		return mediaValue{num: d.Px}, true
 	}
 	return mediaValue{dim: &d}, true

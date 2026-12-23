@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // mathValueText writes c, a math function, as getComputedStyle reads a
@@ -21,12 +22,12 @@ func (x *ctx) mathValueText(name string, c Component) (string, bool) {
 		return "", false
 	}
 	d = d.Absolute(x.units(&d))
-	if anchored, _ := d.anchors(); anchored || d.IsFlex() || arithmetic(d) {
+	if anchored, _ := d.Anchors(); anchored || d.IsFlex() || arithmetic(d) {
 		return "", false
 	}
-	switch d.typ {
+	switch d.Type() {
 	case typeNumber:
-		return numberText(name, folded(d))
+		return numberText(name, d.Simplified())
 	case typeLength, typePercent:
 		return dimText(d, "px"), true
 	case typeAngle:
@@ -39,11 +40,11 @@ func (x *ctx) mathValueText(name string, c Component) (string, bool) {
 // of values that do not fold, a percentage divided by one among them:
 // typed arithmetic this does not write.
 func arithmetic(d Dim) bool {
-	for _, t := range d.terms {
-		if mathName(t.op) == "calc(" {
+	for _, t := range d.Terms() {
+		if mathName(t.Op) == "calc(" {
 			return true
 		}
-		for _, a := range t.args {
+		for _, a := range t.Args {
 			if arithmetic(a) {
 				return true
 			}
@@ -58,10 +59,10 @@ func arithmetic(d Dim) bool {
 // where it takes a unit range, NaN being 0 there; false where it is not
 // a number after all, for the value to be written as given.
 func numberText(name string, d Dim) (string, bool) {
-	if len(d.terms) > 0 {
+	if d.HasTerms() {
 		return dimText(d, ""), true
 	}
-	v := d.value()
+	v := d.Value()
 	switch {
 	case unitRanged[name]:
 		if math.IsNaN(v) {
@@ -109,23 +110,24 @@ func computedMath(name string) bool {
 // percentage first, its value in unit, then each function left, summed in
 // calc() where there is more than one part or a percentage was worked out.
 func dimText(d Dim, unit string) string {
-	d = folded(d)
+	d = d.Simplified()
 	var parts []string
 	if d.HasPercent() && d.Pct != 0 {
 		parts = append(parts, decimal(float32(d.Pct))+"%")
 	}
-	value := d.value()
+	value := d.Value()
 	if value == 0 {
 		value = 0 // never -0
 	}
-	if value != 0 || len(parts)+len(d.terms) == 0 {
+	terms := d.Terms()
+	if value != 0 || len(parts)+len(terms) == 0 {
 		parts = append(parts, decimal(float32(value))+unit)
 	}
-	for _, t := range d.terms {
+	for _, t := range terms {
 		parts = append(parts, termText(t, unit))
 	}
 	joined := joinSum(parts)
-	wrapped := len(parts) > 1 || d.HasPercent() && d.Pct == 0 && len(d.terms) == 0
+	wrapped := len(parts) > 1 || d.HasPercent() && d.Pct == 0 && len(terms) == 0
 	if wrapped {
 		return "calc(" + joined + ")"
 	}
@@ -144,104 +146,21 @@ func argText(d Dim, unit string) string {
 	return text
 }
 
-// folded is d with each function worked out whose arguments are known
-// but for a percentage of nothing, as Chrome works hypot(0% + 3px, 0% +
-// 4px) out to calc(5px); a trigonometric function, whose argument is an
-// angle in another unit, stays.
-func folded(d Dim) Dim {
-	var kept []mathTerm
-	for _, t := range d.terms {
-		if (t.op == computed.CalcMin || t.op == computed.CalcMax) && len(t.args) == 1 {
-			// the least or the most of one value is that value
-			only := folded(t.args[0])
-			d.Pct += t.factor * only.Pct
-			d.addValue(t.factor * only.value())
-			d.pct = d.pct || only.pct
-			kept = append(kept, only.terms...)
-			continue
-		}
-		if percents, pure := percentArgs(t); pure && (t.op == computed.CalcMin || t.op == computed.CalcMax) {
-			d.Pct += t.factor * t.op.Apply(percents)
-			d.pct = true
-			continue
-		}
-		values, known := knownArgs(t)
-		if !known || !foldable(t.op) {
-			kept = append(kept, t)
-			continue
-		}
-		d.addValue(t.factor * t.op.Apply(values))
-		d.pct = true
-	}
-	d.terms = kept
-
-	return d
-}
-
-// knownArgs are the values of a function's arguments, known when none
-// holds a function or a percentage of anything.
-func knownArgs(t mathTerm) ([]float64, bool) {
-	values := make([]float64, len(t.args))
-	for i, a := range t.args {
-		if len(a.terms) > 0 || a.Pct != 0 || !a.pct {
-			return nil, false
-		}
-		values[i] = a.value()
-	}
-
-	return values, true
-}
-
-// percentArgs are the percentages of a function's arguments, pure when
-// every argument is a percentage and nothing else, as Chrome works
-// min(10%, 20%) out to 10%: the least or the most of percentages of one
-// thing is known, where abs(10%) or sign(10%) waits for the thing.
-func percentArgs(t mathTerm) ([]float64, bool) {
-	percents := make([]float64, len(t.args))
-	for i, a := range t.args {
-		if len(a.terms) > 0 || a.Pct == 0 || a.value() != 0 {
-			return nil, false
-		}
-		percents[i] = a.Pct
-	}
-
-	return percents, true
-}
-
-// foldable reports a function worked out on its arguments' values as they
-// are: not the trigonometric ones, which read their angle in radians, nor
-// an anchor.
-func foldable(op computed.CalcOp) bool {
-	switch op {
-	case computed.CalcMin, computed.CalcMax, computed.CalcHypot, computed.CalcAbs, computed.CalcSign, computed.CalcMod,
-		computed.CalcRem,
-		computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero, computed.CalcPow,
-		computed.CalcSqrt, computed.CalcExp, computed.CalcLog:
-		return true
-	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcSin,
-		computed.CalcCos,
-		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcAnchor,
-		computed.CalcAnchorSize:
-	}
-
-	return false
-}
-
 // termText writes one function of a calculation, its factor before it.
-func termText(t mathTerm, unit string) string {
-	args := make([]string, len(t.args))
-	for i, a := range t.args {
+func termText(t values.Term, unit string) string {
+	args := make([]string, len(t.Args))
+	for i, a := range t.Args {
 		args[i] = argText(a, unit)
 	}
-	text := mathName(t.op) + strings.Join(args, ", ") + ")"
-	switch t.factor {
+	text := mathName(t.Op) + strings.Join(args, ", ") + ")"
+	switch t.Factor {
 	case 1:
 		return text
 	case -1:
 		return "-" + text
 	}
 
-	return decimal(float32(t.factor)) + " * " + text
+	return decimal(float32(t.Factor)) + " * " + text
 }
 
 // joinSum joins the parts of a sum, a negative part subtracted.

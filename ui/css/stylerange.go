@@ -72,23 +72,23 @@ func (q *rangeQuery) holds(value rangeSide) bool {
 // comparableValues are the values of two sides of one type, in that
 // type's unit; the number 0 compares with a length, as a length of nothing.
 func comparableValues(a, b Dim) (float64, float64, bool) {
-	zeroLength := func(d Dim) bool { return d.typ == typeNumber && d.Num == 0 }
+	zeroLength := func(d Dim) bool { return d.Type() == typeNumber && d.Num == 0 }
 	switch {
-	case a.typ == b.typ:
+	case a.Type() == b.Type():
 		return sideValue(a), sideValue(b), true
-	case zeroLength(a) && b.typ == typeLength:
+	case zeroLength(a) && b.Type() == typeLength:
 		return 0, b.Px, true
-	case zeroLength(b) && a.typ == typeLength:
+	case zeroLength(b) && a.Type() == typeLength:
 		return a.Px, 0, true
 	}
 	return 0, 0, false
 }
 
 func sideValue(d Dim) float64 {
-	if d.typ == typePercent {
+	if d.Type() == typePercent {
 		return d.Pct
 	}
-	return d.value()
+	return d.Value()
 }
 
 func compares(op string, a, b float64) bool {
@@ -118,13 +118,13 @@ func sideDim(side []Component, u *Units) (Dim, bool) {
 	if err != nil {
 		return Dim{}, false
 	}
-	switch d.typ {
+	switch d.Type() {
 	case typeNumber, typeLength, typeAngle, typeTime, typePercent:
 	default:
 		return Dim{}, false
 	}
 	d = d.Absolute(u)
-	if len(d.terms) > 0 {
+	if d.HasTerms() {
 		return Dim{}, false
 	}
 	return d, true
