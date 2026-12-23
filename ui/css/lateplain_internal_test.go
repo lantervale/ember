@@ -64,6 +64,18 @@ func TestALatePlainValueComputesAsSubstitutingDid(t *testing.T) {
 	}
 }
 
+// A width that adds the element's place and its siblings' count settles
+// late through one calc(): 9px on the first of two siblings, 12px on the
+// second (engine-core's line for the late values).
+func TestAWidthOfBothSiblingFunctionsSettlesLate(t *testing.T) {
+	t.Parallel()
+
+	widths := widthsUnder(t, `div { width: calc((sibling-index() + sibling-count()) * 3px) }`, "a", "b")
+
+	assert.Equal(t, float32(9), widths["a"].Px, "(1 + 2) * 3px")
+	assert.Equal(t, float32(12), widths["b"].Px, "(2 + 2) * 3px")
+}
+
 // plainStyleUnder is the computed style of a p of class p, the second of
 // three in a div, under sheet; with tokens, each late value is taken away so
 // the element substitutes the tokens itself.
