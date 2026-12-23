@@ -437,7 +437,7 @@ func (p *mediaParser) list(prelude []Component) *mediaList {
 	for _, part := range splitOn(prelude, func(c Component) bool { return c.Kind == Comma }) {
 		q, ok := p.query(items(part))
 		if !ok {
-			pos := Pos{1, 1}
+			pos := Pos{Line: 1, Col: 1}
 			if len(prelude) > 0 {
 				pos = prelude[0].Pos
 			}

@@ -52,7 +52,7 @@ func TestKeyframesParse(t *testing.T) {
 	if !slices.Equal(at, []float32{0, 0.5, 0.75, 1}) || len(p.Frames[1].Decls) != 2 {
 		t.Errorf("pulse's frames %+v", p.Frames)
 	}
-	if b := s.Keyframes[3]; len(b.Frames) != 1 || len(b.Frames[0].Decls) != 1 || b.Frames[0].Decls[0].Name != "color" {
+	if b := s.Keyframes[3]; len(b.Frames) != 1 || len(b.Frames[0].Decls) != 1 || b.Frames[0].Decls[0].Name() != "color" {
 		t.Errorf("a bad selector drops its keyframe, !important its declaration: %+v", b.Frames)
 	}
 	if !strings.Contains(s.String(), `@keyframes pulse {`) || !strings.Contains(s.String(), `@keyframes "quoted" {`) ||

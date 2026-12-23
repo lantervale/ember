@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Closed is a dialog closed: by Close, or by Escape or the pad's east
@@ -89,7 +90,7 @@ func (d *Document) SetOpen(n *Node, on bool) {
 func (d *Document) toggle(n *Node) {
 	p := n.Parent()
 	m, ok := d.machine(p).(*control.Details)
-	if !ok || firstDiscloser(p) != n {
+	if !ok || dom.FirstDiscloser(p) != n {
 		return
 	}
 
@@ -98,24 +99,14 @@ func (d *Document) toggle(n *Node) {
 	d.fire(p, toggled)
 }
 
-// firstDiscloser is the first child of the disclosure p that opens it.
-func firstDiscloser(p *Node) *Node {
-	for _, c := range p.Children() {
-		if !c.IsText() && toggles(c) {
-			return c
-		}
-	}
-
-	return nil
-}
-
 // followOpen follows a change a page's script made to the open attribute
 // of n since it was last synced: set, it opens the disclosure n, or the
-// dialog n, not modal; removed, it closes n. It sends no Toggled, nor a
-// Closed.
+// dialog n, not modal; removed, it closes n. A disclosure sends a Toggled,
+// as HTML has it; a dialog sends no Closed.
 func (d *Document) followOpen(n *Node, m any) {
 	if fold, ok := m.(*control.Details); ok {
-		fold.Open = has(n, "open")
+		toggled := fold.SetOpen(has(n, "open"))
+		d.fire(n, toggled)
 		return
 	}
 

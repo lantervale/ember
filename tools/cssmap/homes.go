@@ -68,7 +68,7 @@ func filesOf() map[cut.Home]string {
 			colorlayers colors colourread columnwrap computedmath containintrinsic
 			containment content contentvisibility contrastcolor cornershape
 			cornershorthands counterlonghand crossfade cssom cursor
-			declared decode decoration deferredcolour discretemoving
+			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
 			flexwrap fontmoving fontshorthand fontsizeadjust fontstretch
 			fontstyle fontsynthesis fontvariations fontweight function
@@ -79,9 +79,9 @@ func filesOf() map[cut.Home]string {
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
 			pseudo radius random readlength relativespecified ruleinsets
-			rulelists scheme selector shapefunc shapeoutside shapespecified
-			shorthandtext shorthandtext_grid sizetext snap spacingmoving specified_align
-			specified_anchor specified_fonts specified_gaprules
+			rulelists scheme selector sheettext shapefunc shapeoutside
+			shapespecified shorthandtext shorthandtext_grid sizetext snap
+			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
@@ -95,7 +95,7 @@ func filesOf() map[cut.Home]string {
 			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix varscache`,
-		typed:  `property`,
+		typed:  `property sheet`,
 		medium: `container media scrollstate sizes stylerange`,
 		fonts:  `fontface fontpalette`,
 		markup: `counterstyle default hints`,

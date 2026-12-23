@@ -50,11 +50,11 @@ func (t *Transitions) Declared(n *dom.Node) ([]Declared, []Declared) {
 // declare sets the longhands of d in list, in place where list has one,
 // else after it.
 func declare(list []Declared, d *Declaration) []Declared {
-	if strings.HasPrefix(d.Name, "--") {
+	if strings.HasPrefix(d.Name(), "--") {
 		return list
 	}
 	for _, p := range declaredSides(d) {
-		p.Important = d.Important
+		p.Important = d.Important()
 		i := 0
 		for i < len(list) && list[i].Name != p.Name {
 			i++
@@ -94,14 +94,11 @@ func SideShorthands() map[string][]string { return sideNames }
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its
 // sides, anything else whole.
 func declaredSides(d *Declaration) []Declared {
-	name := d.Name
-	if d.logical != "" {
-		name = d.logical
-	}
-	values := topLevel(d.Value)
+	name, value := d.WrittenName(), sourceOf(d).value
+	values := topLevel(value)
 	long, ok := sideNames[name]
-	if !ok || hasVar(d.Value) || len(values) == 0 || len(values) > len(long) {
-		return []Declared{declared(name, d.Value)}
+	if !ok || hasVar(value) || len(values) == 0 || len(values) > len(long) {
+		return []Declared{declared(name, value)}
 	}
 	pick := func(i int) []Component {
 		switch {

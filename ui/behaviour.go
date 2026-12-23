@@ -88,8 +88,9 @@ func Choose() Arg { return behaviour(dom.Choice) }
 // shows nothing of what is inside it but the first of its children given
 // Discloser, whatever their style; open, it shows everything. A press on
 // that child opens and closes it, a Toggled each time. Its open attribute
-// is set while it is open, and starts it open; :open matches it then.
-// Document.Open and SetOpen read and set it. It gives the element no look.
+// is set while it is open, and starts it open; :open matches it then. Set
+// or removed later, it opens or closes it, a Toggled too. Document.Open
+// and SetOpen read and set it, without events. It gives the element no look.
 func Disclose() Arg { return behaviour(dom.Disclosure) }
 
 // Discloser has an element of any tag do what a summary does: it takes the

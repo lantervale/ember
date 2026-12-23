@@ -24,7 +24,7 @@ func directionOf(e *dom.Node) string {
 		if dir := AutoDirection(p); dir != "" {
 			return dir
 		}
-		if kind, _ := p.Attr("type"); p.Tag() == dom.Input && ASCIILower(kind) == kindTel {
+		if p.Behaviour() == dom.EditLine && inputType(p) == kindTel {
 			return dirLTR
 		}
 	}
@@ -48,7 +48,7 @@ func AutoDirection(e *dom.Node) string {
 // leaving out the elements that set their own (a bdi, a field, a valid
 // dir), a field's that of its value; "" without one.
 func textDirection(e *dom.Node) string {
-	if e.Tag() == dom.Input || e.Tag() == dom.Textarea {
+	if showsValue(e) {
 		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder && textualField(e) {
 			return strongDirection(data.Shadow.Text())
 		}
@@ -62,7 +62,7 @@ func textDirection(e *dom.Node) string {
 			continue
 		}
 		v, _ := c.Attr("dir")
-		if v = ASCIILower(v); c.Tag() == dom.Bdi || c.Tag() == dom.Textarea || c.Tag() == dom.Input ||
+		if v = ASCIILower(v); c.Tag() == dom.Bdi || showsValue(c) ||
 			v == dirLTR || v == dirRTL || v == "auto" {
 			continue
 		}
@@ -73,15 +73,21 @@ func textDirection(e *dom.Node) string {
 	return ""
 }
 
+// showsValue reports whether e shows a value of its own in place of what is
+// inside it.
+func showsValue(e *dom.Node) bool {
+	return e.Tag() == dom.Input || e.Behaviour().EditsText()
+}
+
 // textualField reports whether a field's value is text with a direction
-// of its own: a textarea's, and an input's of the text kinds, the
+// of its own: one of several lines, and an input's of the text kinds, the
 // buttons and hidden; not a date's, a number's, a checkbox's.
 func textualField(e *dom.Node) bool {
-	if e.Tag() == dom.Textarea {
+	if e.Behaviour() == dom.EditText {
 		return true
 	}
-	kind, _ := e.Attr("type")
-	switch ASCIILower(kind) {
+
+	switch inputType(e) {
 	case "", "text", "search", kindTel, "url", "email", "password", "submit", "reset", "button", "hidden":
 		return true
 	}
