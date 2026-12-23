@@ -240,7 +240,7 @@ var properties = map[string]property{
 	"offset-position": {initial: "normal"}, "offset-anchor": {initial: "auto"},
 	"offset-rotate":         {initial: "auto 0deg"},
 	"clip":                  {initial: "auto"},
-	"object-fit":            {initial: "fill"},
+	"object-fit":            {initial: kwFill},
 	"object-position":       {initial: "50% 50%"},
 	"object-view-box":       {initial: "none"},
 	"box-shadow":            {initial: "none"},

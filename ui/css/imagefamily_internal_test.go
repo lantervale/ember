@@ -91,11 +91,11 @@ func mustImage(t *testing.T, value string) specifiedImage {
 	return s
 }
 
-// A background image read then resolved is the image backgroundImage reads
-// on the element in one walk, of the value rewritten in the element's
-// scheme as applyAs rewrote a coloured longhand's: its address, its
-// gradient, its fades, its fallback and its text, on every kind of image,
-// in both schemes.
+// A background image read then resolved is the image the one-walk reader
+// read on the element, of the value rewritten in the element's scheme as
+// applyAs rewrote a coloured longhand's: its address, its gradient, its
+// fades, its fallback and its text, on every kind of image, in both
+// schemes.
 func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 	t.Parallel()
 
@@ -105,7 +105,7 @@ func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 			x.c.Color = hex("#123456")
 			x.c.Dark = dark
 			for _, layer := range imageLayers(t, value) {
-				want := backgroundImage(x, inScheme(layer, dark))
+				want := oneWalkImage(x, inScheme(layer, dark))
 				s, ok := readImage(layer)
 				require.True(t, ok, value)
 				got := x.resolveImage(s)
@@ -174,4 +174,29 @@ func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 		}
 		assert.Equal(t, want, g.Stops[0].Color, "dark=%v: the element's scheme", dark)
 	}
+}
+
+// oneWalkImage reads and works an image out in one walk on the element, as
+// backgroundImage did before the images were described: the oracle of the
+// parity test.
+func oneWalkImage(x *ctx, v []Component) computed.Image {
+	var img computed.Image
+	if len(v) > 0 {
+		if _, ok := gradientKind(v[0]); ok {
+			img.Gradient = x.gradient(v[0])
+		}
+		if x != nil && isCrossFade(v[0]) {
+			img.Fades = x.fades(v[0])
+		}
+		if x != nil && isImageFunction(v[0]) {
+			x.imageOf(v[0], &img)
+		}
+	}
+	if img.Gradient == nil && img.Source == "" {
+		img.Source = imageSource(x, v)
+	}
+	if x != nil {
+		img.Text = x.imageText(v)
+	}
+	return img
 }

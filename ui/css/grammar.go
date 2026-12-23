@@ -689,7 +689,7 @@ var checks = map[string]check{
 	"image-orientation":     single(words("from-image", "none")),
 	"accent-color":          single(either(words("auto"), colorTerm)),
 	"caret-color":           single(either(words("auto"), colorTerm)),
-	"object-fit":            single(words("fill", "contain", "cover", "none", "scale-down")),
+	"object-fit":            single(words(kwFill, "contain", "cover", "none", "scale-down")),
 	"object-position":       checkPosition,
 	"object-view-box":       checkObjectViewBox,
 	"box-shadow":            checkBoxShadow,
@@ -833,7 +833,7 @@ func timingFunction(c Component) error {
 func checkImageSlice(v []Component) error {
 	n := 0
 	for i, c := range v {
-		if isWord(c, "fill") {
+		if isWord(c, kwFill) {
 			if i != 0 && i != len(v)-1 {
 				return fmt.Errorf("fill goes first or last")
 			}

@@ -120,8 +120,8 @@ func browserAgent() *Sheet {
 func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
 	env := &measures{props: newRegistry(all, nil)}
-	m := &matcher{off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
-	pm := &matcher{off: m.off, ranks: m.ranks, env: env}
+	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
+	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
 	return r.warns
@@ -2164,6 +2164,9 @@ type prop struct {
 	// nil until the longhand is described in three parts.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
+	// write is a specified value as a declaration says it, "" for one with no
+	// text; nil for a longhand that writes none.
+	write func(specified any) string
 	// late is the late value of a declaration read through variables, made
 	// at parse (late.go), and settle what it settles to on the element: the
 	// specified value to place, or the keyword of the cascade; false where
@@ -2795,12 +2798,15 @@ var props = func() map[string]prop {
 		"grid-row-end": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
 			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
 
-		"font-family": plain(
-			func(c *computed.Computed) *[]string { return &c.Font.Family },
-			familiesOf, flips[[]string](),
+		"font-family": writtenBy(
+			plain(
+				func(c *computed.Computed) *[]string { return &c.Font.Family },
+				familiesOf, flips[[]string](),
+			),
+			familiesDeclared,
 		),
-		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
-			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
+		"font-size": onElement(func(c *computed.Computed) *float32 { return &c.Font.Size },
+			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
 		propFontStyle: fontStyleProp(),
@@ -2820,16 +2826,16 @@ var props = func() map[string]prop {
 		"line-height": onElement(func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
 			one(readLineHeight), (*ctx).resolveLineHeight, lineHeights),
 		propCaps: keyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }, capsWords),
-		propLigatures: plain(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
-			variantField(propLigatures), flips[string]()),
-		propNumeric: plain(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
-			variantField(propNumeric), flips[string]()),
-		propEastAsian: plain(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
-			variantField(propEastAsian), flips[string]()),
-		propAlternates: plain(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
-			variantField(propAlternates), flips[string]()),
-		propPosition: plain(func(c *computed.Computed) *string { return &c.FontVariant.Position },
-			variantField(propPosition), flips[string]()),
+		propLigatures: variantProp(propLigatures,
+			func(c *computed.Computed) *string { return &c.FontVariant.Ligatures }),
+		propNumeric: variantProp(propNumeric,
+			func(c *computed.Computed) *string { return &c.FontVariant.Numeric }),
+		propEastAsian: variantProp(propEastAsian,
+			func(c *computed.Computed) *string { return &c.FontVariant.EastAsian }),
+		propAlternates: variantProp(propAlternates,
+			func(c *computed.Computed) *string { return &c.FontVariant.Alternates }),
+		propPosition: variantProp(propPosition,
+			func(c *computed.Computed) *string { return &c.FontVariant.Position }),
 		propFeatures: plain(func(c *computed.Computed) *string { return &c.FeatureSettings },
 			featureSettings, flips[string]()),
 		propOpticalSizing: keyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing },
@@ -2841,10 +2847,16 @@ var props = func() map[string]prop {
 			readHyphenChars, (*ctx).resolveHyphenChars, hyphenCharsMoving),
 		propHyphenateLines: onElement(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
 			one(readLines), (*ctx).resolveLines, hyphenLinesMoving),
-		"letter-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
-			one(readLength), (*ctx).resolveSpacing, textSpacings),
-		"word-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
-			one(readLength), (*ctx).resolveSpacing, textSpacings),
+		"letter-spacing": writtenBy(
+			onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
+				one(readLength), (*ctx).resolveSpacing, textSpacings),
+			spacingDeclared,
+		),
+		"word-spacing": writtenBy(
+			onElement(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
+				one(readLength), (*ctx).resolveSpacing, textSpacings),
+			spacingDeclared,
+		),
 		"color": describedTextColor().prop(),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
@@ -2926,23 +2938,15 @@ var props = func() map[string]prop {
 		"scrollbar-width":  scrollbarWidthProp(),
 		"scrollbar-gutter": scrollbarGutterProp(),
 		"scrollbar-color":  scrollbarColor(),
-		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
-			return isWord(v[0], "ellipsis")
-		}, flips[bool]()),
-		"list-style-image": {
-			set: func(x *ctx, v []Component) {
-				x.c.ListImage, x.c.ListGradient = "", nil
-				switch {
-				case isWord(v[0], kwNone):
-				case gradientTerm(v[0]) == nil:
-					x.c.ListGradient = x.gradient(v[0])
-				default:
-					x.c.ListImage = imageSource(x, v)
-				}
-			},
-			inherit: func(dst, src *computed.Computed) { dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient },
-			anim:    anim{kind: discrete},
-		},
+		"text-overflow": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.Ellipsis },
+				func(v []Component) bool { return isWord(v[0], "ellipsis") },
+				flips[bool](),
+			),
+			"clip", "ellipsis",
+		),
+		"list-style-image": listStyleImageProp(),
 		"list-style-position": plain(func(c *computed.Computed) *bool { return &c.ListInside },
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: {
@@ -2957,12 +2961,18 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
 			anim:    visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
 		},
-		"pointer-events": plain(func(c *computed.Computed) *bool { return &c.PointerNone },
-			func(v []Component) bool { return isWord(v[0], "none") }, flips[bool]()),
+		"pointer-events": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.PointerNone },
+				func(v []Component) bool { return isWord(v[0], kwNone) },
+				flips[bool](),
+			),
+			kwAuto, kwNone,
+		),
 		"app-region": keyword(func(c *computed.Computed) *computed.AppRegion { return &c.AppRegion },
 			map[string]computed.AppRegion{"drag": computed.AppRegionDrag, "no-drag": computed.AppRegionNoDrag,
 				"none": computed.AppRegionNoDrag}),
-		"user-select": plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
+		"user-select": inWords(plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
 			func(v []Component) computed.UserSelect {
 				switch strings.ToLower(v[0].Text) {
 				case "text":
@@ -2974,15 +2984,15 @@ var props = func() map[string]prop {
 				}
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
-			}, flips[computed.UserSelect]()),
-		"cursor": plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
+			}, flips[computed.UserSelect]()), "text", kwNone, kwAll),
+		"cursor": inWords(plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
 				return ""
 			}
 			return strings.ToLower(keyword.Text)
-		}, flips[string]()),
+		}, flips[string]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": backgroundImageProp(),
@@ -3107,13 +3117,10 @@ var props = func() map[string]prop {
 		"object-view-box": onElement(func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox },
 			readViewBoxValue, (*ctx).resolveViewBox, viewBoxes),
 		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
-			map[string]computed.ObjectFit{"fill": computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
+			map[string]computed.ObjectFit{kwFill: computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
 				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),
-		"border-image-source": borderImageSource(),
-		"border-image-slice": filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }, field(
-			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] { return &c.OwnRare().BorderImage.Slice },
-			imageSlicesOf, imageSlices,
-		)),
+		"border-image-source": borderImageSourceProp(),
+		"border-image-slice":  borderImageSliceProp(),
 		"border-image-width": onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
@@ -3123,13 +3130,7 @@ var props = func() map[string]prop {
 		),
 		propMaskBoxSource: field(func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
 			imageSource, flips[string]()),
-		propMaskBoxSlice: filled(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image }, field(
-			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
-				return &c.OwnRare().MaskBoxImage.Image.Slice
-			},
-			imageSlicesOf,
-			imageSlices,
-		)),
+		propMaskBoxSlice: maskBoxSliceProp(),
 		propMaskBoxWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Width
@@ -3144,17 +3145,8 @@ var props = func() map[string]prop {
 			return &c.OwnRare().MaskBoxImage.Repeat
 		},
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderSource: imageSourceField(func(c *computed.Computed) *computed.Image {
-			return &c.OwnRare().MaskBorder.Image
-		}),
-		propMaskBorderSlice: filled(func(c *computed.Computed) *computed.Image {
-			return &c.OwnRare().MaskBorder.Image
-		}, field(
-			func(c *computed.Computed) *computed.Sides[computed.ImageSlice] {
-				return &c.OwnRare().MaskBorder.Image.Slice
-			}, imageSlicesOf,
-			imageSlices,
-		)),
+		propMaskBorderSource: maskBorderSourceProp(),
+		propMaskBorderSlice:  maskBorderSliceProp(),
 		propMaskBorderWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
 			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
@@ -3397,7 +3389,7 @@ func filled(get func(*computed.Computed) *computed.Image, p prop) prop {
 	set, inherit := p.set, p.inherit
 	p.set = func(x *ctx, v []Component) {
 		set(x, v)
-		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, "fill") })
+		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwFill) })
 	}
 	p.inherit = func(dst, src *computed.Computed) {
 		inherit(dst, src)
@@ -3428,21 +3420,6 @@ func withFill(
 		get(dst).Fill = fill
 		return true
 	}
-}
-
-// imageSlicesOf is a border image's slice, side by side; 100% alone is
-// the whole picture, none cut.
-func imageSlicesOf(_ *ctx, v []Component) computed.Sides[computed.ImageSlice] {
-	var n []computed.ImageSlice
-	for _, c := range v {
-		if isWord(c, "fill") {
-			continue
-		}
-		slice := computed.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage}
-		n = append(n, slice)
-	}
-	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
-	return computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 }
 
 // imageRepeatsOf is a border image's repeat across and down.
@@ -3524,25 +3501,6 @@ func imageSource(x *ctx, v []Component) string {
 		return src
 	}
 	return x.base.Resolve(src)
-}
-
-// imageSourceField is border-image-source or mask-border-source: the
-// source of the image get reads, and its text, flipping halfway.
-func imageSourceField(get func(*computed.Computed) *computed.Image) prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			img := get(x.c)
-			img.Source = imageSource(x, v)
-			img.Text = x.imageText(v)
-		},
-		inherit: func(dst, src *computed.Computed) {
-			from := get(src)
-			to := get(dst)
-			to.Source = from.Source
-			to.Text = from.Text
-		},
-		anim: anim{kind: discrete},
-	}
 }
 
 func (x *ctx) backgroundSize(v []Component) computed.BackgroundSize {
@@ -3630,31 +3588,6 @@ func fontRelative(unit string) bool {
 	default:
 		return u == unitEx || u == unitCh || u == unitCap || u == unitIc || u == unitLh
 	}
-}
-
-func (x *ctx) fontSize(v []Component) float32 {
-	c := v[0]
-	f, p := &x.c.Font, x.parent.Font
-	if x.root {
-		p = x.env.initialStyle().Font
-	}
-	f.Keyword = 0
-	if c.Kind == Ident {
-		switch w := strings.ToLower(c.Text); w {
-		case "smaller":
-			return x.parent.Font.Size / 1.2
-		case "larger":
-			return x.parent.Font.Size * 1.2
-		default:
-			f.Absolute = false
-			i := slices.Index(fontKeywords, w)
-			f.Keyword = int8(i + 1) //nolint:gosec // one of eight
-			return x.keywordSize(f.Keyword, x.monospace(f))
-		}
-	}
-	f.Absolute = p.Absolute || c.Kind == Dimension && !fontRelative(strings.ToLower(c.Unit))
-	l := x.length(c)
-	return l.Px + l.Percent*x.parent.Font.Size/100
 }
 
 // keywordSize is the size of font-size's keyword k, in the default

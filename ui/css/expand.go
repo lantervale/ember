@@ -368,7 +368,7 @@ func expandGridLines(long []string, v []Component, out map[string][]Component) e
 // returns where it stopped.
 func expandImageSlice(long []string, v []Component, i int, out map[string][]Component) (int, error) {
 	j := i
-	for j < len(v) && (v[j].Kind == Number || v[j].Kind == Percentage || isWord(v[j], "fill")) {
+	for j < len(v) && (v[j].Kind == Number || v[j].Kind == Percentage || isWord(v[j], kwFill)) {
 		j++
 	}
 	if err := checkImageSlice(v[i:j]); err != nil {
@@ -417,7 +417,7 @@ func expandBorderImage(name string, long []string, v []Component, out map[string
 			}
 			out[repeat] = v[i:j]
 			i = j
-		case c.Kind == Number || c.Kind == Percentage || isWord(c, "fill"):
+		case c.Kind == Number || c.Kind == Percentage || isWord(c, kwFill):
 			if out[slice] != nil {
 				return fmt.Errorf("%s has two slices", name)
 			}
@@ -430,10 +430,10 @@ func expandBorderImage(name string, long []string, v []Component, out map[string
 		}
 	}
 	if name == shortMaskBox && out[slice] != nil && !slices.ContainsFunc(out[slice], func(c Component) bool {
-		return isWord(c, "fill")
+		return isWord(c, kwFill)
 	}) {
 		// Chrome's shorthand always fills the middle.
-		out[slice] = append(slices.Clone(out[slice]), word("fill"))
+		out[slice] = append(slices.Clone(out[slice]), word(kwFill))
 	}
 	return nil
 }
