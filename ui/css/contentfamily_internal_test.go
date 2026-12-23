@@ -90,7 +90,7 @@ func TestAListStyleIsAShapeAStringOrACounterStyle(t *testing.T) {
 		"Lower-Roman": {style: computed.ListCounter, name: "lower-roman"},
 		"My-Style":    {style: computed.ListCounter, name: "My-Style"},
 	} {
-		got, ok := readListStyleType(namesValue(t, "list-style-type: " + text)[0])
+		got, ok := readListStyleType(namesValue(t, "list-style-type: "+text)[0])
 		assert.True(t, ok, text)
 		assert.Equal(t, want, got, text)
 	}
