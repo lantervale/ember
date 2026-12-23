@@ -725,6 +725,9 @@ func (d *Document) fire(n *Node, e control.Events) {
 		if v, _ := n.Attr("dir"); strings.EqualFold(v, "auto") {
 			dom.Invalidate(n, "[dir")
 		}
+		if _, ok := d.machine(n).(*control.Range); ok {
+			d.replay.repaint = true // its number is in no node
+		}
 	}
 	if e.Has(control.Changed) {
 		d.events = append(d.events, Changed{n})
