@@ -1,6 +1,11 @@
 package css
 
-import "math"
+import (
+	"math"
+	"strings"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+)
 
 // The longhands of one length-percentage, a keyword or two beside it, that
 // the element works out: read here with nothing of the element, resolved in
@@ -240,4 +245,166 @@ func readWeight(c Component) (specifiedWeight, bool) {
 	}
 
 	return specifiedWeight{number: float32(math.Round(c.Num))}, true
+}
+
+// specifiedWhole is an integer as declared: the number written, or math
+// worked out on the element and rounded to the nearest, halves up.
+type specifiedWhole struct {
+	plain bool
+	n     int
+	math  Dim
+}
+
+// readWhole reads a number or math of numbers.
+func readWhole(c Component) (specifiedWhole, bool) {
+	if c.Kind == Number {
+		return specifiedWhole{plain: true, n: int(c.Num)}, true
+	}
+	d, err := parseDim(c)
+
+	return specifiedWhole{math: d}, err == nil
+}
+
+// specifiedCount is column-count as declared: auto, or a whole number.
+type specifiedCount struct {
+	auto  bool
+	whole specifiedWhole
+}
+
+// readCount reads auto or a whole number.
+func readCount(c Component) (specifiedCount, bool) {
+	if isWord(c, kwAuto) {
+		return specifiedCount{auto: true}, true
+	}
+	whole, ok := readWhole(c)
+
+	return specifiedCount{whole: whole}, ok
+}
+
+// specifiedLines is hyphenate-limit-lines as declared: no-limit, or a
+// whole number.
+type specifiedLines struct {
+	noLimit bool
+	whole   specifiedWhole
+}
+
+// readLines reads no-limit or a whole number.
+func readLines(c Component) (specifiedLines, bool) {
+	if isWord(c, kwNoLimit) {
+		return specifiedLines{noLimit: true}, true
+	}
+	whole, ok := readWhole(c)
+
+	return specifiedLines{whole: whole}, ok
+}
+
+// specifiedGridLine is a grid line as declared: auto, a span, a name, a
+// whole number, in any mix.
+type specifiedGridLine struct {
+	span     bool
+	name     string
+	numbered bool
+	n        specifiedWhole
+}
+
+// readGridLine reads a grid line's words and number.
+func readGridLine(v []Component) (specifiedGridLine, bool) {
+	if len(v) == 0 {
+		return specifiedGridLine{}, false
+	}
+
+	var g specifiedGridLine
+	for _, c := range v {
+		switch {
+		case isWord(c, kwAuto):
+		case isWord(c, "span"):
+			g.span = true
+		case c.Kind == Ident:
+			g.name = c.Text
+		default:
+			g.numbered = true
+			g.n, _ = readWhole(c)
+		}
+	}
+
+	return g, true
+}
+
+// specifiedBaselineShift is baseline-shift as declared: a word, or a length.
+type specifiedBaselineShift struct {
+	word   string
+	length specifiedLength
+}
+
+// readBaselineShift reads a word or a length.
+func readBaselineShift(c Component) (specifiedBaselineShift, bool) {
+	if c.Kind == Ident {
+		return specifiedBaselineShift{word: strings.ToLower(c.Text)}, true
+	}
+	length, ok := readLength(c)
+
+	return specifiedBaselineShift{length: length}, ok
+}
+
+// specifiedSizeAdjust is font-size-adjust as declared: none, or a metric
+// and from-font or a number.
+type specifiedSizeAdjust struct {
+	none     bool
+	metric   computed.FontMetric
+	fromFont bool
+	value    Dim
+}
+
+// readSizeAdjust reads none, or an optional metric then from-font or a
+// number.
+func readSizeAdjust(v []Component) (specifiedSizeAdjust, bool) {
+	if len(v) == 0 {
+		return specifiedSizeAdjust{}, false
+	}
+	if isWord(v[0], kwNone) {
+		return specifiedSizeAdjust{none: true}, true
+	}
+
+	var s specifiedSizeAdjust
+	if len(v) == 2 {
+		s.metric = fontMetrics[lowerWord(v[0])]
+		v = v[1:]
+	}
+	if isWord(v[0], kwFromFont) {
+		s.fromFont = true
+		return s, true
+	}
+	s.value, _ = readNumber(v[0])
+
+	return s, true
+}
+
+// specifiedEmphasis is text-emphasis-style as declared: a string, none,
+// or marks, filled or open and a shape.
+type specifiedEmphasis struct {
+	text   string
+	quoted bool
+	none   bool
+	marks  emphasisMarks
+}
+
+// readEmphasis reads a string, none or the marks.
+func readEmphasis(v []Component) (specifiedEmphasis, bool) {
+	if len(v) == 0 {
+		return specifiedEmphasis{}, false
+	}
+	if v[0].Kind == String {
+		return specifiedEmphasis{text: cssString(v[0].Text), quoted: true}, true
+	}
+	if isWord(v[0], kwNone) {
+		return specifiedEmphasis{none: true}, true
+	}
+	marks, _ := readEmphasisStyle(v)
+
+	return specifiedEmphasis{marks: marks}, true
+}
+
+// readWord reads a keyword as its lowercase text.
+func readWord(c Component) (string, bool) {
+	return strings.ToLower(c.Text), true
 }
