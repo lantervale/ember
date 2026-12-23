@@ -1,7 +1,6 @@
 package paint
 
 import (
-	"math"
 	"slices"
 	"sync"
 
@@ -51,10 +50,9 @@ type LiveSet struct {
 	// places an open list.
 	viewport, window geom.Rect
 	// transformed is set when the paint drew a box under a CSS transform
-	// that turns or scales; fractionalText when a replay placed a chunk
-	// drawing text by a fraction of a pixel; placed when a replay placed a
-	// chunk by reference at all.
-	transformed, fractionalText, placed bool
+	// that turns or scales; placed when a replay placed a chunk by
+	// reference at all.
+	transformed, placed bool
 	// slabs hold the chunks' clip chains, copied from the paint's, which
 	// the next paint reuses.
 	slabs [][]clip
@@ -205,7 +203,7 @@ func (l *LiveSet) Gaps() []twod.Gap {
 }
 
 func (l *LiveSet) reset() {
-	l.transformed, l.fractionalText, l.placed, l.composed = false, false, false, false
+	l.transformed, l.placed, l.composed = false, false, false
 	clear(l.byBox)
 	clear(l.nodes)
 	l.nodes = append(l.nodes[:0], chunk{chunk: true})
@@ -591,19 +589,12 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 		p.rebuilt(set, k)
 		return
 	}
-	move := geom.Vec2{}
-	if p.placing && node.part.e.b != nil {
-		// an open list has no box: it is placed by its own place()
-		move = node.part.xf.BasisXform(At(node.part.e.b, p.scale).Sub(node.part.e.at))
-	}
+	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
 		move = move.Add(by)
 		placing := twod.Placing{Offset: move, Clip: p.placedIn, Clipped: p.placedClipped}
 		set.placed = true
-		if node.rec.Glyphs() && offPixels(move) {
-			set.fractionalText = true
-		}
 		under := func() {
 			p.shift = geom.Vec2{}
 			p.use(nil)
@@ -626,10 +617,19 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	p.shift = geom.Vec2{}
 }
 
-// GlyphsOffGrid reports whether glyphs of the frame lie off the pixel
-// grid: drawn under a CSS transform that turns or scales, or placed by a
-// fraction of a pixel, each on a grid of its own.
-func (l *LiveSet) GlyphsOffGrid() bool { return l.transformed || l.fractionalText }
+// placedMove is how far part's box moved in the surface's pixels since the
+// paint, when the frame is placed: the page's scroll, a sticky box's
+// hold. The move shifts the part's transform origin and places its
+// recording, both in the surface's space, whatever the part's own
+// transform turns or scales. An open list has no box: it is placed by
+// its own place().
+func (p *painter) placedMove(part livePart) geom.Vec2 {
+	if !p.placing || part.e.b == nil {
+		return geom.Vec2{}
+	}
+
+	return At(part.e.b, p.scale).Sub(part.e.at)
+}
 
 // Placed reports whether the last replay placed a chunk by reference: a
 // translation added to float positions, which a check holds within a
@@ -651,12 +651,7 @@ func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
 		return geom.Vec2{}, false
 	}
 
-	return part.xf.BasisXform(now.Origin.Sub(part.local.Origin)), true
-}
-
-// offPixels reports whether v is off the whole pixels on an axis.
-func offPixels(v geom.Vec2) bool {
-	return v.X != float32(math.Trunc(float64(v.X))) || v.Y != float32(math.Trunc(float64(v.Y)))
+	return now.Origin.Sub(part.local.Origin), true
 }
 
 // Chunks calls f with the box of each stacking context the tree holds
@@ -746,10 +741,7 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	part := node.part
 	parent := node.parent
 	slot := slices.Index(set.nodes[parent].kids, k)
-	move := geom.Vec2{}
-	if p.placing && part.e.b != nil {
-		move = part.xf.BasisXform(At(part.e.b, p.scale).Sub(part.e.at))
-	}
+	move := p.placedMove(part)
 	set.nodes[parent].kids = slices.Delete(set.nodes[parent].kids, slot, slot+1)
 	set.release(k)
 	live, open := p.live, set.open
