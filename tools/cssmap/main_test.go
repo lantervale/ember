@@ -1,7 +1,6 @@
 package main
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,51 +19,37 @@ func TestEachFileHasOneHome(t *testing.T) {
 	assert.Len(t, plan().Files, listed)
 }
 
-// A new file without a home fails nothing: doc-writer places it with the
-// next measure. A home for a file that is gone is a mistake.
-func TestEachHomeIsOfAFileThatExists(t *testing.T) {
-	t.Chdir(filepath.Join("..", ".."))
-
-	_, err := measure()
-
-	assert.NoError(t, err)
-}
-
-func TestAnUnplacedFileIsToldAndNoFailure(t *testing.T) {
+func TestWhatHomesGoMissesIsAWarning(t *testing.T) {
 	pkg := &cut.Package{Files: []cut.File{
 		{Name: "align.go", Lines: 12},
 		{Name: "fresh.go", Lines: 30, TokenFree: true},
 	}}
-	target := &cut.Plan{
+	study := cut.NewStudy(pkg, &cut.Plan{
 		Homes: []cut.Home{language},
-		Files: map[string]cut.Home{"align.go": language},
-	}
+		Files: map[string]cut.Home{
+			"align.go": language,
+			"old.go":   language,
+			"older.go": language,
+		},
+	})
 
-	study, err := hold(pkg, target)
-
-	require.NoError(t, err)
-	assert.Equal(t, "warning: homes.go places 1 file of ui/css nowhere: fresh\n", warning(study))
+	assert.Equal(t,
+		"warning: homes.go does not place: fresh\n"+
+			"warning: homes.go places what is gone: old, older\n",
+		warnings(study))
 	assert.Contains(t, unplacedTable(study), "| `fresh` | 30 | token-free |\n")
 	assert.Contains(t, filesTable(study), "| `fresh` | 30 | `unplaced` |")
+	assert.NotContains(t, filesTable(study), "`old`")
 }
 
-func TestWithEveryFilePlacedThereIsNoWarning(t *testing.T) {
+func TestWithEachFilePlacedThereIsNoWarning(t *testing.T) {
 	pkg := &cut.Package{Files: []cut.File{{Name: "align.go"}}}
-	target := &cut.Plan{Files: map[string]cut.Home{"align.go": language}}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Files: map[string]cut.Home{"align.go": language},
+	})
 
-	study, err := hold(pkg, target)
-
-	require.NoError(t, err)
-	assert.Empty(t, warning(study))
+	assert.Empty(t, warnings(study))
 	assert.Equal(t, "None.\n", unplacedTable(study))
-}
-
-func TestAHomeOfAFileThatIsGoneIsRefused(t *testing.T) {
-	target := &cut.Plan{Files: map[string]cut.Home{"old.go": language}}
-
-	_, err := hold(&cut.Package{}, target)
-
-	assert.ErrorContains(t, err, "old.go")
 }
 
 func TestTheTablesGoInTheirPlaces(t *testing.T) {
