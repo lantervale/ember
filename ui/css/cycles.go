@@ -19,7 +19,7 @@ func (x *ctx) unitCycles(casc cascaded) {
 			continue
 		}
 		x.stack = append(x.stack, name)
-		x.substitute(sourceOf(d).value)
+		x.reader().substitute(sourceOf(d).value)
 		x.stack = x.stack[:len(x.stack)-1]
 	}
 }

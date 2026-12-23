@@ -101,8 +101,8 @@ func taintOf(v []Component, on bool) []Component {
 
 // noteTaint notes that an if() condition read a tainted value, which
 // taints what the if() gives.
-func (x *ctx) noteTaint(v []Component) {
+func (r reader) noteTaint(v []Component) {
 	if anyTainted(v) {
-		x.readTainted = true
+		r.readTainted = true
 	}
 }

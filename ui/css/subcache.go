@@ -85,7 +85,7 @@ func (c *subCache) clear() {
 // false when the value is the element's own whatever its custom
 // properties: inside a custom function's call, or with the cache off.
 func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
-	if x.varsCache == nil || varsCacheOff || len(x.frames) > 0 {
+	if x.varsCache == nil || varsCacheOff || len(x.reading.frames) > 0 {
 		return subKey{}, false
 	}
 	key := subKey{decl: d, customs: x.c.Customs.Identity()}
@@ -99,7 +99,7 @@ func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
 // something else than its custom properties, or d has no var().
 func (x *ctx) substituted(d *Declaration) ([]Component, bool, *subEntry) {
 	if !hasVar(sourceOf(d).value) {
-		v, ok := x.substituteKeyed(d)
+		v, ok := x.reader().substituteKeyed(d)
 		return v, ok, nil
 	}
 	key, keyed := x.subKeyOf(d)
@@ -109,10 +109,10 @@ func (x *ctx) substituted(d *Declaration) ([]Component, bool, *subEntry) {
 		}
 	}
 	perNodeBefore := x.perNode
-	x.beyondVars = false
-	v, ok := x.substituteKeyed(d)
-	elementsOwn := x.beyondVars || x.perNode && !perNodeBefore || hasRandom(v) || readsElement(v)
-	x.beyondVars = false
+	x.reading.beyondVars = false
+	v, ok := x.reader().substituteKeyed(d)
+	elementsOwn := x.reading.beyondVars || x.perNode && !perNodeBefore || hasRandom(v) || readsElement(v)
+	x.reading.beyondVars = false
 	if !keyed || elementsOwn {
 		return v, ok, nil
 	}
@@ -135,7 +135,7 @@ func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
 	}
 	var long map[string][]Component
 	if subOK && !urlTainted(sub, false) {
-		long, _ = expand(d.Name(), items(x.elementMath(sub, d.Name())))
+		long, _ = expand(d.Name(), items(x.reader().elementMath(sub, d.Name())))
 	}
 	if e != nil {
 		e.long, e.expanded = long, true

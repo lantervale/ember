@@ -532,22 +532,8 @@ func explicitInherit(sheets []*Sheet) bool {
 type ctx struct {
 	c, parent *computed.Computed
 	em, rem   float32
-	// randomProp is the property whose declaration is being
-	// substituted, and earlyAt how many random()s its typed attr()s
-	// gave, keyed ua-early-<property>-<n>.
-	randomProp string
-	earlyAt    int
-	// calls counts the custom functions the declaration calls, and
-	// invocation names the one being called, which an element-scoped
-	// random() in it is keyed to besides the element.
-	calls      int
-	invocation string
-	// randomAt counts the random()s the declaration's if() conditions
-	// read.
-	randomAt int
-	// wrapNumbers has a random() worked out to a number other than an
-	// integer written in calc(), for a grammar of integers.
-	wrapNumbers bool
+	// reading is where the substitution of its declarations stands (reader.go).
+	reading reading
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -560,14 +546,6 @@ type ctx struct {
 	// the element's font, lineRead once one read lh.
 	fontRead, lineRead bool
 	vars               map[string][]Component
-	// frames are the custom functions being called, the innermost last.
-	frames []*frame
-	// inContent is set while content's value is substituted, whose attr()
-	// of a name alone content reads itself.
-	inContent bool
-	// readTainted is set while an if() is answered once one of its
-	// conditions read a tainted value (taint.go).
-	readTainted bool
 	// inherited are the custom properties the element starts from.
 	inherited computed.Customs
 	resolving map[string]bool
@@ -593,10 +571,6 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base     *rules.Origin
 	expanded map[*Declaration]map[string][]Component
-	// beyondVars is set while a substitution reads something else than
-	// the element's custom properties (env(), if(), attr(), a custom
-	// function): its result is the element's own (substituted).
-	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
 	// late is what the element noted of the questions a late value asked
@@ -1377,10 +1351,10 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	}
 	x.resolving[name] = true
 	x.stack = append(x.stack, name)
-	prop, calls, at := x.randomProp, x.calls, x.randomAt
-	x.randomProp, x.calls, x.randomAt = name, 0, 0
-	v, ok := x.substitute(sourceOf(d).value)
-	x.randomProp, x.calls, x.randomAt = prop, calls, at
+	prop, calls, at := x.reading.randomProp, x.reading.calls, x.reading.randomAt
+	x.reading.randomProp, x.reading.calls, x.reading.randomAt = name, 0, 0
+	v, ok := x.reader().substitute(sourceOf(d).value)
+	x.reading.randomProp, x.reading.calls, x.reading.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
 		x.unitCycle(v)
@@ -1394,7 +1368,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 		var text string
 		var taint bool
 		if ok {
-			v = percentLiterals(x.elementMath(v, name), false)
+			v = percentLiterals(x.reader().elementMath(v, name), false)
 		}
 		text, ok, taint = x.registered(r, v, ok)
 		v = nil
@@ -1418,107 +1392,6 @@ func (x *ctx) customKeyword(name string, v []Component, ok bool) ([]Component, b
 		return taintOf(parsedVar(custom.Text), custom.Tainted), true
 	}
 	return nil, false
-}
-
-// substitute replaces every var() in v, and the other functions the
-// cascade replaces as it does (substitutes).
-func (x *ctx) substitute(v []Component) ([]Component, bool) {
-	if !hasVar(v) {
-		return v, true
-	}
-	out := make([]Component, 0, len(v))
-	for _, c := range v {
-		if val, ok, replaced := x.replaced(c); replaced {
-			if !ok {
-				return nil, false
-			}
-			out = append(out, val...)
-			continue
-		}
-		switch {
-		case len(c.Args) > 0:
-			args, ok := x.substitute(c.Args)
-			if !ok {
-				return nil, false
-			}
-			c.Args = args
-			out = append(out, c)
-		default:
-			out = append(out, c)
-		}
-	}
-	return out, true
-}
-
-// replaced is what c stands for when it is a function substitute
-// replaces here: var(), env(), if(), attr() and a custom function's
-// call; replaced is false for any other component.
-func (x *ctx) replaced(c Component) ([]Component, bool, bool) {
-	if c.Kind != Function {
-		return nil, false, false
-	}
-	var val []Component
-	var ok bool
-	switch {
-	case strings.EqualFold(c.Text, "var"):
-		val, ok = x.varValue(c)
-	case strings.EqualFold(c.Text, "env"):
-		x.beyondVars = true
-		val, ok = x.envValue(c)
-	case strings.EqualFold(c.Text, "if"):
-		x.beyondVars = true
-		val, ok = x.ifValue(c)
-	case strings.EqualFold(c.Text, "attr") && (!x.inContent || len(trim(c.Args)) != 1):
-		x.beyondVars = true
-		val, ok = x.attrValue(c)
-	case strings.HasPrefix(c.Text, "--"):
-		x.beyondVars = true
-		val, ok = x.call(c)
-	default:
-		return nil, false, false
-	}
-	return val, ok, true
-}
-
-// varValue is what var() c stands for: the custom property of the
-// custom functions being called or of the element, else its fallback.
-func (x *ctx) varValue(c Component) ([]Component, bool) {
-	args := trim(c.Args)
-	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
-		return nil, false
-	}
-	val, ok, found := x.frameVar(args[0].Text)
-	if !found {
-		val, ok = x.lookup(args[0].Text)
-	}
-	if ok {
-		return taintedWhole(val), true
-	}
-	rest := trim(args[1:])
-	if len(rest) == 0 || rest[0].Kind != Comma {
-		return nil, false
-	}
-	return x.substitute(trim(rest[1:]))
-}
-
-// envValue is what env() c stands for: its variable, else its fallback,
-// false when it has neither.
-func (x *ctx) envValue(c Component) ([]Component, bool) {
-	args := trim(c.Args)
-	if len(args) == 0 || args[0].Kind != Ident {
-		return nil, false
-	}
-	rest := trim(args[1:])
-	if len(rest) > 0 && rest[0].Kind != Comma {
-		return nil, false
-	}
-	if val, ok := x.env.variable(args[0].Text); ok {
-		return val, true
-	}
-	if len(rest) == 0 {
-		return nil, false
-	}
-	return x.substitute(trim(rest[1:]))
 }
 
 // apply computes one longhand from its winning declaration, or from
@@ -1709,29 +1582,14 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case src.vals != nil:
 		return src.vals, true
 	default:
-		x.inContent = name == kwContent
+		x.reading.inContent = name == kwContent
 		v, ok, _ := x.substituted(d)
-		x.inContent = false
+		x.reading.inContent = false
 		if urlTainted(v, false) {
 			return nil, false
 		}
-		return x.elementMath(v, name), ok
+		return x.reader().elementMath(v, name), ok
 	}
-}
-
-// substituteKeyed is d's value substituted, each random() it then holds
-// given the key Chrome writes for it (keyRandoms), as one a var() or an
-// attr() brought in is keyed only once substituted; a typed attr()'s own
-// random()s are keyed ua-early-<property>-<n>.
-func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
-	prop, value := d.WrittenName(), sourceOf(d).value
-	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
-	v, ok := x.substitute(value)
-	x.randomProp = ""
-	if ok && hasRandom(v) && !onlyRandom(value) {
-		v = keyRandoms(v, prop)
-	}
-	return v, ok
 }
 
 // keyOf is the longhand d gives name the value of: the other side's

@@ -404,13 +404,13 @@ func randomArgSpecified(name string, arg []Component) string {
 // where wrap and it is no integer, a length in px, an angle in deg or a
 // time in s; false where it reads a percentage or a relative unit, or is
 // not finite, left to the math that takes it.
-func (x *ctx) randomLiteral(c Component, wrap bool) (Component, bool) {
+func (r reader) randomLiteral(c Component, wrap bool) (Component, bool) {
 	parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma })
 	for i := 1; i < len(parts); i++ {
 		// lengths in em, rem or the viewport's units worked out, so
 		// that their order is known
 		if a, err := parseCalc(parts[i]); err == nil && a.Type() == typeLength {
-			a = a.Absolute(x.units(&a))
+			a = a.Absolute(r.on.units(&a))
 			if px, known := a.Constant(); known {
 				parts[i] = []Component{{Token: Token{Kind: Dimension, Num: px, Unit: "px"}}}
 			}

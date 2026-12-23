@@ -35,19 +35,19 @@ const (
 // ifValue is what if() c stands for: the value of its first branch
 // whose condition holds, nothing when none does; tainted as a whole when
 // a condition read a tainted value.
-func (x *ctx) ifValue(c Component) ([]Component, bool) {
-	outer := x.readTainted
-	x.readTainted = false
-	v, ok := x.branchValue(c)
-	if x.readTainted {
+func (r reader) ifValue(c Component) ([]Component, bool) {
+	outer := r.readTainted
+	r.readTainted = false
+	v, ok := r.branchValue(c)
+	if r.readTainted {
 		v = tainted(v)
 	}
-	x.readTainted = outer
+	r.readTainted = outer
 	return v, ok
 }
 
 // branchValue is the value of c's first branch whose condition holds.
-func (x *ctx) branchValue(c Component) ([]Component, bool) {
+func (r reader) branchValue(c Component) ([]Component, bool) {
 	for _, branch := range splitOn(c.Args, func(c Component) bool { return c.Kind == Semicolon }) {
 		branch = trim(branch)
 		if len(branch) == 0 {
@@ -63,12 +63,12 @@ func (x *ctx) branchValue(c Component) ([]Component, bool) {
 		if colon < 0 {
 			return nil, false
 		}
-		holds, ok := x.condition(items(branch[:colon]))
+		holds, ok := r.condition(items(branch[:colon]))
 		if !ok {
 			return nil, false
 		}
 		if holds {
-			return x.substitute(trim(branch[colon+1:]))
+			return r.substitute(trim(branch[colon+1:]))
 		}
 	}
 	return nil, true
@@ -77,7 +77,7 @@ func (x *ctx) branchValue(c Component) ([]Component, bool) {
 // condition answers an if() condition: else, or style(), media() and
 // supports() queries joined by and, or or not, false for one it can't
 // read.
-func (x *ctx) condition(cs []Component) (bool, bool) {
+func (r reader) condition(cs []Component) (bool, bool) {
 	if len(cs) == 1 && isWord(cs[0], "else") {
 		return true, true
 	}
@@ -88,10 +88,10 @@ func (x *ctx) condition(cs []Component) (bool, bool) {
 		if len(cs) != 2 {
 			return false, false
 		}
-		v, ok := x.test(cs[1])
+		v, ok := r.test(cs[1])
 		return !v, ok
 	}
-	result, ok := x.test(cs[0])
+	result, ok := r.test(cs[0])
 	joined := ""
 	for i := 1; ok && i < len(cs); i += 2 {
 		if i+1 >= len(cs) || !isWord(cs[i], "and", "or") || joined != "" && !isWord(cs[i], joined) {
@@ -99,7 +99,7 @@ func (x *ctx) condition(cs []Component) (bool, bool) {
 		}
 		joined = strings.ToLower(cs[i].Text)
 		var next bool
-		next, ok = x.test(cs[i+1])
+		next, ok = r.test(cs[i+1])
 		if joined == kwAnd {
 			result = result && next
 		} else {
@@ -110,24 +110,23 @@ func (x *ctx) condition(cs []Component) (bool, bool) {
 }
 
 // test answers one query of an if() condition.
-func (x *ctx) test(c Component) (bool, bool) {
+func (r reader) test(c Component) (bool, bool) {
 	switch {
 	case c.Kind == LParen:
-		return x.condition(items(c.Args))
+		return r.condition(items(c.Args))
 	case c.Kind != Function:
 		return false, false
 	}
 	switch strings.ToLower(c.Text) {
 	case fnStyle:
-		return x.styleQuery(c.Args)
+		return r.styleQuery(c.Args)
 	case "media":
 		p := mediaParser{warn: func(Pos, string, ...any) {}}
-		x.env.mediaRead = true
 		q := c.Args
 		if feature(items(q)) {
 			q = []Component{{Token: Token{Kind: LParen}, Args: q}}
 		}
-		return matches(p.list(q), x.env.media), true
+		return r.on.mediumMatches(p.list(q)), true
 	case atSupports:
 		args := trim(c.Args)
 		if len(args) == 1 && args[0].Kind == Function {
@@ -148,36 +147,36 @@ func feature(cs []Component) bool {
 // styleQuery answers style(--name: value) on the element: whether its
 // custom property computes to what value does; style(--name) whether it
 // has a value other than its initial one.
-func (x *ctx) styleQuery(args []Component) (bool, bool) {
+func (r reader) styleQuery(args []Component) (bool, bool) {
 	args = trim(args)
 	if q, ok := parseRangeQuery(args); ok {
-		return q.holds(x.rangeSide), true
+		return q.holds(r.rangeSide), true
 	}
 	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
 		// a query that isn't one of a custom property is false, not an error
 		return false, true
 	}
 	name := args[0].Text
-	own, has := x.lookup(name)
-	x.noteTaint(own)
-	r := x.env.props.get(name)
+	own, has := r.on.lookup(name)
+	r.noteTaint(own)
+	registered := r.on.registration(name)
 	rest := trim(args[1:])
 	if len(rest) == 0 {
-		if r != nil {
-			return has && join(own) != r.initial, true
+		if registered != nil {
+			return has && join(own) != registered.initial, true
 		}
 		return has, true
 	}
 	if rest[0].Kind != Colon {
 		return false, true
 	}
-	want, ok := x.substitute(trim(rest[1:]))
+	want, ok := r.substitute(trim(rest[1:]))
 	if !ok {
 		return false, true
 	}
-	x.noteTaint(want)
-	if r != nil {
-		w, typed := x.typed(r.syntax, want)
+	r.noteTaint(want)
+	if registered != nil {
+		w, typed := r.on.typed(registered.syntax, want)
 		return typed && has && w == join(own), true
 	}
 	return has && normalTokens(own) == normalTokens(want), true
@@ -191,7 +190,7 @@ func normalTokens(v []Component) string {
 // attrValue is what attr() c stands for on the element: its attribute
 // as a string, or parsed as the type or unit it names, else its
 // fallback; false when it has neither.
-func (x *ctx) attrValue(c Component) ([]Component, bool) {
+func (r reader) attrValue(c Component) ([]Component, bool) {
 	args := trim(c.Args)
 	if len(args) == 0 || args[0].Kind != Ident {
 		return nil, false
@@ -210,14 +209,14 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 		}
 		fallback, hasFallback = trim(rest[1:]), true
 	}
-	if v, ok := x.attrTyped(name, kind); ok {
-		if kind.Kind != EOF && x.randomProp != "" {
-			v = keyRandomsAt(v, "early-"+x.randomProp, &x.earlyAt)
+	if v, ok := r.attrTyped(name, kind); ok {
+		if kind.Kind != EOF && r.randomProp != "" {
+			v = keyRandomsAt(v, "early-"+r.randomProp, &r.earlyAt)
 		}
 		return tainted(v), true
 	}
 	if hasFallback {
-		v, ok := x.substitute(fallback)
+		v, ok := r.substitute(fallback)
 		return tainted(v), ok
 	}
 	if kind.Kind == EOF || isWord(kind, "raw-string") {
@@ -229,12 +228,8 @@ func (x *ctx) attrValue(c Component) ([]Component, bool) {
 // attrTyped is the element's attribute name as kind reads it: a string
 // without one, else parsed as type(<syntax>), a number in a unit, a
 // percentage with %, or a plain number with `number`.
-func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
-	if x.node == nil {
-		return nil, false
-	}
-	x.perNode = true
-	text, ok := x.node.Attr(name)
+func (r reader) attrTyped(name string, kind Component) ([]Component, bool) {
+	text, ok := r.on.Attribute(name)
 	if !ok {
 		return nil, false
 	}
@@ -248,7 +243,7 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 		if err != nil || len(v) == 0 || hasVar(v) && !onlyRandom(v) || checkRandoms(v) != nil {
 			return nil, false
 		}
-		if _, typed := x.typed(syn, randomPlaceholders(v)); !typed {
+		if _, typed := r.on.typed(syn, randomPlaceholders(v)); !typed {
 			return nil, false
 		}
 		return v, true
@@ -283,21 +278,21 @@ func (x *ctx) attrTyped(name string, kind Component) ([]Component, bool) {
 // elementMath replaces in v the math functions that read the element:
 // sibling-index() and sibling-count() by numbers, random() by one keyed
 // to the element, the property and its place in the value.
-func (x *ctx) elementMath(v []Component, prop string) []Component {
+func (r reader) elementMath(v []Component, prop string) []Component {
 	if !readsElement(v) {
 		return v
 	}
 	out := make([]Component, len(v))
 	copy(out, v)
 	at := 0
-	x.rewriteMath(out, prop, &at)
+	r.rewriteMath(out, prop, &at)
 	if _, known := properties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
 		// a grammar of integers takes a number worked out in calc()
 		copy(out, v)
 		at = 0
-		x.wrapNumbers = true
-		x.rewriteMath(out, prop, &at)
-		x.wrapNumbers = false
+		r.wrapNumbers = true
+		r.rewriteMath(out, prop, &at)
+		r.wrapNumbers = false
 	}
 	if colored[prop] || prop == propFontPalette {
 		// a colour's percentages are worked out
@@ -320,7 +315,7 @@ func readsElement(v []Component) bool {
 
 func isFn(c Component, name string) bool { return strings.EqualFold(c.Text, name) }
 
-func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
+func (r reader) rewriteMath(v []Component, prop string, at *int) {
 	for i := range v {
 		c := &v[i]
 		if c.Kind != Function {
@@ -328,27 +323,25 @@ func (x *ctx) rewriteMath(v []Component, prop string, at *int) {
 		}
 		switch {
 		case isFn(*c, fnSiblingIndex) && len(trim(c.Args)) == 0:
-			x.perNode = true
-			at, _ := siblings(x.node)
+			at, _ := r.on.SiblingPlace()
 			*c = Component{Token: Token{Kind: Number, Num: float64(at), Int: true}}
 			continue
 		case isFn(*c, fnSiblingCount) && len(trim(c.Args)) == 0:
-			x.perNode = true
-			_, n := siblings(x.node)
+			_, n := r.on.SiblingPlace()
 			*c = Component{Token: Token{Kind: Number, Num: float64(n), Int: true}}
 			continue
 		case isFn(*c, fnRandom):
 			*at++
-			c.Args = x.randomKey(c.Args, prop, *at)
+			c.Args = r.randomKey(c.Args, prop, *at)
 		}
 		if len(c.Args) > 0 {
 			args := make([]Component, len(c.Args))
 			copy(args, c.Args)
 			c.Args = args
-			x.rewriteMath(c.Args, prop, at)
+			r.rewriteMath(c.Args, prop, at)
 		}
 		if isFn(*c, fnRandom) {
-			if v, ok := x.randomLiteral(*c, x.wrapNumbers); ok {
+			if v, ok := r.randomLiteral(*c, r.wrapNumbers); ok {
 				*c = v
 			}
 		}
@@ -383,13 +376,13 @@ func siblings(n *dom.Node) (int, int) {
 // custom property) is keyed to the element, the property and the
 // function's place in the value, so the one random() keeps its value on
 // the element.
-func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
+func (r reader) randomKey(args []Component, prop string, at int) []Component {
 	key, element, fixed, parts := sharingKey(args, prop, at)
 	if fixed {
 		return args
 	}
 	if element {
-		key = x.elementKey(key)
+		key = r.elementKey(key)
 	}
 	base := randomBase(key)
 
@@ -398,17 +391,15 @@ func (x *ctx) randomKey(args []Component, prop string, at int) []Component {
 
 // elementKey is key made the element's own: the element's path and the
 // invocation of the custom function being called, if any, added to it.
-func (x *ctx) elementKey(key string) string {
-	x.perNode = true
-
-	return key + "@" + nodeKey(x.node) + x.invocation
+func (r reader) elementKey(key string) string {
+	return key + "@" + r.on.path() + r.invocation
 }
 
 // RandomNumber is values.RandomSource's: the number in [0, 1) of a
 // random() term's sharing key on the element, the key made the element's
 // own first, as an element-scoped key is.
 func (x *ctx) RandomNumber(key string) float64 {
-	return randomBase(x.elementKey(key))
+	return randomBase(x.reader().elementKey(key))
 }
 
 // sharingKey is the key random()'s arguments share their number by, from
