@@ -2933,11 +2933,8 @@ var props = func() map[string]prop {
 		"list-style-image": listStyleImageProp(),
 		"list-style-position": plain(func(c *computed.Computed) *bool { return &c.ListInside },
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
-		propListStyleType: {
-			set:     listStyle,
-			inherit: func(dst, src *computed.Computed) { dst.ListStyle, dst.ListName = src.ListStyle, src.ListName },
-			anim:    anim{kind: discrete},
-		},
+		propListStyleType: listStyleTypeProp(),
+
 		"visibility": {
 			set: func(x *ctx, v []Component) {
 				x.c.Visible, x.c.Collapse = isWord(v[0], "visible"), isWord(v[0], "collapse")
