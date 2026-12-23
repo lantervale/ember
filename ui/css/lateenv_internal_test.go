@@ -19,6 +19,8 @@ func (environment) Custom(string) (any, bool) { return nil, false }
 
 func (environment) Attribute(string) (string, bool) { return "", false }
 
+func (environment) SiblingPlace() (int, int) { return 1, 1 }
+
 func (e environment) Environment(name string) (any, bool) {
 	text, defined := e[name]
 	if !defined {

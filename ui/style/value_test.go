@@ -21,6 +21,8 @@ func (table) Environment(string) (any, bool) { return nil, false }
 
 func (table) Attribute(string) (string, bool) { return "", false }
 
+func (table) SiblingPlace() (int, int) { return 1, 1 }
+
 func TestALateValueIsSettledOnAnElement(t *testing.T) {
 	t.Parallel()
 

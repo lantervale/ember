@@ -8,17 +8,19 @@ import (
 )
 
 // A late value is one only an element can settle (decision 0299, phase 5): a
-// declaration read through var(), env() or attr() keeps, beside its tokens, a
-// style.Late of the property's own type, made once at parse. The engine calls
-// it on each element and handles no token for it: what comes back is a
-// specified value it places, a keyword of the cascade, or false, the property
-// then unset. Today a width read through variables, the environment and the
-// element's attributes is late this way; the other late functions stay on
-// the token path, and so does an attr() typed by a syntax, type(<…>), whose
-// check reads the scheme and the medium through the context.
+// declaration read through var(), env(), attr() or the sibling functions
+// keeps, beside its tokens, a style.Late of the property's own type, made
+// once at parse. The engine calls it on each element and handles no token
+// for it: what comes back is a specified value it places, a keyword of the
+// cascade, or false, the property then unset. Today a width read through
+// variables, the environment, the element's attributes and its place among
+// its siblings is late this way; the other late functions stay on the token
+// path, and so does an attr() typed by a syntax, type(<…>), whose check
+// reads the scheme and the medium through the context.
 
 // settlesLate reports whether the late functions of v, at any depth, are
-// those a late value replaces: var(), env() and an attr() without type().
+// those a late value replaces: var(), env(), an attr() without type(),
+// sibling-index() and sibling-count().
 func settlesLate(v []Component) bool {
 	for _, c := range v {
 		if c.Kind == Function && substitutes(c) && !replacesLate(c) {
@@ -40,6 +42,8 @@ func replacesLate(c Component) bool {
 	case isFn(c, "attr"):
 		_, kind, _, _ := attrArgs(c)
 		return kind.Kind != Function || !isFn(kind, "type")
+	case isFn(c, fnSiblingIndex), isFn(c, fnSiblingCount):
+		return len(trim(c.Args)) == 0
 	default:
 		return false
 	}
@@ -86,9 +90,10 @@ func lateOf[Specified any](
 	return &style.Late[Specified]{For: settle}
 }
 
-// replaceVariables is v with each var(), env() and attr() replaced by what
-// it stands for on el, at any depth; false where one stands for nothing. A
-// value that is one such function is what it stands for, nothing copied.
+// replaceVariables is v with each var(), env(), attr() and sibling function
+// replaced by what it stands for on el, at any depth; false where one stands
+// for nothing. A value that is one such function is what it stands for,
+// nothing copied.
 func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	if !hasVar(v) {
 		return v, true
@@ -120,13 +125,19 @@ func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	return out, true
 }
 
-// replacedValue is what var(), env() or attr() c stands for on el: the
-// custom property, the environment variable or the attribute it names, a
-// custom property tainted whole when any part of it is, else its fallback
-// with its own functions replaced; false when it has neither.
+// replacedValue is what var(), env(), attr() or a sibling function c stands
+// for on el: the custom property, the environment variable or the attribute
+// it names, or the element's place; a custom property tainted whole when
+// any part of it is, the sibling functions it holds answered too
+// (replaceSiblings);
+// else the fallback with its own functions replaced; false when it has
+// neither.
 func replacedValue(el style.Element, c Component) ([]Component, bool) {
-	if isFn(c, "attr") {
+	switch {
+	case isFn(c, "attr"):
 		return attributeValue(el, c)
+	case isFn(c, fnSiblingIndex), isFn(c, fnSiblingCount):
+		return siblingValue(el, c), true
 	}
 	args := trim(c.Args)
 	if len(args) == 0 || args[0].Kind != Ident {
@@ -147,6 +158,9 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 		value, ours := kept.([]Component)
 		if !ours {
 			return nil, false
+		}
+		if isFn(c, "var") && readsElement(value) {
+			return replaceSiblings(el, taintedWhole(value)), true
 		}
 
 		return taintedWhole(value), true
@@ -247,11 +261,46 @@ func attributeIn(text string, kind Component) ([]Component, bool) {
 	return []Component{n}, true
 }
 
+// replaceSiblings is v, a custom property's value that reads the element,
+// with each bare sibling function replaced by what it stands for on el, at
+// any depth; nothing else of it is replaced, as the token path works out the
+// element maths of a substituted value alone (elementMath).
+func replaceSiblings(el style.Element, v []Component) []Component {
+	out := make([]Component, 0, len(v))
+	for _, c := range v {
+		switch {
+		case c.Kind == Function && (isFn(c, fnSiblingIndex) || isFn(c, fnSiblingCount)) && len(trim(c.Args)) == 0:
+			out = append(out, siblingValue(el, c)...)
+		case len(c.Args) > 0:
+			c.Args = replaceSiblings(el, c.Args)
+			out = append(out, c)
+		default:
+			out = append(out, c)
+		}
+	}
+
+	return out
+}
+
+// siblingValue is the number sibling-index() or sibling-count() c stands
+// for on el, tainted as c is.
+func siblingValue(el style.Element, c Component) []Component {
+	index, count := el.SiblingPlace()
+	n := index
+	if isFn(c, fnSiblingCount) {
+		n = count
+	}
+	number := Component{Token: Token{Kind: Number, Num: float64(n), Int: true}}
+	number.Tainted = c.Tainted
+
+	return []Component{number}
+}
+
 // lateAsks is what the element noted of the questions a late value asked
 // while it was settled: tokenPath when a variable it read holds what the
-// token path works out on the element (the sibling functions, random());
-// unshared when an answer was not the custom properties' (the environment,
-// an attribute), so the value is kept for no other element.
+// token path works out on the element (random()); unshared when an answer
+// was not the custom properties' (the environment, an attribute, the place
+// among the siblings), so the value is kept for no other element.
 type lateAsks struct {
 	tokenPath, unshared bool
 }
@@ -261,15 +310,15 @@ type lateAsks struct {
 // set or in a cycle. In the model the custom properties are the one question
 // a late value asks, and the map that holds them is the record of it: a
 // settled value is shared by the elements whose map it is (settled), and a
-// property set later gives the element another map. A value that holds the
-// sibling functions or random(), which the element answers where the value
-// is used, is noted (lateAsks): the token path works it out, as before.
+// property set later gives the element another map. A value that holds
+// random(), which the element answers where the value is used, is noted
+// (lateAsks): the token path works it out, as before.
 func (x *ctx) Custom(name string) (any, bool) {
 	value, ok := x.lookup(name)
 	if !ok {
 		return nil, false
 	}
-	if readsElement(value) {
+	if hasRandom(value) {
 		x.late.tokenPath = true
 	}
 
@@ -303,6 +352,17 @@ func (x *ctx) Attribute(name string) (string, bool) {
 	x.late.unshared = true
 
 	return x.node.Attr(name)
+}
+
+// SiblingPlace is style.Element's: the element's place among its parent's
+// elements, from 1, and how many they are (siblings). The answer is the
+// element's own: noted as unshared (lateAsks) and the whole style as the
+// element's (perNode), as rewriteMath noted it.
+func (x *ctx) SiblingPlace() (int, int) {
+	x.perNode = true
+	x.late.unshared = true
+
+	return siblings(x.node)
 }
 
 // settled is d's late value settled on the element (prop.settle), kept for
