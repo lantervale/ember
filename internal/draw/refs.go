@@ -324,7 +324,10 @@ func sameTriangles(got, want []triangle, within float32) (string, bool) {
 }
 
 // within reports whether t is o, its vertices and what a placement moves
-// in its batch (Place) at most tol points from o's, the rest the same.
+// in its batch (Place) at most tol points from o's, the rest the same. A
+// shape measured in pixels (its field and half-size, Shape.Y, Z and W and
+// the UV) rounds as its position does under a scale, so those are held
+// within tol too; a picture's texels are read exactly.
 func (t triangle) within(o triangle, tol float32) bool {
 	for i := range t.v {
 		a, b := t.v[i], o.v[i]
@@ -332,6 +335,13 @@ func (t triangle) within(o triangle, tol float32) bool {
 			return false
 		}
 		a.Pos = b.Pos
+		if measured(a) {
+			if !closeTo(a.UV, b.UV, tol) || !closeTo(geom.V2(a.Shape.Y, a.Shape.Z), geom.V2(b.Shape.Y, b.Shape.Z), tol) ||
+				math.Abs(float64(a.Shape.W-b.Shape.W)) > float64(tol) {
+				return false
+			}
+			a.UV, a.Shape.Y, a.Shape.Z, a.Shape.W = b.UV, b.Shape.Y, b.Shape.Z, b.Shape.W
+		}
 		if a != b {
 			return false
 		}
@@ -340,24 +350,42 @@ func (t triangle) within(o triangle, tol float32) bool {
 	return t.b.within(o.b, tol)
 }
 
+// measured reports whether v's UV and shape are measures in pixels, a
+// field drawn by the shader, rather than the texels of a picture.
+func measured(v Vertex) bool {
+	switch Kind(v.Shape.X) {
+	case KindText, KindImage, KindSmoothImage, KindRegionImage:
+		return false
+	}
+
+	return true
+}
+
 // within reports whether b is o, the clips and origins a placement moves
-// at most tol points from o's, the rest the same.
+// at most tol points from o's, the clips' sizes too, which round as their
+// place does under a scale, the rest the same.
 func (b Batch) within(o Batch, tol float32) bool {
-	near := closeTo(geom.V2(b.Clip.X, b.Clip.Y), geom.V2(o.Clip.X, o.Clip.Y), tol) &&
-		closeTo(geom.V2(b.Round.Rect.X, b.Round.Rect.Y), geom.V2(o.Round.Rect.X, o.Round.Rect.Y), tol) &&
+	near := closeRect(b.Clip, o.Clip, tol) &&
+		closeRect(b.Round.Rect, o.Round.Rect, tol) &&
 		closeTo(b.Round.ToLocal.Origin, o.Round.ToLocal.Origin, tol) &&
 		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
 		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
 	if !near {
 		return false
 	}
-	b.Clip.X, b.Clip.Y = o.Clip.X, o.Clip.Y
-	b.Round.Rect.X, b.Round.Rect.Y = o.Round.Rect.X, o.Round.Rect.Y
+	b.Clip = o.Clip
+	b.Round.Rect = o.Round.Rect
 	b.Round.ToLocal.Origin = o.Round.ToLocal.Origin
 	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
 	b.ToBackdrop.Origin = o.ToBackdrop.Origin
 
 	return b == o
+}
+
+// closeRect reports whether a and b are at most tol apart in place and
+// in size.
+func closeRect(a, b geom.Rect, tol float32) bool {
+	return closeTo(geom.V2(a.X, a.Y), geom.V2(b.X, b.Y), tol) && closeTo(geom.V2(a.W, a.H), geom.V2(b.W, b.H), tol)
 }
 
 // closeTo reports whether a and b are at most tol apart on each axis.
