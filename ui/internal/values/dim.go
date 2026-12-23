@@ -8,7 +8,11 @@
 // and writes it back (decision 0299).
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import (
+	"math"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+)
 
 // Dim is a length, percentage, number, angle or flex value as a sum of
 // parts, the form a math function resolves to before layout:
@@ -99,6 +103,17 @@ type term struct {
 	// name is the channel of a relative colour the term stands for, a
 	// number bound when the colour is worked out (Bind); "" for a function.
 	name string
+	// random is a random() term's number, or the key the element answers
+	// it for; nil for any other term.
+	random *Random
+}
+
+// Random is what a random() term draws its value from: N, its number in
+// [0, 1), where Key is ""; else the key of the sharing it is part of, whose
+// number the element gives (Units.Random).
+type Random struct {
+	N   float64
+	Key string
 }
 
 // Term is one math function of a Dim as the language reads it to write
@@ -183,10 +198,20 @@ var RelativeUnits = func() map[string]RelUnit {
 	return units
 }()
 
-// Units are what the relative units of a Dim stand for, in points.
+// Units are what the relative units of a Dim stand for, in points, and
+// Random what gives a random() term's key its number, the element; nil
+// where no term needs the element, which leaves such a term as it is.
 type Units struct {
 	Em, Rem float64
 	Rel     [RelUnits]float64
+	Random  RandomSource
+}
+
+// RandomSource gives a random() term's sharing key its number in [0, 1):
+// the ctx of the element is one, held as it is, so working a term out
+// allocates nothing for it.
+type RandomSource interface {
+	RandomNumber(key string) float64
 }
 
 // Num is the number n.
@@ -336,6 +361,81 @@ func (d Dim) Anchors() (bool, bool) {
 
 func isAnchor(op computed.CalcOp) bool {
 	return op == computed.CalcAnchor || op == computed.CalcAnchorSize
+}
+
+// RandomTerm is random() of r between lo and hi, by step where given: a
+// value of the bounds' type, worked out at once when its number and its
+// bounds are known, a term otherwise, which Absolute works out on the
+// element (Units.Random) and Resolve against what its percentages stand
+// for. The bounds are of one type, the step too: the language checks it.
+func RandomTerm(r Random, lo, hi Dim, step *Dim) Dim {
+	typ, _ := Unify(lo.typ, hi.typ)
+	args := []Dim{lo, hi}
+	if step != nil {
+		args = append(args, *step)
+	}
+	t := term{factor: 1, op: computed.CalcRandom, args: args, random: &r}
+	out := Dim{typ: typ}
+	for _, a := range args {
+		out.rel |= a.rel
+		out.pct = out.pct || a.pct
+	}
+	if vals, known := randomArgs(t); known {
+		return Of(typ, randomValue(r.N, vals))
+	}
+	out.terms = []term{t}
+
+	return out
+}
+
+// randomArgs are a random() term's arguments' values, known when its
+// number is and every argument is a constant.
+func randomArgs(t term) ([]float64, bool) {
+	if t.random == nil || t.random.Key != "" {
+		return nil, false
+	}
+	vals := make([]float64, len(t.args))
+	for i, a := range t.args {
+		var ok bool
+		vals[i], ok = a.Constant()
+		if !ok {
+			return nil, false
+		}
+	}
+
+	return vals, true
+}
+
+// randomValue is random() at n between the first two of vals, by the
+// third where there is one, as Chrome works it out: the minimum where the
+// maximum is below it, NaN over an infinite range or for a NaN step, the
+// minimum for an infinite step, and a step of zero or less no step.
+func randomValue(n float64, vals []float64) float64 {
+	lo, hi := vals[0], vals[1]
+	switch {
+	case math.IsNaN(lo) || math.IsNaN(hi):
+		return math.NaN()
+	case hi < lo:
+		return lo
+	case lo == hi:
+		return lo
+	case math.IsInf(hi-lo, 0):
+		return math.NaN()
+	}
+	if len(vals) == 3 {
+		step := vals[2]
+		switch {
+		case math.IsNaN(step):
+			return math.NaN()
+		case math.IsInf(step, 1):
+			return lo
+		case step > 0:
+			steps := math.Floor((hi-lo)/step + 1e-9)
+			return lo + step*math.Min(math.Floor(n*(steps+1)), steps)
+		}
+	}
+
+	return lo + n*(hi-lo)
 }
 
 // AnchorTerm is anchor() or anchor-size() of fn, a length-percentage,
