@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -15,13 +16,13 @@ import (
 // they hang at the line's end, on the left, in Chrome and in ember.
 func TestLatinLinesWrappingInAnRTLParagraphMatchChrome(t *testing.T) {
 	spans := func(ws string) *ui.Node {
-		return ui.P(ui.Style("direction: rtl; width: 110px; font-size: 16px; white-space: "+ws),
+		return ui.P(css.Style("direction: rtl; width: 110px; font-size: 16px; white-space: "+ws),
 			ui.Span(ui.Text("alpha")), ui.Text("  "),
 			ui.Span(ui.Text("beta   ")), ui.Text("    "),
 			ui.Span(ui.Text("gamma")))
 	}
 	d := page(spans("normal"), spans("pre-wrap"))
-	d.AddSheet("span { padding: 0 3px }")
+	css.AddSheet(d, "span { padding: 0 3px }")
 	size := geom.V2(800, 600)
 	r := chrome.Match(t, d, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

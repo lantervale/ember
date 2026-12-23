@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -88,9 +89,9 @@ func TestANavboxOfTheWebWrapsItsListsAsChrome(t *testing.T) {
 	}
 	row := func(group string, ul *ui.Node) *ui.Node {
 		tr := ui.Tr()
-		tr.Append(ui.Th(ui.Style("width: 1%"), ui.Text(group)),
-			ui.Td(ui.Class("hlist"), ui.Style("width: 100%; padding: 0"),
-				ui.Div(ui.Style("padding: 0 0.25em"), ui.Text("\n"), ul, ui.Text("\n"))))
+		tr.Append(ui.Th(css.Style("width: 1%"), ui.Text(group)),
+			ui.Td(ui.Class("hlist"), css.Style("width: 100%; padding: 0"),
+				ui.Div(css.Style("padding: 0 0.25em"), ui.Text("\n"), ul, ui.Text("\n"))))
 		return tr
 	}
 	navbox := func(rows ...*ui.Node) *ui.Node {

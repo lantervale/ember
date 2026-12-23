@@ -5,6 +5,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -17,8 +18,8 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"radial.css": {Data: []byte(sheet)}}, "radial.css"))
-	g := func(bg string) *ui.Node { return ui.Div(ui.Class("g"), ui.Style("background-image: "+bg)) }
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"radial.css": {Data: []byte(sheet)}}, "radial.css"))
+	g := func(bg string) *ui.Node { return ui.Div(ui.Class("g"), css.Style("background-image: "+bg)) }
 	d.Body().Append(
 		ui.Div(ui.Class("row"),
 			g("radial-gradient(#3a2a1e 40%, #120c09)"),
@@ -31,7 +32,7 @@ func main() {
 			g("radial-gradient(ellipse closest-corner at 20px 20px, #2a9d8f, #264653)"),
 			g("radial-gradient(circle, #e63946 0 20%, #f1faee 20% 40%, #a8dadc 40% 60%, #457b9d 60%)"),
 			ui.Div(ui.Class("g"),
-				ui.Style("border-radius: 16px; background-image: radial-gradient(circle at 70% 30%, #fff 0, #e9c46a 30%, "+
+				css.Style("border-radius: 16px; background-image: radial-gradient(circle at 70% 30%, #fff 0, #e9c46a 30%, "+
 					"#9b5f2b 100%)")),
 		),
 	)

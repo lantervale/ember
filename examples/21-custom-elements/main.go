@@ -7,6 +7,7 @@ package main
 
 import (
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -30,7 +31,7 @@ func main() {
 // orbPage is the Document: the orb beside the label and two buttons whose
 // clicks call Health.
 func orbPage() (*ui.Document, *Health) {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	doc := ui.NewDocument(kit.Theme(), css.CSS(page))
 	health := &Health{orb: NewOrb(doc, 100, ui.ID("orb")), label: kit.Label("Health: 100", ui.ID("label"))}
 	hurt := kit.Button("Hurt", ui.ID("hurt"), ui.OnClick(health.Hurt))
 	heal := kit.Button("Heal", ui.ID("heal"), ui.OnClick(health.Heal))

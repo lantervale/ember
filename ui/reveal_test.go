@@ -5,17 +5,18 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestScrollIntoViewShowsAnElementLaidOutLater(t *testing.T) {
-	sc := ui.Div(ui.Style("height: 100px; overflow: auto"))
+	sc := ui.Div(css.Style("height: 100px; overflow: auto"))
 	for range 10 {
-		sc.Append(ui.Div(ui.Style("height: 40px")))
+		sc.Append(ui.Div(css.Style("height: 40px")))
 	}
 	l := liveDoc(t, sc)
-	last := ui.Div(ui.Style("height: 40px"), ui.Text("added"))
+	last := ui.Div(css.Style("height: 40px"), ui.Text("added"))
 	sc.Append(last)
 	l.doc.ScrollIntoView(last)
 	l.frames(3)
@@ -25,9 +26,9 @@ func TestScrollIntoViewShowsAnElementLaidOutLater(t *testing.T) {
 }
 
 func TestScrollIntoViewOfARemovedElementDoesNothing(t *testing.T) {
-	sc := ui.Div(ui.Style("height: 100px; overflow: auto"))
+	sc := ui.Div(css.Style("height: 100px; overflow: auto"))
 	for range 10 {
-		sc.Append(ui.Div(ui.Style("height: 40px")))
+		sc.Append(ui.Div(css.Style("height: 40px")))
 	}
 	l := liveDoc(t, sc)
 	first := sc.Children()[0].Box()
@@ -40,9 +41,9 @@ func TestScrollIntoViewOfARemovedElementDoesNothing(t *testing.T) {
 // 30 high, and 1000 points more.
 func startPage(t *testing.T) (*live, *ui.Node) {
 	t.Helper()
-	low := ui.Button(ui.Style("display: block; width: 80px; height: 30px"), ui.Text("Low"))
+	low := ui.Button(css.Style("display: block; width: 80px; height: 30px"), ui.Text("Low"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.ScrollingViewport(), ui.OverlayScrollbars(),
-		ui.CSS("body { margin: 0; }")}, ui.Div(ui.Style("height: 1000px")), low, ui.Div(ui.Style("height: 1000px")))
+		css.CSS("body { margin: 0; }")}, ui.Div(css.Style("height: 1000px")), low, ui.Div(css.Style("height: 1000px")))
 	return l, low
 }
 
@@ -63,9 +64,9 @@ func TestScrollToStartPutsAnElementAtTheTopOfTheView(t *testing.T) {
 }
 
 func TestScrollToStartStopsAtTheEndOfTheScroll(t *testing.T) {
-	last := ui.Div(ui.Style("height: 40px"))
+	last := ui.Div(css.Style("height: 40px"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.ScrollingViewport(), ui.OverlayScrollbars(),
-		ui.CSS("body { margin: 0; }")}, ui.Div(ui.Style("height: 1000px")), last)
+		css.CSS("body { margin: 0; }")}, ui.Div(css.Style("height: 1000px")), last)
 	l.doc.ScrollToStart(last)
 	l.frames(2)
 	assert.InDelta(t, 320, last.Box().Y, 1e-3, "the page ends at the window's bottom, 360 down")
@@ -86,10 +87,10 @@ func TestScrollToStartGoesThroughEveryScrollerRoundTheElement(t *testing.T) {
 }
 
 func TestScrollToStartLeavesTheOtherAxisToTheNearestEdge(t *testing.T) {
-	wide := ui.Div(ui.Style("overflow: auto; width: 200px; height: 100px"))
-	inner := ui.Div(ui.Style("width: 1000px; height: 400px; position: relative"))
-	seen := ui.Div(ui.Style("position: absolute; left: 50px; top: 200px; width: 40px; height: 20px"))
-	far := ui.Div(ui.Style("position: absolute; left: 600px; top: 300px; width: 40px; height: 20px"))
+	wide := ui.Div(css.Style("overflow: auto; width: 200px; height: 100px"))
+	inner := ui.Div(css.Style("width: 1000px; height: 400px; position: relative"))
+	seen := ui.Div(css.Style("position: absolute; left: 50px; top: 200px; width: 40px; height: 20px"))
+	far := ui.Div(css.Style("position: absolute; left: 600px; top: 300px; width: 40px; height: 20px"))
 	inner.Append(seen, far)
 	wide.Append(inner)
 	l := liveDocWith(t, []ui.DocumentOption{ui.OverlayScrollbars()}, wide)
@@ -102,13 +103,13 @@ func TestScrollToStartLeavesTheOtherAxisToTheNearestEdge(t *testing.T) {
 }
 
 func TestScrollToStartWaitsForAnElementLaidOutLater(t *testing.T) {
-	sc := ui.Div(ui.Style("height: 100px; overflow: auto"))
+	sc := ui.Div(css.Style("height: 100px; overflow: auto"))
 	for range 10 {
-		sc.Append(ui.Div(ui.Style("height: 40px")))
+		sc.Append(ui.Div(css.Style("height: 40px")))
 	}
 	l := liveDoc(t, sc)
-	added := ui.Div(ui.Style("height: 40px"), ui.Text("added"))
-	sc.Append(added, ui.Div(ui.Style("height: 400px")))
+	added := ui.Div(css.Style("height: 40px"), ui.Text("added"))
+	sc.Append(added, ui.Div(css.Style("height: 400px")))
 	l.doc.ScrollToStart(added)
 	l.frames(3)
 	assert.InDelta(t, sc.Box().Y, added.Box().Y, 1e-3)

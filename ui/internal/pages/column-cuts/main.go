@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -37,7 +38,7 @@ func lines(prefix string, n int) []ui.Arg {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"column-cuts.css": {Data: []byte(sheet)}}, "column-cuts.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"column-cuts.css": {Data: []byte(sheet)}}, "column-cuts.css"))
 	var rows []ui.Arg
 	for i := range 9 {
 		rows = append(rows, ui.Tr(ui.Td(ui.Text(fmt.Sprint("Row ", i+1))), ui.Td(ui.Text("a cell"))))

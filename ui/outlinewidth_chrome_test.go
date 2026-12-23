@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -23,7 +24,7 @@ func TestAnOutlineWidthComputesToChromesPixels(t *testing.T) {
 	d := ui.NewDocument()
 	nodes := make([]*ui.Node, len(widths))
 	for i, w := range widths {
-		nodes[i] = ui.Div(ui.Style("outline: solid " + w + " green"))
+		nodes[i] = ui.Div(css.Style("outline: solid " + w + " green"))
 		d.Body().Append(nodes[i])
 	}
 	out, err := chrome.Eval(d, geom.V2(400, 600),
@@ -34,7 +35,7 @@ func TestAnOutlineWidthComputesToChromesPixels(t *testing.T) {
 	d.Layout(geom.V2(400, 600))
 	got := make([]string, len(nodes))
 	for i, n := range nodes {
-		got[i], _ = d.ComputedValue(n, "outline-width")
+		got[i], _ = css.ComputedValue(d, n, "outline-width")
 	}
 	assert.Equal(t, want, got)
 }

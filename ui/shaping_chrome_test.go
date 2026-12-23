@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -17,13 +18,13 @@ import (
 // cursive attachment, each with its declarations, against Chrome.
 func joined(t *testing.T, sheet string, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Joined; src: url(arabic.ttf); }
 div { margin: 0 0 4px; }
 span { display: inline-block; font: 24px Joined, monospace; }
 `+sheet))
 	for _, s := range spans {
-		d.Body().Append(ui.Div(ui.Span(ui.Style(s[0]), ui.Text(s[1]))))
+		d.Body().Append(ui.Div(ui.Span(css.Style(s[0]), ui.Text(s[1]))))
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)
@@ -83,14 +84,14 @@ func TestTextRightToLeftMixesArabicAndLatinAsInChrome(t *testing.T) {
 // Windows).
 func syllabic(t *testing.T, sheet string, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Deva; src: url(devanagari.ttf); }
 @font-face { font-family: Mono; src: url(mono.ttf); }
 div { margin: 0 0 4px; }
 span { display: inline-block; font: 24px Deva, Mono, monospace; }
 `+sheet))
 	for _, s := range spans {
-		d.Body().Append(ui.Div(ui.Span(ui.Style(s[0]), ui.Text(s[1]))))
+		d.Body().Append(ui.Div(ui.Span(css.Style(s[0]), ui.Text(s[1]))))
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)

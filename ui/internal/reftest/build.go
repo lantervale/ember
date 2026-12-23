@@ -10,6 +10,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg" // SVG pictures in an img or a url()
 )
@@ -73,16 +74,16 @@ func (f *Fetches) fetchSheet(root, from, ref string) ([]byte, error) {
 func (p *Page) Document(root string, fetches *Fetches) *ui.Document {
 	opts := []ui.DocumentOption{
 		ui.BrowserSheets(), ui.ScrollingViewport(), ui.OverlayScrollbars(),
-		ui.CSS(FontsSheet, ui.From(Base)),
+		css.CSS(FontsSheet, ui.From(Base)),
 	}
 	for _, s := range p.Sheets {
-		opts = append(opts, ui.CSS(s.Text, ui.From(s.From), ui.Encoding(s.Encoding)))
+		opts = append(opts, css.CSS(s.Text, ui.From(s.From), ui.Encoding(s.Encoding)))
 	}
 	page := p.Address()
 	opts = append(opts,
 		ui.FetchImages(func(ref string) ([]byte, error) { return fetches.fetch(root, page, ref) }),
 		ui.FetchFonts(func(ref, sheet string) ([]byte, error) { return fetches.fetch(root, or(sheet, page), ref) }),
-		ui.FetchSheets(func(ref, sheet string) ([]byte, error) { return fetches.fetchSheet(root, or(sheet, page), ref) }),
+		css.FetchSheets(func(ref, sheet string) ([]byte, error) { return fetches.fetchSheet(root, or(sheet, page), ref) }),
 	)
 	d := ui.NewDocument(opts...)
 	b := builder{page: page}

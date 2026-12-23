@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -51,7 +52,7 @@ const rememberedSheet = `body {
 // remembering is a Document holding an element of contain-intrinsic-size
 // classes around a box of 100 by 50.
 func remembering(classes ...string) (*ui.Document, *ui.Node, *ui.Node) {
-	doc := ui.NewDocument(ui.CSS(rememberedSheet))
+	doc := ui.NewDocument(css.CSS(rememberedSheet))
 	contents := ui.Div(ui.Class("big"))
 	target := ui.Div(ui.Class(append([]string{"test"}, classes...)...), contents)
 	doc.Body().Append(target)
@@ -142,12 +143,12 @@ func TestAnElementUnderDisplayNoneKeepsItsRememberedSize(t *testing.T) {
 	doc, target, _ := remembering("auto-both")
 	sizeOf(doc, target)
 	ui.Rendered(doc)
-	doc.Body().SetStyle("display: none")
+	css.SetStyle(doc.Body(), "display: none")
 	target.RemoveClass("auto-both")
 	sizeOf(doc, target)
 	ui.Rendered(doc)
 
-	doc.Body().SetStyle("")
+	css.SetStyle(doc.Body(), "")
 	target.AddClass("auto-both")
 	target.AddClass("skipped")
 

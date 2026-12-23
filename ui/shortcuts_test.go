@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/platform"
@@ -50,7 +51,7 @@ func keys(s string) ui.Arg { return ui.Attr("aria-keyshortcuts", s) }
 func TestACheckboxItemTurnsOnAClickAndOnItsShortcut(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	grid := checkItem("Pixel grid", true, keys("Cmd+G"))
-	file := ui.Span(ui.Attr("role", "menuitem"), ui.Style("position: relative; display: inline-block"),
+	file := ui.Span(ui.Attr("role", "menuitem"), css.Style("position: relative; display: inline-block"),
 		ui.Text("View"), menu(grid))
 	l := liveDoc(t, ui.Div(ui.Attr("role", "menubar"), file))
 	require.True(t, l.doc.Checked(grid))
@@ -86,7 +87,7 @@ func TestARadioItemChecksItselfAndUnchecksItsGroup(t *testing.T) {
 	other := radioItem("Elsewhere", true)
 	m := menu(ui.Div(ui.Attr("role", "group"), small, large), other)
 	m.SetAttr("open", "")
-	l := liveDoc(t, ui.Div(ui.Style("position: relative"), m))
+	l := liveDoc(t, ui.Div(css.Style("position: relative"), m))
 	l.clickAt(large)
 	assert.True(t, l.doc.Checked(large))
 	assert.False(t, l.doc.Checked(small), "its group's other item unchecks")

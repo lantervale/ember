@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/web"
@@ -68,7 +69,7 @@ func TestFontsSaysWhyThereIsNoFont(t *testing.T) {
 
 func TestADocumentShowsTheFontsOfTheWeb(t *testing.T) {
 	srv, asked := foundry(t)
-	d := ui.NewDocument(ui.FetchFonts(web.Fonts(srv.URL+"/")), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(web.Fonts(srv.URL+"/")), css.CSS(`
 @font-face { font-family: Web;
   src: url(go-regular-latin.woff2) format("woff2"), url(go-regular-latin.woff) format("woff"); }
 @font-face { font-family: Plain; src: url(go-regular-latin.ttf); }

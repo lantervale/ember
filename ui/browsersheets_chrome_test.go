@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -50,10 +51,10 @@ progress, meter { display: block; width: 100px; height: 10px; padding: 2px; }
 `
 
 func browserDoc() *ui.Document {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(browserSite))
+	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(browserSite))
 	d.Body().Append(
 		ui.Div(ui.ID("first"), ui.Class("card")),
-		ui.Div(ui.Class("card", "border"), ui.Style("-webkit-box-shadow: none; -moz-opacity: 0.5; padding-left: 30px")),
+		ui.Div(ui.Class("card", "border"), css.Style("-webkit-box-shadow: none; -moz-opacity: 0.5; padding-left: 30px")),
 		ui.Div(ui.Class("calc")),
 		ui.Div(ui.Class("min"), ui.Text("the narrowest it can be")),
 		ui.Div(ui.Class("fit"), ui.Text("as wide as its text")),
@@ -102,7 +103,7 @@ const mediaSite = `
 `
 
 func mediaDoc(opts ...ui.DocumentOption) *ui.Document {
-	d := ui.NewDocument(append(opts, ui.CSS(mediaSite))...)
+	d := ui.NewDocument(append(opts, css.CSS(mediaSite))...)
 	d.Body().Append(ui.Div(ui.Class("side")), ui.Div(ui.Class("main")), ui.Div(ui.Class("note")),
 		ui.Div(ui.Class("em")), ui.Div(ui.Class("nested")))
 	return d
@@ -133,9 +134,9 @@ func TestMediaRulesFollowAResizeAsChromes(t *testing.T) {
 // browser's default monospace font, which is 13px where no absolute
 // size stands above it (decision 0259).
 func TestABrowsersMonospaceSizesAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`.b { width: 10em; height: 1em; }`))
+	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`.b { width: 10em; height: 1em; }`))
 	box := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("b"), ui.Style(style)}, kids...)...)
+		return ui.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
 	}
 	d.Body().Append(
 		box("font-family: monospace", box("font-size: 2em"), box("font-family: serif")),
@@ -146,7 +147,7 @@ func TestABrowsersMonospaceSizesAsChromes(t *testing.T) {
 		box("font-family: monospace; font-size: larger"), box("font-family: monospace; font-size: 1rem"),
 		box("font-family: monospace", box("font-size: 150%", box("font-family: serif"))),
 		ui.Pre(ui.Class("b")), box("font-size: 12px", ui.Pre(ui.Class("b"))),
-		box("", ui.Code(ui.Style("display: block; width: 10em; height: 1em"))),
+		box("", ui.Code(css.Style("display: block; width: 10em; height: 1em"))),
 	)
 	r := chrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

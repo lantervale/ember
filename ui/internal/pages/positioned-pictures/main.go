@@ -13,6 +13,7 @@ import (
 	"image/color"
 	"image/png"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -61,7 +62,7 @@ func main() {
 	src := stripes()
 	pic := func(class ...string) *ui.Node { return ui.Img(ui.Class(class...), ui.Attr("src", src)) }
 	box := func(mode string, kid *ui.Node) *ui.Node { return ui.Div(ui.Class("v", mode), ui.P(), kid, ui.P()) }
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	d.Body().Append(
 		box("rl", pic("a")),
 		box("lr", pic("a", "max")),
@@ -70,8 +71,8 @@ func main() {
 		box("rl", pic("flat")),
 		ui.Div(ui.Class("v", "rl", "rel"), ui.P(), ui.Div(ui.Class("across"), pic("a")), ui.P()),
 		box("lr", ui.Canvas(nil, ui.Class("a"), ui.Attr("width", "40"), ui.Attr("height", "16"))),
-		ui.Div(ui.Input(ui.Type("range"), ui.Style("appearance: slider-vertical")),
-			ui.Input(ui.Type("range"), ui.Class("thin"), ui.Style("appearance: slider-vertical"))),
+		ui.Div(ui.Input(ui.Type("range"), css.Style("appearance: slider-vertical")),
+			ui.Input(ui.Type("range"), ui.Class("thin"), css.Style("appearance: slider-vertical"))),
 	)
 	pages.Run(d, 560, 260)
 }

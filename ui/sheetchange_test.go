@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -15,7 +16,7 @@ import (
 // body of sections and a side menu, some 400 elements.
 func article() *ui.Document {
 	d := ui.NewDocument(ui.BrowserSheets())
-	d.AddSheet(`body { margin: 0; font: 14px sans-serif } .vector-header { display: flex; gap: 8px }
+	css.AddSheet(d, `body { margin: 0; font: 14px sans-serif } .vector-header { display: flex; gap: 8px }
 .toc a { color: #36c } .mw-body p { line-height: 1.6 } .menu li { padding: 2px }`)
 	toc := ui.Ul(ui.Class("toc"))
 	body := ui.Div(ui.Class("mw-body"))
@@ -55,7 +56,7 @@ func styles(d *ui.Document) []string {
 			return true
 		}
 		var b strings.Builder
-		for _, p := range d.ComputedStyle(n) {
+		for _, p := range css.ComputedStyle(d, n) {
 			b.WriteString(p.Name + ":" + p.Value + ";")
 		}
 		out = append(out, n.TagName()+"#"+n.ID()+" "+b.String())
@@ -84,7 +85,7 @@ func TestSheetsAddedWhileAPageShowsComputeAsFromTheStart(t *testing.T) {
 			shown.Layout(size)
 			var sheets []*ui.Sheet
 			for _, text := range added {
-				sheets = append(sheets, shown.AddSheet(text))
+				sheets = append(sheets, css.AddSheet(shown, text))
 				shown.Layout(size)
 			}
 			sheets[1].Remove()
@@ -93,7 +94,7 @@ func TestSheetsAddedWhileAPageShowsComputeAsFromTheStart(t *testing.T) {
 			fresh := build()
 			for i, text := range added {
 				if i != 1 {
-					fresh.AddSheet(text)
+					css.AddSheet(fresh, text)
 				}
 			}
 			fresh.Layout(size)
@@ -118,7 +119,7 @@ func TestASheetOfClassesThePageHasNotRestylesLittle(t *testing.T) {
 	d := article()
 	d.Layout(size)
 	before := ui.Restyled(d)
-	d.AddSheet(`.uls-menu { position: absolute } .uls-lcd-region-section { columns: 3 } .grid .row { display: flex }`)
+	css.AddSheet(d, `.uls-menu { position: absolute } .uls-lcd-region-section { columns: 3 } .grid .row { display: flex }`)
 	d.Layout(size)
 	if restyled := ui.Restyled(d) - before; restyled > 2 {
 		t.Errorf("a sheet whose rules match nothing restyled %d elements", restyled)

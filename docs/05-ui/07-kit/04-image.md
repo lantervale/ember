@@ -13,7 +13,7 @@ floor := kit.TileImage("panel.png", ui.Class("tiles"))
 swatch := kit.ColorRect("var(--accent-color)", ui.Class("swatch"))
 ```
 
-`src` is a file of the Document's stylesheets (`ui.Stylesheet(fsys, …)`).
+`src` is a file of the Document's stylesheets (`css.Stylesheet(fsys, …)`).
 
 | Option | Default | |
 |---|---|---|

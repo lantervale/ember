@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -38,11 +39,11 @@ const sentence = "The quick brown fox jumps over the lazy dog, then naps in the 
 func prose(n int) ui.Arg { return ui.Text(strings.TrimSpace(strings.Repeat(sentence+" ", n))) }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"multicol.css": {Data: []byte(sheet)}}, "multicol.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"multicol.css": {Data: []byte(sheet)}}, "multicol.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("m", "three"),
 			ui.P(prose(2)),
-			ui.Div(ui.Class("note"), ui.P(ui.Style("margin: 0"), prose(3))),
+			ui.Div(ui.Class("note"), ui.P(css.Style("margin: 0"), prose(3))),
 			ui.P(ui.Class("tint"), prose(3)),
 		),
 		ui.Div(ui.Class("pair"),

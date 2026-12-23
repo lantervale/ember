@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/color"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 
 	"github.com/lantervale/ember/ui"
@@ -27,7 +28,7 @@ func written(t *testing.T, d *ui.Document, opts ...Option) string {
 
 func TestWritesTheTreeWithItsAttributes(t *testing.T) {
 	d := ui.NewDocument()
-	d.Body().Append(ui.Div(ui.ID("a"), ui.Class("x", "y"), ui.Style("width: 10px"),
+	d.Body().Append(ui.Div(ui.ID("a"), ui.Class("x", "y"), embercss.Style("width: 10px"),
 		ui.P(ui.Text("1 < 2 & \"q\"")),
 		ui.Input(ui.Type("text"), ui.Value("v")),
 	))
@@ -94,7 +95,7 @@ func TestImagesTravelInThePageAsDataURLs(t *testing.T) {
 		"ui/tool.css":      {Data: []byte(".panel { background-image: url(img/panel.png); }")},
 		"ui/img/panel.png": {Data: png},
 	}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "ui/tool.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "ui/tool.css"))
 	d.Body().Append(ui.Div(ui.Class("panel")))
 	got := written(t, d)
 	data := "url(data:image/png;base64," + base64.StdEncoding.EncodeToString(png) + ")"
@@ -118,7 +119,7 @@ func TestASelectShowingItsPlaceholderTakesThePlaceholderColour(t *testing.T) {
 func TestStatesTravelForChrome(t *testing.T) {
 	sheet := "button:hover { color: #f00; } span:focus-visible, p:focus { color: #0f0; }"
 	fsys := fstest.MapFS{"a.css": {Data: []byte(sheet)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "a.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "a.css"))
 	b := ui.Button(ui.Text("x"))
 	d.Body().Append(b)
 	b.SetState(dom.Hover|dom.FocusVisible, true)
@@ -132,7 +133,7 @@ func TestStatesTravelForChrome(t *testing.T) {
 func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 	sheet := "form:focus-within p, :target { color: #f00; }"
 	fsys := fstest.MapFS{"a.css": {Data: []byte(sheet)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "a.css"), ui.Language("fr-BE"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "a.css"), ui.Language("fr-BE"))
 	h := ui.H2(ui.Text("x"))
 	f := ui.Form(h)
 	d.Body().Append(f)
@@ -147,7 +148,7 @@ func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 
 func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
 	png := css.DefaultImages()["ember:select-arrow"]
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
 	d.Body().Append(ui.Img(ui.Attr("src", "tile.png")), ui.Img(ui.Attr("src", "missing.png")))
 	got := written(t, d)
 	assert.Contains(t, got, `src="data:image/png;base64,`+base64.StdEncoding.EncodeToString(png)+`"`)
@@ -156,7 +157,7 @@ func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
 
 func TestTheCandidatesOfASrcsetTravelAsDataURLs(t *testing.T) {
 	png := css.DefaultImages()["ember:select-arrow"]
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
 	d.Body().Append(ui.Picture(
 		ui.Source(ui.Attr("srcset", "tile.png 2x, missing.png"), ui.Attr("media", "(min-width: 1px)")),
 		ui.Img(ui.Attr("srcset", "missing.png 100w, tile.png 200w"), ui.Attr("sizes", "50vw")),
@@ -230,7 +231,7 @@ func svgOf(t *testing.T, s string) string {
 }
 
 func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
+	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
 		`input { width: 100px; height: 20px; background-color: #000000; color: #ffffff; ` +
 			`accent-color: #ff0000; }`)}}, "a.css"))
 	r := ui.Input(ui.Type("range"), ui.Value("25"))
@@ -251,7 +252,7 @@ func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
 		"hovered: the accent's hovered shade")
 
 	r.SetState(dom.Hover|dom.PartHover, false)
-	r.SetStyle("writing-mode: vertical-lr; direction: rtl; width: 20px; height: 100px")
+	embercss.SetStyle(r, "writing-mode: vertical-lr; direction: rtl; width: 20px; height: 100px")
 	d.Layout(geom.V2(400, 300))
 	got = written(t, d)
 	assert.Contains(t, got, "border-image-outset: 7px 0")
@@ -262,7 +263,7 @@ func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
 }
 
 func TestAProgressIsItsTrackAndAccentFillForChrome(t *testing.T) {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
+	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
 		`progress { width: 200px; height: 8px; background-color: #000000; accent-color: #ff0000; }`)}}, "a.css"))
 	d.Body().Append(ui.Progress(ui.Attr("value", "30"), ui.Attr("max", "120")))
 	d.Layout(geom.V2(400, 300))
@@ -276,7 +277,7 @@ func TestAProgressIsItsTrackAndAccentFillForChrome(t *testing.T) {
 
 func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 	d := ui.NewDocument()
-	sc := ui.Div(ui.Style("height: 50px; overflow: auto"), ui.Div(ui.Style("height: 500px")))
+	sc := ui.Div(embercss.Style("height: 50px; overflow: auto"), ui.Div(embercss.Style("height: 500px")))
 	d.Body().Append(sc)
 	dom.Data(sc).Scroll = geom.V2(0, 137.5)
 	got := written(t, d)
@@ -286,7 +287,7 @@ func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 
 func TestAScrollingViewportIsWrittenForChromeToScroll(t *testing.T) {
 	d := ui.NewDocument(ui.ScrollingViewport())
-	d.Body().Append(ui.Div(ui.Style("height: 5000px")))
+	d.Body().Append(ui.Div(embercss.Style("height: 5000px")))
 	dom.Data(d.HTML()).Scroll = geom.V2(0, 420)
 	got := written(t, d)
 	assert.Contains(t, got, `<html data-ember-scroll="0 420" `+ScrollingViewport+`>`)
@@ -348,13 +349,13 @@ func TestACheckedRadioIsWrittenChecked(t *testing.T) {
 }
 
 func TestMediaRulesTravelForChromeToAnswer(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`p { color: #100; } @media (max-width: 600px) { p { color: #200; colour: red; } }`))
+	d := ui.NewDocument(embercss.CSS(`p { color: #100; } @media (max-width: 600px) { p { color: #200; colour: red; } }`))
 	got := written(t, d)
 	assert.Contains(t, got, "p { color: #100; }\n@media (max-width: 600px) { p { color: #200; } }\n")
 }
 
 func TestAScrollbarPartsStatesAreLeftToChromesPointer(t *testing.T) {
-	got := written(t, ui.NewDocument(ui.CSS(".s::-webkit-scrollbar-thumb:vertical:hover { color: red }\n"+
+	got := written(t, ui.NewDocument(embercss.CSS(".s::-webkit-scrollbar-thumb:vertical:hover { color: red }\n"+
 		".s:hover::-webkit-scrollbar-thumb:active, .t:active { color: blue }")))
 	assert.Contains(t, got, ".s::-webkit-scrollbar-thumb:vertical:hover {")
 	assert.Contains(t, got, ".s:is(:hover, [data-ember-hover])::-webkit-scrollbar-thumb:active, "+
@@ -364,7 +365,7 @@ func TestAScrollbarPartsStatesAreLeftToChromesPointer(t *testing.T) {
 func TestABrowsersSheetTravelsAsItWasWritten(t *testing.T) {
 	site := `@layer base { p { -webkit-transform: rotate(3deg); -moz-transform: none; width: 100px } }
 @supports (display: grid) { p:hover { color: red } }`
-	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(site))
+	d := ui.NewDocument(ui.BrowserSheets(), embercss.CSS(site))
 	got := written(t, d)
 	assert.Contains(t, got, "@layer base { p { -webkit-transform: rotate(3deg); -moz-transform: none; width: 100px } }",
 		"Chrome reads the sheet itself, not what ui made of it")
@@ -373,22 +374,23 @@ func TestABrowsersSheetTravelsAsItWasWritten(t *testing.T) {
 	assert.Contains(t, agent, "* { box-sizing: border-box; }")
 	assert.Contains(t, agent, "* { box-sizing: content-box; }\nbutton, select, table,",
 		"the user-agent layer ends as a browser's own sheet")
-	assert.NotContains(t, written(t, ui.NewDocument(ui.CSS(site))), "box-sizing: content-box")
+	assert.NotContains(t, written(t, ui.NewDocument(embercss.CSS(site))), "box-sizing: content-box")
 }
 
 func TestASheetsURLsTravelFromItsAddress(t *testing.T) {
 	d := ui.NewDocument(ui.BrowserSheets(),
-		ui.CSS(`p { background-image: url(../img/wall.png); }`, ui.From("https://cdn.test/site/css/main.css")),
-		ui.CSS(`a { background-image: url("door.png"); }`, ui.From("https://cdn.test/site/css/main.css")))
+		embercss.CSS(`p { background-image: url(../img/wall.png); }`, ui.From("https://cdn.test/site/css/main.css")),
+		embercss.CSS(`a { background-image: url("door.png"); }`, ui.From("https://cdn.test/site/css/main.css")))
 	got := written(t, d)
 	assert.Contains(t, got, "url(https://cdn.test/site/img/wall.png)")
 	assert.Contains(t, got, "url(https://cdn.test/site/css/door.png)")
 }
 
 func TestColumnsTravelForChromeToLayOut(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`.m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }
+	d := ui.NewDocument(embercss.CSS(`
+.m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }
 p { break-inside: avoid; orphans: 3; widows: 3; page-break-inside: avoid; break-before: column; }`))
-	d.Body().Append(ui.Div(ui.Style("column-count: 3")))
+	d.Body().Append(ui.Div(embercss.Style("column-count: 3")))
 	got := written(t, d)
 	assert.Contains(t, got,
 		".m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }")
@@ -398,7 +400,7 @@ p { break-inside: avoid; orphans: 3; widows: 3; page-break-inside: avoid; break-
 }
 
 func TestPseudoElementRulesTravelAsWritten(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`li:nth-child(2)::before { content: counter(n) " " attr(title); }
+	d := ui.NewDocument(embercss.CSS(`li:nth-child(2)::before { content: counter(n) " " attr(title); }
 li::marker { color: red; }`))
 	d.Body().Append(ui.Ul(ui.Li(ui.Text("a")), ui.Li(ui.Text("b"))))
 	got := written(t, d)
@@ -410,7 +412,7 @@ li::marker { color: red; }`))
 }
 
 func TestTheSelectionTravelsForChromeToSelect(t *testing.T) {
-	d := ui.NewDocument(ui.CSS("body { user-select: text; }"))
+	d := ui.NewDocument(embercss.CSS("body { user-select: text; }"))
 	first := ui.P(ui.Text("one "), ui.Text("twó three"), ui.B(ui.Text("bold")), ui.Text("after"))
 	second := ui.P(ui.Text("second"))
 	d.Body().Append(first, second)

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -29,7 +30,7 @@ div { color: #0a0; }
 .none { backdrop-filter: sepia(1); backdrop-filter: none; background-blend-mode: color, saturation; }
 .layers { background-image: linear-gradient(red, blue), none, none; background-blend-mode: darken, lighten; }
 `
-	d := ui.NewDocument(ui.CSS(css))
+	d := ui.NewDocument(embercss.CSS(css))
 	classes := []string{"all", "modes", "bad", "none", "layers"}
 	for _, class := range classes {
 		d.Body().Append(ui.Div(ui.Class(class)))

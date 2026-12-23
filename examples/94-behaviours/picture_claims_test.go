@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -54,7 +55,7 @@ func TestAPictureIsAsBigAsItsPictureOrWhatTheStyleGivesKeepingItsRatio(t *testin
 		ui.ShowPicture(),
 		ui.Attr("src", "panel.png"),
 		ui.Attr("alt", "A panel"),
-		ui.Style("width: 72px"),
+		css.Style("width: 72px"),
 	)
 	pictureStage(natural, wide)
 

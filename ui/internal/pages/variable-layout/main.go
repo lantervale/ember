@@ -8,6 +8,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -21,14 +22,14 @@ div { white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"faces.css":  {Data: []byte(sheet)},
 		"varied.ttf": {Data: varfonttest.Build(varfonttest.Options{Layout: true})},
 	}, "faces.css"))
 	for _, s := range []string{"font-weight: 100", "font-weight: 400", "font-weight: 650", "font-weight: 900",
 		"font-stretch: 150%", "font-weight: 900; font-stretch: 150%", "font-weight: 300; font-stretch: 70%",
 		`font-variation-settings: "wght" 250, "wdth" 140`} {
-		d.Body().Append(ui.Div(ui.Style(s), ui.Text("AVAV To LY x^x^ $z AVOW")))
+		d.Body().Append(ui.Div(css.Style(s), ui.Text("AVAV To LY x^x^ $z AVOW")))
 	}
 	pages.Run(d, 480, 280)
 }
