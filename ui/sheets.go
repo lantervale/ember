@@ -163,7 +163,7 @@ func (s *Sheet) Rules() []string {
 	s.byRule()
 	out := make([]string, len(s.rules))
 	for i, r := range s.rules {
-		out[i] = r.Written()
+		out[i] = css.RuleWritten(r)
 	}
 	return out
 }
@@ -175,7 +175,7 @@ func (s *Sheet) Rule(i int) string {
 	if i < 0 || i >= len(s.rules) {
 		return ""
 	}
-	return s.rules[i].Written()
+	return css.RuleWritten(s.rules[i])
 }
 
 // ErrNoRule is the error of InsertRule and DeleteRule for a place that
@@ -201,7 +201,7 @@ func (s *Sheet) InsertRule(i int, text string) error {
 		(!strings.HasPrefix(trimmed, "@") || !strings.HasSuffix(trimmed, ";")) {
 		return fmt.Errorf("ui: %q is not one rule", text)
 	}
-	if parts[0].Refused() {
+	if css.Refused(parts[0]) {
 		return fmt.Errorf("ui: the selector of %q is none", text)
 	}
 	for _, w := range warns {
@@ -231,7 +231,7 @@ func (s *Sheet) byRule() {
 		return
 	}
 	parts, _ := css.ParseRules(s.name, s.src, s.parsing()...)
-	s.rules = slices.DeleteFunc(parts, (*css.Sheet).Refused)
+	s.rules = slices.DeleteFunc(parts, css.Refused)
 	s.split, s.whole = true, nil
 	s.read = nil
 }

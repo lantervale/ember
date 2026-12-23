@@ -93,7 +93,7 @@ func (p *parser) fontPaletteValues(t Token) {
 		p.warnf(t.Pos, "@font-palette-values %s needs font-family; dropped", name)
 		return
 	}
-	p.sheet.palettes = append(p.sheet.palettes, v)
+	p.sheet.Palettes = append(p.sheet.Palettes, v)
 }
 
 func (p *parser) paletteDescriptor(v *fontfaces.Palette, desc string, raw []Component) bool {

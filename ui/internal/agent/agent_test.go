@@ -30,8 +30,8 @@ func TestTheRulesWrittenInGoAreThoseOfTheirSheet(t *testing.T) {
 
 			assert.Empty(t, wantWarnings)
 			assert.Empty(t, gotWarnings)
-			assert.NotEmpty(t, want.String())
-			assert.Equal(t, want.String(), got.String())
+			assert.NotEmpty(t, css.SheetText(want))
+			assert.Equal(t, css.SheetText(want), css.SheetText(got))
 		})
 	}
 }

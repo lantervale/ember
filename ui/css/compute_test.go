@@ -864,8 +864,8 @@ func TestScrollbarWidthNoneLeavesNoGutter(t *testing.T) {
 	if styleOf(auto).ScrollbarWidth != 15 {
 		t.Errorf("auto keeps the 15-point gutter: %v", styleOf(auto).ScrollbarWidth)
 	}
-	if !strings.Contains(s.String(), "scrollbar-width: none") {
-		t.Errorf("it travels to Chrome: %s", s.String())
+	if !strings.Contains(SheetText(s), "scrollbar-width: none") {
+		t.Errorf("it travels to Chrome: %s", SheetText(s))
 	}
 }
 

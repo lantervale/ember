@@ -271,10 +271,10 @@ func TestASheetWritesItsContainerRulesForChrome(t *testing.T) {
 	want := `@container card (min-width: 400px) , (height > 0) { p { color: #100; } }
 @media (hover) { @container card (min-width: 400px) , (height > 0) { @container style(--a: 1) { a { color: #200; } } } }
 `
-	if got := s.String(); got != want {
+	if got := SheetText(s); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
-	if again, warns := Parse("t.css", s.String()); len(warns) > 0 || again.String() != want {
-		t.Errorf("read again: %s\n%s", warnings(warns), again.String())
+	if again, warns := Parse("t.css", SheetText(s)); len(warns) > 0 || SheetText(again) != want {
+		t.Errorf("read again: %s\n%s", warnings(warns), SheetText(again))
 	}
 }

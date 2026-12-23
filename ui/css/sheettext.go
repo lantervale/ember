@@ -28,93 +28,103 @@ type sheetText struct {
 	// media query list Join put them all in.
 	joined []*Sheet
 	within string
-	// imports are its @import rules; a sheet Imported made has none, and
+	// imports are its @import rules; a sheet WithImports made has none, and
 	// stands for base with the sheets spliced in.
 	imports []Import
 	base    *Sheet
 	spliced []splice
 }
 
+// sourceText is what s keeps of its text, to read of any sheet and to write of
+// one being made; empty, and kept nowhere, for a sheet without text.
+func sourceText(s *Sheet) *sheetText {
+	kept, _ := s.Source.(*sheetText)
+	if kept == nil {
+		return &sheetText{}
+	}
+
+	return kept
+}
+
 // Refused reports whether the one rule of a sheet ParseRules read is a
 // style rule a browser refuses whole, its selector being none: a
 // selector naming an element ui has none of is no reason.
-func (s *Sheet) Refused() bool { return s.written.refused }
+func Refused(s *Sheet) bool { return sourceText(s).refused }
 
-// Text is the text of a sheet ParseRules read: its one rule, as it was
+// RuleSource is the text of a sheet ParseRules read: its one rule, as it was
 // written.
-func (s *Sheet) Text() string { return s.written.rule }
+func RuleSource(s *Sheet) string { return sourceText(s).rule }
 
-// Written is Text with the rule's selectors as CSSOM writes them, each
+// RuleWritten is RuleSource with the rule's selectors as CSSOM writes them, each
 // Selector's String joined by ", ": what a script reads as the rule's
 // selectorText. A style rule holding rules is written as CSSOM writes
 // it, its declarations and each rule in it on a line of their own, the
 // nested rules' selectors relative to it with their &; an at-rule is
 // written as it was.
-func (s *Sheet) Written() string { return ruleWritten(s) }
+func RuleWritten(s *Sheet) string {
+	kept := sourceText(s)
+	atRule := strings.HasPrefix(kept.rule, "@")
 
-// ruleWritten is the text of the one rule of s as CSSOM writes it:
-// Written.
-func ruleWritten(s *Sheet) string {
-	if len(s.written.nests) == 1 && len(s.Rules) > 0 && s.Rules[0].nest == 1 && !strings.HasPrefix(s.written.rule, "@") {
-		return s.written.nests[0].cssom
+	holdsRules := len(kept.nests) == 1 && len(s.Rules) > 0 && s.Rules[0].Nest == 1
+	if holdsRules && !atRule {
+		return kept.nests[0].cssom
 	}
-	plain := len(s.Rules) == 1 && s.written.block > 0 && !strings.HasPrefix(s.written.rule, "@")
+
+	plain := len(s.Rules) == 1 && kept.block > 0 && !atRule
 	if !plain {
-		return s.written.rule
+		return kept.rule
 	}
 	written := make([]string, len(s.Rules[0].Selectors()))
 	for i, sel := range s.Rules[0].Selectors() {
 		written[i] = selectorWritten(sel)
 	}
 
-	return strings.Join(written, ", ") + " " + s.written.rule[s.written.block:]
+	return strings.Join(written, ", ") + " " + kept.rule[kept.block:]
 }
 
-// String writes the sheet's rules back as CSS, each in the @media rules
+// SheetText writes the sheet s's rules back as CSS, each in the @media rules
 // it stands in, without what was dropped or its @font-face rules. A
 // sheet read as a browser's is its own text, as it was written: what ui
 // dropped of it is a browser's to read.
-func (s *Sheet) String() string { return sheetWritten(s) }
-
-// sheetWritten is s written back as CSS: String.
-func sheetWritten(s *Sheet) string {
-	if s.browser && s.written.base != nil {
+func SheetText(s *Sheet) string {
+	kept := sourceText(s)
+	if s.AsBrowser && kept.base != nil {
 		return importedText(s)
 	}
-	if s.browser && s.written.joined != nil {
+	if s.AsBrowser && kept.joined != nil {
 		var b strings.Builder
-		for _, part := range s.written.joined {
-			b.WriteString(part.String())
+		for _, part := range kept.joined {
+			b.WriteString(SheetText(part))
 			b.WriteString("\n")
 		}
-		if s.written.within != "" {
-			return "@media " + s.written.within + " {\n" + b.String() + "}\n"
+		if kept.within != "" {
+			return "@media " + kept.within + " {\n" + b.String() + "}\n"
 		}
 		return b.String()
 	}
-	if s.browser {
-		if s.written.rule != "" {
-			return s.written.rule
+	if s.AsBrowser {
+		if kept.rule != "" {
+			return kept.rule
 		}
-		return s.written.src
+		return kept.src
 	}
 	var b strings.Builder
-	b.WriteString(paletteRules(s.palettes))
-	nested := make([]bool, len(s.written.nests))
+	b.WriteString(paletteRules(s.Palettes))
+	nested := make([]bool, len(kept.nests))
 	for _, r := range s.Rules {
-		if r.nest > 0 {
-			if nested[r.nest-1] {
+		if r.Nest > 0 {
+			if nested[r.Nest-1] {
 				continue
 			}
-			nested[r.nest-1] = true
+			nested[r.Nest-1] = true
 		}
 		writeRule(&b, s, r)
 	}
 	for _, k := range s.Keyframes {
-		for _, m := range k.media {
-			b.WriteString("@media " + s.media[m].Written() + " { ")
+		for _, m := range k.Media {
+			b.WriteString("@media " + s.Media[m].Written() + " { ")
 		}
-		b.WriteString("@keyframes " + k.written + " {")
+		b.WriteString("@keyframes " + k.Written + " {")
 		for _, f := range k.Frames() {
 			b.WriteString(" " + strconv.FormatFloat(float64(f.At())*100, 'f', -1, 32) + "% {")
 			for _, d := range f.Declarations() {
@@ -122,7 +132,7 @@ func sheetWritten(s *Sheet) string {
 			}
 			b.WriteString(" }")
 		}
-		b.WriteString(" }" + strings.Repeat(" }", len(k.media)) + "\n")
+		b.WriteString(" }" + strings.Repeat(" }", len(k.Media)) + "\n")
 	}
 	for _, pt := range s.PositionTries {
 		b.WriteString("@position-try " + pt.Name() + " {")
@@ -132,15 +142,15 @@ func sheetWritten(s *Sheet) string {
 		b.WriteString(" }\n")
 	}
 	for _, cs := range s.CounterStyles {
-		for _, m := range cs.media {
-			b.WriteString("@media " + s.media[m].Written() + " { ")
+		for _, m := range cs.Media {
+			b.WriteString("@media " + s.Media[m].Written() + " { ")
 		}
-		b.WriteString(cs.String() + strings.Repeat(" }", len(cs.media)) + "\n")
+		b.WriteString(cs.Written + strings.Repeat(" }", len(cs.Media)) + "\n")
 	}
-	for _, r := range s.properties {
+	for _, r := range definitionsOf(s).properties {
 		b.WriteString(r.written + "\n")
 	}
-	for _, f := range s.functions {
+	for _, f := range definitionsOf(s).functions {
 		b.WriteString(f.written + "\n")
 	}
 	return b.String()
@@ -148,22 +158,22 @@ func sheetWritten(s *Sheet) string {
 
 // writeRule writes r, a rule of s, in the rules it stands in; the first
 // rule read from a nest stands for the whole nest, as written.
-func writeRule(b *strings.Builder, s *Sheet, r sheetRule) {
+func writeRule(b *strings.Builder, s *Sheet, r rules.SheetRule) {
 	var n nest
 	containers, starting, scope := r.Containers(), r.Starting(), r.Scope()
-	if r.nest > 0 {
-		n = s.written.nests[r.nest-1]
-		r.media = r.media[:len(r.media)-n.media]
+	if r.Nest > 0 {
+		n = sourceText(s).nests[r.Nest-1]
+		r.Media = r.Media[:len(r.Media)-n.media]
 		containers = containers[:len(containers)-n.containers]
 		starting = starting && !n.starting
 		for range n.scopes {
 			scope = scope.Parent()
 		}
 	}
-	for _, m := range r.media {
-		b.WriteString("@media " + s.media[m].Written() + " { ")
+	for _, m := range r.Media {
+		b.WriteString("@media " + s.Media[m].Written() + " { ")
 	}
-	closing := len(r.media) + len(containers)
+	closing := len(r.Media) + len(containers)
 	if starting {
 		b.WriteString("@starting-style { ")
 		closing++
@@ -175,7 +185,7 @@ func writeRule(b *strings.Builder, s *Sheet, r sheetRule) {
 		b.WriteString("@scope " + sr.Written() + " { ")
 		closing++
 	}
-	if r.nest > 0 {
+	if r.Nest > 0 {
 		b.WriteString(n.text + strings.Repeat(" }", closing) + "\n")
 		return
 	}
@@ -192,13 +202,14 @@ func writeRule(b *strings.Builder, s *Sheet, r sheetRule) {
 	b.WriteString(" }" + strings.Repeat(" }", closing) + "\n")
 }
 
-// importedText is a sheet Imported made as a browser's sheet written
+// importedText is a sheet WithImports made as a browser's sheet written
 // out: its named layers in their order, each imported sheet's text in
 // its import's layer and media, then its own text.
 func importedText(s *Sheet) string {
+	kept := sourceText(s)
 	var b strings.Builder
 	var names []string
-	for _, full := range s.layers {
+	for _, full := range s.Layers {
 		if !strings.Contains(full, anonymous) {
 			names = append(names, full)
 		}
@@ -206,10 +217,10 @@ func importedText(s *Sheet) string {
 	if len(names) > 0 {
 		b.WriteString("@layer " + strings.Join(names, ", ") + ";\n")
 	}
-	for _, sp := range s.written.spliced {
+	for _, sp := range kept.spliced {
 		var open, closing string
 		if sp.imp.layer > 0 {
-			name := s.written.base.layers[sp.imp.layer-1]
+			name := kept.base.Layers[sp.imp.layer-1]
 			if strings.Contains(name, anonymous) {
 				name = ""
 			} else {
@@ -218,16 +229,16 @@ func importedText(s *Sheet) string {
 			open, closing = "@layer "+name+"{\n", "}\n"
 		}
 		for _, m := range sp.imp.media {
-			open += "@media " + s.media[m].Written() + " {\n"
+			open += "@media " + s.Media[m].Written() + " {\n"
 			closing += "}\n"
 		}
-		b.WriteString(open + strings.TrimSpace(sp.sheet.String()) + "\n" + closing)
+		b.WriteString(open + strings.TrimSpace(SheetText(sp.sheet)) + "\n" + closing)
 	}
-	b.WriteString(s.written.base.String())
+	b.WriteString(SheetText(kept.base))
 	return b.String()
 }
 
-// splice is a sheet Imported put where its import stands.
+// splice is a sheet WithImports put where its import stands.
 type splice struct {
 	imp   Import
 	sheet *Sheet

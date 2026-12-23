@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 
@@ -43,12 +44,12 @@ func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 		}
 		start := at.offset(p.peek().Pos)
 		first := p.i
-		p.sheet = &Sheet{Name: name, browser: p.browser, from: from, origin: p.origin}
+		p.sheet = &Sheet{Name: name, AsBrowser: p.browser, Address: from, Origin: p.origin, Source: &sheetText{}}
 		p.item(scope{})
 		if brace, opens := blockOf(p.toks[first:p.i]); opens {
-			p.sheet.written.block = at.offset(brace.Pos) - start
+			sourceText(p.sheet).block = at.offset(brace.Pos) - start
 		}
-		p.sheet.written.rule = strings.TrimSpace(at.src[start:at.offset(p.peek().Pos)])
+		sourceText(p.sheet).rule = strings.TrimSpace(at.src[start:at.offset(p.peek().Pos)])
 		parts = append(parts, p.sheet)
 	}
 }
@@ -97,9 +98,9 @@ func blockOf(toks []Token) (Token, bool) {
 
 // nestedFrom is r in a sheet that holds its sheet's nests base places
 // further on.
-func (r sheetRule) nestedFrom(base int) sheetRule {
-	if r.nest > 0 {
-		r.nest += base
+func nestedFrom(r rules.SheetRule, base int) rules.SheetRule {
+	if r.Nest > 0 {
+		r.Nest += base
 	}
 	return r
 }
@@ -111,38 +112,33 @@ func (r sheetRule) nestedFrom(base int) sheetRule {
 // element; what it gets wrong is the warnings. The sheet is read as a
 // browser's, and from the address, of the first.
 func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
-	out := &Sheet{Name: name, written: sheetText{joined: sheets}}
-	var warns []Warning
+	kept := &sheetText{joined: sheets}
+	out := &Sheet{Name: name, Source: kept}
 	var within []int
-	if strings.TrimSpace(media) != "" {
-		opts := []ParseOption{}
-		if len(sheets) > 0 && sheets[0].browser {
-			opts = append(opts, Browser())
-		}
-		var asked *Sheet
-		asked, warns = Parse(name, "@media "+media+" {}", opts...)
-		if len(asked.media) > 0 {
-			out.media, within = append(out.media, asked.media[0]), []int{0}
-			out.written.within = asked.media[0].Written()
-		}
+	asked, warns := mediaAsked(name, media, sheets)
+	if asked != nil {
+		out.Media, within = append(out.Media, asked), []int{0}
+		kept.within = asked.Written()
 	}
 	for at, s := range sheets {
 		if at == 0 {
-			out.browser, out.from, out.origin = s.browser, s.from, s.origin
+			out.AsBrowser, out.Address, out.Origin = s.AsBrowser, s.Address, s.Origin
 		}
-		named := len(out.layers)
-		layers := make([]int, len(s.layers))
-		for i, full := range s.layers {
+		named := len(out.Layers)
+		layers := make([]int, len(s.Layers))
+		for i, full := range s.Layers {
 			full = strings.ReplaceAll(full, anonymous, fmt.Sprint(anonymous, at, "-"))
-			layers[i] = slices.Index(out.layers, full) + 1
+			layers[i] = slices.Index(out.Layers, full) + 1
 			if layers[i] == 0 {
-				out.layers = append(out.layers, full)
-				layers[i] = len(out.layers)
+				out.Layers = append(out.Layers, full)
+				layers[i] = len(out.Layers)
 			}
 		}
-		base, nests := len(out.media), len(out.written.nests)
-		out.media, out.written.nests = append(out.media, s.media...), append(out.written.nests, s.written.nests...)
-		for _, imp := range s.written.imports {
+		out.Importing = out.Importing || s.Importing
+		base, nests := len(out.Media), len(kept.nests)
+		out.Media = append(out.Media, s.Media...)
+		kept.nests = append(kept.nests, sourceText(s).nests...)
+		for _, imp := range sourceText(s).imports {
 			media := slices.Clone(within)
 			for _, m := range imp.media {
 				media = append(media, base+m)
@@ -157,26 +153,46 @@ func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
 				imp.layers = named
 			}
 			imp.rules += len(out.Rules)
-			out.written.imports = append(out.written.imports, imp)
+			kept.imports = append(kept.imports, imp)
 		}
 		for _, r := range s.Rules {
-			if len(r.media) > 0 || within != nil {
-				moved := make([]int, 0, len(within)+len(r.media))
+			if len(r.Media) > 0 || within != nil {
+				moved := make([]int, 0, len(within)+len(r.Media))
 				moved = append(moved, within...)
-				for _, m := range r.media {
+				for _, m := range r.Media {
 					moved = append(moved, base+m)
 				}
-				r.media = moved
+				r.Media = moved
 			}
-			if r.layer > 0 {
-				r.layer = layers[r.layer-1]
+			if r.Layer > 0 {
+				r.Layer = layers[r.Layer-1]
 			}
-			out.Rules = append(out.Rules, r.nestedFrom(nests))
+			out.Rules = append(out.Rules, nestedFrom(r, nests))
 		}
 		out.Keyframes = append(out.Keyframes, keyframesWithin(s.Keyframes, within, base)...)
-		out.faces, out.palettes = append(out.faces, facesIn(s.faces, layers, 0)...), append(out.palettes, s.palettes...)
+		out.Faces, out.Palettes = append(out.Faces, facesIn(s.Faces, layers, 0)...), append(out.Palettes, s.Palettes...)
 		out.CounterStyles, out.PositionTries = append(out.CounterStyles,
 			counterStylesWithin(s.CounterStyles, within, base)...), append(out.PositionTries, s.PositionTries...)
 	}
 	return out, warns
+}
+
+// mediaAsked is the media query list media says, read as the first of sheets
+// was, with what it gets wrong; nil when it says nothing.
+func mediaAsked(name, media string, sheets []*Sheet) (*conditions.List, []Warning) {
+	if strings.TrimSpace(media) == "" {
+		return nil, nil
+	}
+
+	var opts []ParseOption
+	if len(sheets) > 0 && sheets[0].AsBrowser {
+		opts = append(opts, Browser())
+	}
+
+	asked, warns := Parse(name, "@media "+media+" {}", opts...)
+	if len(asked.Media) == 0 {
+		return nil, warns
+	}
+
+	return asked.Media[0], warns
 }

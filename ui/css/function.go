@@ -55,7 +55,7 @@ func (p *parser) functionRule(t Token) {
 	}
 	f.written = "@function " + strings.TrimSpace(join(prelude)) + " {" + join(body) + "}"
 	p.functionBody(&f, body, nil)
-	p.sheet.functions = append(p.sheet.functions, &f)
+	define(p.sheet, func(d *definitions) { d.functions = append(d.functions, &f) })
 }
 
 // functionPrelude reads --name(parameters) returns <type>.

@@ -74,7 +74,7 @@ type importedSheet struct {
 // encoding of their own. chain are the addresses s is imported through,
 // its own last, and from is its own, "" for none.
 func (d *Document) imported(s *css.Sheet, fsys fs.FS, chain []string, from, encoding string) *css.Sheet {
-	imps := s.Imports()
+	imps := css.Imports(s)
 	if len(imps) == 0 {
 		return s
 	}
@@ -88,7 +88,7 @@ func (d *Document) imported(s *css.Sheet, fsys fs.FS, chain []string, from, enco
 			got[i] = d.imported(in, fsys, append(slices.Clip(chain), imp.URL), imp.URL, d.pageSheets.encodings[imp.URL])
 		}
 	}
-	return s.Imported(got)
+	return css.WithImports(s, got)
 }
 
 // importedSheet is the sheet at address, read once, decoded in

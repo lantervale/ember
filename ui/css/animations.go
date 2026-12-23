@@ -320,7 +320,7 @@ func (t *Transitions) keyframes(name string) *rules.Keyframes {
 		for _, s := range t.given {
 			for i := range s.Keyframes {
 				k := &s.Keyframes[i]
-				if !slices.ContainsFunc(k.media, func(m int) bool { return !matches(s.media[m], t.media) }) {
+				if !slices.ContainsFunc(k.Media, func(m int) bool { return !matches(s.Media[m], t.media) }) {
 					t.frames[k.Name()] = &k.Keyframes
 				}
 			}

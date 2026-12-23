@@ -97,7 +97,7 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, agentSheet(d), nil)) + "}\n")
 	b.WriteString(truncateStart)
 	for _, s := range d.Sheets() {
-		b.WriteString(states(inline(d, s.String(), s.URL)))
+		b.WriteString(states(inline(d, css.SheetText(s), s.URL)))
 	}
 	b.WriteString("</style>\n")
 	b.WriteString(registered(d) + showModals + showPopovers)
