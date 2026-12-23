@@ -34,7 +34,7 @@ func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int
 	if pt == nil {
 		return nil, 0
 	}
-	defer scanners.Put(pt)
+	defer pt.free(&scanners)
 	hit := pt.found
 	for _, pp := range pt.popups {
 		if pt.place(pp).rect.Contains(p) {
