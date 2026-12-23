@@ -427,6 +427,12 @@ func framedCut(items []item) bool {
 	return false
 }
 
+// standsWhole reports an inline element laid out as an inline-block on owner's lines: a
+// picture, a line of text to edit, or one of another writing mode than its line.
+func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
+	return pictured(e) || e.Behaviour() == dom.EditLine || st.Mode != frameOf(owner)
+}
+
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 	for at := 0; at < len(items); at++ {
 		it := items[at]
@@ -470,9 +476,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			t.lineBreak(c, parent, it.element, st)
 			continue
 		}
-		// an inline element of another writing mode than its line is laid out as an inline-block
-		if isAtomicDisplay(st.Display) ||
-			st.Display == computed.Inline && (pictured(it.element) || st.Mode != frameOf(c.owner)) {
+		if isAtomicDisplay(st.Display) || st.Display == computed.Inline && standsWhole(it.element, st, c.owner) {
 			n := t.build(it.element, c.owner)
 			n.atomic = true
 			c.runs = append(c.runs,

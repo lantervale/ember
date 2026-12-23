@@ -220,7 +220,7 @@ func (d *Document) textRuns() []*Node {
 			}
 			return false
 		}
-		if t := n.Tag(); t == dom.Input || t == dom.Textarea || t == dom.Select {
+		if t := n.Tag(); t == dom.Input || t == dom.Textarea || t == dom.Select || editsLine(n) {
 			return false
 		}
 		st := dom.Data(n).Style
@@ -764,6 +764,9 @@ func plainInline(e *Node) bool {
 	if st == nil || st.Display != computed.Inline && st.Display != computed.Contents || flexItem(e) {
 		return false
 	}
+	if editsLine(e) {
+		return false
+	}
 	switch e.Tag() { //nolint:exhaustive // the inline elements that break a stretch of text
 	case dom.Br, dom.Img, dom.Svg, dom.Input, dom.Textarea, dom.Select, dom.Button, dom.Canvas, dom.Iframe:
 		return false
@@ -1235,7 +1238,7 @@ func (c *copier) node(n *Node) {
 	st := dom.Data(n).Style
 	tag := n.Tag()
 	hidden := st == nil || st.Display == computed.DisplayNone || tag == dom.Input || tag == dom.Textarea ||
-		tag == dom.Select
+		tag == dom.Select || editsLine(n)
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
 		return
 	}

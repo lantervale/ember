@@ -1,8 +1,8 @@
 # The packages of ui
 
-Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 will have their own, decision 0300.
+Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and nothing under that heading is built yet. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
 
-Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. The other phases are not started.
+Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. Phase 7 is begun: an element of any tag can be given [press, check, range, label and a line to edit](12-behaviours.md), what a button, a checkbox, a slider, a label and a text input do. The other phases are not started.
 
 ![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 

@@ -69,6 +69,9 @@ func marked(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
+	if b.Node.Behaviour() == dom.EditLine {
+		return true
+	}
 	t := b.Node.Tag()
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
 		return true
@@ -136,6 +139,20 @@ func partRect(e entry, c geom.Rect) geom.Rect {
 	return c
 }
 
+// rangeInput draws a range input in its content box c: its own look, or its
+// parts where its sheet gives it one.
+func (p *painter) rangeInput(e entry, c geom.Rect, st *computed.Computed, alpha float32) {
+	n := e.b.Node
+	if st.Appearance.Native() {
+		p.rangeMarks(n, c, st, alpha)
+		return
+	}
+
+	part := partRect(e, c)
+	c.X, c.W = part.X, part.W
+	p.rangeParts(c, st, n.State(), float32(p.rangeAt(n).Fraction()), alpha)
+}
+
 func (p *painter) marks(e entry, alpha float32) {
 	n, st := e.b.Node, shown(e.b)
 	if !st.Visible {
@@ -154,6 +171,10 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	own := st.Appearance.Native()
+	if n.Behaviour() == dom.EditLine {
+		p.caret(e, caretInk(st, alpha))
+		return
+	}
 	switch n.Tag() {
 	case dom.Input:
 		switch inputType(n) {
@@ -166,13 +187,7 @@ func (p *painter) marks(e entry, alpha float32) {
 				p.radio(n, c, p.accented(e, st, alpha, ink))
 			}
 		case rangeType:
-			if !own {
-				part := partRect(e, c)
-				c.X, c.W = part.X, part.W
-				p.rangeParts(c, st, n.State(), float32(p.rangeAt(n).Fraction()), alpha)
-				return
-			}
-			p.rangeMarks(n, c, st, alpha)
+			p.rangeInput(e, c, st, alpha)
 		default:
 			p.caret(e, caretInk(st, alpha))
 		}

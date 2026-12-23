@@ -1,0 +1,181 @@
+# Behaviours
+
+What a control does can be given to any element. An element of a name of your own, with no look, presses as a `button` does once it is given `ui.Press()`; how it looks is your sheet's ([decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md)).
+
+![A card with a lantern's name, its price and how many are owned](press.png "ember · press")
+
+```go
+ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
+	ui.Span(ui.Text("Lantern")),
+	ui.Span(ui.Text("12 embers")),
+)
+```
+
+- An element has one behaviour at most. The last one given holds, over its tag's own.
+- A tag asks for its behaviour the same way: `ui.Button` is an element that presses, with the look of a button.
+- A behaviour gives no look. The element stays inline, as any element ui has no tag for, until its style says otherwise.
+- `n.Behaviour()` reads it back; its `String()` is its name, `"press"`.
+
+| Behaviour | Argument | Tags that have it |
+|---|---|---|
+| [press](#press) | `ui.Press()` | `button`; `input` of type `button`, `submit` or `reset` |
+| [check](#check) | `ui.Check()` | `input` of type `checkbox`, with `switch` or without |
+| [range](#range) | `ui.Range()` | `input` of type `range` |
+| [label](#label) | `ui.Labels()` | `label` |
+| [edit line](#edit-line) | `ui.EditLine()` | `input` of type `text`, `search`, `password`, `email`, `url`, `tel` or `number`, or of a type HTML does not know |
+
+The other controls (text areas, selects, dialogs…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+
+## Press
+
+A click, Enter or Space while it has the focus, the pad's South and automation's `press` each send `ui.Clicked`. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, presses it.
+
+| Attribute | |
+|---|---|
+| `ui.Disabled()` | takes no press and no focus, as in a disabled `fieldset`; `:disabled` |
+| `ui.Type("submit")` | submits its form, and Enter in a field of the form presses it |
+| `ui.Type("reset")` | empties the text field its `aria-controls` names, or the one beside it |
+| `ui.Attr("popovertarget", id)` | shows or hides that popover |
+| `ui.Attr("formmethod", "dialog")` | closes the dialog it is in, with its `ui.Value(v)` |
+
+Two things are a `button`'s alone:
+
+- With no type, a `button` in a form submits it. An element given `ui.Press()` does so only with `ui.Type("submit")`.
+- A `button`'s label stands in the middle of its height. Another element says so with `align-content: center`, or lays its parts out as it likes.
+
+`:enabled` and `:optional` still match by tag, so they leave out an element given `ui.Press()`. Write `:not(:disabled)`.
+
+`ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no `disabled`, no form, dialog or popover, and no label.
+
+## Check
+
+![A torch toggle, lit: its flame and its border are orange](check.png "ember · check")
+
+```go
+torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(say),
+	ui.Span(ui.Class("flame")),
+	ui.Span(ui.Text("Torch")),
+)
+```
+
+A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it.
+
+| Attribute | |
+|---|---|
+| `ui.Checked(on)` | starts checked |
+| `ui.Disabled()` | keeps its state and takes no focus, as in a disabled `fieldset`; `:disabled` |
+| `required` | holds its form's submission until it is checked; `:valid`, `:invalid` |
+
+`doc.Checked(n)` reads it and `doc.SetChecked(n, on)` sets it, without events. `doc.SetIndeterminate(n, true)` shows it as neither until its next click. Style it by `:checked` and `:indeterminate`:
+
+```css
+.torch:checked .flame {
+	background-color: #f0a04b;
+}
+```
+
+- A switch is a check that looks like one. The tick and the thumb are the `input`'s own look: another element draws its own.
+- Automation names it by its label, as a checkbox, else by its own text.
+- A `button` given `ui.Check()` submits no form.
+- `:required` still matches by tag, so it leaves out an element given `ui.Check()`. Write `[required]`.
+
+## Range
+
+![A volume bar filled in orange to seven tenths](range.png "ember · range")
+
+```go
+fill := ui.Span(ui.Class("fill"), ui.Style("width: 70%"))
+bar := ui.Element("volume-bar", ui.Range(), ui.Value("70"), fill)
+
+show := func() { fill.SetStyle(fmt.Sprintf("width: %s%%", doc.Value(bar))) }
+ui.OnInput(show).Apply(bar)
+```
+
+It holds a number. A press or a drag puts the number where the pointer is along the element's content box, whatever it holds; Left and Right step it, Home and End go to its ends, Page Up and Page Down go by a tenth; automation's `set` takes a number. Each step sends `ui.Edited`; letting go, or a key, sends `ui.Changed`. It takes its place in the Tab order, and its `label` gives it the focus.
+
+| Attribute | |
+|---|---|
+| `ui.Value(v)` | its starting number, its middle without one |
+| `min`, `max`, `step` | its bounds and its step: 0, 100 and 1. `kit.Range(lo, hi)` and `kit.Step(s)` write them |
+| `ui.Disabled()` | keeps its number and takes no focus, as in a disabled `fieldset`; `:disabled` |
+
+`doc.Value(n)` reads the number and `doc.SetValue(n, v)` sets it, without events.
+
+- What shows the number is yours: ui draws neither track nor thumb, and the parts (`::-webkit-slider-thumb`…) are the `input`'s. Set your own fill in `OnInput`, and after a `SetValue`.
+- It runs as its text does: from the right in a `direction: rtl` element, down one whose `writing-mode` is vertical.
+- Automation names it by its label or its `aria-label`, not by the text in it.
+
+## Label
+
+![A settings line: Fullscreen, and an empty box at its end](labels.png "ember · label")
+
+```go
+ui.Element("setting-row", ui.Labels(),
+	ui.Span(ui.Text("Fullscreen")),
+	ui.Element("check-box", ui.Check()),
+)
+```
+
+A click anywhere on it gives the focus to the control it labels and clicks it. That control is the one `ui.For(id)` names, else the first inside it, whatever its tag: a control of HTML, or an element given press, check, range or a line to edit. The label's own text names the control to automation.
+
+- It takes no focus itself, and sends no `ui.Clicked` of its own.
+- A click on the control inside works it once.
+- A label cannot name another label: such a `for` names nothing, as in HTML.
+- The argument is `ui.Labels()`, for what the element does. `ui.Label(args…)` builds HTML's `label`.
+
+## Edit line
+
+![A name tag with an orange edge: Ember of dawn, and the caret after it](edit-line.png "ember · edit-line")
+
+```go
+tag := ui.Element("name-tag", ui.EditLine(),
+	ui.Value("Ember of dawn"),
+	ui.Placeholder("Name your lantern"),
+	ui.OnChange(rename),
+)
+```
+
+It holds one line of text the user edits, with a text `input`'s caret, selection, clipboard, undo and keys. Each edit sends `ui.Edited`; leaving it after one sends `ui.Changed`; Enter sends `ui.Submitted` and submits its form. Automation's `type`, `set` and `submit` work on it. It takes its place in the Tab order, and its `label` gives it the focus.
+
+| Attribute | |
+|---|---|
+| `ui.Value(v)` | its starting text |
+| `ui.Placeholder(s)` | what it shows while empty, styled by `::placeholder`; `:placeholder-shown` |
+| `ui.Type("password")` | shows dots. `"search"` has Escape empty it; `"email"` and `"url"` check their form |
+| `readonly`, `maxlength` | kept as it is, or held to that many characters |
+| `required`, `pattern`, `minlength` | hold its form's submission; `:valid`, `:invalid` |
+| `ui.Disabled()` | takes no edit and no focus, as in a disabled `fieldset`; `:disabled` |
+
+`doc.Value(n)` reads the text and `doc.SetValue(n, v)` sets it, without events.
+
+```css
+.tag {
+	display: block;
+	width: 200px;
+	overflow: hidden;
+	cursor: text;
+}
+```
+
+- `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
+- It shows its value, never its children: an icon or a clear button goes beside it.
+- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
+- `:required`, `:optional`, `:enabled`, `:read-only` and `:read-write` still match by tag. Write `[required]`, `:not(:disabled)` and `[readonly]`.
+
+## Try it
+
+[main.go](../../examples/94-behaviours/main.go)
+
+[press.go](../../examples/94-behaviours/press.go)
+
+[check.go](../../examples/94-behaviours/check.go)
+
+[range.go](../../examples/94-behaviours/range.go)
+
+[label.go](../../examples/94-behaviours/label.go)
+
+[editline.go](../../examples/94-behaviours/editline.go)
+
+[behaviours.css](../../examples/94-behaviours/behaviours.css)
+
+[94-behaviours](../../examples/94-behaviours)
