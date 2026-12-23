@@ -66,8 +66,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `css` | `ui/font` | yes | 4 | `FontPaletteValues`, `PaletteOverride`, `paletteRules` |
 | `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
 | `ui/media` | `ui/internal` | yes | 2 | `matches`, `viewportSubject` |
-| `ui/style` | `ui/selector` | yes | 1 | `Selector` |
 | `html` | `ui/style` | yes | 1 | `Declaration` |
+| `ui/style` | `ui/selector` | yes | 1 | `Selector` |
 
 <!-- end -->
 
