@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -45,13 +47,14 @@ func TestTheCrashLogSaysWhatWentWrongAndOnWhat(t *testing.T) {
 }
 
 func TestTheCrashLogGoesInTheGamesFolder(t *testing.T) {
-	assert.Equal(t, "/saves/crash.log", crashPath("/saves/crash.log", "Ember Survivors"), "the game's own path")
+	t.Setenv("EMBER_CRASH_DIR", "")
+	assert.Equal(t, "/saves/crash.log", crashPath("/saves/crash.log", "Ember Survivors", false), "the game's own path")
 	config, err := os.UserConfigDir()
 	require.NoError(t, err)
 	assert.Equal(
 		t,
 		filepath.Join(config, "ember-survivors", "crash.log"),
-		crashPath("", "Ember Survivors"),
+		crashPath("", "Ember Survivors", false),
 		"else under the primary window's title",
 	)
 	assert.Equal(t, "ember", slug(""))
@@ -64,10 +67,36 @@ func TestEmberCrashDirStandsInForTheConfigFolder(t *testing.T) {
 	assert.Equal(
 		t,
 		filepath.Join(dir, "ember-survivors", "crash.log"),
-		crashPath("", "Ember Survivors"),
+		crashPath("", "Ember Survivors", false),
 		"a harness keeps its runs' logs out of the player's folder",
 	)
-	assert.Equal(t, "/saves/crash.log", crashPath("/saves/crash.log", "Ember Survivors"), "the game's own path wins")
+	assert.Equal(
+		t,
+		filepath.Join(dir, "ember-survivors", "crash.log"),
+		crashPath("/saves/crash.log", "Ember Survivors", false),
+		"and out of the folder the game names",
+	)
+}
+
+func TestAHiddenRunLogsOutsideTheConfigFolder(t *testing.T) {
+	t.Setenv("EMBER_CRASH_DIR", "")
+	config, err := os.UserConfigDir()
+	require.NoError(t, err)
+	apart := filepath.Join(os.TempDir(), "ember-survivors-"+strconv.Itoa(os.Getpid()), "crash.log")
+	saves := filepath.Join(config, "survivors", "crash.log")
+
+	assert.Equal(t, apart, crashPath("", "Ember Survivors", true), "in a temporary folder of its own")
+	assert.Equal(t, apart, crashPath(saves, "Ember Survivors", true), "even when the game names the player's folder")
+	assert.Equal(t, saves, crashPath(saves, "Ember Survivors", false), "which a run on screen writes in")
+
+	given := filepath.Join(t.TempDir(), "crash.log")
+	assert.Equal(t, given, crashPath(given, "Ember Survivors", true), "a folder given to the run holds its log")
+
+	dir := t.TempDir()
+	t.Setenv("EMBER_CRASH_DIR", dir)
+	asked := filepath.Join(dir, "ember-survivors", "crash.log")
+	assert.Equal(t, asked, crashPath("", "Ember Survivors", true), "EMBER_CRASH_DIR says where")
+	assert.Equal(t, asked, crashPath(saves, "Ember Survivors", true))
 }
 
 func TestWithoutAnAdapterThePlayerIsToldWhichBackendsWereTried(t *testing.T) {
@@ -160,6 +189,27 @@ func TestACleanRunLeavesTheLastCrashLogAsItWas(t *testing.T) {
 	got, err := os.ReadFile(path)
 	require.NoError(t, err)
 	assert.Equal(t, "last crash", string(got))
+	assert.NoFileExists(t, path+".last")
+}
+
+func TestRunsKilledFromOutsideKeepTheLastCrashLog(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "crash.log")
+	require.NoError(t, os.WriteFile(path, []byte("last crash"), 0o600))
+	killed := func() {
+		watchFatal(path)
+		require.NoError(t, debug.SetCrashOutput(nil, debug.CrashOptions{}))
+	}
+
+	killed()
+	killed()
+	got, err := os.ReadFile(path + ".last")
+	require.NoError(t, err)
+	assert.Equal(t, "last crash", string(got), "an empty log never takes its place")
+
+	watchFatal(path)()
+	got, err = os.ReadFile(path)
+	require.NoError(t, err)
+	assert.Equal(t, "last crash", string(got), "and a clean run puts it back")
 	assert.NoFileExists(t, path+".last")
 }
 
