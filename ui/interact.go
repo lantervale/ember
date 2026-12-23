@@ -803,11 +803,7 @@ func (d *Document) click(n *Node) {
 		return
 	}
 	if toggles(n) {
-		if p := n.Parent(); p != nil {
-			if m, ok := d.machine(p).(*control.Details); ok {
-				d.fire(p, m.Click())
-			}
-		}
+		d.toggle(n)
 		d.fire(n, control.Clicked)
 		return
 	}

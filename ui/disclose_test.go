@@ -167,3 +167,70 @@ func TestDiscloseReadsBackAndGivesNoLook(t *testing.T) {
 	liveDoc(t, ui.Div(bare), ui.Div(word))
 	assert.InDelta(t, word.Box().W, bare.Box().W, 0.01, "no triangle")
 }
+
+func TestADiscloserWithNothingToOpenOnlyClicks(t *testing.T) {
+	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
+		alone := title(ui.Text("Alone"))
+		inBlock := title(ui.Text("In a block"))
+		inButton := title(ui.Text("In a button"))
+		first := title(ui.Text("First"))
+		second := title(ui.Text("Second"))
+		deeper := title(ui.Text("Deeper"))
+		n := fold(ui.Open(), first, second, ui.Div(deeper))
+		l := liveDoc(t, alone, ui.Div(inBlock), ui.Button(inButton), n)
+
+		for _, head := range []*ui.Node{alone, inBlock, inButton, second, deeper} {
+			l.clicks = nil
+			l.clickAt(head)
+			l.key(input.KeyEnter)
+
+			require.Len(t, l.clicks, 2, "%s: the click, then Enter", head.Text())
+			assert.Same(t, head, l.clicks[0])
+			assert.Same(t, head, l.clicks[1])
+			assert.True(t, l.doc.Open(n), "%s opens and closes nothing", head.Text())
+		}
+
+		l.clickAt(first)
+		assert.False(t, l.doc.Open(n), "the first one does")
+	})
+}
+
+func TestTheBareTextFollowsSetOpenAndTheOpenAttribute(t *testing.T) {
+	ways := map[string]func(l *live, n *ui.Node, on bool){
+		"SetOpen": func(l *live, n *ui.Node, on bool) {
+			l.doc.SetOpen(n, on)
+		},
+		"attribute": func(_ *live, n *ui.Node, on bool) {
+			if on {
+				n.SetAttr("open", "")
+				return
+			}
+			n.RemoveAttr("open")
+		},
+	}
+	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
+		for way, set := range ways {
+			t.Run(way, func(t *testing.T) {
+				n := fold(title(ui.Text("The old well")), ui.Text("Bring three buckets."))
+				bare := n.Children()[1]
+				after := ui.Div(ui.Text("after"))
+				l := liveDoc(t, n, after)
+				closed := after.Box().Y
+
+				for range 2 {
+					set(l, n, true)
+					l.frames(2)
+					assert.True(t, l.doc.Open(n))
+					assert.NotEmpty(t, l.doc.TextRects(bare, 0, 5), "open")
+					assert.Greater(t, after.Box().Y, closed)
+
+					set(l, n, false)
+					l.frames(2)
+					assert.False(t, l.doc.Open(n))
+					assert.Empty(t, l.doc.TextRects(bare, 0, 5), "closed")
+					assert.InDelta(t, closed, after.Box().Y, 0.01)
+				}
+			})
+		}
+	})
+}

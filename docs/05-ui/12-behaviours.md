@@ -303,11 +303,11 @@ Closed, it shows its first `ui.Discloser()` child and nothing else, text include
 
 | Attribute | |
 |---|---|
-| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open` |
+| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it |
 
 `doc.Open(n)` and `doc.SetOpen(n, on)` read and set it, without events.
 
-- The one that opens it is a child of it, not deeper. Put what it shows beside its words inside it.
+- The one that opens it is its first `ui.Discloser()` child, not one deeper or after it: those only click. Put what it shows beside its words inside it.
 - It has no triangle. Draw a mark with `::before`, another while it is `:open`.
 - Its text names it to automation.
 

@@ -94,8 +94,8 @@ func Disclose() Arg { return behaviour(dom.Disclosure) }
 
 // Discloser has an element of any tag do what a summary does: it takes the
 // focus, and a click, Enter, Space, a pad's South or automation's press is
-// a Clicked, which opens or closes the element given Disclose that it is a
-// child of. It gives the element no look, not even the triangle of a
+// a Clicked, which opens or closes the element given Disclose that it is
+// the first such child of. It gives the element no look, not even the triangle of a
 // summary.
 func Discloser() Arg { return behaviour(dom.Discloser) }
 
