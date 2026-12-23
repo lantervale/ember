@@ -97,7 +97,7 @@ func legacyName(sp space) string {
 	if sp == spaceSRGB {
 		return fnRGB
 	}
-	return spaces[sp].fn
+	return spaceFunctions[sp]
 }
 
 // deferredChannel writes channel i of a colour in sp: its math as calc()

@@ -70,7 +70,7 @@ func (v FontPaletteValues) String() string {
 		} else {
 			b.WriteString(", ")
 		}
-		b.WriteString(strconv.Itoa(o.Index) + " " + o.Color.String())
+		b.WriteString(strconv.Itoa(o.Index) + " " + rgbText(o.Color))
 	}
 	b.WriteString("; }\n")
 	return b.String()

@@ -27,7 +27,7 @@ func isRectangularSpace(name string) bool {
 }
 
 func isPolarSpace(name string) bool {
-	return name == spaces[spaceHSL].fn || name == spaces[spaceHWB].fn || name == fnLCH || name == fnOklch
+	return name == spaceFunctions[spaceHSL] || name == spaceFunctions[spaceHWB] || name == fnLCH || name == fnOklch
 }
 
 // interpolation is a gradient's colour interpolation method: its space,

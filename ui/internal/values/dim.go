@@ -1,9 +1,11 @@
 // Package values is the maths of a style value: Dim, a length,
 // percentage, number, angle, time or flex value as a sum of parts and
 // the math functions left on them, the units of an element it is worked
-// out in, and the code layout evaluates. It holds no token and writes no
-// text: the language reads a Dim out of its text and writes it back
-// (decision 0299).
+// out in, and the code layout evaluates; Colour, a colour in a space, the
+// spaces, their conversions and the mixing; and Expr, the tree a written
+// colour is read into once and worked out on each element. It holds no
+// token and writes no text: the language reads a value out of its text
+// and writes it back (decision 0299).
 package values
 
 import "github.com/lantervale/ember/ui/internal/computed"
