@@ -27,6 +27,10 @@ const (
 	OpensModal
 	// Choice offers the options inside it, in a list that opens or as rows.
 	Choice
+	// Disclosure shows what is inside it only while it is open.
+	Disclosure
+	// Discloser opens and closes the disclosure it is a child of.
+	Discloser
 	behaviourCount
 )
 
@@ -40,6 +44,8 @@ var behaviourNames = [behaviourCount]string{
 	EditText:   "edit-text",
 	OpensModal: "modal",
 	Choice:     "choice",
+	Disclosure: "disclosure",
+	Discloser:  "discloser",
 }
 
 // String is the behaviour's name, "" for none.
@@ -59,6 +65,8 @@ var tagBehaviours = [tagCount]Behaviour{
 	Textarea: EditText,
 	Dialog:   OpensModal,
 	Select:   Choice,
+	Details:  Disclosure,
+	Summary:  Discloser,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

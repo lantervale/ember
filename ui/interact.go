@@ -458,8 +458,8 @@ func focusable(n *Node) (int, bool) {
 	if isLink(n) {
 		return 0, true
 	}
-	controls := []dom.Tag{dom.Input, dom.Summary, dom.Iframe}
-	if !operated(n) && !slices.Contains(controls, n.Tag()) {
+	controls := []dom.Tag{dom.Input, dom.Iframe}
+	if !operated(n) && !toggles(n) && !slices.Contains(controls, n.Tag()) {
 		return 0, false
 	}
 	if t, _ := n.Attr("type"); t == "hidden" {
@@ -802,12 +802,8 @@ func (d *Document) click(n *Node) {
 		}
 		return
 	}
-	if n.Tag() == dom.Summary {
-		if p := n.Parent(); p != nil && p.Tag() == dom.Details {
-			if m, ok := d.machine(p).(*control.Details); ok {
-				d.fire(p, m.Click())
-			}
-		}
+	if toggles(n) {
+		d.toggle(n)
 		d.fire(n, control.Clicked)
 		return
 	}
@@ -869,9 +865,9 @@ func chain(n *Node) []*Node {
 // menu item, a grid row, a sort header or an option.
 func (d *Document) activates(n *Node) bool {
 	switch {
-	case d.machine(n) != nil && n.Tag() != dom.Details && !opens(n):
+	case d.machine(n) != nil && !discloses(n) && !opens(n):
 		return true
-	case n.Tag() == dom.Summary || labels(n) || pressable(n):
+	case toggles(n) || labels(n) || pressable(n):
 		return true
 	}
 	return isMenuItem(n) || isGridRow(n) || isSortHeader(n) || isOption(n)
@@ -1706,7 +1702,7 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 		Handles(control.Intent) bool
 		Do(control.Intent) control.Events
 	}
-	if n.Tag() == dom.Summary && i == control.Activate {
+	if toggles(n) && i == control.Activate {
 		d.click(n)
 		return true
 	}

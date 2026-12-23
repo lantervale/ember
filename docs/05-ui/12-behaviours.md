@@ -26,8 +26,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [edit text](#edit-text) | `ui.EditText()` | `textarea` |
 | [modal](#modal) | `ui.Modal()` | `dialog` |
 | [choice](#choice) | `ui.Choose()` | `select` |
+| [disclosure](#disclosure) | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 
-The other controls (details, pictures, progress bars…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other controls (pictures, progress bars…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -284,6 +285,32 @@ It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`o
 - The list that opens wears the element's font, colours, background and border. `accent-color` is the highlighted option's.
 - A listbox scrolls only where its style says `overflow: auto`, and `option:checked` shows what is selected: it has no colour of its own.
 
+## Disclosure
+
+![A quest's title, The old well, with its text open under it](disclose.png "ember · disclose")
+
+```go
+quest := ui.Element("quest-entry", ui.Disclose(),
+	ui.Element("quest-title", ui.Discloser(), ui.Text("The old well")),
+	ui.Element("quest-text", ui.Text("Bring three buckets of water to the mill.")),
+)
+doc.Open(quest)
+```
+
+It takes two elements: one that opens and closes, and one of its children that does it. A click on that child, Enter or Space while it has the focus, the pad's South or automation's `press` opens or closes the other. The child sends `ui.Clicked`, the one it opens `ui.Toggled`.
+
+Closed, it shows its first `ui.Discloser()` child and nothing else, text included, whatever the style of the rest. This is what it does, not a look: your sheet has nothing to hide.
+
+| Attribute | |
+|---|---|
+| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it |
+
+`doc.Open(n)` and `doc.SetOpen(n, on)` read and set it, without events.
+
+- The one that opens it is its first `ui.Discloser()` child, not one deeper or after it: those only click. Put what it shows beside its words inside it.
+- It has no triangle. Draw a mark with `::before`, another while it is `:open`.
+- Its text names it to automation.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -305,6 +332,8 @@ It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`o
 [modal.go](../../examples/94-behaviours/modal.go)
 
 [choose.go](../../examples/94-behaviours/choose.go)
+
+[disclose.go](../../examples/94-behaviours/disclose.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

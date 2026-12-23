@@ -312,6 +312,13 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 		Env:   map[string]string{CaptureMouse: "160,80@0;160,80@8;160,110@20;left:5-7"},
 	},
 	{
+		Out:   "05-ui/disclose.png",
+		Run:   behaviours,
+		Args:  []string{behaviour, "disclose"},
+		Frame: 40,
+		Env:   map[string]string{CaptureMouse: "160,80@0;160,80@8;300,20@20;left:5-7"},
+	},
+	{
 		Out:   "05-ui/modal.png",
 		Run:   behaviours,
 		Args:  []string{behaviour, "modal"},
