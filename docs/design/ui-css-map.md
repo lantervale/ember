@@ -55,8 +55,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `ui/internal` | `html` | no | 11 | `counterStyles`, `authorStyles`, `counterStylesOn`, `counterStyles.marker`, `counterStyles.represent`, `hintSource`, `hintedBelow` |
 | `html` | `css` | no | 10 | `Media`, `Component.String`, `Parse`, `ParseInline`, `counterStyles.descriptors`, `counterStyles.system`, `isHex`, `named` and 1 more |
 | `ui/internal` | `ui/selector` | no | 8 | `Selector`, `Specificity` |
-| `ui/media` | `css` | no | 3 | `Media` |
 | `ui/font` | `ui/style` | no | 3 | `Sheet` |
+| `ui/media` | `css` | no | 3 | `Media` |
 | `ui/style` | `ui/font` | no | 2 | `FontFace`, `FontPaletteValues` |
 | `html` | `ui/internal` | no | 2 | `matches` |
 | `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
