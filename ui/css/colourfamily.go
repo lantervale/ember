@@ -78,7 +78,14 @@ func (d describedColour) prop() prop {
 		d.store(x.c, d.resolve(x, specified))
 	}
 
-	return prop{set: set, inherit: d.inherit, anim: d.anim, read: read, place: place}
+	return prop{
+		set:     set,
+		inherit: d.inherit,
+		anim:    d.anim,
+		read:    read,
+		place:   place,
+		write:   checkedWriter(nil, d.read),
+	}
 }
 
 // lateProp is prop for a colour longhand whose value read through
