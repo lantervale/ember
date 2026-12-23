@@ -175,6 +175,19 @@ func (t *tally) Triangles(points []geom.Vec2, indices []int, c color.Color) {
 	t.add("triangles", bounds(points), flat(points, append(rgba(c), float32(len(indices)))...)...)
 }
 
+func (t *tally) GradientRamp(
+	r geom.Rect,
+	uv [4]float32,
+	_ *twod.Texture,
+	kind int,
+	shape geom.Vec3,
+	width float32,
+	tint color.Color,
+) {
+	values := append(rgba(tint), uv[0], uv[1], uv[2], uv[3], float32(kind), shape.X, shape.Y, shape.Z, width)
+	t.add("gradient", r, values...)
+}
+
 func (t *tally) TrianglesColored(points []geom.Vec2, colors []color.Color, indices []int) {
 	values := flat(points, float32(len(indices)))
 	for _, c := range colors {
