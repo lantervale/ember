@@ -2470,6 +2470,8 @@ type breaker struct {
 	// it may end before.
 	stop int
 	seen func(i int)
+	// narrowing is what overflow knows of the pieces.
+	narrowing lastNarrowing
 }
 
 func (b *breaker) finish(next int) {
@@ -2521,6 +2523,9 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 		if b.between(i) {
 			i++
 			continue
+		}
+		if read, ok := b.overflow(i, width); ok {
+			return b.breakInside(i, read, width)
 		}
 		end, hung := c.unitEnd(i), false
 		if b.pending >= 0 && (p.kind == edge || p.kind == anchor) {
