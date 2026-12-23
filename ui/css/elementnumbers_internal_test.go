@@ -1,0 +1,100 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/dom"
+)
+
+func TestANumberOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
+	grow := func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow }
+	d := describedOn(grow, one(readNumber), (*ctx).resolveNumber, numbers(0, 1e9))
+
+	value, ok := d.read([]Component{component(t, "flex-grow: calc(1 + 2)")})
+	assert.True(t, ok)
+	assert.Equal(t, typeNumber, value.Type(), "read as a number, with nothing of the element")
+
+	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
+	assert.InDelta(t, 3, d.resolve(x, value), 1e-6, "its math worked out")
+
+	_, ok = d.read([]Component{{Token: Token{Kind: Ident, Text: "auto"}}})
+	assert.False(t, ok, "a word is no number")
+}
+
+// The numbers of the element read at parse, each in its own type.
+func TestTheNumbersOfTheElementReadOnceAtParse(t *testing.T) {
+	cases := map[string]func(t *testing.T, s any){
+		"flex-shrink: 2": func(t *testing.T, s any) {
+			t.Helper()
+			assert.InDelta(t, 2, specifiedAs[Dim](t, s).Num, 1e-9)
+		},
+		"shape-image-threshold: 0.7": func(t *testing.T, s any) {
+			t.Helper()
+			assert.InDelta(t, 0.7, specifiedAs[Dim](t, s).Num, 1e-9)
+		},
+		"font-stretch: condensed": func(t *testing.T, s any) {
+			t.Helper()
+			assert.Equal(t, specifiedStretch{kind: stretchPercent, percent: 75}, s)
+		},
+		"font-stretch: calc(50% * 2)": func(t *testing.T, s any) {
+			t.Helper()
+			assert.Equal(t, stretchMath, specifiedAs[specifiedStretch](t, s).kind)
+		},
+		"font-weight: bolder": func(t *testing.T, s any) {
+			t.Helper()
+			assert.Equal(t, specifiedWeight{kind: weightBolder}, s)
+		},
+		"font-weight: 650.4": func(t *testing.T, s any) {
+			t.Helper()
+			assert.Equal(t, specifiedWeight{number: 650}, s, "rounded")
+		},
+		"font-weight: calc(300 + 1000)": func(t *testing.T, s any) {
+			t.Helper()
+			assert.Equal(t, weightMath, specifiedAs[specifiedWeight](t, s).kind)
+		},
+	}
+	for text, check := range cases {
+		d := declaration(t, text)
+		require.True(t, d.read, text)
+		check(t, d.specified)
+	}
+}
+
+// Placing what a number of the element read computes as reading it on the
+// element did: math worked out, weights stepped from the parent's.
+func TestPlacingANumberOfTheElementComputesAsReadingDoes(t *testing.T) {
+	t.Parallel()
+
+	decls := `flex-grow: calc(1 + 1); flex-shrink: 0.5; -webkit-box-flex: 3; shape-image-threshold: 1.5;
+font-stretch: calc(50% * 3); font-weight: bolder`
+	placed := computedOf(t, decls)
+
+	fresh := sheet(t, "p { "+decls+" }")
+	for i := range fresh.Rules[0].Decls {
+		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	}
+	p := el(dom.P, "p")
+	root := page(p)
+	tr := NewTransitions()
+	tr.SetMedia(Media{Width: 400, Height: 300})
+	tr.Compute(root, []*Sheet{fresh})
+	read := styleOf(p)
+
+	assert.InDelta(t, 2, placed.OwnFlex().Grow, 1e-6)
+	assert.InDelta(t, 0.5, placed.OwnFlex().Shrink, 1e-6)
+	assert.InDelta(t, 3, placed.BoxFlex, 1e-6)
+	assert.InDelta(t, 1, placed.OwnRare().ShapeImageThreshold, 1e-6, "clamped to 1")
+	assert.InDelta(t, 150, placed.Font.Stretch, 1e-6)
+	assert.InDelta(t, 700, placed.Font.Weight, 1e-6, "bolder than the parent's 400")
+
+	assert.Equal(t, read.OwnFlex().Grow, placed.OwnFlex().Grow)
+	assert.Equal(t, read.OwnFlex().Shrink, placed.OwnFlex().Shrink)
+	assert.Equal(t, read.BoxFlex, placed.BoxFlex)
+	assert.Equal(t, read.OwnRare().ShapeImageThreshold, placed.OwnRare().ShapeImageThreshold)
+	assert.Equal(t, read.Font.Stretch, placed.Font.Stretch)
+	assert.Equal(t, read.Font.Weight, placed.Font.Weight)
+}
