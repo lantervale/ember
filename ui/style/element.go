@@ -15,4 +15,9 @@ type Element interface {
 	// answer is the document's: an element shares it with no other through
 	// its custom properties.
 	Environment(name string) (any, bool)
+	// Attribute is the element's attribute name as written, false where
+	// the element has none. Its answer is the element's own: the engine
+	// shares neither the value nor the style it went into with another
+	// element, and a change of the attribute restyles the element.
+	Attribute(name string) (string, bool)
 }

@@ -8,18 +8,20 @@ import (
 )
 
 // A late value is one only an element can settle (decision 0299, phase 5): a
-// declaration read through var() or env() keeps, beside its tokens, a
+// declaration read through var(), env() or attr() keeps, beside its tokens, a
 // style.Late of the property's own type, made once at parse. The engine calls
 // it on each element and handles no token for it: what comes back is a
 // specified value it places, a keyword of the cascade, or false, the property
-// then unset. Today a width read through variables and the environment is
-// late this way; the other late functions stay on the token path.
+// then unset. Today a width read through variables, the environment and the
+// element's attributes is late this way; the other late functions stay on
+// the token path, and so does an attr() typed by a syntax, type(<…>), whose
+// check reads the scheme and the medium through the context.
 
 // settlesLate reports whether the late functions of v, at any depth, are
-// those a late value replaces: var() and env().
+// those a late value replaces: var(), env() and an attr() without type().
 func settlesLate(v []Component) bool {
 	for _, c := range v {
-		if c.Kind == Function && substitutes(c) && !isFn(c, "var") && !isFn(c, "env") {
+		if c.Kind == Function && substitutes(c) && !replacesLate(c) {
 			return false
 		}
 		if !settlesLate(c.Args) {
@@ -28,6 +30,19 @@ func settlesLate(v []Component) bool {
 	}
 
 	return true
+}
+
+// replacesLate reports whether a late value replaces function c itself.
+func replacesLate(c Component) bool {
+	switch {
+	case isFn(c, "var"), isFn(c, "env"):
+		return true
+	case isFn(c, "attr"):
+		_, kind, _, _ := attrArgs(c)
+		return kind.Kind != Function || !isFn(kind, "type")
+	default:
+		return false
+	}
 }
 
 // lateOf is the late value of the described longhand name whose value v is
@@ -71,20 +86,20 @@ func lateOf[Specified any](
 	return &style.Late[Specified]{For: settle}
 }
 
-// replaceVariables is v with each var() and env() replaced by what it stands
-// for on el, at any depth; false where one stands for nothing. A value that
-// is one such function is what it stands for, nothing copied.
+// replaceVariables is v with each var(), env() and attr() replaced by what
+// it stands for on el, at any depth; false where one stands for nothing. A
+// value that is one such function is what it stands for, nothing copied.
 func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	if !hasVar(v) {
 		return v, true
 	}
-	if whole, alone := soleWord(v); alone && whole.Kind == Function && (isFn(whole, "var") || isFn(whole, "env")) {
+	if whole, alone := soleWord(v); alone && whole.Kind == Function && replacesLate(whole) {
 		return replacedValue(el, whole)
 	}
 	out := make([]Component, 0, len(v))
 	for _, c := range v {
 		switch {
-		case c.Kind == Function && (isFn(c, "var") || isFn(c, "env")):
+		case c.Kind == Function && replacesLate(c):
 			value, ok := replacedValue(el, c)
 			if !ok {
 				return nil, false
@@ -105,11 +120,14 @@ func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 	return out, true
 }
 
-// replacedValue is what var() or env() c stands for on el: the custom
-// property or the environment variable it names, a custom property tainted
-// whole when any part of it is, else its fallback with its own functions
-// replaced; false when it has neither.
+// replacedValue is what var(), env() or attr() c stands for on el: the
+// custom property, the environment variable or the attribute it names, a
+// custom property tainted whole when any part of it is, else its fallback
+// with its own functions replaced; false when it has neither.
 func replacedValue(el style.Element, c Component) ([]Component, bool) {
+	if isFn(c, "attr") {
+		return attributeValue(el, c)
+	}
 	args := trim(c.Args)
 	if len(args) == 0 || args[0].Kind != Ident {
 		return nil, false
@@ -141,11 +159,99 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 	return replaceVariables(el, trim(rest[1:]))
 }
 
+// attrArgs are the parts of attr() c: the attribute's name, the kind its
+// value is read as (none for a string), its fallback and whether it has
+// one; ok false where the arguments are not attr()'s.
+func attrArgs(c Component) (string, Component, []Component, bool) {
+	args := trim(c.Args)
+	if len(args) == 0 || args[0].Kind != Ident {
+		return "", Component{}, nil, false
+	}
+	name := args[0].Text
+	var kind Component
+	rest := trim(args[1:])
+	if len(rest) > 0 && rest[0].Kind != Comma {
+		kind, rest = rest[0], trim(rest[1:])
+	}
+	if len(rest) == 0 {
+		return name, kind, nil, true
+	}
+	if rest[0].Kind != Comma {
+		return "", Component{}, nil, false
+	}
+
+	return name, kind, trim(rest[1:]), true
+}
+
+// attributeValue is what attr() c stands for on el, as attrValue reads it on
+// the token path: the attribute as a string without a kind or as
+// raw-string, else as a number in the unit, the percentage or the plain
+// number the kind names; else the fallback, with its own functions
+// replaced; else the empty string where a string was asked. What an
+// attribute gives is tainted, so no address is built from it.
+func attributeValue(el style.Element, c Component) ([]Component, bool) {
+	name, kind, fallback, ok := attrArgs(c)
+	if !ok {
+		return nil, false
+	}
+	asString := kind.Kind == EOF || isWord(kind, "raw-string")
+	if text, set := el.Attribute(name); set {
+		if asString {
+			return tainted([]Component{{Token: Token{Kind: String, Text: text}}}), true
+		}
+		if value, read := attributeIn(text, kind); read {
+			return tainted(value), true
+		}
+	}
+	if fallback != nil {
+		replaced, replacedOK := replaceVariables(el, fallback)
+		return tainted(replaced), replacedOK
+	}
+	if asString {
+		return tainted([]Component{{Token: Token{Kind: String}}}), true
+	}
+
+	return nil, false
+}
+
+// attributeIn is the attribute text text read as the number kind names:
+// a percentage with %, a plain number with number, else a dimension in
+// the unit kind is.
+func attributeIn(text string, kind Component) ([]Component, bool) {
+	var unit string
+	switch {
+	case kind.Kind == Ident:
+		unit = kind.Text
+	case kind.Kind == Delim && kind.Text == "%":
+		unit = "%"
+	default:
+		return nil, false
+	}
+	v := trim(componentsOf(text))
+	if len(v) != 1 || v[0].Kind != Number {
+		return nil, false
+	}
+	n := v[0]
+	switch unit {
+	case "%":
+		n.Kind = Percentage
+		return []Component{n}, true
+	case kwNumber:
+		return []Component{n}, true
+	}
+	if _, err := dimOf(Component{Token: Token{Kind: Dimension, Num: 1, Unit: unit}}); err != nil {
+		return nil, false
+	}
+	n.Kind, n.Unit = Dimension, unit
+
+	return []Component{n}, true
+}
+
 // lateAsks is what the element noted of the questions a late value asked
 // while it was settled: tokenPath when a variable it read holds what the
 // token path works out on the element (the sibling functions, random());
-// unshared when an answer was the document's and not the custom
-// properties' (the environment), so the value is kept for no other element.
+// unshared when an answer was not the custom properties' (the environment,
+// an attribute), so the value is kept for no other element.
 type lateAsks struct {
 	tokenPath, unshared bool
 }
@@ -183,6 +289,20 @@ func (x *ctx) Environment(name string) (any, bool) {
 	}
 
 	return value, true
+}
+
+// Attribute is style.Element's: the element's attribute name as written,
+// false where it has none. The answer is the element's own: noted as
+// unshared (lateAsks), and the whole style as the element's (perNode), so
+// the style cache holds it for no other element, as attrValue did.
+func (x *ctx) Attribute(name string) (string, bool) {
+	if x.node == nil {
+		return "", false
+	}
+	x.perNode = true
+	x.late.unshared = true
+
+	return x.node.Attr(name)
 }
 
 // settled is d's late value settled on the element (prop.settle), kept for
