@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,7 +27,7 @@ func TestATransformMovesNoInlineElement(t *testing.T) {
 .block {
 	display: inline-block;
 }`
-	doc := ui.NewDocument(ui.CSS(sheet))
+	doc := ui.NewDocument(css.CSS(sheet))
 	inline := ui.Span(ui.Class("moved"), ui.Text("Test"))
 	block := ui.Span(ui.Class("moved", "block"), ui.Text("Test"))
 	doc.Body().Append(ui.P(inline), ui.P(block))

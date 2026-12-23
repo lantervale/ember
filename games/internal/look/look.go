@@ -8,6 +8,7 @@ import (
 	"io/fs"
 
 	"github.com/lantervale/ember/color"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -93,7 +94,12 @@ func HUD() *ui.Document {
 	if err != nil {
 		panic(err) // an embedded folder that is always there
 	}
-	return ui.NewDocument(kit.Theme(), ui.CSS(css), ui.Stylesheet(adventure, "adventure.css"), ui.Images(adventure))
+	return ui.NewDocument(
+		kit.Theme(),
+		embercss.CSS(css),
+		embercss.Stylesheet(adventure, "adventure.css"),
+		ui.Images(adventure),
+	)
 }
 
 // Side is the HUD's column: the game's name, then its parts, on a stage the

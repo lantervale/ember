@@ -6,12 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestRubyElementsTakeChromesDefaultStyle(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body {
   font-size: 20px;
 }
@@ -71,7 +72,7 @@ body {
 			want: "over",
 		},
 	} {
-		got, ok := d.ComputedValue(c.n, c.name)
+		got, ok := css.ComputedValue(d, c.n, c.name)
 		require.True(t, ok)
 		assert.Equal(t, c.want, got, "%s of %s", c.name, c.n.Tag())
 	}
@@ -80,7 +81,7 @@ body {
 }
 
 func TestALineBreaksBeforeARubyOrBetweenItsColumnsNeverInsideOne(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 div {
   width: 60px;
   font-size: 20px;
@@ -123,7 +124,7 @@ rt {
 }
 
 func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .flex {
   display: flex;
 }
@@ -179,14 +180,14 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
 			why:  "a block outside any ruby",
 		},
 	} {
-		got, ok := d.ComputedValue(c.n, "display")
+		got, ok := css.ComputedValue(d, c.n, "display")
 		require.True(t, ok)
 		assert.Equal(t, c.want, got, c.why)
 	}
 }
 
 func TestATabInARubysBaseStopsAtItsLinesTabStops(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 div {
   font-size: 20px;
   white-space: pre;

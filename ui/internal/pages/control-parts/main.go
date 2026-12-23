@@ -8,6 +8,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -38,7 +39,7 @@ progress, meter { width: 120px; height: 14px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	none := ui.Class("none")
 	d.Body().Append(
 		ui.Div(ui.Class("row"),
@@ -49,10 +50,10 @@ func main() {
 			ui.Input(ui.Type("radio"), ui.Checked(true), ui.Class("none", "box")),
 		),
 		ui.Div(ui.Class("row"),
-			ui.Input(ui.Type("checkbox"), ui.Checked(true), ui.Style("accent-color: #e04")),
-			ui.Input(ui.Type("checkbox"), ui.Checked(true), ui.Style("accent-color: #fe8")),
-			ui.Input(ui.Type("radio"), ui.Checked(true), ui.Style("accent-color: #e04")),
-			ui.Input(ui.Type("range"), ui.Value("40"), ui.Class("none"), ui.Style("accent-color: #e04")),
+			ui.Input(ui.Type("checkbox"), ui.Checked(true), css.Style("accent-color: #e04")),
+			ui.Input(ui.Type("checkbox"), ui.Checked(true), css.Style("accent-color: #fe8")),
+			ui.Input(ui.Type("radio"), ui.Checked(true), css.Style("accent-color: #e04")),
+			ui.Input(ui.Type("range"), ui.Value("40"), ui.Class("none"), css.Style("accent-color: #e04")),
 		),
 		ui.Div(ui.Class("row"),
 			ui.Input(ui.Type("range"), ui.Value("25"), ui.Class("none", "r", "t")),

@@ -6,19 +6,20 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 // wptDoc is a page of nodes under sheet, its widths content-box ones as a browser's.
 func wptDoc(sheet string, nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(nodes...)
 	return d
 }
 
 func TestAnEmptyGridTakesItsTracks(t *testing.T) {
-	grid := ui.Div(ui.Style("display: inline-grid; grid: 50px 50px / 50px 50px; padding: 5px; border: 5px solid"))
+	grid := ui.Div(css.Style("display: inline-grid; grid: 50px 50px / 50px 50px; padding: 5px; border: 5px solid"))
 	d := wptDoc("", grid)
 	d.Layout(geom.V2(800, 600))
 	assert.Equal(t, geom.V2(120, 120), geom.V2(grid.Box().W, grid.Box().H))
@@ -27,7 +28,7 @@ func TestAnEmptyGridTakesItsTracks(t *testing.T) {
 // The items of WPT's css/css-grid/abspos/positioned-grid-items-025.html: in a right to
 // left grid, auto lines stand for the padding edge on their own side.
 func TestPositionedItemsOfARightToLeftGridTakeItsLines(t *testing.T) {
-	start, end := ui.Div(ui.Style("grid-column: auto / 1")), ui.Div(ui.Style("grid-column: -1 / auto"))
+	start, end := ui.Div(css.Style("grid-column: auto / 1")), ui.Div(css.Style("grid-column: -1 / auto"))
 	d := wptDoc(`body { margin: 0 }
 .g { display: grid; grid-template-columns: 50px 100px; height: 100px; width: 150px; direction: rtl;
 padding-left: 50px; padding-right: 80px; position: absolute }
@@ -41,8 +42,8 @@ padding-left: 50px; padding-right: 80px; position: absolute }
 // positioned block does.
 func TestAPositionedGridAfterTextStartsALine(t *testing.T) {
 	for _, display := range []string{"block", "grid", "flex", "table"} {
-		box := ui.Span(ui.Style("display: " + display + "; position: absolute; width: 10px; height: 10px"))
-		d := wptDoc("body { margin: 0; font: 20px/1 monospace }", ui.P(ui.Style("margin: 0"), ui.Text("text "), box))
+		box := ui.Span(css.Style("display: " + display + "; position: absolute; width: 10px; height: 10px"))
+		d := wptDoc("body { margin: 0; font: 20px/1 monospace }", ui.P(css.Style("margin: 0"), ui.Text("text "), box))
 		d.Layout(geom.V2(800, 600))
 		assert.Equal(t, float32(20), box.Box().Y, display)
 	}

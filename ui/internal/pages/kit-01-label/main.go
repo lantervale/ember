@@ -4,6 +4,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -18,7 +19,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 const long = "The quick brown fox jumps over the lazy dog"
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	row := func(name string, label *ui.Node) {
 		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(ui.Class("box"), label))
 	}

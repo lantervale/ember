@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -37,7 +38,7 @@ div { white-space: nowrap; margin-bottom: 2px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"page.css":     {Data: []byte(sheet)},
 		"featured.ttf": {Data: featured},
 		"spaced.ttf":   {Data: spaced},

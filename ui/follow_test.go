@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
@@ -33,7 +34,7 @@ func newFollowPage(t *testing.T, opts ...ui.DocumentOption) *followPage {
 	p := &followPage{win: platform.NewWindow(platform.Size(400, 300)), doc: ui.NewDocument(opts...)}
 	p.sprite = twod.NewSprite(twod.NewTexture(image.NewNRGBA(image.Rect(0, 0, 8, 8))), twod.At(100, 100))
 	p.cam = twod.NewCamera()
-	p.tag = ui.Span(ui.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("x"),
+	p.tag = ui.Span(css.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("x"),
 		ui.Follow(p.sprite, tagOffset()))
 	p.doc.Body().Append(p.tag)
 	p.win.Add(p.sprite, p.cam, p.doc)
@@ -70,7 +71,7 @@ func TestATagFollowsAMovingSprite(t *testing.T) {
 
 func TestATagFollowsItsSpriteOverAScrolledViewport(t *testing.T) {
 	p := newFollowPage(t, ui.ScrollingViewport(), ui.OverlayScrollbars())
-	p.doc.Body().Append(ui.Div(ui.Style("height: 2000px")))
+	p.doc.Body().Append(ui.Div(css.Style("height: 2000px")))
 	p.w.RunFrames(2)
 	p.win.Input().AddWheel(geom.V2(0, 4))
 	p.w.RunFrames(3)
@@ -144,7 +145,7 @@ func counts(w *world.World) map[string]int {
 
 func TestATagMadeToFollowOnceLaidOutFollowsAtOnce(t *testing.T) {
 	p := newFollowPage(t)
-	still := ui.Span(ui.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("y"))
+	still := ui.Span(css.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("y"))
 	p.doc.Body().Append(still)
 	p.w.RunFrames(3)
 	p.tag = still

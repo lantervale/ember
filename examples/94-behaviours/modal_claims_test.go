@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -115,7 +116,7 @@ func TestAClosedModalShowsWhereItStandsUntilTheSheetHidesIt(t *testing.T) {
 	panel, _, _ := quitPanel()
 	s := stageOf(panel)
 
-	display, _ := s.doc.ComputedValue(panel, "display")
+	display, _ := css.ComputedValue(s.doc, panel, "display")
 
 	assert.Equal(t, "inline", display, "closed, it shows where it stands: hiding it is the sheet's")
 }

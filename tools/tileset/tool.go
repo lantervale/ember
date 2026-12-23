@@ -19,6 +19,7 @@ import (
 	"github.com/lantervale/ember/collide"
 	"github.com/lantervale/ember/collide/tiles"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/lit"
@@ -216,7 +217,7 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 		platform.MinSize(1100, 700),
 		platform.Background(color.Hex("#101216")),
 	)
-	style := []ui.DocumentOption{kit.Theme(), ui.Stylesheet(previews{}, previewSheet)}
+	style := []ui.DocumentOption{kit.Theme(), css.Stylesheet(previews{}, previewSheet)}
 	sheets := fstest.MapFS{
 		"menus.css":     {Data: []byte(menuSheet)},
 		"shell.css":     {Data: []byte(shellSheet)},
@@ -226,9 +227,9 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 		slices.Concat(
 			style,
 			[]ui.DocumentOption{
-				ui.Stylesheet(sheets, "menus.css"),
-				ui.Stylesheet(sheets, "shell.css"),
-				ui.Stylesheet(sheets, "inspector.css"),
+				css.Stylesheet(sheets, "menus.css"),
+				css.Stylesheet(sheets, "shell.css"),
+				css.Stylesheet(sheets, "inspector.css"),
 			},
 		)...)
 	t.prompt = newPrompt(t.dialogs)

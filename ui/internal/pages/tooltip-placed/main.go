@@ -5,6 +5,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -19,7 +20,7 @@ body { background-color: var(--window-color); position: relative; margin: 0; hei
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	edge := kit.Label("Save", ui.Class("edge"), kit.Tooltip(kit.Label("Saves the file")))
 	middle := kit.Label("Grid", ui.Class("middle"), kit.Tooltip(kit.Label("Shows the grid over the map, one line per tile",
 		ui.Class("wide"))))

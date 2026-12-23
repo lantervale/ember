@@ -5,6 +5,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -28,7 +29,7 @@ input[type="range"] { width: 100px; }
 .four::-webkit-slider-runnable-track { height: 4px; margin: 3px 0; }
 .thumb::-webkit-slider-thumb { appearance: none; width: 10px; height: 24px; }
 .padded::-webkit-slider-runnable-track { padding: 2px 0; border: 1px solid #000; }`
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	none := ui.Class("none")
 	d.Body().Append(
 		ui.Div(ui.Input(ui.Type("checkbox"), none), ui.Input(ui.Type("checkbox"), ui.Checked(true), none),
@@ -53,7 +54,7 @@ func TestAppearanceComputesAsChromes(t *testing.T) {
 	d := ui.NewDocument()
 	var els []*ui.Node
 	for _, w := range words {
-		els = append(els, ui.Div(ui.Style("appearance: "+w)))
+		els = append(els, ui.Div(css.Style("appearance: "+w)))
 	}
 	els = append(els, ui.Input(), ui.Button(), ui.Select(), ui.Textarea(), ui.Progress(), ui.Meter(),
 		ui.Input(ui.Type("checkbox")), ui.Input(ui.Type("range")), ui.Div())

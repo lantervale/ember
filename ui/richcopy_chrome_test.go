@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -80,7 +81,7 @@ var richCopyCases = []richCopyCase{
 	{name: "a percentage", body: []*ui.Node{ui.P(ui.Text("pre "), ui.Span(ui.Class("big"), ui.Text("big")),
 		ui.Text(" post"))}, at: "pre ", from: 1, till: " post", to: 3},
 	{name: "a style attribute", body: []*ui.Node{ui.P(ui.Text("pre "),
-		ui.Span(ui.Style("color: blue; margin: 0"), ui.Text("styled")), ui.Text(" post"))},
+		ui.Span(css.Style("color: blue; margin: 0"), ui.Text("styled")), ui.Text(" post"))},
 		at: "pre ", from: 1, till: " post", to: 3},
 	{name: "cased as written", body: []*ui.Node{ui.P(ui.Text("pre "), ui.Span(ui.Class("up"), ui.Text("shout")),
 		ui.Text(" post"))}, at: "pre ", from: 1, till: " post", to: 3},
@@ -116,7 +117,7 @@ var richCopyCases = []richCopyCase{
 	{name: "across a strike-through", body: []*ui.Node{ui.P(ui.Text("pre "), ui.S(ui.Text("struck")),
 		ui.Text(" post"))}, at: "pre ", from: 1, till: " post", to: 3},
 	{name: "an important style", body: []*ui.Node{ui.P(ui.Text("pre "),
-		ui.Span(ui.Style("color: blue !important; padding: 1px 2px"), ui.Text("loud")), ui.Text(" post"))},
+		ui.Span(css.Style("color: blue !important; padding: 1px 2px"), ui.Text("loud")), ui.Text(" post"))},
 		at: "pre ", from: 1, till: " post", to: 3},
 	{name: "the whole page", body: []*ui.Node{ui.P(ui.Text("whole para")), ui.P(ui.Text("next"))}, selectAll: true},
 }
@@ -129,7 +130,7 @@ func TestARichCopyIsChromes(t *testing.T) {
 	ours := regexp.MustCompile(` data-ember-[a-z-]+="[^"]*"`)
 	for _, c := range richCopyCases {
 		t.Run(c.name, func(t *testing.T) {
-			d := ui.NewDocument(ui.CSS(richCopySheet))
+			d := ui.NewDocument(css.CSS(richCopySheet))
 			d.Body().Append(c.body...)
 			d.Layout(geom.V2(400, 400))
 			if c.selectAll {

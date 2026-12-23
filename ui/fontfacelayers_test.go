@@ -10,6 +10,7 @@ import (
 	"golang.org/x/image/font/gofont/gomono"
 	"golang.org/x/image/font/gofont/goregular"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -21,13 +22,13 @@ func widthIn(t *testing.T, sheet, appended string) float32 {
 	t.Helper()
 	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
 	fetch := func(url, _ string) ([]byte, error) { return files[url], nil }
-	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), ui.CSS(`span { font: 20px custom; }`+sheet))
+	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), css.CSS(`span { font: 20px custom; }`+sheet))
 	line := ui.Span(ui.Text("iiiiiiiiii"))
 	d.Body().Append(ui.Div(line))
 	size := geom.V2(600, 200)
 	if appended != "" {
 		d.Layout(size)
-		d.AddSheet(appended)
+		css.AddSheet(d, appended)
 	}
 	require.Eventually(t, func() bool {
 		d.Layout(size)
@@ -73,11 +74,11 @@ func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testi
 
 		return files[url], nil
 	}
-	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), ui.CSS(`span { font: 20px custom; }`))
+	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchFonts(fetch), css.CSS(`span { font: 20px custom; }`))
 	d.Body().Append(ui.Div(ui.Span(ui.Text("iiii"))))
 	d.Layout(geom.V2(600, 200))
 
-	d.AddSheet(`@font-face { font-family: custom; src: url(mono.ttf); }
+	css.AddSheet(d, `@font-face { font-family: custom; src: url(mono.ttf); }
 @layer { @font-face { font-family: custom; src: url(wide.ttf); } }`)
 	d.LoadFonts([]string{"custom"}, 400, false, "i")
 

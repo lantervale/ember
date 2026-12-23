@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
@@ -27,7 +28,7 @@ func scaledPage(t *testing.T, f float32) *image.RGBA {
 	}
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
-	doc := ui.NewDocument(ui.RenderScale(f), ui.CSS(`body { margin: 0; background: #fff; }
+	doc := ui.NewDocument(ui.RenderScale(f), css.CSS(`body { margin: 0; background: #fff; }
 div { margin: 21px 41px; width: 117px; height: 57px; background: #f00; }`))
 	doc.Body().Append(ui.Div())
 	win.Add(doc)

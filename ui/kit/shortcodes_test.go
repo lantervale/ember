@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -90,7 +91,7 @@ func TestAShortcodeListOpensAboveItsFieldAtTheWindowsFoot(t *testing.T) {
 		above bool
 	}{{"10px", false}, {"260px", true}} {
 		field := kit.ShortcodeField(kit.TextInput("", ui.Placeholder("Say")))
-		field.SetStyle("position: absolute; left: 10px; top: " + c.top)
+		css.SetStyle(field, "position: absolute; left: 10px; top: "+c.top)
 		in, list := field.Children()[0], kit.SuggestionList(field)
 		s := showWith(t, []ui.DocumentOption{ui.Emoji(fireAndFish(t))}, field)
 		s.click(in)

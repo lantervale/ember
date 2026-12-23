@@ -3,6 +3,7 @@
 package main
 
 import (
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -22,7 +23,7 @@ const text = "Over the crypt stairs the lantern swung, and every step below rang
 	"the three who went down into the dark."
 
 func main() {
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	for _, c := range []string{"i3", "i2", "raise", "boxed"} {
 		d.Body().Append(ui.P(ui.Class(c), ui.Text(text)))
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -31,7 +32,7 @@ func neutralChecker(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Check(),
-			ui.Style("display: inline-block; width: 20px; height: 20px"),
+			css.Style("display: inline-block; width: 20px; height: 20px"),
 		},
 		args...,
 	)
@@ -80,7 +81,7 @@ func TestCheckTogglesByThePointerTheKeysAndAutomation(t *testing.T) {
 }
 
 func TestCheckStartsCheckedAndIsSetByTheProgram(t *testing.T) {
-	sheet := ui.CSS(`
+	sheet := css.CSS(`
 .c { color: #00f; }
 .c:checked { color: #0f0; }
 .c:indeterminate { color: #f00; }
@@ -123,7 +124,7 @@ func TestCheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 }
 
 func TestADisabledCheckKeepsItsState(t *testing.T) {
-	sheet := ui.CSS(".c { color: #00f } .c:disabled { color: #f00 }")
+	sheet := css.CSS(".c { color: #00f } .c:disabled { color: #f00 }")
 	onEachChecker(t, func(t *testing.T, build checker) {
 		off := build(ui.Class("c"), ui.Disabled())
 		fenced := build(ui.Class("c"), ui.Checked(true))
@@ -203,7 +204,7 @@ func TestCheckReadsBackAndTheLastBehaviourHolds(t *testing.T) {
 	assert.Equal(t, checkbox().Behaviour(), neutralChecker().Behaviour())
 	assert.Equal(t, "check", neutralChecker().Behaviour().String())
 
-	pressing := checkbox(ui.Press(), ui.Style("width: 20px; height: 20px"))
+	pressing := checkbox(ui.Press(), css.Style("width: 20px; height: 20px"))
 	l := liveDoc(t, pressing)
 	l.clickAt(pressing)
 	assert.Equal(t, []*ui.Node{pressing}, l.clicks)

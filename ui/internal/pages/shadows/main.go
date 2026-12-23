@@ -4,6 +4,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,7 +24,7 @@ const (
 )
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"shadows.css": {Data: []byte(sheet)}}, "shadows.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"shadows.css": {Data: []byte(sheet)}}, "shadows.css"))
 	for _, c := range []struct{ tone, shadow string }{
 		{light, "1px 1.5px rgba(0,0,0,0.8)"},
 		{light, "0 0 4px #e0a040"},
@@ -32,7 +33,11 @@ func main() {
 		{dark, "0 2px 3px rgba(0,0,0,0.4)"},
 		{dark, "-1px 0 #3a6fd8, 1px 0 #c8473d"},
 	} {
-		d.Body().Append(ui.Div(ui.Class("case", c.tone), ui.Style("text-shadow: "+c.shadow), ui.Text("Handgloves "+c.shadow)))
+		d.Body().Append(ui.Div(
+			ui.Class("case", c.tone),
+			css.Style("text-shadow: "+c.shadow),
+			ui.Text("Handgloves "+c.shadow),
+		))
 	}
 	pages.Run(d, 420, 280)
 }
