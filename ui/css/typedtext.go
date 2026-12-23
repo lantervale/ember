@@ -22,6 +22,8 @@ func valueDeclared(specified any) string {
 		return sizeDeclared(value)
 	case specifiedColour:
 		return colourDeclared(value)
+	case specifiedFontSize:
+		return fontSizeDeclared(value)
 	case specifiedWidth:
 		return widthDeclared(value)
 	case specifiedThickness:
@@ -320,6 +322,20 @@ func spacingDeclared(s specifiedLength) string {
 	}
 
 	return sizeDeclared(s)
+}
+
+func fontSizeDeclared(s specifiedFontSize) string {
+	switch s.kind {
+	case fontSizeSmaller:
+		return "smaller"
+	case fontSizeLarger:
+		return "larger"
+	case fontSizeKeyword:
+		return fontKeywords[s.keyword-1]
+	case fontSizeLength:
+	}
+
+	return sizeDeclared(s.length)
 }
 
 func thicknessDeclared(s specifiedThickness) string {

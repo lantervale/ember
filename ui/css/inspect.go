@@ -102,7 +102,13 @@ func (t *Transitions) ready(n *dom.Node) bool {
 }
 
 func (t *Transitions) inspect(n *dom.Node) *inspection {
-	in := &inspection{t: t, m: matcher{off: t.off, ranks: t.ranks, env: &t.env, best: map[int]ranked{}}}
+	in := &inspection{t: t, m: matcher{
+		defaults: t.defaultCount(),
+		off:      t.off,
+		ranks:    t.ranks,
+		env:      &t.env,
+		best:     map[int]ranked{},
+	}}
 	if src := n.Style(); src != "" {
 		p := parser{toks: Tokenize(src), browser: t.browser}
 		in.inline, _ = p.inline()
@@ -151,9 +157,9 @@ func (in *inspection) found(n *dom.Node) []found {
 			decls := s.Rules[r].Declarations()
 			for di := range decls {
 				d := &decls[di]
-				add(found{applied: applied{decl: d, level: levelOf(si == 0, d.Important()), layer: layer, spec: m.best[r].spec,
-					near: m.best[r].near},
-					sheet: s, rule: r})
+				rank := levelOf(si < m.defaults, d.Important())
+				won := applied{decl: d, level: rank, layer: layer, spec: m.best[r].spec, near: m.best[r].near}
+				add(found{applied: won, sheet: s, rule: r})
 			}
 		}
 	}
@@ -260,7 +266,7 @@ func (t *Transitions) match(f found) Match {
 	if r.in != nil {
 		m.Sheet = r.in
 	}
-	if s == t.all[0] {
+	if slices.Contains(t.all[:t.defaultCount()], s) {
 		m.Origin = Agent
 	}
 	written := make([]string, len(r.Selectors()))

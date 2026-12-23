@@ -91,3 +91,21 @@ func takenBy(sels []Selector, decls []Declaration) ([]Declaration, []Declaration
 func notTaken(sels []Selector, d *Declaration) string {
 	return "::" + sels[0].PseudoElement() + " does not take " + d.Name()
 }
+
+// prepared is what Prepare keeps of a stylesheet.
+type prepared struct {
+	sheet *Sheet
+	warns []Warning
+}
+
+// Prepare is the Sheet the cascade reads of s, with its warnings, made once for
+// every Document that takes s (SheetOf).
+func Prepare(s rules.Stylesheet) (*Sheet, []Warning) {
+	made, _ := s.Prepared(func() any {
+		sheet, warns := SheetOf(s.Name(), s.Rules()...)
+
+		return prepared{sheet: sheet, warns: warns}
+	}).(prepared)
+
+	return made.sheet, made.warns
+}
