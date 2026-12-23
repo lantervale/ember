@@ -178,25 +178,25 @@ func substituted(v []Component, lookup func(string) ([]Component, bool), top boo
 }
 
 // rangeSide reads a side of an if() style query on the element.
-func (x *ctx) rangeSide(side []Component) (Dim, bool) {
-	v, ok := withCustomProperties(side, x.lookup)
+func (r reader) rangeSide(side []Component) (Dim, bool) {
+	v, ok := withCustomProperties(side, r.on.lookup)
 	if !ok {
 		return Dim{}, false
 	}
-	v, ok = x.substitute(v)
+	v, ok = r.substitute(v)
 	if !ok {
 		return Dim{}, false
 	}
 	if hasRandom(v) {
 		// keyed by the declaration's property and the place in it
-		v = x.elementMath(keyRandomsAt(v, x.randomProp, &x.randomAt), x.randomProp)
+		v = r.elementMath(keyRandomsAt(v, r.randomProp, &r.randomAt), r.randomProp)
 	}
-	x.noteTaint(v)
+	r.noteTaint(v)
 	d, err := dimOf(Component{Token: Token{Kind: Function, Text: fnCalc}, Args: v})
 	if err != nil {
 		return Dim{}, false
 	}
-	return sideDim(v, x.units(&d))
+	return sideDim(v, r.on.units(&d))
 }
 
 // rangeSide reads a side of a container's style query on the container.

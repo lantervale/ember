@@ -187,12 +187,12 @@ type frame struct {
 // call is what the custom function call c stands for: its result for
 // the arguments given, in the element's context; false when no function
 // of its name is defined, it calls itself, or its result is invalid.
-func (x *ctx) call(c Component) ([]Component, bool) {
-	f := x.env.props.function(c.Text)
-	if f == nil || len(x.frames) >= maxCallDepth {
+func (r reader) call(c Component) ([]Component, bool) {
+	f := r.on.function(c.Text)
+	if f == nil || len(r.frames) >= maxCallDepth {
 		return nil, false
 	}
-	for _, fr := range x.frames {
+	for _, fr := range r.frames {
 		if fr.fn == f {
 			return nil, false
 		}
@@ -205,23 +205,23 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 		return nil, false
 	}
 	// each call is an element of its own to an element-scoped random()
-	x.calls++
-	outer := x.invocation
-	x.invocation = outer + "/" + x.randomProp + "#" + strconv.Itoa(x.calls)
-	defer func() { x.invocation = outer }()
+	r.calls++
+	outer := r.invocation
+	r.invocation = outer + "/" + r.randomProp + "#" + strconv.Itoa(r.calls)
+	defer func() { r.invocation = outer }()
 	fr := &frame{fn: f, vals: map[string][]Component{}, locals: map[string][]Component{}, resolving: map[string]bool{}}
 	for i, prm := range f.params {
 		var arg []Component
 		if i < len(args) {
 			arg = trim(args[i])
 		}
-		fr.vals[prm.name] = x.argument(f.name, prm, arg, i < len(args))
+		fr.vals[prm.name] = r.argument(f.name, prm, arg, i < len(args))
 	}
 	var result []Component
 	hasResult := false
 	for i := range f.decls {
 		d := &f.decls[i]
-		if !x.holds(d.media) {
+		if !r.holds(d.media) {
 			continue
 		}
 		if d.name == "result" {
@@ -233,17 +233,17 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 	if !hasResult {
 		return nil, false
 	}
-	x.frames = append(x.frames, fr)
-	v, ok := x.substitute(result)
-	x.frames = x.frames[:len(x.frames)-1]
+	r.frames = append(r.frames, fr)
+	v, ok := r.substitute(result)
+	r.frames = r.frames[:len(r.frames)-1]
 	if !ok {
 		return nil, false
 	}
 	if !f.returns.universal {
-		x.readFont(v)
+		r.on.readFont(v)
 		// a typed result works out its random()s, keyed to the function
-		v = x.elementMath(v, f.name+" result")
-		text, typed := x.typed(f.returns, v)
+		v = r.elementMath(v, f.name+" result")
+		text, typed := r.on.typed(f.returns, v)
 		if !typed {
 			return nil, false
 		}
@@ -253,10 +253,9 @@ func (x *ctx) call(c Component) ([]Component, bool) {
 }
 
 // holds reports whether every query list of media holds.
-func (x *ctx) holds(media []*conditions.List) bool {
+func (r reader) holds(media []*conditions.List) bool {
 	for _, m := range media {
-		x.env.mediaRead = true
-		if !matches(m, x.env.media) {
+		if !r.on.mediumMatches(m) {
 			return false
 		}
 	}
@@ -266,7 +265,7 @@ func (x *ctx) holds(media []*conditions.List) bool {
 // argument is the value of the parameter prm of the function fn for
 // arg, given or not: its default where not, computed as its type says,
 // nil for the guaranteed-invalid value.
-func (x *ctx) argument(fn string, prm funcParam, arg []Component, given bool) []Component {
+func (r reader) argument(fn string, prm funcParam, arg []Component, given bool) []Component {
 	if len(arg) == 1 && arg[0].Kind == LBrace {
 		arg = trim(arg[0].Args)
 	}
@@ -276,17 +275,17 @@ func (x *ctx) argument(fn string, prm funcParam, arg []Component, given bool) []
 		}
 		arg = prm.def
 	}
-	v, ok := x.substitute(arg)
+	v, ok := r.substitute(arg)
 	if !ok {
 		return nil
 	}
 	if prm.syntax.universal {
 		return v
 	}
-	x.readFont(v)
+	r.on.readFont(v)
 	// a typed parameter works out its random()s, keyed to the function
-	v = x.elementMath(v, fn+" "+prm.name)
-	text, typed := x.typed(prm.syntax, v)
+	v = r.elementMath(v, fn+" "+prm.name)
+	text, typed := r.on.typed(prm.syntax, v)
 	if !typed {
 		return nil
 	}
@@ -296,21 +295,21 @@ func (x *ctx) argument(fn string, prm funcParam, arg []Component, given bool) []
 // frameVar is the value of the custom property name in the custom
 // functions being called, the innermost first: a local, else a
 // parameter. found is false when none of them has it.
-func (x *ctx) frameVar(name string) ([]Component, bool, bool) {
-	for i := len(x.frames) - 1; i >= 0; i-- {
-		fr := x.frames[i]
+func (r reader) frameVar(name string) ([]Component, bool, bool) {
+	for i := len(r.frames) - 1; i >= 0; i-- {
+		fr := r.frames[i]
 		if raw, local := fr.locals[name]; local {
 			if fr.resolving[name] {
 				return nil, false, true
 			}
 			fr.resolving[name] = true
-			frames := x.frames
-			x.frames = x.frames[:i+1]
-			v, ok := x.substitute(raw)
+			frames := r.frames
+			r.frames = r.frames[:i+1]
+			v, ok := r.substitute(raw)
 			if ok {
-				v, ok = x.typedLocal(fr.fn, name, v)
+				v, ok = r.typedLocal(fr.fn, name, v)
 			}
-			x.frames = frames
+			r.frames = frames
 			fr.resolving[name] = false
 			return v, ok, true
 		}
@@ -324,13 +323,13 @@ func (x *ctx) frameVar(name string) ([]Component, bool, bool) {
 // typedLocal is v, the value of the local name of the function fn,
 // computed as the type of fn's parameter of that name, if it has a typed
 // one, its random()s keyed to the function.
-func (x *ctx) typedLocal(fn *customFunction, name string, v []Component) ([]Component, bool) {
+func (r reader) typedLocal(fn *customFunction, name string, v []Component) ([]Component, bool) {
 	for _, prm := range fn.params {
 		if prm.name != name || prm.syntax.universal {
 			continue
 		}
-		v = x.elementMath(v, fn.name+" "+name)
-		text, typed := x.typed(prm.syntax, v)
+		v = r.elementMath(v, fn.name+" "+name)
+		text, typed := r.on.typed(prm.syntax, v)
 		if !typed {
 			return nil, false
 		}
