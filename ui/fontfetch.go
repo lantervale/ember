@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/fontfaces"
 	"github.com/lantervale/ember/ui/internal/fonts"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/woff"
 	"golang.org/x/image/font/sfnt"
 )
@@ -205,7 +206,7 @@ func (d *Document) readFontFace(f fontfaces.Face, fsys fs.FS) (*fonts.Face, bool
 // its faces with it.
 func (d *Document) takeFontFaces() {
 	var sheets []*Sheet
-	var parsed []*css.Sheet
+	var parsed []*rules.Sheet
 	for _, s := range d.authored {
 		if !s.disabled {
 			sheets = append(sheets, s)

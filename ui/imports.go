@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // SheetFetcher gets the stylesheet an @import names, as the importing
@@ -46,7 +47,7 @@ const sheetFetchesAtOnce = 6
 // address: nil while one is on its way, and for one that failed.
 type pageSheets struct {
 	fetch   SheetFetcher
-	sheets  map[string]*css.Sheet
+	sheets  map[string]*rules.Sheet
 	loading int
 	// encodings are the encodings the sheets were decoded in, by
 	// address, those they import fall back to.
@@ -62,7 +63,7 @@ type pageSheets struct {
 // why there is none.
 type importedSheet struct {
 	url      string
-	sheet    *css.Sheet
+	sheet    *rules.Sheet
 	encoding string
 	warns    []css.Warning
 	err      error
@@ -73,12 +74,12 @@ type importedSheet struct {
 // them, fetched otherwise, and decoded in encoding when they say no
 // encoding of their own. chain are the addresses s is imported through,
 // its own last, and from is its own, "" for none.
-func (d *Document) imported(s *css.Sheet, fsys fs.FS, chain []string, from, encoding string) *css.Sheet {
+func (d *Document) imported(s *rules.Sheet, fsys fs.FS, chain []string, from, encoding string) *rules.Sheet {
 	imps := css.Imports(s)
 	if len(imps) == 0 {
 		return s
 	}
-	got := make([]*css.Sheet, len(imps))
+	got := make([]*rules.Sheet, len(imps))
 	for i, imp := range imps {
 		if slices.Contains(chain, imp.URL) {
 			d.warn(fmt.Errorf("ui: @import %s: a sheet that imports itself", imp.URL))
@@ -94,13 +95,13 @@ func (d *Document) imported(s *css.Sheet, fsys fs.FS, chain []string, from, enco
 // importedSheet is the sheet at address, read once, decoded in
 // encoding when it says none of its own: nil while it is on its way,
 // and when it can't be had.
-func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding string) *css.Sheet {
+func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding string) *rules.Sheet {
 	p := &d.pageSheets
 	if s, ok := p.sheets[address]; ok {
 		return s
 	}
 	if p.sheets == nil {
-		p.sheets = map[string]*css.Sheet{}
+		p.sheets = map[string]*rules.Sheet{}
 	}
 	p.sheets[address] = nil
 	data, inline := dataURL(address)
