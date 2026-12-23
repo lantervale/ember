@@ -157,7 +157,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 // of the element can change the reading.
 func (d *draft) readOnce(vals []Component) (any, bool) {
 	entry, described := props[d.name]
-	if !described || entry.read == nil || d.flow || colored[d.name] {
+	if !described || entry.read == nil || d.flow {
 		return nil, false
 	}
 	if len(vals) == 0 || globalKeyword(vals) != "" {
