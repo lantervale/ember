@@ -1,5 +1,7 @@
 package css
 
+import "math"
+
 // The longhands of one length-percentage, a keyword or two beside it, that
 // the element works out: read here with nothing of the element, resolved in
 // resolveelement.go.
@@ -157,4 +159,85 @@ func readLineHeight(c Component) (specifiedLineHeight, bool) {
 	length, ok := readLength(c)
 
 	return specifiedLineHeight{kind: lineHeightLength, length: length}, ok
+}
+
+// readNumber reads a number, math of numbers included, as its Dim waiting
+// for the element's units.
+func readNumber(c Component) (Dim, bool) {
+	d, err := parseDim(c)
+
+	return d, err == nil
+}
+
+// stretchKind is how font-stretch is written.
+type stretchKind uint8
+
+const (
+	// stretchPercent is a keyword's percentage or a percentage.
+	stretchPercent stretchKind = iota
+	// stretchMath is a math function, worked out on the element.
+	stretchMath
+)
+
+// specifiedStretch is font-stretch as declared.
+type specifiedStretch struct {
+	kind    stretchKind
+	percent float32
+	math    Dim
+}
+
+// readStretch reads a math function, a keyword or a percentage; anything
+// else is normal.
+func readStretch(c Component) (specifiedStretch, bool) {
+	if c.Kind == Function {
+		d, err := parseDim(c)
+		return specifiedStretch{kind: stretchMath, math: d}, err == nil
+	}
+	if w, ok := fontStretch(c); ok {
+		return specifiedStretch{kind: stretchPercent, percent: w}, true
+	}
+
+	return specifiedStretch{kind: stretchPercent, percent: 100}, true
+}
+
+// weightKind is how font-weight is written.
+type weightKind uint8
+
+const (
+	// weightNumber is a number, rounded.
+	weightNumber weightKind = iota
+	weightNormal
+	weightBold
+	// weightBolder and weightLighter step from the parent's weight.
+	weightBolder
+	weightLighter
+	// weightMath is a math function, worked out on the element and
+	// clamped to 1–1000.
+	weightMath
+)
+
+// specifiedWeight is font-weight as declared.
+type specifiedWeight struct {
+	kind   weightKind
+	number float32
+	math   Dim
+}
+
+// readWeight reads a keyword, a math function or a number.
+func readWeight(c Component) (specifiedWeight, bool) {
+	switch {
+	case isWord(c, "normal"):
+		return specifiedWeight{kind: weightNormal}, true
+	case isWord(c, "bold"):
+		return specifiedWeight{kind: weightBold}, true
+	case isWord(c, "bolder"):
+		return specifiedWeight{kind: weightBolder}, true
+	case isWord(c, "lighter"):
+		return specifiedWeight{kind: weightLighter}, true
+	case c.Kind == Function:
+		d, err := parseDim(c)
+		return specifiedWeight{kind: weightMath, math: d}, err == nil
+	}
+
+	return specifiedWeight{number: float32(math.Round(c.Num))}, true
 }

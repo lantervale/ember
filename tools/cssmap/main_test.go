@@ -1,7 +1,6 @@
 package main
 
 import (
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -20,14 +19,37 @@ func TestEachFileHasOneHome(t *testing.T) {
 	assert.Len(t, plan().Files, listed)
 }
 
-// The page is measured on purpose only, so this is what keeps homes.go
-// true between two measures.
-func TestEachFileOfTheRealPackageHasAHome(t *testing.T) {
-	t.Chdir(filepath.Join("..", ".."))
+func TestWhatHomesGoMissesIsAWarning(t *testing.T) {
+	pkg := &cut.Package{Files: []cut.File{
+		{Name: "align.go", Lines: 12},
+		{Name: "fresh.go", Lines: 30, TokenFree: true},
+	}}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Homes: []cut.Home{language},
+		Files: map[string]cut.Home{
+			"align.go": language,
+			"old.go":   language,
+			"older.go": language,
+		},
+	})
 
-	_, err := measure()
+	assert.Equal(t,
+		"warning: homes.go does not place: fresh\n"+
+			"warning: homes.go places what is gone: old, older\n",
+		warnings(study))
+	assert.Contains(t, unplacedTable(study), "| `fresh` | 30 | token-free |\n")
+	assert.Contains(t, filesTable(study), "| `fresh` | 30 | `unplaced` |")
+	assert.NotContains(t, filesTable(study), "`old`")
+}
 
-	assert.NoError(t, err)
+func TestWithEachFilePlacedThereIsNoWarning(t *testing.T) {
+	pkg := &cut.Package{Files: []cut.File{{Name: "align.go"}}}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Files: map[string]cut.Home{"align.go": language},
+	})
+
+	assert.Empty(t, warnings(study))
+	assert.Equal(t, "None.\n", unplacedTable(study))
 }
 
 func TestTheTablesGoInTheirPlaces(t *testing.T) {
