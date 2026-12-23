@@ -18,7 +18,7 @@ func TestInitialLetterTakesASizeAndASink(t *testing.T) {
 	} {
 		_, warns := Parse("t.css", "p { initial-letter: "+v+" }")
 		require.Empty(t, warns, v)
-		assert.Equal(t, want, initialLetterOf(nil, items(componentsOf(v))), v)
+		assert.Equal(t, want, initialLetterOf(items(componentsOf(v))), v)
 	}
 	for _, v := range []string{"0.5", "-2", "2 1.5", "2 0", "drop", "2 3 4", "2px"} {
 		_, warns := Parse("t.css", "p { initial-letter: "+v+" }")

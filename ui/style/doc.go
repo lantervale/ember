@@ -3,5 +3,5 @@
 // (decision 0299). The stylesheet language, css, reads its text into these
 // values, and the engine computes from them alone. The types the engine works
 // on are defined under ui/internal and named here by alias, with their
-// constructors, as they come: the package starts empty.
+// constructors, as they come: a rule (Rule) and its width (Width) today.
 package style

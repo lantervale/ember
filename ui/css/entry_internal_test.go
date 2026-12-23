@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // component is the first component of a declaration's value.
@@ -22,31 +23,35 @@ func component(t *testing.T, declaration string) Component {
 func TestALengthIsReadWithNothingOfTheElement(t *testing.T) {
 	plain, ok := readLength(component(t, "width: 2em"))
 	assert.True(t, ok)
-	assert.Equal(t, computed.Fixed, plain.kind)
-	assert.Equal(t, 2.0, plain.em, "the unit waits for the element")
+	assert.Equal(t, computed.Fixed, plain.Kind())
+	assert.Equal(t, 2.0, plain.Em(), "the unit waits for the element")
 
 	keyword, _ := readLength(component(t, "width: min-content"))
-	assert.Equal(t, specifiedLength{kind: computed.MinContent}, keyword)
+	assert.Equal(t, values.NewSize(computed.MinContent, Dim{}), keyword)
 
 	auto, _ := readLength(component(t, "width: auto"))
 	assert.Equal(t, specifiedLength{}, auto, "auto is the zero value")
 
 	fit, _ := readLength(component(t, "grid-template-columns: fit-content(10%)"))
-	assert.Equal(t, computed.FitContent, fit.kind)
-	assert.Equal(t, 10.0, fit.pct)
+	assert.Equal(t, computed.FitContent, fit.Kind())
+	percent, _ := fit.Percent()
+	assert.Equal(t, 10.0, percent)
 
 	sized, _ := readLength(component(t, "width: calc-size(auto, size * 2 + 4px)"))
-	require.NotNil(t, sized.sized)
-	assert.Equal(t, specifiedLength{}, sized.sized.basis, "the basis is read as a length")
-	assert.Equal(t, 4.0, sized.sized.zero.px, "the calculation at size 0")
-	assert.Equal(t, 6.0, sized.sized.one.px, "and at size 1px")
-	assert.False(t, sized.sized.bends)
+	require.NotNil(t, sized.Sized())
+	assert.Equal(t, specifiedLength{}, sized.Sized().Basis(), "the basis is read as a length")
+	zero, one := sized.Sized().Line()
+	assert.Equal(t, 4.0, zero.Px(), "the calculation at size 0")
+	assert.Equal(t, 6.0, one.Px(), "and at size 1px")
+	_, bends := sized.Sized().Bent()
+	assert.False(t, bends)
 
 	bent, _ := readLength(component(t, "width: calc-size(auto, min(size, 100px))"))
-	require.NotNil(t, bent.sized)
-	assert.True(t, bent.sized.bends, "size inside min() is no line through size")
-	require.NotNil(t, bent.sized.kept.dim, "the calculation is kept whole")
-	assert.Len(t, bent.sized.kept.dim.Terms(), 1, "size a term of it")
+	require.NotNil(t, bent.Sized())
+	kept, bends := bent.Sized().Bent()
+	assert.True(t, bends, "size inside min() is no line through size")
+	require.NotNil(t, kept.Maths(), "the calculation is kept whole")
+	assert.Len(t, kept.Maths().Terms(), 1, "size a term of it")
 }
 
 func TestAReadLengthResolvesOnTheElement(t *testing.T) {

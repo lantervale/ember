@@ -51,7 +51,7 @@ func TestOnlyTheBareSiblingFunctionsAreLateAtParse(t *testing.T) {
 		"width: calc(sibling-index() * 10px)":             true,
 		"width: calc(sibling-count() * 10px)":             true,
 		"width: calc(sibling-index(1) * 10px)":            false,
-		"width: calc(random(1px, 2px) * sibling-index())": false,
+		"width: calc(random(1px, 2px) * sibling-index())": true,
 	}
 	for text, isLate := range late {
 		d := declaration(t, text)
