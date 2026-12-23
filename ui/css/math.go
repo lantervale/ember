@@ -38,6 +38,12 @@ var mathOps = map[string]computed.CalcOp{
 	"log": computed.CalcLog,
 }
 
+// fnChannel is the function the colour reader puts in a channel's math
+// for each name of the origin's channels, its one argument the name: the
+// term stands for a number bound when the colour is worked out. No text
+// tokenizes to it, as no function name holds a NUL.
+const fnChannel = "\x00channel"
+
 // parseMath reads the math function name of args: calc(), the
 // comparisons min(), max() and clamp(), the stepped round(), mod() and
 // rem(), the trigonometric sin() to atan2(), the exponential pow() to
@@ -46,6 +52,8 @@ func parseMath(name string, args []Component) (Dim, error) {
 	switch name {
 	case fnCalc:
 		return parseCalc(args)
+	case fnChannel:
+		return channelName(args[0].Text), nil
 	case "anchor", fnAnchorSize:
 		return parseAnchor(name == fnAnchorSize, args)
 	case computed.CalcSizeName:
