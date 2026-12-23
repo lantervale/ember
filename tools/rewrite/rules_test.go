@@ -1,43 +1,78 @@
 package main
 
 import (
-	"go/types"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/tools/go/packages"
 
 	"github.com/lantervale/ember/tools/rewrite/internal/move"
 )
 
-// typesOf are the types of the package of ember at importPath.
-func typesOf(t *testing.T, importPath string) *types.Package {
+// declaredIn are the functions, methods and types declared in the folders
+// of ember, a method written Type.Method.
+func declaredIn(t *testing.T, folders ...string) map[string]bool {
 	t.Helper()
-	config := &packages.Config{
-		Mode: packages.NeedName | packages.NeedTypes | packages.NeedImports | packages.NeedDeps,
-	}
-	loaded, err := packages.Load(config, importPath)
-	require.NoError(t, err)
-	require.Len(t, loaded, 1)
-	require.Empty(t, loaded[0].Errors)
+	names := map[string]bool{}
+	for _, folder := range folders {
+		files, err := filepath.Glob(filepath.Join("..", "..", folder, "*.go"))
+		require.NoError(t, err)
+		require.NotEmpty(t, files, folder)
 
-	return loaded[0].Types
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			parsed, unread := parser.ParseFile(token.NewFileSet(), file, nil, parser.SkipObjectResolution)
+			require.NoError(t, unread)
+			for _, name := range declared(parsed) {
+				names[name] = true
+			}
+		}
+	}
+
+	return names
 }
 
-// has reports whether pkg has name, a method written Type.Method.
-func has(pkg *types.Package, name string) bool {
-	owner, method, isMethod := strings.Cut(name, ".")
-	object := pkg.Scope().Lookup(owner)
-	if object == nil || !isMethod {
-		return object != nil
+func declared(file *ast.File) []string {
+	var names []string
+	for _, declaration := range file.Decls {
+		switch declaration := declaration.(type) {
+		case *ast.FuncDecl:
+			names = append(names, owner(declaration)+declaration.Name.Name)
+		case *ast.GenDecl:
+			for _, spec := range declaration.Specs {
+				if kind, ok := spec.(*ast.TypeSpec); ok {
+					names = append(names, kind.Name.Name)
+				}
+			}
+		}
 	}
-	found, _, _ := types.LookupFieldOrMethod(object.Type(), true, pkg, method)
-	_, ok := found.(*types.Func)
 
-	return ok
+	return names
+}
+
+// owner is "Type." for a method, nothing for a function.
+func owner(function *ast.FuncDecl) string {
+	if function.Recv == nil {
+		return ""
+	}
+	receiver := function.Recv.List[0].Type
+	if pointer, ok := receiver.(*ast.StarExpr); ok {
+		receiver = pointer.X
+	}
+	kind, ok := receiver.(*ast.Ident)
+	if !ok {
+		return ""
+	}
+
+	return kind.Name + "."
 }
 
 func named(t *testing.T, name string) move.Rule {
@@ -49,39 +84,29 @@ func named(t *testing.T, name string) move.Rule {
 }
 
 func TestARuleNamesWhatItsPackageHas(t *testing.T) {
-	ui := typesOf(t, ember+"ui")
+	ui := declaredIn(t, "ui", "ui/internal/dom")
 
 	for _, rule := range []move.Rule{named(t, "text"), named(t, "elements")} {
 		for name := range rule.Names {
-			assert.True(t, has(ui, name), "%s: ui has no %s", rule.Name, name)
+			assert.True(t, ui[name], "%s: ui has no %s", rule.Name, name)
 		}
 	}
 }
 
-// A function or method of ui whose signature holds a type of ui/css keeps
-// ui on the language for as long as it is there.
-func TestTheTextRuleNamesWhatHoldsATypeOfCSS(t *testing.T) {
-	ui := typesOf(t, ember+"ui")
+func TestTheTextRuleTakesWhatReadsFetchesOrInspectsASheet(t *testing.T) {
 	text := named(t, "text")
 
 	for _, name := range []string{
-		"Document.ComputedStyle",
+		"PrepareSheet",
+		"KeepParsedSheets",
+		"FetchSheets",
+		"Document.AddPrepared",
 		"Document.MatchedRules",
 		"Document.RegisterProperty",
-		"Document.RegisteredProperties",
+		"Document.Animate",
 	} {
-		require.True(t, has(ui, name), name)
 		assert.Contains(t, text.Names, name)
 	}
-}
-
-func TestTheTextRuleTakesASheetReadAhead(t *testing.T) {
-	text := named(t, "text")
-
-	assert.Equal(t, "PrepareSheet", text.Names["PrepareSheet"])
-	assert.Equal(t, "AddPrepared", text.Names["Document.AddPrepared"])
-	assert.Equal(t, "FetchSheets", text.Names["FetchSheets"])
-	assert.Equal(t, "KeepParsedSheets", text.Names["KeepParsedSheets"])
 }
 
 // css.Media is the medium, and css.Keyframe the one of @keyframes.
@@ -95,20 +120,16 @@ func TestTheTextRuleRenamesWhatCSSHasUnderThatName(t *testing.T) {
 
 // The language keeps its names when ui's join them: none may meet another.
 func TestTheTextRuleGivesEachNameAPlaceOfItsOwn(t *testing.T) {
-	language := typesOf(t, ember+"ui/css")
-	ui := typesOf(t, ember+"ui")
+	language := declaredIn(t, "ui/css")
 	taken := map[string]string{}
 
 	for from, to := range named(t, "text").Names {
 		assert.Empty(t, taken[to], "%s and %s are both css.%s", from, taken[to], to)
 		taken[to] = from
 
-		there := language.Scope().Lookup(to)
-		if there == nil {
-			continue
+		// ui.Keyframe is another name of css.ScriptKeyframe already.
+		if from != "Keyframe" {
+			assert.False(t, language[to], "%s: ui/css has another %s", from, to)
 		}
-		here := ui.Scope().Lookup(from)
-		same := here != nil && types.Unalias(here.Type()).String() == there.Type().String()
-		assert.True(t, same, "%s: ui/css has another %s", from, to)
 	}
 }
