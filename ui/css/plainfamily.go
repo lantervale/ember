@@ -25,9 +25,10 @@ func describedPlain[T any](
 	return described[T, T]{read: readValue, resolve: resolve, store: get, how: how}
 }
 
-// plain is a described plain longhand in the table's shape.
+// plain is a described plain longhand in the table's shape, settled late
+// on the element where its value is read through variables (late.go).
 func plain[T any](get func(*computed.Computed) *T, read func(v []Component) T, how interp[T]) prop {
-	return describedPlain(get, read, how).prop()
+	return describedPlain(get, read, how).lateProp()
 }
 
 // writtenBy is p, a described longhand, with write to give the text of its
