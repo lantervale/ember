@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -27,7 +28,7 @@ func TestAListBoxsSelectedRowsAreColouredAsChromes(t *testing.T) {
 }
 
 func listBoxColours(t *testing.T, scheme string) {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(":root { color-scheme: "+scheme+" }"))
+	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" }"))
 	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(

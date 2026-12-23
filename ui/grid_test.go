@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -180,15 +181,15 @@ func TestSortSortsAGridAsItsHeaderWould(t *testing.T) {
 // scroller.
 func longGrid() (*ui.Node, *ui.Node, *ui.Node, []*ui.Node) {
 	var rows []*ui.Node
-	head := ui.Th(ui.Style("position: sticky; top: 0; height: 30px; background-color: #222"), ui.Text("Name"))
+	head := ui.Th(css.Style("position: sticky; top: 0; height: 30px; background-color: #222"), ui.Text("Name"))
 	body := ui.Tbody()
 	for range 60 {
-		r := ui.Tr(ui.Td(ui.Style("height: 20px"), ui.Text("row")))
+		r := ui.Tr(ui.Td(css.Style("height: 20px"), ui.Text("row")))
 		body.Append(r)
 		rows = append(rows, r)
 	}
-	grid := ui.Table(ui.Attr("role", "grid"), ui.Style("border-spacing: 0; width: 200px"), ui.Thead(ui.Tr(head)), body)
-	sc := ui.Div(ui.Style("height: 120px; overflow: auto"), grid)
+	grid := ui.Table(ui.Attr("role", "grid"), css.Style("border-spacing: 0; width: 200px"), ui.Thead(ui.Tr(head)), body)
+	sc := ui.Div(css.Style("height: 120px; overflow: auto"), grid)
 	return sc, grid, head, rows
 }
 

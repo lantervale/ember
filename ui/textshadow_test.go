@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -12,11 +13,11 @@ import (
 func computedTextShadow(t *testing.T, sheet string) string {
 	t.Helper()
 	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "text-shadow")
+	value, _ := css.ComputedValue(d, box, "text-shadow")
 
 	return value
 }

@@ -10,6 +10,7 @@ import (
 	"log"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -55,7 +56,7 @@ func main() {
 
 // newHUD is the Document over the meadow: the walkers' tags and the score.
 func newHUD(walkers []*walker) (*ui.Document, *ui.Node) {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	doc := ui.NewDocument(kit.Theme(), css.CSS(page))
 	score := kit.Label("Hits 0", ui.ID("score"))
 	for _, w := range walkers {
 		doc.Body().Append(w.tag)

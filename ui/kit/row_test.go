@@ -5,13 +5,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 func chip(w, h int) *ui.Node {
-	return ui.Div(ui.Style("width: " + itoa(w) + "px; height: " + itoa(h) + "px"))
+	return ui.Div(css.Style("width: " + itoa(w) + "px; height: " + itoa(h) + "px"))
 }
 
 func itoa(v int) string {
@@ -52,14 +53,14 @@ func TestAColumnStacksItsChildren(t *testing.T) {
 
 func TestExpandTakesTheRoomLeft(t *testing.T) {
 	a, grow := chip(20, 10), ui.Div(ui.Class("kit-expand"))
-	row := kit.Row(ui.Style("width: 200px"), kit.Gap(0), a, grow)
+	row := kit.Row(css.Style("width: 200px"), kit.Gap(0), a, grow)
 	laidOut(row)
 	assert.Equal(t, float32(180), grow.Box().W)
 }
 
 func TestJustifyAndAlignPlaceTheChildren(t *testing.T) {
 	a, b := chip(20, 10), chip(20, 30)
-	row := kit.Row(ui.Class("kit-justify-between", "kit-align-center"), ui.Style("width: 200px"), a, b)
+	row := kit.Row(ui.Class("kit-justify-between", "kit-align-center"), css.Style("width: 200px"), a, b)
 	laidOut(row)
 	assert.Equal(t, row.Box().X+180, b.Box().X)
 	assert.Equal(t, row.Box().Y+10, a.Box().Y, "centred across the 30-point row")

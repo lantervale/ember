@@ -3,6 +3,7 @@ package kit
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -22,7 +23,7 @@ const (
 
 // Rows makes a TextArea n lines high.
 func Rows(n int) ui.Arg {
-	return ui.Style(fmt.Sprintf("height: %dpx", max(n, 1)*areaLine+areaPad))
+	return css.Style(fmt.Sprintf("height: %dpx", max(n, 1)*areaLine+areaPad))
 }
 
 // NoWrap keeps a TextArea's lines whole, scrolling sideways instead;

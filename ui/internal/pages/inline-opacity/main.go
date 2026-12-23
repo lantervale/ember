@@ -7,6 +7,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -20,7 +21,7 @@ body { margin: 0; padding: 10px; font-size: 14px; line-height: 20px; color: #2b2
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"inline-opacity.css": {Data: []byte(sheet)}}, "inline-opacity.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"inline-opacity.css": {Data: []byte(sheet)}}, "inline-opacity.css"))
 	d.Body().Append(
 		ui.Div(ui.Text("Before "), ui.Span(ui.Class("f"), ui.Text("a faded span"),
 			ui.Div(ui.Class("b"), ui.Text("a block inside it")), ui.Text("and its last line")), ui.Text(" after.")),

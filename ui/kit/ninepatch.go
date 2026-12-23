@@ -3,6 +3,7 @@ package kit
 import (
 	"fmt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,5 +18,5 @@ func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui
 	style := fmt.Sprintf("border-style: solid; border-color: transparent; border-width: %gpx %gpx %gpx %gpx; "+
 		"border-image: url(%q) %g %g %g %g fill",
 		top, right, bottom, left, src, top, right, bottom, left)
-	return ui.Div(append([]ui.Arg{ui.Class("kit-nine-patch"), ui.Style(style)}, args...)...)
+	return ui.Div(append([]ui.Arg{ui.Class("kit-nine-patch"), css.Style(style)}, args...)...)
 }

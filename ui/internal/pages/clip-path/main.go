@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -42,7 +43,7 @@ body { margin: 0; padding: 10px; display: grid; grid-template-columns: repeat(5,
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"clip-path.css": {Data: []byte(sheet)}}, "clip-path.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"clip-path.css": {Data: []byte(sheet)}}, "clip-path.css"))
 	for i, class := range []string{
 		"circle", "farthest", "ellipse", "inset", "xywh", "rect", "star", "star-hole", "path", "curve",
 		"padding", "content", "margin", "turned", "scroller", "nested", "faded", "empty", "over",

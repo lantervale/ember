@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -24,7 +25,7 @@ func matchMovedAt(t *testing.T, src string, build func(body *dom.Node),
 	props map[string]func(*computed.Computed) string,
 	at, scale float32) {
 	t.Helper()
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(src)}}, "m.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(src)}}, "m.css"))
 	build(d.Body())
 	tr := css.NewTransitions()
 	tr.SetMedia(css.Media{Width: 800, Height: 600, Resolution: scale})

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -38,7 +39,7 @@ func onEachModal(t *testing.T, check func(t *testing.T, build liner)) {
 func modalDoc(t *testing.T, nodes ...*ui.Node) *live {
 	t.Helper()
 
-	return liveDocWith(t, []ui.DocumentOption{ui.CSS(modalSheet)}, nodes...)
+	return liveDocWith(t, []ui.DocumentOption{css.CSS(modalSheet)}, nodes...)
 }
 
 func TestAModalHoldsTheFocusAndThePointerUntilEscape(t *testing.T) {
@@ -100,7 +101,7 @@ func TestAModalsButtonClosesItWithItsValue(t *testing.T) {
 func TestShowLeavesThePageLiveRoundIt(t *testing.T) {
 	onEachModal(t, func(t *testing.T, build liner) {
 		outside := ui.Button(ui.Text("Outside"))
-		n := build(ui.Style("position: static"), ui.P(ui.Text("Layers")))
+		n := build(css.Style("position: static"), ui.P(ui.Text("Layers")))
 		l := modalDoc(t, outside, n)
 
 		l.doc.Show(n)

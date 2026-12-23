@@ -8,6 +8,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -29,7 +30,7 @@ ol, ul { margin: 0 0 8px; padding-left: 60px; background-color: #f4f1ec; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(sheet)}}, "m.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(sheet)}}, "m.css"))
 	items := func(n int) []ui.Arg {
 		var out []ui.Arg
 		for i := range n {

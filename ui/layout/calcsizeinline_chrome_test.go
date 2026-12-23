@@ -5,13 +5,14 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeWidthsOfInlineBlocksLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 span { display: inline-block; margin: 2px 0; background: #ddd; }
 .pad { padding: 5px; border: 2px solid; }
 .bb { box-sizing: border-box; }
@@ -20,9 +21,9 @@ span { display: inline-block; margin: 2px 0; background: #ddd; }
 		"calc-size(auto, size + 20px)", "calc-size(fit-content, size * 2)", "calc-size(any, 30px)",
 		"calc-size(stretch, size * 0.5)", "calc-size(min-content, size - 4px)", "calc-size(max-content, size + 10%)"} {
 		d.Body().Append(ui.Div(
-			ui.Span(ui.Style("width: "+w), ui.Text("Two words")),
-			ui.Span(ui.Class("pad"), ui.Style("width: "+w), ui.Text("Two words")),
-			ui.Span(ui.Class("pad", "bb"), ui.Style("width: "+w), ui.Text("Two words")),
+			ui.Span(css.Style("width: "+w), ui.Text("Two words")),
+			ui.Span(ui.Class("pad"), css.Style("width: "+w), ui.Text("Two words")),
+			ui.Span(ui.Class("pad", "bb"), css.Style("width: "+w), ui.Text("Two words")),
 		))
 	}
 	r := chrome.Match(t, d, geom.V2(800, 600))

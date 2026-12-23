@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
@@ -16,15 +17,15 @@ import (
 const disc = `<circle cx="12" cy="12" r="10" fill="currentColor"/>`
 
 func TestAnSvgElementIsSizedByItsAttributesItsViewBoxAndTheSheet(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`body { margin: 0; font-size: 20px; }
+	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 0; font-size: 20px; }
 		.row svg { height: 30px; } svg[icon='search'] { width: 20px; height: 20px; } .tall { height: 64px; }`))
 	box := ui.Attr("viewBox", "0 0 48 24")
 	shaped, sized, relative, none := ui.Svg(disc, box), ui.Svg(disc, ui.Attr("width", "32"), ui.Attr("height", "16")),
 		ui.Svg(disc, box, ui.Attr("width", "3em")), ui.Svg(disc)
 	ruled, named, classed := ui.Svg(disc, box), ui.Svg(disc, box, ui.Attr("icon", "search")),
 		ui.Svg(disc, box, ui.Class("tall"), ui.Attr("height", "10"))
-	d.Body().Append(ui.Div(ui.Style("width: 400px"), shaped, sized, relative, none),
-		ui.Div(ui.Class("row"), ui.Style("width: 400px"), ruled, named), ui.Div(classed))
+	d.Body().Append(ui.Div(css.Style("width: 400px"), shaped, sized, relative, none),
+		ui.Div(ui.Class("row"), css.Style("width: 400px"), ruled, named), ui.Div(classed))
 	d.Layout(geom.V2(800, 2000))
 	assert.Equal(t, geom.V2(400, 200), size(shaped), "a view box alone: the width it is given, by its ratio")
 	assert.Equal(t, geom.V2(32, 16), size(sized))
@@ -37,7 +38,7 @@ func TestAnSvgElementIsSizedByItsAttributesItsViewBoxAndTheSheet(t *testing.T) {
 }
 
 func TestAnSvgElementIsDrawnInTheColourOfItsTextAndAgainWhenItsMarkupChanges(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { color: #ff0000; } .blue { color: rgb(0 0 255 / 50%); }`))
+	d := ui.NewDocument(css.CSS(`body { color: #ff0000; } .blue { color: rgb(0 0 255 / 50%); }`))
 	icon := ui.Svg(disc, ui.Attr("viewBox", "0 0 24 24"), ui.Attr("width", "24"))
 	d.Body().Append(icon)
 	d.Layout(geom.V2(200, 200))

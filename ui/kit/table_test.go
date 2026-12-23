@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -22,7 +23,7 @@ func TestATableSelectsSortsAndActivatesRows(t *testing.T) {
 	kit.SortValue(walls, 1, "24")
 	kit.SortValue(props, 1, "9")
 	table := kit.Table([]*ui.Node{name, size}, []*ui.Node{crypt, walls, props})
-	table.SetStyle("width: 300px")
+	css.SetStyle(table, "width: 300px")
 	s := show(t, table)
 	grid := kit.TableGrid(table)
 	changes, submits := watch[ui.Changed](s), watch[ui.Submitted](s)
@@ -69,7 +70,7 @@ func TestATablesTitlesAreSeparatedAndKeepTheirColumns(t *testing.T) {
 	name, size := kit.TableColumn("Name"), kit.TableColumn("Size", kit.ColumnWidth(70))
 	row := kit.TableRow("walls.tsj", "24 KB")
 	table := kit.Table([]*ui.Node{name, size}, []*ui.Node{row})
-	table.SetStyle("width: 300px")
+	css.SetStyle(table, "width: 300px")
 	show(t, table)
 	assert.Equal(t, size.Box().X, kit.CellOf(row, 1).Box().X, "a title stands over its column")
 	assert.Equal(t, size.Box().W, kit.CellOf(row, 1).Box().W)

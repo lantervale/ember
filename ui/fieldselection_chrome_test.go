@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
@@ -72,7 +73,7 @@ func TestAFieldsSelectionAndCaretStandWhereChromesDo(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
-				ui.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
+				css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { margin: 0; padding: 10px; font-family: Hebrew; font-size: 20px; }
 input, textarea { font: inherit; width: 300px; height: 60px; color: transparent; caret-color: #ff0000;
   outline: none; border: none; padding: 0; resize: none; }

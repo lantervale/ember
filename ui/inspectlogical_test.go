@@ -5,12 +5,13 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestALogicalPropertysComputedValueIsItsPhysicalOnes(t *testing.T) {
 	doc, one, _ := inspected(t)
-	vertical := ui.Div(ui.Style("writing-mode: vertical-rl; direction: rtl; margin-top: 6px; width: 30px"))
+	vertical := ui.Div(css.Style("writing-mode: vertical-rl; direction: rtl; margin-top: 6px; width: 30px"))
 	doc.Body().Append(vertical)
 
 	cases := []struct {
@@ -25,8 +26,8 @@ func TestALogicalPropertysComputedValueIsItsPhysicalOnes(t *testing.T) {
 		{vertical, "block-size", "width"},
 	}
 	for _, c := range cases {
-		got, ok := doc.ComputedValue(c.node, c.logical)
-		want, _ := doc.ComputedValue(c.node, c.physical)
+		got, ok := css.ComputedValue(doc, c.node, c.logical)
+		want, _ := css.ComputedValue(doc, c.node, c.physical)
 
 		assert.True(t, ok, c.logical)
 		assert.NotEmpty(t, want, c.physical)

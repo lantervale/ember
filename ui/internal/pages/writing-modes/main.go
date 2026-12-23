@@ -9,6 +9,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -32,7 +33,7 @@ u { text-decoration-color: #3a6fd8; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"writing.css": {Data: []byte(sheet)}}, "writing.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"writing.css": {Data: []byte(sheet)}}, "writing.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("box", "rl"), ui.P(ui.Text("Lines from the right, "),
 			ui.Span(ui.Class("pad"), ui.Text("padded")), ui.Text(" and "), ui.U(ui.Text("underlined")),

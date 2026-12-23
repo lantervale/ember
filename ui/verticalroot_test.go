@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
@@ -30,7 +31,7 @@ type widePage struct {
 
 func newWidePage(t *testing.T, sheet string) *widePage {
 	t.Helper()
-	p := &widePage{doc: ui.NewDocument(ui.ScrollingViewport(), ui.OverlayScrollbars(), ui.CSS(`body { margin: 0; }
+	p := &widePage{doc: ui.NewDocument(ui.ScrollingViewport(), ui.OverlayScrollbars(), css.CSS(`body { margin: 0; }
 .col { width: 30px; }
 #badge { position: fixed; left: 10px; bottom: 10px; width: 20px; height: 20px; }
 `+sheet))}

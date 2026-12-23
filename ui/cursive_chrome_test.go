@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -19,7 +20,7 @@ import (
 // runs, but spaces their spaces and no-break spaces, Hebrew's letters and
 // Latin's, once a grapheme cluster.
 func TestLetterSpacingLeavesCursiveScriptsUnspacedAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Joined; src: url(arabic.ttf); }
 @font-face { font-family: OldArabic; src: url(old-arabic.ttf); }
 @font-face { font-family: Hebrew; src: url(hebrew.ttf); }
