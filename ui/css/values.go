@@ -89,6 +89,61 @@ type mathTerm struct {
 	// anchor is an anchor() or anchor-size() term's, whose args are its
 	// fallback, if any.
 	anchor computed.AnchorFn
+	// name is the channel of a relative colour the term stands for, a
+	// number bound when the colour is worked out (bind); "" for a function.
+	name string
+}
+
+// channelName is a relative colour's channel, name, in a math function: a
+// number bound when the colour is worked out on its origin.
+func channelName(name string) Dim {
+	return Dim{terms: []mathTerm{{factor: 1, name: name}}}
+}
+
+// bind is d with each channel's name made the number names gives it, at
+// any depth, and the terms this leaves with every argument known worked
+// out.
+func (d Dim) bind(names map[string]float64) Dim {
+	if len(d.terms) == 0 {
+		return d
+	}
+	bound := d
+	bound.terms = nil
+	for _, t := range d.terms {
+		if t.name != "" {
+			bound.addValue(t.factor * names[t.name])
+			continue
+		}
+		bound.terms = append(bound.terms, t)
+	}
+
+	return bound.folded(func(a Dim) Dim { return a.bind(names) })
+}
+
+// folded is d with each term's arguments made by f, and the terms this
+// leaves with every argument known worked out; an anchor and a channel's
+// name wait.
+func (d Dim) folded(f func(Dim) Dim) Dim {
+	terms := d.terms
+	d.terms = nil
+	for _, t := range terms {
+		args := make([]Dim, len(t.args))
+		vals := make([]float64, len(t.args))
+		known := !isAnchor(t.op) && t.name == ""
+		for i, a := range t.args {
+			args[i] = f(a)
+			var ok bool
+			vals[i], ok = args[i].constant()
+			known = known && ok
+		}
+		if !known {
+			d.terms = append(d.terms, mathTerm{factor: t.factor, op: t.op, args: args, anchor: t.anchor, name: t.name})
+			continue
+		}
+		d.addValue(t.factor * t.op.Apply(vals))
+	}
+
+	return d
 }
 
 // relUnit is a unit a font or the viewport measures.
@@ -319,25 +374,8 @@ func (d Dim) Absolute(u *Units) Dim {
 	if len(d.terms) == 0 {
 		return d
 	}
-	terms := d.terms
-	d.terms = nil
-	for _, t := range terms {
-		args := make([]Dim, len(t.args))
-		vals := make([]float64, len(t.args))
-		known := !isAnchor(t.op)
-		for i, a := range t.args {
-			args[i] = a.Absolute(u)
-			var ok bool
-			vals[i], ok = args[i].constant()
-			known = known && ok
-		}
-		if !known {
-			d.terms = append(d.terms, mathTerm{factor: t.factor, op: t.op, args: args, anchor: t.anchor})
-			continue
-		}
-		d.addValue(t.factor * t.op.Apply(vals))
-	}
-	return d
+
+	return d.folded(func(a Dim) Dim { return a.Absolute(u) })
 }
 
 // Resolve returns d against basis, what 100% stands for, NaN and
@@ -349,6 +387,9 @@ func (d Dim) Resolve(basis float64) float64 {
 		v += d.Pct * basis / 100
 	}
 	for _, t := range d.terms {
+		if t.name != "" {
+			continue // a channel's name not bound stands for 0
+		}
 		vals := make([]float64, len(t.args))
 		for i, a := range t.args {
 			vals[i] = a.Resolve(basis)
