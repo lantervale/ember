@@ -382,8 +382,13 @@ func placeOf(kids []*dom.Node, e *dom.Node) int {
 }
 
 // hasOnce is has(rels, a), answered from the pass's memory when it was
-// asked before in this restyle pass.
+// asked before in this restyle pass. With no selector left, each naming an
+// element ui has none of, it matches nothing.
 func hasOnce(rels []Selector, a *dom.Node) bool {
+	if len(rels) == 0 {
+		return false
+	}
+
 	key := hasKey{anchor: a, rels: &rels[0]}
 
 	pass.Lock()
