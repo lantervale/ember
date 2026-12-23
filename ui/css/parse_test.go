@@ -27,12 +27,12 @@ func TestParseRules(t *testing.T) {
 		t.Fatalf("got %d rules", len(sheet.Rules))
 	}
 	r := sheet.Rules[0]
-	if r.Pos != (Pos{2, 1}) || len(r.Selectors) != 1 || selectorWritten(r.Selectors[0]) != ".props" {
+	if r.Pos != (Pos{Line: 2, Col: 1}) || len(r.Selectors) != 1 || selectorWritten(r.Selectors[0]) != ".props" {
 		t.Errorf("rule 0: %v %v", r.Pos, r.Selectors)
 	}
 	var decls []string
 	for _, d := range r.Decls {
-		decls = append(decls, d.String())
+		decls = append(decls, declarationText(&d))
 	}
 	if got := strings.Join(decls, "; "); got != "display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px" {
 		t.Errorf("decls: %s", got)
@@ -42,13 +42,13 @@ func TestParseRules(t *testing.T) {
 		selectorWritten(r.Selectors[1]) != "#main" {
 		t.Errorf("selectors: %v", r.Selectors)
 	}
-	if d := r.Decls[0]; !d.Important || d.String() != "min-width: 0 !important" {
+	if d := r.Decls[0]; !d.Important() || declarationText(&d) != "min-width: 0 !important" {
 		t.Errorf("important: %v", d)
 	}
-	if d := r.Decls[1]; d.Name != "color" || !d.Important || join(d.Value) != "var(--Ink)" {
+	if d := r.Decls[1]; d.Name() != "color" || !d.Important() || join(sourceOf(&d).value) != "var(--Ink)" {
 		t.Errorf("color: %v", d)
 	}
-	if d := sheet.Rules[2].Decls[0]; d.Name != "--Ink" || join(d.Value) != "#f7efdd" {
+	if d := sheet.Rules[2].Decls[0]; d.Name() != "--Ink" || join(sourceOf(&d).value) != "#f7efdd" {
 		t.Errorf("custom: %v", d)
 	}
 }
@@ -115,7 +115,7 @@ func TestParseKeepsGoodDeclarations(t *testing.T) {
 	if len(warns) != 1 {
 		t.Fatalf("warnings: %s", warnings(warns))
 	}
-	if len(sheet.Rules) != 2 || len(sheet.Rules[0].Decls) != 1 || sheet.Rules[0].Decls[0].Name != "color" {
+	if len(sheet.Rules) != 2 || len(sheet.Rules[0].Decls) != 1 || sheet.Rules[0].Decls[0].Name() != "color" {
 		t.Errorf("rules: %+v", sheet.Rules)
 	}
 }
@@ -125,7 +125,7 @@ func TestParseInline(t *testing.T) {
 	if got := warnings(warns); got != `style:1:39: zoom is not supported; use transform: scale()` {
 		t.Errorf("warnings: %s", got)
 	}
-	if len(decls) != 2 || decls[0].String() != "width: 50%" || !decls[1].Important {
+	if len(decls) != 2 || declarationText(&decls[0]) != "width: 50%" || !decls[1].Important() {
 		t.Errorf("decls: %v", decls)
 	}
 }

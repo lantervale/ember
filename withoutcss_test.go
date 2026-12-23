@@ -25,17 +25,19 @@ var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
 // Token nor Component, so they belong to the engine, not to the language. The
 // list only grows, as the readers are split from what resolves and stores.
 var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
-	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "clipmask.go", "colourexpr.go",
-	"columnwrap.go", "contentvisibility.go", "controlparts.go", "counters.go", "decode.go",
+	"ancestors.go", "animations.go", "boxshadow.go", "calcsizemoving.go", "cascade.go", "clipmask.go", "colourexpr.go",
+	"columnwrap.go", "conditionreader.go", "containerstate.go",
+	"contentvisibility.go", "controlparts.go", "counters.go", "counterstyleset.go", "decode.go",
 	"default.go", "discretemoving.go", "fadesource.go", "filtertext.go", "firsts.go",
-	"flexmoving.go", "fontmoving.go", "fontvariations.go", "fontweight.go", "gapmoving.go",
+	"flexmoving.go", "fontfacerules.go", "fontmoving.go", "fontvariations.go", "fontweight.go", "gapmoving.go",
 	"generated.go", "gradientdraw.go", "hints.go", "individualtransforms.go", "interactivity.go",
-	"interpolate.go", "keywords.go", "lengthfamily.go", "linebreak.go", "logical.go", "maskborder.go",
+	"interpolate.go", "keywords.go", "lengthfamily.go",
+	"linebreak.go", "logical.go", "maskborder.go", "mediarules.go",
 	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
 	"pathdata.go", "pathshape.go", "properties.go", "resolveelement.go", "resolvelength.go", "rotate3d.go",
-	"runningtransitions.go",
-	"scripted.go", "scrollbar.go", "sheetchange.go", "shorthandtext_grid.go", "shorthandtext.go",
-	"sizetext.go", "spacingmoving.go", "specified_fonts.go", "stylecache.go", "textmoving.go",
+	"runningtransitions.go", "scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheettext.go",
+	"shorthandtext.go", "shorthandtext_grid.go", "sizetext.go", "spacingmoving.go", "specified_fonts.go",
+	"stylecache.go", "textmoving.go",
 	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
 	"varscache.go", "zindexmoving.go",
 }

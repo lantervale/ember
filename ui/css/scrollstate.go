@@ -1,10 +1,10 @@
 package css
 
 import (
+	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/media"
+	"github.com/lantervale/ember/ui/internal/conditions"
 )
 
 const (
@@ -21,17 +21,17 @@ const (
 //
 //nolint:gochecknoglobals // lookup table
 var scrollStateFeatures = map[string][]string{
-	"stuck": {kwNone, kwTop, kwRight, kwBottom, kwLeft, kwBlockStart, kwBlockEnd, kwInlineStart, kwInlineEnd},
-	"scrollable": {kwNone, kwTop, kwRight, kwBottom, kwLeft, kwBlockStart, kwBlockEnd, kwInlineStart, kwInlineEnd,
+	conditions.Stuck: {kwNone, kwTop, kwRight, kwBottom, kwLeft, kwBlockStart, kwBlockEnd, kwInlineStart, kwInlineEnd},
+	conditions.Scrollable: {kwNone, kwTop, kwRight, kwBottom, kwLeft, kwBlockStart, kwBlockEnd, kwInlineStart, kwInlineEnd,
 		"x", "y", kwBlock, kwInline},
-	"snapped": {kwNone, "x", "y", kwBlock, kwInline, kwBoth},
-	"scrolled": {kwNone, kwTop, kwRight, kwBottom, kwLeft, kwBlockStart, kwBlockEnd, kwInlineStart, kwInlineEnd,
-		"x", "y", kwBlock, kwInline},
+	conditions.Snapped: {kwNone, "x", "y", kwBlock, kwInline, kwBoth},
+	conditions.WasScrolled: {kwNone, kwTop, kwRight, kwBottom, kwLeft, kwBlockStart, kwBlockEnd, kwInlineStart,
+		kwInlineEnd, "x", "y", kwBlock, kwInline},
 }
 
 // scrollStateQuery reads scroll-state(): one feature, or conditions on
 // several in parentheses.
-func (p *mediaParser) scrollStateQuery(fn Component) mediaCond {
+func (p *mediaParser) scrollStateQuery(fn Component) conditions.Condition {
 	inner := items(fn.Args)
 	if len(inner) > 0 && (inner[0].Kind == LParen || isWord(inner[0], "not")) {
 		p.inScrollState = true
@@ -39,7 +39,7 @@ func (p *mediaParser) scrollStateQuery(fn Component) mediaCond {
 		p.inScrollState = false
 		if !ok {
 			p.warn(fn.Pos, "@container: %s is no scroll-state query; its query never holds", fn.String())
-			return mediaCond{op: mediaUnknown}
+			return conditions.Unknown()
 		}
 		return *cond
 	}
@@ -48,11 +48,11 @@ func (p *mediaParser) scrollStateQuery(fn Component) mediaCond {
 
 // scrollStateFeature reads stuck, snapped or scrollable, alone or with
 // one of its words.
-func (p *mediaParser) scrollStateFeature(at Component, toks []Component) mediaCond {
-	unknown := func() mediaCond {
+func (p *mediaParser) scrollStateFeature(at Component, toks []Component) conditions.Condition {
+	unknown := func() conditions.Condition {
 		p.warn(at.Pos, "@container: %s is no scroll-state feature ui answers; the condition never holds",
 			strings.TrimSpace(join(toks)))
-		return mediaCond{op: mediaUnknown}
+		return conditions.Unknown()
 	}
 	if len(toks) == 0 || toks[0].Kind != Ident {
 		return unknown()
@@ -62,141 +62,14 @@ func (p *mediaParser) scrollStateFeature(at Component, toks []Component) mediaCo
 	if !ok {
 		return unknown()
 	}
-	c := mediaCond{op: mediaScrollState, name: name}
 	switch {
 	case len(toks) == 1:
-		return c
+		return conditions.Scroll(name, "")
 	case len(toks) == 3 && toks[1].Kind == Colon && toks[2].Kind == Ident:
-		c.word = strings.ToLower(toks[2].Text)
-		for _, w := range allowed {
-			if w == c.word {
-				return c
-			}
+		word := strings.ToLower(toks[2].Text)
+		if slices.Contains(allowed, word) {
+			return conditions.Scroll(name, word)
 		}
 	}
 	return unknown()
-}
-
-// scrollEval answers c, a scroll-state() feature, for s.
-func (c *mediaCond) scrollEval(s *subject) tri {
-	if s.scroll == nil {
-		return unknown
-	}
-	var on media.Sides
-	switch c.name {
-	case "stuck":
-		on = s.scroll.Stuck
-	case "scrollable":
-		on = s.scroll.Scrollable
-	case "scrolled":
-		on = s.scroll.Scrolled
-	case "snapped":
-		return c.snappedEval(s.scroll.Snapped)
-	}
-	switch c.word {
-	case "":
-		return triOf(on != 0)
-	case kwNone:
-		return triOf(on == 0)
-	}
-	return triOf(on&sidesOf(c.word, s.rtl) != 0)
-}
-
-// snappedEval answers scroll-state(snapped) for an area snapped on axes.
-func (c *mediaCond) snappedEval(axes media.SnapAxes) tri {
-	switch c.word {
-	case "":
-		return triOf(axes != 0)
-	case kwNone:
-		return triOf(axes == 0)
-	case "x", kwInline:
-		return triOf(axes&media.SnappedX != 0)
-	case "y", kwBlock:
-		return triOf(axes&media.SnappedY != 0)
-	}
-	return triOf(axes == media.SnappedX|media.SnappedY)
-}
-
-// sidesOf are the physical sides a scroll-state() word names on a
-// horizontal container, right to left when rtl.
-func sidesOf(word string, rtl bool) media.Sides {
-	start, end := media.SideLeft, media.SideRight
-	if rtl {
-		start, end = end, start
-	}
-	switch word {
-	case kwTop, kwBlockStart:
-		return media.SideTop
-	case kwBottom, kwBlockEnd:
-		return media.SideBottom
-	case kwLeft:
-		return media.SideLeft
-	case kwRight:
-		return media.SideRight
-	case kwInlineStart:
-		return start
-	case kwInlineEnd:
-		return end
-	case "x", kwInline:
-		return media.SideLeft | media.SideRight
-	case "y", kwBlock:
-		return media.SideTop | media.SideBottom
-	}
-	return 0
-}
-
-// scrollOf is a's scroll state as the last layout or scroll left it.
-func (m *measures) scrollOf(a *dom.Node) media.ScrollState {
-	if m == nil {
-		return media.ScrollState{}
-	}
-	return m.scroll[a]
-}
-
-// readsScrollState reports whether c asks scroll-state().
-func (c *mediaCond) readsScrollState() bool {
-	if c.op == mediaScrollState {
-		return true
-	}
-	for i := range c.kids {
-		if c.kids[i].readsScrollState() {
-			return true
-		}
-	}
-	return false
-}
-
-// RequeryScroll tells the cascade the scroll state of each scroll-state
-// container, as state reports it after a layout or a scroll, and reports
-// whether that changes the answer of some @container rule's condition:
-// the caller then styles and lays out again.
-func (t *Transitions) RequeryScroll(state func(n *dom.Node) media.ScrollState) bool {
-	env := &t.env
-	changed := false
-	for n := range env.containers {
-		st := dom.Data(n).Style
-		if st == nil || !st.ContainerScrollState || !t.attached(n) {
-			delete(env.scroll, n)
-			continue
-		}
-		now := state(n)
-		if old, had := env.scroll[n]; had && old == now {
-			continue
-		}
-		t.touch()
-		before := env.subjectOf(n)
-		if env.scroll == nil {
-			env.scroll = map[*dom.Node]media.ScrollState{}
-		}
-		env.scroll[n] = now
-		if t.answersMoved(before, env.subjectOf(n)) {
-			restyle(n)
-			if env.requery == nil {
-				env.requery = map[*dom.Node]bool{}
-			}
-			env.requery[n] = true
-			changed = true
-		}
-	}
-	return changed
 }

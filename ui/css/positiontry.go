@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // PositionTry is an @position-try rule: the insets, margins, sizes,
@@ -47,10 +48,10 @@ func (p *parser) positionTry(t Token) {
 	pt := PositionTry{Name: name[0].Text, Pos: t.Pos}
 	for _, d := range p.declarations(body) {
 		switch {
-		case d.Important:
-			p.warnf(d.Pos, "!important in @position-try drops %s, as in Chrome", d.Name)
-		case !slices.ContainsFunc(longhandsOf(d.Name), func(l string) bool { return tryLonghands[l] }):
-			p.warnf(d.Pos, "@position-try can't set %s", d.Name)
+		case d.Important():
+			p.warnf(d.Pos(), "!important in @position-try drops %s, as in Chrome", d.Name())
+		case !slices.ContainsFunc(longhandsOf(d.Name()), func(l string) bool { return tryLonghands[l] }):
+			p.warnf(d.Pos(), "@position-try can't set %s", d.Name())
 		default:
 			pt.Decls = append(pt.Decls, d)
 		}
@@ -95,9 +96,9 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 			}
 			for i := range rule.Decls {
 				d := &rule.Decls[i]
-				for _, name := range longhandsOf(d.Name) {
+				for _, name := range longhandsOf(d.Name()) {
 					name = casc.flow.place(name, d)
-					if w := long[orderIndex[name]]; w == nil || !w.Important {
+					if w := long[orderIndex[name]]; w == nil || !w.Important() {
 						long[orderIndex[name]] = d
 					}
 				}
@@ -187,8 +188,18 @@ func (x *ctx) turned(from, to string, d *Declaration, flip computed.Flip) *Decla
 		return d
 	}
 	words := flipWords[flip]
-	return &Declaration{Name: to, Value: v, vals: turnWords(items(v), words, flip), Important: d.Important,
-		Pos: d.Pos, base: d.base}
+	vals := turnWords(items(v), words, flip)
+	turned := rules.NewDeclaration(rules.Parts{
+		Name:       to,
+		Important:  d.Important(),
+		Pos:        d.Pos(),
+		Origin:     d.Origin(),
+		Keyword:    keywordOf(vals),
+		MayInherit: namesInherit(vals),
+		Source:     &source{value: v, vals: vals},
+	})
+
+	return &turned
 }
 
 // turnWords is v with each keyword words pairs swapped for its pair, in
