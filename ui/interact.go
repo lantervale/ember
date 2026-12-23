@@ -458,7 +458,8 @@ func focusable(n *Node) (int, bool) {
 	if isLink(n) {
 		return 0, true
 	}
-	if !slices.Contains([]dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea, dom.Summary, dom.Iframe}, n.Tag()) {
+	controls := []dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Summary, dom.Iframe}
+	if !presses(n) && !slices.Contains(controls, n.Tag()) {
 		return 0, false
 	}
 	if t, _ := n.Attr("type"); t == "hidden" {
@@ -2373,7 +2374,8 @@ func (d *Document) labelled(l *Node) *Node {
 		if found != nil {
 			return false
 		}
-		if slices.Contains([]dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Button}, n.Tag()) {
+		fields := []dom.Tag{dom.Input, dom.Select, dom.Textarea}
+		if presses(n) || slices.Contains(fields, n.Tag()) {
 			found = n
 			return false
 		}

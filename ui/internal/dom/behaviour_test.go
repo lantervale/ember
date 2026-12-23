@@ -1,0 +1,43 @@
+package dom_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/ui/internal/dom"
+)
+
+func TestATagAsksForItsBehaviour(t *testing.T) {
+	assert.Equal(t, dom.Press, dom.NewElement(dom.Button).Behaviour())
+	assert.Equal(t, dom.NoBehaviour, dom.NewElement(dom.Div).Behaviour())
+	assert.Equal(t, dom.NoBehaviour, dom.NewNamedElement("x-card").Behaviour())
+	assert.Equal(t, dom.NoBehaviour, dom.NewText("press").Behaviour())
+}
+
+func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
+	types := map[string]dom.Behaviour{
+		"button": dom.Press,
+		"submit": dom.Press,
+		"RESET":  dom.Press,
+		"text":   dom.NoBehaviour,
+		"image":  dom.NoBehaviour,
+	}
+	for typ, want := range types {
+		n := dom.NewElement(dom.Input)
+		n.SetAttr("type", typ)
+
+		assert.Equal(t, want, n.Behaviour(), typ)
+	}
+
+	assert.Equal(t, dom.NoBehaviour, dom.NewElement(dom.Input).Behaviour(), "no type is text")
+}
+
+func TestABehaviourGivenHoldsOverTheTags(t *testing.T) {
+	n := dom.NewNamedElement("x-card")
+	n.SetBehaviour(dom.Press)
+
+	assert.Equal(t, dom.Press, n.Behaviour())
+	assert.Equal(t, "press", n.Behaviour().String())
+	assert.Empty(t, dom.NoBehaviour.String())
+}
