@@ -78,7 +78,7 @@ func filesOf() map[cut.Home]string {
 			legacygradient maskborder math media motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
-			pseudo radius random readdisplay readlength relativespecified ruleinsets
+			pseudo radius random readdisplay readlength readnames relativespecified ruleinsets
 			rulelists scheme scrollstate selector sheettext shapefunc shapeoutside
 			shapespecified shorthandtext shorthandtext_grid sizetext snap
 			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
@@ -92,7 +92,7 @@ func filesOf() map[cut.Home]string {
 			ancestors animations cascade colourexpr colourfamily compute
 			conditionreader containerstate controlparts counters counterstyleset cycles
 			described displayfamily firsts flagged fontfacerules generated gradientdraw interpolate keywordfamily
-			lengthfamily linebreak logical measures mediarules pathdata pathshape
+			lengthfamily linebreak logical measures mediarules namesfamily pathdata pathshape
 			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix

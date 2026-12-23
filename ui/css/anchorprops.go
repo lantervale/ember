@@ -343,30 +343,9 @@ func anchorProp(set func(x *ctx, v []Component), copyOf func(dst, src *computed.
 //nolint:goconst // the anchor properties' table
 func anchorProps() map[string]prop {
 	return map[string]prop{
-		"anchor-name": anchorProp(func(x *ctx, v []Component) { x.c.Anchoring.Names = dashedNames(v) },
-			func(dst, src *computed.Anchoring) { dst.Names = src.Names }),
-		"anchor-scope": anchorProp(func(x *ctx, v []Component) {
-			a := &x.c.Anchoring
-			a.Scope, a.ScopeNames = computed.ScopeNone, nil
-			switch {
-			case isWord(v[0], "all"):
-				a.Scope = computed.ScopeAll
-			case !isWord(v[0], kwNone):
-				a.Scope, a.ScopeNames = computed.ScopeNames, dashedNames(v)
-			}
-		}, func(dst, src *computed.Anchoring) { dst.Scope, dst.ScopeNames = src.Scope, src.ScopeNames }),
-		"position-anchor": anchorProp(func(x *ctx, v []Component) {
-			a := &x.c.Anchoring
-			a.Anchor, a.AnchorName = computed.AnchorNormal, ""
-			switch {
-			case isWord(v[0], kwNone):
-				a.Anchor = computed.AnchorNone
-			case isWord(v[0], "auto"):
-				a.Anchor = computed.AnchorAuto
-			case dashed(v[0]):
-				a.Anchor, a.AnchorName = computed.AnchorNamed, v[0].Text
-			}
-		}, func(dst, src *computed.Anchoring) { dst.Anchor, dst.AnchorName = src.Anchor, src.AnchorName }),
+		"anchor-name":     anchorNameProp(),
+		"anchor-scope":    anchorScopeProp(),
+		"position-anchor": positionAnchorProp(),
 		propPositionArea: anchorProp(func(x *ctx, v []Component) {
 			x.c.Anchoring.Area = computed.PositionArea{}
 			if !isWord(v[0], kwNone) {
