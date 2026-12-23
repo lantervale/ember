@@ -2,7 +2,6 @@ package css
 
 import (
 	"maps"
-	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -34,38 +33,9 @@ var (
 // scroll-behavior and overscroll-behavior: ui writes horizontal lines
 // only, so block is y and inline x.
 func snapProps() map[string]prop {
-	snap := func(c *computed.Computed) *computed.Snap { return &c.Snap }
 	m := map[string]prop{
-		propSnapType: {
-			set: func(x *ctx, v []Component) {
-				v = items(v)
-				s := snap(x.c)
-				s.Type, s.Mandatory = 0, false
-				switch strings.ToLower(v[0].Text) {
-				case "x", kwInline:
-					s.Type = computed.SnapX
-				case "y", kwBlock:
-					s.Type = computed.SnapY
-				case kwBoth:
-					s.Type = computed.SnapX | computed.SnapY
-				}
-				s.Mandatory = len(v) > 1 && isWord(v[1], "mandatory")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.Snap.Type, dst.Snap.Mandatory = src.Snap.Type, src.Snap.Mandatory
-			},
-			anim: anim{kind: discrete},
-		},
-		propSnapAlign: {
-			set: func(x *ctx, v []Component) {
-				v = items(v)
-				s := snap(x.c)
-				s.AlignY = snapAligns[strings.ToLower(v[0].Text)]
-				s.AlignX = snapAligns[strings.ToLower(v[len(v)-1].Text)]
-			},
-			inherit: func(dst, src *computed.Computed) { dst.Snap.AlignX, dst.Snap.AlignY = src.Snap.AlignX, src.Snap.AlignY },
-			anim:    anim{kind: discrete},
-		},
+		propSnapType:  snapTypeProp(),
+		propSnapAlign: snapAlignProp(),
 		propSnapStop: field(func(c *computed.Computed) *bool { return &c.Snap.Always },
 			func(_ *ctx, v []Component) bool { return isWord(v[0], "always") }, flips[bool]()),
 		propScrollBehavior: field(func(c *computed.Computed) *bool { return &c.Snap.Smooth },

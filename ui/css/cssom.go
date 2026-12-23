@@ -37,34 +37,35 @@ func Specified(property string, value []Component) string {
 	return specified(property, trimSpace(value))
 }
 
-// Specified is d's value as the CSSOM serializes it: as written, but
+// SpecifiedOf is d's value as the CSSOM serializes it: as written, but
 // for its surrounding spaces, for a custom property and for a value
 // holding var(), which is read only once substituted.
-func (d Declaration) Specified() string {
-	if strings.HasPrefix(d.Name, "--") || hasVar(d.Value) && !onlyRandom(d.Value) {
-		return asWritten(trimSpace(d.Value))
+func SpecifiedOf(d Declaration) string {
+	value := sourceOf(&d).value
+	if strings.HasPrefix(d.Name(), "--") || hasVar(value) && !onlyRandom(value) {
+		return asWritten(trimSpace(value))
 	}
 
-	return Specified(d.written(), d.Value)
+	return Specified(d.WrittenName(), value)
 }
 
-// Longhands are the properties d sets, as a page's script reads them
+// DeclaredLonghands are the properties d sets, as a page's script reads them
 // back: a shorthand's longhands, in the order CSS gives them, or d alone.
 // A shorthand holding var() stands alone, as its longhands are known
 // only once it is substituted.
-func (d Declaration) Longhands() []Longhand {
-	long, ok := shorthands[d.Name]
-	if !ok || hasVar(d.Value) {
-		return []Longhand{{Name: d.written(), Value: d.Specified()}}
+func DeclaredLonghands(d Declaration) []Longhand {
+	long, ok := shorthands[d.Name()]
+	if !ok || hasVar(sourceOf(&d).value) {
+		return []Longhand{{Name: d.WrittenName(), Value: SpecifiedOf(d)}}
 	}
 
 	out := make([]Longhand, 0, len(long))
 	for _, physical := range long {
 		name := physical
-		if d.flow {
+		if d.Flow() {
 			name = logicalNames[physical]
 		}
-		value := d.longhandValue(name, physical)
+		value := longhandValue(&d, name, physical)
 		out = append(out, Longhand{Name: name, Value: value})
 	}
 
@@ -75,18 +76,18 @@ func (d Declaration) Longhands() []Longhand {
 // named name, of the shorthand d: a CSS-wide keyword given to the
 // shorthand as it was written, nothing from a system font (Chrome keeps
 // `font: menu` whole), else the longhand's value.
-func (d Declaration) longhandValue(name, physical string) string {
-	given := items(d.Value)
+func longhandValue(d *Declaration, name, physical string) string {
+	given := items(sourceOf(d).value)
 	if len(given) == 1 && given[0].Kind == Ident && cssWide(given[0].Text) {
 		return strings.ToLower(given[0].Text)
 	}
-	if d.Name == shortFont {
+	if d.Name() == shortFont {
 		if _, system := systemFontForm(given); system {
 			return ""
 		}
 	}
 
-	return Specified(name, d.longhands[physical])
+	return Specified(name, sourceOf(d).longhands[physical])
 }
 
 // ShorthandOf is the shorthand property written from its longhands'
@@ -130,15 +131,6 @@ func sharedWideKeyword(values []string) (string, bool) {
 	}
 
 	return values[0], true
-}
-
-// written is the name d was written with.
-func (d Declaration) written() string {
-	if d.logical != "" {
-		return d.logical
-	}
-
-	return d.Name
 }
 
 // LonghandsOf are the longhands a shorthand sets, named as a page's

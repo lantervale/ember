@@ -39,21 +39,22 @@ func TestKeyframesParse(t *testing.T) {
 	}
 	names := []string{}
 	for _, k := range s.Keyframes {
-		names = append(names, k.Name)
+		names = append(names, k.Name())
 	}
 	if !slices.Equal(names, []string{"pulse", "quoted", "pulse", "bad"}) {
 		t.Fatalf("keyframes rules %v", names)
 	}
 	p := s.Keyframes[0]
 	var at []float32
-	for _, f := range p.Frames {
-		at = append(at, f.At)
+	for _, f := range p.Frames() {
+		at = append(at, f.At())
 	}
-	if !slices.Equal(at, []float32{0, 0.5, 0.75, 1}) || len(p.Frames[1].Decls) != 2 {
-		t.Errorf("pulse's frames %+v", p.Frames)
+	if !slices.Equal(at, []float32{0, 0.5, 0.75, 1}) || len(p.Frames()[1].Declarations()) != 2 {
+		t.Errorf("pulse's frames %+v", p.Frames())
 	}
-	if b := s.Keyframes[3]; len(b.Frames) != 1 || len(b.Frames[0].Decls) != 1 || b.Frames[0].Decls[0].Name != "color" {
-		t.Errorf("a bad selector drops its keyframe, !important its declaration: %+v", b.Frames)
+	if b := s.Keyframes[3]; len(b.Frames()) != 1 || len(b.Frames()[0].Declarations()) != 1 ||
+		b.Frames()[0].Declarations()[0].Name() != "color" {
+		t.Errorf("a bad selector drops its keyframe, !important its declaration: %+v", b.Frames())
 	}
 	if !strings.Contains(s.String(), `@keyframes pulse {`) || !strings.Contains(s.String(), `@keyframes "quoted" {`) ||
 		!strings.Contains(s.String(), "50% {") {
@@ -70,9 +71,9 @@ func TestJoinedAndImportedSheetsKeepTheirKeyframes(t *testing.T) {
 		for _, k := range s.Keyframes {
 			var media []string
 			for _, m := range k.media {
-				media = append(media, s.media[m].text)
+				media = append(media, s.media[m].Written())
 			}
-			out = append(out, k.Name+"@"+strings.Join(media, "&"))
+			out = append(out, k.Name()+"@"+strings.Join(media, "&"))
 		}
 		return out
 	}

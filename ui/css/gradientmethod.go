@@ -61,7 +61,7 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 	case v[at+1].Kind != Ident:
 		return v, nil, fmt.Errorf("expected a colour space, found %q", v[at+1].String())
 	case isPolarSpace(space):
-		if end+1 < len(v) && isWord(v[end+1], "hue") && slices.Contains(hueMethods, strings.ToLower(v[end].Text)) {
+		if end+1 < len(v) && isWord(v[end+1], "hue") && slices.Contains(hueMethods[:], strings.ToLower(v[end].Text)) {
 			method.hue = strings.ToLower(v[end].Text)
 			end += 2
 		}

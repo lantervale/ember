@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 )
 
 func TestFontPaletteValuesAreReadAndWrittenBack(t *testing.T) {
@@ -21,8 +23,10 @@ p { font-palette: --blue; }`)
 	assert.True(t, blue.For("Two Words"))
 	assert.False(t, blue.For("Other"))
 	assert.Equal(t, 2, blue.Base)
-	assert.Equal(t, []PaletteOverride{{0, Color{R: 0, G: 0, B: 1, A: 1}}, {3, Color{R: 1, G: 0, B: 0, A: 1}}},
-		blue.Overrides)
+	assert.Equal(t, []fontfaces.PaletteOverride{
+		{Index: 0, Color: Color{B: 1, A: 1}},
+		{Index: 3, Color: Color{R: 1, A: 1}},
+	}, blue.Overrides)
 	assert.True(t, sh.FontPaletteValues()[1].Dark)
 	assert.Empty(t, sh.FontPaletteValues()[2].Overrides, "currentcolor is refused")
 	assert.Len(t, warns, 3, "a rule without a --name, and the override")
@@ -41,7 +45,7 @@ func TestFontPaletteIsInheritedAndTakesItsWords(t *testing.T) {
 func TestColourTechsAreReadButSVGs(t *testing.T) {
 	for tech, reads := range map[string]bool{"color-COLRv0": true, "color-colrv1": true, "color-sbix": true,
 		"color-CBDT": true, "color-SVG": false} {
-		assert.Equal(t, reads, FontSource{URL: "f.ttf", Tech: []string{tech}}.Reads(), tech)
+		assert.Equal(t, reads, fontfaces.Reads(fontfaces.Source{URL: "f.ttf", Tech: []string{tech}}), tech)
 		assert.Equal(t, reads, supported(componentsOf("font-tech("+tech+")")), tech)
 	}
 }

@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // ParseRules reads a stylesheet as Parse does, each of its top-level
@@ -21,16 +23,16 @@ func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 	}
 	from := ""
 	if name != "" {
-		p.origin = &origin{dir: path.Dir(name)}
+		p.origin = rules.InDirectory(path.Dir(name))
 	}
 	if p.from != "" {
 		if at, err := url.Parse(p.from); err == nil {
-			p.origin, from = &origin{from: at}, p.from
+			p.origin, from = rules.AtAddress(at), p.from
 		} else {
-			p.warnf(Pos{1, 1}, "the sheet's address %q is no address: %v", p.from, err)
+			p.warnf(Pos{Line: 1, Col: 1}, "the sheet's address %q is no address: %v", p.from, err)
 		}
 	}
-	at := cursor{src: preprocess(src), pos: Pos{1, 1}}
+	at := cursor{src: preprocess(src), pos: Pos{Line: 1, Col: 1}}
 	var parts []*Sheet
 	for {
 		for k := p.peek().Kind; k == Whitespace || k == CDO || k == CDC; k = p.peek().Kind {
@@ -44,9 +46,9 @@ func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 		p.sheet = &Sheet{Name: name, browser: p.browser, from: from, origin: p.origin}
 		p.item(scope{})
 		if brace, opens := blockOf(p.toks[first:p.i]); opens {
-			p.sheet.block = at.offset(brace.Pos) - start
+			p.sheet.written.block = at.offset(brace.Pos) - start
 		}
-		p.sheet.text = strings.TrimSpace(at.src[start:at.offset(p.peek().Pos)])
+		p.sheet.written.rule = strings.TrimSpace(at.src[start:at.offset(p.peek().Pos)])
 		parts = append(parts, p.sheet)
 	}
 }
@@ -64,7 +66,7 @@ func (c *cursor) offset(pos Pos) int {
 		r, w := utf8.DecodeRuneInString(c.src[c.i:])
 		c.i += w
 		if r == '\n' {
-			c.pos = Pos{c.pos.Line + 1, 1}
+			c.pos = Pos{Line: c.pos.Line + 1, Col: 1}
 		} else {
 			c.pos.Col++
 		}
@@ -93,53 +95,13 @@ func blockOf(toks []Token) (Token, bool) {
 	return Token{}, false
 }
 
-// Text is the text of a sheet ParseRules read: its one rule, as it was
-// written.
-func (s *Sheet) Text() string { return s.text }
-
-// Written is Text with the rule's selectors as CSSOM writes them, each
-// Selector's String joined by ", ": what a script reads as the rule's
-// selectorText. A style rule holding rules is written as CSSOM writes
-// it, its declarations and each rule in it on a line of their own, the
-// nested rules' selectors relative to it with their &; an at-rule is
-// written as it was.
-func (s *Sheet) Written() string {
-	if len(s.nests) == 1 && len(s.Rules) > 0 && s.Rules[0].nest == 1 && !strings.HasPrefix(s.text, "@") {
-		return s.nests[0].cssom
-	}
-	plain := len(s.Rules) == 1 && s.block > 0 && !strings.HasPrefix(s.text, "@")
-	if !plain {
-		return s.text
-	}
-	written := make([]string, len(s.Rules[0].Selectors))
-	for i, sel := range s.Rules[0].Selectors {
-		written[i] = selectorWritten(sel)
-	}
-
-	return strings.Join(written, ", ") + " " + s.text[s.block:]
-}
-
 // nestedFrom is r in a sheet that holds its sheet's nests base places
 // further on.
-func (r Rule) nestedFrom(base int) Rule {
+func (r sheetRule) nestedFrom(base int) sheetRule {
 	if r.nest > 0 {
 		r.nest += base
 	}
 	return r
-}
-
-// keyframesWithin is ks in a sheet that holds their media query lists
-// base places further on, each inside the lists outer too.
-func keyframesWithin(ks []Keyframes, outer []int, base int) []Keyframes {
-	out := make([]Keyframes, len(ks))
-	for i, k := range ks {
-		k.media = append(slices.Clone(outer), k.media...)
-		for j := len(outer); j < len(k.media); j++ {
-			k.media[j] += base
-		}
-		out[i] = k
-	}
-	return out
 }
 
 // Join is sheets as one sheet, the rules of each after those of the one
@@ -149,7 +111,7 @@ func keyframesWithin(ks []Keyframes, outer []int, base int) []Keyframes {
 // element; what it gets wrong is the warnings. The sheet is read as a
 // browser's, and from the address, of the first.
 func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
-	out := &Sheet{Name: name, joined: sheets}
+	out := &Sheet{Name: name, written: sheetText{joined: sheets}}
 	var warns []Warning
 	var within []int
 	if strings.TrimSpace(media) != "" {
@@ -161,7 +123,7 @@ func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
 		asked, warns = Parse(name, "@media "+media+" {}", opts...)
 		if len(asked.media) > 0 {
 			out.media, within = append(out.media, asked.media[0]), []int{0}
-			out.within = asked.media[0].text
+			out.written.within = asked.media[0].Written()
 		}
 	}
 	for at, s := range sheets {
@@ -178,9 +140,9 @@ func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
 				layers[i] = len(out.layers)
 			}
 		}
-		base, nests := len(out.media), len(out.nests)
-		out.media, out.nests = append(out.media, s.media...), append(out.nests, s.nests...)
-		for _, imp := range s.imports {
+		base, nests := len(out.media), len(out.written.nests)
+		out.media, out.written.nests = append(out.media, s.media...), append(out.written.nests, s.written.nests...)
+		for _, imp := range s.written.imports {
 			media := slices.Clone(within)
 			for _, m := range imp.media {
 				media = append(media, base+m)
@@ -195,7 +157,7 @@ func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
 				imp.layers = named
 			}
 			imp.rules += len(out.Rules)
-			out.imports = append(out.imports, imp)
+			out.written.imports = append(out.written.imports, imp)
 		}
 		for _, r := range s.Rules {
 			if len(r.media) > 0 || within != nil {
