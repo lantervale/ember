@@ -78,7 +78,7 @@ func filesOf() map[cut.Home]string {
 			legacygradient maskborder math motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
-			pseudo radius random readlength relativespecified ruleinsets
+			pseudo radius random readelement readlength relativespecified ruleinsets
 			rulelists scheme selector shapefunc shapeoutside shapespecified
 			shorthandtext shorthandtext_grid sizetext snap spacingmoving specified_align
 			specified_anchor specified_fonts specified_gaprules
@@ -90,9 +90,9 @@ func filesOf() map[cut.Home]string {
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			ancestors animations cascade colourexpr colourfamily compute controlparts
-			counters cycles described firsts generated gradientdraw interpolate keywordfamily
-			lengthfamily linebreak logical measures pathdata pathshape
-			plainfamily positiontry properties resolvelength rotate3d
+			counters cycles described elementfamily firsts generated gradientdraw interpolate
+			keywordfamily lengthfamily linebreak logical measures pathdata pathshape
+			plainfamily positiontry properties resolveelement resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix varscache`,
 		typed:  `property`,
