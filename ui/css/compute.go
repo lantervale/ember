@@ -10,7 +10,9 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/counterstyles"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -61,7 +63,7 @@ func initialStyle() *computed.Computed {
 
 func userAgent() *Sheet {
 	agentOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default)
+		s, warns := Parse("user-agent.css", Default())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet: ", warns))
 		}
@@ -78,10 +80,10 @@ const rootFamily = `font-family: "Go", sans-serif; `
 // family, so a page that names none draws in it.
 func ownFamilyAgent(browser bool) *Sheet {
 	i := 0
-	text := Default
+	text := Default()
 	if browser {
 		i = 1
-		text += BrowserDefault
+		text += BrowserDefault()
 	}
 	ownFamilyOnce[i].Do(func() {
 		text = strings.Replace(text, rootFamily, "", 1)
@@ -98,7 +100,7 @@ func ownFamilyAgent(browser bool) *Sheet {
 // read as a browser's: Default, then BrowserDefault.
 func browserAgent() *Sheet {
 	browserOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default+BrowserDefault)
+		s, warns := Parse("user-agent.css", Default()+BrowserDefault())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the browser's user-agent sheet: ", warns))
 		}
@@ -211,7 +213,7 @@ type restyler struct {
 	before, after, marker, firstLine, firstLetter bool
 	// styles are the sheets' counter styles, worked out when first asked
 	// for (counterStyles).
-	styles *counterStyles
+	styles *counterstyles.Set
 	// counts is set once an element counts: a numbered list item, a
 	// counter property, or generated content of counters or quotes; and
 	// recount when what the counters read may have changed.
@@ -232,7 +234,7 @@ type restyler struct {
 // run restyles the tree under root, all of it when stale, then counts
 // its counters again where they may have moved.
 // counterStyles are the counter styles of r's sheets.
-func (r *restyler) counterStyles() *counterStyles {
+func (r *restyler) counterStyles() *counterstyles.Set {
 	if r.styles == nil {
 		r.styles = authorStyles(r.sheets, Media{})
 	}
@@ -591,7 +593,7 @@ type ctx struct {
 	// from the style worked out under it.
 	afterParent *computed.Computed
 	// base is where the sheet the declaration being applied came from is.
-	base     *origin
+	base     *rules.Origin
 	expanded map[*Declaration]map[string][]Component
 	// beyondVars is set while a substitution reads something else than
 	// the element's custom properties (env(), if(), attr(), a custom
@@ -599,6 +601,9 @@ type ctx struct {
 	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
+	// late is what the element noted of the questions a late value asked
+	// while it was settled (late.go).
+	late lateAsks
 	// cacheable is set for an element the cache may hold, key its key,
 	// and perNode once its style read something of the element itself
 	// (attr(), container units…), which keeps it out. pending are the
@@ -941,15 +946,15 @@ func (r *restyler) transitOf(x *ctx, n *dom.Node) {
 func (r *restyler) overKeyframe(casc *cascaded) {
 	for i := range r.keyframe {
 		d := &r.keyframe[i]
-		if strings.HasPrefix(d.Name, "--") {
-			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name == d.Name && c.Important }) {
+		if strings.HasPrefix(d.Name(), "--") {
+			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name() == d.Name() && c.Important() }) {
 				casc.custom = append(casc.custom, d)
 			}
 			continue
 		}
-		for _, name := range longhandsOf(d.Name) {
+		for _, name := range longhandsOf(d.Name()) {
 			name = casc.flow.place(name, d)
-			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important {
+			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important() {
 				casc.longhands[orderIndex[name]] = d
 			}
 		}
@@ -1361,7 +1366,7 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	x.stack = append(x.stack, name)
 	prop, calls, at := x.randomProp, x.calls, x.randomAt
 	x.randomProp, x.calls, x.randomAt = name, 0, 0
-	v, ok := x.substitute(d.Value)
+	v, ok := x.substitute(sourceOf(d).value)
 	x.randomProp, x.calls, x.randomAt = prop, calls, at
 	r := x.env.props.get(name)
 	if ok && r != nil && len(x.stack) > 1 {
@@ -1506,7 +1511,7 @@ func (x *ctx) envValue(c Component) ([]Component, bool) {
 // apply computes one longhand from its winning declaration, or from
 // inheritance or its initial value when it has none.
 func (x *ctx) apply(l *longhand, d *Declaration) {
-	name, p := l.name, l.prop
+	name := l.name
 	if d == nil && l.inherited && !x.root && !applyEvery {
 		x.unsetInherited(name)
 		return
@@ -1530,8 +1535,8 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		}
 		return
 	}
-	x.base = d.base
-	if x.placed(p, d, name) {
+	x.base = d.Origin()
+	if x.placed(l, d) {
 		return
 	}
 	v, ok := x.valueOf(name, d)
@@ -1543,7 +1548,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if ok {
 		kw = globalKeyword(v)
 	}
-	if ok && kw == "" && hasVar(d.Value) {
+	if ok && kw == "" && hasVar(sourceOf(d).value) {
 		if chk := checks[name]; chk != nil && chk(v) != nil {
 			ok = false
 		}
@@ -1579,13 +1584,33 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 	}
 }
 
-// placed computes a longhand from what its declaration read once, at
-// parse, when it did and the longhand is in no cycle: true when it did.
-func (x *ctx) placed(p prop, d *Declaration, name string) bool {
-	if !d.read || x.cyclic[name] {
+// placed computes l from what its declaration d holds besides tokens, and
+// reports whether it did: the specified value d read at parse, placed; or
+// d's late value, settled on the element, then placed, or applied as the
+// keyword of the cascade it settled to, or unset where it is invalid here.
+// A longhand in a cycle is left to the token path, which unsets it.
+func (x *ctx) placed(l *longhand, d *Declaration) bool {
+	p := l.prop
+	if x.cyclic[l.name] {
 		return false
 	}
-	p.place(x, d.specified)
+	if specified, read := d.Specified(); read {
+		p.place(x, specified)
+		return true
+	}
+	late := d.Late()
+	if late == nil || p.settle == nil {
+		return false
+	}
+	specified, keyword, ok := x.settled(p, d, late)
+	switch {
+	case !ok:
+		x.applyAs(l, kwUnset, nil)
+	case keyword != rules.NoKeyword:
+		x.applyAs(l, keyword.String(), nil)
+	default:
+		p.place(x, specified)
+	}
 
 	return true
 }
@@ -1610,7 +1635,7 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
 	x.raw = map[string]*Declaration{}
 	for _, d := range decls {
-		x.raw[d.Name] = d
+		x.raw[d.Name()] = d
 	}
 	x.vars = map[string][]Component{}
 	x.resolving = map[string]bool{}
@@ -1640,28 +1665,30 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 // registration), the text is worked out once and kept on d, which every
 // element matched by the rule reads.
 func customText(d *Declaration, v []Component) string {
-	asWritten := len(v) > 0 && len(d.Value) == len(v) && &v[0] == &d.Value[0]
+	src := sourceOf(d)
+	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
 	if !asWritten {
 		return join(v)
 	}
-	if !d.texted {
-		d.text, d.texted = join(v), true
+	if !src.texted {
+		src.text, src.texted = join(v), true
 	}
-	return d.text
+	return src.text
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
 // false when they leave none.
 func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	key := x.keyOf(name, d)
+	src := sourceOf(d)
 	switch {
-	case d.longhands != nil:
-		return d.longhands[key], true
-	case d.Name != key:
+	case src.longhands != nil:
+		return src.longhands[key], true
+	case d.Name() != key:
 		long := x.expandedOf(d)
 		return long[key], long != nil
-	case d.vals != nil:
-		return d.vals, true
+	case src.vals != nil:
+		return src.vals, true
 	default:
 		x.inContent = name == kwContent
 		v, ok, _ := x.substituted(d)
@@ -1678,14 +1705,11 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 // attr() brought in is keyed only once substituted; a typed attr()'s own
 // random()s are keyed ua-early-<property>-<n>.
 func (x *ctx) substituteKeyed(d *Declaration) ([]Component, bool) {
-	prop := d.Name
-	if d.logical != "" {
-		prop = d.logical
-	}
+	prop, value := d.WrittenName(), sourceOf(d).value
 	x.randomProp, x.earlyAt, x.calls, x.randomAt = prop, 0, 0, 0
-	v, ok := x.substitute(d.Value)
+	v, ok := x.substitute(value)
 	x.randomProp = ""
-	if ok && hasRandom(v) && !onlyRandom(d.Value) {
+	if ok && hasRandom(v) && !onlyRandom(value) {
 		v = keyRandoms(v, prop)
 	}
 	return v, ok
@@ -2129,6 +2153,13 @@ type prop struct {
 	// nil until the longhand is described in three parts.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
+	// late is the late value of a declaration read through variables, made
+	// at parse (late.go), and settle what it settles to on the element: the
+	// specified value to place, or the keyword of the cascade; false where
+	// it is invalid there. Both are nil until the longhand settles late
+	// values itself (lateProp).
+	late   func(name string, v []Component) any
+	settle func(x *ctx, late any) (any, rules.Keyword, bool)
 }
 
 // painted has p interpolate in Shown alone.
@@ -2245,6 +2276,7 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
+	u.Random = x
 	if d.RelMask() == 0 {
 		return u
 	}
@@ -2369,35 +2401,6 @@ var verticalAligns = map[string]computed.VerticalAlign{
 	kwTop: computed.AlignTop, kwBottom: computed.AlignBottom, "-webkit-baseline-middle": computed.AlignBaselineMiddle,
 }
 
-//nolint:gochecknoglobals,goconst // lookup table
-var displays = map[string]computed.Display{
-	"inline": computed.Inline, "block": computed.Block, "inline-block": computed.InlineBlock,
-	"flex": computed.FlexDisplay, "inline-flex": computed.InlineFlex, "grid": computed.GridDisplay,
-	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, "contents": computed.Contents,
-	"list-item": computed.Block, "flow-root": computed.Block, "table": computed.Block,
-	"inline-table": computed.InlineBlock,
-	"table-row":    computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
-	"table-header-group": computed.Block, "table-footer-group": computed.Block, "table-column": computed.Block,
-	"table-column-group": computed.Block, "table-caption": computed.Block,
-	"-webkit-box": computed.FlexDisplay, "-webkit-inline-box": computed.InlineFlex,
-	kwRuby:      computed.Inline,
-	"ruby-text": computed.Block,
-}
-
-//nolint:gochecknoglobals // lookup table
-var rubyParts = map[string]computed.RubyPart{
-	kwRuby:      computed.RubyRoot,
-	"ruby-text": computed.RubyText,
-}
-
-//nolint:gochecknoglobals // lookup table
-var tableParts = map[string]computed.TablePart{
-	"table-row": computed.TableRow, "table-cell": computed.TableCell, "table-row-group": computed.TableRowGroup,
-	"table-header-group": computed.TableHeaderGroup, "table-footer-group": computed.TableFooterGroup,
-	"table-column": computed.TableColumn, "table-column-group": computed.TableColumnGroup,
-	"table-caption": computed.TableCaption,
-}
-
 //nolint:gochecknoglobals,goconst // lookup tables
 var (
 	alignWords4 = map[string]computed.Align{
@@ -2452,7 +2455,7 @@ var (
 		"plaintext":        computed.BidiPlaintext}
 )
 
-// sided is the keyword c of m, inline-start and inline-end the left or
+// sidedWord is the keyword word of m, inline-start and inline-end the left or
 // the right side as the element's direction has them.
 func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 	switch word {
@@ -2493,30 +2496,6 @@ func firstRule(p prop) prop {
 	return p
 }
 
-func inheritDisplay(dst, src *computed.Computed) {
-	dst.Display, dst.ListItem, dst.FlowRoot, dst.Table = src.Display, src.ListItem, src.FlowRoot, src.Table
-	dst.TablePart, dst.WebkitBox = src.TablePart, src.WebkitBox
-	dst.Ruby = src.Ruby
-}
-
-// boxed reports whether display at t between a's and b's is b's: as
-// any discrete value from halfway, but all inside the interval when a's is
-// none and b's is not, and none of it when b's is none and a's is not, so
-// the element shows a box all along.
-func boxed(a, b *computed.Computed, t float32) bool {
-	switch none := computed.DisplayNone; {
-	case t <= 0:
-		return false
-	case t >= 1:
-		return true
-	case a.Display == none && b.Display != none:
-		return true
-	case b.Display == none && a.Display != none:
-		return false
-	}
-	return t >= 0.5
-}
-
 func sideProps(prefix, suffix string, how interp[computed.Length],
 	get func(*computed.Computed) *computed.Sides[computed.Length]) map[string]prop {
 	return map[string]prop{
@@ -2530,50 +2509,19 @@ func sideProps(prefix, suffix string, how interp[computed.Length],
 //nolint:gochecknoglobals,goconst // the longhands' table
 var props = func() map[string]prop {
 	m := map[string]prop{
-		"display": {
-			set: func(x *ctx, v []Component) {
-				x.c.Display = displays[strings.ToLower(v[0].Text)]
-				x.c.ListItem = isWord(v[0], "list-item")
-				x.c.FlowRoot = isWord(v[0], "flow-root")
-				x.c.Table = isWord(v[0], "table") || isWord(v[0], "inline-table")
-				x.c.TablePart = tableParts[strings.ToLower(v[0].Text)]
-				x.c.Ruby = rubyParts[strings.ToLower(v[0].Text)]
-				x.c.WebkitBox = isWord(v[0], "-webkit-box", "-webkit-inline-box")
-			},
-			inherit: inheritDisplay,
-			anim: anim{kind: discrete, lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				src := a
-				if boxed(a, b, t) {
-					src = b
-				}
-				inheritDisplay(dst, src)
-				return true
-			}},
-		},
+		"display": displayProp(),
 		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
 		"float": onElement(func(c *computed.Computed) *computed.Float { return &c.Float },
 			one(readWord), (*ctx).resolveFloat, flips[computed.Float]()),
-		"direction": {
-			set:     func(x *ctx, v []Component) { x.c.Dir = directions[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Dir = src.Dir },
-			anim:    anim{kind: still},
-		},
-		propWritingMode: {
-			set:     func(x *ctx, v []Component) { x.c.Mode = writingModes[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Mode = src.Mode },
-			anim:    anim{kind: still},
-		},
+		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
+		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
 			map[string]computed.TextOrientation{"mixed": computed.OrientMixed, "upright": computed.OrientUpright,
 				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
-		"unicode-bidi": {
-			set:     func(x *ctx, v []Component) { x.c.Bidi = unicodeBidis[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Bidi = src.Bidi },
-			anim:    anim{kind: still},
-		},
+		"unicode-bidi": stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": {
 			set: func(x *ctx, v []Component) {
 				x.c.VerticalShift = computed.Length{}
@@ -2962,16 +2910,8 @@ var props = func() map[string]prop {
 		"line-break": keyword(func(c *computed.Computed) *computed.LineBreak { return &c.LineBreak },
 			map[string]computed.LineBreak{"auto": computed.LineBreakAuto, "loose": computed.LineBreakLoose,
 				"normal": computed.LineBreakNormal, "strict": computed.LineBreakStrict, "anywhere": computed.LineBreakAnywhere}),
-		"scrollbar-width": {
-			set: func(x *ctx, v []Component) {
-				x.c.ScrollbarNone, x.c.ScrollbarThin = isWord(v[0], "none"), isWord(v[0], "thin")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.ScrollbarNone, dst.ScrollbarThin = src.ScrollbarNone, src.ScrollbarThin
-			},
-			anim: anim{kind: discrete},
-		},
-		"scrollbar-gutter": scrollbarGutter(),
+		"scrollbar-width":  scrollbarWidthProp(),
+		"scrollbar-gutter": scrollbarGutterProp(),
 		"scrollbar-color":  scrollbarColor(),
 		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
 			return isWord(v[0], "ellipsis")
@@ -3382,20 +3322,6 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 	return out
 }
 
-// scrollbarGutter is scrollbar-gutter: stable, and both-edges beside it.
-func scrollbarGutter() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			x.c.GutterStable = !isWord(v[0], "auto")
-			x.c.GutterBothEdges = len(v) == 2
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.GutterStable, dst.GutterBothEdges = src.GutterStable, src.GutterBothEdges
-		},
-		anim: anim{kind: discrete},
-	}
-}
-
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
 // or none set for auto. It changes at once, as Chrome's discrete one.
 func scrollbarColor() prop {
@@ -3594,7 +3520,7 @@ func imageSource(x *ctx, v []Component) string {
 	if x == nil {
 		return src
 	}
-	return x.base.resolve(src)
+	return x.base.Resolve(src)
 }
 
 // imageSourceField is border-image-source or mask-border-source: the
@@ -4168,10 +4094,6 @@ func closedSlot(n *dom.Node) bool {
 	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
 		return false
 	}
-	for _, c := range p.Children() {
-		if !c.IsText() && c.Behaviour() == dom.Discloser {
-			return c != n
-		}
-	}
-	return true
+
+	return dom.FirstDiscloser(p) != n
 }

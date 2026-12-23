@@ -102,7 +102,7 @@ const (
 	ChannelNamed
 	// ChannelMath is math making a number.
 	ChannelMath
-	// ChannelMathPct is math making a percentage of pct.
+	// ChannelMathPct is math making a percentage of Pct.
 	ChannelMathPct
 	// ChannelMathAngle is math making a hue's angle.
 	ChannelMathAngle
@@ -130,7 +130,7 @@ type boundOrigin struct {
 
 // on is the channel on the element, within origin (nil without from), and
 // whether it is none.
-func (ch Channel) On(e Env, origin *boundOrigin) (float64, bool) {
+func (ch Channel) on(e Env, origin *boundOrigin) (float64, bool) {
 	switch ch.Form {
 	case ChannelNumber:
 		return ch.Number, false
@@ -159,7 +159,7 @@ func (ch Channel) On(e Env, origin *boundOrigin) (float64, bool) {
 	return NotNaN(v), false
 }
 
-// fixed reports whether the channel is the same on every element: math
+// Fixed reports whether the channel is the same on every element: math
 // in the element's units waits for it.
 func (ch Channel) Fixed() bool {
 	switch ch.Form {
@@ -190,11 +190,11 @@ func (f Function) Eval(e Env) Colour {
 		col.Alpha, col.Missing[3] = origin.nums[alphaName], origin.nones[alphaName]
 	}
 	for i, ch := range f.Channels {
-		v, none := ch.On(e, origin)
+		v, none := ch.on(e, origin)
 		col.Ch[i], col.Missing[i] = v/f.Scale, none
 	}
 	if f.Alpha != nil {
-		v, none := f.Alpha.On(e, origin)
+		v, none := f.Alpha.on(e, origin)
 		col.Alpha, col.Missing[3] = v, none
 	}
 
@@ -252,7 +252,7 @@ func (a WithAlpha) Eval(e Env) Colour {
 		nones: map[string]bool{alphaName: col.Missing[3]},
 	}
 
-	v, none := a.Alpha.On(e, origin)
+	v, none := a.Alpha.on(e, origin)
 	col.Alpha, col.Missing[3] = clamp01(v), none
 
 	return col

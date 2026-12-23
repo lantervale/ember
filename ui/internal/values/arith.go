@@ -127,8 +127,33 @@ func (d Dim) Absolute(u *Units) Dim {
 	if len(d.terms) == 0 {
 		return d
 	}
+	d = d.drawn(u.Random)
 
 	return d.folded(func(a Dim) Dim { return a.Absolute(u) })
+}
+
+// drawn is d with each random() term's key answered by random, at any
+// depth: the term then keeps its number alone. A nil random leaves every
+// key waiting.
+func (d Dim) drawn(random RandomSource) Dim {
+	if random == nil || len(d.terms) == 0 {
+		return d
+	}
+	terms := make([]term, len(d.terms))
+	for i, t := range d.terms {
+		if t.random != nil && t.random.Key != "" {
+			t.random = &Random{N: random.RandomNumber(t.random.Key)}
+		}
+		args := make([]Dim, len(t.args))
+		for j, a := range t.args {
+			args[j] = a.drawn(random)
+		}
+		t.args = args
+		terms[i] = t
+	}
+	d.terms = terms
+
+	return d
 }
 
 // Resolve returns d against basis, what 100% stands for, NaN and
@@ -150,6 +175,12 @@ func (d Dim) Resolve(basis float64) float64 {
 		if isAnchor(t.op) {
 			if len(vals) > 0 {
 				v += t.factor * vals[0]
+			}
+			continue
+		}
+		if t.op == computed.CalcRandom {
+			if t.random != nil && t.random.Key == "" {
+				v += t.factor * randomValue(t.random.N, vals)
 			}
 			continue
 		}
@@ -195,6 +226,10 @@ func (d Dim) folded(f func(Dim) Dim) Dim {
 			vals[i], ok = args[i].Constant()
 			known = known && ok
 		}
+		if t.op == computed.CalcRandom {
+			d = d.withRandom(term{factor: t.factor, op: t.op, args: args, random: t.random})
+			continue
+		}
 		if !known {
 			d.terms = append(d.terms, term{factor: t.factor, op: t.op, args: args, anchor: t.anchor, name: t.name})
 			continue
@@ -203,6 +238,24 @@ func (d Dim) folded(f func(Dim) Dim) Dim {
 	}
 
 	return d
+}
+
+// withRandom is d plus the random() term t, its arguments worked out
+// already: what the term folds to (randomFolded) where its number is
+// known, the term kept otherwise.
+func (d Dim) withRandom(t term) Dim {
+	folded, known := randomFolded(t, d.typ)
+	if !known {
+		d.terms = append(d.terms, t)
+		return d
+	}
+	sum, ok := d.Add(folded.Scale(t.factor), 1)
+	if !ok {
+		d.terms = append(d.terms, t)
+		return d
+	}
+
+	return sum
 }
 
 // Simplified is d with each function worked out whose arguments are
@@ -283,7 +336,7 @@ func foldable(op computed.CalcOp) bool {
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcSin,
 		computed.CalcCos,
 		computed.CalcTan, computed.CalcAsin, computed.CalcAcos, computed.CalcAtan, computed.CalcAtan2, computed.CalcAnchor,
-		computed.CalcAnchorSize:
+		computed.CalcAnchorSize, computed.CalcRandom:
 	}
 
 	return false
@@ -298,6 +351,13 @@ func (d Dim) Steps(steps []computed.CalcStep) []computed.CalcStep {
 		summed++
 	}
 	for _, t := range d.terms {
+		if t.op == computed.CalcRandom {
+			// a random() left with its key waits for an element layout
+			// never meets: it counts for nothing
+			steps = append(steps, computed.CalcStep{Op: computed.CalcPush})
+			summed++
+			continue
+		}
 		for _, a := range t.args {
 			steps = a.Steps(steps)
 		}

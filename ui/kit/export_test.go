@@ -10,3 +10,13 @@ func MenuBarFor(model *menu.Menu, system bool) *ModelMenuBar {
 
 // ShortcutOf is shortcutOf, for its test.
 func ShortcutOf(chord menu.Chord) string { return shortcutOf(chord) }
+
+// LooksInGo is the text of each component's rules written in Go, by name.
+func LooksInGo() map[string]string {
+	texts := map[string]string{}
+	for _, component := range looks() {
+		texts[component.name] = textOf(component.rules)
+	}
+
+	return texts
+}

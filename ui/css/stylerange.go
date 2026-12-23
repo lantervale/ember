@@ -200,9 +200,9 @@ func (x *ctx) rangeSide(side []Component) (Dim, bool) {
 }
 
 // rangeSide reads a side of a container's style query on the container.
-func (s *subject) rangeSide(side []Component) (Dim, bool) {
+func (r *conditionReader) rangeSide(side []Component) (Dim, bool) {
 	lookup := func(name string) ([]Component, bool) {
-		v, ok := s.vars[name]
+		v, ok := r.vars[name]
 		if !ok {
 			return nil, false
 		}
@@ -212,5 +212,5 @@ func (s *subject) rangeSide(side []Component) (Dim, bool) {
 	if !ok {
 		return Dim{}, false
 	}
-	return sideDim(v, s.lengthUnits())
+	return sideDim(v, r.lengthUnits())
 }

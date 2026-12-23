@@ -1,5 +1,7 @@
 package dom
 
+import "slices"
+
 // Pseudo is the pseudo-element a generated node stands for.
 type Pseudo uint8
 
@@ -51,17 +53,18 @@ func Origin(n *Node) *Node {
 // top layer, is laid out against the viewport and painted under n.
 func (n *Node) Flow() []*Node {
 	backdrop, before, after := n.pipe.Backdrop, n.pipe.Before, n.pipe.After
+	children := ShownChildren(n)
 	if backdrop == nil && before == nil && after == nil {
-		return n.children
+		return children
 	}
-	out := make([]*Node, 0, len(n.children)+3)
+	out := make([]*Node, 0, len(children)+3)
 	if backdrop != nil {
 		out = append(out, backdrop)
 	}
 	if before != nil {
 		out = append(out, before)
 	}
-	out = append(out, n.children...)
+	out = append(out, children...)
 	if after != nil {
 		out = append(out, after)
 	}
@@ -89,7 +92,51 @@ func (n *Node) SameFlow(flow []*Node) bool {
 		}
 		flow = flow[:len(flow)-1]
 	}
-	return equal(flow, n.children)
+	return equal(flow, ShownChildren(n))
+}
+
+// WalkShown visits n and its descendants as Walk does, a details' summary
+// before the rest of it.
+func WalkShown(n *Node, fn func(*Node) bool) {
+	if !fn(n) {
+		return
+	}
+	for _, c := range ShownChildren(n) {
+		WalkShown(c, fn)
+	}
+}
+
+// FirstDiscloser is the first child of the disclosure n that opens it, nil
+// for none.
+func FirstDiscloser(n *Node) *Node {
+	i := slices.IndexFunc(n.children, discloses)
+	if i < 0 {
+		return nil
+	}
+
+	return n.children[i]
+}
+
+func discloses(n *Node) bool { return n.Behaviour() == Discloser }
+
+// ShownChildren is n's children in the order they show: as written, but in a
+// details, whose summary stands first wherever it is written.
+func ShownChildren(n *Node) []*Node {
+	if n.tag != Details {
+		return n.children
+	}
+
+	i := slices.IndexFunc(n.children, discloses)
+	if i <= 0 {
+		return n.children
+	}
+
+	shown := make([]*Node, 0, len(n.children))
+	shown = append(shown, n.children[i])
+	shown = append(shown, n.children[:i]...)
+	shown = append(shown, n.children[i+1:]...)
+
+	return shown
 }
 
 func equal(a, b []*Node) bool {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // A colour declaration reads once, at parse: a colour, currentcolor, auto
@@ -30,14 +31,16 @@ func TestAColourDeclarationReadsOnceAtParse(t *testing.T) {
 		{"text-decoration-color: Canvas", colourWritten},
 	} {
 		d := declaration(t, c.text)
-		require.True(t, d.read, c.text)
-		specified, ok := d.specified.(specifiedColour)
+		value, read := d.Specified()
+		require.True(t, read, c.text)
+		specified, ok := value.(specifiedColour)
 		require.True(t, ok, c.text)
 		assert.Equal(t, c.kind, specified.kind, c.text)
 	}
 	for _, text := range []string{"color: var(--c)", "color: inherit", "background-color: rgb(from var(--c) r g b)"} {
 		d := declaration(t, text)
-		assert.False(t, d.read, text)
+		_, read := d.Specified()
+		assert.False(t, read, text)
 	}
 }
 
@@ -91,8 +94,9 @@ accent-color: auto; caret-color: currentcolor; background-color: light-dark(whit
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		d := &fresh.Rules[0].Declarations()[i]
+		*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)
@@ -123,4 +127,29 @@ func TestAPlacedColorNotesWhetherItIsTheParents(t *testing.T) {
 	assert.False(t, computedOf(t, "color: red").ColorInherited)
 	assert.True(t, computedOf(t, "color: inherit").ColorInherited)
 	assert.False(t, computedOf(t, "color: initial").ColorInherited)
+}
+
+// currentcolor inside light-dark() keeps its mark, so a child inheriting the
+// longhand draws its own colour, as it does for the bare keyword.
+func TestCurrentColorInsideLightDarkKeepsItsMark(t *testing.T) {
+	t.Parallel()
+
+	for _, dark := range []bool{false, true} {
+		src := "#o { color: #f00; border-top-color: light-dark(currentcolor, light-dark(currentcolor, currentcolor)) }\n" +
+			"#i { color: #00f; border-top-color: inherit }"
+		if dark {
+			src = ":root { color-scheme: dark }\n" + src
+		}
+		inner := el(dom.P, "p")
+		inner.SetAttr("id", "i")
+		outer := el(dom.Div, "div")
+		outer.SetAttr("id", "o")
+		outer.Append(inner)
+		root := page(outer)
+		tr := NewTransitions()
+		tr.SetMedia(Media{Width: 400, Height: 300})
+		tr.Compute(root, []*Sheet{sheet(t, src)})
+
+		assert.Equal(t, hex("#00f"), styleOf(inner).BorderColor.Top, "dark %v: the child's own colour", dark)
+	}
 }

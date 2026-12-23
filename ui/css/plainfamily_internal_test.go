@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestAPlainLonghandIsReadThenStoredAsItIs(t *testing.T) {
@@ -49,8 +50,9 @@ func TestThePlainLonghandsReadOnceAtParse(t *testing.T) {
 	}
 	for text, want := range cases {
 		d := declaration(t, text)
-		require.True(t, d.read, text)
-		assert.Equal(t, want, d.specified, text)
+		value, read := d.Specified()
+		require.True(t, read, text)
+		assert.Equal(t, want, value, text)
 	}
 }
 
@@ -61,8 +63,9 @@ func TestPlacingAPlainValueComputesAsReadingDoes(t *testing.T) {
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		fresh.Rules[0].Decls[i].read, fresh.Rules[0].Decls[i].specified = false, nil
+	for i := range fresh.Rules[0].Declarations() {
+		decl := &fresh.Rules[0].Declarations()[i]
+		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
 	}
 	p := el(dom.P, "p")
 	root := page(p)
