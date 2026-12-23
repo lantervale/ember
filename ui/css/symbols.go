@@ -3,17 +3,10 @@ package css
 import (
 	"fmt"
 	"strings"
-	"sync"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/counterstyles"
 )
-
-// anonymousStyles are the counter styles symbols() made, by the name
-// list-style-type and counter() keep for them: the function as
-// getComputedStyle writes it.
-//
-//nolint:gochecknoglobals // shared by every Document: a style is its text
-var anonymousStyles sync.Map
 
 const kwSymbols = "symbols"
 
@@ -39,7 +32,8 @@ func counterStyleRef(c Component) string {
 		return styleName(c.Text)
 	}
 	cs, name, _ := symbolsOf(c)
-	anonymousStyles.LoadOrStore(name, cs)
+	counterstyles.KeepAnonymous(cs)
+
 	return name
 }
 
@@ -52,7 +46,7 @@ func symbolsOf(c Component) (*computed.CounterStyle, string, error) {
 	cs := &computed.CounterStyle{System: computed.CounterSymbolic, First: 1, Negative: [2]string{"-"}, Suffix: " ",
 		Fallback: kwDecimal}
 	var b strings.Builder
-	b.WriteString("symbols(")
+	b.WriteString(counterstyles.AnonymousPrefix)
 	if len(args) > 0 && args[0].Kind == Ident {
 		word := strings.ToLower(args[0].Text)
 		switch word {
@@ -79,21 +73,10 @@ func symbolsOf(c Component) (*computed.CounterStyle, string, error) {
 		b.WriteString(a.String())
 		cs.Symbols = append(cs.Symbols, a.Text)
 	}
-	if !enoughSymbols(cs) {
+	if !counterstyles.EnoughSymbols(cs) {
 		return nil, "", fmt.Errorf("symbols(): an alphabetic or a numeric system takes at least two strings")
 	}
 	b.WriteString(")")
 	cs.Name = b.String()
 	return cs, cs.Name, nil
-}
-
-// symbolsStyle is the style symbols() made under name, nil for any other
-// name.
-func symbolsStyle(name string) *computed.CounterStyle {
-	if !strings.HasPrefix(name, kwSymbols+"(") {
-		return nil
-	}
-	v, _ := anonymousStyles.Load(name)
-	cs, _ := v.(*computed.CounterStyle)
-	return cs
 }

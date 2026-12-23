@@ -116,7 +116,7 @@ func ClipCSS(c computed.ClipRect) string { return clipRectValue(c) }
 
 // Represent is n written in the predefined counter style name, or in
 // its fallback.
-func Represent(name string, n int) string { return predefined().represent(name, n) }
+func Represent(name string, n int) string { return predefined().Represent(name, n) }
 
 // SelectorText is s as CSSOM writes it.
 func SelectorText(s Selector) string { return selectorWritten(s) }
