@@ -103,6 +103,28 @@ func TestALateRandomOfPercentagesWaitsForWhatTheyStandFor(t *testing.T) {
 	assert.InDelta(t, 10*(1-c.Percent/50), c.Px, 1e-3, "n of the way from 10px to 50%: (1 - n) 10px + n 50%")
 }
 
+// A step over a range only layout knows, a length to a percentage, is
+// refused as the token path refused it (randomBetween), keyed or not: the
+// declaration is invalid and the width stays auto. A step over a range in
+// the element's units counts once they are known.
+func TestALateRandomsStepOverARangeOnlyLayoutKnowsIsRefused(t *testing.T) {
+	t.Parallel()
+
+	widths := widthsUnder(t, `
+		#a { width: random(10px, 50%, 5px) }
+		#b { width: random(--k, 10px, 50%, 5px) }
+		#c { width: random(element-scoped, 10px, 50%, 5px) }
+		#d { font-size: 16px; width: random(fixed 0.5, 1em, 3em, 1em) }
+		#e { font-size: 16px; width: random(--k, 1em, 3em, 1em) }
+	`, "a", "b", "c", "d", "e")
+
+	for _, id := range []string{"a", "b", "c"} {
+		assert.Equal(t, computed.Auto, widths[id].Kind, id)
+	}
+	assert.Equal(t, float32(32), widths["d"].Px, "16px to 48px in steps of 16px, halfway: 32px")
+	assert.Contains(t, []float32{16, 32, 48}, widths["e"].Px, "one of the three steps")
+}
+
 type widthAndHeight struct {
 	width, height computed.Length
 }
