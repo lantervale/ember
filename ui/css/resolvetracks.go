@@ -49,11 +49,20 @@ func (x *ctx) resolveImageWidths(s [4]specifiedImageWidth) computed.Sides[comput
 	}
 }
 
+// boundedTimes is n, a number of border widths worked out on the element,
+// held between 0 and the cap of lengths, so that calc(infinity) border
+// widths never overflow the border and a negative count is none.
+func boundedTimes(n float32) float32 {
+	return max(0, min(n, computed.MaxLength))
+}
+
 // resolveImageWidth is one image width on the element.
 func (x *ctx) resolveImageWidth(s specifiedImageWidth) computed.ImageWidth {
 	switch {
 	case s.auto:
 		return computed.ImageWidth{Kind: computed.WidthAuto}
+	case s.times && s.math != nil:
+		return computed.ImageWidth{Kind: computed.WidthTimes, V: boundedTimes(x.resolveNumber(*s.math))}
 	case s.times:
 		return computed.ImageWidth{Kind: computed.WidthTimes, V: s.value}
 	case s.pct:

@@ -30,12 +30,6 @@ func isPolarSpace(name string) bool {
 	return name == spaceFunctions[spaceHSL] || name == spaceFunctions[spaceHWB] || name == fnLCH || name == fnOklch
 }
 
-// interpolation is a gradient's colour interpolation method: its space,
-// and for a polar one its hue method, "" when shorter.
-type interpolation struct {
-	space, hue string
-}
-
 // splitMethod is a gradient's first part without its colour interpolation
 // method, which stands before or after the rest, and that method; ok is
 // false for a method that is not one.
@@ -56,13 +50,13 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 		return v, nil, errors.New("in needs a colour space")
 	}
 	space := strings.ToLower(v[at+1].Text)
-	method := &interpolation{space: space}
+	method := &interpolation{Space: space}
 	switch {
 	case v[at+1].Kind != Ident:
 		return v, nil, fmt.Errorf("expected a colour space, found %q", v[at+1].String())
 	case isPolarSpace(space):
 		if end+1 < len(v) && isWord(v[end+1], "hue") && slices.Contains(hueMethods[:], strings.ToLower(v[end].Text)) {
-			method.hue = strings.ToLower(v[end].Text)
+			method.Hue = strings.ToLower(v[end].Text)
 			end += 2
 		}
 	case !isRectangularSpace(space):
@@ -76,18 +70,19 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 	return rest, method, nil
 }
 
-// text is the method as a gradient writes it, "" for the default of its
-// stops: sRGB for legacy colours alone, Oklab once one is not.
-func (m *interpolation) text(legacy bool) string {
+// interpolationText is the method as a gradient writes it, "" for the
+// default of its stops: sRGB for legacy colours alone, Oklab once one is
+// not.
+func interpolationText(m *interpolation, legacy bool) string {
 	if m == nil {
 		return ""
 	}
-	space := m.space
+	space := m.Space
 	if predefined, ok := predefinedSpaces[space]; ok {
 		space = colorSpaceNames[predefined]
 	}
 	shorter := hueMethods[0]
-	if m.hue == "" || m.hue == shorter {
+	if m.Hue == "" || m.Hue == shorter {
 		defaultSpace := fnOklab
 		if legacy {
 			defaultSpace = colorSpaceNames[spaceSRGB]
@@ -97,7 +92,7 @@ func (m *interpolation) text(legacy bool) string {
 		}
 		return "in " + space
 	}
-	return "in " + space + " " + m.hue + " hue"
+	return "in " + space + " " + m.Hue + " hue"
 }
 
 // legacyStops reports whether every colour of a gradient's stops is
@@ -178,7 +173,7 @@ func canonicalGradient(c Component, write func([]Component) string) string {
 	if len(own) > 0 {
 		first = append(first, write(own))
 	}
-	if m := method.text(legacyStops(stops)); m != "" {
+	if m := interpolationText(method, legacyStops(stops)); m != "" {
 		first = append(first, m)
 	}
 	args := make([]string, 0, len(stops)+1)
@@ -203,59 +198,6 @@ func withoutImpliedEllipse(v []Component) []Component {
 		return v[1:]
 	}
 	return v
-}
-
-// computedImages is background-image or mask-image, its colours already
-// computed, as getComputedStyle writes it: each gradient's interpolation
-// method after its own words, its default left out, its lengths in
-// pixels and its position from the box's top-left.
-func (x *ctx) computedImages(v []Component) string {
-	layers := splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
-	written := make([]string, len(layers))
-	for i, layer := range layers {
-		written[i] = x.written(layer)
-		if len(layer) != 1 {
-			continue
-		}
-		if _, ok := gradientKind(layer[0]); ok {
-			written[i] = canonicalGradient(layer[0], x.computedWords)
-		}
-		if isCrossFade(layer[0]) {
-			written[i] = x.canonicalCrossFade(layer[0])
-		}
-		if isImageFunction(layer[0]) {
-			written[i] = x.canonicalImageFunction(layer[0])
-		}
-	}
-	return strings.Join(written, ", ")
-}
-
-// computedWords are a gradient's words as computed: colours as they
-// compute, lengths in pixels, and a position after at from the box's
-// top-left.
-func (x *ctx) computedWords(v []Component) string {
-	v = computedColours(v)
-	at := len(v)
-	for i, c := range v {
-		if isWord(c, "at") {
-			at = i
-			break
-		}
-	}
-	words := x.written(v[:at])
-	if at == len(v) {
-		return words
-	}
-
-	place, err := readPlaceAt(x, v[at+1:])
-	if err != nil {
-		return x.written(v)
-	}
-	position := "at " + lengthValue(place[0]) + " " + lengthValue(place[1])
-	if words == "" {
-		return position
-	}
-	return words + " " + position
 }
 
 func holdsNone(args []Component) bool {

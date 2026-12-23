@@ -95,7 +95,8 @@ func mustImage(t *testing.T, value string) specifiedImage {
 // read on the element, of the value rewritten in the element's scheme as
 // applyAs rewrote a coloured longhand's: its address, its gradient, its
 // fades, its fallback and its text, on every kind of image, in both
-// schemes.
+// schemes; the text is written from the tree alone, and has its own table
+// (imagetext_internal_test.go).
 func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 	t.Parallel()
 
@@ -109,6 +110,7 @@ func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
 				s, ok := readImage(layer)
 				require.True(t, ok, value)
 				got := x.resolveImage(s)
+				want.Text, got.Text = "", ""
 				assert.Equal(t, want, got, value)
 			}
 		}
@@ -156,13 +158,13 @@ func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 
 	s, ok := readImage(imageLayers(t, "linear-gradient(light-dark(red, blue), Canvas)")[0])
 	require.True(t, ok)
-	require.NotNil(t, s.dark, "light-dark() and Canvas make another image in the dark scheme")
-	assert.NotEqual(t, s.gradient.stops[0].colour, s.dark.gradient.stops[0].colour, "two readings of the first stop")
-	assert.Nil(t, s.dark.dark, "read in two schemes, no further")
+	require.NotNil(t, s.Dark, "light-dark() and Canvas make another image in the dark scheme")
+	assert.NotEqual(t, s.Gradient.Stops[0].Colour, s.Dark.Gradient.Stops[0].Colour, "two readings of the first stop")
+	assert.Nil(t, s.Dark.Dark, "read in two schemes, no further")
 
 	plain, ok := readImage(imageLayers(t, "linear-gradient(red, blue)")[0])
 	require.True(t, ok)
-	assert.Nil(t, plain.dark, "the scheme changes nothing: read once")
+	assert.Nil(t, plain.Dark, "the scheme changes nothing: read once")
 
 	for _, dark := range []bool{false, true} {
 		x := &ctx{c: computed.Blank()}
@@ -177,8 +179,8 @@ func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 }
 
 // oneWalkImage reads and works an image out in one walk on the element, as
-// backgroundImage did before the images were described: the oracle of the
-// parity test.
+// backgroundImage did before the images were described, its cross-fade
+// through the typed reader and no text: the oracle of the parity test.
 func oneWalkImage(x *ctx, v []Component) computed.Image {
 	var img computed.Image
 	if len(v) > 0 {
@@ -186,7 +188,7 @@ func oneWalkImage(x *ctx, v []Component) computed.Image {
 			img.Gradient = x.gradient(v[0])
 		}
 		if x != nil && isCrossFade(v[0]) {
-			img.Fades = x.fades(v[0])
+			img.Fades = x.resolveFades(readFades(v[0]))
 		}
 		if x != nil && isImageFunction(v[0]) {
 			x.imageOf(v[0], &img)
@@ -194,9 +196,6 @@ func oneWalkImage(x *ctx, v []Component) computed.Image {
 	}
 	if img.Gradient == nil && img.Source == "" {
 		img.Source = imageSource(x, v)
-	}
-	if x != nil {
-		img.Text = x.imageText(v)
 	}
 	return img
 }

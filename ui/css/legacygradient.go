@@ -21,12 +21,12 @@ func legacyGradient(c *Component, rest string) bool {
 	var head []Component
 	var dropped int
 	switch rest {
-	case "linear-gradient":
+	case fnLinearGradient:
 		var ok bool
 		if head, dropped, ok = legacyLinear(items(parts[0])); !ok {
 			return false
 		}
-	case "radial-gradient":
+	case fnRadialGradient:
 		head, dropped = legacyRadial(parts)
 	default:
 		return false

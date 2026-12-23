@@ -56,6 +56,6 @@ func ParseFades(src string) ([]computed.Fade, bool) {
 		return nil, false
 	}
 	x := &ctx{c: computed.Blank()}
-	fades := x.fades(v[0])
+	fades := x.resolveFades(readFades(v[0]))
 	return fades, fades != nil
 }

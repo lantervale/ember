@@ -33,7 +33,7 @@ func TestACrossFadeWritesTheSharesGivenAlone(t *testing.T) {
 
 	assert.Equal(t, "a.png", img.Fades[0].Source)
 	assert.False(t, img.Fades[1].Shared)
-	assert.Equal(t, "cross-fade(url(a.png) 30%, #ffffff)", img.Text)
+	assert.Equal(t, `cross-fade(url("a.png") 30%, #ffffff)`, img.Text)
 }
 
 func TestACrossFadeShareIsHeldToTheWholeWhenWritten(t *testing.T) {

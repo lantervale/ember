@@ -12,8 +12,8 @@ func borderImageSourceProp() prop {
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
 		s = x.schemed(s)
 		img := x.resolveImage(s)
-		if s.kind == imgFunction {
-			img.Source, img.Gradient = x.imageFunctionAddress(s.function), nil
+		if s.Kind == imgFunction {
+			img.Source, img.Gradient = x.imageFunctionAddress(s.Function), nil
 		}
 
 		return img
@@ -28,7 +28,7 @@ func borderImageSourceProp() prop {
 
 	p := describedFlagged[specifiedImage, computed.Image]{
 		read: readSourceImage, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.prop()
+	}.lateProp()
 	p.set = settingSourceInScheme(func(x *ctx, s specifiedImage) {
 		store(x.c, resolve(x, s))
 	})
@@ -41,7 +41,7 @@ func borderImageSourceProp() prop {
 func maskBorderSourceProp() prop {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
-		return computed.Image{Source: x.sourceAddress(s), Text: x.imageText(s.written)}
+		return computed.Image{Source: x.sourceAddress(s), Text: x.imageTextOf(s)}
 	}
 	store := func(c *computed.Computed, img computed.Image) {
 		mask := get(c)
@@ -53,7 +53,7 @@ func maskBorderSourceProp() prop {
 
 	return describedFlagged[specifiedImage, computed.Image]{
 		read: readSourceAsWritten, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.prop()
+	}.lateProp()
 }
 
 // maskBoxSourceProp is -webkit-mask-box-image-source: a picture's address.
@@ -74,11 +74,11 @@ type listImage struct {
 // shows, or a picture by its address.
 func listStyleImageProp() prop {
 	resolve := func(x *ctx, s specifiedImage) listImage {
-		switch s.kind {
+		switch s.Kind {
 		case imgNone:
 			return listImage{}
 		case imgGradient:
-			return listImage{gradient: x.resolveGradient(s.gradient)}
+			return listImage{gradient: x.resolveGradient(s.Gradient)}
 		case imgAddress, imgFade, imgFunction, imgColour:
 		}
 
@@ -93,22 +93,22 @@ func listStyleImageProp() prop {
 
 	return describedFlagged[specifiedImage, listImage]{
 		read: readSourceAsWritten, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.prop()
+	}.lateProp()
 }
 
 // sourceAddress is an image as an address for the places that keep one: a
 // url()'s joined to its sheet's, a cross-fade()'s own, an image()'s
 // picture's or its colour's, a gradient's first word (readSourceAsWritten).
 func (x *ctx) sourceAddress(s specifiedImage) string {
-	switch s.kind {
+	switch s.Kind {
 	case imgFade:
-		return FadeSource(x.resolveFades(s.fades))
+		return FadeSource(x.resolveFades(s.Fades))
 	case imgFunction:
-		return x.imageFunctionAddress(s.function)
+		return x.imageFunctionAddress(s.Function)
 	case imgNone, imgAddress, imgGradient, imgColour:
 	}
 
-	return x.base.Resolve(s.address)
+	return x.base.Resolve(s.Address)
 }
 
 // imageFunctionAddress is image() as an address: its picture's, or, of a
@@ -118,10 +118,10 @@ func (x *ctx) imageFunctionAddress(fn *specifiedImageFn) string {
 	if fn == nil {
 		return ""
 	}
-	if fn.hasSrc {
-		return x.base.Resolve(fn.address)
+	if fn.HasSrc {
+		return x.base.Resolve(fn.Address)
 	}
-	fade := computed.Fade{Color: x.drawnColour(fn.colour), Colored: true}
+	fade := computed.Fade{Color: x.drawnColour(fn.Colour), Colored: true}
 
 	return FadeSource([]computed.Fade{fade})
 }
@@ -144,7 +144,7 @@ func sliceProp(get func(*computed.Computed) *computed.Image) prop {
 
 	return describedFlagged[specifiedImageSlice, specifiedImageSlice]{
 		read: readImageSlice, resolve: resolve, store: store, inherit: inherit, anim: moving,
-	}.prop()
+	}.lateProp()
 }
 
 func borderImageSliceProp() prop {
