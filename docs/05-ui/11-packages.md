@@ -2,13 +2,13 @@
 
 Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and each package under that heading says how far it is. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
 
-Where the plan stands, from its pull requests on `main` `e61b6be6` (23 December, 14:38):
+Where the plan stands, from its pull requests on `main` `bd701931` (23 December, 14:49):
 
 - **Done:** phase 0 (the guard), phase 1 (the loose pieces), phase 2 (the computed style is `ui/internal/computed`, and `ui/style` exists), and phase 7 (the [ten behaviours](12-behaviours.md) on any element).
 - **Begun:** phase 3, phase 4, phase 5 and phase 8.
   - **Phase 3** (each longhand read once, resolved, stored): fifteen families of longhands are described and read once at parse, among them the colours, the lengths, the plain keywords, the numbers, the shadows, the filters, the transforms, `display` and the grid tracks; the maths of a value and its colours live in `ui/internal/values`; a specified length is 56 bytes. What is left is the families still read from tokens at the cascade.
   - **Phase 4** (selectors, conditions, rules, font faces): on `main` are `ui/selector`, the conditions, the counter styles, the font faces and their palettes, the declaration, the style rule with its scope, keyframes and position tries, and the split of a `Sheet` in two. `style.Rule` writes a rule in Go, with `Also` for more selectors and `While` for a look of its control; no Document takes one yet, which comes with `style.Sheet`.
-  - **Phase 5** (late values): a `width`, and the plain longhands, hold `var()`, `env()`, `attr()`, the sibling functions or `random()` and are settled on the element, through `style.Late`. `var()` stays on the CSS side: it is parsed in `ui/css` and settled through `style.Late`, and has no Go form.
+  - **Phase 5** (late values): the plain longhands, `width`, and the 34 length longhands (the sides of the margin, padding, inset, scroll margin and scroll padding, the gaps, `column-width` and `column-height`, `shape-margin`, `offset-distance`, `text-underline-offset`, `perspective`, `height`, the minimum and maximum sizes and `flex-basis`) are settled on the element when they hold `var()`, `env()`, an untyped `attr()`, the sibling functions or `random()`, through `style.Late`. `var()` stays on the CSS side: it is parsed in `ui/css` and settled through `style.Late`, and has no Go form.
   - **Phase 8** (the look without a parser): every rule of the kit's look, 346 of them, and the default sheet's rules are written in Go, their declarations still CSS text; the look of the controls is marked as a set of its own, which becomes `html.Controls()`.
 - **Not started:** the typed properties of `ui/style` but `width`, and its sheets; the move of the language to `css`; the element names to `html`; the kit one folder up. The cut (phase 6) merges when it is ready.
 
@@ -43,7 +43,7 @@ A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every
 
 ## Planned
 
-The last column is the state of each, from its pull requests on `main` `e61b6be6`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
+The last column is the state of each, from its pull requests on `main` `bd701931`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
 
 | Package | What it will be | Imports | State |
 |---|---|---|---|

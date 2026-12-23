@@ -120,7 +120,9 @@ func TestAVariableInsideCalcSettlesThroughIt(t *testing.T) {
 	assert.Equal(t, lengthOf(t, "calc(3px * 2)"), settled.Specified)
 }
 
-func TestOnlyAWidthReadThroughVariablesIsLateAtParse(t *testing.T) {
+// A described longhand whose value holds the late functions alone is late
+// at parse; a logical side, a custom function or if() keep the token path.
+func TestWhichDeclarationsReadThroughVariablesAreLateAtParse(t *testing.T) {
 	t.Parallel()
 
 	late := map[string]bool{
@@ -135,7 +137,8 @@ func TestOnlyAWidthReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"width: --double(var(--w))":                    false,
 		"width: if(style(--x): 1px; else: var(--w))":   false,
 		"inline-size: var(--w)":                        false,
-		"padding-left: var(--p)":                       false,
+		"padding-left: var(--p)":                       true,
+		"padding-inline-start: var(--p)":               false,
 		"width: 2em":                                   false,
 	}
 	for text, isLate := range late {
