@@ -133,6 +133,11 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 		return nil, false
 	}
 	name := args[0].Text
+	rest := trim(args[1:])
+	if isFn(c, "env") && len(rest) > 0 && rest[0].Kind != Comma {
+		// envValue refuses it before it looks the name up
+		return nil, false
+	}
 	var kept any
 	var answered bool
 	switch {
@@ -151,7 +156,6 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 
 		return taintedWhole(value), true
 	}
-	rest := trim(args[1:])
 	if len(rest) == 0 || rest[0].Kind != Comma {
 		return nil, false
 	}
