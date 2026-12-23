@@ -5,6 +5,7 @@
   .quiet { fill: #6b6475; }
   .name { font-weight: 600; }
   .small { font-size: 11.5px; }
+  .tiny { font-size: 9px; }
   .plain { fill: none; stroke: #8a8494; stroke-width: 1.25; }
   .card { fill: #ffffff; stroke: #8a8494; stroke-width: 1.25; }
   .accent { fill: rgba(47, 111, 235, 0.12); stroke: #2f6feb; stroke-width: 2; }
@@ -40,38 +41,38 @@
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="bg" width="760" height="1166"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main 7d6d9972, 23 December, 11:55</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main a27ec7f2, 23 December, 12:18</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
-<text class="small ink" x="57.0" y="106" text-anchor="middle" font-size="9.5">Guard</text>
+<text class="tiny ink" x="57.0" y="106" text-anchor="middle">Guard</text>
 <rect class="done" x="95.8" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="128.8" y="90" text-anchor="middle">1</text>
-<text class="small ink" x="128.8" y="106" text-anchor="middle" font-size="9.5">Pieces</text>
+<text class="tiny ink" x="128.8" y="106" text-anchor="middle">Pieces</text>
 <rect class="done" x="167.6" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="200.6" y="90" text-anchor="middle">2</text>
-<text class="small ink" x="200.6" y="106" text-anchor="middle" font-size="9.5">Vocabulary</text>
+<text class="tiny ink" x="200.6" y="106" text-anchor="middle">Vocabulary</text>
 <rect class="going" x="239.3" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="272.3" y="90" text-anchor="middle">3</text>
-<text class="small ink" x="272.3" y="106" text-anchor="middle" font-size="9.5">Reading</text>
+<text class="tiny ink" x="272.3" y="106" text-anchor="middle">Reading</text>
 <rect class="going" x="311.1" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="344.1" y="90" text-anchor="middle">4</text>
-<text class="small ink" x="344.1" y="106" text-anchor="middle" font-size="9.5">Types</text>
+<text class="tiny ink" x="344.1" y="106" text-anchor="middle">Types</text>
 <rect class="going" x="382.9" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="415.9" y="90" text-anchor="middle">5</text>
-<text class="small ink" x="415.9" y="106" text-anchor="middle" font-size="9.5">Late</text>
+<text class="tiny ink" x="415.9" y="106" text-anchor="middle">Late</text>
 <rect class="todo" x="454.7" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="487.7" y="90" text-anchor="middle">6</text>
-<text class="small ink" x="487.7" y="106" text-anchor="middle" font-size="9.5">The cut</text>
+<text class="tiny ink" x="487.7" y="106" text-anchor="middle">The cut</text>
 <rect class="done" x="526.4" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="559.4" y="90" text-anchor="middle">7</text>
-<text class="small ink" x="559.4" y="106" text-anchor="middle" font-size="9.5">Behaviours</text>
+<text class="tiny ink" x="559.4" y="106" text-anchor="middle">Behaviours</text>
 <rect class="going" x="598.2" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="631.2" y="90" text-anchor="middle">8</text>
-<text class="small ink" x="631.2" y="106" text-anchor="middle" font-size="9.5">The look</text>
+<text class="tiny ink" x="631.2" y="106" text-anchor="middle">The look</text>
 <rect class="todo" x="670.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="703.0" y="90" text-anchor="middle">9</text>
-<text class="small ink" x="703.0" y="106" text-anchor="middle" font-size="9.5">The proof</text>
+<text class="tiny ink" x="703.0" y="106" text-anchor="middle">The proof</text>
 <line class="rule" x1="24" x2="736" y1="132" y2="132"/>
 <g transform="translate(0 76)">
 <text class="name quiet" x="24" y="64">Today</text>
@@ -101,7 +102,7 @@
 <rect class="done" x="300" y="404" width="26" height="14" rx="7"/>
 <text class="small quiet" x="332" y="415">on main</text>
 <rect class="going" x="396" y="404" width="26" height="14" rx="7"/>
-<text class="small quiet" x="428" y="415">pull request open</text>
+<text class="small quiet" x="428" y="415">in progress</text>
 <rect class="todo" x="552" y="404" width="26" height="14" rx="7"/>
 <text class="small quiet" x="584" y="415">not started</text>
 
@@ -186,7 +187,7 @@
 <text class="small ink" x="402" y="980" text-anchor="middle">dom</text>
 <rect class="done" x="436" y="964" width="66" height="24" rx="12"/>
 <text class="small ink" x="469" y="980" text-anchor="middle">values</text>
-<rect class="going" x="510" y="964" width="58" height="24" rx="12"/>
+<rect class="done" x="510" y="964" width="58" height="24" rx="12"/>
 <text class="small ink" x="539" y="980" text-anchor="middle">rules</text>
 <rect class="done" x="110" y="1000" width="92" height="24" rx="12"/>
 <text class="small ink" x="156" y="1016" text-anchor="middle">conditions</text>

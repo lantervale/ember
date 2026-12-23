@@ -55,11 +55,11 @@ Each time a declaration names one of another home. A constant is left out here a
 | `ui/media` | `css` | no | 6 | `Media`, `Dim`, `Units`, `relUnit` |
 | `css` | `html` | no | 4 | `cssString`, `hints` |
 | `html` | `css` | no | 3 | `ParseInline`, `isHex`, `named` |
-| `ui/font` | `css` | no | 2 | `Color`, `rgbText` |
 | `ui/internal` | `html` | no | 2 | `hintSource`, `hintedBelow` |
-| `ui/style` | `ui/font` | no | 1 | `FontPaletteValues` |
-| `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
+| `ui/font` | `css` | no | 2 | `Color`, `rgbText` |
 | `ui/font` | `ui/style` | no | 1 | `Sheet` |
+| `ui/internal` | `ui/media` | no | 1 | `initialUnits` |
+| `ui/style` | `ui/font` | no | 1 | `FontPaletteValues` |
 | `css` | `ui/style` | yes | 103 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `sheetRule`, `parseSyntax`, `syntaxKind`, `CounterStyle` and 16 more |
 | `css` | `ui/selector` | yes | 14 | `Selector` |
 | `ui/style` | `ui/internal` | yes | 5 | `ctx.units`, `fontFaceRule`, `index`, `initialStyle`, `measures` |
@@ -357,7 +357,6 @@ A method goes with its type and is not listed. The game uses none.
 | `Author` | `css` | `light/internal/devtools/inspector` |
 | `Browser` | `css` | `light/internal/dom`, `ui` |
 | `BrowserDefault` | `html` | `ui/export` |
-| `Declaration` | `ui/style` | `light/internal/dom` |
 | `Declared` | `css` | `ui` |
 | `Decode` | `css` | `ui`, `ui/internal/reftest` |
 | `Default` | `html` | `ui/export` |
@@ -369,28 +368,25 @@ A method goes with its type and is not listed. The game uses none.
 | `Inline` | `css` | `light/internal/devtools/inspector` |
 | `Join` | `css` | `ui` |
 | `Load` | `css` | `ui` |
-| `LonghandsOf` | `css` | `light/internal/dom` |
 | `Match` | `css` | `light/internal/devtools/inspector`, `ui` |
-| `Media` | `css` | `light/internal/dom`, `ui`, `ui/internal/assets`, `ui/internal/chrome` |
-| `MediaQueries` | `ui/media` | `light/internal/dom` |
+| `Media` | `css` | `ui`, `ui/internal/assets`, `ui/internal/chrome` |
 | `NewTransitions` | `ui/internal` | `ui` |
 | `Parse` | `css` | `light/internal/dom`, `ui` |
 | `ParseFades` | `css` | `ui` |
 | `ParseInline` | `css` | `light/internal/dom`, `ui/kit` |
-| `ParseMediaQueries` | `css` | `light/internal/dom`, `ui` |
+| `ParseMediaQueries` | `css` | `ui` |
 | `ParseOption` | `css` | `ui` |
 | `ParseRules` | `css` | `ui` |
-| `ParseSelectors` | `css` | `light/internal/app`, `light/internal/dom` |
+| `ParseSelectors` | `css` | `light/internal/dom` |
 | `ParseSizes` | `css` | `ui` |
 | `Property` | `css` | `ui` |
-| `PropertyDefinition` | `ui/style` | `light/internal/dom`, `ui` |
+| `PropertyDefinition` | `ui/style` | `ui` |
 | `RunningTransition` | `ui/internal` | `ui` |
 | `ScriptKeyframe` | `ui/internal` | `ui` |
 | `ScriptTiming` | `ui/internal` | `ui` |
 | `Scripted` | `ui/internal` | `ui` |
 | `Selector` | `ui/selector` | `light/internal/dom` |
 | `Sheet` | `ui/style` | `ui` |
-| `ShorthandOf` | `css` | `light/internal/dom` |
 | `SideShorthands` | `css` | `ui` |
 | `TransformAt` | `css` | `ui` |
 | `TransitionCancel` | `ui/internal` | `ui` |
@@ -400,7 +396,7 @@ A method goes with its type and is not listed. The game uses none.
 | `Transitions` | `ui/internal` | `ui` |
 | `Warning` | `css` | `ui` |
 
-Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `CounterStyle`, `DeclaredLonghands`, `Delim`, `Dim`, `Dimension`, `EOF`, `FadeSource`, `FontPaletteValues`, `Function`, `Hash`, `Ident`, `Import`, `IsFadeSource`, `Keyframe`, `Keyframes`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Longhand`, `MatchedDeclaration`, `Number`, `Origin`, `PaletteOverride`, `Percentage`, `Pos`, `PositionTry`, `RBrace`, `RBracket`, `RParen`, `SelectorError`, `Semicolon`, `Sizes`, `Specificity`, `Specified`, `SpecifiedOf`, `String`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
+Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `CounterStyle`, `Declaration`, `DeclaredLonghands`, `Delim`, `Dim`, `Dimension`, `EOF`, `FadeSource`, `FontPaletteValues`, `Function`, `Hash`, `Ident`, `Import`, `IsFadeSource`, `Keyframe`, `Keyframes`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Longhand`, `LonghandsOf`, `MatchedDeclaration`, `MediaQueries`, `Number`, `Origin`, `PaletteOverride`, `Percentage`, `Pos`, `PositionTry`, `RBrace`, `RBracket`, `RParen`, `SelectorError`, `Semicolon`, `ShorthandOf`, `Sizes`, `Specificity`, `Specified`, `SpecifiedOf`, `String`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
 
 <!-- end -->
 
