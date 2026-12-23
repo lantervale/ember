@@ -5,6 +5,9 @@ import "slices"
 // Home is a package a part of today's package is destined to.
 type Home string
 
+// Unplaced is the home of what is in a file the plan does not place yet.
+const Unplaced = "unplaced"
+
 // Plan is where the declarations go, and what the layout allows there.
 type Plan struct {
 	// Homes are the homes, in the order they are told.
@@ -31,11 +34,25 @@ func (p *Plan) Of(d *Decl) Home {
 		return p.Language
 	}
 
-	return p.Files[d.File]
+	return p.Place(d.File)
 }
 
-// Allows reports whether what is in from may name what is in to.
+// Place is the home of file, Unplaced when it has none yet.
+func (p *Plan) Place(file string) Home {
+	if home, ok := p.Files[file]; ok {
+		return home
+	}
+
+	return Unplaced
+}
+
+// Allows reports whether what is in from may name what is in to. Nothing
+// is refused of what is unplaced.
 func (p *Plan) Allows(from, to Home) bool {
+	if from == Unplaced || to == Unplaced {
+		return true
+	}
+
 	return from == to || slices.Contains(p.Imports[from], to)
 }
 
@@ -48,14 +65,19 @@ func (p *Plan) Stops(d, n *Decl) bool {
 // Parted reports whether d is a method going elsewhere than its type,
 // which Go refuses.
 func (p *Plan) Parted(d *Decl) bool {
-	return d.Of != nil && p.Of(d) != p.Of(d.Of)
+	if d.Of == nil {
+		return false
+	}
+	method, kind := p.Of(d), p.Of(d.Of)
+
+	return method != kind && method != Unplaced && kind != Unplaced
 }
 
 // Homeless are the files of pkg the plan gives no home.
 func (p *Plan) Homeless(pkg *Package) []string {
 	var homeless []string
 	for _, f := range pkg.Files {
-		if p.Files[f.Name] == "" {
+		if p.Place(f.Name) == Unplaced {
 			homeless = append(homeless, f.Name)
 		}
 	}
