@@ -690,6 +690,10 @@ type longhand struct {
 	name                        string
 	prop                        prop
 	inherited, current, colored bool
+	// initialCurrent is currentcolor as the longhand reads it, for one whose
+	// initial value it is and that reads at parse: placed on each element in
+	// place of reading the word again.
+	initialCurrent any
 }
 
 // longhands are order's, in its order.
@@ -701,9 +705,24 @@ var longhands = func() []longhand {
 		p := properties[name]
 		out[i] = longhand{name: name, prop: props[name], inherited: p.inherited, current: p.initial == kwCurrentColor,
 			colored: colored[name] && props[name].read == nil}
+		out[i].initialCurrent = initialCurrentOf(out[i])
 	}
 	return out
 }()
+
+// initialCurrentOf is currentcolor read by l, for a longhand whose initial
+// value it is and that reads at parse; nil for the others.
+func initialCurrentOf(l longhand) any {
+	if !l.current || l.prop.read == nil {
+		return nil
+	}
+	specified, ok := l.prop.read(currentColor)
+	if !ok {
+		return nil
+	}
+
+	return specified
+}
 
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
@@ -1735,6 +1754,8 @@ func (x *ctx) inherit(l *longhand) {
 // element's colour, and canvastext is its scheme's.
 func (x *ctx) reset(l *longhand) {
 	switch {
+	case l.initialCurrent != nil:
+		l.prop.place(x, l.initialCurrent)
 	case l.current:
 		l.prop.set(x, currentColor)
 	case l.name == "color":
@@ -2089,14 +2110,6 @@ func (p prop) painted() prop {
 	return p
 }
 
-func field[T any](get func(*computed.Computed) *T, set func(x *ctx, v []Component) T, how interp[T]) prop {
-	return prop{
-		set:     func(x *ctx, v []Component) { *get(x.c) = set(x, v) },
-		inherit: func(dst, src *computed.Computed) { *get(dst) = *get(src) },
-		anim:    how.on(get),
-	}
-}
-
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
 	p := describedKeyword(get, m).prop()
 	p.anim.text = keywordText(get, m)
@@ -2175,24 +2188,6 @@ func (x *ctx) length(c Component) computed.Length {
 	return x.resolveLength(s)
 }
 
-// number is c as a number on the element, a percentage of 1, against
-// basis when what is a number depends on a percentage.
-func (x *ctx) number(c Component, basis float64) float32 {
-	d, _ := parseDim(c)
-	return computed.Finite(d.Absolute(x.units(&d)).Resolve(basis), math.MaxFloat32)
-}
-
-func (x *ctx) num(c Component) float32 { return x.number(c, 1) }
-
-// whole is c, an integer or a math function of numbers, rounded to the
-// nearest integer, halves up.
-func (x *ctx) whole(c Component) int {
-	if c.Kind == Number {
-		return int(c.Num)
-	}
-	return int(math.Floor(float64(x.num(c)) + 0.5))
-}
-
 // angle is c in degrees on the element.
 func (x *ctx) angle(c Component) float64 {
 	if c.Kind == Number {
@@ -2269,10 +2264,6 @@ func (x *ctx) unit(u relUnit) float32 {
 	default:
 		return lh.Px
 	}
-}
-
-func (x *ctx) px(c Component) float32 {
-	return x.length(c).Px
 }
 
 func (x *ctx) color(c Component) color.Color {
@@ -2443,25 +2434,7 @@ var props = func() map[string]prop {
 		"vertical-align": writtenBy(describedVerticalAlign().prop(), verticalAlignDeclared),
 		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
 			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
-		"container-type": {
-			set: func(x *ctx, v []Component) {
-				x.c.ContainerType, x.c.ContainerScrollState = computed.ContainerNormal, false
-				for _, c := range v {
-					switch {
-					case isWord(c, "size"):
-						x.c.ContainerType = computed.ContainerSize
-					case isWord(c, "inline-size"):
-						x.c.ContainerType = computed.ContainerInlineSize
-					case isWord(c, kwScrollState):
-						x.c.ContainerScrollState = true
-					}
-				}
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.ContainerType, dst.ContainerScrollState = src.ContainerType, src.ContainerScrollState
-			},
-			anim: anim{kind: discrete},
-		},
+		"container-type": describedContainerType().prop(),
 		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(v []Component) []string {
 				if isWord(v[0], kwNone) {
@@ -2490,27 +2463,7 @@ var props = func() map[string]prop {
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Height }, overflows),
-		propZIndex: {
-			set: func(x *ctx, v []Component) {
-				x.c.ZAuto = isWord(v[0], "auto")
-				x.c.ZIndex = 0
-				if !x.c.ZAuto {
-					x.c.ZIndex = x.whole(v[0])
-				}
-			},
-			inherit: func(dst, src *computed.Computed) { dst.ZIndex, dst.ZAuto = src.ZIndex, src.ZAuto },
-			anim: anim{kind: interpolated,
-				lerp: func(dst, a, b *computed.Computed, t float32) bool {
-					if a.ZAuto || b.ZAuto {
-						return false
-					}
-					dst.ZIndex, _ = integers(math.MinInt).lerp(a.ZIndex, b.ZIndex, t)
-					dst.ZAuto = false
-					return true
-				},
-				equal: func(a, b *computed.Computed) bool { return a.ZIndex == b.ZIndex && a.ZAuto == b.ZAuto },
-			},
-		},
+		propZIndex:      describedZIndex().prop(),
 
 		"flex-direction": keyword(func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]computed.FlexDirection{"row": computed.Row, "row-reverse": computed.RowReverse,
@@ -2746,18 +2699,8 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "collapse") }, flips[bool]()),
 		"table-layout": keyword(func(c *computed.Computed) *computed.TableLayout { return &c.TableLayout },
 			map[string]computed.TableLayout{"auto": computed.TableAuto, "fixed": computed.TableFixed}),
-		"border-spacing": {
-			set: func(x *ctx, v []Component) {
-				v = items(v)
-				h := x.px(v[0])
-				x.c.BorderSpacing = [2]float32{h, h}
-				if len(v) > 1 {
-					x.c.BorderSpacing[1] = x.px(v[1])
-				}
-			},
-			inherit: func(dst, src *computed.Computed) { dst.BorderSpacing = src.BorderSpacing },
-			anim:    spacings.on(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing }),
-		},
+		"border-spacing": onElement(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing },
+			readBorderSpacing, (*ctx).resolveBorderSpacing, spacings),
 		"overflow-wrap": inWords(
 			describedOverflowWrap().prop(),
 			kwNormal,
@@ -2790,13 +2733,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: listStyleTypeProp(),
 
-		"visibility": {
-			set: func(x *ctx, v []Component) {
-				x.c.Visible, x.c.Collapse = isWord(v[0], "visible"), isWord(v[0], "collapse")
-			},
-			inherit: func(dst, src *computed.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
-			anim:    visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
-		},
+		"visibility": describedVisibility().prop(),
 		"pointer-events": inWords(
 			plain(
 				func(c *computed.Computed) *bool { return &c.PointerNone },
@@ -2972,10 +2909,8 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"backface-visibility": keyword(func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 			map[string]bool{"visible": false, "hidden": true}),
-		"transform-origin": withDepth(field(
-			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin },
-			(*ctx).origin, pairs(anyLength))),
-		"perspective": lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
+		"transform-origin": describedOrigin().prop(),
+		"perspective":      lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
 		"perspective-origin": onElement(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.PerspectiveOrigin },
 			readPosition, (*ctx).resolvePerspectiveOrigin, pairs(anyLength)),
@@ -3079,21 +3014,7 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
 // or none set for auto. It changes at once, as Chrome's discrete one.
 func scrollbarColor() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			c := x.c
-			c.ScrollbarColored = len(v) == 2
-			c.ScrollbarThumb, c.ScrollbarTrack = color.Color{}, color.Color{}
-			if c.ScrollbarColored {
-				c.ScrollbarThumb, c.ScrollbarTrack = x.linear(v[0], c.Color), x.linear(v[1], c.Color)
-			}
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.ScrollbarColored, dst.ScrollbarThumb, dst.ScrollbarTrack =
-				src.ScrollbarColored, src.ScrollbarThumb, src.ScrollbarTrack
-		},
-		anim: anim{kind: discrete},
-	}
+	return describedScrollbarColour().prop()
 }
 
 // autoColor is a colour whose auto and currentColor, marked by f, follow
@@ -3320,34 +3241,6 @@ var filterKinds = map[string]computed.FilterKind{
 	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter,
 	"saturate": computed.Saturate,
 	"sepia":    computed.Sepia, "drop-shadow": computed.DropShadow,
-}
-
-func (x *ctx) origin(v []Component) computed.Size[computed.Length] {
-	pos := map[string]float32{kwLeft: 0, kwTop: 0, kwCenter: 50, kwRight: 100, kwBottom: 100}
-	at := func(c Component) computed.Length {
-		if c.Kind == Ident {
-			l := computed.Percent(pos[strings.ToLower(c.Text)])
-			l.IsPercent = true
-			return l
-		}
-		return x.length(c)
-	}
-	half := computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true}
-	o := computed.Size[computed.Length]{Width: half, Height: half}
-	if len(v) == 1 {
-		if isWord(v[0], kwTop, kwBottom) {
-			o.Height = at(v[0])
-		} else {
-			o.Width = at(v[0])
-		}
-		return o
-	}
-	x0, y0 := v[0], v[1]
-	if isWord(x0, kwTop, kwBottom) || isWord(y0, kwLeft, kwRight) {
-		x0, y0 = y0, x0
-	}
-	o.Width, o.Height = at(x0), at(y0)
-	return o
 }
 
 // movedStates are the states of n that changed since css last styled it.

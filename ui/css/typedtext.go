@@ -76,6 +76,21 @@ func listDeclared(specified any) string {
 	case []specifiedImage:
 		return imagesDeclared(value)
 	default:
+		return boxValueDeclared(specified)
+	}
+}
+
+// boxValueDeclared is specified, a value of the longhands of the box and its
+// stacking, by its type; "" for one no writer says.
+func boxValueDeclared(specified any) string {
+	switch value := specified.(type) {
+	case specifiedBorderSpacing:
+		return borderSpacingDeclared(value)
+	case specifiedZIndex:
+		return zIndexDeclared(value)
+	case specifiedVisibility:
+		return visibilityDeclared(value)
+	default:
 		return ""
 	}
 }
@@ -597,5 +612,43 @@ func trackDeclared(t specifiedTrack) string {
 		return lower
 	default:
 		return "minmax(" + lower + ", " + upper + ")"
+	}
+}
+
+// borderSpacingDeclared is a border-spacing: one length where both axes share
+// it, else the horizontal then the vertical.
+func borderSpacingDeclared(s specifiedBorderSpacing) string {
+	horizontal, vertical := sizeDeclared(s[0]), sizeDeclared(s[1])
+	switch {
+	case horizontal == "" || vertical == "":
+		return ""
+	case horizontal == vertical:
+		return horizontal
+	default:
+		return horizontal + " " + vertical
+	}
+}
+
+// zIndexDeclared is a z-index: auto, or its whole number as written.
+func zIndexDeclared(s specifiedZIndex) string {
+	switch {
+	case s.auto:
+		return kwAuto
+	case s.n.plain:
+		return exactNumber(s.n.num)
+	default:
+		return numberDeclared(s.n.math)
+	}
+}
+
+// visibilityDeclared is a visibility's word.
+func visibilityDeclared(s specifiedVisibility) string {
+	switch {
+	case s.visible:
+		return kwVisible
+	case s.collapse:
+		return kwCollapse
+	default:
+		return kwHidden
 	}
 }
