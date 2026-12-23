@@ -106,7 +106,7 @@ func alignOf(v []Component) computed.Align {
 
 // justifyContentField is justify-content, described (describedAlign).
 func justifyContentField(get func(*computed.Computed) *computed.Align) prop {
-	return describedAlign(get, readJustifyContent).prop()
+	return describedAlign(get, readJustifyContent).lateProp()
 }
 
 // alignField is align-content, described (describedAlign).
