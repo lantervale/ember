@@ -123,6 +123,9 @@ func TestAFontFamilyWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 func TestAValueIsWrittenByItsType(t *testing.T) {
 	t.Parallel()
 	tests := map[string]string{
+		"text-shadow: none":    "none",
+		"text-shadow: 1px 2em": "1px 2em",
+		"box-shadow: red 1px 2px 3px 4px inset, 0 0 currentcolor": "inset 1px 2px 3px 4px rgb(255, 0, 0), 0px 0px",
 		"flex-grow: 2.5":                       "2.5",
 		"flex-shrink: calc(1 + 1)":             "2",
 		"font-weight: bolder":                  "bolder",

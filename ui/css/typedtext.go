@@ -37,6 +37,8 @@ func valueDeclared(specified any) string {
 		return weightDeclared(value)
 	case Dim:
 		return numberDeclared(value)
+	case []specifiedShadow:
+		return shadowsDeclared(value)
 	case specifiedTabSize:
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
@@ -420,4 +422,48 @@ func toleranceDeclared(s specifiedTolerance) string {
 	default:
 		return sizeDeclared(s.length)
 	}
+}
+
+// shadowsDeclared are the shadows of text-shadow or box-shadow, none for none.
+func shadowsDeclared(shadows []specifiedShadow) string {
+	if len(shadows) == 0 {
+		return kwNone
+	}
+
+	written := make([]string, len(shadows))
+	for i, shadow := range shadows {
+		written[i] = shadowDeclared(shadow)
+		if written[i] == "" {
+			return ""
+		}
+	}
+
+	return strings.Join(written, ", ")
+}
+
+// shadowDeclared is one shadow: inset, its lengths, then its colour, which goes
+// unsaid when it is currentcolor.
+func shadowDeclared(s specifiedShadow) string {
+	var parts []string
+	if s.inset {
+		parts = append(parts, kwInset)
+	}
+	for _, length := range s.lengths {
+		text := sizeDeclared(length)
+		if text == "" {
+			return ""
+		}
+		parts = append(parts, text)
+	}
+
+	if s.colour.kind == colourCurrent {
+		return strings.Join(parts, " ")
+	}
+	colour := colourDeclared(s.colour)
+	if colour == "" {
+		return ""
+	}
+	parts = append(parts, colour)
+
+	return strings.Join(parts, " ")
 }

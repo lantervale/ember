@@ -8,7 +8,7 @@ Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888
 go run ./tools/cssmap -w -users light=../light
 ```
 
-The home of each file is a table by hand, `tools/cssmap/homes.go`: a file is listed where most of it goes. Whatever names `Token` or `Component` goes to `css`, from any file. A pull request that adds, removes or moves a file of `ui/css` changes that table, and a test says so when it does not. To see today's numbers without writing them, run the command without `-w`.
+The home of each file is a table by hand, `tools/cssmap/homes.go`: a file is listed where most of it goes. Whatever names `Token` or `Component` goes to `css`, from any file. A pull request that adds a file to `ui/css` leaves that table alone: the file is *unplaced*, which fails nothing, until doc-writer places it with the next measure. One that removes or renames a file takes its old name out of the table, and a test says so when it does not. To see today's numbers without writing them, run the command without `-w`.
 
 ## What it says
 
@@ -34,6 +34,14 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 | `ui/media` | 1 | 122 | 0 | 1 | 0 | 0 |
 | `ui/font` | 1 | 181 | 0 | 1 | 0 | 0 |
 | `html` | 2 | 1024 | 2 | 0 | 0 | 0 |
+
+<!-- end -->
+
+The files `homes.go` does not place yet. What they hold is left out of the crossings and of the knots' homes, unless it names a token, which goes to `css` from any file.
+
+<!-- cssmap: unplaced -->
+
+None.
 
 <!-- end -->
 
