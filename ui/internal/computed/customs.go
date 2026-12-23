@@ -6,11 +6,12 @@ import (
 	"reflect"
 )
 
-// Custom is one custom property's value: its text as css computed it, and
-// whether attr() made it, which css remembers to refuse a url built from
-// it (CSS Values 5, attr() security).
+// Custom is one custom property's value: what the language that computed
+// it keeps, opaque to the engine, which passes it down and compares it
+// with ==; and whether attr() made it, which the language remembers to
+// refuse a url built from it (CSS Values 5, attr() security).
 type Custom struct {
-	Text    string
+	Value   any
 	Tainted bool
 }
 
@@ -18,42 +19,42 @@ type Custom struct {
 // by css, each with its taint. A Customs is never changed once an element
 // holds it: an element that sets one gets another (Edit, With, Without),
 // and the elements alike share one, told apart by its Identity. The zero
-// Customs holds none. Inside, the texts and the taints are two maps, the
+// Customs holds none. Inside, the values and the taints are two maps, the
 // taints nil while none is tainted, as the two fields they replace were.
 type Customs struct {
-	texts  map[string]string
+	values map[string]any
 	taints map[string]bool
 }
 
-// NewCustoms holds texts and taints as an element's custom properties,
+// NewCustoms holds values and taints as an element's custom properties,
 // taking both maps as its own.
-func NewCustoms(texts map[string]string, taints map[string]bool) Customs {
-	return Customs{texts: texts, taints: taints}
+func NewCustoms(values map[string]any, taints map[string]bool) Customs {
+	return Customs{values: values, taints: taints}
 }
 
 // Get is the custom property name, false when the element has none.
 func (c Customs) Get(name string) (Custom, bool) {
-	text, has := c.texts[name]
+	value, has := c.values[name]
 
-	return Custom{Text: text, Tainted: c.taints[name]}, has
+	return Custom{Value: value, Tainted: c.taints[name]}, has
 }
 
 // Len is how many custom properties the element has.
 func (c Customs) Len() int {
-	return len(c.texts)
+	return len(c.values)
 }
 
 // Identity tells the Customs the elements alike share from one holding
 // the same values of its own: the two differ in it, and a copy of one is
 // the same. Those holding none share the zero.
 func (c Customs) Identity() uintptr {
-	return reflect.ValueOf(c.texts).Pointer()
+	return reflect.ValueOf(c.values).Pointer()
 }
 
 // Names are the custom properties' names, in no order.
 func (c Customs) Names() iter.Seq[string] {
 	return func(yield func(string) bool) {
-		for name := range c.texts {
+		for name := range c.values {
 			if !yield(name) {
 				return
 			}
@@ -64,8 +65,8 @@ func (c Customs) Names() iter.Seq[string] {
 // All are the custom properties with their values, in no order.
 func (c Customs) All() iter.Seq2[string, Custom] {
 	return func(yield func(string, Custom) bool) {
-		for name, text := range c.texts {
-			if !yield(name, Custom{Text: text, Tainted: c.taints[name]}) {
+		for name, value := range c.values {
+			if !yield(name, Custom{Value: value, Tainted: c.taints[name]}) {
 				return
 			}
 		}
@@ -76,7 +77,7 @@ func (c Customs) All() iter.Seq2[string, Custom] {
 // same taints: at once for one shared by both, and the zero Customs equal
 // to one holding none.
 func (c Customs) Equal(o Customs) bool {
-	return sameEntries(c.texts, o.texts) && sameEntries(c.taints, o.taints)
+	return sameEntries(c.values, o.values) && sameEntries(c.taints, o.taints)
 }
 
 // sameEntries is true at once for one map held by both, and for two
@@ -92,14 +93,14 @@ func sameEntries[V comparable](a, b map[string]V) bool {
 // Editing is a copy of a Customs being changed, before an element holds
 // it: Set and Unset, then Customs. Its zero value edits none.
 type Editing struct {
-	texts  map[string]string
+	values map[string]any
 	taints map[string]bool
 }
 
 // Edit is a copy of c to change, with room for extra more.
 func (c Customs) Edit(extra int) Editing {
-	e := Editing{texts: make(map[string]string, len(c.texts)+extra)}
-	maps.Copy(e.texts, c.texts)
+	e := Editing{values: make(map[string]any, len(c.values)+extra)}
+	maps.Copy(e.values, c.values)
 	e.taints = maps.Clone(c.taints)
 
 	return e
@@ -107,16 +108,16 @@ func (c Customs) Edit(extra int) Editing {
 
 // Set gives name the value v.
 func (e *Editing) Set(name string, v Custom) {
-	if e.texts == nil {
-		e.texts = map[string]string{}
+	if e.values == nil {
+		e.values = map[string]any{}
 	}
-	e.texts[name] = v.Text
+	e.values[name] = v.Value
 	e.taint(name, v.Tainted)
 }
 
 // Unset takes name away.
 func (e *Editing) Unset(name string) {
-	delete(e.texts, name)
+	delete(e.values, name)
 	e.taint(name, false)
 }
 

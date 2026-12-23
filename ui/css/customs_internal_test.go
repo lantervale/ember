@@ -39,11 +39,11 @@ func TestACustomPropertyWrittenPlainKeepsItsTextOnTheDeclaration(t *testing.T) {
 	tr.Compute(root, []*Sheet{s})
 
 	x, y := customDecl(t, s, "--x"), customDecl(t, s, "--y")
-	if !sourceOf(x).texted || sourceOf(x).text != "1px solid red" {
-		t.Errorf("--x: texted %v, text %q", sourceOf(x).texted, sourceOf(x).text)
+	if !sourceOf(x).hasComputed || sourceOf(x).computed != "1px solid red" {
+		t.Errorf("--x: kept %v, value %v", sourceOf(x).hasComputed, sourceOf(x).computed)
 	}
-	if sourceOf(y).texted {
-		t.Error("--y, written with a var(), has a text kept")
+	if sourceOf(y).hasComputed {
+		t.Error("--y, written with a var(), has a value kept")
 	}
 	for _, n := range []*dom.Node{one, two} {
 		if v := customTextOf(styleOf(n), "--x"); v != "1px solid red" {

@@ -20,10 +20,11 @@ type source struct {
 	// without whitespace, when it has no var().
 	longhands map[string][]Component
 	vals      []Component
-	// text is a custom property's value as a computed value's text, once
-	// an element took it as it is written (customText).
-	text   string
-	texted bool
+	// computed is a custom property's value as the computed value css
+	// keeps, its text, once an element took it as it is written
+	// (customValue).
+	computed    any
+	hasComputed bool
 }
 
 // unwritten is the source of a declaration the language did not write.

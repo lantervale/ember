@@ -19,7 +19,7 @@ func (g *registry) inheritedCustoms(parent computed.Customs, root bool) computed
 	copied := false
 	for _, r := range g.reset {
 		have, has := parent.Get(r.name)
-		if has == !r.unset && have.Text == r.initial && !have.Tainted {
+		if has == !r.unset && have.Value == r.initial && !have.Tainted {
 			continue
 		}
 		if !copied {
@@ -29,7 +29,7 @@ func (g *registry) inheritedCustoms(parent computed.Customs, root bool) computed
 		if r.unset {
 			edit.Unset(r.name)
 		} else {
-			edit.Set(r.name, computed.Custom{Text: r.initial})
+			edit.Set(r.name, computed.Custom{Value: r.initial})
 		}
 	}
 	if !copied {

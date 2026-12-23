@@ -8,7 +8,7 @@ import (
 func customTextOf(c *computed.Computed, name string) string {
 	custom, _ := c.Customs.Get(name)
 
-	return custom.Text
+	return customValueText(custom.Value)
 }
 
 // taintsOf are the names of c's tainted custom properties, nil with none,
