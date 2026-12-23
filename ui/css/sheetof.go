@@ -11,7 +11,8 @@ import (
 
 // SheetOf is the sheet named name of given, rules written in Go, in their order.
 // A declaration none of its rule's selectors takes is dropped with the warning
-// the parser gives of it in a text.
+// the parser gives of it in a text, and so is one whose property does not take
+// its value.
 func SheetOf(name string, given ...rules.Rule) (*Sheet, []Warning) {
 	sheet := &Sheet{Name: name}
 	var warns []Warning
@@ -25,7 +26,16 @@ func SheetOf(name string, given ...rules.Rule) (*Sheet, []Warning) {
 			})
 		}
 
-		sheet.Rules = append(sheet.Rules, sheetRule{Rule: rule.WithDeclarations(kept)})
+		valid, refusedValues := withoutRefused(kept)
+		for _, r := range refusedValues {
+			warns = append(warns, Warning{
+				File: name,
+				Pos:  r.declaration.Pos(),
+				Msg:  r.said,
+			})
+		}
+
+		sheet.Rules = append(sheet.Rules, sheetRule{Rule: rule.WithDeclarations(valid)})
 	}
 
 	return sheet, warns

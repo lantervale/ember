@@ -2653,10 +2653,10 @@ var props = func() map[string]prop {
 		"column-gap": lengthField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Width
 		}, sizeLength),
-		"align-items":   selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
+		propAlignItems:  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
 		"align-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
 		"align-content": alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),
-		"justify-content": justifyContentField(func(c *computed.Computed) *computed.Align {
+		propJustifyContent: justifyContentField(func(c *computed.Computed) *computed.Align {
 			return &c.OwnFlex().JustifyContent
 		}),
 		"justify-items": selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
@@ -2969,14 +2969,16 @@ var props = func() map[string]prop {
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
 			}, flips[computed.UserSelect]()), "text", kwNone, kwAll),
-		"cursor": inWords(plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
+		"cursor": inWords(plain(func(c *computed.Computed) *computed.Cursor {
+			return &c.Cursor
+		}, func(v []Component) computed.Cursor {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
 				return ""
 			}
-			return strings.ToLower(keyword.Text)
-		}, flips[string]()), cursorWords...),
+			return computed.Cursor(strings.ToLower(keyword.Text))
+		}, flips[computed.Cursor]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": backgroundImageProp(),

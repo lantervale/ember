@@ -3,6 +3,7 @@
 // (decision 0299). The stylesheet language, css, reads its text into these
 // values, and the engine computes from them alone. The types the engine works
 // on are defined under ui/internal and named here by alias, with their
-// constructors, as they come: a rule (Rule), its width (Width) and a sheet of
-// rules (Sheet) today.
+// constructors, as they come: a rule (Rule), a sheet of rules (Sheet), and the
+// properties Width, Display, Cursor, Position, TextAlign, AlignItems and
+// JustifyContent today.
 package style
