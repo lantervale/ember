@@ -261,3 +261,29 @@ func TestSettingACustomPropertyLaterRestylesALateWidth(t *testing.T) {
 	tr.Compute(root, []*Sheet{sh})
 	assert.Equal(t, float32(20), styleOf(d).Size.Width.Px, "changed")
 }
+
+// A variable may hold what the element settles on the token path still:
+// the sibling functions and random(), worked out where the value is used.
+func TestAVariableHoldingElementMathsKeepsTheTokenPath(t *testing.T) {
+	sh, warns := Parse("late.css", `
+		.i { --w: calc(sibling-index() * 10px); width: var(--w) }
+		.r { --r: random(1px, 100px); width: var(--r) }
+	`, Browser())
+	require.Empty(t, warns)
+	settled := countingWidth(t, sh)
+	items := []*dom.Node{el(dom.Div, "a", "i"), el(dom.Div, "b", "i"), el(dom.Div, "c", "i")}
+	random := el(dom.Div, "r", "r")
+	root := page(append(items, random)...)
+
+	tr := NewTransitions()
+	tr.Compute(root, []*Sheet{sh})
+
+	for i, item := range items {
+		assert.Equal(t, float32(10*(i+1)), styleOf(item).Size.Width.Px, "sibling %d", i+1)
+	}
+	assert.Equal(t, computed.Fixed, styleOf(random).Size.Width.Kind, "a random width is a length")
+	assert.LessOrEqual(t, *settled, 4, "asked once an element at most")
+	for _, e := range tr.vars.subs.entries {
+		assert.False(t, e.isSettled, "nothing the element itself answers is kept for others")
+	}
+}

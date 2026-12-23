@@ -133,11 +133,16 @@ func variableValue(el style.Element, c Component) ([]Component, bool) {
 // set or in a cycle. In the model the custom properties are the one question
 // a late value asks, and the map that holds them is the record of it: a
 // settled value is shared by the elements whose map it is (settled), and a
-// property set later gives the element another map.
+// property set later gives the element another map. A value that holds the
+// sibling functions or random(), which the element answers where the value
+// is used, is noted (lateOwn): the token path works it out, as before.
 func (x *ctx) Custom(name string) (any, bool) {
 	value, ok := x.lookup(name)
 	if !ok {
 		return nil, false
+	}
+	if readsElement(value) {
+		x.lateOwn = true
 	}
 
 	return value, true
@@ -146,17 +151,25 @@ func (x *ctx) Custom(name string) (any, bool) {
 // settled is d's late value settled on the element (prop.settle), kept for
 // the elements whose custom properties are the same map as the substituted
 // values are (subCache); settled on each element when the cache is off.
-func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool) {
+// False in the last place when a variable it read holds what the element
+// itself answers (lateOwn): the value is then the token path's, and kept
+// for no one.
+func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
 		if e, found := x.varsCache.subs.findSettled(key); found {
-			return e.specified, e.keyword, e.ok
+			return e.specified, e.keyword, e.ok, true
 		}
 	}
+	x.lateOwn = false
 	specified, keyword, ok := p.settle(x, late)
+	if x.lateOwn {
+		x.lateOwn = false
+		return nil, rules.NoKeyword, false, false
+	}
 	if keyed {
 		x.varsCache.subs.storeSettled(key, lateEntry{specified: specified, keyword: keyword, ok: ok})
 	}
 
-	return specified, keyword, ok
+	return specified, keyword, ok, true
 }

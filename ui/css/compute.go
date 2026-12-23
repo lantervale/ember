@@ -601,6 +601,9 @@ type ctx struct {
 	beyondVars bool
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
+	// lateOwn is set while a late value is settled once a variable it read
+	// holds what the element itself answers (late.go, Custom).
+	lateOwn bool
 	// cacheable is set for an element the cache may hold, key its key,
 	// and perNode once its style read something of the element itself
 	// (attr(), container units…), which keeps it out. pending are the
@@ -1581,7 +1584,8 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // reports whether it did: the specified value d read at parse, placed; or
 // d's late value, settled on the element, then placed, or applied as the
 // keyword of the cascade it settled to, or unset where it is invalid here.
-// A longhand in a cycle is left to the token path, which unsets it.
+// A longhand in a cycle is left to the token path, which unsets it, and so
+// is a late value whose variable holds what the element answers itself.
 func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	p := l.prop
 	if x.cyclic[l.name] {
@@ -1595,7 +1599,10 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if late == nil || p.settle == nil {
 		return false
 	}
-	specified, keyword, ok := x.settled(p, d, late)
+	specified, keyword, ok, here := x.settled(p, d, late)
+	if !here {
+		return false
+	}
 	switch {
 	case !ok:
 		x.applyAs(l, kwUnset, nil)
