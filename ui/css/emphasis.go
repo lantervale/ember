@@ -111,7 +111,7 @@ func checkEmphasisPosition(v []Component) error {
 	return err
 }
 
-func emphasisPositionOf(_ *ctx, v []Component) string {
+func emphasisPositionOf(v []Component) string {
 	position, _ := readEmphasisPosition(v)
 
 	return position

@@ -248,17 +248,17 @@ func readWeight(c Component) (specifiedWeight, bool) {
 }
 
 // specifiedWhole is an integer as declared: the number written, or math
-// worked out on the element and rounded to the nearest, halves up.
+// worked out on the element; each longhand rounds it its own way.
 type specifiedWhole struct {
 	plain bool
-	n     int
+	num   float64
 	math  Dim
 }
 
 // readWhole reads a number or math of numbers.
 func readWhole(c Component) (specifiedWhole, bool) {
 	if c.Kind == Number {
-		return specifiedWhole{plain: true, n: int(c.Num)}, true
+		return specifiedWhole{plain: true, num: c.Num}, true
 	}
 	d, err := parseDim(c)
 
@@ -407,4 +407,30 @@ func readEmphasis(v []Component) (specifiedEmphasis, bool) {
 // readWord reads a keyword as its lowercase text.
 func readWord(c Component) (string, bool) {
 	return strings.ToLower(c.Text), true
+}
+
+// specifiedHyphenChars is hyphenate-limit-chars as declared: one to three
+// limits, each auto or a whole number.
+type specifiedHyphenChars struct {
+	count  int
+	auto   [3]bool
+	limits [3]specifiedWhole
+}
+
+// readHyphenChars reads one to three limits.
+func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
+	if len(v) == 0 || len(v) > 3 {
+		return specifiedHyphenChars{}, false
+	}
+
+	chars := specifiedHyphenChars{count: len(v)}
+	for i, c := range v {
+		if isWord(c, kwAuto) {
+			chars.auto[i] = true
+			continue
+		}
+		chars.limits[i], _ = readWhole(c)
+	}
+
+	return chars, true
 }

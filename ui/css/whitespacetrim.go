@@ -76,7 +76,7 @@ func trimOf(given []Component) ([]string, error) {
 
 // whiteSpaceTrimOf is white-space-trim's computed value: its keywords in
 // the grammar's order, "" for none.
-func whiteSpaceTrimOf(_ *ctx, v []Component) string {
+func whiteSpaceTrimOf(v []Component) string {
 	words, err := trimOf(items(v))
 	if err != nil {
 		return ""
@@ -95,7 +95,7 @@ func trimText(trim string) string {
 
 // trimForm is a specified white-space-trim: its keywords in order.
 func trimForm(v []Component) string {
-	return trimText(whiteSpaceTrimOf(nil, v))
+	return trimText(whiteSpaceTrimOf(v))
 }
 
 // expandWhiteSpace reads white-space: one of CSS 2's keywords, or a
