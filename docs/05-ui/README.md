@@ -33,6 +33,7 @@ win.Add(doc)
 | [What is missing](10-missing.md) | the known gaps, where a page written for a browser expects more |
 | [The packages of ui](11-packages.md) | which package does what, who imports which, and what is planned |
 | [Behaviours](12-behaviours.md) | what a control does, given to any element |
+| [Selectors in Go](13-selectors-in-go.md) | selectors built from Go: begin, narrow, join, states, parts |
 
 ## Where it is going
 

@@ -76,6 +76,7 @@ go run ./games/flap
 go run ./examples/92-ui-kit -element button   # each ui kit component alone, its events logged (ui: HTML elements + a CSS subset, decision 0049; guide docs/05-ui)
 go run ./examples/93-html-elements -element p   # each ui element alone in its default look (div … canvas); its test runs align.Check on every one
 go run ./examples/94-behaviours -behaviour press   # what a control does given to an element of no HTML tag (guide docs/05-ui/12-behaviours.md)
+go run ./examples/95-selectors       # selectors built from Go, printed in CSS with their weight and the elements of a page they pick (guide docs/05-ui/13-selectors-in-go.md)
 task test:all                       # vet + tests, GPU goldens, every ui Chrome suite/pixel page/card against its threshold (table last; reports in EMBER_CHROME_REPORTS)
 task chrome                         # the Chrome for Testing CI pins (ui/internal/chrome/VERSION, MD5SUMS) into the ignored ui/internal/chrome/lib; the ui Chrome tests prefer it to the system's (EMBER_CHROME still wins), so a machine compares with CI's Chrome; bump VERSION and MD5SUMS together
 task test:chrome SHARDS=5 ONLY=0    # one of five shards of the ui Chrome tests, as each CI chrome job runs (ui/internal/shard: a test by its name's hash; a long table splits by subtest with chrome.Shard(t) and its name in SPLIT); EMBER_CHROME_SLOTS Chromes run at once on a machine (default half the CPUs), each in its own profile
