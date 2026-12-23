@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import "github.com/lantervale/ember/ui/internal/dom"
