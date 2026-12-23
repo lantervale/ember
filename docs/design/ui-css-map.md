@@ -66,8 +66,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `css` | `ui/selector` | yes | 14 | `Selector` |
 | `html` | `ui/style` | yes | 9 | `CounterStyle`, `Sheet`, `Declaration` |
 | `ui/media` | `ui/internal` | yes | 7 | `Dim`, `Dim.Absolute`, `Dim.Resolve`, `Units`, `matches`, `relUnit`, `viewportSubject` |
-| `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
 | `ui/font` | `ui/internal` | yes | 3 | `Color`, `Color.String`, `layerRanks` |
+| `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
 
 <!-- end -->
 
