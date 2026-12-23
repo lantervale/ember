@@ -171,8 +171,10 @@ func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 	middle := computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
 	g := &computed.Gradient{Kind: s.kind, At: middle, Circle: s.circle, Size: s.size}
 	switch {
-	case s.angled && s.angle != nil:
-		g.Angle = float32(x.resolveAngle(*s.angle))
+	case s.angled:
+		if s.angle != nil {
+			g.Angle = float32(x.resolveAngle(*s.angle))
+		}
 	case s.toward:
 		g.Corner, g.Angle = s.corner, s.sideAngle
 	case s.kind == computed.LinearGradient:

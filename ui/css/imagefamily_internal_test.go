@@ -70,6 +70,27 @@ func imageLayers(t *testing.T, value string) [][]Component {
 	return splitOn(v, func(c Component) bool { return c.Kind == Comma })
 }
 
+// A linear gradient written with a 0 as its angle, a number, points up,
+// not to the default bottom.
+func TestAGradientAngleWrittenAsZeroIsZero(t *testing.T) {
+	t.Parallel()
+
+	x := &ctx{c: computed.Blank()}
+	s, ok := readImage(imageLayers(t, "linear-gradient(0, red, blue)")[0])
+	require.True(t, ok)
+
+	assert.Equal(t, float32(0), x.resolveImage(s).Gradient.Angle)
+	assert.Equal(t, float32(180), x.resolveImage(mustImage(t, "linear-gradient(red, blue)")).Gradient.Angle)
+}
+
+func mustImage(t *testing.T, value string) specifiedImage {
+	t.Helper()
+	s, ok := readImage(imageLayers(t, value)[0])
+	require.True(t, ok, value)
+
+	return s
+}
+
 // A background image read then resolved is the image the one-walk reader
 // read on the element, of the value rewritten in the element's scheme as
 // applyAs rewrote a coloured longhand's: its address, its gradient, its
