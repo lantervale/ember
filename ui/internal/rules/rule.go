@@ -67,7 +67,18 @@ func (r Rule) Also(subjects ...selectors.Subject) Rule {
 	return r
 }
 
-// While is r holding only in look.
+// Weight is what sel, one of its selectors, weighs in the cascade: a class more
+// than its own weight for a rule of a look, as a state of the control would.
+func (r *Rule) Weight(sel selectors.Selector) selectors.Specificity {
+	weight := sel.Specificity()
+	if r.parts.Look != AnyLook {
+		weight[1]++
+	}
+
+	return weight
+}
+
+// While is r holding only in look, and weighing a class more.
 func (r Rule) While(look Look) Rule {
 	r.parts.Look = look
 

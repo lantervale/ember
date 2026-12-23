@@ -537,7 +537,7 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		if !m.active(sel, r.Look()) {
 			continue
 		}
-		rank := ranked{spec: sel.Specificity()}
+		rank := ranked{spec: r.Weight(sel)}
 		if r.Scope() != nil {
 			n, ok := rules.MatchesInScope(r.Scope(), sel, e)
 			if !ok {

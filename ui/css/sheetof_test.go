@@ -113,14 +113,16 @@ func TestAPropertyOneOfTheSelectorsTakesIsKept(t *testing.T) {
 	assert.Equal(t, float32(9), itemUnder(t, sheet).Px)
 }
 
-// selectUnder is the width of a select under rule and the text author.
-func selectUnder(t *testing.T, rule style.Ruleset, author string) float32 {
+// selectUnder is the width of a select of class wide under the text author and
+// given.
+func selectUnder(t *testing.T, author string, given ...style.Ruleset) float32 {
 	t.Helper()
 	root := dom.NewElement(dom.Div)
 	control := dom.NewElement(dom.Select)
+	control.AddClass("wide")
 	root.Append(control)
 
-	typed, warns := css.SheetOf("look", rule)
+	typed, warns := css.SheetOf("look", given...)
 	require.Empty(t, warns)
 	own, warns := css.Parse("author.css", author, css.Browser())
 	require.Empty(t, warns)
@@ -135,9 +137,24 @@ func TestARuleHoldsWhileTheControlHasItsLook(t *testing.T) {
 	native := rule.While(style.NativeLook)
 	base := rule.While(style.BaseSelectLook)
 
-	assert.Equal(t, float32(5), selectUnder(t, native, ""))
-	assert.Equal(t, float32(0), selectUnder(t, native, "select { appearance: none }"))
-	assert.Equal(t, float32(0), selectUnder(t, base, ""))
-	assert.Equal(t, float32(5), selectUnder(t, base, "select { appearance: base-select }"))
-	assert.Equal(t, float32(5), selectUnder(t, rule, "select { appearance: none }"), "a rule without While always holds")
+	assert.Equal(t, float32(5), selectUnder(t, "", native))
+	assert.Equal(t, float32(0), selectUnder(t, "select { appearance: none }", native))
+	assert.Equal(t, float32(0), selectUnder(t, "", base))
+	assert.Equal(t, float32(5), selectUnder(t, "select { appearance: base-select }", base))
+	assert.Equal(t, float32(5), selectUnder(t, "select { appearance: none }", rule), "a rule without While always holds")
+}
+
+// A look weighs a class, as :-ember-native and :-ember-base-select do in a text.
+func TestARuleOfALookWeighsAClassMore(t *testing.T) {
+	t.Parallel()
+	control := selector.Tag("select")
+	plain := style.Rule(control, style.Width.Px(20))
+	ofClass := style.Rule(control.Class("wide"), style.Width.Px(30))
+	native := style.Rule(control, style.Width.Px(10)).While(style.NativeLook)
+	base := style.Rule(control, style.Width.Px(10)).While(style.BaseSelectLook)
+
+	assert.Equal(t, float32(10), selectUnder(t, "", native, plain))
+	assert.Equal(t, float32(10), selectUnder(t, "select { appearance: base-select }", base, plain))
+	assert.Equal(t, float32(30), selectUnder(t, "", native, ofClass), "as much as a class, so the later wins")
+	assert.Equal(t, float32(10), selectUnder(t, "", ofClass, native))
 }
