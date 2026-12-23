@@ -10,3 +10,7 @@ type Dim = values.Dim
 // Units are what the relative units of a Dim stand for on an element, in
 // points.
 type Units = values.Units
+
+// Color is a colour in sRGB, each channel 0 to 1, as the typed styles and
+// the font palettes carry one.
+type Color = values.Color
