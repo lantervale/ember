@@ -48,16 +48,31 @@ func valueDeclared(specified any) string {
 		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
-	case []specifiedTrack:
-		return tracksDeclared(value)
-	case []specifiedShadow:
-		return shadowsDeclared(value)
 	case specifiedTabSize:
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
 		return toleranceDeclared(value)
 	case specifiedImage:
 		return imageDeclared(value)
+	default:
+		return listDeclared(specified)
+	}
+}
+
+// listDeclared is the text of a value that is a list, as a declaration says it;
+// "" for a type with no text.
+func listDeclared(specified any) string {
+	switch value := specified.(type) {
+	case []computed.Easing:
+		return easingsDeclared(value)
+	case []specifiedTrack:
+		return tracksDeclared(value)
+	case []specifiedShadow:
+		return shadowsDeclared(value)
+	case []specifiedLayerSize:
+		return layerSizesDeclared(value)
+	case []computed.BackgroundRepeat:
+		return tilingsDeclared(value)
 	case []specifiedImage:
 		return imagesDeclared(value)
 	default:

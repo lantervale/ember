@@ -123,3 +123,6 @@ func SelectorText(s Selector) string { return selectorWritten(s) }
 
 // DeclarationText is declarationText, for the tests against Chrome.
 func DeclarationText(d *Declaration) string { return declarationText(d) }
+
+// EasingText is e in CSS.
+func EasingText(e computed.Easing) string { return easingText(e) }

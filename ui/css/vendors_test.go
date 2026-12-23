@@ -205,7 +205,7 @@ func TestWebkitSelectors(t *testing.T) {
 
 // plainRules writes s's rules as a sheet not read as a browser's does.
 func plainRules(s *Sheet) string {
-	return (&Sheet{Rules: s.Rules, media: s.media}).String()
+	return SheetText((&Sheet{Rules: s.Rules, Media: s.Media}))
 }
 
 func TestWebkitAtRules(t *testing.T) {
@@ -259,7 +259,7 @@ func foreign(t *testing.T, v *vendor) {
 		}
 	}
 	s, _ := asBrowser("@media (" + x + "min-device-pixel-ratio: 0) { p { color: #f00 } }")
-	if matches(s.media[0], Media{Width: 800, Height: 600}) {
+	if matches(s.Media[0], Media{Width: 800, Height: 600}) {
 		t.Errorf("a query on a %s feature holds", x)
 	}
 	decls, warns := ParseInline(x+"transform: none; color: #f00", Browser())

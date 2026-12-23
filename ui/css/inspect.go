@@ -135,7 +135,7 @@ func (in *inspection) found(n *dom.Node) []found {
 		add(found{applied: applied{decl: &m.hints[i], level: authorNormal, layer: hintLayer}, hint: true, rule: -1})
 	}
 	for si, s := range in.t.all {
-		x := &s.indexed().buckets
+		x := &indexed(s).buckets
 		clear(m.best)
 		var off []bool
 		if m.off != nil {
@@ -151,7 +151,7 @@ func (in *inspection) found(n *dom.Node) []found {
 		m.try(s, x.any, n, off)
 		for _, r := range slices.Sorted(mapKeys(m.best)) {
 			var layer int32
-			if l := s.Rules[r].layer; l > 0 && m.ranks != nil {
+			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
 			decls := s.Rules[r].Declarations()
@@ -263,8 +263,8 @@ func (t *Transitions) match(f found) Match {
 	}
 	s, r := f.sheet, &f.sheet.Rules[f.rule]
 	m := Match{Sheet: s, Pos: r.Pos()}
-	if r.in != nil {
-		m.Sheet = r.in
+	if r.In != nil {
+		m.Sheet = r.In
 	}
 	if slices.Contains(t.all[:t.defaultCount()], s) {
 		m.Origin = Agent
@@ -274,8 +274,8 @@ func (t *Transitions) match(f found) Match {
 		written[i] = selectorWritten(sel)
 	}
 	m.Selector = strings.Join(written, ", ")
-	for _, i := range r.media {
-		m.Media = append(m.Media, s.media[i].Written())
+	for _, i := range r.Media {
+		m.Media = append(m.Media, s.Media[i].Written())
 	}
 	for _, c := range r.Containers() {
 		m.Containers = append(m.Containers, c.Written())
@@ -283,8 +283,8 @@ func (t *Transitions) match(f found) Match {
 	for _, sc := range rules.ScopeChain(r.Scope()) {
 		m.Scopes = append(m.Scopes, sc.Written())
 	}
-	if r.layer > 0 && !strings.Contains(s.layers[r.layer-1], anonymous) {
-		m.Layer = s.layers[r.layer-1]
+	if r.Layer > 0 && !strings.Contains(s.Layers[r.Layer-1], anonymous) {
+		m.Layer = s.Layers[r.Layer-1]
 	}
 	return m
 }

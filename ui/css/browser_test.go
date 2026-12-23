@@ -177,8 +177,8 @@ func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 func TestABrowsersSheetIsItsOwnTextForChrome(t *testing.T) {
 	src := "@layer a { p { -webkit-transform: none; -moz-foo: 1 } } @supports (foo: bar) { a { color: red } }"
 	s, _ := asBrowser(src)
-	if !s.Browser() || s.String() != src {
-		t.Errorf("got %q", s.String())
+	if !s.Browser() || SheetText(s) != src {
+		t.Errorf("got %q", SheetText(s))
 	}
 	if plain, _ := Parse("t.css", "p { color: #f00 }"); plain.Browser() {
 		t.Error("a sheet is no browser's unless asked")

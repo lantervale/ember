@@ -45,7 +45,7 @@ func TestARuleWrittenInGoHasItsText(t *testing.T) {
 			require.Empty(t, warns)
 			parsed, warns := css.Parse("item.css", written)
 			require.Empty(t, warns)
-			assert.Equal(t, parsed.String(), typed.String())
+			assert.Equal(t, css.SheetText(parsed), css.SheetText(typed))
 		})
 	}
 }
@@ -59,7 +59,7 @@ func TestAValueWithoutATextIsAnErrorNamingItsProperty(t *testing.T) {
 	require.ErrorContains(t, err, "width")
 
 	typed, _ := css.SheetOf("item", rule)
-	assert.Contains(t, typed.String(), "/* css: the value of width has no text */")
+	assert.Contains(t, css.SheetText(typed), "/* css: the value of width has no text */")
 }
 
 func TestTheDefaultSheetIsWrittenFromItsValues(t *testing.T) {

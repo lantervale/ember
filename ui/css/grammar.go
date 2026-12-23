@@ -644,73 +644,73 @@ var checks = map[string]check{
 	"user-select":               single(words("auto", "text", "none", "all")),
 	"list-style-position":       single(words("inside", "outside")),
 
-	"background-color":      single(colorTerm),
-	"background-image":      commaList(single(either(words("none"), imageTerm))),
-	"background-repeat":     commaList(checkTiling),
-	"background-attachment": commaList(single(words("scroll", "fixed", "local"))),
-	"background-origin":     commaList(single(backgroundBox)),
-	"background-clip":       commaList(single(either(words("text"), backgroundBox))),
-	"background-size":       commaList(checkBackgroundSize),
-	propBackgroundPositionX: commaList(checkMaskAxis(isXSide)),
-	propBackgroundPositionY: commaList(checkMaskAxis(isYSide)),
-	"mask-image":            commaList(single(either(words("none"), imageTerm))),
-	"mask-repeat":           commaList(checkTiling),
-	"mask-size":             commaList(checkBackgroundSize),
-	propMaskBoxSource:       single(either(words("none"), urlTerm)),
-	propMaskBoxSlice:        checkImageSlice,
-	propMaskBoxWidth:        repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
-	propMaskBoxOutset:       repeated(dimTerm(allowNumber|nonNegative), 4),
-	propMaskBoxRepeat:       repeated(words("stretch", "repeat", "round", "space"), 2),
-	propMaskBorderSource:    single(either(words("none"), imageTerm)),
-	propMaskBorderSlice:     checkImageSlice,
-	propMaskBorderWidth:     repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
-	propMaskBorderOutset:    repeated(dimTerm(allowNumber|nonNegative), 4),
-	propMaskBorderRepeat:    repeated(words("stretch", "repeat", "round", "space"), 2),
-	propMaskBorderMode:      single(words("alpha", "luminance")),
-	propMaskPositionX:       commaList(checkMaskAxis(isXEdge)),
-	propMaskPositionY:       commaList(checkMaskAxis(isYEdge)),
-	"mask-origin":           commaList(single(maskBox)),
-	"mask-clip":             commaList(single(either(words("no-clip"), maskBox))),
-	"mask-mode":             commaList(single(words("alpha", "luminance", "match-source"))),
-	"mask-composite":        commaList(single(checkMaskComposite)),
-	"clip-path":             checkClipPath,
-	"border-shape":          checkBorderShape,
-	"shape-outside":         checkShapeOutside,
-	"offset-path":           checkOffsetPath,
-	"offset-distance":       single(lengthPercent),
-	"offset-position":       checkOffsetPlace(kwAuto, kwNormal),
-	"offset-anchor":         checkOffsetPlace(kwAuto),
-	"offset-rotate":         checkOffsetRotate,
-	"shape-margin":          single(sizeLP),
-	"shape-image-threshold": single(dimTerm(allowNumber | allowPercent | noLength)),
-	"clip":                  checkClip,
-	"text-shadow":           checkTextShadow,
-	"image-rendering":       single(words("auto", "pixelated")),
-	"image-orientation":     single(words("from-image", "none")),
-	"accent-color":          single(either(words("auto"), colorTerm)),
-	"caret-color":           single(either(words("auto"), colorTerm)),
-	"object-fit":            single(words(kwFill, "contain", "cover", "none", "scale-down")),
-	"object-position":       checkPosition,
-	"object-view-box":       checkObjectViewBox,
-	"box-shadow":            checkBoxShadow,
-	propOutlineWidth:        single(borderWidth),
-	"outline-style":         single(either(borderStyle, words("auto"))),
-	"outline-color":         single(colorTerm),
-	"outline-offset":        single(length),
-	propOpacity:             single(dimTerm(allowNumber | allowPercent | noLength)),
-	"transform":             checkTransform,
-	"filter":                checkFilter,
-	"backdrop-filter":       checkFilter,
-	"mix-blend-mode":        single(either(blendMode, words("plus-lighter"))),
-	"isolation":             single(words("auto", "isolate")),
-	"backface-visibility":   single(words("visible", "hidden")),
-	"background-blend-mode": commaList(single(blendMode)),
-	"transform-origin":      checkTransformOrigin,
-	"perspective":           single(either(words(kwNone), dimTerm(nonNegative))),
-	"perspective-origin":    checkOffsetPlace(),
-	"translate":             checkTranslate,
-	"rotate":                checkRotate,
-	"scale":                 checkScale,
+	"background-color":       single(colorTerm),
+	"background-image":       commaList(single(either(words("none"), imageTerm))),
+	propBackgroundRepeat:     commaList(checkTiling),
+	propBackgroundAttachment: commaList(single(words("scroll", "fixed", "local"))),
+	propBackgroundOrigin:     commaList(single(backgroundBox)),
+	propBackgroundClip:       commaList(single(either(words("text"), backgroundBox))),
+	propBackgroundSize:       commaList(checkBackgroundSize),
+	propBackgroundPositionX:  commaList(checkMaskAxis(isXSide)),
+	propBackgroundPositionY:  commaList(checkMaskAxis(isYSide)),
+	"mask-image":             commaList(single(either(words("none"), imageTerm))),
+	propMaskRepeat:           commaList(checkTiling),
+	propMaskSize:             commaList(checkBackgroundSize),
+	propMaskBoxSource:        single(either(words("none"), urlTerm)),
+	propMaskBoxSlice:         checkImageSlice,
+	propMaskBoxWidth:         repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
+	propMaskBoxOutset:        repeated(dimTerm(allowNumber|nonNegative), 4),
+	propMaskBoxRepeat:        repeated(words("stretch", "repeat", "round", "space"), 2),
+	propMaskBorderSource:     single(either(words("none"), imageTerm)),
+	propMaskBorderSlice:      checkImageSlice,
+	propMaskBorderWidth:      repeated(either(dimTerm(allowPercent|allowNumber|nonNegative), words("auto")), 4),
+	propMaskBorderOutset:     repeated(dimTerm(allowNumber|nonNegative), 4),
+	propMaskBorderRepeat:     repeated(words("stretch", "repeat", "round", "space"), 2),
+	propMaskBorderMode:       single(words("alpha", "luminance")),
+	propMaskPositionX:        commaList(checkMaskAxis(isXEdge)),
+	propMaskPositionY:        commaList(checkMaskAxis(isYEdge)),
+	propMaskOrigin:           commaList(single(maskBox)),
+	propMaskClip:             commaList(single(either(words("no-clip"), maskBox))),
+	propMaskMode:             commaList(single(words("alpha", "luminance", "match-source"))),
+	"mask-composite":         commaList(single(checkMaskComposite)),
+	"clip-path":              checkClipPath,
+	"border-shape":           checkBorderShape,
+	"shape-outside":          checkShapeOutside,
+	"offset-path":            checkOffsetPath,
+	"offset-distance":        single(lengthPercent),
+	"offset-position":        checkOffsetPlace(kwAuto, kwNormal),
+	"offset-anchor":          checkOffsetPlace(kwAuto),
+	"offset-rotate":          checkOffsetRotate,
+	"shape-margin":           single(sizeLP),
+	"shape-image-threshold":  single(dimTerm(allowNumber | allowPercent | noLength)),
+	"clip":                   checkClip,
+	"text-shadow":            checkTextShadow,
+	"image-rendering":        single(words("auto", "pixelated")),
+	"image-orientation":      single(words("from-image", "none")),
+	"accent-color":           single(either(words("auto"), colorTerm)),
+	"caret-color":            single(either(words("auto"), colorTerm)),
+	"object-fit":             single(words(kwFill, "contain", "cover", "none", "scale-down")),
+	"object-position":        checkPosition,
+	"object-view-box":        checkObjectViewBox,
+	"box-shadow":             checkBoxShadow,
+	propOutlineWidth:         single(borderWidth),
+	"outline-style":          single(either(borderStyle, words("auto"))),
+	"outline-color":          single(colorTerm),
+	"outline-offset":         single(length),
+	propOpacity:              single(dimTerm(allowNumber | allowPercent | noLength)),
+	"transform":              checkTransform,
+	"filter":                 checkFilter,
+	"backdrop-filter":        checkFilter,
+	"mix-blend-mode":         single(either(blendMode, words("plus-lighter"))),
+	"isolation":              single(words("auto", "isolate")),
+	"backface-visibility":    single(words("visible", "hidden")),
+	propBackgroundBlend:      commaList(single(blendMode)),
+	"transform-origin":       checkTransformOrigin,
+	"perspective":            single(either(words(kwNone), dimTerm(nonNegative))),
+	"perspective-origin":     checkOffsetPlace(),
+	"translate":              checkTranslate,
+	"rotate":                 checkRotate,
+	"scale":                  checkScale,
 	"appearance": single(words("none", "auto", "textfield", "menulist-button", "checkbox", "radio", "button", "listbox",
 		"menulist", "meter", "progress-bar", "slider-vertical", "searchfield", "textarea", "base-select")),
 	"resize": single(words("none", "both", "horizontal", "vertical", "block", "inline", "auto")),
@@ -799,7 +799,7 @@ var (
 )
 
 func timingFunction(c Component) error {
-	if isWord(c, "ease", "linear", "ease-in", "ease-out", "ease-in-out", "step-start", "step-end") {
+	if isWord(c, kwEase, kwLinear, kwEaseIn, kwEaseOut, kwEaseInOut, kwStepStart, kwStepEnd) {
 		return nil
 	}
 	if c.Kind != Function {
@@ -807,7 +807,7 @@ func timingFunction(c Component) error {
 	}
 	args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 	switch strings.ToLower(c.Text) {
-	case "cubic-bezier":
+	case fnCubicBezier:
 		if len(args) != 4 {
 			return fmt.Errorf("cubic-bezier() takes four numbers")
 		}
@@ -817,12 +817,13 @@ func timingFunction(c Component) error {
 			}
 		}
 		return nil
-	case "steps":
+	case fnSteps:
 		if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 || integer(args[0][0]) != nil || args[0][0].Num < 1 {
 			return fmt.Errorf("steps() takes a positive integer")
 		}
 		if len(args) == 2 &&
-			(len(args[1]) != 1 || !isWord(args[1][0], "jump-start", "jump-end", "jump-none", "jump-both", kwStart, kwEnd)) {
+			(len(args[1]) != 1 ||
+				!isWord(args[1][0], kwJumpStart, kwJumpEnd, kwJumpNone, kwJumpBoth, kwStart, kwEnd)) {
 			return fmt.Errorf("bad steps() position")
 		}
 		return nil

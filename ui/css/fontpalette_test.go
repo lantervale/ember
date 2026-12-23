@@ -30,8 +30,9 @@ p { font-palette: --blue; }`)
 	assert.True(t, sh.FontPaletteValues()[1].Dark)
 	assert.Empty(t, sh.FontPaletteValues()[2].Overrides, "currentcolor is refused")
 	assert.Len(t, warns, 3, "a rule without a --name, and the override")
-	assert.Contains(t, sh.String(), `@font-palette-values --blue { font-family: "Layered", "Two Words"; base-palette: 2; `+
-		`override-colors: 0 rgb(0, 0, 255), 3 rgb(255, 0, 0); }`)
+	want := `@font-palette-values --blue { font-family: "Layered", "Two Words"; base-palette: 2; ` +
+		`override-colors: 0 rgb(0, 0, 255), 3 rgb(255, 0, 0); }`
+	assert.Contains(t, SheetText(sh), want)
 }
 
 func TestFontPaletteIsInheritedAndTakesItsWords(t *testing.T) {

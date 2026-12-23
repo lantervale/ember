@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/counterstyles"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // predefinedStyles are the counter styles CSS Counter Styles predefines,
@@ -21,15 +22,6 @@ var predefinedStyles string
 
 // predefinedSheet is the name of the sheet predefinedStyles is read as.
 const predefinedSheet = "ember:counter-styles"
-
-// CounterStyle is an @counter-style rule of a sheet.
-type CounterStyle struct {
-	rule *counterstyles.Rule
-	// written is the rule as CSS.
-	written string
-	// media are the @media rules it stands in, as a Rule's.
-	media []int
-}
 
 // fixedStyles are the counter styles no @counter-style may redefine.
 //
@@ -113,15 +105,12 @@ func (p *parser) counterStyle(t Token, in scope) {
 		}
 	}
 
-	p.sheet.CounterStyles = append(p.sheet.CounterStyles, CounterStyle{
-		rule:    counterstyles.NewRule(defined, given...),
-		written: writtenCounterStyle(defined, written),
-		media:   in.media,
+	p.sheet.CounterStyles = append(p.sheet.CounterStyles, rules.SheetCounterStyle{
+		Rule:    counterstyles.NewRule(defined, given...),
+		Written: writtenCounterStyle(defined, written),
+		Media:   in.media,
 	})
 }
-
-// String is the rule as CSS.
-func (cs *CounterStyle) String() string { return cs.written }
 
 func writtenCounterStyle(name string, descriptors map[string][]Component) string {
 	var b strings.Builder

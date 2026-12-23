@@ -22,14 +22,14 @@ func TestASheetStylesWithoutItsText(t *testing.T) {
 
 	read, warns := Parse("page.css", src, Browser())
 	require.Empty(t, warns)
-	require.NotEmpty(t, read.written.nests)
+	require.NotEmpty(t, sourceText(read).nests)
 	whole := cardOf(read)
 
-	read.written = sheetText{}
+	read.Source = nil
 	bare := cardOf(read)
 
 	assert.Equal(t, whole, bare)
-	assert.Empty(t, read.String())
+	assert.Empty(t, SheetText(read))
 }
 
 // TestAnImportedSheetStylesWithoutItsText is the same of a sheet with
@@ -38,12 +38,12 @@ func TestAnImportedSheetStylesWithoutItsText(t *testing.T) {
 	inner, _ := Parse("inner.css", `.card { width: 10px; height: 20px }`, Browser())
 	outer, warns := Parse("outer.css", `@import "inner.css"; .card { width: 30px }`, Browser())
 	require.Empty(t, warns)
-	require.Len(t, outer.Imports(), 1)
+	require.Len(t, Imports(outer), 1)
 
-	joined := outer.Imported([]*Sheet{inner})
+	joined := WithImports(outer, []*Sheet{inner})
 	whole := cardOf(joined)
 
-	joined.written = sheetText{}
+	joined.Source = nil
 	bare := cardOf(joined)
 
 	assert.Equal(t, whole, bare)

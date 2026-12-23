@@ -56,9 +56,9 @@ func TestKeyframesParse(t *testing.T) {
 		b.Frames()[0].Declarations()[0].Name() != "color" {
 		t.Errorf("a bad selector drops its keyframe, !important its declaration: %+v", b.Frames())
 	}
-	if !strings.Contains(s.String(), `@keyframes pulse {`) || !strings.Contains(s.String(), `@keyframes "quoted" {`) ||
-		!strings.Contains(s.String(), "50% {") {
-		t.Errorf("String writes the keyframes back:\n%s", s.String())
+	if !strings.Contains(SheetText(s), `@keyframes pulse {`) || !strings.Contains(SheetText(s), `@keyframes "quoted" {`) ||
+		!strings.Contains(SheetText(s), "50% {") {
+		t.Errorf("String writes the keyframes back:\n%s", SheetText(s))
 	}
 }
 
@@ -70,8 +70,8 @@ func TestJoinedAndImportedSheetsKeepTheirKeyframes(t *testing.T) {
 		var out []string
 		for _, k := range s.Keyframes {
 			var media []string
-			for _, m := range k.media {
-				media = append(media, s.media[m].Written())
+			for _, m := range k.Media {
+				media = append(media, s.Media[m].Written())
 			}
 			out = append(out, k.Name()+"@"+strings.Join(media, "&"))
 		}
@@ -81,7 +81,7 @@ func TestJoinedAndImportedSheetsKeepTheirKeyframes(t *testing.T) {
 		t.Errorf("joined: %v", got)
 	}
 	site, _ := Parse("site.css", `@import url(a.css) screen; @keyframes h {}`, Browser(), From("https://x.test/"))
-	if got := names(site.Imported([]*Sheet{a})); !slices.Equal(got,
+	if got := names(WithImports(site, []*Sheet{a})); !slices.Equal(got,
 		[]string{"f@screen", "g@screen&(min-width: 9px)", "h@"}) {
 		t.Errorf("imported, before the sheet's own: %v", got)
 	}
@@ -93,9 +93,10 @@ div { animation: a 2s ease-in 0.5s 3 alternate both paused, 300ms infinite rever
   animation-timing-function: steps(2), ease; }`)
 	got := styleOf(d).Animations
 	want := []computed.Animation{
-		{Name: "a", Duration: 2, Delay: 0.5, Easing: "steps(2)", Iterations: 3, Direction: computed.AnimateAlternate,
+		{Name: "a", Duration: 2, Delay: 0.5, Easing: computed.Easing{Kind: computed.Stepped, Steps: 2},
+			Iterations: 3, Direction: computed.AnimateAlternate,
 			Fill: computed.FillBoth, Paused: true},
-		{Name: "b", Duration: 0.3, Easing: "ease", Iterations: float32(math.Inf(1)), Direction: computed.AnimateReverse},
+		{Name: "b", Duration: 0.3, Iterations: float32(math.Inf(1)), Direction: computed.AnimateReverse},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("animations\n got %+v\nwant %+v", got, want)

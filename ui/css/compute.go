@@ -119,7 +119,7 @@ func browserAgent() *Sheet {
 // answered for its own, through Transitions.
 func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
-	env := &measures{props: newRegistry(all, nil)}
+	env := &measures{props: newRegistry(all, nil, Media{})}
 	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, m: m, pm: pm, computed: new(int), env: env}
@@ -247,7 +247,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	defer r.dropAncestors()
 
 	for _, s := range r.sheets {
-		x := s.indexed()
+		x := indexed(s)
 		r.before = r.before || x.pseudos["before"] != nil
 		r.after = r.after || x.pseudos["after"] != nil
 		r.marker = r.marker || x.pseudos["marker"] != nil
@@ -509,7 +509,7 @@ func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
 func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 	started := false
 	for _, s := range r.sheets {
-		for _, name := range s.indexed().inherited {
+		for _, name := range indexed(s).inherited {
 			if !started {
 				computed.Reset(&r.la)
 				computed.Reset(&r.lb)
@@ -526,7 +526,7 @@ func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 // explicitInherit reports whether some declaration in sheets (the user
 // agent's first) sets a shorthand or a custom property to inherit.
 func explicitInherit(sheets []*Sheet) bool {
-	return slices.ContainsFunc(sheets, func(s *Sheet) bool { return s.indexed().inherits })
+	return slices.ContainsFunc(sheets, func(s *Sheet) bool { return indexed(s).inherits })
 }
 
 // ctx is one element's computation.
@@ -575,12 +575,11 @@ type ctx struct {
 	// stack are the custom properties being resolved, the innermost last,
 	// after font-size or line-height while their var()s are; cyclic are
 	// those found in a cycle, which compute as invalid.
-	stack     []string
-	cyclic    map[string]bool
-	raw       map[string]*Declaration
-	trans     [5][]Component
-	anims     [8][]Component
-	composite []Component
+	stack  []string
+	cyclic map[string]bool
+	raw    map[string]*Declaration
+	trans  specifiedTransitions
+	anims  specifiedAnimations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -1214,7 +1213,7 @@ func fadeColor(c color.Color, opacity float32) color.Color {
 // name: one names it, in a bucket n is in.
 func (r *restyler) may(n *dom.Node, name string) bool {
 	for _, s := range r.sheets {
-		if b := s.indexed().pseudos[name]; b != nil && b.may(n) {
+		if b := indexed(s).pseudos[name]; b != nil && b.may(n) {
 			return true
 		}
 	}
@@ -2045,104 +2044,22 @@ func blockified(d computed.Display) computed.Display {
 }
 
 func (x *ctx) transitions() {
-	if !slices.ContainsFunc(x.trans[:], func(v []Component) bool { return v != nil }) {
+	if !x.trans.given() {
 		x.c.Transitions = initialTransitions()
 		return
 	}
-	x.c.Transitions = transitionList(x.trans)
+
+	x.c.Transitions = transitionList(&x.trans)
 }
 
-// animations is the animation list from the animation longhands' values,
-// unset ones initial: one entry for each name, none where there is no
-// name, the other lists repeated or cut to its length.
+// animations is the animation list from the animation longhands' values; what
+// is inherited stays where the element sets no name.
 func (x *ctx) animations() {
-	names := x.anims[len(x.anims)-1]
-	if names == nil {
+	if x.anims.names == nil {
 		return
 	}
-	var lists [8][][]Component
-	for i, v := range x.anims {
-		if v == nil {
-			v = initialValue(shorthands[shortAnimation][i])
-		}
-		lists[i] = splitOn(v, func(c Component) bool { return c.Kind == Comma })
-	}
-	at := func(l, i int) Component { return lists[l][i%len(lists[l])][0] }
-	var composites [][]Component
-	if x.composite != nil {
-		composites = splitOn(x.composite, func(c Component) bool { return c.Kind == Comma })
-	}
-	var out []computed.Animation
-	for i, n := range lists[7] {
-		if isWord(n[0], kwNone) {
-			continue
-		}
-		a := computed.Animation{Name: n[0].Text, Easing: at(1, i).String(), Iterations: float32(math.Inf(1))}
-		dur, _ := duration(at(0, i))
-		delay, _ := duration(at(2, i))
-		a.Duration, a.Delay = float32(max(dur, 0)), float32(delay)
-		if c := at(3, i); c.Kind == Number {
-			a.Iterations = float32(c.Num)
-		}
-		for d := computed.AnimateNormal; d <= computed.AnimateAlternateReverse; d++ {
-			if isWord(at(4, i), animationDirections[d]) {
-				a.Direction = d
-			}
-		}
-		for f := computed.FillNone; f <= computed.FillBoth; f++ {
-			if isWord(at(5, i), animationFills[f]) {
-				a.Fill = f
-			}
-		}
-		a.Paused = isWord(at(6, i), kwPaused)
-		if len(composites) > 0 {
-			a.Composite = compositeOf(composites[i%len(composites)][0])
-		}
-		out = append(out, a)
-	}
-	x.c.Animations = out
-}
 
-// compositeOf reads an animation-composition keyword.
-func compositeOf(c Component) computed.Composite {
-	switch {
-	case isWord(c, "add"):
-		return computed.ComposeAdd
-	case isWord(c, "accumulate"):
-		return computed.ComposeAccumulate
-	}
-	return computed.ComposeReplace
-}
-
-// transitionList is the transition list from the transition longhands'
-// values, unset ones initial.
-func transitionList(trans [5][]Component) []computed.Transition {
-	lists := make([][][]Component, len(trans))
-	for i, v := range trans {
-		if v == nil {
-			v = initialValue(shorthands["transition"][i])
-		}
-		lists[i] = splitOn(v, func(c Component) bool { return c.Kind == Comma })
-	}
-	props := lists[0]
-	if len(props) == 1 && len(props[0]) == 1 && isWord(props[0][0], kwNone) {
-		return nil
-	}
-	var out []computed.Transition
-	for i, p := range props {
-		t := computed.Transition{Property: p[0].Text}
-		if !strings.HasPrefix(t.Property, "--") {
-			t.Property = strings.ToLower(t.Property)
-		}
-		dur, _ := duration(lists[1][i%len(lists[1])][0])
-		t.Duration = float32(max(dur, 0))
-		t.Easing = lists[2][i%len(lists[2])][0].String()
-		delay, _ := duration(lists[3][i%len(lists[3])][0])
-		t.Delay = float32(delay)
-		t.Discrete = isWord(lists[4][i%len(lists[4])][0], kwAllowDiscrete)
-		out = append(out, t)
-	}
-	return out
+	x.c.Animations = animationList(&x.anims)
 }
 
 // initialTransitions is the transition list of an element that sets
@@ -2150,7 +2067,7 @@ func transitionList(trans [5][]Component) []computed.Transition {
 //
 //nolint:gochecknoglobals // worked out once
 var initialTransitions = sync.OnceValue(func() []computed.Transition {
-	return transitionList([5][]Component{})
+	return transitionList(&specifiedTransitions{})
 })
 
 // prop is how one longhand is set from its value, copied when inherited,
@@ -2927,53 +2844,7 @@ var props = func() map[string]prop {
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": backgroundImageProp(),
-		"background-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.BackgroundSizes },
-			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
-		"background-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.BackgroundRepeats },
-			tiling, flips[[]computed.BackgroundRepeat]()),
-		"background-attachment": layered(
-			func(c *computed.Computed) *[]computed.BackgroundAttachment { return &c.BackgroundAttachments },
-			wordOf(map[string]computed.BackgroundAttachment{
-				"scroll": computed.AttachScroll, "fixed": computed.AttachFixed, "local": computed.AttachLocal,
-			}), flips[[]computed.BackgroundAttachment]()),
-		"background-origin": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.BackgroundOrigins },
-			wordOf(map[string]computed.BackgroundBox{
-				"padding-box": computed.InitialBox, "border-box": computed.UnderBorder, "content-box": computed.UnderContent,
-			}), flips[[]computed.BackgroundBox]()),
-		"background-clip": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.BackgroundClips },
-			wordOf(map[string]computed.BackgroundBox{
-				"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
-				"text": computed.UnderText,
-			}), flips[[]computed.BackgroundBox]()),
-		"mask-image": maskImageProp(),
-		"mask-size": layered(func(c *computed.Computed) *[]computed.BackgroundSize { return &c.OwnRare().MaskSizes },
-			(*ctx).backgroundSize, repeatable(backgroundSizes, computed.BackgroundSize{})),
-		"mask-repeat": layered(func(c *computed.Computed) *[]computed.BackgroundRepeat { return &c.OwnRare().MaskRepeats },
-			tiling, flips[[]computed.BackgroundRepeat]()),
-		propMaskPositionX: layered(func(c *computed.Computed) *[]computed.BackgroundPosition {
-			return &c.OwnRare().MaskPositionsX
-		},
-			func(x *ctx, v []Component) computed.BackgroundPosition {
-				at, end := x.positionAxis(v)
-				return computed.BackgroundPosition{X: at, FromRight: end}
-			}, repeatable(positions, xStart)),
-		propMaskPositionY: layered(func(c *computed.Computed) *[]computed.BackgroundPosition {
-			return &c.OwnRare().MaskPositionsY
-		},
-			func(x *ctx, v []Component) computed.BackgroundPosition {
-				at, end := x.positionAxis(v)
-				return computed.BackgroundPosition{Y: at, FromBottom: end}
-			}, repeatable(positions, yStart)),
-		"mask-origin": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.OwnRare().MaskOrigins },
-			wordOf(maskBoxes), flips[[]computed.BackgroundBox]()),
-		"mask-clip": layered(func(c *computed.Computed) *[]computed.BackgroundBox { return &c.OwnRare().MaskClips },
-			wordOf(maskBoxes), flips[[]computed.BackgroundBox]()),
-		"mask-mode": layered(func(c *computed.Computed) *[]computed.MaskMode { return &c.OwnRare().MaskModes },
-			wordOf(map[string]computed.MaskMode{
-				"match-source": computed.MaskMatchSource, "alpha": computed.MaskAlpha, "luminance": computed.MaskLuminance,
-			}), flips[[]computed.MaskMode]()),
-		"mask-composite": layered(func(c *computed.Computed) *[]computed.MaskComposite { return &c.OwnRare().MaskComposites },
-			wordOf(maskComposites), flips[[]computed.MaskComposite]()),
+		"mask-image":       maskImageProp(),
 		"clip-path": onElement(func(c *computed.Computed) *computed.ClipPath { return &c.OwnRare().ClipPath },
 			readClipPath, (*ctx).resolveShape, clipPaths).painted(),
 		"border-shape": onElement(func(c *computed.Computed) *computed.BorderShape { return &c.OwnRare().BorderShape },
@@ -3059,9 +2930,8 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
 		),
-		propMaskBoxSource: field(func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source },
-			imageSource, flips[string]()),
-		propMaskBoxSlice: maskBoxSliceProp(),
+		propMaskBoxSource: maskBoxSourceProp(),
+		propMaskBoxSlice:  maskBoxSliceProp(),
 		propMaskBoxWidth: onElement(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Width
@@ -3112,8 +2982,6 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"backface-visibility": keyword(func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 			map[string]bool{"visible": false, "hidden": true}),
-		"background-blend-mode": layered(func(c *computed.Computed) *[]computed.BlendMode { return &c.BackgroundBlends },
-			wordOf(blendModes), flips[[]computed.BlendMode]()),
 		"transform-origin": withDepth(field(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin },
 			(*ctx).origin, pairs(anyLength))),
@@ -3167,32 +3035,14 @@ var props = func() map[string]prop {
 		readImageWidths, (*ctx).resolveImageWidths, imageWidths)
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
-	maps.Copy(m, backgroundPositionProps())
+	maps.Copy(m, layerProps())
 	m[propContain] = containProp()
 	m[propClipMargin] = clipMarginProp()
 	m[propContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())
 	maps.Copy(m, textWrapProps())
-	for i, n := range shorthands["transition"] {
-		m[n] = prop{
-			set:     func(x *ctx, v []Component) { x.trans[i] = v },
-			inherit: func(dst, src *computed.Computed) { dst.Transitions = src.Transitions },
-			anim:    anim{kind: still},
-		}
-	}
-	for i, n := range shorthands[shortAnimation] {
-		m[n] = prop{
-			set:     func(x *ctx, v []Component) { x.anims[i] = v },
-			inherit: func(dst, src *computed.Computed) { dst.Animations = src.Animations },
-			anim:    anim{kind: still},
-		}
-	}
-	m[propAnimationComposition] = prop{
-		set:     func(x *ctx, v []Component) { x.composite = v },
-		inherit: func(dst, src *computed.Computed) { dst.Animations = src.Animations },
-		anim:    anim{kind: still},
-	}
+	maps.Copy(m, timesProps())
 	for name, get := range insetLonghands {
 		m[name] = ruleInsetField(get)
 	}
@@ -3400,70 +3250,6 @@ func imageSource(x *ctx, v []Component) string {
 	return x.base.Resolve(src)
 }
 
-func (x *ctx) backgroundSize(v []Component) computed.BackgroundSize {
-	v = items(v)
-	switch {
-	case isWord(v[0], "cover"):
-		return computed.BackgroundSize{Scale: computed.ScaleCover}
-	case isWord(v[0], "contain"):
-		return computed.BackgroundSize{Scale: computed.ScaleContain}
-	}
-	size := computed.BackgroundSize{Width: x.length(v[0])}
-	if len(v) > 1 {
-		size.Height = x.length(v[1])
-	}
-	return size
-}
-
-// layered is a background longhand: the list of its layers' values, each
-// read by each from its part of the value.
-func layered[T any](get func(*computed.Computed) *[]T, each func(x *ctx, v []Component) T, how interp[[]T]) prop {
-	return field(get, func(x *ctx, v []Component) []T {
-		parts := splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
-		out := make([]T, len(parts))
-		for i, part := range parts {
-			out[i] = each(x, part)
-		}
-		return out
-	}, how)
-}
-
-func wordOf[T any](m map[string]T) func(*ctx, []Component) T {
-	return func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }
-}
-
-// maskBoxes are the boxes mask-origin and mask-clip name; the border box
-// is both one's initial.
-//
-//nolint:gochecknoglobals // lookup table
-var maskBoxes = map[string]computed.BackgroundBox{
-	"border-box": computed.InitialBox, "padding-box": computed.UnderPadding, "content-box": computed.UnderContent,
-	"fill-box": computed.FillBox, "stroke-box": computed.StrokeBox, "view-box": computed.ViewBox,
-	"no-clip": computed.NoClip,
-}
-
-//nolint:gochecknoglobals // lookup table
-var tilings = map[string]computed.Tiling{
-	kwRepeat: computed.TileRepeat, "no-repeat": computed.TileNoRepeat, "space": computed.TileSpace,
-	kwRound: computed.TileRound,
-}
-
-// tiling is a layer of background-repeat, or mask-repeat: how the
-// picture fills each axis.
-func tiling(_ *ctx, v []Component) computed.BackgroundRepeat {
-	if len(v) == 2 {
-		return computed.BackgroundRepeat{X: tilings[strings.ToLower(v[0].Text)], Y: tilings[strings.ToLower(v[1].Text)]}
-	}
-	switch strings.ToLower(v[0].Text) {
-	case "repeat-x":
-		return computed.BackgroundRepeat{X: computed.TileRepeat, Y: computed.TileNoRepeat}
-	case "repeat-y":
-		return computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat}
-	}
-	t := tilings[strings.ToLower(v[0].Text)]
-	return computed.BackgroundRepeat{X: t, Y: t}
-}
-
 // fontKeywords are font-size's keywords, Font.Keyword counting from 1,
 // and their sizes: a browser's for text in its default monospace font
 // (decision 0259) and for the rest.
@@ -3593,7 +3379,7 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 		if r.m.off != nil {
 			off = r.m.off[si]
 		}
-		x := s.indexed()
+		x := indexed(s)
 		for i := range x.reads {
 			rd := &x.reads[i]
 			if rd.states&moved != 0 && rd.beside == beside && (off == nil || !off[rd.rule]) && rd.names(n) {
@@ -3675,7 +3461,7 @@ func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
 		if r.m.off != nil {
 			off = r.m.off[si]
 		}
-		x := s.indexed()
+		x := indexed(s)
 		for i := range x.has {
 			h := &x.has[i]
 			if h.beside == beside && (off == nil || !off[h.rule]) && h.turnedBy(turn) && h.names(a) {
@@ -3709,13 +3495,13 @@ func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 // readAwayInHas reports whether an :is() in some :has() reads the class,
 // id or attribute a dom.Pipeline.Changed key names away from its subject.
 func (r *restyler) readAwayInHas(key string) bool {
-	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return s.indexed().hasAway[key] })
+	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return indexed(s).hasAway[key] })
 }
 
 // readInHas reports whether some :has() reads the class, id or attribute
 // a dom.Pipeline.Changed key names.
 func (r *restyler) readInHas(key string) bool {
-	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return s.indexed().hasKeys[key] })
+	return slices.ContainsFunc(r.sheets, func(s *Sheet) bool { return indexed(s).hasKeys[key] })
 }
 
 // reached reports whether n may be the subject of a selector in r.reach.
@@ -3735,7 +3521,7 @@ func (r *restyler) movesSiblings(c *dom.Node) bool {
 	}
 	for _, k := range data.Changed {
 		for _, sh := range r.sheets {
-			if sh.indexed().beside[k] {
+			if indexed(sh).beside[k] {
 				return true
 			}
 		}
@@ -3749,7 +3535,7 @@ func (r *restyler) movesSiblings(c *dom.Node) bool {
 func (r *restyler) names(changed []string) {
 	for _, k := range changed {
 		for _, sh := range r.sheets {
-			if s := sh.indexed().subjects[k]; s != nil {
+			if s := indexed(sh).subjects[k]; s != nil {
 				r.named = append(r.named, s)
 			}
 		}
@@ -3820,7 +3606,7 @@ func (r *restyler) movedFrom(n *dom.Node, first int) int {
 func (r *restyler) readAbove(changed []string) bool {
 	for _, k := range changed {
 		for _, sh := range r.sheets {
-			if sh.indexed().above[k] {
+			if indexed(sh).above[k] {
 				return true
 			}
 		}

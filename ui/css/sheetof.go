@@ -35,7 +35,7 @@ func SheetOf(name string, given ...rules.Rule) (*Sheet, []Warning) {
 			})
 		}
 
-		sheet.Rules = append(sheet.Rules, sheetRule{Rule: rule.WithDeclarations(valid)})
+		sheet.Rules = append(sheet.Rules, rules.SheetRule{Rule: rule.WithDeclarations(valid)})
 	}
 
 	return sheet, warns
