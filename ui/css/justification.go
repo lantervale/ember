@@ -23,14 +23,14 @@ var (
 )
 
 // lowerKeyword is a keyword's computed value: itself, in lower case.
-func lowerKeyword(_ *ctx, v []Component) string {
+func lowerKeyword(v []Component) string {
 	return strings.ToLower(v[0].Text)
 }
 
 // justifyOf is text-justify's computed value: distribute, its old name,
 // is inter-character.
-func justifyOf(x *ctx, v []Component) string {
-	word := lowerKeyword(x, v)
+func justifyOf(v []Component) string {
+	word := lowerKeyword(v)
 	if word == "distribute" {
 		return "inter-character"
 	}

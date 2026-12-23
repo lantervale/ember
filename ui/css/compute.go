@@ -1539,6 +1539,10 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if x.placed(l, d) {
 		return
 	}
+	if keyword := d.Keyword(); keyword != rules.NoKeyword && d.Source() == nil {
+		x.applyValue(l, keyword.String(), nil)
+		return
+	}
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
@@ -1556,9 +1560,16 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if !ok {
 		kw = kwUnset
 	}
+	x.applyValue(l, kw, v)
+}
+
+// applyValue is applyAs for what l's declaration gives it: a color given a
+// keyword notes whether it is inherited, which a value says itself, as it is
+// stored.
+func (x *ctx) applyValue(l *longhand, kw string, v []Component) {
 	x.applyAs(l, kw, v)
-	if name == "color" && kw != "" {
-		x.c.ColorInherited = kw == kwInherit || kw == kwUnset // a value says it itself, as it is stored
+	if l.name == "color" && kw != "" {
+		x.c.ColorInherited = kw == kwInherit || kw == kwUnset
 	}
 }
 
@@ -1588,8 +1599,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // reports whether it did: the specified value d read at parse, placed; or
 // d's late value, settled on the element, then placed, or applied as the
 // keyword of the cascade it settled to, or unset where it is invalid here.
-// A longhand in a cycle is left to the token path, which unsets it, and so
-// is a late value whose variable holds what the element answers itself.
+// A longhand in a cycle is left to the token path, which unsets it.
 func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	p := l.prop
 	if x.cyclic[l.name] {
@@ -1603,10 +1613,7 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if late == nil || p.settle == nil {
 		return false
 	}
-	specified, keyword, ok, here := x.settled(p, d, late)
-	if !here {
-		return false
-	}
+	specified, keyword, ok := x.settled(p, d, late)
 	switch {
 	case !ok:
 		x.applyAs(l, kwUnset, nil)
@@ -2280,6 +2287,7 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
+	u.Random = x
 	if d.RelMask() == 0 {
 		return u
 	}
@@ -2458,10 +2466,10 @@ var (
 		"plaintext":        computed.BidiPlaintext}
 )
 
-// sided is the keyword c of m, inline-start and inline-end the left or
+// sidedWord is the keyword word of m, inline-start and inline-end the left or
 // the right side as the element's direction has them.
-func sided[T any](x *ctx, c Component, m map[string]T, left, right T) T {
-	switch strings.ToLower(c.Text) {
+func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
+	switch word {
 	case "inline-start":
 		if x.c.Dir == computed.RTL {
 			return right
@@ -2473,7 +2481,7 @@ func sided[T any](x *ctx, c Component, m map[string]T, left, right T) T {
 		}
 		return right
 	}
-	return m[strings.ToLower(c.Text)]
+	return m[word]
 }
 
 func borderWidthOf(x *ctx, v []Component) float32 {
@@ -2513,33 +2521,18 @@ func sideProps(prefix, suffix string, how interp[computed.Length],
 var props = func() map[string]prop {
 	m := map[string]prop{
 		"display": displayProp(),
-		propInitialLetter: field(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
+		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
-		"float": field(func(c *computed.Computed) *computed.Float { return &c.Float },
-			func(x *ctx, v []Component) computed.Float {
-				return sided(x, v[0], map[string]computed.Float{"none": computed.FloatNone, "left": computed.FloatLeft,
-					"right": computed.FloatRight}, computed.FloatLeft, computed.FloatRight)
-			}, flips[computed.Float]()),
-		"direction": {
-			set:     func(x *ctx, v []Component) { x.c.Dir = directions[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Dir = src.Dir },
-			anim:    anim{kind: still},
-		},
-		propWritingMode: {
-			set:     func(x *ctx, v []Component) { x.c.Mode = writingModes[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Mode = src.Mode },
-			anim:    anim{kind: still},
-		},
+		"float": onElement(func(c *computed.Computed) *computed.Float { return &c.Float },
+			one(readWord), (*ctx).resolveFloat, flips[computed.Float]()),
+		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
+		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
 			map[string]computed.TextOrientation{"mixed": computed.OrientMixed, "upright": computed.OrientUpright,
 				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
-		"unicode-bidi": {
-			set:     func(x *ctx, v []Component) { x.c.Bidi = unicodeBidis[strings.ToLower(v[0].Text)] },
-			inherit: func(dst, src *computed.Computed) { dst.Bidi = src.Bidi },
-			anim:    anim{kind: still},
-		},
+		"unicode-bidi": stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": {
 			set: func(x *ctx, v []Component) {
 				x.c.VerticalShift = computed.Length{}
@@ -2578,11 +2571,8 @@ var props = func() map[string]prop {
 				},
 			},
 		},
-		"clear": field(func(c *computed.Computed) *computed.Clear { return &c.Clear },
-			func(x *ctx, v []Component) computed.Clear {
-				return sided(x, v[0], map[string]computed.Clear{"none": computed.ClearNone, "left": computed.ClearLeft,
-					"right": computed.ClearRight, "both": computed.ClearBoth}, computed.ClearLeft, computed.ClearRight)
-			}, flips[computed.Clear]()),
+		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
+			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
 		"container-type": {
 			set: func(x *ctx, v []Component) {
 				x.c.ContainerType, x.c.ContainerScrollState = computed.ContainerNormal, false
@@ -2655,7 +2645,7 @@ var props = func() map[string]prop {
 		"flex-direction": keyword(func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]computed.FlexDirection{"row": computed.Row, "row-reverse": computed.RowReverse,
 				"column": computed.Column, "column-reverse": computed.ColumnReverse}),
-		propFlexWrap: field(
+		propFlexWrap: plain(
 			func(c *computed.Computed) *computed.FlexWrap { return &c.OwnFlex().Wrap }, flexWrapOf, flips[computed.FlexWrap]()),
 		propFlexLineCount: field(func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
 			lineCountOf, integers(1)),
@@ -2678,16 +2668,11 @@ var props = func() map[string]prop {
 		}),
 		"justify-items": selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
 		"justify-self":  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifySelf }),
-		propOrder: field(func(c *computed.Computed) *int { return &c.OwnFlex().Order },
-			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
+		propOrder: onElement(func(c *computed.Computed) *int { return &c.OwnFlex().Order },
+			one(readWhole), (*ctx).resolveWhole, integers(math.MinInt)),
 
-		propColumnCount: field(func(c *computed.Computed) *int { return &c.ColumnCount },
-			func(x *ctx, v []Component) int {
-				if isWord(v[0], kwAuto) {
-					return 0
-				}
-				return max(x.whole(v[0]), 1)
-			}, counts),
+		propColumnCount: onElement(func(c *computed.Computed) *int { return &c.ColumnCount },
+			one(readCount), (*ctx).resolveCount, counts),
 		"column-width": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnWidth }, sizeLength),
 		"column-height": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnHeight },
 			sizeLength),
@@ -2755,10 +2740,10 @@ var props = func() map[string]prop {
 			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"-webkit-box-ordinal-group": plain(func(c *computed.Computed) *int { return &c.BoxOrdinal },
 			func(v []Component) int { return int(v[0].Num) }, integers(1)),
-		propOrphans: field(func(c *computed.Computed) *int { return &c.Orphans },
-			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
-		propWidows: field(func(c *computed.Computed) *int { return &c.Widows },
-			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
+		propOrphans: onElement(func(c *computed.Computed) *int { return &c.Orphans },
+			one(readWhole), (*ctx).resolveAtLeastOne, integers(1)),
+		propWidows: onElement(func(c *computed.Computed) *int { return &c.Widows },
+			one(readWhole), (*ctx).resolveAtLeastOne, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
 			return &c.OwnGrid().Columns, &c.OwnGrid().Subgrid.Width
@@ -2797,14 +2782,14 @@ var props = func() map[string]prop {
 				return computed.FlowRow
 			}, flips[computed.GridFlow](),
 		),
-		"grid-column-start": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[0] },
-			gridLine, flips[computed.GridLine]()),
-		"grid-column-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[1] },
-			gridLine, flips[computed.GridLine]()),
-		"grid-row-start": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[0] },
-			gridLine, flips[computed.GridLine]()),
-		"grid-row-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
-			gridLine, flips[computed.GridLine]()),
+		"grid-column-start": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[0] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
+		"grid-column-end": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[1] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
+		"grid-row-start": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[0] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
+		"grid-row-end": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
 
 		"font-family": plain(
 			func(c *computed.Computed) *[]string { return &c.Font.Family },
@@ -2815,7 +2800,7 @@ var props = func() map[string]prop {
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
 		propFontStyle: fontStyleProp(),
-		propFontPalette: field(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
+		propFontPalette: plain(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
@@ -2823,46 +2808,42 @@ var props = func() map[string]prop {
 		propSynthStyle:     synthesisProp(propSynthStyle),
 		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
 		propSynthPosition:  synthesisProp(propSynthPosition),
-		propFontVariations: field(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
-			func(_ *ctx, v []Component) []computed.FontVariation {
+		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
+			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
 				return out
 			}, fontVariationsMoving),
 		"line-height": onElement(func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
 			one(readLineHeight), (*ctx).resolveLineHeight, lineHeights),
 		propCaps: keyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }, capsWords),
-		propLigatures: field(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
+		propLigatures: plain(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			variantField(propLigatures), flips[string]()),
-		propNumeric: field(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
+		propNumeric: plain(func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
 			variantField(propNumeric), flips[string]()),
-		propEastAsian: field(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
+		propEastAsian: plain(func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
 			variantField(propEastAsian), flips[string]()),
-		propAlternates: field(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
+		propAlternates: plain(func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
 			variantField(propAlternates), flips[string]()),
-		propPosition: field(func(c *computed.Computed) *string { return &c.FontVariant.Position },
+		propPosition: plain(func(c *computed.Computed) *string { return &c.FontVariant.Position },
 			variantField(propPosition), flips[string]()),
 		propFeatures: field(func(c *computed.Computed) *string { return &c.FeatureSettings }, featureSettings,
 			flips[string]()),
 		propOpticalSizing: keyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing },
 			map[string]bool{kwAuto: false, kwNone: true}),
 		propKerning: keyword(func(c *computed.Computed) *computed.FontKerning { return &c.Kerning }, kerningWords),
-		propFontSizeAdjust: field(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
-			(*ctx).fontSizeAdjust, sizeAdjusts),
-		propHyphens: field(func(c *computed.Computed) *string { return &c.Hyphenation.Hyphens }, hyphensOf,
-			flips[string]()),
-		propHyphenateCharacter: field(func(c *computed.Computed) *string { return &c.Hyphenation.Character },
-			hyphenCharacterOf, flips[string]()),
+		propFontSizeAdjust: onElement(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
+			readSizeAdjust, (*ctx).resolveSizeAdjust, sizeAdjusts),
 		propHyphenateChars: field(func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
 			(*ctx).hyphenChars, hyphenCharsMoving),
-		propHyphenateLines: field(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
-			(*ctx).hyphenLines, hyphenLinesMoving),
+		propHyphenateLines: onElement(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
+			one(readLines), (*ctx).resolveLines, hyphenLinesMoving),
 		"letter-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
 			one(readLength), (*ctx).resolveSpacing, textSpacings),
 		"word-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
 			one(readLength), (*ctx).resolveSpacing, textSpacings),
 		"color": describedTextColor().prop(),
-		propColorScheme: field(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
-			func(_ *ctx, v []Component) computed.ColorScheme { return colorScheme(v) }, flips[computed.ColorScheme]()),
+		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
+			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": {
 			set: func(x *ctx, v []Component) {
 				kw := strings.ToLower(v[0].Text)
@@ -2876,22 +2857,22 @@ var props = func() map[string]prop {
 		"text-rendering": keyword(func(c *computed.Computed) *computed.TextRendering { return &c.TextRendering },
 			map[string]computed.TextRendering{"auto": computed.TextRenderingAuto, "optimizespeed": computed.OptimizeSpeed,
 				"optimizelegibility": computed.OptimizeLegibility, "geometricprecision": computed.GeometricPrecision}),
-		propTextTransform: field(func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
+		propTextTransform: plain(func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
 			textTransformOf, flips[computed.TextTransform]()),
-		propTextAlignLast: field(func(c *computed.Computed) *string { return &c.AlignLast }, lowerKeyword,
+		propTextAlignLast: plain(func(c *computed.Computed) *string { return &c.AlignLast }, lowerKeyword,
 			flips[string]()),
-		propTextJustify: field(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
-		propInteractivity: field(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
+		propTextJustify: plain(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
+		propInteractivity: plain(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
 		propOverlay: field(func(c *computed.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
-		propAlignmentBaseline: field(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
+		propAlignmentBaseline: plain(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
-		propDominantBaseline: field(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
+		propDominantBaseline: plain(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
 			flips[string]()),
-		propBaselineSource: field(func(c *computed.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
+		propBaselineSource: plain(func(c *computed.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
 			flips[string]()),
-		propBaselineShift: field(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
-			baselineShiftOf, baselineShiftMoving),
+		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
+			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
 		propWhiteSpaceTrim: field(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
 			flips[string]()),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
@@ -2938,16 +2919,8 @@ var props = func() map[string]prop {
 		"line-break": keyword(func(c *computed.Computed) *computed.LineBreak { return &c.LineBreak },
 			map[string]computed.LineBreak{"auto": computed.LineBreakAuto, "loose": computed.LineBreakLoose,
 				"normal": computed.LineBreakNormal, "strict": computed.LineBreakStrict, "anywhere": computed.LineBreakAnywhere}),
-		"scrollbar-width": {
-			set: func(x *ctx, v []Component) {
-				x.c.ScrollbarNone, x.c.ScrollbarThin = isWord(v[0], "none"), isWord(v[0], "thin")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.ScrollbarNone, dst.ScrollbarThin = src.ScrollbarNone, src.ScrollbarThin
-			},
-			anim: anim{kind: discrete},
-		},
-		"scrollbar-gutter": scrollbarGutter(),
+		"scrollbar-width":  scrollbarWidthProp(),
+		"scrollbar-gutter": scrollbarGutterProp(),
 		"scrollbar-color":  scrollbarColor(),
 		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
 			return isWord(v[0], "ellipsis")
@@ -3072,9 +3045,8 @@ var props = func() map[string]prop {
 			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)),
 		"clip": field(
 			func(c *computed.Computed) *computed.ClipRect { return &c.OwnRare().Clip }, clipRect, clipRects).painted(),
-		"text-shadow": field(func(c *computed.Computed) *[]computed.Shadow {
-			return &c.TextShadows
-		}, (*ctx).shadows, shadows),
+		"text-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.TextShadows },
+			readShadows, (*ctx).resolveShadows, shadows),
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
 		// 48ths of the font size
@@ -3092,8 +3064,8 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *color.Color { return &c.TextDecoration.Color }),
 		propEmphasisColor: currentField(computed.EmphasisCurrent,
 			func(c *computed.Computed) *color.Color { return &c.EmphasisColor }),
-		propEmphasisStyle: field(func(c *computed.Computed) *string { return &c.EmphasisStyle }, emphasisStyleOf,
-			flips[string]()),
+		propEmphasisStyle: onElement(func(c *computed.Computed) *string { return &c.EmphasisStyle },
+			readEmphasis, (*ctx).resolveEmphasis, flips[string]()),
 		propEmphasisPosition: field(func(c *computed.Computed) *string { return &c.EmphasisPosition },
 			emphasisPositionOf, flips[string]()),
 		"text-decoration-thickness": onElement(
@@ -3168,23 +3140,23 @@ var props = func() map[string]prop {
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
 		propMaskBorderMode: keyword(func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
-		"box-shadow": field(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
-			(*ctx).shadows, shadows).painted(),
-		propOutlineWidth: field(func(c *computed.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
-		"outline-style":  keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
+		"box-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
+			readShadows, (*ctx).resolveShadows, shadows).painted(),
+		propOutlineWidth: onElement(func(c *computed.Computed) *float32 { return &c.OutlineWidth },
+			one(readWidth), (*ctx).resolveWidth, widths),
+		"outline-style": keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
 		"outline-color": currentField(computed.OutlineCurrent,
 			func(c *computed.Computed) *color.Color { return &c.OutlineColor }).painted(),
 		"outline-offset": onElement(func(c *computed.Computed) *float32 { return &c.OutlineOffset },
 			one(readLength), (*ctx).resolvePixels, numbers(-math.MaxFloat32, math.MaxFloat32)),
-		propOpacity: field(func(c *computed.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
-			return float32(clamp01(float64(x.num(v[0]))))
-		}, numbers(0, 1)).painted(),
-		"transform": field(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
-			(*ctx).transform, transforms).painted(),
-		"filter": field(func(c *computed.Computed) *[]computed.Filter { return &c.Filters }, (*ctx).filters,
-			filters).painted(),
-		"backdrop-filter": field(func(c *computed.Computed) *[]computed.Filter { return &c.BackdropFilters }, (*ctx).filters,
-			filters).painted(),
+		propOpacity: onElement(func(c *computed.Computed) *float32 { return &c.Opacity },
+			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)).painted(),
+		"transform": onElement(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
+			readTransforms, (*ctx).resolveTransforms, transforms).painted(),
+		"filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.Filters },
+			readFilters, (*ctx).resolveFilters, filters).painted(),
+		"backdrop-filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.BackdropFilters },
+			readFilters, (*ctx).resolveFilters, filters).painted(),
 		"mix-blend-mode": keyword(func(c *computed.Computed) *computed.BlendMode { return &c.BlendMode }, blendModes),
 		"isolation": keyword(func(c *computed.Computed) *bool { return &c.Isolate },
 			map[string]bool{"auto": false, "isolate": true}),
@@ -3200,12 +3172,12 @@ var props = func() map[string]prop {
 			return &c.PerspectiveOrigin
 		},
 			perspectiveOrigin, pairs(anyLength)),
-		"translate": field(func(c *computed.Computed) *computed.Translation { return &c.Translate },
-			(*ctx).translate, translations).painted(),
-		"rotate": field(func(c *computed.Computed) *computed.Rotation { return &c.Rotate },
-			(*ctx).rotate, rotations).painted(),
-		"scale": field(func(c *computed.Computed) *computed.Scaling { return &c.Scale },
-			(*ctx).scale, scalings).painted(),
+		"translate": onElement(func(c *computed.Computed) *computed.Translation { return &c.Translate },
+			readTranslation, (*ctx).resolveTranslation, translations).painted(),
+		"rotate": onElement(func(c *computed.Computed) *computed.Rotation { return &c.Rotate },
+			readRotation, (*ctx).resolveRotation, rotations).painted(),
+		"scale": onElement(func(c *computed.Computed) *computed.Scaling { return &c.Scale },
+			readScaling, (*ctx).resolveScaling, scalings).painted(),
 		"appearance": keyword(func(c *computed.Computed) *computed.Appearance { return &c.Appearance }, appearances),
 		"resize": keyword(func(c *computed.Computed) *computed.Resize { return &c.Resize },
 			map[string]computed.Resize{"none": computed.ResizeNone, "both": computed.ResizeBoth,
@@ -3325,20 +3297,6 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 		return filters
 	}
 	return out
-}
-
-// scrollbarGutter is scrollbar-gutter: stable, and both-edges beside it.
-func scrollbarGutter() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			x.c.GutterStable = !isWord(v[0], "auto")
-			x.c.GutterBothEdges = len(v) == 2
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.GutterStable, dst.GutterBothEdges = src.GutterStable, src.GutterBothEdges
-		},
-		anim: anim{kind: discrete},
-	}
 }
 
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
@@ -3623,28 +3581,6 @@ func tiling(_ *ctx, v []Component) computed.BackgroundRepeat {
 	return computed.BackgroundRepeat{X: t, Y: t}
 }
 
-func gridLine(x *ctx, v []Component) computed.GridLine {
-	var g computed.GridLine
-	span, n := false, 0
-	for _, c := range v {
-		switch {
-		case isWord(c, "auto"):
-		case isWord(c, "span"):
-			span = true
-		case c.Kind == Ident:
-			g.Name = c.Text
-		default:
-			n = x.whole(c)
-		}
-	}
-	if span {
-		g.Span = max(n, 1)
-	} else {
-		g.Line = n
-	}
-	return g
-}
-
 // fontKeywords are font-size's keywords, Font.Keyword counting from 1,
 // and their sizes: a browser's for text in its default monospace font
 // (decision 0259) and for the rest.
@@ -3881,32 +3817,6 @@ func (x *ctx) autoTracks(v []Component) []computed.Track {
 	return out
 }
 
-func (x *ctx) shadows(v []Component) []computed.Shadow {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	var out []computed.Shadow
-	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
-		s := computed.Shadow{Color: x.c.Color, CurrentColor: true}
-		var ls []float32
-		for _, c := range part {
-			switch {
-			case isWord(c, kwInset):
-				s.Inset = true
-			case length(c) == nil:
-				ls = append(ls, x.px(c))
-			default:
-				s.Color = x.color(c)
-				s.CurrentColor = isWord(c, kwCurrentColor)
-			}
-		}
-		ls = append(ls, 0, 0)
-		s.X, s.Y, s.Blur, s.Spread = ls[0], ls[1], ls[2], ls[3]
-		out = append(out, s)
-	}
-	return out
-}
-
 //nolint:gochecknoglobals // lookup table
 var blendModes = map[string]computed.BlendMode{
 	"normal": computed.BlendNormal, "multiply": computed.BlendMultiply, "screen": computed.BlendScreen,
@@ -3924,166 +3834,6 @@ var filterKinds = map[string]computed.FilterKind{
 	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter,
 	"saturate": computed.Saturate,
 	"sepia":    computed.Sepia, "drop-shadow": computed.DropShadow,
-}
-
-// filters are filter's functions; grayscale, invert, opacity and sepia
-// past 100% are 100%, as Chrome computes them.
-func (x *ctx) filters(v []Component) []computed.Filter {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	out := make([]computed.Filter, 0, len(v))
-	for _, c := range v {
-		if ref, ok := filterURL(c); ok {
-			out = append(out, computed.Filter{Kind: computed.FilterURL, Ref: strings.TrimPrefix(ref, "#")})
-			continue
-		}
-		f := computed.Filter{Kind: filterKinds[strings.ToLower(c.Text)], Amount: 1}
-		args := items(c.Args)
-		switch f.Kind {
-		case computed.Blur, computed.HueRotate:
-			f.Amount = 0
-			if len(args) > 0 && f.Kind == computed.Blur {
-				f.Amount = x.px(args[0])
-			} else if len(args) > 0 {
-				f.Amount = float32(x.angle(args[0]))
-			}
-		case computed.DropShadow:
-			f.Amount = 0
-			f.Shadow = computed.Shadow{Color: x.c.Color, CurrentColor: true}
-			var ls []float32
-			for _, a := range args {
-				if length(a) == nil {
-					ls = append(ls, x.px(a))
-				} else {
-					f.Shadow.Color, f.Shadow.CurrentColor = x.color(a), isWord(a, kwCurrentColor)
-				}
-			}
-			ls = append(ls, 0)
-			f.Shadow.X, f.Shadow.Y, f.Shadow.Blur = ls[0], ls[1], ls[2]
-		case computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Sepia:
-			if len(args) > 0 {
-				f.Amount = min(x.num(args[0]), 1)
-			}
-		case computed.Brightness, computed.Contrast, computed.Saturate:
-			if len(args) > 0 {
-				f.Amount = x.num(args[0])
-			}
-		case computed.FilterURL:
-		}
-		out = append(out, f)
-	}
-	return out
-}
-
-func (x *ctx) transform(v []Component) []computed.TransformOp {
-	if isWord(v[0], kwNone) {
-		return nil
-	}
-	var out []computed.TransformOp
-	for _, c := range v {
-		args := items(c.Args)
-		var a []Component
-		for _, arg := range args {
-			if arg.Kind != Comma {
-				a = append(a, arg)
-			}
-		}
-		out = append(out, x.transformOp(strings.ToLower(c.Text), a))
-	}
-	return out
-}
-
-// transformOp is the transform function name with its arguments a.
-func (x *ctx) transformOp(name string, a []Component) computed.TransformOp {
-	rad := func(i int) float32 { return float32(x.angle(a[i]) * math.Pi / 180) }
-	var op computed.TransformOp
-	switch name {
-	case fnTranslate, fnTranslateX, fnTranslateY:
-		op.Kind = computed.Translate
-		op.X, op.Y = computed.Px(0), computed.Px(0)
-		if name == fnTranslateY {
-			op.Y = x.length(a[0])
-		} else {
-			op.X = x.length(a[0])
-			if len(a) > 1 {
-				op.Y = x.length(a[1])
-			}
-		}
-	case fnScale, fnScaleX, fnScaleY:
-		op.Kind = computed.ScaleOp
-		op.A[0], op.A[1] = 1, 1
-		switch name {
-		case fnScaleX:
-			op.A[0] = x.num(a[0])
-		case fnScaleY:
-			op.A[1] = x.num(a[0])
-		default:
-			op.A[0], op.A[1] = x.num(a[0]), x.num(a[0])
-			if len(a) > 1 {
-				op.A[1] = x.num(a[1])
-			}
-		}
-	case fnRotate:
-		op.Kind = computed.Rotate
-		op.A[0] = rad(0)
-	case fnSkew, fnSkewX, fnSkewY:
-		op.Kind = computed.Skew
-		switch name {
-		case fnSkewY:
-			op.A[1] = rad(0)
-		default:
-			op.A[0] = rad(0)
-			if len(a) > 1 {
-				op.A[1] = rad(1)
-			}
-		}
-	case fnMatrix:
-		op.Kind = computed.Matrix
-		for i := range 6 {
-			op.A[i] = float32(a[i].Num)
-		}
-	default:
-		return x.transformOp3D(name, a)
-	}
-	return op
-}
-
-func (x *ctx) translate(v []Component) computed.Translation {
-	if isWord(v[0], kwNone) {
-		return computed.Translation{}
-	}
-	t := computed.Translation{X: x.length(v[0]), Y: computed.Px(0), Set: true}
-	if len(v) > 1 {
-		t.Y = x.length(v[1])
-	}
-	if len(v) > 2 {
-		t.Z = x.px(v[2])
-	}
-	return t
-}
-
-func (x *ctx) rotate(v []Component) computed.Rotation {
-	if isWord(v[0], kwNone) {
-		return computed.Rotation{}
-	}
-	deg, axis, _ := rotation(v)
-	return computed.Rotation{Deg: float32(x.angle(deg)), Axis: axis, Set: true}
-}
-
-func (x *ctx) scale(v []Component) computed.Scaling {
-	if isWord(v[0], kwNone) {
-		return computed.Scaling{}
-	}
-	s := computed.Scaling{X: x.num(v[0]), Z: 1, Set: true}
-	s.Y = s.X
-	if len(v) > 1 {
-		s.Y = x.num(v[1])
-	}
-	if len(v) > 2 {
-		s.Z = x.num(v[2])
-	}
-	return s
 }
 
 func (x *ctx) origin(v []Component) computed.Size[computed.Length] {

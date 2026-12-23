@@ -67,7 +67,7 @@ func checkTextTransform(v []Component) error {
 }
 
 // textTransformOf is text-transform's computed value.
-func textTransformOf(_ *ctx, v []Component) computed.TextTransform {
+func textTransformOf(v []Component) computed.TextTransform {
 	tt, _ := readTextTransform(v)
 
 	return tt

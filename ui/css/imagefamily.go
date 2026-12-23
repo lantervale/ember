@@ -171,8 +171,8 @@ func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 	middle := computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
 	g := &computed.Gradient{Kind: s.kind, At: middle, Circle: s.circle, Size: s.size}
 	switch {
-	case s.angled:
-		g.Angle = float32(x.resolveAngle(s.angle))
+	case s.angled && s.angle != nil:
+		g.Angle = float32(x.resolveAngle(*s.angle))
 	case s.toward:
 		g.Corner, g.Angle = s.corner, s.sideAngle
 	case s.kind == computed.LinearGradient:
@@ -192,16 +192,6 @@ func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 	g.Stops = mixedStops(g.Stops, written, s.method, s.legacy)
 
 	return g
-}
-
-// resolveAngle is an angle of a gradient in degrees on the element, 0 for
-// none.
-func (x *ctx) resolveAngle(d *Dim) float64 {
-	if d == nil {
-		return 0
-	}
-
-	return float64(computed.Finite(d.Absolute(x.units(d)).Resolve(0), math.MaxFloat32))
 }
 
 // resolveStopAt is a stop's position on the element: a conic gradient's

@@ -9,22 +9,23 @@ import "github.com/lantervale/ember/ui/internal/computed"
 // percentage, kept as a Calc; and a calc-size() as its multiple of the basis's
 // size plus the rest.
 func (x *ctx) resolveLength(s specifiedLength) computed.Length {
-	if s.sized != nil {
-		return x.resolveCalcSize(s.sized)
+	if s.Sized() != nil {
+		return x.resolveCalcSize(s.Sized())
 	}
-	if s.kind != computed.Fixed && s.kind != computed.FitContent {
-		return computed.Length{Kind: s.kind}
+	if s.Kind() != computed.Fixed && s.Kind() != computed.FitContent {
+		return computed.Length{Kind: s.Kind()}
 	}
-	if s.dim == nil {
+	maths := s.Maths()
+	if maths == nil {
 		return x.resolveCommonLength(s)
 	}
-	d := *s.dim
+	d := *maths
 	if d.IsFlex() {
 		return computed.Length{Kind: computed.Fr, Px: float32(d.Fr)}
 	}
 
 	d = d.Absolute(x.units(&d))
-	l := computed.Length{Kind: s.kind, IsPercent: d.HasPercent()}
+	l := computed.Length{Kind: s.Kind(), IsPercent: d.HasPercent()}
 	if d.HasTerms() {
 		l.Px, l.IsPercent, l.Calc = computed.Finite(d.Resolve(0), computed.MaxLength), true, calcOf(d)
 		return l
@@ -37,16 +38,17 @@ func (x *ctx) resolveLength(s specifiedLength) computed.Length {
 // resolveCommonLength is a sum of pixels, ems, rems and a percentage on the
 // element, as Absolute then Resolve of its maths give it.
 func (x *ctx) resolveCommonLength(s specifiedLength) computed.Length {
-	px := s.px
-	if s.em != 0 || s.rem != 0 {
-		px += s.em*float64(x.em) + s.rem*float64(x.rem)
+	px := s.Px()
+	if s.Em() != 0 || s.Rem() != 0 {
+		px += s.Em()*float64(x.em) + s.Rem()*float64(x.rem)
 	}
+	percent, isPercent := s.Percent()
 
 	return computed.Length{
-		Kind:      s.kind,
+		Kind:      s.Kind(),
 		Px:        computed.Finite(px, computed.MaxLength),
-		Percent:   computed.Finite(s.pct, computed.MaxLength),
-		IsPercent: s.percent,
+		Percent:   computed.Finite(percent, computed.MaxLength),
+		IsPercent: isPercent,
 	}
 }
 
@@ -54,19 +56,20 @@ func (x *ctx) resolveCommonLength(s specifiedLength) computed.Length {
 // and the rest, from the calculation worked at size 0 and 1, on the basis's
 // size.
 func (x *ctx) resolveCalcSize(s *specifiedCalcSize) computed.Length {
-	if s.bends {
-		b, kept := x.resolveLength(s.basis), x.resolveLength(s.kept)
+	if calculation, bends := s.Bent(); bends {
+		b, kept := x.resolveLength(s.Basis()), x.resolveLength(calculation)
 		return computed.Length{Kind: b.Kind, Sized: true, Calc: kept.Calc}
 	}
-	zero, one := x.resolveLength(s.zero), x.resolveLength(s.one)
+	atZero, atOne := s.Line()
+	zero, one := x.resolveLength(atZero), x.resolveLength(atOne)
 	scale := one.Px - zero.Px
 	rest := computed.Length{Kind: computed.Fixed, Px: zero.Px, Percent: zero.Percent, IsPercent: zero.IsPercent}
-	if s.any {
+	if s.Any() {
 		return rest
 	}
 
-	b := x.resolveLength(s.basis)
-	if s.basis.keyword() {
+	b := x.resolveLength(s.Basis())
+	if s.Basis().Keyword() {
 		b.Sized, b.Scale = true, 1
 	}
 	if !b.Sized {
