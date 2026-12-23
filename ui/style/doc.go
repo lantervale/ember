@@ -5,5 +5,6 @@
 // on are defined under ui/internal and named here by alias, with their
 // constructors, as they come: a rule (Rule), a sheet of rules (Sheet), and the
 // properties Width, Display, Cursor, Position, TextAlign, AlignItems,
-// JustifyContent, Color and BackgroundColor today.
+// JustifyContent, Color, BackgroundColor, the paddings, the margins, the gaps
+// and the radii of the corners today.
 package style

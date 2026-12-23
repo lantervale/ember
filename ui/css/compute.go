@@ -2222,6 +2222,11 @@ func lengthField(get func(*computed.Computed) *computed.Length, how interp[compu
 	return describedLength(get, how).lateProp()
 }
 
+// gapField is row-gap or column-gap: a length, or normal, which reads as auto.
+func gapField(get func(*computed.Computed) *computed.Length) prop {
+	return writtenBy(lengthField(get, sizeLength), gapDeclared)
+}
+
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
 	return describedColor(get, how).prop()
 }
@@ -2610,12 +2615,12 @@ var props = func() map[string]prop {
 		"flex-shrink": onElement(func(c *computed.Computed) *float32 { return &c.OwnFlex().Shrink },
 			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"flex-basis": sizeProp(func(c *computed.Computed) *computed.Length { return &c.OwnFlex().Basis }),
-		"row-gap": lengthField(func(c *computed.Computed) *computed.Length {
+		"row-gap": gapField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Height
-		}, sizeLength),
-		"column-gap": lengthField(func(c *computed.Computed) *computed.Length {
+		}),
+		"column-gap": gapField(func(c *computed.Computed) *computed.Length {
 			return &c.OwnFlex().Gap.Width
-		}, sizeLength),
+		}),
 		propAlignItems:  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }),
 		"align-self":    selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignSelf }),
 		"align-content": alignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent }),

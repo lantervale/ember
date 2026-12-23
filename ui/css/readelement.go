@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // The longhands of one length-percentage, a keyword or two beside it, that
@@ -54,7 +55,7 @@ func readWidth(c Component) (specifiedWidth, bool) {
 
 // specifiedCorner is a corner's radii as declared: one length for a round
 // corner, two for an elliptical one.
-type specifiedCorner [2]specifiedLength
+type specifiedCorner = values.Corner
 
 // readCorner reads one or two lengths.
 func readCorner(v []Component) (specifiedCorner, bool) {
