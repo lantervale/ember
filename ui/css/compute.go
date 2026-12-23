@@ -2807,7 +2807,7 @@ var props = func() map[string]prop {
 		propTextJustify: plain(func(c *computed.Computed) *string { return &c.Justify }, justifyOf, flips[string]()),
 		propInteractivity: plain(func(c *computed.Computed) *string { return &c.Interactivity }, lowerKeyword,
 			flips[string]()),
-		propOverlay: field(func(c *computed.Computed) *string { return &c.Overlay }, overlayDeclared, flips[string]()),
+		propOverlay: onElement(overlayValue, one(readWord), (*ctx).resolveOverlay, flips[string]()),
 		propAlignmentBaseline: plain(func(c *computed.Computed) *string { return &c.Baseline.Alignment }, lowerKeyword,
 			flips[string]()),
 		propDominantBaseline: plain(func(c *computed.Computed) *string { return &c.DominantBaseline }, lowerKeyword,
