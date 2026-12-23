@@ -121,23 +121,6 @@ func (x *ctx) imageFunctionSource(c Component) string {
 
 // canonicalImageFunction writes image() as getComputedStyle does: its
 // tag, its picture as url("…"), its colour as computed.
-func (x *ctx) canonicalImageFunction(c Component) string {
-	fn, err := imageParts(c)
-	if err != nil {
-		return x.written([]Component{c})
-	}
-	parts := make([]string, 0, 2)
-	if fn.hasSrc {
-		parts = append(parts, fn.tagged("url("+strconv.Quote(x.imageAddress(fn))+")"))
-	}
-	if fn.hasFill {
-		current := currentColourOf(x.c)
-		own := withCurrentColourWithin(*fn.colour, current)
-		parts = append(parts, x.written(computedColours([]Component{own})))
-	}
-	return fnImage + "(" + strings.Join(parts, ", ") + ")"
-}
-
 // tagged is picture after the function's direction tag, where it has one.
 func (fn imageFunction) tagged(picture string) string {
 	if fn.tag == "" {

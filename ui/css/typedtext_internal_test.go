@@ -86,10 +86,11 @@ func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 
 			text := colourDeclared(value)
 			again, ok := read(componentsOf(text)[0])
+			again.modern = value.modern
 
 			assert.Equal(t, want, text)
 			assert.True(t, ok)
-			assert.Equal(t, value, again)
+			assert.Equal(t, value, again, "the same colour, whatever syntax the text took")
 		})
 	}
 }

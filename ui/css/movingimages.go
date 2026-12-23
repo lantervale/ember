@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -16,13 +17,6 @@ var (
 // imageText is an image or a list of them as getComputedStyle writes
 // it: its colours computed in the element's scheme, currentColor its
 // colour, then its gradients written as computedImages does.
-func (x *ctx) imageText(v []Component) string {
-	current := currentColourOf(x.c)
-	inItsScheme := inScheme(v, x.c.Dark)
-	resolved := computedColours(withCurrentColour(inItsScheme, current))
-	return x.computedImages(resolved)
-}
-
 // imagesText is background-image's or mask-image's layers as their
 // cascade wrote them: none with no layer, the initial value, and ""
 // where one has no text.
@@ -42,6 +36,3 @@ func imagesText(images []computed.Image) string {
 
 // fadeGradientText is a gradient of a cross-fade() as computed, which
 // names it in the cross-fade's own address.
-func (x *ctx) fadeGradientText(v []Component) string {
-	return canonicalGradient(v[0], x.computedWords)
-}

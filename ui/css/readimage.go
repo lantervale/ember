@@ -37,7 +37,6 @@ type specifiedImage struct {
 	fades    []specifiedFade
 	function *specifiedImageFn
 	colour   specifiedColour
-	written  []Component
 	// dark is the image read in the dark scheme, where light-dark() or a
 	// system colour makes it another; nil where the scheme changes nothing.
 	dark *specifiedImage
@@ -47,6 +46,10 @@ type specifiedImage struct {
 // kind, its first part, its colour interpolation method and its stops.
 type specifiedGradient struct {
 	kind computed.GradientKind
+	// sizes are a radial gradient's explicit size, one length for a
+	// circle or two for an ellipse, kept for the text; drawn as the
+	// farthest corner (10-missing).
+	sizes []specifiedLength
 	// angle is a linear gradient's angle or a conic one's from angle, set
 	// when one is written; a number written there is 0.
 	angle  *Dim
@@ -67,12 +70,15 @@ type specifiedGradient struct {
 }
 
 // specifiedStop is a colour stop: its colour and, when placed, where it
-// stands, a conic gradient's as the angle or percentage of a turn written.
+// stands, a conic gradient's as the angle or percentage of a turn written;
+// or a transition hint, a position alone between two stops, which the text
+// keeps and the drawing leaves out (10-missing).
 type specifiedStop struct {
 	colour specifiedColour
 	at     specifiedLength
 	turn   *Dim
 	placed bool
+	hint   bool
 }
 
 // specifiedFade is one picture of a cross-fade(): the picture and its
@@ -133,7 +139,7 @@ func readImageAsWritten(v []Component) (specifiedImage, bool) {
 		return specifiedImage{}, false
 	}
 	first := v[0]
-	s := specifiedImage{written: v}
+	var s specifiedImage
 	switch {
 	case isWord(first, kwNone):
 		s.kind = imgNone
@@ -191,6 +197,9 @@ func readGradient(kind computed.GradientKind, c Component) *specifiedGradient {
 	g.legacy = legacyStops(parts)
 	for _, p := range parts {
 		if len(p) == 1 && colorTerm(p[0]) != nil {
+			hint := specifiedStop{hint: true, placed: true}
+			hint.readPosition(kind, p[0])
+			g.stops = append(g.stops, hint)
 			continue
 		}
 		colour, _ := readColourValue(false)(p[0])
@@ -238,7 +247,12 @@ func (g *specifiedGradient) readPrelude(d []Component) {
 				g.size = computed.FarthestSide
 			}
 			if sizeLP(d[0]) == nil {
-				d = d[radialSizes(d):]
+				n := radialSizes(d)
+				for _, size := range d[:n] {
+					l, _ := readLength(size)
+					g.sizes = append(g.sizes, l)
+				}
+				d = d[n:]
 				continue
 			}
 			d = d[1:]
@@ -303,7 +317,7 @@ func readFades(c Component) []specifiedFade {
 // readFadePicture reads one picture of a cross-fade(): an image(), a
 // gradient, a url() or a colour.
 func readFadePicture(c Component) specifiedImage {
-	s := specifiedImage{written: []Component{c}}
+	var s specifiedImage
 	switch {
 	case isImageFunction(c):
 		s.kind = imgFunction

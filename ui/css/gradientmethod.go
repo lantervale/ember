@@ -209,55 +209,9 @@ func withoutImpliedEllipse(v []Component) []Component {
 // computed, as getComputedStyle writes it: each gradient's interpolation
 // method after its own words, its default left out, its lengths in
 // pixels and its position from the box's top-left.
-func (x *ctx) computedImages(v []Component) string {
-	layers := splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
-	written := make([]string, len(layers))
-	for i, layer := range layers {
-		written[i] = x.written(layer)
-		if len(layer) != 1 {
-			continue
-		}
-		if _, ok := gradientKind(layer[0]); ok {
-			written[i] = canonicalGradient(layer[0], x.computedWords)
-		}
-		if isCrossFade(layer[0]) {
-			written[i] = x.canonicalCrossFade(layer[0])
-		}
-		if isImageFunction(layer[0]) {
-			written[i] = x.canonicalImageFunction(layer[0])
-		}
-	}
-	return strings.Join(written, ", ")
-}
-
 // computedWords are a gradient's words as computed: colours as they
 // compute, lengths in pixels, and a position after at from the box's
 // top-left.
-func (x *ctx) computedWords(v []Component) string {
-	v = computedColours(v)
-	at := len(v)
-	for i, c := range v {
-		if isWord(c, "at") {
-			at = i
-			break
-		}
-	}
-	words := x.written(v[:at])
-	if at == len(v) {
-		return words
-	}
-
-	place, err := readPlaceAt(x, v[at+1:])
-	if err != nil {
-		return x.written(v)
-	}
-	position := "at " + lengthValue(place[0]) + " " + lengthValue(place[1])
-	if words == "" {
-		return position
-	}
-	return words + " " + position
-}
-
 func holdsNone(args []Component) bool {
 	for _, a := range args {
 		if isWord(a, kwNone) {
