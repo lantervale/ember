@@ -183,7 +183,7 @@ func TestParseDropsBadValues(t *testing.T) {
 		!strings.HasSuffix(got, `, found "run-in"`) {
 		t.Errorf("warnings: %s", got)
 	}
-	if n := len(sheet.Rules[0].Decls); n != 2 {
+	if n := len(sheet.Rules[0].Declarations()); n != 2 {
 		t.Errorf("kept %d declarations", n)
 	}
 }
