@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -19,7 +20,7 @@ const fadeIn = `@keyframes in { from { opacity: 0 } to { opacity: 1 } }
 
 func TestAnimationsRunOnTheWorldsRealTime(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(fadeIn))
+	doc := ui.NewDocument(css.CSS(fadeIn))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
@@ -37,7 +38,7 @@ func TestAnimationsRunOnTheWorldsRealTime(t *testing.T) {
 
 func TestAnimationEventsAreWorldEventsAndCallbacks(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(`@keyframes in { from { opacity: 0 } } .card { animation: in 0.25s 2 }`))
+	doc := ui.NewDocument(css.CSS(`@keyframes in { from { opacity: 0 } } .card { animation: in 0.25s 2 }`))
 	var ended []ui.Event
 	card := ui.Div(ui.Class("card"), ui.OnAnimationEnd(func(e ui.Event) { ended = append(ended, e) }))
 	doc.Body().Append(card)
@@ -65,7 +66,7 @@ func TestAnimationEventsAreWorldEventsAndCallbacks(t *testing.T) {
 }
 
 func TestADocumentAnswersReducedMotion(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(fadeIn), ui.ReducedMotion())
+	doc := ui.NewDocument(css.CSS(fadeIn), ui.ReducedMotion())
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	doc.Layout(geom.V2(320, 200))
@@ -78,19 +79,19 @@ func TestADocumentAnswersReducedMotion(t *testing.T) {
 
 func TestAProgramsAnimationShowsWhereItSeeksIt(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(`.card { width: 80px; height: 20px; opacity: 0.8 }`))
+	doc := ui.NewDocument(css.CSS(`.card { width: 80px; height: 20px; opacity: 0.8 }`))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(1)
-	frames := []ui.Keyframe{
+	frames := []css.ScriptKeyframe{
 		{Offset: 0, Declarations: "opacity: 0; width: 0px"},
 		{Offset: 1, Declarations: "opacity: 1; width: 200px"},
 	}
 	timing := ui.Timing{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
 
-	fade := doc.Animate(card, frames, timing)
+	fade := css.Animate(doc, card, frames, timing)
 	w.RunFrames(1)
 	before := ui.ShownOpacity(card)
 	fade.Seek(25, true)
@@ -99,7 +100,7 @@ func TestAProgramsAnimationShowsWhereItSeeksIt(t *testing.T) {
 	w.RunFrames(30)
 	still := ui.ShownOpacity(card)
 
-	computed, _ := doc.ComputedValue(card, "width")
+	computed, _ := css.ComputedValue(doc, card, "width")
 
 	assert.InDelta(t, 0.8, before, 0.001, "no effect before a seek")
 	assert.InDelta(t, 0.25, quarter, 0.001, "a quarter of the way the next frame")

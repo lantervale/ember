@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAZoomedDocumentLaysOutInAViewportThatMuchSmaller(t *testing.T) {
-	full := ui.Div(ui.Style("height: 10px"))
+	full := ui.Div(css.Style("height: 10px"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.Zoom(2)}, full)
 	assert.Equal(t, float32(2), l.doc.Zoom())
 	assert.Equal(t, float32(304), full.Box().W, "a 640pt window holds 320pt of page at zoom 2, less body's margins")
@@ -26,7 +27,7 @@ func TestAZoomedDocumentLaysOutInAViewportThatMuchSmaller(t *testing.T) {
 }
 
 func TestAZoomedDocumentTakesClicksWhereItDrawsThem(t *testing.T) {
-	b := ui.Button(ui.Style("position: absolute; left: 100px; top: 50px; width: 60px; height: 20px"), ui.Text("Play"))
+	b := ui.Button(css.Style("position: absolute; left: 100px; top: 50px; width: 60px; height: 20px"), ui.Text("Play"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.Zoom(1.5)}, b)
 	in := l.win.Input()
 	in.SetMouse(geom.V2(130*1.5, 60*1.5))

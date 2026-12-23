@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -52,7 +53,7 @@ li { margin: 0 30% 0 15%; padding: 1em 0; border-top: 1px solid #999; } li a { d
 		"a footer clears the floats of the inline holding them": styled(
 			`main { display: inline; } main div { float: left; clear: left; width: 66%; padding: 8px 5% 8px 10%; }
 footer { clear: both; padding: 20px 10%; text-align: center; background: #134; }`,
-			ui.Div(ui.Style("width: 600px"),
+			ui.Div(css.Style("width: 600px"),
 				ui.Main(ui.Text("\n"),
 					ui.Div(ui.Text(sentence)), ui.Text("\n"), ui.Div(ui.Text(sentence+" "+sentence)), ui.Text("\n"),
 					ui.Footer(ui.A(ui.Attr("href", "#"), ui.Text("One")), ui.Text(" "), ui.A(ui.Attr("href", "#"), ui.Text("Two"))),

@@ -6,6 +6,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -17,7 +18,7 @@ body { background-color: var(--window-color); padding: 16px; }
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	cell := func(text string, attrs ...string) *ui.Node {
 		args := []ui.Arg{ui.Text(text)}
 		for i := 0; i+1 < len(attrs); i += 2 {

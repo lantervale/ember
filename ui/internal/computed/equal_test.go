@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -350,7 +351,7 @@ func copyOf(t *testing.T, v reflect.Value) reflect.Value {
 // element's, its ::before, ::after and ::marker's, and the viewport's.
 func corpus(t *testing.T) []*computed.Computed {
 	t.Helper()
-	d := ui.NewDocument(kit.Theme(), ui.ScrollingViewport(), ui.CSS(corpusSheet))
+	d := ui.NewDocument(kit.Theme(), ui.ScrollingViewport(), css.CSS(corpusSheet))
 	d.Body().Append(
 		kit.Panel(kit.Title("Kit"),
 			kit.Row(kit.Label("Name"), kit.TextInput("Heron"), kit.Button("Set"), kit.Button("Off", ui.Disabled())),

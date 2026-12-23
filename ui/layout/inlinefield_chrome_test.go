@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -18,7 +19,7 @@ input, textarea, select { display: inline; font: 16px Go }
 .sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
 
 	inlined := func(nodes ...*ui.Node) *ui.Document {
-		d := ui.NewDocument(ui.CSS(sheet))
+		d := ui.NewDocument(css.CSS(sheet))
 		d.Body().Append(nodes...)
 
 		return d
@@ -71,7 +72,7 @@ input, textarea, select { display: inline; font: 16px Go }
 		),
 		"wrapping": inlined(
 			ui.P(
-				ui.Style("width: 150px"),
+				css.Style("width: 150px"),
 				ui.Text("a few words before "),
 				ui.Input(ui.Class("sized")),
 				ui.Text(" and after it"),

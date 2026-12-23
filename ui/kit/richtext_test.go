@@ -3,6 +3,7 @@ package kit_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
@@ -56,7 +57,7 @@ func TestRichTextWrapsAsALabel(t *testing.T) {
 	src := "The [b]quick[/b] brown [i]fox[/i] jumps over the [color=#ffce76]lazy dog[/color]"
 	one := kit.RichText(src)
 	wrapped := kit.RichText(src, ui.Class("kit-wrap"))
-	d.Body().Append(ui.Div(ui.Style("width: 120px"), one), ui.Div(ui.Style("width: 120px"), wrapped))
+	d.Body().Append(ui.Div(css.Style("width: 120px"), one), ui.Div(css.Style("width: 120px"), wrapped))
 	d.Layout(geom.V2(400, 300))
 	assert.Greater(t, one.Box().W, float32(120), "one line, past its box")
 	assert.Equal(t, float32(120), wrapped.Box().W)

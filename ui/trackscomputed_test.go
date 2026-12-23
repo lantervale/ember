@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -13,12 +14,12 @@ import (
 // size 40px, given value.
 func computedTracks(t *testing.T, name, value string) string {
 	t.Helper()
-	box := ui.Div(ui.Style("font-size: 40px; " + name + ": " + value))
+	box := ui.Div(css.Style("font-size: 40px; " + name + ": " + value))
 	d := ui.NewDocument()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	got, _ := d.ComputedValue(box, name)
+	got, _ := css.ComputedValue(d, box, name)
 	return got
 }
 

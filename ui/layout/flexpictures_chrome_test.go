@@ -6,6 +6,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,11 +28,11 @@ br { clear: both }`)}}
 		"max-width: 10px", "max-height: 10px", "max-width: 10px; max-height: 12px",
 		"min-height: 34px; padding: 2px 3px", "min-height: 34px; border: 2px solid; box-sizing: border-box",
 		"min-width: 34px; width: 20px"}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "page.css"), ui.Images(fsys))
+	d := ui.NewDocument(css.Stylesheet(fsys, "page.css"), ui.Images(fsys))
 	for _, box := range [][]string{{"f"}, {"f", "c"}, {"f", "free"}, {"f", "c", "free"}} {
 		for _, pic := range []string{"sq.png", "tall.png"} {
 			for _, style := range pics {
-				d.Body().Append(ui.Div(ui.Class(box...), ui.Img(ui.Attr("src", pic), ui.Style(style))))
+				d.Body().Append(ui.Div(ui.Class(box...), ui.Img(ui.Attr("src", pic), css.Style(style))))
 			}
 			d.Body().Append(ui.Br())
 		}

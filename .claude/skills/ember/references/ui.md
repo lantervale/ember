@@ -8,10 +8,10 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 |---|---|
 | a Document | `ui.NewDocument(opts ...ui.DocumentOption) *ui.Document` |
 | ember's look (kit components need it) | `kit.Theme() ui.DocumentOption` |
-| a sheet written in the code | `ui.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
-| a CSS file, with its fonts | `ui.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
+| a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
+| a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
 | pictures for `url()` and `img` | `ui.Images(fsys fs.FS) ui.DocumentOption` |
-| sheets an `@import` names | `ui.FetchSheets(fetch ui.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
+| sheets an `@import` names | `css.FetchSheets(fetch css.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
 | pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string) ([]byte, error)`, called off the frame; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
 | SVG pictures in `img` and `url()` | `import _ "github.com/lantervale/ember/ui/svg"`: sized as Chrome sizes them (width and height, a view box alone, neither), rasterised at the size shown times the pixel ratio; text, clip-path, masks, filters and patterns are not drawn and go to `doc.Warnings()` naming the file |
 | user scrolls that move at once instead of gliding | `ui.InstantScrolls() ui.DocumentOption`, `doc.InstantScrolls()`, `doc.SetInstantScrolls(on)`: by default the wheel's notches, the keys and a track click glide as Chrome's (a notch up to 12 frames, a key 9); a trackpad (`win.Input().WheelPrecise()`) always moves at once; tests reading a scroll the next frame set it or run the glide out |
@@ -33,7 +33,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 |---|---|
 | `ui.ID(id)`, `ui.Class(names...)` | selectors, `doc.ByID`, automation paths |
 | `ui.Text(s)` | a text child |
-| `ui.Style(css)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
+| `css.Style(text)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
 | `ui.Attr(name, value)`, `ui.Type(t)`, `ui.Value(v)`, `ui.Placeholder(s)`, `ui.For(id)` | attributes |
 | `ui.Checked(on)`, `ui.Open()`, `ui.Disabled()`, `ui.Selected()`, `ui.Draggable()`, `ui.TabIndex(i)` | flags |
 | `ui.Attr("autofocus", "")` | the first focus |
@@ -99,7 +99,7 @@ Full table: `docs/05-ui/03-css.md`. Lay screens out with flex or grid.
 - **Text extras:** the `font` shorthand; `text-decoration` (underline, overline, line-through; solid, double, dotted, dashed); `vertical-align` (every value; `top | middle | bottom` on a cell); `list-style-type` disc, circle, square, a string or any counter style (decimal, lower/upper-alpha, lower/upper-roman, lower-greek… or one of the sheet's `@counter-style` rules: cyclic, numeric, alphabetic, symbolic, additive, fixed, extends, prefix/suffix, range, pad, negative, fallback), `list-style-image: url()`, `ol`/`li` `type`; `:link` matches an element with an `href`; installed fonts by name only with `ui.SystemFonts()` on the Document.
 - **Pseudo-elements:** `::before` and `::after` make a box inside their element once `content` is set (`content: ""` for a shape): any display, position, background or transition, `li:nth-child(2)::before`, `a:hover::after`. `content` takes strings, `attr(name)`, `url(pic.png)`, `counter(name[, style])`, `counters(name, ".")`, `open-quote`/`close-quote`; `counter-reset`, `counter-increment`, `counter-set` count, and a list's numbers are the `list-item` counter (`ol` `start`, `reversed`, `li` `value`). `li::marker` takes colour, font and `content` (`::before::marker` for a list-item `::before`); `content: url(pic.png)` alone on an element replaces it by the picture; checkboxes and radios take `::before`/`::after`; `q`'s marks follow `quotes`. Also `::placeholder` (color, opacity), `::selection` (background-color, color), `::backdrop`. A generated box is no element: no selector, automation or `Children()` sees it, and a click on it clicks its element. `::first-line` (colour, font, spacing, case, decoration, background: the line is broken in them, its inline elements inherit from it) and `::first-letter` (those, plus margins, padding, borders and `float` for a drop cap; the letter takes the punctuation round it).
 - **Selecting text:** nothing of a screen is selectable by default (`html { user-select: none }`, kit included). `user-select: text` on an element lets the player select its text with the pointer (drag, double click a word, triple click a block, Shift+click) and copy it (Cmd/Ctrl+C; Cmd/Ctrl+A selects all that can be) while no field has the focus; `user-select: all` takes an element whole, `none` leaves it out. `::selection { background-color; color }` styles it, inherited by what the element holds. From code: `doc.Selection()` (`Anchor`, `Focus`, `Text`, `Empty()`), `doc.Select(ui.Position{Node: textNode, Offset: n}, …)`, `doc.SelectAll()`, `doc.SelectContents(n)`, `doc.ClearSelection()`, `doc.SelectionRects()`; `ui.OnSelectionChange(fn).Apply(doc.Body())` or the World event `ui.SelectionChanged`. Under `ui.BrowserSheets()` a page's text is selectable as in a browser.
-- **Refused** (a warning): `vertical-align` but baseline, sub and super, `text-decoration: wavy`, `animation`, `@import` without `ui.FetchSheets` (a `Stylesheet`'s imports are read from its files).
+- **Refused** (a warning): `vertical-align` but baseline, sub and super, `text-decoration: wavy`, `animation`, `@import` without `css.FetchSheets` (a `Stylesheet`'s imports are read from its files).
 - **`@media`:** answered for the Document's viewport in its own pixels (window points divided by `Zoom`) and followed on resize: `@media (max-width: 600px) { .side { width: auto } }`; `width`, `height`, `aspect-ratio`, `orientation`, `resolution`, ranges (`width >= 600px`), `and`, `,`, `not`; the scheme is `light` unless the program passes `ui.Preferences(prefs)` or `ui.ColorScheme(a)`, the pointer a mouse until a finger touches the screen; an unknown feature is false with a warning.
 - **Colour schemes:** `color-scheme: light dark` on `:root` draws the page in the Document's preferred scheme (`dark` always dark, `normal` always light); system colours (`Canvas`, `CanvasText`, `Field`, `ButtonFace`, `LinkText`…) and `light-dark(#fff, #111)` resolve in it, and the browser sheet's controls go dark: `.card { background: light-dark(#fff, #1e1e2e); color: CanvasText }`.
 - **Right to left:** `ui.Attr("dir", "rtl")` (or `direction: rtl`) mirrors lines, blocks, flex, grid, tables and list markers; Hebrew and Arabic among Latin and numbers are ordered by UAX #9, `unicode-bidi: isolate` keeps a name apart; use `margin-inline-start` and the other logical names so a screen flips with its direction. Arabic is not shaped.
@@ -127,7 +127,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | Need | API |
 |---|---|
 | text | `n.SetText(s)`, read with `n.Text()` |
-| attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.SetStyle(css)` |
+| attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `css.SetStyle(n, text)` |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
 | add, remove | `n.Append(children...)`, `n.Remove(child)` |
@@ -188,6 +188,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -247,7 +248,7 @@ type HUD struct {
 }
 
 func newHUD(game *Lights) *HUD {
-	h := &HUD{doc: ui.NewDocument(kit.Theme(), ui.CSS(page))}
+	h := &HUD{doc: ui.NewDocument(kit.Theme(), css.CSS(page))}
 	h.score = kit.Label("0", ui.ID("score"))
 	h.bar = kit.Progress(0, kit.Range(0, 25))
 	h.ask = kit.Alert("Restart?", "The score goes back to zero.",

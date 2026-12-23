@@ -6,12 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestTheRectanglesOfTextAreItsCharactersOnEachLine(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 8px; font-size: 20px; } div { width: 30px; }`))
+	d := ui.NewDocument(css.CSS(`body { margin: 8px; font-size: 20px; } div { width: 30px; }`))
 	box := ui.Div(ui.Text("ab cd"))
 	d.Body().Append(box)
 	text := box.Children()[0]

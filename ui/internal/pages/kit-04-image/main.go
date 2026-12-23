@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -31,7 +32,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panel}}
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(files, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(files, "page.css"))
 	row := func(name string, n *ui.Node, classes ...string) {
 		d.Body().Append(kit.Label(name, ui.Class(append([]string{"kit-form-label"}, classes...)...)),
 			ui.Div(ui.Class(append([]string{"box"}, classes...)...), n))

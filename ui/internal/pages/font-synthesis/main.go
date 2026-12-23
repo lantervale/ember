@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/image/font/gofont/goregular"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -29,19 +30,19 @@ div { white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"faces.css": {Data: []byte(sheet)},
 		"plain.ttf": {Data: goregular.TTF},
 	}, "faces.css"))
 	for _, size := range []int{12, 16, 24, 40} {
-		d.Body().Append(ui.Div(ui.Style(fmt.Sprintf("font-size: %dpx", size)),
+		d.Body().Append(ui.Div(css.Style(fmt.Sprintf("font-size: %dpx", size)),
 			ui.Span(ui.Text("Regular ")), ui.Span(ui.Class("b"), ui.Text("Bold ")),
 			ui.Span(ui.Class("i"), ui.Text("Italic ")), ui.Span(ui.Class("b", "i"), ui.Text("Both"))))
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("b", "i", "none"), ui.Style("font-size: 20px"), ui.Text("Neither made up: AVATAR")),
-		ui.Div(ui.Class("scaled"), ui.Style("font-size: 20px"), ui.Text("Scaled by 130%: AVATAR")),
-		ui.Div(ui.Class("unkerned"), ui.Style("font-size: 20px"), ui.Text("Unkerned: AVATAR")),
+		ui.Div(ui.Class("b", "i", "none"), css.Style("font-size: 20px"), ui.Text("Neither made up: AVATAR")),
+		ui.Div(ui.Class("scaled"), css.Style("font-size: 20px"), ui.Text("Scaled by 130%: AVATAR")),
+		ui.Div(ui.Class("unkerned"), css.Style("font-size: 20px"), ui.Text("Unkerned: AVATAR")),
 	)
 	pages.Run(d, 520, 300)
 }

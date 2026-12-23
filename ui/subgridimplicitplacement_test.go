@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -15,9 +16,9 @@ import (
 // starts a new row in the first column, and the next item in column 5 joins that row, in the
 // last track, as Chrome places WPT's placement-implicit-001.
 func TestAnAutoItemOfASubgridWalksPastItsDefiniteItems(t *testing.T) {
-	sheet := ui.CSS(`.g { display: inline-grid; grid-auto-columns: 15px }
+	sheet := css.CSS(`.g { display: inline-grid; grid-auto-columns: 15px }
 .s { display: grid; grid-template-columns: subgrid; grid-column: 3 / span 4; grid-auto-rows: 8px }`)
-	x := func(style string) *ui.Node { return ui.Div(ui.Style(style)) }
+	x := func(style string) *ui.Node { return ui.Div(css.Style(style)) }
 	items := []*ui.Node{x("grid-column: 5"), x("grid-column: 5"), x("grid-column: 5"), x(""), x("grid-column: 5")}
 	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
 	d := ui.NewDocument(sheet)
@@ -39,9 +40,9 @@ func TestAnAutoItemOfASubgridWalksPastItsDefiniteItems(t *testing.T) {
 // overlap, as Chrome's do, and one past its columns alone walks its rows for a free cell:
 // the placement ends in the last cell, with nowhere further to walk.
 func TestItemsPastASubgridInBothAxesShareItsLastCell(t *testing.T) {
-	sheet := ui.CSS(`.g { display: inline-grid; grid-template-columns: 10px 10px; grid-template-rows: 10px 10px }
+	sheet := css.CSS(`.g { display: inline-grid; grid-template-columns: 10px 10px; grid-template-rows: 10px 10px }
 .s { display: grid; grid: subgrid / subgrid; grid-column: 1 / -1; grid-row: 1 / -1 }`)
-	x := func(style string) *ui.Node { return ui.Div(ui.Style(style)) }
+	x := func(style string) *ui.Node { return ui.Div(css.Style(style)) }
 	past := "grid-column: 5; grid-row: 5"
 	items := []*ui.Node{x(past), x(past), x("grid-column: 5"), x(""), x("")}
 	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -82,9 +83,9 @@ var aheadOfChrome = []string{
 // in sRGB, and compares ui's colour with it; and asks Chrome whether it
 // reads each of refusedColours and aheadOfChrome.
 func TestColourFunctionsComputeAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS("body { color: rgb(0 128 255) }"))
+	d := ui.NewDocument(embercss.CSS("body { color: rgb(0 128 255) }"))
 	for _, c := range colourFunctions {
-		d.Body().Append(ui.Div(ui.Style("color: " + c)))
+		d.Body().Append(ui.Div(embercss.Style("color: " + c)))
 	}
 	refused, _ := json.Marshal(refusedColours)
 	ahead, _ := json.Marshal(aheadOfChrome)
@@ -183,7 +184,7 @@ func TestMathFunctionsInTimesComputeAsInChrome(t *testing.T) {
 		sheet += ".t" + strconv.Itoa(i) + " { " + v + " }\n"
 		d.Body().Append(ui.Div(ui.Class("t" + strconv.Itoa(i))))
 	}
-	d.AddSheet(sheet)
+	embercss.AddSheet(d, sheet)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
 		"transition-duration": func(s *computed.Computed) string {
 			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return seconds(t.Duration) })
@@ -223,7 +224,7 @@ func TestPercentagesInSignInALineHeightComputeAsInChrome(t *testing.T) {
 		sheet += ".l" + strconv.Itoa(i) + " { line-height: " + v + " }\n"
 		d.Body().Append(ui.Div(ui.Class("l" + strconv.Itoa(i))))
 	}
-	d.AddSheet(sheet)
+	embercss.AddSheet(d, sheet)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{"line-height": compared["line-height"]}, 2)
 }
 

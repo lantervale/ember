@@ -8,6 +8,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -28,7 +29,7 @@ p { margin: 0 0 10px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"marks.css": {Data: []byte(sheet)}}, "marks.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"marks.css": {Data: []byte(sheet)}}, "marks.css"))
 	first := ui.P(ui.Text("Before the selection, then it begins"), ui.Br(), ui.Br(), ui.Text("after an empty line"),
 		ui.Br(), ui.Br(), ui.Br(), ui.Text("and two"))
 	last := ui.P(ui.Class("ink"), ui.Text("The last lines, drawn white on blue with a shadow"))

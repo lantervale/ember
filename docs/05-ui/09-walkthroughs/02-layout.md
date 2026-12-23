@@ -16,7 +16,7 @@ Layout is CSS flex and grid, through kit's helpers ([Row and Column](../07-kit/0
 | `kit.Fill()` | a child stretches across |
 | `kit.AlignCenter()`, `kit.JustifyBetween()` and the rest | place the children across, and along |
 
-A height in percent needs its parents' heights. So the page's sheet, written in the code with `ui.CSS`, gives `html`, `body` and the menu `height: 100%`, and styles the title by its `id`.
+A height in percent needs its parents' heights. So the page's sheet, written in the code with `css.CSS`, gives `html`, `body` and the menu `height: 100%`, and styles the title by its `id`.
 
 ## The menu
 

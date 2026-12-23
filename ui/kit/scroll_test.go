@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -16,13 +17,13 @@ func items() []ui.Arg {
 	const n = 10
 	args := make([]ui.Arg, n)
 	for i := range n {
-		args[i] = kit.Label(fmt.Sprint("item ", i), ui.Style("display: block; height: 20px"))
+		args[i] = kit.Label(fmt.Sprint("item ", i), css.Style("display: block; height: 20px"))
 	}
 	return args
 }
 
 func TestAScrollTurnsByTheWheel(t *testing.T) {
-	sc := kit.Scroll(append([]ui.Arg{ui.Style("height: 60px")}, items()...)...)
+	sc := kit.Scroll(append([]ui.Arg{css.Style("height: 60px")}, items()...)...)
 	s := show(t, sc)
 	first := sc.Children()[0]
 	top := first.Box().Y
@@ -34,7 +35,7 @@ func TestAScrollTurnsByTheWheel(t *testing.T) {
 }
 
 func TestAScrollFillsTheWidthAndClipsItsContent(t *testing.T) {
-	sc := kit.Scroll(append([]ui.Arg{ui.Style("height: 60px")}, items()...)...)
+	sc := kit.Scroll(append([]ui.Arg{css.Style("height: 60px")}, items()...)...)
 	show(t, sc)
 	assert.Equal(t, float32(60), sc.Box().H)
 	assert.Equal(t, float32(400), sc.Box().W)
@@ -49,7 +50,7 @@ func TestBarModesAreOverflows(t *testing.T) {
 }
 
 func TestBarNeverStillTurnsByTheWheel(t *testing.T) {
-	sc := kit.Scroll(append([]ui.Arg{ui.Style("height: 60px"), kit.VerticalBar(kit.BarNever)}, items()...)...)
+	sc := kit.Scroll(append([]ui.Arg{css.Style("height: 60px"), kit.VerticalBar(kit.BarNever)}, items()...)...)
 	s := show(t, sc)
 	first := sc.Children()[0]
 	top := first.Box().Y
@@ -63,7 +64,7 @@ func TestBarNeverStillTurnsByTheWheel(t *testing.T) {
 
 func TestAScrollInAColumnShrinksBelowItsContent(t *testing.T) {
 	sc := kit.Scroll(append([]ui.Arg{ui.Class("kit-expand")}, items()...)...)
-	col := kit.Column(ui.Style("height: 100px"), kit.Label("title"), sc)
+	col := kit.Column(css.Style("height: 100px"), kit.Label("title"), sc)
 	show(t, col)
 	assert.LessOrEqual(t, sc.Box().Y+sc.Box().H, col.Box().Y+100, "min-height 0, as the old ember/ui's Scroll")
 }

@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"unicode"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 )
@@ -75,7 +76,7 @@ func codePoint(v any) (rune, bool) {
 func (i *Icons) Sheet() ui.DocumentOption {
 	css := fmt.Sprintf("@font-face { font-family: %q; src: url(%q); }\n.kit-icon.%s { font-family: %q; }\n", i.family,
 		i.file, i.family, i.family)
-	return ui.Stylesheet(fstest.MapFS{
+	return embercss.Stylesheet(fstest.MapFS{
 		"icons.css": {Data: []byte(css)},
 		i.file:      {Data: i.ttf},
 	}, "icons.css")

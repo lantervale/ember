@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"testing"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -24,7 +25,7 @@ func groupedSelects() []*ui.Node {
 		ui.Select(ui.Optgroup("Cursed", ui.Disabled(), ui.Option(ui.Text("Skull")), ui.Option(ui.Text("Bone"))),
 			ui.Option(ui.Text("Bow"))),
 		ui.Select(ui.Option(ui.Text("Sword")), ui.Optgroup("Empty"), ui.Optgroup("Long", ui.Option(ui.Text("Wandwandwand")))),
-		ui.Select(ui.Style("font-size: 20px"), ui.Optgroup("", ui.Option(ui.Text("Aa"))), ui.Option(ui.Text("Bb"))),
+		ui.Select(embercss.Style("font-size: 20px"), ui.Optgroup("", ui.Option(ui.Text("Aa"))), ui.Option(ui.Text("Bb"))),
 		ui.Select(ui.Attr("required", ""), ui.Optgroup("G", ui.Option(ui.Value(""), ui.Text("none")))),
 		ui.Select(ui.Placeholder("Pick one"), ui.Optgroup("Ranged", ui.Option(ui.Text("Bow")))),
 		ui.Select(ui.Optgroup("Empty"), ui.Optgroup("Long", ui.Option(ui.Text("Bone flail of the crypt")))),

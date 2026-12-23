@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -18,7 +19,7 @@ func files() (*ui.Node, []*ui.Node) {
 		cells = append(cells, kit.Thumbnail(n, ""))
 	}
 	kit.SetDimmed(cells[5], true)
-	args := []ui.Arg{ui.Style("height: 260px")}
+	args := []ui.Arg{css.Style("height: 260px")}
 	for _, c := range cells {
 		args = append(args, c)
 	}

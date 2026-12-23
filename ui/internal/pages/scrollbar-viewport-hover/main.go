@@ -9,6 +9,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -31,7 +32,7 @@ body:hover::-webkit-scrollbar-corner { background-color: #e040e0; }
 
 func main() {
 	d := ui.NewDocument(ui.ScrollingViewport(),
-		ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(ui.Div(ui.Class("own")), ui.Div(ui.Class("page")))
 	pages.Run(d, 300, 220)
 }

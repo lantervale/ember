@@ -11,6 +11,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -54,7 +55,7 @@ func tile() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"vertical-align.css": {Data: []byte(sheet)},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"vertical-align.css": {Data: []byte(sheet)},
 		"tile.png": {Data: tile()}}, "vertical-align.css"))
 	for _, class := range []string{"baseline", "sub", "super", "text-top", "text-bottom", "middle", "top", "bottom",
 		"up", "down"} {
@@ -66,9 +67,9 @@ func main() {
 			ui.Text(" "), ui.I(ui.Class("top")), ui.I(ui.Class("middle")), ui.I(ui.Class("bottom"))),
 		ui.P(ui.Text("Nested: "), ui.Span(ui.Class("super", "under"), ui.Text("raised and underlined "),
 			ui.B(ui.Class("middle")), ui.Span(ui.Class("sub", "boxed"), ui.Text("then lowered"))), ui.Text(" back.")),
-		ui.P(ui.Text("Top "), ui.B(ui.Class("top"), ui.Style("height: 40px")), ui.Text(" and bottom "),
-			ui.B(ui.Class("bottom"), ui.Style("height: 30px")), ui.Text(" boxes, "),
-			ui.Span(ui.Class("top"), ui.Text("a top span holding "), ui.I(ui.Style("height: 20px"))), ui.Text(".")),
+		ui.P(ui.Text("Top "), ui.B(ui.Class("top"), css.Style("height: 40px")), ui.Text(" and bottom "),
+			ui.B(ui.Class("bottom"), css.Style("height: 30px")), ui.Text(" boxes, "),
+			ui.Span(ui.Class("top"), ui.Text("a top span holding "), ui.I(css.Style("height: 20px"))), ui.Text(".")),
 		ui.Table(ui.Tr(ui.Td(ui.Text("plain")), ui.Td(ui.Class("top"), ui.Text("top")),
 			ui.Td(ui.Class("middle"), ui.Text("middle")), ui.Td(ui.Class("bottom"), ui.Text("bottom")),
 			ui.Td(ui.Attr("valign", "bottom"), ui.B()))),
