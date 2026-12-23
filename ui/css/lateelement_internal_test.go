@@ -1,6 +1,7 @@
 package css
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,21 +41,17 @@ var elementLonghands = []string{
 var colouredElementLonghands = []string{"text-shadow", "box-shadow", "filter", "backdrop-filter"}
 
 // Every longhand of the element read through variables settles late, as
-// width does, but the coloured ones; a plain value is not late.
+// width does, the coloured ones too (latecoloured_internal_test.go); a
+// plain value is not late.
 func TestALonghandOfTheElementReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range elementLonghands {
+	for _, name := range slices.Concat(elementLonghands, colouredElementLonghands) {
 		require.NotNil(t, props[name].late, name)
 		d := declaration(t, name+": var(--v)")
 		assert.NotNil(t, d.Late(), name)
 		_, read := d.Specified()
 		assert.False(t, read, name)
-	}
-	for _, name := range colouredElementLonghands {
-		require.NotNil(t, props[name].late, name)
-		d := declaration(t, name+": var(--v)")
-		assert.Nil(t, d.Late(), "%s: a coloured longhand keeps the token path", name)
 	}
 	for _, text := range []string{
 		"opacity: 0.5",
