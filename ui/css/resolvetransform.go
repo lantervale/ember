@@ -1,9 +1,11 @@
+//ember:token-free
 package css
 
 import (
 	"math"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // resolveTransforms is transform's list of functions on the element.
@@ -25,7 +27,7 @@ func (x *ctx) resolveTransforms(list []specifiedTransformOp) []computed.Transfor
 // worked out.
 func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 	a := s.args
-	length := func(i int) computed.Length { return x.resolveLength(specifiedLength{kind: computed.Fixed, dim: a[i]}) }
+	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
 	rad := func(i int) float32 { return float32(x.resolveAngle(a[i]) * math.Pi / 180) }
 
@@ -84,7 +86,7 @@ func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 // of the page, on the element.
 func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp {
 	a := s.args
-	length := func(i int) computed.Length { return x.resolveLength(specifiedLength{kind: computed.Fixed, dim: a[i]}) }
+	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
 	rad := func(i int) float32 { return float32(x.resolveAngle(a[i]) * math.Pi / 180) }
 

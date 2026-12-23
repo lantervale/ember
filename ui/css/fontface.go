@@ -1,181 +1,13 @@
 package css
 
 import (
-	"path"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 )
-
-// FontFace is an @font-face rule: a family's face for a weight, or the
-// weights from Weight to WeightMax a variable font covers, and a style,
-// drawing the characters of Ranges, all of them when it has none. Src
-// is the first of Sources ui reads that names a file: a path in the
-// sheet's file system, or an address when the sheet has one (From).
-type FontFace struct {
-	Family  string
-	Src     string
-	Sources []FontSource
-	Weight  int
-	// WeightMax is Weight unless font-weight gives two.
-	WeightMax int
-	// AutoWeight is a face whose font-weight is auto, as one that gives
-	// none: normal, or a variable font's own weights.
-	AutoWeight bool
-	Italic     bool
-	// Display is font-display's word, auto without one.
-	Display string
-	Ranges  []UnicodeRange
-	// Stretch is the width the face is of, as a percentage of the
-	// normal one, or the widths from Stretch to StretchMax a variable
-	// font covers.
-	Stretch, StretchMax float32
-	// AutoStretch is a face whose font-stretch is auto, as one that gives
-	// none: normal, or a variable font's own widths.
-	AutoStretch bool
-	// SizeAdjust scales the face's glyphs and metrics, 1 without
-	// size-adjust.
-	SizeAdjust float32
-	// Ascent, Descent and LineGap are the face's metrics as fractions of
-	// the font size that override its own, negative for its own.
-	Ascent, Descent, LineGap float32
-	// Features are font-feature-settings' features, in order.
-	Features []FontFeature
-	// From is the address of the sheet the rule is in, "" for a sheet
-	// that says none.
-	From string
-	// layer is the @layer the rule stands in, as a place from 1 in its
-	// sheet's layers, 0 for none.
-	layer int
-}
-
-// FontSource is one entry of an @font-face's src list: a file at URL,
-// resolved from the sheet as its url()s are, or the installed font
-// Local names, with the format() and tech() the entry gives.
-type FontSource struct {
-	URL    string
-	Local  string
-	Format string
-	Tech   []string
-}
-
-// FontFeature is an OpenType feature an @font-face turns on, off (0)
-// or to one of its alternates.
-type FontFeature struct {
-	Tag   string
-	Value int
-}
-
-// UnicodeRange is the characters from Lo to Hi.
-type UnicodeRange struct{ Lo, Hi rune }
-
-// FontFaces lists the sheet's @font-face rules in order.
-func (s *Sheet) FontFaces() []FontFace { return s.faces }
-
-// facesIn are faces put in another sheet, whose layers places has each
-// of theirs at, within for those in no layer of theirs: that sheet's
-// layer an import puts them in, 0 for none.
-func facesIn(faces []FontFace, places []int, within int) []FontFace {
-	out := make([]FontFace, 0, len(faces))
-	for _, f := range faces {
-		if f.layer > 0 {
-			f.layer = places[f.layer-1]
-		} else {
-			f.layer = within
-		}
-		out = append(out, f)
-	}
-
-	return out
-}
-
-// placeIn is the place places gives layer at, 0 for none.
-func placeIn(places []int, at int) int {
-	if at <= 0 {
-		return 0
-	}
-
-	return places[at-1]
-}
-
-// FontFaceRanks are the cascade layer ranks of the @font-face rules of
-// sheets, sheet by sheet in the order of their FontFaces: 0 for a rule in
-// no layer, which wins over every layer's, else its layer's depth, 1 for
-// the layer that wins over the others.
-func FontFaceRanks(sheets []*Sheet) [][]int32 {
-	ranks := layerRanks(sheets)
-	out := make([][]int32, len(sheets))
-	for si, s := range sheets {
-		out[si] = make([]int32, len(s.faces))
-		for fi, f := range s.faces {
-			if f.layer > 0 && ranks != nil {
-				out[si][fi] = ranks[si][f.layer-1]
-			}
-		}
-	}
-
-	return out
-}
-
-// Covers reports whether the face draws r: every character without a
-// unicode-range, else those of its ranges.
-func (f FontFace) Covers(r rune) bool {
-	for _, u := range f.Ranges {
-		if r >= u.Lo && r <= u.Hi {
-			return true
-		}
-	}
-	return f.Ranges == nil
-}
-
-// Readable are the sources ui may read, in the order written.
-func (f FontFace) Readable() []FontSource {
-	var out []FontSource
-	for _, s := range f.Sources {
-		if s.Reads() {
-			out = append(out, s)
-		}
-	}
-	return out
-}
-
-// Reads reports whether ui reads the source: by its format() when it
-// gives one (TrueType, OpenType, WOFF and WOFF2, a variable font drawn
-// as its default instance), else by its file's extension, one that says
-// nothing being read to see. A tech() of SVG glyphs is not read, as
-// Chrome draws none, those of the other colour glyphs are, and a local()
-// is.
-func (s FontSource) Reads() bool {
-	for _, tech := range s.Tech {
-		if strings.HasPrefix(strings.ToLower(tech), "color-") && !colourTech(tech) || tech == "incremental" {
-			return false
-		}
-	}
-	if s.Local != "" {
-		return true
-	}
-	if s.Format != "" {
-		switch strings.TrimSuffix(s.Format, "-variations") {
-		case "truetype", "opentype", "woff", "woff2":
-			return true
-		}
-		return false
-	}
-	if strings.HasPrefix(s.URL, "data:") {
-		return true
-	}
-	file := s.URL
-	if i := strings.IndexAny(file, "?#"); i >= 0 {
-		file = file[:i]
-	}
-	switch strings.ToLower(path.Ext(file)) {
-	case ".eot", ".svg", ".svgz":
-		return false
-	}
-	return true
-}
 
 // ignoredFaceDescriptors are the @font-face descriptors ui reads past:
 // a browser's sheet may give them without a warning.
@@ -188,16 +20,15 @@ var ignoredFaceDescriptors = map[string]bool{
 	"superscript-position-override": true, "superscript-size-override": true,
 }
 
-func (p *parser) fontFace(pos Pos) (FontFace, bool) {
+func (p *parser) fontFace(pos Pos) (fontfaces.Face, bool) {
 	block, ok := p.fontFaceBlock(pos)
 	if !ok {
-		return FontFace{}, false
+		return fontfaces.Face{}, false
 	}
-	f := FontFace{Weight: 400, WeightMax: 400, AutoWeight: true, Display: kwAuto, Stretch: 100, StretchMax: 100,
-		AutoStretch: true, SizeAdjust: 1, Ascent: -1, Descent: -1, LineGap: -1}
-	if p.origin != nil && p.origin.from != nil {
-		f.From = p.origin.from.String()
-	}
+
+	f := fontfaces.Initial()
+	f.From = p.origin.Address()
+
 	for _, part := range splitOn(block, func(c Component) bool { return c.Kind == Semicolon }) {
 		part = trim(part)
 		if len(part) == 0 {
@@ -219,12 +50,12 @@ func (p *parser) fontFace(pos Pos) (FontFace, bool) {
 	}
 	if f.Family == "" || len(f.Sources) == 0 {
 		p.warnf(pos, "@font-face needs font-family and src; dropped")
-		return FontFace{}, false
+		return fontfaces.Face{}, false
 	}
-	readable := f.Readable()
+	readable := fontfaces.Readable(f.Sources)
 	if len(readable) == 0 {
 		p.warnf(pos, "@font-face %q: no source ui reads (TrueType, OpenType, WOFF, WOFF2); dropped", f.Family)
-		return FontFace{}, false
+		return fontfaces.Face{}, false
 	}
 	for _, s := range readable {
 		if s.URL != "" {
@@ -256,7 +87,7 @@ func (p *parser) fontFaceBlock(pos Pos) ([]Component, bool) {
 
 // fontFaceDescriptor reads one descriptor of an @font-face into f: raw
 // is its value as written, v the value's items.
-func (p *parser) fontFaceDescriptor(f *FontFace, name Component, raw, v []Component) {
+func (p *parser) fontFaceDescriptor(f *fontfaces.Face, name Component, raw, v []Component) {
 	switch descriptor := strings.ToLower(name.Text); descriptor {
 	case propFontFamily:
 		fam := familyName(v)
@@ -307,7 +138,7 @@ func (p *parser) fontFaceDescriptor(f *FontFace, name Component, raw, v []Compon
 
 // fontFaceLook reads a descriptor of how the face is drawn into f, and
 // reports whether descriptor is one.
-func (p *parser) fontFaceLook(f *FontFace, descriptor string, raw, v []Component) bool {
+func (p *parser) fontFaceLook(f *fontfaces.Face, descriptor string, raw, v []Component) bool {
 	switch descriptor {
 	case propFontStretch:
 		if lo, hi, ok := fontFaceStretch(v); ok {
@@ -347,19 +178,19 @@ func (p *parser) fontFaceLook(f *FontFace, descriptor string, raw, v []Component
 
 // fontSources reads a src descriptor's list. An entry that is no url()
 // or local() is left out, as a browser leaves out what it can't read.
-func (p *parser) fontSources(v []Component) []FontSource {
-	var out []FontSource
+func (p *parser) fontSources(v []Component) []fontfaces.Source {
+	var out []fontfaces.Source
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		part = items(part)
 		if len(part) == 0 {
 			continue
 		}
-		var s FontSource
+		var s fontfaces.Source
 		switch first := part[0]; {
 		case first.Kind == Function && strings.EqualFold(first.Text, "local"):
 			s.Local = familyName(items(first.Args))
 		case urlTerm(first) == nil:
-			s.URL = p.origin.resolve(imageSource(nil, part[:1]))
+			s.URL = p.origin.Resolve(imageSource(nil, part[:1]))
 		}
 		if s.URL == "" && s.Local == "" {
 			continue
@@ -419,8 +250,8 @@ func fontFaceWeight(v []Component) (int, int, bool) {
 // a range where a number or a name would end (U+0-7F is a name, a
 // number and a dimension), so each range is read from its tokens'
 // text, put back together.
-func unicodeRanges(v []Component) ([]UnicodeRange, bool) {
-	var out []UnicodeRange
+func unicodeRanges(v []Component) ([]fontfaces.Range, bool) {
+	var out []fontfaces.Range
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		var text strings.Builder
 		for _, c := range trim(part) {
@@ -443,10 +274,10 @@ func unicodeRanges(v []Component) ([]UnicodeRange, bool) {
 	return out, len(out) > 0
 }
 
-func unicodeRange(s string) (UnicodeRange, bool) {
+func unicodeRange(s string) (fontfaces.Range, bool) {
 	const last = 0x10ffff
 	if len(s) < 3 || (s[0] != 'u' && s[0] != 'U') || s[1] != '+' {
-		return UnicodeRange{}, false
+		return fontfaces.Range{}, false
 	}
 	from, to, ranged := strings.Cut(s[2:], "-")
 	hex := func(s string) (rune, bool) {
@@ -459,23 +290,23 @@ func unicodeRange(s string) (UnicodeRange, bool) {
 	if ranged {
 		lo, ok := hex(from)
 		hi, ok2 := hex(to)
-		return UnicodeRange{lo, hi}, ok && ok2 && lo <= hi
+		return fontfaces.Range{Lo: lo, Hi: hi}, ok && ok2 && lo <= hi
 	}
 	digits := strings.TrimRight(from, "?")
 	wild := len(from) - len(digits)
 	if len(from) > 6 || strings.Contains(digits, "?") {
-		return UnicodeRange{}, false
+		return fontfaces.Range{}, false
 	}
 	if wild == 0 {
 		v, ok := hex(from)
-		return UnicodeRange{v, v}, ok
+		return fontfaces.Range{Lo: v, Hi: v}, ok
 	}
 	lo, ok := hex(digits + strings.Repeat("0", wild))
 	hi, ok2 := hex(digits + strings.Repeat("F", wild))
 	if ok && !ok2 && lo <= last {
 		hi, ok2 = last, true
 	}
-	return UnicodeRange{lo, hi}, ok && ok2
+	return fontfaces.Range{Lo: lo, Hi: hi}, ok && ok2
 }
 
 func familyName(v []Component) string {
@@ -540,17 +371,17 @@ func fontFaceStretch(v []Component) (float32, float32, bool) {
 // fontFeatures reads font-feature-settings: normal, none at all, or a
 // list of four-letter tags, each on (1) unless off, 0 or another number
 // follows.
-func fontFeatures(v []Component) ([]FontFeature, bool) {
+func fontFeatures(v []Component) ([]fontfaces.Feature, bool) {
 	if all := items(v); len(all) == 1 && isWord(all[0], "normal") {
 		return nil, true
 	}
-	var out []FontFeature
+	var out []fontfaces.Feature
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		part = items(part)
 		if len(part) == 0 || len(part) > 2 || part[0].Kind != String || len(part[0].Text) != 4 {
 			return nil, false
 		}
-		f := FontFeature{Tag: part[0].Text, Value: 1}
+		f := fontfaces.Feature{Tag: part[0].Text, Value: 1}
 		if len(part) == 2 {
 			switch c := part[1]; {
 			case isWord(c, "on"):
@@ -585,16 +416,4 @@ func fontVariations(v []Component) ([]computed.FontVariation, bool) {
 	}
 	slices.SortFunc(out, func(a, b computed.FontVariation) int { return strings.Compare(a.Tag, b.Tag) })
 	return out, len(out) > 0
-}
-
-// Feature is the value the face gives feature tag, and whether it
-// gives one.
-func (f FontFace) Feature(tag string) (int, bool) {
-	value, found := 0, false
-	for _, ft := range f.Features {
-		if ft.Tag == tag {
-			value, found = ft.Value, true
-		}
-	}
-	return value, found
 }

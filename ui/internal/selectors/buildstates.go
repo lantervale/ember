@@ -45,6 +45,10 @@ func (s Selector) Checked() Selector { return s.inState(dom.Checked) }
 // progress with no value.
 func (s Selector) Indeterminate() Selector { return s.with(Pseudo(KindIndeterminate)) }
 
+// ListBox asks for the element to be a select shown as rows of the page, one
+// with multiple or a size above 1. It has no name in CSS.
+func (s Selector) ListBox() Selector { return s.with(Pseudo(KindListBox)) }
+
 // Default asks for the element to be what its form starts with: the box
 // checked, the option picked or the first submit button.
 func (s Selector) Default() Selector { return s.inState(dom.Default) }

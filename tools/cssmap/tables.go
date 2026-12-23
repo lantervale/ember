@@ -15,16 +15,17 @@ const shown = 8
 // tables are the page's, by the name of the place each goes to.
 func tables(s *cut.Study, users map[string][]string) map[string]string {
 	return map[string]string{
-		"homes":   homesTable(s),
-		"edges":   edgesTable(s),
-		"files":   filesTable(s),
-		"rows":    rowsTable(s),
-		"flags":   flagsTable(s),
-		"names":   namesTable(s, users),
-		"ready":   code(s.Ready()) + "\n",
-		"knots":   knotsTable(s),
-		"tangles": tanglesTable(s),
-		"sets":    setsTable(s),
+		"homes":    homesTable(s),
+		"unplaced": unplacedTable(s),
+		"edges":    edgesTable(s),
+		"files":    filesTable(s),
+		"rows":     rowsTable(s),
+		"flags":    flagsTable(s),
+		"names":    namesTable(s, users),
+		"ready":    code(s.Ready()) + "\n",
+		"knots":    knotsTable(s),
+		"tangles":  tanglesTable(s),
+		"sets":     setsTable(s),
 	}
 }
 
@@ -94,6 +95,23 @@ func homesTable(s *cut.Study) string {
 	return b.String()
 }
 
+// unplacedTable are the files homes.go does not place yet.
+func unplacedTable(s *cut.Study) string {
+	if len(s.Plan.Homeless(s.Package)) == 0 {
+		return "None.\n"
+	}
+
+	b := table("File", "Lines", "Holds")
+	for _, f := range s.Files {
+		if s.Plan.Place(f.Name) != cut.Unplaced {
+			continue
+		}
+		row(b, "`"+strings.TrimSuffix(f.Name, ".go")+"`", fmt.Sprint(f.Lines), string(s.Side(f)))
+	}
+
+	return b.String()
+}
+
 func edgesTable(s *cut.Study) string {
 	b := table("From", "To", "0299 allows it", "Times", "What is named, the most first")
 	for _, e := range s.Edges() {
@@ -118,7 +136,7 @@ func filesTable(s *cut.Study) string {
 		row(b,
 			"`"+strings.TrimSuffix(f.Name, ".go")+"`",
 			fmt.Sprint(f.Lines),
-			"`"+string(s.Plan.Files[f.Name])+"`",
+			"`"+string(s.Plan.Place(f.Name))+"`",
 			string(s.Side(f)),
 			leaves,
 			stops(s, stop),

@@ -101,27 +101,24 @@ func alignOf(v []Component) computed.Align {
 	return k | overflow
 }
 
-// justifyContentField is justify-content: left and right kept apart from start and end.
+// justifyContentField is justify-content, described (describedAlign).
 func justifyContentField(get func(*computed.Computed) *computed.Align) prop {
-	return field(get, func(_ *ctx, v []Component) computed.Align {
-		a := alignOf(v)
-		if isWord(v[len(v)-1], kwLeft, kwRight) {
-			a |= computed.AlignLineSide
-		}
-		return a
-	}, flips[computed.Align]())
+	return describedAlign(get, readJustifyContent).prop()
 }
 
+// alignField is align-content, described (describedAlign).
 func alignField(get func(*computed.Computed) *computed.Align) prop {
-	return field(get, func(_ *ctx, v []Component) computed.Align { return alignOf(v) }, flips[computed.Align]())
+	return describedAlign(get, readAlign).prop()
 }
 
-// selfAlignField is alignField for the self-alignment properties, whose self-start,
-// self-end, left and right keep the side they are taken on.
+// selfAlignField is a self-alignment longhand, align-items, align-self,
+// justify-items or justify-self, described (describedAlign).
 func selfAlignField(get func(*computed.Computed) *computed.Align) prop {
-	return field(get, func(_ *ctx, v []Component) computed.Align { return selfAlignOf(v) }, flips[computed.Align]())
+	return describedAlign(get, readSelfAlign).prop()
 }
 
+// selfAlignOf is the alignment a self-alignment value computes to: self-start,
+// self-end, left and right keep the side they are taken on.
 func selfAlignOf(v []Component) computed.Align {
 	k := alignOf(v)
 	switch strings.ToLower(v[len(v)-1].Text) {

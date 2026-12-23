@@ -5,7 +5,7 @@ import (
 
 	"strings"
 
-	"github.com/lantervale/ember/ui/media"
+	"github.com/lantervale/ember/ui/internal/conditions"
 )
 
 // Sizes is the sizes attribute of an img or a source, read: the width
@@ -15,7 +15,7 @@ type Sizes struct{ entries []sourceSize }
 // sourceSize is one entry of a sizes attribute: a length, or auto, used
 // where cond holds or has none.
 type sourceSize struct {
-	cond *mediaCond
+	cond *conditions.Condition
 	size Dim
 	auto bool
 }
@@ -75,7 +75,7 @@ func sourceSizeValue(c Component) (Dim, bool) {
 // none holds. Font units are those of the initial font, 16 pixels.
 func (s Sizes) Width(m Media, auto float32) float32 {
 	for _, e := range s.entries {
-		if e.auto && auto < 0 || e.cond != nil && e.cond.eval(viewportSubject(m)) != yes {
+		if e.auto && auto < 0 || e.cond != nil && !conditions.Holds(e.cond, viewportSubject(m)) {
 			continue
 		}
 		if e.auto {
@@ -93,7 +93,7 @@ func initialUnits(m Media) *Units {
 	const em = 16
 	u := &Units{Em: em, Rem: em}
 	in := [...]float64{unitEx: em / 2, unitCh: em / 2, unitCap: em, unitIc: em, unitLh: 1.2 * em}
-	if f := m.Font; f != (media.FontUnits{}) {
+	if f := m.Font; f != (conditions.FontUnits{}) {
 		in = [...]float64{unitEx: float64(f.Ex), unitCh: float64(f.Ch), unitCap: float64(f.Cap), unitIc: float64(f.Ic),
 			unitLh: float64(f.Line)}
 	}
@@ -108,7 +108,7 @@ func initialUnits(m Media) *Units {
 
 // MediaQueries is a media query list read outside a sheet, such as the
 // media of a source.
-type MediaQueries struct{ list *mediaList }
+type MediaQueries struct{ list *conditions.List }
 
 // ParseMediaQueries reads a media query list, as @media's prelude; one
 // that is malformed never holds.
@@ -119,4 +119,4 @@ func ParseMediaQueries(text string) MediaQueries {
 
 // Hold reports whether one of q's queries holds in m; an empty list
 // does.
-func (q MediaQueries) Hold(m Media) bool { return q.list.matches(m) }
+func (q MediaQueries) Hold(m Media) bool { return matches(q.list, m) }
