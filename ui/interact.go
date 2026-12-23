@@ -458,7 +458,8 @@ func focusable(n *Node) (int, bool) {
 	if isLink(n) {
 		return 0, true
 	}
-	if !slices.Contains([]dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea, dom.Summary, dom.Iframe}, n.Tag()) {
+	controls := []dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Summary, dom.Iframe}
+	if !operated(n) && !slices.Contains(controls, n.Tag()) {
 		return 0, false
 	}
 	if t, _ := n.Attr("type"); t == "hidden" {
@@ -736,7 +737,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
 		d.used(n, changed)
-		if n.Tag() == dom.Input {
+		if n.Tag() == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
 	}
@@ -794,7 +795,7 @@ func (d *Document) click(n *Node) {
 	if d.resetField(n) != nil {
 		d.reset(n)
 	}
-	if n.Tag() == dom.Label {
+	if labels(n) {
 		if t := d.labelled(n); t != nil {
 			d.moveFocus(func() bool { return d.focus.Set(t, false) })
 			d.click(t)
@@ -870,7 +871,7 @@ func (d *Document) activates(n *Node) bool {
 	switch {
 	case d.machine(n) != nil && n.Tag() != dom.Details && n.Tag() != dom.Dialog:
 		return true
-	case n.Tag() == dom.Summary || n.Tag() == dom.Label || pressable(n):
+	case n.Tag() == dom.Summary || labels(n) || pressable(n):
 		return true
 	}
 	return isMenuItem(n) || isGridRow(n) || isSortHeader(n) || isOption(n)
@@ -2362,7 +2363,7 @@ func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
 func (d *Document) labelled(l *Node) *Node {
 	if id, ok := l.Attr("for"); ok {
 		named := d.byID(id)
-		if named != nil && named.Tag() == dom.Label {
+		if named != nil && labels(named) {
 			return nil
 		}
 
@@ -2373,7 +2374,8 @@ func (d *Document) labelled(l *Node) *Node {
 		if found != nil {
 			return false
 		}
-		if slices.Contains([]dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Button}, n.Tag()) {
+		fields := []dom.Tag{dom.Input, dom.Select, dom.Textarea}
+		if operated(n) || slices.Contains(fields, n.Tag()) {
 			found = n
 			return false
 		}
