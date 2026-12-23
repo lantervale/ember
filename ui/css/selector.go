@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 	"golang.org/x/text/unicode/bidi"
 )
 
@@ -125,55 +126,13 @@ type pseudo struct {
 	named bool
 }
 
-// Attr is an attribute selector: [Name], or [Name="Value"] when HasValue.
-// Op is how the value is matched: '=' the whole, '~' a word of it, '|' it
-// or its start before a hyphen, '^' its start, '$' its end, '*' a part.
-// Fold matches letters of either case.
-type Attr struct {
-	Name, Value string
-	HasValue    bool
-	Op          byte
-	Fold        bool
-	// Strict is the s flag, written back: the value compared by case on
-	// an attribute HTML compares without it.
-	Strict bool
-	// caseless is set for the attributes whose values HTML compares
-	// whatever the case on its elements.
-	caseless bool
-}
-
-// matches reports whether the value v matches a, letters of either case
-// when fold.
-func (a Attr) matches(v string, fold bool) bool {
-	if !a.HasValue {
-		return true
-	}
-	want := a.Value
-	if fold {
-		v, want = asciiLower(v), asciiLower(want)
-	}
-	switch a.Op {
-	case '~':
-		return want != "" && !strings.ContainsAny(want, " \t\n\f\r") && slices.Contains(strings.Fields(v), want)
-	case '|':
-		return v == want || strings.HasPrefix(v, want+"-")
-	case '^':
-		return want != "" && strings.HasPrefix(v, want)
-	case '$':
-		return want != "" && strings.HasSuffix(v, want)
-	case '*':
-		return want != "" && strings.Contains(v, want)
-	}
-	return v == want
-}
-
 // Compound is a compound selector: a type (TextTag for any) with ids,
 // classes, attributes and pseudo-classes, all of which must match.
 type Compound struct {
 	Tag     dom.Tag
 	IDs     []string
 	Classes []string
-	Attrs   []Attr
+	Attrs   []selectors.Attribute
 	pseudos []pseudo
 	text    string
 	// name is the element name a type selector of dom.Unknown matches: one
@@ -512,8 +471,7 @@ func (c *Compound) names(e *dom.Node) bool {
 		}
 	}
 	for _, a := range c.Attrs {
-		v, ok := e.Attr(a.Name)
-		if !ok || !a.matches(v, a.Fold || a.caseless && e.Tag() != dom.Svg) {
+		if !a.Matches(e) {
 			return false
 		}
 	}
@@ -1304,26 +1262,46 @@ func (c *Compound) typeSelector(cs []Component) (int, bool, *SelectorError) {
 // it: its name, its matcher and its value in double quotes, then its
 // flag; one of no namespace, [|att], is written without the bar, one of
 // any namespace, [*|att], with its star.
-func attrWritten(b Component, a Attr) Component {
-	text := identifier(a.Name)
+func attrWritten(b Component, a selectors.Attribute) Component {
+	text := identifier(a.Name())
 	if anyNamespace(trim(b.Args)) {
 		text = "*|" + text
 	}
-	if a.HasValue {
-		op := string(a.Op) + "="
-		if a.Op == '=' {
-			op = "="
-		}
-		text += op + inQuotes(a.Value)
+	if a.Comparison() != selectors.Present {
+		text += matcherOf(a.Comparison()) + inQuotes(a.Value())
 	}
-	switch {
-	case a.Fold:
+	switch a.Case() {
+	case selectors.CaseByName:
+	case selectors.CaseIgnored:
 		text += " i"
-	case a.Strict:
+	case selectors.CaseKept:
 		text += " s"
 	}
 	b.Args = []Component{{Token: Token{Kind: Delim, Text: text}}}
 	return b
+}
+
+// matcherOf is the matcher CSS writes the comparison c with, none for the
+// attribute's presence.
+func matcherOf(c selectors.Comparison) string {
+	switch c {
+	case selectors.Present:
+		return ""
+	case selectors.Equals:
+		return "="
+	case selectors.Word:
+		return "~="
+	case selectors.Dash:
+		return "|="
+	case selectors.Starts:
+		return "^="
+	case selectors.Ends:
+		return "$="
+	case selectors.Contains:
+		return "*="
+	}
+
+	return ""
 }
 
 // anyNamespace reports whether the attribute selector's parts v start
@@ -1745,21 +1723,6 @@ func dropHas(s Selector, at Component) *SelectorError {
 	return nil
 }
 
-// caselessAttrs are the attributes whose values a selector compares
-// whatever the case on an HTML element: Chrome's list, HTML 4's.
-//
-//nolint:gochecknoglobals // lookup table
-var caselessAttrs = func() map[string]bool {
-	set := map[string]bool{}
-	for _, name := range strings.Fields(`accept accept-charset align alink axis bgcolor charset checked clear codetype
-		color compact declare defer dir direction disabled enctype face frame hreflang http-equiv lang language link
-		media method multiple nohref noresize noshade nowrap readonly rel rev rules scope scrolling selected shape
-		target text type valign valuetype vlink`) {
-		set[name] = true
-	}
-	return set
-}()
-
 //nolint:gochecknoglobals // lookup table
 var nthKinds = map[string]pseudoKind{
 	"nth-child": pseudoNthChild, "nth-last-child": pseudoNthLastChild,
@@ -1785,7 +1748,7 @@ func forgiving(args []Component) []Selector {
 // parseAttr reads [name], [name="value"] and the other matchers (~=, |=,
 // ^=, $=, *=), with the i flag or the s flag, which compares an
 // attribute HTML compares whatever the case with it, as CSS has it.
-func parseAttr(b Component) (Attr, *SelectorError) {
+func parseAttr(b Component) (selectors.Attribute, *SelectorError) {
 	v, prefixed := withoutNamespace(items(b.Args))
 	a, err := parseAttrName(b, v)
 	if err == nil && prefixed {
@@ -1813,39 +1776,63 @@ func withoutNamespace(v []Component) ([]Component, bool) {
 	return v, false
 }
 
-func parseAttrName(b Component, v []Component) (Attr, *SelectorError) {
+func parseAttrName(b Component, v []Component) (selectors.Attribute, *SelectorError) {
+	none := selectors.Attribute{}
 	if len(v) == 0 || v[0].Kind != Ident {
-		return Attr{}, selErr(b, "expected an attribute name in [ ]")
+		return none, selErr(b, "expected an attribute name in [ ]")
 	}
-	a := Attr{Name: asciiLower(v[0].Text), Op: '='}
-	a.caseless = caselessAttrs[a.Name]
+
+	a := selectors.Attr(v[0].Text)
 	if len(v) == 1 {
 		return a, nil
 	}
+
 	i := 1
+	matcher := ""
 	if v[i].Kind == Delim && len(v[i].Text) == 1 && strings.ContainsAny(v[i].Text, "^$*|~") {
-		a.Op = v[i].Text[0]
+		matcher = v[i].Text
 		i++
 	}
 	if i >= len(v) || v[i].Kind != Delim || v[i].Text != "=" {
 		at := v[min(i, len(v)-1)]
-		return Attr{}, selErr(at, "unexpected %q in [ ]", at.String())
+		return none, selErr(at, "unexpected %q in [ ]", at.String())
 	}
+
 	i++
 	if i >= len(v) || v[i].Kind != Ident && v[i].Kind != String {
-		return Attr{}, selErr(b, "expected [%s=value]", a.Name)
+		return none, selErr(b, "expected [%s=value]", a.Name())
 	}
-	a.Value, a.HasValue = v[i].Text, true
+	a = comparedBy(a, matcher, v[i].Text)
+
 	switch rest := v[i+1:]; {
 	case len(rest) == 0:
+		return a, nil
 	case len(rest) == 1 && isWord(rest[0], "i"):
-		a.Fold = true
+		return a.CaseInsensitive(), nil
 	case len(rest) == 1 && isWord(rest[0], "s"):
-		a.caseless, a.Strict = false, true
+		return a.CaseSensitive(), nil
 	default:
-		return Attr{}, selErr(rest[0], "unexpected %q in [ ]", rest[0].String())
+		return none, selErr(rest[0], "unexpected %q in [ ]", rest[0].String())
 	}
-	return a, nil
+}
+
+// comparedBy is a comparing its value with value by the matcher CSS writes
+// before the equals sign, none for the whole value.
+func comparedBy(a selectors.Attribute, matcher, value string) selectors.Attribute {
+	switch matcher {
+	case "~":
+		return a.Word(value)
+	case "|":
+		return a.Dash(value)
+	case "^":
+		return a.Starts(value)
+	case "$":
+		return a.Ends(value)
+	case "*":
+		return a.Contains(value)
+	}
+
+	return a.Equals(value)
 }
 
 // stateRead is a state a selector reads on an element other than its
@@ -2094,7 +2081,7 @@ func (c Compound) keys(add func(string)) {
 		add("." + cl)
 	}
 	for _, a := range c.Attrs {
-		add("[" + a.Name)
+		add("[" + a.Name())
 	}
 	for _, p := range c.pseudos {
 		for _, k := range p.attrs() {
@@ -2197,16 +2184,8 @@ func (s Selector) hasFrom(outer []*Compound, apart, beside bool,
 	}
 }
 
-// asciiLower is s with its ASCII letters lowered, as CSS folds the case of
-// names: no other letter, such as the Kelvin sign, stands for one of them.
-func asciiLower(s string) string {
-	return strings.Map(func(r rune) rune {
-		if 'A' <= r && r <= 'Z' {
-			return r + 'a' - 'A'
-		}
-		return r
-	}, s)
-}
+// asciiLower is s with its ASCII letters lowered, as a name is matched.
+func asciiLower(s string) string { return selectors.ASCIILower(s) }
 
 // asciiEqualFold reports whether a and b are equal but for the case of
 // their ASCII letters.
