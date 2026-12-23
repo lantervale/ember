@@ -57,7 +57,7 @@ return [s.color, s.fontSize, s.cursor, at.tagName.toLowerCase(), r.left, r.top +
 	if g == nil {
 		t.Fatal("no ::marker node")
 	}
-	got := []string{rgb(dom.Data(g).Shown.Color), fmt.Sprintf("%gpx", data.Marker.Font.Size), data.Marker.Cursor,
+	got := []string{rgb(dom.Data(g).Shown.Color), fmt.Sprintf("%gpx", data.Marker.Font.Size), string(data.Marker.Cursor),
 		at.Tag().String()}
 	for i, name := range []string{"color", "font-size", "cursor", "element over the bullet"} {
 		if !same(name, got[i], fmt.Sprint(want[i])) {

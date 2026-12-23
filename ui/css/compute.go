@@ -2975,14 +2975,16 @@ var props = func() map[string]prop {
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
 			}, flips[computed.UserSelect]()),
-		"cursor": plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
+		"cursor": plain(func(c *computed.Computed) *computed.Cursor {
+			return &c.Cursor
+		}, func(v []Component) computed.Cursor {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
 				return ""
 			}
-			return strings.ToLower(keyword.Text)
-		}, flips[string]()),
+			return computed.Cursor(strings.ToLower(keyword.Text))
+		}, flips[computed.Cursor]()),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages },
