@@ -29,11 +29,9 @@ func borderImageSourceProp() prop {
 	p := describedFlagged[specifiedImage, computed.Image]{
 		read: readSourceImage, resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.prop()
-	p.set = func(x *ctx, v []Component) {
-		// on the element, read in its scheme alone, as the token path did
-		s, _ := readImageAsWritten(inScheme(v, x.c.Dark))
+	p.set = settingSourceInScheme(func(x *ctx, s specifiedImage) {
 		store(x.c, resolve(x, s))
-	}
+	})
 
 	return p
 }

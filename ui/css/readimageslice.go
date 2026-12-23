@@ -39,6 +39,16 @@ func readSourceImage(v []Component) (specifiedImage, bool) {
 	return readImage(v)
 }
 
+// settingSourceInScheme is the set of a coloured single-image longhand on
+// the element: its value read in the element's scheme alone, as the token
+// path rewrote it before it was set, then given to apply.
+func settingSourceInScheme(apply func(x *ctx, s specifiedImage)) func(x *ctx, v []Component) {
+	return func(x *ctx, v []Component) {
+		s, _ := readImageAsWritten(inScheme(v, x.c.Dark))
+		apply(x, s)
+	}
+}
+
 // readSourceAsWritten reads a single-image longhand the token path never
 // rewrote in the element's scheme, mask-border-source and list-style-image:
 // none or one image as written, its light-dark() and system colours left.
