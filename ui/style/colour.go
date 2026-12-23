@@ -43,9 +43,8 @@ func RGBA(red, green, blue uint8, alpha float64) AnyColor {
 	})
 }
 
-// Hex is a colour in "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa". It panics on
-// anything else, as color.Hex does: a colour from outside the program is checked
-// before.
+// Hex is a colour in "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa", for constants in
+// code: it panics on a string that is no hex colour.
 func Hex(text string) AnyColor {
 	digits, marked := strings.CutPrefix(text, "#")
 	if !marked {
