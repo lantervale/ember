@@ -28,13 +28,13 @@ const (
 )
 
 func main() {
-	if err := run(os.Args[1:], os.Stdout); err != nil {
+	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string, out io.Writer) error {
+func run(args []string, out, complaints io.Writer) error {
 	flags := flag.NewFlagSet("cssmap", flag.ContinueOnError)
 	write := flags.Bool("w", false, "write the page; without it, print it")
 	others := flags.String("users", "", "other modules that use ui/css, as name=folder, apart by commas")
@@ -44,6 +44,9 @@ func run(args []string, out io.Writer) error {
 
 	study, err := measure()
 	if err != nil {
+		return err
+	}
+	if _, err = io.WriteString(complaints, warning(study)); err != nil {
 		return err
 	}
 	users, err := usersOf(*others)
@@ -74,14 +77,37 @@ func measure() (*cut.Study, error) {
 		return nil, err
 	}
 
-	target := plan()
-	homeless := target.Homeless(pkg)
-	gone := target.Gone(pkg)
-	if len(homeless)+len(gone) > 0 {
-		return nil, fmt.Errorf("homes.go gives no home to %v and names %v, which are gone", homeless, gone)
+	return hold(pkg, plan())
+}
+
+// hold is pkg against target, refused when that places a file pkg does not
+// have. A file it does not place is only told, by warning and in the page.
+func hold(pkg *cut.Package, target *cut.Plan) (*cut.Study, error) {
+	if gone := target.Gone(pkg); len(gone) > 0 {
+		return nil, fmt.Errorf("homes.go places %v, which are gone", gone)
 	}
 
 	return cut.NewStudy(pkg, target), nil
+}
+
+// warning is a line on the files homes.go does not place, "" when it
+// places them all.
+func warning(s *cut.Study) string {
+	unplaced := bare(s.Plan.Homeless(s.Package))
+	if len(unplaced) == 0 {
+		return ""
+	}
+	files := "files"
+	if len(unplaced) == 1 {
+		files = "file"
+	}
+
+	return fmt.Sprintf(
+		"warning: homes.go places %d %s of ui/css nowhere: %s\n",
+		len(unplaced),
+		files,
+		strings.Join(unplaced, ", "),
+	)
 }
 
 // usersOf are the users in ember and in others, given as name=folder.
