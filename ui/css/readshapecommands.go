@@ -30,7 +30,7 @@ type specifiedControl struct {
 
 // readShapeFunction reads shape()'s arguments into s: from a position,
 // then its commands, all split by commas.
-func (s *specifiedShape) readShapeFunction(args []Component) error {
+func readShapeFunction(s *specifiedShape, args []Component) error {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
 	if len(parts) < 2 {
 		return errors.New("shape() needs a start and a command")
@@ -84,11 +84,17 @@ func readShapeCommand(v []Component) (specifiedCommand, error) {
 	rest := v[2:]
 	switch op {
 	case computed.ShapeHLine, computed.ShapeVLine:
-		return cmd, cmd.readLineTarget(rest)
+		err := readLineTarget(&cmd, rest)
+
+		return cmd, err
 	case computed.ShapeCurve, computed.ShapeSmooth:
-		return cmd, cmd.readCurve(rest)
+		err := readCurve(&cmd, rest)
+
+		return cmd, err
 	case computed.ShapeArc:
-		return cmd, cmd.readArc(rest)
+		err := readArc(&cmd, rest)
+
+		return cmd, err
 	case computed.ShapeMove, computed.ShapeLine, computed.ShapeClose:
 	}
 	point, err := readShapePoint(rest, cmd.by)
@@ -120,7 +126,7 @@ func readShapePoint(v []Component, by bool) ([2]specifiedLength, error) {
 
 // readLineTarget reads where an hline or a vline goes: a length, or to an
 // edge of the box by its keyword.
-func (cmd *specifiedCommand) readLineTarget(v []Component) error {
+func readLineTarget(cmd *specifiedCommand, v []Component) error {
 	if len(v) != 1 {
 		return errors.New("a line along an axis takes one length")
 	}
@@ -141,7 +147,7 @@ func (cmd *specifiedCommand) readLineTarget(v []Component) error {
 
 // readCurve reads a curve's or a smooth's end, then its control points
 // after with, split by a slash.
-func (cmd *specifiedCommand) readCurve(v []Component) error {
+func readCurve(cmd *specifiedCommand, v []Component) error {
 	end := len(v)
 	for i, c := range v {
 		if isWord(c, "with") {
@@ -215,7 +221,7 @@ func readShapeControl(v []Component, by bool) (specifiedControl, error) {
 
 // readArc reads an arc's end, then after of its radii and, in any order,
 // its direction, its size and its rotation.
-func (cmd *specifiedCommand) readArc(v []Component) error {
+func readArc(cmd *specifiedCommand, v []Component) error {
 	of := -1
 	for i, c := range v {
 		if isWord(c, "of") {
@@ -244,10 +250,10 @@ func (cmd *specifiedCommand) readArc(v []Component) error {
 		cmd.radius[1] = cmd.radius[0]
 	}
 
-	return cmd.readArcFlags(rest[radii:])
+	return readArcFlags(cmd, rest[radii:])
 }
 
-func (cmd *specifiedCommand) readArcFlags(v []Component) error {
+func readArcFlags(cmd *specifiedCommand, v []Component) error {
 	turned, sized, rotated := false, false, false
 	for i := 0; i < len(v); i++ {
 		c := v[i]
