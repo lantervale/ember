@@ -17,7 +17,8 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	require.True(t, ok)
 	require.Len(t, list, 6)
 	assert.Equal(t, computed.Blur, list[0].kind)
-	assert.InDelta(t, 1, list[0].length.dim.Em, 1e-9, "its em waiting for the element")
+	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
+	assert.InDelta(t, 10, em10.resolveLength(list[0].length).Px, 1e-6, "its em waiting for the element")
 	assert.Equal(t, computed.HueRotate, list[1].kind)
 	assert.Equal(t, computed.Grayscale, list[2].kind)
 	assert.True(t, list[2].given)

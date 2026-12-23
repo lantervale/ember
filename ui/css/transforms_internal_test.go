@@ -75,8 +75,9 @@ func TestTheTransformSetReadsOnceAtParse(t *testing.T) {
 	texts := []string{"transform: rotate(45deg) translateX(1em)", "translate: 1px 2px", "rotate: 1turn", "scale: 2 3"}
 	for _, text := range texts {
 		d := declaration(t, text)
-		assert.True(t, d.read, text)
-		assert.NotNil(t, d.specified, text)
+		value, read := d.Specified()
+		assert.True(t, read, text)
+		assert.NotNil(t, value, text)
 	}
 }
 
