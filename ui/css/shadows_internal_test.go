@@ -32,7 +32,10 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
 	x.c.Color = hex("#123")
-	lengths := []specifiedLength{values.NewSize(computed.Fixed, values.Ems(1)), values.NewSize(computed.Fixed, values.Pixels(2))}
+	lengths := []specifiedLength{
+		values.NewSize(computed.Fixed, values.Ems(1)),
+		values.NewSize(computed.Fixed, values.Pixels(2)),
+	}
 	current := specifiedColour{kind: colourCurrent}
 	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
 	require.Len(t, shadows, 1)

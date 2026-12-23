@@ -37,6 +37,8 @@ func valueDeclared(specified any) string {
 		return weightDeclared(value)
 	case Dim:
 		return numberDeclared(value)
+	case computed.Align:
+		return alignText(value)
 	case []specifiedShadow:
 		return shadowsDeclared(value)
 	case specifiedTabSize:
