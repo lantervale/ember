@@ -183,6 +183,8 @@ func (s *probe) Border(geom.Rect, float32, float32, color.Color)              {}
 func (s *probe) Glow(geom.Rect, float32, float32, color.Color)                {}
 func (s *probe) Image(geom.Rect, *twod.Texture, geom.Rect, color.Color)       {}
 func (s *probe) SmoothImage(geom.Rect, *twod.Texture, geom.Rect, color.Color) {}
+func (s *probe) GradientRamp(geom.Rect, [4]float32, *twod.Texture, int, geom.Vec3, float32, color.Color) {
+}
 func (s *probe) NinePatch(geom.Rect, *twod.Texture, float32, float32, float32, float32, color.Color) {
 }
 func (s *probe) Line(geom.Vec2, geom.Vec2, float32, color.Color)           {}
