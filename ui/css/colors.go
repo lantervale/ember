@@ -150,7 +150,12 @@ func commasBetweenItems(toks []Component) bool {
 // hueMethods are color-mix()'s ways round the hue circle.
 //
 //nolint:gochecknoglobals // lookup table
-var hueMethods = []string{"shorter", "longer", "increasing", "decreasing"}
+var hueMethods = [...]string{
+	values.HueShorter:    "shorter",
+	values.HueLonger:     "longer",
+	values.HueIncreasing: "increasing",
+	values.HueDecreasing: "decreasing",
+}
 
 // mixMethod reads color-mix()'s interpolation method: in, a colour space
 // and, for a polar one, a hue interpolation method.
@@ -170,7 +175,7 @@ func mixMethod(head []Component) (space, int, error) {
 		return sp, 0, nil
 	}
 	probe := colour{Space: sp}
-	if len(head) != 4 || probe.Polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods...) {
+	if len(head) != 4 || probe.Polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods[:]...) {
 		return 0, 0, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(head), name)
 	}
 	method := 0

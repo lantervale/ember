@@ -97,25 +97,11 @@ func blockOf(toks []Token) (Token, bool) {
 
 // nestedFrom is r in a sheet that holds its sheet's nests base places
 // further on.
-func (r Rule) nestedFrom(base int) Rule {
+func (r sheetRule) nestedFrom(base int) sheetRule {
 	if r.nest > 0 {
 		r.nest += base
 	}
 	return r
-}
-
-// keyframesWithin is ks in a sheet that holds their media query lists
-// base places further on, each inside the lists outer too.
-func keyframesWithin(ks []Keyframes, outer []int, base int) []Keyframes {
-	out := make([]Keyframes, len(ks))
-	for i, k := range ks {
-		k.media = append(slices.Clone(outer), k.media...)
-		for j := len(outer); j < len(k.media); j++ {
-			k.media[j] += base
-		}
-		out[i] = k
-	}
-	return out
 }
 
 // Join is sheets as one sheet, the rules of each after those of the one

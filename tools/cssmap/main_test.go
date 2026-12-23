@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,6 +18,16 @@ func TestEachFileHasOneHome(t *testing.T) {
 	}
 
 	assert.Len(t, plan().Files, listed)
+}
+
+// The page is measured on purpose only, so this is what keeps homes.go
+// true between two measures.
+func TestEachFileOfTheRealPackageHasAHome(t *testing.T) {
+	t.Chdir(filepath.Join("..", ".."))
+
+	_, err := measure()
+
+	assert.NoError(t, err)
 }
 
 func TestTheTablesGoInTheirPlaces(t *testing.T) {

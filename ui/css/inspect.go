@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -147,8 +148,9 @@ func (in *inspection) found(n *dom.Node) []found {
 			if l := s.Rules[r].layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
-			for di := range s.Rules[r].Decls {
-				d := &s.Rules[r].Decls[di]
+			decls := s.Rules[r].Declarations()
+			for di := range decls {
+				d := &decls[di]
 				add(found{applied: applied{decl: d, level: levelOf(si == 0, d.Important()), layer: layer, spec: m.best[r].spec,
 					near: m.best[r].near},
 					sheet: s, rule: r})
@@ -254,26 +256,26 @@ func (t *Transitions) match(f found) Match {
 		return Match{Origin: Hint}
 	}
 	s, r := f.sheet, &f.sheet.Rules[f.rule]
-	m := Match{Sheet: s, Pos: r.Pos}
+	m := Match{Sheet: s, Pos: r.Pos()}
 	if r.in != nil {
 		m.Sheet = r.in
 	}
 	if s == t.all[0] {
 		m.Origin = Agent
 	}
-	written := make([]string, len(r.Selectors))
-	for i, sel := range r.Selectors {
+	written := make([]string, len(r.Selectors()))
+	for i, sel := range r.Selectors() {
 		written[i] = selectorWritten(sel)
 	}
 	m.Selector = strings.Join(written, ", ")
 	for _, i := range r.media {
 		m.Media = append(m.Media, s.media[i].Written())
 	}
-	for _, c := range r.containers {
+	for _, c := range r.Containers() {
 		m.Containers = append(m.Containers, c.Written())
 	}
-	for _, sc := range r.scoped.chain() {
-		m.Scopes = append(m.Scopes, sc.text)
+	for _, sc := range rules.ScopeChain(r.Scope()) {
+		m.Scopes = append(m.Scopes, sc.Written())
 	}
 	if r.layer > 0 && !strings.Contains(s.layers[r.layer-1], anonymous) {
 		m.Layer = s.layers[r.layer-1]

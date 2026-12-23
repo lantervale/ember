@@ -10,10 +10,10 @@ import (
 // Sheet is a parsed stylesheet. Name is the file it came from.
 type Sheet struct {
 	Name          string
-	Rules         []Rule
-	Keyframes     []Keyframes
+	Rules         []sheetRule
+	Keyframes     []keyframesRule
 	CounterStyles []CounterStyle
-	PositionTries []PositionTry
+	PositionTries []rules.PositionTry
 	faces         []fontFaceRule
 	palettes      []FontPaletteValues
 	once          sync.Once
@@ -52,51 +52,19 @@ func (s *Sheet) From() string { return s.from }
 // address when it has one (From), beside the sheet's file otherwise.
 func (s *Sheet) URL(ref string) string { return s.origin.Resolve(ref) }
 
-// Rule is a style rule: its selectors and its declarations.
-type Rule struct {
-	Selectors []Selector
-	Decls     []Declaration
-	Pos       Pos
+// sheetRule is a style rule where it stands in its sheet.
+type sheetRule struct {
+	rules.Rule
 	// media are the @media rules it stands in, the outermost first, as
 	// places in its sheet's list: it applies while they all hold.
 	media []int
-	// containers are the @container rules it stands in, the outermost
-	// first: it applies to an element while they all hold for it.
-	containers []*conditions.ContainerRule
 	// layer is the @layer it stands in, as a place from 1 in its sheet's
 	// list; 0 in none.
 	layer int
 	// in is the sheet an @import brought it from, nil for its sheet's
 	// own.
 	in *Sheet
-	// starting is set in an @starting-style rule: it applies only to the
-	// style a transition starts from where an element had none.
-	starting bool
-	// scoped is the innermost @scope rule it stands in: it applies to an
-	// element in the scope of one of that rule's roots.
-	scoped *scopeRule
 	// nest is, from 1, the place in its sheet's nests of the outermost
 	// rule holding others it was read from, 0 for none.
 	nest int
-}
-
-// Keyframes is an @keyframes rule: what the animations naming it run
-// through, a keyframe for each offset its selectors give, in the order
-// written.
-type Keyframes struct {
-	Name   string
-	Frames []Keyframe
-	Pos    Pos
-	// media are the @media rules it stands in, as a Rule's, and written
-	// its name as written.
-	media   []int
-	written string
-}
-
-// Keyframe is the declarations of one offset of an @keyframes rule, from
-// 0 to 1, with the animation-timing-function of the interval it begins
-// among them.
-type Keyframe struct {
-	At    float32
-	Decls []Declaration
 }
