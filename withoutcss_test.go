@@ -36,9 +36,9 @@ var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
 	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
 	"pathdata.go", "pathshape.go", "properties.go", "resolvelength.go", "rotate3d.go", "runningtransitions.go",
 	"scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheettext.go", "shorthandtext_grid.go",
-	"shorthandtext.go", "sizetext.go", "spacingmoving.go", "specified_fonts.go", "stylecache.go", "textmoving.go",
-	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
-	"varscache.go", "zindexmoving.go",
+	"shorthandtext.go", "sizetext.go", "snapfamily.go", "spacingmoving.go", "specified_fonts.go", "stylecache.go",
+	"textmoving.go", "textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
+	"varscache.go", "whitespacefamily.go", "zindexmoving.go",
 }
 
 // TestOnlyTheListedPackagesImportTheCSSPackage reads every Go file of the
