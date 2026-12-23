@@ -163,6 +163,23 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 - Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
 - `:required`, `:optional`, `:enabled`, `:read-only` and `:read-write` still match by tag. Write `[required]`, `:not(:disabled)` and `[readonly]`.
 
+### A number
+
+```go
+ui.Element("price-tag", ui.EditLine(), ui.Type("number"),
+	kit.Range(0, 100), kit.Step(5), ui.Value("15"),
+)
+```
+
+`ui.Type("number")` holds a number, as an `input` of that type. Typing takes the characters of a number only. While it has the focus, Up, Down and the wheel step it, ten steps at once with Shift. Enter, or leaving it, keeps it within its bounds and on its step; text that is no number gives the last one back.
+
+| Attribute | |
+|---|---|
+| `min`, `max` | its bounds, none without them; `:in-range`, `:out-of-range` |
+| `step` | its step (1); `"any"` leaves it free |
+
+It has no arrows to click. Give them to two elements beside it, with `ui.Press()`, and set the number with `doc.SetValue`.
+
 ## Edit text
 
 ![A page of a quest log with an orange edge, two lines on it and the caret](edit-text.png "ember · edit-text")
@@ -212,6 +229,8 @@ It is [edit line](#edit-line) on several lines, wrapped in its width, as a `text
 [editline.go](../../examples/94-behaviours/editline.go)
 
 [edittext.go](../../examples/94-behaviours/edittext.go)
+
+[editnumber.go](../../examples/94-behaviours/editnumber.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

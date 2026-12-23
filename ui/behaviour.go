@@ -45,7 +45,8 @@ func Labels() Arg { return behaviour(dom.Labels) }
 // and a Submitted on Enter. What it holds is its Value, never its
 // children, which are not shown. It reads a text input's attributes:
 // Value, placeholder, readonly, maxlength, required, pattern, Disabled and
-// a Type of "text", "search", "password", "email", "url" or "tel".
+// a Type of "text", "search", "password", "email", "url", "tel" or
+// "number", which the arrows and the wheel step between min and max.
 // Document.Value and SetValue read and set it. It gives the element no
 // look: a line longer than its box is cut and scrolled only where its
 // style says overflow: hidden.
