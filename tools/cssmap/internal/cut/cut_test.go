@@ -14,6 +14,8 @@ const (
 	text   cut.Home = "text"
 	core   cut.Home = "core"
 	sheets cut.Home = "sheets"
+
+	unplaced cut.Home = cut.Unplaced
 )
 
 // study is the small package of testdata against a plan of three homes:
@@ -194,6 +196,23 @@ func TestAFileWithoutAHomeAndOneThatIsGone(t *testing.T) {
 
 	assert.Equal(t, []string{"read.go"}, s.Plan.Homeless(s.Package))
 	assert.Equal(t, []string{"old.go"}, s.Plan.Gone(s.Package))
+}
+
+// Nothing is known of where an unplaced file goes, so it stops no other,
+// and it is not said to be ready.
+func TestAnUnplacedFileStopsNothingAndIsNotReady(t *testing.T) {
+	s := study(t)
+	delete(s.Plan.Files, "sheet.go")
+
+	assert.Equal(t, unplaced, s.Plan.Of(find(t, s, "sheet")))
+	assert.Empty(t, s.Stop("engine.go").Names)
+	assert.NotContains(t, s.Ready(), "sheet.go")
+	for _, e := range s.Edges() {
+		assert.NotContains(t, []cut.Home{e.From, e.To}, unplaced)
+	}
+	for _, k := range s.Knots() {
+		assert.NotContains(t, k.Homes, unplaced)
+	}
 }
 
 func TestTheUsersOfAName(t *testing.T) {
