@@ -1,8 +1,7 @@
+//ember:token-free
 package css
 
 import (
-	"strings"
-
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
@@ -29,17 +28,6 @@ var (
 	baselineSourceWords    = []string{kwAuto, "first", "last"}
 	baselineShiftWords     = []string{"sub", "super", kwTop, kwCenter, kwBottom}
 )
-
-// baselineShiftOf is baseline-shift's computed value: its keyword, or
-// its length with the percentage kept.
-func baselineShiftOf(x *ctx, v []Component) computed.BaselineShift {
-	if v[0].Kind == Ident {
-		word := strings.ToLower(v[0].Text)
-		return computed.BaselineShift{Word: word}
-	}
-
-	return computed.BaselineShift{Length: x.length(v[0])}
-}
 
 // baselineShiftMoving moves a length as lengths do, and adds lengths;
 // a keyword flips.

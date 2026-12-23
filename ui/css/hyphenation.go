@@ -91,15 +91,6 @@ func unsaid(chars computed.HyphenChars) computed.HyphenChars {
 	return chars
 }
 
-// hyphenLines is hyphenate-limit-lines' computed value.
-func (x *ctx) hyphenLines(v []Component) computed.HyphenLines {
-	if isWord(v[0], kwNoLimit) {
-		return computed.HyphenLines{NoLimit: true}
-	}
-
-	return computed.HyphenLines{N: max(x.whole(v[0]), 0)}
-}
-
 // hyphenCharsMoving interpolates the limits one by one as integers, when
 // each is a number in both or auto in both.
 //

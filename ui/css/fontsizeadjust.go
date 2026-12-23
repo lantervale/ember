@@ -54,26 +54,6 @@ func lowerWord(c Component) string {
 	return strings.ToLower(c.Text)
 }
 
-// fontSizeAdjust is the value v computes to: from-font is the ratio of
-// the metric to the size in the element's font, a number at least 0.
-func (x *ctx) fontSizeAdjust(v []Component) computed.FontSizeAdjust {
-	if isWord(v[0], kwNone) {
-		return computed.FontSizeAdjust{}
-	}
-	adjust := computed.FontSizeAdjust{Set: true}
-	if len(v) == 2 {
-		adjust.Metric = fontMetrics[lowerWord(v[0])]
-		v = v[1:]
-	}
-	if isWord(v[0], kwFromFont) {
-		adjust.Value = x.fontRatio(adjust.Metric)
-		return adjust
-	}
-	adjust.Value = max(x.num(v[0]), 0)
-
-	return adjust
-}
-
 // fontRatio is metric over the size of the element's font.
 func (x *ctx) fontRatio(metric computed.FontMetric) float32 {
 	size := x.c.Font.Size
