@@ -434,7 +434,11 @@ func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
 			chars.auto[i] = true
 			continue
 		}
-		chars.limits[i], _ = readWhole(c)
+		limit, ok := readWhole(c)
+		if !ok {
+			return specifiedHyphenChars{}, false
+		}
+		chars.limits[i] = limit
 	}
 
 	return chars, true
