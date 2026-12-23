@@ -25,6 +25,8 @@ const (
 	kwHidden        = "hidden"
 	kwSolid         = "solid"
 	kwMedium        = "medium"
+	kwThin          = "thin"
+	kwThick         = "thick"
 	kwMinContent    = "min-content"
 	kwMaxContent    = "max-content"
 	kwFitContent    = "fit-content"

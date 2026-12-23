@@ -311,11 +311,11 @@ func widthDeclared(s specifiedWidth) string {
 
 	switch s.pixels {
 	case 1:
-		return "thin"
+		return kwThin
 	case 3:
 		return kwMedium
 	case 5:
-		return "thick"
+		return kwThick
 	default:
 		return ""
 	}

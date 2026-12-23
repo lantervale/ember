@@ -40,11 +40,11 @@ type specifiedWidth struct {
 // readWidth reads a width keyword or a length.
 func readWidth(c Component) (specifiedWidth, bool) {
 	switch {
-	case isWord(c, "thin"):
+	case isWord(c, kwThin):
 		return specifiedWidth{named: true, pixels: 1}, true
 	case isWord(c, "medium"):
 		return specifiedWidth{named: true, pixels: 3}, true
-	case isWord(c, "thick"):
+	case isWord(c, kwThick):
 		return specifiedWidth{named: true, pixels: 5}, true
 	}
 	length, ok := readLength(c)

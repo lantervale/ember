@@ -192,7 +192,7 @@ var (
 	// breakWords are break-before's and break-after's: only avoid, avoid-column and column
 	// act, between columns.
 	breakWords  = []string{"auto", "avoid", "avoid-column", "avoid-page", "column", "page", "left", "right", "always"}
-	borderWidth = either(dimTerm(nonNegative), words("thin", "medium", "thick"))
+	borderWidth = either(dimTerm(nonNegative), words(kwThin, kwMedium, kwThick))
 	borderStyle = words("none", "hidden", "solid", "dashed", "dotted", "inset", "outset", "groove", "ridge",
 		"double")
 	// textAlign has Chrome's -webkit- values, which place blocks as well as lines.
@@ -614,7 +614,7 @@ var checks = map[string]check{
 	"color-scheme":              checkColorScheme,
 	"cursor":                    checkCursor,
 	"text-overflow":             single(words("clip", "ellipsis")),
-	"scrollbar-width":           single(words("auto", "thin", "none")),
+	"scrollbar-width":           single(words(kwAuto, kwThin, kwNone)),
 	"scrollbar-color":           checkScrollbarColor,
 	"scrollbar-gutter":          checkScrollbarGutter,
 	propSnapType:                checkSnapType,
