@@ -97,7 +97,7 @@ func filesOf() map[cut.Home]string {
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix
 			varscache`,
-		typed:  `property sheet`,
+		typed:  `property sheet sheetof`,
 		medium: `sizes`,
 		fonts:  `fontpalette`,
 		markup: `default hints`,

@@ -2,7 +2,7 @@
 
 A selector names the elements a rule is for: `.item`, `#menu > .item:hover`, `input::placeholder`. In ui it is a value you build from Go, with no text to write or read: `ui/selector` holds it, and the engine matches elements against it alone. The stylesheet language reads its text into these values ([the packages of ui](11-packages.md) says where that stands).
 
-Today a program builds selectors, reads them back, prints them in the text of CSS and asks whether an element matches. No public rule takes one yet: that comes with the typed styles of `ui/style`, which are not started.
+Today a program builds selectors, reads them back, prints them in the text of CSS and asks whether an element matches. `style.Rule` of `ui/style` takes one, with the declarations it gives, but no Document takes such a rule yet.
 
 The example builds a few selectors and says which elements of a lantern shop's page each one picks. Its `main` lays a Document out, tries every group of selectors on it, and prints each selector in the text of CSS, its weight and the names of the elements it picks.
 

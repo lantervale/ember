@@ -534,7 +534,7 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		}
 		r := &s.Rules[en.rule]
 		sel := r.Selectors()[en.sel]
-		if !m.active(sel) {
+		if !m.active(sel, r.Look()) {
 			continue
 		}
 		rank := ranked{spec: sel.Specificity()}
@@ -553,17 +553,21 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		if was, ok := m.best[en.rule]; !ok || was.spec.Less(rank.spec) || was.spec == rank.spec && was.near < rank.near {
 			m.best[en.rule] = rank
 		}
-		m.native = m.native || selectors.OfNativeLook(sel)
+		m.native = m.native || r.Look() == rules.NativeLook || selectors.OfNativeLook(sel)
 	}
 }
 
-// active reports whether sel holds as the window stands: one with
-// :window-inactive only while it is inactive, which the cascade then reads.
-func (m *matcher) active(sel Selector) bool {
-	if selectors.PartStates(sel)&^m.part != 0 || selectors.OfNativeLook(sel) && m.bare {
+// active reports whether sel, of a rule that holds in look, holds as the
+// control and the window stand: one with :window-inactive only while it is
+// inactive, which the cascade then reads.
+func (m *matcher) active(sel Selector, look rules.Look) bool {
+	if selectors.PartStates(sel)&^m.part != 0 {
 		return false
 	}
-	if selectors.OfBaseSelect(sel) && !m.baseSelect {
+	if m.bare && (look == rules.NativeLook || selectors.OfNativeLook(sel)) {
+		return false
+	}
+	if !m.baseSelect && (look == rules.BaseSelectLook || selectors.OfBaseSelect(sel)) {
 		return false
 	}
 	if !selectors.WhileInactive(sel) {

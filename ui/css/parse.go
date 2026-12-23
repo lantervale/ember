@@ -498,17 +498,11 @@ func (p *parser) nestedDeclaration() ([]Declaration, bool) {
 // takes; in a rule shared with elements those are left out of the
 // pseudo-element's cascade without a word, as in Chrome.
 func (p *parser) taken(sels []Selector, decls []Declaration) []Declaration {
-	if len(sels) == 0 || pseudoCount(sels) != len(sels) {
-		return decls
+	kept, refused := takenBy(sels, decls)
+	for _, d := range refused {
+		p.warnf(d.Pos(), "%s", notTaken(sels, &d))
 	}
-	kept := decls[:0]
-	for _, d := range decls {
-		if !slices.ContainsFunc(sels, func(s Selector) bool { return takesDeclared(s.PseudoElement(), d.Name()) }) {
-			p.warnf(d.Pos(), "::%s does not take %s", sels[0].PseudoElement(), d.Name())
-			continue
-		}
-		kept = append(kept, d)
-	}
+
 	return kept
 }
 

@@ -24,6 +24,8 @@ type RuleParts struct {
 	Scope *Scope
 	// Starting is set in an @starting-style rule.
 	Starting bool
+	// Look is the look of its control it holds in.
+	Look Look
 }
 
 // NewRule is the rule made of parts.
@@ -49,3 +51,32 @@ func (r *Rule) Scope() *Scope { return r.parts.Scope }
 // Starting reports whether it stands in an @starting-style rule: it then applies
 // only to the style a transition starts from where an element had none.
 func (r *Rule) Starting() bool { return r.parts.Starting }
+
+// Look is the look of its control it holds in, AnyLook for whatever look.
+func (r *Rule) Look() Look { return r.parts.Look }
+
+// Also is r for the subjects too, each with a weight of its own.
+func (r Rule) Also(subjects ...selectors.Subject) Rule {
+	all := make([]selectors.Selector, 0, len(r.parts.Selectors)+len(subjects))
+	all = append(all, r.parts.Selectors...)
+	for _, s := range subjects {
+		all = append(all, selectors.Of(s))
+	}
+	r.parts.Selectors = all
+
+	return r
+}
+
+// While is r holding only in look.
+func (r Rule) While(look Look) Rule {
+	r.parts.Look = look
+
+	return r
+}
+
+// WithDeclarations is r with declarations in place of its own.
+func (r Rule) WithDeclarations(declarations []Declaration) Rule {
+	r.parts.Declarations = declarations
+
+	return r
+}

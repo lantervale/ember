@@ -6,7 +6,8 @@ Where the plan stands, from its pull requests on `main` `812f59ab` (23 December)
 
 - **Done:** phase 0 (the guard), phase 1 (the loose pieces), phase 2 (the computed style is `ui/internal/computed`, and `ui/style` exists), and phase 7 (the [ten behaviours](12-behaviours.md) on any element).
 - **In progress:** phase 3 (each longhand read once, resolved, stored: the length and keyword longhands are in, and a declaration reads its value once, at parse; the maths of a value, its colours, and the colour, number, length and shadow longhands are pull requests) and phase 4 (selectors, conditions, rules, font faces: `ui/selector` is on `main`, with its states and pseudo-elements, and so is the split of a `Sheet` in two; conditions, counter styles, font faces and the declaration are pull requests).
-- **Not started:** the typed styles of `ui/style`, the move of the language to `css`, the element names to `html` and the kit one folder up.
+- **Begun:** the typed styles of `ui/style`: a rule and one property, `width`.
+- **Not started:** the move of the language to `css`, the element names to `html` and the kit one folder up.
 
 ![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 
@@ -22,7 +23,8 @@ Where the plan stands, from its pull requests on `main` `812f59ab` (23 December)
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings, begun: font units, scroll and snap state, the title bar's area |
-| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; the engine matches elements against them alone, and no rule takes one yet |
+| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; the engine matches elements against them alone, and `style.Rule` takes them |
+| `ui/style` | style written from Go, begun: `style.Rule(selector.Class("item"), style.Width.Px(120))`; no Document takes a rule yet |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 
@@ -35,7 +37,7 @@ The last column is the state of each, from its pull requests on `main` `812f59ab
 | Package | What it will be | Imports | State |
 |---|---|---|---|
 | `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` | the behaviours are on main; the neutral element is not started |
-| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` | the package exists with its documentation alone; the rest is not started |
+| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` | begun: a rule (`style.Rule`) and its `width`; no Document takes one yet, and the other properties, sheets, keyframes and transitions are not started |
 | `ui/selector` | selectors, their states and pseudo-elements, used by rules and by code that is not style | `ui/internal` | on main |
 | `ui/media` | the medium and its conditions | `ui/internal` | font units, scroll and snap state and the title bar's area are on main; conditions are open (#941) |
 | `ui/font` | font faces, named by rules | `ui/internal` | open (#945) |
