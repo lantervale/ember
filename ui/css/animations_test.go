@@ -70,7 +70,7 @@ func TestJoinedAndImportedSheetsKeepTheirKeyframes(t *testing.T) {
 		for _, k := range s.Keyframes {
 			var media []string
 			for _, m := range k.media {
-				media = append(media, s.media[m].text)
+				media = append(media, s.media[m].Written())
 			}
 			out = append(out, k.Name+"@"+strings.Join(media, "&"))
 		}

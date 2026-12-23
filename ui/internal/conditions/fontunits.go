@@ -1,7 +1,4 @@
-// Package media describes what a style asks of its surroundings: plain
-// values a Document fills in, which say nothing of the language that
-// asks.
-package media
+package conditions
 
 // FontUnits are what the units that read a font stand for in one, in
 // points: its x-height (ex), the advance of its zero (ch), the height of

@@ -161,7 +161,7 @@ func Join(name, media string, sheets []*Sheet) (*Sheet, []Warning) {
 		asked, warns = Parse(name, "@media "+media+" {}", opts...)
 		if len(asked.media) > 0 {
 			out.media, within = append(out.media, asked.media[0]), []int{0}
-			out.within = asked.media[0].text
+			out.within = asked.media[0].Written()
 		}
 	}
 	for at, s := range sheets {

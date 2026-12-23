@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -157,7 +158,7 @@ type Rule struct {
 	media []int
 	// containers are the @container rules it stands in, the outermost
 	// first: it applies to an element while they all hold for it.
-	containers []*containerRule
+	containers []*conditions.ContainerRule
 	// layer is the @layer it stands in, as a place from 1 in its sheet's
 	// list; 0 in none.
 	layer int
@@ -270,7 +271,7 @@ type Sheet struct {
 	once          sync.Once
 	index         *index
 	// media are its @media rules' queries, in the order they open.
-	media []*mediaList
+	media []*conditions.List
 	// layers are the full names of its cascade layers (theme.dark), in
 	// the order they are first named; one without a name begins with
 	// anonymous.
@@ -360,7 +361,7 @@ func (s *Sheet) String() string {
 	}
 	for _, k := range s.Keyframes {
 		for _, m := range k.media {
-			b.WriteString("@media " + s.media[m].text + " { ")
+			b.WriteString("@media " + s.media[m].Written() + " { ")
 		}
 		b.WriteString("@keyframes " + k.written + " {")
 		for _, f := range k.Frames {
@@ -381,7 +382,7 @@ func (s *Sheet) String() string {
 	}
 	for _, cs := range s.CounterStyles {
 		for _, m := range cs.media {
-			b.WriteString("@media " + s.media[m].text + " { ")
+			b.WriteString("@media " + s.media[m].Written() + " { ")
 		}
 		b.WriteString(cs.String() + strings.Repeat(" }", len(cs.media)) + "\n")
 	}
@@ -407,7 +408,7 @@ func (s *Sheet) writeRule(b *strings.Builder, r Rule) {
 		}
 	}
 	for _, m := range r.media {
-		b.WriteString("@media " + s.media[m].text + " { ")
+		b.WriteString("@media " + s.media[m].Written() + " { ")
 	}
 	closing := len(r.media) + len(r.containers)
 	if r.starting {
@@ -415,7 +416,7 @@ func (s *Sheet) writeRule(b *strings.Builder, r Rule) {
 		closing++
 	}
 	for _, c := range r.containers {
-		b.WriteString("@container " + c.text + " { ")
+		b.WriteString("@container " + c.Written() + " { ")
 	}
 	for _, sr := range r.scoped.chain() {
 		b.WriteString("@scope " + sr.text + " { ")
@@ -591,7 +592,7 @@ func nestedHead(prelude []Component, n *nesting, sels []Selector) string {
 // rule stands in, and the style rule it is nested in.
 type scope struct {
 	media      []int
-	containers []*containerRule
+	containers []*conditions.ContainerRule
 	layer      int
 	starting   bool
 	scoped     *scopeRule
@@ -1150,7 +1151,7 @@ func supported(cond []Component) bool {
 			return false
 		}
 		joined = strings.ToLower(cs[i].Text)
-		if next := supportedIn(cs[i+1]); joined == "and" {
+		if next := supportedIn(cs[i+1]); joined == kwAnd {
 			result = result && next
 		} else {
 			result = result || next

@@ -157,7 +157,7 @@ func (s *Sheet) importedText() string {
 			open, closing = "@layer "+name+"{\n", "}\n"
 		}
 		for _, m := range sp.imp.media {
-			open += "@media " + s.media[m].text + " {\n"
+			open += "@media " + s.media[m].Written() + " {\n"
 			closing += "}\n"
 		}
 		b.WriteString(open + strings.TrimSpace(sp.sheet.String()) + "\n" + closing)

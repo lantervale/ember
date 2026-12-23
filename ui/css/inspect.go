@@ -267,10 +267,10 @@ func (t *Transitions) match(f found) Match {
 	}
 	m.Selector = strings.Join(written, ", ")
 	for _, i := range r.media {
-		m.Media = append(m.Media, s.media[i].text)
+		m.Media = append(m.Media, s.media[i].Written())
 	}
 	for _, c := range r.containers {
-		m.Containers = append(m.Containers, c.text)
+		m.Containers = append(m.Containers, c.Written())
 	}
 	for _, sc := range r.scoped.chain() {
 		m.Scopes = append(m.Scopes, sc.text)
