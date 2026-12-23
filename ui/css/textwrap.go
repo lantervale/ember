@@ -115,26 +115,9 @@ func textEdgeOf(_ *ctx, v []Component) computed.TextBoxEdge {
 //
 //nolint:goconst // the longhands' table
 func textWrapProps() map[string]prop {
-	wraps := map[string]bool{kwWrap: true, "nowrap": false}
 	return map[string]prop{
-		propCollapse: {
-			set: func(x *ctx, v []Component) {
-				x.c.WhiteSpace = computed.WhiteSpaceOf(collapses[strings.ToLower(v[0].Text)], x.c.WhiteSpace.Wraps())
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.WhiteSpace = computed.WhiteSpaceOf(src.WhiteSpace.Collapse(), dst.WhiteSpace.Wraps())
-			},
-			anim: anim{kind: discrete},
-		},
-		propTextWrapMode: {
-			set: func(x *ctx, v []Component) {
-				x.c.WhiteSpace = computed.WhiteSpaceOf(x.c.WhiteSpace.Collapse(), wraps[strings.ToLower(v[0].Text)])
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.WhiteSpace = computed.WhiteSpaceOf(dst.WhiteSpace.Collapse(), src.WhiteSpace.Wraps())
-			},
-			anim: anim{kind: discrete},
-		},
+		propCollapse:     collapseProp(),
+		propTextWrapMode: textWrapModeProp(),
 		"text-wrap-style": keyword(func(c *computed.Computed) *computed.WrapStyle { return &c.WrapStyle },
 			map[string]computed.WrapStyle{"auto": computed.WrapAuto, "balance": computed.WrapBalance,
 				"pretty": computed.WrapPretty, "stable": computed.WrapStable}),
