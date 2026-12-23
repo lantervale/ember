@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/outline"
+	"github.com/lantervale/ember/internal/outline"
 )
 
 func TestPathDataIsReadWholeAndWrittenAbsolute(t *testing.T) {

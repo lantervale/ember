@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lantervale/ember/internal/outline"
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/outline"
 	"github.com/lantervale/ember/ui/internal/values"
 )
 
