@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // generate keeps n's ::before and ::after nodes and its ::marker style as
@@ -26,10 +27,10 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 	r.keep(n, data, &data.After, dom.After, after)
 	r.markerOf(n, data, data, rem, kwMarker)
 	if g := data.Before; g != nil {
-		r.markerOf(n, dom.Data(g), data, rem, beforeMarker)
+		r.markerOf(n, dom.Data(g), data, rem, selectors.BeforeMarker)
 	}
 	if g := data.After; g != nil {
-		r.markerOf(n, dom.Data(g), data, rem, afterMarker)
+		r.markerOf(n, dom.Data(g), data, rem, selectors.AfterMarker)
 	}
 }
 

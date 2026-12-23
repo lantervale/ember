@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // nativeThumb is the side of Chrome's own range thumb, which a range
@@ -23,19 +24,19 @@ const rangeType = "range"
 func (r *restyler) controlParts(c *computed.Computed, n *dom.Node, rem float32) {
 	var p computed.ControlParts
 	st := n.State()
-	in := func(hover, active dom.State) partState {
-		var s partState
+	in := func(hover, active dom.State) selectors.PartState {
+		var s selectors.PartState
 		if st.Has(hover) {
-			s |= partHover
+			s |= selectors.PartHover
 		}
 		if st.Has(active) {
-			s |= partActive
+			s |= selectors.PartActive
 		}
 		return s
 	}
 	outer, middle, inner := in(dom.ContainerHover, dom.ContainerActive), in(dom.TrackHover, dom.TrackActive),
 		in(dom.ThumbHover, dom.ThumbActive)
-	part := func(name string, in *computed.Computed, s partState) *computed.Computed {
+	part := func(name string, in *computed.Computed, s selectors.PartState) *computed.Computed {
 		if in == nil {
 			in = c
 		}
@@ -44,19 +45,24 @@ func (r *restyler) controlParts(c *computed.Computed, n *dom.Node, rem float32) 
 	t, _ := n.Attr("type")
 	switch tag := n.Tag(); {
 	case tag == dom.Progress:
-		p.Inner = r.part(n, c, rem, progressInner, outer)
-		p.Bar = part(progressBar, p.Inner, middle)
-		p.Value = part(progressValue, p.Bar, inner)
+		p.Inner = r.part(n, c, rem, selectors.ProgressInner, outer)
+		p.Bar = part(selectors.ProgressBar, p.Inner, middle)
+		p.Value = part(selectors.ProgressValue, p.Bar, inner)
 	case tag == dom.Meter:
-		p.Inner = r.part(n, c, rem, meterInner, outer)
-		p.Bar = part(meterBar, p.Inner, middle)
-		for i, name := range [...]string{meterOptimum, meterSuboptimum, meterEvenLessGood} {
+		p.Inner = r.part(n, c, rem, selectors.MeterInner, outer)
+		p.Bar = part(selectors.MeterBar, p.Inner, middle)
+		regions := [...]string{
+			selectors.MeterOptimum,
+			selectors.MeterSuboptimum,
+			selectors.MeterEvenLessGood,
+		}
+		for i, name := range regions {
 			p.Regions[i] = part(name, p.Bar, inner)
 		}
 	case tag == dom.Input && strings.EqualFold(t, rangeType):
-		p.Container = r.part(n, c, rem, sliderContainer, outer)
-		p.Track = part(sliderTrack, p.Container, middle)
-		p.Thumb = part(sliderThumb, p.Track, inner)
+		p.Container = r.part(n, c, rem, selectors.SliderContainer, outer)
+		p.Track = part(selectors.SliderTrack, p.Container, middle)
+		p.Thumb = part(selectors.SliderThumb, p.Track, inner)
 		if !c.Appearance.Native() {
 			minAcross(c, p.Container, p.Track, p.Thumb)
 		}

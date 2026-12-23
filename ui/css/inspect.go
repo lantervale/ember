@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // Origin is where the declarations of a Match come from.
@@ -260,11 +261,11 @@ func (t *Transitions) match(f found) Match {
 	if s == t.all[0] {
 		m.Origin = Agent
 	}
-	selectors := make([]string, len(r.Selectors))
+	written := make([]string, len(r.Selectors))
 	for i, sel := range r.Selectors {
-		selectors[i] = sel.String()
+		written[i] = selectorWritten(sel)
 	}
-	m.Selector = strings.Join(selectors, ", ")
+	m.Selector = strings.Join(written, ", ")
 	for _, i := range r.media {
 		m.Media = append(m.Media, s.media[i].text)
 	}
@@ -367,8 +368,8 @@ type cascadedValue struct {
 // answered once and the places of 50,000 siblings found once, as in a
 // restyle, where getComputedStyle asks for one property.
 func (t *Transitions) cascaded(n *dom.Node, names []string) map[string]cascadedValue {
-	beginPass()
-	defer endPass()
+	selectors.BeginPass()
+	defer selectors.EndPass()
 
 	set := t.setUp(n)
 	x, c := set.x, set.c.Clone()
@@ -472,8 +473,8 @@ func (t *Transitions) PseudoValue(n *dom.Node, pseudo, name string) (string, boo
 // pseudoCascaded is cascaded for n's pseudo-element pseudo, whose
 // parent is n.
 func (t *Transitions) pseudoCascaded(n *dom.Node, pseudo string, names []string) map[string]cascadedValue {
-	beginPass()
-	defer endPass()
+	selectors.BeginPass()
+	defer selectors.EndPass()
 
 	in := t.inspect(n)
 	parent := dom.Data(n).Style

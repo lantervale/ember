@@ -87,7 +87,7 @@ func TestTheNewPseudoClassesWeighAsChromeWeighsThem(t *testing.T) {
 		{"input:read-only", Specificity{0, 1, 1}},
 		{":read-write", Specificity{0, 1, 0}},
 	} {
-		if got := mustSelector(t, c.src).Specificity; got != c.want {
+		if got := mustSelector(t, c.src).Specificity(); got != c.want {
 			t.Errorf("%q: got %v, want %v", c.src, got, c.want)
 		}
 	}

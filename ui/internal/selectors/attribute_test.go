@@ -95,7 +95,7 @@ func TestAnAttributeSelectorIsReadBack(t *testing.T) {
 	assert.Equal(t, "data-x", a.Name())
 	assert.Equal(t, selectors.Starts, a.Comparison())
 	assert.Equal(t, "Ab", a.Value())
-	assert.Equal(t, selectors.CaseKept, a.Case())
+	assert.Equal(t, selectors.CaseSensitive, a.Case())
 }
 
 func TestAComparisonLeavesItsSelectorAsItWas(t *testing.T) {

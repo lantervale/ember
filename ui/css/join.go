@@ -113,7 +113,7 @@ func (s *Sheet) Written() string {
 	}
 	written := make([]string, len(s.Rules[0].Selectors))
 	for i, sel := range s.Rules[0].Selectors {
-		written[i] = sel.String()
+		written[i] = selectorWritten(sel)
 	}
 
 	return strings.Join(written, ", ") + " " + s.text[s.block:]

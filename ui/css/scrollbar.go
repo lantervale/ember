@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // barGutter is the room ui's own bars take beside a scroll container's
@@ -22,13 +23,13 @@ func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, vi
 	parent *computed.Computed) {
 	data := dom.Data(n)
 	own := data.BarsOwn
-	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, webkitScrollbar) {
-		own = r.part(n, c, rem, webkitScrollbar, 0)
+	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, selectors.Scrollbar) {
+		own = r.part(n, c, rem, selectors.Scrollbar, 0)
 	}
 	whole := r.restylesBars(data, c) || !own.Equal(data.BarsOwn)
 	data.BarsOwn = own
 	if c.Resizable() {
-		c.Resizer = r.part(n, c, rem, webkitResizer, 0)
+		c.Resizer = r.part(n, c, rem, selectors.Resizer, 0)
 		if !whole && data.Style != nil {
 			c.Resizer = data.Style.Resizer
 		}
@@ -36,7 +37,7 @@ func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, vi
 	if viewport {
 		r.viewportBars(c, n, rem, parent)
 	}
-	if c.ScrollbarWidth == 0 || c.ScrollbarColored || c.ScrollbarThin || !r.may(n, webkitScrollbar) {
+	if c.ScrollbarWidth == 0 || c.ScrollbarColored || c.ScrollbarThin || !r.may(n, selectors.Scrollbar) {
 		data.BarsShown = nil
 		return
 	}
@@ -80,7 +81,7 @@ func (r *restyler) viewportBars(c *computed.Computed, n *dom.Node, rem float32, 
 		}
 	}
 	if view == nil || view.ScrollbarWidth == 0 || view.ScrollbarColored || view.ScrollbarThin ||
-		!r.may(n, webkitScrollbar) {
+		!r.may(n, selectors.Scrollbar) {
 		return
 	}
 	data := dom.Data(root)
@@ -93,33 +94,33 @@ func (r *restyler) viewportBars(c *computed.Computed, n *dom.Node, rem float32, 
 // n's ::-webkit-scrollbar, Parts nil when both bars take no room.
 func (r *restyler) barParts(box, el *computed.Computed, n *dom.Node, rem float32,
 	hover, pressed computed.BarPart) *computed.StyledBars {
-	corner := partState(0)
+	corner := selectors.PartState(0)
 	if box.Overflow.Width == computed.Scroll && box.Overflow.Height == computed.Scroll ||
 		box.Resizable() && (box.Overflow.Width == computed.Scroll || box.Overflow.Height == computed.Scroll) {
-		corner = partCornerPresent
+		corner = selectors.PartCornerPresent
 	}
-	held := func(horizontal bool, part computed.BarPart) partState {
-		var s partState
+	held := func(horizontal bool, part computed.BarPart) selectors.PartState {
+		var s selectors.PartState
 		if partHeld(hover, horizontal, part) {
-			s |= partHover
+			s |= selectors.PartHover
 		}
 		if partHeld(pressed, horizontal, part) {
-			s |= partActive
+			s |= selectors.PartActive
 		}
 		return s
 	}
-	const always = partEnabled
-	orient := func(horizontal bool) partState {
+	const always = selectors.PartEnabled
+	orient := func(horizontal bool) selectors.PartState {
 		if horizontal {
-			return partHorizontal | always | corner
+			return selectors.PartHorizontal | always | corner
 		}
-		return partVertical | always | corner
+		return selectors.PartVertical | always | corner
 	}
-	v := r.part(n, el, rem, webkitScrollbar, orient(false)|held(false, computed.BarBackground))
+	v := r.part(n, el, rem, selectors.Scrollbar, orient(false)|held(false, computed.BarBackground))
 	if v == nil {
 		return nil
 	}
-	h := r.part(n, el, rem, webkitScrollbar, orient(true)|held(true, computed.BarBackground))
+	h := r.part(n, el, rem, selectors.Scrollbar, orient(true)|held(true, computed.BarBackground))
 	thickness := func(st *computed.Computed, l computed.Length) float32 {
 		if st.Display == computed.DisplayNone {
 			return 0
@@ -135,23 +136,30 @@ func (r *restyler) barParts(box, el *computed.Computed, n *dom.Node, rem float32
 	}
 	bar := func(st *computed.Computed, horizontal bool) computed.BarParts {
 		s := orient(horizontal)
-		part := func(name string, p computed.BarPart, more partState) *computed.Computed {
+		part := func(name string, p computed.BarPart, more selectors.PartState) *computed.Computed {
 			return r.part(n, el, rem, name, s|more|held(horizontal, p))
 		}
+		first := selectors.PartStart | selectors.PartDecrement
+		last := selectors.PartEnd | selectors.PartIncrement
 		b := computed.BarParts{Bar: st,
-			Track: part(scrollbarTrack, barTrack, 0),
-			Start: part(scrollbarTrackPiece, computed.BarBackTrack, partStart|partDecrement|partNoButton),
-			End:   part(scrollbarTrackPiece, computed.BarForwardTrack, partEnd|partIncrement|partNoButton),
-			Thumb: part(scrollbarThumb, computed.BarThumb, 0),
+			Track: part(selectors.ScrollbarTrack, barTrack, 0),
+			Start: part(selectors.ScrollbarTrackPiece, computed.BarBackTrack, first|selectors.PartNoButton),
+			End:   part(selectors.ScrollbarTrackPiece, computed.BarForwardTrack, last|selectors.PartNoButton),
+			Thumb: part(selectors.ScrollbarThumb, computed.BarThumb, 0),
 		}
-		for i, at := range [4]partState{partStart | partDecrement, partStart | partIncrement,
-			partEnd | partDecrement, partEnd | partIncrement} {
-			b.Buttons[i] = part(scrollbarButton, computed.BarBackStart+computed.BarPart(i), at)
+		buttons := [4]selectors.PartState{
+			first,
+			selectors.PartStart | selectors.PartIncrement,
+			selectors.PartEnd | selectors.PartDecrement,
+			last,
+		}
+		for i, at := range buttons {
+			b.Buttons[i] = part(selectors.ScrollbarButton, computed.BarBackStart+computed.BarPart(i), at)
 		}
 		return b
 	}
 	out.Parts = &computed.ScrollbarParts{V: bar(v, false), H: bar(h, true),
-		Corner: r.part(n, el, rem, scrollbarCorner, 0)}
+		Corner: r.part(n, el, rem, selectors.ScrollbarCorner, 0)}
 	return out
 }
 
@@ -178,7 +186,7 @@ func partHeld(at computed.BarPart, horizontal bool, part computed.BarPart) bool 
 // part is the style of n's scrollbar part name in the states state,
 // inheriting from n's style el; nil when no rule sets any property of it.
 func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name string,
-	state partState) *computed.Computed {
+	state selectors.PartState) *computed.Computed {
 	if !r.may(n, name) {
 		return nil
 	}

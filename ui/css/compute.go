@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 //nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
@@ -138,7 +139,7 @@ type restyler struct {
 	treeStates, besideStates dom.State
 	// reach are the subjects of the selectors that read a state that
 	// moved on an element above the one visited, or before one above.
-	reach []*Compound
+	reach []*selectors.Compound
 	// named are what the subjects can be of the selectors that read a
 	// class, an id or an attribute that changed on an element above the
 	// one visited (subjects).
@@ -149,7 +150,7 @@ type restyler struct {
 	siblings bool
 	// places are the reads of a child's place the selectors make above
 	// their subjects (index.places).
-	places places
+	places selectors.Places
 	// lastOn are what the elements can be whose being the last child a
 	// selector reads above its subject (index.lastOn).
 	lastOn []*subjects
@@ -240,8 +241,8 @@ func (r *restyler) counterStyles() *counterStyles {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
-	beginPass()
-	defer endPass()
+	selectors.BeginPass()
+	defer selectors.EndPass()
 	defer r.dropAncestors()
 
 	for _, s := range r.sheets {
@@ -342,7 +343,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	inherits := false
 	if force || deep || r.unstyled(n, data, moved) {
 		inherits = r.restyle(n, data, parent, rem)
-		data.StyledDir = autoDirection(n)
+		data.StyledDir = selectors.AutoDirection(n)
 	}
 	data.StyledState = n.State()
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
@@ -391,7 +392,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 // the sheets read.
 func reopened(n *dom.Node, moved dom.State, tree bool, changed []string) bool {
 	opened := moved&dom.Open != 0 || tree && slices.Contains(changed, "[open")
-	return opened && n.Tag() == dom.Details
+	return opened && n.Behaviour() == dom.Disclosure
 }
 
 // unstyled reports whether n, of pipeline data, whose states moved, needs
@@ -406,7 +407,7 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 // answers in its subtree changed.
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
-		autoDirection(n) != data.StyledDir
+		selectors.AutoDirection(n) != data.StyledDir
 }
 
 // children visits n's children, whose parent's style is parent, and
@@ -1527,6 +1528,9 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		return
 	}
 	x.base = d.base
+	if x.placed(p, d, name) {
+		return
+	}
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
@@ -1547,6 +1551,12 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	if name == "color" {
 		x.c.ColorInherited = kw == kwInherit || kw == kwUnset || kw == "" && isWord(v[0], kwCurrentColor)
 	}
+	x.applyAs(l, kw, v)
+}
+
+// applyAs computes a longhand as the keyword of the cascade kw says, or
+// from its value v when kw is none.
+func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 	switch kw {
 	case kwInherit:
 		x.inherit(l)
@@ -1562,8 +1572,19 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		if l.colored {
 			v = inScheme(v, x.c.Dark)
 		}
-		p.set(x, v)
+		l.prop.set(x, v)
 	}
+}
+
+// placed computes a longhand from what its declaration read once, at
+// parse, when it did and the longhand is in no cycle: true when it did.
+func (x *ctx) placed(p prop, d *Declaration, name string) bool {
+	if !d.read || x.cyclic[name] {
+		return false
+	}
+	p.place(x, d.specified)
+
+	return true
 }
 
 // unsetInherited is apply for an inherited longhand no declaration sets:
@@ -2100,6 +2121,11 @@ type prop struct {
 	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
+	// read is the specified value v reads as, behind an interface, and
+	// whether it read; place resolves and stores a value read. Both are
+	// nil until the longhand is described in three parts.
+	read  func(v []Component) (any, bool)
+	place func(x *ctx, s any)
 }
 
 // painted has p interpolate in Shown alone.
@@ -2117,7 +2143,7 @@ func field[T any](get func(*computed.Computed) *T, set func(x *ctx, v []Componen
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+	p := describedKeyword(get, m).prop()
 	p.anim.text = keywordText(get, m)
 	return p
 }
@@ -2143,7 +2169,7 @@ func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) 
 }
 
 func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
-	return field(get, func(x *ctx, v []Component) computed.Length { return x.length(v[0]) }, how)
+	return describedLength(get, how).prop()
 }
 
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
@@ -2414,14 +2440,19 @@ var (
 	}
 )
 
+// breaks has every word the grammar accepts: the page words break nothing
+// here, where columns are the only fragmentation, and read as auto.
+//
 //nolint:gochecknoglobals,goconst // a keyword table
 var breaks = map[string]computed.Break{
 	"avoid": computed.BreakAvoid, "avoid-column": computed.BreakAvoid, "column": computed.BreakColumn,
+	"auto": computed.BreakAuto, "avoid-page": computed.BreakAuto, "page": computed.BreakAuto,
+	"left": computed.BreakAuto, "right": computed.BreakAuto, "always": computed.BreakAuto,
 }
 
 //nolint:gochecknoglobals // lookup tables
 var (
-	directions   = map[string]computed.Direction{dirLTR: computed.LTR, dirRTL: computed.RTL}
+	directions   = map[string]computed.Direction{"ltr": computed.LTR, "rtl": computed.RTL}
 	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB,
 		"vertical-rl": computed.VerticalRL,
 		"vertical-lr": computed.VerticalLR, "sideways-rl": computed.SidewaysRL, "sideways-lr": computed.SidewaysLR,
@@ -4383,7 +4414,7 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 			r.flag(x, false, turn)
 		}
 		if r.hasBeside {
-			for _, b := range elementsBefore(x) {
+			for _, b := range selectors.ElementsBefore(x) {
 				if !b.IsText() {
 					r.flag(b, true, turn)
 				}
@@ -4446,7 +4477,7 @@ func (r *restyler) readInHas(key string) bool {
 
 // reached reports whether n may be the subject of a selector in r.reach.
 func (r *restyler) reached(n *dom.Node) bool {
-	return slices.ContainsFunc(r.reach, func(c *Compound) bool { return c.names(n) })
+	return slices.ContainsFunc(r.reach, func(c *selectors.Compound) bool { return selectors.Names(c, n) })
 }
 
 // movesSiblings reports whether a class, an id or an attribute that
@@ -4503,10 +4534,10 @@ func (r *restyler) deepFrom(n *dom.Node, data *dom.Pipeline, moved bool) int {
 // from the last, or being the only one, which only a parent of one or
 // two elements left can change.
 func (r *restyler) movesAll(n *dom.Node) bool {
-	if r.places&placeBefore != 0 {
+	if r.places&selectors.PlaceBefore != 0 {
 		return true
 	}
-	if r.places&placeOnly == 0 {
+	if r.places&selectors.PlaceOnly == 0 {
 		return false
 	}
 	elements := 0
@@ -4524,7 +4555,7 @@ func (r *restyler) movesAll(n *dom.Node) bool {
 // the element before them too when a selector reads whether a child is
 // the last.
 func (r *restyler) movedFrom(n *dom.Node, first int) int {
-	if r.places&placeLast == 0 {
+	if r.places&selectors.PlaceLast == 0 {
 		return first
 	}
 	kids := n.Children()
@@ -4561,14 +4592,14 @@ func (r *restyler) readAbove(changed []string) bool {
 // its first summary: Chrome shows none of that, whatever its display.
 func closedSlot(n *dom.Node) bool {
 	p := n.Parent()
-	if p == nil || p.Tag() != dom.Details {
+	if p == nil || p.Behaviour() != dom.Disclosure {
 		return false
 	}
 	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
 		return false
 	}
 	for _, c := range p.Children() {
-		if !c.IsText() && c.Tag() == dom.Summary {
+		if !c.IsText() && c.Behaviour() == dom.Discloser {
 			return c != n
 		}
 	}

@@ -314,6 +314,23 @@ func TestCaretColorAndSelectionColorPaintTheField(t *testing.T) {
 		"the default selection without a ::selection rule")
 }
 
+func TestANeutralLinesCaretIsDrawn(t *testing.T) {
+	b := ctl(dom.Unknown, 100, 20)
+	b.Append(text(0, 0, "hello", b.Style))
+	b.Node.SetState(dom.Focus, true)
+	m := control.NewText("hello")
+	m.Layout = line{5}
+	m.Editor.Place(3, false)
+	opts := Controls(func(*dom.Node) any { return m })
+	assert.Empty(t, paintOne(b, opts).of("rect"), "an element that edits nothing")
+
+	b.Node.SetBehaviour(dom.EditLine)
+
+	rects := paintOne(b, opts).of("rect")
+	require.Len(t, rects, 1)
+	assert.Equal(t, geom.Rect{X: 10 + 24, Y: 10, W: 1, H: 20}, rects[0].Rect)
+}
+
 func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 	b := ctl(dom.Input, 100, 20, "type", "text")
 	b.Node.SetState(dom.Focus, true)
@@ -324,7 +341,15 @@ func TestAReadOnlyInputDrawsNoCaret(t *testing.T) {
 }
 
 func TestAModalDialogDimsTheWholeViewportBehindIt(t *testing.T) {
-	b := ctl(dom.Dialog, 100, 60)
+	neutral := ctl(dom.Unknown, 100, 60)
+	neutral.Node.SetBehaviour(dom.OpensModal)
+
+	t.Run("dialog", func(t *testing.T) { dimsBehind(t, ctl(dom.Dialog, 100, 60)) })
+	t.Run("neutral", func(t *testing.T) { dimsBehind(t, neutral) })
+}
+
+func dimsBehind(t *testing.T, b *box.Box) {
+	t.Helper()
 	b.Style.Background, b.Style.Position, b.Style.ZAuto = white, computed.FixedPosition, true
 	withBackdrop(b)
 	m := &control.Dialog{}

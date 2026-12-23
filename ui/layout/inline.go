@@ -29,6 +29,8 @@ type inlineContent struct {
 	spans []*inlineSpan
 	// pieces is the content cut at break opportunities, text measured once.
 	pieces []piece
+	// splits are the words cut into a piece per grapheme.
+	splits []splitText
 	// parts is what the last write gathered of each span, kept for the next one's room.
 	parts spanParts
 	// fonts measured the pieces, and measure again what a line's ends ask (cuts).
@@ -266,15 +268,19 @@ type piece struct {
 	// whole numbers the text Chrome shapes as one (shapingRuns) that the piece is in,
 	// 0 where it cuts it.
 	whole int32
-	// cutStart and cutEnd are what a word's width gains shaped again without the text
-	// before it, where a line starts at it, and without the rest of its word after it,
-	// where a line breaks inside the word after it (cuts). cutLater says cutStart is to
+	// cutStart is what a word's width gains shaped again without the text before it,
+	// where a line starts at it (cuts). cutLater says cutStart is to
 	// be measured when a line starts at the piece, from shaped, its width amid its
 	// neighbours before spacing; unmeasured says the cut left the piece to joinRuns.
-	cutStart, cutEnd float32
-	shaped           float32
-	cutLater         bool
-	unmeasured       bool
+	// split numbers the word cut into graphemes the piece is of, in splits, 0 for none:
+	// what the piece gains at the ends of a line that breaks in it is measured there.
+	cutStart   float32
+	shaped     float32
+	cutLater   bool
+	unmeasured bool
+	split      int32
+	// amid says joinRuns measured the piece amid its neighbours, and its cutStart with it.
+	amid bool
 	// ligated marks a space a ligature draws that starts the word before it, with text
 	// of its run after it: no line breaks after it on a line the word starts
 	// (ligatureOpens).
@@ -427,6 +433,21 @@ func framedCut(items []item) bool {
 	return false
 }
 
+// standsWhole reports an inline element laid out as an inline-block on owner's lines: a
+// picture, text to edit, a choice, or one of another writing mode than its line.
+func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
+	return pictured(e) || isField(e) || st.Mode != frameOf(owner)
+}
+
+// isField reports an element that shows what it holds in place of its children: text to
+// edit, a picture, or a choice, whose rows are inside it when it is a listbox. It never spreads over
+// its line's boxes.
+func isField(e *dom.Node) bool {
+	does := e.Behaviour()
+
+	return does.EditsText() || does == dom.Choice || does == dom.ShowsPicture
+}
+
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 	for at := 0; at < len(items); at++ {
 		it := items[at]
@@ -470,9 +491,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			t.lineBreak(c, parent, it.element, st)
 			continue
 		}
-		// an inline element of another writing mode than its line is laid out as an inline-block
-		if isAtomicDisplay(st.Display) ||
-			st.Display == computed.Inline && (pictured(it.element) || st.Mode != frameOf(c.owner)) {
+		if isAtomicDisplay(st.Display) || st.Display == computed.Inline && standsWhole(it.element, st, c.owner) {
 			n := t.build(it.element, c.owner)
 			n.atomic = true
 			c.runs = append(c.runs,
@@ -489,7 +508,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			it.cut.parts = append(it.cut.parts, b)
 		} else {
 			t.place(it.element, b)
-			inside = t.flatten(c.owner, it.element.Flow())
+			inside = t.flatten(c.owner, shownFlow(it.element))
 		}
 		first, inner := len(c.runs), len(c.spans)
 		t.gather(c, b, inside)
@@ -743,6 +762,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			}
 			// what the word gains starting a line is measured when one starts at it
 			p.shaped, p.cutStart, p.cutLater = w, 0, p.kind == word && lead != ""
+			p.amid = true
 			c.markLigated(fonts, k, lead, trail, before, after)
 			continue
 		}
@@ -1401,7 +1421,7 @@ func (c *inlineContent) anchorsAt(i int) {
 // its first's where fonts places carets. Between two, a line breaks where word-break:
 // break-all or line-break: anywhere let it, else in an emergency where overflow-wrap
 // does; two graphemes with neither, or that a ligature draws, stay one piece. A line
-// that breaks between two shapes their ends again, as Chrome does (cutStart, cutEnd).
+// that breaks between two shapes their ends again, as Chrome does (splitStart, cutEndOf).
 func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int, s string, from int32,
 	level bidi.Level) {
 	var xs []float32
@@ -1454,8 +1474,8 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int,
 		c.pieces = append(c.pieces, piece{kind: word, run: i, text: g, width: w, at: from, level: level})
 		from += int32(utf8.RuneCountInString(g)) //nolint:gosec // a text node's length
 	}
-	if wf, ok := fonts.(box.WholeFonts); ok && carets {
-		c.cutGraphemes(wf, st, s, first)
+	if _, ok := fonts.(box.WholeFonts); ok && carets {
+		c.splitWord(s, xs, first)
 	}
 }
 
@@ -1478,32 +1498,6 @@ func spacedEnds(before, s string) map[int]bool {
 	out := map[int]bool{}
 	shape.EachSpaced(before, s, func(end int) { out[end] = true })
 	return out
-}
-
-// cutGraphemes gives the pieces of word s from first on what their widths gain where a
-// line starts at one, shaped without the text before it, or ends inside the word after
-// one, shaped without the rest of the word: that text stays its context, which a joining
-// script's letters join across, as Chrome reshapes them.
-func (c *inlineContent) cutGraphemes(wf box.WholeFonts, st *computed.Computed, s string, first int) {
-	before := c.textBefore(first)
-	at := 0
-	for k := first; k < len(c.pieces); k++ {
-		p := &c.pieces[k]
-		if p.kind != word {
-			continue
-		}
-		end := at + len(p.text)
-		if at > 0 || end < len(s) {
-			w := p.width - st.SpacingAfter(before+s[:at], p.text)
-			if at > 0 {
-				p.cutStart = wf.AdvanceAmid(st.Font, p.text, "", s[end:], s[:at], "") - w
-			}
-			if end < len(s) {
-				p.cutEnd = wf.AdvanceAmid(st.Font, p.text, s[:at], "", "", s[end:]) - w
-			}
-		}
-		at = end
-	}
 }
 
 // breaksAll reports whether word-break: break-all breaks between the graphemes a and b,
@@ -2373,7 +2367,7 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 	}
 	if k := l.to - 1; k >= l.from && l.to < len(c.pieces) && c.pieces[k].kind == word {
 		if b := c.pieces[l.to].kind; b == emergency || b == breakHere {
-			last, end = k, c.pieces[k].cutEnd
+			last, end = k, c.cutEndOf(k)
 		}
 	}
 	return first, start, last, end
@@ -2383,6 +2377,9 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 // for when one would: the word shaped without the text before it, its context kept.
 func (c *inlineContent) cutStartOf(k int) float32 {
 	p := &c.pieces[k]
+	if p.split > 0 && !p.amid {
+		return c.splitStart(k)
+	}
 	if !p.cutLater {
 		return p.cutStart
 	}
@@ -2473,6 +2470,8 @@ type breaker struct {
 	// it may end before.
 	stop int
 	seen func(i int)
+	// narrowing is what overflow knows of the pieces.
+	narrowing lastNarrowing
 }
 
 func (b *breaker) finish(next int) {
@@ -2524,6 +2523,9 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 		if b.between(i) {
 			i++
 			continue
+		}
+		if read, ok := b.overflow(i, width); ok {
+			return b.breakInside(i, read, width)
 		}
 		end, hung := c.unitEnd(i), false
 		if b.pending >= 0 && (p.kind == edge || p.kind == anchor) {

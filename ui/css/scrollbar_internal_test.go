@@ -55,10 +55,10 @@ func TestAPartsPseudoClassesWeighAndPrint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sels[0].String(); got != "div::-webkit-scrollbar-thumb:vertical:hover" {
+	if got := selectorWritten(sels[0]); got != "div::-webkit-scrollbar-thumb:vertical:hover" {
 		t.Errorf("printed %q", got)
 	}
-	if got := sels[0].Specificity; got != (Specificity{0, 2, 2}) {
+	if got := sels[0].Specificity(); got != (Specificity{0, 2, 2}) {
 		t.Errorf("specificity %v", got)
 	}
 	for _, bad := range []string{"div::before:vertical", "div::-webkit-scrollbar:nope", "div:vertical"} {

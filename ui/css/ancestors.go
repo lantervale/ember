@@ -2,6 +2,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // filterAncestors has a restyle keep an ancestors filter; the tests
@@ -119,24 +120,21 @@ func (a *ancestors) mayHave(hs []uint32) bool {
 // them.
 func ancestorHashes(sel Selector) []uint32 {
 	var out []uint32
-	for i := len(sel.Compounds) - 2; i >= 0; i-- {
-		if k := sel.Combinators[i]; k != Child && k != Descendant {
+	for i := len(sel.Compounds()) - 2; i >= 0; i-- {
+		if k := sel.Combinators()[i]; k != selectors.Child && k != selectors.Descendant {
 			break
 		}
-		c := &sel.Compounds[i]
-		if c.nesting {
+		c := &sel.Compounds()[i]
+		if selectors.Nests(c) {
 			break
 		}
-		switch {
-		case c.Tag == dom.Unknown:
-			out = append(out, nameHash('t', c.name))
-		case c.Tag != dom.TextTag:
-			out = append(out, nameHash('t', c.Tag.String()))
+		if name := c.Type(); name != "" {
+			out = append(out, nameHash('t', name))
 		}
-		for _, id := range c.IDs {
+		for _, id := range c.IDs() {
 			out = append(out, nameHash('i', id))
 		}
-		for _, cl := range c.Classes {
+		for _, cl := range c.Classes() {
 			out = append(out, nameHash('c', cl))
 		}
 	}

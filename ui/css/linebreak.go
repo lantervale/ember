@@ -4,10 +4,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
-
-// langChanged is a lang attribute's key in dom.Pipeline.Changed.
-const langChanged = "[lang"
 
 // strictness is the rules Chrome breaks the element's lines by: those
 // of line-break's value in its language, as ICU's locales have them.
@@ -16,7 +14,7 @@ const langChanged = "[lang"
 func (x *ctx) strictness() computed.Strictness {
 	lang := ""
 	if x.node != nil {
-		lang, _, _ = strings.Cut(strings.ToLower(language(x.node)), "-")
+		lang, _, _ = strings.Cut(strings.ToLower(selectors.Language(x.node)), "-")
 	}
 	cjk := lang == "ja" || lang == "zh" || lang == "ko"
 	switch x.c.LineBreak {

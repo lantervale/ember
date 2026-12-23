@@ -35,7 +35,7 @@ func TestAnAttributeSelectorReadIsTheOneWrittenInGo(t *testing.T) {
 			read, err := css.ParseSelectors(text)
 			require.NoError(t, err)
 
-			attributes := read[0].Compounds[0].Attrs
+			attributes := read[0].Compounds()[0].Attributes()
 
 			assert.Equal(t, []selector.Attribute{want}, attributes)
 		})
@@ -62,7 +62,7 @@ func TestAnAttributeSelectorIsWrittenBack(t *testing.T) {
 			read, err := css.ParseSelectors(text)
 			require.NoError(t, err)
 
-			assert.Equal(t, want, read[0].String())
+			assert.Equal(t, want, css.SelectorText(read[0]))
 		})
 	}
 }

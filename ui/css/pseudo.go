@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // pseudoStatus is what ui does with a pseudo-element Chrome knows.
@@ -108,27 +108,27 @@ var pseudoElements = map[string]pseudoElement{
 
 	// A scroll container's bars, as Chrome draws them once its
 	// ::-webkit-scrollbar is styled (decision 0158).
-	webkitScrollbar:     {},
-	scrollbarTrack:      {},
-	scrollbarTrackPiece: {},
-	scrollbarThumb:      {},
-	scrollbarCorner:     {},
-	scrollbarButton:     {},
-	webkitResizer:       {},
+	selectors.Scrollbar:           {},
+	selectors.ScrollbarTrack:      {},
+	selectors.ScrollbarTrackPiece: {},
+	selectors.ScrollbarThumb:      {},
+	selectors.ScrollbarCorner:     {},
+	selectors.ScrollbarButton:     {},
+	selectors.Resizer:             {},
 
 	// The parts of a range, a progress and a meter, as Chrome lays them
 	// out once the control's appearance is none (decision 0160).
-	sliderContainer:   {},
-	sliderTrack:       {},
-	sliderThumb:       {},
-	progressBar:       {},
-	progressValue:     {},
-	meterBar:          {},
-	meterOptimum:      {},
-	meterSuboptimum:   {},
-	meterEvenLessGood: {},
-	progressInner:     {},
-	meterInner:        {},
+	selectors.SliderContainer:   {},
+	selectors.SliderTrack:       {},
+	selectors.SliderThumb:       {},
+	selectors.ProgressBar:       {},
+	selectors.ProgressValue:     {},
+	selectors.MeterBar:          {},
+	selectors.MeterOptimum:      {},
+	selectors.MeterSuboptimum:   {},
+	selectors.MeterEvenLessGood: {},
+	selectors.ProgressInner:     {},
+	selectors.MeterInner:        {},
 
 	"part":                           {status: pseudoUnmatched, form: formFunction},
 	"slotted":                        {status: pseudoUnmatched, form: formFunction},
@@ -172,88 +172,10 @@ func takesProperty(name, property string) bool {
 // tableName is the name pseudoElements has name under: marker for a
 // generated box's ::marker.
 func tableName(name string) string {
-	if name == beforeMarker || name == afterMarker {
+	if name == selectors.BeforeMarker || name == selectors.AfterMarker {
 		return kwMarker
 	}
 	return name
-}
-
-// The parts of a scroll container's bars.
-const (
-	webkitScrollbar     = "-webkit-scrollbar"
-	scrollbarTrack      = "-webkit-scrollbar-track"
-	scrollbarTrackPiece = "-webkit-scrollbar-track-piece"
-	scrollbarThumb      = "-webkit-scrollbar-thumb"
-	scrollbarCorner     = "-webkit-scrollbar-corner"
-	scrollbarButton     = "-webkit-scrollbar-button"
-	webkitResizer       = "-webkit-resizer"
-)
-
-// The parts of the controls drawn from their CSS.
-const (
-	progressInner     = "-webkit-progress-inner-element"
-	meterInner        = "-webkit-meter-inner-element"
-	sliderContainer   = "-webkit-slider-container"
-	sliderTrack       = "-webkit-slider-runnable-track"
-	sliderThumb       = "-webkit-slider-thumb"
-	progressBar       = "-webkit-progress-bar"
-	progressValue     = "-webkit-progress-value"
-	meterBar          = "-webkit-meter-bar"
-	meterOptimum      = "-webkit-meter-optimum-value"
-	meterSuboptimum   = "-webkit-meter-suboptimum-value"
-	meterEvenLessGood = "-webkit-meter-even-less-good-value"
-)
-
-// partState is the states of a scrollbar's part that its pseudo-classes
-// ask for (::-webkit-scrollbar-thumb:vertical): a selector holds where
-// the part is in each.
-type partState uint16
-
-const (
-	partVertical partState = 1 << iota
-	partHorizontal
-	partStart
-	partEnd
-	partCornerPresent
-	partEnabled
-	partNoButton
-	// A hovered and a pressed part, a bar's or a control's, from under
-	// the pointer.
-	partHover
-	partActive
-	partDecrement
-	partIncrement
-	// The states no part of ui's bars is ever in: the buttons Chrome on
-	// macOS never places itself, and a bar that can't scroll.
-	partSingleButton
-	partDoubleButton
-	partDisabled
-	// partWindowInactive is read as the selector's :window-inactive.
-	partWindowInactive
-)
-
-//nolint:gochecknoglobals,goconst // lookup table
-var partStates = map[string]partState{
-	"vertical": partVertical, "horizontal": partHorizontal, "start": partStart, "end": partEnd,
-	"corner-present": partCornerPresent, "enabled": partEnabled, "no-button": partNoButton, "hover": partHover,
-	"active": partActive, "decrement": partDecrement, "increment": partIncrement, "single-button": partSingleButton,
-	"double-button": partDoubleButton, "disabled": partDisabled, "window-inactive": partWindowInactive,
-}
-
-// String is the pseudo-classes asking for s, in the order of partState.
-func (s partState) String() string {
-	var b strings.Builder
-	for st := partVertical; st <= partWindowInactive; st <<= 1 {
-		if s&st == 0 {
-			continue
-		}
-		for name, v := range partStates {
-			if v == st {
-				b.WriteString(":" + name)
-			}
-		}
-	}
-	return b.String()
 }
 
 // ownPart reports whether name is a vendor's pseudo-element ui styles
@@ -266,15 +188,17 @@ func ownPart(name string) bool {
 // scrollbarPart reports whether name is a part of a scrollbar, which
 // takes the pseudo-classes of partStates.
 func scrollbarPart(name string) bool {
-	return strings.HasPrefix(name, webkitScrollbar) || name == webkitResizer
+	return strings.HasPrefix(name, selectors.Scrollbar) || name == selectors.Resizer
 }
 
 // controlPart reports whether name is a part of a range, a progress or a
 // meter, which takes :hover and :active.
 func controlPart(name string) bool {
 	switch name {
-	case progressInner, meterInner, sliderContainer, sliderTrack, sliderThumb, progressBar, progressValue, meterBar,
-		meterOptimum, meterSuboptimum, meterEvenLessGood:
+	case selectors.ProgressInner, selectors.ProgressBar, selectors.ProgressValue,
+		selectors.SliderContainer, selectors.SliderTrack, selectors.SliderThumb,
+		selectors.MeterInner, selectors.MeterBar,
+		selectors.MeterOptimum, selectors.MeterSuboptimum, selectors.MeterEvenLessGood:
 		return true
 	}
 	return false
@@ -283,11 +207,11 @@ func controlPart(name string) bool {
 // partStatesOf is cs without the pseudo-classes that follow a scrollbar's
 // or a control's part, and the states they ask for; cs as it is when it
 // ends with none.
-func partStatesOf(cs []Component) ([]Component, partState) {
-	var want partState
+func partStatesOf(cs []Component) ([]Component, selectors.PartState) {
+	var want selectors.PartState
 	n := len(cs)
 	for n >= 3 && cs[n-2].Kind == Colon && cs[n-3].Kind != Colon && cs[n-1].Kind == Ident {
-		st, ok := partStates[strings.ToLower(cs[n-1].Text)]
+		st, ok := selectors.PartStateNamed(strings.ToLower(cs[n-1].Text))
 		if !ok {
 			break
 		}
@@ -298,7 +222,7 @@ func partStatesOf(cs []Component) ([]Component, partState) {
 		return cs, 0
 	}
 	if name := strings.ToLower(cs[n-1].Text); !scrollbarPart(name) &&
-		(!controlPart(name) || want&^(partHover|partActive) != 0) {
+		(!controlPart(name) || want&^(selectors.PartHover|selectors.PartActive) != 0) {
 		return cs, 0
 	}
 	return cs[:n], want
@@ -356,43 +280,21 @@ func partClass(t Component) bool {
 	if err != nil {
 		return false
 	}
-	switch p.kind {
-	case pseudoFirstChild, pseudoLastChild, pseudoRoot, pseudoNthChild, pseudoOnlyChild, pseudoNthLastChild,
-		pseudoFirstOfType, pseudoLastOfType, pseudoOnlyOfType, pseudoNthOfType, pseudoNthLastOfType, pseudoHas,
-		pseudoScope:
-		return false
-	case pseudoState:
-		return p.state != dom.Empty
-	case pseudoShadow:
-		// a part has no host and no slot of its own: Chrome refuses them
-		return false
-	case pseudoNot, pseudoLink, pseudoVisited, pseudoIs, pseudoWhere, pseudoEnabled, pseudoLang, pseudoReadOnly,
-		pseudoReadWrite, pseudoIndeterminate, pseudoRequired, pseudoOptional, pseudoDir, pseudoListBox, pseudoHeading:
-	}
-	return true
+
+	// A part has no host and no slot of its own: Chrome refuses them.
+	ofShadowTrees := p.Kind() == selectors.KindShadow
+
+	return !p.ReadsTree() && !ofShadowTrees
 }
-
-// nativeClass is the user agent's pseudo-class of the rules that draw a
-// control's own look, which hold while its appearance isn't none: Export
-// writes it as an attribute only the controls of appearance: none lack.
-const nativeClass = "-ember-native"
-
-// listBoxClass is the user agent's pseudo-class of a select shown as a
-// listbox, Chrome's :-internal-list-box.
-const listBoxClass = "-ember-listbox"
-
-// baseSelectClass is the user agent's pseudo-class of the rules of a
-// select of appearance base-select, which hold only while it is one.
-const baseSelectClass = "-ember-base-select"
 
 // nativeOf is cs without its :-ember-native, and whether it had one.
 func nativeOf(cs []Component) ([]Component, bool) {
-	return withoutClass(cs, nativeClass)
+	return withoutClass(cs, selectors.NativeClass)
 }
 
 // baseSelectOf is cs without its :-ember-base-select, and whether it had one.
 func baseSelectOf(cs []Component) ([]Component, bool) {
-	return withoutClass(cs, baseSelectClass)
+	return withoutClass(cs, selectors.BaseSelectClass)
 }
 
 // withoutClass is cs without its pseudo-class name, and whether it had it.
@@ -407,13 +309,6 @@ func withoutClass(cs []Component, name string) ([]Component, bool) {
 	}
 	return cs, false
 }
-
-// beforeMarker and afterMarker name the ::marker of a ::before or an
-// ::after that is a list item, as a selector's PseudoElement.
-const (
-	beforeMarker = "before::marker"
-	afterMarker  = "after::marker"
-)
 
 // takesDeclared is takesProperty for a declaration's name, a shorthand
 // being taken when one of its longhands is.

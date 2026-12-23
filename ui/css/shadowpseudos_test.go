@@ -27,7 +27,7 @@ func TestShadowTreePseudoClassesAreReadAndMatchNothing(t *testing.T) {
 		sels, err := css.ParseSelectors(src)
 		require.NoError(t, err, src)
 		require.Len(t, sels, 1, src)
-		assert.Equal(t, want, sels[0].String(), src)
+		assert.Equal(t, want, css.SelectorText(sels[0]), src)
 	}
 	for _, src := range []string{":state(", ":state()", ":state(a b)", ":state(0)", ":has-slotted()", ":has-slotted(0)",
 		":has-slotted(div > span)", ":host(.a, .b)", ":host(div .a)", ":host(:not(.a .b))", "my-input::after:state(foo)"} {
@@ -47,7 +47,7 @@ func TestAPartMayEndWithAHighlight(t *testing.T) {
 			t.Errorf("%q: %v", src, err)
 			continue
 		}
-		if got := sels[0].String(); got != want {
+		if got := css.SelectorText(sels[0]); got != want {
 			t.Errorf("%q is written %q, want %q", src, got, want)
 		}
 	}
