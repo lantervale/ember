@@ -79,9 +79,9 @@ func filesOf() map[cut.Home]string {
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
 			pseudo radius random readlength relativespecified ruleinsets
-			rulelists scheme selector shapefunc shapeoutside shapespecified
-			shorthandtext shorthandtext_grid sizetext snap spacingmoving specified_align
-			specified_anchor specified_fonts specified_gaprules
+			rulelists scheme selector sheettext shapefunc shapeoutside
+			shapespecified shorthandtext shorthandtext_grid sizetext snap
+			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
@@ -96,7 +96,7 @@ func filesOf() map[cut.Home]string {
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix values
 			varscache`,
-		typed:  `property`,
+		typed:  `declaration property sheet`,
 		medium: `container media scrollstate sizes stylerange`,
 		fonts:  `fontface fontpalette`,
 		markup: `counterstyle default hints`,
