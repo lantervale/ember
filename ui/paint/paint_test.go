@@ -127,7 +127,7 @@ func TestShadowsDrawUnderTheBoxTheFirstOnTop(t *testing.T) {
 			redArea += o.Rect.W * o.Rect.H
 		}
 	}
-	assert.Equal(t, "gradient", kinds[0], "the blurred blue one, a mesh, under all")
+	assert.Equal(t, "mesh", kinds[0], "the blurred blue one, a mesh, under all")
 	assert.Equal(t, "white", r.order(names)[len(r.order(names))-5:], "the box last")
 	assert.InDelta(t, 52*52-49*47, redArea, 1e-3, "red offset, grown by spread, and what the box leaves of it")
 }

@@ -158,5 +158,5 @@ func TestLayersUnderOneClipShareABatch(t *testing.T) {
 	l := draw.FrontFor(w, win)
 	require.NotNil(t, l)
 	require.Len(t, l.Batches, 1, "the colour, a tiled picture, a gradient and a picture over them")
-	assert.Equal(t, 2, l.Batches[0].ImageCount)
+	assert.Equal(t, 3, l.Batches[0].ImageCount, "the two pictures and the gradient's ramp")
 }
