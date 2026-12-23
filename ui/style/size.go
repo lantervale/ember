@@ -38,7 +38,9 @@ func Rem(n float64) Size { return values.NewSize(computed.Fixed, values.Rems(n))
 func Percent(n float64) Size { return values.NewSize(computed.Fixed, values.Pct(n)) }
 
 // SizeValue is what a property that takes a Size is given: the Size, a keyword of
-// the cascade, or a late value, a Size only an element can settle.
+// the cascade, or a late value, a Size only an element can settle. It holds a call
+// to these and is no type of a variable: to keep a value for later, keep the
+// Declaration it gives.
 type SizeValue interface {
 	Size | Keyword | *Late[Size]
 }
