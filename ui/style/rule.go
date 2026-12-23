@@ -34,7 +34,8 @@ func Rule(subject selector.Subject, settings ...Setting) Ruleset {
 }
 
 // Look is the look of its control a rule holds in (Ruleset.While), by the
-// element's computed appearance.
+// element's computed appearance. Such a rule weighs a class more than its
+// selectors, as one asking for a state does.
 type Look = rules.Look
 
 const (
