@@ -7,17 +7,44 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
+const (
+	widthAttribute  = "width"
+	heightAttribute = "height"
+)
+
 // Hints are the attributes that style their element, for html's defaults as the
 // groups forHTML are. Their order counts: of two that set one property, the later
 // wins.
 func Hints() []rules.Hint {
 	filled := []string{"body", "table", "thead", "tbody", "tfoot", "tr", "td", "th", "col", "colgroup"}
+	tables := []string{"table", "td", "th"}
+	columns := []string{"col", "colgroup"}
+	pictures := []string{"img"}
+	frames := []string{"iframe"}
+	drawings := []string{"svg"}
+
+	width, height := style.Width[style.Size], style.Height[style.Size]
+	left, right := style.MarginLeft[style.Size], style.MarginRight[style.Size]
+	above, below := style.MarginTop[style.Size], style.MarginBottom[style.Size]
 
 	return []rules.Hint{
 		{Elements: filled, Attribute: "bgcolor", Declares: backgroundOf},
 		{Elements: filled, Attribute: "background", Declares: pictureOf},
 		{Elements: []string{"body"}, Attribute: "text", Declares: textColourOf},
 		{Elements: []string{"font"}, Attribute: "color", Declares: textColourOf},
+		{Elements: pictures, Attribute: widthAttribute, OfSource: true, Declares: sized(dimension, width)},
+		{Elements: pictures, Attribute: heightAttribute, OfSource: true, Declares: sized(dimension, height)},
+		{Elements: pictures, Attribute: "hspace", Declares: sized(dimension, left, right)},
+		{Elements: pictures, Attribute: "vspace", Declares: sized(dimension, above, below)},
+		{Elements: frames, Attribute: widthAttribute, Declares: sized(dimension, width)},
+		{Elements: frames, Attribute: heightAttribute, Declares: sized(dimension, height)},
+		{Elements: drawings, Attribute: widthAttribute, Declares: sized(svgLength, width)},
+		{Elements: drawings, Attribute: heightAttribute, Declares: sized(svgLength, height)},
+		{Elements: tables, Attribute: widthAttribute, Declares: sized(tableDimension, width)},
+		{Elements: tables, Attribute: heightAttribute, Declares: sized(tableDimension, height)},
+		{Elements: columns, Attribute: widthAttribute, Declares: sized(tableDimension, width)},
+		{Elements: []string{"tr"}, Attribute: heightAttribute, Declares: sized(tableDimension, height)},
+		{Elements: []string{"hr"}, Attribute: widthAttribute, Declares: sized(lineWidth, width)},
 	}
 }
 
@@ -46,6 +73,26 @@ func pictureOf(value string) []rules.Declaration {
 	}
 
 	return []rules.Declaration{style.BackgroundImage(style.Picture(address))}
+}
+
+// sized declares each of properties with the size read gives of a value.
+func sized(
+	read func(value string) (style.Size, bool),
+	properties ...func(style.Size) rules.Declaration,
+) func(value string) []rules.Declaration {
+	return func(value string) []rules.Declaration {
+		size, given := read(value)
+		if !given {
+			return nil
+		}
+
+		declared := make([]rules.Declaration, 0, len(properties))
+		for _, property := range properties {
+			declared = append(declared, property(size))
+		}
+
+		return declared
+	}
 }
 
 // legacyColour is LegacyColour as a colour of a rule.

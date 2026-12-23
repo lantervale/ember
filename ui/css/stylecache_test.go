@@ -234,7 +234,8 @@ func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 
 // Elements alike whose declarations come from a style attribute or
 // presentational attributes hold one style too: each text is parsed
-// once and its declarations stand for every element carrying it.
+// once, each value of a hint declared once, and the declarations stand
+// for every element carrying it.
 func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
 	icon := func() *dom.Node {
 		img := el(dom.Img, "")
@@ -253,8 +254,8 @@ func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
 	if styleOf(a).Size.Width != computed.Px(16) || styleOf(a).VerticalAlign != computed.AlignMiddle {
 		t.Errorf("the attributes are lost: width %v, vertical-align %v", styleOf(a).Size.Width, styleOf(a).VerticalAlign)
 	}
-	if got := len(tr.inlines.parsed); got != 2 {
-		t.Errorf("%d texts parsed, want the style attribute's and the hints'", got)
+	if got := len(tr.inlines.parsed); got != 1 {
+		t.Errorf("%d texts parsed, want the style attribute's alone", got)
 	}
 	if tr.Cached() != 1 {
 		t.Errorf("%d answered from the cache, want 1", tr.Cached())
