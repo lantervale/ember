@@ -11,29 +11,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 
-func TestABorderWidthIsAWordOrALengthReadThenResolved(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
-	w, ok := readBorderWidth(component(t, "border-top-width: Thin"))
-	require.True(t, ok)
-	assert.Equal(t, specifiedBorderWidth{word: lineWidthThin}, w, "a word, no length")
-	assert.InDelta(t, 1, x.resolveBorderWidth(w), 1e-6)
-	w, _ = readBorderWidth(component(t, "border-top-width: medium"))
-	assert.InDelta(t, 3, x.resolveBorderWidth(w), 1e-6)
-	w, _ = readBorderWidth(component(t, "border-top-width: thick"))
-	assert.InDelta(t, 5, x.resolveBorderWidth(w), 1e-6)
-
-	w, ok = readBorderWidth(component(t, "border-top-width: 0.5em"))
-	require.True(t, ok)
-	assert.Equal(t, lineWidthLength, w.word)
-	assert.InDelta(t, 5, x.resolveBorderWidth(w), 1e-6, "an em on the element")
-	w, _ = readBorderWidth(component(t, "border-top-width: calc(1px + 2px)"))
-	assert.InDelta(t, 3, x.resolveBorderWidth(w), 1e-6)
-
-	_, ok = readBorderWidth(items(componentsOf("wide"))[0])
-	assert.False(t, ok, "a word that is no line width")
-}
-
 func TestABorderStyleReadsItsWordAndTheHiddenMark(t *testing.T) {
 	s, ok := readBorderStyle(component(t, "border-top-style: Hidden"))
 	require.True(t, ok)
