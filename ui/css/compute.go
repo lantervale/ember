@@ -2100,6 +2100,9 @@ type prop struct {
 	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
+	// reads reports whether v reads as a specified value; nil until the
+	// longhand is described in three parts.
+	reads func(v []Component) bool
 }
 
 // painted has p interpolate in Shown alone.
@@ -2414,9 +2417,14 @@ var (
 	}
 )
 
+// breaks has every word the grammar accepts: the page words break nothing
+// here, where columns are the only fragmentation, and read as auto.
+//
 //nolint:gochecknoglobals,goconst // a keyword table
 var breaks = map[string]computed.Break{
 	"avoid": computed.BreakAvoid, "avoid-column": computed.BreakAvoid, "column": computed.BreakColumn,
+	"auto": computed.BreakAuto, "avoid-page": computed.BreakAuto, "page": computed.BreakAuto,
+	"left": computed.BreakAuto, "right": computed.BreakAuto, "always": computed.BreakAuto,
 }
 
 //nolint:gochecknoglobals // lookup tables

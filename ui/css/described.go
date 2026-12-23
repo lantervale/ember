@@ -28,8 +28,12 @@ func (d described[Specified, Computed]) prop() prop {
 	inherit := func(dst, src *computed.Computed) {
 		*d.store(dst) = *d.store(src)
 	}
+	reads := func(v []Component) bool {
+		_, ok := d.read(v)
+		return ok
+	}
 
-	return prop{set: set, inherit: inherit, anim: d.how.on(d.store)}
+	return prop{set: set, inherit: inherit, anim: d.how.on(d.store), reads: reads}
 }
 
 // one reads a value of one component with read; a value of none reads as
