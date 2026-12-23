@@ -2534,45 +2534,8 @@ var props = func() map[string]prop {
 				"sideways": computed.OrientSideways, "sideways-right": computed.OrientSideways}),
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
-		"unicode-bidi": stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
-		"vertical-align": {
-			set: func(x *ctx, v []Component) {
-				x.c.VerticalShift = computed.Length{}
-				if v[0].Kind == Ident {
-					x.c.VerticalAlign = verticalAligns[strings.ToLower(v[0].Text)]
-					return
-				}
-				x.c.VerticalAlign, x.c.VerticalShift = computed.AlignLength, x.length(v[0])
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.VerticalAlign, dst.VerticalShift = src.VerticalAlign, src.VerticalShift
-			},
-			anim: anim{kind: interpolated,
-				lerp: func(dst, a, b *computed.Computed, t float32) bool {
-					if a.VerticalAlign != computed.AlignLength || b.VerticalAlign != computed.AlignLength {
-						return false
-					}
-					l, ok := lerpLength(a.VerticalShift, b.VerticalShift, t, false)
-					if ok {
-						dst.VerticalAlign, dst.VerticalShift = computed.AlignLength, l
-					}
-					return ok
-				},
-				equal: func(a, b *computed.Computed) bool {
-					return a.VerticalAlign == b.VerticalAlign && a.VerticalShift == b.VerticalShift
-				},
-				add: func(dst, a, b *computed.Computed, _ bool) bool {
-					if a.VerticalAlign != computed.AlignLength || b.VerticalAlign != computed.AlignLength {
-						return false
-					}
-					l, ok := addLength(a.VerticalShift, b.VerticalShift)
-					if ok {
-						dst.VerticalAlign, dst.VerticalShift = computed.AlignLength, l
-					}
-					return ok
-				},
-			},
-		},
+		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
+		"vertical-align": describedVerticalAlign().prop(),
 		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
 			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
 		"container-type": {
@@ -2708,24 +2671,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
 		"break-before": keyword(func(c *computed.Computed) *computed.Break { return &c.BreakBefore }, breaks),
 		"break-after":  keyword(func(c *computed.Computed) *computed.Break { return &c.BreakAfter }, breaks),
-		"line-clamp": {
-			set: func(x *ctx, v []Component) {
-				x.c.LineClamp, x.c.NoEllipsis, x.c.ClampAuto, x.c.ClampLegacy = 0, false, false, false
-				for _, c := range v {
-					if c.Kind == Number {
-						x.c.LineClamp = int(c.Num)
-					}
-					x.c.NoEllipsis = x.c.NoEllipsis || isWord(c, "no-ellipsis")
-					x.c.ClampLegacy = x.c.ClampLegacy || isWord(c, "-webkit-legacy")
-				}
-				x.c.ClampAuto = x.c.LineClamp == 0 && !isWord(v[0], "none")
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.LineClamp, dst.NoEllipsis = src.LineClamp, src.NoEllipsis
-				dst.ClampAuto, dst.ClampLegacy = src.ClampAuto, src.ClampLegacy
-			},
-			anim: anim{kind: discrete},
-		},
+		"line-clamp":   describedLineClamp().prop(),
 		"-webkit-line-clamp": plain(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
 			flips[int]()),
 		"-webkit-box-orient": plain(func(c *computed.Computed) *bool { return &c.BoxVertical },
@@ -2803,15 +2749,15 @@ var props = func() map[string]prop {
 			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
-		propFontStyle: fontStyleProp(),
+		propFontStyle: describedFontStyle().prop(),
 		propFontPalette: plain(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
-		propSynthWeight:    synthesisProp(propSynthWeight),
-		propSynthStyle:     synthesisProp(propSynthStyle),
-		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
-		propSynthPosition:  synthesisProp(propSynthPosition),
+		propSynthWeight:    describedSynthesis(propSynthWeight).prop(),
+		propSynthStyle:     describedSynthesis(propSynthStyle).prop(),
+		propSynthSmallCaps: describedSynthesis(propSynthSmallCaps).prop(),
+		propSynthPosition:  describedSynthesis(propSynthPosition).prop(),
 		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
@@ -2848,16 +2794,7 @@ var props = func() map[string]prop {
 		"color": describedTextColor().prop(),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
-		"-webkit-font-smoothing": {
-			set: func(x *ctx, v []Component) {
-				kw := strings.ToLower(v[0].Text)
-				x.c.PixelText, x.c.ExactText, x.c.SubpixelText = kw == kwNone, kw == "antialiased", kw == "subpixel-antialiased"
-			},
-			inherit: func(dst, src *computed.Computed) {
-				dst.PixelText, dst.ExactText, dst.SubpixelText = src.PixelText, src.ExactText, src.SubpixelText
-			},
-			anim: anim{kind: discrete},
-		},
+		"-webkit-font-smoothing": describedSmoothing().prop(),
 		"text-rendering": keyword(func(c *computed.Computed) *computed.TextRendering { return &c.TextRendering },
 			map[string]computed.TextRendering{"auto": computed.TextRenderingAuto, "optimizespeed": computed.OptimizeSpeed,
 				"optimizelegibility": computed.OptimizeLegibility, "geometricprecision": computed.GeometricPrecision}),
@@ -2884,7 +2821,7 @@ var props = func() map[string]prop {
 				"right":  computed.Right,
 				"center": computed.Center, "justify": computed.Justify, "-webkit-left": computed.BlockLeft,
 				"-webkit-right": computed.BlockRight, "-webkit-center": computed.BlockCenter}),
-		"text-indent": textIndentProp(),
+		"text-indent": describedIndent().prop(),
 		"caption-side": keyword(func(c *computed.Computed) *computed.CaptionSide { return &c.CaptionSide },
 			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
 		"empty-cells": plain(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
@@ -2905,14 +2842,7 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.BorderSpacing = src.BorderSpacing },
 			anim:    spacings.on(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing }),
 		},
-		"overflow-wrap": {
-			set: func(x *ctx, v []Component) {
-				x.c.BreakWord = !isWord(v[0], "normal")
-				x.c.BreakAnywhere = isWord(v[0], "anywhere")
-			},
-			inherit: func(dst, src *computed.Computed) { dst.BreakWord, dst.BreakAnywhere = src.BreakWord, src.BreakAnywhere },
-			anim:    anim{kind: discrete},
-		},
+		"overflow-wrap": describedOverflowWrap().prop(),
 		"text-decoration-skip-ink": keyword(func(c *computed.Computed) *computed.SkipInk { return &c.SkipInk },
 			map[string]computed.SkipInk{"auto": computed.SkipInkAuto, "all": computed.SkipInkAll, "none": computed.SkipInkNone}),
 		"tab-size": onElement(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
@@ -3087,7 +3017,7 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
 		),
 
-		"-webkit-text-fill-color": textFill(),
+		"-webkit-text-fill-color": describedTextFill().prop(),
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
@@ -3418,28 +3348,6 @@ func imageRepeatsOf(v []Component) [2]computed.ImageRepeat {
 		down = of(v[1])
 	}
 	return [2]computed.ImageRepeat{across, down}
-}
-
-// textFill is -webkit-text-fill-color: a colour, or currentColor, which
-// leaves the glyphs to color, as the element's own, inherited or not.
-func textFill() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			if x.c.TextFilled = !isWord(v[0], kwCurrentColor); x.c.TextFilled {
-				x.c.TextFill = x.linear(v[0], x.c.Color)
-			}
-		},
-		inherit: func(dst, src *computed.Computed) { dst.TextFill, dst.TextFilled = src.TextFill, src.TextFilled },
-		anim: anim{kind: interpolated,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				dst.TextFill, dst.TextFilled = lerpColor(a.Fill(), b.Fill(), t), true
-				return true
-			},
-			equal: func(a, b *computed.Computed) bool {
-				return a.TextFilled == b.TextFilled && (!a.TextFilled || a.TextFill == b.TextFill)
-			},
-		},
-	}
 }
 
 func sideOf[T any](s *computed.Sides[T], i int) *T {

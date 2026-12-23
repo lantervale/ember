@@ -2,7 +2,6 @@ package css
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -97,19 +96,6 @@ func expandTextBox(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-// textEdgeOf is text-box-edge's value.
-func textEdgeOf(_ *ctx, v []Component) computed.TextBoxEdge {
-	v = items(v)
-	if isWord(v[0], kwAuto) {
-		return computed.TextBoxEdge{}
-	}
-	if len(v) == 1 {
-		return computed.TextBoxEdge{Named: true}
-	}
-	return computed.TextBoxEdge{Over: overEdges[strings.ToLower(v[0].Text)],
-		Under: underEdges[strings.ToLower(v[1].Text)], Named: true}
-}
-
 // textWrapProps are the longhands of white-space, text-wrap and text-box,
 // and the text properties beside them.
 //
@@ -135,7 +121,7 @@ func textWrapProps() map[string]prop {
 		propBoxTrim: keyword(func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
 			map[string]computed.TextBoxTrim{"none": computed.TrimNone, "trim-start": computed.TrimStart,
 				"trim-end": computed.TrimEnd, "trim-both": computed.TrimBoth}),
-		propBoxEdge: field(func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge }, textEdgeOf,
+		propBoxEdge: plain(func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge }, readTextBoxEdge,
 			flips[computed.TextBoxEdge]()),
 		"text-spacing-trim": keyword(func(c *computed.Computed) *computed.SpacingTrim { return &c.SpacingTrim },
 			map[string]computed.SpacingTrim{"normal": computed.SpacingTrimNormal, "space-all": computed.SpaceAll,
