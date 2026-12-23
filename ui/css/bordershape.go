@@ -1,7 +1,6 @@
 package css
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -29,77 +28,15 @@ var borderShapeBoxes = func() map[string]computed.ShapeBox {
 }()
 
 func checkBorderShape(v []Component) error {
-	_, err := readBorderShape(nil, items(v))
+	_, err := readBorderShape(items(v))
 	return err
 }
 
-func borderShapeOf(x *ctx, v []Component) computed.BorderShape {
-	b, _ := readBorderShape(x, items(v))
-	return b
-}
+// readBorderShapeValue reads a border-shape value as its described entry does.
+func readBorderShapeValue(v []Component) (specifiedBorderShape, bool) {
+	b, err := readBorderShape(items(v))
 
-// readBorderShape reads none, or one or two shapes each followed by its
-// box or not.
-func readBorderShape(x *ctx, v []Component) (computed.BorderShape, error) {
-	var b computed.BorderShape
-	if len(v) == 1 && isWord(v[0], kwNone) {
-		return b, nil
-	}
-
-	var halves [][]Component
-	for _, c := range v {
-		if c.Kind == Function {
-			halves = append(halves, nil)
-		}
-		if len(halves) == 0 {
-			return b, errors.New("border-shape takes a basic shape first")
-		}
-		last := len(halves) - 1
-		halves[last] = append(halves[last], c)
-	}
-	if len(halves) == 0 || len(halves) > 2 {
-		return b, errors.New("border-shape takes one or two basic shapes")
-	}
-
-	outer, err := readShapeHalf(x, halves[0], computed.ShapeBorderBox)
-	if err != nil {
-		return b, err
-	}
-	b.Outer = outer
-	if len(halves) == 2 {
-		inner, innerErr := readShapeHalf(x, halves[1], computed.ShapePaddingBox)
-		if innerErr != nil {
-			return b, innerErr
-		}
-		b.Inner, b.HasInner = inner, true
-	}
-	return b, nil
-}
-
-// readShapeHalf reads a basic shape and its box, unset where it is
-// fallback, the box a shape of its place takes when none is written.
-func readShapeHalf(x *ctx, half []Component, fallback computed.ShapeBox) (computed.ClipPath, error) {
-	if len(half) > 2 {
-		return computed.ClipPath{}, errors.New("a border-shape's shape takes one box")
-	}
-	shape, err := readClipPath(x, half[:1])
-	if err != nil {
-		return shape, err
-	}
-	if shape.Shape == computed.ShapeNone {
-		return shape, errors.New("expected a basic shape")
-	}
-	if len(half) == 2 {
-		box, ok := borderShapeBoxes[strings.ToLower(half[1].Text)]
-		if half[1].Kind != Ident || !ok {
-			return shape, errors.New("expected a box after a border-shape's shape")
-		}
-		shape.Box = box
-	}
-	if shape.Box == fallback {
-		shape.Box = computed.ShapeBoxUnset
-	}
-	return shape, nil
+	return b, err == nil
 }
 
 // borderShapes interpolates two border-shapes shape by shape, as clip-path
