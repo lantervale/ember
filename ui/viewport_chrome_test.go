@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -30,8 +31,8 @@ const chromePage = `html { margin: 0 0 30px; border: 4px solid #335; padding: 6p
 // badge holding another fixed box, an absolute note below everything in
 // flow and a list that scrolls on its own, its viewport scrolled to y.
 func chromeDoc(y float32, sheet string, opts ...ui.DocumentOption) *ui.Document {
-	d := ui.NewDocument(append([]ui.DocumentOption{ui.ScrollingViewport(), ui.CSS(chromePage + sheet)}, opts...)...)
-	list := ui.Div(ui.ID("list"), ui.Div(ui.Style("height: 400px")))
+	d := ui.NewDocument(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(chromePage + sheet)}, opts...)...)
+	list := ui.Div(ui.ID("list"), ui.Div(css.Style("height: 400px")))
 	d.Body().Append(ui.P(ui.Text("Above the head")), ui.Div(ui.ID("head"), ui.Text("Head")),
 		ui.Div(ui.ID("badge"), ui.Div(ui.ID("inner"))), ui.Div(ui.ID("note")), list)
 	for i := range 40 {

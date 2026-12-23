@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/errlog"
@@ -55,7 +56,7 @@ func newFramePage(t *testing.T, opts ...ember.Option) *framePage {
 	t.Helper()
 	p := &framePage{clicks: map[string]int{}}
 	count := func(name string) ui.Arg { return ui.OnClick(func() { p.clicks[name]++ }) }
-	p.child = ui.NewDocument(ui.ScrollingViewport(), ui.CSS(frameChildSheet))
+	p.child = ui.NewDocument(ui.ScrollingViewport(), css.CSS(frameChildSheet))
 	p.first = ui.Button(ui.ID("first"), ui.Text("first"), count("first"))
 	p.wide = ui.Button(ui.ID("wide"), ui.Text("wide"), count("wide"))
 	p.field = ui.Input(ui.ID("field"))
@@ -63,7 +64,7 @@ func newFramePage(t *testing.T, opts ...ember.Option) *framePage {
 	p.childText = ui.P(ui.ID("words"), ui.Text("words of the frame"))
 	p.child.Body().Append(p.first, p.wide, p.field, p.last, p.childText, ui.Div(ui.ID("narrow")), ui.Div(ui.ID("tall")))
 
-	p.host = ui.NewDocument(ui.ScrollingViewport(), ui.CSS(frameHostSheet))
+	p.host = ui.NewDocument(ui.ScrollingViewport(), css.CSS(frameHostSheet))
 	p.before = ui.Button(ui.ID("before"), ui.Text("before"), count("before"))
 	p.hostField = ui.Input(ui.ID("host-field"))
 	p.slot = ui.Iframe(p.child, ui.ID("slot"))
@@ -414,7 +415,7 @@ func TestAutomationIDsOfAnIframeAreUnderIt(t *testing.T) {
 
 func TestAnIframeInAnIframe(t *testing.T) {
 	clicks := 0
-	sheet := ui.CSS(`body { margin: 0 } button { display: block; width: 60px; height: 20px }
+	sheet := css.CSS(`body { margin: 0 } button { display: block; width: 60px; height: 20px }
 		iframe { display: block; border: 0; margin: 10px; width: 200px; height: 80px }`)
 	inner := ui.NewDocument(sheet)
 	deep := ui.Button(ui.ID("deep"), ui.Text("deep"), ui.OnClick(func() { clicks++ }))
@@ -423,7 +424,7 @@ func TestAnIframeInAnIframe(t *testing.T) {
 	nested := ui.Iframe(inner, ui.ID("nested"))
 	next := ui.Button(ui.ID("next"), ui.Text("next"))
 	middle.Body().Append(nested, next)
-	outer := ui.NewDocument(sheet, ui.CSS(`#frame { width: 400px; height: 200px }`))
+	outer := ui.NewDocument(sheet, css.CSS(`#frame { width: 400px; height: 200px }`))
 	start := ui.Button(ui.ID("start"), ui.Text("start"))
 	frame := ui.Iframe(middle, ui.ID("frame"))
 	outer.Body().Append(start, frame)
@@ -489,7 +490,7 @@ func TestAnIframeTakenOutLetsGoOfItsDocument(t *testing.T) {
 
 func TestSetFrameSwapsTheDocumentAnIframeShows(t *testing.T) {
 	p := newFramePage(t)
-	other := ui.NewDocument(ui.CSS(`body { margin: 0 }`))
+	other := ui.NewDocument(css.CSS(`body { margin: 0 }`))
 	other.Body().Append(ui.P(ui.Text("another")))
 	p.host.SetFrame(p.slot, other)
 	p.frames(3)
@@ -519,7 +520,7 @@ func TestAnIframeOutOfViewIsNotDrawn(t *testing.T) {
 	if p.host.FrameShown(p.slot) || ui.Painted(p.child) != painted {
 		t.Fatal("display: none, the frame is drawn")
 	}
-	p.slot.SetStyle("")
+	css.SetStyle(p.slot, "")
 	p.frames(3)
 	if !p.host.FrameShown(p.slot) || ui.Painted(p.child) == painted {
 		t.Fatal("back in view, the frame is not drawn")
@@ -574,7 +575,7 @@ func TestAPageWithAnIframeIsAlignedAndWarnsOfNothing(t *testing.T) {
 }
 
 func TestAnIframesBoxIsReplaced(t *testing.T) {
-	doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`body { margin: 0 } .w { width: 400px } .h { height: 50% }
+	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 0 } .w { width: 400px } .h { height: 50% }
 		.r { aspect-ratio: 2 / 1; width: 100px }
 		#half { height: 200px } .none { display: none }`))
 	plain := ui.Iframe(nil)
@@ -582,7 +583,7 @@ func TestAnIframesBoxIsReplaced(t *testing.T) {
 	percent := ui.Iframe(nil, ui.Attr("width", "50%"))
 	bare := ui.Iframe(nil, ui.Attr("frameborder", "0"))
 	wide := ui.Iframe(nil, ui.Class("w"))
-	half := ui.Iframe(nil, ui.Class("h"), ui.Style("display: block"))
+	half := ui.Iframe(nil, ui.Class("h"), css.Style("display: block"))
 	ratio := ui.Iframe(nil, ui.Class("r"))
 	none := ui.Iframe(nil, ui.Class("none"))
 	doc.Body().Append(ui.Div(plain), ui.Div(attrs), ui.Div(percent), ui.Div(bare), ui.Div(wide),
@@ -619,7 +620,7 @@ func TestAnIframesBoxIsReplaced(t *testing.T) {
 func TestADocumentAnIframeLetGoOfIsCollected(t *testing.T) {
 	p := newFramePage(t)
 	held := func() weak.Pointer[ui.Document] {
-		child := ui.NewDocument(ui.CSS(`body { margin: 0 }`))
+		child := ui.NewDocument(css.CSS(`body { margin: 0 }`))
 		child.Body().Append(ui.Button(ui.Text("gone")))
 		p.host.SetFrame(p.slot, child)
 		p.frames(3)
@@ -779,7 +780,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 		arm   func(p *framePage)
 	}{
 		{"as it draws", func(_ *framePage, armed *bool) *ui.Document {
-			doc := ui.NewDocument(ui.CSS(`body { margin: 0 } canvas { display: block; width: 50px; height: 50px }`))
+			doc := ui.NewDocument(css.CSS(`body { margin: 0 } canvas { display: block; width: 50px; height: 50px }`))
 			canvas := ui.Canvas(func(c *twod.Canvas) {
 				c.PushClip(geom.Rect{W: 10, H: 10})
 				c.Push("inside")
@@ -793,7 +794,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 			return doc
 		}, func(p *framePage) { p.host.Frame(p.slot).Invalidate(p.host.Frame(p.slot).Body().Children()[0]) }},
 		{"as it is clicked", func(_ *framePage, armed *bool) *ui.Document {
-			doc := ui.NewDocument(ui.CSS(`body { margin: 0 } button { display: block; width: 100px; height: 30px }`))
+			doc := ui.NewDocument(css.CSS(`body { margin: 0 } button { display: block; width: 100px; height: 30px }`))
 			doc.Body().Append(ui.Button(ui.ID("trap"), ui.Text("trap"), ui.OnClick(func() {
 				if *armed {
 					panic("clicked wrong")
@@ -836,7 +837,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 			if errs := align.Check(p.host); len(errs) > 0 {
 				t.Errorf("the Document around is out of line: %v", errs)
 			}
-			next := ui.NewDocument(ui.CSS(`body { margin: 0 }`))
+			next := ui.NewDocument(css.CSS(`body { margin: 0 }`))
 			next.Body().Append(ui.Button(ui.ID("next"), ui.Text("next")))
 			p.host.SetFrame(p.slot, next)
 			p.frames(2)

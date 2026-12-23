@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/emojinames"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -57,7 +58,7 @@ func (t bbTag) open() *ui.Node {
 	case "i":
 		return ui.Em()
 	}
-	return ui.Span(ui.Style("color: " + t.color))
+	return ui.Span(embercss.Style("color: " + t.color))
 }
 
 // appendBBCode adds text's runs under n, nesting the tags as elements. A

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -42,7 +43,7 @@ func rightDrag(in *input.State, frames func(int), from geom.Vec2, to ...geom.Vec
 
 func rightDragDoc(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) (*live, *rightHeard) {
 	t.Helper()
-	l := liveDocWith(t, append([]ui.DocumentOption{ui.CSS(selectable)}, opts...), nodes...)
+	l := liveDocWith(t, append([]ui.DocumentOption{css.CSS(selectable)}, opts...), nodes...)
 	return l, hearRight(l.doc)
 }
 
@@ -118,7 +119,7 @@ func TestARightClickStaysARightClickWhereARightDragSelects(t *testing.T) {
 func TestARightDragBeginsOnlyWhereALeftOneWould(t *testing.T) {
 	p := ui.P(ui.Text("The quick brown fox"))
 	link := ui.A(ui.Attr("href", "#"), ui.Text("a link to follow"))
-	fixed := ui.P(ui.Style("user-select: none"), ui.Text("not to be selected"))
+	fixed := ui.P(css.Style("user-select: none"), ui.Text("not to be selected"))
 	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, p, ui.P(link), fixed)
 	in := l.win.Input()
 
@@ -152,7 +153,7 @@ func TestARightDragPastAScrollersEdgeScrollsIt(t *testing.T) {
 	for range 30 {
 		lines = append(lines, ui.P(ui.Text("a line of text")))
 	}
-	scroller := ui.Div(append(lines, ui.Style("height: 100px; overflow: auto"))...)
+	scroller := ui.Div(append(lines, css.Style("height: 100px; overflow: auto"))...)
 	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, scroller)
 	first := scroller.Children()[0]
 	in := l.win.Input()
@@ -188,14 +189,14 @@ func newRightFrames(t *testing.T, host ...ui.DocumentOption) *rightFrames {
 	const sheet = `body { margin: 0; user-select: text; font-size: 16px; line-height: 20px } p { margin: 0 }
 iframe { display: block; border: 0; width: 300px; height: 100px; margin: 20px 0 0 40px }`
 	p := &rightFrames{}
-	p.inner = ui.NewDocument(ui.CSS(sheet), ui.RightDragSelects())
+	p.inner = ui.NewDocument(css.CSS(sheet), ui.RightDragSelects())
 	p.deep = ui.P(ui.Text("words of the innermost frame"))
 	p.inner.Body().Append(p.deep)
-	p.child = ui.NewDocument(ui.CSS(sheet), ui.RightDragSelects())
+	p.child = ui.NewDocument(css.CSS(sheet), ui.RightDragSelects())
 	p.childWords = ui.P(ui.Text("words of the frame"))
 	p.nested = ui.Iframe(p.inner, ui.ID("nested"))
 	p.child.Body().Append(p.childWords, p.nested)
-	p.host = ui.NewDocument(append([]ui.DocumentOption{ui.CSS(sheet), ui.CSS("#slot { height: 200px }")}, host...)...)
+	p.host = ui.NewDocument(append([]ui.DocumentOption{css.CSS(sheet), css.CSS("#slot { height: 200px }")}, host...)...)
 	p.words = ui.P(ui.Text("words of the page"))
 	p.slot = ui.Iframe(p.child, ui.ID("slot"))
 	p.host.Body().Append(p.words, p.slot)

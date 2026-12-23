@@ -3,7 +3,7 @@
 ![Gold: 1,250, the number in a span coloured gold](span.png "ember · span")
 
 ```go
-ui.P(ui.Text("Gold: "), ui.Span(ui.Style("color: #b8860b"), ui.Text("1,250")))
+ui.P(ui.Text("Gold: "), ui.Span(css.Style("color: #b8860b"), ui.Text("1,250")))
 ```
 
 | Attribute | |

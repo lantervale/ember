@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -14,23 +15,23 @@ func imageAt(t *testing.T, property, to string, at float64) string {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(320, 200))
 	sheet := `.card { width: 80px; height: 20px; ` + property + `: url(own.png) }`
-	doc := ui.NewDocument(ui.CSS(sheet))
+	doc := ui.NewDocument(css.CSS(sheet))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(1)
-	frames := []ui.Keyframe{
+	frames := []css.ScriptKeyframe{
 		{Offset: 0, Declarations: property + ": url(a.png)"},
 		{Offset: 1, Declarations: property + ": " + to},
 	}
 	timing := ui.Timing{Duration: 100, Iterations: 1, Fill: "both", Easing: "linear"}
 
-	animation := doc.Animate(card, frames, timing)
+	animation := css.Animate(doc, card, frames, timing)
 	animation.Seek(at, true)
 	w.RunFrames(1)
 
-	value, _ := doc.ComputedValue(card, property)
+	value, _ := css.ComputedValue(doc, card, property)
 	return value
 }
 
@@ -49,13 +50,13 @@ func TestAnAnimatedImageReadsAsTheEndItShows(t *testing.T) {
 func stillImage(t *testing.T, property, value string) string {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(`.card { ` + property + `: ` + value + ` }`))
+	doc := ui.NewDocument(css.CSS(`.card { ` + property + `: ` + value + ` }`))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	ember.New().AddEntities(win).RunFrames(1)
 
-	text, _ := doc.ComputedValue(card, property)
+	text, _ := css.ComputedValue(doc, card, property)
 	return text
 }
 

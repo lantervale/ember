@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -29,7 +30,7 @@ func fallbackPage(t *testing.T, family string, texts map[string]string) *ui.Docu
 	if family != "" {
 		sheet += ` body { font-family: ` + family + `; }`
 	}
-	d := ui.NewDocument(ui.SystemFonts(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(ui.SystemFonts(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	for lang, text := range texts {
 		args := []ui.Arg{ui.Text(text)}
 		if lang != "" {

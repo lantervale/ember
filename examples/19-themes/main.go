@@ -9,6 +9,7 @@ package main
 
 import (
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -36,8 +37,8 @@ func main() {
 // page's sheet, the look's name and the dialog.
 func dialogPage() *ui.Document {
 	doc := ui.NewDocument(kit.Theme(),
-		ui.CSS(emberLook), ui.Stylesheet(files, "frost.css"), ui.Stylesheet(files, "wood.css"),
-		ui.CSS(page))
+		css.CSS(emberLook), css.Stylesheet(files, "frost.css"), css.Stylesheet(files, "wood.css"),
+		css.CSS(page))
 	doc.Body().Append(
 		kit.Label("Default · press T", ui.ID("name")),
 		kit.Panel(ui.ID("dialog"), kit.Padding(16), content()),
@@ -47,7 +48,7 @@ func dialogPage() *ui.Document {
 
 // content is what the dialog says and asks, the same in every look.
 func content() *ui.Node {
-	button := ui.Style("width: 120px; height: 36px;")
+	button := css.Style("width: 120px; height: 36px;")
 	return kit.Column(kit.Gap(14),
 		kit.Label("Leave the island?", ui.ID("title")),
 		kit.Label("Your boat is ready, but the night is long."),

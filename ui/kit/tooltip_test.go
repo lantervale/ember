@@ -4,6 +4,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
@@ -20,7 +21,7 @@ func tipIn(t *testing.T, state dom.State, tipClass ...string) (*ui.Node, *ui.Nod
 	d := ui.NewDocument(kit.Theme())
 	tip := kit.Label("Saves the tileset", ui.Class(tipClass...))
 	target := kit.Label("Save", kit.Tooltip(tip))
-	d.Body().Append(ui.Div(ui.Style("padding: 40px 150px"), target))
+	d.Body().Append(ui.Div(css.Style("padding: 40px 150px"), target))
 	if state != 0 {
 		pages.Pin(d, target, state)
 	}
@@ -57,7 +58,7 @@ func TestATooltipShowsBesideItsElementOnHoverOrKeyboardFocus(t *testing.T) {
 func TestATooltipKeepsItsOwnLook(t *testing.T) {
 	d := ui.NewDocument(kit.Theme())
 	tip := kit.Label("plain words")
-	b := ui.Button(ui.Style("font-weight: bold; text-align: center; color: #ff0000"), ui.Text("Save"), kit.Tooltip(tip))
+	b := ui.Button(css.Style("font-weight: bold; text-align: center; color: #ff0000"), ui.Text("Save"), kit.Tooltip(tip))
 	d.Body().Append(b)
 	pages.Pin(d, b, dom.Hover)
 	d.Layout(geom.V2(400, 300))
@@ -68,7 +69,7 @@ func TestATooltipKeepsItsOwnLook(t *testing.T) {
 
 func TestATipAtTheWindowsEdgeFlipsAndStaysWhileThePointerMoves(t *testing.T) {
 	save := kit.Label("Save", kit.Tooltip(kit.Label("Saves the tileset to its file")),
-		ui.Style("position: absolute; right: 8px; top: 40px"))
+		css.Style("position: absolute; right: 8px; top: 40px"))
 	s := showIn(t, 300, 200, save)
 	tip := save.Children()[1]
 	at := save.Box()
@@ -92,7 +93,7 @@ func TestATipAtTheWindowsEdgeFlipsAndStaysWhileThePointerMoves(t *testing.T) {
 
 func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 	sheet := fstest.MapFS{"game.css": {Data: []byte(".x { display: flex; }")}}
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(sheet, "game.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(sheet, "game.css"))
 	tip := kit.Label("Saves the file", ui.Class("x"))
 	save := kit.Label("Save", kit.Tooltip(tip))
 	menu := kit.Menu(kit.MenuItem("Copy"))
@@ -114,7 +115,7 @@ func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 
 func TestATooltipHangsPastAFixedSizeElementAsMeant(t *testing.T) {
 	tip := kit.Label("a tip wider than its slot")
-	slot := ui.Button(ui.Style("width: 30px; height: 30px"), ui.Text("·"), kit.Tooltip(tip))
+	slot := ui.Button(css.Style("width: 30px; height: 30px"), ui.Text("·"), kit.Tooltip(tip))
 	s := show(t, slot)
 	s.in.SetMouse(slot.Box().Center())
 	s.frames(2)

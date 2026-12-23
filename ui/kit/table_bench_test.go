@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -28,7 +29,7 @@ func wheeling(f *framed, at geom.Vec2) func(i int) {
 func BenchmarkTableScrolling(b *testing.B) {
 	b.Run("list/5000", func(b *testing.B) {
 		content, _ := list(15000)
-		sc := kit.Scroll(ui.Style("height: 400px"), content)
+		sc := kit.Scroll(css.Style("height: 400px"), content)
 		f := frame(sc)
 		f.run(b, wheeling(f, sc.Box().Center()))
 	})
@@ -39,7 +40,7 @@ func BenchmarkTableScrolling(b *testing.B) {
 		}
 		t := kit.Table([]*ui.Node{kit.TableColumn("Name", kit.Sortable()),
 			kit.TableColumn("Size", kit.ColumnWidth(70), kit.ColumnAlign("right")),
-			kit.TableColumn("Kind", kit.ColumnWidth(90))}, rows, ui.Style("height: 400px; width: 500px"))
+			kit.TableColumn("Kind", kit.ColumnWidth(90))}, rows, css.Style("height: 400px; width: 500px"))
 		f := frame(t)
 		f.run(b, wheeling(f, t.Box().Center()))
 	})

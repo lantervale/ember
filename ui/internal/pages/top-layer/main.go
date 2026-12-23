@@ -6,6 +6,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +25,7 @@ dialog { position: fixed; margin: 0; padding: 12px; border: 1px solid #ad9773; b
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	over := ui.Dialog(ui.Class("over"), ui.Text("shown modal last"))
 	under := ui.Dialog(ui.Class("under"), ui.Text("shown modal first"), ui.Div(ui.Class("inner")))
 	d.Body().Append(

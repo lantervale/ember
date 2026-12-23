@@ -5,11 +5,12 @@ package css_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestTextPropertiesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .caps { font-variant: small-caps; }
 .mix { font-variant: slashed-zero all-petite-caps tabular-nums oldstyle-nums no-contextual common-ligatures; }
 .none { font-variant: none; }
@@ -33,14 +34,14 @@ func TestTextPropertiesMatchChrome(t *testing.T) {
 		ui.Div(ui.Class("reset"), ui.Text("reset by font")),
 		ui.Div(ui.Class("longs"), ui.Text("longhands"), ui.Span(ui.Class("back"), ui.Text("back to normal"))),
 		ui.Div(ui.Class("breaks"), ui.Text("breaks"), ui.Span(ui.Text("inherited"))),
-		ui.Div(ui.Class("keep"), ui.Text("keeps"), ui.Span(ui.Style("font-size: 20px"), ui.Text("ems inherited"))),
+		ui.Div(ui.Class("keep"), ui.Text("keeps"), ui.Span(css.Style("font-size: 20px"), ui.Text("ems inherited"))),
 		ui.Div(ui.Class("word"), ui.Text("break-word")),
 	)
 	matchChrome(t, d)
 }
 
 func TestFeatureSettingsAndKerningMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .on { font-feature-settings: "smcp", "liga" 0, "salt" 2, "kern" off, "tnum" on; font-kerning: none; }
 .back { font-feature-settings: normal; font-kerning: normal; }
 .font { font-feature-settings: "smcp"; font-kerning: none; font: 14px Go; }

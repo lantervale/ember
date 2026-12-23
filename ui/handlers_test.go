@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -95,7 +96,7 @@ func TestPointerEnterAndLeaveRunOnTheElementsTheyCross(t *testing.T) {
 	var log []string
 	inner := ui.Button(ui.Text("In"), ui.OnPointerEnter(func() { log = append(log, "enter inner") }),
 		ui.OnPointerLeave(func() { log = append(log, "leave inner") }))
-	outer := ui.Div(ui.Style("padding: 20px"), inner,
+	outer := ui.Div(css.Style("padding: 20px"), inner,
 		ui.OnPointerEnter(func() { log = append(log, "enter outer") }), ui.OnPointerLeave(func() {
 			log = append(log,
 				"leave outer")
@@ -134,7 +135,7 @@ func TestAnEventACallbackRaisesReachesItsOwnCallbacks(t *testing.T) {
 
 func TestACallbacksEventChainsThroughTheCallbacksItRaises(t *testing.T) {
 	var order []string
-	b := ui.Dialog(ui.Text("B"), ui.Style("top: 150px"), ui.OnClose(func() { order = append(order, "B closed") }))
+	b := ui.Dialog(ui.Text("B"), css.Style("top: 150px"), ui.OnClose(func() { order = append(order, "B closed") }))
 	var l *live
 	a := ui.Dialog(ui.Text("A"), ui.OnClose(func() {
 		order = append(order, "A closed")

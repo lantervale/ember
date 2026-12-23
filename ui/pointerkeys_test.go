@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
@@ -137,7 +138,7 @@ func TestSetValueFromAFieldsOwnCallbackSetsItWhileTypedIn(t *testing.T) {
 func TestAControlClickOnMacOSIsAContextClick(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	var at []geom.Vec2
-	button := ui.Button(ui.Text("Slot"), ui.Style("width: 80px; height: 40px"),
+	button := ui.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"),
 		ui.OnContextMenu(func(e ui.Event) { at = append(at, e.At) }))
 	l := liveDoc(t, button)
 	var h heard
@@ -163,7 +164,7 @@ func TestAControlClickOnMacOSIsAContextClick(t *testing.T) {
 }
 
 func TestARightClickCarriesWhereItWas(t *testing.T) {
-	button := ui.Button(ui.Text("Slot"), ui.Style("width: 80px; height: 40px"), ui.OnContextMenu(func() {}))
+	button := ui.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"), ui.OnContextMenu(func() {}))
 	l := liveDoc(t, button)
 	var h heard
 	where := button.Box().Center().Add(geom.V2(-7, 2))
@@ -177,8 +178,8 @@ func TestPointerCallbacksAndCaptureDragAnEdge(t *testing.T) {
 	var log []string
 	var moves []geom.Vec2
 	var doc *ui.Document
-	edge := ui.Div(ui.ID("edge"), ui.Style("width: 6px; height: 200px"))
-	panel := ui.Div(ui.Style("display: flex"), edge, ui.Div(ui.Style("width: 300px; height: 200px")),
+	edge := ui.Div(ui.ID("edge"), css.Style("width: 6px; height: 200px"))
+	panel := ui.Div(css.Style("display: flex"), edge, ui.Div(css.Style("width: 300px; height: 200px")),
 		ui.OnPointerDown(func(e ui.Event) {
 			log = append(log, "down")
 			assert.Equal(t, input.MouseLeft, e.Button)

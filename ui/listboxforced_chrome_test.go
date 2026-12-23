@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -34,7 +35,7 @@ func TestAForcedListBoxsSelectedRowsTakeTheSystemsColours(t *testing.T) {
 }
 
 func forcedListBox(t *testing.T, scheme string) {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.ForcedColors(), ui.CSS(":root { color-scheme: "+scheme+" }"))
+	d := ui.NewDocument(ui.BrowserSheets(), ui.ForcedColors(), css.CSS(":root { color-scheme: "+scheme+" }"))
 	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(
@@ -45,7 +46,7 @@ func forcedListBox(t *testing.T, scheme string) {
 	keys := map[*ui.Node]string{}
 	for _, k := range forcedKeys {
 		for _, p := range []string{"color", "background-color"} {
-			s := ui.Span(ui.Style(p + ": " + k))
+			s := ui.Span(css.Style(p + ": " + k))
 			keys[s] = k
 			d.Body().Append(s)
 		}

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -20,7 +21,7 @@ func slider(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Type("range"),
-			ui.Style(rangeBox),
+			css.Style(rangeBox),
 		},
 		args...,
 	)
@@ -33,7 +34,7 @@ func neutralRanger(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Range(),
-			ui.Style(rangeBox),
+			css.Style(rangeBox),
 		},
 		args...,
 	)
@@ -133,7 +134,7 @@ func TestRangeRunsAsItsTextDoes(t *testing.T) {
 	for _, flow := range flows {
 		t.Run(flow.name, func(t *testing.T) {
 			onEachRanger(t, func(t *testing.T, build ranger) {
-				n := build(ui.Style(flow.style))
+				n := build(css.Style(flow.style))
 				l := liveDoc(t, n)
 				in := l.win.Input()
 
@@ -208,8 +209,8 @@ func TestRangeTakesItsPlaceInTheTabOrder(t *testing.T) {
 }
 
 func TestARangesTrackIsItsContentBoxWhateverItHolds(t *testing.T) {
-	fill := ui.Div(ui.Style("width: 30px; height: 20px"), ui.Text("30"))
-	n := neutralRanger(ui.Style("width: 200px; padding: 0 50px"), fill)
+	fill := ui.Div(css.Style("width: 30px; height: 20px"), ui.Text("30"))
+	n := neutralRanger(css.Style("width: 200px; padding: 0 50px"), fill)
 	l := liveDoc(t, n)
 
 	l.clickAt(fill)
@@ -218,7 +219,7 @@ func TestARangesTrackIsItsContentBoxWhateverItHolds(t *testing.T) {
 
 func TestADragOnARangeSelectsNoText(t *testing.T) {
 	n := neutralRanger(ui.Text("one two three"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(selectable)}, n, ui.P(ui.Text("after")))
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, n, ui.P(ui.Text("after")))
 
 	l.drag(alongOf(n, 0.1, 0.5), alongOf(n, 0.9, 0.5))
 

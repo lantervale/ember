@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -27,9 +28,9 @@ func TestAScrollerHoldsOpenWhereTheFlowPutItsChildren(t *testing.T) {
 		{"width: 0; height: 200px; margin-bottom: 50px", geom.V2(10, 270)},
 		{"width: 0; height: 50px", geom.V2(10, 70)},
 	} {
-		sc := ui.Div(ui.Class("sc"), ui.Div(ui.Style(c.style)))
+		sc := ui.Div(ui.Class("sc"), ui.Div(css.Style(c.style)))
 		d := ui.NewDocument(ui.BrowserSheets(), ui.OverlayScrollbars(),
-			ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+			css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 		d.Body().Append(sc)
 
 		d.Layout(geom.V2(800, 600))
