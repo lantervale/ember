@@ -7,7 +7,7 @@ func readScrollbarWidth(c Component) (computedScrollbarWidth, bool) {
 	switch {
 	case isWord(c, "none"):
 		return computedScrollbarWidth{none: true}, true
-	case isWord(c, "thin"):
+	case isWord(c, kwThin):
 		return computedScrollbarWidth{thin: true}, true
 	case isWord(c, "auto"):
 		return computedScrollbarWidth{}, true
