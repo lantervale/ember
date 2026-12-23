@@ -30,8 +30,8 @@ type recorded struct {
 
 // leaf is n's own part of its automation ID: its id, else its data-name,
 // its aria-label, a grid row's first cell, the slug of its text (not a
-// textarea's, which is its value), its label's or its placeholder; "" for
-// an element automation doesn't see.
+// textarea's or a range's, which is its value), its label's or its placeholder, a
+// check's label before its text; "" for an element automation doesn't see.
 func (d *Document) leaf(n *Node) string {
 	if n.ID() != "" {
 		return n.ID()
@@ -51,13 +51,17 @@ func (d *Document) leaf(n *Node) string {
 	if isGridRow(n) {
 		return firstCellText(n, written)
 	}
-	if n.Tag() != dom.Textarea && n.Tag() != dom.Select {
+	label := d.labelOf(n, written)
+	if checks(n) && label != "" {
+		return label
+	}
+	if n.Tag() != dom.Textarea && n.Tag() != dom.Select && !slides(n) && !editsLine(n) {
 		if t := visibleText(n, written); t != "" {
 			return t
 		}
 	}
-	if l := d.labelOf(n, written); l != "" {
-		return l
+	if label != "" {
+		return label
 	}
 	p, _ := n.Attr("placeholder")
 	return p
@@ -166,7 +170,11 @@ func (d *Document) recorded(n *Node) recorded {
 		}
 		return recorded{automation.RoleButton, ariaLabelOr(n, label), nil, enabled, pressOnly()}
 	case *control.Checkbox:
-		return recorded{automation.RoleToggle, d.labelOf(n, d.shown), m.Checked, enabled, pressOrSet()}
+		label := d.labelOf(n, d.shown)
+		if label == "" {
+			label = visibleText(n, d.shown)
+		}
+		return recorded{automation.RoleToggle, label, m.Checked, enabled, pressOrSet()}
 	case *control.Select:
 		return d.recordedSelect(n, m, enabled)
 	case *control.Range:
@@ -255,7 +263,7 @@ func textOnly(n *Node) bool {
 func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	text = without(n, text)
 	for p := n.Parent(); p != nil; p = p.Parent() {
-		if p.Tag() == dom.Label {
+		if labels(p) {
 			if _, ok := p.Attr("for"); !ok && d.labelled(p) == n {
 				return say(p, text)
 			}
@@ -266,7 +274,7 @@ func (d *Document) labelOf(n *Node, text func(*Node) string) string {
 	}
 	label := ""
 	d.html.Walk(func(l *Node) bool {
-		if f, ok := l.Attr("for"); ok && l.Tag() == dom.Label && f == n.ID() {
+		if f, ok := l.Attr("for"); ok && labels(l) && f == n.ID() {
 			label = say(l, text)
 		}
 		return label == ""

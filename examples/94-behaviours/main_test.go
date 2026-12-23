@@ -1,0 +1,130 @@
+package main
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/align"
+	"github.com/lantervale/ember/world"
+)
+
+func TestBehavioursLineUp(t *testing.T) {
+	for _, name := range names() {
+		t.Run(name, func(t *testing.T) {
+			doc := page(behaviours()[name])
+			doc.Layout(geom.V2(windowWidth, windowHeight))
+
+			assert.Empty(t, align.Check(doc))
+			assert.Empty(t, doc.Warnings())
+		})
+	}
+}
+
+func TestTheCardIsBoughtByAClickAndByEnter(t *testing.T) {
+	s := show(press)
+	card := s.doc.ByID("lantern")
+
+	s.click(card)
+	assert.Contains(t, card.Text(), "1 owned")
+
+	s.key(input.KeyEnter)
+	assert.Contains(t, card.Text(), "2 owned")
+}
+
+func TestTheTorchIsLitAndPutOutByAClickAndBySpace(t *testing.T) {
+	s := show(check)
+	torch := s.doc.ByID("torch")
+	assert.True(t, s.doc.Checked(torch))
+
+	s.click(torch)
+	assert.False(t, s.doc.Checked(torch))
+	assert.Contains(t, torch.Text(), "out")
+
+	s.key(input.KeySpace)
+	assert.True(t, s.doc.Checked(torch))
+	assert.Contains(t, torch.Text(), "lit")
+}
+
+func TestAClickOnTheSettingsWordsChecksItsBox(t *testing.T) {
+	s := show(setting)
+	row := s.doc.ByID("row")
+	box := s.doc.ByID("fullscreen")
+	words := row.Children()[0]
+
+	s.click(words)
+	assert.True(t, s.doc.Checked(box))
+	assert.True(t, s.doc.Focused(box))
+
+	s.click(box)
+	assert.False(t, s.doc.Checked(box))
+}
+
+func TestTheTagIsRenamedInPlace(t *testing.T) {
+	s := show(naming)
+	tag := s.doc.ByID("tag")
+	assert.Equal(t, "Ember of dawn", s.doc.Value(tag))
+
+	s.click(tag)
+	s.key(input.KeyEnd)
+	for _, letter := range " II" {
+		s.win.Input().AddText(letter)
+	}
+	s.w.RunFrames(2)
+
+	assert.Equal(t, "Ember of dawn II", s.doc.Value(tag))
+}
+
+func TestTheVolumesFillFollowsItsValue(t *testing.T) {
+	s := show(volume)
+	bar := s.doc.ByID("volume")
+	fill := bar.Children()[0]
+
+	s.click(bar)
+	assert.Equal(t, "50", s.doc.Value(bar))
+	assert.InDelta(t, 0.5, fill.Box().W/bar.Box().W, 0.01)
+
+	s.key(input.KeyRight)
+	assert.Equal(t, "51", s.doc.Value(bar))
+	assert.Equal(t, "width: 51%", fill.Style())
+}
+
+// shown is a behaviour's page in a running World.
+type shown struct {
+	doc *ui.Document
+	win *platform.Window
+	w   *world.World
+}
+
+func show(build func(*ui.Document) *ui.Node) *shown {
+	doc := page(build)
+	win := platform.NewWindow(platform.Size(windowWidth, windowHeight))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+
+	return &shown{doc: doc, win: win, w: w}
+}
+
+func (s *shown) click(n *ui.Node) {
+	in := s.win.Input()
+	in.SetMouse(n.Box().Center())
+	s.w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, true)
+	s.w.RunFrames(1)
+	in.SetMouseButton(input.MouseLeft, false)
+	s.w.RunFrames(2)
+}
+
+func (s *shown) key(k input.Key) {
+	in := s.win.Input()
+	in.SetKey(k, true)
+	s.w.RunFrames(1)
+	in.SetKey(k, false)
+	s.w.RunFrames(2)
+}

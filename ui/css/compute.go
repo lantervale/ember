@@ -2101,6 +2101,9 @@ type prop struct {
 	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
+	// reads reports whether v reads as a specified value; nil until the
+	// longhand is described in three parts.
+	reads func(v []Component) bool
 }
 
 // painted has p interpolate in Shown alone.
@@ -2118,7 +2121,7 @@ func field[T any](get func(*computed.Computed) *T, set func(x *ctx, v []Componen
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := field(get, func(_ *ctx, v []Component) T { return m[strings.ToLower(v[0].Text)] }, flips[T]())
+	p := describedKeyword(get, m).prop()
 	p.anim.text = keywordText(get, m)
 	return p
 }
@@ -2144,7 +2147,7 @@ func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) 
 }
 
 func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
-	return field(get, func(x *ctx, v []Component) computed.Length { return x.length(v[0]) }, how)
+	return describedLength(get, how).prop()
 }
 
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
@@ -2415,9 +2418,14 @@ var (
 	}
 )
 
+// breaks has every word the grammar accepts: the page words break nothing
+// here, where columns are the only fragmentation, and read as auto.
+//
 //nolint:gochecknoglobals,goconst // a keyword table
 var breaks = map[string]computed.Break{
 	"avoid": computed.BreakAvoid, "avoid-column": computed.BreakAvoid, "column": computed.BreakColumn,
+	"auto": computed.BreakAuto, "avoid-page": computed.BreakAuto, "page": computed.BreakAuto,
+	"left": computed.BreakAuto, "right": computed.BreakAuto, "always": computed.BreakAuto,
 }
 
 //nolint:gochecknoglobals // lookup tables

@@ -203,7 +203,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 // validates reports whether constraint validation reads n: a field, or
 // a submit button, neither disabled nor read-only.
 func (d *Document) validates(n *Node, kind string) bool {
-	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || submits(n)
+	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || submits(n) || operated(n) && !presses(n)
 	if n.Tag() == dom.Input {
 		reads = kind != typeHidden && kind != typeReset && kind != typeButton
 	}
@@ -254,7 +254,7 @@ func (d *Document) textMismatch(n *Node, t *control.Text, kind string) bool {
 		}
 	}
 	p, pat := n.Attr("pattern")
-	pat = pat && n.Tag() == dom.Input && patterned(kind)
+	pat = pat && editsLine(n) && patterned(kind)
 	if !pat && kind != typeEmail && kind != typeURL {
 		return false
 	}
@@ -386,7 +386,7 @@ func disabledField(n *Node) bool {
 	if has(n, "disabled") {
 		return true
 	}
-	if !slices.Contains(fieldsetted, n.Tag()) {
+	if !operated(n) && !slices.Contains(fieldsetted, n.Tag()) {
 		return false
 	}
 	for c, p := n, n.Parent(); p != nil; c, p = p, p.Parent() {
@@ -397,10 +397,11 @@ func disabledField(n *Node) bool {
 	return false
 }
 
-// fieldsetted are the elements a disabled fieldset disables.
+// fieldsetted are the elements a disabled fieldset disables, beside
+// those operated by their behaviour.
 //
 //nolint:gochecknoglobals // lookup table
-var fieldsetted = []dom.Tag{dom.Button, dom.Input, dom.Select, dom.Textarea, dom.Fieldset}
+var fieldsetted = []dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Fieldset}
 
 // firstLegend is the fieldset f's first legend child.
 func firstLegend(f *Node) *Node {
@@ -445,15 +446,24 @@ func formOf(n *Node) *Node {
 	return nil
 }
 
-// submits reports whether n is a submit button.
+// submits reports whether n is a submit button: one that presses, of type
+// submit, which a button is unless its type says otherwise.
 func submits(n *Node) bool {
 	if n.Tag() == dom.Input {
 		t := inputType(n)
-		return t == typeSubmit || t == typeImage
+		return t == typeImage || t == typeSubmit && presses(n)
 	}
+	if !presses(n) {
+		return false
+	}
+
 	t, _ := n.Attr("type")
 	t = strings.ToLower(t)
-	return n.Tag() == dom.Button && t != typeButton && t != typeReset
+	if n.Tag() == dom.Button {
+		return t != typeButton && t != typeReset
+	}
+
+	return t == typeSubmit
 }
 
 // inputType is an input's type in lower case, text for one HTML does not
@@ -482,7 +492,7 @@ func patterned(kind string) bool {
 
 // placeholds reports whether n shows a placeholder.
 func placeholds(n *Node, kind string) bool {
-	return n.Tag() == dom.Textarea || n.Tag() == dom.Input && (patterned(kind) || kind == typeNumber)
+	return n.Tag() == dom.Textarea || editsLine(n) && (patterned(kind) || kind == typeNumber)
 }
 
 // placeholderOption reports whether the select n's first option is its
