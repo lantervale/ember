@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/lantervale/ember"
@@ -97,4 +98,59 @@ func TestAScrolledBoxInsideThePageRepaintsIt(t *testing.T) {
 
 	assert.Equal(t, before+1, repaintsIn(w), "a scroller inside the page is no chunk of its own: the page paints")
 	require.False(t, doc.replay.replayedLast)
+}
+
+// slidingPage is a Document with a box that slides by a transition of its
+// transform alone, over a paragraph, in a 300 by 200 window, settled.
+func slidingPage(t *testing.T, sheet string) (*Document, *Node, *platform.Window, *world.World) {
+	t.Helper()
+	doc := NewDocument(CSS(`body { margin: 0 }
+		.m { position: relative; width: 100px; height: 40px; background: #246 } ` + sheet))
+	mover := Div(Class("m"))
+	doc.Body().Append(mover, P(Text("below the slide")))
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(3)
+
+	return doc, mover, win, w
+}
+
+func TestATransitionOfATransformAloneReplaysItsContextPlaced(t *testing.T) {
+	doc, mover, win, w := slidingPage(t, `.m { transition: transform 1s linear }`)
+	before := repaintsIn(w)
+
+	mover.SetStyle("transform: translateX(60px)")
+	w.RunFrames(1)
+	assert.Equal(t, before+1, repaintsIn(w), "the restyle paints once")
+	w.RunFrames(5)
+	started := repaintsIn(w)
+	w.RunFrames(15)
+
+	assert.Equal(t, started, repaintsIn(w), "every frame of the slide replays")
+	assert.True(t, doc.replay.replayedLast)
+	front := draw.FrontFor(w, win)
+	var moved int
+	for _, r := range front.Refs {
+		if r.Placement.Offset.X > 0 {
+			moved++
+			assert.InDelta(t, math.Round(float64(r.Placement.Offset.X)), r.Placement.Offset.X, 1e-3,
+				"a whole-pixel translation at this frame")
+		}
+	}
+	assert.Equal(t, 1, moved, "the sliding context placed by its translation")
+	assert.Empty(t, front.Vertices, "nothing painted")
+}
+
+func TestATransitionOfATransformAndAColourDrawsItsContextAgain(t *testing.T) {
+	_, mover, win, w := slidingPage(t, `.m { transition: transform 1s linear, background-color 1s linear }`)
+
+	mover.SetStyle("transform: translateX(60px); background: #c33")
+	w.RunFrames(21)
+
+	front := draw.FrontFor(w, win)
+	for _, r := range front.Refs {
+		assert.Zero(t, r.Placement.Offset.X, "nothing placed by a translation")
+	}
+	assert.NotEmpty(t, front.Vertices, "the context is drawn again, its colour moving too")
 }

@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"math"
 	"sync"
 
 	"github.com/lantervale/ember/color"
@@ -42,8 +43,11 @@ type LiveSet struct {
 	// what a gap draws; window is the viewport before it grew, which
 	// places an open list.
 	viewport, window geom.Rect
-	// transformed is set when the paint drew a box under a CSS transform.
-	transformed bool
+	// transformed is set when the paint drew a box under a CSS transform
+	// that turns or scales; fractionalText when a replay placed a chunk
+	// drawing text by a fraction of a pixel; placed when a replay placed a
+	// chunk by reference at all.
+	transformed, fractionalText, placed bool
 	// slabs hold the chunks' clip chains, copied from the paint's, which
 	// the next paint reuses.
 	slabs [][]clip
@@ -68,8 +72,12 @@ type chunk struct {
 	// again placed by its move. chunk is set once a context is one of the
 	// tree, not a context the paint only watched.
 	moving, pictured, placeable, chunk bool
-	rec                                twod.Recording
-	kept                               bool
+	// translating is a moving context whose shown values move by its
+	// transform alone (Frame.Translating): kept by reference and placed by
+	// the translation while that is all its transform changes by.
+	translating bool
+	rec         twod.Recording
+	kept        bool
 }
 
 // liveFrame is what a stacking context drawn again in its gap takes of
@@ -111,6 +119,10 @@ type livePart struct {
 	// it is a float or a positioned box holding only its flow.
 	alpha  float32
 	pseudo bool
+	// local is the transform of a transformed stacking context at its box
+	// (TransformAt) when the paint drew it, transformed set.
+	local       geom.Transform2D
+	transformed bool
 }
 
 // ListsApart reports whether the paint left open lists out for
@@ -171,7 +183,7 @@ func (l *LiveSet) Gaps() []twod.Gap {
 }
 
 func (l *LiveSet) reset() {
-	l.transformed = false
+	l.transformed, l.fractionalText, l.placed = false, false, false
 	clear(l.nodes)
 	l.nodes = append(l.nodes[:0], chunk{chunk: true})
 	l.open = append(l.open[:0], 0)
@@ -276,7 +288,17 @@ func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo b
 	// under the state a replay of its chunk begins in: its own clips
 	p.use(e.clip)
 	part := livePart{kind: liveStack, e: e, xf: xf, alpha: alpha, pseudo: pseudo}
-	at := p.live.add(chunk{from: p.mark(), part: part, moving: moving, placeable: placeable(e.b)})
+	if st := shown(e.b); e.b.Transformable() && st.Transformed() {
+		part.local, part.transformed = st.TransformAt(e.at, e.b.Size), true
+	}
+	translating := moving && part.transformed && p.translating != nil && p.translating(e.b.Node)
+	at := p.live.add(chunk{
+		from:        p.mark(),
+		part:        part,
+		moving:      moving,
+		placeable:   placeable(e.b),
+		translating: translating,
+	})
 	p.live.open = append(p.live.open, at)
 
 	return stackAt{at: at, open: true}
@@ -427,9 +449,9 @@ func placeable(b *box.Box) bool {
 	return b.Style.Position == computed.Sticky || b.Style.Position == computed.FixedPosition || isBackdrop(b)
 }
 
-// Keep records each placeable chunk round its kids' gaps, on the canvas c
-// the paint drew on, to be drawn again by reference, placed. One it
-// cannot keep is drawn again whole.
+// Keep records each placeable or translating chunk round its kids' gaps,
+// on the canvas c the paint drew on, to be drawn again by reference,
+// placed. One it cannot keep is drawn again whole.
 func (l *LiveSet) Keep(c *twod.Canvas) {
 	if !l.Kept() {
 		return
@@ -437,7 +459,8 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		k.kept = false
-		if !k.chunk || !k.placeable || k.moving || k.pictured {
+		keep := k.placeable && !k.moving || k.translating
+		if !k.chunk || k.pictured || !keep {
 			continue
 		}
 		k.kept = c.KeepBetween(k.from, k.to, l.gapsOf(k), &k.rec)
@@ -514,8 +537,13 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 		move = node.part.xf.BasisXform(At(node.part.e.b, p.scale).Sub(node.part.e.at))
 	}
 	c, ok := p.s.(*twod.Canvas)
-	if node.kept && ok && p.placing {
+	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
+		move = move.Add(by)
 		placing := twod.Placing{Offset: move, Clip: p.placedIn, Clipped: p.placedClipped}
+		set.placed = true
+		if node.rec.Glyphs() && offPixels(move) {
+			set.fractionalText = true
+		}
 		under := func() {
 			p.shift = geom.Vec2{}
 			p.use(nil)
@@ -538,6 +566,35 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	p.shift = geom.Vec2{}
 }
 
-// Transformed reports whether the paint drew a box under a CSS transform,
-// whose glyphs lie on a grid of their own, not the pixels'.
-func (l *LiveSet) Transformed() bool { return l.transformed }
+// GlyphsOffGrid reports whether glyphs of the frame lie off the pixel
+// grid: drawn under a CSS transform that turns or scales, or placed by a
+// fraction of a pixel, each on a grid of its own.
+func (l *LiveSet) GlyphsOffGrid() bool { return l.transformed || l.fractionalText }
+
+// Placed reports whether the last replay placed a chunk by reference: a
+// translation added to float positions, which a check holds within a
+// tolerance.
+func (l *LiveSet) Placed() bool { return l.placed }
+
+// translated is how far, in the surface's pixels, the transform of k's
+// box moved its drawing since the paint, and whether that is all it
+// changed by: a translating chunk is placed by it; one whose transform
+// turned or scaled since is drawn again whole. An untransformed chunk
+// moved nothing.
+func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
+	part := &k.part
+	if !part.transformed {
+		return geom.Vec2{}, true
+	}
+	now := shown(part.e.b).TransformAt(part.e.at, part.e.b.Size)
+	if now.X != part.local.X || now.Y != part.local.Y {
+		return geom.Vec2{}, false
+	}
+
+	return part.xf.BasisXform(now.Origin.Sub(part.local.Origin)), true
+}
+
+// offPixels reports whether v is off the whole pixels on an axis.
+func offPixels(v geom.Vec2) bool {
+	return v.X != float32(math.Trunc(float64(v.X))) || v.Y != float32(math.Trunc(float64(v.Y)))
+}

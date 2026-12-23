@@ -278,7 +278,8 @@ const placedTolerance = 1.0 / 256
 // same, under EMBER_UI_KEPT=check (decision 0286), its chunks drawn in
 // their place.
 func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
-	if kept.Now() != kept.Check || kept.Holding() || d.replay.chunk.built && !d.glyphsOnPixels() {
+	placed := d.replay.chunk.built || d.replay.live.Placed()
+	if kept.Now() != kept.Check || kept.Holding() || placed && !d.glyphsOnPixels() {
 		return
 	}
 	var scratch paint.LiveSet
@@ -289,11 +290,14 @@ func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	var same bool
 	whole := func() { d.zoomed(c, func() { paint.Paint(c, d.inked(), opts...) }) }
 	kept.Hold(func() {
-		if d.replay.chunk.built {
+		switch {
+		case d.replay.chunk.built:
 			// the frame is a screen ahead, placed: held inside the viewport,
 			// its translation rounded as a float is
 			what, same = c.SameDrawingInside(m, placedTolerance, d.placing(c, geom.Vec2{}).Clip, whole)
-		} else {
+		case placed:
+			what, same = c.SameDrawingWithin(m, placedTolerance, whole)
+		default:
 			what, same = c.SameDrawing(m, whole)
 		}
 	})
@@ -385,5 +389,5 @@ func (d *Document) glyphsOnPixels() bool {
 	s := d.fonts.Scale()
 	whole := s == float32(math.Trunc(float64(s)))
 
-	return whole && !d.replay.live.Transformed()
+	return whole && !d.replay.live.GlyphsOffGrid()
 }

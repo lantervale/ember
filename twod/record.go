@@ -293,3 +293,16 @@ func (u *Canvas) Truncate(m Mark) {
 // page painted past the viewport, to be placed by a scroll later, shows
 // only its viewport now.
 func (u *Canvas) CutSince(m Mark, clip geom.Rect) { u.list.CutSince(m.m, clip) }
+
+// Glyphs reports whether r, or a part of it, draws text.
+func (r *Recording) Glyphs() bool {
+	if r.r.Glyphs() {
+		return true
+	}
+	for i := range r.parts {
+		if r.parts[i].Glyphs() {
+			return true
+		}
+	}
+	return false
+}

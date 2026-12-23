@@ -26,21 +26,7 @@ func (p Placement) vertex(v Vertex) Vertex {
 // GPU draws a referred recording's batches placed so.
 func (p Placement) Place(b Batch) Batch {
 	if p.Offset != (geom.Vec2{}) {
-		b.Clip.X += p.Offset.X
-		b.Clip.Y += p.Offset.Y
-		if b.Round.Rect.W > 0 {
-			b.Round.Rect.X += p.Offset.X
-			b.Round.Rect.Y += p.Offset.Y
-		}
-		if b.Round.Local() {
-			b.Round.ToLocal = moved(b.Round.ToLocal, p.Offset)
-		}
-		if !b.Cut.IsZero() {
-			b.Cut.ToMask = moved(b.Cut.ToMask, p.Offset)
-		}
-		if b.Mix != 0 {
-			b.ToBackdrop = moved(b.ToBackdrop, p.Offset)
-		}
+		b = p.moved(b)
 	}
 	if p.Clipped {
 		if b.Clipped {
@@ -119,4 +105,28 @@ func (c *List) splitAt(m Mark) int {
 	}
 
 	return m.batches
+}
+
+// moved is b with its clips moved by p's offset: the clip rectangle it
+// has, its rounded clip and the transforms to its masks.
+func (p Placement) moved(b Batch) Batch {
+	if b.Clipped {
+		b.Clip.X += p.Offset.X
+		b.Clip.Y += p.Offset.Y
+	}
+	if b.Round.Rect.W > 0 {
+		b.Round.Rect.X += p.Offset.X
+		b.Round.Rect.Y += p.Offset.Y
+	}
+	if b.Round.Local() {
+		b.Round.ToLocal = moved(b.Round.ToLocal, p.Offset)
+	}
+	if !b.Cut.IsZero() {
+		b.Cut.ToMask = moved(b.Cut.ToMask, p.Offset)
+	}
+	if b.Mix != 0 {
+		b.ToBackdrop = moved(b.ToBackdrop, p.Offset)
+	}
+
+	return b
 }

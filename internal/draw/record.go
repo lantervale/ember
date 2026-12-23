@@ -352,3 +352,13 @@ func (c *List) Around(n int, part func(i int) bool, fill func(gap int)) bool {
 
 // SameState reports whether c's state is the one it had at m.
 func (c *List) SameState(m Mark) bool { return c.state() == m.state }
+
+// Glyphs reports whether r draws text: a batch of it has a font's atlas.
+func (r *Recording) Glyphs() bool {
+	for _, b := range r.batches {
+		if b.Atlas != nil {
+			return true
+		}
+	}
+	return false
+}

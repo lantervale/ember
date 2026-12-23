@@ -118,6 +118,10 @@ type Frame struct {
 	// as an animation of its opacity or its transform: its stacking
 	// context is drawn in a gap of its own, again each frame.
 	Moving func(*dom.Node) bool
+	// Translating reports an element whose shown values move by its
+	// transform alone: its stacking context is kept by reference and placed
+	// by the translation when that is all its transform changes by.
+	Translating func(*dom.Node) bool
 	// Ahead is how far past the viewport, on each side, the paint draws what
 	// a scroll would bring into view: the viewport's clip and the culling
 	// grow by it, and the viewport's scrollbars are a live part, drawn
@@ -178,7 +182,7 @@ func Each(f *Frame) Option {
 		if f.Lists != nil {
 			p.lists, p.listsIn, p.listsApart = true, *f.Lists, f.ListsApart
 		}
-		p.moving = f.Moving
+		p.moving, p.translating = f.Moving, f.Translating
 		p.ahead = f.Ahead
 		f.Fixed = false
 		p.frame = f
@@ -322,6 +326,7 @@ type painter struct {
 	// pixels, the part drawn again in a placed frame and the clips of the
 	// boxes scrolled with it are moved from where the frame was built.
 	moving        func(*dom.Node) bool
+	translating   func(*dom.Node) bool
 	placing       bool
 	placedClipped bool
 	placedIn      geom.Rect
@@ -832,10 +837,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	}
 	saved, around := p.s.Transform(), e.clip
 	if b.Transformable() && st.Transformed() {
-		p.s.SetTransform(saved.Mul(st.TransformAt(e.at, b.Size)))
-		if p.live != nil {
-			p.live.transformed = true
-		}
+		p.transform(saved, st.TransformAt(e.at, b.Size))
 	}
 	e, shows := p.shaped(e, st)
 	if !shows {
@@ -1487,4 +1489,14 @@ func (p *painter) shifted(c *clip) geom.Transform2D {
 	xf.Origin = xf.Origin.Add(p.shift)
 
 	return xf
+}
+
+// transform draws what follows under local over outer, a box's CSS
+// transform, and notes a turn or a scale, which takes the box's glyphs
+// off the pixel grid.
+func (p *painter) transform(outer, local geom.Transform2D) {
+	p.s.SetTransform(outer.Mul(local))
+	if p.live != nil && (local.X != geom.V2(1, 0) || local.Y != geom.V2(0, 1)) {
+		p.live.transformed = true
+	}
 }
