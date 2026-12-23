@@ -17,12 +17,14 @@ func describedOn[Specified, Computed any](
 	return described[Specified, Computed]{read: read, resolve: resolve, store: get, how: how}
 }
 
-// onElement is a described longhand of the element in the table's shape.
+// onElement is a described longhand of the element in the table's shape,
+// settled late on the element where its value is read through variables
+// (late.go), as width is; a coloured one keeps the token path (lateOnce).
 func onElement[Specified, Computed any](
 	get func(*computed.Computed) *Computed,
 	read func(v []Component) (Specified, bool),
 	resolve func(x *ctx, s Specified) Computed,
 	how interp[Computed],
 ) prop {
-	return describedOn(get, read, resolve, how).prop()
+	return describedOn(get, read, resolve, how).lateProp()
 }
