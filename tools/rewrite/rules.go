@@ -43,7 +43,12 @@ func rules() []move.Rule {
 				"Document.ComputedValue":             "ComputedValue",
 				"Document.ComputedValueBeforeLayout": "ComputedValueBeforeLayout",
 				"Document.ComputedPseudoValue":       "ComputedPseudoValue",
+				"Sheet.InsertRule":                   "InsertRule",
+				"Sheet.Replace":                      "Replace",
+				"Sheet.SetMedia":                     "SetMedia",
+				"Sheet.Text":                         "Text",
 			},
+			Common: []string{"Replace", "Text"},
 		},
 		{
 			Name:  "elements",

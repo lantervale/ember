@@ -90,7 +90,7 @@ EMBER_CAPTURE_MOUSE="320,192@0;140,120@40;left:30-40;wheel:3@50"   # scripted cu
 EMBER_CAPTURE_TEXT="Heron@150"   # typed text in captures, one character every four steps (EMBER_CAPTURE_MOUSE also takes back/forward)
 EMBER_CAPTURE_PAD=...   # scripted gamepad buttons and sticks in captures (see docs/design/guide-plan.md)
 EMBER_CAPTURE_DRAW=all   # draw every frame of a hidden still capture; without it only the captured frame is drawn, and those a light probe is answered from (decision 0072)
-EMBER_CRASH_DIR=dir   # where crash.log and errors.log go (dir/<slug of the window's title>/) when the program gave no ember.CrashLog, in place of the user's config folder; golden.Run, task docs:shots, the ui Chrome pixel pages and emberdiff set it to their own temp folder, so set it too in any new harness that runs a program
+EMBER_CRASH_DIR=dir   # where crash.log and errors.log go (dir/<slug of the window's title>/), in place of the user's config folder and of the program's ember.CrashLog; golden.Run, task docs:shots, the ui Chrome pixel pages and emberdiff set it to their own temp folder, so set it too in any new harness that runs a program; a hidden run without it logs in a temporary folder, never in the user's config folder
 EMBER_TRACE_WAKES=1   # a window drawing on demand: print what asked for each frame (an event, a request, input, a time)
 EMBER_TRACE_KEYS=1    # print each stage a key goes through, to the millisecond: macOS's key event and menu item, GLFW, the loop, the frame, the focused field, its edit
 go test -run xxx -bench BulletHell .  # the busiest frame: 500 enemies, 1,000 bullets, particles, 300 bars (CPU)

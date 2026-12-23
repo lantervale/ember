@@ -6,6 +6,7 @@ package move
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -22,6 +23,10 @@ type Rule struct {
 	// is written Type.Method, and becomes a function given its receiver
 	// first. A rule without names moves the folder.
 	Names map[string]string
+	// Common are the methods whose name others have too. In a page, which
+	// is read without types, one is only taken for the rule's when it is
+	// called on something named after its type: sheet.Text().
+	Common []string
 }
 
 // Same are names that keep their spelling where they go.
@@ -107,6 +112,33 @@ func (r Rule) methods() map[string]string {
 	}
 
 	return methods
+}
+
+// others reports a method called on receiver, in a page, that is probably
+// another type's.
+func (r Rule) others(receiver, method string) bool {
+	if !slices.Contains(r.Common, method) {
+		return false
+	}
+	for from := range r.Names {
+		kind, name, _ := strings.Cut(from, ".")
+		if name == method && strings.EqualFold(kind, receiver) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// method reports whether a rule moves a method called name.
+func (m moves) method(name string) bool {
+	for from := range m.symbols {
+		if _, method, ok := strings.Cut(from.name, "."); ok && method == name {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (r Rule) wholeFolder() bool { return len(r.Names) == 0 }

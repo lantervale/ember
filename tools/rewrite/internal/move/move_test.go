@@ -251,6 +251,7 @@ func TestAFolderMovesWithAllThatImportsIt(t *testing.T) {
 		"docs/page.md:3:15: ui/internal/style: the folder named by hand",
 		"ui/folder.go:3:14: ui/internal/style: the folder named by hand",
 		"ui/folder.go:4:17: ui/internal/style: the folder named by hand",
+		"ui/long.go:5:121: the line: 122 characters now, over 120: to wrap",
 	}, left)
 	vet(t, dir)
 
@@ -303,7 +304,9 @@ func TestAMethodBecomesAFunctionOfItsReceiver(t *testing.T) {
 		Names: map[string]string{
 			"Node.SetStyle":     "SetStyle",
 			"Document.AddSheet": "AddSheet",
+			"Sheet.Text":        "Text",
 		},
+		Common: []string{"Text"},
 	}
 	want := read(t, dir)
 	for name, source := range read(t, filepath.Join(root, "want", "methods")) {

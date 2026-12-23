@@ -102,17 +102,19 @@ The log lands in the player's config folder, under the primary window's title ma
 | Windows | `%AppData%\ember-quest\crash.log`; a message box also gives the reason and the log's path, so a game built without a console never fails in silence |
 | Linux | `$XDG_CONFIG_HOME/ember-quest/crash.log`, or `~/.config/ember-quest/crash.log` without it; the reason is also printed to the terminal that started the game |
 
-With no config folder, it goes to the temporary folder. `ember.CrashLog(path)` writes it elsewhere.
+With no config folder, it goes to the temporary folder. `ember.CrashLog(path)` writes it elsewhere. A program that can be told where to keep its data gives a path in that folder, so that a second copy leaves the first one's log alone.
 
 ### What a clean run leaves
 
 Nothing. The log's folder is made as the game starts, since the log must be open before a crash can be written into it. A clean exit removes that folder when the run made it and nothing is in it. A folder that was there before, or that holds any file (an `errors.log`, an earlier crash's log, the game's own saves), is never touched.
 
-A run killed from outside has no clean exit: it leaves the folder with an empty `crash.log`. If the game had crashed before, that earlier crash's log is beside it as `crash.log.last`, and that is the file a player sends.
+A run killed from outside has no clean exit: it leaves the folder with an empty `crash.log`. If the game had crashed before, that earlier crash's log is beside it as `crash.log.last`, and that is the file a player sends. It stays there however many runs are killed after it, and the next clean exit makes it `crash.log` again.
 
 ### In tests and captures
 
-A test or a capture that runs a program which may fail keeps the log out of the player's folder with `EMBER_CRASH_DIR=dir`: `dir` stands in for the config folder, so the log lands in `dir/ember-quest/crash.log`. A path given to `ember.CrashLog` still wins. `golden.Run` sets it for each scene, to `crash` in the scene's test folder, unless the scene's own `Env` names another.
+A hidden run (`EMBER_HIDDEN=1`) never writes in the player's config folder, even when `ember.CrashLog` names a path in it. Its log goes to a temporary folder of its own, and a run that fails prints where.
+
+A test or a capture chooses the folder with `EMBER_CRASH_DIR=dir`: `dir` stands in for the config folder, so the log lands in `dir/ember-quest/crash.log`. It wins over a path given to `ember.CrashLog`: whoever starts the program chooses, not the program. `golden.Run` sets it for each scene, to `crash` in the scene's test folder, unless the scene's own `Env` names another.
 
 ## Settings a run reads
 
@@ -124,7 +126,7 @@ A program run on the desktop reads these variables from its environment, for tes
 | `EMBER_SCALE=2` | In a hidden run, the pixels a point the windows draw at, whatever the screen's. |
 | `EMBER_HIDDEN_FPS=120` | In a hidden run, the most frames a second; without it a hidden run never waits. |
 | `EMBER_FRAMES=n` | Quits after `n` frames, drawing every frame to reach them, in a window on demand too. |
-| `EMBER_CRASH_DIR=dir` | The folder the crash and error logs go under, in place of the user's config folder. |
+| `EMBER_CRASH_DIR=dir` | The folder the crash and error logs go under, in place of the user's config folder and of `ember.CrashLog`'s path. |
 | `EMBER_STATS=1` | Prints, on quitting, the GPU, the frame, tick and render times, each system and the GPU's passes. |
 | `EMBER_CPUPROFILE=file` | Writes a CPU profile of the frames after a warm-up of 60. |
 | `EMBER_TRACE_INPUT=1` | Prints every key event the windows receive. |
