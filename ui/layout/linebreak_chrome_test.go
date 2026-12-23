@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -20,7 +21,7 @@ const breakChars = "ぁァゃッㇰｧーｰ々〻ゝゞヽヾ‐–〜゠…‥
 // line, before and after an ideograph, a letter and a digit and beside
 // itself, in language lang under line-break: value.
 func strictnessPage(t *testing.T, lang, value string) *ui.Document {
-	ps := []ui.Arg{ui.Class("all"), ui.Attr("lang", lang), ui.Style("line-break: " + value)}
+	ps := []ui.Arg{ui.Class("all"), ui.Attr("lang", lang), css.Style("line-break: " + value)}
 	for _, c := range breakChars {
 		for _, x := range []string{"漢", "A", "1"} {
 			ps = append(ps, hanP("", ui.Text("字字字字"+x+string(c)+"字")), hanP("", ui.Text("字字字字"+string(c)+x+"字")))
@@ -94,41 +95,41 @@ func TestLineBreakAnywhereAsChrome(t *testing.T) {
 	cases := map[string]func(t *testing.T) *ui.Document{
 		"letters and punctuation": func(*testing.T) *ui.Document {
 			return page(
-				ui.P(ui.Style("width: 80px; line-break: anywhere"), ui.Text("Hello, world! (a) b-c and/or 3.14")),
-				ui.P(ui.Style("width: 53px; line-break: anywhere"), ui.Text("“Quoted,” he said… (really?) [yes]; ok.")),
-				ui.P(ui.Style("width: 61px; line-break: anywhere"), ui.Text("https://example.com/a/b?c=d&e=f")),
-				ui.P(ui.Style("width: 70px; line-break: anywhere"), ui.Text("été ﬁnal näive cafés")),
-				ui.P(ui.Style("width: 70px; line-break: anywhere; text-align: right"), ui.Text(sentence)),
-				ui.P(ui.Style("width: 90px; line-break: anywhere; letter-spacing: 3px"), ui.Text(sentence)),
-				ui.P(ui.Style("width: 90px; line-break: anywhere; word-break: keep-all"), ui.Text(sentence)),
-				ui.P(ui.Style("width: 90px; line-break: anywhere; white-space: nowrap"), ui.Text("no wrap at all here")),
+				ui.P(css.Style("width: 80px; line-break: anywhere"), ui.Text("Hello, world! (a) b-c and/or 3.14")),
+				ui.P(css.Style("width: 53px; line-break: anywhere"), ui.Text("“Quoted,” he said… (really?) [yes]; ok.")),
+				ui.P(css.Style("width: 61px; line-break: anywhere"), ui.Text("https://example.com/a/b?c=d&e=f")),
+				ui.P(css.Style("width: 70px; line-break: anywhere"), ui.Text("été ﬁnal näive cafés")),
+				ui.P(css.Style("width: 70px; line-break: anywhere; text-align: right"), ui.Text(sentence)),
+				ui.P(css.Style("width: 90px; line-break: anywhere; letter-spacing: 3px"), ui.Text(sentence)),
+				ui.P(css.Style("width: 90px; line-break: anywhere; word-break: keep-all"), ui.Text(sentence)),
+				ui.P(css.Style("width: 90px; line-break: anywhere; white-space: nowrap"), ui.Text("no wrap at all here")),
 			)
 		},
 		"spaces": func(*testing.T) *ui.Document {
 			return page(
-				ui.P(ui.Style("width: 50px; line-break: anywhere"), ui.Text("aaa bbbbbb c dd")),
-				ui.P(ui.Style("width: 50px; line-break: anywhere; white-space: pre-wrap"), ui.Text("aaa  bbbbbb    c dd")),
-				ui.P(ui.Style("width: 40px; line-break: anywhere; white-space: pre-wrap"), ui.Text("ab      cd\n  efgh")),
-				ui.P(ui.Style("width: 50px; line-break: anywhere; white-space: pre-line"), ui.Text("aaa bbbbbb\nc dd")),
+				ui.P(css.Style("width: 50px; line-break: anywhere"), ui.Text("aaa bbbbbb c dd")),
+				ui.P(css.Style("width: 50px; line-break: anywhere; white-space: pre-wrap"), ui.Text("aaa  bbbbbb    c dd")),
+				ui.P(css.Style("width: 40px; line-break: anywhere; white-space: pre-wrap"), ui.Text("ab      cd\n  efgh")),
+				ui.P(css.Style("width: 50px; line-break: anywhere; white-space: pre-line"), ui.Text("aaa bbbbbb\nc dd")),
 			)
 		},
 		"across elements": func(*testing.T) *ui.Document {
 			return page(
-				ui.P(ui.Style("width: 40px"), ui.Text("abcdef"), ui.Span(ui.Style("line-break: anywhere"), ui.Text("ghijkl")),
+				ui.P(css.Style("width: 40px"), ui.Text("abcdef"), ui.Span(css.Style("line-break: anywhere"), ui.Text("ghijkl")),
 					ui.Text("mnop")),
-				ui.P(ui.Style("width: 40px"), ui.Span(ui.Style("line-break: anywhere"), ui.Text("abcdef")),
+				ui.P(css.Style("width: 40px"), ui.Span(css.Style("line-break: anywhere"), ui.Text("abcdef")),
 					ui.Text("ghijkl")),
-				ui.P(ui.Style("width: 40px; line-break: anywhere"), ui.Text("abc"),
-					ui.Span(ui.Style("font-weight: bold"), ui.Text("defgh")), ui.Text("ijk")),
-				ui.P(ui.Style("width: 40px; line-break: anywhere"), ui.Text("abc"),
-					ui.Span(ui.Style("padding: 0 4px; border: 1px solid"), ui.Text("defgh")), ui.Text("ijk")),
-				ui.P(ui.Style("width: 40px; line-break: anywhere"), ui.Text("abc"),
-					ui.Span(ui.Style("line-break: auto"), ui.Text("defghij")), ui.Text("klm")),
+				ui.P(css.Style("width: 40px; line-break: anywhere"), ui.Text("abc"),
+					ui.Span(css.Style("font-weight: bold"), ui.Text("defgh")), ui.Text("ijk")),
+				ui.P(css.Style("width: 40px; line-break: anywhere"), ui.Text("abc"),
+					ui.Span(css.Style("padding: 0 4px; border: 1px solid"), ui.Text("defgh")), ui.Text("ijk")),
+				ui.P(css.Style("width: 40px; line-break: anywhere"), ui.Text("abc"),
+					ui.Span(css.Style("line-break: auto"), ui.Text("defghij")), ui.Text("klm")),
 			)
 		},
 		"min-content": func(*testing.T) *ui.Document {
 			cell := func(style, text string) *ui.Node {
-				return ui.Div(ui.Style("display: inline-block; width: min-content; border: 1px solid; vertical-align: top; "+
+				return ui.Div(css.Style("display: inline-block; width: min-content; border: 1px solid; vertical-align: top; "+
 					"margin: 2px; line-break: anywhere; "+style), ui.Text(text))
 			}
 			return page(
@@ -136,10 +137,10 @@ func TestLineBreakAnywhereAsChrome(t *testing.T) {
 				cell("", "éé"), cell("", "x—y"), cell("letter-spacing: 4px", "wide"),
 				cell("white-space: pre-wrap", "a  b"), cell("white-space: nowrap", "no wrap"),
 				cell("word-break: keep-all", "keep all"), cell("font-size: 30px", "Wi"),
-				ui.Div(ui.Style("display: flex; width: 30px"),
-					ui.Div(ui.Style("line-break: anywhere"), ui.Text("flex item"))),
-				ui.Div(ui.Style("display: flex; width: 30px"),
-					ui.Div(ui.Style("line-break: anywhere"), ui.Text("ab"), ui.Span(ui.Style("font-size: 30px"), ui.Text("W")))),
+				ui.Div(css.Style("display: flex; width: 30px"),
+					ui.Div(css.Style("line-break: anywhere"), ui.Text("flex item"))),
+				ui.Div(css.Style("display: flex; width: 30px"),
+					ui.Div(css.Style("line-break: anywhere"), ui.Text("ab"), ui.Span(css.Style("font-size: 30px"), ui.Text("W")))),
 			)
 		},
 		"ideographs": func(t *testing.T) *ui.Document {

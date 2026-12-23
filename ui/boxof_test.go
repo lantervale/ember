@@ -5,14 +5,15 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestBoxOfIsAnElementsContentBoxAndFollowsAResize(t *testing.T) {
-	slot := ui.Div(ui.Style("position: absolute; left: 10px; top: 20px; right: 30px; bottom: 40px; " +
+	slot := ui.Div(css.Style("position: absolute; left: 10px; top: 20px; right: 30px; bottom: 40px; " +
 		"padding: 5px; border: 2px solid #000"))
-	gone := ui.Div(ui.Style("display: none"))
+	gone := ui.Div(css.Style("display: none"))
 	l := liveDoc(t, slot, gone)
 	r, ok := l.doc.BoxOf(slot)
 	assert.True(t, ok)
@@ -31,10 +32,10 @@ func TestBoxOfIsAnElementsContentBoxAndFollowsAResize(t *testing.T) {
 }
 
 func TestAClickPassesThroughAPointerEventsNoneOverlay(t *testing.T) {
-	under := ui.Button(ui.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"), ui.Text("Under"))
-	glass := ui.Div(ui.Style("position: absolute; inset: 0; pointer-events: none"))
-	solid := ui.Div(ui.Style("position: absolute; left: 200px; top: 0; width: 200px; height: 200px"))
-	blocked := ui.Button(ui.Style("position: absolute; left: 210px; top: 10px; width: 100px; height: 40px"),
+	under := ui.Button(css.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"), ui.Text("Under"))
+	glass := ui.Div(css.Style("position: absolute; inset: 0; pointer-events: none"))
+	solid := ui.Div(css.Style("position: absolute; left: 200px; top: 0; width: 200px; height: 200px"))
+	blocked := ui.Button(css.Style("position: absolute; left: 210px; top: 10px; width: 100px; height: 40px"),
 		ui.Text("Blocked"))
 	l := liveDoc(t, under, glass, blocked, solid)
 	l.clickAt(under)
@@ -43,12 +44,12 @@ func TestAClickPassesThroughAPointerEventsNoneOverlay(t *testing.T) {
 }
 
 func TestPointerEventsSetAtRunTimeLetsTheNextClickThrough(t *testing.T) {
-	under := ui.Button(ui.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"), ui.Text("Under"))
-	glass := ui.Div(ui.Style("position: absolute; inset: 0"))
+	under := ui.Button(css.Style("position: absolute; left: 10px; top: 10px; width: 100px; height: 40px"), ui.Text("Under"))
+	glass := ui.Div(css.Style("position: absolute; inset: 0"))
 	l := liveDoc(t, under, glass)
 	l.clickAt(under)
 	assert.Empty(t, l.clicks, "the glass takes the click")
-	glass.SetStyle("position: absolute; inset: 0; pointer-events: none")
+	css.SetStyle(glass, "position: absolute; inset: 0; pointer-events: none")
 	l.frames(1)
 	l.clickAt(under)
 	assert.Equal(t, []*ui.Node{under}, l.clicks, "set to none, it lets the next one through")

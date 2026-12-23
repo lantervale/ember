@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
@@ -20,7 +21,7 @@ const selectable = `body { margin: 0; user-select: text; font-size: 16px; line-h
 
 func selectableDoc(t *testing.T, css string, nodes ...*ui.Node) *live {
 	t.Helper()
-	return liveDocWith(t, []ui.DocumentOption{ui.CSS(selectable + css)}, nodes...)
+	return liveDocWith(t, []ui.DocumentOption{embercss.CSS(selectable + css)}, nodes...)
 }
 
 func textOf(n *ui.Node) *ui.Node { return n.Children()[0] }
@@ -165,7 +166,7 @@ func TestADoubleClickTakesTheSpacesAfterTheWordOnWindowsOnly(t *testing.T) {
 
 func TestADoubleClickOnWindowsStopsAtTheLineBreak(t *testing.T) {
 	ui.SetPlatform(t, textedit.Windows)
-	p := ui.P(ui.Style("white-space: pre"), ui.Text("fox  \njumps"))
+	p := ui.P(embercss.Style("white-space: pre"), ui.Text("fox  \njumps"))
 	l := selectableDoc(t, "", p)
 	for range 2 {
 		l.down(l.at(t, p, 1))
@@ -196,7 +197,7 @@ func TestAPressOnAButtonALinkOrUnselectableTextKeepsTheSelection(t *testing.T) {
 	clicked := 0
 	button := ui.Button(ui.Text("Press"), ui.OnClick(func() { clicked++ }))
 	link := ui.A(ui.Attr("href", "#x"), ui.Text("a link"))
-	none := ui.P(ui.Style("user-select: none"), ui.Text("not for selecting"))
+	none := ui.P(embercss.Style("user-select: none"), ui.Text("not for selecting"))
 	l := selectableDoc(t, "", p, button, ui.P(link), none)
 	l.dragged(l.at(t, p, 4), l.at(t, p, 9))
 
@@ -212,8 +213,8 @@ func TestAPressOnAButtonALinkOrUnselectableTextKeepsTheSelection(t *testing.T) {
 }
 
 func TestUserSelectNoneIsSkippedAndAllIsTakenWhole(t *testing.T) {
-	p := ui.P(ui.Text("keep "), ui.Span(ui.Style("user-select: none"), ui.Text("skip")), ui.Text(" this"))
-	all := ui.P(ui.Text("an "), ui.Code(ui.Style("user-select: all"), ui.Text("install --all")), ui.Text(" line"))
+	p := ui.P(ui.Text("keep "), ui.Span(embercss.Style("user-select: none"), ui.Text("skip")), ui.Text(" this"))
+	all := ui.P(ui.Text("an "), ui.Code(embercss.Style("user-select: all"), ui.Text("install --all")), ui.Text(" line"))
 	l := selectableDoc(t, "", p, all)
 
 	require.True(t, l.doc.SelectContents(p))
@@ -270,7 +271,7 @@ func TestSelectAllAndCopyAreTheKeysWhenNoFieldHasTheFocus(t *testing.T) {
 
 func TestShiftAndTheMovingKeysMoveTheFocus(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Style("width: 150px"), ui.Text("The quick brown fox jumps over the lazy dog"))
+	p := ui.P(embercss.Style("width: 150px"), ui.Text("The quick brown fox jumps over the lazy dog"))
 	l := selectableDoc(t, "", p)
 	text := textOf(p)
 	l.doc.Select(ui.Position{Node: text, Offset: 4}, ui.Position{Node: text, Offset: 5})
@@ -343,8 +344,8 @@ func TestTheSelectionOutlivesARestyleAndGoesWithItsNodes(t *testing.T) {
 
 func TestTheTextCursorShowsOverSelectableText(t *testing.T) {
 	p := ui.P(ui.Text("The quick brown fox"))
-	styled := ui.P(ui.Style("cursor: pointer"), ui.Text("an author's cursor"))
-	none := ui.P(ui.Style("user-select: none"), ui.Text("not for selecting"))
+	styled := ui.P(embercss.Style("cursor: pointer"), ui.Text("an author's cursor"))
+	none := ui.P(embercss.Style("user-select: none"), ui.Text("not for selecting"))
 	l := selectableDoc(t, "", p, styled, none)
 	cursor := func(n *ui.Node) platform.Cursor {
 		l.moveTo(l.at(t, n, 2))
@@ -367,7 +368,7 @@ func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 	for range 30 {
 		lines = append(lines, ui.P(ui.Text("a line of text")))
 	}
-	scroller := ui.Div(append(lines, ui.Style("height: 100px; overflow: auto"))...)
+	scroller := ui.Div(append(lines, embercss.Style("height: 100px; overflow: auto"))...)
 	l := selectableDoc(t, "", scroller)
 	first := scroller.Children()[0]
 	l.down(l.at(t, first, 2))
@@ -387,9 +388,9 @@ func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 	var lines []ui.Arg
 	for range 30 {
-		lines = append(lines, ui.P(ui.Style("margin: 0; height: 40px; scroll-snap-align: start"), ui.Text("a line of text")))
+		lines = append(lines, ui.P(embercss.Style("margin: 0; height: 40px; scroll-snap-align: start"), ui.Text("a line of text")))
 	}
-	scroller := ui.Div(append(lines, ui.Style("height: 100px; overflow: auto; scroll-snap-type: y mandatory"))...)
+	scroller := ui.Div(append(lines, embercss.Style("height: 100px; overflow: auto; scroll-snap-type: y mandatory"))...)
 	l := selectableDoc(t, "", scroller)
 	first := scroller.Children()[0]
 	l.down(l.at(t, first, 2))
@@ -408,7 +409,7 @@ func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 
 func TestAutomationSelectsALabelsText(t *testing.T) {
 	note := ui.P(ui.ID("note"), ui.Text("The quick brown fox"))
-	fixed := ui.P(ui.ID("fixed"), ui.Style("user-select: none"), ui.Text("not for selecting"))
+	fixed := ui.P(ui.ID("fixed"), embercss.Style("user-select: none"), ui.Text("not for selecting"))
 	l := selectableDoc(t, "", note, fixed)
 	acts := map[string][]string{}
 	_, all := l.auto.Snapshot("", "")
@@ -424,7 +425,7 @@ func TestAutomationSelectsALabelsText(t *testing.T) {
 }
 
 func TestAPressFindsTheTextOfATurnedBoxAndOfAColumn(t *testing.T) {
-	turned := ui.P(ui.Style("width: 200px; transform: translate(100px, 50px)"), ui.Text("The quick brown fox"))
+	turned := ui.P(embercss.Style("width: 200px; transform: translate(100px, 50px)"), ui.Text("The quick brown fox"))
 	l := selectableDoc(t, "", turned)
 	l.doc.Select(ui.Position{Node: textOf(turned), Offset: 4}, ui.Position{Node: textOf(turned), Offset: 9})
 	r := l.doc.SelectionRects()[0]
@@ -432,7 +433,7 @@ func TestAPressFindsTheTextOfATurnedBoxAndOfAColumn(t *testing.T) {
 	l.dragged(geom.V2(r.X+100.5, r.Y+60), geom.V2(r.X+r.W+100.5, r.Y+60))
 	assert.Equal(t, "quick", l.doc.Selection().Text, "where the transform shows it")
 
-	cols := ui.Div(ui.Style("width: 400px; column-count: 2; column-gap: 40px; white-space: pre"),
+	cols := ui.Div(embercss.Style("width: 400px; column-count: 2; column-gap: 40px; white-space: pre"),
 		ui.P(ui.Text("one\ntwo\nthree\nfour")), ui.P(ui.Text("five\nsix")))
 	l = selectableDoc(t, "p { margin: 0 }", cols)
 	l.dragged(geom.V2(2, 50), geom.V2(260, 30))
@@ -457,7 +458,7 @@ func TestADragPastTheWindowsEdgeScrollsAScrollingViewport(t *testing.T) {
 	for range 40 {
 		lines = append(lines, ui.P(ui.Text("a line of text")))
 	}
-	l := liveDocWith(t, []ui.DocumentOption{ui.CSS(selectable), ui.ScrollingViewport()}, lines...)
+	l := liveDocWith(t, []ui.DocumentOption{embercss.CSS(selectable), ui.ScrollingViewport()}, lines...)
 	l.down(l.at(t, lines[0], 2))
 	for range 30 {
 		l.moveTo(geom.V2(40, 400))

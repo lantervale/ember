@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -23,7 +24,7 @@ func TestSheetsChangedWhileADocumentShowsLayOutAsChromes(t *testing.T) {
 	for name, opts := range map[string][]ui.DocumentOption{"a game's sheet": nil,
 		"a browser's sheet": {ui.BrowserSheets()}} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(append(opts, ui.CSS(`
+			d := ui.NewDocument(append(opts, css.CSS(`
 				.card { width: 200px; height: 20px; padding: 4px; margin: 2px 0; border: 1px solid #335; }
 				#first { width: 150px; }
 				.row { display: flex; width: 300px; }
@@ -43,31 +44,31 @@ func TestSheetsChangedWhileADocumentShowsLayOutAsChromes(t *testing.T) {
 			step("as made")
 			base := d.StyleSheets()[0]
 
-			later := d.AddSheet(`.card { width: 260px; } div.wide { height: 44px; } #first { margin-left: 30px; }`)
+			later := css.AddSheet(d, `.card { width: 260px; } div.wide { height: 44px; } #first { margin-left: 30px; }`)
 			step("a sheet added after: the same specificity wins by order, a weaker one loses")
 
-			early := d.InsertSheet(base, `.card { width: 90px; padding: 9px; } #first.card { width: 111px; }
+			early := css.InsertSheet(d, base, `.card { width: 90px; padding: 9px; } #first.card { width: 111px; }
 				.big { flex: 3 !important; }`)
 			step("a sheet inserted before: it loses by order, wins by specificity and importance")
 
-			require.NoError(t, later.InsertRule(0, `.wide { height: 70px; width: 120px; }`))
-			require.NoError(t, later.InsertRule(4,
+			require.NoError(t, css.InsertRule(later, 0, `.wide { height: 70px; width: 120px; }`))
+			require.NoError(t, css.InsertRule(later, 4,
 				`@media (min-width: 700px) { .row > div { height: 30px; } .card { width: 240px; } }`))
-			require.NoError(t, later.InsertRule(5, `@media (min-width: 900px) { .row { width: 10px; } }`))
+			require.NoError(t, css.InsertRule(later, 5, `@media (min-width: 900px) { .row { width: 10px; } }`))
 			step("rules inserted first and last in a sheet")
 
 			require.NoError(t, later.DeleteRule(1))
 			step("a rule deleted")
 
-			early.Replace(`.row { width: 400px; } .card { height: 5px; }`)
+			css.Replace(early, `.row { width: 400px; } .card { height: 5px; }`)
 			step("a sheet replaced")
 
-			later.SetMedia("(max-width: 500px)")
+			css.SetMedia(later, "(max-width: 500px)")
 			step("a sheet under a media that does not hold")
 			size = geom.V2(480, 600)
 			step("the window resized under it")
 			size = geom.V2(800, 600)
-			later.SetMedia("")
+			css.SetMedia(later, "")
 
 			early.SetDisabled(true)
 			step("a sheet disabled")
@@ -88,7 +89,7 @@ func TestNestedRulesInsertedAndDeletedLayOutAsChromes(t *testing.T) {
 	for name, opts := range map[string][]ui.DocumentOption{"a game's sheet": nil,
 		"a browser's sheet": {ui.BrowserSheets()}} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(append(opts, ui.CSS(`
+			d := ui.NewDocument(append(opts, css.CSS(`
 				.card { width: 200px; height: 20px; border: 1px solid #335;
 					.in { height: 6px; width: 50px; } &.wide { width: 300px; } }`))...)
 			d.Body().Append(
@@ -102,10 +103,10 @@ func TestNestedRulesInsertedAndDeletedLayOutAsChromes(t *testing.T) {
 				})
 			}
 			step("as made")
-			s := d.AddSheet(`.card { > .in { width: 70px; } }`)
+			s := css.AddSheet(d, `.card { > .in { width: 70px; } }`)
 			step("a sheet of a nested rule added")
-			require.NoError(t, s.InsertRule(0, `@scope (.card) to (.deep) { .in { height: 9px; } :scope { height: 50px; } }`))
-			require.NoError(t, s.InsertRule(2,
+			require.NoError(t, css.InsertRule(s, 0, `@scope (.card) to (.deep) { .in { height: 9px; } :scope { height: 50px; } }`))
+			require.NoError(t, css.InsertRule(s, 2,
 				`.card { @media (min-width: 700px) { padding: 3px; .in { width: 90px; } } height: 30px; }`))
 			step("an @scope and a rule nesting an @media inserted")
 			require.NoError(t, s.DeleteRule(1))
@@ -127,7 +128,7 @@ func TestImportedSheetsExportAsChromeLaysThemOut(t *testing.T) {
 		"https://site.test/c.css": `.card { margin: 5px; } .wide { width: 200px; }`,
 	}
 	fetch := func(url, _ string) ([]byte, error) { return []byte(sheets[url]), nil }
-	d := ui.NewDocument(ui.BrowserSheets(), ui.FetchSheets(fetch), ui.CSS(`@layer base;
+	d := ui.NewDocument(ui.BrowserSheets(), css.FetchSheets(fetch), css.CSS(`@layer base;
 @import url(a.css) layer(theme) (min-width: 700px);
 @import url(c.css) layer;
 @layer base { .card { width: 10px; height: 10px; } }

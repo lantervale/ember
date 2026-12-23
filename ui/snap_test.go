@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
@@ -37,8 +38,8 @@ func newSnapPage(t *testing.T, sheet string) *snapPage {
 		p.items, p.labels = append(p.items, it), append(p.labels, label)
 		p.list.Append(it)
 	}
-	p.outer = ui.Div(ui.ID("outer"), p.list, ui.Div(ui.Style("height: 300px")))
-	p.doc = ui.NewDocument(ui.CSS(`
+	p.outer = ui.Div(ui.ID("outer"), p.list, ui.Div(css.Style("height: 300px")))
+	p.doc = ui.NewDocument(css.CSS(`
 #outer { overflow: auto; width: 240px; height: 150px; }
 #list { overflow: auto; width: 200px; height: 100px; }
 .it { display: block; width: 180px; height: 60px; border: 0; padding: 0; scroll-snap-align: start; }
@@ -179,7 +180,7 @@ func TestASmoothScrollGlidesToItsSnapPosition(t *testing.T) {
 }
 
 func TestOfAreasLinedUpAlikeATwoAxisContainerSnapsToOneAlignedOnBoth(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(`
+	doc := ui.NewDocument(css.CSS(`
 #g { width: 100px; height: 100px; overflow: auto; scrollbar-width: none; scroll-snap-type: both mandatory; }
 .room { position: relative; width: 600px; height: 600px; }
 .a { position: absolute; width: 100px; height: 100px; container-type: scroll-state; }
@@ -208,14 +209,14 @@ i { display: block; width: 1px; height: 1px; }
 // 600×600 room holding 50×50 areas at places, aligned by align.
 func newScatteredSnap(t *testing.T, kind, align string, places ...geom.Vec2) (*ui.Document, *world.World, *ui.Node) {
 	t.Helper()
-	doc := ui.NewDocument(ui.CSS(`
+	doc := ui.NewDocument(css.CSS(`
 #g { width: 100px; height: 100px; overflow: auto; scrollbar-width: none; scroll-snap-type: ` + kind + ` mandatory; }
 .room { position: relative; width: 600px; height: 600px; }
 .a { position: absolute; width: 50px; height: 50px; scroll-snap-align: ` + align + `; }
 `))
 	room := ui.Div(ui.Class("room"))
 	for _, at := range places {
-		room.Append(ui.Div(ui.Class("a"), ui.Style(fmt.Sprintf("left: %gpx; top: %gpx", at.X, at.Y))))
+		room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at.X, at.Y))))
 	}
 	g := ui.Div(ui.ID("g"), room)
 	doc.Body().Append(g)

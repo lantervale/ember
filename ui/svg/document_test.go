@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -47,13 +48,13 @@ func samples(t *testing.T, css string) fstest.MapFS {
 func size(n *ui.Node) geom.Vec2 { return geom.V2(n.Box().W, n.Box().H) }
 
 func TestAnSVGImgTakesTheSizeItsFileAsksFor(t *testing.T) {
-	d := ui.NewDocument(ui.Stylesheet(samples(t, ""), "page.css"))
+	d := ui.NewDocument(css.Stylesheet(samples(t, ""), "page.css"))
 	img := func(src string, args ...ui.Arg) *ui.Node {
 		return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
 	}
 	sized, shaped, plain, none := img("sized.svg"), img("shaped.svg"), img("plain.svg"), img("bare.svg")
-	wide, high := img("shaped.svg", ui.Attr("width", "100")), img("bare.svg", ui.Style("height: 30px"))
-	d.Body().Append(ui.Div(ui.Style("width: 400px"), sized, shaped, plain, none, wide, high))
+	wide, high := img("shaped.svg", ui.Attr("width", "100")), img("bare.svg", css.Style("height: 30px"))
+	d.Body().Append(ui.Div(css.Style("width: 400px"), sized, shaped, plain, none, wide, high))
 	d.Layout(geom.V2(800, 2000))
 	assert.Equal(t, geom.V2(200, 100), size(sized), "its width and height")
 	assert.Equal(t, geom.V2(400, 200), size(shaped), "a view box alone: the width it is given, by its ratio")
@@ -65,19 +66,19 @@ func TestAnSVGImgTakesTheSizeItsFileAsksFor(t *testing.T) {
 }
 
 func TestAViewBoxAloneTakesTheRoomOfAFlexRowAndOfAnAbsoluteBox(t *testing.T) {
-	d := ui.NewDocument(ui.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
+	d := ui.NewDocument(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
 	img := func(src string, args ...ui.Arg) *ui.Node {
 		return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
 	}
 	alone := img("shaped.svg")
 	pair := []*ui.Node{img("shaped.svg"), img("shaped.svg")}
-	free, between, high := img("shaped.svg", ui.Style("position: absolute")),
-		img("shaped.svg", ui.Style("position: absolute; left: 10px; right: 30px")),
-		img("sized.svg", ui.Style("position: absolute; top: 0; bottom: 100px"))
+	free, between, high := img("shaped.svg", css.Style("position: absolute")),
+		img("shaped.svg", css.Style("position: absolute; left: 10px; right: 30px")),
+		img("sized.svg", css.Style("position: absolute; top: 0; bottom: 100px"))
 	d.Body().Append(
-		ui.Div(ui.Style("display: flex"), alone),
-		ui.Div(ui.Style("display: flex; width: 300px"), pair[0], pair[1]),
-		ui.Div(ui.Style("position: relative; width: 240px; height: 300px"), free, between, high))
+		ui.Div(css.Style("display: flex"), alone),
+		ui.Div(css.Style("display: flex; width: 300px"), pair[0], pair[1]),
+		ui.Div(css.Style("position: relative; width: 240px; height: 300px"), free, between, high))
 	d.Layout(geom.V2(800, 900))
 	assert.Equal(t, geom.V2(500, 250), size(alone), "the row's width")
 	assert.Equal(t, geom.V2(300, 150), size(pair[0]), "no narrower than the row, whatever the items beside")
@@ -88,7 +89,7 @@ func TestAViewBoxAloneTakesTheRoomOfAFlexRowAndOfAnAbsoluteBox(t *testing.T) {
 }
 
 func TestWhatAnSVGUsesThatIsNotDrawnIsAWarningNamingTheFile(t *testing.T) {
-	d := ui.NewDocument(ui.Stylesheet(samples(t, `body { background: url(object.svg); }`), "page.css"))
+	d := ui.NewDocument(css.Stylesheet(samples(t, `body { background: url(object.svg); }`), "page.css"))
 	for _, src := range []string{"effect.svg", "effect.svg", "sized.svg"} {
 		d.Body().Append(ui.Img(ui.Attr("src", src)))
 	}
@@ -108,7 +109,7 @@ func TestWhatAnSVGUsesThatIsNotDrawnIsAWarningNamingTheFile(t *testing.T) {
 func TestAFileThatIsNoSVGIsABrokenImage(t *testing.T) {
 	files := fstest.MapFS{"page.css": {Data: nil}, "torn.svg": {Data: []byte("<svg")},
 		"feed.xml": {Data: []byte(`<?xml version="1.0"?><rss version="2.0"/>`)}}
-	d := ui.NewDocument(ui.Stylesheet(files, "page.css"))
+	d := ui.NewDocument(css.Stylesheet(files, "page.css"))
 	torn, feed := ui.Img(ui.Attr("src", "torn.svg")), ui.Img(ui.Attr("src", "feed.xml"))
 	d.Body().Append(torn, feed)
 	d.Layout(geom.V2(400, 300))

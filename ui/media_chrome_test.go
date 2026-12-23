@@ -5,6 +5,7 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -33,18 +34,18 @@ func TestChromeLaysOutWhatADocumentPrefersAsIt(t *testing.T) {
 	contrasted.SyncContrast(platform.ContrastMore)
 	contrasted.SyncForcedColors(platform.ForcedColorsActive)
 	for name, d := range map[string]*ui.Document{
-		"the system's contrast": ui.NewDocument(ui.CSS(sheet), ui.Preferences(contrasted)),
-		"over the system's contrast": ui.NewDocument(ui.CSS(sheet), ui.Preferences(contrasted),
+		"the system's contrast": ui.NewDocument(css.CSS(sheet), ui.Preferences(contrasted)),
+		"over the system's contrast": ui.NewDocument(css.CSS(sheet), ui.Preferences(contrasted),
 			ui.PrefersContrast(ui.ContrastLess)),
-		"more contrast": ui.NewDocument(ui.CSS(sheet), ui.PrefersContrast(ui.ContrastMore)),
-		"less contrast, forced colours": ui.NewDocument(ui.CSS(sheet), ui.PrefersContrast(ui.ContrastLess),
+		"more contrast": ui.NewDocument(css.CSS(sheet), ui.PrefersContrast(ui.ContrastMore)),
+		"less contrast, forced colours": ui.NewDocument(css.CSS(sheet), ui.PrefersContrast(ui.ContrastLess),
 			ui.ForcedColors()),
-		"touch only":      ui.NewDocument(ui.CSS(sheet), ui.TouchOnly()),
-		"light":           ui.NewDocument(ui.CSS(sheet)),
-		"dark":            ui.NewDocument(ui.CSS(sheet), ui.ColorScheme(platform.AppearanceDark)),
-		"reduced":         ui.NewDocument(ui.CSS(sheet), ui.ReducedMotion()),
-		"the system's":    ui.NewDocument(ui.CSS(sheet), ui.Preferences(dark)),
-		"over the system": ui.NewDocument(ui.CSS(sheet), ui.Preferences(dark), ui.ColorScheme(platform.AppearanceLight)),
+		"touch only":      ui.NewDocument(css.CSS(sheet), ui.TouchOnly()),
+		"light":           ui.NewDocument(css.CSS(sheet)),
+		"dark":            ui.NewDocument(css.CSS(sheet), ui.ColorScheme(platform.AppearanceDark)),
+		"reduced":         ui.NewDocument(css.CSS(sheet), ui.ReducedMotion()),
+		"the system's":    ui.NewDocument(css.CSS(sheet), ui.Preferences(dark)),
+		"over the system": ui.NewDocument(css.CSS(sheet), ui.Preferences(dark), ui.ColorScheme(platform.AppearanceLight)),
 	} {
 		t.Run(name, func(t *testing.T) {
 			d.Body().Append(ui.Div(ui.Class("card")))

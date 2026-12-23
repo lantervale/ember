@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -84,7 +85,7 @@ func TestTheTextElementsDefaultsMatchChromes(t *testing.T) {
 		"blocks": styled("",
 			ui.H5(ui.Text("The fifth")), ui.H6(ui.Text("The sixth")),
 			ui.Blockquote(ui.Text(sentence)),
-			ui.Figure(ui.Div(ui.Style("width: 80px; height: 40px; background: #888")), ui.Figcaption(ui.Text("A grey box"))),
+			ui.Figure(ui.Div(css.Style("width: 80px; height: 40px; background: #888")), ui.Figcaption(ui.Text("A grey box"))),
 			ui.Address(ui.Text("The gatehouse")), ui.Hgroup(ui.H5(ui.Text("Title")), ui.P(ui.Text("Subtitle"))),
 			ui.Form(ui.P(ui.Text("A form"))), ui.Search(ui.Text("A search")),
 			ui.Center(ui.Text("Centred"), ui.P(ui.Text("and its paragraph"))),
@@ -104,7 +105,7 @@ func TestTheTextElementsDefaultsMatchChromes(t *testing.T) {
 			ui.Div(ui.Br()), ui.Div(ui.Text("One line"), ui.Br()), ui.Div(ui.Text("One line"), ui.Br(), ui.Br()),
 			ui.Div(ui.Br(), ui.Div(ui.Text("a block after the break"))),
 			ui.Div(ui.B(ui.Text("in bold"), ui.Br())), ui.Div(ui.Text("before "), ui.I(ui.Br())),
-			ui.Div(ui.Text("One line"), ui.Br(), ui.Span(ui.Style("padding: 0 4px"))),
+			ui.Div(ui.Text("One line"), ui.Br(), ui.Span(css.Style("padding: 0 4px"))),
 		),
 		"sub and sup": styled("", ui.P(ui.Text("H"), ui.Sub(ui.Text("2")), ui.Text("O and x"), ui.Sup(ui.Text("2")))),
 		"a quotation": styled("", ui.P(ui.Text("They said "), ui.Q(ui.Text("mind the gap")), ui.Text("."))),

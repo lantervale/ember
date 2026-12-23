@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -89,5 +90,5 @@ func setVar(n *ui.Node, name, value string) {
 	if value != "" {
 		kept = append(kept, name+": "+value)
 	}
-	n.SetStyle(strings.Join(kept, "; "))
+	css.SetStyle(n, strings.Join(kept, "; "))
 }

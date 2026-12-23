@@ -20,8 +20,8 @@ ui styles its elements with a subset of CSS, laid out and drawn as Chrome draws 
 ![A card styled by its style attribute: a grid of an orange disc beside a title and a muted line](styled.png "ember · styled")
 
 ```go
-ui.Div(ui.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
-	ui.Div(ui.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
+ui.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
+	ui.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
 	ui.Strong(ui.Text("Ember Quest")),
 	ui.Span(ui.Text("Area 2 · 1.5k to home")),
 )
@@ -29,7 +29,7 @@ ui.Div(ui.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; 
 
 ## Where styles come from
 
-Stylesheets come from `ui.Stylesheet(fsys, name)`, after the user-agent sheet; `ui.Style(css)` is an element's style attribute, adding to what earlier arguments, such as `kit.Padding`, set. What a sheet gets wrong is in `doc.Warnings()`, never a crash.
+Stylesheets come from `css.Stylesheet(fsys, name)`, after the user-agent sheet; `ui.Style(css)` is an element's style attribute, adding to what earlier arguments, such as `kit.Padding`, set. What a sheet gets wrong is in `doc.Warnings()`, never a crash.
 
 The presentational attributes of old pages style their element as Chrome reads them, under every rule of the sheets (decision 0092):
 
@@ -90,7 +90,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `auto`, `min-content`, `max-content`, `fit-content`, `minmax()`, `repeat()`, `calc()`, `var()` | sizes and functions |
 | `inherit`, `initial`, `unset`, `revert`, `revert-layer` | on any property: `revert` rolls an author's declaration back to the user-agent sheet's, the property unset where that sheet has none; `revert-layer` back to the cascade of the layers under its own, as `revert` from the first; left in a keyframe or a `var()` they are `unset` |
 | `env()` | `titlebar-area-x`, `-y`, `-width`, `-height`: the part of the title bar a window with `platform.OwnTitleBar()` leaves its Document between the system's buttons (`win.TitleBarArea()`), undefined elsewhere, as in Chrome without the window controls overlay; `safe-area-inset-*` and `keyboard-inset-*` are `0px`; an undefined name takes its fallback, else the declaration is invalid at computed-value time, as `var()` ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)) |
-| `@property --name { syntax: "<length>"; inherits: false; initial-value: 0px; }`, and `doc.RegisterProperty(css.PropertyDefinition{…})` as a page's `CSS.registerProperty` | a registered custom property: its value computes as its syntax's type (`<length>`, `<number>`, `<percentage>`, `<length-percentage>`, `<color>`, `<integer>`, `<angle>`, `<time>`, `<resolution>`, `<image>`, `<url>`, `<string>`, `<custom-ident>`, `<transform-function>`, `<transform-list>`, keywords, alternatives of them, `+` and `#` lists, or `*`) and is written back as Chrome's getComputedStyle writes it (`calc(1em + 2px)` is `22px`, `0.25turn` is `90deg`); a value its syntax refuses is unset, it inherits only where it says so, and its initial value stands where nothing sets it. A rule without a syntax, `inherits` or a valid initial value is dropped with a warning, the last rule of a name wins, and a Go registration wins over every rule ([decision 0174](../99-decisions/0174-registered-custom-properties-and-the-functions-a-cascade-substitutes.md)). One holding a unit of the font (`em`, `ex`, `ch`, `cap`, `ic`, `lh`, the root's units on the root) that `font-size` reads, or `lh` that `line-height` reads, makes a cycle, as `var()`s reading each other do: the longhand is unset, a registered property in the cycle inherits or takes its initial value as it says, and an unregistered one, as one whose `var()` has nothing and no fallback, is invalid, so a `var()` of it takes its fallback ([decision 0208](../99-decisions/0208-custom-properties-in-a-cycle-compute-as-invalid-as-chromes-cascade-finds-them.md)) |
+| `@property --name { syntax: "<length>"; inherits: false; initial-value: 0px; }`, and `css.RegisterProperty(doc, css.PropertyDefinition{…})` as a page's `CSS.registerProperty` | a registered custom property: its value computes as its syntax's type (`<length>`, `<number>`, `<percentage>`, `<length-percentage>`, `<color>`, `<integer>`, `<angle>`, `<time>`, `<resolution>`, `<image>`, `<url>`, `<string>`, `<custom-ident>`, `<transform-function>`, `<transform-list>`, keywords, alternatives of them, `+` and `#` lists, or `*`) and is written back as Chrome's getComputedStyle writes it (`calc(1em + 2px)` is `22px`, `0.25turn` is `90deg`); a value its syntax refuses is unset, it inherits only where it says so, and its initial value stands where nothing sets it. A rule without a syntax, `inherits` or a valid initial value is dropped with a warning, the last rule of a name wins, and a Go registration wins over every rule ([decision 0174](../99-decisions/0174-registered-custom-properties-and-the-functions-a-cascade-substitutes.md)). One holding a unit of the font (`em`, `ex`, `ch`, `cap`, `ic`, `lh`, the root's units on the root) that `font-size` reads, or `lh` that `line-height` reads, makes a cycle, as `var()`s reading each other do: the longhand is unset, a registered property in the cycle inherits or takes its initial value as it says, and an unregistered one, as one whose `var()` has nothing and no fallback, is invalid, so a `var()` of it takes its fallback ([decision 0208](../99-decisions/0208-custom-properties-in-a-cycle-compute-as-invalid-as-chromes-cascade-finds-them.md)) |
 | `if(style(--n: 3): a; media(width > 600px): b; supports(display: grid): c; else: d)` | the value of the first branch whose condition holds, nothing when none does; conditions join with `and`, `or` and `not`. `style()` reads the element's own custom property, as its registration computes it |
 | `attr(data-x type(<length>), fallback)`, `attr(data-x px)`, `attr(data-x)` | the attribute in any property: parsed as the syntax `type()` names, as a number in a unit or `%`, or as a string; else the fallback, and the declaration is unset without one. In `content`, `attr(name)` alone reads the attribute as before |
 | `@function --name(--a <length>, --b: 1px) returns <length> { --local: …; result: …; }` | a custom function, called as `--name(1em)` (an argument holding commas in `{ }`): its parameters, typed or not, with defaults, its local custom properties and its `result`, under the `@media` and `@supports` rules in its body; inside, `var()` reads the parameters and locals of the calls under way, then the element's. A function that calls itself, or whose result its `returns` type refuses, leaves the declaration unset |
@@ -801,7 +801,7 @@ An element with the `popover` attribute is hidden until shown: `doc.ShowPopover(
 
 ```go
 open := ui.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
-menu := ui.Div(ui.ID("menu"), ui.Attr("popover", ""), ui.Style("position-area: bottom span-right"), items)
+menu := ui.Div(ui.ID("menu"), ui.Attr("popover", ""), css.Style("position-area: bottom span-right"), items)
 ```
 
 ## Animations
@@ -1064,7 +1064,7 @@ A Document answers light and no preference, the same on every machine, until the
 
 ```go
 prefs := platform.NewPreferences()
-doc := ui.NewDocument(ui.Stylesheet(files, "ui/menu.css"), ui.Preferences(prefs))
+doc := ui.NewDocument(css.Stylesheet(files, "ui/menu.css"), ui.Preferences(prefs))
 win.Add(doc)
 w := ember.New().AddEntities(win, prefs)
 ```
@@ -1122,7 +1122,7 @@ A container's size doesn't come from what it holds, as in Chrome: an `inline-siz
 | `@keyframes` inside `@container` | apply whatever the container, as in Chrome, which never asks their condition |
 | `scroll-state(stuck: top)`, `scroll-state(scrollable: y)`, `scroll-state(scrolled: bottom)`, `scroll-state(snapped: x)`, alone or joined by `and`, `or`, `not` inside | a `container-type: scroll-state` container's scroll state (with `size` or `inline-size` too): the sides a sticky container is stuck to, the sides a scroll container can still scroll toward and those its last scroll by the user or `ScrollBy` went toward on each axis (`top`… `left`, `block-start`… `inline-end`, `x`, `y`, `block`, `inline`; `none` before any), the axes a snap area is snapped on by its container (`x`, `y`, `block`, `inline`, `both`, `none`), answered after each layout and each scroll |
 
-A malformed condition (`@container none (…)`, a name after the query) drops the rule, as Chrome drops it. `doc.MatchedRules(n)` names the `@container` rules a match stands in.
+A malformed condition (`@container none (…)`, a name after the query) drops the rule, as Chrome drops it. `css.MatchedRules(doc, n)` names the `@container` rules a match stands in.
 
 ## Nesting and scope
 
@@ -1153,35 +1153,35 @@ A style rule holding rules is written back (`Sheet.Rules`, an exported page) as 
 
 ## Where a sheet came from
 
-A `url()` in a sheet is read beside the sheet: `ui.Stylesheet(fsys, "ui/tool.css")` reads `url(img/panel.png)` as `ui/img/panel.png` of its files. A sheet fetched from elsewhere and given as text says where it came from, and its `url()` are fetched from there by the Document's `ui.FetchImages`:
+A `url()` in a sheet is read beside the sheet: `css.Stylesheet(fsys, "ui/tool.css")` reads `url(img/panel.png)` as `ui/img/panel.png` of its files. A sheet fetched from elsewhere and given as text says where it came from, and its `url()` are fetched from there by the Document's `ui.FetchImages`:
 
 ```go
 ui.NewDocument(
 	ui.FetchImages(web.Images(page)),
-	ui.CSS(text, ui.From("https://cdn.example/site/css/main.css")), // url(../img/wall.png) is https://cdn.example/site/img/wall.png
+	css.CSS(text, ui.From("https://cdn.example/site/css/main.css")), // url(../img/wall.png) is https://cdn.example/site/img/wall.png
 )
 ```
 
-`sheet.From()` reads it back. A `url()` in a style attribute is the page's, resolved by the fetcher. `@font-face` files are read from a `Stylesheet`'s files, and fetched from the sheet's address with [`ui.FetchFonts`](01-document.md#fonts-that-arent-files), and so are the sheets it imports, with `ui.FetchSheets` ([below](#imported-sheets)).
+`sheet.From()` reads it back. A `url()` in a style attribute is the page's, resolved by the fetcher. `@font-face` files are read from a `Stylesheet`'s files, and fetched from the sheet's address with [`ui.FetchFonts`](01-document.md#fonts-that-arent-files), and so are the sheets it imports, with `css.FetchSheets` ([below](#imported-sheets)).
 
 ## Imported sheets
 
 Decision [0112](../99-decisions/0112-imported-sheets-are-fetched-and-spliced-where-the-import-stands.md).
 
-An `@import` brings another sheet's rules in where it stands, as in a browser. A `Stylesheet` reads the sheets it imports beside it in its file system; any other sheet, or one its files lack, has them fetched by the Document's `ui.FetchSheets`, from the importing sheet's address:
+An `@import` brings another sheet's rules in where it stands, as in a browser. A `Stylesheet` reads the sheets it imports beside it in its file system; any other sheet, or one its files lack, has them fetched by the Document's `css.FetchSheets`, from the importing sheet's address:
 
 ```go
 doc := ui.NewDocument(
 	ui.BrowserSheets(),
-	ui.CSS(`@import url(theme.css) layer(theme) (min-width: 600px); body { margin: 0; }`,
+	css.CSS(`@import url(theme.css) layer(theme) (min-width: 600px); body { margin: 0; }`,
 		ui.From("https://site.example/css/site.css")), // theme.css is https://site.example/css/theme.css
-	ui.FetchSheets(web.Sheets("https://site.example/")),
+	css.FetchSheets(web.Sheets("https://site.example/")),
 )
 ```
 
 | | |
 |---|---|
-| `ui.SheetFetcher` | `func(url, sheet string) ([]byte, error)`: the sheet's text for the address its `@import` names, in full when the importing sheet says where it came from (`ui.From`), beside its name otherwise; `sheet` is the importing sheet's address, what a request gives as its referrer |
+| `css.SheetFetcher` | `func(url, sheet string) ([]byte, error)`: the sheet's text for the address its `@import` names, in full when the importing sheet says where it came from (`ui.From`), beside its name otherwise; `sheet` is the importing sheet's address, what a request gives as its referrer |
 | `web.Sheets(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Fonts`: a sheet served as a type other than `text/css` (none is taken, as Chrome takes it), over `web.MaxSheetBytes` (8 MB) or slower than `web.Timeout` is an error |
 | `doc.SheetsLoading()` | how many imported sheets are on their way |
 | `ui.Encoding(label)` (a `SheetOption`) | the encoding a sheet given as text was decoded from, which the sheets it imports fall back to; UTF-8 without it |
@@ -1192,7 +1192,7 @@ doc := ui.NewDocument(
 - An `@import` after any rule but `@charset` and `@layer` statements, or inside a block, is ignored with a warning, as browsers ignore it.
 - A sheet's bytes, a `Stylesheet`'s, an imported one's, are decoded as CSS Syntax decodes them (`css.Decode`): its byte order mark, then its `@charset "…";` (UTF-16 read as UTF-8), then the encoding of the sheet that imports it, then UTF-8, by the Encoding Standard's labels. `ui.Encoding(label)` names the encoding a sheet given as text was decoded from (a linked sheet's, or the page's of a style element), which its imports fall back to. A fetcher that got a charset with a sheet gives it back as UTF-8 behind a byte order mark, which wins ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)).
 - A sheet is fetched once per Document, however many imports name it, and stands in each of their places. Until it lands the Document shows without it, then styles again, once a frame for all that landed. Its warnings, its `@font-face` rules and a failed fetch are the Document's, each with the sheet's address, and `doc.MatchedRules` names an imported rule by the sheet it came from.
-- Without `ui.FetchSheets`, an `@import` no file system holds is a warning, and the sheet shows without it.
+- Without `css.FetchSheets`, an `@import` no file system holds is a warning, and the sheet shows without it.
 - `TestImportsCascadeAsChromes` (package `ui/web`) has Chrome and ui follow the same imports from a local server: order, a layer named before the import, media at two widths, `supports()`, a nested import, a cycle, a sheet imported twice, a sheet of the wrong type, one missing, one after a rule.
 
 ## Sheets changed while a Document shows
@@ -1200,28 +1200,28 @@ doc := ui.NewDocument(
 A Document's stylesheets are `*ui.Sheet`s, in the order the cascade takes them: those its options gave, and those added since. A tool that edits a screen's look, or a page whose scripts write its styles, changes them there ([decision 0097](../99-decisions/0097-a-documents-sheets-are-changed-through-handles-once-a-frame.md)):
 
 ```go
-theme := doc.AddSheet(`.card { width: 260px; }`)                  // after the others: wins at equal specificity
-reset := doc.InsertSheet(theme, `* { margin: 0; }`)                // before theme: loses to it
-theme.InsertRule(len(theme.Rules()), `.card:hover { color: #e0a040; }`)
-theme.SetMedia("(min-width: 600px)")
+theme := css.AddSheet(doc, `.card { width: 260px; }`)                  // after the others: wins at equal specificity
+reset := css.InsertSheet(doc, theme, `* { margin: 0; }`)                // before theme: loses to it
+css.InsertRule(theme, len(theme.Rules()), `.card:hover { color: #e0a040; }`)
+css.SetMedia(theme, "(min-width: 600px)")
 reset.Remove()
 ```
 
 | | |
 |---|---|
-| `doc.AddSheet(text, opts…)` | a sheet after the Document's others, read as `ui.CSS` reads one: `ui.From(address)`, `ui.Media(query)` |
-| `doc.InsertSheet(before, text, opts…)` | the same before the sheet `before`, which then wins where both say the same; after them all for nil |
-| `ui.PrepareSheet(text, opts…)`, `doc.AddPrepared(p)`, `doc.InsertPrepared(before, p)`, `ui.CSSPrepared(p)` | a sheet read ahead, on any goroutine, where its text arrives (`ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does), and taken at the frame as AddSheet, InsertSheet and `ui.CSS` take a text, parsing nothing there; a Document whose setting differs reads it again. A text read lately by any Document is not parsed again: the parsed sheets are kept, `ui.DefaultKeptSheets` (16 MB) of text at most or what `ui.KeepParsedSheets(bytes)` says (0 keeps none), the least recently read leaving first (decision [0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)) |
-| `doc.StyleSheets()` | the Document's sheets in cascade order, those of `ui.Stylesheet`, `ui.CSS` and `kit.Theme()` first |
-| `sheet.Replace(text)`, `sheet.Text()` | another text for the sheet, read as the first was; its text |
+| `css.AddSheet(doc, text, opts…)` | a sheet after the Document's others, read as `css.CSS` reads one: `ui.From(address)`, `css.InMedia(query)` |
+| `css.InsertSheet(doc, before, text, opts…)` | the same before the sheet `before`, which then wins where both say the same; after them all for nil |
+| `css.PrepareSheet(text, opts…)`, `css.AddPrepared(doc, p)`, `css.InsertPrepared(doc, before, p)`, `css.CSSPrepared(p)` | a sheet read ahead, on any goroutine, where its text arrives (`ui.AsBrowser()` reads it as a Document under `ui.BrowserSheets()` does), and taken at the frame as AddSheet, InsertSheet and `css.CSS` take a text, parsing nothing there; a Document whose setting differs reads it again. A text read lately by any Document is not parsed again: the parsed sheets are kept, `ui.DefaultKeptSheets` (16 MB) of text at most or what `css.KeepParsedSheets(bytes)` says (0 keeps none), the least recently read leaving first (decision [0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)) |
+| `doc.StyleSheets()` | the Document's sheets in cascade order, those of `css.Stylesheet`, `css.CSS` and `kit.Theme()` first |
+| `css.Replace(sheet, text)`, `css.Text(sheet)` | another text for the sheet, read as the first was; its text |
 | `sheet.Remove()` | out of the Document, which looks as it did without it |
-| `sheet.Media()`, `sheet.SetMedia(query)` | the media query list its rules apply under, as a `style` element's `media`; `""` for always |
+| `css.MediaText(sheet)`, `css.SetMedia(sheet, query)` | the media query list its rules apply under, as a `style` element's `media`; `""` for always |
 | `sheet.Disabled()`, `sheet.SetDisabled(off)` | its rules left out of the cascade, its place kept |
 | `sheet.Rules()` | its top-level rules as CSS: each style rule, one holding rules with its declarations and each rule on a line of their own as CSSOM writes it, each at-rule with what it holds as written |
-| `sheet.InsertRule(i, text)`, `sheet.DeleteRule(i)` | one rule put before rule `i`, or taken out. Only the new rule is read. A rule ui reads part of is taken, what it drops a warning; the error is for a text that is no one rule, `ui.ErrNoRule` for an `i` out of range |
+| `css.InsertRule(sheet, i, text)`, `sheet.DeleteRule(i)` | one rule put before rule `i`, or taken out. Only the new rule is read. A rule ui reads part of is taken, what it drops a warning; the error is for a text that is no one rule, `ui.ErrNoRule` for an `i` out of range |
 
 - However many sheets change between two frames, and however often, the Document works its cascade out once, at the next frame, and lays out only what the new styles move. A thousand rules inserted one by one cost about 5 ms to read.
-- A run-time sheet is read as the Document's others: under `ui.BrowserSheets()` as a browser's, its `@media` answered for the viewport as it is resized, its `@layer` names shared with the other sheets, its warnings in `doc.Warnings()`. An `@font-face` in it is read as in `ui.CSS`, one inserted as a rule too, and its face goes with the sheet removed or disabled, or the rule deleted, each file read or fetched once however often its face comes back; its `@import` rules are followed as `ui.CSS`'s.
+- A run-time sheet is read as the Document's others: under `ui.BrowserSheets()` as a browser's, its `@media` answered for the viewport as it is resized, its `@layer` names shared with the other sheets, its warnings in `doc.Warnings()`. An `@font-face` in it is read as in `css.CSS`, one inserted as a rule too, and its face goes with the sheet removed or disabled, or the rule deleted, each file read or fetched once however often its face comes back; its `@import` rules are followed as `css.CSS`'s.
 - `doc.MatchedRules` and `doc.ComputedStyle` read the sheets as they stand, without waiting for the frame. A rule of a run-time sheet is named by its sheet (`style`, with its `From`), and one inserted alone stands at line 1 of its own text.
 - Each step of `TestSheetsChangedWhileADocumentShowsLayOutAsChromes` lays out as Chrome given the same sheets: a rule added later wins or loses by order, specificity and importance, and a removed sheet leaves the look before it.
 
@@ -1247,7 +1247,7 @@ Chrome's legacy gradients are read as the plain ones it draws: `-webkit-linear-g
 
 A prefixed name read as a plain one keeps its place in the cascade, so `-webkit-transform: rotate(3deg); transform: none` ends as `none` and the other order as the rotation. A warning about one names it as it was written.
 
-What ui can't do stays a warning with the option too: a property or value Chrome reads and ui doesn't (`columns`, `-webkit-line-clamp`, `display: -webkit-box`, `-webkit-fill-available`, a `-webkit-gradient()`), `@font-face` in a sheet given as text without `ui.FetchFonts`, `@import` without `ui.FetchSheets`. A declaration ui refuses whose value holds another engine's word (`transition: opacity 1s, -moz-transform 1s`) goes whole without a word.
+What ui can't do stays a warning with the option too: a property or value Chrome reads and ui doesn't (`columns`, `-webkit-line-clamp`, `display: -webkit-box`, `-webkit-fill-available`, a `-webkit-gradient()`), `@font-face` in a sheet given as text without `ui.FetchFonts`, `@import` without `css.FetchSheets`. A declaration ui refuses whose value holds another engine's word (`transition: opacity 1s, -moz-transform 1s`) goes whole without a word.
 
 ### Vendor prefixes
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -24,21 +25,21 @@ func schemeCard(doc *ui.Document) *ui.Node {
 
 func inks(t *testing.T, doc *ui.Document, n *ui.Node) [3]string {
 	t.Helper()
-	root, _ := doc.ComputedValue(doc.HTML(), "color")
-	bg, _ := doc.ComputedValue(n, "background-color")
-	fg, _ := doc.ComputedValue(n, "color")
+	root, _ := css.ComputedValue(doc, doc.HTML(), "color")
+	bg, _ := css.ComputedValue(doc, n, "background-color")
+	fg, _ := css.ComputedValue(doc, n, "color")
 	return [3]string{root, bg, fg}
 }
 
 func TestADocumentWithoutPreferencesDrawsItsSchemesLight(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(followsScheme))
+	doc := ui.NewDocument(css.CSS(followsScheme))
 	c := schemeCard(doc)
 	assert.Equal(t, color.Hex("#ff0000"), ui.ShownBackground(c))
 	assert.Equal(t, [3]string{"#000000", "#ff0000", "#000000"}, inks(t, doc, c))
 }
 
 func TestTheProgramsSchemeRestylesWhatFollowsIt(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(followsScheme))
+	doc := ui.NewDocument(css.CSS(followsScheme))
 	c := schemeCard(doc)
 	doc.SetColorScheme(platform.AppearanceDark)
 	doc.Layout(geom.V2(320, 200))
@@ -51,7 +52,7 @@ func TestTheProgramsSchemeRestylesWhatFollowsIt(t *testing.T) {
 
 func TestTheSystemsSchemeRestylesADocumentGivenThePreferences(t *testing.T) {
 	prefs := platform.NewPreferences()
-	doc := ui.NewDocument(ui.CSS(followsScheme), ui.Preferences(prefs))
+	doc := ui.NewDocument(css.CSS(followsScheme), ui.Preferences(prefs))
 	c := schemeCard(doc)
 	assert.Equal(t, color.Hex("#ff0000"), ui.ShownBackground(c))
 	prefs.SyncAppearance(platform.AppearanceDark)
@@ -63,7 +64,7 @@ func TestTheSystemsSchemeRestylesADocumentGivenThePreferences(t *testing.T) {
 }
 
 func TestAPageThatNamesOneSchemeIgnoresThePreference(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(`.card { color-scheme: dark; background-color: Canvas }`),
+	doc := ui.NewDocument(css.CSS(`.card { color-scheme: dark; background-color: Canvas }`),
 		ui.ColorScheme(platform.AppearanceLight))
 	c := schemeCard(doc)
 	assert.Equal(t, color.Hex("#121212"), ui.ShownBackground(c))
@@ -78,7 +79,7 @@ func TestAPageThatNamesOneSchemeIgnoresThePreference(t *testing.T) {
 
 func TestAColourFollowingTheSchemeTransitions(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(`:root { color-scheme: light dark }
+	doc := ui.NewDocument(css.CSS(`:root { color-scheme: light dark }
 .card { height: 20px; background-color: light-dark(#000000, #ffffff); transition: background-color 1s linear }`))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
@@ -98,22 +99,22 @@ func TestAColourFollowingTheSchemeTransitions(t *testing.T) {
 }
 
 func TestABrowsersControlsTakeTheirSchemesText(t *testing.T) {
-	doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(`body { color: #ff0000 } .dark { color-scheme: dark }`))
+	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { color: #ff0000 } .dark { color-scheme: dark }`))
 	in, btn := ui.Input(), ui.Button(ui.Text("Go"))
 	dark := ui.Input(ui.Class("dark"))
 	doc.Body().Append(in, btn, dark)
 	doc.Layout(geom.V2(320, 200))
 	for n, want := range map[*ui.Node]string{in: "#000000", btn: "#000000", dark: "#ffffff"} {
-		got, _ := doc.ComputedValue(n, "color")
+		got, _ := css.ComputedValue(doc, n, "color")
 		assert.Equal(t, want, got)
 	}
-	bg, _ := doc.ComputedValue(dark, "background-color")
+	bg, _ := css.ComputedValue(doc, dark, "background-color")
 	assert.Equal(t, "#3b3b3b", bg)
 
-	game := ui.NewDocument(ui.CSS(`body { color: #ff0000 }`))
+	game := ui.NewDocument(css.CSS(`body { color: #ff0000 }`))
 	field := ui.Input()
 	game.Body().Append(field)
 	game.Layout(geom.V2(320, 200))
-	got, _ := game.ComputedValue(field, "color")
+	got, _ := css.ComputedValue(game, field, "color")
 	assert.NotEqual(t, "#000000", got, "a game's field takes its parent's colour")
 }

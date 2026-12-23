@@ -16,6 +16,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/color"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -446,10 +447,10 @@ input[type=range][title] { background-color: RebeccaPurple; border-top: 2px soli
 [title="tip"] { outline-color: currentColor; outline-style: dotted; }
 [hidden-ish] { opacity: 0.6; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "cascade.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "cascade.css"))
 	d.Body().Append(
 		ui.Div(ui.ID("spec"), ui.Class("card", "hot"), ui.Text("id beats classes")),
-		ui.Div(ui.Class("card", "hot"), ui.ID("imp"), ui.Style("color: #abc; opacity: 0.5"),
+		ui.Div(ui.Class("card", "hot"), ui.ID("imp"), embercss.Style("color: #abc; opacity: 0.5"),
 			ui.P(ui.Text("first")),
 			ui.P(ui.Text("middle"), ui.Span(ui.Class("reset"), ui.Text("reset"))),
 			ui.P(ui.Text("last")),
@@ -461,7 +462,7 @@ input[type=range][title] { background-color: RebeccaPurple; border-top: 2px soli
 		),
 		ui.Div(ui.Class("vars", "cycle"), ui.Span(ui.Class("hidden"), ui.Text("vars"))),
 		ui.Div(ui.Class("folded"), ui.Span(ui.Text("inherits collapse and hide, not the span"))),
-		ui.Div(ui.Style("font-size: 20px; --ink: #0ff"), ui.P(ui.Style("color: var(--ink)"), ui.Text("inline var"))),
+		ui.Div(embercss.Style("font-size: 20px; --ink: #0ff"), ui.P(embercss.Style("color: var(--ink)"), ui.Text("inline var"))),
 		ui.Div(
 			ui.Input(ui.Type("checkbox")),
 			ui.Input(ui.Type("range"), ui.Attr("title", "tip")),
@@ -833,7 +834,7 @@ func TestTheBordersOfTwoSidesMatchChrome(t *testing.T) {
 .c { border-inline-style: inset outset; border-left: 4px double; overflow: scroll; overflow-block: clip; }
 .d { border-block: 6px double green; border-top-width: 1px; border-inline: medium; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "sides.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "sides.css"))
 	d.Body().Append(ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("c")), ui.Div(ui.Class("d")))
 	props := map[string]func(s *computed.Computed) string{}
 	for _, name := range []string{"overflow-x", "overflow-y"} {
@@ -899,9 +900,9 @@ func TestComputedValuesMatchChrome(t *testing.T) {
 .l2 { border-width: thin medium thick 0; border-style: solid; transition: none; flex: none; margin: 0 auto; }
 .i { padding: inherit; color: initial; width: unset; border-top-color: inherit; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "values.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "values.css"))
 	d.Body().Append(
-		ui.Div(ui.Style("display: none"),
+		ui.Div(embercss.Style("display: none"),
 			ui.Div(ui.Class("a"), ui.Span(ui.Class("i"))),
 			ui.Div(ui.Class("g")), ui.Div(ui.Class("g2")), ui.Div(ui.Class("g3")),
 			ui.P(ui.Class("t"), ui.Span()),
@@ -910,8 +911,8 @@ func TestComputedValuesMatchChrome(t *testing.T) {
 			ui.Button(ui.Class("t", "l")),
 			ui.Div(ui.Class("x1")), ui.Div(ui.Class("x2")),
 			ui.Div(ui.Class("f1")), ui.Div(ui.Class("f2")),
-			ui.Div(ui.Class("ts"), ui.Span(ui.Style("color: #0f0"))),
-			ui.Details(ui.Summary(ui.Text("list item"))), ui.Details(ui.Summary(ui.Style("display: block"), ui.Text("block"))),
+			ui.Div(ui.Class("ts"), ui.Span(embercss.Style("color: #0f0"))),
+			ui.Details(ui.Summary(ui.Text("list item"))), ui.Details(ui.Summary(embercss.Style("display: block"), ui.Text("block"))),
 		),
 	)
 	matchChromeProps(t, d, everything, 2)
@@ -1000,7 +1001,7 @@ div { width: 100px; height: 20px; }
 .x4 { transform: scaleY(150%) skewY(-20deg) translateX(2rem); }
 .x5 { transform: none; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "t.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "t.css"))
 	for _, c := range []string{"x1", "x2", "x3", "x4", "x5"} {
 		d.Body().Append(ui.Div(ui.Class(c)))
 	}
@@ -1043,7 +1044,7 @@ div.on > span { color: inherit; }
 div.x { transform: rotate(10deg); }
 div.x.on { transform: scale(2, 1.5) skewX(20deg) translate(30px, -6px); }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "t.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "t.css"))
 	d.Body().Append(ui.Div(ui.Span(ui.Text("label"))), ui.Div(ui.Class("x")))
 	d.Layout(geom.V2(800, 600))
 	tr := css.NewTransitions()
@@ -1111,7 +1112,7 @@ div { width: 100px; height: 10px; position: relative; color: #000; background-co
 	}
 	for _, at := range []float32{0.1, 0.35, 0.9, 1.7, 3.1} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
-			d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
+			d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 			for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"} {
 				d.Body().Append(ui.Div(ui.Class(c), ui.Span(ui.Text(c))))
 			}
@@ -1159,7 +1160,7 @@ div { width: 100px; height: 10px; position: relative; left: 0; right: 0; border:
 		"border-left-color":  compared["border-left-color"],
 		"border-right-color": func(s *computed.Computed) string { return rgb(s.BorderColor.Right) },
 	}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 	for _, dir := range []string{"ltr", "rtl"} {
 		for _, c := range []string{"a", "b", "c", "t"} {
 			d.Body().Append(ui.Div(ui.Class(c, dir)))
@@ -1208,7 +1209,7 @@ func TestBackgroundsAndPlaceholdersMatchChrome(t *testing.T) {
 textarea::placeholder { color: rebeccapurple; }
 .form::selection { background-color: rgba(255, 207, 118, 0.4); }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "b.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "b.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("c")),
 		ui.Select(ui.Option(ui.Text("one"))),
@@ -1272,7 +1273,7 @@ textarea::placeholder { color: rebeccapurple; }
 // display: none box, as the computed-values test does).
 func TestTheUASheetMatchesChrome(t *testing.T) {
 	d := ui.NewDocument()
-	d.Body().Append(ui.Div(ui.Style("display: none"),
+	d.Body().Append(ui.Div(embercss.Style("display: none"),
 		ui.Hr(),
 		ui.P(ui.Text("p")), ui.H1(ui.Text("h1 "), ui.Code(ui.Text("code"))), ui.H2(ui.Text("h2")), ui.H3(ui.Text("h3")),
 		ui.H4(ui.Text("h4")),
@@ -1337,7 +1338,7 @@ func TestAFocusedElementRestylesItsDescendantsAsChrome(t *testing.T) {
 .lb:focus > .b > .grand { display: block; }
 .lb:focus .deep { display: block; }
 `)}}
-	d := ui.NewDocument(ui.Stylesheet(fsys, "t.css"))
+	d := ui.NewDocument(embercss.Stylesheet(fsys, "t.css"))
 	lb := ui.Div(ui.Class("lb"), ui.Attr("tabindex", "0"),
 		ui.Span(ui.Class("child"), ui.Text("child")),
 		ui.Div(ui.Class("b"), ui.Span(ui.Class("grand"), ui.Text("grand")),

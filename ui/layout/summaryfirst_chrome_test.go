@@ -5,6 +5,7 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -37,7 +38,7 @@ p { margin: 6px 0; }
 			ui.P(ui.Text("one")),
 			ui.Summary(ui.Text("The first of two")),
 			ui.P(ui.Text("two")),
-			ui.Summary(ui.Style("font-size: 24px; line-height: 30px"), ui.Text("The second")),
+			ui.Summary(css.Style("font-size: 24px; line-height: 30px"), ui.Text("The second")),
 			ui.P(ui.Text("three")),
 		}
 	}
@@ -50,7 +51,7 @@ p { margin: 6px 0; }
 		}
 	}
 	page := func(content []ui.Arg, more ...ui.Arg) *ui.Document {
-		d := ui.NewDocument(ui.CSS(sheet))
+		d := ui.NewDocument(css.CSS(sheet))
 		d.Body().Append(
 			ui.Details(append(more, content...)...),
 			ui.P(ui.Text("after")),
@@ -65,8 +66,8 @@ p { margin: 6px 0; }
 		"before and after": page(last(), ui.Open(), ui.Class("framed")),
 		"counted":          page(counted(), ui.Open()),
 		"first letter":     page(last(), ui.Open(), ui.Class("lettered")),
-		"contents":         page(last(), ui.Open(), ui.Style("display: contents")),
-		"inline":           page(last(), ui.Open(), ui.Style("display: inline")),
+		"contents":         page(last(), ui.Open(), css.Style("display: contents")),
+		"inline":           page(last(), ui.Open(), css.Style("display: inline")),
 	}
 
 	matchAll(t, cases, geom.V2(400, 300))

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -26,7 +27,7 @@ import (
 // same width and height as Chrome writes there, a textarea's margins
 // beside them.
 func TestResizersDragTheirBoxAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 10px; }
+	d := ui.NewDocument(css.CSS(`body { margin: 10px; }
 .r { width: 100px; height: 60px; overflow: auto; margin: 6px; border: 3px solid #888; padding: 4px; }
 .styled::-webkit-scrollbar { width: 12px; height: 12px; background-color: #444; }
 .styled > div { height: 200px; }
@@ -36,10 +37,10 @@ textarea { resize: both; }`))
 		"resize: both; direction: rtl", "resize: block; writing-mode: vertical-rl", "resize: both; padding: 0; border: 0"}
 	var boxes []*ui.Node
 	for _, st := range styles {
-		boxes = append(boxes, ui.Div(ui.Class("r"), ui.Style(st), ui.Text("x")))
+		boxes = append(boxes, ui.Div(ui.Class("r"), css.Style(st), ui.Text("x")))
 	}
-	boxes = append(boxes, ui.Div(ui.Class("r", "styled"), ui.Style("resize: both"), ui.Div()),
-		ui.Textarea(ui.Style("margin: 5px 7px")))
+	boxes = append(boxes, ui.Div(ui.Class("r", "styled"), css.Style("resize: both"), ui.Div()),
+		ui.Textarea(css.Style("margin: 5px 7px")))
 	for _, b := range boxes {
 		d.Body().Append(b)
 	}
@@ -129,9 +130,9 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 			if page {
 				opts = append(opts, ui.BrowserSheets())
 			}
-			d := ui.NewDocument(append(opts, ui.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
+			d := ui.NewDocument(append(opts, css.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
 			boxes := []*ui.Node{ui.Textarea(), ui.Textarea(ui.Attr("rows", "4"), ui.Attr("cols", "10")),
-				ui.Textarea(ui.Attr("dir", "rtl")), ui.Textarea(ui.Style("writing-mode: vertical-lr")),
+				ui.Textarea(ui.Attr("dir", "rtl")), ui.Textarea(css.Style("writing-mode: vertical-lr")),
 				ui.Textarea(ui.Text(strings.Repeat("line\n", 12))), ui.Textarea(ui.Attr("disabled", ""))}
 			for _, b := range boxes {
 				d.Body().Append(ui.Div(b))

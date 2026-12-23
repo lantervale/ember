@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -39,8 +40,8 @@ body { margin: 0; }
 	// paints it where ember does (the clip-path pixel page): these cells
 	// have neither.
 	classes := []string{"circle", "ellipse", "inset", "star", "path", "box", "margin", "turned", "xywh", "over", "empty"}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(sheet)}}, "c.css"))
-	page := ui.Div(ui.ID("page"), ui.Style("position: absolute; inset: 0"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(sheet)}}, "c.css"))
+	page := ui.Div(ui.ID("page"), css.Style("position: absolute; inset: 0"))
 	for _, c := range classes {
 		page.Append(ui.Div(ui.ID(c), ui.Class("cell", c), ui.Div(ui.ID(c+"-in"))))
 	}

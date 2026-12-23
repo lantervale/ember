@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -45,8 +46,8 @@ func element(t *testing.T, l *live, role string) automation.Element {
 }
 
 func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
-	plain := ui.Span(ui.Style("display: inline-block"), ui.Text("Save"))
-	shown := ui.Span(ui.Style("display: inline-block"), ui.Text("Save"))
+	plain := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	shown := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
 	width := liveDoc(t, plain).doc.Body().Children()[0].Box().W
 
 	tl := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))}, shown, ui.Button(ui.Text("Save")))
@@ -58,9 +59,9 @@ func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
 }
 
 func TestTranslateNoOnAnAncestorKeepsTheText(t *testing.T) {
-	plain := ui.Span(ui.Style("display: inline-block"), ui.Text("Save"))
-	kept := ui.Span(ui.Style("display: inline-block"), ui.Text("Save"))
-	again := ui.Span(ui.Style("display: inline-block"), ui.Attr("translate", "yes"), ui.Text("Save"))
+	plain := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	kept := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	again := ui.Span(css.Style("display: inline-block"), ui.Attr("translate", "yes"), ui.Text("Save"))
 	liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))},
 		plain, ui.Div(ui.Attr("translate", "no"), ui.P(kept), ui.P(again)))
 	assert.Less(t, kept.Box().W, plain.Box().W)
@@ -84,7 +85,7 @@ func TestThePlaceholderAndASelectsLabelAreTranslatedButNotAFieldsValue(t *testin
 }
 
 func TestSetTranslatorLaysALongerTranslationOutAgain(t *testing.T) {
-	p := ui.P(ui.Style("width: 80px"), ui.Text("Save"))
+	p := ui.P(css.Style("width: 80px"), ui.Text("Save"))
 	l := liveDoc(t, p)
 	one := p.Box().H
 	f := newFrench(map[string]string{"Save": "Enregistrer les modifications du niveau"})

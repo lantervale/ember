@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -24,7 +25,7 @@ func costedPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
 	doc := ui.NewDocument()
 	for i := range 300 {
-		line := ui.P(ui.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
+		line := ui.P(embercss.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
 		doc.Body().Append(line)
 	}
 	win.Add(doc)
@@ -63,7 +64,7 @@ func TestAFrameCountsTheElementsItRestyledAndTheBoxesItLaidOut(t *testing.T) {
 	assert.Zero(t, still.Restyled, "a frame where nothing changed restyles nothing")
 	assert.Zero(t, still.LaidOut)
 
-	doc.Body().Children()[0].SetStyle("color: red")
+	embercss.SetStyle(doc.Body().Children()[0], "color: red")
 	w.RunFrames(1)
 	changed := doc.Costs()
 	assert.Positive(t, changed.Restyled)
@@ -147,7 +148,7 @@ func profiledPage() (*world.World, *ui.Document) {
 	for i := range 5 {
 		hero.Append(ui.P(ui.Text(fmt.Sprint("line ", i))))
 	}
-	card := ui.Div(ui.Class("card"), ui.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
+	card := ui.Div(ui.Class("card"), embercss.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
 	doc.Body().Append(hero, card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -178,7 +179,7 @@ func TestAProfiledFrameTimesItsSubtreesAndStackingContexts(t *testing.T) {
 	assert.Contains(t, painted, "div.card", "the card's stacking context painted under the frame's paint")
 
 	doc.Profile(false)
-	doc.Body().Children()[0].SetStyle("padding: 1px")
+	embercss.SetStyle(doc.Body().Children()[0], "padding: 1px")
 	w.RunFrames(1)
 	assert.Empty(t, named(doc.Costs().Runs, "layout"), "nothing under the layout once it stops")
 }
@@ -188,7 +189,7 @@ func TestAFrameNamesTheRestylesOfTheWholePageByTheirCause(t *testing.T) {
 	w.RunFrames(2)
 	assert.Nil(t, doc.Costs().WholeRestyles, "a frame where nothing changed restyles nothing whole")
 
-	doc.AddSheet("@font-face { font-family: Own; src: url(own.ttf) } p { color: green }")
+	embercss.AddSheet(doc, "@font-face { font-family: Own; src: url(own.ttf) } p { color: green }")
 	w.RunFrames(1)
 	assert.Equal(t, []string{css.WholeSheets}, doc.Costs().WholeRestyles,
 		"a sheet with a @font-face reaches further than its keys: the page restyles whole")

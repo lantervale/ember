@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -20,14 +21,14 @@ func TestWPTSubgridAutoTrackSizing002MatchesChrome(t *testing.T) {
 .inner { margin: 0px 5px 0px 0px; background: grey }`
 	const text = "The cat can not be separated from milk"
 	nested := func(outer, inner string) *ui.Node {
-		return ui.Article(ui.Class("grid"), ui.Div(ui.Class("subgrid"), ui.Style(outer),
-			ui.Div(ui.Class("subgrid", "inner"), ui.Style(inner), ui.Text(text))))
+		return ui.Article(ui.Class("grid"), ui.Div(ui.Class("subgrid"), css.Style(outer),
+			ui.Div(ui.Class("subgrid", "inner"), css.Style(inner), ui.Text(text))))
 	}
 	const cols = "grid-template-columns: subgrid"
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
 		"test": wptDoc(sheet,
 			ui.Article(ui.Class("grid"), ui.Div(ui.Class("subgrid"),
-				ui.Style("margin: 0px 10px 0px 10px; background: grey"), ui.Text(text))),
+				css.Style("margin: 0px 10px 0px 10px; background: grey"), ui.Text(text))),
 			nested("", ""), nested(cols, ""), nested("", cols), nested(cols, cols)),
 	})
 }
@@ -50,9 +51,9 @@ div > div { display: grid; grid-column: 1 / span 3; grid: auto / subgrid; border
 		for range 10 {
 			args = append(args, ui.Span(ui.Class("n")))
 		}
-		return ui.Div(append(args, ui.Div(ui.Class("rtl"), ui.Style("grid-template-columns: subgrid; "+outer),
-			ui.Div(ui.Class("ltr"), ui.Style("grid-template-columns: subgrid; "+inner),
-				ui.Span(ui.Class("x"), ui.Style("grid-column: 1"), ui.Text("x")))))...)
+		return ui.Div(append(args, ui.Div(ui.Class("rtl"), css.Style("grid-template-columns: subgrid; "+outer),
+			ui.Div(ui.Class("ltr"), css.Style("grid-template-columns: subgrid; "+inner),
+				ui.Span(ui.Class("x"), css.Style("grid-column: 1"), ui.Text("x")))))...)
 	}
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
 		"test": wptDoc(sheet,
@@ -89,16 +90,16 @@ background: blue }
 	grid := func(sub *ui.Node) *ui.Node {
 		args := []ui.Arg{ui.Class("grid")}
 		for r := 1; r <= 6; r++ {
-			args = append(args, ui.Span(ui.Class("x"), ui.Style("grid-row: "+strconv.Itoa(r))))
+			args = append(args, ui.Span(ui.Class("x"), css.Style("grid-row: "+strconv.Itoa(r))))
 		}
 		return ui.Div(append(args, sub)...)
 	}
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
 		"test": wptDoc(sheet,
-			grid(ui.Div(ui.Class("subgrid", "vrl"), ui.Style("text-indent: 10px"), ui.Text("A B"))),
+			grid(ui.Div(ui.Class("subgrid", "vrl"), css.Style("text-indent: 10px"), ui.Text("A B"))),
 			grid(ui.Div(ui.Class("subgrid", "vr"), ui.Div(ui.Class("subgrid", "hr"), ui.Text("A B")))),
 			grid(ui.Div(ui.Class("subgrid", "vlr"), ui.Div(ui.Class("subgrid", "hl"),
-				ui.Span(ui.Class("x"), ui.Style("grid-row: 2 / span 2; height: 100px"), ui.Text("A B C D E F")))))),
+				ui.Span(ui.Class("x"), css.Style("grid-row: 2 / span 2; height: 100px"), ui.Text("A B C D E F")))))),
 	})
 }
 

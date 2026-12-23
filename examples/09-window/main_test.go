@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
@@ -15,7 +16,7 @@ import (
 func TestTheLabelShowsTheWindowsSize(t *testing.T) {
 	win := platform.NewWindow(platform.Size(640, 360), platform.Background(color.Hex("#2b2f3a")))
 	size := kit.Label("")
-	label := ui.NewDocument(kit.Theme(), ui.CSS(`body { padding: 16px; }`))
+	label := ui.NewDocument(kit.Theme(), css.CSS(`body { padding: 16px; }`))
 	label.Body().Append(size)
 	win.Add(label)
 	w := ember.New().AddEntities(win).AddSystems(&ShowSize{window: win, label: size})

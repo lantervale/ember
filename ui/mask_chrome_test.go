@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,8 +28,8 @@ body { margin: 0; }
 .turned { left: 160px; top: 150px; transform: rotate(30deg); mask-image: linear-gradient(90deg, #000, transparent); }
 `
 	classes := []string{"linear", "radial", "missing", "subtract", "turned"}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(sheet)}}, "m.css"))
-	page := ui.Div(ui.ID("page"), ui.Style("position: absolute; inset: 0"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(sheet)}}, "m.css"))
+	page := ui.Div(ui.ID("page"), css.Style("position: absolute; inset: 0"))
 	for _, c := range classes {
 		page.Append(ui.Div(ui.ID(c), ui.Class("cell", c), ui.Div(ui.ID(c+"-in"))))
 	}

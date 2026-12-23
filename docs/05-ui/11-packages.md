@@ -25,7 +25,7 @@ Rulings of 23 December (ember#867), the names kept as they are:
 
 | Package | What it is |
 |---|---|
-| `ui` | the elements, the Document, events, behaviours and the text APIs (`ui.Style`, `ui.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
+| `ui` | the elements, the Document, events, behaviours and the text APIs (`css.Style`, `css.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
 | `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, cascade, transitions, animations |
 | `ui/internal` | the DOM, the computed style (`ui/internal/computed`), the selectors and their matching (`ui/internal/selectors`), the maths of a value (`values`), the declaration, the style rule and its scope (`rules`), the conditions of `@media` and `@container` (`conditions`), counter styles (`counterstyles`), font faces (`fontfaces`), and what the other packages share |
 | `ui/layout`, `ui/paint` | where boxes go, and how they are drawn on a canvas; both free of `ui/css` |

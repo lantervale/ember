@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
@@ -24,7 +25,7 @@ func mediaCard(doc *ui.Document) *ui.Node {
 }
 
 func TestADocumentAnswersLightWithNoPreferences(t *testing.T) {
-	doc := ui.NewDocument(ui.CSS(schemes))
+	doc := ui.NewDocument(css.CSS(schemes))
 	c := mediaCard(doc)
 	doc.Layout(geom.V2(320, 200))
 	assert.Equal(t, platform.AppearanceLight, doc.ColorScheme())
@@ -35,7 +36,7 @@ func TestADocumentAnswersLightWithNoPreferences(t *testing.T) {
 
 func TestADocumentFollowsThePreferencesItIsGiven(t *testing.T) {
 	prefs := platform.NewPreferences()
-	doc := ui.NewDocument(ui.CSS(schemes), ui.Preferences(prefs))
+	doc := ui.NewDocument(css.CSS(schemes), ui.Preferences(prefs))
 	c := mediaCard(doc)
 	doc.Layout(geom.V2(320, 200))
 	assert.Equal(t, platform.AppearanceLight, doc.ColorScheme(), "unknown is light")
@@ -65,7 +66,7 @@ func TestTheProgramsAnswersWinOverThePreferences(t *testing.T) {
 	prefs := platform.NewPreferences()
 	prefs.SyncAppearance(platform.AppearanceDark)
 	prefs.SyncMotion(platform.MotionReduced)
-	doc := ui.NewDocument(ui.CSS(schemes), ui.Preferences(prefs), ui.ColorScheme(platform.AppearanceLight))
+	doc := ui.NewDocument(css.CSS(schemes), ui.Preferences(prefs), ui.ColorScheme(platform.AppearanceLight))
 	c := mediaCard(doc)
 	doc.SetReducedMotion(false)
 	doc.Layout(geom.V2(320, 200))
@@ -78,7 +79,7 @@ func TestTheProgramsAnswersWinOverThePreferences(t *testing.T) {
 	assert.Equal(t, platform.AppearanceDark, doc.ColorScheme(), "unknown follows the preferences again")
 	assert.InDelta(t, 20, c.Box().H, 0.01)
 
-	alone := ui.NewDocument(ui.CSS(schemes), ui.ColorScheme(platform.AppearanceDark), ui.ReducedMotion())
+	alone := ui.NewDocument(css.CSS(schemes), ui.ColorScheme(platform.AppearanceDark), ui.ReducedMotion())
 	other := mediaCard(alone)
 	alone.Layout(geom.V2(320, 200))
 	assert.InDelta(t, 20, other.Box().H, 0.01, "a scheme of the program's own, no preferences needed")
@@ -88,7 +89,7 @@ func TestTheProgramsAnswersWinOverThePreferences(t *testing.T) {
 func TestAChangeOfTheSystemRestylesTheNextFrame(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
 	prefs := platform.NewPreferences()
-	doc := ui.NewDocument(ui.CSS(schemes), ui.Preferences(prefs))
+	doc := ui.NewDocument(css.CSS(schemes), ui.Preferences(prefs))
 	c := mediaCard(doc)
 	win.Add(doc)
 	w := ember.New().AddEntities(win, prefs)
@@ -105,7 +106,7 @@ func TestADocumentAnswersContrastAndForcedColoursAsTheSystem(t *testing.T) {
 @media (prefers-contrast: custom) { .card { height: 16px } }
 @media (forced-colors: active) { .card { width: 30px } }`
 	prefs := platform.NewPreferences()
-	doc := ui.NewDocument(ui.CSS(sheet), ui.Preferences(prefs))
+	doc := ui.NewDocument(css.CSS(sheet), ui.Preferences(prefs))
 	c := mediaCard(doc)
 	doc.Layout(geom.V2(320, 200))
 	assert.Equal(t, ui.ContrastNoPreference, doc.Contrast(), "unknown is no preference")
@@ -135,7 +136,7 @@ func TestADocumentAnswersContrastAndForcedColoursAsTheSystem(t *testing.T) {
 	assert.InDelta(t, 10, c.Box().H, 0.01)
 	assert.InDelta(t, 10, c.Box().W, 0.01)
 
-	framed := ui.NewDocument(ui.CSS(sheet))
+	framed := ui.NewDocument(css.CSS(sheet))
 	host := ui.NewDocument(ui.Preferences(prefs))
 	host.Body().Append(ui.Iframe(framed))
 	win := platform.NewWindow(platform.Size(320, 200))
@@ -147,7 +148,7 @@ func TestADocumentAnswersContrastAndForcedColoursAsTheSystem(t *testing.T) {
 
 func TestAFingerOnTheScreenIsACoarsePointer(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.CSS(schemes))
+	doc := ui.NewDocument(css.CSS(schemes))
 	c := mediaCard(doc)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -178,7 +179,7 @@ func TestAFingerOnTheScreenIsACoarsePointer(t *testing.T) {
 
 func TestAnIframesDocumentAnswersAsItsHost(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	child := ui.NewDocument(ui.CSS(schemes))
+	child := ui.NewDocument(css.CSS(schemes))
 	inner := mediaCard(child)
 	host := ui.NewDocument(ui.ColorScheme(platform.AppearanceDark), ui.ReducedMotion())
 	host.Body().Append(ui.Iframe(child))

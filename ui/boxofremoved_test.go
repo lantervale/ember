@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -14,7 +15,7 @@ import (
 // auto-006.
 func TestANodeOutOfTheDocumentHasNoBox(t *testing.T) {
 	doc := ui.NewDocument()
-	target := ui.Div(ui.Style("width: 100px; height: 50px"))
+	target := ui.Div(css.Style("width: 100px; height: 50px"))
 	parent := ui.Div(target)
 	doc.Body().Append(parent)
 	doc.Layout(geom.V2(800, 600))
