@@ -8,96 +8,6 @@ import (
 
 const kwClosestCorner = "closest-corner"
 
-// imageKind is which kind of image a specifiedImage is.
-type imageKind uint8
-
-const (
-	imgNone imageKind = iota
-	// imgAddress is a url(), by its address as written.
-	imgAddress
-	imgGradient
-	// imgFade is a cross-fade().
-	imgFade
-	// imgFunction is image().
-	imgFunction
-	// imgColour is a colour where an image goes: a picture of a
-	// cross-fade().
-	imgColour
-)
-
-// specifiedImage is an image read with nothing of the element: none, a
-// url() by its address as written, a gradient, a cross-fade(), an image(),
-// or, as a picture of a cross-fade(), a colour. written is the value as
-// written, which its getComputedStyle text is still written from on the
-// element.
-type specifiedImage struct {
-	kind     imageKind
-	address  string
-	gradient *specifiedGradient
-	fades    []specifiedFade
-	function *specifiedImageFn
-	colour   specifiedColour
-	// dark is the image read in the dark scheme, where light-dark() or a
-	// system colour makes it another; nil where the scheme changes nothing.
-	dark *specifiedImage
-}
-
-// specifiedGradient is a gradient read with nothing of the element: its
-// kind, its first part, its colour interpolation method and its stops.
-type specifiedGradient struct {
-	kind computed.GradientKind
-	// sizes are a radial gradient's explicit size, one length for a
-	// circle or two for an ellipse, kept for the text; drawn as the
-	// farthest corner (10-missing).
-	sizes []specifiedLength
-	// angle is a linear gradient's angle or a conic one's from angle, set
-	// when one is written; a number written there is 0.
-	angle  *Dim
-	angled bool
-	// toward is a linear gradient's "to" side or corner when one is
-	// written: the corner, or the side's angle.
-	toward    bool
-	corner    [2]int8
-	sideAngle float32
-	// circle and size are a radial gradient's shape and extent.
-	circle bool
-	size   computed.RadialSize
-	// at is a conic or radial gradient's centre, nil for the middle.
-	at     *specifiedPosition
-	method *interpolation
-	legacy bool
-	stops  []specifiedStop
-}
-
-// specifiedStop is a colour stop: its colour and, when placed, where it
-// stands, a conic gradient's as the angle or percentage of a turn written;
-// or a transition hint, a position alone between two stops, which the text
-// keeps and the drawing leaves out (10-missing).
-type specifiedStop struct {
-	colour specifiedColour
-	at     specifiedLength
-	turn   *Dim
-	placed bool
-	hint   bool
-}
-
-// specifiedFade is one picture of a cross-fade(): the picture and its
-// share of the whole, when one is written.
-type specifiedFade struct {
-	picture specifiedImage
-	share   *Dim
-}
-
-// specifiedImageFn is image() read: its direction tag, its
-// picture's address as written and its colour, each where it is.
-type specifiedImageFn struct {
-	tag     string
-	address string
-	colour  specifiedColour
-	hasSrc  bool
-	hasFill bool
-}
-
 // readImage reads one layer of an image longhand with nothing of the
 // element: none, a url(), a gradient, a cross-fade() or an image(), its
 // light-dark() and system colours resolved in the light scheme, as the
@@ -116,7 +26,7 @@ func readImage(v []Component) (specifiedImage, bool) {
 		return s, true
 	}
 	schemed, _ := readImageAsWritten(dark)
-	s.dark = &schemed
+	s.Dark = &schemed
 
 	return s, true
 }
@@ -142,23 +52,23 @@ func readImageAsWritten(v []Component) (specifiedImage, bool) {
 	var s specifiedImage
 	switch {
 	case isWord(first, kwNone):
-		s.kind = imgNone
+		s.Kind = imgNone
 	case isCrossFade(first):
-		s.kind = imgFade
-		s.fades = readFades(first)
+		s.Kind = imgFade
+		s.Fades = readFades(first)
 	case isImageFunction(first):
-		s.kind = imgFunction
-		s.function = readImageFunction(first)
+		s.Kind = imgFunction
+		s.Function = readImageFunction(first)
 	case urlTerm(first) == nil:
-		s.kind = imgAddress
-		s.address = addressOf(first)
+		s.Kind = imgAddress
+		s.Address = addressOf(first)
 	default:
 		kind, isGradient := gradientKind(first)
 		if !isGradient {
 			return specifiedImage{}, false
 		}
-		s.kind = imgGradient
-		s.gradient = readGradient(kind, first)
+		s.Kind = imgGradient
+		s.Gradient = readGradient(kind, first)
 	}
 
 	return s, true
@@ -183,33 +93,33 @@ func addressOf(c Component) string {
 // one, its method and its stops, a transition hint between two stops left
 // out, a stop with two positions counted as two.
 func readGradient(kind computed.GradientKind, c Component) *specifiedGradient {
-	g := &specifiedGradient{kind: kind}
+	g := &specifiedGradient{Kind: kind}
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 	own, method, _ := splitMethod(parts[0])
-	g.method = method
+	g.Method = method
 	switch {
 	case method != nil && len(own) == 0:
 		parts = parts[1:]
 	case prelude(kind, own) == nil:
-		g.readPrelude(own)
+		readPrelude(g, own)
 		parts = parts[1:]
 	}
-	g.legacy = legacyStops(parts)
+	g.Legacy = legacyStops(parts)
 	for _, p := range parts {
 		if len(p) == 1 && colorTerm(p[0]) != nil {
-			hint := specifiedStop{hint: true, placed: true}
-			hint.readPosition(kind, p[0])
-			g.stops = append(g.stops, hint)
+			hint := specifiedStop{Hint: true, Placed: true}
+			readStopAt(&hint, kind, p[0])
+			g.Stops = append(g.Stops, hint)
 			continue
 		}
 		colour, _ := readColourValue(false)(p[0])
 		if len(p) == 1 {
-			g.stops = append(g.stops, specifiedStop{colour: colour})
+			g.Stops = append(g.Stops, specifiedStop{Colour: colour})
 		}
 		for _, at := range p[1:] {
-			stop := specifiedStop{colour: colour, placed: true}
-			stop.readPosition(kind, at)
-			g.stops = append(g.stops, stop)
+			stop := specifiedStop{Colour: colour, Placed: true}
+			readStopAt(&stop, kind, at)
+			g.Stops = append(g.Stops, stop)
 		}
 	}
 
@@ -219,38 +129,38 @@ func readGradient(kind computed.GradientKind, c Component) *specifiedGradient {
 // readPrelude reads a gradient's first part into g: a linear one's angle
 // or "to" side or corner, a conic one's from angle, a radial one's shape
 // and extent keyword, then the centre after at.
-func (g *specifiedGradient) readPrelude(d []Component) {
-	switch g.kind {
+func readPrelude(g *specifiedGradient, d []Component) {
+	switch g.Kind {
 	case computed.LinearGradient:
 		if len(d) == 1 {
-			g.readAngle(d[0])
+			readGradientAngle(g, d[0])
 		} else {
-			g.toward = true
-			g.corner, g.sideAngle = toward(d[1:])
+			g.Toward = true
+			g.Corner, g.SideAngle = toward(d[1:])
 		}
 		return
 	case computed.ConicGradient:
 		if isWord(d[0], "from") {
-			g.readAngle(d[1])
+			readGradientAngle(g, d[1])
 			d = d[2:]
 		}
 	case computed.RadialGradient:
 		for len(d) > 0 && !isWord(d[0], "at") {
 			switch strings.ToLower(d[0].Text) {
 			case kwCircle:
-				g.circle = true
+				g.Circle = true
 			case kwClosestSide:
-				g.size = computed.ClosestSide
+				g.Size = computed.ClosestSide
 			case kwClosestCorner:
-				g.size = computed.ClosestCorner
+				g.Size = computed.ClosestCorner
 			case kwFarthestSide:
-				g.size = computed.FarthestSide
+				g.Size = computed.FarthestSide
 			}
 			if sizeLP(d[0]) == nil {
 				n := radialSizes(d)
 				for _, size := range d[:n] {
 					l, _ := readLength(size)
-					g.sizes = append(g.sizes, l)
+					g.Sizes = append(g.Sizes, l)
 				}
 				d = d[n:]
 				continue
@@ -260,18 +170,18 @@ func (g *specifiedGradient) readPrelude(d []Component) {
 	}
 	if len(d) > 1 && isWord(d[0], "at") {
 		at, _ := readPosition(d[1:])
-		g.at = &at
+		g.At = &at
 	}
 }
 
-// readAngle reads an angle written in a gradient's first part; a number
+// readGradientAngle reads an angle written in a gradient's first part; a number
 // there is 0.
-func (g *specifiedGradient) readAngle(c Component) {
-	g.angled = true
+func readGradientAngle(g *specifiedGradient, c Component) {
+	g.Angled = true
 	if c.Kind == Number {
 		return
 	}
-	g.angle = dimOfComponent(c)
+	g.Angle = dimOfComponent(c)
 }
 
 // dimOfComponent is c's maths, behind a pointer; what does not read is the
@@ -284,14 +194,14 @@ func dimOfComponent(c Component) *Dim {
 	return kept
 }
 
-// readPosition reads a stop's position: a conic gradient's angle or
+// readStopAt reads a stop's position: a conic gradient's angle or
 // percentage of a turn kept whole, another's length or percentage.
-func (s *specifiedStop) readPosition(kind computed.GradientKind, c Component) {
+func readStopAt(s *specifiedStop, kind computed.GradientKind, c Component) {
 	if kind == computed.ConicGradient {
-		s.turn = dimOfComponent(c)
+		s.Turn = dimOfComponent(c)
 		return
 	}
-	s.at, _ = readLength(c)
+	s.At, _ = readLength(c)
 }
 
 // readFades reads cross-fade()'s pictures, each with its share where one
@@ -304,9 +214,9 @@ func readFades(c Component) []specifiedFade {
 		if err != nil {
 			return nil
 		}
-		f := specifiedFade{picture: readFadePicture(picture)}
+		f := specifiedFade{Picture: readFadePicture(picture)}
 		if share != nil {
-			f.share = dimOfComponent(*share)
+			f.Share = dimOfComponent(*share)
 		}
 		out = append(out, f)
 	}
@@ -320,19 +230,19 @@ func readFadePicture(c Component) specifiedImage {
 	var s specifiedImage
 	switch {
 	case isImageFunction(c):
-		s.kind = imgFunction
-		s.function = readImageFunction(c)
+		s.Kind = imgFunction
+		s.Function = readImageFunction(c)
 	case urlTerm(c) == nil:
-		s.kind = imgAddress
-		s.address = addressOf(c)
+		s.Kind = imgAddress
+		s.Address = addressOf(c)
 	default:
 		if kind, isGradient := gradientKind(c); isGradient {
-			s.kind = imgGradient
-			s.gradient = readGradient(kind, c)
+			s.Kind = imgGradient
+			s.Gradient = readGradient(kind, c)
 			return s
 		}
-		s.kind = imgColour
-		s.colour, _ = readColourValue(false)(c)
+		s.Kind = imgColour
+		s.Colour, _ = readColourValue(false)(c)
 	}
 
 	return s
@@ -345,12 +255,12 @@ func readImageFunction(c Component) *specifiedImageFn {
 	if err != nil {
 		return nil
 	}
-	out := &specifiedImageFn{tag: fn.tag, hasSrc: fn.hasSrc, hasFill: fn.hasFill}
+	out := &specifiedImageFn{Tag: fn.tag, HasSrc: fn.hasSrc, HasFill: fn.hasFill}
 	if fn.hasSrc {
-		out.address = addressOf(*fn.src)
+		out.Address = addressOf(*fn.src)
 	}
 	if fn.hasFill {
-		out.colour, _ = readColourValue(false)(*fn.colour)
+		out.Colour, _ = readColourValue(false)(*fn.colour)
 	}
 
 	return out

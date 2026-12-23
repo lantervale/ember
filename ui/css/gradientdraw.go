@@ -27,7 +27,7 @@ const pairSteps = 16
 // others mix in Oklab, CSS's default for them.
 func mixedStops(stops []computed.Stop, written []colour, method *interpolation, legacy bool) []computed.Stop {
 	if method == nil && !legacy {
-		method = &interpolation{space: fnOklab}
+		method = &interpolation{Space: fnOklab}
 	}
 	sp, ok := methodSpace(method)
 	if !ok || len(stops) < 2 {
@@ -38,7 +38,7 @@ func mixedStops(stops []computed.Stop, written []colour, method *interpolation, 
 		placed:  placeStops(stops),
 		written: written,
 		sp:      sp,
-		hue:     max(slices.Index(hueMethods[:], method.hue), 0),
+		hue:     max(slices.Index(hueMethods[:], method.Hue), 0),
 	}
 	if !oneUnit(m.placed) {
 		return m.betweenPairs()
@@ -144,10 +144,10 @@ func methodSpace(method *interpolation) (space, bool) {
 	if method == nil {
 		return 0, false
 	}
-	if sp, ok := predefinedSpaces[method.space]; ok {
+	if sp, ok := predefinedSpaces[method.Space]; ok {
 		return sp, sp != spaceSRGB
 	}
-	sp, ok := functionSpaces[method.space]
+	sp, ok := functionSpaces[method.Space]
 	return sp, ok
 }
 

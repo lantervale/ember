@@ -30,12 +30,6 @@ func isPolarSpace(name string) bool {
 	return name == spaceFunctions[spaceHSL] || name == spaceFunctions[spaceHWB] || name == fnLCH || name == fnOklch
 }
 
-// interpolation is a gradient's colour interpolation method: its space,
-// and for a polar one its hue method, "" when shorter.
-type interpolation struct {
-	space, hue string
-}
-
 // splitMethod is a gradient's first part without its colour interpolation
 // method, which stands before or after the rest, and that method; ok is
 // false for a method that is not one.
@@ -56,13 +50,13 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 		return v, nil, errors.New("in needs a colour space")
 	}
 	space := strings.ToLower(v[at+1].Text)
-	method := &interpolation{space: space}
+	method := &interpolation{Space: space}
 	switch {
 	case v[at+1].Kind != Ident:
 		return v, nil, fmt.Errorf("expected a colour space, found %q", v[at+1].String())
 	case isPolarSpace(space):
 		if end+1 < len(v) && isWord(v[end+1], "hue") && slices.Contains(hueMethods[:], strings.ToLower(v[end].Text)) {
-			method.hue = strings.ToLower(v[end].Text)
+			method.Hue = strings.ToLower(v[end].Text)
 			end += 2
 		}
 	case !isRectangularSpace(space):
@@ -76,18 +70,19 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 	return rest, method, nil
 }
 
-// text is the method as a gradient writes it, "" for the default of its
-// stops: sRGB for legacy colours alone, Oklab once one is not.
-func (m *interpolation) text(legacy bool) string {
+// interpolationText is the method as a gradient writes it, "" for the
+// default of its stops: sRGB for legacy colours alone, Oklab once one is
+// not.
+func interpolationText(m *interpolation, legacy bool) string {
 	if m == nil {
 		return ""
 	}
-	space := m.space
+	space := m.Space
 	if predefined, ok := predefinedSpaces[space]; ok {
 		space = colorSpaceNames[predefined]
 	}
 	shorter := hueMethods[0]
-	if m.hue == "" || m.hue == shorter {
+	if m.Hue == "" || m.Hue == shorter {
 		defaultSpace := fnOklab
 		if legacy {
 			defaultSpace = colorSpaceNames[spaceSRGB]
@@ -97,7 +92,7 @@ func (m *interpolation) text(legacy bool) string {
 		}
 		return "in " + space
 	}
-	return "in " + space + " " + m.hue + " hue"
+	return "in " + space + " " + m.Hue + " hue"
 }
 
 // legacyStops reports whether every colour of a gradient's stops is
@@ -178,7 +173,7 @@ func canonicalGradient(c Component, write func([]Component) string) string {
 	if len(own) > 0 {
 		first = append(first, write(own))
 	}
-	if m := method.text(legacyStops(stops)); m != "" {
+	if m := interpolationText(method, legacyStops(stops)); m != "" {
 		first = append(first, m)
 	}
 	args := make([]string, 0, len(stops)+1)

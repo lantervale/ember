@@ -21,19 +21,19 @@ const (
 
 // imageTextOf is s as getComputedStyle writes it.
 func (x *ctx) imageTextOf(s specifiedImage) string {
-	switch s.kind {
+	switch s.Kind {
 	case imgNone:
 		return kwNone
 	case imgAddress:
-		return "url(" + cssQuoted(s.address) + ")"
+		return "url(" + cssQuoted(s.Address) + ")"
 	case imgColour:
-		return x.colourTextOf(s.colour)
+		return x.colourTextOf(s.Colour)
 	case imgGradient:
-		return x.gradientTextOf(s.gradient)
+		return x.gradientTextOf(s.Gradient)
 	case imgFade:
-		return x.fadesTextOf(s.fades)
+		return x.fadesTextOf(s.Fades)
 	case imgFunction:
-		return x.imageFunctionTextOf(s.function)
+		return x.imageFunctionTextOf(s.Function)
 	}
 
 	return ""
@@ -53,19 +53,19 @@ func (x *ctx) gradientTextOf(g *specifiedGradient) string {
 		return ""
 	}
 	own := x.gradientWords(g)
-	if method := g.method.text(g.legacy); method != "" {
+	if method := interpolationText(g.Method, g.Legacy); method != "" {
 		own = append(own, method)
 	}
 
-	args := make([]string, 0, len(g.stops)+1)
+	args := make([]string, 0, len(g.Stops)+1)
 	if len(own) > 0 {
 		args = append(args, strings.Join(own, " "))
 	}
-	for _, stop := range g.stops {
-		args = append(args, x.stopTextOf(g.kind, stop))
+	for _, stop := range g.Stops {
+		args = append(args, x.stopTextOf(g.Kind, stop))
 	}
 
-	return gradientNames[g.kind] + "(" + strings.Join(args, ", ") + ")"
+	return gradientNames[g.Kind] + "(" + strings.Join(args, ", ") + ")"
 }
 
 // gradientNames are the gradient functions by kind.
@@ -82,11 +82,11 @@ var gradientNames = [...]string{
 // size, then the centre; each left out where it is the default.
 func (x *ctx) gradientWords(g *specifiedGradient) []string {
 	var words []string
-	switch g.kind {
+	switch g.Kind {
 	case computed.LinearGradient:
 		words = x.linearDirection(g)
 	case computed.ConicGradient:
-		if g.angled {
+		if g.Angled {
 			if from := x.gradientAngle(g); from != 0 {
 				words = append(words, kwFrom+" "+degrees(float32(from)))
 			}
@@ -94,8 +94,8 @@ func (x *ctx) gradientWords(g *specifiedGradient) []string {
 	case computed.RadialGradient:
 		words = x.radialShape(g)
 	}
-	if g.at != nil {
-		if at := x.centreText(*g.at); at != "" {
+	if g.At != nil {
+		if at := x.centreText(*g.At); at != "" {
 			words = append(words, kwAt+" "+at)
 		}
 	}
@@ -108,18 +108,18 @@ func (x *ctx) gradientWords(g *specifiedGradient) []string {
 // for the default, to bottom.
 func (x *ctx) linearDirection(g *specifiedGradient) []string {
 	switch {
-	case g.angled:
+	case g.Angled:
 		deg := x.gradientAngle(g)
 		if deg == 180 {
 			return nil
 		}
 		return []string{degrees(float32(deg))}
-	case !g.toward:
+	case !g.Toward:
 		return nil
-	case g.corner != [2]int8{}:
-		return []string{kwTo + " " + horizontalWord(g.corner[0]) + " " + verticalWord(g.corner[1])}
+	case g.Corner != [2]int8{}:
+		return []string{kwTo + " " + horizontalWord(g.Corner[0]) + " " + verticalWord(g.Corner[1])}
 	}
-	switch g.sideAngle {
+	switch g.SideAngle {
 	case 0:
 		return []string{kwTo + " " + kwTop}
 	case 90:
@@ -150,30 +150,30 @@ func verticalWord(side int8) string {
 // gradientAngle is a gradient's written angle in degrees on the element, 0
 // for a bare number.
 func (x *ctx) gradientAngle(g *specifiedGradient) float64 {
-	if g.angle == nil {
+	if g.Angle == nil {
 		return 0
 	}
 
-	return x.resolveAngle(*g.angle)
+	return x.resolveAngle(*g.Angle)
 }
 
 // radialShape is a radial gradient's shape and size: its explicit sizes
 // alone, which say the shape; else circle where it is one and its size
 // keyword but the default, farthest-corner.
 func (x *ctx) radialShape(g *specifiedGradient) []string {
-	if len(g.sizes) > 0 {
-		sizes := make([]string, len(g.sizes))
-		for i, size := range g.sizes {
+	if len(g.Sizes) > 0 {
+		sizes := make([]string, len(g.Sizes))
+		for i, size := range g.Sizes {
 			sizes[i] = lengthValue(x.resolveLength(size))
 		}
 		return []string{strings.Join(sizes, " ")}
 	}
 
 	var words []string
-	if g.circle {
+	if g.Circle {
 		words = append(words, kwCircle)
 	}
-	switch g.size {
+	switch g.Size {
 	case computed.ClosestSide:
 		words = append(words, kwClosestSide)
 	case computed.ClosestCorner:
@@ -209,16 +209,16 @@ func isMiddle(l computed.Length) bool {
 func (x *ctx) stopTextOf(kind computed.GradientKind, stop specifiedStop) string {
 	var position string
 	switch {
-	case !stop.placed:
+	case !stop.Placed:
 	case kind == computed.ConicGradient:
-		position = x.turnText(stop.turn)
+		position = x.turnText(stop.Turn)
 	default:
-		position = lengthValue(x.resolveLength(stop.at))
+		position = lengthValue(x.resolveLength(stop.At))
 	}
-	if stop.hint {
+	if stop.Hint {
 		return position
 	}
-	colour := x.colourTextOf(stop.colour)
+	colour := x.colourTextOf(stop.Colour)
 	if position == "" {
 		return colour
 	}
@@ -313,9 +313,9 @@ func hexOf(c Color) string {
 func (x *ctx) fadesTextOf(fades []specifiedFade) string {
 	parts := make([]string, 0, len(fades))
 	for _, fade := range fades {
-		text := x.imageTextOf(fade.picture)
-		if fade.share != nil {
-			share := fade.share.Absolute(x.units(fade.share)).Resolve(100)
+		text := x.imageTextOf(fade.Picture)
+		if fade.Share != nil {
+			share := fade.Share.Absolute(x.units(fade.Share)).Resolve(100)
 			held := min(max(share, 0), 100)
 			text += " " + decimal(float32(held)) + "%"
 		}
@@ -332,15 +332,15 @@ func (x *ctx) imageFunctionTextOf(fn *specifiedImageFn) string {
 		return ""
 	}
 	parts := make([]string, 0, 2)
-	if fn.hasSrc {
-		picture := "url(" + cssQuoted(x.base.Resolve(fn.address)) + ")"
-		if fn.tag != "" {
-			picture = fn.tag + " " + picture
+	if fn.HasSrc {
+		picture := "url(" + cssQuoted(x.base.Resolve(fn.Address)) + ")"
+		if fn.Tag != "" {
+			picture = fn.Tag + " " + picture
 		}
 		parts = append(parts, picture)
 	}
-	if fn.hasFill {
-		parts = append(parts, x.colourTextOf(fn.colour))
+	if fn.HasFill {
+		parts = append(parts, x.colourTextOf(fn.Colour))
 	}
 
 	return fnImage + "(" + strings.Join(parts, ", ") + ")"

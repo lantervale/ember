@@ -57,8 +57,8 @@ func settingSourceInScheme(apply func(x *ctx, s specifiedImage)) func(x *ctx, v 
 // (docs/05-ui/10-missing.md).
 func readSourceAsWritten(v []Component) (specifiedImage, bool) {
 	s, ok := readImageAsWritten(v)
-	if ok && s.kind == imgGradient {
-		s.address = addressOf(v[0])
+	if ok && s.Kind == imgGradient {
+		s.Address = addressOf(v[0])
 	}
 
 	return s, ok
