@@ -484,8 +484,9 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 // from its value in a to its value in b: interpolated as its
 // registration's type, flipping halfway otherwise.
 func (t *Transitions) customOverride(name string, a, b *computed.Computed, e float32) override {
-	va, okA := a.Vars[name]
-	vb, okB := b.Vars[name]
+	customA, okA := a.Customs.Get(name)
+	customB, okB := b.Customs.Get(name)
+	va, vb := customA.Text, customB.Text
 	from, fromOK := va, okA
 	if e >= 0.5 {
 		from, fromOK = vb, okB
@@ -494,7 +495,7 @@ func (t *Transitions) customOverride(name string, a, b *computed.Computed, e flo
 		r := t.env.props.get(name)
 		from = r.interpolate(r.current(va, a), r.current(vb, b), e)
 	}
-	return override{index: -1, custom: name, text: from, unset: !fromOK, tainted: a.Tainted[name] || b.Tainted[name]}
+	return override{index: -1, custom: name, text: from, unset: !fromOK, tainted: customA.Tainted || customB.Tainted}
 }
 
 // stack puts v, a value of an animation later in the list than those of

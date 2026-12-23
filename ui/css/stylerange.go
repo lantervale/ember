@@ -202,11 +202,11 @@ func (x *ctx) rangeSide(side []Component) (Dim, bool) {
 // rangeSide reads a side of a container's style query on the container.
 func (r *conditionReader) rangeSide(side []Component) (Dim, bool) {
 	lookup := func(name string) ([]Component, bool) {
-		v, ok := r.vars[name]
+		v, ok := r.vars.Get(name)
 		if !ok {
 			return nil, false
 		}
-		return componentsOf(v), true
+		return componentsOf(v.Text), true
 	}
 	v, ok := withCustomProperties(side, lookup)
 	if !ok {

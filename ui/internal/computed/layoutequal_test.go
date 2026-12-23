@@ -16,7 +16,7 @@ import (
 //
 //nolint:gochecknoglobals // the test's reference
 var paintOnlyFields = map[string]bool{
-	"Computed.ColorInherited": true, "Computed.CurrentColor": true, "Computed.Vars": true, "Computed.Tainted": true,
+	"Computed.ColorInherited": true, "Computed.CurrentColor": true, "Computed.Customs": true,
 	"Computed.Text.Color": true, "Computed.Text.AccentColor": true, "Computed.Text.CaretColor": true,
 	"Computed.Text.EmphasisColor": true, "Computed.Text.AccentAuto": true, "Computed.Text.CaretAuto": true,
 	"Computed.Text.TextStroke": true, "Computed.Text.TextFill": true, "Computed.Text.TextFilled": true,

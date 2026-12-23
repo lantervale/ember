@@ -39,7 +39,7 @@ type registration struct {
 type registry struct {
 	props     map[string]*registration
 	reset     []*registration
-	initials  map[string]string
+	initials  computed.Customs
 	functions map[string]*customFunction
 }
 
@@ -326,15 +326,16 @@ func newRegistry(sheets []*Sheet, defined []*registration) *registry {
 	if g == nil {
 		return nil
 	}
-	g.initials = map[string]string{}
+	initials := map[string]string{}
 	for _, r := range g.props {
 		if !r.unset {
-			g.initials[r.name] = r.initial
+			initials[r.name] = r.initial
 		}
 		if !r.inherits {
 			g.reset = append(g.reset, r)
 		}
 	}
+	g.initials = computed.NewCustoms(initials, nil)
 	slices.SortFunc(g.reset, func(a, b *registration) int { return strings.Compare(a.name, b.name) })
 	return g
 }
@@ -345,38 +346,6 @@ func (g *registry) get(name string) *registration {
 		return nil
 	}
 	return g.props[name]
-}
-
-// inherited is what an element's custom properties start from: its
-// parent's, those that don't inherit at their initial values, or, for
-// the root, every registered one's initial value.
-func (g *registry) inherited(parent map[string]string, root bool) map[string]string {
-	if g == nil {
-		return parent
-	}
-	if root {
-		return g.initials
-	}
-	out, copied := parent, false
-	for _, r := range g.reset {
-		v, has := parent[r.name]
-		if has == !r.unset && v == r.initial {
-			continue
-		}
-		if !copied {
-			copied = true
-			out = make(map[string]string, len(parent))
-			for k, v := range parent {
-				out[k] = v
-			}
-		}
-		if r.unset {
-			delete(out, r.name)
-		} else {
-			out[r.name] = r.initial
-		}
-	}
-	return out
 }
 
 // typed is v computed as the first part of s it matches, written as
@@ -623,8 +592,8 @@ func (x *ctx) registered(r *registration, v []Component, ok bool) (string, bool,
 		if x.root {
 			return r.initial, !r.unset, false
 		}
-		out, has := x.parent.Vars[r.name]
-		return out, has, x.parent.Tainted[r.name]
+		out, has := x.parent.Customs.Get(r.name)
+		return out.Text, has, out.Tainted
 	}
 	return r.initial, !r.unset, false
 }

@@ -496,8 +496,7 @@ func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
 	if a.Text != b.Text && !a.Text.Equal(b.Text) {
 		return true
 	}
-	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || !maps.Equal(a.Vars, b.Vars) ||
-		!maps.Equal(a.Tainted, b.Tainted) {
+	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || !a.Customs.Equal(b.Customs) {
 		return true
 	}
 	return r.explicitlyInheritedChanged(a, b)
@@ -570,7 +569,7 @@ type ctx struct {
 	// conditions read a tainted value (taint.go).
 	readTainted bool
 	// inherited are the custom properties the element starts from.
-	inherited map[string]string
+	inherited computed.Customs
 	resolving map[string]bool
 	// stack are the custom properties being resolved, the innermost last,
 	// after font-size or line-height while their var()s are; cyclic are
@@ -1307,43 +1306,39 @@ var (
 // one computes as its syntax says.
 func (x *ctx) customs(casc cascaded) {
 	decls := casc.custom
-	x.inherited = x.env.props.inherited(x.parent.Vars, x.root)
-	x.c.Vars = x.inherited
-	x.c.Tainted = x.env.props.inheritedTaint(x.parent.Tainted, x.root)
+	x.inherited = x.env.props.inheritedCustoms(x.parent.Customs, x.root)
+	x.c.Customs = x.inherited
 	x.cyclic, x.varsKeyed = nil, false
-	copied := len(decls) > 0
 	if shared, ok := x.sharedVars(decls); ok {
-		x.c.Vars, x.c.Tainted = shared.vars, shared.taint
+		x.c.Customs = shared.customs
 		x.raw, x.vars = nil, nil
-		copied = false
 	} else if len(decls) > 0 {
 		x.ownVars(casc, decls)
 	}
+	var edit computed.Editing
+	edited := false
 	for _, o := range x.over {
 		if o.custom == "" {
 			continue
 		}
-		if !copied {
-			copied = true
-			vars := make(map[string]string, len(x.c.Vars)+1)
-			for k, v := range x.c.Vars {
-				vars[k] = v
-			}
-			x.c.Vars = vars
-			x.c.Tainted = maps.Clone(x.c.Tainted)
+		if !edited {
+			edited = true
+			edit = x.c.Customs.Edit(1)
 		}
 		if o.unset {
-			delete(x.c.Vars, o.custom)
+			edit.Unset(o.custom)
 		} else {
-			x.c.Vars[o.custom] = o.text
+			edit.Set(o.custom, computed.Custom{Text: o.text, Tainted: o.tainted})
 		}
-		x.c.Tainted = withTaint(x.c.Tainted, o.custom, !o.unset && o.tainted)
 		if x.vars != nil {
 			x.vars[o.custom] = nil
 			if !o.unset {
 				x.vars[o.custom] = taintOf(parsedVar(o.text), o.tainted)
 			}
 		}
+	}
+	if edited {
+		x.c.Customs = edit.Customs()
 	}
 }
 
@@ -1353,8 +1348,8 @@ func (x *ctx) lookup(name string) ([]Component, bool) {
 	}
 	d, own := x.raw[name]
 	if !own {
-		if text, ok := x.c.Vars[name]; ok {
-			return taintOf(parsedVar(text), x.c.Tainted[name]), true
+		if custom, ok := x.c.Customs.Get(name); ok {
+			return taintOf(parsedVar(custom.Text), custom.Tainted), true
 		}
 		return nil, false
 	}
@@ -1401,8 +1396,8 @@ func (x *ctx) customKeyword(name string, v []Component, ok bool) ([]Component, b
 	if !ok || globalKeyword(v) == kwInitial {
 		return nil, false
 	}
-	if text, has := x.parent.Vars[name]; has {
-		return taintOf(parsedVar(text), x.parent.Tainted[name]), true
+	if custom, has := x.parent.Customs.Get(name); has {
+		return taintOf(parsedVar(custom.Text), custom.Tainted), true
 	}
 	return nil, false
 }
@@ -1652,23 +1647,18 @@ func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	x.resolving = map[string]bool{}
 	x.stack = x.stack[:0]
 	x.unitCycles(casc)
-	vars := make(map[string]string, len(x.inherited)+len(decls))
-	for k, v := range x.inherited {
-		vars[k] = v
-	}
-	taint := maps.Clone(x.c.Tainted)
+	own := x.inherited.Edit(len(decls))
 	for name, d := range x.raw {
 		v, ok := x.lookup(name)
 		if !ok {
-			delete(vars, name)
-			taint = withTaint(taint, name, false)
+			own.Unset(name)
 			continue
 		}
-		vars[name] = customText(d, v)
-		taint = withTaint(taint, name, anyTainted(v))
+		own.Set(name, computed.Custom{Text: customText(d, v), Tainted: anyTainted(v)})
 	}
-	x.c.Vars, x.c.Tainted = vars, taint
-	x.keepVars(decls, perNodeBefore, vars, taint)
+	customs := own.Customs()
+	x.c.Customs = customs
+	x.keepVars(decls, perNodeBefore, customs)
 }
 
 // customText is the text of v, the computed value of the custom property

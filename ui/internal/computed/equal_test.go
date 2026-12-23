@@ -126,6 +126,10 @@ func fill(t *testing.T, v reflect.Value, styles int) {
 		v.Set(reflect.ValueOf(unique.Make(computed.NewCalc([]computed.CalcStep{{Px: 1.5}}))))
 		return
 	}
+	if v.Type() == reflect.TypeFor[computed.Customs]() {
+		v.Set(reflect.ValueOf(computed.NewCustoms(map[string]string{"--x": "1"}, nil)))
+		return
+	}
 	require.True(t, v.CanSet(), "an unexported field of %s", v.Type())
 	switch v.Kind() {
 	case reflect.Bool:
@@ -193,6 +197,15 @@ func change(t *testing.T, v reflect.Value, path string, changed func(path string
 	}
 	if v.Type() == reflect.TypeFor[unique.Handle[computed.Calc]]() {
 		try(" another", reflect.ValueOf(unique.Make(computed.NewCalc([]computed.CalcStep{{Px: 7}}))))
+		return
+	}
+	if v.Type() == reflect.TypeFor[computed.Customs]() {
+		try(" another", reflect.ValueOf(computed.NewCustoms(map[string]string{"--x": "2"}, nil)))
+		try(" tainted", reflect.ValueOf(computed.NewCustoms(map[string]string{"--x": "1"}, map[string]bool{"--x": true})))
+		customs, _ := v.Interface().(computed.Customs)
+		if customs.Len() > 0 {
+			try(" none", reflect.Zero(v.Type()))
+		}
 		return
 	}
 	switch v.Kind() {
@@ -301,7 +314,7 @@ func clone(t *testing.T, c *computed.Computed) *computed.Computed {
 func copyOf(t *testing.T, v reflect.Value) reflect.Value {
 	t.Helper()
 	out := reflect.New(v.Type()).Elem()
-	if v.Type() == reflect.TypeFor[unique.Handle[computed.Calc]]() {
+	if v.Type() == reflect.TypeFor[unique.Handle[computed.Calc]]() || v.Type() == reflect.TypeFor[computed.Customs]() {
 		out.Set(v)
 		return out
 	}

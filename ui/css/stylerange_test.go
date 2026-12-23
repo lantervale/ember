@@ -37,7 +37,7 @@ func TestAStyleQueryComparesValues(t *testing.T) {
 		if c.holds {
 			want = "yes"
 		}
-		assert.Equal(t, want, styleOf(d).Vars[fmt.Sprintf("--q%02d", i)], "style(%s)", c.query)
+		assert.Equal(t, want, customTextOf(styleOf(d), fmt.Sprintf("--q%02d", i)), "style(%s)", c.query)
 	}
 }
 

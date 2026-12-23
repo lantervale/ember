@@ -15,8 +15,8 @@ type subCache struct {
 }
 
 type subKey struct {
-	decl        *Declaration
-	vars, taint uintptr
+	decl    *Declaration
+	customs uintptr
 }
 
 // subEntry is a substituted value, and its expansion by longhand once a
@@ -88,7 +88,7 @@ func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
 	if x.varsCache == nil || varsCacheOff || len(x.frames) > 0 {
 		return subKey{}, false
 	}
-	key := subKey{decl: d, vars: mapIdentity(x.c.Vars), taint: mapIdentity(x.c.Tainted)}
+	key := subKey{decl: d, customs: x.c.Customs.Identity()}
 
 	return key, true
 }

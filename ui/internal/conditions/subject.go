@@ -32,7 +32,7 @@ type Subject struct {
 	sized  Axes
 	reader Reader
 	// vars are the container's custom properties.
-	vars map[string]string
+	vars computed.Customs
 	// scroll is a scroll-state container's state, nil for any other;
 	// rtl its direction.
 	scroll *ScrollState
@@ -50,7 +50,7 @@ func Viewport(m Media, r Reader) Subject {
 func Container(st *computed.Computed, r Reader) Subject {
 	return Subject{
 		reader: r,
-		vars:   st.Vars,
+		vars:   st.Customs,
 		rtl:    st.Dir == computed.RTL,
 	}
 }

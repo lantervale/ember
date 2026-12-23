@@ -46,10 +46,10 @@ func TestACustomPropertyWrittenPlainKeepsItsTextOnTheDeclaration(t *testing.T) {
 		t.Error("--y, written with a var(), has a text kept")
 	}
 	for _, n := range []*dom.Node{one, two} {
-		if v := styleOf(n).Vars["--x"]; v != "1px solid red" {
+		if v := customTextOf(styleOf(n), "--x"); v != "1px solid red" {
 			t.Errorf("%s: --x is %q", describe(n), v)
 		}
-		if v := styleOf(n).Vars["--y"]; v != "1px solid red" {
+		if v := customTextOf(styleOf(n), "--y"); v != "1px solid red" {
 			t.Errorf("%s: --y is %q", describe(n), v)
 		}
 		if styleOf(n).BorderWidth.Top != 1 || styleOf(n).BorderColor.Top != hex("#f00") {
@@ -198,20 +198,23 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 }
 `, list)
 
-	if mapIdentity(styleOf(a).Vars) != mapIdentity(styleOf(b).Vars) {
+	if styleOf(a).Customs.Identity() != styleOf(b).Customs.Identity() {
 		t.Error("the two items alike hold two maps")
 	}
-	if mapIdentity(styleOf(read).Vars) == mapIdentity(styleOf(a).Vars) {
+	if styleOf(read).Customs.Identity() == styleOf(a).Customs.Identity() {
 		t.Error("the item reading attr() shares a map")
 	}
-	if mapIdentity(styleOf(registered).Vars) == mapIdentity(styleOf(a).Vars) {
+	if styleOf(registered).Customs.Identity() == styleOf(a).Customs.Identity() {
 		t.Error("the item of a registered property shares a map")
 	}
 	// An unregistered property keeps its calc() as written; a registered
 	// one computes.
-	if styleOf(a).Vars["--step"] != "calc(4px * 2)" || styleOf(read).Vars["--n"] != "7" ||
-		styleOf(registered).Vars["--size"] != "32px" {
-		t.Errorf("values: %q %q %q", styleOf(a).Vars["--step"], styleOf(read).Vars["--n"], styleOf(registered).Vars["--size"])
+	if customTextOf(styleOf(a), "--step") != "calc(4px * 2)" || customTextOf(styleOf(read), "--n") != "7" ||
+		customTextOf(styleOf(registered), "--size") != "32px" {
+		t.Errorf("values: %q %q %q",
+			customTextOf(styleOf(a), "--step"),
+			customTextOf(styleOf(read), "--n"),
+			customTextOf(styleOf(registered), "--size"))
 	}
 	if tr.vars.hits != 1 {
 		t.Errorf("%d maps shared, want 1", tr.vars.hits)

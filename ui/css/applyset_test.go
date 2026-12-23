@@ -96,7 +96,7 @@ func differing(a, b *computed.Computed) string {
 		out = append(out, fmt.Sprintf("CurrentColor %v vs %v, ColorInherited %v vs %v",
 			a.CurrentColor, b.CurrentColor, a.ColorInherited, b.ColorInherited))
 	}
-	if !reflect.DeepEqual(a.Vars, b.Vars) || !reflect.DeepEqual(a.Tainted, b.Tainted) {
+	if !a.Customs.Equal(b.Customs) {
 		out = append(out, "Vars or Tainted")
 	}
 

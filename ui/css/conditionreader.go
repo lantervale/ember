@@ -15,7 +15,7 @@ type conditionReader struct {
 	medium *Media
 	of     *dom.Node
 	env    *measures
-	vars   map[string]string
+	vars   computed.Customs
 	// units are what lengths stand for there, worked out the first time a
 	// length is read.
 	units *Units
@@ -36,7 +36,7 @@ func viewportSubject(m Media) *conditions.Subject {
 }
 
 func (m *measures) containerSubject(container *dom.Node, st *computed.Computed) *conditions.Subject {
-	a := &asked{reader: conditionReader{of: container, env: m, vars: st.Vars}}
+	a := &asked{reader: conditionReader{of: container, env: m, vars: st.Customs}}
 	a.subject = conditions.Container(st, &a.reader)
 
 	return &a.subject

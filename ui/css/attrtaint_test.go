@@ -48,7 +48,7 @@ func TestAttrTaintRefusesAURL(t *testing.T) {
 	assert.Equal(t, 0, images(via), "through a custom property")
 	assert.Equal(t, 2, images(beside), "a tainted gradient beside an untainted url() is fine")
 	assert.Equal(t, 0, images(whole), "but a var() substitution is tainted as a whole")
-	assert.Equal(t, `image-set("x.png")`, styleOf(custom).Vars["--x"], "a custom property keeps the value")
+	assert.Equal(t, `image-set("x.png")`, customTextOf(styleOf(custom), "--x"), "a custom property keeps the value")
 	assert.Equal(t, 0, images(short), "the shorthand")
 	assert.Equal(t, 0, images(fallback), "the fallback attr() gives is its value too")
 	assert.Equal(t, float32(10), styleOf(length).Size.Width.Px, "no url, no harm")
@@ -80,7 +80,7 @@ div { --true: true; --v: 3 }
 	assert.Equal(t, 0, images(rng), "a range query against attr()")
 	assert.Equal(t, 0, images(earlier), "a tainted condition before the one that holds")
 	assert.Equal(t, 0, images(nested), "attr() in an if() inside the condition")
-	assert.Equal(t, "url(x.png)", styleOf(custom).Vars["--x"], "a custom property keeps the branch")
+	assert.Equal(t, "url(x.png)", customTextOf(styleOf(custom), "--x"), "a custom property keeps the branch")
 }
 
 func TestAttrTaintFollowsCustomPropertiesDown(t *testing.T) {
@@ -101,14 +101,15 @@ func TestAttrTaintFollowsCustomPropertiesDown(t *testing.T) {
 	clean.Append(cleanChild)
 	Compute(page(parent, other, clean), []*Sheet{s})
 
-	assert.Equal(t, "42", styleOf(child).Vars["--n"], "the child inherits the value")
+	assert.Equal(t, "42", customTextOf(styleOf(child), "--n"), "the child inherits the value")
 	assert.Equal(t, 0, images(child), "and its taint")
-	assert.Equal(t, map[string]bool{"--n": true, "--m": true, "--plain": true}, styleOf(parent).Tainted)
-	assert.Equal(t, map[string]bool{"--n": true, "--plain": true}, styleOf(child).Tainted,
+	assert.Equal(t, map[string]bool{"--n": true, "--m": true, "--plain": true}, taintsOf(styleOf(parent)))
+	assert.Equal(t, map[string]bool{"--n": true, "--plain": true}, taintsOf(styleOf(child)),
 		"a registered property that doesn't inherit leaves its taint behind")
-	assert.Equal(t, `url("i.png")`, styleOf(other).Vars["--u"], "a registered url from attr() is its initial value")
+	assert.Equal(t, `url("i.png")`, customTextOf(styleOf(other), "--u"),
+		"a registered url from attr() is its initial value")
 	assert.Equal(t, 1, images(cleanChild), "the same value without attr() shows")
-	assert.Nil(t, styleOf(cleanChild).Tainted)
+	assert.Nil(t, taintsOf(styleOf(cleanChild)))
 }
 
 func TestAttrTaintSurvivesAnimations(t *testing.T) {
@@ -129,11 +130,11 @@ div { background-image: if(style(--n >= 40): url(x.png); else: none) }
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
-	assert.Equal(t, "42", styleOf(neutral).Vars["--n"], "the neutral start keyframe is the element's value")
+	assert.Equal(t, "42", customTextOf(styleOf(neutral), "--n"), "the neutral start keyframe is the element's value")
 	assert.Equal(t, 0, images(neutral), "tainted as it is")
-	assert.Equal(t, "42", styleOf(keyed).Vars["--n"], "the keyframe with attr()")
+	assert.Equal(t, "42", customTextOf(styleOf(keyed), "--n"), "the keyframe with attr()")
 	assert.Equal(t, 0, images(keyed), "tainted from it")
-	assert.Equal(t, "42", styleOf(clean).Vars["--n"])
+	assert.Equal(t, "42", customTextOf(styleOf(clean), "--n"))
 	assert.Equal(t, 1, images(clean), "the same value written out is not tainted")
 }
 
@@ -152,9 +153,9 @@ button.on { --n: -1 }`)}
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 
-	assert.Equal(t, "42", shown(b).Vars["--n"], "the transition holds its start")
+	assert.Equal(t, "42", customTextOf(shown(b), "--n"), "the transition holds its start")
 	assert.Equal(t, 0, images(b), "which keeps its taint")
-	assert.True(t, shown(b).Tainted["--n"])
+	assert.True(t, taintsOf(shown(b))["--n"])
 }
 
 func TestATaintOnlyChangeRetargetsATransition(t *testing.T) {
@@ -169,13 +170,13 @@ button.on.tainted { --n: min(attr(data-secret type(<number>)), 4096) }`)
 	b.AddClass("on")
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
-	assert.Equal(t, "4096", shown(b).Vars["--n"])
+	assert.Equal(t, "4096", customTextOf(shown(b), "--n"))
 	assert.Equal(t, 1, images(b), "untainted while running")
 
 	b.AddClass("tainted")
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
-	assert.Equal(t, "4096", shown(b).Vars["--n"], "the same number")
+	assert.Equal(t, "4096", customTextOf(shown(b), "--n"), "the same number")
 	assert.Equal(t, 0, images(b), "now tainted")
 }
 

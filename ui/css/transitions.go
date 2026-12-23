@@ -740,16 +740,16 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			r = a.customs[name]
 		}
 		tr, ok := transitionFor(next.Transitions, name, flow{})
-		to, toOK := next.Vars[name]
-		toTainted := next.Tainted[name]
+		toCustom, toOK := next.Customs.Get(name)
+		to, toTainted := toCustom.Text, toCustom.Tainted
 		switch {
 		case r != nil && sameVar(r.to, name, to, toOK, toTainted):
 			continue
 		case r == nil && sameVar(old, name, to, toOK, toTainted):
 			continue
 		}
-		from, fromOK := old.Vars[name]
-		fromTainted := old.Tainted[name]
+		fromCustom, fromOK := old.Customs.Get(name)
+		from, fromTainted := fromCustom.Text, fromCustom.Tainted
 		if r != nil {
 			o := r.customOverride(t, name)
 			from, fromOK, fromTainted = o.text, !o.unset, o.tainted
@@ -763,11 +763,9 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			continue
 		}
 		start := old.Clone()
-		start.Vars = map[string]string{}
-		start.Tainted = nil
+		start.Customs = computed.NewCustoms(map[string]string{}, nil)
 		if fromOK {
-			start.Vars[name] = from
-			start.Tainted = withTaint(nil, name, fromTainted)
+			start.Customs = computed.NewCustoms(map[string]string{name: from}, withTaint(nil, name, fromTainted))
 		}
 		end := next.Clone()
 		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: easing(tr.Easing)}
@@ -786,8 +784,8 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 // sameVar reports whether s's custom property name is v, or unset as v,
 // and tainted as v is.
 func sameVar(s *computed.Computed, name, v string, ok, tainted bool) bool {
-	w, has := s.Vars[name]
-	return has == ok && w == v && s.Tainted[name] == tainted
+	w, has := s.Customs.Get(name)
+	return has == ok && w.Text == v && w.Tainted == tainted
 }
 
 // customOverride is what r, a transition of the custom property name,
