@@ -2469,10 +2469,10 @@ var (
 		"plaintext":        computed.BidiPlaintext}
 )
 
-// sided is the keyword c of m, inline-start and inline-end the left or
+// sidedWord is the keyword word of m, inline-start and inline-end the left or
 // the right side as the element's direction has them.
-func sided[T any](x *ctx, c Component, m map[string]T, left, right T) T {
-	switch strings.ToLower(c.Text) {
+func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
+	switch word {
 	case "inline-start":
 		if x.c.Dir == computed.RTL {
 			return right
@@ -2484,7 +2484,7 @@ func sided[T any](x *ctx, c Component, m map[string]T, left, right T) T {
 		}
 		return right
 	}
-	return m[strings.ToLower(c.Text)]
+	return m[word]
 }
 
 func borderWidthOf(x *ctx, v []Component) float32 {
@@ -2526,11 +2526,8 @@ var props = func() map[string]prop {
 		"display": displayProp(),
 		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
-		"float": field(func(c *computed.Computed) *computed.Float { return &c.Float },
-			func(x *ctx, v []Component) computed.Float {
-				return sided(x, v[0], map[string]computed.Float{"none": computed.FloatNone, "left": computed.FloatLeft,
-					"right": computed.FloatRight}, computed.FloatLeft, computed.FloatRight)
-			}, flips[computed.Float]()),
+		"float": onElement(func(c *computed.Computed) *computed.Float { return &c.Float },
+			one(readWord), (*ctx).resolveFloat, flips[computed.Float]()),
 		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
 		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
@@ -2577,11 +2574,8 @@ var props = func() map[string]prop {
 				},
 			},
 		},
-		"clear": field(func(c *computed.Computed) *computed.Clear { return &c.Clear },
-			func(x *ctx, v []Component) computed.Clear {
-				return sided(x, v[0], map[string]computed.Clear{"none": computed.ClearNone, "left": computed.ClearLeft,
-					"right": computed.ClearRight, "both": computed.ClearBoth}, computed.ClearLeft, computed.ClearRight)
-			}, flips[computed.Clear]()),
+		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
+			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
 		"container-type": {
 			set: func(x *ctx, v []Component) {
 				x.c.ContainerType, x.c.ContainerScrollState = computed.ContainerNormal, false
@@ -2677,16 +2671,11 @@ var props = func() map[string]prop {
 		}),
 		"justify-items": selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifyItems }),
 		"justify-self":  selfAlignField(func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifySelf }),
-		propOrder: field(func(c *computed.Computed) *int { return &c.OwnFlex().Order },
-			func(x *ctx, v []Component) int { return x.whole(v[0]) }, integers(math.MinInt)),
+		propOrder: onElement(func(c *computed.Computed) *int { return &c.OwnFlex().Order },
+			one(readWhole), (*ctx).resolveWhole, integers(math.MinInt)),
 
-		propColumnCount: field(func(c *computed.Computed) *int { return &c.ColumnCount },
-			func(x *ctx, v []Component) int {
-				if isWord(v[0], kwAuto) {
-					return 0
-				}
-				return max(x.whole(v[0]), 1)
-			}, counts),
+		propColumnCount: onElement(func(c *computed.Computed) *int { return &c.ColumnCount },
+			one(readCount), (*ctx).resolveCount, counts),
 		"column-width": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnWidth }, sizeLength),
 		"column-height": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnHeight },
 			sizeLength),
@@ -2754,10 +2743,10 @@ var props = func() map[string]prop {
 			one(readNumber), (*ctx).resolveNumber, numbers(0, math.MaxFloat32)),
 		"-webkit-box-ordinal-group": plain(func(c *computed.Computed) *int { return &c.BoxOrdinal },
 			func(v []Component) int { return int(v[0].Num) }, integers(1)),
-		propOrphans: field(func(c *computed.Computed) *int { return &c.Orphans },
-			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
-		propWidows: field(func(c *computed.Computed) *int { return &c.Widows },
-			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
+		propOrphans: onElement(func(c *computed.Computed) *int { return &c.Orphans },
+			one(readWhole), (*ctx).resolveAtLeastOne, integers(1)),
+		propWidows: onElement(func(c *computed.Computed) *int { return &c.Widows },
+			one(readWhole), (*ctx).resolveAtLeastOne, integers(1)),
 
 		"grid-template-columns": templateTracks(func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
 			return &c.OwnGrid().Columns, &c.OwnGrid().Subgrid.Width
@@ -2796,14 +2785,14 @@ var props = func() map[string]prop {
 				return computed.FlowRow
 			}, flips[computed.GridFlow](),
 		),
-		"grid-column-start": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[0] },
-			gridLine, flips[computed.GridLine]()),
-		"grid-column-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[1] },
-			gridLine, flips[computed.GridLine]()),
-		"grid-row-start": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[0] },
-			gridLine, flips[computed.GridLine]()),
-		"grid-row-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
-			gridLine, flips[computed.GridLine]()),
+		"grid-column-start": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[0] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
+		"grid-column-end": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Column[1] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
+		"grid-row-start": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[0] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
+		"grid-row-end": onElement(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
+			readGridLine, (*ctx).resolveGridLine, flips[computed.GridLine]()),
 
 		"font-family": writtenBy(
 			plain(
@@ -2848,12 +2837,12 @@ var props = func() map[string]prop {
 		propOpticalSizing: keyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing },
 			map[string]bool{kwAuto: false, kwNone: true}),
 		propKerning: keyword(func(c *computed.Computed) *computed.FontKerning { return &c.Kerning }, kerningWords),
-		propFontSizeAdjust: field(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
-			(*ctx).fontSizeAdjust, sizeAdjusts),
+		propFontSizeAdjust: onElement(func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
+			readSizeAdjust, (*ctx).resolveSizeAdjust, sizeAdjusts),
 		propHyphenateChars: field(func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
 			(*ctx).hyphenChars, hyphenCharsMoving),
-		propHyphenateLines: field(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
-			(*ctx).hyphenLines, hyphenLinesMoving),
+		propHyphenateLines: onElement(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
+			one(readLines), (*ctx).resolveLines, hyphenLinesMoving),
 		"letter-spacing": writtenBy(
 			onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
 				one(readLength), (*ctx).resolveSpacing, textSpacings),
@@ -2894,8 +2883,8 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineSource: plain(func(c *computed.Computed) *string { return &c.Baseline.Source }, lowerKeyword,
 			flips[string]()),
-		propBaselineShift: field(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
-			baselineShiftOf, baselineShiftMoving),
+		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
+			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
 		propWhiteSpaceTrim: field(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim }, whiteSpaceTrimOf,
 			flips[string]()),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
@@ -3113,8 +3102,8 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *color.Color { return &c.TextDecoration.Color }),
 		propEmphasisColor: currentField(computed.EmphasisCurrent,
 			func(c *computed.Computed) *color.Color { return &c.EmphasisColor }),
-		propEmphasisStyle: field(func(c *computed.Computed) *string { return &c.EmphasisStyle }, emphasisStyleOf,
-			flips[string]()),
+		propEmphasisStyle: onElement(func(c *computed.Computed) *string { return &c.EmphasisStyle },
+			readEmphasis, (*ctx).resolveEmphasis, flips[string]()),
 		propEmphasisPosition: field(func(c *computed.Computed) *string { return &c.EmphasisPosition },
 			emphasisPositionOf, flips[string]()),
 		"text-decoration-thickness": onElement(
@@ -3209,15 +3198,15 @@ var props = func() map[string]prop {
 			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
 			readShadows, (*ctx).resolveShadows, shadows).painted(),
-		propOutlineWidth: field(func(c *computed.Computed) *float32 { return &c.OutlineWidth }, borderWidthOf, widths),
-		"outline-style":  keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
+		propOutlineWidth: onElement(func(c *computed.Computed) *float32 { return &c.OutlineWidth },
+			one(readWidth), (*ctx).resolveWidth, widths),
+		"outline-style": keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
 		"outline-color": currentField(computed.OutlineCurrent,
 			func(c *computed.Computed) *color.Color { return &c.OutlineColor }).painted(),
 		"outline-offset": onElement(func(c *computed.Computed) *float32 { return &c.OutlineOffset },
 			one(readLength), (*ctx).resolvePixels, numbers(-math.MaxFloat32, math.MaxFloat32)),
-		propOpacity: field(func(c *computed.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
-			return float32(clamp01(float64(x.num(v[0]))))
-		}, numbers(0, 1)).painted(),
+		propOpacity: onElement(func(c *computed.Computed) *float32 { return &c.Opacity },
+			one(readNumber), (*ctx).resolveFraction, numbers(0, 1)).painted(),
 		"transform": onElement(func(c *computed.Computed) *[]computed.TransformOp { return &c.Transform },
 			readTransforms, (*ctx).resolveTransforms, transforms).painted(),
 		"filter": onElement(func(c *computed.Computed) *[]computed.Filter { return &c.Filters },
@@ -3680,28 +3669,6 @@ func tiling(_ *ctx, v []Component) computed.BackgroundRepeat {
 	}
 	t := tilings[strings.ToLower(v[0].Text)]
 	return computed.BackgroundRepeat{X: t, Y: t}
-}
-
-func gridLine(x *ctx, v []Component) computed.GridLine {
-	var g computed.GridLine
-	span, n := false, 0
-	for _, c := range v {
-		switch {
-		case isWord(c, "auto"):
-		case isWord(c, "span"):
-			span = true
-		case c.Kind == Ident:
-			g.Name = c.Text
-		default:
-			n = x.whole(c)
-		}
-	}
-	if span {
-		g.Span = max(n, 1)
-	} else {
-		g.Line = n
-	}
-	return g
 }
 
 // fontKeywords are font-size's keywords, Font.Keyword counting from 1,

@@ -75,33 +75,6 @@ func checkEmphasisStyle(v []Component) error {
 	return err
 }
 
-// emphasisStyleOf is text-emphasis-style's computed value, as Chrome
-// writes it: a missing shape is the writing mode's, circle across and
-// sesame down; filled goes unsaid.
-func emphasisStyleOf(x *ctx, v []Component) string {
-	given := items(v)
-	if given[0].Kind == String {
-		return cssString(given[0].Text)
-	}
-	if isWord(given[0], kwNone) {
-		return kwNone
-	}
-
-	marks, _ := readEmphasisStyle(given)
-	shape := marks.shape
-	if shape == "" {
-		shape = kwCircle
-		if x.c.Mode.Vertical() {
-			shape = kwSesame
-		}
-	}
-	if marks.fill == kwOpen {
-		return kwOpen + " " + shape
-	}
-
-	return shape
-}
-
 // readEmphasisPosition reads auto, or over or under with right or left
 // beside it, right going unsaid.
 func readEmphasisPosition(v []Component) (string, error) {

@@ -164,3 +164,127 @@ func (x *ctx) resolveWeight(s specifiedWeight) float32 {
 
 	return s.number
 }
+
+// resolveWhole is an integer on the element: as written, or its math
+// worked out and rounded to the nearest, halves up.
+func (x *ctx) resolveWhole(s specifiedWhole) int {
+	if s.plain {
+		return s.n
+	}
+
+	return int(math.Floor(float64(x.resolveNumber(s.math)) + 0.5))
+}
+
+// resolveAtLeastOne is an integer on the element, never below 1.
+func (x *ctx) resolveAtLeastOne(s specifiedWhole) int {
+	return max(x.resolveWhole(s), 1)
+}
+
+// resolveCount is column-count: 0 for auto, else at least 1.
+func (x *ctx) resolveCount(s specifiedCount) int {
+	if s.auto {
+		return 0
+	}
+
+	return max(x.resolveWhole(s.whole), 1)
+}
+
+// resolveLines is hyphenate-limit-lines: no limit, or a count never below 0.
+func (x *ctx) resolveLines(s specifiedLines) computed.HyphenLines {
+	if s.noLimit {
+		return computed.HyphenLines{NoLimit: true}
+	}
+
+	return computed.HyphenLines{N: max(x.resolveWhole(s.whole), 0)}
+}
+
+// resolveGridLine is a grid line: its name, and its number as a span of
+// at least 1 or as the line.
+func (x *ctx) resolveGridLine(s specifiedGridLine) computed.GridLine {
+	g := computed.GridLine{Name: s.name}
+	n := 0
+	if s.numbered {
+		n = x.resolveWhole(s.n)
+	}
+	if s.span {
+		g.Span = max(n, 1)
+	} else {
+		g.Line = n
+	}
+
+	return g
+}
+
+// resolveBaselineShift is baseline-shift: its word, or its length on the
+// element.
+func (x *ctx) resolveBaselineShift(s specifiedBaselineShift) computed.BaselineShift {
+	if s.word != "" {
+		return computed.BaselineShift{Word: s.word}
+	}
+
+	return computed.BaselineShift{Length: x.resolveLength(s.length)}
+}
+
+// resolveSizeAdjust is font-size-adjust: none, the font's own ratio for
+// from-font, else the number worked out and never below 0.
+func (x *ctx) resolveSizeAdjust(s specifiedSizeAdjust) computed.FontSizeAdjust {
+	if s.none {
+		return computed.FontSizeAdjust{}
+	}
+	adjust := computed.FontSizeAdjust{Set: true, Metric: s.metric}
+	if s.fromFont {
+		adjust.Value = x.fontRatio(s.metric)
+		return adjust
+	}
+	adjust.Value = max(x.resolveNumber(s.value), 0)
+
+	return adjust
+}
+
+// resolveEmphasis is text-emphasis-style's computed text: the string,
+// none, or the marks, the shape circle by default, sesame in vertical text.
+func (x *ctx) resolveEmphasis(s specifiedEmphasis) string {
+	if s.quoted {
+		return s.text
+	}
+	if s.none {
+		return kwNone
+	}
+	shape := s.marks.shape
+	if shape == "" {
+		shape = kwCircle
+		if x.c.Mode.Vertical() {
+			shape = kwSesame
+		}
+	}
+	if s.marks.fill == kwOpen {
+		return kwOpen + " " + shape
+	}
+
+	return shape
+}
+
+// resolveFloat is float: its side, inline-start and inline-end by the
+// element's direction.
+func (x *ctx) resolveFloat(word string) computed.Float {
+	sides := map[string]computed.Float{
+		kwNone:  computed.FloatNone,
+		kwLeft:  computed.FloatLeft,
+		kwRight: computed.FloatRight,
+	}
+
+	return sidedWord(x, word, sides, computed.FloatLeft, computed.FloatRight)
+}
+
+// resolveClear is clear: its side, inline-start and inline-end by the
+// element's direction.
+func (x *ctx) resolveClear(word string) computed.Clear {
+	sides := map[string]computed.Clear{
+		kwNone:  computed.ClearNone,
+		kwLeft:  computed.ClearLeft,
+		kwRight: computed.ClearRight,
+		"both":  computed.ClearBoth,
+	}
+
+	return sidedWord(x, word, sides, computed.ClearLeft, computed.ClearRight)
+}
