@@ -46,7 +46,7 @@ func run(args []string, out, complaints io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if _, err = io.WriteString(complaints, warning(study)); err != nil {
+	if _, err = io.WriteString(complaints, warnings(study)); err != nil {
 		return err
 	}
 	users, err := usersOf(*others)
@@ -77,37 +77,21 @@ func measure() (*cut.Study, error) {
 		return nil, err
 	}
 
-	return hold(pkg, plan())
+	return cut.NewStudy(pkg, plan()), nil
 }
 
-// hold is pkg against target, refused when that places a file pkg does not
-// have. A file it does not place is only told, by warning and in the page.
-func hold(pkg *cut.Package, target *cut.Plan) (*cut.Study, error) {
-	if gone := target.Gone(pkg); len(gone) > 0 {
-		return nil, fmt.Errorf("homes.go places %v, which are gone", gone)
+// warnings are a line on the files homes.go does not place and one on
+// those it places that are gone, "" when it is true to the package.
+func warnings(s *cut.Study) string {
+	var lines strings.Builder
+	if unplaced := s.Plan.Homeless(s.Package); len(unplaced) > 0 {
+		lines.WriteString("warning: homes.go does not place: " + strings.Join(bare(unplaced), ", ") + "\n")
+	}
+	if gone := s.Plan.Gone(s.Package); len(gone) > 0 {
+		lines.WriteString("warning: homes.go places what is gone: " + strings.Join(bare(gone), ", ") + "\n")
 	}
 
-	return cut.NewStudy(pkg, target), nil
-}
-
-// warning is a line on the files homes.go does not place, "" when it
-// places them all.
-func warning(s *cut.Study) string {
-	unplaced := bare(s.Plan.Homeless(s.Package))
-	if len(unplaced) == 0 {
-		return ""
-	}
-	files := "files"
-	if len(unplaced) == 1 {
-		files = "file"
-	}
-
-	return fmt.Sprintf(
-		"warning: homes.go places %d %s of ui/css nowhere: %s\n",
-		len(unplaced),
-		files,
-		strings.Join(unplaced, ", "),
-	)
+	return lines.String()
 }
 
 // usersOf are the users in ember and in others, given as name=folder.
