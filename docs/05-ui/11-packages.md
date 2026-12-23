@@ -12,7 +12,7 @@ Phases 0 and 1 are done: the guard, and the loose pieces that left `ui/css`. Pha
 |---|---|
 | `ui` | the elements, the Document, events, behaviours and the text APIs (`ui.Style`, `ui.CSS`); the element constructors such as `ui.Div` and `ui.Button`; the default look of the elements |
 | `ui/css` | the CSS language and, with it, the style engine and the animation engine: tokens, parser, matching, cascade, transitions, animations |
-| `ui/internal` | the DOM and the computed style (`ui/internal/style`), and what the other packages share |
+| `ui/internal` | the DOM and the computed style (`ui/internal/computed`), and what the other packages share |
 | `ui/layout`, `ui/paint` | where boxes go, and how they are drawn on a canvas; both free of `ui/css` |
 | `ui/control` | what the form controls do, apart from any look |
 | `ui/kit` | ember's components and their look, built from the elements and written in CSS |
