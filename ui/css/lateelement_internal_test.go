@@ -121,6 +121,13 @@ func TestARandomNumberOnTheElementIsTheMaths(t *testing.T) {
 	assert.Equal(t, times, tokens.OwnRare().BorderImageWidth.Top)
 	twice := computed.ImageWidth{Kind: computed.WidthTimes, V: 2}
 	assert.Equal(t, twice, late.OwnRare().MaskBorder.Outset.Top, "calc(2) is two border widths")
+
+	bounded := elementStyleUnder(t, `.p { --i: calc(infinity); --n: calc(-1);
+		border-image-width: var(--i); border-image-outset: var(--n) }`, false)
+	capped := computed.ImageWidth{Kind: computed.WidthTimes, V: computed.MaxLength}
+	assert.Equal(t, capped, bounded.OwnRare().BorderImageWidth.Top, "infinity border widths: the cap of lengths")
+	none := computed.ImageWidth{Kind: computed.WidthTimes, V: 0}
+	assert.Equal(t, none, bounded.OwnRare().BorderImageOutset.Top, "a negative count is none")
 }
 
 // elementStyleUnder is the computed style of a div of class p, the second
