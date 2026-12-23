@@ -70,18 +70,18 @@ func filesOf() map[cut.Home]string {
 			cornershorthands counterlonghand counterstyle crossfade cssom cursor
 			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
-			flexwrap fontface fontmoving fontshorthand fontsizeadjust fontstretch
-			fontstyle fontsynthesis fontvariations fontweight function
+			flexwrap fontface fontmoving fontpalette fontshorthand fontsizeadjust
+			fontstretch fontstyle fontsynthesis fontvariations fontweight function
 			gapmoving gaprules gradient gradientmethod grammar gridareas
 			gridlanes hyphenation imagefunction import individualtransforms
 			initialletter inspect interactivity join justification keywords late
 			legacygradient maskborder math media motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
-			pseudo radius random readlength relativespecified ruleinsets
-			rulelists scheme scrollstate selector sheettext shapefunc shapeoutside
-			shapespecified shorthandtext shorthandtext_grid sizetext snap
-			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
+			pseudo radius random readelement readlength relativespecified ruleinsets rulelists scheme
+			scrollstate selector shapefunc shapeoutside shapespecified sheettext shorthandtext
+			shorthandtext_grid sizetext snap spacingmoving specified_align specified_anchor specified_fonts
+			specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix stylerange subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
@@ -89,17 +89,16 @@ func filesOf() map[cut.Home]string {
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade colourexpr colourfamily compute
-			conditionreader containerstate controlparts counters counterstyleset cycles
-			described firsts fontfacerules generated gradientdraw interpolate keywordfamily
-			lengthfamily linebreak logical measures mediarules pathdata pathshape
-			positiontry properties resolvelength rotate3d
+			ancestors animations cascade colourexpr colourfamily compute conditionreader containerstate
+			controlparts counters counterstyleset cycles described elementfamily firsts fontfacerules
+			generated gradientdraw interpolate keyframesrules keywordfamily lengthfamily linebreak logical
+			measures mediarules pathdata pathshape plainfamily positiontry properties resolveelement
+			resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix
 			varscache`,
 		typed:  `property sheet`,
 		medium: `sizes`,
-		fonts:  `fontpalette`,
 		markup: `default hints`,
 	}
 }
@@ -113,7 +112,7 @@ func declsOf() map[cut.Home]string {
 		engine:    `takesProperty takesDeclared tableName`,
 		selectors: `Selector Specificity`,
 		typed: `
-			Declaration Rule Sheet Keyframes Keyframe PositionTry
+			Declaration Rule Sheet
 			PropertyDefinition CounterStyle`,
 	}
 }

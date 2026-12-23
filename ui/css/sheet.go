@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/ui/internal/fontfaces"
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 
@@ -11,11 +12,11 @@ import (
 type Sheet struct {
 	Name          string
 	Rules         []sheetRule
-	Keyframes     []Keyframes
+	Keyframes     []keyframesRule
 	CounterStyles []CounterStyle
-	PositionTries []PositionTry
+	PositionTries []rules.PositionTry
 	faces         []fontFaceRule
-	palettes      []FontPaletteValues
+	palettes      []fontfaces.Palette
 	once          sync.Once
 	index         *index
 	// media are its @media rules' queries, in the order they open.
@@ -67,25 +68,4 @@ type sheetRule struct {
 	// nest is, from 1, the place in its sheet's nests of the outermost
 	// rule holding others it was read from, 0 for none.
 	nest int
-}
-
-// Keyframes is an @keyframes rule: what the animations naming it run
-// through, a keyframe for each offset its selectors give, in the order
-// written.
-type Keyframes struct {
-	Name   string
-	Frames []Keyframe
-	Pos    Pos
-	// media are the @media rules it stands in, as a sheetRule's, and written
-	// its name as written.
-	media   []int
-	written string
-}
-
-// Keyframe is the declarations of one offset of an @keyframes rule, from
-// 0 to 1, with the animation-timing-function of the interval it begins
-// among them.
-type Keyframe struct {
-	At    float32
-	Decls []Declaration
 }

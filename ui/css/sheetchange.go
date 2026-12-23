@@ -71,7 +71,7 @@ func reachOf(s *Sheet) reach {
 		if r.frames == nil {
 			r.frames = map[string]bool{}
 		}
-		r.frames[k.Name] = true
+		r.frames[k.Name()] = true
 	}
 	for _, rule := range s.Rules {
 		if rule.Starting() || len(rule.Containers()) > 0 || rule.Scope() != nil {
