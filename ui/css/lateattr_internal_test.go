@@ -16,6 +16,8 @@ type attributes map[string]string
 func (attributes) Custom(string) (any, bool)      { return nil, false }
 func (attributes) Environment(string) (any, bool) { return nil, false }
 
+func (attributes) SiblingPlace() (int, int) { return 1, 1 }
+
 func (a attributes) Attribute(name string) (string, bool) {
 	text, set := a[name]
 

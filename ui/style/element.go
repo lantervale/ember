@@ -20,4 +20,9 @@ type Element interface {
 	// shares neither the value nor the style it went into with another
 	// element, and a change of the attribute restyles the element.
 	Attribute(name string) (string, bool)
+	// SiblingPlace is the element's place among its parent's elements,
+	// from 1, and how many they are; a pseudo-element's are its
+	// element's, an element with no parent is the first of one. The
+	// answer is the element's own, as an attribute's is.
+	SiblingPlace() (index, count int)
 }
