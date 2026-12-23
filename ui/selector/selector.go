@@ -9,11 +9,13 @@ import (
 // and ID begin one; its methods ask for more of the element (Class, ID, Attr,
 // Is, Where, Not, Has), for a state of it (Hover, Focus, Checked, Disabled) or
 // for its place (FirstChild, NthChild, Empty), or go on to another (Child,
-// Descendant, Next, Later), each returning a new selector:
+// Descendant, Next, Later), each returning a new selector. Before, After,
+// Selection and the other parts of an element end it, as a PseudoElement:
 //
 //	selector.Tag("a").Class("external")
 //	selector.ID("menu").Child(selector.Class("item").Not(selector.Class("off")))
 //	selector.Tag("button").Hover().Not(selector.Any().Disabled())
+//	selector.Class("item").Hover().Before()
 type Selector = selectors.Selector
 
 // Compound is the part of a selector about one element, between two

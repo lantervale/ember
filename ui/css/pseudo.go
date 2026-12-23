@@ -108,27 +108,27 @@ var pseudoElements = map[string]pseudoElement{
 
 	// A scroll container's bars, as Chrome draws them once its
 	// ::-webkit-scrollbar is styled (decision 0158).
-	webkitScrollbar:     {},
-	scrollbarTrack:      {},
-	scrollbarTrackPiece: {},
-	scrollbarThumb:      {},
-	scrollbarCorner:     {},
-	scrollbarButton:     {},
-	webkitResizer:       {},
+	selectors.Scrollbar:           {},
+	selectors.ScrollbarTrack:      {},
+	selectors.ScrollbarTrackPiece: {},
+	selectors.ScrollbarThumb:      {},
+	selectors.ScrollbarCorner:     {},
+	selectors.ScrollbarButton:     {},
+	selectors.Resizer:             {},
 
 	// The parts of a range, a progress and a meter, as Chrome lays them
 	// out once the control's appearance is none (decision 0160).
-	sliderContainer:   {},
-	sliderTrack:       {},
-	sliderThumb:       {},
-	progressBar:       {},
-	progressValue:     {},
-	meterBar:          {},
-	meterOptimum:      {},
-	meterSuboptimum:   {},
-	meterEvenLessGood: {},
-	progressInner:     {},
-	meterInner:        {},
+	selectors.SliderContainer:   {},
+	selectors.SliderTrack:       {},
+	selectors.SliderThumb:       {},
+	selectors.ProgressBar:       {},
+	selectors.ProgressValue:     {},
+	selectors.MeterBar:          {},
+	selectors.MeterOptimum:      {},
+	selectors.MeterSuboptimum:   {},
+	selectors.MeterEvenLessGood: {},
+	selectors.ProgressInner:     {},
+	selectors.MeterInner:        {},
 
 	"part":                           {status: pseudoUnmatched, form: formFunction},
 	"slotted":                        {status: pseudoUnmatched, form: formFunction},
@@ -178,32 +178,6 @@ func tableName(name string) string {
 	return name
 }
 
-// The parts of a scroll container's bars.
-const (
-	webkitScrollbar     = "-webkit-scrollbar"
-	scrollbarTrack      = "-webkit-scrollbar-track"
-	scrollbarTrackPiece = "-webkit-scrollbar-track-piece"
-	scrollbarThumb      = "-webkit-scrollbar-thumb"
-	scrollbarCorner     = "-webkit-scrollbar-corner"
-	scrollbarButton     = "-webkit-scrollbar-button"
-	webkitResizer       = "-webkit-resizer"
-)
-
-// The parts of the controls drawn from their CSS.
-const (
-	progressInner     = "-webkit-progress-inner-element"
-	meterInner        = "-webkit-meter-inner-element"
-	sliderContainer   = "-webkit-slider-container"
-	sliderTrack       = "-webkit-slider-runnable-track"
-	sliderThumb       = "-webkit-slider-thumb"
-	progressBar       = "-webkit-progress-bar"
-	progressValue     = "-webkit-progress-value"
-	meterBar          = "-webkit-meter-bar"
-	meterOptimum      = "-webkit-meter-optimum-value"
-	meterSuboptimum   = "-webkit-meter-suboptimum-value"
-	meterEvenLessGood = "-webkit-meter-even-less-good-value"
-)
-
 // ownPart reports whether name is a vendor's pseudo-element ui styles
 // under that name, as written: a part of Chrome's scrollbars.
 func ownPart(name string) bool {
@@ -214,15 +188,17 @@ func ownPart(name string) bool {
 // scrollbarPart reports whether name is a part of a scrollbar, which
 // takes the pseudo-classes of partStates.
 func scrollbarPart(name string) bool {
-	return strings.HasPrefix(name, webkitScrollbar) || name == webkitResizer
+	return strings.HasPrefix(name, selectors.Scrollbar) || name == selectors.Resizer
 }
 
 // controlPart reports whether name is a part of a range, a progress or a
 // meter, which takes :hover and :active.
 func controlPart(name string) bool {
 	switch name {
-	case progressInner, meterInner, sliderContainer, sliderTrack, sliderThumb, progressBar, progressValue, meterBar,
-		meterOptimum, meterSuboptimum, meterEvenLessGood:
+	case selectors.ProgressInner, selectors.ProgressBar, selectors.ProgressValue,
+		selectors.SliderContainer, selectors.SliderTrack, selectors.SliderThumb,
+		selectors.MeterInner, selectors.MeterBar,
+		selectors.MeterOptimum, selectors.MeterSuboptimum, selectors.MeterEvenLessGood:
 		return true
 	}
 	return false

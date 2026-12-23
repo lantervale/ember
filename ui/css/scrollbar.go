@@ -23,13 +23,13 @@ func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, vi
 	parent *computed.Computed) {
 	data := dom.Data(n)
 	own := data.BarsOwn
-	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, webkitScrollbar) {
-		own = r.part(n, c, rem, webkitScrollbar, 0)
+	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, selectors.Scrollbar) {
+		own = r.part(n, c, rem, selectors.Scrollbar, 0)
 	}
 	whole := r.restylesBars(data, c) || !own.Equal(data.BarsOwn)
 	data.BarsOwn = own
 	if c.Resizable() {
-		c.Resizer = r.part(n, c, rem, webkitResizer, 0)
+		c.Resizer = r.part(n, c, rem, selectors.Resizer, 0)
 		if !whole && data.Style != nil {
 			c.Resizer = data.Style.Resizer
 		}
@@ -37,7 +37,7 @@ func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, vi
 	if viewport {
 		r.viewportBars(c, n, rem, parent)
 	}
-	if c.ScrollbarWidth == 0 || c.ScrollbarColored || c.ScrollbarThin || !r.may(n, webkitScrollbar) {
+	if c.ScrollbarWidth == 0 || c.ScrollbarColored || c.ScrollbarThin || !r.may(n, selectors.Scrollbar) {
 		data.BarsShown = nil
 		return
 	}
@@ -81,7 +81,7 @@ func (r *restyler) viewportBars(c *computed.Computed, n *dom.Node, rem float32, 
 		}
 	}
 	if view == nil || view.ScrollbarWidth == 0 || view.ScrollbarColored || view.ScrollbarThin ||
-		!r.may(n, webkitScrollbar) {
+		!r.may(n, selectors.Scrollbar) {
 		return
 	}
 	data := dom.Data(root)
@@ -116,11 +116,11 @@ func (r *restyler) barParts(box, el *computed.Computed, n *dom.Node, rem float32
 		}
 		return selectors.PartVertical | always | corner
 	}
-	v := r.part(n, el, rem, webkitScrollbar, orient(false)|held(false, computed.BarBackground))
+	v := r.part(n, el, rem, selectors.Scrollbar, orient(false)|held(false, computed.BarBackground))
 	if v == nil {
 		return nil
 	}
-	h := r.part(n, el, rem, webkitScrollbar, orient(true)|held(true, computed.BarBackground))
+	h := r.part(n, el, rem, selectors.Scrollbar, orient(true)|held(true, computed.BarBackground))
 	thickness := func(st *computed.Computed, l computed.Length) float32 {
 		if st.Display == computed.DisplayNone {
 			return 0
@@ -142,10 +142,10 @@ func (r *restyler) barParts(box, el *computed.Computed, n *dom.Node, rem float32
 		first := selectors.PartStart | selectors.PartDecrement
 		last := selectors.PartEnd | selectors.PartIncrement
 		b := computed.BarParts{Bar: st,
-			Track: part(scrollbarTrack, barTrack, 0),
-			Start: part(scrollbarTrackPiece, computed.BarBackTrack, first|selectors.PartNoButton),
-			End:   part(scrollbarTrackPiece, computed.BarForwardTrack, last|selectors.PartNoButton),
-			Thumb: part(scrollbarThumb, computed.BarThumb, 0),
+			Track: part(selectors.ScrollbarTrack, barTrack, 0),
+			Start: part(selectors.ScrollbarTrackPiece, computed.BarBackTrack, first|selectors.PartNoButton),
+			End:   part(selectors.ScrollbarTrackPiece, computed.BarForwardTrack, last|selectors.PartNoButton),
+			Thumb: part(selectors.ScrollbarThumb, computed.BarThumb, 0),
 		}
 		buttons := [4]selectors.PartState{
 			first,
@@ -154,12 +154,12 @@ func (r *restyler) barParts(box, el *computed.Computed, n *dom.Node, rem float32
 			last,
 		}
 		for i, at := range buttons {
-			b.Buttons[i] = part(scrollbarButton, computed.BarBackStart+computed.BarPart(i), at)
+			b.Buttons[i] = part(selectors.ScrollbarButton, computed.BarBackStart+computed.BarPart(i), at)
 		}
 		return b
 	}
 	out.Parts = &computed.ScrollbarParts{V: bar(v, false), H: bar(h, true),
-		Corner: r.part(n, el, rem, scrollbarCorner, 0)}
+		Corner: r.part(n, el, rem, selectors.ScrollbarCorner, 0)}
 	return out
 }
 
