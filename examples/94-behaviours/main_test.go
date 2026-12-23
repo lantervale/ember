@@ -134,6 +134,15 @@ func TestTheQuestShowsItsTextOnceItsTitleIsPressed(t *testing.T) {
 	assert.Empty(t, align.Check(s.doc))
 }
 
+func TestTheFrameShowsItsPictureThreeTimesItsSize(t *testing.T) {
+	s := show(framing)
+	frame := s.doc.ByID("frame")
+
+	assert.InDelta(t, 72, frame.Box().W, 0.01)
+	assert.InDelta(t, 72, frame.Box().H, 0.01, "its height keeps the picture's ratio")
+	assert.Empty(t, s.doc.Warnings())
+}
+
 func TestTheBarFillsByItsValue(t *testing.T) {
 	s := show(loading)
 	bar := s.doc.ByID("loading")

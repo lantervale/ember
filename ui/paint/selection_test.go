@@ -123,6 +123,11 @@ func TestAPictureInsideASelectionIsTinted(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 100, H: 50}, rects[0].Rect)
 	assert.Equal(t, pageSelection, rects[0].Color)
 	assert.Empty(t, selected(el(0, 0, 400, 300, nil, img), chosen{}).of("rect"))
+
+	neutral := ctl(dom.Unknown, 100, 50, "src", "arrow")
+	neutral.Node.SetBehaviour(dom.ShowsPicture)
+	tinted := selected(el(0, 0, 400, 300, nil, neutral), chosen{holds: neutral.Node})
+	assert.Equal(t, rects, tinted.of("rect"), "an element of any tag given one")
 }
 
 func TestTheSelectionOfAVerticalLineIsDrawnAlongIt(t *testing.T) {

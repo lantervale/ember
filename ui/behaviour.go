@@ -106,6 +106,13 @@ func Discloser() Arg { return behaviour(dom.Discloser) }
 // element no look: what shows the value is the program's.
 func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
 
+// ShowPicture has an element of any tag do what an img does: it shows the
+// picture its src names, or the one it chooses from its srcset or from the
+// Sources before it in a Picture, at the picture's size unless its style
+// gives it one. Its alt names it to automation and stands in for a picture
+// that isn't found. What is inside it is not shown.
+func ShowPicture() Arg { return behaviour(dom.ShowsPicture) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -143,6 +150,9 @@ func toggles(n *Node) bool { return n.Behaviour() == dom.Discloser }
 
 // progresses reports whether n does what a progress does.
 func progresses(n *Node) bool { return n.Behaviour() == dom.ShowsProgress }
+
+// pictures reports whether n does what an img does.
+func pictures(n *Node) bool { return n.Behaviour() == dom.ShowsPicture }
 
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.

@@ -325,6 +325,7 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 		Frame: 40,
 		Env:   map[string]string{CaptureMouse: "160,80@0;160,80@8;300,20@20;left:5-7"},
 	},
+	{Out: "05-ui/show-picture.png", Run: behaviours, Args: []string{behaviour, "picture"}, Frame: 30},
 	{Out: "05-ui/show-progress.png", Run: behaviours, Args: []string{behaviour, "progress"}, Frame: 30},
 	{Out: "05-ui/press.png", Run: behaviours, Args: []string{behaviour, "press"}},
 	{Out: "05-ui/range.png", Run: behaviours, Args: []string{behaviour, "range"}},

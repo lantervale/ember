@@ -33,6 +33,8 @@ const (
 	Discloser
 	// ShowsProgress says how far something is, out of its max.
 	ShowsProgress
+	// ShowsPicture shows the picture its src names in place of its children.
+	ShowsPicture
 	behaviourCount
 )
 
@@ -49,6 +51,7 @@ var behaviourNames = [behaviourCount]string{
 	Disclosure:    "disclosure",
 	Discloser:     "discloser",
 	ShowsProgress: "progress",
+	ShowsPicture:  "picture",
 }
 
 // String is the behaviour's name, "" for none.
@@ -71,6 +74,7 @@ var tagBehaviours = [tagCount]Behaviour{
 	Details:  Disclosure,
 	Summary:  Discloser,
 	Progress: ShowsProgress,
+	Img:      ShowsPicture,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

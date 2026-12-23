@@ -28,8 +28,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [choice](#choice) | `ui.Choose()` | `select` |
 | [disclosure](#disclosure) | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 | [progress](#progress) | `ui.ShowProgress()` | `progress` |
+| [picture](#picture) | `ui.ShowPicture()` | `img` |
 
-Pictures still belong to their tags, the last to become a behaviour ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other types of `input` (`radio`, `file`, `color`…) keep their controls to themselves: only the tag has them.
 
 ## Press
 
@@ -343,6 +344,31 @@ load-fill {
 }
 ```
 
+## Picture
+
+![A framed panel, three times its size, its pixels sharp](show-picture.png "ember · picture")
+
+```go
+frame := ui.Element("wall-frame", ui.ShowPicture(),
+	ui.Attr("src", "panel.png"),
+	ui.Attr("alt", "A framed panel"),
+)
+```
+
+It shows a picture at the picture's own size, or at the size your sheet gives it, keeping its ratio where one side is set. Its `alt` names it to automation, and stands in for a picture that isn't found. It takes no focus, and a click on it goes to the control it is in.
+
+| Attribute | |
+|---|---|
+| `src` | the picture, found as an `img`'s ([img](02-elements/35-img.md)); changed, the element shows the new one |
+| `srcset`, `sizes` | pictures to choose from, by the screen's density or the width it takes. The `ui.Source`s before it in a `ui.Picture` are read too |
+| `loading`, `fetchpriority` | when its picture is asked for, as an `img`'s |
+| `alt` | its name, and its words while it has no picture |
+
+- What is inside it is not shown: a caption goes beside it.
+- `width` and `height` as attributes size an `img` alone. Write them in your sheet.
+- `object-fit`, `object-position` and `image-rendering` place and draw it.
+- A copy as HTML writes the element as it is, which a browser shows no picture for. Use `ui.Img` for what is meant to be copied.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -368,6 +394,8 @@ load-fill {
 [disclose.go](../../examples/94-behaviours/disclose.go)
 
 [progress.go](../../examples/94-behaviours/progress.go)
+
+[picture.go](../../examples/94-behaviours/picture.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 

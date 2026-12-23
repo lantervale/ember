@@ -70,7 +70,7 @@ func marked(b *box.Box) bool {
 		return false
 	}
 	does := b.Node.Behaviour()
-	if does.EditsText() || does == dom.Choice {
+	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
 		return true
 	}
 	t := b.Node.Tag()
@@ -78,7 +78,7 @@ func marked(b *box.Box) bool {
 		return true
 	}
 	return t == dom.Input || t == dom.Progress || t == dom.Meter ||
-		t == dom.Img || t == dom.Svg || t == dom.Canvas || t == dom.Iframe
+		t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
 // modal reports whether b is a dialog shown modal, with a backdrop.
@@ -167,7 +167,11 @@ func (p *painter) marks(e entry, alpha float32) {
 	}
 	ink := fade(st.Color, alpha)
 	c := content(e)
-	if _, replaced := dom.ContentPicture(n); replaced && n.Tag() != dom.Img {
+	if n.Behaviour() == dom.ShowsPicture {
+		p.elementPicture(e, alpha)
+		return
+	}
+	if _, replaced := dom.ContentPicture(n); replaced {
 		p.img(e, alpha)
 		return
 	}
@@ -203,13 +207,8 @@ func (p *painter) marks(e entry, alpha float32) {
 			c = partRect(e, c)
 		}
 		p.meter(n, c, st, alpha)
-	case dom.Img, dom.Svg:
-		p.img(e, alpha)
-		if p.sel != nil && p.sel.Holds(e.b.Node) {
-			// a picture inside a selection is tinted with it, as Chrome's
-			back, _ := p.selectionColors(shown(e.b), color.Color{}, alpha)
-			p.s.Rect(p.snap(content(e)), back)
-		}
+	case dom.Svg:
+		p.elementPicture(e, alpha)
 	case dom.Canvas, dom.Iframe:
 		p.canvasElement(e, c)
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
@@ -225,7 +224,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Br,
 		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup: // only marked controls come here
+		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Img: // only marked controls come here
 	}
 }
 

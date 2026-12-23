@@ -434,12 +434,12 @@ func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
 }
 
 // isField reports an element that shows what it holds in place of its children: text to
-// edit, or a choice, whose rows are inside it when it is a listbox. It never spreads over
+// edit, a picture, or a choice, whose rows are inside it when it is a listbox. It never spreads over
 // its line's boxes.
 func isField(e *dom.Node) bool {
 	does := e.Behaviour()
 
-	return does.EditsText() || does == dom.Choice
+	return does.EditsText() || does == dom.Choice || does == dom.ShowsPicture
 }
 
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {

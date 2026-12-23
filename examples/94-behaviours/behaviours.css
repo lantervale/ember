@@ -336,3 +336,8 @@ body {
 	width: 100%;
 	opacity: 0.4;
 }
+
+.frame {
+	width: 72px;
+	image-rendering: pixelated;
+}

@@ -44,7 +44,7 @@ func partOf(e *dom.Node) computed.TablePart {
 		return computed.NoTablePart
 	}
 	switch e.Tag() { //nolint:exhaustive // the replaced elements, never a table's parts
-	case dom.Img, dom.Svg, dom.Canvas, dom.Iframe:
+	case dom.Svg, dom.Canvas, dom.Iframe:
 		return computed.NoTablePart
 	}
 	if pictured(e) {
