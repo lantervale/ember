@@ -78,18 +78,18 @@ func filesOf() map[cut.Home]string {
 			legacygradient maskborder math media motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
-			pseudo radius random readlength relativespecified ruleinsets
+			pseudo radius random readalign readlength relativespecified ruleinsets
 			rulelists scheme scrollstate selector sheettext shapefunc shapeoutside
 			shapespecified shorthandtext shorthandtext_grid sizetext snap
 			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours
 			specifiedmath specifiedmix stylerange subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
-			textwrap token tracksmoving transformlist urlparam variant vendors
+			textwrap token tracksmoving transformlist urlparam values variant vendors
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade colourexpr colourfamily compute
+			alignfamily ancestors animations cascade colourexpr colourfamily compute
 			conditionreader containerstate controlparts counters counterstyleset cycles
 			described firsts fontfacerules generated gradientdraw interpolate keywordfamily
 			lengthfamily linebreak logical measures mediarules pathdata pathshape
