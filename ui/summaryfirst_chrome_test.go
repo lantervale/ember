@@ -1,0 +1,59 @@
+//go:build chrome
+
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/internal/chrome"
+)
+
+// TestTabGoesToASummaryFirstAsChrome tabs through a details whose summary is
+// written after a button, in Chrome and here.
+func TestTabGoesToASummaryFirstAsChrome(t *testing.T) {
+	page := func() *ui.Node {
+		return ui.Details(
+			ui.Open(),
+			ui.Button(ui.ID("above"), ui.Text("Above")),
+			ui.Summary(ui.ID("head"), ui.Text("The old well")),
+			ui.Button(ui.ID("below"), ui.Text("Below")),
+		)
+	}
+
+	d := ui.NewDocument()
+	d.Body().Append(ui.Button(ui.ID("start"), ui.Text("Start")), page())
+	srv, _ := chrome.Serve(t, d, nil, 0)
+	s := chrome.Open(t, srv.URL, geom.V2(400, 300), 1)
+
+	var chromes []string
+	for range 4 {
+		var id string
+		s.Key("Tab", 0)
+		s.Eval("document.activeElement.id", &id)
+		chromes = append(chromes, id)
+	}
+
+	start := ui.Button(ui.ID("start"), ui.Text("Start"))
+	n := page()
+	l := liveDoc(t, start, n)
+	l.doc.Focus(start)
+	l.frames(1)
+	ours := []string{"start"}
+	for range 3 {
+		l.key(input.KeyTab)
+		for _, c := range n.Children() {
+			if l.doc.Focused(c) {
+				id, _ := c.Attr("id")
+				ours = append(ours, id)
+			}
+		}
+	}
+
+	assert.Equal(t, []string{"start", "head", "above", "below"}, chromes)
+	assert.Equal(t, chromes, ours)
+}

@@ -4599,10 +4599,6 @@ func closedSlot(n *dom.Node) bool {
 	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
 		return false
 	}
-	for _, c := range p.Children() {
-		if !c.IsText() && c.Behaviour() == dom.Discloser {
-			return c != n
-		}
-	}
-	return true
+
+	return dom.FirstDiscloser(p) != n
 }
