@@ -2186,41 +2186,12 @@ func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *c
 	}
 }
 
+// length is c, a length-percentage or a sizing keyword, on the element: read
+// with nothing of it, then resolved in its units.
 func (x *ctx) length(c Component) computed.Length {
-	if c.Kind == Ident {
-		switch strings.ToLower(c.Text) {
-		case kwMinContent:
-			return computed.Length{Kind: computed.MinContent}
-		case kwMaxContent, kwContent:
-			return computed.Length{Kind: computed.MaxContent}
-		case kwFitContent:
-			return computed.Length{Kind: computed.FitContent}
-		case kwStretch:
-			return computed.Length{Kind: computed.Stretch}
-		case kwNone:
-			return computed.Length{Kind: computed.None}
-		}
-		return computed.Length{}
-	}
-	if isCalcSize(c) {
-		return x.calcSize(c)
-	}
-	if c.Kind == Function && strings.EqualFold(c.Text, kwFitContent) {
-		l := x.length(items(c.Args)[0])
-		l.Kind = computed.FitContent
-		return l
-	}
-	d, _ := parseDim(c)
-	if d.IsFlex() {
-		return computed.Length{Kind: computed.Fr, Px: float32(d.Fr)}
-	}
-	d = d.Absolute(x.units(&d))
-	if len(d.terms) > 0 {
-		return computed.Length{Kind: computed.Fixed, Px: computed.Finite(d.Resolve(0), computed.MaxLength), IsPercent: true,
-			Calc: calcOf(d)}
-	}
-	return computed.Length{Kind: computed.Fixed, Px: computed.Finite(d.value(), computed.MaxLength),
-		Percent: computed.Finite(d.Pct, computed.MaxLength), IsPercent: d.HasPercent()}
+	s, _ := readLength(c)
+
+	return x.resolveLength(s)
 }
 
 // number is c as a number on the element, a percentage of 1, against
@@ -2680,7 +2651,7 @@ var props = func() map[string]prop {
 			"static": computed.Static, "relative": computed.Relative, "absolute": computed.Absolute,
 			"fixed": computed.FixedPosition, "sticky": computed.Sticky,
 		}),
-		"width":         sizeProp(func(c *computed.Computed) *computed.Length { return &c.Size.Width }),
+		"width":         widthProp(),
 		"height":        sizeProp(func(c *computed.Computed) *computed.Length { return &c.Size.Height }),
 		"min-width":     sizeProp(func(c *computed.Computed) *computed.Length { return &c.MinSize.Width }),
 		"min-height":    sizeProp(func(c *computed.Computed) *computed.Length { return &c.MinSize.Height }),

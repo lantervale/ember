@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -76,7 +77,7 @@ func watchFatal(path string) func() {
 		return func() {}
 	}
 	last := path + ".last"
-	kept := os.Rename(path, last) == nil
+	kept := setAside(path, last)
 	f, err := os.Create(path)
 	if err == nil {
 		err = debug.SetCrashOutput(f, debug.CrashOptions{})
@@ -111,24 +112,62 @@ func watchFatal(path string) func() {
 	}
 }
 
-// crashPath is where a crash log goes: path when the game gave one, else
-// crash.log in the user's config folder under the slug of title, the
-// primary window's, such as ember-survivors for "Ember Survivors"; the
-// temporary folder when there is no config folder. EMBER_CRASH_DIR names
-// a folder that stands in for the config folder, for the tests and
-// captures that run a program which may fail.
-func crashPath(path, title string) string {
-	if path != "" {
+// setAside moves the last crash's log from path to last, and reports
+// whether last holds one. A run killed from outside leaves an empty log at
+// path and the crash before it at last, which then stays.
+//
+//nolint:gosec // the game's own crash log, as writeCrash
+func setAside(path, last string) bool {
+	info, err := os.Stat(path)
+	if err == nil && info.Size() > 0 {
+		return os.Rename(path, last) == nil
+	}
+	_, err = os.Stat(last)
+
+	return err == nil
+}
+
+// crashPath is where a crash log goes: under the folder EMBER_CRASH_DIR
+// names, which whoever starts the program chose for this run; else path,
+// when the game gave one; else crash.log in the user's config folder, or
+// the temporary folder when there is none. Without path it goes under the
+// slug of title, the primary window's, such as ember-survivors for "Ember
+// Survivors".
+//
+// The config folder holds the logs of the programs the user runs, so a
+// hidden run never writes there, not even when path is in it: its log goes
+// in a temporary folder of its own.
+func crashPath(path, title string, hidden bool) string {
+	name := slug(title)
+	if dir := os.Getenv("EMBER_CRASH_DIR"); dir != "" {
+		return filepath.Join(dir, name, "crash.log")
+	}
+
+	config, err := os.UserConfigDir()
+	if err != nil {
+		config = os.TempDir()
+	}
+	refused := hidden && err == nil && within(config, path)
+	if path != "" && !refused {
 		return path
 	}
-	dir := os.Getenv("EMBER_CRASH_DIR")
-	if dir == "" {
-		var err error
-		if dir, err = os.UserConfigDir(); err != nil {
-			dir = os.TempDir()
-		}
+	if hidden {
+		own := name + "-" + strconv.Itoa(os.Getpid())
+		return filepath.Join(os.TempDir(), own, "crash.log")
 	}
-	return filepath.Join(dir, slug(title), "crash.log")
+
+	return filepath.Join(config, name, "crash.log")
+}
+
+// within reports whether path is in dir or below it.
+func within(dir, path string) bool {
+	full, err := filepath.Abs(path)
+	if err != nil {
+		return false
+	}
+	rel, err := filepath.Rel(dir, full)
+
+	return err == nil && filepath.IsLocal(rel)
 }
 
 // slug is title in lower case, words joined by hyphens: "ember" for none.

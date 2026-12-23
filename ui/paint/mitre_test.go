@@ -28,7 +28,7 @@ func TestSolidSidesOfOtherColoursAreMitered(t *testing.T) {
 	assert.Equal(t, blue, sides[0].Color)
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 10, H: 5}, sides[0].Rect)
 	assert.Empty(t, r.of("rect"), "no side is a rectangle over its neighbours' corners")
-	assert.Len(t, r.of("gradient"), 4, "both its edges smoothed, each side of the diagonal")
+	assert.Len(t, r.of("mesh"), 4, "both its edges smoothed, each side of the diagonal")
 
 	frame := el(10, 10, 40, 30, func(s *computed.Computed) {
 		s.BorderStyle = computed.All(computed.BorderSolid)
@@ -80,7 +80,7 @@ func TestSidesOfOtherColoursFadeToTheirBlendOnTheDiagonal(t *testing.T) {
 	r := newRecorder()
 	Paint(r, tree(b), Scale(2))
 	mid := halfway(red, blue)
-	fades := r.of("gradient")
+	fades := r.of("mesh")
 	require.Len(t, fades, 4, "the top and the bottom fade into the left, and the left into both")
 	diagonal := 0
 	for _, f := range fades {

@@ -34,7 +34,7 @@ func hitTest(t *box.Tree, p geom.Vec2, opts []Option, whole bool) (*box.Box, int
 	if pt == nil {
 		return nil, 0
 	}
-	defer scanners.Put(pt)
+	defer pt.free(&scanners)
 	hit := pt.found
 	for _, pp := range pt.popups {
 		if pt.place(pp).rect.Contains(p) {
@@ -183,6 +183,8 @@ func (s *probe) Border(geom.Rect, float32, float32, color.Color)              {}
 func (s *probe) Glow(geom.Rect, float32, float32, color.Color)                {}
 func (s *probe) Image(geom.Rect, *twod.Texture, geom.Rect, color.Color)       {}
 func (s *probe) SmoothImage(geom.Rect, *twod.Texture, geom.Rect, color.Color) {}
+func (s *probe) GradientRamp(geom.Rect, [4]float32, *twod.Texture, int, geom.Vec3, float32, color.Color) {
+}
 func (s *probe) NinePatch(geom.Rect, *twod.Texture, float32, float32, float32, float32, color.Color) {
 }
 func (s *probe) Line(geom.Vec2, geom.Vec2, float32, color.Color)           {}
