@@ -63,9 +63,9 @@ type reach struct {
 // reachOf is s's reach.
 func reachOf(s *Sheet) reach {
 	var r reach
-	if len(s.layers) > 0 || len(s.written.imports) > 0 || len(s.faces) > 0 || len(s.palettes) > 0 ||
-		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || len(s.properties) > 0 || len(s.functions) > 0 ||
-		len(s.indexed().has) > 0 {
+	if len(s.Layers) > 0 || s.Importing || len(s.Faces) > 0 || len(s.Palettes) > 0 ||
+		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || s.Definitions != nil ||
+		len(indexed(s).has) > 0 {
 		return reach{full: true}
 	}
 	for _, k := range s.Keyframes {

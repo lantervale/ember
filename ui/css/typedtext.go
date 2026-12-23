@@ -44,22 +44,52 @@ func valueDeclared(specified any) string {
 		return textTransformDeclared(value)
 	case computed.ColorScheme:
 		return colorSchemeDeclared(value)
-	case computedDisplay:
+	case values.Display:
 		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
-	case []specifiedTrack:
-		return tracksDeclared(value)
-	case []specifiedShadow:
-		return shadowsDeclared(value)
 	case specifiedTabSize:
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
 		return toleranceDeclared(value)
 	case specifiedImage:
 		return imageDeclared(value)
+	default:
+		return listDeclared(specified)
+	}
+}
+
+// listDeclared is the text of a value that is a list, as a declaration says it;
+// "" for a type with no text.
+func listDeclared(specified any) string {
+	switch value := specified.(type) {
+	case []computed.Easing:
+		return easingsDeclared(value)
+	case []specifiedTrack:
+		return tracksDeclared(value)
+	case []specifiedShadow:
+		return shadowsDeclared(value)
+	case []specifiedLayerSize:
+		return layerSizesDeclared(value)
+	case []computed.BackgroundRepeat:
+		return tilingsDeclared(value)
 	case []specifiedImage:
 		return imagesDeclared(value)
+	default:
+		return boxValueDeclared(specified)
+	}
+}
+
+// boxValueDeclared is specified, a value of the longhands of the box and its
+// stacking, by its type; "" for one no writer says.
+func boxValueDeclared(specified any) string {
+	switch value := specified.(type) {
+	case specifiedBorderSpacing:
+		return borderSpacingDeclared(value)
+	case specifiedZIndex:
+		return zIndexDeclared(value)
+	case specifiedVisibility:
+		return visibilityDeclared(value)
 	default:
 		return ""
 	}
@@ -99,6 +129,15 @@ func sizeDeclared(s specifiedLength) string {
 	}
 
 	return sizingWord(s.Kind())
+}
+
+// gapDeclared is a gap as a declaration says it, auto being its normal.
+func gapDeclared(s specifiedLength) string {
+	if s == (specifiedLength{}) {
+		return kwNormal
+	}
+
+	return sizeDeclared(s)
 }
 
 // sizingWord is the keyword of the kind, "" for a kind no keyword names.
@@ -500,7 +539,7 @@ func shadowDeclared(s specifiedShadow) string {
 }
 
 // displayDeclared is display's word: the one that reads as d.
-func displayDeclared(d computedDisplay) string {
+func displayDeclared(d values.Display) string {
 	for name := range displays {
 		if named, _ := readDisplay(word(name)); named == d {
 			return name
@@ -573,5 +612,43 @@ func trackDeclared(t specifiedTrack) string {
 		return lower
 	default:
 		return "minmax(" + lower + ", " + upper + ")"
+	}
+}
+
+// borderSpacingDeclared is a border-spacing: one length where both axes share
+// it, else the horizontal then the vertical.
+func borderSpacingDeclared(s specifiedBorderSpacing) string {
+	horizontal, vertical := sizeDeclared(s[0]), sizeDeclared(s[1])
+	switch {
+	case horizontal == "" || vertical == "":
+		return ""
+	case horizontal == vertical:
+		return horizontal
+	default:
+		return horizontal + " " + vertical
+	}
+}
+
+// zIndexDeclared is a z-index: auto, or its whole number as written.
+func zIndexDeclared(s specifiedZIndex) string {
+	switch {
+	case s.auto:
+		return kwAuto
+	case s.n.plain:
+		return exactNumber(s.n.num)
+	default:
+		return numberDeclared(s.n.math)
+	}
+}
+
+// visibilityDeclared is a visibility's word.
+func visibilityDeclared(s specifiedVisibility) string {
+	switch {
+	case s.visible:
+		return kwVisible
+	case s.collapse:
+		return kwCollapse
+	default:
+		return kwHidden
 	}
 }

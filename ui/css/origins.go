@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -10,31 +11,21 @@ var (
 	_ = writes("perspective-origin", perspectiveOriginText, always)
 )
 
-// withDepth has p, transform-origin's prop, also read its third value,
-// the origin's z, and move it as its x and y move.
-func withDepth(p prop) prop {
-	set, inherit, lerp := p.set, p.inherit, p.anim.lerp
-	p.set = func(x *ctx, v []Component) {
-		set(x, v)
-		x.c.TransformOriginZ = 0
-		if len(v) == 3 {
-			x.c.TransformOriginZ = x.px(v[2])
-		}
-	}
-	p.inherit = func(dst, src *computed.Computed) {
-		inherit(dst, src)
-		dst.TransformOriginZ = src.TransformOriginZ
-	}
-	p.anim.lerp = func(dst, a, b *computed.Computed, t float32) bool {
-		ok := lerp(dst, a, b, t)
-		dst.TransformOriginZ = lerpf(a.TransformOriginZ, b.TransformOriginZ, t)
+// withDepthMoving has a, how transform-origin's x and y move, also move the
+// origin's z with them.
+func withDepthMoving(a anim) anim {
+	lerp, equal := a.lerp, a.equal
+	a.lerp = func(dst, b, c *computed.Computed, t float32) bool {
+		ok := lerp(dst, b, c, t)
+		dst.TransformOriginZ = lerpf(b.TransformOriginZ, c.TransformOriginZ, t)
+
 		return ok
 	}
-	equal := p.anim.equal
-	p.anim.equal = func(a, b *computed.Computed) bool {
-		return equal(a, b) && a.TransformOriginZ == b.TransformOriginZ
+	a.equal = func(b, c *computed.Computed) bool {
+		return equal(b, c) && b.TransformOriginZ == c.TransformOriginZ
 	}
-	return p
+
+	return a
 }
 
 // transformOriginText is transform-origin as computed: x and y, then z

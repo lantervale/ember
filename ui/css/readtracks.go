@@ -111,6 +111,57 @@ func readRepeat(c Component, before []string) specifiedTrackRepeat {
 	return r
 }
 
+// specifiedTemplate is grid-template-columns or -rows as declared: its track
+// list, or a subgrid's line names.
+type specifiedTemplate struct {
+	tracks  []specifiedTrackRepeat
+	subgrid bool
+	lines   []computed.TrackRepeat
+}
+
+// readTemplate reads grid-template-columns or -rows.
+func readTemplate(v []Component) (specifiedTemplate, bool) {
+	if len(v) == 0 {
+		return specifiedTemplate{}, false
+	}
+	if isWord(v[0], kwSubgrid) {
+		return specifiedTemplate{subgrid: true, lines: subgridNames(v[1:])}, true
+	}
+
+	return specifiedTemplate{tracks: readTrackList(v)}, true
+}
+
+// subgridNames are a subgrid's names of its lines, an entry a bracket or a
+// repeat() of them.
+func subgridNames(v []Component) []computed.TrackRepeat {
+	var out []computed.TrackRepeat
+	for _, c := range v {
+		if c.Kind == LBracket {
+			out = append(out, computed.TrackRepeat{Count: 1, Names: [][]string{lineNames(c)}})
+			continue
+		}
+		args := items(c.Args)
+		r := computed.TrackRepeat{Count: int(args[0].Num)}
+		if isWord(args[0], "auto-fill") {
+			r.Count = computed.AutoFill
+		}
+		for _, n := range args[2:] {
+			r.Names = append(r.Names, lineNames(n))
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// lineNames are the names in a bracket, nil for none.
+func lineNames(c Component) []string {
+	var out []string
+	for _, n := range items(c.Args) {
+		out = append(out, n.Text)
+	}
+	return out
+}
+
 // specifiedImageWidth is one side of a border or mask image's width as
 // declared: auto, a number of times the slice, a percentage, or a length.
 type specifiedImageWidth struct {

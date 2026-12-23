@@ -1113,6 +1113,9 @@ const (
 	BlockCenter
 )
 
+// Cursor is the keyword of cursor, "" for auto.
+type Cursor string
+
 // Direction is direction.
 type Direction uint8
 
@@ -1619,8 +1622,7 @@ type Text struct {
 	// AppRegion is app-region, inherited: drag, its own or the one of the
 	// box it is in, has a press there move the system's window.
 	AppRegion AppRegion
-	// Cursor is the cursor keyword, "" for auto.
-	Cursor string
+	Cursor    Cursor
 	// UserSelect is user-select as used: auto is its parent's, text on the
 	// root.
 	UserSelect UserSelect
@@ -1919,7 +1921,7 @@ type Stop struct {
 type Transition struct {
 	Property        string
 	Duration, Delay float32
-	Easing          string
+	Easing          Easing
 	// Discrete is transition-behavior: allow-discrete: the property
 	// transitions between values that don't interpolate, flipping.
 	Discrete bool
@@ -1930,7 +1932,7 @@ type Transition struct {
 type Animation struct {
 	Name            string
 	Duration, Delay float32
-	Easing          string
+	Easing          Easing
 	Iterations      float32
 	Direction       AnimationDirection
 	Fill            AnimationFill

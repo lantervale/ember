@@ -91,51 +91,40 @@ func textIndentText(s *computed.Computed) string {
 	return length + indentWords(s.IndentHanging, s.IndentEachLine)
 }
 
-// textIndentProp is text-indent: its length moves and adds as lengths do
+// indentMoves is how text-indent moves: its length moves and adds as lengths do
 // when both ends take the same keywords, and flips otherwise.
-func textIndentProp() prop {
-	return prop{
-		set: func(x *ctx, v []Component) {
-			indent, _ := readTextIndent(v)
-			x.c.TextIndent = x.length(indent.length)
-			x.c.IndentHanging, x.c.IndentEachLine = indent.hanging, indent.eachLine
-		},
-		inherit: func(dst, src *computed.Computed) {
-			dst.TextIndent = src.TextIndent
-			dst.IndentHanging, dst.IndentEachLine = src.IndentHanging, src.IndentEachLine
-		},
-		anim: anim{
-			kind: interpolated,
-			lerp: func(dst, a, b *computed.Computed, t float32) bool {
-				if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
-					return false
-				}
-				moved, ok := anyLength.lerp(a.TextIndent, b.TextIndent, t)
-				if !ok {
-					return false
-				}
-				dst.TextIndent = moved
-				dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
+func indentMoves() anim {
+	return anim{
+		kind: interpolated,
+		lerp: func(dst, a, b *computed.Computed, t float32) bool {
+			if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
+				return false
+			}
+			moved, ok := anyLength.lerp(a.TextIndent, b.TextIndent, t)
+			if !ok {
+				return false
+			}
+			dst.TextIndent = moved
+			dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
 
-				return true
-			},
-			equal: func(a, b *computed.Computed) bool {
-				return a.TextIndent == b.TextIndent && a.IndentHanging == b.IndentHanging &&
-					a.IndentEachLine == b.IndentEachLine
-			},
-			add: func(dst, a, b *computed.Computed, accumulate bool) bool {
-				if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
-					return false
-				}
-				sum, ok := anyLength.add(a.TextIndent, b.TextIndent, accumulate)
-				if !ok {
-					return false
-				}
-				dst.TextIndent = sum
-				dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
+			return true
+		},
+		equal: func(a, b *computed.Computed) bool {
+			return a.TextIndent == b.TextIndent && a.IndentHanging == b.IndentHanging &&
+				a.IndentEachLine == b.IndentEachLine
+		},
+		add: func(dst, a, b *computed.Computed, accumulate bool) bool {
+			if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
+				return false
+			}
+			sum, ok := anyLength.add(a.TextIndent, b.TextIndent, accumulate)
+			if !ok {
+				return false
+			}
+			dst.TextIndent = sum
+			dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
 
-				return true
-			},
+			return true
 		},
 	}
 }

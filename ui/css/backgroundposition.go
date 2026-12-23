@@ -33,24 +33,6 @@ var (
 	yStart = computed.BackgroundPosition{Y: computed.TopLeft.Y}
 )
 
-func backgroundPositionProps() map[string]prop {
-	xs := func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.BackgroundPositionsX }
-	ys := func(c *computed.Computed) *[]computed.BackgroundPosition { return &c.BackgroundPositionsY }
-	alongX := func(x *ctx, v []Component) computed.BackgroundPosition {
-		at, end := x.positionAxis(v)
-		return computed.BackgroundPosition{X: at, FromRight: end}
-	}
-	alongY := func(x *ctx, v []Component) computed.BackgroundPosition {
-		at, end := x.positionAxis(v)
-		return computed.BackgroundPosition{Y: at, FromBottom: end}
-	}
-
-	return map[string]prop{
-		propBackgroundPositionX: layered(xs, alongX, repeatable(positions, xStart)),
-		propBackgroundPositionY: layered(ys, alongY, repeatable(positions, yStart)),
-	}
-}
-
 // axisText is one layer's offset along an axis as getComputedStyle writes
 // it: from the axis's start, an offset from its end made one, so that
 // right 10px reads calc(100% - 10px).
@@ -141,6 +123,6 @@ var (
 	_ = writes("object-position", objectPositionText, always)
 	_ = writes(propBackgroundPositionX, backgroundPositionXText, always)
 	_ = writes(propBackgroundPositionY, backgroundPositionYText, always)
-	_ = writes("background-size", backgroundSizeText, always)
+	_ = writes(propBackgroundSize, backgroundSizeText, always)
 	_ = writesShorthand(shortBackgroundPosition, backgroundPositionText)
 )

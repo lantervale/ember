@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // PreparedSheet is a stylesheet read ahead of the Document that takes it:
@@ -14,7 +15,7 @@ import (
 type PreparedSheet struct {
 	text  string
 	src   sheetSource
-	whole *css.Sheet
+	whole *rules.Sheet
 	warns []css.Warning
 }
 
@@ -29,7 +30,7 @@ func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 	}
 	p := &PreparedSheet{text: text, src: src}
 	key := sheetKey{text: text, from: src.from, browser: src.browser}
-	p.whole, p.warns = parsedSheets.read(key, func() (*css.Sheet, []css.Warning) {
+	p.whole, p.warns = parsedSheets.read(key, func() (*rules.Sheet, []css.Warning) {
 		return css.Parse(sheetName, text, p.parsing()...)
 	})
 

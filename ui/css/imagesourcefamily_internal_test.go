@@ -86,6 +86,27 @@ func TestBorderImageSourceIsDescribed(t *testing.T) {
 	}
 }
 
+func TestMaskBoxImageSourceIsDescribed(t *testing.T) {
+	t.Parallel()
+
+	p := props[propMaskBoxSource]
+	require.NotNil(t, p.read)
+	for _, value := range []string{"none", "url(a.png)", `url("dir/b.png")`} {
+		v := singleImage(t, propMaskBoxSource, value)
+		x := imageContext()
+		want := imageSource(x, v)
+
+		set, placed := imageContext(), imageContext()
+		p.set(set, v)
+		read, ok := p.read(v)
+		require.True(t, ok, value)
+		p.place(placed, read)
+
+		assert.Equal(t, want, set.c.MaskBoxImage.Image.Source, value)
+		assert.Equal(t, want, placed.c.MaskBoxImage.Image.Source, value)
+	}
+}
+
 // mask-border-source keeps the image's address and text, as imageSource
 // read them: a cross-fade() by its own address, an image() by its
 // picture's or its colour's, and a gradient by its first word, a gap held

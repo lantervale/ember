@@ -37,7 +37,7 @@ func TestAPlainLonghandIsReadThenStoredAsItIs(t *testing.T) {
 // was read computes as reading on the element did.
 func TestThePlainLonghandsReadOnceAtParse(t *testing.T) {
 	cases := map[string]any{
-		"cursor: Pointer":                  "pointer",
+		"cursor: Pointer":                  computed.Cursor("pointer"),
 		"text-overflow: ellipsis":          true,
 		"column-span: all":                 true,
 		"-webkit-box-ordinal-group: 3":     3,
@@ -74,7 +74,7 @@ func TestPlacingAPlainValueComputesAsReadingDoes(t *testing.T) {
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
 
-	assert.Equal(t, "grab", placed.Cursor)
+	assert.Equal(t, computed.Cursor("grab"), placed.Cursor)
 	assert.Equal(t, computed.FlowRowDense, placed.OwnGrid().Flow)
 	assert.Equal(t, []string{"serif"}, placed.Font.Family)
 	assert.True(t, placed.Ellipsis)

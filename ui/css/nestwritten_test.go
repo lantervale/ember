@@ -31,7 +31,7 @@ func TestARuleHoldingRulesIsWrittenAsCSSOMWritesIt(t *testing.T) {
 			t.Errorf("%q is %d rules", src, len(parts))
 			continue
 		}
-		if got := parts[0].Written(); got != want {
+		if got := RuleWritten(parts[0]); got != want {
 			t.Errorf("%q is written\n%s\nwant\n%s", src, got, want)
 		}
 	}
@@ -40,7 +40,7 @@ func TestARuleHoldingRulesIsWrittenAsCSSOMWritesIt(t *testing.T) {
 // A rule holding no rule is written as it was.
 func TestARuleHoldingNoRuleIsWrittenAsItWas(t *testing.T) {
 	parts, _ := ParseRules("t.css", ".a { color: red; }", Browser())
-	if got := parts[0].Written(); got != ".a { color: red; }" {
+	if got := RuleWritten(parts[0]); got != ".a { color: red; }" {
 		t.Errorf("written %q", got)
 	}
 }

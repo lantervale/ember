@@ -70,23 +70,6 @@ func expandContainIntrinsic(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-// intrinsicSize is the computed value of one axis of
-// contain-intrinsic-size.
-func (x *ctx) intrinsicSize(v []Component) computed.IntrinsicSize {
-	var s computed.IntrinsicSize
-	if isWord(v[0], kwAuto) {
-		s.Auto = true
-		v = v[1:]
-	}
-	if isWord(v[0], kwNone) {
-		return s
-	}
-
-	s.Fixed = true
-	s.Px = x.length(v[0]).Px
-	return s
-}
-
 // intrinsicSizes interpolates two lengths both auto or both not; any
 // other pair flips halfway.
 //
@@ -116,8 +99,8 @@ func containIntrinsicProps() map[string]prop {
 	height := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Height }
 
 	return map[string]prop{
-		propContainIntrinsicWidth:  field(width, (*ctx).intrinsicSize, intrinsicSizes),
-		propContainIntrinsicHeight: field(height, (*ctx).intrinsicSize, intrinsicSizes),
+		propContainIntrinsicWidth:  onElement(width, readIntrinsicSize, (*ctx).resolveIntrinsicSize, intrinsicSizes),
+		propContainIntrinsicHeight: onElement(height, readIntrinsicSize, (*ctx).resolveIntrinsicSize, intrinsicSizes),
 	}
 }
 

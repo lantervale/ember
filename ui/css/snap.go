@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -36,10 +37,10 @@ func snapProps() map[string]prop {
 	m := map[string]prop{
 		propSnapType:  snapTypeProp(),
 		propSnapAlign: snapAlignProp(),
-		propSnapStop: field(func(c *computed.Computed) *bool { return &c.Snap.Always },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "always") }, flips[bool]()),
-		propScrollBehavior: field(func(c *computed.Computed) *bool { return &c.Snap.Smooth },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "smooth") }, flips[bool]()),
+		propSnapStop: plain(func(c *computed.Computed) *bool { return &c.Snap.Always },
+			alwaysWord(kwAlways), flips[bool]()),
+		propScrollBehavior: plain(func(c *computed.Computed) *bool { return &c.Snap.Smooth },
+			alwaysWord("smooth"), flips[bool]()),
 		propOverscrollX: keyword(func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollX },
 			overscrolls),
 		propOverscrollY: keyword(func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollY },

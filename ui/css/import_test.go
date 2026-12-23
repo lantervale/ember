@@ -20,7 +20,7 @@ func TestParseReadsTheImportsABrowserFollows(t *testing.T) {
 p { color: #f00 }
 @import url(late.css);
 @media screen { @import url(inner.css); }`, Browser(), From("https://site.test/css/site.css"))
-	got := s.Imports()
+	got := Imports(s)
 	require.Len(t, got, 5)
 	var urls []string
 	for _, imp := range got {
@@ -33,8 +33,8 @@ p { color: #f00 }
 	assert.Equal(t, Pos{Line: 3, Col: 1}, got[0].Pos)
 	assert.Empty(t, got[0].media)
 	require.Len(t, got[1].media, 1)
-	assert.Equal(t, "screen and (min-width: 600px)", s.media[got[1].media[0]].Written())
-	assert.Equal(t, []string{"base", "theme", anonymous + "2"}, s.layers)
+	assert.Equal(t, "screen and (min-width: 600px)", s.Media[got[1].media[0]].Written())
+	assert.Equal(t, []string{"base", "theme", anonymous + "2"}, s.Layers)
 	assert.Equal(t, 2, got[1].layer)
 	assert.Equal(t, 3, got[3].layer)
 	assert.Zero(t, got[0].layer)
@@ -55,9 +55,9 @@ func TestAGamesSheetImportsWithoutLayersOrSupports(t *testing.T) {
 @import url(menu.css) (min-width: 600px);
 @import url(theme.css) layer(theme);
 @import url(grid.css) supports(display: grid);`)
-	require.Len(t, s.Imports(), 2)
-	assert.Equal(t, "ui/parts/hud.css", s.Imports()[0].URL, "beside the sheet, as its url()s")
-	assert.Equal(t, "ui/menu.css", s.Imports()[1].URL)
+	require.Len(t, Imports(s), 2)
+	assert.Equal(t, "ui/parts/hud.css", Imports(s)[0].URL, "beside the sheet, as its url()s")
+	assert.Equal(t, "ui/menu.css", Imports(s)[1].URL)
 	require.Len(t, warns, 2)
 	assert.Contains(t, warns[0].Error(), "@import: layer() is read only as a browser reads a sheet")
 	assert.Contains(t, warns[1].Error(), "@import: supports() is read only as a browser reads a sheet")
@@ -67,12 +67,12 @@ func TestOnlyAValidRuleEndsTheImports(t *testing.T) {
 	s, _ := Parse("site.css", "@badat-rule foo;\n@import url(after-unknown.css);\n.a ! {}\n@import url(after-bad.css);"+
 		"\n@media;\n@page;\n@charset;\n@import url(after-blockless.css);\n@layer base;\n@import url(after-layers.css);",
 		Browser())
-	require.Len(t, s.Imports(), 4,
+	require.Len(t, Imports(s), 4,
 		"an unknown at-rule, a rule dropped as badly written and an at-rule without its block are no rules")
 	s, _ = Parse("site.css", "@media print {}\n@import url(late.css);", Browser())
-	assert.Empty(t, s.Imports(), "an empty block is a rule")
+	assert.Empty(t, Imports(s), "an empty block is a rule")
 	s, _ = Parse("site.css", "foo {}\n@import url(late.css);", Browser())
-	assert.Empty(t, s.Imports(), "a rule naming an element ui has not is a rule all the same")
+	assert.Empty(t, Imports(s), "a rule naming an element ui has not is a rule all the same")
 }
 
 func TestParseWarnsOfAnImportItCannotRead(t *testing.T) {
@@ -90,7 +90,7 @@ func TestParseWarnsOfAnImportItCannotRead(t *testing.T) {
 		if want == "" {
 			continue
 		}
-		assert.Empty(t, s.Imports(), src)
+		assert.Empty(t, Imports(s), src)
 		require.NotEmpty(t, warns, src)
 		assert.Contains(t, warns[0].Error(), want, src)
 	}
@@ -103,7 +103,7 @@ func imported(t *testing.T, site string, sheets map[string]string) *Sheet {
 	s, warns := Parse("site.css", site, Browser(), From("https://site.test/site.css"))
 	require.Empty(t, warns)
 	var got []*Sheet
-	for _, imp := range s.Imports() {
+	for _, imp := range Imports(s) {
 		text, ok := sheets[imp.URL]
 		if !ok {
 			got = append(got, nil)
@@ -113,7 +113,7 @@ func imported(t *testing.T, site string, sheets map[string]string) *Sheet {
 		require.Empty(t, inWarns)
 		got = append(got, in)
 	}
-	return s.Imported(got)
+	return WithImports(s, got)
 }
 
 func TestImportedRulesStandWhereTheImportIs(t *testing.T) {
@@ -127,10 +127,10 @@ func TestImportedRulesStandWhereTheImportIs(t *testing.T) {
 		widths = append(widths, declarationText(&r.Declarations()[0]))
 	}
 	assert.Equal(t, []string{"width: 1px", "height: 1px", "width: 2px", "width: 3px"}, widths)
-	require.Len(t, s.Rules[1].media, 1)
-	assert.Equal(t, "(min-width: 9px)", s.media[s.Rules[1].media[0]].Written())
+	require.Len(t, s.Rules[1].Media, 1)
+	assert.Equal(t, "(min-width: 9px)", s.Media[s.Rules[1].Media[0]].Written())
 	assert.Equal(t, "https://site.test/site.css", s.From())
-	assert.Empty(t, s.Imports(), "what is imported is in the sheet")
+	assert.Empty(t, Imports(s), "what is imported is in the sheet")
 }
 
 func TestAnImportsMediaAndLayerHoldItsRules(t *testing.T) {
@@ -141,11 +141,11 @@ func TestAnImportsMediaAndLayerHoldItsRules(t *testing.T) {
 		})
 	require.Len(t, s.Rules, 5)
 	nameless := "theme." + anonymous + "import0-1"
-	assert.Equal(t, []string{"early", "theme", "theme.inner", nameless, "late"}, s.layers)
+	assert.Equal(t, []string{"early", "theme", "theme.inner", nameless, "late"}, s.Layers)
 	for i, want := range []string{"theme", "theme.inner", nameless, "theme"} {
-		assert.Equal(t, want, s.layers[s.Rules[i].layer-1], "rule %d", i)
+		assert.Equal(t, want, s.Layers[s.Rules[i].Layer-1], "rule %d", i)
 	}
-	assert.Equal(t, "late", s.layers[s.Rules[4].layer-1])
+	assert.Equal(t, "late", s.Layers[s.Rules[4].Layer-1])
 	narrow := mediaOff([]*Sheet{s}, Media{Width: 500, Height: 500})
 	wide := mediaOff([]*Sheet{s}, Media{Width: 700, Height: 500})
 	assert.Equal(t, [][]bool{{true, true, true, true, false}}, narrow)
@@ -159,21 +159,21 @@ func TestAnImportWithoutALayerNamesItsLayersWhereItStands(t *testing.T) {
 	s := imported(t, `@layer a; @import url(x.css); @layer c { p { width: 3px } }`, map[string]string{
 		"https://site.test/x.css": `@layer b { p { width: 1px } } @layer a { p { width: 2px } }`,
 	})
-	assert.Equal(t, []string{"a", "b", "c"}, s.layers)
-	assert.Equal(t, "a", s.layers[s.Rules[1].layer-1], "a layer two sheets name is one layer")
+	assert.Equal(t, []string{"a", "b", "c"}, s.Layers)
+	assert.Equal(t, "a", s.Layers[s.Rules[1].Layer-1], "a layer two sheets name is one layer")
 }
 
 func TestAnImportedSheetsImportsStandInItsLayer(t *testing.T) {
 	inner, _ := Parse("https://site.test/in.css", `p { width: 1px }`, Browser())
 	middle, _ := Parse("https://site.test/mid.css", `@import url(in.css) layer(deep); p { width: 2px }`, Browser(),
 		From("https://site.test/mid.css"))
-	require.Len(t, middle.Imports(), 1)
-	middle = middle.Imported([]*Sheet{inner})
+	require.Len(t, Imports(middle), 1)
+	middle = WithImports(middle, []*Sheet{inner})
 	outer, _ := Parse("site.css", `@import url(mid.css) layer(top);`, Browser(), From("https://site.test/site.css"))
-	s := outer.Imported([]*Sheet{middle})
+	s := WithImports(outer, []*Sheet{middle})
 	require.Len(t, s.Rules, 2)
-	assert.Equal(t, "top.deep", s.layers[s.Rules[0].layer-1])
-	assert.Equal(t, "top", s.layers[s.Rules[1].layer-1])
+	assert.Equal(t, "top.deep", s.Layers[s.Rules[0].Layer-1])
+	assert.Equal(t, "top", s.Layers[s.Rules[1].Layer-1])
 }
 
 func TestAnImportedSheetIsWrittenInItsPlace(t *testing.T) {
@@ -192,21 +192,21 @@ p { width: 1px }
 p { width: 2px }
 }
 @layer early; @import url(a.css) layer(theme) (min-width: 600px); @import url(b.css) layer;
-p { width: 3px }`, s.String())
+p { width: 3px }`, SheetText(s))
 }
 
 func TestJoinKeepsEachSheetsImports(t *testing.T) {
 	parts, warns := ParseRules("", `@import url(a.css) (min-width: 9px); p { width: 3px }`, Browser())
 	require.Empty(t, warns)
 	joined, _ := Join("style", "(min-height: 5px)", parts)
-	require.Len(t, joined.Imports(), 1)
+	require.Len(t, Imports(joined), 1)
 	a, _ := Parse("a.css", `p { width: 1px }`, Browser())
-	s := joined.Imported([]*Sheet{a})
+	s := WithImports(joined, []*Sheet{a})
 	require.Len(t, s.Rules, 2)
 	assert.Equal(t, "width: 1px", declarationText(&s.Rules[0].Declarations()[0]))
 	var media []string
-	for _, m := range s.Rules[0].media {
-		media = append(media, s.media[m].Written())
+	for _, m := range s.Rules[0].Media {
+		media = append(media, s.Media[m].Written())
 	}
 	assert.Equal(t, []string{"(min-height: 5px)", "(min-width: 9px)"}, media)
 }

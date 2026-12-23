@@ -66,8 +66,8 @@ func TestRandomKeepsItsValueOnTheElement(t *testing.T) {
 func TestAFunctionRuleWritesBack(t *testing.T) {
 	src := `@function --f(--a <length>, --b: 1px) returns <length> { result: calc(var(--a) + var(--b)); }`
 	s := sheet(t, src)
-	if !strings.Contains(s.String(), "@function --f(--a <length>, --b: 1px) returns <length> {") {
-		t.Errorf("the sheet writes back\n%s", s.String())
+	if !strings.Contains(SheetText(s), "@function --f(--a <length>, --b: 1px) returns <length> {") {
+		t.Errorf("the sheet writes back\n%s", SheetText(s))
 	}
 	if _, warns := Parse("t.css", `@function f() { result: 1; }`); len(warns) != 1 {
 		t.Errorf("a function without a dashed name: warnings %v, want one", warns)

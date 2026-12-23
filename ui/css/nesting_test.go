@@ -140,11 +140,11 @@ p { color: red }
 p { color: red; }
 @scope (.c) to (.d) { .e { color: red } }
 `
-	if got := s.String(); got != want {
+	if got := SheetText(s); got != want {
 		t.Errorf("got\n%s\nwant\n%s", got, want)
 	}
 	joined, _ := Join("t.css", "", []*Sheet{sheet(t, "p { color: red }"), s})
-	if got := joined.String(); got != "p { color: red; }\n"+want {
+	if got := SheetText(joined); got != "p { color: red; }\n"+want {
 		t.Errorf("joined:\n%s", got)
 	}
 }

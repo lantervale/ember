@@ -610,7 +610,7 @@ func shadowsCSS(ss []computed.Shadow) string {
 
 func transitionsCSS(ts []computed.Transition, f func(computed.Transition) string) string {
 	if len(ts) == 0 {
-		ts = []computed.Transition{{Property: "all", Easing: "ease"}}
+		ts = []computed.Transition{{Property: "all"}}
 	}
 	var parts []string
 	for _, t := range ts {
@@ -711,7 +711,7 @@ var everything = func() map[string]func(s *computed.Computed) string {
 			if s.Cursor == "" {
 				return "auto"
 			}
-			return s.Cursor
+			return string(s.Cursor)
 		},
 		"transition-property": func(s *computed.Computed) string {
 			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return t.Property })
@@ -723,7 +723,7 @@ var everything = func() map[string]func(s *computed.Computed) string {
 			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return seconds(t.Delay) })
 		},
 		"transition-timing-function": func(s *computed.Computed) string {
-			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return t.Easing })
+			return transitionsCSS(s.Transitions, func(t computed.Transition) string { return css.EasingText(t.Easing) })
 		},
 	}
 	for k, f := range compared {
