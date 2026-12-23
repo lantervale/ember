@@ -27,8 +27,8 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 139 | 28719 | 34 | 44 | 11 | 50 |
-| `ui/internal` | 36 | 14477 | 26 | 0 | 2 | 8 |
+| `css` | 140 | 28940 | 34 | 44 | 11 | 51 |
+| `ui/internal` | 36 | 14540 | 26 | 0 | 2 | 8 |
 | `ui/style` | 2 | 925 | 1 | 0 | 0 | 1 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/media` | 5 | 1790 | 0 | 1 | 0 | 4 |
@@ -47,8 +47,8 @@ Each time a declaration names one of another home. A constant is left out here a
 
 | From | To | 0299 allows it | Times | What is named, the most first |
 |---|---|---|---|---|
-| `css` | `ui/internal` | no | 392 | `shorthands`, `interp`, `Transitions`, `anim`, `same`, `lerpf`, `colourExpr`, `ctx.units` and 151 more |
-| `ui/internal` | `css` | no | 222 | `ctx`, `colour`, `prop`, `Dim`, `Warning`, `sourceOf`, `describedColour`, `easing` and 80 more |
+| `css` | `ui/internal` | no | 393 | `shorthands`, `interp`, `Transitions`, `anim`, `same`, `lerpf`, `colourExpr`, `ctx.units` and 151 more |
+| `ui/internal` | `css` | no | 223 | `ctx`, `colour`, `prop`, `Dim`, `Warning`, `sourceOf`, `describedColour`, `easing` and 82 more |
 | `ui/internal` | `ui/style` | no | 90 | `Declaration`, `Sheet`, `Keyframes`, `newRegistry`, `registry.get`, `Keyframe`, `Rule`, `registration` and 8 more |
 | `ui/style` | `css` | no | 31 | `Pos`, `Color`, `customFunction`, `Color.String`, `ctx`, `Component`, `Dim`, `Tokenize` and 14 more |
 | `ui/media` | `css` | no | 24 | `Dim`, `Units`, `relUnit`, `rangeQuery`, `Pos`, `rangeSide`, `subject.rangeSide`, `typeLength` and 4 more |
@@ -60,9 +60,9 @@ Each time a declaration names one of another home. A constant is left out here a
 | `ui/media` | `ui/style` | no | 6 | `Sheet`, `Rule` |
 | `html` | `ui/media` | no | 4 | `Media`, `mediaList.matches` |
 | `ui/font` | `ui/style` | no | 3 | `Sheet` |
-| `ui/font` | `css` | no | 2 | `Color`, `Color.String` |
 | `ui/style` | `ui/font` | no | 2 | `FontFace`, `FontPaletteValues` |
-| `css` | `ui/style` | yes | 105 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `Rule`, `CounterStyle`, `parseSyntax`, `syntaxKind` and 16 more |
+| `ui/font` | `css` | no | 2 | `Color`, `Color.String` |
+| `css` | `ui/style` | yes | 106 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `Rule`, `CounterStyle`, `parseSyntax`, `syntaxKind` and 16 more |
 | `css` | `ui/media` | yes | 69 | `mediaParser`, `mediaCond`, `mediaValue`, `mediaList`, `mediaParser.rule`, `containerRule`, `mediaBound`, `mediaList.matches` and 18 more |
 | `ui/media` | `ui/internal` | yes | 23 | `measures`, `Transitions`, `Transitions.attached`, `Transitions.touch`, `measures.viewport`, `restyle`, `measures.fontUnits`, `measures.readViewport` and 1 more |
 | `css` | `ui/font` | yes | 19 | `FontFace`, `FontPaletteValues`, `facesIn`, `stretches`, `FontFace.Readable`, `FontFeature`, `FontSource`, `PaletteOverride` and 6 more |
@@ -70,8 +70,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `html` | `ui/style` | yes | 9 | `CounterStyle`, `Sheet`, `Declaration` |
 | `ui/style` | `ui/internal` | yes | 5 | `ctx.units`, `index`, `initialStyle`, `measures`, `scopeRule` |
 | `ui/style` | `ui/media` | yes | 2 | `containerRule`, `mediaList` |
-| `ui/style` | `ui/selector` | yes | 1 | `Selector` |
 | `ui/font` | `ui/internal` | yes | 1 | `layerRanks` |
+| `ui/style` | `ui/selector` | yes | 1 | `Selector` |
 
 <!-- end -->
 
@@ -111,7 +111,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `colourfamily` | 258 | `ui/internal` | both | 4 of 15 | methods of `ctx`; → `css`: colors, colourfamily, compute, described, values |
 | `colourread` | 467 | `css` | readers |  | → `ui/internal`: colourexpr; imports `values` |
 | `columnwrap` | 20 | `css` | token-free |  | imports `computed` |
-| `compute` | 4576 | `ui/internal` | both | 72 of 219 | methods of `ctx`, `prop`; → `css`: colourfamily, compute, declaration, decoration, described, features, grammar, keywordfamily, overlay, parse, taint, token, values; → `ui/style`: declaration, property, sheet; → `ui/media`: container, media; → `html`: counterstyle, hints |
+| `compute` | 4609 | `ui/internal` | both | 72 of 219 | methods of `ctx`, `prop`; → `css`: colourfamily, compute, declaration, decoration, described, features, grammar, keywordfamily, late, overlay, parse, taint, token, values; → `ui/style`: declaration, property, sheet; → `ui/media`: container, media; → `html`: counterstyle, hints |
 | `computedmath` | 214 | `css` | engine, token leak |  | → `ui/internal`: compute; imports `computed`, `values` |
 | `container` | 410 | `ui/media` | both | 4 of 24 | methods of `Transitions`, `measures`; → `css`: values; → `ui/style`: sheet |
 | `containintrinsic` | 145 | `css` | both |  | → `ui/internal`: interpolate; imports `computed` |
@@ -129,13 +129,13 @@ Each time a declaration names one of another home. A constant is left out here a
 | `cssom` | 172 | `css` | readers |  | → `ui/internal`: logical, properties; imports `rules` |
 | `cursor` | 99 | `css` | readers |  |  |
 | `cycles` | 84 | `ui/internal` | both | 3 of 5 | methods of `ctx`; → `css`: compute, declaration, grammar |
-| `declaration` | 168 | `css` | readers | 1 of 13 | → `ui/internal`: logical, properties; imports `rules` |
+| `declaration` | 184 | `css` | readers | 1 of 14 | → `ui/internal`: compute, logical, properties; imports `rules` |
 | `declared` | 434 | `css` | both |  | methods of `Transitions`; → `ui/internal`: properties, transitions; → `html`: counterstyle; imports `computed`, `dom`, `rules`, `selectors` |
 | `decode` | 80 | `css` | token-free |  |  |
 | `decoration` | 213 | `css` | both |  | imports `computed`, `selectors` |
 | `default` | 408 | `html` | token-free |  |  |
 | `deferredcolour` | 272 | `css` | readers |  | imports `computed`, `values` |
-| `described` | 71 | `ui/internal` | both | 3 of 4 | → `css`: calcsize, compute, described |
+| `described` | 101 | `ui/internal` | both | 4 of 5 | → `css`: calcsize, compute, described |
 | `discretemoving` | 187 | `css` | token-free |  | → `ui/internal`: compute; imports `computed` |
 | `emphasis` | 178 | `css` | both |  | → `html`: hints; imports `computed` |
 | `expand` | 902 | `css` | readers |  | → `ui/internal`: properties |
@@ -179,6 +179,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `justification` | 39 | `css` | engine, token leak |  | imports `computed` |
 | `keywordfamily` | 22 | `ui/internal` | engine, token leak | 1 of 1 |  |
 | `keywords` | 170 | `css` | token-free |  |  |
+| `late` | 175 | `css` | both |  | imports `rules` |
 | `legacygradient` | 128 | `css` | readers |  |  |
 | `lengthfamily` | 19 | `ui/internal` | token-free |  | → `css`: compute, described, readlength |
 | `linebreak` | 41 | `ui/internal` | token-free |  | methods of `ctx`; → `css`: compute |
@@ -245,7 +246,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `specifiedmix` | 107 | `css` | readers |  |  |
 | `stylecache` | 328 | `ui/internal` | token-free |  | → `css`: compute, overlay; → `ui/style`: declaration, sheet |
 | `stylerange` | 216 | `ui/media` | both | 8 of 12 | methods of `rangeQuery`; → `css`: stylerange, values |
-| `subcache` | 120 | `css` | both |  | → `ui/internal`: varscache; imports `computed`, `rules` |
+| `subcache` | 150 | `css` | both |  | → `ui/internal`: varscache; imports `computed`, `rules` |
 | `substitute` | 439 | `css` | both |  | → `ui/internal`: compute, properties; imports `dom` |
 | `symbols` | 99 | `css` | readers |  | → `html`: counterstyle; imports `computed` |
 | `systemfonts` | 68 | `css` | readers |  |  |
@@ -424,7 +425,7 @@ A knot is a group of declarations that name each other in a circle, a type and i
 
 | Declarations | Files | Homes | Types to part from their methods, and the largest knot then left |
 |---|---|---|---|
-| 524 | `align`, `anchorprops`, `animations`, `aspectratio`, `backgroundposition`, `baselines`, `borderimage`, `bordershape` and 86 more | `css` 387, `ui/internal` 83, `ui/style` 15, `ui/media` 37, `ui/font` 2 | `ctx` 434, `parser` 311, `Sheet` 292, `registration` 281, `index` 213, `override` 61, `measures` 54, `registry` 50, `mediaCond` 47, `mediaList` 46, `mediaQuery` 44, `subject` 28, `shapeReader` 22, `mediaValue` 20 |
+| 529 | `align`, `anchorprops`, `animations`, `aspectratio`, `backgroundposition`, `baselines`, `borderimage`, `bordershape` and 87 more | `css` 392, `ui/internal` 83, `ui/style` 15, `ui/media` 37, `ui/font` 2 | `ctx` 437, `parser` 322, `Sheet` 303, `registration` 292, `index` 224, `override` 61, `measures` 54, `registry` 50, `mediaCond` 47, `mediaList` 46, `mediaQuery` 44, `subject` 28, `shapeReader` 22, `mediaValue` 20 |
 | 100 | `animations`, `container`, `declared`, `inspect`, `moving`, `runningtransitions`, `scripted`, `scrollstate` and 3 more | `css` 18, `ui/internal` 79, `ui/media` 3 | `Transitions` 10 |
 | 89 | `compute`, `controlparts`, `counters`, `firsts`, `generated`, `initialletter`, `positiontry`, `scrollbar` and 1 more | `css` 1, `ui/internal` 88 | `restyler` 13 |
 | 11 | `counterstyle` | `css` 2, `html` 9 | `counterStyles` 3 |
@@ -439,7 +440,7 @@ The files that reach each other, whatever their homes:
 
 | Files | Which |
 |---|---|
-| 158 | `align`, `ancestors`, `anchor`, `anchorarea`, `anchormoving`, `anchorprops`, `animations`, `anplusb` and 150 more |
+| 159 | `align`, `ancestors`, `anchor`, `anchorarea`, `anchormoving`, `anchorprops`, `animations`, `anplusb` and 151 more |
 
 <!-- end -->
 
@@ -451,7 +452,7 @@ Once the crossings above are gone, these are the files of each home that still n
 
 | Home | Files that go together | Files that go alone |
 |---|---|---|
-| `css` | **95**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, baselines, bordershape, calcsize, clip, clipmargin, clippath, clipref, colorlayers, colors, colourread, computedmath, containintrinsic, containment, content, contrastcolor, cornershape, cornershorthands, crossfade, cssom, cursor, declaration, declared, decoration, deferredcolour, emphasis, expand, fadesource, features, flexwrap, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, hyphenation, imagefunction, import, initialletter, inspect, interactivity, join, justification, legacygradient, math, motion, moving, movingcolours, movingimages, nesting, objectviewbox, palettemix, parse, pseudo, radius, random, relativespecified, ruleinsets, scheme, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, substitute, symbols, systemfonts, taint, textindent, texttransform, textwrap, tracksmoving, urlparam, values, variant, vendors, webkitmask, whitespacetrim | anchormoving, borderimage, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, counterlonghand, decode, discretemoving, families, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, individualtransforms, keywords, maskborder, movingborders, movingoutline, named, opticalsizing, origins, overlay, readlength, rulelists, shapespecified, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, subcache, textmoving, textshadow, token, transformlist, zindexmoving |
+| `css` | **97**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, baselines, bordershape, calcsize, clip, clipmargin, clippath, clipref, colorlayers, colors, colourread, computedmath, containintrinsic, containment, content, contrastcolor, cornershape, cornershorthands, crossfade, cssom, cursor, declaration, declared, decoration, deferredcolour, emphasis, expand, fadesource, features, flexwrap, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, hyphenation, imagefunction, import, initialletter, inspect, interactivity, join, justification, late, legacygradient, math, motion, moving, movingcolours, movingimages, nesting, objectviewbox, palettemix, parse, pseudo, radius, random, relativespecified, ruleinsets, scheme, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, subcache, substitute, symbols, systemfonts, taint, textindent, texttransform, textwrap, tracksmoving, urlparam, values, variant, vendors, webkitmask, whitespacetrim | anchormoving, borderimage, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, counterlonghand, decode, discretemoving, families, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, individualtransforms, keywords, maskborder, movingborders, movingoutline, named, opticalsizing, origins, overlay, readlength, rulelists, shapespecified, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textmoving, textshadow, token, transformlist, zindexmoving |
 | `ui/internal` | **25**: animations, cascade, colourfamily, compute, controlparts, counters, firsts, generated, gradientdraw, interpolate, lengthfamily, measures, pathdata, positiontry, resolvelength, rotate3d, runningtransitions, scripted, scrollbar, sheetchange, stylecache, transform3d, transitionevents, transitions, unmatrix | ancestors, colourexpr, cycles, described, keywordfamily, linebreak, logical, pathshape, properties, scope, varscache |
 | `ui/style` | **2**: property, sheet |  |
 | `ui/selector` |  |  |
