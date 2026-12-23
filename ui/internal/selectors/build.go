@@ -67,9 +67,12 @@ func (s Selector) Next(to Selector) Selector { return s.joined(Next, to) }
 func (s Selector) Later(to Selector) Selector { return s.joined(Later, to) }
 
 func (s Selector) holding(kind PseudoKind, selectors []Selector) Selector {
-	held := Holding(kind, slices.Clone(selectors))
+	return s.with(Holding(kind, slices.Clone(selectors)))
+}
 
-	return s.refined(func(c *Compound) { c.pseudos = append(slices.Clip(c.pseudos), held) })
+// with is s asking for the pseudo-class p too.
+func (s Selector) with(p PseudoClass) Selector {
+	return s.refined(func(c *Compound) { c.pseudos = append(slices.Clip(c.pseudos), p) })
 }
 
 // refined is s with its subject changed by change, and s left as it was.

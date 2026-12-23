@@ -1,14 +1,19 @@
 package selector
 
-import "github.com/lantervale/ember/ui/internal/selectors"
+import (
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/selectors"
+)
 
 // Selector names elements by what they are and where they stand. Any, Tag, Class
 // and ID begin one; its methods ask for more of the element (Class, ID, Attr,
-// Is, Where, Not, Has) or go on to another (Child, Descendant, Next, Later),
-// each returning a new selector:
+// Is, Where, Not, Has), for a state of it (Hover, Focus, Checked, Disabled) or
+// for its place (FirstChild, NthChild, Empty), or go on to another (Child,
+// Descendant, Next, Later), each returning a new selector:
 //
 //	selector.Tag("a").Class("external")
 //	selector.ID("menu").Child(selector.Class("item").Not(selector.Class("off")))
+//	selector.Tag("button").Hover().Not(selector.Any().Disabled())
 type Selector = selectors.Selector
 
 // Compound is the part of a selector about one element, between two
@@ -29,6 +34,14 @@ const (
 	// same parent.
 	Next  = selectors.Next
 	Later = selectors.Later
+)
+
+// Direction is the way text runs, as Selector.Dir takes it.
+type Direction = computed.Direction
+
+const (
+	LTR = computed.LTR
+	RTL = computed.RTL
 )
 
 // Any selects every element, * in CSS.
