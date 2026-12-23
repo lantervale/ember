@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"unique"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
@@ -64,7 +63,7 @@ func initialStyle() *computed.Computed {
 
 func userAgent() *Sheet {
 	agentOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default)
+		s, warns := Parse("user-agent.css", Default())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet: ", warns))
 		}
@@ -81,10 +80,10 @@ const rootFamily = `font-family: "Go", sans-serif; `
 // family, so a page that names none draws in it.
 func ownFamilyAgent(browser bool) *Sheet {
 	i := 0
-	text := Default
+	text := Default()
 	if browser {
 		i = 1
-		text += BrowserDefault
+		text += BrowserDefault()
 	}
 	ownFamilyOnce[i].Do(func() {
 		text = strings.Replace(text, rootFamily, "", 1)
@@ -101,7 +100,7 @@ func ownFamilyAgent(browser bool) *Sheet {
 // read as a browser's: Default, then BrowserDefault.
 func browserAgent() *Sheet {
 	browserOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default+BrowserDefault)
+		s, warns := Parse("user-agent.css", Default()+BrowserDefault())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the browser's user-agent sheet: ", warns))
 		}
@@ -2359,17 +2358,6 @@ func (x *ctx) unit(u relUnit) float32 {
 	}
 }
 
-// spacing is a letter-spacing or a word-spacing: a calc() resolved, a
-// percentage kept to resolve against the font size of each element that
-// inherits it.
-func (x *ctx) spacing(v []Component) computed.Spacing {
-	l := x.length(v[0])
-	if l.Calc != (unique.Handle[computed.Calc]{}) {
-		return computed.Spacing{Px: l.At(x.em)}
-	}
-	return computed.Spacing{Px: l.Px, Percent: l.Percent}
-}
-
 func (x *ctx) px(c Component) float32 {
 	return x.length(c).Px
 }
@@ -2552,16 +2540,6 @@ func firstRule(p prop) prop {
 		set(x, first)
 	}
 	return p
-}
-
-func cornerOf(x *ctx, v []Component) computed.Size[computed.Length] {
-	parts := items(v)
-	width := x.length(parts[0])
-	height := width
-	if len(parts) == 2 {
-		height = x.length(parts[1])
-	}
-	return computed.Size[computed.Length]{Width: width, Height: height}
 }
 
 func inheritDisplay(dst, src *computed.Computed) {
@@ -2884,8 +2862,8 @@ var props = func() map[string]prop {
 			lanesDirectionOf, flips[computed.LanesDirection]()),
 		"grid-lanes-pack": plain(func(c *computed.Computed) *bool { return &c.OwnGrid().LanesDense },
 			func(v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
-		"fit-tolerance": field(func(c *computed.Computed) *computed.FitTolerance { return &c.OwnGrid().FitTolerance },
-			fitToleranceOf, tolerances),
+		"fit-tolerance": onElement(func(c *computed.Computed) *computed.FitTolerance { return &c.OwnGrid().FitTolerance },
+			one(readTolerance), (*ctx).resolveTolerance, tolerances),
 		"grid-auto-flow": plain(
 			func(c *computed.Computed) *computed.GridFlow { return &c.OwnGrid().Flow },
 			func(v []Component) computed.GridFlow {
@@ -2946,26 +2924,8 @@ var props = func() map[string]prop {
 				out, _ := fontVariations(v)
 				return out
 			}, fontVariationsMoving),
-		"line-height": field(
-			func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
-			func(x *ctx, v []Component) computed.LineHeight {
-				switch {
-				case isWord(v[0], "normal"):
-					return computed.LineHeight{Normal: true}
-				case v[0].Kind == Number:
-					return computed.LineHeight{Factor: float32(v[0].Num)}
-				case v[0].Kind == Function:
-					d, _ := parseDim(v[0])
-					v := computed.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
-					if d.Type() == typeNumber {
-						return computed.LineHeight{Factor: v}
-					}
-					return computed.LineHeight{Px: max(v, 0)}
-				}
-				l := x.length(v[0])
-				return computed.LineHeight{Px: l.At(x.em)}
-			}, lineHeights,
-		),
+		"line-height": onElement(func(c *computed.Computed) *computed.LineHeight { return &c.LineHeight },
+			one(readLineHeight), (*ctx).resolveLineHeight, lineHeights),
 		propCaps: keyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }, capsWords),
 		propLigatures: field(func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			variantField(propLigatures), flips[string]()),
@@ -2992,10 +2952,10 @@ var props = func() map[string]prop {
 			(*ctx).hyphenChars, hyphenCharsMoving),
 		propHyphenateLines: field(func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
 			(*ctx).hyphenLines, hyphenLinesMoving),
-		"letter-spacing": field(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
-			(*ctx).spacing, textSpacings),
-		"word-spacing": field(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
-			(*ctx).spacing, textSpacings),
+		"letter-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing },
+			one(readLength), (*ctx).resolveSpacing, textSpacings),
+		"word-spacing": onElement(func(c *computed.Computed) *computed.Spacing { return &c.WordSpacing },
+			one(readLength), (*ctx).resolveSpacing, textSpacings),
 		"color": describedTextColor().prop(),
 		propColorScheme: field(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			func(_ *ctx, v []Component) computed.ColorScheme { return colorScheme(v) }, flips[computed.ColorScheme]()),
@@ -3066,13 +3026,8 @@ var props = func() map[string]prop {
 		},
 		"text-decoration-skip-ink": keyword(func(c *computed.Computed) *computed.SkipInk { return &c.SkipInk },
 			map[string]computed.SkipInk{"auto": computed.SkipInkAuto, "all": computed.SkipInkAll, "none": computed.SkipInkNone}),
-		"tab-size": field(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
-			func(x *ctx, v []Component) computed.TabSize {
-				if d, err := parseDim(v[0]); err == nil && d.Type() == typeNumber {
-					return computed.TabSize{Spaces: x.number(v[0], 0)}
-				}
-				return computed.TabSize{Px: x.px(v[0]), Length: true}
-			}, tabSizes),
+		"tab-size": onElement(func(c *computed.Computed) *computed.TabSize { return &c.TabSize },
+			one(readTabSize), (*ctx).resolveTabSize, tabSizes),
 		"word-break": keyword(func(c *computed.Computed) *computed.WordBreak { return &c.WordBreak },
 			map[string]computed.WordBreak{"normal": computed.WordBreakNormal, "break-all": computed.BreakAll,
 				"keep-all": computed.KeepAll, "break-word": computed.WordBreakBreakWord}),
@@ -3245,8 +3200,8 @@ var props = func() map[string]prop {
 		// thin, medium and thick are drawn 1, 3 and 5 pixels wide, as a
 		// border's are, though Chrome's getComputedStyle writes them as
 		// 48ths of the font size
-		"-webkit-text-stroke-width": field(func(c *computed.Computed) *float32 { return &c.TextStroke.Width },
-			borderWidthOf, flips[float32]()),
+		"-webkit-text-stroke-width": onElement(func(c *computed.Computed) *float32 { return &c.TextStroke.Width },
+			one(readWidth), (*ctx).resolveWidth, flips[float32]()),
 		"-webkit-text-stroke-color": currentField(computed.StrokeCurrent,
 			func(c *computed.Computed) *color.Color { return &c.TextStroke.Color }).painted(),
 		"text-decoration-line": plain(func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
@@ -3263,8 +3218,9 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propEmphasisPosition: field(func(c *computed.Computed) *string { return &c.EmphasisPosition },
 			emphasisPositionOf, flips[string]()),
-		"text-decoration-thickness": field(func(c *computed.Computed) *computed.Length { return &c.TextDecoration.Thickness },
-			decorationThicknessOf, anyLength),
+		"text-decoration-thickness": onElement(
+			func(c *computed.Computed) *computed.Length { return &c.TextDecoration.Thickness },
+			one(readThickness), (*ctx).resolveThickness, anyLength),
 		"text-underline-offset": lengthField(func(c *computed.Computed) *computed.Length { return &c.UnderlineOffset },
 			anyLength),
 		"text-underline-position": plain(
@@ -3285,8 +3241,8 @@ var props = func() map[string]prop {
 
 		"-webkit-text-fill-color": textFill(),
 
-		"object-position": field(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
-			(*ctx).position, positions),
+		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
+			readPosition, (*ctx).resolvePosition, positions),
 		"object-view-box": field(
 			func(c *computed.Computed) *computed.ObjectViewBox { return &c.OwnRare().ObjectViewBox }, objectViewBox,
 			viewBoxes),
@@ -3358,8 +3314,8 @@ var props = func() map[string]prop {
 		"outline-style":  keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.OutlineStyle }, outlineStyles),
 		"outline-color": currentField(computed.OutlineCurrent,
 			func(c *computed.Computed) *color.Color { return &c.OutlineColor }).painted(),
-		"outline-offset": field(func(c *computed.Computed) *float32 { return &c.OutlineOffset },
-			func(x *ctx, v []Component) float32 { return x.px(v[0]) }, numbers(-math.MaxFloat32, math.MaxFloat32)),
+		"outline-offset": onElement(func(c *computed.Computed) *float32 { return &c.OutlineOffset },
+			one(readLength), (*ctx).resolvePixels, numbers(-math.MaxFloat32, math.MaxFloat32)),
 		propOpacity: field(func(c *computed.Computed) *float32 { return &c.Opacity }, func(x *ctx, v []Component) float32 {
 			return float32(clamp01(float64(x.num(v[0]))))
 		}, numbers(0, 1)).painted(),
@@ -3398,22 +3354,18 @@ var props = func() map[string]prop {
 				// Chrome computes auto as both, on any box
 				"auto": computed.ResizeBoth}),
 
-		"border-top-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] {
-			return &c.Radius.TopLeft
-		},
-			cornerOf, pairs(sizeLength)),
-		"border-top-right-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] {
-			return &c.Radius.TopRight
-		},
-			cornerOf, pairs(sizeLength)),
-		"border-bottom-right-radius": field(
+		"border-top-left-radius": onElement(
+			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.TopLeft },
+			readCorner, (*ctx).resolveCorner, pairs(sizeLength)),
+		"border-top-right-radius": onElement(
+			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.TopRight },
+			readCorner, (*ctx).resolveCorner, pairs(sizeLength)),
+		"border-bottom-right-radius": onElement(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.BottomRight },
-			cornerOf, pairs(sizeLength),
-		),
-		"border-bottom-left-radius": field(func(c *computed.Computed) *computed.Size[computed.Length] {
-			return &c.Radius.BottomLeft
-		},
-			cornerOf, pairs(sizeLength)),
+			readCorner, (*ctx).resolveCorner, pairs(sizeLength)),
+		"border-bottom-left-radius": onElement(
+			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.Radius.BottomLeft },
+			readCorner, (*ctx).resolveCorner, pairs(sizeLength)),
 	}
 	boxes := map[string]func(c *computed.Computed) *computed.Sides[computed.Length]{
 		"margin-":  func(c *computed.Computed) *computed.Sides[computed.Length] { return &c.Margin },

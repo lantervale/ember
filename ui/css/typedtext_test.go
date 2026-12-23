@@ -64,7 +64,7 @@ func TestAValueWithoutATextIsAnErrorNamingItsProperty(t *testing.T) {
 
 func TestTheDefaultSheetIsWrittenFromItsValues(t *testing.T) {
 	t.Parallel()
-	sheet, warns := css.Parse("default.css", css.Default+css.BrowserDefault)
+	sheet, warns := css.Parse("default.css", css.Default()+css.BrowserDefault())
 	require.Empty(t, warns)
 
 	said, unsaid := sheettest.WritesItsValues(t, sheet)

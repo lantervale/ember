@@ -56,16 +56,6 @@ func lanesDirectionOf(v []Component) computed.LanesDirection {
 	return d
 }
 
-func fitToleranceOf(x *ctx, v []Component) computed.FitTolerance {
-	switch {
-	case isWord(v[0], kwNormal):
-		return computed.FitTolerance{Normal: true}
-	case isWord(v[0], kwInfinite):
-		return computed.FitTolerance{Infinite: true}
-	}
-	return computed.FitTolerance{Length: x.length(v[0])}
-}
-
 // tolerances interpolate as lengths, never below zero; normal and
 // infinite flip halfway.
 //
