@@ -74,7 +74,7 @@ func systemColor(c Component, dark bool) (Color, bool) {
 		rgba = v[1]
 	}
 	ch := func(shift uint) float64 { return float64(rgba>>shift&0xff) / 255 }
-	return Color{ch(24), ch(16), ch(8), ch(0)}, true
+	return Color{R: ch(24), G: ch(16), B: ch(8), A: ch(0)}, true
 }
 
 // lightDark splits light-dark()'s arguments into its two colours.

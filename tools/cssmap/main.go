@@ -4,7 +4,8 @@
 //
 //	go run ./tools/cssmap [-w] [-users light=../light]
 //
-// It is run from ember's folder. Without -w it prints the page.
+// It is run from ember's folder. Without -w it prints the page. With it,
+// it is doc-writer's to run: a pull request never carries the page.
 package main
 
 import (

@@ -94,8 +94,8 @@ accent-color: auto; caret-color: currentcolor; background-color: light-dark(whit
 	placed := computedOf(t, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Decls {
-		d := &fresh.Rules[0].Decls[i]
+	for i := range fresh.Rules[0].Declarations() {
+		d := &fresh.Rules[0].Declarations()[i]
 		*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source()})
 	}
 	p := el(dom.P, "p")

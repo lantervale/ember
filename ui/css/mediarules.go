@@ -13,7 +13,7 @@ func mediaOff(sheets []*Sheet, m Media) [][]bool {
 func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
 	var off [][]bool
 	for si, s := range sheets {
-		if len(s.media) == 0 && (starting || !slices.ContainsFunc(s.Rules, func(r Rule) bool { return r.starting })) {
+		if len(s.media) == 0 && (starting || !slices.ContainsFunc(s.Rules, func(r sheetRule) bool { return r.Starting() })) {
 			continue
 		}
 		if off == nil {
@@ -25,7 +25,7 @@ func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
 		}
 		off[si] = make([]bool, len(s.Rules))
 		for ri := range s.Rules {
-			off[si][ri] = s.Rules[ri].starting && !starting
+			off[si][ri] = s.Rules[ri].Starting() && !starting
 			for _, i := range s.Rules[ri].media {
 				if !holds[i] {
 					off[si][ri] = true
@@ -39,7 +39,7 @@ func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
 // startingRules reports whether some rule of sheets is in @starting-style.
 func startingRules(sheets []*Sheet) bool {
 	return slices.ContainsFunc(sheets, func(s *Sheet) bool {
-		return slices.ContainsFunc(s.Rules, func(r Rule) bool { return r.starting })
+		return slices.ContainsFunc(s.Rules, func(r sheetRule) bool { return r.Starting() })
 	})
 }
 

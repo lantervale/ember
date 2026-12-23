@@ -130,7 +130,7 @@ func TestParseColor(t *testing.T) {
 	}
 	for _, c := range cases {
 		got, err := parseColor(valueOf(t, c.src))
-		if err != nil || got.String() != c.want {
+		if err != nil || rgbText(got) != c.want {
 			t.Errorf("%q: got %v, %v; want %s", c.src, got, err, c.want)
 		}
 	}
@@ -182,7 +182,7 @@ func TestColorLayersBlendsItsColoursTheFirstOnTop(t *testing.T) {
 	}
 	for _, c := range cases {
 		got, err := parseColor(valueOf(t, c.src))
-		if err != nil || got.String() != c.want {
+		if err != nil || rgbText(got) != c.want {
 			t.Errorf("%q: got %v, %v; want %s", c.src, got, err, c.want)
 		}
 	}
