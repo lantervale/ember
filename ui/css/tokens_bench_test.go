@@ -120,7 +120,7 @@ func TestThePageOfDesignTokensIsOne(t *testing.T) {
 
 	late, all := 0, 0
 	for _, r := range sheets[0].Rules {
-		for _, d := range r.Decls {
+		for _, d := range r.Declarations() {
 			if strings.HasPrefix(d.Name(), "--") {
 				continue
 			}

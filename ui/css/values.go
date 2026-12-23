@@ -255,12 +255,13 @@ func (p *calcParser) value() (Dim, error) {
 	return d, err
 }
 
-// Color is a colour in sRGB, each channel 0–1, alpha not premultiplied.
-type Color struct {
-	R, G, B, A float64
-}
+// Color is a colour in sRGB, values.Color; the language writes one as
+// rgbText does.
+type Color = values.Color
 
-func (c Color) String() string {
+// rgbText writes c as the legacy rgb() the CSSOM serializes a colour
+// in: rgb() when opaque, rgba() with its alpha otherwise.
+func rgbText(c Color) string {
 	if c.A >= 1 {
 		return fmt.Sprintf("rgb(%d, %d, %d)", eightBit(c.R), eightBit(c.G), eightBit(c.B))
 	}
@@ -302,7 +303,7 @@ func plainColor(c Component) (Color, error) {
 			return Color{}, nil
 		}
 		if v, ok := named[strings.ToLower(c.Text)]; ok {
-			return Color{float64(v>>16) / 255, float64(v>>8&0xff) / 255, float64(v&0xff) / 255, 1}, nil
+			return Color{R: float64(v>>16) / 255, G: float64(v>>8&0xff) / 255, B: float64(v&0xff) / 255, A: 1}, nil
 		}
 		if sys, ok := systemColor(c, false); ok {
 			return sys, nil
@@ -338,7 +339,7 @@ func parseHex(s string) (Color, error) {
 	default:
 		return Color{}, fmt.Errorf("bad hex colour #%s", s)
 	}
-	return Color{v[0], v[1], v[2], v[3]}, nil
+	return Color{R: v[0], G: v[1], B: v[2], A: v[3]}, nil
 }
 
 // angle reads an angle in degrees: 0, an angle or a math function of

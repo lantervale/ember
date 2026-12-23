@@ -136,6 +136,22 @@ func TestProgressWithoutAValueIsIndeterminate(t *testing.T) {
 	assert.False(t, is(given(dom.Progress, dom.Press), indeterminate))
 }
 
+func TestAChoiceOfSeveralRowsIsAListBox(t *testing.T) {
+	listBox := selector.Any().ListBox()
+
+	assert.True(t, is(given(dom.Div, dom.Choice, "multiple", ""), listBox))
+	assert.True(t, is(given(dom.Div, dom.Choice, "size", "2"), listBox))
+	assert.False(t, is(given(dom.Div, dom.Choice, "size", "1"), listBox), "one row opens a list")
+	assert.False(t, is(given(dom.Div, dom.Choice), listBox))
+
+	selecting := dom.NewElement(dom.Select)
+	selecting.SetAttr("multiple", "")
+	pressing := given(dom.Select, dom.Press, "multiple", "")
+
+	assert.True(t, is(selecting, listBox))
+	assert.False(t, is(pressing, listBox), "a select that presses")
+}
+
 func TestTextTypedInAnElementGivesItsDirection(t *testing.T) {
 	rightToLeft := selector.Any().Dir(selector.RTL)
 	typed := func(tag dom.Tag, does dom.Behaviour, attributes ...string) *dom.Node {

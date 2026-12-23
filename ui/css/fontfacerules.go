@@ -24,6 +24,10 @@ func (s *Sheet) FontFaces() []fontfaces.Face {
 	return faces
 }
 
+// FontPaletteValues lists the sheet's @font-palette-values rules in
+// order.
+func (s *Sheet) FontPaletteValues() []fontfaces.Palette { return s.palettes }
+
 // facesIn are faces put in another sheet, whose layers places has each
 // of theirs at, within for those in no layer of theirs: that sheet's
 // layer an import puts them in, 0 for none.

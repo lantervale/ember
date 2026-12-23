@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 const (
@@ -184,7 +185,7 @@ func (m paletteMix) percents(computed bool) []string {
 	if !anyGiven {
 		return out
 	}
-	filled := mixPercents(pcts, given)
+	filled := values.MixPercents(pcts, given)
 	if evenHundred(filled) {
 		return out
 	}
