@@ -165,6 +165,43 @@ func TestATextIsSetByAutomationAndNamedByItsLabel(t *testing.T) {
 	})
 }
 
+func TestAClickOnItsLabelFocusesAText(t *testing.T) {
+	onEachPage(t, func(t *testing.T, build liner) {
+		inside := build()
+		around := ui.Span(ui.Text("Notes"))
+		named := build(ui.ID("more"))
+		naming := ui.Label(ui.For("more"), ui.Text("More"))
+		l := liveDoc(t, ui.Label(around, inside), named, naming)
+
+		l.clickAt(around)
+		assert.True(t, l.doc.Focused(inside), "the one inside its label")
+
+		l.clickAt(naming)
+		assert.True(t, l.doc.Focused(named), "the one its label names")
+	})
+}
+
+func TestADisabledFieldsetDisablesItsTexts(t *testing.T) {
+	const sheet = ":disabled { color: rgb(255, 0, 0) !important }"
+	onEachPage(t, func(t *testing.T, build liner) {
+		n := build(ui.Text("kept"))
+		set := ui.Fieldset(ui.Attr("disabled", ""), n)
+		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, set)
+
+		l.clickAt(n)
+		l.typed("!")
+
+		assert.False(t, l.doc.Focused(n))
+		assert.Equal(t, "kept", l.doc.Value(n))
+		assert.Equal(t, paintedRed, l.colorOf(t, n), "matched by :disabled")
+
+		set.RemoveAttr("disabled")
+		l.frames(2)
+		l.clickAt(n)
+		assert.True(t, l.doc.Focused(n), "enabled again")
+	})
+}
+
 func TestADragSelectsATextsLinesAlone(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		n := build(ui.Text("one\ntwo"))
