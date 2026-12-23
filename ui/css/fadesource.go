@@ -28,7 +28,7 @@ func fadeText(f computed.Fade) string {
 	var text string
 	switch {
 	case f.Colored:
-		text = "#" + hexDigits(colourOfLinear(f.Color).sRGB())
+		text = "#" + hexDigits(colourOfLinear(f.Color).SRGB())
 	case f.Gradient != nil:
 		text = f.Text
 	default:

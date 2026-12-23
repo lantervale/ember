@@ -204,7 +204,7 @@ func specifiedComponent(name string, c Component) string {
 		return selectors.Identifier(identCase(name, c.Text))
 	case Hash:
 		if col, err := parseHex(c.Text); err == nil {
-			return col.String()
+			return rgbText(col)
 		}
 	case Number:
 		if c.Num == 0 && takesLength(name) {

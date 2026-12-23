@@ -26,10 +26,10 @@ func specifiedColourText(c Component) (string, bool) {
 
 	channels := items(c.Args)
 	parts := make([]string, 0, 6)
-	fn := spaces[col.sp].fn
+	fn := spaceFunctions[col.Space]
 	if fn == "" {
 		fn = fnColor
-		parts = append(parts, colorSpaceNames[col.sp])
+		parts = append(parts, colorSpaceNames[col.Space])
 		channels = channels[1:]
 	}
 	var alpha *Component
@@ -43,7 +43,7 @@ func specifiedColourText(c Component) (string, bool) {
 	}
 
 	for i, channel := range channels {
-		text, ok := specifiedChannel(channel, col.ch[i], col.missing[i])
+		text, ok := specifiedChannel(channel, col.Ch[i], col.Missing[i])
 		if !ok {
 			return "", false
 		}
@@ -76,10 +76,10 @@ func specifiedAlpha(written *Component, col colour) (string, bool) {
 	switch {
 	case written != nil && written.Kind == Function:
 		return mathChannel(*written)
-	case col.missing[3]:
+	case col.Missing[3]:
 		return kwNone, true
-	case col.alpha < 1:
-		return computedChannel(col.alpha, false), true
+	case col.Alpha < 1:
+		return computedChannel(col.Alpha, false), true
 	}
 	return "", true
 }

@@ -104,7 +104,7 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 			return specifiedColour{}, false
 		}
 		if p, fixed := x.(plainExpr); fixed {
-			return specifiedColour{kind: colourPlain, plain: p.c}, true
+			return specifiedColour{kind: colourPlain, plain: p.C}, true
 		}
 
 		return specifiedColour{kind: colourWritten, expr: x}, true
@@ -139,9 +139,9 @@ func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
 		return computedColour{c: cur, current: true}
 	}
 
-	env := colourEnv{cur: sRGBOf(cur), hasCur: true, units: x, dark: x.c.Dark}
+	env := colourEnv{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
-	return computedColour{c: linearOf(s.expr.eval(env))}
+	return computedColour{c: linearOf(s.expr.Eval(env))}
 }
 
 // sideOfScheme is the expression e stands for in a scheme: the side of
@@ -152,9 +152,9 @@ func sideOfScheme(e colourExpr, dark bool) colourExpr {
 		if !isPair {
 			return e
 		}
-		e = pair.light
+		e = pair.Light
 		if dark {
-			e = pair.dark
+			e = pair.Dark
 		}
 	}
 }

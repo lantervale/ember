@@ -46,7 +46,7 @@ func TestSupportsAppliesWhereUISupportsWhatItAsks(t *testing.T) {
 		if got := len(s.Rules) == 2; got != want {
 			t.Errorf("@supports %s: applies %v, want %v", cond, got, want)
 		}
-		if len(s.Rules) == 0 || selectorWritten(s.Rules[len(s.Rules)-1].Selectors[0]) != "a" {
+		if len(s.Rules) == 0 || selectorWritten(s.Rules[len(s.Rules)-1].Selectors()[0]) != "a" {
 			t.Errorf("@supports %s: the rule after it is lost", cond)
 		}
 	}
