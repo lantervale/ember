@@ -74,7 +74,7 @@ func filesOf() map[cut.Home]string {
 			fontstyle fontsynthesis fontvariations fontweight function
 			gapmoving gaprules gradient gradientmethod grammar gridareas
 			gridlanes hyphenation imagefunction import individualtransforms
-			initialletter inspect interactivity join justification keywords
+			initialletter inspect interactivity join justification keywords late
 			legacygradient maskborder math media motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
@@ -89,11 +89,11 @@ func filesOf() map[cut.Home]string {
 			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade colourexpr compute conditionreader
-			containerstate controlparts counters counterstyleset cycles
+			ancestors animations cascade colourexpr colourfamily compute
+			conditionreader containerstate controlparts counters counterstyleset cycles
 			described firsts generated gradientdraw interpolate keywordfamily
-			lengthfamily linebreak logical measures mediarules
-			pathdata pathshape positiontry properties resolvelength rotate3d
+			lengthfamily linebreak logical measures mediarules pathdata pathshape
+			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix values
 			varscache`,

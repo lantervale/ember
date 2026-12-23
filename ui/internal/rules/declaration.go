@@ -35,6 +35,10 @@ type Parts struct {
 	// in the property's own type; Read says it was read.
 	Specified any
 	Read      bool
+	// Late is the value when only an element can settle it (a style.Late of
+	// the property's own type), nil for one read on every element alike;
+	// Read is then false, as the value is read on each element.
+	Late any
 	// Source is the value as the language that wrote it keeps it, which only
 	// that language opens; nil for none.
 	Source any
@@ -80,6 +84,10 @@ func (d *Declaration) MayInherit() bool { return d.parts.MayInherit }
 // Specified is what the property read of the value, in its own type; false when
 // the value is read on each element.
 func (d *Declaration) Specified() (any, bool) { return d.parts.Specified, d.parts.Read }
+
+// Late is the value when only an element can settle it, a style.Late of the
+// property's own type behind the interface; nil for any other value.
+func (d *Declaration) Late() any { return d.parts.Late }
 
 // Source is the value as the language that wrote it keeps it, nil for none.
 func (d *Declaration) Source() any { return d.parts.Source }

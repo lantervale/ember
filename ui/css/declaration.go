@@ -142,6 +142,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 	_, shorthand := shorthands[d.name]
 	switch {
 	case late:
+		parts.Late = d.lateOnce()
 	case shorthand:
 		kept.longhands, _ = expand(d.name, items(d.value))
 	default:
@@ -153,11 +154,26 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 	return rules.NewDeclaration(parts)
 }
 
+// lateOnce is the late value of the described longhand d names, when the
+// element settles its value through variables alone (late.go); nil where the
+// longhand keeps the token path.
+func (d *draft) lateOnce() any {
+	entry, described := props[d.name]
+	if !described || entry.late == nil || d.flow || colored[d.name] {
+		return nil
+	}
+	if !variablesOnly(d.value) {
+		return nil
+	}
+
+	return entry.late(d.name, d.value)
+}
+
 // readOnce is what the described longhand d names reads of vals, when nothing
 // of the element can change the reading.
 func (d *draft) readOnce(vals []Component) (any, bool) {
 	entry, described := props[d.name]
-	if !described || entry.read == nil || d.flow || colored[d.name] {
+	if !described || entry.read == nil || d.flow {
 		return nil, false
 	}
 	if len(vals) == 0 || globalKeyword(vals) != "" {
