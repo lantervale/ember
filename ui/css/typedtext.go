@@ -56,6 +56,10 @@ func valueDeclared(specified any) string {
 		return tabSizeDeclared(value)
 	case specifiedTolerance:
 		return toleranceDeclared(value)
+	case specifiedImage:
+		return imageDeclared(value)
+	case []specifiedImage:
+		return imagesDeclared(value)
 	default:
 		return ""
 	}

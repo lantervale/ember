@@ -1,0 +1,76 @@
+package style
+
+import "github.com/lantervale/ember/ui/internal/values"
+
+// Image is a picture a property shows: none, or one by its address, as the
+// engine keeps it (decision 0299). It is made by name: Picture, NoImage.
+type Image = values.Image
+
+// NoImage is no picture, the image properties' initial value.
+//
+//nolint:gochecknoglobals // a constant of a struct type
+var NoImage = Image{}
+
+// Picture is a picture by its address, as a url() names one: as written,
+// joined to the sheet's address where the sheet has one, else as the
+// Document names its pictures.
+func Picture(address string) Image {
+	return Image{Kind: values.ImageAddress, Address: address}
+}
+
+// Layers are the pictures of a layered property, the first on top.
+func Layers(pictures ...Image) []Image {
+	return pictures
+}
+
+// ImageValue is what a property that shows one picture is given: the
+// picture, a keyword of the cascade, or a late value, a picture only an
+// element can settle. It holds a call to these and is no type of a
+// variable: to keep a value for later, keep the Declaration it gives.
+type ImageValue interface {
+	Image | Keyword | *Late[Image]
+}
+
+// ImagesValue is what a layered property is given: one picture, its
+// layers (Layers), a keyword of the cascade, or a late value, layers only
+// an element can settle.
+type ImagesValue interface {
+	Image | []Image | Keyword | *Late[[]Image]
+}
+
+// BackgroundImage is the pictures drawn behind an element's content, the
+// first on top.
+func BackgroundImage[V ImagesValue](value V) Declaration {
+	return declareLayers("background-image", value)
+}
+
+// MaskImage is the pictures whose alpha masks an element.
+func MaskImage[V ImagesValue](value V) Declaration {
+	return declareLayers("mask-image", value)
+}
+
+// BorderImageSource is the picture cut in nine for an element's border.
+func BorderImageSource[V ImageValue](value V) Declaration {
+	return declare[Image]("border-image-source", value)
+}
+
+// MaskBorderSource is the picture cut in nine that masks an element's
+// border.
+func MaskBorderSource[V ImageValue](value V) Declaration {
+	return declare[Image]("mask-border-source", value)
+}
+
+// ListStyleImage is the picture a list item's marker shows.
+func ListStyleImage[V ImageValue](value V) Declaration {
+	return declare[Image]("list-style-image", value)
+}
+
+// declareLayers is a layered property's declaration: one picture is its
+// one layer.
+func declareLayers[V ImagesValue](name string, value V) Declaration {
+	if one, single := any(value).(Image); single {
+		return declare[[]Image](name, []Image{one})
+	}
+
+	return declare[[]Image](name, value)
+}
