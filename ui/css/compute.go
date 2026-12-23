@@ -64,7 +64,7 @@ func initialStyle() *computed.Computed {
 
 func userAgent() *Sheet {
 	agentOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default)
+		s, warns := Parse("user-agent.css", Default())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet: ", warns))
 		}
@@ -81,10 +81,10 @@ const rootFamily = `font-family: "Go", sans-serif; `
 // family, so a page that names none draws in it.
 func ownFamilyAgent(browser bool) *Sheet {
 	i := 0
-	text := Default
+	text := Default()
 	if browser {
 		i = 1
-		text += BrowserDefault
+		text += BrowserDefault()
 	}
 	ownFamilyOnce[i].Do(func() {
 		text = strings.Replace(text, rootFamily, "", 1)
@@ -101,7 +101,7 @@ func ownFamilyAgent(browser bool) *Sheet {
 // read as a browser's: Default, then BrowserDefault.
 func browserAgent() *Sheet {
 	browserOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default+BrowserDefault)
+		s, warns := Parse("user-agent.css", Default()+BrowserDefault())
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the browser's user-agent sheet: ", warns))
 		}
