@@ -1,11 +1,7 @@
 //ember:token-free
 package css
 
-import (
-	"fmt"
-
-	"github.com/lantervale/ember/ui/internal/computed"
-)
+import "github.com/lantervale/ember/ui/internal/computed"
 
 // specifiedTransitions are the lists the transition longhands of one element
 // give, nil for one it does not set. The five are one list of the computed
@@ -39,39 +35,6 @@ type specifiedAnimations struct {
 	fills      []computed.AnimationFill
 	paused     []bool
 	composites []computed.Composite
-}
-
-// describedTimes is a longhand of comma-separated entries that is one part of
-// a list of the computed style: read reads one entry, with nothing of the
-// element, and list is where the element keeps them until the longhands beside
-// it are known. What is inherited is the whole list of the computed style.
-func describedTimes[T any](
-	read func(c Component) (T, bool),
-	list func(x *ctx) *[]T,
-	inherit func(dst, src *computed.Computed),
-) prop {
-	readAll := func(v []Component) ([]T, bool) {
-		return readEntries(v, read)
-	}
-
-	return prop{
-		set: func(x *ctx, v []Component) {
-			*list(x), _ = readAll(v)
-		},
-		inherit: inherit,
-		anim:    anim{kind: still},
-		read: func(v []Component) (any, bool) {
-			return readAll(v)
-		},
-		place: func(x *ctx, s any) {
-			entries, ours := s.([]T)
-			if !ours {
-				panic(fmt.Sprintf("css: a %T placed on a longhand reading %T", s, entries))
-			}
-
-			*list(x) = entries
-		},
-	}
 }
 
 // timesProps are the longhands of transition and animation.

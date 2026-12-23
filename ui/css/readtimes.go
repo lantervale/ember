@@ -1,11 +1,45 @@
 package css
 
 import (
+	"fmt"
 	"math"
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 )
+
+// describedTimes is a longhand of comma-separated entries that is one part of
+// a list of the computed style: read reads one entry, with nothing of the
+// element, and list is where the element keeps them until the longhands beside
+// it are known. What is inherited is the whole list of the computed style.
+func describedTimes[T any](
+	read func(c Component) (T, bool),
+	list func(x *ctx) *[]T,
+	inherit func(dst, src *computed.Computed),
+) prop {
+	readAll := func(v []Component) ([]T, bool) {
+		return readEntries(v, read)
+	}
+
+	return prop{
+		set: func(x *ctx, v []Component) {
+			*list(x), _ = readAll(v)
+		},
+		inherit: inherit,
+		anim:    anim{kind: still},
+		read: func(v []Component) (any, bool) {
+			return readAll(v)
+		},
+		place: func(x *ctx, s any) {
+			entries, ours := s.([]T)
+			if !ours {
+				panic(fmt.Sprintf("css: a %T placed on a longhand reading %T", s, entries))
+			}
+
+			*list(x) = entries
+		},
+	}
+}
 
 // readEntries reads a comma-separated list of entries of one component, each
 // with read. A list with one that reads as nothing reads as nothing.
