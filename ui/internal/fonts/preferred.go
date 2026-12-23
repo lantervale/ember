@@ -23,7 +23,7 @@ var preferred = preferredOn(runtime.GOOS)
 func preferredOn(goos string) func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
 	switch goos {
 	case goosDarwin, "ios":
-		return preferredMac
+		return preferredMacOn(kanaInPingFang)
 	case "windows":
 		return preferredWindows
 	case "js", "wasip1":
@@ -57,13 +57,22 @@ var (
 	w400700 = [2]int{400, 700}
 )
 
-// preferredMac is CoreText's fallback as Chrome on macOS gets it:
-// Hiragino for Japanese, kana and the shared punctuation without a
-// language, PingFang (Songti in serif) for Han, Apple SD Gothic Neo
-// (AppleMyungjo in serif) for Korean. PingFang's outlines are Apple's own
-// (hvgl), which no reader but CoreText's draws: Hiragino Sans GB stands
-// for it.
-func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
+// preferredMacOn is CoreText's fallback as Chrome on macOS gets it:
+// Hiragino for Japanese, PingFang (Songti in serif) for Han, Apple SD
+// Gothic Neo (AppleMyungjo in serif) for Korean. Kana and the shared
+// punctuation without a language go to Hiragino Sans, or to PingFang
+// where the machine's cascade puts it first (kanaInPingFang, macOS 26.6
+// on). PingFang's outlines are Apple's own (hvgl), which no reader but
+// CoreText's draws: Hiragino Sans GB stands for it.
+func preferredMacOn(
+	kanaInPingFang bool,
+) func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
+	return func(script shape.Tag, cjk bool, loc locale, class fallbackClass) []preferredFamily {
+		return preferredMac(script, cjk, loc, class, kanaInPingFang)
+	}
+}
+
+func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
 	serif := class == classSerif
 	hiraSans := families(w300600, "Hiragino Sans")
 	kaku := families(w300600, "Hiragino Kaku Gothic ProN", "Hiragino Sans")
@@ -95,9 +104,12 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass) [
 			return songSC
 		}
 		switch {
-		case script == tagKana:
+		case loc == localeNone && (script == tagKana || cjk):
+			if kanaInPingFang {
+				return simplified
+			}
 			return hiraSans
-		case cjk && loc == localeNone:
+		case script == tagKana:
 			return hiraSans
 		case loc == localeZhHant:
 			return traditional
