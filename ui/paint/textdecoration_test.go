@@ -13,7 +13,8 @@ import (
 // decoration is a decoration of lines in c, drawn by a box of the initial
 // font: 16 points, whose ahem ascent is 12.8.
 func decoration(lines computed.DecorationLine, c color.Color) computed.Decoration {
-	return computed.Decoration{TextDecoration: computed.TextDecoration{Line: lines, Color: c}, Font: computed.Initial().Font}
+	return computed.Decoration{TextDecoration: computed.TextDecoration{Line: lines, Color: c},
+		Font: computed.Initial().Font}
 }
 
 // decoratedText paints "hi", 16 wide on a baseline at 15, under ds.

@@ -48,7 +48,8 @@ func (t *tree) labelStyle(g *computed.Computed) *computed.Computed {
 	s.Display, s.BoxSizing = computed.Block, computed.ContentBox
 	*s.Text = *g.Text
 	s.Visible = g.Visible
-	s.Padding = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(2), Bottom: computed.Px(1), Left: computed.Px(2)}
+	s.Padding = computed.Sides[computed.Length]{Top: computed.Px(0), Right: computed.Px(2), Bottom: computed.Px(1),
+		Left: computed.Px(2)}
 	s.MinSize.Height = computed.Px(1.2 * g.Font.Size)
 	if t.labelStyles == nil {
 		t.labelStyles = map[*computed.Computed]*computed.Computed{}

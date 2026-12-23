@@ -165,7 +165,8 @@ func (p *painter) maskFrom(on Pictures, e entry, st *computed.Computed, i int) {
 
 // maskJoin draws l, a layer of st's mask, joined by composite to under,
 // the picture of the layers under it.
-func (p *painter) maskJoin(on Pictures, e entry, st *computed.Computed, l *computed.MaskLayer, composite computed.MaskComposite,
+func (p *painter) maskJoin(on Pictures, e entry, st *computed.Computed, l *computed.MaskLayer,
+	composite computed.MaskComposite,
 	under *twod.Picture) {
 	layer := func() *twod.Picture {
 		on.BeginPicture()
@@ -304,6 +305,7 @@ func outsets(w computed.Sides[computed.ImageWidth], b computed.Sides[float32]) c
 		}
 		return iw.V * border
 	}
-	return computed.Sides[float32]{Top: side(w.Top, b.Top), Right: side(w.Right, b.Right), Bottom: side(w.Bottom, b.Bottom),
+	return computed.Sides[float32]{Top: side(w.Top, b.Top), Right: side(w.Right, b.Right), Bottom: side(w.Bottom,
+		b.Bottom),
 		Left: side(w.Left, b.Left)}
 }

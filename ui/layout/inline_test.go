@@ -260,7 +260,8 @@ func TestNoWrapKeepsHyphenatedWordsWhole(t *testing.T) {
 
 func TestSpanEdgesTakeRoom(t *testing.T) {
 	s := el(dom.Span, func(st *computed.Computed) {
-		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(2), Right: computed.Px(5), Bottom: computed.Px(2), Left: computed.Px(5)}
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(2), Right: computed.Px(5), Bottom: computed.Px(2),
+			Left: computed.Px(5)}
 		st.Margin.Left = computed.Px(3)
 		st.Border = computed.Sides[float32]{Left: 1, Right: 1}
 		st.BorderStyle = computed.All(computed.BorderSolid)
@@ -351,7 +352,8 @@ func TestAtomSizingKeywords(t *testing.T) {
 
 func TestSpanEdgesAndFragments(t *testing.T) {
 	s := el(dom.Span, func(st *computed.Computed) {
-		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(1), Right: computed.Px(2), Bottom: computed.Px(1), Left: computed.Px(2)}
+		st.Padding = computed.Sides[computed.Length]{Top: computed.Px(1), Right: computed.Px(2), Bottom: computed.Px(1),
+			Left: computed.Px(2)}
 		st.Border = computed.Sides[float32]{Top: 1, Right: 1, Bottom: 1, Left: 1}
 		st.BorderStyle = computed.All(computed.BorderSolid)
 	}, text("HHH HHH"))
@@ -492,7 +494,8 @@ func TestAnInlineTextareaKeepsItsOverflow(t *testing.T) {
 func TestTextUnderDisplayNoneHasNoBoxes(t *testing.T) {
 	span := el(dom.Span, nil, text("HH"))
 	nested := el(dom.Span, nil, text("HH"))
-	hidden := el(dom.Div, func(st *computed.Computed) { st.Display = computed.DisplayNone }, span, el(dom.P, block, nested))
+	hidden := el(dom.Div, func(st *computed.Computed) { st.Display = computed.DisplayNone }, span, el(dom.P, block,
+		nested))
 	tr := lay(el(dom.Div, block, hidden), 200)
 	for _, n := range []*dom.Node{span, nested} {
 		assert.Zero(t, tr.Of[n].Size, "a span under display: none")
@@ -518,7 +521,8 @@ func TestTextTransformShowsCasedText(t *testing.T) {
 
 	capitalize := func(st *computed.Computed) { st.TextTransform = computed.TextTransform{Case: computed.Capitalize} }
 	span := el(dom.Span, capitalize, text("lo wörld"))
-	capd := el(dom.P, transform(computed.TextTransform{Case: computed.Capitalize}), text("(hel"), span, text(" o'neil 3rd-rate"))
+	capd := el(dom.P, transform(computed.TextTransform{Case: computed.Capitalize}), text("(hel"), span,
+		text(" o'neil 3rd-rate"))
 	tr = lay(el(dom.Div, block, capd), 400)
 	var got string
 	for _, b := range []*box.Box{tr.Of[capd].Children[0], tr.Of[span].Children[0], tr.Of[capd].Children[2]} {

@@ -76,7 +76,8 @@ func TestRoundedSidesOfOtherStylesAreBandsOfTheirLook(t *testing.T) {
 func TestOnlyARoundedBorderSolidOrDoubleAlikeAllRoundIsARing(t *testing.T) {
 	black := color.RGB(0, 0, 0)
 	same := [4]color.Color{black, black, black, black}
-	solid := [4]computed.BorderStyle{computed.BorderSolid, computed.BorderSolid, computed.BorderSolid, computed.BorderSolid}
+	solid := [4]computed.BorderStyle{computed.BorderSolid, computed.BorderSolid, computed.BorderSolid,
+		computed.BorderSolid}
 	assert.True(t, oneRing([4]float32{2, 2, 2, 2}, same, solid))
 	assert.False(t, oneRing([4]float32{2, 3, 2, 2}, same, solid), "uneven")
 	dashed := solid

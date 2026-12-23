@@ -148,7 +148,8 @@ func (s segment) floatInsets() [2]float32 {
 
 // place puts a float's margin box in the context, at or below minY, and returns its
 // top-left corner.
-func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide, clearing computed.Clear) point {
+func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide,
+	clearing computed.Clear) point {
 	c.has = true
 	c.placed++
 	p := c.placeInner(box, minY, cbInsets, side, clearing)

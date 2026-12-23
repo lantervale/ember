@@ -211,6 +211,7 @@ func TestZoomedPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/zoom-snap", 232 * 3, 101 * 3, 3, 0.0002},
 		{"./internal/pages/img-zoomed", 240, 156, 1.5, 0.0002},
 		{"./internal/pages/img-zoomed", 400, 260, 2.5, 0.0002},
+		{"./internal/pages/glyphs", 300, 240, 0.75, 0.0035},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
 			chrome.WithinZoomed(t, c.pkg, c.w, c.h, c.zoom, c.mean)

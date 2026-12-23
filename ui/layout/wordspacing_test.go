@@ -52,7 +52,8 @@ func TestWordSpacingMovesWhereALineWraps(t *testing.T) {
 
 func TestASpaceThatEndsALineHangsWithItsWordSpacing(t *testing.T) {
 	p := el(dom.P, wordSpaced(30, width(50)), text("HH HHH "))
-	right := el(dom.P, wordSpaced(30, width(50), func(st *computed.Computed) { st.TextAlign = computed.Right }), text("HH HHH"))
+	right := el(dom.P, wordSpaced(30, width(50), func(st *computed.Computed) { st.TextAlign = computed.Right }),
+		text("HH HHH"))
 	tr := lay(el(dom.Div, block, p, right), 200)
 	assert.Equal(t, []string{"HH", "HHH"}, lines(tr.Of[p]))
 	assert.Zero(t, tr.Of[p].Content.X-50, "nothing overflows")

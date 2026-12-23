@@ -4,7 +4,7 @@ Proposals and design records behind the engine. A proposal waits here for the us
 
 | Note | Status |
 |---|---|
-| [The rewrite tool: the mechanical changes of ember without CSS](rewrite-tool.md) | Built, one kind of rule at a time (ember#870) |
+| [The rewrite tool: the mechanical changes of ember without CSS](rewrite-tool.md) | Built (ember#870) |
 | [What holds ui/css together: its files, their homes, the cycles between them](ui-css-map.md) | Measured (ember#888) |
 | [Windows, dialogs and their components](ui-windows.md) | Built in ui/kit and the tileset tool |
 | [Tiled maps: the whole map, and nothing ignored silently](tiled-maps.md) | Approved (decision 0068); step A built |

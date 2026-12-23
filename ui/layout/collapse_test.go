@@ -44,7 +44,8 @@ func TestTheBorderThatWinsAnEdge(t *testing.T) {
 	assert.Equal(t, solid(2, blue), resolved(solid(2, blue), solid(2, red)),
 		"as good, the first offered: the nearer the cell")
 	order := []computed.BorderStyle{
-		computed.BorderDouble, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted, computed.BorderRidge, computed.BorderOutset,
+		computed.BorderDouble, computed.BorderSolid, computed.BorderDashed, computed.BorderDotted, computed.BorderRidge,
+		computed.BorderOutset,
 		computed.BorderGroove, computed.BorderInset,
 	}
 	for i, s := range order[1:] {
