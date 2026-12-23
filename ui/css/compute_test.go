@@ -30,7 +30,7 @@ func page(kids ...*dom.Node) *dom.Node {
 }
 
 func TestDefaultParses(t *testing.T) {
-	if _, warns := Parse("ua", Default); len(warns) > 0 {
+	if _, warns := Parse("ua", Default()); len(warns) > 0 {
 		t.Fatal(warnings(warns))
 	}
 }
