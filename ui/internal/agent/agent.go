@@ -9,11 +9,14 @@ import "strings"
 type home int
 
 const (
-	// forHTML are the standard's rules, for ember/html.
+	// forHTML are the standard's rules, for html's defaults.
 	forHTML home = iota
 	// forGames are ember's choices for a game's screen, for the kit's base.
 	forGames
-	// forLight are Chrome's choices, for light.
+	// forControls are the look of the bare controls, as Chrome draws them, for a
+	// set of html's own beside its defaults.
+	forControls
+	// forLight are the rules only a browser wants, for light.
 	forLight
 	// forUI are the rules of the boxes ui makes itself, which stay in ui.
 	forUI
@@ -31,6 +34,7 @@ type group struct {
 func groups() []group {
 	return []group{
 		{forGames, rootLook()},
+		{forHTML, rootColour()},
 		{forHTML, boxes()},
 		{forHTML, directions()},
 		{forHTML, tableBoxes()},
@@ -45,15 +49,17 @@ func groups() []group {
 		{forHTML, links()},
 		{forGames, code()},
 		{forHTML, preformatted()},
+		{forControls, fieldAppearance()},
 		{forGames, fieldsOfTheirParent()},
+		{forControls, gaugeAppearance()},
 		{forHTML, embedded()},
-		{forLight, controlEdges()},
-		{forLight, pressedLooks()},
-		{forLight, fieldStates()},
-		{forLight, selects()},
-		{forLight, listBoxes()},
-		{forLight, ticks()},
-		{forLight, gauges()},
+		{forControls, controlEdges()},
+		{forControls, pressedLooks()},
+		{forControls, fieldStates()},
+		{forControls, selects()},
+		{forControls, listBoxes()},
+		{forControls, ticks()},
+		{forControls, gauges()},
 		{forHTML, disclosures()},
 		{forHTML, overlays()},
 		{forUI, closedMenus()},
@@ -62,24 +68,27 @@ func groups() []group {
 	}
 }
 
-// Default is the sheet every Document starts from, as CSS text.
-func Default() string {
-	var b strings.Builder
-	for _, g := range groups() {
-		b.WriteString(textOf(g.rules))
+// browserGroups are the rules that follow groups for a Document whose sheets are
+// read as a browser's.
+func browserGroups() []group {
+	return []group{
+		{forLight, browserLook()},
 	}
-
-	return b.String()
 }
+
+// Default is the sheet every Document starts from, as CSS text.
+func Default() string { return textOf(groups()) }
 
 // BrowserDefault is what follows Default for a Document whose sheets are read as
 // a browser's, as CSS text.
-func BrowserDefault() string { return textOf(browserLook()) }
+func BrowserDefault() string { return textOf(browserGroups()) }
 
-func textOf(rules []rule) string {
+func textOf(all []group) string {
 	var b strings.Builder
-	for _, r := range rules {
-		b.WriteString(r.String())
+	for _, g := range all {
+		for _, r := range g.rules {
+			b.WriteString(r.String())
+		}
 	}
 
 	return b.String()
