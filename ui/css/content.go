@@ -262,18 +262,7 @@ func contentProps() map[string]prop {
 		"counter-reset":     list(func(c *computed.Computed) *[]computed.Counter { return &c.CounterReset }, 0),
 		"counter-increment": list(func(c *computed.Computed) *[]computed.Counter { return &c.CounterIncrement }, 1),
 		"counter-set":       list(func(c *computed.Computed) *[]computed.Counter { return &c.CounterSet }, 0),
-		"quotes": {
-			set: func(x *ctx, v []Component) {
-				x.c.Quotes, x.c.QuotesNone = nil, isWord(v[0], kwNone)
-				for _, c := range v {
-					if c.Kind == String {
-						x.c.Quotes = append(x.c.Quotes, c.Text)
-					}
-				}
-			},
-			inherit: func(dst, src *computed.Computed) { dst.Quotes, dst.QuotesNone = src.Quotes, src.QuotesNone },
-			anim:    anim{kind: discrete},
-		},
+		"quotes":            quotesProp(),
 	}
 }
 
