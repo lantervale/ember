@@ -235,6 +235,48 @@ func TestTheBareTextFollowsSetOpenAndTheOpenAttribute(t *testing.T) {
 	})
 }
 
+func TestADisclosureTellsThatItsOpenAttributeOpenedOrClosedIt(t *testing.T) {
+	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
+		var told []bool
+		n := fold(title(ui.Text("The old well")), ui.Text("Bring three buckets."))
+		l := liveDoc(t, n)
+		ui.OnToggle(func() { told = append(told, l.doc.Open(n)) }).Apply(n)
+
+		n.SetAttr("open", "")
+		l.frames(3)
+		assert.Equal(t, []bool{true}, told, "set, once")
+
+		n.SetAttr("open", "open")
+		l.frames(3)
+		assert.Equal(t, []bool{true}, told, "another value changes nothing")
+
+		n.RemoveAttr("open")
+		l.frames(3)
+		assert.Equal(t, []bool{true, false}, told, "removed")
+
+		n.SetAttr("open", "")
+		n.RemoveAttr("open")
+		l.frames(3)
+		assert.Equal(t, []bool{true, false}, told, "set and removed between two frames")
+	})
+}
+
+func TestADisclosureSaysNothingOfStartingOpenNorOfSetOpen(t *testing.T) {
+	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
+		toggled := 0
+		n := fold(ui.Open(), title(ui.Text("The old well")), ui.OnToggle(func() { toggled++ }))
+		l := liveDoc(t, n)
+		l.frames(2)
+		assert.Zero(t, toggled, "started open")
+
+		l.doc.SetOpen(n, false)
+		l.frames(2)
+		l.doc.SetOpen(n, true)
+		l.frames(2)
+		assert.Zero(t, toggled, "SetOpen")
+	})
+}
+
 func TestASummaryStandsFirstWhereverItIsWritten(t *testing.T) {
 	above := ui.Button(ui.Text("Above"))
 	head := ui.Summary(ui.Text("The old well"))

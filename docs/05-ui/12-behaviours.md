@@ -305,7 +305,7 @@ Closed, it shows its first `ui.Discloser()` child and nothing else, text include
 
 | Attribute | |
 |---|---|
-| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it |
+| `ui.Open()` | starts it open; set while it is open, for `[open]` and `:open`; set or removed by the program, it opens or closes it and sends `ui.Toggled` |
 
 `doc.Open(n)` and `doc.SetOpen(n, on)` read and set it, without events.
 
