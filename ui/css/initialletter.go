@@ -27,7 +27,7 @@ func checkInitialLetter(v []Component) error {
 
 // initialLetterOf is initial-letter: no sink, or drop, is the size
 // rounded down, as Chrome sinks it, and raise is 1.
-func initialLetterOf(_ *ctx, v []Component) computed.InitialLetter {
+func initialLetterOf(v []Component) computed.InitialLetter {
 	if isWord(v[0], kwNormal) {
 		return computed.InitialLetter{}
 	}
