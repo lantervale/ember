@@ -15,7 +15,7 @@ Package `github.com/lantervale/ember/world`. Guide: `docs/02-world`. Examples: `
 
 `ember.New` adds: desktop windows (a default one only if the game adds none), the renderer, cameras' controllers, skeletal animation, the `ease` tween system, `audio`, the GPU and automation.
 Options: `ember.Headless()`, `ember.Automation(auto *automation.Automation)`, `ember.CrashLog(path string)`.
-Without `ember.CrashLog`, `crash.log` and `errors.log` go in the user's config folder under the slug of the window's title; `EMBER_CRASH_DIR=dir` puts them in `dir/<slug>/` instead (tests and captures set it). A clean run leaves no folder it made itself.
+Without `ember.CrashLog`, `crash.log` and `errors.log` go in the user's config folder under the slug of the window's title; `EMBER_CRASH_DIR=dir` puts them in `dir/<slug>/` instead (tests and captures set it). A hidden run never writes in the config folder: without `EMBER_CRASH_DIR` its logs go in a temporary folder. A clean run leaves no folder it made itself.
 Plugins are `AddPlugins(plugins ...Plugin)`, `Plugin` is `Build(w *World)`.
 
 Builders all return `*World`, so chain them:
