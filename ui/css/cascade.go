@@ -435,7 +435,7 @@ type matcher struct {
 	// hints are the declarations the element's own attributes stand for,
 	// an img's width and height: the author's, under every rule of the
 	// sheets.
-	hints []Declaration
+	hints []*Declaration
 	// part is the state of the scrollbar part being matched: a selector
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
@@ -469,8 +469,8 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 	m.out, m.self, m.native = m.out[:0], pseudo != "", false
 	order := 0
 	if pseudo == "" {
-		for i := range m.hints {
-			m.out = append(m.out, applied{decl: &m.hints[i], level: authorNormal, layer: math.MaxInt32, order: order})
+		for _, hint := range m.hints {
+			m.out = append(m.out, applied{decl: hint, level: authorNormal, layer: math.MaxInt32, order: order})
 			order++
 		}
 	}
