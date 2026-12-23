@@ -934,7 +934,7 @@ var borderSides = func() map[string]func(*computed.Computed) float32 {
 // widthKeywords are the lengths thin, medium and thick compute to.
 //
 //nolint:gochecknoglobals // lookup table
-var widthKeywords = map[string]string{"thin": "1px", kwMedium: "3px", "thick": "5px"}
+var widthKeywords = map[string]string{kwThin: "1px", kwMedium: "3px", kwThick: "5px"}
 
 // ruleWidths are the line widths besides a border's.
 //
