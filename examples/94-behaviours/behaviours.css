@@ -175,3 +175,33 @@ body {
 .tag::selection {
 	background-color: #6b4a2a;
 }
+
+.page {
+	display: block;
+	width: 200px;
+	height: 90px;
+	padding: 12px 16px;
+	border: 1px solid #6b5a45;
+	border-radius: 6px;
+	background-color: #2c2632;
+	caret-color: #f0a04b;
+	cursor: text;
+	overflow: auto;
+	overflow-wrap: break-word;
+}
+
+.page:hover {
+	border-color: #a99d8c;
+}
+
+.page:focus {
+	border-color: #f0a04b;
+}
+
+.page::placeholder {
+	color: #a99d8c;
+}
+
+.page::selection {
+	background-color: #6b4a2a;
+}

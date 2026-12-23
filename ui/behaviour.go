@@ -51,6 +51,16 @@ func Labels() Arg { return behaviour(dom.Labels) }
 // style says overflow: hidden.
 func EditLine() Arg { return behaviour(dom.EditLine) }
 
+// EditText has an element of any tag do what a textarea does: EditLine on
+// several lines, wrapped in its width, where Enter breaks the line and the
+// submit shortcut is a Submitted. It starts with its Value, else with the
+// text inside it, which the edited text then stands for. It reads a
+// textarea's attributes: rows (2), cols (20), placeholder, readonly,
+// minlength, maxlength, required and Disabled. Its spaces and its line
+// breaks show whatever its white-space. It gives the element no look: text
+// taller than its box scrolls only where its style says overflow: auto.
+func EditText() Arg { return behaviour(dom.EditText) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -70,8 +80,12 @@ func labels(n *Node) bool { return n.Behaviour() == dom.Labels }
 // editsLine reports whether n does what a text input does.
 func editsLine(n *Node) bool { return n.Behaviour() == dom.EditLine }
 
+// edits reports whether n holds text the user edits, on one line or
+// several.
+func edits(n *Node) bool { return n.Behaviour().EditsText() }
+
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.
 func operated(n *Node) bool {
-	return presses(n) || checks(n) || slides(n) || editsLine(n)
+	return presses(n) || checks(n) || slides(n) || edits(n)
 }

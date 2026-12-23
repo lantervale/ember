@@ -34,8 +34,11 @@ func controlOf(e *dom.Node) controlKind {
 	if dom.Data(e).Shadow == nil {
 		return noControl
 	}
-	if e.Behaviour() == dom.EditLine {
+	switch e.Behaviour() { //nolint:exhaustive // the others have no text of their own
+	case dom.EditLine:
 		return inputControl
+	case dom.EditText:
+		return textareaControl
 	}
 	switch e.Tag() {
 	case dom.Input:
@@ -45,13 +48,12 @@ func controlOf(e *dom.Node) controlKind {
 			return noControl
 		}
 		return selectControl
-	case dom.Textarea:
-		return textareaControl
 	// no control
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Option, dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
+		dom.Option, dom.Textarea,
+		dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
 		dom.Progress, dom.Meter, dom.Img, dom.Svg, dom.Hr, dom.Canvas, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
 		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
@@ -111,11 +113,15 @@ func baseSelectParted(e *dom.Node, st *computed.Computed) bool {
 }
 
 // buildShadowText gives n the text of a control's shadow as its only inline content: on
-// one unwrapped line, but a textarea's.
+// one unwrapped line, but text of several lines. Its spaces and breaks show whatever the
+// element's white-space, but in a textarea, which collapses them where a page says so.
 func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	st := styleOf(shadow).Clone()
-	if kind != textareaControl {
+	switch {
+	case kind != textareaControl:
 		st.WhiteSpace = computed.Pre
+	case n.box.Node.Tag() != dom.Textarea && !st.WhiteSpace.KeepsSpaces():
+		st.WhiteSpace = computed.WhiteSpaceOf(computed.Preserve, st.WhiteSpace.Wraps())
 	}
 	text := Translated(shadow, t.translate)
 	if kind == textareaControl && strings.HasSuffix(text, "\n") {

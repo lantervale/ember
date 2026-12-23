@@ -20,6 +20,8 @@ const (
 	Labels
 	// EditLine holds a line of text the user edits.
 	EditLine
+	// EditText holds text of several lines the user edits.
+	EditText
 	behaviourCount
 )
 
@@ -30,18 +32,24 @@ var behaviourNames = [behaviourCount]string{
 	Range:    "range",
 	Labels:   "label",
 	EditLine: "edit-line",
+	EditText: "edit-text",
 }
 
 // String is the behaviour's name, "" for none.
 func (b Behaviour) String() string { return behaviourNames[b] }
+
+// EditsText reports whether an element of b holds text the user edits, on
+// one line or several.
+func (b Behaviour) EditsText() bool { return b == EditLine || b == EditText }
 
 // tagBehaviours is the behaviour each tag asks for, an input's being its
 // type's (inputBehaviours): the one place that maps a tag to what it does.
 //
 //nolint:gochecknoglobals // lookup table
 var tagBehaviours = [tagCount]Behaviour{
-	Button: Press,
-	Label:  Labels,
+	Button:   Press,
+	Label:    Labels,
+	Textarea: EditText,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

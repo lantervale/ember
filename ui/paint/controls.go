@@ -69,14 +69,14 @@ func marked(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	if b.Node.Behaviour() == dom.EditLine {
+	if b.Node.Behaviour().EditsText() {
 		return true
 	}
 	t := b.Node.Tag()
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
 		return true
 	}
-	return t == dom.Input || t == dom.Textarea || t == dom.Progress || t == dom.Meter ||
+	return t == dom.Input || t == dom.Progress || t == dom.Meter ||
 		t == dom.Select || t == dom.Img || t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
@@ -171,7 +171,7 @@ func (p *painter) marks(e entry, alpha float32) {
 		return
 	}
 	own := st.Appearance.Native()
-	if n.Behaviour() == dom.EditLine {
+	if n.Behaviour().EditsText() {
 		p.caret(e, caretInk(st, alpha))
 		return
 	}
@@ -191,8 +191,6 @@ func (p *painter) marks(e entry, alpha float32) {
 		default:
 			p.caret(e, caretInk(st, alpha))
 		}
-	case dom.Textarea:
-		p.caret(e, caretInk(st, alpha))
 	case dom.Progress:
 		p.progress(e, c, st, alpha)
 	case dom.Meter:
@@ -214,7 +212,9 @@ func (p *painter) marks(e entry, alpha float32) {
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
 		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Option, dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td, dom.Hr,
+		dom.Option, dom.Textarea,
+		dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
+		dom.Hr,
 		dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
 		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
 		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,

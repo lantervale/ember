@@ -428,9 +428,9 @@ func framedCut(items []item) bool {
 }
 
 // standsWhole reports an inline element laid out as an inline-block on owner's lines: a
-// picture, a line of text to edit, or one of another writing mode than its line.
+// picture, text to edit, or one of another writing mode than its line.
 func standsWhole(e *dom.Node, st *computed.Computed, owner *node) bool {
-	return pictured(e) || e.Behaviour() == dom.EditLine || st.Mode != frameOf(owner)
+	return pictured(e) || e.Behaviour().EditsText() || st.Mode != frameOf(owner)
 }
 
 func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {

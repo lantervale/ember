@@ -26,6 +26,7 @@ func behaviours() map[string]func(*ui.Document) *ui.Node {
 	return map[string]func(*ui.Document) *ui.Node{
 		"check":     check,
 		"edit-line": naming,
+		"edit-text": noting,
 		"label":     setting,
 		"press":     press,
 		"range":     volume,

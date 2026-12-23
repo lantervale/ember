@@ -11,6 +11,7 @@ import (
 func TestATagAsksForItsBehaviour(t *testing.T) {
 	assert.Equal(t, dom.Press, dom.NewElement(dom.Button).Behaviour())
 	assert.Equal(t, dom.Labels, dom.NewElement(dom.Label).Behaviour())
+	assert.Equal(t, dom.EditText, dom.NewElement(dom.Textarea).Behaviour())
 	assert.Equal(t, dom.NoBehaviour, dom.NewElement(dom.Div).Behaviour())
 	assert.Equal(t, dom.NoBehaviour, dom.NewNamedElement("x-card").Behaviour())
 	assert.Equal(t, dom.NoBehaviour, dom.NewText("press").Behaviour())

@@ -23,8 +23,9 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [range](#range) | `ui.Range()` | `input` of type `range` |
 | [label](#label) | `ui.Labels()` | `label` |
 | [edit line](#edit-line) | `ui.EditLine()` | `input` of type `text`, `search`, `password`, `email`, `url`, `tel` or `number`, or of a type HTML does not know |
+| [edit text](#edit-text) | `ui.EditText()` | `textarea` |
 
-The other controls (text areas, selects, dialogs…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
+The other controls (selects, dialogs…) still belong to their tags. They become behaviours one by one ([ember#871](https://github.com/lantervale/ember/issues/871)).
 
 ## Press
 
@@ -116,7 +117,7 @@ ui.Element("setting-row", ui.Labels(),
 )
 ```
 
-A click anywhere on it gives the focus to the control it labels and clicks it. That control is the one `ui.For(id)` names, else the first inside it, whatever its tag: a control of HTML, or an element given press, check, range or a line to edit. The label's own text names the control to automation.
+A click anywhere on it gives the focus to the control it labels and clicks it. That control is the one `ui.For(id)` names, else the first inside it, whatever its tag: a control of HTML, or an element given press, check, range or text to edit. The label's own text names the control to automation.
 
 - It takes no focus itself, and sends no `ui.Clicked` of its own.
 - A click on the control inside works it once.
@@ -162,6 +163,40 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 - Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
 - `:required`, `:optional`, `:enabled`, `:read-only` and `:read-write` still match by tag. Write `[required]`, `:not(:disabled)` and `[readonly]`.
 
+## Edit text
+
+![A page of a quest log with an orange edge, two lines on it and the caret](edit-text.png "ember · edit-text")
+
+```go
+page := ui.Element("log-page", ui.EditText(),
+	ui.Value("Find the old well.\nBring a rope."),
+	ui.Placeholder("Write a note"),
+	ui.OnChange(save),
+)
+```
+
+It is [edit line](#edit-line) on several lines, wrapped in its width, as a `textarea`. Enter breaks the line; Up, Down, Page Up and Page Down move between lines. The submit shortcut, Command+Enter on macOS and Control+Enter elsewhere, sends `ui.Submitted`, and submits no form.
+
+| Attribute | |
+|---|---|
+| `ui.Value(v)` | its starting text; without it, the text inside the element |
+| `rows`, `cols` | its size in lines (2) and average characters (20), where its style gives none |
+| `ui.Placeholder(s)`, `readonly`, `minlength`, `maxlength`, `required`, `ui.Disabled()` | as an edit line's |
+
+```css
+.page {
+	display: block;
+	height: 90px;
+	overflow: auto;
+	overflow-wrap: break-word;
+	cursor: text;
+}
+```
+
+- `overflow: auto` scrolls text taller than its box, to follow the caret. `overflow-wrap: break-word` cuts a word longer than the line. Both are a `textarea`'s own look, so your sheet says them.
+- Its text never makes it taller.
+- Its spaces and its line breaks show whatever its `white-space`. `white-space: nowrap` only stops it wrapping.
+
 ## Try it
 
 [main.go](../../examples/94-behaviours/main.go)
@@ -175,6 +210,8 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 [label.go](../../examples/94-behaviours/label.go)
 
 [editline.go](../../examples/94-behaviours/editline.go)
+
+[edittext.go](../../examples/94-behaviours/edittext.go)
 
 [behaviours.css](../../examples/94-behaviours/behaviours.css)
 
