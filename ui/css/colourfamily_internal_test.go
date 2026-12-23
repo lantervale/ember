@@ -153,3 +153,26 @@ func TestCurrentColorInsideLightDarkKeepsItsMark(t *testing.T) {
 		assert.Equal(t, hex("#00f"), styleOf(inner).BorderColor.Top, "dark %v: the child's own colour", dark)
 	}
 }
+
+// An initial currentcolor placed from the value read once computes as the word
+// set on the element did, for every longhand whose initial value it is.
+func TestAnInitialCurrentcolorPlacedComputesAsTheWordDoes(t *testing.T) {
+	t.Parallel()
+	placed := 0
+	for i := range longhands {
+		l := &longhands[i]
+		if l.initialCurrent == nil {
+			continue
+		}
+		byWord := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
+		byValue := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
+		byWord.c.Color, byValue.c.Color = hex("#abc"), hex("#abc")
+
+		l.prop.set(byWord, currentColor)
+		l.prop.place(byValue, l.initialCurrent)
+
+		assert.Equal(t, byWord.c, byValue.c, l.name)
+		placed++
+	}
+	assert.Greater(t, placed, 5, "the described colour longhands with a currentcolor initial")
+}

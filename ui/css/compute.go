@@ -692,6 +692,10 @@ type longhand struct {
 	name                        string
 	prop                        prop
 	inherited, current, colored bool
+	// initialCurrent is currentcolor as the longhand reads it, for one whose
+	// initial value it is and that reads at parse: placed on each element in
+	// place of reading the word again.
+	initialCurrent any
 }
 
 // longhands are order's, in its order.
@@ -703,9 +707,24 @@ var longhands = func() []longhand {
 		p := properties[name]
 		out[i] = longhand{name: name, prop: props[name], inherited: p.inherited, current: p.initial == kwCurrentColor,
 			colored: colored[name] && props[name].read == nil}
+		out[i].initialCurrent = initialCurrentOf(out[i])
 	}
 	return out
 }()
+
+// initialCurrentOf is currentcolor read by l, for a longhand whose initial
+// value it is and that reads at parse; nil for the others.
+func initialCurrentOf(l longhand) any {
+	if !l.current || l.prop.read == nil {
+		return nil
+	}
+	specified, ok := l.prop.read(currentColor)
+	if !ok {
+		return nil
+	}
+
+	return specified
+}
 
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
@@ -1746,6 +1765,8 @@ func (x *ctx) inherit(l *longhand) {
 // element's colour, and canvastext is its scheme's.
 func (x *ctx) reset(l *longhand) {
 	switch {
+	case l.initialCurrent != nil:
+		l.prop.place(x, l.initialCurrent)
 	case l.current:
 		l.prop.set(x, currentColor)
 	case l.name == "color":

@@ -79,14 +79,17 @@ func resolveRuleList[S any, T comparable](
 ) computed.RuleList[T] {
 	var l computed.RuleList[T]
 	for _, entry := range s.entries {
+		if !entry.repeat {
+			l = appendRule(l, each(x, entry.values[0]))
+
+			continue
+		}
 		values := make([]T, 0, len(entry.values))
 		for _, v := range entry.values {
 			values = append(values, each(x, v))
 		}
 
 		switch {
-		case !entry.repeat:
-			l = appendRule(l, values[0])
 		case entry.auto:
 			l.Auto = values
 		default:
