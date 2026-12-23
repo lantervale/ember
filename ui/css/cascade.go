@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
@@ -576,7 +577,7 @@ func (m *matcher) active(sel Selector) bool {
 
 func (m *matcher) contained(r *Rule, e *dom.Node) bool {
 	for _, c := range r.containers {
-		if !c.holds(e, m.self, m.env) {
+		if !conditions.Contained(c, e, m.self, m.env) {
 			return false
 		}
 	}

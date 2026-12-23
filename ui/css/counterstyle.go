@@ -321,7 +321,7 @@ func counterStylesOn(sheets []*Sheet, m Media) []bool {
 	for _, s := range sheets {
 		for _, cs := range s.CounterStyles {
 			if len(cs.media) > 0 {
-				on = append(on, !slices.ContainsFunc(cs.media, func(i int) bool { return !s.media[i].matches(m) }))
+				on = append(on, !slices.ContainsFunc(cs.media, func(i int) bool { return !matches(s.media[i], m) }))
 			}
 		}
 	}
@@ -334,7 +334,7 @@ func authorStyles(sheets []*Sheet, m Media) *counterStyles {
 	var rules []CounterStyle
 	for _, s := range sheets {
 		for _, cs := range s.CounterStyles {
-			if !slices.ContainsFunc(cs.media, func(i int) bool { return !s.media[i].matches(m) }) {
+			if !slices.ContainsFunc(cs.media, func(i int) bool { return !matches(s.media[i], m) }) {
 				rules = append(rules, cs)
 			}
 		}

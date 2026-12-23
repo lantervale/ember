@@ -1,4 +1,4 @@
-package media
+package conditions
 
 // TitleBarArea is the part of a window's title bar a Document drawn under
 // it has for its own, beside the system's buttons, in its points: Chrome's

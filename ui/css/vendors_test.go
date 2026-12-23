@@ -259,7 +259,7 @@ func foreign(t *testing.T, v *vendor) {
 		}
 	}
 	s, _ := asBrowser("@media (" + x + "min-device-pixel-ratio: 0) { p { color: #f00 } }")
-	if s.media[0].matches(Media{Width: 800, Height: 600}) {
+	if matches(s.media[0], Media{Width: 800, Height: 600}) {
 		t.Errorf("a query on a %s feature holds", x)
 	}
 	decls, warns := ParseInline(x+"transform: none; color: #f00", Browser())

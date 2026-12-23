@@ -65,7 +65,7 @@ func filesOf() map[cut.Home]string {
 			align anchor anchorarea anchormoving anchorprops anplusb aspectratio
 			backgroundposition baselines borderimage bordershape boxshadow
 			calcsize calcsizemoving clip clipmargin clipmask clippath clipref
-			colorlayers colors colourread columnwrap computedmath containintrinsic
+			colorlayers colors colourread columnwrap computedmath container containintrinsic
 			containment content contentvisibility contrastcolor cornershape
 			cornershorthands counterlonghand crossfade cssom cursor
 			declaration declared decode decoration deferredcolour discretemoving
@@ -75,28 +75,30 @@ func filesOf() map[cut.Home]string {
 			gapmoving gaprules gradient gradientmethod grammar gridareas
 			gridlanes hyphenation imagefunction import individualtransforms
 			initialletter inspect interactivity join justification keywords late
-			legacygradient maskborder math motion moving movingborders
+			legacygradient maskborder math media motion moving movingborders
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
 			pseudo radius random readlength relativespecified ruleinsets
-			rulelists scheme selector sheettext shapefunc shapeoutside
+			rulelists scheme scrollstate selector sheettext shapefunc shapeoutside
 			shapespecified shorthandtext shorthandtext_grid sizetext snap
 			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours
-			specifiedmath specifiedmix subcache substitute symbols
+			specifiedmath specifiedmix stylerange subcache substitute symbols
 			systemfonts taint textindent textmoving textshadow texttransform
-			textwrap token tracksmoving transformlist urlparam values variant
-			vendors webkitmask whitespacetrim zindexmoving`,
+			textwrap token tracksmoving transformlist urlparam variant vendors
+			webkitmask whitespacetrim zindexmoving`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			ancestors animations cascade colourexpr colourfamily compute controlparts
-			counters cycles described firsts generated gradientdraw interpolate keywordfamily
-			lengthfamily linebreak logical measures pathdata pathshape
+			ancestors animations cascade colourexpr colourfamily compute
+			conditionreader containerstate controlparts counters cycles
+			described firsts generated gradientdraw interpolate keywordfamily
+			lengthfamily linebreak logical measures mediarules pathdata pathshape
 			positiontry properties resolvelength rotate3d
 			runningtransitions scope scripted scrollbar sheetchange stylecache
-			transform3d transitionevents transitions unmatrix varscache`,
+			transform3d transitionevents transitions unmatrix
+			varscache`,
 		typed:  `property sheet`,
-		medium: `container media scrollstate sizes stylerange`,
+		medium: `sizes`,
 		fonts:  `fontface fontpalette`,
 		markup: `counterstyle default hints`,
 	}

@@ -109,7 +109,7 @@ func sheetWritten(s *Sheet) string {
 	}
 	for _, k := range s.Keyframes {
 		for _, m := range k.media {
-			b.WriteString("@media " + s.media[m].text + " { ")
+			b.WriteString("@media " + s.media[m].Written() + " { ")
 		}
 		b.WriteString("@keyframes " + k.written + " {")
 		for _, f := range k.Frames {
@@ -130,7 +130,7 @@ func sheetWritten(s *Sheet) string {
 	}
 	for _, cs := range s.CounterStyles {
 		for _, m := range cs.media {
-			b.WriteString("@media " + s.media[m].text + " { ")
+			b.WriteString("@media " + s.media[m].Written() + " { ")
 		}
 		b.WriteString(cs.String() + strings.Repeat(" }", len(cs.media)) + "\n")
 	}
@@ -156,7 +156,7 @@ func writeRule(b *strings.Builder, s *Sheet, r Rule) {
 		}
 	}
 	for _, m := range r.media {
-		b.WriteString("@media " + s.media[m].text + " { ")
+		b.WriteString("@media " + s.media[m].Written() + " { ")
 	}
 	closing := len(r.media) + len(r.containers)
 	if r.starting {
@@ -164,7 +164,7 @@ func writeRule(b *strings.Builder, s *Sheet, r Rule) {
 		closing++
 	}
 	for _, c := range r.containers {
-		b.WriteString("@container " + c.text + " { ")
+		b.WriteString("@container " + c.Written() + " { ")
 	}
 	for _, sr := range r.scoped.chain() {
 		b.WriteString("@scope " + sr.text + " { ")
@@ -213,7 +213,7 @@ func importedText(s *Sheet) string {
 			open, closing = "@layer "+name+"{\n", "}\n"
 		}
 		for _, m := range sp.imp.media {
-			open += "@media " + s.media[m].text + " {\n"
+			open += "@media " + s.media[m].Written() + " {\n"
 			closing += "}\n"
 		}
 		b.WriteString(open + strings.TrimSpace(sp.sheet.String()) + "\n" + closing)
