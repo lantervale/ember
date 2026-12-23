@@ -1981,7 +1981,7 @@ func (x *ctx) webkitBox() {
 }
 
 // clampOf is a line-clamp's count, 0 for none.
-func clampOf(_ *ctx, v []Component) int {
+func clampOf(v []Component) int {
 	if v[0].Kind == Number {
 		return int(v[0].Num)
 	}
@@ -2696,8 +2696,8 @@ var props = func() map[string]prop {
 			},
 			anim: anim{kind: discrete},
 		},
-		"container-name": field(func(c *computed.Computed) *[]string { return &c.ContainerNames },
-			func(_ *ctx, v []Component) []string {
+		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
+			func(v []Component) []string {
 				if isWord(v[0], kwNone) {
 					return nil
 				}
@@ -2786,10 +2786,10 @@ var props = func() map[string]prop {
 		"column-height": lengthField(func(c *computed.Computed) *computed.Length { return &c.ColumnHeight },
 			sizeLength),
 		"column-wrap": keyword(func(c *computed.Computed) *computed.ColumnWrap { return &c.ColumnWrap }, columnWraps),
-		"column-fill": field(func(c *computed.Computed) *bool { return &c.ColumnFillAuto },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
-		"column-span": field(func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
+		"column-fill": plain(func(c *computed.Computed) *bool { return &c.ColumnFillAuto },
+			func(v []Component) bool { return isWord(v[0], "auto") }, flips[bool]()),
+		"column-span": plain(func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
+			func(v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
 		propColumnRuleWidth: movingRuleList(firstRule(field(columnRuleWidth, borderWidthOf, widths)),
 			columnRuleWidths, columnRuleWidth, ruleWidthOf, widths),
 		"column-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
@@ -2809,10 +2809,10 @@ var props = func() map[string]prop {
 			ruleItems),
 		"row-rule-visibility-items": keyword(func(c *computed.Computed) *computed.RuleItems { return &c.RowRuleItems },
 			ruleItems),
-		"rule-overlap": field(func(c *computed.Computed) *bool { return &c.ColumnOverRow },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "column-over-row") }, flips[bool]()),
-		"break-inside": field(func(c *computed.Computed) *bool { return &c.BreakInsideAvoid },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
+		"rule-overlap": plain(func(c *computed.Computed) *bool { return &c.ColumnOverRow },
+			func(v []Component) bool { return isWord(v[0], "column-over-row") }, flips[bool]()),
+		"break-inside": plain(func(c *computed.Computed) *bool { return &c.BreakInsideAvoid },
+			func(v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
 		"break-before": keyword(func(c *computed.Computed) *computed.Break { return &c.BreakBefore }, breaks),
 		"break-after":  keyword(func(c *computed.Computed) *computed.Break { return &c.BreakAfter }, breaks),
 		"line-clamp": {
@@ -2833,22 +2833,22 @@ var props = func() map[string]prop {
 			},
 			anim: anim{kind: discrete},
 		},
-		"-webkit-line-clamp": field(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
+		"-webkit-line-clamp": plain(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
 			flips[int]()),
-		"-webkit-box-orient": field(func(c *computed.Computed) *bool { return &c.BoxVertical },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "vertical", "block-axis") }, flips[bool]()),
+		"-webkit-box-orient": plain(func(c *computed.Computed) *bool { return &c.BoxVertical },
+			func(v []Component) bool { return isWord(v[0], "vertical", "block-axis") }, flips[bool]()),
 		"-webkit-box-pack": keyword(func(c *computed.Computed) *computed.Align { return &c.BoxPack },
 			map[string]computed.Align{"start": computed.AlignFlexStart, "end": computed.AlignFlexEnd,
 				"center": computed.AlignCenter, kwJustify: computed.AlignSpaceBetween}),
 		"-webkit-box-align": keyword(func(c *computed.Computed) *computed.Align { return &c.BoxAlign },
 			map[string]computed.Align{"start": computed.AlignFlexStart, "end": computed.AlignFlexEnd,
 				"center": computed.AlignCenter, "baseline": computed.AlignBaseline, "stretch": computed.AlignStretch}),
-		"-webkit-box-direction": field(func(c *computed.Computed) *bool { return &c.BoxReverse },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "reverse") }, flips[bool]()),
+		"-webkit-box-direction": plain(func(c *computed.Computed) *bool { return &c.BoxReverse },
+			func(v []Component) bool { return isWord(v[0], "reverse") }, flips[bool]()),
 		"-webkit-box-flex": field(func(c *computed.Computed) *float32 { return &c.BoxFlex },
 			func(x *ctx, v []Component) float32 { return x.num(v[0]) }, numbers(0, math.MaxFloat32)),
-		"-webkit-box-ordinal-group": field(func(c *computed.Computed) *int { return &c.BoxOrdinal },
-			func(_ *ctx, v []Component) int { return int(v[0].Num) }, integers(1)),
+		"-webkit-box-ordinal-group": plain(func(c *computed.Computed) *int { return &c.BoxOrdinal },
+			func(v []Component) int { return int(v[0].Num) }, integers(1)),
 		propOrphans: field(func(c *computed.Computed) *int { return &c.Orphans },
 			func(x *ctx, v []Component) int { return max(x.whole(v[0]), 1) }, integers(1)),
 		propWidows: field(func(c *computed.Computed) *int { return &c.Widows },
@@ -2860,21 +2860,21 @@ var props = func() map[string]prop {
 		"grid-template-rows": templateTracks(func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
 			return &c.OwnGrid().Rows, &c.OwnGrid().Subgrid.Height
 		}),
-		"grid-template-areas": field(func(c *computed.Computed) *[]computed.GridArea { return &c.OwnGrid().Areas },
+		"grid-template-areas": plain(func(c *computed.Computed) *[]computed.GridArea { return &c.OwnGrid().Areas },
 			templateAreas, flips[[]computed.GridArea]()),
 		"grid-auto-columns": field(func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoColumns },
 			(*ctx).autoTracks, flips[[]computed.Track]()),
 		"grid-auto-rows": field(func(c *computed.Computed) *[]computed.Track { return &c.OwnGrid().AutoRows },
 			(*ctx).autoTracks, flips[[]computed.Track]()),
-		"grid-lanes-direction": field(func(c *computed.Computed) *computed.LanesDirection { return &c.OwnGrid().Lanes },
+		"grid-lanes-direction": plain(func(c *computed.Computed) *computed.LanesDirection { return &c.OwnGrid().Lanes },
 			lanesDirectionOf, flips[computed.LanesDirection]()),
-		"grid-lanes-pack": field(func(c *computed.Computed) *bool { return &c.OwnGrid().LanesDense },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
+		"grid-lanes-pack": plain(func(c *computed.Computed) *bool { return &c.OwnGrid().LanesDense },
+			func(v []Component) bool { return isWord(v[0], "dense") }, flips[bool]()),
 		"fit-tolerance": field(func(c *computed.Computed) *computed.FitTolerance { return &c.OwnGrid().FitTolerance },
 			fitToleranceOf, tolerances),
-		"grid-auto-flow": field(
+		"grid-auto-flow": plain(
 			func(c *computed.Computed) *computed.GridFlow { return &c.OwnGrid().Flow },
-			func(_ *ctx, v []Component) computed.GridFlow {
+			func(v []Component) computed.GridFlow {
 				column, dense := false, false
 				for _, c := range v {
 					column = column || isWord(c, "column")
@@ -2900,7 +2900,7 @@ var props = func() map[string]prop {
 		"grid-row-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
 			gridLine, flips[computed.GridLine]()),
 
-		"font-family": field(
+		"font-family": plain(
 			func(c *computed.Computed) *[]string { return &c.Font.Family },
 			familiesOf, flips[[]string](),
 		),
@@ -3021,10 +3021,10 @@ var props = func() map[string]prop {
 		"text-indent": textIndentProp(),
 		"caption-side": keyword(func(c *computed.Computed) *computed.CaptionSide { return &c.CaptionSide },
 			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
-		"empty-cells": field(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "hide") }, flips[bool]()),
-		"border-collapse": field(func(c *computed.Computed) *bool { return &c.BorderCollapse },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "collapse") }, flips[bool]()),
+		"empty-cells": plain(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
+			func(v []Component) bool { return isWord(v[0], "hide") }, flips[bool]()),
+		"border-collapse": plain(func(c *computed.Computed) *bool { return &c.BorderCollapse },
+			func(v []Component) bool { return isWord(v[0], "collapse") }, flips[bool]()),
 		"table-layout": keyword(func(c *computed.Computed) *computed.TableLayout { return &c.TableLayout },
 			map[string]computed.TableLayout{"auto": computed.TableAuto, "fixed": computed.TableFixed}),
 		"border-spacing": {
@@ -3073,7 +3073,7 @@ var props = func() map[string]prop {
 		},
 		"scrollbar-gutter": scrollbarGutter(),
 		"scrollbar-color":  scrollbarColor(),
-		"text-overflow": field(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(_ *ctx, v []Component) bool {
+		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
 			return isWord(v[0], "ellipsis")
 		}, flips[bool]()),
 		"list-style-image": {
@@ -3090,8 +3090,8 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient },
 			anim:    anim{kind: discrete},
 		},
-		"list-style-position": field(func(c *computed.Computed) *bool { return &c.ListInside },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
+		"list-style-position": plain(func(c *computed.Computed) *bool { return &c.ListInside },
+			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: {
 			set:     listStyle,
 			inherit: func(dst, src *computed.Computed) { dst.ListStyle, dst.ListName = src.ListStyle, src.ListName },
@@ -3104,13 +3104,13 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
 			anim:    visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
 		},
-		"pointer-events": field(func(c *computed.Computed) *bool { return &c.PointerNone },
-			func(_ *ctx, v []Component) bool { return isWord(v[0], "none") }, flips[bool]()),
+		"pointer-events": plain(func(c *computed.Computed) *bool { return &c.PointerNone },
+			func(v []Component) bool { return isWord(v[0], "none") }, flips[bool]()),
 		"app-region": keyword(func(c *computed.Computed) *computed.AppRegion { return &c.AppRegion },
 			map[string]computed.AppRegion{"drag": computed.AppRegionDrag, "no-drag": computed.AppRegionNoDrag,
 				"none": computed.AppRegionNoDrag}),
-		"user-select": field(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
-			func(_ *ctx, v []Component) computed.UserSelect {
+		"user-select": plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
+			func(v []Component) computed.UserSelect {
 				switch strings.ToLower(v[0].Text) {
 				case "text":
 					return computed.SelectText
@@ -3122,7 +3122,7 @@ var props = func() map[string]prop {
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
 			}, flips[computed.UserSelect]()),
-		"cursor": field(func(c *computed.Computed) *string { return &c.Cursor }, func(_ *ctx, v []Component) string {
+		"cursor": plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
@@ -3221,7 +3221,7 @@ var props = func() map[string]prop {
 			borderWidthOf, flips[float32]()),
 		"-webkit-text-stroke-color": currentField(computed.StrokeCurrent,
 			func(c *computed.Computed) *color.Color { return &c.TextStroke.Color }).painted(),
-		"text-decoration-line": field(func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
+		"text-decoration-line": plain(func(c *computed.Computed) *computed.DecorationLine { return &c.TextDecoration.Line },
 			decorationLine, flips[computed.DecorationLine]()),
 		"text-decoration-style": keyword(func(c *computed.Computed) *computed.DecorationStyle {
 			return &c.TextDecoration.Style
@@ -3239,7 +3239,7 @@ var props = func() map[string]prop {
 			decorationThicknessOf, anyLength),
 		"text-underline-offset": lengthField(func(c *computed.Computed) *computed.Length { return &c.UnderlineOffset },
 			anyLength),
-		"text-underline-position": field(
+		"text-underline-position": plain(
 			func(c *computed.Computed) *computed.UnderlinePosition { return &c.UnderlinePosition }, underlinePosition,
 			flips[computed.UnderlinePosition]()),
 		"image-orientation": keyword(func(c *computed.Computed) *computed.ImageOrientation { return &c.ImageOrientation },
@@ -3274,7 +3274,7 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			(*ctx).imageWidthsOf, imageWidths,
 		),
-		"border-image-repeat": field(
+		"border-image-repeat": plain(
 			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
 		),
@@ -3297,7 +3297,7 @@ var props = func() map[string]prop {
 				return &c.OwnRare().MaskBoxImage.Outset
 			},
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBoxRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat {
+		propMaskBoxRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
 			return &c.OwnRare().MaskBoxImage.Repeat
 		},
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
@@ -3318,7 +3318,7 @@ var props = func() map[string]prop {
 		propMaskBorderOutset: field(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
 			(*ctx).imageWidthsOf, imageWidths),
-		propMaskBorderRepeat: field(func(c *computed.Computed) *[2]computed.ImageRepeat {
+		propMaskBorderRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
 			return &c.OwnRare().MaskBorder.Repeat
 		},
 			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
@@ -3654,7 +3654,7 @@ func (x *ctx) imageWidthsOf(v []Component) computed.Sides[computed.ImageWidth] {
 }
 
 // imageRepeatsOf is a border image's repeat across and down.
-func imageRepeatsOf(_ *ctx, v []Component) [2]computed.ImageRepeat {
+func imageRepeatsOf(v []Component) [2]computed.ImageRepeat {
 	of := func(c Component) computed.ImageRepeat {
 		switch {
 		case isWord(c, kwRepeat):

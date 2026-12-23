@@ -61,7 +61,7 @@ func checkUnderlinePosition(v []Component) error {
 	return nil
 }
 
-func underlinePosition(_ *ctx, v []Component) computed.UnderlinePosition {
+func underlinePosition(v []Component) computed.UnderlinePosition {
 	var p computed.UnderlinePosition
 	for _, c := range v {
 		p |= underlinePositions[strings.ToLower(c.Text)]
@@ -103,7 +103,7 @@ func checkDecorationLine(v []Component) error {
 	return nil
 }
 
-func decorationLine(_ *ctx, v []Component) computed.DecorationLine {
+func decorationLine(v []Component) computed.DecorationLine {
 	var l computed.DecorationLine
 	for _, c := range v {
 		l |= decorationLines[strings.ToLower(c.Text)]
