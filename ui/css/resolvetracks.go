@@ -54,6 +54,8 @@ func (x *ctx) resolveImageWidth(s specifiedImageWidth) computed.ImageWidth {
 	switch {
 	case s.auto:
 		return computed.ImageWidth{Kind: computed.WidthAuto}
+	case s.times && s.math != nil:
+		return computed.ImageWidth{Kind: computed.WidthTimes, V: x.resolveNumber(*s.math)}
 	case s.times:
 		return computed.ImageWidth{Kind: computed.WidthTimes, V: s.value}
 	case s.pct:
