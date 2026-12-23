@@ -3,6 +3,8 @@ package css
 import (
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // sheetText is what a sheet keeps of the text it was read from, for the
@@ -152,7 +154,7 @@ func writeRule(b *strings.Builder, s *Sheet, r Rule) {
 		r.media, r.containers = r.media[:len(r.media)-n.media], r.containers[:len(r.containers)-n.containers]
 		r.starting = r.starting && !n.starting
 		for range n.scopes {
-			r.scoped = r.scoped.parent
+			r.scoped = r.scoped.Parent()
 		}
 	}
 	for _, m := range r.media {
@@ -166,8 +168,8 @@ func writeRule(b *strings.Builder, s *Sheet, r Rule) {
 	for _, c := range r.containers {
 		b.WriteString("@container " + c.text + " { ")
 	}
-	for _, sr := range r.scoped.chain() {
-		b.WriteString("@scope " + sr.text + " { ")
+	for _, sr := range rules.ScopeChain(r.scoped) {
+		b.WriteString("@scope " + sr.Written() + " { ")
 		closing++
 	}
 	if r.nest > 0 {

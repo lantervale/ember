@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
@@ -272,8 +273,8 @@ func (t *Transitions) match(f found) Match {
 	for _, c := range r.containers {
 		m.Containers = append(m.Containers, c.text)
 	}
-	for _, sc := range r.scoped.chain() {
-		m.Scopes = append(m.Scopes, sc.text)
+	for _, sc := range rules.ScopeChain(r.scoped) {
+		m.Scopes = append(m.Scopes, sc.Written())
 	}
 	if r.layer > 0 && !strings.Contains(s.layers[r.layer-1], anonymous) {
 		m.Layer = s.layers[r.layer-1]

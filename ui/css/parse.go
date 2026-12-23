@@ -231,7 +231,7 @@ type scope struct {
 	containers []*containerRule
 	layer      int
 	starting   bool
-	scoped     *scopeRule
+	scoped     *rules.Scope
 	nest       *nesting
 }
 
@@ -320,7 +320,7 @@ func (p *parser) written(start, from int, in scope, cssom string) {
 	first := p.sheet.Rules[from]
 	n := nest{text: strings.TrimSpace(text.String()), media: len(first.media) - len(in.media),
 		containers: len(first.containers) - len(in.containers), starting: first.starting && !in.starting,
-		scopes: len(first.scoped.chain()) - len(in.scoped.chain()), cssom: cssom}
+		scopes: len(rules.ScopeChain(first.scoped)) - len(rules.ScopeChain(in.scoped)), cssom: cssom}
 	p.sheet.written.nests = append(p.sheet.written.nests, n)
 	for i := from; i < len(p.sheet.Rules); i++ {
 		p.sheet.Rules[i].nest = len(p.sheet.written.nests)

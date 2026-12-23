@@ -73,7 +73,7 @@ type Rule struct {
 	starting bool
 	// scoped is the innermost @scope rule it stands in: it applies to an
 	// element in the scope of one of that rule's roots.
-	scoped *scopeRule
+	scoped *rules.Scope
 	// nest is, from 1, the place in its sheet's nests of the outermost
 	// rule holding others it was read from, 0 for none.
 	nest int

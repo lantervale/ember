@@ -246,8 +246,8 @@ func (x *index) indexHas(sel Selector, ri int) {
 // read: their roots and ends stand above the elements r styles, so a
 // change of what they read restyles those under it.
 func (x *index) indexScope(r Rule, ri int) {
-	for _, s := range r.scoped.chain() {
-		for _, sel := range slices.Concat(s.start, s.end) {
+	for _, s := range rules.ScopeChain(r.scoped) {
+		for _, sel := range rules.ScopeSelectors(s) {
 			selectors.Walk(sel, func(c *selectors.Compound) {
 				selectors.Keys(*c, func(k string) { x.above[k] = true })
 				var states dom.State
@@ -537,7 +537,7 @@ func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
 		}
 		rank := ranked{spec: sel.Specificity()}
 		if r.scoped != nil {
-			n, ok := r.scoped.matchesScoped(sel, e)
+			n, ok := rules.MatchesInScope(r.scoped, sel, e)
 			if !ok {
 				continue
 			}
