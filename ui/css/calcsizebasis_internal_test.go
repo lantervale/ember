@@ -13,7 +13,7 @@ func calcSizeOf(t *testing.T, value string) computed.Length {
 	t.Helper()
 	sheet, warns := Parse("t.css", "p { height: "+value+" }")
 	require.Empty(t, warns, value)
-	v := sourceOf(&sheet.Rules[0].Decls[0]).value
+	v := sourceOf(&sheet.Rules[0].Declarations()[0]).value
 	x := &ctx{c: computed.Blank()}
 
 	return x.length(items(v)[0])

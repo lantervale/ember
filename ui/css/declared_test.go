@@ -61,8 +61,8 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 func TestASideShorthandIsDeclaredAsItsSides(t *testing.T) {
 	sheet, _ := Parse("t", "p { margin: 0 1px 2px; padding-block: 3px; border: 1px solid; }")
 	var got []Declared
-	for i := range sheet.Rules[0].Decls {
-		got = declare(got, &sheet.Rules[0].Decls[i])
+	for i := range sheet.Rules[0].Declarations() {
+		got = declare(got, &sheet.Rules[0].Declarations()[i])
 	}
 	assert.Equal(t, []Declared{
 		{Name: "margin-top", Value: "0px"}, {Name: "margin-right", Value: "1px"},
@@ -75,8 +75,8 @@ func TestASideShorthandIsDeclaredAsItsSides(t *testing.T) {
 func TestALaterDeclarationTakesTheFirstOnesPlace(t *testing.T) {
 	sheet, _ := Parse("t", "p { color: red; font-size: 50%; color: blue !important; }")
 	var got []Declared
-	for i := range sheet.Rules[0].Decls {
-		got = declare(got, &sheet.Rules[0].Decls[i])
+	for i := range sheet.Rules[0].Declarations() {
+		got = declare(got, &sheet.Rules[0].Declarations()[i])
 	}
 	assert.Equal(t, []Declared{{Name: "color", Value: "blue", Important: true},
 		{Name: "font-size", Value: "50%", Percent: true}}, got)

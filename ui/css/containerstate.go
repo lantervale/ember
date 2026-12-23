@@ -119,7 +119,7 @@ func containerQueries(sheets []*Sheet) []*conditions.ContainerRule {
 	var out []*conditions.ContainerRule
 	for _, s := range sheets {
 		for i := range s.Rules {
-			for _, c := range s.Rules[i].containers {
+			for _, c := range s.Rules[i].Containers() {
 				if !slices.Contains(out, c) {
 					out = append(out, c)
 				}
