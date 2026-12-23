@@ -203,7 +203,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 // validates reports whether constraint validation reads n: a field, or
 // a submit button, neither disabled nor read-only.
 func (d *Document) validates(n *Node, kind string) bool {
-	reads := n.Tag() == dom.Select || n.Tag() == dom.Textarea || submits(n) || operated(n) && !presses(n)
+	reads := submits(n) || operated(n) && !presses(n)
 	if n.Tag() == dom.Input {
 		reads = kind != typeHidden && kind != typeReset && kind != typeButton
 	}
@@ -242,7 +242,7 @@ func (d *Document) mismatch(n *Node, m any, kind string, group func(*Node) radio
 // is too short or too long since the player edited it, or breaks its
 // type or its pattern.
 func (d *Document) textMismatch(n *Node, t *control.Text, kind string) bool {
-	if d.uses[n]&edited != 0 && (n.Tag() == dom.Textarea || patterned(kind)) {
+	if d.uses[n]&edited != 0 && (n.Behaviour() == dom.EditText || patterned(kind)) {
 		size := 0
 		for _, r := range t.Editor.Runes() {
 			size += utf16.RuneLen(r)
@@ -401,7 +401,7 @@ func disabledField(n *Node) bool {
 // those operated by their behaviour.
 //
 //nolint:gochecknoglobals // lookup table
-var fieldsetted = []dom.Tag{dom.Input, dom.Select, dom.Textarea, dom.Fieldset}
+var fieldsetted = []dom.Tag{dom.Input, dom.Fieldset}
 
 // firstLegend is the fieldset f's first legend child.
 func firstLegend(f *Node) *Node {
@@ -492,7 +492,7 @@ func patterned(kind string) bool {
 
 // placeholds reports whether n shows a placeholder.
 func placeholds(n *Node, kind string) bool {
-	return n.Tag() == dom.Textarea || editsLine(n) && (patterned(kind) || kind == typeNumber)
+	return n.Behaviour() == dom.EditText || editsLine(n) && (patterned(kind) || kind == typeNumber)
 }
 
 // placeholderOption reports whether the select n's first option is its

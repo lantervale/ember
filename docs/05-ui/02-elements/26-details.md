@@ -13,7 +13,7 @@ doc.Open(well)           // false
 
 | Attribute | |
 |---|---|
-| `ui.Open()` | starts it open; `open` follows its state, so `details[open]` and `details:open` match |
+| `ui.Open()` | starts it open; `open` follows its state, so `details[open]` and `details:open` match; set or removed by the program, it opens or closes it, without events |
 
 | Default CSS | |
 |---|---|
@@ -22,7 +22,7 @@ doc.Open(well)           // false
 
 | Event | When |
 |---|---|
-| `ui.Toggled{Node}` | opened or closed by a press on its summary |
+| `ui.Toggled{Node}` | opened or closed by a press on its first summary; another one only clicks |
 
 Automation: not recorded itself; its summary is.
 

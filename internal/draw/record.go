@@ -1,6 +1,8 @@
 package draw
 
 import (
+	"unsafe"
+
 	"slices"
 
 	"github.com/lantervale/ember/color"
@@ -102,6 +104,16 @@ func (r *Recording) Version() uint64 { return r.version }
 // into them from 0, and the batches whose First count from the first
 // index.
 func (r *Recording) Data() ([]Vertex, []uint32, []Batch) { return r.vertices, r.indices, r.batches }
+
+// Room is the memory r holds for what it recorded, in bytes, its spare
+// room included.
+func (r *Recording) Room() int {
+	vertices := cap(r.vertices) * int(unsafe.Sizeof(Vertex{}))
+	indices := cap(r.indices) * 4
+	batches := cap(r.batches) * int(unsafe.Sizeof(Batch{}))
+
+	return vertices + indices + batches
+}
 
 // Forget empties r, keeping its room: it replays nothing.
 func (r *Recording) Forget() {
@@ -352,3 +364,13 @@ func (c *List) Around(n int, part func(i int) bool, fill func(gap int)) bool {
 
 // SameState reports whether c's state is the one it had at m.
 func (c *List) SameState(m Mark) bool { return c.state() == m.state }
+
+// Glyphs reports whether r draws text: a batch of it has a font's atlas.
+func (r *Recording) Glyphs() bool {
+	for _, b := range r.batches {
+		if b.Atlas != nil {
+			return true
+		}
+	}
+	return false
+}

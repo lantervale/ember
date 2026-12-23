@@ -20,7 +20,7 @@ type (
 // left out, as the one before another simple selector is.
 func selectorWritten(s Selector) string {
 	text := compoundsWritten(s, 0)
-	if s.PseudoElement() != "" && compoundWritten(*selectors.Subject(s)) == "*" {
+	if s.PseudoElement() != "" && compoundWritten(*selectors.SubjectCompound(s)) == "*" {
 		text = strings.TrimSuffix(text, "*")
 	}
 

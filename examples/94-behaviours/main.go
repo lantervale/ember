@@ -24,11 +24,18 @@ const (
 // behaviours builds the element shown for each behaviour, by its name.
 func behaviours() map[string]func(*ui.Document) *ui.Node {
 	return map[string]func(*ui.Document) *ui.Node{
-		"check":     check,
-		"edit-line": naming,
-		"label":     setting,
-		"press":     press,
-		"range":     volume,
+		"check":       check,
+		"choose":      calling,
+		"disclose":    questing,
+		"edit-line":   naming,
+		"edit-number": pricing,
+		"edit-text":   noting,
+		"label":       setting,
+		"modal":       quitting,
+		"picture":     framing,
+		"press":       press,
+		"progress":    loading,
+		"range":       volume,
 	}
 }
 

@@ -275,3 +275,42 @@ func TestTextMovedByAGridCellIsDrawnTheSameUnderAScale(t *testing.T) {
 		}
 	}
 }
+
+func TestAKeptTextPlacedByWholePixelsIsDrawnAsAFreshTextThere(t *testing.T) {
+	// a frame whose origin lies off the pixel, as a scrolled page's does, with
+	// a baseline on the edge between two cells of the glyphs' grid: the exact
+	// case a float's noise decides either way
+	frame := geom.Transform2D{X: geom.V2(1, 0), Y: geom.V2(0, 1), Origin: geom.V2(0.3, 0.1)}
+	style := Style{Size: 13}
+	var measure List
+	measure.SetTransform(frame)
+	on := measure.lineGrid(oversample)
+	top := (60.5+float32(on.across))/oversample - style.Font().ascent
+
+	var recording List
+	recording.SetTransform(frame)
+	m := recording.Mark()
+	recording.Text(geom.V2(10, top), "Handgloves", style)
+	kept := &Recording{}
+	require.True(t, recording.Record(m, kept))
+
+	for scroll := 1; scroll <= 64; scroll++ {
+		var placed List
+		placed.SetTransform(frame)
+		require.True(t, placed.ReplayAt(kept, Placement{Offset: geom.V2(0, -float32(scroll))}))
+		got, gotUV := quads(placed.Flat())
+
+		var fresh List
+		fresh.SetTransform(frame)
+		fresh.Text(geom.V2(10, top-float32(scroll)), "Handgloves", style)
+		want, wantUV := quads(&fresh)
+
+		require.Len(t, got, len(want))
+		assert.Equal(t, wantUV, gotUV, "scroll %d: the same rasters", scroll)
+		for i := range want {
+			onGrid(t, want[i].Y, "the fresh glyph's top, on the window's grid")
+			assert.InDelta(t, want[i].X, got[i].X, 1e-3, "scroll %d: glyph %d placed where a fresh one is", scroll, i)
+			assert.InDelta(t, want[i].Y, got[i].Y, 1e-3, "scroll %d: glyph %d placed on the fresh one's line", scroll, i)
+		}
+	}
+}
