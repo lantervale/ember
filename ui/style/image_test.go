@@ -75,3 +75,17 @@ func TestAnImagePropertyTakesAKeywordOrALateValue(t *testing.T) {
 	assert.Same(t, late, settled.Late())
 	assert.Equal(t, style.Initial, single.Keyword())
 }
+
+func TestNoLayersIsNoImageAndLayersAreTheCallersCopy(t *testing.T) {
+	t.Parallel()
+	own := []style.Image{style.Picture("a.png")}
+
+	empty := style.BackgroundImage(style.Layers())
+	layers := style.Layers(own...)
+	own[0] = style.NoImage
+
+	specified, read := empty.Specified()
+	require.True(t, read)
+	assert.Equal(t, []style.Image{style.NoImage}, specified)
+	assert.Equal(t, []style.Image{style.Picture("a.png")}, layers)
+}

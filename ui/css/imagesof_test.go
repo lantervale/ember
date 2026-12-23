@@ -48,6 +48,8 @@ func TestAPictureWrittenInGoStylesAsItsTextDoes(t *testing.T) {
 		{`mask-border-source: url("b c.png")`, style.MaskBorderSource(b)},
 		{`list-style-image: url("a.png")`, style.ListStyleImage(a)},
 		{`list-style-image: initial`, style.ListStyleImage(style.Initial)},
+		{`background-image: none`, style.BackgroundImage(style.Layers())},
+		{`background-image: url("a\a b.png")`, style.BackgroundImage(style.Picture("a\nb.png"))},
 	} {
 		t.Run(c.text, func(t *testing.T) {
 			t.Parallel()

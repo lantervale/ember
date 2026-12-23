@@ -39,12 +39,20 @@ func (x *ctx) imageTextOf(s specifiedImage) string {
 	return ""
 }
 
-// cssQuoted is text as a CSS string, its quotes and backslashes escaped.
+// cssQuoted is text as a CSS string: its quotes and backslashes escaped,
+// a line break as the serialization writes one, a code point escape and a
+// space.
 func cssQuoted(text string) string {
-	escaped := strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(text)
+	escaped := cssStringEscapes.Replace(text)
 
 	return `"` + escaped + `"`
 }
+
+// cssStringEscapes are the characters a CSS string cannot hold raw, each
+// as it is written inside the quotes.
+//
+//nolint:gochecknoglobals // a fixed table
+var cssStringEscapes = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `, "\r", `\d `, "\f", `\c `)
 
 // gradientTextOf is a gradient's text: its own words, the interpolation
 // method with its default left out, then its stops and hints.

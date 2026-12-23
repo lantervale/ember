@@ -23,6 +23,8 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 		`none`:                                   style.BorderImageSource(style.NoImage),
 		`url("b \"c\".png")`:                     style.ListStyleImage(b),
 		``:                                       style.BackgroundImage(gradient),
+		`none`:                                   style.MaskImage(style.Layers()),
+		`url("a\a b\d c\c d.svg")`:               style.BackgroundImage(style.Picture("a\nb\rc\fd.svg")),
 	} {
 		sheet, warns := SheetOf("go", style.Rule(selector.Class("item"), d))
 		require.Empty(t, warns)

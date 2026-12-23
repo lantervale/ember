@@ -1,6 +1,10 @@
 package style
 
-import "github.com/lantervale/ember/ui/internal/values"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/ui/internal/values"
+)
 
 // Image is a picture a property shows: none, or one by its address, as the
 // engine keeps it (decision 0299). It is made by name: Picture, NoImage.
@@ -18,9 +22,10 @@ func Picture(address string) Image {
 	return Image{Kind: values.ImageAddress, Address: address}
 }
 
-// Layers are the pictures of a layered property, the first on top.
+// Layers are the pictures of a layered property, the first on top, a copy
+// the caller's own slice leaves alone; none of them is NoImage alone.
 func Layers(pictures ...Image) []Image {
-	return pictures
+	return slices.Clone(pictures)
 }
 
 // ImageValue is what a property that shows one picture is given: the
@@ -66,10 +71,16 @@ func ListStyleImage[V ImageValue](value V) Declaration {
 }
 
 // declareLayers is a layered property's declaration: one picture is its
-// one layer.
+// one layer, and no layer at all is the one layer of no picture, as none
+// is written.
 func declareLayers[V ImagesValue](name string, value V) Declaration {
-	if one, single := any(value).(Image); single {
-		return declare[[]Image](name, []Image{one})
+	switch v := any(value).(type) {
+	case Image:
+		return declare[[]Image](name, []Image{v})
+	case []Image:
+		if len(v) == 0 {
+			return declare[[]Image](name, []Image{NoImage})
+		}
 	}
 
 	return declare[[]Image](name, value)
