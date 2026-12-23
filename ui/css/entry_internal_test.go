@@ -16,7 +16,7 @@ func component(t *testing.T, declaration string) Component {
 	require.Empty(t, warns)
 	require.Len(t, decls, 1)
 
-	return items(decls[0].Value)[0]
+	return items(sourceOf(&decls[0]).value)[0]
 }
 
 func TestALengthIsReadWithNothingOfTheElement(t *testing.T) {

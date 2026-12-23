@@ -98,7 +98,7 @@ func (f flow) written(name string) string {
 
 // place is the longhand d gives its value to in f, name being one it names.
 func (f flow) place(name string, d *Declaration) string {
-	if !d.flow {
+	if !d.Flow() {
 		return name
 	}
 	return f.physical(name)
@@ -106,7 +106,7 @@ func (f flow) place(name string, d *Declaration) string {
 
 // key is the longhand of d's expansion holding what d gives name in f.
 func (f flow) key(name string, d *Declaration) string {
-	if !d.flow {
+	if !d.Flow() {
 		return name
 	}
 	return f.written(name)

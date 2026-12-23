@@ -30,7 +30,7 @@ p { color: #f00 }
 		"https://site.test/css/reset.css", "https://site.test/css/theme/dark.css", "https://site.test/css/print.css",
 		"https://cdn.test/grid.css", "https://site.test/css/flex.css",
 	}, urls)
-	assert.Equal(t, Pos{3, 1}, got[0].Pos)
+	assert.Equal(t, Pos{Line: 3, Col: 1}, got[0].Pos)
 	assert.Empty(t, got[0].media)
 	require.Len(t, got[1].media, 1)
 	assert.Equal(t, "screen and (min-width: 600px)", s.media[got[1].media[0]].text)

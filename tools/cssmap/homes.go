@@ -68,7 +68,7 @@ func filesOf() map[cut.Home]string {
 			colorlayers colors columnwrap computedmath containintrinsic
 			containment content contentvisibility contrastcolor cornershape
 			cornershorthands counterlonghand crossfade cssom cursor
-			declared decode decoration deferredcolour discretemoving
+			declaration declared decode decoration deferredcolour discretemoving
 			emphasis expand fadesource families features filtertext flexmoving
 			flexwrap fontmoving fontshorthand fontsizeadjust fontstretch
 			fontstyle fontsynthesis fontvariations fontweight function
@@ -96,7 +96,7 @@ func filesOf() map[cut.Home]string {
 			runningtransitions scope scripted scrollbar sheetchange stylecache
 			transform3d transitionevents transitions unmatrix values
 			varscache`,
-		typed:  `declaration property sheet`,
+		typed:  `property sheet`,
 		medium: `container media scrollstate sizes stylerange`,
 		fonts:  `fontface fontpalette`,
 		markup: `counterstyle default hints`,

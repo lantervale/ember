@@ -36,7 +36,7 @@ func TestParseRulesGivesEachTopLevelRuleItsOwnSheetAndText(t *testing.T) {
 		`p::before { content: "} {" }`,
 	}, texts)
 	require.Len(t, parts[1].Rules, 2)
-	assert.Equal(t, Pos{3, 29}, parts[1].Rules[0].Pos, "a rule stands where it does in the whole text")
+	assert.Equal(t, Pos{Line: 3, Col: 29}, parts[1].Rules[0].Pos, "a rule stands where it does in the whole text")
 }
 
 func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {

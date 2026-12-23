@@ -263,7 +263,7 @@ func foreign(t *testing.T, v *vendor) {
 		t.Errorf("a query on a %s feature holds", x)
 	}
 	decls, warns := ParseInline(x+"transform: none; color: #f00", Browser())
-	if len(decls) != 1 || decls[0].Name != "color" || len(warns) != 0 {
+	if len(decls) != 1 || decls[0].Name() != "color" || len(warns) != 0 {
 		t.Errorf("a style attribute: %v %s", decls, warnings(warns))
 	}
 }
