@@ -136,7 +136,7 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
 		computed.CalcMax,
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcHypot,
-		computed.CalcAnchor, computed.CalcAnchorSize:
+		computed.CalcAnchor, computed.CalcAnchorSize, computed.CalcRandom:
 	}
 	return values.Node(op, typ, ds...), nil
 }
@@ -367,7 +367,7 @@ func mathArity(op computed.CalcOp) (int, int) {
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcAbs,
 		computed.CalcSign, computed.CalcSin, computed.CalcCos, computed.CalcTan, computed.CalcAsin, computed.CalcAcos,
 		computed.CalcAtan,
-		computed.CalcSqrt, computed.CalcExp, computed.CalcAnchor, computed.CalcAnchorSize:
+		computed.CalcSqrt, computed.CalcExp, computed.CalcAnchor, computed.CalcAnchorSize, computed.CalcRandom:
 	}
 	return 1, 1
 }
