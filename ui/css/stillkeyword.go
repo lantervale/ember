@@ -8,7 +8,7 @@ import "github.com/lantervale/ember/ui/internal/computed"
 // described as every keyword is (describedKeyword), read once at parse, its
 // anim still.
 func stillKeyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get, m).prop()
+	p := describedKeyword(get, m).lateProp()
 	p.anim = anim{kind: still}
 
 	return p

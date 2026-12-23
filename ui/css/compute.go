@@ -1964,7 +1964,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get, m).prop()
+	p := describedKeyword(get, m).lateProp()
 	p.anim.text = keywordText(get, m)
 	return p
 }
@@ -2464,10 +2464,10 @@ var props = func() map[string]prop {
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
-		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).prop(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).prop(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).prop(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).prop(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).lateProp(), kwAuto, kwNone, kwObliqueOnly),
 		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
@@ -2511,7 +2511,7 @@ var props = func() map[string]prop {
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
-			describedSmoothing().prop(),
+			describedSmoothing().lateProp(),
 			kwAuto,
 			kwNone,
 			"antialiased",
@@ -2555,7 +2555,7 @@ var props = func() map[string]prop {
 		"border-spacing": onElement(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing },
 			readBorderSpacing, (*ctx).resolveBorderSpacing, spacings),
 		"overflow-wrap": inWords(
-			describedOverflowWrap().prop(),
+			describedOverflowWrap().lateProp(),
 			kwNormal,
 			"break-word",
 			"anywhere",
