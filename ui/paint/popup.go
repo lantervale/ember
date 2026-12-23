@@ -189,7 +189,7 @@ func DrawLists(s Surface, set *LiveSet, within geom.Rect, time float32, rects []
 		return rects
 	}
 	p := pooled[painter](&painters)
-	defer painters.Put(p)
+	defer p.free(&painters)
 	*p = painter{s: s, base: s.Transform(), scratch: p.scratch[:0], chain: p.chain[:0]}
 	for _, o := range opts {
 		o(p)
@@ -296,7 +296,7 @@ func pickOption(t *box.Tree, p geom.Vec2, opts []Option, whole bool) Pick {
 	if pt == nil {
 		return Pick{Index: -1}
 	}
-	defer scanners.Put(pt)
+	defer pt.free(&scanners)
 	if len(pt.popups) == 0 {
 		return Pick{Index: -1}
 	}
@@ -319,7 +319,7 @@ func pickOption(t *box.Tree, p geom.Vec2, opts []Option, whole bool) Pick {
 // it meets and, hitting, the last element box holding at (found). Only
 // boxes whose ink holds at are walked to, and not hitting, none but the
 // loose ones: the walk then only finds the open selects. whole walks
-// every box. The caller puts the painter back in scanners.
+// every box. The caller frees the painter to scanners.
 func scan(t *box.Tree, opts []Option, at geom.Vec2, hitting, whole bool) *painter {
 	if t == nil || t.Root == nil {
 		return nil

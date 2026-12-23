@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // buckets hold selectors by their rightmost compound's id, else a class,
@@ -850,12 +851,12 @@ func (s *subjects) add(c *Compound) {
 			s.tags = make(map[dom.Tag]bool)
 		}
 		s.tags[c.Tag] = true
-	case len(c.Attrs) > 0 && c.Attrs[0].namesID():
-		s.ids = addTo(s.ids, c.Attrs[0].Value)
-	case len(c.Attrs) > 0 && c.Attrs[0].namesClass():
-		s.classes = addTo(s.classes, c.Attrs[0].Value)
-	case len(c.Attrs) > 0 && c.Attrs[0].Name != "class" && c.Attrs[0].Name != "id":
-		s.attrs = addTo(s.attrs, c.Attrs[0].Name)
+	case len(c.Attrs) > 0 && namesID(c.Attrs[0]):
+		s.ids = addTo(s.ids, c.Attrs[0].Value())
+	case len(c.Attrs) > 0 && namesClass(c.Attrs[0]):
+		s.classes = addTo(s.classes, c.Attrs[0].Value())
+	case len(c.Attrs) > 0 && c.Attrs[0].Name() != "class" && c.Attrs[0].Name() != "id":
+		s.attrs = addTo(s.attrs, c.Attrs[0].Name())
 	case s.addAlternatives(c):
 	default:
 		s.any = true
@@ -864,14 +865,14 @@ func (s *subjects) add(c *Compound) {
 
 // namesID reports whether a is [id=value] as written: the element of that
 // id, as #value names it.
-func (a Attr) namesID() bool {
-	return a.Name == "id" && a.HasValue && a.Op == '=' && !a.Fold
+func namesID(a selectors.Attribute) bool {
+	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseIgnored
 }
 
 // namesClass reports whether a is [class~=value] as written: the elements
 // of that class, as .value names them.
-func (a Attr) namesClass() bool {
-	return a.Name == "class" && a.HasValue && a.Op == '~' && !a.Fold
+func namesClass(a selectors.Attribute) bool {
+	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseIgnored
 }
 
 // addAlternatives has s hold what the subjects of an :is() or a :where()
