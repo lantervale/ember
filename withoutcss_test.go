@@ -34,9 +34,10 @@ var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
 	"interpolate.go", "keyframesrules.go", "keywords.go", "lengthfamily.go",
 	"linebreak.go", "logical.go", "maskborder.go", "mediarules.go",
 	"movingborders.go", "movingcolours.go", "movingoutline.go", "named.go", "opticalsizing.go",
-	"pathdata.go", "pathshape.go", "properties.go", "resolvelength.go", "rotate3d.go", "runningtransitions.go",
-	"scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheettext.go", "shorthandtext_grid.go",
-	"shorthandtext.go", "sizetext.go", "spacingmoving.go", "specified_fonts.go", "stylecache.go", "textmoving.go",
+	"pathdata.go", "pathshape.go", "properties.go", "resolveelement.go", "resolvelength.go", "rotate3d.go",
+	"runningtransitions.go", "scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheettext.go",
+	"shorthandtext.go", "shorthandtext_grid.go", "sizetext.go", "spacingmoving.go", "specified_fonts.go",
+	"stylecache.go", "textmoving.go",
 	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
 	"varscache.go", "zindexmoving.go",
 }

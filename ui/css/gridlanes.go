@@ -44,7 +44,7 @@ func checkLanesDirection(v []Component) error {
 //nolint:gochecknoglobals // a grammar term, built once
 var fitTolerance = either(sizeLP, words(kwNormal, kwInfinite))
 
-func lanesDirectionOf(_ *ctx, v []Component) computed.LanesDirection {
+func lanesDirectionOf(v []Component) computed.LanesDirection {
 	if isWord(v[0], kwNormal) {
 		return computed.LanesDirection{Normal: true}
 	}
@@ -54,16 +54,6 @@ func lanesDirectionOf(_ *ctx, v []Component) computed.LanesDirection {
 		d.FillReverse = d.FillReverse || isWord(c, kwFillReverse)
 	}
 	return d
-}
-
-func fitToleranceOf(x *ctx, v []Component) computed.FitTolerance {
-	switch {
-	case isWord(v[0], kwNormal):
-		return computed.FitTolerance{Normal: true}
-	case isWord(v[0], kwInfinite):
-		return computed.FitTolerance{Infinite: true}
-	}
-	return computed.FitTolerance{Length: x.length(v[0])}
 }
 
 // tolerances interpolate as lengths, never below zero; normal and
