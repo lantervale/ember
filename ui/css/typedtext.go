@@ -37,18 +37,17 @@ func sizeText(s specifiedLength) string {
 		return calcSizeText(s.Sized())
 	}
 
-	switch s.Kind() {
-	case computed.Fixed:
+	if s.Kind() == computed.Fixed {
 		return lengthSumText(s)
-	case computed.FitContent:
-		if s == values.NewSize(computed.FitContent, Dim{}) {
-			return kwFitContent
-		}
-
-		return kwFitContent + "(" + lengthSumText(s) + ")"
-	default:
-		return sizingWord(s.Kind())
 	}
+	if s == values.NewSize(computed.FitContent, Dim{}) {
+		return kwFitContent
+	}
+	if s.Kind() == computed.FitContent {
+		return kwFitContent + "(" + lengthSumText(s) + ")"
+	}
+
+	return sizingWord(s.Kind())
 }
 
 // sizingWord is the keyword of the kind, "" for a kind no keyword names.
@@ -78,7 +77,7 @@ func lengthSumText(s specifiedLength) string {
 	parts := len(exactMaths.constants(*sum)) + len(sum.Terms())
 	switch {
 	case parts == 0:
-		return "0px"
+		return zeroPx
 	case parts == 1 && !sum.HasTerms() && !math.IsInf(sum.Value(), 0) && !math.IsNaN(sum.Value()):
 		return exactMaths.text(*sum)
 	default:
@@ -120,7 +119,7 @@ func calcSizeText(c *specifiedCalcSize) string {
 
 	rest := exactMaths.text(commonSum(zero))
 	if zero == values.NewSize(computed.Fixed, Dim{}) {
-		rest = "0px"
+		rest = zeroPx
 	}
 	multiple := one.Px() - zero.Px()
 	if multiple == 0 {
@@ -226,4 +225,27 @@ func exactChannel(v float64, missing bool) string {
 	default:
 		return exactNumber(v)
 	}
+}
+
+// familiesText are the families of font-family, a name quoted where it would read
+// as something else.
+func familiesText(families []string) string {
+	written := make([]string, len(families))
+	for i, name := range families {
+		written[i] = familyWritten(name)
+	}
+
+	return strings.Join(written, ", ")
+}
+
+// familyWritten is one family as font-family says it: a generic one by its
+// keyword.
+func familyWritten(name string) string {
+	if genericFamily(name) {
+		return name
+	}
+
+	bare, _ := computed.FamilyName(name)
+
+	return quotedFamily(bare)
 }

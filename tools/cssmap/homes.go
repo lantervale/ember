@@ -79,7 +79,7 @@ func filesOf() map[cut.Home]string {
 			movingcolours movingimages movingoutline named nesting
 			objectviewbox opticalsizing origins overlay palettemix parse
 			pseudo radius random readlength relativespecified ruleinsets
-			rulelists scheme scrollstate selector sheettext shapefunc shapeoutside
+			rulelists scheme scrollstate selector sheettext shapefunc shapeoutside typedtext
 			shapespecified shorthandtext shorthandtext_grid sizetext snap
 			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours

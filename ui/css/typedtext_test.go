@@ -1,7 +1,6 @@
 package css_test
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/internal/sheettest"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -56,50 +56,13 @@ func TestAValueWithoutATextIsAnErrorNamingItsProperty(t *testing.T) {
 	assert.Contains(t, typed.String(), "/* css: the value of width has no text */")
 }
 
-// unsaid are the properties of the default sheet whose values are read once but
-// have no text yet; one leaves the list as its longhand gets a writer.
-var unsaid = []string{}
-
-// TestTheDefaultSheetIsWrittenFromItsValues writes each value the default sheet
-// reads at parse without its source, as a rule written in Go has it: what the
-// text says must be that value.
 func TestTheDefaultSheetIsWrittenFromItsValues(t *testing.T) {
 	t.Parallel()
 	sheet, warns := css.Parse("default.css", css.Default+css.BrowserDefault)
 	require.Empty(t, warns)
 
-	var missing []string
-	said := 0
-	for _, rule := range sheet.Rules {
-		for _, d := range rule.Declarations() {
-			value, read := d.Specified()
-			if !read && d.Keyword() == rules.NoKeyword {
-				continue
-			}
+	said, unsaid := sheettest.WritesItsValues(t, sheet)
 
-			bare := rules.NewDeclaration(rules.Parts{
-				Name:      d.Name(),
-				Keyword:   d.Keyword(),
-				Specified: value,
-				Read:      read,
-			})
-			text, err := css.RuleText(style.Rule(selector.Any(), bare))
-			if err != nil {
-				missing = append(missing, d.Name())
-				continue
-			}
-
-			again, warns := css.Parse("again.css", text)
-			require.Empty(t, warns, text)
-			readAgain := again.Rules[0].Declarations()[0]
-			valueAgain, _ := readAgain.Specified()
-			assert.Equal(t, value, valueAgain, text)
-			assert.Equal(t, d.Keyword(), readAgain.Keyword(), text)
-			said++
-		}
-	}
-
-	slices.Sort(missing)
-	assert.Equal(t, unsaid, slices.Compact(missing))
+	assert.Empty(t, unsaid, "properties whose values have no text")
 	assert.Greater(t, said, 100)
 }

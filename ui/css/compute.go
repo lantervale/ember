@@ -2914,9 +2914,12 @@ var props = func() map[string]prop {
 		"grid-row-end": field(func(c *computed.Computed) *computed.GridLine { return &c.OwnGrid().Row[1] },
 			gridLine, flips[computed.GridLine]()),
 
-		"font-family": plain(
-			func(c *computed.Computed) *[]string { return &c.Font.Family },
-			familiesOf, flips[[]string](),
+		"font-family": writtenBy(
+			plain(
+				func(c *computed.Computed) *[]string { return &c.Font.Family },
+				familiesOf, flips[[]string](),
+			),
+			familiesText,
 		),
 		"font-size": field(func(c *computed.Computed) *float32 { return &c.Font.Size },
 			(*ctx).fontSize, numbers(0, math.MaxFloat32)),
@@ -3087,9 +3090,14 @@ var props = func() map[string]prop {
 		},
 		"scrollbar-gutter": scrollbarGutter(),
 		"scrollbar-color":  scrollbarColor(),
-		"text-overflow": plain(func(c *computed.Computed) *bool { return &c.Ellipsis }, func(v []Component) bool {
-			return isWord(v[0], "ellipsis")
-		}, flips[bool]()),
+		"text-overflow": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.Ellipsis },
+				func(v []Component) bool { return isWord(v[0], "ellipsis") },
+				flips[bool](),
+			),
+			"clip", "ellipsis",
+		),
 		"list-style-image": {
 			set: func(x *ctx, v []Component) {
 				x.c.ListImage, x.c.ListGradient = "", nil
@@ -3118,12 +3126,18 @@ var props = func() map[string]prop {
 			inherit: func(dst, src *computed.Computed) { dst.Visible, dst.Collapse = src.Visible, src.Collapse },
 			anim:    visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
 		},
-		"pointer-events": plain(func(c *computed.Computed) *bool { return &c.PointerNone },
-			func(v []Component) bool { return isWord(v[0], "none") }, flips[bool]()),
+		"pointer-events": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.PointerNone },
+				func(v []Component) bool { return isWord(v[0], kwNone) },
+				flips[bool](),
+			),
+			kwAuto, kwNone,
+		),
 		"app-region": keyword(func(c *computed.Computed) *computed.AppRegion { return &c.AppRegion },
 			map[string]computed.AppRegion{"drag": computed.AppRegionDrag, "no-drag": computed.AppRegionNoDrag,
 				"none": computed.AppRegionNoDrag}),
-		"user-select": plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
+		"user-select": inWords(plain(func(c *computed.Computed) *computed.UserSelect { return &c.UserSelect },
 			func(v []Component) computed.UserSelect {
 				switch strings.ToLower(v[0].Text) {
 				case "text":
@@ -3135,15 +3149,15 @@ var props = func() map[string]prop {
 				}
 				// auto set on an element is text in Chrome, whatever its parent
 				return computed.SelectText
-			}, flips[computed.UserSelect]()),
-		"cursor": plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
+			}, flips[computed.UserSelect]()), "text", kwNone, kwAll),
+		"cursor": inWords(plain(func(c *computed.Computed) *string { return &c.Cursor }, func(v []Component) string {
 			// the keyword ends the list; its images ui does not draw
 			keyword := v[len(v)-1]
 			if isWord(keyword, "auto") {
 				return ""
 			}
 			return strings.ToLower(keyword.Text)
-		}, flips[string]()),
+		}, flips[string]()), cursorWords...),
 
 		"background-color": colorField(func(c *computed.Computed) *color.Color { return &c.Background }, colors).painted(),
 		"background-image": layered(func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages },

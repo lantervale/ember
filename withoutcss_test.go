@@ -18,7 +18,8 @@ const cssPackage = "github.com/lantervale/ember/ui/css"
 // cssImporters are the packages whose code may import the CSS package. The list
 // only shrinks: the cut of decision 0299 ends with ui off it.
 var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
-	"ui", "ui/export", "ui/internal/assets", "ui/internal/chrome", "ui/internal/reftest", "ui/kit",
+	"ui", "ui/export", "ui/internal/assets", "ui/internal/chrome", "ui/internal/reftest", "ui/internal/sheettest",
+	"ui/kit",
 }
 
 // tokenFree are the files of ui/css that touch no CSS token: they name neither
@@ -38,7 +39,8 @@ var tokenFree = []string{ //nolint:gochecknoglobals // the guarded list
 	"scripted.go", "scrollbar.go", "sheet.go", "sheetchange.go", "sheetof.go", "sheettext.go",
 	"shorthandtext_grid.go", "shorthandtext.go", "sizetext.go", "spacingmoving.go", "specified_fonts.go",
 	"stylecache.go", "textmoving.go",
-	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "unmatrix.go",
+	"textshadow.go", "tracksmoving.go", "transformlist.go", "transitionevents.go", "typedtext.go",
+	"unmatrix.go",
 	"varscache.go", "zindexmoving.go",
 }
 

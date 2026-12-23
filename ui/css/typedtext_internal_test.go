@@ -58,10 +58,11 @@ func TestASizeWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	t.Parallel()
 	tests := map[string]string{
-		"currentcolor":               "currentcolor",
-		"auto":                       "auto",
-		"red":                        "rgb(255, 0, 0)",
-		"#12345678":                  "color(srgb 0.07058823529411765 0.20392156862745098 0.33725490196078434 / 0.47058823529411764)",
+		"currentcolor": "currentcolor",
+		"auto":         "auto",
+		"red":          "rgb(255, 0, 0)",
+		"#12345678": "color(srgb 0.07058823529411765 0.20392156862745098 " +
+			"0.33725490196078434 / 0.47058823529411764)",
 		"rgba(16, 16, 16, 0.3)":      "rgba(16, 16, 16, 0.3)",
 		"rgb(none 0 0)":              "color(srgb none 0 0)",
 		"hsl(120 50% 25%)":           "hsl(120 50% 25%)",
@@ -97,4 +98,15 @@ func TestAValueTheWriterCannotSayHasNoText(t *testing.T) {
 	require.True(t, ok)
 
 	assert.Empty(t, colourValueText(mixed))
+}
+
+func TestAFontFamilyWrittenFromItsValueReadsAsTheSame(t *testing.T) {
+	t.Parallel()
+	source := `Go, "Go Mono", "serif", serif, "2nd face", "inherit"`
+	families := familiesOf(items(componentsOf(source)))
+
+	text := familiesText(families)
+
+	assert.Equal(t, `Go, "Go Mono", "serif", serif, "2nd face", "inherit"`, text)
+	assert.Equal(t, families, familiesOf(items(componentsOf(text))))
 }

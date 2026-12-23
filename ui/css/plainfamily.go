@@ -29,3 +29,34 @@ func describedPlain[T any](
 func plain[T any](get func(*computed.Computed) *T, read func(v []Component) T, how interp[T]) prop {
 	return describedPlain(get, read, how).prop()
 }
+
+// writtenBy is p, a described longhand, with write to give the text of its
+// values.
+func writtenBy[T any](p prop, write func(value T) string) prop {
+	read := func(v []Component) (T, bool) {
+		value, ok := p.read(v)
+		specified, ours := value.(T)
+
+		return specified, ok && ours
+	}
+	p.write = checkedWriter(write, read)
+
+	return p
+}
+
+// inWords is p, a described longhand of one word, with a value written as the
+// first of the words that reads as it.
+func inWords(p prop, words ...string) prop {
+	p.write = func(specified any) string {
+		for _, name := range words {
+			value, ok := p.read([]Component{word(name)})
+			if ok && value == specified {
+				return name
+			}
+		}
+
+		return ""
+	}
+
+	return p
+}
