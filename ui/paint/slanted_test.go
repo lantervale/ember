@@ -23,14 +23,14 @@ func TestATurnedBordersEdgesFadeOverAPixelAndItsMitresStayHard(t *testing.T) {
 
 	rec := newRecorder()
 	(&painter{s: rec, scale: 1}).border(r, box4, radii{}, st, 1)
-	assert.Empty(t, rec.of("gradient"), "upright, its sides are drawn whole")
+	assert.Empty(t, rec.of("mesh"), "upright, its sides are drawn whole")
 
 	rec = newRecorder()
 	rec.xf = geom.Transform2DFrom(geom.Vec2{}, 0.5, 0, geom.V2(1, 1))
 	(&painter{s: rec, scale: 2}).border(r, box4, radii{}, st, 1)
-	require.NotEmpty(t, rec.of("gradient"))
+	require.NotEmpty(t, rec.of("mesh"))
 	var faded int
-	for _, o := range rec.of("gradient") {
+	for _, o := range rec.of("mesh") {
 		for i, q := range o.Points {
 			outside := max(r.X-q.X, q.X-r.X-r.W, r.Y-q.Y, q.Y-r.Y-r.H)
 			inside := min(q.X-r.X-4, r.X+r.W-4-q.X, q.Y-r.Y-4, r.Y+r.H-4-q.Y)
@@ -54,7 +54,7 @@ func TestASkewedBordersLevelEdgesStayAsDrawnSquare(t *testing.T) {
 	rec.xf = geom.Transform2DFrom(geom.Vec2{}, 0, -0.35, geom.V2(1, 1))
 	(&painter{s: rec, scale: 1}).border(geom.Rect{W: 60, H: 40}, box.Edges{Top: 4, Right: 4, Bottom: 4, Left: 4},
 		radii{}, st, 1)
-	for _, o := range rec.of("gradient") {
+	for _, o := range rec.of("mesh") {
 		for i, q := range o.Points {
 			if o.Alpha[i] == 0 {
 				assert.True(t, q.X < 0 || q.X > 60 || q.X > 4 && q.X < 56, "only the slanted sides fade: %v", q)

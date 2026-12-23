@@ -75,6 +75,23 @@ func (u *Canvas) TrianglesColored(points []geom.Vec2, colors []color.Color, indi
 	u.list.TrianglesColored(points, colors, indices)
 }
 
+// GradientRamp fills r with a gradient of kind whose colours ramp holds
+// (draw.List.GradientRamp): uv is r's corners in the gradient's space, shape
+// its line and width the ramp's texels.
+func (u *Canvas) GradientRamp(
+	r geom.Rect,
+	uv [4]float32,
+	ramp *Texture,
+	kind int,
+	shape geom.Vec3,
+	width float32,
+	tint color.Color,
+) {
+	if ramp != nil {
+		u.list.GradientRamp(r, uv, &ramp.Texture, kind, shape, width, tint)
+	}
+}
+
 // Image draws the uv part (0..1) of tex over r, tinted.
 func (u *Canvas) Image(r geom.Rect, tex *Texture, uv geom.Rect, tint color.Color) {
 	if tex != nil {

@@ -41,8 +41,8 @@ type Registry struct {
 	caches []Cache
 }
 
-// Shared holds the caches every Document and window share: the parsed sheets, the engine
-// faces' glyph atlases.
+// Shared holds the caches every Document and window share: the parsed sheets, the
+// gradients' ramps, the engine faces' glyph atlases.
 //
 //nolint:gochecknoglobals // the one list of what the whole program shares, see the package doc
 var Shared = &Registry{}
