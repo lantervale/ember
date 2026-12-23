@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -122,8 +123,8 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 			require.Less(t, try, 4, "%v: Chrome never had every sheet, the last time not %v", size, missing)
 		}
 
-		d := ui.NewDocument(ui.BrowserSheets(), ui.FetchSheets(web.Sheets(srv.URL+"/")),
-			ui.CSS(sheet, ui.From(srv.URL+"/index.html")))
+		d := ui.NewDocument(ui.BrowserSheets(), css.FetchSheets(web.Sheets(srv.URL+"/")),
+			css.CSS(sheet, ui.From(srv.URL+"/index.html")))
 		var els []*ui.Node
 		for _, id := range ids {
 			els = append(els, ui.Div(ui.ID(id)))

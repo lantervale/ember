@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -36,7 +37,7 @@ body { margin: 0; }
 var turnedCells = []string{"moved", "turned", "scaled", "all", "nested", "axis", "none", "mirror"}
 
 func turnedDoc() *ui.Document {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(turnedSheet)}}, "t.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(turnedSheet)}}, "t.css"))
 	for _, c := range turnedCells {
 		d.Body().Append(ui.Div(ui.ID(c), ui.Class("cell"), ui.Div(ui.ID(c+"-in"))))
 	}
@@ -133,9 +134,9 @@ func TestIndividualTransformsGrowScrollableOverflowAsChromes(t *testing.T) {
 		"rotate: 90deg; translate: 0 120px; transform-origin: 0 0",
 		"display: flex; translate: 60px",
 	}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
 	for i, k := range kids {
-		child := ui.Div(ui.Style(k))
+		child := ui.Div(css.Style(k))
 		if i == 6 || i == 7 {
 			child.Append(ui.Div(ui.Class("wide")))
 		}

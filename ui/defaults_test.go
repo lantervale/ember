@@ -1,0 +1,131 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
+
+// itemWidth is the width of a div of class item in a Document of opts.
+func itemWidth(t *testing.T, opts ...ui.DocumentOption) float32 {
+	t.Helper()
+	item := ui.Div(ui.Class("item"))
+	doc := ui.NewDocument(opts...)
+	doc.Body().Append(item)
+	doc.Layout(geom.V2(400, 300))
+	require.Empty(t, doc.Warnings())
+
+	box, laid := doc.BoxOf(item)
+	require.True(t, laid)
+
+	return box.W
+}
+
+// widthOf is a set of one rule: what subject designates is width pixels wide.
+func widthOf(subject selector.Subject, width float64) style.Stylesheet {
+	return style.Sheet("set", style.Rule(subject, style.Width(style.Px(width))))
+}
+
+func TestADefaultStylesADocument(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, float32(120), itemWidth(t, ui.Defaults(widthOf(selector.Class("item"), 120))))
+}
+
+func TestAmongDefaultsWeightDecidesThenOrder(t *testing.T) {
+	t.Parallel()
+	light := widthOf(selector.Tag("div"), 10)
+	heavy := widthOf(selector.Class("item"), 20)
+	later := widthOf(selector.Class("item"), 30)
+
+	assert.Equal(t, float32(20), itemWidth(t, ui.Defaults(heavy, light)), "the heavier, though it stands first")
+	assert.Equal(t, float32(30), itemWidth(t, ui.Defaults(heavy, later)), "the later of two as heavy")
+	assert.Equal(t, float32(20), itemWidth(t, ui.Defaults(later, heavy)))
+	assert.Equal(t, float32(30), itemWidth(t, ui.Defaults(heavy), ui.Defaults(later)), "one option after another")
+}
+
+func TestAnAuthorRuleStandsAboveEveryDefault(t *testing.T) {
+	t.Parallel()
+	heavy := ui.Defaults(widthOf(selector.Tag("div").Class("item"), 20))
+	author := embercss.CSS("div { width: 50px }")
+
+	assert.Equal(t, float32(50), itemWidth(t, heavy, author))
+	assert.Equal(t, float32(50), itemWidth(t, author, heavy), "wherever the option stands")
+	assert.Equal(t, float32(20), itemWidth(t, heavy, embercss.CSS("div { width: 50px } .item { width: revert }")),
+		"what the author gives up is the default's")
+}
+
+func TestADefaultStandsAfterTheEnginesOwnSheet(t *testing.T) {
+	t.Parallel()
+	dialog := ui.Dialog(ui.Attr("open", ""))
+	doc := ui.NewDocument(
+		ui.Defaults(widthOf(selector.Tag("dialog"), 200)),
+		embercss.CSS("dialog { padding: 0; border: 0 }"),
+	)
+	doc.Body().Append(dialog)
+	doc.Layout(geom.V2(400, 300))
+
+	box, laid := doc.BoxOf(dialog)
+
+	require.True(t, laid)
+	assert.Equal(t, float32(200), box.W, "where the engine's own sheet says fit-content")
+}
+
+func TestARuleOfADefaultIsReportedAsTheUserAgents(t *testing.T) {
+	t.Parallel()
+	item := ui.Div(ui.Class("item"))
+	doc := ui.NewDocument(ui.Defaults(widthOf(selector.Class("item"), 20)), embercss.CSS(".item { height: 5px }"))
+	doc.Body().Append(item)
+	doc.Layout(geom.V2(400, 300))
+
+	matched := embercss.MatchedRules(doc, item)
+
+	require.GreaterOrEqual(t, len(matched), 2)
+	assert.Equal(t, css.Author, matched[0].Origin)
+	assert.Equal(t, css.Agent, matched[1].Origin)
+	assert.Equal(t, ".item", matched[1].Selector)
+	assert.Equal(t, "set", matched[1].Sheet.Name)
+}
+
+func TestOneSetStylesManyDocuments(t *testing.T) {
+	t.Parallel()
+	shared := widthOf(selector.Class("item"), 40)
+
+	assert.Equal(t, float32(40), itemWidth(t, ui.Defaults(shared)))
+	assert.Equal(t, float32(40), itemWidth(t, ui.Defaults(shared), ui.BrowserSheets()))
+}
+
+func TestADefaultAPseudoElementDoesNotTakeIsAWarning(t *testing.T) {
+	t.Parallel()
+	set := widthOf(selector.Any().Placeholder(), 1)
+
+	first := ui.NewDocument(ui.Defaults(set))
+	second := ui.NewDocument(ui.Defaults(set))
+
+	require.Len(t, first.Warnings(), 1)
+	assert.Contains(t, first.Warnings()[0].Error(), "::placeholder does not take width")
+	assert.Len(t, second.Warnings(), 1, "every Document that takes the set says so")
+}
+
+func TestADocumentListsItsDefaultSheetsApartFromItsAuthors(t *testing.T) {
+	t.Parallel()
+	first := style.Sheet("first", style.Rule(selector.Class("item"), style.Width(style.Px(1))))
+	second := style.Sheet("second", style.Rule(selector.Class("item"), style.Width(style.Px(2))))
+
+	doc := ui.NewDocument(embercss.CSS("div { width: 50px }"), ui.Defaults(first, second))
+
+	defaults := doc.DefaultSheets()
+	require.Len(t, defaults, 2)
+	assert.Equal(t, "first", defaults[0].Name)
+	assert.Equal(t, "second", defaults[1].Name)
+	assert.Len(t, doc.Sheets(), 1)
+	assert.Empty(t, ui.NewDocument().DefaultSheets())
+}

@@ -10,6 +10,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -33,7 +34,7 @@ ol, ul { margin: 0 0 6px; padding: 0 0 0 30px; display: flex; gap: 14px; backgro
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"list-counters.css": {Data: []byte(sheet)}}, "list-counters.css"))
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"list-counters.css": {Data: []byte(sheet)}}, "list-counters.css"))
 	li := func(args ...ui.Arg) *ui.Node { return ui.Li(append(args, ui.Text("item"))...) }
 	ol := func(args ...ui.Arg) *ui.Node { return ui.Ol(append([]ui.Arg{ui.Class("count")}, args...)...) }
 	reversed, value := ui.Attr("reversed", ""), func(v string) ui.Arg { return ui.Attr("value", v) }
@@ -43,9 +44,9 @@ func main() {
 		ol(reversed, ui.Attr("start", "3"), ui.Class("m"), li(), li(), li()),
 		ui.Ol(reversed, li(), li(value("9")), li()),
 		ui.Ol(li(), li(value("9")), li()),
-		ol(reversed, ui.Style("counter-reset: list-item 3"), li(), li(), li()),
-		ol(reversed, ui.Attr("start", "4"), li(ui.Style("counter-increment: list-item 0")), li(), li()),
-		ol(reversed, ui.Attr("start", "3"), li(), li(ui.Style("counter-set: list-item 6")), li()),
+		ol(reversed, css.Style("counter-reset: list-item 3"), li(), li(), li()),
+		ol(reversed, ui.Attr("start", "4"), li(css.Style("counter-increment: list-item 0")), li(), li()),
+		ol(reversed, ui.Attr("start", "3"), li(), li(css.Style("counter-set: list-item 6")), li()),
 		ol(reversed, ui.Attr("start", "2"), li(), ui.Ol(li()), li()),
 		ui.Ul(ui.Class("rtl"), rtl(""), rtl("c"), rtl("d"), rtl("str"), rtl("mm"), rtl("pic")),
 		ui.Ol(ui.Class("rtl"), ui.Attr("start", "9"), rtl("d"), rtl("d"), rtl("d"), rtl("str")),

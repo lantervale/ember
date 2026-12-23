@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/camera"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/render"
@@ -49,7 +50,7 @@ func newMapWindow() *platform.Window {
 // newLabel is a window's label: a kit Label in a Document of its own,
 // padded 16 points from the corner.
 func newLabel(text string) *ui.Document {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(`body { padding: 16px; }`))
+	doc := ui.NewDocument(kit.Theme(), css.CSS(`body { padding: 16px; }`))
 	doc.Body().Append(kit.Label(text))
 	return doc
 }

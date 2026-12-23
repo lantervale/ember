@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
@@ -80,7 +81,7 @@ func BenchmarkScaleFrame(b *testing.B) {
 // kit.Scroll, as whole frames.
 func BenchmarkScrollingFrame(b *testing.B) {
 	content, _ := list(3000)
-	sc := kit.Scroll(ui.Style("height: 400px"), content)
+	sc := kit.Scroll(css.Style("height: 400px"), content)
 	f := frame(sc)
 	f.win.Input().SetMouse(sc.Box().Center())
 	f.w.RunFrames(1)

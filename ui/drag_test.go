@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
@@ -89,12 +90,12 @@ func TestARightClickRunsItsElementsOnContextMenuThenItsAncestors(t *testing.T) {
 // in that order after the page and before the drop events they record.
 func slots(t *testing.T) (*live, *ui.Node, *ui.Node, *ui.Node, *[]ui.Event) {
 	got := &[]ui.Event{}
-	source := ui.Button(ui.Text("Bow"), ui.Draggable(), ui.Style("width: 80px; height: 40px"),
+	source := ui.Button(ui.Text("Bow"), ui.Draggable(), css.Style("width: 80px; height: 40px"),
 		ui.OnDragEnd(func(e ui.Event) { *got = append(*got, e) }))
-	target := ui.Div(ui.Style("width: 80px; height: 40px"), ui.Text("Empty"),
+	target := ui.Div(css.Style("width: 80px; height: 40px"), ui.Text("Empty"),
 		ui.OnDrop(func(e ui.Event) { *got = append(*got, e) }))
-	gap := ui.Div(ui.Style("width: 80px; height: 40px"))
-	l := liveDoc(t, ui.Div(ui.Style("display: flex; gap: 20px"), source, target, gap))
+	gap := ui.Div(css.Style("width: 80px; height: 40px"))
+	l := liveDoc(t, ui.Div(css.Style("display: flex; gap: 20px"), source, target, gap))
 	return l, source, target, gap, got
 }
 

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -59,7 +60,7 @@ func TestPicturesSizingAutoGridTracksMatchChrome(t *testing.T) {
 	}
 	for name, nodes := range cases {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)},
+			d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)},
 				"small.png": {Data: squarePNG(50)}, "big.png": {Data: squarePNG(500)}}, "page.css"))
 			d.Body().Append(nodes...)
 			r := chrome.Match(t, d, geom.V2(1400, 1200))
@@ -93,7 +94,7 @@ func TestPicturesInVerticalFlexItemsMatchChrome(t *testing.T) {
 .ratio img { width: 40px }
 .abs { width: 60px; height: 100px; background-color: green; position: absolute; left: 40px }
 .natural { writing-mode: vertical-lr; display: flex }`
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)},
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)},
 		"tall.png": {Data: rectPNG(20, 50)}, "square.png": {Data: squarePNG(100)}}, "page.css"))
 	d.Body().Append(
 		ui.P(ui.Text("Test passes if there is a filled green square.")),

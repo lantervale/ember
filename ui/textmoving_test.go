@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 )
@@ -16,11 +17,11 @@ func halfwayText(t *testing.T, name, from, to, own string) string {
 	sheet := "@keyframes move { from { " + name + ": " + from + " } to { " + name + ": " + to + " } }\n" +
 		"div { animation: move 100s linear -50s; " + own + " }"
 	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	d := ui.NewDocument(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, name)
+	value, _ := css.ComputedValue(d, box, name)
 	return value
 }
 

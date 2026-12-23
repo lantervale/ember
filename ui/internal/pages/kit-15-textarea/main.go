@@ -6,6 +6,7 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -23,7 +24,7 @@ const notes = "The crypt's west wing floods at dusk. Torches gutter in the draug
 const long = "Line one\nLine two\nLine three\nLine four\nLine five\nLine six\nLine seven"
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(kit.Label(""), kit.Label("text", ui.Class("kit-caps")), kit.Label("placeholder", ui.Class("kit-caps")))
 	row := func(name string, state dom.State, args ...ui.Arg) {
 		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")))

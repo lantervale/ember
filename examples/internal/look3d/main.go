@@ -21,6 +21,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/camera"
 	ecolor "github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/mesh"
 	"github.com/lantervale/ember/platform"
@@ -134,7 +135,7 @@ func main() {
 func label(text string) *ui.Document {
 	doc := ui.NewDocument(
 		kit.Theme(),
-		ui.CSS(`body { background-color: transparent; } .tag { position: absolute; left: 16px; top: 16px; }`),
+		css.CSS(`body { background-color: transparent; } .tag { position: absolute; left: 16px; top: 16px; }`),
 	)
 	doc.Body().Append(kit.Label(text, ui.Class("tag")))
 	return doc

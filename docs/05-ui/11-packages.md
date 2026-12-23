@@ -2,17 +2,22 @@
 
 Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and each package under that heading says how far it is. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
 
-Where the plan stands, from its pull requests on `main` `ce6bf7bd` (23 December):
+Where the plan stands, from its pull requests on `main` `504dc0eb` (23 December, 14:59):
 
 - **Done:** phase 0 (the guard), phase 1 (the loose pieces), phase 2 (the computed style is `ui/internal/computed`, and `ui/style` exists), and phase 7 (the [ten behaviours](12-behaviours.md) on any element).
-- **Begun:** phase 3 (each longhand read once, resolved, stored: the maths of a value, the colour maths and tree, the colour longhands and the length and keyword longhands are in, the plain longhands and the element's lengths are read once at parse, a specified length is 56 bytes, and a declaration reads its value once, at parse; the number and shadow longhands are pull requests), phase 4 (selectors, conditions, rules, font faces: `ui/selector`, the conditions, the counter styles, the font faces and their palettes, the declaration, the style rule with its scope, and keyframes and position tries are on `main`, and so is the split of a `Sheet` in two; sheets and transitions are not started), phase 5 (late values: the length longhands and the plain ones settled on the element when they hold `var()`, `env()`, `attr()`, the sibling functions or `random()`, through `style.Late`; a `random()` is a term of the maths, its key answered by the element) and phase 8 (the look without a parser: every rule of the kit's look, 346 of them, is written in Go, its declarations still CSS text).
-- **Not started:** the typed properties and rules of `ui/style`, the move of the language to `css`, the element names to `html` and the kit one folder up.
+- **Begun:** phase 3, phase 4, phase 5 and phase 8.
+  - **Phase 3** (each longhand read once, resolved, stored): fifteen families of longhands are described and read once at parse, among them the colours, the lengths, the plain keywords, the numbers, the shadows, the filters, the transforms, `display`, the grid tracks and the image sources (the background and mask images, `border-image-source` and `list-style-image`); the maths of a value and its colours live in `ui/internal/values`; a specified length is 56 bytes. What is left is the families still read from tokens at the cascade.
+  - **Phase 4** (selectors, conditions, rules, font faces): on `main` are `ui/selector`, the conditions, the counter styles, the font faces and their palettes, the declaration, the style rule with its scope, keyframes and position tries, and the split of a `Sheet` in two. `style.Rule` writes a rule in Go, with `Also` for more selectors and `While` for a look of its control; no Document takes one yet, which comes with `style.Sheet`.
+  - **Phase 5** (late values): the plain longhands, `width`, and the 34 length longhands (the sides of the margin, padding, inset, scroll margin and scroll padding, the gaps, `column-width` and `column-height`, `shape-margin`, `offset-distance`, `text-underline-offset`, `perspective`, `height`, the minimum and maximum sizes and `flex-basis`) are settled on the element when they hold `var()`, `env()`, an untyped `attr()`, the sibling functions or `random()`, through `style.Late`. `var()` stays on the CSS side: it is parsed in `ui/css` and settled through `style.Late`, and has no Go form.
+  - **Phase 8** (the look without a parser): every rule of the kit's look, 346 of them, and the default sheet's rules are written in Go, their declarations still CSS text; the look of the controls is marked as a set of its own, which becomes `html.Controls()`.
+- **Not started:** the typed properties of `ui/style` but `width`, and its sheets; the move of the language to `css`; the element names to `html`; the kit one folder up. The cut (phase 6) merges when it is ready.
 
-Rulings of 23 December, not on `main` yet (ember#867):
+Rulings of 23 December (ember#867), the names kept as they are:
 
-- `style.Rule` and `style.Sheet` are the functions that make a rule and a sheet, and `style.Ruleset` and `style.Stylesheet` their types (Merlin).
-- A typed property is a function call, one shape for every property: `style.Width(style.Px(120))`, `style.MaxWidth(style.Inherit)`, `style.Color(style.Var(accent))`. Its argument is a value of the property's kind, a keyword of the cascade or a late value; a property has no `Is`, `Px` or `As` method (Merlin).
-- The default rank of a cascade is given by `ui.Defaults(sets...)`, with `html.Defaults()`, `html.Controls()` (the look of bare buttons, inputs, selects and the other controls) and `kit.Base()` as sets. These are working names (CTO).
+- `style.Rule` and `style.Ruleset` are on `main`; `style.Sheet` and `style.Stylesheet` are not (Merlin).
+- A typed property is a function call, one shape for every property: `style.Width(style.Px(120))`, `style.MaxWidth(style.Inherit)`. Its argument is a value of the property's kind, a keyword of the cascade or a late value; a property has no `Is`, `Px` or `As` method (Merlin). `width` is the one property so spelt on `main`.
+- The default rank of a cascade is given by `ui.Defaults(sets...)`, with `html.Defaults()`, `html.Controls()` (the look of bare buttons, inputs, selects and the other controls) and `kit.Base()` as sets. None is on `main` yet.
+- The twelve names of the first pass are kept: `css.InMedia`, `css.MediaText`, `css.ScriptKeyframe`, `style.NativeLook`, `style.BaseSelectLook`, `ui.Defaults`, `html.Defaults`, `html.Controls`, `kit.Base`, `style.Setting`, `style.Look` and `style.Size` (Merlin).
 
 ![ember's packages today, and after the interface engine stops depending on CSS](../design/ember-without-css.svg)
 
@@ -29,8 +34,8 @@ Rulings of 23 December, not on `main` yet (ember#867):
 | `ui/svg`, `ui/web`, `ui/align`, `ui/export` | SVG pictures, fetching pictures and fonts, the alignment check, writing a Document as an HTML page |
 | `ui/media` | what a style asks of its surroundings: font units, scroll and snap state, the title bar's area, and the conditions of `@media` and `@container` |
 | `ui/font` | font faces, named by rules |
-| `ui/style` | the typed vocabulary of style, begun: the documentation, `style.Value`, `style.Late`, `style.Keyword` and `style.Element` |
-| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; the engine matches elements against them alone, and no rule takes one yet |
+| `ui/style` | the typed vocabulary of style, begun: the documentation, `style.Value`, `style.Late`, `style.Keyword`, `style.Element`, `style.Size`, `style.Rule` and the one property `style.Width` |
+| `ui/selector` | selectors written from Go, such as `selector.ID("menu").Child(selector.Class("item").Hover()).Before()`; the engine matches elements against them alone, and `style.Rule` takes them |
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 
@@ -38,12 +43,12 @@ A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every
 
 ## Planned
 
-The last column is the state of each, from its pull requests on `main` `ce6bf7bd`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
+The last column is the state of each, from its pull requests on `main` `504dc0eb`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
 
 | Package | What it will be | Imports | State |
 |---|---|---|---|
 | `ui` | the engine: one neutral element with no default look, the Document, events and behaviours | `ui/style`, `ui/selector`, `ui/media`, `ui/font`, `ui/internal` | the behaviours are on main; the neutral element is not started |
-| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` | values begun: `Value`, `Late`, `Keyword` and `Element` are on main; properties, rules, sheets, keyframes and transitions are not started |
+| `ui/style` | the typed vocabulary of style: properties, values, rules, sheets, keyframes, transitions; no text | `ui/selector`, `ui/media`, `ui/internal` | values and rules begun: `Value`, `Late`, `Keyword`, `Element`, `Size`, `Rule` and `Ruleset` are on main, and one property, `width`; the other properties, sheets, keyframes and transitions are not started |
 | `ui/selector` | selectors, their states and pseudo-elements, used by rules and by code that is not style | `ui/internal` | on main |
 | `ui/media` | the medium and its conditions | `ui/internal` | on main: font units, scroll and snap state, the title bar's area and the conditions |
 | `ui/font` | font faces and palettes, named by rules | `ui/internal` | on main |

@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -27,7 +28,7 @@ body { margin: 0; padding: 12px; background: #1b1714 url(leaf.png) no-repeat bot
 // viewport-end pages show its two ends.
 func TallPage() *ui.Document {
 	d := ui.NewDocument(ui.ScrollingViewport(),
-		ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(tallSheet)}, "leaf.png": {Data: leaf()}}, "page.css"))
+		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(tallSheet)}, "leaf.png": {Data: leaf()}}, "page.css"))
 	d.Body().Append(ui.Div(ui.Class("row"), ui.Text("above the head")),
 		ui.Div(ui.Class("head"), ui.Text("head")), ui.Div(ui.Class("badge")))
 	for i := range 40 {

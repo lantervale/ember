@@ -5,6 +5,7 @@ package css_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -32,7 +33,7 @@ func cycleCompared() map[string]func(*computed.Computed) string {
 // and every custom property between them invalid too.
 func TestUnitCyclesComputeAsInChrome(t *testing.T) {
 	d := ui.NewDocument()
-	d.AddSheet(cycleProperties + `
+	css.AddSheet(d, cycleProperties+`
 body { font-size: 20px; line-height: 30px; --li: 6px; --u: 7px; }
 #em { --l: 2em; font-size: var(--l); }
 #ex { --l: 2ex; font-size: var(--l); }
@@ -87,7 +88,7 @@ func TestRootUnitCyclesComputeAsInChrome(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := ui.NewDocument()
-			d.AddSheet(cycleProperties + `:root { line-height: 20px; ` + rule + ` }
+			css.AddSheet(d, cycleProperties+`:root { line-height: 20px; `+rule+` }
 span { display: block; padding-left: 1rem; padding-right: 1rlh; }`)
 			d.Body().Append(ui.Span(ui.Text("x")))
 			matchChromeProps(t, d, cycleCompared(), 0)

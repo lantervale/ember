@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -15,7 +16,7 @@ import (
 const variableProse = "A variable font at any weight and width: its outlines and advances move as its axes say."
 
 func TestAVariableFontIsLaidOutAtItsInstanceAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Auto; src: url(weighty.ttf); }
 @font-face { font-family: Fixed; src: url(weighty.ttf); font-weight: 400; font-stretch: normal; }
 @font-face { font-family: Ranged; src: url(weighty.ttf); font-weight: 300 700; font-stretch: 75% 125%; }
@@ -29,17 +30,17 @@ span { display: inline-block; font: 24px Auto, monospace; }
 		"font-stretch: 50%", "font-stretch: condensed", "font-stretch: 150%", "font-weight: 777; font-stretch: 66%",
 		`font-variation-settings: "wght" 650, "wdth" 75`, `font-variation-settings: "wdth" 140, "wdth" 60`,
 		`font-weight: 200; font-variation-settings: "wght" 800`, `font-variation-settings: "XXXX" 3, "wght" 500`} {
-		d.Body().Append(ui.Div(ui.Span(ui.Style(s), ui.Text("AVOHé "+s))))
+		d.Body().Append(ui.Div(ui.Span(css.Style(s), ui.Text("AVOHé "+s))))
 	}
 	for _, s := range []string{"font-weight: 900", "font-weight: 200; font-stretch: 150%", "font-stretch: 60%"} {
-		d.Body().Append(ui.Div(ui.Span(ui.Class("ranged"), ui.Style(s), ui.Text("Ranged "+s))))
+		d.Body().Append(ui.Div(ui.Span(ui.Class("ranged"), css.Style(s), ui.Text("Ranged "+s))))
 	}
 	d.Body().Append(
-		ui.Div(ui.Span(ui.Class("fixed"), ui.Style("font-weight: 900"), ui.Text("Fixed at 400, made bold"))),
-		ui.Div(ui.Span(ui.Class("phantom"), ui.Style("font-weight: 650; font-stretch: 125%"),
+		ui.Div(ui.Span(ui.Class("fixed"), css.Style("font-weight: 900"), ui.Text("Fixed at 400, made bold"))),
+		ui.Div(ui.Span(ui.Class("phantom"), css.Style("font-weight: 650; font-stretch: 125%"),
 			ui.Text("Phantom points, no HVAR"))),
-		ui.P(ui.Style("font-weight: 650"), ui.Text(variableProse)),
-		ui.P(ui.Style(`font-variation-settings: "wdth" 70`), ui.Text(variableProse)),
+		ui.P(css.Style("font-weight: 650"), ui.Text(variableProse)),
+		ui.P(css.Style(`font-variation-settings: "wdth" 70`), ui.Text(variableProse)),
 	)
 	size := geom.V2(600, 1000)
 	landed(t, d, size)
@@ -52,7 +53,7 @@ span { display: inline-block; font: 24px Auto, monospace; }
 // kerning and mark anchors vary by GDEF's deltas, and whose GSUB and GPOS
 // swap features by axis ranges (varfonttest.KernAV).
 func TestAVariableFontsLayoutIsItsInstancesAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Varied; src: url(weighty-layout.ttf); font-weight: 100 900; font-stretch: 50% 150%; }
 p { margin: 0 0 6px; width: 300px; font: 15px Varied, monospace; }
 span { display: inline-block; font: 24px Varied, monospace; }`))
@@ -60,11 +61,11 @@ span { display: inline-block; font: 24px Varied, monospace; }`))
 		"font-weight: 550", "font-weight: 650", "font-weight: 900", "font-stretch: 120%", "font-stretch: 125%",
 		"font-stretch: 150%", "font-weight: 700; font-stretch: 150%", "font-weight: 380; font-stretch: 140%",
 		`font-variation-settings: "wght" 800, "wdth" 60`, `font-weight: 900; font-kerning: none`} {
-		d.Body().Append(ui.Div(ui.Span(ui.Style(s), ui.Text("AV To LY x^x^ $z "+s))))
+		d.Body().Append(ui.Div(ui.Span(css.Style(s), ui.Text("AV To LY x^x^ $z "+s))))
 	}
 	d.Body().Append(
-		ui.P(ui.Style("font-weight: 777"), ui.Text(variedProse)),
-		ui.P(ui.Style("font-weight: 150; font-stretch: 130%"), ui.Text(variedProse)),
+		ui.P(css.Style("font-weight: 777"), ui.Text(variedProse)),
+		ui.P(css.Style("font-weight: 150; font-stretch: 130%"), ui.Text(variedProse)),
 	)
 	size := geom.V2(760, 1000)
 	landed(t, d, size)
@@ -76,7 +77,7 @@ span { display: inline-block; font: 24px Varied, monospace; }`))
 const variedProse = "AVAST, To LYNX: zealous $ AVOWALS. Today LYRICAL Toyota VANS $z, x^ AVAIL To all."
 
 func TestFontSynthesisWithoutSmallCapsDrawsTheLettersAsTheyAreAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), ui.CSS(`
+	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Plain; src: url(go-regular-latin.woff2); }
 span { display: inline-block; font: 20px Plain, monospace; font-variant-caps: small-caps; }
 .none { font-synthesis: none; }

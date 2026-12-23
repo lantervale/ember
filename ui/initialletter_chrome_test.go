@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,7 +28,7 @@ func dropCapWithin() float32 {
 // its block included, and lays it out as if it were normal: only a
 // ::first-letter is a drop cap.
 func TestInitialLetterOnAnElementIsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 10px; }
 .il { initial-letter: 3; }
@@ -57,7 +58,7 @@ img.il { width: 20px; height: 20px; }
 // Chrome has no initial-letter-align: it drops the declaration, as ui
 // does with a warning.
 func TestInitialLetterAlignIsRefusedAsChromeRefusesIt(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`p::first-letter { initial-letter: 3; initial-letter-align: alphabetic; }`))
+	d := ui.NewDocument(css.CSS(`p::first-letter { initial-letter: 3; initial-letter-align: alphabetic; }`))
 	out, err := chrome.Eval(d, geom.V2(200, 100), `return ["alphabetic", "ideographic", "hanging", "leading",
 	"border-box alphabetic"].some(v => CSS.supports("initial-letter-align", v))`)
 	require.NoError(t, err)
@@ -72,7 +73,7 @@ func TestInitialLetterAlignIsRefusedAsChromeRefusesIt(t *testing.T) {
 func TestVerticalInitialLettersMatchChrome(t *testing.T) {
 	for _, mode := range []string{"vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"} {
 		t.Run(mode, func(t *testing.T) {
-			d := ui.NewDocument(ui.CSS(`
+			d := ui.NewDocument(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 p { margin: 0 12px 0 0; writing-mode: ` + mode + `; height: 300px; display: inline-block; }
 .i3::first-letter { initial-letter: 3; }

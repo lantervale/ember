@@ -145,7 +145,17 @@ func expandVariant(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-// variantField computes the font-variant longhand name as written back.
-func variantField(name string) func(v []Component) string {
-	return func(v []Component) string { return variantText(name, v) }
+// variantProp is name, a longhand of font-variant, kept in the field get reads
+// as its text, "" for normal.
+func variantProp(name string, get func(*computed.Computed) *string) prop {
+	read := func(v []Component) string { return variantText(name, v) }
+	write := func(text string) string {
+		if text == "" {
+			return kwNormal
+		}
+
+		return text
+	}
+
+	return writtenBy(plain(get, read, flips[string]()), write)
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -35,7 +36,7 @@ func editMenubar(t *testing.T) *editBar {
 	)
 	b.edit = ui.Span(
 		ui.Attr("role", "menuitem"),
-		ui.Style("position: relative; display: inline-block; padding: 0 8px"),
+		css.Style("position: relative; display: inline-block; padding: 0 8px"),
 		ui.Text("Edit"),
 		editMenu,
 	)
@@ -43,7 +44,7 @@ func editMenubar(t *testing.T) *editBar {
 		ui.Attr("role", "menubar"),
 		b.edit,
 	)
-	b.field = ui.Input(ui.Style("display: block; margin-top: 200px"))
+	b.field = ui.Input(css.Style("display: block; margin-top: 200px"))
 	b.other = ui.Button(ui.Text("Other"))
 	b.l = liveDoc(t, bar, b.field, b.other)
 

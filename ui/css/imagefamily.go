@@ -80,9 +80,7 @@ func maskImageProp() prop {
 // made of them, an image()'s picture and colour; and its text as
 // getComputedStyle writes it.
 func (x *ctx) resolveImage(s specifiedImage) computed.Image {
-	if x.c.Dark && s.dark != nil {
-		s = *s.dark
-	}
+	s = x.schemed(s)
 	var img computed.Image
 	switch s.kind {
 	case imgNone, imgColour:
@@ -99,6 +97,16 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	img.Text = x.imageText(s.written)
 
 	return img
+}
+
+// schemed is the reading of s for the element's scheme: the dark one where
+// the value has one and the element is dark, s itself otherwise.
+func (x *ctx) schemed(s specifiedImage) specifiedImage {
+	if x.c.Dark && s.dark != nil {
+		return *s.dark
+	}
+
+	return s
 }
 
 // resolveImageFunction works image() out into img: its picture's address,

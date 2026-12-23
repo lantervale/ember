@@ -11,6 +11,7 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -57,7 +58,7 @@ func verticalDocument(t *testing.T, origins bool, sheet string) *ui.Document {
 	t.Helper()
 	font := verticalFont(t, origins)
 	return ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
-		ui.CSS(`@font-face { font-family: Vertical; src: url(vertical.ttf); } body { font-family: Vertical; }`+sheet))
+		css.CSS(`@font-face { font-family: Vertical; src: url(vertical.ttf); } body { font-family: Vertical; }`+sheet))
 }
 
 func TestUprightGlyphsTakeTheirVerticalAdvances(t *testing.T) {
@@ -99,7 +100,7 @@ func TestAGlyphStandingInAFallbackFaceTakesItsMetrics(t *testing.T) {
 			return tall, nil
 		}
 		return vertical, nil
-	}), ui.CSS(`@font-face { font-family: Vertical; src: url(vertical.ttf); }
+	}), css.CSS(`@font-face { font-family: Vertical; src: url(vertical.ttf); }
 @font-face { font-family: Tall; src: url(tall.ttf); }
 p { writing-mode: vertical-rl; font: 20px Vertical, Tall; margin: 0; }`))
 	shape := ui.Span(ui.Text("▲"))

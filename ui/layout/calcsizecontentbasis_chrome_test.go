@@ -5,13 +5,14 @@ package layout_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeOfAContentFlexBasisLaysOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := ui.NewDocument(css.CSS(`
 .row { display: flex; margin: 2px 0; }
 .column { display: flex; flex-direction: column; height: 200px; margin: 2px 0; }
 span { background: #ddd; flex-shrink: 0; }
@@ -23,8 +24,8 @@ span { background: #ddd; flex-shrink: 0; }
 		row := ui.Div(ui.Class("row"))
 		column := ui.Div(ui.Class("column"))
 		for _, c := range [][]string{{}, {"pad"}, {"pad", "bb"}} {
-			row.Append(ui.Span(ui.Class(c...), ui.Style("flex-basis: "+s), ui.Text("Two words")))
-			column.Append(ui.Span(ui.Class(c...), ui.Style("flex-basis: "+s), ui.Text("Two words")))
+			row.Append(ui.Span(ui.Class(c...), css.Style("flex-basis: "+s), ui.Text("Two words")))
+			column.Append(ui.Span(ui.Class(c...), css.Style("flex-basis: "+s), ui.Text("Two words")))
 		}
 		d.Body().Append(row, column)
 	}

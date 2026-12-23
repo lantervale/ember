@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -25,21 +26,21 @@ div { white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"faces.css":   {Data: []byte(sheet)},
 		"weighty.ttf": {Data: varfonttest.Weighty()},
 	}, "faces.css"))
 	for _, size := range []int{13, 20, 32} {
-		row := ui.Div(ui.Style(fmt.Sprintf("font-size: %dpx", size)))
+		row := ui.Div(css.Style(fmt.Sprintf("font-size: %dpx", size)))
 		for _, w := range []int{100, 400, 650, 900} {
-			row.Append(ui.Span(ui.Style(fmt.Sprintf("font-weight: %d", w)), ui.Text(fmt.Sprintf("Aé%d ", w))))
+			row.Append(ui.Span(css.Style(fmt.Sprintf("font-weight: %d", w)), ui.Text(fmt.Sprintf("Aé%d ", w))))
 		}
 		d.Body().Append(row)
 	}
 	for _, s := range []string{"font-stretch: 50%", "font-stretch: 150%",
 		`font-variation-settings: "wght" 750, "wdth" 70`} {
-		d.Body().Append(ui.Div(ui.Style("font-size: 22px; "+s), ui.Text("Handgloves AVOH")))
+		d.Body().Append(ui.Div(css.Style("font-size: 22px; "+s), ui.Text("Handgloves AVOH")))
 	}
-	d.Body().Append(ui.Div(ui.Class("fixed"), ui.Style("font-size: 22px"), ui.Text("Fixed at 400, made bold")))
+	d.Body().Append(ui.Div(ui.Class("fixed"), css.Style("font-size: 22px"), ui.Text("Fixed at 400, made bold")))
 	pages.Run(d, 520, 320)
 }

@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -26,7 +27,7 @@ func TestPicturesLeavingVerticalBoxesAsChrome(t *testing.T) {
 	wide := widePicture(t)
 	page := func(sheet string) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(ui.CSS(`.v { width: 120px; height: 90px; padding: 3px 7px 5px 2px; border: 2px solid;
+			d := ui.NewDocument(css.CSS(`.v { width: 120px; height: 90px; padding: 3px 7px 5px 2px; border: 2px solid;
 				margin: 10px 20px; writing-mode: vertical-rl; } .v > p { margin: 0; inline-size: 30px; block-size: 20px; }
 				.a { position: absolute; margin: 1px 4px 2px 3px; background: teal; }` + sheet))
 			d.Body().Append(ui.Div(ui.Class("v"), ui.P(), ui.Img(ui.Class("a"), ui.Attr("src", wide)), ui.P()))
@@ -62,7 +63,7 @@ func TestPicturesLeavingVerticalBoxesAsChrome(t *testing.T) {
 func TestReplacedBoxesLeavingVerticalBoxesAsChrome(t *testing.T) {
 	page := func(sheet string, el func() *ui.Node) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(ui.CSS(`.v { width: 120px; height: 90px; border: 2px solid; margin: 10px 20px;
+			d := ui.NewDocument(css.CSS(`.v { width: 120px; height: 90px; border: 2px solid; margin: 10px 20px;
 				writing-mode: vertical-rl; } .v > p { margin: 0; inline-size: 30px; block-size: 20px; }
 				.a { position: absolute; border: 0; background: teal; }` + sheet))
 			d.Body().Append(ui.Div(ui.Class("v"), ui.P(), el(), ui.P()))
@@ -86,7 +87,7 @@ func TestPicturesLeavingHorizontalBoxesOfVerticalPagesAsChrome(t *testing.T) {
 	wide := widePicture(t)
 	page := func(sheet string) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(ui.CSS(`html { writing-mode: vertical-rl; } .h { writing-mode: horizontal-tb;
+			d := ui.NewDocument(css.CSS(`html { writing-mode: vertical-rl; } .h { writing-mode: horizontal-tb;
 				width: 90px; height: 120px; border: 2px solid; margin: 10px 20px; } .h > p { margin: 0; height: 20px; }
 				.a { position: absolute; background: teal; }` + sheet))
 			d.Body().Append(ui.Div(ui.Class("h"), ui.P(), ui.Img(ui.Class("a"), ui.Attr("src", wide)), ui.P()))
@@ -108,7 +109,7 @@ func TestPicturesPlacedInTheirOwnFrameAsChrome(t *testing.T) {
 	wide := widePicture(t)
 	page := func(sheet string) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(ui.CSS(`.v { position: relative; width: 120px; height: 90px; border: 2px solid;
+			d := ui.NewDocument(css.CSS(`.v { position: relative; width: 120px; height: 90px; border: 2px solid;
 				margin: 10px 20px; writing-mode: vertical-rl; } .v > p { margin: 0; inline-size: 30px; block-size: 20px; }
 				.h { writing-mode: horizontal-tb; width: 50px; height: 60px; }
 				.a { position: absolute; background: teal; }` + sheet))
@@ -131,7 +132,7 @@ func TestPositionedPicturesAsChrome(t *testing.T) {
 	wide := widePicture(t)
 	page := func(sheet string) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(ui.CSS(`.c { position: relative; width: 120px; height: 90px; border: 2px solid;
+			d := ui.NewDocument(css.CSS(`.c { position: relative; width: 120px; height: 90px; border: 2px solid;
 				margin: 10px 20px; } .c > p { margin: 0; height: 20px; }
 				.a { position: absolute; background: teal; }` + sheet))
 			d.Body().Append(ui.Div(ui.Class("c"), ui.P(), ui.Img(ui.Class("a"), ui.Attr("src", wide)), ui.P()))
@@ -154,7 +155,7 @@ func TestOrthogonalPicturesInFlowAsChrome(t *testing.T) {
 	wide := widePicture(t)
 	page := func(sheet string) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(ui.CSS(`.c { width: 120px; height: 90px; border: 2px solid; margin: 10px 20px; }
+			d := ui.NewDocument(css.CSS(`.c { width: 120px; height: 90px; border: 2px solid; margin: 10px 20px; }
 				img { background: teal; }` + sheet))
 			d.Body().Append(ui.Div(ui.Class("c"), ui.Img(ui.Attr("src", wide)), ui.Text("x"), ui.Img(ui.Attr("src", wide))))
 			return d

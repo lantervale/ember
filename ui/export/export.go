@@ -16,6 +16,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/lantervale/ember/color"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -905,7 +906,7 @@ const ownBars = ":not([data-ember-bars])"
 // registered is a script registering the custom properties d's
 // RegisterProperty registered, as CSS.registerProperty.
 func registered(d *ui.Document) string {
-	defs := d.RegisteredProperties()
+	defs := embercss.RegisteredProperties(d)
 	if len(defs) == 0 {
 		return ""
 	}

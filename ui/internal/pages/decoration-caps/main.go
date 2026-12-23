@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -40,7 +41,7 @@ textarea { width: 140px; resize: none; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
 		"page.css":     {Data: []byte(sheet)},
 		"featured.ttf": {Data: featured},
 	}, "page.css"))
@@ -66,7 +67,7 @@ func main() {
 		),
 		ui.Div(ui.Class("row"),
 			ui.Img(ui.Attr("src", "missing.png"), ui.Class("caps"), ui.Attr("alt", "Broken in Small caps"),
-				ui.Style("width: 170px; height: 40px")),
+				css.Style("width: 170px; height: 40px")),
 			ui.Img(ui.Attr("src", "missing.png"), ui.Class("caps"), ui.Attr("alt", "Unsized caps")),
 		),
 	)
