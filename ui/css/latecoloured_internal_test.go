@@ -76,6 +76,32 @@ func TestALateColourComputesAsSubstitutingDid(t *testing.T) {
 	}
 }
 
+// Settling a coloured longhand of the element late (the shadows and the
+// filters, colouredElementLonghands) computes what the token path computed,
+// in both schemes, as a colour does.
+func TestALateColouredLonghandOfTheElementComputesAsSubstitutingDid(t *testing.T) {
+	t.Parallel()
+
+	values := []string{
+		"none", "1px 1px 2px red", "0 0 2px light-dark(red, blue)", "inset 1px 1px Canvas", "1px 1px red, 2px 2px blue",
+		"1px 1px currentcolor", "1px 1px", "1em 1em 0.5em rgb(1 2 3 / 50%)", "calc(sibling-index() * 1px) 0 red",
+		"random(--k, 1px, 3px) 0 red", "1px 1px color-mix(in srgb, red, blue)", "blur(2px)", "drop-shadow(1px 1px red)",
+		"drop-shadow(0 0 2px light-dark(red, blue))", "drop-shadow(1px 1px)", "blur(2px) brightness(50%)",
+		"url(#f)", "opacity(calc(sibling-count() * 10%))", "inherit", "nope",
+	}
+	for _, scheme := range []string{"light", "dark"} {
+		for _, name := range colouredElementLonghands {
+			for _, value := range values {
+				sheet := ".d { color-scheme: " + scheme + " } .p { --c: " + value + "; " + name + ": var(--c) }"
+				late := colouredStyleUnder(t, sheet, false)
+				tokens := colouredStyleUnder(t, sheet, true)
+
+				assert.Equal(t, tokens, late, "%s: %s through a variable holding %q", scheme, name, value)
+			}
+		}
+	}
+}
+
 // A colour keyword of the cascade through a variable notes whether the
 // colour is inherited, as a keyword written plain does (applyValue):
 // inherit and unset inherit it; initial and revert on the custom property
