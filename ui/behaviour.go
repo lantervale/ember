@@ -99,6 +99,13 @@ func Disclose() Arg { return behaviour(dom.Disclosure) }
 // summary.
 func Discloser() Arg { return behaviour(dom.Discloser) }
 
+// ShowProgress has an element of any tag do what a progress does: it says
+// how far something is, its Value out of its max (1), to automation, and
+// its label names it. Without a Value it only says that it goes on, and
+// :indeterminate matches it. It takes no focus and no press. It gives the
+// element no look: what shows the value is the program's.
+func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
+
 func behaviour(b Behaviour) Arg {
 	return option(func(n *Node) { n.SetBehaviour(b) })
 }
@@ -133,6 +140,9 @@ func discloses(n *Node) bool { return n.Behaviour() == dom.Disclosure }
 
 // toggles reports whether n does what a summary does.
 func toggles(n *Node) bool { return n.Behaviour() == dom.Discloser }
+
+// progresses reports whether n does what a progress does.
+func progresses(n *Node) bool { return n.Behaviour() == dom.ShowsProgress }
 
 // operated reports whether what n does is worked by the user: it takes the
 // focus, a label works it, and a disabled fieldset disables it.

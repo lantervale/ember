@@ -31,21 +31,24 @@ const (
 	Disclosure
 	// Discloser opens and closes the disclosure it is a child of.
 	Discloser
+	// ShowsProgress says how far something is, out of its max.
+	ShowsProgress
 	behaviourCount
 )
 
 //nolint:gochecknoglobals // lookup table
 var behaviourNames = [behaviourCount]string{
-	Press:      "press",
-	Check:      "check",
-	Range:      "range",
-	Labels:     "label",
-	EditLine:   "edit-line",
-	EditText:   "edit-text",
-	OpensModal: "modal",
-	Choice:     "choice",
-	Disclosure: "disclosure",
-	Discloser:  "discloser",
+	Press:         "press",
+	Check:         "check",
+	Range:         "range",
+	Labels:        "label",
+	EditLine:      "edit-line",
+	EditText:      "edit-text",
+	OpensModal:    "modal",
+	Choice:        "choice",
+	Disclosure:    "disclosure",
+	Discloser:     "discloser",
+	ShowsProgress: "progress",
 }
 
 // String is the behaviour's name, "" for none.
@@ -67,6 +70,7 @@ var tagBehaviours = [tagCount]Behaviour{
 	Select:   Choice,
 	Details:  Disclosure,
 	Summary:  Discloser,
+	Progress: ShowsProgress,
 }
 
 // inputBehaviours is the behaviour each type of input asks for. A type

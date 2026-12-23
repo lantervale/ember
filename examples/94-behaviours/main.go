@@ -33,6 +33,7 @@ func behaviours() map[string]func(*ui.Document) *ui.Node {
 		"label":       setting,
 		"modal":       quitting,
 		"press":       press,
+		"progress":    loading,
 		"range":       volume,
 	}
 }

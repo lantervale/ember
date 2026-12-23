@@ -613,18 +613,7 @@ func (d *Document) style() {
 		d.choices.imgs, d.choices.stale = d.choices.imgs[:0], true
 		d.prioritized = d.prioritized[:0]
 		d.html.Walk(func(n *Node) bool {
-			if dom.Data(n).Dirty&dom.DirtyTree != 0 {
-				d.restructure = true
-			}
-			if m := d.machine(n); m != nil {
-				d.controls = append(d.controls, n)
-				d.followOpen(n, m)
-				d.sync(n, m)
-			}
-			if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
-				d.forms = append(d.forms, n)
-			}
-			d.noteImg(n)
+			d.collect(n)
 			return !n.IsText()
 		})
 	}
@@ -671,6 +660,30 @@ func (d *Document) noteImg(n *Node) {
 	if s := dom.ChosenSource(n); s != nil && dom.Data(s).Dirty&dom.DirtyStyle != 0 {
 		dom.Data(n).Dirty |= dom.DirtyStyle | dom.DirtyLayout
 	}
+}
+
+// collect notes what the walk of a changed tree finds n to be, a control,
+// a form or a picture, and shows the state it is in.
+func (d *Document) collect(n *Node) {
+	if dom.Data(n).Dirty&dom.DirtyTree != 0 {
+		d.restructure = true
+	}
+
+	if m := d.machine(n); m != nil {
+		d.controls = append(d.controls, n)
+		d.followOpen(n, m)
+		d.sync(n, m)
+	}
+
+	if progresses(n) {
+		n.SetState(dom.Indeterminate, !has(n, "value"))
+	}
+
+	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {
+		d.forms = append(d.forms, n)
+	}
+
+	d.noteImg(n)
 }
 
 // syncControls syncs the controls the last walk of the tree found in it.
