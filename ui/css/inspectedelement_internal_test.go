@@ -18,7 +18,7 @@ func TestOnlyADefaultSheetsRuleIsTheAgents(t *testing.T) {
 	tr.Compute(root, []*Sheet{sheet})
 
 	var agents, authors int
-	for _, f := range tr.applying(target) {
+	for _, f := range tr.Element(target).applying() {
 		if f.agent {
 			agents++
 			assert.NotSame(t, sheet, f.sheet)
@@ -35,7 +35,7 @@ func TestOnlyADefaultSheetsRuleIsTheAgents(t *testing.T) {
 func TestNothingAppliesToWhatIsNotStyled(t *testing.T) {
 	t.Parallel()
 
-	assert.Empty(t, (&Transitions{}).applying(dom.NewElement(dom.P)))
+	assert.Empty(t, (&Transitions{}).Element(dom.NewElement(dom.P)).applying())
 }
 
 func TestAStillLonghandShowsNoMovingStyle(t *testing.T) {
@@ -44,11 +44,11 @@ func TestAStillLonghandShowsNoMovingStyle(t *testing.T) {
 	tr := &Transitions{}
 	tr.Compute(root, nil)
 
-	_, moves := tr.movingStyle(root, propOpacity)
-	_, known := tr.movingStyle(root, "no-such-property")
+	_, moves := tr.Element(root).movingStyle(propOpacity)
+	_, known := tr.Element(root).movingStyle("no-such-property")
 
 	assert.False(t, moves)
 	assert.False(t, known)
-	require.NotNil(t, tr.inspectElement(root))
-	assert.Nil(t, tr.inspectElement(root).inheritsFrom())
+	require.NotNil(t, tr.Element(root).inspected())
+	assert.False(t, tr.Element(root).inspected().inheritsFrom().styled())
 }

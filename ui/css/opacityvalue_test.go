@@ -18,7 +18,7 @@ func TestOpacityComputesToAClampedNumber(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { opacity: "+c.value+" }")
 
-		got, _ := Inspect(tr).ComputedValue(d, propOpacity)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(propOpacity)
 
 		assert.Equal(t, c.want, got, c.value)
 	}
@@ -28,7 +28,7 @@ func TestOpacityReadsAsItMoves(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `@keyframes k { from { opacity: 0 } to { opacity: 1 } }
 div { animation: k 2s linear -0.6s paused }`)
 
-	got, _ := Inspect(tr).ComputedValue(d, propOpacity)
+	got, _ := Inspect(tr.Element(d)).ComputedValue(propOpacity)
 
 	assert.Equal(t, "0.3", got)
 }

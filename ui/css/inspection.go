@@ -32,16 +32,6 @@ func (t *Transitions) ready(n *dom.Node) bool {
 	return n != nil && !n.IsText() && !n.Generated() && t.all != nil && dom.Data(n).Style != nil
 }
 
-// applying lists the declarations that apply to n, least important first, none for
-// what the last Compute has not styled.
-func (t *Transitions) applying(n *dom.Node) []found {
-	if !t.ready(n) {
-		return nil
-	}
-
-	return t.inspect(n).found(n)
-}
-
 func (t *Transitions) inspect(n *dom.Node) *inspection {
 	in := &inspection{t: t, m: matcher{
 		defaults: t.defaultCount(),
@@ -129,7 +119,7 @@ type inspectedElement struct {
 	x     ctx
 	c     *computed.Computed
 	casc  cascaded
-	above *dom.Node
+	above StyledElement
 }
 
 // read is the element to read values back on, whose style is a copy: a read places
@@ -146,9 +136,9 @@ func (s *inspectedElement) declaration(name string) *Declaration {
 	return s.casc.longhands[orderIndex[name]]
 }
 
-// inheritsFrom is the element whose values it takes where it inherits, nil for a
-// root.
-func (s *inspectedElement) inheritsFrom() *dom.Node { return s.above }
+// inheritsFrom is the element whose values it takes where it inherits, no element
+// for a root.
+func (s *inspectedElement) inheritsFrom() StyledElement { return s.above }
 
 // ownInitial is the initial style its document gave itself, nil where it keeps the
 // engine's.
@@ -168,11 +158,10 @@ func (t *Transitions) inspectElement(n *dom.Node) *inspectedElement {
 	t.inspected++
 	in := t.inspect(n)
 	parent := t.env.initialStyle()
-	above := n.Parent()
-	if above != nil && dom.Data(above).Style != nil {
-		parent = dom.Data(above).Style
-	} else {
-		above = nil
+	var above StyledElement
+	if p := n.Parent(); p != nil && dom.Data(p).Style != nil {
+		above = StyledElement{t: t, n: p}
+		parent = above.style()
 	}
 	casc := in.m.cascade(in.m.matched(n, t.all, in.inline), parent)
 	root := n
@@ -233,7 +222,7 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *inspectedElemen
 	if !styled {
 		own = parent
 	}
-	set := &inspectedElement{c: own.Clone(), above: n}
+	set := &inspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
 
 	set.casc = in.m.cascadeFor(in.m.matchedFor(n, t.all, nil, pseudo), pseudo, parent)
 	set.x = ctx{
@@ -286,17 +275,6 @@ func shownOf(n *dom.Node) *computed.Computed {
 	}
 
 	return data.Style
-}
-
-// movingStyle is the style n shows while a transition or an animation of it moves
-// the longhand name, false while none does.
-func (t *Transitions) movingStyle(n *dom.Node, name string) (*computed.Computed, bool) {
-	place, known := orderIndex[name]
-	if !known || !t.moving(n, place) {
-		return nil, false
-	}
-
-	return shownOf(n), true
 }
 
 // moving reports whether a transition or an animation of n moves the
