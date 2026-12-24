@@ -27,6 +27,8 @@ The files are those of `ui/css` today. At the cut the engine's go to a package u
 
 **`internal/styletext` stays beside the five.** It is a plug too, set by `css/styletext.go`, but the Document calls it: for the text HTML holds (`sizes`, `media`) and for what a copy writes. The five serve the working out of a style. The plan is for `styleReader`, `registrar` and `customsWorker` to join it at the cut.
 
+**A plug is only for what the engine can do without.** The text a program writes itself is not that: a function that takes CSS text and does nothing because a package was not imported is a trap. So the names that take such text (`ui.Stylesheet`, `ui.Style`, `SetStyle`) get no plug; they leave `ui` for `css` at the cut, and a program that uses them imports the language.
+
 **Both halves read one table by name**, `internal/properties` (#1157, #1184): the longhands, the shorthands, the logical sides and the pseudo-elements. It imports only `computed`, `selectors` and `rules`, which the language may import itself, so it is no way round the border; a guard holds that.
 
 **The language asks an element through questions** (`answers`, and `imageElement` for an image): its units, its scheme, a custom property, an attribute, its place among its siblings. The element notes what was asked, so a style that read an answer of its own is shared with no other element.
