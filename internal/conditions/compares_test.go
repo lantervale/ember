@@ -23,6 +23,7 @@ func TestAMeasuredValueSaysWhetherItReadsTheViewport(t *testing.T) {
 	assert.True(t, reads(conditions.MeasuredLength(values.Relative(values.UnitVw, 50))))
 	assert.False(t, reads(conditions.MeasuredLength(values.Pixels(50))))
 	assert.False(t, reads(conditions.MeasuredLength(values.Ems(2))), "an em is the initial font's, not the viewport's")
-	assert.True(t, reads(conditions.MeasuredRatio(conditions.WrittenRatio{Over: values.Relative(values.UnitVh, 1), Under: values.Num(1)})))
+	tall := conditions.WrittenRatio{Over: values.Relative(values.UnitVh, 1), Under: values.Num(1)}
+	assert.True(t, reads(conditions.MeasuredRatio(tall)))
 	assert.False(t, reads(conditions.MeasuredRatio(conditions.WrittenRatio{Over: values.Num(16), Under: values.Num(9)})))
 }
