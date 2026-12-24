@@ -3,14 +3,14 @@ package css //nolint:testpackage // reads the matcher and the cascade of a Trans
 import (
 	"fmt"
 	"hash/fnv"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // styleMeasure is what a page's elements ask of a restyle (decision
@@ -38,13 +38,13 @@ type styleMeasure struct {
 
 // measureStyles styles root under sheets as a browser's Document, then
 // reads what each element's cascade sets.
-func measureStyles(tb testing.TB, root *dom.Node, sheets []*rules.Sheet) styleMeasure {
+func measureStyles(tb testing.TB, root *dom.Node, sheets []*Sheet) styleMeasure {
 	tb.Helper()
 	groups := longhandGroups(tb)
 	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
-	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})
+	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
 	tr.Compute(root, sheets)
 
 	m := styleMeasure{matched: map[uint64]int{}, inherited: map[uint64]int{}, cached: tr.Cached()}
@@ -69,8 +69,13 @@ func measureStyles(tb testing.TB, root *dom.Node, sheets []*rules.Sheet) styleMe
 func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Computed, chain uint64,
 	groups map[string]styleGroup) (uint64, uint64) {
 	m.elements++
+	var inline []Declaration
+	if src := n.Style(); src != "" {
+		p := parser{toks: Tokenize(src), browser: true}
+		inline, _ = p.inline()
+	}
 	tr.m.hints = appendHints(nil, n, tr.hintings, nil)
-	list := tr.m.matched(n, tr.all, nil)
+	list := tr.m.matched(n, tr.all, inline)
 	casc := tr.m.cascade(list, parent)
 
 	set := 0
@@ -170,14 +175,42 @@ func (m styleMeasure) report(b *testing.B) {
 	b.ReportMetric(float64(m.vars)/n, "vars/elem")
 }
 
-// BenchmarkMeasureArticle measures what the typed article's elements ask of a
-// restyle; its metrics, not its time, are the point.
+// BenchmarkMeasureArticle measures what the article page's elements ask
+// of a restyle; its metrics, not its time, are the point.
 func BenchmarkMeasureArticle(b *testing.B) {
-	root, sheet := typedArticle(60)
-	sheets := []*rules.Sheet{sheet}
+	page, sheet := article(60)
+	root, _ := pageOf(b, page)
+	s, warns := Parse("article.css", sheet)
+	if len(warns) > 0 {
+		b.Fatal(warnings(warns))
+	}
+
+	var m styleMeasure
+	for b.Loop() {
+		m = measureStyles(b, root, []*Sheet{s})
+	}
+
+	m.report(b)
+}
+
+// BenchmarkMeasurePage measures the saved page EMBER_BENCH_PAGE names,
+// as BenchmarkRestylePage restyles it; skipped without it.
+func BenchmarkMeasurePage(b *testing.B) {
+	path := os.Getenv("EMBER_BENCH_PAGE")
+	if path == "" {
+		b.Skip("EMBER_BENCH_PAGE names no saved page")
+	}
+	src, err := os.ReadFile(path)
+	if err != nil {
+		b.Fatal(err)
+	}
+	root, sheets := pageOf(b, string(src))
+
 	var m styleMeasure
 	for b.Loop() {
 		m = measureStyles(b, root, sheets)
 	}
+
 	m.report(b)
+	b.Logf("%s: %d elements", strings.TrimSuffix(path, ".html"), m.elements)
 }
