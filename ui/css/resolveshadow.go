@@ -24,9 +24,9 @@ func (x *ctx) resolveShadows(list []specifiedShadow) []computed.Shadow {
 // resolveShadow is one shadow on the element: its lengths in the order
 // written, offsets then blur then spread, the missing ones 0.
 func (x *ctx) resolveShadow(s specifiedShadow) computed.Shadow {
-	colour := x.resolveColour(s.colour, x.c.Color)
+	colour := x.resolveColour(s.Colour, x.c.Color)
 	var px [4]float32
-	for i, l := range s.lengths {
+	for i, l := range s.Lengths {
 		if i == len(px) {
 			break
 		}
@@ -40,6 +40,6 @@ func (x *ctx) resolveShadow(s specifiedShadow) computed.Shadow {
 		Spread:       px[3],
 		Color:        colour.c,
 		CurrentColor: colour.current,
-		Inset:        s.inset,
+		Inset:        s.Inset,
 	}
 }

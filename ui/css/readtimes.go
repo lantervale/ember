@@ -153,19 +153,12 @@ func readDiscrete(c Component) (bool, bool) {
 	return isWord(c, kwAllowDiscrete), true
 }
 
-// specifiedAnimationName is one entry of animation-name: a name, or none,
-// which a name in quotes can also read.
-type specifiedAnimationName struct {
-	name string
-	none bool
-}
-
 func readAnimationName(c Component) (specifiedAnimationName, bool) {
 	if isWord(c, kwNone) {
-		return specifiedAnimationName{none: true}, true
+		return specifiedAnimationName{None: true}, true
 	}
 
-	return specifiedAnimationName{name: c.Text}, true
+	return specifiedAnimationName{Name: c.Text}, true
 }
 
 // readIterations reads one iteration count, +Inf for infinite.

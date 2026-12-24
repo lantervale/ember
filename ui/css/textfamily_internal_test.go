@@ -102,7 +102,7 @@ func TestAVerticalLengthIsResolvedOnTheElement(t *testing.T) {
 
 	raised, ok := readVerticalAlign(namesValue(t, "vertical-align: 2em")[0])
 	assert.True(t, ok)
-	assert.Equal(t, 2.0, raised.shift.Em(), "read with nothing of the element")
+	assert.Equal(t, 2.0, raised.Shift.Em(), "read with nothing of the element")
 	middle, _ := readVerticalAlign(namesValue(t, "vertical-align: MIDDLE")[0])
 
 	x := &ctx{c: computed.Blank(), em: 10}

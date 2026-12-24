@@ -99,25 +99,25 @@ func areaWordOf(w string) (areaWord, bool) {
 	w = strings.ToLower(w)
 	switch w {
 	case "center":
-		return areaWord{span: centerTrack, axis: anyAxis}, true
+		return areaWord{Span: centerTrack, Axis: anyAxis}, true
 	case "span-all":
-		return areaWord{span: spanAll, axis: anyAxis}, true
+		return areaWord{Span: spanAll, Axis: anyAxis}, true
 	case "left":
-		return areaWord{span: startTrack, axis: xAxis}, true
+		return areaWord{Span: startTrack, Axis: xAxis}, true
 	case "right":
-		return areaWord{span: endTrack, axis: xAxis}, true
+		return areaWord{Span: endTrack, Axis: xAxis}, true
 	case "span-left":
-		return areaWord{span: spanStart, axis: xAxis}, true
+		return areaWord{Span: spanStart, Axis: xAxis}, true
 	case "span-right":
-		return areaWord{span: spanEnd, axis: xAxis}, true
+		return areaWord{Span: spanEnd, Axis: xAxis}, true
 	case "top":
-		return areaWord{span: startTrack, axis: yAxis}, true
+		return areaWord{Span: startTrack, Axis: yAxis}, true
 	case "bottom":
-		return areaWord{span: endTrack, axis: yAxis}, true
+		return areaWord{Span: endTrack, Axis: yAxis}, true
 	case "span-top":
-		return areaWord{span: spanStart, axis: yAxis}, true
+		return areaWord{Span: spanStart, Axis: yAxis}, true
 	case "span-bottom":
-		return areaWord{span: spanEnd, axis: yAxis}, true
+		return areaWord{Span: spanEnd, Axis: yAxis}, true
 	}
 	span := startTrack
 	var rest string
@@ -139,15 +139,15 @@ func areaWordOf(w string) (areaWord, bool) {
 	}
 	switch rest {
 	case "":
-		return areaWord{span: span, axis: anyAxis, logical: true}, true
+		return areaWord{Span: span, Axis: anyAxis, Logical: true}, true
 	case "x-", "self-x-":
-		return areaWord{span: span, axis: xAxis, logical: true}, true
+		return areaWord{Span: span, Axis: xAxis, Logical: true}, true
 	case "y-", "self-y-":
-		return areaWord{span: span, axis: yAxis, logical: true}, true
+		return areaWord{Span: span, Axis: yAxis, Logical: true}, true
 	case "inline-", "self-inline-":
-		return areaWord{span: span, axis: inlineArea, logical: true}, true
+		return areaWord{Span: span, Axis: inlineArea, Logical: true}, true
 	case "block-", "self-block-":
-		return areaWord{span: span, axis: blockArea, logical: true}, true
+		return areaWord{Span: span, Axis: blockArea, Logical: true}, true
 	}
 	return areaWord{}, false
 }

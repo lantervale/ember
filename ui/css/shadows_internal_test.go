@@ -15,12 +15,12 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	list, ok := readShadows(items(componentsOf("1em 2px 3px inset, 4px 5px red")))
 	require.True(t, ok)
 	require.Len(t, list, 2)
-	assert.True(t, list[0].inset)
-	assert.Len(t, list[0].lengths, 3)
+	assert.True(t, list[0].Inset)
+	assert.Len(t, list[0].Lengths, 3)
 	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
-	assert.InDelta(t, 10, em10.resolveLength(list[0].lengths[0]).Px, 1e-6, "its em waiting for the element")
-	assert.Equal(t, colourCurrent, list[0].colour.Kind, "no colour written is currentcolor")
-	assert.Equal(t, colourPlain, list[1].colour.Kind, "red is a plain colour")
+	assert.InDelta(t, 10, em10.resolveLength(list[0].Lengths[0]).Px, 1e-6, "its em waiting for the element")
+	assert.Equal(t, colourCurrent, list[0].Colour.Kind, "no colour written is currentcolor")
+	assert.Equal(t, colourPlain, list[1].Colour.Kind, "red is a plain colour")
 
 	list, ok = readShadows(items(componentsOf("none")))
 	assert.True(t, ok)
@@ -38,7 +38,7 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	}
 	lengths := []specifiedLength{lengthOf("1em"), lengthOf("2px")}
 	current := specifiedColour{Kind: colourCurrent}
-	shadows := x.resolveShadows([]specifiedShadow{{lengths: lengths, colour: current}})
+	shadows := x.resolveShadows([]specifiedShadow{{Lengths: lengths, Colour: current}})
 	require.Len(t, shadows, 1)
 	want := computed.Shadow{X: 10, Y: 2, Color: hex("#123"), CurrentColor: true}
 	assert.Equal(t, want, shadows[0], "1em of 10px, the element's colour")
@@ -52,7 +52,7 @@ func TestTheShadowListsReadOnceAtParse(t *testing.T) {
 		require.True(t, read, text)
 		list := specifiedAs[[]specifiedShadow](t, value)
 		require.Len(t, list, 1, text)
-		assert.Equal(t, colourWritten, list[0].colour.Kind, "a colour of the scheme waits for the element")
+		assert.Equal(t, colourWritten, list[0].Colour.Kind, "a colour of the scheme waits for the element")
 	}
 }
 

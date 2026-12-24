@@ -47,11 +47,11 @@ func templateTracks(field templateField) prop {
 // resolveTemplate is a template on the element: a subgrid's line names need
 // nothing of it.
 func (x *ctx) resolveTemplate(s specifiedTemplate) computedTemplate {
-	if s.subgrid {
-		return computedTemplate{tracks: s.lines, subgrid: true}
+	if s.Subgrid {
+		return computedTemplate{tracks: s.Lines, subgrid: true}
 	}
 
-	return computedTemplate{tracks: x.resolveTrackList(s.tracks)}
+	return computedTemplate{tracks: x.resolveTrackList(s.Tracks)}
 }
 
 // templateMoves is how a template interpolates and adds up.

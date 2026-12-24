@@ -13,25 +13,25 @@ import (
 
 // templateDeclared is a template as a declaration says it.
 func templateDeclared(s specifiedTemplate) string {
-	if s.subgrid {
-		return subgridDeclared(s.lines)
+	if s.Subgrid {
+		return subgridDeclared(s.Lines)
 	}
-	if len(s.tracks) == 0 {
+	if len(s.Tracks) == 0 {
 		return kwNone
 	}
 
 	var parts []string
-	for _, entry := range s.tracks {
+	for _, entry := range s.Tracks {
 		tracks := trackRepeatDeclared(entry)
 		if tracks == "" {
 			return ""
 		}
-		if entry.before != nil {
-			parts = append(parts, lineNamesDeclared(entry.before))
+		if entry.Before != nil {
+			parts = append(parts, lineNamesDeclared(entry.Before))
 		}
 		parts = append(parts, tracks)
-		if entry.after != nil {
-			parts = append(parts, lineNamesDeclared(entry.after))
+		if entry.After != nil {
+			parts = append(parts, lineNamesDeclared(entry.After))
 		}
 	}
 
@@ -41,14 +41,14 @@ func templateDeclared(s specifiedTemplate) string {
 // trackRepeatDeclared is one track, or a repeat() of them with the names of its
 // lines.
 func trackRepeatDeclared(entry specifiedTrackRepeat) string {
-	if !entry.repeated {
-		return tracksDeclared(entry.tracks)
+	if !entry.Repeated {
+		return tracksDeclared(entry.Tracks)
 	}
 
 	var parts []string
-	for i, track := range entry.tracks {
-		if entry.names != nil && entry.names[i] != nil {
-			parts = append(parts, lineNamesDeclared(entry.names[i]))
+	for i, track := range entry.Tracks {
+		if entry.Names != nil && entry.Names[i] != nil {
+			parts = append(parts, lineNamesDeclared(entry.Names[i]))
 		}
 		size := trackDeclared(track)
 		if size == "" {
@@ -56,11 +56,11 @@ func trackRepeatDeclared(entry specifiedTrackRepeat) string {
 		}
 		parts = append(parts, size)
 	}
-	if last := len(entry.tracks); entry.names != nil && entry.names[last] != nil {
-		parts = append(parts, lineNamesDeclared(entry.names[last]))
+	if last := len(entry.Tracks); entry.Names != nil && entry.Names[last] != nil {
+		parts = append(parts, lineNamesDeclared(entry.Names[last]))
 	}
 
-	return repeatDeclared(entry.count, parts)
+	return repeatDeclared(entry.Count, parts)
 }
 
 // subgridDeclared is subgrid with the names of its lines.

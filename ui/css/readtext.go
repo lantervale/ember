@@ -4,20 +4,11 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // The readers of the font and text longhands that set several fields: their
 // checked value with nothing of the element. A value of no component reads as
 // nothing.
-
-// specifiedFontStyle is font-style as declared: upright, italic, or oblique,
-// with the angle written beside it or nil for none.
-type specifiedFontStyle struct {
-	italic  bool
-	oblique bool
-	angle   *Dim
-}
 
 // readFontStyle reads font-style's value.
 func readFontStyle(v []Component) (specifiedFontStyle, bool) {
@@ -28,14 +19,14 @@ func readFontStyle(v []Component) (specifiedFontStyle, bool) {
 	case isWord(given[0], kwNormal):
 		return specifiedFontStyle{}, true
 	case isWord(given[0], kwItalic):
-		return specifiedFontStyle{italic: true}, true
+		return specifiedFontStyle{Italic: true}, true
 	case len(given) == 1:
-		return specifiedFontStyle{oblique: true}, true
+		return specifiedFontStyle{Oblique: true}, true
 	}
 
 	angle := readAngle(given[1])
 
-	return specifiedFontStyle{oblique: true, angle: &angle}, true
+	return specifiedFontStyle{Oblique: true, Angle: &angle}, true
 }
 
 // readSynthesis reads the longhand name of font-synthesis: the bits its word
@@ -110,13 +101,6 @@ func readTextBoxEdge(v []Component) computed.TextBoxEdge {
 	}
 }
 
-// specifiedIndent is text-indent as declared: its length and its keywords.
-type specifiedIndent struct {
-	length   specifiedLength
-	hanging  bool
-	eachLine bool
-}
-
 // readIndent reads text-indent's value.
 func readIndent(v []Component) (specifiedIndent, bool) {
 	written, err := readTextIndent(v)
@@ -126,17 +110,10 @@ func readIndent(v []Component) (specifiedIndent, bool) {
 	length, ok := readLength(written.length)
 
 	return specifiedIndent{
-		length:   length,
-		hanging:  written.hanging,
-		eachLine: written.eachLine,
+		Length:   length,
+		Hanging:  written.hanging,
+		EachLine: written.eachLine,
 	}, ok
-}
-
-// specifiedVertical is vertical-align as declared: a keyword, or the length it
-// raises the box by, align then AlignLength.
-type specifiedVertical struct {
-	align computed.VerticalAlign
-	shift values.Size
 }
 
 // readVerticalAlign reads vertical-align's value.
@@ -144,9 +121,9 @@ func readVerticalAlign(c Component) (specifiedVertical, bool) {
 	if c.Kind == Ident {
 		align, ok := verticalAligns[strings.ToLower(c.Text)]
 
-		return specifiedVertical{align: align}, ok
+		return specifiedVertical{Align: align}, ok
 	}
 	shift, ok := readLength(c)
 
-	return specifiedVertical{align: computed.AlignLength, shift: shift}, ok
+	return specifiedVertical{Align: computed.AlignLength, Shift: shift}, ok
 }
