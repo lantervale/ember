@@ -65,7 +65,7 @@ func (x *ctx) registered() registeredProperties { return x.env.props }
 func (x *ctx) mediumMatches(queries *conditions.List) bool {
 	x.env.mediaRead = true
 
-	return matches(queries, x.env.media)
+	return conditions.MatchesMedium(queries, x.env.media)
 }
 
 // path marks the style as the element's own (perNode), as a number drawn for

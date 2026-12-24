@@ -15,7 +15,7 @@ import (
 // on the axes it answers once laid out, and its custom properties.
 func (m *measures) Subject(a *dom.Node) *conditions.Subject {
 	st := dom.Data(a).Style
-	s := m.containerSubject(a, st)
+	s := conditions.ContainerSubject(a, st, m)
 	if st.ContainerScrollState {
 		s.Scrolled(m.scrollOf(a))
 	}
@@ -34,9 +34,9 @@ func (m *measures) size(a *dom.Node) ([2]float32, bool) {
 	return s, ok
 }
 
-// unitsAt are what lengths stand for on the styled element a: its font's
+// UnitsAt are what lengths stand for on the styled element a: its font's
 // units, the root's, the viewport's and its own containers'.
-func (m *measures) unitsAt(a *dom.Node) *values.Units {
+func (m *measures) UnitsAt(a *dom.Node) *values.Units {
 	st := dom.Data(a).Style
 	u := &values.Units{Em: float64(st.Font.Size), Rem: float64(st.Font.Size)}
 	root := st
