@@ -7,7 +7,6 @@ import (
 )
 
 const (
-	propClipPath   = "clip-path"
 	kwClosestSide  = "closest-side"
 	kwFarthestSide = "farthest-side"
 )

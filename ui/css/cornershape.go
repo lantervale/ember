@@ -21,18 +21,6 @@ const (
 	kwInfinity     = "infinity"
 )
 
-// The shorthands of two corners.
-const (
-	shortCornerTopShape         = "corner-top-shape"
-	shortCornerRightShape       = "corner-right-shape"
-	shortCornerBottomShape      = "corner-bottom-shape"
-	shortCornerLeftShape        = "corner-left-shape"
-	shortCornerBlockStartShape  = "corner-block-start-shape"
-	shortCornerBlockEndShape    = "corner-block-end-shape"
-	shortCornerInlineStartShape = "corner-inline-start-shape"
-	shortCornerInlineEndShape   = "corner-inline-end-shape"
-)
-
 // cornerShapeLonghands are the four corners' longhands, in corner-shape's
 // order, by the field each sets.
 //

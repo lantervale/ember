@@ -87,8 +87,6 @@ func expandPositionTry(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-const propPositionTry = "position-try"
-
 //nolint:gochecknoglobals // position-try-order's keywords
 var tryOrders = []string{kwNormal, kwMostWidth, kwMostHeight, "most-block-size", "most-inline-size"}
 

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // measures are what lengths are measured against besides font sizes:
@@ -53,7 +54,7 @@ type measures struct {
 	// props are the registered custom properties and the custom
 	// functions, and media what if()'s media() queries are answered for.
 	props *registry
-	media Media
+	media conditions.Media
 	// mediaRead is set once an if() or a custom function answered a
 	// media query since the tree was last styled whole.
 	mediaRead bool
@@ -175,7 +176,7 @@ func (m *measures) rootStyle() *computed.Computed {
 }
 
 // calcOf is d, absolute and with terms left, as layout reads it.
-func calcOf(d Dim) unique.Handle[computed.Calc] {
+func calcOf(d values.Dim) unique.Handle[computed.Calc] {
 	return unique.Make(computed.NewCalc(d.Steps(nil)))
 }
 

@@ -10,12 +10,7 @@ import (
 )
 
 const (
-	propHyphens            = "hyphens"
-	propRubyPosition       = "ruby-position"
-	propHyphenateCharacter = "hyphenate-character"
-	propHyphenateChars     = "hyphenate-limit-chars"
-	propHyphenateLines     = "hyphenate-limit-lines"
-	kwNoLimit              = "no-limit"
+	kwNoLimit = "no-limit"
 )
 
 var (

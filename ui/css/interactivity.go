@@ -3,8 +3,6 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
-const propInteractivity = "interactivity"
-
 var _ = writes(propInteractivity, interactivityText, always)
 
 //nolint:gochecknoglobals // the keywords of interactivity
