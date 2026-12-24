@@ -1,45 +1,20 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // The longhands that name things, quotes, hyphenate-character and the anchor
 // names, described in three parts: each read as the words and strings the
 // computed style keeps (readnames.go), resolved as it is, since none needs
 // the element, stored in its fields, inherited whole, discrete when it moves.
 
-// computedQuotes is quotes as the computed style keeps it: the marks, and
-// none.
-type computedQuotes struct {
-	marks []string
-	none  bool
-}
+func describedQuotes() describedFlagged[values.Quotes, values.Quotes] {
+	resolve := func(_ *ctx, q values.Quotes) values.Quotes { return q }
 
-// computedHyphenChar is hyphenate-character as the computed style keeps it:
-// the string when chosen.
-type computedHyphenChar struct {
-	chosen bool
-	char   string
-}
-
-// computedAnchorScope is anchor-scope as the computed style keeps it: none,
-// all, or the names.
-type computedAnchorScope struct {
-	scope computed.AnchorScope
-	names []string
-}
-
-// computedPositionAnchor is position-anchor as the computed style keeps it:
-// normal, none, auto, or the name.
-type computedPositionAnchor struct {
-	anchor computed.PositionAnchor
-	name   string
-}
-
-func describedQuotes() describedFlagged[computedQuotes, computedQuotes] {
-	resolve := func(_ *ctx, q computedQuotes) computedQuotes { return q }
-
-	return describedFlagged[computedQuotes, computedQuotes]{
+	return describedFlagged[values.Quotes, values.Quotes]{
 		resolve: resolve,
 		store:   storeQuotes,
 		inherit: inheritQuotes,
@@ -47,10 +22,10 @@ func describedQuotes() describedFlagged[computedQuotes, computedQuotes] {
 	}
 }
 
-func describedHyphenateCharacter() describedFlagged[computedHyphenChar, computedHyphenChar] {
-	resolve := func(_ *ctx, h computedHyphenChar) computedHyphenChar { return h }
+func describedHyphenateCharacter() describedFlagged[values.HyphenChar, values.HyphenChar] {
+	resolve := func(_ *ctx, h values.HyphenChar) values.HyphenChar { return h }
 
-	return describedFlagged[computedHyphenChar, computedHyphenChar]{
+	return describedFlagged[values.HyphenChar, values.HyphenChar]{
 		resolve: resolve,
 		store:   storeHyphenChar,
 		inherit: inheritHyphenChar,
@@ -69,10 +44,10 @@ func describedAnchorNames() describedFlagged[[]string, []string] {
 	}
 }
 
-func describedAnchorScope() describedFlagged[computedAnchorScope, computedAnchorScope] {
-	resolve := func(_ *ctx, s computedAnchorScope) computedAnchorScope { return s }
+func describedAnchorScope() describedFlagged[values.ComputedAnchorScope, values.ComputedAnchorScope] {
+	resolve := func(_ *ctx, s values.ComputedAnchorScope) values.ComputedAnchorScope { return s }
 
-	return describedFlagged[computedAnchorScope, computedAnchorScope]{
+	return describedFlagged[values.ComputedAnchorScope, values.ComputedAnchorScope]{
 		resolve: resolve,
 		store:   storeAnchorScope,
 		inherit: inheritAnchorScope,
@@ -80,10 +55,10 @@ func describedAnchorScope() describedFlagged[computedAnchorScope, computedAnchor
 	}
 }
 
-func describedPositionAnchor() describedFlagged[computedPositionAnchor, computedPositionAnchor] {
-	resolve := func(_ *ctx, a computedPositionAnchor) computedPositionAnchor { return a }
+func describedPositionAnchor() describedFlagged[values.ComputedPositionAnchor, values.ComputedPositionAnchor] {
+	resolve := func(_ *ctx, a values.ComputedPositionAnchor) values.ComputedPositionAnchor { return a }
 
-	return describedFlagged[computedPositionAnchor, computedPositionAnchor]{
+	return describedFlagged[values.ComputedPositionAnchor, values.ComputedPositionAnchor]{
 		resolve: resolve,
 		store:   storePositionAnchor,
 		inherit: inheritPositionAnchor,
@@ -91,18 +66,18 @@ func describedPositionAnchor() describedFlagged[computedPositionAnchor, computed
 	}
 }
 
-func storeQuotes(c *computed.Computed, q computedQuotes) {
-	c.Quotes = q.marks
-	c.QuotesNone = q.none
+func storeQuotes(c *computed.Computed, q values.Quotes) {
+	c.Quotes = q.Marks
+	c.QuotesNone = q.None
 }
 
 func inheritQuotes(dst, src *computed.Computed) {
 	dst.Quotes, dst.QuotesNone = src.Quotes, src.QuotesNone
 }
 
-func storeHyphenChar(c *computed.Computed, h computedHyphenChar) {
-	c.HyphenChosen = h.chosen
-	c.HyphenChar = h.char
+func storeHyphenChar(c *computed.Computed, h values.HyphenChar) {
+	c.HyphenChosen = h.Chosen
+	c.HyphenChar = h.Char
 }
 
 func inheritHyphenChar(dst, src *computed.Computed) {
@@ -117,18 +92,18 @@ func inheritAnchorNames(dst, src *computed.Computed) {
 	dst.Anchoring.Names = src.Anchoring.Names
 }
 
-func storeAnchorScope(c *computed.Computed, s computedAnchorScope) {
-	c.Anchoring.Scope = s.scope
-	c.Anchoring.ScopeNames = s.names
+func storeAnchorScope(c *computed.Computed, s values.ComputedAnchorScope) {
+	c.Anchoring.Scope = s.Scope
+	c.Anchoring.ScopeNames = s.Names
 }
 
 func inheritAnchorScope(dst, src *computed.Computed) {
 	dst.Anchoring.Scope, dst.Anchoring.ScopeNames = src.Anchoring.Scope, src.Anchoring.ScopeNames
 }
 
-func storePositionAnchor(c *computed.Computed, a computedPositionAnchor) {
-	c.Anchoring.Anchor = a.anchor
-	c.Anchoring.AnchorName = a.name
+func storePositionAnchor(c *computed.Computed, a values.ComputedPositionAnchor) {
+	c.Anchoring.Anchor = a.Anchor
+	c.Anchoring.AnchorName = a.Name
 }
 
 func inheritPositionAnchor(dst, src *computed.Computed) {

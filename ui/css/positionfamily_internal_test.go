@@ -13,9 +13,9 @@ func TestAnAreaIsPlacedByTheElementsFlow(t *testing.T) {
 	t.Parallel()
 
 	for flow, want := range map[string]computed.PositionArea{
-		"direction: ltr":            {Set: true, X: endTrack, Y: startTrack},
-		"direction: rtl":            {Set: true, X: startTrack, Y: startTrack},
-		"writing-mode: vertical-lr": {Set: true, X: startTrack, Y: endTrack},
+		"direction: ltr":            {Set: true, X: computed.EndTrack, Y: computed.StartTrack},
+		"direction: rtl":            {Set: true, X: computed.StartTrack, Y: computed.StartTrack},
+		"writing-mode: vertical-lr": {Set: true, X: computed.StartTrack, Y: computed.EndTrack},
 	} {
 		style := resolvedOn(t, Element{}, "position-area: start end; "+flow)
 		assert.Equal(t, want, style.Anchoring.Area, flow)
@@ -27,11 +27,11 @@ func TestAnAreaOfOneAxisSpansTheOther(t *testing.T) {
 
 	for text, want := range map[string]computed.PositionArea{
 		"none":        {},
-		"top":         {Set: true, X: spanAll, Y: startTrack},
-		"center":      {Set: true, X: centerTrack, Y: centerTrack},
-		"top left":    {Set: true, X: startTrack, Y: startTrack},
-		"center left": {Set: true, X: startTrack, Y: centerTrack},
-		"span-left":   {Set: true, X: spanStart, Y: spanAll},
+		"top":         {Set: true, X: computed.SpanAll, Y: computed.StartTrack},
+		"center":      {Set: true, X: computed.CenterTrack, Y: computed.CenterTrack},
+		"top left":    {Set: true, X: computed.StartTrack, Y: computed.StartTrack},
+		"center left": {Set: true, X: computed.StartTrack, Y: computed.CenterTrack},
+		"span-left":   {Set: true, X: computed.SpanStart, Y: computed.SpanAll},
 	} {
 		style := resolvedOn(t, Element{}, "position-area: "+text)
 		assert.Equal(t, want, style.Anchoring.Area, text)
@@ -48,7 +48,7 @@ func TestAFallbackIsTacticsOrAnArea(t *testing.T) {
 		"direction: rtl; position-try-fallbacks: flip-block --below flip-inline, end")
 	assert.Equal(t, []computed.PositionTry{
 		{Name: "--below", Flips: []computed.Flip{computed.FlipBlock, computed.FlipInline}},
-		{Area: computed.PositionArea{Set: true, X: startTrack, Y: endTrack}},
+		{Area: computed.PositionArea{Set: true, X: computed.StartTrack, Y: computed.EndTrack}},
 	}, style.Anchoring.Fallbacks)
 	assert.Nil(t, resolvedOn(t, Element{}, "position-try-fallbacks: none").Anchoring.Fallbacks)
 
@@ -58,7 +58,7 @@ func TestAFallbackIsTacticsOrAnArea(t *testing.T) {
 
 func TestThePositionLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	t.Parallel()
-	area := computed.PositionArea{Set: true, X: endTrack, Y: startTrack}
+	area := computed.PositionArea{Set: true, X: computed.EndTrack, Y: computed.StartTrack}
 
 	for property, forms := range map[string]map[string]computed.Anchoring{
 		"position-area": {

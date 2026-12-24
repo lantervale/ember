@@ -154,7 +154,7 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 		return false, true
 	}
 	name := args[0].Text
-	own, has := r.lookup(name)
+	own, has := r.named(name)
 	r.noteTaint(own)
 	registered := r.on.registration(name)
 	rest := trim(args[1:])

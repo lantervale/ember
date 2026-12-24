@@ -80,19 +80,13 @@ func describedSynthesis(name string) describedFlagged[computed.FontSynthesis, co
 	}
 }
 
-// computedSmoothing is -webkit-font-smoothing computed: at most one of the
-// three ways to draw the text's edges, none for auto.
-type computedSmoothing struct {
-	pixel, exact, subpixel bool
-}
-
-func describedSmoothing() describedFlagged[computedSmoothing, computedSmoothing] {
-	return describedFlagged[computedSmoothing, computedSmoothing]{
-		resolve: asItIs[computedSmoothing],
-		store: func(c *computed.Computed, s computedSmoothing) {
-			c.PixelText = s.pixel
-			c.ExactText = s.exact
-			c.SubpixelText = s.subpixel
+func describedSmoothing() describedFlagged[values.Smoothing, values.Smoothing] {
+	return describedFlagged[values.Smoothing, values.Smoothing]{
+		resolve: asItIs[values.Smoothing],
+		store: func(c *computed.Computed, s values.Smoothing) {
+			c.PixelText = s.Pixel
+			c.ExactText = s.Exact
+			c.SubpixelText = s.Subpixel
 		},
 		inherit: func(dst, src *computed.Computed) {
 			dst.PixelText = src.PixelText
@@ -152,23 +146,14 @@ func fillMoves() anim {
 	}
 }
 
-// computedClamp is line-clamp computed: the lines it keeps, or auto, and the
-// words beside them.
-type computedClamp struct {
-	lines      int
-	noEllipsis bool
-	auto       bool
-	legacy     bool
-}
-
-func describedLineClamp() describedFlagged[computedClamp, computedClamp] {
-	return describedFlagged[computedClamp, computedClamp]{
-		resolve: asItIs[computedClamp],
-		store: func(c *computed.Computed, clamp computedClamp) {
-			c.LineClamp = clamp.lines
-			c.NoEllipsis = clamp.noEllipsis
-			c.ClampAuto = clamp.auto
-			c.ClampLegacy = clamp.legacy
+func describedLineClamp() describedFlagged[values.LineClamp, values.LineClamp] {
+	return describedFlagged[values.LineClamp, values.LineClamp]{
+		resolve: asItIs[values.LineClamp],
+		store: func(c *computed.Computed, clamp values.LineClamp) {
+			c.LineClamp = clamp.Lines
+			c.NoEllipsis = clamp.NoEllipsis
+			c.ClampAuto = clamp.Auto
+			c.ClampLegacy = clamp.Legacy
 		},
 		inherit: func(dst, src *computed.Computed) {
 			dst.LineClamp = src.LineClamp
