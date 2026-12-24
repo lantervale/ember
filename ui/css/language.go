@@ -1,6 +1,9 @@
 package css
 
-import "reflect"
+import (
+	"reflect"
+	"strings"
+)
 
 // language is the language's half of a longhand described (decision 0299,
 // step 6 of ember#867): read turns the components of a declaration into its
@@ -12,6 +15,11 @@ import "reflect"
 type language[Specified any] struct {
 	read  func(v []Component) (Specified, bool)
 	write func(s Specified) string
+	// moving writes the computed value, behind an interface, as
+	// getComputedStyle reads it while a transition or an animation moves the
+	// longhand (moving.go); nil where the value's type says how
+	// (movingByType) or a writer registered by name does (movingText).
+	moving func(value any) string
 }
 
 // reads is the language of a longhand whose values read reads, written by
@@ -23,6 +31,14 @@ func reads[Specified any](read func(v []Component) (Specified, bool)) language[S
 // writtenAs is l with write for the text of its values.
 func (l language[Specified]) writtenAs(write func(s Specified) string) language[Specified] {
 	l.write = write
+
+	return l
+}
+
+// movingAs is l with write for the text of its computed value while it
+// moves.
+func (l language[Specified]) movingAs(write func(value any) string) language[Specified] {
+	l.moving = write
 
 	return l
 }
@@ -73,5 +89,87 @@ func one[Specified any](read func(c Component) (Specified, bool)) func(v []Compo
 		}
 
 		return read(v[0])
+	}
+}
+
+// plainly is the language of a plain longhand: a value read as read gives it,
+// a value of none as nothing.
+func plainly[T any](read func(v []Component) T) language[T] {
+	readValue := func(v []Component) (T, bool) {
+		if len(v) == 0 {
+			var none T
+			return none, false
+		}
+
+		return read(v), true
+	}
+
+	return reads(readValue)
+}
+
+// writtenBy is p, a described longhand, with write to give the text of its
+// values.
+func writtenBy[T any](p prop, write func(value T) string) prop {
+	read := func(v []Component) (T, bool) {
+		value, ok := p.read(v)
+		specified, ours := value.(T)
+
+		return specified, ok && ours
+	}
+	p.write = reads(read).writtenAs(write).writeAny()
+
+	return p
+}
+
+// inWords is p, a described longhand of one word, with a value written as the
+// first of the words that reads as it.
+func inWords(p prop, words ...string) prop {
+	p.write = func(specified any) string {
+		for _, name := range words {
+			value, ok := p.read([]Component{word(name)})
+			if ok && value == specified {
+				return name
+			}
+		}
+
+		return ""
+	}
+
+	return p
+}
+
+// keywords is the language of a longhand of one keyword: read as the value m
+// gives the word, the zero value and false for a word m does not have, and
+// written as the word m gives the value by.
+func keywords[T comparable](m map[string]T) language[T] {
+	read := func(c Component) (T, bool) {
+		value, ok := m[strings.ToLower(c.Text)]
+		return value, ok
+	}
+
+	return reads(one(read)).writtenAs(keywordWriter(m)).movingAs(keywordMoving(m))
+}
+
+// keywordMoving writes a keyword longhand's computed value while an
+// animation or a transition moves it: the one keyword of m its value is,
+// "" where none or several are, the declared value then read.
+func keywordMoving[T comparable](m map[string]T) func(value any) string {
+	return func(value any) string {
+		ours, isOurs := value.(T)
+		if !isOurs {
+			return ""
+		}
+		found := ""
+		for word, v := range m {
+			if v != ours {
+				continue
+			}
+			if found != "" {
+				return ""
+			}
+			found = word
+		}
+
+		return found
 	}
 }

@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // baseLook gives the palette, under its theme's names, and what the kit gives plain elements.
 func baseLook() []rule {
@@ -32,8 +35,8 @@ func baseLook() []rule {
 		),
 
 		// Kit screens fill their window: no default 8px round the body.
-		on(selector.Tag("body"),
-			"margin: 0",
+		typed(selector.Tag("body"),
+			style.Margin(style.Px(0)),
 		),
 
 		// Plain controls take kit's accent rather than Chrome's blue: ranges and progress bars
@@ -62,8 +65,8 @@ func baseLook() []rule {
 			"background-color: rgba(0, 0, 0, 0.7)",
 		),
 
-		on(selector.Any().Selection(),
-			"background-color: rgba(255, 158, 46, 0.35)",
+		typed(selector.Any().Selection(),
+			style.BackgroundColor(style.RGBA(255, 158, 46, 0.35)),
 		),
 
 		// Controls sharing a row are one height (kit's TestKitPagesLineUp checks it); a control, or a

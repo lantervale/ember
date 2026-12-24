@@ -1,6 +1,7 @@
 package css
 
 import (
+	"reflect"
 	"strconv"
 	"unique"
 
@@ -55,7 +56,7 @@ func writes(name string, write func(s *computed.Computed) string, how writeHow) 
 // style it computes to, or as declared where its writer cannot write it.
 func (x *ctx) fromStyle(name string, v []Component) string {
 	i := orderIndex[name]
-	longhands[i].prop.set(x, v)
+	longhands[i].prop.readAndPlace(x, v)
 	write := movingText[name]
 	text := write(x.c)
 	if text == "" {
@@ -64,17 +65,16 @@ func (x *ctx) fromStyle(name string, v []Component) string {
 	return text
 }
 
-// textOf is how to write the field get reads, nil where its type alone
-// does not say.
-func textOf[T any](get func(*computed.Computed) *T) func(s *computed.Computed) string {
-	probe := computed.Blank()
-	if _, ok := any(get(probe)).(*computed.Length); !ok {
-		return nil
-	}
-	return func(s *computed.Computed) string {
-		l, _ := any(get(s)).(*computed.Length)
-		return lengthValue(*l)
-	}
+// movingByType writes a computed value while its longhand moves, by its
+// type, where the type alone says how: a length as getComputedStyle writes
+// one.
+//
+//nolint:gochecknoglobals // the writers by type
+var movingByType = map[reflect.Type]func(value any) string{
+	reflect.TypeFor[computed.Length](): func(value any) string {
+		l, _ := value.(computed.Length)
+		return lengthValue(l)
+	},
 }
 
 // moved writes into out the value of each of names a transition or an

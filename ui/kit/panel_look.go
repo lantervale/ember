@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func panelLook() []rule {
 	panel := selector.Class("kit-panel")
@@ -20,9 +23,9 @@ func panelLook() []rule {
 			"background-color: var(--hover-color)",
 			"color: var(--accent-color)",
 		),
-		on(selector.Tag("details").Class("kit-panel").Child(selector.Tag("summary").Class("kit-panel-title")),
-			"display: list-item",
-			"cursor: pointer",
+		typed(selector.Tag("details").Class("kit-panel").Child(selector.Tag("summary").Class("kit-panel-title")),
+			style.Display(style.DisplayListItem),
+			style.Cursor(style.CursorPointer),
 		),
 
 		on(panel.Class("kit-checked"),
@@ -46,8 +49,8 @@ func panelLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: 0",
 		),
-		on(card,
-			"cursor: pointer",
+		typed(card,
+			style.Cursor(style.CursorPointer),
 		),
 	}
 }

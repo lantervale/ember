@@ -1,7 +1,9 @@
+//ember:token-free
 package css
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -32,13 +34,35 @@ func (d described[Specified, Computed]) prop(l language[Specified]) prop {
 		*d.store(dst) = *d.store(src)
 	}
 
+	moves := d.how.on(d.store)
+	moves.text = movingWriter(l, d.store)
+
 	return prop{
-		set:     setOf(l.read, place),
 		inherit: inherit,
-		anim:    d.how.on(d.store),
+		anim:    moves,
 		read:    l.readAny(),
 		place:   placing(place),
 		write:   l.writeAny(),
+	}
+}
+
+// movingWriter writes the value get reads while the longhand moves, as the
+// language l says, or as its type says (movingByType); nil where neither
+// does, and a writer registered by name (movingText) is then the one.
+func movingWriter[Specified, Computed any](
+	l language[Specified],
+	get func(*computed.Computed) *Computed,
+) func(s *computed.Computed) string {
+	write := l.moving
+	if write == nil {
+		write = movingByType[reflect.TypeFor[Computed]()]
+	}
+	if write == nil {
+		return nil
+	}
+
+	return func(s *computed.Computed) string {
+		return write(*get(s))
 	}
 }
 
@@ -60,19 +84,6 @@ func placing[Specified any](place func(x *ctx, s Specified)) func(x *ctx, s any)
 		}
 
 		place(x, specified)
-	}
-}
-
-// setOf stores a value from its tokens, read then placed: the table's shape
-// before the split, which goes with the last caller of set (ember#867
-// step 6).
-func setOf[Specified any](
-	read func(v []Component) (Specified, bool),
-	place func(x *ctx, s Specified),
-) func(x *ctx, v []Component) {
-	return func(x *ctx, v []Component) {
-		s, _ := read(v)
-		place(x, s)
 	}
 }
 

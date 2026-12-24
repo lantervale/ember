@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // windowLook draws a window-coloured box, radius 10, a soft dark glow, a darker title bar with
@@ -42,8 +43,8 @@ func windowBoxLook() []rule {
 			"color: var(--light-text)",
 			"text-shadow: none",
 		),
-		on(window.Not(selector.Any().Attr(selector.Attr("open"))),
-			"display: none",
+		typed(window.Not(selector.Any().Attr(selector.Attr("open"))),
+			style.Display(style.DisplayNone),
 		),
 		// Once dragged, left and top in its style place it.
 		on(window.Attr(selector.Attr("data-placed")),
@@ -81,14 +82,14 @@ func windowBoxLook() []rule {
 			"border-radius: 50%",
 			"cursor: pointer",
 		),
-		on(light.Class("kit-close"),
-			"background-color: #ff5f57",
+		typed(light.Class("kit-close"),
+			style.BackgroundColor(style.Hex("#ff5f57")),
 		),
-		on(light.Class("kit-minimise"),
-			"background-color: #febc2e",
+		typed(light.Class("kit-minimise"),
+			style.BackgroundColor(style.Hex("#febc2e")),
 		),
-		on(light.Class("kit-zoom"),
-			"background-color: #28c840",
+		typed(light.Class("kit-zoom"),
+			style.BackgroundColor(style.Hex("#28c840")),
 		),
 	}
 }
@@ -106,8 +107,8 @@ func windowStatesLook() []rule {
 	light := selector.Class("kit-light")
 
 	return []rule{
-		on(compact.Child(bar),
-			"padding: 6px 58px",
+		typed(compact.Child(bar),
+			style.PaddingXY(style.Px(58), style.Px(6)),
 		),
 		on(compact.Descendant(title),
 			"font-size: 12px",
@@ -116,15 +117,15 @@ func windowStatesLook() []rule {
 			"left: 6px",
 			"gap: 6px",
 		),
-		on(compact.Descendant(light),
-			"width: 10px",
-			"height: 10px",
+		typed(compact.Descendant(light),
+			style.Width(style.Px(10)),
+			style.Height(style.Px(10)),
 		),
-		on(minimised.Child(selector.Any().Not(bar)),
-			"display: none",
+		typed(minimised.Child(selector.Any().Not(bar)),
+			style.Display(style.DisplayNone),
 		),
-		on(minimised.Child(bar),
-			"border-radius: 9px",
+		typed(minimised.Child(bar),
+			style.BorderRadius(style.Px(9)),
 		),
 		on(zoomed,
 			"inset: 0",
@@ -133,17 +134,17 @@ func windowStatesLook() []rule {
 			"margin: 0",
 			"border-radius: 0",
 		),
-		on(zoomed.Child(bar),
-			"border-radius: 0",
+		typed(zoomed.Child(bar),
+			style.BorderRadius(style.Px(0)),
 		),
 		on(unified.Child(selector.Class("kit-toolbar")),
 			"padding: 10px 12px",
 			"background-color: var(--window-bar)",
 			"border-radius: 9px 9px 0 0",
 		),
-		on(unified.Descendant(lights),
-			"position: static",
-			"margin-right: 16px",
+		typed(unified.Descendant(lights),
+			style.Position(style.PositionStatic),
+			style.MarginRight(style.Px(16)),
 		),
 	}
 }

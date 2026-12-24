@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // tooltipLook draws a panel beside its element, and the one ui shows for a title.
 func tooltipLook() []rule {
@@ -9,9 +12,9 @@ func tooltipLook() []rule {
 
 	return []rule{
 		// A box of its own (inline-block), so the tip has it as containing block.
-		on(holder,
-			"position: relative",
-			"display: inline-block",
+		typed(holder,
+			style.Position(style.PositionRelative),
+			style.Display(style.DisplayInlineBlock),
 		),
 		// A tip doesn't take its element's look: it is a panel of its own.
 		on(tip,
@@ -35,8 +38,8 @@ func tooltipLook() []rule {
 		),
 		// A tip shows only while its element is hovered or focused from the keys, whatever display a
 		// game's own class gives it.
-		on(holder.Not(selector.Any().Hover()).Not(selector.Any().FocusVisible()).Child(tip),
-			"display: none",
+		typed(holder.Not(selector.Any().Hover()).Not(selector.Any().FocusVisible()).Child(tip),
+			style.Display(style.DisplayNone),
 		),
 		on(tip.Class("kit-left"),
 			"left: auto",

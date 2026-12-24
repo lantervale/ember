@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func imageLook() []rule {
 	image := selector.Class("kit-image")
@@ -9,8 +12,8 @@ func imageLook() []rule {
 		on(selector.Class("kit-color-rect"),
 			"min-width: 0",
 		),
-		on(selector.Class("kit-nine-patch"),
-			"display: block",
+		typed(selector.Class("kit-nine-patch"),
+			style.Display(style.DisplayBlock),
 		),
 		on(image,
 			"object-fit: fill",

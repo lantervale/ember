@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // switchLook lays a switch out as a check: the text sets the baseline, the track
 // stays centred.
@@ -47,11 +50,11 @@ func switchLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: 1px",
 		),
-		on(toggle,
-			"cursor: pointer",
+		typed(toggle,
+			style.Cursor(style.CursorPointer),
 		).also(toggle.Child(anyTrack)),
-		on(disabled,
-			"cursor: default",
+		typed(disabled,
+			style.Cursor(style.CursorDefault),
 		).also(disabled.Child(anyTrack)),
 	}
 }

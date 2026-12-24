@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func rowColumnLook() []rule {
 	row := selector.Class("kit-row")
@@ -9,9 +12,9 @@ func rowColumnLook() []rule {
 	fill := selector.Class("kit-fill")
 
 	return []rule{
-		on(row,
-			"display: flex",
-			"gap: 4px",
+		typed(row,
+			style.Display(style.DisplayFlex),
+			style.Gap(style.Px(4)),
 		),
 		on(column,
 			"display: flex",
@@ -26,41 +29,41 @@ func rowColumnLook() []rule {
 			"align-self: stretch",
 		).also(column.Child(fill)),
 
-		on(selector.Class("kit-justify-start"),
-			"justify-content: flex-start",
+		typed(selector.Class("kit-justify-start"),
+			style.JustifyContent(style.AlignFlexStart),
 		),
-		on(selector.Class("kit-justify-center"),
-			"justify-content: center",
+		typed(selector.Class("kit-justify-center"),
+			style.JustifyContent(style.AlignCenter),
 		),
-		on(selector.Class("kit-justify-end"),
-			"justify-content: flex-end",
+		typed(selector.Class("kit-justify-end"),
+			style.JustifyContent(style.AlignFlexEnd),
 		),
-		on(selector.Class("kit-justify-between"),
-			"justify-content: space-between",
+		typed(selector.Class("kit-justify-between"),
+			style.JustifyContent(style.AlignSpaceBetween),
 		),
-		on(selector.Class("kit-align-start"),
-			"align-items: flex-start",
+		typed(selector.Class("kit-align-start"),
+			style.AlignItems(style.AlignFlexStart),
 		),
-		on(selector.Class("kit-align-center"),
-			"align-items: center",
+		typed(selector.Class("kit-align-center"),
+			style.AlignItems(style.AlignCenter),
 		),
-		on(selector.Class("kit-align-end"),
-			"align-items: flex-end",
+		typed(selector.Class("kit-align-end"),
+			style.AlignItems(style.AlignFlexEnd),
 		),
 
-		on(selector.Class("kit-toolbar"),
-			"padding: 8px",
-			"gap: 8px",
-			"align-items: center",
+		typed(selector.Class("kit-toolbar"),
+			style.Padding(style.Px(8)),
+			style.Gap(style.Px(8)),
+			style.AlignItems(style.AlignCenter),
 		),
-		on(selector.Class("kit-body"),
-			"padding: 16px",
-			"gap: 8px",
+		typed(selector.Class("kit-body"),
+			style.Padding(style.Px(16)),
+			style.Gap(style.Px(8)),
 		),
-		on(selector.Class("kit-footer"),
-			"padding: 12px",
-			"gap: 8px",
-			"align-items: center",
+		typed(selector.Class("kit-footer"),
+			style.Padding(style.Px(12)),
+			style.Gap(style.Px(8)),
+			style.AlignItems(style.AlignCenter),
 		),
 	}
 }

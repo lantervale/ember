@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/outline"
 )
 
@@ -109,6 +110,32 @@ func (x *ctx) resolveReference(address string) computed.ClipPath {
 	c.EvenOdd = evenOdd
 
 	return c
+}
+
+// clipPathMarkup is the markup of the clipPath of id in the svg elements
+// of n's document, false where there is none.
+func clipPathMarkup(n *dom.Node, id string) (string, bool) {
+	root := n
+	for root.Parent() != nil {
+		root = root.Parent()
+	}
+	var found string
+	var walk func(*dom.Node) bool
+	walk = func(e *dom.Node) bool {
+		if e.Tag() == dom.Svg {
+			if markup, ok := clipPathIn(e.Markup(), id); ok {
+				found = markup
+				return true
+			}
+		}
+		for _, child := range e.Children() {
+			if walk(child) {
+				return true
+			}
+		}
+		return false
+	}
+	return found, walk(root)
 }
 
 // resolveBorderShape is border-shape on the element: its shapes resolved.

@@ -12,6 +12,7 @@ func borderImageSourceProp() prop {
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
 		s = x.schemed(s)
 		img := x.resolveImage(s)
+		img.Text = x.imageTextOf(s)
 		if s.Kind == imgFunction {
 			img.Source, img.Gradient = x.imageFunctionAddress(s.Function), nil
 		}
@@ -26,14 +27,9 @@ func borderImageSourceProp() prop {
 		store(dst, src.BorderImage)
 	}
 
-	p := describedFlagged[specifiedImage, computed.Image]{
+	return describedFlagged[specifiedImage, computed.Image]{
 		resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.lateProp(reads(readSourceImage))
-	p.set = settingSourceInScheme(func(x *ctx, s specifiedImage) {
-		store(x.c, resolve(x, s))
-	})
-
-	return p
 }
 
 // maskBorderSourceProp is mask-border-source: the image's address and its

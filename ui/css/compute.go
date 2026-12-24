@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/internal/values"
+	"github.com/lantervale/ember/ui/style"
 )
 
 //nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
@@ -561,6 +562,8 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base     *rules.Origin
 	expanded map[*Declaration]map[string][]Component
+	// ownShares are its shorthands' late values settled (settledShares).
+	ownShares map[*Declaration]lateEntry
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
 	// late is what the element noted of the questions a late value asked
@@ -647,17 +650,15 @@ var order, orderIndex = func() ([]string, map[string]int) {
 
 // longhand is one of order's longhands with what every element's
 // computation reads of it, looked up once: how it is set and inherited,
-// whether it is inherited, whether its initial value is currentcolor, and
-// whether its value is rewritten in the element's scheme before it is set
-// (colored), which a described longhand does itself.
+// whether it is inherited, and whether its initial value is currentcolor.
 type longhand struct {
-	name                        string
-	prop                        prop
-	inherited, current, colored bool
-	// initialCurrent is currentcolor as the longhand reads it, for one whose
-	// initial value it is and that reads at parse: placed on each element in
-	// place of reading the word again.
-	initialCurrent any
+	name               string
+	prop               prop
+	inherited, current bool
+	// initial is the initial value as the longhand reads it, for one that
+	// computes to the element's own: currentcolor, or color's canvastext, which
+	// is of the element's scheme. nil for the others.
+	initial any
 }
 
 // longhands are order's, in its order.
@@ -667,23 +668,28 @@ var longhands = func() []longhand {
 	out := make([]longhand, len(order))
 	for i, name := range order {
 		p := properties[name]
-		out[i] = longhand{name: name, prop: props[name], inherited: p.inherited, current: p.initial == kwCurrentColor,
-			colored: colored[name] && props[name].read == nil}
-		out[i].initialCurrent = initialCurrentOf(out[i])
+		out[i] = longhand{
+			name:      name,
+			prop:      props[name],
+			inherited: p.inherited,
+			current:   p.initial == kwCurrentColor,
+		}
+		out[i].initial = initialOnElement(out[i])
 	}
 	return out
 }()
 
-// initialCurrentOf is currentcolor read by l, for a longhand whose initial
-// value it is and that reads at parse; nil for the others.
-func initialCurrentOf(l longhand) any {
-	if !l.current || l.prop.read == nil {
+// initialOnElement is the initial value l reads, for a longhand whose initial
+// value the element decides; nil for the others.
+func initialOnElement(l longhand) any {
+	word := currentColor
+	switch {
+	case l.name == "color":
+		word = canvasText
+	case !l.current:
 		return nil
 	}
-	specified, ok := l.prop.read(currentColor)
-	if !ok {
-		return nil
-	}
+	specified, _ := l.prop.read(word)
 
 	return specified
 }
@@ -1394,10 +1400,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 			x.reset(l)
 		}
 	default:
-		if l.colored {
-			v = inScheme(v, x.c.Dark)
-		}
-		l.prop.set(x, v)
+		l.prop.readAndPlace(x, v)
 	}
 }
 
@@ -1411,25 +1414,38 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if x.reading.cyclic[l.name] {
 		return false
 	}
-	if specified, read := d.Specified(); read {
+	if specified, read := d.SpecifiedFor(x.keyOf(l.name, d)); read {
 		p.place(x, specified)
 		return true
 	}
 	late := d.Late()
-	if late == nil || p.settle == nil {
+	if late == nil {
 		return false
 	}
-	specified, keyword, ok := x.settled(p, d, late)
+	settled := x.settledFor(l, d, late)
 	switch {
-	case !ok:
+	case !settled.ok:
 		x.applyValue(l, kwUnset, nil)
-	case keyword != rules.NoKeyword:
-		x.applyValue(l, keyword.String(), nil)
+	case settled.keyword != rules.NoKeyword:
+		x.applyValue(l, settled.keyword.String(), nil)
 	default:
-		p.place(x, specified)
+		p.place(x, settled.specified)
 	}
 
 	return true
+}
+
+// settledFor is what d's late value settles to for l on the element: d's own
+// value, or l's share of it when d is a shorthand.
+func (x *ctx) settledFor(l *longhand, d *Declaration, late any) lateEntry {
+	ofShorthand, shorthand := late.(*style.Late[shares])
+	if shorthand {
+		return x.settledShare(x.keyOf(l.name, d), d, ofShorthand)
+	}
+
+	settled, _ := x.settled(l.prop.settle, d, late)
+
+	return settled
 }
 
 // unsetInherited is apply for an inherited longhand no declaration sets:
@@ -1523,16 +1539,12 @@ func (x *ctx) inherit(l *longhand) {
 	l.prop.inherit(x.c, x.parent)
 }
 
-// reset gives a longhand its initial value; currentcolor is the
-// element's colour, and canvastext is its scheme's.
+// reset gives a longhand its initial value: the initial style's, but for one
+// the element decides (longhand.initial).
 func (x *ctx) reset(l *longhand) {
 	switch {
-	case l.initialCurrent != nil:
-		l.prop.place(x, l.initialCurrent)
-	case l.current:
-		l.prop.set(x, currentColor)
-	case l.name == "color":
-		l.prop.set(x, canvasText)
+	case l.initial != nil:
+		l.prop.place(x, l.initial)
 	default:
 		l.prop.inherit(x.c, x.env.initialStyle())
 	}
@@ -1857,12 +1869,10 @@ var initialTransitions = sync.OnceValue(func() []computed.Transition {
 // prop is how one longhand is set from its value, copied when inherited,
 // and animated.
 type prop struct {
-	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
 	// read is the specified value v reads as, behind an interface, and
-	// whether it read; place resolves and stores a value read. Both are
-	// nil until the longhand is described in three parts.
+	// whether it read; place resolves and stores a value read.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
 	// write is a specified value as a declaration says it, "" for one with no
@@ -1877,6 +1887,14 @@ type prop struct {
 	settle func(x *ctx, late any) (any, rules.Keyword, bool)
 }
 
+// readAndPlace computes the longhand from the tokens of a value, for one read
+// on each element: it takes what they read as whether they read or not, since
+// the grammar's check keeps a value that reads as nothing from the table.
+func (p prop) readAndPlace(x *ctx, v []Component) {
+	specified, _ := p.read(v)
+	p.place(x, specified)
+}
+
 // painted has p interpolate in Shown alone.
 func (p prop) painted() prop {
 	p.anim.kind = painted
@@ -1884,29 +1902,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get).lateProp(keywords(m))
-	p.anim.text = keywordText(get, m)
-	return p
-}
-
-// keywordText writes a keyword longhand while an animation or a
-// transition moves it: the one keyword of m its value is, "" where none
-// or several are, the declared value then read.
-func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) func(s *computed.Computed) string {
-	return func(s *computed.Computed) string {
-		value := *get(s)
-		found := ""
-		for word, v := range m {
-			if v != value {
-				continue
-			}
-			if found != "" {
-				return ""
-			}
-			found = word
-		}
-		return found
-	}
+	return describedKeyword(get).lateProp(keywords(m))
 }
 
 // lengthField is a length longhand of the table, settled late on the element
@@ -1923,13 +1919,13 @@ func gapField(get func(*computed.Computed) *computed.Length) prop {
 // colorField is a colour longhand of the table, settled late on the element
 // where its value is read through variables (late.go), as width is.
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
-	return describedColor(get, how).lateProp()
+	return describedColor(get, how).lateProp(colourLanguage(false))
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
 func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
-	return describedCurrentColor(f, get).lateProp()
+	return describedCurrentColor(f, get).lateProp(colourLanguage(false))
 }
 
 // currentColorMoving is how a colour that may be currentColor, marked by
@@ -2158,17 +2154,6 @@ func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 	return m[word]
 }
 
-// firstRule has p set from the first value of a gap rule list: the one
-// a rule is drawn with.
-func firstRule(p prop) prop {
-	set := p.set
-	p.set = func(x *ctx, v []Component) {
-		first := []Component{firstRuleValue(v)}
-		set(x, first)
-	}
-	return p
-}
-
 func sideProps(prefix, suffix string, how interp[computed.Length],
 	get func(*computed.Computed) *computed.Sides[computed.Length]) map[string]prop {
 	return map[string]prop{
@@ -2283,13 +2268,11 @@ var props = func() map[string]prop {
 		"column-span": plain(func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
 			func(v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
 		propColumnRuleWidth: ruleWidthList(columnRuleWidth, columnRuleWidths),
-		"column-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
-			borderStyles)),
+		"column-rule-style": ruleStyle(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle }),
 		"column-rule-color": ruleColourList(computed.ColumnRuleCurrent, columnRuleColor, columnRuleColors),
 		propRowRuleWidth:    ruleWidthList(rowRuleWidth, rowRuleWidths),
-		"row-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
-			borderStyles)),
-		"row-rule-color": ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
+		"row-rule-style":    ruleStyle(func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle }),
+		"row-rule-color":    ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
 		"column-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 			ruleBreaks),
 		"row-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.RowRuleBreak }, ruleBreaks),
@@ -2432,7 +2415,7 @@ var props = func() map[string]prop {
 				one(readLength), (*ctx).resolveSpacing, textSpacings),
 			spacingDeclared,
 		),
-		"color": describedTextColor().lateProp(),
+		"color": describedTextColor().lateProp(colourLanguage(false)),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
@@ -2805,7 +2788,7 @@ func scrollbarColor() prop {
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
 func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
-	return describedAutoColor(f, get).lateProp()
+	return describedAutoColor(f, get).lateProp(colourLanguage(true))
 }
 
 // autoColorMoving is how a colour that may be auto or currentColor, marked
@@ -2847,18 +2830,9 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 	}
 }
 
-// filled is border-image-slice's p that also reads its fill word, which
-// flips with the slices.
+// filled is p, how the slices of get's image move, with the fill word beside
+// them, which flips with them.
 func filled(get func(*computed.Computed) *computed.Image, p prop) prop {
-	set, inherit := p.set, p.inherit
-	p.set = func(x *ctx, v []Component) {
-		set(x, v)
-		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwFill) })
-	}
-	p.inherit = func(dst, src *computed.Computed) {
-		inherit(dst, src)
-		get(dst).Fill = get(src).Fill
-	}
 	p.anim.lerp = withFill(get, p.anim.lerp)
 	if p.anim.add != nil {
 		add := p.anim.add

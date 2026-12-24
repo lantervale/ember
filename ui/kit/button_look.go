@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func buttonLook() []rule {
 	button := selector.Class("kit-button")
@@ -34,11 +37,11 @@ func buttonLook() []rule {
 			"color: #2a1a08",
 			"text-shadow: none",
 		),
-		on(primary.Hover(),
-			"background-color: #eab25a",
+		typed(primary.Hover(),
+			style.BackgroundColor(style.Hex("#eab25a")),
 		),
-		on(primary.Active(),
-			"background-color: #c88a2c",
+		typed(primary.Active(),
+			style.BackgroundColor(style.Hex("#c88a2c")),
 		),
 
 		on(destructive,
@@ -46,24 +49,24 @@ func buttonLook() []rule {
 			"color: #fff2ee",
 			"text-shadow: none",
 		),
-		on(destructive.Hover(),
-			"background-color: #d65a4f",
-			"color: #fff",
+		typed(destructive.Hover(),
+			style.BackgroundColor(style.Hex("#d65a4f")),
+			style.Color(style.Hex("#fff")),
 		),
-		on(destructive.Active(),
-			"background-color: #a83a31",
-			"color: #fff",
+		typed(destructive.Active(),
+			style.BackgroundColor(style.Hex("#a83a31")),
+			style.Color(style.Hex("#fff")),
 		),
 
 		on(button.Disabled(),
 			"background-color: var(--disabled-color)",
 			"color: var(--muted-color)",
 		),
-		on(button,
-			"cursor: pointer",
+		typed(button,
+			style.Cursor(style.CursorPointer),
 		),
-		on(button.Disabled(),
-			"cursor: default",
+		typed(button.Disabled(),
+			style.Cursor(style.CursorDefault),
 		),
 	}
 }

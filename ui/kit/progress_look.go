@@ -1,13 +1,16 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func progressLook() []rule {
 	return []rule{
-		on(selector.Class("kit-progress"),
-			"position: relative",
-			"width: 200px",
-			"height: 20px",
+		typed(selector.Class("kit-progress"),
+			style.Position(style.PositionRelative),
+			style.Width(style.Px(200)),
+			style.Height(style.Px(20)),
 		),
 		on(selector.Tag("progress").Class("kit-progress-bar"),
 			"display: block",

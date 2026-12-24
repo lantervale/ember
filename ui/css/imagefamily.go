@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -7,78 +8,45 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// describedLayers is a longhand of layers, a comma-separated list,
-// described in the table's shape: each layer read by read with nothing of
-// the element, resolved on it by resolve, the list stored where get says,
-// moving as how says. A layer that reads as nothing makes the list read
-// as nothing, which the grammar's check never passes. An element a
-// declaration is applied to from its tokens reads and resolves layer by
-// layer into the stored list, as the table did before the split, with no
-// list of the read in between.
-func describedLayers[Specified, Computed any](
-	get func(*computed.Computed) *[]Computed,
-	read func([]Component) (Specified, bool),
-	resolve func(*ctx, Specified) Computed,
-	how interp[[]Computed],
-) prop {
-	layers := func(v []Component) [][]Component {
-		return splitOn(items(v), func(c Component) bool { return c.Kind == Comma })
-	}
-	readAll := func(v []Component) ([]Specified, bool) {
-		parts := layers(v)
-		out := make([]Specified, len(parts))
-		ok := true
-		for i, part := range parts {
-			var readOK bool
-			out[i], readOK = read(part)
-			ok = ok && readOK
-		}
-
-		return out, ok
-	}
-	resolveAll := func(x *ctx, layers []Specified) []Computed {
-		out := make([]Computed, len(layers))
-		for i, layer := range layers {
-			out[i] = resolve(x, layer)
-		}
-
-		return out
-	}
-	d := described[[]Specified, []Computed]{resolve: resolveAll, store: get, how: how}
-
-	p := d.lateProp(reads(readAll))
-	p.set = func(x *ctx, v []Component) {
-		parts := layers(v)
-		out := make([]Computed, len(parts))
-		for i, part := range parts {
-			s, _ := read(part)
-			out[i] = resolve(x, s)
-		}
-		*get(x.c) = out
-	}
-
-	return p
-}
-
 // backgroundImageProp is background-image: its layers described.
 func backgroundImageProp() prop {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
 
-	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]())
+	return imageLayersProp(get, imageLayersLanguage())
 }
 
 // maskImageProp is mask-image: its layers described.
 func maskImageProp() prop {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages }
 
-	return describedLayers(get, readImage, (*ctx).resolveImage, flips[[]computed.Image]())
+	return imageLayersProp(get, imageLayersLanguage())
+}
+
+// imageLayersProp is background-image or mask-image: the engine's half met
+// with its language l, each layer an image worked out on the element in its
+// scheme, its text written as l says, the list flipping halfway.
+func imageLayersProp(get func(*computed.Computed) *[]computed.Image, l imageLanguage) prop {
+	each := func(x *ctx, s specifiedImage) computed.Image {
+		s = x.schemed(s)
+		img := x.resolveImage(s)
+		img.Text = l.text(x, s)
+
+		return img
+	}
+	d := layered[specifiedImage, computed.Image]{
+		each:  each,
+		store: get,
+		how:   flips[[]computed.Image](),
+	}
+
+	return d.lateProp(l.layers)
 }
 
 // resolveImage works an image out on the element, the reading of its
 // scheme (specifiedImage.dark): a url()'s address joined to its sheet's, a
 // gradient's geometry and stops, a cross-fade()'s pictures and its address
-// made of them, an image()'s picture and colour; and its text as
-// getComputedStyle writes it.
+// made of them, an image()'s picture and colour; its text is the
+// language's to write (imageLanguage).
 func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	s = x.schemed(s)
 	var img computed.Image
@@ -94,7 +62,6 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	case imgFunction:
 		x.resolveImageFunction(s.Function, &img)
 	}
-	img.Text = x.imageTextOf(s)
 
 	return img
 }

@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func sliderLook() []rule {
 	slider := selector.Class("kit-slider").Attr(selector.Attr("type").Equals("range"))
@@ -22,11 +25,11 @@ func sliderLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: 0",
 		),
-		on(slider,
-			"cursor: pointer",
+		typed(slider,
+			style.Cursor(style.CursorPointer),
 		),
-		on(slider.Disabled(),
-			"cursor: default",
+		typed(slider.Disabled(),
+			style.Cursor(style.CursorDefault),
 		),
 	}
 }

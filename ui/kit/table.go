@@ -4,7 +4,6 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -108,9 +107,9 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 	div := []ui.Arg{ui.Class("kit-table"), grid}
 	for _, a := range args {
 		switch n, _ := a.(*ui.Node); {
-		case n != nil && n.Tag() == dom.Caption:
+		case n != nil && n.TagName() == "caption":
 			grid.Append(n)
-		case n != nil && n.Tag() == dom.Tfoot:
+		case n != nil && n.TagName() == "tfoot":
 			foot = n
 			align(columns, n.Children())
 		default:
@@ -168,7 +167,7 @@ func align(columns, rows []*ui.Node) {
 // TableGrid is table's grid, whose events a Table's are.
 func TableGrid(table *ui.Node) *ui.Node {
 	for _, c := range table.Children() {
-		if c.Tag() == dom.Table {
+		if c.TagName() == "table" {
 			return c
 		}
 	}
@@ -181,7 +180,7 @@ func TableRows(table *ui.Node) []*ui.Node { return tableBody(TableGrid(table)).C
 // tableBody is grid's tbody, wherever its caption puts it.
 func tableBody(grid *ui.Node) *ui.Node {
 	for _, c := range grid.Children() {
-		if c.Tag() == dom.Tbody {
+		if c.TagName() == "tbody" {
 			return c
 		}
 	}
