@@ -20,7 +20,8 @@ import (
 const (
 	modulePath   = "github.com/lantervale/ember"
 	uiPath       = modulePath + "/ui"
-	computedPath = uiPath + "/internal/computed"
+	internalPath = modulePath + "/internal/"
+	computedPath = internalPath + "computed"
 )
 
 // listed is what go list says of a package: its files, its export data
@@ -39,9 +40,9 @@ type listed struct {
 // package (decision 0285): its groups are pointers that styles share,
 // so a copy of the struct would share them too, and a write through the
 // copy would reach every style sharing them. No variable, field,
-// parameter, result, element or expression of ui holds a Computed by
-// value, and no assignment gives a style another's group: the values
-// are copied, *s.Text = *o.Text.
+// parameter, result, element or expression of ui or of the engine's
+// packages holds a Computed by value, and no assignment gives a style
+// another's group: the values are copied, *s.Text = *o.Text.
 func TestAComputedStyleIsAlwaysBehindAPointer(t *testing.T) {
 	root := moduleRoot(t)
 	packages := uiPackages(t, root)
@@ -52,7 +53,7 @@ func TestAComputedStyleIsAlwaysBehindAPointer(t *testing.T) {
 		if p.ForTest != "" || strings.HasSuffix(p.ImportPath, ".test") {
 			continue
 		}
-		if !strings.HasPrefix(p.ImportPath, uiPath) || p.ImportPath == computedPath {
+		if !mayHoldAStyle(p.ImportPath) {
 			continue
 		}
 		own := append(slices.Clone(p.GoFiles), p.TestGoFiles...)
@@ -67,6 +68,31 @@ func TestAComputedStyleIsAlwaysBehindAPointer(t *testing.T) {
 	}
 }
 
+// mayHoldAStyle reports whether the package at path is ui's or the engine's,
+// other than the one that declares Computed.
+func mayHoldAStyle(path string) bool {
+	if path == computedPath {
+		return false
+	}
+
+	return strings.HasPrefix(path, uiPath) || strings.HasPrefix(path, internalPath)
+}
+
+func TestTheGuardReadsTheEngineWhereverItLives(t *testing.T) {
+	for path, want := range map[string]bool{
+		uiPath:                    true,
+		uiPath + "/internal/box":  true,
+		internalPath + "dom":      true,
+		computedPath:              false,
+		modulePath + "/platform":  false,
+		"golang.org/x/text/width": false,
+	} {
+		if got := mayHoldAStyle(path); got != want {
+			t.Errorf("%s: %v, want %v", path, got, want)
+		}
+	}
+}
+
 // moduleRoot is the folder of this module's go.mod.
 func moduleRoot(t *testing.T) string {
 	t.Helper()
@@ -78,17 +104,27 @@ func moduleRoot(t *testing.T) string {
 	return filepath.Dir(strings.TrimSpace(string(out)))
 }
 
-// uiPackages are the packages of ui, their tests and everything they
-// import, their export data built.
+// uiPackages are the packages of ui and of ember/internal, their tests and
+// everything they import, their export data built.
 func uiPackages(t *testing.T, root string) []listed {
 	t.Helper()
-	cmd := exec.Command("go", "list", "-tags", "chrome", "-export", "-deps", "-test", "-json", "./ui/...")
+	cmd := exec.Command(
+		"go",
+		"list",
+		"-tags", "chrome",
+		"-export",
+		"-deps",
+		"-test",
+		"-json",
+		"./ui/...",
+		"./internal/...",
+	)
 	cmd.Dir = root
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("go list -export ./ui/...: %v\n%s", err, stderr.String())
+		t.Fatalf("go list -export ./ui/... ./internal/...: %v\n%s", err, stderr.String())
 	}
 
 	var packages []listed
