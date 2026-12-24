@@ -27,6 +27,7 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 	wide := style.Px(6)
 	two := values.Num(2)
 	bold := style.WeightBold
+	cast := []style.Shadow{{Blur: wide, Color: red}}
 	pre := style.WhiteSpacePre
 	item := selector.Class("item")
 
@@ -44,6 +45,7 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 		"flex-grow":        {style.FlexGrow(settledTo(two)), style.FlexGrow(2)},
 		"font-weight":      {style.FontWeight(settledTo(bold)), style.FontWeight(bold)},
 		"white-space":      {style.WhiteSpace(settledTo(pre)), style.WhiteSpace(pre)},
+		"box-shadow":       {style.BoxShadow(settledTo(cast)), style.BoxShadow(cast)},
 		"border-radius":    {style.BorderRadius(settledTo(wide)), style.BorderRadius(wide)},
 	} {
 		t.Run(name, func(t *testing.T) {

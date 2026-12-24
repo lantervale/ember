@@ -168,6 +168,12 @@ func refusedText(d *Declaration) string {
 		if value.Kind == fontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
+	case []specifiedShadow:
+		if !slices.ContainsFunc(value, refusedShadow(d.Name())) {
+			return ""
+		}
+
+		return shadowsDeclared(value)
 	case specifiedWeight:
 		if value.Kind == weightNumber && (value.Number < minWeight || value.Number > maxWeight) {
 			return weightDeclared(value)
@@ -191,4 +197,31 @@ func refusedText(d *Declaration) string {
 // passes, as the parser lets it: its sign is only known there.
 func countsFromZero(number Dim) bool {
 	return number.HasTerms() || number.Value() >= 0
+}
+
+// refusedShadow reports whether the property does not take a shadow: one whose
+// distances are not all lengths or, for a text, one inset or with a spread.
+func refusedShadow(property string) func(specifiedShadow) bool {
+	return func(shadow specifiedShadow) bool {
+		if slices.ContainsFunc(shadow.Lengths, notALength) {
+			return true
+		}
+		spreads := len(shadow.Lengths) > textShadowLengths
+
+		return property == propTextShadow && (shadow.Inset || spreads)
+	}
+}
+
+const (
+	propTextShadow = "text-shadow"
+	// textShadowLengths is how many distances a text's shadow has at most:
+	// across, down and its blur.
+	textShadowLengths = 3
+)
+
+// notALength reports whether size is a keyword or a percentage, or holds one.
+func notALength(size specifiedLength) bool {
+	_, percent := size.Percent()
+
+	return percent || size.Keyword() || size.Sized() != nil || size.Kind() == computed.Auto
 }
