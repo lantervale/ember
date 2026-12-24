@@ -8,8 +8,8 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-func TestEveryLengthLonghandIsReadThenResolvedAndStored(t *testing.T) {
-	margin := func(c *computed.Computed) *computed.Length { return &c.Margin.Top }
+func TestALengthLonghandIsReadWithNothingOfTheElement(t *testing.T) {
+	t.Parallel()
 	l := lengthLanguage()
 
 	_, ok := l.read(nil)
@@ -17,12 +17,24 @@ func TestEveryLengthLonghandIsReadThenResolvedAndStored(t *testing.T) {
 
 	s, ok := l.read([]Component{component(t, "margin-top: 2em")})
 	assert.True(t, ok)
-	assert.Equal(t, 2.0, s.Em(), "read with nothing of the element")
+	assert.InDelta(t, 2, s.Em(), 0)
+}
 
-	x := &ctx{c: computed.Blank(), em: 10}
-	p := met(describedLength(margin, anyLength).engine(), lengthLanguage().prop())
-	p.readAndPlace(x, []Component{component(t, "margin-top: 2em")})
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 20}, x.c.Margin.Top,
-		"the table's entry is the described one")
-	assert.True(t, p.anim.moves())
+func TestALengthIsResolvedOnTheElementAndInherited(t *testing.T) {
+	t.Parallel()
+	assert.NotNil(t, languageProps["margin-top"].read, "read once, at parse")
+
+	for text, want := range map[string]computed.Length{
+		"auto":             {},
+		"2em":              computed.Px(20),
+		"3vw":              computed.Px(12),
+		"10%":              percentLength(10),
+		"calc(1em - 12px)": computed.Px(-2),
+	} {
+		on := Element{Media: Media{Width: 400, Height: 300}}
+		style := resolvedOn(t, on, "font-size: 10px; margin-top: "+text)
+
+		assert.Equal(t, want, style.Margin.Top, text)
+		assert.Equal(t, want, inheriting(t, style, "margin-top").Margin.Top, text)
+	}
 }
