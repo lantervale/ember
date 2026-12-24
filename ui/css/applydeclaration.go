@@ -43,7 +43,10 @@ var (
 // one computes as its syntax says.
 func (x *ctx) customs(casc cascaded) {
 	decls := casc.custom
-	x.inherited = x.env.props.inheritedCustoms(x.parent.Customs, x.root)
+	x.inherited = x.parent.Customs
+	if x.env.props != nil {
+		x.inherited = x.env.props.inheritedCustoms(x.parent.Customs, x.root)
+	}
 	x.c.Customs = x.inherited
 	x.varsKeyed = false
 	x.reader().forgetCustoms()

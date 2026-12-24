@@ -112,7 +112,7 @@ func (x *ctx) sharable(decls []*Declaration) bool {
 		return false
 	}
 	for _, d := range decls {
-		if x.env.props.get(d.Name()) != nil {
+		if x.env.props != nil && x.env.props.registered(d.Name()) {
 			return false
 		}
 	}

@@ -92,16 +92,16 @@ func TestRegisteredValuesInterpolate(t *testing.T) {
 	}
 }
 
-func TestRegisterPropertyRefusesTwiceAndInvalid(t *testing.T) {
+func TestDefinePropertyRefusesTwiceAndInvalid(t *testing.T) {
 	tr := NewTransitions()
 	def := PropertyDefinition{Name: "--a", Syntax: "<number>", Initial: "1"}
-	if err := tr.RegisterProperty(def); err != nil {
+	if err := DefineProperty(tr, def); err != nil {
 		t.Fatal(err)
 	}
-	if tr.RegisterProperty(def) == nil {
+	if DefineProperty(tr, def) == nil {
 		t.Error("a second registration of --a is an error")
 	}
-	if tr.RegisterProperty(PropertyDefinition{Name: "--b", Syntax: "<number>", Initial: "x"}) == nil {
+	if DefineProperty(tr, PropertyDefinition{Name: "--b", Syntax: "<number>", Initial: "x"}) == nil {
 		t.Error("an initial value the syntax refuses is an error")
 	}
 }

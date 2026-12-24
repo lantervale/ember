@@ -9,9 +9,6 @@ import "github.com/lantervale/ember/internal/computed"
 // value. The parent's own are given back as they are, so the elements
 // under one parent share them.
 func (g *registry) inheritedCustoms(parent computed.Customs, root bool) computed.Customs {
-	if g == nil {
-		return parent
-	}
 	if root {
 		return g.initials
 	}
