@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
@@ -17,7 +18,7 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 
 	s, ok := readRuleList(items(componentsOf("thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedWidth{Named: true, Pixels: 1}, s.First, "the first value, by firstRuleValue")
+	assert.Equal(t, values.Width{Named: true, Pixels: 1}, s.First, "the first value, by firstRuleValue")
 	require.Len(t, s.Entries, 4)
 	assert.True(t, s.Entries[2].Auto)
 	l := resolveRuleList(x, s, (*ctx).resolveWidth)
@@ -26,7 +27,7 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 
 	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedWidth{Length: lengthOf(t, "5px")}, s.First, "the first value inside a repeat()")
+	assert.Equal(t, values.Width{Length: lengthOf(t, "5px")}, s.First, "the first value inside a repeat()")
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveWidth),
 		"a count worked out")
 
@@ -44,7 +45,7 @@ func TestARuleInsetReadsOverlapJoinOrALength(t *testing.T) {
 
 	s, ok := readRuleInset(component(t, "column-rule-inset-cap-start: Overlap-Join"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedRuleInset{OverlapJoin: true}, s)
+	assert.Equal(t, values.RuleInset{OverlapJoin: true}, s)
 	assert.Equal(t, computed.RuleInset{OverlapJoin: true}, x.resolveRuleInset(s))
 
 	s, ok = readRuleInset(component(t, "column-rule-inset-cap-start: 2em"))

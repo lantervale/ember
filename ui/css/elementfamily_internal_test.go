@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
@@ -40,11 +41,11 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"text-decoration-thickness: from-font": func(t *testing.T, s any) {
 			t.Helper()
-			assert.True(t, specifiedAs[specifiedThickness](t, s).FromFont)
+			assert.True(t, specifiedAs[values.Thickness](t, s).FromFont)
 		},
 		"-webkit-text-stroke-width: thick": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedWidth{Named: true, Pixels: 5}, s)
+			assert.Equal(t, values.Width{Named: true, Pixels: 5}, s)
 		},
 		"border-top-left-radius: 2px 50%": func(t *testing.T, s any) {
 			t.Helper()
@@ -54,7 +55,7 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"tab-size: 4": func(t *testing.T, s any) {
 			t.Helper()
-			assert.True(t, specifiedAs[specifiedTabSize](t, s).Spaces)
+			assert.True(t, specifiedAs[values.TabSize](t, s).Spaces)
 		},
 		"object-position: right 10px bottom": func(t *testing.T, s any) {
 			t.Helper()
@@ -66,15 +67,15 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"fit-tolerance: infinite": func(t *testing.T, s any) {
 			t.Helper()
-			assert.True(t, specifiedAs[specifiedTolerance](t, s).Infinite)
+			assert.True(t, specifiedAs[values.Tolerance](t, s).Infinite)
 		},
 		"line-height: 1.5": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedLineHeight{Kind: lineHeightFactor, Factor: 1.5}, s)
+			assert.Equal(t, values.LineHeight{Kind: values.LineHeightFactor, Factor: 1.5}, s)
 		},
 		"line-height: calc(2 * 1.1)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, lineHeightMath, specifiedAs[specifiedLineHeight](t, s).Kind)
+			assert.Equal(t, values.LineHeightMath, specifiedAs[values.LineHeight](t, s).Kind)
 		},
 		"outline-offset: 2rem": func(t *testing.T, s any) {
 			t.Helper()

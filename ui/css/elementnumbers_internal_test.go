@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 func TestANumberOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
@@ -39,23 +40,23 @@ func TestTheNumbersOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"font-stretch: condensed": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedStretch{Kind: stretchPercent, Percent: 75}, s)
+			assert.Equal(t, values.Stretch{Kind: values.StretchPercent, Percent: 75}, s)
 		},
 		"font-stretch: calc(50% * 2)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, stretchMath, specifiedAs[specifiedStretch](t, s).Kind)
+			assert.Equal(t, values.StretchMath, specifiedAs[values.Stretch](t, s).Kind)
 		},
 		"font-weight: bolder": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedWeight{Kind: weightBolder}, s)
+			assert.Equal(t, values.Weight{Kind: values.WeightBolder}, s)
 		},
 		"font-weight: 650.4": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedWeight{Number: 650}, s, "rounded")
+			assert.Equal(t, values.Weight{Number: 650}, s, "rounded")
 		},
 		"font-weight: calc(300 + 1000)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, weightMath, specifiedAs[specifiedWeight](t, s).Kind)
+			assert.Equal(t, values.WeightMath, specifiedAs[values.Weight](t, s).Kind)
 		},
 	}
 	for text, check := range cases {
