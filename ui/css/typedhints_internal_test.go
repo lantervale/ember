@@ -45,14 +45,44 @@ func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
 		"a cell that does not wrap": {dom.Th, "nowrap", "", []string{
 			"white-space-collapse: collapse", "text-wrap-mode: nowrap", "white-space-trim: none",
 		}},
-		"a floated picture":             {dom.Img, "align", "left", []string{"float: left", "vertical-align: top"}},
-		"a picture on its line":         {dom.Img, "align", "middle", []string{"vertical-align: -webkit-baseline-middle"}},
-		"a floated frame":               {dom.Iframe, "align", "right", []string{"float: right", "vertical-align: top"}},
-		"a centred table":               {dom.Table, "align", "center", []string{"margin-left: auto", "margin-right: auto"}},
-		"a floated table":               {dom.Table, "align", "right", []string{"float: right"}},
-		"a line at the left":            {dom.Hr, "align", "left", []string{"margin-left: 0px", "margin-right: auto"}},
-		"a line of no side":             {dom.Hr, "align", "", []string{"margin-left: auto", "margin-right: auto"}},
-		"a break below floats":          {dom.Br, "clear", "all", []string{"clear: both"}},
+		"a floated picture":     {dom.Img, "align", "left", []string{"float: left", "vertical-align: top"}},
+		"a picture on its line": {dom.Img, "align", "middle", []string{"vertical-align: -webkit-baseline-middle"}},
+		"a floated frame":       {dom.Iframe, "align", "right", []string{"float: right", "vertical-align: top"}},
+		"a centred table":       {dom.Table, "align", "center", []string{"margin-left: auto", "margin-right: auto"}},
+		"a floated table":       {dom.Table, "align", "right", []string{"float: right"}},
+		"a line at the left":    {dom.Hr, "align", "left", []string{"margin-left: 0px", "margin-right: auto"}},
+		"a line of no side":     {dom.Hr, "align", "", []string{"margin-left: auto", "margin-right: auto"}},
+		"a break below floats":  {dom.Br, "clear", "all", []string{"clear: both"}},
+		"a line of a colour": {dom.Hr, "color", "red", []string{
+			"border-top-style: solid", "border-right-style: solid", "border-bottom-style: solid", "border-left-style: solid",
+			"border-top-color: rgb(255, 0, 0)", "border-right-color: rgb(255, 0, 0)",
+			"border-bottom-color: rgb(255, 0, 0)", "border-left-color: rgb(255, 0, 0)",
+			"background-color: rgb(255, 0, 0)",
+		}},
+		"a thick line":              {dom.Hr, "size", "6", []string{"height: 4px"}},
+		"a line of one pixel":       {dom.Hr, "size", "1", []string{"border-bottom-width: 0px"}},
+		"a line of no size":         {dom.Hr, "size", "x", []string{"border-bottom-width: 0px"}},
+		"a font's size":             {dom.Font, "size", "7", []string{"font-size: xxx-large"}},
+		"a font's size out of them": {dom.Font, "size", "0", []string{"font-size: x-small"}},
+		"a font one step larger":    {dom.Font, "size", " +1", []string{"font-size: large"}},
+		"a font two steps smaller":  {dom.Font, "size", "-2", []string{"font-size: x-small"}},
+		"a font of no size":         {dom.Font, "size", "+ 1", nil},
+		"a font's faces":            {dom.Font, "face", "Go  Mono,,monospace", []string{`font-family: "Go Mono", monospace`}},
+		"a face of its parent":      {dom.Font, "face", "Inherit", []string{"font-family: inherit"}},
+		"a face no list takes":      {dom.Font, "face", "Go, inherit", nil},
+		"a face that is a number":   {dom.Font, "face", "-1", nil},
+		"no face":                   {dom.Font, "face", " , ", nil},
+		"a list's letters":          {dom.Ol, "type", "A", []string{"list-style-type: upper-alpha"}},
+		"a numbered list's bullet":  {dom.Ol, "type", "disc", nil},
+		"a list's bullet":           {dom.Ul, "type", "SQUARE", []string{"list-style-type: square"}},
+		"a list's number":           {dom.Ul, "type", "1", nil},
+		"an item's number":          {dom.Li, "type", "i", []string{"list-style-type: lower-roman"}},
+		"an item's bullet":          {dom.Li, "type", "None", []string{"list-style-type: none"}},
+		"a picture's border": {dom.Img, "border", "2", []string{
+			"border-top-width: 2px", "border-right-width: 2px", "border-bottom-width: 2px", "border-left-width: 2px",
+			"border-top-style: solid", "border-right-style: solid", "border-bottom-style: solid", "border-left-style: solid",
+		}},
+		"a picture of no border":        {dom.Img, "border", "", nil},
 		"on an element that has none":   {dom.Div, "bgcolor", "red", nil},
 		"the text of another than body": {dom.Td, "text", "red", nil},
 	}
@@ -99,42 +129,24 @@ func TestAPictureWithNoAttributeTakesItsSourcesSize(t *testing.T) {
 
 func TestEveryTypedHintNamesElementsThatExist(t *testing.T) {
 	for _, hint := range agent.Hints() {
-		assert.NotEmpty(t, hint.Elements, hint.Attribute)
+		assert.NotEmpty(t, hint.Elements, hint.Attributes)
 		for _, name := range hint.Elements {
 			_, known := dom.TagNamed(name)
-			assert.True(t, known || name == rules.OtherElements, "%s on %s", hint.Attribute, name)
+			assert.True(t, known || name == rules.OtherElements, "%s on %s", hint.Attributes, name)
 		}
 	}
 }
 
-// The typed hints come before those still in text whatever the order they had:
-// it counts only for a property both set.
-func TestNoPropertyIsHintedBothTypedAndInText(t *testing.T) {
-	written := map[string]string{
-		"align": "center", "border": "1", "bordercolor": "red", "cellspacing": "1", "clear": "all", "color": "red",
-		"face": "Go", "frame": "box", "height": "1", "hspace": "1", "noshade": "", "nowrap": "", "rules": "all",
-		"size": "4", "type": "a", "valign": "top", "vspace": "1", "width": "1",
-		"background": "a.png", "bgcolor": "red", "text": "red",
-	}
+// A colour of the line wins over its noshade, whichever is written first.
+func TestALinesColourWinsOverItsNoshade(t *testing.T) {
+	shaded := attrs(el(dom.Hr, ""), "noshade", "")
+	coloured := attrs(el(dom.Hr, ""), "noshade", "", "color", "red")
+	unreadable := attrs(el(dom.Hr, ""), "noshade", "", "color", "transparent")
+	Compute(page(shaded, coloured, unreadable), nil)
 
-	for tag := dom.TextTag + 1; tag < dom.Unknown; tag++ {
-		n := dom.NewElement(tag)
-		for name, value := range written {
-			n.SetAttr(name, value)
-		}
-
-		typed := map[string]bool{}
-		for _, d := range appendTypedHints(nil, n, nil) {
-			typed[d.Name()] = true
-		}
-
-		inText := writtenHints(n, nil)
-		for i := range inText {
-			for _, name := range sets(&inText[i]) {
-				assert.False(t, typed[name], "%s of %v", name, tag)
-			}
-		}
-	}
+	assert.Equal(t, hex("#808080"), styleOf(shaded).Background)
+	assert.Equal(t, hex("#f00"), styleOf(coloured).Background)
+	assert.Equal(t, hex("#808080"), styleOf(unreadable).Background)
 }
 
 func TestElementsOfOneTypedHintHoldOneStyle(t *testing.T) {
@@ -151,24 +163,32 @@ func TestElementsOfOneTypedHintHoldOneStyle(t *testing.T) {
 
 func TestTheKeptHintsStartOverPastTheirCap(t *testing.T) {
 	hint := hintsByTag()[dom.Td][0]
-	require.Equal(t, "bgcolor", hint.Attribute)
+	require.Equal(t, []string{"bgcolor"}, hint.Attributes)
 
 	var kept keptHints
+	colour := func(value string) {
+		cell := attrs(el(dom.Td, ""), "bgcolor", value)
+		key, written := hint.readOn(cell)
+		require.True(t, written)
+		kept.of(hint, key)
+	}
 	for i := range inlineCap {
-		kept.of(hint, strconv.Itoa(i))
+		colour(strconv.Itoa(i))
 	}
 	assert.Len(t, kept.declared, inlineCap)
 
-	kept.of(hint, "red")
+	colour("red")
 
 	assert.Len(t, kept.declared, 1)
 }
 
 func TestAKeptHintAllocatesNothing(t *testing.T) {
 	cell := attrs(el(dom.Td, ""), "bgcolor", "red", "background", "a.png")
+	table := attrs(el(dom.Table, ""), "border", "1", "bordercolor", "red", "rules", "rows")
+	with(table, with(el(dom.Tr, ""), cell))
 	var kept keptHints
 	list := appendTypedHints(nil, cell, &kept)
-	require.Len(t, list, 2)
+	require.Len(t, list, 10, "a colour, a picture, two lines of two longhands and four colours")
 
 	allocated := testing.AllocsPerRun(100, func() {
 		list = appendTypedHints(list[:0], cell, &kept)

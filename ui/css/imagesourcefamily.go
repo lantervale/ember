@@ -128,7 +128,7 @@ func listStyleImageProp() prop {
 func (x *ctx) sourceAddress(s specifiedImage) string {
 	switch s.Kind {
 	case imgFade:
-		return FadeSource(x.resolveFades(s.Fades))
+		return computed.FadeAddress(x.resolveFades(s.Fades))
 	case imgFunction:
 		return x.imageFunctionAddress(s.Function)
 	case imgNone, imgAddress, imgGradient, imgColour:
@@ -149,7 +149,7 @@ func (x *ctx) imageFunctionAddress(fn *specifiedImageFn) string {
 	}
 	fade := computed.Fade{Color: x.drawnColour(fn.Colour), Colored: true}
 
-	return FadeSource([]computed.Fade{fade})
+	return computed.FadeAddress([]computed.Fade{fade})
 }
 
 // sliceProp is a slice longhand, border-image-slice's or a mask border's:

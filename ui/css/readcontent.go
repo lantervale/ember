@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The readers of content, the counter properties and list-style-type: their
@@ -114,15 +115,15 @@ func readCounterValue(c Component, counter *specifiedCounter) {
 
 // readListStyleType reads list-style-type's value: a string, a shape ui draws
 // itself, or a counter style by its name.
-func readListStyleType(c Component) (computedListStyle, bool) {
+func readListStyleType(c Component) (values.ListStyleType, bool) {
 	if c.Kind == String {
-		return computedListStyle{style: computed.ListString, name: c.Text}, true
+		return values.ListStyleType{Style: computed.ListString, Name: c.Text}, true
 	}
 
 	shape, isShape := listStyles[strings.ToLower(c.Text)]
 	if isShape && c.Kind == Ident {
-		return computedListStyle{style: shape}, true
+		return values.ListStyleType{Style: shape}, true
 	}
 
-	return computedListStyle{style: computed.ListCounter, name: counterStyleRef(c)}, true
+	return values.ListStyleType{Style: computed.ListCounter, Name: counterStyleRef(c)}, true
 }

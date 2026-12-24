@@ -54,16 +54,12 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"selectors",
 	"rules",
 	"blend",
+	"styletext",
 }
 
 // languageExceptions are the files of the language that import another internal
-// package, and which. The list only shrinks, and is empty at the cut.
-var languageExceptions = []string{ //nolint:gochecknoglobals // the guarded list
-	"compute.go: dom",
-	"declared.go: dom",
-	"inspect.go: dom",
-	"moving.go: dom",
-}
+// package, and which. The list is empty, and stays so.
+var languageExceptions = []string{} //nolint:gochecknoglobals // the guarded list
 
 // sourceFile is what the guards read of a Go file: where it is, what it imports
 // of ember, both from the module's root, and whether it is marked token-free.
