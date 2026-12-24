@@ -263,6 +263,17 @@ func readWord(c Component) (string, bool) {
 	return strings.ToLower(c.Text), true
 }
 
+// readSide reads a keyword as readWord does, for the property whose words Side
+// are.
+func readSide[Side ~string](c Component) (Side, bool) {
+	word, ok := readWord(c)
+
+	return Side(word), ok
+}
+
+// sideDeclared is the word a side is written as.
+func sideDeclared[Side ~string](side Side) string { return string(side) }
+
 // readHyphenChars reads one to three limits.
 func readHyphenChars(v []Component) (values.HyphenChars, bool) {
 	if len(v) == 0 || len(v) > 3 {
