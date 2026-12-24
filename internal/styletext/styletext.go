@@ -5,7 +5,12 @@
 // HTML without CSS, and that text is ignored.
 package styletext
 
-import "github.com/lantervale/ember/internal/conditions"
+import (
+	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
+)
 
 // Language reads the CSS text HTML holds for a Document.
 type Language interface {
@@ -16,6 +21,47 @@ type Language interface {
 	// MediaHolds reports whether a source's media text holds in m; an
 	// empty text does, a malformed one never.
 	MediaHolds(media string, m conditions.Media) bool
+	// WrappingStyle is the text styles an element of the computed style st
+	// shows its text in, as a copy writes them round what it wraps,
+	// background the nearest background it stands on (none clear): an
+	// opaque value for CopiedStyle and WrappedTextStyle, nil for none.
+	WrappingStyle(st *computed.Computed, background color.Color) any
+	// CopiedStyle is an element's style attribute as a copy writes it.
+	CopiedStyle(c Copied) string
+	// WrappedTextStyle is the style of the span a copy puts round a text
+	// standing beside the highest node written: wrapping, shown inline.
+	WrappedTextStyle(wrapping any) string
+}
+
+// Copied is an element a copy writes the style attribute of: the element,
+// its computed style, what its rules and style attribute declare and what
+// its parent's do, the wrapping styles (WrappingStyle) where it wraps,
+// beside the highest node written, and whether its float is kept.
+type Copied struct {
+	Element   *dom.Node
+	Style     *computed.Computed
+	Own       Declared
+	Parent    Declared
+	Wrapping  any
+	Wraps     bool
+	KeepFloat bool
+}
+
+// Declared is what the rules that match an element declare, then what
+// its style attribute declares: each property once, the sides of a
+// shorthand apart.
+type Declared struct {
+	Rules, Inline []Declaration
+}
+
+// Declaration is one property an element's rules or style attribute
+// declare, its value as CSS text.
+type Declaration struct {
+	Name, Value string
+	Important   bool
+	// Percent is set on a value that is one percentage, which a copy
+	// writes as the element's computed value.
+	Percent bool
 }
 
 // Plug sets the language every Document reads that text with; nil puts
@@ -47,4 +93,16 @@ func (none) SlotWidth(_ string, m conditions.Media, _ float32) float32 {
 
 func (none) MediaHolds(string, conditions.Media) bool {
 	return true
+}
+
+func (none) WrappingStyle(*computed.Computed, color.Color) any {
+	return nil
+}
+
+func (none) CopiedStyle(Copied) string {
+	return ""
+}
+
+func (none) WrappedTextStyle(any) string {
+	return ""
 }
