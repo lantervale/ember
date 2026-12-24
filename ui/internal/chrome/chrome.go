@@ -4,7 +4,9 @@
 // Document out in headless Google Chrome and compares every element's
 // getBoundingClientRect with its Node.Box. Tests run with -tags chrome
 // against EMBER_CHROME, else the Chrome for Testing task chrome fetched
-// (the one CI pins, VERSION), else the system's Chrome on macOS.
+// (the one CI pins, VERSION), else the system's Chrome on macOS. One that is not
+// the pinned build ends the run at once, unless EMBER_CHROME_OTHER
+// names its major version.
 package chrome
 
 import (
@@ -376,7 +378,7 @@ func runAt(dir, address string, size geom.Vec2, action string, m css.Media) ([]b
 		// macOS's do, which ui's follow (decision 0181).
 		args = append([]string{"--enable-features=OverlayScrollbar"}, args...)
 	}
-	cmd := browserCommand(ctx, helpersWait, browser(), args...)
+	cmd := browserCommand(ctx, helpersWait, checkedBrowser(), args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

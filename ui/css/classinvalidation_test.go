@@ -71,10 +71,10 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 		tr := NewTransitions()
 		tr.Compute(root, sheets)
 		for _, class := range []string{"menu open", "menu"} {
-			was := tr.computed
+			was := tr.Restyled()
 			menu.SetAttr("class", class)
 			tr.Compute(root, sheets)
-			if got := tr.computed - was; got != c.want {
+			if got := tr.Restyled() - was; got != c.want {
 				t.Errorf("%s, class %q: %d elements restyled, want %d", c.name, class, got, c.want)
 			}
 			whole, wholeMenu := wideRows(rows)

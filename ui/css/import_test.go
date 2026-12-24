@@ -6,6 +6,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestParseReadsTheImportsABrowserFollows(t *testing.T) {
@@ -146,13 +149,27 @@ func TestAnImportsMediaAndLayerHoldItsRules(t *testing.T) {
 		assert.Equal(t, want, s.Layers[s.Rules[i].Layer-1], "rule %d", i)
 	}
 	assert.Equal(t, "late", s.Layers[s.Rules[4].Layer-1])
-	narrow := mediaOff([]*Sheet{s}, Media{Width: 500, Height: 500})
-	wide := mediaOff([]*Sheet{s}, Media{Width: 700, Height: 500})
-	assert.Equal(t, [][]bool{{true, true, true, true, false}}, narrow)
-	assert.Equal(t, [][]bool{{false, false, false, false, false}}, wide)
-	ranks := layerRanks([]*Sheet{s})[0]
-	assert.Greater(t, ranks[0], ranks[1], "early is named first, and loses to theme")
-	assert.Greater(t, ranks[1], ranks[4], "theme loses to late")
+	narrow := Media{Width: 500, Height: 500}
+	wide := Media{Width: 700, Height: 500}
+	for i := range 4 {
+		assert.False(t, ruleHolds(s, i, narrow), "the import's rule %d under 600px", i)
+		assert.True(t, ruleHolds(s, i, wide), "the import's rule %d at 700px", i)
+	}
+	assert.True(t, ruleHolds(s, 4, narrow), "the sheet's own rule")
+
+	p := dom.NewElement(dom.P)
+	tr := NewTransitions()
+	tr.SetMedia(wide)
+	tr.Compute(page(p), []*Sheet{s})
+	assert.Equal(t, computed.Px(4), styleOf(p).Size.Width, "late, named last, wins over theme")
+	assert.Equal(t, computed.Px(1), styleOf(p).Size.Height, "the import's media rule holds at 700px")
+
+	p = dom.NewElement(dom.P)
+	tr = NewTransitions()
+	tr.SetMedia(narrow)
+	tr.Compute(page(p), []*Sheet{s})
+	assert.Equal(t, computed.Px(4), styleOf(p).Size.Width)
+	assert.NotEqual(t, computed.Px(1), styleOf(p).Size.Height, "the import is off under 600px")
 }
 
 func TestAnImportWithoutALayerNamesItsLayersWhereItStands(t *testing.T) {

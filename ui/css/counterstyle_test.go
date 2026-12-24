@@ -1,4 +1,4 @@
-package css //nolint:testpackage // resolves the unexported counter styles
+package css //nolint:testpackage // reads the unexported references to counter styles
 
 import (
 	"strings"
@@ -38,6 +38,16 @@ func TestCounterStyleRulesAreReadDescriptorByDescriptor(t *testing.T) {
 	assert.Len(t, again.CounterStyles, 2, "the sheet's text reads back the same")
 }
 
+// writtenStyles are the counter styles of s over the predefined ones.
+func writtenStyles(s *Sheet) *counterstyles.Set {
+	var written []*counterstyles.Rule
+	for _, style := range s.CounterStyles {
+		written = append(written, style.Rule)
+	}
+
+	return counterstyles.NewSet(counterstyles.Predefined(), written...)
+}
+
 func TestCounterStylesResolveWhatTheyExtendAndFallBack(t *testing.T) {
 	s, _ := Parse("t.css", `
 @counter-style paren { system: extends lower-alpha; prefix: "("; suffix: ") "; }
@@ -47,7 +57,7 @@ func TestCounterStylesResolveWhatTheyExtendAndFallBack(t *testing.T) {
 @counter-style loop2 { system: extends loop1; }
 @counter-style few { system: numeric; symbols: "0"; }
 `)
-	styles := authorStyles([]*Sheet{s}, Media{})
+	styles := writtenStyles(s)
 	assert.Equal(t, "(L) ", styles.Marker("paren", 2), "what a style extends is the author's where it redefines it")
 	assert.Equal(t, "a", styles.Represent("short", 1))
 	assert.Equal(t, "L", styles.Represent("short", 5), "out of its range, its fallback's representation")
@@ -66,7 +76,7 @@ func TestAMathFunctionWeightCountsAsAWholeNumberAtLeastZero(t *testing.T) {
 @counter-style bar { system: additive; additive-symbols: calc(2.6) 'V', 1 'I'; }
 `)
 	require.Empty(t, warns)
-	styles := authorStyles([]*Sheet{s}, Media{})
+	styles := writtenStyles(s)
 	assert.Equal(t, "X", styles.Represent("foo", 0), "calc(-1) is 0")
 	assert.Equal(t, "I", styles.Represent("foo", 1))
 	assert.Equal(t, "VI", styles.Represent("bar", 4), "calc(2.6) rounds to 3")

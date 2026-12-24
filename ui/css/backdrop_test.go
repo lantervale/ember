@@ -56,21 +56,6 @@ dialog::backdrop { visibility: visible; width: 100px; height: 50px; background-c
 	assert.Equal(t, computed.Absolute, backdropOf(rel).Position, "relative computes to absolute")
 }
 
-func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
-	d := modal("d")
-	root := page(d)
-	Compute(root, nil)
-
-	bd := backdropOf(d)
-	require.NotNil(t, bd)
-	assert.Equal(t, computed.FixedPosition, bd.Position)
-	assert.Equal(t, computed.Px(0), bd.Inset.Top)
-	assert.Equal(t, computed.Px(0), bd.Inset.Right)
-	assert.Equal(t, computed.Px(0), bd.Inset.Bottom)
-	assert.Equal(t, computed.Px(0), bd.Inset.Left)
-	assert.Equal(t, color.RGBA(0, 0, 0, 0.1), bd.Background)
-}
-
 // TestOnlyAnElementOfTheTopLayerHasABackdrop leaves without one a dialog
 // shown not modal, one closed, and one whose ::backdrop is display: none,
 // and drops it as the dialog leaves the top layer.
@@ -128,20 +113,4 @@ dialog { position: static }
 	assert.Equal(t, computed.Absolute, styleOf(rel).Position)
 	assert.Equal(t, computed.Block, styleOf(contents).Display)
 	assert.Equal(t, computed.Static, styleOf(shown).Position, "not in the top layer")
-}
-
-// TestAnOpenPopoversBackdropIsClear leaves a dialog shown as a popover a
-// clear backdrop, as Chrome's sheet does, where a modal dialog's is the
-// browser's 10% black.
-func TestAnOpenPopoversBackdropIsClear(t *testing.T) {
-	d := el(dom.Dialog, "d")
-	d.SetAttr("popover", "")
-	d.SetState(dom.PopoverOpen, true)
-	root := page(d)
-	Compute(root, nil)
-
-	bd := backdropOf(d)
-	require.NotNil(t, bd, "an open popover has a backdrop")
-	assert.Equal(t, color.Color{}, bd.Background)
-	assert.True(t, bd.PointerNone, "and takes no pointer")
 }

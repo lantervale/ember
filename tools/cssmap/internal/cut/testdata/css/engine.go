@@ -10,6 +10,7 @@ const (
 type Computed struct {
 	Align, Depth int
 	Auto         bool
+	shared       bool
 }
 
 type ctx struct {

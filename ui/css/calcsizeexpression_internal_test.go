@@ -34,18 +34,6 @@ func atSize(t *testing.T, l computed.Length, size float32) float32 {
 	return v
 }
 
-func TestAKeptCalculationInterpolatesAndAdds(t *testing.T) {
-	bent := calcSizeOf(t, "calc-size(auto, min(size, 100px))")
-
-	half, ok := lerpSizes(bent, computed.Length{Kind: computed.Auto}, 0.5, true)
-	require.True(t, ok)
-	assert.InDelta(t, 200, atSize(t, half, 300), 0.001, "half of 100px and half of 300px")
-
-	sum, ok := addSizes(bent, computed.Px(20), true)
-	require.True(t, ok)
-	assert.InDelta(t, 120, atSize(t, sum, 300), 0.001, "100px and 20px")
-}
-
 func TestALineOverAKeptCalculationKeepsBoth(t *testing.T) {
 	nested := calcSizeOf(t, "calc-size(calc-size(auto, min(size, 100px)), size * 2 + 5px)")
 

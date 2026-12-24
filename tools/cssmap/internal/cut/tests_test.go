@@ -35,6 +35,7 @@ func TestATestIsOfTheHalfItNames(t *testing.T) {
 		"TestExportedOfBoth":         cut.OfLanguage,
 		"TestConstants":              cut.OfEither,
 		"TestSecondName":             cut.OfEngine,
+		"TestAPrivateField":          cut.OfBoth,
 		"BenchmarkToken":             cut.OfLanguage,
 		"ExampleComputed":            cut.OfEngine,
 	}, halves)
@@ -53,9 +54,10 @@ func TestAFileIsOfTheHalvesOfItsTests(t *testing.T) {
 
 	both := files["halves_test.go"]
 	assert.Equal(t, cut.OfBoth, both.Half)
-	assert.Len(t, both.Halves, 7)
-	assert.Equal(t, 1, both.Count(cut.OfBoth))
-	assert.Equal(t, []string{"ctx"}, both.Private)
+	assert.Len(t, both.Halves, 8)
+	assert.Equal(t, 2, both.Count(cut.OfBoth))
+	assert.ElementsMatch(t, []string{"Computed.shared", "ctx"}, both.Private,
+		"a private field read is a way into what the type keeps private")
 	assert.Contains(t, both.Language, "Token")
 	assert.NotContains(t, both.Language, "kwAuto", "each half can have its own constants")
 }

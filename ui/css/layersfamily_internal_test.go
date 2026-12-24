@@ -47,7 +47,7 @@ func TestEverySizeOfALayerIsResolvedOnTheElement(t *testing.T) {
 			"cover":    {cover},
 			"CONTAIN":  {contain},
 			"10px":     {{Width: computed.Px(10)}},
-			"50% auto": {{Width: percentLength(50)}},
+			"50% auto": {{Width: pct(50)}},
 			"auto 2em": {{Height: computed.Px(20)}},
 			"calc(10% + 1em) 3vw, cover": {
 				{Width: tenAndOneEm, Height: computed.Px(12)},
@@ -60,7 +60,7 @@ func TestEverySizeOfALayerIsResolvedOnTheElement(t *testing.T) {
 		stored: func(c *computed.Computed) []computed.BackgroundSize { return c.OwnRare().MaskSizes },
 		forms: map[string][]computed.BackgroundSize{
 			"auto":           {{}},
-			"cover, 1em 20%": {cover, {Width: computed.Px(10), Height: percentLength(20)}},
+			"cover, 1em 20%": {cover, {Width: computed.Px(10), Height: pct(20)}},
 		},
 	}.check(t, propMaskSize)
 }
@@ -85,10 +85,10 @@ func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.BackgroundPositionsX },
 		forms: map[string][]computed.BackgroundPosition{
-			"left":            {fromLeft(percentLength(0))},
-			"center":          {fromLeft(percentLength(50))},
-			"RIGHT":           {fromLeft(percentLength(100))},
-			"x-end 10%":       {fromRight(percentLength(10))},
+			"left":            {fromLeft(pct(0))},
+			"center":          {fromLeft(pct(50))},
+			"RIGHT":           {fromLeft(pct(100))},
+			"x-end 10%":       {fromRight(pct(10))},
 			"right 10px, 2em": {fromRight(computed.Px(10)), fromLeft(computed.Px(20))},
 			"calc(50% - 1em)": {fromLeft(halfLessOneEm)},
 		},
@@ -97,27 +97,27 @@ func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.BackgroundPositionsY },
 		forms: map[string][]computed.BackgroundPosition{
-			"top":        {fromTop(percentLength(0))},
-			"center":     {fromTop(percentLength(50))},
+			"top":        {fromTop(pct(0))},
+			"center":     {fromTop(pct(50))},
 			"bottom 1em": {fromBottom(computed.Px(10))},
-			"y-start":    {fromTop(percentLength(0))},
-			"10%, y-end": {fromTop(percentLength(10)), fromTop(percentLength(100))},
+			"y-start":    {fromTop(pct(0))},
+			"10%, y-end": {fromTop(pct(10)), fromTop(pct(100))},
 		},
 	}.check(t, propBackgroundPositionY)
 
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.OwnRare().MaskPositionsX },
 		forms: map[string][]computed.BackgroundPosition{
-			"center":         {fromLeft(percentLength(50))},
-			"right 1em, 10%": {fromRight(computed.Px(10)), fromLeft(percentLength(10))},
+			"center":         {fromLeft(pct(50))},
+			"right 1em, 10%": {fromRight(computed.Px(10)), fromLeft(pct(10))},
 		},
 	}.check(t, propMaskPositionX)
 
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.OwnRare().MaskPositionsY },
 		forms: map[string][]computed.BackgroundPosition{
-			"bottom":          {fromTop(percentLength(100))},
-			"top 1em, center": {fromTop(computed.Px(10)), fromTop(percentLength(50))},
+			"bottom":          {fromTop(pct(100))},
+			"top 1em, center": {fromTop(computed.Px(10)), fromTop(pct(50))},
 		},
 	}.check(t, propMaskPositionY)
 }
