@@ -86,11 +86,11 @@ func listBoxes() []rule {
 		),
 		given(listBox.Descendant(option.Checked()),
 			rules.Important(style.BackgroundColor(lightDark(style.Hex("#cecece"), style.Hex("#545454")))),
-			rules.Important(style.Color(lightDark(style.Hex("#101010"), style.Hex("#fff")))),
+			rules.Important(style.Color(lightDark(style.Hex("#101010"), white))),
 		),
 		given(listBox.Focus().Descendant(option.Checked()),
 			rules.Important(style.BackgroundColor(lightDark(style.Hex("#b3d7ff"), style.Hex("#99c8ff")))),
-			rules.Important(style.Color(lightDark(style.Hex("#000"), style.Hex("#3b3b3b")))),
+			rules.Important(style.Color(lightDark(black, style.Hex("#3b3b3b")))),
 		),
 		givenEach(
 			subjects(
@@ -101,7 +101,7 @@ func listBoxes() []rule {
 		),
 		given(listBox.Focus().Descendant(option.Checked().Disabled()),
 			rules.Important(style.BackgroundColor(lightDark(style.Hex("#dcdcdc"), style.RGBA(59, 59, 59, 0.3)))),
-			rules.Important(style.Color(lightDark(style.Hex("#000"), style.Hex("#3b3b3b")))),
+			rules.Important(style.Color(lightDark(black, style.Hex("#3b3b3b")))),
 		),
 		givenEach(
 			subjects(

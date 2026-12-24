@@ -11,12 +11,14 @@ import (
 
 // The settings of the default look ui/style has no function for.
 
-// gray and green are CSS's colours of those names.
+// The look's colours that CSS has a name for.
 //
 //nolint:gochecknoglobals // constants of a struct type
 var (
+	black = named("black")
 	gray  = named("gray")
 	green = named("green")
+	white = named("white")
 )
 
 // named is CSS's colour of that name, which a copy of an element writes by it.

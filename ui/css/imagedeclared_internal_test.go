@@ -42,10 +42,10 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 func TestALinearGradientWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	t.Parallel()
 	tests := map[string]string{
-		"linear-gradient(red, currentcolor)": "linear-gradient(rgb(255, 0, 0), currentcolor)",
+		"linear-gradient(red, currentcolor)": "linear-gradient(red, currentcolor)",
 		"linear-gradient(to bottom, #ddd, #eee 20%, #ddd)": "linear-gradient(to bottom, rgb(221, 221, 221), " +
 			"rgb(238, 238, 238) 20%, rgb(221, 221, 221))",
-		"linear-gradient(to left, red 0, red 12px)": "linear-gradient(to left, rgb(255, 0, 0) 0px, rgb(255, 0, 0) 12px)",
+		"linear-gradient(to left, red 0, red 12px)": "linear-gradient(to left, red 0px, red 12px)",
 		"linear-gradient(45deg, red, red)":          "",
 		"linear-gradient(to top left, red, red)":    "",
 		"linear-gradient(red, 20%, red)":            "",
