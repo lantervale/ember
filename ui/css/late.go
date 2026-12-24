@@ -355,14 +355,6 @@ func siblingValue(el style.Element, c Component) []Component {
 	return []Component{number}
 }
 
-// lateAsks is what the element noted of the questions a late value asked
-// while it was settled: unshared when an answer was not the custom
-// properties' (the environment, an attribute, the place among the
-// siblings), so the value is kept for no other element.
-type lateAsks struct {
-	unshared bool
-}
-
 // Custom is style.Element's: the custom property name on the element, as the
 // language keeps it ([]Component behind the interface), false where it is not
 // set or in a cycle. In the model the custom properties are the one question
@@ -399,31 +391,6 @@ func (x *ctx) Environment(name string) (any, bool) {
 	text := strconv.FormatFloat(float64(pixels), 'f', -1, 32) + "px"
 
 	return parsedVar(text), true
-}
-
-// Attribute is style.Element's: the element's attribute name as written,
-// else its lowercase one (attributeNamed), false where it has neither. The answer is the element's own: noted as
-// unshared (lateAsks), and the whole style as the element's (perNode), so
-// the style cache holds it for no other element, as attrValue did.
-func (x *ctx) Attribute(name string) (string, bool) {
-	if x.node == nil {
-		return "", false
-	}
-	x.perNode = true
-	x.late.unshared = true
-
-	return attributeNamed(x.node, name)
-}
-
-// SiblingPlace is style.Element's: the element's place among its parent's
-// elements, from 1, and how many they are (siblings). The answer is the
-// element's own: noted as unshared (lateAsks) and the whole style as the
-// element's (perNode), as rewriteMath noted it.
-func (x *ctx) SiblingPlace() (int, int) {
-	x.perNode = true
-	x.late.unshared = true
-
-	return siblings(x.node)
 }
 
 // settled is d's late value settled on the element by settle, and whether it is
