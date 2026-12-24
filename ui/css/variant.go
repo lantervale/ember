@@ -31,13 +31,6 @@ var capsWords = map[string]computed.FontCaps{kwNormal: computed.NormalCaps, kwSm
 	"all-small-caps": computed.AllSmallCaps, "petite-caps": computed.PetiteCaps, "all-petite-caps": computed.AllPetiteCaps,
 	"unicase": computed.Unicase, "titling-caps": computed.TitlingCaps}
 
-// variantLonghands are font-variant's longhands, in the order they
-// serialise.
-//
-//nolint:gochecknoglobals // a shorthand's longhands
-var variantLonghands = []string{propLigatures, propCaps, propAlternates,
-	propNumeric, propEastAsian, propPosition}
-
 // variantGroup is the group of the longhand name word belongs to, -1 for
 // none.
 func variantGroup(name, word string) int {
@@ -106,7 +99,7 @@ func variantText(name string, v []Component) string {
 // each keyword given to the longhand that takes it.
 func expandVariant(v []Component, out map[string][]Component) error {
 	if len(v) == 1 && isWord(v[0], kwNormal, kwNone) {
-		for _, l := range variantLonghands {
+		for _, l := range computed.VariantLonghands {
 			out[l] = []Component{word(kwNormal)}
 		}
 		if isWord(v[0], kwNone) {
@@ -124,7 +117,7 @@ func expandVariant(v []Component, out map[string][]Component) error {
 			}
 			into = propCaps
 		default:
-			for _, l := range variantLonghands {
+			for _, l := range computed.VariantLonghands {
 				if variantGroup(l, c.Text) >= 0 {
 					into = l
 				}
@@ -135,7 +128,7 @@ func expandVariant(v []Component, out map[string][]Component) error {
 		}
 		out[into] = append(out[into], c)
 	}
-	for _, l := range variantLonghands {
+	for _, l := range computed.VariantLonghands {
 		if out[l] == nil {
 			out[l] = []Component{word(kwNormal)}
 		} else if err := checks[l](out[l]); err != nil {
