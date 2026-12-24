@@ -4,6 +4,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/internal/values"
 )
 
 // specifiedColourText writes c, a colour of lab(), lch(), oklab(), oklch()
@@ -29,7 +31,7 @@ func specifiedColourText(c Component) (string, bool) {
 	fn := spaceFunctions[col.Space]
 	if fn == "" {
 		fn = fnColor
-		parts = append(parts, colorSpaceNames[col.Space])
+		parts = append(parts, values.SpaceNames[col.Space])
 		channels = channels[1:]
 	}
 	var alpha *Component

@@ -32,7 +32,7 @@ func specifiedRelative(name string, c Component) (string, bool) {
 	toks = toks[2:]
 	if fn == fnColor {
 		sp = predefinedSpaces[strings.ToLower(toks[0].Text)]
-		parts = append(parts, colorSpaceNames[sp])
+		parts = append(parts, values.SpaceNames[sp])
 		toks = toks[1:]
 	} else if spaceFunctions[sp] != "" {
 		fn = spaceFunctions[sp]
