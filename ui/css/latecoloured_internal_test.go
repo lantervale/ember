@@ -24,8 +24,8 @@ var colouredLonghands = []string{
 }
 
 // Every longhand of the colour family read through variables settles late;
-// the coloured longhands not described (the rule colours, the text fill)
-// have no late form and keep the token path.
+// the rule colours, lists of their own, have no late form yet and keep the
+// token path.
 func TestAColourLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
@@ -36,7 +36,7 @@ func TestAColourLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 		_, read := d.Specified()
 		assert.False(t, read, name)
 	}
-	for _, name := range []string{"-webkit-text-fill-color", "column-rule-color", "row-rule-color"} {
+	for _, name := range []string{"column-rule-color", "row-rule-color"} {
 		assert.Nil(t, props[name].late, name)
 		d := declaration(t, name+": var(--c)")
 		assert.Nil(t, d.Late(), name)
