@@ -114,7 +114,9 @@ func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
 	assert.True(t, moves.lerp(moving, narrow, wide, 0.5))
 	assert.Equal(t, computed.Px(20), moving.OwnGrid().Columns[0].Tracks[0].Min)
 	assert.False(t, moves.lerp(moving, narrow, subgrid, 0.5))
+	assert.False(t, moves.lerp(moving, subgrid, subgrid, 0.5), "two subgrids do not interpolate either")
 	assert.False(t, moves.add(moving, subgrid, wide, false))
+	assert.False(t, moves.add(moving, subgrid, subgrid, false))
 	assert.True(t, moves.equal(subgrid, styled("subgrid")))
 	assert.False(t, moves.equal(subgrid, styled("none")))
 }

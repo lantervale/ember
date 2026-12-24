@@ -143,6 +143,7 @@ func TestAColourKeepsWhetherItIsTheElements(t *testing.T) {
 		style := resolvedOn(t, Element{}, "color: #abc; "+name+": red")
 		assert.Equal(t, hex("red"), colour.stored(style), name)
 		assert.Zero(t, style.CurrentColor&colour.mark, "%s: a colour of its own", name)
+		assert.Equal(t, hex("red"), colour.stored(inheriting(t, style, name)), "%s, inherited", name)
 
 		for _, value := range []string{"currentcolor", "light-dark(currentcolor, red)", "initial"} {
 			own := resolvedOn(t, Element{Parent: style}, "color: #abc; "+name+": "+value)
@@ -171,9 +172,13 @@ func TestAColourThatMayBeAutoKeepsItsFlag(t *testing.T) {
 	assert.Zero(t, own.CurrentColor&computed.AccentCurrent)
 	assert.NotZero(t, own.CurrentColor&computed.CaretCurrent)
 
-	child := inheriting(t, own, "accent-color")
+	child := resolvedOn(t, Element{Parent: own}, "accent-color: auto; accent-color: inherit")
 	assert.False(t, child.AccentAuto)
 	assert.Equal(t, hex("red"), child.AccentColor)
+
+	backToAuto := resolvedOn(t, Element{Parent: own}, "caret-color: auto")
+	assert.True(t, backToAuto.CaretAuto)
+	assert.Zero(t, backToAuto.CurrentColor&computed.CaretCurrent, "auto is no colour of the element")
 }
 
 func TestAWrittenColourIsWorkedOutOnTheElement(t *testing.T) {
@@ -200,9 +205,9 @@ func TestColorOfTheElementIsItsParents(t *testing.T) {
 	assert.Equal(t, hex("red"), own.Color)
 	assert.True(t, own.ColorInherited)
 
-	initial := resolvedOn(t, Element{Parent: parent}, "color: initial")
-	assert.Equal(t, hex("black"), initial.Color)
-	assert.False(t, initial.ColorInherited)
+	light := resolvedOn(t, Element{Parent: parent}, "color: initial")
+	assert.Equal(t, hex("black"), light.Color)
+	assert.False(t, light.ColorInherited)
 
 	dark := resolvedOn(t, Element{Parent: parent}, "color-scheme: dark; color: initial")
 	assert.Equal(t, hex("white"), dark.Color)
