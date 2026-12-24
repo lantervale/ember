@@ -79,12 +79,12 @@ func lateOf[Specified any](
 		if urlTainted(substituted, false) {
 			return none, false
 		}
-		if hasRandom(substituted) && !onlyRandom(v) {
-			substituted = keyRandoms(substituted, written)
+		random := hasRandom(substituted)
+		if random {
+			substituted = drawnRandoms(el, name, written, v, substituted)
 		}
-		substituted = keyedRandoms(name, substituted, drawsFor(el))
 		specified, ok := readBy(grammar, read, substituted)
-		if !ok && hasRandom(substituted) {
+		if !ok && random {
 			specified, ok = readBy(grammar, read, literalRandoms(substituted))
 		}
 

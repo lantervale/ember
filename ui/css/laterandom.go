@@ -5,6 +5,17 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
+// drawnRandoms is substituted, what the value v of the property name stands for on
+// el, with each random() given its number: keyed first, where a function of v
+// brought it in, as one is at parse, to written, the name in the declaration.
+func drawnRandoms(el style.Element, name, written string, v, substituted []Component) []Component {
+	if !onlyRandom(v) {
+		substituted = keyRandoms(substituted, written)
+	}
+
+	return keyedRandoms(name, substituted, drawsFor(el))
+}
+
 // keyedRandoms is v with each random()'s sharing key fixed as the token
 // path fixes it (randomKey), for a late value read on the tokens: a key
 // that needs no element is its number, fixed n, and one the element is
