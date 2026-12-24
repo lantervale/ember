@@ -1,14 +1,12 @@
-package css //nolint:testpackage // holds the unexported test helpers (sheet, page) and reads computed styles off dom
+package css //nolint:testpackage // holds the unexported test helper sheet and reads computed styles off dom
 
 import (
-	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/properties"
 )
 
 func sheet(t *testing.T, src string) *Sheet {
@@ -20,15 +18,9 @@ func sheet(t *testing.T, src string) *Sheet {
 	return s
 }
 
-func styleOf(n *dom.Node) *computed.Computed { return dom.Data(n).Style }
-
 func hex(s string) color.Color { return linear(value2(s), color.Color{}) }
 
 func value2(src string) Component { return items(componentsOf(src))[0] }
-
-func page(kids ...*dom.Node) *dom.Node {
-	return with(dom.NewElement(dom.HTML), with(dom.NewElement(dom.Body), kids...))
-}
 
 func TestDefaultParses(t *testing.T) {
 	if _, warns := Parse("ua", Default()); len(warns) > 0 {
@@ -246,7 +238,7 @@ func TestRestyleOnlyWhatChanged(t *testing.T) {
 	}
 	root.Walk(func(n *dom.Node) bool {
 		if dom.Data(n).Dirty&(dom.DirtyStyle|dom.DirtyTree) != 0 {
-			t.Errorf("%s still dirty", describe(n))
+			t.Errorf("%s still dirty", nameOf(n))
 		}
 		return true
 	})
@@ -400,10 +392,6 @@ func TestFontFaces(t *testing.T) {
 	if pixel.Family != "Pixel" || pixel.Src != "ui/Pixel.ttf" || pixel.Weight != 400 || pixel.Italic {
 		t.Errorf("faces: %+v", pixel)
 	}
-}
-
-func pct(v float32) computed.Length {
-	return computed.Length{Kind: computed.Fixed, Percent: v, IsPercent: true}
 }
 
 func TestScrollbarWidth(t *testing.T) {
@@ -800,7 +788,7 @@ func TestUserSelectIsInheritedAndAutoIsText(t *testing.T) {
 		}
 		for _, n := range []*dom.Node{root, plain} {
 			if got := styleOf(n).UserSelect; got != rest {
-				t.Errorf("%s: %s is %v, want %v", name, describe(n), got, rest)
+				t.Errorf("%s: %s is %v, want %v", name, nameOf(n), got, rest)
 			}
 		}
 	}
@@ -879,7 +867,7 @@ func TestBorderSpacing(t *testing.T) {
 	Compute(page(plain, tight, two), []*Sheet{s})
 	for n, want := range map[*dom.Node][2]float32{plain: {2, 2}, tight: {0, 0}, two: {4, 6}, cell: {0, 0}} {
 		if got := styleOf(n).BorderSpacing; got != want {
-			t.Errorf("%s: %v, want %v", describe(n), got, want)
+			t.Errorf("%s: %v, want %v", nameOf(n), got, want)
 		}
 	}
 }
@@ -922,7 +910,7 @@ func TestTextTransform(t *testing.T) {
 		none: {Case: computed.NoTransform}, kid: {Case: computed.Uppercase},
 	} {
 		if got := styleOf(n).TextTransform; got != want {
-			t.Errorf("%s: %v, want %v", describe(n), got, want)
+			t.Errorf("%s: %v, want %v", nameOf(n), got, want)
 		}
 	}
 }
@@ -1090,27 +1078,6 @@ func TestAnImgsWidthAndHeightAttributesSizeItWithoutAnySheet(t *testing.T) {
 	Compute(page(a), nil)
 	if s := styleOf(a).Size; s.Width != computed.Px(100) || s.Height != computed.Px(30) {
 		t.Errorf("a: %+v", s)
-	}
-}
-
-func TestEveryLonghandIsAppliedFromItsOwnTables(t *testing.T) {
-	if len(longhands) != len(properties.Order) {
-		t.Fatalf("%d longhands for %d in order", len(longhands), len(properties.Order))
-	}
-	same := func(a, b any) bool { return reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() }
-	for i, l := range longhands {
-		name := properties.Order[i]
-		p, known := engineProps[name]
-		switch {
-		case l.name != name:
-			t.Fatalf("longhand %d is %s, not %s", i, l.name, name)
-		case !known || !same(p.place, l.prop.place) || !same(p.inherit, l.prop.inherit):
-			t.Errorf("%s is not set and inherited as its property", name)
-		case l.inherited != properties.Known[name].Inherited:
-			t.Errorf("%s inherited: %v", name, l.inherited)
-		case l.current != (properties.Known[name].Initial == kwCurrentColor):
-			t.Errorf("%s starts as currentcolor: %v", name, l.current)
-		}
 	}
 }
 

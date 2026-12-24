@@ -15,23 +15,23 @@ func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
 	_, ok := readFontStyle(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 
-	for text, want := range map[string]computedFontStyle{
+	for text, want := range map[string]computed.Font{
 		"normal":         {},
-		"Italic":         {italic: true},
-		"oblique":        {italic: true, slant: computed.FontSlant{Oblique: true, Angle: 14}},
+		"Italic":         {Italic: true},
+		"oblique":        {Italic: true, Slant: computed.FontSlant{Oblique: true, Angle: 14}},
 		"oblique 0deg":   {},
-		"oblique -20deg": {italic: true, slant: computed.FontSlant{Oblique: true, Angle: -20, Given: true}},
+		"oblique -20deg": {Italic: true, Slant: computed.FontSlant{Oblique: true, Angle: -20, Given: true}},
 		"oblique calc(1deg * 10em / 1px)": {
-			italic: true,
-			slant:  computed.FontSlant{Oblique: true, Angle: 90, Given: true},
+			Italic: true,
+			Slant:  computed.FontSlant{Oblique: true, Angle: 90, Given: true},
 		},
 	} {
 		style := resolvedOn(t, Element{}, "font-size: 10px; font-style: "+text)
 		child := inheriting(t, style, "font-style")
 
 		for _, font := range []computed.Font{style.Font, child.Font} {
-			assert.Equal(t, want.italic, font.Italic, text)
-			assert.Equal(t, want.slant, font.Slant, text)
+			assert.Equal(t, want.Italic, font.Italic, text)
+			assert.Equal(t, want.Slant, font.Slant, text)
 		}
 	}
 }
@@ -100,7 +100,11 @@ func TestAVerticalLengthIsResolvedOnTheElement(t *testing.T) {
 	assert.True(t, ok)
 	assert.InDelta(t, 2, raised.Shift.Em(), 0, "read with nothing of the element")
 
-	for text, want := range map[string]computedVertical{
+	type vertical struct {
+		align computed.VerticalAlign
+		shift computed.Length
+	}
+	for text, want := range map[string]vertical{
 		"baseline":        {align: computed.AlignBaselineText},
 		"MIDDLE":          {align: computed.AlignMiddle},
 		"2em":             {align: computed.AlignLength, shift: computed.Px(20)},
@@ -118,7 +122,11 @@ func TestAVerticalLengthIsResolvedOnTheElement(t *testing.T) {
 func TestAnIndentIsItsLengthAndTheWordsBesideIt(t *testing.T) {
 	t.Parallel()
 
-	for text, want := range map[string]computedIndent{
+	type indent struct {
+		length            computed.Length
+		hanging, eachLine bool
+	}
+	for text, want := range map[string]indent{
 		"0":                     {length: computed.Px(0)},
 		"2em":                   {length: computed.Px(20)},
 		"calc(1em * 2) hanging": {length: computed.Px(20), hanging: true},

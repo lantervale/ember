@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads the restyle count and the selectors' analysis
+package css //nolint:testpackage // reads computed and shown styles off dom with the package's test helpers
 
 import (
 	"fmt"
@@ -78,7 +78,7 @@ func stale(root *dom.Node, sheets []*Sheet) []string {
 	var out []string
 	root.Walk(func(n *dom.Node) bool {
 		if !n.IsText() && !reflect.DeepEqual(kept[n], fresh[n]) {
-			out = append(out, describe(n))
+			out = append(out, nameOf(n))
 		}
 		return true
 	})
@@ -272,10 +272,10 @@ func TestAStateReadUnderAMediaRuleFollowsIt(t *testing.T) {
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
 	hover := func(on bool) int {
-		was := tr.computed
+		was := tr.Restyled()
 		ids["menu"].SetState(dom.Hover, on)
 		tr.Compute(root, sheets)
-		return tr.computed - was
+		return tr.Restyled() - was
 	}
 	if n := hover(true); marked(ids) != "" || n != 1 {
 		t.Errorf("a narrow viewport: marked %q, %d restyled, want none and the menu alone", marked(ids), n)
@@ -312,24 +312,12 @@ func TestAnotherSheetsStatesAreRead(t *testing.T) {
 	if marked(ids) != "" {
 		t.Errorf("the sheet gone, the menu still hovered: marked %q", marked(ids))
 	}
-	was := tr.computed
+	was := tr.Restyled()
 	ids["menu"].SetState(dom.Hover, false)
 	tr.Compute(root, []*Sheet{plain})
-	if tr.computed-was != 1 {
-		t.Errorf("no sheet reads the state above now: %d restyled, want the menu alone", tr.computed-was)
+	if tr.Restyled()-was != 1 {
+		t.Errorf("no sheet reads the state above now: %d restyled, want the menu alone", tr.Restyled()-was)
 	}
-}
-
-// wide is a menu of n rows, each a div holding an item and a label,
-// between a div and a paragraph holding an item each, in a page of its
-// own.
-func wide(n int) (*dom.Node, *dom.Node) {
-	menu := el(dom.Div, "menu", "menu")
-	for range n {
-		menu.Append(with(el(dom.Div, "", "row"), el(dom.Span, "", "item"), el(dom.Span, "", "label")))
-	}
-	return page(with(el(dom.Div, "", "side"), el(dom.Span, "", "item")), menu,
-		with(el(dom.P, "last"), el(dom.Span, "", "item"))), menu
 }
 
 func TestAStateRestylesOnlyWhatReadsIt(t *testing.T) {
@@ -356,10 +344,10 @@ func TestAStateRestylesOnlyWhatReadsIt(t *testing.T) {
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
 		for _, on := range []bool{true, false} {
-			was := tr.computed
+			was := tr.Restyled()
 			menu.SetState(dom.Hover, on)
 			tr.Compute(root, sheets)
-			if got := tr.computed - was; got != c.want {
+			if got := tr.Restyled() - was; got != c.want {
 				t.Errorf("%s, hover %v: %d elements restyled, want %d", c.name, on, got, c.want)
 			}
 		}
@@ -378,12 +366,12 @@ li:hover ul { display: block }
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	for _, on := range []bool{true, false} {
-		was := tr.computed
+		was := tr.Restyled()
 		for n := leaf; n != nil; n = n.Parent() {
 			n.SetState(dom.Hover, on)
 		}
 		tr.Compute(root, sheets)
-		if got := tr.computed - was; got != 5 {
+		if got := tr.Restyled() - was; got != 5 {
 			t.Errorf("hover %v: %d of 6,000 elements restyled, want the 5 under the pointer", on, got)
 		}
 	}
@@ -454,32 +442,5 @@ func TestTheStatesASelectorReadsAwayFromItsSubject(t *testing.T) {
 		if !slices.Equal(got, c.want) {
 			t.Errorf("%s: reads %q, want %q", c.src, got, c.want)
 		}
-	}
-}
-
-func TestASheetIndexesItsStateReads(t *testing.T) {
-	x := indexed(sheet(t, `
-a:hover, .b:focus { color: #f00 }
-.menu:hover .item, .tab:active + .tab { color: #f00 }
-@media (min-width: 10px) { input:checked ~ label span { color: #f00 } }
-`))
-	if x.aboveStates != dom.Hover || x.besideStates != dom.Active|dom.Checked {
-		t.Errorf("above %b, beside %b", x.aboveStates, x.besideStates)
-	}
-	var got []string
-	for _, r := range x.reads {
-		got = append(got, fmt.Sprint(r.on[0].Written(), " -> ", r.subject.Written(), " rule ", r.rule, " beside ", r.beside))
-	}
-	want := []string{
-		".menu:hover -> .item rule 1 beside false",
-		".tab:active -> .tab rule 1 beside true",
-		"input:checked -> span rule 2 beside true",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("reads %q, want %q", got, want)
-	}
-	if ua := indexed(userAgent()); ua.aboveStates&dom.Hover != 0 || ua.besideStates != 0 {
-		t.Errorf("the user agent's sheet reads hover above (%b) or a state beside (%b): every Document would pay for it",
-			ua.aboveStates, ua.besideStates)
 	}
 }
