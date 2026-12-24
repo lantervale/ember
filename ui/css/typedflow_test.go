@@ -3,8 +3,6 @@ package css_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/require"
-
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -44,31 +42,4 @@ func TestAVerticalAlignWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 		"vertical-align: -10%":        style.VerticalAlign(style.RaisedBy(style.Percent(-10))),
 		"vertical-align: inherit":     style.VerticalAlign(style.Inherit),
 	})
-}
-
-func TestAWhiteSpaceWrittenInGoSaysWhatItsLonghandsDo(t *testing.T) {
-	t.Parallel()
-
-	kinds := []struct {
-		group                style.Group
-		collapse, wrap, trim string
-	}{
-		{style.WhiteSpace(style.WhiteSpaceNormal), "collapse", "wrap", "none"},
-		{style.WhiteSpace(style.WhiteSpaceNoWrap), "collapse", "nowrap", "none"},
-		{style.WhiteSpace(style.WhiteSpacePre), "preserve", "nowrap", "none"},
-		{style.WhiteSpace(style.WhiteSpacePreWrap), "preserve", "wrap", "none"},
-		{style.WhiteSpace(style.WhiteSpacePreLine), "preserve-breaks", "wrap", "none"},
-		{style.WhiteSpace(style.WhiteSpaceBreakSpaces), "break-spaces", "wrap", "none"},
-		{style.WhiteSpace(style.Inherit), "inherit", "inherit", "inherit"},
-	}
-
-	for _, kind := range kinds {
-		require.Len(t, kind.group, 3)
-
-		saysAsWritten(t, map[string]style.Declaration{
-			"white-space-collapse: " + kind.collapse: kind.group[0],
-			"text-wrap-mode: " + kind.wrap:           kind.group[1],
-			"white-space-trim: " + kind.trim:         kind.group[2],
-		})
-	}
 }

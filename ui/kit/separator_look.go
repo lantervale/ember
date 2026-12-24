@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // separatorLook replaces hr's own look, Chrome's included: a line of the border colour.
 func separatorLook() []rule {
@@ -16,8 +19,8 @@ func separatorLook() []rule {
 			"background-color: var(--border-color)",
 			"overflow: visible",
 		),
-		on(separator.Class("kit-divider"),
-			"margin: 0",
+		typed(separator.Class("kit-divider"),
+			style.Margin(style.Px(0)),
 		),
 		// An hr doesn't stretch across a flex line, in Chrome as in ui: a vertical one is a line
 		// tall.
@@ -27,8 +30,8 @@ func separatorLook() []rule {
 			"margin: 0 4px",
 			"flex-shrink: 0",
 		),
-		on(vertical.Class("kit-divider"),
-			"margin: 0",
+		typed(vertical.Class("kit-divider"),
+			style.Margin(style.Px(0)),
 		),
 	}
 }

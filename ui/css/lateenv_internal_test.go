@@ -108,3 +108,37 @@ func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
 		assert.False(t, e.isSettled, "an answer of the environment is kept for no other element")
 	}
 }
+
+// What the environment answers is a number; the reader gets it as the text of
+// a length, "0px" for a notch no desktop has.
+func TestTheEnvironmentAnswersALengthOfItsVariables(t *testing.T) {
+	x := &ctx{c: computed.Blank(), env: &measures{}}
+	x.env.titleBar = media.TitleBarArea{X: 78, Y: 0, Width: 500.5, Height: 28}
+
+	for name, want := range map[string]string{
+		"safe-area-inset-top":    "0px",
+		"keyboard-inset-height":  "0px",
+		"titlebar-area-x":        "78px",
+		"titlebar-area-y":        "0px",
+		"titlebar-area-width":    "500.5px",
+		"titlebar-area-height":   "28px",
+		"titlebar-area-depth":    "",
+		"Safe-Area-Inset-Top":    "",
+		"viewport-segment-width": "",
+	} {
+		value, defined := x.Environment(name)
+
+		tokens, _ := value.([]Component)
+		assert.Equal(t, want, join(tokens), name)
+		assert.Equal(t, want != "", defined, name)
+	}
+}
+
+func TestATitleBarNotDrawnHasNoArea(t *testing.T) {
+	x := &ctx{c: computed.Blank(), env: &measures{}}
+
+	_, ok := x.Environment("titlebar-area-height")
+
+	assert.False(t, ok, "env(titlebar-area-height) with no title bar area")
+	assert.True(t, x.env.titleBarRead, "the title bar was asked about: it is noted")
+}

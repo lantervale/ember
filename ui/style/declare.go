@@ -22,3 +22,37 @@ func declare[Specified any](name string, value any) Declaration {
 
 	return rules.NewDeclaration(parts)
 }
+
+// declareFrom is declare for a property whose specified value is made of the
+// Given a caller writes: of the one given, or of the one a late value settles to.
+func declareFrom[Given, Specified any](
+	name string,
+	value any,
+	specified func(Given) Specified,
+) Declaration {
+	switch given := value.(type) {
+	case *Late[Given]:
+		return declare[Specified](name, lateFrom(given, specified))
+	case Given:
+		return declare[Specified](name, specified(given))
+	default:
+		return declare[Specified](name, value)
+	}
+}
+
+// lateFrom is late with the value it settles to made into what specified gives.
+func lateFrom[Given, Specified any](
+	late *Late[Given],
+	specified func(Given) Specified,
+) *Late[Specified] {
+	return &Late[Specified]{
+		For: func(el Element) (Value[Specified], bool) {
+			settled, ok := late.For(el)
+
+			return Value[Specified]{
+				Specified: specified(settled.Specified),
+				Keyword:   settled.Keyword,
+			}, ok
+		},
+	}
+}

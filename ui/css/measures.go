@@ -1,8 +1,8 @@
+//ember:token-free
 package css
 
 import (
 	"math"
-	"strconv"
 	"strings"
 	"unique"
 
@@ -88,35 +88,33 @@ var zeroEnv = map[string]bool{
 	"keyboard-inset-height": true,
 }
 
-// variable is the value of env(name), false when it is undefined: names
-// are case-sensitive, as custom properties.
-func (m *measures) variable(name string) ([]Component, bool) {
+// variable is the value of env(name) in pixels, false when it is undefined:
+// names are case-sensitive, as custom properties.
+func (m *measures) variable(name string) (float32, bool) {
 	if zeroEnv[name] {
-		return parsedVar(zeroPx), true
+		return 0, true
 	}
 	at, ok := strings.CutPrefix(name, "titlebar-area-")
 	if !ok || m == nil {
-		return nil, false
+		return 0, false
 	}
 	m.titleBarRead = true
 	a := m.titleBar
 	if a.Height <= 0 {
-		return nil, false
+		return 0, false
 	}
-	var v float32
 	switch at {
 	case "x":
-		v = a.X
+		return a.X, true
 	case "y":
-		v = a.Y
+		return a.Y, true
 	case propWidth:
-		v = a.Width
+		return a.Width, true
 	case propHeight:
-		v = a.Height
-	default:
-		return nil, false
+		return a.Height, true
 	}
-	return parsedVar(strconv.FormatFloat(float64(v), 'f', -1, 32) + "px"), true
+
+	return 0, false
 }
 
 // fontUnits are f's, or what CSS has for a font that says nothing: half

@@ -3,14 +3,47 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
+// sourceImage is the engine's half of a longhand of one image kept as an
+// address, a gradient and its text, border-image-source's and
+// mask-border-source's: the image read, in the element's scheme where
+// schemed says, worked out by resolve and stored by store, inherited by
+// inherit, flipping halfway.
+type sourceImage struct {
+	schemed bool
+	resolve func(x *ctx, s specifiedImage) computed.Image
+	store   func(c *computed.Computed, img computed.Image)
+	inherit func(dst, src *computed.Computed)
+}
+
+// lateProp is d met with its language l, in the table's shape: the image
+// worked out, its text written as l says, settled late on the element where
+// its value is read through variables.
+func (d sourceImage) lateProp(l imageLanguage) prop {
+	each := func(x *ctx, s specifiedImage) computed.Image {
+		if d.schemed {
+			s = x.schemed(s)
+		}
+		img := d.resolve(x, s)
+		img.Text = l.text(x, s)
+
+		return img
+	}
+
+	return describedFlagged[specifiedImage, computed.Image]{
+		resolve: each,
+		store:   d.store,
+		inherit: d.inherit,
+		anim:    anim{kind: discrete},
+	}.lateProp(l.image)
+}
+
 // borderImageSourceProp is border-image-source: a picture by its address,
-// or a gradient, kept as a background image's is. A border image is cut
-// from a picture: an image() of a colour is the composed picture of that
-// colour, by its address.
+// or a gradient, kept as a background image's is, read in the element's
+// scheme. A border image is cut from a picture: an image() of a colour is
+// the composed picture of that colour, by its address.
 func borderImageSourceProp() prop {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
-		s = x.schemed(s)
 		img := x.resolveImage(s)
 		if s.Kind == imgFunction {
 			img.Source, img.Gradient = x.imageFunctionAddress(s.Function), nil
@@ -26,22 +59,16 @@ func borderImageSourceProp() prop {
 		store(dst, src.BorderImage)
 	}
 
-	p := describedFlagged[specifiedImage, computed.Image]{
-		resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.lateProp(reads(readSourceImage))
-	p.set = settingSourceInScheme(func(x *ctx, s specifiedImage) {
-		store(x.c, resolve(x, s))
-	})
-
-	return p
+	return sourceImage{schemed: true, resolve: resolve, store: store, inherit: inherit}.
+		lateProp(imagesRead(reads(readSourceImage)))
 }
 
 // maskBorderSourceProp is mask-border-source: the image's address and its
-// text, flipping halfway.
+// text, the image as written, never in the element's scheme.
 func maskBorderSourceProp() prop {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
-		return computed.Image{Source: x.sourceAddress(s), Text: x.imageTextOf(s)}
+		return computed.Image{Source: x.sourceAddress(s)}
 	}
 	store := func(c *computed.Computed, img computed.Image) {
 		mask := get(c)
@@ -51,9 +78,8 @@ func maskBorderSourceProp() prop {
 		store(dst, src.MaskBorder.Image)
 	}
 
-	return describedFlagged[specifiedImage, computed.Image]{
-		resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.lateProp(reads(readSourceAsWritten))
+	return sourceImage{resolve: resolve, store: store, inherit: inherit}.
+		lateProp(imagesRead(reads(readSourceAsWritten)))
 }
 
 // maskBoxSourceProp is -webkit-mask-box-image-source: a picture's address.

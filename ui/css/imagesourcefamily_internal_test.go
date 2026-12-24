@@ -53,7 +53,7 @@ func imageContext() *ctx {
 func TestBorderImageSourceIsDescribed(t *testing.T) {
 	t.Parallel()
 
-	p := props["border-image-source"]
+	p := props[propBorderImageSource]
 	require.NotNil(t, p.read)
 	for _, dark := range []bool{false, true} {
 		for _, value := range singleImageValues {
@@ -64,13 +64,14 @@ func TestBorderImageSourceIsDescribed(t *testing.T) {
 			s, ok := readImageAsWritten(schemed)
 			require.True(t, ok, value)
 			want := x.resolveImage(s)
+			want.Text = x.imageTextOf(s)
 			if isImageFunction(v[0]) {
 				want.Source, want.Gradient = x.imageFunctionSource(schemed[0]), nil
 			}
 
 			set, placed := imageContext(), imageContext()
 			set.c.Dark, placed.c.Dark = dark, dark
-			p.set(set, v)
+			p.readAndPlace(set, v)
 			read, ok := p.read(v)
 			require.True(t, ok, value)
 			p.place(placed, read)
@@ -97,7 +98,7 @@ func TestMaskBoxImageSourceIsDescribed(t *testing.T) {
 		want := imageSource(x, v)
 
 		set, placed := imageContext(), imageContext()
-		p.set(set, v)
+		p.readAndPlace(set, v)
 		read, ok := p.read(v)
 		require.True(t, ok, value)
 		p.place(placed, read)
@@ -120,7 +121,7 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 		v := singleImage(t, propMaskBorderSource, value)
 		x := imageContext()
 		set, placed := imageContext(), imageContext()
-		p.set(set, v)
+		p.readAndPlace(set, v)
 		read, ok := p.read(v)
 		require.True(t, ok, value)
 		p.place(placed, read)
@@ -134,13 +135,13 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 		}
 	}
 	gradient := imageContext()
-	p.set(gradient, singleImage(t, propMaskBorderSource, "linear-gradient(red, blue)"))
+	p.readAndPlace(gradient, singleImage(t, propMaskBorderSource, "linear-gradient(red, blue)"))
 	assert.Equal(t, "red", gradient.c.MaskBorder.Image.Source, "a gradient's first word for an address: a gap")
 
 	schemed := imageContext()
 	schemed.c.Dark = true
 	v := singleImage(t, propMaskBorderSource, "image(light-dark(red, blue))")
-	p.set(schemed, v)
+	p.readAndPlace(schemed, v)
 	assert.Equal(t, imageSource(schemed, v), schemed.c.MaskBorder.Image.Source,
 		"never rewritten in the element's scheme, as the token path left it")
 	assert.Equal(t, "cross-fade(#ff0000)", schemed.c.MaskBorder.Image.Source, "the light side, in a dark scheme")
@@ -166,7 +167,7 @@ func TestListStyleImageIsDescribed(t *testing.T) {
 		}
 
 		set, placed := imageContext(), imageContext()
-		p.set(set, v)
+		p.readAndPlace(set, v)
 		read, ok := p.read(v)
 		require.True(t, ok, value)
 		p.place(placed, read)
@@ -201,7 +202,7 @@ func TestTheImageSlicesAreDescribed(t *testing.T) {
 		{"fill 1 2 3 4", computed.Sides[computed.ImageSlice]{Top: num(1), Right: num(2), Bottom: num(3), Left: num(4)}, true},
 	}
 	slices := map[string]func(*computed.Computed) *computed.Image{
-		"border-image-slice": func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage },
+		propBorderImageSlice: func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage },
 		propMaskBorderSlice:  func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image },
 		propMaskBoxSlice:     func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image },
 	}
@@ -211,7 +212,7 @@ func TestTheImageSlicesAreDescribed(t *testing.T) {
 		for _, c := range cases {
 			v := singleImage(t, name, c.value)
 			set, placed := imageContext(), imageContext()
-			p.set(set, v)
+			p.readAndPlace(set, v)
 			read, ok := p.read(v)
 			require.True(t, ok, c.value)
 			p.place(placed, read)

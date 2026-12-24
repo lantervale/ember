@@ -120,7 +120,7 @@ func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
 		longhand := props[declarations[0].Name()]
 		set, placed := &ctx{c: computed.Blank()}, &ctx{c: computed.Blank()}
 
-		longhand.set(set, items(sourceOf(&declarations[0]).value))
+		longhand.readAndPlace(set, items(sourceOf(&declarations[0]).value))
 		longhand.place(placed, readAtParse(t, declaration))
 
 		assert.Equal(t, set.anims, placed.anims, declaration)
@@ -128,4 +128,33 @@ func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
 	}
 
 	assert.Panics(t, func() { props[propAnimationDuration].place(&ctx{}, "1s") }, "a value of another type")
+}
+
+func TestEntriesAreReadByTheLanguageThenPlacedByTheEngine(t *testing.T) {
+	t.Parallel()
+	delays := transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays })
+	p := delays.lateProp(entriesOf(readTime))
+	x := &ctx{c: computed.Blank()}
+
+	specified, read := p.read(items(componentsOf("1s, 200ms")))
+	require.True(t, read)
+	p.place(x, specified)
+
+	assert.Equal(t, []float32{1, 0.2}, x.trans.Delays)
+	assert.NotNil(t, p.late, "a list read through variables is settled on the element")
+	assert.PanicsWithValue(t,
+		"css: a string placed on a longhand reading []float32",
+		func() { p.place(x, "1s") },
+	)
+}
+
+func TestAnEntryThatReadsAsNothingMakesTheListReadAsNothing(t *testing.T) {
+	t.Parallel()
+	times := entriesOf(readTime)
+
+	_, read := times.read(items(componentsOf("1s, none")))
+	assert.False(t, read)
+
+	_, read = times.read(nil)
+	assert.False(t, read, "no entry at all")
 }

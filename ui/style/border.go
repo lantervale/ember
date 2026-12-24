@@ -5,53 +5,55 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-// LineWidth is what BorderTopWidth takes: how thick a line is, LineOf a size or
-// one of the three widths every page shares.
-type LineWidth = values.Width
+// BorderWidthWord is a border's width by its name, one of the three every page
+// shares.
+type BorderWidthWord = values.Width
 
-// The widths a line has by name: 1, 3 and 5 pixels.
+// The widths with a name: 1, 3 and 5 pixels.
 //
 //nolint:gochecknoglobals // constants of a struct type
 var (
-	LineThin   = LineWidth{Named: true, Pixels: 1}
-	LineMedium = LineWidth{Named: true, Pixels: 3}
-	LineThick  = LineWidth{Named: true, Pixels: 5}
+	BorderThin   = namedBorderWidth(1)
+	BorderMedium = namedBorderWidth(3)
+	BorderThick  = namedBorderWidth(5)
 )
 
-// LineOf is a line as thick as size, a length of 0 or more.
-func LineOf(size Size) LineWidth {
-	return LineWidth{Length: size}
+func namedBorderWidth(pixels float32) BorderWidthWord {
+	return BorderWidthWord{
+		Named:  true,
+		Pixels: pixels,
+	}
 }
 
-// LineWidthValue is what a border's width is given: a LineWidth, a keyword of the
-// cascade, or a late value.
-type LineWidthValue interface {
-	LineWidth | Keyword | *Late[LineWidth]
+// BorderWidthValue is what a border's width is given: a Size, a BorderWidthWord, a
+// keyword of the cascade, or a late Size.
+type BorderWidthValue interface {
+	Size | BorderWidthWord | Keyword | *Late[Size]
 }
 
 // BorderTopWidth is the thickness of an element's top border, which is only drawn
-// with a style (BorderTopStyle).
-func BorderTopWidth[V LineWidthValue](value V) Declaration {
-	return declare[LineWidth]("border-top-width", value)
+// with a style (BorderTopStyle). It is a length of 0 or more, never a percentage.
+func BorderTopWidth[V BorderWidthValue](value V) Declaration {
+	return declareFrom("border-top-width", value, borderWidthOf)
 }
 
 // BorderRightWidth is BorderTopWidth on the right.
-func BorderRightWidth[V LineWidthValue](value V) Declaration {
-	return declare[LineWidth]("border-right-width", value)
+func BorderRightWidth[V BorderWidthValue](value V) Declaration {
+	return declareFrom("border-right-width", value, borderWidthOf)
 }
 
 // BorderBottomWidth is BorderTopWidth at the bottom.
-func BorderBottomWidth[V LineWidthValue](value V) Declaration {
-	return declare[LineWidth]("border-bottom-width", value)
+func BorderBottomWidth[V BorderWidthValue](value V) Declaration {
+	return declareFrom("border-bottom-width", value, borderWidthOf)
 }
 
 // BorderLeftWidth is BorderTopWidth on the left.
-func BorderLeftWidth[V LineWidthValue](value V) Declaration {
-	return declare[LineWidth]("border-left-width", value)
+func BorderLeftWidth[V BorderWidthValue](value V) Declaration {
+	return declareFrom("border-left-width", value, borderWidthOf)
 }
 
 // BorderWidth is the same thickness on the four sides.
-func BorderWidth[V LineWidthValue](all V) Group {
+func BorderWidth[V BorderWidthValue](all V) Group {
 	return Group{
 		BorderTopWidth(all),
 		BorderRightWidth(all),
@@ -60,54 +62,59 @@ func BorderWidth[V LineWidthValue](all V) Group {
 	}
 }
 
-// LineStyle is what BorderTopStyle takes: how a line is drawn.
-type LineStyle = values.BorderStyle
+// borderWidthOf is the border width of a length.
+func borderWidthOf(size Size) values.Width {
+	return values.Width{Length: size}
+}
 
-// The styles of a line. LineHidden draws nothing, as LineNone, and wins over the
-// other borders where those of a table are collapsed.
+// BorderStyleKind is what BorderTopStyle takes: how a border is drawn.
+type BorderStyleKind = values.BorderStyle
+
+// The styles of a border. BorderHidden draws nothing, as BorderNone, and wins over
+// the other borders where those of a table are collapsed.
 //
 //nolint:gochecknoglobals // constants of a struct type
 var (
-	LineNone   = LineStyle{Style: computed.BorderNone}
-	LineHidden = LineStyle{Style: computed.BorderNone, Hidden: true}
-	LineSolid  = LineStyle{Style: computed.BorderSolid}
-	LineDashed = LineStyle{Style: computed.BorderDashed}
-	LineDotted = LineStyle{Style: computed.BorderDotted}
-	LineDouble = LineStyle{Style: computed.BorderDouble}
-	LineGroove = LineStyle{Style: computed.BorderGroove}
-	LineRidge  = LineStyle{Style: computed.BorderRidge}
-	LineInset  = LineStyle{Style: computed.BorderInset}
-	LineOutset = LineStyle{Style: computed.BorderOutset}
+	BorderNone   = BorderStyleKind{Style: computed.BorderNone}
+	BorderHidden = BorderStyleKind{Style: computed.BorderNone, Hidden: true}
+	BorderSolid  = BorderStyleKind{Style: computed.BorderSolid}
+	BorderDashed = BorderStyleKind{Style: computed.BorderDashed}
+	BorderDotted = BorderStyleKind{Style: computed.BorderDotted}
+	BorderDouble = BorderStyleKind{Style: computed.BorderDouble}
+	BorderGroove = BorderStyleKind{Style: computed.BorderGroove}
+	BorderRidge  = BorderStyleKind{Style: computed.BorderRidge}
+	BorderInset  = BorderStyleKind{Style: computed.BorderInset}
+	BorderOutset = BorderStyleKind{Style: computed.BorderOutset}
 )
 
-// LineStyleValue is what a border's style is given: a LineStyle, a keyword of the
-// cascade, or a late value.
-type LineStyleValue interface {
-	LineStyle | Keyword | *Late[LineStyle]
+// BorderStyleValue is what a border's style is given: a BorderStyleKind, a keyword of
+// the cascade, or a late value.
+type BorderStyleValue interface {
+	BorderStyleKind | Keyword | *Late[BorderStyleKind]
 }
 
 // BorderTopStyle is how an element's top border is drawn.
-func BorderTopStyle[V LineStyleValue](value V) Declaration {
-	return declare[LineStyle]("border-top-style", value)
+func BorderTopStyle[V BorderStyleValue](value V) Declaration {
+	return declare[BorderStyleKind]("border-top-style", value)
 }
 
 // BorderRightStyle is BorderTopStyle on the right.
-func BorderRightStyle[V LineStyleValue](value V) Declaration {
-	return declare[LineStyle]("border-right-style", value)
+func BorderRightStyle[V BorderStyleValue](value V) Declaration {
+	return declare[BorderStyleKind]("border-right-style", value)
 }
 
 // BorderBottomStyle is BorderTopStyle at the bottom.
-func BorderBottomStyle[V LineStyleValue](value V) Declaration {
-	return declare[LineStyle]("border-bottom-style", value)
+func BorderBottomStyle[V BorderStyleValue](value V) Declaration {
+	return declare[BorderStyleKind]("border-bottom-style", value)
 }
 
 // BorderLeftStyle is BorderTopStyle on the left.
-func BorderLeftStyle[V LineStyleValue](value V) Declaration {
-	return declare[LineStyle]("border-left-style", value)
+func BorderLeftStyle[V BorderStyleValue](value V) Declaration {
+	return declare[BorderStyleKind]("border-left-style", value)
 }
 
 // BorderStyle is the same style on the four sides.
-func BorderStyle[V LineStyleValue](all V) Group {
+func BorderStyle[V BorderStyleValue](all V) Group {
 	return Group{
 		BorderTopStyle(all),
 		BorderRightStyle(all),
@@ -147,48 +154,41 @@ func BorderColor[V ColorValue](all V) Group {
 	}
 }
 
-// TableBorders is what BorderCollapse takes: whether the cells of a table share
-// their borders.
-type TableBorders = bool
+// BorderCollapseKind is what BorderCollapse takes: whether the cells of a table
+// share their borders.
+type BorderCollapseKind = bool
 
 // The borders of a table's cells: each its own, or one between two cells.
 const (
-	BordersSeparate  TableBorders = false
-	BordersCollapsed TableBorders = true
+	BorderSeparate  BorderCollapseKind = false
+	BorderCollapsed BorderCollapseKind = true
 )
 
-// TableBordersValue is what BorderCollapse is given: a TableBorders, a keyword of
-// the cascade, or a late value.
-type TableBordersValue interface {
-	TableBorders | Keyword | *Late[TableBorders]
+// BorderCollapseValue is what BorderCollapse is given: a BorderCollapseKind, a
+// keyword of the cascade, or a late value.
+type BorderCollapseValue interface {
+	BorderCollapseKind | Keyword | *Late[BorderCollapseKind]
 }
 
 // BorderCollapse is whether the cells of a table share their borders.
-func BorderCollapse[V TableBordersValue](value V) Declaration {
-	return declare[TableBorders]("border-collapse", value)
+func BorderCollapse[V BorderCollapseValue](value V) Declaration {
+	return declare[BorderCollapseKind]("border-collapse", value)
 }
 
-// CellSpacing is what BorderSpacing takes: the room between the cells of a table,
-// SpacingOf the same both ways or SpacingXY.
-type CellSpacing = values.BorderSpacing
-
-// SpacingOf is the same room across and down.
-func SpacingOf(size Size) CellSpacing {
-	return SpacingXY(size, size)
+// BorderSpacing is the room between the cells of a table whose borders are apart,
+// the same across and down: a length of 0 or more, never a percentage.
+func BorderSpacing[V SizeValue](all V) Declaration {
+	return declareFrom("border-spacing", all, evenSpacing)
 }
 
-// SpacingXY is a room across, between two columns, and one down, between two rows.
-func SpacingXY(across, down Size) CellSpacing {
-	return CellSpacing{across, down}
+// BorderSpacingXY is BorderSpacing with a room across, between two columns, and one
+// down, between two rows.
+func BorderSpacingXY(across, down Size) Declaration {
+	spacing := values.BorderSpacing{across, down}
+
+	return declare[values.BorderSpacing]("border-spacing", spacing)
 }
 
-// CellSpacingValue is what BorderSpacing is given: a CellSpacing, a keyword of the
-// cascade, or a late value.
-type CellSpacingValue interface {
-	CellSpacing | Keyword | *Late[CellSpacing]
-}
-
-// BorderSpacing is the room between the cells of a table whose borders are apart.
-func BorderSpacing[V CellSpacingValue](value V) Declaration {
-	return declare[CellSpacing]("border-spacing", value)
+func evenSpacing(size Size) values.BorderSpacing {
+	return values.BorderSpacing{size, size}
 }

@@ -87,12 +87,12 @@ func tableBordersOf(written []rules.Attribute) []rules.Declaration {
 		declared = append(declared, style.BorderColor(look.color)...)
 	}
 	if look.sized {
-		width := style.LineOf(style.Px(look.width))
+		width := style.Px(look.width)
 		declared = append(declared, style.BorderWidth(width)...)
 	}
 	declared = append(declared, tableStyle(look)...)
 	if look.lines != linesUnset {
-		declared = append(declared, style.BorderCollapse(style.BordersCollapsed))
+		declared = append(declared, style.BorderCollapse(style.BorderCollapsed))
 	}
 
 	return declared
@@ -103,11 +103,11 @@ func tableStyle(look tableLook) []rules.Declaration {
 	case look.framed:
 		return frameStyle(look.frame)
 	case look.bordered && look.coloured:
-		return style.BorderStyle(style.LineSolid)
+		return style.BorderStyle(style.BorderSolid)
 	case look.bordered:
-		return style.BorderStyle(style.LineOutset)
+		return style.BorderStyle(style.BorderOutset)
 	case look.lines != linesUnset && !look.coloured:
-		return style.BorderStyle(style.LineHidden)
+		return style.BorderStyle(style.BorderHidden)
 	default:
 		return nil
 	}
@@ -122,12 +122,12 @@ func frameStyle(frame sides) []rules.Declaration {
 	}
 }
 
-func frameLine(drawn bool) style.LineStyle {
+func frameLine(drawn bool) style.BorderStyleKind {
 	if drawn {
-		return style.LineSolid
+		return style.BorderSolid
 	}
 
-	return style.LineHidden
+	return style.BorderHidden
 }
 
 // cellBordersOf is what a table says of the borders of its cells, a pixel wide: the
@@ -139,7 +139,7 @@ func cellBordersOf(written []rules.Attribute) []rules.Declaration {
 	var lines []rules.Declaration
 	switch look.lines {
 	case linesOfAll:
-		lines = boxedBy(style.LineSolid)
+		lines = boxedBy(style.BorderSolid)
 	case linesOfRows:
 		lines = aboveAndBelow()
 	case linesOfColumns:
@@ -158,9 +158,9 @@ func cellBordersOf(written []rules.Attribute) []rules.Declaration {
 func cellBox(look tableLook) []rules.Declaration {
 	switch {
 	case look.bordered && look.coloured:
-		return boxedBy(style.LineSolid)
+		return boxedBy(style.BorderSolid)
 	case look.bordered:
-		return boxedBy(style.LineInset)
+		return boxedBy(style.BorderInset)
 	default:
 		return nil
 	}
@@ -192,31 +192,31 @@ func columnGroupLinesOf(value string) []rules.Declaration {
 	return append(atBothSides(), color...)
 }
 
-func boxedBy(line style.LineStyle) []rules.Declaration {
-	width := style.BorderWidth(style.LineOf(style.Px(1)))
+func boxedBy(line style.BorderStyleKind) []rules.Declaration {
+	width := style.BorderWidth(style.Px(1))
 
 	return append(width, style.BorderStyle(line)...)
 }
 
 func aboveAndBelow() []rules.Declaration {
-	width := style.LineOf(style.Px(1))
+	width := style.Px(1)
 
 	return []rules.Declaration{
 		style.BorderTopWidth(width),
-		style.BorderTopStyle(style.LineSolid),
+		style.BorderTopStyle(style.BorderSolid),
 		style.BorderBottomWidth(width),
-		style.BorderBottomStyle(style.LineSolid),
+		style.BorderBottomStyle(style.BorderSolid),
 	}
 }
 
 func atBothSides() []rules.Declaration {
-	width := style.LineOf(style.Px(1))
+	width := style.Px(1)
 
 	return []rules.Declaration{
 		style.BorderLeftWidth(width),
-		style.BorderLeftStyle(style.LineSolid),
+		style.BorderLeftStyle(style.BorderSolid),
 		style.BorderRightWidth(width),
-		style.BorderRightStyle(style.LineSolid),
+		style.BorderRightStyle(style.BorderSolid),
 	}
 }
 
@@ -272,7 +272,7 @@ func cellSpacingOf(value string) []rules.Declaration {
 		return nil
 	}
 
-	return []rules.Declaration{style.BorderSpacing(style.SpacingOf(room))}
+	return []rules.Declaration{style.BorderSpacing(room)}
 }
 
 // cellPaddingOf is the cellpadding of a table, which its cells take.

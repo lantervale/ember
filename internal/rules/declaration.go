@@ -35,6 +35,10 @@ type Parts struct {
 	// in the property's own type; Read says it was read.
 	Specified any
 	Read      bool
+	// Longhands are, for a shorthand, what each longhand it sets reads of its
+	// share of the value, by the longhand's name and in its own type; one that
+	// is read on each element is left out.
+	Longhands map[string]any
 	// Late is the value when only an element can settle it (a style.Late of
 	// the property's own type), nil for one read on every element alike;
 	// Read is then false, as the value is read on each element.
@@ -84,6 +88,18 @@ func (d *Declaration) MayInherit() bool { return d.parts.MayInherit }
 // Specified is what the property read of the value, in its own type; false when
 // the value is read on each element.
 func (d *Declaration) Specified() (any, bool) { return d.parts.Specified, d.parts.Read }
+
+// SpecifiedFor is Specified for the longhand name, which the declaration sets
+// itself or as a shorthand; false when its share is read on each element.
+func (d *Declaration) SpecifiedFor(name string) (any, bool) {
+	if d.parts.Read {
+		return d.parts.Specified, d.parts.Name == name
+	}
+
+	specified, read := d.parts.Longhands[name]
+
+	return specified, read
+}
 
 // Late is the value when only an element can settle it, a style.Late of the
 // property's own type behind the interface; nil for any other value.

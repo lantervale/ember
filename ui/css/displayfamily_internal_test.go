@@ -45,7 +45,7 @@ func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
 	assert.Equal(t, cell, d.resolve(x, cell), "display is its own computed value")
 
 	p := displayProp()
-	p.set(x, []Component{component(t, "display: list-item")})
+	p.readAndPlace(x, []Component{component(t, "display: list-item")})
 	assert.Equal(t, values.NewDisplay(values.DisplayParts{Type: computed.Block, ListItem: true}), displayOf(x.c),
 		"the table's entry is the described one")
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
@@ -63,7 +63,7 @@ func TestADisplayPlacedIsTheDisplaySet(t *testing.T) {
 	for name := range displays {
 		v := []Component{word(name)}
 		set := &ctx{c: computed.Blank()}
-		p.set(set, v)
+		p.readAndPlace(set, v)
 
 		s, ok := p.read(v)
 		require.True(t, ok, name)
