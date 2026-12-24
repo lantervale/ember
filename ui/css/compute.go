@@ -1940,13 +1940,13 @@ func gapField(get func(*computed.Computed) *computed.Length) prop {
 // colorField is a colour longhand of the table, settled late on the element
 // where its value is read through variables (late.go), as width is.
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
-	return describedColor(get, how).lateProp()
+	return describedColor(get, how).lateProp(colourLanguage(false))
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
 func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
-	return describedCurrentColor(f, get).lateProp()
+	return describedCurrentColor(f, get).lateProp(colourLanguage(false))
 }
 
 // currentColorMoving is how a colour that may be currentColor, marked by
@@ -2422,7 +2422,7 @@ var props = func() map[string]prop {
 				one(readLength), (*ctx).resolveSpacing, textSpacings),
 			spacingDeclared,
 		),
-		"color": describedTextColor().lateProp(),
+		"color": describedTextColor().lateProp(colourLanguage(false)),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
@@ -2789,7 +2789,7 @@ func scrollbarColor() prop {
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
 func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
-	return describedAutoColor(f, get).lateProp()
+	return describedAutoColor(f, get).lateProp(colourLanguage(true))
 }
 
 // autoColorMoving is how a colour that may be auto or currentColor, marked
