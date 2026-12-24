@@ -119,12 +119,14 @@ func ZIndex[V ZIndexValue](value V) Declaration {
 		return declare[ZIndexPlace](name, value)
 	}
 
-	whole := values.Whole{
+	return declare[ZIndexPlace](name, ZIndexPlace{N: wholeNumber(number)})
+}
+
+func wholeNumber(number int) values.Whole {
+	return values.Whole{
 		Plain: true,
 		Num:   float64(number),
 	}
-
-	return declare[ZIndexPlace](name, ZIndexPlace{N: whole})
 }
 
 // Opacity is how opaque an element and all it holds are, from 0, not seen, to 1.

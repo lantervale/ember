@@ -4,6 +4,15 @@ package css
 // comma-separated list: each reads one layer with nothing of the element.
 type layerLanguage[Specified any] struct {
 	each func(v []Component) (Specified, bool)
+	// write is the text of the whole list, nil for its type's (valueDeclared).
+	write func(layers []Specified) string
+}
+
+// writtenAs is l with write for the text of its lists.
+func (l layerLanguage[Specified]) writtenAs(write func(layers []Specified) string) layerLanguage[Specified] {
+	l.write = write
+
+	return l
 }
 
 // layersOf is the language of a longhand whose layers each reads.
@@ -13,7 +22,8 @@ func layersOf[Specified any](each func(v []Component) (Specified, bool)) layerLa
 
 // language is l as the language of the whole list: every layer read in turn,
 // a layer that reads as nothing making the list read as nothing, which the
-// grammar's check never passes; written by its type (valueDeclared).
+// grammar's check never passes; written by its own write, else by its type
+// (valueDeclared).
 func (l layerLanguage[Specified]) language() language[[]Specified] {
 	readAll := func(v []Component) ([]Specified, bool) {
 		parts := layerParts(v)
@@ -27,8 +37,11 @@ func (l layerLanguage[Specified]) language() language[[]Specified] {
 
 		return out, ok
 	}
+	if l.write == nil {
+		return reads(readAll)
+	}
 
-	return reads(readAll)
+	return reads(readAll).writtenAs(l.write)
 }
 
 // layerParts are the layers of v, split on its commas.

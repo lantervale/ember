@@ -3,6 +3,7 @@ package css
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
@@ -55,6 +56,8 @@ var sizeUses = map[string]sizeUse{
 
 	"font-size": {},
 
+	"vertical-align": {negative: true},
+
 	"top":    {auto: true, negative: true},
 	"right":  {auto: true, negative: true},
 	"bottom": {auto: true, negative: true},
@@ -85,6 +88,11 @@ var sizeUses = map[string]sizeUse{
 	"border-spacing":      {lengthOnly: true},
 	"outline-width":       {lengthOnly: true},
 	"outline-offset":      {lengthOnly: true, negative: true},
+
+	"background-size":       {auto: true},
+	"background-position-x": {negative: true},
+	"background-position-y": {negative: true},
+	"object-position":       {negative: true},
 }
 
 // The numbers font-weight takes.
@@ -180,6 +188,10 @@ func refusedText(d *Declaration) string {
 		if slices.Contains(refusedAligns[d.Name()], value.Position()) {
 			return alignText(value)
 		}
+	case computed.ColorScheme:
+		if value == computed.SchemeOnly {
+			return colorSchemeDeclared(value)
+		}
 	case []string:
 		unnamed := len(value) == 0 || slices.Contains(value, "")
 		if d.Name() == propFontFamily && unnamed {
@@ -197,11 +209,77 @@ func refusedText(d *Declaration) string {
 		if flexFactors[d.Name()] && !countsFromZero(value) {
 			return numberDeclared(value)
 		}
+	case values.Template:
+		if slices.ContainsFunc(value.Tracks, refusedTracks) {
+			return templateDeclared(value)
+		}
+	case values.GridLine:
+		if refusedLine(value) {
+			return gridLineDeclared(value)
+		}
 	default:
 		return refusedSizeText(d.Name(), specified)
 	}
 
 	return ""
+}
+
+// refusedTracks reports whether a grid's template refuses an entry: one with no
+// track, a count under 1, or a track that is no size of one.
+func refusedTracks(entry values.TrackRepeat) bool {
+	automatic := entry.Count == computed.AutoFill || entry.Count == computed.AutoFit
+	counted := automatic || entry.Count >= 1
+	if !counted || len(entry.Tracks) == 0 {
+		return true
+	}
+
+	return slices.ContainsFunc(entry.Tracks, func(track values.Track) bool {
+		uncountable := flexible(track.Max) && !fixedLength(track.Min)
+		if automatic && uncountable {
+			return true
+		}
+
+		oneSize := sizeDeclared(track.Min) == sizeDeclared(track.Max)
+		if flexible(track.Min) && !oneSize {
+			return true
+		}
+
+		return !boundsATrack(track.Min) || !boundsATrack(track.Max)
+	})
+}
+
+// boundsATrack reports whether size is one a grid's track is held to.
+func boundsATrack(size specifiedLength) bool {
+	intrinsic := []computed.LengthKind{computed.Auto, computed.MinContent, computed.MaxContent}
+
+	switch {
+	case flexible(size):
+		return size.Maths().Fr >= 0
+	case size.Kind() == computed.Fixed:
+		return !belowZero(size)
+	default:
+		return size.Sized() == nil && slices.Contains(intrinsic, size.Kind())
+	}
+}
+
+// fixedLength reports whether size is a length or a percentage.
+func fixedLength(size specifiedLength) bool {
+	return size.Kind() == computed.Fixed && !flexible(size)
+}
+
+// flexible reports whether size is a share of the room left.
+func flexible(size specifiedLength) bool {
+	return size.Maths() != nil && size.Maths().IsFlex()
+}
+
+// refusedLine reports a grid line by a number there is no line of: 0, or a span
+// under 1.
+func refusedLine(line values.GridLine) bool {
+	if !line.Numbered || !line.N.Plain {
+		return false
+	}
+
+	return line.N.Num == 0 || line.Span && line.N.Num < 0
 }
 
 // refusedSizeText is specified, a value made of sizes, as a text says it when the
@@ -221,6 +299,10 @@ func refusedSizeText(property string, specified any) string {
 		if value.Kind == values.FontSizeLength && !use.takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
+	case values.Vertical:
+		if value.Align == computed.AlignLength && !use.takes(value.Shift) {
+			return sizeDeclared(value.Shift)
+		}
 	case values.Width:
 		if !value.Named && !use.takes(value.Length) {
 			return widthDeclared(value)
@@ -233,9 +315,34 @@ func refusedSizeText(property string, specified any) string {
 		if !use.takes(value[0]) || !use.takes(value[1]) {
 			return cornerDeclared(value)
 		}
+	case []specifiedLayerSize:
+		refused := func(s specifiedLayerSize) bool {
+			return s.Scale == computed.ScaleNone && (!use.takes(s.Width) || !use.takes(s.Height))
+		}
+		if slices.ContainsFunc(value, refused) {
+			return layerSizesDeclared(value)
+		}
+	case []specifiedAxisPosition:
+		if slices.ContainsFunc(value, func(p specifiedAxisPosition) bool { return !use.takes(p.Offset) }) {
+			return axisPositionsDeclared(endWordOf(property))(value)
+		}
+	case specifiedPosition:
+		if !use.takes(value.X) || !use.takes(value.Y) {
+			return positionDeclared(value)
+		}
 	}
 
 	return ""
+}
+
+// endWordOf is the word of the end of the axis a position longhand places
+// along: bottom for one along y, right otherwise.
+func endWordOf(property string) string {
+	if strings.HasSuffix(property, "-y") {
+		return kwBottom
+	}
+
+	return kwRight
 }
 
 // countsFromZero reports whether number is 0 or more. A sum left to the element

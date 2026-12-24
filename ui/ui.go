@@ -226,6 +226,13 @@ func Style(css string) Arg {
 // Attr sets any attribute, read back with Node.Attr.
 func Attr(name, value string) Arg { return option(func(n *Node) { n.SetAttr(name, value) }) }
 
+// ExactNames says the case of the element's attributes' names counts, as it
+// does on an element that is not HTML (MathML; an svg says it by itself) and
+// on every element of an XML document: attr() in a style then looks for the
+// name as written, where on an HTML element it looks for the lowercase one.
+// Read back with Node.ExactNames, changed with Node.SetExactNames.
+func ExactNames() Arg { return option(func(n *Node) { n.SetExactNames(true) }) }
+
 // Type sets an input's type, read back with Node.Attr("type").
 func Type(t string) Arg { return Attr("type", t) }
 

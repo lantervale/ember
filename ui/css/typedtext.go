@@ -90,6 +90,8 @@ func boxValueDeclared(specified any) string {
 		return borderSpacingDeclared(value)
 	case values.ZIndex:
 		return zIndexDeclared(value)
+	case values.GridLine:
+		return gridLineDeclared(value)
 	case values.Visibility:
 		return visibilityDeclared(value)
 	default:
@@ -640,16 +642,41 @@ func borderSpacingDeclared(s values.BorderSpacing) string {
 	}
 }
 
+// gridLineDeclared is a grid line: auto, or span, the number and the name it has.
+func gridLineDeclared(s values.GridLine) string {
+	var words []string
+	if s.Span {
+		words = append(words, "span")
+	}
+	if s.Numbered {
+		words = append(words, wholeDeclared(s.N))
+	}
+	if s.Name != "" {
+		words = append(words, s.Name)
+	}
+	if len(words) == 0 {
+		return kwAuto
+	}
+
+	return strings.Join(words, " ")
+}
+
+// wholeDeclared is a whole number, or the maths that gives it.
+func wholeDeclared(s values.Whole) string {
+	if s.Plain {
+		return exactNumber(s.Num)
+	}
+
+	return numberDeclared(s.Math)
+}
+
 // zIndexDeclared is a z-index: auto, or its whole number as written.
 func zIndexDeclared(s values.ZIndex) string {
-	switch {
-	case s.Auto:
+	if s.Auto {
 		return kwAuto
-	case s.N.Plain:
-		return exactNumber(s.N.Num)
-	default:
-		return numberDeclared(s.N.Math)
 	}
+
+	return wholeDeclared(s.N)
 }
 
 // visibilityDeclared is a visibility's word.
