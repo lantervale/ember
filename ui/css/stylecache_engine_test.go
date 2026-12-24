@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/selector"
@@ -82,5 +83,39 @@ func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 
 	if c.count != 1 || c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc) != kept {
 		t.Errorf("%d entries kept, want the one used", c.count)
+	}
+}
+
+// The cache empties with the sheets: a restyle under new ones holds only
+// entries it computed.
+func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
+	item := func() *dom.Node { return with(el(dom.Li, "", "item"), dom.NewText("x")) }
+	list := with(el(dom.Ul, "", "list"), item(), item(), item())
+	root := page(list)
+	margin := func(px float64) []*rules.Sheet {
+		sheet, _ := SheetOf("items", style.Rule(selector.Class("item"), style.Margin(style.Px(px))))
+
+		return []*rules.Sheet{sheet}
+	}
+	tr := NewTransitions()
+	tr.BrowserSheets()
+	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})
+	tr.Compute(root, margin(2))
+	if tr.cache.count == 0 {
+		t.Fatal("nothing cached")
+	}
+	before := tr.cache.gen
+
+	tr.Compute(root, margin(5))
+
+	for _, list := range tr.cache.entries {
+		for _, e := range list {
+			if e.gen <= before {
+				t.Fatal("an entry of the old sheets stays")
+			}
+		}
+	}
+	if styleOf(list.Children()[2]).Margin.Top != computed.Px(5) {
+		t.Error("the new sheet's margin is lost")
 	}
 }

@@ -221,21 +221,24 @@ func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
 }
 
 // Elements setting the same custom properties under one parent hold one
-// map; one whose value reads the element (attr()) or a registered
-// property holds its own.
-func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
+// map; each one whose value reads the element (attr()) and one of a
+// registered property holds its own (that the map is found once is the
+// engine's TestElementsSettingTheSameCustomPropertiesHoldOneMap on typed
+// customs).
+func TestElementsSettingTheSameCustomPropertiesHoldTheirMaps(t *testing.T) {
 	item := func(classes ...string) *dom.Node {
 		return with(el(dom.Li, "", append([]string{"item"}, classes...)...), dom.NewText("x"))
 	}
-	a, b, read, registered := item(), item(), item("read"), item("sized")
+	a, b, read, alsoRead, registered := item(), item(), item("read"), item("read"), item("sized")
 	read.SetAttr("data-n", "7")
-	list := with(el(dom.Ul, "list"), a, b, read, registered)
+	alsoRead.SetAttr("data-n", "8")
+	list := with(el(dom.Ul, "list"), a, b, read, alsoRead, registered)
 	// A lang of their own keeps the items out of the style cache, so
 	// each computes its custom properties.
-	for _, n := range []*dom.Node{a, b, read, registered} {
+	for _, n := range []*dom.Node{a, b, read, alsoRead, registered} {
 		n.SetAttr("lang", "en")
 	}
-	_, tr := cachedPage(t, `
+	cachedPage(t, `
 @property --size {
 	syntax: "<length>";
 	inherits: false;
@@ -265,6 +268,12 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	if styleOf(read).Customs.Identity() == styleOf(a).Customs.Identity() {
 		t.Error("the item reading attr() shares a map")
 	}
+	if styleOf(read).Customs.Identity() == styleOf(alsoRead).Customs.Identity() {
+		t.Error("two items reading attr() share a map")
+	}
+	if customTextOf(styleOf(alsoRead), "--n") != "8" {
+		t.Errorf("the second reading item's --n is %q, want its own 8", customTextOf(styleOf(alsoRead), "--n"))
+	}
 	if styleOf(registered).Customs.Identity() == styleOf(a).Customs.Identity() {
 		t.Error("the item of a registered property shares a map")
 	}
@@ -276,9 +285,6 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 			customTextOf(styleOf(a), "--step"),
 			customTextOf(styleOf(read), "--n"),
 			customTextOf(styleOf(registered), "--size"))
-	}
-	if tr.vars.hits != 1 {
-		t.Errorf("%d maps shared, want 1", tr.vars.hits)
 	}
 }
 
