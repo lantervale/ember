@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/srcset"
 )
@@ -231,7 +232,7 @@ func (d *Document) choice(n *Node, m conditions.Media, auto float32) (string, fl
 			set := srcset.Parse(text)
 			media, hasMedia := s.Attr("media")
 			typ, hasType := s.Attr("type")
-			if len(set) == 0 || hasMedia && !styleText.MediaHolds(media, m) || hasType && !readsType(typ) {
+			if len(set) == 0 || hasMedia && !styletext.Current().MediaHolds(media, m) || hasType && !readsType(typ) {
 				continue
 			}
 			url, density := srcset.Choose(set, "", slotWidth(s, m, auto), dppx, d.cached)
@@ -251,7 +252,7 @@ func (d *Document) choice(n *Node, m conditions.Media, auto float32) (string, fl
 // picture in m, as the language reads them.
 func slotWidth(n *Node, m conditions.Media, auto float32) float64 {
 	sizes, _ := n.Attr("sizes")
-	return float64(styleText.SlotWidth(sizes, m, auto))
+	return float64(styletext.Current().SlotWidth(sizes, m, auto))
 }
 
 // cached reports whether d needs not fetch url's picture, as Chrome

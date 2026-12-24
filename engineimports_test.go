@@ -54,6 +54,7 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"selectors",
 	"rules",
 	"blend",
+	"styletext",
 }
 
 // languageExceptions are the files of the language that import another internal

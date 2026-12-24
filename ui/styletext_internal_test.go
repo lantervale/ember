@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui/css"
 )
 
@@ -16,7 +17,7 @@ type testStyleText struct{}
 
 //nolint:gochecknoinits // plugs the language in for the test binary, as css does for a program
 func init() {
-	PlugStyleText(testStyleText{})
+	styletext.Plug(testStyleText{})
 }
 
 func (testStyleText) SlotWidth(sizes string, m conditions.Media, auto float32) float32 {
@@ -31,8 +32,8 @@ func (testStyleText) MediaHolds(media string, m conditions.Media) bool {
 // HTML without CSS: the slot is the viewport's width and every source's
 // media holds. Not parallel: it takes the language out and puts it back.
 func TestWithoutTheLanguageSizesAndMediaAreIgnored(t *testing.T) {
-	plugged := styleText
-	t.Cleanup(func() { PlugStyleText(plugged) })
+	plugged := styletext.Current()
+	t.Cleanup(func() { styletext.Plug(plugged) })
 
 	build := func() (*Node, *Node) {
 		img := Img(Attr("srcset", "p100.png 100w, p200.png 200w, p400.png 400w"),
@@ -52,7 +53,7 @@ func TestWithoutTheLanguageSizesAndMediaAreIgnored(t *testing.T) {
 	src, _ = shownAs(t, sourced)
 	assert.Equal(t, "p100.png", src, "with the language: the source's media does not hold")
 
-	PlugStyleText(noStyleText{})
+	styletext.Plug(nil)
 	img, sourced = build()
 	src, _ = shownAs(t, img)
 	assert.Equal(t, "p400.png", src, "without: the slot is the viewport, 400px")
