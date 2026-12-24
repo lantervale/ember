@@ -52,28 +52,6 @@ func lowerWord(c Component) string {
 	return strings.ToLower(c.Text)
 }
 
-// sizeAdjusts interpolate and add the numbers of one metric; none, or
-// two metrics, flip.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var sizeAdjusts = interp[computed.FontSizeAdjust]{
-	lerp: func(a, b computed.FontSizeAdjust, t float32) (computed.FontSizeAdjust, bool) {
-		if !a.Set || !b.Set || a.Metric != b.Metric {
-			return a, false
-		}
-		a.Value = max(lerpf(a.Value, b.Value, t), 0)
-		return a, true
-	},
-	equal: same[computed.FontSizeAdjust],
-	add: func(a, b computed.FontSizeAdjust, _ bool) (computed.FontSizeAdjust, bool) {
-		if !a.Set || !b.Set || a.Metric != b.Metric {
-			return b, false
-		}
-		a.Value += b.Value
-		return a, true
-	},
-}
-
 // fontSizeAdjustText is font-size-adjust as getComputedStyle writes it,
 // ex-height unsaid.
 func fontSizeAdjustText(s *computed.Computed) string {

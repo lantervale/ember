@@ -23,28 +23,6 @@ var (
 	_ = writes(propRowRuleColor, ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
 )
 
-func columnRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.ColumnRuleWidths }
-
-func rowRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.RowRuleWidths }
-
-func columnRuleColors(c *computed.Computed) *computed.RuleList[color.Color] {
-	return &c.ColumnRuleColors
-}
-
-func rowRuleColors(c *computed.Computed) *computed.RuleList[color.Color] { return &c.RowRuleColors }
-
-func columnRuleWidth(c *computed.Computed) *float32 { return &c.ColumnRuleWidth }
-
-func rowRuleWidth(c *computed.Computed) *float32 { return &c.RowRuleWidth }
-
-func columnRuleColor(c *computed.Computed) *color.Color { return &c.ColumnRuleColor }
-
-func rowRuleColor(c *computed.Computed) *color.Color { return &c.RowRuleColor }
-
-func columnRuleStyle(c *computed.Computed) computed.BorderStyle { return c.ColumnRuleStyle }
-
-func rowRuleStyle(c *computed.Computed) computed.BorderStyle { return c.RowRuleStyle }
-
 func widthText(w float32) string { return decimal(w) + "px" }
 
 // snappedWidthText is a rule's width snapped as Chrome snaps a border's:
