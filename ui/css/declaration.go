@@ -203,6 +203,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 		parts.Late = d.lateOnce()
 	case shorthand:
 		kept.longhands, _ = expand(d.name, items(d.value))
+		parts.Longhands = readLonghands(kept.longhands)
 	default:
 		kept.vals = items(d.value)
 		parts.Specified, parts.Read = d.readOnce(kept.vals)
@@ -230,8 +231,33 @@ func (d *draft) lateOnce() any {
 // readOnce is what the described longhand d names reads of vals, when nothing
 // of the element can change the reading.
 func (d *draft) readOnce(vals []Component) (any, bool) {
-	entry, described := props[d.name]
-	if !described || entry.read == nil || d.flow {
+	if d.flow {
+		return nil, false
+	}
+
+	return readLonghand(d.name, vals)
+}
+
+// readLonghands is what each longhand of a shorthand reads of its share of the
+// value, those left out whose share is a keyword of the cascade or reads as
+// nothing.
+func readLonghands(shares map[string][]Component) map[string]any {
+	specified := make(map[string]any, len(shares))
+	for name, share := range shares {
+		value, read := readLonghand(name, items(share))
+		if read {
+			specified[name] = value
+		}
+	}
+
+	return specified
+}
+
+// readLonghand is what the longhand name reads of vals, given without
+// whitespace; false for a keyword of the cascade and for no value.
+func readLonghand(name string, vals []Component) (any, bool) {
+	entry, described := props[name]
+	if !described || entry.read == nil {
 		return nil, false
 	}
 	if len(vals) == 0 || globalKeyword(vals) != "" {

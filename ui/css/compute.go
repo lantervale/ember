@@ -1410,7 +1410,7 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if x.reading.cyclic[l.name] {
 		return false
 	}
-	if specified, read := d.Specified(); read {
+	if specified, read := d.SpecifiedFor(x.keyOf(l.name, d)); read {
 		p.place(x, specified)
 		return true
 	}
