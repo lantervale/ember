@@ -161,8 +161,7 @@ func (in *inspection) found(n *dom.Node) []found {
 			}
 		}
 	}
-	for i := range in.inline {
-		d := &in.inline[i]
+	for _, d := range appendOwn(nil, n, in.inline) {
 		add(found{applied: applied{decl: d, level: levelOf(false, d.Important()), inline: true}, rule: -1})
 	}
 	slices.SortStableFunc(out, func(a, b found) int {

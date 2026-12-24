@@ -4,16 +4,18 @@ import (
 	"image"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // followPage is a window showing a sprite, a camera and a Document whose
@@ -99,10 +101,10 @@ func TestATagHidesOffScreenAndShowsBackOn(t *testing.T) {
 	p := newFollowPage(t)
 	p.sprite.SetPosition(geom.V2(5000, 5000))
 	p.w.RunFrames(2)
-	assert.Contains(t, p.tag.Style(), "visibility: hidden")
+	assert.False(t, dom.Data(p.tag).Style.Visible)
 	p.sprite.SetPosition(geom.V2(150, 150))
 	p.w.RunFrames(2)
-	assert.NotContains(t, p.tag.Style(), "visibility")
+	assert.True(t, dom.Data(p.tag).Style.Visible)
 	p.assertOn(t, "back on screen")
 }
 

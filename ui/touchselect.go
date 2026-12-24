@@ -177,8 +177,7 @@ func (d *Document) placeHandles() {
 		if i == 0 {
 			p.X -= handleSize
 		}
-		setStyleVar(h, "left", px(p.X))
-		setStyleVar(h, "top", px(p.Y))
+		styleAt(h, p.X, p.Y)
 	}
 }
 
