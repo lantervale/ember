@@ -203,8 +203,8 @@ func radialShape(el imageElement, g *specifiedGradient) []string {
 // centreText is a gradient's centre from the box's top-left, "" for the
 // middle, the default.
 func centreText(el imageElement, at specifiedPosition) string {
-	px := fromStart(el.Length(at.X), at.Right)
-	py := fromStart(el.Length(at.Y), at.Bottom)
+	px := el.Length(at.X).FromStart(at.Right)
+	py := el.Length(at.Y).FromStart(at.Bottom)
 	if isMiddle(px) && isMiddle(py) {
 		return ""
 	}

@@ -17,10 +17,42 @@ import (
 // and a list without flip halfway.
 
 var (
-	_ = writes(propColumnRuleWidth, ruleWidthsText(columnRuleWidths, columnRuleWidth, columnRuleStyle), whileMoving)
-	_ = writes(propRowRuleWidth, ruleWidthsText(rowRuleWidths, rowRuleWidth, rowRuleStyle), whileMoving)
-	_ = writes(propColumnRuleColor, ruleListText(columnRuleColors, columnRuleColor, colourText), whileMoving)
-	_ = writes(propRowRuleColor, ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
+	_ = writes(
+		propColumnRuleWidth,
+		ruleWidthsText(
+			computed.ColumnRuleWidths,
+			computed.ColumnRuleWidth,
+			computed.ColumnRuleStyle,
+		),
+		whileMoving,
+	)
+	_ = writes(
+		propRowRuleWidth,
+		ruleWidthsText(
+			computed.RowRuleWidths,
+			computed.RowRuleWidth,
+			computed.RowRuleStyle,
+		),
+		whileMoving,
+	)
+	_ = writes(
+		propColumnRuleColor,
+		ruleListText(
+			computed.ColumnRuleColors,
+			computed.ColumnRuleColor,
+			colourText,
+		),
+		whileMoving,
+	)
+	_ = writes(
+		propRowRuleColor,
+		ruleListText(
+			computed.RowRuleColors,
+			computed.RowRuleColor,
+			colourText,
+		),
+		whileMoving,
+	)
 )
 
 func widthText(w float32) string { return decimal(w) + "px" }
@@ -65,7 +97,7 @@ func ruleListText[T comparable](
 	write func(T) string,
 ) func(s *computed.Computed) string {
 	return func(s *computed.Computed) string {
-		l := wholeList(*list(s), *firstOf(s))
+		l := list(s).Or(*firstOf(s))
 		parts := writtenEach(l.Leading, write)
 		if len(l.Auto) > 0 {
 			auto := writtenEach(l.Auto, write)

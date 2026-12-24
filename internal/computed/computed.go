@@ -1776,6 +1776,15 @@ func (l RuleList[T]) First() T {
 	return l.Auto[0]
 }
 
+// Or is l, or the list of first alone where l is empty.
+func (l RuleList[T]) Or(first T) RuleList[T] {
+	if l.Empty() {
+		return RuleList[T]{Leading: []T{first}}
+	}
+
+	return l
+}
+
 func (l RuleList[T]) Equal(o RuleList[T]) bool {
 	return sameSlice(l.Leading, o.Leading) &&
 		sameSlice(l.Auto, o.Auto) &&

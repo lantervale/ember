@@ -95,13 +95,13 @@ func (ins Inspector) cascaded(n *dom.Node, names []string) map[string]cascadedVa
 	selectors.BeginPass()
 	defer selectors.EndPass()
 
-	set := ins.t.setUp(n)
+	set := ins.t.inspectElement(n)
 	on := set.read()
 	out, inherited := valuesOf(on, set, names)
-	ins.inherit(set.above, inherited, out)
+	ins.inherit(set, inherited, out)
 	inlinifiedFixed(out, on.style())
 	ins.moved(n, names, out)
-	if inTopLayer(n) {
+	if set.inTopLayer() {
 		topLayerFixed(out)
 	}
 	return out
@@ -128,9 +128,9 @@ func (ins Inspector) pseudoCascaded(n *dom.Node, pseudo string, names []string) 
 	selectors.BeginPass()
 	defer selectors.EndPass()
 
-	set := ins.t.pseudoSetUp(n, pseudo)
+	set := ins.t.inspectPseudo(n, pseudo)
 	out, inherited := valuesOf(set.read(), set, names)
-	ins.inherit(n, inherited, out)
+	ins.inherit(set, inherited, out)
 	if pseudo == kwMarker {
 		for name, text := range markerFixed {
 			if _, asked := out[name]; asked {
@@ -144,14 +144,15 @@ func (ins Inspector) pseudoCascaded(n *dom.Node, pseudo string, names []string) 
 	return out
 }
 
-// inherit writes into out the value of each of names on above, the
-// element they inherit from: their initial values where there is none.
-func (ins Inspector) inherit(above *dom.Node, names []string, out map[string]cascadedValue) {
+// inherit writes into out the value of each of names on the element set
+// inherits from: their initial values where there is none.
+func (ins Inspector) inherit(set *inspectedElement, names []string, out map[string]cascadedValue) {
+	above := set.inheritsFrom()
 	switch {
 	case len(names) == 0:
 	case above == nil:
 		for _, name := range names {
-			out[name] = cascadedValue{text: initialTextOn(ins.t.env.ownInitial(), name)}
+			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
 			}
@@ -179,15 +180,15 @@ func (ins Inspector) moved(n *dom.Node, names []string, out map[string]cascadedV
 // or an animation moves it, false while none does or it cannot be
 // written.
 func (ins Inspector) movingValue(n *dom.Node, name string) (string, bool) {
-	place, ok := orderIndex[name]
-	if !ok || !ins.t.moving(n, place) {
+	shown, moves := ins.t.movingStyle(n, name)
+	if !moves {
 		return "", false
 	}
 	write := movingText[name]
 	if write == nil {
 		write = func(c *computed.Computed) string { return writtenMoving(name, c) }
 	}
-	text := write(shownOf(n))
+	text := write(shown)
 	return text, text != ""
 }
 

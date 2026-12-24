@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 const (
@@ -32,7 +33,7 @@ func checkClipPath(v []Component) error {
 }
 
 // readClipPath reads a clip-path value as its described entry does.
-func readClipPath(v []Component) (specifiedShape, bool) {
+func readClipPath(v []Component) (values.Shape, bool) {
 	s, err := readShape(v)
 
 	return s, err == nil

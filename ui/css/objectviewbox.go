@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // viewBoxKinds are the functions object-view-box takes, by name.
@@ -23,7 +24,7 @@ func checkObjectViewBox(v []Component) error {
 }
 
 // readViewBoxValue reads an object-view-box value as its described entry does.
-func readViewBoxValue(v []Component) (specifiedViewBox, bool) {
+func readViewBoxValue(v []Component) (values.ViewBox, bool) {
 	b, err := readViewBox(v)
 
 	return b, err == nil

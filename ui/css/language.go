@@ -157,3 +157,18 @@ func keywordMoving[T comparable](m map[string]T) func(value any) string {
 		return found
 	}
 }
+
+// keywordWriter writes a value as the word m gives it by, the first in the alphabet
+// where several do.
+func keywordWriter[T comparable](m map[string]T) func(value T) string {
+	return func(value T) string {
+		found := ""
+		for word, named := range m {
+			if named == value && (found == "" || word < found) {
+				found = word
+			}
+		}
+
+		return found
+	}
+}

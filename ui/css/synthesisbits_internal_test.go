@@ -17,7 +17,7 @@ func TestALonghandOfFontSynthesisSetsTheBitsOfItsWords(t *testing.T) {
 			bits |= b
 		}
 
-		assert.Equal(t, bits, synthesisBits(name), name)
+		assert.Equal(t, bits, computed.SynthesisBits(name), name)
 	}
-	assert.Zero(t, synthesisBits("color"))
+	assert.Zero(t, computed.SynthesisBits("color"))
 }

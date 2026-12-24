@@ -90,7 +90,7 @@ func matrix3DOp(m computed.Matrix4) computed.TransformOp {
 // they then interpolate as 2D matrices.
 func flatLists(lists ...[]computed.TransformOp) bool {
 	for _, list := range lists {
-		m, ok := listMatrix(list)
+		m, ok := computed.ListMatrix(list)
 		if ok && !m.Is2D() {
 			return false
 		}
@@ -98,32 +98,12 @@ func flatLists(lists ...[]computed.TransformOp) bool {
 	return true
 }
 
-// listMatrix is ops made one matrix, false while a percentage needs the
-// box's size, which the style alone does not know.
-func listMatrix(ops []computed.TransformOp) (computed.Matrix4, bool) {
-	return listMatrixAt(ops, geom.Vec2{}, false)
-}
-
-// listMatrixAt is ops made one matrix on a border box of size, which
-// resolves percentages when known.
-func listMatrixAt(ops []computed.TransformOp, size geom.Vec2, known bool) (computed.Matrix4, bool) {
-	m := computed.Identity4()
-	for _, op := range ops {
-		n, ok := op.Matrix4(size, known)
-		if !ok {
-			return m, false
-		}
-		m = m.Times(n)
-	}
-	return m, true
-}
-
 // lerpLists3D is t of the way between the lists past their first same
 // functions, as decomposed 3D matrices; the lists switch halfway where a
 // percentage leaves no matrix.
 func lerpLists3D(pa, pb []computed.TransformOp, same int, t float32) []computed.TransformOp {
-	ma, okA := listMatrix(pa[same:])
-	mb, okB := listMatrix(pb[same:])
+	ma, okA := computed.ListMatrix(pa[same:])
+	mb, okB := computed.ListMatrix(pb[same:])
 	if !okA || !okB {
 		if t < 0.5 {
 			return pa[same:]
