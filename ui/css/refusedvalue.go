@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // refusedAligns are the alignments each property of a rule written in Go does
@@ -176,8 +177,8 @@ func refusedText(d *Declaration) string {
 		if known && !use.takes(value) {
 			return sizeDeclared(value)
 		}
-	case specifiedFontSize:
-		if value.Kind == fontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
+	case values.FontSize:
+		if value.Kind == values.FontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
 	case []string:
@@ -185,20 +186,20 @@ func refusedText(d *Declaration) string {
 		if d.Name() == propFontFamily && unnamed {
 			return `""`
 		}
-	case specifiedWeight:
-		if value.Kind == weightNumber && (value.Number < minWeight || value.Number > maxWeight) {
+	case values.Weight:
+		if value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight) {
 			return weightDeclared(value)
 		}
 	case Dim:
 		if flexFactors[d.Name()] && !countsFromZero(value) {
 			return numberDeclared(value)
 		}
-	case specifiedWidth:
+	case values.Width:
 		use, known := sizeUses[d.Name()]
 		if known && !value.Named && !use.takes(value.Length) {
 			return widthDeclared(value)
 		}
-	case specifiedBorderSpacing:
+	case values.BorderSpacing:
 		use := sizeUses[d.Name()]
 		taken := use.takes(value[0]) && use.takes(value[1])
 		if !taken {

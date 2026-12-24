@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestContentIsReadWithNothingOfTheElement(t *testing.T) {
@@ -83,7 +84,7 @@ func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
 func TestAListStyleIsAShapeAStringOrACounterStyle(t *testing.T) {
 	t.Parallel()
 
-	for text, want := range map[string]specifiedListStyle{
+	for text, want := range map[string]values.ListStyleType{
 		"DISC":        {Style: computed.ListDisc},
 		"none":        {Style: computed.ListNone},
 		`"disc"`:      {Style: computed.ListString, Name: "disc"},
@@ -113,7 +114,7 @@ func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
 	type kept struct {
 		content               computed.Content
 		reset, increment, set []computed.Counter
-		list                  specifiedListStyle
+		list                  values.ListStyleType
 	}
 	keptOf := func(c *computed.Computed) kept {
 		return kept{
@@ -121,7 +122,7 @@ func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
 			reset:     c.CounterReset,
 			increment: c.CounterIncrement,
 			set:       c.CounterSet,
-			list:      specifiedListStyle{Style: c.ListStyle, Name: c.ListName},
+			list:      values.ListStyleType{Style: c.ListStyle, Name: c.ListName},
 		}
 	}
 	node := dom.NewElement(dom.Div)
