@@ -83,3 +83,9 @@ func Color[V ColorValue](value V) Declaration {
 func BackgroundColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("background-color", value)
 }
+
+// AccentColor is the colour a control marks its state with: a check, the part done
+// of a slider or of a progress bar. Initial leaves it to the control.
+func AccentColor[V ColorValue](value V) Declaration {
+	return declare[AnyColor]("accent-color", value)
+}
