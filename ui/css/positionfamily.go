@@ -196,3 +196,18 @@ func otherAxis(a areaAxis) areaAxis {
 
 	return xAxis
 }
+
+// anchorProps are the anchor positioning properties' engine rows.
+//
+//nolint:goconst // the anchor properties' table
+func anchorProps() map[string]engineProp {
+	return map[string]engineProp{
+		"anchor-name":            describedAnchorNames().engine(),
+		"anchor-scope":           describedAnchorScope().engine(),
+		"position-anchor":        describedPositionAnchor().engine(),
+		propPositionArea:         describedPositionArea().engine(),
+		"position-try-fallbacks": describedTryFallbacks().engine(),
+		"position-try-order":     describedTryOrder().engine(),
+		"position-visibility":    describedPositionVisibility().engine(),
+	}
+}
