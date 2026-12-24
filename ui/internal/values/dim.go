@@ -10,6 +10,7 @@ package values
 
 import (
 	"math"
+	"slices"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 )
@@ -344,6 +345,18 @@ func (d Dim) Deferred() bool {
 	return false
 }
 
+// waitsForChannel reports whether d holds a channel's name not bound yet,
+// in it or in a function it holds.
+func (d Dim) waitsForChannel() bool {
+	for _, t := range d.terms {
+		if t.name != "" || slices.ContainsFunc(t.args, Dim.waitsForChannel) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // Anchors reports whether d holds an anchor() and an anchor-size().
 func (d Dim) Anchors() (bool, bool) {
 	anchor, size := false, false
@@ -392,9 +405,10 @@ func RandomTerm(r Random, lo, hi Dim, step *Dim) Dim {
 // number is known: its value where its bounds and step are constants; a
 // percentage where each is a percentage alone, as Chrome keeps
 // random(10%, 50%) a percentage; else, with no step and nothing that waits
-// for the element's units, the minimum plus the number of the way to the
-// maximum, a sum of lengths and percentages for layout to finish; false
-// where the number, a unit or a step's range waits.
+// for the element's units or an origin's channel, the minimum plus the
+// number of the way to the maximum, a sum of lengths and percentages for
+// layout to finish; false where the number, a unit, a channel or a step's
+// range waits.
 func randomFolded(t term, typ Type) (Dim, bool) {
 	if t.random == nil || t.random.Key != "" {
 		return Dim{}, false
@@ -411,7 +425,7 @@ func randomFolded(t term, typ Type) (Dim, bool) {
 		return Of(typ, randomValue(n, vals)), true
 	}
 	for _, a := range t.args {
-		if a.Deferred() {
+		if a.Deferred() || a.waitsForChannel() {
 			return Dim{}, false
 		}
 	}

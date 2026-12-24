@@ -109,3 +109,22 @@ func TestARandomInsideAFunctionFoldsWithIt(t *testing.T) {
 	assert.True(t, d.HasTerms())
 	assert.InDelta(t, 4+20, d.Absolute(&values.Units{Em: 10}).Resolve(0), 1e-9)
 }
+
+func TestARandomOfAChannelWaitsForItsNumber(t *testing.T) {
+	t.Parallel()
+
+	channel := values.ChannelName("g")
+	above, ok := channel.Add(values.Num(51), 1)
+	require.True(t, ok)
+
+	falling := values.RandomTerm(fixed(0.5), above, channel, nil)
+	require.True(t, falling.HasTerms(), "the bounds' order waits for the channel")
+
+	bound := falling.Bind(map[string]float64{"g": 10})
+	assert.False(t, bound.HasTerms())
+	assert.InDelta(t, 61, bound.Resolve(0), 1e-9, "10 is below 61 once known, so the minimum, 61")
+
+	rising := values.RandomTerm(fixed(0.5), channel, above, nil)
+	bound = rising.Bind(map[string]float64{"g": 10})
+	assert.InDelta(t, 35.5, bound.Resolve(0), 1e-9, "half of the way from 10 to 61")
+}

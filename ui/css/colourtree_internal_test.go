@@ -68,6 +68,10 @@ var oneWalkColours = []string{
 	"hwb(from lch(none 20 180) h w b)", "hwb(from oklch(none 0.2 180) h w b)",
 	"rgb(from rebeccapurple b calc(r * .5) 10)", "rgb(from rebeccapurple r calc(b * .5 - g * .5) 10)",
 	"rgb(from blue r g random(--foo, b, 150 + b))", "rgb(from Canvas r g b)", "rgb(from light-dark(red, blue) r g b)",
+	"lch(from red calc((49.44 - l) * infinity) 0 0)", "lch(from blue calc((49.44 - l) * infinity) 0 0)",
+	"lch(from blue calc(infinity * (49.44 - l)) 0 0)", "lch(from blue calc((49.44 - l) / 0) 0 0)",
+	"rgb(from blue random(fixed 0.5, 51, 10) random(fixed 0.5, g + 51, g) random(fixed 0.5, b, b))",
+	"rgb(from blue r random(fixed 0.5, g, g + 50, 20) b)",
 	// relative to currentcolor
 	"rgb(from currentcolor r g b)", "rgb(from currentColor r g calc(b / 2))",
 	"rgb(from rgb(from currentColor r g b) r g b)", "lab(from currentColor l a b)", "hsl(from currentcolor h s l / 1)",
