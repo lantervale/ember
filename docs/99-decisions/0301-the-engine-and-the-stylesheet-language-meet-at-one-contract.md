@@ -27,6 +27,8 @@ The files are those of `ui/css` today. At the cut the engine's go to a package u
 
 **`internal/styletext` stays beside the five.** It is a plug too, set by `css/styletext.go`, but the Document calls it: for the text HTML holds (`sizes`, `media`) and for what a copy writes. The five serve the working out of a style. The plan is for `styleReader`, `registrar` and `customsWorker` to join it at the cut.
 
+**The default look is a plug beside the five, and not the language's.** How elements look before a program says anything names elements, which the engine does not. So the engine asks for that sheet through `defaultLookPlug` (`defaultlook.go`, #1206): a browser's or a game's, with the page's font family or without. `ui` answers it, whether or not a program imports the language, so nothing changes for a program. Without an answer the sheet has no rule: every element is inline, with no margin and no bold, what a page hides shows, and presentational attributes such as `width` say nothing. The language does not name this plug, so it is not among the names below.
+
 **A plug is only for what the engine can do without.** The text a program writes itself is not that: a function that takes CSS text and does nothing because a package was not imported is a trap. So the names that take such text (`ui.Stylesheet`, `ui.Style`, `SetStyle`) get no plug; they leave `ui` for `css` at the cut, and a program that uses them imports the language.
 
 **Both halves read one table by name**, `internal/properties` (#1157, #1184): the longhands, the shorthands, the logical sides and the pseudo-elements. It imports only `computed`, `selectors` and `rules`, which the language may import itself, so it is no way round the border; a guard holds that.
