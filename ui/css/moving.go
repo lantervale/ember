@@ -55,7 +55,7 @@ func writes(name string, write func(s *computed.Computed) string, how writeHow) 
 // style it computes to, or as declared where its writer cannot write it.
 func (x *ctx) fromStyle(name string, v []Component) string {
 	i := orderIndex[name]
-	longhands[i].prop.set(x, v)
+	longhands[i].prop.readAndPlace(x, v)
 	write := movingText[name]
 	text := write(x.c)
 	if text == "" {

@@ -128,7 +128,7 @@ func TestBackgroundAndMaskImagesAreDescribed(t *testing.T) {
 		d := declaration(t, name+": linear-gradient(red, blue), url(a.png)")
 		v := items(sourceOf(&d).value)
 		set, placed := &ctx{c: computed.Blank()}, &ctx{c: computed.Blank()}
-		p.set(set, v)
+		p.readAndPlace(set, v)
 		s, ok := p.read(v)
 		require.True(t, ok, name)
 		p.place(placed, s)

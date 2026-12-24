@@ -57,7 +57,7 @@ func TestLayersPlacedFromTheirValueAreThoseSetFromTheirText(t *testing.T) {
 				tokens := items(componentsOf(text))
 				fromText, fromValue := layersContext(), layersContext()
 
-				longhand.set(fromText, tokens)
+				longhand.readAndPlace(fromText, tokens)
 				value, ok := longhand.read(tokens)
 				require.True(t, ok)
 				longhand.place(fromValue, value)

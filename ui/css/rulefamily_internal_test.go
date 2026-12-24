@@ -149,3 +149,23 @@ func TestARuleColourListInheritedKeepsItsCurrentColorMark(t *testing.T) {
 	assert.Equal(t, computed.RuleList[color.Color]{Leading: []color.Color{hex("#f00"), hex("#00f")}},
 		style.ColumnRuleColors, "the list as the parent computed it")
 }
+
+func TestARuleStyleIsTheFirstOfItsList(t *testing.T) {
+	t.Parallel()
+	longhand := props["column-rule-style"]
+	for value, want := range map[string]computed.BorderStyle{
+		"dashed, solid":         computed.BorderDashed,
+		"repeat(2, dotted)":     computed.BorderDotted,
+		"repeat(auto, dashed)":  computed.BorderDashed,
+		"repeat(2, solid none)": computed.BorderSolid,
+	} {
+		specified, read := longhand.read(items(componentsOf(value)))
+
+		assert.True(t, read, value)
+		assert.Equal(t, want, specified, value)
+	}
+
+	_, read := longhand.read(nil)
+
+	assert.False(t, read, "a value of none")
+}

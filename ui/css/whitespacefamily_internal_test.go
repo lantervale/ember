@@ -27,10 +27,10 @@ func TestTheHalvesOfWhiteSpaceAreReadThenResolvedAndStored(t *testing.T) {
 	x := &ctx{c: computed.Blank()}
 	x.c.WhiteSpace = computed.WhiteSpaceOf(computed.CollapseSpaces, false)
 	p := collapseProp()
-	p.set(x, []Component{word("preserve")})
+	p.readAndPlace(x, []Component{word("preserve")})
 	assert.Equal(t, computed.Preserve, x.c.WhiteSpace.Collapse(), "the table's entry is the described one")
 	assert.False(t, x.c.WhiteSpace.Wraps(), "the other half stands")
-	textWrapModeProp().set(x, []Component{word("wrap")})
+	textWrapModeProp().readAndPlace(x, []Component{word("wrap")})
 	assert.True(t, x.c.WhiteSpace.Wraps())
 	assert.Equal(t, computed.Preserve, x.c.WhiteSpace.Collapse(), "the other half stands")
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
@@ -60,7 +60,7 @@ func TestAHalfOfWhiteSpacePlacedIsTheHalfSet(t *testing.T) {
 			v := []Component{word(value)}
 			set := &ctx{c: computed.Blank()}
 			set.c.WhiteSpace = computed.WhiteSpaceOf(computed.PreserveBreaks, true)
-			p.set(set, v)
+			p.readAndPlace(set, v)
 
 			s, ok := p.read(v)
 			require.True(t, ok, "%s: %s", name, value)

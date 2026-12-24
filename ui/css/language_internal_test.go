@@ -67,7 +67,7 @@ func TestSettingFromTokensIsReadingThenPlacing(t *testing.T) {
 	p := e.prop(reads(read))
 
 	set := &ctx{c: computed.Blank()}
-	p.set(set, []Component{{}, {}, {}})
+	p.readAndPlace(set, []Component{{}, {}, {}})
 
 	placed := &ctx{c: computed.Blank()}
 	value, _ := p.read([]Component{{}, {}, {}})

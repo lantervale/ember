@@ -89,7 +89,7 @@ func TestAPositionPlacedIsTheValueSet(t *testing.T) {
 			written := namesValue(t, name+": "+value)
 			inFlow := flow{rtl: true}
 			set := &ctx{c: computed.Blank(), flow: inFlow}
-			p.set(set, written)
+			p.readAndPlace(set, written)
 
 			specified, ok := p.read(written)
 			require.True(t, ok, "%s: %s", name, value)

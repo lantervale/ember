@@ -38,10 +38,6 @@ type describedColour struct {
 // keeping a value that reads as nothing from the table. A declaration
 // reads once, at parse, and each element places what it read.
 func (d describedColour) prop() prop {
-	set := func(x *ctx, v []Component) {
-		s, _ := d.read(v)
-		d.store(x.c, d.resolve(x, s))
-	}
 	read := func(v []Component) (any, bool) {
 		return d.read(v)
 	}
@@ -55,7 +51,6 @@ func (d describedColour) prop() prop {
 	}
 
 	return prop{
-		set:     set,
 		inherit: d.inherit,
 		anim:    d.anim,
 		read:    read,

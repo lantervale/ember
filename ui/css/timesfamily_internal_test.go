@@ -120,7 +120,7 @@ func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
 		longhand := props[declarations[0].Name()]
 		set, placed := &ctx{c: computed.Blank()}, &ctx{c: computed.Blank()}
 
-		longhand.set(set, items(sourceOf(&declarations[0]).value))
+		longhand.readAndPlace(set, items(sourceOf(&declarations[0]).value))
 		longhand.place(placed, readAtParse(t, declaration))
 
 		assert.Equal(t, set.anims, placed.anims, declaration)
