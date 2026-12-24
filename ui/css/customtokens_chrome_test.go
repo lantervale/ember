@@ -14,12 +14,14 @@ import (
 // apart, and the colour read from them is invalid.
 func TestACustomOfTwoTokensIsWrittenAndReadAsChromes(t *testing.T) {
 	for name, declared := range map[string]string{
-		"a variable then a word":         "--a: var(--b)red; --b: orange;",
-		"two variables":                  "--a: var(--b)var(--c); --b: orange; --c: red;",
-		"a fallback then a variable":     "--a: var(--b,orange)var(--c); --c: red;",
-		"a variable then a fallback":     "--a: var(--b)var(--c,red); --b: orange;",
-		"a number then a unit":           "--a: var(--n)px; --n: 10;",
-		"a variable then a word, spaced": "--a: var(--b) red; --b: orange;",
+		"a variable then a word":               "--a: var(--b)red; --b: orange;",
+		"two variables":                        "--a: var(--b)var(--c); --b: orange; --c: red;",
+		"a fallback then a variable":           "--a: var(--b,orange)var(--c); --c: red;",
+		"a variable then a fallback":           "--a: var(--b)var(--c,red); --b: orange;",
+		"a number then a unit":                 "--a: var(--n)px; --n: 10;",
+		"a variable then a word, spaced":       "--a: var(--b) red; --b: orange;",
+		"two variables in a function":          "--a: rgb(var(--n)var(--n) 0 0); --n: 1;",
+		"a variable then a word in a function": "--a: light-dark(var(--o)red, blue); --o: orange;",
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := ui.NewDocument()

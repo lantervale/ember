@@ -1,6 +1,8 @@
 package css
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -36,6 +38,34 @@ func TestTokensThatWouldMergeAreWrittenApart(t *testing.T) {
 
 		assert.Equal(t, c.want, tokensText(tokens), "%s then %s", c.first, c.second)
 	}
+}
+
+// Inside a function's or a block's arguments the same comment stands: a value
+// substituted there is as prone to merge as one at the top.
+func TestTokensInsideAFunctionAreWrittenApartToo(t *testing.T) {
+	for _, want := range []string{
+		"rgb(1/**/1 0 0)",
+		"light-dark(orange/**/red, blue)",
+		"[a/**/b]",
+		"(1/**/px)",
+	} {
+		tokens := nestedTokens(want)
+
+		assert.Equal(t, want, tokensText(tokens), want)
+	}
+}
+
+// nestedTokens builds the tokens want reads as, by parsing it with its comment
+// a space and taking that space out of the arguments: what substitution leaves
+// behind, which no parse of a text produces.
+func nestedTokens(want string) []Component {
+	whole := componentsOf(strings.ReplaceAll(want, "/**/", " "))
+	head := whole[0]
+	space := slices.IndexFunc(head.Args, func(c Component) bool { return c.Kind == Whitespace })
+	head.Args = slices.Delete(slices.Clone(head.Args), space, space+1)
+	whole[0] = head
+
+	return whole
 }
 
 // A custom property made of a variable beside a word is two tokens, so a colour
