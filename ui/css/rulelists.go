@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The gap rules' lists of widths and colours as transitions and

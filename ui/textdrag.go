@@ -8,11 +8,11 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // A press inside the selection drags its text, as Chrome (decision 0222):

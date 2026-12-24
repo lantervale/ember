@@ -7,12 +7,12 @@ import (
 	"unicode/utf8"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/bidi"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 )
 

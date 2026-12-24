@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // Track is one grid track size as declared: a length-percentage or a sizing
 // keyword for both bounds, or minmax()'s two.

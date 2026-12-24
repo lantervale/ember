@@ -3,7 +3,7 @@ package selectors
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // StateReads calls add for each compound of s, and of the selectors its

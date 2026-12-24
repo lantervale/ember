@@ -4,8 +4,8 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/exif"
 )
 

@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The token path read an image, a gradient and image() on the element in

@@ -1,6 +1,6 @@
 package selectors
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // Hover asks for the element to be under the pointer, or to hold the one that
 // is.

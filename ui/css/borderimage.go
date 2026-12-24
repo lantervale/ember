@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // border-image-slice is written from its style, moving or still, as
 // mask-border's is. border-image-width is written from its style while

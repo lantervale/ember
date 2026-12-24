@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // FontStyle is font-style as declared: upright, italic, or oblique, with the
 // angle written beside it or nil for none.

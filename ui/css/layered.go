@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // layered is the engine's half of a longhand of layers, a comma-separated
 // list (decision 0299, step 6 of ember#867): each resolves one layer on the

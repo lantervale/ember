@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // Display is display as a declaration says it, and as the computed style keeps
 // it: the display type the element lays out as, and what its word says beside

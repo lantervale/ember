@@ -2,8 +2,8 @@ package layout
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A vertical writing mode is laid out turned: the algorithms, all written for horizontal

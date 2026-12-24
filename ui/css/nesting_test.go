@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func selectorsOf(s *Sheet) []string {

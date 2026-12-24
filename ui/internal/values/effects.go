@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // Filter is one function of filter or backdrop-filter as declared: its kind,
 // and its argument in the shape its kind takes, a length for blur, an angle

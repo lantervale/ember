@@ -1,6 +1,6 @@
 package dom
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // State is the set of an element's dynamic pseudo-classes.
 type State uint32

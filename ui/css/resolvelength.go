@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // resolveLength is a specified length on the element: the common value's
 // ems and rems in the element's font, straight; the relative units of a value

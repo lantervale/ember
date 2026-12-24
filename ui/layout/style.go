@@ -2,7 +2,7 @@ package layout
 
 import (
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // resolve is a length against a basis, as Taffy's maybe_resolve: none for auto and sizing

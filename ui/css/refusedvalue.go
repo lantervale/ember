@@ -4,7 +4,7 @@ package css
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // refusedAligns are the alignments each property of a rule written in Go does

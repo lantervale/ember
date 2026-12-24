@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/counterstyles"
 	"github.com/lantervale/ember/ui/internal/rules"
 )
