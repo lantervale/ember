@@ -195,6 +195,44 @@ func system(name string) style.AnyColor {
 	}
 }
 
+// lightDark is light in the light scheme and dark in the dark one, by the scheme
+// the element is in.
+func lightDark(light, dark style.AnyColor) style.AnyColor {
+	return style.AnyColor{
+		Kind: values.ColourWritten,
+		Expr: values.LightDark{
+			Light: expression(light),
+			Dark:  expression(dark),
+		},
+		Modern: true,
+	}
+}
+
+// expression is colour as a part of another.
+func expression(colour style.AnyColor) values.Expr {
+	if colour.Kind == values.ColourWritten {
+		return colour.Expr
+	}
+
+	return values.Plain{C: colour.Plain}
+}
+
+// appearance is whether a control draws a look of its own.
+func appearance(kind computed.Appearance) style.Declaration {
+	return said("appearance", kind)
+}
+
+// padding is the room inside the border: over the content, on both its sides and
+// under it.
+func padding(top, sides, bottom style.Size) style.Group {
+	return style.Group{
+		style.PaddingTop(top),
+		style.PaddingRight(sides),
+		style.PaddingBottom(bottom),
+		style.PaddingLeft(sides),
+	}
+}
+
 // inherited gives the property name its value on the parent.
 func inherited(name string) style.Declaration {
 	return keyword(name, style.Inherit)

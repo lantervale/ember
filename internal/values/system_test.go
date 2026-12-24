@@ -20,7 +20,9 @@ func TestASystemColourHasAColourInEachScheme(t *testing.T) {
 func TestASystemColourIsNamedByTheFirstOfThoseAlike(t *testing.T) {
 	names := map[string]string{
 		"canvas":     "canvas",
+		"canvastext": "canvastext",
 		"window":     "canvas",
+		"windowtext": "canvastext",
 		"threedface": "buttonface",
 		"linktext":   "linktext",
 	}
