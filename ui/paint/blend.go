@@ -4,11 +4,11 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/outline"
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/outline"
 )
 
 // isolates reports whether an element of style st is the group its
