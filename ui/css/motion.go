@@ -84,61 +84,6 @@ func readOffsetRotateValue(v []Component) (specifiedOffsetRotation, bool) {
 	return r, err == nil
 }
 
-//nolint:gochecknoglobals // an interpolation, fixed
-var offsetPaths = interp[computed.OffsetPath]{
-	lerp:  lerpOffsetPath,
-	equal: func(a, b computed.OffsetPath) bool { return a.Equal(&b) },
-}
-
-// lerpOffsetPath moves two rays of one size, contain and start alike, or
-// two shapes as clip-path does; any other two flip.
-func lerpOffsetPath(a, b computed.OffsetPath, t float32) (computed.OffsetPath, bool) {
-	if a.IsRay != b.IsRay || a.Shape.Box != b.Shape.Box {
-		return a, false
-	}
-	if !a.IsRay {
-		shape, ok := clipPaths.lerp(a.Shape, b.Shape, t)
-		return computed.OffsetPath{Shape: shape}, ok
-	}
-
-	ra, rb := a.Ray, b.Ray
-	if ra.Size != rb.Size || ra.Contain != rb.Contain || ra.AtSet != rb.AtSet {
-		return a, false
-	}
-	out := b
-	out.Ray.Deg = lerpf(ra.Deg, rb.Deg, t)
-	for i := range out.Ray.At {
-		out.Ray.At[i], _ = lerpLength(ra.At[i], rb.At[i], t, false)
-	}
-	return out, true
-}
-
-//nolint:gochecknoglobals // an interpolation, fixed
-var offsetPlaces = interp[computed.OffsetPlace]{
-	lerp: func(a, b computed.OffsetPlace, t float32) (computed.OffsetPlace, bool) {
-		if a.Kind != computed.PlaceAt || b.Kind != computed.PlaceAt {
-			return a, a == b
-		}
-		out := computed.OffsetPlace{Kind: computed.PlaceAt}
-		for i := range out.At {
-			out.At[i], _ = lerpLength(a.At[i], b.At[i], t, false)
-		}
-		return out, true
-	},
-	equal: same[computed.OffsetPlace],
-}
-
-//nolint:gochecknoglobals // an interpolation, fixed
-var offsetRotations = interp[computed.OffsetRotation]{
-	lerp: func(a, b computed.OffsetRotation, t float32) (computed.OffsetRotation, bool) {
-		if a.Auto != b.Auto {
-			return a, false
-		}
-		return computed.OffsetRotation{Auto: a.Auto, Deg: lerpf(a.Deg, b.Deg, t)}, true
-	},
-	equal: same[computed.OffsetRotation],
-}
-
 // offsetPathText is offset-path as getComputedStyle writes it: a ray's
 // size left out when closest-side, then its box when not border-box;
 // any other value as clip-path is written.

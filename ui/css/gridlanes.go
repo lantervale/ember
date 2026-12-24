@@ -56,28 +56,6 @@ func lanesDirectionOf(v []Component) computed.LanesDirection {
 	return d
 }
 
-// tolerances interpolate as lengths, never below zero; normal and
-// infinite flip halfway.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var tolerances = interp[computed.FitTolerance]{
-	lerp: func(a, b computed.FitTolerance, t float32) (computed.FitTolerance, bool) {
-		if a.Normal || a.Infinite || b.Normal || b.Infinite {
-			return a, false
-		}
-		l, ok := sizeLength.lerp(a.Length, b.Length, t)
-		return computed.FitTolerance{Length: l}, ok
-	},
-	equal: same[computed.FitTolerance],
-	add: func(a, b computed.FitTolerance, accumulate bool) (computed.FitTolerance, bool) {
-		if a.Normal || a.Infinite || b.Normal || b.Infinite {
-			return a, false
-		}
-		l, ok := sizeLength.add(a.Length, b.Length, accumulate)
-		return computed.FitTolerance{Length: l}, ok
-	},
-}
-
 var (
 	_ = writes("grid-lanes-direction", lanesDirectionText, always)
 	_ = writes("fit-tolerance", fitToleranceText, whileMoving)
