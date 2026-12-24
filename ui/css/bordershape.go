@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // border-shape (CSS Borders 4): none, or a basic shape the border runs
@@ -33,7 +34,7 @@ func checkBorderShape(v []Component) error {
 }
 
 // readBorderShapeValue reads a border-shape value as its described entry does.
-func readBorderShapeValue(v []Component) (specifiedBorderShape, bool) {
+func readBorderShapeValue(v []Component) (values.BorderShape, bool) {
 	b, err := readBorderShape(items(v))
 
 	return b, err == nil
