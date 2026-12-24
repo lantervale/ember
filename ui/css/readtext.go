@@ -41,11 +41,11 @@ func readSynthesis(name string) func(c Component) (computed.FontSynthesis, bool)
 }
 
 // readFontSmoothing reads -webkit-font-smoothing's word.
-func readFontSmoothing(c Component) (computedSmoothing, bool) {
-	smoothing := computedSmoothing{
-		pixel:    isWord(c, kwNone),
-		exact:    isWord(c, "antialiased"),
-		subpixel: isWord(c, "subpixel-antialiased"),
+func readFontSmoothing(c Component) (values.Smoothing, bool) {
+	smoothing := values.Smoothing{
+		Pixel:    isWord(c, kwNone),
+		Exact:    isWord(c, "antialiased"),
+		Subpixel: isWord(c, "subpixel-antialiased"),
 	}
 
 	return smoothing, true
@@ -53,23 +53,23 @@ func readFontSmoothing(c Component) (computedSmoothing, bool) {
 
 // readLineClamp reads line-clamp's value: none, a number of lines, auto, and
 // the words beside them.
-func readLineClamp(v []Component) (computedClamp, bool) {
+func readLineClamp(v []Component) (values.LineClamp, bool) {
 	if len(v) == 0 {
-		return computedClamp{}, false
+		return values.LineClamp{}, false
 	}
 
-	var clamp computedClamp
+	var clamp values.LineClamp
 	for _, c := range v {
 		switch {
 		case c.Kind == Number:
-			clamp.lines = int(c.Num)
+			clamp.Lines = int(c.Num)
 		case isWord(c, "no-ellipsis"):
-			clamp.noEllipsis = true
+			clamp.NoEllipsis = true
 		case isWord(c, "-webkit-legacy"):
-			clamp.legacy = true
+			clamp.Legacy = true
 		}
 	}
-	clamp.auto = clamp.lines == 0 && !isWord(v[0], kwNone)
+	clamp.Auto = clamp.Lines == 0 && !isWord(v[0], kwNone)
 
 	return clamp, true
 }

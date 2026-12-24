@@ -79,72 +79,90 @@ func TestATimeOnlyTheElementKnowsIsNotReadAtParse(t *testing.T) {
 
 func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 	t.Parallel()
-	animations := animationList(&specifiedAnimations{
-		Names:      []specifiedAnimationName{{Name: "a"}, {None: true}, {Name: "b"}, {Name: "c"}},
-		Durations:  []float32{1, 2, -3},
-		Composites: []computed.Composite{computed.ComposeAdd, computed.ComposeReplace},
-	})
+	animated := resolvedOn(t, Element{}, `
+		animation-name: a, none, b, c;
+		animation-duration: 1s, 2s, calc(-3s);
+		animation-composition: add, replace;
+	`)
 
 	assert.Equal(t, []computed.Animation{
 		{Name: "a", Duration: 1, Iterations: 1, Composite: computed.ComposeAdd},
 		{Name: "b", Duration: 0, Iterations: 1, Composite: computed.ComposeAdd},
 		{Name: "c", Duration: 1, Iterations: 1},
-	}, animations)
+	}, animated.Animations)
+	assert.Equal(t, animated.Animations, inheriting(t, animated, "animation-name").Animations)
 
-	transitions := transitionList(&specifiedTransitions{
-		Properties: []string{"opacity", "width"},
-		Discrete:   []bool{true},
-	})
+	moved := resolvedOn(t, Element{}, "transition-property: opacity, width; transition-behavior: allow-discrete")
 
 	assert.Equal(t, []computed.Transition{
 		{Property: "opacity", Discrete: true},
 		{Property: "width", Discrete: true},
-	}, transitions)
+	}, moved.Transitions)
+}
+
+func TestEveryLonghandOfATimeReachesTheStyle(t *testing.T) {
+	t.Parallel()
+	style := resolvedOn(t, Element{}, `
+		animation-name: spin;
+		animation-duration: 1s;
+		animation-delay: 200ms;
+		animation-timing-function: steps(3);
+		animation-iteration-count: 2.5;
+		animation-direction: reverse;
+		animation-fill-mode: both;
+		animation-play-state: paused;
+		animation-composition: accumulate;
+		transition-property: opacity;
+		transition-duration: 2s;
+		transition-delay: -1s;
+		transition-timing-function: ease-in;
+		transition-behavior: allow-discrete;
+	`)
+
+	assert.Equal(t, []computed.Animation{{
+		Name:       "spin",
+		Duration:   1,
+		Delay:      0.2,
+		Easing:     computed.Easing{Kind: computed.Stepped, Steps: 3},
+		Iterations: 2.5,
+		Direction:  computed.AnimateReverse,
+		Fill:       computed.FillBoth,
+		Paused:     true,
+		Composite:  computed.ComposeAccumulate,
+	}}, style.Animations)
+	assert.Equal(t, []computed.Transition{{
+		Property: "opacity",
+		Duration: 2,
+		Delay:    -1,
+		Easing:   computed.Easing{Kind: computed.EaseIn},
+		Discrete: true,
+	}}, style.Transitions)
+}
+
+func TestAListThroughAVariableIsSettledOnTheElement(t *testing.T) {
+	t.Parallel()
+	style := resolvedOn(t, Element{}, `
+		--times: 1s, 200ms;
+		transition-property: opacity, width;
+		transition-duration: var(--times);
+	`)
+
+	assert.Equal(t, []computed.Transition{
+		{Property: "opacity", Duration: 1},
+		{Property: "width", Duration: 0.2},
+	}, style.Transitions)
 }
 
 func TestNoPropertyAloneIsNoTransition(t *testing.T) {
 	t.Parallel()
+	none := resolvedOn(t, Element{}, "transition-property: none; transition-duration: 1s")
+	assert.Nil(t, none.Transitions)
 
-	assert.Nil(t, transitionList(&specifiedTransitions{Properties: []string{"none"}, Durations: []float32{1}}))
+	timed := resolvedOn(t, Element{}, "transition-duration: 1s")
 	assert.Equal(t,
-		[]computed.Transition{{Property: "all"}},
-		transitionList(&specifiedTransitions{}),
-		"an element that sets none has the initial one",
-	)
-}
-
-func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
-	t.Parallel()
-	for _, declaration := range []string{"animation-duration: 1s, 2s", "animation-duration: 0s"} {
-		declarations, _ := ParseInline(declaration)
-		longhand := bothHalves[declarations[0].Name()]
-		set, placed := &ctx{c: computed.Blank()}, &ctx{c: computed.Blank()}
-
-		longhand.readAndPlace(set, items(sourceOf(&declarations[0]).value))
-		longhand.place(placed, readAtParse(t, declaration))
-
-		assert.Equal(t, set.anims, placed.anims, declaration)
-		assert.NotEmpty(t, placed.anims.Durations, declaration)
-	}
-
-	assert.Panics(t, func() { bothHalves[propAnimationDuration].place(&ctx{}, "1s") }, "a value of another type")
-}
-
-func TestEntriesAreReadByTheLanguageThenPlacedByTheEngine(t *testing.T) {
-	t.Parallel()
-	delays := transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays })
-	p := met(delays.engine(), entriesOf(readTime).prop())
-	x := &ctx{c: computed.Blank()}
-
-	specified, read := p.read(items(componentsOf("1s, 200ms")))
-	require.True(t, read)
-	p.place(x, specified)
-
-	assert.Equal(t, []float32{1, 0.2}, x.trans.Delays)
-	assert.NotNil(t, p.late, "a list read through variables is settled on the element")
-	assert.PanicsWithValue(t,
-		"css: a string placed on a longhand reading []float32",
-		func() { p.place(x, "1s") },
+		[]computed.Transition{{Property: "all", Duration: 1}},
+		timed.Transitions,
+		"an element that names none has the initial one",
 	)
 }
 
