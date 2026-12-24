@@ -2435,8 +2435,14 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
-		propWhiteSpaceTrim: plain(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
-			whiteSpaceTrimOf, flips[string]()),
+		propWhiteSpaceTrim: writtenBy(
+			plain(
+				func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
+				whiteSpaceTrimOf,
+				flips[string](),
+			),
+			trimText,
+		),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
 			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left,
 				"right":  computed.Right,
