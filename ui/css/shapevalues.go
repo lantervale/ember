@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // The specified values of the shape and offset longhands, values' own
 // (decision 0299): the language reads them out of the tokens, the element

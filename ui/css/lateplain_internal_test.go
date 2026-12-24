@@ -8,7 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // A plain longhand read through variables settles late, as width does.

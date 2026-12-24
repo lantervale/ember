@@ -4,7 +4,7 @@ package css
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // mediaOff is, for each of sheets with @media rules, the rules whose

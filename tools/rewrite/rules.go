@@ -23,30 +23,21 @@ func folders() []move.Rule {
 			From:  ember + "ui/internal/style",
 			To:    ember + "ui/internal/computed",
 		},
-		{
-			Name:  "outline",
-			About: "the folder ui/internal/outline is internal/outline",
-			From:  ember + "ui/internal/outline",
-			To:    ember + "internal/outline",
-		},
-		{
-			Name:  "orient",
-			About: "the folder ui/internal/orient is internal/orient",
-			From:  ember + "ui/internal/orient",
-			To:    ember + "internal/orient",
-		},
+		engineFolder("outline"),
+		engineFolder("orient"),
 		{
 			Name:  "computed-internal",
 			About: "the folder ui/internal/computed is internal/computed",
 			From:  ember + "ui/internal/computed",
 			To:    ember + "internal/computed",
 		},
-		{
-			Name:  "dom",
-			About: "the folder ui/internal/dom is internal/dom",
-			From:  ember + "ui/internal/dom",
-			To:    ember + "internal/dom",
-		},
+		engineFolder("dom"),
+		engineFolder("values"),
+		engineFolder("counterstyles"),
+		engineFolder("fontfaces"),
+		engineFolder("conditions"),
+		engineFolder("selectors"),
+		engineFolder("rules"),
 		{
 			Name:  "css",
 			About: "the folder ui/css is css",
@@ -59,6 +50,17 @@ func folders() []move.Rule {
 			From:  ember + "ui/kit",
 			To:    ember + "kit",
 		},
+	}
+}
+
+// engineFolder is the rule that moves the engine's package name from
+// ui/internal to ember/internal.
+func engineFolder(name string) move.Rule {
+	return move.Rule{
+		Name:  name,
+		About: "the folder ui/internal/" + name + " is internal/" + name,
+		From:  ember + "ui/internal/" + name,
+		To:    ember + "internal/" + name,
 	}
 }
 

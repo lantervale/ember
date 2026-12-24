@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 func registryOf(t *testing.T, defs ...PropertyDefinition) *registry {

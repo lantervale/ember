@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // strictness is the rules Chrome breaks the element's lines by: those

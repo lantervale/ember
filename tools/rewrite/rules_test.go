@@ -133,3 +133,23 @@ func TestTheTextRuleGivesEachNameAPlaceOfItsOwn(t *testing.T) {
 		}
 	}
 }
+
+func TestAnEnginePackageGoesToTheEnginesHome(t *testing.T) {
+	for _, name := range []string{
+		"outline",
+		"orient",
+		"dom",
+		"values",
+		"counterstyles",
+		"fontfaces",
+		"conditions",
+		"selectors",
+		"rules",
+	} {
+		rule := named(t, name)
+
+		assert.Equal(t, "github.com/lantervale/ember/ui/internal/"+name, rule.From)
+		assert.Equal(t, "github.com/lantervale/ember/internal/"+name, rule.To)
+		assert.Empty(t, rule.Names, "%s moves whole", name)
+	}
+}

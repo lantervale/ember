@@ -1,6 +1,6 @@
 package style
 
-import "github.com/lantervale/ember/ui/internal/rules"
+import "github.com/lantervale/ember/internal/rules"
 
 // Stylesheet is style rules in the order they are applied. It is shared, never
 // changed: many Documents may take one, and it is prepared for them once.

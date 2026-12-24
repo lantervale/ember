@@ -1,6 +1,6 @@
 package selector
 
-import "github.com/lantervale/ember/ui/internal/selectors"
+import "github.com/lantervale/ember/internal/selectors"
 
 // Attribute is an attribute selector, made by Attr. Its methods compare the
 // value (Equals, Word, Dash, Starts, Ends, Contains) and say whether case
