@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The texts of the font and text longhands of several fields, from their values
@@ -29,19 +30,19 @@ func fontStyleDeclared(s specifiedFontStyle) string {
 
 // lineClampDeclared is line-clamp's lines, auto or none, then the words beside
 // them.
-func lineClampDeclared(s computedClamp) string {
+func lineClampDeclared(s values.LineClamp) string {
 	text := kwNone
 	switch {
-	case s.lines != 0:
-		text = strconv.Itoa(s.lines)
-	case s.auto:
+	case s.Lines != 0:
+		text = strconv.Itoa(s.Lines)
+	case s.Auto:
 		text = kwAuto
 	}
 
-	if s.noEllipsis {
+	if s.NoEllipsis {
 		text += " no-ellipsis"
 	}
-	if s.legacy {
+	if s.Legacy {
 		text += " -webkit-legacy"
 	}
 
