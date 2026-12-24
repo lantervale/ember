@@ -8,9 +8,9 @@ import (
 )
 
 // Styled is the declarations n alone is given typed, in the order they were
-// written: before the text of its style attribute, then after it. They have the
-// rank of the attribute; read them, never write them.
-func Styled(n *dom.Node) (before, after []*Declaration) {
+// written: those before the text of its style attribute, then those after it.
+// They have the rank of the attribute; read them, never write them.
+func Styled(n *dom.Node) ([]*Declaration, []*Declaration) {
 	list := styledList(n)
 	at := dom.Data(n).BeforeText
 

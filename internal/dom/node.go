@@ -361,8 +361,8 @@ func (n *Node) SetStyle(css string) {
 // for none. Package rules makes them and reads them back.
 func (n *Node) SetStyled(declarations any, count, beforeText int) {
 	n.pipe.Styled = declarations
-	n.pipe.StyledCount = int32(count)
-	n.pipe.BeforeText = int32(beforeText)
+	n.pipe.StyledCount = int32(count)     //nolint:gosec // one a property at most
+	n.pipe.BeforeText = int32(beforeText) //nolint:gosec // at most count
 	n.mark(DirtyStyle)
 }
 
