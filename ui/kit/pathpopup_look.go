@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // pathPopUpLook draws a folder glyph, the folder in bold, the two above it dimmer, cut at 300px.
 func pathPopUpLook() []rule {
@@ -58,8 +61,8 @@ func pathPopUpLook() []rule {
 			"color: var(--muted-color)",
 			"text-shadow: none",
 		),
-		on(popUp.Descendant(selector.Class("kit-menu-item")),
-			"gap: 6px",
+		typed(popUp.Descendant(selector.Class("kit-menu-item")),
+			style.Gap(style.Px(6)),
 		),
 		on(selector.Class("kit-menu-check"),
 			"flex: none",

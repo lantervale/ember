@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func popUpLook() []rule {
 	popUp := selector.Tag("select").Class("kit-pop-up")
@@ -32,11 +35,11 @@ func popUpLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: 0",
 		),
-		on(popUp,
-			"cursor: pointer",
+		typed(popUp,
+			style.Cursor(style.CursorPointer),
 		),
-		on(popUp.Disabled(),
-			"cursor: default",
+		typed(popUp.Disabled(),
+			style.Cursor(style.CursorDefault),
 		),
 	}
 }
