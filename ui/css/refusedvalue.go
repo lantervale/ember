@@ -3,6 +3,7 @@ package css
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
@@ -79,6 +80,11 @@ var sizeUses = map[string]sizeUse{
 	"border-bottom-width": {lengthOnly: true},
 	"border-left-width":   {lengthOnly: true},
 	"border-spacing":      {lengthOnly: true},
+
+	"background-size":       {auto: true},
+	"background-position-x": {negative: true},
+	"background-position-y": {negative: true},
+	"object-position":       {negative: true},
 }
 
 // The numbers font-weight takes.
@@ -225,9 +231,34 @@ func refusedSizeText(property string, specified any) string {
 		if !use.takes(value[0]) || !use.takes(value[1]) {
 			return cornerDeclared(value)
 		}
+	case []specifiedLayerSize:
+		refused := func(s specifiedLayerSize) bool {
+			return s.Scale == computed.ScaleNone && (!use.takes(s.Width) || !use.takes(s.Height))
+		}
+		if slices.ContainsFunc(value, refused) {
+			return layerSizesDeclared(value)
+		}
+	case []specifiedAxisPosition:
+		if slices.ContainsFunc(value, func(p specifiedAxisPosition) bool { return !use.takes(p.Offset) }) {
+			return axisPositionsDeclared(endWordOf(property))(value)
+		}
+	case specifiedPosition:
+		if !use.takes(value.X) || !use.takes(value.Y) {
+			return positionDeclared(value)
+		}
 	}
 
 	return ""
+}
+
+// endWordOf is the word of the end of the axis a position longhand places
+// along: bottom for one along y, right otherwise.
+func endWordOf(property string) string {
+	if strings.HasSuffix(property, "-y") {
+		return kwBottom
+	}
+
+	return kwRight
 }
 
 // countsFromZero reports whether number is 0 or more. A sum left to the element

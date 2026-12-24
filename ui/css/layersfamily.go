@@ -101,10 +101,10 @@ func layerProps() map[string]prop {
 		}, blendModes),
 		propBackgroundPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsX
-		}).lateProp(layersOf(readAxisPosition)),
+		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight))),
 		propBackgroundPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsY
-		}).lateProp(layersOf(readAxisPosition)),
+		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom))),
 
 		propMaskSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.OwnRare().MaskSizes
@@ -126,9 +126,9 @@ func layerProps() map[string]prop {
 		}, maskComposites),
 		propMaskPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsX
-		}).lateProp(layersOf(readAxisPosition)),
+		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight))),
 		propMaskPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsY
-		}).lateProp(layersOf(readAxisPosition)),
+		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom))),
 	}
 }
