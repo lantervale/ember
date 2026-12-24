@@ -25,6 +25,7 @@ const (
 	languageOldHome = "ui/css"
 	kitFolder       = "kit"
 	kitOldHome      = "ui/kit"
+	sharedNames     = "internal/properties"
 )
 
 // enginePackages are the packages that left ui/internal: those the language
@@ -43,7 +44,8 @@ var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 }
 
 // languageReaches are the internal packages the language may import: the
-// engine's, and blend, since a blend mode is a value the language names.
+// engine's, what CSS says of its properties by name, and blend, since a blend mode
+// is a value the language names.
 var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"outline",
 	"computed",
@@ -53,8 +55,18 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"conditions",
 	"selectors",
 	"rules",
+	"properties",
 	"blend",
 	"styletext",
+}
+
+// sharedNamesReach are the internal packages properties may import, each of which
+// the language may import itself: what both halves read of the properties by name
+// is no way round the list above.
+var sharedNamesReach = []string{ //nolint:gochecknoglobals // the guarded list
+	"computed",
+	"selectors",
+	"rules",
 }
 
 // languageExceptions are the files of the language that import another internal
@@ -100,6 +112,19 @@ func TestTheLanguageReachesOnlyTheListedEnginePackages(t *testing.T) {
 	}
 
 	compareExceptions(t, "languageExceptions", found, languageExceptions)
+}
+
+func TestTheSharedNamesReachNothingTheLanguageMayNot(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		for _, imported := range importsTheSharedNamesMayNot(f) {
+			t.Errorf("%s: the language would reach it through properties", imported)
+		}
+	}
+	for _, name := range sharedNamesReach {
+		if !slices.Contains(languageReaches, name) {
+			t.Errorf("properties may import %s, which the language may not", name)
+		}
+	}
 }
 
 func TestTheKitIsWrittenWithPublicNames(t *testing.T) {
@@ -168,6 +193,33 @@ func TestWhatTheLanguageGuardRefuses(t *testing.T) {
 	}
 }
 
+func TestWhatTheSharedNamesGuardRefuses(t *testing.T) {
+	cases := []struct {
+		name, path, imported string
+		want                 []string
+	}{
+		{"dom", "internal/properties/a.go", "internal/dom", []string{"a.go: internal/dom"}},
+		{"ui/css", "internal/properties/a.go", "ui/css", []string{"a.go: ui/css"}},
+		{"the language", "internal/properties/a.go", "css", []string{"a.go: css"}},
+		{"a public package", "internal/properties/a.go", "ui/style", []string{"a.go: ui/style"}},
+		{"what the language may import and it does not need", "internal/properties/a.go", "internal/values",
+			[]string{"a.go: internal/values"}},
+		{"a listed package", "internal/properties/a.go", "internal/rules", nil},
+		{"dom from another engine package", "internal/rules/a.go", "internal/dom", nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := sourceImporting(t, c.path, "", c.imported)
+
+			got := importsTheSharedNamesMayNot(f)
+
+			if !slices.Equal(got, c.want) {
+				t.Errorf("%v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
 func TestWhatTheKitGuardRefuses(t *testing.T) {
 	cases := []struct {
 		name, path, imported string
@@ -223,6 +275,24 @@ func importsTheLanguageMayNot(f sourceFile) []string {
 	for _, name := range internalImports(f) {
 		if !slices.Contains(languageReaches, name) {
 			past = append(past, exception(f, name))
+		}
+	}
+
+	return past
+}
+
+// importsTheSharedNamesMayNot are the packages of ember a file of properties
+// imports off sharedNamesReach, each after the file's name.
+func importsTheSharedNamesMayNot(f sourceFile) []string {
+	if path.Dir(f.path) != sharedNames {
+		return nil
+	}
+
+	var past []string
+	for _, imported := range f.imports {
+		name, engines := strings.CutPrefix(imported, engineHome)
+		if !engines || !slices.Contains(sharedNamesReach, name) {
+			past = append(past, exception(f, imported))
 		}
 	}
 
