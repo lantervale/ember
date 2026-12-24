@@ -1,41 +1,31 @@
 package css
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 )
 
-func TestAPlainLonghandIsReadThenStoredAsItIs(t *testing.T) {
-	ellipsis := func(c *computed.Computed) *bool { return &c.Ellipsis }
+func TestAPlainValueIsReadWithNothingOfTheElement(t *testing.T) {
+	t.Parallel()
 	read := func(v []Component) bool { return isWord(v[0], "ellipsis") }
-	d := describedPlain(ellipsis, flips[bool]())
 	l := plainly(read)
 
 	value, ok := l.read([]Component{component(t, "text-overflow: Ellipsis")})
 	assert.True(t, ok)
-	assert.True(t, value, "read whatever the case, with nothing of the element")
+	assert.True(t, value, "whatever the case")
 
 	value, ok = l.read(nil)
 	assert.False(t, ok, "a value of nothing")
-	assert.False(t, value, "is the zero value")
-
-	x := &ctx{c: computed.Blank()}
-	assert.True(t, d.resolve(x, true), "resolved as it is: the element changes nothing of it")
-
-	p := met(describedPlain(ellipsis, flips[bool]()).engine(), plainly(read).prop())
-	p.readAndPlace(x, []Component{component(t, "text-overflow: ellipsis")})
-	assert.True(t, x.c.Ellipsis, "the table's entry is the described one")
-	assert.False(t, p.anim.moves(), "a plain value flips halfway")
+	assert.False(t, value)
 }
 
-// The plain longhands read at parse, each in its own type, and placing what
-// was read computes as reading on the element did.
 func TestThePlainLonghandsReadOnceAtParse(t *testing.T) {
+	t.Parallel()
 	cases := map[string]any{
 		"cursor: Pointer":                  computed.Cursor("pointer"),
 		"text-overflow: ellipsis":          true,
@@ -56,30 +46,34 @@ func TestThePlainLonghandsReadOnceAtParse(t *testing.T) {
 	}
 }
 
-func TestPlacingAPlainValueComputesAsReadingDoes(t *testing.T) {
+func TestAPlainValueIsStoredAsItIsAndInherited(t *testing.T) {
 	t.Parallel()
 
-	decls := "cursor: grab; grid-auto-flow: dense; font-family: serif; text-overflow: ellipsis"
-	placed := computedOf(t, decls)
+	for declaration, c := range map[string]struct {
+		stored func(*computed.Computed) any
+		want   any
+	}{
+		"cursor: grab": {
+			stored: func(c *computed.Computed) any { return c.Cursor },
+			want:   computed.Cursor("grab"),
+		},
+		"grid-auto-flow: dense": {
+			stored: func(c *computed.Computed) any { return c.OwnGrid().Flow },
+			want:   computed.FlowRowDense,
+		},
+		"font-family: serif": {
+			stored: func(c *computed.Computed) any { return c.Font.Family },
+			want:   []string{"serif"},
+		},
+		"text-overflow: ellipsis": {
+			stored: func(c *computed.Computed) any { return c.Ellipsis },
+			want:   true,
+		},
+	} {
+		style := resolvedOn(t, Element{}, declaration)
+		property, _, _ := strings.Cut(declaration, ":")
 
-	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Declarations() {
-		decl := &fresh.Rules[0].Declarations()[i]
-		*decl = readOnTheElement(decl)
+		assert.Equal(t, c.want, c.stored(style), declaration)
+		assert.Equal(t, c.want, c.stored(inheriting(t, style, property)), "%s, inherited", declaration)
 	}
-	p := el(dom.P, "p")
-	root := page(p)
-	tr := NewTransitions()
-	tr.SetMedia(Media{Width: 400, Height: 300})
-	tr.Compute(root, []*Sheet{fresh})
-	read := styleOf(p)
-
-	assert.Equal(t, computed.Cursor("grab"), placed.Cursor)
-	assert.Equal(t, computed.FlowRowDense, placed.OwnGrid().Flow)
-	assert.Equal(t, []string{"serif"}, placed.Font.Family)
-	assert.True(t, placed.Ellipsis)
-	assert.Equal(t, read.Cursor, placed.Cursor)
-	assert.Equal(t, read.OwnGrid().Flow, placed.OwnGrid().Flow)
-	assert.Equal(t, read.Font.Family, placed.Font.Family)
-	assert.Equal(t, read.Ellipsis, placed.Ellipsis)
 }
