@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -17,6 +18,18 @@ func TestEachFileHasOneHome(t *testing.T) {
 	}
 
 	assert.Len(t, plan().Files, listed)
+}
+
+// homes.go is true to ui/css: every file of the package has a home and none
+// it places is gone. The pull request that adds, renames or removes a file of
+// ui/css gives it its home here, or this fails.
+func TestHomesGoIsTrueToTheFilesOfUICSS(t *testing.T) {
+	pkg, err := cut.Load(filepath.Join("..", "..", folder), importPath, marks())
+	require.NoError(t, err)
+	study := cut.NewStudy(pkg, plan())
+
+	assert.Empty(t, bare(study.Plan.Homeless(study.Package)), "files of ui/css homes.go does not place")
+	assert.Empty(t, bare(study.Plan.Gone(study.Package)), "files homes.go places that ui/css no longer has")
 }
 
 func TestWhatHomesGoMissesIsAWarning(t *testing.T) {
