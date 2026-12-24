@@ -23,7 +23,9 @@ const (
 type ColourValue struct {
 	Kind  ColourKind
 	Plain Colour
-	Expr  Expr
+	// Name is the CSS name a plain colour was given by, "" for none.
+	Name string
+	Expr Expr
 	// Modern marks a colour written in a form that computes in its own
 	// space (a colour function of another space, color(), a mix, a
 	// relative colour), where a legacy one, a name, a hex, rgb(), hsl() or

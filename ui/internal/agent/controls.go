@@ -288,7 +288,7 @@ func gauges() []rule {
 			style.BackgroundColor(gray),
 		),
 		given(progress.ProgressValue(),
-			style.BackgroundColor(style.RGB(0, 128, 0)),
+			style.BackgroundColor(green),
 		),
 		given(meter.MeterBar(),
 			shine("#ddd", "#eee", "#ccc"),
