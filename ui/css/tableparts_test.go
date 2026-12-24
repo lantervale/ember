@@ -43,7 +43,7 @@ func TestTableElementsAreTheirPartsUnlessASheetSaysOtherwise(t *testing.T) {
 		body: computed.TableRowGroup, foot: computed.TableFooterGroup, caption: computed.TableCaption,
 		block: computed.NoTablePart,
 	} {
-		assert.Equal(t, part, styleOf(n).TablePart, describe(n))
+		assert.Equal(t, part, styleOf(n).TablePart, nameOf(n))
 	}
 }
 
@@ -68,8 +68,8 @@ func TestATablePartThatFloatsOrLeavesTheFlowOrIsAFlexItemIsABlock(t *testing.T) 
 	Compute(page(float, abs, flex, cell), []*Sheet{sheet(t, `div { display: table-cell } #flex { display: flex }
 #float { float: left } #abs { position: absolute }`)})
 	for _, n := range []*dom.Node{float, abs, item} {
-		assert.Equal(t, computed.NoTablePart, styleOf(n).TablePart, describe(n))
-		assert.Equal(t, computed.Block, styleOf(n).Display, describe(n))
+		assert.Equal(t, computed.NoTablePart, styleOf(n).TablePart, nameOf(n))
+		assert.Equal(t, computed.Block, styleOf(n).Display, nameOf(n))
 	}
 	assert.Equal(t, computed.TableCell, styleOf(cell).TablePart)
 }
@@ -83,8 +83,8 @@ func TestEmptyCellsInheritsAndCollapseIsAVisibilityThatHides(t *testing.T) {
 	assert.True(t, styleOf(td).EmptyCellsHide, "inherited")
 	for _, n := range []*dom.Node{row, td} {
 		st := styleOf(n)
-		assert.False(t, st.Visible, describe(n))
-		assert.True(t, st.Collapse, describe(n))
+		assert.False(t, st.Visible, nameOf(n))
+		assert.True(t, st.Collapse, nameOf(n))
 	}
 	td = el(dom.Td, "td")
 	table = with(el(dom.Table, "table"), with(el(dom.Tbody, "b"), with(el(dom.Tr, "r"), td)))

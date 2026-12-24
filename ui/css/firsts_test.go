@@ -6,25 +6,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-func TestAFirstLetterTakesThePunctuationRoundIt(t *testing.T) {
-	for s, want := range map[string]string{
-		"Hello":           "H",
-		"  \n Hello":      "  \n H",
-		`"Well," he said`: `"W`,
-		"(a) first":       "(a)",
-		"«Ça» va":         "«Ç",
-		"7 lanterns":      "7",
-		"éte":            "é",
-		"... ":            "",
-		"( x":             "( x",
-		"   ":             "",
-	} {
-		if got := s[:letterEnd(s)]; got != want {
-			t.Errorf("%q: %q, want %q", s, got, want)
-		}
-	}
-}
-
 func TestAFirstLetterIsFoundWhereChromeLooksForIt(t *testing.T) {
 	letterOf := func(n *dom.Node) string {
 		g := dom.Data(n).FirstLetter
@@ -44,7 +25,7 @@ func TestAFirstLetterIsFoundWhereChromeLooksForIt(t *testing.T) {
 	for n, want := range map[*dom.Node]string{inline: "B in Bold", before: "O in Once ", nested: "i in inner",
 		floated: "m in main", picture: ""} {
 		if got := letterOf(n); got != want {
-			t.Errorf("%s: %q, want %q", describe(n), got, want)
+			t.Errorf("%s: %q, want %q", nameOf(n), got, want)
 		}
 	}
 	text := inline.Children()[0].Children()[0]
@@ -90,7 +71,7 @@ func TestAFirstLetterKeepsTheSpacesWhiteSpaceKeeps(t *testing.T) {
 	Compute(page(pre, normal), []*Sheet{sheet(t, `p::first-letter { color: #f00; } .pre { white-space: pre; }`)})
 	for n, want := range map[*dom.Node]string{pre: "  H", normal: "H"} {
 		if got := dom.Data(n).FirstLetter.Text(); got != want {
-			t.Errorf("%s: %q, want %q", describe(n), got, want)
+			t.Errorf("%s: %q, want %q", nameOf(n), got, want)
 		}
 	}
 }

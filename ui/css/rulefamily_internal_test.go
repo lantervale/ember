@@ -157,7 +157,7 @@ func TestARuleColourListInheritedKeepsItsCurrentColorMark(t *testing.T) {
 
 func TestARuleStyleIsTheFirstOfItsList(t *testing.T) {
 	t.Parallel()
-	longhand := bothHalves["column-rule-style"]
+	longhand := languageProps["column-rule-style"]
 	for value, want := range map[string]computed.BorderStyle{
 		"dashed, solid":         computed.BorderDashed,
 		"repeat(2, dotted)":     computed.BorderDotted,
