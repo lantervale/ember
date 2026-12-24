@@ -26,6 +26,16 @@ func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
 		"no picture":                    {dom.Th, "background", " ", nil},
 		"the text of the page":          {dom.Body, "text", "navy", []string{"color: rgb(0, 0, 128)"}},
 		"the text of a font":            {dom.Font, "color", "#0a0", []string{"color: rgb(0, 170, 0)"}},
+		"a picture's width":             {dom.Img, "width", "0", []string{"width: 0px"}},
+		"room beside a picture":         {dom.Img, "hspace", "4", []string{"margin-left: 4px", "margin-right: 4px"}},
+		"room above and below it":       {dom.Img, "vspace", "10%", []string{"margin-top: 10%", "margin-bottom: 10%"}},
+		"a frame's height":              {dom.Iframe, "height", "150px", []string{"height: 150px"}},
+		"a drawing's width":             {dom.Svg, "width", "2em", []string{"width: 2em"}},
+		"a cell's width":                {dom.Td, "width", "12.5%", []string{"width: 12.5%"}},
+		"a cell's width of 0":           {dom.Td, "width", "0", nil},
+		"a row's height":                {dom.Tr, "height", "20", []string{"height: 20px"}},
+		"a row group's height":          {dom.Tbody, "height", "20", nil},
+		"a line of no pixel":            {dom.Hr, "width", "0", []string{"width: 1px"}},
 		"on an element that has none":   {dom.Div, "bgcolor", "red", nil},
 		"the text of another than body": {dom.Td, "text", "red", nil},
 	}
@@ -44,6 +54,30 @@ func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
 			assert.Equal(t, test.want, got)
 		})
 	}
+}
+
+func TestAPictureIsHintedByTheSourceItChose(t *testing.T) {
+	img := attrs(el(dom.Img, ""), "width", "10", "height", "20", "hspace", "3")
+	source := attrs(el(dom.Source, ""), "width", "40", "hspace", "9")
+	dom.Choose(img, "a.png", 1, source)
+
+	got := map[string]string{}
+	for _, d := range hints(img) {
+		got[d.Name()] = declaredValue(d)
+	}
+
+	want := map[string]string{"width": "40px", "margin-left": "3px", "margin-right": "3px"}
+	assert.Equal(t, want, got, "a source with a width gives both sizes, and nothing else")
+}
+
+func TestAPictureWithNoAttributeTakesItsSourcesSize(t *testing.T) {
+	img := el(dom.Img, "")
+	dom.Choose(img, "a.png", 1, attrs(el(dom.Source, ""), "height", "40"))
+
+	declared := hints(img)
+
+	require.Len(t, declared, 1)
+	assert.Equal(t, "height: 40px", declarationText(declared[0]))
 }
 
 func TestEveryTypedHintNamesElementsThatExist(t *testing.T) {

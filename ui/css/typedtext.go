@@ -515,10 +515,10 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 // unsaid when it is currentcolor.
 func shadowDeclared(s specifiedShadow) string {
 	var parts []string
-	if s.inset {
+	if s.Inset {
 		parts = append(parts, kwInset)
 	}
-	for _, length := range s.lengths {
+	for _, length := range s.Lengths {
 		text := sizeDeclared(length)
 		if text == "" {
 			return ""
@@ -526,10 +526,10 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.colour.Kind == colourCurrent {
+	if s.Colour.Kind == colourCurrent {
 		return strings.Join(parts, " ")
 	}
-	colour := colourDeclared(s.colour)
+	colour := colourDeclared(s.Colour)
 	if colour == "" {
 		return ""
 	}
@@ -604,7 +604,7 @@ func tracksDeclared(tracks []specifiedTrack) string {
 
 // trackDeclared is one track's size, a minmax() where its bounds differ.
 func trackDeclared(t specifiedTrack) string {
-	lower, upper := sizeDeclared(t.min), sizeDeclared(t.max)
+	lower, upper := sizeDeclared(t.Min), sizeDeclared(t.Max)
 	switch {
 	case lower == "" || upper == "":
 		return ""

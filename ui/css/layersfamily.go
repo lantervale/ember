@@ -18,42 +18,28 @@ const (
 	propMaskMode             = "mask-mode"
 )
 
-// specifiedLayerSize is a layer of background-size or mask-size as declared:
-// cover, contain, or a width and a height, auto where it says nothing.
-type specifiedLayerSize struct {
-	scale         computed.BackgroundScale
-	width, height specifiedLength
-}
-
-// specifiedAxisPosition is a layer's position along one axis as declared: an
-// offset from the axis's start, or from its end.
-type specifiedAxisPosition struct {
-	offset  specifiedLength
-	fromEnd bool
-}
-
 func (x *ctx) resolveLayerSize(s specifiedLayerSize) computed.BackgroundSize {
-	if s.scale != computed.ScaleNone {
-		return computed.BackgroundSize{Scale: s.scale}
+	if s.Scale != computed.ScaleNone {
+		return computed.BackgroundSize{Scale: s.Scale}
 	}
 
 	return computed.BackgroundSize{
-		Width:  x.resolveLength(s.width),
-		Height: x.resolveLength(s.height),
+		Width:  x.resolveLength(s.Width),
+		Height: x.resolveLength(s.Height),
 	}
 }
 
 func (x *ctx) resolveAlongX(s specifiedAxisPosition) computed.BackgroundPosition {
 	return computed.BackgroundPosition{
-		X:         x.resolveLength(s.offset),
-		FromRight: s.fromEnd,
+		X:         x.resolveLength(s.Offset),
+		FromRight: s.FromEnd,
 	}
 }
 
 func (x *ctx) resolveAlongY(s specifiedAxisPosition) computed.BackgroundPosition {
 	return computed.BackgroundPosition{
-		Y:          x.resolveLength(s.offset),
-		FromBottom: s.fromEnd,
+		Y:          x.resolveLength(s.Offset),
+		FromBottom: s.FromEnd,
 	}
 }
 

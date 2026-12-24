@@ -8,36 +8,16 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-// specifiedCommand is one command of shape() as declared, as
-// computed.ShapeCommand holds it once resolved.
-type specifiedCommand struct {
-	op       computed.ShapeOp
-	by       bool
-	to       [2]specifiedLength
-	control  [2]specifiedControl
-	controls uint8
-	radius   [2]specifiedLength
-	rotate   Dim
-	cw       bool
-	large    bool
-}
-
-// specifiedControl is a control point of a curve as declared.
-type specifiedControl struct {
-	at   [2]specifiedLength
-	from computed.ControlAnchor
-}
-
 // readShapeFunction reads shape()'s arguments into s: from a position,
 // then its commands, all split by commas.
-func (s *specifiedShape) readShapeFunction(args []Component) error {
+func readShapeFunction(s *specifiedShape, args []Component) error {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
 	if len(parts) < 2 {
 		return errors.New("shape() needs a start and a command")
 	}
 	first := parts[0]
 	if len(first) > 0 && isWord(first[0], "nonzero", "evenodd") {
-		s.evenOdd = isWord(first[0], "evenodd")
+		s.EvenOdd = isWord(first[0], "evenodd")
 		first = first[1:]
 	}
 	if len(first) < 2 || !isWord(first[0], "from") {
@@ -47,13 +27,13 @@ func (s *specifiedShape) readShapeFunction(args []Component) error {
 	if err != nil {
 		return err
 	}
-	s.start = start
+	s.Start = start
 	for _, part := range parts[1:] {
 		command, commandErr := readShapeCommand(part)
 		if commandErr != nil {
 			return commandErr
 		}
-		s.commands = append(s.commands, command)
+		s.Commands = append(s.Commands, command)
 	}
 
 	return nil
@@ -70,7 +50,7 @@ func readShapeCommand(v []Component) (specifiedCommand, error) {
 	if v[0].Kind != Ident || !ok {
 		return cmd, fmt.Errorf("unknown shape command %q", v[0].String())
 	}
-	cmd.op = op
+	cmd.Op = op
 	if op == computed.ShapeClose {
 		if len(v) != 1 {
 			return cmd, errors.New("close takes nothing")
@@ -80,19 +60,25 @@ func readShapeCommand(v []Component) (specifiedCommand, error) {
 	if len(v) < 3 || !isWord(v[1], "to", "by") {
 		return cmd, fmt.Errorf("%s goes to or by a point", v[0].Text)
 	}
-	cmd.by = isWord(v[1], "by")
+	cmd.By = isWord(v[1], "by")
 	rest := v[2:]
 	switch op {
 	case computed.ShapeHLine, computed.ShapeVLine:
-		return cmd, cmd.readLineTarget(rest)
+		err := readLineTarget(&cmd, rest)
+
+		return cmd, err
 	case computed.ShapeCurve, computed.ShapeSmooth:
-		return cmd, cmd.readCurve(rest)
+		err := readCurve(&cmd, rest)
+
+		return cmd, err
 	case computed.ShapeArc:
-		return cmd, cmd.readArc(rest)
+		err := readArc(&cmd, rest)
+
+		return cmd, err
 	case computed.ShapeMove, computed.ShapeLine, computed.ShapeClose:
 	}
-	point, err := readShapePoint(rest, cmd.by)
-	cmd.to = point
+	point, err := readShapePoint(rest, cmd.By)
+	cmd.To = point
 
 	return cmd, err
 }
@@ -120,28 +106,28 @@ func readShapePoint(v []Component, by bool) ([2]specifiedLength, error) {
 
 // readLineTarget reads where an hline or a vline goes: a length, or to an
 // edge of the box by its keyword.
-func (cmd *specifiedCommand) readLineTarget(v []Component) error {
+func readLineTarget(cmd *specifiedCommand, v []Component) error {
 	if len(v) != 1 {
 		return errors.New("a line along an axis takes one length")
 	}
 	axis := 0
-	if cmd.op == computed.ShapeVLine {
+	if cmd.Op == computed.ShapeVLine {
 		axis = 1
 	}
 	edge, isEdge := lineEdges[axis][strings.ToLower(v[0].Text)]
-	if !cmd.by && v[0].Kind == Ident && isEdge {
-		cmd.to[axis] = specifiedPercent(float64(edge))
+	if !cmd.By && v[0].Kind == Ident && isEdge {
+		cmd.To[axis] = specifiedPercent(float64(edge))
 		return nil
 	}
 	l, err := readShapeLength(v[0], lengthPercent)
-	cmd.to[axis] = l
+	cmd.To[axis] = l
 
 	return err
 }
 
 // readCurve reads a curve's or a smooth's end, then its control points
 // after with, split by a slash.
-func (cmd *specifiedCommand) readCurve(v []Component) error {
+func readCurve(cmd *specifiedCommand, v []Component) error {
 	end := len(v)
 	for i, c := range v {
 		if isWord(c, "with") {
@@ -149,32 +135,32 @@ func (cmd *specifiedCommand) readCurve(v []Component) error {
 			break
 		}
 	}
-	point, err := readShapePoint(v[:end], cmd.by)
+	point, err := readShapePoint(v[:end], cmd.By)
 	if err != nil {
 		return err
 	}
-	cmd.to = point
+	cmd.To = point
 	if end == len(v) {
-		if cmd.op == computed.ShapeCurve {
+		if cmd.Op == computed.ShapeCurve {
 			return errors.New("a curve needs a control point")
 		}
 		return nil
 	}
 	controls := splitOn(v[end+1:], isSlash)
 	most := 2
-	if cmd.op == computed.ShapeSmooth {
+	if cmd.Op == computed.ShapeSmooth {
 		most = 1
 	}
 	if len(controls) > most {
 		return fmt.Errorf("expected %d control points at most", most)
 	}
 	for i, control := range controls {
-		read, controlErr := readShapeControl(control, cmd.by)
+		read, controlErr := readShapeControl(control, cmd.By)
 		if controlErr != nil {
 			return controlErr
 		}
-		cmd.control[i] = read
-		cmd.controls++
+		cmd.Control[i] = read
+		cmd.Controls++
 	}
 
 	return nil
@@ -201,13 +187,13 @@ func readShapeControl(v []Component, by bool) (specifiedControl, error) {
 	}
 	var err error
 	if len(v) == 2 && lengthPercent(v[0]) == nil && lengthPercent(v[1]) == nil {
-		control.at, err = readShapePoint(v, true)
+		control.At, err = readShapePoint(v, true)
 	} else {
-		control.at, err = readPlace(v)
+		control.At, err = readPlace(v)
 		anchor = computed.ControlFromOrigin
 	}
 	if anchor != ownAnchor {
-		control.from = anchor
+		control.From = anchor
 	}
 
 	return control, err
@@ -215,7 +201,7 @@ func readShapeControl(v []Component, by bool) (specifiedControl, error) {
 
 // readArc reads an arc's end, then after of its radii and, in any order,
 // its direction, its size and its rotation.
-func (cmd *specifiedCommand) readArc(v []Component) error {
+func readArc(cmd *specifiedCommand, v []Component) error {
 	of := -1
 	for i, c := range v {
 		if isWord(c, "of") {
@@ -226,42 +212,42 @@ func (cmd *specifiedCommand) readArc(v []Component) error {
 	if of < 0 {
 		return errors.New("an arc needs its radius after of")
 	}
-	point, err := readShapePoint(v[:of], cmd.by)
+	point, err := readShapePoint(v[:of], cmd.By)
 	if err != nil {
 		return err
 	}
-	cmd.to = point
+	cmd.To = point
 	rest := v[of+1:]
 	radii := 0
 	for radii < len(rest) && radii < 2 && lengthPercent(rest[radii]) == nil {
-		cmd.radius[radii], _ = readShapeLength(rest[radii], lengthPercent)
+		cmd.Radius[radii], _ = readShapeLength(rest[radii], lengthPercent)
 		radii++
 	}
 	if radii == 0 {
 		return errors.New("an arc needs a radius")
 	}
 	if radii == 1 {
-		cmd.radius[1] = cmd.radius[0]
+		cmd.Radius[1] = cmd.Radius[0]
 	}
 
-	return cmd.readArcFlags(rest[radii:])
+	return readArcFlags(cmd, rest[radii:])
 }
 
-func (cmd *specifiedCommand) readArcFlags(v []Component) error {
+func readArcFlags(cmd *specifiedCommand, v []Component) error {
 	turned, sized, rotated := false, false, false
 	for i := 0; i < len(v); i++ {
 		c := v[i]
 		switch {
 		case isWord(c, "cw", "ccw") && !turned:
-			cmd.cw, turned = isWord(c, "cw"), true
+			cmd.Cw, turned = isWord(c, "cw"), true
 		case isWord(c, "large", "small") && !sized:
-			cmd.large, sized = isWord(c, "large"), true
+			cmd.Large, sized = isWord(c, "large"), true
 		case isWord(c, "rotate") && !rotated && i+1 < len(v):
 			deg, err := readShapeAngle(v[i+1])
 			if err != nil {
 				return err
 			}
-			cmd.rotate, rotated = deg, true
+			cmd.Rotate, rotated = deg, true
 			i++
 		default:
 			return fmt.Errorf("an arc takes cw, ccw, large, small and rotate, found %q", c.String())

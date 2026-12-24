@@ -15,11 +15,11 @@ import (
 func TestATransformListIsReadThenResolvedOnTheElement(t *testing.T) {
 	list := readTransformsOf(t, `translate(1em, 10%) rotate(0.5turn) matrix(1, 0, 0, 1, 2, 3) perspective(none)`)
 	require.Len(t, list, 4)
-	assert.Equal(t, fnTranslate, list[0].name)
-	assert.InDelta(t, 1, list[0].args[0].Em, 1e-9, "its em waiting for the element")
-	assert.InDelta(t, 10, list[0].args[1].Pct, 1e-9)
-	assert.Equal(t, []float32{1, 0, 0, 1, 2, 3}, list[2].raw, "a matrix's plain numbers")
-	assert.True(t, list[3].none, "perspective(none)")
+	assert.Equal(t, fnTranslate, list[0].Name)
+	assert.InDelta(t, 1, list[0].Args[0].Em, 1e-9, "its em waiting for the element")
+	assert.InDelta(t, 10, list[0].Args[1].Pct, 1e-9)
+	assert.Equal(t, []float32{1, 0, 0, 1, 2, 3}, list[2].Raw, "a matrix's plain numbers")
+	assert.True(t, list[3].None, "perspective(none)")
 
 	none, ok := readTransforms(items(componentsOf("none")))
 	assert.True(t, ok)

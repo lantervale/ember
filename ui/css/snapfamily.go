@@ -47,12 +47,12 @@ func describedSnapAlign() describedFlagged[computedSnapAlign, computedSnapAlign]
 
 // snapTypeProp is scroll-snap-type's entry of the table, the described one.
 func snapTypeProp() prop {
-	return describedSnapType().prop(reads(readSnapType))
+	return describedSnapType().lateProp(reads(readSnapType))
 }
 
 // snapAlignProp is scroll-snap-align's entry of the table, the described one.
 func snapAlignProp() prop {
-	return describedSnapAlign().prop(reads(readSnapAlign))
+	return describedSnapAlign().lateProp(reads(readSnapAlign))
 }
 
 func storeSnapType(c *computed.Computed, s computedSnapType) {

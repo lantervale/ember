@@ -6,8 +6,6 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // computedColour is a colour longhand's computed value: the colour, and
@@ -72,27 +70,7 @@ func (d describedColour) prop() prop {
 // the system colours in the element's scheme itself, so a late value
 // settles as a value read at parse does.
 func (d describedColour) lateProp() prop {
-	p := d.prop()
-	p.late = func(name string, v []Component) any {
-		return lateOf(name, v, d.read)
-	}
-	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
-		ours, isOurs := late.(*style.Late[specifiedColour])
-		if !isOurs {
-			panic(fmt.Sprintf("css: a %T settled on a colour longhand", late))
-		}
-		settled, ok := ours.For(x)
-		switch {
-		case !ok:
-			return nil, rules.NoKeyword, false
-		case settled.Keyword != rules.NoKeyword:
-			return nil, settled.Keyword, true
-		default:
-			return settled.Specified, rules.NoKeyword, true
-		}
-	}
-
-	return p
+	return withLate(d.prop(), d.read)
 }
 
 // legacyColourSyntax reports c, a colour function, written in a legacy

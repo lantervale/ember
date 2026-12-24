@@ -50,7 +50,7 @@ func borderSideProps(side int, name string) map[string]prop {
 		(*ctx).resolveWidth,
 		widths,
 	)
-	style := describedBorderStyle(side).prop(reads(one(readBorderStyle)))
+	style := describedBorderStyle(side).lateProp(reads(one(readBorderStyle)))
 
 	return map[string]prop{
 		"border-" + name + "-width": width,

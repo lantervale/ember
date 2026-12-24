@@ -15,6 +15,12 @@ func rules() []move.Rule {
 			To:    ember + "ui/internal/computed",
 		},
 		{
+			Name:  "outline",
+			About: "the folder ui/internal/outline is internal/outline",
+			From:  ember + "ui/internal/outline",
+			To:    ember + "internal/outline",
+		},
+		{
 			Name:  "css",
 			About: "the folder ui/css is css",
 			From:  ember + "ui/css",

@@ -4,8 +4,6 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // described is the engine's half of a longhand described once (decision 0299,
@@ -45,15 +43,11 @@ func (d described[Specified, Computed]) prop(l language[Specified]) prop {
 }
 
 // lateProp is prop for a longhand whose value read through variables the
-// element settles as a late value (late.go): the language makes it at parse,
-// of the longhand's own specified type, and the engine settles it on the
-// element.
+// element settles as a late value (late.go, withLate): the language's read
+// makes it at parse, of the longhand's own specified type, and the engine
+// settles it on the element.
 func (d described[Specified, Computed]) lateProp(l language[Specified]) prop {
-	p := d.prop(l)
-	p.late = l.late
-	p.settle = settled[Specified]
-
-	return p
+	return withLate(d.prop(l), l.read)
 }
 
 // placing is place behind an interface, as the table holds it: a value of
@@ -79,25 +73,6 @@ func setOf[Specified any](
 	return func(x *ctx, v []Component) {
 		s, _ := read(v)
 		place(x, s)
-	}
-}
-
-// settled opens the late value of a longhand reading Specified on the
-// element: what read gives, or the keyword of the cascade it settled to;
-// false where it is invalid there.
-func settled[Specified any](x *ctx, late any) (any, rules.Keyword, bool) {
-	ours, isOurs := late.(*style.Late[Specified])
-	if !isOurs {
-		panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
-	}
-	value, ok := ours.For(x)
-	switch {
-	case !ok:
-		return nil, rules.NoKeyword, false
-	case value.Keyword != rules.NoKeyword:
-		return nil, value.Keyword, true
-	default:
-		return value.Specified, rules.NoKeyword, true
 	}
 }
 

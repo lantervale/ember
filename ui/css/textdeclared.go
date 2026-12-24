@@ -13,16 +13,16 @@ import (
 // fontStyleDeclared is font-style as a declaration says it.
 func fontStyleDeclared(s specifiedFontStyle) string {
 	switch {
-	case s.italic:
+	case s.Italic:
 		return kwItalic
-	case !s.oblique:
+	case !s.Oblique:
 		return kwNormal
-	case s.angle == nil:
+	case s.Angle == nil:
 		return kwOblique
-	case s.angle.HasTerms():
-		return kwOblique + " " + fnCalc + "(" + exactMaths.text(*s.angle) + ")"
+	case s.Angle.HasTerms():
+		return kwOblique + " " + fnCalc + "(" + exactMaths.text(*s.Angle) + ")"
 	default:
-		return kwOblique + " " + exactMaths.text(*s.angle)
+		return kwOblique + " " + exactMaths.text(*s.Angle)
 	}
 }
 
@@ -69,19 +69,19 @@ func edgeWord(words map[string]computed.TextEdge, edge computed.TextEdge) string
 
 // indentDeclared is text-indent's length, then its keywords.
 func indentDeclared(s specifiedIndent) string {
-	length := sizeDeclared(s.length)
+	length := sizeDeclared(s.Length)
 	if length == "" {
 		return ""
 	}
 
-	return length + indentWords(s.hanging, s.eachLine)
+	return length + indentWords(s.Hanging, s.EachLine)
 }
 
 // verticalAlignDeclared is vertical-align's keyword, or its length.
 func verticalAlignDeclared(s specifiedVertical) string {
-	if s.align == computed.AlignLength {
-		return sizeDeclared(s.shift)
+	if s.Align == computed.AlignLength {
+		return sizeDeclared(s.Shift)
 	}
 
-	return verticalAlignNames[s.align]
+	return verticalAlignNames[s.Align]
 }

@@ -134,7 +134,7 @@ func sliceProp(get func(*computed.Computed) *computed.Image) prop {
 	resolve := func(_ *ctx, s specifiedImageSlice) specifiedImageSlice { return s }
 	store := func(c *computed.Computed, s specifiedImageSlice) {
 		img := get(c)
-		img.Slice, img.Fill = s.sides, s.fill
+		img.Slice, img.Fill = s.Sides, s.Fill
 	}
 	inherit := func(dst, src *computed.Computed) {
 		to, from := get(dst), get(src)

@@ -15,14 +15,14 @@ func contentProp() prop {
 		how:     flips[computed.Content](),
 	}
 
-	return writtenBy(content.prop(reads(readContent)), contentDeclared)
+	return writtenBy(content.lateProp(reads(readContent)), contentDeclared)
 }
 
 // resolveContent is content on the element: its attributes' text, its pictures'
 // addresses, and the texts that follow one another as one.
 func (x *ctx) resolveContent(s specifiedContent) computed.Content {
-	content := computed.Content{Kind: s.kind}
-	for _, part := range s.parts {
+	content := computed.Content{Kind: s.Kind}
+	for _, part := range s.Parts {
 		item, shown := x.resolveContentPart(part)
 		if !shown {
 			continue
@@ -42,23 +42,23 @@ func (x *ctx) resolveContent(s specifiedContent) computed.Content {
 // resolveContentPart is a part of content on the element, false for an
 // attribute where there is no element to ask.
 func (x *ctx) resolveContentPart(part specifiedContentPart) (computed.ContentItem, bool) {
-	switch part.kind {
+	switch part.Kind {
 	case contentAttribute:
 		if x.node == nil {
 			return computed.ContentItem{}, false
 		}
 		x.perNode = true
-		text, _ := x.node.Attr(part.attribute)
+		text, _ := x.node.Attr(part.Attribute)
 
 		return computed.ContentItem{Kind: computed.ContentString, Text: text}, true
 	case contentPicture:
-		address := x.sourceAddress(part.picture)
+		address := x.sourceAddress(part.Picture)
 
 		return computed.ContentItem{Kind: computed.ContentImage, Text: address}, true
 	case contentSaid:
 	}
 
-	return part.said, true
+	return part.Said, true
 }
 
 // countersProp is a counter property: its counters in their order, a name
@@ -70,7 +70,7 @@ func countersProp(get func(*computed.Computed) *[]computed.Counter, missing int)
 		how:     flips[[]computed.Counter](),
 	}
 
-	return writtenBy(counters.prop(reads(readCounters(missing))), countersDeclared)
+	return writtenBy(counters.lateProp(reads(readCounters(missing))), countersDeclared)
 }
 
 // resolveCounters is a counter property's list on the element, a math function
@@ -82,11 +82,11 @@ func (x *ctx) resolveCounters(s []specifiedCounter) []computed.Counter {
 
 	counters := make([]computed.Counter, len(s))
 	for i, counter := range s {
-		value := counter.value
-		if counter.maths != nil {
-			value = int(math.Floor(float64(x.resolveNumber(*counter.maths)) + 0.5))
+		value := counter.Value
+		if counter.Maths != nil {
+			value = int(math.Floor(float64(x.resolveNumber(*counter.Maths)) + 0.5))
 		}
-		counters[i] = computed.Counter{Name: counter.name, Value: value}
+		counters[i] = computed.Counter{Name: counter.Name, Value: value}
 	}
 
 	return counters
@@ -118,5 +118,5 @@ func listStyleTypeProp() prop {
 		anim:    anim{kind: discrete},
 	}
 
-	return writtenBy(listStyle.prop(reads(one(readListStyleType))), listStyleTypeDeclared)
+	return writtenBy(listStyle.lateProp(reads(one(readListStyleType))), listStyleTypeDeclared)
 }

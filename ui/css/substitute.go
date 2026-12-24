@@ -176,7 +176,7 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 	}
 	r.noteTaint(want)
 	if registered != nil {
-		w, typed := r.on.typed(registered.syntax, want)
+		w, typed := r.typed(registered.syntax, want)
 		return typed && has && w == join(own), true
 	}
 	return has && normalTokens(own) == normalTokens(want), true
@@ -243,7 +243,7 @@ func (r reader) attrTyped(name string, kind Component) ([]Component, bool) {
 		if err != nil || len(v) == 0 || hasVar(v) && !onlyRandom(v) || checkRandoms(v) != nil {
 			return nil, false
 		}
-		if _, typed := r.on.typed(syn, randomPlaceholders(v)); !typed {
+		if _, typed := r.typed(syn, randomPlaceholders(v)); !typed {
 			return nil, false
 		}
 		return v, true

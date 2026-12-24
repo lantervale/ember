@@ -11,7 +11,7 @@ func layerSizesDeclared(sizes []specifiedLayerSize) string {
 }
 
 func layerSizeDeclared(s specifiedLayerSize) string {
-	switch s.scale {
+	switch s.Scale {
 	case computed.ScaleCover:
 		return kwCover
 	case computed.ScaleContain:
@@ -19,7 +19,7 @@ func layerSizeDeclared(s specifiedLayerSize) string {
 	case computed.ScaleNone:
 	}
 
-	return sizeDeclared(s.width) + " " + sizeDeclared(s.height)
+	return sizeDeclared(s.Width) + " " + sizeDeclared(s.Height)
 }
 
 // tilingsDeclared are the layers of background-repeat or mask-repeat.

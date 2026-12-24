@@ -63,13 +63,6 @@ func (l language[Specified]) writeAny() func(specified any) string {
 	}
 }
 
-// late is the late value of a declaration of the longhand name whose value v
-// is read through variables, made at parse and read with l's read on the
-// element (late.go).
-func (l language[Specified]) late(name string, v []Component) any {
-	return lateOf(name, v, l.read)
-}
-
 // one reads a value of one component with read; a value of none reads as
 // nothing.
 func one[Specified any](read func(c Component) (Specified, bool)) func(v []Component) (Specified, bool) {

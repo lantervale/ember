@@ -21,6 +21,9 @@ func TestARelativeColourComputesAsChromeDoes(t *testing.T) {
 		{"color(from color(srgb 0.7 0.5 0.3) srgb r g none)", "color(srgb 0.7 0.5 none)"},
 		{"color(from color(srgb 0.7 0.5 0.3) srgb r g b)", "color(srgb 0.7 0.5 0.3)"},
 		{"color(from rgb(from color(xyz-d65 0.99 0.88 0.77) r g b) xyz-d65 x y z)", "color(xyz-d65 0.99 0.88 0.77)"},
+		{"lch(from red calc((49.44 - l) * infinity) 0 0)", "lch(0 0 0)"},
+		{"lch(from blue calc((49.44 - l) * infinity) 0 0)", "lch(100 0 0)"},
+		{"rgb(from blue random(fixed 0.5, 51, 10) random(fixed 0.5, g + 51, g) 255)", "color(srgb 0.2 0.2 1)"},
 	} {
 		got, ok := relativeColour(componentsOf(c.src)[0])
 		require.True(t, ok, c.src)

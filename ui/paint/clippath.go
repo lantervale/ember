@@ -6,10 +6,10 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/outline"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/outline"
 )
 
 // clipShape is the outline a clip-path cuts an element and all it holds

@@ -21,7 +21,7 @@ func describedTimes[T any](
 		return readEntries(v, read)
 	}
 
-	return prop{
+	p := prop{
 		set: func(x *ctx, v []Component) {
 			*list(x), _ = readAll(v)
 		},
@@ -39,6 +39,8 @@ func describedTimes[T any](
 			*list(x) = entries
 		},
 	}
+
+	return withLate(p, readAll)
 }
 
 // readEntries reads a comma-separated list of entries of one component, each
@@ -151,19 +153,12 @@ func readDiscrete(c Component) (bool, bool) {
 	return isWord(c, kwAllowDiscrete), true
 }
 
-// specifiedAnimationName is one entry of animation-name: a name, or none,
-// which a name in quotes can also read.
-type specifiedAnimationName struct {
-	name string
-	none bool
-}
-
 func readAnimationName(c Component) (specifiedAnimationName, bool) {
 	if isWord(c, kwNone) {
-		return specifiedAnimationName{none: true}, true
+		return specifiedAnimationName{None: true}, true
 	}
 
-	return specifiedAnimationName{name: c.Text}, true
+	return specifiedAnimationName{Name: c.Text}, true
 }
 
 // readIterations reads one iteration count, +Inf for infinite.

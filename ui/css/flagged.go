@@ -39,9 +39,5 @@ func (d describedFlagged[Specified, Computed]) prop(l language[Specified]) prop 
 // lateProp is prop for a longhand whose value read through variables the
 // element settles as a late value (late.go), as described.lateProp is.
 func (d describedFlagged[Specified, Computed]) lateProp(l language[Specified]) prop {
-	p := d.prop(l)
-	p.late = l.late
-	p.settle = settled[Specified]
-
-	return p
+	return withLate(d.prop(l), l.read)
 }

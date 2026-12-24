@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const fnImage = "image"
@@ -70,53 +68,6 @@ func imageParts(c Component) (imageFunction, error) {
 		return out, fmt.Errorf("image() takes a picture, a colour or both")
 	}
 	return out, nil
-}
-
-// imageAddress is the address of image()'s picture: its string or its
-// url(), resolved on the element.
-func (x *ctx) imageAddress(fn imageFunction) string {
-	if !fn.hasSrc {
-		return ""
-	}
-	src := *fn.src
-	if src.Kind == String {
-		src = Component{Token: Token{Kind: URL, Text: src.Text}}
-	}
-	return imageSource(x, []Component{src})
-}
-
-// imageOf reads image() into img: its picture's address, its colour as
-// the picture where it has none and as the fallback where it has one.
-func (x *ctx) imageOf(c Component, img *computed.Image) {
-	fn, err := imageParts(c)
-	if err != nil {
-		return
-	}
-	img.Source = x.imageAddress(fn)
-	if !fn.hasFill {
-		return
-	}
-	solid := computed.Solid(x.color(*fn.colour))
-	if fn.hasSrc {
-		img.Fallback = solid
-		return
-	}
-	img.Gradient = solid
-}
-
-// imageFunctionSource is image() as an address for the places that keep
-// one: its picture's, or, of a colour alone, the address of a cross-fade
-// of that one colour, which composes a solid picture.
-func (x *ctx) imageFunctionSource(c Component) string {
-	fn, err := imageParts(c)
-	if err != nil {
-		return ""
-	}
-	if fn.hasSrc {
-		return x.imageAddress(fn)
-	}
-	fade := computed.Fade{Color: x.color(*fn.colour), Colored: true}
-	return FadeSource([]computed.Fade{fade})
 }
 
 // tagged is picture after the function's direction tag, where it has one.

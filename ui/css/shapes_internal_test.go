@@ -56,11 +56,11 @@ func TestABasicShapeIsReadThenResolvedOnTheElement(t *testing.T) {
 
 	outside, err := readShapeOutside(items(componentsOf("path('M 0 0 H 10 V 10 Z') margin-box")))
 	require.NoError(t, err, "shape-outside takes a path(), as Chrome does")
-	assert.Equal(t, computed.ShapePath, outside.shape)
-	assert.Equal(t, computed.ShapeBoxUnset, outside.box, "margin-box is its default")
+	assert.Equal(t, computed.ShapePath, outside.Shape)
+	assert.Equal(t, computed.ShapeBoxUnset, outside.Box, "margin-box is its default")
 	outside, err = readShapeOutside(items(componentsOf("shape(from 0 0, line to 100% 100%)")))
 	require.NoError(t, err, "and a shape()")
-	assert.Equal(t, computed.ShapeShape, outside.shape)
+	assert.Equal(t, computed.ShapeShape, outside.Shape)
 }
 
 func TestTheOffsetsAndTheClipAreReadThenResolved(t *testing.T) {

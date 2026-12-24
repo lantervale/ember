@@ -7,27 +7,6 @@ import "github.com/lantervale/ember/ui/internal/computed"
 // position-area and the fallbacks keep their keywords until the element, whose
 // writing mode and direction say which side each one is.
 
-// areaWord is one keyword of a position-area: the span it gives its axis,
-// which axis that is, and whether it counts from the start of that axis in
-// the element's writing mode and direction rather than from its left or top.
-type areaWord struct {
-	span    computed.AreaSpan
-	axis    areaAxis
-	logical bool
-}
-
-type areaAxis uint8
-
-const (
-	// anyAxis is center, span-all, and start and end alone: the axis
-	// their place in the value gives them.
-	anyAxis areaAxis = iota
-	xAxis
-	yAxis
-	inlineArea
-	blockArea
-)
-
 //nolint:gochecknoglobals // the span each track keyword stands for
 var (
 	startTrack  = computed.AreaSpan{From: 0, To: 0}
@@ -42,23 +21,23 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 	return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From}
 }
 
-// onPage is w with its inline or block axis the physical one f gives it.
-func (w areaWord) onPage(f flow) areaWord {
+// wordOnPage is w with its inline or block axis the physical one f gives it.
+func wordOnPage(w areaWord, f flow) areaWord {
 	switch {
-	case w.axis == inlineArea && !f.mode.Vertical(), w.axis == blockArea && f.mode.Vertical():
-		w.axis = xAxis
-	case w.axis == inlineArea, w.axis == blockArea:
-		w.axis = yAxis
+	case w.Axis == inlineArea && !f.mode.Vertical(), w.Axis == blockArea && f.mode.Vertical():
+		w.Axis = xAxis
+	case w.Axis == inlineArea, w.Axis == blockArea:
+		w.Axis = yAxis
 	}
 	return w
 }
 
-// placed is the span w gives physical axis a, counted from a's start in f
+// spanOn is the span w gives physical axis a, counted from a's start in f
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
-func (w areaWord) placed(a areaAxis, f flow) computed.AreaSpan {
-	if !w.logical {
-		return w.span
+func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
+	if !w.Logical {
+		return w.Span
 	}
 	reversed := f.rtl
 	switch {
@@ -70,23 +49,9 @@ func (w areaWord) placed(a areaAxis, f flow) computed.AreaSpan {
 		reversed = f.rtl != f.mode.Upward()
 	}
 	if reversed {
-		return mirror(w.span)
+		return mirror(w.Span)
 	}
-	return w.span
-}
-
-// specifiedArea is a position-area as declared: its one or two keywords, none
-// for none.
-type specifiedArea struct {
-	count int
-	words [2]areaWord
-}
-
-// specifiedTry is one fallback as declared: a name and flips, or an area.
-type specifiedTry struct {
-	name  string
-	flips []computed.Flip
-	area  specifiedArea
+	return w.Span
 }
 
 func describedPositionArea() describedFlagged[specifiedArea, computed.PositionArea] {
@@ -157,7 +122,7 @@ func (x *ctx) resolveOverlay(string) string {
 }
 
 func (x *ctx) resolveArea(s specifiedArea) computed.PositionArea {
-	return s.placed(x.flow)
+	return areaOn(s, x.flow)
 }
 
 // resolveFallbacks places each fallback's area in the element's flow; nil for
@@ -170,71 +135,71 @@ func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
 	out := make([]computed.PositionTry, len(tries))
 	for i, try := range tries {
 		out[i] = computed.PositionTry{
-			Name:  try.name,
-			Flips: try.flips,
-			Area:  try.area.placed(x.flow),
+			Name:  try.Name,
+			Flips: try.Flips,
+			Area:  areaOn(try.Area, x.flow),
 		}
 	}
 
 	return out
 }
 
-// placed is the area on an element of flow f: one keyword of an axis alone
+// areaOn is the area s on an element of flow f: one keyword of an axis alone
 // spans the whole other axis, one of either axis stands for both, and two of
 // either axis are the block axis's then the inline axis's.
-func (s specifiedArea) placed(f flow) computed.PositionArea {
-	if s.count == 0 {
+func areaOn(s specifiedArea, f flow) computed.PositionArea {
+	if s.Count == 0 {
 		return computed.PositionArea{}
 	}
 
 	area := computed.PositionArea{Set: true}
 	set := func(axis areaAxis, w areaWord) {
 		if axis == xAxis {
-			area.X = w.placed(xAxis, f)
+			area.X = spanOn(w, xAxis, f)
 		} else {
-			area.Y = w.placed(yAxis, f)
+			area.Y = spanOn(w, yAxis, f)
 		}
 	}
 
-	first := s.words[0].onPage(f)
-	if s.count == 1 {
-		if first.axis == anyAxis {
+	first := wordOnPage(s.Words[0], f)
+	if s.Count == 1 {
+		if first.Axis == anyAxis {
 			set(xAxis, first)
 			set(yAxis, first)
 
 			return area
 		}
-		set(first.axis, first)
-		set(first.axis.across(), areaWord{span: spanAll})
+		set(first.Axis, first)
+		set(otherAxis(first.Axis), areaWord{Span: spanAll})
 
 		return area
 	}
 
-	second := s.words[1].onPage(f)
+	second := wordOnPage(s.Words[1], f)
 	switch {
-	case first.axis == anyAxis && second.axis == anyAxis:
+	case first.Axis == anyAxis && second.Axis == anyAxis:
 		block := yAxis
 		if f.mode.Vertical() {
 			block = xAxis
 		}
 		set(block, first)
-		set(block.across(), second)
-	case first.axis == anyAxis:
-		set(second.axis, second)
-		set(second.axis.across(), first)
-	case second.axis == anyAxis:
-		set(first.axis, first)
-		set(first.axis.across(), second)
+		set(otherAxis(block), second)
+	case first.Axis == anyAxis:
+		set(second.Axis, second)
+		set(otherAxis(second.Axis), first)
+	case second.Axis == anyAxis:
+		set(first.Axis, first)
+		set(otherAxis(first.Axis), second)
 	default:
-		set(first.axis, first)
-		set(second.axis, second)
+		set(first.Axis, first)
+		set(second.Axis, second)
 	}
 
 	return area
 }
 
-// across is the other of the two physical axes.
-func (a areaAxis) across() areaAxis {
+// otherAxis is the other of the two physical axes.
+func otherAxis(a areaAxis) areaAxis {
 	if a == xAxis {
 		return yAxis
 	}

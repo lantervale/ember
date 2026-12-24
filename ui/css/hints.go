@@ -56,14 +56,13 @@ func writtenHints(n *dom.Node, kept *inlineCache) []Declaration {
 }
 
 // hintSource is the CSS text of n's presentational attributes that are not
-// typed yet, "" for none: the width and height of a picture (those of the
-// source it chose by, when it has them), a table or a cell, align, a cell's
-// valign and nowrap, a table's border, bordercolor, frame, rules and
-// cellspacing, with what its border, rules and cellpadding say of its cells and
-// groups, a picture's border, hspace and vspace, br's clear, hr's size, width,
-// color and noshade, font's size and face, the type of a list and a list item.
+// typed yet, "" for none: align, a cell's valign and nowrap, a table's border,
+// bordercolor, frame, rules and cellspacing, with what its border, rules and
+// cellpadding say of its cells and groups, a picture's border, br's clear, hr's
+// size, color and noshade, font's size and face, the type of a list and a list
+// item.
 //
-//nolint:funlen,gocyclo,cyclop // one case per kind of element
+//nolint:funlen // one case per kind of element
 func hintSource(n *dom.Node) string {
 	var src strings.Builder
 	add := func(name, value string) {
@@ -77,11 +76,6 @@ func hintSource(n *dom.Node) string {
 	}
 	switch n.Tag() {
 	case dom.Img:
-		dims := dom.DimensionSource(n)
-		width, _ := dims.Attr("width")
-		height, _ := dims.Attr("height")
-		add(propWidth, hintedSize(width, true))
-		add(propHeight, hintedSize(height, true))
 		replacedAlign(attr("align"), add)
 		if v, ok := n.Attr("border"); ok {
 			if w, digits := leadingInt(v); digits {
@@ -89,24 +83,9 @@ func hintSource(n *dom.Node) string {
 				add("border-style", kwSolid)
 			}
 		}
-		if h := hintedSize(attr("hspace"), true); h != "" {
-			add("margin-left", h)
-			add("margin-right", h)
-		}
-		if v := hintedSize(attr("vspace"), true); v != "" {
-			add("margin-top", v)
-			add("margin-bottom", v)
-		}
 	case dom.Iframe:
-		add(propWidth, hintedSize(attr("width"), true))
-		add(propHeight, hintedSize(attr("height"), true))
 		replacedAlign(attr("align"), add)
-	case dom.Svg:
-		add(propWidth, hintedLength(attr("width")))
-		add(propHeight, hintedLength(attr("height")))
 	case dom.Table:
-		add(propWidth, hintedSize(attr("width"), false))
-		add(propHeight, hintedSize(attr("height"), false))
 		add("border-spacing", hintedPixels(attr("cellspacing")))
 		switch align := strings.ToLower(strings.TrimSpace(attr("align"))); align {
 		case kwCenter:
@@ -119,13 +98,11 @@ func hintSource(n *dom.Node) string {
 	case dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr:
 		add(propTextAlign, hintedAlign(attr("align")))
 		add("vertical-align", hintedCellAlign(attr("valign")))
-		add(propHeight, hintedRowHeight(n))
 		if n.Tag() != dom.Tr && tableRules(tableOf(n)) == rulesGroups {
 			add("border-top", "1px solid")
 			add("border-bottom", "1px solid")
 		}
 	case dom.Col, dom.Colgroup:
-		add(propWidth, hintedSize(attr("width"), false))
 		add(propTextAlign, hintedAlign(attr("align")))
 		add("vertical-align", hintedCellAlign(attr("valign")))
 		if n.Tag() == dom.Colgroup && tableRules(tableOf(n)) == rulesGroups {
@@ -133,8 +110,6 @@ func hintSource(n *dom.Node) string {
 			add("border-right", "1px solid")
 		}
 	case dom.Td, dom.Th:
-		add(propWidth, hintedSize(attr("width"), false))
-		add(propHeight, hintedSize(attr("height"), false))
 		add(propTextAlign, hintedAlign(attr("align")))
 		if _, ok := n.Attr("nowrap"); ok {
 			add("white-space", "nowrap")
@@ -173,7 +148,7 @@ func hintSource(n *dom.Node) string {
 		dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Center, dom.Big, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.PictureElement, dom.Source, dom.Optgroup, dom.Body:
+		dom.PictureElement, dom.Source, dom.Optgroup, dom.Body, dom.Svg:
 		return ""
 	}
 	return src.String()
@@ -201,7 +176,7 @@ func replacedAlign(v string, add func(name, value string)) {
 	}
 }
 
-// ruleHints are a rule's: align its margins, width, size its
+// ruleHints are a rule's: align its margins, size its
 // thickness, and color or noshade a flat colour for its bevel.
 func ruleHints(n *dom.Node, add func(name, value string)) {
 	attr := func(name string) string {
@@ -219,13 +194,6 @@ func ruleHints(n *dom.Node, add func(name, value string)) {
 		default:
 			add("margin-left", "auto")
 			add("margin-right", "auto")
-		}
-	}
-	if w, ok := n.Attr("width"); ok {
-		if v, digits := leadingInt(w); digits && v == 0 && !strings.Contains(w, "%") {
-			add(propWidth, "1px")
-		} else {
-			add(propWidth, hintedSize(w, false))
 		}
 	}
 	if c := hintedColor(attr("color")); c != "" {
@@ -480,45 +448,6 @@ func hintedListType(v string, numbers, bullets bool) string {
 	return ""
 }
 
-// hintedSize is a dimension attribute as a length: a number of pixels or
-// a percentage, whatever follows it; zero says nothing but on a picture.
-func hintedSize(v string, zero bool) string {
-	v = strings.TrimLeft(v, " \t\r\n\f")
-	end := 0
-	for end < len(v) && (v[end] >= '0' && v[end] <= '9' || v[end] == '.') {
-		end++
-	}
-	f, err := strconv.ParseFloat(v[:end], 32)
-	if err != nil || f == 0 && !zero {
-		return ""
-	}
-	unit := "px"
-	if strings.HasPrefix(v[end:], "%") {
-		unit = "%"
-	}
-	return strconv.FormatFloat(f, 'f', -1, 32) + unit
-}
-
-// hintedLength is the width or height attribute of an svg element as a
-// length: a number of pixels, or one with a unit of CSS.
-func hintedLength(v string) string {
-	v = strings.TrimSpace(v)
-	end := 0
-	for end < len(v) && (v[end] >= '0' && v[end] <= '9' || v[end] == '.') {
-		end++
-	}
-	if _, err := strconv.ParseFloat(v[:end], 32); err != nil {
-		return ""
-	}
-	switch unit := strings.ToLower(v[end:]); unit {
-	case "":
-		return v + "px"
-	case "px", "em", unitRem, "%", "pt", "pc", "in", "cm", "mm":
-		return v[:end] + unit
-	}
-	return ""
-}
-
 // hintedPixels is an attribute that counts pixels, cellspacing or
 // cellpadding, as a length.
 func hintedPixels(v string) string {
@@ -562,13 +491,4 @@ func hintedCellAlign(v string) string {
 		return v
 	}
 	return ""
-}
-
-// hintedRowHeight is the height a row's height says; a row group's says nothing.
-func hintedRowHeight(n *dom.Node) string {
-	if n.Tag() != dom.Tr {
-		return ""
-	}
-	v, _ := n.Attr("height")
-	return hintedSize(v, false)
 }

@@ -74,8 +74,8 @@ func TestALayersEndEdgeKeepsItsOffset(t *testing.T) {
 	require.True(t, ok)
 
 	assert.Equal(t, specifiedAxisPosition{
-		offset:  values.NewSize(computed.Fixed, values.Ems(2)),
-		fromEnd: true,
+		Offset:  values.NewSize(computed.Fixed, values.Ems(2)),
+		FromEnd: true,
 	}, read)
 	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(20), FromRight: true}, layersContext().resolveAlongX(read))
 	assert.Equal(t, computed.BackgroundPosition{Y: computed.Px(20), FromBottom: true}, layersContext().resolveAlongY(read))

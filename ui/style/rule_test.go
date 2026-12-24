@@ -71,6 +71,19 @@ func TestAWidthTakesASize(t *testing.T) {
 	assert.Nil(t, half.Late())
 }
 
+func TestAHeightTakesWhatAWidthDoes(t *testing.T) {
+	t.Parallel()
+
+	tall := style.Height(style.Px(40))
+
+	specified, read := tall.Specified()
+	assert.True(t, read)
+	assert.Equal(t, "height", tall.Name())
+	assert.Equal(t, style.Px(40), specified)
+	inherited := style.Height(style.Inherit)
+	assert.Equal(t, style.Inherit, inherited.Keyword())
+}
+
 func TestAWidthTakesAKeywordOfTheCascade(t *testing.T) {
 	t.Parallel()
 

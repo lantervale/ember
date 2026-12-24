@@ -93,13 +93,15 @@ func describedPositionAnchor() describedFlagged[computedPositionAnchor, computed
 
 // The entries of the table, the described ones.
 
-func quotesProp() prop { return describedQuotes().prop(reads(readQuotes)) }
+func quotesProp() prop { return describedQuotes().lateProp(reads(readQuotes)) }
 func hyphenateCharacterProp() prop {
-	return describedHyphenateCharacter().prop(reads(one(readHyphenateCharacter)))
+	return describedHyphenateCharacter().lateProp(reads(one(readHyphenateCharacter)))
 }
-func anchorNameProp() prop     { return describedAnchorNames().prop(reads(readAnchorNames)) }
-func anchorScopeProp() prop    { return describedAnchorScope().prop(reads(readAnchorScope)) }
-func positionAnchorProp() prop { return describedPositionAnchor().prop(reads(one(readPositionAnchor))) }
+func anchorNameProp() prop  { return describedAnchorNames().lateProp(reads(readAnchorNames)) }
+func anchorScopeProp() prop { return describedAnchorScope().lateProp(reads(readAnchorScope)) }
+func positionAnchorProp() prop {
+	return describedPositionAnchor().lateProp(reads(one(readPositionAnchor)))
+}
 
 func storeQuotes(c *computed.Computed, q computedQuotes) {
 	c.Quotes = q.marks
