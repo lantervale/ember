@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/agent"
 )
 
 func sheet(t *testing.T, src string) *Sheet {
@@ -670,7 +671,7 @@ func TestSelectArrowAndRelativeURLs(t *testing.T) {
 	if l.Image.Source != "ember:select-arrow" || l.Repeat != computed.NoRepeat || !l.Position.FromRight {
 		t.Errorf("select: %+v %v %+v", l.Image, l.Repeat, l.Position)
 	}
-	if _, ok := DefaultImages()["ember:select-arrow"]; !ok {
+	if _, ok := agent.Pictures()["ember:select-arrow"]; !ok {
 		t.Error("the arrow's PNG")
 	}
 	if l = styleOf(b).BackgroundLayer(0); l.Image.Source != "ui/theme/img/panel.png" || l.Repeat != computed.NoRepeat {

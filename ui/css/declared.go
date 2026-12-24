@@ -5,69 +5,9 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/internal/values"
 )
-
-// Declared is one property as a rule or a style attribute declares it,
-// its value written as Chrome writes a declaration block's text: keywords
-// in lower case, a length of 0 as 0px, a hex or functional colour as
-// rgb(), commas and spaces as Chrome puts them. A shorthand of sides
-// stands as its longhands, so that a block folds them back as Chrome
-// does (decision 0224).
-type Declared struct {
-	Name, Value string
-	Important   bool
-	// Percent is set on a value that is one percentage, which a copy
-	// writes as the element's computed value.
-	Percent bool
-}
-
-// Declared is what the rules that match the element n declare, ember's
-// own and the Document's, and what its style attribute declares: each
-// property once, where its first declaration puts it, with the value of
-// the last, the rules taken from the weakest. It is what Chrome's copy
-// merges into an element's style attribute, where ember's own sheet
-// stands for the page's: a paste knows nothing of it. Both are empty
-// for a text node and for an element not yet styled.
-func (t *Transitions) Declared(n *dom.Node) ([]Declared, []Declared) {
-	if !t.ready(n) {
-		return nil, nil
-	}
-	var rules, inline []Declared
-	for _, f := range t.inspect(n).found(n) {
-		switch {
-		case f.hint:
-		case f.inline:
-			inline = declare(inline, f.decl)
-		default:
-			rules = declare(rules, f.decl)
-		}
-	}
-	return rules, inline
-}
-
-// declare sets the longhands of d in list, in place where list has one,
-// else after it.
-func declare(list []Declared, d *Declaration) []Declared {
-	if strings.HasPrefix(d.Name(), "--") {
-		return list
-	}
-	for _, p := range declaredSides(d) {
-		p.Important = d.Important()
-		i := 0
-		for i < len(list) && list[i].Name != p.Name {
-			i++
-		}
-		if i == len(list) {
-			list = append(list, p)
-		} else {
-			list[i] = p
-		}
-	}
-	return list
-}
 
 // sideNames are the longhands of the shorthands Chrome folds back from
 // one to four values, top, right, bottom, left, or start and end, each
@@ -432,4 +372,9 @@ func modernColorFunction(fn string) bool {
 		return true
 	}
 	return false
+}
+
+// cssString is s as a CSS string.
+func cssString(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
 }

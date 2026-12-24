@@ -142,7 +142,7 @@ func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
 		return long
 	}
 	if x.expanded == nil {
-		x.expanded = map[*Declaration]map[string][]Component{}
+		x.expanded = expansions{}
 	}
 	x.expanded[d] = long
 
