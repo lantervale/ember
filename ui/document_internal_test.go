@@ -87,7 +87,9 @@ func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
 }
 
 // selectArrow is the default sheet's picture for a select, as its rule names it.
-const selectArrow = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAGCAYAAAD68A/GAAAANElEQVR42mMIDQ39D8VJQMyAhpNg8gxICtEVJyHLYQhA+RhiWHVjs4UBl1XoTsHpeHTPAQD28V0F+1IY0AAAAABJRU5ErkJggg=="
+const selectArrow = "data:image/png;base64," +
+	"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAGCAYAAAD68A/GAAAANElEQVR42mMIDQ39D8VJQMyAhp" +
+	"Ng8gxICtEVJyHLYQhA+RhiWHVjs4UBl1XoTsHpeHTPAQD28V0F+1IY0AAAAABJRU5ErkJggg=="
 
 func TestImagesComeFromDataAddressesAndTheSheetsFiles(t *testing.T) {
 	png, ok := dataURL(selectArrow)
