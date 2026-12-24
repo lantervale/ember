@@ -173,6 +173,36 @@ func noBackground() style.Group {
 	return group
 }
 
+// shine is a gauge's bar, lit near its top and dark along its middle.
+func shine(edge, light, middle string) style.Group {
+	stop := func(colour string, percent float64) values.Stop {
+		return values.Stop{
+			Colour: style.Hex(colour),
+			At:     style.Percent(percent),
+			Placed: true,
+		}
+	}
+	downward := values.Gradient{
+		Kind:      computed.LinearGradient,
+		Toward:    true,
+		SideAngle: 180,
+		Legacy:    true,
+		Stops: []values.Stop{
+			{Colour: style.Hex(edge)},
+			stop(light, 20),
+			stop(middle, 45),
+			stop(middle, 55),
+			{Colour: style.Hex(edge)},
+		},
+	}
+	picture := style.Image{
+		Kind:     values.ImageGradient,
+		Gradient: &downward,
+	}
+
+	return append(noBackground(), style.BackgroundImage(picture))
+}
+
 // withinTheView is the whole of the view but for a dialog's border and padding.
 func withinTheView() style.Size {
 	all := values.Pct(100)
@@ -193,6 +223,11 @@ func system(name string) style.AnyColor {
 		Kind: values.ColourWritten,
 		Expr: named,
 	}
+}
+
+// minBlockSize is the least height of a box whose lines are horizontal.
+func minBlockSize(least style.Size) style.Declaration {
+	return flowing("min-block-size", "min-height", least)
 }
 
 // lightDark is light in the light scheme and dark in the dark one, by the scheme
