@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -77,11 +78,19 @@ func (d *Document) ComputedValueBeforeLayout(n *Node, name string) (string, bool
 // where its computed value stands: the grid tracks, transform, insets,
 // origins, and percentage margins and paddings of an element laid out.
 func (d *Document) resolvedValue(n *Node, name string) (string, bool) {
+	if name == "transform" {
+		return d.resolvedTransform(n)
+	}
+
+	return d.resolvedByLayout(n, name)
+}
+
+// resolvedByLayout is resolvedValue but for a transform, whose functions the
+// language writes.
+func (d *Document) resolvedByLayout(n *Node, name string) (string, bool) {
 	switch name {
 	case "grid-template-columns", "grid-template-rows":
 		return d.resolvedTracks(n, name == "grid-template-columns")
-	case "transform":
-		return d.resolvedTransform(n)
 	case propTransformOrigin, propPerspectiveOrigin:
 		return d.resolvedOrigin(n, name)
 	}
@@ -106,19 +115,30 @@ func (d *Document) inGrid(n *Node) bool {
 // percentages resolved against its border box, as Chrome's
 // getComputedStyle resolves them; false for an element without a box.
 func (d *Document) resolvedTransform(n *Node) (string, bool) {
-	if d.tree == nil || d.tree.Of[n] == nil {
+	shown, size, hasBox := d.transformed(n)
+	if !hasBox {
 		return "", false
+	}
+
+	return css.TransformAt(shown, size), true
+}
+
+// transformed is the style n shows with and the size of its border box; false for
+// an element without a box.
+func (d *Document) transformed(n *Node) (*computed.Computed, geom.Vec2, bool) {
+	if d.tree == nil || d.tree.Of[n] == nil {
+		return nil, geom.Vec2{}, false
 	}
 	shown := dom.Data(n).Shown
 	if shown == nil {
 		shown = dom.Data(n).Style
 	}
 	if shown == nil {
-		return "", false
+		return nil, geom.Vec2{}, false
 	}
 	border := n.Box()
-	size := geom.V2(border.W, border.H)
-	return css.TransformAt(shown, size), true
+
+	return shown, geom.V2(border.W, border.H), true
 }
 
 // ComputedPseudoValue is ComputedValue for the pseudo-element pseudo of

@@ -398,9 +398,14 @@ func init() { cascade.RegistrarPlug = propertyRegistrar{} }
 // at the next Compute. A name registered so before, or a definition whose
 // syntax or initial value is invalid, is an error.
 func DefineProperty(t *cascade.Transitions, def PropertyDefinition) error {
-	return t.Redefine(func(defined any) (any, error) {
+	return t.Redefine(Defining(def))
+}
+
+// Defining adds def to what the page's scripts registered so far, for a Redefine.
+func Defining(def PropertyDefinition) func(defined any) (any, error) {
+	return func(defined any) (any, error) {
 		return withRegistered(defined, def)
-	})
+	}
 }
 
 // withRegistered is defined, what the page's scripts registered so far, with
