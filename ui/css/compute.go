@@ -1901,29 +1901,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get).lateProp(keywords(m))
-	p.anim.text = keywordText(get, m)
-	return p
-}
-
-// keywordText writes a keyword longhand while an animation or a
-// transition moves it: the one keyword of m its value is, "" where none
-// or several are, the declared value then read.
-func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) func(s *computed.Computed) string {
-	return func(s *computed.Computed) string {
-		value := *get(s)
-		found := ""
-		for word, v := range m {
-			if v != value {
-				continue
-			}
-			if found != "" {
-				return ""
-			}
-			found = word
-		}
-		return found
-	}
+	return describedKeyword(get).lateProp(keywords(m))
 }
 
 // lengthField is a length longhand of the table, settled late on the element
