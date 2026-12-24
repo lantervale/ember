@@ -48,7 +48,7 @@ func (x *ctx) resolveContentPart(part specifiedContentPart) (computed.ContentIte
 			return computed.ContentItem{}, false
 		}
 		x.perNode = true
-		text, _ := x.node.Attr(part.Attribute)
+		text, _ := attributeNamed(x.node, part.Attribute)
 
 		return computed.ContentItem{Kind: computed.ContentString, Text: text}, true
 	case contentPicture:

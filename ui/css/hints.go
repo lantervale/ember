@@ -7,8 +7,20 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
+
+// hintedBelow are the attributes that hint an element's descendants, a
+// table's cells and groups, and lang, whose language picks how their
+// lines break and where they are underlined, keyed as
+// dom.Pipeline.Changed.
+//
+//nolint:gochecknoglobals // lookup table
+var hintedBelow = map[string]bool{
+	"[cellpadding": true, "[valign": true, "[border": true, "[bordercolor": true, "[rules": true,
+	selectors.LangChanged: true,
+}
 
 // hints are the declarations an element's presentational attributes
 // stand for, as HTML maps them and Chrome reads them: those already
@@ -44,8 +56,11 @@ func writtenHints(n *dom.Node, kept *inlineCache) []Declaration {
 }
 
 // hintSource is the CSS text of n's presentational attributes that are not
-// typed yet, "" for none: a picture's border, hr's size, color and noshade,
-// font's size and face, the type of a list and a list item.
+// typed yet, "" for none: a table's border,
+// bordercolor, frame, rules and cellspacing, with what its border, rules and
+// cellpadding say of its cells and groups, a picture's border, hr's
+// size, color and noshade, font's size and face, the type of a list and a list
+// item.
 func hintSource(n *dom.Node) string {
 	var src strings.Builder
 	add := func(name, value string) {
@@ -60,10 +75,29 @@ func hintSource(n *dom.Node) string {
 	switch n.Tag() {
 	case dom.Img:
 		if v, ok := n.Attr("border"); ok {
-			if w, digits := agent.LeadingInteger(v); digits {
+			if w, digits := leadingInt(v); digits {
 				add("border-width", strconv.Itoa(w)+"px")
 				add("border-style", kwSolid)
 			}
+		}
+	case dom.Table:
+		add("border-spacing", hintedPixels(attr("cellspacing")))
+		tableBorders(n, add)
+	case dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr:
+		if n.Tag() != dom.Tr && tableRules(tableOf(n)) == rulesGroups {
+			add("border-top", "1px solid")
+			add("border-bottom", "1px solid")
+		}
+	case dom.Colgroup:
+		if tableRules(tableOf(n)) == rulesGroups {
+			add("border-left", "1px solid")
+			add("border-right", "1px solid")
+		}
+	case dom.Td, dom.Th:
+		if table := tableOf(n); table != nil {
+			v, _ := table.Attr("cellpadding")
+			add("padding", hintedPixels(v))
+			cellBorders(table, add)
 		}
 	case dom.Hr:
 		ruleHints(n, add)
@@ -85,8 +119,7 @@ func hintSource(n *dom.Node) string {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Center, dom.Big, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
 		dom.PictureElement, dom.Source, dom.Optgroup, dom.Body, dom.Svg,
-		dom.Table, dom.Thead, dom.Tbody, dom.Tfoot, dom.Tr, dom.Colgroup, dom.Col, dom.Td, dom.Th,
-		dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6, dom.Iframe, dom.Br:
+		dom.Unknown, dom.Div, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.H5, dom.H6, dom.Iframe, dom.Br, dom.Col:
 		return ""
 	}
 	return src.String()
@@ -109,12 +142,155 @@ func ruleHints(n *dom.Node, add func(name, value string)) {
 		add("background-color", "#808080")
 	}
 	if v, ok := n.Attr("size"); ok {
-		if size, _ := agent.LeadingInteger(v); size > 1 {
+		if size, _ := leadingInt(v); size > 1 {
 			add(propHeight, strconv.Itoa(size-2)+"px")
 		} else {
 			add("border-bottom-width", "0")
 		}
 	}
+}
+
+// tableRule is what a table's rules attribute says.
+type tableRule uint8
+
+const (
+	rulesUnset tableRule = iota
+	rulesNone
+	rulesGroups
+	rulesRows
+	rulesCols
+	rulesAll
+)
+
+// tableRules is what table's rules attribute says, unset for none or a
+// word it does not know.
+func tableRules(table *dom.Node) tableRule {
+	if table == nil {
+		return rulesUnset
+	}
+	v, _ := table.Attr("rules")
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case kwNone:
+		return rulesNone
+	case "groups":
+		return rulesGroups
+	case "rows":
+		return rulesRows
+	case "cols":
+		return rulesCols
+	case kwAll:
+		return rulesAll
+	}
+	return rulesUnset
+}
+
+// frameSides are the sides, top, right, bottom and left, a table's
+// frame attribute draws.
+//
+//nolint:gochecknoglobals // lookup table
+var frameSides = map[string][4]bool{
+	"void": {}, "above": {true, false, false, false}, "below": {false, false, true, false},
+	"hsides": {true, false, true, false}, "lhs": {false, false, false, true}, "rhs": {false, true, false, false},
+	"vsides": {false, true, false, true}, "box": {true, true, true, true}, kwBorder: {true, true, true, true},
+}
+
+// tableBorders is what a table's border, bordercolor, frame and rules
+// say of its own border: border its width, outset, solid with a
+// bordercolor; frame a thin solid border on its sides, hidden on the
+// others; rules a collapsed border, hidden where nothing else draws it.
+// Of border and frame the later sets the width, as in Chrome.
+func tableBorders(table *dom.Node, add func(name, value string)) {
+	color, coloured := table.Attr("bordercolor")
+	if coloured {
+		add("border-color", hintedColor(color))
+	}
+	var width string
+	var sides [4]bool
+	bordered, framed := false, false
+	for _, a := range table.Attrs() {
+		switch strings.ToLower(a.Name) {
+		case "border":
+			w := hintedBorder(a.Value)
+			width, bordered = strconv.Itoa(w)+"px", w > 0
+		case "frame":
+			if s, ok := frameSides[strings.ToLower(strings.TrimSpace(a.Value))]; ok {
+				width, sides, framed = "1px", s, true
+			}
+		}
+	}
+	add("border-width", width)
+	rules := tableRules(table)
+	switch {
+	case framed:
+		words := make([]string, len(sides))
+		for i, on := range sides {
+			words[i] = map[bool]string{true: kwSolid, false: kwHidden}[on]
+		}
+		add("border-style", strings.Join(words, " "))
+	case bordered && coloured:
+		add("border-style", kwSolid)
+	case bordered:
+		add("border-style", "outset")
+	case rules != rulesUnset && !coloured:
+		add("border-style", kwHidden)
+	}
+	if rules != rulesUnset {
+		add("border-collapse", "collapse")
+	}
+}
+
+// cellBorders is what a cell's table says of its borders: rules=all, or
+// a border with a bordercolor, a solid border, a border alone an inset
+// one, rows and cols solid lines between rows or columns; each a pixel
+// wide, in the colour its row hands down.
+func cellBorders(table *dom.Node, add func(name, value string)) {
+	v, bordered := table.Attr("border")
+	bordered = bordered && hintedBorder(v) > 0
+	_, coloured := table.Attr("bordercolor")
+	switch tableRules(table) {
+	case rulesNone, rulesGroups:
+		return
+	case rulesAll:
+		add("border", "1px solid")
+	case rulesRows:
+		add("border-top", "1px solid")
+		add("border-bottom", "1px solid")
+	case rulesCols:
+		add("border-left", "1px solid")
+		add("border-right", "1px solid")
+	case rulesUnset:
+		switch {
+		case bordered && coloured:
+			add("border", "1px solid")
+		case bordered:
+			add("border", "1px inset")
+		default:
+			return
+		}
+	}
+	add("border-color", "inherit")
+}
+
+// hintedBorder is a table's border attribute in pixels: its leading
+// digits, 1 when it has none.
+func hintedBorder(v string) int {
+	n, ok := leadingInt(v)
+	if !ok {
+		return 1
+	}
+	return n
+}
+
+// leadingInt is the non-negative integer v starts with past white space,
+// and whether it starts with one.
+func leadingInt(v string) (int, bool) {
+	v = strings.TrimLeft(v, " \t\r\n\f")
+	end := 0
+	for end < len(v) && v[end] >= '0' && v[end] <= '9' {
+		end++
+	}
+	n, err := strconv.Atoi(v[:end])
+	return n, err == nil
 }
 
 // fontElementSizes are the font sizes of a font element's size, from 1.
@@ -133,7 +309,7 @@ func hintedFontSize(v string) string {
 	case strings.HasPrefix(v, "-"):
 		step, v = -1, v[1:]
 	}
-	n, ok := agent.LeadingInteger(v)
+	n, ok := leadingInt(v)
 	if !ok || v != strings.TrimLeft(v, " \t\r\n\f") {
 		return ""
 	}
@@ -179,6 +355,17 @@ func cssString(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
 }
 
+// tableOf is the table a cell, a row, a row group, a column or a column
+// group belongs to.
+func tableOf(n *dom.Node) *dom.Node {
+	for p, depth := n.Parent(), 0; p != nil && depth < 3; p, depth = p.Parent(), depth+1 {
+		if p.Tag() == dom.Table {
+			return p
+		}
+	}
+	return nil
+}
+
 // hintedListType is a list's or a list item's type attribute as the
 // list-style-type it stands for: an ol's numbering, its case kept apart,
 // a ul's bullet whatever its case, either for an li.
@@ -195,6 +382,16 @@ func hintedListType(v string, numbers, bullets bool) string {
 		}
 	}
 	return ""
+}
+
+// hintedPixels is an attribute that counts pixels, cellspacing or
+// cellpadding, as a length.
+func hintedPixels(v string) string {
+	n, err := strconv.Atoi(strings.TrimSpace(v))
+	if err != nil || n < 0 {
+		return ""
+	}
+	return strconv.Itoa(n) + "px"
 }
 
 // hintedColor is a colour attribute as a colour, by HTML's rules for parsing a

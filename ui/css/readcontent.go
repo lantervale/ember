@@ -48,7 +48,7 @@ func readContentPart(c Component) specifiedContentPart {
 		return specifiedContentPart{Kind: contentPicture, Picture: picture}
 	case strings.EqualFold(c.Text, "attr"):
 		name := items(c.Args)[0].Text
-		return specifiedContentPart{Kind: contentAttribute, Attribute: strings.ToLower(name)}
+		return specifiedContentPart{Kind: contentAttribute, Attribute: name}
 	default:
 		return said(readContentCounter(c))
 	}

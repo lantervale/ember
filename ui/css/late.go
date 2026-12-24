@@ -382,7 +382,7 @@ func (x *ctx) Environment(name string) (any, bool) {
 }
 
 // Attribute is style.Element's: the element's attribute name as written,
-// false where it has none. The answer is the element's own: noted as
+// else its lowercase one (attributeNamed), false where it has neither. The answer is the element's own: noted as
 // unshared (lateAsks), and the whole style as the element's (perNode), so
 // the style cache holds it for no other element, as attrValue did.
 func (x *ctx) Attribute(name string) (string, bool) {
@@ -392,7 +392,7 @@ func (x *ctx) Attribute(name string) (string, bool) {
 	x.perNode = true
 	x.late.unshared = true
 
-	return x.node.Attr(name)
+	return attributeNamed(x.node, name)
 }
 
 // SiblingPlace is style.Element's: the element's place among its parent's

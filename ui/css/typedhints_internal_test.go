@@ -99,10 +99,10 @@ func TestAPictureWithNoAttributeTakesItsSourcesSize(t *testing.T) {
 
 func TestEveryTypedHintNamesElementsThatExist(t *testing.T) {
 	for _, hint := range agent.Hints() {
-		assert.NotEmpty(t, hint.Elements, hint.Attributes)
+		assert.NotEmpty(t, hint.Elements, hint.Attribute)
 		for _, name := range hint.Elements {
 			_, known := dom.TagNamed(name)
-			assert.True(t, known || name == rules.OtherElements, "%s on %s", hint.Attributes, name)
+			assert.True(t, known || name == rules.OtherElements, "%s on %s", hint.Attribute, name)
 		}
 	}
 }
@@ -151,32 +151,24 @@ func TestElementsOfOneTypedHintHoldOneStyle(t *testing.T) {
 
 func TestTheKeptHintsStartOverPastTheirCap(t *testing.T) {
 	hint := hintsByTag()[dom.Td][0]
-	require.Equal(t, []string{"bgcolor"}, hint.Attributes)
+	require.Equal(t, "bgcolor", hint.Attribute)
 
 	var kept keptHints
-	colour := func(value string) {
-		cell := attrs(el(dom.Td, ""), "bgcolor", value)
-		key, written := hint.readOn(cell)
-		require.True(t, written)
-		kept.of(hint, key)
-	}
 	for i := range inlineCap {
-		colour(strconv.Itoa(i))
+		kept.of(hint, strconv.Itoa(i))
 	}
 	assert.Len(t, kept.declared, inlineCap)
 
-	colour("red")
+	kept.of(hint, "red")
 
 	assert.Len(t, kept.declared, 1)
 }
 
 func TestAKeptHintAllocatesNothing(t *testing.T) {
 	cell := attrs(el(dom.Td, ""), "bgcolor", "red", "background", "a.png")
-	table := attrs(el(dom.Table, ""), "border", "1", "bordercolor", "red", "rules", "rows")
-	with(table, with(el(dom.Tr, ""), cell))
 	var kept keptHints
 	list := appendTypedHints(nil, cell, &kept)
-	require.Len(t, list, 10, "a colour, a picture, two lines of two longhands and four colours")
+	require.Len(t, list, 2)
 
 	allocated := testing.AllocsPerRun(100, func() {
 		list = appendTypedHints(list[:0], cell, &kept)
