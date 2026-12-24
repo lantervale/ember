@@ -29,10 +29,10 @@ func TestTheseLonghandsFlipHalfway(t *testing.T) {
 
 	for _, name := range []string{
 		"align-content", "align-items", "align-self", "anchor-name", "anchor-scope", "box-sizing", "content",
-		"counter-increment", "counter-reset", "counter-set", "display", "hyphenate-character", "justify-content",
+		"counter-increment", "counter-reset", "counter-set", "cursor", "display", "hyphenate-character", "justify-content",
 		"justify-items", "justify-self", "list-style-type", "overlay", "position-anchor", "position-area",
 		"position-try-fallbacks", "position-try-order", "position-visibility", "quotes", "scroll-snap-align",
-		"scroll-snap-type", "scrollbar-gutter", "scrollbar-width", "text-wrap-mode", "white-space-collapse",
+		"scroll-snap-type", "scrollbar-gutter", "scrollbar-width", "text-overflow", "text-wrap-mode", "white-space-collapse",
 	} {
 		assert.Equal(t, discrete, engineProps[name].anim.kind, name)
 	}
@@ -100,4 +100,21 @@ func TestADisplayMovingKeepsTheBox(t *testing.T) {
 	assert.Equal(t, displayOf(block), displayOf(dst), "to none, the box stays to the end")
 	p.anim.lerp(dst, block, none, 1)
 	assert.Equal(t, displayOf(none), displayOf(dst))
+}
+
+func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
+	t.Parallel()
+	moves := engineProps["grid-template-columns"].anim
+	styled := func(value string) *computed.Computed {
+		return resolvedOn(t, Element{}, "grid-template-columns: "+value)
+	}
+	narrow, wide, subgrid := styled("10px"), styled("30px"), styled("subgrid")
+	moving := computed.Blank()
+
+	assert.True(t, moves.lerp(moving, narrow, wide, 0.5))
+	assert.Equal(t, computed.Px(20), moving.OwnGrid().Columns[0].Tracks[0].Min)
+	assert.False(t, moves.lerp(moving, narrow, subgrid, 0.5))
+	assert.False(t, moves.add(moving, subgrid, wide, false))
+	assert.True(t, moves.equal(subgrid, styled("subgrid")))
+	assert.False(t, moves.equal(subgrid, styled("none")))
 }
