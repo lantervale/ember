@@ -41,7 +41,7 @@ win.Add(doc)
 
 **Today (on main):** `ui` holds the elements, the documents and the events, and imports `ui/css`, the CSS language together with the style and animation engines (48,000 lines). The kit is `ui/kit`, and the element constructors such as `ui.Div` are in `ui`. Every program that draws an interface links the CSS parser.
 
-**Planned**, and begun: `ui/selector`, `ui/media`, `ui/internal/computed` and the [behaviours](12-behaviours.md) are on main, and the rest is marked on [the packages page](11-packages.md). The plan is [ember#867](https://github.com/lantervale/ember/issues/867), approved on 22 December 2026.
+**Planned**, and begun: `ui/selector`, `ui/media`, `internal/computed` and the [behaviours](12-behaviours.md) are on main, and the rest is marked on [the packages page](11-packages.md). The plan is [ember#867](https://github.com/lantervale/ember/issues/867), approved on 22 December 2026.
 
 - The CSS package leaves `ui`, one folder up, and becomes `css`, one way among others to write styles. `css` imports the engine, and the engine does not import it.
 - Every style feature gets a typed Go form in `ui/style`, with `ui/selector`, `ui/media` and `ui/font` beside it. CSS text is read into the same typed values.
