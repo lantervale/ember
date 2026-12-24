@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -248,13 +249,42 @@ func (d *draft) readOnce(vals []Component) (any, bool) {
 func readLonghands(written map[string][]Component) map[string]any {
 	specified := make(map[string]any, len(written))
 	for name, share := range written {
-		value, read := readLonghand(name, items(share))
+		value, read := readShare(name, share)
 		if read {
 			specified[name] = value
 		}
 	}
 
 	return specified
+}
+
+// initialsRead are the initial values as their longhands read them, once for
+// every shorthand that leaves one out.
+//
+//nolint:gochecknoglobals // derived from the properties, built once and shared
+var initialsRead = sync.OnceValue(func() map[string]any {
+	read := make(map[string]any, len(initials))
+	for name, initial := range initials {
+		value, reads := readLonghand(name, initial)
+		if reads {
+			read[name] = value
+		}
+	}
+
+	return read
+})
+
+// readShare is what the longhand name reads of its share of a shorthand's
+// value.
+func readShare(name string, share []Component) (any, bool) {
+	initial := initialValue(name)
+	leftOut := len(share) > 0 && len(share) == len(initial) && &share[0] == &initial[0]
+	if leftOut {
+		value, read := initialsRead()[name]
+		return value, read
+	}
+
+	return readLonghand(name, items(share))
 }
 
 // readLonghand is what the longhand name reads of vals, given without

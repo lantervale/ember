@@ -25,7 +25,7 @@ func lateShorthand(name string, v []Component) *style.Late[shares] {
 
 		specified := make(shares, len(longhands))
 		for i, longhand := range longhands {
-			specified[i], _ = readLonghand(longhand, items(written[longhand]))
+			specified[i], _ = readShare(longhand, written[longhand])
 		}
 
 		return specified, true
