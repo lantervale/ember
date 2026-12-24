@@ -70,16 +70,6 @@ var languageExceptions = []string{ //nolint:gochecknoglobals // the guarded list
 	"substitute.go: dom",
 }
 
-// kitExceptions are the files of the kit that import an internal package, where
-// a program could not, and which. The list only shrinks.
-var kitExceptions = []string{ //nolint:gochecknoglobals // the guarded list
-	"choice.go: dom",
-	"icons.go: dom",
-	"richtext.go: dom",
-	"richtext.go: emojinames",
-	"table.go: dom",
-}
-
 // sourceFile is what the guards read of a Go file: where it is, what it imports
 // of ember, both from the module's root, and whether it is marked token-free.
 type sourceFile struct {
@@ -119,12 +109,11 @@ func TestTheLanguageReachesOnlyTheListedEnginePackages(t *testing.T) {
 }
 
 func TestTheKitIsWrittenWithPublicNames(t *testing.T) {
-	var found []string
 	for _, f := range sourceFiles(t) {
-		found = append(found, importsTheKitMayNot(f)...)
+		for _, imported := range importsTheKitMayNot(f) {
+			t.Errorf("%s: the kit is written as a program would write it, with public names", imported)
+		}
 	}
-
-	compareExceptions(t, "kitExceptions", found, kitExceptions)
 }
 
 func TestWhatTheEngineGuardRefuses(t *testing.T) {
