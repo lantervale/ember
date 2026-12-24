@@ -19,6 +19,9 @@ import (
 // styles; it works the cascade of n out again, so ask it for the
 // element looked at, never for a tree every frame. Empty for a text
 // node and for an element not yet styled.
+// cssNone is the keyword none, as inspection writes it.
+const cssNone = "none"
+
 func (d *Document) MatchedRules(n *Node) []css.Match {
 	d.take()
 	return d.trans.Matched(n)
