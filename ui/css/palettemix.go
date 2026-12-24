@@ -81,7 +81,7 @@ func mixSpaceNames(head []Component) (string, string) {
 	if len(head) == 4 {
 		hue = strings.ToLower(head[2].Text)
 	}
-	if hue == hueMethods[0] {
+	if hue == values.HueMethodNames[0] {
 		hue = ""
 	}
 

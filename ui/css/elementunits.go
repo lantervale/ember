@@ -19,7 +19,7 @@ func linearWith(c Component, cur color.Color, units elementUnits) color.Color {
 		s, _ = parseColor(c)
 	}
 
-	return linearOf(colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A})
+	return colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A}.Linear()
 }
 
 // fontRelative reports whether a length in unit measures the parent's font.

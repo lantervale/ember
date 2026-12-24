@@ -43,7 +43,7 @@ func mixedStops(
 		placed:  placeStops(stops),
 		written: written,
 		sp:      sp,
-		hue:     max(slices.Index(hueMethods[:], method.Hue), 0),
+		hue:     max(slices.Index(values.HueMethodNames[:], method.Hue), 0),
 	}
 	if !oneUnit(m.placed) {
 		return m.betweenPairs()
@@ -67,7 +67,7 @@ func (m stopMixer) at(i, j int, t float32) computed.Stop {
 	mixed := values.MixPair(m.written[i], m.written[j], float64(t), m.sp, m.hue)
 
 	return computed.Stop{
-		Color:  linearOf(mixed),
+		Color:  mixed.Linear(),
 		At:     lerpStopAt(a.At, b.At, t),
 		Placed: true,
 	}
@@ -223,13 +223,4 @@ func colourOfLinear(c color.Color) values.Colour {
 	encoded := c.SRGB()
 	channels := [3]float64{float64(encoded[0]), float64(encoded[1]), float64(encoded[2])}
 	return values.Colour{Space: spaceSRGB, Ch: channels, Alpha: float64(c.A)}
-}
-
-// linearOf is c as a colour of ember's.
-func linearOf(c values.Colour) color.Color {
-	s := c.SRGB()
-	encoded := [3]float32{float32(s.R), float32(s.G), float32(s.B)}
-	out := color.FromSRGB(encoded)
-	out.A = float32(s.A)
-	return out
 }
