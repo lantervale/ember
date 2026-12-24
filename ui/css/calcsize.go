@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unique"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // calc-size() (decision 0177): a size keyword's size, the size a box would take

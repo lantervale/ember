@@ -6,11 +6,11 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // A window is a dialog drawn in the game window holding a bar, an element

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/lantervale/ember/ui/internal/conditions"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // ParseRules reads a stylesheet as Parse does, each of its top-level

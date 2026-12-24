@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func el(tag dom.Tag, id string, classes ...string) *dom.Node {

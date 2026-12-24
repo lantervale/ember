@@ -6,9 +6,9 @@ import (
 	"strings"
 	"unique"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/conditions"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // measures are what lengths are measured against besides font sizes:

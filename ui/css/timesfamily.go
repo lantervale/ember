@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // timesProps are the longhands of transition and animation.
 func timesProps() map[string]prop {

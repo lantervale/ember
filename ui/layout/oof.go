@@ -3,7 +3,7 @@ package layout
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // claims is which out-of-flow boxes a containing block lays out.

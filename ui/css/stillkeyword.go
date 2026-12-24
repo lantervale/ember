@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // stillKeyword is a keyword longhand that stands still while an animation or
 // a transition moves it, as direction, writing-mode and unicode-bidi do:

@@ -2,8 +2,8 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // describedDisplay is display described in three parts: read as the display

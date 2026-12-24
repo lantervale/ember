@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // readLayerSize reads a layer of background-size or mask-size.

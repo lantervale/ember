@@ -12,9 +12,9 @@ import (
 	"golang.org/x/image/math/fixed"
 
 	"github.com/lantervale/ember/caches"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // maxShaped bounds the widths of shaped runs a set keeps.

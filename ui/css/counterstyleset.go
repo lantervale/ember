@@ -5,8 +5,8 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/counterstyles"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/counterstyles"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 //nolint:gochecknoglobals // the predefined styles, read once

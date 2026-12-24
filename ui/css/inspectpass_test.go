@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // A property asked of one element outside a restyle, as getComputedStyle

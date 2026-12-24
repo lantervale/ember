@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // describedPlain is the engine's half of a longhand whose value needs nothing
 // of the element: resolved as it is, stored in the field get reads,

@@ -1,11 +1,11 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 // Sizes is the sizes attribute of an img or a source, read: the width

@@ -13,7 +13,7 @@ import (
 	"golang.org/x/image/font/gofont/gomediumitalic"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 

@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // Language sets the Document's language, a BCP 47 tag such as "fr-BE":
 // what :lang() reads where no lang attribute above an element names one,

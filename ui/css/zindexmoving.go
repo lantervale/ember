@@ -4,7 +4,7 @@ package css
 import (
 	"strconv"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 var _ = writes(propZIndex, zIndexText, whileMoving)

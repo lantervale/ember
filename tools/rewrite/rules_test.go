@@ -84,7 +84,7 @@ func named(t *testing.T, name string) move.Rule {
 }
 
 func TestARuleNamesWhatItsPackageHas(t *testing.T) {
-	ui := declaredIn(t, "ui", "ui/internal/dom")
+	ui := declaredIn(t, "ui", "internal/dom")
 
 	for _, rule := range []move.Rule{named(t, "text"), named(t, "elements")} {
 		for name := range rule.Names {
@@ -131,5 +131,25 @@ func TestTheTextRuleGivesEachNameAPlaceOfItsOwn(t *testing.T) {
 		if from != "Keyframe" {
 			assert.False(t, language[to], "%s: ui/css has another %s", from, to)
 		}
+	}
+}
+
+func TestAnEnginePackageGoesToTheEnginesHome(t *testing.T) {
+	for _, name := range []string{
+		"outline",
+		"orient",
+		"dom",
+		"values",
+		"counterstyles",
+		"fontfaces",
+		"conditions",
+		"selectors",
+		"rules",
+	} {
+		rule := named(t, name)
+
+		assert.Equal(t, "github.com/lantervale/ember/ui/internal/"+name, rule.From)
+		assert.Equal(t, "github.com/lantervale/ember/internal/"+name, rule.To)
+		assert.Empty(t, rule.Names, "%s moves whole", name)
 	}
 }

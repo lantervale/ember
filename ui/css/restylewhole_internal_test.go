@@ -3,7 +3,7 @@ package css
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // styledArticle is article's page of sections styled by a browser's

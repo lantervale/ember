@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // borderImageSourceProp is border-image-source: a picture by its address,
 // or a gradient, kept as a background image's is. A border image is cut

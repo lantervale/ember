@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // A border's widths are px held as numbers, and its corners' radii pairs
 // of lengths: they are written from their style while they move.
