@@ -1,6 +1,10 @@
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+
+	"github.com/lantervale/ember/internal/values"
+)
 
 const kwFill = "fill"
 
@@ -28,7 +32,7 @@ func readImageSlice(v []Component) (specifiedImageSlice, bool) {
 // readSourceImage reads a coloured single-image longhand's value,
 // border-image-source's: none or one image, in the element's scheme as
 // readImage reads it.
-func readSourceImage(v []Component) (specifiedImage, bool) {
+func readSourceImage(v []Component) (values.Image, bool) {
 	return readImage(v)
 }
 
@@ -38,9 +42,9 @@ func readSourceImage(v []Component) (specifiedImage, bool) {
 // A gradient keeps its first word as its address too, which
 // mask-border-source takes for one, as imageSource did
 // (docs/05-ui/10-missing.md).
-func readSourceAsWritten(v []Component) (specifiedImage, bool) {
+func readSourceAsWritten(v []Component) (values.Image, bool) {
 	s, ok := readImageAsWritten(v)
-	if ok && s.Kind == imgGradient {
+	if ok && s.Kind == values.ImageGradient {
 		s.Address = addressOf(v[0])
 	}
 

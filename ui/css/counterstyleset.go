@@ -45,16 +45,3 @@ func authorStyles(sheets []*Sheet, m Media) *counterstyles.Set {
 func counterStyleHolds(s *Sheet, cs rules.SheetCounterStyle, m Media) bool {
 	return !slices.ContainsFunc(cs.Media, func(i int) bool { return !matches(s.Media[i], m) })
 }
-
-// counterStylesWithin is keyframesWithin for @counter-style rules.
-func counterStylesWithin(styles []rules.SheetCounterStyle, outer []int, base int) []rules.SheetCounterStyle {
-	out := make([]rules.SheetCounterStyle, len(styles))
-	for i, r := range styles {
-		r.Media = append(slices.Clone(outer), r.Media...)
-		for j := len(outer); j < len(r.Media); j++ {
-			r.Media[j] += base
-		}
-		out[i] = r
-	}
-	return out
-}

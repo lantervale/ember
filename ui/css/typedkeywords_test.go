@@ -56,7 +56,7 @@ func computedUnder(sheet *css.Sheet, name string) string {
 
 	transitions := css.NewTransitions()
 	transitions.Compute(root, []*css.Sheet{sheet})
-	value, _ := css.Inspect(transitions).ComputedValue(paragraph, name)
+	value, _ := css.Inspect(transitions.Element(paragraph)).ComputedValue(name)
 
 	return value
 }

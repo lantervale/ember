@@ -73,7 +73,12 @@ func foldedShorthands(list []Declared) []Declared {
 			if !held {
 				continue
 			}
-			list[i] = Declared{Name: short, Value: value, Important: list[i].Important}
+			list[i] = Declared{
+				Name:      short,
+				Value:     value,
+				Important: list[i].Important,
+				Percent:   onePercentage(list, short, value),
+			}
 			list = withoutLonghands(list, short, i)
 
 			break
@@ -107,6 +112,16 @@ func foldedValue(list []Declared, short string, important bool) (string, bool) {
 	value := ShorthandOf(short, values)
 
 	return value, value != ""
+}
+
+// onePercentage reports whether value, the shorthand short written from the
+// longhands list holds, is the percentage each of them is.
+func onePercentage(list []Declared, short, value string) bool {
+	percentages := !slices.ContainsFunc(shorthands[short], func(name string) bool {
+		return !list[indexDeclared(list, name)].Percent
+	})
+
+	return percentages && !strings.Contains(value, " ")
 }
 
 // withoutLonghands is list without the longhands of short, the entry at keep
@@ -328,10 +343,7 @@ func specifiedComponent(name string, c Component) string {
 			return rgbText(col)
 		}
 	case Number:
-		if c.Num == 0 && takesLength(name) {
-			return zeroPx
-		}
-		return specifiedNumber(c.Num)
+		return numberSpecified(name, c.Num)
 	case Percentage:
 		return specifiedNumber(c.Num) + "%"
 	case Dimension:
@@ -419,6 +431,19 @@ func fromCurrentColor(c Component) bool {
 
 // kwNaN is the one math constant a specified value writes in its own case.
 const kwNaN = "NaN"
+
+// numberSpecified writes v, a number given to the property name, as Chrome does:
+// whole where the property takes an integer.
+func numberSpecified(name string, v float64) string {
+	switch {
+	case v == 0 && takesLength(name):
+		return zeroPx
+	case wholeNumbered[name]:
+		return exactNumber(v)
+	}
+
+	return specifiedNumber(v)
+}
 
 // specifiedNumber writes v as Chrome does, at most six significant digits.
 func specifiedNumber(v float64) string {

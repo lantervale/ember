@@ -44,10 +44,6 @@ func (e elementRead) lineCount(specified values.Whole) int { return e.on.resolve
 // snappedWidth is the line width w as the element's display draws it.
 func (e elementRead) snappedWidth(w float32) float32 { return e.on.env.snap(w, true) }
 
-// ownInitial is the initial style the element's document gave itself, nil where it
-// keeps the engine's.
-func (e elementRead) ownInitial() *computed.Computed { return e.on.env.ownInitial() }
-
 //nolint:gochecknoglobals // a blank style the values of no element compute on
 var initialStyle0 = initialStyle()
 

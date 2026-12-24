@@ -91,12 +91,17 @@ func agentSheet(runs ...[]agent.Part) *Sheet {
 	return sheet
 }
 
+// agentPart is the sheet of part alone, its rules in its @media.
 func agentPart(part agent.Part) (*Sheet, []Warning) {
-	if part.Text != "" {
-		return Parse(agentName, part.Text)
+	sheet, warns := SheetOf(agentName, part.Rules...)
+	if part.Media != nil {
+		sheet.Media = append(sheet.Media, part.Media)
+		for i := range sheet.Rules {
+			sheet.Rules[i].Media = []int{len(sheet.Media) - 1}
+		}
 	}
 
-	return SheetOf(agentName, part.Rules...)
+	return sheet, warns
 }
 
 // appendRules puts the style rules of read after those of sheet, in the @media

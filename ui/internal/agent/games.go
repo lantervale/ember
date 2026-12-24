@@ -1,7 +1,6 @@
 package agent
 
 import (
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -34,7 +33,7 @@ func screen() []rule {
 	return []rule{
 		given(selector.Tag("html"),
 			style.Margin(style.Px(0)),
-			userSelect(computed.SelectNone),
+			unselectable(),
 		),
 	}
 }

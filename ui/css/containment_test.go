@@ -52,7 +52,7 @@ func TestContainComputesToItsShortestKeywords(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { contain: "+c.src+" }")
 
-		got, _ := Inspect(tr).ComputedValue(d, propContain)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(propContain)
 
 		assert.Equal(t, c.want, got, c.src)
 		assert.Equal(t, c.set, styleOf(d).Contain, c.src)

@@ -59,7 +59,7 @@ func (x *ctx) resolveShape(s values.Shape) computed.ClipPath {
 }
 
 // resolvePoint is a pair of lengths on the element.
-func (x *ctx) resolvePoint(p [2]specifiedLength) [2]computed.Length {
+func (x *ctx) resolvePoint(p [2]values.Size) [2]computed.Length {
 	return [2]computed.Length{x.resolveLength(p[0]), x.resolveLength(p[1])}
 }
 

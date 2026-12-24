@@ -5,9 +5,13 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/counterstyles"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // What the chrome suite (package css_test) asks Chrome about.
+
+// LookInGo is the default look of a page read as a browser's.
+func LookInGo() *Sheet { return browserAgent() }
 
 // WebkitTable is -webkit-'s property tables: the plain property each
 // name is read as, and why each of Chrome's own stays as written.
@@ -90,9 +94,9 @@ type PseudoElement struct {
 // PseudoElements are the pseudo-elements of the table.
 func PseudoElements() []PseudoElement {
 	var out []PseudoElement
-	for name, pe := range pseudoElements {
+	for name, pe := range properties.PseudoElements {
 		sel := "::" + name
-		if pe.form == formFunction {
+		if pe.Form == properties.FormFunction {
 			arg := "x"
 			switch name {
 			case "slotted":
@@ -104,7 +108,7 @@ func PseudoElements() []PseudoElement {
 			}
 			sel += "(" + arg + ")"
 		}
-		out = append(out, PseudoElement{sel, pe.status == pseudoRefused})
+		out = append(out, PseudoElement{sel, pe.Status == properties.PseudoRefused})
 	}
 	return out
 }

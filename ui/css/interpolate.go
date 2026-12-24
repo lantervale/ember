@@ -292,14 +292,14 @@ func sides[T any](each interp[T]) interp[computed.Sides[T]] {
 			var out computed.Sides[T]
 			ok := true
 			for i := range 4 {
-				v, k := each.lerp(*sideOf(&a, i), *sideOf(&b, i), t)
-				*sideOf(&out, i), ok = v, ok && k
+				v, k := each.lerp(*a.Side(i), *b.Side(i), t)
+				*out.Side(i), ok = v, ok && k
 			}
 			return out, ok
 		},
 		equal: func(a, b computed.Sides[T]) bool {
 			for i := range 4 {
-				if !each.equal(*sideOf(&a, i), *sideOf(&b, i)) {
+				if !each.equal(*a.Side(i), *b.Side(i)) {
 					return false
 				}
 			}
@@ -309,22 +309,11 @@ func sides[T any](each interp[T]) interp[computed.Sides[T]] {
 			var out computed.Sides[T]
 			ok := each.add != nil
 			for i := 0; ok && i < 4; i++ {
-				*sideOf(&out, i), ok = each.add(*sideOf(&a, i), *sideOf(&b, i), accumulate)
+				*out.Side(i), ok = each.add(*a.Side(i), *b.Side(i), accumulate)
 			}
 			return out, ok
 		},
 	}
-}
-
-// fromStart is a position's offset from its start edge: one from the end
-// is calc(100% - offset), as Chrome computes it.
-func fromStart(l computed.Length, fromEnd bool) computed.Length {
-	if !fromEnd {
-		return l
-	}
-	from := computed.Percent(100).Less(l)
-	from.IsPercent = true
-	return from
 }
 
 // positions interpolates background, mask and object positions, an
@@ -336,8 +325,8 @@ var positions = interp[computed.BackgroundPosition]{
 		if a == b {
 			return a, true
 		}
-		x, okX := lerpLength(fromStart(a.X, a.FromRight), fromStart(b.X, b.FromRight), t, false)
-		y, okY := lerpLength(fromStart(a.Y, a.FromBottom), fromStart(b.Y, b.FromBottom), t, false)
+		x, okX := lerpLength(a.X.FromStart(a.FromRight), b.X.FromStart(b.FromRight), t, false)
+		y, okY := lerpLength(a.Y.FromStart(a.FromBottom), b.Y.FromStart(b.FromBottom), t, false)
 		return computed.BackgroundPosition{X: x, Y: y}, okX && okY
 	},
 	equal: same[computed.BackgroundPosition],
@@ -355,7 +344,7 @@ func addAxis(a computed.Length, aFromEnd bool, b computed.Length, bFromEnd bool)
 	if a.Kind == computed.Auto && b.Kind == computed.Auto {
 		return a, true
 	}
-	return addLength(fromStart(a, aFromEnd), fromStart(b, bFromEnd))
+	return addLength(a.FromStart(aFromEnd), b.FromStart(bFromEnd))
 }
 
 // backgroundSizes interpolates a width and a height, auto with auto; cover

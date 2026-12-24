@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // A longhand of one image writes its text as its language says: of the
@@ -16,8 +17,8 @@ func TestAnImageSourcesTextIsWrittenByItsLanguage(t *testing.T) {
 	t.Parallel()
 	var got computed.Image
 	store := func(_ *computed.Computed, img computed.Image) { got = img }
-	resolve := func(_ *ctx, s specifiedImage) computed.Image { return computed.Image{Source: s.Address} }
-	writing := func(x imageElement, s specifiedImage) string {
+	resolve := func(_ *ctx, s values.Image) computed.Image { return computed.Image{Source: s.Address} }
+	writing := func(x imageElement, s values.Image) string {
 		if x.Dark() {
 			return "dark: " + s.Address
 		}
@@ -40,7 +41,7 @@ func TestAnImageSourcesTextIsWrittenByItsLanguage(t *testing.T) {
 	value, ok = schemed.read(items(componentsOf("image(light-dark(red, blue))")))
 	require.True(t, ok)
 	schemed.place(x, value)
-	read, isImage := value.(specifiedImage)
+	read, isImage := value.(values.Image)
 	require.True(t, isImage)
 	dark := read.Dark
 	require.NotNil(t, dark, "read in both schemes")

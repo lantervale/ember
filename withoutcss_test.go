@@ -109,6 +109,10 @@ func TestAMarkIsHeldToWhatTheFileNames(t *testing.T) {
 		{"marked and free", marked + "type a int\n", ""},
 		{"not marked, with a token", "package css\ntype a Token\n", ""},
 		{"marked, with a token", marked + "type a Token\n", "names Token or Component again"},
+		{"marked, with the token of a component", marked + "var a = b.Token\n", "names Token or Component again"},
+		{"marked, calling a method named Token", marked + "var a, _ = decoder.Token()\n", ""},
+		{"marked, with a token given to such a method", marked + "var a = b.Token(Token{})\n",
+			"names Token or Component again"},
 		{"marked, with a component", marked + "var a []Component\n", "names Token or Component again"},
 		{"free, not marked", "package css\ntype a int\n", "touches no token: put " + tokenFreeMark},
 		{"the mark under the clause", "package css\n\n" + tokenFreeMark + "\ntype a int\n", "touches no token"},
@@ -154,15 +158,38 @@ func hasTokenFreeMark(f *ast.File) bool {
 }
 
 // namesAToken reports whether a file of ui/css uses the type of a CSS token or
-// of a component value, by name.
+// of a component value, by name. A method called Token is another's, as
+// encoding/xml's Decoder.Token.
 func namesAToken(f *ast.File) bool {
 	found := false
+	methods := map[*ast.Ident]bool{}
 	ast.Inspect(f, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok && (id.Name == "Token" || id.Name == "Component") {
+		if method := calledMethod(n); method != nil {
+			methods[method] = true
+		}
+
+		id, isName := n.(*ast.Ident)
+		if isName && !methods[id] && (id.Name == "Token" || id.Name == "Component") {
 			found = true
 		}
+
 		return !found
 	})
 
 	return found
+}
+
+// calledMethod is the name n calls on a value or a package, nil where n is no such
+// call.
+func calledMethod(n ast.Node) *ast.Ident {
+	call, isCall := n.(*ast.CallExpr)
+	if !isCall {
+		return nil
+	}
+	on, isSelector := call.Fun.(*ast.SelectorExpr)
+	if !isSelector {
+		return nil
+	}
+
+	return on.Sel
 }

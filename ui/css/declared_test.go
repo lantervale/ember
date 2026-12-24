@@ -19,6 +19,8 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 		{"border-image-width", "0", "0"},
 		{"border-image-width", "0 1 2px", "0 1 2px"},
 		{"mask-border-width", "0", "0"},
+		{"z-index", "2147483647", "2147483647"},
+		{"opacity", "1234567", "1.23457e+06"},
 		{"color", "LinkText", "linktext"},
 		{"color", "#ffe", "rgb(255, 255, 238)"},
 		{"color", "rgba(0,0,0,.5)", "rgba(0, 0, 0, 0.5)"},
@@ -263,4 +265,20 @@ func TestAnInitialLonghandFoldsAsItsInitialValue(t *testing.T) {
 	allInitial := "text-decoration-line: initial; text-decoration-style: initial; " +
 		"text-decoration-color: initial; text-decoration-thickness: initial"
 	assert.Equal(t, []Declared{{Name: "text-decoration", Value: "initial"}}, declaredOfText(t, allInitial))
+}
+
+// A shorthand folded from one percentage is one, which a copy writes as the size
+// the element has.
+func TestAShorthandOfOnePercentageFoldsAsAPercentage(t *testing.T) {
+	t.Parallel()
+	corners := func(topLeft string) string {
+		others := "border-top-right-radius: 50%; border-bottom-right-radius: 50%; border-bottom-left-radius: 50%"
+
+		return "border-top-left-radius: " + topLeft + "; " + others
+	}
+
+	alike, apart := declaredOfText(t, corners("50%")), declaredOfText(t, corners("20%"))
+
+	assert.Equal(t, []Declared{{Name: "border-radius", Value: "50%", Percent: true}}, alike)
+	assert.Equal(t, []Declared{{Name: "border-radius", Value: "20% 50% 50%"}}, apart)
 }

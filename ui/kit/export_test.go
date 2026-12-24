@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/platform/menu"
+import (
+	"github.com/lantervale/ember/platform/menu"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // MenuBarFor is MenuBarOf as on macOS when system is set, as elsewhere
 // otherwise, whatever the machine running the test.
@@ -19,4 +22,20 @@ func LooksInGo() map[string]string {
 	}
 
 	return texts
+}
+
+// TypedRules are the rules of kit's look that hold typed settings, by component.
+func TypedRules() map[string][]style.Ruleset {
+	typed := map[string][]style.Ruleset{}
+	for _, component := range looks() {
+		for _, r := range component.rules {
+			if len(r.settings) == 0 {
+				continue
+			}
+			set := style.Rule(r.subjects[0], r.settings...)
+			typed[component.name] = append(typed[component.name], set)
+		}
+	}
+
+	return typed
 }

@@ -1,7 +1,11 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+
+	"github.com/lantervale/ember/internal/values"
+)
 
 // sourceImage is the engine's half of a longhand of one image kept as an
 // address, a gradient and its text, border-image-source's and
@@ -10,7 +14,7 @@ import "github.com/lantervale/ember/internal/computed"
 // inherit, flipping halfway.
 type sourceImage struct {
 	schemed bool
-	resolve func(x *ctx, s specifiedImage) computed.Image
+	resolve func(x *ctx, s values.Image) computed.Image
 	store   func(c *computed.Computed, img computed.Image)
 	inherit func(dst, src *computed.Computed)
 }
@@ -18,7 +22,7 @@ type sourceImage struct {
 // engine is d as the table holds it: the image worked out, its text written by
 // text, the language's.
 func (d sourceImage) engine(text imageText) engineProp {
-	each := func(x *ctx, s specifiedImage) computed.Image {
+	each := func(x *ctx, s values.Image) computed.Image {
 		if d.schemed {
 			s = x.schemed(s)
 		}
@@ -28,7 +32,7 @@ func (d sourceImage) engine(text imageText) engineProp {
 		return img
 	}
 
-	return describedFlagged[specifiedImage, computed.Image]{
+	return describedFlagged[values.Image, computed.Image]{
 		resolve: each,
 		store:   d.store,
 		inherit: d.inherit,
@@ -42,9 +46,9 @@ func (d sourceImage) engine(text imageText) engineProp {
 // the composed picture of that colour, by its address.
 func borderImageSourceProp() engineProp {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }
-	resolve := func(x *ctx, s specifiedImage) computed.Image {
+	resolve := func(x *ctx, s values.Image) computed.Image {
 		img := x.resolveImage(s)
-		if s.Kind == imgFunction {
+		if s.Kind == values.ImageFunction {
 			img.Source, img.Gradient = x.imageFunctionAddress(s.Function), nil
 		}
 
@@ -66,7 +70,7 @@ func borderImageSourceProp() engineProp {
 // text, the image as written, never in the element's scheme.
 func maskBorderSourceProp() engineProp {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }
-	resolve := func(x *ctx, s specifiedImage) computed.Image {
+	resolve := func(x *ctx, s values.Image) computed.Image {
 		return computed.Image{Source: x.sourceAddress(s)}
 	}
 	store := func(c *computed.Computed, img computed.Image) {
@@ -98,13 +102,13 @@ type listImage struct {
 // listStyleImageProp is list-style-image: none, a gradient the marker
 // shows, or a picture by its address.
 func listStyleImageProp() engineProp {
-	resolve := func(x *ctx, s specifiedImage) listImage {
+	resolve := func(x *ctx, s values.Image) listImage {
 		switch s.Kind {
-		case imgNone:
+		case values.ImageNone:
 			return listImage{}
-		case imgGradient:
+		case values.ImageGradient:
 			return listImage{gradient: x.resolveGradient(s.Gradient)}
-		case imgAddress, imgFade, imgFunction, imgColour:
+		case values.ImageAddress, values.ImageFade, values.ImageFunction, values.ImageColour:
 		}
 
 		return listImage{address: x.sourceAddress(s)}
@@ -116,7 +120,7 @@ func listStyleImageProp() engineProp {
 		dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient
 	}
 
-	return describedFlagged[specifiedImage, listImage]{
+	return describedFlagged[values.Image, listImage]{
 		resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.engine()
 }
@@ -124,13 +128,13 @@ func listStyleImageProp() engineProp {
 // sourceAddress is an image as an address for the places that keep one: a
 // url()'s joined to its sheet's, a cross-fade()'s own, an image()'s
 // picture's or its colour's, a gradient's first word (readSourceAsWritten).
-func (x *ctx) sourceAddress(s specifiedImage) string {
+func (x *ctx) sourceAddress(s values.Image) string {
 	switch s.Kind {
-	case imgFade:
+	case values.ImageFade:
 		return computed.FadeAddress(x.resolveFades(s.Fades))
-	case imgFunction:
+	case values.ImageFunction:
 		return x.imageFunctionAddress(s.Function)
-	case imgNone, imgAddress, imgGradient, imgColour:
+	case values.ImageNone, values.ImageAddress, values.ImageGradient, values.ImageColour:
 	}
 
 	return x.base.Resolve(s.Address)
@@ -139,7 +143,7 @@ func (x *ctx) sourceAddress(s specifiedImage) string {
 // imageFunctionAddress is image() as an address: its picture's, or, of a
 // colour alone, the address of a cross-fade of that one colour, which
 // composes a solid picture.
-func (x *ctx) imageFunctionAddress(fn *specifiedImageFn) string {
+func (x *ctx) imageFunctionAddress(fn *values.ImageFn) string {
 	if fn == nil {
 		return ""
 	}

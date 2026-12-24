@@ -63,7 +63,7 @@ func (x *ctx) resolveFontStyle(s specifiedFontStyle) computedFontStyle {
 // describedSynthesis is the longhand name of font-synthesis, which sets its own
 // bits of the font's Synthesis and leaves the others.
 func describedSynthesis(name string) describedFlagged[computed.FontSynthesis, computed.FontSynthesis] {
-	own := synthesisBits(name)
+	own := computed.SynthesisBits(name)
 
 	store := func(c *computed.Computed, bits computed.FontSynthesis) {
 		c.Font.Synthesis = c.Font.Synthesis&^own | bits
@@ -276,20 +276,4 @@ func verticalMoves() anim {
 			return ok
 		},
 	}
-}
-
-// synthesisBits are the bits of computed.FontSynthesis the longhand name sets.
-func synthesisBits(name string) computed.FontSynthesis {
-	switch name {
-	case propSynthWeight:
-		return computed.NoSyntheticBold
-	case propSynthStyle:
-		return computed.NoSyntheticItalic | computed.ObliqueOnly
-	case propSynthSmallCaps:
-		return computed.NoSyntheticSmallCaps
-	case propSynthPosition:
-		return computed.NoSyntheticPosition
-	}
-
-	return 0
 }

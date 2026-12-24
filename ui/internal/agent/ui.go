@@ -1,12 +1,20 @@
 package agent
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"math"
+
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
+
+// overThePage is a z-index no element of a page is over.
+const overThePage = math.MaxInt32
 
 // closedMenus hides a menu until it opens.
 func closedMenus() []rule {
 	return []rule{
-		on(selector.Any().Attr(selector.Attr("role").Equals("menu")).Not(selector.Any().Attr(selector.Attr("open"))),
-			"display: none",
+		given(selector.Any().Attr(selector.Attr("role").Equals("menu")).Not(selector.Any().Attr(selector.Attr("open"))),
+			style.Display(style.DisplayNone),
 		),
 	}
 }
@@ -17,45 +25,51 @@ func drawnByUI() []rule {
 	handle := selector.Class("ember-selection-handle")
 
 	return []rule{
-		on(selector.Class("ember-title-tip"),
-			"position: fixed",
-			"z-index: 2147483647",
-			"pointer-events: none",
-			"width: max-content",
-			"max-width: 400px",
-			"padding: 3px 6px",
-			"border: 1px solid #c8c8c8",
-			"border-radius: 4px",
-			"background-color: #fff",
-			"color: #222",
-			"font: 12px sans-serif",
-			"white-space: pre-line",
-			"overflow-wrap: break-word",
-			"box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2)",
-			"user-select: none",
+		given(selector.Class("ember-title-tip"),
+			style.Position(style.PositionFixed),
+			style.ZIndex(overThePage),
+			noPointer(),
+			style.Width(style.MaxContent),
+			style.MaxWidth(style.Px(400)),
+			padding(style.Px(3), style.Px(6), style.Px(3)),
+			style.Border(style.Px(1), style.BorderSolid, style.Hex("#c8c8c8")),
+			style.BorderRadius(style.Px(4)),
+			style.BackgroundColor(style.Hex("#fff")),
+			style.Color(style.Hex("#222")),
+			font(style.Px(12), "sans-serif"),
+			style.WhiteSpace(style.WhiteSpacePreLine),
+			style.OverflowWrap(style.OverflowWrapBreakWord),
+			style.BoxShadow(style.Shadow{
+				Y:     style.Px(2),
+				Blur:  style.Px(6),
+				Color: style.RGBA(0, 0, 0, 0.2),
+			}),
+			unselectable(),
 		),
-		on(selector.Class("ember-drag-image"),
-			"position: fixed",
-			"z-index: 2147483647",
-			"pointer-events: none",
-			"width: max-content",
-			"max-width: 300px",
-			"overflow: hidden",
-			"white-space: pre",
-			"opacity: 0.75",
-			"user-select: none",
+		given(selector.Class("ember-drag-image"),
+			style.Position(style.PositionFixed),
+			style.ZIndex(overThePage),
+			noPointer(),
+			style.Width(style.MaxContent),
+			style.MaxWidth(style.Px(300)),
+			style.Overflow(style.OverflowHidden),
+			style.WhiteSpace(style.WhiteSpacePre),
+			style.Opacity(0.75),
+			unselectable(),
 		),
-		on(handle,
-			"position: fixed",
-			"z-index: 2147483647",
-			"width: 20px",
-			"height: 20px",
-			"background-color: #1a73e8",
-			"user-select: none",
-			"border-radius: 50% 0 50% 50%",
+		given(handle,
+			style.Position(style.PositionFixed),
+			style.ZIndex(overThePage),
+			style.Width(style.Px(20)),
+			style.Height(style.Px(20)),
+			style.BackgroundColor(style.Hex("#1a73e8")),
+			unselectable(),
+			style.BorderRadius(style.Percent(50)),
+			style.BorderTopRightRadius(style.Px(0)),
 		),
-		on(handle.Attr(selector.Attr("data-side").Equals("end")),
-			"border-radius: 0 50% 50% 50%",
+		given(handle.Attr(selector.Attr("data-side").Equals("end")),
+			style.BorderRadius(style.Percent(50)),
+			style.BorderTopLeftRadius(style.Px(0)),
 		),
 	}
 }

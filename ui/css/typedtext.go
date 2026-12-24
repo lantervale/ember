@@ -29,7 +29,7 @@ func valueDeclared(specified any) string {
 		return thicknessDeclared(value)
 	case specifiedCorner:
 		return cornerDeclared(value)
-	case specifiedPosition:
+	case values.Position:
 		return positionDeclared(value)
 	case values.LineHeight:
 		return lineHeightDeclared(value)
@@ -51,7 +51,7 @@ func valueDeclared(specified any) string {
 		return tabSizeDeclared(value)
 	case values.Tolerance:
 		return toleranceDeclared(value)
-	case specifiedImage:
+	case values.Image:
 		return imageDeclared(value)
 	default:
 		return listDeclared(specified)
@@ -72,7 +72,7 @@ func listDeclared(specified any) string {
 		return layerSizesDeclared(value)
 	case []computed.BackgroundRepeat:
 		return tilingsDeclared(value)
-	case []specifiedImage:
+	case []values.Image:
 		return imagesDeclared(value)
 	default:
 		return boxValueDeclared(specified)
@@ -396,7 +396,7 @@ func cornerDeclared(s specifiedCorner) string {
 
 // positionDeclared is a position's two offsets, each after its side where one is
 // from the right or the bottom.
-func positionDeclared(s specifiedPosition) string {
+func positionDeclared(s values.Position) string {
 	x, y := sizeDeclared(s.X), sizeDeclared(s.Y)
 	if x == "" || y == "" {
 		return ""
@@ -503,13 +503,18 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 	return strings.Join(written, ", ")
 }
 
-// shadowDeclared is one shadow: inset, its lengths, then its colour, which goes
-// unsaid when it is currentcolor.
+// shadowDeclared is one shadow as Chrome orders it: its colour, unsaid when it is
+// currentcolor, its lengths, then inset.
 func shadowDeclared(s specifiedShadow) string {
 	var parts []string
-	if s.Inset {
-		parts = append(parts, kwInset)
+	if s.Colour.Kind != colourCurrent {
+		colour := colourDeclared(s.Colour)
+		if colour == "" {
+			return ""
+		}
+		parts = append(parts, colour)
 	}
+
 	for _, length := range s.Lengths {
 		text := sizeDeclared(length)
 		if text == "" {
@@ -518,14 +523,9 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.Colour.Kind == colourCurrent {
-		return strings.Join(parts, " ")
+	if s.Inset {
+		parts = append(parts, kwInset)
 	}
-	colour := colourDeclared(s.Colour)
-	if colour == "" {
-		return ""
-	}
-	parts = append(parts, colour)
 
 	return strings.Join(parts, " ")
 }

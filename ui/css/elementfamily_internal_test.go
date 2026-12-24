@@ -71,7 +71,7 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"object-position: right 10px bottom": func(t *testing.T, s any) {
 			t.Helper()
-			pos := specifiedAs[specifiedPosition](t, s)
+			pos := specifiedAs[values.Position](t, s)
 			assert.True(t, pos.Right, "the offset is from the right")
 			assert.False(t, pos.Bottom, "bottom alone is the bottom edge, 100% from the top")
 			assert.InDelta(t, 10, pos.X.Px(), 0)
