@@ -12,6 +12,7 @@ func borderImageSourceProp() prop {
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
 		s = x.schemed(s)
 		img := x.resolveImage(s)
+		img.Text = x.imageTextOf(s)
 		if s.Kind == imgFunction {
 			img.Source, img.Gradient = x.imageFunctionAddress(s.Function), nil
 		}

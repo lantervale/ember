@@ -231,6 +231,16 @@ func TestAWhiteSpaceWrittenInGoIsTheOneOfItsText(t *testing.T) {
 				value, _ := longhand.Specified()
 				assert.Equal(t, want, value, longhand.Name())
 			}
+
+			text, err := css.RuleText(style.Rule(selector.Any(), given))
+			require.NoError(t, err)
+			again, warns := css.Parse("again.css", text)
+			require.Empty(t, warns, text)
+			for i, longhand := range again.Rules[0].Declarations() {
+				value, _ := longhand.Specified()
+				want, _ := given[i].Settings()[0].Specified()
+				assert.Equal(t, want, value, longhand.Name())
+			}
 		})
 	}
 }
