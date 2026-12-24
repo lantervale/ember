@@ -31,7 +31,7 @@ func (p oneWalk) read(c Component, inner bool) (values.Colour, error) {
 	}
 	if c.Kind == Function {
 		name := strings.ToLower(c.Text)
-		if sp, ok := functionSpaces[name]; ok {
+		if sp, ok := values.FunctionSpaces[name]; ok {
 			return p.function(name, sp, c.Args)
 		}
 		switch name {
@@ -99,7 +99,7 @@ func (p oneWalk) function(name string, sp values.Space, args []Component) (value
 	return col, nil
 }
 
-// colorFunction reads color(): a predefinedSpaces space and its channels,
+// colorFunction reads color(): a values.PredefinedSpaces space and its channels,
 // relative to an origin colour after from or not.
 func (p oneWalk) colorFunction(args []Component) (values.Colour, error) {
 	toks := items(args)
@@ -117,7 +117,7 @@ func (p oneWalk) colorFunction(args []Component) (values.Colour, error) {
 	if len(toks) == 0 || toks[0].Kind != Ident {
 		return values.Colour{}, fmt.Errorf("color() takes a colour space first")
 	}
-	sp, ok := predefinedSpaces[strings.ToLower(toks[0].Text)]
+	sp, ok := values.PredefinedSpaces[strings.ToLower(toks[0].Text)]
 	if !ok {
 		return values.Colour{}, fmt.Errorf("color(): unknown colour space %q", toks[0].Text)
 	}

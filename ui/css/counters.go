@@ -368,8 +368,8 @@ func (c *counting) text(st *computed.Computed) func(computed.ContentItem) string
 func (c *counting) represent(name string, n int) string {
 	switch name {
 	case "":
-		name = kwDecimal
-	case kwNone:
+		name = computed.WordDecimal
+	case computed.WordNone:
 		return ""
 	}
 	return c.r.counterStyles().Represent(name, n)

@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -194,7 +195,7 @@ func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name st
 	r.pm.part = state
 	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, name), name, el)
 	r.pm.part = 0
-	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
+	if !slices.ContainsFunc(casc.longhands, func(d *rules.Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil
 	}
 	c := computed.Starting(initial, el)

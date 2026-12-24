@@ -50,7 +50,7 @@ func (x *ctx) customs(casc cascaded) {
 
 // apply computes one longhand from its winning declaration, or from
 // inheritance or its initial value when it has none.
-func (x *ctx) apply(l *longhand, d *Declaration) {
+func (x *ctx) apply(l *longhand, d *rules.Declaration) {
 	name := l.name
 	if d == nil && l.inherited && !x.root && !applyEvery {
 		x.unsetInherited(name)
@@ -97,7 +97,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 // place computes l from its declaration d: the keyword of the cascade d is, the
 // value read of it, or what its late value settles to on the element. A longhand
 // in a cycle is unset, as is a value that is invalid here.
-func (x *ctx) place(l *longhand, d *Declaration) {
+func (x *ctx) place(l *longhand, d *rules.Declaration) {
 	if x.font.inCycle(l.name) {
 		x.applyKeyword(l, rules.Unset)
 		return
@@ -129,7 +129,7 @@ func (x *ctx) place(l *longhand, d *Declaration) {
 
 // settledFor is what d's late value settles to for l on the element: d's own
 // value, or l's share of it when d is a shorthand.
-func (x *ctx) settledFor(l *longhand, d *Declaration, late any) lateEntry {
+func (x *ctx) settledFor(l *longhand, d *rules.Declaration, late any) lateEntry {
 	ofShorthand, shorthand := late.(*rules.Late[shares])
 	if shorthand {
 		return x.settledShare(x.keyOf(l.name, d), d, ofShorthand)
@@ -177,7 +177,7 @@ func (f fontReads) inCycle(name string) bool {
 
 // ownVars works out the custom properties decls set on the element over the
 // inherited ones, kept for the elements alike (keepVars).
-func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
+func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
 	perNodeBefore := x.perNode
 	customs, font := customsWorkerPlug.declared(x, decls, x.fontDeclared(casc), x.inherited)
 	x.font = x.font.with(font)
@@ -200,7 +200,7 @@ func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
 
 // keyOf is the longhand d gives name the value of: the other side's
 // when d is of an inline side and the element's direction rtl.
-func (x *ctx) keyOf(name string, d *Declaration) string {
+func (x *ctx) keyOf(name string, d *rules.Declaration) string {
 	return x.flow.Key(name, d)
 }
 

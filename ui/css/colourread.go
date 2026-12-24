@@ -50,7 +50,7 @@ func exprOf(c Component, inner bool) (values.Expr, error) {
 // readColourFunction reads a function colour by its name.
 func readColourFunction(c Component) (values.Expr, error) {
 	name := strings.ToLower(c.Text)
-	if sp, ok := functionSpaces[name]; ok {
+	if sp, ok := values.FunctionSpaces[name]; ok {
 		return readFunction(name, sp, c.Args)
 	}
 	switch name {
@@ -125,7 +125,7 @@ func readFunction(name string, sp values.Space, args []Component) (values.Expr, 
 	return f, nil
 }
 
-// readColorFunction reads color(): a predefinedSpaces space and its
+// readColorFunction reads color(): a values.PredefinedSpaces space and its
 // channels, relative to an origin colour after from or not.
 func readColorFunction(args []Component) (values.Expr, error) {
 	toks := items(args)
@@ -143,7 +143,7 @@ func readColorFunction(args []Component) (values.Expr, error) {
 	if len(toks) == 0 || toks[0].Kind != Ident {
 		return nil, fmt.Errorf("color() takes a colour space first")
 	}
-	sp, ok := predefinedSpaces[strings.ToLower(toks[0].Text)]
+	sp, ok := values.PredefinedSpaces[strings.ToLower(toks[0].Text)]
 	if !ok {
 		return nil, fmt.Errorf("color(): unknown colour space %q", toks[0].Text)
 	}

@@ -83,11 +83,11 @@ type hintKey struct {
 // keptHints keeps the declarations of each hint and what it reads: elements alike
 // hold the same ones, which is how the style cache knows them alike.
 type keptHints struct {
-	declared map[hintKey][]Declaration
+	declared map[hintKey][]rules.Declaration
 }
 
 // of is what the hint of key says by it, kept for the next element unless k is nil.
-func (k *keptHints) of(key hintKey) []Declaration {
+func (k *keptHints) of(key hintKey) []rules.Declaration {
 	if k != nil {
 		declared, known := k.declared[key]
 		if known {
@@ -107,9 +107,9 @@ func (k *keptHints) of(key hintKey) []Declaration {
 // hintCap is how many hints the cache keeps before it starts over.
 const hintCap = 4096
 
-func (k *keptHints) keep(key hintKey, declared []Declaration) {
+func (k *keptHints) keep(key hintKey, declared []rules.Declaration) {
 	if k.declared == nil || len(k.declared) >= hintCap {
-		k.declared = map[hintKey][]Declaration{}
+		k.declared = map[hintKey][]rules.Declaration{}
 	}
 	k.declared[key] = declared
 }
@@ -131,7 +131,7 @@ func readOn(carrier *dom.Node, hint *rules.Hint) (hintKey, bool) {
 // appendHints adds to list the declarations n's presentational attributes stand
 // for by hintings, as HTML maps them and Chrome reads them, kept in kept unless it
 // is nil.
-func appendHints(list []*Declaration, n *dom.Node, hintings []*hinting, kept *keptHints) []*Declaration {
+func appendHints(list []*rules.Declaration, n *dom.Node, hintings []*hinting, kept *keptHints) []*rules.Declaration {
 	for _, h := range hintings {
 		for _, hint := range h.byTag[n.Tag()] {
 			carrier := hintCarrier(hint.From, n)
@@ -190,7 +190,7 @@ var handedDown = map[string]bool{
 }
 
 // appendDeclarations adds each of declarations to list, where it stands.
-func appendDeclarations(list []*Declaration, declarations []Declaration) []*Declaration {
+func appendDeclarations(list []*rules.Declaration, declarations []rules.Declaration) []*rules.Declaration {
 	list = slices.Grow(list, len(declarations))
 	for i := range declarations {
 		list = append(list, &declarations[i])

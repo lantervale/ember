@@ -33,10 +33,10 @@ func (x *ctx) resolveTransformOp(s values.TransformOp) computed.TransformOp {
 
 	var op computed.TransformOp
 	switch s.Name {
-	case fnTranslate, fnTranslateX, fnTranslateY:
+	case values.TransformTranslate, values.TransformTranslateX, values.TransformTranslateY:
 		op.Kind = computed.Translate
 		op.X, op.Y = computed.Px(0), computed.Px(0)
-		if s.Name == fnTranslateY {
+		if s.Name == values.TransformTranslateY {
 			op.Y = length(0)
 		} else {
 			op.X = length(0)
@@ -44,13 +44,13 @@ func (x *ctx) resolveTransformOp(s values.TransformOp) computed.TransformOp {
 				op.Y = length(1)
 			}
 		}
-	case fnScale, fnScaleX, fnScaleY:
+	case values.TransformScale, values.TransformScaleX, values.TransformScaleY:
 		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = 1, 1
 		switch s.Name {
-		case fnScaleX:
+		case values.TransformScaleX:
 			op.A[0] = num(0)
-		case fnScaleY:
+		case values.TransformScaleY:
 			op.A[1] = num(0)
 		default:
 			op.A[0], op.A[1] = num(0), num(0)
@@ -58,13 +58,13 @@ func (x *ctx) resolveTransformOp(s values.TransformOp) computed.TransformOp {
 				op.A[1] = num(1)
 			}
 		}
-	case fnRotate:
+	case values.TransformRotate:
 		op.Kind = computed.Rotate
 		op.A[0] = rad(0)
-	case fnSkew, fnSkewX, fnSkewY:
+	case values.TransformSkew, values.TransformSkewX, values.TransformSkewY:
 		op.Kind = computed.Skew
 		switch s.Name {
-		case fnSkewY:
+		case values.TransformSkewY:
 			op.A[1] = rad(0)
 		default:
 			op.A[0] = rad(0)
@@ -72,7 +72,7 @@ func (x *ctx) resolveTransformOp(s values.TransformOp) computed.TransformOp {
 				op.A[1] = rad(1)
 			}
 		}
-	case fnMatrix:
+	case values.TransformMatrix:
 		op.Kind = computed.Matrix
 		copy(op.A[:], s.Raw)
 	default:

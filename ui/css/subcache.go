@@ -15,7 +15,7 @@ type subCache struct {
 }
 
 type subKey struct {
-	decl    *Declaration
+	decl    *rules.Declaration
 	customs uintptr
 }
 
@@ -57,7 +57,7 @@ func (c *subCache) clear() {
 
 // subKeyOf is the key of what d's late value settles to on the element; keyed is
 // false with the cache off.
-func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
+func (x *ctx) subKeyOf(d *rules.Declaration) (subKey, bool) {
 	if x.varsCache == nil || varsCacheOff {
 		return subKey{}, false
 	}
@@ -72,7 +72,7 @@ func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
 // off, or when an answer was not the custom properties' (lateAsks.unshared).
 func (x *ctx) settled(
 	settle func(x *ctx, late any) (any, rules.Keyword, bool),
-	d *Declaration,
+	d *rules.Declaration,
 	late any,
 ) (lateEntry, bool) {
 	key, keyed := x.subKeyOf(d)

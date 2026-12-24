@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // describedLength is a longhand of one length-percentage or sizing keyword
 // described in three parts: read as a specified length, resolved on the
@@ -10,8 +13,8 @@ import "github.com/lantervale/ember/internal/computed"
 func describedLength(
 	get func(*computed.Computed) *computed.Length,
 	how interp[computed.Length],
-) described[specifiedLength, computed.Length] {
-	return described[specifiedLength, computed.Length]{
+) described[values.Size, computed.Length] {
+	return described[values.Size, computed.Length]{
 		resolve: (*ctx).resolveLength,
 		store:   get,
 		how:     how,

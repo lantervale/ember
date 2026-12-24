@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -24,8 +25,8 @@ import (
 func Compute(root *dom.Node, sheets []*Sheet) []rules.Warning {
 	look := defaultLookPlug(false, false)
 	all := append([]*Sheet{look}, sheets...)
-	env := &measures{props: registrarPlug.registry(all, nil, holdsFor(Media{}))}
-	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
+	env := &measures{props: registrarPlug.registry(all, nil, holdsFor(conditions.Media{}))}
+	m := &matcher{defaults: 1, off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
@@ -94,7 +95,7 @@ type restyler struct {
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
 	over     func(n *dom.Node) []override
-	keyframe []Declaration
+	keyframe []rules.Declaration
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
@@ -143,7 +144,7 @@ type restyler struct {
 // counterStyles are the counter styles of r's sheets.
 func (r *restyler) counterStyles() *counterstyles.Set {
 	if r.styles == nil {
-		r.styles = authorStyles(r.sheets, Media{})
+		r.styles = authorStyles(r.sheets, conditions.Media{})
 	}
 	return r.styles
 }
@@ -537,12 +538,12 @@ func inheritSelection(c, parent *computed.Computed) {
 // each text when the restyler keeps them (inlines): a page repeats the
 // same attribute on many elements, and restyles them many times. The
 // warnings are the element's each time.
-func (r *restyler) inlineOf(n *dom.Node) []Declaration {
+func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 	src := n.Style()
 	if src == "" {
 		return nil
 	}
-	var decls []Declaration
+	var decls []rules.Declaration
 	var warns []rules.Warning
 	if r.inlines != nil {
 		if p, ok := r.inlines.parsed[src]; ok {
@@ -565,7 +566,7 @@ func (r *restyler) inlineOf(n *dom.Node) []Declaration {
 // hintsOf adds to list the declarations of n's presentational attributes
 // (hints), made once for each value when the restyler keeps them, as the
 // style attributes are.
-func (r *restyler) hintsOf(list []*Declaration, n *dom.Node) []*Declaration {
+func (r *restyler) hintsOf(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
 	if r.inlines == nil {
 		return appendHints(list, n, r.hintings, nil)
 	}
@@ -581,7 +582,7 @@ type inlineCache struct {
 }
 
 type inlineParsed struct {
-	decls []Declaration
+	decls []rules.Declaration
 	warns []rules.Warning
 }
 
@@ -589,7 +590,7 @@ type inlineParsed struct {
 // over.
 const inlineCap = 4096
 
-func (c *inlineCache) keep(src string, decls []Declaration, warns []rules.Warning) {
+func (c *inlineCache) keep(src string, decls []rules.Declaration, warns []rules.Warning) {
 	if c.parsed == nil || len(c.parsed) >= inlineCap {
 		c.parsed = map[string]inlineParsed{}
 	}
@@ -606,7 +607,7 @@ func (r *restyler) counting(c *computed.Computed) {
 
 // baseSelect is casc, or for a select of appearance base-select the
 // cascade again with the rules of :-ember-base-select taken in.
-func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []Declaration,
+func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration,
 	parent *computed.Computed) cascaded {
 	if n.Tag() != dom.Select || x.appearance(casc) != computed.AppearanceBaseSelect {
 		return casc
@@ -635,7 +636,8 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 	for i := range r.keyframe {
 		d := &r.keyframe[i]
 		if strings.HasPrefix(d.Name(), "--") {
-			if !slices.ContainsFunc(casc.custom, func(c *Declaration) bool { return c.Name() == d.Name() && c.Important() }) {
+			if !slices.ContainsFunc(casc.custom,
+				func(c *rules.Declaration) bool { return c.Name() == d.Name() && c.Important() }) {
 				casc.custom = append(casc.custom, d)
 			}
 			continue

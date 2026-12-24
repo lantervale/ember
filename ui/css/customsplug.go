@@ -1,12 +1,15 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
+)
 
 // fontDeclarations are what an element's font-size and line-height win by, nil
 // for none: a unit of its font waits for them.
 type fontDeclarations struct {
-	size, lineHeight *Declaration
+	size, lineHeight *rules.Declaration
 }
 
 // customsWorker works out the custom properties an element declares. Their
@@ -17,7 +20,7 @@ type customsWorker interface {
 	// inherited, and what they said of its font.
 	declared(
 		on answers,
-		decls []*Declaration,
+		decls []*rules.Declaration,
 		font fontDeclarations,
 		inherited computed.Customs,
 	) (computed.Customs, fontReads)
@@ -32,7 +35,7 @@ type noCustomsWorker struct{}
 
 func (noCustomsWorker) declared(
 	_ answers,
-	_ []*Declaration,
+	_ []*rules.Declaration,
 	_ fontDeclarations,
 	inherited computed.Customs,
 ) (computed.Customs, fontReads) {

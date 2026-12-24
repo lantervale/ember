@@ -23,7 +23,7 @@ type buckets struct {
 	any           []entry
 }
 
-func (b *buckets) add(sel Selector, e entry) {
+func (b *buckets) add(sel selectors.Selector, e entry) {
 	last := selectors.SubjectCompound(sel)
 	switch {
 	case len(last.IDs()) > 0:
@@ -197,9 +197,9 @@ var inheritedAttrs = map[string]bool{
 // element they are on. A :has() above the subject turns what sel's subject
 // can be under its element, as a class read above does (indexAbove); one
 // before it, the elements after.
-func (x *index) indexHas(sel Selector, ri int) {
+func (x *index) indexHas(sel selectors.Selector, ri int) {
 	subject := selectors.SubjectCompound(sel)
-	selectors.HasReads(sel, func(on []*selectors.Compound, rels []Selector, away, beside bool) {
+	selectors.HasReads(sel, func(on []*selectors.Compound, rels []selectors.Selector, away, beside bool) {
 		switch {
 		case away && beside:
 			x.beside[":has"], x.siblings = true, true
@@ -372,7 +372,7 @@ type applied struct {
 	// layer is how far below the rules in no layer its cascade layer
 	// stands: 0 in none, 1 the last layer named.
 	layer int32
-	spec  Specificity
+	spec  selectors.Specificity
 	// near ranks an @scope rule's declaration by how close to its root the
 	// element is, higher the closer; 0 out of any @scope.
 	near  int32
@@ -382,7 +382,7 @@ type applied struct {
 // ranked is how a rule's most specific selector matching an element
 // weighs: its specificity, then how near its @scope's root it matched.
 type ranked struct {
-	spec Specificity
+	spec selectors.Specificity
 	near int32
 }
 
@@ -588,7 +588,7 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 // active reports whether sel, of a rule that holds in look, holds as the
 // control and the window stand: one with :window-inactive only while it is
 // inactive, which the cascade then reads.
-func (m *matcher) active(sel Selector, look rules.Look) bool {
+func (m *matcher) active(sel selectors.Selector, look rules.Look) bool {
 	if selectors.PartStates(sel)&^m.part != 0 {
 		return false
 	}
@@ -822,7 +822,7 @@ func layerRanks(sheets []*rules.Sheet) [][]int32 {
 // indexAbove notes in x the classes, ids and attributes sel reads above
 // its subject, with what its subject can be; those read as a string,
 // with what any element can be.
-func (x *index) indexAbove(sel Selector) {
+func (x *index) indexAbove(sel selectors.Selector) {
 	subject := selectors.SubjectCompound(sel)
 	selectors.AboveKeys(sel, func(k string) {
 		if k == dom.ClassChanged || k == dom.IDChanged {

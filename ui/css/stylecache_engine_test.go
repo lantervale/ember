@@ -66,11 +66,11 @@ func TestAnAnimationStartsFromACachedStyle(t *testing.T) {
 func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
 	c := &styleCache{}
 	parent := computed.Blank()
-	casc := cascaded{longhands: make([]*Declaration, len(longhands))}
+	casc := cascaded{longhands: make([]*rules.Declaration, len(longhands))}
 	c.open(nil, false)
 	for i := range cacheCap + 1 {
 		custom := rules.NewDeclaration(rules.Parts{Name: "--v", Important: i%2 == 0})
-		casc.custom = []*Declaration{&custom}
+		casc.custom = []*rules.Declaration{&custom}
 		c.store(c.keyOf(parent, dom.Tag(i%200), casc), casc, computed.Blank())
 	}
 	c.open(nil, false)

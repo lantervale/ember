@@ -48,7 +48,7 @@ func featureSettings(v []Component) string {
 // kwRuby is font-variant-east-asian's ruby, whose feature is ruby too;
 // kwSub and kwSuper are vertical-align's and font-variant-position's.
 const (
-	kwRuby  = "ruby"
-	kwSub   = "sub"
-	kwSuper = "super"
+	kwRuby  = computed.WordRuby
+	kwSub   = computed.WordSub
+	kwSuper = computed.WordSuper
 )

@@ -250,17 +250,17 @@ func (x *ctx) resolveEmphasis(s values.Emphasis) string {
 		return s.Text
 	}
 	if s.None {
-		return kwNone
+		return computed.WordNone
 	}
 	shape := s.Marks.Shape
 	if shape == "" {
-		shape = kwCircle
+		shape = computed.WordCircle
 		if x.c.Mode.Vertical() {
-			shape = kwSesame
+			shape = computed.WordSesame
 		}
 	}
-	if s.Marks.Fill == kwOpen {
-		return kwOpen + " " + shape
+	if s.Marks.Fill == computed.WordOpen {
+		return computed.WordOpen + " " + shape
 	}
 
 	return shape
@@ -270,9 +270,9 @@ func (x *ctx) resolveEmphasis(s values.Emphasis) string {
 // element's direction.
 func (x *ctx) resolveFloat(side values.FloatSide) computed.Float {
 	sides := map[string]computed.Float{
-		kwNone:  computed.FloatNone,
-		kwLeft:  computed.FloatLeft,
-		kwRight: computed.FloatRight,
+		computed.WordNone:  computed.FloatNone,
+		computed.WordLeft:  computed.FloatLeft,
+		computed.WordRight: computed.FloatRight,
 	}
 
 	return sidedWord(x, string(side), sides, computed.FloatLeft, computed.FloatRight)
@@ -282,10 +282,10 @@ func (x *ctx) resolveFloat(side values.FloatSide) computed.Float {
 // element's direction.
 func (x *ctx) resolveClear(side values.ClearSide) computed.Clear {
 	sides := map[string]computed.Clear{
-		kwNone:  computed.ClearNone,
-		kwLeft:  computed.ClearLeft,
-		kwRight: computed.ClearRight,
-		"both":  computed.ClearBoth,
+		computed.WordNone:  computed.ClearNone,
+		computed.WordLeft:  computed.ClearLeft,
+		computed.WordRight: computed.ClearRight,
+		"both":             computed.ClearBoth,
 	}
 
 	return sidedWord(x, string(side), sides, computed.ClearLeft, computed.ClearRight)

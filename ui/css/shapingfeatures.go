@@ -13,7 +13,7 @@ import (
 //
 //nolint:gochecknoglobals // a lookup table
 var variantFeatures = map[string]string{
-	kwNone:                       "-liga,-clig,-dlig,-hlig,-calt",
+	computed.WordNone:            "-liga,-clig,-dlig,-hlig,-calt",
 	"common-ligatures":           "liga,clig",
 	"no-common-ligatures":        "-liga,-clig",
 	"discretionary-ligatures":    "dlig",
@@ -38,10 +38,10 @@ var variantFeatures = map[string]string{
 	"traditional":                "trad",
 	"full-width":                 "fwid",
 	"proportional-width":         "pwid",
-	kwRuby:                       kwRuby,
+	computed.WordRuby:            computed.WordRuby,
 	"historical-forms":           "hist",
-	kwSuper:                      "sups",
-	kwSub:                        "subs",
+	computed.WordSuper:           "sups",
+	computed.WordSub:             "subs",
 }
 
 // shapingFeatures are the features t's text is shaped with, HarfBuzz's
@@ -80,7 +80,7 @@ func shapingFeatures(t *computed.Text) string {
 	case computed.KerningAuto:
 	}
 	if t.LetterSpacing != (computed.Spacing{}) {
-		out = append(out, variantFeatures[kwNone])
+		out = append(out, variantFeatures[computed.WordNone])
 	}
 	for part := range strings.SplitSeq(t.FeatureSettings, ", ") {
 		tag, value, _ := strings.Cut(part, " ")

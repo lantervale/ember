@@ -271,7 +271,7 @@ func roundPercent(pct float64) float64 {
 // paletteWord is a computed palette as palette-mix() names it.
 func paletteWord(palette string) string {
 	if palette == "" {
-		return kwNormal
+		return computed.WordNormal
 	}
 
 	return palette

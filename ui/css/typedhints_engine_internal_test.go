@@ -18,8 +18,8 @@ func widthHint(carrier rules.HintCarrier, pixels float64) rules.Hint {
 		Elements:   []string{"td"},
 		From:       carrier,
 		Attributes: []string{"wide"},
-		Declares: func([]rules.Attribute) []Declaration {
-			return []Declaration{style.Width(style.Px(pixels))}
+		Declares: func([]rules.Attribute) []rules.Declaration {
+			return []rules.Declaration{style.Width(style.Px(pixels))}
 		},
 	}
 }

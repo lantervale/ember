@@ -13,7 +13,7 @@ import (
 // position-try fallback say. The values are the language's, so it plugs itself in
 // (tryTurnerPlug).
 type tryTurner interface {
-	turned(on elementRead, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool)
+	turned(on elementRead, long []*rules.Declaration, flips []computed.Flip) ([]*rules.Declaration, bool)
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
@@ -22,7 +22,8 @@ var tryTurnerPlug tryTurner = noTryTurner{}
 // noTryTurner is a program without the language: it turns nothing.
 type noTryTurner struct{}
 
-func (noTryTurner) turned(_ elementRead, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
+func (noTryTurner) turned(_ elementRead, long []*rules.Declaration, flips []computed.Flip) ([]*rules.Declaration,
+	bool) {
 	return long, len(flips) == 0
 }
 

@@ -22,41 +22,12 @@ var spaceFunctions = [...]string{
 	values.HWB:   fnHWB,
 }
 
-//nolint:gochecknoglobals // the colour spaces by name
-var (
-	// predefinedSpaces are color()'s spaces by name, and the spaces color-mix()
-	// interpolates in besides the functions' own.
-	predefinedSpaces = map[string]values.Space{
-		"srgb":              values.SRGB,
-		"srgb-linear":       values.SRGBLinear,
-		"display-p3":        values.DisplayP3,
-		"display-p3-linear": values.DisplayP3Linear,
-		"a98-rgb":           values.A98,
-		"prophoto-rgb":      values.ProPhoto,
-		"rec2020":           values.Rec2020,
-		"xyz":               values.XYZD65,
-		"xyz-d50":           values.XYZD50,
-		"xyz-d65":           values.XYZD65,
-	}
-	functionSpaces = map[string]values.Space{
-		fnRGB:   values.SRGB,
-		fnRGBA:  values.SRGB,
-		fnHSL:   values.HSL,
-		fnHSLA:  values.HSL,
-		fnHWB:   values.HWB,
-		fnLab:   values.Lab,
-		fnLCH:   values.LCH,
-		fnOklab: values.Oklab,
-		fnOklch: values.Oklch,
-	}
-)
-
 const (
 	fnColor = "color"
 	fnRGB   = "rgb"
 	fnLab   = "lab"
 	fnLCH   = "lch"
-	fnOklab = "oklab"
+	fnOklab = values.SpaceOklab
 	fnOklch = "oklch"
 )
 
@@ -141,9 +112,9 @@ func mixMethod(head []Component) (values.Space, int, error) {
 		return 0, 0, fmt.Errorf("color-mix(): in takes a colour space")
 	}
 	name := strings.ToLower(head[1].Text)
-	sp, ok := predefinedSpaces[name]
+	sp, ok := values.PredefinedSpaces[name]
 	if !ok {
-		sp, ok = functionSpaces[name]
+		sp, ok = values.FunctionSpaces[name]
 		if !ok || name == fnRGB || name == fnRGBA || name == "hsla" {
 			return 0, 0, fmt.Errorf("color-mix(): unknown colour space %q", head[1].Text)
 		}

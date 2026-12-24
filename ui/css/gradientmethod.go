@@ -18,7 +18,7 @@ var (
 // isRectangularSpace and isPolarSpace report what space name a gradient
 // interpolates in, color-mix()'s own: the polar ones take a hue method.
 func isRectangularSpace(name string) bool {
-	_, predefined := predefinedSpaces[name]
+	_, predefined := values.PredefinedSpaces[name]
 	return predefined || name == fnLab || name == fnOklab
 }
 
@@ -77,7 +77,7 @@ func interpolationText(m *values.Interpolation, legacy bool) string {
 		return ""
 	}
 	space := m.Space
-	if predefined, ok := predefinedSpaces[space]; ok {
+	if predefined, ok := values.PredefinedSpaces[space]; ok {
 		space = values.SpaceNames[predefined]
 	}
 	shorter := values.HueMethodNames[0]
@@ -111,7 +111,7 @@ func legacyStops(parts [][]Component) bool {
 }
 
 func isLegacyColourFunction(name string) bool {
-	sp, ok := functionSpaces[strings.ToLower(name)]
+	sp, ok := values.FunctionSpaces[strings.ToLower(name)]
 	return ok && (sp == values.SRGB || sp == values.HSL)
 }
 

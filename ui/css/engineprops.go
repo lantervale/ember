@@ -781,19 +781,19 @@ var engineProps = func() map[string]engineProp {
 func sideProps(prefix, suffix string, how interp[computed.Length],
 	get func(*computed.Computed) *computed.Sides[computed.Length]) map[string]engineProp {
 	return map[string]engineProp{
-		prefix + kwTop + suffix: describedLength(
+		prefix + computed.WordTop + suffix: describedLength(
 			func(c *computed.Computed) *computed.Length { return &get(c).Top },
 			how,
 		).engine(),
-		prefix + kwRight + suffix: describedLength(
+		prefix + computed.WordRight + suffix: describedLength(
 			func(c *computed.Computed) *computed.Length { return &get(c).Right },
 			how,
 		).engine(),
-		prefix + kwBottom + suffix: describedLength(
+		prefix + computed.WordBottom + suffix: describedLength(
 			func(c *computed.Computed) *computed.Length { return &get(c).Bottom },
 			how,
 		).engine(),
-		prefix + kwLeft + suffix: describedLength(
+		prefix + computed.WordLeft + suffix: describedLength(
 			func(c *computed.Computed) *computed.Length { return &get(c).Left },
 			how,
 		).engine(),

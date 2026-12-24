@@ -33,7 +33,7 @@ func initialStyle() *computed.Computed {
 	insets := computed.RuleInsets{CapStart: noInset, CapEnd: noInset, JunctionStart: noInset, JunctionEnd: noInset}
 	c.ColumnRuleInsets = insets
 	c.RowRuleInsets = insets
-	c.OwnRare().BorderImage.Text = kwNone
-	c.OwnRare().MaskBorder.Image.Text = kwNone
+	c.OwnRare().BorderImage.Text = computed.WordNone
+	c.OwnRare().MaskBorder.Image.Text = computed.WordNone
 	return c
 }

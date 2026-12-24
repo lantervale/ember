@@ -96,6 +96,6 @@ func scriptFrames(given []rules.ProgramKeyframe) []rules.Keyframe {
 
 // typedDeclaration is the declaration of name read to specified, as the
 // language reads one.
-func typedDeclaration(name string, specified any) Declaration {
+func typedDeclaration(name string, specified any) rules.Declaration {
 	return rules.NewDeclaration(rules.Parts{Name: name, Specified: specified, Read: true})
 }
