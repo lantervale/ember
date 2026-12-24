@@ -77,7 +77,7 @@ func containerLengthOf(v []Component) (conditions.Value, bool) {
 	if d.Em == 0 && d.Rem == 0 && d.RelMask() == 0 && !d.HasTerms() {
 		return conditions.Number(d.Px), true
 	}
-	return measuredLength(d), true
+	return conditions.MeasuredLength(d), true
 }
 
 // styleQuery reads style(): one custom property, or conditions on
