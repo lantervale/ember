@@ -273,6 +273,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0298 | [A gradient is one quad reading a ramp of its colours](0298-a-gradient-is-one-quad-reading-a-ramp-of-its-colours.md) | rendering |
 | 0299 | [The stylesheet language becomes optional](0299-the-stylesheet-language-becomes-optional.md) | api |
 | 0300 | [An element is given its behaviour, a tag only asks for one](0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md) | api |
+| 0301 | [The engine and the stylesheet language meet at one contract](0301-the-engine-and-the-stylesheet-language-meet-at-one-contract.md) | core |
 
 ## Writing one
 
