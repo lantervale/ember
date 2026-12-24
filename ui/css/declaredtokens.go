@@ -2,9 +2,23 @@ package css
 
 import "github.com/lantervale/ember/internal/rules"
 
+// readBack is an element whose declarations are read back as the tokens of their
+// values: the inspector writes them, and a try tactic turns them. No style is
+// computed from it.
+type readBack struct {
+	*ctx
+	// expanded are the longhands each shorthand's text gave on the element, by the
+	// shorthand; nil for one whose value is invalid.
+	expanded map[*Declaration]map[string][]Component
+}
+
+func readBackOn(x *ctx) *readBack {
+	return &readBack{ctx: x}
+}
+
 // valueOf is the value d gives the longhand name, its var()s substituted;
 // false when they leave none.
-func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
+func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 	if d.Source() == nil {
 		return x.valueInGo(name, d)
 	}
@@ -27,8 +41,8 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 // substituted is the value of d, whose own property is name or a shorthand of it,
 // with its functions replaced; an attr() of a name alone stays in content, which
 // says it as a string.
-func (x *ctx) substituted(name string, d *Declaration) ([]Component, bool) {
-	r := readerOn(x)
+func (x *readBack) substituted(name string, d *Declaration) ([]Component, bool) {
+	r := readerOn(x.ctx)
 	r.inContent = name == kwContent
 	v, ok := r.substituteKeyed(d.WrittenName(), sourceOf(d).value)
 	if !ok || urlTainted(v, false) {
@@ -40,7 +54,7 @@ func (x *ctx) substituted(name string, d *Declaration) ([]Component, bool) {
 
 // expandedOf is the shorthand d's value by longhand once its functions are
 // replaced, nil when the value is invalid; kept for the element (expanded).
-func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
+func (x *readBack) expandedOf(d *Declaration) map[string][]Component {
 	if long, done := x.expanded[d]; done {
 		return long
 	}
@@ -51,7 +65,7 @@ func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
 		long, _ = expand(d.Name(), items(v))
 	}
 	if x.expanded == nil {
-		x.expanded = expansions{}
+		x.expanded = map[*Declaration]map[string][]Component{}
 	}
 	x.expanded[d] = long
 
@@ -60,7 +74,7 @@ func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
 
 // valueInGo is valueOf for a declaration written in Go: the tokens its value is
 // written as, a late one's once the element settled it.
-func (x *ctx) valueInGo(name string, d *Declaration) ([]Component, bool) {
+func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 	late := d.Late()
 	if late == nil {
 		value := writtenValue(d)
@@ -82,7 +96,7 @@ func (x *ctx) valueInGo(name string, d *Declaration) ([]Component, bool) {
 
 // fromStyle is the value v gives the longhand name, written from the
 // style it computes to, or as declared where its writer cannot write it.
-func (x *ctx) fromStyle(name string, v []Component) string {
+func (x *readBack) fromStyle(name string, v []Component) string {
 	i := orderIndex[name]
 	x.placeRead(&longhands[i], v)
 	write := movingText[name]
@@ -96,7 +110,7 @@ func (x *ctx) fromStyle(name string, v []Component) string {
 // placeRead computes l from the tokens of a value, for one
 // read on each element: it takes what they read as whether they read or not,
 // since the grammar's check keeps a value that reads as nothing from the table.
-func (x *ctx) placeRead(l *longhand, v []Component) {
+func (x *readBack) placeRead(l *longhand, v []Component) {
 	specified, _ := longhandLanguages[l.at].read(v)
-	l.prop.place(x, specified)
+	l.prop.place(x.ctx, specified)
 }
