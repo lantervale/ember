@@ -53,7 +53,7 @@ func imageContext() *ctx {
 func TestBorderImageSourceIsDescribed(t *testing.T) {
 	t.Parallel()
 
-	p := props["border-image-source"]
+	p := props[propBorderImageSource]
 	require.NotNil(t, p.read)
 	for _, dark := range []bool{false, true} {
 		for _, value := range singleImageValues {
@@ -202,7 +202,7 @@ func TestTheImageSlicesAreDescribed(t *testing.T) {
 		{"fill 1 2 3 4", computed.Sides[computed.ImageSlice]{Top: num(1), Right: num(2), Bottom: num(3), Left: num(4)}, true},
 	}
 	slices := map[string]func(*computed.Computed) *computed.Image{
-		"border-image-slice": func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage },
+		propBorderImageSlice: func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage },
 		propMaskBorderSlice:  func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image },
 		propMaskBoxSlice:     func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image },
 	}

@@ -12,13 +12,19 @@ import (
 // not take, though its type lets it be given them. The parser refuses the same
 // ones in a text.
 //
-//nolint:gochecknoglobals // lookup table
+//nolint:gochecknoglobals,goconst // lookup table
 var refusedAligns = map[string][]computed.Align{
 	propAlignItems: {
 		computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
 	propJustifyContent: {
 		computed.AlignAuto, computed.AlignBaseline, computed.AlignLastBaseline,
+	},
+	"align-self": {
+		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
+	},
+	"justify-self": {
+		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
 }
 
@@ -66,6 +72,12 @@ var sizeUses = map[string]sizeUse{
 	"border-bottom-right-radius": {},
 	"border-bottom-left-radius":  {},
 }
+
+// The numbers font-weight takes.
+const (
+	minWeight = 1
+	maxWeight = 1000
+)
 
 // flexFactors are the shares of a flex container's room, numbers of 0 or more.
 //
@@ -157,6 +169,10 @@ func refusedText(d *Declaration) string {
 		if value.Kind == values.FontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
+	case specifiedWeight:
+		if value.Kind == weightNumber && (value.Number < minWeight || value.Number > maxWeight) {
+			return weightDeclared(value)
+		}
 	case Dim:
 		if flexFactors[d.Name()] && !countsFromZero(value) {
 			return numberDeclared(value)
@@ -172,8 +188,8 @@ func refusedText(d *Declaration) string {
 	return ""
 }
 
-// countsFromZero reports whether number is 0 or more. A sum left to the element is
-// held to 0 there.
+// countsFromZero reports whether number is 0 or more. A sum left to the element
+// passes, as the parser lets it: its sign is only known there.
 func countsFromZero(number Dim) bool {
 	return number.HasTerms() || number.Value() >= 0
 }

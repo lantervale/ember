@@ -2429,8 +2429,14 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
-		propWhiteSpaceTrim: plain(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
-			whiteSpaceTrimOf, flips[string]()),
+		propWhiteSpaceTrim: writtenBy(
+			plain(
+				func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
+				whiteSpaceTrimOf,
+				flips[string](),
+			),
+			trimText,
+		),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
 			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left,
 				"right":  computed.Right,
@@ -2594,45 +2600,6 @@ var props = func() map[string]prop {
 		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
 			map[string]computed.ObjectFit{kwFill: computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
 				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),
-		"border-image-source": borderImageSourceProp(),
-		"border-image-slice":  borderImageSliceProp(),
-		"border-image-width": onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		"border-image-repeat": plain(
-			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
-			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
-		),
-		propMaskBoxSource: maskBoxSourceProp(),
-		propMaskBoxSlice:  maskBoxSliceProp(),
-		propMaskBoxWidth: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
-				return &c.OwnRare().MaskBoxImage.Width
-			},
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBoxOutset: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
-				return &c.OwnRare().MaskBoxImage.Outset
-			},
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBoxRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
-			return &c.OwnRare().MaskBoxImage.Repeat
-		},
-			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderSource: maskBorderSourceProp(),
-		propMaskBorderSlice:  maskBorderSliceProp(),
-		propMaskBorderWidth: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBorderOutset: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBorderRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
-			return &c.OwnRare().MaskBorder.Repeat
-		},
-			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderMode: keyword(func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
-			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
 			readShadows, (*ctx).resolveShadows, shadows).painted(),
 		propOutlineWidth: onElement(func(c *computed.Computed) *float32 { return &c.OutlineWidth },
@@ -2701,9 +2668,7 @@ var props = func() map[string]prop {
 		m["border-"+side+"-color"] = currentField(computed.BorderTopCurrent<<i,
 			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
-	m[propBorderImageOutset] = onElement(
-		func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageOutset },
-		readImageWidths, (*ctx).resolveImageWidths, imageWidths)
+	maps.Copy(m, borderImageProps())
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, layerProps())
@@ -2837,27 +2802,6 @@ func withFill(
 		get(dst).Fill = fill
 		return true
 	}
-}
-
-// imageRepeatsOf is a border image's repeat across and down.
-func imageRepeatsOf(v []Component) [2]computed.ImageRepeat {
-	of := func(c Component) computed.ImageRepeat {
-		switch {
-		case isWord(c, kwRepeat):
-			return computed.RepeatTile
-		case isWord(c, "round"):
-			return computed.RepeatRound
-		case isWord(c, "space"):
-			return computed.RepeatSpace
-		}
-		return computed.RepeatStretch
-	}
-	across := of(v[0])
-	down := across
-	if len(v) > 1 {
-		down = of(v[1])
-	}
-	return [2]computed.ImageRepeat{across, down}
 }
 
 func sideOf[T any](s *computed.Sides[T], i int) *T {
