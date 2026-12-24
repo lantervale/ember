@@ -1,15 +1,26 @@
 package agent
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
-// rootLook sizes every element by its border and writes in the Go font.
+// rootFamily writes a page in the Go font.
+func rootFamily() []rule {
+	return []rule{
+		given(selector.Tag("html"),
+			style.FontFamily([]string{"Go", "sans-serif"}),
+		),
+	}
+}
+
+// rootLook sizes every element by its border, and the text of the page.
 func rootLook() []rule {
 	return []rule{
 		on(selector.Any(),
 			"box-sizing: border-box",
 		),
 		on(selector.Tag("html"),
-			`font-family: "Go", sans-serif`,
 			"font-size: 16px",
 			"line-height: normal",
 		),
