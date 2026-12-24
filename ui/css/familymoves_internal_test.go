@@ -28,10 +28,11 @@ func TestTheseLonghandsFlipHalfway(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{
-		"anchor-name", "anchor-scope", "display", "hyphenate-character", "overlay", "position-anchor",
-		"position-area", "position-try-fallbacks", "position-try-order", "position-visibility", "quotes",
-		"scroll-snap-align", "scroll-snap-type", "scrollbar-gutter", "scrollbar-width", "text-wrap-mode",
-		"white-space-collapse",
+		"align-content", "align-items", "align-self", "anchor-name", "anchor-scope", "content",
+		"counter-increment", "counter-reset", "counter-set", "display", "hyphenate-character", "justify-content",
+		"justify-items", "justify-self", "list-style-type", "overlay", "position-anchor", "position-area",
+		"position-try-fallbacks", "position-try-order", "position-visibility", "quotes", "scroll-snap-align",
+		"scroll-snap-type", "scrollbar-gutter", "scrollbar-width", "text-wrap-mode", "white-space-collapse",
 	} {
 		assert.Equal(t, discrete, engineProps[name].anim.kind, name)
 	}
@@ -43,6 +44,29 @@ func TestAnOverlayIsTheElementsOwn(t *testing.T) {
 
 	assert.Empty(t, x.resolveOverlay("auto"), "it is not in the top layer")
 	assert.True(t, x.perNode, "the style is this element's alone")
+}
+
+func TestContentReadsAnAttributeAndIsThenTheElementsOwn(t *testing.T) {
+	t.Parallel()
+	node := dom.NewNamedElement("div")
+	node.SetAttr("data-x", "seen")
+	shown := func(part specifiedContentPart) (string, bool) {
+		x := &ctx{c: computed.Blank(), node: node}
+		content := x.resolveContent(specifiedContent{
+			Kind:  computed.ContentItems,
+			Parts: []specifiedContentPart{part},
+		})
+
+		return content.Items[0].Text, x.perNode
+	}
+
+	text, own := shown(specifiedContentPart{Said: computed.ContentItem{Kind: computed.ContentString, Text: "a"}})
+	assert.Equal(t, "a", text)
+	assert.False(t, own, "a style that asks nothing is shared")
+
+	text, own = shown(specifiedContentPart{Kind: contentAttribute, Attribute: "data-x"})
+	assert.Equal(t, "seen", text)
+	assert.True(t, own)
 }
 
 // A display that moves keeps the element's box to the end: from none the
