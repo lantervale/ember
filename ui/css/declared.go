@@ -35,7 +35,7 @@ func SideShorthands() map[string][]string { return sideNames }
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its
 // sides, anything else whole.
 func declaredSides(d *Declaration) []Declared {
-	name, value := d.WrittenName(), sourceOf(d).value
+	name, value := d.WrittenName(), writtenValue(d)
 	values := topLevel(value)
 	long, ok := sideNames[name]
 	if !ok || hasVar(value) || len(values) == 0 || len(values) > len(long) {

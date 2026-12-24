@@ -256,6 +256,10 @@ func customValue(d *Declaration, v []Component) any {
 // valueOf is the value d gives the longhand name, its var()s substituted;
 // false when they leave none.
 func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
+	if d.Source() == nil {
+		return x.valueInGo(name, d)
+	}
+
 	key := x.keyOf(name, d)
 	src := sourceOf(d)
 	switch {
@@ -275,6 +279,28 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 		}
 		return x.reader().elementMath(v, name), ok
 	}
+}
+
+// valueInGo is valueOf for a declaration written in Go: the tokens its value is
+// written as, a late one's once the element settled it.
+func (x *ctx) valueInGo(name string, d *Declaration) ([]Component, bool) {
+	late := d.Late()
+	if late == nil {
+		value := writtenValue(d)
+
+		return value, len(value) > 0
+	}
+
+	settled := x.settledFor(&longhands[orderIndex[name]], d, late)
+	if !settled.ok {
+		return nil, false
+	}
+	text := settled.keyword.String()
+	if settled.keyword == rules.NoKeyword {
+		text = specifiedInGo(d.Name(), settled.specified)
+	}
+
+	return componentsOf(text), text != ""
 }
 
 // keyOf is the longhand d gives name the value of: the other side's
