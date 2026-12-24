@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // backgroundImageProp is background-image: its layers described.
@@ -26,14 +27,14 @@ func maskImageProp() engineProp {
 // image worked out on the element in its scheme, its text written by text, the
 // language's, the list flipping halfway.
 func imageLayersProp(get func(*computed.Computed) *[]computed.Image, text imageText) engineProp {
-	each := func(x *ctx, s specifiedImage) computed.Image {
+	each := func(x *ctx, s values.Image) computed.Image {
 		s = x.schemed(s)
 		img := x.resolveImage(s)
 		img.Text = text(x, s)
 
 		return img
 	}
-	d := layered[specifiedImage, computed.Image]{
+	d := layered[values.Image, computed.Image]{
 		each:  each,
 		store: get,
 		how:   flips[[]computed.Image](),
@@ -43,23 +44,23 @@ func imageLayersProp(get func(*computed.Computed) *[]computed.Image, text imageT
 }
 
 // resolveImage works an image out on the element, the reading of its
-// scheme (specifiedImage.dark): a url()'s address joined to its sheet's, a
+// scheme (values.Image.Dark): a url()'s address joined to its sheet's, a
 // gradient's geometry and stops, a cross-fade()'s pictures and its address
 // made of them, an image()'s picture and colour; its text is the
 // language's to write (imageText).
-func (x *ctx) resolveImage(s specifiedImage) computed.Image {
+func (x *ctx) resolveImage(s values.Image) computed.Image {
 	s = x.schemed(s)
 	var img computed.Image
 	switch s.Kind {
-	case imgNone, imgColour:
-	case imgAddress:
+	case values.ImageNone, values.ImageColour:
+	case values.ImageAddress:
 		img.Source = x.base.Resolve(s.Address)
-	case imgGradient:
+	case values.ImageGradient:
 		img.Gradient = x.resolveGradient(s.Gradient)
-	case imgFade:
+	case values.ImageFade:
 		img.Fades = x.resolveFades(s.Fades)
 		img.Source = computed.FadeAddress(img.Fades)
-	case imgFunction:
+	case values.ImageFunction:
 		x.resolveImageFunction(s.Function, &img)
 	}
 
@@ -68,7 +69,7 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 
 // schemed is the reading of s for the element's scheme: the dark one where
 // the value has one and the element is dark, s itself otherwise.
-func (x *ctx) schemed(s specifiedImage) specifiedImage {
+func (x *ctx) schemed(s values.Image) values.Image {
 	if x.c.Dark && s.Dark != nil {
 		return *s.Dark
 	}
@@ -79,7 +80,7 @@ func (x *ctx) schemed(s specifiedImage) specifiedImage {
 // resolveImageFunction works image() out into img: its picture's address,
 // its colour as the picture where it has none and as the fallback where
 // it has one. An image() whose arguments did not read is no image.
-func (x *ctx) resolveImageFunction(fn *specifiedImageFn, img *computed.Image) {
+func (x *ctx) resolveImageFunction(fn *values.ImageFn, img *computed.Image) {
 	if fn == nil {
 		return
 	}
@@ -134,7 +135,7 @@ func (x *ctx) writtenColour(s specifiedColour, env colourEnv) colour {
 // default 0 and the box's middle; a radial one's shape, size and centre,
 // by default an ellipse to the farthest corner from the middle; and its
 // stops, mixed as its method says.
-func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
+func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	middle := computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
 	g := &computed.Gradient{Kind: s.Kind, At: middle, Circle: s.Circle, Size: s.Size}
 	switch {
@@ -168,7 +169,7 @@ func (x *ctx) resolveGradient(s *specifiedGradient) *computed.Gradient {
 
 // resolveStopAt is a stop's position on the element: a conic gradient's
 // angle as a percentage of a turn, another's length or percentage.
-func (x *ctx) resolveStopAt(s specifiedStop) computed.Length {
+func (x *ctx) resolveStopAt(s values.Stop) computed.Length {
 	if s.Turn != nil {
 		turn := s.Turn.Absolute(x.units(s.Turn)).Resolve(360)
 
@@ -181,7 +182,7 @@ func (x *ctx) resolveStopAt(s specifiedStop) computed.Length {
 // resolveFades works cross-fade()'s pictures out: each by its address, a
 // gradient or a colour, with its share of the whole, 0 to 1, held to the
 // whole where its percentage is over or under it.
-func (x *ctx) resolveFades(fades []specifiedFade) []computed.Fade {
+func (x *ctx) resolveFades(fades []values.Fade) []computed.Fade {
 	if fades == nil {
 		return nil
 	}
@@ -202,9 +203,9 @@ func (x *ctx) resolveFades(fades []specifiedFade) []computed.Fade {
 // resolveFadePicture works one picture of a cross-fade() out: an image()
 // by its picture or its colour, a gradient, a url() by its address, a
 // colour.
-func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
+func (x *ctx) resolveFadePicture(s values.Image) computed.Fade {
 	switch s.Kind {
-	case imgFunction:
+	case values.ImageFunction:
 		var img computed.Image
 		x.resolveImageFunction(s.Function, &img)
 		if img.Source != "" {
@@ -213,11 +214,11 @@ func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
 		if img.Gradient != nil {
 			return computed.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
 		}
-	case imgGradient:
+	case values.ImageGradient:
 		return computed.Fade{Gradient: x.resolveGradient(s.Gradient)}
-	case imgAddress:
+	case values.ImageAddress:
 		return computed.Fade{Source: x.base.Resolve(s.Address)}
-	case imgNone, imgFade, imgColour:
+	case values.ImageNone, values.ImageFade, values.ImageColour:
 	}
 
 	return computed.Fade{Color: x.drawnColour(s.Colour), Colored: true}

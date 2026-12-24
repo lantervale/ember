@@ -69,15 +69,15 @@ func readTabSize(c Component) (values.TabSize, bool) {
 }
 
 // readPosition reads one to four values of a position.
-func readPosition(v []Component) (specifiedPosition, bool) {
+func readPosition(v []Component) (values.Position, bool) {
 	p, err := parsePosition(v)
 	if err != nil {
-		return specifiedPosition{}, false
+		return values.Position{}, false
 	}
 	x, okX := readLength(p.x)
 	y, okY := readLength(p.y)
 
-	return specifiedPosition{X: x, Y: y, Right: p.right, Bottom: p.bot}, okX && okY
+	return values.Position{X: x, Y: y, Right: p.right, Bottom: p.bot}, okX && okY
 }
 
 // readTolerance reads normal, infinite or a length.

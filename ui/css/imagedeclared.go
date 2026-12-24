@@ -5,20 +5,21 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // imageDeclared is an image given from Go as a declaration says it: none,
 // a url() by its address, or a linear gradient; "" for a tree the writer cannot
 // say.
-func imageDeclared(s specifiedImage) string {
+func imageDeclared(s values.Image) string {
 	switch s.Kind {
-	case imgNone:
+	case values.ImageNone:
 		return kwNone
-	case imgAddress:
+	case values.ImageAddress:
 		return "url(" + cssQuoted(s.Address) + ")"
-	case imgGradient:
+	case values.ImageGradient:
 		return linearDeclared(s.Gradient)
-	case imgFade, imgFunction, imgColour:
+	case values.ImageFade, values.ImageFunction, values.ImageColour:
 	}
 
 	return ""
@@ -26,7 +27,7 @@ func imageDeclared(s specifiedImage) string {
 
 // imagesDeclared is a layered property's images as a declaration says
 // them, each layer in turn; "" where one cannot be said.
-func imagesDeclared(layers []specifiedImage) string {
+func imagesDeclared(layers []values.Image) string {
 	if len(layers) == 0 {
 		return ""
 	}
@@ -43,7 +44,7 @@ func imagesDeclared(layers []specifiedImage) string {
 
 // linearDeclared is a linear gradient toward a side, or down the box, its stops
 // each a colour and where it stands; "" for any other gradient.
-func linearDeclared(g *specifiedGradient) string {
+func linearDeclared(g *values.Gradient) string {
 	aslant := g.Angled || g.Corner != [2]int8{}
 	if g.Kind != computed.LinearGradient || aslant || g.Method != nil || len(g.Stops) == 0 {
 		return ""
@@ -74,7 +75,7 @@ var sideOfAngle = map[float32]string{
 }
 
 // stopDeclared is a stop of a linear gradient; "" for a hint between two.
-func stopDeclared(stop specifiedStop) string {
+func stopDeclared(stop values.Stop) string {
 	if stop.Hint {
 		return ""
 	}
