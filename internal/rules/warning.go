@@ -1,17 +1,14 @@
-//ember:token-free
-package css
+package rules
 
 import (
 	"fmt"
-
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // Warning is something a sheet says that ui drops: a syntax error, an
 // unknown property, a value or selector outside the subset.
 type Warning struct { //nolint:errname // a dropped declaration, reported, never returned as a failure
 	File string
-	Pos  rules.Pos
+	Pos  Pos
 	Msg  string
 }
 

@@ -261,7 +261,7 @@ func turnText(el imageElement, d *Dim) string {
 func colourTextOf(el imageElement, s values.ColourValue) string {
 	switch s.Kind {
 	case values.ColourCurrent:
-		return hexOf(sRGBOf(el.CurrentColor()))
+		return hexOf(values.SRGBOf(el.CurrentColor()))
 	case values.ColourPlain:
 		return imageColourText(s.Plain, s.Modern)
 	case values.ColourAuto:
@@ -272,8 +272,8 @@ func colourTextOf(el imageElement, s values.ColourValue) string {
 		return ""
 	}
 	dark := el.Dark()
-	env := values.Env{Cur: sRGBOf(el.CurrentColor()), HasCur: true, Units: el, Dark: dark}
-	expr := sideOfScheme(s.Expr, dark)
+	env := values.Env{Cur: values.SRGBOf(el.CurrentColor()), HasCur: true, Units: el, Dark: dark}
+	expr := values.SideOfScheme(s.Expr, dark)
 	switch e := expr.(type) {
 	case values.Contrast, values.Current, values.System:
 		return hexOf(e.Eval(env).SRGB())

@@ -22,7 +22,6 @@ var builderFiles = []string{ //nolint:gochecknoglobals // the guarded list
 	"refusedvalue.go",
 	"sheet.go",
 	"sheetof.go",
-	"warning.go",
 }
 
 func TestTheSheetsOfAProgramWithoutCSSAreBuiltWithoutTheLanguage(t *testing.T) {
