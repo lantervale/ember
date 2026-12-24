@@ -19,7 +19,7 @@ func TestAStillKeywordIsDescribedAndStandsStill(t *testing.T) {
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
 
 	x := &ctx{c: computed.Blank()}
-	p.set(x, []Component{word("rtl")})
+	p.readAndPlace(x, []Component{word("rtl")})
 	assert.Equal(t, computed.RTL, x.c.Dir, "the table's entry is the described one")
 	child := computed.Blank()
 	p.inherit(child, x.c)
@@ -53,7 +53,7 @@ func TestAStillKeywordPlacedIsTheKeywordSet(t *testing.T) {
 		for _, value := range values {
 			v := []Component{word(value)}
 			set := &ctx{c: computed.Blank()}
-			p.set(set, v)
+			p.readAndPlace(set, v)
 
 			s, ok := p.read(v)
 			require.True(t, ok, "%s: %s", name, value)

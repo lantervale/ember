@@ -646,17 +646,15 @@ var order, orderIndex = func() ([]string, map[string]int) {
 
 // longhand is one of order's longhands with what every element's
 // computation reads of it, looked up once: how it is set and inherited,
-// whether it is inherited, whether its initial value is currentcolor, and
-// whether its value is rewritten in the element's scheme before it is set
-// (colored), which a described longhand does itself.
+// whether it is inherited, and whether its initial value is currentcolor.
 type longhand struct {
-	name                        string
-	prop                        prop
-	inherited, current, colored bool
-	// initialCurrent is currentcolor as the longhand reads it, for one whose
-	// initial value it is and that reads at parse: placed on each element in
-	// place of reading the word again.
-	initialCurrent any
+	name               string
+	prop               prop
+	inherited, current bool
+	// initial is the initial value as the longhand reads it, for one that
+	// computes to the element's own: currentcolor, or color's canvastext, which
+	// is of the element's scheme. nil for the others.
+	initial any
 }
 
 // longhands are order's, in its order.
@@ -666,23 +664,28 @@ var longhands = func() []longhand {
 	out := make([]longhand, len(order))
 	for i, name := range order {
 		p := properties[name]
-		out[i] = longhand{name: name, prop: props[name], inherited: p.inherited, current: p.initial == kwCurrentColor,
-			colored: colored[name] && props[name].read == nil}
-		out[i].initialCurrent = initialCurrentOf(out[i])
+		out[i] = longhand{
+			name:      name,
+			prop:      props[name],
+			inherited: p.inherited,
+			current:   p.initial == kwCurrentColor,
+		}
+		out[i].initial = initialOnElement(out[i])
 	}
 	return out
 }()
 
-// initialCurrentOf is currentcolor read by l, for a longhand whose initial
-// value it is and that reads at parse; nil for the others.
-func initialCurrentOf(l longhand) any {
-	if !l.current || l.prop.read == nil {
+// initialOnElement is the initial value l reads, for a longhand whose initial
+// value the element decides; nil for the others.
+func initialOnElement(l longhand) any {
+	word := currentColor
+	switch {
+	case l.name == "color":
+		word = canvasText
+	case !l.current:
 		return nil
 	}
-	specified, ok := l.prop.read(currentColor)
-	if !ok {
-		return nil
-	}
+	specified, _ := l.prop.read(word)
 
 	return specified
 }
@@ -1393,10 +1396,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 			x.reset(l)
 		}
 	default:
-		if l.colored {
-			v = inScheme(v, x.c.Dark)
-		}
-		l.prop.set(x, v)
+		l.prop.readAndPlace(x, v)
 	}
 }
 
@@ -1410,7 +1410,7 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if x.reading.cyclic[l.name] {
 		return false
 	}
-	if specified, read := d.Specified(); read {
+	if specified, read := d.SpecifiedFor(x.keyOf(l.name, d)); read {
 		p.place(x, specified)
 		return true
 	}
@@ -1522,16 +1522,12 @@ func (x *ctx) inherit(l *longhand) {
 	l.prop.inherit(x.c, x.parent)
 }
 
-// reset gives a longhand its initial value; currentcolor is the
-// element's colour, and canvastext is its scheme's.
+// reset gives a longhand its initial value: the initial style's, but for one
+// the element decides (longhand.initial).
 func (x *ctx) reset(l *longhand) {
 	switch {
-	case l.initialCurrent != nil:
-		l.prop.place(x, l.initialCurrent)
-	case l.current:
-		l.prop.set(x, currentColor)
-	case l.name == "color":
-		l.prop.set(x, canvasText)
+	case l.initial != nil:
+		l.prop.place(x, l.initial)
 	default:
 		l.prop.inherit(x.c, x.env.initialStyle())
 	}
@@ -1856,12 +1852,10 @@ var initialTransitions = sync.OnceValue(func() []computed.Transition {
 // prop is how one longhand is set from its value, copied when inherited,
 // and animated.
 type prop struct {
-	set     func(x *ctx, v []Component)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
 	// read is the specified value v reads as, behind an interface, and
-	// whether it read; place resolves and stores a value read. Both are
-	// nil until the longhand is described in three parts.
+	// whether it read; place resolves and stores a value read.
 	read  func(v []Component) (any, bool)
 	place func(x *ctx, s any)
 	// write is a specified value as a declaration says it, "" for one with no
@@ -1874,6 +1868,14 @@ type prop struct {
 	// values itself (lateProp).
 	late   func(name string, v []Component) any
 	settle func(x *ctx, late any) (any, rules.Keyword, bool)
+}
+
+// readAndPlace computes the longhand from the tokens of a value, for one read
+// on each element: it takes what they read as whether they read or not, since
+// the grammar's check keeps a value that reads as nothing from the table.
+func (p prop) readAndPlace(x *ctx, v []Component) {
+	specified, _ := p.read(v)
+	p.place(x, specified)
 }
 
 // painted has p interpolate in Shown alone.
@@ -2135,17 +2137,6 @@ func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 	return m[word]
 }
 
-// firstRule has p set from the first value of a gap rule list: the one
-// a rule is drawn with.
-func firstRule(p prop) prop {
-	set := p.set
-	p.set = func(x *ctx, v []Component) {
-		first := []Component{firstRuleValue(v)}
-		set(x, first)
-	}
-	return p
-}
-
 func sideProps(prefix, suffix string, how interp[computed.Length],
 	get func(*computed.Computed) *computed.Sides[computed.Length]) map[string]prop {
 	return map[string]prop{
@@ -2246,13 +2237,11 @@ var props = func() map[string]prop {
 		"column-span": plain(func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
 			func(v []Component) bool { return isWord(v[0], kwAll) }, flips[bool]()),
 		propColumnRuleWidth: ruleWidthList(columnRuleWidth, columnRuleWidths),
-		"column-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
-			borderStyles)),
+		"column-rule-style": ruleStyle(func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle }),
 		"column-rule-color": ruleColourList(computed.ColumnRuleCurrent, columnRuleColor, columnRuleColors),
 		propRowRuleWidth:    ruleWidthList(rowRuleWidth, rowRuleWidths),
-		"row-rule-style": firstRule(keyword(func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
-			borderStyles)),
-		"row-rule-color": ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
+		"row-rule-style":    ruleStyle(func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle }),
+		"row-rule-color":    ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
 		"column-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 			ruleBreaks),
 		"row-rule-break": keyword(func(c *computed.Computed) *computed.RuleBreak { return &c.RowRuleBreak }, ruleBreaks),
@@ -2804,18 +2793,9 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 	}
 }
 
-// filled is border-image-slice's p that also reads its fill word, which
-// flips with the slices.
+// filled is p, how the slices of get's image move, with the fill word beside
+// them, which flips with them.
 func filled(get func(*computed.Computed) *computed.Image, p prop) prop {
-	set, inherit := p.set, p.inherit
-	p.set = func(x *ctx, v []Component) {
-		set(x, v)
-		get(x.c).Fill = slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwFill) })
-	}
-	p.inherit = func(dst, src *computed.Computed) {
-		inherit(dst, src)
-		get(dst).Fill = get(src).Fill
-	}
 	p.anim.lerp = withFill(get, p.anim.lerp)
 	if p.anim.add != nil {
 		add := p.anim.add
