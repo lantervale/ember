@@ -10,7 +10,7 @@ import (
 const (
 	language  cut.Home = "css"
 	markup    cut.Home = "html"
-	engine    cut.Home = "ui/internal"
+	engine    cut.Home = "ember/internal"
 	typed     cut.Home = "ui/style"
 	selectors cut.Home = "ui/selector"
 	medium    cut.Home = "ui/media"
@@ -72,7 +72,7 @@ func filesOf() map[cut.Home]string {
 			fontstyle fontsynthesis fontvariations fontweight function gapmoving gaprules gradient
 			gradientmethod grammar gridareas gridlanes hyphenation imagefunction import individualtransforms
 			initialletter inspect interactivity join justification keywords late legacygradient maskborder
-			math media motion moving movingborders movingcolours movingimages movingoutline named nesting
+			math media motion moving movingborders movingcolours movingimages movingoutline nesting
 			objectviewbox opticalsizing origins overlay palettemix parse pseudo radius random readalign
 			readelement readlength relativespecified ruleinsets rulelists scheme scrollstate selector
 			shapefunc shapeoutside shapespecified sheettext shorthandtext shorthandtext_grid sizetext snap
@@ -86,7 +86,7 @@ func filesOf() map[cut.Home]string {
 			readshapecommands typedtext contentdeclared gridtemplatedeclared
 			imagedeclared textdeclared imagetext readcontent readposition readtext refusedvalue
 			readlayers readtimes layerstext timestext
-			definitions`,
+			definitions customproperties language latemaker reader typedhints urlmodifiers`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader
@@ -97,6 +97,7 @@ func filesOf() map[cut.Home]string {
 			stylecache transform3d transitionevents transitions unmatrix varscache
 			displayfamily flagged namesfamily resolvefilter resolveshadow resolvetracks resolvetransform
 			scrollbarfamily snapfamily stillkeyword whitespacefamily imagefamily bordersides imagesourcefamily
+			answers custommove customvalue familyvalues shapevalues registeredmove valuelength
 			rulefamily resolveshape colourvalue imagevalue contentfamily
 			gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
 			restfamily timesfamily inheritedcustoms`,
