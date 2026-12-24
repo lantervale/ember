@@ -80,12 +80,6 @@ func describedSynthesis(name string) describedFlagged[computed.FontSynthesis, co
 	}
 }
 
-// synthesisLanguage is the language of the font-synthesis-* longhand name,
-// written as the first of its words.
-func synthesisLanguage(name string) language[computed.FontSynthesis] {
-	return reads(one(readSynthesis(name))).inWords(kwAuto, kwNone, kwObliqueOnly)
-}
-
 // computedSmoothing is -webkit-font-smoothing computed: at most one of the
 // three ways to draw the text's edges, none for auto.
 type computedSmoothing struct {

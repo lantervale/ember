@@ -592,6 +592,12 @@ func timesLanguages() map[string]languageProp {
 	}
 }
 
+// synthesisLanguage is the language of the font-synthesis-* longhand name,
+// written as the first of its words.
+func synthesisLanguage(name string) language[computed.FontSynthesis] {
+	return reads(one(readSynthesis(name))).inWords(kwAuto, kwNone, kwObliqueOnly)
+}
+
 // ruleStyleLanguage is the language of a gap rule's style: the first of the
 // list, the one a rule is drawn with.
 func ruleStyleLanguage() language[computed.BorderStyle] {
