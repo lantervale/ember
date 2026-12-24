@@ -5,7 +5,7 @@ import "testing"
 // BenchmarkParseArticle parses the article's sheet, whose values are
 // nearly all plain: what a declaration keeps of its reading weighs here.
 func BenchmarkParseArticle(b *testing.B) {
-	_, sheet := article(60)
+	_, sheet := testpages.Article(60)
 	b.ReportAllocs()
 	b.ResetTimer()
 
@@ -21,7 +21,7 @@ func BenchmarkParseArticle(b *testing.B) {
 // BenchmarkParseTokens parses the token sheet, whose values nearly all
 // read a variable: a declaration keeps nothing of those at parse.
 func BenchmarkParseTokens(b *testing.B) {
-	sheet := tokenSheet()
+	sheet := testpages.TokenSheet()
 	b.ReportAllocs()
 	b.ResetTimer()
 

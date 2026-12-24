@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/testpages"
 )
 
 // customDecl is the declaration of name in s's first rule.
@@ -99,8 +100,8 @@ func TestAStyleAttributeIsParsedOnceForItsText(t *testing.T) {
 // The shared custom property maps give every element the custom properties a
 // Transitions that shared nothing computes: on the article under another skin.
 func TestSharedCustomPropertyMapsComputeWhatAFreshRestyleDoes(t *testing.T) {
-	page, sheet := article(6)
-	root, _ := pageOf(t, page)
+	page, sheet := testpages.Article(6)
+	root, _ := testpages.Built(t, page)
 	s, warns := Parse("article.css", sheet)
 	if len(warns) > 0 {
 		t.Fatal(warnings(warns))
