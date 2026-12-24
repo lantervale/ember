@@ -8,6 +8,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -33,6 +34,10 @@ func TestMain(m *testing.M) {
 func fakeChromeMain(mode string, args []string) int {
 	if said, ok := strings.CutPrefix(mode, "version:"); ok {
 		fmt.Fprintln(os.Stdout, said)
+		return 0
+	}
+	if slices.Contains(args, "--version") {
+		fmt.Fprintln(os.Stdout, pinnedName())
 		return 0
 	}
 	if mode == "broken" {

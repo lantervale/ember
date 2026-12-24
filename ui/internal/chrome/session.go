@@ -125,7 +125,7 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 		"about:blank",
 	)
 	//nolint:gosec // the Chrome found on this machine, run on our own page
-	cmd := exec.CommandContext(ctx, browser(), args...)
+	cmd := exec.CommandContext(ctx, checkedBrowser(), args...)
 	cmd.ExtraFiles = []*os.File{toChrome, fromChrome}
 	if err = cmd.Start(); err != nil {
 		cancel()
