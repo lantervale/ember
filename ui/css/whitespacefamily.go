@@ -46,3 +46,40 @@ func storeWrapMode(c *computed.Computed, wraps bool) {
 func inheritWrapMode(dst, src *computed.Computed) {
 	dst.WhiteSpace = computed.WhiteSpaceOf(dst.WhiteSpace.Collapse(), src.WhiteSpace.Wraps())
 }
+
+// textWrapProps are the white space, hyphenation and text box properties'
+// engine rows.
+// textWrapProps are the longhands of white-space, text-wrap and text-box,
+// and the text properties beside them.
+//
+//nolint:goconst // the longhands' table
+func textWrapProps() map[string]engineProp {
+	return map[string]engineProp{
+		propCollapse:     describedCollapse().engine(),
+		propTextWrapMode: describedWrapMode().engine(),
+		"text-wrap-style": describedKeyword(
+			func(c *computed.Computed) *computed.WrapStyle { return &c.WrapStyle },
+		).engine(),
+		"hyphens": describedKeyword(
+			func(c *computed.Computed) *computed.Hyphens { return &c.Hyphens },
+		).engine(),
+		propRubyPosition: describedKeyword(
+			func(c *computed.Computed) *computed.RubyPosition { return &c.RubyPosition },
+		).engine(),
+		"hyphenate-character": describedHyphenateCharacter().engine(),
+		propBoxTrim: describedKeyword(
+			func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
+		).engine(),
+		propBoxEdge: describedPlain(
+			func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge },
+			flips[computed.TextBoxEdge](),
+		).engine(),
+		"text-spacing-trim": describedKeyword(
+			func(c *computed.Computed) *computed.SpacingTrim { return &c.SpacingTrim },
+		).engine(),
+		"text-autospace": describedKeyword(func(c *computed.Computed) *bool { return &c.Autospace }).engine(),
+		"interpolate-size": describedKeyword(
+			func(c *computed.Computed) *bool { return &c.KeywordSizes },
+		).engine().still(),
+	}
+}
