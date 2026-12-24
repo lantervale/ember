@@ -63,15 +63,11 @@ var ratios = interp[computed.Ratio]{
 	equal: same[computed.Ratio],
 }
 
-func aspectRatioProp() prop {
-	get := func(c *computed.Computed) *computed.Ratio { return &c.AspectRatio }
-	read := func(v []Component) computed.Ratio {
-		r, _ := ratioParts(v)
+// ratioOf is the ratio v says.
+func ratioOf(v []Component) computed.Ratio {
+	r, _ := ratioParts(v)
 
-		return r
-	}
-
-	return plain(get, read, ratios)
+	return r
 }
 
 // aspectRatioText is aspect-ratio as getComputedStyle writes it.

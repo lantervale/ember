@@ -13,10 +13,10 @@ func (x *ctx) resolveCornerShape(s values.CornerShape) float32 {
 }
 
 // cornerShapeProps are the four corners' longhands, described.
-func cornerShapeProps() map[string]prop {
-	m := make(map[string]prop, len(cornerShapeLonghands))
+func cornerShapeProps() map[string]engineProp {
+	m := make(map[string]engineProp, len(cornerShapeLonghands))
 	for name, get := range cornerShapeLonghands {
-		m[name] = onElement(get, one(readCornerShape), (*ctx).resolveCornerShape, cornerShapes)
+		m[name] = describedOn(get, (*ctx).resolveCornerShape, cornerShapes).engine()
 	}
 
 	return m

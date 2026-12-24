@@ -94,13 +94,13 @@ var intrinsicSizes = interp[computed.IntrinsicSize]{
 	},
 }
 
-func containIntrinsicProps() map[string]prop {
+func containIntrinsicProps() map[string]engineProp {
 	width := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Width }
 	height := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Height }
 
-	return map[string]prop{
-		propContainIntrinsicWidth:  onElement(width, readIntrinsicSize, (*ctx).resolveIntrinsicSize, intrinsicSizes),
-		propContainIntrinsicHeight: onElement(height, readIntrinsicSize, (*ctx).resolveIntrinsicSize, intrinsicSizes),
+	return map[string]engineProp{
+		propContainIntrinsicWidth:  describedOn(width, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
+		propContainIntrinsicHeight: describedOn(height, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
 	}
 }
 

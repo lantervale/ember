@@ -100,49 +100,33 @@ func expandTextBox(v []Component, out map[string][]Component) error {
 // and the text properties beside them.
 //
 //nolint:goconst // the longhands' table
-func textWrapProps() map[string]prop {
-	return map[string]prop{
-		propCollapse:     collapseProp(),
-		propTextWrapMode: textWrapModeProp(),
-		"text-wrap-style": keyword(func(c *computed.Computed) *computed.WrapStyle { return &c.WrapStyle },
-			map[string]computed.WrapStyle{"auto": computed.WrapAuto, "balance": computed.WrapBalance,
-				"pretty": computed.WrapPretty, "stable": computed.WrapStable}),
-		"hyphens": keyword(func(c *computed.Computed) *computed.Hyphens { return &c.Hyphens },
-			map[string]computed.Hyphens{"manual": computed.HyphensManual, "none": computed.HyphensNone,
-				"auto": computed.HyphensAuto}),
-		propRubyPosition: keyword(
+func textWrapProps() map[string]engineProp {
+	return map[string]engineProp{
+		propCollapse:     describedCollapse().engine(),
+		propTextWrapMode: describedWrapMode().engine(),
+		"text-wrap-style": describedKeyword(
+			func(c *computed.Computed) *computed.WrapStyle { return &c.WrapStyle },
+		).engine(),
+		"hyphens": describedKeyword(
+			func(c *computed.Computed) *computed.Hyphens { return &c.Hyphens },
+		).engine(),
+		propRubyPosition: describedKeyword(
 			func(c *computed.Computed) *computed.RubyPosition { return &c.RubyPosition },
-			map[string]computed.RubyPosition{
-				"over":  computed.RubyOver,
-				"under": computed.RubyUnder,
-			},
-		),
-		"hyphenate-character": hyphenateCharacterProp(),
-		propBoxTrim: keyword(func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
-			map[string]computed.TextBoxTrim{"none": computed.TrimNone, "trim-start": computed.TrimStart,
-				"trim-end": computed.TrimEnd, "trim-both": computed.TrimBoth}),
-		propBoxEdge: writtenBy(
-			plain(
-				func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge },
-				readTextBoxEdge,
-				flips[computed.TextBoxEdge](),
-			),
-			boxEdgeDeclared,
-		),
-		"text-spacing-trim": keyword(func(c *computed.Computed) *computed.SpacingTrim { return &c.SpacingTrim },
-			map[string]computed.SpacingTrim{"normal": computed.SpacingTrimNormal, "space-all": computed.SpaceAll,
-				"space-first": computed.SpaceFirst, "trim-start": computed.TrimStartSpacing}),
-		"text-autospace": keyword(func(c *computed.Computed) *bool { return &c.Autospace },
-			map[string]bool{"normal": true, "no-autospace": false}),
-		"interpolate-size": unanimated(keyword(func(c *computed.Computed) *bool { return &c.KeywordSizes },
-			map[string]bool{"numeric-only": false, "allow-keywords": true})),
+		).engine(),
+		"hyphenate-character": describedHyphenateCharacter().engine(),
+		propBoxTrim: describedKeyword(
+			func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
+		).engine(),
+		propBoxEdge: describedPlain(
+			func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge },
+			flips[computed.TextBoxEdge](),
+		).engine(),
+		"text-spacing-trim": describedKeyword(
+			func(c *computed.Computed) *computed.SpacingTrim { return &c.SpacingTrim },
+		).engine(),
+		"text-autospace": describedKeyword(func(c *computed.Computed) *bool { return &c.Autospace }).engine(),
+		"interpolate-size": describedKeyword(
+			func(c *computed.Computed) *bool { return &c.KeywordSizes },
+		).engine().still(),
 	}
-}
-
-// unanimated is p taking no part in transitions and animations, as a
-// property CSS calls not animatable.
-func unanimated(p prop) prop {
-	p.anim = anim{kind: still}
-
-	return p
 }

@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads the props table and the longhands order
+package css //nolint:testpackage // reads the engineProps table and the longhands order
 
 import (
 	"fmt"
@@ -32,9 +32,9 @@ const (
 // of bits whose full value reads as none).
 func groupsWritten(name string, filled *computed.Computed) []styleGroup {
 	zero, intoZero := computed.Blank(), computed.Blank()
-	props[name].inherit(intoZero, filled)
+	bothHalves[name].inherit(intoZero, filled)
 	intoFull := filled.Clone()
-	props[name].inherit(intoFull, zero)
+	bothHalves[name].inherit(intoFull, zero)
 
 	var written []styleGroup
 	for _, g := range []struct {

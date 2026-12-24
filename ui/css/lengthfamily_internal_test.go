@@ -20,7 +20,7 @@ func TestEveryLengthLonghandIsReadThenResolvedAndStored(t *testing.T) {
 	assert.Equal(t, 2.0, s.Em(), "read with nothing of the element")
 
 	x := &ctx{c: computed.Blank(), em: 10}
-	p := lengthField(margin, anyLength)
+	p := met(describedLength(margin, anyLength).engine(), lengthLanguage().prop())
 	p.readAndPlace(x, []Component{component(t, "margin-top: 2em")})
 	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 20}, x.c.Margin.Top,
 		"the table's entry is the described one")

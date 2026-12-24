@@ -47,16 +47,6 @@ func describedScrollbarGutter() describedFlagged[computedGutter, computedGutter]
 	}
 }
 
-// scrollbarWidthProp is scrollbar-width's entry of the table, the described one.
-func scrollbarWidthProp() prop {
-	return describedScrollbarWidth().lateProp(reads(one(readScrollbarWidth)))
-}
-
-// scrollbarGutterProp is scrollbar-gutter's entry of the table, the described one.
-func scrollbarGutterProp() prop {
-	return describedScrollbarGutter().lateProp(reads(readScrollbarGutter))
-}
-
 func storeScrollbarWidth(c *computed.Computed, w computedScrollbarWidth) {
 	c.ScrollbarNone = w.none
 	c.ScrollbarThin = w.thin

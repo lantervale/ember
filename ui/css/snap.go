@@ -33,18 +33,24 @@ var (
 // snapProps are the scroll-snap properties, scroll-padding, scroll-margin,
 // scroll-behavior and overscroll-behavior: ui writes horizontal lines
 // only, so block is y and inline x.
-func snapProps() map[string]prop {
-	m := map[string]prop{
-		propSnapType:  snapTypeProp(),
-		propSnapAlign: snapAlignProp(),
-		propSnapStop: plain(func(c *computed.Computed) *bool { return &c.Snap.Always },
-			alwaysWord(kwAlways), flips[bool]()),
-		propScrollBehavior: plain(func(c *computed.Computed) *bool { return &c.Snap.Smooth },
-			alwaysWord("smooth"), flips[bool]()),
-		propOverscrollX: keyword(func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollX },
-			overscrolls),
-		propOverscrollY: keyword(func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollY },
-			overscrolls),
+func snapProps() map[string]engineProp {
+	m := map[string]engineProp{
+		propSnapType:  describedSnapType().engine(),
+		propSnapAlign: describedSnapAlign().engine(),
+		propSnapStop: describedPlain(
+			func(c *computed.Computed) *bool { return &c.Snap.Always },
+			flips[bool](),
+		).engine(),
+		propScrollBehavior: describedPlain(
+			func(c *computed.Computed) *bool { return &c.Snap.Smooth },
+			flips[bool](),
+		).engine(),
+		propOverscrollX: describedKeyword(
+			func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollX },
+		).engine(),
+		propOverscrollY: describedKeyword(
+			func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollY },
+		).engine(),
 	}
 	maps.Copy(m, sideProps("scroll-padding-", "", sizeLength,
 		func(c *computed.Computed) *computed.Sides[computed.Length] { return &c.Snap.Padding }))

@@ -11,7 +11,7 @@ import (
 // back into the text a declaration says it by, "" for one it cannot say, nil
 // for a longhand whose values are written by their type (valueDeclared). The
 // engine's half, described, resolves and stores what read gives; the two
-// meet in the table under the longhand's name (prop).
+// meet by the longhand's name alone (engineProps, languageProps).
 type language[Specified any] struct {
 	read  func(v []Component) (Specified, bool)
 	write func(s Specified) string
@@ -41,6 +41,21 @@ func (l language[Specified]) movingAs(write func(value any) string) language[Spe
 	l.moving = write
 
 	return l
+}
+
+// inWords is l, the language of a longhand of one word, with a value written as
+// the first of the words that reads as it.
+func (l language[Specified]) inWords(words ...string) language[Specified] {
+	return l.writtenAs(func(s Specified) string {
+		for _, name := range words {
+			value, ok := l.read([]Component{word(name)})
+			if ok && reflect.DeepEqual(value, s) {
+				return name
+			}
+		}
+
+		return ""
+	})
 }
 
 // readAny is read behind an interface, as the table holds it.
@@ -105,37 +120,6 @@ func plainly[T any](read func(v []Component) T) language[T] {
 	}
 
 	return reads(readValue)
-}
-
-// writtenBy is p, a described longhand, with write to give the text of its
-// values.
-func writtenBy[T any](p prop, write func(value T) string) prop {
-	read := func(v []Component) (T, bool) {
-		value, ok := p.read(v)
-		specified, ours := value.(T)
-
-		return specified, ok && ours
-	}
-	p.write = reads(read).writtenAs(write).writeAny()
-
-	return p
-}
-
-// inWords is p, a described longhand of one word, with a value written as the
-// first of the words that reads as it.
-func inWords(p prop, words ...string) prop {
-	p.write = func(specified any) string {
-		for _, name := range words {
-			value, ok := p.read([]Component{word(name)})
-			if ok && value == specified {
-				return name
-			}
-		}
-
-		return ""
-	}
-
-	return p
 }
 
 // keywords is the language of a longhand of one keyword: read as the value m

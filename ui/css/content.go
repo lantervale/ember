@@ -163,13 +163,19 @@ func checkQuotes(v []Component) error {
 	return nil
 }
 
-func contentProps() map[string]prop {
+func contentProps() map[string]engineProp {
 	//nolint:goconst // the content properties' table
-	return map[string]prop{
-		"content":           contentProp(),
-		"counter-reset":     countersProp(func(c *computed.Computed) *[]computed.Counter { return &c.CounterReset }, 0),
-		"counter-increment": countersProp(func(c *computed.Computed) *[]computed.Counter { return &c.CounterIncrement }, 1),
-		"counter-set":       countersProp(func(c *computed.Computed) *[]computed.Counter { return &c.CounterSet }, 0),
-		"quotes":            quotesProp(),
+	return map[string]engineProp{
+		"content": describedContent().engine(),
+		"counter-reset": describedCounters(
+			func(c *computed.Computed) *[]computed.Counter { return &c.CounterReset },
+		).engine(),
+		"counter-increment": describedCounters(
+			func(c *computed.Computed) *[]computed.Counter { return &c.CounterIncrement },
+		).engine(),
+		"counter-set": describedCounters(
+			func(c *computed.Computed) *[]computed.Counter { return &c.CounterSet },
+		).engine(),
+		"quotes": describedQuotes().engine(),
 	}
 }

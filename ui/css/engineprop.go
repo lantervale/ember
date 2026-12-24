@@ -33,6 +33,14 @@ func (p engineProp) painted() engineProp {
 	return p
 }
 
+// still has p take no part in transitions and animations, as a property CSS
+// calls not animatable, and as direction, writing-mode and unicode-bidi do.
+func (p engineProp) still() engineProp {
+	p.anim = anim{kind: still}
+
+	return p
+}
+
 // placing is place behind an interface, as the table holds it: a value of
 // another type is a fault of the table.
 func placing[Specified any](place func(x *ctx, s Specified)) func(x *ctx, specified any) {

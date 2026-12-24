@@ -6,7 +6,7 @@ import "github.com/lantervale/ember/internal/computed"
 // describedLength is a longhand of one length-percentage or sizing keyword
 // described in three parts: read as a specified length, resolved on the
 // element, stored in the field get reads, interpolating as how says. Every
-// length longhand of the table is one (lengthField).
+// length longhand of the table is one.
 func describedLength(
 	get func(*computed.Computed) *computed.Length,
 	how interp[computed.Length],

@@ -117,7 +117,7 @@ func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
 	t.Parallel()
 	for _, declaration := range []string{"animation-duration: 1s, 2s", "animation-duration: 0s"} {
 		declarations, _ := ParseInline(declaration)
-		longhand := props[declarations[0].Name()]
+		longhand := bothHalves[declarations[0].Name()]
 		set, placed := &ctx{c: computed.Blank()}, &ctx{c: computed.Blank()}
 
 		longhand.readAndPlace(set, items(sourceOf(&declarations[0]).value))
@@ -127,13 +127,13 @@ func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
 		assert.NotEmpty(t, placed.anims.Durations, declaration)
 	}
 
-	assert.Panics(t, func() { props[propAnimationDuration].place(&ctx{}, "1s") }, "a value of another type")
+	assert.Panics(t, func() { bothHalves[propAnimationDuration].place(&ctx{}, "1s") }, "a value of another type")
 }
 
 func TestEntriesAreReadByTheLanguageThenPlacedByTheEngine(t *testing.T) {
 	t.Parallel()
 	delays := transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays })
-	p := delays.lateProp(entriesOf(readTime))
+	p := met(delays.engine(), entriesOf(readTime).prop())
 	x := &ctx{c: computed.Blank()}
 
 	specified, read := p.read(items(componentsOf("1s, 200ms")))

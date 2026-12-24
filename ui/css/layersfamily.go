@@ -71,64 +71,58 @@ type (
 	positionLayers = layered[specifiedAxisPosition, computed.BackgroundPosition]
 )
 
-// wordLayers is a longhand whose layers are each one of words, in the
-// table's shape: its engine half met with its words.
-func wordLayers[T any](get func(*computed.Computed) *[]T, words map[string]T) prop {
-	return stillLayers(get).lateProp(layersOf(readWordOf(words)))
-}
-
 // layerProps are the longhands of a background's and a mask's layers, but for
 // their images.
-func layerProps() map[string]prop {
-	return map[string]prop{
+func layerProps() map[string]engineProp {
+	return map[string]engineProp{
 		propBackgroundSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.BackgroundSizes
-		}).lateProp(layersOf(readLayerSize)),
+		}).engine(),
 		propBackgroundRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
 			return &c.BackgroundRepeats
-		}).lateProp(layersOf(readTiling)),
-		propBackgroundAttachment: wordLayers(func(c *computed.Computed) *[]computed.BackgroundAttachment {
+		}).engine(),
+		propBackgroundAttachment: stillLayers(func(c *computed.Computed) *[]computed.BackgroundAttachment {
 			return &c.BackgroundAttachments
-		}, layerAttachments),
-		propBackgroundOrigin: wordLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		}).engine(),
+		propBackgroundOrigin: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.BackgroundOrigins
-		}, layerOrigins),
-		propBackgroundClip: wordLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		}).engine(),
+		propBackgroundClip: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.BackgroundClips
-		}, layerClips),
-		propBackgroundBlend: wordLayers(func(c *computed.Computed) *[]computed.BlendMode {
+		}).engine(),
+		propBackgroundBlend: stillLayers(func(c *computed.Computed) *[]computed.BlendMode {
 			return &c.BackgroundBlends
-		}, blendModes),
+		}).engine(),
 		propBackgroundPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsX
-		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight))),
+		}).engine(),
 		propBackgroundPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsY
-		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom))),
+		}).engine(),
 
 		propMaskSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.OwnRare().MaskSizes
-		}).lateProp(layersOf(readLayerSize)),
+		}).engine(),
 		propMaskRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
 			return &c.OwnRare().MaskRepeats
-		}).lateProp(layersOf(readTiling)),
-		propMaskOrigin: wordLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		}).engine(),
+		propMaskOrigin: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.OwnRare().MaskOrigins
-		}, maskBoxes),
-		propMaskClip: wordLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		}).engine(),
+		propMaskClip: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.OwnRare().MaskClips
-		}, maskBoxes),
-		propMaskMode: wordLayers(func(c *computed.Computed) *[]computed.MaskMode {
+		}).engine(),
+		propMaskMode: stillLayers(func(c *computed.Computed) *[]computed.MaskMode {
 			return &c.OwnRare().MaskModes
-		}, maskModes),
-		propMaskComposite: wordLayers(func(c *computed.Computed) *[]computed.MaskComposite {
+		}).engine(),
+		propMaskComposite: stillLayers(func(c *computed.Computed) *[]computed.MaskComposite {
 			return &c.OwnRare().MaskComposites
-		}, maskComposites),
+		}).engine(),
 		propMaskPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsX
-		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight))),
+		}).engine(),
 		propMaskPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsY
-		}).lateProp(layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom))),
+		}).engine(),
 	}
 }

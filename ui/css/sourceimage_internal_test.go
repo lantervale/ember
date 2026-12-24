@@ -24,19 +24,19 @@ func TestAnImageSourcesTextIsWrittenByItsLanguage(t *testing.T) {
 
 		return "written: " + s.Address
 	}
-	own := imageLanguage{image: reads(readImage), text: writing}
+	own := reads(readImage).prop()
 	x := &ctx{c: computed.Blank()}
 	x.c.Dark = true
 	tokens := items(componentsOf("url(a.png)"))
 
-	asWritten := sourceImage{resolve: resolve, store: store}.lateProp(own)
+	asWritten := met(sourceImage{resolve: resolve, store: store}.engine(writing), own)
 	value, ok := asWritten.read(tokens)
 	require.True(t, ok)
 	asWritten.place(x, value)
 	assert.Equal(t, computed.Image{Source: "a.png", Text: "dark: a.png"}, got)
 	assert.Equal(t, discrete, asWritten.anim.kind)
 
-	schemed := sourceImage{schemed: true, resolve: resolve, store: store}.lateProp(own)
+	schemed := met(sourceImage{schemed: true, resolve: resolve, store: store}.engine(writing), own)
 	value, ok = schemed.read(items(componentsOf("image(light-dark(red, blue))")))
 	require.True(t, ok)
 	schemed.place(x, value)
@@ -74,13 +74,12 @@ func TestTheBorderImageLonghandsAreDescribed(t *testing.T) {
 	require.Len(t, rows, len(values), "list-style-image aside, the family's longhands")
 
 	for name, text := range values {
-		row, inRows := rows[name]
-		require.True(t, inRows, name)
-		p := props[name]
+		require.Contains(t, rows, name)
+		p := bothHalves[name]
 		require.NotNil(t, p.read, name)
 		tokens := items(componentsOf(text))
 		set, placed := imageContext(), imageContext()
-		row.readAndPlace(set, tokens)
+		p.readAndPlace(set, tokens)
 		value, ok := p.read(tokens)
 		require.True(t, ok, name)
 		p.place(placed, value)

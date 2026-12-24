@@ -43,14 +43,6 @@ func (d describedColour) engine() engineProp {
 	}
 }
 
-// lateProp is d met with its language l, in the table's shape, as
-// described.lateProp is: the colour read resolves light-dark() and the system
-// colours in the element's scheme itself, so a late value settles as a value
-// read at parse does.
-func (d describedColour) lateProp(l language[specifiedColour]) prop {
-	return prop{engineProp: d.engine(), languageProp: l.prop()}
-}
-
 // resolveColour works s out on the element: currentcolor stands for cur,
 // in a colour function too, a colour that waits for the element is
 // worked out in its used scheme and its units.

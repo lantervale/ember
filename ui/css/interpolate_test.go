@@ -13,7 +13,7 @@ import (
 
 func TestEveryLonghandDeclaresHowItAnimates(t *testing.T) {
 	for name := range properties {
-		p, ok := props[name]
+		p, ok := bothHalves[name]
 		switch {
 		case !ok:
 			t.Errorf("%s: no prop", name)

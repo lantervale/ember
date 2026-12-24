@@ -30,9 +30,3 @@ func (d describedFlagged[Specified, Computed]) engine() engineProp {
 		settle:  settlesTo[Specified],
 	}
 }
-
-// lateProp is d met with its language l, in the table's shape, as
-// described.lateProp is.
-func (d describedFlagged[Specified, Computed]) lateProp(l language[Specified]) prop {
-	return prop{engineProp: d.engine(), languageProp: l.prop()}
-}

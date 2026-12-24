@@ -120,8 +120,8 @@ func insetPair(v []Component) (Component, Component, error) {
 }
 
 // ruleInsetField is one inset longhand, read from the field get finds.
-func ruleInsetField(get func(*computed.Computed) *computed.RuleInset) prop {
-	return onElement(get, one(readRuleInset), (*ctx).resolveRuleInset, insets)
+func ruleInsetField(get func(*computed.Computed) *computed.RuleInset) engineProp {
+	return describedOn(get, (*ctx).resolveRuleInset, insets).engine()
 }
 
 // insets interpolate as lengths; overlap-join flips halfway.

@@ -1,0 +1,625 @@
+package css
+
+import (
+	"maps"
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
+
+// languageProps is the language's half of every longhand, by name: how its
+// declarations read and its values are written. engineProps is the engine's.
+//
+//nolint:gochecknoglobals,goconst // the longhands' table
+var languageProps = func() map[string]languageProp {
+	m := map[string]languageProp{
+		"display":         reads(one(readDisplay)).prop(),
+		propInitialLetter: plainly(initialLetterOf).prop(),
+		"float":           reads(one(readSide[values.FloatSide])).writtenAs(sideDeclared[values.FloatSide]).prop(),
+		"direction":       keywords(directions).prop(),
+		propWritingMode:   keywords(writingModes).prop(),
+		"text-orientation": keywords(map[string]computed.TextOrientation{
+			"mixed":          computed.OrientMixed,
+			"upright":        computed.OrientUpright,
+			"sideways":       computed.OrientSideways,
+			"sideways-right": computed.OrientSideways,
+		}).prop(),
+		"text-combine-upright": keywords(map[string]bool{
+			"none": false,
+			"all":  true,
+		}).prop(),
+		"unicode-bidi":   keywords(unicodeBidis).prop(),
+		"vertical-align": reads(one(readVerticalAlign)).writtenAs(verticalAlignDeclared).prop(),
+		"clear":          reads(one(readSide[values.ClearSide])).writtenAs(sideDeclared[values.ClearSide]).prop(),
+		"container-type": reads(readContainerType).prop(),
+		"container-name": plainly(func(v []Component) []string {
+			if isWord(v[0], kwNone) {
+				return nil
+			}
+			names := make([]string, len(v))
+			for i, c := range v {
+				names[i] = c.Text
+			}
+			return names
+		}).prop(),
+		"box-sizing": keywords(map[string]computed.BoxSizing{
+			"border-box":  computed.BorderBox,
+			"content-box": computed.ContentBox,
+		}).prop(),
+		"position": keywords(map[string]computed.Position{
+			"static":   computed.Static,
+			"relative": computed.Relative,
+			"absolute": computed.Absolute,
+			"fixed":    computed.FixedPosition,
+			"sticky":   computed.Sticky,
+		}).prop(),
+		"width":         lengthLanguage().prop(),
+		"height":        lengthLanguage().prop(),
+		"min-width":     lengthLanguage().prop(),
+		"min-height":    lengthLanguage().prop(),
+		"max-width":     lengthLanguage().prop(),
+		"max-height":    lengthLanguage().prop(),
+		propAspectRatio: plainly(ratioOf).prop(),
+		"overflow-x":    keywords(overflows).prop(),
+		"overflow-y":    keywords(overflows).prop(),
+		propZIndex:      reads(one(readZIndex)).prop(),
+		"flex-direction": keywords(map[string]computed.FlexDirection{
+			"row":            computed.Row,
+			"row-reverse":    computed.RowReverse,
+			"column":         computed.Column,
+			"column-reverse": computed.ColumnReverse,
+		}).prop(),
+		propFlexWrap:                   plainly(flexWrapOf).prop(),
+		propFlexLineCount:              reads(one(readWhole)).prop(),
+		"flex-grow":                    reads(one(readNumber)).prop(),
+		"flex-shrink":                  reads(one(readNumber)).prop(),
+		"flex-basis":                   lengthLanguage().prop(),
+		"row-gap":                      lengthLanguage().writtenAs(gapDeclared).prop(),
+		"column-gap":                   lengthLanguage().writtenAs(gapDeclared).prop(),
+		propAlignItems:                 reads(readSelfAlign).prop(),
+		"align-self":                   reads(readSelfAlign).prop(),
+		"align-content":                reads(readAlign).prop(),
+		propJustifyContent:             reads(readJustifyContent).prop(),
+		"justify-items":                reads(readSelfAlign).prop(),
+		"justify-self":                 reads(readSelfAlign).prop(),
+		propOrder:                      reads(one(readWhole)).prop(),
+		propColumnCount:                reads(one(readCount)).prop(),
+		"column-width":                 lengthLanguage().prop(),
+		"column-height":                lengthLanguage().prop(),
+		"column-wrap":                  keywords(columnWraps).prop(),
+		"column-fill":                  plainly(func(v []Component) bool { return isWord(v[0], "auto") }).prop(),
+		"column-span":                  plainly(func(v []Component) bool { return isWord(v[0], kwAll) }).prop(),
+		propColumnRuleWidth:            ruleListLanguage(readWidth).prop(),
+		"column-rule-style":            ruleStyleLanguage().prop(),
+		"column-rule-color":            ruleListLanguage(readColourValue(false)).prop(),
+		propRowRuleWidth:               ruleListLanguage(readWidth).prop(),
+		"row-rule-style":               ruleStyleLanguage().prop(),
+		"row-rule-color":               ruleListLanguage(readColourValue(false)).prop(),
+		"column-rule-break":            keywords(ruleBreaks).prop(),
+		"row-rule-break":               keywords(ruleBreaks).prop(),
+		"column-rule-visibility-items": keywords(ruleItems).prop(),
+		"row-rule-visibility-items":    keywords(ruleItems).prop(),
+		"rule-overlap":                 plainly(func(v []Component) bool { return isWord(v[0], "column-over-row") }).prop(),
+		"break-inside": plainly(func(v []Component) bool {
+			return isWord(v[0], "avoid", "avoid-column")
+		}).prop(),
+		"break-before":       keywords(breaks).prop(),
+		"break-after":        keywords(breaks).prop(),
+		"line-clamp":         reads(readLineClamp).writtenAs(lineClampDeclared).prop(),
+		"-webkit-line-clamp": plainly(clampOf).prop(),
+		"-webkit-box-orient": plainly(func(v []Component) bool {
+			return isWord(v[0], "vertical", "block-axis")
+		}).prop(),
+		"-webkit-box-pack": keywords(map[string]computed.Align{
+			"start":   computed.AlignFlexStart,
+			"end":     computed.AlignFlexEnd,
+			"center":  computed.AlignCenter,
+			kwJustify: computed.AlignSpaceBetween,
+		}).prop(),
+		"-webkit-box-align": keywords(map[string]computed.Align{
+			"start":    computed.AlignFlexStart,
+			"end":      computed.AlignFlexEnd,
+			"center":   computed.AlignCenter,
+			"baseline": computed.AlignBaseline,
+			"stretch":  computed.AlignStretch,
+		}).prop(),
+		"-webkit-box-direction":     plainly(func(v []Component) bool { return isWord(v[0], "reverse") }).prop(),
+		"-webkit-box-flex":          reads(one(readNumber)).prop(),
+		"-webkit-box-ordinal-group": plainly(func(v []Component) int { return int(v[0].Num) }).prop(),
+		propOrphans:                 reads(one(readWhole)).prop(),
+		propWidows:                  reads(one(readWhole)).prop(),
+		"grid-template-columns":     reads(readTemplate).writtenAs(templateDeclared).prop(),
+		"grid-template-rows":        reads(readTemplate).writtenAs(templateDeclared).prop(),
+		"grid-template-areas":       plainly(templateAreas).prop(),
+		"grid-auto-columns":         reads(readAutoTracks).prop(),
+		"grid-auto-rows":            reads(readAutoTracks).prop(),
+		"grid-lanes-direction":      plainly(lanesDirectionOf).prop(),
+		"grid-lanes-pack":           plainly(func(v []Component) bool { return isWord(v[0], "dense") }).prop(),
+		"fit-tolerance":             reads(one(readTolerance)).prop(),
+		"grid-auto-flow": plainly(func(v []Component) computed.GridFlow {
+			column, dense := false, false
+			for _, c := range v {
+				column = column || isWord(c, "column")
+				dense = dense || isWord(c, "dense")
+			}
+			switch {
+			case column && dense:
+				return computed.FlowColumnDense
+			case column:
+				return computed.FlowColumn
+			case dense:
+				return computed.FlowRowDense
+			}
+			return computed.FlowRow
+		}).prop(),
+		"grid-column-start": reads(readGridLine).prop(),
+		"grid-column-end":   reads(readGridLine).prop(),
+		"grid-row-start":    reads(readGridLine).prop(),
+		"grid-row-end":      reads(readGridLine).prop(),
+		"font-family":       plainly(familiesOf).writtenAs(familiesDeclared).prop(),
+		"font-size":         reads(one(readFontSize)).prop(),
+		"font-weight":       reads(one(readWeight)).prop(),
+		propFontStyle:       reads(readFontStyle).writtenAs(fontStyleDeclared).prop(),
+		propFontPalette:     plainly(paletteOf).prop(),
+		"font-stretch":      reads(one(readStretch)).prop(),
+		propSynthWeight:     synthesisLanguage(propSynthWeight).prop(),
+		propSynthStyle:      synthesisLanguage(propSynthStyle).prop(),
+		propSynthSmallCaps:  synthesisLanguage(propSynthSmallCaps).prop(),
+		propSynthPosition:   synthesisLanguage(propSynthPosition).prop(),
+		propFontVariations: plainly(func(v []Component) []computed.FontVariation {
+			out, _ := fontVariations(v)
+			return out
+		}).prop(),
+		"line-height":  reads(one(readLineHeight)).prop(),
+		propCaps:       keywords(capsWords).prop(),
+		propLigatures:  variantLanguage(propLigatures).prop(),
+		propNumeric:    variantLanguage(propNumeric).prop(),
+		propEastAsian:  variantLanguage(propEastAsian).prop(),
+		propAlternates: variantLanguage(propAlternates).prop(),
+		propPosition:   variantLanguage(propPosition).prop(),
+		propFeatures:   plainly(featureSettings).prop(),
+		propOpticalSizing: keywords(map[string]bool{
+			kwAuto: false,
+			kwNone: true,
+		}).prop(),
+		propKerning:        keywords(kerningWords).prop(),
+		propFontSizeAdjust: reads(readSizeAdjust).prop(),
+		propHyphenateChars: reads(readHyphenChars).prop(),
+		propHyphenateLines: reads(one(readLines)).prop(),
+		"letter-spacing":   reads(one(readLength)).writtenAs(spacingDeclared).prop(),
+		"word-spacing":     reads(one(readLength)).writtenAs(spacingDeclared).prop(),
+		"color":            colourLanguage(false).prop(),
+		propColorScheme:    plainly(colorScheme).prop(),
+		"-webkit-font-smoothing": reads(one(readFontSmoothing)).inWords(
+			kwAuto,
+			kwNone,
+			"antialiased",
+			"subpixel-antialiased",
+		).prop(),
+		"text-rendering": keywords(map[string]computed.TextRendering{
+			"auto":               computed.TextRenderingAuto,
+			"optimizespeed":      computed.OptimizeSpeed,
+			"optimizelegibility": computed.OptimizeLegibility,
+			"geometricprecision": computed.GeometricPrecision,
+		}).prop(),
+		propTextTransform:     plainly(textTransformOf).prop(),
+		propTextAlignLast:     plainly(lowerKeyword).prop(),
+		propTextJustify:       plainly(justifyOf).prop(),
+		propInteractivity:     plainly(lowerKeyword).prop(),
+		propOverlay:           reads(one(readWord)).prop(),
+		propAlignmentBaseline: plainly(lowerKeyword).prop(),
+		propDominantBaseline:  plainly(lowerKeyword).prop(),
+		propBaselineSource:    plainly(lowerKeyword).prop(),
+		propBaselineShift:     reads(one(readBaselineShift)).prop(),
+		propWhiteSpaceTrim:    plainly(whiteSpaceTrimOf).writtenAs(trimText).prop(),
+		"text-align": keywords(map[string]computed.TextAlign{
+			"start":          computed.Start,
+			"end":            computed.End,
+			"left":           computed.Left,
+			"right":          computed.Right,
+			"center":         computed.Center,
+			"justify":        computed.Justify,
+			"-webkit-left":   computed.BlockLeft,
+			"-webkit-right":  computed.BlockRight,
+			"-webkit-center": computed.BlockCenter,
+		}).prop(),
+		"text-indent": reads(readIndent).writtenAs(indentDeclared).prop(),
+		"caption-side": keywords(map[string]computed.CaptionSide{
+			"top":    computed.CaptionTop,
+			"bottom": computed.CaptionBottom,
+		}).prop(),
+		"empty-cells":     plainly(func(v []Component) bool { return isWord(v[0], "hide") }).prop(),
+		"border-collapse": plainly(alwaysWord("collapse")).inWords("collapse", "separate").prop(),
+		"table-layout": keywords(map[string]computed.TableLayout{
+			"auto":  computed.TableAuto,
+			"fixed": computed.TableFixed,
+		}).prop(),
+		"border-spacing": reads(readBorderSpacing).prop(),
+		"overflow-wrap":  reads(one(readOverflowWrap)).inWords(kwNormal, "break-word", "anywhere").prop(),
+		"text-decoration-skip-ink": keywords(map[string]computed.SkipInk{
+			"auto": computed.SkipInkAuto,
+			"all":  computed.SkipInkAll,
+			"none": computed.SkipInkNone,
+		}).prop(),
+		"tab-size": reads(one(readTabSize)).prop(),
+		"word-break": keywords(map[string]computed.WordBreak{
+			"normal":     computed.WordBreakNormal,
+			"break-all":  computed.BreakAll,
+			"keep-all":   computed.KeepAll,
+			"break-word": computed.WordBreakBreakWord,
+		}).prop(),
+		"line-break": keywords(map[string]computed.LineBreak{
+			"auto":     computed.LineBreakAuto,
+			"loose":    computed.LineBreakLoose,
+			"normal":   computed.LineBreakNormal,
+			"strict":   computed.LineBreakStrict,
+			"anywhere": computed.LineBreakAnywhere,
+		}).prop(),
+		"scrollbar-width":  reads(one(readScrollbarWidth)).prop(),
+		"scrollbar-gutter": reads(readScrollbarGutter).prop(),
+		"scrollbar-color":  reads(readScrollbarColour).prop(),
+		"text-overflow": plainly(func(v []Component) bool {
+			return isWord(v[0], "ellipsis")
+		}).inWords("clip", "ellipsis").prop(),
+		"list-style-image":    reads(readSourceAsWritten).prop(),
+		"list-style-position": plainly(func(v []Component) bool { return isWord(v[0], "inside") }).prop(),
+		propListStyleType:     reads(one(readListStyleType)).writtenAs(listStyleTypeDeclared).prop(),
+		"visibility":          reads(one(readVisibility)).prop(),
+		"pointer-events": plainly(func(v []Component) bool {
+			return isWord(v[0], kwNone)
+		}).inWords(kwAuto, kwNone).prop(),
+		"app-region": keywords(map[string]computed.AppRegion{
+			"drag":    computed.AppRegionDrag,
+			"no-drag": computed.AppRegionNoDrag,
+			"none":    computed.AppRegionNoDrag,
+		}).prop(),
+		"user-select": plainly(func(v []Component) computed.UserSelect {
+			switch strings.ToLower(v[0].Text) {
+			case "text":
+				return computed.SelectText
+			case "none":
+				return computed.SelectNone
+			case kwAll:
+				return computed.SelectAll
+			}
+			// auto set on an element is text in Chrome, whatever its parent
+			return computed.SelectText
+		}).inWords("text", kwNone, kwAll).prop(),
+		"cursor": plainly(func(v []Component) computed.Cursor {
+			// the keyword ends the list; its images ui does not draw
+			keyword := v[len(v)-1]
+			if isWord(keyword, "auto") {
+				return ""
+			}
+			return computed.Cursor(strings.ToLower(keyword.Text))
+		}).inWords(cursorWords...).prop(),
+		"background-color":          colourLanguage(false).prop(),
+		"background-image":          layersOf(readImage).language().prop(),
+		"mask-image":                layersOf(readImage).language().prop(),
+		"clip-path":                 reads(readClipPath).prop(),
+		"border-shape":              reads(readBorderShapeValue).prop(),
+		"shape-outside":             reads(readShapeOutsideValue).prop(),
+		"shape-margin":              lengthLanguage().prop(),
+		"offset-path":               reads(readOffsetPathValue).prop(),
+		"offset-distance":           lengthLanguage().prop(),
+		"offset-position":           reads(readOffsetPlace).prop(),
+		"offset-anchor":             reads(readOffsetPlace).prop(),
+		"offset-rotate":             reads(readOffsetRotateValue).prop(),
+		"shape-image-threshold":     reads(one(readNumber)).prop(),
+		"clip":                      reads(readClipRectValue).prop(),
+		"text-shadow":               reads(readShadows).prop(),
+		"-webkit-text-stroke-width": reads(one(readWidth)).prop(),
+		"-webkit-text-stroke-color": colourLanguage(false).prop(),
+		"text-decoration-line":      plainly(decorationLine).prop(),
+		"text-decoration-style":     keywords(decorationStyles).prop(),
+		"text-decoration-color":     colourLanguage(false).prop(),
+		propEmphasisColor:           colourLanguage(false).prop(),
+		propEmphasisStyle:           reads(readEmphasis).prop(),
+		propEmphasisPosition:        plainly(emphasisPositionOf).prop(),
+		"text-decoration-thickness": reads(one(readThickness)).prop(),
+		"text-underline-offset":     lengthLanguage().prop(),
+		"text-underline-position":   plainly(underlinePosition).prop(),
+		"image-orientation": keywords(map[string]computed.ImageOrientation{
+			"from-image": computed.OrientFromImage,
+			"none":       computed.OrientNone,
+		}).prop(),
+		"image-rendering": keywords(map[string]computed.ImageRendering{
+			"auto":      computed.RenderAuto,
+			"pixelated": computed.RenderPixelated,
+		}).prop(),
+		"accent-color":            colourLanguage(true).prop(),
+		"caret-color":             colourLanguage(true).prop(),
+		"-webkit-text-fill-color": reads(one(readColourValue(false))).prop(),
+		"object-position":         reads(readPosition).prop(),
+		"object-view-box":         reads(readViewBoxValue).prop(),
+		"object-fit": keywords(map[string]computed.ObjectFit{
+			kwFill:       computed.FitFill,
+			"contain":    computed.FitContain,
+			"cover":      computed.FitCover,
+			"none":       computed.FitNone,
+			"scale-down": computed.FitScaleDown,
+		}).prop(),
+		"box-shadow":      reads(readShadows).prop(),
+		propOutlineWidth:  reads(one(readWidth)).prop(),
+		"outline-style":   keywords(outlineStyles).prop(),
+		"outline-color":   colourLanguage(false).prop(),
+		"outline-offset":  reads(one(readLength)).prop(),
+		propOpacity:       reads(one(readNumber)).prop(),
+		"transform":       reads(readTransforms).prop(),
+		"filter":          reads(readFilters).prop(),
+		"backdrop-filter": reads(readFilters).prop(),
+		"mix-blend-mode":  keywords(blendModes).prop(),
+		"isolation": keywords(map[string]bool{
+			"auto":    false,
+			"isolate": true,
+		}).prop(),
+		"backface-visibility": keywords(map[string]bool{
+			"visible": false,
+			"hidden":  true,
+		}).prop(),
+		"transform-origin":   reads(readOrigin).prop(),
+		"perspective":        lengthLanguage().prop(),
+		"perspective-origin": reads(readPosition).prop(),
+		"translate":          reads(readTranslation).prop(),
+		"rotate":             reads(readRotation).prop(),
+		"scale":              reads(readScaling).prop(),
+		"appearance":         keywords(appearances).prop(),
+		"resize": keywords(map[string]computed.Resize{
+			"none":       computed.ResizeNone,
+			"both":       computed.ResizeBoth,
+			"horizontal": computed.ResizeHorizontal,
+			"vertical":   computed.ResizeVertical,
+			"block":      computed.ResizeBlock,
+			"inline":     computed.ResizeInline,
+			// Chrome computes auto as both, on any box
+			"auto": computed.ResizeBoth,
+		}).prop(),
+		"border-top-left-radius":     reads(readCorner).prop(),
+		"border-top-right-radius":    reads(readCorner).prop(),
+		"border-bottom-right-radius": reads(readCorner).prop(),
+		"border-bottom-left-radius":  reads(readCorner).prop(),
+	}
+	m[propContain] = plainly(containedBy).prop()
+	m[propClipMargin] = reads(readClipMargin).prop()
+	m[propContentVisibility] = keywords(contentVisibilities).prop()
+
+	for _, prefix := range []string{"margin-", "padding-", "", "scroll-padding-", "scroll-margin-"} {
+		maps.Copy(m, sideLanguages(prefix))
+	}
+	for _, side := range []string{kwTop, kwRight, kwBottom, kwLeft} {
+		m["border-"+side+"-width"] = reads(one(readWidth)).prop()
+		m["border-"+side+"-style"] = reads(one(readBorderStyle)).prop()
+		m["border-"+side+"-color"] = colourLanguage(false).prop()
+	}
+	for name := range insetLonghands {
+		m[name] = reads(one(readRuleInset)).prop()
+	}
+	for name := range cornerShapeLonghands {
+		m[name] = reads(one(readCornerShape)).prop()
+	}
+
+	maps.Copy(m, borderImageLanguages())
+	maps.Copy(m, contentLanguages())
+	maps.Copy(m, anchorLanguages())
+	maps.Copy(m, layerLanguages())
+	maps.Copy(m, containIntrinsicLanguages())
+	maps.Copy(m, snapLanguages())
+	maps.Copy(m, textWrapLanguages())
+	maps.Copy(m, timesLanguages())
+
+	return m
+}()
+
+// sideLanguages are the four lengths of a box's sides, named after prefix.
+func sideLanguages(prefix string) map[string]languageProp {
+	m := make(map[string]languageProp, 4)
+	for _, side := range []string{kwTop, kwRight, kwBottom, kwLeft} {
+		m[prefix+side] = lengthLanguage().prop()
+	}
+
+	return m
+}
+
+// borderImageLanguages are the longhands of a border image's, a mask border's and
+// -webkit-mask-box-image's longhands.
+func borderImageLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		propBorderImageSource: reads(readSourceImage).prop(),
+		propBorderImageSlice:  reads(readImageSlice).prop(),
+		propBorderImageWidth:  reads(readImageWidths).prop(),
+		propBorderImageRepeat: plainly(imageRepeatsOf).prop(),
+		propMaskBoxSource:     reads(readSourceAsWritten).prop(),
+		propMaskBoxSlice:      reads(readImageSlice).prop(),
+		propMaskBoxWidth:      reads(readImageWidths).prop(),
+		propMaskBoxOutset:     reads(readImageWidths).prop(),
+		propMaskBoxRepeat:     plainly(imageRepeatsOf).prop(),
+		propMaskBorderSource:  reads(readSourceAsWritten).prop(),
+		propMaskBorderSlice:   reads(readImageSlice).prop(),
+		propMaskBorderWidth:   reads(readImageWidths).prop(),
+		propMaskBorderOutset:  reads(readImageWidths).prop(),
+		propMaskBorderRepeat:  plainly(imageRepeatsOf).prop(),
+		propMaskBorderMode: keywords(map[string]bool{
+			kwAlpha:     false,
+			kwLuminance: true,
+		}).prop(),
+		propBorderImageOutset: reads(readImageWidths).prop(),
+	}
+}
+
+// contentLanguages are the longhands of content, the counters and quotes.
+//
+//nolint:goconst // the longhands' table
+func contentLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		"content":           reads(readContent).writtenAs(contentDeclared).prop(),
+		"counter-reset":     reads(readCounters(0)).writtenAs(countersDeclared).prop(),
+		"counter-increment": reads(readCounters(1)).writtenAs(countersDeclared).prop(),
+		"counter-set":       reads(readCounters(0)).writtenAs(countersDeclared).prop(),
+		"quotes":            reads(readQuotes).prop(),
+	}
+}
+
+// anchorLanguages are the longhands of the anchor longhands.
+//
+//nolint:goconst // the longhands' table
+func anchorLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		"anchor-name":            reads(readAnchorNames).prop(),
+		"anchor-scope":           reads(readAnchorScope).prop(),
+		"position-anchor":        reads(one(readPositionAnchor)).prop(),
+		propPositionArea:         reads(readPositionArea).prop(),
+		"position-try-fallbacks": reads(readTryFallbacks).prop(),
+		"position-try-order":     reads(one(readTryOrder)).prop(),
+		"position-visibility":    reads(readPositionVisibility).prop(),
+	}
+}
+
+// layerLanguages are the longhands of a background's and a mask's layers, but for
+// their images.
+func layerLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		propBackgroundSize:       layersOf(readLayerSize).language().prop(),
+		propBackgroundRepeat:     layersOf(readTiling).language().prop(),
+		propBackgroundAttachment: layersOf(readWordOf(layerAttachments)).language().prop(),
+		propBackgroundOrigin:     layersOf(readWordOf(layerOrigins)).language().prop(),
+		propBackgroundClip:       layersOf(readWordOf(layerClips)).language().prop(),
+		propBackgroundBlend:      layersOf(readWordOf(blendModes)).language().prop(),
+		propBackgroundPositionX:  layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight)).language().prop(),
+		propBackgroundPositionY:  layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom)).language().prop(),
+		propMaskSize:             layersOf(readLayerSize).language().prop(),
+		propMaskRepeat:           layersOf(readTiling).language().prop(),
+		propMaskOrigin:           layersOf(readWordOf(maskBoxes)).language().prop(),
+		propMaskClip:             layersOf(readWordOf(maskBoxes)).language().prop(),
+		propMaskMode:             layersOf(readWordOf(maskModes)).language().prop(),
+		propMaskComposite:        layersOf(readWordOf(maskComposites)).language().prop(),
+		propMaskPositionX:        layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight)).language().prop(),
+		propMaskPositionY:        layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom)).language().prop(),
+	}
+}
+
+// containIntrinsicLanguages are the longhands of contain-intrinsic-size.
+func containIntrinsicLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		propContainIntrinsicWidth:  reads(readIntrinsicSize).prop(),
+		propContainIntrinsicHeight: reads(readIntrinsicSize).prop(),
+	}
+}
+
+// snapLanguages are the longhands of scroll-snap, scroll-behavior and
+// overscroll-behavior.
+func snapLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		propSnapType:       reads(readSnapType).prop(),
+		propSnapAlign:      reads(readSnapAlign).prop(),
+		propSnapStop:       plainly(alwaysWord(kwAlways)).prop(),
+		propScrollBehavior: plainly(alwaysWord("smooth")).prop(),
+		propOverscrollX:    keywords(overscrolls).prop(),
+		propOverscrollY:    keywords(overscrolls).prop(),
+	}
+}
+
+// textWrapLanguages are the longhands of white-space, text-wrap, text-box and the text
+// longhands beside them.
+//
+//nolint:goconst // the longhands' table
+func textWrapLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		propCollapse: reads(one(readCollapse)).inWords(
+			"collapse",
+			"preserve",
+			"preserve-breaks",
+			"break-spaces",
+		).prop(),
+		propTextWrapMode: reads(one(readWrapMode)).inWords("wrap", "nowrap").prop(),
+		"text-wrap-style": keywords(map[string]computed.WrapStyle{
+			"auto":    computed.WrapAuto,
+			"balance": computed.WrapBalance,
+			"pretty":  computed.WrapPretty,
+			"stable":  computed.WrapStable,
+		}).prop(),
+		"hyphens": keywords(map[string]computed.Hyphens{
+			"manual": computed.HyphensManual,
+			"none":   computed.HyphensNone,
+			"auto":   computed.HyphensAuto,
+		}).prop(),
+		propRubyPosition: keywords(map[string]computed.RubyPosition{
+			"over":  computed.RubyOver,
+			"under": computed.RubyUnder,
+		}).prop(),
+		"hyphenate-character": reads(one(readHyphenateCharacter)).prop(),
+		propBoxTrim: keywords(map[string]computed.TextBoxTrim{
+			"none":       computed.TrimNone,
+			"trim-start": computed.TrimStart,
+			"trim-end":   computed.TrimEnd,
+			"trim-both":  computed.TrimBoth,
+		}).prop(),
+		propBoxEdge: plainly(readTextBoxEdge).writtenAs(boxEdgeDeclared).prop(),
+		"text-spacing-trim": keywords(map[string]computed.SpacingTrim{
+			"normal":      computed.SpacingTrimNormal,
+			"space-all":   computed.SpaceAll,
+			"space-first": computed.SpaceFirst,
+			"trim-start":  computed.TrimStartSpacing,
+		}).prop(),
+		"text-autospace": keywords(map[string]bool{
+			"normal":       true,
+			"no-autospace": false,
+		}).prop(),
+		"interpolate-size": keywords(map[string]bool{
+			"numeric-only":   false,
+			"allow-keywords": true,
+		}).prop(),
+	}
+}
+
+// timesLanguages are the longhands of transition and animation.
+func timesLanguages() map[string]languageProp {
+	return map[string]languageProp{
+		propTransitionProperty:   entriesOf(readTransitionTarget).prop(),
+		propTransitionDuration:   entriesOf(readTime).prop(),
+		propTransitionTiming:     entriesOf(readEasing).prop(),
+		propTransitionDelay:      entriesOf(readTime).prop(),
+		propTransitionBehavior:   entriesOf(readDiscrete).prop(),
+		propAnimationName:        entriesOf(readAnimationName).prop(),
+		propAnimationDuration:    entriesOf(readTime).prop(),
+		propAnimationTiming:      entriesOf(readEasing).prop(),
+		propAnimationDelay:       entriesOf(readTime).prop(),
+		propAnimationCount:       entriesOf(readIterations).prop(),
+		propAnimationDir:         entriesOf(readPlayDirection).prop(),
+		propAnimationFill:        entriesOf(readFill).prop(),
+		propAnimationPlay:        entriesOf(readPaused).prop(),
+		propAnimationComposition: entriesOf(readComposite).prop(),
+	}
+}
+
+// synthesisLanguage is the language of the font-synthesis-* longhand name,
+// written as the first of its words.
+func synthesisLanguage(name string) language[computed.FontSynthesis] {
+	return reads(one(readSynthesis(name))).inWords(kwAuto, kwNone, kwObliqueOnly)
+}
+
+// ruleStyleLanguage is the language of a gap rule's style: the first of the
+// list, the one a rule is drawn with.
+func ruleStyleLanguage() language[computed.BorderStyle] {
+	styles := keywords(borderStyles)
+	readFirst := func(v []Component) (computed.BorderStyle, bool) {
+		if len(v) == 0 {
+			return computed.BorderNone, false
+		}
+
+		return styles.read([]Component{firstRuleValue(v)})
+	}
+
+	return reads(readFirst).writtenAs(styles.write).movingAs(styles.moving)
+}
+
+// ruleListLanguage is the language of a gap rule list, each value read by each.
+// A list has no text of its own: it is written from its tokens.
+func ruleListLanguage[S any](each func(c Component) (S, bool)) language[values.RuleList[S]] {
+	readList := func(v []Component) (values.RuleList[S], bool) {
+		return readRuleList(v, each)
+	}
+	noText := func(values.RuleList[S]) string { return "" }
+
+	return reads(readList).writtenAs(noText)
+}

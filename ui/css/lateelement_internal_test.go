@@ -13,7 +13,7 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// elementLonghands are the longhands of the element built with onElement
+// elementLonghands are the longhands of the element built with describedOn
 // that settle late: every one but the coloured ones (text-shadow,
 // box-shadow, filter, backdrop-filter), which keep the token path.
 //
@@ -33,7 +33,7 @@ var elementLonghands = []string{
 	"border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius", "border-bottom-left-radius",
 }
 
-// colouredElementLonghands are the longhands of onElement that take
+// colouredElementLonghands are the longhands of describedOn that take
 // colours: the token path rewrites their value in the element's scheme, so
 // they are not late until that is done as the images do it.
 //
@@ -47,7 +47,7 @@ func TestALonghandOfTheElementReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range slices.Concat(elementLonghands, colouredElementLonghands) {
-		require.NotNil(t, props[name].late, name)
+		require.NotNil(t, bothHalves[name].late, name)
 		d := declaration(t, name+": var(--v)")
 		assert.NotNil(t, d.Late(), name)
 		_, read := d.Specified()

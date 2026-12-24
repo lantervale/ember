@@ -20,7 +20,7 @@ func TestMinAndMaxSizesTakeCalcSizeAndInterpolateThroughIt(t *testing.T) {
 		to := computed.Blank()
 		to.KeywordSizes = true
 		dst := computed.Blank()
-		lerp := props[name].anim.lerp
+		lerp := bothHalves[name].anim.lerp
 		*sizeOf(name, from) = computed.Length{Kind: computed.Auto}
 		*sizeOf(name, to) = computed.Px(20)
 

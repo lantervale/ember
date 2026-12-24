@@ -26,11 +26,11 @@ func TestTheHalvesOfWhiteSpaceAreReadThenResolvedAndStored(t *testing.T) {
 
 	x := &ctx{c: computed.Blank()}
 	x.c.WhiteSpace = computed.WhiteSpaceOf(computed.CollapseSpaces, false)
-	p := collapseProp()
+	p := bothHalves[propCollapse]
 	p.readAndPlace(x, []Component{word("preserve")})
 	assert.Equal(t, computed.Preserve, x.c.WhiteSpace.Collapse(), "the table's entry is the described one")
 	assert.False(t, x.c.WhiteSpace.Wraps(), "the other half stands")
-	textWrapModeProp().readAndPlace(x, []Component{word("wrap")})
+	bothHalves[propTextWrapMode].readAndPlace(x, []Component{word("wrap")})
 	assert.True(t, x.c.WhiteSpace.Wraps())
 	assert.Equal(t, computed.Preserve, x.c.WhiteSpace.Collapse(), "the other half stands")
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
@@ -54,7 +54,7 @@ func TestAHalfOfWhiteSpacePlacedIsTheHalfSet(t *testing.T) {
 		words[propTextWrapMode] = append(words[propTextWrapMode], w)
 	}
 	for name, values := range words {
-		p := props[name]
+		p := bothHalves[name]
 		assert.Equal(t, discrete, p.anim.kind, name)
 		for _, value := range values {
 			v := []Component{word(value)}
