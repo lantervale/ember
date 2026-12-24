@@ -1,17 +1,24 @@
 //ember:token-free
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 // imageDeclared is an image given from Go as a declaration says it: none,
-// or a url() by its address; "" for a tree the writer cannot say.
+// a url() by its address, or a linear gradient; "" for a tree the writer cannot
+// say.
 func imageDeclared(s specifiedImage) string {
 	switch s.Kind {
 	case imgNone:
 		return kwNone
 	case imgAddress:
 		return "url(" + cssQuoted(s.Address) + ")"
-	case imgGradient, imgFade, imgFunction, imgColour:
+	case imgGradient:
+		return linearDeclared(s.Gradient)
+	case imgFade, imgFunction, imgColour:
 	}
 
 	return ""
@@ -32,4 +39,54 @@ func imagesDeclared(layers []specifiedImage) string {
 	}
 
 	return strings.Join(texts, ", ")
+}
+
+// linearDeclared is a linear gradient toward a side, or down the box, its stops
+// each a colour and where it stands; "" for any other gradient.
+func linearDeclared(g *specifiedGradient) string {
+	aslant := g.Angled || g.Corner != [2]int8{}
+	if g.Kind != computed.LinearGradient || aslant || g.Method != nil || len(g.Stops) == 0 {
+		return ""
+	}
+
+	var parts []string
+	if g.Toward {
+		parts = append(parts, kwTo+" "+sideOfAngle[g.SideAngle])
+	}
+	for _, stop := range g.Stops {
+		text := stopDeclared(stop)
+		if text == "" {
+			return ""
+		}
+		parts = append(parts, text)
+	}
+
+	return fnLinearGradient + "(" + strings.Join(parts, ", ") + ")"
+}
+
+// sideOfAngle is the side a linear gradient goes to, by its angle.
+//
+//nolint:gochecknoglobals // lookup table
+var sideOfAngle = map[float32]string{
+	0:   kwTop,
+	90:  kwRight,
+	270: kwLeft,
+}
+
+// stopDeclared is a stop of a linear gradient; "" for a hint between two.
+func stopDeclared(stop specifiedStop) string {
+	if stop.Hint {
+		return ""
+	}
+
+	colour := colourDeclared(stop.Colour)
+	if colour == "" || !stop.Placed {
+		return colour
+	}
+	place := sizeDeclared(stop.At)
+	if place == "" {
+		return ""
+	}
+
+	return colour + " " + place
 }

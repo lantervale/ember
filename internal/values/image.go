@@ -53,7 +53,8 @@ type Gradient struct {
 	Angle  *Dim
 	Angled bool
 	// Toward is a linear gradient's "to" side or corner when one is
-	// written: the corner, or the side's angle.
+	// written: the corner, or the side's angle. To the bottom is the default,
+	// and stands as none written.
 	Toward    bool
 	Corner    [2]int8
 	SideAngle float32

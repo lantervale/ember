@@ -2,7 +2,10 @@
 // like before a program's own sheets (ember#957).
 package agent
 
-import "github.com/lantervale/ember/internal/rules"
+import (
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
+)
 
 // home is where a group of rules goes once a program chooses its defaults
 // (decision 0299).
@@ -76,11 +79,10 @@ func browserGroups() []group {
 	}
 }
 
-// Part is a run of rules of the default look: written in Go or, until their values
-// are typed, in CSS text. One of the two is set.
+// Part is a run of rules of the default look that hold in Media, nil for any.
 type Part struct {
+	Media *conditions.List
 	Rules []rules.Rule
-	Text  string
 }
 
 // RootFamily is the font every page is written in, for a Document that has none of
@@ -103,23 +105,17 @@ func partsOf(all []group) []Part {
 	return parts(together)
 }
 
-// parts are given in their order, those of one kind that follow each other in one
+// parts are given in their order, those of one medium that follow each other in one
 // part.
 func parts(given []rule) []Part {
 	var all []Part
 	for _, r := range given {
-		inGo, typed := r.typed()
 		last := len(all) - 1
-		switch {
-		case typed && last >= 0 && all[last].Text == "":
-			all[last].Rules = append(all[last].Rules, inGo)
-		case typed:
-			all = append(all, Part{Rules: []rules.Rule{inGo}})
-		case last >= 0 && all[last].Text != "":
-			all[last].Text += r.String()
-		default:
-			all = append(all, Part{Text: r.String()})
+		if last < 0 || all[last].Media != r.media {
+			all = append(all, Part{Media: r.media})
+			last++
 		}
+		all[last].Rules = append(all[last].Rules, r.Ruleset)
 	}
 
 	return all

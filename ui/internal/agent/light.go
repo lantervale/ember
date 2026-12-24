@@ -1,6 +1,10 @@
 package agent
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // browserLook follows the other rules in the user-agent sheet of a Document
 // whose sheets are read as a browser's: a width is the content's, as in
@@ -26,10 +30,10 @@ import "github.com/lantervale/ember/ui/selector"
 // code's 0.8125em of Go Mono.
 func browserLook() []rule {
 	return []rule{
-		on(selector.Any(),
-			"box-sizing: content-box",
+		given(selector.Any(),
+			style.BoxSizing(style.ContentBox),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				selector.Tag("button"),
 				selector.Tag("select"),
@@ -44,12 +48,12 @@ func browserLook() []rule {
 				inputOf("search"),
 				inputOf("color"),
 			),
-			"box-sizing: border-box",
+			style.BoxSizing(style.BorderBox),
 		),
-		onEach(tags("input", "select", "textarea"),
-			"color: FieldText",
+		givenEach(tags("input", "select", "textarea"),
+			style.Color(system("fieldtext")),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				selector.Tag("button"),
 				inputOf("button"),
@@ -57,45 +61,45 @@ func browserLook() []rule {
 				inputOf("reset"),
 				inputOf("color"),
 			),
-			"color: ButtonText",
+			style.Color(system("buttontext")),
 		),
-		on(selector.Tag("html"),
-			"user-select: auto",
+		given(selector.Tag("html"),
+			keyword("user-select", style.Initial),
 		),
-		onEach(tags("input", "select", "textarea"),
-			"text-align: start",
+		givenEach(tags("input", "select", "textarea"),
+			style.TextAlign(style.TextAlignStart),
 		),
-		onEach(subjects(inputOf("button"), inputOf("submit"), inputOf("reset")),
-			"text-align: center",
+		givenEach(subjects(inputOf("button"), inputOf("submit"), inputOf("reset")),
+			style.TextAlign(style.TextAlignCenter),
 		),
-		onEach(tags("button", "input", "select", "textarea"),
-			"letter-spacing: normal",
-			"word-spacing: normal",
-			"text-transform: none",
-			"text-shadow: none",
+		givenEach(tags("button", "input", "select", "textarea"),
+			said("letter-spacing", style.Size{}),
+			said("word-spacing", style.Size{}),
+			textAsWritten(),
+			style.TextShadow(style.NoShadow),
 		),
-		onEach(tags("button", "input", "select", "textarea"),
-			"font: 13.333333px Arial",
+		givenEach(tags("button", "input", "select", "textarea"),
+			font(style.Px(13.333333), "Arial"),
 		),
-		on(selector.Tag("textarea"),
-			"font-family: monospace",
-			"resize: auto",
+		given(selector.Tag("textarea"),
+			style.FontFamily("monospace"),
+			said("resize", computed.ResizeBoth),
 		),
-		on(selector.Tag("input"),
-			"white-space: inherit",
+		given(selector.Tag("input"),
+			style.WhiteSpace(style.Inherit),
 		),
-		onEach(subjects(inputOf("button"), inputOf("submit"), inputOf("reset"), selector.Tag("select")),
-			"white-space: pre",
+		givenEach(subjects(inputOf("button"), inputOf("submit"), inputOf("reset"), selector.Tag("select")),
+			style.WhiteSpace(style.WhiteSpacePre),
 		),
-		onEach(subjects(selector.Tag("select").ListBox(), selector.Tag("option")),
-			"white-space: nowrap",
+		givenEach(subjects(selector.Tag("select").ListBox(), selector.Tag("option")),
+			style.WhiteSpace(style.WhiteSpaceNoWrap),
 		),
-		on(selector.Tag("html"),
-			"font-size: medium",
+		given(selector.Tag("html"),
+			style.FontSize(style.FontSizeMedium),
 		),
-		onEach(tags("code", "kbd", "samp", "pre"),
-			"font-family: monospace",
-			"font-size: inherit",
+		givenEach(tags("code", "kbd", "samp", "pre"),
+			style.FontFamily("monospace"),
+			style.FontSize(style.Inherit),
 		),
 	}
 }
