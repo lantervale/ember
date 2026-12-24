@@ -66,6 +66,10 @@ func TestSettingFromTokensIsReadingThenPlacing(t *testing.T) {
 	}
 	p := met(e.engine(), reads(read).prop())
 
+	nothing := &ctx{c: computed.Blank()}
+	p.readAndPlace(nothing, []Component{{}})
+	assert.Equal(t, 10, nothing.c.ZIndex, "one component reads as nothing, and is stored all the same")
+
 	set := &ctx{c: computed.Blank()}
 	p.readAndPlace(set, []Component{{}, {}, {}})
 

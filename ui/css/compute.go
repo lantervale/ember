@@ -72,6 +72,7 @@ func canvasText() values.ColourValue {
 	return values.ColourValue{
 		Kind: values.ColourWritten,
 		Expr: values.System{
+			Name:  "canvastext",
 			Light: values.Color{A: 1},
 			Dark:  values.Color{R: 1, G: 1, B: 1, A: 1},
 		},
