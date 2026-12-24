@@ -137,14 +137,14 @@ func TestOnlyWhatIsReadBesideRestylesTheSiblings(t *testing.T) {
 	tr := &Transitions{}
 	sheets := []*Sheet{sheet(t, ".on + p { color: #f00 } .other { color: #00f }")}
 	tr.Compute(root, sheets)
-	was := tr.computed
+	was := tr.Restyled()
 	first.AddClass("other")
-	if tr.Compute(root, sheets); tr.computed-was != 1 {
-		t.Errorf("a class no sibling combinator reads restyled %d elements, want 1", tr.computed-was)
+	if tr.Compute(root, sheets); tr.Restyled()-was != 1 {
+		t.Errorf("a class no sibling combinator reads restyled %d elements, want 1", tr.Restyled()-was)
 	}
-	was = tr.computed
+	was = tr.Restyled()
 	first.AddClass("on")
-	if tr.Compute(root, sheets); tr.computed-was != 2 {
-		t.Errorf("a class read before + restyled %d elements, want 2", tr.computed-was)
+	if tr.Compute(root, sheets); tr.Restyled()-was != 2 {
+		t.Errorf("a class read before + restyled %d elements, want 2", tr.Restyled()-was)
 	}
 }

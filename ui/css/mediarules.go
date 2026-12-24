@@ -27,7 +27,7 @@ func rulesOff(sheets []*rules.Sheet, m conditions.Media, starting bool) [][]bool
 		}
 		holds := make([]bool, len(s.Media))
 		for i, l := range s.Media {
-			holds[i] = matches(l, m)
+			holds[i] = conditions.MatchesMedium(l, m)
 		}
 		off[si] = make([]bool, len(s.Rules))
 		for ri := range s.Rules {

@@ -75,7 +75,7 @@ func sourceSizeValue(c Component) (Dim, bool) {
 // none holds. Font units are those of the initial font, 16 pixels.
 func (s Sizes) Width(m Media, auto float32) float32 {
 	for _, e := range s.entries {
-		if e.auto && auto < 0 || e.cond != nil && !conditions.Holds(e.cond, viewportSubject(m)) {
+		if e.auto && auto < 0 || e.cond != nil && !conditions.Holds(e.cond, conditions.ViewportSubject(m)) {
 			continue
 		}
 		if e.auto {
@@ -99,4 +99,4 @@ func ParseMediaQueries(text string) MediaQueries {
 
 // Hold reports whether one of q's queries holds in m; an empty list
 // does.
-func (q MediaQueries) Hold(m Media) bool { return matches(q.list, m) }
+func (q MediaQueries) Hold(m Media) bool { return conditions.MatchesMedium(q.list, m) }

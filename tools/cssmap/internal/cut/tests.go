@@ -32,8 +32,13 @@ type Tests struct {
 // LoadTests reads the tests of dir, where pkg is, at importPath.
 func LoadTests(dir, importPath string, pkg *Package) (*Tests, error) {
 	r := &testReader{
-		files:  token.NewFileSet(),
-		info:   &types.Info{Defs: map[*ast.Ident]types.Object{}, Uses: map[*ast.Ident]types.Object{}},
+		files: token.NewFileSet(),
+		info: &types.Info{
+			Defs:       map[*ast.Ident]types.Object{},
+			Uses:       map[*ast.Ident]types.Object{},
+			Selections: map[*ast.SelectorExpr]*types.Selection{},
+		},
+		fields: map[string]*Decl{},
 		decls:  map[string]*Decl{},
 		helped: map[types.Object]*piece{},
 		read:   &Tests{},
@@ -77,6 +82,10 @@ type testReader struct {
 	pkg  *types.Package
 	// decls are the package's declarations by name.
 	decls map[string]*Decl
+	// fields are the private fields of the package's types the tests read,
+	// by "Type.field": no declaration of the package's, but a way into what
+	// the type keeps private, so each counts as one.
+	fields map[string]*Decl
 	// pieces are the declarations of the test files, helped each by what it
 	// declares.
 	pieces []*piece
@@ -193,8 +202,17 @@ func isTest(name string) bool {
 func (r *testReader) named(p *piece, pkg *Package) []*Decl {
 	seen := map[*piece]bool{p: true}
 	found := map[*Decl]bool{}
+	var fields []*Decl
 	for next := []*piece{p}; len(next) > 0; next = next[1:] {
 		ast.Inspect(next[0].node, func(n ast.Node) bool {
+			if sel, isSelector := n.(*ast.SelectorExpr); isSelector {
+				if f := r.privateField(sel); f != nil && !found[f] {
+					found[f] = true
+					fields = append(fields, f)
+				}
+
+				return true
+			}
 			id, ok := n.(*ast.Ident)
 			if !ok {
 				return true
@@ -211,8 +229,41 @@ func (r *testReader) named(p *piece, pkg *Package) []*Decl {
 			return true
 		})
 	}
+	named := slices.DeleteFunc(slices.Clone(pkg.Decls), func(d *Decl) bool { return !found[d] })
+	slices.SortFunc(fields, func(a, b *Decl) int { return strings.Compare(a.Name, b.Name) })
 
-	return slices.DeleteFunc(slices.Clone(pkg.Decls), func(d *Decl) bool { return !found[d] })
+	return append(named, fields...)
+}
+
+// privateField is the field sel reads when it is a private field of a type the
+// package declares, as a Decl named "Type.field" in the type's file; nil for
+// any other selection. A test reading one reaches what the type keeps private
+// as surely as by naming a private function.
+func (r *testReader) privateField(sel *ast.SelectorExpr) *Decl {
+	selection := r.info.Selections[sel]
+	if selection == nil || selection.Kind() != types.FieldVal || selection.Obj().Exported() {
+		return nil
+	}
+	receiver := selection.Recv()
+	if pointer, isPointer := receiver.(*types.Pointer); isPointer {
+		receiver = pointer.Elem()
+	}
+	named, isNamed := receiver.(*types.Named)
+	if !isNamed {
+		return nil
+	}
+	owner := r.decls[declaredName(named.Obj(), r.path)]
+	if owner == nil {
+		return nil
+	}
+	name := owner.Name + "." + selection.Obj().Name()
+	if f, known := r.fields[name]; known {
+		return f
+	}
+	f := &Decl{Name: name, File: owner.File, Engine: owner.Engine, Of: owner}
+	r.fields[name] = f
+
+	return f
 }
 
 // declaredName is the name of the declaration of o as a Decl's, a method's

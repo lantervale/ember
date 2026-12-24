@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
@@ -321,7 +322,7 @@ func (t *Transitions) keyframes(name string) *rules.Keyframes {
 		for _, s := range t.given {
 			for i := range s.Keyframes {
 				k := &s.Keyframes[i]
-				if !slices.ContainsFunc(k.Media, func(m int) bool { return !matches(s.Media[m], t.media) }) {
+				if !slices.ContainsFunc(k.Media, func(m int) bool { return !conditions.MatchesMedium(s.Media[m], t.media) }) {
 					t.frames[k.Name()] = &k.Keyframes
 				}
 			}
