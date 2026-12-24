@@ -234,13 +234,9 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 	return rules.NewDeclaration(parts)
 }
 
-// lateOnce is the late value of the longhand or the shorthand d names, when a
-// late value replaces every late function of its value (late.go); nil where the
-// declaration keeps the token path.
+// lateOnce is the late value of the longhand or the shorthand d names; nil for a
+// custom property, and for a name that has no reader.
 func (d *draft) lateOnce() any {
-	if !settlesLate(d.value) {
-		return nil
-	}
 	if _, shorthand := shorthands[d.name]; shorthand {
 		return lateShorthand(d.name, d.writtenName(), d.value)
 	}

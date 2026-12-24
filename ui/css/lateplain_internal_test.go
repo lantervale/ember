@@ -23,8 +23,8 @@ func TestAPlainLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"column-span: attr(data-span)":                 true,
 		"-webkit-box-ordinal-group: sibling-index()":   true,
 		"cursor: pointer":                              false,
-		"cursor: if(style(--x): grab; else: var(--c))": false,
-		"text-overflow: --tail(var(--t))":              false,
+		"cursor: if(style(--x): grab; else: var(--c))": true,
+		"text-overflow: --tail(var(--t))":              true,
 	}
 	for text, isLate := range late {
 		d := declaration(t, text)

@@ -15,9 +15,9 @@ import (
 // for it: what comes back is a specified value it places, a keyword of the
 // cascade, or false, the property then unset. Today a width read through
 // variables, the environment, the element's attributes and its place among
-// its siblings is late this way; the other late functions stay on the token
-// path, and so does an attr() typed by a syntax, type(<…>), whose check
-// reads the scheme and the medium through the context.
+// its siblings is late this way; a custom function, an if() and an attr() typed
+// by a syntax, type(<…>), ask more, and the element lends its whole reader for
+// them (latewhole.go).
 
 // settlesLate reports whether the late functions of v, at any depth, are
 // those a late value replaces: var(), env(), an attr() without type(),
@@ -62,6 +62,10 @@ func lateOf[Specified any](
 	v []Component,
 	read func([]Component) (Specified, bool),
 ) *style.Late[Specified] {
+	if !settlesLate(v) {
+		return lateWhole(name, written, v, read)
+	}
+
 	grammar := checks[name]
 	settle := func(el style.Element) (style.Value[Specified], bool) {
 		var none style.Value[Specified]

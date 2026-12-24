@@ -227,12 +227,11 @@ func (r reader) envValue(c Component) ([]Component, bool) {
 	return r.substitute(trim(rest[1:]))
 }
 
-// substituteKeyed is d's value substituted, each random() it then holds
-// given the key Chrome writes for it (keyRandoms), as one a var() or an
-// attr() brought in is keyed only once substituted; a typed attr()'s own
-// random()s are keyed ua-early-<property>-<n>.
-func (r reader) substituteKeyed(d *Declaration) ([]Component, bool) {
-	prop, value := d.WrittenName(), sourceOf(d).value
+// substituteKeyed is value, which a declaration gives prop as it names it,
+// substituted, each random() it then holds given the key Chrome writes for it
+// (keyRandoms), as one a var() or an attr() brought in is keyed only once
+// substituted; a typed attr()'s own random()s are keyed ua-early-<property>-<n>.
+func (r reader) substituteKeyed(prop string, value []Component) ([]Component, bool) {
 	r.randomProp, r.earlyAt, r.calls, r.randomAt = prop, 0, 0, 0
 	v, ok := r.substitute(value)
 	r.randomProp = ""

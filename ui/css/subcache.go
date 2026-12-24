@@ -99,7 +99,7 @@ func (x *ctx) subKeyOf(d *Declaration) (subKey, bool) {
 // something else than its custom properties, or d has no var().
 func (x *ctx) substituted(d *Declaration) ([]Component, bool, *subEntry) {
 	if !hasVar(sourceOf(d).value) {
-		v, ok := x.reader().substituteKeyed(d)
+		v, ok := x.reader().substituteKeyed(d.WrittenName(), sourceOf(d).value)
 		return v, ok, nil
 	}
 	key, keyed := x.subKeyOf(d)
@@ -110,7 +110,7 @@ func (x *ctx) substituted(d *Declaration) ([]Component, bool, *subEntry) {
 	}
 	perNodeBefore := x.perNode
 	x.reading.beyondVars = false
-	v, ok := x.reader().substituteKeyed(d)
+	v, ok := x.reader().substituteKeyed(d.WrittenName(), sourceOf(d).value)
 	elementsOwn := x.reading.beyondVars || x.perNode && !perNodeBefore || hasRandom(v) || readsElement(v)
 	x.reading.beyondVars = false
 	if !keyed || elementsOwn {
