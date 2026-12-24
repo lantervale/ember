@@ -24,7 +24,9 @@ const (
 	languageFolder  = "css"
 	languageOldHome = "ui/css"
 	// testPages are the pages styling is tested on, which no program needs.
-	testPages   = "internal/testpages"
+	testPages = "internal/testpages"
+	// door is how css reaches the inside of a Document (decision 0302).
+	door        = "internal/documents"
 	kitFolder   = "kit"
 	kitOldHome  = "ui/kit"
 	sharedNames = "internal/properties"
@@ -49,7 +51,8 @@ var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 
 // languageReaches are the internal packages the language may import: the
 // engine's, what CSS says of its properties by name, and blend, since a blend mode
-// is a value the language names.
+// is a value the language names; the text HTML holds; and the door to a Document,
+// which TestOnlyItsTwoSidesImportTheDoor keeps from the reader.
 var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"outline",
 	"computed",
@@ -63,6 +66,7 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"properties",
 	"blend",
 	"styletext",
+	"documents",
 }
 
 // sharedNamesReach are the internal packages properties may import, each of which
@@ -137,6 +141,54 @@ func TestTheKitIsWrittenWithPublicNames(t *testing.T) {
 		for _, imported := range importsTheKitMayNot(f) {
 			t.Errorf("%s: the kit is written as a program would write it, with public names", imported)
 		}
+	}
+}
+
+// The tests inside package ui read CSS, so what reads it can't import ui: the
+// compiler says so only while ui itself imports the reader.
+func TestTheReaderDoesNotImportUI(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		if path.Dir(f.path) == languageOldHome && slices.Contains(f.imports, "ui") {
+			t.Errorf("%s imports ui: ember/css is what imports both (decision 0302)", f.path)
+		}
+	}
+}
+
+func TestOnlyItsTwoSidesImportTheDoor(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		if opensTheDoor(f) {
+			t.Errorf("%s imports %s: only ui, which sets it, and css, which opens it, do", f.path, door)
+		}
+	}
+}
+
+// opensTheDoor is whether f imports the door from another package than its two sides.
+func opensTheDoor(f sourceFile) bool {
+	sides := []string{"ui", languageFolder}
+
+	return slices.Contains(f.imports, door) && !slices.Contains(sides, path.Dir(f.path))
+}
+
+func TestWhatTheDoorsGuardRefuses(t *testing.T) {
+	cases := map[string]struct {
+		path    string
+		refused bool
+	}{
+		"ui":                 {"ui/door.go", false},
+		"css":                {"css/door.go", false},
+		"the reader":         {"ui/css/parse.go", true},
+		"a package under ui": {"ui/export/export.go", true},
+		"the kit":            {"ui/kit/button.go", true},
+		"another package":    {"automation/a.go", true},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			f := sourceImporting(t, c.path, "", door)
+
+			if refused := opensTheDoor(f); refused != c.refused {
+				t.Errorf("%s importing the door: refused is %t", c.path, refused)
+			}
+		})
 	}
 }
 

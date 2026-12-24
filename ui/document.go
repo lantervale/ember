@@ -115,8 +115,8 @@ type Document struct {
 	// pageSheets are the sheets its @import rules name (FetchSheets).
 	pageSheets pageSheets
 	trans      *cascade.Transitions
-	// registered are the custom properties RegisterProperty registered.
-	registered registeredProperties
+	// registered are the definitions RegisterProperty registered, the language's.
+	registered []any
 	emoji      *twod.EmojiSet
 	// clock is the World's real time at the last Draw, -1 before it.
 	clock float32
