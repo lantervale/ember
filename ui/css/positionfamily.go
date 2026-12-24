@@ -7,27 +7,6 @@ import "github.com/lantervale/ember/ui/internal/computed"
 // position-area and the fallbacks keep their keywords until the element, whose
 // writing mode and direction say which side each one is.
 
-// areaWord is one keyword of a position-area: the span it gives its axis,
-// which axis that is, and whether it counts from the start of that axis in
-// the element's writing mode and direction rather than from its left or top.
-type areaWord struct {
-	Span    computed.AreaSpan
-	Axis    areaAxis
-	Logical bool
-}
-
-type areaAxis uint8
-
-const (
-	// anyAxis is center, span-all, and start and end alone: the axis
-	// their place in the value gives them.
-	anyAxis areaAxis = iota
-	xAxis
-	yAxis
-	inlineArea
-	blockArea
-)
-
 //nolint:gochecknoglobals // the span each track keyword stands for
 var (
 	startTrack  = computed.AreaSpan{From: 0, To: 0}
@@ -73,20 +52,6 @@ func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
 		return mirror(w.Span)
 	}
 	return w.Span
-}
-
-// specifiedArea is a position-area as declared: its one or two keywords, none
-// for none.
-type specifiedArea struct {
-	Count int
-	Words [2]areaWord
-}
-
-// specifiedTry is one fallback as declared: a name and flips, or an area.
-type specifiedTry struct {
-	Name  string
-	Flips []computed.Flip
-	Area  specifiedArea
 }
 
 func describedPositionArea() describedFlagged[specifiedArea, computed.PositionArea] {

@@ -1827,7 +1827,7 @@ func blockified(d computed.Display) computed.Display {
 }
 
 func (x *ctx) transitions() {
-	if !x.trans.given() {
+	if !x.trans.Given() {
 		x.c.Transitions = initialTransitions()
 		return
 	}

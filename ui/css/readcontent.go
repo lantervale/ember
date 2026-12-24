@@ -10,35 +10,6 @@ import (
 // checked value with nothing of the element. A value of no component reads as
 // nothing.
 
-// contentKind is what a part of content is before the element is known.
-type contentKind uint8
-
-const (
-	// contentSaid is a part that is its own computed one: a string, a quote,
-	// a counter.
-	contentSaid contentKind = iota
-	// contentAttribute is attr(), the text of the element's attribute.
-	contentAttribute
-	// contentPicture is an image, its address joined to its sheet's.
-	contentPicture
-)
-
-// specifiedContentPart is one part of content as declared.
-type specifiedContentPart struct {
-	Kind      contentKind
-	Said      computed.ContentItem
-	Attribute string
-	Picture   specifiedImage
-}
-
-// specifiedContent is content as declared: normal, none, or its parts in their
-// order. The text after a / stands for them where they can't be shown, and is
-// left out.
-type specifiedContent struct {
-	Kind  computed.ContentKind
-	Parts []specifiedContentPart
-}
-
 // readContent reads content's value.
 func readContent(v []Component) (specifiedContent, bool) {
 	switch {
@@ -102,14 +73,6 @@ func readContentCounter(c Component) computed.ContentItem {
 	}
 
 	return item
-}
-
-// specifiedCounter is one counter of a counter property as declared: its name
-// and its number, or the math function its number is.
-type specifiedCounter struct {
-	Name  string
-	Value int
-	Maths *Dim
 }
 
 // readCounters reads a counter property's list, whose names without a number

@@ -1,14 +1,5 @@
 package css
 
-// specifiedShadow is one shadow of text-shadow or box-shadow as declared:
-// its two to four lengths in the order written, its colour, currentcolor
-// when none is written, and inset.
-type specifiedShadow struct {
-	Lengths []specifiedLength
-	Colour  specifiedColour
-	Inset   bool
-}
-
 // readShadows reads a comma-separated list of shadows, or none.
 func readShadows(v []Component) ([]specifiedShadow, bool) {
 	if len(v) == 0 {

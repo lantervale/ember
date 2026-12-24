@@ -2,17 +2,6 @@ package css
 
 import "strings"
 
-// specifiedTransformOp is one function of transform as declared: its name
-// and its arguments as the maths of each, waiting for the element's
-// units; raw are the plain numbers a matrix is written with, and none is
-// perspective(none).
-type specifiedTransformOp struct {
-	Name string
-	Args []Dim
-	Raw  []float32
-	None bool
-}
-
 // readTransforms reads transform's list of functions, or none.
 func readTransforms(v []Component) ([]specifiedTransformOp, bool) {
 	if len(v) == 0 {
@@ -49,13 +38,6 @@ func readTransformOp(c Component) specifiedTransformOp {
 	return op
 }
 
-// specifiedTranslation is translate as declared: none, or one to three
-// lengths, the third a plain length towards the viewer.
-type specifiedTranslation struct {
-	None    bool
-	Lengths []specifiedLength
-}
-
 // readTranslation reads translate.
 func readTranslation(v []Component) (specifiedTranslation, bool) {
 	if len(v) == 0 {
@@ -74,14 +56,6 @@ func readTranslation(v []Component) (specifiedTranslation, bool) {
 	return t, true
 }
 
-// specifiedRotation is rotate as declared: none, or an angle about an
-// axis, z when none is written.
-type specifiedRotation struct {
-	None bool
-	Deg  Dim
-	Axis [3]float32
-}
-
 // readRotation reads rotate.
 func readRotation(v []Component) (specifiedRotation, bool) {
 	if len(v) == 0 {
@@ -93,12 +67,6 @@ func readRotation(v []Component) (specifiedRotation, bool) {
 	deg, axis, _ := rotation(v)
 
 	return specifiedRotation{Deg: readAngle(deg), Axis: axis}, true
-}
-
-// specifiedScaling is scale as declared: none, or one to three numbers.
-type specifiedScaling struct {
-	None bool
-	Nums []Dim
 }
 
 // readScaling reads scale.

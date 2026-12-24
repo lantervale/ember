@@ -7,19 +7,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/values"
 )
 
-// specifiedFilter is one function of filter or backdrop-filter as
-// declared: its kind, and its argument in the shape its kind takes, a
-// length for blur, an angle for hue-rotate, a number for the rest, a
-// shadow for drop-shadow, a reference for url().
-type specifiedFilter struct {
-	Kind   computed.FilterKind
-	Given  bool
-	Length specifiedLength
-	Amount Dim
-	Shadow specifiedShadow
-	Ref    string
-}
-
 // readFilters reads a list of filter functions, or none.
 func readFilters(v []Component) ([]specifiedFilter, bool) {
 	if len(v) == 0 {

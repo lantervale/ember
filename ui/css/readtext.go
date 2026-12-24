@@ -4,20 +4,11 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // The readers of the font and text longhands that set several fields: their
 // checked value with nothing of the element. A value of no component reads as
 // nothing.
-
-// specifiedFontStyle is font-style as declared: upright, italic, or oblique,
-// with the angle written beside it or nil for none.
-type specifiedFontStyle struct {
-	Italic  bool
-	Oblique bool
-	Angle   *Dim
-}
 
 // readFontStyle reads font-style's value.
 func readFontStyle(v []Component) (specifiedFontStyle, bool) {
@@ -110,13 +101,6 @@ func readTextBoxEdge(v []Component) computed.TextBoxEdge {
 	}
 }
 
-// specifiedIndent is text-indent as declared: its length and its keywords.
-type specifiedIndent struct {
-	Length   specifiedLength
-	Hanging  bool
-	EachLine bool
-}
-
 // readIndent reads text-indent's value.
 func readIndent(v []Component) (specifiedIndent, bool) {
 	written, err := readTextIndent(v)
@@ -130,13 +114,6 @@ func readIndent(v []Component) (specifiedIndent, bool) {
 		Hanging:  written.hanging,
 		EachLine: written.eachLine,
 	}, ok
-}
-
-// specifiedVertical is vertical-align as declared: a keyword, or the length it
-// raises the box by, align then AlignLength.
-type specifiedVertical struct {
-	Align computed.VerticalAlign
-	Shift values.Size
 }
 
 // readVerticalAlign reads vertical-align's value.

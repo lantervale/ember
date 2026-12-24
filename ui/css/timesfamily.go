@@ -3,40 +3,6 @@ package css
 
 import "github.com/lantervale/ember/ui/internal/computed"
 
-// specifiedTransitions are the lists the transition longhands of one element
-// give, nil for one it does not set. The five are one list of the computed
-// style, put together once all are known (transitionList).
-type specifiedTransitions struct {
-	Properties []string
-	Durations  []float32
-	Easings    []computed.Easing
-	Delays     []float32
-	Discrete   []bool
-}
-
-// given reports whether the element sets a transition longhand.
-func (s *specifiedTransitions) given() bool {
-	return s.Properties != nil ||
-		s.Durations != nil ||
-		s.Easings != nil ||
-		s.Delays != nil ||
-		s.Discrete != nil
-}
-
-// specifiedAnimations are the lists the animation longhands of one element
-// give, nil for one it does not set (animationList).
-type specifiedAnimations struct {
-	Names      []specifiedAnimationName
-	Durations  []float32
-	Easings    []computed.Easing
-	Delays     []float32
-	Iterations []float32
-	Directions []computed.AnimationDirection
-	Fills      []computed.AnimationFill
-	Paused     []bool
-	Composites []computed.Composite
-}
-
 // timesProps are the longhands of transition and animation.
 func timesProps() map[string]prop {
 	transitions := func(dst, src *computed.Computed) { dst.Transitions = src.Transitions }

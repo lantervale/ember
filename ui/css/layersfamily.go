@@ -18,20 +18,6 @@ const (
 	propMaskMode             = "mask-mode"
 )
 
-// specifiedLayerSize is a layer of background-size or mask-size as declared:
-// cover, contain, or a width and a height, auto where it says nothing.
-type specifiedLayerSize struct {
-	Scale         computed.BackgroundScale
-	Width, Height specifiedLength
-}
-
-// specifiedAxisPosition is a layer's position along one axis as declared: an
-// offset from the axis's start, or from its end.
-type specifiedAxisPosition struct {
-	Offset  specifiedLength
-	FromEnd bool
-}
-
 func (x *ctx) resolveLayerSize(s specifiedLayerSize) computed.BackgroundSize {
 	if s.Scale != computed.ScaleNone {
 		return computed.BackgroundSize{Scale: s.Scale}

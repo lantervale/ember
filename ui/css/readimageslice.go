@@ -4,13 +4,6 @@ import "github.com/lantervale/ember/ui/internal/computed"
 
 const kwFill = "fill"
 
-// specifiedImageSlice is border-image-slice read: its slices side by side
-// and whether the middle is drawn too.
-type specifiedImageSlice struct {
-	Sides computed.Sides[computed.ImageSlice]
-	Fill  bool
-}
-
 // readImageSlice reads a slice longhand: one to four numbers or
 // percentages, side by side as the sides go, and fill first or last.
 func readImageSlice(v []Component) (specifiedImageSlice, bool) {

@@ -6,12 +6,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-// specifiedTrack is one grid track size as declared: a length-percentage
-// or a sizing keyword for both bounds, or minmax()'s two.
-type specifiedTrack struct {
-	Min, Max specifiedLength
-}
-
 // readTrack reads one track size.
 func readTrack(c Component) specifiedTrack {
 	if c.Kind == Function && strings.EqualFold(c.Text, "minmax") {
@@ -39,19 +33,6 @@ func readAutoTracks(v []Component) ([]specifiedTrack, bool) {
 	}
 
 	return out, true
-}
-
-// specifiedTrackRepeat is one entry of a track list as declared: its
-// tracks repeated Count times (1 for no repeat()), or auto-fill and
-// auto-fit, and the line names round them, as computed.TrackRepeat holds
-// them once resolved.
-type specifiedTrackRepeat struct {
-	Count    int
-	Repeated bool
-	Tracks   []specifiedTrack
-	Before   []string
-	After    []string
-	Names    [][]string
 }
 
 // readTrackList reads a track list: none, or track sizes, repeat()s and
@@ -111,14 +92,6 @@ func readRepeat(c Component, before []string) specifiedTrackRepeat {
 	return r
 }
 
-// specifiedTemplate is grid-template-columns or -rows as declared: its track
-// list, or a subgrid's line names.
-type specifiedTemplate struct {
-	Tracks  []specifiedTrackRepeat
-	Subgrid bool
-	Lines   []computed.TrackRepeat
-}
-
 // readTemplate reads grid-template-columns or -rows.
 func readTemplate(v []Component) (specifiedTemplate, bool) {
 	if len(v) == 0 {
@@ -160,19 +133,6 @@ func lineNames(c Component) []string {
 		out = append(out, n.Text)
 	}
 	return out
-}
-
-// specifiedImageWidth is one side of a border or mask image's width as
-// declared: auto, a number of times the slice, a percentage, or a length.
-type specifiedImageWidth struct {
-	Auto  bool
-	Times bool
-	Pct   bool
-	Value float32
-	// math is a number of border widths worked out on the element, a
-	// calc() or a random() of numbers; nil where value holds the number.
-	Math   *Dim
-	Length specifiedLength
 }
 
 // numberMaths reports a math function of numbers alone, calc(2) or
