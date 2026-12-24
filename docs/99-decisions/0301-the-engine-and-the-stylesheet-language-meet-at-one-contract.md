@@ -7,27 +7,35 @@
 
 ## Context
 
-Decision 0299 has the engine style an element without the CSS language. Some of what the engine works out is still text in a page's sheet: a custom property, a style attribute, a tactic that turns `anchor(top)`. The two halves need a border that keeps the engine from naming the language, and the language from reaching into the engine's working state.
+Decision 0299 has the engine style an element without the CSS language. Four things it works out are still text in a page's sheet or markup: the value of a custom property, an `@property` rule, a `style` attribute, and a value that a fallback position turns round. A fifth, the text of an image, is written for the inspector. The two halves need a border that keeps the engine from naming the language, and the language from reaching into the engine's working state.
 
 ## Decision
 
-- **The language imports the engine, never the reverse.** Where the engine needs the language, it declares a small interface with an answer of its own that does nothing, and the language plugs itself in as the program starts. There are five:
+**The language imports the engine, never the reverse.** Where the engine needs the language, it declares a small interface with an answer of its own that does nothing. The language sets its own in an `init`, as the program starts. There are five:
 
-| Plug | What the engine asks | Without the language |
-| --- | --- | --- |
-| custom properties | the ones an element declares, worked out | it has those it inherits |
-| registered properties | what the page's `@property` rules and scripts define | none is |
-| style attribute | the declarations its text holds | it says nothing |
-| try tactics | the declarations of an element, turned | a fallback with a tactic is left out |
-| image text | an image as the inspector writes it | none is kept |
+| Plug | Set by the language in | Called by the engine when | Without the language | Pull request |
+| --- | --- | --- | --- | --- |
+| `customsWorker` | `customproperties.go` | an element's declarations are applied (`applydeclaration.go`) | it has the custom properties it inherits | #1165 |
+| `registrar` | `property.go` | the sheets, the medium or a script's definitions change (`transitions.go`, `registered.go`, `restyler.go`) | no property is registered | on `main` |
+| `styleReader` | `parse.go` | an element with a `style` attribute is styled or inspected (`restyler.go`, `inspection.go`) | the attribute says nothing | #1159 |
+| `tryTurner` | `positiontry.go` | the fallback positions of an element are worked out (`tryfallbacks.go`) | a fallback that turns its values is left out | on `main` |
+| `imageWriter` | `imagetext.go` | an image is computed | no text is kept | engine-render's, to come |
 
-- **The language asks an element through questions**: its units, its scheme, a custom property, an attribute, its place among its siblings. The element notes what was asked, so a style that read an answer of its own is shared with no other element.
-- **Reading a value back** (the inspector, a try tactic) goes through one type, the read of an element. It places a value in a copy of the style and gives the result. The engine's working context stays private to it.
-- All of these are names of packages under `ember/internal`. None is part of ember's public API.
+A fallback position (`position-try-fallbacks`) says where a box goes when it does not fit, and a tactic in it, such as `flip-block`, turns the box's values round: `top` becomes `bottom`.
+
+The files are those of `ui/css` today. At the cut the engine's go to a package under `ember/internal` and the language's to `ember/css`.
+
+**`internal/styletext` stays beside the five.** It is a plug too, set by `css/styletext.go`, but the Document calls it: for the text HTML holds (`sizes`, `media`) and for what a copy writes. The five serve the working out of a style. The plan is for `styleReader`, `registrar` and `customsWorker` to join it at the cut.
+
+**The language asks an element through questions** (`answers`, and `imageElement` for an image): its units, its scheme, a custom property, an attribute, its place among its siblings. The element notes what was asked, so a style that read an answer of its own is shared with no other element.
+
+**Reading a value back**, for the inspector or a tactic, goes through one type, `elementRead` (#1174). It places a value in the element's style and gives the result. The engine's working context stays private.
+
+None of these names is part of ember's public API.
 
 ## Alternatives
 
-- The language hands the engine a table of functions: one value to pass around, but every caller sees all of it, and a missing function is a crash where an answer that does nothing is a program without CSS.
+- One table of functions the language hands over: one value to pass around, but a missing function is a crash, where an answer that does nothing is a program without CSS.
 - Export the working context: nothing to write, but each field becomes something the language may read or change, and the engine could no longer change how it styles.
 - Pass the language to each Document: two Documents could differ, which nothing asks for, and every function between the Document and the element would carry it.
 
