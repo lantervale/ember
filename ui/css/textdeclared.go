@@ -11,6 +11,30 @@ import (
 // The texts of the font and text longhands of several fields, from their values
 // alone, "" for one it cannot say.
 
+const shortTextDecoration = "text-decoration"
+
+var _ = writesDeclaredShorthand(shortTextDecoration, textDecorationText)
+
+// textDecorationText is text-decoration from its longhands' values, in the
+// shorthands' order, as Chrome serialises the shorthand: the lines, then the
+// thickness, the style and the colour, each left out at its initial value.
+func textDecorationText(v []string) string {
+	line, drawn, colour, thickness := v[0], v[1], v[2], v[3]
+
+	words := []string{line}
+	if thickness != kwAuto {
+		words = append(words, thickness)
+	}
+	if drawn != kwSolid {
+		words = append(words, drawn)
+	}
+	if colour != kwCurrentColor {
+		words = append(words, colour)
+	}
+
+	return strings.Join(words, " ")
+}
+
 // fontStyleDeclared is font-style as a declaration says it.
 func fontStyleDeclared(s specifiedFontStyle) string {
 	switch {

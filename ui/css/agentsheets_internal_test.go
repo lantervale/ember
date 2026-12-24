@@ -76,10 +76,64 @@ func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
 	}
 }
 
+// Every element of the default look declares what the CSS does, a shorthand as one:
+// a copy writes it on the element (ember#1156). The elements still apart are
+// listed with what keeps them so; one that comes to agree must leave the list.
+func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
+	stillApart := map[string]string{
+		"button":   "background has no shorthand writer; border and background declared in the other order",
+		"input":    "background has no shorthand writer; text-indent 0 is written 0px",
+		"select":   "background has no shorthand writer; text-indent 0 is written 0px",
+		"textarea": "background has no shorthand writer; text-indent 0 is written 0px",
+		"dialog":   "background has no shorthand writer",
+		"mark":     "background has no shorthand writer",
+		"fieldset": "border has no shorthand writer",
+		"iframe":   "border has no shorthand writer",
+		"hr":       "border has no shorthand writer",
+	}
+	inGo := browserAgent()
+	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
+	inText.Hints = inGo.Hints
+
+	for tag := dom.HTML; tag.String() != ""; tag++ {
+		t.Run(tag.String(), func(t *testing.T) {
+			text, inGo := lookDeclared(inText, tag), lookDeclared(inGo, tag)
+			if why, apart := stillApart[tag.String()]; apart {
+				assert.NotEqual(t, text, inGo, "agrees now: take it off the list (%s)", why)
+
+				return
+			}
+			assert.Equal(t, text, inGo)
+		})
+	}
+}
+
+// lookDeclared are what the rules of the default look agent declare for an element
+// of the tag.
+func lookDeclared(agent *Sheet, tag dom.Tag) []Declared {
+	element, tr := underTheLook(agent, tag)
+	declared, _ := tr.Declared(element)
+
+	return DeclaredOf(declared)
+}
+
 // lookComputed are the computed values of an element of the tag, open and right to
 // left, under the default look agent. The font Go stands without its quotes, which a
 // family written in Go has only where its name needs them.
 func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
+	element, tr := underTheLook(agent, tag)
+
+	computed := map[string]string{}
+	for _, property := range tr.Computed(element) {
+		computed[property.Name] = strings.ReplaceAll(property.Value, `"Go"`, "Go")
+	}
+
+	return computed
+}
+
+// underTheLook is an element of the tag, open and right to left, in a page styled by
+// the default look agent, and the styles of that page.
+func underTheLook(agent *Sheet, tag dom.Tag) (*dom.Node, *Transitions) {
 	was := browserAgent
 	browserAgent = func() *Sheet { return agent }
 	defer func() { browserAgent = was }()
@@ -90,12 +144,7 @@ func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
 	tr.BrowserSheets()
 	tr.Compute(root, nil)
 
-	computed := map[string]string{}
-	for _, property := range tr.Computed(element) {
-		computed[property.Name] = strings.ReplaceAll(property.Value, `"Go"`, "Go")
-	}
-
-	return computed
+	return element, tr
 }
 
 func writtenLook(t *testing.T, file string) []sameRule {

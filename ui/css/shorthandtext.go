@@ -27,6 +27,22 @@ func writesShorthand(name string, write func(values []string) string) bool {
 	return true
 }
 
+// declaredShorthandText writes a shorthand's value as a declaration block says it,
+// from its longhands' specified values in shorthands' order, where Chrome's declared
+// form of the shorthand is not its computed one (text-decoration is "underline" in
+// a block, "none solid rgb(0, 0, 0)" from getComputedStyle): ShorthandOf reads it
+// first, the computed path never. "" for values it cannot write as one.
+//
+//nolint:gochecknoglobals // the shorthands' declared writers
+var declaredShorthandText = map[string]func(values []string) string{}
+
+// writesDeclaredShorthand registers write as the shorthand name's declared
+// writer, as writesShorthand does for the computed one.
+func writesDeclaredShorthand(name string, write func(values []string) string) bool {
+	declaredShorthandText[name] = write
+	return true
+}
+
 // shorthandValue is the shorthand name of n written from its longhands'
 // computed values, false for a shorthand without a writer. A shorthand of
 // logical sides reads the physical longhands n's flow puts them on.
