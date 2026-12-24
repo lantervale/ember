@@ -137,11 +137,110 @@ func TestAnAlignmentWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 	})
 }
 
+func TestAnItemsOwnAlignmentWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
+	t.Parallel()
+
+	saysAsWritten(t, map[string]style.Declaration{
+		"align-self: auto":      style.AlignSelf(style.AlignAuto),
+		"align-self: center":    style.AlignSelf(style.AlignCenter),
+		"align-self: stretch":   style.AlignSelf(style.AlignStretch),
+		"align-self: baseline":  style.AlignSelf(style.AlignBaseline),
+		"justify-self: auto":    style.JustifySelf(style.AlignAuto),
+		"justify-self: start":   style.JustifySelf(style.AlignStart),
+		"justify-self: stretch": style.JustifySelf(style.AlignStretch),
+		"justify-self: unset":   style.JustifySelf(style.Unset),
+	})
+}
+
+func TestADirectionOrAFitWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
+	t.Parallel()
+
+	saysAsWritten(t, map[string]style.Declaration{
+		"flex-direction: row":            style.FlexDirection(style.FlexRow),
+		"flex-direction: row-reverse":    style.FlexDirection(style.FlexRowReverse),
+		"flex-direction: column":         style.FlexDirection(style.FlexColumn),
+		"flex-direction: column-reverse": style.FlexDirection(style.FlexColumnReverse),
+		"object-fit: fill":               style.ObjectFit(style.FitFill),
+		"object-fit: contain":            style.ObjectFit(style.FitContain),
+		"object-fit: cover":              style.ObjectFit(style.FitCover),
+		"object-fit: none":               style.ObjectFit(style.FitNone),
+		"object-fit: scale-down":         style.ObjectFit(style.FitScaleDown),
+		"object-fit: inherit":            style.ObjectFit(style.Inherit),
+	})
+}
+
+func TestAWeightOrAnAccentWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
+	t.Parallel()
+
+	saysAsWritten(t, map[string]style.Declaration{
+		"font-weight: normal":              style.FontWeight(style.WeightNormal),
+		"font-weight: bold":                style.FontWeight(style.WeightBold),
+		"font-weight: bolder":              style.FontWeight(style.WeightBolder),
+		"font-weight: lighter":             style.FontWeight(style.WeightLighter),
+		"font-weight: 600":                 style.FontWeight(style.Weight(600)),
+		"font-weight: inherit":             style.FontWeight(style.Inherit),
+		"accent-color: rgb(255, 206, 118)": style.AccentColor(style.Hex("#ffce76")),
+		"accent-color: initial":            style.AccentColor(style.Initial),
+	})
+}
+
+func TestASheetDropsAWeightOutOfItsRange(t *testing.T) {
+	t.Parallel()
+
+	for said, number := range map[string]int{
+		"font-weight does not take 0":    0,
+		"font-weight does not take -1":   -1,
+		"font-weight does not take 1001": 1001,
+	} {
+		t.Run(said, func(t *testing.T) {
+			t.Parallel()
+			weight := style.FontWeight(style.Weight(number))
+			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), weight))
+
+			require.Len(t, warns, 1)
+			assert.Equal(t, said, warns[0].Msg)
+			assert.Empty(t, sheet.Rules[0].Declarations())
+		})
+	}
+}
+
+// Each kind of white space sets the longhands its word does.
+func TestAWhiteSpaceWrittenInGoIsTheOneOfItsText(t *testing.T) {
+	t.Parallel()
+
+	for word, given := range map[string]style.Group{
+		"normal":       style.WhiteSpace(style.WhiteSpaceNormal),
+		"nowrap":       style.WhiteSpace(style.WhiteSpaceNoWrap),
+		"pre":          style.WhiteSpace(style.WhiteSpacePre),
+		"pre-wrap":     style.WhiteSpace(style.WhiteSpacePreWrap),
+		"pre-line":     style.WhiteSpace(style.WhiteSpacePreLine),
+		"break-spaces": style.WhiteSpace(style.WhiteSpaceBreakSpaces),
+	} {
+		t.Run(word, func(t *testing.T) {
+			t.Parallel()
+			written, warns := css.ParseInline("white-space: " + word)
+			require.Empty(t, warns)
+			require.Len(t, written, 1)
+			require.Len(t, given, len(css.LonghandsOf("white-space")))
+
+			for _, setting := range given {
+				longhand := setting.Settings()[0]
+				want, read := written[0].SpecifiedFor(longhand.Name())
+				require.True(t, read, longhand.Name())
+
+				value, _ := longhand.Specified()
+				assert.Equal(t, want, value, longhand.Name())
+			}
+		})
+	}
+}
+
 // A property takes in Go what it takes in a text: the sheet drops the rest, each
 // with its warning, and keeps what the rule says beside it.
 func TestASheetDropsAnAlignmentItsPropertyDoesNotTake(t *testing.T) {
 	t.Parallel()
 	alignments := map[string]style.Alignment{
+		"auto":   style.AlignAuto,
 		"normal": style.AlignNormal, "stretch": style.AlignStretch, "start": style.AlignStart,
 		"end": style.AlignEnd, "flex-start": style.AlignFlexStart, "flex-end": style.AlignFlexEnd,
 		"center": style.AlignCenter, "baseline": style.AlignBaseline, "space-between": style.AlignSpaceBetween,
@@ -150,6 +249,8 @@ func TestASheetDropsAnAlignmentItsPropertyDoesNotTake(t *testing.T) {
 	properties := map[string]func(style.Alignment) style.Declaration{
 		"align-items":     style.AlignItems[style.Alignment],
 		"justify-content": style.JustifyContent[style.Alignment],
+		"align-self":      style.AlignSelf[style.Alignment],
+		"justify-self":    style.JustifySelf[style.Alignment],
 	}
 
 	for name, property := range properties {
