@@ -172,17 +172,6 @@ func (r reader) replaced(c Component) ([]Component, bool, bool) {
 	return val, ok, true
 }
 
-// environment is the environment variable name, false where there is none.
-func (r reader) environment(name string) ([]Component, bool) {
-	kept, defined := r.on.Environment(name)
-	if !defined {
-		return nil, false
-	}
-	value, ours := kept.([]Component)
-
-	return value, ours
-}
-
 // varValue is what var() c stands for: the custom property of the
 // custom functions being called or of the element, else its fallback.
 func (r reader) varValue(c Component) ([]Component, bool) {
@@ -215,8 +204,8 @@ func (r reader) envValue(c Component) ([]Component, bool) {
 	if len(rest) > 0 && rest[0].Kind != Comma {
 		return nil, false
 	}
-	if val, ok := r.environment(args[0].Text); ok {
-		return val, true
+	if kept := environmentOf(r.on, args[0].Text); kept.ours {
+		return kept.value, true
 	}
 	if len(rest) == 0 {
 		return nil, false

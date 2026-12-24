@@ -124,11 +124,10 @@ func TestTheEnvironmentAnswersALengthOfItsVariables(t *testing.T) {
 		"Safe-Area-Inset-Top":    "",
 		"viewport-segment-width": "",
 	} {
-		value, defined := x.Environment(name)
+		answered := environmentOf(x, name)
 
-		tokens, _ := value.([]Component)
-		assert.Equal(t, want, join(tokens), name)
-		assert.Equal(t, want != "", defined, name)
+		assert.Equal(t, want, join(answered.value), name)
+		assert.Equal(t, want != "", answered.has, name)
 	}
 }
 

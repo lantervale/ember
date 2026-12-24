@@ -109,8 +109,8 @@ func TestAnAnimatedCustomIsReadInPlaceOfTheDeclaredOne(t *testing.T) {
 
 	x.customs(cascaded{custom: []*Declaration{&declarations[0], &declarations[1]}})
 
-	moved, set := customOf(x, "--a").value, customOf(x, "--a").has
-	assert.True(t, set)
-	assert.Equal(t, "6px", join(trim(moved)))
+	moved := customOf(x, "--a")
+	assert.True(t, moved.has)
+	assert.Equal(t, "6px", join(trim(moved.value)))
 	assert.False(t, customOf(x, "--b").has)
 }

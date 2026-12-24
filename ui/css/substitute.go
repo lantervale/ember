@@ -1,7 +1,6 @@
 package css
 
 import (
-	"hash/fnv"
 	"strconv"
 	"strings"
 )
@@ -358,26 +357,11 @@ func (r reader) randomKey(args []Component, prop string, at int) []Component {
 		return args
 	}
 	if element {
-		key = r.elementKey(key)
+		key = elementKey(key, r.on) + r.invocation
 	}
 	base := randomBase(key)
 
 	return withKey(fixedKey(base), parts)
-}
-
-// elementKey is key made the element's own: the element's path and the
-// invocation of the custom function being called, if any, added to it.
-func (r reader) elementKey(key string) string {
-	return key + "@" + r.on.path() + r.invocation
-}
-
-// RandomNumber is values.RandomSource's: the number in [0, 1) of a
-// random() term's sharing key on the element, the key made the element's
-// own first, as an element-scoped key is.
-func (x *ctx) RandomNumber(key string) float64 {
-	x.late.unshared = true
-
-	return randomBase(readerOn(x).elementKey(key))
 }
 
 // sharingKey is the key random()'s arguments share their number by, from
@@ -421,19 +405,4 @@ func withKey(key []Component, parts [][]Component) []Component {
 	}
 
 	return out
-}
-
-// randomBase is the number in [0, 1) the key stands for: its FNV hash,
-// mixed (SplitMix64's finalizer) so that keys a character apart, as
-// ua-scale-1 and ua-scale-2, are far apart.
-func randomBase(key string) float64 {
-	h := fnv.New64a()
-	_, _ = h.Write([]byte(key))
-	z := h.Sum64()
-	z ^= z >> 30
-	z *= 0xbf58476d1ce4e5b9
-	z ^= z >> 27
-	z *= 0x94d049bb133111eb
-	z ^= z >> 31
-	return float64(z>>11) / (1 << 53)
 }
