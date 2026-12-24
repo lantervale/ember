@@ -1,17 +1,21 @@
 //ember:token-free
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/values"
+)
 
 // imageDeclared is an image given from Go as a declaration says it: none,
 // or a url() by its address; "" for a tree the writer cannot say.
-func imageDeclared(s specifiedImage) string {
+func imageDeclared(s values.Image) string {
 	switch s.Kind {
-	case imgNone:
+	case values.ImageNone:
 		return kwNone
-	case imgAddress:
+	case values.ImageAddress:
 		return "url(" + cssQuoted(s.Address) + ")"
-	case imgGradient, imgFade, imgFunction, imgColour:
+	case values.ImageGradient, values.ImageFade, values.ImageFunction, values.ImageColour:
 	}
 
 	return ""
@@ -19,7 +23,7 @@ func imageDeclared(s specifiedImage) string {
 
 // imagesDeclared is a layered property's images as a declaration says
 // them, each layer in turn; "" where one cannot be said.
-func imagesDeclared(layers []specifiedImage) string {
+func imagesDeclared(layers []values.Image) string {
 	if len(layers) == 0 {
 		return ""
 	}

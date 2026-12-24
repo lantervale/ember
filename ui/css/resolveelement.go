@@ -64,7 +64,7 @@ func (x *ctx) resolveTabSize(s values.TabSize) computed.TabSize {
 }
 
 // resolvePosition is a position's two offsets on the element.
-func (x *ctx) resolvePosition(s specifiedPosition) computed.BackgroundPosition {
+func (x *ctx) resolvePosition(s values.Position) computed.BackgroundPosition {
 	return computed.BackgroundPosition{X: x.resolveLength(s.X), Y: x.resolveLength(s.Y),
 		FromRight: s.Right, FromBottom: s.Bottom}
 }
@@ -328,7 +328,7 @@ func (x *ctx) resolveHyphenChars(s values.HyphenChars) computed.HyphenChars {
 
 // resolvePerspectiveOrigin is perspective-origin on the element: the
 // position, an offset from the right or the bottom turned round.
-func (x *ctx) resolvePerspectiveOrigin(s specifiedPosition) computed.Size[computed.Length] {
+func (x *ctx) resolvePerspectiveOrigin(s values.Position) computed.Size[computed.Length] {
 	at := computed.Size[computed.Length]{Width: x.resolveLength(s.X), Height: x.resolveLength(s.Y)}
 	if s.Right {
 		at.Width = computed.Rest(at.Width)

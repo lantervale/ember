@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // imageLayers parses a background-image value into its layers.
@@ -20,7 +21,7 @@ func imageLayers(t *testing.T, value string) [][]Component {
 	return splitOn(v, func(c Component) bool { return c.Kind == Comma })
 }
 
-func mustImage(t *testing.T, value string) specifiedImage {
+func mustImage(t *testing.T, value string) values.Image {
 	t.Helper()
 	s, ok := readImage(imageLayers(t, value)[0])
 	require.True(t, ok, value)

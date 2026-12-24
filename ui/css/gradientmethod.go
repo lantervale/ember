@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 var (
@@ -28,7 +29,7 @@ func isPolarSpace(name string) bool {
 // splitMethod is a gradient's first part without its colour interpolation
 // method, which stands before or after the rest, and that method; ok is
 // false for a method that is not one.
-func splitMethod(v []Component) ([]Component, *interpolation, error) {
+func splitMethod(v []Component) ([]Component, *values.Interpolation, error) {
 	at := -1
 	for i, c := range v {
 		if isWord(c, "in") {
@@ -45,7 +46,7 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 		return v, nil, errors.New("in needs a colour space")
 	}
 	space := strings.ToLower(v[at+1].Text)
-	method := &interpolation{Space: space}
+	method := &values.Interpolation{Space: space}
 	switch {
 	case v[at+1].Kind != Ident:
 		return v, nil, fmt.Errorf("expected a colour space, found %q", v[at+1].String())
@@ -68,7 +69,7 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 // interpolationText is the method as a gradient writes it, "" for the
 // default of its stops: sRGB for legacy colours alone, Oklab once one is
 // not.
-func interpolationText(m *interpolation, legacy bool) string {
+func interpolationText(m *values.Interpolation, legacy bool) string {
 	if m == nil {
 		return ""
 	}

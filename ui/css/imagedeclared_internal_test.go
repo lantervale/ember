@@ -8,6 +8,8 @@ import (
 
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
+
+	"github.com/lantervale/ember/internal/values"
 )
 
 // A picture given from Go is written as a declaration's text where it can
@@ -15,7 +17,7 @@ import (
 func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 	t.Parallel()
 	a, b := style.Picture("a.png"), style.Picture(`b "c".png`)
-	gradient := specifiedImage{Kind: imgGradient, Gradient: &specifiedGradient{}}
+	gradient := values.Image{Kind: values.ImageGradient, Gradient: &values.Gradient{}}
 
 	for _, c := range []struct {
 		want string
