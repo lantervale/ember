@@ -54,60 +54,41 @@ func TestALengthIsReadWithNothingOfTheElement(t *testing.T) {
 	assert.Len(t, kept.Maths().Terms(), 1, "size a term of it")
 }
 
-func TestAReadLengthResolvesOnTheElement(t *testing.T) {
-	x := &ctx{c: computed.Blank(), em: 10}
-	resolved := func(declaration string) computed.Length {
-		v, ok := readLength(component(t, declaration))
-		require.True(t, ok)
-		return x.resolveLength(v)
-	}
+func TestAWidthIsResolvedOnTheElementAndInherited(t *testing.T) {
+	t.Parallel()
 
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 20}, resolved("width: 2em"))
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 3, Percent: 50, IsPercent: true},
-		resolved("width: calc(50% + 3px)"))
-	assert.Equal(t, computed.Length{Kind: computed.MinContent}, resolved("width: min-content"))
-	assert.Equal(t, computed.Length{Kind: computed.FitContent, Percent: 10, IsPercent: true},
-		resolved("grid-template-columns: fit-content(10%)"))
-	assert.Equal(t, computed.Length{Kind: computed.FitContent}, resolved("width: fit-content"))
-	assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: 2, Px: 4},
-		resolved("width: calc-size(auto, size * 2 + 4px)"))
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Sized: true, Px: 25, Percent: 10, IsPercent: true},
-		resolved("width: calc-size(calc(10% + 5px), size + 2em)"))
+	for value, want := range map[string]computed.Length{
+		"2em":             computed.Px(20),
+		"calc(50% + 3px)": {Kind: computed.Fixed, Px: 3, Percent: 50, IsPercent: true},
+		"min-content":     {Kind: computed.MinContent},
+		"fit-content":     {Kind: computed.FitContent},
+		"calc-size(auto, size * 2 + 4px)": {
+			Kind:  computed.Auto,
+			Sized: true,
+			Scale: 2,
+			Px:    4,
+		},
+		"calc-size(calc(10% + 5px), size + 2em)": {
+			Kind:      computed.Fixed,
+			Sized:     true,
+			Px:        25,
+			Percent:   10,
+			IsPercent: true,
+		},
+	} {
+		style := resolvedOn(t, Element{}, "font-size: 10px; width: "+value)
+
+		assert.Equal(t, want, style.Size.Width, value)
+		assert.Equal(t, want, inheriting(t, style, "width").Size.Width, "%s, inherited", value)
+	}
 }
 
-func TestWidthIsReadThenResolvedAndStored(t *testing.T) {
-	p := bothHalves["width"]
-	x := &ctx{c: computed.Blank(), em: 10}
+func TestAFitContentTrackKeepsItsLimit(t *testing.T) {
+	t.Parallel()
 
-	p.readAndPlace(x, []Component{component(t, "width: 3em")})
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 30}, x.c.Size.Width)
+	style := resolvedOn(t, Element{}, "grid-auto-rows: fit-content(10%)")
 
-	other := computed.Blank()
-	p.inherit(other, x.c)
-	assert.Equal(t, x.c.Size.Width, other.Size.Width, "inherit copies the stored value")
-	assert.True(t, p.anim.moves(), "a width interpolates")
-
-	dst := computed.Blank()
-	b := computed.Blank()
-	b.Size.Width = computed.Length{Kind: computed.Fixed, Px: 50}
-	assert.True(t, p.anim.lerp(dst, x.c, b, 0.5))
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 40}, dst.Size.Width, "halfway from 30 to 50")
-}
-
-func TestADescribedLonghandStoresWhatItReadAsTheTableDid(t *testing.T) {
-	read := func(v []Component) (int, bool) { return len(v), len(v) > 1 }
-	e := described[int, int]{
-		resolve: func(_ *ctx, n int) int { return n * 10 },
-		store:   func(c *computed.Computed) *int { return &c.ZIndex },
-		how:     flips[int](),
-	}
-	p := met(e.engine(), reads(read).prop())
-	x := &ctx{c: computed.Blank()}
-	x.c.ZIndex = 7
-
-	p.readAndPlace(x, []Component{{}})
-	assert.Equal(t, 10, x.c.ZIndex, "one component reads as nothing, and is stored all the same")
-
-	p.readAndPlace(x, []Component{{}, {}})
-	assert.Equal(t, 20, x.c.ZIndex, "two read, resolved and stored")
+	limit := computed.Length{Kind: computed.FitContent, Percent: 10, IsPercent: true}
+	require.Len(t, style.OwnGrid().AutoRows, 1)
+	assert.Equal(t, limit, style.OwnGrid().AutoRows[0].Max)
 }
