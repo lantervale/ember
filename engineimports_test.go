@@ -23,10 +23,12 @@ const (
 	uiInternal      = "ui/internal/"
 	languageFolder  = "css"
 	languageOldHome = "ui/css"
-	kitFolder       = "kit"
-	kitOldHome      = "ui/kit"
-	sharedNames     = "internal/properties"
-	homesFile       = "tools/cssmap/homes.go"
+	// testPages are the pages styling is tested on, which no program needs.
+	testPages   = "internal/testpages"
+	kitFolder   = "kit"
+	kitOldHome  = "ui/kit"
+	sharedNames = "internal/properties"
+	homesFile   = "tools/cssmap/homes.go"
 )
 
 // enginePackages are the packages that left ui/internal: those the language
@@ -132,6 +134,14 @@ func TestTheKitIsWrittenWithPublicNames(t *testing.T) {
 	for _, f := range sourceFiles(t) {
 		for _, imported := range importsTheKitMayNot(f) {
 			t.Errorf("%s: the kit is written as a program would write it, with public names", imported)
+		}
+	}
+}
+
+func TestOnlyTestsReadTheTestPages(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		if slices.Contains(f.imports, testPages) {
+			t.Errorf("%s imports %s: a program would link the pages of the tests", f.path, testPages)
 		}
 	}
 }
