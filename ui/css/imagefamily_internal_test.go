@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -66,6 +67,13 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 	round.Circle = true
 	round.Size = computed.ClosestSide
 	round.At = computed.BackgroundPosition{X: computed.Px(20), Y: percentLength(20)}
+	toTheCorner := placed(fromRedToBlue(computed.RadialGradient), percentLength(10), percentLength(90))
+	toTheCorner.Size = computed.FarthestSide
+	toTheCorner.At = computed.BackgroundPosition{X: percentLength(100), Y: percentLength(100)}
+	hinted := line(0)
+	hinted.Stops[0].At, hinted.Stops[0].Placed = percentLength(10), true
+	clearBlue := hex("blue")
+	clearBlue.A = 0.5
 	ofTheElement := line(180)
 	ofTheElement.Stops[0].Color = hex("#123456")
 
@@ -88,7 +96,13 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 		"image(url(a.png), red)":                   {Source: "a.png", Fallback: computed.Solid(hex("red"))},
 		"image(ltr url(a.png))":                    {Source: "a.png"},
 		"-webkit-linear-gradient(left, red, blue)": {Gradient: line(90)},
-		"-webkit-radial-gradient(center, circle cover, red, blue)": {Gradient: circle},
+		"-webkit-radial-gradient(center, circle cover, red, blue)":                  {Gradient: circle},
+		"radial-gradient(ellipse farthest-side at right bottom, red 10%, blue 90%)": {Gradient: toTheCorner},
+		// drawn to the farthest corner all the same, a gap (docs/05-ui/10-missing.md)
+		"radial-gradient(20px 30px at center, red, blue)": {Gradient: fromRedToBlue(computed.RadialGradient)},
+		// the hint at 50% is no stop
+		"linear-gradient(to top in srgb, red 10%, 50%, blue)": {Gradient: hinted},
+		"image(rtl url(a.png), rgb(0 0 255 / 50%))":           {Source: "a.png", Fallback: computed.Solid(clearBlue)},
 	} {
 		style := resolvedOn(t, Element{}, "font-size: 10px; color: #123456; background-image: "+value)
 		require.Len(t, style.BackgroundImages, 1, value)
@@ -96,6 +110,40 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 		got.Text = ""
 
 		assert.Equal(t, want, got, value)
+	}
+}
+
+func TestTheFadesOfAnImageAreResolvedOnTheElement(t *testing.T) {
+	t.Parallel()
+	coloured := func(c color.Color) computed.Fade { return computed.Fade{Color: c, Colored: true} }
+	sharing := func(share float32, fade computed.Fade) computed.Fade {
+		fade.Share, fade.Shared = share, true
+
+		return fade
+	}
+	half := color.SRGBToLinear(0.5)
+	purple := color.RGB(half, 0, half)
+
+	for value, want := range map[string][]computed.Fade{
+		"cross-fade(calc(20% + 29%) red, green)": {
+			sharing(0.49, coloured(hex("red"))),
+			coloured(hex("green")),
+		},
+		"cross-fade(image(red) 50%, image(url(a.png)))": {
+			sharing(0.5, coloured(hex("red"))),
+			{Source: "a.png"},
+		},
+		"cross-fade(currentcolor 30%, color-mix(in srgb, red, blue))": {
+			sharing(0.3, coloured(hex("#123456"))),
+			coloured(purple),
+		},
+	} {
+		style := resolvedOn(t, Element{}, "color: #123456; background-image: "+value)
+		require.Len(t, style.BackgroundImages, 1, value)
+		got := style.BackgroundImages[0]
+
+		assert.Equal(t, want, got.Fades, value)
+		assert.Equal(t, computed.FadeAddress(want), got.Source, value)
 	}
 }
 
