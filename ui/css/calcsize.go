@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unique"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
@@ -199,8 +198,8 @@ func lerpSizes(a, b computed.Length, t float32, keywords bool) (computed.Length,
 	if !oka || !okb || !sa.Sized && !sb.Sized {
 		return a, false
 	}
-	if keepsCalc(sa) || keepsCalc(sb) {
-		return summedSizes(basis, sa, sb, float64(1-t), float64(t)), true
+	if computed.KeepsCalc(sa) || computed.KeepsCalc(sb) {
+		return computed.SummedSizes(basis, sa, sb, float64(1-t), float64(t)), true
 	}
 	return computed.Length{Kind: basis, Sized: true, Scale: lerpf(sa.Scale, sb.Scale, t),
 		Px: lerpf(sa.Px, sb.Px, t), Percent: lerpf(sa.Percent, sb.Percent, t),
@@ -229,33 +228,6 @@ func sizeProp(get func(*computed.Computed) *computed.Length) engineProp {
 	return p
 }
 
-// keepsCalc reports a calc-size() that keeps its calculation whole.
-func keepsCalc(l computed.Length) bool { return l.Sized && l.Calc != (computed.Length{}).Calc }
-
-// sizeCalc is a calc-size()'s calculation as a Calc of its size: the one it
-// keeps, or its line's terms.
-func sizeCalc(l computed.Length) computed.Calc {
-	if keepsCalc(l) {
-		return l.Calc.Value()
-	}
-	size := computed.AnchorFn{Size: true, Name: computed.CalcSizeName}
-
-	return computed.NewCalc([]computed.CalcStep{
-		{Op: computed.CalcPush, Px: float64(l.Px), Percent: float64(l.Percent)},
-		{Op: computed.CalcAnchorSize, Anchor: size},
-		{Op: computed.CalcScale, Px: float64(l.Scale)},
-		{Op: computed.CalcSum, N: 2},
-	})
-}
-
-// summedSizes is fa times a and fb times b, calc-size()s of basis, one
-// keeping its calculation: a calc-size() keeping their sum.
-func summedSizes(basis computed.LengthKind, a, b computed.Length, fa, fb float64) computed.Length {
-	sum := computed.SumCalcs([]computed.Calc{sizeCalc(a), sizeCalc(b)}, []float64{fa, fb})
-
-	return computed.Length{Kind: basis, Sized: true, Calc: unique.Make(sum)}
-}
-
 // addSizes sums two sizes, through calc-size() where either is one or,
 // keywords allowing (interpolate-size: allow-keywords), a sizing keyword:
 // both of one basis, or one a length-percentage. Otherwise a keyword adds
@@ -273,8 +245,8 @@ func addSizes(a, b computed.Length, keywords bool) (computed.Length, bool) {
 	if !oka || !okb {
 		return a, false
 	}
-	if keepsCalc(sa) || keepsCalc(sb) {
-		return summedSizes(basis, sa, sb, 1, 1), true
+	if computed.KeepsCalc(sa) || computed.KeepsCalc(sb) {
+		return computed.SummedSizes(basis, sa, sb, 1, 1), true
 	}
 
 	return computed.Length{Kind: basis, Sized: true, Scale: sa.Scale + sb.Scale, Px: sa.Px + sb.Px,

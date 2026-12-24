@@ -13,7 +13,7 @@ func minMaxSizeText(get func(*computed.Computed) *computed.Length) func(*compute
 		if !l.Sized || l.Kind == computed.Fixed {
 			return lengthValue(l)
 		}
-		if l.IsPercent || keepsCalc(l) {
+		if l.IsPercent || computed.KeepsCalc(l) {
 			return ""
 		}
 		basis := lengthValue(computed.Length{Kind: l.Kind})

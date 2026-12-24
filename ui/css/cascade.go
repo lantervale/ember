@@ -277,14 +277,14 @@ type entry struct {
 }
 
 // indexed is what the cascade finds the rules of s by, made once.
-func indexed(s *Sheet) *index {
+func indexed(s *rules.Sheet) *index {
 	made, _ := s.Index(newIndex).(*index)
 
 	return made
 }
 
 // newIndex is the index of s.
-func newIndex(s *Sheet) any {
+func newIndex(s *rules.Sheet) any {
 	x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
 		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
 	for ri, r := range s.Rules {
@@ -455,13 +455,13 @@ type matcher struct {
 
 // matched lists the declarations that apply to e, least important first.
 // The first m.defaults of sheets are the default's. The list lives until the next call.
-func (m *matcher) matched(e *dom.Node, sheets []*Sheet, inline []Declaration) []applied {
+func (m *matcher) matched(e *dom.Node, sheets []*rules.Sheet, inline []Declaration) []applied {
 	return m.matchedFor(e, sheets, inline, "")
 }
 
 // matchedFor is matched for the element's pseudo-element pseudo ("" for the element
 // itself); a pseudo-element takes no inline declarations.
-func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration, pseudo string) []applied {
+func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []Declaration, pseudo string) []applied {
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
@@ -550,7 +550,7 @@ func appendOwn(list []*Declaration, n *dom.Node, text []Declaration) []*Declarat
 // try keeps, for each rule of s with a selector among es matching e, its
 // most specific matching selector; the rules off are left out, and those
 // whose @container rules don't all hold for e.
-func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
+func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 	filtered := m.anc != nil && e.Parent() == m.anc.top
 	for i := range es {
 		en := &es[i]
@@ -770,7 +770,7 @@ func (m *matcher) declared(name string) bool { return m.long[orderIndex[name]] !
 // others, more for each it wins over. Layers are ordered as they are
 // first named across the sheets, a layer inside another under that
 // one's own rules; nil when no sheet has a layer.
-func layerRanks(sheets []*Sheet) [][]int32 {
+func layerRanks(sheets []*rules.Sheet) [][]int32 {
 	type node struct {
 		kids []string
 		rank int32
