@@ -61,7 +61,7 @@ func widthText(w float32) string { return decimal(w) + "px" }
 // towards zero to a whole point, a width under one point one, as on a
 // display of a pixel a point.
 func snappedWidthText(w float32) string {
-	snapped := snappedTo(1, w, true)
+	snapped := computed.Snapped(1, w, true)
 
 	return widthText(snapped)
 }

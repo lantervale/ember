@@ -144,16 +144,7 @@ func (m *measures) snap(v float32, least bool) float32 {
 		d = max(m.dppx, 1)
 	}
 
-	return snappedTo(d, v, least)
-}
-
-// snappedTo is snap on a display of d device pixels a point.
-func snappedTo(d, v float32, least bool) float32 {
-	if least && v > 0 && v*d < 1 {
-		return 1 / d
-	}
-
-	return float32(math.Trunc(float64(v*d))) / d
+	return computed.Snapped(d, v, least)
 }
 
 // layoutUnits is v down to a 64th of a device pixel, a 64th of a point

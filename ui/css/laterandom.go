@@ -66,7 +66,7 @@ func keyedArgs(args []Component, prop string, at int, draw func(key string) floa
 		return args
 	}
 	if !element {
-		return withKey(fixedKey(randomBase(key)), parts)
+		return withKey(fixedKey(values.RandomBase(key)), parts)
 	}
 	if draw != nil {
 		return withKey(fixedKey(draw(key)), parts)

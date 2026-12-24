@@ -1,6 +1,8 @@
 //ember:token-free
 package css
 
+import "github.com/lantervale/ember/internal/values"
+
 // lateAsks is what the element noted of the questions a late value asked
 // while it was settled: unshared when an answer was not the custom
 // properties' (the environment, an attribute, the place among the
@@ -70,5 +72,5 @@ func (x *ctx) Environment(name string) (any, bool) {
 func (x *ctx) RandomNumber(key string) float64 {
 	x.late.unshared = true
 
-	return randomBase(elementKey(key, x))
+	return values.RandomBase(values.ElementKey(key, x.path()))
 }
