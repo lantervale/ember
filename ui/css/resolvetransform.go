@@ -111,7 +111,7 @@ func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp 
 	case fnRotateX, fnRotateY, fnRotateZ:
 		op.Kind = computed.Rotate
 		op.A[0] = rad(0)
-		op.Axis = namedAxes[s.Name[len(s.Name)-1:]]
+		op.Axis, _ = computed.AxisOf(s.Name[len(s.Name)-1:])
 	case fnRotate3D:
 		op.Kind = computed.Rotate
 		op.Axis = [3]float32{num(0), num(1), num(2)}

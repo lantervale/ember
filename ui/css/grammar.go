@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // items drops whitespace between components; commas and '/' stay. A
@@ -1377,7 +1379,7 @@ func rotation(v []Component) (Component, [3]float32, error) {
 	case len(axis) == 0:
 		return deg, aboutZ, nil
 	case len(axis) == 1:
-		named, ok := namedAxes[strings.ToLower(axis[0].Text)]
+		named, ok := computed.AxisOf(axis[0].Text)
 		if axis[0].Kind != Ident || !ok {
 			return deg, aboutZ, fmt.Errorf("rotate's axis is x, y, z or three numbers, found %q", axis[0].String())
 		}
@@ -1391,13 +1393,6 @@ func rotation(v []Component) (Component, [3]float32, error) {
 		out[i] = float32(c.Num)
 	}
 	return deg, out, nil
-}
-
-//nolint:gochecknoglobals // lookup table
-var namedAxes = map[string][3]float32{
-	"x": {1, 0, 0},
-	"y": {0, 1, 0},
-	"z": {0, 0, 1},
 }
 
 func checkRotate(v []Component) error {

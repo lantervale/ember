@@ -365,7 +365,7 @@ const (
 // applied is one declaration that applies to an element, with what ranks
 // it against the others.
 type applied struct {
-	decl   *Declaration
+	decl   *rules.Declaration
 	level  level
 	inline bool
 	// layer is how far below the rules in no layer its cascade layer
@@ -419,8 +419,8 @@ type matcher struct {
 	best     map[int]ranked
 	rules    []int
 	out      []applied
-	long     []*Declaration
-	custom   []*Declaration
+	long     []*rules.Declaration
+	custom   []*rules.Declaration
 	// off are, sheet by sheet, the rules whose @media rules don't hold
 	// (mediaOff), and ranks each sheet's layers' depths (layerRanks);
 	// both nil when no sheet has any.
@@ -437,9 +437,9 @@ type matcher struct {
 	// hints are the declarations the element's own attributes stand for,
 	// an img's width and height: the author's, under every rule of the
 	// sheets.
-	hints []*Declaration
+	hints []*rules.Declaration
 	// own is the list of matchedFor of what the element alone is given.
-	own []*Declaration
+	own []*rules.Declaration
 	// part is the state of the scrollbar part being matched: a selector
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
@@ -457,13 +457,13 @@ type matcher struct {
 
 // matched lists the declarations that apply to e, least important first.
 // The first m.defaults of sheets are the default's. The list lives until the next call.
-func (m *matcher) matched(e *dom.Node, sheets []*rules.Sheet, inline []Declaration) []applied {
+func (m *matcher) matched(e *dom.Node, sheets []*rules.Sheet, inline []rules.Declaration) []applied {
 	return m.matchedFor(e, sheets, inline, "")
 }
 
 // matchedFor is matched for the element's pseudo-element pseudo ("" for the element
 // itself); a pseudo-element takes no inline declarations.
-func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []Declaration, pseudo string) []applied {
+func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.Declaration, pseudo string) []applied {
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
@@ -538,7 +538,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []Declar
 // appendOwn adds to list the declarations n alone is given, in the order they
 // were written: those of its style attribute (text) among the typed ones
 // (rules.Styled).
-func appendOwn(list []*Declaration, n *dom.Node, text []Declaration) []*Declaration {
+func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
 	before, after := rules.Styled(n)
 
 	list = append(list, before...)
@@ -631,8 +631,8 @@ func levelOf(agent, important bool) level {
 // cascaded is each longhand's winning declaration, and the custom
 // properties set on the element, in cascade order.
 type cascaded struct {
-	longhands []*Declaration
-	custom    []*Declaration
+	longhands []*rules.Declaration
+	custom    []*rules.Declaration
 	// flow is the element's writing-mode and direction: its logical
 	// declarations stand for the physical longhands they give.
 	flow flow
@@ -648,7 +648,7 @@ func (m *matcher) cascade(list []applied, parent *computed.Computed) cascaded {
 // declarations of the properties it doesn't take.
 func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Computed) cascaded {
 	if m.long == nil {
-		m.long = make([]*Declaration, len(order))
+		m.long = make([]*rules.Declaration, len(order))
 	}
 	clear(m.long)
 	if m.at == nil {
@@ -735,7 +735,7 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 // user agent's origin under a revert of the author's, of the layers
 // under its own for a revert-layer, nil when nothing is left, which
 // leaves the longhand unset.
-func rolledBack(list []applied, at int, name string) *Declaration {
+func rolledBack(list []applied, at int, name string) *rules.Declaration {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
@@ -759,7 +759,7 @@ func survives(a, b applied) bool {
 	return (a.level == authorNormal || a.level == authorImportant) && b.level == agentNormal
 }
 
-func setsLonghand(d *Declaration, name string) bool {
+func setsLonghand(d *rules.Declaration, name string) bool {
 	return d.Name() == name || slices.Contains(shorthands[d.Name()], name)
 }
 
