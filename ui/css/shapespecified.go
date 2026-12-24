@@ -3,14 +3,16 @@ package css
 import (
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 const fnShape = "shape"
 
 var (
-	_ = specifiedForm(propClipPath, shapesSpecified(propClipPath))
-	_ = specifiedForm(propOffsetPath, shapesSpecified(propOffsetPath))
-	_ = specifiedForm(propShapeOutside, shapesSpecified(propShapeOutside))
+	_ = specifiedForm(computed.PropClipPath, shapesSpecified(computed.PropClipPath))
+	_ = specifiedForm(computed.PropOffsetPath, shapesSpecified(computed.PropOffsetPath))
+	_ = specifiedForm(computed.PropShapeOutside, shapesSpecified(computed.PropShapeOutside))
 )
 
 // shapesSpecified is a property holding basic shapes as the CSSOM

@@ -10,7 +10,7 @@ const (
 )
 
 var (
-	_ = writes(propShapeOutside, shapeOutsideText, always)
+	_ = writes(computed.PropShapeOutside, shapeOutsideText, always)
 	_ = writes("shape-image-threshold", shapeImageThresholdText, always)
 )
 

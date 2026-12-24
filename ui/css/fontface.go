@@ -15,7 +15,7 @@ import (
 //nolint:gochecknoglobals // a lookup table
 var ignoredFaceDescriptors = map[string]bool{
 	"font-width": true, "font-variant": true,
-	propFontVariations: true, "font-named-instance": true, "font-language-override": true,
+	computed.PropFontVariations: true, "font-named-instance": true, "font-language-override": true,
 	"subscript-position-override": true, "subscript-size-override": true,
 	"superscript-position-override": true, "superscript-size-override": true,
 }
@@ -89,7 +89,7 @@ func (p *parser) fontFaceBlock(pos Pos) ([]Component, bool) {
 // is its value as written, v the value's items.
 func (p *parser) fontFaceDescriptor(f *fontfaces.Face, name Component, raw, v []Component) {
 	switch descriptor := strings.ToLower(name.Text); descriptor {
-	case propFontFamily:
+	case computed.PropFontFamily:
 		fam := familyName(v)
 		switch {
 		case len(v) == 1 && v[0].Kind == Ident && (genericFamily(fam) || cssWide(fam)):
@@ -105,13 +105,13 @@ func (p *parser) fontFaceDescriptor(f *fontfaces.Face, name Component, raw, v []
 		} else {
 			p.warnf(v[0].Pos, "src: expected url(file.ttf) or local(name)")
 		}
-	case propFontWeight:
+	case computed.PropFontWeight:
 		if lo, hi, ok := fontFaceWeight(v); ok {
 			f.Weight, f.WeightMax, f.AutoWeight = lo, hi, len(v) == 1 && isWord(v[0], kwAuto)
 		} else {
 			p.warnf(v[0].Pos, "font-weight: expected normal, bold or 1 to 1000, once or twice")
 		}
-	case propFontStyle:
+	case computed.PropFontStyle:
 		if isWord(v[0], "normal", "italic", "oblique") && (len(v) == 1 || isWord(v[0], "oblique")) {
 			f.Italic = !isWord(v[0], "normal")
 		} else {
@@ -140,7 +140,7 @@ func (p *parser) fontFaceDescriptor(f *fontfaces.Face, name Component, raw, v []
 // reports whether descriptor is one.
 func (p *parser) fontFaceLook(f *fontfaces.Face, descriptor string, raw, v []Component) bool {
 	switch descriptor {
-	case propFontStretch:
+	case computed.PropFontStretch:
 		if lo, hi, ok := fontFaceStretch(v); ok {
 			f.Stretch, f.StretchMax, f.AutoStretch = lo, hi, len(v) == 1 && isWord(v[0], kwAuto)
 		} else {

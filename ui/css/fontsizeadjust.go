@@ -7,7 +7,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-var _ = writes(propFontSizeAdjust, fontSizeAdjustText, always)
+var _ = writes(computed.PropFontSizeAdjust, fontSizeAdjustText, always)
 
 const kwFromFont = "from-font"
 
@@ -72,7 +72,7 @@ func fontSizeAdjustText(s *computed.Computed) string {
 	return value
 }
 
-var _ = specifiedForm(propFontSizeAdjust, fontSizeAdjustForm)
+var _ = specifiedForm(computed.PropFontSizeAdjust, fontSizeAdjustForm)
 
 // fontSizeAdjustForm is a specified font-size-adjust as Chrome
 // serializes it: ex-height, the default, unsaid.

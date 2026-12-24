@@ -110,7 +110,7 @@ func TestAReaderCountsTheElementsAmongItsSiblings(t *testing.T) {
 	t.Parallel()
 
 	read := readerOn(answered{})
-	got := read.elementMath(componentsOf("sibling-index() sibling-count()"), propWidth)
+	got := read.elementMath(componentsOf("sibling-index() sibling-count()"), computed.PropWidth)
 
 	numbers := items(got)
 	require.Len(t, numbers, 2)

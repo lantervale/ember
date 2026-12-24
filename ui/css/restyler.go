@@ -665,7 +665,7 @@ func (r *restyler) selection(x *ctx, n *dom.Node) {
 	if r.pm.declared("text-shadow") {
 		x.c.SelectionShadows, x.c.HasSelectionShadows = sel.TextShadows, true
 	}
-	if slices.ContainsFunc(properties.Shorthands[shortDecoration], r.pm.declared) {
+	if slices.ContainsFunc(properties.Shorthands[computed.ShortDecoration], r.pm.declared) {
 		x.c.SelectionDecoration, x.c.HasSelectionDecoration = sel.TextDecoration, true
 	}
 	width, colour := r.pm.declared("-webkit-text-stroke-width"), r.pm.declared("-webkit-text-stroke-color")

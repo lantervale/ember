@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestObjectPositionComputesToOffsetsFromTheStart(t *testing.T) {
@@ -36,7 +38,7 @@ func TestPositionsAddUp(t *testing.T) {
 	for _, c := range []struct{ name, under, from, to, want string }{
 		{"object-position", "40px 60px", "60px 40px", "160px 140px", "150px 150px"},
 		{"object-position", "top 20% left 40%", "left 60% top 80%", "right 80% bottom 40%", "80% 90%"},
-		{propBackgroundPositionX, "10px", "10px", "30px", "30px"},
+		{computed.PropBackgroundPositionX, "10px", "10px", "30px", "30px"},
 	} {
 		tr, _, d, _ := animationPage(t, "@keyframes k { from { "+c.name+": "+c.from+" } to { "+c.name+": "+c.to+
 			" } }\ndiv { "+c.name+": "+c.under+"; animation: k 2s linear -1s paused; animation-composition: add }")

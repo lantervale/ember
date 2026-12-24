@@ -24,7 +24,7 @@ func TestAWriterRegisteredWhileMovingLeavesTheStillValueAsDeclared(t *testing.T)
 }
 
 func TestClipPathIsWrittenFromItsStyleAlways(t *testing.T) {
-	if movingText[propClipPath] == nil || !writtenFromStyle[propClipPath] {
+	if movingText[computed.PropClipPath] == nil || !writtenFromStyle[computed.PropClipPath] {
 		t.Error("clip-path's writer is not registered to write it always")
 	}
 }

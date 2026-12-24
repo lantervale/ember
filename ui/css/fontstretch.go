@@ -5,7 +5,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-var _ = writes(propFontStretch, fontStretchText, always)
+var _ = writes(computed.PropFontStretch, fontStretchText, always)
 
 // fontStretchText is font-stretch as getComputedStyle writes it: a
 // percentage of the normal width, keywords worked out.

@@ -61,20 +61,20 @@ func inheritSnapAlign(dst, src *computed.Computed) {
 // only, so block is y and inline x.
 func snapProps() map[string]engineProp {
 	m := map[string]engineProp{
-		propSnapType:  describedSnapType().engine(),
-		propSnapAlign: describedSnapAlign().engine(),
-		propSnapStop: describedPlain(
+		computed.PropSnapType:  describedSnapType().engine(),
+		computed.PropSnapAlign: describedSnapAlign().engine(),
+		computed.PropSnapStop: describedPlain(
 			func(c *computed.Computed) *bool { return &c.Snap.Always },
 			flips[bool](),
 		).engine(),
-		propScrollBehavior: describedPlain(
+		computed.PropScrollBehavior: describedPlain(
 			func(c *computed.Computed) *bool { return &c.Snap.Smooth },
 			flips[bool](),
 		).engine(),
-		propOverscrollX: describedKeyword(
+		computed.PropOverscrollX: describedKeyword(
 			func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollX },
 		).engine(),
-		propOverscrollY: describedKeyword(
+		computed.PropOverscrollY: describedKeyword(
 			func(c *computed.Computed) *computed.Overscroll { return &c.Snap.OverscrollY },
 		).engine(),
 	}

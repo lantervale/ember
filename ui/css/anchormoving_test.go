@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestAnchorPropertiesReadTheirValueWhileTheyMove(t *testing.T) {
@@ -35,7 +37,7 @@ func TestPositionAreaReadsItsPhysicalValueWhileItMoves(t *testing.T) {
 		tr, _, d, _ := animationPage(t, `@keyframes k { from { position-area: none } to { position-area: `+c.to+` } }
 div { animation: k 2s linear -1.5s paused }`)
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue(propPositionArea)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(computed.PropPositionArea)
 
 		assert.Equal(t, c.want, got, c.to)
 	}

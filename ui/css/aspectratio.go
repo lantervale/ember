@@ -59,4 +59,4 @@ func aspectRatioText(s *computed.Computed) string {
 	return ratio
 }
 
-var _ = writes(propAspectRatio, aspectRatioText, always)
+var _ = writes(computed.PropAspectRatio, aspectRatioText, always)

@@ -18,7 +18,7 @@ import (
 
 var (
 	_ = writes(
-		propColumnRuleWidth,
+		computed.PropColumnRuleWidth,
 		ruleWidthsText(
 			computed.ColumnRuleWidths,
 			computed.ColumnRuleWidth,
@@ -27,7 +27,7 @@ var (
 		whileMoving,
 	)
 	_ = writes(
-		propRowRuleWidth,
+		computed.PropRowRuleWidth,
 		ruleWidthsText(
 			computed.RowRuleWidths,
 			computed.RowRuleWidth,
@@ -36,7 +36,7 @@ var (
 		whileMoving,
 	)
 	_ = writes(
-		propColumnRuleColor,
+		computed.PropColumnRuleColor,
 		ruleListText(
 			computed.ColumnRuleColors,
 			computed.ColumnRuleColor,
@@ -45,7 +45,7 @@ var (
 		whileMoving,
 	)
 	_ = writes(
-		propRowRuleColor,
+		computed.PropRowRuleColor,
 		ruleListText(
 			computed.RowRuleColors,
 			computed.RowRuleColor,

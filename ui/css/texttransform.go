@@ -13,8 +13,8 @@ const (
 )
 
 var (
-	_ = writes(propTextTransform, func(s *computed.Computed) string { return s.TextTransform.String() }, always)
-	_ = specifiedForm(propTextTransform, textTransformForm)
+	_ = writes(computed.PropTextTransform, func(s *computed.Computed) string { return s.TextTransform.String() }, always)
+	_ = specifiedForm(computed.PropTextTransform, textTransformForm)
 )
 
 var errTextTransform = errors.New("expected none, math-auto, or capitalize, uppercase or lowercase with " +

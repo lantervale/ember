@@ -354,9 +354,9 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		fe, op := defaultEasing, end(an.Composite)
 		for _, d := range f.Declarations() {
 			switch d.Name() {
-			case propAnimationTiming:
+			case computed.PropAnimationTiming:
 				fe = keyframeEasing(&d).Func()
-			case propAnimationComposition:
+			case computed.PropAnimationComposition:
 				op = end(keyframeComposite(&d))
 			default:
 				decls = append(decls, d)

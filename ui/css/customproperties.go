@@ -57,8 +57,8 @@ func declaredCustoms(
 	return own.Customs(), fontReads{
 		size:      r.fontRead,
 		line:      r.lineRead,
-		sizeCycle: r.cyclic[propFontSize],
-		lineCycle: r.cyclic[propLineHeight],
+		sizeCycle: r.cyclic[computed.PropFontSize],
+		lineCycle: r.cyclic[computed.PropLineHeight],
 	}
 }
 

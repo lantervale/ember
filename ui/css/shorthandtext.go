@@ -4,6 +4,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -96,13 +97,16 @@ func pairText(v []string) string {
 }
 
 var _ = func() bool {
-	for _, name := range []string{shortMargin, shortPadding, kwInset, shortScrollPadding, shortScrollMargin,
-		shortBorderWidth, shortBorderStyle, propBorderColor} {
+	for _, name := range []string{computed.ShortMargin, computed.ShortPadding, kwInset, computed.ShortScrollPadding,
+		computed.ShortScrollMargin,
+		computed.ShortBorderWidth, computed.ShortBorderStyle, computed.PropBorderColor} {
 		writesShorthand(name, fourSidesText)
 	}
-	for _, name := range []string{shortMarginInline, shortMarginBlock, shortPaddingInline, shortPaddingBlock,
-		shortInsetInline, shortInsetBlock, shortScrollPaddingInline, shortScrollPaddingBlock, shortScrollMarginInline,
-		shortScrollMarginBlock, shortOverflow, shortOverscroll} {
+	for _, name := range []string{computed.ShortMarginInline, computed.ShortMarginBlock, computed.ShortPaddingInline,
+		computed.ShortPaddingBlock,
+		computed.ShortInsetInline, computed.ShortInsetBlock, computed.ShortScrollPaddingInline,
+		computed.ShortScrollPaddingBlock, computed.ShortScrollMarginInline,
+		computed.ShortScrollMarginBlock, computed.ShortOverflow, computed.ShortOverscroll} {
 		writesShorthand(name, pairText)
 	}
 	return true

@@ -3,11 +3,12 @@ package css
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
@@ -196,7 +197,8 @@ func TestTheTextLonghandsAreReadOnceAtParse(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{
-		"font-style", propSynthWeight, propSynthStyle, propSynthSmallCaps, propSynthPosition,
+		"font-style", computed.PropSynthWeight, computed.PropSynthStyle, computed.PropSynthSmallCaps,
+		computed.PropSynthPosition,
 		"-webkit-font-smoothing", "-webkit-text-fill-color", "line-clamp", "overflow-wrap", "text-box-edge",
 		"text-indent", "vertical-align",
 	} {

@@ -30,7 +30,7 @@ func readViewBoxValue(v []Component) (values.ViewBox, bool) {
 	return b, err == nil
 }
 
-var _ = writes(propObjectViewBox, viewBoxText, always)
+var _ = writes(computed.PropObjectViewBox, viewBoxText, always)
 
 // viewBoxText writes s's object-view-box as getComputedStyle reads it:
 // none, or its function with its lengths; "" where a length is one it

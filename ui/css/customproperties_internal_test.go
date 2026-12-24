@@ -21,9 +21,9 @@ func customsDeclared(t *testing.T, written string, parent map[string]string) (co
 	for i := range declarations {
 		d := &declarations[i]
 		switch d.Name() {
-		case propFontSize:
+		case computed.PropFontSize:
 			font.size = d
-		case propLineHeight:
+		case computed.PropLineHeight:
 			font.lineHeight = d
 		default:
 			customs = append(customs, d)

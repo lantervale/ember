@@ -37,7 +37,7 @@ func TestABorderImagesSourceKeepsItsGradientAndText(t *testing.T) {
 	} {
 		style := resolvedOn(t, Element{}, "color-scheme: dark; border-image-source: "+value)
 
-		for _, c := range []*computed.Computed{style, inheriting(t, style, propBorderImageSource)} {
+		for _, c := range []*computed.Computed{style, inheriting(t, style, computed.PropBorderImageSource)} {
 			got := c.BorderImage
 			assert.Equal(t, want.Source, got.Source, value)
 			assert.Equal(t, want.Gradient, got.Gradient, value)
@@ -55,10 +55,10 @@ func TestAMaskBoxImagesSourceIsItsAddress(t *testing.T) {
 		"url(a.png)":       "a.png",
 		`url("dir/b.png")`: "dir/b.png",
 	} {
-		style := resolvedOn(t, Element{}, propMaskBoxSource+": "+value)
+		style := resolvedOn(t, Element{}, computed.PropMaskBoxSource+": "+value)
 
 		assert.Equal(t, want, style.OwnRare().MaskBoxImage.Image.Source, value)
-		assert.Equal(t, want, inheriting(t, style, propMaskBoxSource).OwnRare().MaskBoxImage.Image.Source, value)
+		assert.Equal(t, want, inheriting(t, style, computed.PropMaskBoxSource).OwnRare().MaskBoxImage.Image.Source, value)
 	}
 }
 
@@ -78,7 +78,7 @@ func TestAMaskBordersSourceIsAnAddressAndItsText(t *testing.T) {
 	} {
 		style := resolvedOn(t, Element{}, "color-scheme: dark; mask-border-source: "+value)
 
-		for _, c := range []*computed.Computed{style, inheriting(t, style, propMaskBorderSource)} {
+		for _, c := range []*computed.Computed{style, inheriting(t, style, computed.PropMaskBorderSource)} {
 			got := c.OwnRare().MaskBorder.Image
 			assert.Equal(t, want.Source, got.Source, value)
 			assert.Equal(t, want.Text, got.Text, value)
@@ -125,9 +125,9 @@ func TestAnImagesSlicesAreReadSideBySideWithTheirFill(t *testing.T) {
 		{"fill 1 2 3 4", computed.Sides[computed.ImageSlice]{Top: num(1), Right: num(2), Bottom: num(3), Left: num(4)}, true},
 	}
 	slices := map[string]func(*computed.Computed) *computed.Image{
-		propBorderImageSlice: func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage },
-		propMaskBorderSlice:  func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image },
-		propMaskBoxSlice:     func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image },
+		computed.PropBorderImageSlice: func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage },
+		computed.PropMaskBorderSlice:  func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image },
+		computed.PropMaskBoxSlice:     func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image },
 	}
 	for name, get := range slices {
 		for _, c := range cases {

@@ -3,11 +3,13 @@ package css
 import (
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 var (
-	_ = writesShorthand(shortFont, fontText)
-	_ = specifiedForm(shortFont, fontForm)
+	_ = writesShorthand(computed.ShortFont, fontText)
+	_ = specifiedForm(computed.ShortFont, fontForm)
 )
 
 // fontForm is a specified font shorthand as Chrome serializes it, from
@@ -25,18 +27,19 @@ func fontForm(v []Component) string {
 	}
 
 	var parts []string
-	for _, name := range []string{propFontStyle, propCaps, propFontWeight, propFontStretch} {
+	for _, name := range []string{computed.PropFontStyle, computed.PropCaps, computed.PropFontWeight,
+		computed.PropFontStretch} {
 		if value, ok := long[name]; ok {
 			parts = append(parts, specified(name, value))
 		}
 	}
-	size := specified(propFontSize, long[propFontSize])
-	lineHeight, ok := long[propLineHeight]
+	size := specified(computed.PropFontSize, long[computed.PropFontSize])
+	lineHeight, ok := long[computed.PropLineHeight]
 	if ok && !isWord(lineHeight[0], kwNormal) {
-		size += " / " + specified(propLineHeight, lineHeight)
+		size += " / " + specified(computed.PropLineHeight, lineHeight)
 	}
 	parts = append(parts, size)
-	parts = append(parts, familyList(long[propFontFamily]))
+	parts = append(parts, familyList(long[computed.PropFontFamily]))
 
 	return strings.Join(parts, " ")
 }

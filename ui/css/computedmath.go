@@ -88,10 +88,11 @@ func numberText(name string, d Dim) (string, bool) {
 //nolint:gochecknoglobals // constant sets
 var (
 	unitRanged = map[string]bool{
-		propOpacity: true, "fill-opacity": true, "stroke-opacity": true, "flood-opacity": true, "stop-opacity": true,
+		computed.PropOpacity: true, "fill-opacity": true, "stroke-opacity": true, "flood-opacity": true, "stop-opacity": true,
 	}
 	wholeNumbered = map[string]bool{
-		propZIndex: true, propOrder: true, propOrphans: true, propWidows: true, propColumnCount: true,
+		computed.PropZIndex: true, computed.PropOrder: true, computed.PropOrphans: true, computed.PropWidows: true,
+		computed.PropColumnCount: true,
 	}
 )
 
@@ -211,4 +212,4 @@ func mathName(op computed.CalcOp) string {
 
 // opacity is written from the number it computes to, clamped to 0..1,
 // moving or still: 50% reads 0.5 and 300% reads 1.
-var _ = writes(propOpacity, func(s *computed.Computed) string { return decimal(s.Opacity) }, always)
+var _ = writes(computed.PropOpacity, func(s *computed.Computed) string { return decimal(s.Opacity) }, always)

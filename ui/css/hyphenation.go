@@ -13,10 +13,11 @@ const (
 )
 
 var (
-	_ = writes(propHyphens, func(s *computed.Computed) string { return s.Hyphenation.Hyphens }, always)
-	_ = writes(propHyphenateCharacter, func(s *computed.Computed) string { return s.Hyphenation.Character }, always)
-	_ = writes(propHyphenateChars, hyphenCharsText, always)
-	_ = writes(propHyphenateLines, hyphenLinesText, always)
+	_ = writes(computed.PropHyphens, func(s *computed.Computed) string { return s.Hyphenation.Hyphens }, always)
+	_ = writes(computed.PropHyphenateCharacter, func(s *computed.Computed) string { return s.Hyphenation.Character },
+		always)
+	_ = writes(computed.PropHyphenateChars, hyphenCharsText, always)
+	_ = writes(computed.PropHyphenateLines, hyphenLinesText, always)
 )
 
 var errHyphenChars = errors.New("expected one to three of auto or an integer of 1 or more")

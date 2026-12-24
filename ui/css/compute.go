@@ -48,11 +48,11 @@ var longhands = func() []longhand {
 // value the element decides; nil for the others.
 func initialOnElement(l longhand) any {
 	switch {
-	case l.name == propColor:
+	case l.name == computed.PropColor:
 		return canvasText()
 	case !l.current:
 		return nil
-	case l.name == propColumnRuleColor, l.name == propRowRuleColor:
+	case l.name == computed.PropColumnRuleColor, l.name == computed.PropRowRuleColor:
 		return values.RuleList[values.ColourValue]{
 			First: currentColour,
 			Entries: []values.RuleEntry[values.ColourValue]{

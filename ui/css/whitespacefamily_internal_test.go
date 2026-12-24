@@ -17,8 +17,8 @@ func TestAHalfOfWhiteSpaceIsReadByItsWordAlone(t *testing.T) {
 	_, ok = readWrapMode(word("fold"))
 	assert.False(t, ok)
 
-	assert.NotNil(t, languageProps[propCollapse].read, "a declaration reads it once, at parse")
-	assert.NotNil(t, languageProps[propTextWrapMode].read)
+	assert.NotNil(t, languageProps[computed.PropCollapse].read, "a declaration reads it once, at parse")
+	assert.NotNil(t, languageProps[computed.PropTextWrapMode].read)
 }
 
 func TestEachWordOfWhiteSpaceSetsItsHalfAlone(t *testing.T) {

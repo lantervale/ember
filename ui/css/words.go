@@ -18,8 +18,9 @@ import (
 var colored = map[string]bool{
 	"color": true, "background-color": true, "background-image": true, "border-top-color": true,
 	"border-right-color": true, "border-bottom-color": true, "border-left-color": true, "border-image-source": true,
-	"outline-color": true, "text-decoration-color": true, propColumnRuleColor: true, propRowRuleColor: true,
-	"accent-color": true, propEmphasisColor: true,
+	"outline-color": true, "text-decoration-color": true, computed.PropColumnRuleColor: true,
+	computed.PropRowRuleColor: true,
+	"accent-color":            true, computed.PropEmphasisColor: true,
 	"caret-color": true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
 	"backdrop-filter": true, "-webkit-text-stroke-color": true, "-webkit-text-fill-color": true,
 }
@@ -137,7 +138,7 @@ var blendModes = map[string]computed.BlendMode{
 var filterKinds = map[string]computed.FilterKind{
 	"blur": computed.Blur, "brightness": computed.Brightness, "contrast": computed.Contrast,
 	"grayscale":  computed.Grayscale,
-	"hue-rotate": computed.HueRotate, "invert": computed.Invert, propOpacity: computed.OpacityFilter,
+	"hue-rotate": computed.HueRotate, "invert": computed.Invert, computed.PropOpacity: computed.OpacityFilter,
 	"saturate": computed.Saturate,
 	"sepia":    computed.Sepia, "drop-shadow": computed.DropShadow,
 }

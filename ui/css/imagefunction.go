@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 const fnImage = "image"
@@ -104,7 +106,7 @@ func specifiedImageFunction(c Component) (string, bool) {
 // image, any other as a colour.
 func specifiedFill(c Component) string {
 	if c.Kind == Function && hasWord(c.Args, "from") {
-		return strings.ToLower(c.Text) + "(" + specified(propBackgroundImage, c.Args) + ")"
+		return strings.ToLower(c.Text) + "(" + specified(computed.PropBackgroundImage, c.Args) + ")"
 	}
-	return specifiedComponent(propBackgroundImage, c)
+	return specifiedComponent(computed.PropBackgroundImage, c)
 }

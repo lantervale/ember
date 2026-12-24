@@ -19,13 +19,13 @@ import (
 //nolint:gochecknoglobals // a lookup table
 var sideNames = func() map[string][]string {
 	out := map[string][]string{}
-	for _, name := range []string{shortMargin, shortPadding, kwInset} {
+	for _, name := range []string{computed.ShortMargin, computed.ShortPadding, kwInset} {
 		out[name] = properties.Shorthands[name]
 		for _, axis := range []string{"-block", "-inline"} {
 			out[name+axis] = []string{name + axis + "-start", name + axis + "-end"}
 		}
 	}
-	for _, name := range []string{shortBorderWidth, shortBorderStyle, propBorderColor} {
+	for _, name := range []string{computed.ShortBorderWidth, computed.ShortBorderStyle, computed.PropBorderColor} {
 		out[name] = properties.Shorthands[name]
 	}
 	return out
@@ -299,13 +299,13 @@ func specified(name string, v []Component) string {
 	if form, ok := specifiedForms[name]; ok {
 		return form(v)
 	}
-	if name == propPositionArea {
+	if name == computed.PropPositionArea {
 		return areaText(v, false)
 	}
-	if name == propContain {
+	if name == computed.PropContain {
 		return specifiedContain(v)
 	}
-	if name == propClipMargin {
+	if name == computed.PropClipMargin {
 		return specifiedClipMargin(v)
 	}
 	return specifiedText(name, v)
@@ -411,7 +411,7 @@ func identCase(name, text string) string {
 		return text
 	case strings.EqualFold(text, kwNaN):
 		return kwNaN
-	case name == propListStyleType:
+	case name == computed.PropListStyleType:
 		return styleName(text)
 	}
 	return strings.ToLower(text)
@@ -454,7 +454,7 @@ func specifiedNumber(v float64) string {
 // keepsCase reports a property whose identifiers are names, written as
 // given.
 func keepsCase(name string) bool {
-	if name == propFontFamily || name == shortFont || strings.HasSuffix(name, "-name") ||
+	if name == computed.PropFontFamily || name == computed.ShortFont || strings.HasSuffix(name, "-name") ||
 		strings.HasSuffix(name, "-anchor") {
 		return true
 	}
@@ -472,19 +472,21 @@ func takesLength(name string) bool {
 	if strings.HasSuffix(name, "-style") || strings.HasSuffix(name, "-color") || strings.HasPrefix(name, "line-") {
 		return false
 	}
-	if name == propBorderImageWidth || name == "mask-border-width" {
+	if name == computed.PropBorderImageWidth || name == "mask-border-width" {
 		return false
 	}
 	if strings.Contains(name, "rule-inset") {
 		return true
 	}
-	for _, end := range []string{propWidth, propHeight, "-radius", "-offset", "spacing", "gap", "-thickness",
+	for _, end := range []string{computed.PropWidth, computed.PropHeight, "-radius", "-offset", "spacing", "gap",
+		"-thickness",
 		"-indent", "-basis"} {
 		if strings.HasSuffix(name, end) {
 			return true
 		}
 	}
-	for _, p := range []string{shortMargin, shortPadding, kwInset, kwTop, kwRight, kwBottom, kwLeft, propFontSize,
+	for _, p := range []string{computed.ShortMargin, computed.ShortPadding, kwInset, kwTop, kwRight, kwBottom, kwLeft,
+		computed.PropFontSize,
 		"vertical-"} {
 		if strings.HasPrefix(name, p) {
 			return true

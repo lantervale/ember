@@ -1065,7 +1065,7 @@ var (
 	// colorIndex is color's place in longhands.
 	colorIndex = properties.Index["color"]
 	// displayIndex is display's.
-	displayIndex = properties.Index[propDisplay]
+	displayIndex = properties.Index[computed.PropDisplay]
 	// moving are the places in longhands of those that transition, in
 	// their order: the discrete ones under allow-discrete.
 	moving = func() []int {
