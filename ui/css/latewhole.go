@@ -2,7 +2,6 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // lateWhole is lateOf for a value whose functions ask more than a late value may
@@ -14,10 +13,10 @@ func lateWhole[Specified any](
 	name, written string,
 	v []Component,
 	read func([]Component) (Specified, bool),
-) *style.Late[Specified] {
+) *rules.Late[Specified] {
 	grammar := checks[name]
-	settle := func(el style.Element) (style.Value[Specified], bool) {
-		var none style.Value[Specified]
+	settle := func(el rules.Element) (rules.Value[Specified], bool) {
+		var none rules.Value[Specified]
 		on, answering := el.(answers)
 		if !answering {
 			return none, false
@@ -29,14 +28,14 @@ func lateWhole[Specified any](
 			return none, false
 		}
 		if keyword := globalKeyword(substituted); keyword != "" {
-			return style.Value[Specified]{Keyword: rules.KeywordNamed(keyword)}, true
+			return rules.Value[Specified]{Keyword: rules.KeywordNamed(keyword)}, true
 		}
 		specified, ok := readBy(grammar, read, substituted)
 
-		return style.Value[Specified]{Specified: specified}, ok
+		return rules.Value[Specified]{Specified: specified}, ok
 	}
 
-	return &style.Late[Specified]{For: settle}
+	return &rules.Late[Specified]{For: settle}
 }
 
 // settle is the value v of the property name, written in its declaration as

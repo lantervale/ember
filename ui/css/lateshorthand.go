@@ -4,13 +4,13 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/properties"
-	"github.com/lantervale/ember/ui/style"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // lateShorthand is the late value of the shorthand name whose value v is read
 // through variables: on an element, v is substituted as a longhand's is
 // (lateOf), split between the longhands, and each reads its share.
-func lateShorthand(name, written string, v []Component) *style.Late[shares] {
+func lateShorthand(name, written string, v []Component) *rules.Late[shares] {
 	longhands := properties.Shorthands[name]
 	read := func(substituted []Component) (shares, bool) {
 		written, err := expand(name, substituted)

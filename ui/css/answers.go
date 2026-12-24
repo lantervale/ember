@@ -8,13 +8,13 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/style"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // answers are what a reader asks of the element: what a late value asks
-// (style.Element), and what the token path asks besides.
+// (rules.Element), and what the token path asks besides.
 type answers interface {
-	style.Element
+	rules.Element
 	// alone says the value being settled is the element's own, whatever the
 	// rest of what is asked.
 	alone()
