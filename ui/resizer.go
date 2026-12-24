@@ -7,10 +7,13 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/paint"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // resizeDrag is a box being resized by its resizer: where the press
@@ -56,27 +59,40 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 	}
 	to := geom.V2(max(g.size.X+move.X, g.min.X), max(g.size.Y+move.Y, g.min.Y))
 	st, axes := b.Style, b.Style.Resize
-	inner := func(n float32, border, padding float32) string {
+	inner := func(n float32, border, padding float32) float32 {
 		if st.BoxSizing != computed.BorderBox {
 			n -= border + padding
 		}
-		return px(float32(math.Round(float64(n))))
+		return float32(math.Round(float64(n)))
 	}
 	control := isFormControl(g.n)
 	if axes.Width() && to.X != b.Size.X {
 		if control {
-			setDeclaration(g.n, "margin-left", px(b.Margin.Left))
-			setDeclaration(g.n, "margin-right", px(b.Margin.Right))
+			writeSize(g.n, "margin-left", b.Margin.Left, style.MarginLeft[style.Size])
+			writeSize(g.n, "margin-right", b.Margin.Right, style.MarginRight[style.Size])
 		}
-		setDeclaration(g.n, "width", inner(to.X, b.Border.Left+b.Border.Right, b.Padding.Left+b.Padding.Right))
+		writeSize(g.n, "width", inner(to.X, b.Border.Left+b.Border.Right, b.Padding.Left+b.Padding.Right), style.Width[style.Size])
 	}
 	if axes.Height() && to.Y != b.Size.Y {
 		if control {
-			setDeclaration(g.n, "margin-top", px(b.Margin.Top))
-			setDeclaration(g.n, "margin-bottom", px(b.Margin.Bottom))
+			writeSize(g.n, "margin-top", b.Margin.Top, style.MarginTop[style.Size])
+			writeSize(g.n, "margin-bottom", b.Margin.Bottom, style.MarginBottom[style.Size])
 		}
-		setDeclaration(g.n, "height", inner(to.Y, b.Border.Top+b.Border.Bottom, b.Padding.Top+b.Padding.Bottom))
+		writeSize(g.n, "height", inner(to.Y, b.Border.Top+b.Border.Bottom, b.Padding.Top+b.Padding.Bottom), style.Height[style.Size])
 	}
+}
+
+// writeSize gives n the property name of pixels in its style attribute, where a
+// page's script reads it as Chrome writes it; typed where no language writes the
+// attribute.
+func writeSize(n *Node, name string, pixels float32, typed func(style.Size) style.Declaration) {
+	text, written := styletext.Current().Redeclared(n.Style(), name, px(pixels))
+	if written {
+		n.SetStyle(text)
+		return
+	}
+
+	rules.SetStyled(n, typed(sizeOf(pixels)))
 }
 
 // isFormControl reports n a form control, whose margins Chrome writes

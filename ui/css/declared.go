@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -35,7 +37,7 @@ func SideShorthands() map[string][]string { return sideNames }
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its
 // sides, anything else whole.
 func declaredSides(d *Declaration) []Declared {
-	name, value := d.WrittenName(), sourceOf(d).value
+	name, value := d.WrittenName(), writtenComponents(d)
 	values := topLevel(value)
 	long, ok := sideNames[name]
 	if !ok || hasVar(value) || len(values) == 0 || len(values) > len(long) {
@@ -57,6 +59,22 @@ func declaredSides(d *Declaration) []Declared {
 		out[i] = declared(name, pick(i))
 	}
 	return out
+}
+
+// writtenComponents is the value of d as it was written, or as its text would
+// be for one written in Go.
+func writtenComponents(d *Declaration) []Component {
+	if d.Source() != nil {
+		return sourceOf(d).value
+	}
+
+	p := parser{toks: Tokenize(typedValueText(d))}
+	var value []Component
+	for p.peek().Kind != EOF {
+		value = append(value, p.component())
+	}
+
+	return value
 }
 
 // topLevel splits a value at its top-level white space.
@@ -377,4 +395,28 @@ func modernColorFunction(fn string) bool {
 // cssString is s as a CSS string.
 func cssString(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
+}
+
+// OwnText is what n alone declares as the text of one style attribute: its
+// attribute's and its typed declarations, the block written last after the
+// other. A typed value with no text is left out.
+func OwnText(n *dom.Node) string {
+	var blocks []string
+	for _, d := range rules.Styled(n) {
+		text, err := declarationWritten(d)
+		if err == nil {
+			blocks = append(blocks, text)
+		}
+	}
+
+	attribute := strings.TrimSpace(n.Style())
+	switch {
+	case attribute == "":
+	case dom.Data(n).TextLast:
+		blocks = append(blocks, attribute)
+	default:
+		blocks = append([]string{strings.TrimSuffix(attribute, ";")}, blocks...)
+	}
+
+	return strings.Join(blocks, "; ")
 }

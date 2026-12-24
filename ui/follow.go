@@ -7,8 +7,10 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // following is what a node follows: its entity, the offset, and where it
@@ -39,7 +41,7 @@ func Follow(target twod.Entity, offset geom.Vec2) Arg {
 func SetFollow(n *Node, target twod.Entity, offset geom.Vec2) {
 	if target == nil {
 		if f, _ := dom.Data(n).Follow.(*following); f != nil && f.hidden {
-			setStyleVar(n, "visibility", "")
+			rules.Unstyle(n, "visibility")
 		}
 		dom.Data(n).Follow = nil
 		followings.Add(1)
@@ -95,7 +97,7 @@ func (d *Document) follow(c *twod.Canvas) bool {
 		ok = ok && at.X >= screen.X && at.Y >= screen.Y && at.X <= screen.X+screen.W && at.Y <= screen.Y+screen.H
 		if ok != !f.hidden {
 			f.hidden = !ok
-			setStyleVar(n, "visibility", map[bool]string{true: "", false: "hidden"}[ok])
+			showFollower(n, ok)
 			moved = true
 		}
 		if !ok {
@@ -108,12 +110,20 @@ func (d *Document) follow(c *twod.Canvas) bool {
 			continue
 		}
 		f.left, f.top, f.placed = left, top, true
-		setStyleVar(n, "position", "absolute")
-		setStyleVar(n, "left", px(left))
-		setStyleVar(n, "top", px(top))
+		rules.SetStyled(n, style.Position(style.PositionAbsolute))
+		styleAt(n, left, top)
 		moved = true
 	}
 	return moved
+}
+
+func showFollower(n *Node, on bool) {
+	if on {
+		rules.Unstyle(n, "visibility")
+		return
+	}
+
+	rules.SetStyled(n, style.Visibility(style.VisibilityHidden))
 }
 
 // containerOrigin is the padding box's top-left of n's containing block

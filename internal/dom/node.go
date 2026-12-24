@@ -342,11 +342,27 @@ func (n *Node) RemoveAttr(name string) {
 	}
 }
 
+// SetStyle replaces the text of the style attribute. Written last, it wins
+// over the typed declarations (SetStyled) on a property both give, even when
+// the text is the one it had.
 func (n *Node) SetStyle(css string) {
-	if n.style != css {
-		n.style = css
-		n.mark(DirtyStyle)
+	overTyped := n.pipe.Styled != nil && !n.pipe.TextLast
+	if n.style == css && !overTyped {
+		return
 	}
+
+	n.style = css
+	n.pipe.TextLast = true
+	n.mark(DirtyStyle)
+}
+
+// SetStyled replaces the declarations n is given typed, beside its style
+// attribute's text, over which they win; nil for none. Package rules makes
+// them and reads them back.
+func (n *Node) SetStyled(declarations any) {
+	n.pipe.Styled = declarations
+	n.pipe.TextLast = false
+	n.mark(DirtyStyle)
 }
 
 func (n *Node) AddClass(c string) {

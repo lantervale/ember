@@ -13,8 +13,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	uicss "github.com/lantervale/ember/ui/css"
 )
 
 const windowSheet = `
@@ -66,13 +68,23 @@ func (l *live) drag(from, to geom.Vec2) {
 	l.frames(2)
 }
 
-func styleOf(n *ui.Node, property string) string {
-	for _, d := range strings.Split(n.Style(), ";") {
-		if k, v, ok := strings.Cut(d, ":"); ok && strings.TrimSpace(k) == property {
-			return strings.TrimSpace(v)
+// typedOf is the text of what the element n is given typed for property, "" for
+// nothing.
+func typedOf(n *ui.Node, property string) string {
+	for _, d := range rules.Styled(n) {
+		if d.Name() == property {
+			return strings.TrimSuffix(strings.TrimPrefix(uicss.OwnText(only(d)), property+": "), ";")
 		}
 	}
+
 	return ""
+}
+
+func only(d *rules.Declaration) *ui.Node {
+	n := ui.Div()
+	rules.SetStyled(n, *d)
+
+	return n
 }
 
 func TestAWindowIsDraggedByItsBar(t *testing.T) {
@@ -80,9 +92,80 @@ func TestAWindowIsDraggedByItsBar(t *testing.T) {
 	l := windowDoc(t, w)
 	b := bar.Box()
 	l.drag(geom.V2(b.X+100, b.Y+10), geom.V2(b.X+150, b.Y+70))
-	assert.Equal(t, "90px", styleOf(w, "left"))
-	assert.Equal(t, "90px", styleOf(w, "top"))
+	assert.Equal(t, "90px", typedOf(w, "left"))
+	assert.Equal(t, "90px", typedOf(w, "top"))
 	assert.InDelta(t, 90, w.Box().X, 0.01, "laid out where it was dropped")
+}
+
+// dragged is a window dragged to 90, 90, its style attribute written before.
+func dragged(t *testing.T, attribute string) (*live, *ui.Node) {
+	t.Helper()
+	w, bar, _ := win(css.Style(attribute))
+	l := windowDoc(t, w)
+
+	b := bar.Box()
+	grab := geom.V2(b.X+100, b.Y+10)
+	move := geom.V2(90-w.Box().X, 90-w.Box().Y)
+	l.drag(grab, grab.Add(move))
+
+	return l, w
+}
+
+func TestADraggedWindowMovesWhateverItsAttributeSaid(t *testing.T) {
+	_, w := dragged(t, "left: 10px; top: 20px")
+
+	assert.InDelta(t, 90, w.Box().X, 0.01)
+	assert.InDelta(t, 90, w.Box().Y, 0.01)
+}
+
+func TestAStyleAttributeWrittenAfterADragMovesTheWindow(t *testing.T) {
+	l, w := dragged(t, "left: 10px; top: 20px")
+
+	css.SetStyle(w, "left: 10px; top: 20px")
+	l.frames(2)
+
+	assert.InDelta(t, 10, w.Box().X, 0.01, "the same text, written again")
+	assert.InDelta(t, 20, w.Box().Y, 0.01)
+
+	css.SetStyle(w, "left: 30px")
+	l.frames(2)
+
+	assert.InDelta(t, 30, w.Box().X, 0.01)
+	assert.InDelta(t, 90, w.Box().Y, 0.01, "the text says nothing of top")
+}
+
+func TestAStyleAttributeThatSaysNothingOfThePlaceLeavesADraggedWindow(t *testing.T) {
+	l, w := dragged(t, "color: red")
+
+	css.SetStyle(w, "color: blue")
+	l.frames(2)
+
+	assert.InDelta(t, 90, w.Box().X, 0.01)
+	assert.InDelta(t, 90, w.Box().Y, 0.01)
+}
+
+// The limit of decision 0299: CSSOM has no other way to write one property
+// than the attribute's whole text, so an old place in it counts as written.
+func TestAScriptThatWritesOnePropertyWritesTheOldPlaceAgain(t *testing.T) {
+	l, w := dragged(t, "left: 10px; top: 20px")
+
+	css.SetStyle(w, w.Style()+"; color: blue")
+	l.frames(2)
+
+	assert.InDelta(t, 10, w.Box().X, 0.01)
+	assert.InDelta(t, 20, w.Box().Y, 0.01)
+}
+
+func TestAnImportantAttributeWinsOverADrag(t *testing.T) {
+	_, w := dragged(t, "left: 10px !important")
+
+	assert.InDelta(t, 10, w.Box().X, 0.01)
+}
+
+func TestADragLeavesTheStyleAttribute(t *testing.T) {
+	_, w := dragged(t, "color: red")
+
+	assert.Equal(t, "color: red", w.Style())
 }
 
 func TestADragKeepsTheBarInTheWindow(t *testing.T) {
@@ -90,7 +173,7 @@ func TestADragKeepsTheBarInTheWindow(t *testing.T) {
 	l := windowDoc(t, w)
 	b := bar.Box()
 	l.drag(geom.V2(b.X+100, b.Y+10), geom.V2(b.X+100, b.Y-200))
-	assert.Equal(t, "0px", styleOf(w, "top"), "the bar never goes above the window")
+	assert.Equal(t, "0px", typedOf(w, "top"), "the bar never goes above the window")
 	l.drag(geom.V2(w.Box().X+100, w.Box().Y+10), geom.V2(900, 600))
 	assert.LessOrEqual(t, w.Box().X, float32(640-20), "at least a bar's height of it stays in")
 	assert.LessOrEqual(t, w.Box().Y, float32(360-20))
@@ -103,7 +186,7 @@ func TestAZoomedWindowIsNotDragged(t *testing.T) {
 	require.Equal(t, float32(0), w.Box().X)
 	l.drag(geom.V2(100, 10), geom.V2(200, 100))
 	assert.Equal(t, float32(0), w.Box().X)
-	assert.Empty(t, styleOf(w, "left"))
+	assert.Empty(t, typedOf(w, "left"))
 }
 
 func TestAResizableWindowIsResizedByItsEdgesWithinItsMinimum(t *testing.T) {
@@ -140,10 +223,10 @@ func TestAPressRaisesAWindowOverTheOthers(t *testing.T) {
 	b, _, _ := win(css.Style("left: 300px"))
 	l := windowDoc(t, a, b)
 	l.clickAt(a.Children()[1])
-	za := styleOf(a, "z-index")
+	za := typedOf(a, "z-index")
 	require.NotEmpty(t, za)
 	l.clickAt(b.Children()[1])
-	assert.Greater(t, styleOf(b, "z-index"), za)
+	assert.Greater(t, typedOf(b, "z-index"), za)
 	assert.Same(t, a, a.Parent().Children()[0], "raising never moves the node")
 }
 
@@ -200,7 +283,7 @@ func TestAPressOnAControlInTheBarClicksItRatherThanDragging(t *testing.T) {
 	l := windowDoc(t, w)
 	b := back.Box()
 	l.drag(b.Center(), b.Center().Add(geom.V2(30, 30)))
-	assert.Empty(t, styleOf(w, "left"), "no drag from a button in the bar")
+	assert.Empty(t, typedOf(w, "left"), "no drag from a button in the bar")
 	l.clickAt(back)
 	assert.Contains(t, l.clicks, back)
 }
@@ -267,7 +350,7 @@ func TestAWindowIsPlacedSizedAndFoldedByCodeWithoutEvents(t *testing.T) {
 	l.doc.SizeWindow(w, geom.V2(180, 0))
 	l.frames(1)
 	assert.InDelta(t, 180, w.Box().W, 0.01)
-	assert.Equal(t, "90px", styleOf(w, "height"), "a side of 0 left as it was")
+	assert.Equal(t, "90px", typedOf(w, "height"), "a side of 0 left as it was")
 	assert.False(t, l.doc.MovedByUser(w), "placed by the game, not moved by the user")
 }
 
