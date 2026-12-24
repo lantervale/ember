@@ -14,6 +14,8 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 	for _, c := range []struct{ name, src, want string }{
 		{"margin-inline", "0", "0px"},
 		{"line-height", "0", "0"},
+		{"text-indent", "0", "0px"},
+		{"text-indent", "each-line 0", "0px each-line"},
 		{"border-image-width", "0", "0"},
 		{"border-image-width", "0 1 2px", "0 1 2px"},
 		{"mask-border-width", "0", "0"},
