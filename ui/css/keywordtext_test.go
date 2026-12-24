@@ -1,29 +1,22 @@
 package css //nolint:testpackage // tests the unexported writer
 
-import (
-	"testing"
-
-	"github.com/lantervale/ember/internal/computed"
-)
+import "testing"
 
 func TestAKeywordIsWrittenAsTheOneWordOfItsValue(t *testing.T) {
-	get := func(c *computed.Computed) *bool { return &c.Isolate }
-	write := keywordText(get, map[string]bool{"auto": false, "isolate": true})
-	c := computed.Blank()
+	write := keywordMoving(map[string]bool{"auto": false, "isolate": true})
 
-	c.Isolate = true
-
-	if got := write(c); got != "isolate" {
+	if got := write(true); got != "isolate" {
 		t.Errorf("%q, want isolate", got)
 	}
 }
 
 func TestAKeywordOfSeveralWordsIsLeftToItsDeclaredValue(t *testing.T) {
-	get := func(c *computed.Computed) *bool { return &c.Isolate }
-	write := keywordText(get, map[string]bool{"auto": false, "normal": false, "isolate": true})
-	c := computed.Blank()
+	write := keywordMoving(map[string]bool{"auto": false, "normal": false, "isolate": true})
 
-	if got := write(c); got != "" {
+	if got := write(false); got != "" {
 		t.Errorf("%q, want none of the two words", got)
+	}
+	if got := write("isolate"); got != "" {
+		t.Errorf("%q, want nothing for a value of another type", got)
 	}
 }

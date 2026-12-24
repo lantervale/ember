@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func textInputLook() []rule {
 	field := selector.Class("kit-text-input")
@@ -50,12 +53,12 @@ func textInputLook() []rule {
 		),
 		// The search field's clear button: a muted disc with an × in the window colour, at the
 		// field's right.
-		on(searchField,
-			"position: relative",
-			"display: inline-block",
+		typed(searchField,
+			style.Position(style.PositionRelative),
+			style.Display(style.DisplayInlineBlock),
 		),
-		on(searchField.Child(search),
-			"padding-right: 25px",
+		typed(searchField.Child(search),
+			style.PaddingRight(style.Px(25)),
 		),
 		on(selector.Class("kit-search-clear"),
 			"position: absolute",

@@ -1901,29 +1901,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get).lateProp(keywords(m))
-	p.anim.text = keywordText(get, m)
-	return p
-}
-
-// keywordText writes a keyword longhand while an animation or a
-// transition moves it: the one keyword of m its value is, "" where none
-// or several are, the declared value then read.
-func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) func(s *computed.Computed) string {
-	return func(s *computed.Computed) string {
-		value := *get(s)
-		found := ""
-		for word, v := range m {
-			if v != value {
-				continue
-			}
-			if found != "" {
-				return ""
-			}
-			found = word
-		}
-		return found
-	}
+	return describedKeyword(get).lateProp(keywords(m))
 }
 
 // lengthField is a length longhand of the table, settled late on the element
@@ -1940,13 +1918,13 @@ func gapField(get func(*computed.Computed) *computed.Length) prop {
 // colorField is a colour longhand of the table, settled late on the element
 // where its value is read through variables (late.go), as width is.
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
-	return describedColor(get, how).lateProp()
+	return describedColor(get, how).lateProp(colourLanguage(false))
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
 func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
-	return describedCurrentColor(f, get).lateProp()
+	return describedCurrentColor(f, get).lateProp(colourLanguage(false))
 }
 
 // currentColorMoving is how a colour that may be currentColor, marked by
@@ -2422,7 +2400,7 @@ var props = func() map[string]prop {
 				one(readLength), (*ctx).resolveSpacing, textSpacings),
 			spacingDeclared,
 		),
-		"color": describedTextColor().lateProp(),
+		"color": describedTextColor().lateProp(colourLanguage(false)),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
@@ -2451,8 +2429,14 @@ var props = func() map[string]prop {
 			flips[string]()),
 		propBaselineShift: onElement(func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			one(readBaselineShift), (*ctx).resolveBaselineShift, baselineShiftMoving),
-		propWhiteSpaceTrim: plain(func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
-			whiteSpaceTrimOf, flips[string]()),
+		propWhiteSpaceTrim: writtenBy(
+			plain(
+				func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
+				whiteSpaceTrimOf,
+				flips[string](),
+			),
+			trimText,
+		),
 		"text-align": keyword(func(c *computed.Computed) *computed.TextAlign { return &c.TextAlign },
 			map[string]computed.TextAlign{"start": computed.Start, "end": computed.End, "left": computed.Left,
 				"right":  computed.Right,
@@ -2748,7 +2732,7 @@ func scrollbarColor() prop {
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
 func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
-	return describedAutoColor(f, get).lateProp()
+	return describedAutoColor(f, get).lateProp(colourLanguage(true))
 }
 
 // autoColorMoving is how a colour that may be auto or currentColor, marked

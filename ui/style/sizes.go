@@ -80,6 +80,37 @@ func MarginXY[X, Y SizeValue](across X, down Y) Group {
 	}
 }
 
+// Top is how far the top edge of a positioned element is from the top of what
+// it is placed in, or how far a relative one is moved down; below 0 it goes beyond.
+func Top[V SizeValue](value V) Declaration {
+	return declare[Size]("top", value)
+}
+
+// Right is Top from the right edge.
+func Right[V SizeValue](value V) Declaration {
+	return declare[Size]("right", value)
+}
+
+// Bottom is Top from the bottom edge.
+func Bottom[V SizeValue](value V) Declaration {
+	return declare[Size]("bottom", value)
+}
+
+// Left is Top from the left edge.
+func Left[V SizeValue](value V) Declaration {
+	return declare[Size]("left", value)
+}
+
+// Inset is the same distance from the four edges.
+func Inset[V SizeValue](all V) Group {
+	return Group{
+		Top(all),
+		Right(all),
+		Bottom(all),
+		Left(all),
+	}
+}
+
 // RowGap is the room between the rows of a flex container or a grid, Auto what the
 // layout gives by itself.
 func RowGap[V SizeValue](value V) Declaration {
@@ -132,26 +163,5 @@ func BorderRadius[V SizeValue](all V) Group {
 // declareCorner gives the property name a round corner of value, a Size or what
 // may stand for one.
 func declareCorner(name string, value any) Declaration {
-	switch radius := value.(type) {
-	case Size:
-		return declare[values.Corner](name, values.RoundCorner(radius))
-	case *Late[Size]:
-		return declare[values.Corner](name, lateCorner(radius))
-	default:
-		return declare[values.Corner](name, value)
-	}
-}
-
-// lateCorner is the round corner of a radius only an element can settle.
-func lateCorner(radius *Late[Size]) *Late[values.Corner] {
-	return &Late[values.Corner]{
-		For: func(el Element) (Value[values.Corner], bool) {
-			settled, ok := radius.For(el)
-
-			return Value[values.Corner]{
-				Specified: values.RoundCorner(settled.Specified),
-				Keyword:   settled.Keyword,
-			}, ok
-		},
-	}
+	return declareFrom(name, value, values.RoundCorner)
 }

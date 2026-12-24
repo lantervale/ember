@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func labelLook() []rule {
 	label := selector.Class("kit-label")
@@ -20,13 +23,13 @@ func labelLook() []rule {
 			"overflow: hidden",
 			"text-overflow: ellipsis",
 		),
-		on(label.Class("kit-center"),
-			"display: block",
-			"text-align: center",
+		typed(label.Class("kit-center"),
+			style.Display(style.DisplayBlock),
+			style.TextAlign(style.TextAlignCenter),
 		),
-		on(label.Class("kit-right"),
-			"display: block",
-			"text-align: right",
+		typed(label.Class("kit-right"),
+			style.Display(style.DisplayBlock),
+			style.TextAlign(style.TextAlignRight),
 		),
 
 		on(selector.Class("kit-caps"),

@@ -1,6 +1,7 @@
 package css_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,7 +32,69 @@ func TestABoxSizeWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 		"border-top-right-radius: 50%":     style.BorderTopRightRadius(style.Percent(50)),
 		"border-bottom-right-radius: 1em":  style.BorderBottomRightRadius(style.Em(1)),
 		"border-bottom-left-radius: unset": style.BorderBottomLeftRadius(style.Unset),
+		"height: 40px":                     style.Height(style.Px(40)),
+		"min-width: 0px":                   style.MinWidth(style.Px(0)),
+		"min-height: auto":                 style.MinHeight(style.Auto),
+		"top: -4px":                        style.Top(style.Px(-4)),
+		"right: 100%":                      style.Right(style.Percent(100)),
+		"bottom: auto":                     style.Bottom(style.Auto),
+		"left: 1em":                        style.Left(style.Em(1)),
+		"flex-basis: 0px":                  style.FlexBasis(style.Px(0)),
+		"flex-basis: min-content":          style.FlexBasis(style.MinContent),
 	})
+}
+
+func TestAFontSizeWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
+	t.Parallel()
+
+	saysAsWritten(t, map[string]style.Declaration{
+		"font-size: 13px":      style.FontSize(style.Px(13)),
+		"font-size: 1.5em":     style.FontSize(style.Em(1.5)),
+		"font-size: 2rem":      style.FontSize(style.Rem(2)),
+		"font-size: 120%":      style.FontSize(style.Percent(120)),
+		"font-size: xx-small":  style.FontSize(style.FontSizeXXSmall),
+		"font-size: x-small":   style.FontSize(style.FontSizeXSmall),
+		"font-size: small":     style.FontSize(style.FontSizeSmall),
+		"font-size: medium":    style.FontSize(style.FontSizeMedium),
+		"font-size: large":     style.FontSize(style.FontSizeLarge),
+		"font-size: x-large":   style.FontSize(style.FontSizeXLarge),
+		"font-size: xx-large":  style.FontSize(style.FontSizeXXLarge),
+		"font-size: xxx-large": style.FontSize(style.FontSizeXXXLarge),
+		"font-size: smaller":   style.FontSize(style.FontSizeSmaller),
+		"font-size: larger":    style.FontSize(style.FontSizeLarger),
+		"font-size: inherit":   style.FontSize(style.Inherit),
+	})
+}
+
+func TestAFlexFactorWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
+	t.Parallel()
+
+	saysAsWritten(t, map[string]style.Declaration{
+		"flex-grow: 1":      style.FlexGrow(1),
+		"flex-grow: 0.5":    style.FlexGrow(0.5),
+		"flex-grow: unset":  style.FlexGrow(style.Unset),
+		"flex-shrink: 0":    style.FlexShrink(0),
+		"flex-shrink: 2.25": style.FlexShrink(2.25),
+	})
+}
+
+func TestASheetDropsAFlexFactorBelowZero(t *testing.T) {
+	t.Parallel()
+
+	for said, factor := range map[string]style.Declaration{
+		"flex-grow does not take -1":     style.FlexGrow(-1),
+		"flex-shrink does not take -0.5": style.FlexShrink(-0.5),
+		"flex-grow does not take NaN":    style.FlexGrow(math.NaN()),
+	} {
+		t.Run(said, func(t *testing.T) {
+			t.Parallel()
+			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), factor))
+
+			require.Len(t, warns, 1)
+			assert.Equal(t, said, warns[0].Msg)
+			assert.Empty(t, sheet.Rules[0].Declarations())
+		})
+	}
 }
 
 // A shorthand from Go gives an element what its text does.
@@ -45,6 +108,10 @@ func TestAShorthandWrittenInGoIsTheOneOfItsText(t *testing.T) {
 		"margin: 0px auto":   style.MarginXY(style.Auto, style.Px(0)),
 		"gap: 6px":           style.Gap(style.Px(6)),
 		"border-radius: 50%": style.BorderRadius(style.Percent(50)),
+		"inset: 5px":         style.Inset(style.Px(5)),
+		"flex: none":         style.Flex(0, 0, style.Auto),
+		"flex: 1":            style.Flex(1, 1, style.Percent(0)),
+		"flex: 2 0.5 40px":   style.Flex(2, 0.5, style.Px(40)),
 	} {
 		t.Run(text, func(t *testing.T) {
 			t.Parallel()
@@ -82,6 +149,15 @@ func TestASheetDropsASizeItsPropertyDoesNotTake(t *testing.T) {
 	}
 	properties := map[string]func(style.Size) style.Declaration{
 		"width":                      style.Width[style.Size],
+		"height":                     style.Height[style.Size],
+		"min-width":                  style.MinWidth[style.Size],
+		"min-height":                 style.MinHeight[style.Size],
+		"top":                        style.Top[style.Size],
+		"right":                      style.Right[style.Size],
+		"bottom":                     style.Bottom[style.Size],
+		"left":                       style.Left[style.Size],
+		"flex-basis":                 style.FlexBasis[style.Size],
+		"font-size":                  style.FontSize[style.Size],
 		"padding-top":                style.PaddingTop[style.Size],
 		"padding-right":              style.PaddingRight[style.Size],
 		"padding-bottom":             style.PaddingBottom[style.Size],

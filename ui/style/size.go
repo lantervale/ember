@@ -55,3 +55,13 @@ func Width[V SizeValue](value V) Declaration {
 func Height[V SizeValue](value V) Declaration {
 	return declare[Size]("height", value)
 }
+
+// MinWidth is the width an element is never narrower than, whatever its Width.
+func MinWidth[V SizeValue](value V) Declaration {
+	return declare[Size]("min-width", value)
+}
+
+// MinHeight is MinWidth down the page.
+func MinHeight[V SizeValue](value V) Declaration {
+	return declare[Size]("min-height", value)
+}

@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // shortcodesLook draws the shortcode suggestions: a panel under the field, above it when there
 // is no room below (data-side, set by ui), each emoji then its :name: muted, the picked one
@@ -10,9 +13,9 @@ func shortcodesLook() []rule {
 	suggestion := selector.Class("ember-suggestion")
 
 	return []rule{
-		on(selector.Class("kit-shortcode-field"),
-			"position: relative",
-			"display: inline-block",
+		typed(selector.Class("kit-shortcode-field"),
+			style.Position(style.PositionRelative),
+			style.Display(style.DisplayInlineBlock),
 		),
 		on(suggestions,
 			"position: absolute",
@@ -28,8 +31,8 @@ func shortcodesLook() []rule {
 			"border-radius: 6px",
 			"text-shadow: none",
 		),
-		on(suggestions.Attr(selector.Attr("hidden")),
-			"display: none",
+		typed(suggestions.Attr(selector.Attr("hidden")),
+			style.Display(style.DisplayNone),
 		),
 		on(suggestions.Attr(selector.Attr("data-side").Equals("above")),
 			"top: auto",
@@ -47,8 +50,8 @@ func shortcodesLook() []rule {
 		on(suggestion.Attr(selector.Attr("aria-selected").Equals("true")),
 			"background-color: var(--hover-color)",
 		).also(suggestion.Hover()),
-		on(selector.Class("ember-suggestion-emoji"),
-			"color: #fff",
+		typed(selector.Class("ember-suggestion-emoji"),
+			style.Color(style.Hex("#fff")),
 		),
 		on(selector.Class("ember-suggestion-name"),
 			"color: var(--muted-color)",
