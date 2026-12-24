@@ -4,7 +4,6 @@ package rules
 // a cell's background. Its declarations are the author's, under every rule of
 // every sheet (decision 0092).
 type Hint struct {
-	// Elements are the names of the elements it is read on.
 	// Elements are the names of its elements, OtherElements for those ember has none
 	// for.
 	Elements  []string
