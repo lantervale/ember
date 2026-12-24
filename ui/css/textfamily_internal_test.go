@@ -3,11 +3,11 @@ package css
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
@@ -73,20 +73,20 @@ func TestCurrentcolorLeavesTheGlyphsToColor(t *testing.T) {
 func TestALineClampIsItsLinesAndTheWordsBesideThem(t *testing.T) {
 	t.Parallel()
 
-	for text, want := range map[string]computedClamp{
+	for text, want := range map[string]values.LineClamp{
 		"none":                {},
-		"3":                   {lines: 3},
-		"auto":                {auto: true},
-		"2 no-ellipsis":       {lines: 2, noEllipsis: true},
-		"auto -webkit-legacy": {auto: true, legacy: true},
+		"3":                   {Lines: 3},
+		"auto":                {Auto: true},
+		"2 no-ellipsis":       {Lines: 2, NoEllipsis: true},
+		"auto -webkit-legacy": {Auto: true, Legacy: true},
 	} {
 		style := resolvedOn(t, Element{}, "line-clamp: "+text)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, "line-clamp")} {
-			assert.Equal(t, want.lines, c.LineClamp, text)
-			assert.Equal(t, want.noEllipsis, c.NoEllipsis, text)
-			assert.Equal(t, want.auto, c.ClampAuto, text)
-			assert.Equal(t, want.legacy, c.ClampLegacy, text)
+			assert.Equal(t, want.Lines, c.LineClamp, text)
+			assert.Equal(t, want.NoEllipsis, c.NoEllipsis, text)
+			assert.Equal(t, want.Auto, c.ClampAuto, text)
+			assert.Equal(t, want.Legacy, c.ClampLegacy, text)
 		}
 	}
 }

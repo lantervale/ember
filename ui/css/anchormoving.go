@@ -138,12 +138,12 @@ var (
 //
 //nolint:gochecknoglobals // a fixed table
 var spanWords = map[computed.AreaSpan][2]string{
-	startTrack:  {kwLeft, kwTop},
-	centerTrack: {kwCenter, kwCenter},
-	endTrack:    {kwRight, kwBottom},
-	spanStart:   {"span-left", "span-top"},
-	spanEnd:     {"span-right", "span-bottom"},
-	spanAll:     {kwSpanAll, kwSpanAll},
+	computed.StartTrack:  {kwLeft, kwTop},
+	computed.CenterTrack: {kwCenter, kwCenter},
+	computed.EndTrack:    {kwRight, kwBottom},
+	computed.SpanStart:   {"span-left", "span-top"},
+	computed.SpanEnd:     {"span-right", "span-bottom"},
+	computed.SpanAll:     {kwSpanAll, kwSpanAll},
 }
 
 // positionAreaText is position-area as getComputedStyle writes the value
