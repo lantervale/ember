@@ -339,14 +339,9 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	}
 	t.rekey = true
 	t.given = slices.Clone(sheets)
-	agent := userAgent()
-	switch {
-	case t.env.initial != nil:
-		agent = ownFamilyAgent(t.browser)
-	case t.browser:
-		agent = browserAgent()
-	}
-	t.all = slices.Concat([]*rules.Sheet{agent}, t.defaults, sheets)
+	ownFamily := t.env.initial != nil
+	look := defaultLookPlug(t.browser, ownFamily)
+	t.all = slices.Concat([]*rules.Sheet{look}, t.defaults, sheets)
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
