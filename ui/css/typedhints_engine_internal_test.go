@@ -92,3 +92,26 @@ func TestAnAttributeOfTheTableHintsWhatIsInside(t *testing.T) {
 	assert.True(t, hintsBelow(ofTheTable, "[wide"))
 	assert.False(t, hintsBelow(ofTheTable, "[border"), "one that no hint reads")
 }
+
+func TestTheLooksOwnHintsReadNoText(t *testing.T) {
+	hintings := hintingsOf([]*Sheet{userAgent()})
+	hinted := map[string]*dom.Node{
+		"a cell's colour":    attrs(el(dom.Td, ""), "bgcolor", "red"),
+		"a table's border":   attrs(el(dom.Table, ""), "border", "2"),
+		"a picture's width":  attrs(el(dom.Img, ""), "width", "10"),
+		"a font's faces":     attrs(el(dom.Font, ""), "face", "Go, monospace"),
+		"a block's lines":    attrs(el(dom.P, ""), "align", "center"),
+		"a page's picture":   attrs(el(dom.Body, ""), "background", "a.png"),
+		"a list's letters":   attrs(el(dom.Ol, ""), "type", "A"),
+		"a line of a colour": attrs(el(dom.Hr, ""), "color", "red"),
+	}
+
+	for name, n := range hinted {
+		declared := appendHints(nil, n, hintings, nil)
+
+		assert.NotEmpty(t, declared, name)
+		for _, d := range declared {
+			assert.Nil(t, d.Source(), "%s: %s", name, d.Name())
+		}
+	}
+}

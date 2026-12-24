@@ -7,18 +7,6 @@ type longhandHalves struct {
 	languageProp
 }
 
-// bothHalves are the longhands' halves, by name.
-//
-//nolint:gochecknoglobals // derived from the two tables
-var bothHalves = func() map[string]longhandHalves {
-	out := make(map[string]longhandHalves, len(engineProps))
-	for name, engine := range engineProps {
-		out[name] = longhandHalves{engine, languageProps[name]}
-	}
-
-	return out
-}()
-
 // met is a longhand of its own, its engine's half and its language's.
 func met(engine engineProp, language languageProp) longhandHalves {
 	return longhandHalves{engine, language}
