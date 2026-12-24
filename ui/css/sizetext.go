@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // column-width and flex-basis, written from the style they compute to,
 // moving or still: a calculation of lengths as its px, as Chrome computes

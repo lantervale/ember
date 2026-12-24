@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // MatchedRules is what the cascade found for the element n at the last

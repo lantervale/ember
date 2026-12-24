@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // describedOn is a longhand the element works out, described in three
 // parts: read as its specified value with nothing of the element, resolved

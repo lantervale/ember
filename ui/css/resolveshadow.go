@@ -2,7 +2,7 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // resolveShadows is a list of shadows on the element: each length in

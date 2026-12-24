@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // String is s in the text of CSS, built from its parts in one order: the type,

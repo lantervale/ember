@@ -4,7 +4,7 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // describedLayers is a longhand of layers, a comma-separated list,

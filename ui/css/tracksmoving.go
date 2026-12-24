@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unique"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // A grid's template tracks, written from the style they show while a

@@ -3,8 +3,8 @@ package conditions
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // ContainerQuery asks a container, the nearest above the element that has its

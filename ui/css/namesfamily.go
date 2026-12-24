@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // The longhands that name things, quotes, hyphenate-character and the anchor
 // names, described in three parts: each read as the words and strings the

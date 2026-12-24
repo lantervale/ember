@@ -8,8 +8,8 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 //nolint:gochecknoglobals // the properties compared, a test table

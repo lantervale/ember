@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // pass remembers through one restyle pass what the tree, which stands

@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The readers of the font and text longhands that set several fields: their

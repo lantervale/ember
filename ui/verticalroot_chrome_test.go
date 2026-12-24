@@ -15,10 +15,10 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 const verticalRootPage = `html { margin: 0 30px 0 0; border: 4px solid #335; padding: 6px; }

@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // row-gap and column-gap, written from the style they compute to, moving
 // or still: normal, held as auto, written as normal, and a calculation of

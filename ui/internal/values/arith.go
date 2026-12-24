@@ -4,7 +4,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // Add is d plus o, or minus o for sign -1; false when their types can't

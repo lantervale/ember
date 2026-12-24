@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // popoverKind is what an element's popover attribute makes it.

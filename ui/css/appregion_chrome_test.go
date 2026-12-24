@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestAppRegionComputesAsChromes: drag and no-drag are inherited, and none

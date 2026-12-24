@@ -4,7 +4,7 @@ package css
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // decomposed3D is a 3D matrix as CSS Transforms 2 decomposes it to

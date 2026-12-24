@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // pathAsShape is path p as shape(), to move with like: its first move

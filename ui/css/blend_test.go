@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestBlendModesAndIsolationAreRead(t *testing.T) {
