@@ -2383,10 +2383,10 @@ var props = func() map[string]prop {
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
-		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).lateProp(reads(one(readSynthesis(propSynthWeight)))), kwAuto, kwNone, kwObliqueOnly),
-		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).lateProp(reads(one(readSynthesis(propSynthStyle)))), kwAuto, kwNone, kwObliqueOnly),
-		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).lateProp(reads(one(readSynthesis(propSynthSmallCaps)))), kwAuto, kwNone, kwObliqueOnly),
-		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).lateProp(reads(one(readSynthesis(propSynthPosition)))), kwAuto, kwNone, kwObliqueOnly),
+		propSynthWeight:    synthesisProp(propSynthWeight),
+		propSynthStyle:     synthesisProp(propSynthStyle),
+		propSynthSmallCaps: synthesisProp(propSynthSmallCaps),
+		propSynthPosition:  synthesisProp(propSynthPosition),
 		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
