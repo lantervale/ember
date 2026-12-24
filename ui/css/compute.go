@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
+	"github.com/lantervale/ember/ui/style"
 )
 
 //nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
@@ -560,6 +561,8 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base     *rules.Origin
 	expanded map[*Declaration]map[string][]Component
+	// ownShares are its shorthands' late values settled (settledShares).
+	ownShares map[*Declaration]lateEntry
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
 	// late is what the element noted of the questions a late value asked
@@ -1415,20 +1418,33 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 		return true
 	}
 	late := d.Late()
-	if late == nil || p.settle == nil {
+	if late == nil {
 		return false
 	}
-	specified, keyword, ok := x.settled(p, d, late)
+	settled := x.settledFor(l, d, late)
 	switch {
-	case !ok:
+	case !settled.ok:
 		x.applyValue(l, kwUnset, nil)
-	case keyword != rules.NoKeyword:
-		x.applyValue(l, keyword.String(), nil)
+	case settled.keyword != rules.NoKeyword:
+		x.applyValue(l, settled.keyword.String(), nil)
 	default:
-		p.place(x, specified)
+		p.place(x, settled.specified)
 	}
 
 	return true
+}
+
+// settledFor is what d's late value settles to for l on the element: d's own
+// value, or l's share of it when d is a shorthand.
+func (x *ctx) settledFor(l *longhand, d *Declaration, late any) lateEntry {
+	ofShorthand, shorthand := late.(*style.Late[shares])
+	if shorthand {
+		return x.settledShare(x.keyOf(l.name, d), d, ofShorthand)
+	}
+
+	settled, _ := x.settled(l.prop.settle, d, late)
+
+	return settled
 }
 
 // unsetInherited is apply for an inherited longhand no declaration sets:

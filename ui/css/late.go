@@ -151,32 +151,65 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 		// envValue refuses it before it looks the name up
 		return nil, false
 	}
-	var kept any
-	var answered bool
+	var kept answer
 	switch {
 	case isFn(c, "var") && strings.HasPrefix(name, "--"):
-		kept, answered = el.Custom(name)
+		kept = customOf(el, name)
 	case isFn(c, "env"):
-		kept, answered = el.Environment(name)
+		kept = environmentOf(el, name)
 	default:
 		return nil, false
 	}
-	if answered {
-		value, ours := kept.([]Component)
-		if !ours {
+	if kept.has {
+		if !kept.ours {
 			return nil, false
 		}
-		if isFn(c, "var") && readsElement(value) {
-			return replaceSiblings(el, taintedWhole(value)), true
+		if isFn(c, "var") && readsElement(kept.value) {
+			return replaceSiblings(el, taintedWhole(kept.value)), true
 		}
 
-		return taintedWhole(value), true
+		return taintedWhole(kept.value), true
 	}
 	if len(rest) == 0 || rest[0].Kind != Comma {
 		return nil, false
 	}
 
 	return replaceVariables(el, trim(rest[1:]))
+}
+
+// customReader is an element that gives a custom property as the language's own
+// type: Custom answers the same behind an interface, which allocates each time.
+type customReader interface {
+	customValue(name string) ([]Component, bool)
+}
+
+// answer is what an element answers for a name: whether it has one, and its
+// value where it is kept as this language keeps one (ours).
+type answer struct {
+	value []Component
+	has   bool
+	ours  bool
+}
+
+// customOf is el's answer for the custom property name.
+func customOf(el style.Element, name string) answer {
+	if own, reads := el.(customReader); reads {
+		value, has := own.customValue(name)
+		return answer{value: value, has: has, ours: true}
+	}
+
+	kept, has := el.Custom(name)
+	value, ours := kept.([]Component)
+
+	return answer{value: value, has: has, ours: ours}
+}
+
+// environmentOf is el's answer for the environment variable name.
+func environmentOf(el style.Element, name string) answer {
+	kept, has := el.Environment(name)
+	value, ours := kept.([]Component)
+
+	return answer{value: value, has: has, ours: ours}
 }
 
 // attrArgs are the parts of attr() c: the attribute's name, the kind its
@@ -319,12 +352,17 @@ type lateAsks struct {
 // random() is read as any other: its key is kept in the maths, and the
 // element gives the number where the value is resolved (RandomNumber).
 func (x *ctx) Custom(name string) (any, bool) {
-	value, ok := x.reader().lookup(name)
+	value, ok := x.customValue(name)
 	if !ok {
 		return nil, false
 	}
 
 	return value, true
+}
+
+// customValue is customReader's: what Custom answers, in its own type.
+func (x *ctx) customValue(name string) ([]Component, bool) {
+	return x.reader().lookup(name)
 }
 
 // Environment is style.Element's: the environment variable name, as the
@@ -368,24 +406,31 @@ func (x *ctx) SiblingPlace() (int, int) {
 	return siblings(x.node)
 }
 
-// settled is d's late value settled on the element (prop.settle), kept for
-// the elements whose custom properties are the same map as the substituted
-// values are (subCache); settled on each element when the cache is off, or
-// when an answer was not the custom properties' (lateAsks.unshared).
-func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool) {
+// settled is d's late value settled on the element by settle, and whether it is
+// kept for the elements whose custom properties are the same map, as the
+// substituted values are (subCache). It is the element's own when the cache is
+// off, or when an answer was not the custom properties' (lateAsks.unshared).
+func (x *ctx) settled(
+	settle func(x *ctx, late any) (any, rules.Keyword, bool),
+	d *Declaration,
+	late any,
+) (lateEntry, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
-		if e, found := x.varsCache.subs.findSettled(key); found {
-			return e.specified, e.keyword, e.ok
+		if kept, found := x.varsCache.subs.findSettled(key); found {
+			return kept, true
 		}
 	}
+
 	x.late = lateAsks{}
-	specified, keyword, ok := p.settle(x, late)
-	asked := x.late
+	specified, keyword, ok := settle(x, late)
+	shared := keyed && !x.late.unshared
 	x.late = lateAsks{}
-	if keyed && !asked.unshared {
-		x.varsCache.subs.storeSettled(key, lateEntry{specified: specified, keyword: keyword, ok: ok})
+
+	settled := lateEntry{specified: specified, keyword: keyword, ok: ok}
+	if shared {
+		x.varsCache.subs.storeSettled(key, settled)
 	}
 
-	return specified, keyword, ok
+	return settled, shared
 }
