@@ -13,7 +13,11 @@ import (
 
 const shortTextDecoration = "text-decoration"
 
-var _ = writesDeclaredShorthand(shortTextDecoration, textDecorationText)
+var _ = func() bool {
+	writesDeclaredShorthand(shortTextDecoration, textDecorationText)
+
+	return true
+}()
 
 // textDecorationText is text-decoration from its longhands' values, in the
 // shorthands' order, as Chrome serialises the shorthand: the lines, then the

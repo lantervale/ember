@@ -81,7 +81,7 @@ func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
 // listed with what keeps them so; one that comes to agree must leave the list.
 func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	stillApart := map[string]string{
-		"button":   "background has no shorthand writer; border and background declared in the other order",
+		"button":   "background has no shorthand writer",
 		"input":    "background has no shorthand writer; text-indent 0 is written 0px",
 		"select":   "background has no shorthand writer; text-indent 0 is written 0px",
 		"textarea": "background has no shorthand writer; text-indent 0 is written 0px",

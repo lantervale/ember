@@ -168,14 +168,53 @@ func TestASetMissingALonghandStaysAsItIs(t *testing.T) {
 	assert.Len(t, declaredOfText(t, mixed), 4, "one longhand at another importance")
 }
 
-// A shorthand declared after the longhands sets all of them: the page's
-// text-decoration: none over the look's underline leaves none.
+// A shorthand declared after the longhands sets all of them, where the first
+// of them stood: the page's text-decoration: none over the look's underline
+// leaves none, before what came between.
 func TestAShorthandAfterItsLonghandsReplacesThem(t *testing.T) {
 	t.Parallel()
 
-	over := "text-decoration-line: underline; text-decoration-style: solid; " +
+	over := "text-decoration-line: underline; text-decoration-style: solid; color: red; " +
 		"text-decoration-color: currentcolor; text-decoration-thickness: auto; text-decoration: none"
-	assert.Equal(t, []Declared{{Name: "text-decoration", Value: "none"}}, declaredOfText(t, over))
+	assert.Equal(t, []Declared{
+		{Name: "text-decoration", Value: "none"},
+		{Name: "color", Value: "red"},
+	}, declaredOfText(t, over))
+}
+
+// A page's margin or padding declared again keeps its place: the sides replace
+// each other one by one, as before the fold.
+func TestAMarginDeclaredAgainKeepsItsPlace(t *testing.T) {
+	t.Parallel()
+
+	again := "margin: 1em 0; color: red; margin: 2px"
+	assert.Equal(t, []Declared{
+		{Name: "margin-top", Value: "2px"},
+		{Name: "margin-right", Value: "2px"},
+		{Name: "margin-bottom", Value: "2px"},
+		{Name: "margin-left", Value: "2px"},
+		{Name: "color", Value: "red"},
+	}, declaredOfText(t, again))
+}
+
+// A flow-relative shorthand neither takes out a physical side it does not set
+// nor is what two physical sides fold into: in vertical lines it names other
+// sides.
+func TestAFlowRelativeShorthandLeavesThePhysicalSidesAlone(t *testing.T) {
+	t.Parallel()
+
+	block := "margin-top: 5px; margin-block: 1em"
+	assert.Equal(t, []Declared{
+		{Name: "margin-top", Value: "5px"},
+		{Name: "margin-block-start", Value: "1em"},
+		{Name: "margin-block-end", Value: "1em"},
+	}, declaredOfText(t, block))
+
+	sides := "scroll-margin-left: 1px; scroll-margin-right: 1px"
+	assert.Equal(t, []Declared{
+		{Name: "scroll-margin-left", Value: "1px"},
+		{Name: "scroll-margin-right", Value: "1px"},
+	}, declaredOfText(t, sides))
 }
 
 func TestTextDecorationIsWrittenAsChromeSerialisesTheShorthand(t *testing.T) {

@@ -37,10 +37,12 @@ func writesShorthand(name string, write func(values []string) string) bool {
 var declaredShorthandText = map[string]func(values []string) string{}
 
 // writesDeclaredShorthand registers write as the shorthand name's declared
-// writer, as writesShorthand does for the computed one.
-func writesDeclaredShorthand(name string, write func(values []string) string) bool {
+// writer, as writesShorthand does for the computed one; a family's file calls
+// it as the program starts, in a blank variable's function:
+//
+//	var _ = func() bool { writesDeclaredShorthand("text-decoration", textDecorationText); return true }()
+func writesDeclaredShorthand(name string, write func(values []string) string) {
 	declaredShorthandText[name] = write
-	return true
 }
 
 // shorthandValue is the shorthand name of n written from its longhands'
