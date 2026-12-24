@@ -25,7 +25,7 @@ var bullets = map[string]style.ListStyle{
 	"disc":   style.ListDisc,
 	"circle": style.ListCircle,
 	"square": style.ListSquare,
-	"none":   style.ListNone,
+	noneWord: style.ListNone,
 }
 
 // numberingOf is the type of a numbered list.
