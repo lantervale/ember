@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -6,19 +7,29 @@ import (
 	"strings"
 )
 
-func urlText(u Component) string {
-	if u.Kind == URL {
-		return u.Text
-	}
-	args := items(u.Args)
-	if len(args) == 0 {
-		return ""
-	}
-	return args[0].Text
-}
+// The clipPath an element's clip-path: url(#id) refers to, read from the
+// markup of an svg element of its document when the clip is resolved. Its
+// shapes become one path, as path data; the other attributes the engine
+// needs, clip-rule and clipPathUnits, are read beside them. The markup is
+// read raw, by its local names, as a page's own svg needs no namespaces.
+
+// The SVG elements a clipPath may hold, and their attributes.
+const (
+	svgClipPath      = "clipPath"
+	svgPath          = "path"
+	svgRect          = "rect"
+	svgCircle        = "circle"
+	svgEllipse       = "ellipse"
+	svgPolygon       = "polygon"
+	svgEvenOdd       = "evenodd"
+	svgObjectBounds  = "objectBoundingBox"
+	svgClipRule      = "clip-rule"
+	svgClipPathUnits = "clipPathUnits"
+)
 
 // clipPathIn is the clipPath of id in an svg element's markup, as the
-// markup of its own children, with its clip-rule first.
+// markup of its own children under a g holding its attributes, false
+// where the markup has none.
 func clipPathIn(markup, id string) (string, bool) {
 	if !strings.Contains(markup, id) {
 		return "", false
@@ -27,14 +38,15 @@ func clipPathIn(markup, id string) (string, bool) {
 	dec := xml.NewDecoder(strings.NewReader("<svg>" + markup + "</svg>"))
 	dec.Strict = false
 	for {
-		tok, err := dec.Token()
+		tok, err := dec.RawToken()
 		if err != nil {
 			return "", false
 		}
 		start, ok := tok.(xml.StartElement)
-		if !ok || !strings.EqualFold(start.Name.Local, "clipPath") || attrOf(start, "id") != id {
+		if !ok || !strings.EqualFold(start.Name.Local, svgClipPath) || attrOf(start, "id") != id {
 			continue
 		}
+
 		var b strings.Builder
 		enc := xml.NewEncoder(&b)
 		_ = enc.EncodeToken(xml.StartElement{Name: xml.Name{Local: "g"}, Attr: start.Attr})
@@ -43,6 +55,7 @@ func clipPathIn(markup, id string) (string, bool) {
 		}
 		_ = enc.EncodeToken(xml.EndElement{Name: xml.Name{Local: "g"}})
 		_ = enc.Flush()
+
 		return b.String(), true
 	}
 }
@@ -52,7 +65,7 @@ func clipPathIn(markup, id string) (string, bool) {
 func copyInner(dec *xml.Decoder, enc *xml.Encoder) error {
 	depth := 1
 	for depth > 0 {
-		tok, err := dec.Token()
+		tok, err := dec.RawToken()
 		if err != nil {
 			return err
 		}
@@ -69,6 +82,7 @@ func copyInner(dec *xml.Decoder, enc *xml.Encoder) error {
 			return encodeErr
 		}
 	}
+
 	return nil
 }
 
@@ -83,7 +97,7 @@ func clipPathData(markup string) (string, bool, bool) {
 	evenOdd := false
 	userSpace := true
 	for {
-		tok, err := dec.Token()
+		tok, err := dec.RawToken()
 		if err != nil {
 			break
 		}
@@ -91,61 +105,71 @@ func clipPathData(markup string) (string, bool, bool) {
 		if !ok {
 			continue
 		}
-		if attrOf(start, "clip-rule") == "evenodd" {
+		if attrOf(start, svgClipRule) == svgEvenOdd {
 			evenOdd = true
 		}
-		if attrOf(start, "clipPathUnits") == "objectBoundingBox" {
+		if attrOf(start, svgClipPathUnits) == svgObjectBounds {
 			userSpace = false
 		}
 		if d := shapeData(start); d != "" {
 			parts = append(parts, d)
 		}
 	}
+
 	return strings.Join(parts, " "), evenOdd, userSpace
 }
 
-// shapeData is an SVG shape element as path data, "" for any other.
+// shapeData is an SVG shape element as path data, "" for any other or
+// one of no size. A length attribute is a number, in px or bare.
 func shapeData(e xml.StartElement) string {
 	num := func(name string) float64 {
 		v, _ := strconv.ParseFloat(strings.TrimSuffix(attrOf(e, name), "px"), 64)
+
 		return v
 	}
 	f := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
 	switch e.Name.Local {
-	case fnPath:
+	case svgPath:
 		return attrOf(e, "d")
-	case kwRect:
+	case svgRect:
 		x, y, w, h := num("x"), num("y"), num("width"), num("height")
 		if w <= 0 || h <= 0 {
 			return ""
 		}
+
 		return "M" + f(x) + "," + f(y) + "h" + f(w) + "v" + f(h) + "h" + f(-w) + "z"
-	case kwCircle, kwEllipse:
+	case svgCircle, svgEllipse:
 		cx, cy := num("cx"), num("cy")
 		rx, ry := num("rx"), num("ry")
-		if e.Name.Local == kwCircle {
+		if e.Name.Local == svgCircle {
 			rx, ry = num("r"), num("r")
 		}
 		if rx <= 0 || ry <= 0 {
 			return ""
 		}
 		arc := "A" + f(rx) + "," + f(ry) + " 0 1 0 "
+
 		return "M" + f(cx-rx) + "," + f(cy) + arc + f(cx+rx) + "," + f(cy) + arc + f(cx-rx) + "," + f(cy) + "z"
-	case fnPolygon:
+	case svgPolygon:
 		points := strings.TrimSpace(attrOf(e, "points"))
 		if points == "" {
 			return ""
 		}
+
 		return "M" + points + "z"
 	}
+
 	return ""
 }
 
+// attrOf is the value of e's attribute name, trimmed, "" for none.
 func attrOf(e xml.StartElement, name string) string {
 	for _, a := range e.Attr {
 		if a.Name.Local == name {
 			return strings.TrimSpace(a.Value)
 		}
 	}
+
 	return ""
 }

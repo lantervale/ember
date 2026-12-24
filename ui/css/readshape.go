@@ -615,3 +615,15 @@ func readXywhValues(b *values.ViewBox, args []Component) error {
 
 	return nil
 }
+
+// urlText is the address a url() or src() component holds.
+func urlText(u Component) string {
+	if u.Kind == URL {
+		return u.Text
+	}
+	args := items(u.Args)
+	if len(args) == 0 {
+		return ""
+	}
+	return args[0].Text
+}
