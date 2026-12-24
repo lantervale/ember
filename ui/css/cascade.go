@@ -334,7 +334,7 @@ func newIndex(s *Sheet) any {
 // longhands of a shorthand, each that isn't inherited; nothing for a
 // custom property, which always is; anything for a name none of those.
 func (x *index) inheritFrom(name string) {
-	_, long := props[name]
+	_, long := engineProps[name]
 	switch {
 	case strings.HasPrefix(name, "--"):
 	case long:

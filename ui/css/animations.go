@@ -109,7 +109,7 @@ func (c composite) replaces() bool {
 
 // composed writes into dst the longhand's value at t between a's and
 // b's, each combined with dst's own as c says.
-func (p *prop) composed(dst, a, b *computed.Computed, t float32, c composite) {
+func (p *engineProp) composed(dst, a, b *computed.Computed, t float32, c composite) {
 	if c.replaces() {
 		p.blend(dst, a, b, t)
 		return

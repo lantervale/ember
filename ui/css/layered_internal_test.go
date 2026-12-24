@@ -36,7 +36,7 @@ func TestALayerLanguageReadsItsListOnTheCommas(t *testing.T) {
 func TestLayersMetAreReadThenPlaced(t *testing.T) {
 	t.Parallel()
 	get := func(c *computed.Computed) *[]computed.BackgroundSize { return &c.BackgroundSizes }
-	p := sizeLayers(get).lateProp(layersOf(readLayerSize))
+	p := met(sizeLayers(get).engine(), layersOf(readLayerSize).language().prop())
 	tokens := items(componentsOf("cover, 2em auto, 50%"))
 
 	placed := layersContext()
@@ -62,7 +62,7 @@ func TestLayersMetAreReadThenPlaced(t *testing.T) {
 func TestStillLayersAreStoredAsRead(t *testing.T) {
 	t.Parallel()
 	get := func(c *computed.Computed) *[]computed.MaskMode { return &c.OwnRare().MaskModes }
-	p := stillLayers(get).lateProp(layersOf(readWordOf(maskModes)))
+	p := met(stillLayers(get).engine(), layersOf(readWordOf(maskModes)).language().prop())
 
 	x := layersContext()
 	value, ok := p.read(items(componentsOf("alpha, LUMINANCE")))

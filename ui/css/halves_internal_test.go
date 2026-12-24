@@ -1,6 +1,8 @@
 package css
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,10 +10,21 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
+// The two tables name the same longhands, those of properties: one missing from
+// either would be read and never placed, or placed and never read.
+func TestTheTwoTablesNameTheSameLonghands(t *testing.T) {
+	t.Parallel()
+
+	engine := slices.Sorted(maps.Keys(engineProps))
+	language := slices.Sorted(maps.Keys(languageProps))
+	assert.Equal(t, engine, language)
+	assert.Len(t, order, len(engine))
+}
+
 func TestEveryLonghandHasBothItsHalves(t *testing.T) {
 	t.Parallel()
 
-	for name, p := range props {
+	for name, p := range bothHalves {
 		assert.NotNil(t, p.inherit, "%s is inherited", name)
 		assert.NotNil(t, p.place, "%s is placed", name)
 		assert.NotNil(t, p.settle, "%s settles a late value", name)
@@ -26,8 +39,8 @@ func TestEveryLonghandHasBothItsHalves(t *testing.T) {
 func TestWhatALonghandReadsIsWhatItPlacesAndSettles(t *testing.T) {
 	t.Parallel()
 
-	met := 0
-	for name, p := range props {
+	agreeing := 0
+	for name, p := range bothHalves {
 		initial := initialValue(name)
 		specified, read := p.read(items(initial))
 		if !read {
@@ -37,9 +50,9 @@ func TestWhatALonghandReadsIsWhatItPlacesAndSettles(t *testing.T) {
 
 		assert.NotPanics(t, func() { p.place(x, specified) }, "%s places what it reads", name)
 		assert.NotPanics(t, func() { p.settle(x, p.late(name, initial)) }, "%s settles what it reads late", name)
-		met++
+		agreeing++
 	}
-	t.Logf("%d of %d longhands", met, len(props))
+	t.Logf("%d of %d longhands", agreeing, len(bothHalves))
 }
 
 // A longhand kept in several fields has no one value for its language to write.
@@ -47,6 +60,6 @@ func TestAValueOfSeveralFieldsHasNoTextWhileItMoves(t *testing.T) {
 	t.Parallel()
 	c := computed.Blank()
 
-	assert.Empty(t, props["display"].writtenMoving(c))
-	assert.Equal(t, "auto", props["width"].writtenMoving(c))
+	assert.Empty(t, bothHalves["display"].writtenMoving(c))
+	assert.Equal(t, "auto", bothHalves["width"].writtenMoving(c))
 }

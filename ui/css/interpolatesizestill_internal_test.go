@@ -7,5 +7,5 @@ import (
 )
 
 func TestInterpolateSizeTakesNoPartInAnimations(t *testing.T) {
-	assert.Equal(t, still, props["interpolate-size"].anim.kind, "interpolate-size is not animatable")
+	assert.Equal(t, still, bothHalves["interpolate-size"].anim.kind, "interpolate-size is not animatable")
 }

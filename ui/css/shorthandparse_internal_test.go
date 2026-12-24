@@ -54,7 +54,7 @@ func TestAShorthandTheElementSettlesReadsNothingAtParse(t *testing.T) {
 func TestALogicalShorthandReadsWhatTheOtherSidesPlace(t *testing.T) {
 	t.Parallel()
 	readType := func(longhand string) reflect.Type {
-		specified, _ := props[longhand].read(componentsOf(properties[longhand].initial))
+		specified, _ := bothHalves[longhand].read(componentsOf(properties[longhand].initial))
 		return reflect.TypeOf(specified)
 	}
 	flows := []flow{{}, {rtl: true}}

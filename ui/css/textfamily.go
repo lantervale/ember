@@ -79,12 +79,10 @@ func describedSynthesis(name string) describedFlagged[computed.FontSynthesis, co
 	}
 }
 
-// synthesisProp is the font-synthesis-* longhand name in the table's shape:
-// described, settled late, and written as the first of its words.
-func synthesisProp(name string) prop {
-	p := describedSynthesis(name).lateProp(reads(one(readSynthesis(name))))
-
-	return inWords(p, kwAuto, kwNone, kwObliqueOnly)
+// synthesisLanguage is the language of the font-synthesis-* longhand name,
+// written as the first of its words.
+func synthesisLanguage(name string) language[computed.FontSynthesis] {
+	return reads(one(readSynthesis(name))).inWords(kwAuto, kwNone, kwObliqueOnly)
 }
 
 // computedSmoothing is -webkit-font-smoothing computed: at most one of the

@@ -44,7 +44,7 @@ func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
 	x := &ctx{c: computed.Blank()}
 	assert.Equal(t, cell, d.resolve(x, cell), "display is its own computed value")
 
-	p := displayProp()
+	p := bothHalves["display"]
 	p.readAndPlace(x, []Component{component(t, "display: list-item")})
 	assert.Equal(t, values.NewDisplay(values.DisplayParts{Type: computed.Block, ListItem: true}), displayOf(x.c),
 		"the table's entry is the described one")
@@ -59,7 +59,7 @@ func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
 // its set gives, for every word of display.
 func TestADisplayPlacedIsTheDisplaySet(t *testing.T) {
 	t.Parallel()
-	p := displayProp()
+	p := bothHalves["display"]
 	for name := range displays {
 		v := []Component{word(name)}
 		set := &ctx{c: computed.Blank()}
@@ -81,7 +81,7 @@ func TestADisplayMovingKeepsTheBox(t *testing.T) {
 	none, block := computed.Blank(), computed.Blank()
 	none.Display = computed.DisplayNone
 	block.Display, block.FlowRoot = computed.Block, true
-	p := displayProp()
+	p := bothHalves["display"]
 	assert.Equal(t, discrete, p.anim.kind)
 
 	dst := computed.Blank()

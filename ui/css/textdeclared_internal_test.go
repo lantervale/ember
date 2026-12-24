@@ -38,7 +38,7 @@ func TestATextLonghandWithNoSourceIsWrittenFromItsValue(t *testing.T) {
 		"vertical-align: 10%":                     "10%",
 	} {
 		name, _, _ := strings.Cut(text, ":")
-		p := props[name]
+		p := bothHalves[name]
 		specified, ok := p.read(namesValue(t, text))
 		require.True(t, ok, text)
 

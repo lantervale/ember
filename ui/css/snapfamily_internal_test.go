@@ -40,7 +40,7 @@ func TestTheScrollSnapLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 
 	x := &ctx{c: computed.Blank()}
 	assert.Equal(t, both, typ.resolve(x, both), "the value is its own computed value")
-	p := snapTypeProp()
+	p := bothHalves[propSnapType]
 	p.readAndPlace(x, snapValue(t, "scroll-snap-type: y proximity"))
 	assert.Equal(t, computed.SnapY, x.c.Snap.Type, "the table's entry is the described one")
 	assert.False(t, x.c.Snap.Mandatory)
@@ -62,7 +62,7 @@ func TestAScrollSnapValuePlacedIsTheValueSet(t *testing.T) {
 		return computed.Snap{Type: c.Snap.Type, Mandatory: c.Snap.Mandatory, AlignX: c.Snap.AlignX, AlignY: c.Snap.AlignY}
 	}
 	for name, values := range forms {
-		p := props[name]
+		p := bothHalves[name]
 		assert.Equal(t, discrete, p.anim.kind, name)
 		for _, value := range values {
 			v := snapValue(t, name+": "+value)

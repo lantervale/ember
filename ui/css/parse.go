@@ -762,7 +762,7 @@ func animates(name string) bool {
 		return true
 	}
 	return slices.ContainsFunc(longhandsOf(name), func(l string) bool {
-		p, ok := props[l]
+		p, ok := engineProps[l]
 		return !ok || p.anim.kind != still
 	})
 }

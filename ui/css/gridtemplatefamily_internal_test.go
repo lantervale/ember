@@ -52,7 +52,7 @@ func TestATemplatePlacedIsTheTemplateSet(t *testing.T) {
 	}
 
 	for name, field := range fields {
-		p := props[name]
+		p := bothHalves[name]
 		require.NotNil(t, p.read, "%s is read once, at parse", name)
 		for _, value := range values {
 			written := namesValue(t, name+": "+value)
@@ -74,7 +74,7 @@ func TestATemplatePlacedIsTheTemplateSet(t *testing.T) {
 
 func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
 	t.Parallel()
-	p := props["grid-template-columns"]
+	p := bothHalves["grid-template-columns"]
 	styled := func(value string) *computed.Computed {
 		x := &ctx{c: computed.Blank(), em: 10}
 		p.readAndPlace(x, namesValue(t, "grid-template-columns: "+value))

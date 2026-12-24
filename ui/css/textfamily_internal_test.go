@@ -39,7 +39,7 @@ func TestASynthesisLonghandSetsItsOwnBitsAlone(t *testing.T) {
 	c := computed.Blank()
 	x := &ctx{c: c}
 	set := func(name, value string) {
-		p := props[name]
+		p := bothHalves[name]
 		specified, ok := p.read(namesValue(t, name+": "+value))
 		require.True(t, ok)
 		p.place(x, specified)
@@ -54,7 +54,7 @@ func TestASynthesisLonghandSetsItsOwnBitsAlone(t *testing.T) {
 
 	child := computed.Blank()
 	child.Font.Synthesis = computed.NoSyntheticPosition
-	props[propSynthStyle].inherit(child, c)
+	bothHalves[propSynthStyle].inherit(child, c)
 	assert.Equal(t, computed.ObliqueOnly|computed.NoSyntheticPosition, child.Font.Synthesis)
 }
 
@@ -64,7 +64,7 @@ func TestCurrentcolorLeavesTheGlyphsToColor(t *testing.T) {
 	x := &ctx{c: computed.Blank()}
 	x.c.Color = green
 	x.c.TextFill = red
-	p := props["-webkit-text-fill-color"]
+	p := bothHalves["-webkit-text-fill-color"]
 	place := func(value string) {
 		specified, ok := p.read(namesValue(t, "-webkit-text-fill-color: "+value))
 		require.True(t, ok)
@@ -133,7 +133,7 @@ func TestATextValuePlacedIsTheValueSet(t *testing.T) {
 	}
 
 	for name, values := range forms {
-		p := props[name]
+		p := bothHalves[name]
 		require.NotNil(t, p.read, "%s is read once, at parse", name)
 		for _, value := range values {
 			written := namesValue(t, name+": "+value)
