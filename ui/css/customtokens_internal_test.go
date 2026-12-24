@@ -28,6 +28,14 @@ func TestTokensThatWouldMergeAreWrittenApart(t *testing.T) {
 		{"-", "1", "-/**/1"},
 		{"+", "1px", "+/**/1px"},
 		{"/", "*", "//**/*"},
+		{"1", "-->", "1/**/-->"},
+		{"a", "-->", "a/**/-->"},
+		{"#a", "-->", "#a/**/-->"},
+		{"1px", "-->", "1px/**/-->"},
+		{"-", "-->", "-/**/-->"},
+		{"@a", "-->", "@a/**/-->"},
+		{"1", "-2", "1/**/-2"},
+		{"1", "(a)", "1(a)"},
 		{"orange", " red", "orange red"},
 		{"a", ":b", "a:b"},
 		{"red", ",blue", "red,blue"},
@@ -48,6 +56,7 @@ func TestTokensInsideAFunctionAreWrittenApartToo(t *testing.T) {
 		"light-dark(orange/**/red, blue)",
 		"[a/**/b]",
 		"(1/**/px)",
+		"{a/**/b}",
 	} {
 		tokens := nestedTokens(want)
 

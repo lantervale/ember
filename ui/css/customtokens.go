@@ -58,7 +58,7 @@ func apart(a, b Component) bool {
 		return wordLike(b) || b.Kind == CDC
 	}
 	if a.Kind == Number {
-		return wordLike(b) || isDelim(b, "%")
+		return identLike(b) || numberLike(b) || b.Kind == CDC || isDelim(b, "%")
 	}
 
 	return false
@@ -67,7 +67,7 @@ func apart(a, b Component) bool {
 func apartAfterDelim(delim string, b Component) bool {
 	switch delim {
 	case "#", "-":
-		return wordLike(b)
+		return wordLike(b) || b.Kind == CDC
 	case "@":
 		return identLike(b) || isDelim(b, "-") || b.Kind == CDC
 	case ".", "+":
