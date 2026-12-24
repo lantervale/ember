@@ -73,18 +73,13 @@ func (l *live) drag(from, to geom.Vec2) {
 func typedOf(n *ui.Node, property string) string {
 	for _, d := range rules.Styled(n) {
 		if d.Name() == property {
-			return strings.TrimSuffix(strings.TrimPrefix(uicss.OwnText(only(d)), property+": "), ";")
+			text := uicss.OwnText("", []*rules.Declaration{d}, false)
+
+			return strings.TrimPrefix(text, property+": ")
 		}
 	}
 
 	return ""
-}
-
-func only(d *rules.Declaration) *ui.Node {
-	n := ui.Div()
-	rules.SetStyled(n, *d)
-
-	return n
 }
 
 func TestAWindowIsDraggedByItsBar(t *testing.T) {

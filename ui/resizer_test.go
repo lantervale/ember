@@ -3,10 +3,13 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -95,4 +98,25 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Not parallel: the one language of the process is taken off and put back.
+func TestAResizerDragsItsBoxsSizeWithoutTheLanguage(t *testing.T) {
+	d := ui.NewDocument(css.CSS(`body { margin: 0; }
+.r { width: 100px; height: 60px; overflow: hidden; resize: both; }`))
+	r := ui.Div(ui.Class("r"))
+	d.Body().Append(r)
+	l := &live{doc: d, win: platform.NewWindow(platform.Size(400, 300))}
+	l.win.Add(d)
+	l.w = ember.New().AddEntities(l.win)
+	l.frames(2)
+
+	language := styletext.Current()
+	t.Cleanup(func() { styletext.Plug(language) })
+	styletext.Plug(nil)
+	l.drag(geom.V2(96, 56), geom.V2(136, 86))
+
+	assert.Empty(t, r.Style(), "no one would read it")
+	assert.InDelta(t, 140, r.Box().W, 0.01)
+	assert.InDelta(t, 90, r.Box().H, 0.01)
 }

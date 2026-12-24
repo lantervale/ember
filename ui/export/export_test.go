@@ -12,11 +12,12 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func written(t *testing.T, d *ui.Document, opts ...Option) string {
@@ -36,6 +37,16 @@ func TestWritesTheTreeWithItsAttributes(t *testing.T) {
 		`<body><div id="a" class="x y" style="width: 10px"><p>1 &lt; 2 &amp; &#34;q&#34;</p>`+
 			`<input type="text" value="v"></div></body>`)
 	assert.NotContains(t, got, "</input>")
+}
+
+func TestAPlacedWindowKeepsItsPlaceInThePage(t *testing.T) {
+	d := ui.NewDocument()
+	w := ui.Dialog(embercss.Style("color: red; left: 1px"))
+	d.Body().Append(w)
+
+	d.PlaceWindow(w, geom.V2(90, 40))
+
+	assert.Contains(t, written(t, d), `style="color: red; left: 1px; left: 90px; top: 40px"`)
 }
 
 func TestACarriageReturnIsWrittenAsAReference(t *testing.T) {

@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -397,25 +395,25 @@ func cssString(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
 }
 
-// OwnText is what n alone declares as the text of one style attribute: its
-// attribute's and its typed declarations, the block written last after the
+// OwnText is what an element alone declares as the text of one style attribute:
+// its attribute's and its typed declarations, the block written last after the
 // other. A typed value with no text is left out.
-func OwnText(n *dom.Node) string {
+func OwnText(attribute string, typed []*Declaration, textLast bool) string {
 	var blocks []string
-	for _, d := range rules.Styled(n) {
+	for _, d := range typed {
 		text, err := declarationWritten(d)
 		if err == nil {
 			blocks = append(blocks, text)
 		}
 	}
 
-	attribute := strings.TrimSpace(n.Style())
+	attribute = strings.TrimSuffix(strings.TrimSpace(attribute), ";")
 	switch {
 	case attribute == "":
-	case dom.Data(n).TextLast:
+	case textLast:
 		blocks = append(blocks, attribute)
 	default:
-		blocks = append([]string{strings.TrimSuffix(attribute, ";")}, blocks...)
+		blocks = append([]string{attribute}, blocks...)
 	}
 
 	return strings.Join(blocks, "; ")
