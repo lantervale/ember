@@ -41,8 +41,7 @@ type ctx struct {
 	// from the style worked out under it.
 	afterParent *computed.Computed
 	// base is where the sheet the declaration being applied came from is.
-	base     *rules.Origin
-	expanded expansions
+	base *rules.Origin
 	// ownShares are its shorthands' late values settled (settledShares).
 	ownShares map[*Declaration]lateEntry
 	// overlay is the restyler's: scrollbars keep no gutter.

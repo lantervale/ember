@@ -103,8 +103,9 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 		y.c = t
 		y.transit, y.over = nil, nil
 		y.customs(casc)
+		element := readBackOn(&y)
 		for _, flip := range f.Flips {
-			long = y.flipped(long, flip)
+			long = element.flipped(long, flip)
 		}
 		y.cascaded(cascaded{longhands: long, custom: casc.custom, flow: casc.flow}, root)
 		t.Anchoring.Tries = nil
@@ -158,7 +159,7 @@ func swaps(ws ...string) map[string]string {
 
 // flipped is long with the declarations flip swaps moved to their
 // pair's place, their values turned, as a try tactic flips them.
-func (x *ctx) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
+func (x *readBack) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
 	out := slices.Clone(long)
 	area := orderIndex["position-area"]
 	if d := long[area]; d != nil {
@@ -173,7 +174,7 @@ func (x *ctx) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
 
 // turned is d's value for the longhand from as a declaration of to, its
 // keywords turned by flip; nil for nil.
-func (x *ctx) turned(from, to string, d *Declaration, flip computed.Flip) *Declaration {
+func (x *readBack) turned(from, to string, d *Declaration, flip computed.Flip) *Declaration {
 	if d == nil {
 		return nil
 	}

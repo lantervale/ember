@@ -105,9 +105,6 @@ var longhandLanguages = func() []languageProp {
 	return out
 }()
 
-// expansions are the longhands a shorthand's text gave, by the shorthand.
-type expansions map[*Declaration]map[string][]Component
-
 // currentColorMoving is how a colour that may be currentColor, marked by
 // f, moves: interpolated, two currentColors equal.
 func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) anim {
