@@ -143,9 +143,16 @@ func (m *measures) snap(v float32, least bool) float32 {
 	if m != nil {
 		d = max(m.dppx, 1)
 	}
+
+	return snappedTo(d, v, least)
+}
+
+// snappedTo is snap on a display of d device pixels a point.
+func snappedTo(d, v float32, least bool) float32 {
 	if least && v > 0 && v*d < 1 {
 		return 1 / d
 	}
+
 	return float32(math.Trunc(float64(v*d))) / d
 }
 
@@ -188,3 +195,6 @@ func (m *measures) initialStyle() *computed.Computed {
 	}
 	return initial
 }
+
+// ownInitial is the initial style of SetInitialFamily, nil without one.
+func (m *measures) ownInitial() *computed.Computed { return m.initial }

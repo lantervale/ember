@@ -16,6 +16,9 @@ func readColour(c Component, inner bool) (colourExpr, error) {
 	if err != nil {
 		return nil, err
 	}
+	if plain, already := x.(plainExpr); already {
+		return plain, nil
+	}
 	if x.Fixed() {
 		return plainExpr{C: x.Eval(colourEnv{})}, nil
 	}
@@ -32,9 +35,8 @@ func exprOf(c Component, inner bool) (colourExpr, error) {
 	if c.Kind == Function {
 		return readColourFunction(c)
 	}
-	if light, ok := systemColor(c, false); ok {
-		dark, _ := systemColor(c, true)
-		return systemExpr{Light: light, Dark: dark}, nil
+	if named, ok := systemColourOf(c); ok {
+		return named, nil
 	}
 
 	plain, err := plainColourOf(c)
@@ -42,7 +44,7 @@ func exprOf(c Component, inner bool) (colourExpr, error) {
 		return nil, err
 	}
 
-	return plainExpr{C: plain}, nil
+	return plainExpr{Name: colourNameOf(c), C: plain}, nil
 }
 
 // readColourFunction reads a function colour by its name.
@@ -492,7 +494,7 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 			if err != nil {
 				return specifiedColour{}, false
 			}
-			return specifiedColour{Kind: colourPlain, Plain: plain}, true
+			return specifiedColour{Kind: colourPlain, Plain: plain, Name: colourNameOf(c)}, true
 		}
 
 		x, err := readColour(c, false)
@@ -506,6 +508,15 @@ func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
 
 		return specifiedColour{Kind: colourWritten, Expr: x, Modern: modern}, true
 	}
+}
+
+// colourNameOf is the name c, a plain colour, gives it by, "" for none.
+func colourNameOf(c Component) string {
+	if c.Kind != Ident {
+		return ""
+	}
+
+	return strings.ToLower(c.Text)
 }
 
 // isSystemColor reports whether c names a system colour, which the

@@ -57,7 +57,29 @@ func TestTheWaysTextRunsStandStill(t *testing.T) {
 func TestALengthMoves(t *testing.T) {
 	t.Parallel()
 
-	assert.True(t, engineProps["margin-top"].anim.moves())
+	for _, name := range []string{"margin-top", "letter-spacing", "width"} {
+		assert.True(t, engineProps[name].anim.moves(), name)
+	}
+
+	from := resolvedOn(t, Element{}, "width: 30px")
+	to := resolvedOn(t, Element{}, "width: 50px")
+	halfway := computed.Blank()
+	assert.True(t, engineProps["width"].anim.lerp(halfway, from, to, 0.5))
+	assert.Equal(t, computed.Px(40), halfway.Size.Width)
+}
+
+func TestABorderStylePlacedAfterAHiddenOneClearsItsMark(t *testing.T) {
+	t.Parallel()
+	bottom := engineProps["border-bottom-style"]
+	x := &ctx{c: computed.Blank(), parent: computed.Blank()}
+
+	bottom.place(x, values.BorderStyle{Hidden: true})
+	assert.Equal(t, computed.BorderNone, x.c.BorderStyle.Bottom)
+	assert.Equal(t, computed.Sides[bool]{Bottom: true}, x.c.BorderHidden)
+
+	bottom.place(x, values.BorderStyle{Style: computed.BorderDouble})
+	assert.Equal(t, computed.BorderDouble, x.c.BorderStyle.Bottom)
+	assert.False(t, x.c.BorderHidden.Bottom)
 }
 
 func TestContentReadsAnAttributeAndIsThenTheElementsOwn(t *testing.T) {

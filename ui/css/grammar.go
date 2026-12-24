@@ -491,10 +491,10 @@ var checks = map[string]check{
 	"row-rule-inset-junction-end":      single(ruleInset),
 	propColumnRuleWidth:                ruleList(borderWidth),
 	"column-rule-style":                ruleList(borderStyle),
-	"column-rule-color":                ruleList(colorTerm),
+	propColumnRuleColor:                ruleList(colorTerm),
 	propRowRuleWidth:                   ruleList(borderWidth),
 	"row-rule-style":                   ruleList(borderStyle),
-	"row-rule-color":                   ruleList(colorTerm),
+	propRowRuleColor:                   ruleList(colorTerm),
 	"column-rule-break":                single(words(ruleBreakWords...)),
 	"row-rule-break":                   single(words(ruleBreakWords...)),
 	"column-rule-visibility-items":     single(words(ruleItemsWords...)),
@@ -775,7 +775,7 @@ func transitionTarget(c Component) error {
 	}
 	name := strings.ToLower(c.Text)
 	name = physical(name, flow{})
-	if _, long := properties[name]; c.Kind == Ident && (long || shorthands[name] != nil) {
+	if _, long := knownProperties[name]; c.Kind == Ident && (long || shorthands[name] != nil) {
 		return nil
 	}
 	return fmt.Errorf("transition-property: unknown property %q", c.String())

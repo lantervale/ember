@@ -18,7 +18,7 @@ import (
 var colored = map[string]bool{
 	"color": true, "background-color": true, "background-image": true, "border-top-color": true,
 	"border-right-color": true, "border-bottom-color": true, "border-left-color": true, "border-image-source": true,
-	"outline-color": true, "text-decoration-color": true, "column-rule-color": true, "row-rule-color": true,
+	"outline-color": true, "text-decoration-color": true, propColumnRuleColor: true, propRowRuleColor: true,
 	"accent-color": true, propEmphasisColor: true,
 	"caret-color": true, "box-shadow": true, "text-shadow": true, "mask-image": true, "filter": true,
 	"backdrop-filter": true, "-webkit-text-stroke-color": true, "-webkit-text-fill-color": true,
@@ -94,16 +94,11 @@ var unicodeBidis = map[string]computed.UnicodeBidi{"normal": computed.BidiNormal
 	"isolate-override": computed.BidiIsolateOverride,
 	"plaintext":        computed.BidiPlaintext}
 
-// fontKeywords are font-size's keywords, Font.Keyword counting from 1,
-// and their sizes: a browser's for text in its default monospace font
-// (decision 0259) and for the rest.
+// fontKeywords are font-size's keywords, Font.Keyword counting from 1; the
+// engine has their sizes (fontSizes).
 //
-//nolint:gochecknoglobals,goconst // lookup tables
-var (
-	fontKeywords   = []string{"xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large"}
-	fontSizes      = [...]float32{9, 10, 13, 16, 18, 24, 32, 48}
-	monospaceSizes = [...]float32{9, 10, 12, 13, 16, 20, 26, 39}
-)
+//nolint:gochecknoglobals // lookup table
+var fontKeywords = []string{"xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large"}
 
 //nolint:gochecknoglobals // lookup table
 var blendModes = map[string]computed.BlendMode{

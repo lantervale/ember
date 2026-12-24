@@ -75,7 +75,7 @@ func textIndentForm(v []Component) string {
 	if err != nil {
 		return specified("", v)
 	}
-	length := specified("", []Component{indent.length})
+	length := specifiedText(propTextIndent, []Component{indent.length})
 
 	return length + indentWords(indent.hanging, indent.eachLine)
 }
@@ -88,42 +88,4 @@ func textIndentText(s *computed.Computed) string {
 	}
 
 	return length + indentWords(s.IndentHanging, s.IndentEachLine)
-}
-
-// indentMoves is how text-indent moves: its length moves and adds as lengths do
-// when both ends take the same keywords, and flips otherwise.
-func indentMoves() anim {
-	return anim{
-		kind: interpolated,
-		lerp: func(dst, a, b *computed.Computed, t float32) bool {
-			if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
-				return false
-			}
-			moved, ok := anyLength.lerp(a.TextIndent, b.TextIndent, t)
-			if !ok {
-				return false
-			}
-			dst.TextIndent = moved
-			dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
-
-			return true
-		},
-		equal: func(a, b *computed.Computed) bool {
-			return a.TextIndent == b.TextIndent && a.IndentHanging == b.IndentHanging &&
-				a.IndentEachLine == b.IndentEachLine
-		},
-		add: func(dst, a, b *computed.Computed, accumulate bool) bool {
-			if a.IndentHanging != b.IndentHanging || a.IndentEachLine != b.IndentEachLine {
-				return false
-			}
-			sum, ok := anyLength.add(a.TextIndent, b.TextIndent, accumulate)
-			if !ok {
-				return false
-			}
-			dst.TextIndent = sum
-			dst.IndentHanging, dst.IndentEachLine = a.IndentHanging, a.IndentEachLine
-
-			return true
-		},
-	}
 }

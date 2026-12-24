@@ -83,6 +83,7 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | `@font-palette-values` | `ui/font` | exists (ember#892) |
 | The default look, the presentational attributes | `html`, light, the kit | not yet (phase 8) |
 | The predefined counter styles | `internal/counterstyles` | exists (ember#867) |
+| What CSS says of its properties by name: the longhands with their initial values, the shorthands, the logical properties and their places | `internal/properties` | exists (ember#867) |
 | `@import`, `@charset`, a sheet's bytes decoded | `css` | text by nature |
 | Values written back as text, the inspection devtools use, warnings | `css` | text by nature |
 | `var()` and `attr()` substitution | `css` | text by nature |

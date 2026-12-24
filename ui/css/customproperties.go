@@ -10,6 +10,21 @@ import (
 // engine does the rest (ctx.customs): what the element starts from, what it
 // shares with others, what its animations set, and when its font is known.
 
+// languageCustoms works out custom properties from their tokens.
+type languageCustoms struct{}
+
+//nolint:gochecknoinits // the language plugs itself in
+func init() { customsWorkerPlug = languageCustoms{} }
+
+func (languageCustoms) declared(
+	on answers,
+	decls []*Declaration,
+	font fontDeclarations,
+	inherited computed.Customs,
+) (computed.Customs, fontReads) {
+	return declaredCustoms(on, decls, font, inherited)
+}
+
 // declaredCustoms are the custom properties of an element that sets decls over
 // inherited, those font reads worked out first (unitCycles), and what they said
 // of its font.
@@ -69,7 +84,7 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	r.resolving[name] = true
 	r.stack = append(r.stack, name)
 	v, ok := r.outOfCalls(name, sourceOf(d).value)
-	registered := r.on.registration(name)
+	registered := registryIn(r.on.registered()).get(name)
 	if ok && registered != nil && len(r.stack) > 1 {
 		r.unitCycle(v)
 	}

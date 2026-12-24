@@ -12,7 +12,7 @@ import (
 // position-try fallback say. The values are the language's, so it plugs itself in
 // (tryTurnerPlug).
 type tryTurner interface {
-	turned(x *ctx, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool)
+	turned(on elementRead, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool)
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
@@ -21,7 +21,7 @@ var tryTurnerPlug tryTurner = noTryTurner{}
 // noTryTurner is a program without the language: it turns nothing.
 type noTryTurner struct{}
 
-func (noTryTurner) turned(_ *ctx, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
+func (noTryTurner) turned(_ elementRead, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
 	return long, len(flips) == 0
 }
 
@@ -65,7 +65,7 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 			for i := range decls {
 				d := &decls[i]
 				for _, name := range longhandsOf(d.Name()) {
-					name = casc.flow.place(name, d)
+					name = casc.flow.Place(name, d)
 					if w := long[orderIndex[name]]; w == nil || !w.Important() {
 						long[orderIndex[name]] = d
 					}
@@ -77,7 +77,7 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 		y.c = t
 		y.transit, y.over = nil, nil
 		y.customs(casc)
-		long, turned := tryTurnerPlug.turned(&y, long, f.Flips)
+		long, turned := tryTurnerPlug.turned(readOf(&y), long, f.Flips)
 		if !turned {
 			continue
 		}

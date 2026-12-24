@@ -215,9 +215,9 @@ func (t *Transitions) SetMedia(m conditions.Media) bool {
 		t.stylesOn, t.styles = on, nil
 		t.restyleWhole(WholeCounterStyles)
 	}
-	if on := registrarPlug.on(t.all, m); !slices.Equal(on, t.definedOn) {
+	if on := registrarPlug.on(t.all, holdsFor(m)); !slices.Equal(on, t.definedOn) {
 		t.definedOn = on
-		t.env.props = registrarPlug.registry(t.all, t.defined, m)
+		t.env.props = registrarPlug.registry(t.all, t.defined, holdsFor(m))
 		t.rekey = true
 		t.restyleWhole(WholeProperty)
 	}
@@ -351,8 +351,8 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
-	t.definedOn = registrarPlug.on(t.all, t.media)
-	t.env.props = registrarPlug.registry(t.all, t.defined, t.media)
+	t.definedOn = registrarPlug.on(t.all, holdsFor(t.media))
+	t.env.props = registrarPlug.registry(t.all, t.defined, holdsFor(t.media))
 }
 
 // Compute restyles root as css.Compute does, starting a transition for

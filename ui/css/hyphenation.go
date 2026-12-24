@@ -2,7 +2,6 @@ package css
 
 import (
 	"errors"
-	"math"
 	"strconv"
 	"strings"
 
@@ -49,46 +48,6 @@ func checkHyphenateChars(v []Component) error {
 	}
 
 	return nil
-}
-
-// hyphenCharsMoving interpolates the limits one by one as integers, when
-// each is a number in both or auto in both.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var hyphenCharsMoving = interp[computed.HyphenChars]{
-	lerp: func(a, b computed.HyphenChars, t float32) (computed.HyphenChars, bool) {
-		moved := computed.HyphenChars{Count: 3}
-		for i := range moved.Limits {
-			from, to := a.Limits[i], b.Limits[i]
-			if from.Auto != to.Auto {
-				return a, false
-			}
-			moved.Limits[i] = computed.HyphenLimit{Auto: from.Auto, N: roundInt(lerpf(float32(from.N), float32(to.N), t))}
-		}
-		return moved.Unsaid(), true
-	},
-	equal: same[computed.HyphenChars],
-}
-
-// hyphenLinesMoving interpolates a number of lines as an integer; no-limit
-// flips.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var hyphenLinesMoving = interp[computed.HyphenLines]{
-	lerp: func(a, b computed.HyphenLines, t float32) (computed.HyphenLines, bool) {
-		if a.NoLimit || b.NoLimit {
-			return a, false
-		}
-		n := max(roundInt(lerpf(float32(a.N), float32(b.N), t)), 0)
-		return computed.HyphenLines{N: n}, true
-	},
-	equal: same[computed.HyphenLines],
-}
-
-// roundInt is v to the nearest integer, halves up, as CSS rounds an
-// interpolated integer.
-func roundInt(v float32) int {
-	return int(math.Floor(float64(v) + 0.5))
 }
 
 // hyphenCharsText is hyphenate-limit-chars as getComputedStyle writes

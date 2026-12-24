@@ -140,6 +140,18 @@ func ParseInline(src string, opts ...ParseOption) ([]Declaration, []Warning) {
 	return p.inline()
 }
 
+// languageStyleReader reads a style attribute from its tokens.
+type languageStyleReader struct{}
+
+//nolint:gochecknoinits // the language plugs itself in
+func init() { styleReaderPlug = languageStyleReader{} }
+
+func (languageStyleReader) declared(text string, browser bool) ([]Declaration, []Warning) {
+	p := parser{toks: Tokenize(text), browser: browser}
+
+	return p.inline()
+}
+
 func (p *parser) inline() ([]Declaration, []Warning) {
 	var block []Component
 	for p.peek().Kind != EOF {
@@ -745,10 +757,7 @@ func animates(name string) bool {
 	if strings.HasPrefix(name, "--") {
 		return true
 	}
-	return slices.ContainsFunc(longhandsOf(name), func(l string) bool {
-		p, ok := engineProps[l]
-		return !ok || p.anim.kind != still
-	})
+	return slices.ContainsFunc(longhandsOf(name), takesPart)
 }
 
 // supports reads an @supports rule's block where ui supports what it

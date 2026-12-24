@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 // PropertyDefinition registers a custom property, as an @property rule
@@ -201,8 +202,8 @@ func register(def PropertyDefinition) (*registration, error) {
 		if hasVar(init) || dependent(init) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
-		x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
-		v, ok := readerOn(x).typed(syn, init)
+		blank := blankElement()
+		v, ok := readerOn(blank).typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
 		}
@@ -216,9 +217,6 @@ func register(def PropertyDefinition) (*registration, error) {
 	r.written += " }"
 	return r, nil
 }
-
-//nolint:gochecknoglobals // a blank style the initial values compute on
-var initialStyle0 = initialStyle()
 
 // dependent reports whether v has a unit the element measures: those of
 // its font, of the viewport, or of a container.
@@ -300,9 +298,10 @@ func (p *parser) propertyRule(t Token) {
 }
 
 // newRegistry is the custom properties defined registers and those the
-// sheets' @property rules standing for m do, the last rule of a name
-// winning, a definition over any rule.
-func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
+// sheets' @property rules standing do, holds saying which media query lists
+// hold for the medium, the last rule of a name winning, a definition over any
+// rule.
+func newRegistry(sheets []*Sheet, defined []*registration, holds func(*conditions.List) bool) *registry {
 	var g *registry
 	made := func() {
 		if g == nil {
@@ -316,12 +315,12 @@ func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
 	for _, s := range sheets {
 		given := definitionsOf(s)
 		for _, d := range given.properties {
-			if d.holds(s, m) {
+			if d.holds(s, holds) {
 				add(d.rule)
 			}
 		}
 		for _, d := range given.functions {
-			if d.holds(s, m) {
+			if d.holds(s, holds) {
 				made()
 				g.functions[d.rule.name] = d.rule
 			}
@@ -371,11 +370,17 @@ func registryIn(props registeredProperties) *registry {
 // PropertyDefinitions its scripts gave DefineProperty.
 type propertyRegistrar struct{}
 
-func (propertyRegistrar) on(sheets []*Sheet, m Media) []bool { return definitionsOn(sheets, m) }
+func (propertyRegistrar) on(sheets []*Sheet, holds func(*conditions.List) bool) []bool {
+	return definitionsOn(sheets, holds)
+}
 
-func (propertyRegistrar) registry(sheets []*Sheet, defined any, m Media) registeredProperties {
+func (propertyRegistrar) registry(
+	sheets []*Sheet,
+	defined any,
+	holds func(*conditions.List) bool,
+) registeredProperties {
 	scripted, _ := defined.([]*registration)
-	g := newRegistry(sheets, scripted, m)
+	g := newRegistry(sheets, scripted, holds)
 	if g == nil {
 		return nil
 	}
@@ -675,9 +680,9 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 		return 0, nil, false
 	}
 	v := trim(componentsOf(text))
-	x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
+	blank := blankElement()
 	for i, p := range s.parts {
-		if _, ok := readerOn(x).typedPart(p, v); !ok {
+		if _, ok := readerOn(blank).typedPart(p, v); !ok {
 			continue
 		}
 		if !p.kind.interpolable() {

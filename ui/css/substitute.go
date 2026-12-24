@@ -156,7 +156,7 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 	name := args[0].Text
 	own, has := r.named(name)
 	r.noteTaint(own)
-	registered := r.on.registration(name)
+	registered := registryIn(r.on.registered()).get(name)
 	rest := trim(args[1:])
 	if len(rest) == 0 {
 		if registered != nil {
@@ -283,7 +283,7 @@ func (r reader) elementMath(v []Component, prop string) []Component {
 	copy(out, v)
 	at := 0
 	r.rewriteMath(out, prop, &at)
-	if _, known := properties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
+	if _, known := knownProperties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
 		// a grammar of integers takes a number worked out in calc()
 		copy(out, v)
 		at = 0

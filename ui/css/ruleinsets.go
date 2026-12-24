@@ -127,37 +127,6 @@ func ruleInsetText(in computed.RuleInset) string {
 	return lengthValue(in.Length)
 }
 
-// insetLonghands are the inset longhands of the column and the row
-// rules, with the field each is held in.
-//
-//nolint:gochecknoglobals,goconst // the inset longhands' fields
-var insetLonghands = map[string]func(*computed.Computed) *computed.RuleInset{
-	"column-rule-inset-cap-start": func(c *computed.Computed) *computed.RuleInset {
-		return &c.ColumnRuleInsets.CapStart
-	},
-	"column-rule-inset-cap-end": func(c *computed.Computed) *computed.RuleInset {
-		return &c.ColumnRuleInsets.CapEnd
-	},
-	"column-rule-inset-junction-start": func(c *computed.Computed) *computed.RuleInset {
-		return &c.ColumnRuleInsets.JunctionStart
-	},
-	"column-rule-inset-junction-end": func(c *computed.Computed) *computed.RuleInset {
-		return &c.ColumnRuleInsets.JunctionEnd
-	},
-	"row-rule-inset-cap-start": func(c *computed.Computed) *computed.RuleInset {
-		return &c.RowRuleInsets.CapStart
-	},
-	"row-rule-inset-cap-end": func(c *computed.Computed) *computed.RuleInset {
-		return &c.RowRuleInsets.CapEnd
-	},
-	"row-rule-inset-junction-start": func(c *computed.Computed) *computed.RuleInset {
-		return &c.RowRuleInsets.JunctionStart
-	},
-	"row-rule-inset-junction-end": func(c *computed.Computed) *computed.RuleInset {
-		return &c.RowRuleInsets.JunctionEnd
-	},
-}
-
 var _ = writesInsets()
 
 // writesInsets registers each inset longhand's writer, for its moving

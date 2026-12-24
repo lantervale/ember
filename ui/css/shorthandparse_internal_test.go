@@ -54,18 +54,18 @@ func TestAShorthandTheElementSettlesReadsNothingAtParse(t *testing.T) {
 func TestALogicalShorthandReadsWhatTheOtherSidesPlace(t *testing.T) {
 	t.Parallel()
 	readType := func(longhand string) reflect.Type {
-		specified, _ := bothHalves[longhand].read(componentsOf(properties[longhand].initial))
+		specified, _ := bothHalves[longhand].read(componentsOf(knownProperties[longhand].Initial))
 		return reflect.TypeOf(specified)
 	}
-	flows := []flow{{}, {rtl: true}}
+	flows := []flow{{}, {RTL: true}}
 	for _, mode := range []computed.WritingMode{computed.VerticalRL, computed.VerticalLR, computed.SidewaysLR} {
-		flows = append(flows, flow{mode: mode}, flow{mode: mode, rtl: true})
+		flows = append(flows, flow{Mode: mode}, flow{Mode: mode, RTL: true})
 	}
 
 	for shorthand := range flowShorthands {
 		for _, longhand := range shorthands[shorthand] {
 			for _, on := range flows {
-				from := on.written(longhand)
+				from := on.Written(longhand)
 
 				assert.Equal(t, readType(longhand), readType(from), "%s takes the share of %s", longhand, from)
 			}

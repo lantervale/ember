@@ -55,7 +55,7 @@ func TestAScriptReadsTheComputedValueOfWhatIsWrittenInGo(t *testing.T) {
 		{paragraph, "padding-top", "32px"},
 	}
 	for _, test := range tests {
-		got, _ := tr.ComputedValue(test.node, test.name)
+		got, _ := Inspect(tr).ComputedValue(test.node, test.name)
 
 		assert.Equal(t, test.want, got, test.name)
 	}

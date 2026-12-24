@@ -81,15 +81,10 @@ func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
 // listed with what keeps them so; one that comes to agree must leave the list.
 func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	stillApart := map[string]string{
-		"button":   "background has no shorthand writer",
-		"input":    "background has no shorthand writer; text-indent 0 is written 0px",
-		"select":   "background has no shorthand writer; text-indent 0 is written 0px",
-		"textarea": "background has no shorthand writer; text-indent 0 is written 0px",
-		"dialog":   "background has no shorthand writer",
-		"mark":     "background has no shorthand writer",
-		"fieldset": "border has no shorthand writer",
-		"iframe":   "border has no shorthand writer",
-		"hr":       "border has no shorthand writer",
+		"button":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"input":    "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"select":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"textarea": "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
 	}
 	inGo := browserAgent()
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
@@ -124,7 +119,7 @@ func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
 	element, tr := underTheLook(agent, tag)
 
 	computed := map[string]string{}
-	for _, property := range tr.Computed(element) {
+	for _, property := range Inspect(tr).Computed(element) {
 		computed[property.Name] = strings.ReplaceAll(property.Value, `"Go"`, "Go")
 	}
 

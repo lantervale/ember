@@ -22,30 +22,6 @@ var (
 	baselineShiftWords     = []string{"sub", "super", kwTop, kwCenter, kwBottom}
 )
 
-// baselineShiftMoving moves a length as lengths do, and adds lengths;
-// a keyword flips.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var baselineShiftMoving = interp[computed.BaselineShift]{
-	lerp: func(a, b computed.BaselineShift, t float32) (computed.BaselineShift, bool) {
-		if a.Word != "" || b.Word != "" {
-			return a, false
-		}
-		moved, ok := anyLength.lerp(a.Length, b.Length, t)
-
-		return computed.BaselineShift{Length: moved}, ok
-	},
-	equal: same[computed.BaselineShift],
-	add: func(a, b computed.BaselineShift, accumulate bool) (computed.BaselineShift, bool) {
-		if a.Word != "" || b.Word != "" {
-			return a, false
-		}
-		sum, ok := anyLength.add(a.Length, b.Length, accumulate)
-
-		return computed.BaselineShift{Length: sum}, ok
-	},
-}
-
 // baselineShiftText is baseline-shift as getComputedStyle writes it.
 func baselineShiftText(s *computed.Computed) string {
 	shift := s.Baseline.Shift

@@ -277,3 +277,19 @@ func verticalMoves() anim {
 		},
 	}
 }
+
+// synthesisBits are the bits of computed.FontSynthesis the longhand name sets.
+func synthesisBits(name string) computed.FontSynthesis {
+	switch name {
+	case propSynthWeight:
+		return computed.NoSyntheticBold
+	case propSynthStyle:
+		return computed.NoSyntheticItalic | computed.ObliqueOnly
+	case propSynthSmallCaps:
+		return computed.NoSyntheticSmallCaps
+	case propSynthPosition:
+		return computed.NoSyntheticPosition
+	}
+
+	return 0
+}

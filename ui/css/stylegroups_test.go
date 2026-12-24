@@ -148,7 +148,7 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 	inherited := make(map[styleGroup]int)
 	for name, g := range groups {
 		counts[g]++
-		if properties[name].inherited {
+		if knownProperties[name].Inherited {
 			inherited[g]++
 		}
 	}
@@ -166,7 +166,7 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 
 	var outside []string
 	for name, g := range groups {
-		if properties[name].inherited && g != groupText || !properties[name].inherited && g == groupText {
+		if knownProperties[name].Inherited && g != groupText || !knownProperties[name].Inherited && g == groupText {
 			outside = append(outside, name)
 		}
 	}
