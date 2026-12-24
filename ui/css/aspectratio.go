@@ -7,8 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const propAspectRatio = "aspect-ratio"
-
 // ratioParts are the ratio of an aspect-ratio and whether auto is in it:
 // auto, a ratio, or both in either order, a ratio being a number or two
 // numbers on either side of a slash, none of them negative.
@@ -63,15 +61,11 @@ var ratios = interp[computed.Ratio]{
 	equal: same[computed.Ratio],
 }
 
-func aspectRatioProp() prop {
-	get := func(c *computed.Computed) *computed.Ratio { return &c.AspectRatio }
-	read := func(v []Component) computed.Ratio {
-		r, _ := ratioParts(v)
+// ratioOf is the ratio v says.
+func ratioOf(v []Component) computed.Ratio {
+	r, _ := ratioParts(v)
 
-		return r
-	}
-
-	return plain(get, read, ratios)
+	return r
 }
 
 // aspectRatioText is aspect-ratio as getComputedStyle writes it.

@@ -418,7 +418,7 @@ func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 				computed.Reset(&r.lb)
 				started = true
 			}
-			p := props[name]
+			p := engineProps[name]
 			p.inherit(r.la, a)
 			p.inherit(r.lb, b)
 		}

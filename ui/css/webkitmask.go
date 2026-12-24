@@ -7,22 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const (
-	propMaskComposite = "mask-composite"
-	propMaskPosition  = "mask-position"
-	// The longhands of mask-position, Chrome's own under their prefixed
-	// names, as Chrome keeps them.
-	propMaskPositionX = "-webkit-mask-position-x"
-	propMaskPositionY = "-webkit-mask-position-y"
-	// -webkit-mask-box-image and its longhands, Chrome's own.
-	shortMaskBox      = "-webkit-mask-box-image"
-	propMaskBoxSource = shortMaskBox + "-source"
-	propMaskBoxSlice  = shortMaskBox + "-slice"
-	propMaskBoxWidth  = shortMaskBox + "-width"
-	propMaskBoxOutset = shortMaskBox + "-outset"
-	propMaskBoxRepeat = shortMaskBox + "-repeat"
-)
-
 // legacyComposite is the prefix the compositing words of
 // -webkit-mask-composite take once read as mask-composite's, which
 // refuses them written plain, as Chrome does.

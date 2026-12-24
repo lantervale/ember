@@ -10,15 +10,11 @@ import (
 )
 
 const (
-	shortEmphasis        = "text-emphasis"
-	propEmphasisStyle    = "text-emphasis-style"
-	propEmphasisColor    = "text-emphasis-color"
-	propEmphasisPosition = "text-emphasis-position"
-	kwFilled             = "filled"
-	kwOpen               = "open"
-	kwSesame             = "sesame"
-	kwOver               = "over"
-	kwUnder              = "under"
+	kwFilled = "filled"
+	kwOpen   = "open"
+	kwSesame = "sesame"
+	kwOver   = "over"
+	kwUnder  = "under"
 )
 
 var (

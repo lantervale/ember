@@ -14,12 +14,6 @@ var _ = func() bool {
 	return true
 }()
 
-const (
-	propTemplateRows    = "grid-template-rows"
-	propTemplateColumns = "grid-template-columns"
-	propTemplateAreas   = "grid-template-areas"
-)
-
 func gridTemplateSpecified(v []Component) string {
 	if globalKeyword(v) != "" {
 		return spelledLower(v)

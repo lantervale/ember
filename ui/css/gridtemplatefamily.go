@@ -26,21 +26,19 @@ func (f templateField) store(c *computed.Computed, template computedTemplate) {
 	*subgrid = template.subgrid
 }
 
-// templateTracks is grid-template-columns or -rows: two track lists interpolate
+// describedTemplate is grid-template-columns or -rows: two track lists interpolate
 // and add up as trackLists, a subgrid flips.
-func templateTracks(field templateField) prop {
+func describedTemplate(field templateField) describedFlagged[specifiedTemplate, computedTemplate] {
 	inherit := func(dst, src *computed.Computed) {
 		field.store(dst, field.of(src))
 	}
 
-	template := describedFlagged[specifiedTemplate, computedTemplate]{
+	return describedFlagged[specifiedTemplate, computedTemplate]{
 		resolve: (*ctx).resolveTemplate,
 		store:   field.store,
 		inherit: inherit,
 		anim:    templateMoves(field),
 	}
-
-	return writtenBy(template.lateProp(reads(readTemplate)), templateDeclared)
 }
 
 // resolveTemplate is a template on the element: a subgrid's line names need

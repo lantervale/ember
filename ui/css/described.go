@@ -38,18 +38,3 @@ func (d described[Specified, Computed]) engine() engineProp {
 		value:   value,
 	}
 }
-
-// lateProp is d met with its language l, in the table's shape. Its value read
-// through variables is late: made at parse, and settled on the element (late.go).
-func (d described[Specified, Computed]) lateProp(l language[Specified]) prop {
-	return prop{engineProp: d.engine(), languageProp: l.prop()}
-}
-
-// widthProp is width, the first longhand described in three parts: a
-// length-percentage or a sizing keyword read, resolved on the element and
-// stored as the box's width, interpolating as a size does.
-func widthProp() prop {
-	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
-
-	return sizeAnimated(describedLength(width, sizeLength).lateProp(lengthLanguage()), width)
-}

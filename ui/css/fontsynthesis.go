@@ -9,14 +9,9 @@ import (
 )
 
 const (
-	shortSynthesis     = "font-synthesis"
-	propSynthWeight    = "font-synthesis-weight"
-	propSynthStyle     = "font-synthesis-style"
-	propSynthSmallCaps = "font-synthesis-small-caps"
-	propSynthPosition  = "font-synthesis-position"
-	kwObliqueOnly      = "oblique-only"
-	kwSmallCaps        = "small-caps"
-	kwPosition         = "position"
+	kwObliqueOnly = "oblique-only"
+	kwSmallCaps   = "small-caps"
+	kwPosition    = "position"
 )
 
 // synthesisLonghands are font-synthesis's longhands, each with the word

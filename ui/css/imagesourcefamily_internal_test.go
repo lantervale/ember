@@ -53,7 +53,7 @@ func imageContext() *ctx {
 func TestBorderImageSourceIsDescribed(t *testing.T) {
 	t.Parallel()
 
-	p := props[propBorderImageSource]
+	p := bothHalves[propBorderImageSource]
 	require.NotNil(t, p.read)
 	for _, dark := range []bool{false, true} {
 		for _, value := range singleImageValues {
@@ -90,7 +90,7 @@ func TestBorderImageSourceIsDescribed(t *testing.T) {
 func TestMaskBoxImageSourceIsDescribed(t *testing.T) {
 	t.Parallel()
 
-	p := props[propMaskBoxSource]
+	p := bothHalves[propMaskBoxSource]
 	require.NotNil(t, p.read)
 	for _, value := range []string{"none", "url(a.png)", `url("dir/b.png")`} {
 		v := singleImage(t, propMaskBoxSource, value)
@@ -115,7 +115,7 @@ func TestMaskBoxImageSourceIsDescribed(t *testing.T) {
 func TestMaskBorderSourceIsDescribed(t *testing.T) {
 	t.Parallel()
 
-	p := props[propMaskBorderSource]
+	p := bothHalves[propMaskBorderSource]
 	require.NotNil(t, p.read)
 	for _, value := range singleImageValues {
 		v := singleImage(t, propMaskBorderSource, value)
@@ -155,7 +155,7 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 func TestListStyleImageIsDescribed(t *testing.T) {
 	t.Parallel()
 
-	p := props["list-style-image"]
+	p := bothHalves["list-style-image"]
 	require.NotNil(t, p.read)
 	for _, value := range singleImageValues {
 		v := singleImage(t, "list-style-image", value)
@@ -210,7 +210,7 @@ func TestTheImageSlicesAreDescribed(t *testing.T) {
 		propMaskBoxSlice:     func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image },
 	}
 	for name, get := range slices {
-		p := props[name]
+		p := bothHalves[name]
 		require.NotNil(t, p.read, name)
 		for _, c := range cases {
 			v := singleImage(t, name, c.value)

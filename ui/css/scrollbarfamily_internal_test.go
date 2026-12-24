@@ -28,7 +28,7 @@ func TestTheScrollbarLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 
 	x := &ctx{c: computed.Blank()}
 	assert.Equal(t, thin, width.resolve(x, thin), "the flags are their own computed value")
-	p := scrollbarWidthProp()
+	p := bothHalves["scrollbar-width"]
 	p.readAndPlace(x, []Component{word("none")})
 	assert.True(t, x.c.ScrollbarNone, "the table's entry is the described one")
 	assert.False(t, x.c.ScrollbarThin)
@@ -60,7 +60,7 @@ func TestAScrollbarFlagPlacedIsTheFlagSet(t *testing.T) {
 		return [4]bool{c.ScrollbarNone, c.ScrollbarThin, c.GutterStable, c.GutterBothEdges}
 	}
 	for name, values := range forms {
-		p := props[name]
+		p := bothHalves[name]
 		assert.Equal(t, discrete, p.anim.kind, name)
 		for _, value := range values {
 			v := wholeValue(t, name+": "+value)

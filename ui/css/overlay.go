@@ -6,8 +6,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-const propOverlay = "overlay"
-
 var _ = writes(propOverlay, overlayText, always)
 
 // overlayOf is overlay as the browser's sheet sets it, !important over

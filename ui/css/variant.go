@@ -145,9 +145,9 @@ func expandVariant(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-// variantProp is name, a longhand of font-variant, kept in the field get reads
-// as its text, "" for normal.
-func variantProp(name string, get func(*computed.Computed) *string) prop {
+// variantLanguage is the language of name, a longhand of font-variant, kept as
+// its text, "" for normal.
+func variantLanguage(name string) language[string] {
 	read := func(v []Component) string { return variantText(name, v) }
 	write := func(text string) string {
 		if text == "" {
@@ -157,5 +157,5 @@ func variantProp(name string, get func(*computed.Computed) *string) prop {
 		return text
 	}
 
-	return writtenBy(plain(get, read, flips[string]()), write)
+	return plainly(read).writtenAs(write)
 }

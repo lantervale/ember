@@ -8,7 +8,7 @@ import "github.com/lantervale/ember/internal/computed"
 // self-alignments' or justify-content's reading); resolved as it is, since an
 // alignment needs nothing of the element; stored in the field get reads,
 // flipping halfway when animated. The six alignment longhands of the table
-// are one (alignField, selfAlignField, justifyContentField).
+// are one.
 func describedAlign(
 	get func(*computed.Computed) *computed.Align,
 ) described[computed.Align, computed.Align] {

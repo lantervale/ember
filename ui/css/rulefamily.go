@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -57,60 +58,42 @@ func (x *ctx) resolveRuleInset(s values.RuleInset) computed.RuleInset {
 	return computed.RuleInset{Length: x.resolveLength(s.Length)}
 }
 
-// ruleStyle is a gap rule's style longhand: the first of the list, the one a
-// rule is drawn with.
-func ruleStyle(get func(*computed.Computed) *computed.BorderStyle) prop {
-	styles := keywords(borderStyles)
-	readFirst := func(v []Component) (computed.BorderStyle, bool) {
-		if len(v) == 0 {
-			return computed.BorderNone, false
-		}
-
-		return styles.read([]Component{firstRuleValue(v)})
-	}
-
-	first := reads(readFirst).writtenAs(styles.write).movingAs(styles.moving)
-
-	return describedKeyword(get).lateProp(first)
-}
-
 // ruleWidthList is a gap rule's width longhand: its first value described as
-// a width (readWidth), the whole list read value by value.
+// a width, the whole list value by value.
 func ruleWidthList(
 	first func(*computed.Computed) *float32,
 	list func(*computed.Computed) *computed.RuleList[float32],
-) prop {
+) engineProp {
 	head := describedOn(first, (*ctx).resolveWidth, widths).engine()
 
-	return movingRuleList(head, list, first, readWidth, (*ctx).resolveWidth, widths)
+	return movingRuleList(head, list, first, (*ctx).resolveWidth, widths)
 }
 
 // ruleColourList is a gap rule's colour longhand: its first value described
-// as a colour that may be currentcolor, marked by f, the whole list read
-// value by value.
+// as a colour that may be currentcolor, marked by f, the whole list value by
+// value.
 func ruleColourList(
 	f computed.CurrentColorFields,
 	first func(*computed.Computed) *color.Color,
 	list func(*computed.Computed) *computed.RuleList[color.Color],
-) prop {
+) engineProp {
 	head := describedCurrentColor(f, first).engine()
 
-	return movingRuleList(head, list, first, readColourValue(false), (*ctx).resolveRuleColour, colors)
+	return movingRuleList(head, list, first, (*ctx).resolveRuleColour, colors)
 }
 
 // movingRuleList is the longhand of a gap rule list: first, the described
 // prop of its first value, the one a rule is drawn with, placed from the
-// list read, and the whole list, read value by value by readEach and
-// resolved by resolveEach, which transitions and animations move by how.
+// list read, and the whole list, each value resolved
+// by resolveEach, which transitions and animations move by how.
 // Two lists of one value each move as first does.
 func movingRuleList[S any, T comparable](
 	first engineProp,
 	list func(*computed.Computed) *computed.RuleList[T],
 	firstOf func(*computed.Computed) *T,
-	readEach func(c Component) (S, bool),
 	resolveEach func(x *ctx, s S) T,
 	how interp[T],
-) prop {
+) engineProp {
 	lists := ruleLists(how)
 	whole := func(c *computed.Computed) computed.RuleList[T] {
 		return wholeList(*list(c), *firstOf(c))
@@ -160,20 +143,12 @@ func movingRuleList[S any, T comparable](
 		first.place(x, specified.First)
 		*list(x.c) = resolveRuleList(x, specified, resolveEach)
 	}
-	readList := func(v []Component) (values.RuleList[S], bool) {
-		return readRuleList(v, readEach)
-	}
-	language := reads(readList).prop()
-	language.write = nil
 
-	return prop{
-		engineProp: engineProp{
-			inherit: inherit,
-			anim:    moves,
-			place:   placing(place),
-			settle:  settlesTo[values.RuleList[S]],
-		},
-		languageProp: language,
+	return engineProp{
+		inherit: inherit,
+		anim:    moves,
+		place:   placing(place),
+		settle:  settlesTo[values.RuleList[S]],
 	}
 }
 

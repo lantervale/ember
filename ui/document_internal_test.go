@@ -7,7 +7,6 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -87,10 +86,16 @@ func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
 	assert.NotSame(t, tree, d.tree, "a new viewport lays out again")
 }
 
-func TestImagesComeFromTheEngineAndTheSheetsFiles(t *testing.T) {
-	png := agent.Pictures()["ember:select-arrow"]
+// selectArrow is the default sheet's picture for a select, as its rule names it.
+const selectArrow = "data:image/png;base64," +
+	"iVBORw0KGgoAAAANSUhEUgAAAAoAAAAGCAYAAAD68A/GAAAANElEQVR42mMIDQ39D8VJQMyAhp" +
+	"Ng8gxICtEVJyHLYQhA+RhiWHVjs4UBl1XoTsHpeHTPAQD28V0F+1IY0AAAAABJRU5ErkJggg=="
+
+func TestImagesComeFromDataAddressesAndTheSheetsFiles(t *testing.T) {
+	png, ok := dataURL(selectArrow)
+	assert.True(t, ok)
 	d := NewDocument(Stylesheet(fstest.MapFS{"ui/a.css": {Data: []byte("")}, "ui/img/x.png": {Data: png}}, "ui/a.css"))
-	assert.NotNil(t, d.image("ember:select-arrow"))
+	assert.NotNil(t, d.image(selectArrow))
 	assert.NotNil(t, d.image("ui/img/x.png"))
 	assert.Same(t, d.image("ui/img/x.png"), d.image("ui/img/x.png"), "decoded once")
 	assert.True(t, d.image("ui/img/x.png").Encoded(), "filtered in encoded sRGB, as CSS (decision 0056)")
@@ -101,7 +106,7 @@ func TestImagesComeFromTheEngineAndTheSheetsFiles(t *testing.T) {
 
 func TestAnImagesNaturalSizeIsItsPixels(t *testing.T) {
 	d := NewDocument()
-	size, ok := d.ImageSize("ember:select-arrow")
+	size, ok := d.ImageSize(selectArrow)
 	assert.True(t, ok)
 	assert.Equal(t, geom.V2(10, 6), size)
 	_, ok = d.ImageSize("nope.png")
@@ -122,4 +127,18 @@ func TestDocOfNamesWhatItGotInsteadOfADocument(t *testing.T) {
 	assert.PanicsWithValue(t, "ui: internal caller passed int, not *Document", func() { docOf(42) })
 	d := NewDocument()
 	assert.Same(t, d, docOf(d))
+}
+
+// A select's arrow is drawn the first frame, as a data: address is read on
+// the spot, fetched from nowhere.
+func TestASelectsArrowIsThereTheFirstFrame(t *testing.T) {
+	d := NewDocument()
+	choice := Select()
+	d.Body().Append(choice)
+	d.Layout(geom.V2(200, 100))
+
+	layer := dom.Data(choice).Style.BackgroundLayer(0)
+	assert.Equal(t, selectArrow, layer.Image.Source)
+	assert.NotNil(t, d.image(layer.Image.Source))
+	assert.Empty(t, d.Warnings())
 }

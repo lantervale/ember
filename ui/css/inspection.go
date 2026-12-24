@@ -601,7 +601,7 @@ func (t *Transitions) movingValue(n *dom.Node, name string) (string, bool) {
 	}
 	write := movingText[name]
 	if write == nil {
-		write = longhands[i].prop.writtenMoving
+		write = func(c *computed.Computed) string { return writtenMoving(i, c) }
 	}
 	shown := dom.Data(n).Shown
 	if shown == nil {
@@ -609,6 +609,17 @@ func (t *Transitions) movingValue(n *dom.Node, name string) (string, bool) {
 	}
 	text := write(shown)
 	return text, text != ""
+}
+
+// writtenMoving is the value c holds of the longhand at place i as
+// getComputedStyle writes it while the longhand moves, "" for one with no text.
+func writtenMoving(i int, c *computed.Computed) string {
+	value := longhands[i].prop.value
+	if value == nil {
+		return ""
+	}
+
+	return longhandLanguages[i].moving(value(c))
 }
 
 // moving reports whether a transition or an animation of n moves the

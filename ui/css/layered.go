@@ -29,11 +29,9 @@ func (d layered[Specified, Computed]) described() described[[]Specified, []Compu
 	return described[[]Specified, []Computed]{resolve: resolveAll, store: d.store, how: d.how}
 }
 
-// lateProp is d met with its language l, in the table's shape, settled late
-// on the element where its value is read through variables, as
-// described.lateProp is.
-func (d layered[Specified, Computed]) lateProp(l layerLanguage[Specified]) prop {
-	return d.described().lateProp(l.language())
+// engine is d as the table holds it, as described.engine is.
+func (d layered[Specified, Computed]) engine() engineProp {
+	return d.described().engine()
 }
 
 // stillLayers is the engine's half of a longhand of layers that need nothing

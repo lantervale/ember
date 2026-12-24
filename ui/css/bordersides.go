@@ -35,17 +35,16 @@ func describedBorderStyle(side int) describedFlagged[values.BorderStyle, values.
 // borderSideProps is border-<name>-width and border-<name>-style of the side,
 // described: the width read as outline-width is (readWidth), in pixels on the element, the
 // style read as its word with its hidden mark.
-func borderSideProps(side int, name string) map[string]prop {
-	width := onElement(
+func borderSideProps(side int, name string) map[string]engineProp {
+	width := describedOn(
 		func(c *computed.Computed) *float32 { return sideOf(&c.BorderWidth, side) },
-		one(readWidth),
 		(*ctx).resolveWidth,
 		widths,
 	)
-	style := describedBorderStyle(side).lateProp(reads(one(readBorderStyle)))
+	style := describedBorderStyle(side)
 
-	return map[string]prop{
-		"border-" + name + "-width": width,
-		"border-" + name + "-style": style,
+	return map[string]engineProp{
+		"border-" + name + "-width": width.engine(),
+		"border-" + name + "-style": style.engine(),
 	}
 }

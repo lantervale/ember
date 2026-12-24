@@ -7,17 +7,10 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// mask-border and its longhands, the standard -webkit-mask-box-image.
 const (
-	propMaskBorderSource = "mask-border-source"
-	propMaskBorderSlice  = "mask-border-slice"
-	propMaskBorderWidth  = "mask-border-width"
-	propMaskBorderOutset = "mask-border-outset"
-	propMaskBorderRepeat = "mask-border-repeat"
-	propMaskBorderMode   = "mask-border-mode"
-	kwRound              = "round"
-	kwAlpha              = "alpha"
-	kwLuminance          = "luminance"
+	kwRound     = "round"
+	kwAlpha     = "alpha"
+	kwLuminance = "luminance"
 )
 
 var (

@@ -53,7 +53,7 @@ func TestLayersPlacedFromTheirValueAreThoseSetFromTheirText(t *testing.T) {
 	for name, texts := range layerValues {
 		for _, text := range texts {
 			t.Run(name+": "+text, func(t *testing.T) {
-				longhand := layerProps()[name]
+				longhand := bothHalves[name]
 				tokens := items(componentsOf(text))
 				fromText, fromValue := layersContext(), layersContext()
 
@@ -88,7 +88,7 @@ func TestALayerThatIsNoneOfItsWordsReadsAsNothing(t *testing.T) {
 		propBackgroundAttachment: "fixed, nope",
 		propMaskMode:             "",
 	} {
-		_, ok := layerProps()[name].read(items(componentsOf(text)))
+		_, ok := layerLanguages()[name].read(items(componentsOf(text)))
 
 		assert.False(t, ok, name)
 	}

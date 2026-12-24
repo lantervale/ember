@@ -7,9 +7,8 @@ import (
 )
 
 const (
-	propTextIndent = "text-indent"
-	kwHanging      = "hanging"
-	kwEachLine     = "each-line"
+	kwHanging  = "hanging"
+	kwEachLine = "each-line"
 )
 
 var (

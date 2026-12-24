@@ -83,7 +83,7 @@ func TestAPositionPlacedIsTheValueSet(t *testing.T) {
 	}
 
 	for name, values := range forms {
-		p := props[name]
+		p := bothHalves[name]
 		require.NotNil(t, p.read, "%s is read once, at parse", name)
 		for _, value := range values {
 			written := namesValue(t, name+": "+value)

@@ -8,7 +8,6 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/agent"
 )
 
 func sheet(t *testing.T, src string) *Sheet {
@@ -668,11 +667,9 @@ func TestSelectArrowAndRelativeURLs(t *testing.T) {
 	s2, _ := Parse("ui/theme/tool.css", "#b { background: url(img/panel.png) no-repeat }")
 	Compute(page(s, b), []*Sheet{s2})
 	l := styleOf(s).BackgroundLayer(0)
-	if l.Image.Source != "ember:select-arrow" || l.Repeat != computed.NoRepeat || !l.Position.FromRight {
+	arrow := strings.HasPrefix(l.Image.Source, "data:image/png;base64,")
+	if !arrow || l.Repeat != computed.NoRepeat || !l.Position.FromRight {
 		t.Errorf("select: %+v %v %+v", l.Image, l.Repeat, l.Position)
-	}
-	if _, ok := agent.Pictures()["ember:select-arrow"]; !ok {
-		t.Error("the arrow's PNG")
 	}
 	if l = styleOf(b).BackgroundLayer(0); l.Image.Source != "ui/theme/img/panel.png" || l.Repeat != computed.NoRepeat {
 		t.Errorf("relative to the sheet: %q", l.Image.Source)
@@ -1102,7 +1099,7 @@ func TestEveryLonghandIsAppliedFromItsOwnTables(t *testing.T) {
 	same := func(a, b any) bool { return reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() }
 	for i, l := range longhands {
 		name := order[i]
-		p, known := props[name]
+		p, known := engineProps[name]
 		switch {
 		case l.name != name:
 			t.Fatalf("longhand %d is %s, not %s", i, l.name, name)

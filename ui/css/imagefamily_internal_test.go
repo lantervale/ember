@@ -123,7 +123,7 @@ func TestBackgroundAndMaskImagesAreDescribed(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{"background-image", "mask-image"} {
-		p := props[name]
+		p := bothHalves[name]
 		require.NotNil(t, p.read, name)
 		d := declaration(t, name+": linear-gradient(red, blue), url(a.png)")
 		v := items(sourceOf(&d).value)

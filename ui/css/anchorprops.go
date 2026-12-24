@@ -87,8 +87,6 @@ func expandPositionTry(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-const propPositionTry = "position-try"
-
 //nolint:gochecknoglobals // position-try-order's keywords
 var tryOrders = []string{kwNormal, kwMostWidth, kwMostHeight, "most-block-size", "most-inline-size"}
 
@@ -169,14 +167,14 @@ func dashedNames(v []Component) []string {
 }
 
 //nolint:goconst // the anchor properties' table
-func anchorProps() map[string]prop {
-	return map[string]prop{
-		"anchor-name":            anchorNameProp(),
-		"anchor-scope":           anchorScopeProp(),
-		"position-anchor":        positionAnchorProp(),
-		propPositionArea:         describedPositionArea().lateProp(reads(readPositionArea)),
-		"position-try-fallbacks": describedTryFallbacks().lateProp(reads(readTryFallbacks)),
-		"position-try-order":     describedTryOrder().lateProp(reads(one(readTryOrder))),
-		"position-visibility":    describedPositionVisibility().lateProp(reads(readPositionVisibility)),
+func anchorProps() map[string]engineProp {
+	return map[string]engineProp{
+		"anchor-name":            describedAnchorNames().engine(),
+		"anchor-scope":           describedAnchorScope().engine(),
+		"position-anchor":        describedPositionAnchor().engine(),
+		propPositionArea:         describedPositionArea().engine(),
+		"position-try-fallbacks": describedTryFallbacks().engine(),
+		"position-try-order":     describedTryOrder().engine(),
+		"position-visibility":    describedPositionVisibility().engine(),
 	}
 }

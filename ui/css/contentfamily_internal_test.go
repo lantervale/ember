@@ -129,7 +129,7 @@ func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
 	node.SetAttr("data-x", "seen")
 
 	for name, values := range forms {
-		p := props[name]
+		p := bothHalves[name]
 		require.NotNil(t, p.read, "%s is read once, at parse", name)
 		assert.Equal(t, discrete, p.anim.kind, name)
 		for _, value := range values {

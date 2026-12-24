@@ -4,8 +4,7 @@ package css
 import "github.com/lantervale/ember/internal/computed"
 
 const (
-	propContentVisibility = "content-visibility"
-	kwVisible             = "visible"
+	kwVisible = "visible"
 )
 
 //nolint:gochecknoglobals // content-visibility's keywords
@@ -36,11 +35,11 @@ func lerpContentVisibility(a, b computed.ContentVisibility, t float32) (computed
 
 // contentVisibilityProp is content-visibility, which animates discretely:
 // a transition runs on it only with transition-behavior: allow-discrete.
-func contentVisibilityProp() prop {
+func contentVisibilityProp() engineProp {
 	get := func(c *computed.Computed) *computed.ContentVisibility { return &c.ContentVisibility }
 	how := interp[computed.ContentVisibility]{lerp: lerpContentVisibility, equal: same[computed.ContentVisibility]}
 
-	p := keyword(get, contentVisibilities)
+	p := describedKeyword(get).engine()
 	p.anim = how.on(get)
 	p.anim.kind = discrete
 	return p
