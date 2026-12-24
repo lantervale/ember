@@ -79,18 +79,6 @@ func canvasText() values.ColourValue {
 	}
 }
 
-// longhandLanguages are the language's halves of longhands, in their order.
-//
-//nolint:gochecknoglobals // derived from the properties
-var longhandLanguages = func() []languageProp {
-	out := make([]languageProp, len(order))
-	for i, name := range order {
-		out[i] = languageProps[name]
-	}
-
-	return out
-}()
-
 // currentColorMoving is how a colour that may be currentColor, marked by
 // f, moves: interpolated, two currentColors equal.
 func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) anim {
