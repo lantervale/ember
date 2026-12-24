@@ -43,35 +43,38 @@ func (x *ctx) resolveAlongY(s specifiedAxisPosition) computed.BackgroundPosition
 	}
 }
 
-// sizeLayers is background-size or mask-size.
-func sizeLayers(get func(*computed.Computed) *[]computed.BackgroundSize) prop {
-	moves := repeatable(backgroundSizes, computed.BackgroundSize{})
-
-	return describedLayers(get, readLayerSize, (*ctx).resolveLayerSize, moves)
+// sizeLayers is the engine's half of background-size or mask-size.
+func sizeLayers(get func(*computed.Computed) *[]computed.BackgroundSize) sizeLayered {
+	return sizeLayered{
+		each:  (*ctx).resolveLayerSize,
+		store: get,
+		how:   repeatable(backgroundSizes, computed.BackgroundSize{}),
+	}
 }
 
-// xLayers is the position of a background's or a mask's layers along x.
-func xLayers(get func(*computed.Computed) *[]computed.BackgroundPosition) prop {
-	moves := repeatable(positions, xStart)
-
-	return describedLayers(get, readAxisPosition, (*ctx).resolveAlongX, moves)
+// xLayers is the engine's half of the position of a background's or a mask's
+// layers along x.
+func xLayers(get func(*computed.Computed) *[]computed.BackgroundPosition) positionLayers {
+	return positionLayers{each: (*ctx).resolveAlongX, store: get, how: repeatable(positions, xStart)}
 }
 
-// yLayers is the position of a background's or a mask's layers along y.
-func yLayers(get func(*computed.Computed) *[]computed.BackgroundPosition) prop {
-	moves := repeatable(positions, yStart)
-
-	return describedLayers(get, readAxisPosition, (*ctx).resolveAlongY, moves)
+// yLayers is the engine's half of the position of a background's or a mask's
+// layers along y.
+func yLayers(get func(*computed.Computed) *[]computed.BackgroundPosition) positionLayers {
+	return positionLayers{each: (*ctx).resolveAlongY, store: get, how: repeatable(positions, yStart)}
 }
 
-// tilingLayers is background-repeat or mask-repeat.
-func tilingLayers(get func(*computed.Computed) *[]computed.BackgroundRepeat) prop {
-	return stillLayers(get, readTiling)
-}
+// sizeLayered and positionLayers are the engine's halves of a background's or
+// a mask's layer sizes, and of their positions along one axis.
+type (
+	sizeLayered    = layered[specifiedLayerSize, computed.BackgroundSize]
+	positionLayers = layered[specifiedAxisPosition, computed.BackgroundPosition]
+)
 
-// wordLayers is a longhand whose layers are each one of words.
+// wordLayers is a longhand whose layers are each one of words, in the
+// table's shape: its engine half met with its words.
 func wordLayers[T any](get func(*computed.Computed) *[]T, words map[string]T) prop {
-	return stillLayers(get, readWordOf(words))
+	return stillLayers(get).lateProp(layersOf(readWordOf(words)))
 }
 
 // layerProps are the longhands of a background's and a mask's layers, but for
@@ -80,10 +83,10 @@ func layerProps() map[string]prop {
 	return map[string]prop{
 		propBackgroundSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.BackgroundSizes
-		}),
-		propBackgroundRepeat: tilingLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
+		}).lateProp(layersOf(readLayerSize)),
+		propBackgroundRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
 			return &c.BackgroundRepeats
-		}),
+		}).lateProp(layersOf(readTiling)),
 		propBackgroundAttachment: wordLayers(func(c *computed.Computed) *[]computed.BackgroundAttachment {
 			return &c.BackgroundAttachments
 		}, layerAttachments),
@@ -98,17 +101,17 @@ func layerProps() map[string]prop {
 		}, blendModes),
 		propBackgroundPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsX
-		}),
+		}).lateProp(layersOf(readAxisPosition)),
 		propBackgroundPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsY
-		}),
+		}).lateProp(layersOf(readAxisPosition)),
 
 		propMaskSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.OwnRare().MaskSizes
-		}),
-		propMaskRepeat: tilingLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
+		}).lateProp(layersOf(readLayerSize)),
+		propMaskRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
 			return &c.OwnRare().MaskRepeats
-		}),
+		}).lateProp(layersOf(readTiling)),
 		propMaskOrigin: wordLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.OwnRare().MaskOrigins
 		}, maskBoxes),
@@ -123,51 +126,9 @@ func layerProps() map[string]prop {
 		}, maskComposites),
 		propMaskPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsX
-		}),
+		}).lateProp(layersOf(readAxisPosition)),
 		propMaskPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsY
-		}),
+		}).lateProp(layersOf(readAxisPosition)),
 	}
 }
-
-//nolint:gochecknoglobals // lookup tables
-var (
-	layerAttachments = map[string]computed.BackgroundAttachment{
-		kwScroll: computed.AttachScroll,
-		kwFixed:  computed.AttachFixed,
-		"local":  computed.AttachLocal,
-	}
-	layerOrigins = map[string]computed.BackgroundBox{
-		kwPaddingBox: computed.InitialBox,
-		kwBorderBox:  computed.UnderBorder,
-		kwContentBox: computed.UnderContent,
-	}
-	layerClips = map[string]computed.BackgroundBox{
-		kwBorderBox:  computed.InitialBox,
-		kwPaddingBox: computed.UnderPadding,
-		kwContentBox: computed.UnderContent,
-		"text":       computed.UnderText,
-	}
-	// maskBoxes are the boxes mask-origin and mask-clip name; the border box
-	// is both one's initial.
-	maskBoxes = map[string]computed.BackgroundBox{
-		kwBorderBox:  computed.InitialBox,
-		kwPaddingBox: computed.UnderPadding,
-		kwContentBox: computed.UnderContent,
-		"fill-box":   computed.FillBox,
-		"stroke-box": computed.StrokeBox,
-		"view-box":   computed.ViewBox,
-		"no-clip":    computed.NoClip,
-	}
-	maskModes = map[string]computed.MaskMode{
-		"match-source": computed.MaskMatchSource,
-		"alpha":        computed.MaskAlpha,
-		"luminance":    computed.MaskLuminance,
-	}
-	tilings = map[string]computed.Tiling{
-		kwRepeat:    computed.TileRepeat,
-		"no-repeat": computed.TileNoRepeat,
-		"space":     computed.TileSpace,
-		kwRound:     computed.TileRound,
-	}
-)

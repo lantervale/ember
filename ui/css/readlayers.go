@@ -6,6 +6,50 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
+// The words of a background's and a mask's layers.
+//
+//nolint:gochecknoglobals // lookup tables
+var (
+	layerAttachments = map[string]computed.BackgroundAttachment{
+		kwScroll: computed.AttachScroll,
+		kwFixed:  computed.AttachFixed,
+		"local":  computed.AttachLocal,
+	}
+	layerOrigins = map[string]computed.BackgroundBox{
+		kwPaddingBox: computed.InitialBox,
+		kwBorderBox:  computed.UnderBorder,
+		kwContentBox: computed.UnderContent,
+	}
+	layerClips = map[string]computed.BackgroundBox{
+		kwBorderBox:  computed.InitialBox,
+		kwPaddingBox: computed.UnderPadding,
+		kwContentBox: computed.UnderContent,
+		"text":       computed.UnderText,
+	}
+	// maskBoxes are the boxes mask-origin and mask-clip name; the border box
+	// is both one's initial.
+	maskBoxes = map[string]computed.BackgroundBox{
+		kwBorderBox:  computed.InitialBox,
+		kwPaddingBox: computed.UnderPadding,
+		kwContentBox: computed.UnderContent,
+		"fill-box":   computed.FillBox,
+		"stroke-box": computed.StrokeBox,
+		"view-box":   computed.ViewBox,
+		"no-clip":    computed.NoClip,
+	}
+	maskModes = map[string]computed.MaskMode{
+		"match-source": computed.MaskMatchSource,
+		"alpha":        computed.MaskAlpha,
+		"luminance":    computed.MaskLuminance,
+	}
+	tilings = map[string]computed.Tiling{
+		kwRepeat:    computed.TileRepeat,
+		"no-repeat": computed.TileNoRepeat,
+		"space":     computed.TileSpace,
+		kwRound:     computed.TileRound,
+	}
+)
+
 // readLayerSize reads a layer of background-size or mask-size.
 func readLayerSize(v []Component) (specifiedLayerSize, bool) {
 	v = items(v)
@@ -88,12 +132,4 @@ func readWordOf[T any](words map[string]T) func(v []Component) (T, bool) {
 
 		return value, ok
 	}
-}
-
-// stillLayers is a longhand of layers that need nothing of the element and
-// flip halfway when animated.
-func stillLayers[T any](get func(*computed.Computed) *[]T, read func(v []Component) (T, bool)) prop {
-	asRead := func(_ *ctx, layer T) T { return layer }
-
-	return describedLayers(get, read, asRead, flips[[]T]())
 }
