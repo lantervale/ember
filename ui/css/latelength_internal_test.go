@@ -57,8 +57,8 @@ func TestTheLengthLonghandsAreThese(t *testing.T) {
 	assert.ElementsMatch(t, expected, found)
 }
 
-// Every length longhand read through variables settles late, as width does;
-// a logical side keeps the token path, which turns it to the physical one.
+// Every length longhand read through variables settles late, as width does, a
+// logical side too, which the cascade turns to the physical one.
 func TestALengthLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
@@ -75,6 +75,11 @@ func TestALengthLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"padding-inline-start: var(--l)",
 		"margin-block-end: calc(var(--l) * 2)",
 		"inset-inline-start: var(--l)",
+	} {
+		d := declaration(t, text)
+		assert.NotNil(t, d.Late(), text)
+	}
+	for _, text := range []string{
 		"padding-top: if(style(--x): 1px; else: var(--l))",
 		"height: --twice(var(--l))",
 	} {

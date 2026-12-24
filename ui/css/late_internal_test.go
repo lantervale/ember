@@ -121,7 +121,7 @@ func TestAVariableInsideCalcSettlesThroughIt(t *testing.T) {
 }
 
 // A described longhand whose value holds the late functions alone is late
-// at parse; a logical side, a custom function or if() keep the token path.
+// at parse, a logical side too; a custom function or if() keep the token path.
 func TestWhichDeclarationsReadThroughVariablesAreLateAtParse(t *testing.T) {
 	t.Parallel()
 
@@ -136,9 +136,9 @@ func TestWhichDeclarationsReadThroughVariablesAreLateAtParse(t *testing.T) {
 		"width: var(--w) random(--k, 1px, 2px)":        true,
 		"width: --double(var(--w))":                    false,
 		"width: if(style(--x): 1px; else: var(--w))":   false,
-		"inline-size: var(--w)":                        false,
+		"inline-size: var(--w)":                        true,
 		"padding-left: var(--p)":                       true,
-		"padding-inline-start: var(--p)":               false,
+		"padding-inline-start: var(--p)":               true,
 		"width: 2em":                                   false,
 	}
 	for text, isLate := range late {

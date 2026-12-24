@@ -30,6 +30,11 @@ func TestADescribedDeclarationReadsOnceAtParse(t *testing.T) {
 	asRead, _ := readLength(items(sourceOf(&width).value)[0])
 	assert.Equal(t, asRead, placed)
 
+	margin := declaration(t, "margin-inline-start: 2em")
+	placed, read = margin.Specified()
+	require.True(t, read, "a logical longhand, whatever side it lands on")
+	assert.Equal(t, asRead, placed)
+
 	overflow := declaration(t, "overflow-x: Hidden")
 	placed, read = overflow.Specified()
 	require.True(t, read)
@@ -47,7 +52,6 @@ func TestWhatTheElementCanChangeIsNotReadAtParse(t *testing.T) {
 		"an environment variable": "padding-left: calc(env(safe-area-inset-left) + 1px)",
 		"a sibling's place":       "width: calc(sibling-index() * 10px)",
 		"a rolled back value":     "width: revert",
-		"a logical longhand":      "margin-inline-start: 2px",
 	}
 	for name, text := range cases {
 		t.Run(name, func(t *testing.T) {
