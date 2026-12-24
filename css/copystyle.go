@@ -1,4 +1,4 @@
-package ui
+package css
 
 import (
 	"fmt"
@@ -9,7 +9,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/styletext"
+	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
 
@@ -146,85 +147,102 @@ func (b block) fold(long []string, important bool) (string, bool) {
 	return strings.Join(v, " "), true
 }
 
-// style is what a copy writes in e's style attribute, as Chrome's
-// StyledMarkupSerializer builds it: the wrapping styles where e stands
-// beside the highest node written, but those Chrome's own sheet gives e
-// and those e's rules and style attribute set; then what its style
-// attribute declares; the whole merged over what its rules declare, a
-// percentage written as the computed value.
-func (s *serializer) style(e *Node) block {
+// CopiedStyle is styletext.Language's: what a copy writes in the style
+// attribute of c's element, as Chrome's StyledMarkupSerializer builds it:
+// the wrapping styles where the element wraps, beside the highest node
+// written, but those Chrome's own sheet gives it and those its rules and
+// style attribute set; then what its style attribute declares; the whole
+// merged over what its rules declare, a percentage written as the
+// computed value; its float left out unless kept.
+func (htmlText) CopiedStyle(c styletext.Copied) string {
 	var mine block
-	if s.wraps(e) {
-		mine = s.wrapping.clone()
-		for _, name := range chromeDefaults(e) {
+	if c.Wraps {
+		mine = blockOf(c.Wrapping).clone()
+		for _, name := range chromeDefaults(c.Element) {
 			mine.remove(name)
 		}
-		for _, name := range s.d.ownStyle(e) {
+		for _, name := range ownStyle(c.Own, c.Parent) {
 			mine.remove(name)
 		}
 	}
-	rules, inline := s.d.trans.Declared(e)
-	for _, x := range inline {
+	for _, x := range c.Own.Inline {
 		mine.set(fromDeclared(x))
 	}
-	out := make(block, 0, len(rules)+len(mine))
-	for _, x := range rules {
+	out := make(block, 0, len(c.Own.Rules)+len(mine))
+	for _, x := range c.Own.Rules {
 		out.set(fromDeclared(x))
 	}
 	for _, x := range mine {
 		out.set(x)
 	}
-	st := dom.Data(e).Style
 	for i, x := range out {
-		if !x.percent || st == nil {
+		if !x.percent || c.Style == nil {
 			continue
 		}
 		switch x.name {
 		case cssFontSize:
-			out[i].value = px(st.Font.Size)
+			out[i].value = px(c.Style.Font.Size)
 		case "line-height":
-			if !st.LineHeight.Normal {
-				out[i].value = px(st.LineHeight.Px + st.LineHeight.Factor*st.Font.Size)
+			if !c.Style.LineHeight.Normal {
+				out[i].value = px(c.Style.LineHeight.Px + c.Style.LineHeight.Factor*c.Style.Font.Size)
 			}
 		}
 	}
-	return out
+	if !c.KeepFloat {
+		out.remove("float")
+	}
+
+	return out.text()
 }
 
-func fromDeclared(x css.Declared) decl {
+// WrappedTextStyle is styletext.Language's: the span's style round a
+// text beside the highest node written, the wrapping styles shown inline.
+func (htmlText) WrappedTextStyle(wrapping any) string {
+	st := blockOf(wrapping).clone()
+	st.set(decl{name: "display", value: "inline", important: true})
+	st.set(decl{name: "float", value: cssNone})
+
+	return st.text()
+}
+
+// blockOf is the block an opaque wrapping value holds, none for nil.
+func blockOf(wrapping any) block {
+	b, _ := wrapping.(block)
+
+	return b
+}
+
+func fromDeclared(x styletext.Declaration) decl {
 	return decl{name: x.Name, value: x.Value, important: x.Important, percent: x.Percent}
 }
 
-// ownStyle is the properties e's rules and style attribute set to other
-// than its parent's do, which Chrome takes out of the wrapping styles.
-func (d *Document) ownStyle(e *Node) []string {
-	mine := func(n *Node) map[string]string {
+// ownStyle is the properties an element's rules and style attribute set
+// to other than its parent's do, which Chrome takes out of the wrapping
+// styles.
+func ownStyle(own, parent styletext.Declared) []string {
+	values := func(d styletext.Declared) map[string]string {
 		out := map[string]string{}
-		if n == nil {
-			return out
-		}
-		rules, inline := d.trans.Declared(n)
-		for _, x := range append(rules, inline...) {
+		for _, x := range append(slices.Clone(d.Rules), d.Inline...) {
 			out[x.Name] = x.Value
 		}
 		return out
 	}
-	own, parent := mine(e), mine(e.Parent())
+	mine, theirs := values(own), values(parent)
 	var names []string
-	for name, v := range own {
-		if pv, ok := parent[name]; !ok || pv != v {
+	for name, v := range mine {
+		if pv, ok := theirs[name]; !ok || pv != v {
 			names = append(names, name)
 		}
 	}
 	return names
 }
 
-// editingStyle is the text styles e shows its text in, as Chrome's copy
-// writes them round what it wraps: e's computed inherited text styles,
-// the background of the nearest element that has one, the decorations
-// its text takes from its ancestors.
-func (d *Document) editingStyle(e *Node) block {
-	st := dom.Data(e).Style
+// WrappingStyle is styletext.Language's: the text styles an element of
+// the computed style st shows its text in, as Chrome's copy writes them
+// round what it wraps: its computed inherited text styles, background
+// where one stands under it, the decorations its text takes from its
+// ancestors. Nil before the element is styled.
+func (htmlText) WrappingStyle(st *computed.Computed, background color.Color) any {
 	if st == nil {
 		return nil
 	}
@@ -250,11 +268,8 @@ func (d *Document) editingStyle(e *Node) block {
 		{name: cssWhiteSpace, value: [...]string{cssNormal, "nowrap", "pre", "pre-wrap", "pre-line",
 			"preserve-breaks nowrap", "break-spaces", "break-spaces nowrap"}[st.WhiteSpace]},
 	}
-	for a := e; a != nil; a = a.Parent() {
-		if as := dom.Data(a).Style; as != nil && as.Background.A > 0 {
-			b = append(b, decl{name: cssBackgroundColor, value: rgb(as.Background)})
-			break
-		}
+	if background.A > 0 {
+		b = append(b, decl{name: cssBackgroundColor, value: rgb(background)})
 	}
 	if lines := decorationLines(st); lines != "" {
 		return append(b, decl{name: cssTextDecoration, value: lines})
@@ -286,45 +301,45 @@ func decorationLines(st *computed.Computed) string {
 // chromeDefaults are the text styles Chrome's own sheet gives e, which
 // its copy leaves out of the wrapping styles it writes on e: a paste
 // gives them again.
-func chromeDefaults(e *Node) []string {
+func chromeDefaults(e *ui.Node) []string {
 	font := []string{cssFontStyle, cssFontVariantLigatures, cssFontVariantCaps, cssFontWeight, cssFontSize,
 		cssFontFamily}
-	switch e.Tag() { //nolint:exhaustive // the elements Chrome's sheet styles the text of
-	case dom.B, dom.Strong, dom.H4:
+	switch e.TagName() {
+	case "b", "strong", "h4":
 		return []string{cssFontWeight}
-	case dom.I, dom.Em, dom.Cite, dom.Var, dom.Dfn, dom.Address:
+	case "i", "em", "cite", "var", "dfn", "address":
 		return []string{cssFontStyle}
-	case dom.Code, dom.Kbd, dom.Samp:
+	case "code", "kbd", "samp":
 		return []string{cssFontFamily}
-	case dom.Pre:
+	case "pre":
 		return []string{cssFontFamily, cssWhiteSpace}
-	case dom.H1, dom.H2, dom.H3, dom.H5, dom.H6:
+	case "h1", "h2", "h3", "h5", "h6":
 		return []string{cssFontSize, cssFontWeight}
-	case dom.Th:
+	case "th":
 		return []string{cssFontWeight, cssTextAlign}
-	case dom.Caption, dom.Center:
+	case "caption", "center":
 		return []string{cssTextAlign}
-	case dom.Table:
+	case "table":
 		return []string{"text-indent"}
-	case dom.Small, dom.Big, dom.Sub, dom.Sup:
+	case "small", "big", "sub", "sup":
 		return []string{cssFontSize}
-	case dom.U, dom.Ins, dom.S, dom.Del:
+	case "u", "ins", "s", "del":
 		return []string{cssTextDecoration}
-	case dom.A:
+	case "a":
 		if _, ok := e.Attr("href"); ok {
 			return []string{cssColor, cssTextDecoration}
 		}
-	case dom.Abbr:
+	case "abbr":
 		if _, ok := e.Attr("title"); ok {
 			return []string{cssTextDecoration}
 		}
-	case dom.Mark, dom.Dialog:
+	case "mark", "dialog":
 		return []string{cssBackgroundColor, cssColor}
-	case dom.Hr:
+	case "hr":
 		return []string{cssColor}
-	case dom.Input, dom.Select, dom.Button:
+	case "input", "select", "button":
 		return append(font, cssColor, "letter-spacing", "word-spacing", "text-transform", "text-indent", cssTextAlign)
-	case dom.Textarea:
+	case "textarea":
 		return append(font, cssColor, "letter-spacing", "word-spacing", "text-transform", "text-indent", cssTextAlign,
 			cssWhiteSpace)
 	}
@@ -341,6 +356,8 @@ func rgb(c color.Color) string {
 }
 
 func num(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) }
+
+func px(v float32) string { return num(v) + "px" }
 
 func orNormal(s string) string {
 	if s == "" {
