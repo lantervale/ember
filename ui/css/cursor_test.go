@@ -52,9 +52,7 @@ func TestACursorIsImagesWithTheirHotSpotsThenAKeyword(t *testing.T) {
 func TestTheCursorShownIsTheListsKeyword(t *testing.T) {
 	p := el(dom.P, "")
 	root := page(p)
-	all := []*Sheet{userAgent(), sheet(t, `p { cursor: url("https://example.com/") 1 2, grab }`)}
-	r := restyler{sheets: all, m: &matcher{}, pm: &matcher{}, computed: new(int)}
-	r.run(root, false)
+	Compute(root, []*Sheet{sheet(t, `p { cursor: url("https://example.com/") 1 2, grab }`)})
 
 	if got := styleOf(p).Cursor; got != "grab" {
 		t.Errorf("the cursor is %q, want grab", got)
