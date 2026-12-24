@@ -10,8 +10,7 @@ import (
 // The clipPath an element's clip-path: url(#id) refers to, read from the
 // markup of an svg element of its document when the clip is resolved. Its
 // shapes become one path, as path data; the other attributes the engine
-// needs, clip-rule and clipPathUnits, are read beside them. The markup is
-// read raw, by its local names, as a page's own svg needs no namespaces.
+// needs, clip-rule and clipPathUnits, are read beside them.
 
 // The SVG elements a clipPath may hold, and their attributes.
 const (
@@ -38,7 +37,7 @@ func clipPathIn(markup, id string) (string, bool) {
 	dec := xml.NewDecoder(strings.NewReader("<svg>" + markup + "</svg>"))
 	dec.Strict = false
 	for {
-		tok, err := dec.RawToken()
+		tok, err := dec.Token()
 		if err != nil {
 			return "", false
 		}
@@ -65,7 +64,7 @@ func clipPathIn(markup, id string) (string, bool) {
 func copyInner(dec *xml.Decoder, enc *xml.Encoder) error {
 	depth := 1
 	for depth > 0 {
-		tok, err := dec.RawToken()
+		tok, err := dec.Token()
 		if err != nil {
 			return err
 		}
@@ -97,7 +96,7 @@ func clipPathData(markup string) (string, bool, bool) {
 	evenOdd := false
 	userSpace := true
 	for {
-		tok, err := dec.RawToken()
+		tok, err := dec.Token()
 		if err != nil {
 			break
 		}
