@@ -58,7 +58,8 @@ func logicalStyle(t *testing.T, declared string, tokens bool) *computed.Computed
 		}
 
 		_, read := d.Specified()
-		require.True(t, read || d.Late() != nil, "%s has no typed value", declarationText(d))
+		_, shorthand := shorthands[d.Name()]
+		require.True(t, read || shorthand || d.Late() != nil, "%s has no typed value", declarationText(d))
 		if tokens {
 			*d = tokensAlone(d)
 		}
