@@ -3,7 +3,7 @@ package orient_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/orient"
+	"github.com/lantervale/ember/internal/orient"
 )
 
 func TestOfFollowsUAX50(t *testing.T) {

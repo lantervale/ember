@@ -5,7 +5,7 @@ import (
 
 	"github.com/rivo/uniseg"
 
-	"github.com/lantervale/ember/ui/internal/orient"
+	"github.com/lantervale/ember/internal/orient"
 )
 
 // WritingMode is writing-mode: whether lines run across the box, the blocks stacking down
