@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // PreparedSheet is a stylesheet read ahead of the Document that takes it:

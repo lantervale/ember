@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/fontfaces"
+	"github.com/lantervale/ember/internal/fontfaces"
 )
 
 // paletteRules writes palettes back as CSS.

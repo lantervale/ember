@@ -1,6 +1,6 @@
 package font
 
-import "github.com/lantervale/ember/ui/internal/fontfaces"
+import "github.com/lantervale/ember/internal/fontfaces"
 
 // Face is one face of a family: its files, the weights, widths and characters
 // it covers, and how it is measured.

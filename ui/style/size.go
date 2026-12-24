@@ -2,7 +2,7 @@ package style
 
 import (
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // Size is what a property such as Width takes: a length, a percentage of what

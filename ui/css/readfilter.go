@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // readFilters reads a list of filter functions, or none.

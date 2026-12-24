@@ -1,6 +1,6 @@
 package style
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // The properties of an element's box that take a Size. One given a Size it has no
 // use for, such as PaddingTop(Auto) or a gap below 0, is dropped with a warning by

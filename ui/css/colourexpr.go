@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // The colour tree is values' (decision 0299): a colour as specified, read
 // once from what is written and worked out on the element by Eval. The

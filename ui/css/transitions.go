@@ -12,10 +12,10 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/conditions"
-	"github.com/lantervale/ember/ui/internal/counterstyles"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // Transitions runs CSS transitions: Compute starts them where a style
