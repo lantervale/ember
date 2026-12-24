@@ -40,6 +40,8 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 		"inset":            {style.Inset(settledTo(wide)), style.Inset(wide)},
 		"font-size":        {style.FontSize(settledTo(wide)), style.FontSize(wide)},
 		"flex-grow":        {style.FlexGrow(settledTo(two)), style.FlexGrow(2)},
+		"border-width":     {style.BorderWidth(settledTo(wide)), style.BorderWidth(wide)},
+		"border-spacing":   {style.BorderSpacing(settledTo(wide)), style.BorderSpacing(wide)},
 		"border-radius":    {style.BorderRadius(settledTo(wide)), style.BorderRadius(wide)},
 	} {
 		t.Run(name, func(t *testing.T) {
