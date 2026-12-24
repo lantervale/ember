@@ -29,7 +29,8 @@ func declaredCustoms(
 	r.unitCycles(font)
 
 	own := inherited.Edit(len(decls))
-	for name, d := range r.raw {
+	for _, d := range decls {
+		name := d.Name()
 		v, ok := r.lookup(name)
 		if !ok {
 			own.Unset(name)
@@ -67,10 +68,7 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	}
 	r.resolving[name] = true
 	r.stack = append(r.stack, name)
-	prop, calls, at := r.randomProp, r.calls, r.randomAt
-	r.randomProp, r.calls, r.randomAt = name, 0, 0
-	v, ok := r.substitute(sourceOf(d).value)
-	r.randomProp, r.calls, r.randomAt = prop, calls, at
+	v, ok := r.outOfCalls(name, sourceOf(d).value)
 	registered := r.on.registration(name)
 	if ok && registered != nil && len(r.stack) > 1 {
 		r.unitCycle(v)
@@ -101,6 +99,22 @@ func (r reader) lookup(name string) ([]Component, bool) {
 // settledTokens is a custom property an element settled on, as tokens.
 func settledTokens(custom computed.Custom) []Component {
 	return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted)
+}
+
+// outOfCalls is value, which the element declares name as, with its functions
+// replaced: whatever custom function asked for it, it reads the element's own
+// properties, never the function's, and its random()s are keyed to name alone.
+func (r reader) outOfCalls(name string, value []Component) ([]Component, bool) {
+	asking := *r.reading
+	r.randomProp, r.calls, r.randomAt = name, 0, 0
+	r.frames, r.invocation = nil, ""
+
+	replaced, ok := r.substitute(value)
+
+	r.randomProp, r.calls, r.randomAt = asking.randomProp, asking.calls, asking.randomAt
+	r.frames, r.invocation = asking.frames, asking.invocation
+
+	return replaced, ok
 }
 
 // customKeyword handles inherit, initial and unset on a custom property,
