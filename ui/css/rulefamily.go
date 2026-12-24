@@ -107,6 +107,24 @@ func (x *ctx) resolveRuleInset(s specifiedRuleInset) computed.RuleInset {
 	return computed.RuleInset{Length: x.resolveLength(s.Length)}
 }
 
+// ruleStyle is a gap rule's style longhand: the first of the list, the one a
+// rule is drawn with.
+func ruleStyle(get func(*computed.Computed) *computed.BorderStyle) prop {
+	styles := keywords(borderStyles)
+	readFirst := func(v []Component) (computed.BorderStyle, bool) {
+		if len(v) == 0 {
+			return computed.BorderNone, false
+		}
+
+		return styles.read([]Component{firstRuleValue(v)})
+	}
+
+	p := describedKeyword(get).lateProp(reads(readFirst).writtenAs(styles.write))
+	p.anim.text = keywordText(get, borderStyles)
+
+	return p
+}
+
 // ruleWidthList is a gap rule's width longhand: its first value described as
 // a width (readWidth), the whole list read value by value.
 func ruleWidthList(

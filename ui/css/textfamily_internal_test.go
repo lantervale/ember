@@ -138,7 +138,7 @@ func TestATextValuePlacedIsTheValueSet(t *testing.T) {
 		for _, value := range values {
 			written := namesValue(t, name+": "+value)
 			set := &ctx{c: computed.Blank(), em: 10}
-			p.set(set, written)
+			p.readAndPlace(set, written)
 
 			specified, ok := p.read(written)
 			require.True(t, ok, "%s: %s", name, value)

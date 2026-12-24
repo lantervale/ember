@@ -154,22 +154,23 @@ func TestCurrentColorInsideLightDarkKeepsItsMark(t *testing.T) {
 	}
 }
 
-// An initial currentcolor placed from the value read once computes as the word
-// set on the element did, for every longhand whose initial value it is.
-func TestAnInitialCurrentcolorPlacedComputesAsTheWordDoes(t *testing.T) {
+// An initial value the element decides, placed from what was read once, computes
+// as its word does on the element: currentcolor, and color's canvastext.
+func TestAnInitialValueOfTheElementComputesAsItsWordDoes(t *testing.T) {
 	t.Parallel()
 	placed := 0
 	for i := range longhands {
 		l := &longhands[i]
-		if l.initialCurrent == nil {
+		if l.initial == nil {
 			continue
 		}
+		initial := componentsOf(properties[l.name].initial)
 		byWord := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
 		byValue := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
 		byWord.c.Color, byValue.c.Color = hex("#abc"), hex("#abc")
 
-		l.prop.set(byWord, currentColor)
-		l.prop.place(byValue, l.initialCurrent)
+		l.prop.readAndPlace(byWord, initial)
+		l.prop.place(byValue, l.initial)
 
 		assert.Equal(t, byWord.c, byValue.c, l.name)
 		placed++

@@ -26,14 +26,9 @@ func borderImageSourceProp() prop {
 		store(dst, src.BorderImage)
 	}
 
-	p := describedFlagged[specifiedImage, computed.Image]{
+	return describedFlagged[specifiedImage, computed.Image]{
 		resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
 	}.lateProp(reads(readSourceImage))
-	p.set = settingSourceInScheme(func(x *ctx, s specifiedImage) {
-		store(x.c, resolve(x, s))
-	})
-
-	return p
 }
 
 // maskBorderSourceProp is mask-border-source: the image's address and its
