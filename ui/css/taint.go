@@ -75,22 +75,6 @@ func stringTainted(args []Component, under bool) bool {
 	return false
 }
 
-// withTaint is set with name marked tainted, or not; nil once empty.
-func withTaint(set map[string]bool, name string, on bool) map[string]bool {
-	switch {
-	case on && set == nil:
-		return map[string]bool{name: true}
-	case on:
-		set[name] = true
-	default:
-		delete(set, name)
-	}
-	if len(set) == 0 {
-		return nil
-	}
-	return set
-}
-
 // taintOf is a custom property's taint carried into its value v.
 func taintOf(v []Component, on bool) []Component {
 	if on {
