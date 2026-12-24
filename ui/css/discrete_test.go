@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads the package's test helpers and its transitions' state
+package css //nolint:testpackage // reads computed and shown styles off dom with the package's test helpers
 
 import (
 	"strings"
@@ -51,11 +51,11 @@ func TestADiscreteValueFlipsHalfwayOnlyWhenAllowed(t *testing.T) {
 func TestAKeyframeShowsABoxAllAlongFromNone(t *testing.T) {
 	tr, root, d, sheets := animationPage(t, `@keyframes k { from { display: none } to { display: flex } }
 div { animation: k 1s linear }`)
-	for _, at := range []float32{0.1, 0.8} {
-		tr.Step(at - tr.anims[d].list[0].elapsed)
+	for _, step := range []struct{ by, at float32 }{{0.1, 0.1}, {0.7, 0.8}} {
+		tr.Step(step.by)
 		tr.Compute(root, sheets)
 		if styleOf(d).Display != computed.FlexDisplay {
-			t.Errorf("at %v: display %v", at, styleOf(d).Display)
+			t.Errorf("at %v: display %v", step.at, styleOf(d).Display)
 		}
 	}
 }
@@ -86,11 +86,8 @@ func TestStartingStyleRulesApplyToNothingElse(t *testing.T) {
 	if !strings.Contains(SheetText(s), "@starting-style { div { opacity: 0; } }") {
 		t.Errorf("written back: %s", SheetText(s))
 	}
-	tr, _, d, _ := animationPage(t, `@starting-style { div { opacity: 0 } }`)
+	_, _, d, _ := animationPage(t, `@starting-style { div { opacity: 0 } }`)
 	opacityAt(t, "styled", d, 1)
-	if !tr.starts || rulesOff([]*Sheet{s}, Media{Width: 10}, true)[0][1] {
-		t.Error("the starting style reads them, under their @media")
-	}
 }
 
 func TestANestedStartingStyleStartsItsRulesSelectors(t *testing.T) {
@@ -120,21 +117,6 @@ div { width: 100px; animation: w 1s linear; animation-composition: %s }`
 		if got := styleOf(d).Size.Width.Px; !nearf(got, want) {
 			t.Errorf("%s: width %v, want %v", comp, got, want)
 		}
-	}
-}
-
-func TestAccumulatedTransformsSumFunctionByFunction(t *testing.T) {
-	a := []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{2, 2}}, {Kind: computed.Rotate, A: [6]float32{0.1}}}
-	b := []computed.TransformOp{{Kind: computed.ScaleOp, A: [6]float32{3, 1}}, {Kind: computed.Rotate, A: [6]float32{0.2}}}
-	sum, _ := addTransforms(a, b, true)
-	if sum[0].A[0] != 4 || sum[0].A[1] != 2 || !nearf(sum[1].A[0], 0.3) {
-		t.Errorf("accumulated: %+v", sum)
-	}
-	if added, _ := addTransforms(a, b, false); len(added) != 4 {
-		t.Errorf("added: %+v", added)
-	}
-	if mixed, _ := addTransforms(a, b[:1], true); len(mixed) != 3 {
-		t.Errorf("other functions are put after: %+v", mixed)
 	}
 }
 

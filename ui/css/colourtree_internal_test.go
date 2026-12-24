@@ -4,9 +4,10 @@ import (
 	"math"
 	"testing"
 
-	"github.com/lantervale/ember/internal/values"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/values"
 )
 
 // oneWalkColours are the colours of this package's colour tests, as they

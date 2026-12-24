@@ -3,6 +3,8 @@ package css
 
 import (
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // The computed values of the shorthands of gaps, alignment, flex items,
@@ -20,7 +22,7 @@ var _ = func() bool {
 	writesShorthand(shortColumnRule, gapRuleText)
 	writesShorthand(shortRowRule, gapRuleText)
 	writesShorthand(shortRule, bothSidesText(gapRuleText))
-	for name, long := range shorthands {
+	for name, long := range properties.Shorthands {
 		write := familyText(name, len(long))
 		if write != nil {
 			writesShorthand(name, write)

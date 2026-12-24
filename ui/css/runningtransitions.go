@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // RunningTransition is a transition of a longhand of an element, as
@@ -52,7 +53,7 @@ func (t *Transitions) SeekTransition(n *dom.Node, property string, elapsed float
 	if a == nil {
 		return false
 	}
-	i, ok := orderIndex[property]
+	i, ok := properties.Index[property]
 	if !ok {
 		return false
 	}

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func TestAShorthandReadsEachLonghandAtParse(t *testing.T) {
@@ -54,16 +55,16 @@ func TestAShorthandTheElementSettlesReadsNothingAtParse(t *testing.T) {
 func TestALogicalShorthandReadsWhatTheOtherSidesPlace(t *testing.T) {
 	t.Parallel()
 	readType := func(longhand string) reflect.Type {
-		specified, _ := bothHalves[longhand].read(componentsOf(knownProperties[longhand].Initial))
+		specified, _ := languageProps[longhand].read(componentsOf(properties.Known[longhand].Initial))
 		return reflect.TypeOf(specified)
 	}
-	flows := []flow{{}, {RTL: true}}
+	flows := []properties.Flow{{}, {RTL: true}}
 	for _, mode := range []computed.WritingMode{computed.VerticalRL, computed.VerticalLR, computed.SidewaysLR} {
-		flows = append(flows, flow{Mode: mode}, flow{Mode: mode, RTL: true})
+		flows = append(flows, properties.Flow{Mode: mode}, properties.Flow{Mode: mode, RTL: true})
 	}
 
-	for shorthand := range flowShorthands {
-		for _, longhand := range shorthands[shorthand] {
+	for shorthand := range properties.FlowShorthands {
+		for _, longhand := range properties.Shorthands[shorthand] {
 			for _, on := range flows {
 				from := on.Written(longhand)
 

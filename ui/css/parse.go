@@ -11,9 +11,13 @@ import (
 
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/fontfaces"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
+
+// Warning is something a sheet says that ui drops.
+type Warning = rules.Warning //nolint:errname // the name programs know it by
 
 // Component is a component value: a token, or a function or a block with
 // what it holds. A block has the Kind of its opening token (LParen,
@@ -496,9 +500,9 @@ func (p *parser) nestedDeclaration() ([]Declaration, bool) {
 // takes; in a rule shared with elements those are left out of the
 // pseudo-element's cascade without a word, as in Chrome.
 func (p *parser) taken(sels []Selector, decls []Declaration) []Declaration {
-	kept, refused := takenBy(sels, decls)
+	kept, refused := properties.TakenBy(sels, decls)
 	for _, d := range refused {
-		p.warnf(d.Pos(), "%s", notTaken(sels, &d))
+		p.warnf(d.Pos(), "%s", properties.NotTaken(sels, &d))
 	}
 
 	return kept
@@ -757,7 +761,7 @@ func animates(name string) bool {
 	if strings.HasPrefix(name, "--") {
 		return true
 	}
-	return slices.ContainsFunc(longhandsOf(name), takesPart)
+	return slices.ContainsFunc(properties.Longhands(name), takesPart)
 }
 
 // supports reads an @supports rule's block where ui supports what it

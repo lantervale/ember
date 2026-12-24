@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -365,8 +366,8 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		}
 		s := t.probe(n, decls)
 		for _, d := range decls {
-			for _, name := range longhandsOf(d.Name()) {
-				name = flowOf(s).Place(name, &d)
+			for _, name := range properties.Longhands(d.Name()) {
+				name = properties.FlowOf(s).Place(name, &d)
 				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
 			}
 		}
@@ -385,7 +386,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 // add puts k on the track of the longhand name, over a key of the same
 // offset, as a later keyframe of it wins.
 func (an *animation) add(name string, k key) {
-	index, ok := orderIndex[name]
+	index, ok := properties.Index[name]
 	custom := ""
 	if strings.HasPrefix(name, "--") {
 		index, ok, custom = -1, true, name

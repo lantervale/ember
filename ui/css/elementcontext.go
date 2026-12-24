@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -77,7 +78,7 @@ type ctx struct {
 	self bool
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
-	flow flow
+	flow properties.Flow
 }
 
 // setLanguage gives c the element's language: its lang attribute, the
@@ -104,7 +105,7 @@ func (x *ctx) appearance(casc cascaded) computed.Appearance {
 	y := *x
 	y.c = c
 	y.customs(casc)
-	i := orderIndex["appearance"]
+	i := properties.Index["appearance"]
 	y.apply(&longhands[i], casc.longhands[i])
 	return c.Appearance
 }
@@ -169,7 +170,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	x.c.OwnText()
 	y, c := *x, x.c.Clone()
 	y.c = c
-	for i := range longhands[:orderIndex[propFontSize]+1] {
+	for i := range longhands[:properties.Index[propFontSize]+1] {
 		y.apply(&longhands[i], casc.longhands[i])
 	}
 	x.em, x.sized = c.Font.Size, true
@@ -182,7 +183,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	if x.font.line {
 		y = *x
 		y.c = c
-		i := orderIndex[propLineHeight]
+		i := properties.Index[propLineHeight]
 		y.apply(&longhands[i], casc.longhands[i])
 		x.c.LineHeight, x.lined = c.LineHeight, true
 		x.customs(casc)
@@ -206,8 +207,8 @@ func (x *ctx) transitioning(casc cascaded) bool {
 //nolint:gochecknoglobals // derived from the properties
 var transitionLonghands = func() []int {
 	var out []int
-	for _, name := range shorthands[shortTransition] {
-		out = append(out, orderIndex[name])
+	for _, name := range properties.Shorthands[shortTransition] {
+		out = append(out, properties.Index[name])
 	}
 	return out
 }()
@@ -229,20 +230,20 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
-	for i := range leading {
+	for i := range properties.Leading {
 		x.applyLeading(i, casc, root, over)
 	}
 
 	for _, i := range currentRest {
 		x.reset(&longhands[i])
 	}
-	for i := len(leading); i < len(longhands); i++ {
+	for i := len(properties.Leading); i < len(longhands); i++ {
 		if d := casc.longhands[i]; d != nil {
 			x.apply(&longhands[i], d)
 		}
 	}
 	for _, o := range over {
-		if o.index >= len(leading) {
+		if o.index >= len(properties.Leading) {
 			if longhands[o.index].inherited {
 				x.c.OwnText()
 			}
@@ -295,7 +296,7 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 //nolint:gochecknoglobals // derived from the properties
 var currentRest = func() []int {
 	var current []int
-	for i := len(leading); i < len(longhands); i++ {
+	for i := len(properties.Leading); i < len(longhands); i++ {
 		if l := &longhands[i]; !l.inherited && l.current {
 			current = append(current, i)
 		}

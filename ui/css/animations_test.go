@@ -412,7 +412,7 @@ func TestAnAnimationStartsNoTransition(t *testing.T) {
 div { transition: opacity 1s; animation: f 1s linear } .x { color: #f00 }`)
 	d.AddClass("x")
 	tr.Compute(root, sheets)
-	if tr.Running(d) && len(tr.nodes[d].runs) > 0 {
+	if len(tr.TransitionsOf(d)) > 0 {
 		t.Error("the animated value is no change to transition from")
 	}
 	tr.Step(1.1)

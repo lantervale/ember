@@ -3,6 +3,8 @@ package css
 import (
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // The specified forms of gaps, flex items, columns, grid lines and grid
@@ -22,7 +24,7 @@ var _ = func() bool {
 	specifiedForm("grid-template-rows", tracksSpecified)
 	specifiedForm("grid-template-areas", areasSpecified)
 	specifiedForm("columns", columnsSpecified)
-	for name, lines := range shorthands {
+	for name, lines := range properties.Shorthands {
 		if !placesGridItems(lines) {
 			continue
 		}
@@ -121,7 +123,7 @@ func longhandsSpecified(name string, v []Component) ([]string, bool) {
 	if err != nil {
 		return nil, false
 	}
-	names := shorthands[physical]
+	names := properties.Shorthands[physical]
 	out := make([]string, len(names))
 	for i, l := range names {
 		out[i] = specified(l, long[l])

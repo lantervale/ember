@@ -3,6 +3,8 @@ package css
 import (
 	"fmt"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // Elliptical corners: a border-*-radius of a width and a height, and
@@ -12,10 +14,10 @@ import (
 var _ = func() bool {
 	specifiedForm(shortBorderRadius, radiiSpecified)
 	writesShorthand(shortBorderRadius, radiiText)
-	for _, name := range shorthands[shortBorderRadius] {
+	for _, name := range properties.Shorthands[shortBorderRadius] {
 		specifiedForm(name, cornerRadiusSpecified)
 	}
-	for logical, physical := range logical {
+	for logical, physical := range properties.Logical {
 		if strings.HasSuffix(physical, "-radius") {
 			specifiedForm(logical, cornerRadiusSpecified)
 		}

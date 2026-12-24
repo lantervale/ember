@@ -16,7 +16,7 @@ type PreparedSheet struct {
 	text  string
 	src   sheetSource
 	whole *rules.Sheet
-	warns []css.Warning
+	warns []rules.Warning
 }
 
 // PrepareSheet reads a stylesheet as AddSheet would, on the caller's
@@ -30,7 +30,7 @@ func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 	}
 	p := &PreparedSheet{text: text, src: src}
 	key := sheetKey{text: text, from: src.from, browser: src.browser}
-	p.whole, p.warns = parsedSheets.read(key, func() (*rules.Sheet, []css.Warning) {
+	p.whole, p.warns = parsedSheets.read(key, func() (*rules.Sheet, []rules.Warning) {
 		return css.Parse(sheetName, text, p.parsing()...)
 	})
 

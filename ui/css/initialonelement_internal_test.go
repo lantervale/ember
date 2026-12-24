@@ -5,6 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func TestAnInitialValueOfTheElementIsWhatTheLanguageReads(t *testing.T) {
@@ -15,7 +17,7 @@ func TestAnInitialValueOfTheElementIsWhatTheLanguageReads(t *testing.T) {
 			assert.False(t, l.current, l.name)
 			continue
 		}
-		read, ok := languageProps[l.name].read(componentsOf(knownProperties[l.name].Initial))
+		read, ok := languageProps[l.name].read(componentsOf(properties.Known[l.name].Initial))
 		require.True(t, ok, l.name)
 
 		assert.Equal(t, read, l.initial, l.name)

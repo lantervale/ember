@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // alignGrammar is what one of the alignment properties takes, as Chrome reads it: words
@@ -141,7 +142,7 @@ func expandPlace(long []string, v []Component, out map[string][]Component) error
 // isAlignLonghand reports whether name is a longhand of place-items, place-content or
 // place-self.
 func isAlignLonghand(name string) bool {
-	for short, longs := range shorthands {
+	for short, longs := range properties.Shorthands {
 		if strings.HasPrefix(short, "place-") && slices.Contains(longs, name) {
 			return true
 		}

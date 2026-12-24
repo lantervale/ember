@@ -8,6 +8,8 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -19,7 +21,7 @@ import (
 // author's, after Default. The warnings are the style attributes'. Their
 // @media rules are answered for a viewport of no size: a Document's are
 // answered for its own, through Transitions.
-func Compute(root *dom.Node, sheets []*Sheet) []Warning {
+func Compute(root *dom.Node, sheets []*Sheet) []rules.Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
 	env := &measures{props: registrarPlug.registry(all, nil, holdsFor(Media{}))}
 	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
@@ -83,7 +85,7 @@ type restyler struct {
 	// element to the next, the first depth of them in use.
 	ctxs  []*ctx
 	depth int
-	warns []Warning
+	warns []rules.Warning
 	// changed, when set, is told of every element whose style changed
 	// from an earlier one, and sets its Shown.
 	changed func(n *dom.Node, old, next *computed.Computed)
@@ -540,7 +542,7 @@ func (r *restyler) inlineOf(n *dom.Node) []Declaration {
 		return nil
 	}
 	var decls []Declaration
-	var warns []Warning
+	var warns []rules.Warning
 	if r.inlines != nil {
 		if p, ok := r.inlines.parsed[src]; ok {
 			decls, warns = p.decls, p.warns
@@ -579,14 +581,14 @@ type inlineCache struct {
 
 type inlineParsed struct {
 	decls []Declaration
-	warns []Warning
+	warns []rules.Warning
 }
 
 // inlineCap is how many attribute texts the cache keeps before it starts
 // over.
 const inlineCap = 4096
 
-func (c *inlineCache) keep(src string, decls []Declaration, warns []Warning) {
+func (c *inlineCache) keep(src string, decls []Declaration, warns []rules.Warning) {
 	if c.parsed == nil || len(c.parsed) >= inlineCap {
 		c.parsed = map[string]inlineParsed{}
 	}
@@ -637,10 +639,10 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 			}
 			continue
 		}
-		for _, name := range longhandsOf(d.Name()) {
+		for _, name := range properties.Longhands(d.Name()) {
 			name = casc.flow.Place(name, d)
-			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important() {
-				casc.longhands[orderIndex[name]] = d
+			if w := casc.longhands[properties.Index[name]]; w == nil || !w.Important() {
+				casc.longhands[properties.Index[name]] = d
 			}
 		}
 	}
@@ -662,7 +664,7 @@ func (r *restyler) selection(x *ctx, n *dom.Node) {
 	if r.pm.declared("text-shadow") {
 		x.c.SelectionShadows, x.c.HasSelectionShadows = sel.TextShadows, true
 	}
-	if slices.ContainsFunc(shorthands[shortDecoration], r.pm.declared) {
+	if slices.ContainsFunc(properties.Shorthands[shortDecoration], r.pm.declared) {
 		x.c.SelectionDecoration, x.c.HasSelectionDecoration = sel.TextDecoration, true
 	}
 	width, colour := r.pm.declared("-webkit-text-stroke-width"), r.pm.declared("-webkit-text-stroke-color")

@@ -14,7 +14,7 @@ import (
 //
 //nolint:gochecknoglobals // derived from the properties
 var longhandNames = slices.Sorted(func(yield func(string) bool) {
-	for name := range knownProperties {
+	for name := range properties.Known {
 		if !yield(name) {
 			return
 		}
@@ -71,11 +71,11 @@ func (ins Inspector) ComputedValue(name string) (string, bool) {
 		return ins.shorthandValue(name)
 	}
 	name = plainName(name)
-	if _, ok := logical[name]; ok {
-		f := flowOf(ins.of.style())
-		name = physical(name, f)
+	if _, ok := properties.Logical[name]; ok {
+		f := properties.FlowOf(ins.of.style())
+		name = properties.Physical(name, f)
 	}
-	if _, ok := knownProperties[name]; !ok {
+	if _, ok := properties.Known[name]; !ok {
 		return "", false
 	}
 	return ins.cascaded([]string{name})[name].text, true
@@ -116,7 +116,7 @@ func (ins Inspector) PseudoValue(pseudo, name string) (string, bool) {
 		return "", false
 	}
 	name = plainName(name)
-	if _, ok := knownProperties[name]; !ok {
+	if _, ok := properties.Known[name]; !ok {
 		return "", false
 	}
 	return ins.pseudoCascaded(pseudo, []string{name})[name].text, true
@@ -154,7 +154,7 @@ func inherit(set *inspectedElement, names []string, out map[string]cascadedValue
 		for _, name := range names {
 			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
 			if isAlignLonghand(name) {
-				out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
+				out[name] = cascadedValue{text: alignComputed(properties.Known[name].Initial)}
 			}
 		}
 	default:
@@ -200,5 +200,5 @@ func writtenMoving(name string, c *computed.Computed) string {
 		return ""
 	}
 
-	return longhandLanguages[orderIndex[name]].moving(value)
+	return longhandLanguages[properties.Index[name]].moving(value)
 }

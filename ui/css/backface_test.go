@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func TestBackfaceVisibilityComputesAndFlips(t *testing.T) {
@@ -17,7 +18,7 @@ func TestBackfaceVisibilityComputesAndFlips(t *testing.T) {
 		}
 	}
 
-	i := orderIndex["backface-visibility"]
+	i := properties.Index["backface-visibility"]
 	if longhands[i].prop.anim.moves() {
 		t.Error("backface-visibility interpolates; it is discrete")
 	}

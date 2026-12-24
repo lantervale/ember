@@ -4,12 +4,13 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 
 // shares is what each longhand of a shorthand reads of its share of the value,
-// in its own type and in the order shorthands lists them; nil for one that
+// in its own type and in the order properties.Shorthands lists them; nil for one that
 // reads nothing.
 type shares []any
 
@@ -22,7 +23,7 @@ func (x *ctx) settledShare(name string, d *Declaration, late *style.Late[shares]
 		return whole
 	}
 	specified, _ := whole.specified.(shares)
-	place := slices.Index(shorthands[d.Name()], name)
+	place := slices.Index(properties.Shorthands[d.Name()], name)
 	if place < 0 {
 		return lateEntry{}
 	}

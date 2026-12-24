@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // found is one declaration that applies, with the rule it is from.
@@ -133,7 +134,7 @@ func (s *inspectedElement) read() elementRead {
 
 // declaration is the one that gives the longhand name, nil for none.
 func (s *inspectedElement) declaration(name string) *Declaration {
-	return s.casc.longhands[orderIndex[name]]
+	return s.casc.longhands[properties.Index[name]]
 }
 
 // inheritsFrom is the element whose values it takes where it inherits, no element

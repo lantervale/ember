@@ -3,6 +3,8 @@ package css
 
 import (
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // shorthandText writes a shorthand's value as getComputedStyle reads it,
@@ -52,11 +54,11 @@ func (ins Inspector) shorthandValue(name string) (string, bool) {
 		return "", false
 	}
 
-	long := shorthands[name]
-	if flowShorthands[name] {
-		f := flowOf(ins.of.style())
-		long = make([]string, len(shorthands[name]))
-		for place, l := range shorthands[name] {
+	long := properties.Shorthands[name]
+	if properties.FlowShorthands[name] {
+		f := properties.FlowOf(ins.of.style())
+		long = make([]string, len(properties.Shorthands[name]))
+		for place, l := range properties.Shorthands[name] {
 			long[place] = f.Physical(l)
 		}
 	}

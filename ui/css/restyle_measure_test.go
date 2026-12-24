@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // styleMeasure is what a page's elements ask of a restyle (decision
@@ -84,7 +85,7 @@ func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Compu
 			continue
 		}
 		set++
-		switch groups[order[i]] {
+		switch groups[properties.Order[i]] {
 		case groupText:
 			text = true
 		case groupBox, groupFlex, groupGrid:
