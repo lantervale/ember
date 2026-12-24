@@ -10,12 +10,12 @@ import (
 
 func TestEveryLengthLonghandIsReadThenResolvedAndStored(t *testing.T) {
 	margin := func(c *computed.Computed) *computed.Length { return &c.Margin.Top }
-	d := describedLength(margin, anyLength)
+	l := lengthLanguage()
 
-	_, ok := d.read(nil)
+	_, ok := l.read(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 
-	s, ok := d.read([]Component{component(t, "margin-top: 2em")})
+	s, ok := l.read([]Component{component(t, "margin-top: 2em")})
 	assert.True(t, ok)
 	assert.Equal(t, 2.0, s.Em(), "read with nothing of the element")
 

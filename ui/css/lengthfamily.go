@@ -12,7 +12,6 @@ func describedLength(
 	how interp[computed.Length],
 ) described[specifiedLength, computed.Length] {
 	return described[specifiedLength, computed.Length]{
-		read:    one(readLength),
 		resolve: (*ctx).resolveLength,
 		store:   get,
 		how:     how,

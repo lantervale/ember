@@ -12,7 +12,7 @@ import (
 func TestTheScrollbarLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 	t.Parallel()
 	width := describedScrollbarWidth()
-	_, ok := width.read(nil)
+	_, ok := one(readScrollbarWidth)(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 	_, ok = readScrollbarWidth(word("wide"))
 	assert.False(t, ok, "a word that is no width reads as nothing")
@@ -20,8 +20,7 @@ func TestTheScrollbarLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, computedScrollbarWidth{thin: true}, thin, "read with nothing of the element")
 
-	gutter := describedScrollbarGutter()
-	_, ok = gutter.read(nil)
+	_, ok = readScrollbarGutter(nil)
 	assert.False(t, ok)
 	both, ok := readScrollbarGutter([]Component{word("stable"), word("both-edges")})
 	assert.True(t, ok)

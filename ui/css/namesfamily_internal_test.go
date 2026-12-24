@@ -22,7 +22,7 @@ func namesValue(t *testing.T, declaration string) []Component {
 func TestTheNamingLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 	t.Parallel()
 	quotes := describedQuotes()
-	_, ok := quotes.read(nil)
+	_, ok := readQuotes(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 	marks, ok := readQuotes(namesValue(t, `quotes: "«" "»" "‹" "›"`))
 	assert.True(t, ok)

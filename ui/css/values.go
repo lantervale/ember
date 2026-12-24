@@ -99,6 +99,12 @@ type (
 	specifiedRuleInset       = values.RuleInset
 )
 
+// The gap rules' lists, generic over the value read, are values' too.
+type (
+	specifiedRuleList[S any]  = values.RuleList[S]
+	specifiedRuleEntry[S any] = values.RuleEntry[S]
+)
+
 const (
 	lineHeightNormal = values.LineHeightNormal
 	lineHeightFactor = values.LineHeightFactor

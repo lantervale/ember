@@ -9,6 +9,13 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
+const (
+	leftWord   = "left"
+	rightWord  = "right"
+	centerWord = "center"
+	middleWord = "middle"
+)
+
 // wordOf is value as an attribute that takes a word reads it.
 func wordOf(value string) string {
 	return strings.ToLower(strings.TrimSpace(value))
@@ -18,11 +25,11 @@ func wordOf(value string) string {
 // blocks in it too.
 func linesOf(value string) []rules.Declaration {
 	alignments := map[string]style.TextAlignment{
-		"left":    computed.BlockLeft,
-		"right":   computed.BlockRight,
-		"center":  computed.BlockCenter,
-		"middle":  computed.BlockCenter,
-		"justify": style.TextAlignJustify,
+		leftWord:   computed.BlockLeft,
+		rightWord:  computed.BlockRight,
+		centerWord: computed.BlockCenter,
+		middleWord: computed.BlockCenter,
+		"justify":  style.TextAlignJustify,
 	}
 
 	alignment, known := alignments[wordOf(value)]
@@ -37,7 +44,7 @@ func linesOf(value string) []rules.Declaration {
 func cellPlaceOf(value string) []rules.Declaration {
 	places := map[string]style.VerticalPlace{
 		"top":      style.VerticalTop,
-		"middle":   style.VerticalMiddle,
+		middleWord: style.VerticalMiddle,
 		"bottom":   style.VerticalBottom,
 		"baseline": style.VerticalBaseline,
 	}
@@ -58,8 +65,8 @@ func pictureAlignOf(value string) []rules.Declaration {
 		"baseline":  style.VerticalBaseline,
 		"bottom":    style.VerticalBaseline,
 		"texttop":   style.VerticalTextTop,
-		"center":    values.Vertical{Align: computed.AlignBaselineMiddle},
-		"middle":    values.Vertical{Align: computed.AlignBaselineMiddle},
+		centerWord:  values.Vertical{Align: computed.AlignBaselineMiddle},
+		middleWord:  values.Vertical{Align: computed.AlignBaselineMiddle},
 		"absmiddle": style.VerticalMiddle,
 		"abscenter": style.VerticalMiddle,
 		"absbottom": style.VerticalBottom,
@@ -84,7 +91,7 @@ func pictureAlignOf(value string) []rules.Declaration {
 // tableAlignOf is the align of a table: center by its margins, a side by a float.
 func tableAlignOf(value string) []rules.Declaration {
 	word := wordOf(value)
-	if word == "center" {
+	if word == centerWord {
 		return centred()
 	}
 
@@ -98,9 +105,9 @@ func tableAlignOf(value string) []rules.Declaration {
 
 func floatOf(word string) (style.FloatSide, bool) {
 	switch word {
-	case "left":
+	case leftWord:
 		return style.FloatLeft, true
-	case "right":
+	case rightWord:
 		return style.FloatRight, true
 	default:
 		return style.FloatNone, false
@@ -110,12 +117,12 @@ func floatOf(word string) (style.FloatSide, bool) {
 // lineAlignOf is the align of an hr, which any word but a side centres.
 func lineAlignOf(value string) []rules.Declaration {
 	switch wordOf(value) {
-	case "left":
+	case leftWord:
 		return []rules.Declaration{
 			style.MarginLeft(style.Px(0)),
 			style.MarginRight(style.Auto),
 		}
-	case "right":
+	case rightWord:
 		return []rules.Declaration{
 			style.MarginLeft(style.Auto),
 			style.MarginRight(style.Px(0)),
@@ -140,11 +147,11 @@ func unwrapped(string) []rules.Declaration {
 // clearedOf is the clear of a br.
 func clearedOf(value string) []rules.Declaration {
 	sides := map[string]style.ClearSide{
-		"all":   style.ClearBoth,
-		"both":  style.ClearBoth,
-		"left":  style.ClearLeft,
-		"right": style.ClearRight,
-		"none":  style.ClearNone,
+		"all":     style.ClearBoth,
+		"both":    style.ClearBoth,
+		leftWord:  style.ClearLeft,
+		rightWord: style.ClearRight,
+		"none":    style.ClearNone,
 	}
 
 	side, known := sides[wordOf(value)]

@@ -61,8 +61,6 @@ func writtenHints(n *dom.Node, kept *inlineCache) []Declaration {
 // cellpadding say of its cells and groups, a picture's border, hr's
 // size, color and noshade, font's size and face, the type of a list and a list
 // item.
-//
-//nolint:funlen // one case per kind of element
 func hintSource(n *dom.Node) string {
 	var src strings.Builder
 	add := func(name, value string) {
