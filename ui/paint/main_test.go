@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // TestMain fails the package's tests when one wrote the rare look or

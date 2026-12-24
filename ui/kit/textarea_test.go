@@ -5,9 +5,9 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -4,8 +4,8 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/outline"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // resolveShape is a basic shape in its reference box on the element: each

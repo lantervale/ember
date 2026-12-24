@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // describedLength is a longhand of one length-percentage or sizing keyword
 // described in three parts: read as a specified length, resolved on the

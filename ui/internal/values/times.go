@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // AnimationName is one entry of animation-name: a name, or none, which a
 // name in quotes can also read.

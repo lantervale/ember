@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // BorderStyle is a border-*-style as declared: the style, and whether its
 // word was hidden, which draws as none but wins where a table collapses

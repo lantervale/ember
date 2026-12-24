@@ -3,7 +3,7 @@ package css //nolint:testpackage // validates through the package's grammar tabl
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestACursorIsImagesWithTheirHotSpotsThenAKeyword(t *testing.T) {

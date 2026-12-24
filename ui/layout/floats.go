@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // fitTolerance absorbs rounding where a box is checked against the room beside floats:

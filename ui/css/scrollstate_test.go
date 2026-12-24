@@ -3,7 +3,7 @@ package css //nolint:testpackage // answers the containers through the unexporte
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/media"
 )
 

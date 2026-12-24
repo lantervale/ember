@@ -1,6 +1,6 @@
 package selectors
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // placeAmong is e's place among its parent's element children, of its
 // type only when sameType, counted from the first (dir 1) or the last

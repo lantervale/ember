@@ -8,8 +8,8 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestLogicalPropertiesInEachWritingModeMatchChrome(t *testing.T) {

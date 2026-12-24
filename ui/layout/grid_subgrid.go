@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // subgridAxis is what a grid hands a subgrid among its items in an axis the subgrid takes

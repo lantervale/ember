@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // computedColour is a colour longhand's computed value: the colour, and

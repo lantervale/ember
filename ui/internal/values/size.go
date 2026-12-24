@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // Size is a length-percentage or a sizing keyword as a declaration says it, with
 // nothing of the element, and small, since every element that places the

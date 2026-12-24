@@ -3,7 +3,7 @@ package css
 import (
 	"fmt"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // described is the engine's half of a longhand described once (decision 0299,

@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestEnvMatchesChrome: a desktop page has no title bar area of its own

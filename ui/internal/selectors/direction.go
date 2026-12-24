@@ -3,7 +3,7 @@ package selectors
 import (
 	"golang.org/x/text/unicode/bidi"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 const (

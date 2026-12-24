@@ -84,7 +84,7 @@ func named(t *testing.T, name string) move.Rule {
 }
 
 func TestARuleNamesWhatItsPackageHas(t *testing.T) {
-	ui := declaredIn(t, "ui", "ui/internal/dom")
+	ui := declaredIn(t, "ui", "internal/dom")
 
 	for _, rule := range []move.Rule{named(t, "text"), named(t, "elements")} {
 		for name := range rule.Names {

@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // AreaAxis is the axis a keyword of a position-area names, of the page or of
 // the element's writing mode.

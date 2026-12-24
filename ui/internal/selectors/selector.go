@@ -3,7 +3,7 @@ package selectors
 import (
 	"math/bits"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // Specificity is a selector's (ids, classes, types) weight, compared in

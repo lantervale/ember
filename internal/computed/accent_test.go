@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The shades of accents Chrome drew on a hovered and a pressed range

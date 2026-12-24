@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // computedScrollbarWidth is scrollbar-width as the computed style keeps it,
 // in two flags: none, no gutter and no bars, and thin. The zero value is

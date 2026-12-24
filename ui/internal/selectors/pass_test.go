@@ -3,7 +3,7 @@ package selectors //nolint:testpackage // reaches the restyle pass's memory
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // An element's place among many siblings is found once for them all

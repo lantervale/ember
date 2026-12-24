@@ -3,8 +3,8 @@ package css //nolint:testpackage // reads the computed style
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func clippedBy(t *testing.T, clip, markup string) computed.ClipPath {

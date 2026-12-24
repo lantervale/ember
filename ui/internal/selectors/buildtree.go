@@ -3,8 +3,8 @@ package selectors
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // Root asks for the element to be the one with none above it.

@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // The readers of the longhands that name things, quotes, hyphenate-character
 // and the anchor names: words and strings as the computed style keeps them,

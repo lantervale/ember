@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 const propFontSizeAdjust = "font-size-adjust"
