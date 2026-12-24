@@ -4,18 +4,19 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/rules"
 )
 
 // mediaOff is, for each of sheets with @media rules, the rules whose
 // queries don't all hold for m; nil when no sheet has any.
-func mediaOff(sheets []*Sheet, m Media) [][]bool {
+func mediaOff(sheets []*rules.Sheet, m conditions.Media) [][]bool {
 	return rulesOff(sheets, m, false)
 }
 
 // rulesOff is mediaOff with the rules of @starting-style on when
 // starting is set, else off.
-func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
+func rulesOff(sheets []*rules.Sheet, m conditions.Media, starting bool) [][]bool {
 	var off [][]bool
 	for si, s := range sheets {
 		if len(s.Media) == 0 && (starting || !hasStarting(s)) {
@@ -42,12 +43,12 @@ func rulesOff(sheets []*Sheet, m Media, starting bool) [][]bool {
 }
 
 // hasStarting reports whether some rule of s is in @starting-style.
-func hasStarting(s *Sheet) bool {
+func hasStarting(s *rules.Sheet) bool {
 	return slices.ContainsFunc(s.Rules, func(r rules.SheetRule) bool { return r.Starting() })
 }
 
 // startingRules reports whether some rule of sheets is in @starting-style.
-func startingRules(sheets []*Sheet) bool {
+func startingRules(sheets []*rules.Sheet) bool {
 	return slices.ContainsFunc(sheets, hasStarting)
 }
 

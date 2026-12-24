@@ -440,21 +440,21 @@ func mediaValueOf(kind conditions.Kind, v []Component, bare bool) (conditions.Va
 
 // mediaRatioValue reads a ratio: a number, over 1, or two around a slash.
 func mediaRatioValue(v []Component) (conditions.Value, bool) {
-	r := writtenRatio{under: Dim{Num: 1}}
+	r := conditions.WrittenRatio{Under: Dim{Num: 1}}
 	var ok bool
-	if r.over, ok = ratioSide(v[0]); !ok {
+	if r.Over, ok = ratioSide(v[0]); !ok {
 		return conditions.Value{}, false
 	}
 
 	switch {
 	case len(v) == 1:
-		return r.value(), true
+		return conditions.MeasuredRatio(r), true
 	case len(v) != 3 || !isSlash(v[1]):
 		return conditions.Value{}, false
 	}
-	r.under, ok = ratioSide(v[2])
+	r.Under, ok = ratioSide(v[2])
 
-	return r.value(), ok
+	return conditions.MeasuredRatio(r), ok
 }
 
 // ratioSide reads a number of a ratio, written out from 0 up, or as a
@@ -488,7 +488,7 @@ func mediaLengthOf(v []Component) (conditions.Value, bool) {
 		if d.RelMask() == 0 && !d.HasTerms() {
 			return conditions.Number(d.Px + 16*(d.Em+d.Rem)), true
 		}
-		return measuredLength(d), true
+		return conditions.MeasuredLength(d), true
 	}
 	return conditions.Value{}, false
 }

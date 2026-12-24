@@ -13,7 +13,7 @@ import (
 
 // resolveSpacing is a letter or word spacing: a length, or a percentage of
 // the font size, math worked out at the font size.
-func (x *ctx) resolveSpacing(s specifiedLength) computed.Spacing {
+func (x *ctx) resolveSpacing(s values.Size) computed.Spacing {
 	l := x.resolveLength(s)
 	if l.Calc != (unique.Handle[computed.Calc]{}) {
 		return computed.Spacing{Px: l.At(x.em)}
@@ -23,7 +23,7 @@ func (x *ctx) resolveSpacing(s specifiedLength) computed.Spacing {
 }
 
 // resolvePixels is a length's pixels on the element.
-func (x *ctx) resolvePixels(s specifiedLength) float32 { return x.resolveLength(s).Px }
+func (x *ctx) resolvePixels(s values.Size) float32 { return x.resolveLength(s).Px }
 
 // resolveWidth is a width's pixels: a keyword's, or a length's on the
 // element.
@@ -105,12 +105,12 @@ func (x *ctx) resolveLineHeight(s values.LineHeight) computed.LineHeight {
 }
 
 // resolveNumber is a number on the element, its math worked out.
-func (x *ctx) resolveNumber(d Dim) float32 {
+func (x *ctx) resolveNumber(d values.Dim) float32 {
 	return computed.Finite(d.Absolute(x.units(&d)).Resolve(1), math.MaxFloat32)
 }
 
 // resolveFraction is a number on the element clamped to 0–1.
-func (x *ctx) resolveFraction(d Dim) float32 {
+func (x *ctx) resolveFraction(d values.Dim) float32 {
 	return float32(clamp01(float64(x.resolveNumber(d))))
 }
 
