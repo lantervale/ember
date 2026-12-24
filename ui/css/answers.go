@@ -2,8 +2,12 @@
 package css
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // What the element answers its reader (answers), besides what it answers a
@@ -49,4 +53,37 @@ func (x *ctx) path() string {
 	x.perNode = true
 
 	return nodeKey(x.node)
+}
+
+// nodeKey names n for random()'s keys: its path from the root.
+func nodeKey(n *dom.Node) string {
+	var b strings.Builder
+	for ; n != nil; n = n.Parent() {
+		i, _ := siblings(n)
+		b.WriteString(strconv.Itoa(i))
+		b.WriteByte('.')
+	}
+	return b.String()
+}
+
+// siblings are the element's place among its parent's elements, from 1,
+// and how many they are; a pseudo-element's are its element's.
+func siblings(n *dom.Node) (int, int) {
+	for n != nil && n.Pseudo() != dom.NoPseudo {
+		n = n.Parent()
+	}
+	if n == nil || n.Parent() == nil {
+		return 1, 1
+	}
+	index, count := 0, 0
+	for _, k := range n.Parent().Children() {
+		if k.IsText() || k.Pseudo() != dom.NoPseudo {
+			continue
+		}
+		count++
+		if k == n {
+			index = count
+		}
+	}
+	return index, count
 }
