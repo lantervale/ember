@@ -126,15 +126,11 @@ func TestTheEnvironmentAnswersALengthOfItsVariables(t *testing.T) {
 		"Safe-Area-Inset-Top":    "",
 		"viewport-segment-width": "",
 	} {
-		value, ok := x.Environment(name)
+		value, defined := x.Environment(name)
 
-		got := ""
-		if ok {
-			got = join(value.([]Component))
-		}
-		if got != want {
-			t.Errorf("env(%s) is %q, want %q", name, got, want)
-		}
+		tokens, _ := value.([]Component)
+		assert.Equal(t, want, join(tokens), name)
+		assert.Equal(t, want != "", defined, name)
 	}
 }
 
@@ -143,10 +139,6 @@ func TestATitleBarNotDrawnHasNoArea(t *testing.T) {
 
 	_, ok := x.Environment("titlebar-area-height")
 
-	if ok {
-		t.Error("env(titlebar-area-height) is defined with no title bar area")
-	}
-	if !x.env.titleBarRead {
-		t.Error("the title bar was asked about, and it is not noted")
-	}
+	assert.False(t, ok, "env(titlebar-area-height) with no title bar area")
+	assert.True(t, x.env.titleBarRead, "the title bar was asked about: it is noted")
 }
