@@ -6,8 +6,8 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/selectors"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/selectors"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // Declared is one property as a rule or a style attribute declares it,

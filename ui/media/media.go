@@ -1,6 +1,6 @@
 package media
 
-import "github.com/lantervale/ember/ui/internal/conditions"
+import "github.com/lantervale/ember/internal/conditions"
 
 // Media is the medium a Document is shown on: the viewport's size and density,
 // what the user prefers and points with, and the initial font.

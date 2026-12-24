@@ -6,7 +6,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // ScriptKeyframe is a keyframe of an animation a script gives an element,

@@ -1,6 +1,6 @@
 package style
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // Dim is the maths of a value: a length, percentage, number, angle, time or
 // flex value as a sum of parts and the math functions left on them, worked

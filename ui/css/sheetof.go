@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // SheetOf is the sheet named name of given, rules written in Go, in their order.

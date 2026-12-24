@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // specifiedImage is an image's specified value, values' own (decision
 // 0299), with its gradient, stops, fades, image() and the interpolation

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // Selector is a complex selector, and Specificity its weight: the engine's own.

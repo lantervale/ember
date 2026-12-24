@@ -2,7 +2,7 @@ package style
 
 import (
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // DisplayKind is what Display takes: how an element is laid out, and how its

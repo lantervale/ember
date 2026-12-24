@@ -1,6 +1,6 @@
 package style
 
-import "github.com/lantervale/ember/ui/internal/rules"
+import "github.com/lantervale/ember/internal/rules"
 
 // Keyword is a keyword of the cascade, which any property takes in place of a
 // value of its own: Inherit, Initial, Unset, Revert, RevertLayer; NoKeyword
