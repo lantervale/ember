@@ -879,7 +879,7 @@ func (x *ctx) attrStrings(v []Component) []Component {
 		if c.Kind != Function || !strings.EqualFold(c.Text, "attr") || len(args) != 1 || args[0].Kind != Ident {
 			continue
 		}
-		text, _ := x.node.Attr(args[0].Text)
+		text, _ := attributeNamed(x.node, args[0].Text)
 		out[i] = Component{Token: Token{Kind: String, Text: text}}
 	}
 	return out
