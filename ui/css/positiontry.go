@@ -97,8 +97,8 @@ type languageTryTurner struct{}
 //nolint:gochecknoinits // the language plugs itself in
 func init() { tryTurnerPlug = languageTryTurner{} }
 
-func (languageTryTurner) turned(x *ctx, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
-	element := readBackOn(x)
+func (languageTryTurner) turned(on elementRead, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
+	element := readBackOn(on)
 	for _, flip := range flips {
 		long = element.flipped(long, flip)
 	}

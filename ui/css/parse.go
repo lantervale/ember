@@ -757,10 +757,7 @@ func animates(name string) bool {
 	if strings.HasPrefix(name, "--") {
 		return true
 	}
-	return slices.ContainsFunc(longhandsOf(name), func(l string) bool {
-		p, ok := engineProps[l]
-		return !ok || p.anim.kind != still
-	})
+	return slices.ContainsFunc(longhandsOf(name), takesPart)
 }
 
 // supports reads an @supports rule's block where ui supports what it

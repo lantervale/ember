@@ -6,14 +6,14 @@ import "github.com/lantervale/ember/internal/rules"
 // values: the inspector writes them, and a try tactic turns them. No style is
 // computed from it.
 type readBack struct {
-	*ctx
+	elementRead
 	// expanded are the longhands each shorthand's text gave on the element, by the
 	// shorthand; nil for one whose value is invalid.
 	expanded map[*Declaration]map[string][]Component
 }
 
-func readBackOn(x *ctx) *readBack {
-	return &readBack{ctx: x}
+func readBackOn(on elementRead) *readBack {
+	return &readBack{elementRead: on}
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
@@ -23,7 +23,7 @@ func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 		return x.valueInGo(name, d)
 	}
 
-	key := x.keyOf(name, d)
+	key := x.longhandOf(name, d)
 	src := sourceOf(d)
 	switch {
 	case src.longhands != nil:
@@ -42,7 +42,7 @@ func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 // with its functions replaced; an attr() of a name alone stays in content, which
 // says it as a string.
 func (x *readBack) substituted(name string, d *Declaration) ([]Component, bool) {
-	r := readerOn(x.ctx)
+	r := readerOn(x.answers)
 	r.inContent = name == kwContent
 	v, ok := r.substituteKeyed(d.WrittenName(), sourceOf(d).value)
 	if !ok || urlTainted(v, false) {
@@ -82,7 +82,7 @@ func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 		return value, len(value) > 0
 	}
 
-	settled := x.settledFor(&longhands[orderIndex[name]], d, late)
+	settled := x.settledLate(name, d, late)
 	if !settled.ok {
 		return nil, false
 	}
@@ -97,20 +97,19 @@ func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 // fromStyle is the value v gives the longhand name, written from the
 // style it computes to, or as declared where its writer cannot write it.
 func (x *readBack) fromStyle(name string, v []Component) string {
-	i := orderIndex[name]
-	x.placeRead(&longhands[i], v)
+	x.placeRead(name, v)
 	write := movingText[name]
-	text := write(x.c)
+	text := write(x.style())
 	if text == "" {
 		return x.written(v)
 	}
 	return text
 }
 
-// placeRead computes l from the tokens of a value, for one
+// placeRead computes the longhand name from the tokens of a value, for one
 // read on each element: it takes what they read as whether they read or not,
 // since the grammar's check keeps a value that reads as nothing from the table.
-func (x *readBack) placeRead(l *longhand, v []Component) {
-	specified, _ := longhandLanguages[l.at].read(v)
-	l.prop.place(x.ctx, specified)
+func (x *readBack) placeRead(name string, v []Component) {
+	specified, _ := longhandLanguages[orderIndex[name]].read(v)
+	x.place(name, specified)
 }

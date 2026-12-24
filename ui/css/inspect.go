@@ -50,15 +50,15 @@ func topLayerFixed(out map[string]cascadedValue) {
 //nolint:gochecknoglobals // lookup table
 var markerFixed = map[string]string{propTextIndent: zeroPx, propTextAlign: kwStart}
 
-// valuesOf is the value of each of names that casc's declarations give
+// valuesOf is the value of each of names that the declarations of set give
 // the style on computes, and the names of those that inherit instead.
-func valuesOf(on *ctx, casc cascaded, names []string) (map[string]cascadedValue, []string) {
+func valuesOf(on elementRead, set *setUp, names []string) (map[string]cascadedValue, []string) {
 	x := readBackOn(on)
-	c := x.c
+	c := x.style()
 	out := make(map[string]cascadedValue, len(names))
 	var inherited []string
 	for _, name := range names {
-		d := casc.longhands[orderIndex[name]]
+		d := set.declaration(name)
 		v, kw := x.declaredValue(name, d)
 		switch {
 		case kw == kwInherit, kw == kwUnset && knownProperties[name].Inherited:
@@ -71,18 +71,18 @@ func valuesOf(on *ctx, casc cascaded, names []string) (map[string]cascadedValue,
 		case kw != "" && colored[name] && knownProperties[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
-			out[name] = cascadedValue{text: x.env.initialText(name)}
+			out[name] = cascadedValue{text: initialTextOn(x.ownInitial(), name)}
 		case name == propFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == propOutlineWidth:
 			// snapped to device pixels as a border's, a width under one to one
-			x.placeRead(&longhands[orderIndex[name]], v)
-			out[name] = cascadedValue{text: pixels(float64(x.env.snap(c.OutlineWidth, true))), declared: true}
+			x.placeRead(name, v)
+			out[name] = cascadedValue{text: pixels(float64(x.snappedWidth(c.OutlineWidth))), declared: true}
 		case name == propFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}
 		case name == propFlexLineCount:
 			count, _ := readWhole(v[0])
-			out[name] = cascadedValue{text: strconv.Itoa(x.resolveLineCount(count)), declared: true}
+			out[name] = cascadedValue{text: strconv.Itoa(x.lineCount(count)), declared: true}
 		case percentRandom(v) && !colored[name]:
 			// a random() left for a percentage, as Chrome keeps it
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
@@ -346,9 +346,6 @@ func (x *readBack) computedText(name string, v []Component) string {
 // which content reads itself as it is generated, written as the string
 // of the element's attribute, as Chrome's computed value has it.
 func (x *readBack) attrStrings(v []Component) []Component {
-	if x.node == nil {
-		return v
-	}
 	out := make([]Component, len(v))
 	for i, c := range v {
 		out[i] = c
@@ -356,18 +353,19 @@ func (x *readBack) attrStrings(v []Component) []Component {
 		if c.Kind != Function || !strings.EqualFold(c.Text, "attr") || len(args) != 1 || args[0].Kind != Ident {
 			continue
 		}
-		text, _ := attributeNamed(x.node, args[0].Text)
+		text, _ := x.Attribute(args[0].Text)
 		out[i] = Component{Token: Token{Kind: String, Text: text}}
 	}
 	return out
 }
 
-// initialText is initialText with the Document's own initial
-// font-family.
-func (m *measures) initialText(name string) string {
-	if name == propFontFamily && m.initial != nil {
-		return FontFamily(m.initial.Font.Family)
+// initialTextOn is initialText with the font-family of own, the initial style
+// the Document gave itself, nil for none.
+func initialTextOn(own *computed.Computed, name string) string {
+	if name == propFontFamily && own != nil {
+		return FontFamily(own.Font.Family)
 	}
+
 	return initialText(name)
 }
 
