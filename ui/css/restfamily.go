@@ -73,8 +73,8 @@ func (x *ctx) resolveScrollbarColour(s values.ScrollbarColour) computedScrollbar
 }
 
 // resolveScrollbarPart is one of scrollbar-color's colours on the element.
-func (x *ctx) resolveScrollbarPart(s specifiedColour) color.Color {
-	if s.Kind == colourCurrent {
+func (x *ctx) resolveScrollbarPart(s values.ColourValue) color.Color {
+	if s.Kind == values.ColourCurrent {
 		return color.Color{}
 	}
 

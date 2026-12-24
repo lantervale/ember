@@ -106,10 +106,10 @@ type computedFill struct {
 
 // describedTextFill is -webkit-text-fill-color: a colour, or currentColor, which
 // leaves the glyphs to color, as the element's own, inherited or not.
-func describedTextFill() describedFlagged[specifiedColour, computedFill] {
-	return describedFlagged[specifiedColour, computedFill]{
-		resolve: func(x *ctx, s specifiedColour) computedFill {
-			if s.Kind == colourCurrent {
+func describedTextFill() describedFlagged[values.ColourValue, computedFill] {
+	return describedFlagged[values.ColourValue, computedFill]{
+		resolve: func(x *ctx, s values.ColourValue) computedFill {
+			if s.Kind == values.ColourCurrent {
 				return computedFill{}
 			}
 
