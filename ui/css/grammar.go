@@ -195,6 +195,9 @@ var (
 	borderWidth = either(dimTerm(nonNegative), words(kwThin, kwMedium, kwThick))
 	borderStyle = words("none", "hidden", "solid", "dashed", "dotted", "inset", "outset", "groove", "ridge",
 		"double")
+	// outlineStyle has auto and not hidden, which is no style of an outline.
+	outlineStyle = words("auto", "none", "solid", "dashed", "dotted", "inset", "outset", "groove", "ridge",
+		"double")
 	// textAlign has Chrome's -webkit- values, which place blocks as well as lines.
 	blendMode = words("normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn",
 		"hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity")
@@ -694,7 +697,7 @@ var checks = map[string]check{
 	"object-view-box":        checkObjectViewBox,
 	"box-shadow":             checkBoxShadow,
 	propOutlineWidth:         single(borderWidth),
-	"outline-style":          single(either(borderStyle, words("auto"))),
+	"outline-style":          single(outlineStyle),
 	"outline-color":          single(colorTerm),
 	"outline-offset":         single(length),
 	propOpacity:              single(dimTerm(allowNumber | allowPercent | noLength)),
