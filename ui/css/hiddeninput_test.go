@@ -3,8 +3,8 @@ package css //nolint:testpackage // uses the package's test helpers (sheet, page
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAHiddenInputHasNoBoxWhateverThePageSays(t *testing.T) {

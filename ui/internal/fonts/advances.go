@@ -2,7 +2,7 @@ package fonts
 
 import (
 	"github.com/lantervale/ember/caches"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // DefaultKeptMeasures is how much a Set's measured texts hold until

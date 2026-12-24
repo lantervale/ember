@@ -1,7 +1,7 @@
 package css //nolint:testpackage // reads computed styles off dom
 
 import (
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // customText is the text of c's custom property name, "" without one.

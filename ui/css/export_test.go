@@ -3,7 +3,7 @@ package css
 import (
 	"maps"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // What the chrome suite (package css_test) asks Chrome about.

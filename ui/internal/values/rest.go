@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // ContainerType is container-type as declared: its kind, and whether
 // scroll-state is in it.

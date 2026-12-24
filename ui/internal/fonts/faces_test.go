@@ -9,9 +9,9 @@ import (
 	"golang.org/x/image/font/gofont/gomono"
 	"golang.org/x/image/font/gofont/goregular"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func loaded(t *testing.T, s *Set, d Descriptors, ttf []byte) *Face {

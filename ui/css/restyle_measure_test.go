@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // styleMeasure is what a page's elements ask of a restyle (decision

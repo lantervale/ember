@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // wrapModes are text-wrap-mode's words: whether lines wrap.

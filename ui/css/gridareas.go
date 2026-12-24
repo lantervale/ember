@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // areaRows reads grid-template-areas' strings as rows of names, "" for a

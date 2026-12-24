@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // ContentPartKind is what a part of content is before the element is known.
 type ContentPartKind uint8

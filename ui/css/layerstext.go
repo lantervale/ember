@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // layerSizesDeclared are the layers of background-size or mask-size.
 func layerSizesDeclared(sizes []specifiedLayerSize) string {

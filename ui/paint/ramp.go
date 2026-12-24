@@ -9,8 +9,8 @@ import (
 
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // A gradient is drawn as one quad reading a ramp: a picture whose first

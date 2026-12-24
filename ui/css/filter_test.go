@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestFilterFunctionsAreReadInOrder(t *testing.T) {

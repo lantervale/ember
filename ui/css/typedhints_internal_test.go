@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/agent"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
