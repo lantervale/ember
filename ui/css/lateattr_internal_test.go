@@ -145,9 +145,7 @@ func TestAnAttributeWidthIsTheElementsOwn(t *testing.T) {
 	assert.Equal(t, float32(10), styleOf(a).Size.Width.Px)
 	assert.Equal(t, float32(20), styleOf(b).Size.Width.Px, "alike but for the attribute: no style shared")
 	assert.Equal(t, 2, *settled, "settled on each element")
-	for _, e := range tr.vars.subs.entries {
-		assert.False(t, e.isSettled, "an attribute's answer is kept for no other element")
-	}
+	assert.Empty(t, tr.vars.subs.entries, "an attribute's answer is kept for no other element")
 
 	b.SetAttr("data-w", "30")
 	tr.Compute(root, []*Sheet{sh})

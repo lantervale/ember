@@ -10,8 +10,8 @@ type Element interface {
 	// where the property is not set, or is in a cycle. The question is
 	// recorded whatever the answer: setting the property later changes it.
 	Custom(name string) (any, bool)
-	// Environment is the environment variable name, as the language keeps
-	// a value, false where the environment defines no such name. Its
+	// Environment is the environment variable name, a float32 of pixels
+	// from the engine, false where the environment defines no such name. Its
 	// answer is the document's: an element shares it with no other through
 	// its custom properties.
 	Environment(name string) (any, bool)

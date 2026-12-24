@@ -33,3 +33,42 @@ func (x *ctx) SiblingPlace() (int, int) {
 
 	return siblings(x.node)
 }
+
+// Custom is style.Element's: the custom property name as the element settled on
+// it, false where it is not set or in a cycle. The map that holds the custom
+// properties is the record of the question: a settled value is shared by the
+// elements whose map it is (settled), and a property set later gives the element
+// another map. A value that holds random() is read as any other: its key is kept in
+// the maths, and the element gives the number where the value is resolved
+// (RandomNumber).
+func (x *ctx) Custom(name string) (any, bool) {
+	custom, set := x.settledCustom(name)
+	if !set {
+		return nil, false
+	}
+
+	return custom, true
+}
+
+// Environment is style.Element's: the environment variable name in pixels, false
+// where the environment defines no such name. Its answer is the document's, not the
+// custom properties': noted (lateAsks), so the settled value is kept for no other
+// element.
+func (x *ctx) Environment(name string) (any, bool) {
+	x.late.unshared = true
+	pixels, defined := x.env.variable(name)
+	if !defined {
+		return nil, false
+	}
+
+	return pixels, true
+}
+
+// RandomNumber is values.RandomSource's: the number in [0, 1) of a random() term's
+// sharing key on the element, the key made the element's own first, as an
+// element-scoped key is.
+func (x *ctx) RandomNumber(key string) float64 {
+	x.late.unshared = true
+
+	return randomBase(elementKey(key, x))
+}

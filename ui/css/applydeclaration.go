@@ -21,7 +21,7 @@ func (x *ctx) customs(casc cascaded) {
 	}
 	x.c.Customs = x.inherited
 	x.varsKeyed = false
-	x.reader().forgetCustoms()
+	x.font.sizeCycle, x.font.lineCycle = false, false
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
 	} else if len(decls) > 0 {
@@ -42,7 +42,6 @@ func (x *ctx) customs(casc cascaded) {
 		} else {
 			edit.Set(o.custom, computed.Custom{Value: o.value, Tainted: o.tainted})
 		}
-		x.reader().overrideCustom(o)
 	}
 	if edited {
 		x.c.Customs = edit.Customs()
@@ -99,7 +98,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 // value read of it, or what its late value settles to on the element. A longhand
 // in a cycle is unset, as is a value that is invalid here.
 func (x *ctx) place(l *longhand, d *Declaration) {
-	if x.reading.cyclic[l.name] {
+	if x.font.inCycle(l.name) {
 		x.applyKeyword(l, style.Unset)
 		return
 	}
@@ -154,11 +153,34 @@ func (x *ctx) unsetInherited(name string) {
 	}
 }
 
+// fontReads is what working out an element's custom properties says of its font:
+// whether a registered one read a unit of it, and lh among them, so that the font
+// is worked out before them; and whether font-size or line-height is in a cycle
+// with one, which leaves it unset.
+type fontReads struct {
+	size, line           bool
+	sizeCycle, lineCycle bool
+}
+
+func (f fontReads) with(more fontReads) fontReads {
+	return fontReads{
+		size:      f.size || more.size,
+		line:      f.line || more.line,
+		sizeCycle: f.sizeCycle || more.sizeCycle,
+		lineCycle: f.lineCycle || more.lineCycle,
+	}
+}
+
+func (f fontReads) inCycle(name string) bool {
+	return f.sizeCycle && name == propFontSize || f.lineCycle && name == propLineHeight
+}
+
 // ownVars works out the custom properties decls set on the element over the
 // inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
-	customs := x.reader().declaredCustoms(decls, x.fontDeclared(casc), x.inherited)
+	customs, font := declaredCustoms(x, decls, x.fontDeclared(casc), x.inherited)
+	x.font = x.font.with(font)
 	x.c.Customs = customs
 	x.keepVars(decls, perNodeBefore, customs)
 }
